@@ -306,3 +306,84 @@ fn a_spam_check_asks_first_about_the_mail_likest_the_junk() {
     assert_eq!(first[0], "Meeting notes for week 0", "{first:?}");
     assert_eq!(s.run("ai.spamCheckShow", &json!({})).unwrap()["state"], "running");
 }
+
+/// Messages in the large mailbox, and every how many one is planted spam.
+const LARGE: u32 = 10_000;
+const PLANTED_EVERY: u32 = 500;
+
+/// A large mailbox, from strangers, with spam planted in it: all of it looked through, each
+/// message asked about once, and every planted one found and nothing else of it.
+#[test]
+fn a_spam_check_goes_through_a_large_mailbox_and_finds_the_planted_spam() {
+    let mut s = ready("ai-spam-check-large");
+    let store = s.store.clone().unwrap();
+    let mut st = store.load_folder("sample", "INBOX").unwrap();
+    let first = Summary::clone(&st.messages[0]);
+    let top = st.messages.iter().map(|m| m.key.uid).max().unwrap_or(0);
+    for n in 0..LARGE {
+        let mut m = first.clone();
+        m.key.uid = top + 1 + n;
+        m.subject = if n % PLANTED_EVERY == 7 { format!("Claim the prize {n}") } else { format!("Order {n} has shipped") };
+        m.from = EmailAddress::new("Shop", format!("shop{n}@else.example"));
+        m.message_id = format!("<large-{n}@x.example>");
+        (m.flags.seen, m.flags.answered, m.flags.flagged, m.bulk, m.date) = (true, false, false, false, NOW - 1 - i64::from(n));
+        st.messages.push(m.into());
+    }
+    store.save_folder("sample", "INBOX", &st).unwrap();
+    s.apply(Event::FolderChanged { account: "sample".into(), folder: "INBOX".into() });
+    s.take_jobs();
+    s.run("ai.spamCheck", &json!({})).unwrap();
+    let mut asked = Vec::new();
+    for _ in 0..LARGE {
+        let q = questions(&mut s);
+        if q.is_empty() {
+            break;
+        }
+        for (id, subjects) in q {
+            answer(&mut s, id, &subjects);
+            asked.extend(subjects);
+        }
+    }
+    let v = s.run("ai.spamCheckShow", &json!({})).unwrap();
+    assert_eq!(v["state"], "done", "{}", v["why"]);
+    let large: Vec<&String> = asked.iter().filter(|a| a.starts_with("Order ") || a.starts_with("Claim the prize ")).collect();
+    let mut once = large.clone();
+    once.sort();
+    once.dedup();
+    assert_eq!((large.len(), once.len()), (LARGE as usize, LARGE as usize), "each asked about once");
+    let found = s.spam_check().found.iter().filter(|f| f.subject.starts_with("Claim the prize ")).count();
+    assert_eq!(found, (LARGE / PLANTED_EVERY) as usize);
+    assert!(!s.spam_check().found.iter().any(|f| f.subject.starts_with("Order ")), "nothing else of it");
+}
+
+/// A running check's progress is saved every half minute at most, not after every answer (what
+/// it checked can number a hundred thousand); what it found, and a change of its state, at once.
+#[test]
+fn a_running_spam_checks_progress_is_saved_now_and_then_and_what_it_found_at_once() {
+    let mut s = ready("ai-spam-check-saving");
+    for n in 0..30 {
+        filed(&mut s, 900 + n, ("Shop", "offers@shop.example"), &format!("Offer {n}"));
+    }
+    filed(&mut s, 990, PRIZE, "You won a prize: claim it today");
+    s.run("ai.spamCheck", &json!({})).unwrap();
+    let store = s.store.clone().unwrap();
+    let kept = |store: &mailcraft_store::Store| store.load_doc::<Value>("ai-spam-check.json").unwrap();
+    let mut first_two = questions(&mut s);
+    let (id, subjects) = first_two.remove(0);
+    assert!(!subjects.iter().any(|x| x.contains("prize")), "the newest first: {subjects:?}");
+    let begun = kept(&store);
+    answer(&mut s, id, &subjects);
+    s.save_spam_check();
+    assert_eq!(kept(&store), begun, "nothing found, still running: not saved yet");
+    s.clock.now += 31;
+    s.save_spam_check();
+    let checked = s.run("ai.spamCheckShow", &json!({})).unwrap()["checked"].clone();
+    assert_eq!(kept(&store)["checked"].as_array().map(Vec::len), checked.as_u64().map(|c| c as usize), "half a minute on: saved");
+    for (id, subjects) in first_two {
+        answer(&mut s, id, &subjects);
+    }
+    answer_all(&mut s);
+    s.save_spam_check();
+    let v = kept(&store);
+    assert_eq!((v["state"].as_str(), v["found"].as_array().map(Vec::len)), (Some("done"), Some(1)), "done, and what it found: at once");
+}

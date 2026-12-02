@@ -95,7 +95,8 @@ impl Session {
         s.asking.clear();
         s.again.clear();
         s.likeness = likeness::Likeness::default();
-        s.changed = true;
+        s.todo = None;
+        (s.changed, s.saved) = (true, None);
         self.spam_check_next();
         Ok(self.spam_check_said())
     }
@@ -143,8 +144,9 @@ impl Session {
     /// The check as commands and the window show it: where it is, what it looks through, how
     /// far it got, and what it found.
     pub(crate) fn spam_check_said(&mut self) -> Value {
-        let (scope, checked) = self.spam_scope();
+        let scope = self.spam_scope();
         let c = &self.ai.spam.kept;
+        let checked = scope.iter().filter(|m| c.checked.contains(&who(m))).count();
         json!({
             "state": c.state,
             "why": c.why,

@@ -114,6 +114,7 @@ impl Session {
             self.ai_count(&profile, sent, &AiAnswer::default());
             if let Some(junk) = mean(vectors) {
                 self.spam_likest(&account, &junk);
+                self.ai.spam.todo = None;
             }
         }
         if self.ai.spam.kept.state == SpamCheckState::Running {
