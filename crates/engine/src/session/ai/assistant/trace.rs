@@ -1,12 +1,14 @@
 //! A record of each reply of the assistant: from what the person said (or Try again) until the
 //! model answers without calling a tool, fails, is stopped or reaches a limit. It keeps how it
 //! went, never what was said: when, which model, how many questions and steps, the tools called
-//! by name and how each went, and the tokens read and written. Kept in `ai-trace.json`, the
+//! by name and how each went, the tokens read and written, and what they cost where the models'
+//! prices are known. Kept in `ai-trace.json`, the
 //! newest [`TRACES_MOST`] of the last [`TRACE_DAYS`] days; shown on request (`ai.trace`).
 //!
 //! A reply is also held to limits of its own, beside [`STEPS_MOST`]: [`REPLY_TOKENS_MOST`]
-//! tokens, and [`REPLY_SECONDS_MOST`] seconds since the person last said or decided something.
-//! Past one, it stops as when its steps run out, and says so.
+//! tokens, [`REPLY_SECONDS_MOST`] seconds since the person last said or decided something, and
+//! the cost its model's profile allows a reply (`spend_reply`). Past one, it stops as when its
+//! steps run out, and says so.
 
 use mailcraft_model::AiAnswer;
 
@@ -57,6 +59,8 @@ pub enum Limit {
     Steps,
     Tokens,
     Time,
+    /// What its model's profile allows a reply to cost.
+    Money,
 }
 
 impl Limit {
@@ -66,8 +70,17 @@ impl Limit {
             Limit::Steps => format!("{STEPS_MOST} steps"),
             Limit::Tokens => format!("using {REPLY_TOKENS_MOST} tokens"),
             Limit::Time => format!("{} minutes", REPLY_SECONDS_MOST / 60),
+            Limit::Money => "costing what its model may cost for one reply".into(),
         }
     }
+}
+
+/// What an answer cost, in millionths (none: its model's prices aren't known), and the most a
+/// reply may cost by the profile that gave it.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Cost {
+    pub(crate) cost: Option<u64>,
+    pub(crate) most: Option<u64>,
 }
 
 /// One tool a reply called, by name, and how it went.
@@ -97,6 +110,9 @@ pub struct ReplyTrace {
     /// Tokens read and written, as the server counted them (estimated where it didn't).
     pub read: u64,
     pub written: u64,
+    /// What its answers cost, in millionths of the currency, where the model's prices are known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost: Option<u64>,
     /// The tools called, in order, and how many past those named.
     pub tools: Vec<TraceTool>,
     #[serde(skip_serializing_if = "is_zero")]
@@ -159,8 +175,9 @@ impl Traces {
     }
 
     /// Chat `chat`'s reply answered at `now` with `a`: `asked` is the question's tokens as
-    /// estimated, for a server that doesn't count them. The limit it's past now, if one.
-    pub(super) fn answered(&mut self, chat: &str, asked: Option<u64>, a: &AiAnswer, now: i64) -> Option<Limit> {
+    /// estimated, for a server that doesn't count them; `cost` what the answer cost, and the
+    /// most a reply may cost by the profile that gave it. The limit it's past now, if one.
+    pub(super) fn answered(&mut self, chat: &str, asked: Option<u64>, a: &AiAnswer, cost: Cost, now: i64) -> Option<Limit> {
         let answered = u64::try_from(a.text.len().saturating_add(a.thinking.len())).unwrap_or(u64::MAX);
         let read = a.input_tokens.or(asked).unwrap_or(0);
         let written = a.output_tokens.unwrap_or_else(|| answered.div_ceil(BYTES_A_TOKEN));
@@ -170,10 +187,15 @@ impl Traces {
         if !a.calls.is_empty() {
             r.steps = r.steps.saturating_add(1);
         }
+        if let Some(c) = cost.cost {
+            r.cost = Some(r.cost.unwrap_or(0).saturating_add(c));
+        }
         let over = if r.read.saturating_add(r.written) > REPLY_TOKENS_MOST {
             Some(Limit::Tokens)
         } else if now.saturating_sub(r.since) > REPLY_SECONDS_MOST {
             Some(Limit::Time)
+        } else if cost.most.is_some_and(|most| r.cost.unwrap_or(0) >= most) {
+            Some(Limit::Money)
         } else {
             None
         };

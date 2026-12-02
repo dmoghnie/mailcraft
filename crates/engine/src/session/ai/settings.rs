@@ -86,6 +86,20 @@ pub struct AiProfile {
     /// monthly budget.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub daily: Option<u64>,
+    /// What it costs, as the person gave it (never looked up); none: not known, and only its
+    /// tokens are counted.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prices: Option<super::AiPrices>,
+    /// The most it may cost in a calendar month, and in a day, in millionths of the currency
+    /// its prices are in; none: no limit. Past either, as past its budgets.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spend_month: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spend_day: Option<u64>,
+    /// The most one reply of the assistant may cost by its answers, in millionths: past it,
+    /// the reply stops and says so, as past its steps.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spend_reply: Option<u64>,
     /// The assistant may run scripts it writes with it (code mode): off until the person turns
     /// it on.
     #[serde(skip_serializing_if = "std::ops::Not::not")]

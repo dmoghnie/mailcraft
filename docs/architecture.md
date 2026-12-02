@@ -146,9 +146,13 @@ and `cargo xtask sizes` enforces them.
 - **A model's settings and budget.** A profile's temperature and how much it thinks go with each
   question, told each server in its own words (`net/src/protocols/ai/`). Its budgets, for a
   calendar month and for a day, are in tokens, as its server counts them, or a token for every
-  three bytes where it doesn't (`session/ai/budget.rs`, `ai-usage.json`); a profile that has used
-  one is passed over in routing (`AiPrefs::route` takes the ones spent, and which budget each
-  used) for its fallback, and the assistant's chat that names it is refused.
+  three bytes where it doesn't (`session/ai/budget.rs`, `ai-usage.json`). Where the person gave
+  its prices (never looked up), what its answers cost is kept beside its tokens, in millionths of
+  their currency so sums don't drift (`budget/money.rs`), against limits for a month and a day; a
+  profile that has used any is passed over in routing (`AiPrefs::route` takes the ones spent, and
+  which limit each used) for its fallback, and the assistant's chat that names it is refused. A
+  reply of the assistant also stops at what its model's profile allows one reply to cost, as at
+  its steps (`assistant/trace.rs`).
 - **Needs me** (`session/ai/triage/needs_me.rs`): once turned on, mail arriving in an Inbox
   (`note_new_mail`, past blocking and rules; never bulk mail) waits its turn for the decision
   model, four questions at a time, and is marked by its YES or NO (`ai-needs-me.json`, the

@@ -2660,3 +2660,17 @@ count	occurrences	kez
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Asistanın aramaları postayı yalnızca kelimelerine göre değil konusuna göre de bulur: nomic-embed-text gibi bir gömme modeli. Her iletinin başı ona bir kez gönderilir. Yok: yalnızca kelimeler
 	Search by meaning stopped: {why}	Anlama göre arama durdu: {why}
 	{done} of {total} messages ready for search by meaning	{total} iletiden {done} tanesi anlama göre aramaya hazır
+	Price of a million tokens read	Okunan bir milyon tokenin fiyatı
+	Price of a million tokens written	Yazılan bir milyon tokenin fiyatı
+	Cost a month, at most	Aylık en fazla maliyet
+	Cost a day, at most	Günlük en fazla maliyet
+	Cost a reply, at most	Yanıt başına en fazla maliyet
+	Not known	Bilinmiyor
+	In the currency you pay in, as its provider lists them; without prices, only tokens are counted. Past a month's or a day's cost, the model it falls back to is asked instead; a reply that costs more stops.	Ödediğiniz para biriminde, sağlayıcısının belirttiği gibi; fiyat yoksa yalnızca tokenler sayılır. Bir ayın veya bir günün maliyeti aşıldığında onun yerine yedek modele sorulur; daha pahalıya mal olan bir yanıt durdurulur.
+	It has spent its {limit} for this month: questions go to the model it falls back to	Bu ayki {limit} tutarını harcadı: sorular yedek modele gider
+	{spent} of {limit} spent this month	Bu ay {limit} tutarından {spent} harcandı
+	{spent} spent this month	Bu ay {spent} harcandı
+	It has spent its {limit} for today: questions go to the model it falls back to	Bugünkü {limit} tutarını harcadı: sorular yedek modele gider
+	{spent} of {limit} spent today	Bugün {limit} tutarından {spent} harcandı
+	Stopped: it cost too much	Durdu: çok pahalıya mal oldu
+	Cost: {cost}	Maliyet: {cost}

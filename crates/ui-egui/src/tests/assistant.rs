@@ -648,3 +648,31 @@ fn how_the_replies_went_is_shown_from_the_chats_menu() {
         assert!(has(&t, line), "{line}: {t:?}");
     }
 }
+
+/// What a reply cost, where its model's prices are known, and a reply stopped at what its
+/// model may cost for one, in How the replies went.
+#[test]
+fn what_a_reply_cost_and_its_stop_are_shown_in_how_the_replies_went() {
+    let (mut a, ctx) = ready("assistant-replies-cost");
+    let id = a.session.prefs.ai.profiles[0].id.clone();
+    a.run(
+        "ai.saveProfile",
+        json!({"id": id, "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small", "prices": {"read": 1_000_000, "written": 1_000_000}, "spendReply": 1}),
+    );
+    click_named(&ctx, &mut a, "Ask AI");
+    let sent = a.session.run("assistant.send", &json!({"text": "Look around"})).unwrap();
+    let chat = sent["chat"].as_str().unwrap().to_string();
+    a.ui.assistant.chat = Some(chat.clone());
+    answers(&mut a, &chat, "Let me look.", &[("list_folders", json!({}))]);
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Chats");
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "How the replies went…");
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let t = texts(&ctx, &mut a);
+    for line in ["Stopped: it cost too much", "Cost: 0.0"] {
+        assert!(has(&t, line), "{line}: {t:?}");
+    }
+}

@@ -126,3 +126,122 @@ fn a_profile_past_its_budget_for_today_waits_for_tomorrow() {
     s.run("ai.saveProfile", &none).unwrap();
     assert_eq!(s.prefs.ai.profile(&small).and_then(|p| p.daily), None);
 }
+
+/// Amounts as typed and shown: exactly, in millionths, with a point or a comma; anything else
+/// refused. A price is for a million tokens, and an answer's cost is rounded up.
+#[test]
+fn amounts_are_read_and_said_exactly_and_costs_rounded_up() {
+    use crate::{AiPrices, MONEY_MOST, money_of_text, money_said};
+    for (typed, millionths) in [("2.5", 2_500_000), ("2,50", 2_500_000), (".075", 75_000), ("5.", 5_000_000), (" 0.000001 ", 1), ("0", 0)] {
+        assert_eq!(money_of_text(typed), Some(millionths), "{typed}");
+    }
+    for bad in ["", ".", "-1", "1e3", "1.0000001", "1,000.50", "ten", "1 000", "1000000001"] {
+        assert_eq!(money_of_text(bad), None, "{bad}");
+    }
+    assert_eq!(money_of_text("1000000000"), Some(MONEY_MOST));
+    for (millionths, said) in [(2_500_000, "2.50"), (75_000, "0.075"), (0, "0.00"), (1, "0.000001"), (1_234_567, "1.234567"), (12_000_000, "12.00")] {
+        assert_eq!(money_said(millionths), said);
+        assert_eq!(money_of_text(said), Some(millionths), "read back");
+    }
+    let prices = AiPrices { read: 3_000_000, written: 15_000_000 };
+    assert_eq!(prices.cost(1_000_000, 0), 3_000_000);
+    assert_eq!(prices.cost(300, 100), 900 + 1500);
+    assert_eq!(AiPrices { read: 150_000, written: 0 }.cost(1, 0), 1, "a part of a millionth is counted whole");
+    assert_eq!(AiPrices { read: MONEY_MOST, written: MONEY_MOST }.cost(u64::MAX, u64::MAX), u64::MAX, "never wraps");
+}
+
+/// What a priced model's answers cost, counted against its limits for a month and a day: past
+/// either, it's asked no more (its fallback is), saying which; kept across runs, the day's
+/// starting again the next day and the month's the next month. A model without prices has its
+/// tokens counted alone.
+#[test]
+fn a_profile_past_its_spending_limits_is_asked_no_more() {
+    let mut s = sample_session("ai-spending");
+    s.run("ai.allow", &json!({"account": "sample", "reach": "local"})).unwrap();
+    // 2.00 a million read, 10.00 a million written; 0.01 a month, 0.002 a day.
+    let small = json!({"name": "Small", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small",
+        "prices": {"read": 2_000_000, "written": 10_000_000}, "spendMonth": 10_000, "spendDay": 2_000});
+    let small = s.run("ai.saveProfile", &small).unwrap()["id"].as_str().unwrap().to_string();
+    let free = local(&mut s, "Free");
+    s.take_jobs();
+    ask(&mut s, "What's new?").unwrap();
+    let (id, ..) = asked(&mut s).pop().unwrap();
+    let answer = AiAnswer { text: "Nothing.".into(), input_tokens: Some(300), output_tokens: Some(100), ..AiAnswer::default() };
+    s.apply(Event::Ai { done: AiDone::Answered { id, answer: Some(answer), error: None } });
+    assert_eq!((s.ai_cost(&small), s.ai_cost_today(&small)), (1_600, 1_600), "300 × 2 + 100 × 10 millionths");
+    let settings = s.run("ai.settings", &json!({})).unwrap();
+    let p = &settings["profiles"][0];
+    assert_eq!(
+        (&p["cost"], &p["costToday"], &p["overBudget"], &p["prices"]["written"]),
+        (&json!(1600), &json!(1600), &json!(false), &json!(10_000_000))
+    );
+    ask(&mut s, "And?").unwrap();
+    let (id, ..) = asked(&mut s).pop().unwrap();
+    answered(&mut s, id, 300);
+    assert_eq!(s.ai_cost_today(&small), 2_200);
+    let err = ask(&mut s, "Again?").unwrap_err().to_string();
+    assert!(err.contains("Small has used its spending limit for today"), "{err}");
+    let e = s.run("assistant.send", &json!({"text": "Hello"})).unwrap_err().to_string();
+    assert!(e.contains("Small has used its spending limit for today"), "{e}");
+    assert!(asked(&mut s).is_empty(), "nothing sent past it");
+
+    // The next day it's asked again, until the month's is spent; then its fallback is.
+    s.clock.now += 86_400;
+    assert_eq!((s.ai_cost(&small), s.ai_cost_today(&small)), (2_200, 0));
+    ask(&mut s, "Today?").unwrap();
+    let (id, ..) = asked(&mut s).pop().expect("asked again");
+    answered(&mut s, id, 4_000);
+    assert_eq!(s.ai_cost(&small), 10_200);
+    let fallback = json!({"id": small, "name": "Small", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small", "fallback": free, "spendDay": null});
+    s.run("ai.saveProfile", &fallback).unwrap();
+    s.take_jobs();
+    assert_eq!(s.prefs.ai.profile(&small).and_then(|p| p.spend_month), Some(10_000), "kept when not given");
+    ask(&mut s, "Again?").unwrap();
+    let (id, _, endpoint, _) = asked(&mut s).pop().unwrap();
+    assert_eq!(endpoint.model, "llama3.2", "its fallback asked");
+    answered(&mut s, id, 500);
+    assert_eq!((s.ai_used(&free), s.ai_cost(&free)), (500, 0), "no prices: its tokens counted alone");
+
+    // Kept across runs; a new month starts again.
+    s.take_jobs();
+    let mut again = Session::open(s.store.clone(), mailcraft_model::dates::Clock::new(s.clock.now, 0));
+    assert_eq!(again.ai_cost(&small), 10_200, "kept");
+    again.clock.now += 32 * 86_400;
+    assert_eq!(again.ai_cost(&small), 0, "a new month");
+}
+
+/// Prices are two numbers of millionths, or null; a spending limit is a number of millionths
+/// from 1, or null for none. Anything else is refused, and nothing changes.
+#[test]
+fn prices_and_spending_limits_are_numbers_or_null() {
+    let mut s = sample_session("ai-spending-params");
+    let base = json!({"name": "Small", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"});
+    let id = s.run("ai.saveProfile", &base).unwrap()["id"].as_str().unwrap().to_string();
+    let with = |key: &str, v: Value| {
+        let mut p = base.clone();
+        p["id"] = json!(id);
+        p[key] = v;
+        p
+    };
+    for bad in [
+        json!({"read": 1}),
+        json!({"read": -1, "written": 2}),
+        json!({"read": "2.50", "written": 1}),
+        json!("cheap"),
+        json!({"read": crate::MONEY_MOST + 1, "written": 0}),
+    ] {
+        assert!(matches!(s.run("ai.saveProfile", &with("prices", bad.clone())), Err(CmdError::Params(_))), "{bad}");
+    }
+    for key in ["spendMonth", "spendDay", "spendReply"] {
+        for bad in [json!(0), json!(-5), json!(2.5), json!("lots"), json!(crate::MONEY_MOST + 1)] {
+            assert!(matches!(s.run("ai.saveProfile", &with(key, bad.clone())), Err(CmdError::Params(_))), "{key} {bad}");
+        }
+    }
+    assert_eq!(s.prefs.ai.profile(&id).map(|p| (p.prices, p.spend_month)), Some((None, None)), "nothing changed");
+    s.run("ai.saveProfile", &with("prices", json!({"read": 0, "written": 0}))).unwrap();
+    s.run("ai.saveProfile", &with("spendReply", json!(500_000))).unwrap();
+    let p = s.prefs.ai.profile(&id).unwrap();
+    assert_eq!((p.prices.map(|p| p.read), p.spend_reply), (Some(0), Some(500_000)), "a free model, and both kept");
+    s.run("ai.saveProfile", &with("prices", Value::Null)).unwrap();
+    assert_eq!(s.prefs.ai.profile(&id).and_then(|p| p.prices), None);
+}

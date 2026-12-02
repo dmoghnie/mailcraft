@@ -2659,3 +2659,17 @@ count	occurrences	회
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	도우미의 검색이 단어뿐 아니라 내용으로도 메일을 찾습니다: nomic-embed-text 같은 임베딩 모델. 각 메시지의 앞부분이 한 번 전송됩니다. 없음: 단어만
 	Search by meaning stopped: {why}	의미로 검색이 중지됨: {why}
 	{done} of {total} messages ready for search by meaning	메시지 {total}개 중 {done}개를 의미로 검색할 수 있음
+	Price of a million tokens read	읽은 토큰 100만 개의 가격
+	Price of a million tokens written	쓴 토큰 100만 개의 가격
+	Cost a month, at most	월 비용 한도
+	Cost a day, at most	일 비용 한도
+	Cost a reply, at most	답변당 비용 한도
+	Not known	알 수 없음
+	In the currency you pay in, as its provider lists them; without prices, only tokens are counted. Past a month's or a day's cost, the model it falls back to is asked instead; a reply that costs more stops.	지불하는 통화로, 제공업체가 표시한 대로 입력합니다. 가격이 없으면 토큰만 셉니다. 한 달이나 하루의 비용을 넘으면 대신 대체 모델에 묻고, 그보다 비용이 많이 드는 답변은 중지됩니다.
+	It has spent its {limit} for this month: questions go to the model it falls back to	이번 달 {limit}을(를) 다 썼습니다: 질문은 대체 모델로 갑니다
+	{spent} of {limit} spent this month	이번 달 {limit} 중 {spent} 사용
+	{spent} spent this month	이번 달 {spent} 사용
+	It has spent its {limit} for today: questions go to the model it falls back to	오늘 쓸 수 있는 {limit}을(를) 다 썼습니다: 질문은 대체 모델로 갑니다
+	{spent} of {limit} spent today	오늘 {limit} 중 {spent} 사용
+	Stopped: it cost too much	중지됨: 비용이 너무 많이 듦
+	Cost: {cost}	비용: {cost}

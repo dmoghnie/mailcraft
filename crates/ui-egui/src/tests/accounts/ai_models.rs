@@ -126,6 +126,52 @@ fn a_models_budgets_are_set_and_their_use_shown() {
     }
 }
 
+/// A model's prices and spending limits are set in its dialog (a comma for the point too, and
+/// one that isn't an amount refused, saying why), shown again when it's changed; Options › AI
+/// says what it spent of each, and when it has spent one.
+#[test]
+fn a_models_prices_and_spending_limits_are_set_and_what_it_spent_shown() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = options("ai-options-spending");
+    click_named(&ctx, &mut a, "Add…");
+    frame(&ctx, &mut a, vec![]);
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    for line in ["Price of a million tokens read", "Price of a million tokens written", "Cost a reply, at most"] {
+        assert!(has(&texts, line), "{line}: {texts:?}");
+    }
+    let Some(Dialog::AiModel(f)) = a.ui.dialog.as_mut() else { panic!("the model's dialog: {:?}", a.ui.dialog) };
+    (f.name, f.api, f.url, f.model) = ("Local".into(), AiApi::Ollama, "http://localhost:11434".into(), "qwen3".into());
+    (f.price_read, f.price_written) = ("2,5".into(), "lots".into());
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Save");
+    frame(&ctx, &mut a, vec![]);
+    let Some(Dialog::AiModel(f)) = a.ui.dialog.as_mut() else { panic!("still open: {:?}", a.ui.dialog) };
+    assert!(f.error.as_deref().is_some_and(|e| e.contains("prices")), "{:?}", f.error);
+    f.price_written = "10".into();
+    (f.spend_month, f.spend_day, f.spend_reply) = ("0.01".into(), "0.002".into(), "0.5".into());
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Save");
+    assert!(a.ui.dialog.is_none(), "saved: {:?}", a.ui.dialog);
+    let p = &a.session.prefs.ai.profiles[0];
+    let set = (p.prices.map(|x| (x.read, x.written)), p.spend_month, p.spend_day, p.spend_reply);
+    assert_eq!(set, (Some((2_500_000, 10_000_000)), Some(10_000), Some(2_000), Some(500_000)));
+    let again = crate::dialogs::AiModelForm::of(p);
+    assert_eq!((again.price_read.as_str(), again.price_written.as_str(), again.spend_day.as_str()), ("2.50", "10.00", "0.002"));
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    for line in ["0.00 of 0.01 spent this month", "0.00 of 0.002 spent today"] {
+        assert!(has(&texts, line), "{line}: {texts:?}");
+    }
+    a.run("ai.allow", json!({"account": "sample", "reach": "local"}));
+    a.run("ai.test", json!({"profile": a.session.prefs.ai.profiles[0].id}));
+    let id = waiting(&a);
+    let answer = AiAnswer { text: "Hello".into(), input_tokens: Some(1000), output_tokens: Some(0), ..AiAnswer::default() };
+    a.session.apply(MailEvent::Ai { done: AiDone::Answered { id, answer: Some(answer), error: None } });
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    for line in ["0.0025 of 0.01 spent this month", "It has spent its 0.002 for today: questions go to the model it falls back to"] {
+        assert!(has(&texts, line), "{line}: {texts:?}");
+    }
+}
+
 #[test]
 fn an_account_is_let_a_model_tested_and_the_record_shown() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");

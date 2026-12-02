@@ -2674,3 +2674,17 @@ count	occurrences	opakovaní
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Vyhľadávania asistenta nachádzajú poštu podľa jej témy, nielen podľa slov: model vnorení, napríklad nomic-embed-text. Začiatok každej správy sa mu pošle raz. Žiadny: iba slová
 	Search by meaning stopped: {why}	Vyhľadávanie podľa významu sa zastavilo: {why}
 	{done} of {total} messages ready for search by meaning	Pripravené na vyhľadávanie podľa významu: {done} z {total} správ
+	Price of a million tokens read	Cena milióna prečítaných tokenov
+	Price of a million tokens written	Cena milióna napísaných tokenov
+	Cost a month, at most	Náklady za mesiac, najviac
+	Cost a day, at most	Náklady za deň, najviac
+	Cost a reply, at most	Náklady na odpoveď, najviac
+	Not known	Neznáma
+	In the currency you pay in, as its provider lists them; without prices, only tokens are counted. Past a month's or a day's cost, the model it falls back to is asked instead; a reply that costs more stops.	V mene, v ktorej platíte, ako ich uvádza poskytovateľ; bez cien sa počítajú iba tokeny. Nad náklady mesiaca alebo dňa sa namiesto neho pýta záložný model; odpoveď, ktorá stojí viac, sa zastaví.
+	It has spent its {limit} for this month: questions go to the model it falls back to	Minul svoj limit na tento mesiac ({limit}): otázky idú záložnému modelu
+	{spent} of {limit} spent this month	Tento mesiac minuté: {spent} z {limit}
+	{spent} spent this month	Tento mesiac minuté: {spent}
+	It has spent its {limit} for today: questions go to the model it falls back to	Minul svoj limit na dnes ({limit}): otázky idú záložnému modelu
+	{spent} of {limit} spent today	Dnes minuté: {spent} z {limit}
+	Stopped: it cost too much	Zastavená: stála príliš veľa
+	Cost: {cost}	Náklady: {cost}

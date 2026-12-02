@@ -2660,3 +2660,17 @@ count	occurrences	előfordulás
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Az asszisztens keresései a levelet a témája és a szavai szerint is megtalálják: egy beágyazási modell, például a nomic-embed-text. Minden üzenet eleje egyszer kerül elküldésre neki. Nincs: csak a szavak
 	Search by meaning stopped: {why}	A jelentés szerinti keresés leállt: {why}
 	{done} of {total} messages ready for search by meaning	{total} üzenetből {done} kész a jelentés szerinti kereséshez
+	Price of a million tokens read	Egymillió olvasott token ára
+	Price of a million tokens written	Egymillió írt token ára
+	Cost a month, at most	Havi költség, legfeljebb
+	Cost a day, at most	Napi költség, legfeljebb
+	Cost a reply, at most	Válaszonkénti költség, legfeljebb
+	Not known	Ismeretlen
+	In the currency you pay in, as its provider lists them; without prices, only tokens are counted. Past a month's or a day's cost, the model it falls back to is asked instead; a reply that costs more stops.	Abban a pénznemben, amelyben fizetsz, ahogy a szolgáltatója megadja; árak nélkül csak a tokenek számítanak. Egy hónap vagy egy nap költségén túl helyette a tartalék modell kap kérdést; a többe kerülő válasz leáll.
+	It has spent its {limit} for this month: questions go to the model it falls back to	Elköltötte az erre a hónapra szánt {limit} összeget: a kérdések a tartalék modellhez kerülnek
+	{spent} of {limit} spent this month	Ebben a hónapban {spent} / {limit} elköltve
+	{spent} spent this month	Ebben a hónapban {spent} elköltve
+	It has spent its {limit} for today: questions go to the model it falls back to	Elköltötte a mára szánt {limit} összeget: a kérdések a tartalék modellhez kerülnek
+	{spent} of {limit} spent today	Ma {spent} / {limit} elköltve
+	Stopped: it cost too much	Leállt: túl sokba került
+	Cost: {cost}	Költség: {cost}

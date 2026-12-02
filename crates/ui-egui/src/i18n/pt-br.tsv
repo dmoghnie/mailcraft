@@ -2660,3 +2660,17 @@ count	occurrences	ocorrências
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	As buscas do assistente encontram e-mails pelo assunto além das palavras: um modelo de embeddings, como nomic-embed-text. O início de cada mensagem é enviado a ele uma vez. Nenhum: só as palavras
 	Search by meaning stopped: {why}	A busca por significado parou: {why}
 	{done} of {total} messages ready for search by meaning	{done} de {total} mensagens prontas para busca por significado
+	Price of a million tokens read	Preço de um milhão de tokens lidos
+	Price of a million tokens written	Preço de um milhão de tokens escritos
+	Cost a month, at most	Custo por mês, no máximo
+	Cost a day, at most	Custo por dia, no máximo
+	Cost a reply, at most	Custo por resposta, no máximo
+	Not known	Desconhecido
+	In the currency you pay in, as its provider lists them; without prices, only tokens are counted. Past a month's or a day's cost, the model it falls back to is asked instead; a reply that costs more stops.	Na moeda em que você paga, como o provedor os informa; sem preços, só os tokens são contados. Passado o custo de um mês ou de um dia, o modelo reserva é consultado no lugar dele; uma resposta que custe mais é interrompida.
+	It has spent its {limit} for this month: questions go to the model it falls back to	Gastou seus {limit} deste mês: as perguntas vão para o modelo reserva
+	{spent} of {limit} spent this month	{spent} de {limit} gastos este mês
+	{spent} spent this month	{spent} gastos este mês
+	It has spent its {limit} for today: questions go to the model it falls back to	Gastou seus {limit} de hoje: as perguntas vão para o modelo reserva
+	{spent} of {limit} spent today	{spent} de {limit} gastos hoje
+	Stopped: it cost too much	Parou: custou demais
+	Cost: {cost}	Custo: {cost}

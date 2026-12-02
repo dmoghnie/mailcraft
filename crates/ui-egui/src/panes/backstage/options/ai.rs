@@ -163,6 +163,25 @@ fn keep_chats(t: &Tokens, ui: &mut Ui, days: u32, acts: &mut Vec<Action>) {
     });
 }
 
+/// What a model whose prices are known cost this month and today, against its limits.
+fn spending(s: &Session, p: &AiProfile) -> Vec<String> {
+    let (month, today) = (s.ai_cost(&p.id), s.ai_cost_today(&p.id));
+    let said = mailcraft_engine::money_said;
+    let mut lines = vec![match p.spend_month {
+        Some(m) if month >= m => tf!("It has spent its {limit} for this month: questions go to the model it falls back to", limit = said(m)),
+        Some(m) => tf!("{spent} of {limit} spent this month", spent = said(month), limit = said(m)),
+        None => tf!("{spent} spent this month", spent = said(month)),
+    }];
+    if let Some(m) = p.spend_day {
+        lines.push(if today >= m {
+            tf!("It has spent its {limit} for today: questions go to the model it falls back to", limit = said(m))
+        } else {
+            tf!("{spent} of {limit} spent today", spent = said(today), limit = said(m))
+        });
+    }
+    lines
+}
+
 /// A model: its name; what it is and where; its key and its last test; and what can be done.
 fn profile(s: &Session, t: &Tokens, ui: &mut Ui, p: &AiProfile, acts: &mut Vec<Action>) {
     let mut lines = vec![tf!("{model} at {server}", model = p.endpoint.model, server = mailcraft_engine::ai_server(&p.endpoint.url))];
@@ -187,6 +206,9 @@ fn profile(s: &Session, t: &Tokens, ui: &mut Ui, p: &AiProfile, acts: &mut Vec<A
         } else {
             tf!("{used} of {budget} tokens used today", used = today, budget = b)
         });
+    }
+    if p.prices.is_some() {
+        lines.extend(spending(s, p));
     }
     if let Some(e) = s.ai.key_errors.get(&p.id) {
         lines.push(tf!("Its key couldn't be kept: {error}", error = e));

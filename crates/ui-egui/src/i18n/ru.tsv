@@ -2673,3 +2673,17 @@ count	occurrences	повторений
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Поиск помощника находит письма не только по словам, но и по смыслу: модель эмбеддингов, например nomic-embed-text. Начало каждого письма отправляется ей один раз. Нет: только слова
 	Search by meaning stopped: {why}	Поиск по смыслу остановлен: {why}
 	{done} of {total} messages ready for search by meaning	Готово к поиску по смыслу: {done} из {total} писем
+	Price of a million tokens read	Цена миллиона прочитанных токенов
+	Price of a million tokens written	Цена миллиона написанных токенов
+	Cost a month, at most	Стоимость в месяц, не больше
+	Cost a day, at most	Стоимость в день, не больше
+	Cost a reply, at most	Стоимость одного ответа, не больше
+	Not known	Неизвестно
+	In the currency you pay in, as its provider lists them; without prices, only tokens are counted. Past a month's or a day's cost, the model it falls back to is asked instead; a reply that costs more stops.	В валюте, в которой вы платите, как их указывает поставщик; без цен считаются только токены. Сверх стоимости месяца или дня вместо неё спрашивается резервная модель; ответ, который стоит больше, останавливается.
+	It has spent its {limit} for this month: questions go to the model it falls back to	Модель израсходовала свои {limit} на этот месяц: вопросы идут резервной модели
+	{spent} of {limit} spent this month	Потрачено в этом месяце: {spent} из {limit}
+	{spent} spent this month	Потрачено в этом месяце: {spent}
+	It has spent its {limit} for today: questions go to the model it falls back to	Модель израсходовала свои {limit} на сегодня: вопросы идут резервной модели
+	{spent} of {limit} spent today	Потрачено сегодня: {spent} из {limit}
+	Stopped: it cost too much	Остановлен: стоил слишком дорого
+	Cost: {cost}	Стоимость: {cost}

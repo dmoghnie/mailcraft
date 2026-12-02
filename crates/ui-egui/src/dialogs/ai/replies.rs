@@ -22,6 +22,7 @@ fn ended(r: &ReplyTrace) -> &'static str {
         (TraceEnd::Stopped, _) => tl!("Stopped"),
         (TraceEnd::Limit, Some(ReplyLimit::Tokens)) => tl!("Stopped: too many tokens"),
         (TraceEnd::Limit, Some(ReplyLimit::Time)) => tl!("Stopped: it took too long"),
+        (TraceEnd::Limit, Some(ReplyLimit::Money)) => tl!("Stopped: it cost too much"),
         (TraceEnd::Limit, _) => tl!("Stopped: too many steps"),
         (TraceEnd::Left, _) => tl!("Not finished"),
     }
@@ -79,13 +80,16 @@ fn reply(ui: &mut Ui, r: &ReplyTrace, s: &Session, t: &Tokens) {
         ui.add(egui::Label::new(RichText::new(format!("{} · {}", r.profile, r.model)).color(t.dim).small()).wrap());
     }
     let seconds = r.ended.unwrap_or(s.clock.now).saturating_sub(r.began).max(0);
-    let counts = [
+    let mut counts = vec![
         tf!("Questions: {n}", n = r.asks),
         tf!("Steps: {n}", n = r.steps),
         tf!("Tokens read: {n}", n = r.read),
         tf!("Tokens written: {n}", n = r.written),
         tf!("Seconds: {n}", n = seconds),
     ];
+    if let Some(c) = r.cost {
+        counts.push(tf!("Cost: {cost}", cost = mailcraft_engine::money_said(c)));
+    }
     ui.add(egui::Label::new(RichText::new(counts.join(" · ")).color(t.faint).small()).wrap());
     if !r.tools.is_empty() {
         let mut tools: Vec<String> = r.tools.iter().map(|x| format!("{}: {}", x.tool, state_said(x.state))).collect();

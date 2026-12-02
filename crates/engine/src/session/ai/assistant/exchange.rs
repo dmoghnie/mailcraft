@@ -257,8 +257,9 @@ impl Session {
         (system, skills::tools_of(skill, tools_for(profile, self.kept_loaded(), &self.mcp_names(profile))))
     }
 
-    /// Question `q`'s answer came: put in its chat, its calls made, and the chat goes on.
-    pub(crate) fn assistant_heard(&mut self, q: u64) {
+    /// Question `q`'s answer came, having cost `cost`: put in its chat, its calls made, and the
+    /// chat goes on.
+    pub(crate) fn assistant_heard(&mut self, q: u64, cost: AnswerCost) {
         let estimated = self.ai.assistant.estimates.remove(&q);
         if self.ai.assistant.dropped.remove(&q) {
             self.ai_answer(q);
@@ -283,7 +284,7 @@ impl Session {
                 if let (Some(estimated), Some(read)) = (estimated, a.input_tokens) {
                     chat.counted = Some(Counted { estimated, read });
                 }
-                let reached = self.ai.assistant.traces.answered(&id, estimated, &a, now);
+                let reached = self.ai.assistant.traces.answered(&id, estimated, &a, cost, now);
                 let calling = !a.calls.is_empty();
                 let calls = own_ids(&chat, a.calls);
                 let sources = chat.sources_of(&a.text);

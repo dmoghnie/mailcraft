@@ -3,7 +3,7 @@
 use mailcraft_model::{AiApi, AiEffort, AiEndpoint, AiWork, Job, Secret};
 use serde_json::{Value, json};
 
-use super::{AiProfile, AiReach, AiTask, settings::CHATS_DAYS_MOST, settings::local_url};
+use super::{AiPrices, AiProfile, AiReach, AiTask, MONEY_MOST, settings::CHATS_DAYS_MOST, settings::local_url};
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 
 const WHERE: &str = "File › Options › AI";
@@ -32,7 +32,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("ai.settings", "Show MailCraft's AI settings", WHERE, |s, _| Ok(settings(s))),
         CommandSpec::new("ai.saveProfile", "Add or change a model MailCraft's AI may ask", WHERE, save_profile).params(
-            r#"{"id"?: string (none: a new profile), "name": string, "api": "openAi"|"anthropic"|"ollama" (Ollama's own, told what the model takes in), "url": string (the API address, up to its version: https://api.openai.com/v1; Ollama's own: http://localhost:11434), "model": string, "maxTokens"?: number, "context"?: number (what the model takes in at once, in tokens; 0: 32768, Ollama's own), "fallback"?: string (a profile asked instead when this one fails; "": none), "scripts"?: boolean (the assistant may run scripts it writes: code mode), "temperature"?: number|null (0 to 2; null: the model's own; not every model takes one), "effort"?: "default"|"off"|"low"|"medium"|"high" (how much it thinks before it answers; default: as the model does), "budget"?: number|null (the most tokens it may use in a calendar month; past it, its fallback is asked; null: no limit), "daily"?: number|null (the most it may use in a day, as the budget),  "key"?: string (kept in the keychain; "": forgotten)}"#,
+            r#"{"id"?: string (none: a new profile), "name": string, "api": "openAi"|"anthropic"|"ollama" (Ollama's own, told what the model takes in), "url": string (the API address, up to its version: https://api.openai.com/v1; Ollama's own: http://localhost:11434), "model": string, "maxTokens"?: number, "context"?: number (what the model takes in at once, in tokens; 0: 32768, Ollama's own), "fallback"?: string (a profile asked instead when this one fails; "": none), "scripts"?: boolean (the assistant may run scripts it writes: code mode), "temperature"?: number|null (0 to 2; null: the model's own; not every model takes one), "effort"?: "default"|"off"|"low"|"medium"|"high" (how much it thinks before it answers; default: as the model does), "budget"?: number|null (the most tokens it may use in a calendar month; past it, its fallback is asked; null: no limit), "daily"?: number|null (the most it may use in a day, as the budget), "prices"?: {"read": number, "written": number}|null (what a million tokens read and written cost, as its provider lists them, in millionths of the currency you pay in: 2.50 is 2500000; null: not known, and only tokens are counted), "spendMonth"?: number|null (the most it may cost in a calendar month, in millionths, counted where its prices are known; past it, as past its budget), "spendDay"?: number|null (the most in a day, as spendMonth), "spendReply"?: number|null (the most one reply of the assistant may cost; past it, the reply stops and says so), "key"?: string (kept in the keychain; "": forgotten)}"#,
         ),
         CommandSpec::new("ai.removeProfile", "Remove a model and forget its key", WHERE, |s, v| {
             let id = p::req_str(v, "id")?.to_string();
@@ -102,6 +102,9 @@ fn settings(s: &Session) -> Value {
             v["used"] = json!(s.ai_used(&pr.id));
             v["usedToday"] = json!(s.ai_used_today(&pr.id));
             v["overBudget"] = json!(s.ai_over_budget(pr));
+            // What it cost this month and today, in millionths, where its prices are known.
+            v["cost"] = json!(s.ai_cost(&pr.id));
+            v["costToday"] = json!(s.ai_cost_today(&pr.id));
             v
         })
         .collect();
@@ -186,24 +189,7 @@ fn save_profile(s: &mut Session, v: &Value) -> CmdResult {
     let context = if context == u32::MAX { old.as_ref().map_or(0, |o| o.context) } else { context };
     let scripts = p::bool(v, "scripts").unwrap_or_else(|| old.as_ref().is_some_and(|o| o.scripts));
     let (temperature, effort) = tuning(v, old.as_ref())?;
-    let budget = match v.get("budget") {
-        None => old.as_ref().and_then(|o| o.budget),
-        Some(Value::Null) => None,
-        Some(b) => Some(
-            b.as_u64()
-                .filter(|b| (1..=BUDGET_MOST).contains(b))
-                .ok_or_else(|| CmdError::Params(format!("`budget` is a number of tokens from 1 to {BUDGET_MOST}, or null")))?,
-        ),
-    };
-    let daily = match v.get("daily") {
-        None => old.as_ref().and_then(|o| o.daily),
-        Some(Value::Null) => None,
-        Some(b) => Some(
-            b.as_u64()
-                .filter(|b| (1..=BUDGET_MOST).contains(b))
-                .ok_or_else(|| CmdError::Params(format!("`daily` is a number of tokens from 1 to {BUDGET_MOST}, or null")))?,
-        ),
-    };
+    let l = limits(v, old.as_ref())?;
     let profile = AiProfile {
         id: id.clone(),
         name,
@@ -214,8 +200,12 @@ fn save_profile(s: &mut Session, v: &Value) -> CmdResult {
         fallback,
         temperature,
         effort,
-        budget,
-        daily,
+        budget: l.budget,
+        daily: l.daily,
+        prices: l.prices,
+        spend_month: l.spend_month,
+        spend_day: l.spend_day,
+        spend_reply: l.spend_reply,
         scripts,
         agent: false,
     };
@@ -231,6 +221,56 @@ fn save_profile(s: &mut Session, v: &Value) -> CmdResult {
         None => s.prefs.ai.profiles.push(profile),
     }
     Ok(json!({"id": id, "local": local}))
+}
+
+/// A profile's budgets, prices and spending limits.
+struct Limits {
+    budget: Option<u64>,
+    daily: Option<u64>,
+    prices: Option<AiPrices>,
+    spend_month: Option<u64>,
+    spend_day: Option<u64>,
+    spend_reply: Option<u64>,
+}
+
+/// A profile's budgets, prices and spending limits, as `v` sets them; one not given stays as
+/// `old` had it.
+fn limits(v: &Value, old: Option<&AiProfile>) -> Result<Limits, CmdError> {
+    const TOKENS: &str = "a number of tokens";
+    const MONEY: &str = "a number of millionths of the currency its prices are in";
+    let prices = match v.get("prices") {
+        None => old.and_then(|o| o.prices),
+        Some(Value::Null) => None,
+        Some(pr) => {
+            let price = |k: &str| pr.get(k).and_then(Value::as_u64).filter(|n| *n <= MONEY_MOST);
+            let (Some(read), Some(written)) = (price("read"), price("written")) else {
+                return Err(CmdError::Params(format!(
+                    "`prices` is {{\"read\": number, \"written\": number}}: each a million tokens' price in millionths of the currency, from 0 to {MONEY_MOST}; or null"
+                )));
+            };
+            Some(AiPrices { read, written })
+        }
+    };
+    Ok(Limits {
+        budget: limit(v, "budget", old.and_then(|o| o.budget), BUDGET_MOST, TOKENS)?,
+        daily: limit(v, "daily", old.and_then(|o| o.daily), BUDGET_MOST, TOKENS)?,
+        prices,
+        spend_month: limit(v, "spendMonth", old.and_then(|o| o.spend_month), MONEY_MOST, MONEY)?,
+        spend_day: limit(v, "spendDay", old.and_then(|o| o.spend_day), MONEY_MOST, MONEY)?,
+        spend_reply: limit(v, "spendReply", old.and_then(|o| o.spend_reply), MONEY_MOST, MONEY)?,
+    })
+}
+
+/// The limit `v` sets at `key`: `what`, from 1 to `most`, or null for none; not given, `old`.
+fn limit(v: &Value, key: &str, old: Option<u64>, most: u64, what: &str) -> Result<Option<u64>, CmdError> {
+    match v.get(key) {
+        None => Ok(old),
+        Some(Value::Null) => Ok(None),
+        Some(n) => match n.as_u64().filter(|n| (1..=most).contains(n)) {
+            Some(n) => Ok(Some(n)),
+            None => Err(CmdError::Params(format!("`{key}` is {what} from 1 to {most}, or null"))),
+        },
+    }
 }
 
 /// A profile's temperature and how much it thinks, as `v` sets them; one not given stays as

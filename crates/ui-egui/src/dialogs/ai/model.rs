@@ -1,8 +1,9 @@
 //! Add or change a model MailCraft's own AI may ask (File › Options › AI): its server, the
-//! format it speaks, the model, and its key, which goes to the keychain.
+//! format it speaks, the model, and its key, which goes to the keychain; what it may use, in
+//! tokens and, where its prices are given, in money.
 
-use mailcraft_engine::AiProfile;
 use mailcraft_engine::model::{AiApi, AiEffort, Secret};
+use mailcraft_engine::{AiProfile, money_of_text, money_said};
 
 use super::*;
 
@@ -47,6 +48,13 @@ pub struct AiModelForm {
     /// The most tokens it may use in a month, and in a day, as typed (empty: no limit).
     pub budget: String,
     pub daily: String,
+    /// What a million tokens read and written cost, as typed (both empty: not known).
+    pub price_read: String,
+    pub price_written: String,
+    /// The most it may cost in a month, a day and one reply, as typed (empty: no limit).
+    pub spend_month: String,
+    pub spend_day: String,
+    pub spend_reply: String,
     /// The profile asked instead when this one fails.
     pub fallback: Option<String>,
     /// The assistant may run scripts it writes with it.
@@ -70,6 +78,11 @@ impl AiModelForm {
             effort: p.effort,
             budget: p.budget.map(|b| b.to_string()).unwrap_or_default(),
             daily: p.daily.map(|b| b.to_string()).unwrap_or_default(),
+            price_read: p.prices.map(|pr| money_said(pr.read)).unwrap_or_default(),
+            price_written: p.prices.map(|pr| money_said(pr.written)).unwrap_or_default(),
+            spend_month: p.spend_month.map(money_said).unwrap_or_default(),
+            spend_day: p.spend_day.map(money_said).unwrap_or_default(),
+            spend_reply: p.spend_reply.map(money_said).unwrap_or_default(),
             fallback: p.fallback.clone(),
             scripts: p.scripts,
             ..AiModelForm::default()
@@ -115,6 +128,7 @@ impl AiModelForm {
         };
         p["budget"] = tokens(&self.budget);
         p["daily"] = tokens(&self.daily);
+        self.money_params(&mut p);
         let key = self.key.0.trim();
         if !key.is_empty() {
             p["key"] = json!(key);
@@ -122,6 +136,25 @@ impl AiModelForm {
             p["key"] = json!("");
         }
         p
+    }
+}
+
+impl AiModelForm {
+    /// Its prices and spending limits into `p`, in millionths: an amount that isn't one is sent
+    /// as typed, for the engine to refuse; one price left empty while the other is given is 0.
+    fn money_params(&self, p: &mut serde_json::Value) {
+        let money = |typed: &str| match typed.trim() {
+            "" => serde_json::Value::Null,
+            t => money_of_text(t).map_or_else(|| json!(t), |m| json!(m)),
+        };
+        let price = |typed: &str| if typed.trim().is_empty() { json!(0) } else { money(typed) };
+        p["prices"] = match (self.price_read.trim(), self.price_written.trim()) {
+            ("", "") => serde_json::Value::Null,
+            (read, written) => json!({"read": price(read), "written": price(written)}),
+        };
+        p["spendMonth"] = money(&self.spend_month);
+        p["spendDay"] = money(&self.spend_day);
+        p["spendReply"] = money(&self.spend_reply);
     }
 }
 
@@ -173,6 +206,7 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut AiModelForm, s: &Session, t: &Tokens, ac
     let at_first = mailcraft_engine::CONTEXT_AT_FIRST.to_string();
     ui.add(egui::TextEdit::singleline(&mut f.context).hint_text(at_first).desired_width(120.0));
     tuning(ui, f, t);
+    spending(ui, f, t);
     fallback(ui, f, s);
     ui.add_space(6.0);
     ui.checkbox(&mut f.scripts, tl!("Let it write and run scripts"));
@@ -227,6 +261,29 @@ fn tuning(ui: &mut Ui, f: &mut AiModelForm, t: &Tokens) {
     ui.label(RichText::new(tl!("Tokens a day, at most")).color(t.text));
     ui.add(egui::TextEdit::singleline(&mut f.daily).hint_text(tl!("No limit")).desired_width(120.0));
     let note = tl!("As its server counts them. Past them, the model it falls back to is asked instead.");
+    ui.add(egui::Label::new(RichText::new(note).color(t.faint).small()).wrap());
+}
+
+/// What it costs, and the most it may cost: a label and a field a row.
+fn spending(ui: &mut Ui, f: &mut AiModelForm, t: &Tokens) {
+    ui.add_space(6.0);
+    let rows = [
+        (tl!("Price of a million tokens read"), tl!("Not known"), &mut f.price_read),
+        (tl!("Price of a million tokens written"), tl!("Not known"), &mut f.price_written),
+        (tl!("Cost a month, at most"), tl!("No limit"), &mut f.spend_month),
+        (tl!("Cost a day, at most"), tl!("No limit"), &mut f.spend_day),
+        (tl!("Cost a reply, at most"), tl!("No limit"), &mut f.spend_reply),
+    ];
+    egui::Grid::new("ai-model-spending").num_columns(2).spacing([12.0, 4.0]).show(ui, |ui| {
+        for (label, hint, typed) in rows {
+            ui.label(RichText::new(label).color(t.text));
+            ui.add(egui::TextEdit::singleline(typed).hint_text(hint).desired_width(90.0));
+            ui.end_row();
+        }
+    });
+    let note = tl!(
+        "In the currency you pay in, as its provider lists them; without prices, only tokens are counted. Past a month's or a day's cost, the model it falls back to is asked instead; a reply that costs more stops."
+    );
     ui.add(egui::Label::new(RichText::new(note).color(t.faint).small()).wrap());
 }
 

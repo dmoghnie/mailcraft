@@ -2656,3 +2656,17 @@ count	occurrences	次
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	助手的搜索不仅按字词，也按内容查找邮件：一个嵌入模型，例如 nomic-embed-text。每封邮件的开头只发送给它一次。无：仅按字词
 	Search by meaning stopped: {why}	按含义搜索已停止：{why}
 	{done} of {total} messages ready for search by meaning	{total} 封邮件中有 {done} 封可按含义搜索
+	Price of a million tokens read	读取一百万个令牌的价格
+	Price of a million tokens written	写入一百万个令牌的价格
+	Cost a month, at most	每月费用上限
+	Cost a day, at most	每天费用上限
+	Cost a reply, at most	每次回复费用上限
+	Not known	未知
+	In the currency you pay in, as its provider lists them; without prices, only tokens are counted. Past a month's or a day's cost, the model it falls back to is asked instead; a reply that costs more stops.	使用你付款的货币，按服务商列出的价格填写；没有价格时只计算令牌。超过一个月或一天的费用后，改为询问备用模型；花费更多的回复会停止。
+	It has spent its {limit} for this month: questions go to the model it falls back to	它已花完本月的 {limit}：问题会交给备用模型
+	{spent} of {limit} spent this month	本月已花 {spent} / {limit}
+	{spent} spent this month	本月已花 {spent}
+	It has spent its {limit} for today: questions go to the model it falls back to	它已花完今天的 {limit}：问题会交给备用模型
+	{spent} of {limit} spent today	今天已花 {spent} / {limit}
+	Stopped: it cost too much	已停止：花费太多
+	Cost: {cost}	费用: {cost}

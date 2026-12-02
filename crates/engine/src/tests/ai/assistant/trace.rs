@@ -106,3 +106,33 @@ fn a_reply_stops_at_its_tokens_or_its_time_and_the_person_waiting_doesnt_count()
     s.run("assistant.stop", &json!({"chat": c})).unwrap();
     assert_eq!(replies(&mut s, Some(&c))[0]["end"], "stopped");
 }
+
+/// A priced model's answers are counted in the reply's record; past what its profile allows a
+/// reply, the reply stops, saying so, and the next reply starts its count again.
+#[test]
+fn a_reply_stops_at_what_its_model_may_cost_for_one() {
+    let mut s = ready("assistant-spending");
+    let id = s.prefs.ai.profiles[0].id.clone();
+    let priced = json!({"id": id, "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1/", "model": "llama3.2",
+        "prices": {"read": 1_000_000, "written": 0}, "spendReply": 1_000});
+    s.run("ai.saveProfile", &priced).unwrap();
+    let c = send(&mut s, None, "Look around");
+    let (q, _) = question(&mut s);
+    calls_reading(&mut s, q, ("list_folders", json!({})), 600);
+    let (q, _) = question(&mut s);
+    assert_eq!(replies(&mut s, Some(&c))[0]["cost"], 600, "a millionth a token read");
+    calls_reading(&mut s, q, ("list_folders", json!({})), 400);
+    assert!(questions(&mut s).is_empty(), "stopped");
+    let v = chat(&mut s, &c);
+    assert!(v["chat"]["error"].as_str().unwrap().contains("stopped after costing what its model may cost for one reply"), "{v}");
+    let r = &replies(&mut s, Some(&c))[0];
+    assert_eq!((r["end"].as_str(), r["limit"].as_str(), r["cost"].as_u64()), (Some("limit"), Some("money"), Some(1_000)), "{r}");
+
+    // Told to go on, a new reply begins with a cost of its own.
+    send(&mut s, Some(&c), "Go on");
+    let (q, _) = question(&mut s);
+    calls_reading(&mut s, q, ("list_folders", json!({})), 600);
+    question(&mut s);
+    assert_eq!((replies(&mut s, Some(&c))[0]["end"].as_str(), replies(&mut s, Some(&c))[0]["cost"].as_u64()), (Some("going"), Some(600)));
+    assert_eq!(s.ai_cost(&id), 1_600, "the month's count goes on");
+}

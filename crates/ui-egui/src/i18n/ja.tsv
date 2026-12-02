@@ -2656,3 +2656,17 @@ count	occurrences	回
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	アシスタントの検索は、言葉だけでなく内容でもメールを見つけます: nomic-embed-text などの埋め込みモデル。各メッセージの冒頭が一度だけ送られます。なし: 言葉のみ
 	Search by meaning stopped: {why}	意味での検索が止まりました: {why}
 	{done} of {total} messages ready for search by meaning	{total} 件中 {done} 件のメッセージが意味で検索できます
+	Price of a million tokens read	読み取り 100 万トークンの価格
+	Price of a million tokens written	書き込み 100 万トークンの価格
+	Cost a month, at most	1 か月あたりの費用の上限
+	Cost a day, at most	1 日あたりの費用の上限
+	Cost a reply, at most	1 回の返答あたりの費用の上限
+	Not known	不明
+	In the currency you pay in, as its provider lists them; without prices, only tokens are counted. Past a month's or a day's cost, the model it falls back to is asked instead; a reply that costs more stops.	支払いに使う通貨で、プロバイダーが示すとおりに入力します。価格がなければトークンだけを数えます。1 か月または 1 日の費用を超えると、代わりに予備のモデルに尋ねます。それ以上かかる返答は停止します。
+	It has spent its {limit} for this month: questions go to the model it falls back to	今月の {limit} を使い切りました: 質問は代わりのモデルに送られます
+	{spent} of {limit} spent this month	今月 {limit} 中 {spent} を使用
+	{spent} spent this month	今月は {spent} を使用
+	It has spent its {limit} for today: questions go to the model it falls back to	今日の {limit} を使い切りました: 質問は代わりのモデルに送られます
+	{spent} of {limit} spent today	今日 {limit} 中 {spent} を使用
+	Stopped: it cost too much	停止: 費用がかかりすぎました
+	Cost: {cost}	費用: {cost}

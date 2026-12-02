@@ -2655,3 +2655,17 @@ count	occurrences	keer
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	De zoekopdrachten van de assistent vinden e-mail op onderwerp en niet alleen op woorden: een embeddingmodel, zoals nomic-embed-text. Het begin van elk bericht wordt er één keer naartoe gestuurd. Geen: alleen de woorden
 	Search by meaning stopped: {why}	Zoeken op betekenis is gestopt: {why}
 	{done} of {total} messages ready for search by meaning	{done} van {total} berichten klaar voor zoeken op betekenis
+	Price of a million tokens read	Prijs van een miljoen gelezen tokens
+	Price of a million tokens written	Prijs van een miljoen geschreven tokens
+	Cost a month, at most	Kosten per maand, hoogstens
+	Cost a day, at most	Kosten per dag, hoogstens
+	Cost a reply, at most	Kosten per antwoord, hoogstens
+	Not known	Onbekend
+	In the currency you pay in, as its provider lists them; without prices, only tokens are counted. Past a month's or a day's cost, the model it falls back to is asked instead; a reply that costs more stops.	In de munteenheid waarin je betaalt, zoals de aanbieder ze vermeldt; zonder prijzen worden alleen tokens geteld. Boven de kosten van een maand of een dag wordt in plaats daarvan het reservemodel gevraagd; een antwoord dat meer kost, stopt.
+	It has spent its {limit} for this month: questions go to the model it falls back to	Het heeft zijn {limit} voor deze maand uitgegeven: vragen gaan naar het reservemodel
+	{spent} of {limit} spent this month	{spent} van {limit} uitgegeven deze maand
+	{spent} spent this month	{spent} uitgegeven deze maand
+	It has spent its {limit} for today: questions go to the model it falls back to	Het heeft zijn {limit} voor vandaag uitgegeven: vragen gaan naar het reservemodel
+	{spent} of {limit} spent today	{spent} van {limit} vandaag uitgegeven
+	Stopped: it cost too much	Gestopt: kostte te veel
+	Cost: {cost}	Kosten: {cost}

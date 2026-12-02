@@ -1,7 +1,8 @@
 //! A model's budgets, in tokens, for a calendar month and for a day: what each profile used this
 //! month and today, as its server counted (or a token for every three bytes, where it doesn't
-//! say), kept in `ai-usage.json`. A profile that has used either isn't asked: the model it falls
-//! back to is, or none.
+//! say), kept in `ai-usage.json`; and, where the person gave its prices, what that cost, against
+//! limits of its own for a month and a day ([`money`]). A profile that has used any isn't asked:
+//! the model it falls back to is, or none.
 
 use std::collections::BTreeMap;
 
@@ -10,6 +11,10 @@ use serde::{Deserialize, Serialize};
 
 use super::{AiProfile, AiTask};
 use crate::Session;
+
+mod money;
+
+pub use money::{AiPrices, MONEY_MOST, money_of_text, money_said};
 
 pub(crate) const AI_USAGE_DOC: &str = "ai-usage.json";
 
@@ -25,14 +30,21 @@ pub(crate) struct AiUsage {
     /// profile used in it.
     day: i64,
     today: BTreeMap<String, u64>,
+    /// What each profile cost this month and today, in millionths of the currency its prices
+    /// are in: only those with prices.
+    cost: BTreeMap<String, u64>,
+    cost_today: BTreeMap<String, u64>,
 }
 
-/// The profiles that have used a budget, by id: which one, as an error says it.
+/// The profiles that have used a budget or a spending limit, by id: which one, as an error says
+/// it.
 pub type Spent = BTreeMap<String, &'static str>;
 
 /// A budget used, as an error says it: "{model} has used its …".
 const MONTH_USED: &str = "monthly budget";
 const DAY_USED: &str = "budget for today";
+const MONTH_SPENT: &str = "spending limit for the month";
+const DAY_SPENT: &str = "spending limit for today";
 
 /// Bytes a token is taken for, where a server doesn't count them: few, so more are counted.
 const BYTES_A_TOKEN: u64 = 3;
@@ -62,12 +74,19 @@ impl Session {
         if u.day == self.this_day() { u.today.get(profile).copied().unwrap_or(0) } else { 0 }
     }
 
-    /// The budget `profile` has used, this month's or today's, as an error says it.
+    /// The budget or spending limit `profile` has used, this month's or today's, as an error
+    /// says it.
     pub(crate) fn ai_budget_used(&self, profile: &AiProfile) -> Option<&'static str> {
-        if profile.budget.is_some_and(|b| self.ai_used(&profile.id) >= b) {
+        let past = |most: Option<u64>, used: u64| most.is_some_and(|m| used >= m);
+        let id = &profile.id;
+        if past(profile.budget, self.ai_used(id)) {
             Some(MONTH_USED)
-        } else if profile.daily.is_some_and(|b| self.ai_used_today(&profile.id) >= b) {
+        } else if past(profile.daily, self.ai_used_today(id)) {
             Some(DAY_USED)
+        } else if past(profile.spend_month, self.ai_cost(id)) {
+            Some(MONTH_SPENT)
+        } else if past(profile.spend_day, self.ai_cost_today(id)) {
+            Some(DAY_SPENT)
         } else {
             None
         }
@@ -90,26 +109,31 @@ impl Session {
     }
 
     /// An answer `profile` gave counted against its budget: its tokens as its server said, the
-    /// question's (`asked`, in bytes) and the answer's, each estimated where it didn't.
-    pub(super) fn ai_count(&mut self, profile: &str, asked: usize, a: &AiAnswer) {
+    /// question's (`asked`, in bytes) and the answer's, each estimated where it didn't; and what
+    /// they cost, where its prices are known, which is given back (in millionths).
+    pub(super) fn ai_count(&mut self, profile: &str, asked: usize, a: &AiAnswer) -> Option<u64> {
         let bytes = |n: usize| u64::try_from(n).unwrap_or(u64::MAX).div_ceil(BYTES_A_TOKEN);
         let answered = a.text.len().saturating_add(a.thinking.len());
-        let tokens = a.input_tokens.unwrap_or_else(|| bytes(asked)).saturating_add(a.output_tokens.unwrap_or_else(|| bytes(answered)));
+        let (read, written) = (a.input_tokens.unwrap_or_else(|| bytes(asked)), a.output_tokens.unwrap_or_else(|| bytes(answered)));
+        let cost = self.prefs.ai.profile(profile).and_then(|p| p.prices).map(|p| p.cost(read, written));
         let (month, day) = (self.this_month(), self.this_day());
         let u = &mut self.ai.usage;
         if u.month != month {
             u.month = month;
             u.tokens.clear();
+            u.cost.clear();
         }
         if u.day != day {
             u.day = day;
             u.today.clear();
+            u.cost_today.clear();
         }
-        let used = u.tokens.entry(profile.to_string()).or_insert(0);
-        *used = used.saturating_add(tokens);
-        let today = u.today.entry(profile.to_string()).or_insert(0);
-        *today = today.saturating_add(tokens);
+        add(&mut [&mut u.tokens, &mut u.today], profile, read.saturating_add(written));
+        if let Some(c) = cost {
+            add(&mut [&mut u.cost, &mut u.cost_today], profile, c);
+        }
         self.ai.usage_changed = true;
+        cost
     }
 
     /// What each profile used, as the last run left it: a damaged file is set aside, and the
@@ -132,5 +156,13 @@ impl Session {
         {
             log::warn!("what MailCraft's AI used this month couldn't be saved: {e}");
         }
+    }
+}
+
+/// `n` added to `profile`'s count in each of `maps`.
+fn add(maps: &mut [&mut BTreeMap<String, u64>], profile: &str, n: u64) {
+    for m in maps.iter_mut() {
+        let count = m.entry(profile.to_string()).or_insert(0);
+        *count = count.saturating_add(n);
     }
 }

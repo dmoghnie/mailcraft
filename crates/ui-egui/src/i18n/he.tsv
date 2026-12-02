@@ -2655,3 +2655,17 @@ count	occurrences	פעמים
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	החיפושים של העוזר מוצאים דואר לפי הנושא שלו ולא רק לפי המילים שבו: מודל הטמעה, כמו nomic-embed-text. תחילת כל הודעה נשלחת אליו פעם אחת. ללא: המילים בלבד
 	Search by meaning stopped: {why}	החיפוש לפי משמעות נעצר: {why}
 	{done} of {total} messages ready for search by meaning	{done} מתוך {total} הודעות מוכנות לחיפוש לפי משמעות
+	Price of a million tokens read	מחיר של מיליון אסימונים שנקראו
+	Price of a million tokens written	מחיר של מיליון אסימונים שנכתבו
+	Cost a month, at most	עלות בחודש, לכל היותר
+	Cost a day, at most	עלות ביום, לכל היותר
+	Cost a reply, at most	עלות לתשובה, לכל היותר
+	Not known	לא ידוע
+	In the currency you pay in, as its provider lists them; without prices, only tokens are counted. Past a month's or a day's cost, the model it falls back to is asked instead; a reply that costs more stops.	במטבע שבו משלמים, כפי שהספק שלו מציין אותם; בלי מחירים, נספרים רק האסימונים. מעבר לעלות של חודש או של יום, נשאל במקומו המודל החלופי; תשובה שעולה יותר נעצרת.
+	It has spent its {limit} for this month: questions go to the model it falls back to	הוא הוציא את {limit} שלו לחודש הזה: השאלות עוברות למודל החלופי
+	{spent} of {limit} spent this month	הוצאו החודש {spent} מתוך {limit}
+	{spent} spent this month	הוצאו החודש {spent}
+	It has spent its {limit} for today: questions go to the model it falls back to	הוא הוציא את {limit} שלו להיום: השאלות עוברות למודל החלופי
+	{spent} of {limit} spent today	הוצאו היום {spent} מתוך {limit}
+	Stopped: it cost too much	נעצר: עלה יותר מדי
+	Cost: {cost}	עלות: {cost}

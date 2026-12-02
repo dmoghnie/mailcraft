@@ -2660,3 +2660,17 @@ count	occurrences	occurrences
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Les recherches de l’assistant trouvent le courrier par son sujet autant que par ses mots : un modèle d’embedding, comme nomic-embed-text. Le début de chaque message lui est envoyé une fois. Aucun : les mots seuls
 	Search by meaning stopped: {why}	La recherche par le sens s’est arrêtée : {why}
 	{done} of {total} messages ready for search by meaning	{done} sur {total} messages prêts pour la recherche par le sens
+	Price of a million tokens read	Prix d’un million de jetons lus
+	Price of a million tokens written	Prix d’un million de jetons écrits
+	Cost a month, at most	Coût par mois, au plus
+	Cost a day, at most	Coût par jour, au plus
+	Cost a reply, at most	Coût par réponse, au plus
+	Not known	Inconnu
+	In the currency you pay in, as its provider lists them; without prices, only tokens are counted. Past a month's or a day's cost, the model it falls back to is asked instead; a reply that costs more stops.	Dans la monnaie dans laquelle vous payez, comme son fournisseur les indique ; sans prix, seuls les jetons sont comptés. Au-delà du coût d’un mois ou d’un jour, c’est le modèle de secours qui est interrogé ; une réponse qui coûte davantage s’arrête.
+	It has spent its {limit} for this month: questions go to the model it falls back to	Il a dépensé ses {limit} pour ce mois-ci : les questions vont au modèle de secours
+	{spent} of {limit} spent this month	{spent} sur {limit} dépensés ce mois-ci
+	{spent} spent this month	{spent} dépensés ce mois-ci
+	It has spent its {limit} for today: questions go to the model it falls back to	Il a dépensé ses {limit} pour aujourd’hui : les questions vont au modèle de secours
+	{spent} of {limit} spent today	{spent} sur {limit} dépensés aujourd’hui
+	Stopped: it cost too much	Arrêtée : trop coûteuse
+	Cost: {cost}	Coût : {cost}

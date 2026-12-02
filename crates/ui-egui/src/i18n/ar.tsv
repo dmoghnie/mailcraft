@@ -2655,3 +2655,17 @@ count	occurrences	مرات
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	تجد عمليات بحث المساعد البريد حسب موضوعه وكذلك حسب كلماته: نموذج تضمين، مثل nomic-embed-text. تُرسل بداية كل رسالة إليه مرة واحدة. بلا: الكلمات وحدها
 	Search by meaning stopped: {why}	توقف البحث بالمعنى: {why}
 	{done} of {total} messages ready for search by meaning	{done} من {total} رسالة جاهزة للبحث بالمعنى
+	Price of a million tokens read	سعر مليون رمز مقروء
+	Price of a million tokens written	سعر مليون رمز مكتوب
+	Cost a month, at most	التكلفة في الشهر، بحد أقصى
+	Cost a day, at most	التكلفة في اليوم، بحد أقصى
+	Cost a reply, at most	التكلفة لكل رد، بحد أقصى
+	Not known	غير معروف
+	In the currency you pay in, as its provider lists them; without prices, only tokens are counted. Past a month's or a day's cost, the model it falls back to is asked instead; a reply that costs more stops.	بالعملة التي تدفع بها، كما يذكرها مزوّده؛ بدون أسعار تُعدّ الرموز فقط. بعد تجاوز تكلفة الشهر أو اليوم، يُسأل النموذج الاحتياطي بدلاً منه؛ ويتوقف الرد الذي يكلّف أكثر.
+	It has spent its {limit} for this month: questions go to the model it falls back to	أنفق مبلغه البالغ {limit} لهذا الشهر: تذهب الأسئلة إلى النموذج الاحتياطي
+	{spent} of {limit} spent this month	أُنفق {spent} من {limit} هذا الشهر
+	{spent} spent this month	أُنفق {spent} هذا الشهر
+	It has spent its {limit} for today: questions go to the model it falls back to	أنفق مبلغه البالغ {limit} لهذا اليوم: تذهب الأسئلة إلى النموذج الاحتياطي
+	{spent} of {limit} spent today	أُنفق {spent} من {limit} اليوم
+	Stopped: it cost too much	توقف: كلّف أكثر من اللازم
+	Cost: {cost}	التكلفة: {cost}

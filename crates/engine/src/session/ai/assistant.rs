@@ -47,6 +47,7 @@ pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as a
 pub use script::run_script_against;
 pub use script::{KeptScript, ScriptParam};
 pub use skills::{INSTRUCTIONS_MOST, SKILLS_MOST, Skill, SkillTools};
+pub(crate) use trace::Cost as AnswerCost;
 pub use trace::{Limit as ReplyLimit, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyTrace, TRACE_DAYS, TRACES_MOST, TraceEnd, TraceTool};
 pub use window::{ASSISTANT_WIDTH, AssistantPane};
 

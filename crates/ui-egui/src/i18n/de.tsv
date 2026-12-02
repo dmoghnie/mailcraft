@@ -2660,3 +2660,17 @@ count	occurrences	Terminen
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Die Suchen des Assistenten finden E-Mails nach ihrem Inhalt und nicht nur nach ihren Wörtern: ein Embedding-Modell wie nomic-embed-text. Der Anfang jeder Nachricht wird einmal an es gesendet. Keins: nur die Wörter
 	Search by meaning stopped: {why}	Die Suche nach Bedeutung wurde angehalten: {why}
 	{done} of {total} messages ready for search by meaning	{done} von {total} Nachrichten bereit für die Suche nach Bedeutung
+	Price of a million tokens read	Preis für eine Million gelesene Tokens
+	Price of a million tokens written	Preis für eine Million geschriebene Tokens
+	Cost a month, at most	Kosten pro Monat, höchstens
+	Cost a day, at most	Kosten pro Tag, höchstens
+	Cost a reply, at most	Kosten pro Antwort, höchstens
+	Not known	Unbekannt
+	In the currency you pay in, as its provider lists them; without prices, only tokens are counted. Past a month's or a day's cost, the model it falls back to is asked instead; a reply that costs more stops.	In der Währung, in der Sie zahlen, wie sein Anbieter sie angibt; ohne Preise werden nur Tokens gezählt. Über die Kosten eines Monats oder Tages hinaus wird stattdessen das Ersatzmodell gefragt; eine Antwort, die mehr kostet, wird angehalten.
+	It has spent its {limit} for this month: questions go to the model it falls back to	Es hat seine {limit} für diesen Monat ausgegeben: Fragen gehen an das Ersatzmodell
+	{spent} of {limit} spent this month	{spent} von {limit} diesen Monat ausgegeben
+	{spent} spent this month	{spent} diesen Monat ausgegeben
+	It has spent its {limit} for today: questions go to the model it falls back to	Es hat seine {limit} für heute ausgegeben: Fragen gehen an das Ersatzmodell
+	{spent} of {limit} spent today	{spent} von {limit} heute ausgegeben
+	Stopped: it cost too much	Angehalten: hat zu viel gekostet
+	Cost: {cost}	Kosten: {cost}
