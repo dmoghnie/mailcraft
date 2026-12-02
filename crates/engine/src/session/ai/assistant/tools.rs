@@ -51,12 +51,12 @@ pub(super) fn tools() -> Vec<AiTool> {
         ),
         tool(
             "find_messages",
-            "Find messages, as MailCraft's search box does: words, and from:, to:, cc:, subject:, received:, is:unread, is:flagged, has:attachment, category:. With no query, the newest messages. Gives each message's id, date, sender, recipients, subject, folder and the start of its text.",
+            "Find messages. Plain words are ranked: a message needn't have them all, and those with more of them, rarer ones, and ones in the subject or a name come first. Narrow it as in MailCraft's search box: from:, to:, cc:, subject:, received:, is:unread, is:flagged, has:attachment, category:, a quoted \"exact phrase\", -word to leave a word out. With no plain words, the newest first; with no query, the newest messages. Gives each message's id, date, sender, recipients, subject, folder and the start of its text.",
             json!({"type": "object", "properties": {
-                "query": {"type": "string", "description": "As typed in the search box, e.g. `from:anna invoice received:this week`"},
+                "query": {"type": "string", "description": "Words, and what narrows them, e.g. `invoice march from:anna received:this year`"},
                 "account": {"type": "string", "description": "Only this account's mail (its id)"},
                 "folder": {"type": "string", "description": "Only this folder: its path, its name, or its role (inbox, sent, drafts, archive, junk, trash)"},
-                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "How many to give at most, the newest first (20 when not said)"}}}),
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "How many to give at most, the best first (the newest first with no plain words; 20 when not said)"}}}),
         ),
         tool(
             "read_message",

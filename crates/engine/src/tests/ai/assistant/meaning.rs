@@ -33,11 +33,12 @@ fn a_search_finds_by_words_and_meaning_together() {
     s.take_jobs();
     let c = send(&mut s, None, "Is the render farm going to be down?");
     let (q, _) = question(&mut s);
-    // No message has "outage": its words find nothing; "farm" is in one subject.
-    calls(&mut s, q, "", &[("find_messages", json!({"query": "farm outage"}))]);
+    // No message has "outage" or "downtime": its words find nothing. The model's vector for
+    // them is like the one of the farm's subject, as a model's is for words of a like meaning.
+    calls(&mut s, q, "", &[("find_messages", json!({"query": "outage downtime"}))]);
     let asked = embeds(&mut s);
     assert_eq!(asked.len(), 1);
-    assert_eq!(asked[0].1, ["search_query: farm outage"], "the words nomic reads before a question");
+    assert_eq!(asked[0].1, ["search_query: outage downtime"], "the words nomic reads before a question");
     assert_eq!(chat(&mut s, &c)["chat"]["runs"][0]["state"], "waiting");
     embedded(&mut s, asked[0].0, "farm outage");
     let (q, sent) = question(&mut s);

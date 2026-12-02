@@ -32,6 +32,7 @@ mod files;
 mod memory;
 mod moving;
 mod queries;
+mod ranked;
 
 fn step<T>(what: &str, f: impl FnOnce() -> T) -> T {
     std::thread::sleep(Duration::from_secs(3));

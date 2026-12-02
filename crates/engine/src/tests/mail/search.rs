@@ -4,6 +4,7 @@ use super::*;
 
 mod no_answer;
 mod person;
+mod ranked;
 mod run;
 mod suggest;
 
@@ -756,12 +757,11 @@ fn a_search_aside_finds_as_the_search_box_does_and_leaves_the_window_alone() {
     let window = (s.list.iter().map(|m| m.key.clone()).collect::<Vec<_>>(), s.selection.clone(), s.reading.as_ref().map(|r| r.key.clone()));
     let folders = s.scope_folders(SearchScope::All);
     let keys = |f: crate::session::FoundAside| f.found.iter().map(|m| m.key.clone()).collect::<Vec<_>>();
-    assert_eq!(keys(s.search_aside("zeppelin", &folders, 10)), vec![key.clone()], "a word of its text, from the index");
-    assert_eq!(keys(s.search_aside("\"zeppelin lands\"", &folders, 10)), vec![key.clone()]);
-    assert!(keys(s.search_aside("\"lands zeppelin\"", &folders, 10)).is_empty(), "a phrase is its words in order");
-    let aside = s.search_aside("storyboard", &folders, 2);
+    assert_eq!(keys(s.rank_aside("zeppelin", &folders, 10)), vec![key.clone()], "a word of its text, from the index");
+    assert_eq!(keys(s.rank_aside("\"zeppelin lands\"", &folders, 10)), vec![key.clone()]);
+    assert!(keys(s.rank_aside("\"lands zeppelin\"", &folders, 10)).is_empty(), "a phrase is its words in order");
+    let aside = s.rank_aside("storyboard", &folders, 2);
     assert_eq!(aside.found.len(), 2, "at most as many as asked for");
-    assert!(aside.found.windows(2).all(|w| w[0].date >= w[1].date), "the newest first");
     let now = (s.list.iter().map(|m| m.key.clone()).collect::<Vec<_>>(), s.selection.clone(), s.reading.as_ref().map(|r| r.key.clone()));
     assert_eq!(now, window, "the window as it was");
     assert!(s.search.is_none());

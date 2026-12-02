@@ -162,9 +162,13 @@ and `cargo xtask sizes` enforces them.
   cut short; an error of the network layer that quotes a server's words (a status line it
   couldn't read) and holds the key, or the start of it, says less instead.
 - **The assistant** (`session/ai/assistant/`) chats with a model that has tools. Those that read
-  run at once; finding goes through `search_aside` (`session/searching/aside.rs`: the window's
-  matching over the summaries, each account's index and the sources downloaded, without its list,
-  selection or search). A change is a proposal: made only once the person approves it, checked
+  run at once; finding goes through `rank_aside` (`session/searching/aside/ranked.rs`): a query's
+  plain words ranked by BM25F (a message needn't have every word; the subject, the names and the
+  files' names weigh more than the text; how rare a word is counted over every message searched;
+  the best 200 weighed again by the index's kept text, how often each word is in it against its
+  length), the rest of the query filtering with the window's matching (`aside.rs`: over the
+  summaries, each account's index and the sources downloaded), without its list, selection or
+  search. A query with no plain words lists the newest first. A change is a proposal: made only once the person approves it, checked
   again then, on the messages it names (never the selection), and undone with Undo; a message it
   writes opens to be sent. One proposed beside a find or a read is put off (`RunState::PutOff`,
   no card), for the model to propose again with the rest, so a request's changes are approved

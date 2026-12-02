@@ -206,7 +206,7 @@ impl Session {
     }
 }
 
-/// What the words found (`words`, newest first) and what's likest the question (`meaning`, likest
+/// What the words found (`words`, the best first) and what's likest the question (`meaning`, likest
 /// first) as one list, the best first: by reciprocal rank fusion, a message's score the sum over
 /// the lists it's on of 1 / ([`FUSION_K`] + its place there); the newer first where they tie.
 pub(crate) fn fused(words: &[SharedSummary], meaning: &[SharedSummary]) -> Vec<SharedSummary> {

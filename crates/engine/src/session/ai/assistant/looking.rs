@@ -228,17 +228,17 @@ impl Session {
             all.sort_by_key(|m| std::cmp::Reverse(m.date));
             let total = all.len();
             all.truncate(most);
-            crate::session::FoundAside { found: all, total, unchecked: 0 }
+            crate::session::FoundAside { found: all, total, unchecked: 0, ranked: false }
         } else if let Some(v) = vector {
-            let words = self.search_aside(query, &folders, NEAREST_MOST);
+            let words = self.rank_aside(query, &folders, NEAREST_MOST);
             let meaning = self.meaning_nearest(&v, &folders);
             let worded: HashSet<&MessageKey> = words.found.iter().map(|m| &m.key).collect();
             let mut best = fused(&words.found, &meaning);
             best.truncate(most);
             by_meaning = best.iter().filter(|m| !worded.contains(&m.key)).map(|m| m.key.clone()).collect();
-            crate::session::FoundAside { found: best, total: words.total, unchecked: words.unchecked }
+            crate::session::FoundAside { found: best, total: words.total, unchecked: words.unchecked, ranked: true }
         } else {
-            self.search_aside(query, &folders, most)
+            self.rank_aside(query, &folders, most)
         };
         for m in &found.found {
             chat.holds(&m.key.account);
@@ -266,6 +266,7 @@ impl Session {
             (0, 0) => "Nothing found.".to_string(),
             (n, 0) if n <= shown => format!("{n} found."),
             (n, 0) if hybrid => format!("{n} found in all; these are the {shown} best, by their words and meaning."),
+            (n, 0) if found.ranked => format!("{n} found in all, with some of the words; these are the {shown} best."),
             (n, 0) => format!("{n} found in all; these are the newest {shown}."),
             (n, m) => format!(
                 "{n} found by their words, and {m} more, marked [by meaning], that are about it in other words: these are the {shown} best, by their words and meaning."

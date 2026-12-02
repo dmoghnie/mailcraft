@@ -17,12 +17,26 @@ fn context(s: &mut Session, context: u64) {
     s.run("ai.saveProfile", &v).unwrap();
 }
 
+/// The profile set to take in `room` tokens of a chat's turns besides what every question
+/// carries (the system and the tools, as a first question's estimate measures them), its answer
+/// (512) and the room always kept (1024): so a test of fitting doesn't depend on how long the
+/// tools' descriptions are.
+fn context_with_room(s: &mut Session, room: u64) {
+    context(s, 1_000_000);
+    let c = send(s, None, "Hi");
+    let (q, _) = question(s);
+    answer_counted(s, q, "Hi.", 1);
+    let carried = chat(s, &c)["chat"]["counted"]["estimated"].as_u64().unwrap();
+    context(s, carried + 512 + 1024 + room);
+}
+
 /// The start of a chat left out for room, the model is told what it held: what the person
 /// asked, what was found, by name, and how a change it proposed was decided.
 #[test]
 fn what_a_chats_left_out_start_held_is_kept_in_a_ledger() {
     let mut s = ready("ledger-start");
-    context(&mut s, 8192);
+    // Room for one of the long messages below and the ledger, not for three.
+    context_with_room(&mut s, 4000);
     let story = id_of(&s, STORYBOARD);
     let c = send(&mut s, None, "Find Zoe's storyboard mail");
     let (q, _) = question(&mut s);

@@ -11,6 +11,8 @@ use super::matching::{Index, Recorder, Verdict, classify, from_source};
 use super::run::query_terms;
 use super::*;
 
+mod ranked;
+
 /// The most of messages' sources read to settle what the index can't (not indexed yet, or a
 /// phrase only their text settles), the newest first.
 const SOURCES_MOST: usize = 200;
@@ -28,14 +30,16 @@ pub(crate) struct FoundAside {
     /// Messages that may match but couldn't be checked: their text isn't indexed or downloaded
     /// yet, or is past where it was cut short.
     pub(crate) unchecked: usize,
+    /// They're the best first ([`rank_aside`](Session::rank_aside)), not the newest.
+    pub(crate) ranked: bool,
 }
 
 impl Session {
-    /// Search `folders` for `q` (as typed in the search box), at once: at most `most` of what's
-    /// found, newest first. Nothing the window shows changes.
-    pub(crate) fn search_aside(&mut self, q: &str, folders: &[(String, String)], most: usize) -> FoundAside {
-        let query = self.query_of(q);
-        let (words, phrases) = query_terms(&query);
+    /// Search `folders` for `query`, at once: at most `most` of what's found, newest first
+    /// (every word in each; [`rank_aside`](Session::rank_aside) ranks them). Nothing the window
+    /// shows changes.
+    fn search_aside_of(&mut self, query: &Query, folders: &[(String, String)], most: usize) -> FoundAside {
+        let (words, phrases) = query_terms(query);
         let awaiting = query.clauses.iter().any(|c| asks_awaiting(&c.term)).then(|| self.awaiting_replies());
         let mut accounts: Vec<&str> = folders.iter().map(|(a, _)| a.as_str()).collect();
         accounts.dedup();
@@ -48,9 +52,9 @@ impl Session {
                 let reader = self.search_state.readers.get(account).and_then(|s| s.reader.as_ref());
                 let index = reader.map(|r| Index::of(r, terms.as_ref(), folder));
                 for m in messages {
-                    let st = SummaryText::for_query(&m, &query);
+                    let st = SummaryText::for_query(&m, query);
                     let waits = awaiting.as_ref().is_some_and(|w| w.contains(&m.key));
-                    match classify(&query, &m, &st, waits, index, None) {
+                    match classify(query, &m, &st, waits, index, None) {
                         Verdict::Yes => found.push(m),
                         Verdict::No => {}
                         Verdict::Verify(_) | Verdict::Missing | Verdict::CutShort => maybe.push(m),
@@ -65,10 +69,10 @@ impl Session {
                 unchecked += 1;
                 continue;
             };
-            let st = SummaryText::for_query(&m, &query);
+            let st = SummaryText::for_query(&m, query);
             let waits = awaiting.as_ref().is_some_and(|w| w.contains(&m.key));
-            let answers = from_source(&raw, &Recorder::atoms(&query, &m, &st, waits));
-            match classify(&query, &m, &st, waits, None, Some(&answers)) {
+            let answers = from_source(&raw, &Recorder::atoms(query, &m, &st, waits));
+            match classify(query, &m, &st, waits, None, Some(&answers)) {
                 Verdict::Yes => found.push(m),
                 Verdict::No => {}
                 Verdict::Verify(_) | Verdict::Missing | Verdict::CutShort => unchecked += 1,
@@ -77,7 +81,7 @@ impl Session {
         found.sort_by_key(|m| Reverse(m.date));
         let total = found.len();
         found.truncate(most);
-        FoundAside { found, total, unchecked }
+        FoundAside { found, total, unchecked, ranked: false }
     }
 
     /// `words` and `phrases` looked up in `account`'s index, opened if it isn't: `None` when it
