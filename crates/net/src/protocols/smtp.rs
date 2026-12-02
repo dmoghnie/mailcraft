@@ -420,6 +420,16 @@ pub(crate) mod tests {
 
     /// The same, on a given listener. A client that doesn't come, or goes quiet, within
     /// [`crate::http::tests::TEST_SERVER_WAIT`] fails the thread rather than hanging its joiner.
+    /// Whether a connection to `l` is taken, and a byte goes through it, within three seconds.
+    fn carries_a_byte(l: &TcpListener) -> bool {
+        let wait = Duration::from_secs(3);
+        let Ok(at) = l.local_addr() else { return false };
+        let Ok(mut client) = std::net::TcpStream::connect_timeout(&at, wait) else { return false };
+        let Some(mut taken) = crate::http::tests::accept_within(l, wait) else { return false };
+        let mut byte = [0_u8; 1];
+        client.set_read_timeout(Some(wait)).is_ok() && taken.write_all(b"x").is_ok() && std::io::Read::read_exact(&mut client, &mut byte).is_ok()
+    }
+
     pub(crate) fn serve_once_on(l: TcpListener) -> (u16, std::thread::JoinHandle<String>) {
         let port = l.local_addr().unwrap().port();
         let h = std::thread::spawn(move || {
@@ -509,9 +519,12 @@ pub(crate) mod tests {
         };
         // A firewall may keep this computer from reaching its own address (a Mac's, for a program
         // built a moment ago, as this test is): nothing then reaches a server there, whatever
-        // the EHLO would have said.
+        // the EHLO would have said. The connection may open and carry nothing (the Mac's holds it
+        // while it asks whether this program may take connections), so the probe sends a byte
+        // through, as the test's server must: a connection that only opened waited out the
+        // client's minute and failed the test.
         let probe = TcpListener::bind((own, 0)).unwrap();
-        if std::net::TcpStream::connect_timeout(&probe.local_addr().unwrap(), Duration::from_secs(3)).is_err() {
+        if !carries_a_byte(&probe) {
             eprintln!("this computer can't reach its own address {own}: the rest skipped");
             return;
         }
