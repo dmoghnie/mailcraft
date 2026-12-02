@@ -235,3 +235,74 @@ fn the_folders_a_spam_check_may_look_through_are_listed_inbox_first() {
     s.run("ai.allow", &json!({"account": "sample", "reach": "off"})).unwrap();
     assert!(s.spam_check_folders().is_empty(), "its mail may not go to the model");
 }
+
+/// A message about `subject` filed in `folder` as uid `uid`, from a stranger, dated `age`
+/// seconds before now, with no preview: what search by meaning reads of it is its subject.
+fn stranger_in(s: &mut Session, folder: &str, uid: u32, subject: &str, age: i64) {
+    let store = s.store.clone().unwrap();
+    let mut m = Summary::clone(&store.load_folder("sample", "INBOX").unwrap().messages[0]);
+    (m.key.folder, m.key.uid, m.subject, m.preview) = (folder.into(), uid, subject.into(), String::new());
+    m.from = EmailAddress::new("Stranger", format!("person{uid}@else.example"));
+    m.message_id = format!("<likeness-{uid}@x.example>");
+    (m.flags.seen, m.flags.answered, m.flags.flagged, m.bulk, m.date) = (true, false, false, false, NOW - age);
+    file_in(s, m, None);
+}
+
+/// The vectors asked for: each question's id and texts. Nothing is asked of the decision model
+/// meanwhile: the check waits.
+fn embeds(s: &mut Session) -> Vec<(u64, Vec<String>)> {
+    let jobs = s.take_jobs();
+    assert!(!jobs.iter().any(|j| matches!(j, Job::Ai { work: AiWork::Ask { .. } })), "{jobs:?}");
+    jobs.into_iter()
+        .filter_map(|j| match j {
+            Job::Ai { work: AiWork::Embed { id, texts, .. } } => Some((id, texts)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// With search by meaning on, the messages likest what's already in Junk are asked about first:
+/// Junk's newest embedded as a message is (with the words the model reads before one), the check
+/// waiting for them; a model that can't make them leaves the check newest first.
+#[test]
+fn a_spam_check_asks_first_about_the_mail_likest_the_junk() {
+    use super::super::meaning::{embed_the_sample, embedding, vector_of};
+    let mut s = ready("ai-spam-check-likeness");
+    for n in 0..12 {
+        stranger_in(&mut s, "INBOX", 700 + n, &format!("Meeting notes for week {n}"), i64::from(n));
+    }
+    for n in 0..3 {
+        stranger_in(&mut s, "INBOX", 800 + n, "Claim your lottery winnings now", 100 + i64::from(n));
+    }
+    for n in 0..2 {
+        stranger_in(&mut s, "Junk", 900 + n, "Lottery winnings waiting to claim", -i64::from(n));
+    }
+    embedding(&mut s, "nomic-embed-text");
+    embed_the_sample(&mut s, "nomic-embed-text");
+    s.take_jobs();
+    s.run("ai.spamCheck", &json!({})).unwrap();
+    let asked = embeds(&mut s);
+    assert_eq!(asked.len(), 1, "{asked:?}");
+    let (id, texts) = &asked[0];
+    assert!(texts.iter().all(|t| t.starts_with("search_document: Subject: ")), "{texts:?}");
+    assert!(texts.iter().filter(|t| t.contains("Lottery winnings waiting to claim")).count() == 2, "{texts:?}");
+    // The model's vectors are by what each is about: its subject.
+    let subject = |t: &String| t.lines().find_map(|l| l.split("Subject: ").nth(1)).unwrap_or_default().to_string();
+    let vectors = texts.iter().map(|t| vector_of(&subject(t))).collect();
+    s.apply(Event::Ai { done: AiDone::Embedded { id: *id, vectors, error: None } });
+    let first = &questions(&mut s)[0].1;
+    assert_eq!(first[..3], ["Claim your lottery winnings now"; 3], "likest the Junk first, though older: {first:?}");
+    assert_eq!(first[3], "Meeting notes for week 0", "then the newest: {first:?}");
+    let recorded = s.ai.log.iter().any(|(_, l)| l.purpose == "spam check: likeness to Junk" && l.outcome == "answered" && l.sent > 0);
+    assert!(recorded, "in the record of what went where");
+
+    // Begun again, and the vectors can't be made: newest first, and the check goes on.
+    s.run("ai.spamCheckStop", &json!({})).unwrap();
+    s.take_jobs();
+    s.run("ai.spamCheck", &json!({"again": true})).unwrap();
+    let (id, _) = embeds(&mut s).remove(0);
+    s.apply(Event::Ai { done: AiDone::Embedded { id, vectors: Vec::new(), error: Some("no such model".into()) } });
+    let first = &questions(&mut s)[0].1;
+    assert_eq!(first[0], "Meeting notes for week 0", "{first:?}");
+    assert_eq!(s.run("ai.spamCheckShow", &json!({})).unwrap()["state"], "running");
+}

@@ -94,6 +94,7 @@ impl Session {
         s.kept = SpamCheck { state: SpamCheckState::Running, folders, since, found, checked, ..SpamCheck::default() };
         s.asking.clear();
         s.again.clear();
+        s.likeness = likeness::Likeness::default();
         s.changed = true;
         self.spam_check_next();
         Ok(self.spam_check_said())

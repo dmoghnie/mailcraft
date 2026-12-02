@@ -166,7 +166,9 @@ and `cargo xtask sizes` enforces them.
   got to, and each message checked by its Message-ID, is kept in `ai-spam-check.json`, so it
   goes on after a restart; a failed question or a model's limit pauses it, saying why. What
   looks like spam waits with the model's reason, nothing moved until the person chooses
-  (`ai.spamFound`).
+  (`ai.spamFound`). With search by meaning on, the messages likest the account's Junk go first
+  (`spam_check/likeness.rs`): Junk isn't embedded by the pass, so its newest two dozen are, once
+  a check, and the mean of their vectors is searched for.
 - **The digest** (`session/ai/digest.rs`): the Inboxes' mail of the last hours (a line each:
   sender, subject, its marks, its preview) and the sent mail nobody answered go to the chat
   model, for the accounts it may read. Asked for, or made from `tick` on work days at the

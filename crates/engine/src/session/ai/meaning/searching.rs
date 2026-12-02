@@ -28,7 +28,7 @@ const HELD_FOR: i64 = 60;
 const FUSION_K: f64 = 60.0;
 /// The least alike a message is kept: a cosine of 0.2 (127² is a cosine of 1). Less is no
 /// more alike than unrelated text.
-const LEAST: i32 = 127 * 127 / 5;
+pub(crate) const LEAST: i32 = 127 * 127 / 5;
 /// What of a question is embedded, in characters.
 const QUERY_CHARS: usize = 2_000;
 
@@ -184,7 +184,7 @@ impl Session {
 
     /// `account`'s vectors, read again once a pass added to them and [`HELD_FOR`] went by; none
     /// where they can't be read.
-    fn meanings_held(&mut self, account: &str) -> Option<Arc<Meanings>> {
+    pub(in crate::session::ai) fn meanings_held(&mut self, account: &str) -> Option<Arc<Meanings>> {
         let now = self.clock.now;
         let store = self.store.clone()?;
         if let Some(h) = self.ai.meaning.search.held.get(account)

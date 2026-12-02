@@ -21,6 +21,7 @@ use super::super::assistant::cut;
 use crate::{FolderRef, Session};
 
 mod commands;
+mod likeness;
 
 pub(crate) use commands::commands;
 
@@ -117,6 +118,8 @@ pub(crate) struct SpamChecking {
     changed: bool,
     /// The kept check couldn't be read: it isn't written over.
     unread: bool,
+    /// Which messages are likest the Junk, to ask about first.
+    likeness: likeness::Likeness,
 }
 
 /// What the model said of one message.
@@ -145,7 +148,8 @@ impl Session {
         &self.ai.spam.kept
     }
 
-    /// The messages a check looks through, newest first, with how many of them are checked.
+    /// The messages a check looks through, those likest the Junk first and then the newest,
+    /// with how many of them are checked.
     fn spam_scope(&mut self) -> (Vec<SharedSummary>, usize) {
         let (folders, since) = (self.ai.spam.kept.folders.clone(), self.ai.spam.kept.since);
         let mut all: Vec<SharedSummary> = Vec::new();
@@ -153,7 +157,12 @@ impl Session {
             let messages = self.folder_state(&f.account, &f.folder).messages.clone();
             all.extend(messages.into_iter().filter(|m| since.is_none_or(|day| self.clock.local_day(m.date) >= day)));
         }
-        all.sort_by_key(|m| std::cmp::Reverse(m.date));
+        let likest = &self.ai.spam.likeness.likest;
+        if likest.is_empty() {
+            all.sort_by_key(|m| std::cmp::Reverse(m.date));
+        } else {
+            all.sort_by_cached_key(|m| (std::cmp::Reverse(likest.get(&who(m)).copied()), std::cmp::Reverse(m.date)));
+        }
         let checked = all.iter().filter(|m| self.ai.spam.kept.checked.contains(&who(m))).count();
         (all, checked)
     }
@@ -171,10 +180,14 @@ impl Session {
             || self.wrote_to(sender)
     }
 
-    /// Ask about the messages waiting, as far as there's room: the next batch of one account's
-    /// mail not checked yet, the cheap checks passing over what they can. Done when there's
-    /// nothing left; paused, saying why, when the model can't be asked.
+    /// Ask about the messages waiting, as far as there's room (once what's likest the Junk is
+    /// known): the next batch of one account's mail not checked yet, the cheap checks passing
+    /// over what they can. Done when there's nothing left; paused, saying why, when the model
+    /// can't be asked.
     pub(crate) fn spam_check_next(&mut self) {
+        if self.ai.spam.kept.state != SpamCheckState::Running || !self.spam_likeness_ready() {
+            return;
+        }
         while self.ai.spam.kept.state == SpamCheckState::Running && self.ai.spam.asking.len() < ASKING_MOST {
             let batch = self.spam_batch();
             if batch.is_empty() {

@@ -329,7 +329,7 @@ impl Session {
                 }
             }
             AiDone::Embedded { id, vectors, error } => {
-                if !self.meaning_embedded(id, vectors, error) {
+                if !self.spam_likeness_came(id, &vectors, error.as_deref()) && !self.meaning_embedded(id, vectors, error) {
                     log::debug!("vectors came for a search no longer waiting");
                 }
             }

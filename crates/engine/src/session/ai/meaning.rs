@@ -16,7 +16,7 @@ use crate::Session;
 
 mod searching;
 
-pub(crate) use searching::{MeaningSearch, NEAREST_MOST, QueryVector, fused};
+pub(crate) use searching::{LEAST as MEANING_LEAST, MeaningSearch, NEAREST_MOST, QueryVector, fused};
 
 /// How long after a pass ends the next looks for mail that came since (the word index has its
 /// text by then).
