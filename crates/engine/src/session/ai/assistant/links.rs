@@ -6,6 +6,8 @@
 //! opens nothing else, whoever wrote it: an answer quotes mail others wrote. Names are kept in
 //! saved chats: how one is made must never change.
 
+use std::collections::HashSet;
+
 use mailcraft_model::MessageKey;
 use mailcraft_model::hash::fnv1a;
 use serde::{Deserialize, Serialize};
@@ -91,6 +93,32 @@ pub enum Linked {
     Found(Found),
 }
 
+/// Where something an answer says came from: what the answer calls it, and its link (to
+/// something the chat has seen, or a web page).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Source {
+    pub label: String,
+    pub link: String,
+}
+
+/// The most sources kept for one answer.
+const SOURCES_MOST: usize = 30;
+/// The longest web address and label kept, in bytes.
+const SOURCE_LINK_MOST: usize = 2048;
+const SOURCE_LABEL_MOST: usize = 200;
+
+/// `label` as a source shows it: without the Markdown around it, on one line, cut short.
+fn source_label(label: &str) -> String {
+    let label: String = label.split_whitespace().collect::<Vec<_>>().join(" ");
+    let label = label.trim_matches(|c| matches!(c, '*' | '_' | '`' | ' '));
+    label.get(..label.floor_char_boundary(SOURCE_LABEL_MOST)).unwrap_or(label).to_string()
+}
+
+/// Whether `link` is to a web page, as a source may be.
+fn web_page(link: &str) -> bool {
+    (link.starts_with("https://") || link.starts_with("http://")) && link.len() <= SOURCE_LINK_MOST && !link.contains(char::is_whitespace)
+}
+
 /// The link to the message with id `id`, as an answer has it.
 pub fn message_link(id: &str) -> String {
     format!("{LINK}{}", message_name(id))
@@ -131,6 +159,23 @@ impl Chat {
             return Some(Linked::Message(key));
         }
         self.found_named(link).cloned().map(Linked::Found)
+    }
+
+    /// The sources answer `text` names, each once, in the order named: its Markdown links to
+    /// what the chat has seen, and to web pages. A link to anything else, or to what the chat
+    /// hasn't seen (made up, or copied from mail), isn't one.
+    pub fn sources_of(&self, text: &str) -> Vec<Source> {
+        let mut kept = HashSet::new();
+        text.match_indices("](")
+            .filter_map(|(at, _)| {
+                let label = text.get(..at)?.rsplit_once('[')?.1;
+                let link = text.get(at + 2..)?.split_once(')')?.0.trim();
+                let source = (link.starts_with(LINK) && self.linked(link).is_some()) || web_page(link);
+                source.then(|| Source { label: source_label(label), link: link.to_string() })
+            })
+            .filter(|s| kept.insert(s.link.clone()))
+            .take(SOURCES_MOST)
+            .collect()
     }
 
     /// What its tools found that `name` (or its link) names.

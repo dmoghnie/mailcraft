@@ -198,6 +198,12 @@ pub enum Action {
     /// Ask MailCraft's AI about these (messages, or text selected in one): its pane opens, and
     /// they go with what's said next.
     AskAi(Vec<mailcraft_engine::ContextItem>),
+    /// Ask MailCraft's AI `text` about `context` at once, in a chat of its own that its pane
+    /// shows (Who is this, Research with AI); what's in its box stays there.
+    AskAiNow {
+        text: String,
+        context: Vec<mailcraft_engine::ContextItem>,
+    },
 }
 
 impl MailApp {
@@ -369,6 +375,12 @@ impl MailApp {
                 }
                 self.ui.assistant.point_at(items);
             }
+            Action::AskAiNow { text, context } => match self.ran("assistant.send", &json!({"text": text, "context": context})) {
+                Ok(_) if !self.session.prefs.assistant_pane.shown => self.run("assistant.pane", json!({"on": true})),
+                Ok(_) => {}
+                Err(mailcraft_engine::CmdError::Disabled(m)) => self.session.notice(m, true),
+                Err(e) => log::warn!("asking MailCraft's AI failed: {e}"),
+            },
             Action::SignInAgain(id) => self.sign_in_again(&id),
             // Data files and the data folder (`actions/data_files.rs`).
             Action::PickAccountDataFile => self.pick_account_data_file(),

@@ -53,6 +53,16 @@ pub(super) fn person_menus(s: &Session, t: &Tokens, r: &egui::Response, a: &Emai
             acts.push(Action::Person(a.email.clone()));
             ui.close();
         }
+        // Their history with the person, as MailCraft's AI finds it in the mail, once a model is
+        // set up.
+        if !s.prefs.ai.profiles.is_empty() && ui.button(tl!("Ask AI who this is")).clicked() {
+            let text = tf!(
+                "Who is {who}? Tell me our history: our threads, when we last wrote and what about, and their organisation.",
+                who = a.to_string()
+            );
+            acts.push(Action::AskAiNow { text, context: Vec::new() });
+            ui.close();
+        }
         ui.separator();
         if ui.button(tl!("Copy address")).clicked() {
             ui.ctx().copy_text(a.email.clone());

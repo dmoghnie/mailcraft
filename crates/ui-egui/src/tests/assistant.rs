@@ -160,6 +160,57 @@ fn a_skill_begins_a_chat_from_a_new_chat() {
     assert!(a.session.ai.assistant.asking(&chat).is_some(), "its model asked");
 }
 
+/// An answer's sources are listed under it; one the chat saw opens with a click.
+#[test]
+fn an_answers_sources_are_listed_under_it_and_open() {
+    let (mut a, ctx) = ready("assistant-sources");
+    let key = |a: &MailApp, subject: &str| a.session.list.iter().find(|m| m.subject == subject).map(|m| m.key.to_id()).unwrap();
+    let (story, reply) = (key(&a, "Storyboard review on Thursday"), key(&a, "Re: Storyboard review on Thursday"));
+    a.run("list.open", json!({"key": reply}));
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "Sum it up", "context": [{"kind": "message", "id": story}]}));
+    let chat = a.ui.assistant.chat.clone().expect("a chat begun");
+    let link = mailcraft_engine::assistant_message_link(&story);
+    answers(&mut a, &chat, &format!("[The review]({link}) moves to Thursday, as [the studio](https://studio.example/) says."), &[]);
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Sources:") && has(&t, "The review;") && has(&t, "the studio"), "{t:?}");
+    click_named(&ctx, &mut a, "The review;");
+    assert_eq!(a.session.reading.as_ref().map(|r| r.key.to_id()), Some(story), "opened");
+}
+
+/// Ask AI who this is, from a sender's menu, and Research with AI, from a message's More
+/// actions: each a chat of its own, shown, what's in the box kept.
+#[test]
+fn who_is_this_and_research_begin_chats_of_their_own() {
+    let (mut a, ctx) = ready("assistant-who");
+    let m = a.session.list.iter().find(|m| m.subject == "Storyboard review on Thursday").cloned().unwrap();
+    a.run("list.open", json!({"key": m.key.to_id()}));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    a.ui.assistant.draft = "half written".into();
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    let at = named(&ctx, &mut a, size).into_iter().find(|n| n.name() == Some(m.from.display())).and_then(|n| n.centre()).expect("the sender");
+    click_at(&ctx, &mut a, at, egui::PointerButton::Secondary, egui::Modifiers::NONE);
+    click_named(&ctx, &mut a, "Ask AI who this is");
+    assert!(a.session.prefs.assistant_pane.shown, "the pane shown");
+    let who = a.ui.assistant.chat.clone().expect("a chat begun");
+    let first =
+        |a: &MailApp, chat: &str| a.session.ai.assistant.chat(chat).map(|c| (c.turns[0].turn.text.clone(), c.turns[0].context.clone())).unwrap();
+    let (text, context) = first(&a, &who);
+    assert!(text.starts_with(&format!("Who is {}?", m.from)) && context.is_empty(), "{text}");
+    assert_eq!(a.ui.assistant.draft, "half written", "the box kept");
+
+    frame(&ctx, &mut a, vec![]);
+    click_last(&ctx, &mut a, "More actions");
+    click_last(&ctx, &mut a, "Research with AI");
+    let research = a.ui.assistant.chat.clone().expect("a chat begun");
+    assert_ne!(research, who, "a chat of its own");
+    let (text, context) = first(&a, &research);
+    assert!(text.starts_with("Research this thread:"), "{text}");
+    assert_eq!(context, [mailcraft_engine::ContextItem::Message { id: m.key.to_id() }]);
+}
+
 /// A message an answer links to opens with a click: its folder, and the message in it.
 #[test]
 fn a_message_an_answer_links_to_opens_with_a_click() {

@@ -18,6 +18,7 @@ mod script_asks;
 mod script_mcp;
 mod sent;
 mod skills;
+mod sources;
 mod trace;
 mod waiting;
 

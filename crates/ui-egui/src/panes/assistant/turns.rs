@@ -4,7 +4,7 @@
 
 use egui::{Margin, RichText, Stroke, Ui};
 use mailcraft_engine::model::AiRole;
-use mailcraft_engine::{Chat, ChatTurn, ContextItem, RunState, Session, ToolRun};
+use mailcraft_engine::{ASSISTANT_LINK, Chat, ChatTurn, ContextItem, RunState, Session, ToolRun};
 use serde_json::json;
 
 use super::{AssistantUi, markdown};
@@ -106,6 +106,7 @@ fn answered(ui: &mut Ui, t: &Tokens, a: &mut AssistantUi, chat: &Chat, i: usize,
     if !turn.turn.text.trim().is_empty() {
         markdown::show(ui, &mut a.markdown, ui.make_persistent_id(("assistant-answer", &chat.id, i)), &chat.id, &turn.turn.text, acts);
     }
+    sources(ui, t, chat, turn, acts);
     if turn.cut {
         ui.label(RichText::new(tl!("The answer was cut short at the longest answer set for this model.")).small().color(t.faint));
     }
@@ -123,6 +124,31 @@ fn answered(ui: &mut Ui, t: &Tokens, a: &mut AssistantUi, chat: &Chat, i: usize,
             }
         }
     }
+}
+
+/// Where the answer's facts came from, as it was kept: what it links that the chat had seen,
+/// and the web pages it links, each opened by a click as its link in the answer is.
+fn sources(ui: &mut Ui, t: &Tokens, chat: &Chat, turn: &ChatTurn, acts: &mut Vec<Action>) {
+    if turn.sources.is_empty() {
+        return;
+    }
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(tl!("Sources:")).small().color(t.dim));
+        for (i, source) in turn.sources.iter().enumerate() {
+            let label = if source.label.is_empty() { source.link.as_str() } else { source.label.as_str() };
+            let shown = if i + 1 < turn.sources.len() { format!("{label};") } else { label.to_string() };
+            let r = ui.link(RichText::new(shown).small());
+            let web = !source.link.starts_with(ASSISTANT_LINK);
+            let r = if web { r.on_hover_text(&source.link) } else { r };
+            if r.clicked() {
+                acts.push(if web {
+                    Action::OpenUrl(source.link.clone())
+                } else {
+                    Action::Run("assistant.open", json!({"chat": chat.id, "link": source.link}))
+                });
+            }
+        }
+    });
 }
 
 /// The tool that runs a script the model wrote.

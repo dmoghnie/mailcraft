@@ -2650,3 +2650,8 @@ count	occurrences	előfordulás
 	Newsletters, notifications and old mail moved or archived, each change for you to approve	Hírlevelek, értesítések és régi levelek áthelyezve vagy archiválva, minden módosítás az Ön jóváhagyására vár
 	Answer what waits on me	Válaszolj arra, ami rám vár
 	Replies written for the mail that waits on you, opened for you to send	Válaszok az Önre váró levelekre, megnyitva, hogy Ön küldje el őket
+	Sources:	Források:
+	Ask AI who this is	Az MI megkérdezése, ki ez
+	Who is {who}? Tell me our history: our threads, when we last wrote and what about, and their organisation.	Ki az a {who}? Meséld el a közös történetünket: a levélváltásainkat, mikor írtunk utoljára és miről, és hogy melyik szervezethez tartozik.
+	Research with AI	Kutatás MI-vel
+	Research this thread: background on its subject, the people and companies in it, and its links, with the web tools you have. Say where each thing came from.	Nézz utána ennek a levélváltásnak: a témája hátterének, a benne szereplő embereknek és cégeknek, és a hivatkozásainak, a rendelkezésedre álló webes eszközökkel. Mondd meg, honnan származik minden egyes adat.

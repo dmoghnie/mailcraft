@@ -101,6 +101,7 @@ fn a_chat_cut_short_by_closing_says_so_when_read_again() {
         cut: false,
         stopped: false,
         at: NOW,
+        sources: Vec::new(),
     };
     let run = crate::ToolRun {
         call: "call_0".into(),

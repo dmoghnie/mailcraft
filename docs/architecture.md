@@ -276,7 +276,12 @@ and `cargo xtask sizes` enforces them.
   message opened in its folder; the calendar on an event's day, People, Tasks or Notes, with
   what the window opens (the event, the person's card, the task, the note). A name is looked up
   only among what the chat has found or seen, and names are kept in saved chats, so how one is
-  made never changes.
+  made never changes. An answer keeps its sources as it comes (`ChatTurn::sources`,
+  `Chat::sources_of`): its links to what the chat had seen, and to web pages, each once; the
+  window lists them under it. The model is told to say as fact only what the tools showed and
+  to cite it. **Ask AI who this is** (a person's menu) and **Research with AI** (a message's More
+  actions) are chats begun at once (`Action::AskAiNow`), the box left as it was; research uses
+  whatever web tools the person's MCP servers give.
 - **Not yet:** embeddings (for search), the browser and the phones; the assistant's tools for
   rules, and inviting people or telling them of a change.
   A question waits up to five minutes for its answer to start.

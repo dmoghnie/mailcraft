@@ -42,7 +42,7 @@ pub use commands::QUOTE_MOST as CONTEXT_QUOTE_MOST;
 pub(crate) use commands::commands as assistant_commands;
 pub use context::{CONTEXT_AT_FIRST, ContextItem, ITEMS_MOST as CONTEXT_ITEMS_MOST};
 pub(super) use context::{MESSAGE_CHARS, cut};
-pub use links::{Found, LINK as ASSISTANT_LINK, Linked, message_link as assistant_message_link};
+pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as assistant_message_link};
 #[doc(hidden)]
 pub use script::run_script_against;
 pub use script::{KeptScript, ScriptParam};
@@ -190,6 +190,10 @@ pub struct ChatTurn {
     pub stopped: bool,
     #[serde(default)]
     pub at: i64,
+    /// An answer's sources: what it links that the chat had seen, and the web pages it links,
+    /// kept as it came ([`Chat::sources_of`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sources: Vec<Source>,
 }
 
 impl ChatTurn {

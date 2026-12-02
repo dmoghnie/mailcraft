@@ -2646,3 +2646,8 @@ count	occurrences	回
 	Newsletters, notifications and old mail moved or archived, each change for you to approve	ニュースレター、通知、古いメールを移動またはアーカイブ。変更はひとつずつあなたが承認します
 	Answer what waits on me	私を待っているメールに返信して
 	Replies written for the mail that waits on you, opened for you to send	あなたを待っているメールへの返信を書き、送信できるよう開きます
+	Sources:	出典:
+	Ask AI who this is	この人について AI に聞く
+	Who is {who}? Tell me our history: our threads, when we last wrote and what about, and their organisation.	{who} は誰？私たちのやり取りを教えて: スレッド、最後にやり取りした時期と内容、所属組織。
+	Research with AI	AI で調べる
+	Research this thread: background on its subject, the people and companies in it, and its links, with the web tools you have. Say where each thing came from.	このスレッドを調べて: 件名の背景、登場する人や会社、リンクについて、使えるウェブツールで。それぞれの情報の出典も示して。

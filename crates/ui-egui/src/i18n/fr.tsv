@@ -2650,3 +2650,8 @@ count	occurrences	occurrences
 	Newsletters, notifications and old mail moved or archived, each change for you to approve	Newsletters, notifications et anciens messages déplacés ou archivés, chaque modification soumise à votre approbation
 	Answer what waits on me	Réponds à ce qui m’attend
 	Replies written for the mail that waits on you, opened for you to send	Des réponses écrites aux messages qui vous attendent, ouvertes pour que vous les envoyiez
+	Sources:	Sources :
+	Ask AI who this is	Demander à l’IA qui c’est
+	Who is {who}? Tell me our history: our threads, when we last wrote and what about, and their organisation.	Qui est {who} ? Raconte-moi notre historique : nos conversations, quand nous nous sommes écrit pour la dernière fois et à quel sujet, et son organisation.
+	Research with AI	Faire des recherches avec l’IA
+	Research this thread: background on its subject, the people and companies in it, and its links, with the web tools you have. Say where each thing came from.	Fais des recherches sur cette conversation : le contexte de son sujet, les personnes et les entreprises qui y figurent, et ses liens, avec les outils web dont tu disposes. Dis d’où vient chaque élément.

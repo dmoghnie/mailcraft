@@ -2646,3 +2646,8 @@ count	occurrences	次
 	Newsletters, notifications and old mail moved or archived, each change for you to approve	移动或存档新闻通讯、通知和旧邮件，每项更改都由你批准
 	Answer what waits on me	回复等我处理的邮件
 	Replies written for the mail that waits on you, opened for you to send	为等你回复的邮件写好回复，打开后由你发送
+	Sources:	来源:
+	Ask AI who this is	问 AI 这是谁
+	Who is {who}? Tell me our history: our threads, when we last wrote and what about, and their organisation.	{who} 是谁？告诉我我们的往来：我们的会话、最后一次通信的时间和内容，以及对方所在的组织。
+	Research with AI	用 AI 研究
+	Research this thread: background on its subject, the people and companies in it, and its links, with the web tools you have. Say where each thing came from.	研究这个会话：它的主题背景、其中的人和公司，以及其中的链接，使用你可用的网络工具。说明每条信息的来源。

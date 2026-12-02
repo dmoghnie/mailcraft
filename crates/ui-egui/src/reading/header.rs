@@ -347,6 +347,15 @@ fn more_items(s: &Session, st: &UiState, ui: &mut Ui, o: &Open<'_>, acts: &mut V
         acts.push(Action::Run("mail.facts", json!({"key": r.key.to_id(), "language": crate::i18n::current().code()})));
         ui.close();
     }
+    // In a chat, with the web tools the person added to MailCraft's AI (MCP servers), if any.
+    if !s.prefs.ai.profiles.is_empty() && ui.button(tl!("Research with AI")).clicked() {
+        let text = tl!(
+            "Research this thread: background on its subject, the people and companies in it, and its links, with the web tools you have. Say where each thing came from."
+        );
+        let context = vec![mailcraft_engine::ContextItem::Message { id: r.key.to_id() }];
+        acts.push(Action::AskAiNow { text: text.to_string(), context });
+        ui.close();
+    }
 }
 
 /// What Outlook says above a message: its follow-up date, its importance.
