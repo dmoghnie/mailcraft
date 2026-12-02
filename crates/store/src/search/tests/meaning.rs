@@ -84,3 +84,64 @@ fn damaged_vectors_never_panic() {
         exercise_meanings(&hostile_meanings(&changed));
     }
 }
+
+/// How brute force does at a mailbox's size: vectors added 32 at a time, as a pass adds them,
+/// to a data file (the app's layout), then the file opened again and searched. Each line says
+/// what it timed, and the size the vectors take. Run in release:
+///
+/// ```text
+/// cargo test -p mailcraft-store --release --lib measure_search_by_meaning -- --ignored --nocapture
+/// ```
+#[test]
+#[ignore = "a measurement: run in release"]
+fn measure_search_by_meaning() {
+    use std::time::Instant;
+    let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
+    let mut byte = move || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed as i8
+    };
+    for (messages, dims) in [(50_000_u64, 768), (100_000, 768), (100_000, 1024)] {
+        let dir = scratch(&format!("measure-meaning-{messages}-{dims}"));
+        let open = || Store::open_packed(dir.join("app"), dir.join("Files")).unwrap();
+        let store = open();
+        let mut m = Meanings::open(&store, "a1").unwrap();
+        let t = Instant::now();
+        let mut slowest = 0.0_f64;
+        for start in (0..messages).step_by(32) {
+            let turn: Vec<(u64, Vec<i8>)> = (start..(start + 32).min(messages)).map(|id| (id, (0..dims).map(|_| byte()).collect())).collect();
+            let one = Instant::now();
+            m.add(&store, "a1", "measure", turn).unwrap();
+            slowest = slowest.max(one.elapsed().as_secs_f64());
+        }
+        println!("{messages} × {dims}: added 32 at a time in {:.1} s (the slowest {:.0} ms)", t.elapsed().as_secs_f64(), slowest * 1000.0);
+        drop(m);
+        drop(store);
+        println!("  on disk: {:.0} MB ({:.0} MB of vectors and ids)", size_of(&dir) as f64 / 1e6, (messages * (dims as u64 + 8)) as f64 / 1e6);
+        let t = Instant::now();
+        let store = open();
+        let m = Meanings::open(&store, "a1").unwrap();
+        println!("  opened and read: {:.0} ms", t.elapsed().as_secs_f64() * 1000.0);
+        let query: Vec<i8> = (0..dims).map(|_| byte()).collect();
+        let t = Instant::now();
+        for _ in 0..10 {
+            assert_eq!(m.nearest(&query, 200, i32::MIN).len(), 200);
+        }
+        println!("  the 200 likest of {messages}: {:.1} ms", t.elapsed().as_secs_f64() * 100.0);
+    }
+}
+
+/// What the files under `dir` take, all told.
+fn size_of(dir: &Path) -> u64 {
+    std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| match e.file_type() {
+            Ok(t) if t.is_dir() => size_of(&e.path()),
+            _ => e.metadata().map_or(0, |m| m.len()),
+        })
+        .sum()
+}
