@@ -128,3 +128,31 @@ fn grep_cuts_long_lines_around_the_match_and_counts_the_lines_past_five() {
     assert_eq!(given, ["needle 1", "needle 2", "needle 3", "needle 4", "needle 5"], "{}", r.content);
     assert!(r.content.contains("(3 more lines match"), "{}", r.content);
 }
+
+/// The same search twice in one reply isn't run again: the model is told which call ran it and
+/// where what it found is, in the same answer or a later step. In other words, it runs; and
+/// once the person has said something more, the same search runs again.
+#[test]
+fn the_same_search_twice_in_a_reply_is_not_run_again() {
+    let mut s = ready("assistant-same-search");
+    let again = |r: &mailcraft_model::AiToolResult| r.content.starts_with("not run again: call ");
+    let c = send(&mut s, None, "What does Zoe want?");
+    let (q, _) = question(&mut s);
+    let find = ("find_messages", json!({"query": "from:zoe"}));
+    calls(&mut s, q, "", &[find.clone(), find.clone()]);
+    let (q, asked) = question(&mut s);
+    let results = &asked.turns.last().unwrap().results;
+    assert!(!again(&results[0]) && again(&results[1]), "{results:?}");
+
+    calls(&mut s, q, "", &[find.clone(), ("find_messages", json!({"query": "from:zoe storyboard"}))]);
+    let (q, asked) = question(&mut s);
+    let results = &asked.turns.last().unwrap().results;
+    assert!(again(&results[0]) && !again(&results[1]), "{results:?}");
+    calls(&mut s, q, "Zoe wants the storyboard.", &[]);
+
+    send(&mut s, Some(&c), "Look again");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[find]);
+    let (_, asked) = question(&mut s);
+    assert!(!again(&asked.turns.last().unwrap().results[0]), "a new reply searches afresh");
+}

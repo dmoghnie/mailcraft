@@ -82,9 +82,10 @@ fn a_read_left_out_for_room_still_names_what_it_found() {
     let mut s = ready("ledger-left-out");
     context(&mut s, 8192);
     send(&mut s, None, "Read everything");
-    for _ in 0..6 {
+    // Each a search of its own (the same one twice in a reply isn't run again), all listing much.
+    for n in 0..6 {
         let (q, _) = question(&mut s);
-        calls(&mut s, q, "", &[("find_messages", json!({"limit": 50}))]);
+        calls(&mut s, q, "", &[("find_messages", json!({"limit": 50 - n}))]);
     }
     let (_, asked) = question(&mut s);
     let named = name_of(&id_of(&s, STORYBOARD));

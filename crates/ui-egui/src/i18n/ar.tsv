@@ -2669,3 +2669,9 @@ count	occurrences	مرات
 	{spent} of {limit} spent today	أُنفق {spent} من {limit} اليوم
 	Stopped: it cost too much	توقف: كلّف أكثر من اللازم
 	Cost: {cost}	التكلفة: {cost}
+	Reasoning · {time}	طريقة التفكير · {time}
+	Thinking… {time}	جارٍ التفكير… {time}
+	It spent its whole answer thinking, and wrote nothing. In its settings, set Thinking to Low, or raise its longest answer.	أنفق إجابته كلها في التفكير ولم يكتب شيئًا. في إعداداته، اضبط «التفكير» على «منخفضة»، أو ارفع أطول إجابة له.
+	Change {model}	تغيير {model}
+	Minutes a reply may take, at most	الدقائق التي قد يستغرقها الرد، بحد أقصى
+	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	بعد تجاوزها، يتوقف الرد ويسألك ماذا تفعل بعد ذلك؛ ولا يُحتسب وقت انتظارك. فارغ: 30 دقيقة لنموذج على هذا الحاسوب أو شبكته، و15 لنموذج مزوّد سحابي.

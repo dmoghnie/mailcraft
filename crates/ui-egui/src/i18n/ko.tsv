@@ -2673,3 +2673,9 @@ count	occurrences	회
 	{spent} of {limit} spent today	오늘 {limit} 중 {spent} 사용
 	Stopped: it cost too much	중지됨: 비용이 너무 많이 듦
 	Cost: {cost}	비용: {cost}
+	Reasoning · {time}	추론 · {time}
+	Thinking… {time}	생각하는 중… {time}
+	It spent its whole answer thinking, and wrote nothing. In its settings, set Thinking to Low, or raise its longest answer.	답변 전체를 생각하는 데 쓰고 아무것도 쓰지 않았습니다. 설정에서 사고를 낮음으로 하거나 가장 긴 답변을 늘리세요.
+	Change {model}	{model} 변경
+	Minutes a reply may take, at most	답변 하나에 걸릴 수 있는 최대 시간(분)
+	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	이 시간이 지나면 답변이 멈추고 다음에 할 일을 묻습니다. 사용자를 기다리는 시간은 세지 않습니다. 비워 두면: 이 컴퓨터나 그 네트워크의 모델은 30분, 클라우드 제공업체의 모델은 15분.

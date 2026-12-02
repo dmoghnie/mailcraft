@@ -2669,3 +2669,9 @@ count	occurrences	keer
 	{spent} of {limit} spent today	{spent} van {limit} vandaag uitgegeven
 	Stopped: it cost too much	Gestopt: kostte te veel
 	Cost: {cost}	Kosten: {cost}
+	Reasoning · {time}	Redenering · {time}
+	Thinking… {time}	Bezig met nadenken… {time}
+	It spent its whole answer thinking, and wrote nothing. In its settings, set Thinking to Low, or raise its longest answer.	Het hele antwoord ging op aan nadenken, en er werd niets geschreven. Zet in de instellingen Nadenken op Laag, of verhoog het langste antwoord.
+	Change {model}	{model} wijzigen
+	Minutes a reply may take, at most	Minuten dat een antwoord mag duren, hoogstens
+	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	Daarna stopt een antwoord en vraagt het je wat er verder moet gebeuren; de tijd dat het op je wacht telt niet. Leeg: 30 minuten voor een model op deze computer of het netwerk ervan, 15 voor dat van een cloudaanbieder.

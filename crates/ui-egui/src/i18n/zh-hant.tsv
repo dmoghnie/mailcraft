@@ -2673,3 +2673,9 @@ count	occurrences	次
 	{spent} of {limit} spent today	今天已花 {spent} / {limit}
 	Stopped: it cost too much	已停止：花費太多
 	Cost: {cost}	費用: {cost}
+	Reasoning · {time}	推理過程 · {time}
+	Thinking… {time}	正在思考… {time}
+	It spent its whole answer thinking, and wrote nothing. In its settings, set Thinking to Low, or raise its longest answer.	整個回答都用在思考上，什麼也沒寫。請在它的設定中把「思考」設為「低」，或調大最長回答。
+	Change {model}	變更 {model}
+	Minutes a reply may take, at most	一次回覆最多可用的分鐘數
+	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	超過後，回覆會停下並問你接下來要做什麼；等你的時間不計入。留空：本機或其網路上的模型為 30 分鐘，雲端服務商的模型為 15 分鐘。

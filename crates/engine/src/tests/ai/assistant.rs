@@ -472,9 +472,10 @@ fn a_fallback_gets_the_chat_fitted_for_its_own_context() {
     let takes = usize::try_from(takes).unwrap();
     s.run("ai.use", &json!({"task": "chat", "profile": big})).unwrap();
     send(&mut s, None, "Read everything");
-    for _ in 0..10 {
+    // Each a search of its own (the same one twice in a reply isn't run again), all listing much.
+    for n in 0..10 {
         let (q, _) = question(&mut s);
-        calls(&mut s, q, "", &[("find_messages", json!({"limit": 50}))]);
+        calls(&mut s, q, "", &[("find_messages", json!({"limit": 50 - n}))]);
     }
     let size = |c: &AiChat| c.turns.iter().map(|t| t.size() / 3 + 1).sum::<usize>();
     let (q, asked) = question(&mut s);
@@ -500,9 +501,10 @@ fn a_long_chat_is_fitted_into_its_models_context() {
     let takes = usize::try_from(ledger::context_with_room(&mut s, 3000)).unwrap();
     send(&mut s, None, "Read everything");
     // Every message listed, again and again: more than it takes in all.
-    for _ in 0..6 {
+    // Each a search of its own (the same one twice in a reply isn't run again), all listing much.
+    for n in 0..6 {
         let (q, _) = question(&mut s);
-        calls(&mut s, q, "", &[("find_messages", json!({"limit": 50}))]);
+        calls(&mut s, q, "", &[("find_messages", json!({"limit": 50 - n}))]);
     }
     let (listed, asked) = question(&mut s);
     let size: usize = asked.turns.iter().map(|t| t.size() / 3 + 1).sum();

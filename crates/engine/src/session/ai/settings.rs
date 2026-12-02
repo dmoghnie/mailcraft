@@ -51,6 +51,9 @@ pub enum AiReach {
     Any,
 }
 
+/// The longest a profile may let one reply of the assistant go on by itself, in minutes: a day.
+pub const REPLY_MINUTES_MOST: u32 = 24 * 60;
+
 /// A model MailCraft may ask, as the person named it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -100,6 +103,11 @@ pub struct AiProfile {
     /// the reply stops and says so, as past its steps.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub spend_reply: Option<u64>,
+    /// The longest one reply of the assistant goes on by itself with it, in minutes (up to
+    /// [`REPLY_MINUTES_MOST`]), since the person last said or decided something; none: as
+    /// [`AiProfile::reply_seconds`] says.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reply_minutes: Option<u32>,
     /// The assistant may run scripts it writes with it (code mode): off until the person turns
     /// it on.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -114,6 +122,18 @@ impl AiProfile {
     /// What it takes in at once, in tokens: its own, or [`CONTEXT_AT_FIRST`](super::CONTEXT_AT_FIRST).
     pub fn takes_in(&self) -> u32 {
         if self.context > 0 { self.context } else { super::CONTEXT_AT_FIRST }
+    }
+
+    /// The longest one reply of the assistant goes on by itself with it, in seconds: as the
+    /// person set it, else [`REPLY_SECONDS_LOCAL`](super::REPLY_SECONDS_LOCAL) for a model on
+    /// this computer or its network (slower), [`REPLY_SECONDS_MOST`](super::REPLY_SECONDS_MOST)
+    /// for a cloud provider's.
+    pub fn reply_seconds(&self) -> i64 {
+        match self.reply_minutes {
+            Some(m) => i64::from(m).saturating_mul(60),
+            None if self.local() => super::REPLY_SECONDS_LOCAL,
+            None => super::REPLY_SECONDS_MOST,
+        }
     }
 
     /// Whether its server is on this computer or its own network: a loopback, private or

@@ -2674,3 +2674,9 @@ count	occurrences	kez
 	{spent} of {limit} spent today	Bugün {limit} tutarından {spent} harcandı
 	Stopped: it cost too much	Durdu: çok pahalıya mal oldu
 	Cost: {cost}	Maliyet: {cost}
+	Reasoning · {time}	Akıl yürütme · {time}
+	Thinking… {time}	Düşünüyor… {time}
+	It spent its whole answer thinking, and wrote nothing. In its settings, set Thinking to Low, or raise its longest answer.	Yanıtın tamamını düşünmeye harcadı ve hiçbir şey yazmadı. Ayarlarında Düşünme'yi Düşük yapın veya en uzun yanıtını artırın.
+	Change {model}	Değiştir: {model}
+	Minutes a reply may take, at most	Bir yanıtın sürebileceği dakika, en fazla
+	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	Bu süre geçince yanıt durur ve sonra ne yapılacağını sorar; sizi beklediği süre sayılmaz. Boş: bu bilgisayardaki veya ağındaki bir model için 30 dakika, bir bulut sağlayıcısınınki için 15.

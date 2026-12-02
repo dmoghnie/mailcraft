@@ -2674,3 +2674,9 @@ count	occurrences	Terminen
 	{spent} of {limit} spent today	{spent} von {limit} heute ausgegeben
 	Stopped: it cost too much	Angehalten: hat zu viel gekostet
 	Cost: {cost}	Kosten: {cost}
+	Reasoning · {time}	Überlegungen · {time}
+	Thinking… {time}	Denkt nach… {time}
+	It spent its whole answer thinking, and wrote nothing. In its settings, set Thinking to Low, or raise its longest answer.	Die ganze Antwort ging ins Nachdenken, geschrieben wurde nichts. Stellen Sie in den Einstellungen „Nachdenken“ auf „Niedrig“ oder erhöhen Sie die längste Antwort.
+	Change {model}	{model} ändern
+	Minutes a reply may take, at most	Minuten, die eine Antwort dauern darf, höchstens
+	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	Danach hält eine Antwort an und fragt Sie, wie es weitergeht; die Zeit, in der sie auf Sie wartet, zählt nicht. Leer: 30 Minuten für ein Modell auf diesem Computer oder in seinem Netzwerk, 15 für das eines Cloud-Anbieters.

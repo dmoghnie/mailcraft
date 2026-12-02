@@ -1,9 +1,10 @@
 //! How each reply went, kept apart from the chat: its questions, steps, tools and tokens, how
 //! it ended, never what was said. A reply stops at its tokens or its time as at its steps; time
-//! waiting for the person doesn't count.
+//! waiting for the person doesn't count. Its time is its model's profile's: as the person set
+//! it, else longer for a model on this computer than for a cloud provider's.
 
 use super::*;
-use crate::{REPLY_SECONDS_MOST, REPLY_TOKENS_MOST};
+use crate::{AiProfile, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST};
 
 fn replies(s: &mut Session, chat: Option<&str>) -> Vec<Value> {
     let v = match chat {
@@ -85,26 +86,63 @@ fn a_reply_stops_at_its_tokens_or_its_time_and_the_person_waiting_doesnt_count()
     let story = id_of(&s, STORYBOARD);
     let (q, _) = question(&mut s);
     calls(&mut s, q, "", &[("move_messages", json!({"ids": [story], "folder": "archive"}))]);
-    let now = s.clock.now + 2 * REPLY_SECONDS_MOST;
+    let now = s.clock.now + 2 * REPLY_SECONDS_LOCAL;
     s.set_clock(now, 0);
     s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
     let (q, _) = question(&mut s);
     calls(&mut s, q, "", &[("list_folders", json!({}))]);
     let (q, _) = question(&mut s);
-    s.set_clock(now + REPLY_SECONDS_MOST + 1, 0);
+    s.set_clock(now + REPLY_SECONDS_LOCAL + 1, 0);
     calls(&mut s, q, "", &[("list_folders", json!({}))]);
     assert!(questions(&mut s).is_empty(), "stopped");
     let r = &replies(&mut s, Some(&c))[0];
     assert_eq!((r["end"].as_str(), r["limit"].as_str(), r["steps"].as_u64()), (Some("limit"), Some("time"), Some(3)), "{r}");
     assert_eq!(r["tools"][0], json!({"tool": "move_messages", "state": "done"}));
     let v = chat(&mut s, &c);
-    assert!(v["chat"]["error"].as_str().unwrap().contains(&format!("stopped after {} minutes", REPLY_SECONDS_MOST / 60)), "{v}");
+    assert!(v["chat"]["error"].as_str().unwrap().contains(&format!("stopped after {} minutes", REPLY_SECONDS_LOCAL / 60)), "{v}");
 
     // Stopped by the person, it says so.
     let c = send(&mut s, None, "Look around");
     question(&mut s);
     s.run("assistant.stop", &json!({"chat": c})).unwrap();
     assert_eq!(replies(&mut s, Some(&c))[0]["end"], "stopped");
+}
+
+/// The time a reply may take is set on its model's profile; not set, a model on this computer
+/// or its network has longer than a cloud provider's. Minutes past a day, or none, are refused.
+#[test]
+fn a_replys_time_is_its_models_own_and_longer_for_a_local_one() {
+    let mut s = ready("assistant-reply-time");
+    let id = s.prefs.ai.profiles[0].id.clone();
+    let profile = |s: &Session| s.prefs.ai.profiles.iter().find(|p| p.id == id).cloned().unwrap();
+    assert_eq!(profile(&s).reply_seconds(), REPLY_SECONDS_LOCAL);
+    let cloud =
+        AiProfile { endpoint: mailcraft_model::AiEndpoint { url: "https://api.example.com/v1".into(), ..profile(&s).endpoint }, ..profile(&s) };
+    assert_eq!(cloud.reply_seconds(), REPLY_SECONDS_MOST);
+
+    let saved = |minutes: Value| json!({"id": id, "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1/", "model": "llama3.2", "replyMinutes": minutes});
+    for bad in [json!(0), json!(24 * 60 + 1), json!("ten"), json!(-5)] {
+        assert!(matches!(s.run("ai.saveProfile", &saved(bad.clone())), Err(CmdError::Params(_))), "{bad}");
+    }
+    s.run("ai.saveProfile", &saved(json!(5))).unwrap();
+    assert_eq!(profile(&s).reply_seconds(), 5 * 60);
+    assert_eq!(s.run("ai.settings", &json!({})).unwrap()["profiles"][0]["replyMinutes"], 5);
+
+    // Past its five minutes by itself, the reply stops, saying so.
+    let c = send(&mut s, None, "Look around");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("list_folders", json!({}))]);
+    let (q, _) = question(&mut s);
+    s.set_clock(s.clock.now + 5 * 60 + 1, 0);
+    calls(&mut s, q, "", &[("list_folders", json!({}))]);
+    assert!(questions(&mut s).is_empty(), "stopped");
+    assert_eq!(replies(&mut s, Some(&c))[0]["limit"], "time");
+    let v = chat(&mut s, &c);
+    assert!(v["chat"]["error"].as_str().unwrap().contains("stopped after 5 minutes"), "{v}");
+
+    // Cleared, it's the local model's again.
+    s.run("ai.saveProfile", &saved(Value::Null)).unwrap();
+    assert_eq!((profile(&s).reply_minutes, profile(&s).reply_seconds()), (None, REPLY_SECONDS_LOCAL));
 }
 
 /// A priced model's answers are counted in the reply's record; past what its profile allows a

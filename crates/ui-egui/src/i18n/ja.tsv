@@ -2670,3 +2670,9 @@ count	occurrences	回
 	{spent} of {limit} spent today	今日 {limit} 中 {spent} を使用
 	Stopped: it cost too much	停止: 費用がかかりすぎました
 	Cost: {cost}	費用: {cost}
+	Reasoning · {time}	推論 · {time}
+	Thinking… {time}	考え中… {time}
+	It spent its whole answer thinking, and wrote nothing. In its settings, set Thinking to Low, or raise its longest answer.	回答のすべてを思考に使い、何も書きませんでした。設定で「思考」を「低」にするか、最長の回答を増やしてください。
+	Change {model}	{model} を変更
+	Minutes a reply may take, at most	1 回の返信にかけられる時間 (分、最大)
+	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	これを過ぎると返信は止まり、次にどうするかを尋ねます。あなたを待っている時間は数えません。空欄: このコンピューターまたはそのネットワーク上のモデルは 30 分、クラウド プロバイダーのモデルは 15 分。

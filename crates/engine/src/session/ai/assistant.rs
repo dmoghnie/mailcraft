@@ -47,8 +47,10 @@ pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as a
 pub use script::run_script_against;
 pub use script::{KeptScript, ScriptParam};
 pub use skills::{INSTRUCTIONS_MOST, SKILLS_MOST, Skill, SkillTools};
-pub(crate) use trace::Cost as AnswerCost;
-pub use trace::{Limit as ReplyLimit, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyTrace, TRACE_DAYS, TRACES_MOST, TraceEnd, TraceTool};
+pub(crate) use trace::Bounds as AnswerBounds;
+pub use trace::{
+    Limit as ReplyLimit, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyTrace, TRACE_DAYS, TRACES_MOST, TraceEnd, TraceTool,
+};
 pub use window::{ASSISTANT_WIDTH, AssistantPane};
 
 /// The most of steps (answers with tool calls) the assistant takes for one thing the person
@@ -109,6 +111,18 @@ impl Chat {
 
     fn run_mut(&mut self, call: &str) -> Option<&mut ToolRun> {
         self.runs.iter_mut().find(|r| r.call == call)
+    }
+
+    /// The call that searched as `call` does earlier in this reply (since the person last said
+    /// something), if one did: a search the same tool made with the same input. Searches
+    /// only: a message read again may have been left out of what the model is sent.
+    fn searched_before(&self, call: &AiToolCall) -> Option<&str> {
+        if !matches!(call.name.as_str(), "find_messages" | "grep_messages") {
+            return None;
+        }
+        let said = self.turns.iter().rposition(|t| t.turn.role == AiRole::User && t.turn.results.is_empty()).map_or(0, |i| i.saturating_add(1));
+        let calls = self.turns.get(said..).unwrap_or_default().iter().filter(|t| t.turn.role == AiRole::Assistant).flat_map(|t| &t.turn.calls);
+        calls.take_while(|c| c.id != call.id).find(|c| c.name == call.name && c.input == call.input).map(|c| c.id.as_str())
     }
 
     /// The calls of its last turn, when that's the model's and it called tools: those still to

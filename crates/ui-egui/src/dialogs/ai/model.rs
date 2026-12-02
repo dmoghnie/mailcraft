@@ -3,7 +3,7 @@
 //! tokens and, where its prices are given, in money.
 
 use mailcraft_engine::model::{AiApi, AiEffort, Secret};
-use mailcraft_engine::{AiProfile, money_of_text, money_said};
+use mailcraft_engine::{AiProfile, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, ai_url_is_local, money_of_text, money_said};
 
 use super::*;
 
@@ -55,6 +55,9 @@ pub struct AiModelForm {
     pub spend_month: String,
     pub spend_day: String,
     pub spend_reply: String,
+    /// The longest a reply of the assistant goes on by itself, in minutes, as typed (empty: as
+    /// usual for where the model is).
+    pub reply_minutes: String,
     /// The profile asked instead when this one fails.
     pub fallback: Option<String>,
     /// The assistant may run scripts it writes with it.
@@ -83,6 +86,7 @@ impl AiModelForm {
             spend_month: p.spend_month.map(money_said).unwrap_or_default(),
             spend_day: p.spend_day.map(money_said).unwrap_or_default(),
             spend_reply: p.spend_reply.map(money_said).unwrap_or_default(),
+            reply_minutes: p.reply_minutes.map(|m| m.to_string()).unwrap_or_default(),
             fallback: p.fallback.clone(),
             scripts: p.scripts,
             ..AiModelForm::default()
@@ -128,6 +132,7 @@ impl AiModelForm {
         };
         p["budget"] = tokens(&self.budget);
         p["daily"] = tokens(&self.daily);
+        p["replyMinutes"] = tokens(&self.reply_minutes);
         self.money_params(&mut p);
         let key = self.key.0.trim();
         if !key.is_empty() {
@@ -261,6 +266,19 @@ fn tuning(ui: &mut Ui, f: &mut AiModelForm, t: &Tokens) {
     ui.label(RichText::new(tl!("Tokens a day, at most")).color(t.text));
     ui.add(egui::TextEdit::singleline(&mut f.daily).hint_text(tl!("No limit")).desired_width(120.0));
     let note = tl!("As its server counts them. Past them, the model it falls back to is asked instead.");
+    ui.add(egui::Label::new(RichText::new(note).color(t.faint).small()).wrap());
+    reply_time(ui, f, t);
+}
+
+/// The longest a reply goes on by itself: its hint the usual time for where the model is.
+fn reply_time(ui: &mut Ui, f: &mut AiModelForm, t: &Tokens) {
+    ui.add_space(6.0);
+    let usual = if ai_url_is_local(&f.url) { REPLY_SECONDS_LOCAL } else { REPLY_SECONDS_MOST } / 60;
+    ui.label(RichText::new(tl!("Minutes a reply may take, at most")).color(t.text));
+    ui.add(egui::TextEdit::singleline(&mut f.reply_minutes).hint_text(usual.to_string()).desired_width(120.0));
+    let note = tl!(
+        "Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's."
+    );
     ui.add(egui::Label::new(RichText::new(note).color(t.faint).small()).wrap());
 }
 

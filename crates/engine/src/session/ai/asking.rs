@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use mailcraft_model::{AiAnswer, AiChat, AiDone, AiWork, Job};
 use serde::{Deserialize, Serialize};
 
-use super::assistant::AnswerCost;
+use super::assistant::AnswerBounds;
 use super::{AiProfile, AiTask};
 use crate::{CmdError, Session};
 
@@ -286,13 +286,8 @@ impl Session {
                 };
                 let received = result.as_ref().map_or(0, |a| a.received);
                 self.ai_settle(w.logged, if result.is_ok() { "answered" } else { "failed" }, received);
-                let cost = match &result {
-                    Ok(a) => AnswerCost {
-                        cost: self.ai_count(&w.profile, w.chat.size(), a),
-                        most: self.prefs.ai.profile(&w.profile).and_then(|p| p.spend_reply),
-                    },
-                    Err(_) => AnswerCost::default(),
-                };
+                let cost = result.as_ref().ok().and_then(|a| self.ai_count(&w.profile, w.chat.size(), a));
+                let bounds = AnswerBounds::of(self.prefs.ai.profile(&w.profile), cost);
                 // A chat stopped or deleted is let go: its mail goes to no other model.
                 if result.is_err()
                     && !self.ai.assistant.let_go(id)
@@ -327,7 +322,7 @@ impl Session {
                 }
                 self.ai.answers.insert(id, result);
                 if self.ai.assistant.owns(id) {
-                    self.assistant_heard(id, cost);
+                    self.assistant_heard(id, bounds);
                 }
             }
             AiDone::Embedded { id, vectors, error } => {

@@ -2674,3 +2674,9 @@ count	occurrences	ocorrências
 	{spent} of {limit} spent today	{spent} de {limit} gastos hoje
 	Stopped: it cost too much	Parou: custou demais
 	Cost: {cost}	Custo: {cost}
+	Reasoning · {time}	Raciocínio · {time}
+	Thinking… {time}	Pensando… {time}
+	It spent its whole answer thinking, and wrote nothing. In its settings, set Thinking to Low, or raise its longest answer.	Gastou a resposta inteira pensando e não escreveu nada. Nas configurações, defina Raciocínio como Baixa ou aumente a resposta mais longa.
+	Change {model}	Alterar {model}
+	Minutes a reply may take, at most	Minutos que uma resposta pode levar, no máximo
+	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	Passado esse tempo, a resposta para e pergunta o que fazer em seguida; o tempo esperando por você não conta. Vazio: 30 minutos para um modelo neste computador ou na rede dele, 15 para o de um provedor de nuvem.

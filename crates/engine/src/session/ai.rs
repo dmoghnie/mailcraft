@@ -29,8 +29,8 @@ pub use assistant::run_script_against;
 pub use assistant::{
     ASSISTANT_LINK, ASSISTANT_WIDTH, Assistant, AssistantPane, Automation, AutomationReport, AutomationRun, AutomationWhen, Automations,
     CONTEXT_AT_FIRST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatTurn, ContextItem, INSTRUCTIONS_MOST, KeptScript,
-    REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportSaid, RunState, SKILLS_MOST, STEPS_MOST, ScriptParam, Skill, SkillTools,
-    TRACE_DAYS, TRACES_MOST, ToolRun, TraceEnd, TraceTool, assistant_message_link,
+    REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportSaid, RunState, SKILLS_MOST, STEPS_MOST, ScriptParam,
+    Skill, SkillTools, TRACE_DAYS, TRACES_MOST, ToolRun, TraceEnd, TraceTool, assistant_message_link,
 };
 pub use budget::{AiPrices, MONEY_MOST, money_of_text, money_said};
 pub(crate) use commands::commands as ai_commands;
@@ -46,7 +46,7 @@ pub use rule_words::RuleProposal;
 pub(crate) use rule_words::commands as rule_words_commands;
 pub(crate) use servers::commands as mcp_server_commands;
 pub use servers::{McpServer, ServerTools};
-pub use settings::{AiPrefs, AiProfile, AiReach, AiTask, local_url as ai_url_is_local};
+pub use settings::{AiPrefs, AiProfile, AiReach, AiTask, REPLY_MINUTES_MOST, local_url as ai_url_is_local};
 pub use style::STYLE_MOST;
 pub(crate) use style::commands as style_commands;
 pub use triage::TriageSuggestion;

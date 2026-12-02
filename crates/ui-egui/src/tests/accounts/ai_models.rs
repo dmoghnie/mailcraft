@@ -558,3 +558,30 @@ fn an_automation_is_added_run_now_and_told_of() {
     click_named(&ctx, &mut a, "Morning digest: Open its chat");
     assert_eq!((a.ui.assistant.chat.as_deref(), a.ui.backstage.is_none()), (Some(chat.as_str()), true));
 }
+
+/// The longest a reply may take, set on a model: its box hints the usual time for where the
+/// model is, and what's typed is kept; minutes it can't take are refused, the dialog left open.
+#[test]
+fn the_time_a_reply_may_take_is_set_on_a_model() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = options("ai-options-reply-time");
+    click_named(&ctx, &mut a, "Add…");
+    frame(&ctx, &mut a, vec![]);
+    let Some(Dialog::AiModel(f)) = a.ui.dialog.as_mut() else { panic!("the model's dialog: {:?}", a.ui.dialog) };
+    (f.name, f.api, f.url, f.model) = ("Local".into(), AiApi::Ollama, "http://localhost:11434".into(), "qwen3".into());
+    f.reply_minutes = "2000".into();
+    frame(&ctx, &mut a, vec![]);
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&texts, "Minutes a reply may take, at most"), "{texts:?}");
+    click_named(&ctx, &mut a, "Save");
+    frame(&ctx, &mut a, vec![]);
+    let Some(Dialog::AiModel(f)) = a.ui.dialog.as_mut() else { panic!("still open: {:?}", a.ui.dialog) };
+    assert!(f.error.as_deref().is_some_and(|e| e.contains("replyMinutes")), "{:?}", f.error);
+    f.reply_minutes = "45".into();
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Save");
+    assert!(a.ui.dialog.is_none(), "saved: {:?}", a.ui.dialog);
+    let p = &a.session.prefs.ai.profiles[0];
+    assert_eq!((p.reply_minutes, p.reply_seconds()), (Some(45), 45 * 60));
+    assert_eq!(crate::dialogs::AiModelForm::of(p).reply_minutes, "45");
+}

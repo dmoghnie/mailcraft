@@ -2674,3 +2674,9 @@ count	occurrences	előfordulás
 	{spent} of {limit} spent today	Ma {spent} / {limit} elköltve
 	Stopped: it cost too much	Leállt: túl sokba került
 	Cost: {cost}	Költség: {cost}
+	Reasoning · {time}	Gondolatmenet · {time}
+	Thinking… {time}	Gondolkodik… {time}
+	It spent its whole answer thinking, and wrote nothing. In its settings, set Thinking to Low, or raise its longest answer.	A teljes válaszát gondolkodással töltötte, és semmit nem írt. A beállításaiban állítsa a Gondolkodást Alacsonyra, vagy növelje a leghosszabb válaszát.
+	Change {model}	{model} módosítása
+	Minutes a reply may take, at most	Egy válasz legfeljebb ennyi percig tarthat
+	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	Ezen túl a válasz leáll, és megkérdezi, mi legyen a következő lépés; az Önre várakozás ideje nem számít. Üresen: 30 perc egy ezen a számítógépen vagy a hálózatán futó modellnek, 15 egy felhőszolgáltatóénak.

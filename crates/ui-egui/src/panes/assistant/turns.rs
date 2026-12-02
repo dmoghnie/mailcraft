@@ -1,34 +1,34 @@
 //! A chat's turns: what the person said, with what they pointed at; the model's answers,
-//! formatted, its thinking folded; a card for each tool it called (what it read, or the change
-//! it proposes, approved or declined here); and the answer still coming.
+//! formatted, its thinking folded (`reasoning`); a card for each tool it called (what it read,
+//! or the change it proposes, approved or declined here); and the answer still coming.
 
 use egui::{Margin, RichText, Stroke, Ui};
 use mailcraft_engine::model::AiRole;
-use mailcraft_engine::{ASSISTANT_LINK, Chat, ChatTurn, ContextItem, RunState, Session, ToolRun};
+use mailcraft_engine::{ASSISTANT_LINK, AiProfile, AiTask, Chat, ChatTurn, ContextItem, RunState, Session, ToolRun};
 use serde_json::json;
 
-use super::{AssistantUi, markdown};
+use super::{AssistantUi, markdown, reasoning};
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
 use crate::{Action, UiState, widgets};
-
-/// The most of the model's thinking shown while it's still coming (its end).
-const THINKING_SHOWN: usize = 600;
 
 /// The chat, scrolled to its end as it grows.
 pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts: &mut Vec<Action>) {
     let t = st.tokens;
     let asking = s.ai.assistant.asking(&chat.id);
+    // The chat's model, whose settings an answer that is all thinking points to.
+    let ai = &s.prefs.ai;
+    let model = chat.profile.as_ref().or_else(|| ai.uses.get(&AiTask::Chat)).and_then(|id| ai.profile(id)).or_else(|| ai.profiles.first());
     egui::ScrollArea::vertical().id_salt("assistant-chat").auto_shrink(false).stick_to_bottom(true).show(ui, |ui| {
         ui.set_width(ui.available_width());
         for (i, turn) in chat.turns.iter().enumerate() {
             match turn.turn.role {
                 AiRole::User => said(ui, &t, &st.assistant, turn),
-                AiRole::Assistant => answered(ui, &t, &mut st.assistant, chat, i, turn, acts),
+                AiRole::Assistant => answered(ui, &t, &mut st.assistant, chat, (i, turn), model, acts),
             }
         }
         if let Some(q) = asking {
-            coming(ui, &t, &mut st.assistant, chat, s.ai.part(q), acts);
+            coming(ui, &t, &mut st.assistant, chat, s.ai.part(q), s.clock.now, acts);
             // The answer comes in a few times a second.
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(120));
         }
@@ -92,22 +92,25 @@ fn name_of(subject: &str) -> String {
     if subject.trim().is_empty() { tl!("(no subject)").to_string() } else { subject.to_string() }
 }
 
-/// The model's answer: its thinking folded, its text formatted, and a card for each tool it called.
-fn answered(ui: &mut Ui, t: &Tokens, a: &mut AssistantUi, chat: &Chat, i: usize, turn: &ChatTurn, acts: &mut Vec<Action>) {
+/// The model's answer `i`: its thinking folded, its text formatted, and a card for each tool it
+/// called; `model`, the chat's.
+fn answered(
+    ui: &mut Ui,
+    t: &Tokens,
+    a: &mut AssistantUi,
+    chat: &Chat,
+    (i, turn): (usize, &ChatTurn),
+    model: Option<&AiProfile>,
+    acts: &mut Vec<Action>,
+) {
     ui.add_space(6.0);
-    if !turn.thinking.trim().is_empty() {
-        egui::CollapsingHeader::new(RichText::new(tl!("Reasoning")).small().color(t.dim)).id_salt(("assistant-thought", &chat.id, i)).show(
-            ui,
-            |ui| {
-                ui.add(egui::Label::new(RichText::new(turn.thinking.trim()).small().color(t.dim)).wrap().selectable(true));
-            },
-        );
-    }
+    reasoning::finished(ui, t, chat, i, turn, model, acts);
     if !turn.turn.text.trim().is_empty() {
         markdown::show(ui, &mut a.markdown, ui.make_persistent_id(("assistant-answer", &chat.id, i)), &chat.id, &turn.turn.text, acts);
     }
     sources(ui, t, chat, turn, acts);
-    if turn.cut {
+    // An answer that is all thinking says so above, with what fixes it.
+    if turn.cut && !reasoning::all_thinking(turn) {
         ui.label(RichText::new(tl!("The answer was cut short at the longest answer set for this model.")).small().color(t.faint));
     }
     if turn.stopped {
@@ -299,24 +302,22 @@ fn tool_icon(tool: &str) -> Icon {
     }
 }
 
-/// The answer as it comes: what it's thought (its end) until it says something, then what it's
-/// said so far; and Stop.
-fn coming(ui: &mut Ui, t: &Tokens, a: &mut AssistantUi, chat: &Chat, part: Option<(&str, &str)>, acts: &mut Vec<Action>) {
+/// The answer as it comes: what it's thought (its end, and for how long) until it says
+/// something, then what it's said so far; `now`, the session's time.
+fn coming(ui: &mut Ui, t: &Tokens, a: &mut AssistantUi, chat: &Chat, part: Option<(&str, &str)>, now: i64, acts: &mut Vec<Action>) {
     ui.add_space(6.0);
     let (text, thinking) = part.unwrap_or_default();
+    if text.trim().is_empty() && !thinking.trim().is_empty() {
+        reasoning::coming(ui, t, chat, thinking, now);
+        return;
+    }
     if !text.trim().is_empty() {
         markdown::show(ui, &mut a.markdown, ui.make_persistent_id(("assistant-coming", &chat.id)), &chat.id, text, acts);
     }
     ui.horizontal(|ui| {
         ui.spinner();
-        let doing = if text.trim().is_empty() && !thinking.trim().is_empty() { tl!("Thinking…") } else { tl!("Answering…") };
-        ui.label(RichText::new(doing).small().color(t.dim));
+        ui.label(RichText::new(tl!("Answering…")).small().color(t.dim));
     });
-    if text.trim().is_empty() && !thinking.trim().is_empty() {
-        let thinking = thinking.trim();
-        let from = thinking.char_indices().rev().nth(THINKING_SHOWN).map_or(0, |(i, _)| i);
-        ui.add(egui::Label::new(RichText::new(thinking.get(from..).unwrap_or_default()).small().color(t.faint)).wrap());
-    }
 }
 
 /// Why the chat stopped: the model couldn't be asked, or it took too many steps.

@@ -17,6 +17,7 @@ pub(crate) mod about;
 mod composer;
 mod facts;
 mod markdown;
+mod reasoning;
 #[cfg(test)]
 mod tests;
 mod turns;

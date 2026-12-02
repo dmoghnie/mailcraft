@@ -6,8 +6,8 @@
 //! newest [`TRACES_MOST`] of the last [`TRACE_DAYS`] days; shown on request (`ai.trace`).
 //!
 //! A reply is also held to limits of its own, beside [`STEPS_MOST`]: [`REPLY_TOKENS_MOST`]
-//! tokens, [`REPLY_SECONDS_MOST`] seconds since the person last said or decided something, and
-//! the cost its model's profile allows a reply (`spend_reply`). Past one, it stops as when its
+//! tokens, the time its model's profile allows a reply since the person last said or decided
+//! something ([`AiProfile::reply_seconds`]), and the cost it allows one (`spend_reply`). Past one, it stops as when its
 //! steps run out, and says so.
 
 use mailcraft_model::AiAnswer;
@@ -24,9 +24,11 @@ pub const TRACE_DAYS: i64 = 30;
 /// The most tokens one reply reads and writes, over all its questions (each step sends the
 /// chat again): a few dozen long messages read, many times over.
 pub const REPLY_TOKENS_MOST: u64 = 2_000_000;
-/// The longest one reply goes on by itself, in seconds: since the person last said or decided
-/// something in it.
+/// The longest one reply goes on by itself, in seconds, since the person last said or decided
+/// something in it, unless its model's profile says: with a cloud provider's model; and with
+/// one on this computer or its network, slower.
 pub const REPLY_SECONDS_MOST: i64 = 15 * 60;
+pub const REPLY_SECONDS_LOCAL: i64 = 30 * 60;
 /// The most tools a record names; past it, the count alone.
 const TOOLS_KEPT: usize = 200;
 /// Bytes a token is taken for, where a server doesn't count them (as the budget counts).
@@ -64,23 +66,32 @@ pub enum Limit {
 }
 
 impl Limit {
-    /// Why it stopped, said to the model and the person: "after …".
-    pub(super) fn said(self) -> String {
+    /// Why it stopped, said to the model and the person: "after …"; `seconds` is the time its
+    /// model's profile allows a reply.
+    pub(super) fn said(self, seconds: i64) -> String {
         match self {
             Limit::Steps => format!("{STEPS_MOST} steps"),
             Limit::Tokens => format!("using {REPLY_TOKENS_MOST} tokens"),
-            Limit::Time => format!("{} minutes", REPLY_SECONDS_MOST / 60),
+            Limit::Time => format!("{} minutes", seconds / 60),
             Limit::Money => "costing what its model may cost for one reply".into(),
         }
     }
 }
 
-/// What an answer cost, in millionths (none: its model's prices aren't known), and the most a
-/// reply may cost by the profile that gave it.
-#[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct Cost {
+/// What an answer cost, in millionths (none: its model's prices aren't known), and what the
+/// profile that gave it allows a reply: its cost, and its time in seconds.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Bounds {
     pub(crate) cost: Option<u64>,
-    pub(crate) most: Option<u64>,
+    pub(crate) cost_most: Option<u64>,
+    pub(crate) seconds_most: i64,
+}
+
+impl Bounds {
+    /// An answer's, by `profile`, having cost `cost`.
+    pub(crate) fn of(profile: Option<&AiProfile>, cost: Option<u64>) -> Bounds {
+        Bounds { cost, cost_most: profile.and_then(|p| p.spend_reply), seconds_most: profile.map_or(REPLY_SECONDS_MOST, AiProfile::reply_seconds) }
+    }
 }
 
 /// One tool a reply called, by name, and how it went.
@@ -175,9 +186,9 @@ impl Traces {
     }
 
     /// Chat `chat`'s reply answered at `now` with `a`: `asked` is the question's tokens as
-    /// estimated, for a server that doesn't count them; `cost` what the answer cost, and the
-    /// most a reply may cost by the profile that gave it. The limit it's past now, if one.
-    pub(super) fn answered(&mut self, chat: &str, asked: Option<u64>, a: &AiAnswer, cost: Cost, now: i64) -> Option<Limit> {
+    /// estimated, for a server that doesn't count them; `bounds` what the answer cost, and what
+    /// the profile that gave it allows a reply. The limit it's past now, if one.
+    pub(super) fn answered(&mut self, chat: &str, asked: Option<u64>, a: &AiAnswer, bounds: Bounds, now: i64) -> Option<Limit> {
         let answered = u64::try_from(a.text.len().saturating_add(a.thinking.len())).unwrap_or(u64::MAX);
         let read = a.input_tokens.or(asked).unwrap_or(0);
         let written = a.output_tokens.unwrap_or_else(|| answered.div_ceil(BYTES_A_TOKEN));
@@ -187,14 +198,14 @@ impl Traces {
         if !a.calls.is_empty() {
             r.steps = r.steps.saturating_add(1);
         }
-        if let Some(c) = cost.cost {
+        if let Some(c) = bounds.cost {
             r.cost = Some(r.cost.unwrap_or(0).saturating_add(c));
         }
         let over = if r.read.saturating_add(r.written) > REPLY_TOKENS_MOST {
             Some(Limit::Tokens)
-        } else if now.saturating_sub(r.since) > REPLY_SECONDS_MOST {
+        } else if now.saturating_sub(r.since) > bounds.seconds_most {
             Some(Limit::Time)
-        } else if cost.most.is_some_and(|most| r.cost.unwrap_or(0) >= most) {
+        } else if bounds.cost_most.is_some_and(|most| r.cost.unwrap_or(0) >= most) {
             Some(Limit::Money)
         } else {
             None

@@ -676,3 +676,36 @@ fn what_a_reply_cost_and_its_stop_are_shown_in_how_the_replies_went() {
         assert!(has(&t, line), "{line}: {t:?}");
     }
 }
+
+/// The model's thinking: in a box of its own as it comes, with how long it has been thinking;
+/// once answered, folded under how long the step took. An answer that is all thinking opens it,
+/// says what to change, and opens its model's settings with a click.
+#[test]
+fn thinking_shows_how_long_it_took_and_an_answer_that_is_all_thinking_says_what_to_change() {
+    let (mut a, ctx) = ready("assistant-thinking");
+    click_named(&ctx, &mut a, "Ask AI");
+    // Sent 75 seconds before the window's clock.
+    a.session.set_clock(NOW - 75, 0);
+    let sent = a.session.run("assistant.send", &json!({"text": "Sort my old mail"})).unwrap();
+    let chat = sent["chat"].as_str().unwrap().to_string();
+    a.ui.assistant.chat = Some(chat.clone());
+    let id = a.session.ai.assistant.asking(&chat).unwrap();
+    a.session.apply(MailEvent::Ai { done: AiDone::Part { id, text: String::new(), thinking: "Counting the old mail first.".into() } });
+    frame(&ctx, &mut a, vec![]);
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Thinking… 1 min") && has(&t, "Counting the old mail first."), "{t:?}");
+
+    let answer = AiAnswer { thinking: "Counting the old mail first, one by one.".into(), cut: true, ..AiAnswer::default() };
+    a.session.apply(MailEvent::Ai { done: AiDone::Answered { id, answer: Some(answer), error: None } });
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Reasoning · 1 min") && has(&t, "Counting the old mail first, one by one."), "open: {t:?}");
+    assert!(t.iter().any(|l| l.starts_with("It spent its whole answer thinking")), "{t:?}");
+    assert!(!has(&t, "The answer was cut short at the longest answer set for this model."), "{t:?}");
+    click_named(&ctx, &mut a, "Change Local");
+    frame(&ctx, &mut a, vec![]);
+    let Some(Dialog::AiModel(f)) = a.ui.dialog.as_ref() else { panic!("the model's dialog: {:?}", a.ui.dialog) };
+    assert_eq!(f.name, "Local");
+}

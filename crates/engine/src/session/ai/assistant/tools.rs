@@ -236,6 +236,13 @@ impl Session {
         if !call.input.is_object() {
             return Outcome::failed(&call.name, "what was given isn't a JSON object".into());
         }
+        // The same search again finds the same: said so, for the model to go on, not loop.
+        if let Some(first) = chat.searched_before(call) {
+            let why = format!(
+                "not run again: call {first} earlier in this reply searched the same, and what it found is above (or named where earlier turns were left out). Search in other words, or go on with what was found."
+            );
+            return Outcome::ran("The same search: not run again", Vec::new(), why, Value::Null);
+        }
         match call.name.as_str() {
             "list_folders" => self.tool_list_folders(chat, profile, &input),
             "find_messages" => self.tool_find_messages(chat, profile, &input),

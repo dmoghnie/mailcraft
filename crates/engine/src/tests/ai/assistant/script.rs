@@ -306,3 +306,18 @@ fn a_script_that_fails_withdraws_what_it_proposed() {
     let r = &results(&asked)[0];
     assert!(r.error && r.content.contains("something went wrong") && r.content.contains("couldn't be done: not made"), "{}", r.content);
 }
+
+/// A task over many messages: a model that may run scripts is told to write one, not search
+/// again and again; one that may not is told to do the first ones and say how all could be done.
+#[test]
+fn the_model_is_told_how_to_go_through_many_messages() {
+    let mut s = ready("assistant-many");
+    send(&mut s, None, "Sort my old mail");
+    let (_, asked) = question(&mut s);
+    assert!(asked.system.contains("a model allowed to run scripts (File › Options › AI)"), "{}", asked.system);
+    assert!(!asked.system.contains("write one run_script"));
+    scripts_on(&mut s);
+    send(&mut s, None, "Sort my old mail");
+    let (_, asked) = question(&mut s);
+    assert!(asked.system.contains("write one run_script") && asked.system.contains("Never run the same search twice"), "{}", asked.system);
+}

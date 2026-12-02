@@ -2688,3 +2688,9 @@ count	occurrences	opakovaní
 	{spent} of {limit} spent today	Dnes minuté: {spent} z {limit}
 	Stopped: it cost too much	Zastavená: stála príliš veľa
 	Cost: {cost}	Náklady: {cost}
+	Reasoning · {time}	Úvahy · {time}
+	Thinking… {time}	Premýšľa… {time}
+	It spent its whole answer thinking, and wrote nothing. In its settings, set Thinking to Low, or raise its longest answer.	Celú odpoveď minul na premýšľanie a nič nenapísal. V nastaveniach nastavte Premýšľanie na Nízka alebo zvýšte najdlhšiu odpoveď.
+	Change {model}	Zmeniť {model}
+	Minutes a reply may take, at most	Minúty, ktoré môže odpoveď trvať, najviac
+	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	Potom sa odpoveď zastaví a spýta sa vás, čo ďalej; čas čakania na vás sa nepočíta. Prázdne: 30 minút pre model na tomto počítači alebo v jeho sieti, 15 pre model poskytovateľa cloudu.

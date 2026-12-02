@@ -2687,3 +2687,9 @@ count	occurrences	повторений
 	{spent} of {limit} spent today	Потрачено сегодня: {spent} из {limit}
 	Stopped: it cost too much	Остановлен: стоил слишком дорого
 	Cost: {cost}	Стоимость: {cost}
+	Reasoning · {time}	Рассуждения · {time}
+	Thinking… {time}	Думает… {time}
+	It spent its whole answer thinking, and wrote nothing. In its settings, set Thinking to Low, or raise its longest answer.	Весь ответ ушёл на размышление, ничего не написано. В настройках поставьте «Размышление» на «Низкий» или увеличьте самый длинный ответ.
+	Change {model}	Изменить {model}
+	Minutes a reply may take, at most	Сколько минут может длиться ответ, не больше
+	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	После этого ответ останавливается и спрашивает, что делать дальше; время ожидания вас не считается. Пусто: 30 минут для модели на этом компьютере или в его сети, 15 для модели облачного провайдера.
