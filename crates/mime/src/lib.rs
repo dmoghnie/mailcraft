@@ -40,8 +40,10 @@ mod parts;
 mod quoted;
 pub use quoted::{QUOTE_LINES, quoted_line, quoted_start};
 pub mod smime;
-pub use smime::pgp;
 /// Outlook's RTF bodies for tests (`test-support`).
+#[cfg(any(test, feature = "test-support"))]
+pub use attachments::pdf_fixtures;
+pub use smime::pgp;
 #[cfg(any(test, feature = "test-support"))]
 pub use tnef::fixtures as tnef_fixtures;
 mod tables;

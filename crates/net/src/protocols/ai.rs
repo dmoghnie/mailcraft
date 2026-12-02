@@ -19,10 +19,14 @@ mod anthropic;
 mod embed;
 mod ollama;
 mod openai;
+mod pages;
 mod streamed;
 #[doc(hidden)]
 pub use embed::read_embeddings;
 pub use embed::{EMBED_TEXTS_MOST, embed_stoppable};
+pub use pages::PDF_PAGES_MOST;
+#[doc(hidden)]
+pub use pages::pdf_pages;
 #[cfg(test)]
 mod tests;
 
@@ -160,9 +164,12 @@ pub fn read_stream<S: Read + Write>(
     events.finish(got).map_err(|e| keyless(e, key))
 }
 
-/// The request asking `chat`, streamed or not; one past [`MAX_QUESTION`] isn't sent.
+/// The request asking `chat`, streamed or not, a PDF in it as pictures of its pages; one past
+/// [`MAX_QUESTION`] isn't sent.
 fn request(endpoint: &AiEndpoint, key: Option<&str>, chat: &AiChat, stream: bool) -> Result<Request> {
     let base = address(&endpoint.url)?;
+    let chat = pages::drawn(chat)?;
+    let chat = chat.as_ref();
     let req = match endpoint.api {
         AiApi::OpenAi => openai::request(&base, endpoint, key, chat, stream),
         AiApi::Anthropic => anthropic::request(&base, endpoint, key, chat, stream),

@@ -46,6 +46,8 @@ craft-plist = { workspace = true }
 test-fixtures = []
 
 [dev-dependencies]
+# A scan's PDF, for MailCraft's AI to read as pictures (`tests/ai/attachments.rs`).
+mailcraft-mime = { workspace = true, features = ["test-support"] }
 # S/MIME tests read PEM and play the network layer's decrypting.
 der = { version = "0.8", features = ["pem"] }
 rand_core = { version = "0.6", features = ["getrandom"] }

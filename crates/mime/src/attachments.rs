@@ -21,6 +21,8 @@ pub(crate) use crate::parts::{contents, files_of, header_raw, header_top};
 pub use index_text::index_doc;
 #[doc(hidden)]
 pub use index_text::{IndexStats, index_doc_stats};
+#[cfg(any(test, feature = "test-support"))]
+pub use pdf_text::fixtures as pdf_fixtures;
 pub use pdf_text::pdf_text;
 pub(crate) use reactions::reaction_of;
 pub use reactions::{REACTIONS, is_reaction_text, reaction};

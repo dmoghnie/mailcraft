@@ -64,3 +64,9 @@ fn the_text_kept_is_capped() {
     let text = pdf_text(&pdf(&pages)).unwrap();
     assert_eq!(text.chars().count(), MAX_CHARS);
 }
+
+/// A scan's PDF has pictures and no text.
+#[test]
+fn a_scan_has_no_text() {
+    assert_eq!(pdf_text(&super::fixtures::scan(3)), None);
+}

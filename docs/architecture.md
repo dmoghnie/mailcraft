@@ -244,7 +244,10 @@ and `cargo xtask sizes` enforces them.
   else the one for questions), at most 5 MB; a text file's text to the chat model, as a PDF's
   (`mime::pdf_text`: hayro's interpreter with a device that keeps each glyph's text, words and
   lines from where they're drawn; the standard fonts built in) and an Office file's (the
-  preview's, `office::Preview::text`). A scanned PDF has no text, and says so.
+  preview's, `office::Preview::text`). A PDF with no text, as a scan is, goes whole to the model
+  for pictures, marked `AI_PDF`; `net` draws its first five pages as JPEGs as the question is
+  sent (`protocols/ai/pages.rs`: hayro's rasterizer, the longer side 1,568 pixels), so no
+  server's format ever holds a PDF; a turn says how many pages were left out.
 - **Rewriting** (`session/ai/rewriting.rs`, `compose.rewrite`, `compose.writeFrom`): only the
   person's own text of the message being written goes (`own_text`: above the quoted original's
   rule and the signature's `-- `), and, written from a few words, the message it answers. One

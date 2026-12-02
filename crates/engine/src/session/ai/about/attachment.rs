@@ -1,9 +1,10 @@
 //! What's in a file attached to a message, told by MailCraft's AI: a picture described by the
-//! model that sees pictures ([`AiTask::Vision`]); a text file, a PDF's text or a Word, Excel or
+//! model that sees pictures ([`AiTask::Vision`]), and a scanned PDF too, as pictures of its
+//! first pages (drawn by `net` as it's sent); a text file, a PDF's text or a Word, Excel or
 //! PowerPoint file's read by the chat model, a long one summed up. Kept as the message's [`AboutKind::Attachment`] by its index, so each file has its
 //! own; a kind of file it can't read yet is refused before anything is sent.
 
-use mailcraft_model::{AiChat, AiImage, MessageKey};
+use mailcraft_model::{AI_PDF, AiChat, AiImage, MessageKey};
 use serde_json::Value;
 
 use super::assistant::cut;
@@ -16,6 +17,8 @@ const ANSWER_TOKENS: u32 = 1_200;
 const TEXT_CHARS: usize = 48_000;
 /// The biggest picture sent, in bytes: the most a picture may be for Anthropic's models.
 const PICTURE_MOST: usize = 5 * 1024 * 1024;
+/// The biggest scanned PDF sent to have its pages drawn, in bytes.
+const SCAN_MOST: usize = 20 * 1024 * 1024;
 /// The pictures models take, by type and by the names' endings that say them.
 const PICTURES: [(&str, &[&str]); 4] =
     [("image/png", &["png"]), ("image/jpeg", &["jpg", "jpeg"]), ("image/gif", &["gif"]), ("image/webp", &["webp"])];
@@ -35,18 +38,24 @@ fn is_pdf(mime: &str, name: &str) -> bool {
     mime.eq_ignore_ascii_case("application/pdf") || name.to_ascii_lowercase().ends_with(".pdf")
 }
 
-/// The text of file `a` of message `raw`, as the model is sent it.
-fn file_text(raw: &[u8], a: &mailcraft_mime::AttachmentInfo) -> Result<String, CmdError> {
+/// What the model is sent of a file that isn't a picture.
+enum Contents {
+    Text(String),
+    /// A PDF with no text to read, as a scan is: its bytes, sent as pictures of its pages.
+    Scan(Vec<u8>),
+}
+
+/// What the model is sent of file `a` of message `raw`.
+fn file_contents(raw: &[u8], a: &mailcraft_mime::AttachmentInfo) -> Result<Contents, CmdError> {
     let unread = || CmdError::Failed("the file couldn't be read".into());
     if mailcraft_mime::text_preview_kind(&a.mime, &a.name).is_some() {
-        return mailcraft_mime::attachment_text(raw, a.index).ok_or_else(unread);
+        return mailcraft_mime::attachment_text(raw, a.index).map(Contents::Text).ok_or_else(unread);
     }
     let data = mailcraft_mime::attachment_data(raw, a.index).ok_or_else(unread)?;
     if is_pdf(&a.mime, &a.name) {
-        // A scan is pictures of its pages: no text to read.
-        return mailcraft_mime::pdf_text(&data).ok_or_else(|| CmdError::Failed("the PDF has no text to read: it may be a scan".into()));
+        return Ok(mailcraft_mime::pdf_text(&data).map_or(Contents::Scan(data), Contents::Text));
     }
-    mailcraft_mime::office::preview(&a.name, &a.mime, &data).map(|p| p.text()).ok_or_else(unread)
+    mailcraft_mime::office::preview(&a.name, &a.mime, &data).map(|p| Contents::Text(p.text())).ok_or_else(unread)
 }
 
 /// The type a picture is sent as, from its type or else its name: none for one models don't take.
@@ -68,16 +77,25 @@ impl Session {
             if data.len() > PICTURE_MOST {
                 return Err(CmdError::Disabled("the picture is too big to send to a model (over 5 MB)".into()));
             }
-            let mut chat = AiChat::ask(&system, &format!("The picture {:?}, attached to the email. What does it show?", a.name), ANSWER_TOKENS);
-            if let Some(turn) = chat.turns.first_mut() {
-                turn.images = vec![AiImage { media_type: media_type.into(), base64: mailcraft_model::encoding::base64::encode(&data) }];
-            }
-            return self.about_ask_chat(key, kind, AiTask::Vision, chat, (1, 0));
+            let text = format!("The picture {:?}, attached to the email. What does it show?", a.name);
+            return self.ask_seeing(key, kind, &system, &text, media_type, &data);
         }
         if !ai_reads_file(&a.mime, &a.name) {
             return Err(CmdError::Disabled("MailCraft's AI can't read this kind of file yet".into()));
         }
-        let text = file_text(&raw, a)?;
+        let text = match file_contents(&raw, a)? {
+            Contents::Text(text) => text,
+            Contents::Scan(data) if data.len() > SCAN_MOST => {
+                return Err(CmdError::Disabled("the PDF has no text, and is too big to send to a model as pictures (over 20 MB)".into()));
+            }
+            Contents::Scan(data) => {
+                let text = format!(
+                    "The PDF {:?}, attached to the email. It has no text, so it's likely a scan: its pages are shown as pictures. What's in it?",
+                    a.name
+                );
+                return self.ask_seeing(key, kind, &system, &text, AI_PDF, &data);
+            }
+        };
         let q = Question {
             system,
             text: format!("The file {:?}, attached to the email:\n\n<file>\n{}\n</file>", a.name, cut(&text, TEXT_CHARS)),
@@ -86,6 +104,17 @@ impl Session {
             left_out: 0,
         };
         self.about_ask(key, kind, q)
+    }
+}
+
+impl Session {
+    /// Ask the model that sees pictures about `data`, a picture or a PDF ([`AI_PDF`]).
+    fn ask_seeing(&mut self, key: &MessageKey, kind: AboutKind, system: &str, text: &str, media_type: &str, data: &[u8]) -> Result<(), CmdError> {
+        let mut chat = AiChat::ask(system, text, ANSWER_TOKENS);
+        if let Some(turn) = chat.turns.first_mut() {
+            turn.images = vec![AiImage { media_type: media_type.into(), base64: mailcraft_model::encoding::base64::encode(data) }];
+        }
+        self.about_ask_chat(key, kind, AiTask::Vision, chat, (1, 0))
     }
 }
 
@@ -107,7 +136,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             }
             Ok(shown(s, &key, kind))
         })
-        .params(r#"{"key"?: string (none: the message in the reading pane), "index": number (the file's), "language"?: string (the answer's language code), "close"?: bool} (a picture described by the model for pictures, a text file summed up, where its account's mail may go)"#),
+        .params(r#"{"key"?: string (none: the message in the reading pane), "index": number (the file's), "language"?: string (the answer's language code), "close"?: bool} (a picture described by the model for pictures, and a scanned PDF's first pages; a text file summed up; where its account's mail may go)"#),
         CommandSpec::new("mail.attachmentSummary", "Show what's written about a file", WHERE, |s, v| {
             let (key, kind) = file_of(s, v)?;
             Ok(shown(s, &key, kind))

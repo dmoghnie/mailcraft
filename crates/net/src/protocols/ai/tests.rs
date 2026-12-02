@@ -5,6 +5,7 @@ mod answer_schema;
 mod embedding;
 mod ollama;
 mod pictures;
+mod scans;
 mod streaming;
 mod tools;
 mod tuning;

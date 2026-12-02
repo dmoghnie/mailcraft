@@ -1,7 +1,7 @@
 //! What's in a file attached to a message, told by MailCraft's AI: a picture goes, as a picture,
-//! to the model chosen for pictures (else the one for questions); a text file's, a PDF's and an
-//! Office file's text to the chat model; each file's answer kept apart; a kind it can't read
-//! refused before anything is sent.
+//! to the model chosen for pictures (else the one for questions), and a scanned PDF too, to be
+//! drawn as its pages; a text file's, a PDF's and an Office file's text to the chat model; each
+//! file's answer kept apart; a kind it can't read refused before anything is sent.
 
 use super::*;
 use crate::AboutKind;
@@ -107,5 +107,58 @@ fn what_cant_be_read_or_sent_is_refused() {
     s.run("ai.allow", &json!({"account": "sample", "reach": "off"})).unwrap();
     let (_, notes) = file(&mut s, PROOF, "proof-notes.txt");
     assert!(matches!(s.run("mail.summarizeAttachment", &json!({"index": notes})), Err(CmdError::Disabled(_))), "off for the account");
+    assert!(asked(&mut s).is_empty(), "nothing sent");
+}
+
+/// A message from the print shop with `pdf` attached as `scan.pdf`, filed in the Inbox and
+/// opened: the file's index.
+fn scan_arrives(s: &mut Session, pdf: Vec<u8>) -> usize {
+    let d = mailcraft_mime::Draft {
+        to: vec![mailcraft_model::EmailAddress::new("Riley", "riley@studio.example")],
+        subject: "The signed proof".into(),
+        body: "Signed and scanned.".into(),
+        attachments: vec![mailcraft_mime::OutAttachment { name: "scan.pdf".into(), mime: "application/pdf".into(), data: pdf, ..Default::default() }],
+        ..Default::default()
+    };
+    let raw = mailcraft_mime::build(&d, &mailcraft_model::EmailAddress::new("Print Shop", "orders@printshop.example"), NOW, "<scan@x>").unwrap();
+    let key = mailcraft_model::MessageKey { uid: 9300, ..next_key(s, "sample", "INBOX") };
+    let key = file_whole(s, key, &raw);
+    s.run("folder.open", &json!({"account": "sample", "folder": "INBOX"})).unwrap();
+    s.run("list.open", &json!({"key": key.to_id()})).unwrap();
+    s.take_jobs();
+    let parsed = s.reading.as_ref().and_then(|r| r.parsed.as_ref());
+    parsed.and_then(|p| p.attachments.iter().find(|a| a.name == "scan.pdf")).map(|a| a.index).expect("the scan")
+}
+
+/// A PDF with no text, as a scan is: sent whole to the model for pictures, to have its pages
+/// drawn as it's sent; one too big is refused before anything is sent.
+#[test]
+fn a_scanned_pdf_goes_to_the_model_for_pictures() {
+    let mut s = ready("ai-attached-scan");
+    let v = json!({"name": "Seer", "api": "ollama", "url": "http://localhost:11434", "model": "gemma4:12b"});
+    let seer = s.run("ai.saveProfile", &v).unwrap()["id"].as_str().unwrap().to_string();
+    s.run("ai.use", &json!({"task": "vision", "profile": seer})).unwrap();
+    s.take_jobs();
+    let scan = mailcraft_mime::pdf_fixtures::scan(3);
+    let index = scan_arrives(&mut s, scan.clone());
+    let v = s.run("mail.summarizeAttachment", &json!({"index": index})).unwrap();
+    assert_eq!(v["attachment"]["writing"], true, "{v}");
+    let (id, _, endpoint, chat) = asked(&mut s).pop().expect("a question");
+    assert_eq!(endpoint.model, "gemma4:12b", "the model for pictures");
+    let turn = &chat.turns[0];
+    assert!(turn.text.contains("scan.pdf") && turn.text.contains("likely a scan"), "{}", turn.text);
+    assert_eq!(turn.images.len(), 1);
+    assert_eq!(turn.images[0].media_type, mailcraft_model::AI_PDF);
+    assert_eq!(mailcraft_mime::decode_base64(&turn.images[0].base64), Some(scan), "the PDF itself, its pages drawn as it's sent");
+    answer(&mut s, id, "A signed proof, one page.");
+    let shown = s.run("mail.attachmentSummary", &json!({"index": index})).unwrap();
+    assert_eq!(shown["attachment"]["text"], "A signed proof, one page.", "{shown}");
+
+    // Past 20 MB: refused, nothing sent.
+    let mut big = mailcraft_mime::pdf_fixtures::scan(1);
+    big.extend(std::iter::repeat_n(b'%', 21 << 20));
+    let index = scan_arrives(&mut s, big);
+    let e = s.run("mail.summarizeAttachment", &json!({"index": index})).unwrap_err();
+    assert!(matches!(&e, CmdError::Disabled(why) if why.contains("over 20 MB")), "{e}");
     assert!(asked(&mut s).is_empty(), "nothing sent");
 }

@@ -76,13 +76,18 @@ pub enum AiRole {
 }
 
 /// A picture sent with a turn, to a model that sees them: its type (`image/png`) and its bytes
-/// in base64. It holds mail: its `Debug` form gives only its type and size.
+/// in base64; or a PDF ([`AI_PDF`]), sent as pictures of its pages. It holds mail: its `Debug`
+/// form gives only its type and size.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AiImage {
     pub media_type: String,
     pub base64: String,
 }
+
+/// The type of an [`AiImage`] that's a PDF: a scan has no text to read, so `net` draws its first
+/// pages as pictures as the question is sent.
+pub const AI_PDF: &str = "application/pdf";
 
 impl fmt::Debug for AiImage {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
