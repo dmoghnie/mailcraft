@@ -149,7 +149,7 @@ and `cargo xtask sizes` enforces them.
   three bytes where it doesn't (`session/ai/budget.rs`, `ai-usage.json`); a profile that has used
   one is passed over in routing (`AiPrefs::route` takes the ones spent, and which budget each
   used) for its fallback, and the assistant's chat that names it is refused.
-- **Needs me** (`session/ai/needs_me.rs`): once turned on, mail arriving in an Inbox
+- **Needs me** (`session/ai/triage/needs_me.rs`): once turned on, mail arriving in an Inbox
   (`note_new_mail`, past blocking and rules; never bulk mail) waits its turn for the decision
   model, four questions at a time, and is marked by its YES or NO (`ai-needs-me.json`, the
   newest 2,000). A message answered no longer needs the person; nothing goes to the server.
