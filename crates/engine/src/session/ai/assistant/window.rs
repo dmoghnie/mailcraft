@@ -37,6 +37,13 @@ impl Session {
         self.ai.assistant.kept_scripts()
     }
 
+    /// The skills MailCraft's AI keeps, read from this computer the first time (MailCraft's own
+    /// when none were kept).
+    pub fn assistant_skills(&mut self) -> &[Skill] {
+        self.skills_load();
+        self.skills()
+    }
+
     /// Chat `id` as it stands, read from this computer if it isn't yet: none when there's no
     /// such chat or its file couldn't be read.
     pub fn assistant_shown(&mut self, id: &str) -> Option<&Chat> {

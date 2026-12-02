@@ -3,7 +3,7 @@
 //! shown; and each model's buttons named by the model, to a screen reader.
 
 use super::*;
-use crate::dialogs::{ScriptForm, ServerForm};
+use crate::dialogs::{ScriptForm, ServerForm, SkillForm};
 use mailcraft_engine::model::{AiAnswer, AiApi, AiDone, AiEffort, McpDone, McpOAuth, McpTarget, McpTool, Secret};
 use mailcraft_engine::{AiReach, AiTest};
 
@@ -214,6 +214,54 @@ fn kept_scripts_are_turned_off_changed_and_deleted_on_options() {
     click_named(&ctx, &mut a, "the_day: Delete");
     let names: Vec<serde_json::Value> = kept(&mut a).iter().map(|k| k["name"].clone()).collect();
     assert_eq!(names, ["waiting_on_me", "waiting_on_them", "person_history", "tidy"]);
+}
+
+/// File › Options › AI lists the skills once there's a model: one turned off by its switch, one
+/// changed in its dialog (a name taken refused there), one added, and one deleted, each button
+/// named by its skill.
+#[test]
+fn skills_are_turned_off_changed_added_and_deleted_on_options() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = options("ai-options-skills");
+    assert!(!has(&drawn_strings(&ctx, &mut a, TALL), "Catch up"), "no model yet: no skills");
+    a.run("ai.saveProfile", json!({"name": "Ollama", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
+    frame(&ctx, &mut a, vec![]);
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(["Skills", "Catch up", "Tidy my Inbox", "Answer what waits on me"].iter().all(|w| has(&texts, w)), "{texts:?}");
+    let switch = crate::tests::named(&ctx, &mut a, TALL)
+        .into_iter()
+        .find(|n| n.role == egui::accesskit::Role::CheckBox && n.label.as_deref() == Some("Tidy my Inbox"))
+        .and_then(|n| n.centre())
+        .expect("its switch");
+    crate::tests::click(&ctx, &mut a, switch);
+    let kept = |a: &mut MailApp| a.session.run("skill.list", &json!({})).unwrap()["skills"].as_array().unwrap().clone();
+    assert!(kept(&mut a).iter().any(|k| k["name"] == "Tidy my Inbox" && k["off"] == true), "turned off");
+
+    click_named(&ctx, &mut a, "Catch up: Change…");
+    let Some(Dialog::Skill(f)) = a.ui.dialog.as_mut() else { panic!("the skill's dialog: {:?}", a.ui.dialog) };
+    assert!(f.was.as_deref() == Some("Catch up") && f.reads, "{f:?}");
+    f.name = "Tidy my Inbox".into();
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Save");
+    let Some(Dialog::Skill(f)) = a.ui.dialog.as_mut() else { panic!("kept open: {:?}", a.ui.dialog) };
+    assert!(f.error.as_deref().is_some_and(|e| e.contains("kept already")), "{:?}", f.error);
+    f.name = "Morning".into();
+    f.reads = false;
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Save");
+    assert!(a.ui.dialog.is_none(), "saved: {:?}", a.ui.dialog);
+
+    let form = SkillForm { name: "Invoices".into(), instructions: "Find this month's invoices.".into(), ..SkillForm::default() };
+    a.ui.dialog = Some(Dialog::Skill(Box::new(form)));
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Save");
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Answer what waits on me: Delete");
+    let skills = kept(&mut a);
+    let names: Vec<&serde_json::Value> = skills.iter().map(|k| &k["name"]).collect();
+    assert_eq!(names, ["Morning", "Tidy my Inbox", "Invoices"]);
+    assert!(skills[0]["tools"] == "all" && skills[2]["tools"] == "all" && skills[2].get("profile").is_none(), "{skills:?}");
 }
 
 /// The script dialog colours its Rhai as it's written, and Try runs the code as it is, with the

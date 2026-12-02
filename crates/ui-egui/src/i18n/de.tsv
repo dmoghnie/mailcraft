@@ -2632,3 +2632,21 @@ count	occurrences	Terminen
 	Tokens a day, at most	Tokens pro Tag, höchstens
 	{used} of {budget} tokens used today	{used} von {budget} Tokens heute verbraucht
 	It has used its {budget} tokens for today: questions go to the model it falls back to	Es hat seine {budget} Tokens für heute verbraucht: Fragen gehen an das Ersatzmodell
+	Skills	Skills
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	Was die KI von MailCraft tun soll, einmal gesagt: ihre Anweisungen, die Werkzeuge, die sie verwenden darf, und das Modell, das sie fragt. Jeder eingeschaltete Skill wird angeboten, wenn ein Chat beginnt
+	Add a skill	Skill hinzufügen
+	Change a skill	Skill ändern
+	Instructions	Anweisungen
+	Shown with its name as a chat begins	Wird mit seinem Namen angezeigt, wenn ein Chat beginnt
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	Was die KI von MailCraft tun soll, ihr zu Beginn des Chats gesagt. Sie antwortet in Ihrer Sprache
+	What it may use	Was sie verwenden darf
+	Every tool: the changes it proposes wait for your approval	Alle Werkzeuge: Die Änderungen, die sie vorschlägt, warten auf Ihre Genehmigung
+	Only the tools that read: it changes nothing	Nur die Werkzeuge, die lesen: Sie ändert nichts
+	On: offered as a chat begins	Ein: wird angeboten, wenn ein Chat beginnt
+	Or begin with a skill	Oder mit einem Skill beginnen
+	Catch up	Bring mich auf den neuesten Stand
+	What came in since you last looked: who wrote, what they want, and what waits on you	Was seit Ihrem letzten Blick eingegangen ist: wer geschrieben hat, was gewünscht wird und was auf Sie wartet
+	Tidy my Inbox	Räume meinen Posteingang auf
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	Newsletter, Benachrichtigungen und alte E-Mails verschoben oder archiviert, jede Änderung von Ihnen zu genehmigen
+	Answer what waits on me	Beantworte, was auf mich wartet
+	Replies written for the mail that waits on you, opened for you to send	Antworten auf die E-Mails, die auf Sie warten, zum Senden geöffnet

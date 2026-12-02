@@ -2632,3 +2632,21 @@ count	occurrences	kez
 	Tokens a day, at most	Günlük en fazla token
 	{used} of {budget} tokens used today	Bugün {budget} tokenden {used} kullanıldı
 	It has used its {budget} tokens for today: questions go to the model it falls back to	Bugünkü {budget} tokenini kullandı: sorular yedek modele gider
+	Skills	Beceriler
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	MailCraft yapay zekâsının ne yapacağı, bir kez söylenir: talimatları, kullanabileceği araçlar ve sorduğu model. Açık olan her beceri bir sohbet başlarken önerilir
+	Add a skill	Beceri ekle
+	Change a skill	Beceriyi değiştir
+	Instructions	Talimatlar
+	Shown with its name as a chat begins	Bir sohbet başlarken adıyla birlikte gösterilir
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	MailCraft yapay zekâsının ne yapacağı; sohbet başlarken ona söylenir. Sizin dilinizde yanıt verir
+	What it may use	Ne kullanabileceği
+	Every tool: the changes it proposes wait for your approval	Tüm araçlar: önerdiği değişiklikler onayınızı bekler
+	Only the tools that read: it changes nothing	Yalnızca okuyan araçlar: hiçbir şeyi değiştirmez
+	On: offered as a chat begins	Açık: bir sohbet başlarken önerilir
+	Or begin with a skill	Ya da bir beceriyle başlayın
+	Catch up	Beni gelişmelerden haberdar et
+	What came in since you last looked: who wrote, what they want, and what waits on you	Son baktığınızdan beri gelenler: kim yazdı, ne istiyor ve sizi ne bekliyor
+	Tidy my Inbox	Gelen Kutumu düzenle
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	Bültenler, bildirimler ve eski postalar taşınır ya da arşivlenir, her değişiklik onayınıza sunulur
+	Answer what waits on me	Beni bekleyenleri yanıtla
+	Replies written for the mail that waits on you, opened for you to send	Sizi bekleyen postalara yazılmış yanıtlar, göndermeniz için açılır

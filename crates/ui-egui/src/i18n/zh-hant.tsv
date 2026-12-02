@@ -2631,3 +2631,21 @@ count	occurrences	次
 	Tokens a day, at most	每天最多權杖數
 	{used} of {budget} tokens used today	今天已用 {used} / {budget} 個權杖
 	It has used its {budget} tokens for today: questions go to the model it falls back to	它已用完今天的 {budget} 個權杖：問題會交給備用模型
+	Skills	技能
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	告訴 MailCraft 的 AI 要做什麼，只需說一次：它的指示、可以使用的工具和要詢問的模型。每個開啟的技能都會在對話開始時提供
+	Add a skill	新增技能
+	Change a skill	變更技能
+	Instructions	指示
+	Shown with its name as a chat begins	在對話開始時與名稱一起顯示
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	MailCraft 的 AI 要做的事，在對話開始時告訴它。它會用你的語言回答
+	What it may use	可以使用什麼
+	Every tool: the changes it proposes wait for your approval	所有工具：它提議的變更需要你核准
+	Only the tools that read: it changes nothing	僅讀取的工具：它不會變更任何內容
+	On: offered as a chat begins	開啟：在對話開始時提供
+	Or begin with a skill	或者從一個技能開始
+	Catch up	告訴我最新情況
+	What came in since you last looked: who wrote, what they want, and what waits on you	自你上次查看以來收到的郵件：誰寫的、想要什麼，以及有什麼在等你處理
+	Tidy my Inbox	整理我的收件匣
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	移動或封存電子報、通知和舊郵件，每項變更都由你核准
+	Answer what waits on me	回覆等我處理的郵件
+	Replies written for the mail that waits on you, opened for you to send	為等你回覆的郵件寫好回覆，開啟後由你傳送

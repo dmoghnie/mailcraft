@@ -2631,3 +2631,21 @@ count	occurrences	ripetizioni
 	Tokens a day, at most	Token al giorno, al massimo
 	{used} of {budget} tokens used today	{used} di {budget} token usati oggi
 	It has used its {budget} tokens for today: questions go to the model it falls back to	Ha usato i suoi {budget} token di oggi: le domande vanno al modello di riserva
+	Skills	Competenze
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	Ciò che l'IA di MailCraft deve fare, detto una volta: le sue istruzioni, gli strumenti che può usare e il modello a cui chiede. Ogni competenza attiva è proposta quando inizia una chat
+	Add a skill	Aggiungi una competenza
+	Change a skill	Modifica una competenza
+	Instructions	Istruzioni
+	Shown with its name as a chat begins	Mostrata con il suo nome quando inizia una chat
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	Ciò che l'IA di MailCraft deve fare, detto all'inizio della chat. Risponde nella tua lingua
+	What it may use	Cosa può usare
+	Every tool: the changes it proposes wait for your approval	Tutti gli strumenti: le modifiche che propone attendono la tua approvazione
+	Only the tools that read: it changes nothing	Solo gli strumenti che leggono: non modifica nulla
+	On: offered as a chat begins	Attiva: proposta quando inizia una chat
+	Or begin with a skill	Oppure inizia con una competenza
+	Catch up	Aggiornami
+	What came in since you last looked: who wrote, what they want, and what waits on you	Cosa è arrivato dall'ultima volta che hai guardato: chi ha scritto, cosa vuole e cosa aspetta te
+	Tidy my Inbox	Riordina la mia posta in arrivo
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	Newsletter, notifiche e posta vecchia spostate o archiviate, ogni modifica da approvare da te
+	Answer what waits on me	Rispondi a ciò che aspetta me
+	Replies written for the mail that waits on you, opened for you to send	Risposte scritte per la posta che aspetta te, aperte perché tu le invii

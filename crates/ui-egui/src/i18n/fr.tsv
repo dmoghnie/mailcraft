@@ -2632,3 +2632,21 @@ count	occurrences	occurrences
 	Tokens a day, at most	Jetons par jour, au plus
 	{used} of {budget} tokens used today	{used} jetons utilisés aujourd'hui sur {budget}
 	It has used its {budget} tokens for today: questions go to the model it falls back to	Il a utilisé ses {budget} jetons pour aujourd'hui : les questions vont au modèle de secours
+	Skills	Compétences
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	Ce que l’IA de MailCraft doit faire, dit une fois : ses instructions, les outils qu’elle peut utiliser et le modèle qu’elle interroge. Chaque compétence activée est proposée au début d’une discussion
+	Add a skill	Ajouter une compétence
+	Change a skill	Modifier une compétence
+	Instructions	Instructions
+	Shown with its name as a chat begins	Affichée avec son nom au début d’une discussion
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	Ce que l’IA de MailCraft doit faire, dit au début de la discussion. Elle répond dans votre langue
+	What it may use	Ce qu’elle peut utiliser
+	Every tool: the changes it proposes wait for your approval	Tous les outils : les modifications qu’elle propose attendent votre approbation
+	Only the tools that read: it changes nothing	Seulement les outils qui lisent : elle ne modifie rien
+	On: offered as a chat begins	Activée : proposée au début d’une discussion
+	Or begin with a skill	Ou commencez par une compétence
+	Catch up	Fais-moi le point
+	What came in since you last looked: who wrote, what they want, and what waits on you	Ce qui est arrivé depuis votre dernier passage : qui a écrit, ce qu’on vous demande et ce qui vous attend
+	Tidy my Inbox	Range ma boîte de réception
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	Newsletters, notifications et anciens messages déplacés ou archivés, chaque modification soumise à votre approbation
+	Answer what waits on me	Réponds à ce qui m’attend
+	Replies written for the mail that waits on you, opened for you to send	Des réponses écrites aux messages qui vous attendent, ouvertes pour que vous les envoyiez

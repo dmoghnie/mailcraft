@@ -4,10 +4,11 @@
 //! calling any, or it reaches a limit: [`STEPS_MOST`] steps, or its tokens or its time
 //! ([`super::trace`], which keeps how each reply went).
 
-use mailcraft_model::{AiChat, AiRole, AiToolCall, AiToolResult, AiTurn, AiWork, Job, MessageKey};
+use mailcraft_model::{AiChat, AiRole, AiTool, AiToolCall, AiToolResult, AiTurn, AiWork, Job, MessageKey};
 
 use super::context::{cut, estimate};
 use super::looking::said;
+use super::skills;
 use super::tools::{Outcome, tools_for};
 use super::*;
 use crate::session::ai::AiTask;
@@ -94,11 +95,27 @@ impl Session {
         text: &str,
         context: &[ContextItem],
         profile: Option<Option<String>>,
+        skill: Option<&str>,
     ) -> Result<String, CmdError> {
-        let text = text.trim();
+        // A skill begins a chat; said with nothing else, what's said is its name.
+        let skill = match skill {
+            None => None,
+            Some(_) if id.is_some() => return Err(CmdError::Params("a skill is chosen as a chat begins".into())),
+            Some(name) => {
+                self.skills_load();
+                Some(self.skill_on(name).cloned().ok_or_else(|| CmdError::Params(format!("no skill named {name} is on")))?)
+            }
+        };
+        let text = match &skill {
+            Some(s) if text.trim().is_empty() => s.name.clone(),
+            _ => text.trim().to_string(),
+        };
+        let text = text.as_str();
         if text.is_empty() && context.is_empty() {
             return Err(CmdError::Params("say something, or point at something".into()));
         }
+        // Its model, unless another was chosen (one no longer set up isn't).
+        let profile = profile.or_else(|| skill.as_ref().and_then(|s| s.profile.clone()).filter(|p| self.prefs.ai.profile(p).is_some()).map(Some));
         if text.len() > SAID_MOST {
             return Err(CmdError::Params("that's too long to send".into()));
         }
@@ -116,7 +133,13 @@ impl Session {
                 }
                 id.to_string()
             }
-            None => self.assistant_new(text, profile.clone().flatten()),
+            None => {
+                let id = self.assistant_new(text, profile.clone().flatten());
+                if let Some(c) = self.ai.assistant.chats.get_mut(&id) {
+                    c.skill = skill.map(|s| s.name);
+                }
+                id
+            }
         };
         let mut chat = self.take_chat(&id)?;
         let said = self.assistant_said(&mut chat, text, context, profile);
@@ -181,9 +204,10 @@ impl Session {
     fn assistant_ask(&mut self, id: &str) -> Result<(), CmdError> {
         let chat = self.take_chat(id)?;
         self.kept_load();
+        self.skills_load();
         let asked = self.assistant_profile(&chat).and_then(|p| {
-            let system = self.assistant_system(&p);
-            self.fitted(&chat, &p, system, tools_for(&p, self.kept_loaded(), &self.mcp_names(&p))).map(|c| (p, c))
+            let (system, tools) = self.asked_with(&chat, &p);
+            self.fitted(&chat, &p, system, tools).map(|c| (p, c))
         });
         let accounts = chat.accounts.clone();
         self.put_chat(Chat { answer_due: asked.is_ok(), ..chat });
@@ -212,7 +236,16 @@ impl Session {
     /// model first asked; none when `q` isn't a chat's, an error when `profile` can't hold it.
     pub(crate) fn assistant_refit(&self, q: u64, profile: &AiProfile) -> Option<Result<AiChat, CmdError>> {
         let chat = self.ai.assistant.asking.get(&q).and_then(|id| self.ai.assistant.chats.get(id))?;
-        Some(self.fitted(chat, profile, self.assistant_system(profile), tools_for(profile, self.kept_loaded(), &self.mcp_names(profile))))
+        let (system, tools) = self.asked_with(chat, profile);
+        Some(self.fitted(chat, profile, system, tools))
+    }
+
+    /// What `profile` is told when asked about `chat`, and the tools it's given: its skill's
+    /// instructions with the rest, and only the skill's tools.
+    fn asked_with(&self, chat: &Chat, profile: &AiProfile) -> (String, Vec<AiTool>) {
+        let skill = chat.skill.as_deref().and_then(|name| self.skill_on(name));
+        let system = format!("{}{}", self.assistant_system(profile), skill.map(skills::told).unwrap_or_default());
+        (system, skills::tools_of(skill, tools_for(profile, self.kept_loaded(), &self.mcp_names(profile))))
     }
 
     /// Question `q`'s answer came: put in its chat, its calls made, and the chat goes on.

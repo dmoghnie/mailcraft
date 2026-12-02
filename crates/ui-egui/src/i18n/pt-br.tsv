@@ -2632,3 +2632,21 @@ count	occurrences	ocorrências
 	Tokens a day, at most	Tokens por dia, no máximo
 	{used} of {budget} tokens used today	{used} de {budget} tokens usados hoje
 	It has used its {budget} tokens for today: questions go to the model it falls back to	Usou seus {budget} tokens de hoje: as perguntas vão para o modelo reserva
+	Skills	Habilidades
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	O que a IA do MailCraft deve fazer, dito uma vez: suas instruções, as ferramentas que pode usar e o modelo que consulta. Cada habilidade ativada é oferecida quando uma conversa começa
+	Add a skill	Adicionar uma habilidade
+	Change a skill	Alterar uma habilidade
+	Instructions	Instruções
+	Shown with its name as a chat begins	Mostrada com o nome quando uma conversa começa
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	O que a IA do MailCraft deve fazer, dito no início da conversa. Ela responde no seu idioma
+	What it may use	O que ela pode usar
+	Every tool: the changes it proposes wait for your approval	Todas as ferramentas: as alterações que ela propõe aguardam sua aprovação
+	Only the tools that read: it changes nothing	Só as ferramentas que leem: ela não altera nada
+	On: offered as a chat begins	Ativada: oferecida quando uma conversa começa
+	Or begin with a skill	Ou comece com uma habilidade
+	Catch up	Me atualize
+	What came in since you last looked: who wrote, what they want, and what waits on you	O que chegou desde a última vez que você olhou: quem escreveu, o que quer e o que espera por você
+	Tidy my Inbox	Organize minha caixa de entrada
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	Newsletters, notificações e e-mails antigos movidos ou arquivados, cada alteração para você aprovar
+	Answer what waits on me	Responda o que está esperando por mim
+	Replies written for the mail that waits on you, opened for you to send	Respostas escritas para os e-mails que esperam por você, abertas para você enviar

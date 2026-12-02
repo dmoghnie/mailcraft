@@ -110,6 +110,8 @@ fn show(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
         st.assistant.chat = None;
     }
     find_names(s, st);
+    // A new chat offers the skills: read the first time.
+    s.assistant_skills();
     let s: &Session = s;
     let t = st.tokens;
     let chat = st.assistant.chat.as_deref().and_then(|id| s.ai.assistant.chat(id));
@@ -305,4 +307,27 @@ fn suggestions(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action
     }
     ask(ui, Icon::Flag, tl!("What needs my attention today?"), Vec::new());
     ask(ui, Icon::Search, tl!("Find the mail I haven't answered"), Vec::new());
+    skills(s, st, ui, acts);
+}
+
+/// The skills that are on, each beginning a chat with it, said in the window's language (the
+/// model answers in it), about what's pointed at.
+fn skills(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let t = st.tokens;
+    let on: Vec<_> = s.skills().iter().filter(|k| !k.off).collect();
+    if on.is_empty() {
+        return;
+    }
+    ui.add_space(6.0);
+    ui.label(RichText::new(tl!("Or begin with a skill")).color(t.dim));
+    ui.add_space(6.0);
+    for k in on {
+        let name = crate::dialogs::skill_said(&k.name);
+        let pill = widgets::pill_button(ui, Icon::Sparkle, name, &t);
+        let pill = if k.about.is_empty() { pill } else { pill.on_hover_text(crate::dialogs::skill_said(&k.about)) };
+        if pill.clicked() {
+            acts.push(composer::begin(st, &k.name, name, &st.assistant.context));
+        }
+        ui.add_space(6.0);
+    }
 }

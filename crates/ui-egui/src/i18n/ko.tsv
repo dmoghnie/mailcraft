@@ -2631,3 +2631,21 @@ count	occurrences	회
 	Tokens a day, at most	하루 토큰 한도
 	{used} of {budget} tokens used today	오늘 {budget}토큰 중 {used} 사용
 	It has used its {budget} tokens for today: questions go to the model it falls back to	오늘 쓸 수 있는 {budget}토큰을 다 썼습니다: 질문은 대체 모델로 갑니다
+	Skills	스킬
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	MailCraft AI가 할 일을 한 번만 알려 둡니다: 지시 사항, 사용할 수 있는 도구, 물어볼 모델. 켜진 스킬은 채팅을 시작할 때 제안됩니다
+	Add a skill	스킬 추가
+	Change a skill	스킬 변경
+	Instructions	지시 사항
+	Shown with its name as a chat begins	채팅을 시작할 때 이름과 함께 표시됩니다
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	MailCraft AI가 할 일로, 채팅을 시작할 때 전달됩니다. AI는 사용자의 언어로 답합니다
+	What it may use	사용할 수 있는 것
+	Every tool: the changes it proposes wait for your approval	모든 도구: 제안한 변경은 승인을 기다립니다
+	Only the tools that read: it changes nothing	읽는 도구만: 아무것도 바꾸지 않습니다
+	On: offered as a chat begins	켜짐: 채팅을 시작할 때 제안
+	Or begin with a skill	또는 스킬로 시작
+	Catch up	새 소식 알려 줘
+	What came in since you last looked: who wrote, what they want, and what waits on you	마지막으로 본 뒤 들어온 메일: 누가 썼는지, 무엇을 원하는지, 무엇이 회신을 기다리는지
+	Tidy my Inbox	받은 편지함 정리해 줘
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	뉴스레터, 알림, 오래된 메일을 옮기거나 보관하며, 변경마다 승인을 받습니다
+	Answer what waits on me	나를 기다리는 메일에 답장해 줘
+	Replies written for the mail that waits on you, opened for you to send	회신을 기다리는 메일에 답장을 써서, 보낼 수 있게 열어 둡니다

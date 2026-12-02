@@ -2627,3 +2627,21 @@ count	occurrences	keer
 	Tokens a day, at most	Tokens per dag, hoogstens
 	{used} of {budget} tokens used today	{used} van {budget} tokens vandaag gebruikt
 	It has used its {budget} tokens for today: questions go to the model it falls back to	Het heeft zijn {budget} tokens voor vandaag gebruikt: vragen gaan naar het reservemodel
+	Skills	Vaardigheden
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	Wat de AI van MailCraft moet doen, één keer gezegd: de instructies, de hulpmiddelen die het mag gebruiken en het model dat het vraagt. Elke vaardigheid die aan staat, wordt aangeboden als een chat begint
+	Add a skill	Vaardigheid toevoegen
+	Change a skill	Vaardigheid wijzigen
+	Instructions	Instructies
+	Shown with its name as a chat begins	Getoond met de naam als een chat begint
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	Wat de AI van MailCraft moet doen, verteld als de chat begint. Het antwoordt in jouw taal
+	What it may use	Wat het mag gebruiken
+	Every tool: the changes it proposes wait for your approval	Alle hulpmiddelen: de wijzigingen die het voorstelt, wachten op je goedkeuring
+	Only the tools that read: it changes nothing	Alleen de hulpmiddelen die lezen: het wijzigt niets
+	On: offered as a chat begins	Aan: aangeboden als een chat begint
+	Or begin with a skill	Of begin met een vaardigheid
+	Catch up	Breng me op de hoogte
+	What came in since you last looked: who wrote, what they want, and what waits on you	Wat er binnenkwam sinds je laatst keek: wie schreef, wat ze willen en wat op je wacht
+	Tidy my Inbox	Ruim mijn Postvak IN op
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	Nieuwsbrieven, meldingen en oude mail verplaatst of gearchiveerd, elke wijziging ter goedkeuring aan jou
+	Answer what waits on me	Beantwoord wat op mij wacht
+	Replies written for the mail that waits on you, opened for you to send	Antwoorden op de mail die op je wacht, geopend zodat je ze verstuurt

@@ -2645,3 +2645,21 @@ count	occurrences	повторений
 	Tokens a day, at most	Токенов в день, не больше
 	{used} of {budget} tokens used today	Сегодня использовано токенов: {used} из {budget}
 	It has used its {budget} tokens for today: questions go to the model it falls back to	Модель израсходовала свои {budget} токенов на сегодня: вопросы идут резервной модели
+	Skills	Навыки
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	Что должен делать ИИ MailCraft, сказанное один раз: его инструкции, инструменты, которыми он может пользоваться, и модель, которую он спрашивает. Каждый включённый навык предлагается в начале чата
+	Add a skill	Добавить навык
+	Change a skill	Изменить навык
+	Instructions	Инструкции
+	Shown with its name as a chat begins	Показывается со своим названием в начале чата
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	Что должен делать ИИ MailCraft; сообщается ему в начале чата. Он отвечает на вашем языке
+	What it may use	Чем он может пользоваться
+	Every tool: the changes it proposes wait for your approval	Все инструменты: предложенные им изменения ждут вашего одобрения
+	Only the tools that read: it changes nothing	Только инструменты, которые читают: он ничего не меняет
+	On: offered as a chat begins	Включён: предлагается в начале чата
+	Or begin with a skill	Или начните с навыка
+	Catch up	Введи меня в курс дела
+	What came in since you last looked: who wrote, what they want, and what waits on you	Что пришло с тех пор, как вы смотрели в последний раз: кто написал, чего хотят и что ждёт вас
+	Tidy my Inbox	Наведи порядок во входящих
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	Рассылки, уведомления и старые письма перемещаются или архивируются, каждое изменение — на ваше одобрение
+	Answer what waits on me	Ответь на то, что ждёт меня
+	Replies written for the mail that waits on you, opened for you to send	Ответы на письма, которые ждут вас, открытые, чтобы вы их отправили

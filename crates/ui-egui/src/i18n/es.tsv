@@ -2632,3 +2632,21 @@ count	occurrences	repeticiones
 	Tokens a day, at most	Tokens al día, como máximo
 	{used} of {budget} tokens used today	{used} de {budget} tokens usados hoy
 	It has used its {budget} tokens for today: questions go to the model it falls back to	Ha usado sus {budget} tokens de hoy: las preguntas van al modelo de respaldo
+	Skills	Habilidades
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	Lo que la IA de MailCraft debe hacer, dicho una vez: sus instrucciones, las herramientas que puede usar y el modelo al que pregunta. Cada habilidad activada se ofrece al empezar un chat
+	Add a skill	Añadir una habilidad
+	Change a skill	Cambiar una habilidad
+	Instructions	Instrucciones
+	Shown with its name as a chat begins	Se muestra con su nombre al empezar un chat
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	Lo que la IA de MailCraft debe hacer, dicho al empezar el chat. Responde en su idioma
+	What it may use	Lo que puede usar
+	Every tool: the changes it proposes wait for your approval	Todas las herramientas: los cambios que propone esperan su aprobación
+	Only the tools that read: it changes nothing	Solo las herramientas que leen: no cambia nada
+	On: offered as a chat begins	Activada: se ofrece al empezar un chat
+	Or begin with a skill	O empiece con una habilidad
+	Catch up	Ponme al día
+	What came in since you last looked: who wrote, what they want, and what waits on you	Lo que llegó desde la última vez que miró: quién escribió, qué quiere y qué está pendiente de usted
+	Tidy my Inbox	Ordena mi bandeja de entrada
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	Boletines, notificaciones y correo antiguo movidos o archivados, cada cambio a la espera de su aprobación
+	Answer what waits on me	Responde lo que está pendiente de mí
+	Replies written for the mail that waits on you, opened for you to send	Respuestas escritas para el correo pendiente de usted, abiertas para que las envíe

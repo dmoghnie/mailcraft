@@ -32,6 +32,7 @@ mod looking;
 mod pim;
 mod pim_changes;
 mod script;
+mod skills;
 mod tools;
 mod trace;
 mod window;
@@ -45,6 +46,7 @@ pub use links::{Found, LINK as ASSISTANT_LINK, Linked, message_link as assistant
 #[doc(hidden)]
 pub use script::run_script_against;
 pub use script::{KeptScript, ScriptParam};
+pub use skills::{INSTRUCTIONS_MOST, SKILLS_MOST, Skill, SkillTools};
 pub use trace::{Limit as ReplyLimit, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyTrace, TRACE_DAYS, TRACES_MOST, TraceEnd, TraceTool};
 pub use window::{ASSISTANT_WIDTH, AssistantPane};
 
@@ -72,6 +74,9 @@ pub struct Chat {
     /// The profile it asks; none: the one chat work goes to (File › Options › AI).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub profile: Option<String>,
+    /// The skill it was begun with, by name: its instructions told the model, and its tools.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub skill: Option<String>,
     pub turns: Vec<ChatTurn>,
     /// The tools it called, as each went, in the order called.
     pub runs: Vec<ToolRun>,
@@ -291,6 +296,8 @@ pub struct Assistant {
     mcp_approved: HashMap<u64, (String, String)>,
     /// The scripts kept, once read ([`Session::kept_load`]).
     kept: Option<Vec<script::KeptScript>>,
+    /// The skills kept, once read ([`Session::skills_load`]).
+    skills: Option<Vec<skills::Skill>>,
     /// How many tokens each chat's question was estimated at as it was sent, by question: set
     /// beside the server's count when the answer comes ([`Chat::counted`]).
     estimates: HashMap<u64, u64>,

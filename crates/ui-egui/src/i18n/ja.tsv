@@ -2628,3 +2628,21 @@ count	occurrences	回
 	Tokens a day, at most	1 日あたりのトークンの上限
 	{used} of {budget} tokens used today	今日 {budget} トークン中 {used} を使用
 	It has used its {budget} tokens for today: questions go to the model it falls back to	今日の {budget} トークンを使い切りました: 質問は代わりのモデルに送られます
+	Skills	スキル
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	MailCraft の AI にしてほしいことを一度だけ伝えます: 指示、使ってよいツール、尋ねるモデル。オンのスキルはチャットの開始時に表示されます
+	Add a skill	スキルを追加
+	Change a skill	スキルを変更
+	Instructions	指示
+	Shown with its name as a chat begins	チャットの開始時に名前とともに表示されます
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	MailCraft の AI にしてほしいこと。チャットの開始時に伝えられます。AI はあなたの言語で答えます
+	What it may use	使ってよいもの
+	Every tool: the changes it proposes wait for your approval	すべてのツール: 提案された変更はあなたの承認を待ちます
+	Only the tools that read: it changes nothing	読み取るツールのみ: 何も変更しません
+	On: offered as a chat begins	オン: チャットの開始時に表示
+	Or begin with a skill	またはスキルで始める
+	Catch up	最新の状況を教えて
+	What came in since you last looked: who wrote, what they want, and what waits on you	前回見てから届いたもの: 誰が書いたか、何を求めているか、何があなたを待っているか
+	Tidy my Inbox	受信トレイを整理して
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	ニュースレター、通知、古いメールを移動またはアーカイブ。変更はひとつずつあなたが承認します
+	Answer what waits on me	私を待っているメールに返信して
+	Replies written for the mail that waits on you, opened for you to send	あなたを待っているメールへの返信を書き、送信できるよう開きます

@@ -2645,3 +2645,21 @@ count	occurrences	wystąpieniach
 	Tokens a day, at most	Tokeny na dzień, najwyżej
 	{used} of {budget} tokens used today	Dziś użyto tokenów: {used} z {budget}
 	It has used its {budget} tokens for today: questions go to the model it falls back to	Wykorzystał swoje tokeny na dziś ({budget}): pytania trafiają do modelu zapasowego
+	Skills	Umiejętności
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	Co ma robić AI MailCraft, powiedziane raz: jej instrukcje, narzędzia, których może używać, i model, który pyta. Każda włączona umiejętność jest proponowana na początku czatu
+	Add a skill	Dodaj umiejętność
+	Change a skill	Zmień umiejętność
+	Instructions	Instrukcje
+	Shown with its name as a chat begins	Wyświetlana z nazwą na początku czatu
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	Co ma robić AI MailCraft, mówione na początku czatu. Odpowiada w twoim języku
+	What it may use	Czego może używać
+	Every tool: the changes it proposes wait for your approval	Wszystkie narzędzia: proponowane zmiany czekają na twoje zatwierdzenie
+	Only the tools that read: it changes nothing	Tylko narzędzia, które czytają: niczego nie zmienia
+	On: offered as a chat begins	Włączona: proponowana na początku czatu
+	Or begin with a skill	Albo zacznij od umiejętności
+	Catch up	Powiedz, co nowego
+	What came in since you last looked: who wrote, what they want, and what waits on you	Co przyszło, odkąd ostatnio zaglądałeś: kto napisał, czego chce i co czeka na ciebie
+	Tidy my Inbox	Uporządkuj moją skrzynkę odbiorczą
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	Biuletyny, powiadomienia i stara poczta przeniesione lub zarchiwizowane, każda zmiana do twojego zatwierdzenia
+	Answer what waits on me	Odpowiedz na to, co na mnie czeka
+	Replies written for the mail that waits on you, opened for you to send	Odpowiedzi na pocztę, która czeka na ciebie, otwarte, abyś je wysłał

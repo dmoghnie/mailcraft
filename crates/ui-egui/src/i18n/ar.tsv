@@ -2627,3 +2627,21 @@ count	occurrences	مرات
 	Tokens a day, at most	الرموز في اليوم، بحد أقصى
 	{used} of {budget} tokens used today	استُخدم {used} من {budget} رمز اليوم
 	It has used its {budget} tokens for today: questions go to the model it falls back to	استخدم رموزه البالغة {budget} لهذا اليوم: تذهب الأسئلة إلى النموذج الاحتياطي
+	Skills	المهارات
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	ما على ذكاء MailCraft الاصطناعي فعله، يُقال مرة واحدة: تعليماته، والأدوات التي يمكنه استخدامها، والنموذج الذي يسأله. تُعرض كل مهارة مُفعّلة عند بدء محادثة
+	Add a skill	إضافة مهارة
+	Change a skill	تغيير مهارة
+	Instructions	التعليمات
+	Shown with its name as a chat begins	تُعرض مع اسمها عند بدء محادثة
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	ما على ذكاء MailCraft الاصطناعي فعله، يُقال له عند بدء المحادثة. يجيب بلغتك
+	What it may use	ما يمكنه استخدامه
+	Every tool: the changes it proposes wait for your approval	كل الأدوات: التغييرات التي يقترحها تنتظر موافقتك
+	Only the tools that read: it changes nothing	الأدوات التي تقرأ فقط: لا يغيّر شيئًا
+	On: offered as a chat begins	مُفعّلة: تُعرض عند بدء محادثة
+	Or begin with a skill	أو ابدأ بمهارة
+	Catch up	أطلعني على المستجدات
+	What came in since you last looked: who wrote, what they want, and what waits on you	ما وصل منذ آخر مرة نظرت فيها: من كتب، وماذا يريد، وما الذي ينتظرك
+	Tidy my Inbox	رتّب علبة الوارد
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	الرسائل الإخبارية والإشعارات والبريد القديم تُنقل أو تُؤرشف، وكل تغيير بانتظار موافقتك
+	Answer what waits on me	أجب عمّا ينتظرني
+	Replies written for the mail that waits on you, opened for you to send	ردود مكتوبة على البريد الذي ينتظرك، تُفتح لترسلها أنت

@@ -2646,3 +2646,21 @@ count	occurrences	opakovaní
 	Tokens a day, at most	Tokeny za deň, najviac
 	{used} of {budget} tokens used today	Dnes použité tokeny: {used} z {budget}
 	It has used its {budget} tokens for today: questions go to the model it falls back to	Minul svoje tokeny na dnes ({budget}): otázky idú záložnému modelu
+	Skills	Zručnosti
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	Čo má AI MailCraftu robiť, povedané raz: jej pokyny, nástroje, ktoré smie používať, a model, ktorý sa pýta. Každá zapnutá zručnosť sa ponúkne na začiatku konverzácie
+	Add a skill	Pridať zručnosť
+	Change a skill	Zmeniť zručnosť
+	Instructions	Pokyny
+	Shown with its name as a chat begins	Zobrazí sa so svojím názvom na začiatku konverzácie
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	Čo má AI MailCraftu robiť, povedané na začiatku konverzácie. Odpovedá vo vašom jazyku
+	What it may use	Čo smie používať
+	Every tool: the changes it proposes wait for your approval	Všetky nástroje: zmeny, ktoré navrhne, čakajú na vaše schválenie
+	Only the tools that read: it changes nothing	Iba nástroje, ktoré čítajú: nič nezmení
+	On: offered as a chat begins	Zapnutá: ponúkne sa na začiatku konverzácie
+	Or begin with a skill	Alebo začnite zručnosťou
+	Catch up	Povedz mi, čo je nové
+	What came in since you last looked: who wrote, what they want, and what waits on you	Čo prišlo, odkedy ste sa naposledy pozreli: kto písal, čo chce a čo čaká na vás
+	Tidy my Inbox	Uprac moju doručenú poštu
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	Bulletiny, upozornenia a stará pošta presunuté alebo archivované, každá zmena na vaše schválenie
+	Answer what waits on me	Odpovedz na to, čo čaká na mňa
+	Replies written for the mail that waits on you, opened for you to send	Odpovede na poštu, ktorá čaká na vás, otvorené, aby ste ich odoslali

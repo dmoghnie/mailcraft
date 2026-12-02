@@ -2627,3 +2627,21 @@ count	occurrences	פעמים
 	Tokens a day, at most	אסימונים ביום, לכל היותר
 	{used} of {budget} tokens used today	נוצלו היום {used} מתוך {budget} אסימונים
 	It has used its {budget} tokens for today: questions go to the model it falls back to	הוא ניצל את {budget} האסימונים שלו להיום: השאלות עוברות למודל החלופי
+	Skills	מיומנויות
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	מה ה-AI של MailCraft צריך לעשות, נאמר פעם אחת: ההוראות שלו, הכלים שמותר לו להשתמש בהם והמודל שהוא שואל. כל מיומנות פעילה מוצעת כשמתחילה שיחה
+	Add a skill	הוספת מיומנות
+	Change a skill	שינוי מיומנות
+	Instructions	הוראות
+	Shown with its name as a chat begins	מוצגת עם שמה כשמתחילה שיחה
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	מה ה-AI של MailCraft צריך לעשות, נאמר לו בתחילת השיחה. הוא עונה בשפה שלך
+	What it may use	במה מותר לו להשתמש
+	Every tool: the changes it proposes wait for your approval	כל הכלים: השינויים שהוא מציע ממתינים לאישורך
+	Only the tools that read: it changes nothing	רק הכלים שקוראים: הוא לא משנה דבר
+	On: offered as a chat begins	פעילה: מוצעת כשמתחילה שיחה
+	Or begin with a skill	או התחל עם מיומנות
+	Catch up	עדכן אותי
+	What came in since you last looked: who wrote, what they want, and what waits on you	מה הגיע מאז שהסתכלת לאחרונה: מי כתב, מה הוא רוצה ומה ממתין לך
+	Tidy my Inbox	סדר את הדואר הנכנס שלי
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	ידיעונים, התראות ודואר ישן מועברים או נשמרים בארכיון, כל שינוי ממתין לאישורך
+	Answer what waits on me	ענה על מה שממתין לי
+	Replies written for the mail that waits on you, opened for you to send	תשובות שנכתבו לדואר שממתין לך, נפתחות כדי שתשלח אותן

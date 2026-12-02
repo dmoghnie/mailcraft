@@ -2632,3 +2632,21 @@ count	occurrences	előfordulás
 	Tokens a day, at most	Token naponta, legfeljebb
 	{used} of {budget} tokens used today	Ma {used} / {budget} token felhasználva
 	It has used its {budget} tokens for today: questions go to the model it falls back to	Elhasználta a mai {budget} tokenjét: a kérdések a tartalék modellhez kerülnek
+	Skills	Készségek
+	What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins	Amit a MailCraft MI-jének tennie kell, egyszer elmondva: az utasításai, a használható eszközök és a modell, amelyet megkérdez. Minden bekapcsolt készséget felajánl, amikor csevegés kezdődik
+	Add a skill	Készség hozzáadása
+	Change a skill	Készség módosítása
+	Instructions	Utasítások
+	Shown with its name as a chat begins	A nevével együtt jelenik meg, amikor csevegés kezdődik
+	What MailCraft's AI is to do, told it as the chat begins. It answers in your language	Amit a MailCraft MI-jének tennie kell, a csevegés elején elmondva. Az Ön nyelvén válaszol
+	What it may use	Amit használhat
+	Every tool: the changes it proposes wait for your approval	Minden eszköz: az általa javasolt módosítások az Ön jóváhagyására várnak
+	Only the tools that read: it changes nothing	Csak az olvasó eszközök: semmit sem módosít
+	On: offered as a chat begins	Be: felajánlva, amikor csevegés kezdődik
+	Or begin with a skill	Vagy kezdjen egy készséggel
+	Catch up	Hozz képbe
+	What came in since you last looked: who wrote, what they want, and what waits on you	Ami azóta érkezett, hogy utoljára megnézte: ki írt, mit szeretne, és mi vár Önre
+	Tidy my Inbox	Rendezd a beérkezett üzeneteimet
+	Newsletters, notifications and old mail moved or archived, each change for you to approve	Hírlevelek, értesítések és régi levelek áthelyezve vagy archiválva, minden módosítás az Ön jóváhagyására vár
+	Answer what waits on me	Válaszolj arra, ami rám vár
+	Replies written for the mail that waits on you, opened for you to send	Válaszok az Önre váró levelekre, megnyitva, hogy Ön küldje el őket

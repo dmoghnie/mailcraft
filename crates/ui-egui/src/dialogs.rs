@@ -33,8 +33,8 @@ mod writing;
 pub use accounts::*;
 use accounts::{addresses, dav, trust};
 pub use addresses::AddressForm;
-pub(crate) use ai::{A_MONDAY, suggestion_said, time_shown};
-pub use ai::{AiModelForm, AutomationForm, ScriptForm, ServerForm, SuggestionsForm};
+pub(crate) use ai::{A_MONDAY, skill_said, suggestion_said, time_shown};
+pub use ai::{AiModelForm, AutomationForm, ScriptForm, ServerForm, SkillForm, SuggestionsForm};
 pub use archiving::{ArchiveForm, AutoArchiveForm, FolderArchiveForm, FolderMode};
 pub use backup::RestoreForm;
 pub use dav::DavForm;
@@ -271,6 +271,8 @@ pub enum Dialog {
     AiModel(Box<AiModelForm>),
     /// File › Options › AI: a script MailCraft's AI keeps, added or changed.
     Script(Box<ScriptForm>),
+    /// File › Options › AI: a skill MailCraft's AI keeps, added or changed.
+    Skill(Box<SkillForm>),
     Server(Box<ServerForm>),
     /// File › Options › AI: an automation, added or changed.
     Automation(Box<AutomationForm>),
@@ -631,6 +633,7 @@ impl Dialog {
             Dialog::Dav(f) => f.error = Some(e),
             Dialog::AiModel(f) => f.error = Some(e),
             Dialog::Script(f) => f.error = Some(e),
+            Dialog::Skill(f) => f.error = Some(e),
             Dialog::Automation(f) => f.error = Some(e),
             Dialog::Server(f) => f.error = Some(e),
             Dialog::Address(f) => f.error = Some(e),
@@ -823,6 +826,7 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         Dialog::Dav(f) => dav::draw(ui, f, t, acts),
         Dialog::AiModel(f) => ai::draw_model(ui, f, s, t, acts),
         Dialog::Script(f) => ai::draw_script(ui, f, t, acts),
+        Dialog::Skill(f) => ai::draw_skill(ui, f, s, t, acts),
         Dialog::Automation(f) => ai::draw_automation(ui, f, s, t, acts),
         Dialog::Suggestions(f) => ai::draw_suggestions(ui, f, s, t, acts),
         Dialog::Replies { chat } => ai::draw_replies(ui, chat.as_deref(), s, t),

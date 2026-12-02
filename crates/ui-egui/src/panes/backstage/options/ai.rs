@@ -3,9 +3,9 @@
 //! account's mail let go to it.
 
 use super::*;
-use crate::dialogs::{AiModelForm, ScriptForm, ServerForm};
+use crate::dialogs::{AiModelForm, ScriptForm, ServerForm, SkillForm, skill_said};
 use mailcraft_engine::model::{McpTarget, dates};
-use mailcraft_engine::{AiProfile, AiReach, AiTask, AiTest, DigestWhen, KeptScript, McpServer, STYLE_MOST, ServerTools};
+use mailcraft_engine::{AiProfile, AiReach, AiTask, AiTest, DigestWhen, KeptScript, McpServer, STYLE_MOST, ServerTools, Skill};
 
 /// The newest questions the record shows.
 const RECORD_SHOWN: usize = 20;
@@ -221,6 +221,46 @@ pub(super) fn button(ui: &mut Ui, whose: &str, label: &str, enabled: bool) -> eg
     let resp = ui.add_enabled(enabled, egui::Button::new(label));
     widgets::named(ui, &resp, &format!("{whose}: {label}"), enabled, None);
     resp
+}
+
+/// The skills MailCraft's AI keeps, MailCraft's own among them, once there's a model: each
+/// turned on or off, changed or deleted; and one added.
+pub(super) fn skills(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    if s.prefs.ai.profiles.is_empty() {
+        return;
+    }
+    let about = tl!(
+        "What MailCraft's AI is to do, said once: its instructions, the tools it may use and the model it asks. Each one on is offered as a chat begins"
+    );
+    let kept = s.skills();
+    card(ui, t, tl!("Skills"), Some(about), |ui| {
+        for (i, k) in kept.iter().enumerate() {
+            skill(t, ui, i == 0, k, acts);
+        }
+        setting(ui, t, kept.is_empty(), tl!("Add a skill"), None, |ui| {
+            if ui.button(tl!("Add…")).clicked() {
+                acts.push(Action::Dialog(Dialog::Skill(Box::default())));
+            }
+        });
+    });
+}
+
+/// A kept skill: its name and what it does, its buttons, and the switch that turns it on.
+fn skill(t: &Tokens, ui: &mut Ui, first: bool, k: &Skill, acts: &mut Vec<Action>) {
+    let name = skill_said(&k.name);
+    let about = Some(skill_said(&k.about)).filter(|a| !a.is_empty());
+    setting(ui, t, first, name, about, |ui| {
+        if button(ui, name, tl!("Delete"), true).clicked() {
+            acts.push(Action::Run("skill.delete", json!({"name": k.name})));
+        }
+        if button(ui, name, tl!("Change…"), true).clicked() {
+            acts.push(Action::Dialog(Dialog::Skill(Box::new(SkillForm::of(k)))));
+        }
+        let mut on = !k.off;
+        if widgets::switch(ui, t, &mut on, name).changed() {
+            acts.push(Action::Run("skill.turn", json!({"name": k.name, "on": on})));
+        }
+    });
 }
 
 /// The scripts MailCraft's AI keeps, MailCraft's own among them, once there's a model: each

@@ -211,6 +211,12 @@ and `cargo xtask sizes` enforces them.
   changes, turns off and deletes them, as Options' Scripts card does; `script.run`
   (`script/agents.rs`) runs one at once for the CLI, reading every account
   (`AiProfile::agent`) and changing nothing.
+- **Skills** (`assistant/skills.rs`, `ai-skills.json`, starting with MailCraft's own, kept in
+  English and shown in the window's language): a name, what it does, instructions, its tools
+  (every one, or those that read) and its model. `assistant.send {"skill"}` begins a chat with
+  one (`Chat::skill`); each question about that chat, its fallback's too, is told the skill's
+  instructions after the rest and given only its tools. `skill.*` lists, changes, turns off and
+  deletes them, as Options' Skills card does.
 - **Chats stay on this computer**: `assistant.json` lists them, each in `assistant-<id>.json`
   (read when first wanted, its file removed when it's deleted); never in the record or the log.
   They're written on the store's thread (`store/src/docs_later.rs`, read back as handed over,

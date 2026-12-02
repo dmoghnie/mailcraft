@@ -34,6 +34,7 @@ pub(super) fn options(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
     safety::privacy(s, &t, ui, acts);
     ai::models(s, &t, ui, acts);
     ai::accounts(s, &t, ui, acts);
+    ai::skills(s, &t, ui, acts);
     ai::scripts(s, &t, ui, acts);
     automations::automations(s, &t, ui, acts);
     ai::servers(s, &t, ui, acts);

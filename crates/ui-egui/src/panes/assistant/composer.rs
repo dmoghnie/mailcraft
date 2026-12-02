@@ -84,3 +84,13 @@ pub(super) fn send(st: &UiState, text: &str, context: &[ContextItem]) -> Action 
     };
     Action::Run("assistant.send", v)
 }
+
+/// A new chat begun with skill `skill`, said as `said` (its name as the window shows it),
+/// pointing at `context`: it asks the model picked for it, or else the skill's.
+pub(super) fn begin(st: &UiState, skill: &str, said: &str, context: &[ContextItem]) -> Action {
+    let mut v = json!({"skill": skill, "text": said, "context": context});
+    if let Some(p) = &st.assistant.profile {
+        v["profile"] = json!(p);
+    }
+    Action::Run("assistant.send", v)
+}

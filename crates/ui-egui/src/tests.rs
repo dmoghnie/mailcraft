@@ -491,6 +491,7 @@ pub(crate) fn tour() {
             Dialog::Suggestions(Box::default()),
             Dialog::Cleanup(Box::default()),
             Dialog::Replies { chat: None },
+            Dialog::Skill(Box::default()),
             Dialog::AiModel(Box::new(crate::dialogs::AiModelForm {
                 id: Some("p1".into()),
                 name: "Ollama".into(),

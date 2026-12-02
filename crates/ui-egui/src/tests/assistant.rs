@@ -143,6 +143,23 @@ fn a_chat_begun_by_a_command_is_the_one_shown() {
     assert!(has(&texts(&ctx, &mut a), "Two messages."));
 }
 
+/// A new chat offers the skills that are on: one clicked begins a chat with it, said as the
+/// window shows its name; one turned off isn't offered.
+#[test]
+fn a_skill_begins_a_chat_from_a_new_chat() {
+    let (mut a, ctx) = ready("assistant-skills");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("skill.turn", json!({"name": "Tidy my Inbox", "on": false}));
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Or begin with a skill") && has(&t, "Catch up") && has(&t, "Answer what waits on me"), "{t:?}");
+    assert!(!has(&t, "Tidy my Inbox"), "turned off: {t:?}");
+    click_named(&ctx, &mut a, "Catch up");
+    let chat = a.ui.assistant.chat.clone().expect("a chat begun");
+    let c = a.session.ai.assistant.chat(&chat).unwrap();
+    assert_eq!((c.skill.as_deref(), c.turns[0].turn.text.as_str()), (Some("Catch up"), "Catch up"));
+    assert!(a.session.ai.assistant.asking(&chat).is_some(), "its model asked");
+}
+
 /// A message an answer links to opens with a click: its folder, and the message in it.
 #[test]
 fn a_message_an_answer_links_to_opens_with_a_click() {
