@@ -2693,3 +2693,8 @@ count	occurrences	előfordulás
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	A MailCraft MI-je ezeket spamnek vélte. Semmi sem került át: válassza ki, mi kerüljön a Levélszemét mappába.
 	Move to Junk	Áthelyezés a Levélszemét mappába
 	Start looking	Keresés indítása
+	Start looking…	Keresés indítása…
+	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	A kiválasztott mappák levelei, a legújabbak elöl, a gyors döntések modellje olvassa el. Ami spamnek tűnik, Önre vár; semmi sem kerül át máshová.
+	No account's mail may go to the model for quick decisions yet.	Még egy fiók levelei sem mehetnek a gyors döntések modelljéhez.
+	Since	Ettől
+	All the mail here	Minden levél itt

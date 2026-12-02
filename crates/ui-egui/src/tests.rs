@@ -490,6 +490,7 @@ pub(crate) fn tour() {
             Dialog::AiModel(Box::default()),
             Dialog::Suggestions(Box::default()),
             Dialog::SpamFound(Box::default()),
+            Dialog::SpamCheck(Box::default()),
             Dialog::Cleanup(Box::default()),
             Dialog::Replies { chat: None },
             Dialog::Skill(Box::default()),

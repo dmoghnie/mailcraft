@@ -99,6 +99,19 @@ impl Session {
         Ok(self.spam_check_said())
     }
 
+    /// The folders a check may look through, account by account, each one's Inbox first: those
+    /// of the accounts whose mail may go to the decision model, never Junk, Trash, Sent or
+    /// Drafts. What the window offers to choose from.
+    pub fn spam_check_folders(&self) -> Vec<(FolderRef, FolderRole)> {
+        let mut out = Vec::new();
+        for a in self.accounts.iter().filter(|a| self.ai_route(AiTask::Decision, Some(&a.config.id)).is_ok()) {
+            let mut folders: Vec<_> = a.folders.iter().filter(|f| f.selectable && checkable(f.role)).collect();
+            folders.sort_by_key(|f| (f.role != FolderRole::Inbox, f.path.to_lowercase()));
+            out.extend(folders.into_iter().map(|f| (FolderRef { account: a.config.id.clone(), folder: f.path.clone() }, f.role)));
+        }
+        out
+    }
+
     /// Every Inbox whose account's mail may go to the decision model.
     fn spam_inboxes(&self) -> Vec<FolderRef> {
         self.accounts

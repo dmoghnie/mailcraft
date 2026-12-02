@@ -2688,3 +2688,8 @@ count	occurrences	פעמים
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	הבינה המלאכותית של MailCraft חשבה שאלה ספאם. שום דבר לא הועבר: בחרו מה עובר לדואר זבל.
 	Move to Junk	העברה לדואר זבל
 	Start looking	התחלת חיפוש
+	Start looking…	התחלת חיפוש…
+	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	הדואר בתיקיות שנבחרו, החדש ביותר קודם, נקרא על ידי המודל להחלטות מהירות. מה שנראה כמו ספאם מחכה לך; שום דבר לא מועבר.
+	No account's mail may go to the model for quick decisions yet.	עדיין אין חשבון שהדואר שלו רשאי להגיע למודל להחלטות מהירות.
+	Since	מאז
+	All the mail here	כל הדואר כאן

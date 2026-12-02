@@ -2707,3 +2707,8 @@ count	occurrences	opakovaní
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	AI MailCraftu považovala tieto správy za spam. Nič sa nepresunulo: vyberte, čo pôjde do Nevyžiadanej pošty.
 	Move to Junk	Presunúť do Nevyžiadanej pošty
 	Start looking	Začať hľadať
+	Start looking…	Začať hľadať…
+	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	Pošta vo vybraných priečinkoch, od najnovšej, čítaná modelom na rýchle rozhodnutia. Čo vyzerá ako spam, čaká na vás; nič sa nepresúva.
+	No account's mail may go to the model for quick decisions yet.	Pošta žiadneho konta ešte nesmie ísť modelu na rýchle rozhodnutia.
+	Since	Od
+	All the mail here	Všetka pošta tu

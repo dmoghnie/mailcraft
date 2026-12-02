@@ -2692,3 +2692,8 @@ count	occurrences	次
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	MailCraft 的 AI 認為這些是垃圾郵件。尚未移動任何郵件：請選擇要移到垃圾郵件的郵件。
 	Move to Junk	移到垃圾郵件
 	Start looking	開始尋找
+	Start looking…	開始尋找…
+	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	所選資料夾中的郵件，從最新的開始，由快速判斷模型閱讀。看起來是垃圾郵件的會等你決定；不會移動任何郵件。
+	No account's mail may go to the model for quick decisions yet.	還沒有哪個帳戶的郵件可以送給快速判斷模型。
+	Since	起始日期
+	All the mail here	這裡的所有郵件

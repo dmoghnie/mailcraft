@@ -2693,3 +2693,8 @@ count	occurrences	kez
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	MailCraft'ın yapay zekâsı bunları spam saydı. Hiçbir şey taşınmadı: Gereksiz E-posta'ya neyin gideceğini seçin.
 	Move to Junk	Gereksiz E-posta'ya taşı
 	Start looking	Aramaya başla
+	Start looking…	Aramaya başla…
+	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	Seçilen klasörlerdeki e-postalar, en yeniden başlayarak, hızlı kararlar modeli tarafından okunur. Spam gibi görünenler sizi bekler; hiçbir şey taşınmaz.
+	No account's mail may go to the model for quick decisions yet.	Henüz hiçbir hesabın e-postası hızlı kararlar modeline gidemiyor.
+	Since	Şu tarihten beri
+	All the mail here	Buradaki tüm e-postalar

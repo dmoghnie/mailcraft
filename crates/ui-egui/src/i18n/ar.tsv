@@ -2688,3 +2688,8 @@ count	occurrences	مرات
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	رأى ذكاء MailCraft الاصطناعي أن هذه عشوائية. لم يُنقل شيء: اختر ما يذهب إلى البريد العشوائي.
 	Move to Junk	نقل إلى البريد العشوائي
 	Start looking	بدء البحث
+	Start looking…	بدء البحث…
+	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	البريد في المجلدات المختارة، الأحدث أولاً، يقرؤه نموذج القرارات السريعة. ما يبدو عشوائيًا ينتظرك؛ ولا يُنقل شيء.
+	No account's mail may go to the model for quick decisions yet.	لا يُسمح بعد بإرسال بريد أي حساب إلى نموذج القرارات السريعة.
+	Since	منذ
+	All the mail here	كل البريد هنا

@@ -2693,3 +2693,8 @@ count	occurrences	repeticiones
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	La IA de MailCraft tomó estos por spam. No se ha movido nada: elige qué va a Correo no deseado.
 	Move to Junk	Mover a Correo no deseado
 	Start looking	Empezar a buscar
+	Start looking…	Empezar a buscar…
+	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	El correo de las carpetas elegidas, lo más nuevo primero, leído por el modelo para decisiones rápidas. Lo que parece spam te espera; no se mueve nada.
+	No account's mail may go to the model for quick decisions yet.	Aún no puede ir el correo de ninguna cuenta al modelo para decisiones rápidas.
+	Since	Desde
+	All the mail here	Todo el correo de aquí

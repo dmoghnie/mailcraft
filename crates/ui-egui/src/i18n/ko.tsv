@@ -2692,3 +2692,8 @@ count	occurrences	회
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	MailCraft의 AI가 이 메일을 스팸으로 판단했습니다. 아무것도 옮기지 않았습니다. 정크 메일로 옮길 것을 고르세요.
 	Move to Junk	정크 메일로 이동
 	Start looking	찾기 시작
+	Start looking…	찾기 시작…
+	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	선택한 폴더의 메일을 최신순으로 빠른 결정용 모델이 읽습니다. 스팸으로 보이는 메일은 확인을 기다리며, 아무것도 옮겨지지 않습니다.
+	No account's mail may go to the model for quick decisions yet.	아직 빠른 결정용 모델로 메일을 보낼 수 있는 계정이 없습니다.
+	Since	시작 날짜
+	All the mail here	여기 있는 모든 메일

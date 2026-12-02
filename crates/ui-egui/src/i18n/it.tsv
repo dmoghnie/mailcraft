@@ -2692,3 +2692,8 @@ count	occurrences	ripetizioni
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	L'IA di MailCraft ha preso questi per spam. Non è stato spostato nulla: scegli cosa va in Posta indesiderata.
 	Move to Junk	Sposta in Posta indesiderata
 	Start looking	Inizia a cercare
+	Start looking…	Inizia a cercare…
+	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	La posta delle cartelle scelte, dalla più recente, letta dal modello per le decisioni rapide. Ciò che sembra spam ti aspetta; non viene spostato nulla.
+	No account's mail may go to the model for quick decisions yet.	La posta di nessun account può ancora andare al modello per le decisioni rapide.
+	Since	Da
+	All the mail here	Tutta la posta qui

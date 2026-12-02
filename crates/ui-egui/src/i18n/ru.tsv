@@ -2706,3 +2706,8 @@ count	occurrences	повторений
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	ИИ MailCraft счёл эти письма спамом. Ничего не перемещено: выберите, что отправить в «Нежелательную почту».
 	Move to Junk	Переместить в «Нежелательную почту»
 	Start looking	Начать поиск
+	Start looking…	Начать поиск…
+	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	Почта в выбранных папках, сначала новая, читается моделью для быстрых решений. То, что похоже на спам, ждёт вас; ничего не перемещается.
+	No account's mail may go to the model for quick decisions yet.	Почта ни одной учётной записи пока не может уходить модели для быстрых решений.
+	Since	С
+	All the mail here	Вся почта здесь

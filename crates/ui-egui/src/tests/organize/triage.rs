@@ -108,7 +108,20 @@ fn the_spam_check_runs_from_options_and_what_it_found_goes_to_junk_from_its_dial
         frame(&ctx, &mut a, vec![]);
     }
     assert!(!has(&drawn_strings(&ctx, &mut a, size), "Look for spam I missed: Review…"), "nothing found yet");
-    click_named(&ctx, &mut a, "Look for spam I missed: Start looking");
+    click_named(&ctx, &mut a, "Look for spam I missed: Start looking…");
+    // The folders chosen at first: the Inbox alone; a date that isn't one keeps it from starting.
+    let Some(Dialog::SpamCheck(f)) = a.ui.dialog.as_mut() else { panic!("the start dialog: {:?}", a.ui.dialog) };
+    let chosen: Vec<_> = f.folders.iter().filter(|(_, _, on)| *on).map(|(r, _, _)| r.folder.clone()).collect();
+    assert!(chosen == ["INBOX"] && f.folders.len() > 1, "{:?}", f.folders);
+    f.since = "last spring".into();
+    frame(&ctx, &mut a, vec![]);
+    let start = named(&ctx, &mut a, size).into_iter().find(|n| n.name() == Some("Start looking")).map(|n| n.disabled);
+    assert_eq!(start, Some(true), "not begun with a date that isn't one");
+    let Some(Dialog::SpamCheck(f)) = a.ui.dialog.as_mut() else { panic!("still open") };
+    f.since = String::new();
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Start looking");
+    assert!(a.ui.dialog.is_none(), "begun: {:?}", a.ui.dialog);
     click_named(&ctx, &mut a, "Look for spam I missed: Pause");
     frame(&ctx, &mut a, vec![]);
     // Mail from people known, passed over without asking, is checked already.

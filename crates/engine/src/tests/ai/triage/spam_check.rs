@@ -213,3 +213,25 @@ fn a_spam_check_takes_junk_answers_and_params_without_harm() {
     let asked = answer_all(&mut s);
     assert!(subjects.iter().all(|sub| asked.contains(sub)), "asked again");
 }
+
+/// The folders a check may look through: each allowed account's Inbox first, then its other
+/// folders, never Junk, Trash, Sent or Drafts; none of an account whose mail may not go to the
+/// decision model.
+#[test]
+fn the_folders_a_spam_check_may_look_through_are_listed_inbox_first() {
+    let mut s = ready("ai-spam-check-folders");
+    let folders = s.spam_check_folders();
+    assert_eq!(folders.first().map(|(f, r)| (f.folder.as_str(), *r)), Some(("INBOX", mailcraft_model::FolderRole::Inbox)), "{folders:?}");
+    let roles: Vec<_> = folders.iter().map(|(_, r)| *r).collect();
+    for never in [
+        mailcraft_model::FolderRole::Junk,
+        mailcraft_model::FolderRole::Trash,
+        mailcraft_model::FolderRole::Sent,
+        mailcraft_model::FolderRole::Drafts,
+    ] {
+        assert!(!roles.contains(&never), "{never:?}: {folders:?}");
+    }
+    assert!(folders.len() > 1, "other folders too: {folders:?}");
+    s.run("ai.allow", &json!({"account": "sample", "reach": "off"})).unwrap();
+    assert!(s.spam_check_folders().is_empty(), "its mail may not go to the model");
+}

@@ -5,6 +5,7 @@
 
 use super::ai::button;
 use super::*;
+use crate::dialogs::SpamCheckForm;
 use mailcraft_engine::{SpamCheck, SpamCheckState};
 
 /// The spam check's row: where it is, and what can be done with it.
@@ -27,8 +28,8 @@ pub(super) fn row(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) 
                 stop(ui, whose, acts);
             }
             SpamCheckState::Off | SpamCheckState::Done | SpamCheckState::Stopped => {
-                if button(ui, whose, tl!("Start looking"), true).clicked() {
-                    acts.push(Action::Run("ai.spamCheck", json!({})));
+                if button(ui, whose, tl!("Start looking…"), true).clicked() {
+                    acts.push(Action::Dialog(Dialog::SpamCheck(Box::new(SpamCheckForm::of(s)))));
                 }
             }
         }

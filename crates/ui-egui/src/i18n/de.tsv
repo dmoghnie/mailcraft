@@ -2693,3 +2693,8 @@ count	occurrences	Terminen
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	Die KI von MailCraft hält diese für Spam. Nichts wurde verschoben: Wählen Sie, was in Junk-E-Mail kommt.
 	Move to Junk	In Junk-E-Mail verschieben
 	Start looking	Suche starten
+	Start looking…	Suche starten…
+	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	Die E-Mails in den gewählten Ordnern, die neuesten zuerst, gelesen vom Modell für schnelle Entscheidungen. Was nach Spam aussieht, wartet auf Sie; nichts wird verschoben.
+	No account's mail may go to the model for quick decisions yet.	Noch darf die E-Mail keines Kontos an das Modell für schnelle Entscheidungen gehen.
+	Since	Seit
+	All the mail here	Alle E-Mails hier

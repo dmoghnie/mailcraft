@@ -30,6 +30,10 @@ mod spam_found;
 pub use spam_found::SpamFoundForm;
 pub(super) use spam_found::draw as draw_spam_found;
 
+mod spam_start;
+pub use spam_start::SpamCheckForm;
+pub(super) use spam_start::draw as draw_spam_start;
+
 mod replies;
 pub(super) use replies::draw as draw_replies;
 pub(crate) use suggestions::suggestion_said;

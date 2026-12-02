@@ -2689,3 +2689,8 @@ count	occurrences	回
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	MailCraft の AI がこれらをスパムと判断しました。まだ何も移動していません。迷惑メールに移すものを選んでください。
 	Move to Junk	迷惑メールに移動
 	Start looking	確認を始める
+	Start looking…	確認を始める…
+	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	選んだフォルダーのメールを新しい順に、すばやい判断用のモデルが読みます。スパムらしいものはあなたの判断を待ち、何も移動しません。
+	No account's mail may go to the model for quick decisions yet.	すばやい判断用のモデルにメールを送れるアカウントはまだありません。
+	Since	開始日
+	All the mail here	ここにあるすべてのメール
