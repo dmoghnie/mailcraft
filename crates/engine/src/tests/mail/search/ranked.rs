@@ -100,3 +100,36 @@ fn the_rest_of_the_query_filters_and_without_plain_words_the_newest_come_first()
     assert!(!listed.ranked);
     assert_eq!(keys_of(&listed), [k["common once"].clone(), k["rare once"].clone()], "the newest first");
 }
+
+/// Questions put in other words than their message's, as a model asks them: ranked, each finds
+/// its message among the best three; searched for every word, as the search box searches, fewer
+/// find it at all.
+#[test]
+fn questions_in_other_words_find_their_message_among_the_best_three() {
+    let mut s = sample_session("ranked-questions");
+    let a = sample::SAMPLE_ACCOUNT;
+    let generation = index_now(&s, a);
+    indexed(&mut s, a, generation);
+    let folders = s.scope_folders(SearchScope::All);
+    let questions = [
+        ("render farm offline weekend", "Render farm maintenance this weekend"),
+        ("when is the render farm down", "Render farm maintenance this weekend"),
+        ("poster proof approval", "Your proof for the festival poster is ready"),
+        ("how many poster copies did we order", "Festival poster order"),
+        ("rain ambience in the mix", "Sound mix, version 3"),
+        ("fox turnaround drawings", "Character turnarounds"),
+        ("festival deadline", "Kick-off notes"),
+        ("screening room booking", "Re: Storyboard review on Thursday"),
+        ("submit artworks to the winter show", "Open call: winter group show"),
+        ("colour key for the animatic", "Storyboard review on Thursday"),
+    ];
+    let mut worded = 0;
+    for (q, subject) in questions {
+        let best: Vec<String> = s.rank_aside(q, &folders, 3).found.iter().map(|m| m.subject.clone()).collect();
+        assert!(best.iter().any(|b| b == subject), "{q}: {best:?}");
+        s.run("search.run", &json!({"query": q, "scope": "all"})).unwrap();
+        worded += usize::from(s.list.iter().any(|m| m.subject == subject));
+    }
+    // 5 of the 10 when this was written.
+    assert!(worded < questions.len(), "every word asked for finds fewer: {worded}");
+}
