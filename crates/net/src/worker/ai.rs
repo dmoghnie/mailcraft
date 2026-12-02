@@ -5,6 +5,7 @@ use super::routing::spawn;
 use super::*;
 use mailcraft_model::{AiDone, AiWork};
 
+mod meaning;
 #[cfg(test)]
 mod tests;
 
@@ -68,6 +69,33 @@ impl Pool {
                     stop.stop();
                 }
             }
+            AiWork::Embed { id, endpoint, key, texts } => {
+                let failed = |error: String| Event::Ai { done: AiDone::Embedded { id, vectors: Vec::new(), error: Some(error) } };
+                let Some(slot) = Asking::take(&self.asking) else {
+                    return self.sink.emit(failed(format!("MailCraft is already waiting for {ASKING_MOST} answers; embed again once one comes")));
+                };
+                let stop = crate::ai::Stop::default();
+                lock(&self.stops).insert(id, stop.clone());
+                let (sink, creds, stops) = (self.sink.clone(), self.creds.clone(), self.stops.clone());
+                let spawned = spawn("mail-ai", move || {
+                    let _slot = slot;
+                    let kept = key.as_deref().map(|name| creds.get_key(name));
+                    let done = match kept {
+                        Some(None) => AiDone::Embedded { id, vectors: Vec::new(), error: Some("no key is kept for this model".into()) },
+                        k => match crate::ai::embed_stoppable(&endpoint, k.flatten().as_deref(), &texts, &stop) {
+                            Ok(vectors) => AiDone::Embedded { id, vectors, error: None },
+                            Err(e) => AiDone::Embedded { id, vectors: Vec::new(), error: Some(e.to_string()) },
+                        },
+                    };
+                    lock(&stops).remove(&id);
+                    sink.emit(Event::Ai { done });
+                });
+                if let Err(e) = spawned {
+                    lock(&self.stops).remove(&id);
+                    self.sink.emit(failed(e.to_string()));
+                }
+            }
+            AiWork::Meaning { id, account, endpoint, key, model } => self.meaning(id, account, endpoint, key, model),
             AiWork::SaveKey { name, key } => {
                 let error = match key {
                     Some(k) if !k.0.trim().is_empty() => self.creds.set_key(&name, k.0.trim()).err(),

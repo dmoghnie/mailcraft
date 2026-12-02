@@ -7,6 +7,7 @@ use crate::tests::scratch;
 mod bits;
 mod lease;
 mod maint;
+mod meaning;
 mod memory;
 mod phrase;
 mod scan;

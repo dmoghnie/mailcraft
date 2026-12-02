@@ -176,6 +176,7 @@ impl Session {
         self.no_answer_due();
         self.digest_due();
         self.automations_due();
+        self.meaning_due();
         // The sender check follows contacts saved, accounts and the directory (cheap when not).
         self.keep_senders_when(false);
         self.held_invitations_due();

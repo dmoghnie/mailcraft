@@ -2654,3 +2654,7 @@ count	occurrences	次
 	Who is {who}? Tell me our history: our threads, when we last wrote and what about, and their organisation.	{who} 是誰？告訴我我們的往來：我們的會話、最後一次通信的時間和內容，以及對方所在的組織。
 	Research with AI	用 AI 研究
 	Research this thread: background on its subject, the people and companies in it, and its links, with the web tools you have. Say where each thing came from.	研究這個會話：它的主題背景、其中的人和公司，以及其中的連結，使用你可用的網路工具。說明每項資訊的來源。
+	Model for search by meaning	依含義搜尋的模型
+	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	助理的搜尋不只依字詞，也依內容尋找郵件：一個嵌入模型，例如 nomic-embed-text。每封郵件的開頭只傳送給它一次。無：僅依字詞
+	Search by meaning stopped: {why}	依含義搜尋已停止：{why}
+	{done} of {total} messages ready for search by meaning	{total} 封郵件中有 {done} 封可依含義搜尋

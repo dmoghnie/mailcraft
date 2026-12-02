@@ -87,6 +87,7 @@ impl Session {
             Outcome::Ran { data, .. } => Answer::Gave(data),
             Outcome::Failed { result, .. } => Answer::Failed(result),
             Outcome::Waiting { .. } => Answer::Failed("the message is being downloaded: run the script again in a moment".into()),
+            Outcome::Meaning { .. } => Answer::Failed("the search's meaning is being worked out: run the script again in a moment".into()),
             Outcome::Proposed { .. } | Outcome::Scripting { .. } => Answer::Failed("a script run on its own only reads".into()),
         }
     }

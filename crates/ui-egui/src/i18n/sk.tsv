@@ -2669,3 +2669,7 @@ count	occurrences	opakovaní
 	Who is {who}? Tell me our history: our threads, when we last wrote and what about, and their organisation.	Kto je {who}? Povedz mi našu históriu: naše konverzácie, kedy sme si naposledy písali a o čom, a z akej je organizácie.
 	Research with AI	Preskúmať pomocou AI
 	Research this thread: background on its subject, the people and companies in it, and its links, with the web tools you have. Say where each thing came from.	Preskúmaj túto konverzáciu: pozadie jej témy, ľudí a firmy v nej a jej odkazy, pomocou webových nástrojov, ktoré máš. Povedz, odkiaľ pochádza každý údaj.
+	Model for search by meaning	Model na vyhľadávanie podľa významu
+	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Vyhľadávania asistenta nachádzajú poštu podľa jej témy, nielen podľa slov: model vnorení, napríklad nomic-embed-text. Začiatok každej správy sa mu pošle raz. Žiadny: iba slová
+	Search by meaning stopped: {why}	Vyhľadávanie podľa významu sa zastavilo: {why}
+	{done} of {total} messages ready for search by meaning	Pripravené na vyhľadávanie podľa významu: {done} z {total} správ

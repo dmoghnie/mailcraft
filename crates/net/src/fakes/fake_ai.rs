@@ -113,6 +113,18 @@ impl ModelServer {
 
 /// "You said: " and the request's last turn, in its own format: streamed, a word an event.
 fn echo(r: &Seen) -> Answer {
+    // Text embedded: each a vector of its words, as [`fake_vector`] makes it.
+    if r.target.ends_with("/embeddings") || r.target.ends_with("/api/embed") {
+        let texts: Vec<&str> = r.body["input"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+        let vectors: Vec<Vec<f32>> = texts.iter().map(|t| fake_vector(t)).collect();
+        let body = if r.target.ends_with("/api/embed") {
+            json!({"model": r.body["model"], "embeddings": vectors})
+        } else {
+            let data: Vec<Value> = vectors.iter().enumerate().map(|(i, v)| json!({"index": i, "embedding": v})).collect();
+            json!({"data": data})
+        };
+        return Answer::Whole("200 OK".into(), body.to_string());
+    }
     let last = r.body.get("messages").and_then(Value::as_array).and_then(|m| m.last());
     let said = last.and_then(|m| m.get("content")).and_then(Value::as_str).unwrap_or_default();
     let text = format!("You said: {said}");
@@ -175,4 +187,17 @@ fn ollama(stream: bool, text: &str) -> Answer {
     }
     let words = text.split_inclusive(' ').map(|w| format!("{}\n", json!({"message": {"role": "assistant", "content": w}, "done": false})));
     Answer::Lines(words.chain([format!("{end}\n")]).collect())
+}
+
+/// The fake model's vector for `text`: its words, each counted in one of 32 parts chosen by the
+/// word, so texts that share words are alike.
+pub(crate) fn fake_vector(text: &str) -> Vec<f32> {
+    let mut v = vec![0.0_f32; 32];
+    for word in text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()) {
+        let at = mailcraft_model::hash::fnv1a(word.to_lowercase().as_bytes()) % 32;
+        if let Some(part) = v.get_mut(at as usize) {
+            *part += 1.0;
+        }
+    }
+    v
 }

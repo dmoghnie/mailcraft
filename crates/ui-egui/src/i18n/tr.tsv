@@ -2655,3 +2655,7 @@ count	occurrences	kez
 	Who is {who}? Tell me our history: our threads, when we last wrote and what about, and their organisation.	{who} kim? Bana geçmişimizi anlat: yazışmalarımız, en son ne zaman ve ne hakkında yazıştığımız ve kurumu.
 	Research with AI	Yapay zekâ ile araştır
 	Research this thread: background on its subject, the people and companies in it, and its links, with the web tools you have. Say where each thing came from.	Bu yazışmayı araştır: konusunun arka planı, içindeki kişiler ve şirketler ve bağlantıları hakkında, elindeki web araçlarıyla. Her bilginin nereden geldiğini söyle.
+	Model for search by meaning	Anlama göre arama modeli
+	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Asistanın aramaları postayı yalnızca kelimelerine göre değil konusuna göre de bulur: nomic-embed-text gibi bir gömme modeli. Her iletinin başı ona bir kez gönderilir. Yok: yalnızca kelimeler
+	Search by meaning stopped: {why}	Anlama göre arama durdu: {why}
+	{done} of {total} messages ready for search by meaning	{total} iletiden {done} tanesi anlama göre aramaya hazır

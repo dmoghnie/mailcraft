@@ -2655,3 +2655,7 @@ count	occurrences	occurrences
 	Who is {who}? Tell me our history: our threads, when we last wrote and what about, and their organisation.	Qui est {who} ? Raconte-moi notre historique : nos conversations, quand nous nous sommes écrit pour la dernière fois et à quel sujet, et son organisation.
 	Research with AI	Faire des recherches avec l’IA
 	Research this thread: background on its subject, the people and companies in it, and its links, with the web tools you have. Say where each thing came from.	Fais des recherches sur cette conversation : le contexte de son sujet, les personnes et les entreprises qui y figurent, et ses liens, avec les outils web dont tu disposes. Dis d’où vient chaque élément.
+	Model for search by meaning	Modèle pour la recherche par le sens
+	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Les recherches de l’assistant trouvent le courrier par son sujet autant que par ses mots : un modèle d’embedding, comme nomic-embed-text. Le début de chaque message lui est envoyé une fois. Aucun : les mots seuls
+	Search by meaning stopped: {why}	La recherche par le sens s’est arrêtée : {why}
+	{done} of {total} messages ready for search by meaning	{done} sur {total} messages prêts pour la recherche par le sens

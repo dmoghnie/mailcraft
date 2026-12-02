@@ -2650,3 +2650,7 @@ count	occurrences	مرات
 	Who is {who}? Tell me our history: our threads, when we last wrote and what about, and their organisation.	من هو {who}؟ أخبرني بتاريخنا: محادثاتنا، ومتى كتبنا آخر مرة وعن ماذا، والجهة التي يعمل بها.
 	Research with AI	البحث بالذكاء الاصطناعي
 	Research this thread: background on its subject, the people and companies in it, and its links, with the web tools you have. Say where each thing came from.	ابحث في هذه المحادثة: خلفية موضوعها، والأشخاص والشركات فيها، وروابطها، بأدوات الويب المتاحة لك. اذكر مصدر كل معلومة.
+	Model for search by meaning	نموذج البحث بالمعنى
+	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	تجد عمليات بحث المساعد البريد حسب موضوعه وكذلك حسب كلماته: نموذج تضمين، مثل nomic-embed-text. تُرسل بداية كل رسالة إليه مرة واحدة. بلا: الكلمات وحدها
+	Search by meaning stopped: {why}	توقف البحث بالمعنى: {why}
+	{done} of {total} messages ready for search by meaning	{done} من {total} رسالة جاهزة للبحث بالمعنى

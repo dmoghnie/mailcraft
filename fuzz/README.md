@@ -67,7 +67,7 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `file_text` | A PDF, or a Word, Excel or PowerPoint file, read as text for MailCraft's AI: no crash, its text capped |
 | `ai_script` | A script MailCraft's AI wrote, its calls answered by made-up data: it ends, bounded, without a crash |
 | `backup` | A backup file of what the browser keeps: read, written and read back |
-| `http` | HTTP answers, whole and streamed; `Content-Range`; release data and `SHA256SUMS.txt`; a language model's reply, whole or streamed as events with its tool calls, whose errors never show its key |
+| `http` | HTTP answers, whole and streamed; `Content-Range`; release data and `SHA256SUMS.txt`; a language model's reply, whole or streamed as events with its tool calls, whose errors never show its key; a model's embeddings |
 | `imap` | A whole IMAP session, including a folder sync |
 | `jmap` | JMAP sign-in, sync, push events and URLs |
 | `mcp` | What an MCP server on the web sends MailCraft's AI, as JSON or events: its tools and a tool call's answer |
@@ -77,6 +77,7 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `data_file` | A damaged account data file |
 | `data_folder` | A damaged data folder's own files |
 | `search_index` | A damaged search index |
+| `search_meaning` | Search by meaning's damaged vectors: opened, searched, thinned and added to |
 | `photo` | A JPEG or PNG with its location removed |
 | `pdf` | A message printed: a picture read from any bytes and embedded, tables laid out on pages |
 | `smime` | BER, signatures, encrypted mail, certificates, `.p12` files |

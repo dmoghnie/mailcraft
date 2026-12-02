@@ -40,7 +40,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
         })
         .params(r#"{"id": string}"#),
         CommandSpec::new("ai.use", "Choose the model for a kind of work", WHERE, use_profile)
-            .params(r#"{"task": "chat"|"decision"|"vision", "profile": string ("": the first profile; for vision, the one for questions)}"#),
+            .params(r#"{"task": "chat"|"decision"|"vision"|"meaning", "profile": string ("": the first profile; for vision, the one for questions; for meaning, none: mail searched by its words alone)}"#),
         CommandSpec::new("ai.allow", "Choose how far an account's mail may go to a model", WHERE, allow)
             .params(r#"{"account": string, "reach": "off"|"local"|"any" (local: models on this computer or its network alone)}"#),
         CommandSpec::new("ai.localOnly", "Use models on this computer or its network alone", WHERE, |s, v| {
@@ -279,7 +279,7 @@ fn remove_profile(s: &mut Session, id: &str) -> CmdResult {
 }
 
 fn use_profile(s: &mut Session, v: &Value) -> CmdResult {
-    let task = AiTask::from_code(p::req_str(v, "task")?).ok_or_else(|| CmdError::Params("`task` is chat or decision".into()))?;
+    let task = AiTask::from_code(p::req_str(v, "task")?).ok_or_else(|| CmdError::Params("`task` is chat, decision, vision or meaning".into()))?;
     match p::req_str(v, "profile")? {
         "" => {
             s.prefs.ai.uses.remove(&task);
@@ -303,7 +303,10 @@ fn ask(s: &mut Session, v: &Value) -> CmdResult {
         return Err(CmdError::Params(format!("`question` is empty, or with `system` longer than {QUESTION_MOST} bytes")));
     }
     let task = match p::str(v, "task") {
-        Some(t) => AiTask::from_code(t).ok_or_else(|| CmdError::Params("`task` is chat or decision".into()))?,
+        // Search by meaning's model embeds text, and answers no question.
+        Some(t) => {
+            AiTask::from_code(t).filter(|t| *t != AiTask::Meaning).ok_or_else(|| CmdError::Params("`task` is chat, decision or vision".into()))?
+        }
         None => AiTask::Chat,
     };
     let purpose: String = p::str(v, "purpose").unwrap_or("question").chars().filter(|c| !c.is_control()).take(40).collect();

@@ -19,6 +19,8 @@ pub(super) enum Outcome {
     Waiting { what: String, key: MessageKey },
     /// A script, waiting for a message one of its calls reads.
     Scripting { what: String },
+    /// A search waiting for its question's vector, search by meaning's question `id`.
+    Meaning { what: String, id: u64 },
     /// A change, for the person to approve.
     Proposed { what: String, messages: Vec<String> },
 }

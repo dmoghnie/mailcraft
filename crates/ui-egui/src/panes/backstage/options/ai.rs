@@ -5,7 +5,7 @@
 use super::*;
 use crate::dialogs::{AiModelForm, ScriptForm, ServerForm, SkillForm, skill_said};
 use mailcraft_engine::model::{McpTarget, dates};
-use mailcraft_engine::{AiProfile, AiReach, AiTask, AiTest, DigestWhen, KeptScript, McpServer, STYLE_MOST, ServerTools, Skill};
+use mailcraft_engine::{AiProfile, AiReach, AiTask, AiTest, DigestWhen, KeptScript, McpServer, MeaningProgress, STYLE_MOST, ServerTools, Skill};
 
 /// The newest questions the record shows.
 const RECORD_SHOWN: usize = 20;
@@ -36,8 +36,10 @@ pub(super) fn models(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action
                 acts.push(Action::Dialog(Dialog::AiModel(Box::default())));
             }
         });
-        if ai.profiles.len() > 1 {
-            uses(s, t, ui, acts);
+        // With one model, it does every kind of work; search by meaning's is chosen still (it's
+        // none, unless one is).
+        if !ai.profiles.is_empty() {
+            uses(s, t, ui, ai.profiles.len() > 1, acts);
         }
         if !ai.profiles.is_empty() {
             let needs_me = Switch {
@@ -378,16 +380,26 @@ fn server(s: &Session, t: &Tokens, ui: &mut Ui, first: bool, m: &McpServer, acts
     });
 }
 
-/// Which model does each kind of work: the first one, unless another is chosen.
-fn uses(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+/// Which model does each kind of work: the first one, unless another is chosen (search by
+/// meaning: none, unless one is). `all`: every kind, not search by meaning's alone.
+fn uses(s: &Session, t: &Tokens, ui: &mut Ui, all: bool, acts: &mut Vec<Action>) {
     let ai = &s.prefs.ai;
+    let meaning = meaning_about(s);
     for (task, label, about) in [
         (AiTask::Chat, tl!("Model for questions"), tl!("Answers, summaries and drafts")),
         (AiTask::Decision, tl!("Model for quick decisions"), tl!("Short choices about mail: a small, fast model is enough")),
         (AiTask::Vision, tl!("Model for pictures"), tl!("Pictures in mail: a model that sees them. None chosen, the model for questions")),
-    ] {
+        (AiTask::Meaning, tl!("Model for search by meaning"), meaning.as_str()),
+    ]
+    .into_iter()
+    .filter(|(task, ..)| all || *task == AiTask::Meaning)
+    {
         let chosen = ai.uses.get(&task).and_then(|id| ai.profile(id));
-        let first = if task == AiTask::Vision { tl!("The model for questions") } else { tl!("The first model") };
+        let first = match task {
+            AiTask::Vision => tl!("The model for questions"),
+            AiTask::Meaning => tl!("None"),
+            _ => tl!("The first model"),
+        };
         let shown = chosen.map_or(first, |p| p.name.as_str());
         setting(ui, t, false, label, Some(about), |ui| {
             egui::ComboBox::from_id_salt(("ai-use", task.code())).width(220.0).selected_text(shown).show_ui(ui, |ui| {
@@ -403,6 +415,23 @@ fn uses(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
             });
         });
     }
+}
+
+/// What search by meaning does, and how far the mail is embedded for it, over every account: what
+/// it's waiting for, or why it stopped.
+fn meaning_about(s: &Session) -> String {
+    let about = tl!(
+        "The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone"
+    );
+    let all: Vec<&MeaningProgress> = s.accounts.iter().filter_map(|a| s.meaning_progress(&a.config.id)).collect();
+    if let Some(why) = all.iter().find_map(|p| p.error.as_deref()) {
+        return format!("{about}\n{}", tf!("Search by meaning stopped: {why}", why = why));
+    }
+    let (done, total) = all.iter().fold((0u64, 0u64), |(d, t), p| (d.saturating_add(p.embedded), t.saturating_add(p.total)));
+    if total == 0 {
+        return about.to_string();
+    }
+    format!("{about}\n{}", tf!("{done} of {total} messages ready for search by meaning", done = done, total = total))
 }
 
 /// How far each account's mail may go: to no model, to those on this computer or its network,

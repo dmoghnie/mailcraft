@@ -12,6 +12,7 @@ mod automations;
 mod kept;
 mod kept_scripts;
 mod ledger;
+mod meaning;
 mod pim_changes;
 mod script;
 mod script_asks;

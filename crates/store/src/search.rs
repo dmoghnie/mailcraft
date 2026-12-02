@@ -52,6 +52,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use super::*;
 
 mod format;
+mod meaning;
 mod pass;
 mod reader;
 mod reconcile;
@@ -61,6 +62,9 @@ mod writer;
 mod tests;
 
 pub use format::Blob;
+pub use meaning::{Meanings, PAGE_VECTORS as MEANING_PAGE_VECTORS, identity as meaning_identity};
+#[doc(hidden)]
+pub use meaning::{exercise_meanings, hostile_meanings};
 pub use pass::Pass;
 pub use reader::{DocInfo, PhraseFound, PhraseScan, Reader, ScanCursor};
 pub use reconcile::{FilesFound, Message, Plan, msgid_hash, plan, revision};

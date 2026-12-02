@@ -2654,3 +2654,7 @@ count	occurrences	회
 	Who is {who}? Tell me our history: our threads, when we last wrote and what about, and their organisation.	{who}은(는) 누구야? 우리 사이의 기록을 알려 줘: 주고받은 대화, 마지막으로 연락한 때와 내용, 소속 조직.
 	Research with AI	AI로 조사
 	Research this thread: background on its subject, the people and companies in it, and its links, with the web tools you have. Say where each thing came from.	이 대화를 조사해 줘: 주제의 배경, 등장하는 사람과 회사, 링크를 사용할 수 있는 웹 도구로. 각 정보의 출처도 알려 줘.
+	Model for search by meaning	의미로 검색할 모델
+	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	도우미의 검색이 단어뿐 아니라 내용으로도 메일을 찾습니다: nomic-embed-text 같은 임베딩 모델. 각 메시지의 앞부분이 한 번 전송됩니다. 없음: 단어만
+	Search by meaning stopped: {why}	의미로 검색이 중지됨: {why}
+	{done} of {total} messages ready for search by meaning	메시지 {total}개 중 {done}개를 의미로 검색할 수 있음

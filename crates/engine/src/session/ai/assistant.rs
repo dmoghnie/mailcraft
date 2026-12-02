@@ -298,6 +298,9 @@ pub struct Assistant {
     script_mcps: HashMap<u64, (String, String)>,
     /// The calls to MCP servers the person approved, by call: the chat and run of each.
     mcp_approved: HashMap<u64, (String, String)>,
+    /// The searches waiting for their question's vector, by search by meaning's question: the
+    /// chat and call of each.
+    meaning_waits: HashMap<u64, Vec<(String, String)>>,
     /// The scripts kept, once read ([`Session::kept_load`]).
     kept: Option<Vec<script::KeptScript>>,
     /// The skills kept, once read ([`Session::skills_load`]).

@@ -49,3 +49,6 @@
 "message_delta"
 "message_stop"
 "\"stop_reason\":\"tool_use\""
+"embedding"
+"embeddings"
+"index"

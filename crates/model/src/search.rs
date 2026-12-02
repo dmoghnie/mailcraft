@@ -23,6 +23,7 @@ pub mod fold;
 mod fold_table;
 mod hits;
 mod matching;
+pub mod meaning;
 mod parse;
 #[cfg(test)]
 mod tests;

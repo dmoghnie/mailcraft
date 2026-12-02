@@ -10,6 +10,7 @@ use std::io::{Read, Write};
 
 use libfuzzer_sys::fuzz_target;
 use mailcraft_model::AiApi;
+use mailcraft_model::search::meaning::MEANING_DIMS_MOST;
 use mailcraft_net::ai;
 use mailcraft_net::http::{self, Request, Url};
 use mailcraft_net::stream::Timeouts;
@@ -59,6 +60,15 @@ fuzz_target!(|data: &[u8]| {
         for api in [AiApi::OpenAi, AiApi::Anthropic] {
             if let Err(e) = ai::read_reply(api, &resp, Some(KEY)) {
                 assert!(!e.to_string().contains(KEY), "an error showed the key: {e}");
+            }
+        }
+        // Read as embeddings, for as many texts as the step says: one vector a text, of one
+        // length, none too long.
+        let texts = step % 5;
+        for api in [AiApi::OpenAi, AiApi::Ollama] {
+            if let Ok(v) = ai::read_embeddings(api, &resp.body, texts) {
+                let first = v.first().map_or(0, Vec::len);
+                assert!(v.len() == texts && v.iter().all(|x| x.len() == first && x.len() <= MEANING_DIMS_MOST), "{v:?}");
             }
         }
     }

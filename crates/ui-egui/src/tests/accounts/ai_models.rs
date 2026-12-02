@@ -164,6 +164,44 @@ fn an_account_is_let_a_model_tested_and_the_record_shown() {
     assert_eq!(left, ["Ollama"]);
 }
 
+/// File › Options › AI: search by meaning's model, none at first, chosen; how far the mail is
+/// embedded, and why it stopped.
+#[test]
+fn search_by_meanings_model_is_chosen_and_its_progress_shown_on_options() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = options("ai-options-meaning");
+    a.run("ai.allow", json!({"account": "sample", "reach": "local"}));
+    a.run("ai.saveProfile", json!({"name": "Embed", "api": "ollama", "url": "http://localhost:11434", "model": "nomic-embed-text"}));
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&texts, "Model for search by meaning") && has(&texts, "None"), "{texts:?}");
+    a.run("ai.use", json!({"task": "meaning", "profile": "p1"}));
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(texts.iter().filter(|t| t.as_str() == "Embed").count() >= 2, "chosen for it: {texts:?}");
+    let pass = (0..64).find(|_| a.session.meaning_progress("sample").is_some_and(|p| p.running));
+    assert!(pass.is_some(), "a pass began");
+    // The test's backend sends nothing on: its reports come from here, to whichever id it has.
+    for id in 0..64 {
+        let done = AiDone::Meaning { id, account: "sample".into(), embedded: 10, total: 40, sent: 300, finished: false, error: None };
+        a.session.apply(MailEvent::Ai { done });
+    }
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(texts.iter().any(|t| t.contains("10 of 40 messages ready for search by meaning")), "{texts:?}");
+    for id in 0..64 {
+        let done = AiDone::Meaning {
+            id,
+            account: "sample".into(),
+            embedded: 10,
+            total: 40,
+            sent: 0,
+            finished: true,
+            error: Some("no such model or address".into()),
+        };
+        a.session.apply(MailEvent::Ai { done });
+    }
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(texts.iter().any(|t| t.contains("Search by meaning stopped: no such model or address")), "{texts:?}");
+}
+
 /// File › Options › AI says how long chats are kept: always at first, as the setting says after.
 #[test]
 fn how_long_chats_are_kept_is_shown_on_options() {

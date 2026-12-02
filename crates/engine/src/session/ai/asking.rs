@@ -118,6 +118,8 @@ pub struct AiState {
     pub(super) rule_words: Option<super::rule_words::RuleProposal>,
     /// The messages whose rules wait on a question's answer (`rule_questions.rs`).
     pub(super) rule_questions: super::rule_questions::RuleQuestions,
+    /// Search by meaning's passes and searches (`meaning.rs`).
+    pub(super) meaning: super::meaning::MeaningState,
 }
 
 impl AiState {
@@ -249,6 +251,14 @@ impl Session {
         line
     }
 
+    /// Line `line` of the record sent `more` bytes besides (a pass that goes on).
+    pub(super) fn ai_log_sent(&mut self, line: u64, more: u64) {
+        if let Some((_, e)) = self.ai.log.iter_mut().find(|(l, _)| *l == line) {
+            e.sent = e.sent.saturating_add(more);
+            self.ai.log_changed = true;
+        }
+    }
+
     pub(super) fn ai_settle(&mut self, line: u64, outcome: &str, received: u64) {
         if let Some((_, e)) = self.ai.log.iter_mut().find(|(l, _)| *l == line) {
             e.outcome = outcome.into();
@@ -315,6 +325,12 @@ impl Session {
                     self.assistant_heard(id);
                 }
             }
+            AiDone::Embedded { id, vectors, error } => {
+                if !self.meaning_embedded(id, vectors, error) {
+                    log::debug!("vectors came for a search no longer waiting");
+                }
+            }
+            done @ AiDone::Meaning { .. } => self.meaning_came(done),
             AiDone::KeySaved { name, error } => match error {
                 Some(e) => {
                     if let Some(p) = self.prefs.ai.profiles.iter_mut().find(|p| p.id == name) {

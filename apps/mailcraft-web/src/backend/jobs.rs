@@ -184,6 +184,10 @@ fn browser_ai(work: AiWork) -> Option<AiDone> {
     match work {
         AiWork::Ask { id, .. } => Some(AiDone::Answered { id, answer: None, error: Some(BROWSER_AI.into()) }),
         AiWork::SaveKey { name, .. } => Some(AiDone::KeySaved { name, error: Some(BROWSER_AI.into()) }),
+        AiWork::Embed { id, .. } => Some(AiDone::Embedded { id, vectors: Vec::new(), error: Some(BROWSER_AI.into()) }),
+        AiWork::Meaning { id, account, .. } => {
+            Some(AiDone::Meaning { id, account, embedded: 0, total: 0, sent: 0, finished: true, error: Some(BROWSER_AI.into()) })
+        }
         AiWork::Cancel { .. } => None,
     }
 }

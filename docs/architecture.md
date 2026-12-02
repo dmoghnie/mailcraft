@@ -282,8 +282,24 @@ and `cargo xtask sizes` enforces them.
   to cite it. **Ask AI who this is** (a person's menu) and **Research with AI** (a message's More
   actions) are chats begun at once (`Action::AskAiNow`), the box left as it was; research uses
   whatever web tools the person's MCP servers give.
-- **Not yet:** embeddings (for search), the browser and the phones; the assistant's tools for
-  rules, and inviting people or telling them of a change.
+- **Search by meaning** (`session/ai/meaning.rs` + `meaning/`): the profile chosen for
+  `AiTask::Meaning` (none by default, no fallback: another model's vectors can't be compared)
+  embeds each account's mail whose mail may go to it. The engine starts a pass per account
+  (`AiWork::Meaning`) ten minutes after the last ended, stops it when the model changes, is
+  taken off or uses its budget, and keeps its progress; the pass runs in `net`
+  (`worker/ai/meaning.rs`): it lists the folders (not Junk or Deleted Items), embeds each message
+  without a vector, newest first, 32 a request (`protocols/ai/embed.rs`, OpenAI's `embeddings`
+  or Ollama's `api/embed`), its subject, sender and files' names and the start of the text the
+  word index kept, with the words its model reads before a document
+  (`model::search::meaning::prefixes`), and keeps the vectors. What it sends is estimated against
+  the budget, a line a pass in the record. `find_messages` asks for its question's vector
+  (`AiWork::Embed`; the call waits, as a read waits for a download, in a chat or a script),
+  then merges the newest 200 its words find with the 200 likest messages an account by
+  reciprocal rank fusion (k = 60), what meaning alone found marked; a vector the model couldn't
+  make leaves the words alone, and says why. The question goes to the model only where every
+  account the chat holds mail of may go to it.
+- **Not yet:** the browser and the phones; the window's own search by meaning; the assistant's
+  tools for rules, and inviting people or telling them of a change.
   A question waits up to five minutes for its answer to start.
 
 ## The session
@@ -464,6 +480,12 @@ The index lives with the account's mail, under `<account>/search/v1/`
   removes or moves entries. Nothing hooks into each change.
 - Building the index is `Job::Index`. It starts after 1.5 seconds of quiet. On the desktop it runs
   on a `mail-index` thread, never during an import; in the browser it runs in small steps.
+- **Search by meaning's vectors** are beside it, under `<account>/meaning/v1/`
+  (`store/src/search/meaning.rs`): a vector a message, a unit vector kept as bytes (each part
+  times 127), in pages of 512 with a meta naming the model, written after them. A message is
+  known by its Message-ID and size, so a move keeps its vector. Another model's start anew; a
+  damaged file is set aside; once a quarter are of mail gone, those go. A search reads them all
+  and compares each (a dot product): no approximate index.
 
 ## Conversations
 

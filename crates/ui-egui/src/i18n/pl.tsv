@@ -2668,3 +2668,7 @@ count	occurrences	wystąpieniach
 	Who is {who}? Tell me our history: our threads, when we last wrote and what about, and their organisation.	Kim jest {who}? Opowiedz mi naszą historię: nasze wątki, kiedy ostatnio pisaliśmy i o czym, oraz jaką organizację reprezentuje.
 	Research with AI	Zbadaj z AI
 	Research this thread: background on its subject, the people and companies in it, and its links, with the web tools you have. Say where each thing came from.	Zbadaj ten wątek: tło jego tematu, osoby i firmy, które się w nim pojawiają, oraz jego linki, za pomocą narzędzi internetowych, które masz. Podaj, skąd pochodzi każda informacja.
+	Model for search by meaning	Model do wyszukiwania według znaczenia
+	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Wyszukiwania asystenta znajdują pocztę według jej tematu, a nie tylko słów: model osadzeń, na przykład nomic-embed-text. Początek każdej wiadomości jest do niego wysyłany raz. Brak: tylko słowa
+	Search by meaning stopped: {why}	Wyszukiwanie według znaczenia zatrzymało się: {why}
+	{done} of {total} messages ready for search by meaning	Gotowe do wyszukiwania według znaczenia: {done} z {total} wiadomości

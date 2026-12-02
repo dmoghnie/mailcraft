@@ -2650,3 +2650,7 @@ count	occurrences	keer
 	Who is {who}? Tell me our history: our threads, when we last wrote and what about, and their organisation.	Wie is {who}? Vertel me onze geschiedenis: onze gesprekken, wanneer we elkaar het laatst schreven en waarover, en hun organisatie.
 	Research with AI	Onderzoeken met AI
 	Research this thread: background on its subject, the people and companies in it, and its links, with the web tools you have. Say where each thing came from.	Onderzoek dit gesprek: achtergrond bij het onderwerp, de mensen en bedrijven erin en de links, met de webhulpmiddelen die je hebt. Zeg waar elk gegeven vandaan komt.
+	Model for search by meaning	Model voor zoeken op betekenis
+	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	De zoekopdrachten van de assistent vinden e-mail op onderwerp en niet alleen op woorden: een embeddingmodel, zoals nomic-embed-text. Het begin van elk bericht wordt er één keer naartoe gestuurd. Geen: alleen de woorden
+	Search by meaning stopped: {why}	Zoeken op betekenis is gestopt: {why}
+	{done} of {total} messages ready for search by meaning	{done} van {total} berichten klaar voor zoeken op betekenis

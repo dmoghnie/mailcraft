@@ -331,6 +331,9 @@ impl Session {
                 Err(e) => Outcome::failed(&call.name, said(e)),
                 Ok(p) => self.tool_call(chat, p, call),
             };
+            if let Outcome::Meaning { id, .. } = &outcome {
+                self.ai.assistant.meaning_waits.entry(*id).or_default().push((chat.id.clone(), call.id.clone()));
+            }
             chat.runs.push(run_of(call, outcome));
         }
         // A change proposed beside a find or a read that ran (or waits for its message) is put
@@ -465,6 +468,33 @@ impl Session {
                 if let Some(r) = chat.run_mut(&call.id) {
                     *r = run_of(&call, outcome);
                 }
+            }
+            self.put_chat(chat);
+            self.assistant_go_on(&chat_id);
+        }
+    }
+
+    /// The vector search by meaning's question `id` asked for came, or couldn't: the searches
+    /// waiting for it are made again (it's kept now, or why it isn't), and the scripts.
+    pub(crate) fn assistant_meaning_came(&mut self, id: u64) {
+        self.script_meaning(id);
+        for (chat_id, call_id) in self.ai.assistant.meaning_waits.remove(&id).unwrap_or_default() {
+            let Ok(mut chat) = self.take_chat(&chat_id) else { continue };
+            // Stopped meanwhile: let go.
+            let Some(call) = chat.open_calls().into_iter().find(|c| c.id == call_id && chat.run(&c.id).is_some_and(|r| r.state == RunState::Waiting))
+            else {
+                self.put_chat(chat);
+                continue;
+            };
+            let outcome = match self.assistant_profile(&chat) {
+                Err(e) => Outcome::failed(&call.name, said(&e)),
+                Ok(p) => match self.tool_call(&mut chat, &p, &call) {
+                    Outcome::Meaning { what, .. } => Outcome::failed(&what, "its question's vector came, but couldn't be used".into()),
+                    o => o,
+                },
+            };
+            if let Some(r) = chat.run_mut(&call.id) {
+                *r = run_of(&call, outcome);
             }
             self.put_chat(chat);
             self.assistant_go_on(&chat_id);
@@ -624,7 +654,7 @@ pub(super) fn run_of(call: &AiToolCall, outcome: Outcome) -> ToolRun {
         Outcome::Ran { what, messages, found, result, .. } => (RunState::Ran, what, messages, found, result),
         Outcome::Failed { what, result } => (RunState::Failed, what, Vec::new(), Vec::new(), result),
         Outcome::Waiting { what, key } => (RunState::Waiting, what, vec![key.to_id()], Vec::new(), String::new()),
-        Outcome::Scripting { what } => (RunState::Waiting, what, Vec::new(), Vec::new(), String::new()),
+        Outcome::Scripting { what } | Outcome::Meaning { what, .. } => (RunState::Waiting, what, Vec::new(), Vec::new(), String::new()),
         Outcome::Proposed { what, messages } => (RunState::Proposed, what, messages, Vec::new(), String::new()),
     };
     let tool = call.name.chars().take(64).collect();

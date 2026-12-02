@@ -2655,3 +2655,7 @@ count	occurrences	előfordulás
 	Who is {who}? Tell me our history: our threads, when we last wrote and what about, and their organisation.	Ki az a {who}? Meséld el a közös történetünket: a levélváltásainkat, mikor írtunk utoljára és miről, és hogy melyik szervezethez tartozik.
 	Research with AI	Kutatás MI-vel
 	Research this thread: background on its subject, the people and companies in it, and its links, with the web tools you have. Say where each thing came from.	Nézz utána ennek a levélváltásnak: a témája hátterének, a benne szereplő embereknek és cégeknek, és a hivatkozásainak, a rendelkezésedre álló webes eszközökkel. Mondd meg, honnan származik minden egyes adat.
+	Model for search by meaning	Modell a jelentés szerinti kereséshez
+	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Az asszisztens keresései a levelet a témája és a szavai szerint is megtalálják: egy beágyazási modell, például a nomic-embed-text. Minden üzenet eleje egyszer kerül elküldésre neki. Nincs: csak a szavak
+	Search by meaning stopped: {why}	A jelentés szerinti keresés leállt: {why}
+	{done} of {total} messages ready for search by meaning	{total} üzenetből {done} kész a jelentés szerinti kereséshez

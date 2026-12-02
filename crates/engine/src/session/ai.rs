@@ -10,6 +10,7 @@ mod budget;
 mod commands;
 mod digest;
 mod drafting;
+mod meaning;
 mod rewriting;
 mod rule_questions;
 mod rule_words;
@@ -35,6 +36,9 @@ pub(crate) use commands::commands as ai_commands;
 pub(crate) use digest::commands as digest_commands;
 pub use digest::{Digest, DigestWhen};
 pub(crate) use drafting::commands as drafting_commands;
+pub use meaning::MeaningProgress;
+#[cfg(test)]
+pub(crate) use meaning::QueryVector;
 pub(crate) use rewriting::commands as rewriting_commands;
 pub use rewriting::{Rewrite, RewriteHow};
 pub use rule_words::RuleProposal;

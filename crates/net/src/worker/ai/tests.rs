@@ -166,3 +166,89 @@ fn a_streamed_answer_comes_in_parts_then_whole() {
     assert_eq!(answer_to(&seen, 7), Some(Ok("One two three four.".into())), "then the answer whole");
     assert_eq!(server.seen()[0].body["stream"], true);
 }
+
+/// Text embedded through the pool: the vectors come back for its id, or why there are none.
+#[test]
+fn text_is_embedded_through_the_pool() {
+    let server = ModelServer::start();
+    let mut p = Pool::new(crate::fake::store("ai-embed"), Arc::new(MemoryCredentials::default()));
+    let endpoint = |url: &str| AiEndpoint { api: AiApi::OpenAi, url: url.into(), model: "m".into() };
+    let texts = vec!["storyboard review".to_string()];
+    p.submit(Job::Ai { work: AiWork::Embed { id: 7, endpoint: endpoint(&server.base), key: None, texts: texts.clone() } });
+    p.submit(Job::Ai { work: AiWork::Embed { id: 8, endpoint: endpoint(&server.base), key: Some("none kept".into()), texts } });
+    let embedded = |s: &[Event], want: u64| {
+        s.iter().find_map(|e| match e {
+            Event::Ai { done: AiDone::Embedded { id, vectors, error } } if *id == want => Some((vectors.len(), error.clone())),
+            _ => None,
+        })
+    };
+    let seen = events_until(&p, "both embedded", |s| embedded(s, 7).is_some() && embedded(s, 8).is_some());
+    assert_eq!(embedded(&seen, 7), Some((1, None)));
+    assert!(embedded(&seen, 8).is_some_and(|(n, e)| n == 0 && e.is_some_and(|e| e.contains("no key is kept"))));
+    assert_eq!(server.seen().len(), 1, "nothing sent without its key");
+}
+
+/// What a pass reported last, once it finished: its id's report.
+fn pass_ended(seen: &[Event], want: u64) -> Option<(u64, u64, Option<String>)> {
+    seen.iter().find_map(|e| match e {
+        Event::Ai { done: AiDone::Meaning { id, embedded, total, finished: true, error, .. } } if *id == want => {
+            Some((*embedded, *total, error.clone()))
+        }
+        _ => None,
+    })
+}
+
+/// Search by meaning's pass: each message synced embedded once, with the words its model reads
+/// before a message, its subject and its text, and kept; a second pass sends nothing; another
+/// model's makes them all again.
+#[test]
+fn a_meaning_pass_embeds_each_message_once_and_again_for_another_model() {
+    let st = crate::fake::State::new();
+    {
+        let mut s = st.lock().unwrap();
+        s.add("INBOX", "storyboard", &[]);
+        s.add("INBOX", "invoice", &["\\Seen"]);
+    }
+    let port = crate::fake::serve_tcp(&st);
+    let store = crate::fake::store("ai-meaning-pass");
+    crate::fakes::fake_dav::looked_for_today(&store, "a1");
+    let mut p = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
+    p.submit(Job::Start { account: super::super::tests::imap_account("a1", port), password: Some(Secret("pw".into())) });
+    until(&p, "online", |e| matches!(e, Event::Status { status: mailcraft_model::SyncStatus::Online { .. }, .. }));
+    p.submit(Job::Index { account: "a1".into(), folders: Vec::new() });
+    until(&p, "indexed", |e| matches!(e, Event::Indexed { finished: true, .. }));
+    let server = ModelServer::start();
+    let endpoint = |model: &str| AiEndpoint { api: AiApi::Ollama, url: server.base.clone(), model: model.into() };
+    let pass = |id: u64, model: &str| Job::Ai {
+        work: AiWork::Meaning { id, account: "a1".into(), endpoint: endpoint(model), key: None, model: format!("ollama {model}") },
+    };
+    p.submit(pass(1, "nomic-embed-text"));
+    let seen = events_until(&p, "the pass ended", |s| pass_ended(s, 1).is_some());
+    assert_eq!(pass_ended(&seen, 1), Some((2, 2, None)));
+    let sent = server.seen();
+    assert_eq!(sent.len(), 1, "both in one turn");
+    assert!(sent[0].target.ends_with("/api/embed"));
+    let texts: Vec<String> = sent[0].body["input"].as_array().unwrap().iter().map(|t| t.as_str().unwrap().to_string()).collect();
+    assert!(texts.iter().all(|t| t.starts_with("search_document: Subject: ")), "{texts:?}");
+    assert!(texts.iter().any(|t| t.contains("Body of storyboard.")), "the text the word index kept: {texts:?}");
+    let m = mailcraft_store::search::Meanings::open(&store, "a1").unwrap();
+    assert_eq!((m.len(), m.model()), (2, "ollama nomic-embed-text"));
+    // Nothing new: nothing sent.
+    p.submit(pass(2, "nomic-embed-text"));
+    let seen = events_until(&p, "the second pass ended", |s| pass_ended(s, 2).is_some());
+    assert_eq!(pass_ended(&seen, 2), Some((2, 2, None)));
+    assert_eq!(server.seen().len(), 1);
+    // Another model: all made again.
+    p.submit(pass(3, "mxbai-embed-large"));
+    let seen = events_until(&p, "the third pass ended", |s| pass_ended(s, 3).is_some());
+    assert_eq!(pass_ended(&seen, 3), Some((2, 2, None)));
+    assert_eq!(server.seen().len(), 2);
+    let m = mailcraft_store::search::Meanings::open(&store, "a1").unwrap();
+    assert_eq!((m.len(), m.model()), (2, "ollama mxbai-embed-large"));
+    // A model that isn't there: said.
+    server.then("404 Not Found", r#"{"error": "model 'gone' not found"}"#);
+    p.submit(pass(4, "gone"));
+    let seen = events_until(&p, "the fourth pass ended", |s| pass_ended(s, 4).is_some());
+    assert!(pass_ended(&seen, 4).is_some_and(|(_, _, e)| e.is_some_and(|e| e.contains("not found"))), "{seen:?}");
+    p.submit(Job::Remove { account: "a1".into() });
+}

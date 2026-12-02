@@ -118,6 +118,8 @@ pub(super) enum Wait {
     Answer(u64),
     /// What call `id` to an MCP server gives.
     Mcp(u64),
+    /// The vector search by meaning's question `id` asked for, for a search.
+    Meaning(u64),
 }
 
 /// What came for a script waiting.
@@ -128,6 +130,8 @@ pub(super) enum Came {
     Answer(Result<String, String>),
     /// What its call to an MCP server gave (or why it failed).
     Mcp(Result<Value, String>),
+    /// Its search's question's vector (kept now, or why it isn't).
+    Meaning,
 }
 
 /// A script waiting: the call that waits, and for what.
@@ -248,6 +252,7 @@ impl Session {
             Outcome::Ran { data, .. } => (Ok(Answer::Gave(data.clone())), Value::Null),
             Outcome::Failed { result, .. } => (Ok(Answer::Failed(result.clone())), Value::Null),
             Outcome::Waiting { key, .. } => (Err(Wait::Message(key.clone())), Value::Null),
+            Outcome::Meaning { id, .. } => (Err(Wait::Meaning(*id)), Value::Null),
             Outcome::Proposed { what, .. } => (Ok(Answer::Gave(json!({"proposed": what}))), call.input.clone()),
             Outcome::Scripting { .. } => (Ok(Answer::Failed("a script can't run a script".into())), Value::Null),
         };
@@ -260,6 +265,15 @@ impl Session {
     }
 
     /// A message came, or couldn't: the scripts waiting for it go on.
+    /// Search by meaning's question `id` was answered: the scripts whose searches waited go on.
+    pub(super) fn script_meaning(&mut self, id: u64) {
+        let on = Wait::Meaning(id);
+        let waiting: Vec<(String, String)> = self.ai.assistant.scripts.iter().filter(|(_, p)| p.on == on).map(|(at, _)| at.clone()).collect();
+        for at in waiting {
+            self.script_resume(&at, Came::Meaning);
+        }
+    }
+
     pub(super) fn script_body(&mut self, key: &MessageKey, failed: Option<&str>) {
         let on = Wait::Message(key.clone());
         let waiting: Vec<(String, String)> = self.ai.assistant.scripts.iter().filter(|(_, p)| p.on == on).map(|(at, _)| at.clone()).collect();
@@ -306,6 +320,9 @@ impl Session {
                         Answer::Gave(value)
                     }
                     Came::Mcp(Err(e)) => Answer::Failed(format!("the MCP server couldn't answer: {e}")),
+                    Came::Meaning => self
+                        .script_call(&mut chat, &profile, &script, &waits)
+                        .unwrap_or_else(|_| Answer::Failed("its question's vector came, but couldn't be used".into())),
                 };
                 if let Answer::Failed(why) = &answer
                     && let Some(r) = chat.run_mut(&part)
@@ -359,7 +376,7 @@ impl Session {
                 Wait::Mcp(call) => {
                     self.ai.assistant.script_mcps.remove(&call);
                 }
-                Wait::Message(_) => {}
+                Wait::Message(_) | Wait::Meaning(_) => {}
             }
         }
     }

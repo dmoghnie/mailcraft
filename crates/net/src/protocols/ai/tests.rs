@@ -2,6 +2,7 @@ use super::*;
 use crate::fakes::fake_ai::ModelServer;
 
 mod answer_schema;
+mod embedding;
 mod ollama;
 mod pictures;
 mod streaming;

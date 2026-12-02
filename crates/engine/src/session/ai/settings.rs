@@ -18,16 +18,21 @@ pub enum AiTask {
     Decision,
     /// Pictures: a model that sees them. None chosen, the one for questions (many see them).
     Vision,
+    /// Search by meaning: an embedding model, never one chosen for it by default (it reads all
+    /// of an account's mail) nor one it falls back to (another model's vectors can't be
+    /// compared with its own).
+    Meaning,
 }
 
 impl AiTask {
-    pub const ALL: [AiTask; 3] = [AiTask::Chat, AiTask::Decision, AiTask::Vision];
+    pub const ALL: [AiTask; 4] = [AiTask::Chat, AiTask::Decision, AiTask::Vision, AiTask::Meaning];
 
     pub fn code(self) -> &'static str {
         match self {
             AiTask::Chat => "chat",
             AiTask::Decision => "decision",
             AiTask::Vision => "vision",
+            AiTask::Meaning => "meaning",
         }
     }
 
@@ -214,13 +219,26 @@ impl AiPrefs {
 
     /// The profile `task` goes to for mail of `account`: the one named for it, or the first,
     /// or else along their fallbacks the first that's allowed and not in `spent` (that have used
-    /// their budget). Why none, when none is.
+    /// their budget). Search by meaning's goes to the one named for it alone. Why none, when
+    /// none is.
     pub fn route(&self, task: AiTask, account: Option<&str>, spent: &super::budget::Spent) -> Result<&AiProfile, String> {
         if self.reach(account).is_none() {
             return Err("MailCraft's AI is off for this account: File › Options › AI lets its mail go to a model".into());
         }
         let chosen = |task| self.uses.get(&task).and_then(|id| self.profile(id));
-        let first = chosen(task).or_else(|| (task == AiTask::Vision).then(|| chosen(AiTask::Chat)).flatten()).or_else(|| self.profiles.first());
+        if task == AiTask::Meaning {
+            let Some(p) = chosen(task) else { return Err("no model is chosen for search by meaning: File › Options › AI".into()) };
+            return match spent.get(&p.id) {
+                Some(used) => Err(format!("{} has used its {used}", p.name)),
+                None if self.allows(p, account) => Ok(p),
+                None => Err(format!("{} isn't on this computer or its network, and this mail goes only to a model that is", p.name)),
+            };
+        }
+        // The first: not search by meaning's (an embedding model answers no question), unless
+        // it's the only one.
+        let embeds = self.uses.get(&AiTask::Meaning);
+        let first_model = || self.profiles.iter().find(|p| Some(&p.id) != embeds).or_else(|| self.profiles.first());
+        let first = chosen(task).or_else(|| (task == AiTask::Vision).then(|| chosen(AiTask::Chat)).flatten()).or_else(first_model);
         let Some(first) = first else { return Err("no model is set up: add one in File › Options › AI".into()) };
         self.allowed_from(first, account, spent).ok_or_else(|| {
             if let Some(used) = spent.get(&first.id) {

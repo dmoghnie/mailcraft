@@ -1,7 +1,7 @@
 //! Asking a language model over HTTP: OpenAI's Chat Completions (most servers, the ones on the
 //! person's own computer included), Anthropic's Messages and Ollama's own, the tools it may call with them,
-//! its answer whole or streamed as it's written. A key goes over https only, or to this
-//! computer.
+//! its answer whole or streamed as it's written; and text embedded, for search by meaning
+//! (`embed.rs`). A key goes over https only, or to this computer.
 
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpStream};
@@ -16,9 +16,13 @@ use crate::{NetError, Result};
 
 mod again;
 mod anthropic;
+mod embed;
 mod ollama;
 mod openai;
 mod streamed;
+#[doc(hidden)]
+pub use embed::read_embeddings;
+pub use embed::{EMBED_TEXTS_MOST, embed_stoppable};
 #[cfg(test)]
 mod tests;
 

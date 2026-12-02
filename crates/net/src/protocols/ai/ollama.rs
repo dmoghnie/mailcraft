@@ -51,7 +51,7 @@ pub(super) fn request(base: &str, endpoint: &AiEndpoint, key: Option<&str>, chat
 }
 
 /// The server's own address: an OpenAI-compatible one (`…/v1`) without its version.
-fn root(base: &str) -> &str {
+pub(super) fn root(base: &str) -> &str {
     base.strip_suffix("/v1").unwrap_or(base)
 }
 

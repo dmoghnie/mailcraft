@@ -2655,3 +2655,7 @@ count	occurrences	Terminen
 	Who is {who}? Tell me our history: our threads, when we last wrote and what about, and their organisation.	Wer ist {who}? Erzähl mir unsere Geschichte: unsere Unterhaltungen, wann wir uns zuletzt geschrieben haben und worüber, und für welche Organisation die Person arbeitet.
 	Research with AI	Mit KI recherchieren
 	Research this thread: background on its subject, the people and companies in it, and its links, with the web tools you have. Say where each thing came from.	Recherchiere zu dieser Unterhaltung: Hintergründe zu ihrem Thema, den Personen und Firmen darin und ihren Links, mit den Webwerkzeugen, die du hast. Sag, woher jede Angabe stammt.
+	Model for search by meaning	Modell für die Suche nach Bedeutung
+	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Die Suchen des Assistenten finden E-Mails nach ihrem Inhalt und nicht nur nach ihren Wörtern: ein Embedding-Modell wie nomic-embed-text. Der Anfang jeder Nachricht wird einmal an es gesendet. Keins: nur die Wörter
+	Search by meaning stopped: {why}	Die Suche nach Bedeutung wurde angehalten: {why}
+	{done} of {total} messages ready for search by meaning	{done} von {total} Nachrichten bereit für die Suche nach Bedeutung

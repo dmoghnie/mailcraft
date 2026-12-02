@@ -2,9 +2,12 @@
 //! Each reads only mail of an account allowed to go to the chat's model; reading it puts that
 //! account's mail in the chat. Finding never touches the window's list or search.
 
+use std::collections::HashSet;
+
 use mailcraft_model::{EmailAddress, Flag, FolderRole, Job, MessageKey, Summary};
 use serde_json::{Value, json};
 
+use super::super::meaning::{NEAREST_MOST, QueryVector, fused};
 use super::context::{MESSAGE_CHARS, cut};
 use super::links::message_name;
 use super::tools::Outcome;
@@ -190,6 +193,8 @@ impl Session {
 
     /// `find_messages`: a search (as the search box takes it), or the newest messages. What it
     /// finds is in the chat then, as a message read is: who wrote it, about what, its start.
+    /// Where search by meaning is on, the best of what its words and its meaning find, as one
+    /// list ([`super::super::meaning`]): the call waits for its question's vector.
     pub(super) fn tool_find_messages(&mut self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
         let s = |k: &str| input.get(k).and_then(Value::as_str).map(str::trim).filter(|v| !v.is_empty());
         let query = s("query").unwrap_or_default();
@@ -204,6 +209,17 @@ impl Session {
             Ok(f) => f,
             Err(why) => return Outcome::failed(&what, why),
         };
+        let mut accounts: Vec<String> = folders.iter().map(|(a, _)| a.clone()).collect();
+        accounts.dedup();
+        let (vector, failed) = match (query.is_empty(), self.meaning_query(query, &accounts, &chat.accounts)) {
+            (true, _) | (false, QueryVector::Off) => (None, None),
+            (false, QueryVector::Asked(id)) => return Outcome::Meaning { what, id },
+            (false, QueryVector::Ready(v)) => (Some(v), None),
+            (false, QueryVector::Failed(why)) => (None, Some(why)),
+        };
+        // By meaning, what only it found: the model is told which.
+        let mut by_meaning: HashSet<MessageKey> = HashSet::new();
+        let hybrid = vector.is_some() && !query.is_empty();
         let found = if query.is_empty() {
             let mut all: Vec<SharedSummary> = Vec::new();
             for (a, f) in &folders {
@@ -213,6 +229,14 @@ impl Session {
             let total = all.len();
             all.truncate(most);
             crate::session::FoundAside { found: all, total, unchecked: 0 }
+        } else if let Some(v) = vector {
+            let words = self.search_aside(query, &folders, NEAREST_MOST);
+            let meaning = self.meaning_nearest(&v, &folders);
+            let worded: HashSet<&MessageKey> = words.found.iter().map(|m| &m.key).collect();
+            let mut best = fused(&words.found, &meaning);
+            best.truncate(most);
+            by_meaning = best.iter().filter(|m| !worded.contains(&m.key)).map(|m| m.key.clone()).collect();
+            crate::session::FoundAside { found: best, total: words.total, unchecked: words.unchecked }
         } else {
             self.search_aside(query, &folders, most)
         };
@@ -220,14 +244,36 @@ impl Session {
             chat.holds(&m.key.account);
         }
         let ids: Vec<String> = found.found.iter().map(|m| m.key.to_id()).collect();
-        let messages: Vec<Value> = found.found.iter().map(|m| self.message_data(m)).collect();
+        let messages: Vec<Value> = found
+            .found
+            .iter()
+            .map(|m| {
+                let mut d = self.message_data(m);
+                if by_meaning.contains(&m.key) {
+                    d["byMeaning"] = json!(true);
+                }
+                d
+            })
+            .collect();
         let data = json!({"messages": messages, "total": found.total, "unchecked": found.unchecked});
-        let mut out: Vec<String> = found.found.iter().map(|m| self.message_row(m)).collect();
-        out.push(match found.total {
-            0 => "Nothing found.".to_string(),
-            n if n > found.found.len() => format!("{n} found in all; these are the newest {}.", found.found.len()),
-            n => format!("{n} found."),
+        let mut out: Vec<String> = found
+            .found
+            .iter()
+            .map(|m| if by_meaning.contains(&m.key) { format!("{} [by meaning]", self.message_row(m)) } else { self.message_row(m) })
+            .collect();
+        let shown = found.found.len();
+        out.push(match (found.total, by_meaning.len()) {
+            (0, 0) => "Nothing found.".to_string(),
+            (n, 0) if n <= shown => format!("{n} found."),
+            (n, 0) if hybrid => format!("{n} found in all; these are the {shown} best, by their words and meaning."),
+            (n, 0) => format!("{n} found in all; these are the newest {shown}."),
+            (n, m) => format!(
+                "{n} found by their words, and {m} more, marked [by meaning], that are about it in other words: these are the {shown} best, by their words and meaning."
+            ),
         });
+        if let Some(why) = failed {
+            out.push(format!("Search by meaning failed ({why}): these were found by their words alone."));
+        }
         if found.unchecked > 0 {
             out.push(format!("{} more may match: their text isn't downloaded or indexed yet.", found.unchecked));
         }
