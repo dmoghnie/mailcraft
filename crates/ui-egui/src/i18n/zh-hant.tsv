@@ -2679,3 +2679,16 @@ count	occurrences	次
 	Change {model}	變更 {model}
 	Minutes a reply may take, at most	一次回覆最多可用的分鐘數
 	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	超過後，回覆會停下並問你接下來要做什麼；等你的時間不計入。留空：本機或其網路上的模型為 30 分鐘，雲端服務商的模型為 15 分鐘。
+	Look for spam I missed	尋找漏掉的垃圾郵件
+	Pause	暫停
+	Go on	繼續
+	The mail in your Inboxes on this computer, newest first, read by the model for quick decisions where its account's mail may go. What looks like spam waits for you; nothing is moved	本機收件匣中的郵件，從最新的開始，由快速判斷模型閱讀（僅限其帳戶郵件可以送往的模型）。看起來是垃圾郵件的會等你決定；不會移動任何郵件
+	Looking: {checked} checked, {found} look like spam	正在尋找：已檢查 {checked} 封，{found} 封看起來是垃圾郵件
+	Paused after {checked} checked: {why}	檢查 {checked} 封後已暫停：{why}
+	Paused after {checked} checked	檢查 {checked} 封後已暫停
+	Done: {checked} checked, {found} look like spam	已完成：已檢查 {checked} 封，{found} 封看起來是垃圾郵件
+	Stopped after {checked} checked, {found} look like spam	檢查 {checked} 封後已停止，{found} 封看起來是垃圾郵件
+	Looks like spam	看起來是垃圾郵件
+	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	MailCraft 的 AI 認為這些是垃圾郵件。尚未移動任何郵件：請選擇要移到垃圾郵件的郵件。
+	Move to Junk	移到垃圾郵件
+	Start looking	開始尋找

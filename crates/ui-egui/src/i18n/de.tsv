@@ -2680,3 +2680,16 @@ count	occurrences	Terminen
 	Change {model}	{model} ändern
 	Minutes a reply may take, at most	Minuten, die eine Antwort dauern darf, höchstens
 	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	Danach hält eine Antwort an und fragt Sie, wie es weitergeht; die Zeit, in der sie auf Sie wartet, zählt nicht. Leer: 30 Minuten für ein Modell auf diesem Computer oder in seinem Netzwerk, 15 für das eines Cloud-Anbieters.
+	Look for spam I missed	Nach übersehenem Spam suchen
+	Pause	Pausieren
+	Go on	Fortsetzen
+	The mail in your Inboxes on this computer, newest first, read by the model for quick decisions where its account's mail may go. What looks like spam waits for you; nothing is moved	Die E-Mails in Ihren Posteingängen auf diesem Computer, die neuesten zuerst, gelesen vom Modell für schnelle Entscheidungen, wo die E-Mails des Kontos hindürfen. Was nach Spam aussieht, wartet auf Sie; nichts wird verschoben
+	Looking: {checked} checked, {found} look like spam	Sucht: {checked} geprüft, {found} sehen nach Spam aus
+	Paused after {checked} checked: {why}	Pausiert nach {checked} geprüften: {why}
+	Paused after {checked} checked	Pausiert nach {checked} geprüften
+	Done: {checked} checked, {found} look like spam	Fertig: {checked} geprüft, {found} sehen nach Spam aus
+	Stopped after {checked} checked, {found} look like spam	Angehalten nach {checked} geprüften, {found} sehen nach Spam aus
+	Looks like spam	Sieht nach Spam aus
+	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	Die KI von MailCraft hält diese für Spam. Nichts wurde verschoben: Wählen Sie, was in Junk-E-Mail kommt.
+	Move to Junk	In Junk-E-Mail verschieben
+	Start looking	Suche starten

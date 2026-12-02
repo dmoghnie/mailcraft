@@ -2679,3 +2679,16 @@ count	occurrences	ripetizioni
 	Change {model}	Modifica {model}
 	Minutes a reply may take, at most	Minuti che una risposta può richiedere, al massimo
 	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	Oltre, la risposta si ferma e ti chiede cosa fare dopo; il tempo in cui ti aspetta non conta. Vuoto: 30 minuti per un modello su questo computer o sulla sua rete, 15 per quello di un fornitore cloud.
+	Look for spam I missed	Cerca lo spam che mi è sfuggito
+	Pause	Metti in pausa
+	Go on	Continua
+	The mail in your Inboxes on this computer, newest first, read by the model for quick decisions where its account's mail may go. What looks like spam waits for you; nothing is moved	La posta delle tue caselle in arrivo su questo computer, dalla più recente, letta dal modello per le decisioni rapide dove la posta del suo account può andare. Ciò che sembra spam ti aspetta; non viene spostato nulla
+	Looking: {checked} checked, {found} look like spam	Ricerca: {checked} controllati, {found} sembrano spam
+	Paused after {checked} checked: {why}	In pausa dopo {checked} controllati: {why}
+	Paused after {checked} checked	In pausa dopo {checked} controllati
+	Done: {checked} checked, {found} look like spam	Fatto: {checked} controllati, {found} sembrano spam
+	Stopped after {checked} checked, {found} look like spam	Interrotto dopo {checked} controllati, {found} sembrano spam
+	Looks like spam	Sembra spam
+	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	L'IA di MailCraft ha preso questi per spam. Non è stato spostato nulla: scegli cosa va in Posta indesiderata.
+	Move to Junk	Sposta in Posta indesiderata
+	Start looking	Inizia a cercare

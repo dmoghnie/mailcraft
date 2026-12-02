@@ -26,6 +26,10 @@ mod suggestions;
 pub use suggestions::SuggestionsForm;
 pub(super) use suggestions::draw as draw_suggestions;
 
+mod spam_found;
+pub use spam_found::SpamFoundForm;
+pub(super) use spam_found::draw as draw_spam_found;
+
 mod replies;
 pub(super) use replies::draw as draw_replies;
 pub(crate) use suggestions::suggestion_said;

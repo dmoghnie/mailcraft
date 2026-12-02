@@ -2675,3 +2675,16 @@ count	occurrences	مرات
 	Change {model}	تغيير {model}
 	Minutes a reply may take, at most	الدقائق التي قد يستغرقها الرد، بحد أقصى
 	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	بعد تجاوزها، يتوقف الرد ويسألك ماذا تفعل بعد ذلك؛ ولا يُحتسب وقت انتظارك. فارغ: 30 دقيقة لنموذج على هذا الحاسوب أو شبكته، و15 لنموذج مزوّد سحابي.
+	Look for spam I missed	البحث عن رسائل عشوائية فاتتني
+	Pause	إيقاف مؤقت
+	Go on	متابعة
+	The mail in your Inboxes on this computer, newest first, read by the model for quick decisions where its account's mail may go. What looks like spam waits for you; nothing is moved	البريد في صناديق الوارد على هذا الحاسوب، الأحدث أولاً، يقرؤه نموذج القرارات السريعة حيث يُسمح ببريد حسابه. ما يبدو عشوائيًا ينتظرك؛ ولا يُنقل شيء
+	Looking: {checked} checked, {found} look like spam	جارٍ البحث: فُحص {checked}، ويبدو {found} منها عشوائيًا
+	Paused after {checked} checked: {why}	توقف مؤقتًا بعد فحص {checked}: {why}
+	Paused after {checked} checked	توقف مؤقتًا بعد فحص {checked}
+	Done: {checked} checked, {found} look like spam	انتهى: فُحص {checked}، ويبدو {found} منها عشوائيًا
+	Stopped after {checked} checked, {found} look like spam	توقف بعد فحص {checked}، ويبدو {found} منها عشوائيًا
+	Looks like spam	يبدو عشوائيًا
+	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	رأى ذكاء MailCraft الاصطناعي أن هذه عشوائية. لم يُنقل شيء: اختر ما يذهب إلى البريد العشوائي.
+	Move to Junk	نقل إلى البريد العشوائي
+	Start looking	بدء البحث

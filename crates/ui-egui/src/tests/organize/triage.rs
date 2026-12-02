@@ -87,3 +87,65 @@ fn suggestions_are_shown_above_the_message_and_applied_or_dismissed() {
     click_named(&ctx, &mut a, "Suggestions: Review…");
     assert!(matches!(a.ui.dialog, Some(Dialog::Suggestions(_))), "{:?}", a.ui.dialog);
 }
+
+const PRIZE: &[u8] = b"From: Prize Desk <winner@prizes.example>\r\nTo: riley@studio.example\r\nSubject: You won a prize: claim it today\r\nMessage-ID: <prize-1@prizes.example>\r\n\r\nClaim your prize now.\r\n";
+
+/// The spam check from File › Options › AI: begun, paused and gone on with on its row; every
+/// question answered, the newest message (the prize) taken for spam; reviewed in its dialog and
+/// moved to Junk from there.
+#[test]
+fn the_spam_check_runs_from_options_and_what_it_found_goes_to_junk_from_its_dialog() {
+    let size = egui::vec2(1280.0, 8000.0);
+    let _tall = windows::layout::Dressed::new(size, "");
+    let (mut a, _) = app("spam-check-ui");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    a.run("ai.allow", json!({"account": "sample", "reach": "local"}));
+    a.run("ai.saveProfile", json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
+    let prize = arrive(&mut a, 9990, PRIZE);
+    a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert!(!has(&drawn_strings(&ctx, &mut a, size), "Look for spam I missed: Review…"), "nothing found yet");
+    click_named(&ctx, &mut a, "Look for spam I missed: Start looking");
+    click_named(&ctx, &mut a, "Look for spam I missed: Pause");
+    frame(&ctx, &mut a, vec![]);
+    // Mail from people known, passed over without asking, is checked already.
+    let c = a.session.spam_check();
+    let paused = format!("Paused after {} checked", c.passed + c.asked);
+    assert!(c.passed > 0 && has(&drawn_strings(&ctx, &mut a, size), &paused), "{paused}");
+    click_named(&ctx, &mut a, "Look for spam I missed: Go on");
+
+    // Every question answered: the first's first message, the newest, is the prize.
+    let mut first = true;
+    for _ in 0..100 {
+        if !(0..512).any(|id| a.session.ai.is_waiting(id)) {
+            break;
+        }
+        let verdicts: Vec<serde_json::Value> = (1..=10)
+            .map(|n| json!({"n": n, "spam": first && n == 1, "reason": if first && n == 1 { "a prize nobody entered for" } else { "" }}))
+            .collect();
+        first = false;
+        answered(&mut a, &json!({"verdicts": verdicts}).to_string());
+    }
+    let c = a.session.spam_check();
+    let checked = c.passed + c.asked;
+    assert_eq!(c.found.iter().map(|f| f.id.as_str()).collect::<Vec<_>>(), [prize.to_id().as_str()]);
+    frame(&ctx, &mut a, vec![]);
+    let texts = drawn_strings(&ctx, &mut a, size);
+    assert!(has(&texts, &format!("Done: {checked} checked, 1 look like spam")), "{texts:?}");
+
+    click_named(&ctx, &mut a, "Look for spam I missed: Review…");
+    assert!(matches!(a.ui.dialog, Some(Dialog::SpamFound(_))), "{:?}", a.ui.dialog);
+    frame(&ctx, &mut a, vec![]);
+    let texts = drawn_strings(&ctx, &mut a, size);
+    assert!(has(&texts, "Prize Desk · You won a prize: claim it today"), "{texts:?}");
+    assert!(texts.iter().any(|t| t.ends_with("a prize nobody entered for")), "its reason: {texts:?}");
+    click_named(&ctx, &mut a, "Move to Junk");
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.session.spam_check().found.is_empty(), "decided");
+    let junk = a.session.folder_state("sample", "Junk").messages.iter().any(|m| m.subject == "You won a prize: claim it today");
+    let inbox = a.session.folder_state("sample", "INBOX").messages.iter().any(|m| m.key == prize);
+    assert!(junk && !inbox, "moved to Junk");
+}

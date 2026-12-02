@@ -13,6 +13,7 @@ mod general;
 mod inbox;
 mod mail;
 mod safety;
+mod spam_check;
 mod templates;
 pub(super) use agents::log as agents_log;
 

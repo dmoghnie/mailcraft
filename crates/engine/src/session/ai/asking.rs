@@ -109,6 +109,8 @@ pub struct AiState {
     pub(super) needs_me: super::triage::NeedsMe,
     /// What it suggests for mail arriving (`triage/suggestions.rs`).
     pub(super) triage: super::triage::Triage,
+    /// The spam check ([`super::triage`]).
+    pub(super) spam: super::triage::SpamChecking,
     /// The digest (`digest.rs`).
     pub(super) digest: super::digest::DigestState,
     /// The person's writing style being learned (`style.rs`).
@@ -312,6 +314,7 @@ impl Session {
                     || self.drafting_came(id, &result)
                     || self.rule_words_came(id, &w.profile, &result)
                     || self.rule_question_came(id, &result)
+                    || self.spam_check_came(id, &result)
                 {
                     return;
                 }

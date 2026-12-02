@@ -2675,3 +2675,16 @@ count	occurrences	keer
 	Change {model}	{model} wijzigen
 	Minutes a reply may take, at most	Minuten dat een antwoord mag duren, hoogstens
 	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	Daarna stopt een antwoord en vraagt het je wat er verder moet gebeuren; de tijd dat het op je wacht telt niet. Leeg: 30 minuten voor een model op deze computer of het netwerk ervan, 15 voor dat van een cloudaanbieder.
+	Look for spam I missed	Zoeken naar gemiste spam
+	Pause	Pauzeren
+	Go on	Doorgaan
+	The mail in your Inboxes on this computer, newest first, read by the model for quick decisions where its account's mail may go. What looks like spam waits for you; nothing is moved	De mail in je Postvakken IN op deze computer, de nieuwste eerst, gelezen door het model voor snelle beslissingen, waar de mail van het account heen mag. Wat op spam lijkt wacht op jou; er wordt niets verplaatst
+	Looking: {checked} checked, {found} look like spam	Zoekt: {checked} bekeken, {found} lijken op spam
+	Paused after {checked} checked: {why}	Gepauzeerd na {checked} bekeken: {why}
+	Paused after {checked} checked	Gepauzeerd na {checked} bekeken
+	Done: {checked} checked, {found} look like spam	Klaar: {checked} bekeken, {found} lijken op spam
+	Stopped after {checked} checked, {found} look like spam	Gestopt na {checked} bekeken, {found} lijken op spam
+	Looks like spam	Lijkt op spam
+	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	MailCraft's AI hield deze voor spam. Er is niets verplaatst: kies wat naar Ongewenste e-mail gaat.
+	Move to Junk	Naar Ongewenste e-mail verplaatsen
+	Start looking	Beginnen met zoeken

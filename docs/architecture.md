@@ -157,6 +157,16 @@ and `cargo xtask sizes` enforces them.
   (`note_new_mail`, past blocking and rules; never bulk mail) waits its turn for the decision
   model, four questions at a time, and is marked by its YES or NO (`ai-needs-me.json`, the
   newest 2,000). A message answered no longer needs the person; nothing goes to the server.
+- **The spam check** (`session/ai/triage/spam_check.rs`): a long job the engine keeps, not the
+  model, since a mailbox is bigger than any model's context and a script keeps nothing between
+  runs. The mail in the folders chosen (every Inbox whose mail may go to the decision model;
+  never Junk, Trash, Sent or Drafts) goes newest first, ten messages a question to the decision
+  model, which answers to a JSON schema; two questions at a time. Mail from people the person
+  knows, has written to or answered, and flagged mail, is passed over without asking. Where it
+  got to, and each message checked by its Message-ID, is kept in `ai-spam-check.json`, so it
+  goes on after a restart; a failed question or a model's limit pauses it, saying why. What
+  looks like spam waits with the model's reason, nothing moved until the person chooses
+  (`ai.spamFound`).
 - **The digest** (`session/ai/digest.rs`): the Inboxes' mail of the last hours (a line each:
   sender, subject, its marks, its preview) and the sent mail nobody answered go to the chat
   model, for the accounts it may read. Asked for, or made from `tick` on work days at the

@@ -2693,3 +2693,16 @@ count	occurrences	повторений
 	Change {model}	Изменить {model}
 	Minutes a reply may take, at most	Сколько минут может длиться ответ, не больше
 	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	После этого ответ останавливается и спрашивает, что делать дальше; время ожидания вас не считается. Пусто: 30 минут для модели на этом компьютере или в его сети, 15 для модели облачного провайдера.
+	Look for spam I missed	Найти пропущенный спам
+	Pause	Приостановить
+	Go on	Продолжить
+	The mail in your Inboxes on this computer, newest first, read by the model for quick decisions where its account's mail may go. What looks like spam waits for you; nothing is moved	Почта во входящих на этом компьютере, сначала новая, читается моделью для быстрых решений там, куда может уходить почта её учётной записи. То, что похоже на спам, ждёт вас; ничего не перемещается
+	Looking: {checked} checked, {found} look like spam	Поиск: проверено {checked}, похоже на спам {found}
+	Paused after {checked} checked: {why}	Приостановлено после проверки {checked}: {why}
+	Paused after {checked} checked	Приостановлено после проверки {checked}
+	Done: {checked} checked, {found} look like spam	Готово: проверено {checked}, похоже на спам {found}
+	Stopped after {checked} checked, {found} look like spam	Остановлено после проверки {checked}, похоже на спам {found}
+	Looks like spam	Похоже на спам
+	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	ИИ MailCraft счёл эти письма спамом. Ничего не перемещено: выберите, что отправить в «Нежелательную почту».
+	Move to Junk	Переместить в «Нежелательную почту»
+	Start looking	Начать поиск

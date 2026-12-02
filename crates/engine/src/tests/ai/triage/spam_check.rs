@@ -1,0 +1,215 @@
+//! The spam check: the mail in the chosen folders looked through newest first, a few messages
+//! to a question; what the model takes for spam kept for the person with its reason, nothing
+//! moved until they choose; mail from people they know passed over without asking; its place
+//! kept across a restart; paused at a model's limits, saying why.
+
+use super::*;
+use mailcraft_model::{EmailAddress, MessageKey, Summary};
+
+/// A message from `from` about `subject` in the sample Inbox, read, as uid `uid`.
+fn filed(s: &mut Session, uid: u32, from: (&str, &str), subject: &str) -> MessageKey {
+    filed_as(s, uid, from, subject, false)
+}
+
+/// [`filed`], replied to when `answered`.
+fn filed_as(s: &mut Session, uid: u32, from: (&str, &str), subject: &str, answered: bool) -> MessageKey {
+    let store = s.store.clone().unwrap();
+    let mut m = Summary::clone(&store.load_folder("sample", "INBOX").unwrap().messages[0]);
+    m.key.uid = uid;
+    m.subject = subject.to_string();
+    m.from = EmailAddress::new(from.0, from.1);
+    m.message_id = format!("<spam-{uid}@x.example>");
+    (m.flags.seen, m.flags.answered, m.flags.flagged, m.bulk, m.date) = (true, answered, false, false, NOW - i64::from(uid));
+    m.flags.keywords.clear();
+    file_in(s, m, None)
+}
+
+const PRIZE: (&str, &str) = ("Prize Desk", "winner@prizes.example");
+const BANK: (&str, &str) = ("Your Bank", "security@bank-verify.example");
+
+/// The questions asked: each one's id, and the subjects of its messages, by their number.
+fn questions(s: &mut Session) -> Vec<(u64, Vec<String>)> {
+    asked(s)
+        .into_iter()
+        .map(|(id, _, _, chat)| {
+            let text = &chat.turns[0].text;
+            let subjects =
+                text.split("\n\n---\n\n").map(|m| m.lines().find_map(|l| l.strip_prefix("Subject: ")).unwrap_or_default().to_string()).collect();
+            (id, subjects)
+        })
+        .collect()
+}
+
+/// Question `id` answered: spam where its subject says "prize" or "verify".
+fn answer(s: &mut Session, id: u64, subjects: &[String]) {
+    let verdicts: Vec<Value> = subjects
+        .iter()
+        .enumerate()
+        .map(|(n, sub)| {
+            let spam = sub.to_lowercase().contains("prize") || sub.to_lowercase().contains("verify");
+            json!({"n": n + 1, "spam": spam, "reason": if spam { "a prize or a login nobody asked for" } else { "ordinary mail" }})
+        })
+        .collect();
+    let a = AiAnswer { text: json!({"verdicts": verdicts}).to_string(), ..AiAnswer::default() };
+    s.apply(Event::Ai { done: AiDone::Answered { id, answer: Some(a), error: None } });
+}
+
+/// Every question answered as [`answer`] does, until none is asked: the subjects asked about.
+fn answer_all(s: &mut Session) -> Vec<String> {
+    let mut all = Vec::new();
+    for _ in 0..100 {
+        let q = questions(s);
+        if q.is_empty() {
+            break;
+        }
+        for (id, subjects) in q {
+            answer(s, id, &subjects);
+            all.extend(subjects);
+        }
+    }
+    all
+}
+
+fn ready(name: &str) -> Session {
+    let mut s = sample_session(name);
+    s.run("ai.allow", &json!({"account": "sample", "reach": "local"})).unwrap();
+    local(&mut s, "Local");
+    s.take_jobs();
+    s
+}
+
+fn inbox_has(s: &mut Session, key: &MessageKey) -> bool {
+    s.shared_of(key).is_some()
+}
+
+#[test]
+fn a_spam_check_asks_in_batches_and_keeps_what_looks_like_spam_for_the_person() {
+    let mut s = ready("ai-spam-check");
+    let prize = filed(&mut s, 900, PRIZE, "You won a prize: claim it today");
+    let bank = filed(&mut s, 901, BANK, "Verify your account now");
+    // A safe sender's, and one replied to: passed over without asking, whatever they say.
+    s.run("junk.edit", &json!({"list": "safe", "entry": "friend@pals.example"})).unwrap();
+    filed(&mut s, 902, ("A friend", "friend@pals.example"), "A prize for you, from me");
+    filed_as(&mut s, 903, ("Someone", "someone@else.example"), "Verify the prize list", true);
+
+    let v = s.run("ai.spamCheck", &json!({})).unwrap();
+    assert_eq!(v["state"], "running", "{v}");
+    let first = questions(&mut s);
+    assert!(!first.is_empty() && first.len() <= 2, "two questions at a time at most: {}", first.len());
+    assert!(first.iter().all(|(_, subjects)| subjects.len() <= 10), "ten messages a question at most");
+    let mut asked: Vec<String> = Vec::new();
+    for (id, subjects) in first {
+        answer(&mut s, id, &subjects);
+        asked.extend(subjects);
+    }
+    asked.extend(answer_all(&mut s));
+    assert!(asked.iter().any(|a| a.contains("You won a prize")) && asked.iter().any(|a| a.contains("Verify your account")), "{asked:?}");
+    assert!(!asked.iter().any(|a| a.contains("from me") || a.contains("prize list")), "known senders and replied mail aren't asked about: {asked:?}");
+
+    let v = s.run("ai.spamCheckShow", &json!({})).unwrap();
+    assert_eq!(v["state"], "done", "{v}");
+    assert_eq!(v["checked"], v["messages"], "{v}");
+    let found: Vec<&str> = v["found"].as_array().unwrap().iter().map(|f| f["id"].as_str().unwrap()).collect();
+    assert_eq!(found.len(), 2, "{v}");
+    assert!(found.contains(&prize.to_id().as_str()) && found.contains(&bank.to_id().as_str()));
+    assert_eq!(v["found"][0]["reason"], "a prize or a login nobody asked for");
+    assert!(inbox_has(&mut s, &prize) && inbox_has(&mut s, &bank), "nothing moved by itself");
+
+    // The person moves one to Junk and says the other isn't spam.
+    let moved = s.run("ai.spamFound", &json!({"ids": [prize.to_id()], "junk": true})).unwrap();
+    assert_eq!(moved["moved"], 1, "{moved}");
+    assert!(!inbox_has(&mut s, &prize), "moved");
+    let junk = s.folder_state("sample", "Junk").messages.iter().any(|m| m.message_id == "<spam-900@x.example>");
+    assert!(junk, "in Junk");
+    assert_eq!(s.run("ai.spamFound", &json!({"junk": false})).unwrap()["notSpam"], 1);
+    assert!(inbox_has(&mut s, &bank), "not spam: left where it is");
+    assert_eq!(s.run("ai.spamCheckShow", &json!({})).unwrap()["found"], json!([]));
+
+    // Begun again over the same mail, nothing is asked: it's all checked.
+    s.run("ai.spamCheck", &json!({})).unwrap();
+    assert!(questions(&mut s).is_empty());
+    assert_eq!(s.run("ai.spamCheckShow", &json!({})).unwrap()["state"], "done");
+}
+
+#[test]
+fn a_spam_check_keeps_its_place_across_a_restart_and_pauses_at_a_models_limit() {
+    let mut s = ready("ai-spam-check-restart");
+    let id = s.prefs.ai.profiles[0].id.clone();
+    let limited = json!({"id": id, "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1/", "model": "llama3.2", "daily": 1000});
+    s.run("ai.saveProfile", &limited).unwrap();
+    // More than two questions' worth from strangers, newer than the prize.
+    for n in 0..25 {
+        filed(&mut s, 900 + n, ("Shop", "offers@shop.example"), &format!("Offer {n}"));
+    }
+    filed(&mut s, 990, PRIZE, "You won a prize: claim it today");
+    s.run("ai.spamCheck", &json!({})).unwrap();
+    let q = questions(&mut s);
+    assert_eq!(q.len(), 2, "two at a time");
+    let (first, subjects) = q.first().cloned().unwrap();
+    let verdicts: Vec<Value> = (1..=subjects.len()).map(|n| json!({"n": n, "spam": false, "reason": "fine"})).collect();
+    let a = AiAnswer { text: json!({"verdicts": verdicts}).to_string(), input_tokens: Some(5_000), ..AiAnswer::default() };
+    s.apply(Event::Ai { done: AiDone::Answered { id: first, answer: Some(a), error: None } });
+    let v = s.run("ai.spamCheckShow", &json!({})).unwrap();
+    assert_eq!(v["state"], "paused", "{v}");
+    assert!(v["why"].as_str().unwrap().contains("budget for today"), "{v}");
+    let checked = v["checked"].as_u64().unwrap();
+    assert!(checked >= subjects.len() as u64, "{v}");
+
+    // Kept across a restart; the next day it goes on from where it was, asking only the rest.
+    s.take_jobs();
+    let mut again = Session::open(s.store.clone(), mailcraft_model::dates::Clock::new(s.clock.now + 86_400, 0));
+    // The window keeps the settings, and gives them to the session it opens.
+    again.prefs = s.prefs.clone();
+    let v = again.run("ai.spamCheckShow", &json!({})).unwrap();
+    assert_eq!((v["state"].as_str(), v["checked"].as_u64()), (Some("paused"), Some(checked)), "{v}");
+    again.run("ai.spamCheckPause", &json!({"pause": false})).unwrap();
+    let rest = answer_all(&mut again);
+    assert!(!rest.iter().any(|r| subjects.contains(r)), "those checked aren't asked about again");
+    let v = again.run("ai.spamCheckShow", &json!({})).unwrap();
+    assert_eq!(v["state"], "done", "{v}");
+    assert_eq!(v["found"].as_array().map(Vec::len), Some(1), "{v}");
+}
+
+#[test]
+fn a_spam_check_takes_junk_answers_and_params_without_harm() {
+    let mut s = ready("ai-spam-check-junk");
+    for bad in [
+        json!({"folders": [{"account": "sample", "folder": "Junk"}]}),
+        json!({"folders": [{"account": "sample", "folder": "Sent"}]}),
+        json!({"folders": [{"account": "sample", "folder": "Nowhere"}]}),
+        json!({"folders": [{"account": "nobody", "folder": "INBOX"}]}),
+        json!({"folders": "INBOX"}),
+        json!({"since": "last spring"}),
+    ] {
+        assert!(matches!(s.run("ai.spamCheck", &bad), Err(CmdError::Params(_))), "{bad}");
+    }
+    assert!(matches!(s.run("ai.spamCheckPause", &json!({})), Err(CmdError::Disabled(_))), "none going");
+    assert!(matches!(s.run("ai.spamFound", &json!({"ids": ["x"]})), Err(CmdError::Params(_))), "junk is needed");
+
+    // Since a day: only mail from then.
+    let v = s.run("ai.spamCheck", &json!({"folders": [{"account": "sample", "folder": "INBOX"}], "since": "2099-01-01"})).unwrap();
+    assert_eq!((v["state"].as_str(), v["messages"].as_u64()), (Some("done"), Some(0)), "{v}");
+
+    // An answer that can't be read: its messages asked about again, once; then taken as checked.
+    s.run("ai.spamCheck", &json!({})).unwrap();
+    for _ in 0..2 {
+        for (id, _) in questions(&mut s) {
+            let a = AiAnswer { text: "I can't tell.".into(), ..AiAnswer::default() };
+            s.apply(Event::Ai { done: AiDone::Answered { id, answer: Some(a), error: None } });
+        }
+    }
+    let rest = answer_all(&mut s);
+    assert!(rest.is_empty(), "{rest:?}");
+    let v = s.run("ai.spamCheckShow", &json!({})).unwrap();
+    assert_eq!((v["state"].as_str(), v["found"].as_array().map(Vec::len)), (Some("done"), Some(0)), "{v}");
+
+    // A question that failed pauses it, saying why; going on asks those messages again.
+    s.run("ai.spamCheck", &json!({"again": true})).unwrap();
+    let (id, subjects) = questions(&mut s).into_iter().next().unwrap();
+    s.apply(Event::Ai { done: AiDone::Answered { id, answer: None, error: Some("the server went away".into()) } });
+    let v = s.run("ai.spamCheckShow", &json!({})).unwrap();
+    assert_eq!((v["state"].as_str(), v["why"].as_str()), (Some("paused"), Some("the server went away")), "{v}");
+    s.run("ai.spamCheckPause", &json!({})).unwrap();
+    let asked = answer_all(&mut s);
+    assert!(subjects.iter().all(|sub| asked.contains(sub)), "asked again");
+}

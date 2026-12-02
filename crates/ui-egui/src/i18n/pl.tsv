@@ -2693,3 +2693,16 @@ count	occurrences	wystąpieniach
 	Change {model}	Zmień {model}
 	Minutes a reply may take, at most	Minuty, jakie może zająć odpowiedź, najwyżej
 	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	Po tym czasie odpowiedź zatrzymuje się i pyta, co dalej; czas oczekiwania na ciebie się nie liczy. Puste: 30 minut dla modelu na tym komputerze lub w jego sieci, 15 dla modelu dostawcy chmury.
+	Look for spam I missed	Szukaj spamu, który mi umknął
+	Pause	Wstrzymaj
+	Go on	Kontynuuj
+	The mail in your Inboxes on this computer, newest first, read by the model for quick decisions where its account's mail may go. What looks like spam waits for you; nothing is moved	Poczta ze skrzynek odbiorczych na tym komputerze, od najnowszej, czytana przez model do szybkich decyzji tam, gdzie może trafić poczta jego konta. To, co wygląda na spam, czeka na Ciebie; nic nie jest przenoszone
+	Looking: {checked} checked, {found} look like spam	Szuka: sprawdzono {checked}, {found} wygląda na spam
+	Paused after {checked} checked: {why}	Wstrzymano po sprawdzeniu {checked}: {why}
+	Paused after {checked} checked	Wstrzymano po sprawdzeniu {checked}
+	Done: {checked} checked, {found} look like spam	Gotowe: sprawdzono {checked}, {found} wygląda na spam
+	Stopped after {checked} checked, {found} look like spam	Zatrzymano po sprawdzeniu {checked}, {found} wygląda na spam
+	Looks like spam	Wygląda na spam
+	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	AI MailCrafta uznała te wiadomości za spam. Nic nie zostało przeniesione: wybierz, co trafi do folderu Wiadomości-śmieci.
+	Move to Junk	Przenieś do folderu Wiadomości-śmieci
+	Start looking	Zacznij szukać

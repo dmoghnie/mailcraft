@@ -61,6 +61,7 @@ pub(super) fn models(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action
             };
             switch_row(s, ui, t, false, triage, acts);
             suggestions_waiting(s, t, ui, acts);
+            super::spam_check::row(s, t, ui, acts);
             digest_when(t, ui, ai.digest, acts);
             style(s, t, ui, acts);
         }

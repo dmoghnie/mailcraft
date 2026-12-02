@@ -153,6 +153,11 @@ impl Session {
         self.senders = Some(Senders { at, stamp, check, org, written, written_domains });
     }
 
+    /// Whether the person has written to `email`, as the address book last counted it.
+    pub(crate) fn wrote_to(&self, email: &str) -> bool {
+        self.senders.as_ref().is_some_and(|s| s.written.iter().any(|a| a.email.eq_ignore_ascii_case(email.trim())))
+    }
+
     /// The domains the user deals with: their own accounts', and those of the people they write
     /// to or keep in an address book.
     pub fn known_domains(&mut self) -> BTreeSet<String> {

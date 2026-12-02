@@ -2676,3 +2676,16 @@ count	occurrences	次
 	Change {model}	更改 {model}
 	Minutes a reply may take, at most	一次回复最多可用的分钟数
 	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	超过后，回复会停下并问你接下来做什么；等你的时间不计在内。留空：本机或其网络上的模型为 30 分钟，云服务商的模型为 15 分钟。
+	Look for spam I missed	查找漏掉的垃圾邮件
+	Pause	暂停
+	Go on	继续
+	The mail in your Inboxes on this computer, newest first, read by the model for quick decisions where its account's mail may go. What looks like spam waits for you; nothing is moved	本机收件箱中的邮件，从最新的开始，由快速判断模型阅读（仅限其账户邮件可以发送到的模型）。看起来是垃圾邮件的会等你决定；不会移动任何邮件
+	Looking: {checked} checked, {found} look like spam	正在查找：已检查 {checked} 封，{found} 封看起来是垃圾邮件
+	Paused after {checked} checked: {why}	检查 {checked} 封后已暂停：{why}
+	Paused after {checked} checked	检查 {checked} 封后已暂停
+	Done: {checked} checked, {found} look like spam	已完成：已检查 {checked} 封，{found} 封看起来是垃圾邮件
+	Stopped after {checked} checked, {found} look like spam	检查 {checked} 封后已停止，{found} 封看起来是垃圾邮件
+	Looks like spam	看起来是垃圾邮件
+	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	MailCraft 的 AI 认为这些是垃圾邮件。尚未移动任何邮件：请选择要移到垃圾邮件的邮件。
+	Move to Junk	移到垃圾邮件
+	Start looking	开始查找

@@ -53,13 +53,13 @@ pub use ai::{
     AiTest, Assistant, AssistantPane, Automation, AutomationReport, AutomationRun, AutomationWhen, Automations, CONTEXT_AT_FIRST, CONTEXT_ITEMS_MOST,
     CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatTurn, ContextItem, Digest, DigestWhen, FactAmount, FactEvent, FactTask, FactTracking, Facts,
     INSTRUCTIONS_MOST, KeptScript, MONEY_MOST, McpServer, MeaningProgress, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST,
-    REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportSaid, Rewrite, RewriteHow, RuleProposal, RunState, SKILLS_MOST, STEPS_MOST, ScriptParam,
-    ServerTools, Skill, SkillTools, TRACE_DAYS, TRACES_MOST, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file, ai_server,
-    ai_url_is_local, assistant_message_link, facts_from, money_of_text, money_said,
+    REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportSaid, Rewrite, RewriteHow, RuleProposal, RunState, SKILLS_MOST, SPAM_FOUND_MOST, STEPS_MOST,
+    ScriptParam, ServerTools, Skill, SkillTools, SpamCheck, SpamCheckState, SpamFound, TRACE_DAYS, TRACES_MOST, ToolRun, TraceEnd, TraceTool,
+    TriageSuggestion, ai_reads_file, ai_server, ai_url_is_local, assistant_message_link, facts_from, money_of_text, money_said,
 };
 pub(crate) use ai::{
     about_commands, ai_commands, assistant_commands, digest_commands, drafting_commands, mcp_server_commands, needs_me_commands, rewriting_commands,
-    rule_words_commands, style_commands, triage_commands,
+    rule_words_commands, spam_check_commands, style_commands, triage_commands,
 };
 use changing::Batch;
 pub(crate) use changing::NoticeAct;
@@ -681,6 +681,7 @@ impl Session {
             s.load_ai_usage();
             s.load_needs_me();
             s.load_triage();
+            s.load_spam_check();
             s.load_traces();
             s.load_digest();
             match store.load_doc(RULES_DOC) {
@@ -793,6 +794,7 @@ impl Session {
         self.save_ai_usage();
         self.save_needs_me();
         self.save_triage();
+        self.save_spam_check();
         self.save_traces();
         self.save_digest();
         self.save_chats();

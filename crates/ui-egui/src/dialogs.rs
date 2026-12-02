@@ -34,7 +34,7 @@ pub use accounts::*;
 use accounts::{addresses, dav, trust};
 pub use addresses::AddressForm;
 pub(crate) use ai::{A_MONDAY, skill_said, suggestion_said, time_shown};
-pub use ai::{AiModelForm, AutomationForm, ScriptForm, ServerForm, SkillForm, SuggestionsForm};
+pub use ai::{AiModelForm, AutomationForm, ScriptForm, ServerForm, SkillForm, SpamFoundForm, SuggestionsForm};
 pub use archiving::{ArchiveForm, AutoArchiveForm, FolderArchiveForm, FolderMode};
 pub use backup::RestoreForm;
 pub use dav::DavForm;
@@ -278,6 +278,8 @@ pub enum Dialog {
     Automation(Box<AutomationForm>),
     /// What MailCraft's AI suggests for arriving mail, to look over.
     Suggestions(Box<SuggestionsForm>),
+    /// What the spam check took for spam, to move to Junk or say isn't.
+    SpamFound(Box<SpamFoundForm>),
     /// How the replies of MailCraft's AI went: chat `chat`'s, or every chat's (the assistant's
     /// chats menu).
     Replies {
@@ -829,6 +831,7 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         Dialog::Skill(f) => ai::draw_skill(ui, f, s, t, acts),
         Dialog::Automation(f) => ai::draw_automation(ui, f, s, t, acts),
         Dialog::Suggestions(f) => ai::draw_suggestions(ui, f, s, t, acts),
+        Dialog::SpamFound(f) => ai::draw_spam_found(ui, f, s, t, acts),
         Dialog::Replies { chat } => ai::draw_replies(ui, chat.as_deref(), s, t),
         Dialog::Cleanup(f) => organize::draw_cleanup(ui, f, s, t, acts),
         Dialog::Server(f) => ai::draw_server(ui, f, t, acts),

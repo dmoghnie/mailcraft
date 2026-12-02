@@ -2676,3 +2676,16 @@ count	occurrences	回
 	Change {model}	{model} を変更
 	Minutes a reply may take, at most	1 回の返信にかけられる時間 (分、最大)
 	Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's.	これを過ぎると返信は止まり、次にどうするかを尋ねます。あなたを待っている時間は数えません。空欄: このコンピューターまたはそのネットワーク上のモデルは 30 分、クラウド プロバイダーのモデルは 15 分。
+	Look for spam I missed	見逃したスパムを探す
+	Pause	一時停止
+	Go on	続ける
+	The mail in your Inboxes on this computer, newest first, read by the model for quick decisions where its account's mail may go. What looks like spam waits for you; nothing is moved	このコンピューターの受信トレイのメールを新しい順に、アカウントのメールを送れる範囲で、すばやい判断用のモデルが読みます。スパムらしいものはあなたの判断を待ち、何も移動しません
+	Looking: {checked} checked, {found} look like spam	確認中: {checked} 件を確認、{found} 件がスパムらしい
+	Paused after {checked} checked: {why}	{checked} 件を確認して一時停止: {why}
+	Paused after {checked} checked	{checked} 件を確認して一時停止
+	Done: {checked} checked, {found} look like spam	完了: {checked} 件を確認、{found} 件がスパムらしい
+	Stopped after {checked} checked, {found} look like spam	{checked} 件を確認して停止、{found} 件がスパムらしい
+	Looks like spam	スパムらしいもの
+	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	MailCraft の AI がこれらをスパムと判断しました。まだ何も移動していません。迷惑メールに移すものを選んでください。
+	Move to Junk	迷惑メールに移動
+	Start looking	確認を始める

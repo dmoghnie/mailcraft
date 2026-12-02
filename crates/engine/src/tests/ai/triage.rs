@@ -7,6 +7,8 @@
 use super::*;
 use mailcraft_model::{EmailAddress, MessageKey, PINNED, Summary};
 
+mod spam_check;
+
 /// A message from `from` about `subject` arriving in the sample Inbox, unread, as uid `uid`.
 fn arrives(s: &mut Session, uid: u32, from: (&str, &str), subject: &str, bulk: bool) -> MessageKey {
     let store = s.store.clone().unwrap();
