@@ -1,0 +1,130 @@
+//! The assistant's grep (`grep_messages`): a regular expression looked for in each message's
+//! subject, people, text and files' names, the newest first, giving the lines that match; in the
+//! text the index keeps, else the source downloaded, else the summary alone; narrowed by a query;
+//! stopped at its limit, saying where to go on from; a pattern that can't be read, or that
+//! matches nothing at all, refused.
+
+use super::script::{results, scripts_on};
+use super::*;
+
+/// A message filed in the sample's Inbox: `subject`, received at `date`, its text `text`, and a
+/// file named `file`; downloaded when `raw`.
+fn filed(s: &mut Session, subject: &str, date: i64, text: &str, file: Option<&str>, raw: bool) -> MessageKey {
+    let a = sample::SAMPLE_ACCOUNT;
+    let key = next_key(s, a, "INBOX");
+    let body = match file {
+        Some(name) => format!(
+            "From: a@x.example\r\nSubject: {subject}\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\n{text}\r\n--b\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=\"{name}\"\r\n\r\n%PDF\r\n--b--\r\n"
+        ),
+        None => format!("From: a@x.example\r\nSubject: {subject}\r\n\r\n{text}\r\n"),
+    };
+    let size = u32::try_from(body.len()).unwrap();
+    let preview = text.chars().take(40).collect();
+    let m = mailcraft_model::Summary {
+        key: key.clone(),
+        subject: subject.into(),
+        date,
+        preview,
+        message_id: format!("<g{}@x.example>", key.uid),
+        size,
+        ..Default::default()
+    };
+    file_in(s, m, raw.then_some(body.as_bytes()))
+}
+
+/// The one result of a grep called with `input`, as the model is sent it.
+fn grep(s: &mut Session, q: u64, input: Value) -> (u64, mailcraft_model::AiToolResult) {
+    calls(s, q, "", &[("grep_messages", input)]);
+    let (q, sent) = question(s);
+    let r = sent.turns.last().unwrap().results[0].clone();
+    (q, r)
+}
+
+#[test]
+fn grep_gives_the_lines_that_match_in_every_part_of_a_message() {
+    let mut s = ready("assistant-grep");
+    let a = sample::SAMPLE_ACCOUNT;
+    let indexed = filed(&mut s, "Your order", 2_000, "Thanks for your order.\nInvoice INV-2041 is attached.\nRegards", None, true);
+    let generation = sample::big::index(s.store.as_ref().unwrap(), a).unwrap().generation;
+    s.apply(Event::Indexed { account: a.into(), work: Default::default(), generation, failed: 0, finished: true });
+    // Downloaded since the index was made: read from its source.
+    let fresh = filed(&mut s, "Quote", 2_100, "Our quote, as asked:\nsee inv-2042 below", Some("INV-2043 scan.pdf"), true);
+    // Not downloaded: only its summary.
+    let only_summary = filed(&mut s, "INV-2044 reminder", 2_200, "A reminder", None, false);
+    send(&mut s, None, "Which invoices came?");
+    let (q, _) = question(&mut s);
+    let (q, r) = grep(&mut s, q, json!({"pattern": r"INV-\d+"}));
+    let lines: Vec<&str> = r.content.lines().collect();
+    let at = |id: &MessageKey| lines.iter().position(|l| l.starts_with(&format!("[{}]", name_of(&id.to_id())))).unwrap();
+    assert!(at(&only_summary) < at(&fresh) && at(&fresh) < at(&indexed), "the newest first: {}", r.content);
+    for line in ["  > Subject: INV-2044 reminder", "  > see inv-2042 below", "  > File: INV-2043 scan.pdf", "  > Invoice INV-2041 is attached."] {
+        assert!(lines.contains(&line), "not case-sensitive, each part a line: {line} in {}", r.content);
+    }
+    assert!(!r.content.contains("Thanks for your order"), "only the lines that match");
+    assert!(r.content.contains("had only their summary to look in"), "{}", r.content);
+    // Case-sensitive: the lower-case one isn't found.
+    let (q, r) = grep(&mut s, q, json!({"pattern": r"INV-\d+", "case_sensitive": true, "query": "quote"}));
+    assert!(r.content.contains("INV-2043 scan.pdf") && !r.content.contains("inv-2042"), "{}", r.content);
+    assert!(!r.content.contains("INV-2041"), "only what the query finds: {}", r.content);
+    // Refused: a pattern that can't be read, and one that matches an empty text.
+    let (q, r) = grep(&mut s, q, json!({"pattern": "INV-(\\d+"}));
+    assert!(r.error && r.content.contains("can't be read"), "{}", r.content);
+    let (q, r) = grep(&mut s, q, json!({"pattern": "x*"}));
+    assert!(r.error && r.content.contains("matches an empty text"), "{}", r.content);
+    // A script has each message's lines.
+    scripts_on(&mut s);
+    let source = r#"grep_messages(#{pattern: "INV-\\d+", limit: 1}).messages.map(|m| m.lines)"#;
+    calls(&mut s, q, "", &[("run_script", json!({"script": source}))]);
+    let (_, sent) = question(&mut s);
+    let r = &results(&sent)[0];
+    assert!(r.content.contains("Subject: INV-2044 reminder"), "{}", r.content);
+}
+
+#[test]
+fn grep_stops_at_its_limit_and_says_where_to_go_on_from() {
+    let mut s = ready("assistant-grep-limit");
+    let day = 86_400;
+    let noon = day / 2;
+    filed(&mut s, "Old", 20_000 * day + noon, "code ZX-1", None, true);
+    filed(&mut s, "Newer", 20_002 * day + noon, "code ZX-2", None, true);
+    filed(&mut s, "Newest", 20_004 * day + noon, "code ZX-3", None, true);
+    send(&mut s, None, "Codes?");
+    let (q, _) = question(&mut s);
+    let (q, r) = grep(&mut s, q, json!({"pattern": r"ZX-\d", "limit": 2}));
+    assert!(r.content.contains("ZX-3") && r.content.contains("ZX-2") && !r.content.contains("ZX-1"), "{}", r.content);
+    let next = mailcraft_model::dates::day_string(20_003);
+    assert!(r.content.contains(&format!("before:{next}")), "where to go on from: {}", r.content);
+    let (_, r) = grep(&mut s, q, json!({"pattern": r"ZX-\d", "query": format!("before:{next}")}));
+    assert!(r.content.contains("ZX-1") && r.content.contains("ZX-2") && !r.content.contains("ZX-3"), "{}", r.content);
+    // A grep that reads at most a byte of text looks through one message.
+    let folders = s.scope_folders(SearchScope::All);
+    let re = regex::Regex::new(r"ZX-\d").unwrap();
+    let g = s.grep_aside(&re, "zx", &folders, 50, 1);
+    assert_eq!((g.looked, g.found.len(), g.total), (1, 1, 3));
+    assert_eq!(g.found[0].lines, ["code ZX-3"]);
+}
+
+/// A long line is cut around its match; a message's lines past the first five are counted, not
+/// given; `^` and `$` are a line's start and end.
+#[test]
+fn grep_cuts_long_lines_around_the_match_and_counts_the_lines_past_five() {
+    let mut s = ready("assistant-grep-lines");
+    let long = format!("{} needle {}", "hay ".repeat(500), "straw ".repeat(500));
+    let lines: Vec<String> = (1..=8).map(|n| format!("needle {n}")).collect();
+    filed(&mut s, "Long", 3_000, &format!("{long}\n{}", lines.join("\n")), None, true);
+    send(&mut s, None, "Needles?");
+    let (q, _) = question(&mut s);
+    let (q, r) = grep(&mut s, q, json!({"pattern": "needle", "query": "subject:long"}));
+    let given: Vec<&str> = r.content.lines().filter_map(|l| l.strip_prefix("  > ")).collect();
+    assert_eq!(given.len(), 5, "{}", r.content);
+    let cut = given[0];
+    assert!(cut.starts_with('…') && cut.ends_with('…') && cut.contains("hay needle straw"), "{cut}");
+    assert!(cut.chars().count() <= 242, "{} characters", cut.chars().count());
+    assert_eq!(given[1..], ["needle 1", "needle 2", "needle 3", "needle 4"]);
+    assert!(r.content.contains("(4 more lines match: read_message reads it whole)"), "{}", r.content);
+    // ^ and $ are a line's start and end, as grep reads them: the long line isn't one of these.
+    let (_, r) = grep(&mut s, q, json!({"pattern": r"^needle \d$", "query": "subject:long"}));
+    let given: Vec<&str> = r.content.lines().filter_map(|l| l.strip_prefix("  > ")).collect();
+    assert_eq!(given, ["needle 1", "needle 2", "needle 3", "needle 4", "needle 5"], "{}", r.content);
+    assert!(r.content.contains("(3 more lines match"), "{}", r.content);
+}

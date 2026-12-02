@@ -68,7 +68,7 @@ pub(crate) use changing::{MOVED_IN_MAX, MovedIn};
 #[cfg(test)]
 pub(crate) use opening::source_lines;
 pub use opening::{BodyWork, PreparedBody, SOURCE_SHOWN, SourceView, Toward};
-pub(crate) use searching::FoundAside;
+pub(crate) use searching::{FoundAside, GrepHit, Grepped};
 pub use searching::{
     IndexPass, PersonActivity, PersonFile, PersonLink, PersonMeeting, PersonPeer, PersonThread, SearchProgress, SearchScope, SearchStats, SearchWork,
     ServerSearch, no_answer, suggest,

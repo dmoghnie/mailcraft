@@ -11,7 +11,10 @@ use super::matching::{Index, Recorder, Verdict, classify, from_source};
 use super::run::query_terms;
 use super::*;
 
+mod grep;
 mod ranked;
+
+pub(crate) use grep::{GrepHit, Grepped};
 
 /// The most of messages' sources read to settle what the index can't (not indexed yet, or a
 /// phrase only their text settles), the newest first.

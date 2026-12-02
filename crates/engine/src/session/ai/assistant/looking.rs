@@ -5,6 +5,7 @@
 use std::collections::HashSet;
 
 use mailcraft_model::{EmailAddress, Flag, FolderRole, Job, MessageKey, Summary};
+use regex::RegexBuilder;
 use serde_json::{Value, json};
 
 use super::super::meaning::{NEAREST_MOST, QueryVector, fused};
@@ -12,7 +13,7 @@ use super::context::{MESSAGE_CHARS, cut};
 use super::links::message_name;
 use super::tools::Outcome;
 use super::*;
-use crate::session::AccountState;
+use crate::session::{AccountState, GrepHit, Grepped};
 use crate::{CmdError, Session};
 
 /// The most messages a search gives at once, and when the model doesn't say.
@@ -24,6 +25,11 @@ const READ_CHARS_MOST: usize = 40_000;
 const FOLDERS_MOST: usize = 300;
 /// The longest preview shown for a message found, in characters.
 const PREVIEW_CHARS: usize = 160;
+/// The most text one grep reads, in bytes: then it says where the next goes on from.
+const GREP_BYTES: usize = 64 << 20;
+/// The most a grep's pattern may take, compiled; and of why it can't be read, in characters.
+const PATTERN_SIZE: usize = 1 << 20;
+const PATTERN_ERROR_CHARS: usize = 300;
 
 impl Session {
     /// A message's summary by its key: in the list shown, or in its folder's.
@@ -279,6 +285,95 @@ impl Session {
             out.push(format!("{} more may match: their text isn't downloaded or indexed yet.", found.unchecked));
         }
         Outcome::ran(&what, ids, out.join("\n"), data)
+    }
+
+    /// `grep_messages`: a regular expression looked for in the mail's text, the newest first,
+    /// the lines that match given (`session/searching/aside/grep.rs`).
+    pub(super) fn tool_grep_messages(&mut self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
+        let s = |k: &str| input.get(k).and_then(Value::as_str).map(str::trim).filter(|v| !v.is_empty());
+        let Some(pattern) = input.get("pattern").and_then(Value::as_str).filter(|p| !p.is_empty()) else {
+            return Outcome::failed("Look for a pattern", "`pattern` is needed: a regular expression".into());
+        };
+        let what = format!("Look for “{}”", pattern.chars().take(80).collect::<String>());
+        let case = input.get("case_sensitive").and_then(Value::as_bool).unwrap_or(false);
+        let re =
+            match RegexBuilder::new(pattern).case_insensitive(!case).multi_line(true).size_limit(PATTERN_SIZE).dfa_size_limit(PATTERN_SIZE).build() {
+                Ok(re) => re,
+                Err(e) => {
+                    return Outcome::failed(
+                        &what,
+                        format!("the pattern can't be read: {}", e.to_string().chars().take(PATTERN_ERROR_CHARS).collect::<String>()),
+                    );
+                }
+            };
+        if re.is_match("") {
+            return Outcome::failed(&what, "the pattern matches an empty text, so every line: give it something to find".into());
+        }
+        let most =
+            input.get("limit").and_then(Value::as_u64).map_or(FOUND_AT_FIRST, |n| usize::try_from(n).unwrap_or(FOUND_MOST).clamp(1, FOUND_MOST));
+        let folders = match self.folders_for(profile, s("account"), s("folder")) {
+            Ok(f) => f,
+            Err(why) => return Outcome::failed(&what, why),
+        };
+        let g = self.grep_aside(&re, s("query").unwrap_or_default(), &folders, most, GREP_BYTES);
+        for h in &g.found {
+            chat.holds(&h.m.key.account);
+        }
+        let ids: Vec<String> = g.found.iter().map(|h| h.m.key.to_id()).collect();
+        let messages: Vec<Value> = g
+            .found
+            .iter()
+            .map(|h| {
+                let mut d = self.message_data(&h.m);
+                d["lines"] = json!(h.lines);
+                d["matched"] = json!(h.matched);
+                d
+            })
+            .collect();
+        let data = json!({"messages": messages, "looked": g.looked, "total": g.total, "summariesOnly": g.summaries_only});
+        let mut out: Vec<String> = g.found.iter().map(|h| self.grep_row(h)).collect();
+        out.extend(self.grep_said(&g));
+        Outcome::ran(&what, ids, out.join("\n"), data)
+    }
+
+    /// What a grep says after the messages it found: how many of how many it looked through,
+    /// where the next goes on from when it stopped short, and how many it could only look at
+    /// the summary of.
+    fn grep_said(&self, g: &Grepped) -> Vec<String> {
+        let mut out = vec![match (g.found.len(), g.looked == g.total) {
+            (0, true) => format!("No line matches, in the {} messages looked through.", g.total),
+            (n, true) => format!("{n} messages have lines that match, of the {} looked through.", g.total),
+            (n, false) => {
+                let next =
+                    g.last.as_ref().map(|m| mailcraft_model::dates::day_string(self.clock.local_day(m.when()).saturating_add(1))).unwrap_or_default();
+                format!(
+                    "{n} messages have lines that match, in the newest {} of {}: to look further back, grep again with before:{next} in the query.",
+                    g.looked, g.total
+                )
+            }
+        }];
+        if g.summaries_only > 0 {
+            out.push(format!("{} of them had only their summary to look in: their text isn't downloaded or indexed yet.", g.summaries_only));
+        }
+        out
+    }
+
+    /// A message grep found, as the model reads it: who wrote it, when, about what, where, and
+    /// its lines that match.
+    fn grep_row(&self, h: &GrepHit) -> String {
+        let m = &h.m;
+        let more = h.matched.saturating_sub(h.lines.len());
+        let more = if more > 0 { format!("\n  ({more} more lines match: read_message reads it whole)") } else { String::new() };
+        let lines: Vec<String> = h.lines.iter().map(|l| format!("  > {l}")).collect();
+        format!(
+            "[{}] {} | From: {} | Subject: {} | {}\n{}{more}",
+            message_name(&m.key.to_id()),
+            mailcraft_model::dates::full_time(m.date, &self.clock),
+            m.from,
+            m.subject,
+            self.folder_name(&m.key.account, &m.key.folder),
+            lines.join("\n")
+        )
     }
 
     /// `read_message`: a message whole, as it reads; one not downloaded yet is asked for, and

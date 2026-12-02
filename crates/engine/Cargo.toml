@@ -29,6 +29,9 @@ pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
 sha2 = "0.11"
 # The scripts MailCraft's AI writes and runs (code mode).
 rhai = { workspace = true }
+# The assistant's grep: a regular expression the model writes, matched in time that grows only
+# with the text (no pattern can hang it), its compiled size capped.
+regex = "1.13"
 
 # An organisation's profile (issue #245): Group Policy's registry key, and a macOS configuration
 # profile (a property list).

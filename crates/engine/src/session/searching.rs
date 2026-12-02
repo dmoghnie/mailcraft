@@ -26,7 +26,7 @@ mod run;
 pub mod suggest;
 mod work;
 
-pub(crate) use aside::FoundAside;
+pub(crate) use aside::{FoundAside, GrepHit, Grepped};
 pub use person::{PersonActivity, PersonFile, PersonLink, PersonMeeting, PersonPeer, PersonThread};
 pub use run::{SearchProgress, SearchStats};
 pub use work::SearchWork;

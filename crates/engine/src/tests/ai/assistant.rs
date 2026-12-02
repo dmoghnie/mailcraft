@@ -9,6 +9,7 @@ const STORYBOARD: &str = "Storyboard review on Thursday";
 
 mod again;
 mod automations;
+mod grep;
 mod kept;
 mod kept_scripts;
 mod ledger;
@@ -465,8 +466,10 @@ fn a_fallback_gets_the_chat_fitted_for_its_own_context() {
         let v = json!({"name": name, "api": "openAi", "url": "http://localhost:11434/v1", "model": name, "context": context, "maxTokens": 512, "fallback": fallback});
         s.run("ai.saveProfile", &v).unwrap()["id"].as_str().unwrap().to_string()
     };
-    let small = profile(&mut s, "small", 8192, "");
+    let takes = ledger::with_room(&mut s, 3000);
+    let small = profile(&mut s, "small", u32::try_from(takes).unwrap(), "");
     let big = profile(&mut s, "big", 131_072, &small);
+    let takes = usize::try_from(takes).unwrap();
     s.run("ai.use", &json!({"task": "chat", "profile": big})).unwrap();
     send(&mut s, None, "Read everything");
     for _ in 0..10 {
@@ -475,10 +478,10 @@ fn a_fallback_gets_the_chat_fitted_for_its_own_context() {
     }
     let size = |c: &AiChat| c.turns.iter().map(|t| t.size() / 3 + 1).sum::<usize>();
     let (q, asked) = question(&mut s);
-    assert!(size(&asked) > 8192, "the big model took it all: {}", size(&asked));
+    assert!(size(&asked) > takes, "the big model took it all: {}", size(&asked));
     fail(&mut s, q, "network: connection refused");
     let (q, again) = question(&mut s);
-    assert!(size(&again) < 8192 - 512, "fitted for the small one: {}", size(&again));
+    assert!(size(&again) < takes - 512, "fitted for the small one: {}", size(&again));
     // Too long for the small one at all: not asked.
     fail(&mut s, q, "network: connection refused");
     let c = send(&mut s, None, &"word ".repeat(9000));
@@ -493,20 +496,17 @@ fn a_fallback_gets_the_chat_fitted_for_its_own_context() {
 #[test]
 fn a_long_chat_is_fitted_into_its_models_context() {
     let mut s = ready("assistant-fitted");
-    s.run(
-        "ai.saveProfile",
-        &json!({"id": "p1", "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "m", "context": 8192, "maxTokens": 512}),
-    )
-    .unwrap();
+    // Room for about one listing besides what every question carries.
+    let takes = usize::try_from(ledger::context_with_room(&mut s, 3000)).unwrap();
     send(&mut s, None, "Read everything");
-    // Every message listed, again and again: more than 8192 tokens in all.
+    // Every message listed, again and again: more than it takes in all.
     for _ in 0..6 {
         let (q, _) = question(&mut s);
         calls(&mut s, q, "", &[("find_messages", json!({"limit": 50}))]);
     }
     let (listed, asked) = question(&mut s);
     let size: usize = asked.turns.iter().map(|t| t.size() / 3 + 1).sum();
-    assert!(size < 8192 - 512, "{size}");
+    assert!(size < takes - 512, "{size}");
     let cut = asked.turns.iter().any(|t| t.results.iter().any(|r| r.content.starts_with("[Left out for room")));
     assert!(cut || asked.system.contains("left out for room"), "something gave way: {} turns", asked.turns.len());
     let all: usize = 13;
@@ -532,7 +532,7 @@ fn a_long_chat_is_fitted_into_its_models_context() {
     calls(&mut s, q, "", &[("find_messages", json!({"limit": 50}))]);
     let (_, asked) = question(&mut s);
     let size: usize = asked.turns.iter().map(|t| t.size() / 3 + 1).sum();
-    assert!(size < 8192 - 512, "{size}");
+    assert!(size < takes - 512, "{size}");
     let given = &asked.turns.last().unwrap().results[0].content;
     assert!(given.contains("[… cut here: ") && given.contains(STORYBOARD), "{given}");
     // The person's own words too long: said so.

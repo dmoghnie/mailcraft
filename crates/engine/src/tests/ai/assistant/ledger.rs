@@ -17,17 +17,30 @@ fn context(s: &mut Session, context: u64) {
     s.run("ai.saveProfile", &v).unwrap();
 }
 
-/// The profile set to take in `room` tokens of a chat's turns besides what every question
-/// carries (the system and the tools, as a first question's estimate measures them), its answer
-/// (512) and the room always kept (1024): so a test of fitting doesn't depend on how long the
-/// tools' descriptions are.
-fn context_with_room(s: &mut Session, room: u64) {
+/// What every question carries, in tokens: the system and the tools, as a first question's
+/// estimate measures them (a chat of its own, asked of the profile [`context`] sets, taking in
+/// all of it, and answered).
+pub(super) fn carried(s: &mut Session) -> u64 {
     context(s, 1_000_000);
     let c = send(s, None, "Hi");
     let (q, _) = question(s);
     answer_counted(s, q, "Hi.", 1);
-    let carried = chat(s, &c)["chat"]["counted"]["estimated"].as_u64().unwrap();
-    context(s, carried + 512 + 1024 + room);
+    chat(s, &c)["chat"]["counted"]["estimated"].as_u64().unwrap()
+}
+
+/// What takes in `room` tokens of a chat's turns besides what every question carries
+/// ([`carried`]), its answer (512) and the room always kept (1024): so a test of fitting
+/// doesn't depend on how long the tools' descriptions are.
+pub(super) fn with_room(s: &mut Session, room: u64) -> u64 {
+    carried(s) + 512 + 1024 + room
+}
+
+/// The profile [`context`] sets, taking in `room` tokens of a chat's turns ([`with_room`]): what
+/// it takes in all told.
+pub(super) fn context_with_room(s: &mut Session, room: u64) -> u64 {
+    let all = with_room(s, room);
+    context(s, all);
+    all
 }
 
 /// The start of a chat left out for room, the model is told what it held: what the person

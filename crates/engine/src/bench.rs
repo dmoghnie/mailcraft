@@ -29,6 +29,7 @@ use crate::sample::big;
 use crate::store::Store;
 
 mod files;
+mod grep;
 mod memory;
 mod moving;
 mod queries;

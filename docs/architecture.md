@@ -168,7 +168,11 @@ and `cargo xtask sizes` enforces them.
   the best 200 weighed again by the index's kept text, how often each word is in it against its
   length), the rest of the query filtering with the window's matching (`aside.rs`: over the
   summaries, each account's index and the sources downloaded), without its list, selection or
-  search. A query with no plain words lists the newest first. A change is a proposal: made only once the person approves it, checked
+  search. A query with no plain words lists the newest first. `grep_messages` goes through
+  `grep_aside` (`aside/grep.rs`): a regular expression (the `regex` crate, whose time grows only
+  with the text, its compiled size capped) over each message's subject, people, kept text and
+  files' names (the source, read as the index reads it, for one not indexed yet), the newest
+  first, at most 64 MB of text a call, saying where the next goes on from (`before:`). A change is a proposal: made only once the person approves it, checked
   again then, on the messages it names (never the selection), and undone with Undo; a message it
   writes opens to be sent. One proposed beside a find or a read is put off (`RunState::PutOff`,
   no card), for the model to propose again with the rest, so a request's changes are approved

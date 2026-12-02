@@ -254,6 +254,7 @@ fn tool_title(tool: &str) -> &str {
     match tool {
         "list_folders" => tl!("Looked at the folders"),
         "find_messages" => tl!("Searched the mail"),
+        "grep_messages" => tl!("Searched the mail's text"),
         "read_message" => tl!("Read a message"),
         "find_events" => tl!("Searched the calendar"),
         "find_people" => tl!("Searched the contacts"),
@@ -283,7 +284,7 @@ fn tool_title(tool: &str) -> &str {
 fn tool_icon(tool: &str) -> Icon {
     match tool {
         "list_folders" => Icon::Folder,
-        "find_messages" | FIND_TOOLS => Icon::Search,
+        "find_messages" | "grep_messages" | FIND_TOOLS => Icon::Search,
         "read_message" | "selected_messages" => Icon::Read,
         "find_events" | "add_event" | "change_event" => Icon::Calendar,
         "find_people" | "add_person" | "change_person" => Icon::People,

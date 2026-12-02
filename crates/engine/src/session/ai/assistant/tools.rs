@@ -59,6 +59,17 @@ pub(super) fn tools() -> Vec<AiTool> {
                 "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "How many to give at most, the best first (the newest first with no plain words; 20 when not said)"}}}),
         ),
         tool(
+            "grep_messages",
+            "Look for a regular expression in the mail, as grep does: in each message's subject, sender and recipients, text and files' names, the newest first. Gives each message with lines that match, and those lines. For what words can't find: part of a word, a number or a code (INV-\\d+), spellings (colou?r), words near each other (budget.{0,40}approved).",
+            json!({"type": "object", "properties": {
+                "pattern": {"type": "string", "description": "A regular expression (Rust's syntax: no look-around or back-references; ^ and $ are a line's start and end), not case-sensitive unless case_sensitive"},
+                "query": {"type": "string", "description": "Only the messages this search finds, as in MailCraft's search box (every word in each), e.g. `from:anna received:this year`"},
+                "account": {"type": "string", "description": "Only this account's mail (its id)"},
+                "folder": {"type": "string", "description": "Only this folder: its path, its name, or its role (inbox, sent, drafts, archive, junk, trash)"},
+                "case_sensitive": {"type": "boolean"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "How many messages to give at most, the newest first (20 when not said)"}}, "required": ["pattern"]}),
+        ),
+        tool(
             "read_message",
             "Read a message whole: who wrote it to whom and when, its text, and its files' names.",
             json!({"type": "object", "properties": {"id": {"type": "string"}, "max_chars": {"type": "integer", "minimum": 500, "maximum": 40000}}, "required": ["id"]}),
@@ -205,7 +216,15 @@ pub(super) fn tools() -> Vec<AiTool> {
 pub(super) fn reads(tool: &str) -> bool {
     matches!(
         tool,
-        "list_folders" | "find_messages" | "read_message" | "find_events" | "find_people" | "find_tasks" | "find_notes" | "selected_messages"
+        "list_folders"
+            | "find_messages"
+            | "grep_messages"
+            | "read_message"
+            | "find_events"
+            | "find_people"
+            | "find_tasks"
+            | "find_notes"
+            | "selected_messages"
     )
 }
 
@@ -220,6 +239,7 @@ impl Session {
         match call.name.as_str() {
             "list_folders" => self.tool_list_folders(chat, profile, &input),
             "find_messages" => self.tool_find_messages(chat, profile, &input),
+            "grep_messages" => self.tool_grep_messages(chat, profile, &input),
             "read_message" => self.tool_read_message(chat, profile, &input),
             "find_events" => self.tool_find_events(chat, profile, &input),
             "find_people" => self.tool_find_people(chat, profile, &input),
