@@ -6,6 +6,9 @@ use crate::SendBlock;
 
 use super::*;
 
+mod send_again;
+mod undo_send;
+
 /// A session with an Outlook data file open, its Inbox and Sent Items in, and no other account.
 fn data_file_session(name: &str) -> (Session, String) {
     let mut s = Session::open(Some(temp(name)), mailcraft_model::dates::Clock::new(NOW, 0));
