@@ -3,7 +3,8 @@
 //! changes: its light or dark preference (`color-scheme`: winit's X11 window has no theme, its
 //! Wayland one only the one MailCraft sets), as figcraft does it, and whether to keep motion down
 //! (`reduced-motion`; through a portal before 1.21, which lacks it, GNOME's own
-//! `enable-animations`). Elsewhere winit reports the theme, `desktop/motion.rs` asks the system
+//! `enable-animations`, or KDE's `AnimationDurationFactor`, which KDE's portal gives and Plasma's
+//! "Animation speed: Instant" sets to 0). Elsewhere winit reports the theme, `desktop/motion.rs` asks the system
 //! for the motion, and this is never started.
 
 use std::sync::Arc;
@@ -80,6 +81,17 @@ fn motion_from_gnome(on: bool) -> u8 {
     if on { MOVES } else { STILL }
 }
 
+/// KDE's `AnimationDurationFactor` (its portal gives it as text, "0" when animations are
+/// instant): 0 asks for less motion; one that isn't a number says nothing.
+#[cfg(any(test, all(unix, not(target_os = "macos"))))]
+fn motion_from_kde(factor: Option<f64>) -> u8 {
+    match factor {
+        Some(f) if f.is_finite() && f <= 0.0 => STILL,
+        Some(f) if f.is_finite() => MOVES,
+        _ => UNKNOWN,
+    }
+}
+
 #[cfg(all(unix, not(target_os = "macos")))]
 fn watch(look: &SystemLook, wake: &dyn Fn()) {
     use zbus::zvariant::Value;
@@ -87,6 +99,8 @@ fn watch(look: &SystemLook, wake: &dyn Fn()) {
     const SETTINGS: &str = "org.freedesktop.portal.Settings";
     const APPEARANCE: &str = "org.freedesktop.appearance";
     const GNOME: &str = "org.gnome.desktop.interface";
+    const KDE: &str = "org.kde.kdeglobals.KDE";
+    const KDE_SPEED: &str = "AnimationDurationFactor";
     // `Read` (portals before 1.17, which lack `ReadOne`) wraps the value in one more variant.
     fn inner<'v, 'a>(v: &'v Value<'a>) -> &'v Value<'a> {
         match v {
@@ -103,6 +117,13 @@ fn watch(look: &SystemLook, wake: &dyn Fn()) {
     let gnome = |v: &Value| match inner(v) {
         Value::Bool(on) => motion_from_gnome(*on),
         _ => UNKNOWN,
+    };
+    let kde = |v: &Value| {
+        motion_from_kde(match inner(v) {
+            Value::Str(text) => text.as_str().trim().parse().ok(),
+            Value::F64(f) => Some(*f),
+            _ => None,
+        })
     };
     let store = |to: &AtomicU8, new: u8| {
         if to.swap(new, Ordering::Relaxed) != new {
@@ -130,9 +151,11 @@ fn watch(look: &SystemLook, wake: &dyn Fn()) {
             zbus::MatchRule::builder().msg_type(zbus::message::Type::Signal).sender(PORTAL)?.interface(SETTINGS)?.member("SettingChanged")?.build();
         zbus::blocking::MessageIterator::for_match_rule(rule, &conn, Some(8))
     };
-    // GNOME's switch is followed only where the portal hasn't `reduced-motion`: where it has,
-    // that is the desktop's answer.
+    // GNOME's and KDE's own settings are followed only where the portal hasn't `reduced-motion`:
+    // where it has, that is the desktop's answer. KDE's is asked before GNOME's: only KDE's portal
+    // has it, and on KDE the GTK portal answers for GNOME's with its default (animations on).
     let portal_motion = std::cell::Cell::new(false);
+    let kde_motion = std::cell::Cell::new(false);
     let changes = subscribe_then_read(subscribe, || {
         match read(APPEARANCE, "color-scheme", &scheme) {
             Ok(v) => store(&look.dark, v),
@@ -140,6 +163,11 @@ fn watch(look: &SystemLook, wake: &dyn Fn()) {
         }
         let asked = read(APPEARANCE, "reduced-motion", &motion);
         portal_motion.set(asked.is_ok());
+        let asked = asked.or_else(|_| {
+            let k = read(KDE, KDE_SPEED, &kde);
+            kde_motion.set(k.is_ok());
+            k
+        });
         match asked.or_else(|_| read(GNOME, "enable-animations", &gnome)) {
             Ok(v) => store(&look.motion, v),
             Err(e) => log::info!("reduced motion: can't read the desktop's setting: {e}"),
@@ -156,7 +184,11 @@ fn watch(look: &SystemLook, wake: &dyn Fn()) {
                     portal_motion.set(true);
                     store(&look.motion, motion(&value));
                 }
-                (GNOME, "enable-animations") if !portal_motion.get() => store(&look.motion, gnome(&value)),
+                (GNOME, "enable-animations") if !portal_motion.get() && !kde_motion.get() => store(&look.motion, gnome(&value)),
+                (KDE, KDE_SPEED) if !portal_motion.get() => {
+                    kde_motion.set(true);
+                    store(&look.motion, kde(&value));
+                }
                 _ => {}
             }
         }
@@ -207,6 +239,20 @@ mod tests {
         }
     }
 
+    /// KDE's animation speed: instant (0) asks for less motion; any other speed doesn't, and
+    /// what isn't a number says nothing.
+    #[test]
+    fn kdes_animation_speed() {
+        let s = SystemLook::default();
+        for (factor, want) in
+            [(Some(0.0), STILL), (Some(-1.0), STILL), (Some(0.5), MOVES), (Some(1.0), MOVES), (Some(f64::NAN), UNKNOWN), (None, UNKNOWN)]
+        {
+            assert_eq!(motion_from_kde(factor), want, "{factor:?}");
+        }
+        s.motion.store(motion_from_kde(Some(0.0)), Ordering::Relaxed);
+        assert!(s.reduced_motion());
+    }
+
     /// The desktop switches to dark while MailCraft reads it as light: the switch comes as a
     /// change, so dark is where it ends.
     #[test]
@@ -230,16 +276,20 @@ mod tests {
         assert_eq!(s.dark(), Some(true));
     }
 
-    /// Against a desktop portal on a real session bus, run by hand (`MAILCRAFT_PORTAL=1`, with
+    /// Against a desktop portal on a real session bus, run by hand (`MAILCRAFT_PORTAL=1`, or
+    /// `=motion` for the motion alone; with
     /// one that says dark and less motion, then changes to light and motion): read at once, the
     /// changes followed and the window woken for them.
     #[test]
     #[ignore = "needs a desktop portal on a session bus: MAILCRAFT_PORTAL=1"]
     fn follows_a_desktop_portal() {
-        if std::env::var_os("MAILCRAFT_PORTAL").is_none() {
+        let Some(which) = std::env::var_os("MAILCRAFT_PORTAL") else {
             eprintln!("MAILCRAFT_PORTAL isn't set: skipped");
             return;
-        }
+        };
+        // `motion`: the motion alone, for a portal whose theme can't be set without a desktop
+        // (KDE's takes it from Qt's palette).
+        let motion_only = which == "motion";
         let s = SystemLook::default();
         let (woken, wakes) = std::sync::mpsc::channel();
         s.follow(move || {
@@ -247,7 +297,8 @@ mod tests {
         });
         let until = |want: (Option<bool>, bool)| {
             let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
-            while (s.dark(), s.reduced_motion()) != want {
+            let now = || (if motion_only { want.0 } else { s.dark() }, s.reduced_motion());
+            while now() != want {
                 assert!(std::time::Instant::now() < end, "never {want:?}, still {:?}", (s.dark(), s.reduced_motion()));
                 let _ = wakes.recv_timeout(std::time::Duration::from_millis(100));
             }
