@@ -3,9 +3,7 @@
 use super::*;
 
 mod attachments;
-mod conversation_cards;
-mod conversation_sent;
-mod links;
+mod conversation;
 mod mail_view;
 mod notes;
 mod notices;
@@ -13,11 +11,9 @@ mod notified;
 mod people;
 mod person;
 mod pinned_header;
-mod plain_text;
 mod printing;
 mod reactions;
 mod read_wait;
-mod search_marks;
 mod send_again;
 
 #[test]
@@ -712,7 +708,7 @@ fn ctrl_a_in_the_search_box_after_a_long_message_does_not_copy_it_whole() {
     assert!(got.len() < text.len(), "{} of {}", got.len(), text.len());
 }
 
-mod text_selection;
+mod text;
 mod unsubscribe;
 
 /// Issue #109: in the dark theme, messages can be shown on a light background, with the colours
