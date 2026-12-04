@@ -883,8 +883,7 @@ impl crate::Services for Ticking {
 mod access;
 mod accounts;
 mod activity;
-mod agents;
-mod assistant;
+mod ai;
 mod calendar;
 mod commands;
 mod organisation;
