@@ -6,6 +6,11 @@
 
 use super::*;
 
+mod outbox;
+mod send_again;
+mod undo_send;
+pub use undo_send::{UNDO_SEND_MAX, UndoHold};
+
 /// Why mail can't be sent from an account.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SendBlock {

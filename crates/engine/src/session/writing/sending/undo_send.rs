@@ -23,14 +23,14 @@ pub struct UndoHold {
 impl Session {
     /// When a message sent now goes, held for Undo Send; `None` when it isn't held: Undo Send
     /// off, an account with no server (the sample's), or one held already by Delay Delivery.
-    pub(super) fn undo_hold_until(&self, c: &Compose, local: bool) -> Option<i64> {
+    pub(crate) fn undo_hold_until(&self, c: &Compose, local: bool) -> Option<i64> {
         let secs = self.prefs.undo_send_secs.min(UNDO_SEND_MAX);
         let delayed = c.send_after.is_some_and(|at| at > self.clock.now);
         (secs > 0 && !local && !delayed).then(|| self.clock.now.saturating_add(i64::from(secs)))
     }
 
     /// Keep `c` as it was written, to be undone until `until`.
-    pub(super) fn hold_for_undo(&mut self, c: &Compose, until: i64) {
+    pub(crate) fn hold_for_undo(&mut self, c: &Compose, until: i64) {
         if self.undo_holds.len() >= HOLDS_MAX {
             self.undo_holds.remove(0);
         }
