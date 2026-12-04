@@ -83,7 +83,7 @@ fn room(ui: &mut Ui, t: &Tokens, need: u64, free: u64, short: bool) {
     say(ui, tf!("Free there: {free}", free = widgets::human_bytes(free)), t.dim);
 }
 
-pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &mut Vec<Action>) -> bool {
+pub(crate) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &mut Vec<Action>) -> bool {
     match d {
         Dialog::OpenDataFile { path } => open_data_file(ui, path, s, t, acts),
         Dialog::StopImport { account, file } => {

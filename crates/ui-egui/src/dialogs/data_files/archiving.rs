@@ -155,7 +155,7 @@ impl FolderArchiveForm {
     }
 }
 
-pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &mut Vec<Action>) -> bool {
+pub(crate) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &mut Vec<Action>) -> bool {
     match d {
         Dialog::Archive(f) => archive(ui, f, s, t, acts),
         Dialog::AutoArchive(f) => auto_archive(ui, f, t, acts),
@@ -165,7 +165,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
 }
 
 /// An age and what's done with old mail: the default settings, or a folder's own.
-pub(super) fn rule_fields(ui: &mut Ui, r: &mut AgeForm, id: &str, acts: &mut Vec<Action>) {
+pub(crate) fn rule_fields(ui: &mut Ui, r: &mut AgeForm, id: &str, acts: &mut Vec<Action>) {
     let unit = |u: AgeUnit| match u {
         AgeUnit::Days => crate::i18n::tc("interval", "days"),
         AgeUnit::Weeks => crate::i18n::tc("interval", "weeks"),

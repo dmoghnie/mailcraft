@@ -24,7 +24,7 @@ pub struct RestoreForm {
     pub error: Option<String>,
 }
 
-pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, t: &Tokens, acts: &mut Vec<Action>) -> bool {
+pub(crate) fn draw(ui: &mut Ui, d: &mut Dialog, t: &Tokens, acts: &mut Vec<Action>) -> bool {
     match d {
         Dialog::Backup(f) => {
             ui.set_width(crate::sizes::DIALOG_M);
