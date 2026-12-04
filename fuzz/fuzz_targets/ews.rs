@@ -16,13 +16,25 @@ use mailcraft_net::ews;
 /// What a rule does, in an order of its own (the server's order may be any), and whether all its
 /// conditions must match.
 fn doing(r: &mailcraft_model::organize::Rule) -> (Vec<String>, bool, Vec<String>, bool) {
-    let mut c: Vec<String> = r.conditions.iter().map(|c| format!("{c:?}")).collect();
+    let tests = r.filter.tests();
+    let any = matches!(&r.filter, Condition::Any { of } if of.len() > 1);
+    let mut c: Vec<String> = tests.iter().map(|c| format!("{c:?}")).collect();
     let mut a: Vec<String> = r.actions.iter().map(|a| format!("{a:?}")).collect();
     c.sort();
     c.dedup();
     a.sort();
     a.dedup();
-    (c, r.match_all || r.conditions.len() < 2, a, r.stop)
+    (c, !any, a, r.stop)
+}
+
+/// The first of a rule's tests that holds text, however its tests combine.
+fn first_text(c: &mut Condition) -> Option<&mut Condition> {
+    match c {
+        Condition::All { of } | Condition::Any { of } => of.iter_mut().find_map(first_text),
+        Condition::Not { of } => first_text(of),
+        Condition::From { .. } | Condition::To { .. } | Condition::Subject { .. } | Condition::AnyText { .. } | Condition::Preview { .. } => Some(c),
+        _ => None,
+    }
 }
 
 fuzz_target!(|data: &[u8]| {
@@ -65,12 +77,12 @@ fuzz_target!(|data: &[u8]| {
         assert_eq!(doing(back), doing(rule), "{written}");
         // Its first text changed here, written over the rule as it was read.
         let mut changed = rule.clone();
-        let Some(first) = changed.conditions.iter_mut().find(|c| !matches!(c, Condition::HasAttachment)) else { continue };
-        *first = match first {
-            Condition::From(_) => Condition::From("new@fuzz.example".into()),
-            Condition::To(_) => Condition::To("new@fuzz.example".into()),
-            _ => Condition::Subject("new".into()),
-        };
+        let Some(first) = first_text(&mut changed.filter) else { continue };
+        match first {
+            Condition::From { value, .. } | Condition::To { value, .. } => *value = "new@fuzz.example".into(),
+            Condition::Subject { value, .. } | Condition::AnyText { value, .. } | Condition::Preview { value, .. } => *value = "new".into(),
+            _ => continue,
+        }
         let written = ews::rule_written_over(r, &changed).expect("a rule read, its text changed, is written");
         let again = format!(
             "<GetInboxRulesResponse ResponseClass=\"Success\"><InboxRules><Rule><RuleId>x</RuleId><IsEnabled>true</IsEnabled>{written}</Rule></InboxRules></GetInboxRulesResponse>"
