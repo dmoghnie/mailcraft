@@ -240,7 +240,7 @@ fn open_card(
                 return;
             }
             attachments_strip(s, st, ui, &o, formatted, acts);
-            message_text(s, st, ui, &o, formatted, true, acts);
+            message_text(s, st, ui, &o, formatted, None, acts);
             if quote.is_some() {
                 ui.add_space(6.0);
                 let label = if shown { tl!("Hide quoted text") } else { tl!("Show quoted text") };

@@ -199,6 +199,12 @@ pub struct AccountConfig {
     /// additional mailboxes"); those the server maps to it open by themselves.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shared_mailboxes: Vec<String>,
+    /// The folder its IMAP server keeps the others in (issue #353, Outlook's Root folder path):
+    /// `INBOX` on cPanel's and Courier's servers, whose Sent is `INBOX.Sent`. The folders under
+    /// it are shown at the top, beside the Inbox, and a new top folder goes in it. `None`: INBOX
+    /// when every folder is under it ([`crate::inbox_root`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub root_folder: Option<String>,
     /// Online only (issue #4): none of the account's mail is kept on this computer. Its folders,
     /// messages, changes waiting for the server and Outbox are held in memory while MailCraft
     /// runs, and a message is downloaded when it's opened. Not for POP, whose mail has no other
@@ -275,6 +281,8 @@ impl AccountConfig {
             identities: _,
             details: _,
             org_signature: _,
+            // Where its folders are shown, and new ones made: the folders listed are the same.
+            root_folder: _,
             email,
             username,
             imap,
@@ -414,6 +422,16 @@ pub const GOOGLE_APP_PASSWORDS: &str = "https://myaccount.google.com/apppassword
 /// Said in place of Google's English text, so it can be translated.
 pub const GOOGLE_APP_PASSWORD_NEEDED: &str = "Google doesn't let mail apps sign in with your Google password while 2-Step Verification is on. Make an app password at https://myaccount.google.com/apppasswords and enter it here instead.";
 
+/// Why a shared mailbox added to an Exchange or Microsoft 365 account didn't open, said in
+/// Account settings in these words so it can be translated: nothing of it came back.
+pub const SHARED_MAILBOX_EMPTY: &str = "none of its folders could be opened: ask for Full Access to it";
+/// … Exchange refused it for want of rights (`ErrorAccessDenied`).
+pub const SHARED_MAILBOX_DENIED: &str = "you don't have access to it: ask for Full Access to it";
+/// … Microsoft 365 refused it: the sign-in may not have approved reading other people's
+/// mailboxes, or there's no Full Access on it.
+pub const SHARED_MAILBOX_REFUSED: &str =
+    "Microsoft refuses this mailbox: sign in again to approve reading the mailboxes you have access to, or ask for Full Access on it";
+
 /// Google's refusal of an account's own password where an app password is needed: IMAP's
 /// `[ALERT] Application-specific password required: https://support.google.com/…`, SMTP's
 /// `534-5.7.9 Application-specific password required.`
@@ -489,6 +507,23 @@ impl AccountConfig {
     /// (nothing to sync or send), so only what concerns calendars and contacts has a server.
     pub fn is_calendar_only(&self) -> bool {
         self.is_local() && self.dav.as_ref().is_some_and(|d| !d.caldav.trim().is_empty() || !d.carddav.trim().is_empty())
+    }
+
+    /// Whether `other` is this account added again: the same address, and both with mail, or
+    /// both calendars and contacts only at the same server. An Apple ID may be the address of a
+    /// mail account here already (issue #366): its iCloud calendars are another account.
+    pub fn is_same_account(&self, other: &AccountConfig) -> bool {
+        if !self.email.trim().eq_ignore_ascii_case(other.email.trim()) {
+            return false;
+        }
+        let server = |c: &AccountConfig| {
+            c.dav.as_ref().map(|d| (d.caldav.trim().trim_end_matches('/').to_lowercase(), d.carddav.trim().trim_end_matches('/').to_lowercase()))
+        };
+        match (self.is_calendar_only(), other.is_calendar_only()) {
+            (false, false) => true,
+            (true, true) => server(self) == server(other),
+            _ => false,
+        }
     }
 
     /// Whether it has a server to connect to: its mail's, or a calendar-only account's.

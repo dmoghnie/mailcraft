@@ -18,6 +18,7 @@ pub(crate) mod organisation;
 pub(crate) mod start;
 pub(crate) mod state_writer;
 pub(crate) mod tray;
+pub(crate) mod ui_font;
 pub(super) mod video;
 pub(crate) mod video_frames;
 pub(crate) mod window_frame;
@@ -56,6 +57,8 @@ pub(crate) struct Desktop {
     pub(crate) look: appearance::SystemLook,
     /// Whether the system asks for less motion (`motion.rs`).
     pub(crate) motion: motion::SystemMotion,
+    /// The text size and interface font the system asks for (`text_size.rs`, issue #306).
+    pub(crate) text: text_size::SystemText,
     /// The folder of the last file picked or saved: the next file dialog opens there (attaching
     /// several files from one folder, saving attachments beside each other), as figcraft's do.
     pub(crate) last_dir: Option<PathBuf>,
@@ -109,6 +112,11 @@ impl Desktop {
     }
 }
 
+/// A file dialog's title or kind of file, in the window's language (issue #292).
+fn words(english: &str) -> String {
+    mailcraft_ui_egui::i18n::file_dialog_word(english)
+}
+
 impl Services for Desktop {
     fn own_title_bar(&self) -> bool {
         self.own_title_bar
@@ -145,33 +153,36 @@ impl Services for Desktop {
     fn reduce_motion(&self) -> bool {
         self.motion.reduced() || self.look.reduced_motion()
     }
+    fn text_scale(&self) -> f32 {
+        #[cfg(windows)]
+        self.text.read_windows();
+        self.text.scale()
+    }
+    fn take_ui_font(&mut self) -> Option<mailcraft_ui_egui::theme::UiFont> {
+        self.text.take_font()
+    }
     fn pick_files(&mut self) -> Vec<PathBuf> {
-        let files = Self::modal(|| self.dialog("Attach files").pick_files()).unwrap_or_default();
+        let files = Self::modal(|| self.dialog(&words("Attach files")).pick_files()).unwrap_or_default();
         self.used(files.first(), false);
         files
     }
     fn save_path(&mut self, suggested: &str) -> Option<PathBuf> {
-        let mut d = self.dialog("Save as").set_file_name(suggested);
+        let mut d = self.dialog(&words("Save as")).set_file_name(suggested);
         // Save as type: the suggested name's kind first, so the system keeps its extension.
         if let Some((_, ext)) = suggested.rsplit_once('.').filter(|(_, e)| !e.is_empty() && e.len() <= 8) {
-            let kind = match ext.to_ascii_lowercase().as_str() {
-                "pst" => "Outlook data file".to_string(),
-                "eml" => "Email message".to_string(),
-                "pdf" => "PDF document".to_string(),
-                "ics" => "Calendar".to_string(),
-                "vcf" => "Contact card".to_string(),
-                "txt" => "Text".to_string(),
-                "json" => "MailCraft rules".to_string(),
-                "html" | "htm" => "Web page".to_string(),
-                e => format!("{} file", e.to_ascii_uppercase()),
-            };
-            d = d.add_filter(kind, &[ext]).add_filter("All files", &["*"]);
+            d = d.add_filter(mailcraft_ui_egui::i18n::file_kind(ext), &[ext]).add_filter(words("All files"), &["*"]);
         }
         let saved = Self::modal(|| d.save_file());
         self.used(saved, false)
     }
     fn open_path(&mut self, path: &Path) -> Result<(), String> {
         shell_open(path.as_os_str())
+    }
+    fn paper(&mut self) -> Option<mailcraft_engine::Paper> {
+        Some(crate::platform::paper::paper())
+    }
+    fn print_pdf(&mut self, path: &Path, title: &str, quick: bool) -> Result<mailcraft_ui_egui::Printed, String> {
+        crate::platform::printing::print_pdf(path, title, quick, shell_open)
     }
     fn update_state(&mut self) -> mailcraft_ui_egui::UpdateState {
         self.updater.as_ref().map(self_update::Updater::state).unwrap_or_default()
@@ -186,6 +197,12 @@ impl Services for Desktop {
         if let Some(u) = &self.updater {
             u.keep_for_later();
         }
+    }
+    fn update_now(&mut self) -> bool {
+        self.updater.as_ref().inspect(|u| u.update_now()).is_some()
+    }
+    fn update_failed(&mut self) -> Option<String> {
+        self.updater.as_ref().and_then(self_update::Updater::take_failed)
     }
     fn data_folder(&self) -> Option<(PathBuf, bool)> {
         self.data.clone().map(|d| (d, self.base.is_some()))
@@ -293,27 +310,8 @@ impl Services for Desktop {
         }
         fonts::first_readable(candidates)
     }
-    fn rtl_font(&mut self) -> Option<Vec<u8>> {
-        // Fonts with both Arabic and Hebrew first.
-        let candidates: Vec<PathBuf> = if cfg!(target_os = "windows") {
-            let fonts = windows_fonts_dir();
-            vec![fonts.join("tahoma.ttf"), fonts.join("arial.ttf")]
-        } else if cfg!(target_os = "macos") {
-            ["/System/Library/Fonts/Supplemental/Arial.ttf", "/Library/Fonts/Arial.ttf", "/System/Library/Fonts/Supplemental/Tahoma.ttf"]
-                .map(PathBuf::from)
-                .into()
-        } else {
-            [
-                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-                "/usr/share/fonts/dejavu/DejaVuSans.ttf",
-                "/usr/share/fonts/TTF/DejaVuSans.ttf",
-                "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
-                "/usr/share/fonts/noto/NotoSansArabic-Regular.ttf",
-            ]
-            .map(PathBuf::from)
-            .into()
-        };
-        fonts::first_readable(candidates.into_iter().map(|p| (p, 0))).map(|(bytes, _)| bytes)
+    fn rtl_font(&mut self) -> Option<mailcraft_ui_egui::theme::RtlFont> {
+        ui_font::rtl_font()
     }
     fn keeps_running(&self) -> Option<mailcraft_ui_egui::KeptOnClose> {
         tray::offered()
@@ -346,37 +344,48 @@ impl Services for Desktop {
         self.lanes.tend();
     }
     fn pick_folder(&mut self) -> Option<PathBuf> {
-        let folder = Self::modal(|| self.dialog("Save attachments to").pick_folder());
+        let folder = Self::modal(|| self.dialog(&words("Save attachments to")).pick_folder());
         self.used(folder, true)
     }
     fn pick_certificate(&mut self) -> Option<PathBuf> {
         let file = Self::modal(|| {
-            self.dialog("Import certificate").add_filter("Certificate with its key", &["p12", "pfx"]).add_filter("All files", &["*"]).pick_file()
+            self.dialog(&words("Import certificate"))
+                .add_filter(words("Certificate with its key"), &["p12", "pfx"])
+                .add_filter(words("All files"), &["*"])
+                .pick_file()
         });
         self.used(file, false)
     }
     fn pick_server_certificate(&mut self) -> Option<PathBuf> {
         let file = Self::modal(|| {
-            self.dialog("Trust a certificate file")
-                .add_filter("Certificate", &["pem", "crt", "cer", "der"])
-                .add_filter("All files", &["*"])
+            self.dialog(&words("Trust a certificate file"))
+                .add_filter(words("Certificate"), &["pem", "crt", "cer", "der"])
+                .add_filter(words("All files"), &["*"])
                 .pick_file()
         });
         self.used(file, false)
     }
     fn pick_pgp_key(&mut self) -> Option<PathBuf> {
         let file = Self::modal(|| {
-            self.dialog("Import OpenPGP key").add_filter("OpenPGP key", &["asc", "gpg", "key", "pgp"]).add_filter("All files", &["*"]).pick_file()
+            self.dialog(&words("Import OpenPGP key"))
+                .add_filter(words("OpenPGP key"), &["asc", "gpg", "key", "pgp"])
+                .add_filter(words("All files"), &["*"])
+                .pick_file()
         });
         self.used(file, false)
     }
     fn pick_rules_file(&mut self) -> Option<PathBuf> {
-        let file = Self::modal(|| self.dialog("Import rules").add_filter("MailCraft rules", &["json"]).add_filter("All files", &["*"]).pick_file());
+        let file = Self::modal(|| {
+            self.dialog(&words("Import rules")).add_filter(words("MailCraft rules"), &["json"]).add_filter(words("All files"), &["*"]).pick_file()
+        });
         self.used(file, false)
     }
     fn pick_categories_file(&mut self) -> Option<PathBuf> {
         let file = Self::modal(|| {
-            self.dialog("Import categories").add_filter("MailCraft categories", &["json"]).add_filter("All files", &["*"]).pick_file()
+            self.dialog(&words("Import categories"))
+                .add_filter(words("MailCraft categories"), &["json"])
+                .add_filter(words("All files"), &["*"])
+                .pick_file()
         });
         self.used(file, false)
     }
@@ -387,22 +396,25 @@ impl Services for Desktop {
             d = d.set_directory(dir);
         }
         Self::modal(|| {
-            d.set_title("Open data file")
-                .add_filter("Data files", &["pst", "mailcraft"])
-                .add_filter("Outlook data files", &["pst"])
-                .add_filter("MailCraft data files", &["mailcraft"])
+            d.set_title(words("Open data file"))
+                .add_filter(words("Data files"), &["pst", "mailcraft"])
+                .add_filter(words("Outlook data files"), &["pst"])
+                .add_filter(words("MailCraft data files"), &["mailcraft"])
                 .pick_file()
         })
     }
     fn pick_mail_file(&mut self) -> Option<PathBuf> {
-        let file =
-            Self::modal(|| self.dialog("Open mail file").add_filter("Mail files", &["eml", "msg"]).add_filter("All files", &["*"]).pick_file());
+        let file = Self::modal(|| {
+            self.dialog(&words("Open mail file")).add_filter(words("Mail files"), &["eml", "msg"]).add_filter(words("All files"), &["*"]).pick_file()
+        });
         self.used(file.as_ref(), false);
         file
     }
     fn pick_pictures(&mut self) -> Vec<PathBuf> {
-        let files = Self::modal(|| self.dialog("Insert pictures").add_filter("Pictures", &["png", "jpg", "jpeg", "gif", "webp", "bmp"]).pick_files())
-            .unwrap_or_default();
+        let files = Self::modal(|| {
+            self.dialog(&words("Insert pictures")).add_filter(words("Pictures"), &["png", "jpg", "jpeg", "gif", "webp", "bmp"]).pick_files()
+        })
+        .unwrap_or_default();
         self.used(files.first(), false);
         files
     }
@@ -432,16 +444,17 @@ impl Services for Desktop {
         shell_open(std::ffi::OsStr::new(url))
     }
     fn notify(&mut self, title: &str, body: &str) {
-        self.notify_about(title, body, None);
+        self.notify_about(title, body, None, false);
     }
-    fn notify_about(&mut self, title: &str, body: &str, opens: Option<mailcraft_engine::model::MessageKey>) {
+    fn notify_about(&mut self, title: &str, body: &str, opens: Option<mailcraft_engine::model::MessageKey>, sound: bool) {
         let (title, body) = (title.to_string(), body.to_string());
         let clicks = self.clicks.clone();
         let sending = notified::Sending { portable: self.portable, root: self.root.clone() };
         // Off the UI thread: the notification service can be slow, or missing. Clicked,
         // MailCraft comes forward at the message (issue #273).
         off_thread(std::thread::Builder::new().name("notify".into()), "notification", move || {
-            notified::send(&title, &body, opens, &clicks, &sending, false);
+            let chime = if sound { notified::Chime::NewMail } else { notified::Chime::Silent };
+            notified::send(&title, &body, opens, &clicks, &sending, chime);
         });
     }
     fn notify_reminder(&mut self, title: &str, body: &str) {
@@ -450,7 +463,7 @@ impl Services for Desktop {
         let sending = notified::Sending { portable: self.portable, root: self.root.clone() };
         // With a sound, each one (issue #239); clicked, MailCraft comes forward.
         off_thread(std::thread::Builder::new().name("notify".into()), "notification", move || {
-            notified::send(&title, &body, None, &clicks, &sending, true);
+            notified::send(&title, &body, None, &clicks, &sending, notified::Chime::Reminder);
         });
     }
     fn notification_clicked(&mut self) -> Option<Option<mailcraft_engine::model::MessageKey>> {
@@ -460,7 +473,7 @@ impl Services for Desktop {
     /// message, as [`Services::notify_about`]'s does; a button pressed is kept for the window.
     #[cfg(not(windows))]
     fn notify_mail(&mut self, wake: &egui::Context, notice: &mailcraft_ui_egui::MailNotice<'_>) {
-        let (title, body, opens) = (notice.title.to_string(), notice.body.to_string(), notice.opens.cloned());
+        let (title, body, opens, sound) = (notice.title.to_string(), notice.body.to_string(), notice.opens.cloned(), notice.sound);
         let buttons = notified::Buttons {
             notice: notice.id,
             list: notice.buttons.iter().map(|(id, label)| ((*id).to_string(), (*label).to_string())).collect(),
@@ -470,7 +483,8 @@ impl Services for Desktop {
         };
         let clicks = self.clicks.clone();
         off_thread(std::thread::Builder::new().name("notify".into()), "notification", move || {
-            notified::send_with_buttons(&title, &body, opens, &clicks, &buttons);
+            let chime = if sound { notified::Chime::NewMail } else { notified::Chime::Silent };
+            notified::send_with_buttons(&title, &body, opens, &clicks, &buttons, chime);
         });
     }
     #[cfg(not(windows))]

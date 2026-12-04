@@ -17,6 +17,7 @@ pub mod cmd;
 pub mod policy;
 pub mod sample;
 mod session;
+pub mod toolbar;
 
 use std::collections::HashMap;
 
@@ -25,6 +26,10 @@ use serde_json::Value;
 pub use mailcraft_mime as mime;
 pub use mailcraft_model as model;
 pub use mailcraft_pgp as pgp;
+/// The paper PDFs are laid out on ([`Session::print_paper`]).
+pub use mailcraft_print::Paper;
+/// A title cut to a narrow box at whole words: the Schedule view's and the printed calendar's.
+pub use mailcraft_print::whole_words;
 pub use mailcraft_smime as smime;
 pub use mailcraft_store as store;
 pub use session::camel as setting_key;
@@ -33,30 +38,35 @@ pub use session::run_script_against;
 pub use session::{
     ACCENTS, AI_LOG_KEPT, ARRANGE_HEADINGS, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AccountState, AgeUnit, AiLogEntry, AiPrefs,
     AiPrices, AiProfile, AiReach, AiState, AiTask, AiTest, ArchiveRule, Arrange, Assistant, AssistantPane, AutoArchive, Automation, AutomationReport,
-    AutomationRun, AutomationWhen, Automations, BY_ORGANISATION, BodyWork, CONTEXT_AT_FIRST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, CardSearch,
-    Changes, Chat, ChatHead, ChatTurn, Compacting, Compaction, Compose, ContextItem, CtrlEnter, DETAILS, Digest, DigestWhen, Drafted, Filed,
-    FolderArchive, FolderDensity, FolderRef, HOME_BUTTONS, IDLE_AFTER_S, INSTRUCTIONS_MOST, ImportState, Imports, InboxGroup, IndexPass, KeptScript,
-    KeySource, KnownCert, KnownKey, Leaving, ListFilter, Lock, MONEY_MOST, McpServer, MeaningProgress, MoveTarget, NORMAL_TEXT, NotesOrder, Notice,
-    ORG_SETTINGS, PANICS_CAUGHT, PGP_DOC, PINNED_HEADING, PaneSection, Pending, PersonActivity, PersonFile, PersonLink, PersonMeeting, PersonPeer,
-    PersonThread, PgpSettings, Picture, Prefs, PreparedBody, Quote, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST,
-    RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW, ROW_ACTIONS_MAX, Reach, Reactions, ReadInPane, Reading, ReadingPane, ReplyLimit, ReplyTrace,
-    ReportSaid, RevocationCheck, Rewrite, RewriteHow, Row, RowAction, RuleProposal, RunState, SKILLS_MOST, SMIME_DOC, SOURCE_SHOWN, SPAM_FOUND_MOST,
-    STEPS_MOST, Scheme, ScriptParam, Seal, SearchProgress, SearchScope, SearchStats, SearchWork, Security, SendBlock, SendCheck, SendReceive,
-    SenderAddresses, SenderMarks, ServerSearch, ServerTools, Session, SignInCheck, SignedBy, Skill, SkillTools, SmimeSettings, SourceView, SpamCheck,
-    SpamCheckState, SpamFound, StartIn, SwipeAction, TEMPLATE_BYTES_MOST, TEMPLATE_NAME_MOST, TEMPLATES_MOST, TEXT_SIZE_RANGE, TEXT_SIZES,
-    TRACE_DAYS, TRACES_MOST, Template, TemplateFile, ToolRun, TraceEnd, TraceTool, TransferRow, TriageSuggestion, TrustedCertificate, UNDO_SEND_MAX,
-    UndoHold, UpdateCheck, VacationState, View, accent_code, accent_rgb, ai_server, ai_url_is_local, assistant_message_link,
+    AutomationRun, AutomationWhen, Automations, BY_ORGANISATION, BodyWork, COLUMN_WIDTH, CONTEXT_AT_FIRST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST,
+    CardSearch, Changes, Chat, ChatHead, ChatTurn, Compacting, Compaction, Compose, ContextItem, CtrlEnter, DETAILS, Digest, DigestWhen, Drafted,
+    Filed, FolderArchive, FolderDensity, FolderRef, HOME_BUTTONS, IDLE_AFTER_S, INSTRUCTIONS_MOST, ImportState, Imports, InboxGroup, IndexPass,
+    KeptScript, KeySource, KnownCert, KnownKey, Leaving, ListColumn, ListColumns, ListFilter, Lock, MONEY_MOST, McpServer, MeaningProgress,
+    MoveTarget, NO_HELD_KEYS, NORMAL_TEXT, NotesOrder, Notice, ORG_SETTINGS, PANICS_CAUGHT, PGP_DOC, PINNED_HEADING, PaneSection, Pending,
+    PersonActivity, PersonFile, PersonLink, PersonMeeting, PersonPeer, PersonThread, PgpSettings, Picture, Prefs, PreparedBody, PrintTypeface, Quote,
+    REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW, ROW_ACTIONS_MAX,
+    Reach, Reactions, ReadInPane, Reading, ReadingPane, ReplyLimit, ReplyTrace, ReportSaid, RevocationCheck, Rewrite, RewriteHow, Row, RowAction,
+    RuleProposal, RunState, SAVE_DRAFTS_MAX, SKILLS_MOST, SMIME_DOC, SOURCE_SHOWN, SPAM_FOUND_MOST, STEPS_MOST, Scheme, ScriptParam, Seal,
+    SearchProgress, SearchScope, SearchStats, SearchWork, Security, SendBlock, SendCheck, SendReceive, SenderAddresses, SenderMarks, SentFollowUp,
+    ServerSearch, ServerTools, Session, SignInCheck, SignedBy, Skill, SkillTools, SmimeSettings, SourceView, SpamCheck, SpamCheckState, SpamFound,
+    StartIn, SwipeAction, TEMPLATE_TITLE_MAX, TEXT_SIZE_RANGE, TEXT_SIZES, TRACE_DAYS, TRACES_MOST, Template, ToolRun, TraceEnd, TraceTool,
+    TransferRow, TriageSuggestion, TrustedCertificate, UNDO_SEND_MAX, UndoHold, UpdateCheck, VacationState, View, accent_code, accent_rgb, ai_server,
+    ai_url_is_local, assistant_message_link,
     attached::{AttachedFile, FILES_MESSAGES_MOST, FILES_MOST, FileKind, FilesFilter},
+    card_photo,
     cleanup::{Cleanup, OLD_DAYS, OldMail, SenderCleanup},
-    invite::{AnsweredInvites, Fit, Invite, InviteDay, InviteProblem, MailWords, Route, WaitingInvite, forwarding_allowed, proposals_allowed},
+    invite::{
+        AnsweredInvites, Fit, Invite, InviteDay, InviteProblem, MailWords, PRINT_WORDS, PrintWords, Route, WaitingInvite, forwarding_allowed,
+        proposals_allowed,
+    },
     junk::{JunkList, junk_entry},
     leaving_way, money_of_text, money_said, newer_release,
     no_answer::{NO_ANSWER_DAYS, NO_ANSWER_DAYS_MAX, NO_ANSWER_FOLDER},
     parse_key,
     pim::{
-        ACCOUNT_COLOR, AgendaItem, CalMode, DueReminder, EVENT_HITS_MAX, EventHit, EventWhen, FREE_LENGTHS, FreeBusyState, GuestTimes, ListedTask,
-        LocalEvents, Module, NoteRef, Person, TASKS_CALENDAR, TODO_BAR_SPLIT, TODO_BAR_WIDTH, TaskRef, TasksOrder, TodoBar, TodoGroup, TodoItem,
-        TodoWhat, parse_local,
+        AgendaItem, CALENDAR_COLORS, CalColor, CalMode, DueReminder, EVENT_HITS_MAX, EventHit, EventWhen, FREE_LENGTHS, FreeBusyState, GuestTimes,
+        ListedTask, LocalEvents, Module, NoteRef, Person, RoomsState, SUBTASK_DEPTH_MAX, TASKS_CALENDAR, TODO_BAR_SPLIT, TODO_BAR_WIDTH, TaskHeading,
+        TaskLine, TaskRef, TasksOrder, TasksView, TodoBar, TodoGroup, TodoItem, TodoWhat, parse_local, side_by_side,
     },
     quick_steps::QuickStep,
     search_folders::SearchFolder,
@@ -128,6 +138,15 @@ pub struct CommandSpec {
     /// It acts on the selected messages: `keys` (messages in the list shown) selects them first,
     /// as clicks would (issue #255: an agent couldn't name the messages to delete).
     pub on_selection: bool,
+    /// Whether agents are still asked before it runs with these params, as things are, when they
+    /// may run every other command without asking (issue #281): it sends mail or invitations to
+    /// other people (a message, a reaction, automatic replies, a meeting's invitations, changes
+    /// or cancellation, an answer to one); it adds or changes an account, its servers, password
+    /// or addresses (a password sent elsewhere, mail copied out); it reaches the web (a calendar
+    /// subscribed to, pictures shown); it changes certificates, keys or how mail is encrypted;
+    /// it saves a file, or attaches one from disk; or it deletes for good. `None`: none of these.
+    /// A command that does any of these is marked where it's written.
+    pub asks: Option<fn(&Session, &Value) -> bool>,
 }
 
 fn always(_: &Session) -> Option<&'static str> {
@@ -136,7 +155,19 @@ fn always(_: &Session) -> Option<&'static str> {
 
 impl CommandSpec {
     pub const fn new(id: &'static str, label: &'static str, location: &'static str, run: fn(&mut Session, &Value) -> CmdResult) -> Self {
-        CommandSpec { id, label, location, shortcut: "", params: "{}", enabled: always, run, leaves_body: false, setting: "", on_selection: false }
+        CommandSpec {
+            id,
+            label,
+            location,
+            shortcut: "",
+            params: "{}",
+            enabled: always,
+            run,
+            leaves_body: false,
+            setting: "",
+            on_selection: false,
+            asks: None,
+        }
     }
     pub const fn key(mut self, s: &'static str) -> Self {
         self.shortcut = s;
@@ -149,6 +180,15 @@ impl CommandSpec {
     /// It leaves the open message's body waiting ([`CommandSpec::leaves_body`]).
     pub const fn leaves_body(mut self) -> Self {
         self.leaves_body = true;
+        self
+    }
+    /// Agents are always asked before it runs ([`CommandSpec::asks`]).
+    pub const fn asks(self) -> Self {
+        self.asks_when(|_, _| true)
+    }
+    /// Agents are asked before it runs when `f` says so ([`CommandSpec::asks`]).
+    pub const fn asks_when(mut self, f: fn(&Session, &Value) -> bool) -> Self {
+        self.asks = Some(f);
         self
     }
     pub const fn when(mut self, f: fn(&Session) -> Option<&'static str>) -> Self {

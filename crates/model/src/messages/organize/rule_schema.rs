@@ -87,6 +87,7 @@ fn tests() -> Vec<Value> {
         text("subject", "The subject."),
         text("anyText", "The subject, the sender or a recipient."),
         text("preview", "The start of the message's text."),
+        text("listId", "The mailing list it came through: its id or its name."),
         tagged("if", "hasAttachment", "It has attachments.", &[]),
         tagged("if", "bulk", "Newsletters, mailing lists and automatic mail.", &[]),
         tagged(
@@ -204,6 +205,7 @@ mod tests {
             Condition::Subject { value: text(TextOp::EndsWith), op: TextOp::EndsWith },
             Condition::AnyText { value: text(TextOp::Contains), op: TextOp::Contains },
             Condition::Preview { value: "invoice".into(), op: TextOp::Contains },
+            Condition::ListId { value: "debian-devel.lists.debian.org".into(), op: TextOp::Contains },
             Condition::HasAttachment,
             Condition::Bulk,
             Condition::Importance { value: Importance::High },
@@ -214,8 +216,12 @@ mod tests {
         ];
         for t in &tests {
             match t {
-                Condition::From { .. } | Condition::To { .. } | Condition::Subject { .. } | Condition::AnyText { .. } | Condition::Preview { .. } => {
-                }
+                Condition::From { .. }
+                | Condition::To { .. }
+                | Condition::Subject { .. }
+                | Condition::AnyText { .. }
+                | Condition::Preview { .. }
+                | Condition::ListId { .. } => {}
                 Condition::HasAttachment | Condition::Bulk | Condition::Importance { .. } | Condition::Larger { .. } | Condition::Smaller { .. } => {}
                 Condition::Asks { .. } => {}
                 Condition::All { .. } | Condition::Any { .. } | Condition::Not { .. } => panic!("a test, not a combination"),

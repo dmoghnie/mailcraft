@@ -59,6 +59,15 @@ fn config(store: Vec<CertificateDer<'static>>, distrusted: &[CertificateDer<'sta
     client_config(check(store, distrusted)).unwrap()
 }
 
+/// No protocol is offered by ALPN, so a server or proxy that speaks HTTP/2 when offered it (Envoy)
+/// speaks HTTP/1.1 to MailCraft: NTLM and Kerberos sign in a connection, which HTTP/2 shares
+/// among requests (IIS refuses them over it). An offer added here would break every Exchange
+/// account behind such a proxy (issue #372).
+#[test]
+fn no_protocol_is_offered_so_https_stays_http_1_1() {
+    assert!(config(vec![], &[]).alpn_protocols.is_empty());
+}
+
 /// An on-premises server whose certificate comes from the company's own CA: refused with only
 /// the bundled roots (the error users saw), trusted once the system trusts that CA, even with a
 /// damaged entry in the store, and through an intermediate CA too.
@@ -85,7 +94,7 @@ fn a_certificate_the_system_distrusts_is_refused() {
     assert!(intermediate_distrusted.contains("Revoked"), "{intermediate_distrusted}");
 }
 
-/// A chain another TLS stack was given (lettre's) gets the same verdicts as a handshake.
+/// A chain checked on its own gets the same verdicts as a handshake.
 #[test]
 fn a_chain_from_elsewhere_is_checked_the_same_way() {
     let chain = vec![via_issuing().to_vec(), issuing_ca().to_vec()];

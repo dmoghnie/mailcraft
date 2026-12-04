@@ -8,6 +8,15 @@
 //! window never opened: the process stayed in the background holding the data files, so later
 //! launches were told another copy had them open. DirectX 12 works there through WARP.
 //!
+//! Drawing with WARP costs the processor dearly (each frame keeps every core busy for a tenth of a
+//! second or more, issue #168), so when DirectX 12 offers nothing else the log names the display
+//! drivers Windows has ([`software_why`]): Windows' own basic driver, or a card whose driver has
+//! no DirectX 12 wgpu takes (resource binding tier 2 and feature level 11_0 at least). Vulkan
+//! isn't tried then: the cards whose makers ship a Vulkan driver for Windows (NVIDIA's from
+//! Kepler, AMD's from GCN, Intel's from Skylake) have a DirectX 12 one wgpu takes, and on PCs
+//! without one, starting Vulkan (with OpenGL) loaded leftover and overlay drivers and kept the
+//! window from opening (above).
+//!
 //! `WGPU_BACKEND` still chooses the backends (and then wgpu picks the adapter, as before),
 //! `WGPU_POWER_PREF=low` puts an integrated GPU before a discrete one (`high` the other way), and
 //! `WGPU_FORCE_FALLBACK_ADAPTER=1` draws with WARP, as a PC without a GPU does. The shaders are
@@ -25,6 +34,12 @@
 //!   discrete one, which on a PRIME laptop showed stale or garbled frames;
 //! - once the window has drawn its first frames, a wgpu error is logged rather than ending the app
 //!   ([`log_errors`]); before that it still ends the start, which then says why.
+//!
+//! On a Mac whose graphics have no Metal (Macs from before 2012 that OpenCore Legacy Patcher runs a
+//! newer macOS on, issue #373), Metal finds no adapter and the window never opened: there it's
+//! drawn with OpenGL, through eframe's glow renderer ([`draw_with`]). `MAILCRAFT_RENDERER=gl`
+//! draws with OpenGL on any Mac (for a Metal driver that misbehaves), `MAILCRAFT_RENDERER=wgpu`
+//! with Metal, as PdfCraft's `PDFCRAFT_RENDERER` does.
 
 use eframe::wgpu::{self, DeviceType, PowerPreference};
 
@@ -101,6 +116,50 @@ pub fn windows_build() -> Option<u32> {
     None
 }
 
+/// The most display drivers [`display_drivers`] names (Windows' list; elsewhere it names none).
+#[cfg(any(windows, test))]
+pub const DRIVERS_MAX: usize = 16;
+
+/// The display drivers Windows has installed, by name and version, from the registry's display
+/// device class (a card taken out without being uninstalled can still be there). Read only when
+/// DirectX 12 offers no graphics card, for the log ([`software_why`]).
+#[cfg(windows)]
+pub fn display_drivers() -> Vec<(String, String)> {
+    use winsafe::{HKEY, RegistryValue, co};
+    const DISPLAY_CLASS: &str = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+    let Ok(class) = HKEY::LOCAL_MACHINE.RegOpenKeyEx(Some(DISPLAY_CLASS), co::REG_OPTION::default(), co::KEY::READ) else { return Vec::new() };
+    let Ok(keys) = class.RegEnumKeyEx() else { return Vec::new() };
+    let text = |key: &str, value: &str| match class.RegGetValue(Some(key), Some(value), co::RRF::RT_ANY) {
+        Ok(RegistryValue::Sz(t)) => Some(t.trim().to_string()).filter(|t| !t.is_empty()),
+        _ => None,
+    };
+    // Each driver's key is numbered (0000, 0001…); the others (Configuration, Properties) name none.
+    keys.filter_map(Result::ok)
+        .filter_map(|k| text(&k, "DriverDesc").map(|name| (name, text(&k, "DriverVersion").unwrap_or_default())))
+        .take(DRIVERS_MAX)
+        .collect()
+}
+
+#[cfg(not(windows))]
+pub fn display_drivers() -> Vec<(String, String)> {
+    Vec::new()
+}
+
+/// What the log says when DirectX 12 offered WARP alone (not asked for): the window is drawn by
+/// the processor, at a cost, and which display drivers Windows has, so the reason can be told:
+/// Windows' own basic driver (the card's maker's isn't installed), or a card whose driver has no
+/// DirectX 12 that wgpu can draw with (issue #168: a PC with a graphics card of its own drew with
+/// WARP, and the log couldn't say why).
+pub fn software_why(drivers: &[(String, String)]) -> String {
+    let listed: Vec<String> =
+        drivers.iter().map(|(name, version)| if version.is_empty() { format!("{name:?}") } else { format!("{name:?} (driver {version})") }).collect();
+    let listed = if listed.is_empty() { "none listed".to_string() } else { listed.join(", ") };
+    format!(
+        "DirectX 12 offered no graphics card, so the processor draws the window, each frame taking it far longer than a graphics card \
+         would; Windows' display drivers: {listed}"
+    )
+}
+
 /// The adapter to draw with, by its place in `found`: the best-ranked one that can draw to the
 /// window (with `software_only`, WARP alone). `Err` says what was found, for the message shown
 /// when the window can't open.
@@ -128,8 +187,61 @@ fn software_only() -> bool {
     std::env::var("WGPU_FORCE_FALLBACK_ADAPTER").is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
 }
 
+/// What draws the window.
+#[cfg(any(target_os = "macos", test))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Draw {
+    /// wgpu (Metal, on a Mac).
+    Wgpu,
+    /// OpenGL, through eframe's glow renderer.
+    OpenGl,
+}
+
+/// What draws a Mac's window: as `chosen` says (`MAILCRAFT_RENDERER`: `gl`, `opengl` or `glow`;
+/// `wgpu` or `metal`), else OpenGL when Metal has no adapter (`metal` counts them, `None` when it
+/// couldn't tell), else wgpu.
+#[cfg(any(target_os = "macos", test))]
+pub fn draw_with(chosen: Option<&str>, metal: impl FnOnce() -> Option<usize>) -> Draw {
+    match chosen.map(|c| c.trim().to_ascii_lowercase()).as_deref() {
+        Some("gl" | "opengl" | "glow") => Draw::OpenGl,
+        Some("wgpu" | "metal") => Draw::Wgpu,
+        _ if metal() == Some(0) => Draw::OpenGl,
+        _ => Draw::Wgpu,
+    }
+}
+
+/// How many adapters Metal has, or `None` when it couldn't say at once.
+#[cfg(target_os = "macos")]
+fn metal_adapters() -> Option<usize> {
+    let instance =
+        wgpu::Instance::new(wgpu::InstanceDescriptor { backends: wgpu::Backends::METAL, ..wgpu::InstanceDescriptor::new_without_display_handle() });
+    // Native backends list their adapters at once: the future is ready when first asked.
+    let listing = std::pin::pin!(instance.enumerate_adapters(wgpu::Backends::METAL));
+    match std::future::Future::poll(listing, &mut std::task::Context::from_waker(std::task::Waker::noop())) {
+        std::task::Poll::Ready(adapters) => Some(adapters.len()),
+        std::task::Poll::Pending => None,
+    }
+}
+
+/// A Mac's window drawn with OpenGL where [`draw_with`] says so.
+#[cfg(target_os = "macos")]
+fn mac_renderer(options: &mut eframe::NativeOptions) {
+    let chosen = std::env::var("MAILCRAFT_RENDERER").ok().filter(|v| !v.trim().is_empty());
+    if draw_with(chosen.as_deref(), metal_adapters) == Draw::OpenGl {
+        match &chosen {
+            Some(v) => log::info!("graphics: MAILCRAFT_RENDERER={v} asks for OpenGL: drawing with OpenGL (glow)"),
+            None => log::warn!("graphics: Metal found no graphics adapter: drawing with OpenGL (glow)"),
+        }
+        options.renderer = eframe::Renderer::Glow;
+    } else {
+        options.renderer = eframe::Renderer::Wgpu;
+    }
+}
+
 /// Sets up the window's graphics as the module says.
 pub fn configure(options: &mut eframe::NativeOptions) {
+    #[cfg(target_os = "macos")]
+    mac_renderer(options);
     if cfg!(windows) {
         windows_setup(options, wgpu::Backends::from_env(), wgpu::Dx12Compiler::from_env(), software_only());
     }
@@ -152,6 +264,13 @@ fn common_setup(options: &mut eframe::NativeOptions, intel_mac: bool, desktop_gp
     let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut options.wgpu_options.wgpu_setup else { return };
     let asked = std::sync::Arc::clone(&setup.device_descriptor);
     setup.device_descriptor = std::sync::Arc::new(move |adapter: &wgpu::Adapter| {
+        // Which adapter, and through which API, is in the log (Windows names its own as it
+        // picks): typing that lagged in a second window on Linux (issue #287) depends on whether
+        // the windows are drawn with Vulkan or OpenGL, and the log didn't say.
+        if !cfg!(windows) {
+            let i = adapter.get_info();
+            log::info!("graphics: drawing with {:?} on {:?} ({:?}), driver {} {}", i.backend, i.name, i.device_type, i.driver, i.driver_info);
+        }
         let mut d = asked(adapter);
         d.required_limits = device_limits(d.required_limits, &adapter.limits());
         d
@@ -251,6 +370,9 @@ fn windows_setup(options: &mut eframe::NativeOptions, backends: Option<wgpu::Bac
         if let Some(c) = found.get(at) {
             let how = if c.device == DeviceType::Cpu { " (software: drawn by the processor)" } else { "" };
             log::info!("graphics: drawing with {:?}{how}", c.name);
+            if c.device == DeviceType::Cpu && !software {
+                log::warn!("graphics: {}", software_why(&display_drivers()));
+            }
         }
         Ok(chosen)
     }));
@@ -259,6 +381,21 @@ fn windows_setup(options: &mut eframe::NativeOptions, backends: Option<wgpu::Bac
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Issue #373: a Mac whose graphics have no Metal (an iMac from 2011 under OpenCore Legacy
+    /// Patcher) said "metal found no adapters" and opened no window: drawn with OpenGL. A Mac with
+    /// Metal keeps wgpu, and the variable chooses either way, Metal not asked then.
+    #[test]
+    fn a_mac_without_metal_is_drawn_with_opengl() {
+        assert_eq!(draw_with(None, || Some(0)), Draw::OpenGl, "no Metal adapter");
+        assert_eq!(draw_with(None, || Some(1)), Draw::Wgpu, "Metal");
+        assert_eq!(draw_with(None, || None), Draw::Wgpu, "couldn't tell: as before");
+        for gl in ["gl", " OpenGL ", "glow"] {
+            assert_eq!(draw_with(Some(gl), || panic!("not asked")), Draw::OpenGl, "{gl}");
+        }
+        assert_eq!(draw_with(Some("wgpu"), || panic!("not asked")), Draw::Wgpu);
+        assert_eq!(draw_with(Some("vulkan"), || Some(0)), Draw::OpenGl, "anything else: as the GPU says");
+    }
 
     /// A future run to its end on this thread (wgpu's adapter and device requests).
     fn wait<F: std::future::Future>(f: F) -> F::Output {
@@ -336,6 +473,22 @@ mod tests {
             n.draws = false;
         }
         assert_eq!(choose(&weak, PowerPreference::None, false), Ok(2));
+    }
+
+    /// DirectX 12 offering WARP alone, the log names the display drivers Windows has (issue
+    /// #168: a PC with a graphics card of its own drew with WARP, and the log couldn't say why).
+    #[test]
+    fn drawing_in_software_names_the_display_drivers() {
+        let drivers =
+            [("NVIDIA GeForce GTX 580".to_string(), "23.21.13.9135".to_string()), ("Microsoft Basic Display Adapter".to_string(), String::new())];
+        let said = software_why(&drivers);
+        assert!(said.contains("processor draws"), "{said}");
+        assert!(said.contains("\"NVIDIA GeForce GTX 580\" (driver 23.21.13.9135)"), "{said}");
+        assert!(said.contains("\"Microsoft Basic Display Adapter\"") && !said.contains("(driver )"), "{said}");
+        assert!(software_why(&[]).contains("none listed"));
+        // Read from this computer's registry: at most a few, each named.
+        let here = display_drivers();
+        assert!(here.len() <= DRIVERS_MAX && here.iter().all(|(name, _)| !name.is_empty()), "{here:?}");
     }
 
     /// Nothing that can draw: an error naming what was found, for the message box.

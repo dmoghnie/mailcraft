@@ -39,7 +39,7 @@ pub(crate) fn command(button: &str, keys: &[MessageKey]) -> Option<(&'static str
 
 impl MailApp {
     /// A notification of these messages, with its buttons, kept to answer them; clicked, it
-    /// shows `opens`.
+    /// shows `opens`; `sound`: with the system's new mail sound.
     pub(crate) fn notify_mail(
         &mut self,
         ctx: &egui::Context,
@@ -48,6 +48,7 @@ impl MailApp {
         keys: Vec<MessageKey>,
         opens: Option<MessageKey>,
         private: bool,
+        sound: bool,
     ) {
         let buttons = buttons(keys.len(), private);
         self.ui.notice_next = self.ui.notice_next.wrapping_add(1);
@@ -55,7 +56,7 @@ impl MailApp {
         self.ui.notices.push((notice, keys));
         let extra = self.ui.notices.len().saturating_sub(NOTICES_KEPT);
         self.ui.notices.drain(..extra);
-        let shown = MailNotice { id: notice, title, body, buttons: &buttons, opens: opens.as_ref(), more: tl!("Options") };
+        let shown = MailNotice { id: notice, title, body, buttons: &buttons, opens: opens.as_ref(), more: tl!("Options"), sound };
         self.services.notify_mail(ctx, &shown);
     }
 

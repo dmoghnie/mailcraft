@@ -1,6 +1,7 @@
 //! The open message and its attachments (and a note's files) to files: printed, saved where
 //! asked, handed to another app; in the browser, downloaded.
 
+use super::PrintTo;
 use crate::*;
 
 /// Most numbered folders a file to be opened in another app is tried in, while its name's file in
@@ -8,34 +9,68 @@ use crate::*;
 const OPEN_COPIES: usize = 20;
 
 impl MailApp {
-    /// The message as a PDF, saved where asked, then opened to print from the viewer (in the
-    /// browser, downloaded).
-    pub(super) fn print(&mut self) {
+    /// The message printed (in the browser, downloaded as a PDF): through the system's print
+    /// dialog, at once on the default printer (Quick print), or opened as it prints in the PDF
+    /// viewer (Print preview), as `to` says.
+    pub(super) fn print(&mut self, to: PrintTo) {
+        self.paper_for_pdfs();
         if self.services.downloads() {
             self.download_message(true);
             return;
         }
-        // Shown as it will print before it prints (issue #97): straight into the PDF viewer, its
-        // pages there to look at and print. Not asked where to save it first (that's Save as
-        // PDF): a copy of MailCraft's own, in its scratch folder.
-        let name = mailcraft_engine::mime::sanitize_filename(&format!("{}.pdf", self.message_file_name()));
+        let name = self.message_file_name();
+        self.print_with(&name, "message.exportPdf", json!({}), to);
+    }
+
+    /// What the command `id` writes as a PDF (its `params` and the path), printed as `name`: handed
+    /// to the system's printing ([`Self::hand_to_printer`]). Not asked where to save it first
+    /// (that's Save as PDF): a copy of MailCraft's own, in its scratch folder.
+    pub(super) fn print_with(&mut self, name: &str, id: &str, mut params: Value, to: PrintTo) {
+        let title = name.to_string();
+        let name = mailcraft_engine::mime::sanitize_filename(&format!("{name}.pdf"));
         let Some(dir) = crate::scratch_dir("print") else {
             self.session.notice(tl!("There's no folder to put the PDF in for the viewer"), true);
             return;
         };
-        let path = dir.join(name);
-        match self.session.run("message.exportPdf", &json!({"path": path.to_string_lossy()})) {
-            Ok(_) => match self.services.open_path(&path) {
-                Ok(()) => self.session.notice(tl!("Opened as a PDF: print it from the viewer"), false),
-                Err(e) => self.session.notice(tf!("The PDF couldn't be opened: {error}", error = e), true),
-            },
-            Err(e) => self.session.notice(e.to_string(), true),
+        // The viewer may still have the one printed before open, which Windows won't let be
+        // written (issue #291): then in a numbered folder beside it, under the same name.
+        let mut first_error = None;
+        for sub in std::iter::once(None).chain((2..=OPEN_COPIES).map(Some)) {
+            let folder = match sub {
+                Some(n) => dir.join(n.to_string()),
+                None => dir.clone(),
+            };
+            if std::fs::create_dir_all(&folder).is_err() {
+                continue;
+            }
+            let path = folder.join(&name);
+            params["path"] = json!(path.to_string_lossy());
+            match self.session.run(id, &params) {
+                Ok(_) => {
+                    self.hand_to_printer(&path, &title, to);
+                    return;
+                }
+                // One that's there and couldn't be written over: held.
+                Err(mailcraft_engine::CmdError::Failed(e)) if path.is_file() => {
+                    first_error.get_or_insert(e);
+                }
+                Err(e) => {
+                    first_error = Some(e.to_string());
+                    break;
+                }
+            }
+        }
+        if let Some(e) = first_error {
+            self.session.notice(e, true);
         }
     }
 
     /// The message saved where asked, as a PDF or as its `.eml` source (in the browser,
     /// downloaded).
     pub(super) fn save_message(&mut self, pdf: bool) {
+        if pdf {
+            self.paper_for_pdfs();
+        }
         if self.services.downloads() {
             self.download_message(pdf);
             return;
@@ -133,6 +168,29 @@ impl MailApp {
         }
         let name = self.attachment_name(i);
         if let Some(path) = self.attachment_to_temp(i, true)
+            && let Err(e) = self.services.open_path(&path)
+        {
+            self.session.notice(tf!("{name} could not be opened: {error}", name = name, error = e), true);
+        }
+    }
+
+    /// A file of the message being written, opened in another app as one read is (saved for it
+    /// first, never when it could run a program); in the browser, downloaded.
+    pub(super) fn open_compose_attachment(&mut self, i: usize) {
+        let Some((id, name, data)) = self.session.compose.as_ref().and_then(|c| c.attachments.get(i).map(|a| (c.id, a.name.clone(), a.data.clone())))
+        else {
+            return;
+        };
+        let file = mailcraft_engine::mime::sanitize_filename(&name);
+        if self.services.downloads() {
+            self.services.download(&file, &data);
+            return;
+        }
+        if !self.ui.has_files {
+            return;
+        }
+        let from = Some(format!("compose:{id}#{i}:{}", data.len()));
+        if let Some(path) = self.write_for_app(&file, "compose.saveAttachment", json!({"index": i, "open": true}), from, None)
             && let Err(e) = self.services.open_path(&path)
         {
             self.session.notice(tf!("{name} could not be opened: {error}", name = name, error = e), true);

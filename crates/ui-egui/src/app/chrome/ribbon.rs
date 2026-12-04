@@ -6,6 +6,9 @@ mod home;
 mod mail_tabs;
 mod modules;
 mod simple;
+mod toolbar;
+
+pub(crate) use toolbar::{customize_menu, icon as toolbar_icon};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum RibbonTab {
@@ -70,6 +73,11 @@ impl MailApp {
             if r.double_clicked() {
                 acts.push(Action::Run("view.hideRibbon", json!({})));
             }
+        }
+        // The Search tab's room kept while it isn't shown (in Mail, where it comes and goes): the
+        // search box after the tabs moved under the pointer as it came.
+        if !searching && s.module == Module::Mail {
+            ui.scope_builder(egui::UiBuilder::new().invisible(), |ui| tab_button(ui, &t, tl!("Search"), Some(false)));
         }
     }
 
@@ -149,7 +157,7 @@ impl MailApp {
                 ui.spacing_mut().item_spacing.x = 2.0;
                 widgets::start_group(ui);
                 match ust.tab {
-                    RibbonTab::Home => home::ribbon_home(ui, s, t, acts),
+                    RibbonTab::Home => mail_tabs::ribbon_home(ui, s, t, acts),
                     RibbonTab::SendReceive => mail_tabs::ribbon_send_receive(ui, s, t, ust.has_files, &mut ust.send_receive.open, acts),
                     RibbonTab::Search => mail_tabs::ribbon_search(ui, s, ust, t, acts),
                     RibbonTab::View => mail_tabs::ribbon_view(ui, s, t, ust.dark, acts),
@@ -207,16 +215,21 @@ fn tab_button(ui: &mut Ui, t: &Tokens, label: &str, on: Option<bool>) -> egui::R
     let shown = on == Some(true);
     let (on_color, off_color) = tab_colors(t);
     let color = if shown { on_color } else { off_color };
-    let font = if shown { theme::bold(13.5) } else { theme::regular(13.5) };
+    let font = if shown { theme::semibold(crate::sizes::BODY) } else { theme::regular(crate::sizes::BODY) };
     let galley = ui.painter().layout_no_wrap(label.to_string(), font, color);
     let height = ui.available_height().clamp(22.0, 30.0);
     let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 18.0, height), Sense::click());
     widgets::named(ui, &resp, label, true, on);
     if resp.hovered() {
-        ui.painter().rect_filled(rect.shrink2(vec2(1.0, 1.0)), 5.0, widgets::bar_wash(t));
+        ui.painter().rect_filled(rect.shrink2(vec2(1.0, 1.0)), f32::from(crate::sizes::CONTROL_RADIUS), widgets::bar_wash(t));
     }
     if resp.has_focus() {
-        ui.painter().rect_stroke(rect.shrink(1.0), 5.0, egui::Stroke::new(1.5, on_color), egui::StrokeKind::Inside);
+        ui.painter().rect_stroke(
+            rect.shrink(1.0),
+            f32::from(crate::sizes::CONTROL_RADIUS),
+            egui::Stroke::new(1.5, on_color),
+            egui::StrokeKind::Inside,
+        );
     }
     ui.painter().galley(rect.center() - galley.size() / 2.0, galley, color);
     resp
@@ -236,7 +249,10 @@ pub(crate) fn card_under_ribbon(ui: &Ui, t: &Tokens, room: egui::Rect) {
     }
     let rect = egui::Rect::from_min_max(egui::pos2(room.left() - 5.0, top), egui::pos2(room.right() + 5.0, bottom));
     let fill = if t.dark { t.surface } else { egui::Color32::WHITE };
-    ui.painter().set(slot, egui::epaint::RectShape::new(rect, 8.0, fill, egui::Stroke::new(1.0, t.border), egui::StrokeKind::Inside));
+    // Its fill alone, no outline: the line under the ribbon is its one edge (the card's outline
+    // and the panel's made four edges within 47 points).
+    ui.painter()
+        .set(slot, egui::epaint::RectShape::new(rect, f32::from(crate::sizes::SURFACE_RADIUS), fill, egui::Stroke::NONE, egui::StrokeKind::Inside));
 }
 
 /// The ribbon's height (its row of buttons), the same whichever tab is shown.
@@ -281,7 +297,7 @@ fn module_button(ui: &mut Ui, t: &Tokens, module: Module, (m, icon, label, code)
     let on = m == module;
     widgets::named(ui, &resp, tl!(label), true, Some(on));
     if on || resp.hovered() {
-        ui.painter().rect_filled(r, 6.0, if on { t.accent_soft } else { t.hover });
+        ui.painter().rect_filled(r, f32::from(crate::sizes::CONTROL_RADIUS), if on { t.accent_soft } else { t.hover });
     }
     icons::paint(ui.painter(), icons::centered(r, 19.0), icon, if on { t.accent } else { t.dim });
     if resp.on_hover_text(tl!(label)).clicked() {
@@ -298,7 +314,7 @@ pub(crate) fn quick_steps_menu(ui: &mut egui::Ui, s: &Session, acts: &mut Vec<Ac
     for (i, q) in s.prefs.quick_steps.iter().enumerate() {
         let mut b = egui::Button::new(q.name.as_str());
         if i < 9 {
-            b = b.shortcut_text(format!("Ctrl+Shift+{}", i + 1));
+            b = b.shortcut_text(tf!("Ctrl+Shift+{n}", n = i + 1));
         }
         if ui.add_enabled(has, b).clicked() {
             acts.push(Action::Run("quickStep.run", json!({"index": i})));

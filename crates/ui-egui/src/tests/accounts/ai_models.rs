@@ -502,7 +502,7 @@ struct Shown(std::sync::Arc<std::sync::Mutex<Vec<(String, String)>>>);
 
 impl crate::Services for Shown {
     stub_services!();
-    fn notify_about(&mut self, title: &str, body: &str, _opens: Option<mailcraft_engine::model::MessageKey>) {
+    fn notify_about(&mut self, title: &str, body: &str, _opens: Option<mailcraft_engine::model::MessageKey>, _sound: bool) {
         self.0.lock().unwrap().push((title.to_string(), body.to_string()));
     }
 }

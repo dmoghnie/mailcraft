@@ -30,7 +30,16 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         }).setting("groups")
         .params(r#"{"on"?: bool}"#),
         toggle!("view.singleLine", "Single-line list", "View › Layout", single_line),
+        toggle!("view.categoryNames", "Show category names in the list", "View › Layout", category_names),
+        toggle!("view.categoryTint", "Tint messages in their category's colour", "View › Layout", category_tint),
+        toggle!("view.stripedList", "Shade every other message", "View › Layout", striped_list),
+        CommandSpec::new("view.listColumns", "Columns", "View › Arrangement", list_columns).setting("list_columns").params(
+            r#"{"column"?: "select" (the checkboxes, hidden at first)|"importance"|"attachment"|"from"|"subject"|"received"|"size"|"categories"|"flag", "shown"?: bool (with "column"; From and Subject can't both be hidden), "width"?: number (points, with "column") | null (its own width), "resetWidths"?: true (every column its own width), "order"?: [column, …] (these first, in this order, then the rest as they stand), "resetOrder"?: true (their own order)} (the single-line list's)"#,
+        ),
         toggle!("view.classicRibbon", "Classic ribbon", "View › Layout", classic_ribbon),
+        CommandSpec::new("view.toolbar", "Customize toolbar", "Home › Toolbar", toolbar).params(
+            r#"{"module": "mail"|"calendar"|"people"|"tasks"|"notes", "items"?: [id, …] (its buttons, in this order; the answer's `available` lists the ids it can have), "reset"?: true (its own buttons again)} (with neither: the toolbar as it stands)"#,
+        ),
         toggle!("view.hideRibbon", "Hide the ribbon", "View › Layout", ribbon_hidden).key("Mod+F1"),
         toggle!("view.simpleRibbon", "Simplified ribbon", "File › Options › Mail (or right-click the ribbon)", simple_ribbon),
         CommandSpec::new("view.arrangeRibbon", "Customize the ribbon", "File › Options › Mail (or right-click the ribbon)", arrange_ribbon).params(
@@ -143,6 +152,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         toggle!("view.notifications", "Desktop notifications", "File › Options › Mail", notify),
         toggle!("view.notifyOther", "Notify of mail in Other too", "File › Options › Mail", notify_other),
         toggle!("view.notifyVipsOnly", "Notify only of mail from VIPs", "File › Options › Mail", notify_vips_only),
+        toggle!("view.notifySound", "Play a sound with new mail notifications", "File › Options › Mail", notify_sound),
         toggle!("options.spelling", "Check spelling as you type", "File › Options › Mail", spelling),
         CommandSpec::new("options.composeFont", "Font for new messages", "File › Options › Mail", |s, v| {
             s.prefs.compose_font = match v.get("font") {
@@ -167,6 +177,20 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({ "size": s.prefs.compose_size }))
         }).setting("compose_size")
         .params(r#"{"size"?: number (points: 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28 or 36; new messages, replies and forwards are written in it) | null (MailCraft's own, 11)}"#),
+        toggle!(
+            "options.composeHtml",
+            "Compose messages in HTML",
+            "File › Options › Mail",
+            compose_html,
+            r#"{"on"?: bool (new messages, replies and forwards go as HTML with nothing formatted too)}"#
+        ),
+        toggle!(
+            "options.signatureLine",
+            "Put a line above signatures",
+            "File › Options › Mail",
+            signature_line,
+            r#"{"on"?: bool (a signature put in starts with the `-- ` line; off, it goes in without one, as Outlook puts it)}"#
+        ),
         CommandSpec::new("spelling.addWord", "Add to dictionary", "Message editor › Spelling", |s, v| {
             let word = p::req_str(v, "word")?;
             let w = crate::session::dictionary_word(word).ok_or_else(|| CmdError::Params(format!("`{word}` isn't a word")))?;
@@ -251,6 +275,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         // window asking first. None is an agent's own to run.
         toggle!("options.agents", "Let AI agents use MailCraft", "File › Options › AI agents", agents),
         toggle!("options.agentsRun", "Let AI agents ask to run commands", "File › Options › AI agents", agents_run),
+        toggle!("options.agentsAlwaysAll", "Always allow every command", "File › Options › AI agents", agents_always_all),
         CommandSpec::new("options.agentsAccount", "Accounts AI agents read", "File › Options › AI agents", |s, v| {
             let id = p::str(v, "account").ok_or_else(|| CmdError::Params("say which account".into()))?;
             if s.account(id).is_none() {
@@ -357,10 +382,12 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         ),
         CommandSpec::new("calendar.show", "Show or hide a calendar", "Calendar › Calendars", |s, v| {
             let account = p::req_str(v, "account")?.to_string();
-            let calendar = p::req_str(v, "calendar")?.to_string();
-            if !s.pim.get(&account).is_some_and(|p| p.calendars.iter().any(|c| c.id == calendar)) {
-                return Err(CmdError::Params(format!("no calendar `{calendar}` in `{account}`")));
-            }
+            let named = p::req_str(v, "calendar")?;
+            let found = match s.pim.get(&account) {
+                Some(p) => crate::session::pim::calendar_named(p, named)?.map(|c| c.id.clone()),
+                None => None,
+            };
+            let calendar = found.ok_or_else(|| CmdError::Params(format!("no calendar `{named}` in `{account}`")))?;
             let key = Session::calendar_key(&account, &calendar);
             let shown = p::bool(v, "shown").unwrap_or(s.prefs.hidden_calendars.contains(&key));
             if shown {
@@ -371,7 +398,15 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.pim_revision = s.pim_revision.wrapping_add(1);
             Ok(json!({"account": account, "calendar": calendar, "shown": shown}))
         })
-        .params(r#"{"account": string, "calendar": string, "shown"?: bool (default: the other way)}"#),
+        .params(r#"{"account": string, "calendar": string (id or name), "shown"?: bool (default: the other way)}"#),
+        CommandSpec::new("calendar.color", "Colour", "Calendar › Calendars", |s, v| {
+            let color = match v.get("color") {
+                None | Some(serde_json::Value::Null) => None,
+                Some(c) => Some(c.as_u64().and_then(|c| u8::try_from(c).ok()).ok_or_else(|| CmdError::Params(format!("`color` isn't a colour: {c}")))?),
+            };
+            s.set_calendar_color(p::req_str(v, "account")?, p::req_str(v, "calendar")?, color)
+        })
+        .params(r#"{"account": string, "calendar": string (id or name), "color"?: 0 to 7 (red, orange, green, blue, purple, yellow, teal, pink; left out or null: its own, the server's)}"#),
         toggle!("calendar.sideBySide", "Side by side", "Calendar › View", calendars_side_by_side, r#"{"on"?: bool (each calendar in a column of its own in day and week)}"#),
         toggle!(
             "calendar.scheduleWorkHours",
@@ -488,10 +523,35 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         }).setting("mark_read_on_open,read_after_secs,read_in_pane")
         .params(r#"{"markRead"?: bool (in the reading pane at all; opening a message in its own window always does), "when"?: "shown"|"left" (when it's shown, or once another is chosen), "after"?: number (seconds shown first, with "shown")}"#),
         toggle!("view.animations", "Play animations", "File › Options › General", animations, r#"{"on"?: bool (none: switch)}"#),
+        toggle!(
+            "view.remindersOnTop",
+            "Reminders over other apps' windows",
+            "File › Options › Calendar",
+            reminders_on_top,
+            r#"{"on"?: bool (none: switch; on, the Reminders window comes up over the app being worked in, without taking the keyboard)}"#
+        ),
         toggle!("view.photoLocation", "Send where photos were taken", "File › Options › Safety", keep_photo_location, r#"{"on"?: bool (none: switch; off, the place is taken out of attached photos as they're sent)}"#),
         toggle!("view.cleanLinks", "Open links without their tracking", "File › Options › Safety", clean_links, r#"{"on"?: bool (none: switch; on, a link opens out of its redirect wrapper and without the tags naming the reader)}"#),
-        toggle!("view.autoPictures", "Show web pictures unless a message looks suspicious", "File › Options › Safety", auto_pictures, r#"{"on"?: bool (none: switch; on, a message whose sender the mail server confirmed shows its web pictures as it opens)}"#),
-        toggle!("view.checkRevocation", "Check whether certificates were withdrawn", "File › Options › Safety", check_revocation, r#"{"on"?: bool (none: switch; on, a signed message's certificate is checked with its authority as it's shown, which tells the authority)}"#),
+        toggle!("view.autoPictures", "Show web pictures unless a message looks suspicious", "File › Options › Safety", auto_pictures, r#"{"on"?: bool (none: switch; on, a message whose sender the mail server confirmed shows its web pictures as it opens)}"#)
+            .asks(),
+        // Issue #276: each message asks, those that don't look suspicious load, or every one's.
+        CommandSpec::new("view.webPictures", "Show web pictures", "File › Options › Safety", |s, v| {
+            let load = p::req_str(v, "load")?;
+            let (auto, all) = match load {
+                "ask" => (false, false),
+                "safe" => (true, false),
+                "always" => (true, true),
+                other => return Err(CmdError::Params(format!("`load` is ask, safe or always, not `{other}`"))),
+            };
+            s.prefs.auto_pictures = auto;
+            s.prefs.all_pictures = all;
+            Ok(json!({"load": load}))
+        }).setting("auto_pictures")
+        .params(r#"{"load": "ask"|"safe"|"always" (ask: each message asks; safe: a message whose sender the mail server confirmed shows them as it opens; always: every message but those in Junk and from blocked senders)}"#)
+        .asks(),
+        toggle!("view.messageNotes", "Notes about tracking and hidden text", "File › Options › Safety", message_notes, r#"{"on"?: bool (none: switch; off, a message's tracking pictures, links that report clicks and hidden text aren't said above it)}"#),
+        toggle!("view.checkRevocation", "Check whether certificates were withdrawn", "File › Options › Safety", check_revocation, r#"{"on"?: bool (none: switch; on, a signed message's certificate is checked with its authority as it's shown, which tells the authority)}"#)
+            .asks(),
         CommandSpec::new("view.senderAddresses", "Show sender addresses in the message list", "File › Options › Safety", |s, v| {
             let show = p::req_str(v, "show")?;
             s.prefs.sender_addresses = crate::session::SenderAddresses::from_code(show)
@@ -514,8 +574,69 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             }
             Ok(json!({"trusted": s.prefs.trusted_senders.iter().collect::<Vec<_>>()}))
         }).setting("trusted_senders,auto_pictures")
-        .params(r#"{"address": string, "on"?: bool}"#),
+        .params(r#"{"address": string, "on"?: bool}"#)
+        .asks(),
     ]
+}
+
+/// The single-line list's columns (issue #345): one shown or hidden, one's width as dragged (or
+/// back to its own), or every width back.
+fn list_columns(s: &mut Session, v: &Value) -> CmdResult {
+    let mut cols = s.prefs.list_columns.clone();
+    if p::bool(v, "resetWidths") == Some(true) {
+        cols.widths.clear();
+    }
+    if p::bool(v, "resetOrder") == Some(true) {
+        cols.order.clear();
+    }
+    // Moved (issue #358): those named first, the rest after them as they stand.
+    if let Some(order) = v.get("order") {
+        let codes = order.as_array().ok_or_else(|| CmdError::Params("`order` is a list of columns".into()))?;
+        let mut first = Vec::with_capacity(codes.len());
+        for code in codes {
+            let c = code.as_str().and_then(crate::ListColumn::from_code).ok_or_else(|| {
+                CmdError::Params(format!(
+                    "`{code}` in `order` isn't select, importance, attachment, from, subject, received, size, categories or flag"
+                ))
+            })?;
+            first.push(c);
+        }
+        cols.reorder(&first);
+    }
+    let column = match p::str(v, "column") {
+        Some(code) => Some(crate::ListColumn::from_code(code).ok_or_else(|| {
+            CmdError::Params(format!("`{code}` isn't select, importance, attachment, from, subject, received, size, categories or flag"))
+        })?),
+        None => None,
+    };
+    if column.is_none() && (v.get("shown").is_some() || v.get("width").is_some()) {
+        return Err(CmdError::Params("say which `column`".into()));
+    }
+    if let Some(c) = column {
+        if let Some(shown) = v.get("shown") {
+            let shown = shown.as_bool().ok_or_else(|| CmdError::Params("`shown` is true or false".into()))?;
+            cols.show(c, shown);
+            if cols.hidden.contains(&crate::ListColumn::From) && cols.hidden.contains(&crate::ListColumn::Subject) {
+                return Err(CmdError::Params("From and Subject can't both be hidden".into()));
+            }
+        }
+        match v.get("width") {
+            None => {}
+            Some(Value::Null) => {
+                cols.widths.remove(&c);
+            }
+            Some(w) => {
+                let w = crate::ListColumns::width_of(w).ok_or_else(|| CmdError::Params("`width` is a number of points, or null".into()))?;
+                cols.widths.insert(c, w);
+            }
+        }
+    }
+    s.prefs.list_columns = cols.tidy();
+    let c = &s.prefs.list_columns;
+    let hidden: Vec<&str> = c.hidden.iter().map(|c| c.code()).collect();
+    let widths: serde_json::Map<String, Value> = c.widths.iter().map(|(c, w)| (c.code().to_string(), json!(w))).collect();
+    let order: Vec<&str> = c.ordered().into_iter().map(|c| c.code()).collect();
+    Ok(json!({"hidden": hidden, "widths": widths, "order": order, "checkboxes": c.checkboxes}))
 }
 
 /// The External tag (issue #29): on or off, and the organisation's domains.
@@ -605,4 +726,42 @@ fn arrange_ribbon(s: &mut Session, v: &Value) -> CmdResult {
     s.prefs.ribbon_buttons = if as_it_starts { Vec::new() } else { ids };
     s.prefs.simple_ribbon = true;
     Ok(json!({"buttons": s.ribbon_row()}))
+}
+
+/// A module's toolbar (issue #380): its buttons put in an order of the user's own, some taken off
+/// or others added, or its own again; what it holds, and what it can.
+fn toolbar(s: &mut Session, v: &Value) -> CmdResult {
+    use crate::toolbar::{TOOLBAR_MAX, toolbar_items, toolbar_module, toolbar_shown};
+    let code = p::req_str(v, "module")?;
+    let module = toolbar_module(code)
+        .ok_or_else(|| CmdError::Params(format!("`module` is \"mail\", \"calendar\", \"people\", \"tasks\" or \"notes\", not `{code}`")))?;
+    let items = toolbar_items(module);
+    if p::bool(v, "reset") == Some(true) {
+        s.prefs.toolbars.remove(code);
+    } else if let Some(given) = v.get("items") {
+        let given = given.as_array().ok_or_else(|| CmdError::Params("`items` is a list of the toolbar's buttons' ids".into()))?;
+        if given.len() > TOOLBAR_MAX {
+            return Err(CmdError::Params(format!("a toolbar holds at most {TOOLBAR_MAX} buttons")));
+        }
+        let mut ids: Vec<String> = Vec::with_capacity(given.len());
+        for id in given {
+            let id = id
+                .as_str()
+                .filter(|id| items.iter().any(|i| i.id == *id))
+                .ok_or_else(|| CmdError::Params(format!("`{id}` can't be on {code}'s toolbar: see `available`")))?;
+            if !ids.iter().any(|i| i == id) {
+                ids.push(id.to_string());
+            }
+        }
+        // Its own buttons in their own order: nothing of the user's to keep.
+        let own: Vec<&str> = items.iter().filter(|i| i.default).map(|i| i.id).collect();
+        if ids.iter().map(String::as_str).eq(own) {
+            s.prefs.toolbars.remove(code);
+        } else {
+            s.prefs.toolbars.insert(code.to_string(), ids);
+        }
+    }
+    let shown: Vec<&str> = toolbar_shown(module, s.prefs.toolbars.get(code)).iter().map(|i| i.id).collect();
+    let available: Vec<Value> = items.iter().map(|i| json!({"id": i.id, "label": i.label, "default": i.default})).collect();
+    Ok(json!({"module": code, "items": shown, "own": !s.prefs.toolbars.contains_key(code), "available": available}))
 }

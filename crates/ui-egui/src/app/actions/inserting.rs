@@ -22,22 +22,6 @@ impl MailApp {
         }
     }
 
-    /// A template into the message being written: at the cursor of its text (not one in a block
-    /// of the quoted original: then at its start), the cursor after it.
-    pub(super) fn insert_template(&mut self, name: &str) {
-        let c = self.session.compose.as_ref();
-        let at = c.filter(|_| self.quote_cell().is_none()).and_then(|c| self.ui.editor.as_ref().filter(|e| e.id == c.id)).map(|e| e.sel.start);
-        match self.session.run("template.insert", &json!({"name": name, "at": at})) {
-            Ok(v) => {
-                let end = v.get("end").and_then(serde_json::Value::as_u64).and_then(|e| usize::try_from(e).ok()).unwrap_or(0);
-                if let Some(ed) = self.ui.editor.as_mut() {
-                    ed.refocus = Some(end..end);
-                }
-            }
-            Err(e) => self.session.notice(e.to_string(), true),
-        }
-    }
-
     /// Pictures from files, at the cursor (the browser's picker answers later).
     pub(super) fn insert_picture(&mut self) {
         if self.services.pick_later(&crate::Picked::Picture) {
@@ -102,6 +86,32 @@ impl MailApp {
         let c = self.session.compose.as_ref().filter(|c| c.quote.is_some())?;
         let (id, n) = self.ui.quote_focus.filter(|(id, _)| *id == c.id)?;
         Some((n, self.ui.quote_editors.get(&(id, n)).map_or(0, |e| e.sel.start)))
+    }
+
+    /// A picture for the contact being edited (issue #307), chosen from files (the browser's
+    /// picker answers later).
+    pub(crate) fn contact_picture(&mut self) {
+        if !matches!(self.ui.dialog, Some(Dialog::Contact(_))) || self.services.pick_later(&crate::Picked::ContactPicture) {
+            return;
+        }
+        let Some(p) = self.services.pick_pictures().into_iter().next() else { return };
+        let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        // Larger than a picture is read, or not read at all: refused as it's decoded.
+        let data = read_capped(&p, (30 << 20) + 1).unwrap_or_default();
+        self.contact_picture_picked(&name, &data);
+    }
+
+    /// The picture file `name` as the contact's being edited, shrunk to what a card keeps.
+    pub(crate) fn contact_picture_picked(&mut self, name: &str, data: &[u8]) {
+        let picture = crate::pim_dialogs::picture_for_contact(data);
+        let Some(Dialog::Contact(f)) = self.ui.dialog.as_mut() else { return };
+        match picture {
+            Some(p) => {
+                f.photo = Some(p.into());
+                f.photo_changed = true;
+            }
+            None => self.session.notice(tf!("{name} can't be a contact's picture: it isn't a picture MailCraft can read", name = name), true),
+        }
     }
 
     /// A picture into the signature being edited, at its cursor: pasted, or chosen from files.

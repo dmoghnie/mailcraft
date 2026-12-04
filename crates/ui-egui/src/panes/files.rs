@@ -120,7 +120,7 @@ fn row(s: &Session, st: &UiState, ui: &mut Ui, f: &AttachedFile, acts: &mut Vec<
             acts.push(Action::MailFile { key: key.clone(), index, name: f.name.clone(), open: true });
             ui.close();
         }
-        if ui.button(tl!("Save As…")).clicked() {
+        if ui.button(tl!("Save as…")).clicked() {
             acts.push(Action::MailFile { key: key.clone(), index, name: f.name.clone(), open: false });
             ui.close();
         }

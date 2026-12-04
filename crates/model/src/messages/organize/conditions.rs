@@ -63,6 +63,12 @@ pub enum Condition {
         #[serde(default, skip_serializing_if = "TextOp::is_contains")]
         op: TextOp,
     },
+    /// The mailing list it came through (`List-Id`: its id, or its name, issue #288).
+    ListId {
+        value: String,
+        #[serde(default, skip_serializing_if = "TextOp::is_contains")]
+        op: TextOp,
+    },
     HasAttachment,
     /// Newsletters, lists, automatic mail.
     Bulk,
@@ -153,6 +159,10 @@ impl Condition {
         Condition::Subject { value: value.into(), op: TextOp::Contains }
     }
 
+    pub fn list_id(value: &str) -> Condition {
+        Condition::ListId { value: value.into(), op: TextOp::Contains }
+    }
+
     /// Whether message `m` is one this says, nested no deeper than [`CONDITION_DEPTH`]
     /// (deeper never matches), a question it asks taken as answered no. All and any of nothing
     /// never match.
@@ -202,6 +212,7 @@ impl Condition {
             Condition::Subject { value, op } => op.test(&m.subject, value),
             Condition::AnyText { value, op } => op.test(&m.subject, value) || person(&m.from, *op, value) || anyone(*op, value),
             Condition::Preview { value, op } => op.test(&m.preview, value),
+            Condition::ListId { value, op } => op.test(&m.list_id, value),
             Condition::HasAttachment => m.has_attachments,
             Condition::Bulk => m.bulk,
             Condition::Importance { value: Importance::High } => m.importance > 0,

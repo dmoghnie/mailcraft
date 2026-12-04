@@ -1,71 +1,85 @@
-//! The message being written: its bar's row (the editor's buttons, what's on, then Save draft,
-//! Discard and Pop out at its end), the message's own options in its More options (Bcc, Replies
-//! to, the format, importance, a read receipt, Delay delivery), and when to send a held-back
-//! message.
+//! The message being written: the row of options under its ribbon (Save draft, Bcc, the format,
+//! importance, Follow up, a read receipt, signing and encryption, Delay delivery, Replies to;
+//! Discard and Pop out at the right), when to send a held-back message and when it's due.
 
 use super::*;
 
-/// The bar's row: what `left` draws (the editor's buttons and what's on), wrapping onto a second
-/// line in a narrow pane; Save draft, Discard and Pop out (or in) kept at its end, as icons (their
-/// names said on hover and to a screen reader), so the row stays one in a reading pane.
-pub(super) fn bar(ui: &mut Ui, t: &Tokens, f: &Form, sending: bool, acts: &mut Vec<Action>, left: impl FnOnce(&mut Ui, &mut Vec<Action>)) {
+/// The options under the ribbon: Save draft, Bcc and the message's Options (its format,
+/// importance, Follow up, a read receipt, signing and encryption, Delay delivery, Replies to) at
+/// the left; Pop out (or in) and Discard at the right, as icons. Each option was a control of its
+/// own kind on the row (buttons, checkboxes, a bare "!" and "↓"), and a long label (German's Pop
+/// in) put the row on two lines. With `rewrite` (a model set up), Rewrite with AI beside them,
+/// the words it writes from held there.
+pub(super) fn options_row(
+    ui: &mut Ui,
+    t: &Tokens,
+    c: &mut mailcraft_engine::Compose,
+    f: &Form,
+    rewrite: Option<&mut Option<(u64, String)>>,
+    acts: &mut Vec<Action>,
+) {
     let (icon, label, id) = if f.in_window { (Icon::PopIn, "Pop in", "compose.popIn") } else { (Icon::PopOut, "Pop out", "compose.popOut") };
     // Where windows can't open (the browser), messages stay in the reading pane.
     let can_pop = !ui.ctx().embed_viewports();
-    let gap = ui.spacing().item_spacing.x;
-    let buttons = if can_pop { 3.0 } else { 2.0 };
-    let right = buttons * (widgets::ACTION_ICON + gap) + gap;
-    // A pane too narrow for both halves side by side has them one under the other (the
-    // left one was drawn under the right one).
-    let beside = ui.available_width() - right >= 160.0;
-    let halves = if beside { egui::Layout::left_to_right(egui::Align::Center) } else { egui::Layout::top_down(egui::Align::Min) };
-    ui.allocate_ui_with_layout(vec2(ui.available_width(), 30.0), halves, |ui| {
-        let left_w = if beside { ui.available_width() - right } else { ui.available_width() };
-        ui.allocate_ui_with_layout(vec2(left_w, 30.0), crate::bidi::row_from_start(egui::Align::Center).with_main_wrap(true), |ui| {
-            left(ui, acts);
+    ui.allocate_ui_with_layout(vec2(ui.available_width(), 32.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        let right = if can_pop { 2.0 * 32.0 + 2.0 } else { 32.0 } + if rewrite.is_some() { widgets::ACTION_ICON + 2.0 } else { 0.0 };
+        let left_w = (ui.available_width() - right - 8.0).max(0.0);
+        ui.allocate_ui_with_layout(vec2(left_w, 32.0), crate::bidi::row_from_start(egui::Align::Center), |ui| {
+            left_options(ui, t, c, f, acts);
         });
-        ui.with_layout(crate::bidi::row_from_end(egui::Align::Min), |ui| {
-            if can_pop
-                && widgets::action_icon(ui, icon, label, t)
-                    .on_hover_text(tl!(if f.in_window { "Back to the reading pane" } else { "Write it in a window of its own" }))
-                    .clicked()
-            {
-                acts.push(Action::Run(id, json!({})));
-            }
-            if widgets::action_icon(ui, Icon::Delete, "Discard", t).clicked() {
+        ui.with_layout(crate::bidi::row_from_end(egui::Align::Center), |ui| {
+            ui.spacing_mut().item_spacing.x = 2.0;
+            if widgets::icon_action(ui, Icon::Delete, "Discard", t).clicked() {
                 acts.push(Action::Run("compose.discard", json!({})));
             }
-            let save = ui.add_enabled_ui(!sending, |ui| widgets::action_icon(ui, Icon::Drafts, "Save draft", t).on_hover_text(tl!("Ctrl+S")));
-            if save.inner.clicked() {
-                acts.push(Action::Run("compose.saveDraft", json!({})));
+            let pop = widgets::icon_action(ui, icon, label, t);
+            if can_pop && pop.on_hover_text(tl!(if f.in_window { "Back to the reading pane" } else { "Write it in a window of its own" })).clicked() {
+                acts.push(Action::Run(id, json!({})));
+            }
+            if let Some(words) = rewrite {
+                super::rewriting::menu(ui, t, c, words, acts);
             }
         });
     });
 }
 
-/// The message's own options, at the end of the bar's More options: Bcc and Replies to, the
-/// format, importance, a read receipt, Delay delivery, and Templates.
-pub(super) fn more(ui: &mut Ui, t: &Tokens, c: &mut mailcraft_engine::Compose, f: &Form, acts: &mut Vec<Action>) {
-    ui.add_enabled_ui(!c.sending, |ui| {
-        if ui.button(tl!(if c.show_bcc { "Hide Bcc" } else { "Bcc" })).clicked() {
-            c.show_bcc = !c.show_bcc;
-        }
-        let replies = c.show_reply_to || !c.reply_to.is_empty();
-        if ui.add(egui::Button::selectable(replies, tl!("Replies to"))).on_hover_text(tl!("Have replies sent to another address")).clicked() {
-            c.show_reply_to = !c.show_reply_to;
-        }
-        ui.separator();
+/// The options at the left of the row.
+fn left_options(ui: &mut Ui, t: &Tokens, c: &mut mailcraft_engine::Compose, f: &Form, acts: &mut Vec<Action>) {
+    if widgets::tool_button(ui, Icon::Save, "Save draft", t, !c.sending).on_hover_text(tl!("Save draft (Ctrl+S)")).clicked() {
+        acts.push(Action::Run("compose.saveDraft", json!({})));
+    }
+    // When it was last saved, on its own every few minutes or with Save draft (issue #327):
+    // quietly, beside the button, as the list writes a time.
+    if let Some(at) = c.saved_at {
+        let when = crate::i18n::date(&dates::list_time(at, &f.clock));
+        ui.add(egui::Label::new(RichText::new(tf!("Saved {time}", time = when)).size(crate::sizes::CAPTION).color(t.dim)).truncate());
+    }
+    if widgets::tool_button(ui, Icon::EyeOff, if c.show_bcc { "Hide Bcc" } else { "Bcc" }, t, !c.sending).clicked() {
+        c.show_bcc = !c.show_bcc;
+    }
+    // The rest in one menu, lit while one of them is on: Outlook's Tags and Options.
+    let any = c.plain
+        || c.importance != 0
+        || c.read_receipt
+        || c.send_after.is_some()
+        || c.show_reply_to
+        || !c.reply_to.is_empty()
+        || c.follow_up.is_some();
+    let r = widgets::tool_toggle(ui, Icon::Gear, "Options", t, any);
+    egui::Popup::menu(&r).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
         let mut plain = c.plain;
         if ui.checkbox(&mut plain, tl!("Plain text")).on_hover_text(tl!("Send without formatting")).changed() {
             c.plain = plain;
         }
-        // Importance and a read receipt, as Outlook's Tags and Options.
-        if ui.add(egui::Button::selectable(c.importance > 0, tl!("High importance"))).clicked() {
-            c.importance = if c.importance > 0 { 0 } else { 1 };
+        let (mut high, mut low) = (c.importance > 0, c.importance < 0);
+        if ui.checkbox(&mut high, tl!("High importance")).changed() {
+            c.importance = i8::from(high);
         }
-        if ui.add(egui::Button::selectable(c.importance < 0, tl!("Low importance"))).clicked() {
-            c.importance = if c.importance < 0 { 0 } else { -1 };
+        if ui.checkbox(&mut low, tl!("Low importance")).changed() {
+            c.importance = if low { -1 } else { 0 };
         }
+        // Outlook's Follow Up for the sender, with the importance as its Tags have it.
+        ui.menu_button(tl!("Follow up"), |ui| follow_up_menu(ui, t, c, &f.clock, acts)).response.on_hover_text(follow_up_about());
         let mut receipt = c.read_receipt;
         if ui
             .checkbox(&mut receipt, tl!("Read receipt"))
@@ -74,64 +88,98 @@ pub(super) fn more(ui: &mut Ui, t: &Tokens, c: &mut mailcraft_engine::Compose, f
         {
             c.read_receipt = receipt;
         }
-        // Outlook's Delay Delivery.
-        if f.can_delay {
+        if f.has_cert || f.has_pgp {
             ui.separator();
+            sign_and_encrypt(ui, t, c, f);
+        }
+        ui.separator();
+        // Outlook's Direct Replies To and Delay Delivery.
+        let mut reply_to = c.show_reply_to || !c.reply_to.is_empty();
+        if ui.checkbox(&mut reply_to, tl!("Replies to")).on_hover_text(tl!("Have replies sent to another address")).changed() {
+            c.show_reply_to = reply_to;
+        }
+        if f.can_delay {
             ui.menu_button(tl!("Delay delivery"), |ui| delay_menu(ui, t, c, &f.clock))
                 .response
                 .on_hover_text(tl!("Keep it in the Outbox and send it later (MailCraft has to be running then)"));
         }
-        ui.separator();
-        ui.menu_button(tl!("Templates"), |ui| templates_menu(ui, f, acts));
     });
+    // Held back: when it goes, in sight.
+    if let Some(at) = c.send_after.filter(|_| f.can_delay) {
+        let label = tf!("Sends {when}", when = crate::i18n::date(&dates::when_text(at, &f.clock)));
+        let r = widgets::tool_toggle(ui, Icon::Clock, &label, t, true);
+        egui::Popup::menu(&r).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| delay_menu(ui, t, c, &f.clock));
+    }
+    // Flagged to follow up: when it's due, in sight, as the reading pane says it.
+    if let Some(due) = c.follow_up.map(|x| x.due) {
+        let label = match due {
+            Some(d) if d == dates::today(&f.clock) => tl!("Follow up · Due today").to_string(),
+            Some(d) => tf!("Follow up · Due {date}", date = crate::i18n::date(&dates::day_short(d, &f.clock))),
+            None => tl!("Follow up").to_string(),
+        };
+        let r = widgets::tool_toggle(ui, Icon::Flag, &label, t, true).on_hover_text(follow_up_about());
+        egui::Popup::menu(&r).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| follow_up_menu(ui, t, c, &f.clock, acts));
+    }
 }
 
-/// Templates: one into the message at the cursor, or the message kept as one.
-fn templates_menu(ui: &mut Ui, f: &Form, acts: &mut Vec<Action>) {
-    for name in &f.templates {
-        if ui.button(name.as_str()).clicked() {
-            acts.push(Action::InsertTemplate(name.clone()));
+/// What following up a message being written does.
+fn follow_up_about() -> &'static str {
+    tl!("Flag it in Sent Items to follow up: a reply to it marks it complete")
+}
+
+/// Follow up for the message being written (issue #297), as the Follow Up menu flags a message:
+/// today, tomorrow, this week, next week or no day (each with its date), a day and reminder of
+/// its own (Custom…, Add reminder…), and Clear flag. Its copy in Sent is flagged so once it's
+/// sent.
+fn follow_up_menu(ui: &mut Ui, t: &Tokens, c: &mut mailcraft_engine::Compose, clock: &dates::Clock, acts: &mut Vec<Action>) {
+    let reminder = c.follow_up.and_then(|x| x.reminder);
+    let pick = |ui: &mut Ui, label: &str, due: Option<i64>, c: &mut mailcraft_engine::Compose| {
+        let on = c.follow_up.is_some_and(|x| x.due == due);
+        let clicked = ui
+            .horizontal(|ui| {
+                let r = ui.selectable_label(on, tl!(label));
+                if let Some(d) = due {
+                    ui.label(RichText::new(crate::i18n::date(&dates::day_short(d, clock))).color(t.faint).small());
+                }
+                r.clicked()
+            })
+            .inner;
+        if clicked {
+            c.follow_up = Some(mailcraft_engine::SentFollowUp { due, reminder });
             ui.close();
         }
+    };
+    for f in dates::FollowUp::ALL {
+        pick(ui, f.label(), Some(f.due(clock)), c);
     }
-    if f.templates.is_empty() {
-        ui.add_enabled(false, egui::Button::new(tl!("No templates yet")));
-    }
-    ui.separator();
-    if ui.button(tl!("Save as template…")).clicked() {
-        acts.push(Action::Dialog(crate::dialogs::Dialog::save_template()));
+    pick(ui, "No date", None, c);
+    let custom = ui.selectable_label(false, tl!("Custom…")).clicked();
+    let remind = ui.selectable_label(false, tl!("Add reminder…")).clicked();
+    if custom || remind {
+        let form = crate::pim_dialogs::FollowUpForm::for_compose(c, clock, remind);
+        acts.push(Action::Dialog(crate::Dialog::FollowUp(Box::new(form))));
         ui.close();
     }
-}
-
-/// What's on, kept in the bar's row after More options: importance (a click takes it off), Sign
-/// and Encrypt for an account with a certificate or an OpenPGP key, and when a held-back message
-/// goes.
-pub(super) fn shown(ui: &mut Ui, t: &Tokens, c: &mut mailcraft_engine::Compose, f: &Form) {
-    if c.importance != 0 {
-        let (mark, colour, tip) = if c.importance > 0 { ("!", t.danger, "High importance") } else { ("↓", t.accent, "Low importance") };
-        if ui.selectable_label(true, RichText::new(mark).strong().color(colour)).on_hover_text(tl!(tip)).clicked() {
-            c.importance = 0;
+    if c.follow_up.is_some() {
+        ui.separator();
+        if ui.button(tl!("Clear flag")).clicked() {
+            c.follow_up = None;
+            ui.close();
         }
-    }
-    if f.has_cert || f.has_pgp {
-        sign_and_encrypt(ui, t, c, f);
-    }
-    if let Some(at) = c.send_after.filter(|_| f.can_delay) {
-        let label = tf!("Sends {when}", when = crate::i18n::date(&dates::full_time(at, &f.clock)));
-        let r = widgets::tool_toggle(ui, Icon::Clock, &label, t, true)
-            .on_hover_text(tl!("Keep it in the Outbox and send it later (MailCraft has to be running then)"));
-        egui::Popup::menu(&r).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| delay_menu(ui, t, c, &f.clock));
     }
 }
 
 /// Sign and Encrypt, for an account with a certificate or an OpenPGP key; which of the two,
 /// when it has both.
 fn sign_and_encrypt(ui: &mut Ui, t: &Tokens, c: &mut mailcraft_engine::Compose, f: &Form) {
+    // Each on its row of the Options menu, its icon before it.
     let toggle = |ui: &mut Ui, on: &mut bool, icon: Icon, label: &str, about: &str| {
-        let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
-        icons::paint(ui.painter(), r, icon, if *on { t.accent } else { t.dim });
-        ui.checkbox(on, RichText::new(tl!(label)).small()).on_hover_text(tl!(about)).changed()
+        ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+            icons::paint(ui.painter(), r, icon, if *on { t.accent } else { t.dim });
+            ui.checkbox(on, tl!(label)).on_hover_text(tl!(about)).changed()
+        })
+        .inner
     };
     let (sign_about, encrypt_about) = if f.has_pgp {
         (
@@ -174,7 +222,7 @@ fn delay_menu(ui: &mut Ui, t: &Tokens, c: &mut mailcraft_engine::Compose, clock:
         let clicked = ui
             .horizontal(|ui| {
                 let r = ui.selectable_label(c.send_after == Some(when), tl!(label));
-                ui.label(RichText::new(crate::i18n::date(&dates::full_time(when, clock))).color(t.faint).small());
+                ui.label(RichText::new(crate::i18n::date(&dates::when_text(when, clock))).color(t.faint).small());
                 r.clicked()
             })
             .inner;
@@ -184,20 +232,22 @@ fn delay_menu(ui: &mut Ui, t: &Tokens, c: &mut mailcraft_engine::Compose, clock:
         }
     }
     ui.separator();
-    // A day and time of one's own (local), kept while the menu is open.
+    // A day and time of one's own (local), kept while the menu is open; the day written and read
+    // in the order File › Options sets, as the other date boxes (it was always YYYY-MM-DD).
     let id = egui::Id::unique(("delay-custom", c.id));
+    let order = clock.style.order;
     let (mut day, mut time) = ui.data(|d| d.get_temp::<(String, String)>(id)).unwrap_or_else(|| {
         let at = c.send_after.unwrap_or(clock.now + 3600);
         let c0 = dates::civil(at, clock);
-        (dates::day_string(clock.local_day(at)), crate::i18n::time_box(c0.hour, c0.minute, clock.style))
+        (dates::typed_day(clock.local_day(at), order), crate::i18n::time_box(c0.hour, c0.minute, clock.style))
     });
     ui.label(RichText::new(tl!("Don't send before")).color(t.dim).small());
     let mut chosen = None;
     ui.horizontal(|ui| {
-        ui.add(egui::TextEdit::singleline(&mut day).desired_width(90.0).hint_text("YYYY-MM-DD"));
+        ui.add(crate::widgets::line_edit(&mut day).desired_width(90.0).hint_text(crate::pim_dialogs::date_pattern(order)));
         let (hint, width) = (crate::i18n::time_box(8, 0, clock.style), if clock.style.hours12 { 76.0 } else { 50.0 });
-        ui.add(egui::TextEdit::singleline(&mut time).desired_width(width).hint_text(hint));
-        let parsed = parse_local(&day, &time).map(|(d, m)| at(d, m));
+        ui.add(crate::widgets::line_edit(&mut time).desired_width(width).hint_text(hint));
+        let parsed = dates::read_day(&day, order).and_then(|d| parse_local(&dates::day_string(d), &time)).map(|(d, m)| at(d, m));
         if ui.add_enabled(parsed.is_some_and(|w| w > clock.now), egui::Button::new(tl!("Set"))).clicked() {
             chosen = parsed;
         }

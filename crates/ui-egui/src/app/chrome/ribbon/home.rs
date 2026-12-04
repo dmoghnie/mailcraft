@@ -1,5 +1,5 @@
-//! The ribbon's Home in Mail, each button known by the command it runs: in its group on the full
-//! ribbon, on the simplified ribbon's row, or as a line of that ribbon's More commands. A command
+//! The simplified ribbon's Home in Mail, each button known by the command it runs: on its row,
+//! or as a line of its More commands (the full ribbon's Home is the toolbar, `mail_tabs.rs`). A command
 //! added to the simplified ribbon (Customize the ribbon) is a button of its name, run as it is.
 
 use mailcraft_engine::model::FolderRole;
@@ -7,17 +7,6 @@ use mailcraft_engine::model::FolderRole;
 use super::mail_tabs::enabled;
 use super::{junk_menu, quick_steps_menu};
 use crate::*;
-
-/// Home's groups on the full ribbon: their names, and their buttons in order.
-pub(super) const GROUPS: [(&str, &[&str]); 7] = [
-    ("New", &["mail.new"]),
-    ("Delete", &["mail.delete", "mail.archive", "mail.junk"]),
-    ("Move", &["mail.move", "quickStep.run", "rules.list"]),
-    ("Respond", &["mail.reply", "mail.replyAll", "mail.forward"]),
-    ("Tags", &["mail.toggleRead", "mail.flag", "mail.categorize", "mail.pin", "mail.snooze"]),
-    ("Find", &["list.filter"]),
-    ("AI", &["assistant.pane", "mail.digest"]),
-];
 
 /// Where a command added to the ribbon lives, by the start of its id, and the icon its button
 /// takes (any other: Quick steps').
@@ -37,16 +26,6 @@ const AREA_ICONS: [(&str, Icon); 14] = [
     ("print.", Icon::Print),
     ("account.", Icon::Person),
 ];
-
-/// Home on the full ribbon: every button, in its group.
-pub(super) fn ribbon_home(ui: &mut Ui, s: &Session, t: Tokens, acts: &mut Vec<Action>) {
-    for (i, (name, ids)) in GROUPS.iter().enumerate() {
-        for id in *ids {
-            button(ui, s, t, id, None, acts);
-        }
-        widgets::group(ui, &t, name, i + 1 == GROUPS.len());
-    }
-}
 
 fn in_junk(s: &Session) -> bool {
     s.view_role() == Some(FolderRole::Junk)
@@ -274,7 +253,8 @@ fn drop_down(ui: &mut Ui, s: &Session, t: Tokens, id: &str, acts: &mut Vec<Actio
 fn rules_menu(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
     let sender = s.first_selected().map(|m| m.from.email.clone()).filter(|e| !e.is_empty());
     if ui.add_enabled(sender.is_some(), egui::Button::new(tl!("Create rule…"))).clicked() {
-        acts.push(Action::Dialog(Dialog::rule_from(sender.as_deref().unwrap_or_default())));
+        let account = s.first_selected().map(|m| m.key.account.as_str());
+        acts.push(Action::Dialog(Dialog::rule_from(sender.as_deref().unwrap_or_default(), account)));
         ui.close();
     }
     if ui.button(tl!("Manage rules")).clicked() {
@@ -296,19 +276,6 @@ fn new_items(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
         acts.push(Action::Dialog(Dialog::new_contact()));
         ui.close();
     }
-    // A new message from a template kept (from a message's More options).
-    ui.separator();
-    ui.menu_button(tl!("From a template"), |ui| {
-        for t in s.templates() {
-            if ui.button(t.name.as_str()).clicked() {
-                acts.push(Action::Run("template.insert", json!({"name": t.name, "new": true})));
-                ui.close();
-            }
-        }
-        if s.templates().is_empty() {
-            ui.add_enabled(false, egui::Button::new(tl!("No templates yet")));
-        }
-    });
 }
 
 fn delete_options(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
@@ -333,6 +300,11 @@ fn delete_options(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
         acts.push(Action::Run("folder.cleanUp", json!({})));
         ui.close();
     }
+    tidy_options(ui, s, acts);
+}
+
+/// Delete's drop-down's tidying, after Clean Up: Sweep, and the clean-up suggestions.
+pub(super) fn tidy_options(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
     // Sweep: the sender's mail in this folder, cleared out in one step.
     ui.separator();
     let sweep = Dialog::sweep(s);
@@ -363,17 +335,5 @@ fn mark_all_read(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
     if ui.add_enabled(enabled(s, "mail.markAllRead"), egui::Button::new(all)).clicked() {
         acts.push(Action::Run("mail.markAllRead", json!({})));
         ui.close();
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The full ribbon's groups hold Home's buttons, each once, in their order.
-    #[test]
-    fn the_groups_hold_every_home_button_in_order() {
-        let grouped: Vec<&str> = GROUPS.iter().flat_map(|(_, ids)| ids.iter().copied()).collect();
-        assert_eq!(grouped, mailcraft_engine::HOME_BUTTONS);
     }
 }

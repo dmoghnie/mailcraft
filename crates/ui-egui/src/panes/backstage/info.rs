@@ -29,16 +29,38 @@ pub(super) fn info(
     if !a.is_local() && b.asked.insert(id.clone()) {
         acts.push(Action::Run("account.vacation", json!({"account": id})));
     }
+    // What's used every day first; S/MIME and OpenPGP after, in one part that opens (they came
+    // first, putting automatic replies and rules two screens down).
     account_settings(s, t, ui, a, acts);
-    // S/MIME and OpenPGP, for accounts that send mail.
-    if !a.is_data_file() {
-        security::security(s, t, ui, a, acts);
-        pgp::pgp(s, t, ui, a, acts);
-        security::defaults(s, t, ui, a, acts);
-    }
-    automatic_replies(t, ui, a, acts);
-    data_file::mailbox(s, t, has_files, ui, a, b, acts);
+    automatic_replies(t, ui, a, &s.clock, acts);
     rules(s, t, ui, a, acts);
+    data_file::mailbox(s, t, has_files, ui, a, b, acts);
+    if !a.is_data_file() {
+        let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 36.0), egui::Sense::click());
+        crate::widgets::named(ui, &resp, tl!("Security"), true, Some(b.security_open));
+        if resp.hovered() {
+            ui.painter().rect_filled(rect, crate::sizes::CONTROL_RADIUS, t.hover_row);
+        }
+        let m = crate::bidi::Mirror::new(rect);
+        let chevron = if b.security_open { crate::icons::Icon::ChevronDown } else { m.closed() };
+        let icon = m.rect(egui::Rect::from_center_size(egui::pos2(rect.left() + 12.0, rect.center().y), egui::vec2(14.0, 14.0)));
+        crate::icons::paint(ui.painter(), icon, chevron, t.dim);
+        let name = crate::widgets::one_line(ui, tl!("Security"), crate::theme::semibold(crate::sizes::SUBTITLE), t.text, rect.width() - 40.0);
+        let at = m.rect(egui::Rect::from_min_size(egui::pos2(rect.left() + 28.0, rect.center().y - name.size().y / 2.0), name.size()));
+        ui.painter().galley(at.min, name, t.text);
+        if resp.clicked() {
+            b.security_open = !b.security_open;
+        }
+        if b.security_open {
+            ui.add_space(6.0);
+            security::security(s, t, ui, a, acts);
+            pgp::pgp(s, t, ui, a, acts);
+            security::defaults(s, t, ui, a, acts);
+        } else {
+            ui.label(RichText::new(tl!("Signing and encrypting mail: S/MIME certificates and OpenPGP keys")).color(t.dim).small());
+            ui.add_space(14.0);
+        }
+    }
     // The organisation's profile, and the details its signature takes (issue #245).
     super::organisation::show(s, t, a, ui, acts);
     // What AI agents asked lately, whichever account (issue #255).
@@ -129,7 +151,9 @@ fn account_settings(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState, acts
         if !a.is_data_file() {
             other_addresses(t, ui, a, acts);
         }
-        if a.config.ews.is_some() {
+        // Exchange (EWS, Microsoft 365): its shared mailboxes, opened by themselves.
+        let exchange = a.config.ews.is_some() || a.config.graph.is_some();
+        if exchange {
             shared_mailboxes(t, ui, a, acts);
         }
         // Calendars and contacts: where they were found, or the addresses given by hand (the
@@ -191,12 +215,30 @@ fn other_addresses(t: &Tokens, ui: &mut Ui, a: &AccountState, acts: &mut Vec<Act
     });
 }
 
-/// An Exchange account's shared mailboxes, opened by themselves: added, removed.
+/// An Exchange account's (EWS, Microsoft 365) shared mailboxes, opened by themselves: added, removed.
 fn shared_mailboxes(t: &Tokens, ui: &mut Ui, a: &AccountState, acts: &mut Vec<Action>) {
     let id = &a.config.id;
     let added = &a.config.shared_mailboxes;
     let about = if added.is_empty() { tl!("Mailboxes you have full access to open by themselves.").to_string() } else { added.join(", ") };
-    setting_row(ui, t, false, name(t, tl!("Shared mailboxes")), Some(note(t, &about)), |ui| {
+    // One the last listing couldn't open, and why (no Full Access, or a sign-in to approve
+    // them): said here, or it just never came.
+    let refused: Vec<String> = a
+        .shared_refused
+        .iter()
+        .filter(|(who, _)| added.iter().any(|m| m.eq_ignore_ascii_case(who)))
+        .map(|(who, why)| tf!("{address} couldn't be opened: {error}", address = who, error = crate::i18n::error(why)))
+        .collect();
+    // The mailboxes in the note's colour, and only what went wrong in the warning's.
+    let about: egui::WidgetText = if refused.is_empty() {
+        note(t, &about).into()
+    } else {
+        let mut job = egui::text::LayoutJob::default();
+        let font = theme::regular(crate::sizes::CAPTION);
+        job.append(&about, 0.0, egui::TextFormat { font_id: font.clone(), color: t.faint, ..Default::default() });
+        job.append(&format!("\n{}", refused.join("\n")), 0.0, egui::TextFormat { font_id: font, color: t.warn, ..Default::default() });
+        job.into()
+    };
+    setting_row_at(ui, t, false, name(t, tl!("Shared mailboxes")), Some(about), |ui| {
         if ui.button(tl!("Add…")).clicked() {
             acts.push(Action::Dialog(Dialog::AddSharedMailbox { account: id.clone(), address: String::new(), error: None }));
         }
@@ -238,7 +280,7 @@ fn calendars(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState, acts: &mut 
 }
 
 /// Automatic replies: on or off, and a button to change them where the server has them.
-fn automatic_replies(t: &Tokens, ui: &mut Ui, a: &AccountState, acts: &mut Vec<Action>) {
+fn automatic_replies(t: &Tokens, ui: &mut Ui, a: &AccountState, clock: &mailcraft_engine::model::dates::Clock, acts: &mut Vec<Action>) {
     let (color, status) = match &a.vacation {
         _ if a.is_data_file() => (t.faint, tl!("Not available: a data file has no server.").to_string()),
         _ if a.config.is_calendar_only() => (t.faint, tl!("Not available: this account has no mail server.").to_string()),
@@ -249,12 +291,23 @@ fn automatic_replies(t: &Tokens, ui: &mut Ui, a: &AccountState, acts: &mut Vec<A
         VacationState::Loaded(v) if v.enabled && v.sent_by.is_some() => {
             (t.ok, tf!("On, sent by your other filters on the server (“{name}”)", name = v.sent_by.as_deref().unwrap_or_default()))
         }
+        VacationState::Loaded(v) if v.enabled && v.also.is_some() => (
+            t.warn,
+            tf!(
+                "On, and your other filters on the server (“{name}”) send one too: turn one of them off",
+                name = v.also.as_deref().unwrap_or_default()
+            ),
+        ),
+        // Past their last day (issue #330): the server sends no more, though they're still on.
+        VacationState::Loaded(v) if v.enabled && crate::dialogs::mailbox::replies_ended(v, clock) => {
+            (t.dim, tf!("Ended {when}", when = crate::dialogs::mailbox::shown_when(v, clock).1.unwrap_or_default()))
+        }
         VacationState::Loaded(v) if v.instead.is_some() => {
             (t.warn, tf!("Off: another program's filters (“{name}”) run in place of MailCraft's", name = v.instead.as_deref().unwrap_or_default()))
         }
         VacationState::Loaded(v) if v.enabled => (
             t.ok,
-            match (&v.from, &v.until) {
+            match crate::dialogs::mailbox::shown_when(v, clock) {
                 (Some(f), Some(u)) => tf!("On from {from} until {until}", from = f, until = u),
                 (Some(f), None) => tf!("On from {from}", from = f),
                 (None, Some(u)) => tf!("On until {until}", until = u),
@@ -274,12 +327,17 @@ fn automatic_replies(t: &Tokens, ui: &mut Ui, a: &AccountState, acts: &mut Vec<A
             setting_row(ui, t, true, RichText::new(&status).color(color), None, |ui| {
                 if ui.add_enabled(can_change, egui::Button::new(tl!("Change…"))).clicked() {
                     let current = match &a.vacation {
-                        VacationState::Loaded(v) => v.clone(),
+                        VacationState::Loaded(v) => (**v).clone(),
                         _ => Default::default(),
                     };
                     // Exchange keeps one reply for inside the organisation and one for outside.
                     let exchange = a.config.ews.is_some() || a.config.graph.is_some();
-                    acts.push(Action::Dialog(Dialog::vacation(&a.config.id, &current, exchange)));
+                    let mut d = Dialog::vacation(&a.config.id, &current, exchange, clock);
+                    // IMAP: MailCraft's own Sieve script sends them.
+                    if let Dialog::Vacation(f) = &mut d {
+                        f.sieve = !exchange && a.config.jmap.is_none() && a.config.pop.is_none();
+                    }
+                    acts.push(Action::Dialog(d));
                 }
                 if matches!(a.vacation, VacationState::Loading) {
                     ui.spinner();

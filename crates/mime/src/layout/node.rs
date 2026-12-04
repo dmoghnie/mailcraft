@@ -72,7 +72,30 @@ impl Node {
     /// The rest follow, for a value a reader can't read (`width:600px;width:calc(…)`): a
     /// browser takes the last it can.
     pub(super) fn styles_as_written(&self, prop: &str) -> Vec<String> {
-        let decls = self.styles.get_or_init(|| {
+        let (mut marked, mut plain) = (Vec::new(), Vec::new());
+        for d in self.decls().iter().rev().filter(|d| d.prop.eq_ignore_ascii_case(prop)) {
+            if d.important {
+                marked.push(d.value.clone());
+            } else {
+                plain.push(d.value.clone());
+            }
+        }
+        marked.extend(plain);
+        marked
+    }
+
+    /// The typefaces its text is in, as written: its `font-family` (the one that counts, as
+    /// [`Node::styles_as_written`] takes it), a `<font>`'s `face`; `None` where it sets none
+    /// (issue #323).
+    pub(super) fn typefaces(&self) -> Option<&str> {
+        let decls = self.decls();
+        let family = |important: bool| decls.iter().rev().find(|d| d.important == important && d.prop == "font-family").map(|d| d.value.as_str());
+        family(true).or_else(|| family(false)).or_else(|| (self.tag == "font").then(|| self.attr("face")).flatten())
+    }
+
+    /// Its `style`'s declarations, read the first time one is asked for.
+    fn decls(&self) -> &[StyleDecl] {
+        self.styles.get_or_init(|| {
             let Some(style) = self.attr("style") else { return Vec::new() };
             style
                 .split(';')
@@ -86,17 +109,7 @@ impl Node {
                     Some(StyleDecl { prop: k.trim().to_ascii_lowercase(), value, important })
                 })
                 .collect()
-        });
-        let (mut marked, mut plain) = (Vec::new(), Vec::new());
-        for d in decls.iter().rev().filter(|d| d.prop.eq_ignore_ascii_case(prop)) {
-            if d.important {
-                marked.push(d.value.clone());
-            } else {
-                plain.push(d.value.clone());
-            }
-        }
-        marked.extend(plain);
-        marked
+        })
     }
 
     /// The picture behind it: the `background` attribute, or `url(…)` in `background-image` or
@@ -588,6 +601,38 @@ impl Node {
                         .collect(),
                 )),
                 "tbody" | "thead" | "tfoot" | "form" => out.extend(n.rows()),
+                _ => {}
+            }
+        }
+        out
+    }
+
+    /// The widths a table's columns are given by its `<col>`s (`<col width="100">`, or in their
+    /// style; a `<colgroup>`'s own for its columns when it holds none), one for each column they
+    /// span, `None` where none is said: Google Sheets sizes a table so, as Gmail sends it (#393).
+    pub(super) fn column_widths(&self) -> Vec<Option<Width>> {
+        /// Columns read at most (a hostile `span`, or thousands of `<col>`s).
+        const MOST: usize = 1000;
+        let span = |n: &Node| n.attr("span").and_then(|s| s.trim().parse::<usize>().ok()).unwrap_or(1).clamp(1, MOST);
+        let mut out = Vec::new();
+        let mut add = |n: &Node, width: Option<Width>| {
+            let room = MOST.saturating_sub(out.len());
+            out.extend(std::iter::repeat_n(width, span(n).min(room)));
+        };
+        for k in &self.kids {
+            let Kid::El(n) = k else { continue };
+            match n.tag.as_str() {
+                "col" => add(n, n.width()),
+                "colgroup" => {
+                    let cols: Vec<&Node> =
+                        n.kids.iter().filter_map(|k| if let Kid::El(c) = k { Some(c) } else { None }).filter(|c| c.tag == "col").collect();
+                    if cols.is_empty() {
+                        add(n, n.width());
+                    }
+                    for c in cols {
+                        add(c, c.width().or_else(|| n.width()));
+                    }
+                }
                 _ => {}
             }
         }

@@ -1,62 +1,53 @@
-//! Commands: message templates, kept by name to start a message from or fill one with (the
-//! message's More options › Templates, Home's New mail › From a template, File › Options › Mail).
+//! Commands: My templates (issue #327), pieces of text with a title kept for the person, and
+//! putting one into the message being written.
+
+use mailcraft_mime::rich::Styles;
+
+use crate::session::Template;
 
 use super::*;
 
 pub(super) fn commands() -> Vec<CommandSpec> {
     vec![
-        CommandSpec::new("template.list", "Templates", "Message › More options › Templates", list),
-        CommandSpec::new("template.save", "Save as template", "Message › More options", save)
-            .params(r#"{"name": string (one of that name is replaced), "recipients"?: bool (keep who it's to; default false), "files"?: bool (keep its files; default false)}"#)
-            .when(has_compose),
-        CommandSpec::new("template.insert", "Insert a template", "Message › More options › Templates; Home › New mail › From a template", insert).params(
-            r#"{"name": string, "new"?: bool (start a new message from it; default: into the message being written), "account"?: string (a new message's), "at"?: number (the character its text goes at; default the start)}"#,
+        CommandSpec::new("templates.list", "My templates", "Message › My templates", |s, _| {
+            let list: Vec<Value> = s
+                .templates()
+                .iter()
+                .map(|t| json!({"title": t.title, "text": t.text, "formatted": !t.html.is_empty(), "organisation": t.organisation}))
+                .collect();
+            Ok(json!({ "templates": list }))
+        }),
+        CommandSpec::new("templates.save", "Save template", "Message › My templates", save_template).params(
+            r#"{"title": string, "text": string, "html"?: string (its look: bold, colours, links; the text then comes from it; pictures are left out), "was"?: string (its title before, renamed)}"#,
         ),
-        CommandSpec::new("template.rename", "Rename template", "File › Options › Mail › Templates", rename).params(r#"{"name": string, "to": string}"#),
-        CommandSpec::new("template.delete", "Delete template", "File › Options › Mail › Templates", delete).params(r#"{"name": string}"#),
+        CommandSpec::new("templates.remove", "Delete template", "Message › My templates", |s, v| s.remove_template(p::req_str(v, "title")?))
+            .params(r#"{"title": string}"#),
+        CommandSpec::new("compose.insertTemplate", "Insert template", "Message › My templates", |s, v| {
+            let at = p::u64(v, "at").and_then(|n| usize::try_from(n).ok());
+            s.insert_template(p::req_str(v, "title")?, at)
+        })
+        .params(r#"{"title": string, "at"?: number (the character it goes at; default the message's start)}"#)
+        .when(has_compose),
     ]
 }
 
-fn list(s: &mut Session, _: &Value) -> CmdResult {
-    let all: Vec<Value> = s
-        .templates()
-        .iter()
-        .map(|t| {
-            let recipients = !(t.to.is_empty() && t.cc.is_empty() && t.bcc.is_empty());
-            json!({"name": t.name, "subject": t.subject, "recipients": recipients, "pictures": t.pictures.len(), "files": t.files.len()})
-        })
-        .collect();
-    Ok(json!({ "templates": all }))
-}
+/// Longest text and HTML taken (a template keeps less).
+const TAKEN_MAX: usize = 1 << 21;
 
-fn save(s: &mut Session, v: &Value) -> CmdResult {
-    let name = p::req_str(v, "name")?;
-    let t = s.save_template(name, p::bool(v, "recipients").unwrap_or(false), p::bool(v, "files").unwrap_or(false))?;
-    Ok(json!({"saved": t.name}))
-}
-
-fn insert(s: &mut Session, v: &Value) -> CmdResult {
-    let name = p::req_str(v, "name")?;
-    // Checked before a new message opens for it.
-    if s.template(name).is_none() {
-        return Err(CmdError::Params(format!("no template called {name}")));
+fn save_template(s: &mut Session, v: &Value) -> CmdResult {
+    let title = p::req_str(v, "title")?;
+    let text: String = p::req_str(v, "text")?.chars().take(TAKEN_MAX).collect();
+    let (text, styles) = match p::str(v, "html").filter(|h| !h.trim().is_empty()) {
+        Some(html) => {
+            let html: String = html.chars().take(TAKEN_MAX).collect();
+            let (t, st, _) = mailcraft_mime::signature_html(&html);
+            if t.trim().is_empty() { (text.clone(), Styles::plain(&text)) } else { (t, st) }
+        }
+        None => (text.clone(), Styles::plain(&text)),
+    };
+    if title.trim().is_empty() {
+        return Err(CmdError::Params("a template needs a title".into()));
     }
-    if p::bool(v, "new").unwrap_or(false) {
-        s.new_compose(p::str(v, "account"))?;
-    }
-    let at = p::u64(v, "at").and_then(|a| usize::try_from(a).ok());
-    let range = s.insert_template(name, at)?;
-    Ok(json!({"inserted": range.start, "end": range.end}))
-}
-
-fn rename(s: &mut Session, v: &Value) -> CmdResult {
-    let (name, to) = (p::req_str(v, "name")?, p::req_str(v, "to")?);
-    s.rename_template(name, to)?;
-    Ok(json!({"renamed": name, "to": to.trim()}))
-}
-
-fn delete(s: &mut Session, v: &Value) -> CmdResult {
-    let name = p::req_str(v, "name")?;
-    s.delete_template(name)?;
-    Ok(json!({"deleted": name}))
+    let t = Template::new(title, &text, &styles).ok_or_else(|| CmdError::Params("a template needs some text".into()))?;
+    s.set_template(t, p::str(v, "was"))
 }

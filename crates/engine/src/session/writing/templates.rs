@@ -1,284 +1,222 @@
-//! Message templates, as Outlook's and Airmail's: a message's subject and formatted text with its
-//! pictures, and when asked its recipients and files, kept by name in the data folder
-//! (`templates.json`, backed up with the rest) to start a message from or fill one with.
+//! The session: My templates (issue #327), as Outlook has them: pieces of text with a title,
+//! formatted as the message editor formats them, kept for the person on this computer and put
+//! into a message being written where its cursor is. An organisation's profile may give some
+//! (#245), listed first, which can't be changed here.
+//!
+//! Kept in `templates.json` as their text and, when formatted, their HTML (as signatures keep
+//! theirs), without pictures: a template is words to reuse, and pictures written into a file of
+//! settings would make it megabytes.
 
-use super::signatures::quote_line;
+use mime::rich::{self, PICTURE, Styles};
+
 use super::*;
 
-/// Where they're kept, in the data folder.
+/// Where the person's templates are kept.
 pub(crate) const TEMPLATES_DOC: &str = "templates.json";
-/// The most templates kept.
-pub const TEMPLATES_MOST: usize = 200;
-/// The longest name a template has.
-pub const TEMPLATE_NAME_MOST: usize = 80;
-/// The most a template's pictures and files take, all together.
-pub const TEMPLATE_BYTES_MOST: usize = 20 << 20;
+/// The most templates kept, the longest title, and the longest text and HTML: far past any piece
+/// of text kept to reuse (a page of legal text is some 4,000 characters).
+pub(crate) const TEMPLATES_MAX: usize = 500;
+pub const TEMPLATE_TITLE_MAX: usize = 200;
+pub(crate) const TEMPLATE_TEXT_MAX: usize = 100_000;
+const TEMPLATE_HTML_MAX: usize = 1 << 20;
 
-/// A message kept to start others from.
+/// A template: its title, its text, and its look as HTML when it has one.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Template {
-    pub name: String,
-    pub subject: String,
-    /// The text, without a signature or the quote of a reply, and its formatting.
-    pub body: String,
-    pub styles: mime::rich::Styles,
-    /// The pictures in the text, by the `cid:` its formatting gives them.
-    pub pictures: Vec<TemplateFile>,
-    /// Who it's to, when kept (else empty).
-    pub to: String,
-    pub cc: String,
-    pub bcc: String,
-    /// Its files, when kept.
-    pub files: Vec<TemplateFile>,
+    pub title: String,
+    pub text: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub html: String,
+    /// The organisation's (its profile's): it can't be changed or deleted here.
+    #[serde(skip)]
+    pub organisation: bool,
 }
 
-/// A picture or file of a template, kept as base64.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct TemplateFile {
-    /// A picture's `Content-ID` (empty for a file).
-    pub cid: String,
-    pub name: String,
-    pub mime: String,
-    #[serde(with = "base64_bytes")]
-    pub data: Vec<u8>,
-}
-
-/// A file's bytes as base64 in the templates' file: read back leniently, one that isn't base64
-/// (the file edited by hand) coming back empty, and left out, rather than losing every template.
-mod base64_bytes {
-    pub(super) fn serialize<S: serde::Serializer>(data: &[u8], s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&mailcraft_model::base64::encode(data))
-    }
-
-    pub(super) fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<u8>, D::Error> {
-        let text = <String as serde::Deserialize>::deserialize(d)?;
-        Ok(mailcraft_mime::decode_base64(&text).unwrap_or_default())
-    }
-}
-
-/// A template's name as given: trimmed, not empty, not too long.
-fn template_name(name: &str) -> Result<String, CmdError> {
-    let name = name.trim();
-    if name.is_empty() {
-        return Err(CmdError::Params("a template needs a name".into()));
-    }
-    if name.chars().count() > TEMPLATE_NAME_MOST {
-        return Err(CmdError::Params(format!("a template's name is {TEMPLATE_NAME_MOST} characters at most")));
-    }
-    Ok(name.to_string())
-}
-
-/// What of the message being written a template keeps: its text above a reply's quote, less the
-/// signature (each message gets its own), the pictures that text shows, and (when asked) its
-/// recipients and files.
-fn template_of(c: &Compose, recipients: bool, files: bool) -> Template {
-    let chars = |b: usize| c.body.get(..b).map_or(0, |s| s.chars().count());
-    let quote = quote_line(c).unwrap_or_else(|| c.body.chars().count());
-    let (mut body, mut styles) = mime::rich::slice(&c.body, &c.styles, 0..quote);
-    if let Some(at) = c.signature_at() {
-        let (start, end) = (chars(at), chars(at.saturating_add(c.signature.len())));
-        if end <= quote {
-            mime::rich::splice(&mut body, &mut styles, start..end, "", &mime::rich::Styles::plain(""));
+impl Template {
+    /// A template from its title and its text with its look (`styles`; plain when it has none),
+    /// pictures left out; `None` with no title or no text.
+    pub fn new(title: &str, text: &str, styles: &Styles) -> Option<Template> {
+        let title = template_title(title)?;
+        let (text, mut styles) = without_pictures(text, styles);
+        let text: String = text.trim_end().chars().take(TEMPLATE_TEXT_MAX).collect();
+        if text.trim().is_empty() {
+            return None;
         }
+        styles.fit(&text);
+        let html = if styles.is_plain() { String::new() } else { rich::to_html(&text, &styles) };
+        Some(Template { title, text, html, organisation: false })
     }
-    // Without the blank lines and the `-- ` line the signature leaves at its end.
-    let kept = body.trim_end_matches(['\n', ' ']).trim_end_matches("--").trim_end_matches(['\n', ' ']).chars().count();
-    let (body, styles) = mime::rich::slice(&body, &styles, 0..kept);
-    let shown: Vec<&str> = styles.chars.iter().filter_map(|&i| styles.palette.get(usize::from(i))?.picture.as_deref()).collect();
-    let pictures = c
-        .inline
-        .iter()
-        .filter(|p| shown.contains(&p.cid.as_str()))
-        .map(|p| TemplateFile { cid: p.cid.clone(), name: p.name.clone(), mime: p.mime.clone(), data: p.data.clone() })
-        .collect();
-    let (to, cc, bcc) = if recipients { (c.to.clone(), c.cc.clone(), c.bcc.clone()) } else { Default::default() };
-    let files = if files {
-        c.attachments.iter().map(|a| TemplateFile { cid: String::new(), name: a.name.clone(), mime: a.mime.clone(), data: a.data.clone() }).collect()
-    } else {
-        Vec::new()
-    };
-    Template { name: String::new(), subject: c.subject.clone(), body, styles, pictures, to, cc, bcc, files }
-}
 
-/// `add`'s addresses after those in `field`, those not there already; after its text as typed
-/// when that isn't addresses yet (it's kept as it is).
-fn with_recipients(field: &str, add: &str) -> String {
-    let add = add.trim();
-    if add.is_empty() {
-        return field.to_string();
-    }
-    if field.trim().is_empty() {
-        return add.to_string();
-    }
-    match (mailcraft_model::addr::parse_list(field), mailcraft_model::addr::parse_list(add)) {
-        (Ok(have), Ok(new)) => {
-            let new = new.into_iter().filter(|a| !have.iter().any(|h| h.email.eq_ignore_ascii_case(&a.email)));
-            mailcraft_model::addr::format_field(&have.iter().cloned().chain(new).collect::<Vec<_>>())
-        }
-        _ => format!("{}; {add}", field.trim_end().trim_end_matches(';')),
-    }
-}
-
-/// The templates, read from their file when the session opens.
-#[derive(Default)]
-pub(crate) struct Kept {
-    all: Vec<Template>,
-    /// Their file couldn't be read: nothing is written over it.
-    unread: bool,
-}
-
-impl Kept {
-    pub(crate) fn load(store: &Store) -> Self {
-        match store.load_doc::<Vec<Template>>(TEMPLATES_DOC) {
-            Ok(mut all) => {
-                all.truncate(TEMPLATES_MOST);
-                for t in &mut all {
-                    t.pictures.retain(|f| !f.data.is_empty());
-                    t.files.retain(|f| !f.data.is_empty());
-                }
-                Self { all, unread: false }
-            }
-            Err(e) => {
-                log::warn!("the templates couldn't be read: {e}");
-                Self { all: Vec::new(), unread: true }
+    /// Its text and look, to put into a message: from its HTML when it has one (pictures left
+    /// out), else its text as it is.
+    pub fn parts(&self) -> (String, Styles) {
+        if !self.html.trim().is_empty() {
+            let (text, styles, _) = mime::signature_html(&self.html);
+            let (text, mut styles) = without_pictures(&text, &styles);
+            let text: String = text.trim_end().chars().take(TEMPLATE_TEXT_MAX).collect();
+            if !text.trim().is_empty() {
+                styles.fit(&text);
+                return (text, styles);
             }
         }
+        let text: String = self.text.chars().filter(|c| *c != PICTURE).take(TEMPLATE_TEXT_MAX).collect();
+        let styles = Styles::plain(&text);
+        (text, styles)
     }
+
+    /// The template as read from a file, if it can be one: a title on one line, some text, each
+    /// kept to its length.
+    pub(crate) fn sound(self) -> Option<Template> {
+        let title = template_title(&self.title)?;
+        let text: String = self.text.chars().filter(|c| *c != PICTURE).take(TEMPLATE_TEXT_MAX).collect();
+        let html = if self.html.len() > TEMPLATE_HTML_MAX { String::new() } else { self.html };
+        if text.trim().is_empty() && html.trim().is_empty() {
+            return None;
+        }
+        Some(Template { title, text, html, organisation: self.organisation })
+    }
+}
+
+/// A title as kept: on one line, trimmed, at most [`TEMPLATE_TITLE_MAX`] characters; `None` when
+/// that leaves nothing.
+fn template_title(title: &str) -> Option<String> {
+    let one: Vec<&str> = title.split(['\r', '\n']).map(str::trim).filter(|l| !l.is_empty()).collect();
+    let one: String = one.join(" ").chars().filter(|c| !c.is_control()).take(TEMPLATE_TITLE_MAX).collect();
+    let one = one.trim().to_string();
+    (!one.is_empty()).then_some(one)
+}
+
+/// `text` and its `styles` without the pictures in it (each [`PICTURE`] and what it stands for).
+fn without_pictures(text: &str, styles: &Styles) -> (String, Styles) {
+    let mut styles = styles.clone();
+    styles.fit(text);
+    let n = text.chars().count();
+    let (mut out, mut out_styles) = (String::new(), Styles::default());
+    let mut from = 0;
+    for (i, ch) in text.chars().enumerate().chain(std::iter::once((n, PICTURE))) {
+        if ch != PICTURE {
+            continue;
+        }
+        if i > from {
+            let (part, part_styles) = rich::slice(text, &styles, from..i);
+            rich::append(&mut out, &mut out_styles, &part, &part_styles);
+        }
+        from = i + 1;
+    }
+    for s in &mut out_styles.palette {
+        (s.picture, s.picture_width) = (None, None);
+    }
+    out_styles.fit(&out);
+    (out, out_styles)
+}
+
+/// The templates read from the disk that can be ones, at most [`TEMPLATES_MAX`], each title once.
+pub(crate) fn sound_templates(read: Vec<Template>) -> Vec<Template> {
+    let mut out: Vec<Template> = Vec::new();
+    for t in read.into_iter().filter_map(Template::sound) {
+        if out.len() < TEMPLATES_MAX && !out.iter().any(|o| o.title.eq_ignore_ascii_case(&t.title)) {
+            out.push(Template { organisation: false, ..t });
+        }
+    }
+    out
 }
 
 impl Session {
-    /// The templates kept, in the order they were made.
-    pub fn templates(&self) -> &[Template] {
-        &self.templates.all
+    /// The templates to pick from: the organisation's (its profile's, for the person's accounts'
+    /// domains), then the person's own, in their order, each title once.
+    pub fn templates(&self) -> Arc<Vec<Template>> {
+        Arc::clone(&self.templates_shown)
     }
 
-    /// `all` kept as the templates, in their file.
-    fn keep_templates(&mut self, all: Vec<Template>) -> Result<(), CmdError> {
-        if self.templates.unread {
-            return Err(CmdError::Failed("the templates couldn't be read: changes to them aren't saved".into()));
-        }
-        let store = self.store.as_ref().ok_or_else(|| CmdError::Disabled("templates are kept in a data folder, and there's none".into()))?;
-        store.save_doc(TEMPLATES_DOC, &all).map_err(|e| CmdError::Failed(format!("the template couldn't be saved: {e}")))?;
-        self.templates.all = all;
-        Ok(())
-    }
-
-    /// The template called `name` (in any case).
-    pub fn template(&self, name: &str) -> Option<&Template> {
-        let name = name.trim();
-        self.templates.all.iter().find(|t| t.name.eq_ignore_ascii_case(name))
-    }
-
-    /// Keep the message being written as the template `name` (one of that name is replaced): its
-    /// recipients and files too when asked.
-    pub fn save_template(&mut self, name: &str, recipients: bool, files: bool) -> Result<Template, CmdError> {
-        let name = template_name(name)?;
-        let mut t = template_of(self.composing()?, recipients, files);
-        t.name = name;
-        let bytes: usize = t.pictures.iter().chain(&t.files).map(|f| f.data.len()).sum();
-        if bytes > TEMPLATE_BYTES_MOST {
-            return Err(CmdError::Params(format!("a template's pictures and files take {} MB at most", TEMPLATE_BYTES_MOST >> 20)));
-        }
-        if t.body.trim().is_empty() && t.subject.trim().is_empty() && t.files.is_empty() {
-            return Err(CmdError::Params("there's nothing in the message to keep".into()));
-        }
-        let mut all = self.templates.all.clone();
-        match all.iter().position(|o| o.name.eq_ignore_ascii_case(&t.name)) {
-            Some(i) => {
-                if let Some(same) = all.get_mut(i) {
-                    *same = t.clone();
-                }
-            }
-            None if all.len() >= TEMPLATES_MOST => return Err(CmdError::Params(format!("{TEMPLATES_MOST} templates at most: delete one first"))),
-            None => all.push(t.clone()),
-        }
-        self.keep_templates(all)?;
-        Ok(t)
-    }
-
-    /// The template `name` called `to` instead.
-    pub fn rename_template(&mut self, name: &str, to: &str) -> Result<(), CmdError> {
-        let to = template_name(to)?;
-        let mut all = self.templates.all.clone();
-        let i = all
+    /// [`Session::templates`] made again, the person's or the organisation's having changed.
+    pub(crate) fn templates_changed(&mut self) {
+        let org: Vec<Template> = self
+            .org
+            .templates
             .iter()
-            .position(|t| t.name.eq_ignore_ascii_case(name.trim()))
-            .ok_or_else(|| CmdError::Params(format!("no template called {name}")))?;
-        if all.iter().enumerate().any(|(j, t)| j != i && t.name.eq_ignore_ascii_case(&to)) {
-            return Err(CmdError::Params(format!("there's a template called {to} already")));
+            .filter_map(|t| Template { title: t.title.clone(), text: t.text.clone(), html: t.html.clone(), organisation: true }.sound())
+            .collect();
+        let mut all = org;
+        for t in self.templates.iter() {
+            if !all.iter().any(|o| o.title.eq_ignore_ascii_case(&t.title)) {
+                all.push(t.clone());
+            }
         }
-        if let Some(t) = all.get_mut(i) {
-            t.name = to;
-        }
-        self.keep_templates(all)
+        self.templates_shown = Arc::new(all);
     }
 
-    /// The template `name`, gone.
-    pub fn delete_template(&mut self, name: &str) -> Result<(), CmdError> {
-        let mut all = self.templates.all.clone();
-        let before = all.len();
-        all.retain(|t| !t.name.eq_ignore_ascii_case(name.trim()));
-        if all.len() == before {
-            return Err(CmdError::Params(format!("no template called {name}")));
-        }
-        self.keep_templates(all)
+    /// The template titled `title` (any case), the organisation's first.
+    pub fn template(&self, title: &str) -> Option<Template> {
+        let title = template_title(title)?;
+        self.templates_shown.iter().find(|t| t.title.eq_ignore_ascii_case(&title)).cloned()
     }
 
-    /// The template `name` into the message being written: its text at character `at` (by
-    /// default the start, above a reply's quote and the signature), on lines of its own; its
-    /// subject when the message has none; its recipients after those there, its pictures and
-    /// files with the message's. Where its text went.
-    pub fn insert_template(&mut self, name: &str, at: Option<usize>) -> Result<std::ops::Range<usize>, CmdError> {
-        let t = self.template(name).cloned().ok_or_else(|| CmdError::Params(format!("no template called {name}")))?;
-        let c = self.composing_mut()?;
-        if c.sending {
-            return Err(CmdError::Disabled("the message is being sent".into()));
+    /// Whether the organisation gives a template titled `title`: one of the person's can't take
+    /// its title, nor can it be changed.
+    fn organisations(&self, title: &str) -> bool {
+        self.templates_shown.iter().any(|t| t.organisation && t.title.eq_ignore_ascii_case(title.trim()))
+    }
+
+    /// Keep `t` among the person's templates: in the place of the one titled `was` (renamed), or
+    /// of one with its title, else at the end. Renamed to another one's title, it's refused.
+    pub fn set_template(&mut self, t: Template, was: Option<&str>) -> CmdResult {
+        if self.organisations(&t.title) || was.is_some_and(|w| self.organisations(w)) {
+            return Err(CmdError::Params("your organisation's template has that title, and can't be changed".into()));
         }
+        let at = |s: &Self, title: &str| s.templates.iter().position(|o| o.title.eq_ignore_ascii_case(title.trim()));
+        let mine = was.and_then(|w| at(self, w));
+        if mine.is_some() && at(self, &t.title).is_some_and(|other| Some(other) != mine) {
+            return Err(CmdError::Params("another template has that title".into()));
+        }
+        let title = t.title.clone();
+        let place = mine.or_else(|| at(self, &title));
+        if place.is_none() && self.templates.len() >= TEMPLATES_MAX {
+            return Err(CmdError::Params(format!("there are {TEMPLATES_MAX} templates, the most kept: delete one first")));
+        }
+        let all = Arc::make_mut(&mut self.templates);
+        match place.and_then(|i| all.get_mut(i)) {
+            Some(slot) => *slot = t,
+            None => all.push(t),
+        }
+        self.save_templates()?;
+        Ok(serde_json::json!({ "title": title }))
+    }
+
+    /// Delete the person's template titled `title`.
+    pub fn remove_template(&mut self, title: &str) -> CmdResult {
+        let before = self.templates.len();
+        Arc::make_mut(&mut self.templates).retain(|t| !t.title.eq_ignore_ascii_case(title.trim()));
+        if self.templates.len() == before {
+            let why = if self.organisations(title) { "your organisation's template can't be deleted" } else { "no template has that title" };
+            return Err(CmdError::Params(why.into()));
+        }
+        self.save_templates()?;
+        Ok(serde_json::json!({ "removed": title.trim() }))
+    }
+
+    /// Put template `title` into the message being written at character `at` (default: its
+    /// start, where a reply's words go): its look too, unless the message goes as plain text.
+    /// Where it ends.
+    pub fn insert_template(&mut self, title: &str, at: Option<usize>) -> CmdResult {
+        let t = self.template(title).ok_or_else(|| CmdError::Params("no template has that title".into()))?;
+        let c = self.compose.as_mut().ok_or_else(|| CmdError::Disabled("no message is being written".into()))?;
+        let (text, styles) = t.parts();
+        let at = at.unwrap_or(0).min(c.body.chars().count());
+        let styles = if c.plain { Styles::plain(&text) } else { styles };
         c.styles.fit(&c.body);
-        let n = c.body.chars().count();
-        let at = at.unwrap_or(0).min(n);
-        let mut text = t.body.clone();
-        let mut styles = t.styles.clone();
-        styles.fit(&text);
-        // On lines of its own: after a line break, and with one after it unless one follows.
-        if at > 0 && c.body.chars().nth(at - 1) != Some('\n') {
-            mime::rich::splice(&mut text, &mut styles, 0..0, "\n", &mime::rich::Styles::plain("\n"));
+        rich::splice(&mut c.body, &mut c.styles, at..at, &text, &styles);
+        Ok(serde_json::json!({ "end": at.saturating_add(text.chars().count()) }))
+    }
+
+    /// The person's templates written to the disk, and listed again.
+    fn save_templates(&mut self) -> Result<(), CmdError> {
+        self.templates_changed();
+        // What couldn't be read isn't written over.
+        if self.docs_unread.contains(TEMPLATES_DOC) {
+            return Err(CmdError::Failed("your templates couldn't be read, so changes to them can't be kept".into()));
         }
-        if !text.is_empty() && c.body.chars().nth(at).is_some_and(|ch| ch != '\n') {
-            mime::rich::append(&mut text, &mut styles, "\n", &mime::rich::Styles::plain("\n"));
-        }
-        let added = text.chars().count();
-        // A reply's quote at the very start keeps its rule on its own first line.
-        let quote_first = at == 0 && added > 0 && quote_line(c) == Some(0);
-        mime::rich::splice(&mut c.body, &mut c.styles, at..at, &text, &styles);
-        if quote_first {
-            let line = text.matches('\n').count();
-            c.styles.paras.iter_mut().take(line).for_each(|p| p.rule = false);
-            if let Some(p) = c.styles.paras.get_mut(line) {
-                p.rule = true;
-            }
-        }
-        if c.subject.trim().is_empty() {
-            c.subject = t.subject.clone();
-        }
-        c.to = with_recipients(&c.to, &t.to);
-        c.cc = with_recipients(&c.cc, &t.cc);
-        c.bcc = with_recipients(&c.bcc, &t.bcc);
-        if !c.bcc.is_empty() {
-            c.show_bcc = true;
-        }
-        for p in t.pictures {
-            if !c.inline.iter().any(|q| q.cid == p.cid) {
-                c.inline.push(mime::InlinePicture { cid: p.cid, name: p.name, mime: p.mime, data: p.data });
-            }
-        }
-        for f in t.files {
-            if !c.attachments.iter().any(|a| a.name == f.name && a.data.len() == f.data.len()) {
-                c.attachments.push(OutAttachment { name: f.name, mime: f.mime, data: f.data, ..Default::default() });
-            }
-        }
-        Ok(at..at.saturating_add(added))
+        let Some(store) = &self.store else { return Ok(()) };
+        store.save_doc(TEMPLATES_DOC, self.templates.as_slice()).map_err(|e| CmdError::Failed(format!("your templates couldn't be kept: {e}")))
     }
 }

@@ -12,7 +12,7 @@ use crate::icons::{self, Icon};
 use crate::theme::Tokens;
 use crate::{Action, UiState, widgets};
 
-/// The bar's Rewrite with AI: each way of rewriting, and writing from a few words (which asks
+/// The options row's Rewrite with AI: each way of rewriting, and writing from a few words (which asks
 /// for them over the text, `words`).
 pub(super) fn menu(ui: &mut Ui, t: &Tokens, c: &Compose, words: &mut Option<(u64, String)>, acts: &mut Vec<Action>) {
     let button = widgets::action_icon(ui, Icon::Sparkle, "Rewrite with AI", t);

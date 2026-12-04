@@ -95,7 +95,7 @@ fn finds_reads_writes_and_deletes() {
     assert_eq!(second.pushed_events.len(), 2);
     let new = second.pushed_events.iter().find(|e| e.event.uid == "b@x").unwrap();
     let name = new.href.rsplit('/').next().unwrap_or_default().to_string();
-    assert!(name.starts_with("b-x~") && name.ends_with(".ics") && !new.etag.is_empty(), "{new:?}");
+    assert!(name == "b@x.ics" && !new.etag.is_empty(), "named for its uid: {new:?}");
     {
         let d = data.lock().unwrap();
         assert!(d.items.get(&format!("{CAL}a.ics")).is_some_and(|(_, ics)| ics.contains("Review (moved)")));
@@ -599,4 +599,29 @@ fn google_oauth_bearer_auth() {
     // Wrong token refused.
     let dav_wrong = Dav::bearer("wrong-token", &["127.0.0.1"]);
     assert!(matches!(dav_wrong.home_from(Kind::Calendars, &format!("{}/.well-known/caldav", server.base)), Err(crate::NetError::Auth(_))));
+}
+
+/// Issue #337: calendars were drawn in colours given in turn, whatever the server said: the
+/// `calendar-color` asked for was never read. Each calendar now has the server's own (Apple's
+/// `#RRGGBBAA` as `#RRGGBB`'s), read again at each sync; one the server gives none has none.
+#[test]
+fn each_calendar_has_the_colour_the_server_gives_it() {
+    let server = serve();
+    let dav = Dav::new(USER, PASSWORD);
+    {
+        let mut d = server.data.lock().unwrap();
+        d.home = true;
+        d.colors.insert(CAL.into(), "#FF2968FF".into());
+    }
+    let colours = |pim: &Pim| pim.calendars.iter().filter(|c| c.id != LOCAL).map(|c| (c.name.clone(), c.server_color)).collect::<Vec<_>>();
+    let mut pim = read(&server, &dav);
+    assert_eq!(colours(&pim), [("Work".to_string(), Some([0xFF, 0x29, 0x68])), ("Home".to_string(), None)]);
+    // Changed there (another program, its web page): changed here at the next sync.
+    {
+        let mut d = server.data.lock().unwrap();
+        d.colors.insert(CAL.into(), "not a colour".into());
+        d.colors.insert(HOME.into(), "#0082c9".into());
+    }
+    pim.calendars = sync(&dav, &AT, &pim, 200, Zone::UTC).unwrap().calendars.unwrap();
+    assert_eq!(colours(&pim), [("Work".to_string(), None), ("Home".to_string(), Some([0x00, 0x82, 0xC9]))]);
 }

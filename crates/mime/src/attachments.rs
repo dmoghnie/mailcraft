@@ -18,6 +18,7 @@ mod text_first;
 pub(super) mod tnef;
 use crate::parts::sent_bytes;
 pub(crate) use crate::parts::{contents, files_of, header_raw, header_top};
+use crate::uuencode;
 pub use index_text::index_doc;
 #[doc(hidden)]
 pub use index_text::{IndexStats, index_doc_stats};
@@ -88,7 +89,23 @@ pub(super) fn attached<'a>(m: &'a Message<'_>) -> (Vec<Attached<'a>>, TnefBody) 
         };
         out.push(Attached { info, data, part: Some(p) });
     }
+    // Files written into the text itself (uuencode), after the MIME parts' own.
+    for text in plain_parts(m) {
+        for f in uuencode::files(&text) {
+            let index = out.len();
+            let mime = files::mime_from_name(&f.name).to_string();
+            let name = attachment_name(Some(&f.name), &mime, &f.data, index);
+            let info = AttachmentInfo { index, name, mime, size: f.data.len(), inline: false, content_id: None, content_location: None };
+            out.push(Attached { info, data: Cow::Owned(f.data), part: None });
+        }
+    }
     (out, body)
+}
+
+/// The text of a message's plain text bodies, as sent (before soft-wrapped lines are joined):
+/// where files written into the text with uuencode are looked for.
+fn plain_parts<'m>(m: &'m Message<'_>) -> impl Iterator<Item = Cow<'m, str>> {
+    m.text_body().filter(|p| p.is_text() && !matches!(p.kind(), PartKind::Html)).filter_map(|p| p.text())
 }
 
 /// The body the first `winmail.dat` with one carries, as [`attached`] gives it, without the
@@ -117,7 +134,7 @@ pub(super) fn has_real_attachments(m: &Message<'_>) -> bool {
     files_of(m.root()).any(|p| {
         let shown = || may_be_shown(p).is_some_and(|(cid, location)| refs.shows(cid, location));
         carries_file(&mime_of(p).unwrap_or_default(), p.attachment_name(), &contents(p), &shown)
-    })
+    }) || plain_parts(m).any(|t| uuencode::has_file(&t))
 }
 
 /// A message's files as the Files view lists them, read without its text laid out: the ones
@@ -351,7 +368,7 @@ pub fn kind_of(mime: &str, name: &str) -> AttachmentKind {
     let mime = mime.to_ascii_lowercase();
     let ext = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
     // Sent as `application/octet-stream`, a picture this can show is still one (by its name).
-    if mime.starts_with("image/") || ["png", "jpg", "jpeg", "gif", "webp", "bmp"].contains(&ext.as_str()) {
+    if mime.starts_with("image/") || ["png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "heif"].contains(&ext.as_str()) {
         AttachmentKind::Image
     } else if mime.starts_with("video/") {
         AttachmentKind::Video

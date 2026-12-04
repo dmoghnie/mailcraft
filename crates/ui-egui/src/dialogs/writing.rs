@@ -5,6 +5,13 @@ use serde_json::Value;
 use super::*;
 use crate::icons::Icon;
 
+pub(super) mod signatures;
+mod templates;
+pub use signatures::SignatureForm;
+#[cfg(test)]
+pub(crate) use signatures::has_web_pictures;
+pub use templates::TemplatesForm;
+
 /// The site a page is on: `https://news.example/leave?u=1` is `news.example`.
 fn site_of(url: &str) -> &str {
     let rest = url.split_once("://").map_or(url, |(_, r)| r);
@@ -16,22 +23,22 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
     match d {
         Dialog::SelectNames(f) => select_names(ui, f, t, acts),
         Dialog::CheckNames(f) => check_names(ui, f, t, acts),
-        Dialog::TemplateName(f) => template_name(ui, f, t, acts),
+        Dialog::Templates(f) => templates::draw(ui, f, s, t, acts),
         Dialog::SaveChanges => {
-            ui.set_width(380.0);
+            ui.set_width(crate::sizes::DIALOG_S);
             title(ui, t, "Want to save your changes?");
             ui.label(RichText::new(tl!("The message is kept in Drafts if you save it.")).color(t.dim));
             ui.add_space(10.0);
             let mut keep = true;
             button_row(ui, |ui| {
-                if ui.button(tl!("Cancel")).clicked() {
+                if widgets::secondary(ui, "Cancel").clicked() {
                     keep = false;
                 }
-                if ui.button(tl!("No")).clicked() {
+                if widgets::secondary(ui, "No").clicked() {
                     acts.push(Action::Run("compose.close", json!({"save": false})));
                     keep = false;
                 }
-                if widgets::accent_button(ui, crate::icons::Icon::Drafts, "Yes", t, true).clicked() {
+                if widgets::primary_button(ui, "Yes", t, true).clicked() {
                     acts.push(Action::Run("compose.close", json!({"save": true})));
                     keep = false;
                 }
@@ -58,7 +65,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
             !cancel
         }
         Dialog::EmptySubject => {
-            ui.set_width(360.0);
+            ui.set_width(crate::sizes::DIALOG_S);
             title(ui, t, "Send without a subject?");
             ui.label(RichText::new(tl!("Messages without a subject are easy to overlook.")).color(t.dim));
             let (ok, cancel) = buttons(ui, t, "Send anyway", true);
@@ -69,7 +76,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
             !cancel
         }
         Dialog::CtrlEnter { remember } => {
-            ui.set_width(380.0);
+            ui.set_width(crate::sizes::DIALOG_S);
             title(ui, t, "Send this message?");
             ui.label(RichText::new(tl!("Ctrl+Enter sends the message you're writing.")).color(t.dim));
             ui.add_space(6.0);
@@ -78,8 +85,8 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
             let (mut send, mut not) = (false, false);
             // Right to left: Send rightmost, as each dialog's main button.
             button_row(ui, |ui| {
-                send = widgets::accent_button(ui, Icon::Send, "Send", t, true).clicked();
-                not = ui.button(tl!("Don't send")).clicked();
+                send = widgets::primary_button(ui, "Send", t, true).clicked();
+                not = widgets::secondary(ui, "Don't send").clicked();
             });
             if send || not {
                 if *remember {
@@ -100,7 +107,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
         }
         Dialog::SendCheck(found) => {
             use mailcraft_engine::SendCheck;
-            ui.set_width(440.0);
+            ui.set_width(crate::sizes::DIALOG_M);
             title(ui, t, "Check before sending");
             let (mut exposed, mut no_file) = (false, false);
             // What was found can't be shown (see `MailApp::run`): that there is something.
@@ -154,13 +161,13 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
             !cancel
         }
         Dialog::WordCount(n, selection) => {
-            ui.set_width(320.0);
+            ui.set_width(crate::sizes::DIALOG_S);
             title(ui, t, "Word count");
             if *selection {
                 ui.label(RichText::new(tl!("The selected text")).color(t.dim).small());
                 ui.add_space(4.0);
             }
-            egui::Grid::new("word-count").num_columns(2).spacing(vec2(24.0, 6.0)).show(ui, |ui| {
+            crate::widgets::Grid::new("word-count").num_columns(2).spacing(vec2(24.0, 6.0)).show(ui, |g| {
                 for (label, value) in [
                     (tl!("Words"), n.words),
                     (tl!("Characters (no spaces)"), n.chars_no_spaces),
@@ -168,9 +175,9 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                     (tl!("Paragraphs"), n.paragraphs),
                     (tl!("Lines"), n.lines),
                 ] {
-                    ui.label(RichText::new(label).color(t.dim));
-                    ui.label(value.to_string());
-                    ui.end_row();
+                    g.cell(|ui| ui.label(RichText::new(label).color(t.dim)));
+                    g.cell(|ui| ui.label(value.to_string()));
+                    g.end_row();
                 }
             });
             ui.add_space(8.0);
@@ -210,58 +217,10 @@ pub struct CheckNamesForm {
 /// then the next name. Cancel leaves the rest as typed.
 /// Save as template: its name, and whether who it's to and its files are kept too; or a template
 /// renamed (`was`, from File › Options › Mail).
-#[derive(Clone, Debug, Default)]
-pub struct TemplateForm {
-    pub was: Option<String>,
-    pub name: String,
-    pub recipients: bool,
-    pub files: bool,
-    pub error: Option<String>,
-}
-
-impl Dialog {
-    pub(crate) fn save_template() -> Self {
-        Dialog::TemplateName(TemplateForm::default())
-    }
-
-    pub(crate) fn rename_template(name: &str) -> Self {
-        Dialog::TemplateName(TemplateForm { was: Some(name.to_string()), name: name.to_string(), ..Default::default() })
-    }
-}
-
-fn template_name(ui: &mut Ui, f: &mut TemplateForm, t: &Tokens, acts: &mut Vec<Action>) -> bool {
-    ui.set_width(360.0);
-    title(ui, t, if f.was.is_some() { "Rename template" } else { "Save as template" });
-    let r = ui.add(egui::TextEdit::singleline(&mut f.name).hint_text(tl!("Template name")).desired_width(f32::INFINITY));
-    if ui.memory(|m| m.focused().is_none()) {
-        r.request_focus();
-    }
-    // One field: Enter means OK wherever the focus is.
-    let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
-    if f.was.is_none() {
-        ui.add_space(4.0);
-        ui.checkbox(&mut f.recipients, tl!("Keep who it's to"));
-        ui.checkbox(&mut f.files, tl!("Keep its files"));
-    }
-    if let Some(e) = &f.error {
-        ui.label(RichText::new(e.as_str()).color(t.danger).small());
-    }
-    let ready = !f.name.trim().is_empty();
-    let (ok, cancel) = buttons(ui, t, if f.was.is_some() { "Rename" } else { "Save" }, ready);
-    if (ok || enter) && ready {
-        f.error = None;
-        match &f.was {
-            Some(was) => acts.push(Action::Submit("template.rename", json!({"name": was, "to": f.name.trim()}))),
-            None => acts.push(Action::Submit("template.save", json!({"name": f.name.trim(), "recipients": f.recipients, "files": f.files}))),
-        }
-    }
-    !cancel
-}
-
 fn check_names(ui: &mut Ui, f: &mut CheckNamesForm, t: &Tokens, acts: &mut Vec<Action>) -> bool {
     let Some(ask) = f.asks.first() else { return false };
-    ui.set_width(440.0);
-    title(ui, t, "Check Names");
+    ui.set_width(crate::sizes::DIALOG_M);
+    title(ui, t, "Check names");
     ui.add(
         egui::Label::new(RichText::new(tf!("More than one person could be “{typed}”. Pick the one you meant:", typed = ask.typed)).color(t.text))
             .wrap(),
@@ -270,8 +229,9 @@ fn check_names(ui: &mut Ui, f: &mut CheckNamesForm, t: &Tokens, acts: &mut Vec<A
     let mut go = false;
     egui::Frame::new().stroke(egui::Stroke::new(1.0, t.border)).corner_radius(4.0).inner_margin(Margin::same(4)).show(ui, |ui| {
         egui::ScrollArea::vertical().max_height(240.0).auto_shrink([false, true]).show(ui, |ui| {
-            // Rows the list's width, read from the start as the address book's are.
-            ui.with_layout(egui::Layout::top_down_justified(egui::Align::Min), |ui| {
+            // Rows the list's width, read from the start as the address book's are (the right in
+            // Arabic and Hebrew).
+            ui.with_layout(crate::bidi::column().with_cross_justify(true), |ui| {
                 for (i, (name, email)) in ask.people.iter().enumerate() {
                     let label = if name.trim().is_empty() { email.clone() } else { format!("{name}  <{email}>") };
                     let r = ui.add(egui::Button::selectable(f.picked == Some(i), label).min_size(vec2(0.0, 24.0)));
@@ -286,7 +246,7 @@ fn check_names(ui: &mut Ui, f: &mut CheckNamesForm, t: &Tokens, acts: &mut Vec<A
             });
         });
     });
-    let (ok, cancel) = buttons(ui, t, "OK", f.picked.is_some());
+    let (ok, cancel) = buttons(ui, t, "Use this address", f.picked.is_some());
     if cancel {
         return false;
     }
@@ -403,7 +363,7 @@ impl Recipients {
 
 /// Add `a` to a recipient field (`a; b` as Outlook writes them), unless it's there: an address
 /// in the field the same as its own, not one it's a part of (`joann@…`) or in a name.
-pub(super) fn add_to(field: &mut String, a: &mailcraft_engine::model::EmailAddress) {
+pub(crate) fn add_to(field: &mut String, a: &mailcraft_engine::model::EmailAddress) {
     let email = a.email.trim().to_lowercase();
     if email.is_empty() || mailcraft_engine::model::addr::parse_valid(field).iter().any(|x| x.email.to_lowercase() == email) {
         return;
@@ -413,12 +373,12 @@ pub(super) fn add_to(field: &mut String, a: &mailcraft_engine::model::EmailAddre
 }
 
 pub(super) fn select_names(ui: &mut Ui, f: &mut NamesForm, t: &Tokens, acts: &mut Vec<Action>) -> bool {
-    ui.set_width(620.0);
+    ui.set_width(crate::sizes::DIALOG_L);
     title(
         ui,
         t,
         match f.purpose {
-            NamesFor::Message => "Select Names",
+            NamesFor::Message => "Select names",
             NamesFor::Calendars => "Open a shared calendar",
             NamesFor::Group if f.adding => "Add people to the group",
             NamesFor::Group => "New calendar group",
@@ -431,7 +391,7 @@ pub(super) fn select_names(ui: &mut Ui, f: &mut NamesForm, t: &Tokens, acts: &mu
             if f.adding {
                 ui.label(RichText::new(&f.group).color(t.text));
             } else {
-                ui.add(egui::TextEdit::singleline(&mut f.group).desired_width(240.0).hint_text(tl!("Design team")));
+                ui.add(crate::widgets::line_edit(&mut f.group).desired_width(240.0).hint_text(tl!("Design team")));
             }
         });
         ui.add_space(4.0);
@@ -439,7 +399,7 @@ pub(super) fn select_names(ui: &mut Ui, f: &mut NamesForm, t: &Tokens, acts: &mu
     ui.horizontal(|ui| {
         ui.label(RichText::new(tl!("Search")).strong());
         let w = if f.directory { 186.0 } else { 240.0 };
-        let r = ui.add(egui::TextEdit::singleline(&mut f.query).desired_width(w).hint_text(tl!("Name or address")));
+        let r = ui.add(crate::widgets::line_edit(&mut f.query).desired_width(w).hint_text(tl!("Name or address")));
         if ui.memory(|m| m.focused().is_none()) {
             r.request_focus();
         }
@@ -464,7 +424,7 @@ pub(super) fn select_names(ui: &mut Ui, f: &mut NamesForm, t: &Tokens, acts: &mu
             }
         }
         ui.add_space(12.0);
-        let book = ui.label(RichText::new(tl!("Address Book")).strong());
+        let book = ui.label(RichText::new(tl!("Address book")).strong());
         // Everyone (the people written to or heard from, and contacts), every contact, or one
         // address book (each account's Contacts, an organisation's shared ones).
         let accounts = f.books.iter().map(|(_, _, a)| a).collect::<std::collections::BTreeSet<_>>().len();
@@ -531,18 +491,22 @@ pub(super) fn select_names(ui: &mut Ui, f: &mut NamesForm, t: &Tokens, acts: &mu
         // Address Book has them: namesakes are told apart.
         let titled = f.details.iter().any(|(title, department)| !title.is_empty() || !department.is_empty());
         let cols: &[(&str, f32)] = if titled {
-            &[("Name", 6.0), ("Job title", 176.0), ("Department", 312.0), ("Email Address", 432.0)]
+            &[("Name", 6.0), ("Job title", 176.0), ("Department", 312.0), ("Email address", 432.0)]
         } else {
-            &[("Name", 6.0), ("Email Address", 256.0)]
+            &[("Name", 6.0), ("Email address", 256.0)]
         };
         let head = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), egui::Sense::hover()).0;
+        // Placed as for left to right, mirrored in Arabic and Hebrew (the names at the right).
+        let m = crate::bidi::Mirror::new(head);
         for (label, x) in cols {
             let g = ui.painter().layout_no_wrap(tl!(label).to_string(), egui::TextStyle::Small.resolve(ui.style()), t.dim);
-            ui.painter().galley(egui::pos2(head.min.x + x, head.center().y - g.size().y / 2.0), g, t.dim);
+            ui.painter().galley(egui::pos2(m.start(head.min.x + x, g.size().x), head.center().y - g.size().y / 2.0), g, t.dim);
         }
         ui.separator();
         // Only the rows in view are laid out: the list holds up to 2,000 people. A row is as tall
         // as `horizontal` makes it: its 22 points, or a control's height if that's more.
+        // Its rows as a pane's list's (the dialog's controls are taller).
+        ui.spacing_mut().interact_size.y = crate::sizes::PANE_CONTROL_H;
         let row_height = ui.spacing().interact_size.y.max(22.0);
         egui::ScrollArea::vertical().max_height(210.0).auto_shrink([false, false]).show_rows(ui, row_height, f.list.len(), |ui, range| {
             if f.list.is_empty() && !f.stale && !f.searching {
@@ -564,17 +528,17 @@ pub(super) fn select_names(ui: &mut Ui, f: &mut NamesForm, t: &Tokens, acts: &mu
                     }
                     // Each in its column, a long one cut short with "…" (the whole of it on hover).
                     let cell = |ui: &Ui, text: &str, x: f32, w: f32, c: egui::Color32| {
-                        let mut job = egui::text::LayoutJob::simple_singleline(text.to_string(), theme::regular(13.5), c);
+                        let mut job = egui::text::LayoutJob::simple_singleline(text.to_string(), theme::regular(crate::sizes::BODY), c);
                         job.wrap.max_width = w;
                         job.wrap.max_rows = 1;
                         job.wrap.break_anywhere = true;
                         job.wrap.overflow_character = Some('…');
                         let g = ui.fonts_mut(|f| f.layout_job(job));
                         let cut = g.rows.first().is_some_and(|row| row.glyphs.len() < text.chars().count());
-                        let pos = egui::pos2(rect.min.x + x, rect.center().y - g.size().y / 2.0);
-                        ui.painter()
-                            .with_clip_rect(Rect::from_min_size(egui::pos2(rect.min.x + x, rect.min.y), vec2(w + 2.0, rect.height())))
-                            .galley(pos, g, c);
+                        let m = crate::bidi::Mirror::new(rect);
+                        let pos = egui::pos2(m.start(rect.min.x + x, g.size().x), rect.center().y - g.size().y / 2.0);
+                        let room = m.rect(Rect::from_min_size(egui::pos2(rect.min.x + x, rect.min.y), vec2(w + 2.0, rect.height())));
+                        ui.painter().with_clip_rect(room).galley(pos, g, c);
                         cut
                     };
                     let (name_w, email_x) = if titled { (164.0, 432.0) } else { (244.0, 256.0) };
@@ -635,7 +599,7 @@ pub(super) fn select_names(ui: &mut Ui, f: &mut NamesForm, t: &Tokens, acts: &mu
                 add = Some(*field);
             }
             if f.purpose == NamesFor::Message {
-                ui.add(egui::TextEdit::singleline(field.of(&mut f.to, &mut f.cc, &mut f.bcc)).desired_width(f32::INFINITY));
+                ui.add(crate::widgets::line_edit(field.of(&mut f.to, &mut f.cc, &mut f.bcc)).desired_width(f32::INFINITY));
             } else {
                 crate::bidi::vertical(ui, |ui| people_field(ui, t, &mut f.to));
             }
@@ -645,7 +609,7 @@ pub(super) fn select_names(ui: &mut Ui, f: &mut NamesForm, t: &Tokens, acts: &mu
         add_to(target.of(&mut f.to, &mut f.cc, &mut f.bcc), &a);
     }
     if let Some(e) = &f.error {
-        ui.label(RichText::new(e.as_str()).color(t.danger).small());
+        field_error(ui, t, e);
     }
     let ready = match f.purpose {
         NamesFor::Message | NamesFor::Guests => true,
@@ -662,7 +626,10 @@ pub(super) fn select_names(ui: &mut Ui, f: &mut NamesForm, t: &Tokens, acts: &mu
             // closes it.
             NamesFor::Guests => {
                 if let Some(e) = f.event.as_mut() {
-                    e.guests = f.to.trim().to_string();
+                    // A separator after the last: a chip as the others, not text still being
+                    // typed (issue #378).
+                    let to = f.to.trim().trim_end_matches([';', ',']).trim_end();
+                    e.guests = if to.is_empty() { String::new() } else { format!("{to}; ") };
                 }
                 return false;
             }
@@ -714,14 +681,14 @@ fn people_field(ui: &mut Ui, t: &Tokens, to: &mut String) {
             p.rect_filled(x_rect, 3.0, t.hover);
         }
         crate::icons::paint(p, crate::icons::centered(x_rect, 10.0), crate::icons::Icon::Close, if x.hovered() { t.text } else { t.dim });
-        let g = widgets::one_line(ui, name, theme::regular(12.5), t.text, x_rect.left() - 4.0 - (rect.left() + 8.0));
+        let g = widgets::one_line(ui, name, theme::regular(crate::sizes::CAPTION), t.text, x_rect.left() - 4.0 - (rect.left() + 8.0));
         p.galley(egui::pos2(rect.left() + 8.0, rect.center().y - g.size().y / 2.0), g, t.text);
         resp.on_hover_text(a.email.clone());
         if x.clicked() {
             remove = Some(i);
         }
     });
-    ui.add(egui::TextEdit::singleline(&mut typing).desired_width(f32::INFINITY));
+    ui.add(crate::widgets::line_edit(&mut typing).desired_width(f32::INFINITY));
     if let Some(i) = remove.filter(|i| *i < people.len()) {
         people.remove(i);
     }

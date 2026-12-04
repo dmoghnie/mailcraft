@@ -170,6 +170,7 @@ impl Session {
         self.read_when_due();
         self.web_calendars_due();
         self.free_busy_due();
+        self.recipient_groups_due();
         self.archive_waits_due();
         self.auto_archive_due();
         self.sweeps_due();
@@ -182,6 +183,8 @@ impl Session {
         self.keep_senders_when(false);
         self.held_invitations_due();
         self.assistant_expire(false);
+        // Messages being written saved in Drafts every few minutes while they change (#327).
+        self.save_drafts_due();
         // A new day moves the list's date headings (before the snoozes' early return).
         self.follow_the_day();
         let now = self.clock.now;
@@ -266,6 +269,15 @@ impl Session {
                     *a = new;
                     changed = true;
                 }
+            }
+        }
+        for a in rules.iter_mut().flat_map(|r| r.actions.iter_mut()) {
+            if let RuleAction::MoveToAccount { account: in_account, folder } = a
+                && in_account == account
+                && let Some(new) = mailcraft_model::rebase_path(folder, from, to, delimiter)
+            {
+                *folder = new;
+                changed = true;
             }
         }
         if changed {

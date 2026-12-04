@@ -20,7 +20,7 @@ use mailcraft_store::{OutboxItem, Store};
 use crate::imap::{Client, uid_set};
 use crate::jmap;
 use crate::stream::Stream;
-use crate::sync::{SyncOptions, sync_folder_as};
+use crate::sync::{SyncOptions, SyncReport};
 use crate::{NetError, Result, smtp};
 
 /// Sends events and wakes the UI.
@@ -151,8 +151,10 @@ fn between_folders(j: &Job) -> bool {
             | Job::Apply { .. }
             | Job::SearchDirectory { .. }
             | Job::FetchPhoto { .. }
+            | Job::ExpandGroups { .. }
             | Job::ReadShared { .. }
             | Job::FreeBusy { .. }
+            | Job::FindRooms { .. }
     )
 }
 
@@ -419,7 +421,9 @@ const IDLE_FOR: Duration = Duration::from_secs(10 * 60);
 const POLL_EVERY: Duration = Duration::from_secs(120);
 
 /// Accounts whose test looks for new mail this often instead of [`POLL_EVERY`] (the full sync
-/// left at its quarter of an hour: what the looks bring is theirs alone), by account id.
+/// left at its quarter of an hour: what the looks bring is theirs alone), by account id. Each
+/// stays for the whole run, so a test names an account of its own here, never one other tests
+/// share ("a1"): theirs would look as often, and say so among what they wait for.
 #[cfg(test)]
 pub(crate) static POLL_FOR: Mutex<Vec<(String, Duration)>> = Mutex::new(Vec::new());
 
@@ -505,7 +509,9 @@ struct Worker {
     backoff: Duration,
     next_attempt: Instant,
     last_full: Option<Instant>,
-    /// When the Inbox was last looked at, for an account that looks at set times (issue #58).
+    /// When the Inbox was last looked at, for an account that looks at set times (issue #58) or
+    /// every two minutes (issue #145); or, on a server with IDLE and no NOTIFY, when the other
+    /// folders' STATUS was (issue #232).
     looked: Option<Instant>,
     /// The token for searching the organisation's directory (Exchange Online), while it lasts.
     directory_token: Option<crate::oauth::Tokens>,
@@ -532,6 +538,14 @@ struct Worker {
     /// and when one was last refused (asked for again a full sync's time on).
     ews_watch: Option<crate::ews::Watch>,
     watch_refused: Option<Instant>,
+    /// When that subscription was last asked what changed (or made).
+    asked: Option<Instant>,
+    /// It said the calendars or contacts changed since their last pass began (issue #388): one
+    /// is due.
+    pim_changed: bool,
+    /// Exchange: colleagues whose calendars were found shared for their free/busy time alone, by
+    /// address, and when (issue #208: asked again at every pass, a second each).
+    times_alone: HashMap<String, Instant>,
     /// An Exchange account's calendars and contacts are being read, a step at a time: a Send /
     /// Receive between two steps reads the mail, not them again.
     in_pim: bool,
@@ -545,6 +559,9 @@ struct Worker {
     /// Why the calendars and contacts couldn't be read, as last said: said once, not at every
     /// sync.
     dav_said: Option<String>,
+    /// The last sync of them sent to the engine ([`DavSync::pass`]), and when, if it sent changes
+    /// to the server.
+    dav_sent: (u64, Option<Instant>),
     /// Done on this thread before it first connects ([`Worker::settle_password`]): the password
     /// just given, to use and keep in the keychain, or `None` to read the one kept there.
     keychain: Option<Option<String>>,
@@ -675,10 +692,14 @@ impl Worker {
             soon: Vec::new(),
             ews_watch: None,
             watch_refused: None,
+            asked: None,
+            pim_changed: false,
+            times_alone: HashMap::new(),
             in_pim: false,
             search,
             dav_digest: None,
             dav_said: None,
+            dav_sent: (0, None),
             keychain: None,
             unkept: None,
             quick_start: None,
@@ -740,7 +761,14 @@ impl Worker {
                 continue;
             }
             if let Some(job) = self.queue.pop_front() {
-                self.handle(job);
+                // A calendar sync asked for here (a change made, Update Folder) serves what's
+                // asked between its steps, as a full sync's does (issue #208: a calendar group
+                // made meanwhile waited for the whole of it, a hundred seconds on Exchange).
+                if matches!(job, Job::SyncDav { .. }) {
+                    self.sync_dav(Some(&rx));
+                } else {
+                    self.handle(job);
+                }
                 continue;
             }
             if let Some(key) = self.rest.pop_front() {
@@ -777,6 +805,11 @@ impl Worker {
                     continue;
                 }
                 self.sync_all(&rx);
+                continue;
+            }
+            // Exchange said its calendar changed (issue #388): read now, not at the full sync.
+            if std::mem::take(&mut self.pim_changed) {
+                self.sync_dav(Some(&rx));
                 continue;
             }
             self.wait_for_mail(&rx);

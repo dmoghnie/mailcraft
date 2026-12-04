@@ -47,6 +47,12 @@ pub fn default_categories() -> Vec<Category> {
 pub enum RuleAction {
     /// Move to a folder (its path) of the same account.
     MoveTo(String),
+    /// Move to a folder (its path) of another account, as Outlook's rules can: a copy filed
+    /// there, then deleted where it came.
+    MoveToAccount {
+        account: String,
+        folder: String,
+    },
     /// Move to the folder with this role (Archive, Junk…).
     MoveToRole(FolderRole),
     MarkRead,
@@ -354,6 +360,13 @@ mod tests {
         assert!(!Rule { account: Some("a2".into()), ..news }.matches(&m("letters@x", "", true)));
         assert!(Condition::To { value: "me@".into(), op: TextOp::Contains }.matches(&m("a@b", "", false)));
         assert!(!Condition::subject("  ").matches(&m("a@b", "anything", false)), "an empty test matches nothing");
+        // A list by its id or its name (issue #288); mail from no list isn't.
+        let listed = Summary { list_id: "Debian developers <debian-devel.lists.debian.org>".into(), ..m("x@y", "", true) };
+        assert!(Condition::list_id("debian-devel.lists").matches(&listed));
+        assert!(Condition::list_id("DEBIAN DEVELOPERS").matches(&listed));
+        assert!(!Condition::list_id("debian-user").matches(&listed));
+        assert!(!Condition::list_id("debian").matches(&m("x@y", "", true)));
+        assert!(!Condition::list_id(" ").matches(&listed), "nothing to look for");
         // Rules round-trip through JSON (rules.json, the CLI).
         let json = serde_json::to_string(&rules).unwrap();
         assert!(json.contains("\"if\":\"bulk\""), "{json}");

@@ -99,7 +99,6 @@ fn the_list_arrows_take_the_screen_reader_from_message_to_message() {
 fn a_toolbar_drop_down_keeps_the_keyboard_while_its_arrows_choose() {
     let (mut a, _) = app("access-toolbar-keys");
     a.session.prefs.new_mail_window = false;
-    a.session.prefs.format_bar = true;
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     settled(&ctx, &mut a, vec![]);
@@ -153,11 +152,15 @@ fn a_drop_downs_arrows_choose_and_keep_the_keyboard() {
     // The list: opened on the choice made, and on to the next, which is picked.
     let out = settled(&ctx, &mut a, vec![key(Key::ArrowDown, Modifiers::ALT)]);
     assert_eq!(focused(&out).1, "IMAP and SMTP", "the open list has the keyboard on the choice made");
+    // Said open to a screen reader (as LightCraft's say it), and closed again below.
+    let expanded = |out: &egui::FullOutput| nodes(out).into_iter().find(|(id, _)| *id == combo).and_then(|(_, n)| n.is_expanded());
+    assert_eq!(expanded(&out), Some(true), "said open");
     let out = settled(&ctx, &mut a, vec![key(Key::ArrowDown, Modifiers::NONE)]);
     let picked = focused(&out).1;
     assert_eq!(picked, "POP and SMTP", "and through its choices");
     let out = settled(&ctx, &mut a, vec![key(Key::Enter, Modifiers::NONE)]);
     assert_eq!(kind(&a), crate::dialogs::AccountKind::Pop, "Enter picks it");
+    assert_eq!(expanded(&out), Some(false), "said closed");
     let (role, _, value) = focused(&out);
     assert!(!egui::Popup::is_any_open(&ctx), "the list is closed");
     assert_eq!(role, Role::ComboBox, "the keyboard is back on the drop-down");

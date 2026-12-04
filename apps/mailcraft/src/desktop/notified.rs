@@ -24,11 +24,13 @@ pub(crate) struct Sending {
     pub(crate) root: Option<std::path::PathBuf>,
 }
 
-/// Show the notification for new mail, `opens` the message a click shows, or a reminder
-/// (`reminder`: it sounds, each one, as Outlook's do: issue #239); on the calling thread (the
-/// notification service can be slow), which waits for the click where that's how it comes.
+pub(crate) use crate::platform::Chime;
+
+/// Show the notification for new mail, `opens` the message a click shows, or a reminder, with
+/// `chime`'s sound; on the calling thread (the notification service can be slow), which waits for
+/// the click where that's how it comes.
 #[cfg(windows)]
-pub(crate) fn send(title: &str, body: &str, opens: Option<MessageKey>, clicks: &Clicks, sending: &Sending, reminder: bool) {
+pub(crate) fn send(title: &str, body: &str, opens: Option<MessageKey>, clicks: &Clicks, sending: &Sending, chime: Chime) {
     use crate::platform::toast;
     // Windows names a toast after its app id, and shows one only for an id it knows. A portable
     // copy writes nothing to the registry: it uses an installed MailCraft's, else PowerShell's.
@@ -41,7 +43,8 @@ pub(crate) fn send(title: &str, body: &str, opens: Option<MessageKey>, clicks: &
         if ours { "MailCraft" } else { "PowerShell" },
         if reaches { "a click starting its link" } else { "its click waited for" }
     );
-    match toast::show(app_id, title, body, link.as_deref(), reminder) {
+    let sound = toast::for_toast(chime);
+    match toast::show(app_id, title, body, link.as_deref(), &sound) {
         Ok(true) => {
             log::info!("notification clicked");
             clicks.clicked(opens);
@@ -64,15 +67,15 @@ pub(crate) struct Buttons {
 
 /// [`send`] on Linux, the BSDs and macOS: notify-rust's notification, its click waited for.
 #[cfg(not(windows))]
-pub(crate) fn send(title: &str, body: &str, opens: Option<MessageKey>, clicks: &Clicks, _sending: &Sending, reminder: bool) {
-    show(title, body, opens, clicks, reminder, None);
+pub(crate) fn send(title: &str, body: &str, opens: Option<MessageKey>, clicks: &Clicks, _sending: &Sending, chime: Chime) {
+    show(title, body, opens, clicks, chime, None);
 }
 
 /// [`send`] for new mail with buttons: a click on it shows `opens`, a button pressed is kept for
 /// the window.
 #[cfg(not(windows))]
-pub(crate) fn send_with_buttons(title: &str, body: &str, opens: Option<MessageKey>, clicks: &Clicks, buttons: &Buttons) {
-    show(title, body, opens, clicks, false, Some(buttons));
+pub(crate) fn send_with_buttons(title: &str, body: &str, opens: Option<MessageKey>, clicks: &Clicks, buttons: &Buttons, chime: Chime) {
+    show(title, body, opens, clicks, chime, Some(buttons));
 }
 
 /// The notification, waited on for its click and its buttons. Past
@@ -80,7 +83,7 @@ pub(crate) fn send_with_buttons(title: &str, body: &str, opens: Option<MessageKe
 /// gone, which on macOS is when it's cleared from Notification Center), one is shown all the
 /// same, without buttons, its click not followed.
 #[cfg(not(windows))]
-fn show(title: &str, body: &str, opens: Option<MessageKey>, clicks: &Clicks, reminder: bool, buttons: Option<&Buttons>) {
+fn show(title: &str, body: &str, opens: Option<MessageKey>, clicks: &Clicks, chime: Chime, buttons: Option<&Buttons>) {
     let waiting = super::notices::Waiting::new();
     if waiting.is_none() {
         log::info!("notification: {} already wait for an answer; this one's isn't followed", super::notices::WAITING_MOST);
@@ -100,9 +103,18 @@ fn show(title: &str, body: &str, opens: Option<MessageKey>, clicks: &Clicks, rem
     if let Some(b) = buttons {
         notify_rust::NsNotificationExt::actions_label(&mut n, &b.more);
     }
-    // A reminder sounds: the freedesktop sound theme's alarm, a Mac's own sound.
-    if reminder {
-        n.sound_name(if cfg!(target_os = "macos") { "default" } else { "alarm-clock-elapsed" });
+    // The freedesktop sound theme's new mail sound or its alarm; a Mac's own sound for either.
+    match chime {
+        Chime::Silent => {}
+        _ if cfg!(target_os = "macos") => {
+            n.sound_name("default");
+        }
+        Chime::NewMail => {
+            n.sound_name("message-new-email");
+        }
+        Chime::Reminder => {
+            n.sound_name("alarm-clock-elapsed");
+        }
     }
     match n.show() {
         // Dropped unwaited, on a Mac it goes out by itself.
@@ -148,7 +160,7 @@ impl Clicks {
         let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         inner.clicked = Some(opens);
         if let Some(ctx) = &inner.wake {
-            ctx.request_repaint();
+            mailcraft_ui_egui::wake(ctx);
         }
     }
 

@@ -70,6 +70,7 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `backup` | A backup file of what the browser keeps: read, written and read back |
 | `http` | HTTP answers, whole and streamed; `Content-Range`; release data and `SHA256SUMS.txt`; a language model's reply, whole or streamed as events with its tool calls, whose errors never show its key; a model's embeddings |
 | `imap` | A whole IMAP session, including a folder sync |
+| `smtp` | A whole SMTP submission: replies of one line or several, in any character set, each sign-in, the message sent |
 | `jmap` | JMAP sign-in, sync, push events and URLs |
 | `mcp` | What an MCP server on the web sends MailCraft's AI, as JSON or events: its tools and a tool call's answer |
 | `mcp_sign_in` | What an MCP server on the web and its sign-in server say of signing in: a 401's challenge, and their metadata |
@@ -94,3 +95,5 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `signature` | A signature as HTML code or a saved web page |
 | `signature_details` | A message's text read for the phone numbers and web addresses in its signature |
 | `tnef` | `winmail.dat` (TNEF): files, body, attached messages, compressed RTF |
+| `uuencode` | Files written into a message's text with uuencode, alone and as a message's text |
+| `office` | A Word, Excel, PowerPoint or OpenDocument attachment read for its preview: as the whole file, and its XML parts in a zip |

@@ -134,6 +134,7 @@ pub fn registry() -> Registry {
     all.extend(meetings::commands());
     all.extend(files::commands());
     all.extend(attached::commands());
+    all.extend(printing::commands());
     all.extend(security::commands());
     all.extend(pgp::commands());
     all.extend(accounts::commands());

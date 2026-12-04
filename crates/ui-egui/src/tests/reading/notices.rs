@@ -1,15 +1,14 @@
 //! UI tests: the buttons on new-mail notifications, each reaching its command and the message
 //! its notification told of.
 
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
 use super::*;
 
 /// What the system was asked to show: each notice and its buttons' ids.
-type Shown = Rc<RefCell<Vec<(u64, Vec<String>)>>>;
+type Shown = Arc<Mutex<Vec<(u64, Vec<String>)>>>;
 /// The buttons the test presses, for the app to take.
-type Pressed = Rc<RefCell<Vec<(u64, String)>>>;
+type Pressed = Arc<Mutex<Vec<(u64, String)>>>;
 
 /// Services whose notifications the test presses.
 struct Pressing {
@@ -21,10 +20,10 @@ impl crate::Services for Pressing {
     stub_services!();
     fn notify_mail(&mut self, _wake: &egui::Context, n: &crate::MailNotice<'_>) {
         assert!(!n.title.is_empty() && !n.more.is_empty());
-        self.shown.borrow_mut().push((n.id, n.buttons.iter().map(|(id, _)| (*id).to_string()).collect()));
+        self.shown.lock().unwrap().push((n.id, n.buttons.iter().map(|(id, _)| (*id).to_string()).collect()));
     }
     fn notices_pressed(&mut self) -> Vec<(u64, String)> {
-        std::mem::take(&mut *self.pressed.borrow_mut())
+        std::mem::take(&mut *self.pressed.lock().unwrap())
     }
 }
 
@@ -42,7 +41,7 @@ fn pressing(name: &str) -> (MailApp, egui::Context, Shown, Pressed) {
 fn announce(a: &mut MailApp, ctx: &egui::Context, shown: &Shown, news: &[Summary]) -> (u64, Vec<String>) {
     a.session.new_mail = news.to_vec();
     frame(ctx, a, vec![]);
-    shown.borrow().last().cloned().expect("a notification")
+    shown.lock().unwrap().last().cloned().expect("a notification")
 }
 
 fn inbox(a: &MailApp) -> Vec<Summary> {
@@ -67,7 +66,7 @@ fn each_button_reaches_its_command_and_message() {
     assert_eq!(buttons, ["read", "archive", "delete", "reply"]);
     open(&mut a, "Sent");
     let sent = a.session.view.clone();
-    pressed.borrow_mut().push((notice, "read".into()));
+    pressed.lock().unwrap().push((notice, "read".into()));
     frame(&ctx, &mut a, vec![]);
     assert_eq!(a.session.view, sent, "the folder on view stays");
     open(&mut a, "INBOX");
@@ -76,7 +75,7 @@ fn each_button_reaches_its_command_and_message() {
     // Archive and Delete, each its own notification's message.
     let (archive, _) = announce(&mut a, &ctx, &shown, std::slice::from_ref(archived));
     let (delete, _) = announce(&mut a, &ctx, &shown, std::slice::from_ref(deleted));
-    pressed.borrow_mut().extend([(delete, "delete".to_string()), (archive, "archive".to_string())]);
+    pressed.lock().unwrap().extend([(delete, "delete".to_string()), (archive, "archive".to_string())]);
     frame(&ctx, &mut a, vec![]);
     assert!(a.session.summary(&archived.key).is_none() && a.session.summary(&deleted.key).is_none());
     open(&mut a, "Archive");
@@ -87,7 +86,7 @@ fn each_button_reaches_its_command_and_message() {
     // Reply: the message opened in its folder, its answer being written.
     a.run("view.module", json!({"name": "calendar"}));
     let (reply, _) = announce(&mut a, &ctx, &shown, std::slice::from_ref(answered));
-    pressed.borrow_mut().push((reply, "reply".into()));
+    pressed.lock().unwrap().push((reply, "reply".into()));
     frame(&ctx, &mut a, vec![]);
     assert_eq!(a.session.module, mailcraft_engine::Module::Mail);
     assert_eq!(a.session.reading.as_ref().map(|r| r.key.clone()), Some(answered.key.clone()));
@@ -104,10 +103,10 @@ fn several_messages_offer_mark_all_as_read_alone() {
     assert_eq!(buttons, ["readAll"]);
     let read = |a: &MailApp| unread.iter().filter(|m| a.session.summary(&m.key).is_some_and(|x| x.flags.seen)).count();
     // A button it hasn't, and a notification never shown, do nothing.
-    pressed.borrow_mut().extend([(notice, "archive".to_string()), (notice + 99, "readAll".to_string())]);
+    pressed.lock().unwrap().extend([(notice, "archive".to_string()), (notice + 99, "readAll".to_string())]);
     frame(&ctx, &mut a, vec![]);
     assert_eq!(read(&a), 0);
-    pressed.borrow_mut().push((notice, "readAll".into()));
+    pressed.lock().unwrap().push((notice, "readAll".into()));
     frame(&ctx, &mut a, vec![]);
     assert_eq!(read(&a), 2, "every one read");
 }

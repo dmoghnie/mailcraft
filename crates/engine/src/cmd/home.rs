@@ -10,9 +10,11 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             .params(r#"{"account"?: string, "to"?: string (who it's to, "Name <address>")}"#)
             .when(has_account),
         // Home › Delete
-        CommandSpec::new("mail.delete", "Delete", "Home › Delete", delete).key("Delete").params(r#"{"permanent"?: bool}"#).on_selection(has_selection),
+        CommandSpec::new("mail.delete", "Delete", "Home › Delete", delete).key("Delete").params(r#"{"permanent"?: bool}"#).on_selection(has_selection)
+            .asks_when(deletes_for_good),
         CommandSpec::new("list.rowAction", "A message's own button in the list", "Message list › row", row_action)
-            .params(r#"{"key": string, "action": "delete"|"archive"|"flag"|"read"|"pin"} (that message alone, what's selected and open kept)"#),
+            .params(r#"{"key": string, "action": "delete"|"archive"|"flag"|"read"|"pin", "permanent"?: bool (with delete: for good)} (that message alone, what's selected and open kept)"#)
+            .asks_when(row_deletes_for_good),
         // A new-mail notification's buttons, on the messages it told of wherever they are.
         CommandSpec::new("notice.act", "Mark read, archive or delete what a notification told of", "Notification", notice_act)
             .params(r#"{"action": "read"|"archive"|"delete", "keys": [string] (the messages' keys)}"#),
@@ -168,7 +170,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         // A reaction (issue #39, RFC 9078): an emoji to the sender and everyone else it went to.
         CommandSpec::new("mail.react", "React", "Reading pane › Reactions", |s, v| s.react(parse_key(v), p::req_str(v, "emoji")?))
             .params(r#"{"emoji": string (👍 ❤️ 🎉 😆 😮 😢, or other emoji), "key"?: string (the message shown)}"#)
-            .when(has_reading),
+            .when(has_reading)
+            .asks(),
         // Home › Move
         CommandSpec::new("mail.move", "Move to", "Home › Move", move_to)
             .key("Mod+Shift+V")
@@ -222,9 +225,17 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             ))
         }),
         CommandSpec::new("category.create", "New category", "Home › Tags › Categorize", |s, v| {
-            s.add_category(p::req_str(v, "name")?, color(v), p::str(v, "keyword"))
+            let at = match v.get("at") {
+                None | Some(Value::Null) => None,
+                Some(n) => Some(n.as_u64().and_then(|n| usize::try_from(n).ok()).ok_or_else(|| CmdError::Params("`at` is a place in the list, from 0".into()))?),
+            };
+            let made = s.add_category(p::req_str(v, "name")?, color(v), p::str(v, "keyword"))?;
+            if let Some(at) = at {
+                s.place_last_category(at);
+            }
+            Ok(made)
         })
-        .params(r#"{"name": string, "color"?: number, "keyword"?: string (the IMAP keyword, e.g. "$label6"; else made from the name as Thunderbird does)}"#),
+        .params(r#"{"name": string, "color"?: number, "keyword"?: string (the IMAP keyword, e.g. "$label6"; else made from the name as Thunderbird does), "at"?: number (its place in the list, from 0; default: the end)}"#),
         CommandSpec::new("category.edit", "Edit category", "Home › Tags › Categorize › All Categories", |s, v| {
             s.edit_category(p::req_str(v, "name")?, p::str(v, "newName"), color(v), p::str(v, "keyword"))
         })
@@ -237,7 +248,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             std::fs::write(path, bytes).map_err(|e| CmdError::Failed(format!("{path}: {e}")))?;
             Ok(json!({ "categories": s.prefs.categories.len(), "path": path }))
         })
-        .params(r#"{"path": string}"#),
+        .params(r#"{"path": string}"#)
+        .asks(),
         CommandSpec::new("category.import", "Import categories", "Home › Tags › Categorize › All Categories", |s, v| {
             let path = p::req_str(v, "path")?;
             let bytes = read_capped(path, 1 << 20)?;
@@ -260,7 +272,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.set_rules(rules)
         })
         .params(
-            r#"{"rule": {"name": string, "where": Condition, "actions": [{"do": "moveTo", "value": folder} | {"do": "moveToRole", "value": "archive"|…} | {"do": "categorize", "value": name} | {"do": "markRead"|"flag"|"pin"|"delete"}], "account"?: string, "stop"?: bool, "enabled"?: bool, "sent"?: bool (on mail you send, as its copy reaches Sent, not mail arriving)}} where a Condition is {"if": "all"|"any", "of": [Condition]} | {"if": "not", "of": Condition} | {"if": "from"|"to"|"subject"|"anyText"|"preview", "value": string, "op"?: "contains"|"is"|"startsWith"|"endsWith"} | {"if": "hasAttachment"|"bulk"} | {"if": "importance", "value": "high"|"low"} | {"if": "larger"|"smaller", "kb": number} | {"if": "asks", "question": string (yes or no, answered by MailCraft's AI from the message's text when it decides the rule; one a rule at most, 300 characters at most)}, nested 6 deep at most, 50 tests at most (a rule written before, with "conditions" and "matchAll", is read as ever)"#,
+            r#"{"rule": {"name": string, "where": Condition, "actions": [{"do": "moveTo", "value": folder} | {"do": "moveToAccount", "value": {"account": string, "folder": string}} (another account's folder) | {"do": "moveToRole", "value": "archive"|…} | {"do": "categorize", "value": name} | {"do": "markRead"|"flag"|"pin"|"delete"}], "account"?: string, "stop"?: bool, "enabled"?: bool, "sent"?: bool (on mail you send, as its copy reaches Sent, not mail arriving)}} where a Condition is {"if": "all"|"any", "of": [Condition]} | {"if": "not", "of": Condition} | {"if": "from"|"to"|"subject"|"anyText"|"preview"|"listId", "value": string, "op"?: "contains"|"is"|"startsWith"|"endsWith"} | {"if": "hasAttachment"|"bulk"} | {"if": "importance", "value": "high"|"low"} | {"if": "larger"|"smaller", "kb": number} | {"if": "asks", "question": string (yes or no, answered by MailCraft's AI from the message's text when it decides the rule; one a rule at most, 300 characters at most)}, nested 6 deep at most, 50 tests at most (a rule written before, with "conditions" and "matchAll", is read as ever)"#,
         ),
         CommandSpec::new("rules.delete", "Delete rule", "Home › Rules", |s, v| {
             let i = p::u64(v, "index").and_then(|i| usize::try_from(i).ok()).ok_or_else(|| CmdError::Params("`index` is required".into()))?;
@@ -278,7 +290,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             std::fs::write(path, bytes).map_err(|e| CmdError::Failed(format!("{path}: {e}")))?;
             Ok(json!({ "rules": s.rules.len(), "path": path }))
         })
-        .params(r#"{"path": string}"#),
+        .params(r#"{"path": string}"#)
+        .asks(),
         CommandSpec::new("rules.import", "Import rules", "Home › Rules › Options", |s, v| {
             let path = p::req_str(v, "path")?;
             let bytes = read_capped(path, 4 << 20)?;
@@ -378,7 +391,7 @@ fn row_action(s: &mut Session, v: &Value) -> CmdResult {
     let selection = std::mem::replace(&mut s.selection, vec![key.clone()]);
     let (focus, anchor, reading) = (s.focus.take(), s.anchor.take(), s.reading.take());
     let done = match action {
-        crate::RowAction::Delete => delete(s, &json!({})),
+        crate::RowAction::Delete => delete(s, &json!({"permanent": p::bool(v, "permanent").unwrap_or(false)})),
         crate::RowAction::Archive => s.move_selection(MoveTarget::Role(FolderRole::Archive)),
         crate::RowAction::Flag => flag(s, &json!({})),
         crate::RowAction::Read => s.flag_selection(Flag::Seen, None),
@@ -395,6 +408,27 @@ fn row_action(s: &mut Session, v: &Value) -> CmdResult {
         s.reading = reading;
     }
     done
+}
+
+/// Whether `mail.delete` with `v` deletes for good, as [`delete_selection`] decides, for agents
+/// to be asked first (issue #281): `permanent`, Deleted Items shown, or a message it deletes
+/// (those `keys` names, else the selection) in Deleted Items already.
+fn deletes_for_good(s: &Session, v: &Value) -> bool {
+    let in_trash =
+        |k: &mailcraft_model::MessageKey| s.account(&k.account).and_then(|a| a.folder(FolderRole::Trash)).is_some_and(|t| t.path == k.folder);
+    let named: Vec<mailcraft_model::MessageKey> = v
+        .get("keys")
+        .and_then(Value::as_array)
+        .map(|k| k.iter().filter_map(Value::as_str).filter_map(mailcraft_model::MessageKey::from_id).collect())
+        .unwrap_or_default();
+    let deleted = if named.is_empty() { s.selection.clone() } else { named };
+    p::bool(v, "permanent").unwrap_or(false) || (s.view_role() == Some(FolderRole::Trash) && s.search.is_none()) || deleted.iter().any(in_trash)
+}
+
+/// Whether `list.rowAction` with `v` deletes for good: its delete, of the message `key` names, as
+/// [`deletes_for_good`] decides.
+fn row_deletes_for_good(s: &Session, v: &Value) -> bool {
+    p::str(v, "action") == Some("delete") && deletes_for_good(s, &json!({"keys": [v.get("key").cloned().unwrap_or(Value::Null)]}))
 }
 
 fn delete_selection(s: &mut Session, v: &Value) -> CmdResult {
@@ -468,7 +502,7 @@ pub(super) fn flag(s: &mut Session, v: &Value) -> CmdResult {
 
 /// A follow-up's `reminder` as `mail.flag` takes it (gap 9): a local date and time, a day alone
 /// (at nine in its morning, as a task's), or `none`; not given, `None`.
-fn follow_up_reminder(s: &Session, v: &Value) -> Result<Option<Option<i64>>, CmdError> {
+pub(super) fn follow_up_reminder(s: &Session, v: &Value) -> Result<Option<Option<i64>>, CmdError> {
     match v.get("reminder") {
         None => Ok(None),
         Some(Value::Null) => Ok(Some(None)),
@@ -483,7 +517,7 @@ fn follow_up_reminder(s: &Session, v: &Value) -> Result<Option<Option<i64>>, Cmd
 }
 
 /// A follow-up's `due` as `mail.flag` takes it: a Follow Up choice's day, a date, or `none`.
-fn follow_up_day(s: &Session, d: &str) -> Result<Option<i64>, CmdError> {
+pub(super) fn follow_up_day(s: &Session, d: &str) -> Result<Option<i64>, CmdError> {
     if d.eq_ignore_ascii_case("none") {
         return Ok(None);
     }

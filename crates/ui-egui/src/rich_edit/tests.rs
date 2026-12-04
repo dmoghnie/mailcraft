@@ -400,17 +400,15 @@ fn a_selection_is_drawn_where_it_was() {
     }
 }
 
-/// One frame of the message window's editor: its bar and formatting row, then the text in a scroll
-/// area as the window has it. What was drawn.
+/// One frame of the message window's editor: its ribbon, then the text in a scroll area as the
+/// window has it. What was drawn.
 fn editor_frame(ctx: &egui::Context, ed: &mut Editor, c: &mut Compose) -> Vec<egui::epaint::ClippedShape> {
     let t = Tokens::light();
     let clock = Clock::default();
     let raw = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(1000.0, 800.0))), ..Default::default() };
     let mut acts = Vec::new();
     let mut out = ctx.run_ui(raw, |ui| {
-        let more = |_: &mut Ui, _: &mut Compose, _: &mut Vec<crate::Action>| {};
-        ribbon(ui, &t, ed, c, &Bar { signatures: &[], clock: &clock, formatting: true, more: &more }, &mut acts);
-        format_row(ui, &t, ed, c);
+        ribbon(ui, &t, ed, c, (&[], &[]), &clock, &mut acts);
         egui::ScrollArea::vertical().auto_shrink(false).id_salt("compose-body").show(ui, |ui| body(ui, &t, ed, c, None, &mut acts));
     });
     out.textures_delta.clear();
@@ -732,4 +730,37 @@ fn a_card_moves_with_what_changes_before_it() {
     assert_eq!(at("ab\nSIGN!"), Some((3..7, 3..7)), "typed after it");
     assert_eq!(at("ab\nSXGN"), None, "changed in it");
     assert_eq!(at(old), Some((3..7, 3..7)));
+}
+
+/// Insert link reads from the right in Arabic and Hebrew, as a dialog does: its title and labels
+/// from its right edge, the boxes left of the labels, OK and Cancel at its left in the system's
+/// order. It was laid out as in English.
+#[test]
+fn the_link_dialog_reads_from_the_right_in_hebrew() {
+    for (lang, rtl) in [("en", false), ("he", true)] {
+        crate::i18n::set_current(crate::i18n::Lang::from_code(lang).unwrap_or(crate::i18n::Lang::EN));
+        let ctx = egui::Context::default();
+        let t = Tokens::light();
+        let mut ed = Editor::new(1);
+        let mut c = Compose { body: "write".into(), ..Default::default() };
+        c.styles = Styles::plain(&c.body);
+        ed.link = Some(LinkForm::open(&c, 0..5));
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1000.0, 700.0));
+        let mut texts = Vec::new();
+        for _ in 0..4 {
+            let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ui| link_dialog(ui, &t, &mut ed, &mut c));
+            texts = crate::tests::texts_in(&out.shapes);
+            out.textures_delta.clear();
+        }
+        let at = |w: &str| texts.iter().find(|d| d.text == w).map(|d| d.ink).unwrap_or_else(|| panic!("{lang}: no {w:?}"));
+        let (title, label) = (at(tl!("Insert link")), at(tl!("Text to display")));
+        let (ok, cancel) = (at(tl!("OK")), at(tl!("Cancel")));
+        let (start, other) = if rtl { (title.max.x, label.max.x) } else { (title.min.x, label.min.x) };
+        assert!((start - other).abs() < 2.0, "{lang}: the title and the label from the same side: {title:?} {label:?}");
+        for b in [ok, cancel] {
+            assert_eq!(b.center().x < title.center().x, rtl, "{lang}: the buttons at the end: {b:?} {title:?}");
+        }
+        assert_eq!(ok.center().x > cancel.center().x, rtl == crate::dialogs::MAIN_FIRST, "{lang}: the system's order: {ok:?} {cancel:?}");
+    }
+    crate::i18n::set_current(crate::i18n::Lang::EN);
 }

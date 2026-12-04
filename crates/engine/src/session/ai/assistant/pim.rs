@@ -58,7 +58,10 @@ impl Session {
         }
         let most = how_many(input);
         // Every account's found, then those the model may see: the order is the search's.
-        let all = self.find_events(query, when, account, None, crate::EVENT_HITS_MAX);
+        let all = match self.find_events(query, when, account, None, crate::EVENT_HITS_MAX) {
+            Ok(all) => all,
+            Err(e) => return Outcome::failed(&what, super::looking::said(&e)),
+        };
         let total = all.iter().filter(|h| self.prefs.ai.allows(profile, Some(&h.account))).count();
         let hits: Vec<&EventHit> = all.iter().filter(|h| self.prefs.ai.allows(profile, Some(&h.account))).take(most).collect();
         let found: Vec<Found> = hits.iter().map(|h| event_found(h)).collect();
