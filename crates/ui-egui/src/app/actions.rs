@@ -204,6 +204,11 @@ pub enum Action {
         text: String,
         context: Vec<mailcraft_engine::ContextItem>,
     },
+    /// What waits to be said in chat `chat` at `index`, taken back into the box to change.
+    ChangePending {
+        chat: String,
+        index: usize,
+    },
 }
 
 impl MailApp {
@@ -380,6 +385,10 @@ impl MailApp {
                 Ok(_) => {}
                 Err(mailcraft_engine::CmdError::Disabled(m)) => self.session.notice(m, true),
                 Err(e) => log::warn!("asking MailCraft's AI failed: {e}"),
+            },
+            Action::ChangePending { chat, index } => match self.ran("assistant.unqueue", &json!({"chat": chat, "index": index})) {
+                Ok(v) => self.ui.assistant.take_back(&v),
+                Err(e) => log::warn!("what waited to be said couldn't be taken back: {e}"),
             },
             Action::SignInAgain(id) => self.sign_in_again(&id),
             // Data files and the data folder (`actions/data_files.rs`).

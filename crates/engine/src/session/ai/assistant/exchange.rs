@@ -14,6 +14,8 @@ use super::*;
 use crate::session::ai::AiTask;
 use crate::{CmdError, Session};
 
+mod pending;
+
 /// What a question of the assistant is recorded as being for.
 const PURPOSE: &str = "assistant";
 /// The most tool calls run of one answer.
@@ -102,6 +104,7 @@ impl Session {
         context: &[ContextItem],
         profile: Option<Option<String>>,
         skill: Option<&str>,
+        queue: bool,
     ) -> Result<String, CmdError> {
         // A skill begins a chat; said with nothing else, what's said is its name.
         let skill = match skill {
@@ -134,8 +137,13 @@ impl Session {
         let id = match id {
             Some(id) => {
                 self.assistant_chat(id)?;
-                if self.ai.assistant.asking(id).is_some() {
-                    return Err(CmdError::Disabled("MailCraft's AI is still answering in this chat: wait for it, or stop it".into()));
+                // Said while it answers: held, to steer it or for after.
+                if self.assistant_busy(id) {
+                    if profile.is_some() {
+                        return Err(CmdError::Disabled("a chat's model is chosen once it has answered".into()));
+                    }
+                    self.assistant_hold(id, text, context, queue)?;
+                    return Ok(id.to_string());
                 }
                 id.to_string()
             }
@@ -174,19 +182,7 @@ impl Session {
         if let Some(p) = profile {
             chat.profile = p;
         }
-        // The accounts the items are of are in the chat once they're sent: the model must be
-        // allowed them too.
-        let mut with: Chat = Chat { accounts: chat.accounts.clone(), profile: chat.profile.clone(), ..Chat::default() };
-        for item in context {
-            if let Some(a) = item.account() {
-                with.holds(&a);
-            }
-        }
-        let p = self.assistant_profile(&with)?;
-        let (context_text, accounts) = self.context_text(context, &p)?;
-        for a in accounts {
-            chat.holds(&a);
-        }
+        let context_text = self.context_in(chat, context)?;
         let results = self.settle_open(chat, "The person went on without deciding: nothing changed.");
         chat.error = None;
         let at = self.clock.now;
@@ -281,6 +277,8 @@ impl Session {
         let Ok(mut chat) = self.take_chat(&id) else { return };
         chat.answer_due = false;
         let now = self.clock.now;
+        // Answered without calling a tool: what the person said meanwhile is said next.
+        let ended = matches!(&answer, Ok(a) if a.calls.is_empty());
         match answer {
             Err(e) => {
                 chat.error = Some(e);
@@ -316,6 +314,9 @@ impl Session {
         }
         self.put_chat(chat);
         self.assistant_go_on(&id);
+        if ended {
+            self.pending_next(&id);
+        }
     }
 
     /// The open calls of `chat` made: read, failed, waiting for a message, or proposed. Past
@@ -383,18 +384,11 @@ impl Session {
         let stopped = chat.error.is_some();
         let Ok(mut chat) = self.take_chat(id) else { return };
         let results = self.settle_open(&mut chat, "");
-        let turn = AiTurn { role: AiRole::User, text: String::new(), calls: Vec::new(), results, images: Vec::new() };
+        // What the person said meanwhile to steer it goes with what the tools gave.
+        let (text, context, context_text) = if stopped { Default::default() } else { self.steer_take(&mut chat) };
+        let turn = AiTurn { role: AiRole::User, text, calls: Vec::new(), results, images: Vec::new() };
         let at = self.clock.now;
-        chat.turns.push(ChatTurn {
-            turn,
-            thinking: String::new(),
-            context: Vec::new(),
-            context_text: String::new(),
-            cut: false,
-            stopped: false,
-            at,
-            sources: Vec::new(),
-        });
+        chat.turns.push(ChatTurn { turn, thinking: String::new(), context, context_text, cut: false, stopped: false, at, sources: Vec::new() });
         self.put_chat(chat);
         if !stopped {
             // Why not is kept with the chat.

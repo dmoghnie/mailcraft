@@ -49,8 +49,19 @@ fn chats() -> Vec<CommandSpec> {
             .params(r#"{"chat"?: string (its replies alone)} (newest first: when, the model, questions and steps, the tools called and how each went, the tokens read and written, and how it ended)"#),
         CommandSpec::new("assistant.open", "Open what an answer of MailCraft's AI links to", WHERE, open).params(r#"{"chat": string, "link": string (as the answer has it: mailcraft:m0123456789)} (an event or a person: gives {"event": {"uid", "occurrence"}} or {"person": uid} for the window to open)"#),
         CommandSpec::new("assistant.send", "Say something to MailCraft's AI", WHERE, send).params(
-            r#"{"chat"?: string (none: a new chat), "text": string, "context"?: [{"kind": "message", "id": string} | {"kind": "quote", "id": string, "text": string (the part selected)} | {"kind": "folder", "account": string, "folder": string}], "profile"?: string (the model the chat asks from now on; "": the one chat work goes to), "skill"?: string (a new chat begun with this skill: its instructions, its tools and its model; "text" may then be empty)}"#,
+            r#"{"chat"?: string (none: a new chat), "text": string, "context"?: [{"kind": "message", "id": string} | {"kind": "quote", "id": string, "text": string (the part selected)} | {"kind": "folder", "account": string, "folder": string}], "profile"?: string (the model the chat asks from now on; "": the one chat work goes to), "skill"?: string (a new chat begun with this skill: its instructions, its tools and its model; "text" may then be empty), "queue"?: bool (said while it answers: true keeps it for after the answer; else it goes in before its next step)}"#,
         ),
+        CommandSpec::new("assistant.unqueue", "Take back what waits to be said to MailCraft's AI", WHERE, |s, v| {
+            let chat = p::req_str(v, "chat")?.to_string();
+            let taken = s.assistant_unqueue(&chat, index(v)?)?;
+            Ok(json!({"text": taken.text, "context": taken.context}))
+        })
+        .params(r#"{"chat": string, "index": number (in the chat's "pending", from 0)} (gives what it was: {"text", "context"}, to change and send again)"#),
+        CommandSpec::new("assistant.sendNow", "Say now what waits to be said to MailCraft's AI", WHERE, |s, v| {
+            let chat = p::req_str(v, "chat")?.to_string();
+            Ok(json!({"sent": s.assistant_send_now(&chat, index(v)?)?}))
+        })
+        .params(r#"{"chat": string, "index": number (in the chat's "pending", from 0)} (while it answers, it goes in before its next step: {"sent": false}; else it's said at once: {"sent": true})"#),
         CommandSpec::new("assistant.decide", "Approve or decline what MailCraft's AI proposed", WHERE, |s, v| {
             let chat = p::req_str(v, "chat")?.to_string();
             let approve = p::bool(v, "approve").ok_or_else(|| CmdError::Params("`approve` (bool) is required".into()))?;
@@ -119,6 +130,11 @@ fn open(s: &mut Session, v: &Value) -> CmdResult {
     }
 }
 
+/// Which of a chat's pending things a command is for.
+fn index(v: &Value) -> Result<usize, CmdError> {
+    p::u64(v, "index").and_then(|i| usize::try_from(i).ok()).ok_or_else(|| CmdError::Params("`index` (a number from 0) is required".into()))
+}
+
 fn send(s: &mut Session, v: &Value) -> CmdResult {
     let text = p::str(v, "text").unwrap_or_default().to_string();
     let context = match v.get("context") {
@@ -126,7 +142,7 @@ fn send(s: &mut Session, v: &Value) -> CmdResult {
         Some(c) => context_of(c)?,
     };
     let profile = p::str(v, "profile").map(|p| Some(p.to_string()).filter(|p| !p.is_empty()));
-    let chat = s.assistant_send(p::str(v, "chat"), &text, &context, profile, p::str(v, "skill"))?;
+    let chat = s.assistant_send(p::str(v, "chat"), &text, &context, profile, p::str(v, "skill"), p::bool(v, "queue").unwrap_or(false))?;
     Ok(json!({"chat": chat}))
 }
 

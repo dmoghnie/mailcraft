@@ -1,9 +1,11 @@
-//! The box to say something in: what's pointed at above it (each taken off with its ×), the
-//! text (Enter sends, Shift+Enter starts a new line), the selected messages added with +, and
-//! Send, or Stop while the model answers.
+//! The box to say something in: what waits to be said above it (each to change, say now or
+//! take off), then what's pointed at (each taken off with its ×), the text (Enter sends,
+//! Shift+Enter starts a new line), the selected messages added with +, and Send, with Stop while
+//! the model answers. Said while it answers, it goes in before its next step; with Alt+Enter, or
+//! Queue, once it has answered.
 
 use egui::{Key, Modifiers, RichText, Ui};
-use mailcraft_engine::{ContextItem, Session};
+use mailcraft_engine::{ContextItem, Pending, Session};
 use serde_json::json;
 
 use super::turns::chip;
@@ -13,11 +15,16 @@ use crate::{Action, UiState, widgets};
 
 /// The box's rows, at first.
 const ROWS: usize = 3;
+/// The most of what waits to be said a chip shows, in characters.
+const PENDING_SHOWN: usize = 80;
 
 pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     let t = st.tokens;
     let chat = st.assistant.chat.clone();
-    let asking = chat.as_deref().is_some_and(|c| s.ai.assistant.asking(c).is_some());
+    let busy = chat.as_deref().is_some_and(|c| s.assistant_busy(c));
+    if let Some(c) = chat.as_deref().and_then(|c| s.ai.assistant.chat(c)) {
+        pending(ui, &t, &c.id, &c.pending, busy, acts);
+    }
     if !st.assistant.context.is_empty() {
         let mut off = None;
         ui.horizontal_wrapped(|ui| {
@@ -38,8 +45,10 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Ac
     let id = ui.make_persistent_id("assistant-draft");
     // Enter sends, before the box takes it as a new line; with Shift it is one.
     let has_focus = ui.memory(|m| m.has_focus(id));
-    let can_send = !asking && !st.assistant.draft.trim().is_empty();
+    let can_send = !st.assistant.draft.trim().is_empty();
     let enter = has_focus && can_send && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
+    // While it answers, Alt+Enter keeps it for after the answer.
+    let queue_key = busy && has_focus && can_send && ui.input_mut(|i| i.consume_key(Modifiers::ALT, Key::Enter));
     let typed = ui.add(
         egui::TextEdit::multiline(&mut st.assistant.draft)
             .id(id)
@@ -57,20 +66,74 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Ac
             st.assistant.point_at(s.selection.iter().map(|k| ContextItem::Message { id: k.to_id() }).collect());
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if asking {
-                if widgets::primary_button(ui, tl!("Stop"), &t, true).clicked()
-                    && let Some(c) = &chat
-                {
-                    acts.push(Action::Run("assistant.stop", json!({"chat": c})));
-                }
-            } else if widgets::primary_button(ui, tl!("Send"), &t, can_send).clicked() || enter {
+            // While it answers, Stop is the main button, rightmost; Send steers beside it.
+            if busy
+                && widgets::primary_button(ui, tl!("Stop"), &t, true).clicked()
+                && let Some(c) = &chat
+            {
+                acts.push(Action::Run("assistant.stop", json!({"chat": c})));
+            }
+            let send_button = if busy {
+                ui.add_enabled(can_send, egui::Button::new(tl!("Send"))).clicked()
+            } else {
+                widgets::primary_button(ui, tl!("Send"), &t, can_send).clicked()
+            };
+            let sending = send_button || enter;
+            let queued = busy && (ui.add_enabled(can_send, egui::Button::new(tl!("Queue"))).clicked() || queue_key);
+            if sending || queued {
                 let text = st.assistant.draft.trim().to_string();
                 let context = st.assistant.context.clone();
-                acts.push(send(st, &text, &context));
+                acts.push(said(st, &text, &context, queued));
             }
-            ui.label(RichText::new(tl!("Shift+Enter for a new line")).small().color(t.faint));
+            if busy {
+                ui.label(RichText::new(tl!("Enter: at its next step · Alt+Enter: after its answer")).small().color(t.faint));
+            } else {
+                ui.label(RichText::new(tl!("Shift+Enter for a new line")).small().color(t.faint));
+            }
         });
     });
+}
+
+/// What waits to be said in chat `chat`, a chip each: what it is (its start), when it goes, and
+/// its buttons: Change takes it back into the box, Send now says it at once (or, while it
+/// answers, at its next step), × takes it off.
+fn pending(ui: &mut Ui, t: &theme::Tokens, chat: &str, held: &[Pending], busy: bool, acts: &mut Vec<Action>) {
+    if held.is_empty() {
+        return;
+    }
+    for (index, p) in held.iter().enumerate() {
+        ui.horizontal(|ui| {
+            let when = if p.queued { tl!("After its answer") } else { tl!("At its next step") };
+            ui.label(RichText::new(when).small().color(t.faint));
+            let shown: String = p.text.chars().take(PENDING_SHOWN).collect();
+            let more = if p.text.chars().count() > PENDING_SHOWN { "…" } else { "" };
+            ui.add(egui::Label::new(RichText::new(format!("{shown}{more}")).color(t.text)).truncate());
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if widgets::tiny_icon_button(ui, Icon::Close, "Remove", t).clicked() {
+                    acts.push(Action::Run("assistant.unqueue", json!({"chat": chat, "index": index})));
+                }
+                if (p.queued || !busy) && ui.small_button(tl!("Send now")).clicked() {
+                    acts.push(Action::Run("assistant.sendNow", json!({"chat": chat, "index": index})));
+                }
+                if ui.small_button(tl!("Change")).clicked() {
+                    acts.push(Action::ChangePending { chat: chat.to_string(), index });
+                }
+            });
+        });
+    }
+    ui.add_space(4.0);
+}
+
+/// Say `text` in the chat shown, as [`send`] does; while it answers, `queued` keeps it for after
+/// the answer.
+fn said(st: &UiState, text: &str, context: &[ContextItem], queued: bool) -> Action {
+    match send(st, text, context) {
+        Action::Run(id, mut v) if queued => {
+            v["queue"] = json!(true);
+            Action::Run(id, v)
+        }
+        a => a,
+    }
 }
 
 /// Say `text` in the chat shown (a new one when none is), pointing at `context`: a new chat asks

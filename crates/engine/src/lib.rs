@@ -37,7 +37,7 @@ pub use session::{
     Changes, Chat, ChatHead, ChatTurn, Compacting, Compaction, Compose, ContextItem, CtrlEnter, DETAILS, Digest, DigestWhen, Drafted, Filed,
     FolderArchive, FolderDensity, FolderRef, HOME_BUTTONS, IDLE_AFTER_S, INSTRUCTIONS_MOST, ImportState, Imports, InboxGroup, IndexPass, KeptScript,
     KeySource, KnownCert, KnownKey, Leaving, ListFilter, Lock, MONEY_MOST, McpServer, MeaningProgress, MoveTarget, NORMAL_TEXT, NotesOrder, Notice,
-    ORG_SETTINGS, PANICS_CAUGHT, PGP_DOC, PINNED_HEADING, PaneSection, PersonActivity, PersonFile, PersonLink, PersonMeeting, PersonPeer,
+    ORG_SETTINGS, PANICS_CAUGHT, PGP_DOC, PINNED_HEADING, PaneSection, Pending, PersonActivity, PersonFile, PersonLink, PersonMeeting, PersonPeer,
     PersonThread, PgpSettings, Picture, Prefs, PreparedBody, Quote, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST,
     RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW, ROW_ACTIONS_MAX, Reach, Reactions, ReadInPane, Reading, ReadingPane, ReplyLimit, ReplyTrace,
     ReportSaid, RevocationCheck, Rewrite, RewriteHow, Row, RowAction, RuleProposal, RunState, SKILLS_MOST, SMIME_DOC, SOURCE_SHOWN, SPAM_FOUND_MOST,

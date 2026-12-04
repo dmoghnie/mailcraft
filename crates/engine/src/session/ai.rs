@@ -28,7 +28,7 @@ pub(crate) use assistant::assistant_commands;
 pub use assistant::run_script_against;
 pub use assistant::{
     ASSISTANT_LINK, ASSISTANT_WIDTH, Assistant, AssistantPane, Automation, AutomationReport, AutomationRun, AutomationWhen, Automations,
-    CONTEXT_AT_FIRST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatTurn, ContextItem, INSTRUCTIONS_MOST, KeptScript,
+    CONTEXT_AT_FIRST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatTurn, ContextItem, INSTRUCTIONS_MOST, KeptScript, Pending,
     REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportSaid, RunState, SKILLS_MOST, STEPS_MOST, ScriptParam,
     Skill, SkillTools, TRACE_DAYS, TRACES_MOST, ToolRun, TraceEnd, TraceTool, assistant_message_link,
 };

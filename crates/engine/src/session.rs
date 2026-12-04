@@ -52,7 +52,7 @@ pub use ai::{
     AI_LOG_KEPT, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiState, AiTask,
     AiTest, Assistant, AssistantPane, Automation, AutomationReport, AutomationRun, AutomationWhen, Automations, CONTEXT_AT_FIRST, CONTEXT_ITEMS_MOST,
     CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatTurn, ContextItem, Digest, DigestWhen, FactAmount, FactEvent, FactTask, FactTracking, Facts,
-    INSTRUCTIONS_MOST, KeptScript, MONEY_MOST, McpServer, MeaningProgress, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST,
+    INSTRUCTIONS_MOST, KeptScript, MONEY_MOST, McpServer, MeaningProgress, Pending, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST,
     REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportSaid, Rewrite, RewriteHow, RuleProposal, RunState, SKILLS_MOST, SPAM_FOUND_MOST, STEPS_MOST,
     ScriptParam, ServerTools, Skill, SkillTools, SpamCheck, SpamCheckState, SpamFound, TRACE_DAYS, TRACES_MOST, ToolRun, TraceEnd, TraceTool,
     TriageSuggestion, ai_reads_file, ai_server, ai_url_is_local, assistant_message_link, facts_from, money_of_text, money_said,

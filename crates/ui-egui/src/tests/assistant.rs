@@ -709,3 +709,38 @@ fn thinking_shows_how_long_it_took_and_an_answer_that_is_all_thinking_says_what_
     let Some(Dialog::AiModel(f)) = a.ui.dialog.as_ref() else { panic!("the model's dialog: {:?}", a.ui.dialog) };
     assert_eq!(f.name, "Local");
 }
+
+/// Said while it answers: Send puts it in at its next step and Queue keeps it for after the
+/// answer, each shown above the box; Change takes one back into the box; the answer ended, what
+/// steers is said.
+#[test]
+fn said_while_it_answers_waits_above_the_box() {
+    let (mut a, ctx) = ready("assistant-held");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "What came in today?"}));
+    let chat = a.ui.assistant.chat.clone().expect("the pane shows the chat begun");
+    let first = a.session.ai.assistant.asking(&chat).expect("asked");
+    a.ui.assistant.draft = "Only from Zoe".into();
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Send");
+    frame(&ctx, &mut a, vec![]);
+    a.ui.assistant.draft = "Then archive them".into();
+    click_named(&ctx, &mut a, "Queue");
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.ui.assistant.draft.is_empty());
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "At its next step") && has(&t, "After its answer") && has(&t, "Only from Zoe"), "{t:?}");
+    click_last(&ctx, &mut a, "Change");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.ui.assistant.draft, "Then archive them", "back in the box");
+    assert_eq!(a.session.ai.assistant.chat(&chat).unwrap().pending.len(), 1);
+    a.session.apply(MailEvent::Ai {
+        done: AiDone::Answered {
+            id: first,
+            answer: Some(mailcraft_engine::model::AiAnswer { text: "Two.".into(), ..Default::default() }),
+            error: None,
+        },
+    });
+    assert!(a.session.ai.assistant.asking(&chat).is_some(), "what steered is said");
+    assert!(a.session.ai.assistant.chat(&chat).unwrap().pending.is_empty());
+}

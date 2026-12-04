@@ -54,6 +54,17 @@ impl AssistantUi {
         self.focus = true;
     }
 
+    /// What waited to be said (`assistant.unqueue`'s answer) back in the box, after what's
+    /// typed there, with what it pointed at.
+    pub(crate) fn take_back(&mut self, v: &serde_json::Value) {
+        let text = v.get("text").and_then(serde_json::Value::as_str).unwrap_or_default();
+        if !text.is_empty() {
+            self.draft = if self.draft.trim().is_empty() { text.to_string() } else { format!("{}\n\n{text}", self.draft.trim_end()) };
+        }
+        let items: Vec<ContextItem> = v.get("context").and_then(|c| serde_json::from_value(c.clone()).ok()).unwrap_or_default();
+        self.point_at(items);
+    }
+
     /// What was typed went to the chat: the box is empty again, and keeps the keyboard.
     pub(crate) fn sent(&mut self) {
         self.draft.clear();

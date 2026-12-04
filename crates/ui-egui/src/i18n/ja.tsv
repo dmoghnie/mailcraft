@@ -2694,3 +2694,8 @@ count	occurrences	回
 	No account's mail may go to the model for quick decisions yet.	すばやい判断用のモデルにメールを送れるアカウントはまだありません。
 	Since	開始日
 	All the mail here	ここにあるすべてのメール
+	Queue	キューに入れる
+	Change	変更
+	After its answer	回答のあと
+	At its next step	次のステップで
+	Enter: at its next step · Alt+Enter: after its answer	Enter: 次のステップで · Alt+Enter: 回答のあと

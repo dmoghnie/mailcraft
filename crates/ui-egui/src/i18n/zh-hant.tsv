@@ -2697,3 +2697,8 @@ count	occurrences	次
 	No account's mail may go to the model for quick decisions yet.	還沒有哪個帳戶的郵件可以送給快速判斷模型。
 	Since	起始日期
 	All the mail here	這裡的所有郵件
+	Queue	排入佇列
+	Change	修改
+	After its answer	回答之後
+	At its next step	在下一步
+	Enter: at its next step · Alt+Enter: after its answer	Enter：在下一步 · Alt+Enter：回答之後

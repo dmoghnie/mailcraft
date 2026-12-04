@@ -96,6 +96,23 @@ pub struct Chat {
     /// MailCraft closed, it says the answer never came.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub answer_due: bool,
+    /// What the person said while it answered, still to go, in the order said: what steers goes
+    /// in before its next step, what's queued is said once it has answered.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub pending: Vec<Pending>,
+}
+
+/// Something the person said while the chat's model answered, not yet in the chat.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Pending {
+    pub text: String,
+    /// What they pointed at with it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub context: Vec<ContextItem>,
+    /// Kept for after the answer, not put in before its next step.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub queued: bool,
 }
 
 impl fmt::Debug for Chat {

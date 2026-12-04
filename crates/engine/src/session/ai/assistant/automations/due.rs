@@ -164,7 +164,7 @@ impl Session {
         let context: Vec<ContextItem> = arrived.iter().map(|k| ContextItem::Message { id: k.to_id() }).collect();
         let text = said_for(&a, slot.is_some(), !context.is_empty());
         let chat = self.assistant_new(&a.name, None);
-        let sent = self.assistant_send(Some(&chat), &text, &context, None, None);
+        let sent = self.assistant_send(Some(&chat), &text, &context, None, None, false);
         // One that couldn't be begun isn't kept: it would be empty.
         let begun = self.ai.assistant.chats.get(&chat).is_some_and(|c| !c.turns.is_empty());
         if !begun && let Err(e) = self.assistant_delete(&chat) {
