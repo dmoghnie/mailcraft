@@ -1929,7 +1929,7 @@ count	occurrences	회
 	Checking the sign-in…	로그인 확인 중…
 	Add anyway	그래도 추가
 	Couldn't sign in to {server}: {error}	{server}에 로그인할 수 없습니다: {error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server}에서 어떤 인증 기관도 보증하지 않는 인증서를 제시합니다. 그래도 계정을 추가하면 인증서를 확인하고 신뢰할지 선택할 수 있습니다.
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server}에서 어떤 인증 기관도 보증하지 않는 인증서를 제시합니다. 그래도 계정을 추가하면 인증서를 확인하고 신뢰할지 선택할 수 있습니다.
 	It offers JMAP too.	JMAP도 제공합니다.
 	Use JMAP	JMAP 사용
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	이 설정은 위조될 수 있는 DNS 레코드에서 가져온 것이며 {domain}의 서버를 가리킵니다. 암호가 그곳으로 전송되므로 {domain}에서 메일을 처리하는지 확인하세요.
@@ -1992,7 +1992,6 @@ count	occurrences	회
 	no recent searches	최근 검색 없음
 	search for something first	먼저 검색하세요
 	the message is still downloading	메시지를 아직 다운로드하는 중
-	Clean Up	정리
 	Message list	메시지 목록
 	Quick access	빠른 실행
 	Navigation	탐색
@@ -2004,7 +2003,6 @@ count	occurrences	회
 	end of the results	결과의 끝
 	recent searches	최근 검색
 	Invitation	초대
-	More	더 보기
 	Names	이름
 	AutoArchive settings	자동 보관 설정
 	From a mailing list.	메일링 리스트에서 온 메일입니다.
@@ -2658,7 +2656,7 @@ count	occurrences	회
 	Stopped after {checked} checked, {found} look like spam	{checked}개 확인 후 중지, {found}개가 스팸으로 보임
 	Looks like spam	스팸으로 보임
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	MailCraft의 AI가 이 메일을 스팸으로 판단했습니다. 아무것도 옮기지 않았습니다. 정크 메일로 옮길 것을 고르세요.
-	Move to Junk	정크 메일로 이동
+	Move to Junk Email	정크 메일로 이동
 	Start looking	찾기 시작
 	Start looking…	찾기 시작…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	선택한 폴더의 메일을 최신순으로 빠른 결정용 모델이 읽습니다. 스팸으로 보이는 메일은 확인을 기다리며, 아무것도 옮겨지지 않습니다.
@@ -2679,7 +2677,6 @@ count	occurrences	회
 	Import categories	범주 가져오기
 	Open mail file	메일 파일 열기
 	Insert pictures	그림 삽입
-	All files	모든 파일
 	Certificate with its key	키가 포함된 인증서
 	Certificate	인증서
 	Mail files	메일 파일
@@ -2781,7 +2778,6 @@ count	occurrences	회
 	Outlook or MailCraft data file	Outlook 또는 MailCraft 데이터 파일
 	Saved message (.eml or .msg)	저장한 메시지(.eml 또는 .msg)
 	Signing and encrypting mail: S/MIME certificates and OpenPGP keys	메일 서명 및 암호화: S/MIME 인증서와 OpenPGP 키
-	Updates	업데이트
 	Access code (optional)	액세스 코드(선택 사항)
 	Add a meeting room	회의실 추가
 	Add a room	회의실 추가
@@ -2862,7 +2858,6 @@ count	occurrences	회
 	Save drafts as you write	작성하는 동안 임시 보관함에 저장
 	A message being written is saved in Drafts this often while it changes	작성 중인 메시지는 바뀌는 동안 이 간격으로 임시 보관함에 저장됩니다
 	My templates	내 템플릿
-	No templates yet	아직 템플릿이 없습니다
 	New template…	새 템플릿…
 	New template from the selection…	선택한 내용으로 새 템플릿…
 	Edit templates…	템플릿 편집…

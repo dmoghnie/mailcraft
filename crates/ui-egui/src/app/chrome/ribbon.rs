@@ -100,7 +100,8 @@ impl MailApp {
         }
     }
 
-    /// The ribbon's buttons ([`MailApp::ribbon_buttons`]), and its right-click menu.
+    /// The ribbon's buttons ([`MailApp::ribbon_buttons`]); its right-click menu is the frame's
+    /// ([`customize_menu`]).
     pub(crate) fn ribbon(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         // The buttons sit on a card with an edge, as Outlook's (issue #8): its place is kept here
         // and drawn under them once they're laid out (`card_under_ribbon`).
@@ -109,7 +110,6 @@ impl MailApp {
         ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(RIBBON_CARD), Some((slot, top))));
         ui.add_space(3.0);
         self.ribbon_buttons(ui, acts);
-        ribbon_menu(ui, &self.session, top, acts);
     }
 
     /// How many commands besides Home's the simplified ribbon shows (their key tips are digits).
@@ -165,41 +165,6 @@ impl MailApp {
             });
         });
     }
-}
-
-/// Right-click on the ribbon: the simplified or classic ribbon, Customize the ribbon, and hiding
-/// it (as Outlook's ribbon menu). `top`: where the ribbon starts.
-fn ribbon_menu(ui: &mut Ui, s: &Session, top: f32, acts: &mut Vec<Action>) {
-    let rect = egui::Rect::from_x_y_ranges(ui.max_rect().x_range(), top..=ui.min_rect().bottom().max(top));
-    // On a button too, as on the space between: read from the pointer, as a widget over the
-    // ribbon would take the buttons' clicks.
-    let asked = ui.rect_contains_pointer(rect) && ui.input(|i| i.pointer.button_clicked(egui::PointerButton::Secondary));
-    let id = egui::Id::unique("ribbon-menu");
-    egui::Popup::new(id, ui.ctx().clone(), rect, ui.layer_id())
-        .kind(egui::PopupKind::Menu)
-        .layout(egui::Layout::top_down_justified(egui::Align::Min))
-        .open_memory(asked.then_some(egui::SetOpenCommand::Bool(true)))
-        .at_pointer_fixed()
-        .show(|ui| {
-            let p = &s.prefs;
-            for (on, label, id) in
-                [(p.simple_ribbon, "Simplified ribbon", "view.simpleRibbon"), (p.classic_ribbon, "Classic ribbon", "view.classicRibbon")]
-            {
-                if ui.add(egui::Button::selectable(on, tl!(label))).clicked() {
-                    acts.push(Action::Run(id, json!({})));
-                    ui.close();
-                }
-            }
-            ui.separator();
-            if ui.button(tl!("Customize the ribbon…")).clicked() {
-                acts.push(Action::Dialog(Dialog::customize_ribbon(s)));
-                ui.close();
-            }
-            if ui.button(tl!("Hide the ribbon")).clicked() {
-                acts.push(Action::Run("view.hideRibbon", json!({})));
-                ui.close();
-            }
-        });
 }
 
 /// A tab's colours on the top bar, the one shown and the others: white on the coloured bar

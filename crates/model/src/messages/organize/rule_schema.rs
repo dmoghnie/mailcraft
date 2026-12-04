@@ -370,7 +370,7 @@ mod tests {
             Value::Object(o)
         };
         let tests = s["$defs"]["test"]["anyOf"].as_array().unwrap();
-        assert_eq!(tests.len(), 11);
+        assert_eq!(tests.len(), 12, "a branch for each kind of test, upstream's mailing list too");
         for t in tests {
             let c: Condition = serde_json::from_value(filled(t)).unwrap();
             assert!(c.simple().is_some());

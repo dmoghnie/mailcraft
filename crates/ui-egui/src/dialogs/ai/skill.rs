@@ -91,13 +91,13 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut SkillForm, s: &Session, t: &Tokens, acts
         ui.add(egui::Label::new(RichText::new(text).color(t.faint).small()).wrap());
     };
     field(ui, tl!("Name"));
-    ui.add(egui::TextEdit::singleline(&mut f.name).desired_width(w));
+    ui.add(crate::widgets::line_edit(&mut f.name).desired_width(w));
     field(ui, tl!("What it does"));
-    ui.add(egui::TextEdit::singleline(&mut f.about).desired_width(w));
+    ui.add(crate::widgets::line_edit(&mut f.about).desired_width(w));
     note(ui, tl!("Shown with its name as a chat begins"));
     field(ui, tl!("Instructions"));
     egui::ScrollArea::vertical().id_salt("skill-instructions").max_height(240.0).show(ui, |ui| {
-        ui.add(egui::TextEdit::multiline(&mut f.instructions).desired_rows(10).desired_width(w));
+        ui.add(crate::widgets::text_area(&mut f.instructions).desired_rows(10).desired_width(w));
     });
     note(ui, tl!("What MailCraft's AI is to do, told it as the chat begins. It answers in your language"));
     field(ui, tl!("What it may use"));

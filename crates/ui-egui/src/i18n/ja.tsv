@@ -1926,7 +1926,7 @@ count	occurrences	回
 	Checking the sign-in…	サインインを確認しています…
 	Add anyway	このまま追加
 	Couldn't sign in to {server}: {error}	{server} にサインインできませんでした: {error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} は、どの認証機関も保証していない証明書を提示しています。このままアカウントを追加すると、証明書を確認して信頼するかどうかを選べます。
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} は、どの認証機関も保証していない証明書を提示しています。このままアカウントを追加すると、証明書を確認して信頼するかどうかを選べます。
 	It offers JMAP too.	JMAP も利用できます。
 	Use JMAP	JMAP を使用
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	この設定は偽装される可能性のある DNS レコードから取得したもので、{domain} のサーバーを指定しています。パスワードはそこに送信されます。{domain} があなたのメールを扱っているか確認してください。
@@ -1989,7 +1989,6 @@ count	occurrences	回
 	no recent searches	最近の検索はありません
 	search for something first	先に検索してください
 	the message is still downloading	メッセージはまだダウンロード中です
-	Clean Up	クリーンアップ
 	Message list	メッセージ一覧
 	Quick access	クイック アクセス
 	Navigation	ナビゲーション
@@ -2086,7 +2085,6 @@ count	occurrences	回
 	Swipe actions	スワイプ操作
 	Primary	メイン
 	Transactions	取引
-	Updates	新着情報
 	Promotions	プロモーション
 	Always move to	常に移動
 	Sort Other into Transactions, Updates and Promotions	その他を取引、新着情報、プロモーションに分ける
@@ -2655,7 +2653,7 @@ count	occurrences	回
 	Stopped after {checked} checked, {found} look like spam	{checked} 件を確認して停止、{found} 件がスパムらしい
 	Looks like spam	スパムらしいもの
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	MailCraft の AI がこれらをスパムと判断しました。まだ何も移動していません。迷惑メールに移すものを選んでください。
-	Move to Junk	迷惑メールに移動
+	Move to Junk Email	迷惑メールに移動
 	Start looking	確認を始める
 	Start looking…	確認を始める…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	選んだフォルダーのメールを新しい順に、すばやい判断用のモデルが読みます。スパムらしいものはあなたの判断を待ち、何も移動しません。
@@ -2676,7 +2674,6 @@ count	occurrences	回
 	Import categories	分類の取り込み
 	Open mail file	メール ファイルを開く
 	Insert pictures	画像を挿入
-	All files	すべてのファイル
 	Certificate with its key	鍵付きの証明書
 	Certificate	証明書
 	Mail files	メール ファイル
@@ -2759,7 +2756,6 @@ count	occurrences	回
 	Close the To-Do Bar	To Do バーを閉じる
 	Take it off	外す
 	Name and work	名前と勤務先
-	More	その他
 	Add email	メールを追加
 	Add phone	電話番号を追加
 	Marked as read	既読にするタイミング
@@ -2859,7 +2855,6 @@ count	occurrences	回
 	Save drafts as you write	作成中に下書きを保存する
 	A message being written is saved in Drafts this often while it changes	作成中のメッセージは、変更がある間この間隔で下書きに保存されます
 	My templates	マイ テンプレート
-	No templates yet	テンプレートはまだありません
 	New template…	新しいテンプレート…
 	New template from the selection…	選択範囲から新しいテンプレート…
 	Edit templates…	テンプレートの編集…

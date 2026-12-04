@@ -1930,7 +1930,7 @@ count	occurrences	occurrences
 	Checking the sign-in…	Vérification de la connexion…
 	Add anyway	Ajouter quand même
 	Couldn't sign in to {server}: {error}	Impossible de se connecter à {server} : {error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} présente un certificat qu'aucune autorité ne garantit. Ajoutez quand même le compte pour le consulter et choisir de lui faire confiance ou non.
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} présente un certificat qu'aucune autorité ne garantit. Ajoutez quand même le compte pour le consulter et choisir de lui faire confiance ou non.
 	It offers JMAP too.	JMAP est aussi proposé.
 	Use JMAP	Utiliser JMAP
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	Ces paramètres proviennent d'enregistrements DNS, qui peuvent être falsifiés, et désignent des serveurs chez {domain}. Votre mot de passe y sera envoyé : vérifiez que le domaine {domain} gère votre courrier.
@@ -1993,7 +1993,6 @@ count	occurrences	occurrences
 	no recent searches	aucune recherche récente
 	search for something first	lancez d’abord une recherche
 	the message is still downloading	le message est encore en cours de téléchargement
-	Clean Up	Nettoyer
 	Message list	Liste des messages
 	Quick access	Accès rapide
 	Navigation	Navigation
@@ -2067,7 +2066,6 @@ count	occurrences	occurrences
 	Hide quoted text	Masquer le texte cité
 	Fold this message	Replier ce message
 	Templates	Modèles
-	No templates yet	Aucun modèle pour l'instant
 	Save as template	Enregistrer comme modèle
 	From a template	À partir d'un modèle
 	Template name	Nom du modèle
@@ -2659,7 +2657,7 @@ count	occurrences	occurrences
 	Stopped after {checked} checked, {found} look like spam	Arrêté après {checked} vérifiés, {found} ressemblent à du spam
 	Looks like spam	Ressemble à du spam
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	L’IA de MailCraft a pris ceux-ci pour du spam. Rien n’a été déplacé : choisissez ce qui va dans Courrier indésirable.
-	Move to Junk	Déplacer vers Courrier indésirable
+	Move to Junk Email	Déplacer vers Courrier indésirable
 	Start looking	Lancer la recherche
 	Start looking…	Lancer la recherche…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	Le courrier des dossiers choisis, du plus récent au plus ancien, lu par le modèle des décisions rapides. Ce qui ressemble à du spam vous attend ; rien n’est déplacé.
@@ -2680,7 +2678,6 @@ count	occurrences	occurrences
 	Import categories	Importer des catégories
 	Open mail file	Ouvrir un fichier de message
 	Insert pictures	Insérer des images
-	All files	Tous les fichiers
 	Certificate with its key	Certificat avec sa clé
 	Certificate	Certificat
 	Mail files	Fichiers de messages
@@ -2763,7 +2760,6 @@ count	occurrences	occurrences
 	Close the To-Do Bar	Fermer la barre des tâches
 	Take it off	La retirer
 	Name and work	Nom et travail
-	More	Plus
 	Add email	Ajouter une adresse e-mail
 	Add phone	Ajouter un téléphone
 	Marked as read	Marqué comme lu
@@ -2782,7 +2778,6 @@ count	occurrences	occurrences
 	Outlook or MailCraft data file	Fichier de données Outlook ou MailCraft
 	Saved message (.eml or .msg)	Message enregistré (.eml ou .msg)
 	Signing and encrypting mail: S/MIME certificates and OpenPGP keys	Signer et chiffrer le courrier : certificats S/MIME et clés OpenPGP
-	Updates	Mises à jour
 	Access code (optional)	Code d'accès (facultatif)
 	Add a meeting room	Ajouter une salle de réunion
 	Add a room	Ajouter une salle

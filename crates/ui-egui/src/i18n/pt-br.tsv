@@ -1930,7 +1930,7 @@ count	occurrences	ocorrências
 	Checking the sign-in…	Verificando o login…
 	Add anyway	Adicionar mesmo assim
 	Couldn't sign in to {server}: {error}	Não foi possível entrar em {server}: {error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} apresenta um certificado que nenhuma autoridade garante. Adicione a conta mesmo assim para vê-lo e escolher se confia nele.
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} apresenta um certificado que nenhuma autoridade garante. Adicione a conta mesmo assim para vê-lo e escolher se confia nele.
 	It offers JMAP too.	Também oferece JMAP.
 	Use JMAP	Usar JMAP
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	Estas configurações vieram de registros DNS, que podem ser falsificados, e indicam servidores em {domain}. Sua senha será enviada para lá: confirme que {domain} cuida do seu email.
@@ -1993,7 +1993,6 @@ count	occurrences	ocorrências
 	no recent searches	nenhuma pesquisa recente
 	search for something first	pesquise algo primeiro
 	the message is still downloading	a mensagem ainda está sendo baixada
-	Clean Up	Limpar
 	Message list	Lista de mensagens
 	Quick access	Acesso rápido
 	Navigation	Navegação
@@ -2659,7 +2658,7 @@ count	occurrences	ocorrências
 	Stopped after {checked} checked, {found} look like spam	Parado após {checked} verificados, {found} parecem spam
 	Looks like spam	Parece spam
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	A IA do MailCraft considerou estes como spam. Nada foi movido: escolha o que vai para Lixo eletrônico.
-	Move to Junk	Mover para Lixo eletrônico
+	Move to Junk Email	Mover para Lixo eletrônico
 	Start looking	Começar a procurar
 	Start looking…	Começar a procurar…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	Os e-mails das pastas escolhidas, dos mais novos aos mais antigos, lidos pelo modelo de decisões rápidas. O que parece spam espera por você; nada é movido.
@@ -2680,7 +2679,6 @@ count	occurrences	ocorrências
 	Import categories	Importar categorias
 	Open mail file	Abrir arquivo de email
 	Insert pictures	Inserir imagens
-	All files	Todos os arquivos
 	Certificate with its key	Certificado com sua chave
 	Certificate	Certificado
 	Mail files	Arquivos de email
@@ -2763,7 +2761,6 @@ count	occurrences	ocorrências
 	Close the To-Do Bar	Fechar a Barra de Tarefas Pendentes
 	Take it off	Remover
 	Name and work	Nome e trabalho
-	More	Mais
 	Add email	Adicionar e-mail
 	Add phone	Adicionar telefone
 	Marked as read	Marcada como lida
@@ -2782,7 +2779,6 @@ count	occurrences	ocorrências
 	Outlook or MailCraft data file	Arquivo de dados do Outlook ou do MailCraft
 	Saved message (.eml or .msg)	Mensagem salva (.eml ou .msg)
 	Signing and encrypting mail: S/MIME certificates and OpenPGP keys	Assinar e criptografar e-mails: certificados S/MIME e chaves OpenPGP
-	Updates	Atualizações
 	Access code (optional)	Código de acesso (opcional)
 	Add a meeting room	Adicionar uma sala de reunião
 	Add a room	Adicionar uma sala
@@ -2863,7 +2859,6 @@ count	occurrences	ocorrências
 	Save drafts as you write	Salvar rascunhos enquanto escreve
 	A message being written is saved in Drafts this often while it changes	Uma mensagem sendo escrita é salva em Rascunhos com esta frequência enquanto muda
 	My templates	Meus modelos
-	No templates yet	Nenhum modelo ainda
 	New template…	Novo modelo…
 	New template from the selection…	Novo modelo a partir da seleção…
 	Edit templates…	Editar modelos…

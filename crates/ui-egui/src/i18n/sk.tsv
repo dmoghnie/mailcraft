@@ -1944,7 +1944,7 @@ count	occurrences	opakovaní
 	Checking the sign-in…	Kontroluje sa prihlásenie…
 	Add anyway	Napriek tomu pridať
 	Couldn't sign in to {server}: {error}	Nepodarilo sa prihlásiť na {server}: {error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} predkladá certifikát, za ktorý neručí žiadna certifikačná autorita. Pridajte účet napriek tomu, aby ste si ho mohli pozrieť a rozhodnúť, či mu dôverujete.
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} predkladá certifikát, za ktorý neručí žiadna certifikačná autorita. Pridajte účet napriek tomu, aby ste si ho mohli pozrieť a rozhodnúť, či mu dôverujete.
 	It offers JMAP too.	Ponúka aj JMAP.
 	Use JMAP	Použiť JMAP
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	Tieto nastavenia pochádzajú zo záznamov DNS, ktoré sa dajú sfalšovať, a uvádzajú servery na {domain}. Vaše heslo sa odošle tam: overte, či vašu poštu spravuje {domain}.
@@ -2007,7 +2007,6 @@ count	occurrences	opakovaní
 	no recent searches	žiadne nedávne hľadania
 	search for something first	najprv niečo vyhľadajte
 	the message is still downloading	správa sa ešte sťahuje
-	Clean Up	Vyčistiť
 	Message list	Zoznam správ
 	Quick access	Rýchly prístup
 	Navigation	Navigácia
@@ -2104,7 +2103,6 @@ count	occurrences	opakovaní
 	Swipe actions	Akcie potiahnutia
 	Primary	Hlavné
 	Transactions	Transakcie
-	Updates	Novinky
 	Promotions	Akcie a ponuky
 	Always move to	Vždy presúvať do
 	Sort Other into Transactions, Updates and Promotions	Triediť Ostatné na Transakcie, Novinky a Akcie a ponuky
@@ -2673,7 +2671,7 @@ count	occurrences	opakovaní
 	Stopped after {checked} checked, {found} look like spam	Zastavené po kontrole {checked}, {found} vyzerá ako spam
 	Looks like spam	Vyzerá ako spam
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	AI MailCraftu považovala tieto správy za spam. Nič sa nepresunulo: vyberte, čo pôjde do Nevyžiadanej pošty.
-	Move to Junk	Presunúť do Nevyžiadanej pošty
+	Move to Junk Email	Presunúť do Nevyžiadanej pošty
 	Start looking	Začať hľadať
 	Start looking…	Začať hľadať…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	Pošta vo vybraných priečinkoch, od najnovšej, čítaná modelom na rýchle rozhodnutia. Čo vyzerá ako spam, čaká na vás; nič sa nepresúva.
@@ -2694,7 +2692,6 @@ count	occurrences	opakovaní
 	Import categories	Importovať kategórie
 	Open mail file	Otvoriť súbor správy
 	Insert pictures	Vložiť obrázky
-	All files	Všetky súbory
 	Certificate with its key	Certifikát s kľúčom
 	Certificate	Certifikát
 	Mail files	Súbory správ
@@ -2777,7 +2774,6 @@ count	occurrences	opakovaní
 	Close the To-Do Bar	Zavrieť panel úloh
 	Take it off	Odobrať
 	Name and work	Meno a práca
-	More	Ďalšie
 	Add email	Pridať e-mail
 	Add phone	Pridať telefón
 	Marked as read	Označenie ako prečítané
@@ -2877,7 +2873,6 @@ count	occurrences	opakovaní
 	Save drafts as you write	Ukladať koncepty počas písania
 	A message being written is saved in Drafts this often while it changes	Písaná správa sa ukladá do Konceptov takto často, kým sa mení
 	My templates	Moje šablóny
-	No templates yet	Zatiaľ žiadne šablóny
 	New template…	Nová šablóna…
 	New template from the selection…	Nová šablóna z výberu…
 	Edit templates…	Upraviť šablóny…

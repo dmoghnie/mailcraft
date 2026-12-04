@@ -1968,7 +1968,7 @@ count	occurrences	előfordulás
 	Checking the sign-in…	Bejelentkezés ellenőrzése…
 	Add anyway	Mégis hozzáadom
 	Couldn't sign in to {server}: {error}	Nem sikerült bejelentkezni a(z) {server} kiszolgálóra: {error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	A(z) {server} olyan tanúsítványt mutat, amelyet egyetlen hitelesítésszolgáltató sem igazol. Add hozzá mégis a fiókot, hogy megnézd, és eldöntsd, megbízol-e benne.
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	A(z) {server} olyan tanúsítványt mutat, amelyet egyetlen hitelesítésszolgáltató sem igazol. Add hozzá mégis a fiókot, hogy megnézd, és eldöntsd, megbízol-e benne.
 	It offers JMAP too.	JMAP-ot is kínál.
 	Use JMAP	JMAP használata
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	Ezek a beállítások DNS-rekordokból származnak, amelyek hamisíthatók, és a(z) {domain} kiszolgálóit nevezik meg. A jelszavad oda lesz elküldve: ellenőrizd, hogy a(z) {domain} kezeli-e a leveleidet.
@@ -1993,7 +1993,6 @@ count	occurrences	előfordulás
 	no recent searches	nincsenek legutóbbi keresések
 	search for something first	előbb keress valamit
 	the message is still downloading	az üzenet letöltése még folyamatban van
-	Clean Up	Tisztítás
 	Message list	Üzenetlista
 	Quick access	Gyorselérés
 	Navigation	Navigáció
@@ -2005,7 +2004,6 @@ count	occurrences	előfordulás
 	end of the results	a találatok vége
 	recent searches	legutóbbi keresések
 	Invitation	Meghívó
-	More	Továbbiak
 	Names	Nevek
 	AutoArchive settings	Automatikus archiválás beállításai
 	From a mailing list.	Levelezőlistáról.
@@ -2659,7 +2657,7 @@ count	occurrences	előfordulás
 	Stopped after {checked} checked, {found} look like spam	Leállítva {checked} ellenőrzése után, {found} spamnek tűnik
 	Looks like spam	Spamnek tűnik
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	A MailCraft MI-je ezeket spamnek vélte. Semmi sem került át: válassza ki, mi kerüljön a Levélszemét mappába.
-	Move to Junk	Áthelyezés a Levélszemét mappába
+	Move to Junk Email	Áthelyezés a Levélszemét mappába
 	Start looking	Keresés indítása
 	Start looking…	Keresés indítása…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	A kiválasztott mappák levelei, a legújabbak elöl, a gyors döntések modellje olvassa el. Ami spamnek tűnik, Önre vár; semmi sem kerül át máshová.
@@ -2680,7 +2678,6 @@ count	occurrences	előfordulás
 	Import categories	Kategóriák importálása
 	Open mail file	Levélfájl megnyitása
 	Insert pictures	Képek beszúrása
-	All files	Minden fájl
 	Certificate with its key	Tanúsítvány a kulcsával
 	Certificate	Tanúsítvány
 	Mail files	Levélfájlok
@@ -2782,7 +2779,6 @@ count	occurrences	előfordulás
 	Outlook or MailCraft data file	Outlook- vagy MailCraft-adatfájl
 	Saved message (.eml or .msg)	Mentett üzenet (.eml vagy .msg)
 	Signing and encrypting mail: S/MIME certificates and OpenPGP keys	Levelek aláírása és titkosítása: S/MIME-tanúsítványok és OpenPGP-kulcsok
-	Updates	Frissítések
 	Access code (optional)	Belépési kód (nem kötelező)
 	Add a meeting room	Megbeszélésterem hozzáadása
 	Add a room	Terem hozzáadása
@@ -2863,7 +2859,6 @@ count	occurrences	előfordulás
 	Save drafts as you write	Piszkozatok mentése írás közben
 	A message being written is saved in Drafts this often while it changes	Az írás alatt álló üzenet ilyen gyakran mentődik a Piszkozatok közé, amíg változik
 	My templates	Saját sablonok
-	No templates yet	Még nincsenek sablonok
 	New template…	Új sablon…
 	New template from the selection…	Új sablon a kijelölésből…
 	Edit templates…	Sablonok szerkesztése…

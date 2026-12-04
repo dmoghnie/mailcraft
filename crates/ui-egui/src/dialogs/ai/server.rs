@@ -91,22 +91,22 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut ServerForm, t: &Tokens, acts: &mut Vec<A
         ui.add(egui::Label::new(RichText::new(text).color(t.faint).small()).wrap());
     };
     field(ui, tl!("Name"));
-    ui.add(egui::TextEdit::singleline(&mut f.name).hint_text("notes").desired_width(w));
+    ui.add(crate::widgets::line_edit(&mut f.name).hint_text("notes").desired_width(w));
     note(ui, tl!("Lower-case letters, digits, _ and -: MailCraft's AI calls it by this name"));
     ui.add_space(6.0);
     ui.radio_value(&mut f.web, false, tl!("A program MailCraft starts on this computer"));
     ui.radio_value(&mut f.web, true, tl!("A server on the web"));
     if f.web {
         field(ui, tl!("Address"));
-        ui.add(egui::TextEdit::singleline(&mut f.url).hint_text("https://mcp.example.com/mcp").desired_width(w));
+        ui.add(crate::widgets::line_edit(&mut f.url).hint_text("https://mcp.example.com/mcp").desired_width(w));
         note(ui, tl!("https, or http to this computer alone. The key goes to it as a bearer token"));
     } else {
         field(ui, tl!("Program"));
-        ui.add(egui::TextEdit::singleline(&mut f.command).hint_text("npx").desired_width(w));
+        ui.add(crate::widgets::line_edit(&mut f.command).hint_text("npx").desired_width(w));
         field(ui, tl!("What it's given, one a line"));
-        ui.add(egui::TextEdit::multiline(&mut f.args).desired_rows(3).desired_width(w));
+        ui.add(crate::widgets::text_area(&mut f.args).desired_rows(3).desired_width(w));
         field(ui, tl!("Environment variable for the key"));
-        ui.add(egui::TextEdit::singleline(&mut f.key_env).hint_text("API_KEY").desired_width(w));
+        ui.add(crate::widgets::line_edit(&mut f.key_env).hint_text("API_KEY").desired_width(w));
         note(ui, tl!("The program reads its key from it, if it takes one"));
     }
     field(ui, tl!("API key"));
@@ -115,7 +115,7 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut ServerForm, t: &Tokens, acts: &mut Vec<A
     } else {
         tl!("None needed for most servers on this computer")
     };
-    ui.add(egui::TextEdit::singleline(&mut f.key.0).password(true).hint_text(hint).desired_width(w));
+    ui.add(crate::widgets::line_edit(&mut f.key.0).password(true).hint_text(hint).desired_width(w));
     if f.has_key {
         ui.checkbox(&mut f.forget_key, tl!("Forget the key kept"));
     }

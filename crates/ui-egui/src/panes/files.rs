@@ -55,7 +55,7 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
     let t = st.tokens;
     egui::Frame::new().inner_margin(egui::Margin::symmetric(12, 8)).show(ui, |ui| {
         let mut person = s.files.filter.person.clone();
-        let resp = ui.add(egui::TextEdit::singleline(&mut person).hint_text(tl!("From or to")).desired_width(240.0));
+        let resp = ui.add(crate::widgets::line_edit(&mut person).hint_text(tl!("From or to")).desired_width(240.0));
         if resp.changed() {
             acts.push(Action::Run("files.filter", json!({"person": person})));
         }
@@ -97,7 +97,7 @@ fn row(s: &Session, st: &UiState, ui: &mut Ui, f: &AttachedFile, acts: &mut Vec<
     inner.add_space(8.0);
     let end_w = 220.0_f32.min(inner.available_width() * 0.5);
     let name_w = (inner.available_width() - end_w - 8.0).max(40.0);
-    let name = widgets::one_line(&inner, &f.name, theme::regular(13.0), t.text, name_w);
+    let name = widgets::one_line(&inner, &f.name, theme::regular(crate::sizes::BODY), t.text, name_w);
     let (name_rect, _) = inner.allocate_exact_size(vec2(name_w, ROW_H), Sense::hover());
     inner.painter().galley(egui::pos2(name_rect.left(), name_rect.center().y - name.size().y / 2.0), name, t.text);
     inner.with_layout(Layout::right_to_left(Align::Center), |ui| {

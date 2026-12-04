@@ -27,6 +27,7 @@ fn suggestions_are_shown_above_the_message_and_applied_or_dismissed() {
     a.run("ai.allow", json!({"account": "sample", "reach": "local"}));
     a.run("ai.saveProfile", json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
     a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
+    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }
@@ -80,6 +81,7 @@ fn suggestions_are_shown_above_the_message_and_applied_or_dismissed() {
     // From Options too, with how many wait.
     a.ui.dialog = None;
     a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
+    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }
@@ -104,6 +106,7 @@ fn the_spam_check_runs_from_options_and_what_it_found_goes_to_junk_from_its_dial
     a.run("ai.saveProfile", json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
     let prize = arrive(&mut a, 9990, PRIZE);
     a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
+    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }
@@ -155,7 +158,7 @@ fn the_spam_check_runs_from_options_and_what_it_found_goes_to_junk_from_its_dial
     let texts = drawn_strings(&ctx, &mut a, size);
     assert!(has(&texts, "Prize Desk · You won a prize: claim it today"), "{texts:?}");
     assert!(texts.iter().any(|t| t.ends_with("a prize nobody entered for")), "its reason: {texts:?}");
-    click_named(&ctx, &mut a, "Move to Junk");
+    click_named(&ctx, &mut a, "Move to Junk Email");
     frame(&ctx, &mut a, vec![]);
     assert!(a.session.spam_check().found.is_empty(), "decided");
     let junk = a.session.folder_state("sample", "Junk").messages.iter().any(|m| m.subject == "You won a prize: claim it today");

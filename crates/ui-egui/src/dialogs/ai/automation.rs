@@ -104,9 +104,9 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut AutomationForm, s: &Session, t: &Tokens,
         ui.add(egui::Label::new(RichText::new(text).color(t.faint).small()).wrap());
     };
     field(ui, tl!("Name"));
-    ui.add(egui::TextEdit::singleline(&mut f.name).desired_width(w));
+    ui.add(crate::widgets::line_edit(&mut f.name).desired_width(w));
     field(ui, tl!("What to do"));
-    ui.add(egui::TextEdit::multiline(&mut f.job).desired_rows(4).desired_width(w));
+    ui.add(crate::widgets::text_area(&mut f.job).desired_rows(4).desired_width(w));
     note(ui, tl!("In your words, as you'd ask MailCraft's AI. It works with its tools, and a change it calls for waits for your approval"));
     field(ui, tl!("When"));
     ui.radio_value(&mut f.daily, true, tl!("Each day at"));
@@ -135,7 +135,7 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut AutomationForm, s: &Session, t: &Tokens,
         ui.horizontal(|ui| {
             ui.add_space(24.0);
             ui.label(tl!("Matching"));
-            let r = ui.add(egui::TextEdit::singleline(&mut f.query).hint_text("subject:invoice").desired_width(w - 120.0));
+            let r = ui.add(crate::widgets::line_edit(&mut f.query).hint_text("subject:invoice").desired_width(w - 120.0));
             widgets::named(ui, &r, tl!("Matching"), !f.daily, None);
         });
         ui.horizontal(|ui| {

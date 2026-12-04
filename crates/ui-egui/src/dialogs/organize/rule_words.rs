@@ -19,7 +19,7 @@ pub(super) fn section(ui: &mut Ui, s: &Session, t: &Tokens, acts: &mut Vec<Actio
     let writing = proposal.is_some_and(RuleProposal::writing);
     ui.horizontal(|ui| {
         let hint = tl!("Receipts from the print shop go to Finance and get the Receipt category");
-        let edit = ui.add(egui::TextEdit::singleline(&mut words).hint_text(hint).desired_width((ui.available_width() - 110.0).max(120.0)));
+        let edit = ui.add(crate::widgets::line_edit(&mut words).hint_text(hint).desired_width((ui.available_width() - 110.0).max(120.0)));
         let entered = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         let ready = !writing && !words.trim().is_empty();
         let clicked = ui.add_enabled(ready, egui::Button::new(tl!("Write rule"))).clicked();

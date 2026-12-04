@@ -1935,7 +1935,7 @@ count	occurrences	次
 	Checking the sign-in…	正在检查登录…
 	Add anyway	仍然添加
 	Couldn't sign in to {server}: {error}	无法登录 {server}：{error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} 出示的证书没有任何机构担保。仍然添加该帐户，即可查看此证书并选择是否信任它。
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} 出示的证书没有任何机构担保。仍然添加该帐户，即可查看此证书并选择是否信任它。
 	It offers JMAP too.	也提供 JMAP。
 	Use JMAP	使用 JMAP
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	这些设置来自可能被伪造的 DNS 记录，指向 {domain} 的服务器。你的密码将发送到那里：请确认 {domain} 负责处理你的邮件。
@@ -1998,7 +1998,6 @@ count	occurrences	次
 	no recent searches	没有最近的搜索
 	search for something first	请先搜索
 	the message is still downloading	邮件仍在下载
-	Clean Up	清理
 	Message list	邮件列表
 	Quick access	快速访问
 	Navigation	导航
@@ -2095,7 +2094,6 @@ count	occurrences	次
 	Swipe actions	轻扫操作
 	Primary	主要
 	Transactions	交易
-	Updates	动态
 	Promotions	推广
 	Always move to	始终移到
 	Sort Other into Transactions, Updates and Promotions	将“其他”分为交易、动态和推广
@@ -2664,7 +2662,7 @@ count	occurrences	次
 	Stopped after {checked} checked, {found} look like spam	检查 {checked} 封后已停止，{found} 封看起来是垃圾邮件
 	Looks like spam	看起来是垃圾邮件
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	MailCraft 的 AI 认为这些是垃圾邮件。尚未移动任何邮件：请选择要移到垃圾邮件的邮件。
-	Move to Junk	移到垃圾邮件
+	Move to Junk Email	移到垃圾邮件
 	Start looking	开始查找
 	Start looking…	开始查找…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	所选文件夹中的邮件，从最新的开始，由快速判断模型阅读。看起来是垃圾邮件的会等你决定；不会移动任何邮件。
@@ -2685,7 +2683,6 @@ count	occurrences	次
 	Import categories	导入类别
 	Open mail file	打开邮件文件
 	Insert pictures	插入图片
-	All files	所有文件
 	Certificate with its key	含密钥的证书
 	Certificate	证书
 	Mail files	邮件文件
@@ -2768,7 +2765,6 @@ count	occurrences	次
 	Close the To-Do Bar	关闭待办事项栏
 	Take it off	移除
 	Name and work	姓名和工作
-	More	更多
 	Add email	添加电子邮件
 	Add phone	添加电话
 	Marked as read	标记为已读
@@ -2868,7 +2864,6 @@ count	occurrences	次
 	Save drafts as you write	撰写时保存草稿
 	A message being written is saved in Drafts this often while it changes	正在撰写的邮件在有改动时按此频率保存到草稿
 	My templates	我的模板
-	No templates yet	还没有模板
 	New template…	新建模板…
 	New template from the selection…	从所选内容新建模板…
 	Edit templates…	编辑模板…

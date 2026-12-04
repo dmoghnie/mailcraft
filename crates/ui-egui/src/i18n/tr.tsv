@@ -1930,7 +1930,7 @@ count	occurrences	kez
 	Checking the sign-in…	Oturum açma denetleniyor…
 	Add anyway	Yine de ekle
 	Couldn't sign in to {server}: {error}	{server} sunucusunda oturum açılamadı: {error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server}, hiçbir yetkilinin kefil olmadığı bir sertifika gösteriyor. Sertifikayı görmek ve ona güvenip güvenmeyeceğinizi seçmek için hesabı yine de ekleyin.
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server}, hiçbir yetkilinin kefil olmadığı bir sertifika gösteriyor. Sertifikayı görmek ve ona güvenip güvenmeyeceğinizi seçmek için hesabı yine de ekleyin.
 	It offers JMAP too.	JMAP da sunuluyor.
 	Use JMAP	JMAP kullan
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	Bu ayarlar sahtesi yapılabilen DNS kayıtlarından geldi ve {domain} üzerindeki sunucuları gösteriyor. Parolanız oraya gönderilecek: postanızın {domain} tarafından yönetildiğini denetleyin.
@@ -1993,7 +1993,6 @@ count	occurrences	kez
 	no recent searches	son arama yok
 	search for something first	önce bir arama yapın
 	the message is still downloading	ileti hâlâ indiriliyor
-	Clean Up	Toparla
 	Message list	İleti listesi
 	Quick access	Hızlı erişim
 	Navigation	Gezinti
@@ -2659,7 +2658,7 @@ count	occurrences	kez
 	Stopped after {checked} checked, {found} look like spam	{checked} denetlendikten sonra durduruldu, {found} spam gibi görünüyor
 	Looks like spam	Spam gibi görünüyor
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	MailCraft'ın yapay zekâsı bunları spam saydı. Hiçbir şey taşınmadı: Gereksiz E-posta'ya neyin gideceğini seçin.
-	Move to Junk	Gereksiz E-posta'ya taşı
+	Move to Junk Email	Gereksiz E-posta'ya taşı
 	Start looking	Aramaya başla
 	Start looking…	Aramaya başla…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	Seçilen klasörlerdeki e-postalar, en yeniden başlayarak, hızlı kararlar modeli tarafından okunur. Spam gibi görünenler sizi bekler; hiçbir şey taşınmaz.
@@ -2680,7 +2679,6 @@ count	occurrences	kez
 	Import categories	Kategorileri içe aktar
 	Open mail file	Posta dosyası aç
 	Insert pictures	Resim ekle
-	All files	Tüm dosyalar
 	Certificate with its key	Anahtarıyla sertifika
 	Certificate	Sertifika
 	Mail files	Posta dosyaları
@@ -2763,7 +2761,6 @@ count	occurrences	kez
 	Close the To-Do Bar	Yapılacaklar Çubuğu'nu kapat
 	Take it off	Kaldır
 	Name and work	Ad ve iş
-	More	Diğer
 	Add email	E-posta ekle
 	Add phone	Telefon ekle
 	Marked as read	Okundu olarak işaretleme
@@ -2782,7 +2779,6 @@ count	occurrences	kez
 	Outlook or MailCraft data file	Outlook veya MailCraft veri dosyası
 	Saved message (.eml or .msg)	Kaydedilmiş ileti (.eml veya .msg)
 	Signing and encrypting mail: S/MIME certificates and OpenPGP keys	Postaları imzalama ve şifreleme: S/MIME sertifikaları ve OpenPGP anahtarları
-	Updates	Güncellemeler
 	Access code (optional)	Erişim kodu (isteğe bağlı)
 	Add a meeting room	Toplantı odası ekle
 	Add a room	Oda ekle
@@ -2863,7 +2859,6 @@ count	occurrences	kez
 	Save drafts as you write	Yazarken taslakları kaydet
 	A message being written is saved in Drafts this often while it changes	Yazılmakta olan ileti, değiştiği sürece bu sıklıkta Taslaklar'a kaydedilir
 	My templates	Şablonlarım
-	No templates yet	Henüz şablon yok
 	New template…	Yeni şablon…
 	New template from the selection…	Seçimden yeni şablon…
 	Edit templates…	Şablonları düzenle…

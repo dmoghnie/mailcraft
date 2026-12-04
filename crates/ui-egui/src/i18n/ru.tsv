@@ -1943,7 +1943,7 @@ count	occurrences	повторений
 	Checking the sign-in…	Проверка входа…
 	Add anyway	Всё равно добавить
 	Couldn't sign in to {server}: {error}	Не удалось войти на {server}: {error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} предъявляет сертификат, за который не ручается ни один центр сертификации. Всё равно добавьте учётную запись, чтобы посмотреть его и решить, доверять ли ему.
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} предъявляет сертификат, за который не ручается ни один центр сертификации. Всё равно добавьте учётную запись, чтобы посмотреть его и решить, доверять ли ему.
 	It offers JMAP too.	Также доступен JMAP.
 	Use JMAP	Использовать JMAP
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	Эти параметры получены из записей DNS, которые можно подделать, и указывают на серверы {domain}. Ваш пароль будет отправлен туда: убедитесь, что вашу почту обслуживает {domain}.
@@ -2006,7 +2006,6 @@ count	occurrences	повторений
 	no recent searches	недавних поисков нет
 	search for something first	сначала выполните поиск
 	the message is still downloading	письмо ещё загружается
-	Clean Up	Очистка
 	Message list	Список писем
 	Quick access	Быстрый доступ
 	Navigation	Навигация
@@ -2018,7 +2017,6 @@ count	occurrences	повторений
 	end of the results	конец результатов
 	recent searches	недавние поиски
 	Invitation	Приглашение
-	More	Ещё
 	Names	Имена
 	AutoArchive settings	Параметры автоархивации
 	From a mailing list.	Из списка рассылки.
@@ -2103,7 +2101,6 @@ count	occurrences	повторений
 	Swipe actions	Действия при смахивании
 	Primary	Основное
 	Transactions	Транзакции
-	Updates	Новости
 	Promotions	Промоакции
 	Always move to	Всегда перемещать в
 	Sort Other into Transactions, Updates and Promotions	Разделять «Другие» на транзакции, новости и промоакции
@@ -2672,7 +2669,7 @@ count	occurrences	повторений
 	Stopped after {checked} checked, {found} look like spam	Остановлено после проверки {checked}, похоже на спам {found}
 	Looks like spam	Похоже на спам
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	ИИ MailCraft счёл эти письма спамом. Ничего не перемещено: выберите, что отправить в «Нежелательную почту».
-	Move to Junk	Переместить в «Нежелательную почту»
+	Move to Junk Email	Переместить в «Нежелательную почту»
 	Start looking	Начать поиск
 	Start looking…	Начать поиск…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	Почта в выбранных папках, сначала новая, читается моделью для быстрых решений. То, что похоже на спам, ждёт вас; ничего не перемещается.
@@ -2693,7 +2690,6 @@ count	occurrences	повторений
 	Import categories	Импорт категорий
 	Open mail file	Открыть файл письма
 	Insert pictures	Вставить изображения
-	All files	Все файлы
 	Certificate with its key	Сертификат с ключом
 	Certificate	Сертификат
 	Mail files	Файлы писем
@@ -2876,7 +2872,6 @@ count	occurrences	повторений
 	Save drafts as you write	Сохранять черновики во время написания
 	A message being written is saved in Drafts this often while it changes	Сообщение, которое вы пишете, сохраняется в «Черновики» с такой частотой, пока оно меняется
 	My templates	Мои шаблоны
-	No templates yet	Шаблонов пока нет
 	New template…	Новый шаблон…
 	New template from the selection…	Новый шаблон из выделенного…
 	Edit templates…	Изменить шаблоны…

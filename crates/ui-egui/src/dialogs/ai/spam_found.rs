@@ -57,7 +57,7 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut SpamFoundForm, s: &Session, t: &Tokens, 
     let mut open = true;
     ui.add_space(10.0);
     button_row(ui, |ui| {
-        if widgets::primary_button(ui, tl!("Move to Junk"), t, !chosen.is_empty()).clicked() {
+        if widgets::primary_button(ui, tl!("Move to Junk Email"), t, !chosen.is_empty()).clicked() {
             acts.push(Action::Run("ai.spamFound", json!({"ids": chosen, "junk": true})));
         }
         if ui.add_enabled(!chosen.is_empty(), egui::Button::new(tl!("Not junk"))).clicked() {

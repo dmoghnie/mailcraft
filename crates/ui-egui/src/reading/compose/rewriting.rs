@@ -126,7 +126,7 @@ fn asking_for_words(ui: &mut Ui, t: &Tokens, c: &Compose, words: &mut Option<(u6
     ui.horizontal(|ui| {
         let (at, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
         icons::paint(ui.painter(), at, Icon::Sparkle, t.accent);
-        let field = ui.add(egui::TextEdit::singleline(said).hint_text(tl!("What should it say?")).desired_width(ui.available_width() - 140.0));
+        let field = ui.add(crate::widgets::line_edit(said).hint_text(tl!("What should it say?")).desired_width(ui.available_width() - 140.0));
         if first {
             field.request_focus();
             ui.ctx().data_mut(|d| d.insert_temp(opened, true));

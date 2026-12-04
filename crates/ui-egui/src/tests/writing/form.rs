@@ -118,7 +118,7 @@ fn the_message_form_draws_in_each_state() {
     // From only with accounts to choose from (the one left in "blocked" has none to pick).
     assert!(has("new", "From") && !has("blocked", "From"), "{:?}", get("blocked"));
     assert!(has("suggesting", "Zoe Park") && has("suggesting", "zoe@studio.example"), "{:?}", get("suggesting"));
-    assert!(has("reply", "Bcc") && has("reply", "desk@example.org") && has("reply", "!"), "{:?}", get("reply"));
+    assert!(has("reply", "Bcc") && has("reply", "Hide Bcc") && has("reply", "desk@example.org"), "{:?}", get("reply"));
     assert!(has("reply", "Not sent: the server said no") && has("reply", "Not an email address: ann@"), "{:?}", get("reply"));
     assert!(get("attachments").iter().any(|t| t.starts_with("notes.txt (")), "{:?}", get("attachments"));
     assert!(get("window").iter().any(|t| t.starts_with("Sends ")), "{:?}", get("window"));

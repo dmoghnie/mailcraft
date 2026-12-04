@@ -729,7 +729,8 @@ fn a_new_accounts_sign_in_is_checked_then_added() {
     let shown = UntrustedCertificate { host: "mail.example.org".into(), fingerprint: "ab".into(), remote: true, ..Default::default() };
     let (s, mut d) = checking(Some(Some(SignInFailure { certificate: Some(Box::new(shown)), ..refused })), "zoe@example.org");
     let l = look(&s, &mut d, None);
-    let said = "mail.example.org shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.";
+    let said =
+        "The certificate mail.example.org shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.";
     assert!(l.has(said) && l.has("Add anyway"), "{}", l.dump());
 }
 

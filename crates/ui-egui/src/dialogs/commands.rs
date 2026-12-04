@@ -158,7 +158,22 @@ pub(crate) fn offers(s: &Session) -> Vec<Offer> {
             out.push(offer(json!({ *param: value }), name));
         }
     }
-    out
+    named_apart(out)
+}
+
+/// `offers` with two rows of one name told apart by where each is (Collapse all groups, of the
+/// message list and of the tasks): the rows are picked by their names.
+fn named_apart(mut offers: Vec<Offer>) -> Vec<Offer> {
+    let mut count: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for o in &offers {
+        *count.entry(o.name.clone()).or_default() += 1;
+    }
+    for o in &mut offers {
+        if count.get(&o.name).is_some_and(|n| *n > 1) && !o.place.is_empty() {
+            o.name = format!("{} ({})", o.name, o.place);
+        }
+    }
+    offers
 }
 
 /// What can go on the simplified ribbon (Customize the ribbon): Home's own buttons, and every
@@ -234,7 +249,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
     let Dialog::Commands { filter, picked } = d else { return false };
     ui.set_width(520.0);
     title(ui, t, "Find a command");
-    let r = ui.add(egui::TextEdit::singleline(filter).hint_text(tl!("Type a command's name")).desired_width(f32::INFINITY));
+    let r = ui.add(crate::widgets::line_edit(filter).hint_text(tl!("Type a command's name")).desired_width(f32::INFINITY));
     // Named as the dialog is, to a screen reader (its hint is only drawn while it's empty).
     ui.ctx().accesskit_node_builder(r.id, |node| node.set_label(tl!("Find a command")));
     // Once, as it opens (as Move to does): asked every frame, Tab never left the box.
@@ -264,7 +279,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
     if found.is_empty() {
         ui.label(RichText::new(tl!("No command has that name.")).color(t.dim));
     }
-    ui.with_layout(egui::Layout::top_down_justified(egui::Align::Min), |ui| {
+    ui.with_layout(egui::Layout::top_down_justified(if crate::i18n::current().rtl() { egui::Align::Max } else { egui::Align::Min }), |ui| {
         for (i, o) in found.iter().take(ROWS).enumerate() {
             if offer_row(ui, t, o, i == *picked).clicked() {
                 chosen = Some(o.clone());
@@ -290,9 +305,9 @@ fn offer_row(ui: &mut Ui, t: &Tokens, o: &Offer, picked: bool) -> egui::Response
     let after: Vec<&str> =
         [o.place.as_str(), o.shortcut.as_str(), o.off.as_deref().unwrap_or_default()].into_iter().filter(|x| !x.is_empty()).collect();
     let mut job = egui::text::LayoutJob::default();
-    job.append(&o.name, 0.0, egui::TextFormat::simple(theme::regular(14.0), colour));
+    job.append(&o.name, 0.0, egui::TextFormat::simple(theme::regular(crate::sizes::BODY), colour));
     if !after.is_empty() {
-        job.append(&after.join("  ·  "), 14.0, egui::TextFormat::simple(theme::regular(12.0), t.dim));
+        job.append(&after.join("  ·  "), 14.0, egui::TextFormat::simple(theme::regular(crate::sizes::CAPTION), t.dim));
     }
     job.wrap = egui::text::TextWrapping { max_width: ui.available_width(), max_rows: 1, break_anywhere: true, overflow_character: Some('…') };
     let row = ui.selectable_label(picked, job);

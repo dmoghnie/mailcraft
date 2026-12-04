@@ -28,7 +28,7 @@ pub(crate) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
     title(ui, t, "Customize the ribbon");
     ui.label(RichText::new(tl!("The simplified ribbon's buttons, in order. Home's others are in its More commands.")).color(t.dim));
     ui.add_space(6.0);
-    ui.with_layout(egui::Layout::top_down_justified(egui::Align::Min), |ui| {
+    ui.with_layout(egui::Layout::top_down_justified(if crate::i18n::current().rtl() { egui::Align::Max } else { egui::Align::Min }), |ui| {
         for (i, id) in buttons.iter().enumerate() {
             if ui.add(egui::Button::selectable(*picked == Some(i), name(s, id))).clicked() {
                 *picked = Some(i);
@@ -83,7 +83,7 @@ fn arrange_row(ui: &mut Ui, buttons: &mut Vec<&'static str>, picked: &mut Option
 /// added at its end when clicked.
 fn add_commands(ui: &mut Ui, s: &Session, t: &Tokens, buttons: &mut Vec<&'static str>, picked: &mut Option<usize>, filter: &mut String) {
     ui.label(RichText::new(tl!("Add a command")).strong());
-    let r = ui.add(egui::TextEdit::singleline(filter).hint_text(tl!("Type a command's name")).desired_width(f32::INFINITY));
+    let r = ui.add(crate::widgets::line_edit(filter).hint_text(tl!("Type a command's name")).desired_width(f32::INFINITY));
     // Named to a screen reader (its hint is only drawn while it's empty).
     ui.ctx().accesskit_node_builder(r.id, |node| node.set_label(tl!("Add a command")));
     if filter.trim().is_empty() {
@@ -94,7 +94,7 @@ fn add_commands(ui: &mut Ui, s: &Session, t: &Tokens, buttons: &mut Vec<&'static
     if found.is_empty() {
         ui.label(RichText::new(tl!("No command has that name.")).color(t.dim));
     }
-    ui.with_layout(egui::Layout::top_down_justified(egui::Align::Min), |ui| {
+    ui.with_layout(egui::Layout::top_down_justified(if crate::i18n::current().rtl() { egui::Align::Max } else { egui::Align::Min }), |ui| {
         for o in found {
             let room = HOME_BUTTONS.contains(&o.id) || added < RIBBON_ADDED_MOST;
             let what = tf!("Add {command}", command = o.name);

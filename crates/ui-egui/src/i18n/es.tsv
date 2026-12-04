@@ -1930,7 +1930,7 @@ count	occurrences	repeticiones
 	Checking the sign-in…	Comprobando el inicio de sesión…
 	Add anyway	Añadir de todos modos
 	Couldn't sign in to {server}: {error}	No se pudo iniciar sesión en {server}: {error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} muestra un certificado que ninguna autoridad respalda. Añade la cuenta de todos modos para verlo y decidir si confías en él.
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} muestra un certificado que ninguna autoridad respalda. Añade la cuenta de todos modos para verlo y decidir si confías en él.
 	It offers JMAP too.	También ofrece JMAP.
 	Use JMAP	Usar JMAP
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	Esta configuración procede de registros DNS, que pueden falsificarse, e indica servidores en {domain}. Tu contraseña se enviará allí: comprueba que {domain} gestiona tu correo.
@@ -1993,7 +1993,6 @@ count	occurrences	repeticiones
 	no recent searches	no hay búsquedas recientes
 	search for something first	busca algo primero
 	the message is still downloading	el mensaje aún se está descargando
-	Clean Up	Limpiar
 	Message list	Lista de mensajes
 	Quick access	Acceso rápido
 	Navigation	Navegación
@@ -2090,7 +2089,6 @@ count	occurrences	repeticiones
 	Swipe actions	Acciones al deslizar
 	Primary	Principal
 	Transactions	Transacciones
-	Updates	Novedades
 	Promotions	Promociones
 	Always move to	Mover siempre a
 	Sort Other into Transactions, Updates and Promotions	Ordenar Otros en Transacciones, Novedades y Promociones
@@ -2659,7 +2657,7 @@ count	occurrences	repeticiones
 	Stopped after {checked} checked, {found} look like spam	Detenido tras {checked} revisados, {found} parecen spam
 	Looks like spam	Parece spam
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	La IA de MailCraft tomó estos por spam. No se ha movido nada: elige qué va a Correo no deseado.
-	Move to Junk	Mover a Correo no deseado
+	Move to Junk Email	Mover a Correo no deseado
 	Start looking	Empezar a buscar
 	Start looking…	Empezar a buscar…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	El correo de las carpetas elegidas, lo más nuevo primero, leído por el modelo para decisiones rápidas. Lo que parece spam te espera; no se mueve nada.
@@ -2680,7 +2678,6 @@ count	occurrences	repeticiones
 	Import categories	Importar categorías
 	Open mail file	Abrir archivo de correo
 	Insert pictures	Insertar imágenes
-	All files	Todos los archivos
 	Certificate with its key	Certificado con su clave
 	Certificate	Certificado
 	Mail files	Archivos de correo
@@ -2763,7 +2760,6 @@ count	occurrences	repeticiones
 	Close the To-Do Bar	Cerrar la Barra Tareas pendientes
 	Take it off	Quitarla
 	Name and work	Nombre y trabajo
-	More	Más
 	Add email	Agregar correo
 	Add phone	Agregar teléfono
 	Marked as read	Marcado como leído
@@ -2863,7 +2859,6 @@ count	occurrences	repeticiones
 	Save drafts as you write	Guardar borradores mientras escribe
 	A message being written is saved in Drafts this often while it changes	Un mensaje que se está escribiendo se guarda en Borradores con esta frecuencia mientras cambia
 	My templates	Mis plantillas
-	No templates yet	Aún no hay plantillas
 	New template…	Nueva plantilla…
 	New template from the selection…	Nueva plantilla a partir de la selección…
 	Edit templates…	Editar plantillas…

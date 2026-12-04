@@ -147,7 +147,7 @@ fn checked(ui: &mut Ui, f: &mut AccountForm, s: &Session, t: &Tokens, acts: &mut
 fn refusal(f: &mailcraft_engine::model::SignInFailure) -> String {
     if f.certificate.is_some() {
         tf!(
-            "{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.",
+            "The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.",
             server = f.server
         )
     } else {

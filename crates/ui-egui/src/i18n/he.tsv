@@ -1925,7 +1925,7 @@ count	occurrences	פעמים
 	Checking the sign-in…	בודק את הכניסה…
 	Add anyway	הוסף בכל זאת
 	Couldn't sign in to {server}: {error}	לא ניתן להיכנס אל {server}: {error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} מציג אישור שאף רשות אינה ערבה לו. הוסף את החשבון בכל זאת כדי לראות אותו ולבחור אם לתת בו אמון.
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} מציג אישור שאף רשות אינה ערבה לו. הוסף את החשבון בכל זאת כדי לראות אותו ולבחור אם לתת בו אמון.
 	It offers JMAP too.	הוא מציע גם JMAP.
 	Use JMAP	השתמש ב-JMAP
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	ההגדרות האלה הגיעו מרשומות DNS, שאפשר לזייף, והן מציינות שרתים ב-{domain}. הסיסמה שלך תישלח לשם: ודא ש-{domain} מטפל בדואר שלך.
@@ -1988,7 +1988,6 @@ count	occurrences	פעמים
 	no recent searches	אין חיפושים אחרונים
 	search for something first	חפש משהו קודם
 	the message is still downloading	ההודעה עדיין בהורדה
-	Clean Up	ניקוי
 	Message list	רשימת ההודעות
 	Quick access	גישה מהירה
 	Navigation	ניווט
@@ -2654,7 +2653,7 @@ count	occurrences	פעמים
 	Stopped after {checked} checked, {found} look like spam	נעצר אחרי {checked} שנבדקו, {found} נראים כמו ספאם
 	Looks like spam	נראה כמו ספאם
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	הבינה המלאכותית של MailCraft חשבה שאלה ספאם. שום דבר לא הועבר: בחרו מה עובר לדואר זבל.
-	Move to Junk	העברה לדואר זבל
+	Move to Junk Email	העברה לדואר זבל
 	Start looking	התחלת חיפוש
 	Start looking…	התחלת חיפוש…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	הדואר בתיקיות שנבחרו, החדש ביותר קודם, נקרא על ידי המודל להחלטות מהירות. מה שנראה כמו ספאם מחכה לך; שום דבר לא מועבר.
@@ -2675,7 +2674,6 @@ count	occurrences	פעמים
 	Import categories	ייבוא קטגוריות
 	Open mail file	פתיחת קובץ דואר
 	Insert pictures	הוספת תמונות
-	All files	כל הקבצים
 	Certificate with its key	תעודה עם המפתח שלה
 	Certificate	תעודה
 	Mail files	קובצי דואר
@@ -2758,7 +2756,6 @@ count	occurrences	פעמים
 	Close the To-Do Bar	סגירת סרגל המטלות
 	Take it off	הסרה
 	Name and work	שם ועבודה
-	More	עוד
 	Add email	הוספת דואר אלקטרוני
 	Add phone	הוספת טלפון
 	Marked as read	סימון כנקרא
@@ -2777,7 +2774,6 @@ count	occurrences	פעמים
 	Outlook or MailCraft data file	קובץ נתונים של Outlook או MailCraft
 	Saved message (.eml or .msg)	הודעה שמורה (‎.eml או ‎.msg)
 	Signing and encrypting mail: S/MIME certificates and OpenPGP keys	חתימה והצפנה של דואר: אישורי S/MIME ומפתחות OpenPGP
-	Updates	עדכונים
 	Access code (optional)	קוד גישה (אופציונלי)
 	Add a meeting room	הוספת חדר ישיבות
 	Add a room	הוספת חדר
@@ -2858,7 +2854,6 @@ count	occurrences	פעמים
 	Save drafts as you write	שמירת טיוטות בזמן הכתיבה
 	A message being written is saved in Drafts this often while it changes	הודעה שנכתבת נשמרת בטיוטות בתדירות זו כל עוד היא משתנה
 	My templates	התבניות שלי
-	No templates yet	אין עדיין תבניות
 	New template…	תבנית חדשה…
 	New template from the selection…	תבנית חדשה מהבחירה…
 	Edit templates…	עריכת תבניות…

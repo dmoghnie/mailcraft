@@ -141,10 +141,28 @@ pub(crate) fn icon(id: &str) -> Icon {
     }
 }
 
-/// The ribbon's right-click menu: the module's toolbar changed.
+/// The ribbon's right-click menu: the module's toolbar changed; then MailCraft's own, the
+/// simplified or classic ribbon, Customize the ribbon, and hiding it (as Outlook's ribbon menu).
 pub(crate) fn customize_menu(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
     if ui.button(tl!("Customize toolbar…")).clicked() {
         acts.push(Action::Dialog(Dialog::customize_toolbar(s.module)));
+        ui.close();
+    }
+    ui.separator();
+    let p = &s.prefs;
+    for (on, label, id) in [(p.simple_ribbon, "Simplified ribbon", "view.simpleRibbon"), (p.classic_ribbon, "Classic ribbon", "view.classicRibbon")] {
+        if ui.add(egui::Button::selectable(on, tl!(label))).clicked() {
+            acts.push(Action::Run(id, serde_json::json!({})));
+            ui.close();
+        }
+    }
+    ui.separator();
+    if ui.button(tl!("Customize the ribbon…")).clicked() {
+        acts.push(Action::Dialog(Dialog::customize_ribbon(s)));
+        ui.close();
+    }
+    if ui.button(tl!("Hide the ribbon")).clicked() {
+        acts.push(Action::Run("view.hideRibbon", serde_json::json!({})));
         ui.close();
     }
 }

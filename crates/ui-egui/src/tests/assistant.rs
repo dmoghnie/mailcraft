@@ -592,6 +592,7 @@ fn the_writing_style_is_learned_from_options() {
     let _tall = windows::layout::Dressed::new(egui::vec2(1280.0, 8000.0), "");
     let (mut a, ctx) = ready("assistant-style");
     a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
+    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }
@@ -612,6 +613,7 @@ fn replies_are_drafted_for_an_account_from_options() {
     let _tall = windows::layout::Dressed::new(egui::vec2(1280.0, 8000.0), "");
     let (mut a, ctx) = ready("assistant-drafting");
     a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
+    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }

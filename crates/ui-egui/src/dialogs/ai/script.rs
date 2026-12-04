@@ -121,22 +121,22 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut ScriptForm, t: &Tokens, acts: &mut Vec<A
         ui.add(egui::Label::new(RichText::new(text).color(t.faint).small()).wrap());
     };
     field(ui, tl!("Name"));
-    ui.add(egui::TextEdit::singleline(&mut f.name).hint_text("waiting_on_me").desired_width(w));
+    ui.add(crate::widgets::line_edit(&mut f.name).hint_text("waiting_on_me").desired_width(w));
     note(ui, tl!("Lower-case letters, digits and _: other scripts call it by this name"));
     field(ui, tl!("What it does"));
-    ui.add(egui::TextEdit::multiline(&mut f.about).desired_rows(2).desired_width(w));
+    ui.add(crate::widgets::text_area(&mut f.about).desired_rows(2).desired_width(w));
     note(ui, tl!("MailCraft's AI reads this to know when to run it"));
     field(ui, tl!("What it takes"));
-    ui.add(egui::TextEdit::multiline(&mut f.params).hint_text("days: how many days old at least").desired_rows(2).desired_width(w));
+    ui.add(crate::widgets::text_area(&mut f.params).hint_text("days: how many days old at least").desired_rows(2).desired_width(w));
     note(ui, tl!("One a line: its name, then what it is. The script reads each from params, as params.days"));
     field(ui, tl!("Code, in Rhai"));
     let mut coloured = |ui: &Ui, code: &dyn egui::TextBuffer, wrap: f32| highlight::layout(ui, code.as_str(), wrap, t);
     egui::ScrollArea::vertical().id_salt("script-code").max_height(280.0).show(ui, |ui| {
-        ui.add(egui::TextEdit::multiline(&mut f.code).code_editor().desired_rows(12).desired_width(w).layouter(&mut coloured));
+        ui.add(crate::widgets::text_area(&mut f.code).code_editor().desired_rows(12).desired_width(w).layouter(&mut coloured));
     });
     if f.takes() {
         field(ui, tl!("Try it with"));
-        ui.add(egui::TextEdit::multiline(&mut f.try_with).hint_text("days: 7").desired_rows(2).desired_width(w));
+        ui.add(crate::widgets::text_area(&mut f.try_with).hint_text("days: 7").desired_rows(2).desired_width(w));
         note(ui, tl!("One a line: the name of one it takes, then its value"));
     }
     ui.add_space(6.0);

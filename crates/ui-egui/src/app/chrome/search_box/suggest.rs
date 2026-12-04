@@ -225,7 +225,7 @@ impl MailApp {
                 ui.label(RichText::new(group(s.kind)).small().color(t.dim));
             }
             let on = self.ui.search_suggest.pick == Some(i);
-            let mut job = egui::text::LayoutJob::single_section(row_text(s), egui::TextFormat::simple(theme::regular(14.0), t.text));
+            let mut job = egui::text::LayoutJob::single_section(row_text(s), egui::TextFormat::simple(theme::regular(crate::sizes::BODY), t.text));
             job.wrap =
                 egui::text::TextWrapping { max_width: ui.available_width(), max_rows: 1, break_anywhere: true, overflow_character: Some('…') };
             let row = ui.add(egui::Button::selectable(on, job).min_size(vec2(ui.available_width(), 0.0)));

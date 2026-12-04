@@ -15,6 +15,7 @@ fn options(name: &str) -> (MailApp, egui::Context) {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
+    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
     // The page is laid out over its first frames: clicked once it's still.
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
@@ -545,6 +546,7 @@ fn an_automation_is_added_run_now_and_told_of() {
     assert_eq!(*shown.0.lock().unwrap(), told, "told once");
 
     a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
+    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }

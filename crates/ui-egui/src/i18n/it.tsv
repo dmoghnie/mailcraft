@@ -1929,7 +1929,7 @@ count	occurrences	ripetizioni
 	Checking the sign-in…	Verifica dell'accesso…
 	Add anyway	Aggiungi comunque
 	Couldn't sign in to {server}: {error}	Impossibile accedere a {server}: {error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} presenta un certificato che nessuna autorità garantisce. Aggiungi comunque l'account per vederlo e scegliere se considerarlo attendibile.
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} presenta un certificato che nessuna autorità garantisce. Aggiungi comunque l'account per vederlo e scegliere se considerarlo attendibile.
 	It offers JMAP too.	Offre anche JMAP.
 	Use JMAP	Usa JMAP
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	Queste impostazioni provengono da record DNS, che possono essere falsificati, e indicano server presso {domain}. La password verrà inviata lì: verifica che {domain} gestisca la tua posta.
@@ -1992,7 +1992,6 @@ count	occurrences	ripetizioni
 	no recent searches	nessuna ricerca recente
 	search for something first	cerca prima qualcosa
 	the message is still downloading	il messaggio è ancora in download
-	Clean Up	Pulisci
 	Message list	Elenco dei messaggi
 	Quick access	Accesso rapido
 	Navigation	Navigazione
@@ -2658,7 +2657,7 @@ count	occurrences	ripetizioni
 	Stopped after {checked} checked, {found} look like spam	Interrotto dopo {checked} controllati, {found} sembrano spam
 	Looks like spam	Sembra spam
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	L'IA di MailCraft ha preso questi per spam. Non è stato spostato nulla: scegli cosa va in Posta indesiderata.
-	Move to Junk	Sposta in Posta indesiderata
+	Move to Junk Email	Sposta in Posta indesiderata
 	Start looking	Inizia a cercare
 	Start looking…	Inizia a cercare…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	La posta delle cartelle scelte, dalla più recente, letta dal modello per le decisioni rapide. Ciò che sembra spam ti aspetta; non viene spostato nulla.
@@ -2679,7 +2678,6 @@ count	occurrences	ripetizioni
 	Import categories	Importa categorie
 	Open mail file	Apri file di posta
 	Insert pictures	Inserisci immagini
-	All files	Tutti i file
 	Certificate with its key	Certificato con la sua chiave
 	Certificate	Certificato
 	Mail files	File di posta
@@ -2762,7 +2760,6 @@ count	occurrences	ripetizioni
 	Close the To-Do Bar	Chiudi la barra delle attività
 	Take it off	Toglila
 	Name and work	Nome e lavoro
-	More	Altro
 	Add email	Aggiungi email
 	Add phone	Aggiungi telefono
 	Marked as read	Contrassegnato come letto
@@ -2781,7 +2778,6 @@ count	occurrences	ripetizioni
 	Outlook or MailCraft data file	File di dati di Outlook o MailCraft
 	Saved message (.eml or .msg)	Messaggio salvato (.eml o .msg)
 	Signing and encrypting mail: S/MIME certificates and OpenPGP keys	Firma e crittografia della posta: certificati S/MIME e chiavi OpenPGP
-	Updates	Aggiornamenti
 	Access code (optional)	Codice di accesso (facoltativo)
 	Add a meeting room	Aggiungi una sala riunioni
 	Add a room	Aggiungi una sala
@@ -2862,7 +2858,6 @@ count	occurrences	ripetizioni
 	Save drafts as you write	Salva le bozze mentre scrivi
 	A message being written is saved in Drafts this often while it changes	Un messaggio in scrittura viene salvato in Bozze con questa frequenza finché cambia
 	My templates	I miei modelli
-	No templates yet	Ancora nessun modello
 	New template…	Nuovo modello…
 	New template from the selection…	Nuovo modello dalla selezione…
 	Edit templates…	Modifica modelli…

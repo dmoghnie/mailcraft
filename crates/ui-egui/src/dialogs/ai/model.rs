@@ -185,7 +185,7 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut AiModelForm, s: &Session, t: &Tokens, ac
         ui.label(RichText::new(label).color(t.text));
     };
     field(ui, tl!("Name"));
-    ui.add(egui::TextEdit::singleline(&mut f.name).desired_width(w));
+    ui.add(crate::widgets::line_edit(&mut f.name).desired_width(w));
     field(ui, tl!("Format"));
     // One a line: three in a row are wider than the dialog in some languages.
     for (api, label) in
@@ -194,22 +194,22 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut AiModelForm, s: &Session, t: &Tokens, ac
         ui.radio_value(&mut f.api, api, label);
     }
     field(ui, tl!("Address"));
-    ui.add(egui::TextEdit::singleline(&mut f.url).hint_text("https://api.example.com/v1").desired_width(w));
+    ui.add(crate::widgets::line_edit(&mut f.url).hint_text("https://api.example.com/v1").desired_width(w));
     ui.label(RichText::new(tl!("Up to its version, such as /v1. Plain http only to this computer")).color(t.faint).small());
     field(ui, tl!("Model"));
-    ui.add(egui::TextEdit::singleline(&mut f.model).desired_width(w));
+    ui.add(crate::widgets::line_edit(&mut f.model).desired_width(w));
     field(ui, tl!("API key"));
     let hint =
         if f.has_key && !f.forget_key { tl!("Kept in the keychain: type to change it") } else { tl!("None needed for a model on this computer") };
-    ui.add(egui::TextEdit::singleline(&mut f.key.0).password(true).hint_text(hint).desired_width(w));
+    ui.add(crate::widgets::line_edit(&mut f.key.0).password(true).hint_text(hint).desired_width(w));
     if f.has_key {
         ui.checkbox(&mut f.forget_key, tl!("Forget the key kept"));
     }
     field(ui, tl!("Longest answer, in tokens"));
-    ui.add(egui::TextEdit::singleline(&mut f.max_tokens).hint_text("4096").desired_width(120.0));
+    ui.add(crate::widgets::line_edit(&mut f.max_tokens).hint_text("4096").desired_width(120.0));
     field(ui, tl!("Takes in at once, in tokens"));
     let at_first = mailcraft_engine::CONTEXT_AT_FIRST.to_string();
-    ui.add(egui::TextEdit::singleline(&mut f.context).hint_text(at_first).desired_width(120.0));
+    ui.add(crate::widgets::line_edit(&mut f.context).hint_text(at_first).desired_width(120.0));
     tuning(ui, f, t);
     spending(ui, f, t);
     fallback(ui, f, s);
@@ -249,7 +249,7 @@ fn tuning(ui: &mut Ui, f: &mut AiModelForm, t: &Tokens) {
     ui.add_space(6.0);
     ui.horizontal(|ui| {
         ui.label(RichText::new(tl!("Temperature")).color(t.text));
-        ui.add(egui::TextEdit::singleline(&mut f.temperature).hint_text(tl!("Its own")).desired_width(70.0));
+        ui.add(crate::widgets::line_edit(&mut f.temperature).hint_text(tl!("Its own")).desired_width(70.0));
         ui.add_space(16.0);
         ui.label(RichText::new(tl!("Thinking")).color(t.text));
         egui::ComboBox::from_id_salt("ai-model-thinking").selected_text(thinking(f.effort)).show_ui(ui, |ui| {
@@ -262,9 +262,9 @@ fn tuning(ui: &mut Ui, f: &mut AiModelForm, t: &Tokens) {
     ui.add(egui::Label::new(RichText::new(note).color(t.faint).small()).wrap());
     ui.add_space(6.0);
     ui.label(RichText::new(tl!("Tokens a month, at most")).color(t.text));
-    ui.add(egui::TextEdit::singleline(&mut f.budget).hint_text(tl!("No limit")).desired_width(120.0));
+    ui.add(crate::widgets::line_edit(&mut f.budget).hint_text(tl!("No limit")).desired_width(120.0));
     ui.label(RichText::new(tl!("Tokens a day, at most")).color(t.text));
-    ui.add(egui::TextEdit::singleline(&mut f.daily).hint_text(tl!("No limit")).desired_width(120.0));
+    ui.add(crate::widgets::line_edit(&mut f.daily).hint_text(tl!("No limit")).desired_width(120.0));
     let note = tl!("As its server counts them. Past them, the model it falls back to is asked instead.");
     ui.add(egui::Label::new(RichText::new(note).color(t.faint).small()).wrap());
     reply_time(ui, f, t);
@@ -275,7 +275,7 @@ fn reply_time(ui: &mut Ui, f: &mut AiModelForm, t: &Tokens) {
     ui.add_space(6.0);
     let usual = if ai_url_is_local(&f.url) { REPLY_SECONDS_LOCAL } else { REPLY_SECONDS_MOST } / 60;
     ui.label(RichText::new(tl!("Minutes a reply may take, at most")).color(t.text));
-    ui.add(egui::TextEdit::singleline(&mut f.reply_minutes).hint_text(usual.to_string()).desired_width(120.0));
+    ui.add(crate::widgets::line_edit(&mut f.reply_minutes).hint_text(usual.to_string()).desired_width(120.0));
     let note = tl!(
         "Past it, a reply stops and asks you what to do next; time waiting for you doesn't count. Empty: 30 minutes for a model on this computer or its network, 15 for a cloud provider's."
     );
@@ -292,11 +292,11 @@ fn spending(ui: &mut Ui, f: &mut AiModelForm, t: &Tokens) {
         (tl!("Cost a day, at most"), tl!("No limit"), &mut f.spend_day),
         (tl!("Cost a reply, at most"), tl!("No limit"), &mut f.spend_reply),
     ];
-    egui::Grid::new("ai-model-spending").num_columns(2).spacing([12.0, 4.0]).show(ui, |ui| {
+    crate::widgets::Grid::new("ai-model-spending").num_columns(2).spacing([12.0, 4.0]).show(ui, |g| {
         for (label, hint, typed) in rows {
-            ui.label(RichText::new(label).color(t.text));
-            ui.add(egui::TextEdit::singleline(typed).hint_text(hint).desired_width(90.0));
-            ui.end_row();
+            g.cell(|ui| ui.label(RichText::new(label).color(t.text)));
+            g.cell(|ui| ui.add(crate::widgets::line_edit(typed).hint_text(hint).desired_width(90.0)));
+            g.end_row();
         }
     });
     let note = tl!(

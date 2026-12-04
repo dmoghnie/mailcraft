@@ -93,7 +93,7 @@ fn style(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
             let id = egui::Id::unique("ai-style");
             let saved = s.prefs.ai.style.clone();
             let mut text: String = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or_else(|| saved.clone());
-            let edit = egui::TextEdit::multiline(&mut text).hint_text(tl!("None yet")).desired_width(320.0).desired_rows(4).char_limit(STYLE_MOST);
+            let edit = crate::widgets::text_area(&mut text).hint_text(tl!("None yet")).desired_width(320.0).desired_rows(4).char_limit(STYLE_MOST);
             let r = ui.add(edit);
             if r.lost_focus() && text.trim() != saved {
                 acts.push(Action::Run("ai.setStyle", json!({"text": text.trim()})));

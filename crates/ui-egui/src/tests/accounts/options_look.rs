@@ -6,7 +6,8 @@ use egui::accesskit::Role;
 
 use super::*;
 
-const TALL: egui::Vec2 = egui::vec2(1280.0, 3000.0);
+/// Tall enough for the Mail section whole, MailCraft's own settings in it too.
+const TALL: egui::Vec2 = egui::vec2(1280.0, 6000.0);
 
 fn options(name: &str, section: crate::backstage::Section) -> (MailApp, egui::Context) {
     let (mut a, _) = app(name);

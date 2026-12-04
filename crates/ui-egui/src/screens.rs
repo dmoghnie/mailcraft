@@ -259,6 +259,25 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
             Some(("Our bank: Studio Lantern, IBAN on request.".into(), mailcraft_engine::mime::rich::Styles::default())),
         )))),
         Some(Dialog::customize_toolbar(mailcraft_engine::Module::Mail)),
+        // MailCraft's own, beside Outlook's: the command finder, the simplified ribbon, Sweep and
+        // Unsubscribe, and the AI's.
+        Some(Dialog::Commands { filter: String::new(), picked: 0 }),
+        Some(Dialog::customize_ribbon(&a.session)),
+        a.session.list.first().map(|m| Dialog::Sweep { key: m.key.clone(), choice: mailcraft_engine::SweepChoice::All }),
+        a.session
+            .list
+            .first()
+            .map(|m| Dialog::Unsubscribe { key: m.key.clone(), way: mailcraft_engine::Leaving::Page { url: "https://lists.example/leave".into() } }),
+        Some(Dialog::AiModel(Box::default())),
+        Some(Dialog::Script(Box::default())),
+        Some(Dialog::Skill(Box::default())),
+        Some(Dialog::Server(Box::new(crate::dialogs::ServerForm::new()))),
+        Some(Dialog::Automation(Box::default())),
+        Some(Dialog::Suggestions(Box::default())),
+        Some(Dialog::SpamFound(Box::default())),
+        Some(Dialog::SpamCheck(Box::new(crate::dialogs::SpamCheckForm::of(&a.session)))),
+        Some(Dialog::Replies { chat: None }),
+        Some(Dialog::Cleanup(Box::default())),
     ]
 }
 

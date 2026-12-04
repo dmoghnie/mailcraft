@@ -176,6 +176,7 @@ fn options_set_what_each_way_does() {
     let _tall = crate::tests::windows::layout::Dressed::new(tall, "");
     let (mut a, ctx) = started("swipe-options");
     a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
+    crate::tests::options_part(&mut a, crate::backstage::Section::Mail);
     frame(&ctx, &mut a, vec![]);
     // In the order they're drawn, top to bottom: AccessKit's list comes from a hash map, its
     // order not the page's (it changed as File › Options grew).

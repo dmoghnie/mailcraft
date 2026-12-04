@@ -169,10 +169,10 @@ fn folded(s: &Session, t: &Tokens, ui: &mut Ui, m: &Summary, aside: bool, acts: 
     let unread = !m.flags.seen && !aside;
     let mirror = crate::bidi::Mirror::new(rect);
     let actions_w = if aside { 0.0 } else { 3.0 * widgets::ACTION_ICON + 8.0 };
-    let when_g = ui.painter().layout_no_wrap(when.clone(), theme::regular(12.0), t.dim);
+    let when_g = ui.painter().layout_no_wrap(when.clone(), theme::regular(crate::sizes::CAPTION), t.dim);
     let who_w = (rect.width() - when_g.size().x - actions_w - 40.0).max(40.0);
-    let who_g = widgets::one_line(ui, &who, if unread { theme::bold(13.5) } else { theme::regular(13.5) }, t.text, who_w);
-    let line_g = widgets::one_line(ui, &m.preview, theme::regular(12.5), t.dim, (rect.width() - 24.0).max(40.0));
+    let who_g = widgets::one_line(ui, &who, if unread { theme::bold(crate::sizes::BODY) } else { theme::regular(crate::sizes::BODY) }, t.text, who_w);
+    let line_g = widgets::one_line(ui, &m.preview, theme::regular(crate::sizes::CAPTION), t.dim, (rect.width() - 24.0).max(40.0));
     let p = ui.painter();
     p.galley(egui::pos2(mirror.start(rect.left() + 12.0, who_g.size().x), rect.top() + 7.0), who_g, t.text);
     let when_x = rect.right() - 12.0 - actions_w - when_g.size().x;
@@ -264,7 +264,7 @@ fn top(s: &Session, t: &Tokens, ui: &mut Ui, m: &Summary) -> egui::Response {
     let (who, when) = who_and_when(s, m, false);
     let mirror = crate::bidi::Mirror::new(rect);
     let text = format!("{who} · {when}");
-    let g = widgets::one_line(ui, &text, theme::regular(12.0), t.dim, (rect.width() - 40.0).max(40.0));
+    let g = widgets::one_line(ui, &text, theme::regular(crate::sizes::CAPTION), t.dim, (rect.width() - 40.0).max(40.0));
     let arrow = mirror.rect(egui::Rect::from_min_size(egui::pos2(rect.right() - 20.0, rect.center().y - 6.0), vec2(12.0, 12.0)));
     icons::paint(ui.painter(), arrow, Icon::ChevronDown, if resp.hovered() { t.text } else { t.dim });
     ui.painter().galley(egui::pos2(mirror.start(rect.left() + 2.0, g.size().x), rect.center().y - g.size().y / 2.0), g, t.dim);

@@ -1930,7 +1930,7 @@ count	occurrences	Terminen
 	Checking the sign-in…	Anmeldung wird geprüft…
 	Add anyway	Trotzdem hinzufügen
 	Couldn't sign in to {server}: {error}	Anmeldung bei {server} fehlgeschlagen: {error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} zeigt ein Zertifikat, für das keine Zertifizierungsstelle bürgt. Fügen Sie das Konto trotzdem hinzu, um es anzusehen und zu entscheiden, ob Sie ihm vertrauen.
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} zeigt ein Zertifikat, für das keine Zertifizierungsstelle bürgt. Fügen Sie das Konto trotzdem hinzu, um es anzusehen und zu entscheiden, ob Sie ihm vertrauen.
 	It offers JMAP too.	JMAP wird ebenfalls angeboten.
 	Use JMAP	JMAP verwenden
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	Diese Einstellungen stammen aus DNS-Einträgen, die gefälscht werden können, und nennen Server bei {domain}. Ihr Kennwort wird dorthin gesendet: Prüfen Sie, ob {domain} Ihre E-Mails verwaltet.
@@ -1993,7 +1993,6 @@ count	occurrences	Terminen
 	no recent searches	keine letzten Suchen
 	search for something first	suchen Sie zuerst nach etwas
 	the message is still downloading	die Nachricht wird noch heruntergeladen
-	Clean Up	Aufräumen
 	Message list	Nachrichtenliste
 	Quick access	Schnellzugriff
 	Navigation	Navigation
@@ -2005,7 +2004,6 @@ count	occurrences	Terminen
 	end of the results	Ende der Ergebnisse
 	recent searches	letzte Suchen
 	Invitation	Einladung
-	More	Mehr
 	Names	Namen
 	AutoArchive settings	Einstellungen für AutoArchivierung
 	From a mailing list.	Von einer Mailingliste.
@@ -2090,7 +2088,6 @@ count	occurrences	Terminen
 	Swipe actions	Wischaktionen
 	Primary	Allgemein
 	Transactions	Transaktionen
-	Updates	Neuigkeiten
 	Promotions	Werbung
 	Always move to	Immer verschieben nach
 	Sort Other into Transactions, Updates and Promotions	„Sonstige“ in Transaktionen, Neuigkeiten und Werbung sortieren
@@ -2659,7 +2656,7 @@ count	occurrences	Terminen
 	Stopped after {checked} checked, {found} look like spam	Angehalten nach {checked} geprüften, {found} sehen nach Spam aus
 	Looks like spam	Sieht nach Spam aus
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	Die KI von MailCraft hält diese für Spam. Nichts wurde verschoben: Wählen Sie, was in Junk-E-Mail kommt.
-	Move to Junk	In Junk-E-Mail verschieben
+	Move to Junk Email	In Junk-E-Mail verschieben
 	Start looking	Suche starten
 	Start looking…	Suche starten…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	Die E-Mails in den gewählten Ordnern, die neuesten zuerst, gelesen vom Modell für schnelle Entscheidungen. Was nach Spam aussieht, wartet auf Sie; nichts wird verschoben.
@@ -2680,7 +2677,6 @@ count	occurrences	Terminen
 	Import categories	Kategorien importieren
 	Open mail file	Maildatei öffnen
 	Insert pictures	Bilder einfügen
-	All files	Alle Dateien
 	Certificate with its key	Zertifikat mit Schlüssel
 	Certificate	Zertifikat
 	Mail files	Maildateien
@@ -2863,7 +2859,6 @@ count	occurrences	Terminen
 	Save drafts as you write	Entwürfe beim Schreiben speichern
 	A message being written is saved in Drafts this often while it changes	Eine Nachricht, die Sie schreiben, wird so oft in „Entwürfe“ gespeichert, solange sie sich ändert
 	My templates	Meine Vorlagen
-	No templates yet	Noch keine Vorlagen
 	New template…	Neue Vorlage…
 	New template from the selection…	Neue Vorlage aus der Auswahl…
 	Edit templates…	Vorlagen bearbeiten…

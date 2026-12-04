@@ -1981,7 +1981,7 @@ count	occurrences	wystąpieniach
 	Checking the sign-in…	Sprawdzanie logowania…
 	Add anyway	Dodaj mimo to
 	Couldn't sign in to {server}: {error}	Nie udało się zalogować do {server}: {error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} przedstawia certyfikat, za który nie ręczy żaden urząd certyfikacji. Dodaj mimo to konto, aby go obejrzeć i zdecydować, czy mu zaufać.
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} przedstawia certyfikat, za który nie ręczy żaden urząd certyfikacji. Dodaj mimo to konto, aby go obejrzeć i zdecydować, czy mu zaufać.
 	It offers JMAP too.	Oferuje też JMAP.
 	Use JMAP	Użyj JMAP
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	Te ustawienia pochodzą z rekordów DNS, które można sfałszować, i wskazują serwery w domenie {domain}. Twoje hasło zostanie wysłane właśnie tam: sprawdź, czy {domain} obsługuje Twoją pocztę.
@@ -2006,7 +2006,6 @@ count	occurrences	wystąpieniach
 	no recent searches	brak ostatnich wyszukiwań
 	search for something first	najpierw coś wyszukaj
 	the message is still downloading	wiadomość jest jeszcze pobierana
-	Clean Up	Wyczyść
 	Message list	Lista wiadomości
 	Quick access	Szybki dostęp
 	Navigation	Nawigacja
@@ -2103,7 +2102,6 @@ count	occurrences	wystąpieniach
 	Swipe actions	Akcje przesunięcia
 	Primary	Główne
 	Transactions	Transakcje
-	Updates	Aktualności
 	Promotions	Oferty
 	Always move to	Zawsze przenoś do
 	Sort Other into Transactions, Updates and Promotions	Sortuj Inne na Transakcje, Aktualności i Oferty
@@ -2672,7 +2670,7 @@ count	occurrences	wystąpieniach
 	Stopped after {checked} checked, {found} look like spam	Zatrzymano po sprawdzeniu {checked}, {found} wygląda na spam
 	Looks like spam	Wygląda na spam
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	AI MailCrafta uznała te wiadomości za spam. Nic nie zostało przeniesione: wybierz, co trafi do folderu Wiadomości-śmieci.
-	Move to Junk	Przenieś do folderu Wiadomości-śmieci
+	Move to Junk Email	Przenieś do folderu Wiadomości-śmieci
 	Start looking	Zacznij szukać
 	Start looking…	Zacznij szukać…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	Poczta z wybranych folderów, od najnowszej, czytana przez model do szybkich decyzji. To, co wygląda na spam, czeka na Ciebie; nic nie jest przenoszone.
@@ -2693,7 +2691,6 @@ count	occurrences	wystąpieniach
 	Import categories	Importuj kategorie
 	Open mail file	Otwórz plik wiadomości
 	Insert pictures	Wstaw obrazy
-	All files	Wszystkie pliki
 	Certificate with its key	Certyfikat z kluczem
 	Certificate	Certyfikat
 	Mail files	Pliki wiadomości
@@ -2776,7 +2773,6 @@ count	occurrences	wystąpieniach
 	Close the To-Do Bar	Zamknij pasek Do zrobienia
 	Take it off	Usuń
 	Name and work	Imię i praca
-	More	Więcej
 	Add email	Dodaj e-mail
 	Add phone	Dodaj telefon
 	Marked as read	Oznaczanie jako przeczytane
@@ -2876,7 +2872,6 @@ count	occurrences	wystąpieniach
 	Save drafts as you write	Zapisuj wersje robocze podczas pisania
 	A message being written is saved in Drafts this often while it changes	Pisana wiadomość jest zapisywana w Wersjach roboczych tak często, dopóki się zmienia
 	My templates	Moje szablony
-	No templates yet	Brak szablonów
 	New template…	Nowy szablon…
 	New template from the selection…	Nowy szablon z zaznaczenia…
 	Edit templates…	Edytuj szablony…

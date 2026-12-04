@@ -1934,7 +1934,7 @@ count	occurrences	مرات
 	Checking the sign-in…	جارٍ التحقق من تسجيل الدخول…
 	Add anyway	إضافة على أي حال
 	Couldn't sign in to {server}: {error}	تعذّر تسجيل الدخول إلى {server}: {error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	يعرض {server} شهادة لا تضمنها أي جهة. أضف الحساب على أي حال لعرضها واختيار ما إذا كنت ستثق بها.
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	يعرض {server} شهادة لا تضمنها أي جهة. أضف الحساب على أي حال لعرضها واختيار ما إذا كنت ستثق بها.
 	It offers JMAP too.	يوفّر JMAP أيضًا.
 	Use JMAP	استخدام JMAP
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	جاءت هذه الإعدادات من سجلات DNS، التي يمكن تزويرها، وهي تشير إلى خوادم في {domain}. ستُرسَل كلمة المرور إلى هناك: تحقّق من أن {domain} يتولّى بريدك.
@@ -1997,7 +1997,6 @@ count	occurrences	مرات
 	no recent searches	لا توجد عمليات بحث أخيرة
 	search for something first	ابحث عن شيء أولًا
 	the message is still downloading	لا تزال الرسالة قيد التنزيل
-	Clean Up	تنظيف
 	Message list	قائمة الرسائل
 	Quick access	الوصول السريع
 	Navigation	التنقل
@@ -2663,7 +2662,7 @@ count	occurrences	مرات
 	Stopped after {checked} checked, {found} look like spam	توقف بعد فحص {checked}، ويبدو {found} منها عشوائيًا
 	Looks like spam	يبدو عشوائيًا
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	رأى ذكاء MailCraft الاصطناعي أن هذه عشوائية. لم يُنقل شيء: اختر ما يذهب إلى البريد العشوائي.
-	Move to Junk	نقل إلى البريد العشوائي
+	Move to Junk Email	نقل إلى البريد العشوائي
 	Start looking	بدء البحث
 	Start looking…	بدء البحث…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	البريد في المجلدات المختارة، الأحدث أولاً، يقرؤه نموذج القرارات السريعة. ما يبدو عشوائيًا ينتظرك؛ ولا يُنقل شيء.
@@ -2684,7 +2683,6 @@ count	occurrences	مرات
 	Import categories	استيراد الفئات
 	Open mail file	فتح ملف بريد
 	Insert pictures	إدراج صور
-	All files	كل الملفات
 	Certificate with its key	شهادة مع مفتاحها
 	Certificate	شهادة
 	Mail files	ملفات البريد
@@ -2767,7 +2765,6 @@ count	occurrences	مرات
 	Close the To-Do Bar	إغلاق شريط المهام
 	Take it off	إزالتها
 	Name and work	الاسم والعمل
-	More	المزيد
 	Add email	إضافة بريد إلكتروني
 	Add phone	إضافة هاتف
 	Marked as read	التمييز كمقروءة
@@ -2786,7 +2783,6 @@ count	occurrences	مرات
 	Outlook or MailCraft data file	ملف بيانات Outlook أو MailCraft
 	Saved message (.eml or .msg)	رسالة محفوظة (‎.eml أو ‎.msg)
 	Signing and encrypting mail: S/MIME certificates and OpenPGP keys	توقيع البريد وتشفيره: شهادات S/MIME ومفاتيح OpenPGP
-	Updates	التحديثات
 	Access code (optional)	رمز الوصول (اختياري)
 	Add a meeting room	إضافة غرفة اجتماع
 	Add a room	إضافة غرفة
@@ -2867,7 +2863,6 @@ count	occurrences	مرات
 	Save drafts as you write	حفظ المسودات أثناء الكتابة
 	A message being written is saved in Drafts this often while it changes	تُحفظ الرسالة قيد الكتابة في المسودات بهذا التواتر ما دامت تتغير
 	My templates	قوالبي
-	No templates yet	لا توجد قوالب بعد
 	New template…	قالب جديد…
 	New template from the selection…	قالب جديد من النص المحدد…
 	Edit templates…	تحرير القوالب…

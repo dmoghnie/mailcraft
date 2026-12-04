@@ -264,7 +264,7 @@ impl MessageRow<'_> {
         }
         // Asks something of the person, as MailCraft's AI found: a tag in the accent colour.
         if self.needs_me {
-            let ng = p.layout_no_wrap(tl!("Needs me").to_string(), theme::regular(11.0), t.accent);
+            let ng = p.layout_no_wrap(tl!("Needs me").to_string(), theme::regular(crate::sizes::CAPTION), t.accent);
             let nw = ng.size().x + 10.0;
             if fits(tw, nw) {
                 let nr = mr.rect(Rect::from_min_size(egui::pos2(right - tw - 10.0 - nw, line1), vec2(nw, 17.0)));

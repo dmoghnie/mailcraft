@@ -2625,7 +2625,7 @@ count	occurrences	apariții
 	Model for search by meaning	Model pentru căutarea după sens
 	More formal	Mai formal
 	Morning and evening	Dimineața și seara
-	Move to Junk	Mută în Mailuri nedorite
+	Move to Junk Email	Mută în Mailuri nedorite
 	Needs me	Are nevoie de mine
 	Needs your approval	Necesită aprobarea ta
 	New chat	Conversație nouă
@@ -2868,10 +2868,80 @@ count	occurrences	apariții
 	{n} messages, none read	{n} mesaje, niciunul citit
 	{n} messages, {unread} unread	{n} mesaje, {unread} necitite
 	{sent} sent, {received} back	{sent} trimise, {received} primite înapoi
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} prezintă un certificat pe care nu îl garantează nicio autoritate. Adaugă oricum contul ca să-l vezi și să alegi dacă ai încredere în el.
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} prezintă un certificat pe care nu îl garantează nicio autoritate. Adaugă oricum contul ca să-l vezi și să alegi dacă ai încredere în el.
 	{spent} of {limit} spent this month	{spent} din {limit} cheltuiți luna aceasta
 	{spent} of {limit} spent today	{spent} din {limit} cheltuiți azi
 	{spent} spent this month	{spent} cheltuiți luna aceasta
 	{used} of {budget} tokens used this month	{used} din {budget} tokeni folosiți luna aceasta
 	{used} of {budget} tokens used today	{used} din {budget} tokeni folosiți azi
 	{used} tokens used this month	{used} tokeni folosiți luna aceasta
+	This month	Luna aceasta
+	Always move to a group	Mută mereu într-un grup
+	Archives	Arhive
+	Ask AI about the selected text	Întreabă AI despre textul selectat
+	AutoArchive settings	Setări AutoArchive
+	Close the digest	Închide rezumatul zilei
+	Close the file's summary	Închide rezumatul fișierului
+	Close the rewrite	Închide rescrierea
+	Close the summary	Închide rezumatul
+	Close the translation	Închide traducerea
+	Close what was found	Închide ce s-a găsit
+	Ctrl+S	Ctrl+S
+	Delete template	Șterge șablonul
+	Delete {name}	Șterge {name}
+	Documents	Documente
+	Find dates and tasks with AI	Găsește date și sarcini cu AI
+	From a template	Dintr-un șablon
+	Insert a template	Inserează un șablon
+	Invitation	Invitație
+	Keep its files	Păstrează fișierele
+	Keep who it's to	Păstrează destinatarii
+	Last year	Anul trecut
+	MailCraft's AI drafted a reply: it's in Drafts	AI-ul MailCraft a scris o ciornă de răspuns: este în Ciorne
+	Mark as VIP	Marchează ca VIP
+	Message list	Lista de mesaje
+	Messages kept to start others from. Save one from a message's More options.	Mesaje păstrate pentru a porni altele de la ele. Salvează unul din Mai multe opțiuni ale unui mesaj.
+	More commands	Mai multe comenzi
+	Names	Nume
+	Navigation	Navigare
+	No file matches.	Niciun fișier nu se potrivește.
+	No files: the files of the mail kept on this computer are listed here.	Niciun fișier: fișierele din e-mailurile păstrate pe acest computer sunt listate aici.
+	Other files	Alte fișiere
+	PDFs	PDF-uri
+	Personalize	Personalizează
+	Primary	Principale
+	Promotions	Promoții
+	Quick access	Acces rapid
+	Reminders	Mementouri
+	Remove from VIPs	Elimină din VIP-uri
+	Rename template	Redenumește șablonul
+	Rename {name}	Redenumește {name}
+	Rename…	Redenumește…
+	Rewrite with AI	Rescrie cu AI
+	Save as template	Salvează ca șablon
+	Save as template…	Salvează ca șablon…
+	Search box	Caseta de căutare
+	Status bar	Bara de stare
+	Swipe actions	Acțiuni la glisare
+	Template name	Numele șablonului
+	Templates	Șabloane
+	This year	Anul acesta
+	Transactions	Tranzacții
+	Translate with AI	Tradu cu AI
+	account menu	meniul contului
+	add an account first	adaugă mai întâi un cont
+	end of the results	sfârșitul rezultatelor
+	no message is being written	nu se scrie niciun mesaj
+	no message selected	niciun mesaj selectat
+	no recent searches	nicio căutare recentă
+	nothing is being compacted	nu se compactează nimic
+	nothing is being imported	nu se importă nimic
+	nothing to undo	nimic de anulat
+	old mail is being archived already	e-mailurile vechi se arhivează deja
+	open a message first	deschide mai întâi un mesaj
+	recent searches	căutări recente
+	search for something first	caută mai întâi ceva
+	the Outbox is empty	Outbox este gol
+	the message is still downloading	mesajul încă se descarcă
+	there are no tasks	nu există sarcini
+	working offline	se lucrează offline

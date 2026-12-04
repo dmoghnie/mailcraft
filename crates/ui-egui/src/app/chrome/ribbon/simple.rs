@@ -53,7 +53,7 @@ fn widths_id() -> egui::Id {
 
 /// The room a button not drawn yet takes: its label, icon and margins, and its arrow.
 fn estimate(ui: &Ui, s: &Session, t: Tokens, id: &'static str) -> f32 {
-    let label = ui.painter().layout_no_wrap(tl!(home::name(s, id)).to_string(), theme::regular(13.0), t.text).size().x;
+    let label = ui.painter().layout_no_wrap(tl!(home::name(s, id)).to_string(), theme::regular(crate::sizes::BODY), t.text).size().x;
     label + BUTTON_PAD + if home::has_arrow(id) { ARROW_W } else { 0.0 }
 }
 

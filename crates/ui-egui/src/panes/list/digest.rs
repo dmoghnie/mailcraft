@@ -72,7 +72,13 @@ fn heading(s: &Session, t: &theme::Tokens, ui: &mut Ui, at: i64, open: bool, act
         icons::paint(ui.painter(), arrow, if open { Icon::ChevronDown } else { m.closed() }, t.dim);
         let when = crate::i18n::date(&dates::list_time(at, &s.clock));
         let text = format!("{} · {when}", tl!("Digest"));
-        ui.painter().text(m.pos(pos2(r.min.x + 20.0, r.center().y)), m.align(egui::Align2::LEFT_CENTER), &text, theme::bold(12.5), t.dim);
+        ui.painter().text(
+            m.pos(pos2(r.min.x + 20.0, r.center().y)),
+            m.align(egui::Align2::LEFT_CENTER),
+            &text,
+            theme::bold(crate::sizes::CAPTION),
+            t.dim,
+        );
         widgets::named(ui, &resp, &text, true, Some(open));
         if resp.clicked() {
             acts.push(Action::Run("view.collapse", json!({"key": FOLDED})));

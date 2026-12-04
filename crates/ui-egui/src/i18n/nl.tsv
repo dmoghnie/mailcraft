@@ -1925,7 +1925,7 @@ count	occurrences	keer
 	Checking the sign-in…	Aanmelding controleren…
 	Add anyway	Toch toevoegen
 	Couldn't sign in to {server}: {error}	Kan niet aanmelden bij {server}: {error}
-	{server} shows a certificate no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} toont een certificaat waar geen instantie voor instaat. Voeg het account toch toe om het te bekijken en te kiezen of je het vertrouwt.
+	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} toont een certificaat waar geen instantie voor instaat. Voeg het account toch toe om het te bekijken en te kiezen of je het vertrouwt.
 	It offers JMAP too.	JMAP wordt ook aangeboden.
 	Use JMAP	JMAP gebruiken
 	These settings came from DNS records, which can be forged, and name servers at {domain}. Your password will be sent there: check that {domain} handles your mail.	Deze instellingen komen uit DNS-records, die vervalst kunnen worden, en noemen servers bij {domain}. Je wachtwoord wordt daarheen gestuurd: controleer of {domain} je e-mail verzorgt.
@@ -1988,7 +1988,6 @@ count	occurrences	keer
 	no recent searches	geen recente zoekopdrachten
 	search for something first	zoek eerst iets
 	the message is still downloading	het bericht wordt nog gedownload
-	Clean Up	Opschonen
 	Message list	Berichtenlijst
 	Quick access	Snelle toegang
 	Navigation	Navigatie
@@ -2654,7 +2653,7 @@ count	occurrences	keer
 	Stopped after {checked} checked, {found} look like spam	Gestopt na {checked} bekeken, {found} lijken op spam
 	Looks like spam	Lijkt op spam
 	MailCraft's AI took these for spam. Nothing has been moved: choose what goes to Junk.	MailCraft's AI hield deze voor spam. Er is niets verplaatst: kies wat naar Ongewenste e-mail gaat.
-	Move to Junk	Naar Ongewenste e-mail verplaatsen
+	Move to Junk Email	Naar Ongewenste e-mail verplaatsen
 	Start looking	Beginnen met zoeken
 	Start looking…	Beginnen met zoeken…
 	The mail in the folders chosen, newest first, read by the model for quick decisions. What looks like spam waits for you; nothing is moved.	De mail in de gekozen mappen, de nieuwste eerst, gelezen door het model voor snelle beslissingen. Wat op spam lijkt wacht op jou; er wordt niets verplaatst.
@@ -2675,7 +2674,6 @@ count	occurrences	keer
 	Import categories	Categorieën importeren
 	Open mail file	E-mailbestand openen
 	Insert pictures	Afbeeldingen invoegen
-	All files	Alle bestanden
 	Certificate with its key	Certificaat met sleutel
 	Certificate	Certificaat
 	Mail files	E-mailbestanden
@@ -2758,7 +2756,6 @@ count	occurrences	keer
 	Close the To-Do Bar	Takenbalk sluiten
 	Take it off	Verwijderen
 	Name and work	Naam en werk
-	More	Meer
 	Add email	E-mailadres toevoegen
 	Add phone	Telefoonnummer toevoegen
 	Marked as read	Als gelezen gemarkeerd
@@ -2777,7 +2774,6 @@ count	occurrences	keer
 	Outlook or MailCraft data file	Outlook- of MailCraft-gegevensbestand
 	Saved message (.eml or .msg)	Opgeslagen bericht (.eml of .msg)
 	Signing and encrypting mail: S/MIME certificates and OpenPGP keys	E-mail ondertekenen en versleutelen: S/MIME-certificaten en OpenPGP-sleutels
-	Updates	Updates
 	Access code (optional)	Toegangscode (optioneel)
 	Add a meeting room	Een vergaderruimte toevoegen
 	Add a room	Een ruimte toevoegen
@@ -2858,7 +2854,6 @@ count	occurrences	keer
 	Save drafts as you write	Concepten opslaan tijdens het schrijven
 	A message being written is saved in Drafts this often while it changes	Een bericht dat u schrijft, wordt zo vaak in Concepten opgeslagen zolang het verandert
 	My templates	Mijn sjablonen
-	No templates yet	Nog geen sjablonen
 	New template…	Nieuw sjabloon…
 	New template from the selection…	Nieuw sjabloon van de selectie…
 	Edit templates…	Sjablonen bewerken…

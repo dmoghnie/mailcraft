@@ -42,7 +42,13 @@ fn heading(t: &theme::Tokens, ui: &mut Ui, count: usize, open: bool, acts: &mut 
     let arrow = Rect::from_center_size(m.pos(pos2(r.min.x + 9.0, r.center().y)), vec2(10.0, 10.0));
     icons::paint(ui.painter(), arrow, if open { Icon::ChevronDown } else { m.closed() }, t.dim);
     let text = tf!("No answer yet ({count})", count = count);
-    ui.painter().text(m.pos(pos2(r.min.x + 20.0, r.center().y)), m.align(egui::Align2::LEFT_CENTER), &text, theme::bold(12.5), t.dim);
+    ui.painter().text(
+        m.pos(pos2(r.min.x + 20.0, r.center().y)),
+        m.align(egui::Align2::LEFT_CENTER),
+        &text,
+        theme::bold(crate::sizes::CAPTION),
+        t.dim,
+    );
     widgets::named(ui, &resp, &text, true, Some(open));
     let tip = if open { tl!("Hide sent mail nobody answered") } else { tl!("Show sent mail nobody answered") };
     if resp.on_hover_text(tip).clicked() {

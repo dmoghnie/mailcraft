@@ -50,12 +50,12 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Ac
     // While it answers, Alt+Enter keeps it for after the answer.
     let queue_key = busy && has_focus && can_send && ui.input_mut(|i| i.consume_key(Modifiers::ALT, Key::Enter));
     let typed = ui.add(
-        egui::TextEdit::multiline(&mut st.assistant.draft)
+        crate::widgets::text_area(&mut st.assistant.draft)
             .id(id)
             .hint_text(tl!("Ask about your mail…"))
             .desired_rows(ROWS)
             .desired_width(f32::INFINITY)
-            .font(theme::regular(13.5)),
+            .font(theme::regular(crate::sizes::BODY)),
     );
     if std::mem::take(&mut st.assistant.focus) {
         typed.request_focus();

@@ -23,6 +23,7 @@ fn mail_that_needs_me_is_tagged_on_its_row() {
     a.run("ai.saveProfile", json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
     // Turned on from File › Options › AI.
     a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
+    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }

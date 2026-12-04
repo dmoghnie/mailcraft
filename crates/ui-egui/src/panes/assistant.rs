@@ -167,7 +167,7 @@ fn head(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>, acts: &
         let title = chat.map_or_else(|| tl!("New chat").to_string(), |c| c.title.clone());
         let w = (ui.available_width() - BUTTONS).max(40.0);
         ui.allocate_ui_with_layout(egui::vec2(w, 20.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-            ui.add(egui::Label::new(RichText::new(title).font(theme::bold(14.0)).color(t.text)).truncate());
+            ui.add(egui::Label::new(RichText::new(title).font(theme::bold(crate::sizes::BODY)).color(t.text)).truncate());
         });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if widgets::tiny_icon_button(ui, Icon::Close, "Close the AI assistant", &t).clicked() {
