@@ -14,7 +14,7 @@
 
 mod clipboard;
 pub use clipboard::windows_clipboard_html;
-mod css;
+use html::css;
 mod header;
 pub use header::{field_span, header_end, header_field, header_fields, report_type, without_line_end, written_message_id};
 pub mod layout;
@@ -33,7 +33,6 @@ use serde::{Deserialize, Serialize};
 
 mod attachments;
 use attachments::{files, photos, tnef};
-mod hidden;
 mod html;
 mod outgoing;
 mod parts;
@@ -61,10 +60,10 @@ pub use attachments::{REACTIONS, is_reaction_text, reaction};
 use attachments::{attached, fields, files_of, has_real_attachments, header_raw, reaction_of};
 use files::attachment_name;
 pub use files::{harmless_to_open, mime_from_name, runs_code, sanitize_filename};
-use hidden::hidden_text_where;
-pub use hidden::{HIDDEN_WORDS_MIN, hidden_text};
+use html::hidden_text_where;
 use html::*;
 pub use html::*;
+pub use html::{HIDDEN_WORDS_MIN, hidden_text};
 pub use outgoing::{
     COPY_HEADER, Draft, InlinePicture, OutAttachment, OutCalendar, REPORT_STATUS, SOURCE_HEADER, build, new_message_id, sending_options, with_date,
 };

@@ -4,10 +4,12 @@ use super::*;
 use std::collections::{HashMap, VecDeque};
 
 mod body;
+pub(super) mod css;
 mod deep;
 mod entities;
 pub(crate) mod fonts;
 mod footers;
+mod hidden;
 mod lines;
 pub(crate) mod marks;
 mod outlook;
@@ -21,6 +23,8 @@ pub(crate) use body::{html_bodies, shown_text};
 pub(crate) use entities::{Refs, decode_refs, escaped};
 pub use entities::{decode_xml_refs, xml_ref_char};
 pub(crate) use footers::footers_last;
+pub(super) use hidden::hidden_text_where;
+pub use hidden::{HIDDEN_WORDS_MIN, hidden_text};
 use lines::{bullet, heading_gap, heading_of, line_spans, table_rules};
 use mailcraft_model::work;
 #[doc(hidden)]
