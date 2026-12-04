@@ -8,10 +8,10 @@ workspace = { members = ["."] }
 
 # One binary per target, each kept out of `cargo test`, `cargo doc` and `cargo bench`.
 bin = [
-    { name = "ai_facts", bench = false, test = false, doc = false, path = "fuzz_targets/ai_facts.rs" }, # what a language model found to act on in a message
+    { name = "ai_facts", bench = false, test = false, doc = false, path = "fuzz_targets/ai/facts.rs" }, # what a language model found to act on in a message
     { name = "file_text", bench = false, test = false, doc = false, path = "fuzz_targets/attachments/file_text.rs" }, # a PDF or an Office file read as text for MailCraft's AI
     { name = "pdf_pages", bench = false, test = false, doc = false, path = "fuzz_targets/attachments/pdf_pages.rs" }, # a scanned PDF's pages drawn for MailCraft's AI
-    { name = "ai_script", bench = false, test = false, doc = false, path = "fuzz_targets/ai_script.rs" }, # the scripts MailCraft's AI writes, run against made-up answers
+    { name = "ai_script", bench = false, test = false, doc = false, path = "fuzz_targets/ai/script.rs" }, # the scripts MailCraft's AI writes, run against made-up answers
     { name = "backup", bench = false, test = false, doc = false, path = "fuzz_targets/store/backup.rs" }, # a backup of what the browser keeps
     { name = "data_file", bench = false, test = false, doc = false, path = "fuzz_targets/store/data_file.rs" }, # an account's data file, measured and compressed again
     { name = "data_folder", bench = false, test = false, doc = false, path = "fuzz_targets/store/data_folder.rs" }, # a data folder's id, a data file's owner and a folder's list of data files
@@ -23,8 +23,8 @@ bin = [
     { name = "imap", bench = false, test = false, doc = false, path = "fuzz_targets/imap.rs" }, # a whole IMAP session from the server side
     { name = "index_text", bench = false, test = false, doc = false, path = "fuzz_targets/index_text.rs" }, # raw message sources read for search
     { name = "jmap", bench = false, test = false, doc = false, path = "fuzz_targets/jmap.rs" }, # JMAP replies, push events and URLs
-    { name = "mcp", bench = false, test = false, doc = false, path = "fuzz_targets/mcp.rs" }, # what MCP servers send MailCraft's AI: messages, tools, answers
-    { name = "mcp_sign_in", bench = false, test = false, doc = false, path = "fuzz_targets/mcp_sign_in.rs" }, # what MCP servers and their sign-in servers say of signing in
+    { name = "mcp", bench = false, test = false, doc = false, path = "fuzz_targets/mcp/messages.rs" }, # what MCP servers send MailCraft's AI: messages, tools, answers
+    { name = "mcp_sign_in", bench = false, test = false, doc = false, path = "fuzz_targets/mcp/sign_in.rs" }, # what MCP servers and their sign-in servers say of signing in
     { name = "mime_parse", bench = false, test = false, doc = false, path = "fuzz_targets/mime_parse.rs" }, # raw message sources
     { name = "msg", bench = false, test = false, doc = false, path = "fuzz_targets/pst/msg.rs" }, # Outlook message files (.msg)
     { name = "office", bench = false, test = false, doc = false, path = "fuzz_targets/office.rs" }, # Word, Excel, PowerPoint and OpenDocument attachments read for their preview
