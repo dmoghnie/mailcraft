@@ -33,7 +33,6 @@ mod photos;
 mod prefs;
 mod searching;
 mod security;
-mod send_receive;
 mod startup;
 mod updates;
 mod writing;
@@ -68,6 +67,7 @@ pub use changing::SentFollowUp;
 use changing::keys_by_account;
 #[cfg(test)]
 pub(crate) use changing::{DraftFollowUp, MOVED_IN_MAX, MovedIn, ReplyWatch, sound_drafts, sound_watches};
+pub use mailboxes::{SendReceive, TransferRow};
 #[cfg(test)]
 pub(crate) use opening::source_lines;
 pub use opening::{BodyWork, PreparedBody, SOURCE_SHOWN, SourceView, Toward};
@@ -81,7 +81,6 @@ pub use security::{
     CardSearch, KeySource, KnownCert, KnownKey, Lock, NO_HELD_KEYS, PGP_DOC, PgpSettings, Reach, RevocationCheck, SMIME_DOC, Scheme, Seal, Security,
     SignedBy, SmimeSettings,
 };
-pub use send_receive::{SendReceive, TransferRow};
 pub use updates::{UpdateCheck, newer_release};
 pub use writing::{
     AutoSave, Compose, Drafted, Leaving, Quote, Reactions, SAVE_DRAFTS_MAX, SendBlock, SendCheck, TEMPLATE_TITLE_MAX, Template, UNDO_SEND_MAX,

@@ -11,12 +11,14 @@ mod nav;
 mod patch;
 mod row_buttons;
 mod rows;
+mod send_receive;
 mod sent_aside;
 pub(crate) use across::Transfer;
 pub(crate) use echo::{Echo, Echoes};
 pub(crate) use nav::{ListNav, NO_ROW, folder_hash, key_hash, key_hash_in};
 pub use row_buttons::{ROW_ACTIONS_MAX, RowAction};
 pub use rows::{ARRANGE_HEADINGS, Arrange, PINNED_HEADING, Row, arrange_list};
+pub use send_receive::{SendReceive, TransferRow};
 pub(crate) use sent_aside::SentIndex;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
