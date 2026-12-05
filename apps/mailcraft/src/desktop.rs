@@ -477,6 +477,7 @@ impl Services for Desktop {
         let buttons = notified::Buttons {
             notice: notice.id,
             list: notice.buttons.iter().map(|(id, label)| ((*id).to_string(), (*label).to_string())).collect(),
+            #[cfg(target_os = "macos")]
             more: notice.more.to_string(),
             pressed: self.pressed.clone(),
             wake: wake.clone(),

@@ -60,6 +60,8 @@ pub(crate) fn send(title: &str, body: &str, opens: Option<MessageKey>, clicks: &
 pub(crate) struct Buttons {
     pub(crate) notice: u64,
     pub(crate) list: Vec<(String, String)>,
+    /// What a Mac calls the button holding several (only a Mac shows one).
+    #[cfg(target_os = "macos")]
     pub(crate) more: String,
     pub(crate) pressed: super::notices::Pressed,
     pub(crate) wake: egui::Context,
