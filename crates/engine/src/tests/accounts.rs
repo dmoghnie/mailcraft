@@ -7,6 +7,7 @@ mod auto_archive;
 mod automatic_replies;
 mod beside;
 mod calendar_only;
+mod checking;
 mod compacting;
 mod data_files;
 mod half_done;
@@ -904,6 +905,7 @@ fn saved_preferences_keep_what_can_be_read() {
 /// servers then asked (nothing added), and the answer kept for the last check asked alone.
 #[test]
 fn a_new_accounts_sign_in_is_checked_before_it_is_added() {
+    use mailcraft_model::Checked;
     let mut s = Session::blank();
     let params = json!({"email": "zoe@example.org", "password": "pw", "imapHost": "imap.example.org", "smtpHost": "smtp.example.org",
         "smtpUsername": "out", "smtpPassword": "spw"});
@@ -916,12 +918,12 @@ fn a_new_accounts_sign_in_is_checked_before_it_is_added() {
 
     assert_eq!(s.run("account.check", &params).unwrap()["checking"], true);
     let first = match s.take_jobs().as_slice() {
-        [Job::CheckSignIn { id, account, password, smtp_password }] => {
+        [Job::CheckAccount { check: id, account, password, smtp_password }] => {
             assert_eq!(
                 (account.imap.host.as_str(), account.smtp.host.as_str(), account.smtp_username.as_deref()),
                 ("imap.example.org", "smtp.example.org", Some("out"))
             );
-            assert_eq!((password.0.as_str(), smtp_password.as_ref().map(|p| p.0.as_str())), ("pw", Some("spw")));
+            assert_eq!((password.as_ref().unwrap().0.as_str(), smtp_password.as_ref().map(|p| p.0.as_str())), ("pw", Some("spw")));
             *id
         }
         other => panic!("{other:?}"),
@@ -931,13 +933,12 @@ fn a_new_accounts_sign_in_is_checked_before_it_is_added() {
 
     // Asked again: the first's answer, coming late, isn't this one's.
     s.run("account.check", &params).unwrap();
-    let Some(Job::CheckSignIn { id: second, .. }) = s.take_jobs().pop() else { panic!() };
+    let Some(Job::CheckAccount { check: second, .. }) = s.take_jobs().pop() else { panic!() };
     assert_ne!(first, second);
-    s.apply(Event::SignInChecked { id: first, failure: None });
+    s.apply(Event::AccountChecked { check: first, incoming: Checked::Ok, outgoing: Checked::Ok });
     assert_eq!(s.run("account.checked", &json!({})).unwrap()["checking"], true);
-    let refused =
-        mailcraft_model::SignInFailure { server: "smtp.example.org".into(), outgoing: true, error: "bad credentials".into(), certificate: None };
-    s.apply(Event::SignInChecked { id: second, failure: Some(Box::new(refused)) });
+    let refused = Checked::Failed { at: mailcraft_model::CheckedAt::Password, error: "bad credentials".into(), certificate: None };
+    s.apply(Event::AccountChecked { check: second, incoming: Checked::Ok, outgoing: refused });
     let r = s.run("account.checked", &json!({})).unwrap();
     assert_eq!(
         (r["ok"].as_bool(), r["server"].as_str(), r["outgoing"].as_bool(), r["error"].as_str()),
@@ -946,8 +947,8 @@ fn a_new_accounts_sign_in_is_checked_before_it_is_added() {
 
     // Taken: added as it was checked; an address added already isn't checked again.
     s.run("account.check", &params).unwrap();
-    let Some(Job::CheckSignIn { id, .. }) = s.take_jobs().pop() else { panic!() };
-    s.apply(Event::SignInChecked { id, failure: None });
+    let Some(Job::CheckAccount { check: id, .. }) = s.take_jobs().pop() else { panic!() };
+    s.apply(Event::AccountChecked { check: id, incoming: Checked::Ok, outgoing: Checked::Ok });
     assert_eq!(s.run("account.checked", &json!({})).unwrap()["ok"], true);
     s.run("account.add", &params).unwrap();
     assert_eq!(s.accounts.len(), 1);

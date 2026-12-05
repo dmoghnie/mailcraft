@@ -395,6 +395,7 @@ mod indexing;
 mod keys;
 mod mcp;
 mod routing;
+mod sign_in;
 
 /// The keychain entry of an account's calendar and contacts server's own password.
 pub(crate) const DAV_SECRET: &str = "dav";

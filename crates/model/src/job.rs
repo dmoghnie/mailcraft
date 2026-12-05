@@ -7,9 +7,10 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{AccountConfig, Flags, Folder, Identity, MessageKey, Summary};
+use crate::{AccountConfig, Flags, Folder, Identity, MessageKey, ServerConfig, Summary};
 
 mod ai;
+mod check;
 mod compact;
 pub mod eta;
 mod event;
@@ -23,6 +24,7 @@ mod transfer;
 mod vacation;
 pub mod work;
 pub use ai::{AI_PDF, AiAnswer, AiApi, AiChat, AiDone, AiEffort, AiEndpoint, AiImage, AiRole, AiTool, AiToolCall, AiToolResult, AiTurn, AiWork};
+pub use check::{Checked, CheckedAt};
 pub use compact::*;
 pub use eta::Eta;
 pub use event::Event;
@@ -31,7 +33,7 @@ pub use keys::{HeldKey, Revocation};
 pub use mcp::{McpDone, McpOAuth, McpTarget, McpTool, McpWork};
 pub use op::{FollowUpDay, Op};
 pub use progress::Work;
-pub use status::{FailureKind, LOCAL_CERTIFICATE, REMOTE_CERTIFICATE, SignInFailure, SyncStatus, UntrustedCertificate};
+pub use status::{FailureKind, LOCAL_CERTIFICATE, OTHER_NAMES_CERTIFICATE, REMOTE_CERTIFICATE, SignInFailure, SyncStatus, UntrustedCertificate};
 pub use transfer::{Transfer, TransferKind, TransferState};
 pub use vacation::{Vacation, is_day, moment};
 
@@ -157,6 +159,17 @@ pub enum Job {
     /// Sign in to a new account's servers, as it will connect, and sign out again, before it's
     /// added: answered by [`Event::SignInChecked`] with the same `id`. Nothing is kept.
     CheckSignIn { id: u64, account: AccountConfig, password: Secret, smtp_password: Option<Secret> },
+    /// Look for the servers the mail service of an account's address gives, when one of its
+    /// servers, `host`, showed a certificate made out to `names` (issue #402): in the ISP
+    /// database alone, which a network can't forge, for the address's domain and then its mail
+    /// exchanger's, the ways `rules` allow. Answered by [`Event::ProviderServers`].
+    FindProviderServers { account: String, email: String, host: String, names: Vec<String>, rules: crate::DiscoverRules },
+    /// Check an account's settings before it's added or its servers change: its incoming server
+    /// and its outgoing one each signed in to once, nothing read or written, then left. `password`
+    /// is what was typed; `None` takes the one kept for `account.id` (its servers changed, the
+    /// password not), and `smtp_password` the outgoing server's own likewise. Answered by
+    /// [`Event::AccountChecked`] with the same `check`.
+    CheckAccount { check: u64, account: AccountConfig, password: Option<Secret>, smtp_password: Option<Secret> },
     /// Sign an OAuth account in through the browser; it starts once signed in.
     SignIn { account: AccountConfig },
     /// Work offline (every account's connection closed, changes and mail kept to send later), or
@@ -428,6 +441,10 @@ impl Job {
             | Job::InspectDataFile { .. }
             | Job::Discover { .. }
             | Job::CheckSignIn { .. }
+            // Looked for on a thread of its own: the account's may be busy failing to connect.
+            | Job::FindProviderServers { .. }
+            // Not an account's yet (or not as it is): checked on a thread of its own.
+            | Job::CheckAccount { .. }
             | Job::WorkOffline { .. }
             | Job::SetSync { .. }
             | Job::CheckUpdates

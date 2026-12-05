@@ -3,7 +3,7 @@
 
 use super::*;
 
-mod threads;
+pub(super) mod threads;
 #[cfg(test)]
 pub(super) use threads::NO_THREADS;
 pub(super) use threads::spawn;
@@ -45,6 +45,8 @@ impl Pool {
             Job::AllowDirectory { account } => self.allow_directory(account),
             Job::Discover { email, rules } => self.discover(email, rules),
             Job::CheckSignIn { id, account, password, smtp_password } => self.check_sign_in(id, account, password, smtp_password),
+            Job::CheckAccount { check, account, password, smtp_password } => self.check_account(check, account, password, smtp_password),
+            Job::FindProviderServers { account, email, host, names, rules } => self.find_provider_servers(account, email, host, names, rules),
             Job::ImportPst { account, path, resume } => self.import_pst(account, path, resume),
             Job::RereadDataFile { account, path } => self.reread_data_file(account, path),
             Job::InspectDataFile { path } => self.inspect_data_file(path),

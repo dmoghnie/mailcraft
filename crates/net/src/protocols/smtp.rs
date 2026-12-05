@@ -108,12 +108,14 @@ fn submit(server: &ServerConfig, sign_in: SignIn<'_>, envelope: &Envelope, raw: 
 /// certificate one an authority vouches for (or `trusted` holds): nothing is signed in to, and
 /// nothing sent. What looking for an address's servers asks when nothing is published.
 pub fn reach(server: &ServerConfig, trusted: Trusted<'_>) -> Result<()> {
-    check_sign_in(server, SignIn { user: "", password: "", oauth: false, method: SignInMethod::None }, trusted)
+    sign_in_only(server, SignIn { user: "", password: "", oauth: false, method: SignInMethod::None }, trusted)
 }
 
-/// Sign in to an outgoing server as `sign_in` says, then leave: whether it takes the sign-in,
-/// checked before an account is added. Nothing is sent.
-pub fn check_sign_in(server: &ServerConfig, sign_in: SignIn<'_>, trusted: Trusted<'_>) -> Result<()> {
+pub use sign_in_only as check_sign_in;
+
+/// Sign in to an account's outgoing server as `sign_in` says, and leave: what checking its
+/// settings does before it's added ([`crate::worker`]'s account check). Nothing is sent.
+pub fn sign_in_only(server: &ServerConfig, sign_in: SignIn<'_>, trusted: Trusted<'_>) -> Result<()> {
     let trust = Trust { verifier: crate::stream::system_verifier().map_err(NetError::Tls)?, trusted };
     let (mut conn, offers) = open(server, &[], &trust)?;
     let signed = sign_in_to(&mut conn, &offers, &sign_in, &[]);
@@ -121,8 +123,8 @@ pub fn check_sign_in(server: &ServerConfig, sign_in: SignIn<'_>, trusted: Truste
     signed
 }
 
-/// A connection to `server`, connected, secured as it says (STARTTLS when it's that), and
-/// greeted: what the server offers over it. `recipients` are what a failure names.
+/// The connection made, secured as `server` says (from the start, or by STARTTLS), greeted and
+/// asked what it offers: ready to sign in.
 fn open(server: &ServerConfig, recipients: &[String], trust: &Trust<'_>) -> Result<(Conn<Stream>, Offers)> {
     let host = server.host.as_str();
     let sock = crate::stream::tcp(host, server.port)?;

@@ -798,7 +798,7 @@ letter	Sun	日
 	Existing data file (optional)	現有資料檔(選用)
 	Mail from an old .pst or .mailcraft file comes in first	先匯入舊 .pst 或 .mailcraft 檔案中的郵件
 	Open a data file	開啟資料檔
-	Bring in an Outlook data file (.pst) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	匯入 Outlook 資料檔 (.pst) 或 MailCraft 檔案 (.mailcraft)。它會連同資料夾以獨立信箱的形式開啟,儲存在此電腦上。
+	Bring in an Outlook data file (.pst, .ost) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	匯入 Outlook 資料檔 (.pst, .ost) 或 MailCraft 檔案 (.mailcraft)。它會連同資料夾以獨立信箱的形式開啟,儲存在此電腦上。
 	Move up	上移
 	Move down	下移
 	Updating…	正在更新…
@@ -2960,3 +2960,13 @@ count	occurrences	次
 	Assistant	助理
 	Record	紀錄
 	AI settings	AI 設定
+	Use your mail service's server?	要使用你的郵件服務的伺服器嗎？
+	Trust a certificate made out to other names?	要信任為其他名稱簽發的憑證嗎？
+	The certificate {host} shows is made out to {names}, not to {host}. A mail service may run your domain's mail on servers of its own names, but someone between you and the server could show such a certificate too.	{host} 出示的憑證是為 {names} 簽發的，而不是為 {host}。郵件服務可能在使用自己名稱的伺服器上處理你的網域的郵件，但你和伺服器之間的人也可能出示這樣的憑證。
+	Your mail service gives {servers} for this, which the certificate is made out to. MailCraft can use that instead, checked as usual: nothing needs trusting.	你的郵件服務為此提供的是 {servers}，憑證正是為這個名稱簽發的。MailCraft 可以改用它，照常檢查，無需信任任何內容。
+	Use your mail service's server	使用郵件服務的伺服器
+	Looking for your mail service's own servers…	正在尋找你的郵件服務自己的伺服器…
+	Trust it only if your mail service confirms its servers go by these names, or putting the name it gives in Server settings doesn't work.	只有在你的郵件服務確認其伺服器使用這些名稱，或者把它提供的名稱填入伺服器設定沒有作用時，才信任它。
+	Checking the settings…	正在檢查設定…
+	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	某個伺服器沒有按預期回應。請檢查設定，或仍然繼續：MailCraft 會繼續嘗試連線。
+	Save anyway	仍然儲存

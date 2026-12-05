@@ -1,5 +1,6 @@
 use super::*;
 use crux_core::Core;
+use mailcraft_engine::model::{Checked, CheckedAt, Event as EngineEvent};
 use mailcraft_engine::store::Store;
 
 const NOW: i64 = 1_795_330_000;
@@ -100,7 +101,7 @@ fn a_reply_is_written_and_back_keeps_it_in_drafts() {
 
 /// The check job an action asked for: its id.
 fn check_id(effects: Vec<Effect>) -> u64 {
-    jobs(effects).iter().find_map(|j| if let Job::CheckSignIn { id, .. } = j { Some(*id) } else { None }).expect("a sign-in check")
+    jobs(effects).iter().find_map(|j| if let Job::CheckAccount { check, .. } = j { Some(*check) } else { None }).expect("a sign-in check")
 }
 
 const ZOE: &str =
@@ -116,7 +117,7 @@ fn an_account_is_added_once_its_sign_in_is_taken_and_its_password_stays_out_of_t
     assert_eq!((v.adding, v.adding_step.as_deref()), (true, Some("checking")));
     assert_eq!(v.accounts.len(), 1, "nothing added before the servers answer");
 
-    let e = core.process_event(Event::Engine(vec![mailcraft_engine::model::Event::SignInChecked { id, failure: None }]));
+    let e = core.process_event(Event::Engine(vec![EngineEvent::AccountChecked { check: id, incoming: Checked::Ok, outgoing: Checked::Ok }]));
     assert!(jobs(e).iter().any(|j| matches!(j, Job::Start { account, .. } if account.imap.host == "mail.example.org")));
     let v = core.view();
     assert_eq!(v.screen, Screen::Folders);
@@ -130,13 +131,8 @@ fn a_refused_sign_in_says_which_server_and_why_and_can_be_added_anyway() {
     let core = sample();
     act(&core, r#"{"type":"startAdding"}"#);
     let id = check_id(act(&core, ZOE));
-    let failure = mailcraft_engine::model::SignInFailure {
-        server: "mail.example.org".into(),
-        outgoing: true,
-        error: "535 authentication failed".into(),
-        certificate: None,
-    };
-    core.process_event(Event::Engine(vec![mailcraft_engine::model::Event::SignInChecked { id, failure: Some(Box::new(failure)) }]));
+    let outgoing = Checked::Failed { error: "535 authentication failed".into(), at: CheckedAt::Password, certificate: None };
+    core.process_event(Event::Engine(vec![EngineEvent::AccountChecked { check: id, incoming: Checked::Ok, outgoing }]));
     let v = core.view();
     assert_eq!(v.screen, Screen::AddAccount);
     assert!(v.can_add_anyway && !v.adding);
@@ -159,7 +155,7 @@ fn an_answer_to_an_older_check_isnt_taken_for_this_one() {
     let first = check_id(act(&core, ZOE));
     let second = check_id(act(&core, &ZOE.replace("zoe@", "sam@")));
     assert_ne!(first, second);
-    core.process_event(Event::Engine(vec![mailcraft_engine::model::Event::SignInChecked { id: first, failure: None }]));
+    core.process_event(Event::Engine(vec![EngineEvent::AccountChecked { check: first, incoming: Checked::Ok, outgoing: Checked::Ok }]));
     let v = core.view();
     assert_eq!(v.adding_step.as_deref(), Some("checking"), "still waiting for sam's");
     assert_eq!(v.accounts.len(), 1);
@@ -282,7 +278,7 @@ fn a_row_is_archived_alone() {
 fn with_server_account() -> (Core<Mail>, String) {
     let core = sample();
     let id = check_id(act(&core, ZOE));
-    core.process_event(Event::Engine(vec![mailcraft_engine::model::Event::SignInChecked { id, failure: None }]));
+    core.process_event(Event::Engine(vec![EngineEvent::AccountChecked { check: id, incoming: Checked::Ok, outgoing: Checked::Ok }]));
     let zoe = core.view().accounts.iter().find(|a| a.email == "zoe@example.org").unwrap().id.clone();
     (core, zoe)
 }
@@ -349,7 +345,7 @@ fn a_message_held_for_undo_comes_back_to_be_written_again() {
     let core: Core<Mail> = Core::new();
     core.process_event(Event::Opened(Box::new(session)));
     let id = check_id(act(&core, ZOE));
-    core.process_event(Event::Engine(vec![mailcraft_engine::model::Event::SignInChecked { id, failure: None }]));
+    core.process_event(Event::Engine(vec![EngineEvent::AccountChecked { check: id, incoming: Checked::Ok, outgoing: Checked::Ok }]));
     let zoe = core.view().accounts.iter().find(|a| a.email == "zoe@example.org").unwrap().id.clone();
 
     let id = write_from(&core, &zoe);

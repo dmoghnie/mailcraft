@@ -791,7 +791,7 @@ month	May	mei
 	Existing data file (optional)	Bestaand gegevensbestand (optioneel)
 	Mail from an old .pst or .mailcraft file comes in first	E-mail uit een oud .pst- of .mailcraft-bestand komt eerst binnen
 	Open a data file	Een gegevensbestand openen
-	Bring in an Outlook data file (.pst) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	Haal een Outlook-gegevensbestand (.pst) of een MailCraft-bestand (.mailcraft) binnen. Het opent als een eigen postvak, met zijn mappen, bewaard op deze computer.
+	Bring in an Outlook data file (.pst, .ost) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	Haal een Outlook-gegevensbestand (.pst, .ost) of een MailCraft-bestand (.mailcraft) binnen. Het opent als een eigen postvak, met zijn mappen, bewaard op deze computer.
 	Move up	Omhoog
 	Move down	Omlaag
 	Updating…	Bijwerken…
@@ -2947,3 +2947,13 @@ count	occurrences	keer
 	Assistant	Assistent
 	Record	Logboek
 	AI settings	AI-instellingen
+	Use your mail service's server?	De server van je maildienst gebruiken?
+	Trust a certificate made out to other names?	Een certificaat voor andere namen vertrouwen?
+	The certificate {host} shows is made out to {names}, not to {host}. A mail service may run your domain's mail on servers of its own names, but someone between you and the server could show such a certificate too.	Het certificaat dat {host} toont, is uitgegeven voor {names}, niet voor {host}. Een maildienst kan de mail van je domein op servers met eigen namen draaien, maar iemand tussen jou en de server kan ook zo'n certificaat tonen.
+	Your mail service gives {servers} for this, which the certificate is made out to. MailCraft can use that instead, checked as usual: nothing needs trusting.	Je maildienst geeft hiervoor {servers} op, en voor die naam is het certificaat uitgegeven. MailCraft kan die in plaats daarvan gebruiken, gecontroleerd zoals altijd: je hoeft niets te vertrouwen.
+	Use your mail service's server	Server van de maildienst gebruiken
+	Looking for your mail service's own servers…	De eigen servers van je maildienst worden gezocht…
+	Trust it only if your mail service confirms its servers go by these names, or putting the name it gives in Server settings doesn't work.	Vertrouw het alleen als je maildienst bevestigt dat zijn servers deze namen hebben, of als de naam die hij opgeeft in de serverinstellingen niet werkt.
+	Checking the settings…	Instellingen controleren…
+	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Een server antwoordde niet zoals verwacht. Controleer de instellingen, of ga toch door: MailCraft blijft proberen verbinding te maken.
+	Save anyway	Toch opslaan

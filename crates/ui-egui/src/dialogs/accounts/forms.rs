@@ -56,15 +56,12 @@ pub struct AccountForm {
     /// chosen before.
     pub calendar_only: bool,
     pub dav_url: String,
-    /// The params whose sign-in is being checked, to add the account with once its servers take
-    /// it (`account.check`).
-    pub checking: Option<serde_json::Value>,
-    /// The last check found the sign-in refused, or a server unreachable: it can be added anyway.
-    pub check_failed: bool,
     /// The calendar and contacts servers the provider's settings named (issue #176), sent with
     /// an IMAP or POP account.
     pub found_caldav: String,
     pub found_carddav: String,
+    /// Its settings checked before it's added (Connect).
+    pub check: Check,
 }
 
 /// The kind of mail server an account added here works with.
@@ -396,6 +393,9 @@ pub struct EditForm {
     /// Keep none of its mail on this computer (issue #4; not for POP).
     pub online_only: bool,
     pub error: Option<String>,
+    /// Changed servers checked before they're saved (Save), and what they were when it opened.
+    pub check: Check,
+    pub original: serde_json::Value,
 }
 
 impl EditForm {

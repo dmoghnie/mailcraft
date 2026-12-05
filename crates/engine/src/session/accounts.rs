@@ -7,18 +7,20 @@ mod auto_archive;
 mod checking;
 mod importing;
 mod mailbox_settings;
+mod sign_in;
 mod trusting;
 pub(in crate::session) use archiving::ArchiveReport;
 pub(crate) use archiving::Archiving;
 pub(crate) use auto_archive::RuleChange;
 pub use auto_archive::{AgeUnit, ArchiveRule, AutoArchive, AutoArchiving, FolderArchive};
-pub use checking::SignInCheck;
+pub use checking::AccountCheck;
 #[cfg(test)]
 pub(crate) use importing::REMOVE_BACKSTOP;
 pub(crate) use importing::data_file_path;
 pub use importing::{Changes, ImportState, Imports};
 pub use mailbox_settings::{Compacting, Compaction, IDLE_AFTER_S, ReplyTime};
-pub use trusting::TrustedCertificate;
+pub use sign_in::SignInCheck;
+pub use trusting::{ProviderServers, TrustedCertificate};
 
 /// A local account with more messages than this keeps the counts it saved when it opens, rather
 /// than reading every folder to count them.
@@ -166,7 +168,7 @@ impl Session {
 
     /// Whether `config` can be added as a new account (or have its sign-in checked first), made
     /// ready to be: its address trimmed, its user name the address when it has none.
-    fn admissible(&self, config: &mut AccountConfig) -> Result<(), CmdError> {
+    pub(crate) fn admissible(&self, config: &mut AccountConfig) -> Result<(), CmdError> {
         config.email = config.email.trim().to_string();
         if !addr::is_valid_email(&config.email) {
             return Err(CmdError::Params(format!("`{}` is not an email address", config.email)));

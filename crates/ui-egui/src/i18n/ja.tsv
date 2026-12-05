@@ -792,7 +792,7 @@ month	May	5月
 	Existing data file (optional)	既存のデータ ファイル (省略可)
 	Mail from an old .pst or .mailcraft file comes in first	古い .pst または .mailcraft ファイルのメールを最初に取り込みます
 	Open a data file	データ ファイルを開く
-	Bring in an Outlook data file (.pst) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	Outlook のデータ ファイル (.pst) または MailCraft のファイル (.mailcraft) を取り込みます。フォルダーごと独立したメールボックスとして開き、このコンピューターに保存されます。
+	Bring in an Outlook data file (.pst, .ost) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	Outlook のデータ ファイル (.pst, .ost) または MailCraft のファイル (.mailcraft) を取り込みます。フォルダーごと独立したメールボックスとして開き、このコンピューターに保存されます。
 	Move up	上へ移動
 	Move down	下へ移動
 	Updating…	更新しています…
@@ -2948,3 +2948,13 @@ count	occurrences	回
 	Assistant	アシスタント
 	Record	記録
 	AI settings	AI 設定
+	Use your mail service's server?	メールサービスのサーバーを使用しますか？
+	Trust a certificate made out to other names?	別の名前に対して発行された証明書を信頼しますか？
+	The certificate {host} shows is made out to {names}, not to {host}. A mail service may run your domain's mail on servers of its own names, but someone between you and the server could show such a certificate too.	{host} が提示した証明書は {host} ではなく {names} に対して発行されています。メールサービスは独自の名前のサーバーでドメインのメールを運用していることがありますが、あなたとサーバーの間にいる第三者も同じような証明書を提示できます。
+	Your mail service gives {servers} for this, which the certificate is made out to. MailCraft can use that instead, checked as usual: nothing needs trusting.	メールサービスはこの用途に {servers} を指定しており、証明書はその名前に対して発行されています。代わりにそちらを使えば、MailCraft は通常どおり確認でき、何かを信頼する必要はありません。
+	Use your mail service's server	メールサービスのサーバーを使用
+	Looking for your mail service's own servers…	メールサービス自身のサーバーを探しています…
+	Trust it only if your mail service confirms its servers go by these names, or putting the name it gives in Server settings doesn't work.	メールサービスが自社のサーバーがこれらの名前であることを確認した場合、またはサービスが指定する名前をサーバー設定に入力してもうまくいかない場合にのみ信頼してください。
+	Checking the settings…	設定を確認しています…
+	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	サーバーが想定どおりに応答しませんでした。設定を確認するか、このまま続行してください。MailCraft は接続を試み続けます。
+	Save anyway	このまま保存

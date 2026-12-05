@@ -125,6 +125,23 @@ pub enum Event {
         id: u64,
         failure: Option<Box<SignInFailure>>,
     },
+    /// The servers the mail service of an account's address gives, for each of its kinds, where
+    /// the certificate `host` showed is made out to that server's name; `None` where it isn't,
+    /// or nothing was found ([`Job::FindProviderServers`], issue #402).
+    ProviderServers {
+        account: String,
+        host: String,
+        imap: Option<ServerConfig>,
+        pop: Option<ServerConfig>,
+        smtp: Option<ServerConfig>,
+    },
+    /// How an account's settings checked ([`Job::CheckAccount`] with this `check`): its incoming
+    /// server (IMAP, POP, JMAP or Exchange) and its outgoing one (SMTP).
+    AccountChecked {
+        check: u64,
+        incoming: Checked,
+        outgoing: Checked,
+    },
     /// Show this page in the browser (an OAuth sign-in page).
     OpenUrl {
         url: String,

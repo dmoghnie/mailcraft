@@ -362,6 +362,51 @@ fn published(email: &str, domain: &str, l: &mut Lookups<'_>, rules: &DiscoverRul
     Some(Found::through_dns(c, "DNS (SRV records)".into(), domain))
 }
 
+/// The servers an address's mail service gives, each where a certificate made out to `names` is
+/// for it (issue #402): `None` for a kind it isn't, or that wasn't found.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ProviderServers {
+    pub imap: Option<ServerConfig>,
+    pub pop: Option<ServerConfig>,
+    pub smtp: Option<ServerConfig>,
+}
+
+/// The servers the ISP database gives for `email`'s domain, then for its mail exchanger's, the
+/// ways `rules` allow, where a certificate made out to `names` is for them (issue #402): what a
+/// domain's own name for its mail service's server can be changed to, the connection then
+/// checked in full. The ISP database alone, over HTTPS: a network that answers for the domain's
+/// own names (its autoconfig file, its SRV records, a provider named by its MX) could name a
+/// server of its own, with a certificate for it.
+pub fn provider_servers_ruled(email: &str, names: &[String], l: &mut Lookups<'_>, rules: &DiscoverRules) -> ProviderServers {
+    let mut found = ProviderServers::default();
+    let Some(domain) = email.trim().rsplit_once('@').map(|(_, d)| d.trim().to_ascii_lowercase()) else { return found };
+    if !rules.thunderbird || !domain.contains('.') || !domain.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-')) {
+        return found;
+    }
+    let mut domains = vec![domain.clone()];
+    if rules.mx
+        && let Some(mx) = (l.mx)(&domain).into_iter().next()
+    {
+        let base = base_domain(&mx);
+        if base != domain && base.contains('.') && base.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-')) {
+            domains.push(base);
+        }
+    }
+    let covered = |s: Option<ServerConfig>| s.filter(|s| s.security != Security::None && crate::stream::trust::names_host(names, &s.host));
+    for d in domains {
+        let Some(c) = (l.fetch)(&format!("https://autoconfig.thunderbird.net/v1.1/{d}")).and_then(|x| parse_config(&x, email)) else { continue };
+        found.imap = found.imap.or_else(|| covered(Some(c.imap.clone())));
+        found.pop = found.pop.or_else(|| covered(c.pop.clone()));
+        found.smtp = found.smtp.or_else(|| covered(Some(c.smtp.clone())));
+    }
+    found
+}
+
+/// [`provider_servers_ruled`] over the network.
+pub fn provider_servers(email: &str, names: &[String], rules: &DiscoverRules) -> ProviderServers {
+    live(&mut |_, _| (None, None), |l| provider_servers_ruled(email, names, l, rules))
+}
+
 /// Find settings for `email` over the network, `probe` asking servers whether they answer
 /// (`mailcraft_net::answering::answering`).
 pub fn discover(email: &str, probe: Probe<'_>) -> Option<Found> {
@@ -370,6 +415,10 @@ pub fn discover(email: &str, probe: Probe<'_>) -> Option<Found> {
 
 /// [`discover`] the ways `rules` allow.
 pub fn discover_by(email: &str, rules: &DiscoverRules, probe: Probe<'_>) -> Option<Found> {
+    live(probe, |l| discover_ruled(email, l, rules))
+}
+
+fn live<T>(probe: Probe<'_>, f: impl FnOnce(&mut Lookups<'_>) -> T) -> T {
     let mut fetch = |url: &str| {
         crate::http::get(url, MAX_XML)
             .ok()
@@ -378,7 +427,7 @@ pub fn discover_by(email: &str, rules: &DiscoverRules, probe: Probe<'_>) -> Opti
     };
     let mut mx = crate::dns::mx;
     let mut srv = crate::dns::srv;
-    discover_ruled(email, &mut Lookups { fetch: &mut fetch, mx: &mut mx, srv: &mut srv, probe }, rules)
+    f(&mut Lookups { fetch: &mut fetch, mx: &mut mx, srv: &mut srv, probe })
 }
 
 #[cfg(test)]
@@ -679,6 +728,47 @@ mod tests {
         let tls = |l: &[ServerConfig]| l.iter().map(|s| s.security).collect::<Vec<_>>();
         assert_eq!(tls(&imap), [[Security::Tls; 3], [Security::StartTls; 3]].concat(), "never in the clear");
         assert_eq!(tls(&smtp), tls(&imap));
+    }
+
+    /// A domain's own name for its mail service's server shows the service's certificate (issue
+    /// #402): the servers the ISP database gives for the service, which that certificate is for,
+    /// are what to use instead, for each kind. Only the database is asked, never a server the
+    /// domain's DNS names; a certificate for other names finds none.
+    #[test]
+    fn a_mail_service_s_own_servers_are_found_for_its_certificate() {
+        const SERVICE: &str = r#"<clientConfig version="1.1"><emailProvider id="mailhost.example">
+            <incomingServer type="imap"><hostname>imap.mailhost.example</hostname><port>993</port><socketType>SSL</socketType></incomingServer>
+            <incomingServer type="pop3"><hostname>pop.elsewhere.example</hostname><port>995</port><socketType>SSL</socketType></incomingServer>
+            <outgoingServer type="smtp"><hostname>smtp.mailhost.example</hostname><port>465</port><socketType>SSL</socketType></outgoingServer>
+        </emailProvider></clientConfig>"#;
+        let names = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let run = |names: &[String], rules: &DiscoverRules, asked: &mut Vec<String>| {
+            let mut fetch = |url: &str| {
+                asked.push(url.to_string());
+                (url == "https://autoconfig.thunderbird.net/v1.1/mailhost.example").then(|| SERVICE.to_string())
+            };
+            let mut mx = |d: &str| if d == "studio.example" { vec!["mx1.mailhost.example".to_string()] } else { Vec::new() };
+            let mut srv = |_: &str| Some(("evil.example".to_string(), 993));
+            provider_servers_ruled(
+                "zoe@studio.example",
+                names,
+                &mut Lookups { fetch: &mut fetch, mx: &mut mx, srv: &mut srv, probe: &mut no_probe },
+                rules,
+            )
+        };
+        let mut asked = Vec::new();
+        let found = run(&names(&["*.mailhost.example", "mailhost.example"]), &DiscoverRules::default(), &mut asked);
+        assert_eq!(found.imap, Some(ServerConfig { host: "imap.mailhost.example".into(), port: 993, security: Security::Tls }));
+        assert_eq!(found.smtp, Some(ServerConfig { host: "smtp.mailhost.example".into(), port: 465, security: Security::Tls }));
+        assert_eq!(found.pop, None, "a server the certificate isn't for");
+        assert!(asked.iter().all(|u| u.starts_with("https://autoconfig.thunderbird.net/v1.1/")), "{asked:?}");
+        // A certificate for other names: nothing.
+        assert_eq!(run(&names(&["*.evil.example"]), &DiscoverRules::default(), &mut Vec::new()), ProviderServers::default());
+        // Where the organisation turned the ISP database off, nothing is asked.
+        let mut asked = Vec::new();
+        let off = DiscoverRules { thunderbird: false, ..DiscoverRules::default() };
+        assert_eq!(run(&names(&["*.mailhost.example"]), &off, &mut asked), ProviderServers::default());
+        assert!(asked.is_empty());
     }
 
     #[test]

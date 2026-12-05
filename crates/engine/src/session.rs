@@ -27,6 +27,7 @@ mod events;
 mod mailboxes;
 mod opening;
 mod organisation;
+pub(crate) use organisation::NO_EXCEPTIONS;
 pub use organisation::{BY_ORGANISATION, DETAILS, ORG_SETTINGS, camel};
 mod organize;
 mod photos;
@@ -39,10 +40,11 @@ mod writing;
 #[cfg(test)]
 pub(crate) use accounts::REMOVE_BACKSTOP;
 pub(crate) use accounts::RuleChange;
+pub use accounts::SignInCheck;
 pub(crate) use accounts::data_file_path;
 pub(crate) use accounts::dav_address;
+pub use accounts::{AccountCheck, Changes, ImportState, Imports, TrustedCertificate};
 pub use accounts::{AgeUnit, ArchiveRule, AutoArchive, Compacting, Compaction, FolderArchive, IDLE_AFTER_S, ReplyTime};
-pub use accounts::{Changes, ImportState, Imports, SignInCheck, TrustedCertificate};
 #[cfg(test)]
 pub(crate) use ai::QueryVector;
 pub use ai::STYLE_MOST;
@@ -143,9 +145,12 @@ impl AccountState {
         self.config.is_local()
     }
 
-    /// An Outlook data file opened here (its "address" is the file's name).
+    /// An Outlook data file opened here (its "address" is the file's name, which can look like
+    /// one: Outlook names an offline copy `me@corp.example.ost`).
     pub fn is_data_file(&self) -> bool {
-        self.is_local() && !addr::is_valid_email(&self.config.email)
+        self.is_local()
+            && (!addr::is_valid_email(&self.config.email)
+                || mailcraft_model::job::DataFileKind::of(&self.config.email) != mailcraft_model::job::DataFileKind::Unknown)
     }
 }
 
@@ -317,6 +322,14 @@ pub struct Session {
     /// each while MailCraft runs, and the window asks when nothing else is open.
     pub ask_certificate: Vec<(String, mailcraft_model::UntrustedCertificate)>,
     asked_certificate: HashSet<(String, String)>,
+    /// The servers an account's mail service gives, by the account and the server whose
+    /// certificate is made out to other names (issue #402): looked for once each while MailCraft
+    /// runs, `None` while that's under way.
+    provider_servers: HashMap<(String, String), Option<accounts::ProviderServers>>,
+    /// The latest check of an account's settings (Connect and Save in its windows), and the
+    /// number the last one was asked with.
+    account_check: Option<accounts::AccountCheck>,
+    checks: u64,
     /// The messages on screen, newest first.
     pub list: Vec<SharedSummary>,
     /// Conversations over `list` (when [`Prefs::conversations`] is on).

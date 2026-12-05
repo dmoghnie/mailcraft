@@ -790,7 +790,7 @@
 	Existing data file (optional)	Meglévő adatfájl (nem kötelező)
 	Mail from an old .pst or .mailcraft file comes in first	Először a régi .pst vagy .mailcraft fájl levelei töltődnek be
 	Open a data file	Adatfájl megnyitása
-	Bring in an Outlook data file (.pst) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	Outlook-adatfájl (.pst) vagy MailCraft-adatfájl (.mailcraft) betöltése. A fájl a mappáival együtt külön postafiókként nyílik meg, és ezen a számítógépen marad.
+	Bring in an Outlook data file (.pst, .ost) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	Outlook-adatfájl (.pst, .ost) vagy MailCraft-adatfájl (.mailcraft) betöltése. A fájl a mappáival együtt külön postafiókként nyílik meg, és ezen a számítógépen marad.
 	Move up	Mozgatás felfelé
 	Move down	Mozgatás lefelé
 	Updating…	Frissítés…
@@ -2952,3 +2952,13 @@ count	occurrences	előfordulás
 	Assistant	Asszisztens
 	Record	Napló
 	AI settings	MI-beállítások
+	Use your mail service's server?	A levelezőszolgáltatód kiszolgálóját használod?
+	Trust a certificate made out to other names?	Megbízol egy más nevekre kiállított tanúsítványban?
+	The certificate {host} shows is made out to {names}, not to {host}. A mail service may run your domain's mail on servers of its own names, but someone between you and the server could show such a certificate too.	A(z) {host} által mutatott tanúsítvány erre szól: {names}, nem erre: {host}. Egy levelezőszolgáltatás a saját nevű kiszolgálóin is kezelheti a tartományod leveleit, de egy közted és a kiszolgáló között álló harmadik fél is mutathat ilyen tanúsítványt.
+	Your mail service gives {servers} for this, which the certificate is made out to. MailCraft can use that instead, checked as usual: nothing needs trusting.	A levelezőszolgáltatód ehhez ezt adja meg: {servers}, és a tanúsítvány erre a névre szól. A MailCraft ezt használhatja helyette, a szokásos ellenőrzéssel: semmiben sem kell megbíznod.
+	Use your mail service's server	A szolgáltató kiszolgálójának használata
+	Looking for your mail service's own servers…	A levelezőszolgáltatód saját kiszolgálóinak keresése…
+	Trust it only if your mail service confirms its servers go by these names, or putting the name it gives in Server settings doesn't work.	Csak akkor bízz meg benne, ha a levelezőszolgáltatód megerősíti, hogy a kiszolgálói ezeket a neveket használják, vagy ha az általa megadott név a kiszolgáló beállításaiban nem működik.
+	Checking the settings…	A beállítások ellenőrzése…
+	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Egy kiszolgáló nem a várt módon válaszolt. Ellenőrizze a beállításokat, vagy folytassa mégis: a MailCraft tovább próbál kapcsolódni.
+	Save anyway	Mentés mégis

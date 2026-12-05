@@ -789,7 +789,7 @@
 	Existing data file (optional)	File di dati esistente (facoltativo)
 	Mail from an old .pst or .mailcraft file comes in first	La posta di un vecchio file .pst o .mailcraft viene importata per prima
 	Open a data file	Apri un file di dati
-	Bring in an Outlook data file (.pst) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	Importa un file di dati di Outlook (.pst) o di MailCraft (.mailcraft). Si apre come una cassetta postale a sé, con le sue cartelle, conservata su questo computer.
+	Bring in an Outlook data file (.pst, .ost) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	Importa un file di dati di Outlook (.pst, .ost) o di MailCraft (.mailcraft). Si apre come una cassetta postale a sé, con le sue cartelle, conservata su questo computer.
 	Move up	Sposta su
 	Move down	Sposta giù
 	Updating…	Aggiornamento…
@@ -2951,3 +2951,13 @@ count	occurrences	ripetizioni
 	Assistant	Assistente
 	Record	Registro
 	AI settings	Impostazioni IA
+	Use your mail service's server?	Usare il server del tuo servizio di posta?
+	Trust a certificate made out to other names?	Considerare attendibile un certificato rilasciato per altri nomi?
+	The certificate {host} shows is made out to {names}, not to {host}. A mail service may run your domain's mail on servers of its own names, but someone between you and the server could show such a certificate too.	Il certificato mostrato da {host} è rilasciato per {names}, non per {host}. Un servizio di posta può gestire la posta del tuo dominio su server con nomi propri, ma anche qualcuno tra te e il server potrebbe mostrare un certificato del genere.
+	Your mail service gives {servers} for this, which the certificate is made out to. MailCraft can use that instead, checked as usual: nothing needs trusting.	Il tuo servizio di posta indica {servers} per questo, e il certificato è rilasciato per quel nome. MailCraft può usarlo al suo posto, verificato come al solito: non c'è nulla da considerare attendibile.
+	Use your mail service's server	Usa il server del servizio di posta
+	Looking for your mail service's own servers…	Ricerca dei server del tuo servizio di posta…
+	Trust it only if your mail service confirms its servers go by these names, or putting the name it gives in Server settings doesn't work.	Consideralo attendibile solo se il tuo servizio di posta conferma che i suoi server usano questi nomi, o se il nome che indica non funziona nelle impostazioni del server.
+	Checking the settings…	Verifica delle impostazioni…
+	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Un server non ha risposto come previsto. Controlla le impostazioni o continua comunque: MailCraft continua a provare a connettersi.
+	Save anyway	Salva comunque

@@ -790,7 +790,7 @@
 	Existing data file (optional)	Existujúci údajový súbor (nepovinné)
 	Mail from an old .pst or .mailcraft file comes in first	Najprv sa načíta pošta zo starého súboru .pst alebo z .mailcraft
 	Open a data file	Otvoriť údajový súbor
-	Bring in an Outlook data file (.pst) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	Načítanie údajového súboru Outlooku (.pst) alebo MailCraftu (.mailcraft). Otvorí sa ako samostatná schránka so svojimi priečinkami, uložená na tomto počítači.
+	Bring in an Outlook data file (.pst, .ost) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	Načítanie údajového súboru Outlooku (.pst, .ost) alebo MailCraftu (.mailcraft). Otvorí sa ako samostatná schránka so svojimi priečinkami, uložená na tomto počítači.
 	Move up	Posunúť nahor
 	Move down	Posunúť nadol
 	Updating…	Aktualizuje sa…
@@ -2966,3 +2966,13 @@ count	occurrences	opakovaní
 	Assistant	Asistent
 	Record	Záznam
 	AI settings	Nastavenia AI
+	Use your mail service's server?	Použiť server vašej poštovej služby?
+	Trust a certificate made out to other names?	Dôverovať certifikátu vystavenému na iné názvy?
+	The certificate {host} shows is made out to {names}, not to {host}. A mail service may run your domain's mail on servers of its own names, but someone between you and the server could show such a certificate too.	Certifikát, ktorý ukazuje {host}, je vystavený na {names}, nie na {host}. Poštová služba môže prevádzkovať poštu vašej domény na serveroch s vlastnými názvami, ale taký certifikát by mohol ukázať aj niekto medzi vami a serverom.
+	Your mail service gives {servers} for this, which the certificate is made out to. MailCraft can use that instead, checked as usual: nothing needs trusting.	Vaša poštová služba na to uvádza {servers} a certifikát je vystavený na tento názov. MailCraft ho môže použiť namiesto toho, s bežnou kontrolou: nemusíte ničomu dôverovať.
+	Use your mail service's server	Použiť server poštovej služby
+	Looking for your mail service's own servers…	Hľadajú sa vlastné servery vašej poštovej služby…
+	Trust it only if your mail service confirms its servers go by these names, or putting the name it gives in Server settings doesn't work.	Dôverujte mu, len ak vaša poštová služba potvrdí, že jej servery majú tieto názvy, alebo ak názov, ktorý uvádza, v nastaveniach servera nefunguje.
+	Checking the settings…	Kontrolujú sa nastavenia…
+	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Server neodpovedal podľa očakávania. Skontrolujte nastavenia alebo aj tak pokračujte: MailCraft sa bude ďalej pokúšať pripojiť.
+	Save anyway	Aj tak uložiť

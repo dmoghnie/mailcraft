@@ -222,6 +222,8 @@ impl Session {
                     self.remembered.insert(account);
                 }
             }
+            Event::ProviderServers { account, host, imap, pop, smtp } => self.found_provider_servers(account, host, imap, pop, smtp),
+            Event::AccountChecked { check, incoming, outgoing } => self.account_checked(check, incoming, outgoing),
             Event::Discovered { email, config, source, elsewhere } => {
                 let email = email.trim().to_ascii_lowercase();
                 match elsewhere {

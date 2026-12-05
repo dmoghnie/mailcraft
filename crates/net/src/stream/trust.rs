@@ -186,8 +186,8 @@ mod android;
 mod own;
 #[cfg(target_os = "android")]
 pub use android::{platform_is_ready, platform_ready};
-pub(crate) use own::Own;
 pub use own::Trusted;
+pub(crate) use own::{Own, names_host};
 
 #[cfg(test)]
 pub(crate) mod test_certs;

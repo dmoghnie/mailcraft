@@ -8,7 +8,7 @@ use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 
 use mailcraft_engine::model::job::{CompactReport, DataFileFacts};
-use mailcraft_engine::model::{AccountConfig, Event, Folder, FolderRole, Job, Op, SignInFailure, SyncStatus, sort_folders};
+use mailcraft_engine::model::{AccountConfig, Checked, Event, Folder, FolderRole, Job, Op, SignInFailure, SyncStatus, sort_folders};
 use mailcraft_engine::store::Store;
 use mailcraft_jmap::{Client, Error, State, SyncOptions};
 use mailcraft_ui_egui::Backend;
@@ -587,6 +587,15 @@ impl Backend for WebBackend {
             }
             // No autoconfiguration in the browser: the user gives the JMAP address.
             Job::Discover { email, .. } => emit(sh, Event::Discovered { email, config: None, source: String::new(), elsewhere: None }),
+            // Nor a mail service's servers (a browser's accounts are JMAP, which trust nothing by
+            // hand): none found.
+            Job::FindProviderServers { account, host, .. } => emit(sh, Event::ProviderServers { account, host, imap: None, pop: None, smtp: None }),
+            // The dialog connects after adding the account. A script asking to check first
+            // must be told this backend did not verify its credentials.
+            Job::CheckAccount { check, .. } => {
+                let incoming = Checked::Failed { at: mailcraft_engine::model::CheckedAt::Other, error: DESKTOP_CHECK.into(), certificate: None };
+                emit(sh, Event::AccountChecked { check, incoming, outgoing: Checked::Skipped })
+            }
             Job::SignIn { account } => {
                 status(sh, &account.id, SyncStatus::NeedsPassword { error: "signing in through Google or Microsoft needs the desktop app".into() })
             }

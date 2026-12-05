@@ -790,7 +790,7 @@
 	Existing data file (optional)	Mevcut veri dosyası (isteğe bağlı)
 	Mail from an old .pst or .mailcraft file comes in first	Önce eski bir .pst veya .mailcraft dosyasındaki postalar alınır
 	Open a data file	Bir veri dosyası aç
-	Bring in an Outlook data file (.pst) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	Bir Outlook veri dosyası (.pst) veya MailCraft veri dosyası (.mailcraft) getirin. Klasörleriyle birlikte kendi posta kutusu olarak açılır ve bu bilgisayarda tutulur.
+	Bring in an Outlook data file (.pst, .ost) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	Bir Outlook veri dosyası (.pst, .ost) veya MailCraft veri dosyası (.mailcraft) getirin. Klasörleriyle birlikte kendi posta kutusu olarak açılır ve bu bilgisayarda tutulur.
 	Move up	Yukarı taşı
 	Move down	Aşağı taşı
 	Updating…	Güncelleniyor…
@@ -2952,3 +2952,13 @@ count	occurrences	kez
 	Assistant	Asistan
 	Record	Kayıt
 	AI settings	Yapay zekâ ayarları
+	Use your mail service's server?	Posta hizmetinizin sunucusu kullanılsın mı?
+	Trust a certificate made out to other names?	Başka adlar için verilmiş bir sertifikaya güvenilsin mi?
+	The certificate {host} shows is made out to {names}, not to {host}. A mail service may run your domain's mail on servers of its own names, but someone between you and the server could show such a certificate too.	{host} sunucusunun gösterdiği sertifika {host} için değil, {names} için verilmiş. Bir posta hizmeti alan adınızın postasını kendi adlarını taşıyan sunucularda çalıştırabilir, ancak sizinle sunucu arasındaki biri de böyle bir sertifika gösterebilir.
+	Your mail service gives {servers} for this, which the certificate is made out to. MailCraft can use that instead, checked as usual: nothing needs trusting.	Posta hizmetiniz bunun için {servers} adresini veriyor ve sertifika bu ad için verilmiş. MailCraft bunun yerine onu her zamanki gibi denetleyerek kullanabilir: hiçbir şeye güvenmeniz gerekmez.
+	Use your mail service's server	Posta hizmetinin sunucusunu kullan
+	Looking for your mail service's own servers…	Posta hizmetinizin kendi sunucuları aranıyor…
+	Trust it only if your mail service confirms its servers go by these names, or putting the name it gives in Server settings doesn't work.	Yalnızca posta hizmetiniz sunucularının bu adları taşıdığını onaylarsa ya da verdiği adı sunucu ayarlarına yazmak işe yaramazsa güvenin.
+	Checking the settings…	Ayarlar denetleniyor…
+	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Bir sunucu beklendiği gibi yanıt vermedi. Ayarları denetleyin ya da yine de devam edin: MailCraft bağlanmayı denemeyi sürdürür.
+	Save anyway	Yine de kaydet

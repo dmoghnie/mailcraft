@@ -790,7 +790,7 @@
 	Existing data file (optional)	Archivo de datos existente (opcional)
 	Mail from an old .pst or .mailcraft file comes in first	El correo de un archivo .pst o .mailcraft antiguo se importa primero
 	Open a data file	Abrir un archivo de datos
-	Bring in an Outlook data file (.pst) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	Importe un archivo de datos de Outlook (.pst) o de MailCraft (.mailcraft). Se abre como un buzón propio, con sus carpetas, guardado en este equipo.
+	Bring in an Outlook data file (.pst, .ost) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer.	Importe un archivo de datos de Outlook (.pst, .ost) o de MailCraft (.mailcraft). Se abre como un buzón propio, con sus carpetas, guardado en este equipo.
 	Move up	Subir
 	Move down	Bajar
 	Updating…	Actualizando…
@@ -2952,3 +2952,13 @@ count	occurrences	repeticiones
 	Assistant	Asistente
 	Record	Registro
 	AI settings	Configuración de IA
+	Use your mail service's server?	¿Usar el servidor de tu servicio de correo?
+	Trust a certificate made out to other names?	¿Confiar en un certificado emitido para otros nombres?
+	The certificate {host} shows is made out to {names}, not to {host}. A mail service may run your domain's mail on servers of its own names, but someone between you and the server could show such a certificate too.	El certificado que muestra {host} está emitido para {names}, no para {host}. Un servicio de correo puede llevar el correo de tu dominio en servidores con sus propios nombres, pero alguien entre tú y el servidor también podría mostrar un certificado así.
+	Your mail service gives {servers} for this, which the certificate is made out to. MailCraft can use that instead, checked as usual: nothing needs trusting.	Tu servicio de correo indica {servers} para esto, y el certificado está emitido para ese nombre. MailCraft puede usarlo en su lugar, comprobado como siempre: no hace falta confiar en nada.
+	Use your mail service's server	Usar el servidor del servicio de correo
+	Looking for your mail service's own servers…	Buscando los servidores propios de tu servicio de correo…
+	Trust it only if your mail service confirms its servers go by these names, or putting the name it gives in Server settings doesn't work.	Confía en él solo si tu servicio de correo confirma que sus servidores usan estos nombres, o si poner el nombre que indica en la configuración del servidor no funciona.
+	Checking the settings…	Comprobando la configuración…
+	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Un servidor no respondió como se esperaba. Revise la configuración o continúe de todos modos: MailCraft seguirá intentando conectarse.
+	Save anyway	Guardar de todos modos

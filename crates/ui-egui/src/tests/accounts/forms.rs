@@ -461,7 +461,8 @@ fn every_kind_of_account_draws_its_rows_and_gives_its_params() {
     let outlook = get("outlook.com without Microsoft sign-in");
     assert!(outlook.texts.iter().any(|(t, _)| t.starts_with("Outlook.com, Hotmail and Live addresses only connect")), "{}", outlook.dump());
 
-    // What each asks for, and the params it gives.
+    // What each asks for, and the params it gives: one signed in to with a password is checked
+    // first (`account.check`, added with the same params once it passes), the rest added.
     let acts = |name: &str| get(name).acts.clone();
     let submitted = |name: &str| {
         let l = get(name);
@@ -553,7 +554,7 @@ fn every_kind_of_account_draws_its_rows_and_gives_its_params() {
     assert_eq!(
         submitted("ews"),
         (
-            "account.add".into(),
+            "account.check".into(),
             json!({"email": "ana@contoso.example", "name": "Zoe Park", "password": "pw", "username": "ana@contoso.example",
                 "ews": true, "userAgent": "bad\u{1}agent"})
         )
@@ -671,67 +672,25 @@ fn leaving_the_address_looks_again_when_nothing_was_found() {
     }
 }
 
-/// An IMAP, POP or JMAP account's sign-in is checked before it's added: while it is, the form
-/// says so and Connect waits; taken, the account is added with what was checked; refused, why
-/// (by server), with Add anyway. An answer for another address isn't taken for this one.
+/// Editing the address while a check runs must not add the edited address with the
+/// previous address's result.
 #[test]
-fn a_new_accounts_sign_in_is_checked_then_added() {
-    use mailcraft_engine::SignInCheck;
-    use mailcraft_engine::model::{SignInFailure, UntrustedCertificate};
-    let checking = |answer: Option<Option<SignInFailure>>, email: &str| {
-        let mut s = session();
-        s.sign_in_check = Some(SignInCheck { id: 1, email: email.into(), answer });
-        let mut d = add("zoe@example.org", false, |_| {});
-        if let Dialog::AddAccount(f) = &mut d {
-            f.checking = Some(f.params());
-        }
-        (s, d)
-    };
-    let form = |d: &Dialog| match d {
-        Dialog::AddAccount(f) => (f.checking.is_some(), f.check_failed),
-        _ => panic!("not the account dialog"),
-    };
-
-    // Connect asks for the check, and the form waits for it.
+fn a_check_adds_only_the_account_that_was_checked() {
+    let mut s = session();
     let mut d = add("zoe@example.org", false, |_| {});
-    let l = look(&session(), &mut d, Some("Connect"));
-    assert!(l.acts.iter().any(|a| a.starts_with("submit account.check ")), "{}", l.dump());
-    assert_eq!(form(&d), (true, false));
-
-    // Still checking: said, and Connect does nothing more. Another address's answer isn't this one's.
-    for (answer, email) in [(None, "zoe@example.org"), (Some(None), "ana@example.org")] {
-        let (s, mut d) = checking(answer, email);
-        let l = look(&s, &mut d, Some("Connect"));
-        assert!(l.has("Checking the sign-in…"), "{}", l.dump());
-        assert!(!l.acts.iter().any(|a| a.starts_with("submit ")), "{}", l.dump());
-    }
-
-    // Taken: added with the params checked.
-    let (s, mut d) = checking(Some(None), "Zoe@Example.org");
-    let Dialog::AddAccount(f) = &d else { panic!("not the account dialog") };
-    let checked = f.checking.clone().unwrap();
+    let l = look(&s, &mut d, Some("Connect"));
+    let params = l.acts.iter().find_map(|a| a.strip_prefix("submit account.check ")).expect("settings checked");
+    let params = serde_json::from_str(params).unwrap();
+    let check = s.run("account.check", &params).unwrap()["check"].as_u64().unwrap();
+    let Dialog::AddAccount(f) = &mut d else { panic!("not the account dialog") };
+    f.email = "ana@example.org".into();
+    s.apply(mailcraft_engine::model::Event::AccountChecked {
+        check,
+        incoming: mailcraft_engine::model::Checked::Ok,
+        outgoing: mailcraft_engine::model::Checked::Ok,
+    });
     let l = look(&s, &mut d, None);
-    assert_eq!(l.acts.iter().filter(|a| a.starts_with("submit account.add ")).count(), 1, "{}", l.dump());
-    assert!(l.acts.contains(&format!("submit account.add {checked}")), "{}", l.dump());
-    assert_eq!(form(&d), (false, false));
-
-    // Refused: why, by server, and the account can be added anyway.
-    let refused = SignInFailure { server: "mail.example.org".into(), outgoing: false, error: "wrong password".into(), certificate: None };
-    let (s, mut d) = checking(Some(Some(refused.clone())), "zoe@example.org");
-    let l = look(&s, &mut d, None);
-    assert!(l.has("Couldn't sign in to mail.example.org: wrong password") && l.has("Add anyway"), "{}", l.dump());
-    assert!(!l.acts.iter().any(|a| a.starts_with("submit ")), "not added: {}", l.dump());
-    assert_eq!(form(&d), (false, true));
-    let l = look(&s, &mut d, Some("Add anyway"));
-    assert!(l.acts.iter().any(|a| a.starts_with("submit account.add ")), "{}", l.dump());
-
-    // A certificate nobody vouches for: looked at once the account is added.
-    let shown = UntrustedCertificate { host: "mail.example.org".into(), fingerprint: "ab".into(), remote: true, ..Default::default() };
-    let (s, mut d) = checking(Some(Some(SignInFailure { certificate: Some(Box::new(shown)), ..refused })), "zoe@example.org");
-    let l = look(&s, &mut d, None);
-    let said =
-        "The certificate mail.example.org shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.";
-    assert!(l.has(said) && l.has("Add anyway"), "{}", l.dump());
+    assert!(l.acts.contains(&format!("submit account.add {params}")), "{}", l.dump());
 }
 
 /// Found settings say how their servers are signed in to (NTLM; an outgoing server without a
