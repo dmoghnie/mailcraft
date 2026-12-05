@@ -14,6 +14,7 @@ use super::*;
 use crate::session::ai::AiTask;
 use crate::{CmdError, Session};
 
+mod branches;
 mod pending;
 
 /// What a question of the assistant is recorded as being for.

@@ -34,6 +34,9 @@ pub(crate) struct AssistantUi {
     pub(crate) profile: Option<String>,
     /// The text box takes the keyboard next frame.
     pub(crate) focus: bool,
+    /// What the person said that the box holds to be changed and sent again: its chat, and its
+    /// turn there.
+    pub(crate) editing: Option<(String, usize)>,
     /// Delete all chats was pressed once: pressed again, they go.
     delete_all: bool,
     /// The answers' formatting, laid out.
@@ -68,6 +71,7 @@ impl AssistantUi {
     /// What was typed went to the chat: the box is empty again, and keeps the keyboard.
     pub(crate) fn sent(&mut self) {
         self.draft.clear();
+        self.editing = None;
         self.context.clear();
         self.focus = true;
     }

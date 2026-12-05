@@ -25,6 +25,17 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Ac
     if let Some(c) = chat.as_deref().and_then(|c| s.ai.assistant.chat(c)) {
         pending(ui, &t, &c.id, &c.pending, busy, acts);
     }
+    // Changing what was said: so it says, with Cancel.
+    let editing = st.assistant.editing.clone().filter(|(c, _)| chat.as_deref() == Some(c.as_str()));
+    if editing.is_some() {
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(tl!("Editing your message: the chat goes on from it again")).small().color(t.faint));
+            if ui.small_button(tl!("Cancel")).clicked() {
+                st.assistant.editing = None;
+                st.assistant.draft.clear();
+            }
+        });
+    }
     if !st.assistant.context.is_empty() {
         let mut off = None;
         ui.horizontal_wrapped(|ui| {
@@ -83,7 +94,10 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Ac
             if sending || queued {
                 let text = st.assistant.draft.trim().to_string();
                 let context = st.assistant.context.clone();
-                acts.push(said(st, &text, &context, queued));
+                acts.push(match &editing {
+                    Some((c, turn)) if !busy => Action::Run("assistant.edit", json!({"chat": c, "turn": turn, "text": text})),
+                    _ => said(st, &text, &context, queued),
+                });
             }
             if busy {
                 ui.label(RichText::new(tl!("Enter: at its next step · Alt+Enter: after its answer")).small().color(t.faint));

@@ -23,7 +23,7 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts
         ui.set_width(ui.available_width());
         for (i, turn) in chat.turns.iter().enumerate() {
             match turn.turn.role {
-                AiRole::User => said(ui, &t, &st.assistant, turn),
+                AiRole::User => said(ui, &t, &mut st.assistant, chat, (i, turn), acts),
                 AiRole::Assistant => answered(ui, &t, &mut st.assistant, chat, (i, turn), model, acts),
             }
         }
@@ -38,18 +38,33 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts
         if asking.is_none() && chat.can_ask_again() && ui.button(tl!("Try again")).clicked() {
             acts.push(Action::Run("assistant.retry", json!({"chat": chat.id})));
         }
+        // An answer that ended, asked for again: the one there kept as a version.
+        let ended = chat.turns.last().is_some_and(|t| t.turn.role == AiRole::Assistant && t.turn.calls.is_empty());
+        if asking.is_none() && ended && chat.error.is_none() && ui.small_button(tl!("Regenerate")).clicked() {
+            acts.push(Action::Run("assistant.regenerate", json!({"chat": chat.id})));
+        }
         decide_all(ui, &t, chat, acts);
         ui.add_space(8.0);
     });
 }
 
-/// What the person said, and what they pointed at; nothing for a turn that only takes back what
-/// the tools gave.
-fn said(ui: &mut Ui, t: &Tokens, a: &AssistantUi, turn: &ChatTurn) {
+/// What the person said, and what they pointed at, with Edit and its versions; nothing for a
+/// turn that only takes back what the tools gave.
+fn said(ui: &mut Ui, t: &Tokens, a: &mut AssistantUi, chat: &Chat, (i, turn): (usize, &ChatTurn), acts: &mut Vec<Action>) {
     if turn.turn.text.trim().is_empty() && turn.context.is_empty() {
         return;
     }
     ui.add_space(6.0);
+    ui.horizontal(|ui| {
+        versions(ui, t, chat, i, acts);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if !turn.turn.text.trim().is_empty() && ui.small_button(tl!("Edit")).clicked() {
+                a.editing = Some((chat.id.clone(), i));
+                a.draft.clone_from(&turn.turn.text);
+                a.focus = true;
+            }
+        });
+    });
     egui::Frame::new().fill(t.accent_soft).corner_radius(8).inner_margin(Margin::symmetric(10, 8)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         if !turn.context.is_empty() {
@@ -104,6 +119,7 @@ fn answered(
     acts: &mut Vec<Action>,
 ) {
     ui.add_space(6.0);
+    versions(ui, t, chat, i, acts);
     reasoning::finished(ui, t, chat, i, turn, model, acts);
     if !turn.turn.text.trim().is_empty() {
         markdown::show(ui, &mut a.markdown, ui.make_persistent_id(("assistant-answer", &chat.id, i)), &chat.id, &turn.turn.text, acts);
@@ -127,6 +143,22 @@ fn answered(
             }
         }
     }
+}
+
+/// ‹ k/n › where the chat has versions from turn `at` on, switching between them.
+fn versions(ui: &mut Ui, t: &Tokens, chat: &Chat, at: usize, acts: &mut Vec<Action>) {
+    let Some(f) = chat.forks.iter().find(|f| f.at == at) else { return };
+    let n = f.versions.len();
+    ui.horizontal(|ui| {
+        let to = |version: usize| Action::Run("assistant.branch", json!({"chat": chat.id, "at": at, "version": version}));
+        if widgets::tiny_icon_button(ui, Icon::ChevronLeft, "Previous version", t).clicked() && f.shown > 0 {
+            acts.push(to(f.shown.saturating_sub(1)));
+        }
+        ui.label(RichText::new(format!("{}/{n}", f.shown.saturating_add(1))).small().color(t.faint));
+        if widgets::tiny_icon_button(ui, Icon::ChevronRight, "Next version", t).clicked() && f.shown.saturating_add(1) < n {
+            acts.push(to(f.shown.saturating_add(1)));
+        }
+    });
 }
 
 /// Where the answer's facts came from, as it was kept: what it links that the chat had seen,

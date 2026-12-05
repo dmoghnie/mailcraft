@@ -551,7 +551,7 @@ impl MailApp {
             "compose.checkNames" => self.check_names(false),
             // Said in a chat with MailCraft's AI from its box: the box empty again (the chat is
             // shown, as `ran` shows it); no model it may ask, said.
-            "assistant.send" => match self.ran(id, &p) {
+            "assistant.send" | "assistant.edit" => match self.ran(id, &p) {
                 Ok(_) => self.ui.assistant.sent(),
                 Err(mailcraft_engine::CmdError::Disabled(m)) => self.session.notice(m, true),
                 Err(_) => {}

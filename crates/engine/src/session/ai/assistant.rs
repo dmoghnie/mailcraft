@@ -100,6 +100,33 @@ pub struct Chat {
     /// in before its next step, what's queued is said once it has answered.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub pending: Vec<Pending>,
+    /// Where an edit, or Regenerate, gave it other versions from a turn on: the others kept, to
+    /// switch back to. Only the version shown is sent to its model.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub forks: Vec<Fork>,
+}
+
+/// A chat's versions from turn `at` on.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Fork {
+    pub at: usize,
+    /// Each version, in the order made; the one shown is empty here: it is the chat's own turns.
+    pub versions: Vec<Tail>,
+    pub shown: usize,
+}
+
+/// A version of a chat from a turn on: its turns, the tools they ran, and its own versions
+/// further on.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Tail {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub turns: Vec<ChatTurn>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub runs: Vec<ToolRun>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub forks: Vec<Fork>,
 }
 
 /// Something the person said while the chat's model answered, not yet in the chat.

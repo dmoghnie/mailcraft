@@ -7,6 +7,8 @@ use super::*;
 use mailcraft_engine::AboutKind;
 use mailcraft_engine::model::{AiAnswer, AiDone, AiToolCall};
 
+mod versions;
+
 /// The sample app with a model on this computer that the sample account's mail may go to.
 fn ready(name: &str) -> (MailApp, egui::Context) {
     let (mut a, _) = app(name);

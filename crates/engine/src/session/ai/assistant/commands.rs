@@ -51,6 +51,25 @@ fn chats() -> Vec<CommandSpec> {
         CommandSpec::new("assistant.send", "Say something to MailCraft's AI", WHERE, send).params(
             r#"{"chat"?: string (none: a new chat), "text": string, "context"?: [{"kind": "message", "id": string} | {"kind": "quote", "id": string, "text": string (the part selected)} | {"kind": "folder", "account": string, "folder": string}], "profile"?: string (the model the chat asks from now on; "": the one chat work goes to), "skill"?: string (a new chat begun with this skill: its instructions, its tools and its model; "text" may then be empty), "queue"?: bool (said while it answers: true keeps it for after the answer; else it goes in before its next step)}"#,
         ),
+        CommandSpec::new("assistant.edit", "Change what you said to MailCraft's AI and send it again", WHERE, |s, v| {
+            let chat = p::req_str(v, "chat")?.to_string();
+            let text = p::req_str(v, "text")?.to_string();
+            s.assistant_edit(&chat, at(v, "turn")?, &text)?;
+            Ok(json!({"chat": chat}))
+        })
+        .params(r#"{"chat": string, "turn": number (the index in the chat's "turns" of what you said), "text": string} (the chat from there on is kept as a version, switched back to with assistant.branch)"#),
+        CommandSpec::new("assistant.regenerate", "Ask MailCraft's AI for its last answer again", WHERE, |s, v| {
+            let chat = p::req_str(v, "chat")?.to_string();
+            s.assistant_regenerate(&chat)?;
+            Ok(json!({"chat": chat}))
+        })
+        .params(r#"{"chat": string} (the answer there now is kept as a version)"#),
+        CommandSpec::new("assistant.branch", "Show another version of a chat with MailCraft's AI", WHERE, |s, v| {
+            let chat = p::req_str(v, "chat")?.to_string();
+            s.assistant_branch(&chat, at(v, "at")?, at(v, "version")?)?;
+            Ok(json!({"chat": chat}))
+        })
+        .params(r#"{"chat": string, "at": number (the turn its "forks" entry is at), "version": number (from 0, in the order made)}"#),
         CommandSpec::new("assistant.unqueue", "Take back what waits to be said to MailCraft's AI", WHERE, |s, v| {
             let chat = p::req_str(v, "chat")?.to_string();
             let taken = s.assistant_unqueue(&chat, index(v)?)?;
@@ -132,7 +151,12 @@ fn open(s: &mut Session, v: &Value) -> CmdResult {
 
 /// Which of a chat's pending things a command is for.
 fn index(v: &Value) -> Result<usize, CmdError> {
-    p::u64(v, "index").and_then(|i| usize::try_from(i).ok()).ok_or_else(|| CmdError::Params("`index` (a number from 0) is required".into()))
+    at(v, "index")
+}
+
+/// The place in a chat `key` names: a number from 0.
+fn at(v: &Value, key: &str) -> Result<usize, CmdError> {
+    p::u64(v, key).and_then(|i| usize::try_from(i).ok()).ok_or_else(|| CmdError::Params(format!("`{key}` (a number from 0) is required")))
 }
 
 fn send(s: &mut Session, v: &Value) -> CmdResult {
