@@ -84,7 +84,7 @@ fn mail_item(ui: &mut Ui, s: &Session, t: Tokens, id: &'static str, acts: &mut V
             });
         }
         // MailCraft's AI: its pane, and the digest.
-        "assistant.pane" | "mail.digest" => super::home::button(ui, s, t, id, None, acts),
+        "ui.aiSettings" | "assistant.pane" | "mail.digest" => super::home::button(ui, s, t, id, None, acts),
         "mail.archive" => {
             if widgets::tool_button(ui, Icon::Archive, "Archive", &t, enabled(s, "mail.archive")).on_hover_text(tl!("Archive (Backspace)")).clicked()
             {

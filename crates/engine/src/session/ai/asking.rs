@@ -73,6 +73,8 @@ struct Waiting {
 /// MailCraft's AI as it runs.
 #[derive(Default)]
 pub struct AiState {
+    /// Settings navigation requested by a command, including a script's, consumed by the window.
+    pub settings_requested: Option<super::AiSection>,
     next: u64,
     waiting: HashMap<u64, Waiting>,
     /// Each profile's last test, by its id.
@@ -415,7 +417,7 @@ impl Session {
     }
 }
 
-/// The host (and port) of a server's address, as the record and File › Options › AI name it.
+/// The host (and port) of a server's address, as the record and AI settings name it.
 pub fn server_of(url: &str) -> String {
     let rest = url.trim().split_once("://").map_or(url.trim(), |(_, r)| r);
     rest.split(['/', '?', '#']).next().unwrap_or_default().rsplit('@').next().unwrap_or_default().to_ascii_lowercase()

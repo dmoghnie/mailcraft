@@ -47,6 +47,27 @@ impl Section {
     }
 }
 
+pub use mailcraft_engine::AiSection;
+
+fn ai_cards(section: AiSection) -> &'static [Card] {
+    match section {
+        AiSection::Models => &[|s, st, ui, acts| ai::models(s, &st.tokens, ui, acts)],
+        AiSection::Tasks => &[|s, st, ui, acts| ai::tasks(s, &st.tokens, ui, acts)],
+        AiSection::Accounts => &[|s, st, ui, acts| ai::accounts(s, &st.tokens, ui, acts)],
+        AiSection::Spending => &[|s, st, ui, acts| ai::budgets(s, &st.tokens, ui, acts)],
+        AiSection::Assistant => &[
+            |s, st, ui, acts| ai::assistant(s, &st.tokens, ui, acts),
+            |s, st, ui, acts| ai::skills(s, &st.tokens, ui, acts),
+            |s, st, ui, acts| ai::scripts(s, &st.tokens, ui, acts),
+            |s, st, ui, acts| ai::servers(s, &st.tokens, ui, acts),
+        ],
+        AiSection::Automations => {
+            &[|s, st, ui, acts| ai::arriving(s, &st.tokens, ui, acts), |s, st, ui, acts| automations::automations(s, &st.tokens, ui, acts)]
+        }
+        AiSection::Record => &[|s, st, ui, _| ai::record(s, &st.tokens, ui)],
+    }
+}
+
 /// A card of Options.
 type Card = fn(&Session, &UiState, &mut Ui, &mut Vec<Action>);
 
@@ -69,15 +90,13 @@ fn cards(section: Section) -> &'static [Card] {
             |s, st, ui, acts| safety::senders(s, &st.tokens, ui, acts),
             |s, st, ui, acts| safety::privacy(s, &st.tokens, ui, acts),
         ],
-        Section::Ai => &[
-            |s, st, ui, acts| ai::models(s, &st.tokens, ui, acts),
-            |s, st, ui, acts| ai::accounts(s, &st.tokens, ui, acts),
-            |s, st, ui, acts| ai::skills(s, &st.tokens, ui, acts),
-            |s, st, ui, acts| ai::scripts(s, &st.tokens, ui, acts),
-            |s, st, ui, acts| automations::automations(s, &st.tokens, ui, acts),
-            |s, st, ui, acts| ai::servers(s, &st.tokens, ui, acts),
-            |s, st, ui, _| ai::record(s, &st.tokens, ui),
-        ],
+        Section::Ai => &[|_, st, ui, acts| {
+            setting(ui, &st.tokens, true, tl!("AI"), None, |ui| {
+                if ui.link(tl!("AI settings")).clicked() {
+                    acts.push(Action::Run("ui.aiSettings", json!({})));
+                }
+            });
+        }],
         Section::Agents => &[|s, st, ui, acts| agents::agents(s, &st.tokens, ui, acts)],
     }
 }
@@ -96,9 +115,14 @@ fn found_id() -> egui::Id {
     egui::Id::unique("options-found")
 }
 
-pub(super) fn options(s: &Session, st: &UiState, ui: &mut Ui, section: Section, find: &mut String, acts: &mut Vec<Action>) {
+pub(super) fn options(s: &Session, st: &UiState, ui: &mut Ui, b: &mut Backstage, acts: &mut Vec<Action>) {
     let t = st.tokens;
-    heading(ui, &t, if find.trim().is_empty() { section.label() } else { "Options" });
+    let (section, title, current) = match b.page {
+        Page::Ai(section) => (section.label(), "AI settings", ai_cards(section)),
+        _ => (b.section.label(), "Options", cards(b.section)),
+    };
+    let find = &mut b.find;
+    heading(ui, &t, if find.trim().is_empty() { section } else { title });
     ui.set_max_width(ui.available_width().min(760.0));
     // A setting found by its name or what it does, in any section.
     ui.add(crate::widgets::line_edit(find).hint_text(tl!("Find a setting")).desired_width(320.0));
@@ -106,7 +130,7 @@ pub(super) fn options(s: &Session, st: &UiState, ui: &mut Ui, section: Section, 
     let query = find.trim().to_lowercase();
     ui.data_mut(|d| d.insert_temp(find_id(), query.clone()));
     if query.is_empty() {
-        for card in cards(section) {
+        for card in current {
             card(s, st, ui, acts);
         }
         return;
@@ -114,7 +138,10 @@ pub(super) fn options(s: &Session, st: &UiState, ui: &mut Ui, section: Section, 
     // Searching: each card that has a setting found, with only those settings (counted in a pass
     // that draws nothing first).
     let mut any = false;
-    for card in Section::ALL.iter().flat_map(|s| cards(*s)) {
+    let is_ai = matches!(b.page, Page::Ai(_));
+    let file_cards = Section::ALL.into_iter().filter(|_| !is_ai).flat_map(cards);
+    let assistant_cards = AiSection::ALL.into_iter().filter(|_| is_ai).flat_map(ai_cards);
+    for card in file_cards.chain(assistant_cards) {
         ui.data_mut(|d| d.insert_temp(found_id(), 0usize));
         ui.scope_builder(egui::UiBuilder::new().invisible().sizing_pass(), |ui| card(s, st, ui, &mut Vec::new()));
         if ui.data(|d| d.get_temp::<usize>(found_id())).unwrap_or(0) > 0 {

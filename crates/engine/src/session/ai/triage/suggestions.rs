@@ -296,7 +296,7 @@ const IDS_DOC: &str = r#"{"ids"?: [string] (the messages' keys; none: every sugg
 
 pub(crate) fn commands() -> Vec<CommandSpec> {
     vec![
-        CommandSpec::new("ai.triage", "Suggest how to sort arriving mail", "File › Options › AI", |s, v| {
+        CommandSpec::new("ai.triage", "Suggest how to sort arriving mail", "AI settings", |s, v| {
             let on = p::bool(v, "on").unwrap_or(!s.prefs.ai.triage);
             s.prefs.ai.triage = on;
             if !on {

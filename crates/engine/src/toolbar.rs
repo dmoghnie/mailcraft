@@ -44,6 +44,7 @@ const MAIL: &[ToolbarItem] = &[
     on("mail.pin", "Pin", "Tags"),
     on("mail.snooze", "Snooze", "Tags"),
     on("list.filter", "Filter", "Find"),
+    on("ui.aiSettings", "AI settings", "AI"),
     on("assistant.pane", "Ask AI", "AI"),
     on("mail.digest", "Digest", "AI"),
     off("mail.markAllRead", "Mark all as read", "Tags"),

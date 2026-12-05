@@ -1,4 +1,4 @@
-//! Triage in the window: turned on in File › Options › AI; what MailCraft's AI suggests for an
+//! Triage in the window: turned on in AI settings; what MailCraft's AI suggests for an
 //! arriving message shown on a bar above it, applied or dismissed there; and everything it
 //! suggests looked over in a dialog, from the bar or from Options.
 
@@ -26,8 +26,7 @@ fn suggestions_are_shown_above_the_message_and_applied_or_dismissed() {
     ctx.enable_accesskit();
     a.run("ai.allow", json!({"account": "sample", "reach": "local"}));
     a.run("ai.saveProfile", json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
-    a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
-    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
+    a.run("ui.aiSettings", json!({"section": "automations"}));
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }
@@ -80,8 +79,7 @@ fn suggestions_are_shown_above_the_message_and_applied_or_dismissed() {
 
     // From Options too, with how many wait.
     a.ui.dialog = None;
-    a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
-    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
+    a.run("ui.aiSettings", json!({"section": "automations"}));
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }
@@ -92,7 +90,7 @@ fn suggestions_are_shown_above_the_message_and_applied_or_dismissed() {
 
 const PRIZE: &[u8] = b"From: Prize Desk <winner@prizes.example>\r\nTo: riley@studio.example\r\nSubject: You won a prize: claim it today\r\nMessage-ID: <prize-1@prizes.example>\r\n\r\nClaim your prize now.\r\n";
 
-/// The spam check from File › Options › AI: begun, paused and gone on with on its row; every
+/// The spam check from AI settings: begun, paused and gone on with on its row; every
 /// question answered, the newest message (the prize) taken for spam; reviewed in its dialog and
 /// moved to Junk from there.
 #[test]
@@ -105,8 +103,7 @@ fn the_spam_check_runs_from_options_and_what_it_found_goes_to_junk_from_its_dial
     a.run("ai.allow", json!({"account": "sample", "reach": "local"}));
     a.run("ai.saveProfile", json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
     let prize = arrive(&mut a, 9990, PRIZE);
-    a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
-    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
+    a.run("ui.aiSettings", json!({"section": "automations"}));
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }

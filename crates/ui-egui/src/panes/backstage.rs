@@ -34,9 +34,10 @@ pub enum Page {
     Open,
     Options,
     About,
+    Ai(AiSection),
 }
 
-pub use options::Section;
+pub use options::{AiSection, Section};
 
 #[derive(Clone, Debug)]
 pub struct Backstage {
@@ -136,6 +137,15 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
             }
             // Its groups apart by a line (by space alone, they ran together).
             rail_divider(ui, &t);
+            if let Page::Ai(current) = b.page {
+                for section in AiSection::ALL {
+                    if rail_sub_item(ui, &t, section.label(), section == current && b.find.trim().is_empty()).clicked() {
+                        b.page = Page::Ai(section);
+                        b.find.clear();
+                    }
+                }
+                return;
+            }
             for (page, icon, label) in [(Page::Info, Icon::Info, "Info"), (Page::Open, Icon::Folder, "Open & Export")] {
                 if rail_item(ui, &t, icon, label, b.page == page).clicked() {
                     b.page = page;
@@ -185,27 +195,36 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
         });
     });
     egui::CentralPanel::default().frame(egui::Frame::new().fill(t.bg)).show(ui, |ui| {
-        egui::ScrollArea::vertical().auto_shrink(false).id_salt("backstage").show(ui, |ui| {
-            egui::Frame::new().inner_margin(Margin { left: 36, right: 36, top: 24, bottom: 32 }).show(ui, |ui| {
-                // At most this wide, and never wider than the window (`set_max_width` alone widens
-                // the page past a narrow window's edge, where it was cut off rather than wrapped).
-                ui.set_max_width(ui.available_width().min(820.0));
+        egui::ScrollArea::vertical()
+            .auto_shrink(false)
+            .id_salt((
+                "backstage",
                 match b.page {
-                    Page::Info => info(s, &t, (st.has_files, &st.agents), ui, &mut b, acts),
-                    Page::Open => open(s, &t, ui, &mut b, acts),
-                    Page::Options => options(s, st, ui, b.section, &mut b.find, acts),
-                    Page::About => {
-                        // The organisation's logo (issue #245), made a texture once.
-                        if st.org_logo_tex.is_none()
-                            && let Some(img) = &st.org_logo
-                        {
-                            st.org_logo_tex = Some(ui.ctx().load_texture("organisation-logo", img.clone(), egui::TextureOptions::LINEAR));
+                    Page::Ai(section) => section.label(),
+                    _ => "file",
+                },
+            ))
+            .show(ui, |ui| {
+                egui::Frame::new().inner_margin(Margin { left: 36, right: 36, top: 24, bottom: 32 }).show(ui, |ui| {
+                    // At most this wide, and never wider than the window (`set_max_width` alone widens
+                    // the page past a narrow window's edge, where it was cut off rather than wrapped).
+                    ui.set_max_width(ui.available_width().min(820.0));
+                    match b.page {
+                        Page::Info => info(s, &t, (st.has_files, &st.agents), ui, &mut b, acts),
+                        Page::Open => open(s, &t, ui, &mut b, acts),
+                        Page::Options | Page::Ai(_) => options(s, st, ui, &mut b, acts),
+                        Page::About => {
+                            // The organisation's logo (issue #245), made a texture once.
+                            if st.org_logo_tex.is_none()
+                                && let Some(img) = &st.org_logo
+                            {
+                                st.org_logo_tex = Some(ui.ctx().load_texture("organisation-logo", img.clone(), egui::TextureOptions::LINEAR));
+                            }
+                            about(s, &t, (&st.update, st.update_failed.as_deref(), st.org_logo_tex.as_ref()), ui, acts)
                         }
-                        about(s, &t, (&st.update, st.update_failed.as_deref(), st.org_logo_tex.as_ref()), ui, acts)
                     }
-                }
+                });
             });
-        });
     });
     if !close {
         st.backstage = Some(b);
@@ -231,6 +250,7 @@ fn rail_width(ui: &Ui, t: &Tokens) -> f32 {
         .iter()
         .copied()
         .chain(options::Section::ALL.iter().map(|s| s.label()))
+        .chain(AiSection::ALL.into_iter().map(AiSection::label))
         .map(|l| ui.painter().layout_no_wrap(tl!(l).to_string(), theme::semibold(crate::sizes::BODY), t.text).size().x)
         .fold(0.0, f32::max);
     let most = (ui.available_width() - PAGE_LEAST).clamp(RAIL_LEAST, RAIL_MOST);

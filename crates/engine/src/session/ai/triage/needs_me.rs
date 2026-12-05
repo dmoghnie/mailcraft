@@ -172,7 +172,7 @@ fn said(text: &str) -> Option<bool> {
 
 pub(crate) fn commands() -> Vec<CommandSpec> {
     vec![
-        CommandSpec::new("ai.needsMe", "Mark mail that needs me", "File › Options › AI", |s, v| {
+        CommandSpec::new("ai.needsMe", "Mark mail that needs me", "AI settings", |s, v| {
             let on = p::bool(v, "on").unwrap_or(!s.prefs.ai.needs_me);
             s.prefs.ai.needs_me = on;
             if !on {

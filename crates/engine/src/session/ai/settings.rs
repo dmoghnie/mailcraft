@@ -8,6 +8,34 @@ use std::net::IpAddr;
 use mailcraft_model::{AiEffort, AiEndpoint};
 use serde::{Deserialize, Serialize};
 
+/// Sections on the standalone AI settings rail.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AiSection {
+    Models,
+    Tasks,
+    Accounts,
+    Spending,
+    Assistant,
+    Automations,
+    Record,
+}
+
+impl AiSection {
+    pub const ALL: [Self; 7] = [Self::Models, Self::Tasks, Self::Accounts, Self::Spending, Self::Assistant, Self::Automations, Self::Record];
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Models => "Models",
+            Self::Tasks => "Tasks",
+            Self::Accounts => "Accounts",
+            Self::Spending => "Spending",
+            Self::Assistant => "Assistant",
+            Self::Automations => "Automations",
+            Self::Record => "Record",
+        }
+    }
+}
+
 /// A kind of work a profile does; each AI feature names the one it needs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -257,11 +285,11 @@ impl AiPrefs {
     /// none is.
     pub fn route(&self, task: AiTask, account: Option<&str>, spent: &super::budget::Spent) -> Result<&AiProfile, String> {
         if self.reach(account).is_none() {
-            return Err("MailCraft's AI is off for this account: File › Options › AI lets its mail go to a model".into());
+            return Err("MailCraft's AI is off for this account: choose a model access level in AI settings › Accounts".into());
         }
         let chosen = |task| self.uses.get(&task).and_then(|id| self.profile(id));
         if task == AiTask::Meaning {
-            let Some(p) = chosen(task) else { return Err("no model is chosen for search by meaning: File › Options › AI".into()) };
+            let Some(p) = chosen(task) else { return Err("no model is chosen for search by meaning: AI settings".into()) };
             return match spent.get(&p.id) {
                 Some(used) => Err(format!("{} has used its {used}", p.name)),
                 None if self.allows(p, account) => Ok(p),
@@ -273,7 +301,7 @@ impl AiPrefs {
         let embeds = self.uses.get(&AiTask::Meaning);
         let first_model = || self.profiles.iter().find(|p| Some(&p.id) != embeds).or_else(|| self.profiles.first());
         let first = chosen(task).or_else(|| (task == AiTask::Vision).then(|| chosen(AiTask::Chat)).flatten()).or_else(first_model);
-        let Some(first) = first else { return Err("no model is set up: add one in File › Options › AI".into()) };
+        let Some(first) = first else { return Err("no model is set up: add one in AI settings".into()) };
         self.allowed_from(first, account, spent).ok_or_else(|| {
             if let Some(used) = spent.get(&first.id) {
                 format!("{} has used its {used}, and no model it falls back to may have this mail", first.name)

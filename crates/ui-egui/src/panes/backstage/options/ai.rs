@@ -36,12 +36,31 @@ pub(super) fn models(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action
                 acts.push(Action::Dialog(Dialog::AiModel(Box::default())));
             }
         });
-        // With one model, it does every kind of work; search by meaning's is chosen still (it's
-        // none, unless one is).
-        if !ai.profiles.is_empty() {
-            uses(s, t, ui, ai.profiles.len() > 1, acts);
+    });
+}
+
+pub(super) fn tasks(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    card(ui, t, tl!("Tasks"), None, |ui| {
+        if s.prefs.ai.profiles.is_empty() {
+            add_model(ui, acts);
+        } else {
+            uses(s, t, ui, s.prefs.ai.profiles.len() > 1, acts);
         }
-        if !ai.profiles.is_empty() {
+    });
+}
+
+fn add_model(ui: &mut Ui, acts: &mut Vec<Action>) {
+    if ui.link(tl!("Add a model")).clicked() {
+        acts.push(Action::Run("ui.aiSettings", json!({"section":"models"})));
+    }
+}
+
+pub(super) fn arriving(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let ai = &s.prefs.ai;
+    card(ui, t, tl!("Inbox"), None, |ui| {
+        if ai.profiles.is_empty() {
+            add_model(ui, acts);
+        } else {
             let needs_me = Switch {
                 label: tl!("Mark mail that needs me"),
                 about: Some(tl!(
@@ -63,6 +82,14 @@ pub(super) fn models(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action
             suggestions_waiting(s, t, ui, acts);
             super::spam_check::row(s, t, ui, acts);
             digest_when(t, ui, ai.digest, acts);
+        }
+    });
+}
+
+pub(super) fn assistant(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let ai = &s.prefs.ai;
+    card(ui, t, tl!("Chats"), None, |ui| {
+        if !ai.profiles.is_empty() {
             style(s, t, ui, acts);
         }
         keep_chats(t, ui, ai.chats_days, acts);
@@ -183,6 +210,41 @@ fn spending(s: &Session, p: &AiProfile) -> Vec<String> {
     lines
 }
 
+pub(super) fn budgets(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    card(ui, t, tl!("Spending"), None, |ui| {
+        if s.prefs.ai.profiles.is_empty() {
+            add_model(ui, acts);
+        }
+        for (i, p) in s.prefs.ai.profiles.iter().enumerate() {
+            let mut lines = Vec::new();
+            let used = s.ai_used(&p.id);
+            match p.budget {
+                Some(b) if s.ai_over_budget(p) => {
+                    lines.push(tf!("It has used its {budget} tokens this month: questions go to the model it falls back to", budget = b))
+                }
+                Some(b) => lines.push(tf!("{used} of {budget} tokens used this month", used = used, budget = b)),
+                None => lines.push(tf!("{used} tokens used this month", used = used)),
+            }
+            if let Some(b) = p.daily {
+                let today = s.ai_used_today(&p.id);
+                lines.push(if today >= b {
+                    tf!("It has used its {budget} tokens for today: questions go to the model it falls back to", budget = b)
+                } else {
+                    tf!("{used} of {budget} tokens used today", used = today, budget = b)
+                });
+            }
+            if p.prices.is_some() {
+                lines.extend(spending(s, p));
+            }
+            setting(ui, t, i == 0, &p.name, Some(&lines.join("\n")), |ui| {
+                if button(ui, &p.name, tl!("Change…"), true).clicked() {
+                    acts.push(Action::Dialog(Dialog::AiModel(Box::new(AiModelForm::of(p)))));
+                }
+            });
+        }
+    });
+}
+
 /// A model: its name; what it is and where; its key and its last test; and what can be done.
 fn profile(s: &Session, t: &Tokens, ui: &mut Ui, p: &AiProfile, acts: &mut Vec<Action>) {
     let mut lines = vec![tf!("{model} at {server}", model = p.endpoint.model, server = mailcraft_engine::ai_server(&p.endpoint.url))];
@@ -191,26 +253,6 @@ fn profile(s: &Session, t: &Tokens, ui: &mut Ui, p: &AiProfile, acts: &mut Vec<A
     } else {
         tl!("At a cloud provider: mail you let go to it leaves this computer").to_string()
     });
-    let used = s.ai_used(&p.id);
-    match p.budget {
-        Some(b) if s.ai_over_budget(p) => {
-            lines.push(tf!("It has used its {budget} tokens this month: questions go to the model it falls back to", budget = b))
-        }
-        Some(b) => lines.push(tf!("{used} of {budget} tokens used this month", used = used, budget = b)),
-        None if used > 0 => lines.push(tf!("{used} tokens used this month", used = used)),
-        None => {}
-    }
-    if let Some(b) = p.daily {
-        let today = s.ai_used_today(&p.id);
-        lines.push(if today >= b {
-            tf!("It has used its {budget} tokens for today: questions go to the model it falls back to", budget = b)
-        } else {
-            tf!("{used} of {budget} tokens used today", used = today, budget = b)
-        });
-    }
-    if p.prices.is_some() {
-        lines.extend(spending(s, p));
-    }
     if let Some(e) = s.ai.key_errors.get(&p.id) {
         lines.push(tf!("Its key couldn't be kept: {error}", error = e));
     } else if p.has_key {
@@ -460,7 +502,11 @@ fn meaning_about(s: &Session) -> String {
 /// How far each account's mail may go: to no model, to those on this computer or its network,
 /// or to any.
 pub(super) fn accounts(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
-    if s.prefs.ai.profiles.is_empty() || s.accounts.is_empty() {
+    if s.prefs.ai.profiles.is_empty() {
+        add_model(ui, acts);
+        return;
+    }
+    if s.accounts.is_empty() {
         return;
     }
     let about = tl!("Off: no question asked holds its mail. Local models: only those on this computer or its network are asked");
@@ -505,9 +551,6 @@ fn draft_replies(s: &Session, ui: &mut Ui, id: &str, allowed: bool, acts: &mut V
 /// What went where: the newest questions, by when, what for, to which model, whose mail and how
 /// much. What they said is never kept.
 pub(super) fn record(s: &Session, t: &Tokens, ui: &mut Ui) {
-    if s.prefs.ai.profiles.is_empty() && s.ai.log.is_empty() {
-        return;
-    }
     let about = tl!("The newest questions MailCraft's AI asked: when, what for, which model, whose mail and how much. What they said isn't kept");
     card(ui, t, tl!("What was sent"), Some(about), |ui| {
         if s.ai.log.is_empty() {

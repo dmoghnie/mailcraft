@@ -206,7 +206,7 @@ impl Session {
         Ok(())
     }
 
-    /// The chats older than the person keeps them (File › Options › AI), deleted, but one its
+    /// The chats older than the person keeps them (AI settings), deleted, but one its
     /// model is answering: looked for once an hour at most, or at once when `now`. How many went.
     pub(crate) fn assistant_expire(&mut self, now: bool) -> usize {
         let days = self.prefs.ai.chats_days;

@@ -83,7 +83,10 @@ impl Session {
         for item in items {
             let account = item.account().ok_or_else(|| CmdError::Params("not a message".into()))?;
             if !self.prefs.ai.allows(profile, Some(&account)) {
-                return Err(CmdError::Disabled(format!("this account's mail doesn't go to {}: File › Options › AI says where it may", profile.name)));
+                return Err(CmdError::Disabled(format!(
+                    "this account's mail doesn't go to {}: choose which models may see its mail in AI settings › Accounts",
+                    profile.name
+                )));
             }
             parts.push(self.context_part(item)?);
             if !accounts.contains(&account) {
@@ -179,7 +182,7 @@ impl Session {
         }
         if size(&turns) > room {
             return Err(CmdError::Failed(format!(
-                "this is more than {} takes in at once ({context} tokens): point at less, or set its context higher in File › Options › AI",
+                "this is more than {} takes in at once ({context} tokens): point at less, or set its context higher in AI settings",
                 profile.name
             )));
         }

@@ -1,5 +1,5 @@
 //! Needs me in the window: mail arriving read by the model for quick decisions once it's turned
-//! on in File › Options › AI, a tag on its row (and in its name, to a screen reader), taken off
+//! on in AI settings, a tag on its row (and in its name, to a screen reader), taken off
 //! from the row's menu.
 
 use super::*;
@@ -21,9 +21,8 @@ fn mail_that_needs_me_is_tagged_on_its_row() {
     ctx.enable_accesskit();
     a.run("ai.allow", json!({"account": "sample", "reach": "local"}));
     a.run("ai.saveProfile", json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
-    // Turned on from File › Options › AI.
-    a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
-    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
+    // Turned on from AI settings.
+    a.run("ui.aiSettings", json!({"section": "automations"}));
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }

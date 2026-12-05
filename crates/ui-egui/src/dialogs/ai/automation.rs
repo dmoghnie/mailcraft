@@ -1,4 +1,4 @@
-//! Add or change an automation of MailCraft's AI (File › Options › AI): its name, the job in
+//! Add or change an automation of MailCraft's AI (AI settings): its name, the job in
 //! the person's words, and when it runs, each day at a time on the days chosen, or as mail a
 //! search matches arrives in an Inbox. Saved through `automation.save`, which checks it.
 

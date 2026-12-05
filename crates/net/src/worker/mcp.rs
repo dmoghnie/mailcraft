@@ -171,7 +171,7 @@ impl Slot {
     /// a new one when it ran out, kept again, as the refresh token turns over.
     fn signed_in(&mut self, how: &mailcraft_model::McpOAuth, text: &str, key: Option<&str>, creds: &dyn Credentials) -> crate::Result<String> {
         let kept = crate::mcp::Kept::read(text)
-            .ok_or_else(|| crate::NetError::Auth("this server's sign-in isn't kept: sign in again in File › Options › AI".into()))?;
+            .ok_or_else(|| crate::NetError::Auth("this server's sign-in isn't kept: sign in again in AI settings".into()))?;
         let (token, now) = crate::mcp::token(how, &kept)?;
         self.until = Some(now.as_ref().map_or(kept.expires, |k| k.expires));
         if let (Some(now), Some(name)) = (now, key)

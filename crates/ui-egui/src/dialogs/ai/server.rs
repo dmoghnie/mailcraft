@@ -1,4 +1,4 @@
-//! Add or change an MCP server MailCraft's AI may use (File › Options › AI): a program
+//! Add or change an MCP server MailCraft's AI may use (AI settings): a program
 //! MailCraft starts, or a server on the web; its name, and its key, which goes to the keychain.
 
 use mailcraft_engine::McpServer;

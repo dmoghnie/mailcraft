@@ -305,7 +305,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             }
             Ok(shown(s))
         }),
-        CommandSpec::new("ai.digestWhen", "Choose when the digest is made", "File › Options › AI", |s, v| {
+        CommandSpec::new("ai.digestWhen", "Choose when the digest is made", "AI settings", |s, v| {
             let when = DigestWhen::from_code(p::req_str(v, "when")?)
                 .ok_or_else(|| CmdError::Params("`when` is off, mornings or morningsAndEvenings".into()))?;
             let language = p::str(v, "language").filter(|l| l.len() <= 16 && l.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'));

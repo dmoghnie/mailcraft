@@ -525,10 +525,9 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 - **Impact:** A chat with MailCraft's AI keeps what the model was given and said, which can be
   mail, contacts' details and summaries, in a file in the data folder (`assistant-<id>.json`),
-  not encrypted. A chat stays when its account's mail is later kept from models (**File ›
-  Options › AI**), until it's deleted.
+  not encrypted. A chat stays when its account's mail is later kept from models (**AI settings › Accounts**), until it's deleted.
 - **Workaround:** Delete chats one by one or all at once in the assistant's pane, or choose
-  **Keep chats** in **File › Options › AI** to delete chats older than 7, 30, 90 or 365 days.
+  **Keep chats** in **AI settings › Assistant** to delete chats older than 7, 30, 90 or 365 days.
   Removing an account deletes the chats that hold its mail.
 - **Cause:** Chats are written as JSON, as MailCraft's other settings files are; encrypting them
   needs a key kept in the system keychain for them, which isn't done yet.

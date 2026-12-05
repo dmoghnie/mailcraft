@@ -340,6 +340,9 @@ impl MailApp {
         self.show_finished_import();
         self.step_search(&ctx);
         self.follow_compaction(&ctx);
+        if let Some(section) = self.session.ai.settings_requested.take() {
+            self.ui.backstage = Some(backstage::Backstage::new(backstage::Page::Ai(section)));
+        }
         self.take_body();
         self.settle_composes(&ctx);
         // Again after `logic`'s: the title follows what this frame opened.
@@ -541,7 +544,7 @@ impl MailApp {
         if self.ui.backstage.is_some() {
             // Options lists the skills and scripts MailCraft's AI keeps and the MCP servers'
             // tools, read the first time.
-            if self.ui.backstage.as_ref().is_some_and(|b| b.page == backstage::Page::Options) {
+            if self.ui.backstage.as_ref().is_some_and(|b| matches!(b.page, backstage::Page::Ai(_))) {
                 self.session.assistant_skills();
                 self.session.assistant_scripts();
                 self.session.mcp_tools();

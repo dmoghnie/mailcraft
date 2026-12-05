@@ -369,7 +369,7 @@ pub fn token(how: &McpOAuth, kept: &Kept) -> Result<(String, Option<Kept>)> {
         return Ok((kept.access.clone(), None));
     }
     let Some(refresh) = &kept.refresh else {
-        return Err(NetError::Auth("the sign-in to this server has run out: sign in again in File › Options › AI".into()));
+        return Err(NetError::Auth("the sign-in to this server has run out: sign in again in AI settings".into()));
     };
     let p = Provider {
         id: "mcp".into(),

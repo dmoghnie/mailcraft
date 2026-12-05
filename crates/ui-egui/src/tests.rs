@@ -717,7 +717,7 @@ pub(crate) fn backstage_tour(a: &mut MailApp, ctx: &egui::Context) {
     a.run("meetings.addHost", json!({"host": "jitsi.example.org"}));
     a.run("options.answeredInvites", json!({"after": "move", "replies": true}));
     a.run("view.externalTag", json!({"on": true, "domains": "studio.example"}));
-    // File › Options › AI with two models, the sample's mail let go to local ones, one tested
+    // AI settings with two models, the sample's mail let go to local ones, one tested
     // (its question waits: the tour's backend sends nothing).
     a.run("ai.saveProfile", json!({"name": "Ollama", "api": "openAi", "url": "http://localhost:11434/v1", "model": "llama3.2"}));
     a.run("ai.saveProfile", json!({"name": "Cloud", "api": "anthropic", "url": "https://models.example/v1", "model": "large", "key": "sk-tour"}));
@@ -725,6 +725,10 @@ pub(crate) fn backstage_tour(a: &mut MailApp, ctx: &egui::Context) {
     a.run("ai.test", json!({"profile": "p1"}));
     a.act(crate::Action::Backstage(crate::backstage::Page::Options));
     frame(ctx, a, vec![]);
+    for section in mailcraft_engine::AiSection::ALL {
+        a.run("ui.aiSettings", json!({"section": section}));
+        frame(ctx, a, vec![]);
+    }
     a.session.prefs = prefs;
     a.ui.backstage = None;
 }

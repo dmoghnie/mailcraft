@@ -128,7 +128,8 @@ fn without_a_model_the_assistant_says_where_one_is_set_up() {
     let t = texts(&ctx, &mut a);
     assert!(has(&t, "Add a model to ask about your mail"), "{t:?}");
     click_named(&ctx, &mut a, "Set up AI");
-    assert!(a.ui.backstage.is_some(), "File › Options opens");
+    frame(&ctx, &mut a, vec![]);
+    assert!(matches!(a.ui.backstage.as_ref().map(|b| b.page), Some(crate::backstage::Page::Ai(mailcraft_engine::AiSection::Models))));
 }
 
 /// Something said to the AI by a command (a `--cmd` script's, an agent's), not from the pane's
@@ -586,15 +587,14 @@ fn a_file_is_summed_up_from_its_menu() {
     assert!(a.session.about_message(&key, AboutKind::Attachment(index)).is_none(), "let go");
 }
 
-/// The writing style in File › Options › AI: Learn from my sent mail asks the model, said while
+/// The writing style in AI settings: Learn from my sent mail asks the model, said while
 /// it's learned; the style kept shows in its box.
 #[test]
 fn the_writing_style_is_learned_from_options() {
     // Tall enough for the whole Options page.
     let _tall = windows::layout::Dressed::new(egui::vec2(1280.0, 8000.0), "");
     let (mut a, ctx) = ready("assistant-style");
-    a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
-    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
+    a.run("ui.aiSettings", json!({"section": "assistant"}));
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }
@@ -607,15 +607,14 @@ fn the_writing_style_is_learned_from_options() {
     assert!(texts(&ctx, &mut a).iter().any(|s| s.contains("Warm, brief.")), "the style in its box");
 }
 
-/// Draft replies, beside each account's reach in File › Options › AI: only once Needs me is on;
+/// Draft replies, beside each account's reach in AI settings: only once Needs me is on;
 /// ticked, the account's mail that needs the person gets replies drafted.
 #[test]
 fn replies_are_drafted_for_an_account_from_options() {
     // Tall enough for the whole Options page.
     let _tall = windows::layout::Dressed::new(egui::vec2(1280.0, 8000.0), "");
     let (mut a, ctx) = ready("assistant-drafting");
-    a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
-    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
+    a.run("ui.aiSettings", json!({"section": "accounts"}));
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }

@@ -301,11 +301,11 @@ impl MailApp {
             let newest = news.iter().max_by_key(|m| m.date).map(|m| m.key.clone());
             self.notify_mail(ctx, &title, &body, news.iter().map(|m| m.key.clone()).collect(), newest, private, self.session.prefs.notify_sound);
         }
-        // A digest made by itself is written (each morning, as asked in File › Options › AI).
+        // A digest made by itself is written (each morning, as asked in AI settings).
         if self.session.take_digest_ready() {
             self.notify_mail(ctx, tl!("Your digest is ready"), tl!("Open MailCraft to read it."), Vec::new(), None, false, false);
         }
-        // The runs of automations that ended (File › Options › AI, Automations).
+        // The runs of automations that ended (AI settings, Automations).
         for r in self.session.take_automation_reports() {
             let body = self.automation_said(&r);
             self.notify_mail(ctx, &tf!("{name} ran", name = r.name), &body, Vec::new(), None, false, false);

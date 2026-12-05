@@ -314,7 +314,7 @@ fn the_model_is_told_how_to_go_through_many_messages() {
     let mut s = ready("assistant-many");
     send(&mut s, None, "Sort my old mail");
     let (_, asked) = question(&mut s);
-    assert!(asked.system.contains("a model allowed to run scripts (File › Options › AI)"), "{}", asked.system);
+    assert!(asked.system.contains("a model allowed to run scripts (AI settings)"), "{}", asked.system);
     assert!(!asked.system.contains("write one run_script"));
     scripts_on(&mut s);
     send(&mut s, None, "Sort my old mail");

@@ -137,7 +137,7 @@ impl Session {
             return Some(format!("there's no account {account}"));
         }
         (!self.prefs.ai.allows(profile, Some(account)))
-            .then(|| format!("account {account}'s mail may not go to {}: the person decides that in File › Options › AI", profile.name))
+            .then(|| format!("account {account}'s mail may not go to {}: the person decides that in AI settings", profile.name))
     }
 
     /// `list_folders`: the accounts it may read, and their folders (each account listed is in the

@@ -614,7 +614,7 @@ impl SenderAddresses {
 }
 
 /// The ribbon's Home buttons, by the command each runs, in their order there.
-pub const HOME_BUTTONS: [&str; 18] = [
+pub const HOME_BUTTONS: [&str; 19] = [
     "mail.new",
     "mail.delete",
     "mail.archive",
@@ -632,6 +632,7 @@ pub const HOME_BUTTONS: [&str; 18] = [
     "mail.snooze",
     "list.filter",
     "assistant.pane",
+    "ui.aiSettings",
     "mail.digest",
 ];
 

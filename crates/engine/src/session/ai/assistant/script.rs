@@ -8,7 +8,7 @@
 //! runs again from its start with what its calls were answered so far ([`run`]). It finds and
 //! calls the tools of the MCP servers the person added, waiting for each answer as for a
 //! message; one that may change something is proposed ([`mcp`]). A model runs scripts only when
-//! the person let it (File › Options › AI).
+//! the person let it (AI settings).
 
 mod agents;
 mod asking;
@@ -168,7 +168,7 @@ impl Session {
     pub(super) fn tool_run_script(&mut self, chat: &mut Chat, profile: &AiProfile, call: &AiToolCall) -> Outcome {
         let what = what_of(&call.input);
         if !profile.scripts {
-            return Outcome::failed(&what, format!("{} may not run scripts: the person decides that in File › Options › AI", profile.name));
+            return Outcome::failed(&what, format!("{} may not run scripts: the person decides that in AI settings", profile.name));
         }
         let source = call.input.get("script").and_then(Value::as_str).unwrap_or_default();
         if source.trim().is_empty() {

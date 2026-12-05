@@ -1,4 +1,4 @@
-//! Add or change a script MailCraft's AI keeps (File › Options › AI): its name, what it does,
+//! Add or change a script MailCraft's AI keeps (AI settings): its name, what it does,
 //! what it takes, and its code, in Rhai, coloured as it's written ([`highlight`]). Saved through
 //! `script.save`, which checks it compiles; tried first, as it is, through `script.run`.
 

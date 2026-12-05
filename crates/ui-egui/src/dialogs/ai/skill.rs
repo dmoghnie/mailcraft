@@ -1,4 +1,4 @@
-//! File › Options › AI: a skill MailCraft's AI keeps, added or changed: its name and what it
+//! AI settings: a skill MailCraft's AI keeps, added or changed: its name and what it
 //! does, the instructions its model is told, which tools it may use, and the model it asks.
 //! MailCraft's own are kept in English (the person may change them) and shown in the window's
 //! language.

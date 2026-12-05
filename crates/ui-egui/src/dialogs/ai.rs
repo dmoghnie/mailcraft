@@ -1,4 +1,4 @@
-//! File › Options › AI's dialogs: a model added or changed, a script or a skill MailCraft's AI
+//! AI settings's dialogs: a model added or changed, a script or a skill MailCraft's AI
 //! keeps, an MCP server, an automation, and the suggestions it made for arriving mail.
 
 use super::*;

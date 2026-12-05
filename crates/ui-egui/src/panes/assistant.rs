@@ -177,6 +177,9 @@ fn head(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>, acts: &
             if widgets::tiny_icon_button(ui, Icon::Close, "Close the AI assistant", &t).clicked() {
                 acts.push(Action::Run("assistant.pane", json!({"on": false})));
             }
+            if widgets::tiny_icon_button(ui, Icon::Gear, "AI settings", &t).clicked() {
+                acts.push(Action::Run("ui.aiSettings", json!({})));
+            }
             let chats = widgets::tiny_icon_button(ui, Icon::Conversation, "Chats", &t);
             egui::Popup::menu(&chats).show(|ui| chats_menu(s, st, ui, acts));
             if widgets::tiny_icon_button(ui, Icon::Plus, "New chat", &t).clicked() {
@@ -237,7 +240,7 @@ fn set_up(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Action>) {
         ui.label(RichText::new(tl!("Add a model to ask about your mail: one on this computer, or a cloud provider's.")).color(t.dim));
         ui.add_space(8.0);
         if widgets::primary_button(ui, tl!("Set up AI"), t, true).clicked() {
-            acts.push(Action::Backstage(crate::backstage::Page::Options));
+            acts.push(Action::Run("ui.aiSettings", json!({})));
         }
     });
 }

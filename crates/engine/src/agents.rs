@@ -29,7 +29,7 @@ const PEOPLE_MAX: usize = 50;
 pub const PERSON_ONLY: [&str; 3] = ["mcpServer.save", "mcpServer.turn", "mcpServer.signIn"];
 
 /// Why an agent can't run one of [`PERSON_ONLY`].
-const PERSON_ONLY_SAID: &str = "Only the person using MailCraft adds an MCP server, turns one on or signs in to one (File › Options › AI): it starts a program on their computer, or uses their own account";
+const PERSON_ONLY_SAID: &str = "Only the person using MailCraft adds an MCP server, turns one on or signs in to one (AI settings): it starts a program on their computer, or uses their own account";
 
 /// A tool: its name, title, what it does, and its arguments (a JSON schema).
 pub struct AgentTool {

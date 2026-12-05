@@ -1,4 +1,4 @@
-//! The commands that set MailCraft's AI up (File › Options › AI) and show what it sent.
+//! The commands that set MailCraft's AI up (AI settings) and show what it sent.
 
 use mailcraft_model::{AiApi, AiEffort, AiEndpoint, AiWork, Job, Secret};
 use serde_json::{Value, json};
@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use super::{AiPrices, AiProfile, AiReach, AiTask, MONEY_MOST, settings::CHATS_DAYS_MOST, settings::REPLY_MINUTES_MOST, settings::local_url};
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 
-const WHERE: &str = "File › Options › AI";
+const WHERE: &str = "AI settings";
 /// The most profiles kept.
 const PROFILES_MOST: usize = 32;
 /// The longest answer a profile may ask for, in tokens (the most any model writes today).

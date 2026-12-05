@@ -46,7 +46,7 @@ pub use rule_words::RuleProposal;
 pub(crate) use rule_words::commands as rule_words_commands;
 pub(crate) use servers::commands as mcp_server_commands;
 pub use servers::{McpServer, ServerTools};
-pub use settings::{AiPrefs, AiProfile, AiReach, AiTask, REPLY_MINUTES_MOST, local_url as ai_url_is_local};
+pub use settings::{AiPrefs, AiProfile, AiReach, AiSection, AiTask, REPLY_MINUTES_MOST, local_url as ai_url_is_local};
 pub use style::STYLE_MOST;
 pub(crate) use style::commands as style_commands;
 pub use triage::{SPAM_FOUND_MOST, SpamCheck, SpamCheckState, SpamFound, TriageSuggestion};

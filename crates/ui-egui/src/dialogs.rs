@@ -289,14 +289,14 @@ pub enum Dialog {
     /// Delete a meeting the user organizes (issue #235): the guests told, with a message, or not.
     CancelMeeting(Box<crate::pim_dialogs::CancelForm>),
     Contact(Box<crate::pim_dialogs::ContactForm>),
-    /// File › Options › AI: a model added or changed.
+    /// AI settings: a model added or changed.
     AiModel(Box<AiModelForm>),
-    /// File › Options › AI: a script MailCraft's AI keeps, added or changed.
+    /// AI settings: a script MailCraft's AI keeps, added or changed.
     Script(Box<ScriptForm>),
-    /// File › Options › AI: a skill MailCraft's AI keeps, added or changed.
+    /// AI settings: a skill MailCraft's AI keeps, added or changed.
     Skill(Box<SkillForm>),
     Server(Box<ServerForm>),
-    /// File › Options › AI: an automation, added or changed.
+    /// AI settings: an automation, added or changed.
     Automation(Box<AutomationForm>),
     /// What MailCraft's AI suggests for arriving mail, to look over.
     Suggestions(Box<SuggestionsForm>),

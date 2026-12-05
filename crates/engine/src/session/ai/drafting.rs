@@ -153,7 +153,7 @@ impl Session {
 }
 
 pub(crate) fn commands() -> Vec<CommandSpec> {
-    vec![CommandSpec::new("ai.autoDrafts", "Draft replies to mail that needs me", "File › Options › AI", |s, v| {
+    vec![CommandSpec::new("ai.autoDrafts", "Draft replies to mail that needs me", "AI settings", |s, v| {
         let account = p::req_str(v, "account")?.to_string();
         if s.account(&account).is_none() {
             return Err(CmdError::Params("`account`: no such account".into()));

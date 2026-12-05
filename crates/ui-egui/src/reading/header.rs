@@ -70,7 +70,7 @@ pub(super) fn header(s: &Session, st: &mut UiState, ui: &mut Ui, o: &Open<'_>, p
 }
 
 /// The subject (flagged: with a flag), and under it the message's categories.
-/// What MailCraft's AI suggests for the message as it arrived (File › Options › AI): applied
+/// What MailCraft's AI suggests for the message as it arrived (AI settings): applied
 /// or dismissed here, and everything it suggests looked over when more wait.
 fn suggestion_bar(s: &Session, t: &Tokens, ui: &mut Ui, w: &mailcraft_engine::TriageSuggestion, acts: &mut Vec<Action>) {
     let what = crate::dialogs::suggestion_said(s, w).join(" · ");

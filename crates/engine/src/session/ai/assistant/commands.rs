@@ -33,6 +33,14 @@ fn chats() -> Vec<CommandSpec> {
                 .collect();
             Ok(json!({"chats": chats}))
         }),
+        CommandSpec::new("ui.aiSettings", "AI settings", "Home", |s, v| {
+            let section = match v.get("section") {
+                None => crate::AiSection::Models,
+                Some(value) => serde_json::from_value(value.clone()).map_err(|_| CmdError::Params("Unknown AI settings section".into()))?,
+            };
+            s.ai.settings_requested = Some(section);
+            Ok(json!({"section": section}))
+        }).params(r#"{"section"?: "models" | "tasks" | "accounts" | "spending" | "assistant" | "automations" | "record"}"#),
         CommandSpec::new("assistant.pane", "Ask AI", "Home", |s, v| {
             let pane = &mut s.prefs.assistant_pane;
             pane.shown = p::bool(v, "on").unwrap_or(!pane.shown || v.get("width").is_some());

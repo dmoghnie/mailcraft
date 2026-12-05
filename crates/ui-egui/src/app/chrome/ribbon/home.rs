@@ -135,6 +135,7 @@ fn icon(s: &Session, id: &str) -> Icon {
         "mail.pin" => Icon::Pin,
         "mail.snooze" => Icon::Clock,
         "list.filter" => Icon::Funnel,
+        "ui.aiSettings" => Icon::Gear,
         "assistant.pane" | "mail.digest" => Icon::Sparkle,
         _ => AREA_ICONS.iter().find(|(area, _)| id.starts_with(area)).map_or(Icon::Steps, |(_, icon)| *icon),
     }

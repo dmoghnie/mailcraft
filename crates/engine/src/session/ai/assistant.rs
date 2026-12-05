@@ -6,7 +6,7 @@
 //! contacts, tasks and notes) is a proposal, and nothing changes until the person approves it. A
 //! message it writes is opened for the person to send: it never sends, nor invites or tells
 //! anyone.
-//! Mail goes only to a model each account's setting allows (File › Options › AI), and a model
+//! Mail goes only to a model each account's setting allows (AI settings), and a model
 //! asked about a chat must be allowed every account whose mail is in it. Chats are kept on this
 //! computer, in the data folder, never in the record of what went where nor the log.
 
@@ -74,7 +74,7 @@ pub struct Chat {
     /// When it was begun, and last changed (Unix seconds).
     pub created: i64,
     pub updated: i64,
-    /// The profile it asks; none: the one chat work goes to (File › Options › AI).
+    /// The profile it asks; none: the one chat work goes to (AI settings).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub profile: Option<String>,
     /// The skill it was begun with, by name: its instructions told the model, and its tools.

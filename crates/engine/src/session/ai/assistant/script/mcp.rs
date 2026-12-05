@@ -1,4 +1,4 @@
-//! A script's calls to the MCP servers the person added (File › Options › AI): `find_tools`
+//! A script's calls to the MCP servers the person added (AI settings): `find_tools`
 //! finds their tools in what they listed, and `mcp(server, tool, args)` calls one, the script
 //! waiting for its answer as for a message to download. A script calls only a server that's
 //! on and that every account its model reads lets its mail go to (one on the web, only where
@@ -77,7 +77,7 @@ impl Session {
         if usable.is_empty() {
             return Outcome::failed(
                 &what,
-                "no MCP server is on for this chat's mail: the person adds them, and says where mail may go, in File › Options › AI".into(),
+                "no MCP server is on for this chat's mail: the person adds them, and says where mail may go, in AI settings".into(),
             );
         }
         let words: Vec<&str> = query.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
@@ -162,8 +162,10 @@ impl Session {
         let Some(m) = usable else {
             let added = self.prefs.ai.mcp.iter().find(|m| m.name == server);
             return Err(match added {
-                Some(m) if !m.on => format!("the MCP server {server} is off: the person turns it on in File › Options › AI"),
-                Some(_) => format!("this chat's mail doesn't go to {server}: File › Options › AI says where each account's mail may go"),
+                Some(m) if !m.on => format!("the MCP server {server} is off: the person turns it on in AI settings"),
+                Some(_) => {
+                    format!("this chat's mail doesn't go to {server}: choose which models may see each account's mail in AI settings › Accounts")
+                }
                 None => format!(
                     "no MCP server is named {}: find_tools(query) finds tools, and their servers",
                     server.chars().take(40).collect::<String>()

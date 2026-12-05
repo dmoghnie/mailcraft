@@ -8,7 +8,7 @@ use super::*;
 use crate::session::{FolderRef, MoveTarget};
 use crate::{CmdError, CmdResult, CommandSpec, p};
 
-const WHERE: &str = "File › Options › AI";
+const WHERE: &str = "AI settings";
 /// The most folders a check looks through.
 const FOLDERS_MOST: usize = 64;
 
@@ -72,9 +72,7 @@ impl Session {
             Some(_) => return Err(CmdError::Params(format!("`folders`: up to {FOLDERS_MOST} of {{\"account\": string, \"folder\": string}}"))),
         };
         let Some(first) = folders.first() else {
-            return Err(CmdError::Disabled(
-                "no folder to look through: let an account's mail go to the decision model first (File › Options › AI)".into(),
-            ));
+            return Err(CmdError::Disabled("no folder to look through: let an account's mail go to the decision model first (AI settings)".into()));
         };
         self.ai_route(AiTask::Decision, Some(&first.account)).map_err(CmdError::Disabled)?;
         let since = match p::str(v, "since") {

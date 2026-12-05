@@ -1,4 +1,4 @@
-//! Add or change a model MailCraft's own AI may ask (File › Options › AI): its server, the
+//! Add or change a model MailCraft's own AI may ask (AI settings): its server, the
 //! format it speaks, the model, and its key, which goes to the keychain; what it may use, in
 //! tokens and, where its prices are given, in money.
 

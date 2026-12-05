@@ -37,7 +37,7 @@ Answer in the person's language, briefly, in Markdown. Name messages by their se
 /// A task over many messages, for a model that may run scripts: one script, not many searches.
 const MANY_SCRIPTED: &str = "For a task over many messages (sorting, counting or summing up more than one search shows), write one run_script that goes through them and gives back only what you need, rather than searching again and again: each result you're given fills the chat, and each step takes the person's time. Never run the same search twice.";
 /// The same, for one that may not: the first messages done, and how to have them all done.
-const MANY_UNSCRIPTED: &str = "You look at the mail one search at a time, and each result you're given fills the chat. For a task over many messages (more than a few searches show), don't page through them all: do it for those the first searches find, then say how many more there may be, and that a model allowed to run scripts (File › Options › AI) can go through them all. Never run the same search twice.";
+const MANY_UNSCRIPTED: &str = "You look at the mail one search at a time, and each result you're given fills the chat. For a task over many messages (more than a few searches show), don't page through them all: do it for those the first searches find, then say how many more there may be, and that a model allowed to run scripts (AI settings) can go through them all. Never run the same search twice.";
 
 impl Session {
     /// The profile chat `chat` asks: the one it names, or the one chat work goes to (along its
@@ -46,20 +46,20 @@ impl Session {
         let ai = &self.prefs.ai;
         let off = |p: &AiProfile| {
             CmdError::Disabled(format!(
-                "this chat holds mail that may not go to {}: File › Options › AI says where each account's mail may go",
+                "this chat holds mail that may not go to {}: choose which models may see each account's mail in AI settings › Accounts",
                 p.name
             ))
         };
         if let Some(id) = &chat.profile {
             let p = ai.profile(id).ok_or_else(|| CmdError::Params(format!("no model profile {id}")))?;
             if let Some(used) = self.ai_budget_used(p) {
-                let why = format!("{} has used its {used}: choose another model for this chat, or raise its budget in File › Options › AI", p.name);
+                let why = format!("{} has used its {used}: choose another model for this chat, or raise its budget in AI settings", p.name);
                 return Err(CmdError::Disabled(why));
             }
             return if ai.allows_all(p, &chat.accounts) { Ok(p.clone()) } else { Err(off(p)) };
         }
         let first = ai.uses.get(&AiTask::Chat).and_then(|id| ai.profile(id)).or_else(|| ai.profiles.first());
-        let first = first.ok_or_else(|| CmdError::Disabled("no model is set up: add one in File › Options › AI".into()))?;
+        let first = first.ok_or_else(|| CmdError::Disabled("no model is set up: add one in AI settings".into()))?;
         let spent = self.ai_spent();
         ai.allowed_for_all(first, &chat.accounts, &spent).cloned().ok_or_else(|| {
             if let Some(used) = spent.get(&first.id) {

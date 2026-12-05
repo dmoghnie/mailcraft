@@ -1,4 +1,4 @@
-//! MCP servers the person adds (File › Options › AI): programs MailCraft starts, and servers on
+//! MCP servers the person adds (AI settings): programs MailCraft starts, and servers on
 //! the web, whose tools MailCraft's AI calls from its scripts. Each is off until the person
 //! turns it on and, as a model is, reached with an account's mail only as far as that account
 //! lets its mail go (a program, or a server on this computer or its network, is local). A
@@ -17,7 +17,7 @@ use super::commands::{KEY_MOST, address, text};
 use super::settings::local_url;
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 
-const WHERE: &str = "File › Options › AI";
+const WHERE: &str = "AI settings";
 /// What the record of what went where says a call to a server's tool was for.
 const PURPOSE: &str = "MCP tool";
 /// Where the servers' tools are kept, in the data folder.

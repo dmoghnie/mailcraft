@@ -1,4 +1,4 @@
-//! File › Options › AI: a model added from its dialog, its key kept out of the settings and the
+//! AI settings: a model added from its dialog, its key kept out of the settings and the
 //! dialog's `Debug`; an account's mail let go to it; the model tested, its answer and the record
 //! shown; and each model's buttons named by the model, to a screen reader.
 
@@ -10,17 +10,43 @@ use mailcraft_engine::{AiReach, AiTest};
 const KEY: &str = "sk-ui-test-0123";
 const TALL: egui::Vec2 = egui::vec2(1280.0, 8000.0);
 
-fn options(name: &str) -> (MailApp, egui::Context) {
+fn options(name: &str, section: &str) -> (MailApp, egui::Context) {
     let (mut a, _) = app(name);
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
-    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
+    a.run("ui.aiSettings", json!({"section": section}));
     // The page is laid out over its first frames: clicked once it's still.
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }
     (a, ctx)
+}
+
+/// File links to the standalone page. Commands issued directly to the engine (as scripts
+/// issue them) navigate the same rail, and an invalid request leaves its selection alone.
+#[test]
+fn file_and_script_commands_open_ai_settings() {
+    use crate::backstage::{AiSection, Backstage, Page, Section};
+
+    let (mut a, _) = app("ai-settings-navigation");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    a.ui.backstage = Some(Backstage::new(Page::Options));
+    crate::tests::options_part(&mut a, Section::Ai);
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    click_named(&ctx, &mut a, "AI settings");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.ui.backstage.as_ref().map(|b| b.page), Some(Page::Ai(AiSection::Models)));
+    for section in AiSection::ALL {
+        a.session.run("ui.aiSettings", &json!({"section": section})).unwrap();
+        frame(&ctx, &mut a, vec![]);
+        assert_eq!(a.ui.backstage.as_ref().map(|b| b.page), Some(Page::Ai(section)));
+    }
+    assert!(a.session.run("ui.aiSettings", &json!({"section": "missing"})).is_err());
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.ui.backstage.as_ref().map(|b| b.page), Some(Page::Ai(AiSection::Record)));
 }
 
 /// The question waiting now (the test's backend takes each job, and sends nothing).
@@ -31,7 +57,7 @@ fn waiting(a: &MailApp) -> u64 {
 #[test]
 fn a_model_is_added_on_options_its_key_kept_out_of_the_settings() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
-    let (mut a, ctx) = options("ai-options-add");
+    let (mut a, ctx) = options("ai-options-add", "models");
     let texts = drawn_strings(&ctx, &mut a, TALL);
     assert!(has(&texts, "Add a model"));
     assert!(!has(&texts, "Whose mail may go to a model"), "no model yet: no account to let");
@@ -54,7 +80,7 @@ fn a_model_is_added_on_options_its_key_kept_out_of_the_settings() {
     assert!(p[0].has_key, "a key was given");
     assert!(!serde_json::to_string(&a.session.prefs).unwrap().contains(KEY), "the key isn't in the settings");
     let texts = drawn_strings(&ctx, &mut a, TALL);
-    for line in ["Cloud", "large at models.example", "Its key is kept in this computer's keychain", "Whose mail may go to a model"] {
+    for line in ["Cloud", "large at models.example", "Its key is kept in this computer's keychain"] {
         assert!(has(&texts, line), "{line}: {texts:?}");
     }
     // The keychain refused it: said, and no key is counted on.
@@ -70,7 +96,7 @@ fn a_model_is_added_on_options_its_key_kept_out_of_the_settings() {
 #[test]
 fn a_models_temperature_and_thinking_are_set_in_its_dialog() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
-    let (mut a, ctx) = options("ai-options-tuning");
+    let (mut a, ctx) = options("ai-options-tuning", "models");
     click_named(&ctx, &mut a, "Add…");
     frame(&ctx, &mut a, vec![]);
     let texts = drawn_strings(&ctx, &mut a, TALL);
@@ -99,7 +125,7 @@ fn a_models_temperature_and_thinking_are_set_in_its_dialog() {
 #[test]
 fn a_models_budgets_are_set_and_their_use_shown() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
-    let (mut a, ctx) = options("ai-options-budget");
+    let (mut a, ctx) = options("ai-options-budget", "models");
     click_named(&ctx, &mut a, "Add…");
     frame(&ctx, &mut a, vec![]);
     let Some(Dialog::AiModel(f)) = a.ui.dialog.as_mut() else { panic!("the model's dialog: {:?}", a.ui.dialog) };
@@ -109,6 +135,7 @@ fn a_models_budgets_are_set_and_their_use_shown() {
     click_named(&ctx, &mut a, "Save");
     assert!(a.ui.dialog.is_none(), "saved: {:?}", a.ui.dialog);
     assert_eq!((a.session.prefs.ai.profiles[0].budget, a.session.prefs.ai.profiles[0].daily), (Some(1000), Some(500)));
+    a.run("ui.aiSettings", json!({"section": "spending"}));
     let texts = drawn_strings(&ctx, &mut a, TALL);
     for line in ["0 of 1000 tokens used this month", "0 of 500 tokens used today"] {
         assert!(has(&texts, line), "{line}: {texts:?}");
@@ -133,7 +160,7 @@ fn a_models_budgets_are_set_and_their_use_shown() {
 #[test]
 fn a_models_prices_and_spending_limits_are_set_and_what_it_spent_shown() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
-    let (mut a, ctx) = options("ai-options-spending");
+    let (mut a, ctx) = options("ai-options-spending", "models");
     click_named(&ctx, &mut a, "Add…");
     frame(&ctx, &mut a, vec![]);
     let texts = drawn_strings(&ctx, &mut a, TALL);
@@ -158,6 +185,7 @@ fn a_models_prices_and_spending_limits_are_set_and_what_it_spent_shown() {
     assert_eq!(set, (Some((2_500_000, 10_000_000)), Some(10_000), Some(2_000), Some(500_000)));
     let again = crate::dialogs::AiModelForm::of(p);
     assert_eq!((again.price_read.as_str(), again.price_written.as_str(), again.spend_day.as_str()), ("2.50", "10.00", "0.002"));
+    a.run("ui.aiSettings", json!({"section": "spending"}));
     let texts = drawn_strings(&ctx, &mut a, TALL);
     for line in ["0.00 of 0.01 spent this month", "0.00 of 0.002 spent today"] {
         assert!(has(&texts, line), "{line}: {texts:?}");
@@ -176,7 +204,7 @@ fn a_models_prices_and_spending_limits_are_set_and_what_it_spent_shown() {
 #[test]
 fn an_account_is_let_a_model_tested_and_the_record_shown() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
-    let (mut a, ctx) = options("ai-options-test");
+    let (mut a, ctx) = options("ai-options-test", "accounts");
     a.run("ai.saveProfile", json!({"name": "Ollama", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
     a.run("ai.saveProfile", json!({"name": "Cloud", "api": "anthropic", "url": "https://models.example/v1", "model": "large"}));
     for _ in 0..3 {
@@ -187,21 +215,31 @@ fn an_account_is_let_a_model_tested_and_the_record_shown() {
     assert_eq!(a.session.prefs.ai.accounts.get("sample"), Some(&AiReach::Local));
     click_named(&ctx, &mut a, "riley@studio.example: Off");
     assert!(a.session.prefs.ai.accounts.is_empty(), "off again");
+    a.run("ui.aiSettings", json!({"section": "models"}));
     click_named(&ctx, &mut a, "Ollama: Test");
     assert_eq!(a.session.ai.tests.get("p1"), Some(&AiTest::Asking));
     let texts = drawn_strings(&ctx, &mut a, TALL);
-    for line in ["Testing…", "What was sent", "Waiting", "Ollama · small at localhost:11434"] {
+    assert!(has(&texts, "Testing…"));
+    a.run("ui.aiSettings", json!({"section": "record"}));
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    for line in ["What was sent", "Waiting", "Ollama · small at localhost:11434"] {
         assert!(has(&texts, line), "{line}: {texts:?}");
     }
+    a.run("ui.aiSettings", json!({"section": "models"}));
     let disabled = named(&ctx, &mut a, TALL).into_iter().any(|n| n.label.as_deref() == Some("Ollama: Test") && n.disabled);
     assert!(disabled, "a model being tested isn't tested again");
     let answer = AiAnswer { text: "OK".into(), ..Default::default() };
     a.session.apply(MailEvent::Ai { done: AiDone::Answered { id: waiting(&a), answer: Some(answer), error: None } });
     let texts = drawn_strings(&ctx, &mut a, TALL);
-    assert!(has(&texts, "It answered: OK") && has(&texts, "Answered"), "{texts:?}");
+    assert!(has(&texts, "It answered: OK"));
+    a.run("ui.aiSettings", json!({"section": "record"}));
+    assert!(has(&drawn_strings(&ctx, &mut a, TALL), "Answered"));
+    a.run("ui.aiSettings", json!({"section": "tasks"}));
+    let texts = drawn_strings(&ctx, &mut a, TALL);
     // Which model does each kind of work, with two to choose from.
     assert!(has(&texts, "Model for questions") && has(&texts, "Model for quick decisions"));
     // Changed: the dialog holds the profile, never a key.
+    a.run("ui.aiSettings", json!({"section": "models"}));
     click_named(&ctx, &mut a, "Cloud: Change…");
     let Some(Dialog::AiModel(f)) = &a.ui.dialog else { panic!("the model's dialog: {:?}", a.ui.dialog) };
     assert_eq!((f.id.as_deref(), f.model.as_str(), f.key.0.as_str()), (Some("p2"), "large", ""));
@@ -211,19 +249,19 @@ fn an_account_is_let_a_model_tested_and_the_record_shown() {
     assert_eq!(left, ["Ollama"]);
 }
 
-/// File › Options › AI: search by meaning's model, none at first, chosen; how far the mail is
+/// AI settings: search by meaning's model, none at first, chosen; how far the mail is
 /// embedded, and why it stopped.
 #[test]
 fn search_by_meanings_model_is_chosen_and_its_progress_shown_on_options() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
-    let (mut a, ctx) = options("ai-options-meaning");
+    let (mut a, ctx) = options("ai-options-meaning", "tasks");
     a.run("ai.allow", json!({"account": "sample", "reach": "local"}));
     a.run("ai.saveProfile", json!({"name": "Embed", "api": "ollama", "url": "http://localhost:11434", "model": "nomic-embed-text"}));
     let texts = drawn_strings(&ctx, &mut a, TALL);
     assert!(has(&texts, "Model for search by meaning") && has(&texts, "None"), "{texts:?}");
     a.run("ai.use", json!({"task": "meaning", "profile": "p1"}));
     let texts = drawn_strings(&ctx, &mut a, TALL);
-    assert!(texts.iter().filter(|t| t.as_str() == "Embed").count() >= 2, "chosen for it: {texts:?}");
+    assert!(has(&texts, "Embed"), "chosen for it: {texts:?}");
     let pass = (0..64).find(|_| a.session.meaning_progress("sample").is_some_and(|p| p.running));
     assert!(pass.is_some(), "a pass began");
     // The test's backend sends nothing on: its reports come from here, to whichever id it has.
@@ -249,11 +287,11 @@ fn search_by_meanings_model_is_chosen_and_its_progress_shown_on_options() {
     assert!(texts.iter().any(|t| t.contains("Search by meaning stopped: no such model or address")), "{texts:?}");
 }
 
-/// File › Options › AI says how long chats are kept: always at first, as the setting says after.
+/// AI settings says how long chats are kept: always at first, as the setting says after.
 #[test]
 fn how_long_chats_are_kept_is_shown_on_options() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
-    let (mut a, ctx) = options("ai-options-keep-chats");
+    let (mut a, ctx) = options("ai-options-keep-chats", "assistant");
     let texts = drawn_strings(&ctx, &mut a, TALL);
     assert!(has(&texts, "Keep chats") && !has(&texts, "For 30 days"), "{texts:?}");
     a.run("ai.keepChats", json!({"days": 30}));
@@ -262,13 +300,13 @@ fn how_long_chats_are_kept_is_shown_on_options() {
     assert_eq!(a.session.prefs.ai.chats_days, 30);
 }
 
-/// File › Options › AI lists the scripts MailCraft's AI keeps once there's a model: one turned
+/// AI settings lists the scripts MailCraft's AI keeps once there's a model: one turned
 /// off by its switch, one changed in its dialog (code that doesn't compile refused there), and
 /// deleted, each button named by its script.
 #[test]
 fn kept_scripts_are_turned_off_changed_and_deleted_on_options() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
-    let (mut a, ctx) = options("ai-options-scripts");
+    let (mut a, ctx) = options("ai-options-scripts", "assistant");
     assert!(!has(&drawn_strings(&ctx, &mut a, TALL), "waiting_on_me"), "no model yet: no scripts");
     a.run("ai.saveProfile", json!({"name": "Ollama", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
     frame(&ctx, &mut a, vec![]);
@@ -301,13 +339,13 @@ fn kept_scripts_are_turned_off_changed_and_deleted_on_options() {
     assert_eq!(names, ["waiting_on_me", "waiting_on_them", "person_history", "tidy"]);
 }
 
-/// File › Options › AI lists the skills once there's a model: one turned off by its switch, one
+/// AI settings lists the skills once there's a model: one turned off by its switch, one
 /// changed in its dialog (a name taken refused there), one added, and one deleted, each button
 /// named by its skill.
 #[test]
 fn skills_are_turned_off_changed_added_and_deleted_on_options() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
-    let (mut a, ctx) = options("ai-options-skills");
+    let (mut a, ctx) = options("ai-options-skills", "assistant");
     assert!(!has(&drawn_strings(&ctx, &mut a, TALL), "Catch up"), "no model yet: no skills");
     a.run("ai.saveProfile", json!({"name": "Ollama", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
     frame(&ctx, &mut a, vec![]);
@@ -355,7 +393,7 @@ fn skills_are_turned_off_changed_added_and_deleted_on_options() {
 #[test]
 fn a_script_is_coloured_and_tried_in_its_dialog() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
-    let (mut a, ctx) = options("ai-options-try");
+    let (mut a, ctx) = options("ai-options-try", "assistant");
     let kept = |a: &mut MailApp| a.session.run("script.list", &json!({})).unwrap()["scripts"].clone();
     let before = kept(&mut a);
     let code = "let n = params.days; // given\nprint(\"got \" + n);\nn * 2";
@@ -409,7 +447,7 @@ fn a_script_is_coloured_and_tried_in_its_dialog() {
 #[test]
 fn an_mcp_server_is_added_turned_off_and_removed_on_options() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
-    let (mut a, ctx) = options("ai-options-mcp");
+    let (mut a, ctx) = options("ai-options-mcp", "assistant");
     assert!(!has(&drawn_strings(&ctx, &mut a, TALL), "MCP servers"), "no model yet: no servers");
     a.run("ai.saveProfile", json!({"name": "Ollama", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
     frame(&ctx, &mut a, vec![]);
@@ -448,7 +486,7 @@ fn an_mcp_server_is_added_turned_off_and_removed_on_options() {
 #[test]
 fn an_mcp_server_on_the_web_is_signed_in_to_on_options() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
-    let (mut a, ctx) = options("ai-options-mcp-sign-in");
+    let (mut a, ctx) = options("ai-options-mcp-sign-in", "assistant");
     a.run("ai.saveProfile", json!({"name": "Ollama", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
     a.run("mcpServer.save", json!({"name": "files", "command": "files-mcp"}));
     a.run("mcpServer.save", json!({"name": "notes", "url": "https://mcp.example/mcp"}));
@@ -474,7 +512,7 @@ fn an_mcp_server_on_the_web_is_signed_in_to_on_options() {
 #[test]
 fn a_known_server_fills_in_the_model() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
-    let (mut a, ctx) = options("ai-options-known");
+    let (mut a, ctx) = options("ai-options-known", "models");
     click_named(&ctx, &mut a, "Add…");
     frame(&ctx, &mut a, vec![]);
     let filled = |a: &MailApp| match &a.ui.dialog {
@@ -514,7 +552,7 @@ impl crate::Services for Shown {
 #[test]
 fn an_automation_is_added_run_now_and_told_of() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
-    let (mut a, ctx) = options("ai-options-automations");
+    let (mut a, ctx) = options("ai-options-automations", "automations");
     let shown = Shown::default();
     a.services = Box::new(shown.clone());
     assert!(!has(&drawn_strings(&ctx, &mut a, TALL), "Add an automation"), "no model yet");
@@ -545,8 +583,7 @@ fn an_automation_is_added_run_now_and_told_of() {
     let told = [("Morning digest ran".to_string(), "Nothing needs you this morning.".to_string())];
     assert_eq!(*shown.0.lock().unwrap(), told, "told once");
 
-    a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
-    crate::tests::options_part(&mut a, crate::backstage::Section::Ai);
+    a.run("ui.aiSettings", json!({"section": "automations"}));
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }
@@ -566,7 +603,7 @@ fn an_automation_is_added_run_now_and_told_of() {
 #[test]
 fn the_time_a_reply_may_take_is_set_on_a_model() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
-    let (mut a, ctx) = options("ai-options-reply-time");
+    let (mut a, ctx) = options("ai-options-reply-time", "models");
     click_named(&ctx, &mut a, "Add…");
     frame(&ctx, &mut a, vec![]);
     let Some(Dialog::AiModel(f)) = a.ui.dialog.as_mut() else { panic!("the model's dialog: {:?}", a.ui.dialog) };

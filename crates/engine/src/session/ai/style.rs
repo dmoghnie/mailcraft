@@ -11,7 +11,7 @@ use super::AiTask;
 use super::assistant::cut;
 use crate::{CmdError, CommandSpec, Session, p};
 
-const WHERE: &str = "File › Options › AI";
+const WHERE: &str = "AI settings";
 /// What the record of what went where says it was for.
 const PURPOSE: &str = "writing style";
 /// The longest style kept, in characters.
