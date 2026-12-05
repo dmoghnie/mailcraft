@@ -2975,3 +2975,4 @@ count	occurrences	wystąpieniach
 	Checking the settings…	Sprawdzanie ustawień…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Serwer nie odpowiedział zgodnie z oczekiwaniami. Sprawdź ustawienia lub kontynuuj mimo to: MailCraft będzie dalej próbować się połączyć.
 	Save anyway	Zapisz mimo to
+	Allowed HTTPS hosts for scripts (one per line)	Hosty HTTPS dozwolone dla skryptów (jeden w wierszu)

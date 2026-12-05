@@ -50,6 +50,8 @@ pub(crate) struct Call {
 pub(crate) enum Answer {
     Gave(Value),
     Failed(String),
+    /// A web request exceeded its limits or was refused. A Rhai catch cannot continue the run.
+    Stopped(String),
 }
 
 /// How a run went.
@@ -90,6 +92,10 @@ impl Replay {
             Some((logged, answer)) if *logged == call => {
                 self.at += 1;
                 match answer {
+                    Answer::Stopped(why) => {
+                        self.stopped = Some(why.clone());
+                        Err(stop())
+                    }
                     Answer::Gave(v) => Ok(to_script(v)),
                     Answer::Failed(why) => Err(Box::new(EvalAltResult::ErrorRuntime(why.as_str().into(), Position::NONE))),
                 }
@@ -177,6 +183,8 @@ impl Runner {
             let (r, called) = (replay.clone(), name.clone());
             engine.register_fn(&name, move || r.borrow_mut().call(Call { name: called.clone(), input: json!({}) }));
         }
+        let r = replay.clone();
+        engine.register_fn("http", move |m: Map| r.borrow_mut().call(Call { name: "http".into(), input: to_json(&Dynamic::from_map(m)) }));
         let r = replay.clone();
         engine.register_fn("read_message", move |id: &str| r.borrow_mut().call(Call { name: "read_message".into(), input: json!({"id": id}) }));
         let r = replay.clone();

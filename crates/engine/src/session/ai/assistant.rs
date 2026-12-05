@@ -69,6 +69,9 @@ const CHAT_SIZE_MOST: usize = 8 << 20;
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Chat {
+    /// An arriving message started this chat. Its scripts cannot open web connections.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub started_by_mail: bool,
     pub id: String,
     pub title: String,
     /// When it was begun, and last changed (Unix seconds).
@@ -355,6 +358,8 @@ pub struct Assistant {
     script_asks: HashMap<u64, (String, String)>,
     /// The calls scripts made to MCP servers, by call: the chat and call of each.
     script_mcps: HashMap<u64, (String, String)>,
+    /// HTTP calls in flight and their entries in the AI record.
+    script_http_lines: HashMap<u64, u64>,
     /// The calls to MCP servers the person approved, by call: the chat and run of each.
     mcp_approved: HashMap<u64, (String, String)>,
     /// The searches waiting for their question's vector, by search by meaning's question: the

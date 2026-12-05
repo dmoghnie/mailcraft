@@ -255,3 +255,11 @@ proptest! {
         prop_assert!(replaced_len(&s, &find, &with) >= s.replace(&find, &with).len());
     }
 }
+
+#[test]
+fn a_script_cannot_catch_an_http_limit_and_continue() {
+    let source = r#"try { http(#{url: "https://api.example"}) } catch { 42 }"#;
+    let call = call("http", json!({"url":"https://api.example"}));
+    let log = [(call, Answer::Stopped("script limit reached".into()))];
+    assert_eq!(run(source, &log), Ran::Failed("script limit reached".into()));
+}

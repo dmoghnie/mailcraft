@@ -2958,3 +2958,4 @@ count	occurrences	回
 	Checking the settings…	設定を確認しています…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	サーバーが想定どおりに応答しませんでした。設定を確認するか、このまま続行してください。MailCraft は接続を試み続けます。
 	Save anyway	このまま保存
+	Allowed HTTPS hosts for scripts (one per line)	スクリプトに許可する HTTPS ホスト（1 行に 1 件）

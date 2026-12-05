@@ -6,6 +6,7 @@ use super::*;
 use mailcraft_model::{AiDone, AiWork};
 
 mod meaning;
+mod script_http;
 #[cfg(test)]
 mod tests;
 
@@ -64,6 +65,7 @@ impl Pool {
                 }
             }
             // Stopped: its connection shut, the wait ends and gives its place back.
+            AiWork::ScriptHttp { id, request, hosts } => self.script_http(id, request, hosts),
             AiWork::Cancel { id } => {
                 if let Some(stop) = lock(&self.stops).remove(&id) {
                     stop.stop();

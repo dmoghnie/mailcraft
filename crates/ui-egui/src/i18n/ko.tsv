@@ -2961,3 +2961,4 @@ count	occurrences	회
 	Checking the settings…	설정을 확인하는 중…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	서버가 예상대로 응답하지 않았습니다. 설정을 확인하거나 그대로 계속하세요. MailCraft가 계속 연결을 시도합니다.
 	Save anyway	그래도 저장
+	Allowed HTTPS hosts for scripts (one per line)	스크립트에 허용할 HTTPS 호스트(한 줄에 하나씩)

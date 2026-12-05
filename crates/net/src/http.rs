@@ -12,6 +12,7 @@ use crate::stream::{self, Stream};
 use crate::{NetError, Result};
 
 mod body;
+pub mod script;
 mod streamed;
 pub use streamed::{exchange_into, exchange_into_as, get_into};
 

@@ -312,6 +312,18 @@ fn kept_scripts_are_turned_off_changed_and_deleted_on_options() {
     frame(&ctx, &mut a, vec![]);
     let texts = drawn_strings(&ctx, &mut a, TALL);
     assert!(["Scripts", "waiting_on_me", "today", "tidy"].iter().all(|w| has(&texts, w)), "{texts:?}");
+    let field = crate::tests::named(&ctx, &mut a, TALL)
+        .into_iter()
+        .find(|n| {
+            matches!(n.role, egui::accesskit::Role::TextInput | egui::accesskit::Role::MultilineTextInput)
+                && n.label.as_deref() == Some("Allowed HTTPS hosts for scripts (one per line)")
+        })
+        .and_then(|n| n.centre())
+        .expect("the script host editor");
+    crate::tests::click(&ctx, &mut a, field);
+    frame(&ctx, &mut a, vec![egui::Event::Text("api.example".into())]);
+    click_named(&ctx, &mut a, "Save");
+    assert_eq!(a.session.prefs.ai.script_hosts, ["api.example"]);
     let switch = crate::tests::named(&ctx, &mut a, TALL)
         .into_iter()
         .find(|n| n.role == egui::accesskit::Role::CheckBox && n.label.as_deref() == Some("tidy"))

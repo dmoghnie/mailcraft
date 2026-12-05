@@ -43,6 +43,8 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             .params(r#"{"task": "chat"|"decision"|"vision"|"meaning", "profile": string ("": the first profile; for vision, the one for questions; for meaning, none: mail searched by its words alone)}"#),
         CommandSpec::new("ai.allow", "Choose how far an account's mail may go to a model", WHERE, allow)
             .params(r#"{"account": string, "reach": "off"|"local"|"any" (local: models on this computer or its network alone)}"#),
+        CommandSpec::new("ai.scriptHosts", "Choose the HTTPS hosts approved scripts may reach", WHERE, script_hosts)
+            .params(r#"{"hosts": [string] (exact hostnames; an empty list turns off script requests)}"#),
         CommandSpec::new("ai.localOnly", "Use models on this computer or its network alone", WHERE, |s, v| {
             s.prefs.ai.local_only = p::bool(v, "on").unwrap_or(!s.prefs.ai.local_only);
             Ok(json!({"on": s.prefs.ai.local_only}))
@@ -86,6 +88,34 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
     ]
 }
 
+/// Replace the whole list only after checking every entry.
+fn script_hosts(s: &mut Session, v: &Value) -> CmdResult {
+    let entries = v
+        .get("hosts")
+        .and_then(Value::as_array)
+        .filter(|list| list.len() <= 100)
+        .ok_or_else(|| CmdError::Params("hosts must be a list of up to 100 hostnames".into()))?;
+    let mut hosts = Vec::new();
+    for entry in entries {
+        let host = entry.as_str().unwrap_or_default().trim();
+        let label_ok = |label: &str| {
+            !label.is_empty()
+                && label.len() <= 63
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+                && label.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        };
+        if host.len() > 253 || !(host.parse::<std::net::IpAddr>().is_ok() || host.split('.').all(label_ok)) {
+            return Err(CmdError::Params("enter an exact hostname without a scheme, port or path".into()));
+        }
+        hosts.push(host.to_ascii_lowercase());
+    }
+    hosts.sort_unstable();
+    hosts.dedup();
+    s.prefs.ai.script_hosts = hosts;
+    Ok(json!({"hosts": s.prefs.ai.script_hosts}))
+}
+
 /// The settings as the Options page shows them: each profile, whether it's local, its key
 /// kept (never the key) and its last test.
 fn settings(s: &Session) -> Value {
@@ -108,7 +138,7 @@ fn settings(s: &Session) -> Value {
             v
         })
         .collect();
-    json!({"profiles": profiles, "uses": ai.uses, "accounts": ai.accounts, "localOnly": ai.local_only, "waiting": s.ai.waiting()})
+    json!({"profiles": profiles, "uses": ai.uses, "accounts": ai.accounts, "localOnly": ai.local_only, "scriptHosts": ai.script_hosts, "waiting": s.ai.waiting()})
 }
 
 /// `k`'s text trimmed, at most [`TEXT_MOST`] characters, and not empty.

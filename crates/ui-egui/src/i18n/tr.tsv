@@ -2962,3 +2962,4 @@ count	occurrences	kez
 	Checking the settings…	Ayarlar denetleniyor…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Bir sunucu beklendiği gibi yanıt vermedi. Ayarları denetleyin ya da yine de devam edin: MailCraft bağlanmayı denemeyi sürdürür.
 	Save anyway	Yine de kaydet
+	Allowed HTTPS hosts for scripts (one per line)	Betiklerin erişebileceği HTTPS sunucuları (her satıra bir tane)

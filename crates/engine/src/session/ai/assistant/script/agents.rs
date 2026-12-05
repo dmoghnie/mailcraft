@@ -66,6 +66,11 @@ impl Session {
     /// An agent's script's call: what a read gave, or why it fails.
     fn agent_call(&mut self, chat: &mut Chat, reader: &AiProfile, n: usize, call: &Call) -> Answer {
         let name: String = call.name.chars().take(64).collect();
+        if call.name == "http" {
+            return Answer::Failed(
+                "http() needs a saved, enabled script called by name in an assistant chat. Try and script.run only read local data".into(),
+            );
+        }
         if call.name == ASK {
             return Answer::Failed("a script run on its own, outside a chat with MailCraft's AI, has no model to ask".into());
         }

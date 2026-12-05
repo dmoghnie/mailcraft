@@ -201,6 +201,7 @@ fn browser_ai(work: AiWork) -> Option<AiDone> {
         AiWork::Meaning { id, account, .. } => {
             Some(AiDone::Meaning { id, account, embedded: 0, total: 0, sent: 0, finished: true, error: Some(BROWSER_AI.into()) })
         }
+        AiWork::ScriptHttp { id, .. } => Some(AiDone::ScriptHttp { id, result: Err("script HTTP requests require the desktop app".into()) }),
         AiWork::Cancel { .. } => None,
     }
 }

@@ -2966,3 +2966,4 @@ count	occurrences	مرات
 	Checking the settings…	جارٍ التحقق من الإعدادات…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	لم يُجب أحد الخوادم كما هو متوقع. تحقق من الإعدادات، أو تابع على أي حال: يواصل MailCraft محاولة الاتصال.
 	Save anyway	حفظ على أي حال
+	Allowed HTTPS hosts for scripts (one per line)	مضيفو HTTPS المسموح بهم للبرامج النصية (مضيف واحد في كل سطر)

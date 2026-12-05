@@ -341,11 +341,33 @@ pub(super) fn scripts(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Actio
     );
     let kept = s.ai.assistant.kept_scripts();
     card(ui, t, tl!("Scripts"), Some(about), |ui| {
-        for (i, k) in kept.iter().enumerate() {
-            kept_script(t, ui, i == 0, k, acts);
+        let label = tl!("Allowed HTTPS hosts for scripts (one per line)");
+        setting_by(s, "ai.scriptHosts", ui, t, true, label, None, |ui| {
+            ui.vertical(|ui| {
+                let id = egui::Id::unique("script-https-hosts");
+                let saved = s.prefs.ai.script_hosts.join("\n");
+                // Keep an invalid draft available for correction. Once the engine accepts
+                // an edit, use the canonical spelling and order from the saved settings.
+                let draft = ui.data(|d| d.get_temp::<(String, String)>(id));
+                let mut text = draft.filter(|(baseline, _)| baseline == &saved).map_or_else(|| saved.clone(), |(_, text)| text);
+                let edit = ui.add(crate::widgets::text_area(&mut text).desired_rows(3).char_limit(25_400));
+                ui.ctx().accesskit_node_builder(edit.id, |node| node.set_label(label));
+                if text != saved {
+                    ui.data_mut(|d| d.insert_temp(id, (saved.clone(), text.clone())));
+                    if ui.button(tl!("Save")).clicked() {
+                        let hosts: Vec<&str> = text.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
+                        acts.push(Action::Run("ai.scriptHosts", json!({"hosts": hosts})));
+                    }
+                } else {
+                    ui.data_mut(|d| d.remove::<(String, String)>(id));
+                }
+            });
+        });
+        for k in kept {
+            kept_script(t, ui, false, k, acts);
         }
         let more = tl!("Written in Rhai, as MailCraft's AI writes them");
-        setting(ui, t, kept.is_empty(), tl!("Add a script"), Some(more), |ui| {
+        setting(ui, t, false, tl!("Add a script"), Some(more), |ui| {
             if ui.button(tl!("Add…")).clicked() {
                 acts.push(Action::Dialog(Dialog::Script(Box::default())));
             }

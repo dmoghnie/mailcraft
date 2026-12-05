@@ -2967,3 +2967,4 @@ count	occurrences	次
 	Checking the settings…	正在检查设置…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	某个服务器没有按预期应答。请检查设置，或仍然继续：MailCraft 会继续尝试连接。
 	Save anyway	仍然保存
+	Allowed HTTPS hosts for scripts (one per line)	允许脚本访问的 HTTPS 主机（每行一个）

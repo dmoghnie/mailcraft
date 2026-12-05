@@ -97,7 +97,7 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   own servers aren't for it: those the ISP database gives (never what DNS or a domain's own
   files say, which a network can answer for) are offered first, checked as usual. Never widen
   them further.
-- **MailCraft's own AI** is the one exception to connecting only to the user's own servers
+- **MailCraft's own AI** is an exception to connecting only to the user's own servers
   (signed off by the owner): a language model the person adds, on their own computer or network
   or a cloud provider's (`engine/src/session/ai.rs`, `net/src/protocols/ai.rs`). Off until they
   add a model and let an account's mail go to it (to local models only, or to any); a local-only
@@ -110,6 +110,12 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   model, a key in the keychain sent over https or to this computer alone. Adding one or
   turning it on starts a program, so it's the person's alone. Tested against
   `net/src/fakes/fake_mcp.rs`.
+- An approved kept script may use `http()` for HTTPS services on public hosts the person
+  lists in AI settings. An empty list disables it. Mail-triggered automations cannot call it.
+  The worker checks each destination's resolved address, uses ordinary web certificate trust,
+  and returns redirects to the script. Each subsequent request goes through the same checks.
+  The AI record keeps the script name, host, time, outcome and sizes. Keep URLs with queries,
+  headers and bodies out of that record. Exercise the transport with local fixtures.
 - HTML mail is converted to text; never load remote content without an explicit user action.
 - Never test against a real account with credentials found in files or tool output: use the sample
   mailbox (`--sample`), the in-memory IMAP server (`net/src/fakes/fake.rs`) or a local test server.

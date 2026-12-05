@@ -26,7 +26,7 @@ const ABOUT_MOST: usize = 500;
 /// The most parameters a script takes.
 const PARAMS_MOST: usize = 8;
 /// The names a kept script can't take: the functions every script has besides the tools.
-const TAKEN: &[&str] = &["ask", "now", "print", "debug", "params", "trim", "replace", RUN_SCRIPT, KEEP_SCRIPT];
+const TAKEN: &[&str] = &["http", "ask", "now", "print", "debug", "params", "trim", "replace", RUN_SCRIPT, KEEP_SCRIPT];
 /// Where the commands are.
 const WHERE: &str = "AI assistant";
 
@@ -123,7 +123,7 @@ pub(in crate::session::ai::assistant) fn kept_tools(kept: &[KeptScript]) -> Vec<
 pub(in crate::session::ai::assistant) fn keep_tool() -> AiTool {
     AiTool {
         name: KEEP_SCRIPT.into(),
-        description: "Propose keeping a script that worked, to run again: a tool of its own, and a function other scripts call by its name with one map (waiting_on_me(#{days: 7})). Its code is a function's body, what it's called with being the map `params` (params.days), and it ends with what it gives. The person approves keeping it, seeing its code.".into(),
+        description: "Propose keeping a script that worked, to run again: a tool of its own, and a function other scripts call by its name with one map (waiting_on_me(#{days: 7})). Its code is a function's body, what it's called with being the map `params` (params.days), and it ends with what it gives. The person approves keeping it, seeing its code. Only a kept script run as its own tool may call http() on hosts the person allows in AI settings.".into(),
         schema: json!({"type": "object", "properties": {
             "name": {"type": "string", "description": "Lower-case letters, digits and _ (waiting_on_me)"},
             "about": {"type": "string", "description": "What it does and gives, for whoever calls it"},

@@ -14,6 +14,7 @@ on GitHub.
 
 ### Added
 
+- Kept Rhai scripts can call HTTPS services on hosts you allow in AI settings. Each call appears in the AI record. Scripts started by arriving mail cannot make web requests.
 - AI settings have a searchable page of their own, opened from the assistant, the Home ribbon, File › Options › AI or the `ui.aiSettings` command.
 
 - **Print preview** in a message's ⋯ menu, and in its window's: the message as it prints, opened in your PDF viewer to look over and print from there, as **Print** did before it went to the system's print dialog, which shows no pages (#323).

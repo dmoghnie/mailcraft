@@ -335,6 +335,7 @@ impl Session {
                     log::debug!("vectors came for a search no longer waiting");
                 }
             }
+            AiDone::ScriptHttp { id, result } => self.script_http_came(id, result),
             done @ AiDone::Meaning { .. } => self.meaning_came(done),
             AiDone::KeySaved { name, error } => match error {
                 Some(e) => {

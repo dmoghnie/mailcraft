@@ -1,0 +1,128 @@
+//! HTTPS requests from approved scripts. Each call reaches only the host the person allowed.
+//! Redirects are returned to the script, so following one takes a new, separately checked call.
+
+use super::{Request, Response, Url, exchange};
+use crate::{NetError, Result};
+
+pub const MAX_RESPONSE: usize = 2 << 20;
+
+fn refused(reason: &str) -> NetError {
+    NetError::Protocol(reason.to_string())
+}
+
+fn destination(req: &Request, hosts: &[String]) -> Result<Url> {
+    // The generic URL parser may quote its input. A script URL can carry a key in its query.
+    let url = Url::parse(&req.url).map_err(|_| refused("invalid script URL"))?;
+    if !url.https {
+        return Err(refused("script requests require HTTPS"));
+    }
+    if !hosts.iter().any(|host| host.eq_ignore_ascii_case(&url.host)) {
+        return Err(refused("the script host is outside the allowlist"));
+    }
+    if !matches!(req.method.as_str(), "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS") {
+        return Err(refused("unsupported script HTTP method"));
+    }
+    for (name, value) in &req.headers {
+        // Framing, routing and upgrades belong to the transport.
+        let reserved = ["host", "content-length", "transfer-encoding", "connection", "upgrade", "trailer", "te", "expect"];
+        let token = |c: u8| c.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&c);
+        if name.is_empty()
+            || !name.bytes().all(token)
+            || value.bytes().any(|b| b.is_ascii_control())
+            || reserved.iter().any(|key| name.eq_ignore_ascii_case(key))
+            || name.to_ascii_lowercase().starts_with("proxy-")
+        {
+            return Err(refused("invalid script request header"));
+        }
+    }
+    Ok(url)
+}
+
+pub(crate) fn perform(
+    request: mailcraft_model::ScriptHttp,
+    hosts: &[String],
+    watch: impl FnOnce(&std::net::TcpStream) -> Result<()>,
+) -> Result<mailcraft_model::ScriptHttpResponse> {
+    let req = Request {
+        url: request.url,
+        method: request.method,
+        headers: request.headers.into_iter().collect(),
+        body: request.body.into_bytes(),
+        max: MAX_RESPONSE,
+    };
+    let response = send_with(req, hosts, |url| {
+        let sock = crate::stream::tcp_public(&url.host, url.port)?;
+        watch(&sock)?;
+        crate::stream::tls(sock, &url.host)
+    })?;
+    let body = String::from_utf8(response.body).map_err(|_| refused("the script HTTP response is not UTF-8 text"))?;
+    Ok(mailcraft_model::ScriptHttpResponse { status: response.status, headers: response.headers.into_iter().collect(), body })
+}
+
+fn send_with<S: std::io::Read + std::io::Write>(mut req: Request, hosts: &[String], open: impl FnOnce(&Url) -> Result<S>) -> Result<Response> {
+    let url = destination(&req, hosts)?;
+    req.max = req.max.min(MAX_RESPONSE);
+    let mut stream = open(&url)?;
+    exchange(&mut stream, &req, &url).map_err(|e| match e {
+        NetError::Protocol(msg) if msg.starts_with("the response is larger than ") => NetError::Protocol(msg),
+        _ => refused("could not read an HTTP response from the script host"),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scripts_need_an_exact_https_host() {
+        let hosts = ["Api.Example".to_string()];
+        let valid = Request::get("https://api.example/v1", MAX_RESPONSE);
+        assert!(destination(&valid, &hosts).is_ok());
+        assert!(destination(&valid, &[]).is_err());
+        for url in ["http://api.example", "https://a.api.example", "https://api.example.evil.example", "https://api.example@evil.example"] {
+            assert!(destination(&Request::get(url, MAX_RESPONSE), &hosts).is_err());
+        }
+    }
+
+    #[test]
+    fn allowed_name_cannot_override_transport_headers_or_inject_a_method() {
+        let hosts = ["api.example".to_string()];
+        let request = || Request::get("https://api.example", MAX_RESPONSE);
+        for (name, value) in [(" Host", "other"), ("HOST", "other"), ("Content-Length", "3"), ("X-Tag", "a\r\nb"), ("Transfer-Encoding", "chunked")] {
+            assert!(destination(&request().header(name, value), &hosts).is_err());
+        }
+        let mut bad = request();
+        bad.method = "GET\r\n".into();
+        assert!(destination(&bad, &hosts).is_err());
+    }
+
+    #[test]
+    fn allowlisting_loopback_still_refuses_the_connection() {
+        let req = Request::get("https://127.0.0.1", MAX_RESPONSE);
+        assert!(
+            matches!(send_with(req, &["127.0.0.1".into()], |url| super::super::connect(url, true)), Err(NetError::Protocol(reason)) if reason.contains("only addresses on the internet"))
+        );
+    }
+
+    #[test]
+    fn a_redirect_is_returned_and_a_body_above_the_script_limit_is_refused() {
+        use crate::http::tests::serve;
+        use std::net::TcpStream;
+
+        let (local, server) = serve(vec![
+            b"HTTP/1.1 302 Found\r\nLocation: https://other.example/\r\nContent-Length: 0\r\n\r\n".to_vec(),
+            format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", MAX_RESPONSE + 1).into_bytes(),
+        ]);
+        let send_one = || {
+            send_with(Request::get("https://api.example/test", usize::MAX), &["api.example".into()], |url| {
+                assert_eq!(url.host, "api.example");
+                Ok(TcpStream::connect(local.strip_prefix("http://").unwrap())?)
+            })
+        };
+        let redirect = send_one().unwrap();
+        assert_eq!(redirect.status, 302);
+        assert_eq!(redirect.header("Location"), Some("https://other.example/"));
+        assert!(matches!(send_one(), Err(NetError::Protocol(reason)) if reason.contains("larger")));
+        assert_eq!(server.join().unwrap().len(), 2);
+    }
+}

@@ -436,3 +436,24 @@ fn a_profiles_temperature_and_thinking_go_with_its_questions() {
     let chat = asked(&mut s).pop().unwrap().3;
     assert_eq!((chat.temperature, chat.effort), (None, None), "the model's own");
 }
+
+#[test]
+fn script_hosts_are_off_by_default_and_saved_only_after_all_are_valid() {
+    let mut s = sample_session("script-hosts");
+    let shown = |s: &mut Session| s.run("ai.settings", &json!({})).unwrap()["scriptHosts"].clone();
+    assert_eq!(shown(&mut s), json!([]));
+    assert!(serde_json::to_value(&s.prefs.ai).unwrap().get("scriptHosts").is_none());
+    s.run("ai.scriptHosts", &json!({"hosts": [" B.example ", "a.example", "A.EXAMPLE"]})).unwrap();
+    let kept = json!(["a.example", "b.example"]);
+    assert_eq!(shown(&mut s), kept);
+    for bad in ["*.example", "example:443", "https://example", "example/path", "", "-example", "two..labels"] {
+        assert!(s.run("ai.scriptHosts", &json!({"hosts": ["valid.example", bad]})).is_err());
+        assert_eq!(shown(&mut s), kept);
+    }
+    let saved = serde_json::to_vec(&s.prefs).unwrap();
+    let mut next = sample_session("script-hosts-reloaded");
+    next.prefs = serde_json::from_slice(&saved).unwrap();
+    assert_eq!(shown(&mut next), kept);
+    next.run("ai.scriptHosts", &json!({"hosts": []})).unwrap();
+    assert_eq!(shown(&mut next), json!([]));
+}

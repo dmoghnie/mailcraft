@@ -19,6 +19,7 @@ mod strings;
 #[cfg(test)]
 mod tests;
 mod values;
+mod web;
 
 use mailcraft_model::{AiTool, AiToolCall, MessageKey};
 use serde_json::{Value, json};
@@ -79,7 +80,7 @@ fn description(kept: &[KeptScript], servers: &[String]) -> String {
 /// The tool, as the model is told it.
 fn described() -> String {
     format!(
-        "Run a script, in Rhai, that calls the tools as functions, to do in one step what would take many calls. Each tool takes ONE map, written #{{key: value}}, or nothing: find_messages(#{{query: \"is:unread\", limit: 50}}), move_messages(#{{ids: ids, folder: \"archive\"}}); read_message(id) takes an id. {RHAI} The tools give data (maps and arrays) rather than text, for example:\n{EXAMPLE}\nA message has id, account, folder, date, when, from, to, cc, subject, unread, flagged, answered, bulk, files, categories and preview: from is #{{name, email}}, to and cc are arrays of those, bulk says it came from a list or a mass sender, and files says whether it has any (read_message's lists their names, and adds its text). Messages, events, people, tasks and notes have the ids the tools take; dates are Unix seconds, with `when` as the person reads them; now() is the time now. What it prints, and the value it ends with, come back to you. ask(question) or ask(question, text) asks the language model a question, about the text when given, and gives its answer as a string: for what code can't judge (does this message ask for a quote?); at most 20, each taking the model's time. A tool that fails throws an error (try/catch). A tool that changes (move_messages, add_task…) proposes the change and gives #{{proposed: what it does}}: nothing changes until the person approves it, after the script ended, and you're told what they decided. At most 100 calls and 20 changes; no files, network or modules."
+        "Run a script, in Rhai, that calls the tools as functions, to do in one step what would take many calls. Each tool takes ONE map, written #{{key: value}}, or nothing: find_messages(#{{query: \"is:unread\", limit: 50}}), move_messages(#{{ids: ids, folder: \"archive\"}}); read_message(id) takes an id. {RHAI} The tools give data (maps and arrays) rather than text, for example:\n{EXAMPLE}\nA message has id, account, folder, date, when, from, to, cc, subject, unread, flagged, answered, bulk, files, categories and preview: from is #{{name, email}}, to and cc are arrays of those, bulk says it came from a list or a mass sender, and files says whether it has any (read_message's lists their names, and adds its text). Messages, events, people, tasks and notes have the ids the tools take; dates are Unix seconds, with `when` as the person reads them; now() is the time now. What it prints, and the value it ends with, come back to you. ask(question) or ask(question, text) asks the language model a question, about the text when given, and gives its answer as a string: for what code can't judge (does this message ask for a quote?); at most 20, each taking the model's time. A tool that fails throws an error (try/catch). A tool that changes (move_messages, add_task…) proposes the change and gives #{{proposed: what it does}}: nothing changes until the person approves it, after the script ended, and you're told what they decided. At most 100 calls and 20 changes; no files or modules. For HTTPS requests, propose a kept script: its own tool can use http(#{{url, method, headers, body, timeout_ms}}) on hosts the person allows in AI settings. Only url is required. Mail-triggered runs cannot use http()."
     )
 }
 
@@ -118,6 +119,7 @@ pub(super) enum Wait {
     Answer(u64),
     /// What call `id` to an MCP server gives.
     Mcp(u64),
+    Http(u64),
     /// The vector search by meaning's question `id` asked for, for a search.
     Meaning(u64),
 }
@@ -125,11 +127,14 @@ pub(super) enum Wait {
 /// What came for a script waiting.
 pub(super) enum Came {
     /// The message it waits for (or why it couldn't be downloaded).
-    Body { failed: Option<String> },
+    Body {
+        failed: Option<String>,
+    },
     /// The answer to its question (or why none came).
     Answer(Result<String, String>),
     /// What its call to an MCP server gave (or why it failed).
     Mcp(Result<Value, String>),
+    Http(Result<mailcraft_model::ScriptHttpResponse, String>),
     /// Its search's question's vector (kept now, or why it isn't).
     Meaning,
 }
@@ -194,6 +199,10 @@ impl Session {
     /// (kept then, for [`Session::script_body`]).
     fn script_go(&mut self, chat: &mut Chat, profile: &AiProfile, mut script: Script) -> Outcome {
         let what = script.what.clone();
+        if self.clock.now.saturating_sub(script.now) >= web::RUN_SECONDS && script.log.iter().any(|(call, _)| call.name == "http") {
+            withdraw(chat, &script.call.id);
+            return Outcome::failed(&what, "the script HTTP time limit was reached".into());
+        }
         let names = script_tools();
         let names: Vec<&str> = names.iter().map(String::as_str).collect();
         self.kept_load();
@@ -232,6 +241,9 @@ impl Session {
     fn script_call(&mut self, chat: &mut Chat, profile: &AiProfile, script: &Script, call: &Call) -> Result<Answer, Wait> {
         let id = format!("{}#{}", script.call.id, script.log.len().saturating_add(1));
         let made = AiToolCall { id, name: call.name.clone(), input: call.input.clone() };
+        if call.name == "http" {
+            return self.script_http(chat, profile, script, &call.input);
+        }
         if call.name == ASK {
             return self.script_ask(chat, profile, script, made);
         }
@@ -320,6 +332,8 @@ impl Session {
                         Answer::Gave(value)
                     }
                     Came::Mcp(Err(e)) => Answer::Failed(format!("the MCP server couldn't answer: {e}")),
+                    Came::Http(Ok(response)) => Answer::Gave(json!(response)),
+                    Came::Http(Err(why)) => Answer::Stopped(why),
                     Came::Meaning => self
                         .script_call(&mut chat, &profile, &script, &waits)
                         .unwrap_or_else(|_| Answer::Failed("its question's vector came, but couldn't be used".into())),
@@ -376,6 +390,7 @@ impl Session {
                 Wait::Mcp(call) => {
                     self.ai.assistant.script_mcps.remove(&call);
                 }
+                Wait::Http(id) => self.jobs.push(mailcraft_model::Job::Ai { work: mailcraft_model::AiWork::Cancel { id } }),
                 Wait::Message(_) | Wait::Meaning(_) => {}
             }
         }

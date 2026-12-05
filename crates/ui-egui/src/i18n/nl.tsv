@@ -2957,3 +2957,4 @@ count	occurrences	keer
 	Checking the settings…	Instellingen controleren…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Een server antwoordde niet zoals verwacht. Controleer de instellingen, of ga toch door: MailCraft blijft proberen verbinding te maken.
 	Save anyway	Toch opslaan
+	Allowed HTTPS hosts for scripts (one per line)	Toegestane HTTPS-hosts voor scripts (één per regel)

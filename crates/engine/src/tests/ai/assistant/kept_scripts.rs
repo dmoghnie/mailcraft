@@ -175,3 +175,70 @@ fn script_run_runs_a_script_that_only_reads() {
     assert!(s.run("script.run", &json!({"name": "subject_of"})).is_err(), "off");
     assert!(s.run("script.run", &json!({"name": "today", "code": "1"})).is_err(), "a name or code, not both");
 }
+
+#[test]
+fn http_from_a_kept_script_waits_once_and_records_only_metadata() {
+    let mut s = ready("kept-http");
+    scripts_on(&mut s);
+    s.run("ai.allow", &json!({"account":"sample","reach":"any"})).unwrap();
+    s.run("ai.scriptHosts", &json!({"hosts":["api.example"]})).unwrap();
+    let code = r#"http(#{url:"https://api.example/v1?key=private-query", method:"POST", body:"private-body"}).body"#;
+    save(&mut s, "lookup", code).unwrap();
+    send(&mut s, None, "Look it up");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("lookup", json!({}))]);
+    let id = s
+        .take_jobs()
+        .into_iter()
+        .find_map(|j| match j {
+            Job::Ai { work: AiWork::ScriptHttp { id, request, hosts } } => {
+                assert_eq!(request.body, "private-body");
+                assert_eq!(hosts, ["api.example"]);
+                assert!(!format!("{request:?}").contains("private"));
+                Some(id)
+            }
+            _ => None,
+        })
+        .expect("a request from the approved script");
+    let response = mailcraft_model::ScriptHttpResponse { status: 200, headers: Default::default(), body: "result-value".into() };
+    s.apply(Event::Ai { done: AiDone::ScriptHttp { id, result: Ok(response) } });
+    let (q, next) = question(&mut s);
+    assert!(results(&next)[0].content.contains("result-value"));
+    let logs = s.run("ai.log", &json!({})).unwrap();
+    let row = logs["entries"].as_array().unwrap().iter().find(|v| v["purpose"] == "script HTTP").unwrap();
+    assert_eq!(row["server"], "api.example");
+    assert_eq!(row["profile"], "lookup");
+    assert_eq!(row["outcome"], "answered");
+    assert_eq!(row["received"], 12);
+    assert!(!row.to_string().contains("private"));
+    assert!(!row.to_string().contains("result-value"));
+    // A model's ad hoc script cannot borrow access by calling even a genuine kept function.
+    calls(&mut s, q, "", &[("run_script", json!({"script":"lookup(#{})"}))]);
+    let (_, next) = question(&mut s);
+    assert!(results(&next)[0].error);
+    assert!(results(&next)[0].content.contains("approved kept script"));
+}
+
+#[test]
+fn script_http_explains_which_permission_stopped_the_request() {
+    let code = r#"http(#{url:"https://api.example/domain/example.com"}).status"#;
+    let mut s = ready("script-http-permissions");
+    scripts_on(&mut s);
+    s.run("ai.scriptHosts", &json!({"hosts":["api.example"]})).unwrap();
+    save(&mut s, "domain_lookup", code).unwrap();
+    let err = s.run("script.run", &json!({"name":"domain_lookup"})).unwrap_err();
+    assert!(err.to_string().contains("called by name in an assistant chat"), "{err}");
+    for (local_only, reach, why) in [(true, "off", "restrict models"), (false, "local", "Local models"), (false, "off", "")] {
+        s.run("ai.localOnly", &json!({"on":local_only})).unwrap();
+        s.run("ai.allow", &json!({"account":"sample","reach":reach})).unwrap();
+        send(&mut s, None, "Look up a public domain");
+        let (q, _) = question(&mut s);
+        calls(&mut s, q, "", &[("domain_lookup", json!({}))]);
+        if why.is_empty() {
+            assert!(s.take_jobs().iter().any(|j| matches!(j, Job::Ai { work: AiWork::ScriptHttp { .. } })));
+        } else {
+            let (_, next) = question(&mut s);
+            assert!(results(&next)[0].error && results(&next)[0].content.contains(why));
+        }
+    }
+}

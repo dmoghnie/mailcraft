@@ -2964,3 +2964,4 @@ count	occurrences	apariții
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Un server nu a răspuns cum era de așteptat. Verificați setările sau continuați oricum: MailCraft încearcă în continuare să se conecteze.
 	Add anyway	Adăugați oricum
 	Save anyway	Salvați oricum
+	Allowed HTTPS hosts for scripts (one per line)	Gazde HTTPS permise pentru scripturi (una pe linie)

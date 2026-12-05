@@ -265,10 +265,44 @@ impl fmt::Debug for AiAnswer {
     }
 }
 
+/// A script's HTTP exchange. URLs, headers and bodies can hold credentials.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScriptHttp {
+    pub url: String,
+    pub method: String,
+    pub headers: std::collections::BTreeMap<String, String>,
+    pub body: String,
+    pub timeout_ms: u64,
+}
+
+impl fmt::Debug for ScriptHttp {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ScriptHttp").field("body_bytes", &self.body.len()).finish_non_exhaustive()
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScriptHttpResponse {
+    pub status: u16,
+    pub headers: std::collections::BTreeMap<String, String>,
+    pub body: String,
+}
+
+impl fmt::Debug for ScriptHttpResponse {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ScriptHttpResponse").field("status", &self.status).field("body_bytes", &self.body.len()).finish_non_exhaustive()
+    }
+}
+
 /// Work for the network layer's models.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "work", rename_all = "camelCase")]
 pub enum AiWork {
+    ScriptHttp {
+        id: u64,
+        request: ScriptHttp,
+        hosts: Vec<String>,
+    },
     /// Ask a model, with the key kept in the keychain under `key` (none: a server that takes
     /// none); answered by [`AiDone::Answered`] with the same `id`. Streamed, the answer comes as
     /// it's written too, in [`AiDone::Part`]s before it.
@@ -282,35 +316,78 @@ pub enum AiWork {
     },
     /// Keep a key in the keychain under `name`, or forget it (`None`); answered by
     /// [`AiDone::KeySaved`].
-    SaveKey { name: String, key: Option<Secret> },
+    SaveKey {
+        name: String,
+        key: Option<Secret>,
+    },
     /// Stop asking question `id`: its connection shut and its place given back at once, the
     /// model answering no more. It's answered as it ends, with an error.
-    Cancel { id: u64 },
+    Cancel {
+        id: u64,
+    },
     /// Embed `texts` with the model, for search by meaning, its key as [`AiWork::Ask`]'s;
     /// answered by [`AiDone::Embedded`] with the same `id`.
-    Embed { id: u64, endpoint: AiEndpoint, key: Option<String>, texts: Vec<String> },
+    Embed {
+        id: u64,
+        endpoint: AiEndpoint,
+        key: Option<String>,
+        texts: Vec<String>,
+    },
     /// Bring search by meaning's vectors for `account` up to its mail: each message without one
     /// embedded by `endpoint`'s model (`model` names it, as the vectors keep it), a few at a
     /// time, newest first, and those of mail gone let go. Reported by [`AiDone::Meaning`] with
     /// the same `id` as it goes; stopped by [`AiWork::Cancel`].
-    Meaning { id: u64, account: String, endpoint: AiEndpoint, key: Option<String>, model: String },
+    Meaning {
+        id: u64,
+        account: String,
+        endpoint: AiEndpoint,
+        key: Option<String>,
+        model: String,
+    },
 }
 
 /// What the network layer's models did.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "done", rename_all = "camelCase")]
 pub enum AiDone {
+    ScriptHttp {
+        id: u64,
+        result: Result<ScriptHttpResponse, String>,
+    },
     /// The answer to [`AiWork::Ask`] `id`, or why there's none.
-    Answered { id: u64, answer: Option<AiAnswer>, error: Option<String> },
+    Answered {
+        id: u64,
+        answer: Option<AiAnswer>,
+        error: Option<String>,
+    },
     /// What more of a streamed answer `id` came: its text and its thinking since the last part.
-    Part { id: u64, text: String, thinking: String },
+    Part {
+        id: u64,
+        text: String,
+        thinking: String,
+    },
     /// A key kept or forgotten, or why it couldn't be.
-    KeySaved { name: String, error: Option<String> },
+    KeySaved {
+        name: String,
+        error: Option<String>,
+    },
     /// The vectors [`AiWork::Embed`] `id` asked for, one a text in their order, each kept as
     /// [`crate::search::meaning::quantized`] keeps it; or why there are none.
-    Embedded { id: u64, vectors: Vec<Vec<i8>>, error: Option<String> },
+    Embedded {
+        id: u64,
+        vectors: Vec<Vec<i8>>,
+        error: Option<String>,
+    },
     /// How far [`AiWork::Meaning`] `id` got: of `account`'s `total` messages, `embedded` have a
     /// vector; `sent`, the bytes of text sent to the model since it last said. `finished` once
     /// it ends, with why when it failed.
-    Meaning { id: u64, account: String, embedded: u64, total: u64, sent: u64, finished: bool, error: Option<String> },
+    Meaning {
+        id: u64,
+        account: String,
+        embedded: u64,
+        total: u64,
+        sent: u64,
+        finished: bool,
+        error: Option<String>,
+    },
 }

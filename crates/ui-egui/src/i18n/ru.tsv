@@ -2975,3 +2975,4 @@ count	occurrences	повторений
 	Checking the settings…	Проверка параметров…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Сервер ответил не так, как ожидалось. Проверьте параметры или продолжите всё равно: MailCraft будет и дальше пытаться подключиться.
 	Save anyway	Всё равно сохранить
+	Allowed HTTPS hosts for scripts (one per line)	Разрешённые HTTPS-хосты для скриптов (по одному в строке)

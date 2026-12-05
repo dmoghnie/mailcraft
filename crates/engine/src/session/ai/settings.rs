@@ -188,6 +188,9 @@ pub struct AiPrefs {
     /// Models on this computer or its network alone, whatever an account allows: nothing goes
     /// to a cloud provider, a test included.
     pub local_only: bool,
+    /// Exact HTTPS hosts the person permits for a kept script. Empty until configured.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub script_hosts: Vec<String>,
     /// Chats with the assistant are deleted once they're this many days old (since they last
     /// changed), with the mail they hold; 0: kept until the person deletes them.
     #[serde(skip_serializing_if = "is_zero")]

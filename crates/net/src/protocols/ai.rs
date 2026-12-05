@@ -86,6 +86,16 @@ impl Stop {
         Ok(())
     }
 
+    /// Register before the HTTP handshake so a deadline can interrupt TLS as well as the body.
+    pub(crate) fn watch_socket(&self, sock: &TcpStream) -> Result<()> {
+        let mut state = self.state();
+        if state.stopped {
+            return Err(NetError::Refused("script request stopped".into()));
+        }
+        state.socket = Some(sock.try_clone()?);
+        Ok(())
+    }
+
     /// What `r` ended with, said as stopped when it was.
     fn said<T>(&self, r: Result<T>) -> Result<T> {
         r.map_err(|e| if self.stopped() { NetError::Refused(STOPPED.into()) } else { e })

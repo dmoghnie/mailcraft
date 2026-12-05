@@ -2976,3 +2976,4 @@ count	occurrences	opakovaní
 	Checking the settings…	Kontrolujú sa nastavenia…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Server neodpovedal podľa očakávania. Skontrolujte nastavenia alebo aj tak pokračujte: MailCraft sa bude ďalej pokúšať pripojiť.
 	Save anyway	Aj tak uložiť
+	Allowed HTTPS hosts for scripts (one per line)	Povolené hostitele HTTPS pre skripty (jeden na riadok)

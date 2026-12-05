@@ -200,3 +200,27 @@ fn automations_are_kept_changed_refused_and_run_when_asked() {
     assert_eq!(again.run("automation.list", &json!({})).unwrap()["automations"], json!([]));
     assert!(again.run("automation.delete", &json!({"name": "Fridays"})).is_err());
 }
+
+#[test]
+fn arriving_mail_cannot_start_http_even_with_an_approved_script_and_host() {
+    let mut s = ready("automation-http");
+    super::script::scripts_on(&mut s);
+    s.run("ai.allow", &json!({"account":"sample", "reach":"any"})).unwrap();
+    s.run("ai.scriptHosts", &json!({"hosts":["api.example"]})).unwrap();
+    s.run("script.save", &json!({"name":"lookup", "about":"Look up a value", "code":r#"http(#{url:"https://api.example/v1"})"#})).unwrap();
+    s.run("automation.save", &json!({"name":"Lookup", "job":"Look up a value", "when":{"kind":"arrives"}})).unwrap();
+    arrives(&mut s, 802, "New request");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("lookup", json!({}))]);
+    let jobs = s.take_jobs();
+    assert!(!jobs.iter().any(|job| matches!(job, Job::Ai { work: AiWork::ScriptHttp { .. } })));
+    let next = jobs
+        .iter()
+        .find_map(|job| match job {
+            Job::Ai { work: AiWork::Ask { chat, .. } } => Some(chat),
+            _ => None,
+        })
+        .unwrap();
+    let result = &super::script::results(next)[0];
+    assert!(result.error && result.content.contains("arriving mail"), "{}", result.content);
+}

@@ -2962,3 +2962,4 @@ count	occurrences	előfordulás
 	Checking the settings…	A beállítások ellenőrzése…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Egy kiszolgáló nem a várt módon válaszolt. Ellenőrizze a beállításokat, vagy folytassa mégis: a MailCraft tovább próbál kapcsolódni.
 	Save anyway	Mentés mégis
+	Allowed HTTPS hosts for scripts (one per line)	A szkriptek számára engedélyezett HTTPS-gépek (soronként egy)

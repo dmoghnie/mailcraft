@@ -8,6 +8,16 @@ as an open-source, local-first app for Windows, macOS, Linux and the browser.
 - **Scope:** v1 is the everyday Outlook mail workflow. What it still lacks is in
   [known gaps](docs/gaps.md), most-hit first.
 
+## Browser automation on the fork
+
+Approved scripts will be able to call HTTPS services on hosts the person chooses.
+The desktop app will embed Chromium through a source build of CEF with FFmpeg disabled.
+The macOS build checks the framework’s dependencies before creating the distribution. We will use Vercel’s
+`agent-browser` to exercise the navigation, snapshot and interaction commands.
+Assistants can use Chrome DevTools through MailCraft’s existing MCP support.
+A Chrome extension for working in the person’s signed-in browser comes later.
+The implementation is tracked in [the browser automation issue](https://github.com/dmoghnie/mailcraft/issues/78).
+
 ## Headline numbers
 
 These numbers are as of v0.34.
