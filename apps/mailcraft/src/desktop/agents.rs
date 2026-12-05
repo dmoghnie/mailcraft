@@ -347,9 +347,20 @@ mod tests {
         assert_eq!(left(&dir), Vec::<String>::new());
         // Crashed while listening: the connection file names a port no one listens on any more.
         c.start(&ctx);
+        let port = read_connection(&dir).unwrap().map(|c| c.port).unwrap();
         if let Some(l) = c.listening.take() {
             l.stop.stop();
         }
+        // A crash closes the port at once; the listener stopped here closes it on its own thread
+        // a moment later, which a busy machine can make long.
+        let closed = (0..200).any(|_| {
+            let refused = std::net::TcpStream::connect_timeout(&(std::net::Ipv4Addr::LOCALHOST, port).into(), PROBE_TIMEOUT).is_err();
+            if !refused {
+                std::thread::sleep(std::time::Duration::from_millis(25));
+            }
+            refused
+        });
+        assert!(closed, "the stopped listener closed its port");
         assert_eq!(left(&dir).len(), 3);
         let _ = Channel::new(Some(dir.clone()));
         assert_eq!(left(&dir), Vec::<String>::new());
