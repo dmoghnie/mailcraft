@@ -36,6 +36,20 @@ impl Worker {
 
     /// [`Worker::relist_as`]; the main connection's list not said (nor written) unless `say`.
     pub(crate) fn relist_with(&mut self, quiet: bool, say: bool) -> bool {
+        match self.read_folders(quiet, say) {
+            Ok(()) => true,
+            Err(e) => {
+                if quiet {
+                    log::info!("{}: the folders weren't listed again: {e}", self.acc.id);
+                } else {
+                    self.failed(e);
+                }
+                false
+            }
+        }
+    }
+
+    fn read_folders(&mut self, quiet: bool, say: bool) -> Result<()> {
         let id = self.id();
         let listed = match self.conn.as_mut() {
             Some(Conn::Imap(c)) => c.list(&id),
@@ -49,60 +63,49 @@ impl Worker {
         if api {
             self.save_jstate();
         }
-        match listed {
-            Ok(mut list) => {
-                // JMAP, Graph and Exchange list the counts; IMAP's come from each folder's sync.
-                for f in list.iter_mut().filter(|_| !api) {
-                    if let Some(old) = self.folders.iter().find(|o| o.path == f.path) {
-                        f.unread = old.unread;
-                        f.total = old.total;
-                    }
-                }
-                sort_folders(&mut list);
-                // The second connection keeps its list to itself: the main one says what the
-                // account has (its counts kept up), and clears what's gone.
-                if quiet {
-                    self.folders = list;
-                    return true;
-                }
-                // Folders gone from the server lose their cache; not one the list on disk still
-                // has while changes to the folders are still to be sent, which may make it (found
-                // in review: a folder renamed twice offline, listed after the first rename, lost
-                // its cache, and its mail was downloaded again). That one's looked at again at the
-                // next listing, once they're sent (found in review: one deleted on the server
-                // meanwhile kept its cache for good). Changes or a list that can't be read (the
-                // disk failing) can't say which those are: every one keeps its cache till the next
-                // listing, as does one whose cache couldn't be cleared (found in review: taken for
-                // nothing waiting, they lost it all).
-                let here = self.kept_while_waiting(&id);
-                let mut gone: Vec<String> = self.folders.iter().map(|f| f.path.clone()).chain(std::mem::take(&mut self.gone_meanwhile)).collect();
-                gone.retain(|p| !list.iter().any(|f| f.path == *p));
-                gone.sort_unstable();
-                gone.dedup();
-                for path in gone {
-                    if here.as_ref().is_none_or(|here| here.iter().any(|f| f.path == path)) {
-                        self.gone_meanwhile.push(path);
-                    } else if let Err(e) = self.store.clear_folder(&id, &path) {
-                        log::warn!("{id}: a folder gone from the server keeps its cache for now: {e}");
-                        self.gone_meanwhile.push(path);
-                    }
-                }
-                self.folders = list;
-                if say {
-                    self.publish_folders();
-                }
-                self.say_refused_shared();
-                true
-            }
-            Err(e) if quiet => {
-                log::info!("{}: the folders weren't listed again: {e}", self.acc.id);
-                false
-            }
-            Err(e) => {
-                self.failed(e);
-                false
+        let mut list = listed?;
+        // JMAP, Graph and Exchange list the counts; IMAP's come from each folder's sync.
+        for f in list.iter_mut().filter(|_| !api) {
+            if let Some(old) = self.folders.iter().find(|o| o.path == f.path) {
+                f.unread = old.unread;
+                f.total = old.total;
             }
         }
+        sort_folders(&mut list);
+        // The second connection keeps its list to itself: the main one says what the
+        // account has (its counts kept up), and clears what's gone.
+        if quiet {
+            self.folders = list;
+            return Ok(());
+        }
+        // Folders gone from the server lose their cache; not one the list on disk still
+        // has while changes to the folders are still to be sent, which may make it (found
+        // in review: a folder renamed twice offline, listed after the first rename, lost
+        // its cache, and its mail was downloaded again). That one's looked at again at the
+        // next listing, once they're sent (found in review: one deleted on the server
+        // meanwhile kept its cache for good). Changes or a list that can't be read (the
+        // disk failing) can't say which those are: every one keeps its cache till the next
+        // listing, as does one whose cache couldn't be cleared (found in review: taken for
+        // nothing waiting, they lost it all).
+        let here = self.kept_while_waiting(&id);
+        let mut gone: Vec<String> = self.folders.iter().map(|f| f.path.clone()).chain(std::mem::take(&mut self.gone_meanwhile)).collect();
+        gone.retain(|p| !list.iter().any(|f| f.path == *p));
+        gone.sort_unstable();
+        gone.dedup();
+        for path in gone {
+            if here.as_ref().is_none_or(|here| here.iter().any(|f| f.path == path)) {
+                self.gone_meanwhile.push(path);
+            } else if let Err(e) = self.store.clear_folder(&id, &path) {
+                log::warn!("{id}: a folder gone from the server keeps its cache for now: {e}");
+                self.gone_meanwhile.push(path);
+            }
+        }
+        self.folders = list;
+        if say {
+            self.publish_folders();
+        }
+        self.say_refused_shared();
+        Ok(())
     }
 
     /// The shared mailboxes added that the listing just done couldn't open, and why (none when
@@ -131,7 +134,10 @@ impl Worker {
     /// The folder list, then every folder (Inbox first), staying responsive to opened messages.
     pub(crate) fn sync_all(&mut self, rx: &Receiver<Job>) {
         let began = Instant::now();
-        if !self.relist() {
+        if let Err(e) = self.read_folders(false, true) {
+            // The account loop calls a due full sync again immediately while connected.
+            // A refused listing cannot advance that sync, so let Retry or the backoff restart it.
+            self.report_failure(e, true);
             return;
         }
         // Exchange: told from now on which folders change, for the looks between full syncs (a

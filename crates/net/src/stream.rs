@@ -13,6 +13,7 @@ use crate::{NetError, Result};
 
 pub(crate) mod binding;
 pub mod legacy;
+pub(crate) mod stop;
 pub(crate) mod trust;
 pub use trust::Trusted;
 pub(crate) use trust::system_verifier;

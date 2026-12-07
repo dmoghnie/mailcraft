@@ -97,3 +97,25 @@ fn jmap_numbers_are_kept_when_the_changes_cant_be_read() {
     w.prune_jmap_numbers();
     assert_eq!((w.jstate.id(waiting), w.jstate.id(cached), w.jstate.id(gone)), (Some("M-waiting"), Some("M-cached"), None));
 }
+
+#[test]
+fn a_refused_first_folder_listing_reports_an_error_and_waits_for_retry() {
+    let state = crate::fake::State::new();
+    state.lock().unwrap().refuse_on = Some("LIST");
+    let port = crate::fake::serve_tcp(&state);
+    let store = Store::memory();
+    let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
+    let mut worker = Worker::new(imap_account("a1", port), Auth::shared("pw"), store, pool.sink.clone(), SyncOptions::default());
+    let (_tx, rx) = std::sync::mpsc::channel();
+    worker.connect().unwrap();
+    worker.sync_all(&rx);
+    assert!(
+        pool.poll().iter().any(|event| matches!(event, Event::Status { status: SyncStatus::Error { .. }, .. })),
+        "the phone needs the reason discovery stopped"
+    );
+    assert!(worker.conn.is_none() && worker.next_attempt > Instant::now(), "a refused LIST must not loop on the open connection");
+    state.lock().unwrap().refuse_on = None;
+    worker.handle(Job::SyncAll { account: "a1".into() });
+    worker.sync_all(&rx);
+    assert!(pool.poll().iter().any(|event| matches!(event, Event::Folders { folders, .. } if folders.iter().any(|f| f.role == FolderRole::Inbox))));
+}

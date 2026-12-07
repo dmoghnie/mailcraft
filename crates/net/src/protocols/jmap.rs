@@ -31,6 +31,7 @@ impl From<NetError> for mailcraft_jmap::Error {
     fn from(e: NetError) -> mailcraft_jmap::Error {
         use mailcraft_jmap::Error as E;
         match e {
+            NetError::ModelContextFull => E::No(e.to_string()),
             NetError::Io(e) => E::Io(e.to_string()),
             NetError::Tls(m) => E::Tls(m),
             NetError::Untrusted(shown) => E::Tls(shown.refusal()),

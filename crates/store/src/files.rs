@@ -72,6 +72,24 @@ impl Faults {
     }
 }
 
+pub(super) fn list_disk(dir: &Path) -> io::Result<Vec<(String, PathBuf)>> {
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(e),
+    };
+    let mut files = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        if entry.file_type()?.is_file()
+            && let Some(name) = entry.file_name().to_str()
+        {
+            files.push((name.to_owned(), entry.path()));
+        }
+    }
+    Ok(files)
+}
+
 fn not_found() -> io::Error {
     io::Error::from(io::ErrorKind::NotFound)
 }
@@ -433,6 +451,22 @@ impl Files {
         }
     }
 
+    /// Read every entry or report why the directory could not be read.
+    pub(super) fn list_checked(&self, dir: &Path) -> io::Result<Vec<(String, PathBuf)>> {
+        match self {
+            #[cfg(not(target_arch = "wasm32"))]
+            Files::Packed(x) => x.list_checked(dir),
+            Files::Disk => list_disk(dir),
+            Files::Memory(m, _) => Ok(Files::with(m, |m| {
+                under(m, dir).filter(|k| k.parent() == Some(dir)).filter_map(|k| Some((k.file_name()?.to_str()?.to_string(), k.clone()))).collect()
+            })),
+            Files::Failing(f) => {
+                Faults::check(&f.reads, dir)?;
+                f.files.list_checked(dir)
+            }
+        }
+    }
+
     /// The files directly in a folder, by name.
     pub(super) fn list(&self, dir: &Path) -> Vec<(String, PathBuf)> {
         match self {
@@ -586,6 +620,10 @@ impl Routed {
 
     pub(super) fn exists(&self, p: &Path) -> bool {
         self.at(p).exists(p)
+    }
+
+    pub(super) fn list_checked(&self, dir: &Path) -> io::Result<Vec<(String, PathBuf)>> {
+        self.at(dir).list_checked(dir)
     }
 
     pub(super) fn list(&self, dir: &Path) -> Vec<(String, PathBuf)> {

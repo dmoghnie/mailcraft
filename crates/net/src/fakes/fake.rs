@@ -407,6 +407,8 @@ impl Fake {
                 self.say("* ENABLED CONDSTORE");
             }
             self.ok(tag, "");
+        } else if !upper.starts_with("APPEND ") && st.refuse_on.is_some_and(|text| rest.contains(text)) {
+            self.say(&format!("{tag} NO not allowed"));
         } else if upper.starts_with("LIST") {
             self.list(&st, tag);
         } else if upper.starts_with("SELECT ") || upper.starts_with("EXAMINE ") {
@@ -434,8 +436,6 @@ impl Fake {
                 }
                 None => self.say(&format!("{tag} NO no such folder")),
             }
-        } else if !upper.starts_with("APPEND ") && st.refuse_on.is_some_and(|text| rest.contains(text)) {
-            self.say(&format!("{tag} NO not allowed"));
         } else if !upper.starts_with("APPEND ") && st.ignore_on.is_some_and(|text| rest.contains(text)) {
             self.ok(tag, "");
         } else if upper.starts_with("APPEND ") && st.refuse_appends.is_some_and(|text| rest.contains(text)) {

@@ -224,6 +224,10 @@ impl Packs {
         }
     }
 
+    pub(crate) fn keep_file_names(&self) -> Result<()> {
+        names::save_checked(&self.root, &lock(&self.names))
+    }
+
     /// The data file of an account, when it has one (or is named already).
     pub(crate) fn file(&self, account: &str) -> Option<PathBuf> {
         lock(&self.names).get(account).map(|n| self.dir.join(n))
@@ -543,6 +547,16 @@ impl Packs {
             }
         };
         self.children(&a, &k).map(|(names, _)| names).unwrap_or_default().into_iter().map(|name| (name.clone(), dir.join(name))).collect()
+    }
+
+    pub(crate) fn list_checked(&self, dir: &Path) -> io::Result<Vec<(String, PathBuf)>> {
+        let (a, k) = match self.place(dir) {
+            Place::In(a, k) => (a, k),
+            Place::Account(a) => (a, String::new()),
+            Place::Disk => return crate::files::list_disk(dir),
+        };
+        let (names, _) = self.children(&a, &k)?;
+        Ok(names.into_iter().map(|name| (name.clone(), dir.join(name))).collect())
     }
 
     /// Every file under a folder (an account's: all of its data file), at any depth.

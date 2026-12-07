@@ -149,7 +149,7 @@ mod tests {
                 return talk(&mut tcp, greeting);
             }
             let (chain, key) = server_identity();
-            let config = rustls::ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+            let config = rustls::ServerConfig::builder_with_provider(crate::stream::trust::ring_provider())
                 .with_safe_default_protocol_versions()
                 .unwrap()
                 .with_no_client_auth()

@@ -154,6 +154,12 @@ impl Worker {
 
     /// Note a failure; drop the connection when it is unusable.
     pub(crate) fn failed(&mut self, e: NetError) {
+        self.report_failure(e, false);
+    }
+
+    /// A single operation can be refused on a healthy connection. A full sync that cannot
+    /// list folders needs to pause even when the server kept the connection open.
+    pub(super) fn report_failure(&mut self, e: NetError, reconnect: bool) {
         log::warn!("{}: {e}", self.acc.id);
         match e {
             // Microsoft took the token but won't open the mailbox: nothing to retry until changed.
@@ -207,7 +213,7 @@ impl Worker {
                 self.auth_failed = true;
                 self.status(SyncStatus::NeedsPassword { error: m });
             }
-            e if e.is_fatal() => {
+            e if e.is_fatal() || reconnect => {
                 self.conn = None;
                 self.back_off();
                 self.status(e.status());
