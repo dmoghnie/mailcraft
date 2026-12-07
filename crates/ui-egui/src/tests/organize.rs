@@ -4,7 +4,6 @@ use super::*;
 
 mod all_inboxes;
 mod categories;
-mod data_file_names;
 mod deleting;
 mod digest;
 mod files;
