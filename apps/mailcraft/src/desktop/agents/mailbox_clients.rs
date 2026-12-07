@@ -162,11 +162,11 @@ fn separate_mcp_processes_exchange_a_request_and_reply() {
     std::fs::remove_dir_all(root).unwrap();
 }
 
-/// Hold both approvals in the desktop while the stdio owner cancels or closes stdin.
+/// Hold both approvals in the desktop while the stdio owner cancels, closes stdin or is killed.
 /// Even an Allow click before the next desktop poll cannot run the abandoned command.
 #[test]
 #[ignore = "requires the built mailcraft-cli at MAILCRAFT_TEST_MCP_CLI"]
-fn stdio_eof_and_cancel_only_withdraw_their_own_approval() {
+fn a_client_that_cancels_closes_or_is_killed_only_withdraws_its_own_approval() {
     let cli = PathBuf::from(std::env::var_os("MAILCRAFT_TEST_MCP_CLI").unwrap());
     let root = std::env::temp_dir().join(format!("mailcraft-stdio-cancel-{}", std::process::id()));
     std::fs::create_dir(&root).unwrap();
@@ -176,7 +176,7 @@ fn stdio_eof_and_cancel_only_withdraw_their_own_approval() {
     app.session.prefs.agents_run = true;
     let mut channel = Channel::new(Some(root.clone()));
     channel.follow(&mut app, &ctx, None);
-    for eof in [false, true] {
+    for leaves in ["cancel", "eof", "killed"] {
         let mut origin = Client::open(&cli, &root, "origin");
         let mut other = Client::open(&cli, &root, "other");
         let request =
@@ -193,14 +193,17 @@ fn stdio_eof_and_cancel_only_withdraw_their_own_approval() {
         wait(1, &mut app, &mut channel);
         other.write(request);
         wait(2, &mut app, &mut channel);
-        if eof {
+        if leaves == "killed" {
+            origin.process.kill().unwrap();
+            origin.process.wait().unwrap();
+        } else if leaves == "eof" {
             drop(origin.process.stdin.take());
         } else {
             origin.write(json!({"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"same-id"}}));
         }
         let since = Instant::now();
         while !channel.asking[0].1.ticket.is_cancelled() {
-            assert!(since.elapsed() < Duration::from_secs(5), "cancel did not reach the originating control connection");
+            assert!(since.elapsed() < Duration::from_secs(5), "{leaves}: the approval was not withdrawn from the originating control connection");
             std::thread::sleep(Duration::from_millis(5));
         }
         assert!(!channel.asking[1].1.ticket.is_cancelled());

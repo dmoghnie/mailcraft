@@ -59,22 +59,33 @@ fn utc_text(secs: u64) -> String {
 /// What MailCraft's requests mean to the channel.
 struct Mail;
 
+/// The requests that change something, so the person may be asked before they run.
+fn may_ask(method: &str) -> bool {
+    matches!(
+        method,
+        "engine.execute"
+            | "agents.scratchWrite"
+            | "agents.sessionCreate"
+            | "agents.conversationCreate"
+            | "agents.messageSend"
+            | "agents.messageAcknowledge"
+            | "agents.memberSet"
+    )
+}
+
 impl Protocol for Mail {
     fn summary(&self, method: &str, params: &Value) -> Summary {
         let command = params.get("command").and_then(Value::as_str).unwrap_or_default();
         let what = if method == "engine.execute" { format!("`{method}` ({command})") } else { format!("`{method}`") };
-        let needs_approval = matches!(
-            method,
-            "engine.execute"
-                | "agents.scratchWrite"
-                | "agents.sessionCreate"
-                | "agents.conversationCreate"
-                | "agents.messageSend"
-                | "agents.messageAcknowledge"
-                | "agents.memberSet"
-        );
+        let needs_approval = may_ask(method);
         let effect = if needs_approval { Effect::Changes } else { Effect::ReadsOnly };
         Summary { what, effect, command: None, steps: None, long: needs_approval }
+    }
+    /// A request the person may be asked about is its client's own: when the client goes, by
+    /// closing or by being killed, the question is taken back at once instead of staying on
+    /// screen, where an Allow would run a command nobody is waiting for.
+    fn cancel_on_disconnect(&self, method: &str) -> bool {
+        may_ask(method)
     }
     fn document(&self) -> &'static str {
         "mailbox"

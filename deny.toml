@@ -27,7 +27,8 @@ targets = [
 unknown-git = "deny"
 unknown-registry = "deny"
 allow-git = [
-    "https://github.com/storytold/craft-libs",
+    # storytold/craft-libs at the revision MailCraft pins, with its one fix (Cargo.toml says which).
+    "https://github.com/dmoghnie/craft-libs",
     # The Craft apps' AI-agents settings, which craft-control's `agents` feature reads (#255).
     "https://github.com/storytold/craft-ai-integrations",
     "https://github.com/storytold/egui",

@@ -99,6 +99,7 @@ on GitHub.
 
 ### Fixed
 
+- A command an AI agent asked to run is no longer left waiting for your answer after the agent's program has closed or been killed: the question leaves the screen at once, where it used to stay for up to ten minutes.
 - On a Mac with macOS 26 or later, Chinese shows again, in names, subjects and messages, where it was blank space: Apple now keeps PingFang's letters in a format MailCraft can't draw, so another of the Mac's fonts is used (#411).
 
 - On macOS and Linux, the agent database shuts down when MailCraft is force-quit.

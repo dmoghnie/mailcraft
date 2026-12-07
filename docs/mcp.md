@@ -98,8 +98,10 @@ the account), its params as sent under **Details**, then **Allow**, **Always all
 command, from then on), or **Deny**. The call waits for your answer, ten minutes at
 most (then nothing runs), and the agent's other calls wait with it; Deny is the agent's answer.
 A command that may no longer run by the time you answer (agents not let ask any more, an account
-kept meanwhile) isn't run, nor one the agent took back. **Always allow every command** lets agents run
-every command without asking, but these, still asked about unless you always allow one on its own:
+kept meanwhile) isn't run, nor one the agent took back, nor one whose agent has gone: when the
+program that asked closes or is killed, its question leaves the screen. **Always allow every
+command** lets agents run every command without asking, but these, still asked about unless you
+always allow one on its own:
 sending mail or invitations to other people (a message, a reaction, automatic replies, a meeting's
 invitations, changes or cancellation, an answer to one); adding or changing an account, its servers,
 password or addresses (a password could go to another server, mail be copied out); the web (a
