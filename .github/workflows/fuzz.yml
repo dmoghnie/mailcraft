@@ -22,7 +22,6 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   # A run that hits the job's timeout-minutes is cancelled and reports nothing, not even a crash.
-  # Eight minutes to compile, then FUZZ_SECONDS plus two for every target, must fit inside it.
   FUZZ_SECONDS: ${{ github.event.inputs.seconds || '150' }}
   # cargo-fuzz builds for the target it was itself built for, and install-action's cargo-fuzz is a
   # musl build: the address sanitizer can't link musl's static libc, so name the runner's own.
@@ -32,7 +31,7 @@ jobs:
   targets:
     name: Fuzz the parsers
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: &fuzz_job_minutes 180
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
@@ -58,7 +57,18 @@ jobs:
           restore-keys: fuzz-corpus-
       - name: Compile every target
         working-directory: fuzz
-        run: cargo +nightly fuzz build -O --target "$FUZZ_TARGET"
+        shell: bash
+        env:
+          JOB_MINUTES: *fuzz_job_minutes
+        run: |
+          targets=$(cargo +nightly fuzz list)
+          count=$(wc -w <<< "$targets")
+          # Allow 30 minutes for setup, compilation and artifact upload, plus two seconds per target.
+          if ! [[ "$FUZZ_SECONDS" =~ ^[1-9][0-9]{0,4}$ ]] || (( count == 0 || (FUZZ_SECONDS + 2) * count > (JOB_MINUTES - 30) * 60 )); then
+            echo "::error::Use a positive whole number of seconds that fits the ${JOB_MINUTES}-minute job for ${count} targets."
+            exit 1
+          fi
+          cargo +nightly fuzz build -O --target "$FUZZ_TARGET"
       - name: Run the targets one after another
         working-directory: fuzz
         shell: bash
