@@ -1,0 +1,169 @@
+//! Database objects used by the desktop agent store.
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+pub use pglite::{Error as StoreError, PGlite};
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub mod runtime;
+
+// pglite-rs 0.2.7 prepares and binds an unnamed statement in separate round trips.
+// Keep both on one backend connection when other callers are using the pool.
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+async fn query(db: &PGlite, sql: &str, params: &[&(dyn pglite::ToSql + Sync)]) -> Result<Vec<pglite::Row>, StoreError> {
+    let tx = db.transaction().await?;
+    let rows = tx.query(sql, params).await?;
+    tx.commit().await?;
+    Ok(rows)
+}
+
+/// Retry with restored runtime files after a PostgreSQL bootstrap failure.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub async fn open_desktop(path: &std::path::Path, executable: &std::path::Path) -> Result<pglite::PGlite, pglite::Error> {
+    match open(path).await {
+        Ok(db) => Ok(db),
+        Err(e) if runtime::may_be_missing(&e) && std::env::var_os("PGLITE_RUNTIME_DIR").is_none() => {
+            runtime::repair(executable)?;
+            // Another process may have published every missing file while this one was extracting.
+            open(path).await
+        }
+        Err(e) => Err(e),
+    }
+}
+
+/// Open the desktop agent database using the bundled PostgreSQL child process.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub async fn open(path: &std::path::Path) -> Result<pglite::PGlite, pglite::Error> {
+    check_postgres_version(path)?;
+    // pglite stages its bundled runtime in a process-wide directory on first use.
+    static OPEN: std::sync::LazyLock<futures::lock::Mutex<()>> = std::sync::LazyLock::new(|| futures::lock::Mutex::new(()));
+    let db = {
+        let _guard = OPEN.lock().await;
+        pglite::PGlite::open_multi_process(path, pglite::MultiProcessOptions::default()).await?
+    };
+    initialize(db).await
+}
+
+/// Run single-user PostgreSQL only in the packaged helper process.
+#[cfg(any(target_os = "android", target_os = "ios", windows_store_helper))]
+pub async fn open_phone_helper(path: &std::path::Path) -> Result<PGlite, StoreError> {
+    check_postgres_version(path)?;
+    initialize(PGlite::open(path).await?).await
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+async fn initialize(db: PGlite) -> Result<PGlite, StoreError> {
+    let transaction = db.transaction().await?;
+    // A store predating the version marker has the original layout. Stamp it only if the
+    // entire schema transaction commits, so interrupted initialization can be retried.
+    transaction
+        .exec("CREATE TABLE IF NOT EXISTS agent_store_version (singleton boolean PRIMARY KEY CHECK (singleton), version integer NOT NULL)")
+        .await?;
+    transaction.exec("INSERT INTO agent_store_version VALUES (true, 1) ON CONFLICT (singleton) DO NOTHING").await?;
+    let version = transaction.query("SELECT version FROM agent_store_version WHERE singleton FOR UPDATE", &[]).await?;
+    if version.first().map(|row| row.get::<i32>(0)).transpose()? != Some(1) {
+        transaction.rollback().await?;
+        db.close().await?;
+        return Err(pglite::Error::Boot("unsupported agent store schema version".into()));
+    }
+    // Older stores have no machine marker. Record it after PostgreSQL opens the
+    // cluster successfully, without replacing one already recorded on another CPU.
+    transaction.exec("ALTER TABLE agent_store_version ADD COLUMN IF NOT EXISTS architecture text").await?;
+    let arch = std::env::consts::ARCH;
+    let rows = transaction
+        .query(
+            "UPDATE agent_store_version SET architecture=$1 WHERE singleton AND (architecture IS NULL OR architecture=$1) RETURNING version",
+            &[&arch],
+        )
+        .await?;
+    if rows.is_empty() {
+        transaction.rollback().await?;
+        db.close().await?;
+        return Err(pglite::Error::Boot("agent store was created on a different CPU architecture".into()));
+    }
+    // iOS embeds executable modules in signed framework bundles. The blank PostgreSQL
+    // template initially names the standard desktop PL/pgSQL library.
+    #[cfg(target_os = "ios")]
+    transaction.exec("UPDATE pg_catalog.pg_proc SET probin='$libdir/MCPLpgSQL.framework/MCPLpgSQL' WHERE probin='$libdir/plpgsql' AND pronamespace='pg_catalog'::regnamespace").await?;
+    // initdb uses postgres.exe's PL/pgSQL DLL. The embedded server resolves its own copy against the helper PE.
+    #[cfg(all(windows, windows_store_helper))]
+    transaction.exec("UPDATE pg_catalog.pg_proc SET probin='$libdir/mailcraft_plpgsql' WHERE probin='$libdir/plpgsql' AND pronamespace='pg_catalog'::regnamespace").await?;
+    transaction.exec("CREATE EXTENSION IF NOT EXISTS vector").await?;
+    transaction.exec(include_str!("schema.sql")).await?;
+    transaction.commit().await?;
+    Ok(db)
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+mod events;
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+pub use events::{event_kind, listen, unlisten};
+
+/// Create an agent session and announce it in the same transaction.
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+pub async fn start_session(db: &pglite::PGlite, owner: &str) -> Result<i64, pglite::Error> {
+    start_named_session(db, owner, "", "").await
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+async fn start_named_session(db: &pglite::PGlite, owner: &str, agent: &str, run: &str) -> Result<i64, pglite::Error> {
+    if agent.chars().count() > 80 || run.chars().count() > 160 || agent.chars().chain(run.chars()).any(char::is_control) {
+        return Err(pglite::Error::Protocol("invalid agent or run name".into()));
+    }
+    let tx = db.transaction().await?;
+    let rows = tx
+        .query("INSERT INTO agent_sessions(owner,agent_name,run_name) VALUES ($1,$2,$3) RETURNING id", &[&owner, &agent.trim(), &run.trim()])
+        .await?;
+    let id = rows.first().ok_or_else(|| pglite::Error::Protocol("session insert returned no row".into()))?.get::<i64>(0)?;
+    tx.query("INSERT INTO agent_events(session_id, kind) VALUES ($1, 'session.started')", &[&id]).await?;
+    tx.commit().await?;
+    Ok(id)
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+fn check_postgres_version(path: &std::path::Path) -> Result<(), pglite::Error> {
+    use std::io::{ErrorKind, Read};
+
+    let marker = match std::fs::File::open(path.join("PG_VERSION")) {
+        Ok(file) => file,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e.into()),
+    };
+    // The bundled PostgreSQL 17 server cannot open another major version's data files.
+    let mut version = Vec::new();
+    marker.take(5).read_to_end(&mut version)?;
+    if !matches!(version.as_slice(), b"17" | b"17\n" | b"17\r\n") {
+        return Err(pglite::Error::Boot("agent store requires a PostgreSQL 17 data folder".into()));
+    }
+    Ok(())
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+pub mod memory;
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+pub mod external;
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+pub mod mailbox;
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+pub mod directory;
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+pub mod scratch;
+
+#[cfg(any(target_os = "linux", target_os = "macos", windows_store_helper))]
+pub mod backup;
+
+#[cfg(any(target_os = "android", target_os = "ios", windows_store_helper))]
+#[path = "android_helper/tools.rs"]
+pub mod phone_tools;
+
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+pub mod windows_transport;
+
+#[cfg(any(target_os = "linux", target_os = "macos", windows_store_helper))]
+pub mod desktop_queries;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub mod unix_worker;

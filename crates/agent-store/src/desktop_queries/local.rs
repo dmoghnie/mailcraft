@@ -1,0 +1,79 @@
+//! Privileged operations available only over the private desktop connection.
+use crate::{PGlite, backup, directory, scratch};
+use serde_json::{Value, json};
+use std::io::Read;
+use std::path::Path;
+
+pub(super) async fn rows(db: &PGlite, p: &Value) -> Result<Value, &'static str> {
+    let before = p["before"].as_i64();
+    let view = &p["view"];
+    let failed = |_| "Session directory unavailable";
+    let values: Vec<Value> = if view == "Runs" {
+        directory::local_page(db, p["search"].as_str().ok_or("Invalid search")?, before, 21)
+            .await
+            .map_err(failed)?
+            .into_iter()
+            .map(|r| json!({"Run":{"id":r.id,"title":r.run,"agent":r.agent,"at":r.last_event,"started":r.started}}))
+            .collect()
+    } else if let Some(id) = view["Events"].as_i64() {
+        directory::local_events(db, id, before, 21)
+            .await
+            .map_err(failed)?
+            .into_iter()
+            .map(|r| json!({"Event":{"id":r.id,"title":r.kind,"at":r.at}}))
+            .collect()
+    } else if let Some(id) = view["Conversations"].as_i64() {
+        directory::local_conversations(db, id, before, 21)
+            .await
+            .map_err(failed)?
+            .into_iter()
+            .map(|(id, group)| json!({"Conversation":{"id":id,"group":group}}))
+            .collect()
+    } else if let (Some(id), Some(conversation)) = (view["Transcript"]["session"].as_i64(), view["Transcript"]["conversation"].as_i64()) {
+        directory::local_transcript(db, id, conversation, before, 21)
+            .await
+            .map_err(failed)?
+            .into_iter()
+            .map(|r| json!({"Message":{"id":r.id,"sender":r.sender,"agent":r.agent,"body":r.body,"reply_to":r.reply_to}}))
+            .collect()
+    } else {
+        return Err("Unknown directory view");
+    };
+    Ok(Value::Array(values))
+}
+fn selected_path(p: &Value, operation: &str) -> Option<std::path::PathBuf> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStringExt;
+        let field = if operation == "Save" { "saveBytes" } else { "restoreBytes" };
+        if let Some(bytes) = p.get(field) {
+            let path = std::path::PathBuf::from(std::ffi::OsString::from_vec(serde_json::from_value(bytes.clone()).ok()?));
+            return path.is_absolute().then_some(path);
+        }
+    }
+    p[operation].as_str().map(Path::new).filter(|p| p.is_absolute()).map(Path::to_path_buf)
+}
+pub(super) async fn storage(db: &PGlite, p: &Value) -> Result<Value, &'static str> {
+    let session = if let Some(id) = p["Usage"].as_i64() {
+        id
+    } else if let (Some(id), Some(run), Some(agent)) = (p["Limits"]["session"].as_i64(), p["Limits"]["run"].as_i64(), p["Limits"]["agent"].as_i64()) {
+        scratch::local_set_limits(db, run, agent).await.map_err(|_| "Invalid limits")?;
+        id
+    } else if let Some(path) = selected_path(p, "Save") {
+        let bytes = backup::save(db).await.map_err(|_| "Could not create backup")?;
+        craft_atomic::WriteOptions::default()
+            .with_new_file_permissions(craft_atomic::NewFilePermissions::Private)
+            .atomic_write_custom(&craft_atomic::RealFs, craft_atomic::RenameRetry::platform(), &path, &bytes)
+            .map_err(|_| "Could not write backup")?;
+        return Ok(Value::Null);
+    } else if let Some(path) = selected_path(p, "Restore") {
+        let mut bytes = Vec::new();
+        std::fs::File::open(path).and_then(|f| f.take(64 * 1024 * 1024 + 1).read_to_end(&mut bytes)).map_err(|_| "Could not read backup")?;
+        backup::restore(db, &bytes).await.map_err(|_| "Invalid backup")?;
+        return Ok(Value::Null);
+    } else {
+        return Err("Invalid storage request");
+    };
+    let u = scratch::local_usage(db, session).await.map_err(|_| "Unavailable run")?;
+    Ok(json!({"run":u.run_bytes,"agent":u.agent_bytes,"run_limit":u.run_limit,"agent_limit":u.agent_limit}))
+}

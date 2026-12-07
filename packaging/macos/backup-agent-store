@@ -1,0 +1,30 @@
+#!/bin/bash
+# Back up the running agent database into a new folder, using only the bundled client.
+set -euo pipefail
+if [[ $# != 2 ]]; then
+  echo "Usage: backup-agent-store MAILCRAFT_DATA_FOLDER NEW_BACKUP_FOLDER" >&2
+  exit 2
+fi
+store=$(cd "$1/agent-store" && pwd -P)
+parent=$(cd "$(dirname "$2")" && pwd -P)
+name=$(basename "$2")
+case "$name" in .|..|/|'') echo "Choose a new backup folder." >&2; exit 2;; esac
+case "$parent/" in "$store/"*) echo "Choose a folder outside the running database." >&2; exit 2;; esac
+client="$(cd "$(dirname "$0")" && pwd)/pg_basebackup"
+[[ -x "$client" ]] || { echo "The bundled PostgreSQL backup client is missing." >&2; exit 1; }
+# Only a local Unix socket may be used. A comma in a libpq host would introduce another host.
+pidfile="$store/postmaster.pid"
+socket=$(sed -n '5p;5q' "$pidfile")
+port=$(sed -n '4p;4q' "$pidfile")
+[[ "$socket" = /* && "$socket" != *,* && "$port" =~ ^[0-9]{1,5}$ && -S "$socket/.s.PGSQL.$port" ]] || {
+  echo "Open MailCraft with this data folder before backing up its agent store." >&2; exit 1;
+}
+umask 077
+dest="$parent/$name"
+mkdir "$dest"
+# Claim the destination before writing. Only publish agent-store after the backup succeeds.
+stage=$(mktemp -d "$dest/.working.XXXXXX")
+trap 'rm -rf "$stage"; rmdir "$dest" 2>/dev/null || true' EXIT
+env -i LC_ALL=C "$client" -h "$socket" -p "$port" -U postgres --no-password --checkpoint=fast --wal-method=stream -D "$stage/data"
+mv "$stage/data" "$dest/agent-store"
+echo "Agent database backed up to $dest/agent-store"

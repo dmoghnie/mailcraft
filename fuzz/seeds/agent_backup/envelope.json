@@ -1,0 +1,1 @@
+{"format":"mailcraft-agent-store-v1","sha256":"fa6b98efc4a2a13ea5761a49349516e8853f194207ef79336b9b50968c1cb102","tables":{"agent_conversation_members":[],"agent_conversations":[],"agent_events":[],"agent_memories":[],"agent_messages":[],"agent_scratch":[],"agent_scratch_limits":[{"agent_bytes":67108864,"run_bytes":16777216,"singleton":true}],"agent_sessions":[]}}

@@ -1,0 +1,89 @@
+CREATE TABLE IF NOT EXISTS agent_sessions (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    owner text NOT NULL CHECK (length(owner) BETWEEN 1 AND 256),
+    started_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE agent_sessions
+    ADD COLUMN IF NOT EXISTS agent_name text NOT NULL DEFAULT '' CHECK (length(agent_name) <= 80),
+    ADD COLUMN IF NOT EXISTS run_name text NOT NULL DEFAULT '' CHECK (length(run_name) <= 160);
+
+CREATE TABLE IF NOT EXISTS agent_events (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    session_id bigint NOT NULL REFERENCES agent_sessions(id) ON DELETE CASCADE,
+    kind text NOT NULL CHECK (length(kind) BETWEEN 1 AND 128),
+    created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS agent_events_by_session
+    ON agent_events (session_id, id);
+
+CREATE OR REPLACE FUNCTION notify_agent_event() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM pg_notify('mailcraft_agent_events', NEW.id::text);
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER agent_event_inserted
+    AFTER INSERT ON agent_events
+    FOR EACH ROW EXECUTE FUNCTION notify_agent_event();
+
+CREATE TABLE IF NOT EXISTS agent_memories (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    session_id bigint NOT NULL REFERENCES agent_sessions(id) ON DELETE CASCADE,
+    model text NOT NULL CHECK (length(model) BETWEEN 1 AND 256),
+    body text NOT NULL CHECK (octet_length(body) BETWEEN 1 AND 65536),
+    embedding vector NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS agent_memories_by_session_model
+    ON agent_memories (session_id, model);
+
+CREATE TABLE IF NOT EXISTS agent_conversations (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    creator bigint NOT NULL REFERENCES agent_sessions(id),
+    is_group boolean NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agent_conversation_members (
+    conversation bigint NOT NULL REFERENCES agent_conversations(id) ON DELETE CASCADE,
+    session_id bigint NOT NULL REFERENCES agent_sessions(id),
+    PRIMARY KEY (conversation, session_id)
+);
+CREATE INDEX IF NOT EXISTS agent_conversations_by_member ON agent_conversation_members (session_id, conversation);
+
+CREATE TABLE IF NOT EXISTS agent_messages (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    conversation bigint NOT NULL,
+    sender bigint NOT NULL,
+    request_id text NOT NULL CHECK (octet_length(request_id) BETWEEN 1 AND 128),
+    body text NOT NULL CHECK (octet_length(body) BETWEEN 1 AND 16384),
+    reply_to bigint,
+    UNIQUE (conversation, id),
+    UNIQUE (conversation, sender, request_id),
+    FOREIGN KEY (conversation, sender) REFERENCES agent_conversation_members(conversation, session_id),
+    FOREIGN KEY (conversation, reply_to) REFERENCES agent_messages(conversation, id)
+);
+
+ALTER TABLE agent_conversation_members
+    ADD COLUMN IF NOT EXISTS acknowledged bigint NOT NULL DEFAULT 0 CHECK (acknowledged >= 0);
+
+ALTER TABLE agent_conversation_members
+    ADD COLUMN IF NOT EXISTS active boolean NOT NULL DEFAULT true;
+
+-- Scratch values are replaceable working data. Durable agent memories and mailboxes have their own tables.
+CREATE TABLE IF NOT EXISTS agent_scratch_limits (
+    singleton boolean PRIMARY KEY CHECK (singleton),
+    run_bytes bigint NOT NULL CHECK (run_bytes BETWEEN 1 AND 1073741824),
+    agent_bytes bigint NOT NULL CHECK (agent_bytes BETWEEN run_bytes AND 10737418240)
+);
+INSERT INTO agent_scratch_limits VALUES (true, 16777216, 67108864) ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS agent_scratch (
+    session_id bigint NOT NULL REFERENCES agent_sessions(id) ON DELETE CASCADE,
+    name text NOT NULL CHECK (octet_length(name) BETWEEN 1 AND 128),
+    value text NOT NULL CHECK (octet_length(value) <= 65536),
+    PRIMARY KEY (session_id,name)
+);

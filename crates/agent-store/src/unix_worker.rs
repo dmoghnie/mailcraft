@@ -1,0 +1,172 @@
+//! The helper owns the PostgreSQL process. Its private socket closes even if the desktop is killed.
+use serde_json::{Value, json};
+use std::io::{self, BufRead, BufReader, Read, Write};
+use std::net::Shutdown;
+use std::os::fd::{AsFd, OwnedFd};
+use std::os::unix::net::UnixStream;
+use std::path::Path;
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::AtomicBool;
+use std::time::Duration;
+
+pub const ARGUMENT: &str = "--serve-agent-store";
+const LIMIT: usize = 4 * 1024 * 1024;
+
+fn receive(stream: &mut BufReader<UnixStream>) -> io::Result<Option<Value>> {
+    let mut line = Vec::new();
+    let size = stream.take((LIMIT + 1) as u64).read_until(b'\n', &mut line)?;
+    if size == 0 {
+        return Ok(None);
+    }
+    if size > LIMIT || line.last() != Some(&b'\n') {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    serde_json::from_slice(&line).map(Some).map_err(Into::into)
+}
+
+fn send(stream: &mut UnixStream, value: &Value) -> io::Result<()> {
+    let bytes = serde_json::to_vec(value)?;
+    if bytes.len() >= LIMIT {
+        return Err(io::ErrorKind::InvalidInput.into());
+    }
+    stream.write_all(&bytes)?;
+    stream.write_all(b"\n")
+}
+
+pub struct Client {
+    child: Child,
+    reader: BufReader<UnixStream>,
+    notifications: UnixStream,
+}
+
+impl Client {
+    pub fn open(exe: &Path, cluster: &Path, _: Option<&AtomicBool>) -> io::Result<Self> {
+        let mut command = Command::new(exe);
+        command.arg(ARGUMENT).arg(cluster);
+        Self::spawn(command)
+    }
+
+    pub fn spawn(mut command: Command) -> io::Result<Self> {
+        // An inherited socket pair grants exactly this app access to the helper. There is no listening port or pathname.
+        let (parent, worker) = UnixStream::pair()?;
+        parent.set_read_timeout(Some(Duration::from_secs(120)))?;
+        parent.set_write_timeout(Some(Duration::from_secs(30)))?;
+        let (notifications, publisher) = UnixStream::pair()?;
+        let child = command.stdin(Stdio::from(OwnedFd::from(worker))).stdout(Stdio::from(OwnedFd::from(publisher))).spawn()?;
+        Ok(Self { child, reader: BufReader::new(parent), notifications })
+    }
+
+    /// Committed notifications are pushed independently of requests, including when the app is idle.
+    pub fn listen(&mut self, mut notify: impl FnMut(bool, i64) + Send + 'static) -> io::Result<()> {
+        let pipe = self.notifications.try_clone()?;
+        std::thread::Builder::new().name("agent-store-notices".into()).spawn(move || {
+            let mut stream = BufReader::new(pipe);
+            let mut record = Vec::with_capacity(32);
+            loop {
+                record.clear();
+                match (&mut stream).take(256).read_until(b'\n', &mut record) {
+                    Ok(0) | Err(_) => break,
+                    Ok(_) if record.last() != Some(&b'\n') => break,
+                    _ => {}
+                }
+                let Ok(text) = std::str::from_utf8(&record) else { break };
+                if let Some((kind, id)) = text.trim_end().split_once(' ')
+                    && matches!(kind, "event" | "message")
+                    && let Ok(id) = id.parse::<i64>()
+                    && id > 0
+                {
+                    notify(kind == "message", id);
+                }
+            }
+        })?;
+        Ok(())
+    }
+
+    pub fn shutdown_handle(&self) -> io::Result<UnixStream> {
+        self.reader.get_ref().try_clone()
+    }
+
+    pub fn call(&mut self, method: &str, args: &Value) -> io::Result<Value> {
+        send(self.reader.get_mut(), &json!({"method":method,"args":args}))?;
+        let reply = receive(&mut self.reader)?.ok_or(io::ErrorKind::UnexpectedEof)?;
+        if reply["error"] == "quota" {
+            Err(io::ErrorKind::StorageFull.into())
+        } else if reply.get("error").is_some() {
+            Err(io::ErrorKind::PermissionDenied.into())
+        } else {
+            Ok(reply)
+        }
+    }
+}
+
+impl Drop for Client {
+    fn drop(&mut self) {
+        // Release a blocked publisher even if the UI has paused its notification consumer.
+        let _ = self.notifications.shutdown(Shutdown::Both);
+        let _ = self.reader.get_ref().shutdown(Shutdown::Both);
+        // The owner closes PostgreSQL and waits for it. Killing the owner here could strand its child.
+        let _ = self.child.wait();
+    }
+}
+
+pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
+    let channel = UnixStream::from(std::io::stdin().as_fd().try_clone_to_owned()?);
+    channel.peer_addr()?;
+    let publisher = UnixStream::from(std::io::stdout().as_fd().try_clone_to_owned()?);
+    publisher.peer_addr()?;
+    let mut reader = BufReader::new(channel);
+    // Require a request before creating anything on disk. Startup may be cancelled before the first call.
+    let Some(first) = receive(&mut reader)? else { return Ok(()) };
+    if first["method"] != "local.ready" || !cluster.is_absolute() {
+        return Err(io::ErrorKind::InvalidInput.into());
+    }
+    pollster::block_on(async {
+        let mut lifetime = publisher.try_clone()?;
+        let db = crate::open_desktop(cluster, executable).await.map_err(io::Error::other)?;
+        // The notification socket is full duplex. Its unused read direction reports owner death
+        // independently of requests, including a backup or query waiting for a database lock.
+        let owned = db.clone();
+        let closer = match std::thread::Builder::new().name("agent-store-owner".into()).spawn(move || {
+            let _ = lifetime.read(&mut [0]);
+            let _ = lifetime.shutdown(Shutdown::Both);
+            pollster::block_on(owned.close()).map_err(io::Error::other)
+        }) {
+            Ok(closer) => closer,
+            Err(error) => {
+                let _ = db.close().await;
+                return Err(error);
+            }
+        };
+        let result = async {
+            let notices = crate::desktop_queries::subscribe(&db).await.map_err(io::Error::other)?;
+            let mut output = publisher.try_clone()?;
+            std::thread::Builder::new().name("agent-store-publish".into()).spawn(move || {
+                // Start a fresh record even if the test harness wrote a partial progress line.
+                if writeln!(output).is_err() {
+                    return;
+                }
+                for (kind, id) in notices {
+                    if writeln!(output, "{kind} {id}").and_then(|()| output.flush()).is_err() {
+                        break;
+                    }
+                }
+            })?;
+            send(reader.get_mut(), &json!({"value":null}))?;
+            while let Some(request) = receive(&mut reader)? {
+                let method = request["method"].as_str().ok_or(io::ErrorKind::InvalidData)?;
+                let result = crate::desktop_queries::call(&db, method, &request["args"]).await;
+                let reply = match result {
+                    Ok(value) => json!({"value":value}),
+                    Err(crate::scratch::QUOTA_EXCEEDED) => json!({"error":"quota"}),
+                    Err(_) => json!({"error":true}),
+                };
+                send(reader.get_mut(), &reply)?;
+            }
+            Ok(())
+        }
+        .await;
+        let _ = publisher.shutdown(Shutdown::Both);
+        let closed = closer.join().map_err(|_| io::Error::other("database shutdown failed"))?;
+        result.and(closed)
+    })
+}

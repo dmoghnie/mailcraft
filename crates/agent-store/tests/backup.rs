@@ -1,0 +1,28 @@
+#![cfg(any(target_os = "macos", target_os = "linux"))]
+use mailcraft_agent_store::{backup, external, open, scratch};
+#[test]
+fn a_failed_restore_rolls_back_and_a_valid_backup_keeps_committed_data() {
+    pollster::block_on(async {
+        let dir = tempfile::tempdir().unwrap();
+        let db = open(dir.path()).await.unwrap();
+        let (s, token) = external::create_named(&db, "worker", "first").await.unwrap();
+        external::remember(&db, s, &token, "model", "durable memory", &[1., 0.]).await.unwrap();
+        scratch::write(&db, s, &token, "note", Some("at backup")).await.unwrap();
+        let saved = backup::save(&db).await.unwrap();
+        scratch::write(&db, s, &token, "note", Some("after backup")).await.unwrap();
+        let mut invalid: serde_json::Value = serde_json::from_slice(&saved).unwrap();
+        invalid["tables"]["agent_scratch"][0]["session_id"] = serde_json::json!(10000);
+        assert!(backup::restore(&db, &serde_json::to_vec(&invalid).unwrap()).await.is_err());
+        // A valid checksum cannot bypass database constraints. Exercise rollback after TRUNCATE.
+        let bytes = serde_json::to_vec(&invalid["tables"]).unwrap();
+        let hash = db.query("SELECT encode(sha256($1::bytea),'hex')", &[&bytes]).await.unwrap()[0].get::<String>(0).unwrap();
+        invalid["sha256"] = serde_json::json!(hash);
+        assert!(backup::restore(&db, &serde_json::to_vec(&invalid).unwrap()).await.is_err());
+        assert_eq!(scratch::read(&db, s, &token, "note").await.unwrap().as_deref(), Some("after backup"));
+        backup::restore(&db, &saved).await.unwrap();
+        assert_eq!(scratch::read(&db, s, &token, "note").await.unwrap().as_deref(), Some("at backup"));
+        assert_eq!(external::nearest(&db, s, &token, "model", &[1., 0.], 1).await.unwrap()[0].1, "durable memory");
+        assert!(external::create(&db).await.unwrap().0 > s);
+        db.close().await.unwrap();
+    });
+}
