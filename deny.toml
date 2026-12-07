@@ -33,6 +33,7 @@ allow-git = [
     "https://github.com/storytold/egui",
     "https://github.com/storytold/winit",
     "https://github.com/dmoghnie/rhai",
+    "https://github.com/dmoghnie/pglite-rs",
 ]
 
 # Security notices from the RustSec database. Vulnerable, unsound or yanked crates always fail.

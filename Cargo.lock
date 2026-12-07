@@ -6075,8 +6075,7 @@ dependencies = [
 [[package]]
 name = "pglite-rs"
 version = "0.2.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ce51c5797f88bf0e5f11764118d5392bef6aae38b668947e3b9dcc0dcd42f047"
+source = "git+https://github.com/dmoghnie/pglite-rs.git?rev=0831104dec2fccff6cca958d37d66398a731ec8d#0831104dec2fccff6cca958d37d66398a731ec8d"
 dependencies = [
  "bytes",
  "fallible-iterator",
@@ -6123,8 +6122,7 @@ checksum = "32f15e7c780aba8873afdb1db6b1cd741f2f03ece5a7996cb83f7d7814e64606"
 [[package]]
 name = "pglite-rs-sys"
 version = "0.2.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9e8c85cdc379a58bef741624ce9c98786818c1decc5c13bd3691a32d125a59d3"
+source = "git+https://github.com/dmoghnie/pglite-rs.git?rev=0831104dec2fccff6cca958d37d66398a731ec8d#0831104dec2fccff6cca958d37d66398a731ec8d"
 dependencies = [
  "libc",
  "pglite-rs-lib-aarch64-apple-darwin",
@@ -7493,9 +7491,9 @@ dependencies = [
 
 [[package]]
 name = "ruzstd"
-version = "0.8.3"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a7c1c839d570d835527c9a5e4db7cb2198683a988cb9d7293fc8674e6bd58fc8"
+checksum = "69e4ce4a039f42bf25920b95667e4d789e98749ab11bbb8d2c2936f788421bb5"
 dependencies = [
  "twox-hash",
 ]

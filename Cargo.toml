@@ -120,3 +120,7 @@ winit = { git = "https://github.com/storytold/winit.git", rev = "3fd7ae64762f82a
 # Rhai 1.27 with `smartstring` optional, so `compact_str` leaves it out: MailCraft's fork, its
 # fixes listed in its PATCHES.md.
 rhai = { git = "https://github.com/dmoghnie/rhai.git", rev = "c305e8e8e5955eb03532ce715dd09a185e6ae3c4" }
+# pglite-rs 0.2.7 built with ruzstd 0.9.1 (RUSTSEC-2026-0344 covers the 0.8 its build scripts
+# asked for): MailCraft's fork, its fix listed in its PATCHES.md, until a release has it.
+pglite-rs = { git = "https://github.com/dmoghnie/pglite-rs.git", rev = "0831104dec2fccff6cca958d37d66398a731ec8d" }
+pglite-rs-sys = { git = "https://github.com/dmoghnie/pglite-rs.git", rev = "0831104dec2fccff6cca958d37d66398a731ec8d" }
