@@ -1,6 +1,7 @@
 //! Dialogs: rules, Search Folders, Quick Steps, the toolbar and clean-ups.
 
 use super::*;
+use crate::menus::Choices as _;
 
 mod cleanup;
 mod conditions;
@@ -38,7 +39,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                         let r = egui::ComboBox::from_id_salt("rule-sent")
                             .width(ui.available_width())
                             .selected_text(said(f.sent))
-                            .show_ui(ui, |ui| {
+                            .show_choices(ui, |ui| {
                                 for k in kinds {
                                     ui.selectable_value(&mut f.sent, k, said(k));
                                 }
@@ -65,7 +66,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                         let r = egui::ComboBox::from_id_salt("rule-scope")
                             .width(ui.available_width())
                             .selected_text(said(&f.scope))
-                            .show_ui(ui, |ui| {
+                            .show_choices(ui, |ui| {
                                 for x in &scopes {
                                     ui.selectable_value(&mut f.scope, x.clone(), said(x));
                                 }
@@ -92,7 +93,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                         let r = egui::ComboBox::from_id_salt("rule-test")
                             .width(ui.available_width())
                             .selected_text(f.test.label())
-                            .show_ui(ui, |ui| {
+                            .show_choices(ui, |ui| {
                                 for x in tests.iter().copied() {
                                     ui.selectable_value(&mut f.test, x, x.label());
                                 }
@@ -116,7 +117,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                     let r = egui::ComboBox::from_id_salt("rule-do")
                         .width(ui.available_width())
                         .selected_text(f.action.label())
-                        .show_ui(ui, |ui| {
+                        .show_choices(ui, |ui| {
                             for x in actions.iter().copied() {
                                 if ui.selectable_value(&mut f.action, x, x.label()).changed() {
                                     f.target.clear();
@@ -139,9 +140,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                             .account
                             .as_deref()
                             .and_then(|a| s.folder(a, &f.target))
-                            .map(|x| {
-                                format!("{} ({})", crate::i18n::folder(x), s.account(&x.account).map(|a| a.config.email.as_str()).unwrap_or_default())
-                            })
+                            .map(|x| format!("{} ({})", crate::i18n::folder(x), s.account(&x.account).map(|a| a.mailbox_name()).unwrap_or_default()))
                             .unwrap_or_else(|| tl!("Choose…").into());
                         // A rule on a server moves mail to that mailbox's folders alone.
                         let server = f.server.as_ref().map(|x| x.account.clone());
@@ -150,9 +149,9 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                             let r = egui::ComboBox::from_id_salt("rule-folder")
                                 .width(ui.available_width())
                                 .selected_text(shown)
-                                .show_ui(ui, |ui| {
+                                .show_choices(ui, |ui| {
                                     for a in &accounts {
-                                        ui.label(RichText::new(&a.config.email).small().color(t.faint));
+                                        ui.label(RichText::new(a.mailbox_name()).small().color(t.faint));
                                         for x in a.folders.iter().filter(|x| x.selectable) {
                                             let on = f.account.as_deref() == Some(a.config.id.as_str()) && f.target == x.path;
                                             if ui.selectable_label(on, format!("{}{}", "    ".repeat(x.depth()), crate::i18n::folder(x))).clicked() {
@@ -181,7 +180,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                             let r = egui::ComboBox::from_id_salt("rule-cat")
                                 .width(ui.available_width())
                                 .selected_text(shown)
-                                .show_ui(ui, |ui| {
+                                .show_choices(ui, |ui| {
                                     for c in &s.prefs.categories {
                                         ui.selectable_value(&mut f.target, c.name.clone(), &c.name);
                                     }
@@ -253,7 +252,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
             let r = egui::ComboBox::from_id_salt("search-folder-preset")
                 .width(ui.available_width())
                 .selected_text(tl!(f.preset.label()))
-                .show_ui(ui, |ui| {
+                .show_choices(ui, |ui| {
                     for (label, kind) in SEARCH_PRESETS {
                         ui.selectable_value(&mut f.preset, kind, tl!(label));
                     }
@@ -310,6 +309,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
             let r = ui.add(crate::widgets::line_edit(&mut f.name).hint_text(tl!("Done")).desired_width(f32::INFINITY));
             let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             ui.add_space(6.0);
+            quick_steps::forward_fields(ui, t, f);
             ui.checkbox(&mut f.read, tl!("Mark as read"));
             ui.checkbox(&mut f.flag, tl!("Flag"));
             ui.checkbox(&mut f.pin, tl!("Pin"));
@@ -320,7 +320,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                 let r = egui::ComboBox::from_id_salt("quick-step-category")
                     .width(220.0)
                     .selected_text(shown)
-                    .show_ui(ui, |ui| {
+                    .show_choices(ui, |ui| {
                         ui.selectable_value(&mut f.category, String::new(), tl!("None"));
                         for c in &s.prefs.categories {
                             ui.selectable_value(&mut f.category, c.name.clone(), c.name.as_str());
@@ -339,7 +339,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                 let r = egui::ComboBox::from_id_salt("quick-step-move")
                     .width(220.0)
                     .selected_text(QuickStepForm::move_label(&f.move_to))
-                    .show_ui(ui, |ui| {
+                    .show_choices(ui, |ui| {
                         for c in &choices {
                             let label = QuickStepForm::move_label(c);
                             ui.selectable_value(&mut f.move_to, c.clone(), label);
@@ -353,7 +353,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                 ui.add_space(4.0);
                 field_error(ui, t, e);
             }
-            let ready = !f.name.trim().is_empty() && !f.actions().is_empty();
+            let ready = !f.name.trim().is_empty() && f.does_something() && f.forward_bad().is_none();
             if let Some(old) = f.original.clone() {
                 ui.add_space(6.0);
                 if ui.button(RichText::new(tl!("Delete this Quick Step")).color(t.danger)).clicked() {
@@ -363,8 +363,8 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
             let (ok, cancel) = buttons(ui, t, if f.original.is_some() { "Save" } else { "Create" }, ready);
             if (ok || enter) && ready {
                 let p = match &f.original {
-                    Some(old) => json!({"name": old, "newName": f.name.trim(), "actions": f.actions()}),
-                    None => json!({"name": f.name.trim(), "actions": f.actions()}),
+                    Some(old) => json!({"name": old, "newName": f.name.trim(), "actions": f.actions(), "forward": f.forward()}),
+                    None => json!({"name": f.name.trim(), "actions": f.actions(), "forward": f.forward()}),
                 };
                 acts.push(Action::Submit(if f.original.is_some() { "quickStep.edit" } else { "quickStep.create" }, p));
             }

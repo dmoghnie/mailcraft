@@ -342,6 +342,7 @@ letter	Sun	日
 	To: {names}	收件者: {names}
 	Today	今天
 	Tomorrow	明天
+	Retry navigation	重試頁面導覽
 	Try again	重試
 	Tue	週二
 	Tuesday	星期二
@@ -1755,7 +1756,6 @@ nth	fourth	第四個
 nth	last	最後一個
 count	occurrences	次
 	Its pictures from the web aren't shown here. Go back to HTML code without changing it here, and they're kept.	此處不顯示來自網路的圖片。不在此處修改並切換回 HTML 程式碼，圖片就會保留。
-	In the dark theme, messages keep the light page and colours they were written in	在深色主題下，郵件保留其撰寫時的淺色頁面和顏色
 	Show messages on a light background	在淺色背景上顯示郵件
 	Show messages on the dark background	在深色背景上顯示郵件
 	Copy picture	複製圖片
@@ -2371,6 +2371,14 @@ count	occurrences	次
 	Written by {model}	由 {model} 撰寫
 	gets a yes from MailCraft's AI to “{question}”	MailCraft 的 AI 對「{question}」回答「是」
 	Sort by	排序方式
+	Last used	上次使用
+	Recorded	有紀錄
+	Observed callers	已觀察到的呼叫端指令碼
+	Observed helpers	已觀察到的輔助指令碼
+	Task solved	工作已解決
+	Lesson	經驗
+	Last 30 days	最近 30 天
+	Over 30 days ago	超過 30 天前
 	First name	名字
 	Last name	姓氏
 	Open a repeating event	開啟定期事件
@@ -2970,4 +2978,98 @@ count	occurrences	次
 	Checking the settings…	正在檢查設定…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	某個伺服器沒有按預期回應。請檢查設定，或仍然繼續：MailCraft 會繼續嘗試連線。
 	Save anyway	仍然儲存
-	Allowed HTTPS hosts for scripts (one per line)	允許指令碼存取的 HTTPS 主機（每行一個）
+	Blocked domains for scripts (one per line)	指令碼禁止存取的網域（每行一個）
+	Allow scripts to use the internet	允許指令碼存取網際網路
+	Allow scripts to use a local browser	允許指令碼使用本機瀏覽器
+	Browser debugging endpoint	瀏覽器偵錯端點
+	Create an agent session	建立代理程式工作階段
+	Create an agent conversation	建立代理程式對話
+	Send an agent message	傳送代理程式訊息
+	Mark agent messages as read	將代理程式訊息標為已讀
+	Direct calls: {count}. Last called: {when}	直接呼叫次數：{count}。上次呼叫：{when}
+	No direct calls recorded	沒有直接呼叫紀錄
+	Change access to the entire group transcript	變更整個群組聊天記錄的存取權
+	Calls from scripts: {count}. Last called: {when}	來自腳本的呼叫次數：{count}。上次呼叫：{when}
+	Saved script reviewer	已儲存指令碼審查工具
+	Install reviewer	安裝審查工具
+	Agent sessions	代理程式工作階段
+	Alternate browser	替代瀏覽器
+	Latest request: {used} input tokens · {reserved} reserved for output · {window} context window	最近一次請求: {used} 輸入詞元 · {reserved} 為輸出保留 · {window} 上下文視窗
+	Earlier turns summarized: {n}	已摘要的先前對話輪次: {n}
+	Request exceeds the model context window	請求超出模型的上下文視窗
+	Latest input: {used} / {capacity} tokens	最近一次輸入: {used} / {capacity} 輸入詞元
+	Context nearly full	上下文即將用滿
+	Mail can't be sent	無法傳送郵件
+	Microsoft won't take mail to send from this account over SMTP: its organisation has turned that off	Microsoft 不接受透過 SMTP 從此帳戶傳送郵件：其組織已關閉此功能
+	Microsoft Graph sends mail without SMTP, and brings the account's calendar and contacts too. The account starts again through it: its mail comes down from the server, and what's waiting in the Outbox is sent through it.	Microsoft Graph 無需 SMTP 即可傳送郵件，還會帶來此帳戶的行事曆和連絡人。帳戶將透過它重新開始：郵件從伺服器下載，寄件匣中等待的郵件透過它傳送。
+	Back to chat	返回聊天
+	Browser	瀏覽器
+	Group chat	群組聊天
+	Direct chat	私人聊天
+	Activity history	活動歷程
+	Keeps the latest {count} records	保留最近 {count} 筆記錄
+	Provider context limit	供應商上下文上限
+	Estimated input: {n} · remaining: {remaining}	預估輸入：{n} · 剩餘：{remaining}
+	Tool results shortened: {n}	已縮短的工具結果：{n}
+	Output truncated	輸出已截斷
+	{used} input tokens · {reserved} reserved for output · {window} context window	{used} 輸入詞元 · {reserved} 為輸出保留 · {window} 上下文視窗
+	Save as Search Folder…	另存為搜尋資料夾…
+	In the dark theme, messages you read and write stay on a light page, in their own colours	在深色主題中，您閱讀和撰寫的郵件保持在淺色頁面上，使用其本身的色彩
+	Chat	聊天
+	Agent storage	代理程式儲存空間
+	Run scratch	執行工作資料
+	Agent scratch	代理程式工作資料
+	Scratch limits for all runs and agents (bytes)	所有執行與代理程式的工作資料上限（位元組）
+	Select an agent run to see its storage usage.	選取一次代理程式執行以檢視其儲存用量。
+	Backups include agent runs, working data, limits, conversations and vector memories.	備份包含代理程式執行、工作資料、上限、對話與向量記憶。
+	Restore this backup and replace the current agent data?	還原此備份並取代目前的代理程式資料？
+	Library	資料庫
+	Uses the current account, model and script permissions	使用目前的帳戶、模型及指令碼權限
+	Approve and turn on	核准並啟用
+	Restore revision	還原修訂版本
+	May propose changes	可以建議變更
+	Read only	唯讀
+	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	無法開啟代理程式儲存空間。請檢查可用空間和資料夾權限，然後重新啟動 MailCraft。
+	Edit subject	編輯主旨
+	Remind me of attachments I mention	提醒我提到的附件
+	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	郵件中提到附件（例如「請見附件」）但沒有加入任何附件時，傳送前會先詢問。
+	The message says “{word}”, but nothing is attached.	郵件中寫了「{word}」，但沒有加入任何附件。
+	“{name}” is still open: save or close it first.	「{name}」仍在開啟中：請先儲存或關閉它。
+	Finish or close the dialog open in the main window first.	請先完成或關閉主視窗中開啟的對話方塊。
+	Finish or close the dialog open in the window of the message you're writing first.	請先完成或關閉正在撰寫的郵件視窗中開啟的對話方塊。
+	It was deleted since you opened it. Copy what you need, then close it.	開啟後它已被刪除。請複製所需內容，然後關閉它。
+	It was changed since you opened it. Save again to keep what's here instead.	開啟後它已被變更。再次儲存以保留這裡的內容。
+	Forward to	轉寄給
+	Add to the subject	新增至主旨
+	Each message is forwarded to them, then the rest is done.	每封郵件先轉寄給他們，然後執行其餘動作。
+	Show beside chat	在聊天旁顯示
+	View browser	檢視瀏覽器
+	Take control	接管控制
+	Resume script	繼續執行指令碼
+	Waiting for the browser action to finish.	正在等待瀏覽器操作完成。
+	MCP tools · {name}	MCP 工具 · {name}
+	Person	使用者
+	Created by	建立者
+	Quote selection	引用所選內容
+	Drag to select text, or focus the page and press Shift with Left or Right.	拖曳以選取文字，或將焦點移至頁面後按 Shift 和左右方向鍵。
+	Expand/collapse defaults	展開/摺疊預設值
+	As last left	保持上次的狀態
+	All expanded	全部展開
+	All collapsed	全部摺疊
+	Show fewer	顯示較少
+	The script is waiting for you to finish on this page.	指令碼正在等候你完成此頁面上的操作。
+	Chrome tab	Chrome 分頁
+	Disconnect tab	中斷分頁連線
+	Pairing code from the MailCraft extension	MailCraft 擴充功能中的配對碼
+	Default browser	預設瀏覽器
+	Advanced browser settings	進階瀏覽器設定
+	Opens in the Browser view of each chat.	在每個聊天的瀏覽器檢視中開啟。
+	Share a tab from the MailCraft extension in Chrome, then enter its code in the chat.	透過 Chrome 中的 MailCraft 擴充功能分享分頁，然後在聊天中輸入配對碼。
+	The selected MCP server controls the browser. Check its connection in MCP servers.	所選的 MCP 伺服器控制瀏覽器。請在「MCP 伺服器」中檢查連線。
+	Connects to a browser on this computer. Check its address in advanced browser settings.	連線至此電腦上的瀏覽器。請在進階瀏覽器設定中檢查位址。
+	Expand assistant	展開助理
+	Dock assistant	停駐助理
+	New tab	新增分頁
+	Close tab	關閉分頁
+	Open in new tab	在新分頁開啟
+	Browser for this chat	此聊天的瀏覽器

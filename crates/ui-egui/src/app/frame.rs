@@ -485,7 +485,7 @@ impl MailApp {
                             egui::Popup::open_id(&ctx, menu);
                         }
                         if let Some(at) = ctx.data(|d| d.get_temp::<egui::Pos2>(menu)) {
-                            egui::Popup::menu(&back)
+                            crate::menus::drop_down(&back)
                                 .id(menu)
                                 .open_memory(None)
                                 .at_position(at)
@@ -731,16 +731,14 @@ impl MailApp {
             .or(self.session.compose.as_ref().map(|c| c.id))
             .and_then(|id| self.session.all_composes().find(|c| c.id == id))
             .is_some_and(|c| !compose_inline(c, &ctx));
-        let mut item = None;
+        // An item opened, in a window of its own beside this one (issue #370).
+        let item = self.item_windows_take(&ctx);
+        if let (Some(kind), Some(title)) = (item, self.ui.item.as_ref().map(Dialog::window_title)) {
+            self.item_window(&ctx, kind, title, &mut acts);
+        }
         if let Some(mut d) = self.ui.dialog.take() {
             if dialog_in_window && d.for_compose() {
                 self.ui.dialog = Some(d);
-            } else if let Some(kind) = Self::item_window_kind(&ctx, &d) {
-                // An item opened, in a window of its own (issue #370).
-                let title = d.window_title();
-                self.ui.dialog = Some(d);
-                self.item_window(&ctx, kind, title, &mut acts);
-                item = Some(kind);
             } else {
                 // Its boxes of people suggest from the session, which drawing it can't change.
                 d.refresh_people(&mut self.session, &mut acts);

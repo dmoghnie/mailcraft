@@ -349,7 +349,15 @@ mod tests {
         c.start(&ctx);
         let port = read_connection(&dir).unwrap().map(|c| c.port).unwrap();
         if let Some(l) = c.listening.take() {
+            let port = l.stop.port();
             l.stop.stop();
+            // On Linux a program another test starts holds a copy of the closed listener until it
+            // runs, and the port answers meanwhile.
+            let end = Instant::now() + Duration::from_secs(10);
+            while probe(port, PROBE_TIMEOUT) {
+                assert!(Instant::now() < end, "the port still answers");
+                std::thread::sleep(Duration::from_millis(5));
+            }
         }
         // A crash closes the port at once; the listener stopped here closes it on its own thread
         // a moment later, which a busy machine can make long.

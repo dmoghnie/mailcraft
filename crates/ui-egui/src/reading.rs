@@ -19,6 +19,9 @@ mod compose;
 mod conversation;
 mod frame_lru;
 mod header;
+pub(crate) use header::subject_box_holds;
+#[cfg(test)]
+pub(crate) use header::subject_edit_id;
 mod invite;
 use invite::invite_card;
 #[cfg(test)]
@@ -534,66 +537,6 @@ const READING_TOP: i8 = 10;
 /// The reading pane with no message in it, saying `msg` (as shown: its callers translate it).
 fn empty(ui: &mut Ui, t: &Tokens, msg: &str) {
     widgets::empty_state(ui, t, Icon::Read, msg);
-}
-
-/// The messages of the open one's conversation, the oldest first: those in this list, and the
-/// user's own from Sent Items (`aside`, issue #148), dimmed with their folder's name and opened
-/// in a window of their own, as Outlook shows a conversation's messages from other folders.
-fn thread_list(
-    s: &Session,
-    t: &Tokens,
-    ui: &mut Ui,
-    thread: &[MessageKey],
-    aside: &[mailcraft_engine::model::SharedSummary],
-    open: &MessageKey,
-    acts: &mut Vec<Action>,
-) {
-    let here: Vec<&Summary> =
-        if thread.is_empty() { s.summary(open).into_iter().collect() } else { thread.iter().filter_map(|k| s.summary(k)).collect() };
-    let mut rows: Vec<(&Summary, bool)> = here.into_iter().map(|m| (m, false)).chain(aside.iter().map(|m| (&**m, true))).collect();
-    rows.sort_by_key(|(m, _)| m.when());
-    // A plain list under its caption, as the message's own parts are (it was a box of its own, a
-    // fourth kind of container in the pane).
-    egui::Frame::new().inner_margin(Margin::symmetric(0, 2)).show(ui, |ui| {
-        ui.label(RichText::new(tf!("{n} messages in this conversation", n = rows.len())).color(t.dim).small());
-        ui.add_space(2.0);
-        for (m, sent) in rows {
-            let k = &m.key;
-            let current = k == open;
-            let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::click());
-            if current || resp.hovered() {
-                ui.painter().rect_filled(rect, 4.0, if current { t.accent_soft } else { t.hover_row });
-            }
-            let font = if !m.flags.seen && !sent { theme::semibold(crate::sizes::BODY) } else { theme::regular(crate::sizes::BODY) };
-            let p = ui.painter_at(rect);
-            // Who, the first words and when, each in its own room: the words ran on under
-            // the time in a narrow pane, and a long name under the words. One from Sent
-            // Items says so before its time.
-            let folder = sent
-                .then(|| s.account(&k.account).and_then(|a| a.folder(mailcraft_engine::model::FolderRole::Sent)).map(crate::i18n::folder))
-                .flatten();
-            let date = crate::i18n::date(&dates::list_time(m.when(), &s.clock));
-            let when = p.layout_no_wrap(folder.map_or(date.clone(), |f| format!("{f} · {date}")), theme::regular(crate::sizes::CAPTION), t.dim);
-            let who = widgets::one_line(ui, m.from.display(), font, if sent { t.dim } else { t.text }, 154.0);
-            let mid = |g: &egui::Galley| rect.center().y - g.size().y / 2.0;
-            let room = rect.width() - 170.0 - when.size().x - 20.0;
-            // Placed as for left to right, mirrored in Arabic and Hebrew: who at the right, when
-            // at the left, as the message list has them.
-            let mr = crate::bidi::Mirror::new(rect);
-            let at = |x: f32, g: &egui::Galley| egui::pos2(mr.start(x, g.size().x), mid(g));
-            p.galley(at(rect.left() + 8.0, &who), who, t.text);
-            if room > 24.0 {
-                let words = widgets::one_line(ui, &m.preview, theme::regular(crate::sizes::CAPTION), t.dim, room);
-                p.galley(at(rect.left() + 170.0, &words), words, t.dim);
-            }
-            p.galley(at(rect.right() - 8.0 - when.size().x, &when), when, t.dim);
-            if resp.clicked() && sent {
-                acts.push(Action::Run("message.popOut", json!({"key": k.to_id()})));
-            } else if resp.clicked() && !current {
-                acts.push(Action::Open(k.clone()));
-            }
-        }
-    });
 }
 
 /// Whether `text` has Chinese characters (or kana, hangul) that no font installed now can draw:

@@ -38,6 +38,9 @@ pub enum Action {
     /// An action from one message's window: done to that message (several can be written at
     /// once, each in a window of its own).
     ForCompose(u64, Box<Action>),
+    /// An action from the form in an item's window of its own (issue #370): done to that form,
+    /// which another it opens takes the place of, as in the single dialog it was.
+    ForItem(Box<Action>),
     /// Check Names again, a directory it waited on having answered (issue #211).
     RecheckNames,
     /// Check the names typed in the meeting form's guests (issue #253); `true`: again, a
@@ -108,6 +111,8 @@ pub enum Action {
     /// Save some attachments of the open message (by index) into a folder.
     SaveAttachments(Vec<usize>),
     /// The rules to a file, or rules from one (Outlook's Export and Import Rules).
+    ExportPlugin(String),
+    ImportPlugin,
     ExportRules,
     ImportRules,
     /// The category list to a file, or categories from one.
@@ -181,6 +186,8 @@ pub enum Action {
     TryScript(Value),
     /// Show a chat with MailCraft's AI in its pane (an automation's), the File page put away.
     OpenChat(String),
+    ConnectChromeTab(String, mailcraft_engine::model::job::Secret),
+    DisconnectChromeTab(String),
     /// Bring the main window to the front (after acting from a message window).
     FocusMain,
     /// Open the File page at a page.
@@ -261,6 +268,15 @@ impl MailApp {
         if self.ui.dialog.is_none() && self.ui.backstage.is_none() && !self.session.ask_certificate.is_empty() {
             let (account, shown) = self.session.ask_certificate.remove(0);
             self.ui.dialog = Some(Dialog::TrustCertificate { account, shown: Box::new(shown) });
+        }
+        // Mail the organisation won't let go over SMTP: Microsoft Graph offered, the same way
+        // (issue #403).
+        if self.ui.dialog.is_none() && self.ui.backstage.is_none() && !self.session.ask_graph.is_empty() {
+            let id = self.session.ask_graph.remove(0);
+            if let Some(email) = self.session.account(&id).map(|a| a.config.email.clone()) {
+                let error = mailcraft_engine::model::MICROSOFT_SMTP_CLOSED.to_string();
+                self.ui.dialog = Some(Dialog::MailboxClosed { account: id, email, error, sending: true });
+            }
         }
         // AutoArchive is due and asks first (issue #180), when nothing else is open.
         if self.ui.dialog.is_none() && self.ui.backstage.is_none() && self.session.take_auto_archive_ask() {
@@ -352,6 +368,35 @@ impl MailApp {
                     }
                 }
             }
+            Action::ForItem(inner) => match *inner {
+                Action::Submit(id, p) => match self.item_changed_since(id) {
+                    Some(why) => {
+                        if let Some(f) = self.ui.item.as_mut() {
+                            f.set_error(why);
+                        }
+                    }
+                    None => self.submit(id, p, true),
+                },
+                // Another form, or a dialog for this one (a meeting forwarded, a contact from a
+                // person's card, the address book for its guests), takes its place: in the main
+                // window, not over a dialog open there, which would be put away with what's
+                // filled in it.
+                inner @ (Action::Dialog(_) | Action::Person(_) | Action::GuestsFromBook) if self.ui.dialog.is_some() => {
+                    drop(inner);
+                    // Where it's open: a message being written shows its own dialog in its window.
+                    let said = if self.ui.dialog_for.is_some() {
+                        tl!("Finish or close the dialog open in the window of the message you're writing first.")
+                    } else {
+                        tl!("Finish or close the dialog open in the main window first.")
+                    };
+                    self.session.notice(said, false);
+                }
+                inner @ (Action::Dialog(_) | Action::Person(_)) => {
+                    self.ui.item = None;
+                    self.act(inner);
+                }
+                inner => self.act(inner),
+            },
             Action::InWindow(key, inner) => {
                 // The window's message stands in as the open one while the action runs. The
                 // main window's copy only once it's read: the window's message is opened there as
@@ -377,9 +422,15 @@ impl MailApp {
             Action::RecheckNames => self.check_names(true),
             Action::CheckGuestNames(again) => self.check_guest_names(again),
             Action::GuestsFromBook => self.guests_from_book(),
-            Action::Submit(id, p) => self.submit(id, p),
+            Action::Submit(id, p) => self.submit(id, p, false),
             Action::TryScript(p) => self.try_script(&p),
             Action::OpenChat(chat) => self.open_chat(chat),
+            Action::ConnectChromeTab(chat, code) => {
+                if let Err(e) = self.session.connect_chrome_tab(&chat, code) {
+                    self.session.notice(e.to_string(), true);
+                }
+            }
+            Action::DisconnectChromeTab(chat) => self.session.disconnect_chrome_tab(&chat),
             Action::Open(k) => self.run("list.open", json!({"key": k.to_id()})),
             Action::Dialog(mut d) => {
                 // A folder's own AutoArchive file, when none is named yet: the one suggested
@@ -406,7 +457,7 @@ impl MailApp {
                 self.ui.focus_main = true;
             }
             Action::PersonLookup(text) => {
-                if let Some(Dialog::Person(f)) = &mut self.ui.dialog {
+                if let Some(Dialog::Person(f)) = self.ui.form_mut() {
                     f.people_found =
                         if text.trim().is_empty() { Vec::new() } else { self.session.suggest_contacts(&text, crate::dialogs::PEOPLE_OFFERED) };
                 }
@@ -466,6 +517,8 @@ impl MailApp {
             Action::MoveDataFolder => self.move_data_folder(),
             Action::CancelDataMove => self.cancel_data_move(),
             // Rules, categories and the browser's backup, to files and from them.
+            Action::ExportPlugin(id) => self.export_plugin(&id),
+            Action::ImportPlugin => self.import_plugin(),
             Action::ExportRules => self.export_rules(),
             Action::ImportRules => self.import_rules(),
             Action::ExportCategories => self.export_categories(),
@@ -551,11 +604,14 @@ impl MailApp {
             "compose.checkNames" => self.check_names(false),
             // Said in a chat with MailCraft's AI from its box: the box empty again (the chat is
             // shown, as `ran` shows it); no model it may ask, said.
-            "assistant.send" | "assistant.edit" => match self.ran(id, &p) {
-                Ok(_) => self.ui.assistant.sent(),
-                Err(mailcraft_engine::CmdError::Disabled(m)) => self.session.notice(m, true),
-                Err(_) => {}
-            },
+            "assistant.send" | "assistant.edit" => {
+                let origin = self.ui.assistant.chat.clone();
+                match self.ran(id, &p) {
+                    Ok(_) => self.ui.assistant.sent_from(origin),
+                    Err(mailcraft_engine::CmdError::Disabled(m)) => self.session.notice(m, true),
+                    Err(_) => {}
+                }
+            }
             // A conversation summed up, a message translated or rewritten: no model it may go
             // to, said (one that fails on the way says why in its card).
             "mail.summarize"
@@ -590,7 +646,8 @@ impl MailApp {
 
     /// Chat `chat` shown in MailCraft's AI's pane, the pane shown, the File page put away.
     pub(super) fn open_chat(&mut self, chat: String) {
-        self.ui.assistant.chat = Some(chat);
+        self.session.watch_browser_chat(Some(&chat));
+        self.ui.assistant.select_chat(Some(chat));
         self.ui.backstage = None;
         if !self.session.prefs.assistant_pane.shown {
             self.run("assistant.pane", json!({"on": true}));
@@ -623,8 +680,9 @@ impl MailApp {
         }
     }
 
-    /// A command for the open dialog: it closes when it's done, else says why.
-    fn submit(&mut self, id: &'static str, p: Value) {
+    /// A command for the open dialog, or (`item`) the form in an item's window of its own: it
+    /// closes when it's done, else says why.
+    fn submit(&mut self, id: &'static str, p: Value, item: bool) {
         match self.session.run(id, &p) {
             // A new account's sign-in being checked: its dialog stays, saying so, until the
             // answer comes (and adds it).
@@ -641,7 +699,11 @@ impl MailApp {
                 if self.session.open_search_folder_name().is_some() {
                     self.ui.search_text.clear();
                 }
-                self.ui.dialog = None;
+                if item {
+                    self.ui.item = None;
+                } else {
+                    self.ui.dialog = None;
+                }
                 // A rule saved to be run now: run, now that it is.
                 if id == "rules.set"
                     && let Some(at) = p.get("runNow").and_then(Value::as_u64)
@@ -660,7 +722,7 @@ impl MailApp {
             // none is open): never dropped.
             Err(e) => {
                 let said = e.to_string().trim_start_matches("bad parameters: ").to_string();
-                let shown = match self.ui.dialog.as_mut() {
+                let shown = match if item { self.ui.item.as_mut() } else { self.ui.dialog.as_mut() } {
                     Some(d) => d.set_error(said.clone()),
                     None => false,
                 };
@@ -738,7 +800,7 @@ impl MailApp {
             }
             // Microsoft took the sign-in but won't open the mailbox: say why, and what helps.
             SyncStatus::Error { error, kind: FailureKind::MicrosoftImapClosed } => {
-                self.ui.dialog = Some(Dialog::MailboxClosed { account: id.to_string(), email: config.email.clone(), error });
+                self.ui.dialog = Some(Dialog::MailboxClosed { account: id.to_string(), email: config.email.clone(), error, sending: false });
                 return;
             }
             _ => {}

@@ -11,6 +11,7 @@
 //! script the events directly.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+mod agent_catalog;
 pub mod agents;
 pub mod backup;
 pub mod cmd;
@@ -38,20 +39,21 @@ pub use session::run_script_against;
 pub use session::{
     ACCENTS, AI_LOG_KEPT, ARRANGE_HEADINGS, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AccountCheck, AccountState, AgeUnit,
     AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState, AiTask, AiTest, ArchiveRule, Arrange, Assistant, AssistantPane,
-    AutoArchive, Automation, AutomationReport, AutomationRun, AutomationWhen, Automations, BY_ORGANISATION, BodyWork, COLUMN_WIDTH, CONTEXT_AT_FIRST,
-    CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, CardSearch, Changes, Chat, ChatHead, ChatTurn, Compacting, Compaction, Compose, ContextItem, CtrlEnter,
-    DETAILS, Digest, DigestWhen, Drafted, Filed, FolderArchive, FolderDensity, FolderRef, Fork, HOME_BUTTONS, IDLE_AFTER_S, INSTRUCTIONS_MOST,
-    ImportState, Imports, InboxGroup, IndexPass, KeptScript, KeySource, KnownCert, KnownKey, Leaving, ListColumn, ListColumns, ListFilter, Lock,
-    MONEY_MOST, McpServer, MeaningProgress, MoveTarget, NO_HELD_KEYS, NORMAL_TEXT, NotesOrder, Notice, ORG_SETTINGS, PANICS_CAUGHT, PGP_DOC,
-    PINNED_HEADING, PaneSection, Pending, PersonActivity, PersonFile, PersonLink, PersonMeeting, PersonPeer, PersonThread, PgpSettings, Picture,
-    Prefs, PreparedBody, PrintTypeface, Quote, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, RIBBON_ADDED_MOST,
-    RIBBON_MOST, RIBBON_ROW, ROW_ACTIONS_MAX, Reach, Reactions, ReadInPane, Reading, ReadingPane, ReplyLimit, ReplyTrace, ReportSaid,
-    RevocationCheck, Rewrite, RewriteHow, Row, RowAction, RuleProposal, RunState, SAVE_DRAFTS_MAX, SKILLS_MOST, SMIME_DOC, SOURCE_SHOWN,
-    SPAM_FOUND_MOST, STEPS_MOST, Scheme, ScriptParam, Seal, SearchProgress, SearchScope, SearchStats, SearchWork, Security, SendBlock, SendCheck,
-    SendReceive, SenderAddresses, SenderMarks, SentFollowUp, ServerSearch, ServerTools, Session, SignInCheck, SignedBy, Skill, SkillTools,
-    SmimeSettings, SourceView, SpamCheck, SpamCheckState, SpamFound, StartIn, SwipeAction, TEMPLATE_TITLE_MAX, TEXT_SIZE_RANGE, TEXT_SIZES,
-    TRACE_DAYS, TRACES_MOST, Tail, Template, ToolRun, TraceEnd, TraceTool, TransferRow, TriageSuggestion, TrustedCertificate, UNDO_SEND_MAX,
-    UndoHold, UpdateCheck, VacationState, View, accent_code, accent_rgb, ai_server, ai_url_is_local, assistant_message_link,
+    AutoArchive, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen, Automations, BY_ORGANISATION, BodyWork, BrowserPane,
+    COLUMN_WIDTH, CONTEXT_AT_FIRST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, CardSearch, Changes, Chat, ChatHead, ChatTurn, Compacting, Compaction,
+    Compose, ContextItem, CtrlEnter, DETAILS, Digest, DigestWhen, Drafted, Filed, FolderArchive, FolderDensity, FolderRef, Fork, HOME_BUTTONS,
+    IDLE_AFTER_S, INSTRUCTIONS_MOST, ImportState, Imports, InboxGroup, IndexPass, KeptScript, KeySource, KnownCert, KnownKey, Leaving, ListColumn,
+    ListColumns, ListFilter, Lock, MONEY_MOST, McpServer, MeaningProgress, MoveTarget, NO_HELD_KEYS, NORMAL_TEXT, NotesOrder, Notice, ORG_SETTINGS,
+    OpenGroups, PANICS_CAUGHT, PGP_DOC, PINNED_HEADING, PaneSection, Pending, PersonActivity, PersonFile, PersonLink, PersonMeeting, PersonPeer,
+    PersonThread, PgpSettings, Picture, Prefs, PreparedBody, PrintTypeface, ProviderServers, Quote, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL,
+    REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW, ROW_ACTIONS_MAX, Reach, Reactions, ReadInPane, Reading,
+    ReadingPane, ReplyLimit, ReplyTrace, ReportSaid, RevocationCheck, Rewrite, RewriteHow, Row, RowAction, RuleProposal, RunState, SAVE_DRAFTS_MAX,
+    SKILLS_MOST, SMIME_DOC, SOURCE_SHOWN, SPAM_FOUND_MOST, STEPS_MOST, Scheme, ScriptCreator, ScriptParam, Seal, SearchProgress, SearchScope,
+    SearchStats, SearchWork, Security, SendBlock, SendCheck, SendReceive, SenderAddresses, SenderMarks, SentFollowUp, ServerSearch, ServerTools,
+    Session, SignInCheck, SignedBy, Skill, SkillTools, SmimeSettings, SourceView, SpamCheck, SpamCheckState, SpamFound, StartIn, SwipeAction,
+    TEMPLATE_TITLE_MAX, TEXT_SIZE_RANGE, TEXT_SIZES, TRACE_DAYS, TRACES_MOST, Tail, Template, ToolRun, TraceEnd, TraceTool, TransferRow,
+    TriageSuggestion, TrustedCertificate, UNDO_SEND_MAX, UndoHold, UpdateCheck, VacationState, View, accent_code, accent_rgb, ai_server,
+    ai_url_is_local, assistant_message_link,
     attached::{AttachedFile, FILES_MESSAGES_MOST, FILES_MOST, FileKind, FilesFilter},
     card_photo,
     cleanup::{Cleanup, OLD_DAYS, OldMail, SenderCleanup},
@@ -68,7 +70,7 @@ pub use session::{
         ListedTask, LocalEvents, Module, NoteRef, Person, RoomsState, SUBTASK_DEPTH_MAX, TASKS_CALENDAR, TODO_BAR_SPLIT, TODO_BAR_WIDTH, TaskHeading,
         TaskLine, TaskRef, TasksOrder, TasksView, TodoBar, TodoGroup, TodoItem, TodoWhat, parse_local, side_by_side,
     },
-    quick_steps::QuickStep,
+    quick_steps::{QuickForward, QuickStep},
     search_folders::SearchFolder,
     server_rules::{OUTLOOK_LIST, ServerRulesState},
     signature_parts,

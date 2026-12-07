@@ -4,6 +4,8 @@
 
 use super::*;
 
+mod folding;
+
 /// Which of the header is drawn: all of it, scrolling with the text; or, as Outlook keeps it at
 /// the top of the pane while the text scrolls (issue #151), the part that stays (the subject,
 /// who it's from and to, the bars about it, what can be done with it) or the part that scrolls
@@ -69,7 +71,6 @@ pub(super) fn header(s: &Session, st: &mut UiState, ui: &mut Ui, o: &Open<'_>, p
     .height()
 }
 
-/// The subject (flagged: with a flag), and under it the message's categories.
 /// What MailCraft's AI suggests for the message as it arrived (AI settings): applied
 /// or dismissed here, and everything it suggests looked over when more wait.
 fn suggestion_bar(s: &Session, t: &Tokens, ui: &mut Ui, w: &mailcraft_engine::TriageSuggestion, acts: &mut Vec<Action>) {
@@ -108,12 +109,63 @@ fn suggestion_bar(s: &Session, t: &Tokens, ui: &mut Ui, w: &mailcraft_engine::Tr
     ui.add_space(8.0);
 }
 
+/// Where the subject being changed is kept while it's typed: the message's, in the pane or its
+/// window.
+pub(crate) fn subject_edit_id(in_window: bool, key: &MessageKey) -> egui::Id {
+    egui::Id::unique(("subject-edit", in_window, key.to_id()))
+}
+
+/// Whether message `key`'s subject box (in the pane or its window) holds the keyboard: it had it
+/// when last drawn, or asks for it. Escape is the box's then, not the window's or the search's.
+/// (egui gives up a box's keyboard to Escape before the pass that sees the key, so the box's
+/// keeping its entry only while it has the keyboard is what tells: one drawn without it is put
+/// away, [`subject_box`].)
+pub(crate) fn subject_box_holds(ctx: &egui::Context, in_window: bool, key: &MessageKey) -> bool {
+    ctx.data(|d| d.get_temp::<(String, bool)>(subject_edit_id(in_window, key)).is_some())
+}
+
+/// Whether message `o`'s subject can be changed here (issue #392).
+fn subject_editable(s: &Session, o: &Open<'_>) -> bool {
+    o.summary.is_some_and(|m| s.subject_refused_for(&o.r.key, m).is_none())
+}
+
+/// The subject made a box to type a new one in, the one it has in it, all of it selected.
+fn start_subject_edit(ctx: &egui::Context, o: &Open<'_>) {
+    ctx.data_mut(|d| d.insert_temp(subject_edit_id(o.in_window, &o.r.key), (o.p.subject.clone(), true)));
+}
+
+/// The subject (flagged: with a flag), and under it the message's categories. In a window of its
+/// own, as Outlook's, a pencil beside it makes it a box to type a new one in (issue #392); the
+/// pane's More has Edit subject.
 fn subject_line(s: &Session, t: &Tokens, ui: &mut Ui, o: &Open<'_>, acts: &mut Vec<Action>) {
-    // Subject.
-    ui.horizontal_wrapped(|ui| {
-        let subject = if o.p.subject.is_empty() { tl!("(no subject)") } else { o.p.subject.as_str() };
-        subject_heading(ui, subject, t, &subject_marks(s, subject));
-    });
+    let editable = subject_editable(s, o);
+    let editing = ui.data(|d| d.get_temp::<(String, bool)>(subject_edit_id(o.in_window, &o.r.key))).filter(|_| editable);
+    if let Some((text, focus)) = editing {
+        subject_box(ui, t, o, text, focus, acts);
+    } else {
+        ui.with_layout(crate::bidi::row_from_start(egui::Align::Min), |ui| {
+            let pencil = o.in_window && editable;
+            let pencil_w = widgets::tiny_icon_button_width(ui);
+            let beside = if pencil { pencil_w + ui.spacing().item_spacing.x } else { 0.0 };
+            let room = (ui.available_width() - beside).max(0.0);
+            ui.allocate_ui_with_layout(vec2(room, 0.0), crate::bidi::column(), |ui| {
+                ui.set_max_width(room);
+                ui.horizontal_wrapped(|ui| {
+                    let subject = if o.p.subject.is_empty() { tl!("(no subject)") } else { o.p.subject.as_str() };
+                    subject_heading(ui, subject, t, &subject_marks(s, subject));
+                });
+            });
+            if pencil {
+                // In the middle of the subject's first line (at its top, it sat above the words).
+                let line = ui.fonts_mut(|f| f.row_height(&theme::semibold(crate::sizes::SUBTITLE)));
+                ui.allocate_ui_with_layout(vec2(pencil_w, line), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    if widgets::tiny_icon_button(ui, Icon::Edit, "Edit subject", t).clicked() {
+                        start_subject_edit(ui.ctx(), o);
+                    }
+                });
+            }
+        });
+    }
     if let Some(m) = o.summary {
         let cats = s.categories_of(m);
         if !cats.is_empty() {
@@ -144,6 +196,46 @@ fn subject_line(s: &Session, t: &Tokens, ui: &mut Ui, o: &Open<'_>, acts: &mut V
                 }
             });
         }
+    }
+}
+
+/// The subject being changed: Enter or a click elsewhere keeps it (Undo puts the old one back),
+/// Escape leaves it as it was.
+fn subject_box(ui: &mut Ui, t: &Tokens, o: &Open<'_>, mut text: String, mut focus: bool, acts: &mut Vec<Action>) {
+    let id = subject_edit_id(o.in_window, &o.r.key);
+    // Asked before the box sees the key: it gives up the focus to Escape too.
+    let escape = ui.input(|i| i.key_pressed(egui::Key::Escape));
+    // Enter while an input method composes ends the composition: the box mustn't take it as
+    // keeping the subject (egui's box gives up the keyboard to it whatever it's for).
+    if crate::look::fields::input_method_composing(ui, id.with("box")) {
+        ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+    }
+    let resp = ui.add(
+        widgets::line_edit(&mut text)
+            .id(id.with("box"))
+            .hint_text(tl!("Subject"))
+            .font(theme::semibold(crate::sizes::SUBTITLE))
+            .text_color(t.text)
+            .char_limit(mime::SUBJECT_MAX)
+            .desired_width(f32::INFINITY),
+    );
+    // What a screen reader says it's for (its hint isn't said).
+    ui.ctx().accesskit_node_builder(resp.id, |n| n.set_label(tl!("Subject")));
+    let pending = focus;
+    crate::look::fields::focus_selecting_all(ui, &resp, &text, &mut focus);
+    // Without the keyboard, none asked for, and not given up now (where a click elsewhere keeps
+    // it): left behind, as the window went on to another message and back. Put away, as
+    // Escape would, so it holds neither Escape nor the window's keys.
+    let left_behind = !pending && !resp.lost_focus() && !ui.memory(|m| m.has_focus(resp.id));
+    if left_behind || (escape && (resp.has_focus() || resp.lost_focus())) {
+        ui.data_mut(|d| d.remove::<(String, bool)>(id));
+    } else if resp.lost_focus() {
+        ui.data_mut(|d| d.remove::<(String, bool)>(id));
+        if text != o.p.subject {
+            acts.push(Action::Run("mail.editSubject", json!({"key": o.r.key.to_id(), "subject": text})));
+        }
+    } else {
+        ui.data_mut(|d| d.insert_temp(id, (text, focus)));
     }
 }
 
@@ -209,10 +301,15 @@ fn sender_card(s: &Session, st: &UiState, ui: &mut Ui, o: &Open<'_>, acts: &mut 
                 }
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing.x = 0.0;
-                    ui.label(RichText::new(format!("{label} ")).color(t.dim).small());
+                    // Room after the words, not a space in them: in a right-to-left interface the
+                    // space was on their other side, and the name touched them.
+                    let room = 4.0;
+                    ui.label(RichText::new(label).color(t.dim).small());
+                    ui.add_space(room);
                     for (i, a) in list.iter().take(MAX_PEOPLE_SHOWN).enumerate() {
                         if i > 0 {
-                            ui.label(RichText::new("; ").color(t.dim).small());
+                            ui.label(RichText::new(";").color(t.dim).small());
+                            ui.add_space(room);
                         }
                         let r = person_link(ui, t, RichText::new(a.display()).color(t.dim).small());
                         person_menus(s, t, &r, a, acts);
@@ -319,11 +416,11 @@ fn message_actions(s: &Session, st: &UiState, ui: &mut Ui, o: &Open<'_>, acts: &
     }
     // More, as Outlook's ⋯: Snooze, Print, Save and the rest.
     let more = widgets::icon_more(ui, "More actions", &t);
-    egui::Popup::menu(&more).show(|ui| {
+    crate::menus::drop_down(&more).show(|ui| {
         // Issue #274: Snooze beside the message, as the ribbon's (what's selected: the message
         // open).
         if !s.selection.is_empty() {
-            ui.menu_button(tl!("Snooze"), |ui| crate::organize::snooze_menu(ui, s, &t, acts));
+            crate::menus::submenu(ui, tl!("Snooze"), |ui| crate::organize::snooze_menu(ui, s, &t, acts));
         }
         if ui.button(tl!("Print")).on_hover_text(tl!("Print, or open as a PDF to print from the viewer")).clicked() {
             acts.push(Action::Print);
@@ -363,6 +460,11 @@ fn message_actions(s: &Session, st: &UiState, ui: &mut Ui, o: &Open<'_>, acts: &
         // One the user sent, as a new message with the same recipients, text and files.
         if s.sent_by_me(&r.key) && ui.button(tl!("Send again")).clicked() {
             acts.push(Action::Run("mail.sendAgain", json!({"key": r.key.to_id()})));
+            ui.close();
+        }
+        // The subject made a box to type a new one in (issue #392).
+        if subject_editable(s, o) && ui.button(tl!("Edit subject")).clicked() {
+            start_subject_edit(ui.ctx(), o);
             ui.close();
         }
         if ui.button(tl!("View message source")).clicked() {
@@ -491,6 +593,94 @@ fn action_bar(s: &Session, st: &UiState, ui: &mut Ui, o: &Open<'_>, beside: bool
         // A pane too narrow for them beside who it's from: on a row of their own.
         ui.horizontal(|ui| message_actions(s, st, ui, o, acts));
     }
+}
+
+/// The messages of the open one's conversation, the oldest first: those in this list, and the
+/// user's own from Sent Items (`aside`, issue #148), dimmed with their folder's name and opened
+/// in a window of their own, as Outlook shows a conversation's messages from other folders. A long
+/// one folds its middle ([`folding`], issue #412).
+fn thread_list(
+    s: &Session,
+    t: &Tokens,
+    ui: &mut Ui,
+    thread: &[MessageKey],
+    aside: &[mailcraft_engine::model::SharedSummary],
+    open: &MessageKey,
+    acts: &mut Vec<Action>,
+) {
+    let here: Vec<&Summary> =
+        if thread.is_empty() { s.summary(open).into_iter().collect() } else { thread.iter().filter_map(|k| s.summary(k)).collect() };
+    let mut rows: Vec<(&Summary, bool)> = here.into_iter().map(|m| (m, false)).chain(aside.iter().map(|m| (&**m, true))).collect();
+    rows.sort_by_key(|(m, _)| m.when());
+    let folded = folding::lines(ui, &rows, open);
+    // A plain list under its caption, as the message's own parts are (it was a box of its own, a
+    // fourth kind of container in the pane).
+    egui::Frame::new().inner_margin(Margin::symmetric(0, 2)).show(ui, |ui| {
+        let caption = RichText::new(tf!("{n} messages in this conversation", n = rows.len())).color(t.dim).small();
+        if folded.unfolded {
+            // As high as the caption alone, so nothing moves as it unfolds.
+            ui.scope(|ui| {
+                ui.spacing_mut().interact_size.y = ui.text_style_height(&egui::TextStyle::Small);
+                crate::bidi::horizontal(ui, |ui| {
+                    ui.label(caption);
+                    if ui.link(RichText::new(tl!("Show fewer")).color(t.accent).small()).clicked() {
+                        folding::unfold(ui, false);
+                    }
+                });
+            });
+        } else {
+            ui.label(caption);
+        }
+        ui.add_space(2.0);
+        for line in folded.lines {
+            let (m, sent) = match line {
+                folding::Line::More(n) => {
+                    if folding::more_row(ui, t, n).clicked() {
+                        folding::unfold(ui, true);
+                    }
+                    continue;
+                }
+                folding::Line::Message(i) => match rows.get(i) {
+                    Some(&row) => row,
+                    None => continue,
+                },
+            };
+            let k = &m.key;
+            let current = k == open;
+            let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::click());
+            if current || resp.hovered() {
+                ui.painter().rect_filled(rect, 4.0, if current { t.accent_soft } else { t.hover_row });
+            }
+            let font = if !m.flags.seen && !sent { theme::semibold(crate::sizes::BODY) } else { theme::regular(crate::sizes::BODY) };
+            let p = ui.painter_at(rect);
+            // Who, the first words and when, each in its own room: the words ran on under
+            // the time in a narrow pane, and a long name under the words. One from Sent
+            // Items says so before its time.
+            let folder = sent
+                .then(|| s.account(&k.account).and_then(|a| a.folder(mailcraft_engine::model::FolderRole::Sent)).map(crate::i18n::folder))
+                .flatten();
+            let date = crate::i18n::date(&dates::list_time(m.when(), &s.clock));
+            let when = p.layout_no_wrap(folder.map_or(date.clone(), |f| format!("{f} · {date}")), theme::regular(crate::sizes::CAPTION), t.dim);
+            let who = widgets::one_line(ui, m.from.display(), font, if sent { t.dim } else { t.text }, 154.0);
+            let mid = |g: &egui::Galley| rect.center().y - g.size().y / 2.0;
+            let room = rect.width() - 170.0 - when.size().x - 20.0;
+            // Placed as for left to right, mirrored in Arabic and Hebrew: who at the right, when
+            // at the left, as the message list has them.
+            let mr = crate::bidi::Mirror::new(rect);
+            let at = |x: f32, g: &egui::Galley| egui::pos2(mr.start(x, g.size().x), mid(g));
+            p.galley(at(rect.left() + 8.0, &who), who, t.text);
+            if room > 24.0 {
+                let words = widgets::one_line(ui, &m.preview, theme::regular(crate::sizes::CAPTION), t.dim, room);
+                p.galley(at(rect.left() + 170.0, &words), words, t.dim);
+            }
+            p.galley(at(rect.right() - 8.0 - when.size().x, &when), when, t.dim);
+            if resp.clicked() && sent {
+                acts.push(Action::Run("message.popOut", json!({"key": k.to_id()})));
+            } else if resp.clicked() && !current {
+                acts.push(Action::Open(k.clone()));
+            }
+        }
+    });
 }
 
 #[cfg(test)]

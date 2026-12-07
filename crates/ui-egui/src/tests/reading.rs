@@ -4,6 +4,7 @@ use super::*;
 
 mod attachments;
 mod conversation;
+mod edit_subject;
 mod mail_view;
 mod notes;
 mod notices;

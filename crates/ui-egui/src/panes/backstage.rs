@@ -3,6 +3,7 @@
 //! automatic replies, the space it uses and its rules), Open & Export (Outlook data files),
 //! Options and About.
 
+use crate::menus::Choices as _;
 use std::collections::{HashMap, HashSet};
 
 use egui::{Margin, RichText, Sense, Ui, vec2};
@@ -13,6 +14,8 @@ use crate::icons::{self, Icon};
 use crate::theme::{self, Tokens};
 use crate::{Action, Dialog, UiState, UpdateState, widgets};
 
+mod agent_directory;
+mod agent_storage;
 mod backup;
 mod data_file;
 mod info;
@@ -55,6 +58,8 @@ pub struct Backstage {
     /// The part of Options shown, and a search over all of it.
     pub section: options::Section,
     find: String,
+    /// A search result opened on its section page.
+    opened_card: Option<(usize, String)>,
     /// Info's Security part opened (S/MIME and OpenPGP, closed until it's wanted).
     security_open: bool,
 }
@@ -71,6 +76,7 @@ impl Backstage {
             section: options::Section::default(),
             security_open: false,
             find: String::new(),
+            opened_card: None,
         }
     }
 }
@@ -206,23 +212,27 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
             ))
             .show(ui, |ui| {
                 egui::Frame::new().inner_margin(Margin { left: 36, right: 36, top: 24, bottom: 32 }).show(ui, |ui| {
-                    // At most this wide, and never wider than the window (`set_max_width` alone widens
-                    // the page past a narrow window's edge, where it was cut off rather than wrapped).
-                    ui.set_max_width(ui.available_width().min(820.0));
-                    match b.page {
-                        Page::Info => info(s, &t, (st.has_files, &st.agents), ui, &mut b, acts),
-                        Page::Open => open(s, &t, ui, &mut b, acts),
-                        Page::Options | Page::Ai(_) => options(s, st, ui, &mut b, acts),
-                        Page::About => {
-                            // The organisation's logo (issue #245), made a texture once.
-                            if st.org_logo_tex.is_none()
-                                && let Some(img) = &st.org_logo
-                            {
-                                st.org_logo_tex = Some(ui.ctx().load_texture("organisation-logo", img.clone(), egui::TextureOptions::LINEAR));
+                    // Against the side the text starts on, as every row on the page: in Arabic and
+                    // Hebrew its headings and cards were at the left.
+                    crate::bidi::vertical(ui, |ui| {
+                        // At most this wide, and never wider than the window (`set_max_width` alone widens
+                        // the page past a narrow window's edge, where it was cut off rather than wrapped).
+                        ui.set_max_width(ui.available_width().min(820.0));
+                        match b.page {
+                            Page::Info => info(s, &t, (st.has_files, &mut st.agents), ui, &mut b, acts),
+                            Page::Open => open(s, &t, ui, &mut b, acts),
+                            Page::Options | Page::Ai(_) => options(s, st, ui, &mut b, acts),
+                            Page::About => {
+                                // The organisation's logo (issue #245), made a texture once.
+                                if st.org_logo_tex.is_none()
+                                    && let Some(img) = &st.org_logo
+                                {
+                                    st.org_logo_tex = Some(ui.ctx().load_texture("organisation-logo", img.clone(), egui::TextureOptions::LINEAR));
+                                }
+                                about(s, &t, (&st.update, st.update_failed.as_deref(), st.org_logo_tex.as_ref()), ui, acts)
                             }
-                            about(s, &t, (&st.update, st.update_failed.as_deref(), st.org_logo_tex.as_ref()), ui, acts)
                         }
-                    }
+                    });
                 });
             });
     });
@@ -330,6 +340,7 @@ fn heading(ui: &mut Ui, t: &Tokens, text: &str) {
 
 /// A card on a File page: its title and a line about it, then its rows.
 fn card(ui: &mut Ui, t: &Tokens, title: &str, about: Option<&str>, body: impl FnOnce(&mut Ui)) {
+    options::match_card_title(ui, title);
     egui::Frame::new()
         .fill(t.surface)
         .stroke(egui::Stroke::new(1.0, t.border))
@@ -548,7 +559,7 @@ fn open(s: &Session, t: &Tokens, ui: &mut Ui, b: &mut Backstage, acts: &mut Vec<
                         let r = egui::ComboBox::from_id_salt("export-account")
                             .width(300.0)
                             .selected_text(label)
-                            .show_ui(ui, |ui| {
+                            .show_choices(ui, |ui| {
                                 for a in &s.accounts {
                                     if ui.selectable_label(&a.config.id == id, account_label(a)).clicked() {
                                         b.export = Some(a.config.id.clone());
@@ -662,7 +673,7 @@ fn about(
         ui.painter().rect_filled(r, 12.0, t.accent);
         icons::paint(ui.painter(), icons::centered(r, 34.0), Icon::Unread, egui::Color32::WHITE);
         ui.add_space(10.0);
-        ui.vertical(|ui| {
+        crate::bidi::vertical(ui, |ui| {
             ui.label(
                 RichText::new(tf!("MailCraft {version}", version = env!("CARGO_PKG_VERSION")))
                     .font(theme::semibold(crate::sizes::SUBTITLE))
@@ -679,7 +690,7 @@ fn about(
                 ui.add(egui::Image::new(tex).max_height(48.0).max_width(160.0).alt_text(name.as_str()));
                 ui.add_space(10.0);
             }
-            ui.vertical(|ui| {
+            crate::bidi::vertical(ui, |ui| {
                 ui.label(RichText::new(tf!("Set up for {organisation}", organisation = name)).color(t.text));
                 if let Some(c) = &s.org.contact {
                     ui.label(RichText::new(c.as_str()).color(t.dim));

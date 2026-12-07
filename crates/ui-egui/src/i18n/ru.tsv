@@ -333,6 +333,7 @@
 	To: {names}	Кому: {names}
 	Today	Сегодня
 	Tomorrow	Завтра
+	Retry navigation	Повторить переход
 	Try again	Повторить
 	Tue	вт
 	Tuesday	вторник
@@ -1760,7 +1761,6 @@ nth	fourth	четвёртый
 nth	last	последний
 count	occurrences	повторений
 	Its pictures from the web aren't shown here. Go back to HTML code without changing it here, and they're kept.	Изображения из интернета здесь не показываются. Вернитесь к HTML-коду, ничего здесь не меняя, и они сохранятся.
-	In the dark theme, messages keep the light page and colours they were written in	В тёмной теме сообщения сохраняют светлую страницу и цвета, в которых их написали
 	Show messages on a light background	Показывать сообщения на светлом фоне
 	Show messages on the dark background	Показывать сообщения на тёмном фоне
 	Copy picture	Копировать изображение
@@ -2375,6 +2375,14 @@ count	occurrences	повторений
 	Written by {model}	Написано: {model}
 	gets a yes from MailCraft's AI to “{question}”	получает от ИИ MailCraft ответ «да» на «{question}»
 	Sort by	Сортировка
+	Last used	Последнее использование
+	Recorded	Записано
+	Observed callers	Замеченные вызывающие скрипты
+	Observed helpers	Замеченные вспомогательные скрипты
+	Task solved	Задача решена
+	Lesson	Вывод
+	Last 30 days	Последние 30 дней
+	Over 30 days ago	Более 30 дней назад
 	First name	Имя
 	Last name	Фамилия
 	Open a repeating event	Открыть повторяющееся событие
@@ -2975,4 +2983,98 @@ count	occurrences	повторений
 	Checking the settings…	Проверка параметров…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Сервер ответил не так, как ожидалось. Проверьте параметры или продолжите всё равно: MailCraft будет и дальше пытаться подключиться.
 	Save anyway	Всё равно сохранить
-	Allowed HTTPS hosts for scripts (one per line)	Разрешённые HTTPS-хосты для скриптов (по одному в строке)
+	Blocked domains for scripts (one per line)	Заблокированные для скриптов домены (по одному на строку)
+	Allow scripts to use the internet	Разрешить скриптам доступ в интернет
+	Allow scripts to use a local browser	Разрешить скриптам использовать локальный браузер
+	Browser debugging endpoint	Адрес для отладки браузера
+	Create an agent session	Создать сеанс агента
+	Create an agent conversation	Создать беседу агентов
+	Send an agent message	Отправить сообщение агента
+	Mark agent messages as read	Отметить сообщения агентов как прочитанные
+	Direct calls: {count}. Last called: {when}	Прямых вызовов: {count}. Последний вызов: {when}
+	No direct calls recorded	Прямые вызовы не зарегистрированы
+	Change access to the entire group transcript	Изменить доступ ко всей истории группы
+	Calls from scripts: {count}. Last called: {when}	Вызовов из скриптов: {count}. Последний вызов: {when}
+	Saved script reviewer	Проверка сохранённых скриптов
+	Install reviewer	Установить средство проверки
+	Agent sessions	Сеансы агентов
+	Alternate browser	Альтернативный браузер
+	Latest request: {used} input tokens · {reserved} reserved for output · {window} context window	Последний запрос: {used} входных токенов · {reserved} зарезервировано для ответа · {window} окно контекста
+	Earlier turns summarized: {n}	Предыдущие реплики в сводке: {n}
+	Request exceeds the model context window	Запрос превышает размер контекстного окна модели
+	Latest input: {used} / {capacity} tokens	Последний ввод: {used} / {capacity} входных токенов
+	Context nearly full	Контекст почти заполнен
+	Mail can't be sent	Не удаётся отправить почту
+	Microsoft won't take mail to send from this account over SMTP: its organisation has turned that off	Microsoft не принимает почту для отправки с этой учётной записи по SMTP: организация это отключила
+	Microsoft Graph sends mail without SMTP, and brings the account's calendar and contacts too. The account starts again through it: its mail comes down from the server, and what's waiting in the Outbox is sent through it.	Microsoft Graph отправляет почту без SMTP и также подключает календарь и контакты учётной записи. Учётная запись начинается заново через него: почта загружается с сервера, а то, что ждёт в папке «Исходящие», отправляется через него.
+	Back to chat	Вернуться в чат
+	Browser	Браузер
+	Group chat	Групповой чат
+	Direct chat	Личный чат
+	Activity history	История действий
+	Keeps the latest {count} records	Сохраняются последние {count} записей
+	Provider context limit	Предел контекста провайдера
+	Estimated input: {n} · remaining: {remaining}	Оценка ввода: {n} · осталось: {remaining}
+	Tool results shortened: {n}	Сокращено результатов инструментов: {n}
+	Output truncated	Вывод обрезан
+	{used} input tokens · {reserved} reserved for output · {window} context window	{used} входных токенов · {reserved} зарезервировано для ответа · {window} окно контекста
+	Save as Search Folder…	Сохранить как папку поиска…
+	In the dark theme, messages you read and write stay on a light page, in their own colours	В тёмной теме сообщения, которые вы читаете и пишете, остаются на светлой странице, в своих цветах
+	Chat	Чат
+	Agent storage	Хранилище агентов
+	Run scratch	Рабочие данные запуска
+	Agent scratch	Рабочие данные агента
+	Scratch limits for all runs and agents (bytes)	Лимиты рабочих данных для всех запусков и агентов (байты)
+	Select an agent run to see its storage usage.	Выберите запуск агента, чтобы увидеть занятое место.
+	Backups include agent runs, working data, limits, conversations and vector memories.	В копию входят запуски, рабочие данные, ограничения, беседы и векторная память.
+	Restore this backup and replace the current agent data?	Восстановить эту копию и заменить текущие данные агентов?
+	Library	Библиотека
+	Uses the current account, model and script permissions	Используются текущие разрешения учётных записей, моделей и сценариев
+	Approve and turn on	Одобрить и включить
+	Restore revision	Восстановить версию
+	May propose changes	Может предлагать изменения
+	Read only	Только чтение
+	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	Не удалось открыть хранилище агентов. Проверьте свободное место и права доступа к папкам, затем перезапустите MailCraft.
+	Edit subject	Изменить тему
+	Remind me of attachments I mention	Напоминать о вложениях, которые я упоминаю
+	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	Сообщение, в котором упомянуто вложение, например «см. вложение», спрашивает перед отправкой, если ничего не вложено.
+	The message says “{word}”, but nothing is attached.	В сообщении написано «{word}», но ничего не вложено.
+	“{name}” is still open: save or close it first.	«{name}» ещё открыто: сначала сохраните или закройте его.
+	Finish or close the dialog open in the main window first.	Сначала завершите или закройте диалог, открытый в главном окне.
+	Finish or close the dialog open in the window of the message you're writing first.	Сначала завершите или закройте диалог, открытый в окне сообщения, которое вы пишете.
+	It was deleted since you opened it. Copy what you need, then close it.	Это удалено после того, как вы это открыли. Скопируйте нужное, затем закройте.
+	It was changed since you opened it. Save again to keep what's here instead.	Это изменено после того, как вы это открыли. Сохраните ещё раз, чтобы оставить то, что здесь.
+	Forward to	Переслать
+	Add to the subject	Добавить к теме
+	Each message is forwarded to them, then the rest is done.	Каждое сообщение пересылается им, затем выполняется остальное.
+	Show beside chat	Показать рядом с чатом
+	View browser	Открыть браузер
+	Take control	Взять управление
+	Resume script	Продолжить скрипт
+	Waiting for the browser action to finish.	Ожидание завершения действия браузера.
+	MCP tools · {name}	Инструменты MCP · {name}
+	Person	Пользователь
+	Created by	Автор
+	Quote selection	Цитировать выделенное
+	Drag to select text, or focus the page and press Shift with Left or Right.	Выделите текст перетаскиванием или переведите фокус на страницу и нажмите Shift со стрелкой влево или вправо.
+	Expand/collapse defaults	Развёртывание и свёртывание по умолчанию
+	As last left	Как в прошлый раз
+	All expanded	Все развёрнуты
+	All collapsed	Все свёрнуты
+	Show fewer	Показать меньше
+	The script is waiting for you to finish on this page.	Скрипт ждёт завершения ваших действий на этой странице.
+	Chrome tab	Вкладка Chrome
+	Disconnect tab	Отключить вкладку
+	Pairing code from the MailCraft extension	Код сопряжения из расширения MailCraft
+	Default browser	Браузер по умолчанию
+	Advanced browser settings	Дополнительные настройки браузера
+	Opens in the Browser view of each chat.	Открывается в разделе «Браузер» каждого чата.
+	Share a tab from the MailCraft extension in Chrome, then enter its code in the chat.	Поделитесь вкладкой через расширение MailCraft в Chrome и введите её код в чате.
+	The selected MCP server controls the browser. Check its connection in MCP servers.	Выбранный сервер MCP управляет браузером. Проверьте подключение в разделе «Серверы MCP».
+	Connects to a browser on this computer. Check its address in advanced browser settings.	Подключается к браузеру на этом компьютере. Проверьте адрес в дополнительных настройках браузера.
+	Expand assistant	Развернуть помощника
+	Dock assistant	Закрепить помощника
+	New tab	Новая вкладка
+	Close tab	Закрыть вкладку
+	Open in new tab	Открыть в новой вкладке
+	Browser for this chat	Браузер для этого чата

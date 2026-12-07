@@ -1,7 +1,7 @@
 //! The session: accounts, the current view and its message list, the open message, the message
 //! being written, preferences, and the queue of jobs for the network layer.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
 use mailcraft_mime::{self as mime, OutAttachment, Parsed, ReplyMode};
@@ -43,7 +43,7 @@ pub(crate) use accounts::RuleChange;
 pub use accounts::SignInCheck;
 pub(crate) use accounts::data_file_path;
 pub(crate) use accounts::dav_address;
-pub use accounts::{AccountCheck, Changes, ImportState, Imports, TrustedCertificate};
+pub use accounts::{AccountCheck, Changes, ImportState, Imports, ProviderServers, TrustedCertificate};
 pub use accounts::{AgeUnit, ArchiveRule, AutoArchive, Compacting, Compaction, FolderArchive, IDLE_AFTER_S, ReplyTime};
 #[cfg(test)]
 pub(crate) use ai::QueryVector;
@@ -52,13 +52,13 @@ pub use ai::STYLE_MOST;
 pub use ai::run_script_against;
 pub use ai::{
     AI_LOG_KEPT, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState,
-    AiTask, AiTest, Assistant, AssistantPane, Automation, AutomationReport, AutomationRun, AutomationWhen, Automations, CONTEXT_AT_FIRST,
-    CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatTurn, ContextItem, Digest, DigestWhen, FactAmount, FactEvent, FactTask, FactTracking,
-    Facts, Fork, INSTRUCTIONS_MOST, KeptScript, MONEY_MOST, McpServer, MeaningProgress, Pending, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL,
-    REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportSaid, Rewrite, RewriteHow, RuleProposal, RunState, SKILLS_MOST,
-    SPAM_FOUND_MOST, STEPS_MOST, ScriptParam, ServerTools, Skill, SkillTools, SpamCheck, SpamCheckState, SpamFound, TRACE_DAYS, TRACES_MOST, Tail,
-    ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file, ai_server, ai_url_is_local, assistant_message_link, facts_from, money_of_text,
-    money_said,
+    AiTask, AiTest, Assistant, AssistantPane, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen, Automations,
+    BrowserPane, CONTEXT_AT_FIRST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatTurn, ContextItem, Digest, DigestWhen, FactAmount,
+    FactEvent, FactTask, FactTracking, Facts, Fork, INSTRUCTIONS_MOST, KeptScript, MONEY_MOST, McpServer, MeaningProgress, Pending,
+    REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportSaid, Rewrite, RewriteHow,
+    RuleProposal, RunState, SKILLS_MOST, SPAM_FOUND_MOST, STEPS_MOST, ScriptCreator, ScriptParam, ServerTools, Skill, SkillTools, SpamCheck,
+    SpamCheckState, SpamFound, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file, ai_server,
+    ai_url_is_local, assistant_message_link, facts_from, money_of_text, money_said,
 };
 pub(crate) use ai::{
     about_commands, ai_commands, assistant_commands, digest_commands, drafting_commands, mcp_server_commands, needs_me_commands, rewriting_commands,
@@ -100,8 +100,8 @@ pub use opening::SenderMarks;
 pub use organize::{attached, cleanup, junk, quick_steps, search_folders, server_rules, sweep, vips};
 pub use prefs::{
     ACCENTS, AGENTS_ALWAYS_MAX, COLUMN_WIDTH, CtrlEnter, DICTIONARY_MAX, FolderDensity, HOME_BUTTONS, InboxGroup, ListColumn, ListColumns,
-    NORMAL_TEXT, NotesOrder, Prefs, RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW, ReadInPane, ReadingPane, SenderAddresses, StartIn, SwipeAction,
-    TEXT_SIZE_RANGE, TEXT_SIZES, accent_code, accent_rgb, dictionary_word, text_size_step,
+    NORMAL_TEXT, NotesOrder, OpenGroups, Prefs, RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW, ReadInPane, ReadingPane, SenderAddresses, StartIn,
+    SwipeAction, TEXT_SIZE_RANGE, TEXT_SIZES, accent_code, accent_rgb, dictionary_word, text_size_step,
 };
 pub mod pim;
 pub use pim::invite;
@@ -151,6 +151,14 @@ impl AccountState {
         self.is_local()
             && (!addr::is_valid_email(&self.config.email)
                 || mailcraft_model::job::DataFileKind::of(&self.config.email) != mailcraft_model::job::DataFileKind::Unknown)
+    }
+
+    /// What the folder pane, Favorites and the folder pickers call this mailbox: an account's
+    /// address, a data file's name without its file's extension ("Local Folders" for `Local
+    /// Folders.mailcraft`), as Outlook names a data file (discussion #407).
+    pub fn mailbox_name(&self) -> &str {
+        let name = self.config.name.trim();
+        if self.is_data_file() && !name.is_empty() { name } else { &self.config.email }
     }
 }
 
@@ -206,6 +214,8 @@ pub enum Undo {
     /// A folder deleted into Deleted Items: its account, where it went (`from`) and where it was
     /// (`to`).
     Folder { account: String, from: String, to: String },
+    /// A message's subject changed (issue #392): the message, and the subject it had.
+    Subject { key: MessageKey, subject: String },
 }
 
 /// A message's follow-up as MailCraft kept it, for Undo: by its follow-up id, its due and done
@@ -322,6 +332,11 @@ pub struct Session {
     /// each while MailCraft runs, and the window asks when nothing else is open.
     pub ask_certificate: Vec<(String, mailcraft_model::UntrustedCertificate)>,
     asked_certificate: HashSet<(String, String)>,
+    /// Accounts signed in with Microsoft whose organisation turned off sending over SMTP (issue
+    /// #403): Microsoft Graph, which sends without it, is offered once each while MailCraft runs,
+    /// when nothing else is open.
+    pub ask_graph: Vec<String>,
+    asked_graph: HashSet<String>,
     /// The servers an account's mail service gives, by the account and the server whose
     /// certificate is made out to other names (issue #402): looked for once each while MailCraft
     /// runs, `None` while that's under way.
@@ -341,6 +356,11 @@ pub struct Session {
     /// Where a range of selected messages starts (Shift+click, Shift+Down): it stays put while
     /// `focus`, the other end, moves (issue #26).
     pub anchor: Option<MessageKey>,
+    /// The heading of the list the arrows stopped on, while no message has the focus, and which of
+    /// those that say the same ([`Session::on_heading`]).
+    pub(crate) heading: Option<(Row, usize)>,
+    /// What's folded in the folder open now, when each opens all shown or all folded.
+    pub(crate) folder_folds: Option<mailboxes::FolderFolds>,
     pub reading: Option<Reading>,
     /// Messages opened in their own windows (double-click), oldest first.
     pub windows: Vec<Reading>,
@@ -461,6 +481,9 @@ pub struct Session {
     pub(crate) seen_uid: HashMap<(String, String), (u32, u32)>,
     /// Mail the user put in a server account's Inbox or Junk, not mail arriving there.
     pub(crate) moved_in: changing::MovedIn,
+    /// The messages whose subject was changed here, until the server says where its copy went
+    /// or refuses it (issue #392): only one of them is followed to a copy listed first.
+    pub(crate) subject_sent: VecDeque<MessageKey>,
     /// Mail sent from here whose copy in Sent the rules for mail sent wait for (issue #202), by
     /// (account, "", Message-ID).
     pub(crate) sent_here: changing::MovedIn,
@@ -485,6 +508,9 @@ pub struct Session {
     pub(crate) auto_archiving: accounts::AutoArchiving,
     /// Mail that arrived and may hold an invitation, waiting for its body (issue #20).
     pub(crate) arrived_invites: Vec<MessageKey>,
+    /// Messages the server replaced by a copy (a subject changed, issue #392), each as it was
+    /// and as it is, until the window has followed them ([`Session::take_replaced`]).
+    pub(crate) replaced: Vec<(MessageKey, MessageKey)>,
     /// Answered invitations to put out of the way once the server has the answer (issue #101).
     pub(crate) tidy_waiting: Vec<invite::WaitingTidy>,
     /// New mail to announce (desktop notifications), oldest first.
@@ -661,6 +687,7 @@ impl Session {
     /// saved first, so a question is on it before it goes.
     pub fn take_jobs(&mut self) -> Vec<Job> {
         self.save_ai_log();
+        self.save_agent_history();
         self.save_ai_usage();
         self.save_needs_me();
         self.save_triage();

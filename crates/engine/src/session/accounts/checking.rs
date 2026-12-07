@@ -1,22 +1,25 @@
 //! An account's settings checked before it's added, or before its servers change (Connect and
 //! Save in its windows): each server signed in to once by the network layer, nothing written, and
 //! how it went kept for the window to say by the field it's about. Only the latest check is
-//! kept: one asked for again, or the window closed, leaves an earlier answer unheard.
+//! kept: one asked for again, or the window closed, leaves an earlier answer unheard. A server's
+//! certificate made out to other names has the mail service's own servers looked for, as an
+//! account's has (issue #402), so the window offers them before trusting it.
 
 use super::*;
-use mailcraft_model::Checked;
 use mailcraft_model::job::Secret;
+use mailcraft_model::{Checked, UntrustedCertificate};
 use serde_json::json;
 
 /// A check asked for, and how it went: `None` for a server still being tried.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AccountCheck {
     pub check: u64,
-    email: String,
     incoming_server: String,
     outgoing_server: String,
     pub incoming: Option<Checked>,
     pub outgoing: Option<Checked>,
+    /// The address checked: its mail service's servers are looked for under it.
+    pub email: String,
 }
 
 impl AccountCheck {
@@ -49,7 +52,7 @@ impl Session {
             config.jmap.as_ref().or(config.ews.as_ref()).cloned().unwrap_or_else(|| config.pop.as_ref().unwrap_or(&config.imap).host.clone());
         self.account_check = Some(AccountCheck {
             check,
-            email: config.email.clone(),
+            email: config.email.trim().to_string(),
             incoming_server,
             outgoing_server: config.smtp.host.clone(),
             ..AccountCheck::default()
@@ -83,11 +86,41 @@ impl Session {
         self.account_check = None;
     }
 
-    /// The network layer's answer to check `check`: kept when it's the latest.
+    /// The network layer's answer to check `check`: kept when it's the latest. A server elsewhere
+    /// whose certificate is made out to other names has the mail service's own servers looked for.
     pub(crate) fn account_checked(&mut self, check: u64, incoming: Checked, outgoing: Checked) {
-        if let Some(c) = self.account_check.as_mut().filter(|c| c.check == check) {
-            c.incoming = Some(incoming);
-            c.outgoing = Some(outgoing);
+        let Some(c) = self.account_check.as_mut().filter(|c| c.check == check) else { return };
+        let other_names: Vec<UntrustedCertificate> = [&incoming, &outgoing]
+            .into_iter()
+            .filter_map(|c| match c {
+                Checked::Failed { certificate: Some(shown), .. } if shown.other_names && shown.remote => Some((**shown).clone()),
+                _ => None,
+            })
+            .collect();
+        let email = c.email.clone();
+        c.incoming = Some(incoming);
+        c.outgoing = Some(outgoing);
+        for shown in other_names {
+            self.look_for_provider_servers(checked_key(&email), email.clone(), &shown);
         }
     }
+
+    /// The servers the checked address's mail service gives for its server `host`, whose
+    /// certificate is made out to other names: `None` while they're looked for, or when they
+    /// aren't; empty when none was found.
+    pub fn checked_provider_servers(&self, host: &str) -> Option<&ProviderServers> {
+        self.account_check.as_ref().and_then(|c| self.provider_servers(&checked_key(&c.email), host))
+    }
+
+    /// Whether the servers the checked address's mail service gives for `host` are being looked
+    /// for.
+    pub fn looking_for_checked_provider_servers(&self, host: &str) -> bool {
+        self.account_check.as_ref().is_some_and(|c| self.looking_for_provider_servers(&checked_key(&c.email), host))
+    }
+}
+
+/// What the mail service's servers found for a checked address are kept under, beside those of
+/// accounts (whose ids are `a1`, `a2`…).
+fn checked_key(email: &str) -> String {
+    format!("check:{}", email.trim().to_ascii_lowercase())
 }

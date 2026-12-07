@@ -333,6 +333,7 @@
 	To: {names}	אל: {names}
 	Today	היום
 	Tomorrow	מחר
+	Retry navigation	ניסיון ניווט נוסף
 	Try again	נסה שוב
 	Tue	ג׳
 	Tuesday	יום שלישי
@@ -1742,7 +1743,6 @@ nth	fourth	רביעי
 nth	last	אחרון
 count	occurrences	פעמים
 	Its pictures from the web aren't shown here. Go back to HTML code without changing it here, and they're kept.	התמונות שלו מהאינטרנט אינן מוצגות כאן. חזרה לקוד ה-HTML בלי לשנות כאן שומרת עליהן.
-	In the dark theme, messages keep the light page and colours they were written in	בערכת הנושא הכהה, ההודעות שומרות על הדף הבהיר והצבעים שבהם נכתבו
 	Show messages on a light background	הצגת הודעות על רקע בהיר
 	Show messages on the dark background	הצגת הודעות על הרקע הכהה
 	Copy picture	העתקת התמונה
@@ -2359,6 +2359,14 @@ count	occurrences	פעמים
 	Written by {model}	נכתב על ידי {model}
 	gets a yes from MailCraft's AI to “{question}”	מקבל „כן” מה-AI של MailCraft לשאלה „{question}”
 	Sort by	מיון לפי
+	Last used	שימוש אחרון
+	Recorded	תועד
+	Observed callers	סקריפטים שנצפו קוראים לו
+	Observed helpers	סקריפטים מסייעים שנצפו
+	Task solved	המשימה נפתרה
+	Lesson	לקח
+	Last 30 days	30 הימים האחרונים
+	Over 30 days ago	לפני יותר מ־30 יום
 	First name	שם פרטי
 	Last name	שם משפחה
 	Open a repeating event	פתיחת אירוע חוזר
@@ -2957,4 +2965,98 @@ count	occurrences	פעמים
 	Checking the settings…	בודק את ההגדרות…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	שרת לא ענה כמצופה. בדקו את ההגדרות, או המשיכו בכל זאת: MailCraft ימשיך לנסות להתחבר.
 	Save anyway	שמור בכל זאת
-	Allowed HTTPS hosts for scripts (one per line)	מארחי HTTPS המותרים לסקריפטים (אחד בכל שורה)
+	Blocked domains for scripts (one per line)	דומיינים חסומים לסקריפטים (אחד בכל שורה)
+	Allow scripts to use the internet	לאפשר לסקריפטים לגשת לאינטרנט
+	Allow scripts to use a local browser	לאפשר לסקריפטים להשתמש בדפדפן מקומי
+	Browser debugging endpoint	כתובת ניפוי השגיאות של הדפדפן
+	Create an agent session	יצירת הפעלה של סוכן
+	Create an agent conversation	יצירת שיחה בין סוכנים
+	Send an agent message	שליחת הודעת סוכן
+	Mark agent messages as read	סימון הודעות סוכנים כנקראו
+	Direct calls: {count}. Last called: {when}	קריאות ישירות: {count}. קריאה אחרונה: {when}
+	No direct calls recorded	לא תועדו קריאות ישירות
+	Change access to the entire group transcript	שינוי הגישה לכל היסטוריית הקבוצה
+	Calls from scripts: {count}. Last called: {when}	קריאות מסקריפטים: {count}. קריאה אחרונה: {when}
+	Saved script reviewer	בודק סקריפטים שמורים
+	Install reviewer	התקנת הבודק
+	Agent sessions	הפעלות סוכנים
+	Alternate browser	דפדפן חלופי
+	Latest request: {used} input tokens · {reserved} reserved for output · {window} context window	בקשה אחרונה: {used} אסימוני קלט · {reserved} שמורים לפלט · {window} חלון הקשר
+	Earlier turns summarized: {n}	תורות קודמים שסוכמו: {n}
+	Request exceeds the model context window	הבקשה חורגת מחלון ההקשר של המודל
+	Latest input: {used} / {capacity} tokens	קלט אחרון: {used} / {capacity} אסימוני קלט
+	Context nearly full	ההקשר כמעט מלא
+	Mail can't be sent	לא ניתן לשלוח דואר
+	Microsoft won't take mail to send from this account over SMTP: its organisation has turned that off	Microsoft לא מקבלת דואר לשליחה מחשבון זה דרך SMTP: הארגון שלו כיבה זאת
+	Microsoft Graph sends mail without SMTP, and brings the account's calendar and contacts too. The account starts again through it: its mail comes down from the server, and what's waiting in the Outbox is sent through it.	Microsoft Graph שולח דואר בלי SMTP, ומביא גם את לוח השנה ואנשי הקשר של החשבון. החשבון מתחיל מחדש דרכו: הדואר שלו יורד מהשרת, ומה שממתין בדואר היוצא נשלח דרכו.
+	Back to chat	חזרה לשיחה
+	Browser	דפדפן
+	Group chat	צ׳אט קבוצתי
+	Direct chat	צ׳אט ישיר
+	Activity history	היסטוריית פעילות
+	Keeps the latest {count} records	נשמרים {count} הרישומים האחרונים
+	Provider context limit	מגבלת ההקשר של הספק
+	Estimated input: {n} · remaining: {remaining}	קלט משוער: {n} · נותרו: {remaining}
+	Tool results shortened: {n}	תוצאות כלים שקוצרו: {n}
+	Output truncated	הפלט נקטע
+	{used} input tokens · {reserved} reserved for output · {window} context window	{used} אסימוני קלט · {reserved} שמורים לפלט · {window} חלון הקשר
+	Save as Search Folder…	שמירה כתיקיית חיפוש…
+	In the dark theme, messages you read and write stay on a light page, in their own colours	בערכת הנושא הכהה, הודעות שאתה קורא וכותב נשארות על דף בהיר, בצבעים שלהן
+	Chat	צ׳אט
+	Agent storage	אחסון סוכנים
+	Run scratch	נתוני עבודה של הריצה
+	Agent scratch	נתוני עבודה של הסוכן
+	Scratch limits for all runs and agents (bytes)	מגבלות נתוני עבודה לכל הריצות והסוכנים (בבתים)
+	Select an agent run to see its storage usage.	יש לבחור ריצת סוכן כדי לראות את נפח האחסון שבשימוש.
+	Backups include agent runs, working data, limits, conversations and vector memories.	הגיבויים כוללים ריצות סוכנים, נתוני עבודה, מגבלות, שיחות וזיכרונות וקטוריים.
+	Restore this backup and replace the current agent data?	לשחזר את הגיבוי ולהחליף את נתוני הסוכנים הנוכחיים?
+	Library	ספרייה
+	Uses the current account, model and script permissions	שימוש בהרשאות הנוכחיות של חשבונות, מודלים ותסריטים
+	Approve and turn on	אישור והפעלה
+	Restore revision	שחזור גרסה
+	May propose changes	יכול להציע שינויים
+	Read only	קריאה בלבד
+	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	לא ניתן לפתוח את אחסון הסוכנים. יש לבדוק את המקום הפנוי ואת הרשאות התיקיות, ואז להפעיל מחדש את MailCraft.
+	Edit subject	עריכת הנושא
+	Remind me of attachments I mention	הזכר לי קבצים מצורפים שאני מזכיר
+	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	הודעה שאומרת שמשהו מצורף, כמו „ראה קובץ מצורף”, שואלת לפני שהיא נשלחת בלי שום דבר מצורף.
+	The message says “{word}”, but nothing is attached.	ההודעה אומרת „{word}”, אבל שום דבר לא מצורף.
+	“{name}” is still open: save or close it first.	„{name}” עדיין פתוח: שמור או סגור אותו קודם.
+	Finish or close the dialog open in the main window first.	סיים או סגור קודם את תיבת הדו-שיח הפתוחה בחלון הראשי.
+	Finish or close the dialog open in the window of the message you're writing first.	סיים או סגור קודם את תיבת הדו-שיח הפתוחה בחלון ההודעה שאתה כותב.
+	It was deleted since you opened it. Copy what you need, then close it.	הפריט נמחק מאז שפתחת אותו. העתק את מה שאתה צריך, ואז סגור אותו.
+	It was changed since you opened it. Save again to keep what's here instead.	הפריט השתנה מאז שפתחת אותו. שמור שוב כדי לשמור את מה שכאן במקום זאת.
+	Forward to	העבר אל
+	Add to the subject	הוסף לנושא
+	Each message is forwarded to them, then the rest is done.	כל הודעה מועברת אליהם, ואז מתבצע השאר.
+	Show beside chat	הצגה לצד הצ׳אט
+	View browser	הצגת הדפדפן
+	Take control	קבלת שליטה
+	Resume script	המשך הפעלת הסקריפט
+	Waiting for the browser action to finish.	בהמתנה לסיום הפעולה בדפדפן.
+	MCP tools · {name}	כלי MCP · {name}
+	Person	אדם
+	Created by	נוצר על ידי
+	Quote selection	ציטוט הבחירה
+	Drag to select text, or focus the page and press Shift with Left or Right.	גררו לבחירת טקסט, או העבירו את המיקוד לדף ולחצו על Shift עם חץ שמאלה או ימינה.
+	Expand/collapse defaults	ברירות מחדל להרחבה ולכיווץ
+	As last left	כפי שהושארו לאחרונה
+	All expanded	הכול מורחב
+	All collapsed	הכול מכווץ
+	Show fewer	הצגת פחות
+	The script is waiting for you to finish on this page.	הסקריפט ממתין לסיום הפעולה שלך בדף הזה.
+	Chrome tab	כרטיסיית Chrome
+	Disconnect tab	ניתוק הכרטיסייה
+	Pairing code from the MailCraft extension	קוד התאמה מתוסף MailCraft
+	Default browser	דפדפן ברירת המחדל
+	Advanced browser settings	הגדרות דפדפן מתקדמות
+	Opens in the Browser view of each chat.	נפתח בתצוגת הדפדפן של כל שיחה.
+	Share a tab from the MailCraft extension in Chrome, then enter its code in the chat.	יש לשתף כרטיסייה מהתוסף MailCraft ב־Chrome ולהזין את הקוד שלה בשיחה.
+	The selected MCP server controls the browser. Check its connection in MCP servers.	שרת ה־MCP שנבחר שולט בדפדפן. אפשר לבדוק את החיבור בהגדרות שרתי MCP.
+	Connects to a browser on this computer. Check its address in advanced browser settings.	מתחבר לדפדפן במחשב זה. אפשר לבדוק את הכתובת בהגדרות הדפדפן המתקדמות.
+	Expand assistant	הרחבת המסייע
+	Dock assistant	עיגון המסייע
+	New tab	כרטיסייה חדשה
+	Close tab	סגירת הכרטיסייה
+	Open in new tab	פתיחה בכרטיסייה חדשה
+	Browser for this chat	דפדפן לשיחה זו

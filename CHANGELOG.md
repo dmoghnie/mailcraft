@@ -8,13 +8,142 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 version is a milestone, named in italics under its heading. Numbers like (#11) are tester issues
 on GitHub.
 
-## 0.45.0
+## 0.46.0
+
+*What testers meet with 0.45.*
+
+### Added
+
+- Open multiple browser tabs in a desktop chat and switch between them with Ctrl+Tab. A saved script can return to a named page in its chat.
+- Switch between agent conversations from the composer and see which need approval, are running, or have finished.
+- Choose a default browser in AI settings or override it for one conversation. Custom local debugging addresses are in advanced browser settings.
+- Expand the assistant to use the main window for chat and browsing, then dock it to return to the mail with the same conversation and draft.
+
+- On macOS, share an HTTPS tab from the MailCraft Chrome extension with one chat. Saved scripts can read visible text and click a control. Take control or disconnect in Chrome.
+
+- Managed desktop browser scripts can target controls by accessible name, replace field contents, read page data and wait for named outcomes.
+
+- A kept browser script can use the result of an approved MCP tool call in its next step.
+
+- Approved desktop browser scripts can wait for clickable elements, hand the current tab to the user and opt into a private browser session in their chat. Navigation to the same host is paced across runs.
+
+- Windows x64 packages can include a private agent-store helper for session directories, scratch data, mailbox messages and vector search.
+- On phones, each assistant transcript opens its own active browser pages by script name.
+
+- Select a passage in the browser and choose Quote selection to review its text, page title and final address in the originating chat before sending.
+
+- Failed browser lookups identify the provider and operation. Retry a failed navigation from its chat to see the recovered page title and address.
+
+- Saved script details show who created each script and the original assistant chat when recorded.
+- Chat history now announces the current page and empty searches to screen readers and exposes the full saved chat title on narrow panes.
+
+- Choose a configured MCP server’s tools for browser tasks in AI settings or for a single chat. The picker identifies MCP tools separately from browsers with a private page.
+
+- On Android and iOS 26 or later, Assistant settings can enable private PostgreSQL storage for scratch data, vector memory and conversations.
+- Automation settings show the 64 most recent attempts, including scheduled runs that could not open a chat. Earlier chats can be reopened from the history.
+- External agents can search and page through the runs they hold credentials for, then reopen their committed events after restarting MailCraft.
+
+- Search saved scripts by name or description in AI settings and page through twenty at a time.
+- Renaming an imported script keeps it in its original plugin with the same permissions.
+- AI settings includes a plugin library. Import and approve a bundle, turn it off, or restore an earlier revision. Existing saved scripts retain their pins and usage history.
+
+- Plugin skills and automations can be limited to named mail accounts and approved message changes. Their chats can call the bundle’s saved scripts. Disabling the plugin stops further tool calls in those chats. Script proposals retain their plugin permissions when reopened for approval.
+
+- File › Info › Agent storage shows scratch usage by run and agent, lets you change limits, and can back up and restore the agent database.
+
+- AI records and agent activity retain the latest 500 entries in each history, with filtering and pages of 20.
+
+- File › Info shows the direct and group conversations of a local agent session, with paged transcripts.
+
+- Searching desktop settings finds controls in Options and AI settings and links to their sections.
+
+- On Android and iOS, add a model, start or resume a chat, and approve saved scripts. Script internet access and use of the native phone browser each have their own setting.
+- On Android and iOS, the assistant history lists local chats, with title search and paged results.
+
+- Chats show the latest request’s input tokens and warn when its available input space is nearly full. Reply details show the output reservation, model context window and when a request could not fit.
+
+- Desktop chats can choose CEF or agent-browser before the first message. An explicit chat choice stays with that browser when the default changes. Each conversation has **Chat** and **Browser** tabs. A script opens its page in the Browser tab, and switching back to Chat keeps the page open. The transcript links to the page. A wide chat can show both at once, and Take control pauses browser automation until you resume it.
+
+- In File › Info, open Agent sessions to search named runs and page through their recorded events on macOS and Linux.
+- The Chats menu marks background updates as unread until you open their transcript.
+- On macOS and Linux, MCP clients can open direct or group conversations, send messages and replies with approval, and resume reading from their last acknowledged message.
+
+- Record whether a saved script solved its task and a lesson for future use with `script.assess`. The latest assessment stays attached to the reviewed revision after an edit.
+
+- In AI settings, select **Install reviewer** to add a pinned, editable review script. In an assistant chat, `review_saved_script` asks the configured model to recommend whether to keep a script, retire it, or gather more evidence.
+
+- Retire an unpinned script with `script.retire` to keep its code and history while removing it from use. Turn it on to restore it. Assistant chats can propose retirement for approval and show which scripts have called the candidate.
+
+- Saved scripts record direct calls and calls from other scripts separately, with a last-use time for each. The `script.list` command can also find saved scripts whose runs used a particular helper.
+
+- A new assistant chat can read a saved script by name and propose a revision-checked edit while keeping it pinned.
+
+- On macOS and Linux, an MCP client can ask the open MailCraft window to create a private agent session and receive its credential after approval.
+
+- Search saved AI chats by title and browse them a page at a time from **Chats**. Each entry shows its last activity.
+- **Expand/collapse defaults**, in the message list's **By Date ⏷** menu: each time a folder opens, its groups are as you last left them (as before), all expanded or all collapsed, as in Outlook.
+- **Save as Search Folder…** on the Search tab keeps the search on now as a Search Folder, to open again with a click from the folder pane; the dialog opens with the search in it, to name or change (#398).
+- **Edit subject**, in a message's ⋯ menu or with the pencil beside the subject in its own window, gives a message you received a subject of your own, to keep your mail in order, as Outlook lets you; **Enter** keeps it, **Esc** leaves it, and **Undo** puts the old one back. The server has it too: Exchange changes it in place, and an IMAP or JMAP server gets a copy with it in the message's place, read, flagged and dated as the message was (tried on Dovecot, Stalwart and grommunio). Microsoft 365 is asked to change it in place, which from 31 December 2026 needs an administrator to allow it; where it isn't allowed, MailCraft says so (not yet tried on a Microsoft 365 account). An encrypted message's subject changes too, and one whose subject was hidden inside shows the one you gave it (#392).
+- **Remind me of attachments I mention** (**File › Options › Mail**, on at first): a message whose text says something is attached ("see attached", "im Anhang", "ci-joint" and the like in each of MailCraft's languages) but that has nothing attached asks before it goes, in **Check before sending**, with **Send anyway**. What a reply quotes and a signature don't count (#406).
+- A **Quick Step** can forward: **Forward to** in its dialog names who each message goes to, with words to add after the subject if you like, and the step forwards and sends each message it's done to (its files go along, with your signature's text, as plain text) before it marks or moves it, 50 messages at a time at most. With **Undo send** on, **Undo** opens a forward again as it was written; the message it forwarded stays marked forwarded, and moved. A step can forward and do nothing else; an AI agent is asked each time before it runs one (#405).
+
+### Changed
+
+- A long conversation's list, over the message in the reading pane, folds its middle: the first message and the last three show, with the one open and any unread, and **7 more** where the others are lists them all (**Show fewer** folds them again). Twenty replies filled the pane, with the message far below them (#412).
+
+- In the message list, **Left** collapses the group the message is in and **Right** expands it again (the other way round in Arabic and Hebrew), and **Up** and **Down** stop on a collapsed group's heading, as Outlook's do, where they went past it.
+- A data file is named in the folder pane, Favorites and the folder pickers without its file's extension, as Outlook names one: **Local Folders**, where it was *Local Folders.mailcraft* (an Outlook data file *Archive.pst*: **Archive**). **File › Info** still names its file.
+- In **All Inboxes**, each message says which account it came to, before its time (its address up to the @, or the whole address when two accounts' addresses start the same, a long one shortened in its middle), where each said "Inbox" (#106).
+- With an event, a task, a contact or a person's card open in its window, the main window stays at work beside it, as beside a message's window: an address or a name read there can be copied into the form, and a dialog opened there leaves the form as it was. One item is open at a time: opening another brings the open one forward and says to save or close it first. Changed or deleted meanwhile (an event dragged to another time in the calendar), its Save says so instead of putting back what was there; Save again keeps what its window has (#370).
+- **Keep messages light in the dark theme** (**File › Options › General**) keeps the message you write on a light page too, in dark text, as it will be read, in the main window and in a message's own window (#404).
+
+### Fixed
+
+- On a Mac with macOS 26 or later, Chinese shows again, in names, subjects and messages, where it was blank space: Apple now keeps PingFang's letters in a format MailCraft can't draw, so another of the Mac's fonts is used (#411).
+
+- On macOS and Linux, the agent database shuts down when MailCraft is force-quit.
+
+- Desktop chats keep the model picker and message composer visible while browsing a page.
+
+- Android opens the first account’s Inbox when its folders arrive. If discovery fails, the app shows the error and offers Retry.
+
+- The desktop assistant remembers whether each chat showed its conversation or its browser. Closing the page returns that chat to the conversation.
+- Settings search finds translated card titles, including **What was sent**, while keeping activity records private (#102).
+
+- Opening Chats after startup shows saved conversations before you send a message (#81).
+
+- Desktop agent storage restores missing PostgreSQL runtime files from the bundled copy when startup fails.
+- Linux packages build the agent database for their target CPU and system libraries so vector search works on baseline ARM64 machines and Ubuntu 22.04.
+
+- Moving a Microsoft account to Graph verifies its queued messages before switching accounts. A storage failure leaves the original Outbox available.
+
+- An organisation can lock the script browser switch and both endpoint editors in AI settings.
+
+- When two runs of the same automation overlap, each reports its outcome with a link to its own chat.
+
+- On an IMAP server without UIDPLUS, the earlier copies of a draft are removed from Drafts, where each save left one marked deleted, crossed out in other mail programs. Where another program keeps mail marked deleted in Drafts, they go when the draft is sent or deleted, so that mail is left alone while you write.
+- A MailCraft data folder that was moved keeps the `.mailcraft` copies beside the Outlook data files opened in it: the next time MailCraft starts there, each copy says where the folder is now. They looked free to any other data folder.
+- In Arabic and Hebrew, the items of every menu and drop-down list start from the right, where only those that open a submenu did, and so do the File pages: their titles, search box and cards were at the left.
+- An on-premises Exchange account behind a proxy that passes the two halves of a sign-in to different Exchange servers is no longer asked for its password, which was right: MailCraft signs in again on a new connection, twice at most, and where the proxy keeps doing it, says that the proxy has to keep each connection's requests on one server, and waits until you ask it to try again; a message sent meanwhile waits in the Outbox until then (#372).
+- Adding an account, or saving changed servers, where a server's certificate is made out to its mail service's names (a domain's own `imap.` name, #402): the window looks for the mail service's own servers first and offers **Use your mail service's server**, checked as usual with nothing to trust, as the main window does. Trusting that certificate is offered only where none is found.
+- Mail from a Microsoft account whose organisation has turned off sending over SMTP ("SmtpClientAuthentication is disabled", #403) is said to be so, and MailCraft offers **Use Microsoft Graph**, which sends without SMTP, as it does where IMAP is closed. Moving an account to Microsoft Graph keeps the mail waiting in its Outbox, which went before, and sends it through Graph.
+- On Windows, resizing the window draws each step once, where it could draw two or three times, and with a screen reader on, less is worked out for it at each frame.
+- On Wayland, a window in use that the desktop stopped asking to draw itself no longer stays frozen: it draws again after a second.
+- On a Mac, a mouse with smooth scrolling in its own software (Logitech Options+) scrolls without lagging behind, and a free-spinning wheel goes a page at most at a time. No Caps Lock sign shows over the window while you aren't typing in a box.
+- On Linux, when the graphics driver is reset while a message is open in its own window, MailCraft keeps what you were writing and closes as it should, where closing that window could crash it.
+- On Windows, with one monitor above another, the lower one's maximized window reaches the top of its screen again where the upper one's taskbar hides itself, and at very high scaling (about 400% and up) a maximized window on Windows 10 stays clear of the taskbar.
+- Mail in Bengali, Gujarati, Kannada, Lao, Malayalam, Odia, Punjabi (Gurmukhi), Tamil and Telugu shows its letters on a computer with no font for them, where it showed boxes (the desktop app, about 4.5 MB bigger for it).
+
+## 0.45.0 - 2026-12-05
 
 *What testers meet with 0.44.*
 
 ### Added
 
-- Kept Rhai scripts can call HTTPS services on hosts you allow in AI settings. Each call appears in the AI record. Scripts started by arriving mail cannot make web requests.
+- In AI settings under Assistant, select **Pin** beside a saved script to protect it from deletion. Unpin it to make Delete available again. The assistant can propose edits to a pinned script under its existing name. Approving the edit preserves the pin.
+
+- Approved, saved Rhai scripts can drive a private Chromium page through a local debugging endpoint. In **File › Options › AI › Assistant › Scripts**, enable script internet access and local browser access, then choose the preferred browser or enter a local debugging endpoint. A script’s page stays available after the script finishes if its chat has the page open.
+- Kept Rhai scripts can call HTTPS services when you enable script internet access in AI settings. You can block domains and their subdomains, including when models stay local. Account mail restrictions still apply. Each call appears in the AI record. Scripts started by arriving mail cannot make web requests.
 - AI settings have a searchable page of their own, opened from the assistant, the Home ribbon, File › Options › AI or the `ui.aiSettings` command.
 
 - **Print preview** in a message's ⋯ menu, and in its window's: the message as it prints, opened in your PDF viewer to look over and print from there, as **Print** did before it went to the system's print dialog, which shows no pages (#323).
@@ -328,8 +457,8 @@ Thanks to kzoli and kovadam69 for the Hungarian translation and dates written ye
 - The **Reminders** window comes up over other apps' windows (#299), as Outlook's can, without taking the keyboard from the app you're working in: a window of its own, no longer inside MailCraft's, where a reminder waited behind that app. It comes with MailCraft minimized too, and the desktop is told of a reminder as it comes (with MailCraft minimized, or covered on a Mac, both waited for it to be shown again). **File › Options › Calendar › Reminders over other apps' windows** turns it off. Tried on Windows and macOS; not on Linux.
 - **New task list…** in Tasks makes a task list on your calendars' server (#294): a server with none (a new Nextcloud account, before its Tasks app was opened) kept MailCraft's tasks on this computer. Tried on Nextcloud and Radicale.
 - **Create event** and **Create task** in a message's **More actions** (⋯) (#297): the message's subject and text in a new event that invites no one (**Reply with meeting** invites the people on it), or in a new task, due on the day the message's follow-up flag is due.
-- A rule can be for one mailing list (#288): **Mailing list (List-Id) contains** matches the list's id or its name as its `List-Id` says, in MailCraft's own rules and in rules kept on a Sieve server (tried on Dovecot). Rules run again on mail that came before this version don't find its list. Other headers aren't looked at yet ([gap 28](docs/gaps.md#28-rules-on-other-headers)).
-- An event moves to another calendar of its account (#279): pick it in the event's **Calendar** box, or `event.update` with `calendar` (id or name). A meeting's guests and organizer aren't told: on the server it's moved, not copied and deleted. Tried on Stalwart and Nextcloud; not between Exchange's calendars yet ([gap 27](docs/gaps.md#27-moving-an-event-to-another-calendar-what-isnt-done-yet)).
+- A rule can be for one mailing list (#288): **Mailing list (List-Id) contains** matches the list's id or its name as its `List-Id` says, in MailCraft's own rules and in rules kept on a Sieve server (tried on Dovecot). Rules run again on mail that came before this version don't find its list. Other headers aren't looked at yet ([gap 24](docs/gaps.md#24-rules-on-other-headers)).
+- An event moves to another calendar of its account (#279): pick it in the event's **Calendar** box, or `event.update` with `calendar` (id or name). A meeting's guests and organizer aren't told: on the server it's moved, not copied and deleted. Tried on Stalwart and Nextcloud; not between Exchange's calendars yet ([gap 23](docs/gaps.md#23-moving-an-event-to-another-calendar-what-isnt-done-yet)).
 - A **Scheduling Assistant** in a meeting's form (#277), as Outlook's: as guests are named their free/busy times are asked of your server (Exchange, or a CalDAV server that schedules: SOGo and Mailcow, Nextcloud, Stalwart), and beside the guests it says how many are free at the meeting's time ("2 of 3 free"). **Next free time** moves the meeting to the next time you and your guests are all free, its length kept; opened, the assistant shows everyone together, you and each guest over the meeting's day, their hours off shaded, and a click on a time moves the meeting there.
 - **Snooze** beside a message's Reply, Reply all and Forward (#274), and **Choose a date…** in every Snooze menu: the message comes back on a day and at a time of your own.
 - **Archive** can be among the buttons a message in the list shows under the pointer (#274): **File › Options › Reading › Buttons on a message in the list** picks up to four of Delete, Archive, Flag, Mark read or unread and Pin. Delete, Flag and Mark read until you choose.
@@ -471,7 +600,7 @@ Thanks to kzoli and kovadam69 for the Hungarian translation and dates written ye
 - **Forward** on one occurrence of a series (opened with **This occurrence**) sends that occurrence alone, and asks this occurrence or the whole series as **Delegate** does; the whole series went (#234).
 - Meeting mail is written in MailCraft's language (#235): invitations, updates, cancellations, answers, proposals and forwards, with their dates, went in English. A changed meeting is sent as **Updated:**, and one occurrence's change names that occurrence. Deleting a meeting you organize asks first: **Send cancellation**, with a message to your guests, or **Delete without sending**. The default categories, if you haven't changed them, take MailCraft's language too.
 - On a CalDAV account with more than one calendar and none chosen as the default, the default is the one the server names its default (Stalwart), else the calendar named `default` (Radicale-style set-ups) or SOGo's and Nextcloud's `personal` (#278): it was the first the server listed, so on Stalwart new events, invitations and events moved from this computer went to another calendar.
-- Clicking MailCraft's notification of new mail brings MailCraft forward with the newest of that mail open (#273), from a minimized window or the notification area too; it did nothing. On Windows, one clicked later in the notification centre does too, as the installer registers MailCraft's own `mailcraft:` links for it (a portable copy's, while it shows: [gap 26](docs/gaps.md#26-a-portable-copys-notifications-in-the-notification-centre)); on Linux and macOS, a click on it, in the notification list too.
+- Clicking MailCraft's notification of new mail brings MailCraft forward with the newest of that mail open (#273), from a minimized window or the notification area too; it did nothing. On Windows, one clicked later in the notification centre does too, as the installer registers MailCraft's own `mailcraft:` links for it (a portable copy's, while it shows: [gap 22](docs/gaps.md#22-a-portable-copys-notifications-in-the-notification-centre)); on Linux and macOS, a click on it, in the notification list too.
 - A blank line inside a heading of an HTML message (paragraphs apart by an empty line in a large title, as some survey mail has them) shows as a blank line, where it showed `###` (#271).
 - A table whose cells share their lines (`border-collapse`), as web pages and pasted tables have them, is drawn with one line between two cells, as a browser draws it, where it was twice as thick as the table's others: in mail read, a reply's original and a pasted table (#268).
 - A table cell's italics, and a colour written by its name (yellow, navy, teal…), show as written, in mail read, a reply's original and a pasted table (#268): a total Excel sets in italics was upright, and its yellow headings were white.

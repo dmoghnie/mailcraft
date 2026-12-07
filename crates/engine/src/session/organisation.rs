@@ -21,7 +21,10 @@ pub const BY_ORGANISATION: &str = "Set by your organisation";
 
 /// The settings an organisation may set: every one MailCraft has but the person's own state
 /// (what's open, folded, ordered or searched lately, and what names their accounts' folders).
-pub const ORG_SETTINGS: [&str; 103] = [
+pub const ORG_SETTINGS: [&str; 108] = [
+    "ai.scriptBrowserOn",
+    "ai.scriptBrowserEndpoint",
+    "ai.scriptBrowserAlternate",
     "updates",
     "readingPane",
     "conversations",
@@ -43,6 +46,7 @@ pub const ORG_SETTINGS: [&str; 103] = [
     "showPreview",
     "compact",
     "folderDensity",
+    "openGroups",
     "groups",
     "singleLine",
     "categoryNames",
@@ -67,6 +71,7 @@ pub const ORG_SETTINGS: [&str; 103] = [
     "composeSize",
     "composeHtml",
     "signatureLine",
+    "attachmentReminder",
     "textSize",
     "closeToTray",
     "startInTray",
@@ -127,6 +132,21 @@ pub const ORG_SETTINGS: [&str; 103] = [
     "conversationNewestFirst",
 ];
 
+/// A policy key may name one field inside the AI preferences. Only keys in ORG_SETTINGS reach here.
+fn pref_value<'a>(prefs: &'a Value, key: &str) -> Option<&'a Value> {
+    match key.split_once('.') {
+        Some((group, field)) => prefs.get(group)?.get(field),
+        None => prefs.get(key),
+    }
+}
+
+fn put_pref(prefs: &mut Value, key: &str, value: &Value) {
+    match key.split_once('.') {
+        Some((group, field)) => prefs[group][field] = value.clone(),
+        None => prefs[key] = value.clone(),
+    }
+}
+
 /// A field's name as the settings name it: `auto_pictures` → `autoPictures`.
 pub fn camel(name: &str) -> String {
     let mut out = String::with_capacity(name.len());
@@ -184,13 +204,11 @@ impl Session {
             // Taken as the settings take it, and kept as they write it (a list left empty isn't
             // written at all), for the lock to be checked against.
             let mut probe = now.clone();
-            if let Some(o) = probe.as_object_mut() {
-                o.insert(k.clone(), g.value.clone());
-            }
+            put_pref(&mut probe, k, &g.value);
             match serde_json::from_value::<Prefs>(probe) {
                 Ok(p) => {
                     if g.locked {
-                        let written = serde_json::to_value(&p).ok().and_then(|v| v.get(k.as_str()).cloned());
+                        let written = serde_json::to_value(&p).ok().and_then(|v| pref_value(&v, k).cloned());
                         held.push((k.clone(), written));
                     }
                     true
@@ -280,7 +298,7 @@ impl Session {
             .org
             .held
             .iter()
-            .filter(|(k, written)| now.get(k.as_str()) != written.as_ref())
+            .filter(|(k, written)| pref_value(&now, k) != written.as_ref())
             .filter_map(|(k, _)| self.org.settings.get(k).map(|g| (k.clone(), g.value.clone())))
             .collect();
         if off.is_empty() {
@@ -293,10 +311,8 @@ impl Session {
     /// Settings by their keys, with what follows from them as the window's own changes do.
     fn set_settings(&mut self, kv: &[(String, Value)]) {
         let Ok(mut v) = serde_json::to_value(&self.prefs) else { return };
-        if let Some(o) = v.as_object_mut() {
-            for (k, val) in kv {
-                o.insert(k.clone(), val.clone());
-            }
+        for (k, val) in kv {
+            put_pref(&mut v, k, val);
         }
         let Ok(p) = serde_json::from_value::<Prefs>(v) else { return };
         let keep = (p.keep_messages, p.keep_offline) != (self.prefs.keep_messages, self.prefs.keep_offline);

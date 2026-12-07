@@ -333,6 +333,7 @@
 	To: {names}	Do: {names}
 	Today	Dzisiaj
 	Tomorrow	Jutro
+	Retry navigation	Ponów nawigację
 	Try again	Spróbuj ponownie
 	Tue	wt
 	Tuesday	wtorek
@@ -1760,7 +1761,6 @@ nth	fourth	czwarty
 nth	last	ostatni
 count	occurrences	wystąpieniach
 	Its pictures from the web aren't shown here. Go back to HTML code without changing it here, and they're kept.	Obrazy z internetu nie są tu wyświetlane. Po powrocie do kodu HTML bez wprowadzania tu zmian zostaną zachowane.
-	In the dark theme, messages keep the light page and colours they were written in	W ciemnym motywie wiadomości zachowują jasną stronę i kolory, w jakich zostały napisane
 	Show messages on a light background	Pokaż wiadomości na jasnym tle
 	Show messages on the dark background	Pokaż wiadomości na ciemnym tle
 	Copy picture	Kopiuj obraz
@@ -2376,6 +2376,14 @@ count	occurrences	wystąpieniach
 	Written by {model}	Napisane przez {model}
 	gets a yes from MailCraft's AI to “{question}”	dostaje od AI MailCraft odpowiedź „tak” na „{question}”
 	Sort by	Sortuj według
+	Last used	Ostatnie użycie
+	Recorded	Zarejestrowane
+	Observed callers	Zaobserwowane skrypty wywołujące
+	Observed helpers	Zaobserwowane skrypty pomocnicze
+	Task solved	Zadanie rozwiązane
+	Lesson	Wniosek
+	Last 30 days	Ostatnie 30 dni
+	Over 30 days ago	Ponad 30 dni temu
 	First name	Imię
 	Last name	Nazwisko
 	Open a repeating event	Otwórz wydarzenie cykliczne
@@ -2975,4 +2983,98 @@ count	occurrences	wystąpieniach
 	Checking the settings…	Sprawdzanie ustawień…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Serwer nie odpowiedział zgodnie z oczekiwaniami. Sprawdź ustawienia lub kontynuuj mimo to: MailCraft będzie dalej próbować się połączyć.
 	Save anyway	Zapisz mimo to
-	Allowed HTTPS hosts for scripts (one per line)	Hosty HTTPS dozwolone dla skryptów (jeden w wierszu)
+	Blocked domains for scripts (one per line)	Domeny zablokowane dla skryptów (jedna w wierszu)
+	Allow scripts to use the internet	Zezwalaj skryptom na dostęp do internetu
+	Allow scripts to use a local browser	Zezwalaj skryptom na używanie lokalnej przeglądarki
+	Browser debugging endpoint	Adres debugowania przeglądarki
+	Create an agent session	Utwórz sesję agenta
+	Create an agent conversation	Utwórz rozmowę agentów
+	Send an agent message	Wyślij wiadomość agenta
+	Mark agent messages as read	Oznacz wiadomości agentów jako przeczytane
+	Direct calls: {count}. Last called: {when}	Wywołania bezpośrednie: {count}. Ostatnie wywołanie: {when}
+	No direct calls recorded	Brak zarejestrowanych wywołań bezpośrednich
+	Change access to the entire group transcript	Zmień dostęp do całej historii grupy
+	Calls from scripts: {count}. Last called: {when}	Wywołania ze skryptów: {count}. Ostatnie wywołanie: {when}
+	Saved script reviewer	Narzędzie do oceny zapisanych skryptów
+	Install reviewer	Zainstaluj narzędzie
+	Agent sessions	Sesje agentów
+	Alternate browser	Alternatywna przeglądarka
+	Latest request: {used} input tokens · {reserved} reserved for output · {window} context window	Ostatnie żądanie: {used} tokenów wejścia · {reserved} zarezerwowano na odpowiedź · {window} okno kontekstu
+	Earlier turns summarized: {n}	Podsumowane wcześniejsze tury: {n}
+	Request exceeds the model context window	Żądanie przekracza okno kontekstu modelu
+	Latest input: {used} / {capacity} tokens	Ostatnie wejście: {used} / {capacity} tokenów wejścia
+	Context nearly full	Kontekst jest prawie pełny
+	Mail can't be sent	Nie można wysłać poczty
+	Microsoft won't take mail to send from this account over SMTP: its organisation has turned that off	Microsoft nie przyjmuje poczty do wysłania z tego konta przez SMTP: organizacja to wyłączyła
+	Microsoft Graph sends mail without SMTP, and brings the account's calendar and contacts too. The account starts again through it: its mail comes down from the server, and what's waiting in the Outbox is sent through it.	Microsoft Graph wysyła pocztę bez SMTP i przynosi też kalendarz i kontakty konta. Konto zaczyna od nowa przez niego: poczta jest pobierana z serwera, a to, co czeka w Skrzynce nadawczej, zostaje przez niego wysłane.
+	Back to chat	Wróć do czatu
+	Browser	Przeglądarka
+	Group chat	Czat grupowy
+	Direct chat	Czat bezpośredni
+	Activity history	Historia aktywności
+	Keeps the latest {count} records	Zachowuje ostatnie {count} wpisów
+	Provider context limit	Limit kontekstu dostawcy
+	Estimated input: {n} · remaining: {remaining}	Szacowane wejście: {n} · pozostało: {remaining}
+	Tool results shortened: {n}	Skrócone wyniki narzędzi: {n}
+	Output truncated	Obcięte wyjście
+	{used} input tokens · {reserved} reserved for output · {window} context window	{used} tokenów wejścia · {reserved} zarezerwowano na odpowiedź · {window} okno kontekstu
+	Save as Search Folder…	Zapisz jako folder wyszukiwania…
+	In the dark theme, messages you read and write stay on a light page, in their own colours	W ciemnym motywie wiadomości, które czytasz i piszesz, pozostają na jasnej stronie, we własnych kolorach
+	Chat	Czat
+	Agent storage	Magazyn agentów
+	Run scratch	Dane robocze uruchomienia
+	Agent scratch	Dane robocze agenta
+	Scratch limits for all runs and agents (bytes)	Limity danych roboczych wszystkich uruchomień i agentów (bajty)
+	Select an agent run to see its storage usage.	Wybierz uruchomienie agenta, aby zobaczyć wykorzystanie miejsca.
+	Backups include agent runs, working data, limits, conversations and vector memories.	Kopie zawierają uruchomienia, dane robocze, limity, rozmowy i pamięci wektorowe.
+	Restore this backup and replace the current agent data?	Przywrócić tę kopię i zastąpić bieżące dane agentów?
+	Library	Biblioteka
+	Uses the current account, model and script permissions	Używa bieżących uprawnień kont, modeli i skryptów
+	Approve and turn on	Zatwierdź i włącz
+	Restore revision	Przywróć wersję
+	May propose changes	Może proponować zmiany
+	Read only	Tylko do odczytu
+	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	Nie można otworzyć magazynu agentów. Sprawdź wolne miejsce i uprawnienia do folderów, a następnie uruchom ponownie MailCraft.
+	Edit subject	Edytuj temat
+	Remind me of attachments I mention	Przypominaj o wspomnianych załącznikach
+	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	Wiadomość, w której mowa o załączniku, np. „w załączeniu”, pyta przed wysłaniem, jeśli nic nie załączono.
+	The message says “{word}”, but nothing is attached.	Wiadomość mówi „{word}”, ale nic nie załączono.
+	“{name}” is still open: save or close it first.	„{name}” jest nadal otwarte: najpierw je zapisz lub zamknij.
+	Finish or close the dialog open in the main window first.	Najpierw dokończ lub zamknij okno dialogowe otwarte w oknie głównym.
+	Finish or close the dialog open in the window of the message you're writing first.	Najpierw dokończ lub zamknij okno dialogowe otwarte w oknie pisanej wiadomości.
+	It was deleted since you opened it. Copy what you need, then close it.	Usunięto to od czasu otwarcia. Skopiuj to, czego potrzebujesz, a potem zamknij.
+	It was changed since you opened it. Save again to keep what's here instead.	Zmieniono to od czasu otwarcia. Zapisz ponownie, aby zachować to, co jest tutaj.
+	Forward to	Prześlij dalej do
+	Add to the subject	Dodaj do tematu
+	Each message is forwarded to them, then the rest is done.	Każda wiadomość jest do nich przesyłana dalej, a potem wykonywana jest reszta.
+	Show beside chat	Pokaż obok czatu
+	View browser	Pokaż przeglądarkę
+	Take control	Przejmij sterowanie
+	Resume script	Wznów skrypt
+	Waiting for the browser action to finish.	Oczekiwanie na zakończenie działania przeglądarki.
+	MCP tools · {name}	Narzędzia MCP · {name}
+	Person	Osoba
+	Created by	Autor
+	Quote selection	Cytuj zaznaczenie
+	Drag to select text, or focus the page and press Shift with Left or Right.	Przeciągnij, aby zaznaczyć tekst, lub ustaw fokus na stronie i naciśnij Shift ze strzałką w lewo lub w prawo.
+	Expand/collapse defaults	Domyślne rozwijanie/zwijanie
+	As last left	Jak ostatnio
+	All expanded	Wszystkie rozwinięte
+	All collapsed	Wszystkie zwinięte
+	Show fewer	Pokaż mniej
+	The script is waiting for you to finish on this page.	Skrypt czeka na zakończenie czynności na tej stronie.
+	Chrome tab	Karta Chrome
+	Disconnect tab	Odłącz kartę
+	Pairing code from the MailCraft extension	Kod parowania z rozszerzenia MailCraft
+	Default browser	Domyślna przeglądarka
+	Advanced browser settings	Zaawansowane ustawienia przeglądarki
+	Opens in the Browser view of each chat.	Otwiera się w widoku przeglądarki każdego czatu.
+	Share a tab from the MailCraft extension in Chrome, then enter its code in the chat.	Udostępnij kartę z rozszerzenia MailCraft w Chrome, a następnie wpisz jej kod na czacie.
+	The selected MCP server controls the browser. Check its connection in MCP servers.	Wybrany serwer MCP steruje przeglądarką. Sprawdź połączenie w sekcji Serwery MCP.
+	Connects to a browser on this computer. Check its address in advanced browser settings.	Łączy się z przeglądarką na tym komputerze. Sprawdź adres w zaawansowanych ustawieniach przeglądarki.
+	Expand assistant	Rozwiń asystenta
+	Dock assistant	Zadokuj asystenta
+	New tab	Nowa karta
+	Close tab	Zamknij kartę
+	Open in new tab	Otwórz w nowej karcie
+	Browser for this chat	Przeglądarka tego czatu

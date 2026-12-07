@@ -136,15 +136,15 @@ pub fn follow_up_menu(ui: &mut Ui, s: &Session, t: &Tokens, acts: &mut Vec<Actio
 
 /// Every organising item of the message context menu.
 pub fn context_items(ui: &mut Ui, s: &Session, t: &Tokens, acts: &mut Vec<Action>, pinned: bool) {
-    ui.menu_button(tl!("Categorize"), |ui| categorize_menu(ui, s, t, acts));
+    crate::menus::submenu(ui, tl!("Categorize"), |ui| categorize_menu(ui, s, t, acts));
     if ui.button(tl!(if pinned { "Unpin" } else { "Pin" })).clicked() {
         acts.push(Action::Run("mail.pin", json!({"on": !pinned})));
         ui.close();
     }
-    ui.menu_button(tl!("Snooze"), |ui| snooze_menu(ui, s, t, acts));
+    crate::menus::submenu(ui, tl!("Snooze"), |ui| snooze_menu(ui, s, t, acts));
     if s.groups_split() {
         // Every later message of the senders chosen goes there too.
-        ui.menu_button(tl!("Always move to"), |ui| {
+        crate::menus::submenu(ui, tl!("Always move to"), |ui| {
             let shown = s.shown_group();
             for g in mailcraft_engine::InboxGroup::ALL.into_iter().filter(|g| *g != shown) {
                 if ui.button(tl!(g.label())).clicked() {

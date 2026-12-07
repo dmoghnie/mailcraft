@@ -333,6 +333,7 @@
 	To: {names}	받는 사람: {names}
 	Today	오늘
 	Tomorrow	내일
+	Retry navigation	페이지 이동 다시 시도
 	Try again	다시 시도
 	Tue	화
 	Tuesday	화요일
@@ -1746,7 +1747,6 @@ nth	fourth	넷째
 nth	last	마지막
 count	occurrences	회
 	Its pictures from the web aren't shown here. Go back to HTML code without changing it here, and they're kept.	웹의 그림은 여기에 표시되지 않습니다. 여기서 바꾸지 않고 HTML 코드로 돌아가면 그대로 유지됩니다.
-	In the dark theme, messages keep the light page and colours they were written in	어두운 테마에서도 메시지는 작성된 밝은 페이지와 색을 그대로 유지합니다
 	Show messages on a light background	메시지를 밝은 배경에 표시
 	Show messages on the dark background	메시지를 어두운 배경에 표시
 	Copy picture	그림 복사
@@ -2362,6 +2362,14 @@ count	occurrences	회
 	Written by {model}	작성: {model}
 	gets a yes from MailCraft's AI to “{question}”	MailCraft의 AI가 "{question}"에 '예'라고 답하는
 	Sort by	정렬 기준
+	Last used	마지막 사용
+	Recorded	기록됨
+	Observed callers	확인된 호출 스크립트
+	Observed helpers	확인된 보조 스크립트
+	Task solved	작업 해결 여부
+	Lesson	교훈
+	Last 30 days	지난 30일
+	Over 30 days ago	30일보다 오래전
 	First name	이름
 	Last name	성
 	Open a repeating event	반복 일정 열기
@@ -2961,4 +2969,98 @@ count	occurrences	회
 	Checking the settings…	설정을 확인하는 중…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	서버가 예상대로 응답하지 않았습니다. 설정을 확인하거나 그대로 계속하세요. MailCraft가 계속 연결을 시도합니다.
 	Save anyway	그래도 저장
-	Allowed HTTPS hosts for scripts (one per line)	스크립트에 허용할 HTTPS 호스트(한 줄에 하나씩)
+	Blocked domains for scripts (one per line)	스크립트에서 차단할 도메인(한 줄에 하나)
+	Allow scripts to use the internet	스크립트의 인터넷 사용 허용
+	Allow scripts to use a local browser	스크립트의 로컬 브라우저 사용 허용
+	Browser debugging endpoint	브라우저 디버깅 엔드포인트
+	Create an agent session	에이전트 세션 만들기
+	Create an agent conversation	에이전트 대화 만들기
+	Send an agent message	에이전트 메시지 보내기
+	Mark agent messages as read	에이전트 메시지를 읽음으로 표시
+	Direct calls: {count}. Last called: {when}	직접 호출 횟수: {count}. 마지막 호출: {when}
+	No direct calls recorded	기록된 직접 호출 없음
+	Change access to the entire group transcript	그룹 대화 전체 기록에 대한 접근 권한 변경
+	Calls from scripts: {count}. Last called: {when}	스크립트에서 호출한 횟수: {count}. 마지막 호출: {when}
+	Saved script reviewer	저장된 스크립트 검토 도구
+	Install reviewer	검토 도구 설치
+	Agent sessions	에이전트 세션
+	Alternate browser	대체 브라우저
+	Latest request: {used} input tokens · {reserved} reserved for output · {window} context window	최근 요청: {used} 입력 토큰 · {reserved} 출력용 예약 · {window} 컨텍스트 창
+	Earlier turns summarized: {n}	요약된 이전 대화 차례: {n}
+	Request exceeds the model context window	요청이 모델의 컨텍스트 창을 초과합니다
+	Latest input: {used} / {capacity} tokens	최근 입력: {used} / {capacity} 입력 토큰
+	Context nearly full	컨텍스트가 거의 가득 찼습니다
+	Mail can't be sent	메일을 보낼 수 없습니다
+	Microsoft won't take mail to send from this account over SMTP: its organisation has turned that off	Microsoft가 이 계정에서 SMTP로 보내는 메일을 받지 않습니다. 조직에서 이 기능을 껐습니다
+	Microsoft Graph sends mail without SMTP, and brings the account's calendar and contacts too. The account starts again through it: its mail comes down from the server, and what's waiting in the Outbox is sent through it.	Microsoft Graph는 SMTP 없이 메일을 보내며 계정의 일정과 연락처도 가져옵니다. 계정은 Graph를 통해 다시 시작됩니다. 메일은 서버에서 내려받고, 보낼 편지함에서 기다리는 메일은 Graph를 통해 보내집니다.
+	Back to chat	채팅으로 돌아가기
+	Browser	브라우저
+	Group chat	그룹 채팅
+	Direct chat	개인 채팅
+	Activity history	활동 기록
+	Keeps the latest {count} records	최근 기록 {count}개를 보관합니다
+	Provider context limit	공급자 컨텍스트 한도
+	Estimated input: {n} · remaining: {remaining}	예상 입력: {n} · 남음: {remaining}
+	Tool results shortened: {n}	축약된 도구 결과: {n}
+	Output truncated	출력이 잘렸습니다
+	{used} input tokens · {reserved} reserved for output · {window} context window	{used} 입력 토큰 · {reserved} 출력용 예약 · {window} 컨텍스트 창
+	Save as Search Folder…	검색 폴더로 저장…
+	In the dark theme, messages you read and write stay on a light page, in their own colours	어두운 테마에서도 읽고 쓰는 메시지는 밝은 페이지에 원래 색으로 표시됩니다
+	Chat	채팅
+	Agent storage	에이전트 저장소
+	Run scratch	실행 작업 데이터
+	Agent scratch	에이전트 작업 데이터
+	Scratch limits for all runs and agents (bytes)	모든 실행 및 에이전트의 작업 데이터 한도(바이트)
+	Select an agent run to see its storage usage.	저장소 사용량을 보려면 에이전트 실행을 선택하세요.
+	Backups include agent runs, working data, limits, conversations and vector memories.	백업에는 실행, 작업 데이터, 한도, 대화, 벡터 메모리가 포함됩니다.
+	Restore this backup and replace the current agent data?	이 백업을 복원하고 현재 에이전트 데이터를 바꿀까요?
+	Library	라이브러리
+	Uses the current account, model and script permissions	현재 계정, 모델 및 스크립트 권한을 사용합니다
+	Approve and turn on	승인하고 켜기
+	Restore revision	이전 버전 복원
+	May propose changes	변경 사항 제안 가능
+	Read only	읽기 전용
+	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	에이전트 저장소를 열 수 없습니다. 여유 공간과 폴더 권한을 확인한 후 MailCraft를 다시 시작하세요.
+	Edit subject	제목 편집
+	Remind me of attachments I mention	언급한 첨부 파일 알림
+	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	“첨부 파일 참조”처럼 첨부를 언급한 메시지에 아무것도 첨부되지 않았으면 보내기 전에 확인합니다.
+	The message says “{word}”, but nothing is attached.	메시지에 “{word}”라고 쓰여 있지만 첨부된 것이 없습니다.
+	“{name}” is still open: save or close it first.	“{name}”이(가) 아직 열려 있습니다. 먼저 저장하거나 닫으세요.
+	Finish or close the dialog open in the main window first.	먼저 기본 창에 열려 있는 대화 상자를 완료하거나 닫으세요.
+	Finish or close the dialog open in the window of the message you're writing first.	먼저 작성 중인 메시지 창에 열려 있는 대화 상자를 완료하거나 닫으세요.
+	It was deleted since you opened it. Copy what you need, then close it.	연 후에 삭제되었습니다. 필요한 내용을 복사한 다음 닫으세요.
+	It was changed since you opened it. Save again to keep what's here instead.	연 후에 변경되었습니다. 여기에 있는 내용을 유지하려면 다시 저장하세요.
+	Forward to	전달 대상
+	Add to the subject	제목에 추가
+	Each message is forwarded to them, then the rest is done.	각 메시지를 해당 사람에게 전달한 다음 나머지를 실행합니다.
+	Show beside chat	채팅 옆에 표시
+	View browser	브라우저 보기
+	Take control	직접 제어
+	Resume script	스크립트 재개
+	Waiting for the browser action to finish.	브라우저 작업이 끝날 때까지 기다리는 중입니다.
+	MCP tools · {name}	MCP 도구 · {name}
+	Person	사용자
+	Created by	작성자
+	Quote selection	선택 영역 인용
+	Drag to select text, or focus the page and press Shift with Left or Right.	드래그하여 텍스트를 선택하거나 페이지에 포커스를 둔 후 Shift 키와 왼쪽 또는 오른쪽 화살표를 누르세요.
+	Expand/collapse defaults	펼치기/접기 기본값
+	As last left	마지막 상태대로
+	All expanded	모두 펼침
+	All collapsed	모두 접음
+	Show fewer	간단히 보기
+	The script is waiting for you to finish on this page.	이 페이지에서 작업을 마칠 때까지 스크립트가 기다립니다.
+	Chrome tab	Chrome 탭
+	Disconnect tab	탭 연결 해제
+	Pairing code from the MailCraft extension	MailCraft 확장 프로그램의 페어링 코드
+	Default browser	기본 브라우저
+	Advanced browser settings	고급 브라우저 설정
+	Opens in the Browser view of each chat.	각 채팅의 브라우저 보기에서 열립니다.
+	Share a tab from the MailCraft extension in Chrome, then enter its code in the chat.	Chrome의 MailCraft 확장 프로그램에서 탭을 공유한 다음 채팅에 코드를 입력하세요.
+	The selected MCP server controls the browser. Check its connection in MCP servers.	선택한 MCP 서버가 브라우저를 제어합니다. MCP 서버에서 연결을 확인하세요.
+	Connects to a browser on this computer. Check its address in advanced browser settings.	이 컴퓨터의 브라우저에 연결합니다. 고급 브라우저 설정에서 주소를 확인하세요.
+	Expand assistant	도우미 확장
+	Dock assistant	도우미 고정
+	New tab	새 탭
+	Close tab	탭 닫기
+	Open in new tab	새 탭에서 열기
+	Browser for this chat	이 채팅의 브라우저

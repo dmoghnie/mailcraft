@@ -342,6 +342,7 @@ letter	Sun	ح
 	To: {names}	إلى: {names}
 	Today	اليوم
 	Tomorrow	غدًا
+	Retry navigation	إعادة محاولة الانتقال
 	Try again	حاول مجددًا
 	Tue	الثلاثاء
 	Tuesday	الثلاثاء
@@ -1751,7 +1752,6 @@ nth	fourth	الرابع
 nth	last	الأخير
 count	occurrences	مرات
 	Its pictures from the web aren't shown here. Go back to HTML code without changing it here, and they're kept.	لا تظهر صوره من الويب هنا. عد إلى رمز HTML دون تغييره هنا، وستبقى محفوظة.
-	In the dark theme, messages keep the light page and colours they were written in	في السمة الداكنة، تحتفظ الرسائل بالصفحة الفاتحة والألوان التي كُتبت بها
 	Show messages on a light background	عرض الرسائل على خلفية فاتحة
 	Show messages on the dark background	عرض الرسائل على الخلفية الداكنة
 	Copy picture	نسخ الصورة
@@ -2368,6 +2368,14 @@ count	occurrences	مرات
 	Written by {model}	كتبها {model}
 	gets a yes from MailCraft's AI to “{question}”	رسالة يجيب ذكاء MailCraft الاصطناعي بـ«نعم» عن «{question}» بشأنها
 	Sort by	ترتيب حسب
+	Last used	آخر استخدام
+	Recorded	مسجّل
+	Observed callers	البرامج النصية المُستدعية المرصودة
+	Observed helpers	البرامج النصية المساعدة المرصودة
+	Task solved	تم حل المهمة
+	Lesson	الدرس المستفاد
+	Last 30 days	آخر 30 يومًا
+	Over 30 days ago	قبل أكثر من 30 يومًا
 	First name	الاسم الأول
 	Last name	اسم العائلة
 	Open a repeating event	فتح حدث متكرر
@@ -2966,4 +2974,98 @@ count	occurrences	مرات
 	Checking the settings…	جارٍ التحقق من الإعدادات…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	لم يُجب أحد الخوادم كما هو متوقع. تحقق من الإعدادات، أو تابع على أي حال: يواصل MailCraft محاولة الاتصال.
 	Save anyway	حفظ على أي حال
-	Allowed HTTPS hosts for scripts (one per line)	مضيفو HTTPS المسموح بهم للبرامج النصية (مضيف واحد في كل سطر)
+	Blocked domains for scripts (one per line)	النطاقات المحظورة للبرامج النصية (واحد في كل سطر)
+	Allow scripts to use the internet	السماح للبرامج النصية باستخدام الإنترنت
+	Allow scripts to use a local browser	السماح للبرامج النصية باستخدام متصفح محلي
+	Browser debugging endpoint	نقطة اتصال تنقيح المتصفح
+	Create an agent session	إنشاء جلسة وكيل
+	Create an agent conversation	إنشاء محادثة للوكلاء
+	Send an agent message	إرسال رسالة وكيل
+	Mark agent messages as read	تحديد رسائل الوكيل كمقروءة
+	Direct calls: {count}. Last called: {when}	الاستدعاءات المباشرة: {count}. آخر استدعاء: {when}
+	No direct calls recorded	لم تُسجَّل استدعاءات مباشرة
+	Change access to the entire group transcript	تغيير الوصول إلى سجل محادثة المجموعة بالكامل
+	Calls from scripts: {count}. Last called: {when}	استدعاءات من النصوص البرمجية: {count}. آخر استدعاء: {when}
+	Saved script reviewer	مراجع النصوص البرمجية المحفوظة
+	Install reviewer	تثبيت المراجع
+	Agent sessions	جلسات الوكلاء
+	Alternate browser	متصفح بديل
+	Latest request: {used} input tokens · {reserved} reserved for output · {window} context window	آخر طلب: {used} رموز الإدخال · {reserved} محجوزة للإخراج · {window} نافذة السياق
+	Earlier turns summarized: {n}	الأدوار السابقة الملخّصة: {n}
+	Request exceeds the model context window	يتجاوز الطلب نافذة سياق النموذج
+	Latest input: {used} / {capacity} tokens	آخر إدخال: {used} / {capacity} رموز الإدخال
+	Context nearly full	السياق شبه ممتلئ
+	Mail can't be sent	تعذّر إرسال البريد
+	Microsoft won't take mail to send from this account over SMTP: its organisation has turned that off	لا تقبل Microsoft إرسال البريد من هذا الحساب عبر SMTP: أوقفت مؤسستك ذلك
+	Microsoft Graph sends mail without SMTP, and brings the account's calendar and contacts too. The account starts again through it: its mail comes down from the server, and what's waiting in the Outbox is sent through it.	يرسل Microsoft Graph البريد دون SMTP، ويجلب تقويم الحساب وجهات اتصاله أيضًا. يبدأ الحساب من جديد عبره: يُنزَّل بريده من الخادم، ويُرسَل عبره ما ينتظر في علبة الصادر.
+	Back to chat	العودة إلى المحادثة
+	Browser	المتصفح
+	Group chat	دردشة جماعية
+	Direct chat	دردشة مباشرة
+	Activity history	سجل النشاط
+	Keeps the latest {count} records	يحتفظ بأحدث {count} سجل
+	Provider context limit	حد سياق المزوّد
+	Estimated input: {n} · remaining: {remaining}	الإدخال المقدّر: {n} · المتبقي: {remaining}
+	Tool results shortened: {n}	نتائج الأدوات المختصرة: {n}
+	Output truncated	اقتُطع الإخراج
+	{used} input tokens · {reserved} reserved for output · {window} context window	{used} رموز الإدخال · {reserved} محجوزة للإخراج · {window} نافذة السياق
+	Save as Search Folder…	حفظ كمجلد بحث…
+	In the dark theme, messages you read and write stay on a light page, in their own colours	في السمة الداكنة، تبقى الرسائل التي تقرؤها وتكتبها على صفحة فاتحة، بألوانها الخاصة
+	Chat	المحادثة
+	Agent storage	تخزين الوكلاء
+	Run scratch	بيانات عمل التشغيل
+	Agent scratch	بيانات عمل الوكيل
+	Scratch limits for all runs and agents (bytes)	حدود بيانات العمل لجميع عمليات التشغيل والوكلاء (بالبايت)
+	Select an agent run to see its storage usage.	حدد تشغيل وكيل لعرض مساحة التخزين المستخدمة.
+	Backups include agent runs, working data, limits, conversations and vector memories.	تتضمن النسخ الاحتياطية عمليات التشغيل وبيانات العمل والحدود والمحادثات والذاكرة المتجهية.
+	Restore this backup and replace the current agent data?	هل تريد استعادة هذه النسخة واستبدال بيانات الوكلاء الحالية؟
+	Library	المكتبة
+	Uses the current account, model and script permissions	يستخدم أذونات الحساب والنموذج والبرامج النصية الحالية
+	Approve and turn on	الموافقة والتشغيل
+	Restore revision	استعادة المراجعة
+	May propose changes	يمكنه اقتراح تغييرات
+	Read only	للقراءة فقط
+	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	تعذّر فتح مخزن الوكلاء. تحقّق من المساحة المتاحة وأذونات المجلدات، ثم أعد تشغيل MailCraft.
+	Edit subject	تحرير الموضوع
+	Remind me of attachments I mention	ذكّرني بالمرفقات التي أذكرها
+	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	الرسالة التي تقول إن شيئًا مرفق، مثل «انظر المرفق»، تسأل قبل إرسالها دون أي مرفق.
+	The message says “{word}”, but nothing is attached.	تقول الرسالة «{word}»، لكن لا شيء مرفق.
+	“{name}” is still open: save or close it first.	«{name}» لا يزال مفتوحًا: احفظه أو أغلقه أولًا.
+	Finish or close the dialog open in the main window first.	أكمل مربع الحوار المفتوح في النافذة الرئيسية أو أغلقه أولًا.
+	Finish or close the dialog open in the window of the message you're writing first.	أكمل مربع الحوار المفتوح في نافذة الرسالة التي تكتبها أو أغلقه أولًا.
+	It was deleted since you opened it. Copy what you need, then close it.	حُذف منذ أن فتحته. انسخ ما تحتاج إليه، ثم أغلقه.
+	It was changed since you opened it. Save again to keep what's here instead.	تغيّر منذ أن فتحته. احفظ مرة أخرى للإبقاء على ما هنا بدلًا منه.
+	Forward to	إعادة التوجيه إلى
+	Add to the subject	إضافة إلى الموضوع
+	Each message is forwarded to them, then the rest is done.	تُعاد توجيه كل رسالة إليهم، ثم يُنفَّذ الباقي.
+	Show beside chat	عرض بجانب المحادثة
+	View browser	عرض المتصفح
+	Take control	تولّي التحكم
+	Resume script	استئناف السكربت
+	Waiting for the browser action to finish.	بانتظار انتهاء إجراء المتصفح.
+	MCP tools · {name}	أدوات MCP · {name}
+	Person	شخص
+	Created by	أنشأه
+	Quote selection	اقتباس التحديد
+	Drag to select text, or focus the page and press Shift with Left or Right.	اسحب لتحديد النص، أو ركّز على الصفحة واضغط على Shift مع السهم الأيسر أو الأيمن.
+	Expand/collapse defaults	إعدادات التوسيع والطي الافتراضية
+	As last left	كما تُركت آخر مرة
+	All expanded	الكل موسّع
+	All collapsed	الكل مطوي
+	Show fewer	عرض أقل
+	The script is waiting for you to finish on this page.	ينتظر البرنامج النصي أن تنتهي من هذه الصفحة.
+	Chrome tab	علامة تبويب Chrome
+	Disconnect tab	فصل علامة التبويب
+	Pairing code from the MailCraft extension	رمز الإقران من إضافة MailCraft
+	Default browser	المتصفح الافتراضي
+	Advanced browser settings	إعدادات المتصفح المتقدمة
+	Opens in the Browser view of each chat.	يفتح في عرض المتصفح في كل محادثة.
+	Share a tab from the MailCraft extension in Chrome, then enter its code in the chat.	شارك علامة تبويب من إضافة MailCraft في Chrome، ثم أدخل رمزها في المحادثة.
+	The selected MCP server controls the browser. Check its connection in MCP servers.	يتحكم خادم MCP المحدد في المتصفح. تحقق من اتصاله ضمن خوادم MCP.
+	Connects to a browser on this computer. Check its address in advanced browser settings.	يتصل بمتصفح على هذا الحاسوب. تحقق من عنوانه في إعدادات المتصفح المتقدمة.
+	Expand assistant	توسيع المساعد
+	Dock assistant	إرساء المساعد
+	New tab	تبويب جديد
+	Close tab	إغلاق التبويب
+	Open in new tab	فتح في تبويب جديد
+	Browser for this chat	متصفح هذه المحادثة

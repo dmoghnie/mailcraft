@@ -333,6 +333,7 @@
 	To: {names}	宛先: {names}
 	Today	今日
 	Tomorrow	明日
+	Retry navigation	ページへの移動を再試行
 	Try again	再試行
 	Tue	火
 	Tuesday	火曜日
@@ -1743,7 +1744,6 @@ nth	fourth	第4
 nth	last	最終
 count	occurrences	回
 	Its pictures from the web aren't shown here. Go back to HTML code without changing it here, and they're kept.	Web 上の画像はここには表示されません。ここで変更せずに HTML コードに戻すと、画像は保持されます。
-	In the dark theme, messages keep the light page and colours they were written in	ダーク テーマでも、メッセージは書かれたときの明るいページと色のまま表示されます
 	Show messages on a light background	メッセージを明るい背景で表示する
 	Show messages on the dark background	メッセージを暗い背景で表示する
 	Copy picture	画像をコピー
@@ -2359,6 +2359,14 @@ count	occurrences	回
 	Written by {model}	作成: {model}
 	gets a yes from MailCraft's AI to “{question}”	MailCraft の AI が「{question}」に「はい」と答える
 	Sort by	並べ替え
+	Last used	最終使用日時
+	Recorded	記録あり
+	Observed callers	呼び出し元として確認されたスクリプト
+	Observed helpers	呼び出し先として確認されたスクリプト
+	Task solved	タスクの解決
+	Lesson	得られた教訓
+	Last 30 days	過去30日間
+	Over 30 days ago	30日より前
 	First name	名
 	Last name	姓
 	Open a repeating event	定期的な予定を開く
@@ -2958,4 +2966,98 @@ count	occurrences	回
 	Checking the settings…	設定を確認しています…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	サーバーが想定どおりに応答しませんでした。設定を確認するか、このまま続行してください。MailCraft は接続を試み続けます。
 	Save anyway	このまま保存
-	Allowed HTTPS hosts for scripts (one per line)	スクリプトに許可する HTTPS ホスト（1 行に 1 件）
+	Blocked domains for scripts (one per line)	スクリプトでブロックするドメイン（1 行に 1 つ）
+	Allow scripts to use the internet	スクリプトのインターネットアクセスを許可する
+	Allow scripts to use a local browser	スクリプトによるローカルブラウザーの使用を許可する
+	Browser debugging endpoint	ブラウザーのデバッグ用エンドポイント
+	Create an agent session	エージェントのセッションを作成
+	Create an agent conversation	エージェント間の会話を作成
+	Send an agent message	エージェントのメッセージを送信
+	Mark agent messages as read	エージェントのメッセージを既読にする
+	Direct calls: {count}. Last called: {when}	直接呼び出し回数: {count}。最終呼び出し: {when}
+	No direct calls recorded	直接呼び出しの記録はありません
+	Change access to the entire group transcript	グループの全履歴へのアクセスを変更
+	Calls from scripts: {count}. Last called: {when}	スクリプトからの呼び出し回数: {count}。最終呼び出し: {when}
+	Saved script reviewer	保存済みスクリプトのレビュー機能
+	Install reviewer	レビュー機能をインストール
+	Agent sessions	エージェントのセッション
+	Alternate browser	代替ブラウザー
+	Latest request: {used} input tokens · {reserved} reserved for output · {window} context window	直近のリクエスト: {used} 入力トークン · {reserved} 出力用に予約 · {window} コンテキストウィンドウ
+	Earlier turns summarized: {n}	要約された過去のターン: {n}
+	Request exceeds the model context window	リクエストがモデルのコンテキストウィンドウを超えています
+	Latest input: {used} / {capacity} tokens	直近の入力: {used} / {capacity} 入力トークン
+	Context nearly full	コンテキストの残りがわずかです
+	Mail can't be sent	メールを送信できません
+	Microsoft won't take mail to send from this account over SMTP: its organisation has turned that off	Microsoft はこのアカウントから SMTP で送信するメールを受け付けません。組織がこれを無効にしています
+	Microsoft Graph sends mail without SMTP, and brings the account's calendar and contacts too. The account starts again through it: its mail comes down from the server, and what's waiting in the Outbox is sent through it.	Microsoft Graph は SMTP を使わずにメールを送信し、アカウントの予定表と連絡先も取り込みます。アカウントは Graph 経由で最初からやり直します。メールはサーバーからダウンロードされ、送信トレイで待っているメールは Graph 経由で送信されます。
+	Back to chat	チャットに戻る
+	Browser	ブラウザー
+	Group chat	グループチャット
+	Direct chat	個別チャット
+	Activity history	アクティビティ履歴
+	Keeps the latest {count} records	最新の {count} 件を保持します
+	Provider context limit	プロバイダーのコンテキスト上限
+	Estimated input: {n} · remaining: {remaining}	推定入力：{n} · 残り：{remaining}
+	Tool results shortened: {n}	短縮されたツール結果：{n}
+	Output truncated	出力が打ち切られました
+	{used} input tokens · {reserved} reserved for output · {window} context window	{used} 入力トークン · {reserved} 出力用に予約 · {window} コンテキストウィンドウ
+	Save as Search Folder…	検索フォルダーとして保存…
+	In the dark theme, messages you read and write stay on a light page, in their own colours	ダーク テーマでも、読むメッセージと書くメッセージは明るいページのまま、元の色で表示されます
+	Chat	チャット
+	Agent storage	エージェントのストレージ
+	Run scratch	実行の作業データ
+	Agent scratch	エージェントの作業データ
+	Scratch limits for all runs and agents (bytes)	すべての実行とエージェントの作業データ上限（バイト）
+	Select an agent run to see its storage usage.	使用容量を確認するには、エージェントの実行を選択します。
+	Backups include agent runs, working data, limits, conversations and vector memories.	バックアップには実行、作業データ、制限、会話、ベクトルメモリが含まれます。
+	Restore this backup and replace the current agent data?	このバックアップを復元し、現在のエージェントデータを置き換えますか？
+	Library	ライブラリ
+	Uses the current account, model and script permissions	現在のアカウント、モデル、スクリプトの権限を使用します
+	Approve and turn on	承認して有効にする
+	Restore revision	リビジョンを復元
+	May propose changes	変更の提案が可能
+	Read only	読み取り専用
+	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	エージェントのストレージを開けませんでした。空き容量とフォルダーのアクセス権を確認してから、MailCraft を再起動してください。
+	Edit subject	件名を編集
+	Remind me of attachments I mention	本文で触れた添付ファイルを確認する
+	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	「添付をご覧ください」のように添付に触れたメッセージに何も添付されていないときは、送信前に確認します。
+	The message says “{word}”, but nothing is attached.	メッセージに「{word}」とありますが、何も添付されていません。
+	“{name}” is still open: save or close it first.	「{name}」がまだ開いています。先に保存するか閉じてください。
+	Finish or close the dialog open in the main window first.	先にメイン ウィンドウで開いているダイアログを完了するか閉じてください。
+	Finish or close the dialog open in the window of the message you're writing first.	先に作成中のメッセージのウィンドウで開いているダイアログを完了するか閉じてください。
+	It was deleted since you opened it. Copy what you need, then close it.	開いた後に削除されました。必要な内容をコピーしてから閉じてください。
+	It was changed since you opened it. Save again to keep what's here instead.	開いた後に変更されました。ここにある内容を残すには、もう一度保存してください。
+	Forward to	転送先
+	Add to the subject	件名に追加
+	Each message is forwarded to them, then the rest is done.	各メッセージをその宛先に転送してから、残りを実行します。
+	Show beside chat	チャットの横に表示
+	View browser	ブラウザーを表示
+	Take control	手動操作に切り替え
+	Resume script	スクリプトを再開
+	Waiting for the browser action to finish.	ブラウザーの操作が終了するのを待っています。
+	MCP tools · {name}	MCP ツール · {name}
+	Person	ユーザー
+	Created by	作成者
+	Quote selection	選択範囲を引用
+	Drag to select text, or focus the page and press Shift with Left or Right.	ドラッグしてテキストを選択するか、ページにフォーカスして Shift キーと左右の矢印キーを押します。
+	Expand/collapse defaults	展開/折りたたみの既定値
+	As last left	前回の状態のまま
+	All expanded	すべて展開
+	All collapsed	すべて折りたたみ
+	Show fewer	表示を減らす
+	The script is waiting for you to finish on this page.	このページでの操作が終わるまでスクリプトは待機します。
+	Chrome tab	Chrome タブ
+	Disconnect tab	タブの接続を解除
+	Pairing code from the MailCraft extension	MailCraft 拡張機能のペアリングコード
+	Default browser	既定のブラウザー
+	Advanced browser settings	ブラウザーの詳細設定
+	Opens in the Browser view of each chat.	各チャットのブラウザービューで開きます。
+	Share a tab from the MailCraft extension in Chrome, then enter its code in the chat.	Chrome の MailCraft 拡張機能でタブを共有し、チャットにコードを入力してください。
+	The selected MCP server controls the browser. Check its connection in MCP servers.	選択した MCP サーバーがブラウザーを操作します。「MCP サーバー」で接続を確認してください。
+	Connects to a browser on this computer. Check its address in advanced browser settings.	このコンピューター上のブラウザーに接続します。ブラウザーの詳細設定でアドレスを確認してください。
+	Expand assistant	アシスタントを拡大
+	Dock assistant	アシスタントをドッキング
+	New tab	新しいタブ
+	Close tab	タブを閉じる
+	Open in new tab	新しいタブで開く
+	Browser for this chat	このチャットのブラウザー

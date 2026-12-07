@@ -342,6 +342,7 @@ letter	Sun	日
 	To: {names}	收件人: {names}
 	Today	今天
 	Tomorrow	明天
+	Retry navigation	重试页面导航
 	Try again	重试
 	Tue	周二
 	Tuesday	星期二
@@ -1752,7 +1753,6 @@ nth	fourth	第四个
 nth	last	最后一个
 count	occurrences	次
 	Its pictures from the web aren't shown here. Go back to HTML code without changing it here, and they're kept.	此处不显示来自网络的图片。不在此处修改并切换回 HTML 代码，图片即会保留。
-	In the dark theme, messages keep the light page and colours they were written in	在深色主题下，邮件保留其撰写时的浅色页面和颜色
 	Show messages on a light background	在浅色背景上显示邮件
 	Show messages on the dark background	在深色背景上显示邮件
 	Copy picture	复制图片
@@ -2368,6 +2368,14 @@ count	occurrences	次
 	Written by {model}	由 {model} 编写
 	gets a yes from MailCraft's AI to “{question}”	MailCraft 的 AI 对“{question}”回答“是”
 	Sort by	排序方式
+	Last used	上次使用
+	Recorded	有记录
+	Observed callers	已观察到的调用方脚本
+	Observed helpers	已观察到的辅助脚本
+	Task solved	任务已解决
+	Lesson	经验
+	Last 30 days	最近 30 天
+	Over 30 days ago	超过 30 天前
 	First name	名字
 	Last name	姓氏
 	Open a repeating event	打开定期事件
@@ -2967,4 +2975,98 @@ count	occurrences	次
 	Checking the settings…	正在检查设置…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	某个服务器没有按预期应答。请检查设置，或仍然继续：MailCraft 会继续尝试连接。
 	Save anyway	仍然保存
-	Allowed HTTPS hosts for scripts (one per line)	允许脚本访问的 HTTPS 主机（每行一个）
+	Blocked domains for scripts (one per line)	脚本禁止访问的域名（每行一个）
+	Allow scripts to use the internet	允许脚本访问互联网
+	Allow scripts to use a local browser	允许脚本使用本地浏览器
+	Browser debugging endpoint	浏览器调试端点
+	Create an agent session	创建智能体会话
+	Create an agent conversation	创建智能体会话
+	Send an agent message	发送智能体消息
+	Mark agent messages as read	将智能体消息标为已读
+	Direct calls: {count}. Last called: {when}	直接调用次数：{count}。上次调用：{when}
+	No direct calls recorded	没有直接调用记录
+	Change access to the entire group transcript	更改对完整群聊记录的访问权限
+	Calls from scripts: {count}. Last called: {when}	来自脚本的调用次数：{count}。上次调用：{when}
+	Saved script reviewer	已保存脚本审查工具
+	Install reviewer	安装审查工具
+	Agent sessions	代理会话
+	Alternate browser	备用浏览器
+	Latest request: {used} input tokens · {reserved} reserved for output · {window} context window	最近一次请求: {used} 输入词元 · {reserved} 为输出预留 · {window} 上下文窗口
+	Earlier turns summarized: {n}	已摘要的先前对话轮次: {n}
+	Request exceeds the model context window	请求超出模型的上下文窗口
+	Latest input: {used} / {capacity} tokens	最近一次输入: {used} / {capacity} 输入词元
+	Context nearly full	上下文即将用满
+	Mail can't be sent	无法发送邮件
+	Microsoft won't take mail to send from this account over SMTP: its organisation has turned that off	Microsoft 不接受通过 SMTP 从此帐户发送邮件：其组织已关闭此功能
+	Microsoft Graph sends mail without SMTP, and brings the account's calendar and contacts too. The account starts again through it: its mail comes down from the server, and what's waiting in the Outbox is sent through it.	Microsoft Graph 无需 SMTP 即可发送邮件，还会带来此帐户的日历和联系人。帐户将通过它重新开始：邮件从服务器下载，发件箱中等待的邮件通过它发送。
+	Back to chat	返回聊天
+	Browser	浏览器
+	Group chat	群聊
+	Direct chat	私聊
+	Activity history	活动历史记录
+	Keeps the latest {count} records	保留最近 {count} 条记录
+	Provider context limit	提供方上下文上限
+	Estimated input: {n} · remaining: {remaining}	预计输入：{n} · 剩余：{remaining}
+	Tool results shortened: {n}	已缩短的工具结果：{n}
+	Output truncated	输出已截断
+	{used} input tokens · {reserved} reserved for output · {window} context window	{used} 输入词元 · {reserved} 为输出预留 · {window} 上下文窗口
+	Save as Search Folder…	另存为搜索文件夹…
+	In the dark theme, messages you read and write stay on a light page, in their own colours	在深色主题中，你阅读和撰写的邮件保持在浅色页面上，使用其自身的颜色
+	Chat	聊天
+	Agent storage	代理存储
+	Run scratch	运行工作数据
+	Agent scratch	代理工作数据
+	Scratch limits for all runs and agents (bytes)	所有运行和代理的工作数据限额（字节）
+	Select an agent run to see its storage usage.	选择一次代理运行以查看其存储用量。
+	Backups include agent runs, working data, limits, conversations and vector memories.	备份包含代理运行、工作数据、限额、对话和向量记忆。
+	Restore this backup and replace the current agent data?	恢复此备份并替换当前代理数据？
+	Library	资料库
+	Uses the current account, model and script permissions	使用当前的账户、模型及脚本权限
+	Approve and turn on	批准并启用
+	Restore revision	恢复修订版本
+	May propose changes	可以建议更改
+	Read only	只读
+	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	无法打开智能体存储。请检查可用空间和文件夹权限，然后重新启动 MailCraft。
+	Edit subject	编辑主题
+	Remind me of attachments I mention	提醒我提到的附件
+	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	邮件中提到附件（例如“请见附件”）但没有添加任何附件时，发送前会先询问。
+	The message says “{word}”, but nothing is attached.	邮件中写了“{word}”，但没有添加任何附件。
+	“{name}” is still open: save or close it first.	“{name}”仍处于打开状态：请先保存或关闭它。
+	Finish or close the dialog open in the main window first.	请先完成或关闭主窗口中打开的对话框。
+	Finish or close the dialog open in the window of the message you're writing first.	请先完成或关闭正在撰写的邮件窗口中打开的对话框。
+	It was deleted since you opened it. Copy what you need, then close it.	打开后它已被删除。请复制所需内容，然后关闭它。
+	It was changed since you opened it. Save again to keep what's here instead.	打开后它已被更改。再次保存以保留这里的内容。
+	Forward to	转发给
+	Add to the subject	添加到主题
+	Each message is forwarded to them, then the rest is done.	每封邮件先转发给他们，然后执行其余操作。
+	Show beside chat	在聊天旁显示
+	View browser	查看浏览器
+	Take control	接管控制
+	Resume script	恢复脚本
+	Waiting for the browser action to finish.	正在等待浏览器操作完成。
+	MCP tools · {name}	MCP 工具 · {name}
+	Person	用户
+	Created by	创建者
+	Quote selection	引用所选内容
+	Drag to select text, or focus the page and press Shift with Left or Right.	拖动以选择文本，或将焦点移至页面后按 Shift 和左右方向键。
+	Expand/collapse defaults	展开/折叠默认设置
+	As last left	保持上次的状态
+	All expanded	全部展开
+	All collapsed	全部折叠
+	Show fewer	收起
+	The script is waiting for you to finish on this page.	脚本正在等待你完成此页面上的操作。
+	Chrome tab	Chrome 标签页
+	Disconnect tab	断开标签页连接
+	Pairing code from the MailCraft extension	MailCraft 扩展程序中的配对码
+	Default browser	默认浏览器
+	Advanced browser settings	高级浏览器设置
+	Opens in the Browser view of each chat.	在每个聊天的浏览器视图中打开。
+	Share a tab from the MailCraft extension in Chrome, then enter its code in the chat.	通过 Chrome 中的 MailCraft 扩展程序共享标签页，然后在聊天中输入配对码。
+	The selected MCP server controls the browser. Check its connection in MCP servers.	所选的 MCP 服务器控制浏览器。请在“MCP 服务器”中检查连接。
+	Connects to a browser on this computer. Check its address in advanced browser settings.	连接到此计算机上的浏览器。请在高级浏览器设置中检查地址。
+	Expand assistant	展开助手
+	Dock assistant	停靠助手
+	New tab	新建标签页
+	Close tab	关闭标签页
+	Open in new tab	在新标签页中打开
+	Browser for this chat	此聊天的浏览器

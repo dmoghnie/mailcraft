@@ -333,6 +333,7 @@
 	To: {names}	Aan: {names}
 	Today	Vandaag
 	Tomorrow	Morgen
+	Retry navigation	Navigatie opnieuw proberen
 	Try again	Opnieuw proberen
 	Tue	di
 	Tuesday	dinsdag
@@ -1742,7 +1743,6 @@ nth	fourth	vierde
 nth	last	laatste
 count	occurrences	keer
 	Its pictures from the web aren't shown here. Go back to HTML code without changing it here, and they're kept.	Afbeeldingen van het web worden hier niet getoond. Ga terug naar de HTML-code zonder hier iets te wijzigen en ze blijven bewaard.
-	In the dark theme, messages keep the light page and colours they were written in	In het donkere thema houden berichten de lichte pagina en de kleuren waarin ze geschreven zijn
 	Show messages on a light background	Berichten op een lichte achtergrond tonen
 	Show messages on the dark background	Berichten op de donkere achtergrond tonen
 	Copy picture	Afbeelding kopiëren
@@ -2359,6 +2359,14 @@ count	occurrences	keer
 	Written by {model}	Geschreven door {model}
 	gets a yes from MailCraft's AI to “{question}”	van de AI van MailCraft een ja krijgt op “{question}”
 	Sort by	Sorteren op
+	Last used	Laatst gebruikt
+	Recorded	Vastgelegd
+	Observed callers	Waargenomen aanroepende scripts
+	Observed helpers	Waargenomen hulpscripts
+	Task solved	Taak opgelost
+	Lesson	Geleerde les
+	Last 30 days	Afgelopen 30 dagen
+	Over 30 days ago	Meer dan 30 dagen geleden
 	First name	Voornaam
 	Last name	Achternaam
 	Open a repeating event	Terugkerende afspraak openen
@@ -2957,4 +2965,98 @@ count	occurrences	keer
 	Checking the settings…	Instellingen controleren…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Een server antwoordde niet zoals verwacht. Controleer de instellingen, of ga toch door: MailCraft blijft proberen verbinding te maken.
 	Save anyway	Toch opslaan
-	Allowed HTTPS hosts for scripts (one per line)	Toegestane HTTPS-hosts voor scripts (één per regel)
+	Blocked domains for scripts (one per line)	Geblokkeerde domeinen voor scripts (één per regel)
+	Allow scripts to use the internet	Scripts internettoegang geven
+	Allow scripts to use a local browser	Scripts toestaan een lokale browser te gebruiken
+	Browser debugging endpoint	Adres voor browserfoutopsporing
+	Create an agent session	Agentsessie aanmaken
+	Create an agent conversation	Een agentgesprek aanmaken
+	Send an agent message	Een agentbericht versturen
+	Mark agent messages as read	Agentberichten als gelezen markeren
+	Direct calls: {count}. Last called: {when}	Directe aanroepen: {count}. Laatst aangeroepen: {when}
+	No direct calls recorded	Geen directe aanroepen geregistreerd
+	Change access to the entire group transcript	Toegang tot de volledige groepsgeschiedenis wijzigen
+	Calls from scripts: {count}. Last called: {when}	Aanroepen vanuit scripts: {count}. Laatst aangeroepen: {when}
+	Saved script reviewer	Beoordelaar voor opgeslagen scripts
+	Install reviewer	Beoordelaar installeren
+	Agent sessions	Agentsessies
+	Alternate browser	Alternatieve browser
+	Latest request: {used} input tokens · {reserved} reserved for output · {window} context window	Laatste aanvraag: {used} invoertokens · {reserved} gereserveerd voor uitvoer · {window} contextvenster
+	Earlier turns summarized: {n}	Eerdere beurten samengevat: {n}
+	Request exceeds the model context window	De aanvraag overschrijdt het contextvenster van het model
+	Latest input: {used} / {capacity} tokens	Laatste invoer: {used} / {capacity} invoertokens
+	Context nearly full	Context bijna vol
+	Mail can't be sent	E-mail kan niet worden verzonden
+	Microsoft won't take mail to send from this account over SMTP: its organisation has turned that off	Microsoft neemt geen e-mail aan om via SMTP vanaf dit account te verzenden: de organisatie heeft dat uitgeschakeld
+	Microsoft Graph sends mail without SMTP, and brings the account's calendar and contacts too. The account starts again through it: its mail comes down from the server, and what's waiting in the Outbox is sent through it.	Microsoft Graph verzendt e-mail zonder SMTP en brengt ook de agenda en contactpersonen van het account mee. Het account begint er opnieuw mee: de e-mail wordt van de server gedownload en wat in het Postvak UIT wacht, wordt erlangs verzonden.
+	Back to chat	Terug naar chat
+	Browser	Browser
+	Group chat	Groepschat
+	Direct chat	Privéchat
+	Activity history	Activiteitengeschiedenis
+	Keeps the latest {count} records	Bewaart de laatste {count} vermeldingen
+	Provider context limit	Contextlimiet van de aanbieder
+	Estimated input: {n} · remaining: {remaining}	Geschatte invoer: {n} · resterend: {remaining}
+	Tool results shortened: {n}	Ingekorte hulpmiddelresultaten: {n}
+	Output truncated	Uitvoer afgekapt
+	{used} input tokens · {reserved} reserved for output · {window} context window	{used} invoertokens · {reserved} gereserveerd voor uitvoer · {window} contextvenster
+	Save as Search Folder…	Opslaan als zoekmap…
+	In the dark theme, messages you read and write stay on a light page, in their own colours	In het donkere thema blijven berichten die u leest en schrijft op een lichte pagina, in hun eigen kleuren
+	Chat	Chat
+	Agent storage	Opslag van agents
+	Run scratch	Werkgegevens van de uitvoering
+	Agent scratch	Werkgegevens van de agent
+	Scratch limits for all runs and agents (bytes)	Limieten voor werkgegevens van alle uitvoeringen en agents (bytes)
+	Select an agent run to see its storage usage.	Selecteer een uitvoering om het opslaggebruik te zien.
+	Backups include agent runs, working data, limits, conversations and vector memories.	Back-ups bevatten uitvoeringen, werkgegevens, limieten, gesprekken en vectorgeheugens.
+	Restore this backup and replace the current agent data?	Deze back-up herstellen en de huidige agentgegevens vervangen?
+	Library	Bibliotheek
+	Uses the current account, model and script permissions	Gebruikt de huidige machtigingen voor accounts, modellen en scripts
+	Approve and turn on	Goedkeuren en inschakelen
+	Restore revision	Revisie herstellen
+	May propose changes	Mag wijzigingen voorstellen
+	Read only	Alleen-lezen
+	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	De agentopslag kan niet worden geopend. Controleer de vrije ruimte en de mapmachtigingen en start MailCraft opnieuw.
+	Edit subject	Onderwerp bewerken
+	Remind me of attachments I mention	Herinner me aan bijlagen die ik noem
+	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	Een bericht dat iets bijgevoegds noemt, zoals “zie bijlage”, vraagt het eerst als er niets is bijgevoegd.
+	The message says “{word}”, but nothing is attached.	Het bericht zegt “{word}”, maar er is niets bijgevoegd.
+	“{name}” is still open: save or close it first.	“{name}” is nog open: sla het eerst op of sluit het.
+	Finish or close the dialog open in the main window first.	Rond eerst het dialoogvenster af dat in het hoofdvenster openstaat, of sluit het.
+	Finish or close the dialog open in the window of the message you're writing first.	Rond eerst het dialoogvenster af dat openstaat in het venster van het bericht dat u schrijft, of sluit het.
+	It was deleted since you opened it. Copy what you need, then close it.	Het is verwijderd sinds u het opende. Kopieer wat u nodig hebt en sluit het daarna.
+	It was changed since you opened it. Save again to keep what's here instead.	Het is gewijzigd sinds u het opende. Sla opnieuw op om te houden wat hier staat.
+	Forward to	Doorsturen naar
+	Add to the subject	Aan het onderwerp toevoegen
+	Each message is forwarded to them, then the rest is done.	Elk bericht wordt naar hen doorgestuurd, daarna wordt de rest gedaan.
+	Show beside chat	Naast de chat weergeven
+	View browser	Browser bekijken
+	Take control	Bediening overnemen
+	Resume script	Script hervatten
+	Waiting for the browser action to finish.	Wachten tot de browseractie is voltooid.
+	MCP tools · {name}	MCP-hulpmiddelen · {name}
+	Person	Persoon
+	Created by	Gemaakt door
+	Quote selection	Selectie citeren
+	Drag to select text, or focus the page and press Shift with Left or Right.	Sleep om tekst te selecteren, of focus de pagina en druk op Shift met de pijl naar links of rechts.
+	Expand/collapse defaults	Standaard uitvouwen/samenvouwen
+	As last left	Zoals laatst achtergelaten
+	All expanded	Alle uitgevouwen
+	All collapsed	Alle samengevouwen
+	Show fewer	Minder weergeven
+	The script is waiting for you to finish on this page.	Het script wacht tot u klaar bent op deze pagina.
+	Chrome tab	Chrome-tabblad
+	Disconnect tab	Tabblad loskoppelen
+	Pairing code from the MailCraft extension	Koppelcode uit de MailCraft-extensie
+	Default browser	Standaardbrowser
+	Advanced browser settings	Geavanceerde browserinstellingen
+	Opens in the Browser view of each chat.	Opent in de browserweergave van elk gesprek.
+	Share a tab from the MailCraft extension in Chrome, then enter its code in the chat.	Deel een tabblad via de MailCraft-extensie in Chrome en voer de code in het gesprek in.
+	The selected MCP server controls the browser. Check its connection in MCP servers.	De geselecteerde MCP-server bestuurt de browser. Controleer de verbinding onder MCP-servers.
+	Connects to a browser on this computer. Check its address in advanced browser settings.	Maakt verbinding met een browser op deze computer. Controleer het adres in de geavanceerde browserinstellingen.
+	Expand assistant	Assistent vergroten
+	Dock assistant	Assistent vastzetten
+	New tab	Nieuw tabblad
+	Close tab	Tabblad sluiten
+	Open in new tab	Openen in nieuw tabblad
+	Browser for this chat	Browser voor dit gesprek

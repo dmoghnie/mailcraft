@@ -333,6 +333,7 @@
 	To: {names}	Kime: {names}
 	Today	Bugün
 	Tomorrow	Yarın
+	Retry navigation	Gezinmeyi yeniden dene
 	Try again	Yeniden dene
 	Tue	Sal
 	Tuesday	Salı
@@ -1747,7 +1748,6 @@ nth	fourth	dördüncü
 nth	last	son
 count	occurrences	kez
 	Its pictures from the web aren't shown here. Go back to HTML code without changing it here, and they're kept.	Web'deki resimleri burada gösterilmez. Burada değiştirmeden HTML koduna dönerseniz korunurlar.
-	In the dark theme, messages keep the light page and colours they were written in	Koyu temada iletiler, yazıldıkları açık sayfayı ve renkleri korur
 	Show messages on a light background	İletileri açık arka planda göster
 	Show messages on the dark background	İletileri koyu arka planda göster
 	Copy picture	Resmi kopyala
@@ -2364,6 +2364,14 @@ count	occurrences	kez
 	Written by {model}	Yazan: {model}
 	gets a yes from MailCraft's AI to “{question}”	MailCraft'ın yapay zekâsı “{question}” sorusuna evet diyor
 	Sort by	Sıralama ölçütü
+	Last used	Son kullanım
+	Recorded	Kaydedildi
+	Observed callers	Gözlemlenen çağıran betikler
+	Observed helpers	Gözlemlenen yardımcı betikler
+	Task solved	Görev çözüldü
+	Lesson	Çıkarılan ders
+	Last 30 days	Son 30 gün
+	Over 30 days ago	30 günden daha önce
 	First name	Ad
 	Last name	Soyadı
 	Open a repeating event	Yinelenen etkinliği aç
@@ -2962,4 +2970,98 @@ count	occurrences	kez
 	Checking the settings…	Ayarlar denetleniyor…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Bir sunucu beklendiği gibi yanıt vermedi. Ayarları denetleyin ya da yine de devam edin: MailCraft bağlanmayı denemeyi sürdürür.
 	Save anyway	Yine de kaydet
-	Allowed HTTPS hosts for scripts (one per line)	Betiklerin erişebileceği HTTPS sunucuları (her satıra bir tane)
+	Blocked domains for scripts (one per line)	Betikler için engellenen alan adları (her satıra bir tane)
+	Allow scripts to use the internet	Betiklerin internete erişmesine izin ver
+	Allow scripts to use a local browser	Betiklerin yerel bir tarayıcı kullanmasına izin ver
+	Browser debugging endpoint	Tarayıcı hata ayıklama adresi
+	Create an agent session	Aracı oturumu oluştur
+	Create an agent conversation	Aracı görüşmesi oluştur
+	Send an agent message	Aracı mesajı gönder
+	Mark agent messages as read	Aracı mesajlarını okundu olarak işaretle
+	Direct calls: {count}. Last called: {when}	Doğrudan çağrı sayısı: {count}. Son çağrı: {when}
+	No direct calls recorded	Kaydedilmiş doğrudan çağrı yok
+	Change access to the entire group transcript	Grubun tüm konuşma geçmişine erişimi değiştir
+	Calls from scripts: {count}. Last called: {when}	Betiklerden çağrılar: {count}. Son çağrı: {when}
+	Saved script reviewer	Kayıtlı betik değerlendirme aracı
+	Install reviewer	Değerlendirme aracını yükle
+	Agent sessions	Aracı oturumları
+	Alternate browser	Alternatif tarayıcı
+	Latest request: {used} input tokens · {reserved} reserved for output · {window} context window	Son istek: {used} girdi belirteci · {reserved} çıktı için ayrılmış · {window} bağlam penceresi
+	Earlier turns summarized: {n}	Özetlenen önceki konuşma turları: {n}
+	Request exceeds the model context window	İstek modelin bağlam penceresini aşıyor
+	Latest input: {used} / {capacity} tokens	Son girdi: {used} / {capacity} girdi belirteci
+	Context nearly full	Bağlam dolmak üzere
+	Mail can't be sent	Posta gönderilemiyor
+	Microsoft won't take mail to send from this account over SMTP: its organisation has turned that off	Microsoft bu hesaptan SMTP üzerinden gönderilecek postayı kabul etmiyor: kuruluşu bunu kapattı
+	Microsoft Graph sends mail without SMTP, and brings the account's calendar and contacts too. The account starts again through it: its mail comes down from the server, and what's waiting in the Outbox is sent through it.	Microsoft Graph postayı SMTP olmadan gönderir ve hesabın takvimini ve kişilerini de getirir. Hesap onun üzerinden yeniden başlar: postası sunucudan indirilir ve Giden Kutusu'nda bekleyenler onun üzerinden gönderilir.
+	Back to chat	Sohbete dön
+	Browser	Tarayıcı
+	Group chat	Grup sohbeti
+	Direct chat	Doğrudan sohbet
+	Activity history	Etkinlik geçmişi
+	Keeps the latest {count} records	Son {count} kaydı saklar
+	Provider context limit	Sağlayıcının bağlam sınırı
+	Estimated input: {n} · remaining: {remaining}	Tahmini girdi: {n} · kalan: {remaining}
+	Tool results shortened: {n}	Kısaltılan araç sonuçları: {n}
+	Output truncated	Çıktı kesildi
+	{used} input tokens · {reserved} reserved for output · {window} context window	{used} girdi belirteci · {reserved} çıktı için ayrılmış · {window} bağlam penceresi
+	Save as Search Folder…	Arama Klasörü olarak kaydet…
+	In the dark theme, messages you read and write stay on a light page, in their own colours	Koyu temada okuduğunuz ve yazdığınız iletiler kendi renkleriyle açık bir sayfada kalır
+	Chat	Sohbet
+	Agent storage	Aracı depolama alanı
+	Run scratch	Çalıştırmanın çalışma verileri
+	Agent scratch	Aracının çalışma verileri
+	Scratch limits for all runs and agents (bytes)	Tüm çalıştırmalar ve aracılar için çalışma verisi sınırları (bayt)
+	Select an agent run to see its storage usage.	Depolama kullanımını görmek için bir aracı çalıştırması seçin.
+	Backups include agent runs, working data, limits, conversations and vector memories.	Yedekler çalıştırmaları, çalışma verilerini, sınırları, görüşmeleri ve vektör belleklerini içerir.
+	Restore this backup and replace the current agent data?	Bu yedek geri yüklenip mevcut aracı verileri değiştirilsin mi?
+	Library	Kitaplık
+	Uses the current account, model and script permissions	Geçerli hesap, model ve betik izinlerini kullanır
+	Approve and turn on	Onayla ve aç
+	Restore revision	Sürümü geri yükle
+	May propose changes	Değişiklik önerebilir
+	Read only	Salt okunur
+	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	Aracı depolama alanı açılamadı. Boş alanı ve klasör izinlerini kontrol edip MailCraft’ı yeniden başlatın.
+	Edit subject	Konuyu düzenle
+	Remind me of attachments I mention	Bahsettiğim ekleri hatırlat
+	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	“Ekte bulabilirsiniz” gibi bir ekten söz eden ileti, hiçbir şey eklenmemişse gönderilmeden önce sorar.
+	The message says “{word}”, but nothing is attached.	İletide “{word}” yazıyor, ancak hiçbir şey eklenmemiş.
+	“{name}” is still open: save or close it first.	“{name}” hâlâ açık: önce kaydedin ya da kapatın.
+	Finish or close the dialog open in the main window first.	Önce ana pencerede açık olan iletişim kutusunu tamamlayın veya kapatın.
+	Finish or close the dialog open in the window of the message you're writing first.	Önce yazmakta olduğunuz iletinin penceresinde açık olan iletişim kutusunu tamamlayın veya kapatın.
+	It was deleted since you opened it. Copy what you need, then close it.	Siz açtıktan sonra silindi. Gerekenleri kopyalayın, sonra kapatın.
+	It was changed since you opened it. Save again to keep what's here instead.	Siz açtıktan sonra değiştirildi. Buradakini korumak için yeniden kaydedin.
+	Forward to	İlet
+	Add to the subject	Konuya ekle
+	Each message is forwarded to them, then the rest is done.	Her ileti onlara iletilir, ardından geri kalanı yapılır.
+	Show beside chat	Sohbetin yanında göster
+	View browser	Tarayıcıyı görüntüle
+	Take control	Denetimi devral
+	Resume script	Betiği sürdür
+	Waiting for the browser action to finish.	Tarayıcı işleminin bitmesi bekleniyor.
+	MCP tools · {name}	MCP araçları · {name}
+	Person	Kişi
+	Created by	Oluşturan
+	Quote selection	Seçimi alıntıla
+	Drag to select text, or focus the page and press Shift with Left or Right.	Metni seçmek için sürükleyin veya sayfaya odaklanıp Shift ile sol ya da sağ ok tuşuna basın.
+	Expand/collapse defaults	Genişletme/daraltma varsayılanları
+	As last left	Son bırakıldığı gibi
+	All expanded	Tümü genişletilmiş
+	All collapsed	Tümü daraltılmış
+	Show fewer	Daha az göster
+	The script is waiting for you to finish on this page.	Betik bu sayfadaki işleminizi bitirmenizi bekliyor.
+	Chrome tab	Chrome sekmesi
+	Disconnect tab	Sekmenin bağlantısını kes
+	Pairing code from the MailCraft extension	MailCraft uzantısındaki eşleştirme kodu
+	Default browser	Varsayılan tarayıcı
+	Advanced browser settings	Gelişmiş tarayıcı ayarları
+	Opens in the Browser view of each chat.	Her sohbetin Tarayıcı görünümünde açılır.
+	Share a tab from the MailCraft extension in Chrome, then enter its code in the chat.	Chrome’daki MailCraft uzantısından bir sekme paylaşın ve kodunu sohbete girin.
+	The selected MCP server controls the browser. Check its connection in MCP servers.	Seçili MCP sunucusu tarayıcıyı denetler. MCP sunucuları bölümünde bağlantısını kontrol edin.
+	Connects to a browser on this computer. Check its address in advanced browser settings.	Bu bilgisayardaki bir tarayıcıya bağlanır. Gelişmiş tarayıcı ayarlarında adresini kontrol edin.
+	Expand assistant	Asistanı genişlet
+	Dock assistant	Asistanı kenara sabitle
+	New tab	Yeni sekme
+	Close tab	Sekmeyi kapat
+	Open in new tab	Yeni sekmede aç
+	Browser for this chat	Bu sohbetin tarayıcısı

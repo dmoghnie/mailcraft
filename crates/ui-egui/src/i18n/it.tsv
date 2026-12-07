@@ -333,6 +333,7 @@
 	To: {names}	A: {names}
 	Today	Oggi
 	Tomorrow	Domani
+	Retry navigation	Riprova la navigazione
 	Try again	Riprova
 	Tue	mar
 	Tuesday	martedì
@@ -1746,7 +1747,6 @@ nth	fourth	quarto
 nth	last	ultimo
 count	occurrences	ripetizioni
 	Its pictures from the web aren't shown here. Go back to HTML code without changing it here, and they're kept.	Le sue immagini dal web non sono mostrate qui. Torna al codice HTML senza modificarla qui e restano.
-	In the dark theme, messages keep the light page and colours they were written in	Con il tema scuro, i messaggi mantengono la pagina chiara e i colori con cui sono stati scritti
 	Show messages on a light background	Mostra i messaggi su sfondo chiaro
 	Show messages on the dark background	Mostra i messaggi su sfondo scuro
 	Copy picture	Copia immagine
@@ -2363,6 +2363,14 @@ count	occurrences	ripetizioni
 	Written by {model}	Scritta da {model}
 	gets a yes from MailCraft's AI to “{question}”	riceve un sì dall'IA di MailCraft a «{question}»
 	Sort by	Ordina per
+	Last used	Ultimo utilizzo
+	Recorded	Registrato
+	Observed callers	Script chiamanti osservati
+	Observed helpers	Script ausiliari osservati
+	Task solved	Attività risolta
+	Lesson	Lezione appresa
+	Last 30 days	Ultimi 30 giorni
+	Over 30 days ago	Più di 30 giorni fa
 	First name	Nome
 	Last name	Cognome
 	Open a repeating event	Apri un evento ricorrente
@@ -2961,4 +2969,98 @@ count	occurrences	ripetizioni
 	Checking the settings…	Verifica delle impostazioni…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Un server non ha risposto come previsto. Controlla le impostazioni o continua comunque: MailCraft continua a provare a connettersi.
 	Save anyway	Salva comunque
-	Allowed HTTPS hosts for scripts (one per line)	Host HTTPS consentiti per gli script (uno per riga)
+	Blocked domains for scripts (one per line)	Domini bloccati per gli script (uno per riga)
+	Allow scripts to use the internet	Consenti agli script di accedere a Internet
+	Allow scripts to use a local browser	Consenti agli script di usare un browser locale
+	Browser debugging endpoint	Indirizzo di debug del browser
+	Create an agent session	Crea una sessione agente
+	Create an agent conversation	Crea una conversazione tra agenti
+	Send an agent message	Invia un messaggio agente
+	Mark agent messages as read	Segna i messaggi degli agenti come letti
+	Direct calls: {count}. Last called: {when}	Chiamate dirette: {count}. Ultima chiamata: {when}
+	No direct calls recorded	Nessuna chiamata diretta registrata
+	Change access to the entire group transcript	Modifica l’accesso all’intera cronologia del gruppo
+	Calls from scripts: {count}. Last called: {when}	Chiamate da script: {count}. Ultima chiamata: {when}
+	Saved script reviewer	Revisore degli script salvati
+	Install reviewer	Installa revisore
+	Agent sessions	Sessioni degli agenti
+	Alternate browser	Browser alternativo
+	Latest request: {used} input tokens · {reserved} reserved for output · {window} context window	Ultima richiesta: {used} token di input · {reserved} riservati alla risposta · {window} finestra di contesto
+	Earlier turns summarized: {n}	Turni precedenti riassunti: {n}
+	Request exceeds the model context window	La richiesta supera la finestra di contesto del modello
+	Latest input: {used} / {capacity} tokens	Ultimo input: {used} / {capacity} token di input
+	Context nearly full	Contesto quasi pieno
+	Mail can't be sent	Impossibile inviare la posta
+	Microsoft won't take mail to send from this account over SMTP: its organisation has turned that off	Microsoft non accetta posta da inviare da questo account tramite SMTP: la sua organizzazione l'ha disattivato
+	Microsoft Graph sends mail without SMTP, and brings the account's calendar and contacts too. The account starts again through it: its mail comes down from the server, and what's waiting in the Outbox is sent through it.	Microsoft Graph invia la posta senza SMTP e porta anche il calendario e i contatti dell'account. L'account riparte tramite esso: la sua posta viene scaricata dal server e ciò che attende nella Posta in uscita viene inviato tramite esso.
+	Back to chat	Torna alla chat
+	Browser	Browser
+	Group chat	Chat di gruppo
+	Direct chat	Chat diretta
+	Activity history	Cronologia attività
+	Keeps the latest {count} records	Conserva gli ultimi {count} record
+	Provider context limit	Limite di contesto del fornitore
+	Estimated input: {n} · remaining: {remaining}	Input stimato: {n} · rimanenti: {remaining}
+	Tool results shortened: {n}	Risultati degli strumenti abbreviati: {n}
+	Output truncated	Output troncato
+	{used} input tokens · {reserved} reserved for output · {window} context window	{used} token di input · {reserved} riservati alla risposta · {window} finestra di contesto
+	Save as Search Folder…	Salva come cartella di ricerca…
+	In the dark theme, messages you read and write stay on a light page, in their own colours	Nel tema scuro, i messaggi che leggi e scrivi restano su una pagina chiara, con i loro colori
+	Chat	Chat
+	Agent storage	Archivio degli agenti
+	Run scratch	Dati di lavoro dell’esecuzione
+	Agent scratch	Dati di lavoro dell’agente
+	Scratch limits for all runs and agents (bytes)	Limiti dei dati di lavoro per tutte le esecuzioni e gli agenti (byte)
+	Select an agent run to see its storage usage.	Seleziona un’esecuzione per vedere lo spazio utilizzato.
+	Backups include agent runs, working data, limits, conversations and vector memories.	I backup includono esecuzioni, dati di lavoro, limiti, conversazioni e memorie vettoriali.
+	Restore this backup and replace the current agent data?	Ripristinare questo backup e sostituire i dati attuali degli agenti?
+	Library	Libreria
+	Uses the current account, model and script permissions	Usa le autorizzazioni attuali di account, modelli e script
+	Approve and turn on	Approva e attiva
+	Restore revision	Ripristina revisione
+	May propose changes	Può proporre modifiche
+	Read only	Sola lettura
+	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	Impossibile aprire l’archivio degli agenti. Controlla lo spazio libero e i permessi delle cartelle, quindi riavvia MailCraft.
+	Edit subject	Modifica oggetto
+	Remind me of attachments I mention	Ricordami gli allegati che cito
+	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	Un messaggio che dice di avere qualcosa in allegato, come «vedi allegato», chiede prima di essere inviato senza allegati.
+	The message says “{word}”, but nothing is attached.	Il messaggio dice «{word}», ma non c'è nulla in allegato.
+	“{name}” is still open: save or close it first.	«{name}» è ancora aperto: salvalo o chiudilo prima.
+	Finish or close the dialog open in the main window first.	Completa o chiudi prima la finestra di dialogo aperta nella finestra principale.
+	Finish or close the dialog open in the window of the message you're writing first.	Completa o chiudi prima la finestra di dialogo aperta nella finestra del messaggio che stai scrivendo.
+	It was deleted since you opened it. Copy what you need, then close it.	È stato eliminato da quando l'hai aperto. Copia ciò che ti serve, poi chiudilo.
+	It was changed since you opened it. Save again to keep what's here instead.	È stato modificato da quando l'hai aperto. Salva di nuovo per mantenere ciò che c'è qui.
+	Forward to	Inoltra a
+	Add to the subject	Aggiungi all'oggetto
+	Each message is forwarded to them, then the rest is done.	Ogni messaggio viene inoltrato a loro, poi si fa il resto.
+	Show beside chat	Mostra accanto alla chat
+	View browser	Visualizza browser
+	Take control	Prendi il controllo
+	Resume script	Riprendi script
+	Waiting for the browser action to finish.	In attesa che termini l’azione del browser.
+	MCP tools · {name}	Strumenti MCP · {name}
+	Person	Persona
+	Created by	Creato da
+	Quote selection	Cita selezione
+	Drag to select text, or focus the page and press Shift with Left or Right.	Trascina per selezionare il testo oppure porta lo stato attivo sulla pagina e premi Maiusc con la freccia sinistra o destra.
+	Expand/collapse defaults	Impostazioni predefinite espandi/comprimi
+	As last left	Come lasciati l'ultima volta
+	All expanded	Tutti espansi
+	All collapsed	Tutti compressi
+	Show fewer	Mostra meno
+	The script is waiting for you to finish on this page.	Lo script attende che tu abbia finito su questa pagina.
+	Chrome tab	Scheda Chrome
+	Disconnect tab	Disconnetti scheda
+	Pairing code from the MailCraft extension	Codice di abbinamento dell’estensione MailCraft
+	Default browser	Browser predefinito
+	Advanced browser settings	Impostazioni avanzate del browser
+	Opens in the Browser view of each chat.	Si apre nella vista Browser di ogni chat.
+	Share a tab from the MailCraft extension in Chrome, then enter its code in the chat.	Condividi una scheda dall’estensione MailCraft in Chrome e inserisci il codice nella chat.
+	The selected MCP server controls the browser. Check its connection in MCP servers.	Il server MCP selezionato controlla il browser. Verifica la connessione in Server MCP.
+	Connects to a browser on this computer. Check its address in advanced browser settings.	Si connette a un browser su questo computer. Verifica l’indirizzo nelle impostazioni avanzate del browser.
+	Expand assistant	Espandi assistente
+	Dock assistant	Ancora assistente
+	New tab	Nuova scheda
+	Close tab	Chiudi scheda
+	Open in new tab	Apri in una nuova scheda
+	Browser for this chat	Browser per questa chat

@@ -14,6 +14,8 @@ pub(crate) struct ListFrom {
     arrange: Arrange,
     reverse: bool,
     conversations: bool,
+    /// Whether it has headings, and how they were when its folder opened.
+    groups: (bool, OpenGroups),
     /// Focused or Other, when the list is split: with the four groups, the group, and whether
     /// its senders are stacked.
     focus: Option<(bool, Option<InboxGroup>, bool)>,
@@ -49,6 +51,7 @@ impl Session {
             arrange: self.prefs.arrange,
             reverse: self.prefs.reverse_sort,
             conversations: self.prefs.conversations,
+            groups: (self.prefs.groups, self.prefs.open_groups),
             focus: self.focus_split().then(|| (self.focus_other, self.groups_split().then(|| self.shown_group()), self.digest_shown())),
             contacts: self.contacts_built,
             changes: self.search_state.changes,

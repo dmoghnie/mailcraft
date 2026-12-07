@@ -333,6 +333,7 @@
 	To: {names}	Címzett: {names}
 	Today	Ma
 	Tomorrow	Holnap
+	Retry navigation	Navigáció újrapróbálása
 	Try again	Újrapróbálkozás
 	Tue	K
 	Tuesday	Kedd
@@ -1748,7 +1749,6 @@ nth	fourth	negyedik
 nth	last	utolsó
 count	occurrences	előfordulás
 	Its pictures from the web aren't shown here. Go back to HTML code without changing it here, and they're kept.	A webes képek itt nem jelennek meg. Ha itt nem módosítasz semmit, és visszaváltasz a HTML-kódra, megmaradnak.
-	In the dark theme, messages keep the light page and colours they were written in	Sötét téma esetén az üzenetek megtartják eredeti világos hátterüket és színeiket
 	Show messages on a light background	Üzenetek megjelenítése világos háttéren
 	Show messages on the dark background	Üzenetek megjelenítése sötét háttéren
 	Copy picture	Kép másolása
@@ -2363,6 +2363,14 @@ count	occurrences	előfordulás
 	Written by {model}	Írta: {model}
 	gets a yes from MailCraft's AI to “{question}”	a MailCraft MI igennel felel erre: „{question}”
 	Sort by	Rendezés
+	Last used	Utolsó használat
+	Recorded	Rögzítve
+	Observed callers	Megfigyelt hívó szkriptek
+	Observed helpers	Megfigyelt segédszkriptek
+	Task solved	Feladat megoldva
+	Lesson	Tanulság
+	Last 30 days	Az elmúlt 30 nap
+	Over 30 days ago	Több mint 30 napja
 	First name	Utónév
 	Last name	Vezetéknév
 	Open a repeating event	Ismétlődő esemény megnyitása
@@ -2962,4 +2970,98 @@ count	occurrences	előfordulás
 	Checking the settings…	A beállítások ellenőrzése…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Egy kiszolgáló nem a várt módon válaszolt. Ellenőrizze a beállításokat, vagy folytassa mégis: a MailCraft tovább próbál kapcsolódni.
 	Save anyway	Mentés mégis
-	Allowed HTTPS hosts for scripts (one per line)	A szkriptek számára engedélyezett HTTPS-gépek (soronként egy)
+	Blocked domains for scripts (one per line)	Szkriptek számára tiltott tartományok (soronként egy)
+	Allow scripts to use the internet	Internetelérés engedélyezése a szkripteknek
+	Allow scripts to use a local browser	A parancsfájlok használhatnak helyi böngészőt
+	Browser debugging endpoint	A böngésző hibakeresési végpontja
+	Create an agent session	Ügynökmunkamenet létrehozása
+	Create an agent conversation	Ügynökök közötti beszélgetés létrehozása
+	Send an agent message	Ügynöküzenet küldése
+	Mark agent messages as read	Ügynöküzenetek megjelölése olvasottként
+	Direct calls: {count}. Last called: {when}	Közvetlen hívások: {count}. Utolsó hívás: {when}
+	No direct calls recorded	Nincs rögzített közvetlen hívás
+	Change access to the entire group transcript	A teljes csoportbeszélgetéshez való hozzáférés módosítása
+	Calls from scripts: {count}. Last called: {when}	Hívások szkriptekből: {count}. Utolsó hívás: {when}
+	Saved script reviewer	Mentett szkriptek ellenőrzője
+	Install reviewer	Ellenőrző telepítése
+	Agent sessions	Ügynökmunkamenetek
+	Alternate browser	Másik böngésző
+	Latest request: {used} input tokens · {reserved} reserved for output · {window} context window	Legutóbbi kérés: {used} bemeneti token · {reserved} a kimenetnek fenntartva · {window} kontextusablak
+	Earlier turns summarized: {n}	Összefoglalt korábbi fordulók: {n}
+	Request exceeds the model context window	A kérés meghaladja a modell kontextusablakát
+	Latest input: {used} / {capacity} tokens	Legutóbbi bemenet: {used} / {capacity} bemeneti token
+	Context nearly full	A kontextus majdnem megtelt
+	Mail can't be sent	A levél nem küldhető el
+	Microsoft won't take mail to send from this account over SMTP: its organisation has turned that off	A Microsoft nem fogad el küldendő levelet ebből a fiókból SMTP-n keresztül: a szervezete kikapcsolta ezt
+	Microsoft Graph sends mail without SMTP, and brings the account's calendar and contacts too. The account starts again through it: its mail comes down from the server, and what's waiting in the Outbox is sent through it.	A Microsoft Graph SMTP nélkül küldi a leveleket, és a fiók naptárát és névjegyeit is elhozza. A fiók rajta keresztül indul újra: a levelei letöltődnek a kiszolgálóról, és ami a Kimenő üzenetek mappában vár, rajta keresztül megy el.
+	Back to chat	Vissza a beszélgetéshez
+	Browser	Böngésző
+	Group chat	Csoportos beszélgetés
+	Direct chat	Közvetlen beszélgetés
+	Activity history	Tevékenységelőzmények
+	Keeps the latest {count} records	A legutóbbi {count} bejegyzést őrzi meg
+	Provider context limit	Szolgáltatói kontextuskorlát
+	Estimated input: {n} · remaining: {remaining}	Becsült bemenet: {n} · maradt: {remaining}
+	Tool results shortened: {n}	Rövidített eszközeredmények: {n}
+	Output truncated	Csonkolt kimenet
+	{used} input tokens · {reserved} reserved for output · {window} context window	{used} bemeneti token · {reserved} a kimenetnek fenntartva · {window} kontextusablak
+	Save as Search Folder…	Mentés keresési mappaként…
+	In the dark theme, messages you read and write stay on a light page, in their own colours	A sötét témában az olvasott és írt üzenetek világos lapon maradnak, a saját színeikben
+	Chat	Csevegés
+	Agent storage	Ügynöktárhely
+	Run scratch	A futás munkaadatai
+	Agent scratch	Az ügynök munkaadatai
+	Scratch limits for all runs and agents (bytes)	Az összes futás és ügynök munkaadatkorlátja (bájt)
+	Select an agent run to see its storage usage.	Válasszon ki egy ügynökfutást a tárhelyhasználat megtekintéséhez.
+	Backups include agent runs, working data, limits, conversations and vector memories.	A mentések futásokat, munkaadatokat, korlátokat, beszélgetéseket és vektormemóriákat tartalmaznak.
+	Restore this backup and replace the current agent data?	Visszaállítja ezt a mentést és lecseréli az ügynökök jelenlegi adatait?
+	Library	Könyvtár
+	Uses the current account, model and script permissions	A fiókok, modellek és parancsfájlok jelenlegi engedélyeit használja
+	Approve and turn on	Jóváhagyás és bekapcsolás
+	Restore revision	Változat visszaállítása
+	May propose changes	Módosításokat javasolhat
+	Read only	Csak olvasás
+	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	Az ügynökök tárhelye nem nyitható meg. Ellenőrizze a szabad helyet és a mappák jogosultságait, majd indítsa újra a MailCraftot.
+	Edit subject	Tárgy szerkesztése
+	Remind me of attachments I mention	Emlékeztessen az említett mellékletekre
+	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	Az az üzenet, amely mellékletet említ, például „lásd a mellékletben”, küldés előtt rákérdez, ha nincs semmi csatolva.
+	The message says “{word}”, but nothing is attached.	Az üzenetben ez áll: „{word}”, de nincs semmi csatolva.
+	“{name}” is still open: save or close it first.	A(z) „{name}” még nyitva van: előbb mentse vagy zárja be.
+	Finish or close the dialog open in the main window first.	Előbb fejezze be vagy zárja be a főablakban megnyitott párbeszédpanelt.
+	Finish or close the dialog open in the window of the message you're writing first.	Előbb fejezze be vagy zárja be az éppen írt üzenet ablakában megnyitott párbeszédpanelt.
+	It was deleted since you opened it. Copy what you need, then close it.	Törölték, mióta megnyitotta. Másolja ki, amire szüksége van, majd zárja be.
+	It was changed since you opened it. Save again to keep what's here instead.	Módosították, mióta megnyitotta. Mentse újra, hogy az itteni maradjon meg helyette.
+	Forward to	Továbbítás neki
+	Add to the subject	Hozzáadás a tárgyhoz
+	Each message is forwarded to them, then the rest is done.	Minden üzenetet továbbít nekik, majd elvégzi a többit.
+	Show beside chat	Megjelenítés a csevegés mellett
+	View browser	Böngésző megnyitása
+	Take control	Irányítás átvétele
+	Resume script	Parancsfájl folytatása
+	Waiting for the browser action to finish.	Várakozás a böngészőművelet befejezésére.
+	MCP tools · {name}	MCP-eszközök · {name}
+	Person	Személy
+	Created by	Létrehozta
+	Quote selection	Kijelölés idézése
+	Drag to select text, or focus the page and press Shift with Left or Right.	Húzással jelöljön ki szöveget, vagy fókuszáljon az oldalra, és nyomja meg a Shift és a bal vagy jobb nyíl billentyűt.
+	Expand/collapse defaults	Kibontás/összecsukás alapértelmezése
+	As last left	Ahogy legutóbb maradt
+	All expanded	Mind kibontva
+	All collapsed	Mind összecsukva
+	Show fewer	Kevesebb megjelenítése
+	The script is waiting for you to finish on this page.	A parancsfájl megvárja, amíg végez ezen az oldalon.
+	Chrome tab	Chrome-lap
+	Disconnect tab	Lap leválasztása
+	Pairing code from the MailCraft extension	A MailCraft-bővítmény párosítási kódja
+	Default browser	Alapértelmezett böngésző
+	Advanced browser settings	Speciális böngészőbeállítások
+	Opens in the Browser view of each chat.	Az egyes beszélgetések Böngésző nézetében nyílik meg.
+	Share a tab from the MailCraft extension in Chrome, then enter its code in the chat.	Osszon meg egy lapot a Chrome MailCraft-bővítményével, majd írja be a kódját a beszélgetésbe.
+	The selected MCP server controls the browser. Check its connection in MCP servers.	A kiválasztott MCP-kiszolgáló vezérli a böngészőt. Ellenőrizze a kapcsolatot az MCP-kiszolgálók között.
+	Connects to a browser on this computer. Check its address in advanced browser settings.	Egy ezen a számítógépen futó böngészőhöz kapcsolódik. Ellenőrizze a címét a speciális böngészőbeállításokban.
+	Expand assistant	Asszisztens kibontása
+	Dock assistant	Asszisztens dokkolása
+	New tab	Új lap
+	Close tab	Lap bezárása
+	Open in new tab	Megnyitás új lapon
+	Browser for this chat	A beszélgetés böngészője

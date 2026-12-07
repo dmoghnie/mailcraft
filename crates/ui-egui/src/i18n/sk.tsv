@@ -333,6 +333,7 @@
 	To: {names}	Komu: {names}
 	Today	Dnes
 	Tomorrow	Zajtra
+	Retry navigation	Znova skúsiť prejsť na stránku
 	Try again	Skúsiť znova
 	Tue	ut
 	Tuesday	utorok
@@ -1761,7 +1762,6 @@ nth	fourth	štvrtý
 nth	last	posledný
 count	occurrences	opakovaní
 	Its pictures from the web aren't shown here. Go back to HTML code without changing it here, and they're kept.	Obrázky z webu sa tu nezobrazujú. Ak sa vrátite ku kódu HTML bez zmeny tu, zostanú zachované.
-	In the dark theme, messages keep the light page and colours they were written in	V tmavom motíve si správy zachovajú svetlú stránku a farby, v ktorých boli napísané
 	Show messages on a light background	Zobrazovať správy na svetlom pozadí
 	Show messages on the dark background	Zobrazovať správy na tmavom pozadí
 	Copy picture	Kopírovať obrázok
@@ -2377,6 +2377,14 @@ count	occurrences	opakovaní
 	Written by {model}	Napísal: {model}
 	gets a yes from MailCraft's AI to “{question}”	dostane od AI MailCraftu áno na „{question}“
 	Sort by	Zoradiť podľa
+	Last used	Posledné použitie
+	Recorded	Zaznamenané
+	Observed callers	Pozorované volajúce skripty
+	Observed helpers	Pozorované pomocné skripty
+	Task solved	Úloha vyriešená
+	Lesson	Poučenie
+	Last 30 days	Posledných 30 dní
+	Over 30 days ago	Pred viac ako 30 dňami
 	First name	Krstné meno
 	Last name	Priezvisko
 	Open a repeating event	Otvoriť opakovanú udalosť
@@ -2976,4 +2984,98 @@ count	occurrences	opakovaní
 	Checking the settings…	Kontrolujú sa nastavenia…
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Server neodpovedal podľa očakávania. Skontrolujte nastavenia alebo aj tak pokračujte: MailCraft sa bude ďalej pokúšať pripojiť.
 	Save anyway	Aj tak uložiť
-	Allowed HTTPS hosts for scripts (one per line)	Povolené hostitele HTTPS pre skripty (jeden na riadok)
+	Blocked domains for scripts (one per line)	Domény blokované pre skripty (jedna na riadok)
+	Allow scripts to use the internet	Povoliť skriptom prístup na internet
+	Allow scripts to use a local browser	Povoliť skriptom používať lokálny prehliadač
+	Browser debugging endpoint	Adresa na ladenie prehliadača
+	Create an agent session	Vytvoriť reláciu agenta
+	Create an agent conversation	Vytvoriť konverzáciu agentov
+	Send an agent message	Odoslať správu agenta
+	Mark agent messages as read	Označiť správy agentov ako prečítané
+	Direct calls: {count}. Last called: {when}	Priame volania: {count}. Posledné volanie: {when}
+	No direct calls recorded	Žiadne zaznamenané priame volania
+	Change access to the entire group transcript	Zmeniť prístup k celej histórii skupiny
+	Calls from scripts: {count}. Last called: {when}	Volania zo skriptov: {count}. Posledné volanie: {when}
+	Saved script reviewer	Nástroj na hodnotenie uložených skriptov
+	Install reviewer	Nainštalovať nástroj
+	Agent sessions	Relácie agentov
+	Alternate browser	Alternatívny prehliadač
+	Latest request: {used} input tokens · {reserved} reserved for output · {window} context window	Posledná požiadavka: {used} vstupné tokeny · {reserved} vyhradené pre výstup · {window} kontextové okno
+	Earlier turns summarized: {n}	Zhrnuté predchádzajúce kolá: {n}
+	Request exceeds the model context window	Požiadavka presahuje kontextové okno modelu
+	Latest input: {used} / {capacity} tokens	Posledný vstup: {used} / {capacity} vstupné tokeny
+	Context nearly full	Kontext je takmer plný
+	Mail can't be sent	Poštu nemožno odoslať
+	Microsoft won't take mail to send from this account over SMTP: its organisation has turned that off	Microsoft neprijíma poštu na odoslanie z tohto konta cez SMTP: organizácia to vypla
+	Microsoft Graph sends mail without SMTP, and brings the account's calendar and contacts too. The account starts again through it: its mail comes down from the server, and what's waiting in the Outbox is sent through it.	Microsoft Graph odosiela poštu bez SMTP a prináša aj kalendár a kontakty konta. Konto cez neho začne odznova: pošta sa stiahne zo servera a to, čo čaká v priečinku Pošta na odoslanie, sa cez neho odošle.
+	Back to chat	Späť na čet
+	Browser	Prehliadač
+	Group chat	Skupinový čet
+	Direct chat	Priamy čet
+	Activity history	História aktivity
+	Keeps the latest {count} records	Uchováva posledných {count} záznamov
+	Provider context limit	Limit kontextu poskytovateľa
+	Estimated input: {n} · remaining: {remaining}	Odhad vstupu: {n} · zostáva: {remaining}
+	Tool results shortened: {n}	Skrátené výsledky nástrojov: {n}
+	Output truncated	Výstup bol skrátený
+	{used} input tokens · {reserved} reserved for output · {window} context window	{used} vstupné tokeny · {reserved} vyhradené pre výstup · {window} kontextové okno
+	Save as Search Folder…	Uložiť ako priečinok hľadania…
+	In the dark theme, messages you read and write stay on a light page, in their own colours	V tmavom motíve zostávajú správy, ktoré čítate a píšete, na svetlej stránke vo vlastných farbách
+	Chat	Chat
+	Agent storage	Úložisko agentov
+	Run scratch	Pracovné údaje behu
+	Agent scratch	Pracovné údaje agenta
+	Scratch limits for all runs and agents (bytes)	Limity pracovných údajov všetkých behov a agentov (bajty)
+	Select an agent run to see its storage usage.	Vyberte beh agenta, aby sa zobrazilo využitie úložiska.
+	Backups include agent runs, working data, limits, conversations and vector memories.	Zálohy obsahujú behy, pracovné údaje, limity, konverzácie a vektorové pamäte.
+	Restore this backup and replace the current agent data?	Obnoviť túto zálohu a nahradiť súčasné údaje agentov?
+	Library	Knižnica
+	Uses the current account, model and script permissions	Používa aktuálne povolenia účtov, modelov a skriptov
+	Approve and turn on	Schváliť a zapnúť
+	Restore revision	Obnoviť revíziu
+	May propose changes	Môže navrhovať zmeny
+	Read only	Iba na čítanie
+	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	Úložisko agentov sa nepodarilo otvoriť. Skontrolujte voľné miesto a oprávnenia priečinkov a potom reštartujte MailCraft.
+	Edit subject	Upraviť predmet
+	Remind me of attachments I mention	Pripomínať prílohy, ktoré spomeniem
+	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	Správa, ktorá spomína prílohu, napríklad „pozri prílohu“, sa pred odoslaním opýta, ak nie je nič priložené.
+	The message says “{word}”, but nothing is attached.	Správa hovorí „{word}“, ale nič nie je priložené.
+	“{name}” is still open: save or close it first.	„{name}“ je stále otvorené: najprv ho uložte alebo zatvorte.
+	Finish or close the dialog open in the main window first.	Najprv dokončite alebo zatvorte dialógové okno otvorené v hlavnom okne.
+	Finish or close the dialog open in the window of the message you're writing first.	Najprv dokončite alebo zatvorte dialógové okno otvorené v okne správy, ktorú píšete.
+	It was deleted since you opened it. Copy what you need, then close it.	Odkedy ste to otvorili, bolo to odstránené. Skopírujte si, čo potrebujete, a potom to zatvorte.
+	It was changed since you opened it. Save again to keep what's here instead.	Odkedy ste to otvorili, bolo to zmenené. Uložte znova, aby ostalo to, čo je tu.
+	Forward to	Poslať ďalej komu
+	Add to the subject	Pridať k predmetu
+	Each message is forwarded to them, then the rest is done.	Každá správa sa im pošle ďalej a potom sa vykoná zvyšok.
+	Show beside chat	Zobraziť vedľa chatu
+	View browser	Zobraziť prehliadač
+	Take control	Prevziať ovládanie
+	Resume script	Pokračovať v skripte
+	Waiting for the browser action to finish.	Čaká sa na dokončenie činnosti prehliadača.
+	MCP tools · {name}	Nástroje MCP · {name}
+	Person	Osoba
+	Created by	Vytvoril
+	Quote selection	Citovať výber
+	Drag to select text, or focus the page and press Shift with Left or Right.	Potiahnutím vyberte text alebo presuňte zameranie na stránku a stlačte Shift so šípkou doľava alebo doprava.
+	Expand/collapse defaults	Predvolené rozbalenie/zbalenie
+	As last left	Ako naposledy
+	All expanded	Všetky rozbalené
+	All collapsed	Všetky zbalené
+	Show fewer	Zobraziť menej
+	The script is waiting for you to finish on this page.	Skript čaká, kým dokončíte prácu na tejto stránke.
+	Chrome tab	Karta Chrome
+	Disconnect tab	Odpojiť kartu
+	Pairing code from the MailCraft extension	Párovací kód z rozšírenia MailCraft
+	Default browser	Predvolený prehliadač
+	Advanced browser settings	Rozšírené nastavenia prehliadača
+	Opens in the Browser view of each chat.	Otvorí sa v zobrazení prehliadača v každom čete.
+	Share a tab from the MailCraft extension in Chrome, then enter its code in the chat.	Zdieľajte kartu pomocou rozšírenia MailCraft v Chrome a zadajte jej kód v čete.
+	The selected MCP server controls the browser. Check its connection in MCP servers.	Vybraný server MCP ovláda prehliadač. Skontrolujte pripojenie v časti Servery MCP.
+	Connects to a browser on this computer. Check its address in advanced browser settings.	Pripája sa k prehliadaču na tomto počítači. Skontrolujte jeho adresu v rozšírených nastaveniach prehliadača.
+	Expand assistant	Rozbaliť asistenta
+	Dock assistant	Ukotviť asistenta
+	New tab	Nová karta
+	Close tab	Zavrieť kartu
+	Open in new tab	Otvoriť na novej karte
+	Browser for this chat	Prehliadač pre tento čet

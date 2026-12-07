@@ -50,18 +50,18 @@ pub enum SendCheck {
     /// other (each organisation outside the sender's own counted once, each address at a big mail
     /// service on its own).
     Exposed { count: usize },
-    /// The text the user wrote says a file comes with it, and none does (Outlook's attachment
-    /// reminder).
-    NoAttachment,
+    /// Its text says something is attached (`word`, as
+    /// `mailcraft_model::messages::attachment_words` finds it), but nothing is (issue #406).
+    NoAttachment { word: String },
 }
 
 /// What a reply or forward goes with ([`Session::reply_head`]).
-struct ReplyHead {
-    account: String,
-    from: String,
-    signature: Option<mailcraft_model::Signature>,
-    encrypted: bool,
-    scheme: Option<Scheme>,
+pub(super) struct ReplyHead {
+    pub(super) account: String,
+    pub(super) from: String,
+    pub(super) signature: Option<mailcraft_model::Signature>,
+    pub(super) encrypted: bool,
+    pub(super) scheme: Option<Scheme>,
 }
 
 /// A message being written.
@@ -389,7 +389,7 @@ impl Session {
 
     /// What an answer to message `key` (`parsed`, protected as `security` says) goes with:
     /// the account and address it's from, their signature, and whether it's encrypted, how.
-    fn reply_head(&self, key: &MessageKey, security: Option<&Security>, parsed: &Parsed) -> ReplyHead {
+    pub(super) fn reply_head(&self, key: &MessageKey, security: Option<&Security>, parsed: &Parsed) -> ReplyHead {
         let encrypted = security.is_some_and(|s| matches!(s.lock, Some(Lock::Open { .. }))) && self.can_protect(&key.account);
         // Answered the way it came, when the account can.
         let came_as = security.map(|s| if s.pgp { Scheme::Pgp } else { Scheme::Smime });
@@ -647,10 +647,13 @@ impl Session {
         if people.len() >= EXPOSED_FROM {
             found.push(SendCheck::Exposed { count: people.len() });
         }
-        // A picture put in the text is what "attached" may mean.
-        let own = forgotten::own_text(&c.body, &c.styles);
-        if d.attachments.is_empty() && !own.contains(mime::rich::PICTURE) && forgotten::mentions_attachment(own) {
-            found.push(SendCheck::NoAttachment);
+        // Said in the writer's own text, above the signature and a reply's quote.
+        if self.prefs.attachment_reminder
+            && d.attachments.is_empty()
+            && !c.own_pictures()
+            && let Some(word) = mailcraft_model::messages::attachment_words::says_attached(c.body.get(..c.own_text_end()).unwrap_or(&c.body))
+        {
+            found.push(SendCheck::NoAttachment { word: word.to_string() });
         }
         found
     }
@@ -694,6 +697,15 @@ impl Session {
         if d.subject.is_empty() && !allow_empty_subject {
             return Err(CmdError::Params("the subject is empty (send with {\"allowEmptySubject\": true} to send anyway)".into()));
         }
+        self.send_written(&c, d, checked)
+    }
+
+    /// `c`, written out as `d` (its disclaimer added), sent: held, unless `checked`, when
+    /// [`Session::send_checks`] finds anything.
+    pub(super) fn send_written(&mut self, c: &Compose, mut d: mime::Draft, checked: bool) -> CmdResult {
+        if sending::no_recipient(&d) {
+            return Err(CmdError::Params("add at least one recipient".into()));
+        }
         // Where the photos were taken stays with the sender (the draft keeps them as attached).
         if !self.prefs.keep_photo_location {
             for a in &mut d.attachments {
@@ -703,7 +715,7 @@ impl Session {
             }
         }
         if !checked {
-            let found = self.send_checks(&c, &d);
+            let found = self.send_checks(c, &d);
             if !found.is_empty() {
                 return Ok(serde_json::json!({ "check": found }));
             }
@@ -712,16 +724,16 @@ impl Session {
         if c.sign || c.encrypt {
             d.seven_bit = true;
         }
-        let (raw, from) = self.compose_bytes(&c, &d)?;
+        let (raw, from) = self.compose_bytes(c, &d)?;
         // The account's OpenPGP key goes along, for answers to be encrypted (Autocrypt).
         let raw = self.with_autocrypt(&c.account, raw);
         let recipients = d.recipients();
-        if let Some(job) = self.protect_job(&c, &raw, &recipients, &from)? {
+        if let Some(job) = self.protect_job(c, &raw, &recipients, &from)? {
             self.jobs.push(job);
             self.mark_sending(c.id);
             return Ok(serde_json::json!({ "protecting": c.id }));
         }
-        self.deliver(&c, raw, from, recipients)
+        self.deliver(c, raw, from, recipients)
     }
 
     fn mark_sending(&mut self, id: u64) {

@@ -12,19 +12,33 @@ use crate::*;
 /// the audit's shots had (`d00` to `d53`).
 pub fn dialog(a: &mut MailApp, i: usize) -> Option<Dialog> {
     let all = all(a);
-    match i.checked_sub(all.len()) {
-        Some(k) => checked(a, k),
-        None => all.into_iter().nth(i).flatten(),
+    let Some(k) = i.checked_sub(all.len()) else { return all.into_iter().nth(i).flatten() };
+    match k.checked_sub(CHECKED) {
+        Some(j) => later().into_iter().nth(j),
+        None => checked(a, k),
     }
 }
 
 /// How many there are.
 pub fn count(a: &mut MailApp) -> usize {
-    all(a).len() + CHECKED
+    all(a).len() + CHECKED + later().len()
+}
+
+/// Those added after the checked ones, so the numbers before them stay.
+fn later() -> Vec<Dialog> {
+    vec![
+        // Sending over SMTP turned off by the organisation (issue #403).
+        Dialog::MailboxClosed {
+            account: "sample".into(),
+            email: "riley@studio.example".into(),
+            error: mailcraft_engine::model::MICROSOFT_SMTP_CLOSED.into(),
+            sending: true,
+        },
+    ]
 }
 
 /// How many [`checked`] has: the last on the list.
-const CHECKED: usize = 3;
+const CHECKED: usize = 4;
 
 /// Add account as its settings were checked, after the rest: the session keeps only its latest
 /// check, so each is made as it's asked for. A server that didn't answer (added anyway, if
@@ -64,9 +78,36 @@ fn checked(a: &mut MailApp, k: usize) -> Option<Dialog> {
             };
             failed(CheckedAt::Certificate, &shown.refusal(), Some(Box::new(shown)))
         }
+        // Made out to other names, and the mail service's own servers found (issue #402).
+        3 => {
+            let shown = mailcraft_engine::model::UntrustedCertificate {
+                host: "mail.studio.example".into(),
+                fingerprint: "0a1b2c3d".repeat(8),
+                remote: true,
+                subject: "*.mailhost.example".into(),
+                issuer: "Lantern Public CA".into(),
+                names: vec!["*.mailhost.example".into(), "mailhost.example".into()],
+                not_before: 1_700_000_000,
+                not_after: 1_900_000_000,
+                other_names: true,
+            };
+            failed(CheckedAt::Certificate, &shown.refusal(), Some(Box::new(shown)))
+        }
         _ => return Some(d),
     };
     a.session.apply(Event::AccountChecked { check, incoming, outgoing: Checked::Ok });
+    // The mail service's servers, as if found: never looked for on the network.
+    for job in a.session.take_jobs() {
+        match job {
+            Job::FindProviderServers { account, host, .. } => {
+                use mailcraft_engine::model::{Security, ServerConfig};
+                let server = |host: &str, port| Some(ServerConfig { host: host.into(), port, security: Security::Tls });
+                let (imap, smtp) = (server("imap.mailhost.example", 993), server("smtp.mailhost.example", 465));
+                a.session.apply(Event::ProviderServers { account, host, imap, pop: None, smtp });
+            }
+            job => a.session.push_job(job),
+        }
+    }
     Some(d)
 }
 
@@ -92,6 +133,7 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         Some(Dialog::SendCheck(vec![
             mailcraft_engine::SendCheck::Lookalike { address: "orders@printsh0p.example".into(), like: "printshop.example".into() },
             mailcraft_engine::SendCheck::Exposed { count: 12 },
+            mailcraft_engine::SendCheck::NoAttachment { word: "attached".into() },
         ])),
         Some(Dialog::CheckNames(Box::new(crate::dialogs::CheckNamesForm {
             asks: vec![crate::dialogs::NameChoice {
@@ -178,6 +220,7 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
             account: "sample".into(),
             email: "zoe@hotmail.com".into(),
             error: format!("{}. Turn on IMAP on Outlook.com.", mailcraft_engine::model::MICROSOFT_IMAP_CLOSED),
+            sending: false,
         }),
         Some(Dialog::TrustCertificate {
             account: "sample".into(),
@@ -302,7 +345,12 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         Some(Dialog::names_for(crate::dialogs::NamesFor::Calendars, "")),
         Some(Dialog::NewTaskList { name: "Errands".into(), error: None }),
         Some(Dialog::SearchFolder(Box::new(crate::dialogs::SearchFolderForm::new()))),
-        Some(Dialog::QuickStep(Box::new(crate::dialogs::QuickStepForm::new(&a.session)))),
+        Some(Dialog::QuickStep(Box::new(crate::dialogs::QuickStepForm {
+            name: "To the tracker".into(),
+            forward_to: "jobs@studio.example".into(),
+            add_to_subject: "[job]".into(),
+            ..crate::dialogs::QuickStepForm::new(&a.session)
+        }))),
         key.map(|key| Dialog::PicturePreview { key, index: 0, name: "colour-key.png".into() }),
         Some(Dialog::copy_to()),
         Some(Dialog::Templates(Box::new(crate::dialogs::TemplatesForm::new(

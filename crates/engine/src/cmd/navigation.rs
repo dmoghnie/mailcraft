@@ -164,6 +164,10 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             .params(r#"{"heading": string (as the list shows it: "Today", a sender's name…), "folded"?: bool (default: the other way)}"#),
         CommandSpec::new("list.collapseAll", "Collapse all groups", "Message list (a heading)", |s, _| s.fold_all(true)),
         CommandSpec::new("list.expandAll", "Expand all groups", "Message list (a heading)", |s, _| s.fold_all(false)),
+        // The heading the focus is on or under, as Outlook's Left and Right (the other way round
+        // in a right-to-left window, which swaps the keys).
+        CommandSpec::new("list.foldFocused", "Collapse this group", "Message list", |s, _| s.fold_focused(true)).leaves_body().key("Left"),
+        CommandSpec::new("list.showFocused", "Expand this group", "Message list", |s, _| s.fold_focused(false)).leaves_body().key("Right"),
         CommandSpec::new("list.selectRange", "Select to here", "Message list (Shift+click)", |s, v| {
             let k = key_param(s, v)?;
             s.select_range(&k, p::bool(v, "add").unwrap_or(false))
@@ -278,15 +282,24 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         // Home › Quick Steps
         CommandSpec::new("quickStep.list", "Quick Steps", "Home › Quick Steps", |s, _| Ok(json!(s.prefs.quick_steps))),
         CommandSpec::new("quickStep.create", "New Quick Step", "Home › Quick Steps", |s, v| {
-            let actions = quick_actions(v)?.ok_or_else(|| CmdError::Params("`actions` is required".into()))?;
-            s.create_quick_step(p::req_str(v, "name")?, actions)
+            let forward = quick_forward(v)?.flatten();
+            let actions = match quick_actions(v)? {
+                Some(a) => a,
+                None if forward.is_some() => Vec::new(),
+                None => return Err(CmdError::Params("`actions` is required".into())),
+            };
+            s.create_quick_step(p::req_str(v, "name")?, actions, forward)
         })
-        .params(QUICK_STEP_PARAMS),
+        .params(QUICK_STEP_PARAMS)
+        // Mail forwarded to whoever it names: agents are asked each time.
+        .asks_when(forwards),
         CommandSpec::new("quickStep.edit", "Edit Quick Step", "Home › Quick Steps", |s, v| {
             let actions = quick_actions(v)?;
-            s.edit_quick_step(p::req_str(v, "name")?, p::str(v, "newName"), actions)
+            s.edit_quick_step(p::req_str(v, "name")?, p::str(v, "newName"), actions, quick_forward(v)?)
         })
-        .params(r#"{"name": string, "newName"?: string, "actions"?: […] (as quickStep.create)}"#),
+        .params(r#"{"name": string, "newName"?: string, "actions"?: […], "forward"?: {…} | null (as quickStep.create; null: none)}"#)
+        // Mail forwarded to whoever it names: agents are asked each time.
+        .asks_when(forwards),
         CommandSpec::new("quickStep.delete", "Delete Quick Step", "Home › Quick Steps", |s, v| s.delete_quick_step(p::req_str(v, "name")?))
             .params(r#"{"name": string}"#),
         CommandSpec::new("quickStep.run", "Do a Quick Step", "Home › Quick Steps", |s, v| {
@@ -294,7 +307,9 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.run_quick_step(p::str(v, "name"), index)
         })
         .params(r#"{"name"?: string, "index"?: number (from 0)}"#)
-        .on_selection(has_selection),
+        .on_selection(has_selection)
+        // One that forwards sends mail: agents are asked each time.
+        .asks_when(|s, v| s.quick_step_forwards(p::str(v, "name"), p::u64(v, "index").and_then(|i| usize::try_from(i).ok()))),
         quick_step!(1),
         quick_step!(2),
         quick_step!(3),
@@ -414,7 +429,7 @@ pub(super) fn unified(s: &mut Session, v: &Value) -> CmdResult {
     Ok(json!({"messages": s.list.len()}))
 }
 
-pub(super) const QUICK_STEP_PARAMS: &str = r#"{"name": string, "actions": [{"do": "markRead"|"flag"|"pin"} | {"do": "categorize", "value": name} | {"do": "moveTo", "value": folder} | {"do": "moveToRole", "value": "archive"|"trash"|…} | {"do": "delete"}] (a move comes last; one at most)}"#;
+pub(super) const QUICK_STEP_PARAMS: &str = r#"{"name": string, "actions": [{"do": "markRead"|"flag"|"pin"} | {"do": "categorize", "value": name} | {"do": "moveTo", "value": folder} | {"do": "moveToRole", "value": "archive"|"trash"|…} | {"do": "delete"}] (a move comes last; one at most), "forward"?: {"to": addresses, "addToSubject"?: string} (each message forwarded and sent first; actions may then be left out)}"#;
 
 /// A Quick Step's `actions`, when given.
 pub(super) fn quick_actions(v: &Value) -> Result<Option<Vec<mailcraft_model::organize::RuleAction>>, CmdError> {
@@ -437,6 +452,20 @@ pub(crate) fn go_to_message(s: &mut Session, key: &mailcraft_model::MessageKey) 
     }
     s.open_message(key);
     Ok(json!({"key": key.to_id()}))
+}
+
+/// Whether a Quick Step made or changed with `v` forwards mail (`forward` given, not `null`).
+fn forwards(_: &Session, v: &Value) -> bool {
+    v.get("forward").is_some_and(|f| !f.is_null())
+}
+
+/// A Quick Step's `forward`: not given (`None`), taken away (`null`), or what it is.
+pub(super) fn quick_forward(v: &Value) -> Result<Option<Option<crate::session::quick_steps::QuickForward>>, CmdError> {
+    match v.get("forward") {
+        None => Ok(None),
+        Some(Value::Null) => Ok(Some(None)),
+        Some(f) => serde_json::from_value(f.clone()).map(|f| Some(Some(f))).map_err(|e| CmdError::Params(format!("forward: {e}"))),
+    }
 }
 
 /// Everything exchanged with one person, as JSON: each part's first `limit` and its count.

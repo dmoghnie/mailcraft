@@ -115,6 +115,10 @@ apps/mailcraft-mobile/android/build.sh         # Android: the APK (see apps/mail
 - To fuzz the parsers, see [fuzzing](fuzz/README.md).
 - The installer scripts live in [`packaging/`](packaging). The `Release` workflow (`release.yml`) runs them and publishes a release.
 
+## Sponsors
+
+Thanks to [**gipSoft d.o.o.**](https://iplus-framework.com/) for supporting MailCraft's development.
+
 ## License and credits
 
 MailCraft is dual-licensed under MIT OR Apache-2.0.

@@ -332,6 +332,7 @@
 	To: {names}	Către: {names}
 	Today	Astăzi
 	Tomorrow	Mâine
+	Retry navigation	Reîncearcă navigarea
 	Try again	Încearcă din nou
 	Tue	mar
 	Tuesday	marți
@@ -1745,7 +1746,6 @@ nth	fourth	a patra
 nth	last	ultima
 count	occurrences	apariții
 	Its pictures from the web aren't shown here. Go back to HTML code without changing it here, and they're kept.	Imaginile lui de pe web nu sunt afișate aici. Revino la codul HTML fără a-l modifica aici și vor fi păstrate.
-	In the dark theme, messages keep the light page and colours they were written in	În tema întunecată, mesajele păstrează pagina deschisă și culorile în care au fost scrise
 	Show messages on a light background	Afișează mesajele pe fundal deschis
 	Show messages on the dark background	Afișează mesajele pe fundal închis
 	Copy picture	Copiază imaginea
@@ -1964,6 +1964,14 @@ count	occurrences	apariții
 	Put in calendar	Pune în calendar
 	Still reading {n} messages…	Se mai citesc mesaje: {n}…
 	Sort by	Sortează după
+	Last used	Ultima utilizare
+	Recorded	Înregistrată
+	Observed callers	Scripturi apelante observate
+	Observed helpers	Scripturi auxiliare observate
+	Task solved	Sarcină rezolvată
+	Lesson	Lecție
+	Last 30 days	Ultimele 30 de zile
+	Over 30 days ago	Cu peste 30 de zile în urmă
 	First name	Prenume
 	Last name	Nume de familie
 	Open a repeating event	Deschide un eveniment repetitiv
@@ -2964,4 +2972,98 @@ count	occurrences	apariții
 	A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.	Un server nu a răspuns cum era de așteptat. Verificați setările sau continuați oricum: MailCraft încearcă în continuare să se conecteze.
 	Add anyway	Adăugați oricum
 	Save anyway	Salvați oricum
-	Allowed HTTPS hosts for scripts (one per line)	Gazde HTTPS permise pentru scripturi (una pe linie)
+	Blocked domains for scripts (one per line)	Domenii blocate pentru scripturi (unul pe linie)
+	Allow scripts to use the internet	Permite scripturilor să acceseze internetul
+	Allow scripts to use a local browser	Permite scripturilor să utilizeze un browser local
+	Browser debugging endpoint	Adresa de depanare a browserului
+	Create an agent session	Creează o sesiune de agent
+	Create an agent conversation	Creează o conversație între agenți
+	Send an agent message	Trimite un mesaj de agent
+	Mark agent messages as read	Marchează mesajele agenților ca citite
+	Direct calls: {count}. Last called: {when}	Apeluri directe: {count}. Ultimul apel: {when}
+	No direct calls recorded	Niciun apel direct înregistrat
+	Change access to the entire group transcript	Modifică accesul la întregul istoric al grupului
+	Calls from scripts: {count}. Last called: {when}	Apeluri din scripturi: {count}. Ultimul apel: {when}
+	Saved script reviewer	Evaluator de scripturi salvate
+	Install reviewer	Instalează evaluatorul
+	Agent sessions	Sesiuni ale agenților
+	Alternate browser	Browser alternativ
+	Latest request: {used} input tokens · {reserved} reserved for output · {window} context window	Ultima solicitare: {used} tokeni de intrare · {reserved} rezervați pentru ieșire · {window} fereastră de context
+	Earlier turns summarized: {n}	Schimburi anterioare rezumate: {n}
+	Request exceeds the model context window	Solicitarea depășește fereastra de context a modelului
+	Latest input: {used} / {capacity} tokens	Ultima intrare: {used} / {capacity} tokeni de intrare
+	Context nearly full	Context aproape plin
+	Mail can't be sent	E-mailul nu poate fi trimis
+	Microsoft won't take mail to send from this account over SMTP: its organisation has turned that off	Microsoft nu acceptă e-mailuri de trimis din acest cont prin SMTP: organizația a dezactivat acest lucru
+	Microsoft Graph sends mail without SMTP, and brings the account's calendar and contacts too. The account starts again through it: its mail comes down from the server, and what's waiting in the Outbox is sent through it.	Microsoft Graph trimite e-mailuri fără SMTP și aduce și calendarul și contactele contului. Contul pornește din nou prin el: e-mailurile sunt descărcate de pe server, iar ce așteaptă în Outbox este trimis prin el.
+	Back to chat	Înapoi la conversație
+	Browser	Browser
+	Group chat	Conversație de grup
+	Direct chat	Conversație directă
+	Activity history	Istoricul activității
+	Keeps the latest {count} records	Păstrează ultimele {count} înregistrări
+	Provider context limit	Limita de context a furnizorului
+	Estimated input: {n} · remaining: {remaining}	Intrare estimată: {n} · disponibil: {remaining}
+	Tool results shortened: {n}	Rezultate ale instrumentelor scurtate: {n}
+	Output truncated	Ieșire trunchiată
+	{used} input tokens · {reserved} reserved for output · {window} context window	{used} tokeni de intrare · {reserved} rezervați pentru ieșire · {window} fereastră de context
+	Save as Search Folder…	Salvează ca folder de căutare…
+	In the dark theme, messages you read and write stay on a light page, in their own colours	În tema întunecată, mesajele pe care le citiți și le scrieți rămân pe o pagină deschisă, în culorile lor
+	Chat	Conversație
+	Agent storage	Stocarea agenților
+	Run scratch	Date de lucru ale rulării
+	Agent scratch	Date de lucru ale agentului
+	Scratch limits for all runs and agents (bytes)	Limitele datelor de lucru pentru toate rulările și toți agenții (octeți)
+	Select an agent run to see its storage usage.	Selectați o rulare pentru a vedea spațiul utilizat.
+	Backups include agent runs, working data, limits, conversations and vector memories.	Copiile includ rulări, date de lucru, limite, conversații și memorii vectoriale.
+	Restore this backup and replace the current agent data?	Restabiliți această copie și înlocuiți datele actuale ale agenților?
+	Library	Bibliotecă
+	Uses the current account, model and script permissions	Folosește permisiunile actuale pentru conturi, modele și scripturi
+	Approve and turn on	Aprobă și activează
+	Restore revision	Restaurează revizia
+	May propose changes	Poate propune modificări
+	Read only	Doar citire
+	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	Spațiul de stocare al agenților nu a putut fi deschis. Verificați spațiul liber și permisiunile dosarelor, apoi reporniți MailCraft.
+	Edit subject	Editează subiectul
+	Remind me of attachments I mention	Amintește-mi de atașamentele pe care le menționez
+	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	Un mesaj care spune că are ceva atașat, cum ar fi „vezi atașat”, întreabă înainte de a fi trimis fără nimic atașat.
+	The message says “{word}”, but nothing is attached.	Mesajul spune „{word}”, dar nu este nimic atașat.
+	“{name}” is still open: save or close it first.	„{name}” este încă deschis: salvați-l sau închideți-l mai întâi.
+	Finish or close the dialog open in the main window first.	Finalizați sau închideți mai întâi dialogul deschis în fereastra principală.
+	Finish or close the dialog open in the window of the message you're writing first.	Finalizați sau închideți mai întâi dialogul deschis în fereastra mesajului pe care îl scrieți.
+	It was deleted since you opened it. Copy what you need, then close it.	A fost șters de când l-ați deschis. Copiați ce vă trebuie, apoi închideți-l.
+	It was changed since you opened it. Save again to keep what's here instead.	A fost modificat de când l-ați deschis. Salvați din nou pentru a păstra ce este aici.
+	Forward to	Redirecționează către
+	Add to the subject	Adaugă la subiect
+	Each message is forwarded to them, then the rest is done.	Fiecare mesaj le este redirecționat, apoi se face restul.
+	Show beside chat	Afișează lângă conversație
+	View browser	Vezi browserul
+	Take control	Preia controlul
+	Resume script	Reia scriptul
+	Waiting for the browser action to finish.	Se așteaptă finalizarea acțiunii browserului.
+	MCP tools · {name}	Instrumente MCP · {name}
+	Person	Persoană
+	Created by	Creat de
+	Quote selection	Citează selecția
+	Drag to select text, or focus the page and press Shift with Left or Right.	Trageți pentru a selecta text sau focalizați pagina și apăsați Shift cu săgeata la stânga sau la dreapta.
+	Expand/collapse defaults	Setări implicite extindere/restrângere
+	As last left	Așa cum au rămas ultima dată
+	All expanded	Toate extinse
+	All collapsed	Toate restrânse
+	Show fewer	Afișează mai puține
+	The script is waiting for you to finish on this page.	Scriptul așteaptă să terminați pe această pagină.
+	Chrome tab	Filă Chrome
+	Disconnect tab	Deconectează fila
+	Pairing code from the MailCraft extension	Cod de asociere din extensia MailCraft
+	Default browser	Browser implicit
+	Advanced browser settings	Setări avansate ale browserului
+	Opens in the Browser view of each chat.	Se deschide în vizualizarea Browser a fiecărei conversații.
+	Share a tab from the MailCraft extension in Chrome, then enter its code in the chat.	Partajați o filă din extensia MailCraft în Chrome, apoi introduceți codul în conversație.
+	The selected MCP server controls the browser. Check its connection in MCP servers.	Serverul MCP selectat controlează browserul. Verificați conexiunea în Servere MCP.
+	Connects to a browser on this computer. Check its address in advanced browser settings.	Se conectează la un browser de pe acest computer. Verificați adresa în setările avansate ale browserului.
+	Expand assistant	Extinde asistentul
+	Dock assistant	Andochează asistentul
+	New tab	Filă nouă
+	Close tab	Închide fila
+	Open in new tab	Deschide într-o filă nouă
+	Browser for this chat	Browser pentru această conversație
