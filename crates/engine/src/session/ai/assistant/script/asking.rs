@@ -45,6 +45,8 @@ impl Session {
             }
         };
         let run = ToolRun {
+            script_owner: None,
+            script_base: None,
             call: made.id,
             tool: ASK.into(),
             state,

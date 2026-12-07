@@ -21,6 +21,8 @@ const RUNS_A_DAY_MOST: u32 = 24;
 const MESSAGES_MOST: usize = CONTEXT_ITEMS_MOST;
 /// The longest an answer told of is, in characters.
 const TOLD_MOST: usize = 200;
+/// Keep the latest attempt and up to 63 older ones per automation.
+const PREVIOUS_MOST: usize = 63;
 
 /// A run that ended, for the window to tell the person of.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -120,7 +122,13 @@ impl Session {
             })
             .collect();
         for (name, query, account) in on {
-            let theirs: Vec<Summary> = arrived.iter().filter(|m| account.as_ref().is_none_or(|a| *a == m.key.account)).cloned().collect();
+            let Ok(scope) = self.plugin_scope(mailcraft_store::plugins::Resources::Automations, &name) else { continue };
+            let theirs: Vec<Summary> = arrived
+                .iter()
+                .filter(|m| scope.as_ref().is_none_or(|s| s.permits_account(&m.key.account)))
+                .filter(|m| account.as_ref().is_none_or(|a| *a == m.key.account))
+                .cloned()
+                .collect();
             let mut matched = self.arrived_matching(&query, &theirs);
             if matched.is_empty() {
                 continue;
@@ -163,50 +171,96 @@ impl Session {
         let a = self.automation_named(name)?;
         let context: Vec<ContextItem> = arrived.iter().map(|k| ContextItem::Message { id: k.to_id() }).collect();
         let text = said_for(&a, slot.is_some(), !context.is_empty());
-        let chat = self.assistant_new(&a.name, None);
-        self.assistant_chat(&chat)?.started_by_mail = !arrived.is_empty();
-        let sent = self.assistant_send(Some(&chat), &text, &context, None, None, false);
-        // One that couldn't be begun isn't kept: it would be empty.
-        let begun = self.ai.assistant.chats.get(&chat).is_some_and(|c| !c.turns.is_empty());
-        if !begun && let Err(e) = self.assistant_delete(&chat) {
-            log::warn!("an automation's empty chat couldn't be deleted: {e}");
-        }
+        let mut kept_chat = None;
+        let sent = (|| {
+            let scope = self.plugin_scope(mailcraft_store::plugins::Resources::Automations, name)?;
+            let chat = self.assistant_new(&a.name, None);
+            let c = self.assistant_chat(&chat)?;
+            c.plugin_scope = scope;
+            c.started_by_mail = !arrived.is_empty();
+            c.automation_origin = Some(if c.started_by_mail {
+                crate::AutomationOrigin::MailArrival
+            } else if slot.is_some() {
+                crate::AutomationOrigin::Schedule
+            } else {
+                crate::AutomationOrigin::RunNow
+            });
+            let sent = self.assistant_send(Some(&chat), &text, &context, None, None, Default::default());
+            // One that couldn't be begun isn't kept: it would be empty.
+            let begun = self.ai.assistant.chats.get(&chat).is_some_and(|c| !c.turns.is_empty());
+            if begun {
+                kept_chat = Some(chat.clone());
+            } else if let Err(e) = self.assistant_delete(&chat) {
+                log::warn!("an automation's empty chat couldn't be deleted: {e}");
+            }
+            sent.map(|_| chat)
+        })();
         let run = AutomationRun {
             at: self.clock.now,
-            chat: begun.then(|| chat.clone()),
+            chat: kept_chat,
+            scheduled_for: slot,
             error: sent.as_ref().err().map(said),
             messages: context.len(),
             told: false,
         };
-        self.automation_change(name, |a| Automation { last: Some(run.clone()), after: slot.map_or(a.after, |t| a.after.max(t)), ..a.clone() });
-        sent.map(|_| chat)
+        self.automation_change(name, |a| {
+            let mut next = a.clone();
+            if let Some(previous) = next.last.replace(run.clone()) {
+                if !previous.told {
+                    next.pending_reports.push(previous.clone());
+                }
+                next.history.truncate(PREVIOUS_MOST - 1);
+                next.history.insert(0, previous);
+            }
+            next.after = slot.map_or(a.after, |t| a.after.max(t));
+            next
+        });
+        sent
     }
 
     /// The runs that ended since last looked at, told of (once each): one whose chat was
     /// deleted, silently.
     fn automations_told(&mut self) {
-        let open: Vec<(String, Option<String>, Option<String>)> = self
-            .ai
-            .assistant
-            .automations
-            .list()
-            .iter()
-            .filter_map(|a| a.last.as_ref().filter(|r| !r.told).map(|r| (a.name.clone(), r.chat.clone(), r.error.clone())))
-            .collect();
-        for (name, chat, error) in open {
-            let said = match &chat {
-                None => Some(ReportSaid::Failed(error.unwrap_or_default())),
-                Some(id) => match self.run_ended(id) {
-                    Some(said) => said,
-                    None => continue,
-                },
+        if !self.ai.assistant.automations.list().iter().any(|a| !a.pending_reports.is_empty() || a.last.as_ref().is_some_and(|r| !r.told)) {
+            return;
+        }
+        let mut list = self.ai.assistant.automations.list().to_vec();
+        let mut reports = Vec::new();
+        let mut changed = false;
+        for a in &mut list {
+            let name = &a.name;
+            let mut collect = |run: &AutomationRun| {
+                let outcome = match &run.chat {
+                    Some(id) => self.run_ended(id),
+                    None => Some(Some(ReportSaid::Failed(run.error.clone().unwrap_or_default()))),
+                };
+                let Some(outcome) = outcome else { return false };
+                if let Some(said) = outcome {
+                    reports.push(AutomationReport { name: name.clone(), chat: run.chat.clone(), said });
+                }
+                changed = true;
+                true
             };
-            self.automation_change(&name, |a| {
-                let last = a.last.clone().map(|r| AutomationRun { told: true, ..r });
-                Automation { last, ..a.clone() }
+            a.pending_reports.retain(|run| {
+                if !collect(run) {
+                    return true;
+                }
+                if let Some(previous) = a.history.iter_mut().find(|r| **r == *run) {
+                    previous.told = true;
+                }
+                false
             });
-            if let Some(said) = said {
-                self.ai.assistant.automations.ready.push(AutomationReport { name, chat, said });
+            if let Some(last) = &mut a.last
+                && !last.told
+                && collect(last)
+            {
+                last.told = true;
+            }
+        }
+        if changed {
+            match self.automations_put(list) {
+                Ok(()) => self.ai.assistant.automations.ready.extend(reports),
+                Err(e) => log::warn!("automation reports couldn't be kept: {e}"),
             }
         }
     }

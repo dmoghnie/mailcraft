@@ -18,6 +18,8 @@ fn ended(r: &ReplyTrace) -> &'static str {
     match (r.end, r.limit) {
         (TraceEnd::Going, _) => tl!("Still going"),
         (TraceEnd::Answered, _) => tl!("Answered"),
+        (TraceEnd::ProviderContextFull, _) => tl!("Provider context limit"),
+        (TraceEnd::ContextFull, _) => tl!("Request exceeds the model context window"),
         (TraceEnd::Failed, _) => tl!("Failed"),
         (TraceEnd::Stopped, _) => tl!("Stopped"),
         (TraceEnd::Limit, Some(ReplyLimit::Tokens)) => tl!("Stopped: too many tokens"),
@@ -71,7 +73,7 @@ pub(crate) fn draw(ui: &mut Ui, chat: Option<&str>, s: &Session, t: &Tokens) -> 
 /// One reply: when and how it ended, its model, its counts and its tools.
 fn reply(ui: &mut Ui, r: &ReplyTrace, s: &Session, t: &Tokens) {
     let when = crate::i18n::date(&dates::list_time(r.began, &s.clock));
-    let short = matches!(r.end, TraceEnd::Failed | TraceEnd::Limit);
+    let short = matches!(r.end, TraceEnd::Failed | TraceEnd::ContextFull | TraceEnd::ProviderContextFull | TraceEnd::Limit);
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(when).color(t.text));
         ui.label(RichText::new(ended(r)).color(if short { t.danger } else { t.dim }));
@@ -91,6 +93,36 @@ fn reply(ui: &mut Ui, r: &ReplyTrace, s: &Session, t: &Tokens) {
         counts.push(tf!("Cost: {cost}", cost = mailcraft_engine::money_said(c)));
     }
     ui.add(egui::Label::new(RichText::new(counts.join(" · ")).color(t.faint).small()).wrap());
+    for (index, context) in r.previous_requests.iter().chain(r.context.iter()).enumerate() {
+        ui.label(RichText::new(format!("{} · {}", index + 1, context.model)).color(t.dim).small());
+        let used = context.reported_input.map_or_else(|| format!("≈{}", context.estimated_input), |n| n.to_string());
+        let line = tf!(
+            "{used} input tokens · {reserved} reserved for output · {window} context window",
+            used = used,
+            reserved = context.output_reserve,
+            window = context.window
+        );
+        ui.label(RichText::new(line).color(t.dim).small());
+        if let Some(remaining) = context.remaining {
+            ui.label(
+                RichText::new(tf!("Estimated input: {n} · remaining: {remaining}", n = context.estimated_input, remaining = remaining))
+                    .color(t.dim)
+                    .small(),
+            );
+        }
+        if context.shortened_results > 0 {
+            ui.label(tf!("Tool results shortened: {n}", n = context.shortened_results));
+        }
+        if context.provider_context_full {
+            ui.label(tl!("Provider context limit"));
+        }
+        if context.output_cut {
+            ui.label(tl!("Output truncated"));
+        }
+        if context.turns_omitted > 0 {
+            ui.label(RichText::new(tf!("Earlier turns summarized: {n}", n = context.turns_omitted)).color(t.dim).small());
+        }
+    }
     if !r.tools.is_empty() {
         let mut tools: Vec<String> = r.tools.iter().map(|x| format!("{}: {}", x.tool, state_said(x.state))).collect();
         if r.tools_more > 0 {

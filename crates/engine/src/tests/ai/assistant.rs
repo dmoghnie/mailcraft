@@ -480,9 +480,17 @@ fn a_fallback_gets_the_chat_fitted_for_its_own_context() {
     let size = |c: &AiChat| c.turns.iter().map(|t| t.size() / 3 + 1).sum::<usize>();
     let (q, asked) = question(&mut s);
     assert!(size(&asked) > takes, "the big model took it all: {}", size(&asked));
+    let first = s.ai_traces(None)[0].context.clone().unwrap();
     fail(&mut s, q, "network: connection refused");
     let (q, again) = question(&mut s);
     assert!(size(&again) < takes - 512, "fitted for the small one: {}", size(&again));
+    let trace = &s.ai_traces(None)[0];
+    let context = trace.context.as_ref().unwrap();
+    assert_eq!(trace.model, "small");
+    assert_eq!(context.window as usize, takes);
+    assert_eq!(context.output_reserve, 512);
+    assert!(context.estimated_input < first.estimated_input);
+    assert_eq!(context.reported_input, None);
     // Too long for the small one at all: not asked.
     fail(&mut s, q, "network: connection refused");
     let c = send(&mut s, None, &"word ".repeat(9000));

@@ -33,6 +33,7 @@ pub(super) struct Building {
     pub thinking: String,
     pub calls: Vec<Partial>,
     pub cut: bool,
+    pub context_rejected: bool,
     /// The model declined, or the server stopped with an error: its words, [`quoted`].
     pub refused: Option<String>,
     pub input_tokens: Option<u64>,
@@ -57,6 +58,9 @@ impl Building {
 
     /// The answer it built, or why there's none.
     pub(super) fn finish(self) -> Result<AiAnswer> {
+        if self.context_rejected {
+            return Err(NetError::ModelContextFull);
+        }
         if let Some(no) = self.refused {
             return Err(NetError::No(no));
         }

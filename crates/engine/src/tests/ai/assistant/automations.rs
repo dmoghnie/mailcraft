@@ -72,6 +72,7 @@ fn every_morning_at_8_a_digest_of_what_needs_me() {
     let c = r[0].chat.clone().expect("its chat");
     let v = chat(&mut s, &c);
     assert_eq!(v["chat"]["title"], "Morning digest");
+    assert_eq!(v["chat"]["automationOrigin"], "schedule");
     assert_eq!(v["chat"]["runs"][0]["tool"], "find_messages", "what it did is on its chat");
     assert!(told(&mut s).is_empty(), "told once");
     assert_eq!(last_run(&mut s, "Morning digest")["chat"], json!(c));
@@ -129,6 +130,7 @@ fn when_an_invoice_arrives_it_is_filed_and_a_task_added_once_approved() {
     let in_inbox = |s: &mut Session| s.folder_state("sample", "INBOX").messages.iter().any(|m| m.key == invoice);
     assert!(in_inbox(&mut s) && s.tasks("Pay invoice").is_empty(), "nothing changed before it's approved");
     let c = r[0].chat.clone().unwrap();
+    assert_eq!(chat(&mut s, &c)["chat"]["automationOrigin"], "mailArrival");
     s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
     assert!(!in_inbox(&mut s), "filed");
     assert!(s.folder_state("sample", "Archive").messages.iter().any(|m| m.subject == "Invoice 42 for November"), "in Archive");
@@ -206,7 +208,7 @@ fn arriving_mail_cannot_start_http_even_with_an_approved_script_and_host() {
     let mut s = ready("automation-http");
     super::script::scripts_on(&mut s);
     s.run("ai.allow", &json!({"account":"sample", "reach":"any"})).unwrap();
-    s.run("ai.scriptHosts", &json!({"hosts":["api.example"]})).unwrap();
+    s.run("ai.scriptWeb", &json!({"on":true})).unwrap();
     s.run("script.save", &json!({"name":"lookup", "about":"Look up a value", "code":r#"http(#{url:"https://api.example/v1"})"#})).unwrap();
     s.run("automation.save", &json!({"name":"Lookup", "job":"Look up a value", "when":{"kind":"arrives"}})).unwrap();
     arrives(&mut s, 802, "New request");
@@ -223,4 +225,101 @@ fn arriving_mail_cannot_start_http_even_with_an_approved_script_and_host() {
         .unwrap();
     let result = &super::script::results(next)[0];
     assert!(result.error && result.content.contains("arriving mail"), "{}", result.content);
+}
+
+#[test]
+fn overlapping_runs_each_report_their_own_chat_once() {
+    let mut s = ready("automation-overlap");
+    s.run("automation.save", &json!({"name":"Digest","job":"Summarize","when":{"kind":"arrives"}})).unwrap();
+    let mut start = || {
+        let chat = s.run("automation.run", &json!({"name":"Digest"})).unwrap()["chat"].as_str().unwrap().to_owned();
+        let (question, _) = question(&mut s);
+        (chat, question)
+    };
+    let (first, q1) = start();
+    let (second, q2) = start();
+    for (id, q, answer) in [(second, q2, "Second answer"), (first, q1, "First answer")] {
+        calls(&mut s, q, answer, &[]);
+        let reports = told(&mut s);
+        assert_eq!(reports.len(), 1, "missing report for {answer}");
+        assert_eq!(reports[0].chat.as_ref(), Some(&id));
+        assert_eq!(reports[0].said, ReportSaid::Answered(answer.into()));
+    }
+    assert!(told(&mut s).is_empty());
+}
+
+#[test]
+fn overlapping_approval_and_answer_are_reported_after_reopening() {
+    let mut s = ready("automation-overlap-reopen");
+    s.run("automation.save", &json!({"name":"Digest","job":"Review tasks","when":{"kind":"arrives"}})).unwrap();
+    let first = s.run("automation.run", &json!({"name":"Digest"})).unwrap()["chat"].as_str().unwrap().to_owned();
+    let (q1, _) = question(&mut s);
+    let second = s.run("automation.run", &json!({"name":"Digest"})).unwrap()["chat"].as_str().unwrap().to_owned();
+    let (q2, _) = question(&mut s);
+    calls(&mut s, q2, "Review complete", &[]);
+    calls(&mut s, q1, "", &[("add_task", json!({"title":"Review digest"}))]);
+    s.take_jobs();
+    let store = s.store.clone().unwrap();
+    store.flush_docs();
+    let mut reopened = Session::open(Some(store), Clock::new(NOW, 0));
+    let heads = reopened.run("assistant.chats", &json!({})).unwrap();
+    assert!(heads["chats"].as_array().unwrap().iter().all(|h| h["automationOrigin"] == "runNow"));
+    let reports = told(&mut reopened);
+    assert_eq!(reports.len(), 2);
+    assert!(reports.iter().any(|r| r.chat.as_ref() == Some(&first) && r.said == ReportSaid::Proposes(1)));
+    assert!(reports.iter().any(|r| r.chat.as_ref() == Some(&second) && r.said == ReportSaid::Answered("Review complete".into())));
+    let automation = &reopened.run("automation.list", &json!({})).unwrap()["automations"][0];
+    assert_eq!(automation["history"][0]["chat"], first);
+    assert_eq!(automation["history"][0]["told"], true);
+    let mut reopened = Session::open(reopened.store.clone(), Clock::new(NOW, 0));
+    assert!(told(&mut reopened).is_empty());
+}
+
+#[test]
+fn waking_after_midnight_honours_the_scheduled_days_four_hour_boundary() {
+    for (case, late, expected) in [("boundary", 4 * 3600, 1), ("expired", 4 * 3600 + 1, 0)] {
+        let mut s = ready(&format!("automation-midnight-{case}"));
+        let slot = monday_at(&s, 23 * 60 + 30);
+        s.clock.now = slot - 60;
+        s.run("automation.save", &json!({"name":"Late digest","job":"List pending tasks","when":{"kind":"daily","at":"23:30","days":[0]}})).unwrap();
+        s.clock.now = slot + late;
+        s.tick();
+        assert_eq!(questions(&mut s).len(), expected, "{case}");
+        s.tick();
+        assert!(questions(&mut s).is_empty());
+    }
+}
+
+#[test]
+fn scheduled_attempts_without_chats_survive_reports_restart_and_retention() {
+    let mut s = ready("scheduled-no-chat-history");
+    let monday = monday_at(&s, 7 * 60);
+    s.clock.now = monday;
+    s.run("automation.save", &json!({"name":"Morning","job":"Review","when":{"kind":"daily","at":"08:00"}})).unwrap();
+    let store = s.store.clone().unwrap();
+    store.flush_docs();
+    // Reopen without configuring a model. Every scheduled occurrence fails before a chat is kept.
+    let mut s = Session::open(Some(store.clone()), Clock::new(monday, 0));
+    for day in 0..66 {
+        s.clock.now = monday + day * 86_400 + 3660;
+        let reports = told(&mut s);
+        assert_eq!(reports.len(), 1);
+        assert!(reports[0].chat.is_none() && matches!(reports[0].said, ReportSaid::Failed(_)));
+        assert!(told(&mut s).is_empty());
+    }
+    store.flush_docs();
+    let mut reopened = Session::open(Some(store), Clock::new(s.clock.now, 0));
+    assert!(told(&mut reopened).is_empty());
+    let list = reopened.run("automation.list", &json!({})).unwrap();
+    let automation = &list["automations"][0];
+    let latest = monday + 65 * 86_400 + 3600;
+    assert_eq!(automation["last"]["scheduledFor"], latest);
+    let history = automation["history"].as_array().unwrap();
+    assert_eq!(history.len(), 63);
+    for (index, run) in history.iter().enumerate() {
+        let scheduled = latest - (index as i64 + 1) * 86_400;
+        assert_eq!(run["scheduledFor"], scheduled);
+        assert_eq!(run["at"], scheduled + 60);
+        assert!(run["chat"].is_null() && !run["error"].as_str().unwrap().is_empty());
+    }
 }

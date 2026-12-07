@@ -10,6 +10,7 @@ mod ai;
 mod automations;
 mod calendar;
 mod general;
+mod history;
 mod inbox;
 mod mail;
 mod safety;
@@ -64,6 +65,7 @@ fn ai_cards(section: AiSection) -> &'static [Card] {
         AiSection::Automations => {
             &[|s, st, ui, acts| ai::arriving(s, &st.tokens, ui, acts), |s, st, ui, acts| automations::automations(s, &st.tokens, ui, acts)]
         }
+        AiSection::Library => &[|s, st, ui, acts| ai::library(s, &st.tokens, ui, acts)],
         AiSection::Record => &[|s, st, ui, _| ai::record(s, &st.tokens, ui)],
     }
 }
@@ -130,24 +132,44 @@ pub(super) fn options(s: &Session, st: &UiState, ui: &mut Ui, b: &mut Backstage,
     let query = find.trim().to_lowercase();
     ui.data_mut(|d| d.insert_temp(find_id(), query.clone()));
     if query.is_empty() {
-        for card in current {
+        let opened = b.opened_card.take();
+        for (index, card) in current.iter().enumerate() {
+            if let Some((_, query)) = opened.as_ref().filter(|(selected, _)| *selected == index) {
+                ui.data_mut(|d| d.insert_temp(scroll_to_setting_id(), query.clone()));
+            }
             card(s, st, ui, acts);
+            ui.data_mut(|d| d.remove::<String>(scroll_to_setting_id()));
         }
         return;
     }
     // Searching: each card that has a setting found, with only those settings (counted in a pass
     // that draws nothing first).
     let mut any = false;
-    let is_ai = matches!(b.page, Page::Ai(_));
-    let file_cards = Section::ALL.into_iter().filter(|_| !is_ai).flat_map(cards);
-    let assistant_cards = AiSection::ALL.into_iter().filter(|_| is_ai).flat_map(ai_cards);
-    for card in file_cards.chain(assistant_cards) {
-        ui.data_mut(|d| d.insert_temp(found_id(), 0usize));
-        ui.scope_builder(egui::UiBuilder::new().invisible().sizing_pass(), |ui| card(s, st, ui, &mut Vec::new()));
-        if ui.data(|d| d.get_temp::<usize>(found_id())).unwrap_or(0) > 0 {
+    let file_sections = Section::ALL.into_iter().map(|section| (Page::Options, section, section.label(), cards(section)));
+    let assistant_sections = AiSection::ALL.into_iter().map(|section| (Page::Ai(section), b.section, section.label(), ai_cards(section)));
+    let mut opened = None;
+    for (page, section, label, section_cards) in file_sections.chain(assistant_sections) {
+        for (index, card) in section_cards.iter().enumerate() {
+            ui.data_mut(|d| d.insert_temp(found_id(), 0usize));
+            // Measuring a card must not reserve space above the visible results.
+            let mut probe = ui.new_child(egui::UiBuilder::new().invisible().sizing_pass());
+            card(s, st, &mut probe, &mut Vec::new());
+            if ui.data(|d| d.get_temp::<usize>(found_id())).unwrap_or(0) == 0 {
+                continue;
+            }
             any = true;
+            let parent = if page == Page::Options { tl!("Options") } else { tl!("AI settings") };
+            if ui.link(format!("{parent} › {}", tl!(label))).clicked() {
+                opened = Some((page, section, index));
+            }
             card(s, st, ui, acts);
         }
+    }
+    if let Some((page, section, index)) = opened {
+        b.page = page;
+        b.section = section;
+        b.opened_card = Some((index, query.clone()));
+        b.find.clear();
     }
     if !any {
         ui.label(RichText::new(tl!("No setting matches that.")).color(t.dim));
@@ -155,16 +177,35 @@ pub(super) fn options(s: &Session, st: &UiState, ui: &mut Ui, b: &mut Backstage,
     ui.data_mut(|d| d.remove::<String>(find_id()));
 }
 
+fn scroll_to_setting_id() -> egui::Id {
+    egui::Id::unique("options-scroll-to-setting")
+}
+
+/// A card can be reached by the translated heading the person sees, even when it has no rows.
+pub(super) fn match_card_title(ui: &mut Ui, title: &str) {
+    if finding(ui).is_some_and(|query| title.to_lowercase().contains(&query)) {
+        ui.data_mut(|d| *d.get_temp_mut_or_default::<usize>(found_id()) += 1);
+    }
+    if ui.data(|d| d.get_temp::<String>(scroll_to_setting_id())).is_some_and(|query| title.to_lowercase().contains(&query)) {
+        ui.scroll_to_cursor(Some(egui::Align::TOP));
+        ui.data_mut(|d| d.remove::<String>(scroll_to_setting_id()));
+    }
+}
+
 /// One setting of a card, one per row, by its name and the line about it (in the rows Info and
 /// Open & Export draw too).
 fn setting(ui: &mut Ui, t: &Tokens, first: bool, label: &str, about: Option<&str>, control: impl FnOnce(&mut Ui)) {
+    let matches = |q: &str| label.to_lowercase().contains(q) || about.is_some_and(|a| a.to_lowercase().contains(q));
     // While a search is typed: only the settings it finds, by their name or what they do.
     if let Some(q) = finding(ui) {
-        let found = label.to_lowercase().contains(&q) || about.is_some_and(|a| a.to_lowercase().contains(&q));
-        if !found {
+        if !matches(&q) {
             return;
         }
         ui.data_mut(|d| *d.get_temp_mut_or_default::<usize>(found_id()) += 1);
+    }
+    if ui.data(|d| d.get_temp::<String>(scroll_to_setting_id())).is_some_and(|q| matches(&q)) {
+        ui.scroll_to_cursor(Some(egui::Align::TOP));
+        ui.data_mut(|d| d.remove::<String>(scroll_to_setting_id()));
     }
     setting_row(ui, t, first, name(t, label), about.map(|a| note(t, a)), control);
 }

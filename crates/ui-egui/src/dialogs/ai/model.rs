@@ -2,6 +2,7 @@
 //! format it speaks, the model, and its key, which goes to the keychain; what it may use, in
 //! tokens and, where its prices are given, in money.
 
+use crate::menus::Choices as _;
 use mailcraft_engine::model::{AiApi, AiEffort, Secret};
 use mailcraft_engine::{AiProfile, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, ai_url_is_local, money_of_text, money_said};
 
@@ -252,7 +253,7 @@ fn tuning(ui: &mut Ui, f: &mut AiModelForm, t: &Tokens) {
         ui.add(crate::widgets::line_edit(&mut f.temperature).hint_text(tl!("Its own")).desired_width(70.0));
         ui.add_space(16.0);
         ui.label(RichText::new(tl!("Thinking")).color(t.text));
-        egui::ComboBox::from_id_salt("ai-model-thinking").selected_text(thinking(f.effort)).show_ui(ui, |ui| {
+        egui::ComboBox::from_id_salt("ai-model-thinking").selected_text(thinking(f.effort)).show_choices(ui, |ui| {
             for e in std::iter::once(None).chain(AiEffort::ALL.map(Some)) {
                 ui.selectable_value(&mut f.effort, e, thinking(e));
             }
@@ -326,7 +327,7 @@ fn fallback(ui: &mut Ui, f: &mut AiModelForm, s: &Session) {
     ui.label(tl!("When it fails, ask"));
     let none = tl!("No other model");
     let shown = f.fallback.as_ref().and_then(|id| others.iter().find(|p| &p.id == id)).map_or(none, |p| p.name.as_str());
-    egui::ComboBox::from_id_salt("ai-fallback").width(240.0).selected_text(shown).show_ui(ui, |ui| {
+    egui::ComboBox::from_id_salt("ai-fallback").width(240.0).selected_text(shown).show_choices(ui, |ui| {
         if ui.selectable_label(f.fallback.is_none(), none).clicked() {
             f.fallback = None;
         }

@@ -77,7 +77,7 @@ impl Session {
         let before = chat.forks.iter().find(|f| f.at == turn).map_or(0, |f| f.shown);
         branch_off(chat, turn)?;
         self.assistant_changed(id);
-        let sent = self.assistant_send(Some(id), text, &context, None, None, false);
+        let sent = self.assistant_send(Some(id), text, &context, None, None, Default::default());
         if sent.is_err()
             && let Ok(chat) = self.assistant_chat(id)
         {

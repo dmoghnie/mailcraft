@@ -46,6 +46,10 @@ pub enum TraceEnd {
     Answered,
     /// A question to the model failed, or couldn't be asked.
     Failed,
+    /// The request could not fit the configured model window after trimming.
+    ContextFull,
+    /// The provider refused the fitted request because its context window was exceeded.
+    ProviderContextFull,
     /// The person stopped it.
     Stopped,
     /// It reached a limit: [`ReplyTrace::limit`] says which.
@@ -121,6 +125,12 @@ pub struct ReplyTrace {
     /// Tokens read and written, as the server counted them (estimated where it didn't).
     pub read: u64,
     pub written: u64,
+    /// Context of the most recent model request in this reply. Absent in older records.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub context: Option<RequestContext>,
+    /// Earlier requests in this reply, ordered by dispatch.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub previous_requests: Vec<RequestContext>,
     /// What its answers cost, in millionths of the currency, where the model's prices are known.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cost: Option<u64>,
@@ -137,6 +147,30 @@ pub struct ReplyTrace {
     /// When the person last said or decided something in it.
     #[serde(skip)]
     since: i64,
+}
+
+/// Counts for one fitted model request. A server count is available only after it replies.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestContext {
+    #[serde(default)]
+    pub model: String,
+    #[serde(default)]
+    pub profile: String,
+    #[serde(default)]
+    pub remaining: Option<u64>,
+    #[serde(default)]
+    pub shortened_results: usize,
+    #[serde(default)]
+    pub provider_context_full: bool,
+    #[serde(default)]
+    pub output_cut: bool,
+    pub window: u32,
+    pub output_reserve: u32,
+    pub estimated_input: u64,
+    pub reported_input: Option<u64>,
+    #[serde(default)]
+    pub turns_omitted: usize,
 }
 
 fn is_zero(n: &usize) -> bool {
@@ -170,12 +204,48 @@ impl Traces {
     }
 
     /// Chat `chat`'s reply asked `profile` again.
-    pub(super) fn ask(&mut self, chat: &str, profile: &AiProfile) {
+    pub(super) fn ask(
+        &mut self,
+        chat: &str,
+        profile: &AiProfile,
+        estimated_input: u64,
+        output_reserve: u32,
+        turns_omitted: usize,
+        shortened_results: usize,
+    ) {
         let Some(r) = self.going(chat) else { return };
         r.asks = r.asks.saturating_add(1);
         r.profile.clone_from(&profile.name);
         r.model.clone_from(&profile.endpoint.model);
+        if let Some(previous) = r.context.take() {
+            // Cap history even if a configured fallback chain is unusually long.
+            if r.previous_requests.len() >= TOOLS_KEPT {
+                r.previous_requests.remove(0);
+            }
+            r.previous_requests.push(previous);
+        }
+        let remaining = Some(u64::from(profile.takes_in()).saturating_sub(u64::from(output_reserve)).saturating_sub(estimated_input));
+        r.context = Some(RequestContext {
+            profile: profile.name.clone(),
+            model: profile.endpoint.model.clone(),
+            shortened_results,
+            remaining,
+            output_cut: false,
+            provider_context_full: false,
+            window: profile.takes_in(),
+            output_reserve,
+            estimated_input,
+            reported_input: None,
+            turns_omitted,
+        });
         self.changed = true;
+    }
+
+    pub(crate) fn provider_context_full(&mut self, chat: &str) {
+        if let Some(context) = self.going(chat).and_then(|r| r.context.as_mut()) {
+            context.provider_context_full = true;
+            self.changed = true;
+        }
     }
 
     /// The person decided something in chat `chat`'s reply at `now`: its time goes from then.
@@ -193,6 +263,11 @@ impl Traces {
         let read = a.input_tokens.or(asked).unwrap_or(0);
         let written = a.output_tokens.unwrap_or_else(|| answered.div_ceil(BYTES_A_TOKEN));
         let r = self.going(chat)?;
+        if let Some(context) = &mut r.context {
+            context.reported_input = a.input_tokens;
+            context.output_cut = a.cut;
+            context.remaining = Some(u64::from(context.window).saturating_sub(u64::from(context.output_reserve)).saturating_sub(read));
+        }
         r.read = r.read.saturating_add(read);
         r.written = r.written.saturating_add(written);
         if !a.calls.is_empty() {
@@ -229,6 +304,11 @@ impl Traces {
 }
 
 impl Session {
+    /// The latest reply for the visible chat, including its active request.
+    pub fn latest_chat_trace(&self, chat: &str) -> Option<&ReplyTrace> {
+        self.ai.assistant.traces.replies.iter().rev().find(|r| r.chat == chat)
+    }
+
     /// The replies kept, newest first; of chat `chat` alone when named.
     pub fn ai_traces(&self, chat: Option<&str>) -> Vec<ReplyTrace> {
         self.ai.assistant.traces.replies.iter().rev().filter(|r| chat.is_none_or(|c| r.chat == c)).cloned().collect()

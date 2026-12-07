@@ -7,6 +7,9 @@ use super::*;
 use mailcraft_engine::AboutKind;
 use mailcraft_engine::model::{AiAnswer, AiDone, AiToolCall};
 
+mod background;
+mod navigation;
+
 mod versions;
 
 /// The sample app with a model on this computer that the sample account's mail may go to.
@@ -107,7 +110,7 @@ fn the_assistant_asks_about_whats_selected_and_a_change_is_approved_on_its_card(
     // The chats kept: listed, and the one shown deleted, the pane showing a new chat.
     click_named(&ctx, &mut a, "Chats");
     assert!(has(&texts(&ctx, &mut a), "Sum up the selected messages"), "listed by how it began");
-    click_named(&ctx, &mut a, "Delete this chat");
+    click_named(&ctx, &mut a, "Delete Sum up the selected messages");
     frame(&ctx, &mut a, vec![]);
     assert!(a.session.assistant_heads().is_empty());
     assert_eq!(a.ui.assistant.chat, None);
@@ -202,13 +205,17 @@ fn who_is_this_and_research_begin_chats_of_their_own() {
         |a: &MailApp, chat: &str| a.session.ai.assistant.chat(chat).map(|c| (c.turns[0].turn.text.clone(), c.turns[0].context.clone())).unwrap();
     let (text, context) = first(&a, &who);
     assert!(text.starts_with(&format!("Who is {}?", m.from)) && context.is_empty(), "{text}");
-    assert_eq!(a.ui.assistant.draft, "half written", "the box kept");
+    assert!(a.ui.assistant.draft.is_empty(), "the new chat has its own composer");
 
     frame(&ctx, &mut a, vec![]);
     click_last(&ctx, &mut a, "More actions");
     click_last(&ctx, &mut a, "Research with AI");
     let research = a.ui.assistant.chat.clone().expect("a chat begun");
     assert_ne!(research, who, "a chat of its own");
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "New chat");
+    assert!(a.ui.assistant.chat.is_none());
+    assert_eq!(a.ui.assistant.draft, "half written", "the original unsent draft was kept");
     let (text, context) = first(&a, &research);
     assert!(text.starts_with("Research this thread:"), "{text}");
     assert_eq!(context, [mailcraft_engine::ContextItem::Message { id: m.key.to_id() }]);
@@ -637,6 +644,7 @@ fn how_the_replies_went_is_shown_from_the_chats_menu() {
     a.ui.assistant.chat = Some(chat.clone());
     answers(&mut a, &chat, "Let me look.", &[("list_folders", json!({}))]);
     answers(&mut a, &chat, "The revised frames.", &[]);
+    assert!(has(&texts(&ctx, &mut a), "Latest input: ≈"));
     frame(&ctx, &mut a, vec![]);
     click_named(&ctx, &mut a, "Chats");
     frame(&ctx, &mut a, vec![]);
@@ -647,7 +655,18 @@ fn how_the_replies_went_is_shown_from_the_chats_menu() {
         frame(&ctx, &mut a, vec![]);
     }
     let t = texts(&ctx, &mut a);
-    for line in ["How the replies went", "Answered", "Local · small", "Questions: 2 · Steps: 1", "list_folders: Ran"] {
+    for line in [
+        "How the replies went",
+        "Answered",
+        "Local · small",
+        "Questions: 2 · Steps: 1",
+        "1 · small",
+        "2 · small",
+        "4096 reserved for output",
+        "Estimated input:",
+        "32768 context window",
+        "list_folders: Ran",
+    ] {
         assert!(has(&t, line), "{line}: {t:?}");
     }
 }
@@ -733,7 +752,16 @@ fn said_while_it_answers_waits_above_the_box() {
     assert!(a.ui.assistant.draft.is_empty());
     let t = texts(&ctx, &mut a);
     assert!(has(&t, "At its next step") && has(&t, "After its answer") && has(&t, "Only from Zoe"), "{t:?}");
-    click_last(&ctx, &mut a, "Change");
+    // AccessKit node order need not follow the layout. Edit the queued message's own row.
+    let nodes = named(&ctx, &mut a, windows::layout::SIZE.with(std::cell::Cell::get));
+    let row = nodes.iter().find(|n| n.name() == Some("After its answer")).and_then(Named::centre).expect("queued row");
+    let change = nodes
+        .iter()
+        .filter(|n| n.name() == Some("Change"))
+        .filter_map(|n| n.rect)
+        .find(|rect| rect.y_range().contains(row.y))
+        .expect("change button in the queued row");
+    click(&ctx, &mut a, change.center());
     frame(&ctx, &mut a, vec![]);
     assert_eq!(a.ui.assistant.draft, "Then archive them", "back in the box");
     assert_eq!(a.session.ai.assistant.chat(&chat).unwrap().pending.len(), 1);
@@ -746,4 +774,96 @@ fn said_while_it_answers_waits_above_the_box() {
     });
     assert!(a.session.ai.assistant.asking(&chat).is_some(), "what steered is said");
     assert!(a.session.ai.assistant.chat(&chat).unwrap().pending.is_empty());
+}
+
+#[test]
+fn switching_live_chats_restores_their_own_unsent_text_and_context() {
+    let (mut a, ctx) = ready("assistant-switch-draft");
+    a.run("assistant.pane", json!({"on":true}));
+    a.run("assistant.send", json!({"text":"First request"}));
+    let first = a.ui.assistant.chat.clone().unwrap();
+    a.ui.assistant.draft = "First draft".into();
+    let context = mailcraft_engine::ContextItem::Folder { account: "sample".into(), folder: "INBOX".into() };
+    a.ui.assistant.point_at(vec![context.clone()]);
+    a.run("assistant.send", json!({"text":"Second request"}));
+    let second = a.ui.assistant.chat.clone().unwrap();
+    assert_ne!(first, second);
+    assert!(a.ui.assistant.draft.is_empty() && a.ui.assistant.context.is_empty());
+    a.ui.assistant.draft = "Second draft".into();
+    answers(&mut a, &first, "First reply while away", &[]);
+    a.act(crate::Action::OpenChat(first.clone()));
+    assert_eq!(a.ui.assistant.draft, "First draft");
+    assert_eq!(a.ui.assistant.context, vec![context]);
+    assert!(has(&texts(&ctx, &mut a), "First reply while away"));
+    a.act(crate::Action::OpenChat(second));
+    assert_eq!(a.ui.assistant.draft, "Second draft");
+    assert!(a.ui.assistant.context.is_empty());
+}
+
+#[test]
+fn the_chat_picker_reopens_on_the_selected_page() {
+    let (mut a, ctx) = ready("assistant-picker-pages");
+    click_named(&ctx, &mut a, "Ask AI");
+    for n in 1..=13 {
+        let title = format!("History item {n:02}");
+        let result = a.session.run("assistant.send", &json!({"text":title})).unwrap();
+        if n == 13 {
+            answers(&mut a, result["chat"].as_str().unwrap(), "", &[("add_task", json!({"title":"Review history"}))]);
+        } else {
+            answers(&mut a, result["chat"].as_str().unwrap(), "Done", &[]);
+        }
+    }
+    click_named(&ctx, &mut a, "Chats");
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    let accessible = named_in(&sized_frame(&ctx, &mut a, size, vec![]));
+    assert!(accessible.iter().any(|node| node.name() == Some("History item 13")));
+    assert!(accessible.iter().any(|node| node.name() == Some("Next")));
+    assert!(!accessible.iter().any(|node| node.name() == Some("Add the selected messages")), "only the active history pane receives focus");
+    let first = texts(&ctx, &mut a);
+    assert!(has(&first, "Needs your approval"));
+    assert!(has(&first, "History item 13") && !has(&first, "History item 01"));
+    click_named(&ctx, &mut a, "Next");
+    click_named(&ctx, &mut a, "History item 01");
+    click_named(&ctx, &mut a, "Chats");
+    frame(&ctx, &mut a, vec![key(egui::Key::Enter, egui::Modifiers::NONE)]);
+    assert!(!has(&texts(&ctx, &mut a), "Previous"), "Enter opens the selected chat");
+    click_named(&ctx, &mut a, "Chats");
+    click_named(&ctx, &mut a, "Previous");
+    assert!(has(&texts(&ctx, &mut a), "History item 13"));
+}
+
+#[test]
+fn expanding_and_docking_chat_keeps_the_selected_session_and_draft() {
+    let (mut a, ctx) = ready("assistant-workspace");
+    click_named(&ctx, &mut a, "Ask AI");
+    click_named(&ctx, &mut a, "What needs my attention today?");
+    let chat = a.ui.assistant.chat.clone().expect("a chat begun");
+    a.ui.assistant.draft = "An unfinished follow-up".into();
+    let width = |a: &MailApp| a.ui.panes.iter().find(|(pane, _)| *pane == crate::Pane::Assistant).expect("assistant shown").1.width();
+    let docked_width = width(&a);
+    click_named(&ctx, &mut a, "Expand assistant");
+    frame(&ctx, &mut a, vec![]);
+    let tree = sized_frame(&ctx, &mut a, windows::layout::SIZE.with(std::cell::Cell::get), vec![]).platform_output.accesskit_update.unwrap();
+    assert!(tree.nodes.iter().any(|(id, node)| id == &tree.focus && node.label() == Some("Dock assistant")));
+    assert!(width(&a) > docked_width + 200.0);
+    assert!(a.ui.panes.iter().all(|(pane, _)| *pane != crate::Pane::List));
+    click_named(&ctx, &mut a, "Dock assistant");
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.ui.panes.iter().any(|(pane, _)| *pane == crate::Pane::List));
+    assert!((width(&a) - docked_width).abs() <= 1.0);
+    assert_eq!(a.ui.assistant.chat.as_deref(), Some(chat.as_str()));
+    assert_eq!(a.ui.assistant.draft, "An unfinished follow-up");
+}
+
+#[test]
+fn a_narrow_mail_window_still_opens_the_assistant() {
+    let (mut a, ctx) = ready("narrow-assistant");
+    a.run("assistant.pane", json!({"on": true}));
+    let size = egui::vec2(800.0, 720.0);
+    sized_frame(&ctx, &mut a, size, vec![]);
+    assert!(a.ui.panes.iter().any(|(pane, _)| *pane == crate::Pane::Assistant));
+    assert!(a.ui.panes.iter().all(|(pane, _)| *pane != crate::Pane::List));
+    a.run("assistant.pane", json!({"on": false}));
+    sized_frame(&ctx, &mut a, size, vec![]);
+    assert!(a.ui.panes.iter().any(|(pane, _)| *pane == crate::Pane::List));
 }

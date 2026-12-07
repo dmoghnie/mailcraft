@@ -159,6 +159,7 @@ impl Session {
         };
         if let Some(store) = s.store.clone() {
             s.load_ai_log();
+            s.load_agent_history();
             s.load_ai_usage();
             s.load_needs_me();
             s.load_triage();

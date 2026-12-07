@@ -66,6 +66,8 @@ fn what_a_chats_left_out_start_held_is_kept_in_a_ledger() {
     }
     send(&mut s, Some(&c), "And now?");
     let (_, asked) = question(&mut s);
+    let turns = s.ai.assistant.chat(&c).unwrap().turns.len();
+    assert_eq!(s.ai_traces(Some(&c))[0].context.as_ref().unwrap().turns_omitted, turns - asked.turns.len());
     let system = &asked.system;
     assert!(system.contains("The start of this chat was left out for room"), "{system}");
     assert!(system.contains("- The person asked: \"Find Zoe's storyboard mail\""), "{system}");
@@ -117,4 +119,48 @@ fn the_servers_count_corrects_a_low_estimate() {
     // Counted as three times the estimate, it doesn't fit.
     let e = s.run("assistant.send", &json!({"chat": c, "text": "Again"})).unwrap_err();
     assert!(e.to_string().contains("more than Local takes in"), "{e}");
+}
+
+#[test]
+fn first_request_exhaustion_is_visible_before_any_model_call() {
+    let mut s = ready("first-request-too-large");
+    context_with_room(&mut s, 1500);
+    let result = s.run("assistant.send", &json!({"text": "word ".repeat(3000)}));
+    assert!(result.is_err());
+    assert!(questions(&mut s).is_empty());
+    let trace = s.run("assistant.trace", &json!({})).unwrap();
+    assert_eq!(trace["replies"][0]["end"], "contextFull");
+    assert_eq!(trace["replies"][0]["asks"], 0);
+}
+
+#[test]
+fn provider_context_rejection_is_recorded_per_attempt_and_chat() {
+    let mut s = ready("provider-context");
+    let profile = |s: &mut Session, name: &str, fallback: &str| {
+        let params = json!({"name":name, "model":name, "api":"openAi", "url":"http://localhost:11434/v1", "fallback":fallback, "context":32768, "maxTokens":512});
+        s.run("ai.saveProfile", &params).unwrap()["id"].as_str().unwrap().to_owned()
+    };
+    let second = profile(&mut s, "second", "");
+    let first = profile(&mut s, "first", &second);
+    let a = s.run("assistant.send", &json!({"profile":first,"text":"private fixture A"})).unwrap()["chat"].as_str().unwrap().to_owned();
+    let (qa, _) = question(&mut s);
+    let b = s.run("assistant.send", &json!({"profile":second,"text":"private fixture B"})).unwrap()["chat"].as_str().unwrap().to_owned();
+    let (qb, _) = question(&mut s);
+    s.apply(Event::Ai { done: AiDone::ContextRejected { id: qa } });
+    let (retry, _) = question(&mut s);
+    s.apply(Event::Ai { done: AiDone::ContextRejected { id: qb } });
+    let reply = AiAnswer { text: "private output".into(), cut: true, ..AiAnswer::default() };
+    s.apply(Event::Ai { done: AiDone::Answered { id: retry, answer: Some(reply), error: None } });
+    let ta = &s.ai_traces(Some(&a))[0];
+    assert_eq!(ta.asks, 2);
+    assert_eq!(ta.previous_requests.len(), 1);
+    assert_eq!(ta.previous_requests[0].model, "first");
+    assert!(ta.previous_requests[0].provider_context_full);
+    let last = ta.context.as_ref().unwrap();
+    assert_eq!(last.model, "second");
+    assert_eq!(last.reported_input, None);
+    assert!(last.output_cut);
+    assert_eq!(last.remaining, Some(32768 - 512 - last.estimated_input));
+    assert_eq!(s.ai_traces(Some(&b))[0].end, crate::TraceEnd::ProviderContextFull);
+    assert!(!serde_json::to_string(ta).unwrap().contains("private"));
 }

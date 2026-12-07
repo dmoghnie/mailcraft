@@ -10,6 +10,8 @@ use super::assistant::AnswerBounds;
 use super::{AiProfile, AiTask};
 use crate::{CmdError, Session};
 
+mod history;
+
 /// The record's file in the cache.
 pub(crate) const AI_LOG_DOC: &str = "ai-log.json";
 /// The most of the record kept: the oldest go first.
@@ -82,6 +84,9 @@ pub struct AiState {
     /// What went where, oldest first.
     pub log: VecDeque<(u64, AiLogEntry)>,
     next_line: u64,
+    pub agent_history: VecDeque<(u64, AiLogEntry)>,
+    agent_history_changed: bool,
+    agent_history_unread: bool,
     /// The record couldn't be read: it isn't saved over.
     log_unread: bool,
     /// The record changed since it was last saved.
@@ -95,6 +100,7 @@ pub struct AiState {
     /// The assistant's chats.
     pub assistant: super::Assistant,
     /// What each MCP server's tools are known to be, by server, once read (`servers.rs`).
+    pub(crate) mcp_plugin_generation: Option<u64>,
     pub mcp_tools: Option<BTreeMap<String, super::ServerTools>>,
     /// The calls to MCP servers waiting, by call: the line of the record each is on.
     pub(super) mcp_calls: HashMap<u64, u64>,
@@ -154,12 +160,13 @@ impl Session {
     /// The record of what went where, as the last run left it.
     pub(crate) fn load_ai_log(&mut self) {
         let Some(store) = self.store.clone() else { return };
-        match store.load_doc::<Vec<AiLogEntry>>(AI_LOG_DOC) {
+        match store.load_doc::<Vec<history::SavedEntry>>(AI_LOG_DOC) {
             Ok(entries) => {
                 let skip = entries.len().saturating_sub(AI_LOG_KEPT);
-                for e in entries.into_iter().skip(skip) {
-                    let line = self.ai.next_line;
-                    self.ai.next_line += 1;
+                for saved in entries.into_iter().skip(skip) {
+                    let line = history::sequence(saved.sequence, self.ai.next_line);
+                    self.ai.next_line = line.saturating_add(1);
+                    let e = saved.entry;
                     // Nothing waits as MailCraft starts: what did as it closed got no answer.
                     let e = if e.outcome == "waiting" {
                         self.ai.log_changed = true;
@@ -183,7 +190,7 @@ impl Session {
         if !std::mem::take(&mut self.ai.log_changed) || self.ai.log_unread {
             return;
         }
-        let entries: Vec<&AiLogEntry> = self.ai.log.iter().map(|(_, e)| e).collect();
+        let entries: Vec<_> = self.ai.log.iter().map(|(id, e)| history::EntryRef { sequence: *id, entry: e }).collect();
         if let Some(store) = &self.store
             && let Err(e) = store.save_doc(AI_LOG_DOC, &entries)
         {
@@ -272,6 +279,60 @@ impl Session {
         }
     }
 
+    fn ai_completed(&mut self, id: u64, answer: Option<mailcraft_model::AiAnswer>, error: Option<String>, provider_context_full: bool) {
+        let Some(w) = self.ai.waiting.remove(&id) else { return };
+        self.ai.parts.remove(&id);
+        if provider_context_full {
+            self.assistant_context_rejected(id);
+        }
+        let result = match (answer, error) {
+            (Some(a), _) => Ok(a),
+            (None, e) => Err(e.unwrap_or_else(|| "no answer came".into())),
+        };
+        let received = result.as_ref().map_or(0, |a| a.received);
+        self.ai_settle(w.logged, if result.is_ok() { "answered" } else { "failed" }, received);
+        let cost = result.as_ref().ok().and_then(|a| self.ai_count(&w.profile, w.chat.size(), a));
+        let bounds = AnswerBounds::of(self.prefs.ai.profile(&w.profile), cost);
+        // A chat stopped or deleted is let go: its mail goes to no other model.
+        if result.is_err()
+            && !self.ai.assistant.let_go(id)
+            && let Some((next, chat)) = self.ai_fallback(id, &w)
+        {
+            self.assistant_fallback_sent(id, &next, &chat);
+            return self.ai_send(id, Waiting { chat, ..w }, &next);
+        }
+        if w.purpose == TEST_PURPOSE {
+            let test = match &result {
+                Ok(a) => AiTest::Answered { text: a.text.trim().chars().take(200).collect() },
+                Err(e) => AiTest::Failed { error: e.clone() },
+            };
+            self.ai.tests.insert(w.profile.clone(), test);
+            return;
+        }
+        if self.about_came(id, &w.profile, &result)
+            || self.rewrite_came(id, &w.profile, &result)
+            || self.needs_me_came(id, &result)
+            || self.triage_came(id, &result)
+            || self.digest_came(id, &w.profile, &result)
+            || self.style_came(id, &result)
+            || self.drafting_came(id, &result)
+            || self.rule_words_came(id, &w.profile, &result)
+            || self.rule_question_came(id, &result)
+            || self.spam_check_came(id, &result)
+        {
+            return;
+        }
+        if self.ai.answers.len() >= ANSWERS_KEPT
+            && let Some(oldest) = self.ai.answers.keys().min().copied()
+        {
+            self.ai.answers.remove(&oldest);
+        }
+        self.ai.answers.insert(id, result);
+        if self.ai.assistant.owns(id) {
+            self.assistant_heard(id, bounds, provider_context_full);
+        }
+    }
+
     /// What the network layer's models did.
     pub(crate) fn ai_done(&mut self, done: AiDone) {
         match done {
@@ -281,58 +342,20 @@ impl Session {
                     th.push_str(&thinking);
                 }
             }
-            AiDone::Answered { id, answer, error } => {
-                let Some(w) = self.ai.waiting.remove(&id) else { return };
-                self.ai.parts.remove(&id);
-                let result = match (answer, error) {
-                    (Some(a), _) => Ok(a),
-                    (None, e) => Err(e.unwrap_or_else(|| "no answer came".into())),
-                };
-                let received = result.as_ref().map_or(0, |a| a.received);
-                self.ai_settle(w.logged, if result.is_ok() { "answered" } else { "failed" }, received);
-                let cost = result.as_ref().ok().and_then(|a| self.ai_count(&w.profile, w.chat.size(), a));
-                let bounds = AnswerBounds::of(self.prefs.ai.profile(&w.profile), cost);
-                // A chat stopped or deleted is let go: its mail goes to no other model.
-                if result.is_err()
-                    && !self.ai.assistant.let_go(id)
-                    && let Some((next, chat)) = self.ai_fallback(id, &w)
-                {
-                    return self.ai_send(id, Waiting { chat, ..w }, &next);
-                }
-                if w.purpose == TEST_PURPOSE {
-                    let test = match &result {
-                        Ok(a) => AiTest::Answered { text: a.text.trim().chars().take(200).collect() },
-                        Err(e) => AiTest::Failed { error: e.clone() },
-                    };
-                    self.ai.tests.insert(w.profile.clone(), test);
-                    return;
-                }
-                if self.about_came(id, &w.profile, &result)
-                    || self.rewrite_came(id, &w.profile, &result)
-                    || self.needs_me_came(id, &result)
-                    || self.triage_came(id, &result)
-                    || self.digest_came(id, &w.profile, &result)
-                    || self.style_came(id, &result)
-                    || self.drafting_came(id, &result)
-                    || self.rule_words_came(id, &w.profile, &result)
-                    || self.rule_question_came(id, &result)
-                    || self.spam_check_came(id, &result)
-                {
-                    return;
-                }
-                if self.ai.answers.len() >= ANSWERS_KEPT
-                    && let Some(oldest) = self.ai.answers.keys().min().copied()
-                {
-                    self.ai.answers.remove(&oldest);
-                }
-                self.ai.answers.insert(id, result);
-                if self.ai.assistant.owns(id) {
-                    self.assistant_heard(id, bounds);
-                }
+            AiDone::ContextRejected { id } => {
+                self.ai_completed(id, None, Some("The provider rejected this request because it exceeds its context window.".into()), true)
             }
+            AiDone::Answered { id, answer, error } => self.ai_completed(id, answer, error, false),
             AiDone::Embedded { id, vectors, error } => {
                 if !self.spam_likeness_came(id, &vectors, error.as_deref()) && !self.meaning_embedded(id, vectors, error) {
                     log::debug!("vectors came for a search no longer waiting");
+                }
+            }
+            AiDone::ChromeConnection { binding, origin } => self.chrome_connection(binding, origin),
+            AiDone::BrowserHandoff { id } => self.browser_handoff(id),
+            AiDone::Browser { id, result } => {
+                if let Err(result) = self.browser_pane_reply(id, result.0) {
+                    self.script_browser_came(id, result);
                 }
             }
             AiDone::ScriptHttp { id, result } => self.script_http_came(id, result),

@@ -75,6 +75,81 @@ fn options_is_in_parts_with_a_search() {
     assert!(has(&found, "Check spelling as you type") && !has(&found, "Reading pane") && !has(&found, "Theme"), "{found:?}");
 }
 
+#[test]
+fn settings_search_crosses_pages_and_opens_the_matching_section() {
+    use crate::tests::*;
+    let (mut a, _) = app("settings-search-pages");
+    a.session.run("ai.saveProfile", &serde_json::json!({"name":"Local","api":"openAi","url":"http://localhost:9999/v1","model":"local"})).unwrap();
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let size = egui::vec2(1280.0, 2400.0);
+    for (from, query, path, control, to) in [
+        (Page::Options, "blocked domains", "AI settings › Assistant", "Blocked domains for scripts (one per line)", Page::Ai(AiSection::Assistant)),
+        (Page::Ai(AiSection::Assistant), "spelling", "Options › Mail", "Check spelling as you type", Page::Options),
+    ] {
+        let mut b = Backstage::new(from);
+        b.find = query.into();
+        a.ui.backstage = Some(b);
+        for _ in 0..2 {
+            let _ = drawn_text(&ctx, &mut a, size);
+        }
+        let found = drawn_strings(&ctx, &mut a, size);
+        assert!(has(&found, path) && has(&found, control), "{found:?}");
+        click_named(&ctx, &mut a, path);
+        let b = a.ui.backstage.as_ref().unwrap();
+        assert_eq!(b.page, to);
+        assert!(b.find.is_empty());
+        if to == Page::Options {
+            assert_eq!(b.section, Section::Mail);
+        }
+    }
+    a.ui.language = "de".into();
+    let mut b = Backstage::new(Page::Ai(AiSection::Models));
+    b.find = "rechtschreibung".into();
+    a.ui.backstage = Some(b);
+    for _ in 0..2 {
+        let _ = drawn_text(&ctx, &mut a, size);
+    }
+    assert!(has(&drawn_strings(&ctx, &mut a, size), tl!("Check spelling as you type")));
+    a.ui.backstage.as_mut().unwrap().find = "xyzzy-no-setting".into();
+    assert!(has(&drawn_strings(&ctx, &mut a, size), tl!("No setting matches that.")));
+    crate::i18n::set_current(crate::i18n::Lang::EN);
+}
+
+#[test]
+fn settings_search_finds_the_translated_record_title_and_keeps_activity_private() {
+    use crate::tests::*;
+    let (mut a, _) = app("settings-record-search");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let size = egui::vec2(1280.0, 900.0);
+    for (from, lang, title) in [(Page::Options, "en", "What was sent"), (Page::Ai(AiSection::Models), "de", "Was gesendet wurde")] {
+        a.ui.language = lang.into();
+        let mut b = Backstage::new(from);
+        b.find = title.into();
+        a.ui.backstage = Some(b);
+        for _ in 0..2 {
+            let _ = drawn_text(&ctx, &mut a, size);
+        }
+        let found = drawn_strings(&ctx, &mut a, size);
+        let path = format!("{} › {}", tl!("AI settings"), tl!("Record"));
+        assert!(has(&found, &path) && has(&found, title), "{found:?}");
+        click_named(&ctx, &mut a, &path);
+        assert_eq!(a.ui.backstage.as_ref().unwrap().page, Page::Ai(AiSection::Record));
+        assert!(has(&drawn_strings(&ctx, &mut a, size), tl!("Nothing sent yet.")));
+    }
+    a.ui.language = "en".into();
+    let entry =
+        mailcraft_engine::AiLogEntry { purpose: "private-record-marker".into(), server: "private-payload.example".into(), ..Default::default() };
+    a.session.ai.log.push_back((1, entry));
+    for query in ["private-record-marker", "What was sent"] {
+        a.ui.backstage.as_mut().unwrap().find = query.into();
+        let found = drawn_strings(&ctx, &mut a, size);
+        assert!(!has(&found, "private-payload.example"), "{found:?}");
+        assert_eq!(has(&found, tl!("No setting matches that.")), query == "private-record-marker");
+    }
+}
+
 /// Issue #339: Options › Calendar's work days go from Monday, the calendar's first day of the
 /// week, to Sunday, from where the interface's text starts: the left (they read Sunday to Monday
 /// there in 0.43), or the right in Hebrew. Clicking one turns that day on or off.

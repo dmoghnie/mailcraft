@@ -11,7 +11,7 @@ use mailcraft_engine::{Automation, AutomationWhen};
 const EVERY_DAY: u8 = 0x7f;
 
 pub(super) fn automations(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
-    if s.prefs.ai.profiles.is_empty() {
+    if s.prefs.ai.profiles.is_empty() && s.ai.assistant.automations().is_empty() {
         return;
     }
     let about = tl!(
@@ -76,4 +76,41 @@ fn automation(s: &Session, t: &Tokens, ui: &mut Ui, first: bool, a: &Automation,
             acts.push(Action::Run("automation.turn", json!({"name": a.name, "on": on})));
         }
     });
+    if !a.history.is_empty() {
+        ui.push_id(("automation-history", &a.name), |ui| {
+            ui.collapsing(tl!("Activity history"), |ui| {
+                const PER_PAGE: usize = 8;
+                let id = ui.make_persistent_id("page");
+                let last = a.history.len().saturating_sub(1) / PER_PAGE;
+                let mut page = ui.data(|d| d.get_temp::<usize>(id)).unwrap_or_default().min(last);
+                if last > 0 {
+                    ui.horizontal(|ui| {
+                        if ui.add_enabled(page > 0, egui::Button::new(tl!("Previous"))).clicked() {
+                            page = page.saturating_sub(1);
+                        }
+                        ui.label(format!("{} / {}", page + 1, last + 1));
+                        if ui.add_enabled(page < last, egui::Button::new(tl!("Next"))).clicked() {
+                            page += 1;
+                        }
+                    });
+                }
+                ui.data_mut(|d| d.insert_temp(id, page));
+                for r in a.history.iter().skip(page * PER_PAGE).take(PER_PAGE) {
+                    let when = crate::i18n::date(&dates::list_time(r.scheduled_for.unwrap_or(r.at), &s.clock));
+                    ui.horizontal_wrapped(|ui| {
+                        if let Some(why) = &r.error {
+                            ui.label(tf!("Couldn't run {when}: {why}", when = when, why = why));
+                        } else {
+                            ui.label(when);
+                        }
+                        if let Some(chat) = &r.chat
+                            && ui.button(tl!("Open its chat")).clicked()
+                        {
+                            acts.push(Action::OpenChat(chat.clone()));
+                        }
+                    });
+                }
+            });
+        });
+    }
 }

@@ -16,8 +16,6 @@ mod due;
 
 pub use due::{AutomationReport, ReportSaid};
 
-/// Where the automations are, in the data folder.
-const AUTOMATIONS_DOC: &str = "ai-automations.json";
 /// The most automations kept.
 const AUTOMATIONS_MOST: usize = 40;
 /// The longest name, and the longest job, in characters.
@@ -53,6 +51,12 @@ pub struct Automation {
     /// Its last run.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last: Option<AutomationRun>,
+    /// Previous attempts, newest first. The most recent attempt is in `last`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub history: Vec<AutomationRun>,
+    /// Earlier runs whose outcome still needs to reach the window.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pending_reports: Vec<AutomationRun>,
 }
 
 /// When an automation runs.
@@ -97,6 +101,9 @@ fn every_day() -> u8 {
 pub struct AutomationRun {
     /// When it began (Unix seconds).
     pub at: i64,
+    /// The scheduled occurrence, including runs begun after waking.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scheduled_for: Option<i64>,
     /// The chat it runs in; none when it couldn't begin.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub chat: Option<String>,
@@ -128,6 +135,10 @@ pub struct Automations {
 }
 
 impl Automations {
+    pub(super) fn reload_list(&mut self) {
+        self.list = None;
+        self.unread = false;
+    }
     /// The automations kept, once read (the window's tick reads them).
     pub fn list(&self) -> &[Automation] {
         self.list.as_deref().unwrap_or_default()
@@ -135,7 +146,7 @@ impl Automations {
 }
 
 /// `a` as it's kept (trimmed), or why it can't be.
-fn checked(a: Automation) -> Result<Automation, String> {
+pub(super) fn checked(a: Automation) -> Result<Automation, String> {
     let name = a.name.trim().to_string();
     if name.is_empty() || name.chars().count() > NAME_MOST || name.chars().any(char::is_control) {
         return Err(format!("an automation's name is from 1 to {NAME_MOST} characters, on one line"));
@@ -212,7 +223,7 @@ impl Session {
         if a.list.is_some() {
             return;
         }
-        let read = self.store.as_ref().map(|s| s.load_doc::<Option<Vec<Automation>>>(AUTOMATIONS_DOC));
+        let read = self.store.as_ref().map(|s| mailcraft_store::plugins::Resources::Automations.load::<Automation>(s, Vec::new));
         let list = match read {
             Some(Ok(list)) => list.unwrap_or_default(),
             Some(Err(e)) => {
@@ -238,7 +249,9 @@ impl Session {
             ));
         }
         if let Some(store) = &self.store {
-            store.save_doc(AUTOMATIONS_DOC, &Some(&list)).map_err(|e| CmdError::Failed(format!("the automations couldn't be kept: {e}")))?;
+            mailcraft_store::plugins::Resources::Automations
+                .save(store, &list)
+                .map_err(|e| CmdError::Failed(format!("the automations couldn't be kept: {e}")))?;
         }
         self.ai.assistant.automations.list = Some(list);
         Ok(())
@@ -274,7 +287,13 @@ impl Session {
             return Err(CmdError::Failed(format!("at most {AUTOMATIONS_MOST} automations are kept: delete one first")));
         }
         let old = list.iter().find(|k| Some(k.name.as_str()) == was);
-        let a = Automation { after: self.clock.now, last: old.and_then(|o| o.last.clone()), ..a };
+        let a = Automation {
+            after: self.clock.now,
+            last: old.and_then(|o| o.last.clone()),
+            history: old.map(|o| o.history.clone()).unwrap_or_default(),
+            pending_reports: old.map(|o| o.pending_reports.clone()).unwrap_or_default(),
+            ..a
+        };
         // In its old place, renamed or changed; a new one last.
         let at = list.iter().position(|k| Some(k.name.as_str()) == was).unwrap_or(others.len());
         let mut kept = others;

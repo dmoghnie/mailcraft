@@ -45,6 +45,8 @@ use std::io;
 
 #[derive(Debug, thiserror::Error)]
 pub enum NetError {
+    #[error("the model provider rejected this request because it exceeds its context window")]
+    ModelContextFull,
     #[error("network: {0}")]
     Io(#[from] io::Error),
     #[error("secure connection: {0}")]

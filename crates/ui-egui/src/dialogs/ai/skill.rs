@@ -3,6 +3,7 @@
 //! MailCraft's own are kept in English (the person may change them) and shown in the window's
 //! language.
 
+use crate::menus::Choices as _;
 use mailcraft_engine::{Skill, SkillTools};
 use serde_json::Value;
 
@@ -126,7 +127,7 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut SkillForm, s: &Session, t: &Tokens, acts
 fn model(ui: &mut Ui, f: &mut SkillForm, s: &Session) {
     let default = tl!("Default model");
     let shown = f.profile.as_deref().and_then(|id| s.prefs.ai.profile(id)).map_or(default, |p| p.name.as_str());
-    let picked = egui::ComboBox::from_id_salt("skill-model").width(240.0).selected_text(shown).show_ui(ui, |ui| {
+    let picked = egui::ComboBox::from_id_salt("skill-model").width(240.0).selected_text(shown).show_choices(ui, |ui| {
         if ui.selectable_label(f.profile.is_none(), default).clicked() {
             f.profile = None;
         }

@@ -119,6 +119,7 @@ fn thinking(v: &Value) -> Option<&str> {
 pub(super) fn event(b: &mut Building, v: &Value, key: Option<&str>) {
     if let Some(e) = v.get("error") {
         let said = e.get("message").and_then(Value::as_str).or_else(|| e.as_str()).unwrap_or_default();
+        b.context_rejected = v.get("error").is_some_and(super::context_rejection);
         b.refused = Some(stopped(said, key));
         return;
     }

@@ -31,6 +31,14 @@ impl MailApp {
         if self.modal_keys(ctx) {
             return;
         }
+        if self.session.prefs.assistant_pane.shown
+            && !egui::Popup::is_any_open(ctx)
+            && ctx.input(|i| i.key_pressed(Key::Escape))
+            && self.ui.assistant.dismiss_history()
+        {
+            ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
+            return;
+        }
         let typing = ctx.text_edit_focused();
         self.attachments_let_go(ctx);
         // Text selected in a message (its body, headers): Ctrl+A and Ctrl+C are the text's.

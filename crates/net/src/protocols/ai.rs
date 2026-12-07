@@ -4,14 +4,14 @@
 //! (`embed.rs`). A key goes over https only, or to this computer.
 
 use std::io::{Read, Write};
-use std::net::{Shutdown, TcpStream};
-use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use mailcraft_model::{AiAnswer, AiApi, AiChat, AiEffort, AiEndpoint};
 use serde_json::Value;
 
 use crate::http::{self, Request, Response, Url};
+use crate::stream::stop::STOPPED;
+pub use crate::stream::stop::Stop;
 use crate::{NetError, Result};
 
 mod again;
@@ -40,67 +40,6 @@ pub(crate) const THINKING: Duration = Duration::from_secs(300);
 const MAX_ERROR: usize = 300;
 /// The shortest start of a key taken for part of it, where words quoting it were cut.
 const KEY_START: usize = 4;
-
-/// What a question stopped ends with.
-const STOPPED: &str = "the question was stopped";
-
-/// A question that can be stopped from another thread: its connection, once open, is shut, so
-/// a read waiting on it (a model still reading the question, an answer half written) ends at
-/// once.
-#[derive(Clone, Default)]
-pub struct Stop(Arc<Mutex<Stopping>>);
-
-#[derive(Default)]
-struct Stopping {
-    stopped: bool,
-    socket: Option<TcpStream>,
-}
-
-impl Stop {
-    fn state(&self) -> std::sync::MutexGuard<'_, Stopping> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
-    /// Stopped: its connection shut now, or as it opens.
-    pub fn stop(&self) {
-        let mut s = self.state();
-        s.stopped = true;
-        if let Some(socket) = s.socket.take()
-            && let Err(e) = socket.shutdown(Shutdown::Both)
-        {
-            log::debug!("a model's connection was closed already: {e}");
-        }
-    }
-
-    pub fn stopped(&self) -> bool {
-        self.state().stopped
-    }
-
-    /// The question's connection, `s`, open: kept to be shut. Stopped already, it isn't used.
-    fn opened(&self, s: &crate::stream::Stream) -> Result<()> {
-        let mut state = self.state();
-        if state.stopped {
-            return Err(NetError::Refused(STOPPED.into()));
-        }
-        state.socket = s.socket().ok();
-        Ok(())
-    }
-
-    /// Register before the HTTP handshake so a deadline can interrupt TLS as well as the body.
-    pub(crate) fn watch_socket(&self, sock: &TcpStream) -> Result<()> {
-        let mut state = self.state();
-        if state.stopped {
-            return Err(NetError::Refused("script request stopped".into()));
-        }
-        state.socket = Some(sock.try_clone()?);
-        Ok(())
-    }
-
-    /// What `r` ended with, said as stopped when it was.
-    fn said<T>(&self, r: Result<T>) -> Result<T> {
-        r.map_err(|e| if self.stopped() { NetError::Refused(STOPPED.into()) } else { e })
-    }
-}
 
 /// Ask `endpoint`'s model `chat`, with `key` when the server takes one.
 pub fn ask(endpoint: &AiEndpoint, key: Option<&str>, chat: &AiChat) -> Result<AiAnswer> {
@@ -265,10 +204,20 @@ fn post(url: String, headers: &[(&str, &str)], body: &Value) -> Request {
     headers.iter().fold(req, |r, (name, value)| r.header(name, value))
 }
 
+fn context_rejection(error: &Value) -> bool {
+    ["code", "type"].iter().any(|key| matches!(error.get(key).and_then(Value::as_str), Some("context_length_exceeded" | "context_window_exceeded")))
+        || (error.get("type").and_then(Value::as_str) == Some("invalid_request_error")
+            && error.get("message").and_then(Value::as_str).is_some_and(|m| m.starts_with("prompt is too long:")))
+}
+
 /// Why the server said no: its status, and its own words when it gave them (OpenAI's and
 /// Anthropic's `error.message`, Ollama's `error`), [`quoted`].
 fn refused(resp: &Response, key: Option<&str>) -> NetError {
-    let said = serde_json::from_slice::<Value>(&resp.body).ok().and_then(|v| {
+    let parsed = serde_json::from_slice::<Value>(&resp.body).ok();
+    if matches!(resp.status, 400 | 413 | 422) && parsed.as_ref().and_then(|v| v.get("error")).is_some_and(context_rejection) {
+        return NetError::ModelContextFull;
+    }
+    let said = parsed.and_then(|v| {
         let e = v.get("error")?;
         e.get("message").and_then(Value::as_str).or_else(|| e.as_str()).map(str::to_string)
     });

@@ -238,3 +238,17 @@ fn a_key_in_a_broken_status_line_never_shows() {
         }
     }
 }
+
+#[test]
+fn provider_context_rejection_requires_a_specific_error_on_a_client_request() {
+    let rejected = |status, error| {
+        let response = Response { status, headers: vec![], body: json!({"error":error}).to_string().into_bytes() };
+        matches!(refused(&response, None), NetError::ModelContextFull)
+    };
+    let code = json!({"code":"context_length_exceeded","message":"private"});
+    assert!(rejected(400, code.clone()));
+    assert!(!rejected(503, code));
+    assert!(rejected(400, json!({"type":"invalid_request_error","message":"prompt is too long: 123 tokens"})));
+    assert!(!rejected(413, json!({"message":"request body too large"})));
+    assert!(!rejected(400, json!({"type":"invalid_request_error","message":"token field invalid"})));
+}

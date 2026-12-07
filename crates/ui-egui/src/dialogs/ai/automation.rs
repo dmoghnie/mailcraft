@@ -2,6 +2,7 @@
 //! the person's words, and when it runs, each day at a time on the days chosen, or as mail a
 //! search matches arrives in an Inbox. Saved through `automation.save`, which checks it.
 
+use crate::menus::Choices as _;
 use mailcraft_engine::model::dates;
 use mailcraft_engine::{Automation, AutomationWhen};
 use serde_json::Value;
@@ -113,7 +114,7 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut AutomationForm, s: &Session, t: &Tokens,
     ui.horizontal(|ui| {
         ui.add_space(24.0);
         ui.add_enabled_ui(f.daily, |ui| {
-            let r = egui::ComboBox::from_id_salt("automation-at").selected_text(time_shown(s, f.at)).width(96.0).show_ui(ui, |ui| {
+            let r = egui::ComboBox::from_id_salt("automation-at").selected_text(time_shown(s, f.at)).width(96.0).show_choices(ui, |ui| {
                 for m in (0..DAY_MINUTES).step_by(TIME_STEP) {
                     ui.selectable_value(&mut f.at, m, time_shown(s, m));
                 }
@@ -149,7 +150,7 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut AutomationForm, s: &Session, t: &Tokens,
                 let shown = f.account.as_ref().and_then(|id| s.accounts.iter().find(|a| a.config.id == *id)).map(|a| a.config.name.clone());
                 let r = egui::ComboBox::from_id_salt("automation-account")
                     .selected_text(shown.unwrap_or_else(|| tl!("Any account").to_string()))
-                    .show_ui(ui, |ui| {
+                    .show_choices(ui, |ui| {
                         ui.selectable_value(&mut f.account, None, tl!("Any account"));
                         for a in &s.accounts {
                             ui.selectable_value(&mut f.account, Some(a.config.id.clone()), &a.config.name);
