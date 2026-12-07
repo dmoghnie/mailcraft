@@ -251,7 +251,7 @@ impl BrowserDisplay {
                 let button = ui.add_enabled(can_interact, egui::Button::new(tl!("Open link")));
                 let go = button.clicked() || enter;
                 let mut new_tab = false;
-                button.context_menu(|ui| {
+                crate::menus::right_click(&button, |ui| {
                     if ui.button(tl!("Open in new tab")).clicked() {
                         new_tab = true;
                         ui.close();
@@ -310,7 +310,7 @@ impl BrowserDisplay {
             {
                 ui.data_mut(|d| d.insert_temp(page.id.with("link-point"), (url.to_owned(), pointer)));
             }
-            page.context_menu(|ui| {
+            crate::menus::right_click(&page, |ui| {
                 if ui.button(tl!("Open in new tab")).clicked() {
                     if let Some((from, point)) = ui.data(|d| d.get_temp::<(String, Pos2)>(page.id.with("link-point")))
                         && from == url
