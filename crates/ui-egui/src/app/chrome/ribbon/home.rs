@@ -174,7 +174,7 @@ pub(super) fn button(ui: &mut Ui, s: &Session, t: Tokens, id: &'static str, adde
             }
         }
         None => {
-            egui::Popup::menu(&r).show(|ui| menu(ui, s, t, id, acts));
+            crate::menus::drop_down(&r).show(|ui| menu(ui, s, t, id, acts));
         }
     }
     drop_down(ui, s, t, id, acts);
@@ -213,7 +213,7 @@ pub(super) fn line(ui: &mut Ui, s: &Session, t: Tokens, id: &'static str, acts: 
             }
         }
         None => {
-            ui.add_enabled_ui(on, |ui| ui.menu_button(text, |ui| menu(ui, s, t, id, acts)));
+            ui.add_enabled_ui(on, |ui| crate::menus::submenu(ui, text, |ui| menu(ui, s, t, id, acts)));
         }
     }
 }
@@ -224,27 +224,27 @@ fn drop_down(ui: &mut Ui, s: &Session, t: Tokens, id: &str, acts: &mut Vec<Actio
         // New items of other kinds, as Outlook's New Email drop-down.
         "mail.new" => {
             let r = widgets::tiny_icon_button(ui, Icon::ChevronDown, "New items", &t);
-            egui::Popup::menu(&r).show(|ui| new_items(ui, s, acts));
+            crate::menus::drop_down(&r).show(|ui| new_items(ui, s, acts));
         }
         // Ignore the conversation, as Outlook's Delete drop-down.
         "mail.delete" => {
             let r = widgets::tiny_icon_button(ui, Icon::ChevronDown, "More delete options", &t);
-            egui::Popup::menu(&r).show(|ui| delete_options(ui, s, acts));
+            crate::menus::drop_down(&r).show(|ui| delete_options(ui, s, acts));
         }
         // The Junk drop-down: the sender's lists, as Outlook's.
         "mail.junk" => {
             let r = widgets::tiny_icon_button(ui, Icon::ChevronDown, "Junk options", &t);
-            egui::Popup::menu(&r).show(|ui| junk_menu(ui, s, acts));
+            crate::menus::drop_down(&r).show(|ui| junk_menu(ui, s, acts));
         }
         // Mark All as Read for the folder on view (issue #197), as Outlook's Folder tab has it.
         "mail.toggleRead" => {
             let r = widgets::tiny_icon_button(ui, Icon::ChevronDown, "More ways to mark mail read", &t);
-            egui::Popup::menu(&r).show(|ui| mark_all_read(ui, s, acts));
+            crate::menus::drop_down(&r).show(|ui| mark_all_read(ui, s, acts));
         }
         // Follow Up: when it's due, as Outlook's flag drop-down.
         "mail.flag" => {
             let r = widgets::tiny_icon_button(ui, Icon::ChevronDown, "Follow up", &t);
-            egui::Popup::menu(&r).show(|ui| organize::follow_up_menu(ui, s, &t, acts));
+            crate::menus::drop_down(&r).show(|ui| organize::follow_up_menu(ui, s, &t, acts));
         }
         _ => {}
     }

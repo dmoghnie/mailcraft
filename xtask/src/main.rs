@@ -52,6 +52,7 @@ const LAYERS: &[(&str, u8)] = &[
     ("mailcraft-model", 0),
     ("mailcraft-mime", 1),
     ("mailcraft-store", 1),
+    ("mailcraft-agent-store", 1),
     ("mailcraft-pst", 1),
     ("mailcraft-print", 1),
     ("mailcraft-smime", 1),
@@ -69,7 +70,7 @@ const LAYERS: &[(&str, u8)] = &[
 const APPS: &[&str] = &["mailcraft", "mailcraft-cli", "mailcraft-mobile-native", "mailcraft-web", "xtask"];
 
 /// Crates that never build for the web (sockets, threads, TLS).
-const NATIVE_ONLY: &[&str] = &["mailcraft-keys", "mailcraft-net"];
+const NATIVE_ONLY: &[&str] = &["mailcraft-agent-store", "mailcraft-keys", "mailcraft-net"];
 
 /// External crates that belong to one layer only.
 const RESTRICTED: &[(&str, &[&str])] = &[

@@ -16,7 +16,7 @@ use crate::{Action, UiState, widgets};
 /// for them over the text, `words`).
 pub(super) fn menu(ui: &mut Ui, t: &Tokens, c: &Compose, words: &mut Option<(u64, String)>, acts: &mut Vec<Action>) {
     let button = widgets::action_icon(ui, Icon::Sparkle, "Rewrite with AI", t);
-    egui::Popup::menu(&button).show(|ui| {
+    crate::menus::drop_down(&button).show(|ui| {
         for (how, label) in
             [("shorter", tl!("Shorter")), ("warmer", tl!("Warmer")), ("formal", tl!("More formal")), ("grammar", tl!("Fix spelling and grammar"))]
         {

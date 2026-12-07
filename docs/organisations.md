@@ -117,6 +117,98 @@ reason to refuse the rest.
 | `templates` | Templates for everyone (`title`, and `text` or `html` or both; at most 200), listed first under **My templates** on a message's ribbon and put into a message as the person's own are, but not changed or deleted there; one of the person's can't take a title of theirs. A domain's profile's come after the top's, each title once. |
 | `profiles` | More institutions in one file, each with `domains` (and one `default`), and any key above but `profiles`. |
 
+For the script browser, the policy keys are `ai.scriptBrowserOn`, `ai.scriptBrowserEndpoint`
+and `ai.scriptBrowserAlternate`. The default and alternate accept `cef`, `agent-browser`,
+a loopback IP address with a nonzero port, or `mcp:<server-name>` for a configured MCP server.
+The picker lists enabled servers advertising Chrome DevTools or Playwright navigation or snapshot tools as **MCP tools**. For another enabled server, enter `mcp:<server-name>` in the endpoint setting. The server controls its browser session. Selecting it
+leaves mail permissions, MCP tool approvals and existing Chrome profile permissions intact.
+A saved script can discover tools with `find_tools()` and use the server’s advertised
+actions, for example `mcp("devtools", "take_snapshot", #{})` when that server advertises
+`take_snapshot`. A kept script pauses when an MCP tool requires approval. After approval, the tool runs and its completed result returns to the waiting script. This lets a script inspect a snapshot before deciding what to click. Choose CEF or
+agent-browser for MailCraft’s private run page, live pane and `browser()` commands. CEF opens a private bundled browser.
+The agent-browser provider starts the CLI with an isolated Chromium profile.
+MailCraft selects that run’s page by its debugging target ID. The browser tab and saved
+scripts interact with the same page. Switching chats keeps that page open. Stopping a run
+closes its page while other chats continue.
+
+In the chat transcript, **View browser** opens the named script’s page. A wide assistant
+pane also offers **Show beside chat**. To operate a running script’s page, choose
+**Take control**. MailCraft lets any browser action already sent finish, then waits for
+**Resume script** before returning its result to the script. If a script asks for another
+browser action during manual control and you change the page, that pending action returns
+an error on resume. Closing the page reports an error to any script waiting for it.
+
+Approved scripts on desktop can use these browser actions with the managed CEF and agent-browser providers.
+
+```rhai
+browser(#{action: "navigate", url: params.url, session: "chat"});
+browser(#{action: "check_verification"});
+browser(#{action: "wait_actionable", selector: "#show-results"});
+browser(#{action: "click", selector: "#show-results"});
+browser(#{action: "wait_for", selector: "#results"});
+browser(#{action: "read_text", selector: "#results"})
+```
+
+To use a site's search form, open its home page, click the visible field, type the
+query, then submit through the focused field. For example, after navigating to a site
+whose search field is named `q`:
+
+```rhai
+let field = "textarea[name=q],input[name=q]";
+browser(#{action: "click", selector: field});
+browser(#{action: "type", selector: field, text: params.query});
+browser(#{action: "press_key", key: "Enter"});
+```
+
+On desktop, `snapshot` returns up to 256 accessible nodes with role, name and state.
+Use a current role and name with `click_role` or `replace_role`. The label variants
+`click_label` and `replace_label` find form controls by their accessible name.
+Each call resolves the current page again. Missing and ambiguous controls give different errors.
+Supply empty text to clear a field. Use `read_title` and `read_url` for page information,
+`read_text` for a visible element, and `read_value` for a visible form control.
+Both element reads require a CSS selector matching exactly one element.
+
+```rhai
+browser(#{action: "replace_label", label: "Search", text: params.query});
+browser(#{action: "press_key", key: "Enter"});
+let result = browser(#{action: "wait_outcome", outcomes: #{results: "main article", empty: "#empty"}, timeout_ms: 5000});
+```
+
+`result.outcome` is the first visible match in alphabetical name order,
+or `verification`, `timeout` or `closed`. Verification takes priority over the named matches.
+A wait observes the page without repeating the preceding action. Android WebView and iOS
+WKWebView support `navigate`, `tabs`, `screenshot`, `evaluate`, `click`, `type`, `wait_for`
+and `close`. MCP browser servers expose their own tool schemas through `find_tools()`.
+
+Use `wait_for` when an element only needs to exist. Use `wait_actionable` when it must be
+enabled and reachable by a click. Desktop clicks perform this check automatically.
+Navigation requests to the same host share pacing across chats, including waits requested by
+the server. A new browser run gets a fresh page by default. Use `session: "chat"` on the
+first call of participating runs to retain a page with matching permissions in that chat.
+To keep two pages, give each one a name on the first browser call of a CEF or
+agent-browser script, for example
+`browser(#{action: "navigate", url: params.url, session: "chat", page: "sources"})`.
+Names accept 1–64 ASCII letters, digits, underscores or hyphens. Later actions in
+that script stay on the selected page even when someone switches tabs. Another run
+in the same chat can reopen the name with the same permissions. Each Chrome sharing
+grant controls the single tab selected in Chrome.
+
+In the desktop Browser pane, **New tab** opens another page. Right-click a link
+and choose **Open in new tab** to keep the original page. Ctrl+Tab and
+Ctrl+Shift+Tab switch pages. **Close tab** cancels work on that page and
+discards its session.
+
+When the site needs the person's input, a script can call
+`browser(#{action: "request_handoff"})`. The person operates the current tab and chooses
+**Resume script** to continue. Navigation checks for recognized verification notices.
+Use `check_verification` after a click or another page change. A site may use unfamiliar
+wording, so scripts should confirm their expected content before interpreting a search result.
+
+A chat follows the default until the person chooses the alternate browser. That choice stays
+with the selected provider when an administrator changes the default. If the administrator
+removes the selected provider, the person can choose another one in the chat.
+Locking any of these keys locks the browser switch and provider settings together.
+
 ### Several institutions
 
 An account follows its domain's profile (else the top of the file): its servers, signature and

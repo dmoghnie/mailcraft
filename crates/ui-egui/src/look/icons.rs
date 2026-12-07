@@ -87,6 +87,9 @@ pub enum Icon {
     /// A window with an arrow leaving it (pop out), and the reverse (pop in).
     PopOut,
     PopIn,
+    /// A pane filling its workspace, or docked at its side.
+    ExpandPane,
+    DockPane,
     /// The message editor's ribbon.
     ListBullet,
     ListNumber,
@@ -606,6 +609,16 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
             }
             pen.line(&[(8.5, 8.0), (14.5, 8.0)]);
             pen.line(&[(11.5, 5.0), (14.5, 8.0), (11.5, 11.0)]);
+        }
+        Icon::ExpandPane => {
+            pen.line(&[(2.0, 6.0), (2.0, 2.0), (6.0, 2.0)]);
+            pen.line(&[(10.0, 2.0), (14.0, 2.0), (14.0, 6.0)]);
+            pen.line(&[(14.0, 10.0), (14.0, 14.0), (10.0, 14.0)]);
+            pen.line(&[(6.0, 14.0), (2.0, 14.0), (2.0, 10.0)]);
+        }
+        Icon::DockPane => {
+            pen.rect(1.5, 2.5, 14.5, 13.5);
+            pen.line(&[(9.5, 2.5), (9.5, 13.5)]);
         }
         Icon::PopIn => {
             pen.line(&[(7.0, 2.5), (2.5, 2.5), (2.5, 13.5), (13.5, 13.5), (13.5, 9.0)]);

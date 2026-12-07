@@ -66,6 +66,12 @@ if [ "$TEST" = 1 ]; then
   flatpak install --user -y --noninteractive --reinstall "$OUT"
   flatpak info --user "$APP_ID"
   flatpak run --command=mailcraft-cli "$APP_ID" --version
+  flatpak run --command=sh "$APP_ID" -eu <<'CHECK_STORE'
+    cache=$(mktemp -d)
+    trap 'rm -rf "$cache"' EXIT
+    env -u PGLITE_RUNTIME_DIR TMPDIR="$cache" /app/bin/mailcraft --extract-agent-store-runtime
+    test -s /app/share/doc/mailcraft/AGENT-STORE-LICENSES.txt
+CHECK_STORE
   flatpak run --command=sh "$APP_ID" -c 'ls /app/share/applications /app/share/metainfo /app/share/icons/hicolor/256x256/apps'
 fi
 echo "==> done"

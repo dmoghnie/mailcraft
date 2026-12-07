@@ -9,7 +9,8 @@
 #
 # Usage: packaging/linux/package.sh [--skip-build] [--formats "appimage deb rpm tar"]
 #
-# Needs: cargo; nfpm for deb/rpm (https://nfpm.goreleaser.com); appimagetool for the AppImage
+# Needs: cargo, a C compiler, make, bison, flex, Perl, zlib headers and patchelf for the bundled
+# agent database; nfpm for deb/rpm (https://nfpm.goreleaser.com); appimagetool for the AppImage
 # (a pinned release, downloaded into $CARGO_TARGET_DIR and hash-checked if not on PATH). Build on an old distro (CI: Ubuntu 22.04,
 # glibc 2.35) so the binaries run on newer ones. Optional: desktop-file-validate, appstreamcli,
 # zsyncmake (the zsync package) for the AppImage's .zsync.
@@ -43,6 +44,12 @@ BASENAME="mailcraft-$VERSION-linux-$ARCH"
 echo "==> MailCraft $VERSION for Linux $ARCH ($FORMATS)"
 
 if [ "$SKIP_BUILD" = 0 ]; then
+  if [[ -z ${PGLITE_LIB_DIR:-} ]]; then
+    target=${CROSS_TARGET:-$(rustc -vV | sed -n 's/^host: //p')}
+    native="$CARGO_TARGET_DIR/mailcraft-postgres/$target"
+    "$HERE/build-agent-store.sh" "$native" "$target"
+    export PGLITE_LIB_DIR="$native/lib"
+  fi
   if [ -n "${CROSS_TARGET:-}" ]; then
     (cd "$ROOT" && cargo build --release --locked -p mailcraft -p mailcraft-cli --target "$CROSS_TARGET")
   else
@@ -58,6 +65,9 @@ rm -rf "$WORK"
 install -Dm755 "$BIN/mailcraft" "$STAGE/usr/bin/mailcraft"
 install -Dm755 "$BIN/mailcraft-cli" "$STAGE/usr/bin/mailcraft-cli"
 "${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/mailcraft" "$STAGE/usr/bin/mailcraft-cli" 2>/dev/null || true
+if [[ -z ${CROSS_TARGET:-} ]]; then
+  "$HERE/check-agent-store.sh" "$STAGE/usr/bin/mailcraft"
+fi
 install -Dm644 "$HERE/$APP_ID.desktop" "$STAGE/usr/share/applications/$APP_ID.desktop"
 # Send with MailCraft in the file managers' menus for files (issue #96): Dolphin, Nemo, and those
 # that read FileManager-Actions (PCManFM-Qt, Caja). GNOME Files and COSMIC Files take no such

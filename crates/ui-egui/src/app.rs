@@ -1,6 +1,8 @@
 //! The window (`MailApp`), in parts: each continues `impl MailApp` with what it draws or does.
 
 mod actions;
+pub(crate) mod agent_directory;
+pub use agent_directory::{DirectoryRequest, DirectoryRow, DirectoryView};
 mod agents;
 mod alt_code;
 mod bodies;
@@ -62,6 +64,7 @@ impl MailApp {
         let old_flatpak = services.carried_over_from();
         let update_outcome = services.update_outcome();
         let mut session = session;
+        session.watch_browser_chat(None);
         session.set_zone(services.zone().as_deref());
         // The window's network side keeps each account's search index up, and the window steps
         // searches a little each frame rather than waiting for them: none of a search in the
@@ -235,6 +238,17 @@ impl MailApp {
     pub fn ran(&mut self, id: &str, params: &Value) -> mailcraft_engine::CmdResult {
         use mailcraft_engine::CmdError;
         let ran = self.session.run(id, params);
+        if ran.is_ok()
+            && matches!(
+                id,
+                "assistant.open" | "folder.open" | "folder.unified" | "folder.vip" | "folder.outbox" | "searchFolder.open" | "view.module"
+            )
+        {
+            self.ui.assistant.expanded = false;
+            self.ui.assistant.reveal_destination = self.session.prefs.assistant_pane.shown;
+        } else if ran.is_ok() && id == "assistant.pane" && params.get("width").is_none() {
+            self.ui.assistant.reveal_destination = false;
+        }
         match &ran {
             // Held to be looked at first: said in the message's window when it has one.
             Ok(v) if id == "compose.send" && v.get("check").is_some() => {
@@ -254,9 +268,25 @@ impl MailApp {
             // day), a person's card shows (People's card view: in the others they could be out
             // of sight), a message is brought into view in its folder.
             Ok(v) if id == "assistant.open" => self.open_linked(v),
+            Ok(_) if id == "assistant.pane" && !self.session.prefs.assistant_pane.shown => self.ui.assistant.expanded = false,
             // Something said to MailCraft's AI (from its box, a script or an agent): that chat
             // is the one its pane shows.
-            Ok(v) if id == "assistant.send" => self.ui.assistant.chat = v.get("chat").and_then(Value::as_str).map(str::to_string),
+            Ok(v) if id == "assistant.send" => {
+                let chat = v.get("chat").and_then(Value::as_str);
+                self.ui.assistant.select_chat(chat.map(str::to_owned));
+                // A local model can start browsing before the next frame registers the newly selected chat.
+                let shown = self.session.prefs.assistant_pane.shown
+                    && self.ui.backstage.is_none()
+                    && self.session.module != Module::Files
+                    && !self.session.accounts.is_empty();
+                self.session.watch_browser_chat(if shown { chat } else { None });
+            }
+            Ok(v) if id == "assistant.delete" => {
+                if let Some(chat) = v["deleted"].as_str() {
+                    self.ui.assistant.forget_chat(chat);
+                }
+            }
+            Ok(_) if id == "assistant.deleteAll" => self.ui.assistant.forget_saved_chats(),
             // An automation run now (AI settings): its chat shown as it goes.
             Ok(v) if id == "automation.run" => {
                 if let Some(chat) = v.get("chat").and_then(Value::as_str) {
@@ -422,6 +452,7 @@ impl MailApp {
                     self.ui.dialog = Some(Dialog::Certificate { account, path: name, data: Some(data), password: String::new() });
                 }
                 Picked::Backup => self.backup_picked(name, data),
+                Picked::Plugin => self.plugin_picked(&data),
                 Picked::Rules => self.rules_picked(&data),
                 Picked::Categories => self.categories_picked(&data),
                 Picked::Picture => {

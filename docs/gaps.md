@@ -468,8 +468,9 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   rules. A meeting with guests it neither changes nor cancels, and an event it adds invites no
   one: guests would have to be told. On its cards, what a change does and why a step failed are
   in English whatever the interface language. It isn't in the browser or on the phones.
-  Automations run only while MailCraft is open: one whose time passed more than four hours
-  before MailCraft started again waits for its next day.
+  When MailCraft wakes or reopens, a scheduled automation can start up to four hours after its
+  scheduled time, including across midnight. After four hours it waits for the next scheduled
+  day. An occurrence already started is skipped when MailCraft reopens.
 - **Workaround:** Ask it to write a message to the guests, and make the other changes by hand.
   **Run now** runs an automation that was missed.
 - **Cause:** Each kind of item needs tools of its own, each change a proposal checked again when

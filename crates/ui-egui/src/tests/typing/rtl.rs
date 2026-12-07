@@ -451,16 +451,15 @@ fn a_menus_items_start_from_the_right_in_hebrew() {
             drawn_text(&ctx, &mut a, size);
         }
         let drawn = drawn_text(&ctx, &mut a, size);
+        // The popup paints after the window. Its extra actions can put its first rows above the ribbon.
+        let first = crate::i18n::tr(crate::i18n::current(), "Open in new window");
+        let start = drawn.iter().rposition(|d| d.text == first).expect("the message row menu is open");
+        let menu = &drawn[start..];
         let items: Vec<egui::Rect> = ["Reply", "Follow up", "Move to…", "Junk", "Delete", "Find related"]
             .iter()
             .map(|label| {
                 let said = crate::i18n::tr(crate::i18n::current(), label);
-                // The menu isn't cut to a pane.
-                drawn
-                    .iter()
-                    .rfind(|d| d.text == said && d.clip.width() > 1200.0 && d.ink.center().y > 100.0)
-                    .map(|d| d.ink)
-                    .unwrap_or_else(|| panic!("{lang}: no {said}"))
+                menu.iter().rfind(|d| d.text == said).map(|d| d.ink).unwrap_or_else(|| panic!("{lang}: no {said}"))
             })
             .collect();
         let edge = |r: &egui::Rect| if lang == "he" { r.right() } else { r.left() };

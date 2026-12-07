@@ -140,7 +140,7 @@ and `cargo xtask sizes` enforces them.
   (`script/mcp.rs`): `find_tools` searches what was listed, and `mcp(server, tool, args)` calls a
   tool that says it changes nothing (`readOnlyHint`), the script waiting for its answer as for
   a message (`Wait::Mcp`); any other is proposed, as a script's changes are, and called once
-  approved (`mcp_approve`), its card waiting for the answer and the chat going on after it. It
+  approved (`mcp_approve`). A kept script waits at the proposed MCP call, then resumes with the server’s answer. It
   calls only a server every account the model reads lets its mail go to
   (`AiPrefs::allows_server`: one elsewhere than this computer or its network only where mail
   may go to any model). Each call is recorded as a question is: `MCP tool`, the server, the
@@ -241,9 +241,12 @@ and `cargo xtask sizes` enforces them.
   (`script/kept.rs`, `ai-scripts.json`, starting with MailCraft's own) are each a function's
   body taking the map `params`: every script gets them as functions (compiled apart, their
   functions alone merged in, so nothing outside one runs), and a model that may run scripts as
-  tools of their own, run as `run_script` is. Keeping one is a change (`keep_script`, checked:
-  a free name, code that compiles) made once the person approves its card; `script.*` lists,
-  changes, turns off and deletes them, as Options' Scripts card does; `script.run`
+  tools of their own, run as `run_script` is. The assistant proposes a new script with `keep_script` and a free name.
+  In a new chat, `inspect-script` reads one saved definition and its revision by name. The assistant
+  supplies that revision, the updated definition and `replace: true`. A stale revision requires a fresh read.
+  Both paths check that the code compiles and require approval. An edit preserves the script’s
+  pin and enabled state. Options and the `script.*` commands also support pinning, editing,
+  disabling and deleting scripts. A pinned script must be unpinned before deletion. `script.run`
   (`script/agents.rs`) runs one at once for the CLI, reading every account
   (`AiProfile::agent`) and changing nothing.
 - **Skills** (`assistant/skills.rs`, `ai-skills.json`, starting with MailCraft's own, kept in

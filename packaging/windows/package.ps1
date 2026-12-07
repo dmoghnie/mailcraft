@@ -16,12 +16,14 @@
 
 .EXAMPLE
   pwsh packaging/windows/package.ps1 -Arch x64
+  pwsh packaging/windows/package.ps1 -Arch x64 -AgentStoreBundle C:\build\agent-store
   pwsh packaging/windows/package.ps1 -Arch x86 -SkipBuild
   pwsh packaging/windows/package.ps1 -Arch arm64     # cross-compiled; needs the MSVC ARM64 build tools
 #>
 param(
   [ValidateSet('x64', 'x86', 'arm64')] [string] $Arch = 'x64',
-  [switch] $SkipBuild
+  [switch] $SkipBuild,
+  [string] $AgentStoreBundle
 )
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
@@ -98,6 +100,26 @@ Remove-Item -LiteralPath $Stage -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null
 Copy-Item (Join-Path $Bin 'mailcraft.exe'), (Join-Path $Bin 'mailcraft-cli.exe') $Stage
 
+# The Windows PostgreSQL helper uses the x64 MinGW runtime, independently of the MSVC GUI.
+$StoreWix = @()
+if ($AgentStoreBundle) {
+  if ($Arch -ne 'x64') { throw 'The agent store helper currently supports x64 only.' }
+  $StoreStage = Join-Path $Stage 'agent-store'
+  New-Item -ItemType Directory -Path $StoreStage | Out-Null
+  foreach ($name in 'mailcraft-windows-store.exe', 'zlib1.dll', 'AGENT-STORE-LICENSES.txt') {
+    $source = Join-Path $AgentStoreBundle $name
+    if (!(Test-Path -LiteralPath $source -PathType Leaf) -or (Get-Item -LiteralPath $source).Length -eq 0) {
+      throw "Incomplete Windows agent store bundle: $name"
+    }
+    Copy-Item -LiteralPath $source -Destination $StoreStage
+  }
+  foreach ($name in 'mailcraft-windows-store.exe', 'zlib1.dll') {
+    if ((Get-PeHeader (Join-Path $StoreStage $name)).Machine -ne 0x8664) { throw "$name must be an x64 PE file" }
+  }
+  & (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $StoreStage 'mailcraft-windows-store.exe')
+  $StoreWix = @('-d','AgentStore=1')
+}
+
 & (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'mailcraft.exe') (Join-Path $Stage 'mailcraft-cli.exe')
 
 # ---- MSI ---------------------------------------------------------------------------------------
@@ -105,7 +127,7 @@ $Msi = Join-Path $Dist "mailcraft-$Version-windows-$Arch.msi"
 Invoke-Native 'wix build' {
   wix build (Join-Path $PSScriptRoot 'mailcraft.wxs') (Join-Path $PSScriptRoot 'setup-ui.wxs') -arch $Arch `
     -d "Version=$MsiVersion" -d "DisplayVersion=$Version" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\app-icon\mailcraft.ico')" `
-    -o $Msi
+    @StoreWix -o $Msi
 }
 # wix writes its debug symbols (.wixpdb) next to the MSI; keep them out of the release assets.
 Remove-Item -LiteralPath ([IO.Path]::ChangeExtension($Msi, '.wixpdb')) -Force -ErrorAction SilentlyContinue
@@ -116,6 +138,7 @@ $Portable = Join-Path $TargetDir "windows-package\mailcraft-$Version-windows-$Ar
 Remove-Item -LiteralPath $Portable -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Portable | Out-Null
 Copy-Item (Join-Path $Stage '*.exe') $Portable
+if ($AgentStoreBundle) { Copy-Item -LiteralPath $StoreStage -Destination $Portable -Recurse }
 foreach ($f in 'README.md', 'LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'ATTRIBUTION.md') {
   $p = Join-Path $Root $f
   if (Test-Path $p) { Copy-Item $p $Portable }

@@ -42,7 +42,6 @@ fn block(data: &mut &[u8], depth: usize) -> print::Block {
                     underline: flags & 4 != 0,
                     strike: flags & 8 != 0,
                     size: (flags & 16 != 0).then(|| length(data)),
-                    font: None,
                     color: (flags & 32 != 0).then(|| [flags, 0, 255]),
                     background: (flags & 64 != 0).then(|| [0, flags, 9]),
                     on_background: flags & 128 != 0,

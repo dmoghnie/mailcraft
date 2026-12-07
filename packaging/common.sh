@@ -52,6 +52,7 @@ warn() {
 # craft-fonts (CRAFT_FONTS_DIR) carry their licences inside the app (File › About).
 copy_docs() {
   local dest="$1" f
+  cp "$ROOT/packaging/AGENT-STORE-LICENSES.txt" "$dest/"
   for f in README.md LICENSE LICENSE-MIT LICENSE-APACHE ATTRIBUTION.md; do
     if [ -f "$ROOT/$f" ]; then cp "$ROOT/$f" "$dest/"; fi
   done

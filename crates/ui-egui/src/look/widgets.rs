@@ -535,24 +535,29 @@ pub fn tiny_icon_button_width(ui: &Ui) -> f32 {
 
 /// A small icon button inside panes.
 pub fn tiny_icon_button(ui: &mut Ui, icon: Icon, tip: &str, t: &Tokens) -> Response {
+    tiny_icon_button_named(ui, icon, tl!(tip), t)
+}
+
+/// A pane icon button with its translated label, including a particular item's name.
+pub(crate) fn tiny_icon_button_named(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens) -> Response {
     // On the classic ribbon, a button's drop-down arrow is as tall as the button, beside it.
     if classic(ui) {
         let (rect, resp) = ui.allocate_exact_size(vec2(tiny_icon_button_width(ui), CLASSIC_BUTTON_H), Sense::click());
-        named(ui, &resp, tl!(tip), true, None);
+        named(ui, &resp, label, true, None);
         reached(ui, rect);
         hover_fill(ui, &resp, rect, t, true);
         let ir = egui::Rect::from_center_size(egui::pos2(rect.center().x, rect.bottom() - 14.0), vec2(12.0, 12.0));
         icons::paint(ui.painter(), ir, icon, if resp.hovered() { t.text } else { t.dim });
-        return resp.on_hover_text(tl!(tip));
+        return resp.on_hover_text(label);
     }
     let side = tiny_icon_button_width(ui);
     let (rect, resp) = ui.allocate_exact_size(vec2(side, side), Sense::click());
-    named(ui, &resp, tl!(tip), true, None);
+    named(ui, &resp, label, true, None);
     if resp.hovered() {
         ui.painter().rect_filled(rect, 4.0, t.hover);
     }
     icons::paint(ui.painter(), icons::centered(rect, 13.0), icon, if resp.hovered() { t.text } else { t.dim });
-    resp.on_hover_text(tl!(tip))
+    resp.on_hover_text(label)
 }
 
 /// An icon button beside the open message's sender (Reply, Forward…), its label the tooltip and

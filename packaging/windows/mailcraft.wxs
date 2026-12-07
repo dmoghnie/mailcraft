@@ -52,13 +52,20 @@
     <Property Id="ARPHELPLINK" Value="https://github.com/ZIDAN44/mailcraft/issues" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
-      <Directory Id="INSTALLFOLDER" Name="MailCraft" />
+      <Directory Id="INSTALLFOLDER" Name="MailCraft">
+        <?ifdef AgentStore?>
+        <Directory Id="AgentStoreFolder" Name="agent-store" />
+        <?endif?>
+      </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />
     <StandardDirectory Id="SendToFolder" />
 
     <Feature Id="Main" Title="MailCraft" Level="1">
       <ComponentGroupRef Id="MailcraftFiles" />
+      <?ifdef AgentStore?>
+      <ComponentGroupRef Id="AgentStoreFiles" />
+      <?endif?>
     </Feature>
 
     <!-- The setup window (setup-ui.wxs), naming the version in full: Version above is numeric,
@@ -68,6 +75,13 @@
   </Package>
 
   <Fragment>
+    <?ifdef AgentStore?>
+    <ComponentGroup Id="AgentStoreFiles" Directory="AgentStoreFolder">
+      <Component Id="AgentStoreHelper" Guid="*"><File Source="$(var.BinDir)\agent-store\mailcraft-windows-store.exe" KeyPath="yes" /></Component>
+      <Component Id="AgentStoreZlib" Guid="*"><File Source="$(var.BinDir)\agent-store\zlib1.dll" KeyPath="yes" /></Component>
+      <Component Id="AgentStoreNotices" Guid="*"><File Source="$(var.BinDir)\agent-store\AGENT-STORE-LICENSES.txt" KeyPath="yes" /></Component>
+    </ComponentGroup>
+    <?endif?>
     <ComponentGroup Id="MailcraftFiles" Directory="INSTALLFOLDER">
       <Component Id="MailcraftApp" Guid="91B16AB2-5D6F-482D-B2D4-9886A392A893">
         <File Id="MailcraftExe" Source="$(var.BinDir)\mailcraft.exe" KeyPath="yes">

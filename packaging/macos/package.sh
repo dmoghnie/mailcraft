@@ -17,6 +17,7 @@ set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../common.sh"
 HERE="$ROOT/packaging/macos"
 
+# MAILCRAFT_BACKUP_CLIENT may point to the pg_basebackup built by build-backup-client.sh.
 ARCH=universal
 SKIP_BUILD=0
 while [ $# -gt 0 ]; do
@@ -68,7 +69,7 @@ fi
 
 rm -rf "$WORK"
 mkdir -p "$WORK/bin"
-for bin in mailcraft mailcraft-cli; do
+for bin in mailcraft mailcraft-cli mailcraft-chrome-host; do
   inputs=()
   for t in "${TARGETS[@]}"; do inputs+=("$CARGO_TARGET_DIR/$t/release/$bin"); done
   lipo -create -output "$WORK/bin/$bin" "${inputs[@]}"
@@ -126,6 +127,31 @@ cp "$WORK/bin/mailcraft" "$APP/Contents/MacOS/MailCraft"
 cp "$ROOT/assets/app-icon/mailcraft.icns" "$APP/Contents/Resources/MailCraft.icns"
 # The licences and README, as in the CLI zip. Before signing, so the seal covers them.
 copy_docs "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/Helpers" "$APP/Contents/Resources/chrome-tab"
+cp "$WORK/bin/mailcraft-chrome-host" "$APP/Contents/Helpers/mailcraft-chrome-host"
+for asset in manifest.json popup.html popup.js worker.js; do
+  cp "$ROOT/packaging/chrome-tab/$asset" "$APP/Contents/Resources/chrome-tab/"
+done
+cp "$ROOT/packaging/chrome-tab-install.md" "$APP/Contents/Resources/"
+
+if [ -n "${MAILCRAFT_CEF_BUILD_ROOT:-}" ]; then
+  # shellcheck source=../cef/bundle-macos.sh
+  . "$ROOT/packaging/cef/bundle-macos.sh"
+  bundle_cef
+fi
+if [ -n "${MAILCRAFT_BACKUP_CLIENT:-}" ]; then
+  for target in "${TARGETS[@]}"; do
+    cpu="${target%%-*}"
+    [ "$cpu" != aarch64 ] || cpu=arm64
+    lipo "$MAILCRAFT_BACKUP_CLIENT" -verify_arch "$cpu"
+  done
+  mkdir -p "$APP/Contents/Helpers"
+  cp "$MAILCRAFT_BACKUP_CLIENT" "$APP/Contents/Helpers/pg_basebackup"
+  mkdir -p "$APP/Contents/Resources/backup"
+  cp "$HERE/backup-agent-store" "$APP/Contents/Resources/backup/"
+  ln -s ../../Helpers/pg_basebackup "$APP/Contents/Resources/backup/pg_basebackup"
+  cp "$(dirname "$MAILCRAFT_BACKUP_CLIENT")/PostgreSQL-COPYRIGHT" "$APP/Contents/Resources/"
+fi
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@SHORT_VERSION@/$SHORT_VERSION/g" \
   -e "s/@BUILD_SHA@/${MAILCRAFT_BUILD_SHA:-unknown}/g" \
   "$HERE/Info.plist.in" >"$APP/Contents/Info.plist"
@@ -138,7 +164,11 @@ printf 'APPL????' >"$APP/Contents/PkgInfo"
 xattr -cr "$APP"
 
 # Sign inside-out: nested code first, then the bundle itself (no --deep on the final signature).
-# Today the only nested code is the main executable; frameworks/helpers would be signed here too.
+sign --options runtime "$APP/Contents/Helpers/mailcraft-chrome-host"
+if [ -d "$APP/Contents/Helpers/cefclient.app" ]; then sign_cef; fi
+if [ -f "$APP/Contents/Helpers/pg_basebackup" ]; then
+  sign --options runtime "$APP/Contents/Helpers/pg_basebackup"
+fi
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/MailCraft"
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP"
 codesign --verify --strict --deep --verbose=2 "$APP"

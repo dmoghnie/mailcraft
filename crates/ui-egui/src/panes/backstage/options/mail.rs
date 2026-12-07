@@ -419,7 +419,7 @@ fn swipes(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
             let r = egui::ComboBox::from_id_salt(("swipe", way))
                 .width(220.0)
                 .selected_text(name(now))
-                .show_ui(ui, |ui| {
+                .show_choices(ui, |ui| {
                     for a in SwipeAction::ALL {
                         if ui.selectable_label(a == now, name(a)).clicked() {
                             acts.push(Action::Run("view.swipe", json!({ way: a.code() })));

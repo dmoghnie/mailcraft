@@ -113,7 +113,7 @@ fn more(ui: &mut Ui, s: &Session, t: Tokens, over: &[Item], rest: &[Item], acts:
     if open {
         r.flags.insert(egui::response::Flags::FAKE_PRIMARY_CLICKED);
     }
-    egui::Popup::menu(&r).show(|ui| {
+    crate::menus::drop_down(&r).show(|ui| {
         for (id, _) in over {
             home::line(ui, s, t, id, acts);
         }

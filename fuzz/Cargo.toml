@@ -12,6 +12,7 @@ bin = [
     { name = "file_text", bench = false, test = false, doc = false, path = "fuzz_targets/attachments/file_text.rs" }, # a PDF or an Office file read as text for MailCraft's AI
     { name = "pdf_pages", bench = false, test = false, doc = false, path = "fuzz_targets/attachments/pdf_pages.rs" }, # a scanned PDF's pages drawn for MailCraft's AI
     { name = "ai_script", bench = false, test = false, doc = false, path = "fuzz_targets/ai/script.rs" }, # the scripts MailCraft's AI writes, run against made-up answers
+    { name = "agent_backup", bench = false, test = false, doc = false, path = "fuzz_targets/store/agent_backup.rs" }, # the agent database logical backup envelope
     { name = "backup", bench = false, test = false, doc = false, path = "fuzz_targets/store/backup.rs" }, # a backup of what the browser keeps
     { name = "data_file", bench = false, test = false, doc = false, path = "fuzz_targets/store/data_file.rs" }, # an account's data file, measured and compressed again
     { name = "data_folder", bench = false, test = false, doc = false, path = "fuzz_targets/store/data_folder.rs" }, # a data folder's id, a data file's owner and a folder's list of data files
@@ -53,6 +54,7 @@ bin = [
 
 [dependencies]
 libfuzzer-sys = "0.4"
+serde_json = "1" # the agent backup format reader
 # The MailCraft crates under test, straight from this checkout.
 mailcraft-engine.path = "../crates/engine" # a backup of what the browser keeps, the AI's scripts
 mailcraft-jmap.path = "../crates/jmap" # the JMAP client
