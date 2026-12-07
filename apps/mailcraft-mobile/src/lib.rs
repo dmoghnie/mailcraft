@@ -17,6 +17,7 @@
 use std::sync::OnceLock;
 use std::time::Duration;
 
+mod browser;
 pub mod credentials;
 mod driver;
 mod outbox;
@@ -98,3 +99,9 @@ pub fn zone(offset: i32, zone: &str) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(all(target_os = "ios", feature = "ios-agent-helper"))]
+mod ios_store;
+
+#[cfg(target_os = "ios")]
+mod ios_store_host;

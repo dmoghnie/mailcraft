@@ -11,8 +11,8 @@
 //! (`rustls_platform_verifier::android::init_with_env`) before it calls [`platform_ready`]; until
 //! then nothing is asked (the crate would panic asked before), and Mozilla's roots decide alone.
 
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, OnceLock};
 
 use rustls::client::danger::{ServerCertVerified, ServerCertVerifier};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
@@ -37,7 +37,7 @@ fn platform() -> Option<&'static rustls_platform_verifier::Verifier> {
         return None;
     }
     VERIFIER
-        .get_or_init(|| match rustls_platform_verifier::Verifier::new(Arc::new(rustls::crypto::ring::default_provider())) {
+        .get_or_init(|| match rustls_platform_verifier::Verifier::new(super::ring_provider()) {
             Ok(v) => Some(v),
             Err(e) => {
                 log::warn!("Android's trust store can't be asked: {e}");

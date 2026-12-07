@@ -107,3 +107,11 @@ mod tests {
         assert_eq!(back(out("ab\0cd".into())), "ab");
     }
 }
+
+/// SAFETY: as above, both inputs are valid NUL-terminated strings for the call.
+/// Only the packaged extension invokes this entry point, after setting its private runtime.
+#[cfg(all(target_os = "ios", feature = "ios-agent-helper"))]
+#[unsafe(no_mangle)]
+pub extern "C" fn mailcraft_store_request(cluster: *const c_char, request: *const c_char) -> *mut c_char {
+    out(crate::ios_store::request(&text(cluster), &text(request)))
+}

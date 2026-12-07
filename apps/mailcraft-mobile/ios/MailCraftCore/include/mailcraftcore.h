@@ -21,6 +21,8 @@ char *mailcraft_view(void);
 char *mailcraft_zone(int32_t offset, const char *zone);
 // The app went to the background: the data files are sealed (a phone may end it unannounced).
 char *mailcraft_background(void);
+// Packaged iOS extension only. Returns bounded JSON.
+char *mailcraft_store_request(const char *cluster, const char *request);
 void mailcraft_free(char *s);
 
 #endif

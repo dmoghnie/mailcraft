@@ -33,8 +33,13 @@ pub extern "system" fn Java_io_github_zidan44_mailcraft_Core_start<'c>(
     secrets: JString<'c>,
     offset: jint,
     zone: JString<'c>,
+    libraries: JString<'c>,
+    private_dir: JString<'c>,
 ) -> JString<'c> {
     env.with_env(|env| -> Result<_, jni::errors::Error> {
+        if !mailcraft_mobile::bind_android_agent_store(&text(&libraries), &text(&private_dir)) {
+            return JString::from_str(env, "Invalid Android storage directories");
+        }
         let r = said(crate::start(&text(&dir), &text(&secrets), offset, &text(&zone)));
         JString::from_str(env, r)
     })

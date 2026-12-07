@@ -11,6 +11,7 @@ if [ -z "${ANDROID_NDK_HOME:-}" ]; then
     ANDROID_NDK_HOME="$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1)"
     export ANDROID_NDK_HOME
 fi
+bash "$here/store/build.sh"
 cd "$here/../../.."
 cargo ndk -t arm64-v8a -t x86_64 -P 26 -o "$here/app/src/main/jniLibs" build --release -p mailcraft-mobile-native
 cd "$here"

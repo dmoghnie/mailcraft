@@ -18,11 +18,16 @@ use mailcraft_mobile::{Action, Effect, Event, Mail};
 use mailcraft_net::worker::Pool;
 use serde_json::json;
 
+use crate::browser::{Browsers, RESULT_BYTES, Reply};
 use crate::credentials::ShellCredentials;
 use crate::outbox::Outbox;
+use mailcraft_engine::model::{AiWork, Job};
 
 enum Input {
     Action(String),
+    Browser(Reply),
+    #[cfg(target_os = "ios")]
+    Store(crate::ios_store_host::Response),
     Zone(i32, String),
     /// The app went to the background: the data files sealed (see [`App::background`]).
     Background,
@@ -73,6 +78,17 @@ impl Driver {
     }
 
     pub(crate) fn send(&self, action: &str) -> Result<(), String> {
+        if action.len() <= RESULT_BYTES + 1024
+            && let Ok(reply) = serde_json::from_str::<Reply>(action)
+        {
+            return self.input(Input::Browser(reply));
+        }
+        #[cfg(target_os = "ios")]
+        if action.len() <= 512 * 1024
+            && let Ok(r) = serde_json::from_str::<crate::ios_store_host::Response>(action)
+        {
+            return self.input(Input::Store(r));
+        }
         // Checked here, so the shell hears of an action it got wrong.
         serde_json::from_str::<Action>(action).map_err(|e| format!("not an action: {e}"))?;
         self.input(Input::Action(action.to_string()))
@@ -112,6 +128,10 @@ fn open_store(dir: &std::path::Path) -> Result<Store, String> {
 
 struct App {
     core: Core<Mail>,
+    browsers: Browsers,
+    #[cfg(target_os = "ios")]
+    store_host: crate::ios_store_host::Host,
+    browser_events: Vec<mailcraft_engine::model::Event>,
     pool: Pool,
     store: Store,
     outbox: Arc<Outbox>,
@@ -135,8 +155,23 @@ impl App {
         pool.set_waker(Arc::new(move || {
             let _ = waker.lock().unwrap_or_else(PoisonError::into_inner).send(Input::Woke);
         }));
-        let session = Session::open(Some(store), Clock::new(now(), offset));
-        let mut app = App { core: Core::new(), pool, store: kept, outbox, offset };
+        let ai = store.load_doc("phone-ai.json").unwrap_or_else(|_| {
+            log::warn!("Could not read the phone's AI settings; AI starts disabled");
+            Default::default()
+        });
+        let mut session = Session::open(Some(store), Clock::new(now(), offset));
+        session.prefs.ai = ai;
+        let mut app = App {
+            #[cfg(target_os = "ios")]
+            store_host: Default::default(),
+            browser_events: Vec::new(),
+            browsers: Browsers::default(),
+            core: Core::new(),
+            pool,
+            store: kept,
+            outbox,
+            offset,
+        };
         app.event(Event::Opened(Box::new(session)));
         app.event(Event::Zone(zone));
         Ok(app)
@@ -148,10 +183,46 @@ impl App {
             match rx.recv_timeout(BEAT) {
                 Ok(Input::Action(a)) => {
                     if let Ok(a) = serde_json::from_str::<Action>(&a) {
+                        let policy_changed = matches!(a, Action::ScriptBrowser { .. } | Action::ScriptWeb { .. } | Action::ScriptDomains { .. });
                         self.event(Event::Shell(a));
+                        if policy_changed && let Some(options) = self.core.view().assistant {
+                            let stopped = if options["browser"] == true && options["web"] == true {
+                                let blocked = options["blocked"]
+                                    .as_array()
+                                    .into_iter()
+                                    .flatten()
+                                    .filter_map(|v| v.as_str().map(str::to_owned))
+                                    .collect::<Vec<_>>();
+                                self.browsers.apply_policy(&blocked, &self.outbox)
+                            } else {
+                                self.browsers.revoke(&self.outbox)
+                            };
+                            if !stopped.is_empty() {
+                                self.event(Event::Engine(stopped));
+                            }
+                        }
                     }
                 }
-                Ok(Input::Background) => self.background(),
+                Ok(Input::Browser(reply)) => {
+                    if let Some(event) = self.browsers.reply(reply, &self.outbox) {
+                        self.event(Event::Engine(vec![event]));
+                    }
+                }
+                #[cfg(target_os = "ios")]
+                Ok(Input::Store(reply)) => {
+                    if let Some(event) = self.store_host.reply(reply) {
+                        self.event(Event::Engine(vec![event]));
+                    }
+                }
+                Ok(Input::Background) => {
+                    #[cfg(target_os = "ios")]
+                    self.store_host.close(&self.outbox, &mut self.browser_events);
+                    let expired = self.browsers.expire(&self.outbox, true);
+                    if !expired.is_empty() {
+                        self.event(Event::Engine(expired));
+                    }
+                    self.background();
+                }
                 Ok(Input::Zone(offset, zone)) => {
                     self.offset = offset;
                     self.event(Event::Clock { now: now(), offset });
@@ -160,7 +231,11 @@ impl App {
                 Ok(Input::Woke) | Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => return,
             }
-            let events = self.pool.poll();
+            let mut events = std::mem::take(&mut self.browser_events);
+            #[cfg(target_os = "ios")]
+            self.store_host.expire(&mut events);
+            events.extend(self.pool.poll());
+            events.extend(self.browsers.expire(&self.outbox, false));
             if !events.is_empty() {
                 self.event(Event::Engine(events));
             }
@@ -177,6 +252,8 @@ impl App {
     /// checking each in full. Each file alone (`Store::seal`): `seal_all` would also seal every
     /// commit after it, slowing the app for the rest of its run, as it's meant to at an exit.
     fn background(&self) {
+        // iOS or Android can terminate the app before the delayed chat document writer runs.
+        self.store.flush_docs();
         let _ = self.store.flush_marks();
         for a in self.core.view().accounts {
             if let Err(e) = self.store.seal(&a.id) {
@@ -197,7 +274,27 @@ impl App {
                     Effect::Render(_) => render = true,
                     Effect::Engine(mut r) => {
                         for job in std::mem::take(&mut r.operation.0) {
-                            self.pool.submit(job);
+                            match job {
+                                Job::Ai { work: AiWork::Browser { id, run, blocked, allowed, action, remaining_ms, .. } } => {
+                                    self.browser_events.extend(self.browsers.apply_policy(&blocked, &self.outbox));
+                                    if let Some(event) = self.browsers.action(
+                                        id,
+                                        run,
+                                        mailcraft_engine::model::job::BrowserNetworkPolicy { blocked, allowed },
+                                        action,
+                                        remaining_ms,
+                                        &self.outbox,
+                                    ) {
+                                        self.browser_events.push(event);
+                                    }
+                                }
+                                Job::Ai { work: AiWork::CloseBrowser { run } } => self.browsers.close(run, &self.outbox),
+                                #[cfg(target_os = "ios")]
+                                Job::Mcp { work } if self.store_host.handles(&work) => {
+                                    self.store_host.submit(work, &self.outbox, &mut self.browser_events)
+                                }
+                                other => self.pool.submit(other),
+                            }
                         }
                     }
                 }

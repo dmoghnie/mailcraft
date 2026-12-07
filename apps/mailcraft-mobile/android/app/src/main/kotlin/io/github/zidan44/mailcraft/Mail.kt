@@ -26,6 +26,11 @@ data class View(
     val canAddAnyway: Boolean = false,
     val notice: String? = null,
     val outgoing: Outgoing? = null,
+    val assistant: AssistantOptions? = null,
+    val chats: List<ChatHead> = emptyList(),
+    val previousChats: Boolean = false,
+    val nextChats: Boolean = false,
+    val transcript: Transcript? = null,
     val senders: List<Sender> = emptyList(),
 )
 
@@ -34,6 +39,14 @@ data class Outgoing(val id: Long, val stage: String, val until: Long?, val error
 data class Sender(val account: String, val from: String, val address: String, val name: String)
 
 /** Initials on a colour of their own (`crates/mobile/src/avatar.rs`). */
+data class AssistantOptions(val profiles: List<ChatHead>, val scripts: List<PhoneScript>, val busy: Boolean, val error: String?, val web: Boolean, val browser: Boolean, val blocked: List<String>, val agentStore: Boolean, val storeRequests: List<StoreRequest>)
+data class StoreRequest(val call: String, val title: String, val detail: String)
+data class PhoneScript(val name: String, val about: String)
+data class ChatHead(val id: String, val title: String)
+data class ChatTurn(val user: Boolean, val text: String)
+data class BrowserLink(val run: Long, val name: String)
+data class Transcript(val id: String, val browsers: List<BrowserLink>, val title: String, val turns: List<ChatTurn>, val older: Boolean, val newer: Boolean)
+
 data class Avatar(val initials: String, val hue: Int)
 data class Folder(
     val name: String, val path: String, val role: String, val unread: Long, val total: Long,
@@ -41,7 +54,7 @@ data class Folder(
 )
 data class Account(
     val id: String, val email: String, val name: String, val avatar: Avatar, val state: String, val error: String?,
-    val unread: Long, val collapsed: Boolean, val folders: List<Folder>,
+    val unread: Long, val collapsed: Boolean, val folders: List<Folder>, val inboxPath: String?, val inboxOpen: Boolean,
 )
 data class Row(
     val key: String, val from: String, val subject: String, val preview: String, val date: Long,
@@ -69,6 +82,7 @@ fun parseView(o: JSONObject): View = View(
                     it.optInt("depth"), it.optBoolean("parent"), it.optBoolean("collapsed"), it.optBoolean("open"),
                 )
             },
+            a.textOrNull("inboxPath"), a.optBoolean("inboxOpen"),
         )
     },
     title = o.text("title"),
@@ -96,6 +110,19 @@ fun parseView(o: JSONObject): View = View(
     outgoing = o.optJSONObject("outgoing")?.let {
         Outgoing(it.optLong("id"), it.text("stage"), if (it.isNull("until")) null else it.optLong("until"), it.textOrNull("error"))
     },
+    assistant = o.optJSONObject("assistant")?.let { a ->
+        val blocked = a.optJSONArray("blocked") ?: JSONArray()
+        AssistantOptions(a.optJSONArray("profiles").each { ChatHead(it.text("id"),it.text("name")) },
+            a.optJSONArray("scripts").each { PhoneScript(it.text("name"),it.text("about")) },a.optBoolean("busy"),a.textOrNull("error"),
+            a.optBoolean("web"),a.optBoolean("browser"),(0 until blocked.length()).map { blocked.optString(it) }, a.optBoolean("agentStore"),
+            a.optJSONArray("storeRequests").each { StoreRequest(it.text("call"),it.text("title"),it.text("detail")) })
+    },
+    chats = o.optJSONArray("chats").each { ChatHead(it.text("id"), it.text("title")) },
+    previousChats = o.optBoolean("previousChats"),
+    nextChats = o.optBoolean("nextChats"),
+    transcript = o.optJSONObject("transcript")?.let { t ->
+        Transcript(t.text("id"), t.optJSONArray("browsers").each { BrowserLink(it.getLong("run"), it.text("name")) }, t.text("title"), t.optJSONArray("turns").each { ChatTurn(it.optBoolean("user"), it.text("text")) }, t.optBoolean("older"), t.optBoolean("newer"))
+    },
     senders = o.optJSONArray("senders").each { Sender(it.text("account"), it.text("from"), it.text("address"), it.text("name")) },
 )
 
@@ -109,6 +136,9 @@ class Mail(context: Context) {
     var problem by mutableStateOf<String?>(null)
         private set
 
+    private var restoredAgentStore = false
+    val agentStore = PhoneAgentStore(context.applicationContext)
+    val browsers = PhoneBrowsers(context)
     private val secrets = Secrets(context)
     private val main = Handler(Looper.getMainLooper())
 
@@ -117,7 +147,7 @@ class Mail(context: Context) {
         // (said in the log) they stay unknown, as before.
         Core.platform(context.applicationContext)
         val tz = TimeZone.getDefault()
-        val said = Core.start(context.filesDir.resolve("mail").path, secrets.all(), tz.getOffset(System.currentTimeMillis()) / 1000, tz.id)
+        val said = Core.start(context.filesDir.resolve("mail").path, secrets.all(), tz.getOffset(System.currentTimeMillis()) / 1000, tz.id, context.applicationInfo.nativeLibraryDir, context.noBackupFilesDir.path)
         if (said.isNotEmpty()) {
             problem = said
         } else {
@@ -131,10 +161,36 @@ class Mail(context: Context) {
             if (m.isEmpty()) continue
             val o = runCatching { JSONObject(m) }.getOrNull() ?: continue
             when (o.optString("kind")) {
-                "render" -> o.optJSONObject("view")?.let { v -> val parsed = parseView(v); main.post { view = parsed } }
+                "render" -> o.optJSONObject("view")?.let { v -> val parsed = parseView(v); main.post {
+                    view = parsed
+                    parsed.assistant?.let { options ->
+                        if (!restoredAgentStore) {
+                            restoredAgentStore = true
+                            if (options.agentStore && agentStore.available) agentStorage(true)
+                        }
+                    }
+                } }
+                "browser" -> main.post {
+                    browsers.perform(o) { ok, value ->
+                        val reply = JSONObject().put("run", o.getLong("run")).put("id", o.getLong("id")).put("ok", ok).put("value", value)
+                        val encoded = reply.toString()
+                        val message = if (encoded.toByteArray().size <= 4 * 1024 * 1024) encoded else reply.put("ok",false).put("value",JSONObject.NULL).toString()
+                        Core.send(message)
+                    }
+                }
+                "closeBrowser" -> main.post { browsers.close(o.getLong("run")) }
                 "secret" -> secrets.put(o.optString("entry"), o.optString("value"))
                 "forget" -> secrets.remove(o.optString("entry"))
                 "notice" -> o.optString("text").let { t -> main.post { problem = t } }
+            }
+        }
+    }
+
+    fun agentStorage(on: Boolean) {
+        agentStore.configure(on) { result ->
+            main.post {
+                result.fold({ act("androidStore", "on" to on) },
+                    { problem = "Could not prepare local agent storage" })
             }
         }
     }

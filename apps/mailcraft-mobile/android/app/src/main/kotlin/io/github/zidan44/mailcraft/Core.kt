@@ -13,7 +13,7 @@ object Core {
         System.loadLibrary("mailcraftcore")
     }
 
-    @JvmStatic external fun start(dir: String, secrets: String, offset: Int, zone: String): String
+    @JvmStatic external fun start(dir: String, secrets: String, offset: Int, zone: String, libraries: String, privateDir: String): String
     @JvmStatic external fun send(action: String): String
     @JvmStatic external fun poll(timeoutMs: Long): String
     @JvmStatic external fun view(): String

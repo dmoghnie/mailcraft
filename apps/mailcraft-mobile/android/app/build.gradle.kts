@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -24,9 +26,16 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "0.42.0"
+        val metadata = providers.exec {
+            workingDir(rootProject.file("../../.."))
+            commandLine("cargo", "metadata", "--locked", "--no-deps", "--format-version", "1")
+        }.standardOutput.asText.get()
+        val packages = (JsonSlurper().parseText(metadata) as Map<*, *>)["packages"] as List<*>
+        versionName = packages.filterIsInstance<Map<*, *>>().single { it["name"] == "mailcraft-mobile-native" }["version"] as String
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
+
+    packaging.jniLibs.useLegacyPackaging = true
 
     buildTypes {
         release {
@@ -52,6 +61,7 @@ val rustlsVerifierVersion: String = rootProject.file("../../../Cargo.lock").read
 }
 
 dependencies {
+    implementation("androidx.webkit:webkit:1.14.0")
     implementation("org.rustls:rustls-platform-verifier:$rustlsVerifierVersion")
     val bom = platform("androidx.compose:compose-bom:2026.11.01")
     implementation(bom)

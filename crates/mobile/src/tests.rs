@@ -108,6 +108,35 @@ const ZOE: &str =
     r#"{"type":"addAccount","email":"zoe@example.org","password":"pw-not-shown","imap":"mail.example.org:993","smtp":"mail.example.org:465"}"#;
 
 #[test]
+fn the_first_accounts_home_inbox_arrives_with_its_folder_list_even_when_collapsed() {
+    let core: Core<Mail> = Core::new();
+    core.process_event(Event::Opened(Box::new(Session::open(Some(Store::memory()), Clock::new(NOW, 0)))));
+    act(&core, r#"{"type":"startAdding"}"#);
+    let id = check_id(act(&core, ZOE));
+    core.process_event(Event::Engine(vec![EngineEvent::AccountChecked { check: id, incoming: Checked::Ok, outgoing: Checked::Ok }]));
+    let view = core.view();
+    let account = view.accounts[0].id.clone();
+    assert!(view.ready && view.screen == Screen::Folders);
+    let home = || serde_json::to_value(&core.view().accounts[0]).unwrap()["inboxPath"].clone();
+    assert!(home().is_null(), "the server has not reported a folder");
+    act(&core, &json!({"type":"collapse", "account":account}).to_string());
+    let inbox = mailcraft_engine::model::Folder {
+        account: account.clone(),
+        path: "Inbox".into(),
+        role: mailcraft_engine::model::FolderRole::Inbox,
+        selectable: true,
+        ..Default::default()
+    };
+    core.process_event(Event::Engine(vec![EngineEvent::Folders { account: account.clone(), folders: vec![inbox] }]));
+    assert!(core.view().accounts[0].folders.is_empty(), "collapsed rows stay hidden");
+    assert_eq!(home(), "Inbox", "the navigation target must still become available");
+    assert!(!core.view().accounts[0].inbox_open);
+    act(&core, &json!({"type":"openFolder", "account":account, "folder":home()}).to_string());
+    assert_eq!(core.view().screen, Screen::Messages);
+    assert!(core.view().accounts[0].inbox_open);
+}
+
+#[test]
 fn an_account_is_added_once_its_sign_in_is_taken_and_its_password_stays_out_of_the_view() {
     let core = sample();
     act(&core, r#"{"type":"startAdding"}"#);
@@ -357,4 +386,126 @@ fn a_message_held_for_undo_comes_back_to_be_written_again() {
     assert_eq!(v.screen, Screen::Compose);
     assert!(v.outgoing.is_none());
     assert_eq!(v.compose.unwrap().subject, "Hi");
+}
+
+#[test]
+fn phone_chats_search_page_and_open_the_selected_conversation() {
+    let mut session = Session::open(Some(Store::memory()), Clock::new(NOW, 0));
+    session.run("ai.saveProfile", &json!({"name":"Fixture", "api":"openAi","url":"http://127.0.0.1:1/v1","model":"fixture"})).unwrap();
+    for n in 0..21 {
+        let sent = session.run("assistant.send", &json!({"text":format!("Phone topic {n:02}")})).unwrap();
+        let id = sent["chat"].as_str().unwrap();
+        let q = session.ai.assistant.asking(id).unwrap();
+        session.apply(EngineEvent::Ai {
+            done: mailcraft_engine::model::AiDone::Answered {
+                id: q,
+                answer: Some(mailcraft_engine::model::AiAnswer { text: format!("Answer {n}"), ..Default::default() }),
+                error: None,
+            },
+        });
+    }
+    let core: Core<Mail> = Core::new();
+    core.process_event(Event::Opened(Box::new(session)));
+    act(&core, r#"{"type":"chats"}"#);
+    let first = core.view();
+    assert_eq!(first.chats.len(), 20);
+    assert!(first.next_chats);
+    act(&core, r#"{"type":"nextChats"}"#);
+    assert_eq!(core.view().chats.len(), 1);
+    act(&core, r#"{"type":"previousChats"}"#);
+    assert_eq!(core.view().chats, first.chats);
+    act(&core, r#"{"type":"chats","query":"topic 04"}"#);
+    let filtered = core.view();
+    assert_eq!(filtered.chats.len(), 1);
+    act(&core, &json!({"type":"openChat","id":filtered.chats[0]["id"]}).to_string());
+    let transcript = core.view().transcript.unwrap();
+    assert_eq!(transcript.turns[0].text, "Phone topic 04");
+    assert_eq!(transcript.turns[1].text, "Answer 4");
+    act(&core, r#"{"type":"back"}"#);
+    assert_eq!(core.view().chats[0]["id"], filtered.chats[0]["id"]);
+    assert_eq!(core.view().chats[0]["unread"], false);
+    act(&core, r#"{"type":"back"}"#);
+    assert_eq!(core.view().screen, Screen::Folders);
+}
+
+#[test]
+fn phone_configures_a_model_and_requests_an_approved_script_with_its_permissions() {
+    let core = sample();
+    act(&core, r#"{"type":"chats"}"#);
+    act(&core, r#"{"type":"saveModel","name":"Synthetic","api":"openAi","url":"http://127.0.0.1:9/v1","model":"fixture","scripts":true}"#);
+    assert_eq!(core.view().assistant.unwrap()["profiles"][0]["name"], "Synthetic");
+    act(&core, r#"{"type":"scriptDomains","hosts":["example.org"]}"#);
+    act(&core, r#"{"type":"scriptWeb","on":true}"#);
+    act(&core, r#"{"type":"scriptBrowser","on":true}"#);
+    let ai = core.view().assistant.unwrap();
+    assert_eq!(ai["blocked"], json!(["example.org"]));
+    assert_eq!((ai["web"].as_bool(), ai["browser"].as_bool()), (Some(true), Some(true)));
+    act(&core, r#"{"type":"saveScript","name":"fixture","about":"Return the fixture","code":"42"}"#);
+    assert!(core.view().assistant.unwrap()["scripts"].as_array().unwrap().iter().any(|script| script["name"] == "fixture"));
+    act(&core, r#"{"type":"askScript","name":"missing","params":{}}"#);
+    assert_eq!(core.view().screen, Screen::Chats);
+    let effect = act(&core, r#"{"type":"askScript","name":"fixture","params":{"value":3}}"#);
+    assert_eq!(core.view().screen, Screen::Chat);
+    assert!(core.view().transcript.unwrap().turns[0].text.contains("fixture"));
+    assert!(!jobs(effect).is_empty());
+    act(&core, r#"{"type":"stopChat"}"#);
+    assert_eq!(core.view().assistant.unwrap()["busy"], false);
+}
+
+#[test]
+fn two_active_browser_runs_follow_the_originating_phone_transcript() {
+    use mailcraft_engine::model::{AiAnswer, AiDone, AiToolCall, AiWork};
+    let store = Store::memory();
+    mailcraft_engine::sample::seed_if_empty(&store, NOW).unwrap();
+    let mut s = Session::open(Some(store), Clock::new(NOW, 0));
+    s.run("ai.saveProfile", &json!({"name":"Phone fixture","api":"openAi","url":"http://localhost:8200/v1","model":"fixture","scripts":true}))
+        .unwrap();
+    s.run("ai.scriptWeb", &json!({"on":true})).unwrap();
+    s.run("ai.scriptBrowser", &json!({"on":true})).unwrap();
+    let mut start =
+        |name: &str, url: &str| {
+            let code = format!(r#"browser(#{{action:"navigate",url:"{url}"}})"#);
+            s.run("script.save", &json!({"name":name,"about":"Read a sample page","code":code})).unwrap();
+            let id = s.run("assistant.send", &json!({"text":name})).unwrap()["chat"].as_str().unwrap().to_owned();
+            let q = s
+                .take_jobs()
+                .into_iter()
+                .find_map(|job| match job {
+                    Job::Ai { work: AiWork::Ask { id, .. } } => Some(id),
+                    _ => None,
+                })
+                .unwrap();
+            let answer = AiAnswer { calls: vec![AiToolCall { id: "call".into(), name: name.into(), input: json!({}) }], ..Default::default() };
+            s.apply(EngineEvent::Ai { done: AiDone::Answered { id: q, answer: Some(answer), error: None } });
+            let run =
+                s.take_jobs()
+                    .into_iter()
+                    .find_map(|job| match job {
+                        Job::Ai {
+                            work: AiWork::Browser { run, action: mailcraft_engine::model::job::BrowserAction::Navigate { url: dest }, .. },
+                        } if dest == url => Some(run),
+                        _ => None,
+                    })
+                    .unwrap();
+            (id, run)
+        };
+    let (first, first_run) = start("first_page", "https://first.example.test/");
+    let (second, second_run) = start("second_page", "https://second.example.test/");
+    assert_ne!(first_run, second_run);
+    let core: Core<Mail> = Core::new();
+    core.process_event(Event::Opened(Box::new(s)));
+    let open = |id: &str| {
+        act(&core, r#"{"type":"chats"}"#);
+        assert!(core.view().transcript.is_none());
+        act(&core, &json!({"type":"openChat","id":id}).to_string());
+        let t = core.view().transcript.unwrap();
+        assert_eq!(t.id, id);
+        t.browsers.into_iter().map(|p| (p.run, p.name)).collect::<Vec<_>>()
+    };
+    assert_eq!(open(&first), vec![(first_run, "first_page".into())]);
+    assert_eq!(open(&second), vec![(second_run, "second_page".into())]);
+    assert_eq!(open(&first), vec![(first_run, "first_page".into())]);
+    assert!(jobs(act(&core, r#"{"type":"stopChat"}"#)).iter().any(|j| matches!(j,Job::Ai{work:AiWork::CloseBrowser{run}} if *run==first_run)));
+    assert!(core.view().transcript.unwrap().browsers.is_empty());
+    assert_eq!(open(&second), vec![(second_run, "second_page".into())]);
 }

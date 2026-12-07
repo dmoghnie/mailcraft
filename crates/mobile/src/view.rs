@@ -16,12 +16,19 @@ pub enum Screen {
     Message,
     Compose,
     AddAccount,
+    Chats,
+    Chat,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewModel {
     pub screen: Screen,
+    pub chats: Vec<Value>,
+    pub assistant: Option<Value>,
+    pub previous_chats: bool,
+    pub next_chats: bool,
+    pub transcript: Option<super::chats::Transcript>,
     /// False until the cache has opened.
     pub ready: bool,
     /// The drawer: each account and its folders.
@@ -92,6 +99,16 @@ pub(crate) fn view(model: &Model) -> ViewModel {
     let engine = engine.filter(|_| !model.outgoing.as_ref().is_some_and(|o| o.stage == sending::Stage::Failed));
     ViewModel {
         screen: if model.place.screen == Screen::Compose && compose.is_none() { Screen::Folders } else { model.place.screen },
+        chats: model.chats.rows.clone(),
+        assistant: matches!(model.place.screen, Screen::Chats | Screen::Chat).then(|| assistant::options(model, s)),
+        previous_chats: !model.chats.before.is_empty(),
+        next_chats: model.chats.next.is_some(),
+        transcript: model
+            .chats
+            .selected
+            .as_deref()
+            .and_then(|id| s.ai.assistant.chat(id))
+            .map(|c| super::chats::Transcript::of(s, c, model.chats.turn_end)),
         ready: true,
         accounts,
         title: model.query.clone().map(|q| format!("Search: {q}")).unwrap_or_else(|| title(model)),

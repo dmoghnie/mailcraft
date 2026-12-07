@@ -105,3 +105,19 @@ fn only_the_newest_view_waits_and_queued_messages_go_first() {
     assert_eq!(o.next(Duration::ZERO), None, "the same view isn't drawn twice");
     assert_eq!(o.view(), "2");
 }
+
+#[test]
+fn a_model_key_is_forwarded_to_the_keystore_and_restored_independently() {
+    let out = Arc::new(Outbox::default());
+    let c = ShellCredentials::new(Default::default(), out.clone());
+    c.set_key("p1", "fixture").unwrap();
+    let msg: Value = serde_json::from_str(&out.next(Duration::ZERO).unwrap()).unwrap();
+    assert_eq!(msg["entry"], "ai|p1");
+    let restored = ShellCredentials::new([("ai|p1".into(), "fixture".into())].into(), out.clone());
+    assert_eq!(restored.get_key("p1").as_deref(), Some("fixture"));
+    assert_eq!(restored.get_key("p2"), None);
+    restored.delete_key("p1");
+    assert_eq!(restored.get_key("p1"), None);
+    let msg: Value = serde_json::from_str(&out.next(Duration::ZERO).unwrap()).unwrap();
+    assert_eq!(msg["kind"], "forget");
+}

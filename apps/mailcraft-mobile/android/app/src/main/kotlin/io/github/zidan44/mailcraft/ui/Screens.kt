@@ -42,7 +42,7 @@ import java.time.format.FormatStyle
 /** The list the app opens on: every inbox together with several accounts, else the inbox. */
 private fun atHome(v: View): Boolean {
     val open = v.accounts.flatMap { it.folders }.firstOrNull { it.open }
-    return if (v.accounts.size > 1) open == null && v.searching == null else open?.role == "inbox" && v.searching == null
+    return if (v.accounts.size > 1) open == null && v.searching == null else v.accounts.singleOrNull()?.inboxOpen == true && v.searching == null
 }
 
 private fun Mail.goHome() {
@@ -50,10 +50,10 @@ private fun Mail.goHome() {
     if (v.accounts.size > 1) {
         act("unifiedInbox")
     } else {
-        v.accounts.firstOrNull()?.let { a ->
-            val inbox = a.folders.firstOrNull { it.role == "inbox" }?.path ?: "INBOX"
-            act("openFolder", "account" to a.id, "folder" to inbox)
-        }
+        val account = v.accounts.singleOrNull() ?: return
+        val inbox = account.inboxPath
+        if (inbox != null) act("openFolder", "account" to account.id, "folder" to inbox)
+        else if (v.screen != "folders") act("folders")
     }
 }
 
@@ -109,9 +109,10 @@ fun Screens(mail: Mail) {
             snack.currentSnackbarData?.dismiss()
         }
     }
-    // The folders screen is the drawer here: open the inbox instead.
-    LaunchedEffect(v.ready, v.screen, v.accounts.size) {
-        if (v.ready && v.screen == "folders" && v.accounts.isNotEmpty()) mail.goHome()
+    // A successful sign-in saves the account before the server sends its first folder list.
+    val account = v.accounts.singleOrNull()
+    LaunchedEffect(v.ready, v.screen, v.accounts.size, account?.id, account?.inboxPath) {
+        if (v.ready && v.screen == "folders" && (v.accounts.size > 1 || account?.inboxPath != null)) mail.goHome()
     }
 
     BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
@@ -126,20 +127,47 @@ fun Screens(mail: Mail) {
 
     when {
         !v.ready -> Centered { CircularProgressIndicator() }
-        v.accounts.isEmpty() && v.screen != "addAccount" -> Welcome(mail)
+        v.accounts.isEmpty() && v.screen == "folders" -> Welcome(mail)
         else -> ModalNavigationDrawer(
             drawerState = drawer,
             gesturesEnabled = v.screen == "messages" || drawer.isOpen,
             drawerContent = { Drawer(mail, unified = v.accounts.size > 1 && atHome(v)) { scope.launch { drawer.close() } } },
         ) {
             when (v.screen) {
+                "chat", "chats" -> ChatsScreen(mail)
                 "message" -> MessageScreen(mail, snack)
                 "compose" -> ComposeScreen(mail, snack)
                 "addAccount" -> AddAccountScreen(mail, snack)
                 "messages" -> MessagesScreen(mail, snack) { scope.launch { drawer.open() } }
+                "folders" -> FolderDiscovery(account?.state, account?.error, { mail.act("refresh") }, { scope.launch { drawer.open() } })
                 else -> Centered { CircularProgressIndicator() }
             }
         }
+    }
+}
+
+/** The account is saved, but there is no discovered Inbox to open yet. */
+@Composable
+private fun FolderDiscovery(state: String?, error: String?, retry: () -> Unit, folders: () -> Unit) {
+    val problem = error ?: when (state) {
+        "offline" -> "The account is offline."
+        "online" -> "The server did not list an Inbox."
+        else -> null
+    }
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (problem == null) {
+            CircularProgressIndicator()
+            Spacer(Modifier.height(16.dp))
+            Text("Finding folders…")
+        } else {
+            Text(problem)
+            Button(onClick = retry) { Text("Retry") }
+        }
+        TextButton(onClick = folders) { Text("Accounts and folders") }
     }
 }
 
@@ -167,6 +195,7 @@ private fun Welcome(mail: Mail) {
             Spacer(Modifier.size(8.dp))
             Text("Add an account")
         }
+        TextButton(onClick = { mail.act("chats") }) { Text("Assistant chats") }
     }
 }
 

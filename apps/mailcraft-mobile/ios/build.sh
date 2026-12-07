@@ -5,13 +5,19 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 cd "$here/../../.."
-for t in aarch64-apple-ios aarch64-apple-ios-sim; do
-    cargo build --release --target "$t" -p mailcraft-mobile-native
-done
+# Use Cargo's configured output path, including an external CARGO_TARGET_DIR.
+target_dir="$(cargo metadata --locked --no-deps --format-version 1 | python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')"
+version="$(cargo xtask version)"
+export MAILCRAFT_IOS_VERSION="${version%%-*}"
+"$here/store/build.sh"
+scratch="$(mktemp -d "${TMPDIR:-/tmp}/mailcraft-ios-core.XXXXXXXX")"
+trap 'rm -rf "$scratch"' EXIT
+xcrun lipo -create "$target_dir/aarch64-apple-ios/release/libmailcraftcore.a" \
+    "$target_dir/arm64e-apple-ios/release/libmailcraftcore.a" -output "$scratch/libmailcraftcore.a"
 rm -rf "$here/MailCraftCore.xcframework"
 xcodebuild -create-xcframework \
-    -library target/aarch64-apple-ios/release/libmailcraftcore.a -headers "$here/MailCraftCore/include" \
-    -library target/aarch64-apple-ios-sim/release/libmailcraftcore.a -headers "$here/MailCraftCore/include" \
+    -library "$scratch/libmailcraftcore.a" -headers "$here/MailCraftCore/include" \
+    -library "$target_dir/aarch64-apple-ios-sim/release/libmailcraftcore.a" -headers "$here/MailCraftCore/include" \
     -output "$here/MailCraftCore.xcframework"
 cd "$here"
 xcodegen generate

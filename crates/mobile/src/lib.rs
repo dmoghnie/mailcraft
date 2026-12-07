@@ -23,7 +23,20 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 mod adding;
+mod assistant;
+#[cfg(target_os = "ios")]
+pub const IOS_STORE_COMMAND: &str = "/mailcraft/builtin/agent-store-extension";
+#[cfg(any(target_os = "android", test))]
+pub use assistant::bind_android_agent_store;
+
+#[cfg(any(target_os = "android", test))]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AndroidStoreSwitch {
+    on: bool,
+}
 pub mod avatar;
+mod chats;
 pub mod drawer;
 pub mod sending;
 mod view;
@@ -106,6 +119,57 @@ pub enum Action {
         query: String,
     },
     ClearSearch,
+    Chats {
+        query: Option<String>,
+    },
+    NextChats,
+    PreviousChats,
+    OpenChat {
+        id: String,
+    },
+    SaveModel {
+        name: String,
+        api: String,
+        url: String,
+        model: String,
+        key: Option<String>,
+        scripts: bool,
+    },
+    #[cfg(any(target_os = "android", test))]
+    AndroidStore(AndroidStoreSwitch),
+    #[cfg(target_os = "ios")]
+    IosStore {
+        on: bool,
+    },
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    DecideStore {
+        call: String,
+        approve: bool,
+    },
+    ScriptWeb {
+        on: bool,
+    },
+    ScriptBrowser {
+        on: bool,
+    },
+    ScriptDomains {
+        hosts: Vec<String>,
+    },
+    SendChat {
+        text: String,
+        profile: Option<String>,
+    },
+    StopChat,
+    SaveScript {
+        name: String,
+        about: String,
+        code: String,
+    },
+    AskScript {
+        name: String,
+        params: Value,
+        profile: Option<String>,
+    },
     DismissNotice,
 }
 
@@ -161,6 +225,7 @@ pub struct Model {
     pub(crate) limit: u64,
     pub(crate) query: Option<String>,
     pub(crate) adding: adding::Adding,
+    pub(crate) chats: chats::History,
     /// The message last sent, on its way.
     pub(crate) outgoing: Option<sending::Outgoing>,
     /// The last thing that went wrong, until dismissed.
@@ -351,6 +416,34 @@ fn act(model: &mut Model, a: Action) {
             run(model, "search.clear", json!({}));
             model.query = None;
         }
+        Action::Chats { query } => chats::open(model, query.unwrap_or_default()),
+        Action::NextChats => chats::page(model, true),
+        Action::PreviousChats => chats::page(model, false),
+        Action::OpenChat { id } => chats::transcript(model, id),
+        Action::SaveModel { name, api, url, model: model_name, key, scripts } => {
+            let mut form = json!({"name":name,"api":api,"url":url,"model":model_name,"scripts":scripts});
+            if let Some(key) = key.filter(|s| !s.is_empty()) {
+                form["key"] = json!(key);
+            }
+            assistant::setting(model, "ai.saveProfile", form);
+        }
+        #[cfg(target_os = "ios")]
+        Action::IosStore { on } => assistant::ios_store(model, on),
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        Action::DecideStore { call, approve } => assistant::decide_store(model, &call, approve),
+        #[cfg(any(target_os = "android", test))]
+        Action::AndroidStore(choice) => assistant::android_store(model, choice.on),
+        Action::ScriptWeb { on } => assistant::setting(model, "ai.scriptWeb", json!({"on":on})),
+        Action::ScriptBrowser { on } => assistant::setting(model, "ai.scriptBrowser", json!({"on":on})),
+        Action::ScriptDomains { hosts } => assistant::setting(model, "ai.scriptBlockedHosts", json!({"hosts":hosts})),
+        Action::SendChat { text, profile } => assistant::send(model, text, profile),
+        Action::StopChat => {
+            if let Some(id) = model.chats.selected.clone() {
+                run(model, "assistant.stop", json!({"chat":id}));
+            }
+        }
+        Action::SaveScript { name, about, code } => assistant::save_script(model, name, about, code),
+        Action::AskScript { name, params, profile } => assistant::ask_script(model, name, params, profile),
         Action::DismissNotice => model.problem = None,
     }
 }
@@ -365,6 +458,15 @@ fn back(model: &mut Model) {
         Screen::Message => {
             model.place.screen = Screen::Messages;
             model.place.message = None;
+        }
+        Screen::Chat => {
+            model.chats.selected = None;
+            model.place.screen = Screen::Chats;
+            chats::refresh(model);
+        }
+        Screen::Chats => {
+            model.place = model.chats.previous.take().unwrap_or_default();
+            model.chats = chats::History::default();
         }
         Screen::Messages | Screen::AddAccount => model.place = Place::default(),
         Screen::Folders => {}

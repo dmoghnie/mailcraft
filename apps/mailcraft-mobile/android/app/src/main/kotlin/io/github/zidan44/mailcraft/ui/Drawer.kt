@@ -84,6 +84,9 @@ fun Drawer(mail: Mail, unified: Boolean, go: () -> Unit) {
                 item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
             }
             item {
+                NavigationDrawerItem(label = { Text("Assistant chats") }, selected = false, onClick = { mail.act("chats"); go() })
+            }
+            item {
                 NavigationDrawerItem(
                     icon = { Icon(Symbols.PersonAdd, null) },
                     label = { Text("Add account") },

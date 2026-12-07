@@ -19,6 +19,9 @@ pub struct AccountView {
     /// `online`, `connecting`, `offline`, `error`…
     pub state: String,
     pub error: Option<String>,
+    /// Its discovered Inbox remains a navigation target when the drawer hides its rows.
+    pub inbox_path: Option<String>,
+    pub inbox_open: bool,
     /// Unread in its Inbox.
     pub unread: u32,
     /// Its folders are hidden in the drawer.
@@ -64,6 +67,7 @@ fn account(s: &Session, a: &AccountState, open: Option<&(String, String)>) -> Ac
     let c = &a.config;
     let folded = s.prefs.collapsed.contains(&account_key(&c.id));
     let status = serde_json::to_value(&a.status).unwrap_or(Value::Null);
+    let inbox = a.folder(FolderRole::Inbox).filter(|folder| folder.selectable);
     AccountView {
         id: c.id.clone(),
         email: c.email.clone(),
@@ -71,6 +75,8 @@ fn account(s: &Session, a: &AccountState, open: Option<&(String, String)>) -> Ac
         avatar: avatar::of(&c.name, &c.email),
         state: status.get("state").and_then(Value::as_str).unwrap_or("offline").to_string(),
         error: status.get("error").or_else(|| status.get("message")).and_then(Value::as_str).map(str::to_string),
+        inbox_path: inbox.map(|folder| folder.path.clone()),
+        inbox_open: inbox.is_some_and(|folder| open.is_some_and(|(account, path)| account == &c.id && path == &folder.path)),
         unread: a.folder(FolderRole::Inbox).map_or(0, |f| f.unread),
         collapsed: folded,
         folders: if folded { Vec::new() } else { tree(&c.id, &s.pane_folders(a), &s.prefs.collapsed, open) },

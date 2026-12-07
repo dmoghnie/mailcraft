@@ -16,8 +16,18 @@ struct ViewModel: Decodable {
     var adding: Bool = false
     var addingStep: String?
     var canAddAnyway: Bool = false
+    var assistant: AssistantOptions?
+    var chats: [ChatHead] = []
+    var previousChats = false
+    var nextChats = false
+    var transcript: ChatTranscript?
     var notice: String?
 }
+
+struct ChatHead: Decodable, Identifiable { var id: String; var title: String }
+struct ChatTurn: Decodable { var user: Bool; var text: String }
+struct BrowserLink: Decodable, Identifiable { var run: UInt64; var name: String; var id: UInt64 { run } }
+struct ChatTranscript: Decodable { var id: String; var browsers: [BrowserLink]; var title: String; var turns: [ChatTurn]; var older: Bool; var newer: Bool }
 
 struct Folder: Decodable, Hashable {
     var name: String
@@ -85,6 +95,8 @@ private func take(_ p: UnsafeMutablePointer<CChar>?) -> String {
 final class Mail: ObservableObject {
     @Published private(set) var view = ViewModel()
     @Published var problem: String?
+    let browsers = PhoneBrowsers()
+    private var agentStorageHost: AnyObject?
 
     init() {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("mail")
@@ -118,6 +130,37 @@ final class Mail: ObservableObject {
                 if let e = o["entry"] as? String, let v = o["value"] as? String { Keychain.put(e, v) }
             case "forget":
                 if let e = o["entry"] as? String { Keychain.remove(e) }
+            case "agentStore":
+                guard let id=o["id"] as? UInt64, let payload=o["payload"] as? [String:Any] else {continue}
+                Task { @MainActor in
+                    var result: [String:Any] = ["error":"Local agent storage requires iOS 26 or later"]
+                    if #available(iOS 26.0, *) {
+                        let host = (self.agentStorageHost as? StorageHost) ?? StorageHost()
+                        self.agentStorageHost=host
+                        result=(try? await host.perform(payload)) ?? ["error":"The local storage extension stopped"]
+                    }
+                    result["storeRequest"]=id
+                    if let data=try? JSONSerialization.data(withJSONObject:result),let json=String(data:data,encoding:.utf8){ _=take(mailcraft_send(json)) }
+                }
+            case "closeAgentStore":
+                if #available(iOS 26.0, *) {
+                    Task { @MainActor in
+                        if let host=self.agentStorageHost as? StorageHost { self.agentStorageHost=nil; await host.close() }
+                    }
+                }
+            case "browser":
+                Task { @MainActor in
+                    self.browsers.perform(o) { ok, value in
+                        let payload: [String: Any] = ["id": o["id"] ?? 0, "run": o["run"] ?? 0, "ok": ok, "value": value]
+                        let fallback: [String: Any] = ["id": o["id"] ?? 0, "run": o["run"] ?? 0, "ok": false, "value": NSNull()]
+                        var data: Data?
+                        if JSONSerialization.isValidJSONObject(payload) { data = try? JSONSerialization.data(withJSONObject: payload) }
+                        if (data?.count ?? Int.max) > 4 * 1024 * 1024 { data = try? JSONSerialization.data(withJSONObject: fallback) }
+                        if let data, let json = String(data: data, encoding: .utf8) { _ = take(mailcraft_send(json)) }
+                    }
+                }
+            case "closeBrowser":
+                if let run = o["run"] as? UInt64 { Task { @MainActor in self.browsers.close(run) } }
             case "notice":
                 if let t = o["text"] as? String { Task { @MainActor in self.problem = t } }
             default:
@@ -182,3 +225,20 @@ enum Keychain {
         return String(data: data, encoding: .utf8) ?? "{}"
     }
 }
+
+
+struct AssistantOptions: Decodable {
+    var profiles: [PhoneModel]
+    var scripts: [PhoneScript]
+    var busy: Bool
+    var error: String?
+    var web: Bool
+    var browser: Bool
+    var blocked: [String]
+    var agentStore: Bool
+    var storeRequests: [StorageRequest]
+}
+struct PhoneModel: Decodable, Identifiable {var id: String; var name: String}
+struct PhoneScript: Decodable, Identifiable {var name: String; var about: String; var id: String { name }}
+
+struct StorageRequest: Decodable,Identifiable { var call:String; var title:String; var detail:String; var id:String {call} }

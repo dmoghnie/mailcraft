@@ -68,6 +68,17 @@ fn other(a: &AccountConfig, what: &str) -> String {
 }
 
 impl Credentials for ShellCredentials {
+    fn get_key(&self, name: &str) -> Option<String> {
+        self.get_entry(&format!("ai|{name}"))
+    }
+    fn set_key(&self, name: &str, key: &str) -> Result<(), String> {
+        self.set_entry(format!("ai|{name}"), key);
+        Ok(())
+    }
+    fn delete_key(&self, name: &str) {
+        self.forget(format!("ai|{name}"));
+    }
+
     fn get(&self, account: &AccountConfig) -> Option<String> {
         self.get_entry(&account.id)
     }

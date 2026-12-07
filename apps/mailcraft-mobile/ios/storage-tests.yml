@@ -1,0 +1,29 @@
+# Run only on a disposable simulator. The hosted test exercises the signed helper in
+# the same app group used by the containing app.
+include:
+  - project.yml
+settings:
+  base:
+    ENABLE_TESTABILITY: YES
+targets:
+  MailboxTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [store/tests]
+    dependencies:
+      - target: MailCraft
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.mailcraft.fixtures.mailbox
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/MailCraft.app/MailCraft"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  MailboxFixture:
+    build:
+      targets:
+        MailCraft: all
+        MailboxTests: [test]
+    test:
+      targets:
+        - MailboxTests

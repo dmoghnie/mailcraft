@@ -27,6 +27,7 @@ struct Screens: View {
                     ProgressView()
                 } else {
                     switch mail.view.screen {
+                    case "chats", "chat": ChatsView(mail: mail)
                     case "messages": MessagesView(mail: mail)
                     case "message": MessageView(mail: mail)
                     case "compose": ComposeView(mail: mail)
@@ -86,6 +87,7 @@ struct FoldersView: View {
         .overlay { if mail.view.accounts.isEmpty { ContentUnavailableView { Text("No account yet") } actions: { Button("Add an account") { mail.act("startAdding") } } } }
         .navigationTitle("MailCraft")
         .toolbar {
+            ToolbarItem { Button("Chats") { mail.act("chats") } }
             ToolbarItem { Button("Add") { mail.act("startAdding") } }
             ToolbarItem { Button("Refresh") { mail.act("refresh") } }
         }
