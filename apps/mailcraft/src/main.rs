@@ -102,6 +102,8 @@ struct App {
     tray: desktop::tray::Tray,
     /// AI agents' control channel, while the user lets them in (issue #255).
     agents: desktop::agents::Channel,
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    agent_events: Option<desktop::agents::store::Events>,
 }
 
 /// How often changed settings are written while MailCraft runs.
@@ -202,7 +204,16 @@ impl App {
             }
         }
         // AI agents' requests (issue #255): answered, minimized or hidden too.
-        self.agents.follow(app, ctx);
+        self.agents.follow(
+            app,
+            ctx,
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            self.agent_events.as_ref(),
+        );
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        if let Some(events) = &self.agent_events {
+            events.follow(app);
+        }
         // What the settings say of updating, for the updater's next check.
         if let Some(u) = &self.updater {
             u.follow_choice(app.session.prefs.updates);
@@ -212,6 +223,8 @@ impl App {
         self.tray.follow(app, ctx);
         // A close from the taskbar or the Dock while minimized: asked about here, as `ui` doesn't run.
         app.logic(ctx);
+        // Agents can change preferences while the window is hidden and eframe skips ui().
+        self.keep_state(app, Some(ctx), false);
         // On a Mac a close nothing held open quits through AppKit (`terminate:`, craft-quit); last,
         // so it sees whether a question held the window. Elsewhere it does nothing. The winit fork
         // could turn a termination back into a close request (its W14,
@@ -244,6 +257,10 @@ impl App {
         }
         // Agents' connection file and token go: nothing listens any more.
         self.agents.stop();
+        // macOS exits before dropping App. Join the worker here so its PostgreSQL child
+        // releases this profile before a replacement desktop tries to open it.
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        drop(self.agent_events.take());
         // A test build downloaded and checked: installed now that MailCraft closes (unless it was
         // kept for later); a download still going stops, to carry on next time.
         if let Some(u) = &self.updater {
@@ -301,10 +318,31 @@ fn handed_kept_on_close(s: &Session) -> std::time::Duration {
 fn main() -> eframe::Result {
     // `args()` panics on an argument that isn't Unicode (a file name in another encoding).
     let args: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    if args.first().is_some_and(|a| a == mailcraft_agent_store::unix_worker::ARGUMENT) {
+        let mut raw = std::env::args_os().skip(2);
+        let result = raw
+            .next()
+            .filter(|_| raw.next().is_none())
+            .ok_or(std::io::ErrorKind::InvalidInput)
+            .map_err(std::io::Error::from)
+            .and_then(|path| mailcraft_agent_store::unix_worker::serve(std::path::Path::new(&path), &std::env::current_exe()?));
+        if result.is_err() {
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     // Started for a link or a file (`--open`): nothing after it is an option.
     let (args, opened) = args::opened(args);
     if args.iter().any(|a| a == "--version" || a == "-V") {
         say_out(&args::version_line());
+        return Ok(());
+    }
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    if args == [mailcraft_agent_store::runtime::EXTRACT_ARGUMENT] {
+        if pollster::block_on(mailcraft_agent_store::runtime::extract()).is_err() {
+            std::process::exit(1);
+        }
         return Ok(());
     }
     // Asking how to start it prints that, and no window opens.
@@ -671,6 +709,8 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                     monitors_looked: None,
                     tray: desktop::tray::Tray::new(native_wayland),
                     agents: desktop::agents::Channel::new(root.clone()),
+                    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+                    agent_events: root.as_deref().and_then(|dir| desktop::agents::store::Events::start(dir, ctx.clone())),
                 }
             });
             Ok(Box::new(desktop::boot::Window::Booting(Box::new(desktop::boot::Booting {

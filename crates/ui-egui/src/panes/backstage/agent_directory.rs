@@ -1,0 +1,107 @@
+//! Browse local agent runs, their committed events, and their conversations.
+use super::*;
+use crate::app::agent_directory::{Directory, DirectoryRow, DirectoryView};
+
+pub(super) fn show(s: &Session, d: &mut Directory, ui: &mut Ui) {
+    let section = ui.collapsing(tl!("Agent sessions"), |ui| {
+        if !d.opened {
+            d.opened = true;
+            d.load();
+        }
+        if let Some((id, title)) = d.selected.clone() {
+            ui.label(title);
+            ui.horizontal_wrapped(|ui| {
+                if ui.button(tl!("Agent sessions")).clicked() {
+                    d.selected = None;
+                    d.open(DirectoryView::Runs);
+                }
+                if ui.selectable_label(d.view == DirectoryView::Events(id), tl!("Activity")).clicked() {
+                    d.open(DirectoryView::Events(id));
+                }
+                if ui.selectable_label(matches!(d.view, DirectoryView::Conversations(_)), tl!("Conversations")).clicked() {
+                    d.open(DirectoryView::Conversations(id));
+                }
+            });
+            if let DirectoryView::Transcript { conversation, .. } = d.view {
+                ui.label(format!("{} #{conversation}", tl!("Messages in this conversation")));
+            }
+        } else if ui.add(widgets::line_edit(&mut d.search).hint_text(tl!("Search")).char_limit(160)).changed() {
+            d.open(DirectoryView::Runs);
+        }
+        d.poll();
+        if d.loading {
+            ui.spinner();
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(80));
+        } else if d.error {
+            ui.label(tl!("Couldn't be done"));
+        } else if d.rows.is_empty() {
+            ui.label(tl!("Nothing yet"));
+        }
+        let mut next_view = None;
+        let when = |at| crate::i18n::date(&mailcraft_engine::model::dates::when_text(at, &s.clock));
+        let shown = &d.rows[..d.rows.len().min(20)];
+        if matches!(d.view, DirectoryView::Transcript { .. }) {
+            // The query takes the newest page; messages within it read as a conversation.
+            for row in shown.iter().rev() {
+                if let DirectoryRow::Message { id, sender, agent, body, reply_to } = row {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.small(format!("#{id} · {} #{sender} {agent}", tl!("From")));
+                        if let Some(parent) = reply_to {
+                            ui.small(format!("↩ #{parent}"));
+                        }
+                    });
+                    ui.label(body);
+                }
+            }
+        } else {
+            for row in shown {
+                ui.horizontal_wrapped(|ui| match row {
+                    DirectoryRow::Run { id, title, agent, at, started } => {
+                        let title = format!("#{id} {agent} {title}");
+                        if ui.button(title.trim()).clicked() {
+                            d.selected = Some((*id, title));
+                            next_view = Some(DirectoryView::Events(*id));
+                        }
+                        ui.small(when(*started));
+                        ui.label("→");
+                        ui.small(when(*at));
+                    }
+                    DirectoryRow::Event { title, at, .. } => {
+                        ui.label(title);
+                        ui.small(when(*at));
+                    }
+                    DirectoryRow::Conversation { id, group } => {
+                        let name = if *group { tl!("Group chat") } else { tl!("Direct chat") };
+                        if ui.button(format!("{name} #{id}")).clicked()
+                            && let DirectoryView::Conversations(session) = d.view
+                        {
+                            next_view = Some(DirectoryView::Transcript { session, conversation: *id });
+                        }
+                    }
+                    DirectoryRow::Message { .. } => {}
+                });
+            }
+        }
+        if let Some(view) = next_view {
+            d.open(view);
+        }
+        ui.horizontal(|ui| {
+            if ui.add_enabled(!d.cursors.is_empty(), egui::Button::new(tl!("Previous"))).clicked() {
+                d.cursors.pop();
+                d.load();
+            }
+            if ui.add_enabled(d.rows.len() > 20, egui::Button::new(tl!("Next"))).clicked()
+                && let Some(row) = d.rows.get(19)
+            {
+                d.cursors.push(row.id());
+                d.load();
+            }
+            if ui.button(tl!("Refresh")).clicked() {
+                d.load();
+            }
+        });
+    });
+    if section.body_response.is_none() {
+        d.opened = false;
+    }
+}

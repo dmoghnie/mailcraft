@@ -9,13 +9,17 @@ use super::*;
 pub(super) fn info(
     s: &Session,
     t: &Tokens,
-    (has_files, agents): (bool, &crate::app::Agents),
+    (has_files, agents): (bool, &mut crate::app::Agents),
     ui: &mut Ui,
     b: &mut Backstage,
     acts: &mut Vec<Action>,
 ) {
     heading(ui, t, "Account information");
     ui.set_max_width(ui.available_width().min(760.0));
+    if agents.directory.available {
+        super::agent_directory::show(s, &mut agents.directory, ui);
+        super::agent_storage::show(&mut agents.directory, ui);
+    }
     let Some(a) = b.account.as_deref().and_then(|id| s.account(id)).or_else(|| s.accounts.first()) else {
         ui.label(RichText::new(tl!("Add an email account")).color(t.dim));
         if ui.button(tl!("Add account…")).clicked() {

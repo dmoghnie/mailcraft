@@ -93,10 +93,20 @@ pub(super) fn agents(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action
 /// What agents asked lately, and what came of it (File › Info): the newest first.
 pub(in crate::panes::backstage) fn log(s: &Session, t: &Tokens, agents: &crate::app::Agents, ui: &mut Ui) {
     let lines: Vec<&crate::AgentLogLine> = agents.log.iter().rev().collect();
-    if lines.is_empty() && !s.prefs.agents {
+    if lines.is_empty() && s.ai.agent_history.is_empty() && !s.prefs.agents {
         return;
     }
     card(ui, t, tl!("What AI agents did"), None, |ui| {
+        ui.collapsing(tl!("Activity history"), |ui| {
+            history::show(s, ui, true, |ui, _, entry| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.small(crate::i18n::date(&mailcraft_engine::model::dates::when_text(entry.at, &s.clock)));
+                    ui.label(&entry.purpose);
+                    ui.label(history::outcome(&entry.outcome));
+                });
+            });
+        });
+        ui.small(tl!("Recent"));
         if lines.is_empty() {
             ui.label(RichText::new(tl!("Nothing yet")).color(t.dim));
         }

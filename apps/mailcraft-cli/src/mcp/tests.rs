@@ -48,6 +48,33 @@ fn the_mcp_server_reads_the_data_folder_without_mailcraft_open() {
     ] {
         assert!(tools.contains(&name), "{name}: {tools:?}");
     }
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    {
+        assert!(tools.contains(&"create_agent_session"));
+        let (said, error) = text(&ask(call(10, "create_agent_session", json!({}))));
+        assert!(error && said.contains("needs MailCraft's window"), "{said}");
+        for (tool, mut args) in [
+            ("create_agent_conversation", json!({"recipients":[2]})),
+            ("send_agent_message", json!({"conversation":1,"requestId":"sample","body":"hello"})),
+            ("set_agent_conversation_member", json!({"conversation":1,"member":2,"active":true})),
+            ("acknowledge_agent_message", json!({"conversation":1,"message":1})),
+            ("list_agent_conversations", json!({"limit":1})),
+            ("read_agent_messages", json!({"conversation":1,"limit":1})),
+        ] {
+            assert!(tools.contains(&tool), "{tool} missing from tools/list");
+            args["session"] = json!(1);
+            args["credential"] = json!("0".repeat(36));
+            let (said, error) = text(&ask(call(11, tool, args)));
+            assert!(error && said.contains("needs MailCraft's window"), "{tool}: {said}");
+        }
+        assert!(tools.contains(&"list_agent_sessions"));
+        let (said, error) = text(&ask(call(12, "list_agent_sessions", json!({"credentials":["0".repeat(36)],"limit":10}))));
+        assert!(error && said.contains("needs MailCraft's window"), "{said}");
+        assert!(tools.contains(&"list_session_events"));
+        let args = json!({"session": 1, "credential": "0".repeat(36), "after": 0, "limit": 10});
+        let (said, error) = text(&ask(call(9, "list_session_events", args)));
+        assert!(error && said.contains("needs MailCraft's window"), "{said}");
+    }
     let (found, error) = text(&ask(call(3, "search_mail", json!({"query": "ambience"}))));
     assert!(!error && found.contains("Sound mix, version 3"), "{found}");
     assert!(!text(&ask(call(4, "list_events", json!({})))).1);

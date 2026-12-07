@@ -13,8 +13,13 @@
 //! nothing there: MailCraft isn't started for an agent, and only the window asks the user about a
 //! change. Logs go to stderr; stdout carries the protocol alone.
 
-use std::io::Write;
+mod stdio;
+
 use std::path::{Path, PathBuf};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 use std::time::Duration;
 
 use craft_control::Effect;
@@ -69,7 +74,36 @@ fn agents_prefs(root: &Path) -> Result<Prefs, String> {
 }
 
 /// The tools only the open window has.
-const WINDOW_TOOLS: [&str; 4] = ["execute_command", "list_commands", "inspect", "screenshot"];
+const WINDOW_TOOLS: &[&str] = &[
+    "execute_command",
+    "list_commands",
+    "inspect",
+    "screenshot",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "list_agent_conversations",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "read_agent_messages",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "list_agent_sessions",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "list_session_events",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "read_agent_scratch",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "write_agent_scratch",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "search_session_memory",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "create_agent_session",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "create_agent_conversation",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "send_agent_message",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "acknowledge_agent_message",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "set_agent_conversation_member",
+];
 
 /// The open window's control channel, kept while it's the same window: port, token, process.
 struct WindowLink {
@@ -84,11 +118,12 @@ struct MailTools {
     window: Option<WindowLink>,
     /// The organisation's profile (issue #245), read once: its locks hold here too.
     organisation: mailcraft_engine::policy::Organisation,
+    cancelled: Arc<AtomicBool>,
 }
 
 impl MailTools {
     fn new(root: PathBuf, files: PathBuf) -> MailTools {
-        MailTools { root, files, window: None, organisation: mailcraft_engine::policy::Organisation::default() }
+        MailTools { root, files, window: None, cancelled: Arc::default(), organisation: mailcraft_engine::policy::Organisation::default() }
     }
 
     /// The MailCraft that has this data folder open and lets agents in now, if one does: its
@@ -101,15 +136,28 @@ impl MailTools {
         let key = (w.port, w.token.clone(), w.pid);
         if self.window.as_ref().is_none_or(|l| l.key != key) {
             let mut connection = Connection::new(app(), &w.addr(), Some(&w.token)).with_document("mailbox");
-            connection.set_waits(Waits { pending: ANSWER_WAIT, ..Waits::default() });
+            connection.set_waits(Waits { pending: Duration::ZERO, settle: Duration::from_millis(100), poll: Duration::from_millis(50) });
             self.window = Some(WindowLink { key, connection });
         }
         Ok(self.window.as_mut().map(|l| &mut l.connection))
     }
 
     /// Ask the open window `method` with `params`.
-    fn ask_window(c: &mut Connection, method: &str, params: Value) -> Result<Value, String> {
-        let changes = method == "engine.execute";
+    fn ask_window(c: &mut Connection, cancelled: &AtomicBool, method: &str, params: Value) -> Result<Value, String> {
+        // Retry only known reads. A new method may already have changed state when the connection drops.
+        let changes = !matches!(
+            method,
+            "agents.conversations"
+                | "agents.messages"
+                | "agents.read"
+                | "agents.sessions"
+                | "agents.events"
+                | "agents.scratchRead"
+                | "agents.memorySearch"
+                | "engine.commands"
+                | "ui.inspect"
+                | "ui.screenshot"
+        );
         let what = match params.get("command").and_then(Value::as_str) {
             Some(cmd) if changes => format!("`{method}` ({cmd})"),
             _ => format!("`{method}`"),
@@ -117,7 +165,34 @@ impl MailTools {
         // A change is never sent twice: the window may have run it.
         let request =
             Request { method: method.into(), params, what, effect: if changes { Effect::Changes } else { Effect::ReadsOnly }, once: changes };
-        c.call(request).map_err(|e| match e {
+        if cancelled.load(Ordering::Acquire) {
+            return Err("the client cancelled this request".into());
+        }
+        let start = std::time::Instant::now();
+        let mut result = c.call(request);
+        if matches!(result, Err(CallError::StillRunning(_))) {
+            loop {
+                if cancelled.load(Ordering::Acquire) || start.elapsed() >= ANSWER_WAIT {
+                    let cancelled = c.cancel(json!({}));
+                    c.disconnect();
+                    let outcome = cancelled.map_err(|e| e.message().to_owned())?;
+                    if let Some(reply) = outcome.get("reply") {
+                        return c.outcome(reply).map_err(|e| e.message().to_owned());
+                    }
+                    return Err("the client stopped waiting for this request".into());
+                }
+                let pending = c.pending();
+                if pending.get("done").and_then(Value::as_bool) == Some(true) {
+                    result = c.outcome(&pending["reply"]);
+                    break;
+                }
+                if pending.get("lost") == Some(&Value::Bool(true)) || pending["pending"].is_null() {
+                    result = Err(CallError::Lost("the connection to MailCraft was lost".into()));
+                    break;
+                }
+            }
+        }
+        result.map_err(|e| match e {
             // The library's own words name a way of starting a Craft app that MailCraft doesn't have.
             CallError::NotRunning(_) => "MailCraft closed, or stopped letting AI agents in, before this call: nothing ran".into(),
             CallError::Lost(_) => "MailCraft stopped answering during this call (it closed, or AI agents were turned off), after running it or not: look before trying a change again".into(),
@@ -181,6 +256,7 @@ impl MailTools {
 
     fn run(&mut self, name: &str, args: &Value) -> Result<Value, String> {
         let text = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
+        let cancelled = self.cancelled.clone();
         let Some(w) = self.find_window()? else {
             if WINDOW_TOOLS.contains(&name) {
                 return Err(format!("{name} needs MailCraft's window: open MailCraft and let AI agents in there (File › Options › AI agents)"));
@@ -190,12 +266,36 @@ impl MailTools {
         match name {
             "execute_command" => {
                 let params = args.get("params").cloned().unwrap_or_else(|| json!({}));
-                Self::ask_window(w, "engine.execute", json!({"command": text("command"), "params": params}))
+                Self::ask_window(w, &cancelled, "engine.execute", json!({"command": text("command"), "params": params}))
             }
-            "list_commands" => Self::ask_window(w, "engine.commands", json!({"search": text("search")})),
-            "inspect" => Self::ask_window(w, "ui.inspect", json!({})),
-            "screenshot" => Self::ask_window(w, "ui.screenshot", json!({})),
-            tool => Self::ask_window(w, "agents.read", json!({"tool": tool, "args": args})),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "set_agent_conversation_member" => Self::ask_window(w, &cancelled, "agents.memberSet", args.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "acknowledge_agent_message" => Self::ask_window(w, &cancelled, "agents.messageAcknowledge", args.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "send_agent_message" => Self::ask_window(w, &cancelled, "agents.messageSend", args.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "create_agent_conversation" => Self::ask_window(w, &cancelled, "agents.conversationCreate", args.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "create_agent_session" => Self::ask_window(w, &cancelled, "agents.sessionCreate", args.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "read_agent_scratch" => Self::ask_window(w, &cancelled, "agents.scratchRead", args.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "write_agent_scratch" => Self::ask_window(w, &cancelled, "agents.scratchWrite", args.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "search_session_memory" => Self::ask_window(w, &cancelled, "agents.memorySearch", args.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "list_agent_conversations" => Self::ask_window(w, &cancelled, "agents.conversations", args.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "read_agent_messages" => Self::ask_window(w, &cancelled, "agents.messages", args.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "list_agent_sessions" => Self::ask_window(w, &cancelled, "agents.sessions", args.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "list_session_events" => Self::ask_window(w, &cancelled, "agents.events", args.clone()),
+            "list_commands" => Self::ask_window(w, &cancelled, "engine.commands", json!({"search": text("search")})),
+            "inspect" => Self::ask_window(w, &cancelled, "ui.inspect", json!({})),
+            "screenshot" => Self::ask_window(w, &cancelled, "ui.screenshot", json!({})),
+            tool => Self::ask_window(w, &cancelled, "agents.read", json!({"tool": tool, "args": args})),
         }
     }
 }
@@ -240,6 +340,105 @@ impl Tools for MailTools {
             "What MailCraft's window shows now: Mail, Calendar, People, Tasks or Notes, the folder, the search, what's selected and open, the message being written, a dialog, and the commands waiting for the user.",
             none.clone(),
         ));
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tools.push(json!({
+            "name":"set_agent_conversation_member","title":"Change group membership",
+            "description":"As the group creator, ask to grant or revoke another session's access. Adding a member grants access to the entire group transcript, including earlier messages.",
+            "inputSchema":{"type":"object","properties":{"session":{"type":"integer","minimum":1},"credential":{"type":"string","minLength":36,"maxLength":36},
+                "conversation":{"type":"integer","minimum":1},"member":{"type":"integer","minimum":1},"active":{"type":"boolean"}},
+                "required":["session","credential","conversation","member","active"],"additionalProperties":false},
+            "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":true,"openWorldHint":false}
+        }));
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tools.push(json!({
+            "name":"acknowledge_agent_message","title":"Mark agent messages as read",
+            "description":"Ask to mark a conversation as read through this message for your session. Returns the stored cursor. Later reads without an explicit cursor resume after it.",
+            "inputSchema":{"type":"object","properties":{"session":{"type":"integer","minimum":1},"credential":{"type":"string","minLength":36,"maxLength":36},
+                "conversation":{"type":"integer","minimum":1},"message":{"type":"integer","minimum":1}},
+                "required":["session","credential","conversation","message"],"additionalProperties":false},
+            "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true,"openWorldHint":false}
+        }));
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tools.push(json!({
+            "name":"send_agent_message","title":"Send an agent message",
+            "description":"Ask to send a message to a conversation. Reuse the same requestId when retrying the same message. Set replyTo to reply to a message in that conversation.",
+            "inputSchema":{"type":"object","properties":{"session":{"type":"integer","minimum":1},"credential":{"type":"string","minLength":36,"maxLength":36},
+                "conversation":{"type":"integer","minimum":1},"body":{"type":"string","minLength":1,"maxLength":16384},
+                "requestId":{"type":"string","minLength":1,"maxLength":128},"replyTo":{"type":"integer","minimum":1}},
+                "required":["session","credential","conversation","requestId","body"],"additionalProperties":false},
+            "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true,"openWorldHint":false}
+        }));
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tools.push(json!({
+            "name":"create_agent_conversation","title":"Create an agent conversation",
+            "description":"Ask to create a direct conversation with one recipient or a group with multiple recipients. The creator is included automatically.",
+            "inputSchema":{"type":"object","properties":{"session":{"type":"integer","minimum":1},"credential":{"type":"string","minLength":36,"maxLength":36},
+                "recipients":{"type":"array","minItems":1,"maxItems":31,"uniqueItems":true,"items":{"type":"integer","minimum":1}}},
+                "required":["session","credential","recipients"],"additionalProperties":false},
+            "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":false,"openWorldHint":false}
+        }));
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tools.push(json!({
+            "name": "create_agent_session",
+            "title": "Create an agent session",
+            "description": "Ask MailCraft to create a private agent session. Keep the returned session ID and credential for later calls.",
+            "inputSchema": {"type":"object","properties":{"agent":{"type":"string","maxLength":80,"description":"Agent display name"},"run":{"type":"string","maxLength":160,"description":"Run title"}},"additionalProperties":false},
+            "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false}
+        }));
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tools.push(read("list_agent_conversations","Agent conversations","List the conversations your session belongs to, newest first. Pass the last conversation ID as before for another page.",
+            json!({"type":"object","properties":{"session":{"type":"integer","minimum":1},"credential":{"type":"string","minLength":36,"maxLength":36},
+            "before":{"type":"integer","minimum":1},"limit":{"type":"integer","minimum":1,"maximum":50}},"required":["session","credential","limit"],"additionalProperties":false})));
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tools.push(read("read_agent_messages","Agent messages","Read a conversation in message order. Omit after to resume from your acknowledgement, or pass zero to read from the start. Set waitMs to wait for a committed message when the page is empty.",
+            json!({"type":"object","properties":{"session":{"type":"integer","minimum":1},"credential":{"type":"string","minLength":36,"maxLength":36},
+            "conversation":{"type":"integer","minimum":1},"after":{"type":"integer","minimum":0},"waitMs":{"type":"integer","minimum":0,"maximum":3000},"limit":{"type":"integer","minimum":1,"maximum":8}},
+            "required":["session","credential","conversation","limit"],"additionalProperties":false})));
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tools.push(read(
+            "list_agent_sessions", "Agent run directory",
+            "Find runs for the credentials you hold. Search agent or run names or a session ID. Results are newest first; pass the last session ID as before for the next page. Use list_session_events with the matching credential to open a run.",
+            json!({"type":"object","properties":{
+                "credentials":{"type":"array","minItems":1,"maxItems":64,"items":{"type":"string","minLength":36,"maxLength":36}},
+                "search":{"type":"string","maxLength":160},"before":{"type":"integer","minimum":1},"limit":{"type":"integer","minimum":1,"maximum":50}
+            },"required":["credentials","limit"],"additionalProperties":false}),
+        ));
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tools.push(read(
+            "list_session_events",
+            "Agent session events",
+            "Read committed events for one agent session. Start with after=0, then pass the last event ID to get the next page.",
+            json!({"type": "object", "properties": {
+                "session": {"type": "integer", "minimum": 1}, "credential": {"type": "string", "minLength": 36, "maxLength": 36},
+                "after": {"type": "integer", "minimum": 0}, "limit": {"type": "integer", "minimum": 1, "maximum": 255}
+            }, "required": ["session", "credential", "after", "limit"], "additionalProperties": false}),
+        ));
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        for (name, changes) in [("read_agent_scratch", false), ("write_agent_scratch", true)] {
+            let mut schema = json!({"type":"object","properties":{"session":{"type":"integer","minimum":1},"credential":{"type":"string","minLength":36,"maxLength":36},"key":{"type":"string","minLength":1,"maxLength":128}},"required":["session","credential","key"],"additionalProperties":false});
+            if changes {
+                schema["properties"]["value"] = json!({"type":["string","null"],"maxLength":65536});
+                schema["required"] = json!(["session", "credential", "key", "value"]);
+            }
+            let detail = if changes {
+                "Ask to replace a scratch value in your own run. Pass null to delete it. Run and agent quotas apply."
+            } else {
+                "Read a working value in your own run."
+            };
+            tools.push(json!({"name":name,"description":detail,"inputSchema":schema,"annotations":{"readOnlyHint":!changes,"destructiveHint":changes,"idempotentHint":true,"openWorldHint":false}}));
+        }
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tools.push(read(
+            "search_session_memory",
+            "Search agent memory",
+            "Find the closest memories in your session using a vector from the same embedding model.",
+            json!({"type":"object","properties":{
+                "session":{"type":"integer","minimum":1},"credential":{"type":"string","minLength":36,"maxLength":36},
+                "model":{"type":"string","minLength":1,"maxLength":256},
+                "embedding":{"type":"array","minItems":1,"maxItems":16000,"items":{"type":"number"}},
+                "limit":{"type":"integer","minimum":1,"maximum":8}
+            },"required":["session","credential","model","embedding","limit"],"additionalProperties":false}),
+        ));
         tools.push(read("screenshot", "Picture of MailCraft", "A picture of MailCraft's window as it is now (PNG).", none));
         tools
     }
@@ -263,12 +462,7 @@ impl Tools for MailTools {
 pub(crate) fn serve(root: PathBuf, files: PathBuf) -> Result<(), String> {
     let mut tools = MailTools::new(root, files);
     tools.organisation = crate::organisation();
-    let mut server = Server::new(INFO, tools);
-    let stdin = std::io::stdin();
-    let stdout = std::io::stdout();
-    let served = server.serve(stdin.lock(), stdout.lock());
-    let _ = std::io::stdout().flush();
-    served.map_err(|e| e.to_string())
+    stdio::serve(Server::new(INFO, tools))
 }
 
 #[cfg(test)]

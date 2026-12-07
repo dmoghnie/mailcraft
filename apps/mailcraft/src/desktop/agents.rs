@@ -10,6 +10,9 @@
 //! the window is taken over the next frames. MailCraft's own switch decides, not the ArtCraft
 //! Launcher's list of Craft apps (MailCraft isn't one of them).
 
+#[cfg(any(target_os = "linux", target_os = "macos", all(target_os = "windows", target_arch = "x86_64")))]
+pub(crate) mod store;
+
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, channel};
@@ -60,8 +63,18 @@ impl Protocol for Mail {
     fn summary(&self, method: &str, params: &Value) -> Summary {
         let command = params.get("command").and_then(Value::as_str).unwrap_or_default();
         let what = if method == "engine.execute" { format!("`{method}` ({command})") } else { format!("`{method}`") };
-        let effect = if method == "engine.execute" { Effect::Changes } else { Effect::ReadsOnly };
-        Summary { what, effect, command: None, steps: None, long: method == "engine.execute" }
+        let needs_approval = matches!(
+            method,
+            "engine.execute"
+                | "agents.scratchWrite"
+                | "agents.sessionCreate"
+                | "agents.conversationCreate"
+                | "agents.messageSend"
+                | "agents.messageAcknowledge"
+                | "agents.memberSet"
+        );
+        let effect = if needs_approval { Effect::Changes } else { Effect::ReadsOnly };
+        Summary { what, effect, command: None, steps: None, long: needs_approval }
     }
     fn document(&self) -> &'static str {
         "mailbox"
@@ -76,7 +89,42 @@ impl Protocol for Mail {
         "docs/mcp.md"
     }
     fn capabilities(&self) -> Value {
-        json!({"methods": ["agents.read", "engine.commands", "engine.execute", "ui.inspect", "ui.screenshot"]})
+        let methods = [
+            "agents.read",
+            "engine.commands",
+            "engine.execute",
+            "ui.inspect",
+            "ui.screenshot",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.memberSet",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.messageAcknowledge",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.messageSend",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.conversationCreate",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.sessionCreate",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.conversations",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.messages",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.sessions",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.events",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.scratchRead",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.scratchWrite",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.memorySearch",
+        ];
+        #[cfg(all(windows, target_arch = "x86_64"))]
+        if store::installed_helper().is_none() {
+            return json!({"methods":methods.into_iter().filter(|m|!m.starts_with("agents.") || *m=="agents.read").collect::<Vec<_>>()});
+        }
+        json!({"methods": methods})
     }
 }
 
@@ -120,7 +168,12 @@ impl Channel {
     }
 
     /// Each frame: listening as the setting says, requests handed to the window, answers sent.
-    pub(crate) fn follow(&mut self, app: &mut MailApp, ctx: &egui::Context) {
+    pub(crate) fn follow(
+        &mut self,
+        app: &mut MailApp,
+        ctx: &egui::Context,
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))] store: Option<&store::Events>,
+    ) {
         let wanted = app.session.prefs.agents;
         match (&self.listening, wanted) {
             (None, true) if !self.failed => self.start(ctx),
@@ -131,7 +184,11 @@ impl Channel {
             (None, false) => self.failed = false,
             _ => {}
         }
-        self.answer_decided(app);
+        self.answer_decided(
+            app,
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            store,
+        );
         self.withdraw_stale(app);
         let Some(l) = &self.listening else { return };
         let requests: Vec<ControlRequest> = l.requests.try_iter().take(64).collect();
@@ -141,6 +198,18 @@ impl Channel {
                 continue;
             }
             req.started.store(true, Ordering::Release);
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            if matches!(
+                req.method.as_str(),
+                "agents.scratchRead" | "agents.sessions" | "agents.events" | "agents.memorySearch" | "agents.conversations" | "agents.messages"
+            ) {
+                if let Some(store) = store {
+                    store.request(req);
+                } else {
+                    reply(&req, Err("agent store unavailable".into()));
+                }
+                continue;
+            }
             if req.method == "ui.screenshot" {
                 if self.shots.load(Ordering::Acquire) >= SHOTS_MAX {
                     reply(&req, Err("too many pictures of the window are waiting".into()));
@@ -158,11 +227,13 @@ impl Channel {
                 }
                 continue;
             }
-            match app.agent_request(&req.method, &req.params) {
+            let since = Instant::now();
+            let owner = Arc::clone(&req.ticket);
+            match app.agent_request_while(&req.method, &req.params, move || since.elapsed() < ASK_WAIT && owner.take()) {
                 AgentAnswer::Now(r) => reply(&req, r),
                 // Asked about (the window brings itself forward and says so, `agents_asking_window`),
                 // or a server's answer awaited: answered once decided.
-                AgentAnswer::Asking(ticket) => self.asking.push((ticket, req, Instant::now())),
+                AgentAnswer::Asking(ticket) => self.asking.push((ticket, req, since)),
             }
         }
         if !self.asking.is_empty() {
@@ -171,10 +242,36 @@ impl Channel {
         keep_painting(&self.shots, ctx);
     }
 
-    fn answer_decided(&mut self, app: &mut MailApp) {
+    fn answer_decided(
+        &mut self,
+        app: &mut MailApp,
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))] store: Option<&store::Events>,
+    ) {
         for (ticket, answer) in app.agent_decisions() {
             if let Some(i) = self.asking.iter().position(|(t, ..)| *t == ticket) {
                 let (_, req, _) = self.asking.remove(i);
+                #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+                if matches!(
+                    req.method.as_str(),
+                    "agents.scratchWrite"
+                        | "agents.sessionCreate"
+                        | "agents.conversationCreate"
+                        | "agents.messageSend"
+                        | "agents.messageAcknowledge"
+                        | "agents.memberSet"
+                ) && answer.is_ok()
+                {
+                    if app.session.prefs.agents
+                        && app.session.prefs.agents_run
+                        && !req.ticket.is_cancelled()
+                        && let Some(store) = store
+                    {
+                        store.request(req);
+                        continue;
+                    }
+                    reply(&req, Err("agent session creation unavailable".into()));
+                    continue;
+                }
                 reply(&req, answer);
             }
         }
@@ -249,12 +346,12 @@ fn listen(dir: &Path, ctx: &egui::Context) -> Result<Listening, String> {
     let token_file = dir.join(TOKEN_FILE);
     app().write_token_file(&token_file, &token).map_err(|e| e.to_string())?;
     let wake = ctx.clone();
-    // Patient: a command waits for the user's answer, which comes within [`ASK_WAIT`] (refused
-    // then), so the channel waits a little longer than that rather than its usual hour.
-    let waits = Waits { long: ASK_WAIT + Duration::from_secs(60), ..Waits::default() };
+    // Return a pending ticket promptly. Its owner can cancel on this same connection
+    // while the approval remains open for ASK_WAIT.
+    let waits = Waits { long: Duration::from_millis(200), ..Waits::default() };
     let hub = Arc::new(Hub::new(Mail, move || mailcraft_ui_egui::wake(&wake), MAX_LINE).with_waits(waits));
     let (tx, requests) = channel();
-    let stop = hub.listen_stoppable(listener, token.clone(), tx, true).map_err(|e| e.to_string())?;
+    let stop = hub.listen_stoppable(listener, token.clone(), tx, false).map_err(|e| e.to_string())?;
     let version = format!("MailCraft {}", env!("CARGO_PKG_VERSION"));
     if let Err(e) = write_connection(dir, &Connection::new(port, token_file.clone(), version)) {
         stop.stop();
@@ -312,6 +409,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn session_creation_uses_the_approval_wait_and_reports_a_write() {
+        let summary = Mail.summary("agents.sessionCreate", &json!({}));
+        assert!(summary.long);
+        assert!(matches!(summary.effect, Effect::Changes));
+        let replay = Mail.summary("agents.events", &json!({}));
+        assert!(!replay.long);
+        assert!(matches!(replay.effect, Effect::ReadsOnly));
+    }
+
+    #[test]
     fn base64_as_rfc_4648_says() {
         for (data, want) in [
             (&b""[..], ""),
@@ -349,26 +456,15 @@ mod tests {
         c.start(&ctx);
         let port = read_connection(&dir).unwrap().map(|c| c.port).unwrap();
         if let Some(l) = c.listening.take() {
-            let port = l.stop.port();
             l.stop.stop();
-            // On Linux a program another test starts holds a copy of the closed listener until it
-            // runs, and the port answers meanwhile.
-            let end = Instant::now() + Duration::from_secs(10);
-            while probe(port, PROBE_TIMEOUT) {
-                assert!(Instant::now() < end, "the port still answers");
-                std::thread::sleep(Duration::from_millis(5));
-            }
         }
-        // A crash closes the port at once; the listener stopped here closes it on its own thread
-        // a moment later, which a busy machine can make long.
-        let closed = (0..200).any(|_| {
-            let refused = std::net::TcpStream::connect_timeout(&(std::net::Ipv4Addr::LOCALHOST, port).into(), PROBE_TIMEOUT).is_err();
-            if !refused {
-                std::thread::sleep(std::time::Duration::from_millis(25));
-            }
-            refused
-        });
-        assert!(closed, "the stopped listener closed its port");
+        // On Linux a program another test starts holds a copy of the closed listener until it
+        // runs, and the port answers meanwhile.
+        let end = Instant::now() + Duration::from_secs(10);
+        while probe(port, PROBE_TIMEOUT) {
+            assert!(Instant::now() < end, "the port still answers");
+            std::thread::sleep(Duration::from_millis(5));
+        }
         assert_eq!(left(&dir).len(), 3);
         let _ = Channel::new(Some(dir.clone()));
         assert_eq!(left(&dir), Vec::<String>::new());
@@ -404,3 +500,6 @@ mod tests {
         assert_eq!(*asked.lock().unwrap(), [Duration::from_millis(30)], "a picture on its way");
     }
 }
+
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+mod mailbox_clients;

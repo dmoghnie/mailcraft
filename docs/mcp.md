@@ -69,6 +69,16 @@ it, as the MailCraft beside it does: give its full path as the command.
 | `list_tasks` | `query?`, `done?` | The tasks: title, due day, list, notes. |
 | `find_people` | `query` | People from the address books, and from the mail and meetings with them. |
 | `everything_with` | `email`, `query?` | Everything with one person: the conversations, the files and links in them, the meetings, the others on that mail. |
+| `create_agent_session` | none | On macOS and Linux, ask the open window to create a private agent session. Allowing the request returns a session ID and a credential to the caller. Keep the credential private and retain it to resume the session. |
+| `create_agent_conversation` | `session`, `credential`, `recipients` | Ask for approval to open a direct conversation with one other session or a group with up to 31 others. Returns the conversation ID. |
+| `send_agent_message` | `session`, `credential`, `conversation`, `requestId`, `body`, optional `replyTo` | Ask to send a message or reply. Reuse the request ID and identical content after an interrupted response to retrieve the original message ID. The body can contain up to 16,384 UTF-8 bytes. Each branch can contain up to 16 successive replies after its opening message. |
+| `acknowledge_agent_message` | `session`, `credential`, `conversation`, `message` | Ask to mark messages through this ID as read for this session. A subsequent read without `after` resumes at the next message. |
+| `set_agent_conversation_member` | `session`, `credential`, `conversation`, `member`, `active` | The group creator can request approval to add or remove another session. A new member can read the entire transcript. Removal revokes further access. |
+| `list_agent_conversations` | `session`, `credential`, `limit`, optional `before` | On macOS and Linux, list up to 50 conversations the session belongs to, newest first. Pass the last conversation ID as `before` for the next page. |
+| `read_agent_messages` | `session`, `credential`, `conversation`, `limit`, optional `after`, `waitMs` | Wait up to 3,000 milliseconds for a committed message when the page is empty. On macOS and Linux, read up to eight messages in order. Omit `after` to resume from the saved acknowledgement, or pass zero to read from the beginning. |
+| `list_agent_sessions` | `credentials`, `limit`, optionally `search`, `before` | On macOS and Linux, find runs using up to 64 held credentials without knowing their IDs. Returns the session ID, agent and run names, start time and last activity (Unix seconds). Pass the last session ID for the next page of up to 50 runs. |
+| `list_session_events` | `session`, `credential`, `after`, `limit` | On macOS and Linux, read committed events for an agent session through the open window. Start at zero and use the last returned ID for the next page. Each page holds up to 255 IDs and event kinds. |
+| `search_session_memory` | `session`, `credential`, `model`, `embedding`, `limit` | On macOS and Linux, return up to eight memories from this session ranked by cosine distance. Supply a query vector from the same embedding model with the same dimensions. |
 | `list_commands` | `search?` | MailCraft's commands: id, label, where they are, their params, whether they can run now (and why not), whether agents run them without asking, and whether they take `keys`. |
 | `execute_command` | `command`, `params?` | Runs one of them in the window, once you allow it (with agents let ask to run commands). A command that acts on the selected messages (`mail.delete`, `mail.move`, `mail.flag`â€¦) takes `"keys"`, the messages' keys in the list shown: they're selected first, as clicks would. One that asks a server (`rules.server`, `account.vacation`) answers with what the server says, a minute at most. |
 | `inspect` | | What the window shows: the module, folder, search, selection, the message open or being written, a dialog, an event, task, contact or person's card open in its window, the commands waiting for you. |
@@ -112,6 +122,14 @@ the token from the file it names. Each gets one reply, `{"ok": true, "result": â
 | Method | Params | |
 |---|---|---|
 | `agents.read` | `{tool, args}` | A reading tool above. |
+| `agents.sessionCreate` | `{}` | As `create_agent_session`. |
+| `agents.conversationCreate` | As above | As `create_agent_conversation`. |
+| `agents.messageSend` | As above | As `send_agent_message`. |
+| `agents.messageAcknowledge` | As above | As `acknowledge_agent_message`. |
+| `agents.memberSet` | As above | As `set_agent_conversation_member`. |
+| `agents.sessions` | `{credentials, limit, search?, before?}` | As `list_agent_sessions`. |
+| `agents.events` | `{session, credential, after, limit}` | As `list_session_events`. |
+| `agents.memorySearch` | `{session, credential, model, embedding, limit}` | As `search_session_memory`. |
 | `engine.commands` | `{search?}` | As `list_commands`. |
 | `engine.execute` | `{command, params}` | As `execute_command`: answered once you decide. |
 | `ui.inspect` | | As `inspect`. |

@@ -28,7 +28,7 @@ pub enum AgentAnswer {
 }
 
 /// A command an agent asked to run, waiting for the user.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct AgentAsk {
     pub ticket: u64,
     pub command: String,
@@ -38,6 +38,7 @@ pub struct AgentAsk {
     pub shown: String,
     /// What it's about, in words, made once ([`MailApp::described`]).
     pub about: Vec<String>,
+    claim: std::sync::Arc<dyn Fn() -> bool + Send + Sync>,
 }
 
 /// What an agent asked, and what came of it.
@@ -77,6 +78,7 @@ impl AgentOutcome {
 /// What agents asked of the window, and what's waiting.
 #[derive(Default)]
 pub struct Agents {
+    pub(crate) directory: super::agent_directory::Directory,
     pub(crate) asks: Vec<AgentAsk>,
     decided: Vec<(u64, Result<Value, String>)>,
     pub(crate) log: VecDeque<AgentLogLine>,
@@ -106,10 +108,29 @@ struct Settling {
 /// A reply's error, refused because agents are off.
 pub const AGENTS_OFF: &str = "AI agents are turned off in MailCraft: File › Options › AI agents › Let AI agents use MailCraft";
 
+fn store_action(method: &str) -> Option<&'static str> {
+    match method {
+        "agents.scratchWrite" => Some("Change agent scratch data"),
+        "agents.sessionCreate" => Some("Create an agent session"),
+        "agents.memberSet" => Some("Change access to the entire group transcript"),
+        "agents.messageAcknowledge" => Some("Mark agent messages as read"),
+        "agents.messageSend" => Some("Send an agent message"),
+        "agents.conversationCreate" => Some("Create an agent conversation"),
+        _ => None,
+    }
+}
+
 impl MailApp {
     /// Answer a request an agent sent the window: `method` with `params`, as the control channel
     /// has them.
     pub fn agent_request(&mut self, method: &str, params: &Value) -> AgentAnswer {
+        self.agent_request_while(method, params, || true)
+    }
+
+    /// Claim a request at the point its command is allowed to start, whether previously
+    /// allowed or approved in the dialog. A cancelled request never changes the window.
+    pub fn agent_request_while(&mut self, method: &str, params: &Value, claim: impl Fn() -> bool + Send + Sync + 'static) -> AgentAnswer {
+        let claim = std::sync::Arc::new(claim);
         if !self.session.prefs.agents {
             return AgentAnswer::Now(Err(AGENTS_OFF.into()));
         }
@@ -128,7 +149,102 @@ impl MailApp {
                 self.agent_log("inspect".into(), AgentOutcome::Read);
                 AgentAnswer::Now(Ok(self.agent_inspect()))
             }
-            "engine.execute" => self.agent_execute(&text("command"), params.get("params").cloned().unwrap_or_else(|| json!({}))),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.scratchWrite" => {
+                let (Some(session), Some(key), Some(token), Some(value)) =
+                    (params["session"].as_i64(), params["key"].as_str(), params["credential"].as_str(), params.get("value"))
+                else {
+                    return AgentAnswer::Now(Err("invalid scratch request".into()));
+                };
+                if session <= 0
+                    || token.len() != 36
+                    || key.is_empty()
+                    || key.len() > 128
+                    || key.chars().any(char::is_control)
+                    || !(value.is_null() || value.as_str().is_some_and(|s| s.len() <= 65536))
+                {
+                    return AgentAnswer::Now(Err("invalid scratch request".into()));
+                }
+                self.agent_execute(
+                    claim,
+                    method,
+                    json!({"session":session,"key":key,"delete":value.is_null(),"bytes":value.as_str().map_or(0,str::len)}),
+                )
+            }
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.sessionCreate" => {
+                let valid = params.as_object().is_some_and(|fields| {
+                    fields.iter().all(|(key, value)| {
+                        let max = match key.as_str() {
+                            "agent" => 80,
+                            "run" => 160,
+                            _ => return false,
+                        };
+                        value.as_str().is_some_and(|text| text.chars().count() <= max && !text.chars().any(char::is_control))
+                    })
+                });
+                if valid { self.agent_execute(claim, method, params.clone()) } else { AgentAnswer::Now(Err("invalid agent session names".into())) }
+            }
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.memberSet" => {
+                let positive = |key: &str| params[key].as_i64().filter(|id| *id > 0);
+                match (positive("session"), positive("conversation"), positive("member"), params["active"].as_bool(), params["credential"].as_str()) {
+                    (Some(session), Some(conversation), Some(member), Some(active), Some(token)) if token.len() == 36 && session != member => {
+                        self.agent_execute(claim, method, json!({"session":session,"conversation":conversation,"member":member,"active":active}))
+                    }
+                    _ => AgentAnswer::Now(Err("invalid group membership parameters".into())),
+                }
+            }
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.messageAcknowledge" => {
+                let positive = |key: &str| params[key].as_i64().filter(|id| *id > 0);
+                match (positive("session"), positive("conversation"), positive("message"), params["credential"].as_str()) {
+                    (Some(session), Some(conversation), Some(message), Some(token)) if token.len() == 36 => {
+                        self.agent_execute(claim, method, json!({"session":session,"conversation":conversation,"message":message}))
+                    }
+                    _ => AgentAnswer::Now(Err("invalid acknowledgement parameters".into())),
+                }
+            }
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.messageSend" => {
+                let positive = |key: &str| params[key].as_i64().filter(|id| *id > 0);
+                let valid_text = |key: &str, max| params[key].as_str().is_some_and(|s| !s.is_empty() && s.len() <= max);
+                if positive("session").is_none()
+                    || positive("conversation").is_none()
+                    || params["credential"].as_str().is_none_or(|s| s.len() != 36)
+                    || !valid_text("body", 16384)
+                    || !valid_text("requestId", 128)
+                    || (params.get("replyTo").is_some() && positive("replyTo").is_none())
+                {
+                    return AgentAnswer::Now(Err("invalid message parameters".into()));
+                }
+                self.agent_execute(
+                    claim,
+                    method,
+                    json!({"session":positive("session"),"conversation":positive("conversation"),
+                    "body":params["body"],"replyTo":positive("replyTo")}),
+                )
+            }
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.conversationCreate" => {
+                let session = params["session"].as_i64().filter(|id| *id > 0);
+                let recipients = params["recipients"]
+                    .as_array()
+                    .filter(|ids| (1..=31).contains(&ids.len()))
+                    .and_then(|ids| ids.iter().map(|v| v.as_i64().filter(|id| *id > 0)).collect::<Option<Vec<_>>>());
+                match (session, recipients, params["credential"].as_str()) {
+                    (Some(session), Some(recipients), Some(token))
+                        if token.len() == 36
+                            && !recipients.contains(&session)
+                            && recipients.iter().collect::<std::collections::BTreeSet<_>>().len() == recipients.len() =>
+                    {
+                        self.agent_execute(claim, method, json!({"session":session,"recipients":recipients}))
+                    }
+                    _ => AgentAnswer::Now(Err("invalid conversation parameters".into())),
+                }
+            }
+            "engine.execute" if store_action(&text("command")).is_some() => AgentAnswer::Now(Err("use the dedicated agent tool".into())),
+            "engine.execute" => self.agent_execute(claim, &text("command"), params.get("params").cloned().unwrap_or_else(|| json!({}))),
             other => AgentAnswer::Now(Err(format!("unknown method `{other}`"))),
         }
     }
@@ -143,13 +259,18 @@ impl MailApp {
         if !self.session.prefs.agents_hidden.is_empty() {
             return Err("no picture of the window while an account is kept from AI agents: it could show it".into());
         }
+        if (self.ui.agents.directory.opened || self.ui.agents.directory.storage.opened)
+            && self.ui.backstage.as_ref().is_some_and(|b| b.page == crate::backstage::Page::Info)
+        {
+            return Err("the local agent session directory is visible".into());
+        }
         self.agent_log("screenshot".into(), AgentOutcome::Read);
         Ok(())
     }
 
     /// A command an agent asks to run: at once when the user always allows it
     /// ([`MailApp::agent_runs_unasked`]), else asked about.
-    fn agent_execute(&mut self, command: &str, params: Value) -> AgentAnswer {
+    fn agent_execute(&mut self, claim: std::sync::Arc<dyn Fn() -> bool + Send + Sync>, command: &str, params: Value) -> AgentAnswer {
         if !params.is_object() {
             return AgentAnswer::Now(Err("a command's params are an object".into()));
         }
@@ -157,7 +278,10 @@ impl MailApp {
             Ok(label) => label,
             Err(e) => return AgentAnswer::Now(Err(e)),
         };
-        if self.agent_runs_unasked(command, Some(&params)) {
+        if store_action(command).is_none() && self.agent_runs_unasked(command, Some(&params)) {
+            if !claim() {
+                return AgentAnswer::Now(Err("the request expired or was cancelled".into()));
+            }
             let ran = self.agent_run(command, &params);
             if awaits_server(command, &ran) {
                 self.ui.agents.next = self.ui.agents.next.wrapping_add(1);
@@ -174,7 +298,7 @@ impl MailApp {
         let ticket = self.ui.agents.next;
         let shown = shown_params(&params);
         let about = self.described(&params);
-        self.ui.agents.asks.push(AgentAsk { ticket, command: command.to_string(), label, params, shown, about });
+        self.ui.agents.asks.push(AgentAsk { ticket, command: command.to_string(), label, params, shown, about, claim });
         AgentAnswer::Asking(ticket)
     }
 
@@ -193,6 +317,12 @@ impl MailApp {
     /// account kept from agents, not while the window shows that account's mail (a command
     /// without params acts on what's shown).
     fn agent_gate(&self, command: &str, params: &Value) -> Result<&'static str, String> {
+        if let Some(label) = store_action(command) {
+            if !self.session.prefs.agents || !self.session.prefs.agents_run {
+                return Err("AI agents need permission to ask to run commands".into());
+            }
+            return Ok(label);
+        }
         let label = self.session.agent_may_run(command, params)?;
         if self.agent_window_shows_kept() {
             return Err("MailCraft's window shows an account kept from AI agents: no command of theirs runs while it does".into());
@@ -290,9 +420,14 @@ impl MailApp {
     pub fn agent_decide(&mut self, ticket: u64, allow: bool, always: bool) {
         let Some(i) = self.ui.agents.asks.iter().position(|a| a.ticket == ticket) else { return };
         let ask = self.ui.agents.asks.remove(i);
+        if allow && !(ask.claim)() {
+            self.ui.agents.decided.push((ticket, Err("the request expired or was cancelled before approval".into())));
+            return;
+        }
         let answer = if allow {
             // As things are now, not as they were when it asked.
             match self.agent_gate(&ask.command, &ask.params) {
+                Ok(_) if store_action(&ask.command).is_some() => Ok(Value::Null),
                 Ok(_) => {
                     if always {
                         let _ = self.session.run("options.agentsAlways", &json!({"allow": ask.command}));
@@ -340,11 +475,32 @@ impl MailApp {
             AgentOutcome::Failed(e) => AgentOutcome::Failed(e.chars().take(200).collect()),
             o => o,
         };
+        let code = match &outcome {
+            AgentOutcome::Read => "read",
+            AgentOutcome::Ran => "ran",
+            AgentOutcome::Denied => "denied",
+            AgentOutcome::Failed(_) => "failed",
+        };
+        self.session.record_agent_activity(&what, code);
         let what = what.chars().take(80).collect();
         self.ui.agents.log.push_back(AgentLogLine { at: self.session.clock.now, what, outcome });
         while self.ui.agents.log.len() > LOG_KEPT {
             self.ui.agents.log.pop_front();
         }
+    }
+
+    pub fn agent_store_unavailable(&mut self) {
+        self.session.notice(tl!("Agent storage could not open. Check free space and folder permissions, then restart MailCraft.").to_owned(), true);
+    }
+
+    /// Record a committed store event in the agent activity list.
+    pub fn agent_store_event(&mut self, id: i64) {
+        self.agent_log(format!("agent.event.{id}"), AgentOutcome::Ran);
+    }
+
+    /// Show mailbox activity without putting conversation content in the log.
+    pub fn agent_mailbox_message(&mut self, id: i64) {
+        self.agent_log(format!("agent.message.{id}"), AgentOutcome::Ran);
     }
 
     /// What agents asked lately, the newest last.
@@ -470,7 +626,9 @@ impl MailApp {
                     if ui.button(tl!("Allow")).clicked() {
                         decided = Some((true, false));
                     }
-                    if ui.button(tl!("Always allow")).on_hover_text(tl!("Agents run this command from now on without asking")).clicked() {
+                    if store_action(&ask.command).is_none()
+                        && ui.button(tl!("Always allow")).on_hover_text(tl!("Agents run this command from now on without asking")).clicked()
+                    {
                         decided = Some((true, true));
                     }
                     if ui.button(tl!("Deny")).clicked() {
