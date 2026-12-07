@@ -16,6 +16,15 @@ use crate::{CmdError, Session};
 
 mod branches;
 mod pending;
+mod scope;
+pub(super) use scope::PluginScope;
+
+/// Choices that apply when dispatching a message.
+#[derive(Default)]
+pub(crate) struct SendOptions {
+    pub(super) queue: bool,
+    pub(super) browser: Option<mailcraft_model::job::BrowserTarget>,
+}
 
 /// What a question of the assistant is recorded as being for.
 const PURPOSE: &str = "assistant";
@@ -43,6 +52,10 @@ impl Session {
     /// The profile chat `chat` asks: the one it names, or the one chat work goes to (along its
     /// fallbacks, the first allowed every account whose mail is in the chat).
     pub(super) fn assistant_profile(&self, chat: &Chat) -> Result<AiProfile, CmdError> {
+        self.scoped_profile(chat, self.base_profile(chat)?)
+    }
+
+    fn base_profile(&self, chat: &Chat) -> Result<AiProfile, CmdError> {
         let ai = &self.prefs.ai;
         let off = |p: &AiProfile| {
             CmdError::Disabled(format!(
@@ -77,7 +90,7 @@ impl Session {
         let accounts: Vec<String> =
             self.readable_accounts(profile).iter().map(|a| format!("- {}: {} <{}>", a.config.id, a.config.name, a.config.email)).collect();
         let accounts = if accounts.is_empty() { "none".to_string() } else { accounts.join("\n") };
-        let many = if profile.scripts { MANY_SCRIPTED } else { MANY_UNSCRIPTED };
+        let many = if profile.scripts && profile.plugin_accounts.is_none() { MANY_SCRIPTED } else { MANY_UNSCRIPTED };
         format!(
             "{SYSTEM}\n\n{many}\n\nWhat the person says begins with when they sent it: the latest is about now.\n\nThe accounts whose mail you may read:\n{accounts}"
         )
@@ -105,7 +118,7 @@ impl Session {
         context: &[ContextItem],
         profile: Option<Option<String>>,
         skill: Option<&str>,
-        queue: bool,
+        options: SendOptions,
     ) -> Result<String, CmdError> {
         // A skill begins a chat; said with nothing else, what's said is its name.
         let skill = match skill {
@@ -143,15 +156,19 @@ impl Session {
                     if profile.is_some() {
                         return Err(CmdError::Disabled("a chat's model is chosen once it has answered".into()));
                     }
-                    self.assistant_hold(id, text, context, queue)?;
+                    self.assistant_hold(id, text, context, options.queue)?;
                     return Ok(id.to_string());
                 }
                 id.to_string()
             }
             None => {
+                let scope = skill.as_ref().map(|s| self.plugin_scope(mailcraft_store::plugins::Resources::Skills, &s.name)).transpose()?.flatten();
                 let id = self.assistant_new(text, profile.clone().flatten());
                 if let Some(c) = self.ai.assistant.chats.get_mut(&id) {
+                    c.plugin_scope = scope;
                     c.skill = skill.map(|s| s.name);
+                    c.alternate_browser = options.browser.is_some();
+                    c.browser_override = options.browser;
                 }
                 id
             }
@@ -215,32 +232,55 @@ impl Session {
     /// Ask chat `id`'s model about it as it is; why not, kept with the chat too.
     fn assistant_ask(&mut self, id: &str) -> Result<(), CmdError> {
         let chat = self.take_chat(id)?;
+        if let Err(e) = self.plugin_servers_load() {
+            self.prefs.ai.mcp.clear();
+            log::warn!("MCP plugin library could not be read: {e}");
+        }
         self.kept_load();
         self.skills_load();
-        let asked = self.assistant_profile(&chat).and_then(|p| {
+        let asked = self.assistant_profile(&chat).map_err(|e| (e, TraceEnd::Failed)).and_then(|p| {
             let (system, tools) = self.asked_with(&chat, &p);
-            self.fitted(&chat, &p, system, tools).map(|c| (p, c))
+            self.fitted(&chat, &p, system, tools).map(|c| (p, c)).map_err(|e| (e, TraceEnd::ContextFull))
         });
         let accounts = chat.accounts.clone();
+        let turns = chat.turns.len();
+        let shortened = asked.as_ref().map_or(0, |(_, request)| shortened_count(&chat, request));
         self.put_chat(Chat { answer_due: asked.is_ok(), ..chat });
         match asked {
             Ok((p, c)) => {
                 let estimated = estimate(&c);
-                self.ai.assistant.traces.ask(id, &p);
+                self.ai.assistant.traces.ask(id, &p, estimated, c.max_tokens, turns.saturating_sub(c.turns.len()), shortened);
                 let q = self.ai_ask_profile(&p, accounts, PURPOSE, c, true);
                 self.ai.assistant.asking.insert(q, id.to_string());
                 self.ai.assistant.estimates.insert(q, estimated);
                 Ok(())
             }
-            Err(e) => {
+            Err((e, end)) => {
                 let now = self.clock.now;
                 let a = &mut self.ai.assistant;
                 if let Some(c) = a.chats.get_mut(id) {
                     c.error = Some(said(&e));
-                    a.traces.end(c, TraceEnd::Failed, None, now);
+                    a.traces.end(c, end, None, now);
                 }
                 Err(e)
             }
+        }
+    }
+
+    pub(crate) fn assistant_context_rejected(&mut self, q: u64) {
+        if let Some(id) = self.ai.assistant.asking.get(&q) {
+            self.ai.assistant.traces.provider_context_full(id);
+        }
+    }
+
+    /// Replace the first model's estimate when a different fitted request is actually dispatched.
+    pub(crate) fn assistant_fallback_sent(&mut self, q: u64, profile: &AiProfile, request: &AiChat) {
+        if let Some(id) = self.ai.assistant.asking.get(&q) {
+            let estimated = estimate(request);
+            self.ai.assistant.estimates.insert(q, estimated);
+            let omitted = self.ai.assistant.chats.get(id).map_or(0, |c| c.turns.len().saturating_sub(request.turns.len()));
+            let shortened = self.ai.assistant.chats.get(id).map_or(0, |chat| shortened_count(chat, request));
+            self.ai.assistant.traces.ask(id, profile, estimated, request.max_tokens, omitted, shortened);
         }
     }
 
@@ -248,21 +288,35 @@ impl Session {
     /// model first asked; none when `q` isn't a chat's, an error when `profile` can't hold it.
     pub(crate) fn assistant_refit(&self, q: u64, profile: &AiProfile) -> Option<Result<AiChat, CmdError>> {
         let chat = self.ai.assistant.asking.get(&q).and_then(|id| self.ai.assistant.chats.get(id))?;
-        let (system, tools) = self.asked_with(chat, profile);
-        Some(self.fitted(chat, profile, system, tools))
+        Some(self.scoped_profile(chat, profile.clone()).and_then(|profile| {
+            let (system, tools) = self.asked_with(chat, &profile);
+            self.fitted(chat, &profile, system, tools)
+        }))
     }
 
     /// What `profile` is told when asked about `chat`, and the tools it's given: its skill's
     /// instructions with the rest, and only the skill's tools.
     fn asked_with(&self, chat: &Chat, profile: &AiProfile) -> (String, Vec<AiTool>) {
         let skill = chat.skill.as_deref().and_then(|name| self.skill_on(name));
-        let system = format!("{}{}", self.assistant_system(profile), skill.map(skills::told).unwrap_or_default());
-        (system, skills::tools_of(skill, tools_for(profile, self.kept_loaded(), &self.mcp_names(profile))))
+        let mut system = format!("{}{}", self.assistant_system(profile), skill.map(skills::told).unwrap_or_default());
+        if let Some(mailcraft_model::job::BrowserTarget::Mcp(name)) = chat.browser_override.clone().or_else(|| self.prefs.ai.browser_for_chat(chat)) {
+            if self.prefs.ai.script_browser_on && self.browser_mcp_error(&name).is_none() && self.mcp_names(profile).contains(&name) {
+                system.push_str(&format!("\nFor browser tasks the person selected the MCP server {name}. Discover its tools with find_tools() and call mcp with this server. Its tools use their own browser session. It does not provide a private MailCraft pane or browser() actions."));
+            } else {
+                system.push_str("\nThe selected browser MCP server is unavailable under this chat’s permissions. Tell the person and ask them to choose another route.");
+            }
+        }
+        if self.prefs.ai.browser_for_chat(chat) == Some(mailcraft_model::job::BrowserTarget::ChromeTab) {
+            system.push_str("\nThe person selected a shared Chrome tab. Only named saved scripts can use browser() on it. Actions available: read_title, read_url, read_text with selector, click with selector, and navigate on the shared origin. The person can pause or disconnect in Chrome. If a connection is missing, ask them to connect their tab in this chat.");
+        }
+        let mut tools = skills::tools_of(skill, tools_for(profile, self.kept_loaded(), &self.mcp_names(profile)));
+        tools.retain(|tool| self.plugin_chat_tool(chat, &tool.name));
+        (system, tools)
     }
 
     /// Question `q`'s answer came, with what it cost and what its profile allows a reply
     /// (`bounds`): put in its chat, its calls made, and the chat goes on.
-    pub(crate) fn assistant_heard(&mut self, q: u64, bounds: AnswerBounds) {
+    pub(crate) fn assistant_heard(&mut self, q: u64, bounds: AnswerBounds, provider_context_full: bool) {
         let estimated = self.ai.assistant.estimates.remove(&q);
         if self.ai.assistant.dropped.remove(&q) {
             self.ai_answer(q);
@@ -283,7 +337,8 @@ impl Session {
         match answer {
             Err(e) => {
                 chat.error = Some(e);
-                self.ai.assistant.traces.end(&chat, TraceEnd::Failed, None, now);
+                let end = if provider_context_full { TraceEnd::ProviderContextFull } else { TraceEnd::Failed };
+                self.ai.assistant.traces.end(&chat, end, None, now);
             }
             Ok(a) => {
                 if let (Some(estimated), Some(read)) = (estimated, a.input_tokens) {
@@ -344,7 +399,11 @@ impl Session {
             if let Outcome::Meaning { id, .. } = &outcome {
                 self.ai.assistant.meaning_waits.entry(*id).or_default().push((chat.id.clone(), call.id.clone()));
             }
-            chat.runs.push(run_of(call, outcome));
+            let mut run = run_of(call, outcome);
+            if run.state == RunState::Proposed && call.name == script::KEEP_SCRIPT && call.input["replace"] == true {
+                run.script_base = self.script_base(&call.input);
+            }
+            chat.runs.push(run);
         }
         // A change proposed beside a find or a read that ran (or waits for its message) is put
         // off, for the model to propose again with the others what it finds leads to: the
@@ -507,15 +566,27 @@ impl Session {
     /// Approve or decline what chat `id` proposed: `call`'s, or all of it. What was decided.
     pub(crate) fn assistant_decide(&mut self, id: &str, call: Option<&str>, approve: bool) -> Result<usize, CmdError> {
         let mut chat = self.take_chat(id)?;
+        if approve && chat.plugin_scope.is_some() && chat.skill.is_some() {
+            self.skills_load();
+        }
         self.ai.assistant.traces.decided(id, self.clock.now);
         let mut open: Vec<AiToolCall> = chat.proposals().into_iter().filter(|c| call.is_none_or(|x| x == c.id)).collect();
         // Moves and deletes last, as the window's own changes: a message's id says its folder,
         // so a change after its move would find it gone.
         open.sort_by_key(|c| matches!(c.name.as_str(), "move_messages" | "delete_messages"));
+        let mut refused = Vec::new();
         for c in &open {
-            let (state, result, found) = if approve && c.name == script::MCP {
+            let (state, result, found) = if approve && !self.proposal_permitted(&chat, c) {
+                (RunState::Failed, "The plugin no longer permits this action.".into(), Vec::new())
+            } else if approve && c.name == script::MCP {
                 let (state, result) = self.mcp_approve(&chat, c);
                 (state, result, Vec::new())
+            } else if approve
+                && c.name == script::KEEP_SCRIPT
+                && c.input["replace"] == true
+                && chat.run(&c.id).and_then(|r| r.script_base.as_ref()).is_none_or(|base| self.script_base(&c.input).as_ref() != Some(base))
+            {
+                (RunState::Failed, "The script has changed or its original definition is unavailable. Propose the edit again.".into(), Vec::new())
             } else if approve {
                 match self.change_of(&chat, &c.name, &c.input).and_then(|ch| self.apply_change(ch)) {
                     Ok((done, found)) => (RunState::Done, done, found),
@@ -524,6 +595,9 @@ impl Session {
             } else {
                 (RunState::Declined, String::new(), Vec::new())
             };
+            if c.name == script::MCP && matches!(state, RunState::Declined | RunState::Failed) {
+                refused.push((c.id.clone(), if state == RunState::Declined { "The person declined the MCP call.".into() } else { result.clone() }));
+            }
             if let Some(r) = chat.run_mut(&c.id) {
                 r.state = state;
                 r.result = result;
@@ -531,6 +605,9 @@ impl Session {
             }
         }
         self.put_chat(chat);
+        for (child, why) in refused {
+            self.refused_mcp_approval(id, &child, why);
+        }
         if open.is_empty() {
             return Err(CmdError::Disabled("nothing proposed waits for that".into()));
         }
@@ -584,6 +661,7 @@ impl Session {
                 sources: Vec::new(),
             });
         }
+        self.close_browser_pane(id);
         self.ai.assistant.traces.end(&chat, TraceEnd::Stopped, None, self.clock.now);
         self.put_chat(chat);
         Ok(asked.is_some() || open)
@@ -661,5 +739,27 @@ pub(super) fn run_of(call: &AiToolCall, outcome: Outcome) -> ToolRun {
         Outcome::Proposed { what, messages } => (RunState::Proposed, what, messages, Vec::new(), String::new()),
     };
     let tool = call.name.chars().take(64).collect();
-    ToolRun { call: call.id.clone(), tool, state, what, messages, found, result, part_of: None, input: serde_json::Value::Null }
+    ToolRun {
+        script_owner: None,
+        script_base: None,
+        call: call.id.clone(),
+        tool,
+        state,
+        what,
+        messages,
+        found,
+        result,
+        part_of: None,
+        input: serde_json::Value::Null,
+    }
+}
+
+/// Fitting keeps a suffix of the original turns. Count the retained results whose content changed.
+fn shortened_count(chat: &Chat, request: &AiChat) -> usize {
+    chat.turns
+        .iter()
+        .rev()
+        .zip(request.turns.iter().rev())
+        .map(|(original, sent)| original.turn.results.iter().zip(&sent.results).filter(|(a, b)| a.content != b.content).count())
+        .sum()
 }

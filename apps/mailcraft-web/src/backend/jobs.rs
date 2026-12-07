@@ -202,7 +202,11 @@ fn browser_ai(work: AiWork) -> Option<AiDone> {
             Some(AiDone::Meaning { id, account, embedded: 0, total: 0, sent: 0, finished: true, error: Some(BROWSER_AI.into()) })
         }
         AiWork::ScriptHttp { id, .. } => Some(AiDone::ScriptHttp { id, result: Err("script HTTP requests require the desktop app".into()) }),
-        AiWork::Cancel { .. } => None,
+        AiWork::ChromeConnect { binding, .. } => Some(AiDone::ChromeConnection { binding, origin: None }),
+        AiWork::ChromeAction { id, .. } | AiWork::Browser { id, .. } => {
+            Some(AiDone::Browser { id, result: mailcraft_engine::model::job::BrowserResult(Err(BROWSER_AI.into())) })
+        }
+        AiWork::ChromeDisconnect { .. } | AiWork::CloseBrowser { .. } | AiWork::Cancel { .. } => None,
     }
 }
 

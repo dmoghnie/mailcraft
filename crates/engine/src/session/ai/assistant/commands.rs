@@ -1,6 +1,8 @@
 //! The assistant's commands: the chats kept, saying something in one, deciding on what it
 //! proposed, stopping it, choosing its model, and deleting chats.
 
+mod plugins;
+
 use serde_json::{Value, json};
 
 use super::context::ITEMS_MOST;
@@ -16,23 +18,44 @@ pub const QUOTE_MOST: usize = 64 << 10;
 pub(crate) fn commands() -> Vec<CommandSpec> {
     let mut all = chats();
     all.extend(script::script_commands());
+    all.extend(plugins::commands());
     all.extend(super::skills::commands());
     all.extend(super::automations::commands());
     all
 }
 
+fn list_chats(s: &mut Session, v: &Value) -> CmdResult {
+    s.assistant_load();
+    let assistant = &s.ai.assistant;
+    let row = |h: &ChatHead| json!({"id": h.id, "title": h.title, "created": h.created, "updated": h.updated, "unread": h.unread, "asking": assistant.asking(&h.id).is_some(), "waitsOnYou": h.waits_on_you, "automationOrigin": h.automation_origin});
+    if ["limit", "cursor", "query"].iter().all(|key| v.get(key).is_none()) {
+        return Ok(json!({"chats": assistant.heads().map(row).collect::<Vec<_>>()}));
+    }
+    let query = v
+        .get("query")
+        .map_or(Some(""), Value::as_str)
+        .filter(|q| q.len() <= 1024)
+        .ok_or_else(|| CmdError::Params("expected a title query of at most 1024 bytes".into()))?
+        .trim()
+        .to_lowercase();
+    let limit = v
+        .get("limit")
+        .map_or(Some(25), Value::as_u64)
+        .filter(|n| (1..=100).contains(n))
+        .ok_or_else(|| CmdError::Params("expected a page size from 1 to 100".into()))? as usize;
+    let cursor: Option<(i64, u64, String)> = v
+        .get("cursor")
+        .filter(|c| !c.is_null())
+        .map(|c| serde_json::from_value(c.clone()).map_err(|_| CmdError::Params("invalid chat history cursor".into())))
+        .transpose()?;
+    let (heads, next) = assistant.history_page(&query, cursor.as_ref(), limit);
+    Ok(json!({"chats":heads.into_iter().map(row).collect::<Vec<_>>(), "nextCursor":next}))
+}
+
 fn chats() -> Vec<CommandSpec> {
     vec![
-        CommandSpec::new("assistant.chats", "List the chats with MailCraft's AI", WHERE, |s, _| {
-            s.assistant_load();
-            let chats: Vec<Value> = s
-                .ai
-                .assistant
-                .heads()
-                .map(|h| json!({"id": h.id, "title": h.title, "created": h.created, "updated": h.updated, "asking": s.ai.assistant.asking(&h.id).is_some()}))
-                .collect();
-            Ok(json!({"chats": chats}))
-        }),
+        CommandSpec::new("assistant.chats", "List the chats with MailCraft's AI", WHERE, list_chats)
+            .params(r#"{"query"?: title substring, "limit"?: 1..100 (default 25), "cursor"?: nextCursor from the previous page}"#),
         CommandSpec::new("ui.aiSettings", "AI settings", "Home", |s, v| {
             let section = match v.get("section") {
                 None => crate::AiSection::Models,
@@ -57,7 +80,7 @@ fn chats() -> Vec<CommandSpec> {
             .params(r#"{"chat"?: string (its replies alone)} (newest first: when, the model, questions and steps, the tools called and how each went, the tokens read and written, and how it ended)"#),
         CommandSpec::new("assistant.open", "Open what an answer of MailCraft's AI links to", WHERE, open).params(r#"{"chat": string, "link": string (as the answer has it: mailcraft:m0123456789)} (an event or a person: gives {"event": {"uid", "occurrence"}} or {"person": uid} for the window to open)"#),
         CommandSpec::new("assistant.send", "Say something to MailCraft's AI", WHERE, send).params(
-            r#"{"chat"?: string (none: a new chat), "text": string, "context"?: [{"kind": "message", "id": string} | {"kind": "quote", "id": string, "text": string (the part selected)} | {"kind": "folder", "account": string, "folder": string}], "profile"?: string (the model the chat asks from now on; "": the one chat work goes to), "skill"?: string (a new chat begun with this skill: its instructions, its tools and its model; "text" may then be empty), "queue"?: bool (said while it answers: true keeps it for after the answer; else it goes in before its next step)}"#,
+            r#"{"chat"?: string (none: a new chat), "text": string, "alternateBrowser"?: bool (new chat only), "browserRoute"?: string (configured route, new chat only), "context"?: [{"kind": "message", "id": string} | {"kind": "quote", "id": string, "text": string (the part selected)} | {"kind": "folder", "account": string, "folder": string}], "profile"?: string (the model the chat asks from now on; "": the one chat work goes to), "skill"?: string (a new chat begun with this skill: its instructions, its tools and its model; "text" may then be empty), "queue"?: bool (said while it answers: true keeps it for after the answer; else it goes in before its next step)}"#,
         ),
         CommandSpec::new("assistant.edit", "Change what you said to MailCraft's AI and send it again", WHERE, |s, v| {
             let chat = p::req_str(v, "chat")?.to_string();
@@ -107,6 +130,21 @@ fn chats() -> Vec<CommandSpec> {
             Ok(json!({"chat": chat}))
         })
         .params(r#"{"chat": string}"#),
+        CommandSpec::new("assistant.browserPane", "Use the browser pane for this chat", WHERE, Session::browser_pane_command).leaves_body()
+            .params(r#"{"chat":string,"page"?:number,"action":"open"|"retryCapacity"|"retryNavigation"|"newTab"|"focusTab"|"linkAt"|"frame"|"takeControl"|"resume"|"back"|"forward"|"reload"|"navigate"|"click"|"wheel"|"type"|"key"|"resize"|"close"}"#),
+        CommandSpec::new("assistant.browser", "Choose a configured browser for this chat", WHERE, |s,v| {
+            let id=p::req_str(v,"chat")?;
+            let explicit = chosen_browser(s,v)?;
+            let alternate=explicit.is_some() || p::bool(v,"alternate").ok_or_else(|| CmdError::Params("choose a configured browser".into()))?;
+            if explicit.is_none() && alternate && s.prefs.ai.chat_browser_endpoint(true).is_none() {return Err(CmdError::Params("configure the alternate local browser first".into()));}
+            let target=explicit.or_else(||alternate.then(||s.prefs.ai.alternate_browser()).flatten());
+            if s.prefs.ai.browser_for_selection(alternate, target.clone()) != Some(mailcraft_model::job::BrowserTarget::ChromeTab) { s.disconnect_chrome_tab(id); }
+            let chat=s.assistant_chat(id)?;
+            chat.alternate_browser=alternate;
+            chat.browser_override=target;
+            s.assistant_changed(id);
+            Ok(json!({"alternate":alternate}))
+        }).params(r#"{"chat":string,"alternate"?:bool,"browserRoute"?:string}"#),
         CommandSpec::new("assistant.model", "Choose the model a chat asks", WHERE, |s, v| {
             let chat = p::req_str(v, "chat")?.to_string();
             let profile = match p::req_str(v, "profile")? {
@@ -174,7 +212,34 @@ fn send(s: &mut Session, v: &Value) -> CmdResult {
         Some(c) => context_of(c)?,
     };
     let profile = p::str(v, "profile").map(|p| Some(p.to_string()).filter(|p| !p.is_empty()));
-    let chat = s.assistant_send(p::str(v, "chat"), &text, &context, profile, p::str(v, "skill"), p::bool(v, "queue").unwrap_or(false))?;
+    let alternate = match v.get("alternateBrowser") {
+        Some(value) => {
+            if v.get("chat").is_some() {
+                return Err(CmdError::Params("use assistant.browser to change an existing chat".into()));
+            }
+            value.as_bool().ok_or_else(|| CmdError::Params("alternateBrowser must be a boolean".into()))?
+        }
+        None => false,
+    };
+    let explicit = chosen_browser(s, v)?;
+    if explicit.is_some() && v.get("chat").is_some() {
+        return Err(CmdError::Params("use assistant.browser to change an existing chat".into()));
+    }
+    let target = match (explicit, alternate) {
+        (Some(route), _) => Some(route),
+        (None, true) => {
+            Some(s.prefs.ai.chat_browser_endpoint(true).ok_or_else(|| CmdError::Params("configure the alternate local browser first".into()))?)
+        }
+        _ => None,
+    };
+    let chat = s.assistant_send(
+        p::str(v, "chat"),
+        &text,
+        &context,
+        profile,
+        p::str(v, "skill"),
+        super::exchange::SendOptions { queue: p::bool(v, "queue").unwrap_or(false), browser: target },
+    )?;
     Ok(json!({"chat": chat}))
 }
 
@@ -197,4 +262,16 @@ fn context_of(v: &Value) -> Result<Vec<ContextItem>, CmdError> {
             Ok(item)
         })
         .collect()
+}
+
+fn chosen_browser(s: &Session, v: &Value) -> Result<Option<mailcraft_model::job::BrowserTarget>, CmdError> {
+    v.get("browserRoute")
+        .map(|value| {
+            let route = value.as_str().and_then(|s| s.parse().ok()).ok_or_else(|| CmdError::Params("give a configured browser route".into()))?;
+            if !s.prefs.ai.script_browser_on || !s.prefs.ai.browser_available(&route) {
+                return Err(CmdError::Disabled("The selected browser is unavailable. Check AI settings or choose another browser.".into()));
+            }
+            Ok(route)
+        })
+        .transpose()
 }

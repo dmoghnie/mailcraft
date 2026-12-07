@@ -304,6 +304,31 @@ fn how_long_chats_are_kept_is_shown_on_options() {
 /// off by its switch, one changed in its dialog (code that doesn't compile refused there), and
 /// deleted, each button named by its script.
 #[test]
+fn saved_script_settings_can_filter_from_an_older_page() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = options("script-library-pages", "assistant");
+    a.run("ai.saveProfile", json!({"name":"Fixture","api":"openAi","url":"http://localhost:11434/v1","model":"local"}));
+    for index in 0..24 {
+        a.session.run("script.save", &json!({"name":format!("item_{index:02}"),"about":format!("Unique note {index}"),"code":"1"})).unwrap();
+    }
+    let first = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&first, "item_00"));
+    assert!(!has(&first, "item_23"));
+    click_named(&ctx, &mut a, "Next");
+    assert!(has(&drawn_strings(&ctx, &mut a, TALL), "item_23"));
+    let field = crate::tests::named(&ctx, &mut a, TALL)
+        .into_iter()
+        .find(|n| n.role == egui::accesskit::Role::TextInput && n.label.as_deref() == Some("Filter"))
+        .and_then(|n| n.centre())
+        .unwrap();
+    crate::tests::click(&ctx, &mut a, field);
+    frame(&ctx, &mut a, vec![egui::Event::Text("unique NOTE".into())]);
+    let filtered = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&filtered, "item_00"));
+    assert!(!has(&filtered, "item_23"));
+}
+
+#[test]
 fn kept_scripts_are_turned_off_changed_and_deleted_on_options() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
     let (mut a, ctx) = options("ai-options-scripts", "assistant");
@@ -312,18 +337,42 @@ fn kept_scripts_are_turned_off_changed_and_deleted_on_options() {
     frame(&ctx, &mut a, vec![]);
     let texts = drawn_strings(&ctx, &mut a, TALL);
     assert!(["Scripts", "waiting_on_me", "today", "tidy"].iter().all(|w| has(&texts, w)), "{texts:?}");
+    assert!(texts.iter().any(|text| text.contains("No direct calls recorded")));
+    a.session.run("script.run", &json!({"name":"today"})).unwrap();
+    assert!(drawn_strings(&ctx, &mut a, TALL).iter().any(|text| text.contains("Direct calls: 1. Last called:")));
+    a.session.run("script.run", &json!({"code":"today(#{})"})).unwrap();
+    assert!(drawn_strings(&ctx, &mut a, TALL).iter().any(|text| text.contains("Calls from scripts: 1. Last called:")));
     let field = crate::tests::named(&ctx, &mut a, TALL)
         .into_iter()
         .find(|n| {
             matches!(n.role, egui::accesskit::Role::TextInput | egui::accesskit::Role::MultilineTextInput)
-                && n.label.as_deref() == Some("Allowed HTTPS hosts for scripts (one per line)")
+                && n.label.as_deref() == Some("Blocked domains for scripts (one per line)")
         })
         .and_then(|n| n.centre())
         .expect("the script host editor");
     crate::tests::click(&ctx, &mut a, field);
     frame(&ctx, &mut a, vec![egui::Event::Text("api.example".into())]);
     click_named(&ctx, &mut a, "Save");
-    assert_eq!(a.session.prefs.ai.script_hosts, ["api.example"]);
+    assert_eq!(a.session.prefs.ai.script_blocked_hosts, ["api.example"]);
+    let browser_switch = crate::tests::named(&ctx, &mut a, TALL)
+        .into_iter()
+        .find(|n| n.role == egui::accesskit::Role::CheckBox && n.label.as_deref() == Some("Allow scripts to use a local browser"))
+        .and_then(|n| n.centre())
+        .expect("the browser access switch");
+    crate::tests::click(&ctx, &mut a, browser_switch);
+    assert!(a.session.prefs.ai.active_browser_endpoint().is_some());
+    assert!(!crate::tests::named(&ctx, &mut a, TALL).iter().any(|n| n.label.as_deref() == Some("Browser debugging endpoint")));
+    click_named(&ctx, &mut a, "Advanced browser settings");
+    let address = crate::tests::named(&ctx, &mut a, TALL)
+        .into_iter()
+        .find(|n| n.role == egui::accesskit::Role::TextInput && n.label.as_deref() == Some("Browser debugging endpoint"))
+        .and_then(|n| n.centre())
+        .expect("the endpoint editor");
+    crate::tests::click(&ctx, &mut a, address);
+    frame(&ctx, &mut a, vec![crate::tests::key(egui::Key::A, egui::Modifiers::COMMAND)]);
+    frame(&ctx, &mut a, vec![egui::Event::Text("[::1]:9333".into())]);
+    click_named(&ctx, &mut a, "Save");
+    assert_eq!(a.session.prefs.ai.active_browser_endpoint().map(|a| a.to_string()).as_deref(), Some("[::1]:9333"));
     let switch = crate::tests::named(&ctx, &mut a, TALL)
         .into_iter()
         .find(|n| n.role == egui::accesskit::Role::CheckBox && n.label.as_deref() == Some("tidy"))
@@ -349,6 +398,9 @@ fn kept_scripts_are_turned_off_changed_and_deleted_on_options() {
     click_named(&ctx, &mut a, "the_day: Delete");
     let names: Vec<serde_json::Value> = kept(&mut a).iter().map(|k| k["name"].clone()).collect();
     assert_eq!(names, ["waiting_on_me", "waiting_on_them", "person_history", "tidy"]);
+    click_named(&ctx, &mut a, "Install reviewer");
+    assert!(kept(&mut a).iter().any(|script| script["name"] == "review_saved_script" && script["pinned"] == true));
+    assert!(!has(&drawn_strings(&ctx, &mut a, TALL), "Install reviewer"));
 }
 
 /// AI settings lists the skills once there's a model: one turned off by its switch, one
@@ -635,4 +687,154 @@ fn the_time_a_reply_may_take_is_set_on_a_model() {
     let p = &a.session.prefs.ai.profiles[0];
     assert_eq!((p.reply_minutes, p.reply_seconds()), (Some(45), 45 * 60));
     assert_eq!(crate::dialogs::AiModelForm::of(p).reply_minutes, "45");
+}
+
+#[test]
+fn default_browser_explains_where_each_route_opens() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = options("ai-default-browser-location", "assistant");
+    a.run("ai.saveProfile", json!({"name":"Local","api":"openAi","url":"http://localhost:11434/v1","model":"small"}));
+    for (target, location) in [
+        ("cef", "Opens in the Browser view of each chat."),
+        ("agent-browser", "Opens in the Browser view of each chat."),
+        ("chrome-tab", "Share a tab from the MailCraft extension in Chrome, then enter its code in the chat."),
+        ("mcp:fixture", "The selected MCP server controls the browser. Check its connection in MCP servers."),
+        ("127.0.0.1:9333", "Connects to a browser on this computer. Check its address in advanced browser settings."),
+    ] {
+        a.session.prefs.ai.script_browser_endpoint = Some(target.parse().unwrap());
+        let texts = drawn_strings(&ctx, &mut a, TALL);
+        assert!(has(&texts, "Default browser") && has(&texts, location.trim_end_matches('.')), "{target}: {texts:?}");
+    }
+}
+
+#[test]
+fn a_managed_browser_disables_both_endpoint_editors() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = options("ai-managed-browser", "assistant");
+    a.run("ai.saveProfile", json!({"name":"Local","api":"openAi","url":"http://localhost:11434/v1","model":"small"}));
+    let check_fields = |a: &mut MailApp, locked: bool| {
+        let frame = crate::tests::sized_frame(&ctx, a, TALL, vec![]);
+        let tree = frame.platform_output.accesskit_update.unwrap();
+        for label in ["Browser debugging endpoint", "Alternate browser"] {
+            let (_, field) = tree
+                .nodes
+                .iter()
+                .find(|(_, n)| n.role() == egui::accesskit::Role::TextInput && n.label() == Some(label))
+                .unwrap_or_else(|| panic!("missing {label} (locked: {locked})"));
+            assert_eq!(field.is_disabled(), locked, "{label}");
+            assert_eq!(field.description(), locked.then_some("Set by your organisation"), "{label}");
+        }
+    };
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    click_named(&ctx, &mut a, "Advanced browser settings");
+    check_fields(&mut a, false);
+    let endpoint = crate::tests::named(&ctx, &mut a, TALL)
+        .into_iter()
+        .find(|n| n.role == egui::accesskit::Role::TextInput && n.label.as_deref() == Some("Browser debugging endpoint"))
+        .and_then(|n| n.centre())
+        .unwrap();
+    crate::tests::click(&ctx, &mut a, endpoint);
+    crate::tests::sized_frame(&ctx, &mut a, TALL, vec![crate::tests::key(egui::Key::Tab, egui::Modifiers::NONE)]);
+    let next = crate::tests::sized_frame(&ctx, &mut a, TALL, vec![]).platform_output.accesskit_update.unwrap();
+    let focused = next.nodes.iter().find(|(id, _)| *id == next.focus).unwrap();
+    assert_eq!(focused.1.label(), Some("Alternate browser"));
+    let config = json!({"settings":{"ai.scriptBrowserOn":{"value":false,"locked":true}}});
+    a.set_organisation(mailcraft_engine::policy::Organisation::from_sources(vec![("fixture".into(), config, true)]), None);
+    check_fields(&mut a, true);
+    assert!(a.session.run("ai.scriptBrowser", &json!({"on":true,"alternate":"127.0.0.1:9333"})).is_err());
+    assert!(a.session.prefs.ai.script_browser_alternate.is_none());
+}
+
+#[test]
+fn script_library_details_open_from_the_keyboard_for_a_long_name() {
+    use egui::accesskit::{Action, ActionRequest, TreeId};
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = options("script-library-evidence", "assistant");
+    a.run("ai.saveProfile", json!({"name":"Fixture","api":"openAi","url":"http://localhost:11434/v1","model":"local"}));
+    let name = "a".repeat(40);
+    a.session.run("script.save", &json!({"name":name,"about":"Long helper","code":"1"})).unwrap();
+    a.session.run("script.save", &json!({"name":"caller","about":"Calls the helper","code":format!("{name}(#{{}})")})).unwrap();
+    a.session.run("script.run", &json!({"name":"caller"})).unwrap();
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let label = format!("{name}: Details");
+    let frame_out = crate::tests::sized_frame(&ctx, &mut a, TALL, vec![]);
+    let tree = frame_out.platform_output.accesskit_update.unwrap();
+    let focus =
+        |id| egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Focus, target_node: id, target_tree: TreeId::ROOT, data: None });
+    let (id, _) = tree.nodes.iter().find(|(_, node)| node.label() == Some(&label)).unwrap();
+    frame(&ctx, &mut a, vec![focus(*id)]);
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![crate::tests::key(egui::Key::Enter, egui::Modifiers::NONE)]);
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&texts, "Observed callers · caller"), "{texts:?}");
+    assert!(has(&texts, "Task solved · Not known"));
+    let (id, _) = tree.nodes.iter().find(|(_, node)| node.role() == egui::accesskit::Role::ComboBox && node.label() == Some("Last used")).unwrap();
+    frame(&ctx, &mut a, vec![focus(*id)]);
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![crate::tests::key(egui::Key::End, egui::Modifiers::NONE)]);
+    let filtered = drawn_strings(&ctx, &mut a, TALL);
+    assert!(!has(&filtered, &name), "{filtered:?}");
+    assert!(has(&filtered, "waiting_on_me"));
+}
+
+#[test]
+fn earlier_failed_automation_attempts_can_be_paged_without_a_model() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = options("automation-failure-history", "automations");
+    a.session.run("automation.save", &json!({"name":"Review queue","job":"Review","when":{"kind":"arrives"}})).unwrap();
+    for _ in 0..12 {
+        assert!(a.session.run("automation.run", &json!({"name":"Review queue"})).is_err());
+    }
+    click_named(&ctx, &mut a, "Activity history");
+    for _ in 0..6 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let first = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&first, "1 / 2") && first.iter().any(|line| line.contains("Couldn't run")));
+    click_named(&ctx, &mut a, "Next");
+    assert!(has(&drawn_strings(&ctx, &mut a, TALL), "2 / 2"));
+}
+
+#[test]
+fn narrow_long_script_pin_has_its_name_and_keyboard_state_in_both_appearances() {
+    use egui::accesskit::{Action, ActionRequest, Role, Toggled, TreeId};
+    let size = egui::vec2(960., 740.);
+    let name = "a".repeat(40);
+    for (lang, dark) in [("en", false), ("en", true), ("de", false), ("de", true)] {
+        let _dressed = crate::tests::windows::layout::Dressed::new(size, lang);
+        let (mut app, ctx) = options(&format!("narrow-long-pin-{lang}-{dark}"), "assistant");
+        app.ui.dark = Some(dark);
+        app.run("ai.saveProfile", json!({"name":"Fixture","api":"openAi","url":"http://localhost:11434/v1","model":"local"}));
+        app.session.run("script.save", &json!({"name":name,"about":"Review a synthetic note","code":"1"})).unwrap();
+        app.session.run("script.pin", &json!({"name":name,"pinned":true})).unwrap();
+        for _ in 0..4 {
+            frame(&ctx, &mut app, vec![]);
+        }
+        let label = format!("{} {name}", tl!("Pin"));
+        let read = |a: &mut MailApp| crate::tests::sized_frame(&ctx, a, size, vec![]).platform_output.accesskit_update.unwrap();
+        let tree = read(&mut app);
+        let (id, node) = tree.nodes.iter().find(|(_, n)| n.role() == Role::CheckBox && n.label() == Some(&label)).unwrap();
+        assert_eq!(node.toggled(), Some(Toggled::True));
+        let id = *id;
+        frame(
+            &ctx,
+            &mut app,
+            vec![egui::Event::AccessKitActionRequest(ActionRequest {
+                action: Action::Focus,
+                target_node: id,
+                target_tree: TreeId::ROOT,
+                data: None,
+            })],
+        );
+        frame(&ctx, &mut app, vec![]);
+        frame(&ctx, &mut app, vec![crate::tests::key(egui::Key::Space, egui::Modifiers::NONE)]);
+        let tree = read(&mut app);
+        let (_, node) = tree.nodes.iter().find(|(_, n)| n.label() == Some(&label)).unwrap();
+        assert_eq!(node.toggled(), Some(Toggled::False));
+        assert!(!app.session.ai.assistant.kept_scripts().iter().find(|k| k.name == name).unwrap().pinned);
+    }
 }

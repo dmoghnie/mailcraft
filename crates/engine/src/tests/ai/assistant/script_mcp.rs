@@ -215,3 +215,34 @@ fn an_mcp_tool_declined_turned_off_or_stopped_is_left() {
     let run = run_of(&mut s, &id, "mcp");
     assert_eq!((run["state"].as_str(), run["result"].as_str()), (Some("failed"), Some("stopped before the server answered")));
 }
+
+#[test]
+fn selected_mcp_browser_is_present_in_the_first_prompt_and_uses_its_server_tools() {
+    let mut s = ready("selected-browser-mcp");
+    scripts_on(&mut s);
+    let server =
+        s.run("mcpServer.save", &json!({"name":"devtools","command":"fixture-browser-mcp","on":true})).unwrap()["id"].as_str().unwrap().to_owned();
+    let snapshot = McpTool { name: "take_snapshot".into(), about: "Read the synthetic test page".into(), read_only: true, ..Default::default() };
+    s.apply(Event::Mcp { done: McpDone::Listed { server: server.clone(), tools: vec![snapshot], error: None } });
+    notes_server(&mut s);
+    assert_eq!(s.browser_mcp_servers().map(|server| server.name.as_str()).collect::<Vec<_>>(), ["devtools"]);
+    s.run("ai.scriptWeb", &json!({"on":true})).unwrap();
+    s.run("ai.scriptBrowser", &json!({"on":true,"endpoint":"cef"})).unwrap();
+    let chat =
+        s.run("assistant.send", &json!({"text":"Read the test page","browserRoute":"mcp:devtools"})).unwrap()["chat"].as_str().unwrap().to_owned();
+    let (question_id, prompt) = question(&mut s);
+    assert!(prompt.system.contains("person selected the MCP server devtools"));
+    let pane = s.run("assistant.browserPane", &json!({"chat":chat,"action":"open"})).unwrap_err();
+    assert!(pane.to_string().contains("tools only"));
+    calls(&mut s, question_id, "", &[("run_script", json!({"script":r#"mcp("devtools","take_snapshot",#{})"#}))]);
+    let called = mcp_calls(&mut s);
+    assert_eq!(called.len(), 1);
+    assert_eq!(called[0].1, "take_snapshot");
+    s.apply(Event::Mcp { done: McpDone::Called { id: called[0].0, result: Some(json!("Fixture page")), error: None } });
+    let (_, next) = question(&mut s);
+    assert!(results(&next)[0].content.contains("Fixture page"));
+    s.apply(Event::Mcp { done: McpDone::Listed { server, tools: vec![], error: Some("fixture server stopped".into()) } });
+    assert_eq!(s.browser_mcp_error("devtools"), Some("fixture server stopped"));
+}
+
+mod continuation;

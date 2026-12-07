@@ -19,12 +19,32 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts
     // The chat's model, whose settings an answer that is all thinking points to.
     let ai = &s.prefs.ai;
     let model = chat.profile.as_ref().or_else(|| ai.uses.get(&AiTask::Chat)).and_then(|id| ai.profile(id)).or_else(|| ai.profiles.first());
-    egui::ScrollArea::vertical().id_salt("assistant-chat").auto_shrink(false).stick_to_bottom(true).show(ui, |ui| {
+    egui::ScrollArea::vertical().id_salt(("assistant-chat", &chat.id)).auto_shrink(false).stick_to_bottom(true).show(ui, |ui| {
         ui.set_width(ui.available_width());
         for (i, turn) in chat.turns.iter().enumerate() {
             match turn.turn.role {
                 AiRole::User => said(ui, &t, &mut st.assistant, chat, (i, turn), acts),
                 AiRole::Assistant => answered(ui, &t, &mut st.assistant, chat, (i, turn), model, acts),
+            }
+        }
+        if let Some(pane) = s.assistant_browser_pane(&chat.id)
+            && let Some(name) = &pane.script_name
+        {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(name);
+                if ui.button(tl!("View browser")).clicked() {
+                    st.assistant.browser.open(s, &chat.id, acts);
+                }
+            });
+            if pane.can_retry_navigation() && ui.button(tl!("Retry navigation")).clicked() {
+                acts.push(Action::Run("assistant.browserPane", json!({"chat":chat.id,"action":"retryNavigation"})));
+            }
+            if let Some((title, url)) = &pane.recovered_page {
+                ui.label(title);
+                ui.label(url);
+            }
+            if let Some(error) = &pane.error {
+                ui.label(error);
             }
         }
         if let Some(q) = asking {

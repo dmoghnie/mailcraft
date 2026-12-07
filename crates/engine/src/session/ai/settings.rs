@@ -18,11 +18,13 @@ pub enum AiSection {
     Spending,
     Assistant,
     Automations,
+    Library,
     Record,
 }
 
 impl AiSection {
-    pub const ALL: [Self; 7] = [Self::Models, Self::Tasks, Self::Accounts, Self::Spending, Self::Assistant, Self::Automations, Self::Record];
+    pub const ALL: [Self; 8] =
+        [Self::Models, Self::Tasks, Self::Accounts, Self::Spending, Self::Assistant, Self::Automations, Self::Library, Self::Record];
     pub fn label(self) -> &'static str {
         match self {
             Self::Models => "Models",
@@ -31,6 +33,7 @@ impl AiSection {
             Self::Spending => "Spending",
             Self::Assistant => "Assistant",
             Self::Automations => "Automations",
+            Self::Library => "Library",
             Self::Record => "Record",
         }
     }
@@ -144,6 +147,9 @@ pub struct AiProfile {
     /// the agent's own commands do: made in code alone, never read from the settings.
     #[serde(skip)]
     pub(crate) agent: bool,
+    /// Applies only to the transient profile used while running a scoped plugin.
+    #[serde(skip)]
+    pub(crate) plugin_accounts: Option<BTreeSet<String>>,
 }
 
 impl AiProfile {
@@ -188,9 +194,22 @@ pub struct AiPrefs {
     /// Models on this computer or its network alone, whatever an account allows: nothing goes
     /// to a cloud provider, a test included.
     pub local_only: bool,
-    /// Exact HTTPS hosts the person permits for a kept script. Empty until configured.
+    /// Public HTTPS access requires explicit consent, including after upgrading from an allowlist.
+    pub script_web_enabled: bool,
+    /// A blocked domain covers its subdomains as well.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub script_hosts: Vec<String>,
+    pub script_blocked_hosts: Vec<String>,
+    /// The browser stays disconnected until the person enables its debugging endpoint.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub script_browser_on: bool,
+    /// An unset default uses the bundled CEF provider.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub script_browser_endpoint: Option<mailcraft_model::job::BrowserTarget>,
+    /// A second local browser explicitly configured for individual chats.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub script_browser_alternate: Option<mailcraft_model::job::BrowserTarget>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub script_browser_alternate_off: bool,
     /// Chats with the assistant are deleted once they're this many days old (since they last
     /// changed), with the mail they hold; 0: kept until the person deletes them.
     #[serde(skip_serializing_if = "is_zero")]
@@ -220,6 +239,59 @@ pub struct AiPrefs {
 }
 
 impl AiPrefs {
+    /// Address shown in settings, also when the browser is turned off.
+    pub fn browser_endpoint(&self) -> mailcraft_model::job::BrowserTarget {
+        self.script_browser_endpoint.clone().unwrap_or(mailcraft_model::job::BrowserTarget::Cef)
+    }
+
+    /// Recheck saved data before allowing a connection.
+    pub fn active_browser_endpoint(&self) -> Option<mailcraft_model::job::BrowserTarget> {
+        let addr = self.browser_endpoint();
+        (self.script_browser_on && (addr != mailcraft_model::job::BrowserTarget::ChromeTab || cfg!(target_os = "macos"))).then_some(addr)
+    }
+
+    pub fn chat_browser_endpoint(&self, alternate: bool) -> Option<mailcraft_model::job::BrowserTarget> {
+        let default = self.active_browser_endpoint()?;
+        if alternate { self.alternate_browser() } else { Some(default) }
+    }
+
+    pub fn browser_for_chat(&self, chat: &super::Chat) -> Option<mailcraft_model::job::BrowserTarget> {
+        self.browser_for_selection(chat.alternate_browser, chat.browser_override.clone())
+    }
+
+    pub(super) fn browser_for_selection(
+        &self,
+        alternate: bool,
+        pinned: Option<mailcraft_model::job::BrowserTarget>,
+    ) -> Option<mailcraft_model::job::BrowserTarget> {
+        let default = self.active_browser_endpoint()?;
+        match pinned {
+            Some(target) => self.browser_available(&target).then_some(target),
+            None if alternate => self.alternate_browser(),
+            None => Some(default),
+        }
+    }
+
+    pub fn browser_available(&self, target: &mailcraft_model::job::BrowserTarget) -> bool {
+        use mailcraft_model::job::BrowserTarget;
+        match target {
+            BrowserTarget::ChromeTab => cfg!(target_os = "macos"),
+            BrowserTarget::Mcp(name) => self.mcp.iter().any(|s| s.on && s.name == *name),
+            BrowserTarget::AgentBrowser | BrowserTarget::Cef if matches!(self.browser_endpoint(), BrowserTarget::Mcp(_)) => true,
+            _ => *target == self.browser_endpoint() || self.alternate_browser().as_ref() == Some(target),
+        }
+    }
+
+    pub fn alternate_browser(&self) -> Option<mailcraft_model::job::BrowserTarget> {
+        use mailcraft_model::job::BrowserTarget;
+        self.script_browser_alternate.clone().or_else(|| {
+            (!self.script_browser_alternate_off).then_some(match self.browser_endpoint() {
+                BrowserTarget::ChromeTab | BrowserTarget::AgentBrowser | BrowserTarget::Mcp(_) => BrowserTarget::Cef,
+                BrowserTarget::Cef | BrowserTarget::Endpoint(_) => BrowserTarget::AgentBrowser,
+            })
+        })
+    }
+
     pub fn is_empty(&self) -> bool {
         *self == AiPrefs::default()
     }
@@ -251,6 +323,9 @@ impl AiPrefs {
 
     /// Whether `profile` may be asked about mail of `account`.
     pub fn allows(&self, profile: &AiProfile, account: Option<&str>) -> bool {
+        if profile.plugin_accounts.as_ref().is_some_and(|ids| account.is_none_or(|id| !ids.contains(id))) {
+            return false;
+        }
         if profile.agent {
             return true;
         }

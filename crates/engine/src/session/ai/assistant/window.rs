@@ -1,6 +1,13 @@
 //! What the window needs of the assistant: its pane (shown or not, and how wide), the chats to
 //! pick from, a chat as it stands, and the model a chat asks. Nothing here changes a chat.
 
+mod browser;
+mod chrome;
+pub(super) use browser::BrowserPages;
+pub use browser::BrowserPane;
+pub(super) use browser::continuity::BrowserScope;
+pub(super) use chrome::ChromeTab;
+
 use std::ops::RangeInclusive;
 
 use super::*;
@@ -24,10 +31,15 @@ impl Default for AssistantPane {
 }
 
 impl Session {
+    /// Read the saved headers once before the window filters or pages through them.
+    pub fn assistant_history(&mut self) -> &Assistant {
+        self.assistant_load();
+        &self.ai.assistant
+    }
+
     /// The chats kept, newest first (their list read from this computer the first time).
     pub fn assistant_heads(&mut self) -> Vec<ChatHead> {
-        self.assistant_load();
-        self.ai.assistant.heads().cloned().collect()
+        self.assistant_history().heads().cloned().collect()
     }
 
     /// The scripts MailCraft's AI keeps, read from this computer the first time (MailCraft's
@@ -47,7 +59,15 @@ impl Session {
     /// Chat `id` as it stands, read from this computer if it isn't yet: none when there's no
     /// such chat or its file couldn't be read.
     pub fn assistant_shown(&mut self, id: &str) -> Option<&Chat> {
-        self.assistant_chat(id).ok().map(|c| &*c)
+        self.assistant_chat(id).ok()?;
+        let assistant = &mut self.ai.assistant;
+        if let Some(head) = assistant.heads.iter_mut().find(|head| head.id == id)
+            && head.unread
+        {
+            head.unread = false;
+            assistant.heads_changed = true;
+        }
+        assistant.chat(id)
     }
 
     /// The model `chat` asks now (a new chat: one with no turns yet), or why there's none it may

@@ -21,28 +21,55 @@ struct HttpArgs {
     timeout_ms: Option<u64>,
 }
 
+/// Preserve the original HTTP fields. A redirect stub describes this response only.
+pub(super) fn http_evidence(response: ScriptHttpResponse) -> Value {
+    let evidence = if matches!(response.status, 301 | 302 | 303 | 307 | 308) {
+        "redirectResponse"
+    } else if response.body.trim().is_empty() {
+        "emptyResponse"
+    } else {
+        "responseBody"
+    };
+    let mut value = json!(response);
+    value["evidence"] = json!(evidence);
+    value
+}
+
 impl Session {
-    fn http_request(&self, chat: &Chat, profile: &AiProfile, script: &Script, input: &Value) -> Result<ScriptHttp, &'static str> {
+    fn script_web_permission(&self, chat: &Chat, profile: &AiProfile, script: &Script) -> Result<(), &'static str> {
+        if script.params.is_none() {
+            return Err("only an approved kept script run as its own tool can make web requests");
+        }
+        self.kept_web_permission(chat, profile, &script.call.name)
+    }
+
+    pub(in crate::session::ai::assistant) fn kept_web_permission(&self, chat: &Chat, profile: &AiProfile, name: &str) -> Result<(), &'static str> {
         if chat.started_by_mail {
             return Err("a script started by arriving mail cannot make web requests");
         }
-        if script.params.is_none() || self.kept_on(&script.call.name).is_none() {
+        if self.kept_on(name).is_none() {
             return Err("only an approved kept script run as its own tool can make web requests");
         }
+        // Recovery runs outside script_go, so apply the same account scope as the original lookup.
+        let profile = permissions::profile(profile, self.ai.assistant.script_grants.get(name));
         let prefs = &self.prefs.ai;
-        if prefs.local_only {
-            return Err("web requests are off while AI settings restrict models to this computer or its network");
-        }
+        // Local-only limits model destinations. An approved HTTPS host is an independent
+        // destination, so require the account's explicit permission before mail may leave.
         if self.accounts.iter().any(|a| {
             let id = Some(a.config.id.as_str());
-            prefs.allows(profile, id) && prefs.reach(id) != Some(AiReach::Any)
+            prefs.allows(&profile, id) && prefs.accounts.get(&a.config.id) != Some(&AiReach::Any)
         }) {
             return Err(
                 "web request stopped: this script can read an account set to Local models. For a lookup without mail, set that account to Off under Whose mail may go to a model",
             );
         }
+        Ok(())
+    }
+
+    fn http_request(&self, chat: &Chat, profile: &AiProfile, script: &Script, input: &Value) -> Result<ScriptHttp, &'static str> {
+        self.script_web_permission(chat, profile, script)?;
         let args: HttpArgs = serde_json::from_value(input.clone()).map_err(|_| "invalid http() arguments")?;
-        let remaining = script.now.saturating_add(RUN_SECONDS).saturating_sub(self.clock.now).clamp(0, RUN_SECONDS) as u64;
+        let remaining = script.budget_start.saturating_add(RUN_SECONDS).saturating_sub(self.clock.now).clamp(0, RUN_SECONDS) as u64;
         let timeout_ms = args.timeout_ms.unwrap_or(30_000).min(remaining * 1000);
         if timeout_ms == 0 {
             return Err("the script HTTP time limit has been reached");
@@ -56,12 +83,144 @@ impl Session {
         })
     }
 
+    pub(super) fn close_script_browser(&mut self, run: Option<u64>) {
+        if let Some(run) = run
+            && !self.pane_holds_finished_script(run)
+        {
+            self.ai.assistant.browser_grants.remove(&run);
+            self.jobs.push(Job::Ai { work: AiWork::CloseBrowser { run } });
+        }
+    }
+
+    pub(super) fn script_browser(&mut self, chat: &Chat, profile: &AiProfile, script: &mut Script, input: &Value) -> Result<Answer, Wait> {
+        use mailcraft_model::job::BrowserAction;
+        let first = !script.log.iter().any(|(call, _)| call.name == "browser");
+        let request = self.script_web_permission(chat, profile, script).and_then(|()| {
+            if script.browser_closed {
+                return Err("The browser page was closed.");
+            }
+            self.prefs.ai.active_browser_endpoint().ok_or("enable the local browser in AI settings")?;
+            let endpoint = script.browser_endpoint.clone().ok_or_else(|| {
+                if chat.browser_override.is_some() && self.prefs.ai.browser_for_chat(chat).is_none() {
+                    "the selected browser is unavailable; choose a configured browser for this chat"
+                } else {
+                    "start a new script run to use the enabled browser"
+                }
+            })?;
+            if matches!(endpoint, mailcraft_model::job::BrowserTarget::Mcp(_)) {
+                return Err("This MCP route provides server tools only. Discover supported actions with find_tools() and call mcp(server, tool, args). Choose CEF or agent-browser for browser().");
+            }
+            if !self.prefs.ai.script_web_enabled {
+                return Err("turn on internet access for scripts in AI settings");
+            }
+            let remaining = script.budget_start.saturating_add(RUN_SECONDS).saturating_sub(self.clock.now).clamp(0, RUN_SECONDS) as u64;
+            if remaining == 0 {
+                return Err("the browser run timed out");
+            }
+            let (action, share) = BrowserAction::parse_request(input)?;
+            if endpoint == mailcraft_model::job::BrowserTarget::ChromeTab {
+                if input.get("page").is_some() { return Err("A Chrome grant can control only its selected tab."); }
+                if script.chrome_binding.is_none() || script.chrome_binding != self.chrome_binding(&chat.id) {
+                    return Err("Connect a Chrome tab to this chat before starting the script.");
+                }
+                if !matches!(action, BrowserAction::ReadTitle {} | BrowserAction::ReadUrl {} | BrowserAction::ReadText { .. } | BrowserAction::Click { .. } | BrowserAction::Navigate { .. }) {
+                    return Err("This action is unavailable for a shared Chrome tab.");
+                }
+            }
+            if share && endpoint != mailcraft_model::job::BrowserTarget::ChromeTab {
+                if !first {
+                    return Err("use session: chat only on the first browser action");
+                }
+                let scope = super::super::window::BrowserScope {
+                    bundle: script.owner.as_ref().map(|p| p.bundle_id().to_owned()),
+                    grant: script.grant.clone(),
+                    profile: profile.clone(),
+                    readable_accounts: self.accounts.iter().map(|a| &a.config.id).filter(|id| self.prefs.ai.allows(profile, Some(id))).cloned().collect(),
+                    blocked: self.prefs.ai.script_blocked_hosts.clone(),
+                };
+                script.run_id = self.acquire_chat_browser(&chat.id, script.run_id, &endpoint, &script.call.name, scope, input.get("page").and_then(Value::as_str).unwrap_or("default"))?;
+            }
+            Ok((endpoint, action, remaining * 1000, share))
+        });
+        let line = self.ai_record(AiLogEntry {
+            at: self.clock.now,
+            purpose: "script browser".into(),
+            profile: script.call.name.clone(),
+            server: input.get("url").and_then(Value::as_str).and_then(ScriptHttp::https_host).unwrap_or_default().to_ascii_lowercase(),
+            outcome: if request.is_ok() { "waiting" } else { "refused" }.into(),
+            ..Default::default()
+        });
+        let (endpoint, action, remaining_ms, keep_open) = match request {
+            Ok(v) => v,
+            Err(e) => return Ok(Answer::Stopped(e.into())),
+        };
+        let id = self.ai.next_id();
+        let allowed = self.ai.assistant.script_grants.get(&script.call.name).map(|p| p.browser_hosts.clone());
+        if endpoint == mailcraft_model::job::BrowserTarget::ChromeTab {
+            let Some(binding) = script.chrome_binding else { return Ok(Answer::Stopped("This Chrome tab is disconnected.".into())) };
+            self.ai.assistant.chrome_actions.insert(id, binding);
+            self.ai.assistant.script_http_lines.insert(id, line);
+            self.jobs.push(Job::Ai {
+                work: AiWork::ChromeAction { id, binding, action, allowed, blocked: self.prefs.ai.script_blocked_hosts.clone(), remaining_ms },
+            });
+            return Err(Wait::Browser(id));
+        }
+        if let Some(hosts) = &allowed {
+            self.ai.assistant.browser_grants.insert(script.run_id, (script.call.name.clone(), hosts.clone()));
+        }
+        self.show_browser_script(&chat.id, script.run_id, endpoint.clone(), first, &script.call.name, false);
+        self.ai.assistant.script_http_lines.insert(id, line);
+        if matches!(action, BrowserAction::Close {}) {
+            self.forget_browser_sharing(script.run_id);
+        }
+        self.dispatch_script_browser(
+            &chat.id,
+            script.run_id,
+            id,
+            AiWork::Browser {
+                id,
+                run: script.run_id,
+                endpoint,
+                blocked: self.prefs.ai.script_blocked_hosts.clone(),
+                allowed,
+                keep_open,
+                action,
+                remaining_ms,
+            },
+        );
+        Err(Wait::Browser(id))
+    }
+
+    pub(in crate::session::ai) fn script_browser_came(&mut self, id: u64, result: Result<Value, String>) {
+        let result = if let Some(binding) = self.ai.assistant.chrome_actions.remove(&id)
+            && !self.ai.assistant.chrome_tabs.keys().any(|chat| self.chrome_binding(chat) == Some(binding))
+        {
+            Err("The shared Chrome tab disconnected.".into())
+        } else {
+            result
+        };
+        let Some(result) = self.hold_browser_reply(id, result) else { return };
+        if let Some(line) = self.ai.assistant.script_http_lines.remove(&id) {
+            self.ai_settle(line, if result.is_ok() { "answered" } else { "failed" }, result.as_ref().map_or(0, |v| v.to_string().len() as u64));
+        }
+        let at = self.ai.assistant.scripts.iter().find(|(_, p)| p.on == Wait::Browser(id)).map(|(at, _)| at.clone());
+        if let Some(at) = at {
+            self.script_resume(&at, Came::Browser(result));
+        }
+    }
+
     pub(super) fn script_http(&mut self, chat: &Chat, profile: &AiProfile, script: &Script, input: &Value) -> Result<Answer, Wait> {
         // Only the authority's hostname may enter the record. Never quote malformed input.
-        let host = input.get("url").and_then(Value::as_str).and_then(hostname).unwrap_or_default();
-        let request = self.http_request(chat, profile, script, input).and_then(|r| {
-            if !self.prefs.ai.script_hosts.iter().any(|h| h.eq_ignore_ascii_case(host)) {
-                return Err("the script host is outside the HTTPS allowlist in AI settings");
+        let host = input.get("url").and_then(Value::as_str).and_then(ScriptHttp::https_host).unwrap_or_default();
+        let request = self.http_request(chat, profile, script, input).map_err(str::to_owned).and_then(|r| {
+            if !self.prefs.ai.script_web_enabled {
+                return Err("turn on internet access in AI settings → Assistant → Scripts".into());
+            }
+            if host.is_empty() {
+                return Err("invalid script HTTPS URL".into());
+            }
+            if ScriptHttp::host_blocked(host, &self.prefs.ai.script_blocked_hosts) {
+                return Err(format!("{host} is blocked in AI settings → Assistant → Scripts"));
             }
             Ok(r)
         });
@@ -75,12 +234,12 @@ impl Session {
         });
         let request = match request {
             Ok(r) => r,
-            Err(why) => return Ok(Answer::Stopped(why.into())),
+            Err(why) => return Ok(Answer::Stopped(why)),
         };
         self.ai_log_sent(line, request.body.len() as u64);
         let id = self.ai.next_id();
         self.ai.assistant.script_http_lines.insert(id, line);
-        self.jobs.push(Job::Ai { work: AiWork::ScriptHttp { id, request, hosts: self.prefs.ai.script_hosts.clone() } });
+        self.jobs.push(Job::Ai { work: AiWork::ScriptHttp { id, request, hosts: self.prefs.ai.script_blocked_hosts.clone() } });
         Err(Wait::Http(id))
     }
 
@@ -93,28 +252,4 @@ impl Session {
             self.script_resume(&at, Came::Http(result));
         }
     }
-}
-
-fn hostname(url: &str) -> Option<&str> {
-    let (scheme, rest) = url.split_once("://")?;
-    if !scheme.eq_ignore_ascii_case("https") {
-        return None;
-    }
-    let authority = rest.split(['/', '?', '#']).next()?;
-    let (host, port) = if let Some(v6) = authority.strip_prefix('[') {
-        let (host, port) = v6.split_once(']')?;
-        host.parse::<std::net::Ipv6Addr>().ok()?;
-        (host, port)
-    } else {
-        let end = authority.find(':').unwrap_or(authority.len());
-        let (host, port) = authority.split_at(end);
-        if host.is_empty() || host.len() > 253 || !host.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-')) {
-            return None;
-        }
-        (host, port)
-    };
-    if !port.is_empty() && port.strip_prefix(':')?.parse::<u16>().ok()? == 0 {
-        return None;
-    }
-    Some(host)
 }

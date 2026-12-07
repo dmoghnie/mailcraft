@@ -252,3 +252,87 @@ fn a_meaning_pass_embeds_each_message_once_and_again_for_another_model() {
     assert!(pass_ended(&seen, 4).is_some_and(|(_, _, e)| e.is_some_and(|e| e.contains("not found"))), "{seen:?}");
     p.submit(Job::Remove { account: "a1".into() });
 }
+
+/// A run may be cancelled while a browser is still answering discovery. Its connection
+/// must close even while the action thread is blocked, and the other run must stay open.
+#[test]
+fn cancelling_a_browser_run_interrupts_only_its_socket() {
+    use mailcraft_model::job::{BrowserAction, BrowserPaneAction, BrowserResult};
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::net::{SocketAddr, TcpStream};
+
+    fn accept_discovery(listener: &TcpListener) -> TcpStream {
+        let (socket, _) = listener.accept().unwrap();
+        socket.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+        let mut reader = BufReader::new(&socket);
+        let mut line = String::new();
+        while reader.read_line(&mut line).unwrap() > 0 && line != "\r\n" {
+            line.clear();
+        }
+        socket
+    }
+    fn request(run: u64, id: u64, endpoint: SocketAddr, action: BrowserAction) -> Job {
+        Job::Ai {
+            work: AiWork::Browser {
+                id,
+                run,
+                endpoint: mailcraft_model::job::BrowserTarget::Endpoint(endpoint),
+                allowed: None,
+                blocked: Vec::new(),
+                keep_open: false,
+                action,
+                remaining_ms: 30_000,
+            },
+        }
+    }
+
+    let mut pool = Pool::new(crate::fake::store("cancel-script-browser"), Arc::new(MemoryCredentials::default()));
+    let one = TcpListener::bind("127.0.0.1:0").unwrap();
+    let two = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = one.local_addr().unwrap();
+    pool.submit(request(1, 1, address, BrowserAction::Tabs {}));
+    pool.submit(request(2, 2, two.local_addr().unwrap(), BrowserAction::Tabs {}));
+    let mut first = accept_discovery(&one);
+    let mut second = accept_discovery(&two);
+    // Fill the remaining worker slots on actual sockets, then refuse only the excess page.
+    let extra: Vec<_> = (3..=mailcraft_model::job::BROWSER_RUNS_MOST as u64)
+        .map(|run| {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            pool.submit(request(run, run + 10, listener.local_addr().unwrap(), BrowserAction::Tabs {}));
+            (run, accept_discovery(&listener))
+        })
+        .collect();
+    pool.submit(request(100, 100, address, BrowserAction::Tabs {}));
+    let rejected = events_until(&pool, "browser limit", |events| {
+        events.iter().any(|event| matches!(event, Event::Ai { done: AiDone::Browser { id: 100, .. } }))
+    });
+    assert!(
+        rejected
+            .iter()
+            .any(|event| matches!(event,Event::Ai{done:AiDone::Browser{id:100,result:BrowserResult(Err(why))}} if why==BrowserResult::AT_CAPACITY))
+    );
+    // Discovery holds run 1 busy. Neither queued caller may be silently abandoned
+    // when the person closes the page while both a frame and handoff are waiting.
+    pool.submit(request(1, 3, address, BrowserAction::Pane { input: BrowserPaneAction::Frame }));
+    pool.submit(request(1, 4, address, BrowserAction::RequestHandoff {}));
+    pool.submit(Job::Ai { work: AiWork::CloseBrowser { run: 1 } });
+    assert_eq!(first.read(&mut [0u8; 1]).unwrap(), 0, "the cancelled run's socket closed");
+    // The released slot accepts a new page without displacing run 2 or the other chats.
+    let retry = TcpListener::bind("127.0.0.1:0").unwrap();
+    pool.submit(request(100, 101, retry.local_addr().unwrap(), BrowserAction::Tabs {}));
+    let _retry = accept_discovery(&retry);
+    pool.submit(Job::Ai { work: AiWork::CloseBrowser { run: 100 } });
+    for (run, _) in extra {
+        pool.submit(Job::Ai { work: AiWork::CloseBrowser { run } });
+    }
+    second.write_all(b"HTTP/1.1 503 Busy\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+    let seen = events_until(&pool, "active and queued browser requests to settle", |events| {
+        (1..=4).all(|want| events.iter().any(|event| matches!(event, Event::Ai { done: AiDone::Browser { id,.. }} if *id == want)))
+    });
+    for want in [3, 4] {
+        assert!(seen.iter().any(|e| matches!(e, Event::Ai { done: AiDone::Browser { id,result }} if *id == want
+            && result.0.as_ref().is_err_and(|why| why == BrowserResult::SESSION_CLOSED))));
+    }
+    assert!(seen.iter().any(|e| matches!(e, Event::Ai { done: AiDone::Browser { id: 2,result }}
+        if result.0.as_ref().is_err_and(|why| why.contains("did not return its debugging endpoint")))));
+}

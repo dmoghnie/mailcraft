@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "MailCraft tab sharing",
+  "description": "Share the selected page with one MailCraft chat.",
+  "version": "0.1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4tPccsfvEEQ6J/+IdVUmS5ZGHC4VL58JkVhHmTNnkj0e82WVJ0/P9lYBryhLk1FrTT9xjkBF/8e5Pf1iSklLTk21EN3Mpn4F7XbLmiMXM5qcSAR1Ti3shjGjtaOzkWv/vDcggUlJC9EF72MB4PidUTCPiTBxhzLcp+/ywpw0aZ1dvlM5/iFLbjxTXxTw8Ni3Pe2b6VchUBKUw8zP5WS2tpdIvtkxN/Q8/URw5e3+F4SiFWeFaeE3uCMq531fgFYZc00jJgsYBfRjPyP5Waez5YuUiySVqXRTKBwvaggxGjS278JCGAYUeazCDh0RN+xS8bFo7tvKw/49oAGvdh0JAQIDAQAB",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "MailCraft tab sharing",
+    "default_popup": "popup.html"
+  }
+}

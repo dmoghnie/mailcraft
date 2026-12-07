@@ -193,6 +193,9 @@ pub struct Pool {
     /// Questions waiting for a language model now (`ai.rs`).
     asking: Arc<AtomicUsize>,
     /// What stops each, by its id.
+    browsers: ai::BrowserWorkers,
+    #[cfg(target_os = "macos")]
+    chrome_tabs: ai::ChromeTabs,
     stops: Arc<Mutex<HashMap<u64, crate::ai::Stop>>>,
     /// The MCP servers' connections, by server (`mcp.rs`).
     mcp: Mutex<HashMap<String, Arc<Mutex<mcp::Slot>>>>,
@@ -257,6 +260,9 @@ impl Pool {
             order: changes::Order::default(),
             filing,
             asking: Arc::default(),
+            browsers: Default::default(),
+            #[cfg(target_os = "macos")]
+            chrome_tabs: Default::default(),
             stops: Arc::default(),
             mcp: Mutex::default(),
             mcp_busy: Arc::default(),

@@ -263,3 +263,49 @@ fn a_script_cannot_catch_an_http_limit_and_continue() {
     let log = [(call, Answer::Stopped("script limit reached".into()))];
     assert_eq!(run(source, &log), Ran::Failed("script limit reached".into()));
 }
+
+#[test]
+fn a_browser_script_waits_for_each_action_and_returns_the_page_result() {
+    let source = r#"browser(#{action:"navigate", url:"https://example.test/"}); browser(#{action:"evaluate", expression:"document.title"})"#;
+    let visit = call("browser", json!({"action":"navigate","url":"https://example.test/"}));
+    let title = call("browser", json!({"action":"evaluate","expression":"document.title"}));
+    assert_eq!(run(source, &[]), Ran::Needs(visit.clone()));
+    let mut log = vec![(visit, Answer::Gave(Value::Null))];
+    assert_eq!(run(source, &log), Ran::Needs(title.clone()));
+    log.push((title, Answer::Gave(json!("Fixture title"))));
+    assert_eq!(run(source, &log), Ran::Done { printed: String::new(), value: json!("Fixture title") });
+    assert!(failed(run(r#"try { browser(#{action:"unknown"}) } catch { 1 }"#, &[])).contains("unknown browser action"));
+}
+
+#[test]
+fn kept_browser_script_can_wait_for_a_clickable_result_and_then_click() {
+    let source = r##"browser(#{action:"wait_actionable",selector:"#results"}); browser(#{action:"click",selector:"#results"})"##;
+    let ready = call("browser", json!({"action":"wait_actionable","selector":"#results"}));
+    let click = call("browser", json!({"action":"click","selector":"#results"}));
+    assert_eq!(run(source, &[]), Ran::Needs(ready.clone()));
+    assert_eq!(run(source, &[(ready.clone(), Answer::Gave(Value::Null))]), Ran::Needs(click.clone()));
+    assert_eq!(
+        run(source, &[(ready, Answer::Gave(Value::Null)), (click, Answer::Gave(Value::Null))]),
+        Ran::Done { printed: String::new(), value: Value::Null }
+    );
+}
+
+#[test]
+fn browser_script_types_a_query_then_presses_enter_once() {
+    let source = r##"
+        browser(#{action:"click",selector:"#query"});
+        browser(#{action:"type",selector:"#query",text:"fixture query"});
+        browser(#{action:"press_key",key:"Enter"})
+    "##;
+    let mut log = Vec::new();
+    for args in [
+        json!({"action":"click","selector":"#query"}),
+        json!({"action":"type","selector":"#query","text":"fixture query"}),
+        json!({"action":"press_key","key":"Enter"}),
+    ] {
+        let next = call("browser", args);
+        assert_eq!(run(source, &log), Ran::Needs(next.clone()));
+        log.push((next, Answer::Gave(Value::Null)));
+    }
+    assert_eq!(run(source, &log), Ran::Done { printed: String::new(), value: Value::Null });
+}

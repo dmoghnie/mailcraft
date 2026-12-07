@@ -23,6 +23,18 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Ac
     let chat = st.assistant.chat.clone();
     let busy = chat.as_deref().is_some_and(|c| s.assistant_busy(c));
     if let Some(c) = chat.as_deref().and_then(|c| s.ai.assistant.chat(c)) {
+        if let Some(context) = s.latest_chat_trace(&c.id).and_then(|r| r.context.as_ref()) {
+            let used = context.reported_input.unwrap_or(context.estimated_input);
+            let capacity = u64::from(context.window.saturating_sub(context.output_reserve));
+            let used_text = if context.reported_input.is_some() { used.to_string() } else { format!("≈{used}") };
+            let line = tf!("Latest input: {used} / {capacity} tokens", used = used_text, capacity = capacity);
+            let near_limit = used.saturating_mul(10) >= capacity.saturating_mul(9);
+            if near_limit {
+                ui.label(RichText::new(format!("{} · {line}", tl!("Context nearly full"))).small().color(t.warn));
+            } else {
+                ui.label(RichText::new(line).small().color(t.dim));
+            }
+        }
         pending(ui, &t, &c.id, &c.pending, busy, acts);
     }
     // Changing what was said: so it says, with Cancel.
@@ -53,7 +65,7 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Ac
         }
         ui.add_space(4.0);
     }
-    let id = ui.make_persistent_id("assistant-draft");
+    let id = ui.make_persistent_id(("assistant-draft", &chat));
     // Enter sends, before the box takes it as a new line; with Shift it is one.
     let has_focus = ui.memory(|m| m.has_focus(id));
     let can_send = !st.assistant.draft.trim().is_empty();
@@ -154,11 +166,18 @@ fn said(st: &UiState, text: &str, context: &[ContextItem], queued: bool) -> Acti
 /// the model picked for it.
 pub(super) fn send(st: &UiState, text: &str, context: &[ContextItem]) -> Action {
     let a = &st.assistant;
-    let v = match (&a.chat, &a.profile) {
+    let mut v = match (&a.chat, &a.profile) {
         (Some(c), _) => json!({"chat": c, "text": text, "context": context}),
         (None, Some(p)) => json!({"profile": p, "text": text, "context": context}),
         (None, None) => json!({"text": text, "context": context}),
     };
+    if st.assistant.new_chat_alternate_browser && v.get("chat").is_none() {
+        if let Some(route) = &st.assistant.new_browser_route {
+            v["browserRoute"] = json!(route);
+        } else {
+            v["alternateBrowser"] = json!(true);
+        }
+    }
     Action::Run("assistant.send", v)
 }
 
@@ -168,6 +187,13 @@ pub(super) fn begin(st: &UiState, skill: &str, said: &str, context: &[ContextIte
     let mut v = json!({"skill": skill, "text": said, "context": context});
     if let Some(p) = &st.assistant.profile {
         v["profile"] = json!(p);
+    }
+    if st.assistant.new_chat_alternate_browser && v.get("chat").is_none() {
+        if let Some(route) = &st.assistant.new_browser_route {
+            v["browserRoute"] = json!(route);
+        } else {
+            v["alternateBrowser"] = json!(true);
+        }
     }
     Action::Run("assistant.send", v)
 }

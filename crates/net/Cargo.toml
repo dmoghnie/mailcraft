@@ -11,6 +11,10 @@ description = "MailCraft network layer (native only): IMAP client and sync, SMTP
 workspace = true
 
 [dependencies]
+# Retry-After HTTP dates returned by a browser navigation (MIT or Apache-2.0).
+httpdate = "1"
+# The configured loopback Chromium debugging socket (MIT or Apache-2.0).
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 mailcraft-model = { workspace = true }
 mailcraft-mime = { workspace = true }
 mailcraft-smime = { workspace = true }
@@ -72,6 +76,10 @@ rustls-platform-verifier = "0.7"
 ipconfig = "0.3"
 # The certificates Windows distrusts (`Disallowed`), refused even when among the roots.
 schannel = "0.1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Check the user on the connected Unix socket before exchanging any pairing data (MIT).
+nix = { version = "0.32", default-features = false, features = ["socket", "user"] }
 
 [dev-dependencies]
 # The data file tests read Outlook's RTF bodies from the one copy the MIME tests keep.

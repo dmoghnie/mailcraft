@@ -5,8 +5,14 @@ use super::routing::spawn;
 use super::*;
 use mailcraft_model::{AiDone, AiWork};
 
+mod browser;
+#[cfg(target_os = "macos")]
+mod chrome;
+#[cfg(target_os = "macos")]
+pub(super) use chrome::ChromeTabs;
 mod meaning;
 mod script_http;
+pub(super) use browser::BrowserWorkers;
 #[cfg(test)]
 mod tests;
 
@@ -65,6 +71,35 @@ impl Pool {
                 }
             }
             // Stopped: its connection shut, the wait ends and gives its place back.
+            AiWork::Browser { id, run, endpoint, blocked, allowed, keep_open, action, remaining_ms } => self.browsers.submit(
+                &self.sink,
+                run,
+                endpoint,
+                mailcraft_model::job::BrowserNetworkPolicy { blocked, allowed },
+                browser::Call::new(id, action, remaining_ms, keep_open),
+            ),
+            #[cfg(target_os = "macos")]
+            AiWork::ChromeConnect { binding, chat, code } => self.chrome_tabs.connect(&self.sink, binding, chat, code),
+            #[cfg(target_os = "macos")]
+            AiWork::ChromeDisconnect { binding } => self.chrome_tabs.disconnect(binding),
+            #[cfg(target_os = "macos")]
+            AiWork::ChromeAction { id, binding, action, blocked, allowed, remaining_ms } => self.chrome_tabs.action(
+                &self.sink,
+                id,
+                binding,
+                action,
+                mailcraft_model::job::BrowserNetworkPolicy { blocked, allowed },
+                remaining_ms,
+            ),
+            #[cfg(not(target_os = "macos"))]
+            AiWork::ChromeConnect { binding, .. } | AiWork::ChromeDisconnect { binding } => {
+                self.sink.emit(Event::Ai { done: AiDone::ChromeConnection { binding, origin: None } })
+            }
+            #[cfg(not(target_os = "macos"))]
+            AiWork::ChromeAction { id, .. } => self.sink.emit(Event::Ai {
+                done: AiDone::Browser { id, result: mailcraft_model::job::BrowserResult(Err("Chrome tab sharing is unavailable".into())) },
+            }),
+            AiWork::CloseBrowser { run } => self.browsers.close(run),
             AiWork::ScriptHttp { id, request, hosts } => self.script_http(id, request, hosts),
             AiWork::Cancel { id } => {
                 if let Some(stop) = lock(&self.stops).remove(&id) {
@@ -138,6 +173,7 @@ fn streamed(
 
 fn answered(id: u64, r: Result<mailcraft_model::AiAnswer>) -> AiDone {
     match r {
+        Err(crate::NetError::ModelContextFull) => AiDone::ContextRejected { id },
         Ok(a) => AiDone::Answered { id, answer: Some(a), error: None },
         Err(e) => AiDone::Answered { id, answer: None, error: Some(e.to_string()) },
     }

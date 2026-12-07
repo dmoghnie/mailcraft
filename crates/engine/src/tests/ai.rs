@@ -290,6 +290,29 @@ fn the_record_says_where_and_how_much_and_never_what() {
 }
 
 #[test]
+fn retained_agent_activity_keeps_stable_ids_and_only_known_metadata() {
+    let mut s = sample_session("retained-agent-history");
+    let store = s.store.clone().unwrap();
+    for _ in 0..AI_LOG_KEPT + 1 {
+        s.record_agent_activity("list_accounts", "read");
+    }
+    s.record_agent_activity("private-secret-message", "failed");
+    s.record_agent_activity("inspect", "arbitrary-secret-outcome");
+    s.take_jobs();
+    let retained = std::fs::read_to_string(store.root().join("agent-activity.json")).unwrap();
+    assert!(!retained.contains("secret"));
+    let last = s.ai.agent_history.back().unwrap().0;
+    let mut reopened = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
+    assert_eq!(reopened.ai.agent_history.len(), AI_LOG_KEPT);
+    assert_eq!(reopened.ai.agent_history.back().unwrap().1.purpose, "request");
+    assert_eq!(reopened.ai.agent_history.back().unwrap().0, last);
+    reopened.record_agent_activity("agent.message.4", "ran");
+    assert_eq!(reopened.ai.agent_history.back().unwrap().0, last + 1);
+    reopened.prefs.agents_hidden.push("sample".into());
+    assert!(reopened.agent_command("ai.log").is_err());
+}
+
+#[test]
 fn a_damaged_record_is_set_aside_and_a_new_one_begun() {
     let store = temp("ai-log-damaged");
     std::fs::write(store.root().join("ai-log.json"), b"{ not a list").unwrap();
@@ -438,22 +461,59 @@ fn a_profiles_temperature_and_thinking_go_with_its_questions() {
 }
 
 #[test]
-fn script_hosts_are_off_by_default_and_saved_only_after_all_are_valid() {
+fn script_blocked_hosts_are_off_by_default_and_saved_only_after_all_are_valid() {
     let mut s = sample_session("script-hosts");
-    let shown = |s: &mut Session| s.run("ai.settings", &json!({})).unwrap()["scriptHosts"].clone();
+    let legacy: crate::AiPrefs = serde_json::from_value(json!({"scriptHosts":["old.example"]})).unwrap();
+    assert!(!legacy.script_web_enabled && legacy.script_blocked_hosts.is_empty());
+    let shown = |s: &mut Session| s.run("ai.settings", &json!({})).unwrap()["scriptBlockedHosts"].clone();
     assert_eq!(shown(&mut s), json!([]));
-    assert!(serde_json::to_value(&s.prefs.ai).unwrap().get("scriptHosts").is_none());
-    s.run("ai.scriptHosts", &json!({"hosts": [" B.example ", "a.example", "A.EXAMPLE"]})).unwrap();
+    assert!(serde_json::to_value(&s.prefs.ai).unwrap().get("scriptBlockedHosts").is_none());
+    s.run("ai.scriptBlockedHosts", &json!({"hosts": [" B.example ", "a.example", "A.EXAMPLE"]})).unwrap();
     let kept = json!(["a.example", "b.example"]);
     assert_eq!(shown(&mut s), kept);
     for bad in ["*.example", "example:443", "https://example", "example/path", "", "-example", "two..labels"] {
-        assert!(s.run("ai.scriptHosts", &json!({"hosts": ["valid.example", bad]})).is_err());
+        assert!(s.run("ai.scriptBlockedHosts", &json!({"hosts": ["valid.example", bad]})).is_err());
         assert_eq!(shown(&mut s), kept);
     }
     let saved = serde_json::to_vec(&s.prefs).unwrap();
     let mut next = sample_session("script-hosts-reloaded");
     next.prefs = serde_json::from_slice(&saved).unwrap();
     assert_eq!(shown(&mut next), kept);
-    next.run("ai.scriptHosts", &json!({"hosts": []})).unwrap();
+    next.run("ai.scriptBlockedHosts", &json!({"hosts": []})).unwrap();
     assert_eq!(shown(&mut next), json!([]));
+}
+
+#[test]
+fn script_browser_supports_named_providers_and_only_loopback_endpoints() {
+    let mut s = sample_session("script-browser");
+    let shown = |s: &mut Session| s.run("ai.settings", &json!({})).unwrap()["scriptBrowser"].clone();
+    assert_eq!(shown(&mut s), json!({"on":false,"endpoint":"cef","alternate":"agent-browser"}));
+    let chosen = json!({"on":true,"endpoint":"[::1]:9333","alternate":"agent-browser"});
+    s.run("ai.scriptBrowser", &chosen).unwrap();
+    for bad in ["localhost:9222", "192.168.1.5:9222", "127.0.0.1:0", "[::]:9222", "https://example.com"] {
+        assert!(s.run("ai.scriptBrowser", &json!({"on":false,"endpoint":bad})).is_err());
+        assert_eq!(shown(&mut s), chosen);
+    }
+    s.run("ai.scriptBrowser", &json!({"on":false})).unwrap();
+    let mut next = sample_session("script-browser-reopened");
+    next.prefs = serde_json::from_value(serde_json::to_value(&s.prefs).unwrap()).unwrap();
+    assert_eq!(shown(&mut next), json!({"on":false,"endpoint":"[::1]:9333","alternate":"agent-browser"}));
+}
+
+#[test]
+fn a_saved_chat_browser_override_survives_reordered_routes() {
+    use mailcraft_model::job::BrowserTarget;
+    let mut prefs = crate::AiPrefs { script_browser_on: true, ..Default::default() };
+    let chat = crate::Chat { alternate_browser: true, browser_override: Some(BrowserTarget::AgentBrowser), ..Default::default() };
+    let saved = serde_json::to_vec(&chat).unwrap();
+    prefs.script_browser_endpoint = Some(BrowserTarget::AgentBrowser);
+    prefs.script_browser_alternate = Some(BrowserTarget::Cef);
+    let reopened: crate::Chat = serde_json::from_slice(&saved).unwrap();
+    assert_eq!(prefs.browser_for_chat(&reopened), Some(BrowserTarget::AgentBrowser));
+    let old: crate::Chat = serde_json::from_value(serde_json::json!({"alternateBrowser":true})).unwrap();
+    assert_eq!(prefs.browser_for_chat(&old), Some(BrowserTarget::Cef));
+    prefs.script_browser_endpoint = Some(BrowserTarget::Cef);
+    prefs.script_browser_alternate = None;
+    prefs.script_browser_alternate_off = true;
+    assert_eq!(prefs.browser_for_chat(&reopened), None);
 }

@@ -408,3 +408,26 @@ fn every_setting_a_command_changes_an_organisation_sets() {
         .collect();
     assert!(missing.is_empty(), "{missing:?}");
 }
+
+#[test]
+fn browser_policy_updates_only_its_named_preferences() {
+    let mut s = sample_session("org-browser");
+    let policy = json!({"settings":{"ai.scriptBrowserEndpoint":{"value":"[::1]:9333","locked":true}}});
+    s.set_organisation(org(policy));
+    assert_eq!(s.prefs.ai.browser_endpoint().to_string(), "[::1]:9333");
+    assert!(!s.prefs.ai.script_browser_on);
+    s.run("ai.localOnly", &json!({"on":true})).unwrap();
+    assert!(s.run("ai.scriptBrowser", &json!({"on":true,"endpoint":"127.0.0.1:9444"})).is_err());
+    assert!(s.prefs.ai.local_only);
+    assert_eq!(s.prefs.ai.browser_endpoint().to_string(), "[::1]:9333");
+}
+
+#[test]
+fn managed_mcp_browser_default_cannot_start_or_enable_a_server() {
+    let mut s = sample_session("org-browser-mcp");
+    s.set_organisation(org(json!({"settings":{"ai.scriptBrowserEndpoint":{"value":"mcp:devtools","locked":true}}})));
+    assert_eq!(s.prefs.ai.browser_endpoint().to_string(), "mcp:devtools");
+    assert!(!s.prefs.ai.script_browser_on);
+    assert!(s.prefs.ai.mcp.is_empty());
+    assert!(s.run("ai.scriptBrowser", &json!({"on":true,"endpoint":"cef"})).is_err());
+}

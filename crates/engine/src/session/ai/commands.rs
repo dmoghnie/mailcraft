@@ -43,10 +43,22 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             .params(r#"{"task": "chat"|"decision"|"vision"|"meaning", "profile": string ("": the first profile; for vision, the one for questions; for meaning, none: mail searched by its words alone)}"#),
         CommandSpec::new("ai.allow", "Choose how far an account's mail may go to a model", WHERE, allow)
             .params(r#"{"account": string, "reach": "off"|"local"|"any" (local: models on this computer or its network alone)}"#),
-        CommandSpec::new("ai.scriptHosts", "Choose the HTTPS hosts approved scripts may reach", WHERE, script_hosts)
-            .params(r#"{"hosts": [string] (exact hostnames; an empty list turns off script requests)}"#),
+        CommandSpec::new("ai.scriptWeb", "Allow approved scripts to use public HTTPS", WHERE, |s, v| {
+            s.prefs.ai.script_web_enabled = p::bool(v, "on").ok_or_else(|| CmdError::Params("on must be a boolean".into()))?;
+            if !s.prefs.ai.script_web_enabled { s.close_browser_panes(); }
+            Ok(json!({"on": s.prefs.ai.script_web_enabled}))
+        }).params(r#"{"on": bool}"#),
+        CommandSpec::new("ai.scriptBlockedHosts", "Choose domains to block for approved scripts", WHERE, script_blocked_hosts)
+            .params(r#"{"hosts": [string] (domains and their subdomains; an empty list blocks none)}"#),
+        CommandSpec::new("ai.scriptBrowser", "Configure a local browser for approved scripts", WHERE, script_browser)
+            .setting("ai.scriptBrowserOn,ai.scriptBrowserEndpoint,ai.scriptBrowserAlternate")
+            .params(r#"{"on": bool, "endpoint"?: string (cef, agent-browser, mcp:<configured server name>, or a loopback IP and port; default cef), "alternate"?: string (another provider or a loopback IP and port) or null (remove)}"#),
         CommandSpec::new("ai.localOnly", "Use models on this computer or its network alone", WHERE, |s, v| {
-            s.prefs.ai.local_only = p::bool(v, "on").unwrap_or(!s.prefs.ai.local_only);
+            let enabled = p::bool(v, "on").unwrap_or(!s.prefs.ai.local_only);
+            if enabled != s.prefs.ai.local_only {
+                s.prefs.ai.local_only = enabled;
+                s.close_shared_browsers(None);
+            }
             Ok(json!({"on": s.prefs.ai.local_only}))
         })
         .params(r#"{"on"?: bool (none: switch)}"#),
@@ -88,8 +100,46 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
     ]
 }
 
+fn browser_settings(s: &Session) -> Value {
+    let mut settings = json!({"on": s.prefs.ai.active_browser_endpoint().is_some(), "endpoint": s.prefs.ai.browser_endpoint().to_string()});
+    if let Some(address) = s.prefs.ai.alternate_browser() {
+        settings["alternate"] = json!(address);
+    }
+    settings
+}
+
+fn script_browser(s: &mut Session, v: &Value) -> CmdResult {
+    let on = v.get("on").and_then(Value::as_bool).ok_or_else(|| CmdError::Params("choose whether local browser access is on".into()))?;
+    let parse = |raw: &Value| {
+        raw.as_str().and_then(|s| s.trim().parse::<mailcraft_model::job::BrowserTarget>().ok()).ok_or_else(|| {
+            CmdError::Params("choose cef, agent-browser, mcp:<configured server name>, or a loopback IP address with a nonzero port".into())
+        })
+    };
+    let endpoint = v.get("endpoint").map(parse).transpose()?;
+    let alternate = v.get("alternate").map(|value| if value.is_null() { Ok(None) } else { parse(value).map(Some) }).transpose()?;
+    for route in endpoint.iter().chain(alternate.iter().flatten()) {
+        if let mailcraft_model::job::BrowserTarget::Mcp(name) = route
+            && !s.prefs.ai.mcp.iter().any(|server| server.name == *name && server.on)
+        {
+            return Err(CmdError::Params("select an enabled MCP server from AI settings".into()));
+        }
+    }
+    if let Some(endpoint) = endpoint {
+        s.prefs.ai.script_browser_endpoint = Some(endpoint);
+    }
+    if let Some(alternate) = alternate {
+        s.prefs.ai.script_browser_alternate_off = alternate.is_none();
+        s.prefs.ai.script_browser_alternate = alternate;
+    }
+    s.prefs.ai.script_browser_on = on;
+    if !on {
+        s.close_browser_panes();
+    }
+    Ok(browser_settings(s))
+}
+
 /// Replace the whole list only after checking every entry.
-fn script_hosts(s: &mut Session, v: &Value) -> CmdResult {
+fn script_blocked_hosts(s: &mut Session, v: &Value) -> CmdResult {
     let entries = v
         .get("hosts")
         .and_then(Value::as_array)
@@ -97,7 +147,7 @@ fn script_hosts(s: &mut Session, v: &Value) -> CmdResult {
         .ok_or_else(|| CmdError::Params("hosts must be a list of up to 100 hostnames".into()))?;
     let mut hosts = Vec::new();
     for entry in entries {
-        let host = entry.as_str().unwrap_or_default().trim();
+        let host = entry.as_str().unwrap_or_default().trim().trim_end_matches('.');
         let label_ok = |label: &str| {
             !label.is_empty()
                 && label.len() <= 63
@@ -112,8 +162,11 @@ fn script_hosts(s: &mut Session, v: &Value) -> CmdResult {
     }
     hosts.sort_unstable();
     hosts.dedup();
-    s.prefs.ai.script_hosts = hosts;
-    Ok(json!({"hosts": s.prefs.ai.script_hosts}))
+    if s.prefs.ai.script_blocked_hosts != hosts {
+        s.close_browser_panes();
+    }
+    s.prefs.ai.script_blocked_hosts = hosts;
+    Ok(json!({"hosts": s.prefs.ai.script_blocked_hosts}))
 }
 
 /// The settings as the Options page shows them: each profile, whether it's local, its key
@@ -138,7 +191,7 @@ fn settings(s: &Session) -> Value {
             v
         })
         .collect();
-    json!({"profiles": profiles, "uses": ai.uses, "accounts": ai.accounts, "localOnly": ai.local_only, "scriptHosts": ai.script_hosts, "waiting": s.ai.waiting()})
+    json!({"profiles": profiles, "uses": ai.uses, "accounts": ai.accounts, "localOnly": ai.local_only, "scriptWebEnabled": ai.script_web_enabled, "scriptBlockedHosts": ai.script_blocked_hosts, "scriptBrowser": browser_settings(s), "waiting": s.ai.waiting()})
 }
 
 /// `k`'s text trimmed, at most [`TEXT_MOST`] characters, and not empty.
@@ -239,6 +292,7 @@ fn save_profile(s: &mut Session, v: &Value) -> CmdResult {
         reply_minutes: l.reply_minutes,
         scripts,
         agent: false,
+        plugin_accounts: None,
     };
     match key {
         Some(k) => s.jobs.push(Job::Ai { work: AiWork::SaveKey { name: id.clone(), key: (!k.is_empty()).then(|| Secret(k.to_string())) } }),
@@ -247,9 +301,13 @@ fn save_profile(s: &mut Session, v: &Value) -> CmdResult {
     }
     s.ai.tests.remove(&id);
     let local = local_url(&profile.endpoint.url);
+    let changed = s.prefs.ai.profile(&id).is_some_and(|previous| previous != &profile);
     match s.prefs.ai.profiles.iter_mut().find(|p| p.id == id) {
         Some(p) => *p = profile,
         None => s.prefs.ai.profiles.push(profile),
+    }
+    if changed {
+        s.close_shared_browsers(Some(&id));
     }
     Ok(json!({"id": id, "local": local}))
 }
@@ -352,6 +410,7 @@ fn remove_profile(s: &mut Session, id: &str) -> CmdResult {
             p.fallback = None;
         }
     }
+    s.close_shared_browsers(Some(id));
     s.ai.tests.remove(id);
     s.ai.key_errors.remove(id);
     s.jobs.push(Job::Ai { work: AiWork::SaveKey { name: id.to_string(), key: None } });
@@ -406,9 +465,13 @@ fn allow(s: &mut Session, v: &Value) -> CmdResult {
         "any" => Some(AiReach::Any),
         _ => return Err(CmdError::Params("`reach` is off, local or any".into())),
     };
+    let changed = s.prefs.ai.accounts.get(&account).copied() != reach;
     match reach {
         Some(r) => s.prefs.ai.accounts.insert(account.clone(), r),
         None => s.prefs.ai.accounts.remove(&account),
     };
+    if changed {
+        s.close_shared_browsers(None);
+    }
     Ok(json!({"account": account, "reach": reach}))
 }

@@ -1,4 +1,4 @@
-//! HTTPS requests from approved scripts. Each call reaches only the host the person allowed.
+//! HTTPS requests from approved scripts. Each destination is checked against the blocked domains.
 //! Redirects are returned to the script, so following one takes a new, separately checked call.
 
 use super::{Request, Response, Url, exchange};
@@ -16,8 +16,8 @@ fn destination(req: &Request, hosts: &[String]) -> Result<Url> {
     if !url.https {
         return Err(refused("script requests require HTTPS"));
     }
-    if !hosts.iter().any(|host| host.eq_ignore_ascii_case(&url.host)) {
-        return Err(refused("the script host is outside the allowlist"));
+    if mailcraft_model::ScriptHttp::host_blocked(&url.host, hosts) {
+        return Err(refused("this domain is blocked for scripts"));
     }
     if !matches!(req.method.as_str(), "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS") {
         return Err(refused("unsupported script HTTP method"));
@@ -74,19 +74,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn scripts_need_an_exact_https_host() {
-        let hosts = ["Api.Example".to_string()];
+    fn scripts_check_blocked_domains_and_subdomains() {
+        let hosts = ["api.example".to_string()];
         let valid = Request::get("https://api.example/v1", MAX_RESPONSE);
-        assert!(destination(&valid, &hosts).is_ok());
-        assert!(destination(&valid, &[]).is_err());
-        for url in ["http://api.example", "https://a.api.example", "https://api.example.evil.example", "https://api.example@evil.example"] {
+        assert!(destination(&valid, &hosts).is_err());
+        assert!(destination(&valid, &[]).is_ok());
+        assert!(destination(&Request::get("https://api.example.evil.example", MAX_RESPONSE), &hosts).is_ok());
+        for url in ["http://api.example", "https://a.api.example", "https://deep.a.API.example./", "https://api.example@evil.example"] {
             assert!(destination(&Request::get(url, MAX_RESPONSE), &hosts).is_err());
         }
     }
 
     #[test]
     fn allowed_name_cannot_override_transport_headers_or_inject_a_method() {
-        let hosts = ["api.example".to_string()];
+        let hosts = [];
         let request = || Request::get("https://api.example", MAX_RESPONSE);
         for (name, value) in [(" Host", "other"), ("HOST", "other"), ("Content-Length", "3"), ("X-Tag", "a\r\nb"), ("Transfer-Encoding", "chunked")] {
             assert!(destination(&request().header(name, value), &hosts).is_err());
@@ -97,10 +98,10 @@ mod tests {
     }
 
     #[test]
-    fn allowlisting_loopback_still_refuses_the_connection() {
+    fn empty_denylist_still_refuses_loopback() {
         let req = Request::get("https://127.0.0.1", MAX_RESPONSE);
         assert!(
-            matches!(send_with(req, &["127.0.0.1".into()], |url| super::super::connect(url, true)), Err(NetError::Protocol(reason)) if reason.contains("only addresses on the internet"))
+            matches!(send_with(req, &[], |url| super::super::connect(url, true)), Err(NetError::Protocol(reason)) if reason.contains("only addresses on the internet"))
         );
     }
 
@@ -114,7 +115,7 @@ mod tests {
             format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", MAX_RESPONSE + 1).into_bytes(),
         ]);
         let send_one = || {
-            send_with(Request::get("https://api.example/test", usize::MAX), &["api.example".into()], |url| {
+            send_with(Request::get("https://api.example/test", usize::MAX), &[], |url| {
                 assert_eq!(url.host, "api.example");
                 Ok(TcpStream::connect(local.strip_prefix("http://").unwrap())?)
             })

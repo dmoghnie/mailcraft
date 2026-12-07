@@ -316,6 +316,7 @@ fn the_commands_that_leave_the_body_waiting_are_these() {
         "view.reverseSort",
         "view.folderPane",
         "compose.update",
+        "assistant.browserPane",
     ];
     listed.extend(
         s.registry()

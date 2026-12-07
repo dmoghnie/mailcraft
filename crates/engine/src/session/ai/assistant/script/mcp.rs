@@ -28,7 +28,7 @@ pub(super) fn told(servers: &[String]) -> String {
         return String::new();
     }
     format!(
-        " Tools of MCP servers the person added ({}) are found with find_tools(query), or find_tools() for all: each with its server, tool, about, args (a JSON Schema of the map it takes) and changes (whether it may change something). mcp(server, tool, #{{...}}) calls one that changes nothing and gives what it answered: data, or its text. One that may change something is proposed, as changes are: it gives #{{proposed: what}}, and is called once the person approves it after the script ends. At most {MCP_CALLS_MOST} calls to MCP servers.",
+        " Tools of MCP servers the person added ({}) are found with find_tools(query), or find_tools() for all: each with its server, tool, about, args (a JSON Schema of the map it takes) and changes (whether it may change something). mcp(server, tool, #{{...}}) calls one that changes nothing and gives what it answered: data, or its text. A saved script waits for the person to approve a tool that may change something, then receives its actual answer. Declining stops the saved script. In run_script such tools give #{{proposed: what}} and run after approval once the script ends. At most {MCP_CALLS_MOST} calls to MCP servers.",
         servers.join(", ")
     )
 }
@@ -119,23 +119,35 @@ impl Session {
             Ok((_, false)) if proposed >= PROPOSALS_MOST => {
                 (RunState::Failed, format!("a script proposes at most {PROPOSALS_MOST} changes: propose the rest after it"), Value::Null, None)
             }
-            Ok((_, false)) => {
+            Ok((m, false)) => {
                 what = format!("{what}: {}", cut(&args.to_string(), ARGS_SHOWN));
-                (RunState::Proposed, String::new(), json!({"server": server, "tool": tool, "args": args}), None)
+                let wait = script.params.is_some().then(|| Wait::McpApproval { call: made.id.clone(), since: self.clock.now, server: Box::new(m) });
+                (RunState::Proposed, String::new(), json!({"server": server, "tool": tool, "args": args}), wait)
             }
             Ok((m, true)) => {
                 let id = self.mcp_call(&m, &tool, args, chat.accounts.clone());
                 self.ai.assistant.script_mcps.insert(id, (chat.id.clone(), parent.clone()));
-                (RunState::Waiting, String::new(), Value::Null, Some(id))
+                (RunState::Waiting, String::new(), Value::Null, Some(Wait::Mcp(id)))
             }
         };
         let answer = match (&state, wait) {
-            (_, Some(id)) => Err(Wait::Mcp(id)),
+            (_, Some(on)) => Err(on),
             (RunState::Proposed, None) => Ok(Answer::Gave(json!({"proposed": what}))),
             _ => Ok(Answer::Failed(result.clone())),
         };
-        let run =
-            ToolRun { call: made.id, tool: MCP.into(), state, what, messages: Vec::new(), found: Vec::new(), result, part_of: Some(parent), input };
+        let run = ToolRun {
+            script_owner: (state == RunState::Proposed).then(|| script.owner.clone()).flatten(),
+            script_base: None,
+            call: made.id,
+            tool: MCP.into(),
+            state,
+            what,
+            messages: Vec::new(),
+            found: Vec::new(),
+            result,
+            part_of: Some(parent),
+            input,
+        };
         match chat.run_mut(&run.call) {
             Some(r) => *r = run,
             None => chat.runs.push(run),
@@ -186,16 +198,59 @@ impl Session {
             Ok(p) => p,
             Err(e) => return (RunState::Failed, said(&e)),
         };
+        let at = chat.run(&call.id).and_then(|r| r.part_of.clone()).map(|parent| (chat.id.clone(), parent));
+        let waiting = at.as_ref().and_then(|at| self.ai.assistant.scripts.get(at)).and_then(|p| match &p.on {
+            Wait::McpApproval { call: pending, since, server } if pending == &call.id => Some((p.script.call.name.clone(), *since, server.clone())),
+            _ => None,
+        });
+        if waiting.is_none() && at.as_ref().and_then(|(_, parent)| chat.run(parent)).is_some_and(|r| r.tool != RUN_SCRIPT && r.state != RunState::Ran)
+        {
+            return (RunState::Failed, "The saved script is no longer waiting for this call.".into());
+        }
+        let profile = if let Some((name, _, _)) = &waiting {
+            self.kept_load();
+            if !profile.scripts || self.kept_on(name).is_none() {
+                return (RunState::Failed, "The saved script is disabled.".into());
+            }
+            permissions::profile(&profile, self.ai.assistant.script_grants.get(name))
+        } else {
+            profile
+        };
         let named = |k: &str| call.input.get(k).and_then(Value::as_str).unwrap_or_default();
         let (server, tool) = (named("server"), named("tool"));
         match self.mcp_tool(&profile, server, tool) {
             Err(why) => (RunState::Failed, why),
+            Ok((m, _)) if waiting.as_ref().is_some_and(|(_, _, proposed)| proposed.id != m.id || proposed.target != m.target) => {
+                (RunState::Failed, "The MCP server changed since the script requested approval.".into())
+            }
             Ok((m, _)) => {
                 let args = call.input.get("args").cloned().unwrap_or_else(|| json!({}));
                 let id = self.mcp_call(&m, tool, args, chat.accounts.clone());
-                self.ai.assistant.mcp_approved.insert(id, (chat.id.clone(), call.id.clone()));
+                if let (Some(at), Some((_, since, _))) = (at, waiting)
+                    && let Some(paused) = self.ai.assistant.scripts.get_mut(&at)
+                {
+                    paused.on = Wait::Mcp(id);
+                    paused.script.budget_start = paused.script.budget_start.saturating_add(self.clock.now.saturating_sub(since).max(0));
+                    self.ai.assistant.script_mcps.insert(id, at);
+                } else {
+                    // A completed legacy script proposed this change without awaiting its value.
+                    self.ai.assistant.mcp_approved.insert(id, (chat.id.clone(), call.id.clone()));
+                }
                 (RunState::Waiting, String::new())
             }
+        }
+    }
+
+    pub(in crate::session::ai::assistant) fn refused_mcp_approval(&mut self, chat: &str, child: &str, why: String) {
+        let at = self
+            .ai
+            .assistant
+            .scripts
+            .iter()
+            .find(|((owner, _), p)| owner == chat && matches!(&p.on,Wait::McpApproval{call,..} if call == child))
+            .map(|(at, _)| at.clone());
+        if let Some(at) = at {
+            self.script_resume(&at, Came::McpRefused(why));
         }
     }
 

@@ -1,5 +1,6 @@
 [package]
 name = "mailcraft-cli"
+default-run = "mailcraft-cli"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -24,3 +25,11 @@ craft-mcp-server = { workspace = true }
 craft-control = { workspace = true, features = ["agents"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 iana-time-zone = "0.1"
+
+[target.'cfg(unix)'.dependencies]
+subtle = "2.6"
+ring = "0.17"
+
+[[test]]
+name = "chrome_host"
+path = "tests/chrome_host/native.rs"

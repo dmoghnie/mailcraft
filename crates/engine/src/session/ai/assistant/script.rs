@@ -14,6 +14,7 @@ mod agents;
 mod asking;
 mod kept;
 mod mcp;
+mod permissions;
 mod run;
 mod strings;
 #[cfg(test)]
@@ -26,8 +27,8 @@ use serde_json::{Value, json};
 
 pub(super) use self::asking::ASK;
 pub(crate) use self::kept::commands as script_commands;
-pub(super) use self::kept::{KEEP_SCRIPT, keep_tool, kept_tools};
-pub use self::kept::{KeptScript, ScriptParam};
+pub(super) use self::kept::{KEEP_SCRIPT, checked as check_import, keep_tool, kept_tools};
+pub use self::kept::{KeptScript, ScriptCreator, ScriptParam};
 use self::mcp::FIND_TOOLS;
 pub(super) use self::mcp::MCP;
 use self::run::{Answer, CALLS_MOST, Call, OPS_ALL, RHAI, Ran, Runner, With};
@@ -80,7 +81,7 @@ fn description(kept: &[KeptScript], servers: &[String]) -> String {
 /// The tool, as the model is told it.
 fn described() -> String {
     format!(
-        "Run a script, in Rhai, that calls the tools as functions, to do in one step what would take many calls. Each tool takes ONE map, written #{{key: value}}, or nothing: find_messages(#{{query: \"is:unread\", limit: 50}}), move_messages(#{{ids: ids, folder: \"archive\"}}); read_message(id) takes an id. {RHAI} The tools give data (maps and arrays) rather than text, for example:\n{EXAMPLE}\nA message has id, account, folder, date, when, from, to, cc, subject, unread, flagged, answered, bulk, files, categories and preview: from is #{{name, email}}, to and cc are arrays of those, bulk says it came from a list or a mass sender, and files says whether it has any (read_message's lists their names, and adds its text). Messages, events, people, tasks and notes have the ids the tools take; dates are Unix seconds, with `when` as the person reads them; now() is the time now. What it prints, and the value it ends with, come back to you. ask(question) or ask(question, text) asks the language model a question, about the text when given, and gives its answer as a string: for what code can't judge (does this message ask for a quote?); at most 20, each taking the model's time. A tool that fails throws an error (try/catch). A tool that changes (move_messages, add_task…) proposes the change and gives #{{proposed: what it does}}: nothing changes until the person approves it, after the script ended, and you're told what they decided. At most 100 calls and 20 changes; no files or modules. For HTTPS requests, propose a kept script: its own tool can use http(#{{url, method, headers, body, timeout_ms}}) on hosts the person allows in AI settings. Only url is required. Mail-triggered runs cannot use http()."
+        "Run a script, in Rhai, that calls the tools as functions, to do in one step what would take many calls. Each tool takes ONE map, written #{{key: value}}, or nothing: find_messages(#{{query: \"is:unread\", limit: 50}}), move_messages(#{{ids: ids, folder: \"archive\"}}); read_message(id) takes an id. {RHAI} The tools give data (maps and arrays) rather than text, for example:\n{EXAMPLE}\nA message has id, account, folder, date, when, from, to, cc, subject, unread, flagged, answered, bulk, files, categories and preview: from is #{{name, email}}, to and cc are arrays of those, bulk says it came from a list or a mass sender, and files says whether it has any (read_message's lists their names, and adds its text). Messages, events, people, tasks and notes have the ids the tools take; dates are Unix seconds, with `when` as the person reads them; now() is the time now. What it prints, and the value it ends with, come back to you. ask(question) or ask(question, text) asks the language model a question, about the text when given, and gives its answer as a string: for what code can't judge (does this message ask for a quote?); at most 20, each taking the model's time. A tool that fails throws an error (try/catch). A tool that changes (move_messages, add_task…) proposes the change and gives #{{proposed: what it does}}: nothing changes until the person approves it, after the script ended, and you're told what they decided. At most 100 calls and 20 changes; no files or modules. For HTTPS requests, propose a kept script: its own tool can use http(#{{url, method, headers, body, timeout_ms}}) when script internet access is enabled, except on blocked domains. Only url is required. HTTP evidence is redirectResponse for a redirect, emptyResponse for an empty body, or responseBody for returned bytes. A redirect stub does not establish what the destination contains. A successful browser navigation alone does not read the page: inspect its actual content. With local browser access enabled, a kept script can call browser(#{{action, ...}}). Use browser(#{{action: \"navigate\", url: params.url}}), then browser(#{{action: \"evaluate\", expression: \"document.body.innerText\"}}) to read text or browser(#{{action: \"screenshot\"}}) for an image. On desktop, wait_for checks whether a CSS selector exists. wait_actionable waits until its element can receive a click. click waits automatically. request_handoff pauses for the person to operate this tab and resume. check_verification checks for a verification notice after page changes. For a search form, click its visible field, type the query, then use press_key with key set to Enter to submit. On managed desktop providers snapshot returns accessible names and roles. click_role takes role and name, replace_label takes label and text (empty clears). read_title and read_url take no arguments, read_text and read_value take a CSS selector. wait_outcome takes a map of outcome names to visible CSS selectors and a timeout_ms, and returns a map with outcome. Other actions include tabs and close. Pass selector and text as named map fields when required. Desktop runs get a fresh private page by default. On the first browser call, a managed desktop driver can opt into a chat session by passing session: \"chat\". To select a named page, also pass page: \"research\" on that first call. Subsequent calls in the same script stay on that page even when the person switches tabs. Other runs with the same chat and permissions can select that name again. Mail-triggered runs cannot use http() or browser()."
     )
 }
 
@@ -98,6 +99,14 @@ pub(super) fn tool(kept: &[KeptScript], servers: &[String]) -> AiTool {
 /// A script as it runs: its call, what its card says it does, its code (and what it was called
 /// with, a kept script), and what its calls were answered so far.
 struct Script {
+    owner: Option<exchange::PluginScope>,
+    grant: Option<mailcraft_store::plugins::Permissions>,
+    nested_seen: std::collections::BTreeMap<String, u64>,
+    run_id: u64,
+    /// A default change applies to later runs. Each action still checks current permissions.
+    browser_closed: bool,
+    chrome_binding: Option<u64>,
+    browser_endpoint: Option<mailcraft_model::job::BrowserTarget>,
     chat: String,
     call: AiToolCall,
     what: String,
@@ -105,6 +114,8 @@ struct Script {
     params: Option<Value>,
     /// What `now()` gives: the time it began.
     now: i64,
+    /// The run's time budget excludes time spent waiting for the person.
+    budget_start: i64,
     log: Vec<(Call, Answer)>,
     /// The operations its runs took, in all.
     ops: u64,
@@ -117,8 +128,15 @@ pub(super) enum Wait {
     Message(MessageKey),
     /// The answer to question `q`, which it asked.
     Answer(u64),
+    /// A saved script needs the person to decide its named child call.
+    McpApproval {
+        call: String,
+        since: i64,
+        server: Box<crate::session::ai::McpServer>,
+    },
     /// What call `id` to an MCP server gives.
     Mcp(u64),
+    Browser(u64),
     Http(u64),
     /// The vector search by meaning's question `id` asked for, for a search.
     Meaning(u64),
@@ -134,6 +152,9 @@ pub(super) enum Came {
     Answer(Result<String, String>),
     /// What its call to an MCP server gave (or why it failed).
     Mcp(Result<Value, String>),
+    /// A refused approval stops the script without overwriting the child card.
+    McpRefused(String),
+    Browser(Result<Value, String>),
     Http(Result<mailcraft_model::ScriptHttpResponse, String>),
     /// Its search's question's vector (kept now, or why it isn't).
     Meaning,
@@ -183,12 +204,20 @@ impl Session {
             return Outcome::failed(&what, format!("a script is at most {SOURCE_MOST} characters"));
         }
         let script = Script {
+            owner: None,
+            grant: None,
+            nested_seen: Default::default(),
+            run_id: self.ai.next_id(),
+            browser_closed: false,
+            chrome_binding: self.chrome_binding(&chat.id),
+            browser_endpoint: self.prefs.ai.browser_for_chat(chat),
             chat: chat.id.clone(),
             call: call.clone(),
             what,
             source: source.to_string(),
             params: None,
             now: self.clock.now,
+            budget_start: self.clock.now,
             log: Vec::new(),
             ops: 0,
         };
@@ -199,14 +228,28 @@ impl Session {
     /// (kept then, for [`Session::script_body`]).
     fn script_go(&mut self, chat: &mut Chat, profile: &AiProfile, mut script: Script) -> Outcome {
         let what = script.what.clone();
-        if self.clock.now.saturating_sub(script.now) >= web::RUN_SECONDS && script.log.iter().any(|(call, _)| call.name == "http") {
+        if !profile.scripts {
+            withdraw(chat, &script.call.id);
+            return Outcome::failed(&what, "This model may no longer run scripts.".into());
+        }
+        if self.clock.now.saturating_sub(script.budget_start) >= web::RUN_SECONDS && script.log.iter().any(|(call, _)| call.name == "http") {
             withdraw(chat, &script.call.id);
             return Outcome::failed(&what, "the script HTTP time limit was reached".into());
         }
         let names = script_tools();
         let names: Vec<&str> = names.iter().map(String::as_str).collect();
         self.kept_load();
-        let library = kept::library(self.kept_loaded());
+        let called = script.params.as_ref().map(|_| script.call.name.as_str());
+        if called.is_some_and(|name| self.kept_on(name).is_none()) {
+            withdraw(chat, &script.call.id);
+            return Outcome::failed(&what, "the saved script was disabled".into());
+        }
+        let (library, grant) = self.script_permissions(called);
+        if grant != script.grant || called.is_some_and(|name| self.script_owner(name).as_ref().ok() != Some(&script.owner)) {
+            withdraw(chat, &script.call.id);
+            return Outcome::failed(&what, "the plugin permissions changed during this run".into());
+        }
+        let profile = &permissions::profile(profile, grant.as_ref());
         let with = With { library: &library, params: script.params.as_ref() };
         let mut runner = match Runner::with(&script.source, with, &names, script.now) {
             Ok(r) => r,
@@ -215,6 +258,7 @@ impl Session {
         // Each turn answers one more call, or ends: the calls and the operations are bounded.
         loop {
             let (ran, ops) = runner.run(&script.log, OPS_ALL.saturating_sub(script.ops));
+            self.record_nested_uses(&runner.entries.borrow(), &mut script.nested_seen, script.params.as_ref().map(|_| script.call.name.as_str()));
             script.ops = script.ops.saturating_add(ops);
             let call = match ran {
                 Ran::Done { printed, value } => return Outcome::ran(&what, Vec::new(), came_to(&printed, &value), Value::Null),
@@ -224,7 +268,11 @@ impl Session {
                 }
                 Ran::Needs(call) => call,
             };
-            match self.script_call(chat, profile, &script, &call) {
+            if let Err(reason) = permissions::allows(grant.as_ref(), &call) {
+                withdraw(chat, &script.call.id);
+                return Outcome::failed(&what, reason.into());
+            }
+            match self.script_call(chat, profile, &mut script, &call) {
                 Ok(answer) => script.log.push((call, answer)),
                 Err(on) => {
                     let at = (script.chat.clone(), script.call.id.clone());
@@ -238,9 +286,18 @@ impl Session {
     /// Make a script's call (its next): what it was answered, or what it waits for. Its run
     /// shows under the script's card, and holds what it found, as the model's own do; a change
     /// proposed holds what it was called with, to be made from once approved.
-    fn script_call(&mut self, chat: &mut Chat, profile: &AiProfile, script: &Script, call: &Call) -> Result<Answer, Wait> {
+    fn script_call(&mut self, chat: &mut Chat, profile: &AiProfile, script: &mut Script, call: &Call) -> Result<Answer, Wait> {
         let id = format!("{}#{}", script.call.id, script.log.len().saturating_add(1));
         let made = AiToolCall { id, name: call.name.clone(), input: call.input.clone() };
+        if call.name == "script_review_facts" {
+            return Ok(match self.review_facts(call.input["name"].as_str().unwrap_or_default()) {
+                Ok(data) => Answer::Gave(data),
+                Err(reason) => Answer::Failed(reason),
+            });
+        }
+        if call.name == "browser" {
+            return self.script_browser(chat, profile, script, &call.input);
+        }
         if call.name == "http" {
             return self.script_http(chat, profile, script, &call.input);
         }
@@ -251,7 +308,9 @@ impl Session {
             return self.script_mcp(chat, profile, script, made);
         }
         let proposed = chat.runs.iter().filter(|r| r.part_of.as_deref() == Some(script.call.id.as_str()) && !r.input.is_null()).count();
-        let outcome = if call.name == FIND_TOOLS {
+        let outcome = if !reads(&call.name) && script.owner.as_ref().is_some_and(|s| !s.allows_proposal(chat, &made)) {
+            Outcome::failed(&call.name, "this change is outside the plugin permissions".into())
+        } else if call.name == FIND_TOOLS {
             self.script_find_tools(profile, &call.input)
         } else if !script_tools().contains(&call.name) {
             Outcome::failed(&call.name, format!("a script can't call `{}`", call.name.chars().take(64).collect::<String>()))
@@ -268,7 +327,10 @@ impl Session {
             Outcome::Proposed { what, .. } => (Ok(Answer::Gave(json!({"proposed": what}))), call.input.clone()),
             Outcome::Scripting { .. } => (Ok(Answer::Failed("a script can't run a script".into())), Value::Null),
         };
-        let run = ToolRun { part_of: Some(script.call.id.clone()), input, ..run_of(&made, outcome) };
+        let mut run = ToolRun { part_of: Some(script.call.id.clone()), input, ..run_of(&made, outcome) };
+        if run.state == RunState::Proposed {
+            run.script_owner = script.owner.clone();
+        }
         match chat.run_mut(&run.call) {
             Some(r) => *r = run,
             None => chat.runs.push(run),
@@ -298,15 +360,31 @@ impl Session {
     /// with it once it ends.
     pub(super) fn script_resume(&mut self, at: &(String, String), came: Came) {
         let Some(Paused { mut script, waits, .. }) = self.ai.assistant.scripts.remove(at) else { return };
-        let Ok(mut chat) = self.take_chat(&script.chat) else { return };
+        let browser = (waits.name == "browser" || script.log.iter().any(|(c, _)| c.name == "browser")).then_some(script.run_id);
+        let Ok(mut chat) = self.take_chat(&script.chat) else {
+            self.close_script_browser(browser);
+            return;
+        };
         // Stopped meanwhile: let go.
         if !chat.run(&script.call.id).is_some_and(|r| r.state == RunState::Waiting) {
+            self.close_script_browser(browser);
             self.put_chat(chat);
             return;
         }
         let part = format!("{}#{}", script.call.id, script.log.len().saturating_add(1));
         let outcome = match self.assistant_profile(&chat) {
             Err(e) => {
+                if let Came::Mcp(result) = &came
+                    && let Some(r) = chat.run_mut(&part)
+                {
+                    // The call already ran. Settle the card without releasing its response to the revoked profile.
+                    r.state = match result {
+                        Ok(_) if r.input.is_null() => RunState::Ran,
+                        Ok(_) => RunState::Done,
+                        Err(_) => RunState::Failed,
+                    };
+                    r.result = "The script's model is no longer available.".into();
+                }
                 withdraw(&mut chat, &script.call.id);
                 Outcome::failed(&script.what, said(&e))
             }
@@ -314,7 +392,7 @@ impl Session {
                 let answer = match came {
                     Came::Body { failed: Some(e) } => Answer::Failed(format!("the message couldn't be downloaded: {e}")),
                     Came::Body { failed: None } => self
-                        .script_call(&mut chat, &profile, &script, &waits)
+                        .script_call(&mut chat, &profile, &mut script, &waits)
                         .unwrap_or_else(|_| Answer::Failed("the message came, but couldn't be read".into())),
                     Came::Answer(Ok(text)) => {
                         if let Some(r) = chat.run_mut(&part) {
@@ -324,18 +402,63 @@ impl Session {
                         Answer::Gave(Value::String(text.trim().to_string()))
                     }
                     Came::Answer(Err(e)) => Answer::Failed(format!("the model couldn't answer: {e}")),
+                    Came::McpRefused(why) => Answer::Stopped(why),
                     Came::Mcp(Ok(value)) => {
                         if let Some(r) = chat.run_mut(&part) {
-                            r.state = RunState::Ran;
+                            r.state = if r.input.is_null() { RunState::Ran } else { RunState::Done };
                             r.result = cut(value.as_str().map_or_else(|| value.to_string(), str::to_string).trim(), VALUE_MOST);
                         }
                         Answer::Gave(value)
                     }
                     Came::Mcp(Err(e)) => Answer::Failed(format!("the MCP server couldn't answer: {e}")),
-                    Came::Http(Ok(response)) => Answer::Gave(json!(response)),
+                    Came::Browser(Ok(value)) if waits.input["action"] == "close" => {
+                        self.close_browser_page(&chat.id, script.run_id);
+                        script.browser_closed = true;
+                        Answer::Gave(value)
+                    }
+                    Came::Browser(Ok(value)) => Answer::Gave(value),
+                    Came::Browser(Err(why))
+                        if waits.input["action"] == "wait_outcome"
+                            && (why == mailcraft_model::job::BrowserResult::SESSION_CLOSED || why == "The browser page was closed.") =>
+                    {
+                        self.forget_browser_sharing(script.run_id);
+                        script.browser_closed = true;
+                        Answer::Gave(serde_json::json!({"outcome":"closed"}))
+                    }
+                    // A shared Chrome document can only be used under its own grant. Its failed
+                    // URL must never become a retry in a managed browser.
+                    Came::Browser(Err(why)) if script.browser_endpoint == Some(mailcraft_model::job::BrowserTarget::ChromeTab) => {
+                        let operation = waits.input["action"].as_str().unwrap_or("request");
+                        let reason = why.trim_end_matches('.');
+                        Answer::Stopped(format!("Shared Chrome tab {operation} failed: {reason}. This operation returned no page content."))
+                    }
+                    Came::Browser(Err(why)) => {
+                        if why == mailcraft_model::job::BrowserResult::SESSION_CLOSED {
+                            self.forget_browser_sharing(script.run_id);
+                        }
+                        let operation = waits.input["action"].as_str().unwrap_or("request");
+                        if operation == "navigate"
+                            && let Some(url) = waits.input["url"].as_str()
+                        {
+                            self.remember_failed_navigation(&chat.id, script.run_id, url, script.owner.clone());
+                        }
+                        use mailcraft_model::job::BrowserTarget;
+                        let provider = match &script.browser_endpoint {
+                            Some(BrowserTarget::Cef) => "CEF",
+                            Some(BrowserTarget::AgentBrowser) => "agent-browser",
+                            Some(BrowserTarget::Endpoint(_)) => "local debugger",
+                            Some(BrowserTarget::ChromeTab) => "shared Chrome tab",
+                            Some(BrowserTarget::Mcp(_)) => "MCP",
+                            None => "unconfigured",
+                        };
+                        Answer::Stopped(format!(
+                            "{provider} browser {operation} failed: {why}. This operation returned no page content. Choose a browser for this chat before trying again."
+                        ))
+                    }
+                    Came::Http(Ok(response)) => Answer::Gave(web::http_evidence(response)),
                     Came::Http(Err(why)) => Answer::Stopped(why),
                     Came::Meaning => self
-                        .script_call(&mut chat, &profile, &script, &waits)
+                        .script_call(&mut chat, &profile, &mut script, &waits)
                         .unwrap_or_else(|_| Answer::Failed("its question's vector came, but couldn't be used".into())),
                 };
                 if let Answer::Failed(why) = &answer
@@ -348,6 +471,9 @@ impl Session {
                 self.script_go(&mut chat, &profile, script)
             }
         };
+        if !matches!(outcome, Outcome::Scripting { .. }) {
+            self.close_script_browser(browser);
+        }
         if !matches!(outcome, Outcome::Scripting { .. })
             && let Some(made) = chat.open_calls().into_iter().find(|c| c.id == at.1)
             && let Some(r) = chat.run_mut(&at.1)
@@ -374,10 +500,65 @@ impl Session {
         }
     }
 
+    pub(in crate::session::ai) fn browser_was_closed(&mut self, run: u64) {
+        for paused in self.ai.assistant.scripts.values_mut().filter(|p| p.script.run_id == run) {
+            paused.script.browser_closed = true;
+        }
+    }
+    pub(in crate::session::ai) fn extend_browser_pause(&mut self, run: u64, elapsed: i64) {
+        for paused in self.ai.assistant.scripts.values_mut().filter(|p| p.script.run_id == run) {
+            paused.script.budget_start = paused.script.budget_start.saturating_add(elapsed);
+        }
+    }
+
+    fn script_browsers<'a>(&'a self, chat: &'a str) -> impl Iterator<Item = (u64, mailcraft_model::job::BrowserTarget, String, Option<u64>)> + 'a {
+        self.ai
+            .assistant
+            .scripts
+            .iter()
+            .filter(move |((owner, _), p)| {
+                owner == chat && (p.waits.name == "browser" || p.script.log.iter().any(|(call, _)| call.name == "browser"))
+            })
+            .filter(|(_, p)| !p.script.browser_closed)
+            .filter_map(|(_, p)| {
+                p.script.browser_endpoint.clone().map(|target| {
+                    let waiting = if let Wait::Browser(id) = p.on { Some(id) } else { None };
+                    (p.script.run_id, target, p.script.call.name.clone(), waiting)
+                })
+            })
+    }
+
+    pub(in crate::session::ai) fn browser_handoff_owner(&self, id: u64) -> Option<(String, u64, mailcraft_model::job::BrowserTarget, String)> {
+        let ((chat, _), paused) = self.ai.assistant.scripts.iter().find(|(_, p)| p.on == Wait::Browser(id) && !p.script.browser_closed)?;
+        Some((chat.clone(), paused.script.run_id, paused.script.browser_endpoint.clone()?, paused.script.call.name.clone()))
+    }
+
+    pub(crate) fn active_script_browser(&self, chat: &str) -> Option<(u64, mailcraft_model::job::BrowserTarget, String, Option<u64>)> {
+        self.script_browsers(chat).min_by_key(|(run, ..)| *run)
+    }
+
+    /// Native phone shells can reveal only the pages owned by this transcript.
+    pub fn chat_browser_runs(&self, chat: &str) -> Vec<(u64, String)> {
+        let mut runs: Vec<_> = self.script_browsers(chat).map(|(run, _, name, _)| (run, name)).collect();
+        runs.sort_by_key(|(run, _)| *run);
+        runs
+    }
+
     /// Chat `id`'s scripts waiting are let go, and the questions and calls to MCP servers they
     /// made with them, and the calls approved: their answers are dropped as they come.
     pub(super) fn scripts_let_go(&mut self, id: &str) {
         let mine = |at: &(String, String)| at.0 == id;
+        let runs: Vec<_> = self
+            .ai
+            .assistant
+            .scripts
+            .iter()
+            .filter(|(at, p)| mine(at) && (p.waits.name == "browser" || p.script.log.iter().any(|(c, _)| c.name == "browser")))
+            .map(|(_, p)| p.script.run_id)
+            .collect();
+        for run in runs {
+            self.close_script_browser(Some(run));
+        }
         let waits: Vec<Wait> = self.ai.assistant.scripts.iter().filter(|(at, _)| mine(at)).map(|(_, p)| p.on.clone()).collect();
         self.ai.assistant.scripts.retain(|at, _| !mine(at));
         self.ai.assistant.mcp_approved.retain(|_, at| !mine(at));
@@ -391,7 +572,7 @@ impl Session {
                     self.ai.assistant.script_mcps.remove(&call);
                 }
                 Wait::Http(id) => self.jobs.push(mailcraft_model::Job::Ai { work: mailcraft_model::AiWork::Cancel { id } }),
-                Wait::Message(_) | Wait::Meaning(_) => {}
+                Wait::Message(_) | Wait::Browser(_) | Wait::Meaning(_) | Wait::McpApproval { .. } => {}
             }
         }
     }

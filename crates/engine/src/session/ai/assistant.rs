@@ -45,13 +45,13 @@ pub(super) use context::{MESSAGE_CHARS, cut};
 pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as assistant_message_link};
 #[doc(hidden)]
 pub use script::run_script_against;
-pub use script::{KeptScript, ScriptParam};
+pub use script::{KeptScript, ScriptCreator, ScriptParam};
 pub use skills::{INSTRUCTIONS_MOST, SKILLS_MOST, Skill, SkillTools};
 pub(crate) use trace::Bounds as AnswerBounds;
 pub use trace::{
     Limit as ReplyLimit, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyTrace, TRACE_DAYS, TRACES_MOST, TraceEnd, TraceTool,
 };
-pub use window::{ASSISTANT_WIDTH, AssistantPane};
+pub use window::{ASSISTANT_WIDTH, AssistantPane, BrowserPane};
 
 /// The most of steps (answers with tool calls) the assistant takes for one thing the person
 /// says: past it, it stops and says so.
@@ -64,11 +64,29 @@ const SAID_MOST: usize = 64 << 10;
 /// answer writes it whole): a few hundred long messages read.
 const CHAT_SIZE_MOST: usize = 8 << 20;
 
+/// The action that launched an automation chat.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AutomationOrigin {
+    Schedule,
+    MailArrival,
+    RunNow,
+}
+
 /// A chat with MailCraft's AI, kept on this computer. Its `Debug` form gives only its size: it
 /// holds mail.
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Chat {
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub alternate_browser: bool,
+    /// Explicit selection on newer chats. Older chats resolve the alternate slot until selected again.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub browser_override: Option<mailcraft_model::job::BrowserTarget>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) plugin_scope: Option<exchange::PluginScope>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub automation_origin: Option<AutomationOrigin>,
     /// An arriving message started this chat. Its scripts cannot open web connections.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub started_by_mail: bool,
@@ -298,6 +316,12 @@ pub enum RunState {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolRun {
+    /// The named script's plugin and grant when it proposed this change, for approval after a restart.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) script_owner: Option<exchange::PluginScope>,
+    /// Definition reviewed when an edit was proposed, retained across restarts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub script_base: Option<String>,
     /// The call it answers.
     pub call: String,
     pub tool: String,
@@ -327,15 +351,30 @@ pub struct ToolRun {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ChatHead {
+    /// The chat changed since its transcript was last displayed in the assistant pane.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub unread: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub automation_origin: Option<AutomationOrigin>,
     pub id: String,
     pub title: String,
     pub created: i64,
     pub updated: i64,
+    /// Older headers omit this and recover the state from the saved chat.
+    pub waits_on_you: Option<bool>,
 }
 
 /// The assistant as it runs: the chats kept, those read so far, and the questions they wait on.
 #[derive(Default)]
 pub struct Assistant {
+    chrome_tabs: HashMap<String, window::ChromeTab>,
+    chrome_actions: HashMap<u64, u64>,
+    browser_grants: std::collections::HashMap<u64, (String, Vec<String>)>,
+    script_grants: std::collections::BTreeMap<String, mailcraft_store::plugins::Permissions>,
+    plugin_rows: Option<(u64, Result<Vec<Value>, String>)>,
+    panes: window::BrowserPages,
+    visible_browser_chat: Option<String>,
+    browser_ui_attached: bool,
     /// Every chat kept, newest last; read from this computer when first wanted.
     heads: Vec<ChatHead>,
     loaded: bool,
@@ -379,6 +418,25 @@ pub struct Assistant {
 }
 
 impl Assistant {
+    /// A page in descending creation order. The cursor remains usable when its chat is deleted.
+    pub fn history_page(&self, query: &str, cursor: Option<&(i64, u64, String)>, limit: usize) -> (Vec<&ChatHead>, Option<(i64, u64, String)>) {
+        let query = query.trim().to_lowercase();
+        let limit = limit.clamp(1, 100);
+        let boundary = cursor.map(|(created, serial, id)| (*created, *serial, id.as_str()));
+        let mut rows: Vec<_> = self
+            .heads()
+            .filter(|h| query.is_empty() || h.title.to_lowercase().contains(&query))
+            .map(|h| ((h.created, h.id.strip_prefix('c').and_then(|n| n.parse::<u64>().ok()).unwrap_or_default(), h.id.as_str()), h))
+            .filter(|(key, _)| boundary.is_none_or(|end| *key < end))
+            .collect();
+        rows.sort_unstable_by(|a, b| b.0.cmp(&a.0));
+        let next = (rows.len() > limit).then(|| {
+            let (created, serial, id) = rows[limit - 1].0;
+            (created, serial, id.to_owned())
+        });
+        (rows.into_iter().take(limit).map(|(_, h)| h).collect(), next)
+    }
+
     /// The chats kept, newest first.
     pub fn heads(&self) -> impl Iterator<Item = &ChatHead> {
         self.heads.iter().rev()

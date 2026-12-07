@@ -13,6 +13,12 @@ case "$arch" in
   *) usage >&2; exit 2 ;;
 esac
 
+# ANGLE compiles Metal shaders for both supported macOS architectures.
+if ! xcrun metal --version >/dev/null; then
+  echo "Install the shader compiler with xcodebuild -downloadComponent MetalToolchain." >&2
+  exit 1
+fi
+
 cef_rev=69a489b1dd77e5af1f2523665120b4f882cd39d6
 mkdir -p "$1"
 build_root=$(cd "$1" && pwd -P)
@@ -23,7 +29,7 @@ echo "94d3ddd1e0d35482132f45dc101a593c9371b6eb2d8ff4af6cfe2734d2e48c6a  $driver"
 
 export GN_DEFINES="is_official_build=true media_use_ffmpeg=false proprietary_codecs=false"
 python3 "$driver" --download-dir="$build_root" --branch=8078 --checkout="$cef_rev" "$arch_flag" \
-  --no-debug-build --force-build --no-distrib
+  --with-pgo-profiles --no-debug-build --force-build --no-distrib
 
 src="$build_root/chromium/src"
 out="out/Release_GN_$arch"

@@ -1,6 +1,12 @@
 //! Asking a language model, for MailCraft's own AI: which server and model, what is asked, and
 //! what came back. The engine words the question; `net` sends it.
 
+mod browser;
+/// Maximum number of concurrent private browser workers across all chats.
+pub const BROWSER_RUNS_MOST: usize = 4;
+
+pub use browser::{BrowserAction, BrowserPaneAction, BrowserResult, browser_key_code};
+
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
@@ -275,6 +281,63 @@ pub struct ScriptHttp {
     pub timeout_ms: u64,
 }
 
+/// Every navigation and proxied connection must pass the global denylist and the optional
+/// exact destinations approved for the plugin that owns this run.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BrowserNetworkPolicy {
+    pub blocked: Vec<String>,
+    pub allowed: Option<Vec<String>>,
+}
+
+impl BrowserNetworkPolicy {
+    pub fn denies(&self, host: &str) -> bool {
+        ScriptHttp::host_blocked(host, &self.blocked)
+            || self.allowed.as_ref().is_some_and(|allow| !allow.iter().any(|s| s.eq_ignore_ascii_case(host)))
+    }
+}
+
+impl From<Vec<String>> for BrowserNetworkPolicy {
+    fn from(blocked: Vec<String>) -> Self {
+        Self { blocked, allowed: None }
+    }
+}
+
+impl ScriptHttp {
+    /// Extract only the host for destination checks and metadata-only audit records.
+    pub fn https_host(url: &str) -> Option<&str> {
+        let (scheme, rest) = url.split_once("://")?;
+        if !scheme.eq_ignore_ascii_case("https") {
+            return None;
+        }
+        let authority = rest.split(['/', '?', '#']).next()?;
+        let (host, port) = if let Some(v6) = authority.strip_prefix('[') {
+            let (host, port) = v6.split_once(']')?;
+            host.parse::<std::net::Ipv6Addr>().ok()?;
+            (host, port)
+        } else {
+            let end = authority.find(':').unwrap_or(authority.len());
+            let (host, port) = authority.split_at(end);
+            if host.is_empty() || host.len() > 253 || !host.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-')) {
+                return None;
+            }
+            (host, port)
+        };
+        if !port.is_empty() && port.strip_prefix(':')?.parse::<u16>().ok()? == 0 {
+            return None;
+        }
+        Some(host)
+    }
+
+    /// A domain entry covers the domain and every subdomain.
+    pub fn host_blocked(host: &str, blocked: &[String]) -> bool {
+        let host = host.trim_end_matches('.').to_ascii_lowercase();
+        if let Ok(ip) = host.parse::<std::net::IpAddr>() {
+            return blocked.iter().any(|entry| entry.parse::<std::net::IpAddr>().is_ok_and(|other| other.to_canonical() == ip.to_canonical()));
+        }
+        blocked.iter().any(|entry| host == *entry || host.strip_suffix(entry.as_str()).is_some_and(|prefix| prefix.ends_with('.')))
+    }
+}
+
 impl fmt::Debug for ScriptHttp {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("ScriptHttp").field("body_bytes", &self.body.len()).finish_non_exhaustive()
@@ -294,10 +357,109 @@ impl fmt::Debug for ScriptHttpResponse {
     }
 }
 
+/// A script run chooses a bundled browser or an explicitly configured loopback debugger.
+/// Existing configuration and queued jobs store the latter as an address string.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub enum BrowserTarget {
+    Cef,
+    AgentBrowser,
+    /// The Chrome tab explicitly paired to this chat in the desktop UI.
+    ChromeTab,
+    Endpoint(std::net::SocketAddr),
+    /// A configured MCP server selected for its tools. It does not own a native pane.
+    Mcp(String),
+}
+
+impl std::str::FromStr for BrowserTarget {
+    type Err = &'static str;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        if let Some(name) = value.strip_prefix("mcp:") {
+            if name.len() <= 40
+                && name.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+                && name.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'_' | b'-'))
+            {
+                return Ok(Self::Mcp(name.to_owned()));
+            }
+            return Err("give the configured MCP server name after mcp:");
+        }
+        if value == "agent-browser" {
+            return Ok(Self::AgentBrowser);
+        }
+        if value == "chrome-tab" {
+            return Ok(Self::ChromeTab);
+        }
+        if value == "cef" {
+            return Ok(Self::Cef);
+        }
+        value
+            .parse::<std::net::SocketAddr>()
+            .ok()
+            .filter(|address| address.ip().is_loopback() && address.port() != 0)
+            .map(Self::Endpoint)
+            .ok_or("choose cef or a loopback address with a nonzero port")
+    }
+}
+impl TryFrom<String> for BrowserTarget {
+    type Error = &'static str;
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        value.parse()
+    }
+}
+impl From<BrowserTarget> for String {
+    fn from(target: BrowserTarget) -> Self {
+        target.to_string()
+    }
+}
+impl fmt::Display for BrowserTarget {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Cef => f.write_str("cef"),
+            Self::AgentBrowser => f.write_str("agent-browser"),
+            Self::ChromeTab => f.write_str("chrome-tab"),
+            Self::Endpoint(address) => address.fmt(f),
+            Self::Mcp(name) => write!(f, "mcp:{name}"),
+        }
+    }
+}
+
 /// Work for the network layer's models.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "work", rename_all = "camelCase")]
 pub enum AiWork {
+    ChromeConnect {
+        binding: u64,
+        chat: String,
+        code: Secret,
+    },
+    ChromeDisconnect {
+        binding: u64,
+    },
+    ChromeAction {
+        id: u64,
+        binding: u64,
+        action: BrowserAction,
+        blocked: Vec<String>,
+        allowed: Option<Vec<String>>,
+        remaining_ms: u64,
+    },
+    Browser {
+        id: u64,
+        run: u64,
+        endpoint: BrowserTarget,
+        blocked: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        allowed: Option<Vec<String>>,
+        /// A chat-scoped page stays with its owner until that chat releases the worker.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        keep_open: bool,
+        action: BrowserAction,
+        remaining_ms: u64,
+    },
+    CloseBrowser {
+        run: u64,
+    },
     ScriptHttp {
         id: u64,
         request: ScriptHttp,
@@ -350,6 +512,22 @@ pub enum AiWork {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "done", rename_all = "camelCase")]
 pub enum AiDone {
+    ChromeConnection {
+        binding: u64,
+        origin: Option<String>,
+    },
+    /// The provider explicitly identified a context limit on this request.
+    ContextRejected {
+        id: u64,
+    },
+    /// Only a trusted browser worker can request human input for its active action.
+    BrowserHandoff {
+        id: u64,
+    },
+    Browser {
+        id: u64,
+        result: BrowserResult,
+    },
     ScriptHttp {
         id: u64,
         result: Result<ScriptHttpResponse, String>,
