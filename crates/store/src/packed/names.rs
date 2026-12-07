@@ -110,8 +110,13 @@ fn found_again(root: &Path, dir: &Path) -> BTreeMap<String, String> {
 /// Write the list whole; a failure is logged (the next change writes it whole again).
 pub(super) fn save(root: &Path, names: &BTreeMap<String, String>) {
     let path = root.join(NAMES);
-    let written = serde_json::to_vec_pretty(names).map_err(|e| e.to_string()).and_then(|json| write_atomic(&path, &json).map_err(|e| e.to_string()));
-    if let Err(e) = written {
+    if let Err(e) = save_checked(root, names) {
         log::warn!("{}: not saved: {e}", path.display());
     }
+}
+
+/// A replacement account must be able to find its staged Outbox on the next launch.
+pub(super) fn save_checked(root: &Path, names: &BTreeMap<String, String>) -> Result<()> {
+    let path = root.join(NAMES);
+    write_atomic(&path, &crate::to_json(&path, names)?)
 }

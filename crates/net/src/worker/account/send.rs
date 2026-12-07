@@ -344,6 +344,18 @@ impl Worker {
     }
 
     pub(crate) fn send(&mut self, id: u64, raw: &[u8], from: &str, recipients: &[String], sent_folder: Option<String>) {
+        let Ok(_using) = self.store.use_outbox(&self.acc.id, false) else {
+            self.sink.emit(Event::SendFailed {
+                account: self.id(),
+                id,
+                error: "the account is changing connection; send again once it finishes".into(),
+            });
+            return;
+        };
+        if self.removals != self.store.removals(&self.acc.id) {
+            self.sink.emit(Event::SendFailed { account: self.id(), id, error: "the sending account was removed".into() });
+            return;
+        }
         let going = self.sending_one();
         let sent = self.deliver(raw, from, recipients, sent_folder.as_deref());
         // Kept in the Outbox to go later, or refused: either way it didn't go now.
@@ -379,6 +391,10 @@ impl Worker {
     /// Send what waits in the Outbox, oldest first. Stops at the first failure that may clear
     /// up later (still offline); a message refused for good stays, marked with the error.
     pub(crate) fn flush_outbox(&mut self) {
+        let Ok(_using) = self.store.use_outbox(&self.acc.id, false) else { return };
+        if self.removals != self.store.removals(&self.acc.id) {
+            return;
+        }
         self.store.outbox_sweep(&self.acc.id);
         let items = self.store.outbox(&self.acc.id);
         // Sent, or refused for good, already (the Outbox couldn't be told); refused for good:
@@ -410,6 +426,7 @@ impl Worker {
                     let kept = self.store.outbox_remove(&self.acc.id, item.id).err();
                     if kept.is_some() {
                         self.outbox_done.insert(item.id);
+                        self.store.outbox_outcome_unwritten(&self.acc.id, item.id);
                     }
                     let folder = item.sent_folder.take();
                     self.after_sent(item.id, &raw, &item.from, folder);
@@ -431,6 +448,7 @@ impl Worker {
                         // Refused for good: not tried again for nothing.
                         if !retry {
                             self.outbox_done.insert(item.id);
+                            self.store.outbox_outcome_unwritten(&self.acc.id, item.id);
                         }
                     }
                     if retry {

@@ -226,6 +226,13 @@ impl Pool {
 
     /// A message sent while the account isn't connected: straight into the Outbox.
     fn queue_offline_send(&mut self, account: String, id: u64, raw: Vec<u8>, from: String, recipients: Vec<String>, sent_folder: Option<String>) {
+        let _using = match self.store.use_outbox(&account, false) {
+            Ok(guard) => guard,
+            Err(e) => {
+                self.sink.emit(Event::SendFailed { account, id, error: e.to_string() });
+                return;
+            }
+        };
         let item = OutboxItem {
             id,
             from,

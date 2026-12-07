@@ -3,6 +3,8 @@
 
 use crate::*;
 
+mod conversion;
+pub use conversion::OutboxUse;
 mod filing;
 #[cfg(test)]
 mod tests;
@@ -460,7 +462,9 @@ impl Store {
             _ => {}
         }
         self.files.write(&dir.join(format!("{}.eml", item.id)), raw)?;
-        self.write_json(&dir.join(format!("{}.json", item.id)), item)
+        self.write_json(&dir.join(format!("{}.json", item.id)), item)?;
+        self.unfinished_outbox_updates.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&(account.to_owned(), item.id));
+        Ok(())
     }
 
     /// Update a queued message's bookkeeping (attempts, last error).

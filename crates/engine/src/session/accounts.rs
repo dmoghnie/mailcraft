@@ -36,6 +36,8 @@ pub(super) enum Leaves {
     /// Its data file and the record of it, while an import still holds the file: the import
     /// removes the file when it ends, or the next start does.
     ForImport,
+    /// A replacement account and its Outbox already committed together.
+    Replaced,
 }
 
 /// What an export left out or wrote otherwise than one message for one, said when it's done.
@@ -133,6 +135,10 @@ impl Session {
     pub fn add_account(&mut self, mut config: AccountConfig, password: Option<String>) -> Result<String, CmdError> {
         config.migrate_signature();
         self.admissible(&mut config)?;
+        self.add_checked_account(config, password)
+    }
+
+    fn add_checked_account(&mut self, mut config: AccountConfig, password: Option<String>) -> Result<String, CmdError> {
         config.id = self.new_account_id();
         config.color = u8::try_from(self.accounts.len() % usize::from(ACCOUNT_COLORS)).unwrap_or(0);
         let id = config.id.clone();
@@ -141,15 +147,23 @@ impl Session {
         {
             store.set_online_only(&id, true).map_err(|e| CmdError::Failed(e.to_string()))?;
         }
-        self.accounts.push(AccountState {
-            config: config.clone(),
-            folders: Vec::new(),
-            status: SyncStatus::Connecting,
-            quota: None,
-            vacation: VacationState::Unknown,
-            server_rules: Default::default(),
-            shared_refused: Vec::new(),
-        });
+        Ok(self.activate_account(config, password, self.accounts.len()))
+    }
+
+    fn activate_account(&mut self, config: AccountConfig, password: Option<String>, at: usize) -> String {
+        let id = config.id.clone();
+        self.accounts.insert(
+            at.min(self.accounts.len()),
+            AccountState {
+                config: config.clone(),
+                folders: Vec::new(),
+                status: SyncStatus::Connecting,
+                quota: None,
+                vacation: VacationState::Unknown,
+                server_rules: Default::default(),
+                shared_refused: Vec::new(),
+            },
+        );
         self.save_accounts();
         self.move_to_sending_account();
         // Its domain may bring its organisation's profile in (several institutions in one).
@@ -163,12 +177,16 @@ impl Session {
             self.view = View::Folder { account: id.clone(), folder: "INBOX".into() };
             self.refresh_list();
         }
-        Ok(id)
+        id
     }
 
     /// Whether `config` can be added as a new account (or have its sign-in checked first), made
     /// ready to be: its address trimmed, its user name the address when it has none.
     pub(crate) fn admissible(&self, config: &mut AccountConfig) -> Result<(), CmdError> {
+        self.admissible_replacing(config, None)
+    }
+
+    fn admissible_replacing(&self, config: &mut AccountConfig, original: Option<&str>) -> Result<(), CmdError> {
         config.email = config.email.trim().to_string();
         if !addr::is_valid_email(&config.email) {
             return Err(CmdError::Params(format!("`{}` is not an email address", config.email)));
@@ -178,7 +196,7 @@ impl Session {
         if let Some(why) = self.org_refuses_servers(config) {
             return Err(CmdError::Params(why.into()));
         }
-        if self.accounts.iter().any(|a| a.config.is_same_account(config)) {
+        if self.accounts.iter().any(|a| Some(a.config.id.as_str()) != original && a.config.is_same_account(config)) {
             return Err(CmdError::Params(format!("{} is already added", config.email)));
         }
         if config.username.trim().is_empty() {
@@ -229,7 +247,10 @@ impl Session {
     pub(super) fn new_account_id(&self) -> String {
         let mut n = self.accounts.len() + 1;
         // Nor one a data file's record still names (an account whose removal didn't finish).
-        while self.accounts.iter().any(|a| a.config.id == format!("a{n}")) || self.importing.sources.contains_key(&format!("a{n}")) {
+        while self.accounts.iter().any(|a| a.config.id == format!("a{n}"))
+            || self.importing.sources.contains_key(&format!("a{n}"))
+            || self.store.as_ref().is_some_and(|store| store.has_account_files(&format!("a{n}")))
+        {
             n += 1;
         }
         format!("a{n}")
@@ -426,7 +447,7 @@ impl Session {
         if let Some(store) = &self.store {
             let gone = match leaves {
                 Leaves::DataFile => store.remove_account(id).map(|f| kept = f),
-                Leaves::Nothing => store.delete_account(id),
+                Leaves::Nothing | Leaves::Replaced => store.delete_account(id),
                 Leaves::ForImport => Ok(()),
             };
             if let Err(e) = gone {
@@ -436,7 +457,9 @@ impl Session {
         if let Some(f) = &kept {
             self.notice(format!("{email} removed. Its data file stays at {}", f.display()), false);
         }
-        self.save_accounts();
+        if leaves != Leaves::Replaced {
+            self.save_accounts();
+        }
         self.jobs.push(Job::Remove { account: id.to_string() });
         // What's being written from it isn't thrown away with it: it goes From an account that
         // can send (now, or once one is added), as a message written in a data file's folders.
@@ -505,14 +528,16 @@ impl Session {
         if !self.oauth_available.iter().any(|p| p == "microsoft") {
             return Err(CmdError::Params("signing in with Microsoft isn't set up in this copy of MailCraft".into()));
         }
+        if self.all_composes().any(|draft| draft.account == id && draft.sending)
+            || self.jobs.iter().any(|job| matches!(job, Job::Send {account,..} if account == id))
+        {
+            return Err(CmdError::Failed("a message is being sent; try changing this account again when sending finishes".into()));
+        }
         let at = self.accounts.iter().position(|x| x.config.id == id).unwrap_or(0);
         // What's being written from it stays its: from the account as it is after, with the
         // address it was written from (left to itself, it went to another account that sends).
         let written: Vec<(u64, String)> = self.all_composes().filter(|w| w.account == id).map(|w| (w.id, w.from.clone())).collect();
-        let waiting = self.outbox_of(id);
-        // Starting again from the server: its old file isn't kept beside the new one.
-        self.drop_account(id, Leaves::Nothing)?;
-        let config = AccountConfig {
+        let mut config = AccountConfig {
             name: c.name,
             email: c.email,
             username: String::new(),
@@ -526,18 +551,40 @@ impl Session {
             graph: Some(mailcraft_model::GRAPH_URL.to_string()),
             ..Default::default()
         };
-        let new = self.add_account(config, None)?;
-        self.outbox_into(&new, waiting);
+        // Policy may have changed since this account was added. Its original file and queued
+        // mail must survive a refusal to add the replacement.
+        self.admissible_replacing(&mut config, Some(id))?;
+        let new = self.new_account_id();
+        config.id = new.clone();
+        config.color = c.color;
+        config.online_only = c.online_only;
+        let store = self.store.clone();
+        let _ownership = if let Some(store) = &store {
+            let ownership = store.use_outbox(id, true).map_err(|e| CmdError::Failed(e.to_string()))?;
+            let staged = (|| -> Result<(), mailcraft_store::StoreError> {
+                if config.keeps_online() {
+                    store.set_online_only(&new, true)?;
+                }
+                store.stage_outbox(id, &new)?;
+                let configs: Vec<_> = self.accounts.iter().map(|a| if a.config.id == id { config.clone() } else { a.config.clone() }).collect();
+                // The one durable switch. Until this succeeds, only the original account can send.
+                store.save_accounts(&configs)
+            })();
+            if let Err(e) = staged {
+                let _ = store.delete_account(&new);
+                return Err(CmdError::Failed(format!("the account and its Outbox could not be moved: {e}")));
+            }
+            Some(ownership)
+        } else {
+            None
+        };
+        self.drop_account(id, Leaves::Replaced)?;
+        self.activate_account(config, None, at);
+        self.after_outbox_change();
         for w in self.compose.iter_mut().chain(self.composes.iter_mut()) {
             if let Some((_, from)) = written.iter().find(|(wid, _)| *wid == w.id) {
                 (w.account, w.from) = (new.clone(), from.clone());
             }
-        }
-        if let Some(from) = self.accounts.iter().position(|x| x.config.id == new) {
-            let mut moved = self.accounts.remove(from);
-            moved.config.color = c.color;
-            self.accounts.insert(at.min(self.accounts.len()), moved);
-            self.save_accounts();
         }
         self.open_view(View::Folder { account: new.clone(), folder: "INBOX".into() });
         Ok(serde_json::json!({ "account": new, "graph": true }))

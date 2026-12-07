@@ -157,3 +157,123 @@ fn moving_to_graph_takes_the_outbox_along() {
     assert_eq!(s.outbox.iter().map(|(a, i)| (a.as_str(), i.id)).collect::<Vec<_>>(), [(new.as_str(), 7)]);
     assert_eq!(s.store.as_ref().unwrap().outbox_raw(&new, 7).as_deref(), Some(&raw[..]));
 }
+
+#[test]
+fn a_graph_conversion_refused_by_policy_keeps_the_original_outbox() {
+    let mut s = Session::open(Some(temp("graph-policy-outbox")), mailcraft_model::dates::Clock::new(NOW, 0));
+    s.oauth_available = vec!["microsoft".into()];
+    let id = add(&mut s, json!({"email":"ann@studio.example","oauth":"microsoft"}));
+    let raw = b"Subject: Unsent\r\n\r\nKeep this";
+    let item = mailcraft_store::OutboxItem { id: 7, ..Default::default() };
+    s.store.as_ref().unwrap().outbox_add(&id, &item, raw).unwrap();
+    let policy = json!({"accounts":{"onlyOrganisationDomains":true,"domains":["allowed.example"]}});
+    s.set_organisation(crate::policy::Organisation::from_sources(vec![("fixture".into(), policy, true)]));
+    assert!(s.run("account.useGraph", &json!({"account":id})).is_err());
+    assert!(s.account(&id).is_some());
+    assert_eq!(s.store.as_ref().unwrap().outbox_raw(&id, 7).as_deref(), Some(&raw[..]));
+}
+
+#[test]
+fn graph_conversion_keeps_each_queued_message_until_the_replacement_commits() {
+    for (read, write) in [(Some("a1/outbox/8.eml"), None), (None, Some("a2/outbox/8.json")), (None, Some("accounts.json")), (Some("a1/outbox"), None)]
+    {
+        let store = mailcraft_store::Store::failing();
+        let mut s = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+        s.oauth_available = vec!["microsoft".into()];
+        let id = add(&mut s, json!({"email":"queue@example.org","oauth":"microsoft"}));
+        let rows = [7, 8].map(|id| mailcraft_store::OutboxItem {
+            id,
+            from: "queue@example.org".into(),
+            recipients: vec!["hidden@example.org".into()],
+            not_before: NOW + 300,
+            attempts: 2,
+            ..Default::default()
+        });
+        for row in &rows {
+            store.outbox_add(&id, row, &row.id.to_le_bytes()).unwrap();
+        }
+        store.fail(read, write);
+        assert!(s.run("account.useGraph", &json!({"account":id})).is_err(), "{read:?} {write:?}");
+        store.fail(None, None);
+        assert_eq!(store.load_accounts().unwrap().len(), 1);
+        assert!(store.load_accounts().unwrap()[0].graph.is_none());
+        assert_eq!(store.outbox(&id), rows);
+        assert!(s.account(&id).is_some());
+        let new = s.run("account.useGraph", &json!({"account":id})).unwrap()["account"].as_str().unwrap().to_owned();
+        assert_eq!(store.outbox(&new), rows);
+        for row in &rows {
+            assert_eq!(store.outbox_raw(&new, row.id).unwrap(), row.id.to_le_bytes());
+        }
+        let reopened = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+        assert_eq!(reopened.outbox.len(), 2);
+        assert!(reopened.outbox.iter().all(|(account, _)| account == &new));
+    }
+}
+
+#[test]
+fn a_missing_source_and_an_active_delivery_stop_graph_conversion() {
+    let store = mailcraft_store::Store::memory();
+    let mut s = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    s.oauth_available = vec!["microsoft".into()];
+    let id = add(&mut s, json!({"email":"queue@example.org","oauth":"microsoft"}));
+    let item = mailcraft_store::OutboxItem { id: 5, ..Default::default() };
+    store.outbox_add(&id, &item, b"unsent").unwrap();
+    let active = store.use_outbox(&id, false).unwrap();
+    assert!(s.run("account.useGraph", &json!({"account":id})).is_err());
+    drop(active);
+    store.outbox_outcome_unwritten(&id, item.id);
+    assert!(s.run("account.useGraph", &json!({"account":id})).is_err());
+    let damaged = mailcraft_store::Store::memory_from(store.snapshot(|p| !p.ends_with("/5.eml")));
+    let mut reopened = Session::open(Some(damaged.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    reopened.oauth_available = vec!["microsoft".into()];
+    assert!(reopened.run("account.useGraph", &json!({"account":id})).is_err());
+    assert!(damaged.load_accounts().unwrap()[0].graph.is_none());
+    assert!(damaged.snapshot(|p| p.ends_with("/5.json")).len() == 1);
+}
+
+#[test]
+fn an_interrupted_graph_conversion_only_sends_from_the_committed_account() {
+    let store = mailcraft_store::Store::memory();
+    let mut s = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    s.oauth_available = vec!["microsoft".into()];
+    let old = add(&mut s, json!({"email":"queue@example.org","oauth":"microsoft"}));
+    let item = mailcraft_store::OutboxItem { id: 9, ..Default::default() };
+    store.outbox_add(&old, &item, b"unsent").unwrap();
+    // A process stopped after staging, before it could publish the new account list.
+    store.stage_outbox(&old, "a2").unwrap();
+    let mut reopened = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    reopened.oauth_available = vec!["microsoft".into()];
+    assert_eq!(reopened.outbox.len(), 1);
+    assert_eq!(reopened.outbox[0].0, old);
+    let new = reopened.run("account.useGraph", &json!({"account":old})).unwrap()["account"].as_str().unwrap().to_owned();
+    assert_ne!(new, "a2", "an interrupted stage is never reused");
+    let mut reopened = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    assert_eq!(reopened.outbox.len(), 1);
+    assert_eq!(reopened.outbox[0], (new.clone(), item));
+    let unrelated = add(&mut reopened, json!({"email":"other@example.org","password":"pw"}));
+    assert_ne!(unrelated, "a2");
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn graph_conversion_reopens_the_replacement_queue_from_a_real_data_file() {
+    let root = std::env::temp_dir().join(format!("mailcraft-graph-packed-{}", std::process::id()));
+    let files = root.join("files");
+    let store = mailcraft_store::Store::open_packed(root.join("data"), &files).unwrap();
+    let mut s = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    s.oauth_available = vec!["microsoft".into()];
+    let id = add(&mut s, json!({"email":"queue@example.org","oauth":"microsoft"}));
+    let item = mailcraft_store::OutboxItem { id: 44, recipients: vec!["undisclosed@example.org".into()], ..Default::default() };
+    store.outbox_add(&id, &item, b"original message").unwrap();
+    s.oauth_available = vec!["microsoft".into()];
+    let new = s.run("account.useGraph", &json!({"account":id})).unwrap()["account"].as_str().unwrap().to_owned();
+    drop(s);
+    drop(store);
+    let store = mailcraft_store::Store::open_packed(root.join("data"), &files).unwrap();
+    let reopened = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    assert_eq!(reopened.outbox, vec![(new.clone(), item)]);
+    assert_eq!(store.outbox_raw(&new, 44).unwrap(), b"original message");
+    drop(reopened);
+    drop(store);
+    std::fs::remove_dir_all(root).unwrap();
+}
