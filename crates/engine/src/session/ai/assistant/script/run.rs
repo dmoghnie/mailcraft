@@ -5,6 +5,7 @@
 //! bounded (operations, call depth, sizes, calls) and guarded against panics.
 
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use rhai::{AST, Dynamic, Engine, EvalAltResult, Map, Position, Scope};
@@ -125,14 +126,15 @@ fn stop() -> Box<EvalAltResult> {
 /// What a script runs with besides its own code.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct With<'a> {
-    /// The kept scripts, as functions ([`super::kept::library`]).
-    pub library: &'a str,
+    /// The saved definitions available as functions.
+    pub library: &'a [super::kept::KeptScript],
     /// What a kept script was called with: the constant `params`.
     pub params: Option<&'a Value>,
 }
 
 /// A script compiled, with the engine that runs it again and again.
 pub(crate) struct Runner {
+    pub(super) entries: Rc<RefCell<BTreeMap<String, u64>>>,
     engine: Engine,
     ast: AST,
     params: Option<Value>,
@@ -184,7 +186,21 @@ impl Runner {
             engine.register_fn(&name, move || r.borrow_mut().call(Call { name: called.clone(), input: json!({}) }));
         }
         let r = replay.clone();
+        engine.register_fn("script_review_facts", move |name: &str| {
+            r.borrow_mut().call(Call { name: "script_review_facts".into(), input: json!({"name":name}) })
+        });
+        let r = replay.clone();
         engine.register_fn("http", move |m: Map| r.borrow_mut().call(Call { name: "http".into(), input: to_json(&Dynamic::from_map(m)) }));
+        let r = replay.clone();
+        engine.register_fn("browser", move |m: Map| {
+            let input = to_json(&Dynamic::from_map(m));
+            let mut replay = r.borrow_mut();
+            if let Err(why) = mailcraft_model::job::BrowserAction::parse_request(&input) {
+                replay.stopped = Some(why.into());
+                return Err(stop());
+            }
+            replay.call(Call { name: "browser".into(), input })
+        });
         let r = replay.clone();
         engine.register_fn("read_message", move |id: &str| r.borrow_mut().call(Call { name: "read_message".into(), input: json!({"id": id}) }));
         let r = replay.clone();
@@ -217,13 +233,36 @@ impl Runner {
         let params = with.params.cloned();
         let own = engine.compile_with_scope(&scope_of(params.as_ref()), source).map_err(|e| format!("the script doesn't compile: {e}. {RHAI}"))?;
         // Their functions alone: what's outside one never runs.
-        let ast = if with.library.is_empty() {
+        let entries = Rc::new(RefCell::new(BTreeMap::<String, u64>::new()));
+        // The merged AST shares its source label. Keep generated entry positions outside
+        // the caller's line range so a call in user code cannot impersonate a saved entry.
+        let prefix_lines = source.bytes().filter(|c| *c == b'\n').count() + 1;
+        let mut library = "\n".repeat(prefix_lines);
+        let mut sites = BTreeMap::new();
+        let mut line = prefix_lines + 1;
+        for k in with.library.iter().filter(|k| !k.off) {
+            sites.insert(line + 1, k.name.clone());
+            let definition = format!("fn {}(params) {{\n__mailcraft_entry();\n{}\n}}\n", k.name, k.code);
+            line += definition.bytes().filter(|c| *c == b'\n').count();
+            library.push_str(&definition);
+        }
+        let ast = if sites.is_empty() {
             own
         } else {
-            let library = engine.compile(with.library).map_err(|e| format!("a kept script doesn't compile: {e}"))?;
-            library.clone_functions_only().merge(&own)
+            let counted = entries.clone();
+            engine.register_fn("__mailcraft_entry", move |ctx: rhai::NativeCallContext| {
+                if ctx.call_source() == Some("saved scripts")
+                    && let Some(name) = ctx.call_position().line().and_then(|line| sites.get(&line))
+                {
+                    let mut counts = counted.borrow_mut();
+                    *counts.entry(name.clone()).or_default() += 1;
+                }
+            });
+            let mut functions = engine.compile(&library).map_err(|e| format!("a kept script doesn't compile: {e}"))?.clone_functions_only();
+            functions.set_source("saved scripts");
+            functions.merge(&own)
         };
-        Ok(Runner { engine, ast, params, replay, printed, ops })
+        Ok(Runner { engine, ast, params, replay, printed, ops, entries })
     }
 
     /// Run the script from its start against `log`, within `ops_left` operations: how it went,
@@ -231,6 +270,7 @@ impl Runner {
     pub(crate) fn run(&mut self, log: &[(Call, Answer)], ops_left: u64) -> (Ran, u64) {
         *self.replay.borrow_mut() = Replay { log: log.to_vec(), ..Replay::default() };
         *self.printed.borrow_mut() = Printed::default();
+        self.entries.borrow_mut().clear();
         self.ops.set(0);
         self.engine.set_max_operations(ops_left.clamp(1, OPS_RUN));
         let (engine, ast) = (&self.engine, &self.ast);

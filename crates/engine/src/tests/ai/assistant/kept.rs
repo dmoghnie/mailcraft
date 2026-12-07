@@ -18,6 +18,13 @@ fn chats_are_kept_on_this_computer_and_deleted_whole() {
     let mut again = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
     let list = again.run("assistant.chats", &json!({})).unwrap();
     assert_eq!(list["chats"][0]["title"], "Remember this chat");
+    assert_eq!(list["chats"][0]["unread"], true);
+    assert!(again.assistant_shown(&c).is_some());
+    again.take_jobs();
+    store.flush_docs();
+    let mut again = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    let list = again.run("assistant.chats", &json!({})).unwrap();
+    assert_ne!(list["chats"][0]["unread"], true);
     let v = chat(&mut again, &c);
     assert_eq!(v["chat"]["turns"][1]["text"], "Remembered.");
     let log = again.run("ai.log", &json!({})).unwrap().to_string();
@@ -104,6 +111,8 @@ fn a_chat_cut_short_by_closing_says_so_when_read_again() {
         sources: Vec::new(),
     };
     let run = crate::ToolRun {
+        script_owner: None,
+        script_base: None,
         call: "call_0".into(),
         tool: "read_message".into(),
         state: RunState::Waiting,
@@ -241,4 +250,104 @@ fn a_removed_accounts_chats_go_with_it() {
 fn listed(s: &mut Session) -> Vec<String> {
     let v = s.run("assistant.chats", &json!({})).unwrap();
     v["chats"].as_array().unwrap().iter().map(|c| c["id"].as_str().unwrap().to_string()).collect()
+}
+
+#[test]
+fn parallel_chats_receive_their_own_out_of_order_replies() {
+    let mut s = ready("assistant-parallel-routing");
+    let first = send(&mut s, None, "First question");
+    let (first_request, _) = question(&mut s);
+    let second = send(&mut s, None, "Second question");
+    let (second_request, _) = question(&mut s);
+    assert_ne!(first, second);
+    assert_ne!(first_request, second_request);
+    answer(&mut s, second_request, "Second answer");
+    assert_eq!(chat(&mut s, &first)["chat"]["turns"].as_array().unwrap().len(), 1);
+    answer(&mut s, first_request, "First answer");
+    for (id, expected) in [(first, "First answer"), (second, "Second answer")] {
+        let transcript = chat(&mut s, &id);
+        let turns = transcript["chat"]["turns"].as_array().unwrap();
+        assert_eq!(turns.len(), 2);
+        assert_eq!(turns[1]["text"], expected);
+    }
+}
+
+#[test]
+fn stopping_one_parallel_chat_leaves_the_other_request_running() {
+    let mut s = ready("assistant-parallel-stop");
+    let start = |s: &mut Session, model: &str, url: &str, text: &str| {
+        let profile = s.run("ai.saveProfile", &json!({"name":model,"model":model,"url":url,"api":"openAi"})).unwrap();
+        let result = s.run("assistant.send", &json!({"text":text,"profile":profile["id"]})).unwrap();
+        let requests = asked(s);
+        assert_eq!(requests.len(), 1);
+        let (id, _, endpoint, _) = &requests[0];
+        assert_eq!(endpoint.model, model);
+        assert_eq!(endpoint.url, url);
+        (result["chat"].as_str().unwrap().to_owned(), *id)
+    };
+    let (stopped, stop_id) = start(&mut s, "Planner", "http://localhost:11434/v1", "Stop this request");
+    let (continuing, keep_id) = start(&mut s, "Reviewer", "http://localhost:11435/v1", "Continue this request");
+    s.run("assistant.stop", &json!({"chat": stopped})).unwrap();
+    let cancelled: Vec<_> = s
+        .take_jobs()
+        .into_iter()
+        .filter_map(|job| match job {
+            Job::Ai { work: AiWork::Cancel { id } } => Some(id),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(cancelled, [stop_id]);
+    answer(&mut s, stop_id, "Late answer");
+    answer(&mut s, keep_id, "Still running");
+    assert_eq!(chat(&mut s, &stopped)["chat"]["turns"].as_array().unwrap().len(), 1);
+    let transcript = chat(&mut s, &continuing);
+    let turns = transcript["chat"]["turns"].as_array().unwrap();
+    assert_eq!(turns.len(), 2);
+    assert_eq!(turns[1]["text"], "Still running");
+}
+
+#[test]
+fn chat_history_pages_survive_a_deleted_cursor_and_newer_chats() {
+    let mut s = ready("assistant-history-pages");
+    let create = |s: &mut Session, title: &str| {
+        let id = send(s, None, title);
+        let (q, _) = question(s);
+        answer(s, q, "Done");
+        id
+    };
+    let first = create(&mut s, "Digest one");
+    create(&mut s, "Other");
+    let second = create(&mut s, "Digest two");
+    let third = create(&mut s, "Digest three");
+    let page = s.run("assistant.chats", &json!({"query":"DIGEST", "limit":2})).unwrap();
+    assert_eq!(page["chats"][0]["id"], third);
+    assert_eq!(page["chats"][1]["id"], second);
+    s.run("assistant.delete", &json!({"chat":second})).unwrap();
+    create(&mut s, "Digest four");
+    let rest = s.run("assistant.chats", &json!({"query":"digest", "limit":2, "cursor":page["nextCursor"]})).unwrap();
+    assert_eq!(rest["chats"].as_array().unwrap().len(), 1);
+    assert_eq!(rest["chats"][0]["id"], first);
+    assert!(rest["nextCursor"].is_null());
+    assert!(s.run("assistant.chats", &json!({"limit":0})).is_err());
+}
+
+#[test]
+fn older_chat_headers_recover_an_outstanding_approval() {
+    let mut s = ready("assistant-legacy-approval");
+    let id = send(&mut s, None, "Add a task");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("add_task", json!({"title":"Approve this task"}))]);
+    s.take_jobs();
+    let store = s.store.clone().unwrap();
+    store.flush_docs();
+    let mut headers: Vec<Value> = store.load_doc("assistant.json").unwrap();
+    for h in &mut headers {
+        h.as_object_mut().unwrap().remove("waitsOnYou");
+    }
+    store.save_doc("assistant.json", &headers).unwrap();
+    let mut reopened = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
+    let status = |s: &mut Session| s.run("assistant.chats", &json!({"limit":1})).unwrap()["chats"][0]["waitsOnYou"].clone();
+    assert_eq!(status(&mut reopened), true);
+    reopened.run("assistant.decide", &json!({"chat":id,"approve":false})).unwrap();
+    assert_eq!(status(&mut reopened), false);
 }

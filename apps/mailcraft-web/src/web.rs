@@ -410,7 +410,7 @@ impl Services for WebServices {
         let (picked, ctx, purpose) = (self.picked.clone(), self.ctx.clone(), purpose.clone());
         let dialog = match purpose {
             Picked::Backup => rfd::AsyncFileDialog::new().add_filter("MailCraft backup", &["mailcraft-backup"]),
-            Picked::Rules | Picked::Categories => rfd::AsyncFileDialog::new().add_filter("MailCraft file", &["json"]),
+            Picked::Rules | Picked::Categories | Picked::Plugin => rfd::AsyncFileDialog::new().add_filter("MailCraft file", &["json"]),
             Picked::Picture | Picked::ContactPicture => {
                 rfd::AsyncFileDialog::new().add_filter("Pictures", &["png", "jpg", "jpeg", "gif", "webp", "bmp"])
             }

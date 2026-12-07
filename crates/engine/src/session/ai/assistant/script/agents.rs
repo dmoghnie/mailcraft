@@ -33,6 +33,7 @@ fn run(s: &mut Session, v: &Value) -> CmdResult {
             if s.kept_on(name).is_none() {
                 return Err(CmdError::Params(format!("no script named {} is kept and on", name.chars().take(64).collect::<String>())));
             }
+            s.record_direct_use(name);
             let params = v.get("params").filter(|p| p.is_object()).cloned().unwrap_or_else(|| json!({}));
             (format!("{name}(params)"), Some(params))
         }
@@ -40,21 +41,24 @@ fn run(s: &mut Session, v: &Value) -> CmdResult {
         (None, Some(code)) => (code.to_string(), v.get("params").filter(|p| p.is_object()).cloned()),
         _ => return Err(CmdError::Params("give `name`, a kept script, or `code`, a script of your own".into())),
     };
-    let library = kept::library(s.kept_loaded());
+    let mut seen = Default::default();
     let names = script_tools();
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let (library, grant) = s.script_permissions(p::str(v, "name"));
     let with = With { library: &library, params: params.as_ref() };
     let mut runner = Runner::with(&source, with, &names, s.clock.now).map_err(CmdError::Failed)?;
-    let (reader, mut chat) = (agent(), Chat::default());
+    let (reader, mut chat) = (super::permissions::profile(&agent(), grant.as_ref()), Chat::default());
     let (mut log, mut ops) = (Vec::new(), 0u64);
     // Each turn answers one more call, or ends: the calls and the operations are bounded.
     loop {
         let (ran, used) = runner.run(&log, OPS_ALL.saturating_sub(ops));
+        s.record_nested_uses(&runner.entries.borrow(), &mut seen, p::str(v, "name"));
         ops = ops.saturating_add(used);
         match ran {
             Ran::Done { printed, value } => return Ok(json!({"value": value, "printed": printed})),
             Ran::Failed(why) => return Err(CmdError::Failed(why)),
             Ran::Needs(call) => {
+                super::permissions::allows(grant.as_ref(), &call).map_err(|e| CmdError::Failed(e.into()))?;
                 let answer = s.agent_call(&mut chat, &reader, log.len(), &call);
                 log.push((call, answer));
             }

@@ -25,7 +25,13 @@ impl Session {
     /// What `context` says, for the model, put in `chat`: the accounts its items are of are in
     /// the chat once they're sent, so its model must be allowed them too.
     pub(super) fn context_in(&mut self, chat: &mut Chat, context: &[ContextItem]) -> Result<String, CmdError> {
-        let mut with: Chat = Chat { accounts: chat.accounts.clone(), profile: chat.profile.clone(), ..Chat::default() };
+        let mut with: Chat = Chat {
+            plugin_scope: chat.plugin_scope.clone(),
+            skill: chat.skill.clone(),
+            accounts: chat.accounts.clone(),
+            profile: chat.profile.clone(),
+            ..Chat::default()
+        };
         for item in context {
             if let Some(a) = item.account() {
                 with.holds(&a);
@@ -88,7 +94,7 @@ impl Session {
         };
         let text = next.iter().map(|p| p.text.as_str()).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(BETWEEN);
         let context: Vec<ContextItem> = next.iter().flat_map(|p| p.context.iter().cloned()).collect();
-        if let Err(e) = self.assistant_send(Some(id), &text, &context, None, None, false) {
+        if let Err(e) = self.assistant_send(Some(id), &text, &context, None, None, Default::default()) {
             let a = &mut self.ai.assistant;
             if let Some(c) = a.chats.get_mut(id) {
                 c.pending.insert(0, Pending { text, context, queued: true });
@@ -120,7 +126,7 @@ impl Session {
             return Ok(false);
         }
         let p = self.assistant_unqueue(id, index)?;
-        let sent = self.assistant_send(Some(id), &p.text, &p.context, None, None, false);
+        let sent = self.assistant_send(Some(id), &p.text, &p.context, None, None, Default::default());
         if sent.is_err() {
             // Not lost: held again where it was.
             if let Ok(chat) = self.assistant_chat(id) {

@@ -139,6 +139,7 @@ pub enum Picked {
     Picture,
     /// A backup to bring back (issue #83).
     Backup,
+    Plugin,
     /// Rules to bring in.
     Rules,
     /// Categories to bring in.

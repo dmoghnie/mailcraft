@@ -11,8 +11,6 @@ use serde_json::{Value, json};
 
 use super::tools::reads;
 use crate::{CmdError, CommandSpec, Session, p};
-
-const SKILLS_DOC: &str = "ai-skills.json";
 /// The most skills kept.
 pub const SKILLS_MOST: usize = 40;
 /// The longest name, and what it does, in characters.
@@ -86,7 +84,7 @@ pub(super) fn shipped() -> Vec<Skill> {
 }
 
 /// `s` as it's kept (trimmed), or why it can't be.
-fn checked(s: Skill) -> Result<Skill, String> {
+pub(super) fn checked(s: Skill) -> Result<Skill, String> {
     let name = s.name.trim().to_string();
     if name.is_empty() || name.chars().count() > NAME_MOST || name.chars().any(char::is_control) {
         return Err(format!("a skill's name is 1 to {NAME_MOST} characters, on one line"));
@@ -124,7 +122,7 @@ impl Session {
         if self.ai.assistant.skills.is_some() {
             return;
         }
-        let read = self.store.as_ref().map(|s| s.load_doc::<Option<Vec<Skill>>>(SKILLS_DOC));
+        let read = self.store.as_ref().map(|s| mailcraft_store::plugins::Resources::Skills.load::<Skill>(s, shipped));
         let skills = match read {
             Some(Ok(Some(skills))) => skills,
             Some(Err(e)) => {
@@ -149,7 +147,9 @@ impl Session {
     /// The skills as they are now, kept in the data folder.
     fn skills_put(&mut self, skills: Vec<Skill>) -> Result<(), CmdError> {
         if let Some(store) = &self.store {
-            store.save_doc(SKILLS_DOC, &Some(&skills)).map_err(|e| CmdError::Failed(format!("the skills couldn't be kept: {e}")))?;
+            mailcraft_store::plugins::Resources::Skills
+                .save(store, &skills)
+                .map_err(|e| CmdError::Failed(format!("the skills couldn't be kept: {e}")))?;
         }
         self.ai.assistant.skills = Some(skills);
         Ok(())

@@ -32,6 +32,17 @@ pub(super) fn tools_for(profile: &AiProfile, kept: &[script::KeptScript], server
     if profile.scripts {
         all.push(script::tool(kept, servers));
         all.push(script::keep_tool());
+        // Saved script names cannot contain hyphens, including scripts from older installations.
+        all.push(AiTool {
+            name: "inspect-script".into(),
+            description: "Read one saved script before editing it. Pass its revision to keep_script with the updated definition.".into(),
+            schema: json!({"type":"object","properties":{"name":{"type":"string"}},"required":["name"],"additionalProperties":false}),
+        });
+        all.push(AiTool {
+            name: "retire-script".into(),
+            description: "Propose retiring a saved script after reviewing its use. Inspect the current definition first. Include its revision and observedParents from the inspection. The person approves the proposal. Retired scripts keep their source and history.".into(),
+            schema: json!({"type":"object","properties":{"name":{"type":"string"},"revision":{"type":"string"},"observedParents":{"type":"array","items":{"type":"string"}}},"required":["name","revision","observedParents"],"additionalProperties":false}),
+        });
         all.extend(script::kept_tools(kept));
     }
     all
@@ -232,6 +243,9 @@ impl Session {
     /// Make `call` for chat `chat`, asked of `profile`: what it read, or why it couldn't, or the
     /// change it proposes.
     pub(super) fn tool_call(&mut self, chat: &mut Chat, profile: &AiProfile, call: &AiToolCall) -> Outcome {
+        if !self.plugin_chat_tool(chat, &call.name) {
+            return Outcome::failed(&call.name, "this tool is outside the plugin permissions".into());
+        }
         let input = if call.input.is_object() { call.input.clone() } else { json!({}) };
         if !call.input.is_object() {
             return Outcome::failed(&call.name, "what was given isn't a JSON object".into());
@@ -253,10 +267,19 @@ impl Session {
             "find_tasks" => self.tool_find_tasks(chat, profile, &input),
             "find_notes" => self.tool_find_notes(chat, profile, &input),
             "selected_messages" => self.tool_selected(chat, profile),
+            "inspect-script" if profile.scripts => {
+                let name = input["name"].as_str().unwrap_or_default().trim();
+                let Ok(facts) = self.review_facts(name) else {
+                    return Outcome::failed("inspect-script", "no saved script with that name".into());
+                };
+                let saved = self.kept_loaded().iter().find(|k| k.name == name);
+                let data = json!({"definition":saved,"revision":facts["revision"],"observedParents":facts["observedParents"]});
+                Outcome::ran("Read saved script", Vec::new(), data.to_string(), data)
+            }
             script::RUN_SCRIPT => self.tool_run_script(chat, profile, call),
-            script::KEEP_SCRIPT if profile.scripts => match self.change_of(chat, script::KEEP_SCRIPT, &input) {
+            name @ (script::KEEP_SCRIPT | "retire-script") if profile.scripts => match self.change_of(chat, name, &input) {
                 Ok(change) => Outcome::Proposed { what: change.what(self), messages: change.ids() },
-                Err(why) => Outcome::failed(script::KEEP_SCRIPT, why),
+                Err(why) => Outcome::failed(name, why),
             },
             name if self.kept_on(name).is_some() => self.tool_run_kept(chat, profile, call),
             name if !reads(name) && tools().iter().any(|t| t.name == name) => match self.change_of(chat, name, &input) {

@@ -22,6 +22,7 @@
 pub mod location;
 #[cfg(not(target_arch = "wasm32"))]
 mod packed;
+pub mod plugins;
 pub mod search;
 #[cfg(not(target_arch = "wasm32"))]
 pub use packed::growth as data_file_growth;
@@ -187,6 +188,10 @@ pub struct Store {
     files: Routed,
     /// Serializes read-modify-write of ops.json between the UI-side pool and account threads.
     changes: Arc<Mutex<()>>,
+    outbox_users: Arc<Mutex<HashMap<String, usize>>>,
+    unfinished_outbox_updates: Arc<Mutex<BTreeSet<(String, u64)>>>,
+    plugin_writes: Arc<Mutex<()>>,
+    plugin_generation: Arc<std::sync::atomic::AtomicU64>,
     /// How many message sources were read ([`Store::reads`]).
     reads: Arc<std::sync::atomic::AtomicU64>,
     /// The accounts whose search index is being written ([`search::Writer`]), and whether the
@@ -228,6 +233,10 @@ impl Store {
             files: Routed::new(&root, files),
             root,
             changes: Arc::default(),
+            outbox_users: Arc::default(),
+            unfinished_outbox_updates: Arc::default(),
+            plugin_writes: Arc::default(),
+            plugin_generation: Arc::default(),
             reads: Arc::default(),
             search_writers: Arc::default(),
             removals: Arc::default(),
@@ -529,7 +538,7 @@ use beside::IN_PLACE;
 use beside::merging;
 pub use beside::{Beside, Found, stamp as file_stamp};
 use bodies::OUTBOX_REFUSED;
-pub use bodies::{CommitTimes, Filing, LongWrite, OutboxItem, Prepared, Timed, Waiting};
+pub use bodies::{CommitTimes, Filing, LongWrite, OutboxItem, OutboxUse, Prepared, Timed, Waiting};
 pub use compacting::Shrunk;
 use files::{Files, Routed};
 use files::{atomic, leases};

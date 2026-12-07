@@ -111,7 +111,7 @@ fn row(s: &Session, st: &UiState, ui: &mut Ui, f: &AttachedFile, acts: &mut Vec<
     } else if resp.clicked() {
         acts.push(Action::PreviewFile(key.clone(), index));
     }
-    resp.context_menu(|ui| {
+    crate::menus::right_click(&resp, |ui| {
         if ui.button(tl!("Preview")).clicked() {
             acts.push(Action::PreviewFile(key.clone(), index));
             ui.close();

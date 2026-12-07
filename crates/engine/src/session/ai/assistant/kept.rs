@@ -34,13 +34,21 @@ const EXPIRE_EVERY: i64 = 3_600;
 /// message it waited for says it never came, and the person sends again to go on.
 fn left_off(chat: Chat) -> Chat {
     let waited = chat.runs.iter().any(|r| r.state == RunState::Waiting);
-    let deciding = chat.runs.iter().any(|r| r.state == RunState::Proposed);
+    let interrupted: HashSet<_> = chat
+        .runs
+        .iter()
+        .filter(|r| r.state == RunState::Waiting && r.part_of.is_none() && r.tool != script::RUN_SCRIPT)
+        .map(|r| r.call.clone())
+        .collect();
     // A script, kept or not, made calls of its own.
     let scripts: HashSet<String> = chat.runs.iter().filter_map(|r| r.part_of.clone()).collect();
-    let runs = chat
+    let runs: Vec<_> = chat
         .runs
         .into_iter()
         .map(|r| match r.state {
+            RunState::Proposed if r.tool == script::MCP && r.part_of.as_ref().is_some_and(|parent| interrupted.contains(parent)) => {
+                ToolRun { state: RunState::Failed, result: NOT_ENDED.into(), ..r }
+            }
             RunState::Waiting => {
                 let result = match r.tool.as_str() {
                     script::RUN_SCRIPT => NOT_ENDED,
@@ -54,7 +62,7 @@ fn left_off(chat: Chat) -> Chat {
             _ => r,
         })
         .collect();
-    let cut = chat.answer_due || (waited && !deciding);
+    let cut = chat.answer_due || (waited && !runs.iter().any(|r| r.state == RunState::Proposed));
     let error = chat.error.or_else(|| cut.then(|| CUT_SHORT.to_string()));
     Chat { runs, error, answer_due: false, ..chat }
 }
@@ -78,18 +86,33 @@ impl Session {
             return;
         }
         let Some(store) = self.store.clone() else { return };
-        let listed = match store.load_doc::<Vec<ChatHead>>(HEADS_DOC) {
+        let mut listed = match store.load_doc::<Vec<ChatHead>>(HEADS_DOC) {
             Ok(heads) => heads,
             Err(e) => {
                 log::warn!("the list of MailCraft's AI chats couldn't be read: {e}");
                 Vec::new()
             }
         };
+        for head in listed.iter_mut().filter(|h| h.waits_on_you.is_none()) {
+            if let Ok(chat) = store.load_doc::<Chat>(&chat_doc(&head.id)) {
+                head.waits_on_you = Some(chat.waits_on_person());
+                head.automation_origin = chat.automation_origin.or(chat.started_by_mail.then_some(super::AutomationOrigin::MailArrival));
+                self.ai.assistant.heads_changed = true;
+            }
+        }
         let unlisted: Vec<ChatHead> = kept_ids(&store)
             .into_iter()
             .filter(|id| !listed.iter().any(|h| h.id == *id))
             .filter_map(|id| match store.load_doc::<Chat>(&chat_doc(&id)) {
-                Ok(c) if !c.turns.is_empty() => Some(ChatHead { id, title: c.title, created: c.created, updated: c.updated }),
+                Ok(c) if !c.turns.is_empty() => Some(ChatHead {
+                    unread: false,
+                    automation_origin: c.automation_origin.or(c.started_by_mail.then_some(super::AutomationOrigin::MailArrival)),
+                    waits_on_you: Some(c.waits_on_person()),
+                    id,
+                    title: c.title,
+                    created: c.created,
+                    updated: c.updated,
+                }),
                 _ => None,
             })
             .collect();
@@ -134,7 +157,15 @@ impl Session {
         let id = format!("c{}", n.saturating_add(1));
         let now = self.clock.now;
         let title = title_of(title);
-        self.ai.assistant.heads.push(ChatHead { id: id.clone(), title: title.clone(), created: now, updated: now });
+        self.ai.assistant.heads.push(ChatHead {
+            unread: false,
+            automation_origin: None,
+            id: id.clone(),
+            title: title.clone(),
+            created: now,
+            updated: now,
+            waits_on_you: Some(false),
+        });
         let chat = Chat { id: id.clone(), title, created: now, updated: now, profile, ..Chat::default() };
         self.ai.assistant.chats.insert(id.clone(), chat);
         self.assistant_changed(&id);
@@ -148,8 +179,11 @@ impl Session {
         if let Some(c) = a.chats.get_mut(id) {
             c.updated = now;
             if let Some(h) = a.heads.iter_mut().find(|h| h.id == id) {
+                h.unread = true;
                 h.updated = now;
                 h.title.clone_from(&c.title);
+                h.waits_on_you = Some(c.waits_on_person());
+                h.automation_origin = c.automation_origin.or(c.started_by_mail.then_some(super::AutomationOrigin::MailArrival));
             }
         }
         a.changed.insert(id.to_string());
@@ -196,6 +230,7 @@ impl Session {
             self.assistant_let_go(q);
         }
         self.scripts_let_go(id);
+        self.close_browser_pane(id);
         if let Some(store) = &self.store {
             // After any copy of it still to be written; and its copy set aside as damaged too
             // (never written later): it holds mail as well.

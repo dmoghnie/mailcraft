@@ -2,13 +2,14 @@
 //! to them, the scripts it keeps, the MCP servers its scripts use, and the record of what went where. Nothing is sent until a model is added and an
 //! account's mail let go to it.
 
+mod browser;
+mod library;
+
 use super::*;
 use crate::dialogs::{AiModelForm, ScriptForm, ServerForm, SkillForm, skill_said};
 use mailcraft_engine::model::{McpTarget, dates};
 use mailcraft_engine::{AiProfile, AiReach, AiTask, AiTest, DigestWhen, KeptScript, McpServer, MeaningProgress, STYLE_MOST, ServerTools, Skill};
 
-/// The newest questions the record shows.
-const RECORD_SHOWN: usize = 20;
 /// The most of a test's answer shown, in characters.
 const ANSWER_SHOWN: usize = 120;
 /// How long chats can be kept, in days (0: until deleted).
@@ -173,7 +174,7 @@ fn keep_chats(t: &Tokens, ui: &mut Ui, days: u32, acts: &mut Vec<Action>) {
         let r = egui::ComboBox::from_id_salt("ai-keep-chats")
             .width(160.0)
             .selected_text(shown(days))
-            .show_ui(ui, |ui| {
+            .show_choices(ui, |ui| {
                 for d in KEEP_CHATS {
                     if ui.selectable_label(d == days, shown(d)).clicked() && d != days {
                         acts.push(Action::Run("ai.keepChats", json!({"days": d})));
@@ -341,11 +342,18 @@ pub(super) fn scripts(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Actio
     );
     let kept = s.ai.assistant.kept_scripts();
     card(ui, t, tl!("Scripts"), Some(about), |ui| {
-        let label = tl!("Allowed HTTPS hosts for scripts (one per line)");
-        setting_by(s, "ai.scriptHosts", ui, t, true, label, None, |ui| {
+        let access = tl!("Allow scripts to use the internet");
+        setting_by(s, "ai.scriptWeb", ui, t, true, access, None, |ui| {
+            let mut on = s.prefs.ai.script_web_enabled;
+            if widgets::switch(ui, t, &mut on, access).changed() {
+                acts.push(Action::Run("ai.scriptWeb", json!({"on": on})));
+            }
+        });
+        let label = tl!("Blocked domains for scripts (one per line)");
+        setting_by(s, "ai.scriptBlockedHosts", ui, t, true, label, None, |ui| {
             ui.vertical(|ui| {
                 let id = egui::Id::unique("script-https-hosts");
-                let saved = s.prefs.ai.script_hosts.join("\n");
+                let saved = s.prefs.ai.script_blocked_hosts.join("\n");
                 // Keep an invalid draft available for correction. Once the engine accepts
                 // an edit, use the canonical spelling and order from the saved settings.
                 let draft = ui.data(|d| d.get_temp::<(String, String)>(id));
@@ -356,16 +364,22 @@ pub(super) fn scripts(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Actio
                     ui.data_mut(|d| d.insert_temp(id, (saved.clone(), text.clone())));
                     if ui.button(tl!("Save")).clicked() {
                         let hosts: Vec<&str> = text.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
-                        acts.push(Action::Run("ai.scriptHosts", json!({"hosts": hosts})));
+                        acts.push(Action::Run("ai.scriptBlockedHosts", json!({"hosts": hosts})));
                     }
                 } else {
                     ui.data_mut(|d| d.remove::<(String, String)>(id));
                 }
             });
         });
-        for k in kept {
-            kept_script(t, ui, false, k, acts);
+        browser::settings(s, t, ui, acts);
+        if !kept.iter().any(|script| script.name == "review_saved_script") {
+            setting(ui, t, false, tl!("Saved script reviewer"), None, |ui| {
+                if ui.button(tl!("Install reviewer")).clicked() {
+                    acts.push(Action::Run("script.installReviewer", json!({})));
+                }
+            });
         }
+        library::list(s, t, ui, kept, acts);
         let more = tl!("Written in Rhai, as MailCraft's AI writes them");
         setting(ui, t, false, tl!("Add a script"), Some(more), |ui| {
             if ui.button(tl!("Add…")).clicked() {
@@ -376,9 +390,36 @@ pub(super) fn scripts(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Actio
 }
 
 /// A kept script: its name and what it does, its buttons, and the switch that turns it on.
-fn kept_script(t: &Tokens, ui: &mut Ui, first: bool, k: &KeptScript, acts: &mut Vec<Action>) {
-    setting(ui, t, first, &k.name, Some(&k.about), |ui| {
-        if button(ui, &k.name, tl!("Delete"), true).clicked() {
+fn kept_script(s: &Session, t: &Tokens, ui: &mut Ui, k: &KeptScript, acts: &mut Vec<Action>) {
+    let usage = match k.last_direct_use {
+        Some(at) => {
+            let when = crate::i18n::date(&mailcraft_engine::model::dates::when_text(at, &s.clock));
+            tf!("Direct calls: {count}. Last called: {when}", count = k.direct_runs, when = when)
+        }
+        None => tl!("No direct calls recorded").to_string(),
+    };
+    let mut detail = format!("{}\n{usage}", k.about);
+    if let Some(at) = k.last_nested_use {
+        let when = crate::i18n::date(&mailcraft_engine::model::dates::when_text(at, &s.clock));
+        detail.push('\n');
+        detail.push_str(&tf!("Calls from scripts: {count}. Last called: {when}", count = k.nested_runs, when = when));
+    }
+    let id = ui.make_persistent_id(("saved-script-details", &k.name));
+    let mut expanded = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or_default();
+    setting(ui, t, false, &k.name, Some(&detail), |ui| {
+        let details = button(ui, &k.name, tl!("Details"), true);
+        ui.ctx().accesskit_node_builder(details.id, |node| node.set_expanded(expanded));
+        if details.clicked() {
+            expanded = !expanded;
+            ui.data_mut(|d| d.insert_temp(id, expanded));
+        }
+        let mut pinned = k.pinned;
+        let pin = ui.checkbox(&mut pinned, tl!("Pin"));
+        ui.ctx().accesskit_node_builder(pin.id, |node| node.set_label(format!("{} {}", tl!("Pin"), k.name)));
+        if pin.changed() {
+            acts.push(Action::Run("script.pin", json!({"name": k.name, "pinned": pinned})));
+        }
+        if !k.pinned && button(ui, &k.name, tl!("Delete"), true).clicked() {
             acts.push(Action::Run("script.delete", json!({"name": k.name})));
         }
         if button(ui, &k.name, tl!("Change…"), true).clicked() {
@@ -389,6 +430,9 @@ fn kept_script(t: &Tokens, ui: &mut Ui, first: bool, k: &KeptScript, acts: &mut 
             acts.push(Action::Run("script.turn", json!({"name": k.name, "on": on})));
         }
     });
+    if expanded && finding(ui).is_none() {
+        library::evidence(ui, k, s.ai.assistant.kept_scripts());
+    }
 }
 
 /// The MCP servers MailCraft's AI may use, once there's a model: each turned on or off,
@@ -489,7 +533,7 @@ fn uses(s: &Session, t: &Tokens, ui: &mut Ui, all: bool, acts: &mut Vec<Action>)
         };
         let shown = chosen.map_or(first, |p| p.name.as_str());
         setting(ui, t, false, label, Some(about), |ui| {
-            egui::ComboBox::from_id_salt(("ai-use", task.code())).width(220.0).selected_text(shown).show_ui(ui, |ui| {
+            egui::ComboBox::from_id_salt(("ai-use", task.code())).width(220.0).selected_text(shown).show_choices(ui, |ui| {
                 if ui.selectable_label(chosen.is_none(), first).clicked() {
                     acts.push(Action::Run("ai.use", json!({"task": task.code(), "profile": ""})));
                 }
@@ -575,12 +619,16 @@ fn draft_replies(s: &Session, ui: &mut Ui, id: &str, allowed: bool, acts: &mut V
 pub(super) fn record(s: &Session, t: &Tokens, ui: &mut Ui) {
     let about = tl!("The newest questions MailCraft's AI asked: when, what for, which model, whose mail and how much. What they said isn't kept");
     card(ui, t, tl!("What was sent"), Some(about), |ui| {
+        // Only the heading belongs in settings search. Activity details are read on the Record page.
+        if finding(ui).is_some() {
+            return;
+        }
         if s.ai.log.is_empty() {
             ui.add_space(4.0);
             ui.label(RichText::new(tl!("Nothing sent yet.")).color(t.faint).small());
             ui.add_space(8.0);
         }
-        for (i, (_, e)) in s.ai.log.iter().rev().take(RECORD_SHOWN).enumerate() {
+        history::show(s, ui, false, |ui, i, e| {
             let when = crate::i18n::date(&dates::list_time(e.at, &s.clock));
             let purpose = match e.purpose.as_str() {
                 "test" => tl!("A test").to_string(),
@@ -599,14 +647,86 @@ pub(super) fn record(s: &Session, t: &Tokens, ui: &mut Ui) {
                 sent = widgets::human_size(usize::try_from(e.sent).unwrap_or(usize::MAX)),
                 received = widgets::human_size(usize::try_from(e.received).unwrap_or(usize::MAX))
             ));
-            let outcome = match e.outcome.as_str() {
-                "waiting" => tl!("Waiting"),
-                "answered" => tl!("Answered"),
-                _ => tl!("Failed"),
-            };
+            let outcome = history::outcome(&e.outcome);
             let about = lines.join("\n");
             setting(ui, t, i == 0, &format!("{when} · {purpose}"), Some(&about), |ui| {
                 ui.label(RichText::new(outcome).color(if e.outcome == "failed" { t.danger } else { t.dim }));
+            });
+        });
+    });
+}
+
+/// Bundles and the permissions the person approves before their tools become available.
+pub(super) fn library(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    card(ui, t, tl!("Library"), None, |ui| {
+        if ui.button(tl!("Import")).clicked() {
+            acts.push(Action::ImportPlugin);
+        }
+        let rows = match s.plugin_library() {
+            Ok(rows) => rows,
+            Err(e) => {
+                ui.colored_label(t.danger, e);
+                return;
+            }
+        };
+        if rows.is_empty() {
+            ui.label(tl!("None yet"));
+        }
+        for row in rows {
+            let Some(id) = row["id"].as_str() else { continue };
+            let rev = row["revision"].as_u64().unwrap_or(1);
+            let on = row["enabled"] == true;
+            ui.push_id(id, |ui| {
+                ui.separator();
+                ui.label(row["name"].as_str().unwrap_or(id));
+                ui.label(format!("{} · {}", row["author"].as_str().unwrap_or_default(), row["version"].as_str().unwrap_or_default()));
+                if let Some(about) = row["about"].as_str().filter(|a| !a.is_empty()) {
+                    ui.label(about);
+                }
+                if let Some(servers) = row["servers"].as_array() {
+                    for server in servers {
+                        if let Some(name) = server["name"].as_str() {
+                            ui.label(name);
+                        }
+                        if let Some(command) = server["command"].as_str() {
+                            ui.monospace(command);
+                            ui.monospace(server["args"].to_string());
+                        }
+                        if let Some(url) = server["url"].as_str() {
+                            ui.monospace(url);
+                        }
+                    }
+                }
+                if row["permissions"]["session_permissions"] == true {
+                    ui.label(tl!("Uses the current account, model and script permissions"));
+                } else {
+                    for (label, key) in [(tl!("Accounts"), "accounts"), ("HTTPS", "https_hosts"), (tl!("Browser"), "browser_hosts")] {
+                        let shown = row["permissions"][key]
+                            .as_array()
+                            .map(|a| a.iter().filter_map(serde_json::Value::as_str).collect::<Vec<_>>().join(", "))
+                            .unwrap_or_default();
+                        ui.label(format!("{} · {}", label, if shown.is_empty() { tl!("None").to_owned() } else { shown }));
+                    }
+                    ui.label(if row["permissions"]["propose_changes"] == true { tl!("May propose changes") } else { tl!("Read only") });
+                }
+                ui.horizontal(|ui| {
+                    ui.label(if on { tl!("On") } else { tl!("Off") });
+                    if ui.button(if on { tl!("Turn off") } else { tl!("Approve and turn on") }).clicked() {
+                        acts.push(Action::Run("plugin.turn", json!({"id":id,"revision":rev,"on":!on})));
+                    }
+                    if ui.button(tl!("Export")).clicked() {
+                        acts.push(Action::ExportPlugin(id.to_owned()));
+                    }
+                    if rev > 1 {
+                        let key = ui.scope_id().with("restore-revision");
+                        let mut wanted = ui.data(|d| d.get_temp::<u64>(key)).unwrap_or(rev - 1).clamp(1, rev - 1);
+                        ui.add(egui::DragValue::new(&mut wanted).range(1..=rev - 1));
+                        ui.data_mut(|d| d.insert_temp(key, wanted));
+                        if ui.button(tl!("Restore revision")).clicked() {
+                            acts.push(Action::Run("plugin.restore", json!({"id":id,"revision":rev,"from":wanted})));
+                        }
+                    }
+                });
             });
         }
     });

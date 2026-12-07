@@ -7,7 +7,7 @@
 
 use mailcraft_mime::ReplyMode;
 use mailcraft_model::{Flag, FolderRole, MessageKey, Op, addr};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::looking::said;
 use super::pim_changes::PimChange;
@@ -54,7 +54,12 @@ pub(super) enum Change {
         change: Box<PimChange>,
     },
     /// A script kept, to run again.
-    Keep(Box<script::KeptScript>),
+    Keep(Box<script::KeptScript>, bool),
+    Retire {
+        name: String,
+        revision: String,
+        parents: Vec<String>,
+    },
 }
 
 impl Change {
@@ -65,7 +70,7 @@ impl Change {
                 keys.iter().map(MessageKey::to_id).collect()
             }
             Change::Write { reply_to, .. } => reply_to.iter().map(MessageKey::to_id).collect(),
-            Change::Pim { .. } | Change::Keep(_) => Vec::new(),
+            Change::Pim { .. } | Change::Keep(..) | Change::Retire { .. } => Vec::new(),
         }
     }
 
@@ -103,8 +108,17 @@ impl Change {
                 let about = if subject.trim().is_empty() { String::new() } else { format!(": {}", subject.trim()) };
                 format!("Write a message{to}{about}")
             }
+            Change::Retire { name, parents, .. } => {
+                if parents.is_empty() {
+                    format!("Retire the script {name} (no recorded callers)")
+                } else {
+                    format!("Retire the script {name} (called by {})", parents.join(", "))
+                }
+            }
             Change::Pim { what, .. } => what.clone(),
-            Change::Keep(k) => format!("Keep the script {}: {}", k.name, k.about.chars().take(80).collect::<String>()),
+            Change::Keep(k, replace) => {
+                format!("{} the script {}: {}", if *replace { "Update" } else { "Keep" }, k.name, k.about.chars().take(80).collect::<String>())
+            }
         }
     }
 }
@@ -157,7 +171,22 @@ impl Session {
                 Ok(Change::Categorize { keys, name: c.name.clone(), keyword: c.keyword.clone(), on: b("on").unwrap_or(true) })
             }
             "write_message" => self.write_of(chat, input),
-            script::KEEP_SCRIPT => self.keep_of(input).map(|k| Change::Keep(Box::new(k))),
+            "retire-script" => {
+                if !self.assistant_profile(chat).map_err(|e| said(&e))?.scripts {
+                    return Err("scripts are turned off for this model".into());
+                }
+                let name = s("name").ok_or("a saved script name is required")?;
+                let facts = self.review_facts(name)?;
+                if facts["pinned"] == true || facts["retired"] == true {
+                    return Err("the script is pinned or already retired".into());
+                }
+                if input["revision"] != facts["revision"] || input["observedParents"] != facts["observedParents"] {
+                    return Err("the definition or its recorded callers changed; inspect the script again".into());
+                }
+                let parents = serde_json::from_value(facts["observedParents"].clone()).map_err(|_| "unknown script callers")?;
+                Ok(Change::Retire { name: name.to_owned(), revision: s("revision").ok_or("missing revision")?.to_owned(), parents })
+            }
+            script::KEEP_SCRIPT => self.keep_of(&chat.id, input).map(|k| Change::Keep(Box::new(k), input["replace"].as_bool() == Some(true))),
             other => self
                 .pim_change_of(chat, other, input)
                 .unwrap_or_else(|| Err(format!("there's no tool `{}`", other.chars().take(64).collect::<String>()))),
@@ -256,11 +285,14 @@ impl Session {
                 Ok(format!("Done: {} {} category {name}.", sel.len(), if on { "put in" } else { "taken out of" }))
             }
             Change::Write { to, cc, subject, body, reply_to, account } => self.write_named(to, cc, subject, body, reply_to, account),
+            Change::Retire { name, revision, .. } => {
+                self.run("script.retire", &json!({"name":name,"revision":revision})).map_err(|e| said(&e))?;
+                Ok(format!("Retired {name}. Its code and history are saved."))
+            }
             Change::Pim { change, .. } => return self.apply_pim(*change),
-            Change::Keep(k) => self
-                .kept_save(*k, None)
-                .map(|k| format!("Kept: {} is a tool of its own now, and a function of every script.", k.name))
-                .map_err(|e| said(&e)),
+            Change::Keep(k, replace) => {
+                self.kept_save(*k, None).map(|k| format!("{}: {}.", if replace { "Updated" } else { "Kept" }, k.name)).map_err(|e| said(&e))
+            }
         };
         done.map(|done| (done, Vec::new()))
     }

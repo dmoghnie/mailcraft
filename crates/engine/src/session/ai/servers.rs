@@ -91,9 +91,81 @@ fn env_ok(name: &str) -> bool {
         && name.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
 }
 
+/// Imported endpoint definitions are validated like a manually added server. Device credentials
+/// and OAuth registrations are local; an archive cannot supply either or select a keychain id.
+pub(in crate::session::ai) fn imported_server(mut item: McpServer, plugin: &str, i: usize) -> Result<McpServer, CmdError> {
+    if !name_ok(&item.name) {
+        return Err(CmdError::Params("invalid MCP server name".into()));
+    }
+    let target = serde_json::to_value(&item.target).map_err(|_| CmdError::Params("invalid MCP target".into()))?;
+    item.target = target_of(&target)?;
+    item.has_key = false;
+    item.id = format!("plugin-{plugin}-{i}");
+    Ok(item)
+}
 impl Session {
+    pub(crate) fn plugin_servers_load(&mut self) -> Result<(), CmdError> {
+        let Some(store) = self.store.as_ref() else { return Ok(()) };
+        let generation = store.plugin_generation();
+        if self.ai.mcp_plugin_generation == Some(generation) {
+            return Ok(());
+        }
+        let k = mailcraft_store::plugins::Resources::Servers;
+        if store.plugin_state(k.id()).map_err(|e| CmdError::Failed(e.to_string()))?.is_none()
+            && self.ai.mcp_plugin_generation.is_none()
+            && !self.prefs.ai.mcp.is_empty()
+        {
+            k.save(store, &self.prefs.ai.mcp).map_err(|e| CmdError::Failed(e.to_string()))?;
+        }
+        let loaded = k.load::<McpServer>(store, Vec::new).map_err(|e| CmdError::Failed(e.to_string()))?.unwrap_or_default();
+        for old in &self.prefs.ai.mcp {
+            if old.on && !loaded.iter().any(|n| n.id == old.id && n.target == old.target && n.on) {
+                self.jobs.push(Job::Mcp { work: McpWork::Close { server: old.id.clone() } });
+            }
+        }
+        self.prefs.ai.mcp = loaded;
+        self.ai.mcp_plugin_generation = Some(store.plugin_generation());
+        Ok(())
+    }
+
+    fn plugin_servers_put(&mut self, items: Vec<McpServer>) -> Result<(), CmdError> {
+        if let Some(store) = &self.store {
+            mailcraft_store::plugins::Resources::Servers.save(store, &items).map_err(|e| CmdError::Failed(e.to_string()))?;
+            self.ai.mcp_plugin_generation = Some(store.plugin_generation());
+        }
+        self.prefs.ai.mcp = items;
+        Ok(())
+    }
+
+    /// Servers advertising browser navigation or page inspection. Other explicitly configured
+    /// MCP routes can use their own tool names.
+    pub fn browser_mcp_servers(&self) -> impl Iterator<Item = &McpServer> {
+        self.prefs.ai.mcp.iter().filter(|server| {
+            server.on
+                && self.ai.mcp_tools.as_ref().and_then(|tools| tools.get(&server.id)).is_some_and(|listing| {
+                    listing
+                        .tools
+                        .iter()
+                        .any(|tool| matches!(tool.name.as_str(), "navigate_page" | "take_snapshot" | "browser_navigate" | "browser_snapshot"))
+                })
+        })
+    }
+
+    /// The last discovery error for a selected tools-only browser.
+    pub fn browser_mcp_error(&self, name: &str) -> Option<&str> {
+        let server = self.prefs.ai.mcp.iter().find(|m| m.name == name && m.on);
+        match server {
+            None => Some("This MCP server is unavailable. Enable it in AI settings or choose another browser."),
+            Some(server) => self.ai.mcp_tools.as_ref()?.get(&server.id)?.error.as_deref(),
+        }
+    }
+
     /// The servers' tools, read from the data folder the first time.
     pub fn mcp_tools(&mut self) -> &BTreeMap<String, ServerTools> {
+        if let Err(e) = self.plugin_servers_load() {
+            self.prefs.ai.mcp.clear();
+            log::warn!("MCP plugin library could not be read: {e}");
+        }
         self.mcp_tools_mut()
     }
 
@@ -203,6 +275,10 @@ impl Session {
         if error.is_some() {
             known.error = error;
         }
+        if signed && let Err(e) = self.plugin_servers_put(self.prefs.ai.mcp.clone()) {
+            self.notice(e.to_string(), true);
+            return;
+        }
         if signed && on {
             self.mcp_list(id);
         }
@@ -218,9 +294,9 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("mcpServer.turn", "Turn an MCP server on or off", WHERE, |s, v| {
             let id = server_id(s, v)?;
             let on = p::bool(v, "on").ok_or_else(|| CmdError::Params("`on` (bool) is required".into()))?;
-            if let Some(m) = s.prefs.ai.mcp.iter_mut().find(|m| m.id == id) {
-                m.on = on;
-            }
+            let mut items=s.prefs.ai.mcp.clone();
+            if let Some(m) = items.iter_mut().find(|m| m.id == id) {m.on=on;}
+            s.plugin_servers_put(items)?;
             if on {
                 s.mcp_list(&id);
             } else {
@@ -252,7 +328,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("mcpServer.remove", "Remove an MCP server and forget its key", WHERE, |s, v| {
             let id = server_id(s, v)?;
             let key = s.prefs.ai.mcp.iter().find(|m| m.id == id).map(McpServer::key_name).unwrap_or_default();
-            s.prefs.ai.mcp.retain(|m| m.id != id);
+            let mut items=s.prefs.ai.mcp.clone();items.retain(|m|m.id!=id);s.plugin_servers_put(items)?;
             s.mcp_tools_mut().remove(&id);
             s.mcp_tools_kept();
             s.ai.key_errors.remove(&key);
@@ -265,7 +341,8 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
 }
 
 /// The id of a server added, from `v`'s `id`.
-fn server_id(s: &Session, v: &Value) -> Result<String, CmdError> {
+fn server_id(s: &mut Session, v: &Value) -> Result<String, CmdError> {
+    s.plugin_servers_load()?;
     let id = p::req_str(v, "id")?;
     s.prefs
         .ai
@@ -278,8 +355,8 @@ fn server_id(s: &Session, v: &Value) -> Result<String, CmdError> {
 
 /// The servers, each with what's known of its tools.
 fn list(s: &mut Session) -> Value {
-    let servers = s.prefs.ai.mcp.clone();
     let tools = s.mcp_tools().clone();
+    let servers = s.prefs.ai.mcp.clone();
     let all: Vec<Value> = servers
         .iter()
         .map(|m| {
@@ -292,6 +369,7 @@ fn list(s: &mut Session) -> Value {
 }
 
 fn save(s: &mut Session, v: &Value) -> CmdResult {
+    s.plugin_servers_load()?;
     let name = text(v, "name")?;
     if !name_ok(&name) {
         return Err(CmdError::Params(format!("a server's name is at most {NAME_MOST} lower-case letters, digits, _ and -, starting with a letter")));
@@ -326,15 +404,17 @@ fn save(s: &mut Session, v: &Value) -> CmdResult {
     };
     let on = p::bool(v, "on").unwrap_or_else(|| old.as_ref().is_some_and(|o| o.on));
     let server = McpServer { id: id.clone(), name, target, on, has_key };
-    match key {
-        Some(k) => s.jobs.push(Job::Ai { work: AiWork::SaveKey { name: server.key_name(), key: (!k.is_empty()).then(|| Secret(k.to_string())) } }),
-        None if moved => s.jobs.push(Job::Ai { work: AiWork::SaveKey { name: server.key_name(), key: None } }),
-        None => {}
-    }
     let local = server.local();
-    match s.prefs.ai.mcp.iter_mut().find(|m| m.id == id) {
+    let mut items = s.prefs.ai.mcp.clone();
+    match items.iter_mut().find(|m| m.id == id) {
         Some(m) => *m = server,
-        None => s.prefs.ai.mcp.push(server),
+        None => items.push(server),
+    }
+    s.plugin_servers_put(items)?;
+    match key {
+        Some(k) => s.jobs.push(Job::Ai { work: AiWork::SaveKey { name: format!("mcp-{id}"), key: (!k.is_empty()).then(|| Secret(k.to_string())) } }),
+        None if moved => s.jobs.push(Job::Ai { work: AiWork::SaveKey { name: format!("mcp-{id}"), key: None } }),
+        None => {}
     }
     // Connected to again with what changed, and its tools listed again.
     s.jobs.push(Job::Mcp { work: McpWork::Close { server: id.clone() } });

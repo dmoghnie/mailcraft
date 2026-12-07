@@ -550,6 +550,9 @@ impl MailApp {
     fn panes(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         let t = self.ui.tokens;
         self.ui.panes.clear();
+        if self.ui.backstage.is_some() || self.session.accounts.is_empty() || self.session.module == Module::Files {
+            self.session.watch_browser_chat(None);
+        }
         if self.ui.backstage.is_some() {
             // Options lists the skills and scripts MailCraft's AI keeps and the MCP servers'
             // tools, read the first time.
@@ -557,6 +560,9 @@ impl MailApp {
                 self.session.assistant_skills();
                 self.session.assistant_scripts();
                 self.session.mcp_tools();
+                if self.ui.backstage.as_ref().is_some_and(|b| matches!(b.page, backstage::Page::Ai(mailcraft_engine::AiSection::Library))) {
+                    self.session.refresh_plugin_library();
+                }
             }
             backstage::show(&self.session, &mut self.ui, ui, acts);
             self.ui.backstage_typing = ui.ctx().text_edit_focused();
@@ -564,6 +570,8 @@ impl MailApp {
             egui::CentralPanel::default().frame(egui::Frame::new().fill(t.bg)).show(ui, |ui| {
                 widgets::welcome(ui, &t, self.session.jmap_only, acts);
             });
+        } else if self.session.prefs.assistant_pane.shown && self.ui.assistant.expanded && self.session.module != Module::Files {
+            assistant::workspace(&mut self.session, &mut self.ui, ui, acts);
         } else {
             let module = self.session.module;
             // Right-to-left languages mirror the window: folders on the right, then the list,
@@ -633,16 +641,26 @@ impl MailApp {
                 acts.push(Action::Run("view.folderPane", json!({"minimized": !expanded})));
             }
             let pane = self.session.prefs.reading_pane;
-            if module == Module::Mail {
-                // Beside the mail, at the window's end, while what's read keeps its room.
-                let least = if pane == ReadingPane::Right { LIST_LEAST + READING_LEAST } else { LIST_LEAST };
+            let reveal_destination = std::mem::take(&mut self.ui.assistant.reveal_destination);
+            if module != Module::Files {
+                let least = match (module, pane) {
+                    (Module::Mail, ReadingPane::Right) => LIST_LEAST + READING_LEAST,
+                    (Module::Mail, _) => LIST_LEAST,
+                    _ => READING_LEAST,
+                };
+                // In a narrow window Ask AI must still open a usable composer.
+                if self.session.prefs.assistant_pane.shown && ui.available_width() < least + f32::from(*mailcraft_engine::ASSISTANT_WIDTH.start()) {
+                    if reveal_destination {
+                        self.run("assistant.pane", json!({"on":false}));
+                    } else {
+                        assistant::workspace(&mut self.session, &mut self.ui, ui, acts);
+                        return;
+                    }
+                }
                 assistant::panel(&mut self.session, &mut self.ui, ui, least, acts);
-                todo_bar::panel(&mut self.session, &mut self.ui, ui, least, acts);
-            } else if matches!(module, Module::Calendar | Module::People | Module::Tasks | Module::Notes) {
-                // MailCraft's AI beside the calendar, the contacts, the tasks and the notes too:
-                // it finds and changes them, and a link in its answer to one goes there, the chat
-                // still in view.
-                assistant::panel(&mut self.session, &mut self.ui, ui, READING_LEAST, acts);
+                if module == Module::Mail {
+                    todo_bar::panel(&mut self.session, &mut self.ui, ui, least, acts);
+                }
             }
             // No line of its own round it: the panels' lines between the panes are one each (with
             // it, each was two, 2 points beside 1).

@@ -4,3 +4,5 @@
 mod backup;
 pub(super) mod dropped;
 mod lists;
+
+mod plugins;
