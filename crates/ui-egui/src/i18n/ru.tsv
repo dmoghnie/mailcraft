@@ -3204,3 +3204,32 @@ count	occurrences	повторений
 	No console messages yet	Сообщений консоли пока нет
 	This browser can't show the page's requests and console	Этот браузер не может показать запросы и консоль страницы
 	Requests and console messages stay on this computer: never sent to a model, logged or saved.	Запросы и сообщения консоли остаются на этом компьютере: они никогда не отправляются модели, не записываются в журнал и не сохраняются.
+	1 step	1 шаг
+	{n} steps	Шагов: {n}
+	Attach	Прикрепить
+	Change it…	Изменить…
+	Change the draft:	Изменить черновик:
+	Changes	Изменения
+	Draft	Черновик
+	Each change waits for your approval	Каждое изменение ждёт вашего одобрения
+	Earlier	Ранее
+	Enter: after its answer · Alt+Enter: at its next step	Enter: после ответа · Alt+Enter: на следующем шаге
+	It reads this before its next step	Он прочтёт это перед следующим шагом
+	It's no longer being written: look in Drafts	Он больше не редактируется: загляните в Черновики
+	Last step: {step}	Последний шаг: {step}
+	Mail it may read	Почта, которую можно читать
+	No skill	Без навыка
+	Nothing waits for you	Ничто не ждёт вас
+	Open draft	Открыть черновик
+	Open the chat	Открыть чат
+	Opened	Открыт
+	Queued: {n}	В очереди: {n}
+	Skill	Навык
+	Steer now	Направить сейчас
+	This chat	Этот чат
+	Waiting for you	Ждёт вас
+	Waiting for you: {n}	Ждёт вас: {n}
+	Worked for {time}	Работал {time}
+	Working for {time}	Работает уже {time}
+	Working on it	Работает над этим
+	Show in full	Показать полностью

@@ -3205,3 +3205,32 @@ count	occurrences	opakovaní
 	No console messages yet	Zatiaľ žiadne správy konzoly
 	This browser can't show the page's requests and console	Tento prehliadač nevie zobraziť požiadavky a konzolu stránky
 	Requests and console messages stay on this computer: never sent to a model, logged or saved.	Požiadavky a správy konzoly zostávajú v tomto počítači: nikdy sa neodosielajú modelu, nezaznamenávajú ani neukladajú.
+	1 step	1 krok
+	{n} steps	Kroky: {n}
+	Attach	Priložiť
+	Change it…	Zmeniť…
+	Change the draft:	Zmeniť koncept:
+	Changes	Zmeny
+	Draft	Koncept
+	Each change waits for your approval	Každá zmena čaká na vaše schválenie
+	Earlier	Staršie
+	Enter: after its answer · Alt+Enter: at its next step	Enter: po odpovedi · Alt+Enter: v ďalšom kroku
+	It reads this before its next step	Prečíta si to pred ďalším krokom
+	It's no longer being written: look in Drafts	Už sa nepíše: pozrite sa do Konceptov
+	Last step: {step}	Posledný krok: {step}
+	Mail it may read	Pošta, ktorú smie čítať
+	No skill	Bez zručnosti
+	Nothing waits for you	Nič na vás nečaká
+	Open draft	Otvoriť koncept
+	Open the chat	Otvoriť konverzáciu
+	Opened	Otvorený
+	Queued: {n}	V poradí: {n}
+	Skill	Zručnosť
+	Steer now	Usmerniť teraz
+	This chat	Táto konverzácia
+	Waiting for you	Čaká na vás
+	Waiting for you: {n}	Čaká na vás: {n}
+	Worked for {time}	Pracoval {time}
+	Working for {time}	Pracuje už {time}
+	Working on it	Pracuje na tom
+	Show in full	Zobraziť celé

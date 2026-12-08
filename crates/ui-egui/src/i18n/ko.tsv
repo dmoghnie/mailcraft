@@ -3190,3 +3190,32 @@ count	occurrences	회
 	No console messages yet	아직 콘솔 메시지가 없습니다
 	This browser can't show the page's requests and console	이 브라우저는 페이지의 요청과 콘솔을 표시할 수 없습니다
 	Requests and console messages stay on this computer: never sent to a model, logged or saved.	요청과 콘솔 메시지는 이 컴퓨터에만 남습니다. 모델로 보내거나 기록하거나 저장하지 않습니다.
+	1 step	1단계
+	{n} steps	{n}단계
+	Attach	첨부
+	Change it…	변경…
+	Change the draft:	초안 변경:
+	Changes	변경 사항
+	Draft	초안
+	Each change waits for your approval	모든 변경은 승인을 기다립니다
+	Earlier	이전
+	Enter: after its answer · Alt+Enter: at its next step	Enter: 답변 후 · Alt+Enter: 다음 단계에서
+	It reads this before its next step	다음 단계 전에 이것을 읽습니다
+	It's no longer being written: look in Drafts	더 이상 작성 중이 아닙니다: 임시 보관함을 확인하세요
+	Last step: {step}	마지막 단계: {step}
+	Mail it may read	읽을 수 있는 메일
+	No skill	스킬 없음
+	Nothing waits for you	기다리는 항목 없음
+	Open draft	초안 열기
+	Open the chat	채팅 열기
+	Opened	열림
+	Queued: {n}	대기열: {n}
+	Skill	스킬
+	Steer now	지금 방향 바꾸기
+	This chat	이 채팅
+	Waiting for you	확인 대기
+	Waiting for you: {n}	확인 대기: {n}
+	Worked for {time}	{time} 동안 작업함
+	Working for {time}	{time}째 작업 중
+	Working on it	작업 중
+	Show in full	전체 보기

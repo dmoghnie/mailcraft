@@ -3195,3 +3195,32 @@ count	occurrences	مرات
 	No console messages yet	لا رسائل في وحدة التحكم بعد
 	This browser can't show the page's requests and console	لا يستطيع هذا المتصفح عرض طلبات الصفحة ووحدة التحكم الخاصة بها
 	Requests and console messages stay on this computer: never sent to a model, logged or saved.	تبقى الطلبات ورسائل وحدة التحكم على هذا الكمبيوتر: لا تُرسل أبدًا إلى نموذج ولا تُسجَّل ولا تُحفظ.
+	1 step	خطوة واحدة
+	{n} steps	عدد الخطوات: {n}
+	Attach	إرفاق
+	Change it…	تغييرها…
+	Change the draft:	غيّر المسودة:
+	Changes	التغييرات
+	Draft	مسودة
+	Each change waits for your approval	كل تغيير ينتظر موافقتك
+	Earlier	سابقة
+	Enter: after its answer · Alt+Enter: at its next step	Enter: بعد إجابته · Alt+Enter: في خطوته التالية
+	It reads this before its next step	سيقرأ هذا قبل خطوته التالية
+	It's no longer being written: look in Drafts	لم تعد قيد الكتابة: ابحث في المسودات
+	Last step: {step}	آخر خطوة: {step}
+	Mail it may read	البريد الذي يمكنه قراءته
+	No skill	بلا مهارة
+	Nothing waits for you	لا شيء ينتظرك
+	Open draft	فتح المسودة
+	Open the chat	فتح المحادثة
+	Opened	فُتحت
+	Queued: {n}	في الانتظار: {n}
+	Skill	مهارة
+	Steer now	وجّه الآن
+	This chat	هذه المحادثة
+	Waiting for you	ينتظرك
+	Waiting for you: {n}	ينتظرك: {n}
+	Worked for {time}	عمل لمدة {time}
+	Working for {time}	يعمل منذ {time}
+	Working on it	يعمل على ذلك
+	Show in full	عرض كاملًا

@@ -3196,3 +3196,32 @@ count	occurrences	次
 	No console messages yet	还没有控制台消息
 	This browser can't show the page's requests and console	此浏览器无法显示页面的请求和控制台
 	Requests and console messages stay on this computer: never sent to a model, logged or saved.	请求和控制台消息只留在这台电脑上：绝不会发送给模型，也不会被记录或保存。
+	1 step	1 步
+	{n} steps	{n} 步
+	Attach	附加
+	Change it…	修改…
+	Change the draft:	修改草稿：
+	Changes	更改
+	Draft	草稿
+	Each change waits for your approval	每项更改都等待你批准
+	Earlier	较早
+	Enter: after its answer · Alt+Enter: at its next step	Enter：回答之后 · Alt+Enter：在下一步
+	It reads this before its next step	它会在下一步之前读到这条
+	It's no longer being written: look in Drafts	已不在撰写中：请到草稿中查找
+	Last step: {step}	上一步：{step}
+	Mail it may read	可读取的邮件
+	No skill	不用技能
+	Nothing waits for you	没有等待你处理的事项
+	Open draft	打开草稿
+	Open the chat	打开对话
+	Opened	已打开
+	Queued: {n}	排队：{n}
+	Skill	技能
+	Steer now	立即引导
+	This chat	此对话
+	Waiting for you	等待你处理
+	Waiting for you: {n}	等待你处理：{n}
+	Worked for {time}	工作了 {time}
+	Working for {time}	已工作 {time}
+	Working on it	正在处理
+	Show in full	完整显示

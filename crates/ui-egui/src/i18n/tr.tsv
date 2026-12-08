@@ -3191,3 +3191,32 @@ count	occurrences	kez
 	No console messages yet	Henüz konsol iletisi yok
 	This browser can't show the page's requests and console	Bu tarayıcı sayfanın isteklerini ve konsolunu gösteremiyor
 	Requests and console messages stay on this computer: never sent to a model, logged or saved.	İstekler ve konsol iletileri bu bilgisayarda kalır: hiçbir zaman bir modele gönderilmez, günlüğe yazılmaz veya kaydedilmez.
+	1 step	1 adım
+	{n} steps	{n} adım
+	Attach	Ekle
+	Change it…	Değiştir…
+	Change the draft:	Taslağı değiştir:
+	Changes	Değişiklikler
+	Draft	Taslak
+	Each change waits for your approval	Her değişiklik onayınızı bekler
+	Earlier	Daha önce
+	Enter: after its answer · Alt+Enter: at its next step	Enter: yanıttan sonra · Alt+Enter: sonraki adımda
+	It reads this before its next step	Bunu sonraki adımından önce okur
+	It's no longer being written: look in Drafts	Artık yazılmıyor: Taslaklar'a bakın
+	Last step: {step}	Son adım: {step}
+	Mail it may read	Okuyabileceği posta
+	No skill	Beceri yok
+	Nothing waits for you	Sizi bekleyen bir şey yok
+	Open draft	Taslağı aç
+	Open the chat	Sohbeti aç
+	Opened	Açıldı
+	Queued: {n}	Sırada: {n}
+	Skill	Beceri
+	Steer now	Şimdi yönlendir
+	This chat	Bu sohbet
+	Waiting for you	Sizi bekliyor
+	Waiting for you: {n}	Sizi bekliyor: {n}
+	Worked for {time}	{time} çalıştı
+	Working for {time}	{time} süredir çalışıyor
+	Working on it	Üzerinde çalışıyor
+	Show in full	Tamamını göster

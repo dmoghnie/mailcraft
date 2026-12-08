@@ -3191,3 +3191,32 @@ count	occurrences	occurrences
 	No console messages yet	Aucun message de console pour l’instant
 	This browser can't show the page's requests and console	Ce navigateur ne peut pas afficher les requêtes ni la console de la page
 	Requests and console messages stay on this computer: never sent to a model, logged or saved.	Les requêtes et les messages de console restent sur cet ordinateur : jamais envoyés à un modèle, journalisés ni enregistrés.
+	1 step	1 étape
+	{n} steps	{n} étapes
+	Attach	Joindre
+	Change it…	Le modifier…
+	Change the draft:	Modifier le brouillon :
+	Changes	Modifications
+	Draft	Brouillon
+	Each change waits for your approval	Chaque modification attend votre approbation
+	Earlier	Plus tôt
+	Enter: after its answer · Alt+Enter: at its next step	Entrée : après sa réponse · Alt+Entrée : à son étape suivante
+	It reads this before its next step	Il le lira avant son étape suivante
+	It's no longer being written: look in Drafts	Il n’est plus en cours de rédaction : regardez dans Brouillons
+	Last step: {step}	Dernière étape : {step}
+	Mail it may read	Courrier qu’il peut lire
+	No skill	Aucune compétence
+	Nothing waits for you	Rien ne vous attend
+	Open draft	Ouvrir le brouillon
+	Open the chat	Ouvrir la discussion
+	Opened	Ouvert
+	Queued: {n}	En attente : {n}
+	Skill	Compétence
+	Steer now	Réorienter maintenant
+	This chat	Cette discussion
+	Waiting for you	En attente de vous
+	Waiting for you: {n}	En attente de vous : {n}
+	Worked for {time}	A travaillé pendant {time}
+	Working for {time}	Travaille depuis {time}
+	Working on it	Travail en cours
+	Show in full	Afficher en entier

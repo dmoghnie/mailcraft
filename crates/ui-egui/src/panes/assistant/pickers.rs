@@ -1,11 +1,17 @@
-//! The model a chat asks and the browser it uses, each picked from those set up, and why none
-//! may be asked.
+//! The model a chat asks and the browser it uses, each a chip of the box picked from those set
+//! up, and what they need said above the chat: why no model may be asked, a Chrome tab to pair.
 
 use super::*;
 
-/// The model the chat asks, picked from those set up, and where it is; or why none may be asked.
-pub(super) fn model(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>, acts: &mut Vec<Action>) {
-    let t = st.tokens;
+/// Where the model chat `chat` asks is (none: a new chat's, as picked for it), when one may be.
+pub(super) fn model_at(s: &Session, a: &AssistantUi, chat: Option<&Chat>) -> Option<String> {
+    let mut new = Chat::default();
+    new.profile.clone_from(&a.profile);
+    s.assistant_model(chat.unwrap_or(&new)).ok().map(|p| where_it_is(&p))
+}
+
+/// The model the chat asks, as a chip of the box, picked from those set up.
+pub(super) fn model_chip(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>, acts: &mut Vec<Action>) {
     let mut new = Chat::default();
     new.profile.clone_from(&st.assistant.profile);
     let asked = s.assistant_model(chat.unwrap_or(&new));
@@ -14,113 +20,131 @@ pub(super) fn model(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&Ch
         .as_ref()
         .map(|p| p.name.clone())
         .unwrap_or_else(|_| named.as_deref().and_then(|id| s.prefs.ai.profile(id)).map_or_else(|| tl!("No model").to_string(), |p| p.name.clone()));
-    ui.horizontal(|ui| {
-        let picked = egui::ComboBox::from_id_salt("assistant-model").selected_text(current).show_choices(ui, |ui| pick_model(s, ui, &named));
-        widgets::named(ui, &picked.response, tl!("Model"), true, None);
-        if let Some(Some(id)) = picked.inner {
-            match chat {
-                Some(c) => acts.push(Action::Run("assistant.model", json!({"chat": c.id, "profile": id}))),
-                None => st.assistant.profile = Some(id).filter(|id| !id.is_empty()),
-            }
-        }
-        // Cut short to fit, whole on hover: a long model's name (Ollama's `owner/Name:tag`)
-        // stretched the pane past its width.
-        if let Ok(p) = &asked {
-            ui.add(egui::Label::new(RichText::new(where_it_is(p)).small().color(t.faint)).truncate());
-        }
-    });
-    let alternate = chat.map_or(st.assistant.new_chat_alternate_browser, |c| c.alternate_browser);
-    if s.prefs.ai.script_browser_on {
-        let mut routes = vec![(s.prefs.ai.browser_endpoint().to_string(), false)];
-        if let Some(other) = s.prefs.ai.alternate_browser() {
-            routes.push((other.to_string(), true));
-        }
-        if routes[0].0.starts_with("mcp:") {
-            for native in ["cef", "agent-browser"] {
-                if !routes.iter().any(|(r, _)| r == native) {
-                    routes.push((native.into(), true));
-                }
-            }
-        }
-        if cfg!(target_os = "macos") && !routes.iter().any(|(r, _)| r == "chrome-tab") {
-            routes.push(("chrome-tab".into(), true));
-        }
-        for server in s.browser_mcp_servers() {
-            let route = format!("mcp:{}", server.name);
-            if !routes.iter().any(|(r, _)| r == &route) {
-                routes.push((route, true));
-            }
-        }
-        let pinned = chat
-            .and_then(|c| c.browser_override.as_ref().map(ToString::to_string))
-            .or_else(|| if chat.is_none() { st.assistant.new_browser_route.clone() } else { None });
-        let selected = pinned.or_else(|| s.prefs.ai.chat_browser_endpoint(alternate).map(|r| r.to_string())).unwrap_or_default();
-        let label = |route: &str| match route.strip_prefix("mcp:") {
-            Some(name) => tf!("MCP tools · {name}", name = name),
-            None if route == "chrome-tab" => tl!("Chrome tab").to_string(),
-            None if route == "cef" => "CEF".to_string(),
-            None => route.to_owned(),
-        };
-        ui.horizontal(|ui| {
-            ui.label(tl!("Browser for this chat"));
-            let route_label = |route: &str, follows_default: bool| {
-                if follows_default { format!("{} · {}", tl!("Default browser"), label(route)) } else { label(route) }
-            };
-            let title = route_label(&selected, !alternate);
-            let picker = egui::ComboBox::from_id_salt("assistant-browser-picker").selected_text(&title).show_choices(ui, |ui| {
-                for (route, override_default) in &routes {
-                    let chosen = route == &selected && *override_default == alternate;
-                    if ui.selectable_label(chosen, route_label(route, !override_default)).clicked() && !chosen {
-                        if let Some(chat) = chat {
-                            let params = if *override_default {
-                                json!({"chat":chat.id,"browserRoute":route})
-                            } else {
-                                json!({"chat":chat.id,"alternate":false})
-                            };
-                            acts.push(Action::Run("assistant.browser", params));
-                        } else {
-                            st.assistant.new_chat_alternate_browser = *override_default;
-                            st.assistant.new_browser_route = override_default.then(|| route.clone());
-                        }
-                    }
-                }
-            });
-            // Named by its label, its choice its value, as the other drop-downs are.
-            let response = picker.response.accessible_name(tl!("Browser for this chat"));
-            ui.ctx().accesskit_node_builder(response.id, |node| node.set_value(title.clone()));
-        });
-        if selected == "chrome-tab"
-            && let Some(chat) = chat
-        {
-            match s.chrome_tab(&chat.id) {
-                Some(origin) => {
-                    if let Some(origin) = origin {
-                        ui.label(origin);
-                    } else {
-                        ui.spinner();
-                    }
-                    if ui.button(tl!("Disconnect tab")).clicked() {
-                        acts.push(Action::DisconnectChromeTab(chat.id.clone()));
-                    }
-                }
-                None => {
-                    let code = &mut st.assistant.chrome_code;
-                    ui.label(tl!("Pairing code from the MailCraft extension"));
-                    let edit = ui.add(widgets::line_edit(code).password(true).char_limit(65));
-                    ui.ctx().accesskit_node_builder(edit.id, |n| n.set_label(tl!("Pairing code from the MailCraft extension")));
-                    if ui.add_enabled(!code.is_empty(), egui::Button::new(tl!("Connect"))).clicked() {
-                        acts.push(Action::ConnectChromeTab(chat.id.clone(), mailcraft_engine::model::job::Secret(std::mem::take(code))));
-                    }
-                }
-            }
-        }
-        if let Some(name) = selected.strip_prefix("mcp:")
-            && let Some(error) = s.browser_mcp_error(name)
-        {
-            ui.label(error);
+    let picked = egui::ComboBox::from_id_salt("assistant-model").selected_text(current).show_choices(ui, |ui| pick_model(s, ui, &named));
+    widgets::named(ui, &picked.response, tl!("Model"), true, None);
+    if let Some(Some(id)) = picked.inner {
+        match chat {
+            Some(c) => acts.push(Action::Run("assistant.model", json!({"chat": c.id, "profile": id}))),
+            None => st.assistant.profile = Some(id).filter(|id| !id.is_empty()),
         }
     }
-    if let Err(e) = asked {
+}
+
+/// The browsers a chat may use: the default, then the others, each with whether it's picked
+/// over the default.
+fn routes(s: &Session) -> Vec<(String, bool)> {
+    let mut routes = vec![(s.prefs.ai.browser_endpoint().to_string(), false)];
+    if let Some(other) = s.prefs.ai.alternate_browser() {
+        routes.push((other.to_string(), true));
+    }
+    if routes.first().is_some_and(|(r, _)| r.starts_with("mcp:")) {
+        for native in ["cef", "agent-browser"] {
+            if !routes.iter().any(|(r, _)| r == native) {
+                routes.push((native.into(), true));
+            }
+        }
+    }
+    if cfg!(target_os = "macos") && !routes.iter().any(|(r, _)| r == "chrome-tab") {
+        routes.push(("chrome-tab".into(), true));
+    }
+    for server in s.browser_mcp_servers() {
+        let route = format!("mcp:{}", server.name);
+        if !routes.iter().any(|(r, _)| r == &route) {
+            routes.push((route, true));
+        }
+    }
+    routes
+}
+
+/// The browser chat `chat` uses (none: a new one, as picked for it), while scripts may browse.
+pub(super) fn chat_route(s: &Session, a: &AssistantUi, chat: Option<&Chat>) -> Option<String> {
+    if !s.prefs.ai.script_browser_on {
+        return None;
+    }
+    let alternate = chat.map_or(a.new_chat_alternate_browser, |c| c.alternate_browser);
+    let pinned = chat
+        .and_then(|c| c.browser_override.as_ref().map(ToString::to_string))
+        .or_else(|| if chat.is_none() { a.new_browser_route.clone() } else { None });
+    Some(pinned.or_else(|| s.prefs.ai.chat_browser_endpoint(alternate).map(|r| r.to_string())).unwrap_or_default())
+}
+
+/// A browser as the window names it.
+pub(super) fn route_label(route: &str) -> String {
+    match route.strip_prefix("mcp:") {
+        Some(name) => tf!("MCP tools · {name}", name = name),
+        None if route == "chrome-tab" => tl!("Chrome tab").to_string(),
+        None if route == "cef" => "CEF".to_string(),
+        None => route.to_owned(),
+    }
+}
+
+/// The browser the chat uses, as a chip of the box, while scripts may browse: picked from those
+/// set up, named for a screen reader by what it's for, its choice its value.
+pub(super) fn browser_chip(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>, acts: &mut Vec<Action>) {
+    let Some(selected) = chat_route(s, &st.assistant, chat) else { return };
+    let alternate = chat.map_or(st.assistant.new_chat_alternate_browser, |c| c.alternate_browser);
+    let routes = routes(s);
+    let shown = |route: &str, follows_default: bool| {
+        if follows_default { format!("{} · {}", tl!("Default browser"), route_label(route)) } else { route_label(route) }
+    };
+    let title = shown(&selected, !alternate);
+    let picker = egui::ComboBox::from_id_salt("assistant-browser-picker").selected_text(&title).show_choices(ui, |ui| {
+        for (route, override_default) in &routes {
+            let chosen = route == &selected && *override_default == alternate;
+            if ui.selectable_label(chosen, shown(route, !override_default)).clicked() && !chosen {
+                if let Some(chat) = chat {
+                    let params =
+                        if *override_default { json!({"chat":chat.id,"browserRoute":route}) } else { json!({"chat":chat.id,"alternate":false}) };
+                    acts.push(Action::Run("assistant.browser", params));
+                } else {
+                    st.assistant.new_chat_alternate_browser = *override_default;
+                    st.assistant.new_browser_route = override_default.then(|| route.clone());
+                }
+            }
+        }
+    });
+    let response = picker.response.accessible_name(tl!("Browser for this chat")).on_hover_text(tl!("Browser for this chat"));
+    ui.ctx().accesskit_node_builder(response.id, |node| node.set_value(title.clone()));
+}
+
+/// What the chat's model and browser need said above it: a Chrome tab to pair, or the one
+/// paired; an MCP browser's trouble; why no model may be asked.
+pub(super) fn notices(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>, acts: &mut Vec<Action>) {
+    let t = st.tokens;
+    let selected = chat_route(s, &st.assistant, chat).unwrap_or_default();
+    if selected == "chrome-tab"
+        && let Some(chat) = chat
+    {
+        ui.horizontal_wrapped(|ui| match s.chrome_tab(&chat.id) {
+            Some(origin) => {
+                if let Some(origin) = origin {
+                    ui.label(origin);
+                } else {
+                    ui.spinner();
+                }
+                if ui.button(tl!("Disconnect tab")).clicked() {
+                    acts.push(Action::DisconnectChromeTab(chat.id.clone()));
+                }
+            }
+            None => {
+                let code = &mut st.assistant.chrome_code;
+                ui.label(tl!("Pairing code from the MailCraft extension"));
+                let edit = ui.add(widgets::line_edit(code).password(true).char_limit(65));
+                ui.ctx().accesskit_node_builder(edit.id, |n| n.set_label(tl!("Pairing code from the MailCraft extension")));
+                if ui.add_enabled(!code.is_empty(), egui::Button::new(tl!("Connect"))).clicked() {
+                    acts.push(Action::ConnectChromeTab(chat.id.clone(), mailcraft_engine::model::job::Secret(std::mem::take(code))));
+                }
+            }
+        });
+    }
+    if let Some(name) = selected.strip_prefix("mcp:")
+        && let Some(error) = s.browser_mcp_error(name)
+    {
+        ui.label(error);
+    }
+    let mut new = Chat::default();
+    new.profile.clone_from(&st.assistant.profile);
+    if let Err(e) = s.assistant_model(chat.unwrap_or(&new)) {
         ui.horizontal_wrapped(|ui| {
             let (r, _) = ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover());
             icons::paint(ui.painter(), r, Icon::Warning, t.warn);

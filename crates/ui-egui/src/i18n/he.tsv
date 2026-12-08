@@ -3186,3 +3186,32 @@ count	occurrences	פעמים
 	No console messages yet	עדיין אין הודעות מסוף
 	This browser can't show the page's requests and console	הדפדפן הזה לא יכול להציג את הבקשות והמסוף של הדף
 	Requests and console messages stay on this computer: never sent to a model, logged or saved.	הבקשות והודעות המסוף נשארות במחשב הזה: הן אף פעם לא נשלחות למודל, לא נרשמות ביומן ולא נשמרות.
+	1 step	שלב אחד
+	{n} steps	{n} שלבים
+	Attach	צרף
+	Change it…	שנה…
+	Change the draft:	שנה את הטיוטה:
+	Changes	שינויים
+	Draft	טיוטה
+	Each change waits for your approval	כל שינוי ממתין לאישורך
+	Earlier	קודמות
+	Enter: after its answer · Alt+Enter: at its next step	Enter: אחרי התשובה · Alt+Enter: בצעד הבא
+	It reads this before its next step	הוא יקרא זאת לפני הצעד הבא
+	It's no longer being written: look in Drafts	כבר לא בכתיבה: חפש בטיוטות
+	Last step: {step}	הצעד האחרון: {step}
+	Mail it may read	דואר שמותר לו לקרוא
+	No skill	ללא מיומנות
+	Nothing waits for you	שום דבר לא ממתין לך
+	Open draft	פתח טיוטה
+	Open the chat	פתח את השיחה
+	Opened	נפתחה
+	Queued: {n}	בתור: {n}
+	Skill	מיומנות
+	Steer now	כוון עכשיו
+	This chat	השיחה הזו
+	Waiting for you	ממתין לך
+	Waiting for you: {n}	ממתין לך: {n}
+	Worked for {time}	עבד במשך {time}
+	Working for {time}	עובד כבר {time}
+	Working on it	עובד על זה
+	Show in full	הצג במלואו

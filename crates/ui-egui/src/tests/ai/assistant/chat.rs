@@ -1,0 +1,320 @@
+//! The chat as fork issue 141 shapes it: conversations grouped by how they stand, each reply's
+//! work trail, a message it wrote as a draft card, the box's status line and chips, and what
+//! waits for the person in a banner (the pane) or a rail (the assistant expanded).
+use super::*;
+use crate::AgentAnswer;
+
+/// The nodes a screen reader is told of in this frame.
+pub(super) fn nodes(ctx: &egui::Context, a: &mut MailApp) -> Vec<Named> {
+    named(ctx, a, windows::layout::SIZE.with(std::cell::Cell::get))
+}
+
+/// The last reply's work trail unfolded (folded once it answered): its steps' cards in view.
+pub(super) fn open_trail(ctx: &egui::Context, a: &mut MailApp) {
+    let all = nodes(ctx, a);
+    let trail = all.iter().filter(|n| n.name().is_some_and(|l| l.starts_with("Worked for "))).filter_map(Named::centre).next_back();
+    let at = trail.unwrap_or_else(|| panic!("no trail: {:?}", all.iter().filter_map(Named::name).collect::<Vec<_>>()));
+    click(ctx, a, at);
+    // Unfolded once it's done opening.
+    for _ in 0..20 {
+        frame(ctx, a, vec![]);
+    }
+}
+
+/// The topmost control named `label`, clicked (the rail's, above the agents' asking window).
+pub(super) fn click_top(ctx: &egui::Context, a: &mut MailApp, label: &str) {
+    let all = nodes(ctx, a);
+    let at = all.iter().filter(|n| n.name() == Some(label) && !n.disabled).filter_map(Named::centre).min_by(|x, y| x.y.total_cmp(&y.y));
+    let at = at.unwrap_or_else(|| panic!("no {label}: {:?}", all.iter().filter_map(Named::name).collect::<Vec<_>>()));
+    click(ctx, a, at);
+}
+
+/// Conversations are grouped as they stand: one waiting on the person says what it asks, one
+/// running what it did last, and a failed one says why, in red.
+#[test]
+fn conversations_are_grouped_by_how_they_stand() {
+    let (mut a, ctx) = ready("assistant-141-groups");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "Plan the review"}));
+    let waiting = a.ui.assistant.chat.clone().unwrap();
+    answers(&mut a, &waiting, "", &[("add_task", json!({"title": "Review the agenda"}))]);
+    a.run("assistant.send", json!({"text": "Find Zoe's mail"}));
+    let running = a.ui.assistant.chat.clone().unwrap();
+    answers(&mut a, &running, "", &[("find_messages", json!({"query": "from:zoe"}))]);
+    a.run("assistant.send", json!({"text": "Sort the old mail"}));
+    let failed = a.ui.assistant.chat.clone().unwrap();
+    let id = a.session.ai.assistant.asking(&failed).unwrap();
+    a.session.apply(MailEvent::Ai { done: AiDone::Answered { id, answer: None, error: Some("Model unavailable".into()) } });
+    a.act(crate::Action::OpenChat(waiting.clone()));
+    click_named(&ctx, &mut a, "Conversations");
+    let t = texts(&ctx, &mut a);
+    for line in ["Needs you", "Running", "Earlier", "Last step: Searched the mail", "Model unavailable"] {
+        assert!(has(&t, line), "{line}: {t:?}");
+    }
+    let asks = a.session.ai.assistant.chat(&waiting).unwrap().runs[0].what.clone();
+    assert!(has(&t, &asks), "what it asks, {asks}: {t:?}");
+    // In this order: what needs the person first.
+    let at = |line: &str| t.iter().position(|x| x.contains(line)).unwrap_or_else(|| panic!("{line}: {t:?}"));
+    let row = "Plan the review · Needs your approval";
+    assert!(at("Needs you") < at(row) && at(row) < at("Running") && at("Running") < at("Earlier"), "{t:?}");
+    assert_eq!(painted(&ctx, &mut a, "Model unavailable"), Some(a.ui.tokens.danger), "a failure is red");
+    // Each row is a button, said with what it waits on.
+    let rows = nodes(&ctx, &mut a);
+    assert!(rows.iter().any(|n| n.role == egui::accesskit::Role::Heading && n.name() == Some("Needs you")));
+    click_named(&ctx, &mut a, "Find Zoe's mail · Still going");
+    assert_eq!(a.ui.assistant.chat.as_ref(), Some(&running));
+}
+
+/// A reply's steps are listed under its trail, open while it works and folded once it has
+/// answered; the trail says how long it worked, its steps and its model, and unfolds on demand.
+#[test]
+fn a_replys_steps_fold_into_its_trail_once_it_answers() {
+    let (mut a, ctx) = ready("assistant-141-trail");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "What did Zoe send?"}));
+    let chat = a.ui.assistant.chat.clone().unwrap();
+    answers(&mut a, &chat, "", &[("find_messages", json!({"query": "from:zoe"})), ("list_folders", json!({}))]);
+    let t = texts(&ctx, &mut a);
+    assert!(t.iter().any(|x| x.starts_with("Working for ") && x.ends_with("2 steps · Local")), "{t:?}");
+    assert!(has(&t, "Searched the mail") && has(&t, "Looked at the folders"), "open while it works: {t:?}");
+    answers(&mut a, &chat, "The revised frames.", &[]);
+    frame(&ctx, &mut a, vec![]);
+    for _ in 0..20 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let t = texts(&ctx, &mut a);
+    assert!(t.iter().any(|x| x.starts_with("Worked for ") && x.ends_with("2 steps · Local")), "{t:?}");
+    assert!(has(&t, "The revised frames.") && !has(&t, "Searched the mail"), "folded once answered: {t:?}");
+    // A screen reader reaches it as a control that unfolds.
+    let trail = nodes(&ctx, &mut a).into_iter().find(|n| n.name().is_some_and(|l| l.starts_with("Worked for "))).expect("the trail");
+    click(&ctx, &mut a, trail.centre().unwrap());
+    for _ in 0..20 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert!(has(&texts(&ctx, &mut a), "Searched the mail"), "unfolded");
+}
+
+/// The trail of a reply that searched, then stopped before it said anything: it worked, and
+/// folds, though its last turn called a tool (Stop answers that call out of sight).
+#[test]
+fn a_trail_stopped_after_a_step_has_worked_and_folds() {
+    let (mut a, ctx) = ready("assistant-141-trail-stopped");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "What did Zoe send?"}));
+    let chat = a.ui.assistant.chat.clone().unwrap();
+    answers(&mut a, &chat, "", &[("find_messages", json!({"query": "from:zoe"}))]);
+    let t = texts(&ctx, &mut a);
+    assert!(t.iter().any(|x| x.starts_with("Working for ") && x.ends_with("1 step · Local")), "{t:?}");
+    a.run("assistant.stop", json!({"chat": chat}));
+    assert!(!a.session.assistant_busy(&chat), "stopped");
+    settled_trail(&ctx, &mut a, "1 step · Local");
+}
+
+/// The trail of a reply that searched, then proposed a change in its next turn: it waits on the
+/// person, not working, so it says it worked and folds; the change stays out of the fold.
+#[test]
+fn a_trail_waiting_on_a_later_proposal_has_worked_and_folds() {
+    let (mut a, ctx) = ready("assistant-141-trail-proposed");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "Plan the review"}));
+    let chat = a.ui.assistant.chat.clone().unwrap();
+    answers(&mut a, &chat, "", &[("find_messages", json!({"query": "from:zoe"}))]);
+    assert!(has(&texts(&ctx, &mut a), "Working for "), "open while it works");
+    answers(&mut a, &chat, "", &[("add_task", json!({"title": "Review the agenda"}))]);
+    assert_waits(&a, &chat);
+    let t = settled_trail(&ctx, &mut a, "1 step · Local");
+    assert!(has(&t, "Approve"), "the change to decide, out of the fold: {t:?}");
+}
+
+/// The last trail, a while later: it says it worked (`ends`), not that it's working, and its
+/// steps are folded away. What's drawn then.
+fn settled_trail(ctx: &egui::Context, a: &mut MailApp, ends: &str) -> Vec<String> {
+    for _ in 0..20 {
+        frame(ctx, a, vec![]);
+    }
+    let t = texts(ctx, a);
+    assert!(t.iter().any(|x| x.starts_with("Worked for ") && x.ends_with(ends)), "{t:?}");
+    assert!(!has(&t, "Working for ") && !has(&t, "Searched the mail"), "folded: {t:?}");
+    t
+}
+
+/// A message the model writes is a draft card: who it's to and copied to, its subject and
+/// text. Change it… asks in the box, after what was typed there; Open draft opens it to be
+/// checked (the assistant docked to show it), and once open brings it back.
+#[test]
+fn a_message_it_writes_is_a_draft_card_that_opens() {
+    let (mut a, ctx) = ready("assistant-141-draft");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "Thank Zoe"}));
+    let chat = a.ui.assistant.chat.clone().unwrap();
+    let write = json!({"to": "zoe@sample.mailcraft", "cc": "ana@sample.mailcraft", "subject": "Frames", "body": "Hi Zoe, thanks for the frames."});
+    answers(&mut a, &chat, "Here is a draft.", &[("write_message", write)]);
+    let t = texts(&ctx, &mut a);
+    for line in [
+        "Draft",
+        "To: zoe@sample.mailcraft",
+        "Cc: ana@sample.mailcraft",
+        "Frames",
+        "Hi Zoe, thanks for the frames.",
+        "Open draft",
+        "Change it…",
+        "Decline",
+    ] {
+        assert!(has(&t, line), "{line}: {t:?}");
+    }
+    // What the person had typed stays, after the ask.
+    a.ui.assistant.draft = "Make it shorter".into();
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Change it…");
+    assert_eq!(a.ui.assistant.draft, "Change the draft: Make it shorter");
+    click_named(&ctx, &mut a, "Change it…");
+    assert_eq!(a.ui.assistant.draft, "Change the draft: Make it shorter", "asked once");
+    a.ui.assistant.draft.clear();
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Change it…");
+    assert_eq!(a.ui.assistant.draft, "Change the draft: ");
+    a.ui.assistant.draft.clear();
+    a.ui.assistant.expanded = true;
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Open draft");
+    let opened = a.session.compose.as_ref().map(|c| (c.id, c.subject.clone())).expect("opened to be checked");
+    assert_eq!(opened.1, "Frames");
+    assert!(!a.ui.assistant.expanded, "docked, the message in view");
+    assert!(has(&texts(&ctx, &mut a), "Opened"));
+    // Another written meanwhile: Open draft brings this one back.
+    a.run("mail.new", json!({}));
+    assert_ne!(a.session.compose.as_ref().map(|c| c.id), Some(opened.0));
+    click_named(&ctx, &mut a, "Open draft");
+    assert_eq!(a.session.compose.as_ref().map(|c| c.id), Some(opened.0));
+}
+
+/// While it works the box says so, with Steer now and Stop; its main button queues. Its chips
+/// attach, pick the model and the skill a new chat goes by.
+#[test]
+fn the_box_says_its_working_and_queues_steers_and_stops() {
+    let (mut a, ctx) = ready("assistant-141-box");
+    a.run("assistant.pane", json!({"on": true}));
+    frame(&ctx, &mut a, vec![]);
+    let chips = nodes(&ctx, &mut a);
+    for name in ["Add the selected messages", "Model", "Skill"] {
+        assert!(chips.iter().any(|n| n.name() == Some(name)), "{name}");
+    }
+    click_named(&ctx, &mut a, "Skill");
+    // The list's item, under the pane's own suggestion of the same skill.
+    let all = nodes(&ctx, &mut a);
+    let item = all.iter().filter(|n| n.name() == Some("Catch up")).filter_map(Named::centre).max_by(|x, y| x.y.total_cmp(&y.y));
+    click(&ctx, &mut a, item.expect("the skill listed"));
+    a.ui.assistant.draft = "What's new?".into();
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Send");
+    let chat = a.ui.assistant.chat.clone().unwrap();
+    assert_eq!(a.session.ai.assistant.chat(&chat).unwrap().skill.as_deref(), Some("Catch up"), "begun with the skill picked");
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Working on it") && has(&t, "Stop"), "{t:?}");
+    let buttons = nodes(&ctx, &mut a);
+    assert!(buttons.iter().any(|n| n.name() == Some("Queue")) && !buttons.iter().any(|n| n.name() == Some("Send")), "Send reads Queue");
+    assert!(buttons.iter().any(|n| n.name() == Some("Steer now") && n.disabled), "nothing to steer with yet");
+    a.ui.assistant.draft = "Only from Zoe".into();
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Queue");
+    assert!(has(&texts(&ctx, &mut a), "Working on it · Queued: 1"));
+    // Steer now, the box empty: what's queued goes in at its next step.
+    click_named(&ctx, &mut a, "Steer now");
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.session.ai.assistant.chat(&chat).unwrap().pending.iter().all(|p| !p.queued));
+    assert!(has(&texts(&ctx, &mut a), "At its next step"));
+    // Alt+Enter steers what's typed.
+    a.ui.assistant.draft = "And from Ana".into();
+    a.ui.assistant.focus = true;
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![key(egui::Key::Enter, egui::Modifiers::ALT)]);
+    assert_eq!(a.session.ai.assistant.chat(&chat).unwrap().pending.len(), 2);
+    // The box grew by a row: the pane's bottom settles to it in a frame.
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Stop");
+    assert!(a.session.ai.assistant.asking(&chat).is_none(), "stopped");
+}
+
+/// Every chat's changes and every agent's command waiting are listed: in a banner over the
+/// narrow pane (the chat shown left out: its cards are in view), and in the expanded
+/// assistant's rail with the chat's model, mail, browser and changes. Allow, Always allow and
+/// Deny answer as the cards and the asking window do. Light, dark and German; narrow and wide.
+#[test]
+fn what_waits_is_in_a_banner_and_in_the_expanded_rail() {
+    let (mut a, ctx) = ready("assistant-141-waiting");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "Plan the review"}));
+    let first = a.ui.assistant.chat.clone().unwrap();
+    answers(&mut a, &first, "", &[("add_task", json!({"title": "Review the agenda"}))]);
+    assert_waits(&a, &first);
+    a.run("assistant.send", json!({"text": "Read the agenda"}));
+    // The narrow pane: a banner.
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Waiting for you: 1") && has(&t, "Plan the review"), "{t:?}");
+    assert!(!has(&t, "Approve"), "the other chat's card isn't shown: {t:?}");
+    click_named(&ctx, &mut a, "Allow");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.session.tasks("Review the agenda").len(), 1, "allowed: made");
+    assert!(!has(&texts(&ctx, &mut a), "Waiting for you"), "nothing waits: no banner");
+    // An agent asks: in the rail of the expanded assistant, with Always allow.
+    a.run("options.agents", json!({"on": true}));
+    a.run("options.agentsRun", json!({"on": true}));
+    let AgentAnswer::Asking(_) = a.agent_request("engine.execute", &json!({"command": "view.calendar"})) else { panic!("asked") };
+    a.ui.assistant.expanded = true;
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let t = texts(&ctx, &mut a);
+    for line in ["Waiting for you", "An AI agent asks", "This chat", "Model", "Local · small at localhost:11434", "Mail it may read", "Changes"] {
+        assert!(has(&t, line), "{line}: {t:?}");
+    }
+    assert!(has(&t, "Each change waits for your approval"), "{t:?}");
+    let rail = layout_findings(&ctx, &mut a);
+    assert!(rail.is_empty(), "the rail reads well: {rail:?}");
+    a.ui.dark = Some(true);
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert_eq!(painted(&ctx, &mut a, "Waiting for you"), Some(a.ui.tokens.text), "dark: the heading in the text's colour");
+    click_top(&ctx, &mut a, "Always allow");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.session.module, mailcraft_engine::Module::Calendar, "allowed: run");
+    assert!(a.session.prefs.agents_always.iter().any(|c| c == "view.calendar"), "and always, from now on");
+    // German, wide and then narrow (a banner again).
+    let _de = windows::layout::Dressed::new(egui::vec2(1280.0, 800.0), "de");
+    let AgentAnswer::Asking(_) = a.agent_request("engine.execute", &json!({"command": "view.people"})) else { panic!("asked") };
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Wartet auf Sie") && has(&t, "Dieser Chat"), "{t:?}");
+    let rail = layout_findings(&ctx, &mut a);
+    assert!(rail.is_empty(), "the rail reads well in German: {rail:?}");
+    let narrow = egui::vec2(800.0, 720.0);
+    let _narrow = windows::layout::Dressed::new(narrow, "de");
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let t = drawn_strings(&ctx, &mut a, narrow);
+    assert!(has(&t, "Wartet auf Sie: 1") && !has(&t, "Dieser Chat"), "narrow: a banner, no rail: {t:?}");
+}
+
+/// The chat `chat` waits on the person in the background: another chat is shown.
+pub(super) fn assert_waits(a: &MailApp, chat: &str) {
+    assert!(a.session.ai.assistant.chat(chat).is_some_and(mailcraft_engine::Chat::waits_on_person));
+}
+
+/// What reads badly in the assistant's part of the window (text cut mid-letter, or over other
+/// text), in this frame.
+fn layout_findings(ctx: &egui::Context, a: &mut MailApp) -> Vec<String> {
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    let out = sized_frame(ctx, a, size, vec![]);
+    // Expanded, the assistant is all the window under the ribbon: its chat and its rail.
+    let top = a.ui.panes.iter().find(|(p, _)| *p == crate::Pane::Assistant).map(|(_, r)| r.top()).expect("the assistant shown");
+    let ours: Vec<String> = texts_in(&out.shapes)
+        .into_iter()
+        .filter(|d| d.rect.center().y >= top && !d.text.trim().is_empty())
+        .map(|d| d.text.chars().take(20).collect())
+        .collect();
+    windows::layout::findings(&out.shapes).into_iter().filter(|f| ours.iter().any(|t| f.contains(t.as_str()))).collect()
+}

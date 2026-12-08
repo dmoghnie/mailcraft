@@ -8,9 +8,11 @@ use mailcraft_engine::AboutKind;
 use mailcraft_engine::model::{AiAnswer, AiDone, AiToolCall};
 
 mod background;
+mod chat;
 mod navigation;
 
 mod versions;
+mod waiting;
 
 /// The sample app with a model on this computer that the sample account's mail may go to.
 fn ready(name: &str) -> (MailApp, egui::Context) {
@@ -104,6 +106,8 @@ fn the_assistant_asks_about_whats_selected_and_a_change_is_approved_on_its_card(
     assert!(a.session.list.iter().any(|x| x.key == m.key), "nothing moved before it's approved");
     click_named(&ctx, &mut a, "Approve");
     assert!(!a.session.list.iter().any(|x| x.key == m.key), "approved: moved");
+    // Made, a step of the reply, whose trail opens as the model goes on.
+    settled(&ctx, &mut a);
     assert!(has(&texts(&ctx, &mut a), "Done"));
     answers(&mut a, &chat, "Archived.", &[]);
     assert!(has(&texts(&ctx, &mut a), "Archived."));
@@ -261,6 +265,7 @@ fn an_event_or_a_person_an_answer_links_to_opens_with_a_click() {
     let name = |n: usize| runs[n].result.split(['[', ']']).nth(1).unwrap().to_string();
     let (event, person) = (name(0), name(1));
     answers(&mut a, &chat, &format!("- [the lunch](mailcraft:{event}) today\n- [who Zoe is](mailcraft:{person})"), &[]);
+    chat::open_trail(&ctx, &mut a);
     let t = texts(&ctx, &mut a);
     assert!(has(&t, "Searched the calendar") && has(&t, "Searched the contacts"), "the tools' cards: {t:?}");
     click_named(&ctx, &mut a, "the lunch");
@@ -288,6 +293,7 @@ fn a_task_or_a_note_an_answer_links_to_opens_with_a_click() {
     let name = |n: usize| runs[n].result.split(['[', ']']).nth(1).unwrap().to_string();
     let (task, note) = (name(0), name(1));
     answers(&mut a, &chat, &format!("- [the stage](mailcraft:{task})\n- [the poster note](mailcraft:{note})"), &[]);
+    chat::open_trail(&ctx, &mut a);
     let t = texts(&ctx, &mut a);
     assert!(has(&t, "Searched the tasks") && has(&t, "Searched the notes"), "the tools' cards: {t:?}");
     click_named(&ctx, &mut a, "the stage");
@@ -388,6 +394,10 @@ fn a_change_a_script_proposes_is_approved_on_its_card() {
     let chat = a.ui.assistant.chat.clone().expect("a chat begun");
     let script = r#"let m = find_messages(#{limit: 1}).messages[0]; move_messages(#{ids: [m.id], folder: "archive"}).proposed"#;
     answers(&mut a, &chat, "", &[("run_script", json!({"script": script, "what": "Archive the newest"}))]);
+    // Waiting on the person, the trail is folded; its change to approve isn't.
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Approve") && !has(&t, "Ran a script"), "{t:?}");
+    chat::open_trail(&ctx, &mut a);
     let t = texts(&ctx, &mut a);
     for line in ["Ran a script", "Move", "Needs your approval", "Approve", "Decline"] {
         assert!(has(&t, line), "{line}: {t:?}");
@@ -395,7 +405,15 @@ fn a_change_a_script_proposes_is_approved_on_its_card() {
     assert!(!has(&t, "Searched the mail"), "its reads stay folded: {t:?}");
     click_named(&ctx, &mut a, "Approve");
     assert!(!a.session.list.iter().any(|x| x.key == m.key), "approved: moved");
+    settled(&ctx, &mut a);
     assert!(has(&texts(&ctx, &mut a), "Done"));
+}
+
+/// Frames enough for a fold opening or closing to be done.
+fn settled(ctx: &egui::Context, a: &mut MailApp) {
+    for _ in 0..20 {
+        frame(ctx, a, vec![]);
+    }
 }
 
 /// A script waiting for the answer to its question says so on its card; its question unfolds
@@ -732,7 +750,7 @@ fn thinking_shows_how_long_it_took_and_an_answer_that_is_all_thinking_says_what_
     assert_eq!(f.name, "Local");
 }
 
-/// Said while it answers: Send puts it in at its next step and Queue keeps it for after the
+/// Said while it answers: Steer now puts it in at its next step and Queue keeps it for after the
 /// answer, each shown above the box; Change takes one back into the box; the answer ended, what
 /// steers is said.
 #[test]
@@ -744,7 +762,7 @@ fn said_while_it_answers_waits_above_the_box() {
     let first = a.session.ai.assistant.asking(&chat).expect("asked");
     a.ui.assistant.draft = "Only from Zoe".into();
     frame(&ctx, &mut a, vec![]);
-    click_named(&ctx, &mut a, "Send");
+    click_named(&ctx, &mut a, "Steer now");
     frame(&ctx, &mut a, vec![]);
     a.ui.assistant.draft = "Then archive them".into();
     click_named(&ctx, &mut a, "Queue");

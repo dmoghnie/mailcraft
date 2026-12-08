@@ -1,13 +1,14 @@
 //! A chat's turns: what the person said, with what they pointed at; the model's answers,
 //! formatted, its thinking folded (`reasoning`); a card for each tool it called (what it read,
-//! or the change it proposes, approved or declined here); and the answer still coming.
+//! or the change it proposes, approved or declined here), each reply's under its trail
+//! (`trail`); and the answer still coming.
 
 use egui::{Margin, RichText, Stroke, Ui};
 use mailcraft_engine::model::AiRole;
 use mailcraft_engine::{ASSISTANT_LINK, AiProfile, AiTask, Chat, ChatTurn, ContextItem, RunState, Session, ToolRun};
 use serde_json::json;
 
-use super::{AssistantUi, markdown, reasoning};
+use super::{AssistantUi, markdown, reasoning, trail};
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
 use crate::{Action, UiState, widgets};
@@ -19,12 +20,22 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts
     // The chat's model, whose settings an answer that is all thinking points to.
     let ai = &s.prefs.ai;
     let model = chat.profile.as_ref().or_else(|| ai.uses.get(&AiTask::Chat)).and_then(|id| ai.profile(id)).or_else(|| ai.profiles.first());
+    // The chat's replies' records, newest first: each reply's trail says how long it took.
+    let traces = s.ai_traces(Some(&chat.id));
     egui::ScrollArea::vertical().id_salt(("assistant-chat", &chat.id)).auto_shrink(false).stick_to_bottom(true).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        for (i, turn) in chat.turns.iter().enumerate() {
-            match turn.turn.role {
-                AiRole::User => said(ui, &t, &mut st.assistant, chat, (i, turn), acts),
-                AiRole::Assistant => answered(ui, &t, &mut st.assistant, chat, (i, turn), model, acts),
+        let stretches = trail::stretches(chat);
+        let count = stretches.len();
+        for (n, stretch) in stretches.into_iter().enumerate() {
+            match stretch {
+                trail::Stretch::Said(i) => {
+                    if let Some(turn) = chat.turns.get(i) {
+                        said(ui, &t, &mut st.assistant, chat, (i, turn), acts);
+                    }
+                }
+                trail::Stretch::Reply(reply) => {
+                    trail::show(ui, s, &t, &mut st.assistant, chat, (&reply, n + 1 == count), (model, &traces), acts);
+                }
             }
         }
         if let Some(pane) = s.assistant_browser_pane(&chat.id)
@@ -127,9 +138,9 @@ fn name_of(subject: &str) -> String {
     if subject.trim().is_empty() { tl!("(no subject)").to_string() } else { subject.to_string() }
 }
 
-/// The model's answer `i`: its thinking folded, its text formatted, and a card for each tool it
-/// called; `model`, the chat's.
-fn answered(
+/// The model's answer `i`: its versions, its thinking folded, its text formatted and its
+/// sources; `model`, the chat's. The tools it called are its reply's trail's (`trail`).
+pub(super) fn answer(
     ui: &mut Ui,
     t: &Tokens,
     a: &mut AssistantUi,
@@ -138,6 +149,11 @@ fn answered(
     model: Option<&AiProfile>,
     acts: &mut Vec<Action>,
 ) {
+    let forked = chat.forks.iter().any(|f| f.at == i);
+    let says = !turn.turn.text.trim().is_empty() || !turn.thinking.trim().is_empty() || !turn.sources.is_empty();
+    if !forked && !says && !turn.cut && !turn.stopped {
+        return;
+    }
     ui.add_space(6.0);
     versions(ui, t, chat, i, acts);
     reasoning::finished(ui, t, chat, i, turn, model, acts);
@@ -151,17 +167,6 @@ fn answered(
     }
     if turn.stopped {
         ui.label(RichText::new(tl!("Stopped")).small().color(t.faint));
-    }
-    // A change put off is proposed again, with the others, in a card of its own.
-    for call in &turn.turn.calls {
-        if let Some(run) = chat.run(&call.id).filter(|r| r.state != RunState::PutOff) {
-            card(ui, t, chat, run, acts);
-            // A script, one kept called by its name, or one proposed to be kept.
-            let parts = chat.runs.iter().any(|r| r.part_of.as_deref() == Some(call.id.as_str()));
-            if run.tool == SCRIPT || run.tool == KEEP || parts {
-                script_parts(ui, t, chat, &call.id, call.input.get("script").and_then(|v| v.as_str()).unwrap_or_default(), acts);
-            }
-        }
     }
 }
 
@@ -207,21 +212,22 @@ fn sources(ui: &mut Ui, t: &Tokens, chat: &Chat, turn: &ChatTurn, acts: &mut Vec
 }
 
 /// The tool that runs a script the model wrote.
-const SCRIPT: &str = "run_script";
+pub(super) const SCRIPT: &str = "run_script";
 /// A script's search of the MCP servers' tools, and its call to one.
 const FIND_TOOLS: &str = "find_tools";
 const MCP: &str = "mcp";
 /// A script's question to the model.
 const ASK: &str = "ask";
 /// The tool that proposes keeping a script.
-const KEEP: &str = "keep_script";
+pub(super) const KEEP: &str = "keep_script";
 
-/// A script's own, under its card: a card for each change it proposed, to decide on; and,
-/// folded, its code and a card for each read it made.
-fn script_parts(ui: &mut Ui, t: &Tokens, chat: &Chat, call: &str, code: &str, acts: &mut Vec<Action>) {
+/// A script's own, under its card: a card for each change it proposed and that was decided (one
+/// still to decide is out of its reply's fold, `trail`); and, folded, its code and a card for
+/// each read it made.
+pub(super) fn script_parts(ui: &mut Ui, t: &Tokens, chat: &Chat, call: &str, code: &str, acts: &mut Vec<Action>) {
     let parts: Vec<&ToolRun> = chat.runs.iter().filter(|r| r.part_of.as_deref() == Some(call)).collect();
     ui.indent(("assistant-script", &chat.id, call), |ui| {
-        for change in parts.iter().filter(|r| !r.input.is_null()) {
+        for change in parts.iter().filter(|r| !r.input.is_null() && r.state != RunState::Proposed) {
             card(ui, t, chat, change, acts);
         }
         egui::CollapsingHeader::new(RichText::new(tl!("The script")).small().color(t.dim)).id_salt(("assistant-script-code", &chat.id, call)).show(
@@ -239,7 +245,7 @@ fn script_parts(ui: &mut Ui, t: &Tokens, chat: &Chat, call: &str, code: &str, ac
 }
 
 /// A tool the model called: what it did, or the change it proposes and whether it's made.
-fn card(ui: &mut Ui, t: &Tokens, chat: &Chat, run: &ToolRun, acts: &mut Vec<Action>) {
+pub(super) fn card(ui: &mut Ui, t: &Tokens, chat: &Chat, run: &ToolRun, acts: &mut Vec<Action>) {
     let proposed = run.state == RunState::Proposed;
     let (icon, color, state) = match run.state {
         RunState::Ran | RunState::PutOff => (tool_icon(&run.tool), t.dim, None),
@@ -290,7 +296,7 @@ fn card(ui: &mut Ui, t: &Tokens, chat: &Chat, run: &ToolRun, acts: &mut Vec<Acti
 
 /// What a run waiting waits for: the answer to a question or an MCP server's, its own or its
 /// script's, or a message to download.
-fn waiting_for(chat: &Chat, run: &ToolRun) -> &'static str {
+pub(super) fn waiting_for(chat: &Chat, run: &ToolRun) -> &'static str {
     let waits = |r: &ToolRun, tool: &str| r.tool == tool && r.state == RunState::Waiting;
     let its = |tool: &str| {
         waits(run, tool) || (run.tool == SCRIPT && chat.runs.iter().any(|r| r.part_of.as_deref() == Some(run.call.as_str()) && waits(r, tool)))
@@ -305,7 +311,7 @@ fn waiting_for(chat: &Chat, run: &ToolRun) -> &'static str {
 }
 
 /// What a tool is called on its card.
-fn tool_title(tool: &str) -> &str {
+pub(super) fn tool_title(tool: &str) -> &str {
     match tool {
         "list_folders" => tl!("Looked at the folders"),
         "find_messages" => tl!("Searched the mail"),

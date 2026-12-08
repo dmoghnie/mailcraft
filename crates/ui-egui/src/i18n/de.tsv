@@ -3191,3 +3191,32 @@ count	occurrences	Terminen
 	No console messages yet	Noch keine Konsolenmeldungen
 	This browser can't show the page's requests and console	Dieser Browser kann die Anfragen und die Konsole der Seite nicht anzeigen
 	Requests and console messages stay on this computer: never sent to a model, logged or saved.	Anfragen und Konsolenmeldungen bleiben auf diesem Computer: Sie werden nie an ein Modell gesendet, protokolliert oder gespeichert.
+	1 step	1 Schritt
+	{n} steps	{n} Schritte
+	Attach	Anhängen
+	Change it…	Ändern…
+	Change the draft:	Entwurf ändern:
+	Changes	Änderungen
+	Draft	Entwurf
+	Each change waits for your approval	Jede Änderung wartet auf Ihre Genehmigung
+	Earlier	Früher
+	Enter: after its answer · Alt+Enter: at its next step	Enter: nach der Antwort · Alt+Enter: beim nächsten Schritt
+	It reads this before its next step	Es liest dies vor seinem nächsten Schritt
+	It's no longer being written: look in Drafts	Wird nicht mehr bearbeitet: unter Entwürfe nachsehen
+	Last step: {step}	Letzter Schritt: {step}
+	Mail it may read	E-Mails, die es lesen darf
+	No skill	Kein Skill
+	Nothing waits for you	Nichts wartet auf Sie
+	Open draft	Entwurf öffnen
+	Open the chat	Chat öffnen
+	Opened	Geöffnet
+	Queued: {n}	Eingereiht: {n}
+	Skill	Skill
+	Steer now	Jetzt lenken
+	This chat	Dieser Chat
+	Waiting for you	Wartet auf Sie
+	Waiting for you: {n}	Wartet auf Sie: {n}
+	Worked for {time}	Hat {time} gearbeitet
+	Working for {time}	Arbeitet seit {time}
+	Working on it	Wird bearbeitet
+	Show in full	Vollständig anzeigen

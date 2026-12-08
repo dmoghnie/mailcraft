@@ -1,6 +1,37 @@
 //! The small window above the rest where the person answers what an agent asks: Allow,
-//! Always allow or Deny, with what it's about in words and the details folded away.
+//! Always allow or Deny, with what it's about in words and the details folded away. What the
+//! assistant's Waiting for you answered is answered here, the same way.
 use super::*;
+
+impl AgentAsk {
+    /// Whether the person may allow it always: a command of MailCraft's, not a change to the
+    /// agents' store, which is asked about each time.
+    pub(crate) fn offers_always(&self) -> bool {
+        store_action(&self.command).is_none()
+    }
+
+    /// Whether it's read in full here before it's answered: a script (its text is what's
+    /// allowed), or what this window opens at once. The assistant's Waiting for you brings it
+    /// here rather than answering it.
+    pub(crate) fn read_there(&self) -> bool {
+        self.open || SCRIPTS.contains(&self.command.as_str())
+    }
+}
+
+/// The asks whose details are a script's text.
+const SCRIPTS: [&str; 3] = ["agents.scriptWrite", "agents.scriptPropose", "script.run"];
+
+impl Agents {
+    /// The ask `ticket` brought to this window, the others after it as they were: the person
+    /// asked for it, so it isn't announced again.
+    pub(crate) fn bring_forward(&mut self, ticket: u64) {
+        let Some(at) = self.asks.iter().position(|a| a.ticket == ticket) else { return };
+        if let Some(before) = self.asks.get_mut(..=at) {
+            before.rotate_right(1);
+            self.announced = ticket;
+        }
+    }
+}
 
 impl MailApp {
     /// The commands agents asked to run, waiting for the user: a small window above the rest.
@@ -10,6 +41,10 @@ impl MailApp {
             ctx.request_repaint_after(std::time::Duration::from_millis(250));
         }
         self.agents_recheck();
+        for (ticket, allow, always) in std::mem::take(&mut self.ui.agents.answered) {
+            let always = always && self.ui.agents.asks.iter().any(|a| a.ticket == ticket && a.offers_always());
+            self.agent_decide(ticket, allow, always);
+        }
         let Some(ask) = self.ui.agents.asks.first().cloned() else { return };
         // Easy to miss behind the agent's own window (issue #255: calls timed out waiting): each
         // ask, as it comes up, brings MailCraft forward and is said in a notification.
@@ -63,7 +98,7 @@ impl MailApp {
                     if ui.button(tl!("Allow")).clicked() {
                         decided = Some((true, false));
                     }
-                    if store_action(&ask.command).is_none()
+                    if ask.offers_always()
                         && ui.button(tl!("Always allow")).on_hover_text(tl!("Agents run this command from now on without asking")).clicked()
                     {
                         decided = Some((true, true));

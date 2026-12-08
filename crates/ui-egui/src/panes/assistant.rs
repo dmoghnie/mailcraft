@@ -17,6 +17,7 @@ use crate::{Action, UiState, widgets};
 pub(crate) mod about;
 mod browser;
 mod composer;
+mod draft_card;
 mod facts;
 mod markdown;
 mod pickers;
@@ -24,9 +25,10 @@ mod reasoning;
 mod switcher;
 #[cfg(test)]
 mod tests;
+mod trail;
 mod turns;
+mod waiting;
 
-use pickers::model;
 pub(crate) use pickers::where_it_is;
 
 #[derive(Default)]
@@ -56,6 +58,13 @@ pub(crate) struct AssistantUi {
     /// What the person said that the box holds to be changed and sent again: its chat, and its
     /// turn there.
     pub(crate) editing: Option<(String, usize)>,
+    /// The skill a new chat goes by, by name (none: none).
+    pub(crate) skill: Option<String>,
+    /// The replies' trails seen working (by chat and first turn): each folds as it ends.
+    trails_live: std::collections::HashSet<(String, usize)>,
+    /// The expanded assistant has its rail of what waits for the person this frame, so the
+    /// chat has no banner of it.
+    rail: bool,
     /// Delete all chats was pressed once: pressed again, they go.
     delete_all: bool,
     new_chat_alternate_browser: bool,
@@ -123,6 +132,7 @@ impl AssistantUi {
         if origin.is_none() {
             self.new_chat_alternate_browser = false;
             self.new_browser_route = None;
+            self.skill = None;
         }
         if origin == self.chat {
             self.sent();
@@ -180,6 +190,7 @@ fn key(item: &ContextItem) -> String {
 /// width is kept.
 pub fn panel(s: &mut Session, st: &mut UiState, ui: &mut Ui, least: f32, acts: &mut Vec<Action>) {
     st.assistant.browser.sync(s);
+    st.assistant.rail = false;
     let pane = s.prefs.assistant_pane;
     let range = mailcraft_engine::ASSISTANT_WIDTH;
     let (narrowest, widest) = (f32::from(*range.start()), f32::from(*range.end()));
@@ -207,6 +218,17 @@ pub fn panel(s: &mut Session, st: &mut UiState, ui: &mut Ui, least: f32, acts: &
 pub(crate) fn workspace(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     st.assistant.browser.sync(s);
     s.watch_browser_chat(if st.assistant.history_open { None } else { st.assistant.chat.as_deref() });
+    // Expanded with room to spare: what waits for the person, from every chat, in a rail beside
+    // the chat (at its end, its left in a right-to-left interface).
+    st.assistant.rail = st.assistant.expanded && !s.prefs.ai.profiles.is_empty() && ui.available_width() >= waiting::rail_room();
+    if st.assistant.rail {
+        let side = if crate::i18n::current().rtl() { egui::Panel::left("assistant-rail") } else { egui::Panel::right("assistant-rail") };
+        let t = st.tokens;
+        side.resizable(false)
+            .exact_size(waiting::rail_width())
+            .frame(egui::Frame::new().fill(t.chrome).stroke(egui::Stroke::new(1.0, t.border)))
+            .show(ui, |ui| waiting::rail(s, st, ui, acts));
+    }
     let frame = egui::Frame::new().fill(st.tokens.surface);
     let shown = egui::CentralPanel::default().frame(frame).show(ui, |ui| show(s, st, ui, acts));
     st.panes.push((crate::Pane::Assistant, shown.response.rect));
@@ -232,6 +254,9 @@ fn show(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
             return;
         }
         switcher::show(s, &mut st.assistant, ui);
+        if !st.assistant.rail {
+            waiting::banner(s, st, ui, acts);
+        }
         let chat = st.assistant.chat.as_deref().and_then(|id| s.ai.assistant.chat(id));
         if s.prefs.ai.script_browser_on
             && let Some(id) = st.assistant.chat.clone()
@@ -279,7 +304,7 @@ fn conversation(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<A
     }
     find_names(s, st);
     let chat = st.assistant.chat.as_deref().and_then(|id| s.ai.assistant.chat(id));
-    model(s, st, ui, chat, acts);
+    pickers::notices(s, st, ui, chat, acts);
     ui.add_space(4.0);
     egui::Panel::bottom("assistant-box").frame(egui::Frame::new().inner_margin(Margin::symmetric(0, 6))).show(ui, |ui| {
         composer::show(s, st, ui, acts);

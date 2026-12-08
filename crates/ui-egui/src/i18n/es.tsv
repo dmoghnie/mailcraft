@@ -3191,3 +3191,32 @@ count	occurrences	repeticiones
 	No console messages yet	Aún no hay mensajes de consola
 	This browser can't show the page's requests and console	Este navegador no puede mostrar las solicitudes ni la consola de la página
 	Requests and console messages stay on this computer: never sent to a model, logged or saved.	Las solicitudes y los mensajes de consola se quedan en este equipo: nunca se envían a un modelo, ni se registran ni se guardan.
+	1 step	1 paso
+	{n} steps	{n} pasos
+	Attach	Adjuntar
+	Change it…	Cambiarlo…
+	Change the draft:	Cambiar el borrador:
+	Changes	Cambios
+	Draft	Borrador
+	Each change waits for your approval	Cada cambio espera tu aprobación
+	Earlier	Anteriores
+	Enter: after its answer · Alt+Enter: at its next step	Enter: tras su respuesta · Alt+Enter: en su siguiente paso
+	It reads this before its next step	Lo leerá antes de su siguiente paso
+	It's no longer being written: look in Drafts	Ya no se está redactando: búscalo en Borradores
+	Last step: {step}	Último paso: {step}
+	Mail it may read	Correo que puede leer
+	No skill	Sin habilidad
+	Nothing waits for you	Nada te espera
+	Open draft	Abrir borrador
+	Open the chat	Abrir el chat
+	Opened	Abierto
+	Queued: {n}	En cola: {n}
+	Skill	Habilidad
+	Steer now	Reorientar ahora
+	This chat	Este chat
+	Waiting for you	Te espera
+	Waiting for you: {n}	Te espera: {n}
+	Worked for {time}	Trabajó durante {time}
+	Working for {time}	Trabajando desde hace {time}
+	Working on it	Trabajando en ello
+	Show in full	Mostrar completo

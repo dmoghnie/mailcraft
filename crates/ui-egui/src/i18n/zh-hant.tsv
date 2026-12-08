@@ -3199,3 +3199,32 @@ count	occurrences	次
 	No console messages yet	尚無主控台訊息
 	This browser can't show the page's requests and console	此瀏覽器無法顯示頁面的要求和主控台
 	Requests and console messages stay on this computer: never sent to a model, logged or saved.	要求和主控台訊息只留在這台電腦上：絕不會傳送給模型，也不會被記錄或儲存。
+	1 step	1 步
+	{n} steps	{n} 步
+	Attach	附加
+	Change it…	修改…
+	Change the draft:	修改草稿：
+	Changes	變更
+	Draft	草稿
+	Each change waits for your approval	每項變更都等待你核准
+	Earlier	較早
+	Enter: after its answer · Alt+Enter: at its next step	Enter：回答之後 · Alt+Enter：在下一步
+	It reads this before its next step	它會在下一步之前讀到這則
+	It's no longer being written: look in Drafts	已不在撰寫中：請到草稿中查找
+	Last step: {step}	上一步：{step}
+	Mail it may read	可讀取的郵件
+	No skill	不用技能
+	Nothing waits for you	沒有等待你處理的事項
+	Open draft	開啟草稿
+	Open the chat	開啟對話
+	Opened	已開啟
+	Queued: {n}	排入佇列：{n}
+	Skill	技能
+	Steer now	立即引導
+	This chat	此對話
+	Waiting for you	等待你處理
+	Waiting for you: {n}	等待你處理：{n}
+	Worked for {time}	工作了 {time}
+	Working for {time}	已工作 {time}
+	Working on it	正在處理
+	Show in full	完整顯示

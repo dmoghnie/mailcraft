@@ -238,12 +238,23 @@ impl MailApp {
     /// one failed too.
     pub fn ran(&mut self, id: &str, params: &Value) -> mailcraft_engine::CmdResult {
         use mailcraft_engine::CmdError;
+        let writing = self.session.compose.as_ref().map(|c| c.id);
         let ran = self.session.run(id, params);
+        // A message the assistant wrote, opened as it's approved, is shown to be checked.
+        let draft_opened = id == "assistant.decide" && self.session.compose.as_ref().is_some_and(|c| Some(c.id) != writing);
         if ran.is_ok()
-            && matches!(
-                id,
-                "assistant.open" | "folder.open" | "folder.unified" | "folder.vip" | "folder.outbox" | "searchFolder.open" | "view.module"
-            )
+            && (draft_opened
+                || matches!(
+                    id,
+                    "assistant.open"
+                        | "compose.activate"
+                        | "folder.open"
+                        | "folder.unified"
+                        | "folder.vip"
+                        | "folder.outbox"
+                        | "searchFolder.open"
+                        | "view.module"
+                ))
         {
             self.ui.assistant.expanded = false;
             self.ui.assistant.reveal_destination = self.session.prefs.assistant_pane.shown;

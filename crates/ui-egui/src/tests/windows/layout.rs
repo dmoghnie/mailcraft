@@ -82,7 +82,7 @@ fn pieces(shapes: &[egui::epaint::ClippedShape]) -> Vec<Piece> {
 
 /// What reads badly in a frame: `cut` text (its letters run past the edge of its room, so it
 /// stops mid-letter with no "…"), and text drawn `over` other text in the same room.
-fn findings(shapes: &[egui::epaint::ClippedShape]) -> Vec<String> {
+pub(crate) fn findings(shapes: &[egui::epaint::ClippedShape]) -> Vec<String> {
     let all = pieces(shapes);
     let mut out = Vec::new();
     for p in &all {

@@ -130,6 +130,9 @@ impl AgentOutcome {
 pub struct Agents {
     pub(crate) directory: super::agent_directory::Directory,
     pub(crate) asks: Vec<AgentAsk>,
+    /// Asks answered in the assistant's Waiting for you (ticket, allow, always), as the asking
+    /// window answers them, next frame.
+    pub(crate) answered: Vec<(u64, bool, bool)>,
     decided: Vec<(u64, Result<Value, String>)>,
     pub(crate) log: VecDeque<AgentLogLine>,
     next: u64,

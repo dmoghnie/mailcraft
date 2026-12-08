@@ -3187,3 +3187,32 @@ count	occurrences	回
 	No console messages yet	コンソールのメッセージはまだありません
 	This browser can't show the page's requests and console	このブラウザーではページのリクエストとコンソールを表示できません
 	Requests and console messages stay on this computer: never sent to a model, logged or saved.	リクエストとコンソールのメッセージはこのコンピューターに残ります。モデルに送信されることも、記録や保存されることもありません。
+	1 step	1 ステップ
+	{n} steps	{n} ステップ
+	Attach	添付
+	Change it…	変更…
+	Change the draft:	下書きを変更:
+	Changes	変更の扱い
+	Draft	下書き
+	Each change waits for your approval	変更はすべて承認を待ちます
+	Earlier	以前
+	Enter: after its answer · Alt+Enter: at its next step	Enter: 回答のあと · Alt+Enter: 次のステップで
+	It reads this before its next step	次のステップの前にこれを読みます
+	It's no longer being written: look in Drafts	もう作成中ではありません: 下書きを確認してください
+	Last step: {step}	最後のステップ: {step}
+	Mail it may read	読み取れるメール
+	No skill	スキルなし
+	Nothing waits for you	対応待ちはありません
+	Open draft	下書きを開く
+	Open the chat	チャットを開く
+	Opened	開きました
+	Queued: {n}	キュー: {n}
+	Skill	スキル
+	Steer now	今すぐ方向を変える
+	This chat	このチャット
+	Waiting for you	対応待ち
+	Waiting for you: {n}	対応待ち: {n}
+	Worked for {time}	作業時間 {time}
+	Working for {time}	{time} 作業中
+	Working on it	作業中
+	Show in full	すべて表示

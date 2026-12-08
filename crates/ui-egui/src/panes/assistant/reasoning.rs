@@ -32,7 +32,7 @@ fn took(chat: &Chat, i: usize) -> Option<i64> {
 }
 
 /// Seconds as a time taken ("42 s", "3 min").
-fn said(seconds: i64) -> String {
+pub(super) fn said(seconds: i64) -> String {
     duration(u64::try_from(seconds).unwrap_or(0).saturating_mul(1000))
 }
 

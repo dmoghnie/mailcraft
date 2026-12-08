@@ -3204,3 +3204,32 @@ count	occurrences	wystąpieniach
 	No console messages yet	Brak jeszcze komunikatów konsoli
 	This browser can't show the page's requests and console	Ta przeglądarka nie może pokazać żądań ani konsoli strony
 	Requests and console messages stay on this computer: never sent to a model, logged or saved.	Żądania i komunikaty konsoli pozostają na tym komputerze: nigdy nie są wysyłane do modelu, rejestrowane ani zapisywane.
+	1 step	1 krok
+	{n} steps	Kroki: {n}
+	Attach	Dołącz
+	Change it…	Zmień…
+	Change the draft:	Zmień wersję roboczą:
+	Changes	Zmiany
+	Draft	Wersja robocza
+	Each change waits for your approval	Każda zmiana czeka na Twoją zgodę
+	Earlier	Wcześniejsze
+	Enter: after its answer · Alt+Enter: at its next step	Enter: po odpowiedzi · Alt+Enter: w następnym kroku
+	It reads this before its next step	Przeczyta to przed następnym krokiem
+	It's no longer being written: look in Drafts	Nie jest już pisana: zajrzyj do Wersji roboczych
+	Last step: {step}	Ostatni krok: {step}
+	Mail it may read	Poczta, którą może czytać
+	No skill	Bez umiejętności
+	Nothing waits for you	Nic na Ciebie nie czeka
+	Open draft	Otwórz wersję roboczą
+	Open the chat	Otwórz czat
+	Opened	Otwarta
+	Queued: {n}	W kolejce: {n}
+	Skill	Umiejętność
+	Steer now	Pokieruj teraz
+	This chat	Ten czat
+	Waiting for you	Czeka na Ciebie
+	Waiting for you: {n}	Czeka na Ciebie: {n}
+	Worked for {time}	Czas pracy: {time}
+	Working for {time}	Pracuje od {time}
+	Working on it	Pracuje nad tym
+	Show in full	Pokaż w całości

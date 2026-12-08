@@ -1,0 +1,193 @@
+//! A reply's work trail: from what the person said to the model's answer, the steps it took (a
+//! card for each tool it called) under one line saying how long it worked, how many steps and
+//! which model. Open while it works, folded once it stops (it answered, waits on the person,
+//! was stopped or failed). What it proposes stays out of the fold, to be decided on, and a
+//! message it wrote shows as a draft card.
+
+use egui::{RichText, Ui};
+use mailcraft_engine::model::{AiRole, AiToolCall};
+use mailcraft_engine::{AiProfile, Chat, ReplyTrace, RunState, Session, ToolRun};
+
+use super::{AssistantUi, draft_card, reasoning, turns};
+use crate::Action;
+use crate::theme::Tokens;
+
+/// The tool that proposes a message to write: its card is a draft's.
+pub(super) const WRITE: &str = "write_message";
+
+/// A stretch of a chat: something the person said (its turn), or the model's reply to it.
+pub(super) enum Stretch {
+    Said(usize),
+    Reply(Reply),
+}
+
+/// The model's turns answering what the person said, by index, and when that was said and when
+/// the person next said something (Unix seconds; 0: not known).
+#[derive(Default)]
+pub(super) struct Reply {
+    pub(super) turns: Vec<usize>,
+    asked_at: i64,
+    next_at: Option<i64>,
+}
+
+/// Whether a turn of the person's shows: one that only takes back what the tools gave doesn't.
+pub(super) fn shows(chat: &Chat, i: usize) -> bool {
+    chat.turns.get(i).is_some_and(|t| t.turn.role == AiRole::User && (!t.turn.text.trim().is_empty() || !t.context.is_empty()))
+}
+
+/// The chat in stretches, in order: each thing the person said, then the model's reply to it.
+pub(super) fn stretches(chat: &Chat) -> Vec<Stretch> {
+    let mut out = Vec::new();
+    let mut reply = Reply::default();
+    for (i, turn) in chat.turns.iter().enumerate() {
+        match turn.turn.role {
+            AiRole::User if shows(chat, i) => {
+                if !reply.turns.is_empty() {
+                    reply.next_at = Some(turn.at);
+                    out.push(Stretch::Reply(std::mem::take(&mut reply)));
+                }
+                out.push(Stretch::Said(i));
+                reply.asked_at = turn.at;
+            }
+            AiRole::User => {}
+            AiRole::Assistant => reply.turns.push(i),
+        }
+    }
+    if !reply.turns.is_empty() {
+        out.push(Stretch::Reply(reply));
+    }
+    out
+}
+
+impl Reply {
+    /// The tools it called, as they went (a change put off for later isn't one), with the calls.
+    fn runs<'a>(&self, chat: &'a Chat) -> Vec<(&'a AiToolCall, &'a ToolRun)> {
+        let calls = self.turns.iter().filter_map(|i| chat.turns.get(*i)).flat_map(|t| &t.turn.calls);
+        calls.filter_map(|call| chat.run(&call.id).filter(|r| r.state != RunState::PutOff).map(|r| (call, r))).collect()
+    }
+
+    /// The record of it: the last begun between what the person said and what they said next.
+    fn trace<'a>(&self, traces: &'a [ReplyTrace]) -> Option<&'a ReplyTrace> {
+        if self.asked_at <= 0 {
+            return None;
+        }
+        traces.iter().find(|r| r.began >= self.asked_at && self.next_at.is_none_or(|next| r.began < next))
+    }
+}
+
+/// The latest step of the chat's latest reply: what it's doing now, as far as the window knows.
+pub(super) fn latest_step(chat: &Chat) -> Option<&ToolRun> {
+    match stretches(chat).pop()? {
+        Stretch::Reply(reply) => reply.runs(chat).last().map(|(_, run)| *run),
+        Stretch::Said(_) => None,
+    }
+}
+
+/// A reply as the chat shows it: its trail, what the model said in it, then what it proposes and
+/// the messages it wrote. `last`: it's the chat's latest; `model`, the chat's; `traces`, its
+/// replies' records, newest first.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn show(
+    ui: &mut Ui,
+    s: &Session,
+    t: &Tokens,
+    a: &mut AssistantUi,
+    chat: &Chat,
+    (reply, last): (&Reply, bool),
+    (model, traces): (Option<&AiProfile>, &[ReplyTrace]),
+    acts: &mut Vec<Action>,
+) {
+    let runs = reply.runs(chat);
+    // Working as the engine counts it: not once it waits on the person, stopped or failed.
+    let live = last && s.assistant_busy(&chat.id);
+    let steps: Vec<_> = runs.iter().filter(|(_, r)| r.state != RunState::Proposed).collect();
+    if !steps.is_empty() {
+        let head = heading(s, reply, (steps.len(), live), (model, traces), chat);
+        trail(ui, t, a, chat, (reply, live), &head, &steps, acts);
+    }
+    for i in &reply.turns {
+        if let Some(turn) = chat.turns.get(*i) {
+            turns::answer(ui, t, a, chat, (*i, turn), model, acts);
+        }
+    }
+    decided(ui, s, t, a, chat, &runs, acts);
+}
+
+/// The trail's line: how long it worked (works, while `live`), its `n` steps, and its model.
+fn heading(s: &Session, reply: &Reply, (n, live): (usize, bool), (model, traces): (Option<&AiProfile>, &[ReplyTrace]), chat: &Chat) -> String {
+    let trace = reply.trace(traces);
+    let now = s.clock.now;
+    let last_at = reply.turns.last().and_then(|i| chat.turns.get(*i)).map_or(0, |t| t.at);
+    let (began, ended) = match trace {
+        Some(r) => (r.began, if live { now } else { r.ended.unwrap_or(last_at) }),
+        None => (reply.asked_at, if live { now } else { last_at }),
+    };
+    let mut parts = Vec::new();
+    if began > 0 && ended >= began {
+        let time = reasoning::said(ended.saturating_sub(began));
+        parts.push(if live { tf!("Working for {time}", time = time) } else { tf!("Worked for {time}", time = time) });
+    }
+    parts.push(if n == 1 { tl!("1 step").to_string() } else { tf!("{n} steps", n = n) });
+    let named = trace.map(|r| if r.profile.is_empty() { r.model.clone() } else { r.profile.clone() }).filter(|m| !m.is_empty());
+    if let Some(name) = named.or_else(|| model.map(|p| p.name.clone())) {
+        parts.push(name);
+    }
+    parts.join(" · ")
+}
+
+/// The steps, folded under `head`: open while `live`, folded as it answers, as the person left
+/// it otherwise.
+#[allow(clippy::too_many_arguments)]
+fn trail(
+    ui: &mut Ui,
+    t: &Tokens,
+    a: &mut AssistantUi,
+    chat: &Chat,
+    (reply, live): (&Reply, bool),
+    head: &str,
+    steps: &[&(&AiToolCall, &ToolRun)],
+    acts: &mut Vec<Action>,
+) {
+    let first = reply.turns.first().copied().unwrap_or_default();
+    let key = (chat.id.clone(), first);
+    let mut header =
+        egui::CollapsingHeader::new(RichText::new(head).small().color(t.dim)).id_salt(("assistant-trail", &chat.id, first)).default_open(live);
+    // Opened as it begins, folded as it ends: in between, the person's to open or fold.
+    if live && a.trails_live.insert(key.clone()) {
+        header = header.open(Some(true));
+    } else if !live && a.trails_live.remove(&key) {
+        header = header.open(Some(false));
+    }
+    ui.add_space(6.0);
+    header.show(ui, |ui| {
+        for (call, run) in steps {
+            turns::card(ui, t, chat, run, acts);
+            let parts = chat.runs.iter().any(|r| r.part_of.as_deref() == Some(call.id.as_str()));
+            if run.tool == turns::SCRIPT || run.tool == turns::KEEP || parts {
+                turns::script_parts(ui, t, chat, &call.id, call.input.get("script").and_then(|v| v.as_str()).unwrap_or_default(), acts);
+            }
+        }
+    });
+}
+
+/// What waits for the person's decision (the model's own changes and its scripts'), and the
+/// messages it wrote: out of the fold.
+fn decided(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, chat: &Chat, runs: &[(&AiToolCall, &ToolRun)], acts: &mut Vec<Action>) {
+    for (call, run) in runs {
+        if run.tool == WRITE && matches!(run.state, RunState::Proposed | RunState::Done) {
+            draft_card::show(ui, s, t, a, chat, run, &call.input, acts);
+        } else if run.state == RunState::Proposed {
+            turns::card(ui, t, chat, run, acts);
+            if run.tool == turns::KEEP {
+                turns::script_parts(ui, t, chat, &call.id, call.input.get("script").and_then(|v| v.as_str()).unwrap_or_default(), acts);
+            }
+        }
+        for part in chat.runs.iter().filter(|r| r.part_of.as_deref() == Some(call.id.as_str()) && !r.input.is_null()) {
+            if part.tool == WRITE && matches!(part.state, RunState::Proposed | RunState::Done) {
+                draft_card::show(ui, s, t, a, chat, part, &part.input, acts);
+            } else if part.state == RunState::Proposed {
+                turns::card(ui, t, chat, part, acts);
+            }
+        }
+    }
+}

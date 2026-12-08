@@ -3191,3 +3191,32 @@ count	occurrences	előfordulás
 	No console messages yet	Még nincs konzolüzenet
 	This browser can't show the page's requests and console	Ez a böngésző nem tudja megjeleníteni az oldal kéréseit és konzolját
 	Requests and console messages stay on this computer: never sent to a model, logged or saved.	A kérések és a konzolüzenetek ezen a számítógépen maradnak: soha nem kerülnek modellhez, naplóba vagy mentésre.
+	1 step	1 lépés
+	{n} steps	{n} lépés
+	Attach	Csatolás
+	Change it…	Módosítás…
+	Change the draft:	A piszkozat módosítása:
+	Changes	Módosítások
+	Draft	Piszkozat
+	Each change waits for your approval	Minden módosítás az Ön jóváhagyására vár
+	Earlier	Korábbiak
+	Enter: after its answer · Alt+Enter: at its next step	Enter: a válasz után · Alt+Enter: a következő lépésnél
+	It reads this before its next step	A következő lépése előtt elolvassa
+	It's no longer being written: look in Drafts	Már nincs szerkesztés alatt: nézze meg a Piszkozatok között
+	Last step: {step}	Utolsó lépés: {step}
+	Mail it may read	Olvasható levelek
+	No skill	Nincs készség
+	Nothing waits for you	Semmi sem vár Önre
+	Open draft	Piszkozat megnyitása
+	Open the chat	Csevegés megnyitása
+	Opened	Megnyitva
+	Queued: {n}	Sorban: {n}
+	Skill	Készség
+	Steer now	Irányítás most
+	This chat	Ez a csevegés
+	Waiting for you	Önre vár
+	Waiting for you: {n}	Önre vár: {n}
+	Worked for {time}	Munkaidő: {time}
+	Working for {time}	Dolgozik ennyi ideje: {time}
+	Working on it	Dolgozik rajta
+	Show in full	Teljes megjelenítés
