@@ -311,6 +311,7 @@ impl Session {
         }
         let mut tools = skills::tools_of(skill, tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available()));
         tools.retain(|tool| self.plugin_chat_tool(chat, &tool.name));
+        self.store_told(&mut tools);
         (system, tools)
     }
 

@@ -39,7 +39,8 @@ const MAP_MOST: usize = 10_000;
 const VARIABLES_MOST: usize = 1_000;
 const FUNCTIONS_MOST: usize = 200;
 
-/// A call the script made: a tool's name (or `ask`, `find_tools`, `mcp`) and what it gave it.
+/// A call the script made: a tool's name (or `ask`, `find_tools`, `mcp`, `agents`) and what it
+/// gave it.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Call {
     pub name: String,
@@ -227,6 +228,14 @@ impl Runner {
         let r = replay.clone();
         engine.register_fn("mcp", move |server: &str, tool: &str| {
             r.borrow_mut().call(Call { name: "mcp".into(), input: json!({"server": server, "tool": tool, "args": {}}) })
+        });
+        let r = replay.clone();
+        engine.register_fn("agents", move |method: &str, args: Map| {
+            r.borrow_mut().call(Call { name: "agents".into(), input: json!({"method": method, "args": to_json(&Dynamic::from_map(args))}) })
+        });
+        let r = replay.clone();
+        engine.register_fn("agents", move |method: &str| {
+            r.borrow_mut().call(Call { name: "agents".into(), input: json!({"method": method, "args": {}}) })
         });
         engine.register_fn("now", move || now);
         strings::register(&mut engine, STRING_MOST);

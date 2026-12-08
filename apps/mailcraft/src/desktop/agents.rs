@@ -16,6 +16,9 @@ pub(crate) mod store;
 #[cfg(any(target_os = "linux", target_os = "macos", all(target_os = "windows", target_arch = "x86_64")))]
 mod drafts;
 
+#[cfg(any(target_os = "linux", target_os = "macos", all(target_os = "windows", target_arch = "x86_64")))]
+mod script_calls;
+
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, channel};
@@ -264,6 +267,9 @@ pub(crate) struct Channel {
     shots: Arc<AtomicUsize>,
     /// It couldn't listen: not tried again until the setting changes.
     failed: bool,
+    /// Kept scripts' calls to the agents' store, and the sessions they act as.
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    scripts: script_calls::ScriptCalls,
 }
 
 impl Channel {
@@ -282,7 +288,16 @@ impl Channel {
                 }
             }
         }
-        Channel { dir, listening: None, asking: Vec::new(), fetching: Vec::new(), shots: Arc::default(), failed: false }
+        Channel {
+            dir,
+            listening: None,
+            asking: Vec::new(),
+            fetching: Vec::new(),
+            shots: Arc::default(),
+            failed: false,
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            scripts: script_calls::ScriptCalls::default(),
+        }
     }
 
     /// Each frame: listening as the setting says, requests handed to the window, answers sent.
@@ -310,6 +325,14 @@ impl Channel {
         self.withdraw_stale(app);
         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
         self.take_fetched(app);
+        // Kept scripts' calls are answered whether the channel listens or not: refused while agents are off.
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        {
+            self.follow_scripts(app, store);
+            if self.scripts.busy() {
+                ctx.request_repaint_after(std::time::Duration::from_millis(50));
+            }
+        }
         let Some(l) = &self.listening else { return };
         let requests: Vec<ControlRequest> = l.requests.try_iter().take(64).collect();
         for req in requests {
@@ -706,3 +729,6 @@ mod moved_clients;
 mod table_clients;
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod task_clients;
+
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+mod script_clients;

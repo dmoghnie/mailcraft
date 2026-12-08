@@ -3108,6 +3108,7 @@ count	occurrences	次
 	Written by {who}	撰寫者：{who}
 	Reviewed by {who}: {verdict}	{who} 的審閱：{verdict}
 	Replaces the kept script {name}	取代已保留的指令碼 {name}
+	Asked by the kept script {name}	由已保留的指令碼 {name} 要求
 	More reviews: {n}	其他審閱：{n} 則
 	Session {id}	工作階段 {id}
 	Keep it	保留

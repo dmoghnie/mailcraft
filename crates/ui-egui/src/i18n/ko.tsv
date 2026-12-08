@@ -3099,6 +3099,7 @@ count	occurrences	회
 	Written by {who}	작성자: {who}
 	Reviewed by {who}: {verdict}	{who} 검토: {verdict}
 	Replaces the kept script {name}	보관된 스크립트 {name}을(를) 대체합니다
+	Asked by the kept script {name}	보관된 스크립트 {name}의 요청입니다
 	More reviews: {n}	추가 검토: {n}개
 	Session {id}	세션 {id}
 	Keep it	보관

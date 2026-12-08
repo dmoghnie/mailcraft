@@ -3096,6 +3096,7 @@ count	occurrences	回
 	Written by {who}	作成: {who}
 	Reviewed by {who}: {verdict}	{who} のレビュー: {verdict}
 	Replaces the kept script {name}	保存済みのスクリプト {name} を置き換えます
+	Asked by the kept script {name}	保存済みのスクリプト {name} からの依頼です
 	More reviews: {n}	ほかのレビュー: {n} 件
 	Session {id}	セッション {id}
 	Keep it	保存する

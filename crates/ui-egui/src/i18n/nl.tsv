@@ -3095,6 +3095,7 @@ count	occurrences	keer
 	Written by {who}	Geschreven door {who}
 	Reviewed by {who}: {verdict}	Beoordeeld door {who}: {verdict}
 	Replaces the kept script {name}	Vervangt het bewaarde script {name}
+	Asked by the kept script {name}	Gevraagd door het bewaarde script {name}
 	More reviews: {n}	Meer beoordelingen: {n}
 	Session {id}	Sessie {id}
 	Keep it	Bewaren

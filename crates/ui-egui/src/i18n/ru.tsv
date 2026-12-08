@@ -3113,6 +3113,7 @@ count	occurrences	повторений
 	Written by {who}	Автор: {who}
 	Reviewed by {who}: {verdict}	Проверил(а) {who}: {verdict}
 	Replaces the kept script {name}	Заменяет сохранённый скрипт {name}
+	Asked by the kept script {name}	Запрашивает сохранённый скрипт {name}
 	More reviews: {n}	Ещё проверок: {n}
 	Session {id}	Сеанс {id}
 	Keep it	Сохранить

@@ -3114,6 +3114,7 @@ count	occurrences	opakovaní
 	Written by {who}	Napísal: {who}
 	Reviewed by {who}: {verdict}	Posúdil {who}: {verdict}
 	Replaces the kept script {name}	Nahrádza uchovaný skript {name}
+	Asked by the kept script {name}	Žiada o to uchovaný skript {name}
 	More reviews: {n}	Ďalšie posúdenia: {n}
 	Session {id}	Relácia {id}
 	Keep it	Uchovať

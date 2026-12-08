@@ -3100,6 +3100,7 @@ count	occurrences	kez
 	Written by {who}	Yazan: {who}
 	Reviewed by {who}: {verdict}	{who} inceledi: {verdict}
 	Replaces the kept script {name}	Saklanan {name} betiğinin yerini alır
+	Asked by the kept script {name}	Saklanan {name} betiği istiyor
 	More reviews: {n}	Diğer incelemeler: {n}
 	Session {id}	Oturum {id}
 	Keep it	Saklansın

@@ -184,6 +184,17 @@ agents' tasks by state; there you withdraw one (asked first: it can't be undone)
 offering it to one session instead. These are your own actions, so nothing asks you to approve
 them.
 
+A kept script of MailCraft's own AI reaches the same store with `agents(method, #{...})`: the
+channels, the task board, the mailbox, events and scratch values, each method the control
+method's name without `agents.` (`channelPublish`, `taskOffer`, `tasks`…) and taking its
+arguments, less `session` and `credential`. The script acts as an agent session of its own,
+made on its first call (agent `script`, run the script's name) once you allow it, as an MCP
+client's is, even for a script that only reads; the window keeps its credential and never gives
+it to the script or the model. Each change is asked about as the same call from
+an MCP client is, the window saying which kept script asks; reads aren't. It follows
+**Let AI agents use MailCraft** like any agent. Where there is no store (the browser build, the
+phones) the call fails plainly.
+
 ## The control channel
 
 What `mailcraft-cli mcp` sends the window, for another client: the Craft apps' control protocol

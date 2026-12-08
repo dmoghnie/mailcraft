@@ -3113,6 +3113,7 @@ count	occurrences	wystąpieniach
 	Written by {who}	Autor: {who}
 	Reviewed by {who}: {verdict}	Recenzja od {who}: {verdict}
 	Replaces the kept script {name}	Zastępuje zachowany skrypt {name}
+	Asked by the kept script {name}	Prosi o to zachowany skrypt {name}
 	More reviews: {n}	Pozostałe recenzje: {n}
 	Session {id}	Sesja {id}
 	Keep it	Zachować

@@ -3100,6 +3100,7 @@ count	occurrences	occurrences
 	Written by {who}	Écrit par {who}
 	Reviewed by {who}: {verdict}	Relu par {who} : {verdict}
 	Replaces the kept script {name}	Remplace le script conservé {name}
+	Asked by the kept script {name}	Demandé par le script conservé {name}
 	More reviews: {n}	Autres relectures : {n}
 	Session {id}	Session {id}
 	Keep it	Le conserver

@@ -34,7 +34,7 @@ pub(super) fn allows(grant: Option<&Permissions>, call: &Call) -> Result<(), &'s
         }
         "http" => Err("the HTTPS destination is outside this plugin's approved hosts"),
         "browser" if !p.browser_hosts.is_empty() => Ok(()),
-        "ask" | "mcp" | "find_tools" | "browser" | "script_review_facts" => Err("this tool is outside the plugin's approved permissions"),
+        "ask" | "mcp" | "find_tools" | "browser" | "script_review_facts" | "agents" => Err("this tool is outside the plugin's approved permissions"),
         // PIM includes local records without an account. Until those have an account gate,
         // scoped scripts can read mail records only, through the account-aware readers.
         "list_folders" | "find_messages" | "grep_messages" | "read_message" | "selected_messages" => Ok(()),

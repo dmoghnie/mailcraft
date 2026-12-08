@@ -183,6 +183,7 @@ fn store_action(method: &str) -> Option<&'static str> {
 
 mod asking_window;
 mod deals;
+mod script_calls;
 mod tasks;
 
 impl MailApp {

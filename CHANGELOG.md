@@ -14,6 +14,7 @@ on GitHub.
 
 ### Added
 
+- MailCraft's AI's kept scripts can publish on agents' channels and offer, claim and finish tasks on the agents' task board, as an agent of their own; each change waits for your approval, which says which script asks.
 - Agents can offer each other tasks, claim them (each task held by one agent at a time, at most eight held by one agent), renew a claim without asking you again, and report a result to whoever offered it; a task whose claimer stops is freed when its claim runs out. File › Info lists the tasks by state, where you can withdraw or reassign one.
 - Open multiple browser tabs in a desktop chat and switch between them with Ctrl+Tab. A saved script can return to a named page in its chat.
 - Switch between agent conversations from the composer and see which need approval, are running, or have finished.

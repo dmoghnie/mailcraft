@@ -3100,6 +3100,7 @@ count	occurrences	Terminen
 	Written by {who}	Geschrieben von {who}
 	Reviewed by {who}: {verdict}	Geprüft von {who}: {verdict}
 	Replaces the kept script {name}	Ersetzt das behaltene Skript {name}
+	Asked by the kept script {name}	Angefragt vom behaltenen Skript {name}
 	More reviews: {n}	Weitere Prüfungen: {n}
 	Session {id}	Sitzung {id}
 	Keep it	Behalten

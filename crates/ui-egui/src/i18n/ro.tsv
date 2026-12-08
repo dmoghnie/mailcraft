@@ -3102,6 +3102,7 @@ count	occurrences	apariții
 	Written by {who}	Scris de {who}
 	Reviewed by {who}: {verdict}	Revizuit de {who}: {verdict}
 	Replaces the kept script {name}	Înlocuiește scriptul păstrat {name}
+	Asked by the kept script {name}	Cerut de scriptul păstrat {name}
 	More reviews: {n}	Alte revizuiri: {n}
 	Session {id}	Sesiunea {id}
 	Keep it	De păstrat

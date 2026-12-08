@@ -386,6 +386,7 @@ fn browser_result_resumes_the_kept_script_and_closes_its_page() {
 
 mod agent_drafts;
 mod browser_recovery;
+mod store_calls;
 
 #[test]
 fn a_saved_script_uses_the_model_answer_returned_by_another_saved_script() {

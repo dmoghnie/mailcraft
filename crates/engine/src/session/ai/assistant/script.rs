@@ -17,6 +17,7 @@ mod kept;
 mod mcp;
 mod permissions;
 mod run;
+mod store_calls;
 mod strings;
 #[cfg(test)]
 mod tests;
@@ -34,6 +35,9 @@ pub use self::kept::{KeptScript, ScriptCreator, ScriptParam};
 use self::mcp::FIND_TOOLS;
 pub(super) use self::mcp::MCP;
 use self::run::{Answer, CALLS_MOST, Call, OPS_ALL, RHAI, Ran, Runner, With};
+use self::store_calls::AGENTS;
+pub use self::store_calls::ScriptStoreCall;
+pub(super) use self::store_calls::StoreCalls;
 use super::context::cut;
 use super::exchange::run_of;
 use super::looking::said;
@@ -140,6 +144,12 @@ pub(super) enum Wait {
     Mcp(u64),
     Browser(u64),
     Http(u64),
+    /// What call `id` to the agents' store gives, once the window made it, queued at `since`:
+    /// the person's answer to a change is waited for, and that time isn't the script's own.
+    Store {
+        id: u64,
+        since: i64,
+    },
     /// The vector search by meaning's question `id` asked for, for a search.
     Meaning(u64),
 }
@@ -158,6 +168,8 @@ pub(super) enum Came {
     McpRefused(String),
     Browser(Result<Value, String>),
     Http(Result<mailcraft_model::ScriptHttpResponse, String>),
+    /// What its call to the agents' store gave (or why it didn't).
+    Store(Result<Value, String>),
     /// Its search's question's vector (kept now, or why it isn't).
     Meaning,
 }
@@ -309,6 +321,9 @@ impl Session {
         if call.name == MCP {
             return self.script_mcp(chat, profile, script, made);
         }
+        if call.name == AGENTS {
+            return self.script_store(chat, script, made);
+        }
         let proposed = chat.runs.iter().filter(|r| r.part_of.as_deref() == Some(script.call.id.as_str()) && !r.input.is_null()).count();
         let outcome = if !reads(&call.name) && script.owner.as_ref().is_some_and(|s| !s.allows_proposal(chat, &made)) {
             Outcome::failed(&call.name, "this change is outside the plugin permissions".into())
@@ -459,6 +474,7 @@ impl Session {
                     }
                     Came::Http(Ok(response)) => Answer::Gave(web::http_evidence(response)),
                     Came::Http(Err(why)) => Answer::Stopped(why),
+                    Came::Store(came) => store_calls::came(&mut chat, &part, came),
                     Came::Meaning => self
                         .script_call(&mut chat, &profile, &mut script, &waits)
                         .unwrap_or_else(|_| Answer::Failed("its question's vector came, but couldn't be used".into())),
@@ -496,6 +512,7 @@ impl Session {
             r.result = match r.tool.as_str() {
                 ASK => "stopped before the answer came",
                 MCP => "stopped before the server answered",
+                AGENTS => "stopped before the agents' store answered",
                 _ => "stopped before the message came",
             }
             .into();
@@ -574,6 +591,7 @@ impl Session {
                     self.ai.assistant.script_mcps.remove(&call);
                 }
                 Wait::Http(id) => self.jobs.push(mailcraft_model::Job::Ai { work: mailcraft_model::AiWork::Cancel { id } }),
+                Wait::Store { id, .. } => self.store_call_let_go(id),
                 Wait::Message(_) | Wait::Browser(_) | Wait::Meaning(_) | Wait::McpApproval { .. } => {}
             }
         }

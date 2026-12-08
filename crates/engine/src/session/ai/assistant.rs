@@ -45,7 +45,7 @@ pub(super) use context::{MESSAGE_CHARS, cut};
 pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as assistant_message_link};
 #[doc(hidden)]
 pub use script::run_script_against;
-pub use script::{KeptScript, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview};
+pub use script::{KeptScript, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall};
 pub use skills::{INSTRUCTIONS_MOST, SKILLS_MOST, Skill, SkillTools};
 pub(crate) use trace::Bounds as AnswerBounds;
 pub use trace::{
@@ -397,6 +397,8 @@ pub struct Assistant {
     script_asks: HashMap<u64, (String, String)>,
     /// The calls scripts made to MCP servers, by call: the chat and call of each.
     script_mcps: HashMap<u64, (String, String)>,
+    /// Kept scripts' calls to the agents' store, for the window ([`script::StoreCalls`]).
+    store: script::StoreCalls,
     /// HTTP calls in flight and their entries in the AI record.
     script_http_lines: HashMap<u64, u64>,
     /// The calls to MCP servers the person approved, by call: the chat and run of each.

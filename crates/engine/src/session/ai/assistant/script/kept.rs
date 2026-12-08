@@ -25,7 +25,7 @@ const ABOUT_MOST: usize = 500;
 const PARAMS_MOST: usize = 8;
 /// The names a kept script can't take: the functions every script has besides the tools.
 const TAKEN: &[&str] =
-    &["script_review_facts", "http", "browser", "ask", "now", "print", "debug", "params", "trim", "replace", RUN_SCRIPT, KEEP_SCRIPT];
+    &["script_review_facts", "http", "browser", "agents", "ask", "now", "print", "debug", "params", "trim", "replace", RUN_SCRIPT, KEEP_SCRIPT];
 /// Where the commands are.
 const WHERE: &str = "AI assistant";
 

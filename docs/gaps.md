@@ -235,9 +235,16 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   default.
 - **Cause:** An agent's statements run on a connection that logs in as its session's own role,
   which needs the desktop store's PostgreSQL server; Windows' and the phones' stores run inside a
-  helper with no such socket. Kept scripts have no route to the agents' store yet. PostgreSQL
+  helper with no such socket. PostgreSQL
   lets every role read the catalogue. Sessions are never deleted, so nothing drops a finished
   run's schema by itself.
+- **Impact:** A kept script's own agent session lasts while MailCraft is open: after a restart
+  the script gets a new one, and no longer owns the channels it made or the tasks it offered
+  before. A script run on its own (`script.run`, an agent's draft run) reaches no agents' store.
+- **Workaround:** A kept script whose work should outlast a restart offers its tasks to anyone
+  and publishes on a channel open to everyone.
+- **Cause:** The window keeps a script's session credential in memory only, never in a file, and
+  a script run on its own can't wait for the person to allow a change.
 
 ### 17. An organisation's profile: what isn't done yet
 

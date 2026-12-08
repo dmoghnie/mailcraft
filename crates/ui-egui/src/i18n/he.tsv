@@ -3095,6 +3095,7 @@ count	occurrences	פעמים
 	Written by {who}	נכתב על ידי {who}
 	Reviewed by {who}: {verdict}	נסקר על ידי {who}: {verdict}
 	Replaces the kept script {name}	מחליף את הסקריפט השמור {name}
+	Asked by the kept script {name}	מבוקש על ידי הסקריפט השמור {name}
 	More reviews: {n}	סקירות נוספות: {n}
 	Session {id}	הפעלה {id}
 	Keep it	לשמור

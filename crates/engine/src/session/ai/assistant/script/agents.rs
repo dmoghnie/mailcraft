@@ -83,6 +83,12 @@ impl Session {
                 "a script run on its own calls no MCP server: MailCraft's own AI's scripts do, in a chat, as the person set it up".into(),
             );
         }
+        if call.name == super::store_calls::AGENTS {
+            return Answer::Failed(
+                "a script run on its own doesn't reach the agents' store: a kept script does, run as its own tool in a chat with MailCraft's AI"
+                    .into(),
+            );
+        }
         if !script_tools().contains(&call.name) {
             return Answer::Failed(format!("a script can't call `{name}`"));
         }

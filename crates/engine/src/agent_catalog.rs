@@ -141,3 +141,34 @@ pub const DEAL_CHANGES: [&str; 2] = ["agents.dealSave", "agents.dealLink"];
 /// The business hub's control method that reads the deals (less those naming an account kept
 /// from agents).
 pub const DEAL_READS: [&str; 1] = ["agents.deals"];
+
+/// The agents' store's control methods a kept script calls with `agents(method, args)`, as its
+/// own session: the channels, the task board, the mailbox and its scratch data. Each goes through
+/// the window as the same call from an MCP client does, a change asked about there. Not the
+/// sessions' directory, memory search, scratch tables, script drafts or deals.
+pub const SCRIPT_STORE: [&str; 24] = [
+    "agents.channelCreate",
+    "agents.channelSubscribe",
+    "agents.channelUnsubscribe",
+    "agents.channelPublish",
+    "agents.channelRead",
+    "agents.channelAcknowledge",
+    "agents.taskOffer",
+    "agents.taskClaim",
+    "agents.taskFinish",
+    "agents.taskReply",
+    "agents.taskWithdraw",
+    "agents.taskRenew",
+    "agents.taskRelease",
+    "agents.tasks",
+    "agents.task",
+    "agents.conversationCreate",
+    "agents.messageSend",
+    "agents.messageAcknowledge",
+    "agents.memberSet",
+    "agents.conversations",
+    "agents.messages",
+    "agents.events",
+    "agents.scratchRead",
+    "agents.scratchWrite",
+];

@@ -3100,6 +3100,7 @@ count	occurrences	repeticiones
 	Written by {who}	Escrito por {who}
 	Reviewed by {who}: {verdict}	Revisado por {who}: {verdict}
 	Replaces the kept script {name}	Sustituye al script guardado {name}
+	Asked by the kept script {name}	Lo pide el script guardado {name}
 	More reviews: {n}	Más revisiones: {n}
 	Session {id}	Sesión {id}
 	Keep it	Guardarlo

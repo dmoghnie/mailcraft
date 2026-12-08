@@ -3104,6 +3104,7 @@ count	occurrences	مرات
 	Written by {who}	كتبه {who}
 	Reviewed by {who}: {verdict}	راجعه {who}: {verdict}
 	Replaces the kept script {name}	يحل محل النص البرمجي المحفوظ {name}
+	Asked by the kept script {name}	يطلبه النص البرمجي المحفوظ {name}
 	More reviews: {n}	مراجعات أخرى: {n}
 	Session {id}	الجلسة {id}
 	Keep it	الاحتفاظ به

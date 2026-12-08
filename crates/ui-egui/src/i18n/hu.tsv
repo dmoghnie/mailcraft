@@ -3100,6 +3100,7 @@ count	occurrences	előfordulás
 	Written by {who}	Írta: {who}
 	Reviewed by {who}: {verdict}	{who} átnézte: {verdict}
 	Replaces the kept script {name}	Lecseréli a megtartott szkriptet: {name}
+	Asked by the kept script {name}	A megtartott szkript kéri: {name}
 	More reviews: {n}	További átnézések: {n}
 	Session {id}	Munkamenet: {id}
 	Keep it	Megtartandó

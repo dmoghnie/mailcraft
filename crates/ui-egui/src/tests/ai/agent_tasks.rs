@@ -149,3 +149,28 @@ fn the_board_lists_tasks_by_state_and_the_person_withdraws_or_reassigns_one() {
     assert!(has(&drawn, "Summarised") && !has(&drawn, "Withdraw…") && !has(&drawn, "Reassign…"), "{drawn:?}");
     assert!(a.agent_may_picture().is_err(), "the board is not pictured for agents");
 }
+
+/// A kept script's change to the board (fork issue 136) is asked about as an agent's is, and the
+/// asking window says which kept script asks, its credential kept out of what's shown.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn a_kept_scripts_change_says_which_script_asks() {
+    let (mut a, _) = app("agent-task-script");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    frame(&ctx, &mut a, vec![]);
+    a.run("options.agents", json!({"on": true}));
+    a.run("options.agentsRun", json!({"on": true}));
+    let offer = json!({"session":5,"credential":TOKEN,"title":"Tidy the inbox"});
+    let AgentAnswer::Asking(ticket) = a.agent_request("agents.taskOffer", &offer) else { panic!("expected approval") };
+    a.agent_ask_from_script(ticket, "board");
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let drawn = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0));
+    assert!(has(&drawn, "Asked by the kept script board"), "{drawn:?}");
+    assert!(!drawn.iter().any(|t| t.contains(TOKEN)), "the credential isn't shown");
+    click_named(&ctx, &mut a, "Allow");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.agent_decisions(), vec![(ticket, Ok(serde_json::Value::Null))]);
+}

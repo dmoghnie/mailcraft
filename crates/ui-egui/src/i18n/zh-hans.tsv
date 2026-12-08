@@ -3105,6 +3105,7 @@ count	occurrences	次
 	Written by {who}	编写者：{who}
 	Reviewed by {who}: {verdict}	{who} 的审阅：{verdict}
 	Replaces the kept script {name}	替换已保留的脚本 {name}
+	Asked by the kept script {name}	由已保留的脚本 {name} 请求
 	More reviews: {n}	其他审阅：{n} 条
 	Session {id}	会话 {id}
 	Keep it	保留
