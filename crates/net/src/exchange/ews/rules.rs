@@ -111,11 +111,18 @@ pub fn rule_written_over(was: &ServerRule, rule: &Rule) -> Result<String> {
     written_over(rule, was, &|p| Some(p.to_string()))
 }
 
-/// A rule as the server gave it; `None` when it has no id, or holds more than is kept.
+/// A rule as the server gave it; `None` when it has no id, holds more than is kept, or holds
+/// what can't be sent back as it came (fork issue 140: a name that isn't one, from an answer
+/// cut off, written back read as another rule).
 fn read_rule(el: &El, folder_path: &dyn Fn(RuleFolder<'_>) -> Option<String>) -> Option<ServerRule> {
     let id = el.text_of("RuleId").filter(|i| !i.is_empty())?.to_string();
     let flag = |name: &str| el.text_of(name) == Some("true");
-    let raw: String = ["Conditions", "Exceptions", "Actions"].iter().filter_map(|n| el.child(n)).map(|p| p.write("t")).collect();
+    let parts: Vec<&El> = ["Conditions", "Exceptions", "Actions"].iter().filter_map(|n| el.child(n)).collect();
+    if !parts.iter().all(|p| p.writable()) {
+        log::info!("an Inbox rule on the server holds what MailCraft can't send back as it came: left out");
+        return None;
+    }
+    let raw: String = parts.iter().map(|p| p.write("t")).collect();
     if raw.len() > MAX_RAW {
         log::info!("an Inbox rule on the server holds more than MailCraft keeps: left out");
         return None;

@@ -414,6 +414,27 @@ fn a_rule_with_what_xml_does_not_allow_reads_back_the_same() {
     assert_eq!((&back.filter, &back.actions), (&rule.filter, &rule.actions));
 }
 
+/// What the weekly fuzz run found next (fork issue 140): an answer cut off inside a category,
+/// whose string then held a broken tag (`<t":/>">`), read as an element whose name isn't one.
+/// Written back, that read as other elements and text, and the category read back wasn't the
+/// one read: the rule written over wasn't the rule shown. A rule that can't be sent back as it
+/// came is left out.
+#[test]
+fn a_rule_holding_what_cant_be_written_back_is_left_out() {
+    let found = "<GetInboxRulesResponse ><InboxRules><t:Rule><t:RuleId>\0\0A</t:RuleId><t:Conditions><t:ContainsSubjectStrings>\
+                 <t:String>C\0\0</t:String></t:ContainsSubjectStrings></t:Conditions><:Actions><t:AssignCategories>\
+                 <t:String>M<t\":/>\">e";
+    let rules = crate::ews::read_rules_answer(found).unwrap();
+    for r in &rules.rules {
+        let Some(rule) = &r.rule else { continue };
+        let changed = changed_at(rule, 0, Condition::subject("new"));
+        let written = crate::ews::rule_written_over(r, &changed).unwrap();
+        let back = read_one(&written);
+        assert_eq!((conditions(&back), &back.actions), (conditions(&changed), &changed.actions), "{written}");
+    }
+    assert!(rules.rules.is_empty(), "{rules:?}");
+}
+
 /// A text of a rule's condition as one could be typed: no spaces at its ends.
 fn typed() -> impl proptest::strategy::Strategy<Value = String> {
     "[a-z]([a-z0-9 .@_-]{0,8}[a-z0-9])?"

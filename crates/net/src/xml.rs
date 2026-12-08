@@ -49,9 +49,25 @@ impl El {
         self.child(name).map(|c| c.text.as_str())
     }
 
+    /// Whether [`El::write`] writes the element as it reads: every name in it is one, no
+    /// attribute is named twice, and it's no deeper than is written. A broken answer (a tag
+    /// like `<t":/>">`) can give an element a name that isn't one: written, that read as other
+    /// elements and text, so an Exchange rule sent back wasn't the rule read.
+    pub fn writable(&self) -> bool {
+        self.writable_below(0)
+    }
+
+    fn writable_below(&self, depth: usize) -> bool {
+        // `xmlns` (a prefixed one, `p:xmlns`, kept by its local name) would be written as a
+        // namespace declaration, and read back as none.
+        let attrs_named = self.attrs.iter().enumerate().all(|(i, (k, _))| is_name(k) && k != "xmlns" && !self.attrs[..i].iter().any(|(o, _)| o == k));
+        depth <= MAX_DEPTH && is_name(&self.name) && attrs_named && self.kids.iter().all(|k| k.writable_below(depth + 1))
+    }
+
     /// The element written back as XML, every element under `prefix` (EWS's `t`): what an answer
     /// gave, to send it back as it came (an Exchange rule's conditions MailCraft can't edit,
-    /// issue #139). Text between child elements isn't kept by [`parse`], nor written.
+    /// issue #139). Text between child elements isn't kept by [`parse`], nor written. It reads
+    /// back as the element only when [`El::writable`] says so.
     pub fn write(&self, prefix: &str) -> String {
         let mut out = String::new();
         self.write_into(prefix, &mut out, 0);
@@ -67,15 +83,38 @@ impl El {
         out.push(':');
         out.push_str(&self.name);
         for (k, v) in &self.attrs {
-            out.push_str(&format!(" {k}=\"{}\"", esc(v)));
+            out.push_str(&format!(" {k}=\"{}\"", kept(v, "\t\n\r")));
         }
         out.push('>');
-        out.push_str(&esc(&self.text));
+        out.push_str(&kept(&self.text, "\r"));
         for k in &self.kids {
             k.write_into(prefix, out, depth + 1);
         }
         out.push_str(&format!("</{prefix}:{}>", self.name));
     }
+}
+
+/// `s` escaped as [`esc`] does, and the characters of `refs` written as character references:
+/// what was read is sent back as it came. A reader that follows XML turns a CR it reads into a
+/// line feed, and a tab, line feed or CR in an attribute's value into a space; written as
+/// references, each reads as itself.
+fn kept(s: &str, refs: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        if refs.contains(c) {
+            out.push_str(&format!("&#{};", u32::from(c)));
+        } else {
+            out.push_str(&esc(c.encode_utf8(&mut [0; 4])));
+        }
+    }
+    out
+}
+
+/// Whether `s` is a local name that's written and read again as itself: a letter or `_` first,
+/// then letters, digits, `_`, `-` and `.` (XML's names, less the rarer characters they allow).
+fn is_name(s: &str) -> bool {
+    let mut chars = s.chars();
+    chars.next().is_some_and(|c| c.is_alphabetic() || c == '_') && chars.all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.'))
 }
 
 /// An element's or attribute's name without its namespace prefix (`t:Folder` → `Folder`).
@@ -203,6 +242,30 @@ mod tests {
         );
         let again = parse(&written).kids.into_iter().next().unwrap();
         assert_eq!(again.write("t"), written);
+    }
+
+    /// A CR in text, and a tab, line feed or CR in an attribute's value, go back as character
+    /// references: a reader that follows XML would read them raw as a line feed or a space, so
+    /// an Exchange rule sent back would not be the one that came.
+    #[test]
+    fn white_space_xml_would_change_goes_back_as_references() {
+        let came = "<t:Actions><t:FolderId Id=\"a&#9;b&#10;c&#13;d\"/><t:String>x&#13;y</t:String></t:Actions>";
+        let el = parse(came).kids.into_iter().next().unwrap();
+        assert!(el.writable());
+        let written = el.write("t");
+        assert!(written.contains("Id=\"a&#9;b&#10;c&#13;d\"") && written.contains(">x&#13;y<"), "{written}");
+        let again = parse(&written).kids.into_iter().next().unwrap();
+        assert_eq!(again.write("t"), written);
+        assert_eq!(again.kids[1].text, "x\ry");
+    }
+
+    /// A prefixed `xmlns` attribute, kept under its local name, would be written as a namespace
+    /// declaration and read back as none: such an element isn't written back.
+    #[test]
+    fn an_attribute_named_xmlns_is_not_written_back() {
+        let el = parse("<t:A p:xmlns=\"v\" Id=\"1\"><t:B>x</t:B></t:A>").kids.into_iter().next().unwrap();
+        assert!(!el.writable());
+        assert!(parse("<t:A Id=\"1\"><t:B>x</t:B></t:A>").kids[0].writable());
     }
 
     /// An element past the depth cap is left out with what it holds; its end doesn't close the
