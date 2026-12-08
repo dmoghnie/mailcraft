@@ -2986,6 +2986,7 @@ count	occurrences	повторений
 	Blocked domains for scripts (one per line)	Заблокированные для скриптов домены (по одному на строку)
 	Allow scripts to use the internet	Разрешить скриптам доступ в интернет
 	Allow scripts to use a local browser	Разрешить скриптам использовать локальный браузер
+	To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.	Чтобы открывать страницы в чате, включите «Разрешить скриптам доступ в интернет» и «Разрешить скриптам использовать локальный браузер» в настройках ИИ.
 	Browser debugging endpoint	Адрес для отладки браузера
 	Create an agent session	Создать сеанс агента
 	Create an agent conversation	Создать беседу агентов

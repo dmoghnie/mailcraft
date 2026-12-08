@@ -100,7 +100,13 @@ impl BrowserUi {
                     node.set_selected(selected);
                 });
                 if tab.clicked() && !selected {
-                    if browser {
+                    // Pages open only while scripts may use the internet and a browser: said,
+                    // where the request would be turned down without a word.
+                    if browser && !(s.prefs.ai.script_web_enabled && s.prefs.ai.active_browser_endpoint().is_some()) {
+                        acts.push(Action::Notice(
+                            tl!("To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.").to_owned(),
+                        ));
+                    } else if browser {
                         self.open(s, chat, acts);
                     } else {
                         // Switching tabs leaves the chat's page and its script running.

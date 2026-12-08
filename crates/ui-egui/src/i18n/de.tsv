@@ -2973,6 +2973,7 @@ count	occurrences	Terminen
 	Blocked domains for scripts (one per line)	Für Skripte gesperrte Domains (eine pro Zeile)
 	Allow scripts to use the internet	Skripten den Internetzugriff erlauben
 	Allow scripts to use a local browser	Skripten die Verwendung eines lokalen Browsers erlauben
+	To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.	Um Seiten in einem Chat zu öffnen, schalten Sie in den KI-Einstellungen „Skripten den Internetzugriff erlauben“ und „Skripten die Verwendung eines lokalen Browsers erlauben“ ein.
 	Browser debugging endpoint	Adresse für Browser-Debugging
 	Create an agent session	Agentensitzung erstellen
 	Create an agent conversation	Agentenunterhaltung erstellen

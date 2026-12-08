@@ -562,7 +562,9 @@ fn model(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>, acts: 
                     }
                 }
             });
-            widgets::named(ui, &picker.response, &title, true, None);
+            // Named by its label, its choice its value, as the other drop-downs are.
+            let response = picker.response.accessible_name(tl!("Browser for this chat"));
+            ui.ctx().accesskit_node_builder(response.id, |node| node.set_value(title.clone()));
         });
         if selected == "chrome-tab"
             && let Some(chat) = chat

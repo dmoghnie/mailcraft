@@ -84,7 +84,11 @@ fn choosing_a_browser_before_sending_applies_to_the_first_message() {
     let (mut a, ctx) = ready("assistant-browser-choice");
     a.run("ai.scriptBrowser", json!({"on":true,"endpoint":"cef","alternate":"127.0.0.1:9333"}));
     a.run("assistant.pane", json!({"on":true}));
-    click_named(&ctx, &mut a, "Default browser · CEF");
+    // Named by its label, with its choice as its value.
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    let picker = named(&ctx, &mut a, size).into_iter().find(|n| n.label.as_deref() == Some("Browser for this chat")).expect("the picker is named");
+    assert_eq!(picker.value.as_deref(), Some("Default browser · CEF"));
+    click_named(&ctx, &mut a, "Browser for this chat");
     click_named(&ctx, &mut a, "127.0.0.1:9333");
     a.ui.assistant.draft = "Open the page".into();
     frame(&ctx, &mut a, vec![]);
@@ -92,7 +96,7 @@ fn choosing_a_browser_before_sending_applies_to_the_first_message() {
     let chat = a.ui.assistant.chat.clone().unwrap();
     assert_eq!(a.session.ai.assistant.chat(&chat).unwrap().browser_override.as_ref().unwrap().to_string(), "127.0.0.1:9333");
     assert_eq!(a.session.prefs.ai.browser_endpoint().to_string(), "cef");
-    click_named(&ctx, &mut a, "127.0.0.1:9333");
+    click_named(&ctx, &mut a, "Browser for this chat");
     click_named(&ctx, &mut a, "Default browser · CEF");
     assert!(!a.session.ai.assistant.chat(&chat).unwrap().alternate_browser);
     assert!(a.session.ai.assistant.chat(&chat).unwrap().browser_override.is_none());
@@ -249,7 +253,8 @@ fn mcp_browser_choice_names_the_server_and_hides_the_private_page_tab() {
     app.run("assistant.send", json!({"text":"Inspect a fixture","browserRoute":"mcp:devtools"}));
     frame(&ctx, &mut app, vec![]);
     let nodes = named(&ctx, &mut app, windows::layout::SIZE.with(std::cell::Cell::get));
-    assert!(nodes.iter().any(|n| n.name() == Some("MCP tools · devtools")));
+    // The chat's browser picker says the MCP server it uses, as its value.
+    assert!(nodes.iter().any(|n| n.label.as_deref() == Some("Browser for this chat") && n.value.as_deref() == Some("MCP tools · devtools")));
     assert!(!nodes.iter().any(|n| n.role == egui::accesskit::Role::Tab && n.name() == Some("Browser")));
 }
 
@@ -598,4 +603,35 @@ fn keyboard_can_page_the_conversation_switcher_and_return_to_the_composer() {
     frame(&ctx, &mut app, vec![egui::Event::Text("Restored".into())]);
     assert_eq!(app.ui.assistant.draft, "Restored");
     assert_eq!(app.session.ai.assistant.chat(app.ui.assistant.chat.as_ref().unwrap()).unwrap().title, "Session 0");
+}
+
+/// The Browser tab, pressed while scripts may not use the internet, says what to turn on rather
+/// than doing nothing; with it on, the chat's browser opens.
+#[test]
+fn the_browser_tab_says_what_to_turn_on_when_pages_cant_open() {
+    let (mut app, ctx) = ready("browser-tab-web-off");
+    app.run("ai.scriptBrowser", json!({"on":true,"endpoint":"cef","alternate":"agent-browser"}));
+    app.run("assistant.pane", json!({"on":true}));
+    app.run("assistant.send", json!({"text":"Open the sample page"}));
+    let chat = app.ui.assistant.chat.clone().unwrap();
+    frame(&ctx, &mut app, vec![]);
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    let browser_tab = |ctx: &egui::Context, app: &mut MailApp| {
+        named(ctx, app, size)
+            .into_iter()
+            .find(|n| n.role == egui::accesskit::Role::Tab && n.name() == Some("Browser"))
+            .and_then(|n| n.centre())
+            .unwrap()
+    };
+    let at = browser_tab(&ctx, &mut app);
+    click(&ctx, &mut app, at);
+    frame(&ctx, &mut app, vec![]);
+    assert!(app.session.assistant_browser_pane(&chat).is_none());
+    let said = app.session.notices.last().map(|n| n.text.clone()).unwrap_or_default();
+    assert!(said.contains("Allow scripts to use the internet"), "{said}");
+    app.run("ai.scriptWeb", json!({"on":true}));
+    let at = browser_tab(&ctx, &mut app);
+    click(&ctx, &mut app, at);
+    frame(&ctx, &mut app, vec![]);
+    assert!(app.session.assistant_browser_pane(&chat).is_some());
 }

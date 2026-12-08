@@ -2977,6 +2977,7 @@ count	occurrences	مرات
 	Blocked domains for scripts (one per line)	النطاقات المحظورة للبرامج النصية (واحد في كل سطر)
 	Allow scripts to use the internet	السماح للبرامج النصية باستخدام الإنترنت
 	Allow scripts to use a local browser	السماح للبرامج النصية باستخدام متصفح محلي
+	To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.	لفتح الصفحات في محادثة، فعّل «السماح للبرامج النصية باستخدام الإنترنت» و«السماح للبرامج النصية باستخدام متصفح محلي» في إعدادات الذكاء الاصطناعي.
 	Browser debugging endpoint	نقطة اتصال تنقيح المتصفح
 	Create an agent session	إنشاء جلسة وكيل
 	Create an agent conversation	إنشاء محادثة للوكلاء

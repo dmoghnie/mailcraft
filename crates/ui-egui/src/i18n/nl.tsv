@@ -2968,6 +2968,7 @@ count	occurrences	keer
 	Blocked domains for scripts (one per line)	Geblokkeerde domeinen voor scripts (één per regel)
 	Allow scripts to use the internet	Scripts internettoegang geven
 	Allow scripts to use a local browser	Scripts toestaan een lokale browser te gebruiken
+	To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.	Om pagina's in een chat te openen, zet u in AI-instellingen ‘Scripts internettoegang geven’ en ‘Scripts toestaan een lokale browser te gebruiken’ aan.
 	Browser debugging endpoint	Adres voor browserfoutopsporing
 	Create an agent session	Agentsessie aanmaken
 	Create an agent conversation	Een agentgesprek aanmaken

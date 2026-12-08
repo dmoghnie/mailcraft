@@ -2986,6 +2986,7 @@ count	occurrences	wystąpieniach
 	Blocked domains for scripts (one per line)	Domeny zablokowane dla skryptów (jedna w wierszu)
 	Allow scripts to use the internet	Zezwalaj skryptom na dostęp do internetu
 	Allow scripts to use a local browser	Zezwalaj skryptom na używanie lokalnej przeglądarki
+	To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.	Aby otwierać strony w czacie, włącz w Ustawieniach AI opcje „Zezwalaj skryptom na dostęp do internetu” i „Zezwalaj skryptom na używanie lokalnej przeglądarki”.
 	Browser debugging endpoint	Adres debugowania przeglądarki
 	Create an agent session	Utwórz sesję agenta
 	Create an agent conversation	Utwórz rozmowę agentów

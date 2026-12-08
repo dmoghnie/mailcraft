@@ -2973,6 +2973,7 @@ count	occurrences	occurrences
 	Blocked domains for scripts (one per line)	Domaines bloqués pour les scripts (un par ligne)
 	Allow scripts to use the internet	Autoriser les scripts à accéder à Internet
 	Allow scripts to use a local browser	Autoriser les scripts à utiliser un navigateur local
+	To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.	Pour ouvrir des pages dans une conversation, activez « Autoriser les scripts à accéder à Internet » et « Autoriser les scripts à utiliser un navigateur local » dans les Paramètres de l’IA.
 	Browser debugging endpoint	Adresse de débogage du navigateur
 	Create an agent session	Créer une session d’agent
 	Create an agent conversation	Créer une conversation entre agents

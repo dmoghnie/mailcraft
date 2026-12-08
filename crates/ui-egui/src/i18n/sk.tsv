@@ -2987,6 +2987,7 @@ count	occurrences	opakovaní
 	Blocked domains for scripts (one per line)	Domény blokované pre skripty (jedna na riadok)
 	Allow scripts to use the internet	Povoliť skriptom prístup na internet
 	Allow scripts to use a local browser	Povoliť skriptom používať lokálny prehliadač
+	To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.	Ak chcete otvárať stránky v konverzácii, zapnite v Nastaveniach AI možnosti „Povoliť skriptom prístup na internet“ a „Povoliť skriptom používať lokálny prehliadač“.
 	Browser debugging endpoint	Adresa na ladenie prehliadača
 	Create an agent session	Vytvoriť reláciu agenta
 	Create an agent conversation	Vytvoriť konverzáciu agentov

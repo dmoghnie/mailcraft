@@ -2978,6 +2978,7 @@ count	occurrences	次
 	Blocked domains for scripts (one per line)	脚本禁止访问的域名（每行一个）
 	Allow scripts to use the internet	允许脚本访问互联网
 	Allow scripts to use a local browser	允许脚本使用本地浏览器
+	To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.	要在聊天中打开网页，请在 AI 设置中打开“允许脚本访问互联网”和“允许脚本使用本地浏览器”。
 	Browser debugging endpoint	浏览器调试端点
 	Create an agent session	创建智能体会话
 	Create an agent conversation	创建智能体会话

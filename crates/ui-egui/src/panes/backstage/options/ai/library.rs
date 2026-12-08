@@ -85,6 +85,16 @@ fn picker<T: Copy + PartialEq, const N: usize>(ui: &mut Ui, label: &str, value: 
 }
 
 pub(super) fn list(s: &Session, t: &Tokens, ui: &mut Ui, scripts: &[KeptScript], acts: &mut Vec<Action>) {
+    // A settings search shows the scripts it finds (each row is a setting it matches or not),
+    // without the library's own filter, pages and empty message, which it found nothing in.
+    if finding(ui).is_some() {
+        let mut found: Vec<&KeptScript> = scripts.iter().collect();
+        found.sort_by(|a, b| a.name.cmp(&b.name));
+        for k in found {
+            ui.push_id(&k.name, |ui| kept_script(s, t, ui, k, acts));
+        }
+        return;
+    }
     let id = ui.make_persistent_id("saved-script-search");
     let (mut filters, mut page) = ui.data(|d| d.get_temp::<(Filters, usize)>(id)).unwrap_or_default();
     let previous = filters.clone();

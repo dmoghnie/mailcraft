@@ -2975,6 +2975,7 @@ count	occurrences	apariții
 	Blocked domains for scripts (one per line)	Domenii blocate pentru scripturi (unul pe linie)
 	Allow scripts to use the internet	Permite scripturilor să acceseze internetul
 	Allow scripts to use a local browser	Permite scripturilor să utilizeze un browser local
+	To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.	Pentru a deschide pagini într-o conversație, activați „Permite scripturilor să acceseze internetul” și „Permite scripturilor să utilizeze un browser local” în Setări IA.
 	Browser debugging endpoint	Adresa de depanare a browserului
 	Create an agent session	Creează o sesiune de agent
 	Create an agent conversation	Creează o conversație între agenți

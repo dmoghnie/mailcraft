@@ -707,6 +707,62 @@ fn default_browser_explains_where_each_route_opens() {
     }
 }
 
+/// A settings search shows the kept scripts it finds, and not the script library's own filter,
+/// pickers and empty message, which matched nothing searched for.
+#[test]
+fn a_settings_search_shows_the_scripts_it_finds_without_the_librarys_own_filters() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = options("ai-search-library", "assistant");
+    a.run("ai.saveProfile", json!({"name":"Local","api":"openAi","url":"http://localhost:11434/v1","model":"small"}));
+    a.session.run("script.save", &json!({"name":"tidy_browser_tabs","about":"Closes old pages","code":"1"})).unwrap();
+    a.session.run("script.save", &json!({"name":"weekly_digest","about":"Sums up the week","code":"1"})).unwrap();
+    // The search field: the page's topmost text field.
+    let field = crate::tests::named(&ctx, &mut a, TALL)
+        .into_iter()
+        .filter(|n| n.role == egui::accesskit::Role::TextInput)
+        .filter_map(|n| n.centre())
+        .min_by(|p, q| p.y.total_cmp(&q.y))
+        .unwrap();
+    crate::tests::click(&ctx, &mut a, field);
+    crate::tests::sized_frame(&ctx, &mut a, TALL, vec![egui::Event::Text("browser".into())]);
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&texts, "Default browser") && has(&texts, "tidy_browser_tabs"), "{texts:?}");
+    assert!(!has(&texts, "weekly_digest"), "{texts:?}");
+    for own in ["Filter", "Sort by", "Nothing yet"] {
+        assert!(!has(&texts, own), "{own} shown in a search: {texts:?}");
+    }
+    // Without a search, the library's filters are back, with every script.
+    crate::tests::click(&ctx, &mut a, field);
+    let select_all = crate::tests::key(egui::Key::A, egui::Modifiers::COMMAND);
+    crate::tests::sized_frame(&ctx, &mut a, TALL, vec![select_all, crate::tests::key(egui::Key::Backspace, egui::Modifiers::NONE)]);
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&texts, "Sort by") && has(&texts, "weekly_digest"), "{texts:?}");
+}
+
+/// The default browser's drop-down is named for a screen reader and chosen from with the
+/// keyboard, as its list's choices can't be reached by one.
+#[test]
+fn the_default_browser_is_named_and_chosen_with_the_keys() {
+    use egui::accesskit::{Action, ActionRequest, TreeId};
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = options("ai-default-browser-keys", "assistant");
+    a.run("ai.saveProfile", json!({"name":"Local","api":"openAi","url":"http://localhost:11434/v1","model":"small"}));
+    a.run("ai.scriptBrowser", json!({"on":true,"endpoint":"cef","alternate":"agent-browser"}));
+    let tree = crate::tests::sized_frame(&ctx, &mut a, TALL, vec![]).platform_output.accesskit_update.unwrap();
+    let (id, _) = tree
+        .nodes
+        .iter()
+        .find(|(_, node)| node.role() == egui::accesskit::Role::ComboBox && node.label() == Some("Default browser"))
+        .expect("the drop-down is named");
+    let focus = egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Focus, target_node: *id, target_tree: TreeId::ROOT, data: None });
+    frame(&ctx, &mut a, vec![focus]);
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![crate::tests::key(egui::Key::End, egui::Modifiers::NONE)]);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.session.prefs.ai.browser_endpoint().to_string(), "agent-browser");
+    assert_eq!(a.session.prefs.ai.alternate_browser().map(|b| b.to_string()).as_deref(), Some("cef"), "the other is the alternate");
+}
+
 #[test]
 fn a_managed_browser_disables_both_endpoint_editors() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");

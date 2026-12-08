@@ -2981,6 +2981,7 @@ count	occurrences	次
 	Blocked domains for scripts (one per line)	指令碼禁止存取的網域（每行一個）
 	Allow scripts to use the internet	允許指令碼存取網際網路
 	Allow scripts to use a local browser	允許指令碼使用本機瀏覽器
+	To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.	若要在聊天中開啟網頁，請在 AI 設定中開啟「允許指令碼存取網際網路」和「允許指令碼使用本機瀏覽器」。
 	Browser debugging endpoint	瀏覽器偵錯端點
 	Create an agent session	建立代理程式工作階段
 	Create an agent conversation	建立代理程式對話

@@ -2973,6 +2973,7 @@ count	occurrences	előfordulás
 	Blocked domains for scripts (one per line)	Szkriptek számára tiltott tartományok (soronként egy)
 	Allow scripts to use the internet	Internetelérés engedélyezése a szkripteknek
 	Allow scripts to use a local browser	A parancsfájlok használhatnak helyi böngészőt
+	To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.	Ha oldalakat szeretne megnyitni egy csevegésben, kapcsolja be az MI-beállításokban az „Internetelérés engedélyezése a szkripteknek” és „A parancsfájlok használhatnak helyi böngészőt” beállítást.
 	Browser debugging endpoint	A böngésző hibakeresési végpontja
 	Create an agent session	Ügynökmunkamenet létrehozása
 	Create an agent conversation	Ügynökök közötti beszélgetés létrehozása

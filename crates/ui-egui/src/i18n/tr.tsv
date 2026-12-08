@@ -2973,6 +2973,7 @@ count	occurrences	kez
 	Blocked domains for scripts (one per line)	Betikler için engellenen alan adları (her satıra bir tane)
 	Allow scripts to use the internet	Betiklerin internete erişmesine izin ver
 	Allow scripts to use a local browser	Betiklerin yerel bir tarayıcı kullanmasına izin ver
+	To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.	Bir sohbette sayfa açmak için Yapay zekâ ayarlarında “Betiklerin internete erişmesine izin ver” ve “Betiklerin yerel bir tarayıcı kullanmasına izin ver” seçeneklerini açın.
 	Browser debugging endpoint	Tarayıcı hata ayıklama adresi
 	Create an agent session	Aracı oturumu oluştur
 	Create an agent conversation	Aracı görüşmesi oluştur

@@ -2968,6 +2968,7 @@ count	occurrences	פעמים
 	Blocked domains for scripts (one per line)	דומיינים חסומים לסקריפטים (אחד בכל שורה)
 	Allow scripts to use the internet	לאפשר לסקריפטים לגשת לאינטרנט
 	Allow scripts to use a local browser	לאפשר לסקריפטים להשתמש בדפדפן מקומי
+	To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.	כדי לפתוח דפים בשיחה, יש להפעיל את „לאפשר לסקריפטים לגשת לאינטרנט” ואת „לאפשר לסקריפטים להשתמש בדפדפן מקומי” בהגדרות בינה מלאכותית.
 	Browser debugging endpoint	כתובת ניפוי השגיאות של הדפדפן
 	Create an agent session	יצירת הפעלה של סוכן
 	Create an agent conversation	יצירת שיחה בין סוכנים

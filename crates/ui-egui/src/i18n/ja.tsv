@@ -2969,6 +2969,7 @@ count	occurrences	回
 	Blocked domains for scripts (one per line)	スクリプトでブロックするドメイン（1 行に 1 つ）
 	Allow scripts to use the internet	スクリプトのインターネットアクセスを許可する
 	Allow scripts to use a local browser	スクリプトによるローカルブラウザーの使用を許可する
+	To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.	チャットでページを開くには、AI 設定で「スクリプトのインターネットアクセスを許可する」と「スクリプトによるローカルブラウザーの使用を許可する」をオンにしてください。
 	Browser debugging endpoint	ブラウザーのデバッグ用エンドポイント
 	Create an agent session	エージェントのセッションを作成
 	Create an agent conversation	エージェント間の会話を作成

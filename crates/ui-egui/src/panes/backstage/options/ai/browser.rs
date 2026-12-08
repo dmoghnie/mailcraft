@@ -26,30 +26,49 @@ pub(super) fn settings(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Acti
             BrowserTarget::ChromeTab => tl!("Chrome tab").to_owned(),
             BrowserTarget::Endpoint(_) => tl!("Browser debugging endpoint").to_owned(),
         };
-        egui::ComboBox::from_id_salt("script-browser-default-picker").selected_text(label).show_choices(ui, |ui| {
-            if cfg!(target_os = "macos")
-                && ui.selectable_label(saved_provider == "chrome-tab", tl!("Chrome tab")).clicked()
-                && saved_provider != "chrome-tab"
+        // What choosing `id` asks for: CEF and agent-browser each make the other the alternate,
+        // unless one of a person's own was set.
+        let choose = |id: &str| {
+            let mut params = json!({"on":s.prefs.ai.script_browser_on,"endpoint":id});
+            let alternate = s.prefs.ai.script_browser_alternate.as_ref().map(ToString::to_string);
+            let other = match id {
+                "cef" => Some("agent-browser"),
+                "agent-browser" => Some("cef"),
+                _ => None,
+            };
+            if let Some(other) = other
+                && alternate.as_deref().is_none_or(|value| matches!(value, "cef" | "agent-browser"))
             {
-                acts.push(Action::Run("ai.scriptBrowser", json!({"on":s.prefs.ai.script_browser_on,"endpoint":"chrome-tab"})));
+                params["alternate"] = json!(other);
             }
-            for server in s.browser_mcp_servers() {
-                let id = format!("mcp:{}", server.name);
-                if ui.selectable_label(saved_provider == id, tf!("MCP tools · {name}", name = &server.name)).clicked() && saved_provider != id {
-                    acts.push(Action::Run("ai.scriptBrowser", json!({"on":s.prefs.ai.script_browser_on,"endpoint":id})));
-                }
-            }
-            for (id, name, other) in [("cef", "CEF", "agent-browser"), ("agent-browser", "agent-browser", "cef")] {
-                if ui.selectable_label(saved_provider == id, name).clicked() && saved_provider != id {
-                    let mut params = json!({"on":s.prefs.ai.script_browser_on,"endpoint":id});
-                    let alternate = s.prefs.ai.script_browser_alternate.as_ref().map(ToString::to_string);
-                    if alternate.as_deref().is_none_or(|value| matches!(value, "cef" | "agent-browser")) {
-                        params["alternate"] = json!(other);
-                    }
-                    acts.push(Action::Run("ai.scriptBrowser", params));
+            Action::Run("ai.scriptBrowser", params)
+        };
+        // The choices, as the list offers them, by what each saves.
+        let mut choices: Vec<(String, String)> = Vec::new();
+        if cfg!(target_os = "macos") {
+            choices.push(("chrome-tab".to_owned(), tl!("Chrome tab").to_owned()));
+        }
+        for server in s.browser_mcp_servers() {
+            choices.push((format!("mcp:{}", server.name), tf!("MCP tools · {name}", name = &server.name)));
+        }
+        choices.push(("cef".to_owned(), "CEF".to_owned()));
+        choices.push(("agent-browser".to_owned(), "agent-browser".to_owned()));
+        let picker = egui::ComboBox::from_id_salt("script-browser-default-picker").selected_text(label).show_choices(ui, |ui| {
+            for (id, name) in &choices {
+                if ui.selectable_label(&saved_provider == id, name.as_str()).clicked() && &saved_provider != id {
+                    acts.push(choose(id));
                 }
             }
         });
+        // Named, and chosen from with the arrow keys as the other drop-downs are: a screen
+        // reader's user can't reach the open list's choices.
+        let response = picker.response.accessible_name(tl!("Default browser"));
+        let ids: Vec<String> = choices.iter().map(|(id, _)| id.clone()).collect();
+        let mut chosen = saved_provider.clone();
+        crate::drop_down::keys(ui, &response, &mut chosen, &ids);
+        if chosen != saved_provider {
+            acts.push(choose(&chosen));
+        }
     });
     let advanced_id = ui.make_persistent_id("advanced-browser-settings");
     let mut advanced = ui.data(|d| d.get_temp::<bool>(advanced_id)).unwrap_or_default();

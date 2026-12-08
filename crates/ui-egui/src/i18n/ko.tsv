@@ -2972,6 +2972,7 @@ count	occurrences	회
 	Blocked domains for scripts (one per line)	스크립트에서 차단할 도메인(한 줄에 하나)
 	Allow scripts to use the internet	스크립트의 인터넷 사용 허용
 	Allow scripts to use a local browser	스크립트의 로컬 브라우저 사용 허용
+	To open pages in a chat, turn on Allow scripts to use the internet and Allow scripts to use a local browser in AI settings.	채팅에서 페이지를 열려면 AI 설정에서 '스크립트의 인터넷 사용 허용'과 '스크립트의 로컬 브라우저 사용 허용'을 켜세요.
 	Browser debugging endpoint	브라우저 디버깅 엔드포인트
 	Create an agent session	에이전트 세션 만들기
 	Create an agent conversation	에이전트 대화 만들기
