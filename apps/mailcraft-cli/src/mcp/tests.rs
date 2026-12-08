@@ -60,6 +60,12 @@ fn the_mcp_server_reads_the_data_folder_without_mailcraft_open() {
             ("acknowledge_agent_message", json!({"conversation":1,"message":1})),
             ("list_agent_conversations", json!({"limit":1})),
             ("read_agent_messages", json!({"conversation":1,"limit":1})),
+            ("create_agent_channel", json!({"channel":"tasks","publishers":"everyone","subscribers":[2, 3]})),
+            ("subscribe_agent_channel", json!({"channel":"tasks"})),
+            ("unsubscribe_agent_channel", json!({"channel":"tasks"})),
+            ("publish_agent_channel", json!({"channel":"tasks","requestId":"sample","body":"hello"})),
+            ("read_agent_channel", json!({"channel":"tasks","limit":1,"waitMs":10})),
+            ("acknowledge_agent_channel", json!({"channel":"tasks","position":1})),
         ] {
             assert!(tools.contains(&tool), "{tool} missing from tools/list");
             args["session"] = json!(1);
@@ -183,4 +189,25 @@ fn an_organisation_turning_agents_off_is_followed_here() {
     assert!(tools.run("list_accounts", &json!({})).is_ok());
     assert_eq!(std::fs::read(root.join("accounts.json")).unwrap(), accounts, "the accounts' settings as they were");
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Each channel tool asks its window method, and only reading it is retried or left unasked.
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+#[test]
+fn channel_tools_name_their_window_methods() {
+    let listed: Vec<String> = channels::list().iter().filter_map(|t| t["name"].as_str().map(str::to_owned)).collect();
+    assert_eq!(listed.len(), 6);
+    for name in &listed {
+        let method = channel_tool(name).unwrap();
+        assert!(method.starts_with("agents.channel"), "{name}: {method}");
+        assert_eq!(channel_tool_changes(name), name != "read_agent_channel", "{name}");
+    }
+    assert_eq!(channel_tool("send_agent_message"), None);
+    assert!(!channel_tool_changes("execute_command"));
+    // With the owner, the sessions listed to subscribe fit in a channel's 32 subscribers.
+    let tools = channels::list();
+    let create = tools.iter().find(|t| t["name"] == "create_agent_channel").unwrap();
+    for key in ["publishers", "subscribers"] {
+        assert_eq!(create["inputSchema"]["properties"][key]["anyOf"][1]["maxItems"], 31, "{key}");
+    }
 }

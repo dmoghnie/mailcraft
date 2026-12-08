@@ -61,15 +61,39 @@ struct Mail;
 
 /// The requests that change something, so the person may be asked before they run.
 fn may_ask(method: &str) -> bool {
+    method == "engine.execute" || store_write(method)
+}
+
+/// The requests that change the agents' store, run there once the person allowed them.
+fn store_write(method: &str) -> bool {
     matches!(
         method,
-        "engine.execute"
-            | "agents.scratchWrite"
+        "agents.scratchWrite"
             | "agents.sessionCreate"
             | "agents.conversationCreate"
             | "agents.messageSend"
             | "agents.messageAcknowledge"
             | "agents.memberSet"
+            | "agents.channelCreate"
+            | "agents.channelSubscribe"
+            | "agents.channelUnsubscribe"
+            | "agents.channelPublish"
+            | "agents.channelAcknowledge"
+    )
+}
+
+/// The requests that only read the agents' store, sent there at once.
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+fn store_read(method: &str) -> bool {
+    matches!(
+        method,
+        "agents.scratchRead"
+            | "agents.sessions"
+            | "agents.events"
+            | "agents.memorySearch"
+            | "agents.conversations"
+            | "agents.messages"
+            | "agents.channelRead"
     )
 }
 
@@ -130,6 +154,18 @@ impl Protocol for Mail {
             "agents.scratchWrite",
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             "agents.memorySearch",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.channelCreate",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.channelSubscribe",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.channelUnsubscribe",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.channelPublish",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.channelRead",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.channelAcknowledge",
         ];
         #[cfg(all(windows, target_arch = "x86_64"))]
         if store::installed_helper().is_none() {
@@ -210,10 +246,7 @@ impl Channel {
             }
             req.started.store(true, Ordering::Release);
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            if matches!(
-                req.method.as_str(),
-                "agents.scratchRead" | "agents.sessions" | "agents.events" | "agents.memorySearch" | "agents.conversations" | "agents.messages"
-            ) {
+            if store_read(&req.method) {
                 if let Some(store) = store {
                     store.request(req);
                 } else {
@@ -262,16 +295,7 @@ impl Channel {
             if let Some(i) = self.asking.iter().position(|(t, ..)| *t == ticket) {
                 let (_, req, _) = self.asking.remove(i);
                 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-                if matches!(
-                    req.method.as_str(),
-                    "agents.scratchWrite"
-                        | "agents.sessionCreate"
-                        | "agents.conversationCreate"
-                        | "agents.messageSend"
-                        | "agents.messageAcknowledge"
-                        | "agents.memberSet"
-                ) && answer.is_ok()
-                {
+                if store_write(&req.method) && answer.is_ok() {
                     if app.session.prefs.agents
                         && app.session.prefs.agents_run
                         && !req.ticket.is_cancelled()
@@ -514,3 +538,6 @@ mod tests {
 
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod mailbox_clients;
+
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+mod channel_clients;

@@ -2998,6 +2998,12 @@ count	occurrences	kez
 	Browser	Tarayıcı
 	Group chat	Grup sohbeti
 	Direct chat	Doğrudan sohbet
+	Channel {name}	{name} kanalı
+	Create an agent channel	Aracı kanalı oluştur
+	Subscribe to an agent channel	Aracı kanalına abone ol
+	Unsubscribe from an agent channel	Aracı kanalı aboneliğinden çık
+	Publish to an agent channel	Aracı kanalında yayımla
+	Mark agent channel messages as read	Aracı kanalı mesajlarını okundu olarak işaretle
 	Activity history	Etkinlik geçmişi
 	Keeps the latest {count} records	Son {count} kaydı saklar
 	Provider context limit	Sağlayıcının bağlam sınırı

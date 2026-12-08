@@ -26,10 +26,32 @@ pub struct DirectoryRequest {
 
 #[cfg_attr(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")), derive(serde::Deserialize))]
 pub enum DirectoryRow {
-    Run { id: i64, title: String, agent: String, at: i64, started: i64 },
-    Event { id: i64, title: String, at: i64 },
-    Conversation { id: i64, group: bool },
-    Message { id: i64, sender: i64, agent: String, body: String, reply_to: Option<i64> },
+    Run {
+        id: i64,
+        title: String,
+        agent: String,
+        at: i64,
+        started: i64,
+    },
+    Event {
+        id: i64,
+        title: String,
+        at: i64,
+    },
+    Conversation {
+        id: i64,
+        group: bool,
+        /// A channel's name: a channel is a conversation with a name.
+        #[cfg_attr(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")), serde(default))]
+        channel: Option<String>,
+    },
+    Message {
+        id: i64,
+        sender: i64,
+        agent: String,
+        body: String,
+        reply_to: Option<i64>,
+    },
 }
 
 impl DirectoryRow {

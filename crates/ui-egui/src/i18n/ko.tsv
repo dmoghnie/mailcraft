@@ -2997,6 +2997,12 @@ count	occurrences	회
 	Browser	브라우저
 	Group chat	그룹 채팅
 	Direct chat	개인 채팅
+	Channel {name}	채널 {name}
+	Create an agent channel	에이전트 채널 만들기
+	Subscribe to an agent channel	에이전트 채널 구독
+	Unsubscribe from an agent channel	에이전트 채널 구독 취소
+	Publish to an agent channel	에이전트 채널에 게시
+	Mark agent channel messages as read	에이전트 채널 메시지를 읽음으로 표시
 	Activity history	활동 기록
 	Keeps the latest {count} records	최근 기록 {count}개를 보관합니다
 	Provider context limit	공급자 컨텍스트 한도

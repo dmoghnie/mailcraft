@@ -130,13 +130,13 @@ fn opening_a_newer_schema_preserves_its_version_and_rows() -> Result<(), Box<dyn
         let dir = folder.path().join("agents");
         let db = mailcraft_agent_store::open(&dir).await?;
         let session = mailcraft_agent_store::start_session(&db, "fixture").await?;
-        db.exec("UPDATE agent_store_version SET version=2").await?;
+        db.exec("UPDATE agent_store_version SET version=99").await?;
         db.close().await?;
         let error = mailcraft_agent_store::open(&dir).await.err().ok_or("newer schema opened")?;
         assert!(error.to_string().contains("unsupported agent store schema"));
         let db = pglite::PGlite::open_multi_process(&dir, Default::default()).await?;
         let rows = db.query("SELECT version, id FROM agent_store_version CROSS JOIN agent_sessions", &[]).await?;
-        assert_eq!((rows[0].get::<i32>(0)?, rows[0].get::<i64>(1)?), (2, session));
+        assert_eq!((rows[0].get::<i32>(0)?, rows[0].get::<i64>(1)?), (99, session));
         db.close().await?;
         Ok(())
     })
@@ -153,10 +153,14 @@ fn an_unversioned_store_keeps_its_searchable_memories_on_upgrade() -> Result<(),
         // The first desktop build had the same application tables and no version marker.
         db.exec("DROP TABLE agent_store_version").await?;
         db.close().await?;
+        // Taken as version 1, it is moved to the version a new store starts at.
+        let fresh = mailcraft_agent_store::open(&folder.path().join("fresh")).await?;
+        let newest = fresh.query("SELECT version FROM agent_store_version", &[]).await?[0].get::<i32>(0)?;
+        fresh.close().await?;
         let db = mailcraft_agent_store::open(&dir).await?;
         let rows = db.query("SELECT version FROM agent_store_version", &[]).await?;
         assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].get::<i32>(0)?, 1);
+        assert_eq!(rows[0].get::<i32>(0)?, newest);
         assert_eq!(mailcraft_agent_store::memory::nearest(&db, "fixture", session, "model", &[0., 1.], 2).await?, [(id, "existing note".into())]);
         db.close().await?;
         Ok(())
@@ -220,7 +224,7 @@ fn desktop_delivers_every_committed_event_after_a_consumer_pause() -> Result<(),
         // The forwarder has 256 slots. A paused consumer must retain the remaining committed IDs.
         std::thread::sleep(Duration::from_millis(250));
         for expected in 1..=1024 {
-            assert_eq!(notices.recv_timeout(Duration::from_secs(5))?, ("event", expected));
+            assert_eq!(notices.recv_timeout(Duration::from_secs(5))?, ("event", expected, None));
         }
         drop(notices);
         db.close().await?;

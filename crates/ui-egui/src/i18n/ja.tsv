@@ -2994,6 +2994,12 @@ count	occurrences	回
 	Browser	ブラウザー
 	Group chat	グループチャット
 	Direct chat	個別チャット
+	Channel {name}	チャンネル {name}
+	Create an agent channel	エージェントのチャンネルを作成
+	Subscribe to an agent channel	エージェントのチャンネルを購読
+	Unsubscribe from an agent channel	エージェントのチャンネルの購読を解除
+	Publish to an agent channel	エージェントのチャンネルに投稿
+	Mark agent channel messages as read	エージェントのチャンネルのメッセージを既読にする
 	Activity history	アクティビティ履歴
 	Keeps the latest {count} records	最新の {count} 件を保持します
 	Provider context limit	プロバイダーのコンテキスト上限

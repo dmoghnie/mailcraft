@@ -2998,6 +2998,12 @@ count	occurrences	ocorrências
 	Browser	Navegador
 	Group chat	Conversa em grupo
 	Direct chat	Conversa direta
+	Channel {name}	Canal {name}
+	Create an agent channel	Criar um canal de agentes
+	Subscribe to an agent channel	Inscrever-se em um canal de agentes
+	Unsubscribe from an agent channel	Cancelar a inscrição em um canal de agentes
+	Publish to an agent channel	Publicar em um canal de agentes
+	Mark agent channel messages as read	Marcar mensagens do canal de agentes como lidas
 	Activity history	Histórico de atividades
 	Keeps the latest {count} records	Mantém os últimos {count} registros
 	Provider context limit	Limite de contexto do provedor

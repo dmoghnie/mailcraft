@@ -105,6 +105,21 @@ const WINDOW_TOOLS: &[&str] = &[
     "set_agent_conversation_member",
 ];
 
+mod channels;
+
+/// Whether this build has the agents' store, which channels are kept in.
+const STORE: bool = cfg!(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")));
+
+/// The window's method a channel tool asks, where the agents' store is.
+fn channel_tool(name: &str) -> Option<&'static str> {
+    if STORE { channels::method(name) } else { None }
+}
+
+/// Whether a channel tool changes something, so the window may ask the person first.
+fn channel_tool_changes(name: &str) -> bool {
+    STORE && channels::changes(name)
+}
+
 /// The open window's control channel, kept while it's the same window: port, token, process.
 struct WindowLink {
     key: (u16, String, u32),
@@ -149,6 +164,7 @@ impl MailTools {
             method,
             "agents.conversations"
                 | "agents.messages"
+                | "agents.channelRead"
                 | "agents.read"
                 | "agents.sessions"
                 | "agents.events"
@@ -258,11 +274,14 @@ impl MailTools {
         let text = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
         let cancelled = self.cancelled.clone();
         let Some(w) = self.find_window()? else {
-            if WINDOW_TOOLS.contains(&name) {
+            if WINDOW_TOOLS.contains(&name) || channel_tool(name).is_some() {
                 return Err(format!("{name} needs MailCraft's window: open MailCraft and let AI agents in there (File › Options › AI agents)"));
             }
             return self.here(name, args);
         };
+        if let Some(method) = channel_tool(name) {
+            return Self::ask_window(w, &cancelled, method, args.clone());
+        }
         match name {
             "execute_command" => {
                 let params = args.get("params").cloned().unwrap_or_else(|| json!({}));
@@ -439,6 +458,9 @@ impl Tools for MailTools {
                 "limit":{"type":"integer","minimum":1,"maximum":8}
             },"required":["session","credential","model","embedding","limit"],"additionalProperties":false}),
         ));
+        if STORE {
+            tools.extend(channels::list());
+        }
         tools.push(read("screenshot", "Picture of MailCraft", "A picture of MailCraft's window as it is now (PNG).", none));
         tools
     }

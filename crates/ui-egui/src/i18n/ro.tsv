@@ -3000,6 +3000,12 @@ count	occurrences	apariții
 	Browser	Browser
 	Group chat	Conversație de grup
 	Direct chat	Conversație directă
+	Channel {name}	Canalul {name}
+	Create an agent channel	Creează un canal pentru agenți
+	Subscribe to an agent channel	Abonează-te la un canal pentru agenți
+	Unsubscribe from an agent channel	Dezabonează-te de la un canal pentru agenți
+	Publish to an agent channel	Publică într-un canal pentru agenți
+	Mark agent channel messages as read	Marchează mesajele canalului pentru agenți ca citite
 	Activity history	Istoricul activității
 	Keeps the latest {count} records	Păstrează ultimele {count} înregistrări
 	Provider context limit	Limita de context a furnizorului

@@ -68,17 +68,18 @@ pub async fn local_events(db: &PGlite, session: i64, before: Option<i64>, limit:
     rows.iter().map(|row| Ok(SessionEvent { id: row.get(0)?, kind: row.get(1)?, at: row.get(2)? })).collect()
 }
 
-/// Conversations of an active participant. The operator uses these from the local directory.
-pub async fn local_conversations(db: &PGlite, session: i64, before: Option<i64>, limit: u8) -> Result<Vec<(i64, bool)>, Error> {
+/// Conversations of an active participant, with a channel's name. The operator uses these from
+/// the local directory.
+pub async fn local_conversations(db: &PGlite, session: i64, before: Option<i64>, limit: u8) -> Result<Vec<(i64, bool, Option<String>)>, Error> {
     check_mailbox_page(session, before, limit)?;
     let rows = crate::query(
         db,
-        "SELECT c.id,c.is_group FROM agent_conversation_members m JOIN agent_conversations c ON c.id=m.conversation
-         WHERE m.active AND m.session_id=$1 AND ($2::bigint IS NULL OR c.id<$2) ORDER BY c.id DESC LIMIT $3",
+        "SELECT c.id,c.is_group,ch.name FROM agent_conversation_members m JOIN agent_conversations c ON c.id=m.conversation
+         LEFT JOIN agent_channels ch ON ch.conversation=c.id WHERE m.active AND m.session_id=$1 AND ($2::bigint IS NULL OR c.id<$2) ORDER BY c.id DESC LIMIT $3",
         &[&session, &before, &i64::from(limit)],
     )
     .await?;
-    rows.iter().map(|r| Ok((r.get(0)?, r.get(1)?))).collect()
+    rows.iter().map(|r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).collect()
 }
 
 pub struct TranscriptMessage {

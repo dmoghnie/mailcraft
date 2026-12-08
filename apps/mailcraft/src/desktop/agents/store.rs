@@ -27,6 +27,7 @@ use std::time::{Duration, Instant};
 enum Notice {
     Event(i64),
     Message(i64),
+    Channel { channel: i64, message: i64 },
     Unavailable(Option<mailcraft_ui_egui::AgentStoreRefusal>),
 }
 enum Work {
@@ -69,11 +70,20 @@ impl Bridge {
                 let send = self.notices.clone();
                 let ctx = self.ctx.clone();
                 let changed = self.mailbox_changed.clone();
-                conn.listen(move |message, id| {
-                    if message {
-                        changed.store(true, Ordering::Release);
-                    }
-                    let sent = if message { send.try_send(Notice::Message(id)).is_ok() } else { send.send(Notice::Event(id)).is_ok() };
+                conn.listen(move |notified| {
+                    use mailcraft_agent_store::unix_worker::Notified;
+                    let sent = match notified {
+                        Notified::Event(id) => send.send(Notice::Event(id)).is_ok(),
+                        // A waiting read of a conversation or a channel looks again.
+                        Notified::Message(id) => {
+                            changed.store(true, Ordering::Release);
+                            send.try_send(Notice::Message(id)).is_ok()
+                        }
+                        Notified::Channel { channel, message } => {
+                            changed.store(true, Ordering::Release);
+                            send.try_send(Notice::Channel { channel, message }).is_ok()
+                        }
+                    };
                     if sent {
                         ctx.request_repaint()
                     }
@@ -119,9 +129,10 @@ impl Bridge {
                         let Some(id) = row[1].as_i64() else {
                             continue;
                         };
-                        let notice = match row[0].as_str() {
-                            Some("event") => Notice::Event(id),
-                            Some("message") => Notice::Message(id),
+                        let notice = match (row[0].as_str(), row[2].as_i64()) {
+                            (Some("event"), _) => Notice::Event(id),
+                            (Some("message"), _) => Notice::Message(id),
+                            (Some("channel"), Some(channel)) => Notice::Channel { channel, message: id },
                             _ => continue,
                         };
                         let _ = self.notices.try_send(notice);
@@ -174,7 +185,7 @@ impl Bridge {
                         reply(&req, Err("Unknown external storage method".into()));
                         continue;
                     }
-                    let wait = if req.method == "agents.messages" { req.params.get("waitMs") } else { None };
+                    let wait = if matches!(req.method.as_str(), "agents.messages" | "agents.channelRead") { req.params.get("waitMs") } else { None };
                     let until = match wait {
                         Some(v) => match v.as_u64().filter(|n| *n <= 3000) {
                             Some(n) => Instant::now() + Duration::from_millis(n),
@@ -297,6 +308,7 @@ impl Events {
             match row {
                 Notice::Event(id) => app.agent_store_event(id),
                 Notice::Message(id) => app.agent_mailbox_message(id),
+                Notice::Channel { channel, message } => app.agent_channel_message(channel, message),
                 Notice::Unavailable(refusal) => app.agent_store_unavailable(refusal),
             }
         }

@@ -27,7 +27,7 @@ pub(super) async fn rows(db: &PGlite, p: &Value) -> Result<Value, &'static str> 
             .await
             .map_err(failed)?
             .into_iter()
-            .map(|(id, group)| json!({"Conversation":{"id":id,"group":group}}))
+            .map(|(id, group, channel)| json!({"Conversation":{"id":id,"group":group,"channel":channel}}))
             .collect()
     } else if let (Some(id), Some(conversation)) = (view["Transcript"]["session"].as_i64(), view["Transcript"]["conversation"].as_i64()) {
         directory::local_transcript(db, id, conversation, before, 21)

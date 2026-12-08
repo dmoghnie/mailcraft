@@ -3002,6 +3002,12 @@ count	occurrences	مرات
 	Browser	المتصفح
 	Group chat	دردشة جماعية
 	Direct chat	دردشة مباشرة
+	Channel {name}	القناة {name}
+	Create an agent channel	إنشاء قناة للوكلاء
+	Subscribe to an agent channel	الاشتراك في قناة للوكلاء
+	Unsubscribe from an agent channel	إلغاء الاشتراك في قناة للوكلاء
+	Publish to an agent channel	النشر في قناة للوكلاء
+	Mark agent channel messages as read	تحديد رسائل قناة الوكلاء كمقروءة
 	Activity history	سجل النشاط
 	Keeps the latest {count} records	يحتفظ بأحدث {count} سجل
 	Provider context limit	حد سياق المزوّد

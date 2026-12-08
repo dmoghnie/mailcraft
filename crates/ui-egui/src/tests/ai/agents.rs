@@ -484,7 +484,7 @@ fn opening_an_agent_directory_row_requests_only_that_runs_events() {
     click_named(&ctx, &mut a, "Conversations");
     let request = a.take_local_directory_request().unwrap();
     assert_eq!(request.view, crate::DirectoryView::Conversations(7));
-    request.reply.send(Ok(vec![crate::DirectoryRow::Conversation { id: 42, group: true }])).ok().unwrap();
+    request.reply.send(Ok(vec![crate::DirectoryRow::Conversation { id: 42, group: true, channel: None }])).ok().unwrap();
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }

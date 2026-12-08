@@ -3012,6 +3012,12 @@ count	occurrences	opakovaní
 	Browser	Prehliadač
 	Group chat	Skupinový čet
 	Direct chat	Priamy čet
+	Channel {name}	Kanál {name}
+	Create an agent channel	Vytvoriť kanál agentov
+	Subscribe to an agent channel	Prihlásiť sa na odber kanála agentov
+	Unsubscribe from an agent channel	Zrušiť odber kanála agentov
+	Publish to an agent channel	Publikovať v kanáli agentov
+	Mark agent channel messages as read	Označiť správy kanála agentov ako prečítané
 	Activity history	História aktivity
 	Keeps the latest {count} records	Uchováva posledných {count} záznamov
 	Provider context limit	Limit kontextu poskytovateľa

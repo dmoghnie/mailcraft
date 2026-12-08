@@ -2993,6 +2993,12 @@ count	occurrences	keer
 	Browser	Browser
 	Group chat	Groepschat
 	Direct chat	Privéchat
+	Channel {name}	Kanaal {name}
+	Create an agent channel	Een agentkanaal aanmaken
+	Subscribe to an agent channel	Abonneren op een agentkanaal
+	Unsubscribe from an agent channel	Afmelden voor een agentkanaal
+	Publish to an agent channel	Publiceren in een agentkanaal
+	Mark agent channel messages as read	Berichten in een agentkanaal als gelezen markeren
 	Activity history	Activiteitengeschiedenis
 	Keeps the latest {count} records	Bewaart de laatste {count} vermeldingen
 	Provider context limit	Contextlimiet van de aanbieder

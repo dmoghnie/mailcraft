@@ -3003,6 +3003,12 @@ count	occurrences	次
 	Browser	浏览器
 	Group chat	群聊
 	Direct chat	私聊
+	Channel {name}	频道 {name}
+	Create an agent channel	创建智能体频道
+	Subscribe to an agent channel	订阅智能体频道
+	Unsubscribe from an agent channel	取消订阅智能体频道
+	Publish to an agent channel	发布到智能体频道
+	Mark agent channel messages as read	将智能体频道消息标为已读
 	Activity history	活动历史记录
 	Keeps the latest {count} records	保留最近 {count} 条记录
 	Provider context limit	提供方上下文上限

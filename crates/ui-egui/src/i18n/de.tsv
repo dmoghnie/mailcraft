@@ -2998,6 +2998,12 @@ count	occurrences	Terminen
 	Browser	Browser
 	Group chat	Gruppenchat
 	Direct chat	Direktchat
+	Channel {name}	Kanal {name}
+	Create an agent channel	Agentenkanal erstellen
+	Subscribe to an agent channel	Agentenkanal abonnieren
+	Unsubscribe from an agent channel	Agentenkanal abbestellen
+	Publish to an agent channel	In einem Agentenkanal veröffentlichen
+	Mark agent channel messages as read	Nachrichten im Agentenkanal als gelesen markieren
 	Activity history	Aktivitätsverlauf
 	Keeps the latest {count} records	Die letzten {count} Einträge bleiben erhalten
 	Provider context limit	Kontextgrenze des Anbieters

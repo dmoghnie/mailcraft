@@ -5,7 +5,7 @@ use mailcraft_ui_egui::{NullBackend, NullServices};
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, ChildStdout, Command, Stdio};
 
-struct Client {
+pub(super) struct Client {
     process: Child,
     output: BufReader<ChildStdout>,
     next: u64,
@@ -14,7 +14,7 @@ struct Client {
 // This test driver treats a closed pipe or malformed response as a failed assertion.
 #[allow(clippy::unwrap_used)]
 impl Client {
-    fn open(cli: &Path, root: &Path, name: &str) -> Self {
+    pub(super) fn open(cli: &Path, root: &Path, name: &str) -> Self {
         let mut process = Command::new(cli).arg("--data").arg(root).arg("mcp").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         let output = BufReader::new(process.stdout.take().unwrap());
         let mut c = Self { process, output, next: 0 };
@@ -29,7 +29,7 @@ impl Client {
         input.flush().unwrap();
     }
 
-    fn request(&mut self, method: &str, params: Value) -> Value {
+    pub(super) fn request(&mut self, method: &str, params: Value) -> Value {
         self.next += 1;
         self.write(json!({"jsonrpc":"2.0","id":self.next,"method":method,"params":params}));
         loop {
@@ -43,7 +43,7 @@ impl Client {
         }
     }
 
-    fn call(&mut self, tool: &str, args: Value) -> Value {
+    pub(super) fn call(&mut self, tool: &str, args: Value) -> Value {
         let result = self.request("tools/call", json!({"name":tool,"arguments":args}));
         let text = result["content"][0]["text"].as_str().unwrap();
         assert_ne!(result["isError"], true, "{tool}: {text}");

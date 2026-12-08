@@ -87,3 +87,29 @@ CREATE TABLE IF NOT EXISTS agent_scratch (
     value text NOT NULL CHECK (octet_length(value) <= 65536),
     PRIMARY KEY (session_id,name)
 );
+
+-- A channel is a third kind of conversation: named, with an owner (the conversation's creator)
+-- and who may publish and subscribe. Its subscribers are its active members, whose acknowledged
+-- cursor is a position in the channel; one who publishes without subscribing is an inactive
+-- member, so its messages keep their sender. Only the newest messages are kept.
+CREATE TABLE IF NOT EXISTS agent_channels (
+    conversation bigint PRIMARY KEY REFERENCES agent_conversations(id) ON DELETE CASCADE,
+    name text NOT NULL UNIQUE CHECK (name ~ '^[a-z0-9][a-z0-9._-]{0,63}$'),
+    publish_open boolean NOT NULL,
+    subscribe_open boolean NOT NULL,
+    published bigint NOT NULL DEFAULT 0 CHECK (published >= 0)
+);
+
+-- The sessions a channel's owner listed, and what each may do there.
+CREATE TABLE IF NOT EXISTS agent_channel_grants (
+    conversation bigint NOT NULL REFERENCES agent_channels(conversation) ON DELETE CASCADE,
+    session_id bigint NOT NULL REFERENCES agent_sessions(id),
+    may_publish boolean NOT NULL,
+    may_subscribe boolean NOT NULL,
+    PRIMARY KEY (conversation, session_id)
+);
+
+-- A channel message's place in its channel, counted from 1; none in other conversations.
+ALTER TABLE agent_messages ADD COLUMN IF NOT EXISTS channel_position bigint CHECK (channel_position >= 1);
+CREATE UNIQUE INDEX IF NOT EXISTS agent_messages_by_channel_position
+    ON agent_messages (conversation, channel_position) WHERE channel_position IS NOT NULL;

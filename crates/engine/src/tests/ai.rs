@@ -312,6 +312,22 @@ fn retained_agent_activity_keeps_stable_ids_and_only_known_metadata() {
     assert!(reopened.agent_command("ai.log").is_err());
 }
 
+/// A channel's activity is kept by kind alone: not its row IDs, nor anything an agent made up.
+#[test]
+fn channel_activity_is_kept_by_kind() {
+    let mut s = sample_session("channel-agent-history");
+    let purpose = |s: &mut Session, what: &str| {
+        s.record_agent_activity(what, "ran");
+        s.ai.agent_history.back().map(|(_, entry)| entry.purpose.clone()).unwrap_or_default()
+    };
+    assert_eq!(purpose(&mut s, "agent.channel.3.17"), "agent.channel");
+    assert_eq!(purpose(&mut s, "agents.channelPublish"), "agents.channelPublish");
+    assert_eq!(purpose(&mut s, "agents.channelSubscribe"), "agents.channelSubscribe");
+    for made_up in ["agent.channel.3", "agent.channel.tasks.17", "agent.channel.3.17.secret"] {
+        assert_eq!(purpose(&mut s, made_up), "request", "{made_up}");
+    }
+}
+
 #[test]
 fn a_damaged_record_is_set_aside_and_a_new_one_begun() {
     let store = temp("ai-log-damaged");

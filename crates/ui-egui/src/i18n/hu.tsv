@@ -2998,6 +2998,12 @@ count	occurrences	előfordulás
 	Browser	Böngésző
 	Group chat	Csoportos beszélgetés
 	Direct chat	Közvetlen beszélgetés
+	Channel {name}	{name} csatorna
+	Create an agent channel	Ügynökcsatorna létrehozása
+	Subscribe to an agent channel	Feliratkozás ügynökcsatornára
+	Unsubscribe from an agent channel	Leiratkozás ügynökcsatornáról
+	Publish to an agent channel	Közzététel ügynökcsatornán
+	Mark agent channel messages as read	Ügynökcsatorna üzeneteinek megjelölése olvasottként
 	Activity history	Tevékenységelőzmények
 	Keeps the latest {count} records	A legutóbbi {count} bejegyzést őrzi meg
 	Provider context limit	Szolgáltatói kontextuskorlát

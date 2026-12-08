@@ -2998,6 +2998,12 @@ count	occurrences	occurrences
 	Browser	Navigateur
 	Group chat	Discussion de groupe
 	Direct chat	Discussion directe
+	Channel {name}	Canal {name}
+	Create an agent channel	Créer un canal d’agents
+	Subscribe to an agent channel	S’abonner à un canal d’agents
+	Unsubscribe from an agent channel	Se désabonner d’un canal d’agents
+	Publish to an agent channel	Publier sur un canal d’agents
+	Mark agent channel messages as read	Marquer les messages du canal d’agents comme lus
 	Activity history	Historique des activités
 	Keeps the latest {count} records	Conserve les {count} entrées les plus récentes
 	Provider context limit	Limite de contexte du fournisseur

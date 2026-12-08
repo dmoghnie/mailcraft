@@ -2993,6 +2993,12 @@ count	occurrences	פעמים
 	Browser	דפדפן
 	Group chat	צ׳אט קבוצתי
 	Direct chat	צ׳אט ישיר
+	Channel {name}	ערוץ {name}
+	Create an agent channel	יצירת ערוץ סוכנים
+	Subscribe to an agent channel	הרשמה לערוץ סוכנים
+	Unsubscribe from an agent channel	ביטול הרשמה לערוץ סוכנים
+	Publish to an agent channel	פרסום בערוץ סוכנים
+	Mark agent channel messages as read	סימון הודעות ערוץ סוכנים כנקראו
 	Activity history	היסטוריית פעילות
 	Keeps the latest {count} records	נשמרים {count} הרישומים האחרונים
 	Provider context limit	מגבלת ההקשר של הספק

@@ -2997,6 +2997,12 @@ count	occurrences	ripetizioni
 	Browser	Browser
 	Group chat	Chat di gruppo
 	Direct chat	Chat diretta
+	Channel {name}	Canale {name}
+	Create an agent channel	Crea un canale per agenti
+	Subscribe to an agent channel	Iscriviti a un canale per agenti
+	Unsubscribe from an agent channel	Annulla l'iscrizione a un canale per agenti
+	Publish to an agent channel	Pubblica in un canale per agenti
+	Mark agent channel messages as read	Segna i messaggi del canale per agenti come letti
 	Activity history	Cronologia attività
 	Keeps the latest {count} records	Conserva gli ultimi {count} record
 	Provider context limit	Limite di contesto del fornitore

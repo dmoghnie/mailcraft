@@ -23,7 +23,7 @@ fn committed_notifications_session_isolation_and_reopen() -> Result<(), Box<dyn 
         .await?;
         let mut event = false;
         loop {
-            let (kind, n) = notifications.recv_timeout(std::time::Duration::from_secs(5))?;
+            let (kind, n, _) = notifications.recv_timeout(std::time::Duration::from_secs(5))?;
             if kind == "event" {
                 event = true;
             }

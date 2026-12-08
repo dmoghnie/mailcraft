@@ -21,8 +21,20 @@ pub(crate) struct Step {
     pub(crate) backup: fn(Map<String, Value>) -> Option<Map<String, Value>>,
 }
 
-/// This build's steps. Version 1 is the first layout; the next step moves to version 2.
-pub(crate) const STEPS: &[Step] = &[];
+/// This build's steps. Version 1 is the first layout.
+pub(crate) const STEPS: &[Step] = &[
+    // Version 2: channels' tables. `schema.sql` creates them; a backup from before them restores
+    // with none.
+    Step { to: 2, sql: "SELECT 1", changes_data: false, backup: without_channels },
+];
+
+/// A backup taken before channels existed, with their tables empty.
+fn without_channels(mut tables: Map<String, Value>) -> Option<Map<String, Value>> {
+    for name in ["agent_channels", "agent_channel_grants"] {
+        tables.entry(name).or_insert_with(|| Value::Array(Vec::new()));
+    }
+    Some(tables)
+}
 
 pub(crate) const UPGRADE_FAILED: &str = "agent store upgrade failed";
 

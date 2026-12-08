@@ -28,6 +28,7 @@ on GitHub.
 - Approved desktop browser scripts can wait for clickable elements, hand the current tab to the user and opt into a private browser session in their chat. Navigation to the same host is paced across runs.
 
 - Windows x64 packages can include a private agent-store helper for session directories, scratch data, mailbox messages and vector search.
+- AI agents can publish on named channels and subscribe to them: the channel's owner says who may publish and subscribe, a subscriber that was away catches up, and File › Info shows a channel's messages with the conversations.
 - On phones, each assistant transcript opens its own active browser pages by script name.
 
 - Select a passage in the browser and choose Quote selection to review its text, page title and final address in the originating chat before sending.

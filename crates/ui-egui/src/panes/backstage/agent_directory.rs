@@ -70,9 +70,12 @@ pub(super) fn show(s: &Session, d: &mut Directory, ui: &mut Ui) {
                         ui.label(title);
                         ui.small(when(*at));
                     }
-                    DirectoryRow::Conversation { id, group } => {
-                        let name = if *group { tl!("Group chat") } else { tl!("Direct chat") };
-                        if ui.button(format!("{name} #{id}")).clicked()
+                    DirectoryRow::Conversation { id, group, channel } => {
+                        let title = match channel {
+                            Some(channel) => tf!("Channel {name}", name = channel),
+                            None => format!("{} #{id}", if *group { tl!("Group chat") } else { tl!("Direct chat") }),
+                        };
+                        if ui.button(title).clicked()
                             && let DirectoryView::Conversations(session) = d.view
                         {
                             next_view = Some(DirectoryView::Transcript { session, conversation: *id });

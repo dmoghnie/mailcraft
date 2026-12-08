@@ -3006,6 +3006,12 @@ count	occurrences	次
 	Browser	瀏覽器
 	Group chat	群組聊天
 	Direct chat	私人聊天
+	Channel {name}	頻道 {name}
+	Create an agent channel	建立代理程式頻道
+	Subscribe to an agent channel	訂閱代理程式頻道
+	Unsubscribe from an agent channel	取消訂閱代理程式頻道
+	Publish to an agent channel	發佈到代理程式頻道
+	Mark agent channel messages as read	將代理程式頻道訊息標為已讀
 	Activity history	活動歷程
 	Keeps the latest {count} records	保留最近 {count} 筆記錄
 	Provider context limit	供應商上下文上限

@@ -11,6 +11,9 @@ use serde_json::{Value, json};
 
 use crate::*;
 
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+mod channels;
+
 /// What agents asked lately, kept for File › Info.
 const LOG_KEPT: usize = 50;
 /// The most commands waiting for the user at once; past that, one is refused.
@@ -127,6 +130,9 @@ fn store_action(method: &str) -> Option<&'static str> {
         "agents.messageAcknowledge" => Some("Mark agent messages as read"),
         "agents.messageSend" => Some("Send an agent message"),
         "agents.conversationCreate" => Some("Create an agent conversation"),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        other => channels::label(other),
+        #[cfg(not(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64"))))]
         _ => None,
     }
 }
@@ -254,6 +260,11 @@ impl MailApp {
                     _ => AgentAnswer::Now(Err("invalid conversation parameters".into())),
                 }
             }
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            m if channels::label(m).is_some() => match channels::shown(m, params) {
+                Ok(shown) => self.agent_execute(claim, method, shown),
+                Err(e) => AgentAnswer::Now(Err(e)),
+            },
             "engine.execute" if store_action(&text("command")).is_some() => AgentAnswer::Now(Err("use the dedicated agent tool".into())),
             "engine.execute" => self.agent_execute(claim, &text("command"), params.get("params").cloned().unwrap_or_else(|| json!({}))),
             other => AgentAnswer::Now(Err(format!("unknown method `{other}`"))),
@@ -525,6 +536,11 @@ impl MailApp {
     /// Show mailbox activity without putting conversation content in the log.
     pub fn agent_mailbox_message(&mut self, id: i64) {
         self.agent_log(format!("agent.message.{id}"), AgentOutcome::Ran);
+    }
+
+    /// Show a channel's activity by its channel and message row IDs, never their content.
+    pub fn agent_channel_message(&mut self, channel: i64, message: i64) {
+        self.agent_log(format!("agent.channel.{channel}.{message}"), AgentOutcome::Ran);
     }
 
     /// What agents asked lately, the newest last.

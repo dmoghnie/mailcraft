@@ -33,6 +33,33 @@ fn send(stream: &mut UnixStream, value: &Value) -> io::Result<()> {
     stream.write_all(b"\n")
 }
 
+/// A committed change the helper reports: its row ID, and a channel message's channel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Notified {
+    Event(i64),
+    Message(i64),
+    Channel { channel: i64, message: i64 },
+}
+
+impl Notified {
+    /// `event 5`, `message 7` or `channel 9 3` (the message, then its channel).
+    fn parse(line: &str) -> Option<Self> {
+        let mut words = line.split(' ');
+        let kind = words.next()?;
+        let mut id = || words.next().and_then(|w| w.parse::<i64>().ok()).filter(|n| *n > 0);
+        let notified = match kind {
+            "event" => Self::Event(id()?),
+            "message" => Self::Message(id()?),
+            "channel" => {
+                let message = id()?;
+                Self::Channel { channel: id()?, message }
+            }
+            _ => return None,
+        };
+        words.next().is_none().then_some(notified)
+    }
+}
+
 pub struct Client {
     child: Child,
     reader: BufReader<UnixStream>,
@@ -57,7 +84,7 @@ impl Client {
     }
 
     /// Committed notifications are pushed independently of requests, including when the app is idle.
-    pub fn listen(&mut self, mut notify: impl FnMut(bool, i64) + Send + 'static) -> io::Result<()> {
+    pub fn listen(&mut self, mut notify: impl FnMut(Notified) + Send + 'static) -> io::Result<()> {
         let pipe = self.notifications.try_clone()?;
         std::thread::Builder::new().name("agent-store-notices".into()).spawn(move || {
             let mut stream = BufReader::new(pipe);
@@ -70,12 +97,8 @@ impl Client {
                     _ => {}
                 }
                 let Ok(text) = std::str::from_utf8(&record) else { break };
-                if let Some((kind, id)) = text.trim_end().split_once(' ')
-                    && matches!(kind, "event" | "message")
-                    && let Ok(id) = id.parse::<i64>()
-                    && id > 0
-                {
-                    notify(kind == "message", id);
+                if let Some(notified) = Notified::parse(text.trim_end()) {
+                    notify(notified);
                 }
             }
         })?;
@@ -156,8 +179,12 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
                 if writeln!(output).is_err() {
                     return;
                 }
-                for (kind, id) in notices {
-                    if writeln!(output, "{kind} {id}").and_then(|()| output.flush()).is_err() {
+                for (kind, id, channel) in notices {
+                    let written = match channel {
+                        Some(channel) => writeln!(output, "{kind} {id} {channel}"),
+                        None => writeln!(output, "{kind} {id}"),
+                    };
+                    if written.and_then(|()| output.flush()).is_err() {
                         break;
                     }
                 }
@@ -180,4 +207,19 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
         let closed = closer.join().map_err(|_| io::Error::other("database shutdown failed"))?;
         result.and(closed)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Notified;
+
+    #[test]
+    fn notices_read_back_as_written() {
+        assert_eq!(Notified::parse("event 5"), Some(Notified::Event(5)));
+        assert_eq!(Notified::parse("message 7"), Some(Notified::Message(7)));
+        assert_eq!(Notified::parse("channel 9 3"), Some(Notified::Channel { channel: 3, message: 9 }));
+        for bad in ["", "event", "event 0", "message -1", "channel 9", "channel 9 3 1", "event 5 1", "other 5"] {
+            assert_eq!(Notified::parse(bad), None, "{bad}");
+        }
+    }
 }

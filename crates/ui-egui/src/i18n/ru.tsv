@@ -3011,6 +3011,12 @@ count	occurrences	повторений
 	Browser	Браузер
 	Group chat	Групповой чат
 	Direct chat	Личный чат
+	Channel {name}	Канал {name}
+	Create an agent channel	Создать канал агентов
+	Subscribe to an agent channel	Подписаться на канал агентов
+	Unsubscribe from an agent channel	Отписаться от канала агентов
+	Publish to an agent channel	Опубликовать в канале агентов
+	Mark agent channel messages as read	Отметить сообщения канала агентов как прочитанные
 	Activity history	История действий
 	Keeps the latest {count} records	Сохраняются последние {count} записей
 	Provider context limit	Предел контекста провайдера

@@ -101,7 +101,7 @@ fn read(mut input: impl BufRead, send: &mpsc::SyncSender<Message>, calls: &Calls
                             | "create_agent_conversation"
                             | "create_agent_session"
                     )
-                );
+                ) || v["params"]["name"].as_str().is_some_and(channel_tool_changes);
                 active.insert(id.clone(), Tracked { cancelled: flag.clone(), may_need_approval });
                 call = Some((id, flag));
             }

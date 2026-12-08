@@ -57,7 +57,7 @@ fn local_group_transcript_pages_survive_restart_and_respect_current_membership()
         mailbox::send(&db, a, &token, direct, "direct", "Private message", None).await?;
         db.close().await?;
         let db = open(&path).await?;
-        assert_eq!(directory::local_conversations(&db, c, None, 20).await?, [(group, true)]);
+        assert_eq!(directory::local_conversations(&db, c, None, 20).await?, [(group, true, None)]);
         let newest = directory::local_transcript(&db, c, group, None, 1).await?;
         assert_eq!((newest[0].id, newest[0].reply_to, newest[0].sender), (second, Some(first), a));
         mailbox::send(&db, a, &token, group, "new", "New arrival", None).await?;

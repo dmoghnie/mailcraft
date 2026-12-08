@@ -41,12 +41,23 @@ impl Session {
                     | "agents.messageSend"
                     | "agents.messageAcknowledge"
                     | "agents.memberSet"
+                    | "agents.channelCreate"
+                    | "agents.channelSubscribe"
+                    | "agents.channelUnsubscribe"
+                    | "agents.channelPublish"
+                    | "agents.channelAcknowledge"
             ) {
             what
         } else if what.strip_prefix("agent.event.").and_then(|id| id.parse::<i64>().ok()).is_some() {
             "agent.event"
         } else if what.strip_prefix("agent.message.").and_then(|id| id.parse::<i64>().ok()).is_some() {
             "agent.message"
+        } else if what
+            .strip_prefix("agent.channel.")
+            .and_then(|ids| ids.split_once('.'))
+            .is_some_and(|(channel, message)| channel.parse::<i64>().is_ok() && message.parse::<i64>().is_ok())
+        {
+            "agent.channel"
         } else {
             "request"
         };

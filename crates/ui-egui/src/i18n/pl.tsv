@@ -3011,6 +3011,12 @@ count	occurrences	wystąpieniach
 	Browser	Przeglądarka
 	Group chat	Czat grupowy
 	Direct chat	Czat bezpośredni
+	Channel {name}	Kanał {name}
+	Create an agent channel	Utwórz kanał agentów
+	Subscribe to an agent channel	Subskrybuj kanał agentów
+	Unsubscribe from an agent channel	Anuluj subskrypcję kanału agentów
+	Publish to an agent channel	Opublikuj w kanale agentów
+	Mark agent channel messages as read	Oznacz wiadomości kanału agentów jako przeczytane
 	Activity history	Historia aktywności
 	Keeps the latest {count} records	Zachowuje ostatnie {count} wpisów
 	Provider context limit	Limit kontekstu dostawcy

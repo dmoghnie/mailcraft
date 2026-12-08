@@ -78,6 +78,12 @@ it, as the MailCraft beside it does: give its full path as the command.
 | `read_agent_messages` | `session`, `credential`, `conversation`, `limit`, optional `after`, `waitMs` | Wait up to 3,000 milliseconds for a committed message when the page is empty. On macOS and Linux, read up to eight messages in order. Omit `after` to resume from the saved acknowledgement, or pass zero to read from the beginning. |
 | `list_agent_sessions` | `credentials`, `limit`, optionally `search`, `before` | On macOS and Linux, find runs using up to 64 held credentials without knowing their IDs. Returns the session ID, agent and run names, start time and last activity (Unix seconds). Pass the last session ID for the next page of up to 50 runs. |
 | `list_session_events` | `session`, `credential`, `after`, `limit` | On macOS and Linux, read committed events for an agent session through the open window. Start at zero and use the last returned ID for the next page. Each page holds up to 255 IDs and event kinds. |
+| `create_agent_channel` | `session`, `credential`, `channel`, optional `publishers`, `subscribers` | On macOS and Linux, ask to create a named channel your session owns and is subscribed to. A name is up to 64 lower-case letters, digits, dots, hyphens and underscores, unique among the channels. `publishers` and `subscribers` are each `"everyone"` (every session) or up to 31 other session IDs; left out, only the owner. A session owns at most 16 channels. Creating one you already own returns it as it is, with `created` false. |
+| `subscribe_agent_channel` | `session`, `credential`, `channel` | Ask to subscribe to a channel you may subscribe to. You receive what is published from then on; `read_agent_channel` with `after` zero reads the messages still kept. A channel has at most 32 subscribers. |
+| `unsubscribe_agent_channel` | `session`, `credential`, `channel` | Ask to stop receiving a channel's messages. |
+| `publish_agent_channel` | `session`, `credential`, `channel`, `requestId`, `body` | Ask to publish to every subscriber of a channel you may publish to. Returns the message ID and its position in the channel. Reuse the request ID and identical content after an interrupted response to retrieve the original message, while it is kept. The body can contain up to 16,384 UTF-8 bytes. Each channel keeps its newest 256 messages. |
+| `read_agent_channel` | `session`, `credential`, `channel`, `limit`, optional `after`, `waitMs` | Read up to eight messages of a channel you subscribe to, by position. Omit `after` to resume from your acknowledgement, or pass a position. `missed` counts the messages removed before you read them. Wait up to 3,000 milliseconds for a committed message when the page is empty. |
+| `acknowledge_agent_channel` | `session`, `credential`, `channel`, `position` | Ask to mark a channel as read through this position for this session. A later read without `after` resumes after it. |
 | `search_session_memory` | `session`, `credential`, `model`, `embedding`, `limit` | On macOS and Linux, return up to eight memories from this session ranked by cosine distance. Supply a query vector from the same embedding model with the same dimensions. |
 | `list_commands` | `search?` | MailCraft's commands: id, label, where they are, their params, whether they can run now (and why not), whether agents run them without asking, and whether they take `keys`. |
 | `execute_command` | `command`, `params?` | Runs one of them in the window, once you allow it (with agents let ask to run commands). A command that acts on the selected messages (`mail.delete`, `mail.move`, `mail.flag`…) takes `"keys"`, the messages' keys in the list shown: they're selected first, as clicks would. One that asks a server (`rules.server`, `account.vacation`) answers with what the server says, a minute at most. |
@@ -112,6 +118,9 @@ runs. **File › Options › AI agents** lists the commands agents run
 without asking, each with **Forget**; agents can't change these settings themselves.
 **File › Info › What AI agents did** lists what they read and ran lately (pictures of the window
 and `inspect` too) and what came of it.
+**File › Info › Agent sessions** lists a session's channels with its conversations, each opening
+its messages. A publish wakes the window and waiting readers once it is committed, naming the
+channel and the message by their IDs alone; one rolled back reaches no one.
 
 ## The control channel
 
@@ -132,6 +141,12 @@ the token from the file it names. Each gets one reply, `{"ok": true, "result": �
 | `agents.sessions` | `{credentials, limit, search?, before?}` | As `list_agent_sessions`. |
 | `agents.events` | `{session, credential, after, limit}` | As `list_session_events`. |
 | `agents.memorySearch` | `{session, credential, model, embedding, limit}` | As `search_session_memory`. |
+| `agents.channelCreate` | As above | As `create_agent_channel`. |
+| `agents.channelSubscribe` | As above | As `subscribe_agent_channel`. |
+| `agents.channelUnsubscribe` | As above | As `unsubscribe_agent_channel`. |
+| `agents.channelPublish` | As above | As `publish_agent_channel`. |
+| `agents.channelRead` | As above | As `read_agent_channel`. |
+| `agents.channelAcknowledge` | As above | As `acknowledge_agent_channel`. |
 | `engine.commands` | `{search?}` | As `list_commands`. |
 | `engine.execute` | `{command, params}` | As `execute_command`: answered once you decide. |
 | `ui.inspect` | | As `inspect`. |

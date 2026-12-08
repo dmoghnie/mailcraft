@@ -1,4 +1,5 @@
-//! Direct and group conversations addressed to authenticated agent sessions.
+//! Direct and group conversations addressed to authenticated agent sessions. Channels are
+//! conversations too, with rules of their own (`channel.rs`): none of these functions reach them.
 use pglite::{Error, PGlite};
 
 /// Start a conversation with the supplied recipients. The creator is included automatically.
@@ -28,7 +29,8 @@ pub async fn list(db: &PGlite, session: i64, credential: &str, before: Option<i6
     let rows = crate::query(
         db,
         "SELECT c.id,c.is_group FROM agent_conversations c JOIN agent_conversation_members m ON m.conversation=c.id
-         WHERE m.active AND m.session_id=$1 AND ($2::bigint IS NULL OR c.id<$2) ORDER BY c.id DESC LIMIT $3",
+         WHERE m.active AND m.session_id=$1 AND ($2::bigint IS NULL OR c.id<$2) AND NOT EXISTS (SELECT 1 FROM agent_channels ch WHERE ch.conversation=c.id)
+         ORDER BY c.id DESC LIMIT $3",
         &[&session, &before, &i64::from(limit)],
     )
     .await?;
@@ -63,7 +65,8 @@ pub async fn send(
     let member = tx
         .query(
             "SELECT c.id FROM agent_conversations c JOIN agent_conversation_members m ON m.conversation=c.id
-        WHERE c.id=$1 AND m.active AND m.session_id=$2 FOR UPDATE OF c, m",
+        WHERE c.id=$1 AND m.active AND m.session_id=$2 AND NOT EXISTS (SELECT 1 FROM agent_channels ch WHERE ch.conversation=c.id)
+        FOR UPDATE OF c, m",
             &[&conversation, &session],
         )
         .await?;
@@ -119,7 +122,8 @@ pub async fn read(db: &PGlite, session: i64, credential: &str, conversation: i64
     let tx = db.transaction().await?;
     let rows = tx
         .query(
-            "SELECT acknowledged FROM agent_conversation_members WHERE active AND conversation=$1 AND session_id=$2 FOR SHARE",
+            "SELECT acknowledged FROM agent_conversation_members m WHERE active AND conversation=$1 AND session_id=$2
+             AND NOT EXISTS (SELECT 1 FROM agent_channels ch WHERE ch.conversation=m.conversation) FOR SHARE OF m",
             &[&conversation, &session],
         )
         .await?;
@@ -145,7 +149,8 @@ pub async fn acknowledge(db: &PGlite, session: i64, credential: &str, conversati
     let rows = crate::query(
         db,
         "UPDATE agent_conversation_members m SET acknowledged=greatest(m.acknowledged,$3)
-         WHERE m.active AND m.conversation=$1 AND m.session_id=$2 AND EXISTS
+         WHERE m.active AND m.conversation=$1 AND m.session_id=$2
+         AND NOT EXISTS (SELECT 1 FROM agent_channels ch WHERE ch.conversation=m.conversation) AND EXISTS
          (SELECT 1 FROM agent_messages WHERE conversation=m.conversation AND id=$3)
          RETURNING m.acknowledged",
         &[&conversation, &session, &message],
@@ -161,7 +166,13 @@ pub async fn set_member(db: &PGlite, creator: i64, credential: &str, conversatio
         return Err(Error::Protocol("expected another session".into()));
     }
     let tx = db.transaction().await?;
-    let rows = tx.query("SELECT id FROM agent_conversations WHERE id=$1 AND creator=$2 AND is_group FOR UPDATE", &[&conversation, &creator]).await?;
+    let rows = tx
+        .query(
+            "SELECT id FROM agent_conversations c WHERE id=$1 AND creator=$2 AND is_group
+             AND NOT EXISTS (SELECT 1 FROM agent_channels ch WHERE ch.conversation=c.id) FOR UPDATE OF c",
+            &[&conversation, &creator],
+        )
+        .await?;
     if rows.is_empty() {
         return Err(Error::Protocol("group unavailable".into()));
     }

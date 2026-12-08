@@ -77,6 +77,12 @@ pub async fn call(db: &PGlite, method: &str, p: &Value) -> Result<Value, &'stati
             let rows = external::events_after(db, session, token, after, limit(255)?).await.map_err(failed)?;
             Ok(json!({"events":rows.into_iter().map(|(id,kind)|json!({"id":id,"kind":kind})).collect::<Vec<_>>()}))
         }
+        "agents.channelCreate"
+        | "agents.channelSubscribe"
+        | "agents.channelUnsubscribe"
+        | "agents.channelPublish"
+        | "agents.channelRead"
+        | "agents.channelAcknowledge" => super::channels::call(db, method, p, session, token).await,
         "agents.memorySearch" => {
             let values = p["embedding"].as_array().filter(|v| (1..=16000).contains(&v.len())).ok_or("Invalid vector")?;
             let vector = values

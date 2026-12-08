@@ -14,6 +14,8 @@ pub(super) const TABLES: &[(&str, bool)] = &[
     ("agent_events", true),
     ("agent_memories", true),
     ("agent_conversations", true),
+    ("agent_channels", false),
+    ("agent_channel_grants", false),
     ("agent_conversation_members", false),
     ("agent_messages", true),
     ("agent_scratch_limits", false),
