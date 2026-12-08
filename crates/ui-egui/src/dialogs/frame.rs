@@ -142,7 +142,14 @@ pub(super) fn danger_buttons(ui: &mut Ui, t: &Tokens, ok: &str, ok_enabled: bool
 /// A dialog's main button `ok` and another that leaves it as it is, called `other` where Cancel
 /// isn't what it does (AutoArchive's question: Not now, which asks again later).
 pub(super) fn buttons_or(ui: &mut Ui, t: &Tokens, ok: &str, other: &str, ok_enabled: bool) -> (bool, bool) {
-    pair_named(ui, t, widgets::ButtonKind::Primary, ok, other, ok_enabled)
+    pair_named(ui, t, widgets::ButtonKind::Primary, ok, other, ok_enabled, true)
+}
+
+/// [`buttons_or`] for a question that comes up without the person asking (at start, say): only a
+/// click answers it. Enter could be meant for the app they were typing in, the window having
+/// just come forward.
+pub(super) fn buttons_or_clicked(ui: &mut Ui, t: &Tokens, ok: &str, other: &str) -> (bool, bool) {
+    pair_named(ui, t, widgets::ButtonKind::Primary, ok, other, true, false)
 }
 
 /// A dialog's main button `ok`, another beside it when there's `also` (an account's Add anyway),
@@ -174,10 +181,10 @@ pub(super) fn buttons_also(ui: &mut Ui, t: &Tokens, ok: &str, ok_enabled: bool, 
 }
 
 fn pair(ui: &mut Ui, t: &Tokens, kind: widgets::ButtonKind, ok: &str, ok_enabled: bool) -> (bool, bool) {
-    pair_named(ui, t, kind, ok, "Cancel", ok_enabled)
+    pair_named(ui, t, kind, ok, "Cancel", ok_enabled, true)
 }
 
-fn pair_named(ui: &mut Ui, t: &Tokens, kind: widgets::ButtonKind, ok: &str, other: &str, ok_enabled: bool) -> (bool, bool) {
+fn pair_named(ui: &mut Ui, t: &Tokens, kind: widgets::ButtonKind, ok: &str, other: &str, ok_enabled: bool, enter_answers: bool) -> (bool, bool) {
     let mut res = (false, false);
     if !in_footer(ui) {
         ui.add_space(10.0);
@@ -188,7 +195,7 @@ fn pair_named(ui: &mut Ui, t: &Tokens, kind: widgets::ButtonKind, ok: &str, othe
     });
     // Enter: the main button of a question (nothing in it has the keys), never one that deletes.
     let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
-    if enter && ok_enabled && kind == widgets::ButtonKind::Primary && ui.memory(|m| m.focused().is_none()) {
+    if enter && enter_answers && ok_enabled && kind == widgets::ButtonKind::Primary && ui.memory(|m| m.focused().is_none()) {
         res.0 = true;
     }
     res

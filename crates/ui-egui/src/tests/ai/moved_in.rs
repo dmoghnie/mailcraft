@@ -32,6 +32,23 @@ fn a_refused_store_with_a_backup_is_offered_it_and_the_choice_goes_to_the_deskto
     assert!(said.starts_with("Agent storage carried on from its backup of ") && said.ends_with("kept beside it, set aside."), "{said}");
 }
 
+/// The offer comes up at start, unasked, maybe while the person types in another app that the
+/// window just took the keys from: Enter doesn't answer it, only a click on its buttons does.
+#[test]
+fn the_offer_that_comes_up_by_itself_takes_no_enter() {
+    let (mut a, _) = app("moved-in-store-enter");
+    let ctx = egui::Context::default();
+    ctx.global_style_mut(|style| style.animation_time = 0.0);
+    frame(&ctx, &mut a, vec![]);
+    a.agent_store_unavailable(Some(AgentStoreRefusal::OtherMachine), Some(NOW - 3600));
+    frame(&ctx, &mut a, vec![]);
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![key(Key::Enter, Modifiers::NONE)]);
+    }
+    assert!(matches!(a.ui.dialog, Some(Dialog::AgentStoreBackup { .. })), "still asking");
+    assert!(!a.take_agent_store_carry_on(), "nothing carried on");
+}
+
 #[test]
 fn a_store_refused_without_a_backup_or_for_a_newer_version_offers_nothing() {
     let (mut a, _) = app("moved-in-no-backup");

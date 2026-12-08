@@ -29,7 +29,8 @@ fn store_backup(ui: &mut Ui, refusal: Option<crate::AgentStoreRefusal>, made: i6
         when = when
     );
     ui.add(egui::Label::new(RichText::new(offer).color(t.dim)).wrap());
-    let (ok, later) = super::frame::buttons_or(ui, t, "Restore from backup", "Not now", true);
+    // It comes up at start, unasked: only a click answers it.
+    let (ok, later) = super::frame::buttons_or_clicked(ui, t, "Restore from backup", "Not now");
     if ok {
         acts.push(Action::CarryOnAgentStore);
         return false;
