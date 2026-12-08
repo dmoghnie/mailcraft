@@ -3149,3 +3149,18 @@ count	occurrences	opakovaní
 	Searched the deals	Hľadal v obchodoch
 	New deal	Nový obchod
 	Link a deal	Prepojiť obchod
+	Agent storage is off: its files were written by another version of the database MailCraft uses and can't be opened here.	Úložisko agentov je vypnuté: jeho súbory zapísala iná verzia databázy, ktorú MailCraft používa, a nedajú sa tu otvoriť.
+	Agent storage carried on from its backup of {when}.	Úložisko agentov pokračuje zo zálohy z {when}.
+	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Zálohu úložiska agentov sa nepodarilo aktualizovať. Pred kopírovaním alebo zálohovaním priečinka s údajmi ukončite MailCraft.
+	Agent storage carried on from its backup.	Úložisko agentov pokračuje zo zálohy.
+	What it had before is kept beside it, set aside.	To, čo obsahovalo predtým, sa uchováva vedľa neho, odložené bokom.
+	Agent storage can't open here	Úložisko agentov sa tu nedá otvoriť
+	Its files were made on a computer with a different kind of processor.	Jeho súbory boli vytvorené v počítači s iným typom procesora.
+	Its files were written by another version of the database MailCraft uses.	Jeho súbory zapísala iná verzia databázy, ktorú MailCraft používa.
+	Its files didn't open: they may have been copied while MailCraft was writing them.	Jeho súbory sa neotvorili: možno boli skopírované, kým ich MailCraft zapisoval.
+	MailCraft keeps a backup of agent storage, made {when}. Restoring it makes new agent storage from the backup. The folder that didn't open is kept beside it, set aside: nothing in it is deleted.	MailCraft uchováva zálohu úložiska agentov vytvorenú {when}. Jej obnovením vznikne zo zálohy nové úložisko agentov. Priečinok, ktorý sa neotvoril, sa uchová vedľa neho, odložený bokom: nič z neho sa neodstráni.
+	Sign in again on this computer	Znova sa prihláste v tomto počítači
+	This data folder came from another computer. Passwords and keys aren't in it: they stay in that computer's keychain. These need theirs again here.	Tento priečinok s údajmi pochádza z iného počítača. Heslá a kľúče v ňom nie sú: zostávajú v kľúčenke toho počítača. Tieto ich tu potrebujú znova.
+	AI models and MCP servers	Modely AI a servery MCP
+	MailCraft asks for each account's password when it connects.	MailCraft si pri pripájaní vyžiada heslo každého konta.
+	Give each key again in AI settings.	Každý kľúč znova zadajte v Nastaveniach AI.

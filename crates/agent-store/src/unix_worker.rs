@@ -10,6 +10,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use crate::backup::current;
+
 mod statements;
 
 pub const ARGUMENT: &str = "--serve-agent-store";
@@ -248,13 +250,20 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
     let mut reader = BufReader::new(channel);
     // Require a request before creating anything on disk. Startup may be cancelled before the first call.
     let Some(first) = receive(&mut reader)? else { return Ok(()) };
-    if first["method"] != "local.ready" || !cluster.is_absolute() {
+    // `local.carryOn`: the person asked to carry on from the store's backup after it was refused.
+    let carry_on = match first["method"].as_str() {
+        Some("local.ready") => false,
+        Some("local.carryOn") => true,
+        _ => return Err(io::ErrorKind::InvalidInput.into()),
+    };
+    if !cluster.is_absolute() {
         return Err(io::ErrorKind::InvalidInput.into());
     }
     pollster::block_on(async {
         let mut lifetime = publisher.try_clone()?;
-        let db = match crate::open_desktop(cluster, executable).await {
-            Ok(db) => db,
+        let opened = if carry_on { current::carry_on(cluster, executable).await } else { current::open(cluster, executable).await };
+        let (db, opened) = match opened {
+            Ok(opened) => opened,
             Err(error) => {
                 // Say why, when it is a reason the window can explain; the store then stays off.
                 if let Some(refusal) = crate::refusal(&error) {
@@ -263,13 +272,51 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
                 return Err(io::Error::other(error));
             }
         };
+        // A copy of the data folder taken from now on carries on from the backup, not from
+        // these files.
+        if current::mark_open(cluster).is_err() {
+            eprintln!("agent store: its open marker couldn't be written");
+        }
+        let keeper = std::sync::Arc::new(current::Keeper::new(cluster));
+        // The backup couldn't be brought up to date: each reply says so, for the window to tell.
+        let behind = std::sync::Arc::new(AtomicBool::new(false));
+        let (stop_keeping, stopped) = std::sync::mpsc::channel::<()>();
+        let kept = (keeper.clone(), db.clone(), behind.clone());
+        let keeping = match std::thread::Builder::new().name("agent-store-backup".into()).spawn(move || {
+            let (keeper, db, behind) = kept;
+            loop {
+                let result = pollster::block_on(keeper.keep(&db));
+                behind.store(result.is_err(), Ordering::Release);
+                if let Err(error) = result {
+                    eprintln!("agent store: its backup couldn't be brought up to date ({})", kind(&error));
+                }
+                if !matches!(stopped.recv_timeout(current::EVERY), Err(std::sync::mpsc::RecvTimeoutError::Timeout)) {
+                    break;
+                }
+            }
+        }) {
+            Ok(keeping) => keeping,
+            Err(error) => {
+                let _ = db.close().await;
+                return Err(error);
+            }
+        };
         // The notification socket is full duplex. Its unused read direction reports owner death
         // independently of requests, including a backup or query waiting for a database lock.
         let owned = db.clone();
+        let closed_at = cluster.to_path_buf();
         let closer = match std::thread::Builder::new().name("agent-store-owner".into()).spawn(move || {
             let _ = lifetime.read(&mut [0]);
             let _ = lifetime.shutdown(Shutdown::Both);
-            pollster::block_on(owned.close()).map_err(io::Error::other)
+            drop(stop_keeping);
+            let _ = keeping.join();
+            // The last backup, as MailCraft quits, then the store closes properly.
+            if let Err(error) = pollster::block_on(keeper.keep(&owned)) {
+                eprintln!("agent store: its backup couldn't be taken at quit ({})", kind(&error));
+            }
+            pollster::block_on(owned.close()).map_err(io::Error::other)?;
+            current::mark_closed(&closed_at);
+            Ok(())
         }) {
             Ok(closer) => closer,
             Err(error) => {
@@ -293,7 +340,13 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
                 }
             })?;
             let statements = statements::Statements::start(db.clone(), output)?;
-            send(reader.get_mut(), &json!({"value":null}))?;
+            // When the backup it carried on from was made: read from the backup before the keeper
+            // replaced it.
+            let ready = match &opened {
+                current::Opened::AsItWas => json!({"fromBackup":false,"setAside":false}),
+                current::Opened::FromBackup { aside, made } => json!({"fromBackup":true,"setAside":aside.is_some(),"made":made}),
+            };
+            send(reader.get_mut(), &json!({ "value": ready }))?;
             while let Some(request) = receive(&mut reader)? {
                 let method = request["method"].as_str().ok_or(io::ErrorKind::InvalidData)?;
                 // A statement runs apart, answered on the notice stream; the requests after it
@@ -315,6 +368,7 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
                 }
                 let result = crate::desktop_queries::call(&db, method, &request["args"]).await;
                 let reply = match result {
+                    Ok(value) if behind.load(Ordering::Acquire) => json!({"value":value,"backupBehind":true}),
                     Ok(value) => json!({"value":value}),
                     Err(crate::scratch::QUOTA_EXCEEDED) => json!({"error":"quota"}),
                     Err(_) => json!({"error":true}),
@@ -328,6 +382,15 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
         let closed = closer.join().map_err(|_| io::Error::other("database shutdown failed"))?;
         result.and(closed)
     })
+}
+
+/// What kind of failure it was, without its text (which may name a path or a value).
+fn kind(error: &crate::StoreError) -> &'static str {
+    match error {
+        crate::StoreError::Io(_) => "a file couldn't be read or written",
+        crate::StoreError::Protocol(_) => "it was refused",
+        _ => "the database failed",
+    }
 }
 
 #[cfg(test)]

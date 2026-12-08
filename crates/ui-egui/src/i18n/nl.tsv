@@ -3130,3 +3130,18 @@ count	occurrences	keer
 	Searched the deals	Zocht in de deals
 	New deal	Nieuwe deal
 	Link a deal	Een deal koppelen
+	Agent storage is off: its files were written by another version of the database MailCraft uses and can't be opened here.	De agentopslag is uitgeschakeld: de bestanden zijn geschreven door een andere versie van de database die MailCraft gebruikt en kunnen hier niet worden geopend.
+	Agent storage carried on from its backup of {when}.	De agentopslag is verdergegaan vanaf de back-up van {when}.
+	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	De back-up van de agentopslag kon niet worden bijgewerkt. Sluit MailCraft af voordat u de gegevensmap kopieert of er een back-up van maakt.
+	Agent storage carried on from its backup.	De agentopslag is verdergegaan vanaf de back-up.
+	What it had before is kept beside it, set aside.	Wat er eerder in zat, wordt ernaast bewaard, apart gezet.
+	Agent storage can't open here	De agentopslag kan hier niet worden geopend
+	Its files were made on a computer with a different kind of processor.	De bestanden zijn gemaakt op een computer met een ander soort processor.
+	Its files were written by another version of the database MailCraft uses.	De bestanden zijn geschreven door een andere versie van de database die MailCraft gebruikt.
+	Its files didn't open: they may have been copied while MailCraft was writing them.	De bestanden konden niet worden geopend: misschien zijn ze gekopieerd terwijl MailCraft ernaar schreef.
+	MailCraft keeps a backup of agent storage, made {when}. Restoring it makes new agent storage from the backup. The folder that didn't open is kept beside it, set aside: nothing in it is deleted.	MailCraft bewaart een back-up van de agentopslag, gemaakt op {when}. Herstellen maakt nieuwe agentopslag vanuit de back-up. De map die niet openging, wordt ernaast bewaard, apart gezet: er wordt niets uit verwijderd.
+	Sign in again on this computer	Opnieuw aanmelden op deze computer
+	This data folder came from another computer. Passwords and keys aren't in it: they stay in that computer's keychain. These need theirs again here.	Deze gegevensmap komt van een andere computer. Wachtwoorden en sleutels zitten er niet in: die blijven in de sleutelhanger van die computer. Deze hebben die van hen hier opnieuw nodig.
+	AI models and MCP servers	AI-modellen en MCP-servers
+	MailCraft asks for each account's password when it connects.	MailCraft vraagt om het wachtwoord van elk account wanneer het verbinding maakt.
+	Give each key again in AI settings.	Voer elke sleutel opnieuw in bij AI-instellingen.

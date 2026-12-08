@@ -118,6 +118,11 @@ and reading pane stay as they are, and nothing is asked of a server (an organisa
 included: `find_people` gives what it answered before). `list_commands`,
 `execute_command`, `inspect` and `screenshot` need MailCraft open with agents let in.
 
+An agent's session credential is never kept in MailCraft: the agents' store keeps only its
+digest, and that travels with the store. A data folder copied or restored on another computer,
+its store carried on from its backup there, takes the same credentials: an agent resumes its
+sessions, conversations and memories with what it kept, and nothing is issued again.
+
 ### Scratch tables
 
 An agent's SQL never runs with the store's own privileges. Each session has its own PostgreSQL

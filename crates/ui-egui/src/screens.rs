@@ -34,6 +34,10 @@ fn later() -> Vec<Dialog> {
             error: mailcraft_engine::model::MICROSOFT_SMTP_CLOSED.into(),
             sending: true,
         },
+        // A data folder copied from another computer (issue 128): the agents' store offered its
+        // backup, and what to sign in to again.
+        Dialog::AgentStoreBackup { refusal: Some(crate::AgentStoreRefusal::OtherMachine), made: 1_765_180_800 },
+        Dialog::SignInAgain { accounts: vec!["riley@studio.example".into()], models: vec!["Cloud model".into(), "files".into()] },
     ]
 }
 

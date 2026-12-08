@@ -275,17 +275,42 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   portal, which MailCraft doesn't ask yet. macOS keeps Login Items' switches where apps can't read
   them.
 
-### 20. Backups on a schedule
+### 20. Backups: what isn't done yet
 
-- **Impact:** MailCraft on a computer doesn't back itself up (#266); in the browser, **File › Open
+- **Impact:** MailCraft on a computer doesn't back itself up on a schedule (#266), and its window
+  has no button for a backup of everything: `mailcraft-cli backup FOLDER` makes one while
+  MailCraft runs, and `mailcraft-cli restore FOLDER` brings it back. In the browser, **File › Open
   & Export › Back up…** saves everything as one file, when asked.
-- **Workaround:** A backup program that copies MailCraft's two folders, with MailCraft closed or
-  from a snapshot of the disk ([which folders](../README.md#build-and-run)); **Export to Outlook
-  data file** for an account's mail as a `.pst`.
-- **Cause:** On a computer, MailCraft's data is files a backup program copies already. A backup
-  MailCraft made itself while it runs would have to read each data file as it was at one moment,
-  while it goes on writing to it; the browser's backup is made in memory, too small a place for a
-  computer's mailboxes.
+- **Workaround:** Run `mailcraft-cli backup` from a scheduler of the system's (cron, Task
+  Scheduler), or use a backup program that copies MailCraft's folders from a snapshot of the disk
+  ([which folders](../README.md#build-and-run)); **Export to Outlook data file** for an account's
+  mail as a `.pst`.
+- **Cause:** On a computer, MailCraft's data is files a backup program copies already; the
+  command copies each file as it is at one moment, and the window would need a folder picker and
+  progress of its own for it.
+- **Impact:** A restore goes only into a data folder that has nothing in it yet: MailCraft's
+  folders already there have to be quit and moved aside first. The copy of an Outlook data file
+  opened as a mailbox, kept beside that file, isn't in the backup.
+- **Workaround:** Quit MailCraft (**File › Exit**), rename its two folders, then restore; open the
+  Outlook data file again after a restore.
+- **Cause:** The command can't tell that MailCraft has its folders open, and never replaces or
+  deletes what's there. A copy beside an Outlook file is named there by that file's own path,
+  which another computer doesn't have.
+- **Impact:** The agents' store goes into a backup, and into a copy of the data folder, as
+  MailCraft last saved it: every five minutes while something changes, and as it quits. What
+  agents wrote since is in the store, not in the copy; carried on from, the window says when that
+  backup was made. The backup holds at most 64 MB: past that (agents' memories with many
+  embeddings, say), or with the disk full, it stops being brought up to date, and the window says
+  so once. On Windows MailCraft keeps no such backup yet: `mailcraft-cli backup` leaves the store
+  out there, and a Windows store copied to another kind of processor can't carry on.
+- **Workaround:** Quit MailCraft before copying its folder, or wait five minutes after agents
+  last wrote. With MailCraft quit, a backup whose store's own backup fell behind takes the
+  store's database files instead. On Windows, quit MailCraft and copy the `agent-store` folder
+  beside the rest by hand.
+- **Cause:** The store is PostgreSQL's files, which can't be copied whole while it writes; its
+  backup is read in one transaction and written whole, within the size every backup of the
+  store keeps to, and Windows' helper process doesn't take it yet (#108), nor marks the store
+  open, so a backup there can't tell whether its files are being written.
 
 ### 21. Tables in a message being written: what isn't done yet
 
@@ -529,6 +554,18 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 - **Cause:** The hub links to what MailCraft already has rather than copying it (tasks stay in
   the accounts' data and keep syncing). A message's key names its folder, as everywhere in
   MailCraft. The window's own form for a deal isn't written yet.
+
+### 44. A data folder on another computer: passwords and keys
+
+- **Impact:** A data folder copied to another computer, or restored from a backup there, has no
+  passwords and no model or MCP server keys: they're in the first computer's system keychain,
+  which doesn't travel. On its first start there, MailCraft lists the accounts, models and MCP
+  servers that need theirs again.
+- **Workaround:** Give each account's password when MailCraft asks as it connects, and each key
+  again in AI settings. An agent's session credential needs nothing: it goes on working, as the
+  agents' store keeps only its digest, and that travels with the store.
+- **Cause:** MailCraft never keeps a password or key in its files, so a copied folder can't give
+  one away.
 
 ### 35. A server that offers only older encryption
 

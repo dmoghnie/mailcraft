@@ -3135,3 +3135,18 @@ count	occurrences	Terminen
 	Searched the deals	Geschäfte durchsucht
 	New deal	Neues Geschäft
 	Link a deal	Geschäft verknüpfen
+	Agent storage is off: its files were written by another version of the database MailCraft uses and can't be opened here.	Der Agentenspeicher ist ausgeschaltet: Seine Dateien wurden von einer anderen Version der Datenbank geschrieben, die MailCraft verwendet, und können hier nicht geöffnet werden.
+	Agent storage carried on from its backup of {when}.	Der Agentenspeicher wurde aus seiner Sicherung vom {when} fortgesetzt.
+	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Die Sicherung des Agentenspeichers konnte nicht aktualisiert werden. Beenden Sie MailCraft, bevor Sie den Datenordner kopieren oder sichern.
+	Agent storage carried on from its backup.	Der Agentenspeicher wurde aus seiner Sicherung fortgesetzt.
+	What it had before is kept beside it, set aside.	Was er vorher enthielt, wird daneben beiseitegelegt aufbewahrt.
+	Agent storage can't open here	Der Agentenspeicher kann hier nicht geöffnet werden
+	Its files were made on a computer with a different kind of processor.	Seine Dateien wurden auf einem Computer mit einer anderen Prozessorart erstellt.
+	Its files were written by another version of the database MailCraft uses.	Seine Dateien wurden von einer anderen Version der Datenbank geschrieben, die MailCraft verwendet.
+	Its files didn't open: they may have been copied while MailCraft was writing them.	Seine Dateien ließen sich nicht öffnen: Sie wurden vielleicht kopiert, während MailCraft sie schrieb.
+	MailCraft keeps a backup of agent storage, made {when}. Restoring it makes new agent storage from the backup. The folder that didn't open is kept beside it, set aside: nothing in it is deleted.	MailCraft bewahrt eine Sicherung des Agentenspeichers auf, erstellt am {when}. Beim Wiederherstellen entsteht daraus ein neuer Agentenspeicher. Der Ordner, der sich nicht öffnen ließ, wird daneben beiseitegelegt aufbewahrt: Nichts darin wird gelöscht.
+	Sign in again on this computer	Auf diesem Computer erneut anmelden
+	This data folder came from another computer. Passwords and keys aren't in it: they stay in that computer's keychain. These need theirs again here.	Dieser Datenordner stammt von einem anderen Computer. Kennwörter und Schlüssel sind nicht darin: Sie bleiben im Schlüsselbund jenes Computers. Diese brauchen ihre hier erneut.
+	AI models and MCP servers	KI-Modelle und MCP-Server
+	MailCraft asks for each account's password when it connects.	MailCraft fragt nach dem Kennwort jedes Kontos, wenn es sich verbindet.
+	Give each key again in AI settings.	Geben Sie jeden Schlüssel in den KI-Einstellungen erneut ein.

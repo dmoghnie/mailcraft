@@ -3134,3 +3134,18 @@ count	occurrences	회
 	Searched the deals	거래를 검색함
 	New deal	새 거래
 	Link a deal	거래 연결
+	Agent storage is off: its files were written by another version of the database MailCraft uses and can't be opened here.	에이전트 저장소가 꺼져 있습니다. 파일이 MailCraft가 사용하는 데이터베이스의 다른 버전으로 작성되어 여기에서 열 수 없습니다.
+	Agent storage carried on from its backup of {when}.	에이전트 저장소를 {when}의 백업에서 이어서 사용합니다.
+	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	에이전트 저장소의 백업을 최신으로 유지할 수 없습니다. 데이터 폴더를 복사하거나 백업하기 전에 MailCraft를 종료하세요.
+	Agent storage carried on from its backup.	에이전트 저장소를 백업에서 이어서 사용합니다.
+	What it had before is kept beside it, set aside.	이전 내용은 다른 이름으로 옆에 따로 보관했습니다.
+	Agent storage can't open here	여기에서 에이전트 저장소를 열 수 없음
+	Its files were made on a computer with a different kind of processor.	파일이 다른 종류의 프로세서를 사용하는 컴퓨터에서 만들어졌습니다.
+	Its files were written by another version of the database MailCraft uses.	파일이 MailCraft가 사용하는 데이터베이스의 다른 버전으로 작성되었습니다.
+	Its files didn't open: they may have been copied while MailCraft was writing them.	파일을 열 수 없었습니다. MailCraft가 쓰는 동안 복사되었을 수 있습니다.
+	MailCraft keeps a backup of agent storage, made {when}. Restoring it makes new agent storage from the backup. The folder that didn't open is kept beside it, set aside: nothing in it is deleted.	MailCraft는 {when}에 만든 에이전트 저장소 백업을 보관하고 있습니다. 복원하면 백업에서 새 에이전트 저장소를 만듭니다. 열리지 않은 폴더는 옆에 따로 보관되며 그 안의 내용은 아무것도 삭제되지 않습니다.
+	Sign in again on this computer	이 컴퓨터에서 다시 로그인
+	This data folder came from another computer. Passwords and keys aren't in it: they stay in that computer's keychain. These need theirs again here.	이 데이터 폴더는 다른 컴퓨터에서 왔습니다. 암호와 키는 들어 있지 않으며 그 컴퓨터의 키체인에 남아 있습니다. 다음 항목은 여기에서 다시 입력해야 합니다.
+	AI models and MCP servers	AI 모델 및 MCP 서버
+	MailCraft asks for each account's password when it connects.	MailCraft는 연결할 때 각 계정의 암호를 묻습니다.
+	Give each key again in AI settings.	각 키는 AI 설정에서 다시 입력하세요.

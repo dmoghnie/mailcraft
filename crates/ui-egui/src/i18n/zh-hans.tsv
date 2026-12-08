@@ -3140,3 +3140,18 @@ count	occurrences	次
 	Searched the deals	搜索了商机
 	New deal	新建商机
 	Link a deal	关联商机
+	Agent storage is off: its files were written by another version of the database MailCraft uses and can't be opened here.	代理存储已关闭：它的文件由 MailCraft 所用数据库的另一个版本写入，无法在此打开。
+	Agent storage carried on from its backup of {when}.	代理存储已从 {when} 的备份继续。
+	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	无法更新代理存储的备份。请先退出 MailCraft，再复制或备份数据文件夹。
+	Agent storage carried on from its backup.	代理存储已从备份继续。
+	What it had before is kept beside it, set aside.	它之前的内容已另存在旁边。
+	Agent storage can't open here	无法在此打开代理存储
+	Its files were made on a computer with a different kind of processor.	它的文件是在使用不同类型处理器的计算机上创建的。
+	Its files were written by another version of the database MailCraft uses.	它的文件由 MailCraft 所用数据库的另一个版本写入。
+	Its files didn't open: they may have been copied while MailCraft was writing them.	它的文件无法打开：可能是在 MailCraft 写入时被复制的。
+	MailCraft keeps a backup of agent storage, made {when}. Restoring it makes new agent storage from the backup. The folder that didn't open is kept beside it, set aside: nothing in it is deleted.	MailCraft 保留了一份代理存储的备份，创建于 {when}。恢复它会根据备份创建新的代理存储。无法打开的文件夹会另存在旁边：其中的内容不会被删除。
+	Sign in again on this computer	在这台电脑上重新登录
+	This data folder came from another computer. Passwords and keys aren't in it: they stay in that computer's keychain. These need theirs again here.	此数据文件夹来自另一台电脑。其中没有密码和密钥：它们留在那台电脑的钥匙串中。以下各项需要在这里重新输入。
+	AI models and MCP servers	AI 模型和 MCP 服务器
+	MailCraft asks for each account's password when it connects.	MailCraft 在连接时会询问每个帐户的密码。
+	Give each key again in AI settings.	请在 AI 设置中重新输入每个密钥。

@@ -29,8 +29,19 @@ use std::time::{Duration, Instant};
 enum Notice {
     Event(i64),
     Message(i64),
-    Channel { channel: i64, message: i64 },
-    Unavailable(Option<mailcraft_ui_egui::AgentStoreRefusal>),
+    Channel {
+        channel: i64,
+        message: i64,
+    },
+    /// It didn't open: why, when known, and when the backup beside it that it can carry on
+    /// from was made (none: there's none to offer).
+    Unavailable(Option<mailcraft_ui_egui::AgentStoreRefusal>, Option<i64>),
+    /// It carried on from its backup, made then (Unix seconds); the folder there before was set
+    /// aside (`true`).
+    CarriedOn(Option<i64>, bool),
+    /// Its backup couldn't be brought up to date: a copy of the data folder would miss what
+    /// changed since.
+    BackupBehind,
 }
 enum Work {
     External(ControlRequest),
@@ -41,6 +52,8 @@ enum Work {
     /// The person kept (`Some(true)`) or rejected (`Some(false)`) an agent's script draft put to
     /// them, or never answered (`None`: it is open again).
     Settle(i64, Option<bool>),
+    /// The person chose to carry on from the store's backup after it was refused.
+    CarryOn,
 }
 mod local;
 
@@ -54,13 +67,31 @@ struct Bridge {
     client: Option<Client>,
     /// The store's failure to open was already told; each later request retries quietly.
     told_unavailable: bool,
+    /// That its backup is behind was already told, while it still is.
+    told_behind: bool,
     notices: SyncSender<Notice>,
     ctx: egui::Context,
 }
 
 impl Bridge {
-    /// Open the helper if it isn't open: its notices followed, its store ready.
-    fn connect(&mut self, cancelled: impl Fn() -> bool) -> Result<(), String> {
+    /// When the backup beside the store, that it can carry on from, was made.
+    fn backup_made(&self) -> Option<i64> {
+        #[cfg(unix)]
+        let made = mailcraft_agent_store::backup::current::made(&self.cluster);
+        // The Windows helper keeps none yet.
+        #[cfg(windows)]
+        let made = None;
+        made
+    }
+
+    fn call(&mut self, method: &str, params: &Value, cancelled: impl Fn() -> bool) -> Result<Value, String> {
+        self.connect("local.ready", &cancelled)?;
+        self.ask(method, params, cancelled)
+    }
+
+    /// Start the store when it isn't running: as it is (`local.ready`), or carried on from its
+    /// backup (`local.carryOn`).
+    fn connect(&mut self, first: &str, cancelled: &impl Fn() -> bool) -> Result<(), String> {
         if self.client.is_none() {
             #[cfg(all(unix, test))]
             let connection = {
@@ -105,18 +136,32 @@ impl Bridge {
                 return Err("Agent request cancelled".into());
             }
             // Complete startup separately so a cancellation during initdb cannot execute a queued edit.
-            conn.call("local.ready", &Value::Null).map_err(|error| {
-                let refusal = error.get_ref().and_then(|e| e.downcast_ref::<mailcraft_agent_store::Refusal>()).map(|refusal| match refusal {
-                    mailcraft_agent_store::Refusal::Newer => mailcraft_ui_egui::AgentStoreRefusal::Newer,
-                    mailcraft_agent_store::Refusal::OtherMachine => mailcraft_ui_egui::AgentStoreRefusal::OtherMachine,
-                    mailcraft_agent_store::Refusal::UpgradeFailed => mailcraft_ui_egui::AgentStoreRefusal::UpgradeFailed,
+            let ready = conn.call(first, &Value::Null).map_err(|error| {
+                use mailcraft_agent_store::Refusal;
+                use mailcraft_ui_egui::AgentStoreRefusal as Said;
+                let refusal = error.get_ref().and_then(|e| e.downcast_ref::<Refusal>()).map(|refusal| match refusal {
+                    Refusal::Newer => Said::Newer,
+                    Refusal::OtherMachine => Said::OtherMachine,
+                    Refusal::UpgradeFailed => Said::UpgradeFailed,
+                    Refusal::OtherVersion => Said::OtherVersion,
                 });
-                if !std::mem::replace(&mut self.told_unavailable, true) {
-                    let _ = self.notices.try_send(Notice::Unavailable(refusal));
+                // A newer MailCraft's store, or one a step failed on, isn't carried on from an
+                // older backup: this one's is offered only where its files can't be used here.
+                // Nor again once carrying on from it failed.
+                let offered = first == "local.ready" && matches!(refusal, None | Some(Said::OtherMachine | Said::OtherVersion));
+                let backup = self.backup_made().filter(|_| offered);
+                // Asked to carry on, the person hears again however it went.
+                if first != "local.ready" || !std::mem::replace(&mut self.told_unavailable, true) {
+                    let _ = self.notices.try_send(Notice::Unavailable(refusal, backup));
                 }
                 self.ctx.request_repaint();
                 STORE_UNAVAILABLE
             })?;
+            if ready["value"]["fromBackup"] == true {
+                // When the backup was made, as the helper read it before keeping a new one.
+                let _ = self.notices.try_send(Notice::CarriedOn(ready["value"]["made"].as_i64(), ready["value"]["setAside"] == true));
+                self.ctx.request_repaint();
+            }
             self.told_unavailable = false;
             self.client = Some(conn);
         }
@@ -127,7 +172,7 @@ impl Bridge {
     /// window is told.
     fn lost(&mut self) {
         self.client.take();
-        let _ = self.notices.try_send(Notice::Unavailable(None));
+        let _ = self.notices.try_send(Notice::Unavailable(None, None));
         self.ctx.request_repaint();
     }
 
@@ -135,7 +180,7 @@ impl Bridge {
     /// worker goes on with the other requests (a statement may take its time limit and more).
     #[cfg(unix)]
     fn statement(&mut self, req: ControlRequest) {
-        if let Err(error) = self.connect(|| req.ticket.is_cancelled()) {
+        if let Err(error) = self.connect("local.ready", &|| req.ticket.is_cancelled()) {
             reply(&req, Err(error));
             return;
         }
@@ -154,8 +199,7 @@ impl Bridge {
         }
     }
 
-    fn call(&mut self, method: &str, params: &Value, cancelled: impl Fn() -> bool) -> Result<Value, String> {
-        self.connect(&cancelled)?;
+    fn ask(&mut self, method: &str, params: &Value, cancelled: impl Fn() -> bool) -> Result<Value, String> {
         if self.stop.load(Ordering::Acquire) {
             return Err("agent store stopped".into());
         }
@@ -168,6 +212,13 @@ impl Bridge {
         }
         match res {
             Ok(mut data) => {
+                let behind = data["backupBehind"] == true;
+                if behind && !std::mem::replace(&mut self.told_behind, true) {
+                    let _ = self.notices.try_send(Notice::BackupBehind);
+                    self.ctx.request_repaint();
+                } else if !behind {
+                    self.told_behind = false;
+                }
                 if let Some(rows) = data["notifications"].as_array() {
                     for row in rows {
                         let Some(id) = row[1].as_i64() else {
@@ -260,6 +311,12 @@ impl Bridge {
                 Some(Work::Storage(req)) => local::storage(self, req),
                 Some(Work::Hub(req)) => local::hub(self, req),
                 Some(Work::Settle(draft, kept)) => local::settle(self, draft, kept),
+                // The helper that refused the store has ended; a new one carries on. A store
+                // that opened since (a failure that passed) is never set aside for its backup.
+                Some(Work::CarryOn) if self.client.is_none() => {
+                    let _ = self.connect("local.carryOn", &|| false);
+                }
+                Some(Work::CarryOn) => {}
                 None => break,
             }
             self.poll(&mut pending);
@@ -344,6 +401,7 @@ impl Events {
             socket: socket.clone(),
             client: None,
             told_unavailable: false,
+            told_behind: false,
             notices: send,
             ctx,
         };
@@ -384,6 +442,9 @@ impl Events {
                 // Sent again a little later, with what's approved meanwhile.
                 let _ = req.reply.send(Err(mailcraft_engine::hub::NotKept::Unavailable("Agent storage unavailable or busy".into())));
             }
+            if app.take_agent_store_carry_on() && queue.try_send(Work::CarryOn).is_err() {
+                app.agent_store_unavailable(None, None);
+            }
             for (draft, kept) in app.take_agent_script_settles() {
                 // A full queue takes it at a later frame.
                 if queue.try_send(Work::Settle(draft, kept)).is_err() {
@@ -396,7 +457,9 @@ impl Events {
                 Notice::Event(id) => app.agent_store_event(id),
                 Notice::Message(id) => app.agent_mailbox_message(id),
                 Notice::Channel { channel, message } => app.agent_channel_message(channel, message),
-                Notice::Unavailable(refusal) => app.agent_store_unavailable(refusal),
+                Notice::Unavailable(refusal, backup) => app.agent_store_unavailable(refusal, backup),
+                Notice::CarriedOn(made, set_aside) => app.agent_store_carried_on(made, set_aside),
+                Notice::BackupBehind => app.agent_store_backup_behind(),
             }
         }
     }

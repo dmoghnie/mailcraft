@@ -40,6 +40,9 @@ craft-font-catalog = { workspace = true }
 skrifa = { version = "0.44", default-features = false, features = ["std"] }
 serde_json = { workspace = true }
 log = { workspace = true }
+# The user's cache folder, where this computer's id is kept apart from every data folder: a copied
+# data folder names another computer's, and lists what its keychain lacks here (issue 128).
+dirs = "7"
 # AI agents in the open window (issue #255): the control channel on loopback, its token and the
 # connection file `mailcraft-cli mcp` finds it by.
 craft-control = { workspace = true, features = ["agents"] }

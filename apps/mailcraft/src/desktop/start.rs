@@ -5,6 +5,8 @@ use mailcraft_ui_egui::backstage::{Backstage, Page};
 
 use super::*;
 
+pub(crate) mod moved_in;
+
 /// What a session is made with, besides its store.
 #[derive(Clone)]
 pub(crate) struct Made {

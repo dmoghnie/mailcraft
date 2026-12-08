@@ -3135,3 +3135,18 @@ count	occurrences	kez
 	Searched the deals	Fırsatlarda aradı
 	New deal	Yeni fırsat
 	Link a deal	Fırsat bağla
+	Agent storage is off: its files were written by another version of the database MailCraft uses and can't be opened here.	Aracı depolama alanı kapalı: dosyaları, MailCraft’ın kullandığı veritabanının başka bir sürümü tarafından yazıldı ve burada açılamıyor.
+	Agent storage carried on from its backup of {when}.	Aracı depolama alanı {when} tarihli yedeğinden devam etti.
+	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Aracı depolama alanının yedeği güncellenemedi. Veri klasörünü kopyalamadan veya yedeklemeden önce MailCraft'tan çıkın.
+	Agent storage carried on from its backup.	Aracı depolama alanı yedeğinden devam etti.
+	What it had before is kept beside it, set aside.	Önceden içinde olanlar yanında, bir kenara ayrılmış olarak tutuluyor.
+	Agent storage can't open here	Aracı depolama alanı burada açılamıyor
+	Its files were made on a computer with a different kind of processor.	Dosyaları, farklı türde işlemcisi olan bir bilgisayarda oluşturuldu.
+	Its files were written by another version of the database MailCraft uses.	Dosyaları, MailCraft’ın kullandığı veritabanının başka bir sürümü tarafından yazıldı.
+	Its files didn't open: they may have been copied while MailCraft was writing them.	Dosyaları açılmadı: MailCraft onları yazarken kopyalanmış olabilirler.
+	MailCraft keeps a backup of agent storage, made {when}. Restoring it makes new agent storage from the backup. The folder that didn't open is kept beside it, set aside: nothing in it is deleted.	MailCraft, aracı depolama alanının {when} tarihinde alınmış bir yedeğini tutar. Geri yüklemek, yedekten yeni bir aracı depolama alanı oluşturur. Açılmayan klasör yanında, bir kenara ayrılmış olarak tutulur: içindeki hiçbir şey silinmez.
+	Sign in again on this computer	Bu bilgisayarda yeniden oturum açın
+	This data folder came from another computer. Passwords and keys aren't in it: they stay in that computer's keychain. These need theirs again here.	Bu veri klasörü başka bir bilgisayardan geldi. Parolalar ve anahtarlar içinde değil: o bilgisayarın anahtarlığında kalırlar. Bunlar burada yeniden kendi parolalarına veya anahtarlarına ihtiyaç duyar.
+	AI models and MCP servers	Yapay zekâ modelleri ve MCP sunucuları
+	MailCraft asks for each account's password when it connects.	MailCraft, bağlanırken her hesabın parolasını sorar.
+	Give each key again in AI settings.	Her anahtarı Yapay zekâ ayarları’nda yeniden girin.

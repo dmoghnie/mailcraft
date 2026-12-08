@@ -3131,3 +3131,18 @@ count	occurrences	回
 	Searched the deals	商談を検索しました
 	New deal	新しい商談
 	Link a deal	商談をリンク
+	Agent storage is off: its files were written by another version of the database MailCraft uses and can't be opened here.	エージェントのストレージはオフです。ファイルが MailCraft の使うデータベースの別のバージョンで書き込まれているため、ここでは開けません。
+	Agent storage carried on from its backup of {when}.	エージェントのストレージを {when} のバックアップから引き継ぎました。
+	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	エージェントのストレージのバックアップを最新にできませんでした。データフォルダーをコピーまたはバックアップする前に MailCraft を終了してください。
+	Agent storage carried on from its backup.	エージェントのストレージをバックアップから引き継ぎました。
+	What it had before is kept beside it, set aside.	以前の内容は、別の名前で横に保管してあります。
+	Agent storage can't open here	ここではエージェントのストレージを開けません
+	Its files were made on a computer with a different kind of processor.	ファイルは、種類の異なるプロセッサーを搭載したコンピューターで作成されました。
+	Its files were written by another version of the database MailCraft uses.	ファイルは、MailCraft の使うデータベースの別のバージョンで書き込まれました。
+	Its files didn't open: they may have been copied while MailCraft was writing them.	ファイルを開けませんでした。MailCraft が書き込んでいる間にコピーされた可能性があります。
+	MailCraft keeps a backup of agent storage, made {when}. Restoring it makes new agent storage from the backup. The folder that didn't open is kept beside it, set aside: nothing in it is deleted.	MailCraft はエージェントのストレージのバックアップ ({when} 作成) を保管しています。復元すると、バックアップから新しいエージェントのストレージが作られます。開けなかったフォルダーは別の名前で横に保管され、中身は何も削除されません。
+	Sign in again on this computer	このコンピューターでもう一度サインイン
+	This data folder came from another computer. Passwords and keys aren't in it: they stay in that computer's keychain. These need theirs again here.	このデータ フォルダーは別のコンピューターから来ました。パスワードとキーは含まれず、元のコンピューターのキーチェーンに残っています。以下はここでもう一度入力が必要です。
+	AI models and MCP servers	AI モデルと MCP サーバー
+	MailCraft asks for each account's password when it connects.	MailCraft は接続するときに各アカウントのパスワードを尋ねます。
+	Give each key again in AI settings.	各キーは AI 設定でもう一度入力してください。

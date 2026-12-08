@@ -3148,3 +3148,18 @@ count	occurrences	wystąpieniach
 	Searched the deals	Przeszukał transakcje
 	New deal	Nowa transakcja
 	Link a deal	Połącz transakcję
+	Agent storage is off: its files were written by another version of the database MailCraft uses and can't be opened here.	Magazyn agentów jest wyłączony: jego pliki zapisała inna wersja bazy danych używanej przez MailCraft i nie można ich tu otworzyć.
+	Agent storage carried on from its backup of {when}.	Magazyn agentów działa dalej z kopii zapasowej z {when}.
+	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Nie udało się zaktualizować kopii zapasowej magazynu agentów. Zamknij MailCraft, zanim skopiujesz folder danych lub zrobisz jego kopię zapasową.
+	Agent storage carried on from its backup.	Magazyn agentów działa dalej z kopii zapasowej.
+	What it had before is kept beside it, set aside.	To, co zawierał wcześniej, jest przechowywane obok, odłożone na bok.
+	Agent storage can't open here	Nie można tu otworzyć magazynu agentów
+	Its files were made on a computer with a different kind of processor.	Jego pliki utworzono na komputerze z innym rodzajem procesora.
+	Its files were written by another version of the database MailCraft uses.	Jego pliki zapisała inna wersja bazy danych używanej przez MailCraft.
+	Its files didn't open: they may have been copied while MailCraft was writing them.	Jego pliki się nie otworzyły: mogły zostać skopiowane, gdy MailCraft je zapisywał.
+	MailCraft keeps a backup of agent storage, made {when}. Restoring it makes new agent storage from the backup. The folder that didn't open is kept beside it, set aside: nothing in it is deleted.	MailCraft przechowuje kopię zapasową magazynu agentów, wykonaną {when}. Przywrócenie jej tworzy z kopii nowy magazyn agentów. Folder, który się nie otworzył, jest przechowywany obok, odłożony na bok: nic z niego nie jest usuwane.
+	Sign in again on this computer	Zaloguj się ponownie na tym komputerze
+	This data folder came from another computer. Passwords and keys aren't in it: they stay in that computer's keychain. These need theirs again here.	Ten folder danych pochodzi z innego komputera. Nie ma w nim haseł ani kluczy: pozostają w pęku kluczy tamtego komputera. Te pozycje potrzebują ich tu ponownie.
+	AI models and MCP servers	Modele AI i serwery MCP
+	MailCraft asks for each account's password when it connects.	MailCraft prosi o hasło każdego konta, gdy się z nim łączy.
+	Give each key again in AI settings.	Podaj ponownie każdy klucz w Ustawieniach AI.

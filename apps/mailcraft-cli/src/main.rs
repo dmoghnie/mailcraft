@@ -325,6 +325,13 @@ fn run() -> Result<(), String> {
     if args.positional(0).as_deref() == Some("mcp") {
         return mcp::serve(root, files);
     }
+    // Everything MailCraft keeps, copied out or brought back (issue 128): before any data file
+    // opens here, as the app may have them open.
+    match args.positional(0).as_deref() {
+        Some("backup") => return commands::folder_backup::backup(&root, &files, &args),
+        Some("restore") => return commands::folder_backup::restore(&root, &files, &args),
+        _ => {}
+    }
     let store = open_store(&root, &files)?;
     tell_checks(&store);
     // Last out, however the command ends: the sync threads that hold the store are let go.

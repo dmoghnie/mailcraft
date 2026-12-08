@@ -3135,3 +3135,18 @@ count	occurrences	ocorrências
 	Searched the deals	Pesquisou nos negócios
 	New deal	Novo negócio
 	Link a deal	Vincular um negócio
+	Agent storage is off: its files were written by another version of the database MailCraft uses and can't be opened here.	O armazenamento dos agentes está desativado: os arquivos dele foram gravados por outra versão do banco de dados que o MailCraft usa e não podem ser abertos aqui.
+	Agent storage carried on from its backup of {when}.	O armazenamento dos agentes continuou a partir do backup de {when}.
+	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Não foi possível atualizar o backup do armazenamento dos agentes. Feche o MailCraft antes de copiar a pasta de dados ou fazer backup dela.
+	Agent storage carried on from its backup.	O armazenamento dos agentes continuou a partir do backup.
+	What it had before is kept beside it, set aside.	O que ele tinha antes fica guardado ao lado, separado.
+	Agent storage can't open here	O armazenamento dos agentes não pode ser aberto aqui
+	Its files were made on a computer with a different kind of processor.	Os arquivos dele foram criados em um computador com outro tipo de processador.
+	Its files were written by another version of the database MailCraft uses.	Os arquivos dele foram gravados por outra versão do banco de dados que o MailCraft usa.
+	Its files didn't open: they may have been copied while MailCraft was writing them.	Os arquivos dele não abriram: talvez tenham sido copiados enquanto o MailCraft os gravava.
+	MailCraft keeps a backup of agent storage, made {when}. Restoring it makes new agent storage from the backup. The folder that didn't open is kept beside it, set aside: nothing in it is deleted.	O MailCraft mantém um backup do armazenamento dos agentes, feito em {when}. Restaurá-lo cria um novo armazenamento dos agentes a partir do backup. A pasta que não abriu fica guardada ao lado, separada: nada nela é excluído.
+	Sign in again on this computer	Entre novamente neste computador
+	This data folder came from another computer. Passwords and keys aren't in it: they stay in that computer's keychain. These need theirs again here.	Esta pasta de dados veio de outro computador. Senhas e chaves não estão nela: elas ficam no chaveiro daquele computador. Estes precisam das suas novamente aqui.
+	AI models and MCP servers	Modelos de IA e servidores MCP
+	MailCraft asks for each account's password when it connects.	O MailCraft pede a senha de cada conta quando se conecta.
+	Give each key again in AI settings.	Informe cada chave novamente em Configurações de IA.

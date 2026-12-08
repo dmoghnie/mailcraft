@@ -4,6 +4,8 @@ use pglite::{Error, PGlite, Transaction};
 use serde_json::{Map, Value};
 mod format;
 use format::{MAX_BYTES, TABLES};
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub mod current;
 
 fn invalid() -> Error {
     Error::Protocol("invalid or unsupported agent backup".into())
@@ -24,12 +26,18 @@ fn digest(tables: &Map<String, Value>) -> Result<String, Error> {
 }
 
 pub async fn save(db: &PGlite) -> Result<Vec<u8>, Error> {
+    save_made(db, None).await
+}
+
+/// A backup that says when it was `made` (Unix seconds), as the store's current backup does: a
+/// copy of the file keeps that, where a copy's modified time may not.
+pub(crate) async fn save_made(db: &PGlite, made: Option<i64>) -> Result<Vec<u8>, Error> {
     let tx = db.transaction().await?;
     tx.exec("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY").await?;
     let version = tx.query("SELECT version FROM agent_store_version WHERE singleton", &[]).await?;
     let version = version.first().ok_or_else(invalid)?.get::<i32>(0)?;
     let names = TABLES.iter().map(|&(name, _)| name.to_owned()).collect::<Vec<_>>();
-    let bytes = save_tables(&tx, version, &names).await?;
+    let bytes = save_tables(&tx, version, &names, made).await?;
     tx.commit().await?;
     Ok(bytes)
 }
@@ -49,10 +57,10 @@ pub(crate) async fn save_before_upgrade(tx: &Transaction<'_>, version: i32) -> R
     if !names.iter().all(|name| name.bytes().all(|byte| byte.is_ascii_lowercase() || byte == b'_')) {
         return Err(invalid());
     }
-    save_tables(tx, version, &names).await
+    save_tables(tx, version, &names, None).await
 }
 
-async fn save_tables(tx: &Transaction<'_>, version: i32, names: &[String]) -> Result<Vec<u8>, Error> {
+async fn save_tables(tx: &Transaction<'_>, version: i32, names: &[String], made: Option<i64>) -> Result<Vec<u8>, Error> {
     let mut tables = Map::new();
     let mut remaining = MAX_BYTES;
     for name in names {
@@ -65,8 +73,12 @@ async fn save_tables(tx: &Transaction<'_>, version: i32, names: &[String]) -> Re
         tables.insert(name.clone(), serde_json::from_str(&text).map_err(|_| invalid())?);
     }
     let sha256 = digest(&tables)?;
-    let bytes =
-        serde_json::to_vec(&serde_json::json!({"format":format::FORMAT,"schema":version,"tables":tables,"sha256":sha256})).map_err(|_| invalid())?;
+    let mut archive = serde_json::json!({"format":format::FORMAT,"schema":version,"tables":tables,"sha256":sha256});
+    // Outside the checksum, which covers the tables: a backup restores the same without it.
+    if let (Some(made), Value::Object(fields)) = (made, &mut archive) {
+        fields.insert("made".into(), made.into());
+    }
+    let bytes = serde_json::to_vec(&archive).map_err(|_| invalid())?;
     if bytes.len() > MAX_BYTES {
         return Err(too_big());
     }
@@ -79,7 +91,9 @@ pub async fn restore(db: &PGlite, bytes: &[u8]) -> Result<(), Error> {
     restore_with(db, bytes, migrations::STEPS).await
 }
 
-pub(crate) async fn restore_with(db: &PGlite, bytes: &[u8], steps: &[Step]) -> Result<(), Error> {
+/// A backup's tables brought forward to this build's version, once its envelope and checksum
+/// are checked; any database work comes after.
+fn checked(bytes: &[u8], steps: &[Step]) -> Result<Map<String, Value>, Error> {
     let (schema, tables, checksum) = format::decode(bytes).ok_or_else(invalid)?;
     if checksum != digest(&tables)? {
         return Err(invalid());
@@ -88,6 +102,16 @@ pub(crate) async fn restore_with(db: &PGlite, bytes: &[u8], steps: &[Step]) -> R
     if !format::complete(&tables) {
         return Err(invalid());
     }
+    Ok(tables)
+}
+
+/// Whether `bytes` are a backup this build restores, checked without a database.
+pub fn restorable(bytes: &[u8]) -> bool {
+    checked(bytes, migrations::STEPS).is_ok()
+}
+
+pub(crate) async fn restore_with(db: &PGlite, bytes: &[u8], steps: &[Step]) -> Result<(), Error> {
+    let tables = checked(bytes, steps)?;
     let tx = db.transaction().await?;
     // Scratch tables are working data, never in a backup; the sessions they belonged to are
     // replaced, and their IDs may name other sessions now, so every session's tables go.

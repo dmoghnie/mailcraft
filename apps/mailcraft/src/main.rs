@@ -633,6 +633,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                 let desktop_data = store.as_ref().and_then(Store::data_files_dir);
                 let app_portable = made.portable;
                 let session = made_session.unwrap_or_else(|| desktop::start::session(None, made));
+                let mut kept_elsewhere = (Vec::new(), Vec::new());
                 let backend: Box<dyn Backend> = match store {
                     Some(store) => {
                         // Portable: passwords and sign-ins in memory, and in this computer's keychain
@@ -642,6 +643,8 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                         } else {
                             Arc::new(Keychain::INSTALLED)
                         };
+                        // A data folder from another computer: what this keychain lacks (issue 128).
+                        kept_elsewhere = desktop::start::moved_in::kept_elsewhere(&session, creds.as_ref(), root.as_deref());
                         let pool = Pool::new(store, creds);
                         let ctx = ctx.clone();
                         pool.set_waker(Arc::new(move || mailcraft_ui_egui::wake(&ctx)));
@@ -687,6 +690,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                 }
                 // The organisation's profile over the settings, before any start-up command.
                 app.set_organisation(organisation.clone(), org_logo.clone());
+                app.kept_elsewhere(kept_elsewhere.0, kept_elsewhere.1);
                 desktop::start::commands(&mut app, &args);
                 handed.give(&mut app);
                 // From here the open message's body is read and parsed on a thread of its own (the

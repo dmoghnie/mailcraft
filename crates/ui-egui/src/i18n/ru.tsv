@@ -3148,3 +3148,18 @@ count	occurrences	повторений
 	Searched the deals	Искал в сделках
 	New deal	Новая сделка
 	Link a deal	Связать сделку
+	Agent storage is off: its files were written by another version of the database MailCraft uses and can't be opened here.	Хранилище агентов отключено: его файлы записаны другой версией базы данных, которую использует MailCraft, и не могут быть открыты здесь.
+	Agent storage carried on from its backup of {when}.	Хранилище агентов продолжило работу из резервной копии от {when}.
+	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Не удалось обновить резервную копию хранилища агентов. Закройте MailCraft, прежде чем копировать папку данных или создавать её резервную копию.
+	Agent storage carried on from its backup.	Хранилище агентов продолжило работу из резервной копии.
+	What it had before is kept beside it, set aside.	То, что было в нём раньше, сохранено рядом и отложено.
+	Agent storage can't open here	Хранилище агентов не открывается здесь
+	Its files were made on a computer with a different kind of processor.	Его файлы созданы на компьютере с процессором другого типа.
+	Its files were written by another version of the database MailCraft uses.	Его файлы записаны другой версией базы данных, которую использует MailCraft.
+	Its files didn't open: they may have been copied while MailCraft was writing them.	Его файлы не открылись: возможно, их скопировали, пока MailCraft их записывал.
+	MailCraft keeps a backup of agent storage, made {when}. Restoring it makes new agent storage from the backup. The folder that didn't open is kept beside it, set aside: nothing in it is deleted.	MailCraft хранит резервную копию хранилища агентов, сделанную {when}. При восстановлении из неё создаётся новое хранилище агентов. Папка, которая не открылась, сохраняется рядом и откладывается: ничего из неё не удаляется.
+	Sign in again on this computer	Снова войдите на этом компьютере
+	This data folder came from another computer. Passwords and keys aren't in it: they stay in that computer's keychain. These need theirs again here.	Эта папка данных перенесена с другого компьютера. Паролей и ключей в ней нет: они остаются в связке ключей того компьютера. Для этих записей их нужно ввести здесь снова.
+	AI models and MCP servers	Модели ИИ и серверы MCP
+	MailCraft asks for each account's password when it connects.	MailCraft спросит пароль каждой учётной записи при подключении.
+	Give each key again in AI settings.	Введите каждый ключ заново в настройках ИИ.

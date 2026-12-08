@@ -1,8 +1,10 @@
 //! The CLI's commands, one function each (`run()` in `main.rs` picks one); `send` is in
-//! `commands/send.rs`.
+//! `commands/send.rs`, the whole data folder's `backup` and `restore` in
+//! `commands/folder_backup.rs`.
 
 use super::*;
 
+pub(crate) mod folder_backup;
 mod send;
 
 pub(crate) use send::send;

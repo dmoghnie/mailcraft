@@ -149,7 +149,7 @@ fn check_postgres_version(path: &std::path::Path) -> Result<(), pglite::Error> {
     let mut version = Vec::new();
     marker.take(5).read_to_end(&mut version)?;
     if !matches!(version.as_slice(), b"17" | b"17\n" | b"17\r\n") {
-        return Err(pglite::Error::Boot("agent store requires a PostgreSQL 17 data folder".into()));
+        return Err(pglite::Error::Boot(OTHER_VERSION.into()));
     }
     Ok(())
 }
@@ -199,6 +199,7 @@ pub mod unix_worker;
 
 const NEWER_SCHEMA: &str = "unsupported agent store schema version";
 const OTHER_MACHINE: &str = "agent store was created on a different CPU architecture";
+const OTHER_VERSION: &str = "agent store requires a PostgreSQL 17 data folder";
 
 /// Why a store was not opened, in terms the window can explain.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -209,6 +210,8 @@ pub enum Refusal {
     OtherMachine,
     /// A step to this build's version failed, and the store was left as it was.
     UpgradeFailed,
+    /// Its database files are another PostgreSQL major version's than the one MailCraft has.
+    OtherVersion,
 }
 
 impl Refusal {
@@ -218,11 +221,12 @@ impl Refusal {
             Self::Newer => "newer",
             Self::OtherMachine => "machine",
             Self::UpgradeFailed => "upgrade",
+            Self::OtherVersion => "postgres",
         }
     }
 
     pub fn from_code(code: &str) -> Option<Self> {
-        [Self::Newer, Self::OtherMachine, Self::UpgradeFailed].into_iter().find(|refusal| refusal.code() == code)
+        [Self::Newer, Self::OtherMachine, Self::UpgradeFailed, Self::OtherVersion].into_iter().find(|refusal| refusal.code() == code)
     }
 }
 
@@ -241,6 +245,7 @@ pub fn refusal(error: &StoreError) -> Option<Refusal> {
         pglite::Error::Boot(message) if message == NEWER_SCHEMA => Some(Refusal::Newer),
         pglite::Error::Boot(message) if message == OTHER_MACHINE => Some(Refusal::OtherMachine),
         pglite::Error::Boot(message) if message == migrations::UPGRADE_FAILED => Some(Refusal::UpgradeFailed),
+        pglite::Error::Boot(message) if message == OTHER_VERSION => Some(Refusal::OtherVersion),
         _ => None,
     }
 }

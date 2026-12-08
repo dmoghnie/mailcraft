@@ -699,8 +699,10 @@ mod mailbox_clients;
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod channel_clients;
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
-mod table_clients;
-#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod deal_clients;
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+mod moved_clients;
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+mod table_clients;
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod task_clients;

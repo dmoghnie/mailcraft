@@ -262,6 +262,7 @@ fn parked_mailbox_reads_only_query_after_a_message_or_deadline() {
         socket: Arc::new(Mutex::new(None)),
         client: None,
         told_unavailable: false,
+        told_behind: false,
         notices: sync_channel(1).0,
         ctx: egui::Context::default(),
     };
@@ -477,5 +478,97 @@ fn a_statement_running_holds_up_no_other_request() {
     assert_eq!(answer["ok"], true, "{answer}");
     assert_eq!(ask("agents.sqlQuery", with(&sleeper, json!({"sql":"SELECT 3"})))["result"]["rows"], json!([["3"]]));
     drop(store);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+/// When a test's backup was made (Unix seconds): long before the test runs.
+const BACKUP_MADE: i64 = 1_700_000_000;
+
+/// Issue 128: a store whose backup can't be brought up to date says so in the window, once.
+#[test]
+fn a_backup_that_falls_behind_is_said() {
+    let root = std::env::temp_dir().join(format!("mailcraft-agent-behind-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (_, credential) = pollster::block_on(async {
+        let db = mailcraft_agent_store::open(&root.join("agent-store")).await.unwrap();
+        let made = mailcraft_agent_store::external::create_named(&db, "planner", "monday").await.unwrap();
+        db.close().await.unwrap();
+        made
+    });
+    let listed = json!({"credentials":[credential],"limit":5});
+    // A folder where the backup goes: it can't be written.
+    std::fs::create_dir_all(root.join(mailcraft_agent_store::backup::current::CURRENT)).unwrap();
+    let store = Events::start(&root, egui::Context::default()).unwrap();
+    let mut app = MailApp::new(Session::open(None, Clock::new(0, 0)), Box::new(NullBackend), Box::new(NullServices(0)));
+    let behind = |app: &MailApp| app.session.notices.iter().filter(|n| n.text.starts_with("Agent storage's backup")).count();
+    let until = std::time::Instant::now() + Duration::from_secs(60);
+    while behind(&app) == 0 && std::time::Instant::now() < until {
+        let (req, answer) = ControlRequest::new("agents.sessions", listed.clone());
+        store.request(req);
+        assert_eq!(answer.recv_timeout(Duration::from_secs(60)).unwrap()["ok"], true);
+        store.follow(&mut app);
+    }
+    assert_eq!(behind(&app), 1, "said");
+    let (req, answer) = ControlRequest::new("agents.sessions", listed);
+    store.request(req);
+    answer.recv_timeout(Duration::from_secs(60)).unwrap();
+    store.follow(&mut app);
+    assert_eq!(behind(&app), 1, "said once");
+    drop(store);
+    assert!(root.join(mailcraft_agent_store::backup::current::BEHIND).is_file(), "noted beside it");
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+/// Issue 128: a data folder from a computer with another kind of processor. The store is refused
+/// and the window offers its backup; carried on from it, the agents' sessions are there again,
+/// their credentials still good, and the refused folder is kept beside it.
+#[test]
+fn a_refused_store_carries_on_from_its_backup_when_the_person_chooses_to() {
+    let root = std::env::temp_dir().join(format!("mailcraft-agent-carry-on-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let cluster = root.join("agent-store");
+    let (session, credential) = pollster::block_on(async {
+        let db = mailcraft_agent_store::open(&cluster).await.unwrap();
+        let made = mailcraft_agent_store::external::create_named(&db, "planner", "monday").await.unwrap();
+        mailcraft_agent_store::backup::current::Keeper::new(&cluster).keep(&db).await.unwrap();
+        db.exec("UPDATE agent_store_version SET architecture='fixture-other-cpu'").await.unwrap();
+        db.close().await.unwrap();
+        made
+    });
+    // The backup was made a while before the folder was copied.
+    let backup = root.join(mailcraft_agent_store::backup::current::CURRENT);
+    let mut said: serde_json::Value = serde_json::from_slice(&std::fs::read(&backup).unwrap()).unwrap();
+    said["made"] = BACKUP_MADE.into();
+    std::fs::write(&backup, serde_json::to_vec(&said).unwrap()).unwrap();
+    let listed = json!({"credentials":[credential],"limit":5});
+    let store = Events::start(&root, egui::Context::default()).unwrap();
+    let (req, answer) = ControlRequest::new("agents.sessions", listed.clone());
+    store.request(req);
+    assert_eq!(answer.recv_timeout(Duration::from_secs(60)).unwrap(), json!({"ok":false,"error":STORE_UNAVAILABLE}));
+    let mut app = MailApp::new(Session::open(None, Clock::new(0, 0)), Box::new(NullBackend), Box::new(NullServices(0)));
+    store.follow(&mut app);
+    let ctx = egui::Context::default();
+    for _ in 0..2 {
+        ctx.run_ui(egui::RawInput::default(), |ui| app.ui(ui)).textures_delta.clear();
+    }
+    assert!(matches!(app.ui.dialog, Some(mailcraft_ui_egui::Dialog::AgentStoreBackup { .. })), "the backup is offered");
+    // The person chose Restore from backup.
+    app.ui.dialog = None;
+    app.carry_on_agent_store();
+    store.follow(&mut app);
+    let (req, answer) = ControlRequest::new("agents.sessions", listed);
+    store.request(req);
+    let reply = answer.recv_timeout(Duration::from_secs(60)).unwrap();
+    assert_eq!(reply["ok"], true, "{reply}");
+    assert_eq!(reply["result"]["sessions"][0]["session"], session);
+    assert_eq!(reply["result"]["sessions"][0]["agent"], "planner");
+    store.follow(&mut app);
+    // When the backup it carried on from was made, not when it opened (the backup is kept again
+    // as it opens).
+    let when = mailcraft_engine::model::dates::when_text(BACKUP_MADE, &app.session.clock);
+    let said = app.session.notices.iter().find(|n| n.text.starts_with("Agent storage carried on from its backup")).map(|n| n.text.clone());
+    assert!(said.as_deref().is_some_and(|text| text.contains(&format!("of {when}."))), "{said:?} doesn't say {when}");
+    drop(store);
+    assert!(root.join("agent-store-set-aside-1").join("PG_VERSION").is_file(), "the refused folder is kept");
     std::fs::remove_dir_all(root).unwrap();
 }

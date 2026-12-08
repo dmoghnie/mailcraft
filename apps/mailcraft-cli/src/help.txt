@@ -24,6 +24,11 @@ mailcraft-cli [--data DIR] <command>
   mcp                            MailCraft's MCP server for AI assistants, on stdin and stdout:
                                  the open MailCraft's window when it lets AI agents in (File ›
                                  Options › AI agents), else this data folder read here
+  backup FOLDER                  copy everything MailCraft keeps into a new FOLDER, while it
+                                 runs: the data folder, the data files and the agents' store
+                                 (as its backup); passwords and keys stay in the keychain
+  restore FOLDER                 bring a backup into a data folder that has nothing yet (quit
+                                 MailCraft and move the old one aside, or use --data)
   commands                       every engine command, as JSON
   run ID [JSON]                  run an engine command against the cache (its changes
                                  to mail go to the server with the next `sync`;

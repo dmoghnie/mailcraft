@@ -3135,3 +3135,18 @@ count	occurrences	előfordulás
 	Searched the deals	Keresett az üzletek között
 	New deal	Új üzlet
 	Link a deal	Üzlet összekapcsolása
+	Agent storage is off: its files were written by another version of the database MailCraft uses and can't be opened here.	Az ügynökök tárhelye ki van kapcsolva: a fájljait a MailCraft által használt adatbázis egy másik verziója írta, ezért itt nem nyithatók meg.
+	Agent storage carried on from its backup of {when}.	Az ügynökök tárhelye a {when} biztonsági mentéséből folytatódott.
+	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Az ügynökök tárhelyének biztonsági mentését nem sikerült frissíteni. Lépjen ki a MailCraftból, mielőtt átmásolja vagy menti az adatmappát.
+	Agent storage carried on from its backup.	Az ügynökök tárhelye a biztonsági mentéséből folytatódott.
+	What it had before is kept beside it, set aside.	Ami korábban benne volt, mellette félretéve megmarad.
+	Agent storage can't open here	Az ügynökök tárhelye itt nem nyitható meg
+	Its files were made on a computer with a different kind of processor.	A fájljai egy másfajta processzorral rendelkező számítógépen készültek.
+	Its files were written by another version of the database MailCraft uses.	A fájljait a MailCraft által használt adatbázis egy másik verziója írta.
+	Its files didn't open: they may have been copied while MailCraft was writing them.	A fájljai nem nyíltak meg: lehet, hogy akkor másolták őket, amikor a MailCraft éppen írta őket.
+	MailCraft keeps a backup of agent storage, made {when}. Restoring it makes new agent storage from the backup. The folder that didn't open is kept beside it, set aside: nothing in it is deleted.	A MailCraft biztonsági mentést tart az ügynökök tárhelyéről, amely {when} készült. A visszaállítás új tárhelyet hoz létre a mentésből. A mappa, amely nem nyílt meg, mellette félretéve megmarad: semmi sem törlődik belőle.
+	Sign in again on this computer	Jelentkezz be újra ezen a számítógépen
+	This data folder came from another computer. Passwords and keys aren't in it: they stay in that computer's keychain. These need theirs again here.	Ez az adatmappa egy másik számítógépről érkezett. A jelszavak és kulcsok nincsenek benne: azok annak a számítógépnek a jelszótárolójában maradnak. Ezeknek itt újra meg kell adni a sajátjukat.
+	AI models and MCP servers	MI-modellek és MCP-kiszolgálók
+	MailCraft asks for each account's password when it connects.	A MailCraft minden fiók jelszavát elkéri, amikor csatlakozik.
+	Give each key again in AI settings.	Add meg újra az egyes kulcsokat az MI-beállításokban.

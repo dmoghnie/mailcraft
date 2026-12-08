@@ -15,7 +15,7 @@ mod ai;
 mod categories;
 mod closing;
 mod data_files;
-use data_files::{archiving, backup, importing};
+use data_files::{archiving, backup, importing, moved_in};
 mod commands;
 use commands::ribbon;
 mod deleted;
@@ -393,6 +393,19 @@ pub enum Dialog {
     Templates(Box<TemplatesForm>),
     /// A module's toolbar changed (issue #380): its buttons, their order, its own again.
     Toolbar(Box<ToolbarForm>),
+    /// The agents' store couldn't open here (another kind of processor, another version of its
+    /// database, or files that didn't open), with a backup to carry on from (issue 128).
+    AgentStoreBackup {
+        refusal: Option<crate::AgentStoreRefusal>,
+        /// When the backup was made (Unix seconds).
+        made: i64,
+    },
+    /// A data folder from another computer: the accounts, and the models and MCP servers, whose
+    /// password or key this computer's keychain doesn't have (issue 128).
+    SignInAgain {
+        accounts: Vec<String>,
+        models: Vec<String>,
+    },
 }
 
 /// Whether deleting `f` deletes it for good (it's in Deleted Items, or its account has none),
@@ -447,6 +460,7 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         Dialog::Address(f) => addresses::draw(ui, f, s, t, acts),
         Dialog::Backup(..) | Dialog::Restore(..) => backup::draw(ui, d, t, acts),
         Dialog::Archive(..) | Dialog::AutoArchive(..) | Dialog::AutoArchiveDue => archiving::draw(ui, d, s, t, acts),
+        Dialog::AgentStoreBackup { .. } | Dialog::SignInAgain { .. } => moved_in::draw(ui, d, s, t, acts),
         Dialog::ConfirmDelete { .. }
         | Dialog::MoveTo { .. }
         | Dialog::FolderName { .. }

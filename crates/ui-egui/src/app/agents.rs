@@ -87,6 +87,8 @@ pub enum AgentStoreRefusal {
     OtherMachine,
     /// It couldn't be moved to this version's layout and was left as it was.
     UpgradeFailed,
+    /// Its files are another PostgreSQL version's than the one MailCraft has.
+    OtherVersion,
 }
 
 /// What an agent asked, and what came of it.
@@ -606,8 +608,9 @@ impl MailApp {
         }
     }
 
-    /// Say the agents' store didn't open, and why when the reason is known. The mail goes on.
-    pub fn agent_store_unavailable(&mut self, refusal: Option<AgentStoreRefusal>) {
+    /// Say the agents' store didn't open, and why when the reason is known; with a `backup` (when
+    /// it was made) to carry on from, offer it. The mail goes on.
+    pub fn agent_store_unavailable(&mut self, refusal: Option<AgentStoreRefusal>, backup: Option<i64>) {
         let text = match refusal {
             None => tl!("Agent storage could not open. Check free space and folder permissions, then restart MailCraft."),
             Some(AgentStoreRefusal::Newer) => {
@@ -619,8 +622,14 @@ impl MailApp {
             Some(AgentStoreRefusal::UpgradeFailed) => {
                 tl!("Agent storage is off: it couldn't be updated for this version of MailCraft, so it was left as it was.")
             }
+            Some(AgentStoreRefusal::OtherVersion) => {
+                tl!("Agent storage is off: its files were written by another version of the database MailCraft uses and can't be opened here.")
+            }
         };
         self.session.notice(text.to_owned(), true);
+        if let Some(made) = backup {
+            self.offer_agent_store_backup(refusal, made);
+        }
     }
 
     /// Record a committed store event in the agent activity list.

@@ -3139,3 +3139,18 @@ count	occurrences	مرات
 	Searched the deals	بحث في الصفقات
 	New deal	صفقة جديدة
 	Link a deal	ربط صفقة
+	Agent storage is off: its files were written by another version of the database MailCraft uses and can't be opened here.	مخزن الوكلاء متوقف: كتب ملفاتِه إصدارٌ آخر من قاعدة البيانات التي يستخدمها MailCraft ولا يمكن فتحها هنا.
+	Agent storage carried on from its backup of {when}.	استأنف مخزن الوكلاء عمله من نسخته الاحتياطية بتاريخ {when}.
+	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	تعذّر تحديث النسخة الاحتياطية لمخزن الوكلاء. أغلق MailCraft قبل نسخ مجلد البيانات أو أخذ نسخة احتياطية منه.
+	Agent storage carried on from its backup.	استأنف مخزن الوكلاء عمله من نسخته الاحتياطية.
+	What it had before is kept beside it, set aside.	ما كان فيه من قبل محفوظ بجانبه، منحّى جانبًا.
+	Agent storage can't open here	لا يمكن فتح مخزن الوكلاء هنا
+	Its files were made on a computer with a different kind of processor.	أُنشئت ملفاته على كمبيوتر بنوع مختلف من المعالجات.
+	Its files were written by another version of the database MailCraft uses.	كتب ملفاتِه إصدارٌ آخر من قاعدة البيانات التي يستخدمها MailCraft.
+	Its files didn't open: they may have been copied while MailCraft was writing them.	لم تُفتح ملفاته: ربما نُسخت بينما كان MailCraft يكتبها.
+	MailCraft keeps a backup of agent storage, made {when}. Restoring it makes new agent storage from the backup. The folder that didn't open is kept beside it, set aside: nothing in it is deleted.	يحتفظ MailCraft بنسخة احتياطية من مخزن الوكلاء، أُنشئت في {when}. استعادتها تُنشئ مخزن وكلاء جديدًا من النسخة الاحتياطية. يُحفظ المجلد الذي لم يُفتح بجانبه، منحّى جانبًا: لا يُحذف شيء مما فيه.
+	Sign in again on this computer	سجّل الدخول مجددًا على هذا الكمبيوتر
+	This data folder came from another computer. Passwords and keys aren't in it: they stay in that computer's keychain. These need theirs again here.	جاء مجلد البيانات هذا من كمبيوتر آخر. كلمات المرور والمفاتيح ليست فيه: تبقى في سلسلة مفاتيح ذلك الكمبيوتر. تحتاج هذه إلى كلماتها أو مفاتيحها مجددًا هنا.
+	AI models and MCP servers	نماذج الذكاء الاصطناعي وخوادم MCP
+	MailCraft asks for each account's password when it connects.	يطلب MailCraft كلمة مرور كل حساب عندما يتصل به.
+	Give each key again in AI settings.	أدخل كل مفتاح مجددًا في إعدادات الذكاء الاصطناعي.

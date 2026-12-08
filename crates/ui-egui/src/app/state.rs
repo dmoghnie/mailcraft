@@ -46,6 +46,8 @@ impl PaneSizes {
 pub struct UiState {
     /// What AI agents asked of the window, and the commands waiting for the user (issue #255).
     pub(crate) agents: super::Agents,
+    /// What a data folder from elsewhere still needs said (issue 128).
+    pub(crate) moved_in: super::files::moved_in::MovedIn,
     /// Where the main window, the last message window and the last compose window were.
     pub places: std::collections::BTreeMap<String, WindowPlace>,
     /// Closing was confirmed though it loses online-only accounts' unsent mail (issue #4); and

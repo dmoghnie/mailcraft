@@ -4,5 +4,6 @@
 mod backup;
 pub(super) mod dropped;
 mod lists;
+pub(crate) mod moved_in;
 
 mod plugins;

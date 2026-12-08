@@ -3137,3 +3137,18 @@ count	occurrences	apariții
 	Searched the deals	A căutat în oportunități
 	New deal	Oportunitate nouă
 	Link a deal	Legați o oportunitate
+	Agent storage is off: its files were written by another version of the database MailCraft uses and can't be opened here.	Spațiul de stocare al agenților este dezactivat: fișierele lui au fost scrise de o altă versiune a bazei de date pe care o folosește MailCraft și nu pot fi deschise aici.
+	Agent storage carried on from its backup of {when}.	Spațiul de stocare al agenților a continuat din backupul său din {when}.
+	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Backupul spațiului de stocare al agenților nu a putut fi actualizat. Închideți MailCraft înainte de a copia dosarul de date sau de a face o copie de rezervă a acestuia.
+	Agent storage carried on from its backup.	Spațiul de stocare al agenților a continuat din backupul său.
+	What it had before is kept beside it, set aside.	Ce conținea înainte este păstrat alături, pus deoparte.
+	Agent storage can't open here	Spațiul de stocare al agenților nu se poate deschide aici
+	Its files were made on a computer with a different kind of processor.	Fișierele lui au fost create pe un computer cu un alt tip de procesor.
+	Its files were written by another version of the database MailCraft uses.	Fișierele lui au fost scrise de o altă versiune a bazei de date pe care o folosește MailCraft.
+	Its files didn't open: they may have been copied while MailCraft was writing them.	Fișierele lui nu s-au deschis: poate au fost copiate în timp ce MailCraft le scria.
+	MailCraft keeps a backup of agent storage, made {when}. Restoring it makes new agent storage from the backup. The folder that didn't open is kept beside it, set aside: nothing in it is deleted.	MailCraft păstrează un backup al spațiului de stocare al agenților, făcut pe {when}. Restaurarea lui creează un nou spațiu de stocare al agenților din backup. Dosarul care nu s-a deschis este păstrat alături, pus deoparte: nu se șterge nimic din el.
+	Sign in again on this computer	Conectează-te din nou pe acest computer
+	This data folder came from another computer. Passwords and keys aren't in it: they stay in that computer's keychain. These need theirs again here.	Acest dosar de date vine de pe alt computer. Parolele și cheile nu sunt în el: rămân în keychain-ul acelui computer. Acestea au nevoie din nou de ale lor aici.
+	AI models and MCP servers	Modele IA și servere MCP
+	MailCraft asks for each account's password when it connects.	MailCraft cere parola fiecărui cont când se conectează.
+	Give each key again in AI settings.	Introdu din nou fiecare cheie în Setări IA.

@@ -18,6 +18,8 @@ pub use printing::PrintWhat;
 /// Something a pane asks for; run after drawing so panes only borrow what they read.
 pub enum Action {
     Run(&'static str, Value),
+    /// Carry on from the agents' store's backup, the store refused here (issue 128).
+    CarryOnAgentStore,
     /// Close MailCraft though online-only accounts hold unsent mail or changes (issue #4).
     CloseAnyway,
     /// Close, install the downloaded version, and open it.
@@ -278,6 +280,8 @@ impl MailApp {
                 self.ui.dialog = Some(Dialog::MailboxClosed { account: id, email, error, sending: true });
             }
         }
+        // A data folder from elsewhere: its agents' store, and what to sign in to again (issue 128).
+        self.offer_moved_in();
         // AutoArchive is due and asks first (issue #180), when nothing else is open.
         if self.ui.dialog.is_none() && self.ui.backstage.is_none() && self.session.take_auto_archive_ask() {
             self.ui.dialog = Some(Dialog::AutoArchiveDue);
@@ -419,6 +423,7 @@ impl MailApp {
             Action::UpdateOnClose(install) => self.update_on_close(install),
             // Commands, and what the window does itself.
             Action::Run(id, p) => self.act_run(id, p),
+            Action::CarryOnAgentStore => self.carry_on_agent_store(),
             Action::RecheckNames => self.check_names(true),
             Action::CheckGuestNames(again) => self.check_guest_names(again),
             Action::GuestsFromBook => self.guests_from_book(),

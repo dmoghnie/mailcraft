@@ -3130,3 +3130,18 @@ count	occurrences	פעמים
 	Searched the deals	חיפש בעסקאות
 	New deal	עסקה חדשה
 	Link a deal	קישור עסקה
+	Agent storage is off: its files were written by another version of the database MailCraft uses and can't be opened here.	אחסון הסוכנים כבוי: הקבצים שלו נכתבו בגרסה אחרת של מסד הנתונים ש־MailCraft משתמש בו ולא ניתן לפתוח אותם כאן.
+	Agent storage carried on from its backup of {when}.	אחסון הסוכנים המשיך מהגיבוי שלו מ־{when}.
+	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	לא ניתן היה לעדכן את הגיבוי של אחסון הסוכנים. צאו מ־MailCraft לפני שאתם מעתיקים או מגבים את תיקיית הנתונים.
+	Agent storage carried on from its backup.	אחסון הסוכנים המשיך מהגיבוי שלו.
+	What it had before is kept beside it, set aside.	מה שהיה בו קודם נשמר לצדו, מונח בצד.
+	Agent storage can't open here	לא ניתן לפתוח כאן את אחסון הסוכנים
+	Its files were made on a computer with a different kind of processor.	הקבצים שלו נוצרו במחשב עם סוג מעבד אחר.
+	Its files were written by another version of the database MailCraft uses.	הקבצים שלו נכתבו בגרסה אחרת של מסד הנתונים ש־MailCraft משתמש בו.
+	Its files didn't open: they may have been copied while MailCraft was writing them.	הקבצים שלו לא נפתחו: ייתכן שהם הועתקו בזמן ש־MailCraft כתב אותם.
+	MailCraft keeps a backup of agent storage, made {when}. Restoring it makes new agent storage from the backup. The folder that didn't open is kept beside it, set aside: nothing in it is deleted.	‏MailCraft שומר גיבוי של אחסון הסוכנים, שנוצר ב־{when}. שחזור שלו יוצר אחסון סוכנים חדש מהגיבוי. התיקייה שלא נפתחה נשמרת לצדו, מונחת בצד: שום דבר בה לא נמחק.
+	Sign in again on this computer	יש להתחבר שוב במחשב הזה
+	This data folder came from another computer. Passwords and keys aren't in it: they stay in that computer's keychain. These need theirs again here.	תיקיית הנתונים הזו הגיעה ממחשב אחר. סיסמאות ומפתחות אינם בה: הם נשארים במחזיק המפתחות של המחשב ההוא. הפריטים האלה צריכים אותם שוב כאן.
+	AI models and MCP servers	מודלים של בינה מלאכותית ושרתי MCP
+	MailCraft asks for each account's password when it connects.	‏MailCraft מבקש את הסיסמה של כל חשבון כשהוא מתחבר.
+	Give each key again in AI settings.	יש להזין שוב כל מפתח בהגדרות בינה מלאכותית.
