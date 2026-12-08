@@ -112,13 +112,15 @@ mod tests {
 
     const IMAP: &[u8] = b"* OK [CAPABILITY IMAP4rev1] ready\r\n";
     const SMTP: &[u8] = b"220 test ESMTP\r\n";
+    /// How long a server that hangs says nothing: far past any wait a test gives the probe.
+    const HANGS_FOR: Duration = Duration::from_secs(30);
 
     /// The greeting, then an answer to each line until the client goes: EHLO and QUIT as SMTP
     /// answers them, anything else as IMAP answers LOGOUT. No greeting: says nothing for a while,
     /// as a server that took the connection and hangs.
     fn talk(s: &mut (impl Read + Write), greeting: &[u8]) {
         if greeting.is_empty() {
-            std::thread::sleep(Duration::from_secs(3));
+            std::thread::sleep(HANGS_FOR);
             return;
         }
         if s.write_all(greeting).and_then(|()| s.flush()).is_err() {
@@ -199,13 +201,15 @@ mod tests {
     }
 
     /// A better server that took the connection and says nothing isn't waited for past the
-    /// time given: the one that answered is taken then.
+    /// time given: the one that answered is taken then. The time given leaves the one that
+    /// answers room for its TLS handshake on a busy machine; the one that hangs would hold the
+    /// probe far longer.
     #[test]
     fn a_server_that_hangs_isnt_waited_for() {
         let imap = [at(serve(true, b"")), at(serve(true, IMAP))];
         let started = Instant::now();
-        let (i, s) = probe(&imap, &[], &the_certificate(), Duration::from_millis(500));
+        let (i, s) = probe(&imap, &[], &the_certificate(), Duration::from_secs(3));
         assert_eq!((i.as_ref(), s), (imap.get(1), None));
-        assert!(started.elapsed() < Duration::from_secs(3), "{:?}", started.elapsed());
+        assert!(started.elapsed() < HANGS_FOR / 2, "{:?}", started.elapsed());
     }
 }
