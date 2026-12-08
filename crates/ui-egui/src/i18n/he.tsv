@@ -3152,3 +3152,37 @@ count	occurrences	פעמים
 	End session	סיום ההפעלה
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	ההפעלה תסתיים: המשימות שהיא לקחה יוחזרו, והסוכן שלה לא יוכל להשתמש בה עוד.
 	End an agent session	סיום הפעלה של סוכן
+	Driven by a script	בשליטת סקריפט
+	Secure connection	חיבור מאובטח
+	Not secure	לא מאובטח
+	Kept script {name} is driving this tab	הסקריפט השמור {name} שולט בכרטיסייה הזו
+	Step {n}	שלב {n}
+	{n} s left	נותרו {n} שנ׳
+	Waiting for {target} to appear	ממתין להופעת {target}
+	Waiting for {target} to be clickable	ממתין ש{target} יהיה לחיץ
+	Waiting for one of: {outcomes}	ממתין לאחת מהתוצאות: {outcomes}
+	Internals	פרטים פנימיים
+	Kept for this chat	נשמרת עבור הצ׳אט הזה
+	Temporary	זמנית
+	Any site not blocked in AI settings	כל אתר שאינו חסום בהגדרות בינה מלאכותית
+	Profile	פרופיל
+	Private and temporary	פרטי וזמני
+	Session	הפעלה
+	Driven by	בשליטת
+	Allowed sites	אתרים מותרים
+	Revoke	ביטול הרשאה
+	Ends this script's browser access in this chat	מסיים את הגישה של הסקריפט הזה לדפדפן בצ׳אט הזה
+	Revoke browser access for {name}?	לבטל את הגישה של {name} לדפדפן?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	הדפים שלו בצ׳אט הזה ייסגרו עכשיו, עם ההתחברויות וההיסטוריה שלהם, והוא לא יוכל להשתמש שוב בדפדפן בצ׳אט הזה. הדפים שלו בצ׳אטים אחרים יישארו פתוחים. אי אפשר לבטל זאת.
+	Revoke access	ביטול הגישה
+	Script steps	שלבי הסקריפט
+	Network	רשת
+	Console	מסוף
+	No browser actions yet	עדיין אין פעולות דפדפן
+	Running	פועל
+	Handed to you	הועבר אליך
+	No requests yet. Reload the page to list its requests.	עדיין אין בקשות. טען מחדש את הדף כדי לראות את הבקשות שלו.
+	Blocked	חסום
+	No console messages yet	עדיין אין הודעות מסוף
+	This browser can't show the page's requests and console	הדפדפן הזה לא יכול להציג את הבקשות והמסוף של הדף
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	הבקשות והודעות המסוף נשארות במחשב הזה: הן אף פעם לא נשלחות למודל, לא נרשמות ביומן ולא נשמרות.

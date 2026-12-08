@@ -13,16 +13,51 @@ pub enum BrowserPaneAction {
     Back,
     Forward,
     Reload,
-    Navigate { url: String },
-    Click { x: u32, y: u32 },
-    LinkAt { x: u32, y: u32, url: String },
-    Drag { x: u32, y: u32, to_x: u32, to_y: u32 },
-    ExtendSelection { forward: bool },
-    Quote { url: String },
-    Wheel { x: u32, y: u32, dx: i32, dy: i32 },
-    Type { text: String },
-    Key { key: String },
-    Resize { width: u32, height: u32 },
+    Navigate {
+        url: String,
+    },
+    Click {
+        x: u32,
+        y: u32,
+    },
+    LinkAt {
+        x: u32,
+        y: u32,
+        url: String,
+    },
+    Drag {
+        x: u32,
+        y: u32,
+        to_x: u32,
+        to_y: u32,
+    },
+    ExtendSelection {
+        forward: bool,
+    },
+    Quote {
+        url: String,
+    },
+    Wheel {
+        x: u32,
+        y: u32,
+        dx: i32,
+        dy: i32,
+    },
+    Type {
+        text: String,
+    },
+    Key {
+        key: String,
+    },
+    Resize {
+        width: u32,
+        height: u32,
+    },
+    /// Watch the page's requests and console while the internals panel is open. What is
+    /// watched stays in memory on this computer: never given to a model, logged or saved.
+    Inspect {
+        on: bool,
+    },
 }
 
 #[derive(Clone, PartialEq, Eq, Deserialize, Serialize)]

@@ -3170,3 +3170,37 @@ count	occurrences	повторений
 	End session	Завершить сеанс
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Этот сеанс будет завершён: взятые им задачи вернутся, и его агент больше не сможет им пользоваться.
 	End an agent session	Завершить сеанс агента
+	Driven by a script	Управляется скриптом
+	Secure connection	Защищённое соединение
+	Not secure	Не защищено
+	Kept script {name} is driving this tab	Этой вкладкой управляет сохранённый скрипт {name}
+	Step {n}	Шаг {n}
+	{n} s left	Осталось {n} с
+	Waiting for {target} to appear	Ожидание появления {target}
+	Waiting for {target} to be clickable	Ожидание, пока {target} станет доступен для нажатия
+	Waiting for one of: {outcomes}	Ожидание одного из результатов: {outcomes}
+	Internals	Внутренние сведения
+	Kept for this chat	Сохраняется для этого чата
+	Temporary	Временный
+	Any site not blocked in AI settings	Любой сайт, не заблокированный в настройках ИИ
+	Profile	Профиль
+	Private and temporary	Частный и временный
+	Session	Сеанс
+	Driven by	Управляет
+	Allowed sites	Разрешённые сайты
+	Revoke	Отозвать
+	Ends this script's browser access in this chat	Лишает этот скрипт доступа к браузеру в этом чате
+	Revoke browser access for {name}?	Отозвать у {name} доступ к браузеру?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	Его страницы в этом чате сейчас закроются вместе со входами в учётные записи и историей, и в этом чате он больше не сможет пользоваться браузером. Его страницы в других чатах останутся открытыми. Это действие нельзя отменить.
+	Revoke access	Отозвать доступ
+	Script steps	Шаги скрипта
+	Network	Сеть
+	Console	Консоль
+	No browser actions yet	Действий браузера пока нет
+	Running	Выполняется
+	Handed to you	Передано вам
+	No requests yet. Reload the page to list its requests.	Запросов пока нет. Перезагрузите страницу, чтобы увидеть её запросы.
+	Blocked	Заблокирован
+	No console messages yet	Сообщений консоли пока нет
+	This browser can't show the page's requests and console	Этот браузер не может показать запросы и консоль страницы
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	Запросы и сообщения консоли остаются на этом компьютере: они никогда не отправляются модели, не записываются в журнал и не сохраняются.

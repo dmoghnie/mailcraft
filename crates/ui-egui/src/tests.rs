@@ -527,6 +527,7 @@ pub(crate) fn tour() {
             Dialog::SpamCheck(Box::default()),
             Dialog::Cleanup(Box::default()),
             Dialog::Replies { chat: None },
+            Dialog::RevokeBrowser { chat: "chat".into(), page: 1, script: "check_proof".into() },
             Dialog::Skill(Box::default()),
             Dialog::AiModel(Box::new(crate::dialogs::AiModelForm {
                 id: Some("p1".into()),

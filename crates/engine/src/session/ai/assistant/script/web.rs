@@ -94,8 +94,13 @@ impl Session {
 
     pub(super) fn script_browser(&mut self, chat: &Chat, profile: &AiProfile, script: &mut Script, input: &Value) -> Result<Answer, Wait> {
         use mailcraft_model::job::BrowserAction;
-        let first = !script.log.iter().any(|(call, _)| call.name == "browser");
+        // The run's browser actions so far: a refused one ends the run, so each was a step.
+        let taken = script.log.iter().filter(|(call, _)| call.name == "browser").count();
+        let first = taken == 0;
         let request = self.script_web_permission(chat, profile, script).and_then(|()| {
+            if chat.browser_revoked.contains(&script.call.name) {
+                return Err("The person revoked this script's browser access in this chat.");
+            }
             if script.browser_closed {
                 return Err("The browser page was closed.");
             }
@@ -170,6 +175,8 @@ impl Session {
         }
         self.show_browser_script(&chat.id, script.run_id, endpoint.clone(), first, &script.call.name, false);
         self.ai.assistant.script_http_lines.insert(id, line);
+        let index = u32::try_from(taken).unwrap_or(u32::MAX).saturating_add(1);
+        self.begin_browser_step(&chat.id, script.run_id, id, index, &script.call.name, &action, remaining_ms);
         if matches!(action, BrowserAction::Close {}) {
             self.forget_browser_sharing(script.run_id);
         }
@@ -199,6 +206,7 @@ impl Session {
         } else {
             result
         };
+        self.settle_browser_step(id, result.as_ref().map(|_| ()).map_err(String::as_str));
         let Some(result) = self.hold_browser_reply(id, result) else { return };
         if let Some(line) = self.ai.assistant.script_http_lines.remove(&id) {
             self.ai_settle(line, if result.is_ok() { "answered" } else { "failed" }, result.as_ref().map_or(0, |v| v.to_string().len() as u64));

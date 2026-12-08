@@ -3157,3 +3157,37 @@ count	occurrences	repeticiones
 	End session	Terminar sesión
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Esta sesión terminará: las tareas que tiene asumidas se devuelven y su agente ya no podrá usarla.
 	End an agent session	Terminar una sesión de agente
+	Driven by a script	Controlada por un script
+	Secure connection	Conexión segura
+	Not secure	No segura
+	Kept script {name} is driving this tab	El script guardado {name} controla esta pestaña
+	Step {n}	Paso {n}
+	{n} s left	Quedan {n} s
+	Waiting for {target} to appear	Esperando a que aparezca {target}
+	Waiting for {target} to be clickable	Esperando a que se pueda hacer clic en {target}
+	Waiting for one of: {outcomes}	Esperando uno de estos resultados: {outcomes}
+	Internals	Detalles internos
+	Kept for this chat	Se conserva para este chat
+	Temporary	Temporal
+	Any site not blocked in AI settings	Cualquier sitio no bloqueado en la configuración de IA
+	Profile	Perfil
+	Private and temporary	Privado y temporal
+	Session	Sesión
+	Driven by	Controlada por
+	Allowed sites	Sitios permitidos
+	Revoke	Revocar
+	Ends this script's browser access in this chat	Retira a este script el acceso al navegador en este chat
+	Revoke browser access for {name}?	¿Revocar el acceso al navegador de {name}?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	Sus páginas en este chat se cierran ahora, con sus inicios de sesión y su historial, y no podrá volver a usar el navegador en este chat. Sus páginas en otros chats siguen abiertas. No se puede deshacer.
+	Revoke access	Revocar acceso
+	Script steps	Pasos del script
+	Network	Red
+	Console	Consola
+	No browser actions yet	Aún no hay acciones del navegador
+	Running	En curso
+	Handed to you	Te la ha pasado a ti
+	No requests yet. Reload the page to list its requests.	Aún no hay solicitudes. Vuelve a cargar la página para ver sus solicitudes.
+	Blocked	Bloqueada
+	No console messages yet	Aún no hay mensajes de consola
+	This browser can't show the page's requests and console	Este navegador no puede mostrar las solicitudes ni la consola de la página
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	Las solicitudes y los mensajes de consola se quedan en este equipo: nunca se envían a un modelo, ni se registran ni se guardan.

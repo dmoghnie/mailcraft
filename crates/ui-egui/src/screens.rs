@@ -381,6 +381,7 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         Some(Dialog::SpamFound(Box::default())),
         Some(Dialog::SpamCheck(Box::new(crate::dialogs::SpamCheckForm::of(&a.session)))),
         Some(Dialog::Replies { chat: None }),
+        Some(Dialog::RevokeBrowser { chat: "chat".into(), page: 1, script: "check_proof".into() }),
         Some(Dialog::Cleanup(Box::default())),
         // Made out to other names (issue #402), the mail service's servers not found.
         Some(Dialog::TrustCertificate {

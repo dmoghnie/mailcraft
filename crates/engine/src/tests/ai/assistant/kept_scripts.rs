@@ -385,6 +385,7 @@ fn browser_result_resumes_the_kept_script_and_closes_its_page() {
 }
 
 mod agent_drafts;
+mod browser_internals;
 mod browser_recovery;
 mod store_calls;
 

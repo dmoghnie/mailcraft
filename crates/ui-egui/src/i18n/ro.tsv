@@ -3159,3 +3159,37 @@ count	occurrences	apariții
 	End session	Încheie sesiunea
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Această sesiune se va încheia: sarcinile preluate de ea sunt returnate, iar agentul ei nu o va mai putea folosi.
 	End an agent session	Încheie o sesiune de agent
+	Driven by a script	Controlată de un script
+	Secure connection	Conexiune securizată
+	Not secure	Nesecurizată
+	Kept script {name} is driving this tab	Scriptul păstrat {name} controlează această filă
+	Step {n}	Pasul {n}
+	{n} s left	Mai sunt {n} s
+	Waiting for {target} to appear	Se așteaptă să apară {target}
+	Waiting for {target} to be clickable	Se așteaptă ca {target} să poată fi clicat
+	Waiting for one of: {outcomes}	Se așteaptă unul dintre rezultate: {outcomes}
+	Internals	Detalii interne
+	Kept for this chat	Păstrată pentru acest chat
+	Temporary	Temporară
+	Any site not blocked in AI settings	Orice site neblocat în Setări IA
+	Profile	Profil
+	Private and temporary	Privat și temporar
+	Session	Sesiune
+	Driven by	Controlată de
+	Allowed sites	Site-uri permise
+	Revoke	Revocă
+	Ends this script's browser access in this chat	Îi retrage acestui script accesul la browser în acest chat
+	Revoke browser access for {name}?	Revoci accesul la browser pentru {name}?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	Paginile lui din acest chat se închid acum, cu autentificările și istoricul lor, și nu va mai putea folosi browserul în acest chat. Paginile lui din alte chaturi rămân deschise. Acțiunea nu poate fi anulată.
+	Revoke access	Revocă accesul
+	Script steps	Pașii scriptului
+	Network	Rețea
+	Console	Consolă
+	No browser actions yet	Încă nicio acțiune a browserului
+	Running	În curs
+	Handed to you	Predată ție
+	No requests yet. Reload the page to list its requests.	Încă nicio cerere. Reîncarcă pagina pentru a-i vedea cererile.
+	Blocked	Blocată
+	No console messages yet	Încă niciun mesaj în consolă
+	This browser can't show the page's requests and console	Acest browser nu poate afișa cererile și consola paginii
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	Cererile și mesajele din consolă rămân pe acest computer: nu sunt trimise niciodată unui model, nu sunt jurnalizate și nici salvate.

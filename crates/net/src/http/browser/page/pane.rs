@@ -53,6 +53,7 @@ impl Page {
                 self.call("Input.insertText", json!({"text":text}), deadline)?;
             }
             Key { key } => self.press_key(key, deadline)?,
+            Inspect { on } => self.inspect(*on, deadline)?,
         }
         let history = self.call("Page.getNavigationHistory", json!({}), deadline)?;
         let entries = history["entries"].as_array().ok_or_else(invalid)?;
@@ -65,8 +66,13 @@ impl Page {
         let (width, height) = self.viewport_size.ok_or_else(invalid)?;
         let mut screenshot = self.call("Page.captureScreenshot", json!({"format":"jpeg","quality":65,"captureBeyondViewport":false}), deadline)?;
         let image = screenshot.get_mut("data").map(Value::take).filter(|v| v.as_str().is_some_and(|s| s.starts_with("/9j/"))).ok_or_else(invalid)?;
-        Ok(json!({"image":image,"url":current["url"],"title":current["title"],"width":width,
-                  "height":height,"canBack":index>0,"canForward":index.saturating_add(1)<entries.len()}))
+        let mut frame = json!({"image":image,"url":current["url"],"title":current["title"],"width":width,
+                  "height":height,"canBack":index>0,"canForward":index.saturating_add(1)<entries.len()});
+        // Only the pane's own frames carry what the internals panel shows; a script's results never do.
+        if let Some(inspect) = self.inspector.take() {
+            frame["inspect"] = inspect;
+        }
+        Ok(frame)
     }
 
     pub(in crate::http::browser) fn history_url(&mut self, offset: i64, deadline: Instant) -> Result<Option<String>> {

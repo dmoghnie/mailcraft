@@ -524,6 +524,19 @@ impl Session {
             paused.script.browser_closed = true;
         }
     }
+    /// Chat `chat`'s runs of script `name` can't browse again: the runs of them that used the
+    /// browser. Another chat's runs of the same script go on.
+    pub(in crate::session::ai) fn end_script_browsing(&mut self, chat: &str, name: &str) -> Vec<u64> {
+        let mut runs = Vec::new();
+        for (_, paused) in self.ai.assistant.scripts.iter_mut().filter(|((owner, _), p)| owner == chat && p.script.call.name == name) {
+            paused.script.browser_closed = true;
+            if paused.waits.name == "browser" || paused.script.log.iter().any(|(call, _)| call.name == "browser") {
+                runs.push(paused.script.run_id);
+            }
+        }
+        runs
+    }
+
     pub(in crate::session::ai) fn extend_browser_pause(&mut self, run: u64, elapsed: i64) {
         for paused in self.ai.assistant.scripts.values_mut().filter(|p| p.script.run_id == run) {
             paused.script.budget_start = paused.script.budget_start.saturating_add(elapsed);

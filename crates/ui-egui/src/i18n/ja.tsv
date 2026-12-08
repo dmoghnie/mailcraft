@@ -3153,3 +3153,37 @@ count	occurrences	回
 	End session	セッションを終了
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	このセッションは終了します。引き受けているタスクは返却され、そのエージェントは今後このセッションを使えなくなります。
 	End an agent session	エージェントのセッションを終了
+	Driven by a script	スクリプトが操作中
+	Secure connection	安全な接続
+	Not secure	保護されていません
+	Kept script {name} is driving this tab	保存済みのスクリプト {name} がこのタブを操作しています
+	Step {n}	ステップ {n}
+	{n} s left	残り {n} 秒
+	Waiting for {target} to appear	{target} が表示されるのを待っています
+	Waiting for {target} to be clickable	{target} がクリックできるようになるのを待っています
+	Waiting for one of: {outcomes}	次のいずれかを待っています: {outcomes}
+	Internals	内部情報
+	Kept for this chat	このチャット用に保持
+	Temporary	一時的
+	Any site not blocked in AI settings	AI 設定でブロックされていないすべてのサイト
+	Profile	プロファイル
+	Private and temporary	プライベートで一時的
+	Session	セッション
+	Driven by	操作しているもの
+	Allowed sites	許可されたサイト
+	Revoke	取り消す
+	Ends this script's browser access in this chat	このチャットでのこのスクリプトのブラウザーへのアクセスを終了します
+	Revoke browser access for {name}?	{name} のブラウザーへのアクセスを取り消しますか?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	このチャットにあるページは、サインイン情報や履歴とともに今すぐ閉じられ、このチャットではブラウザーを再び使えなくなります。ほかのチャットにあるページは開いたままです。元に戻すことはできません。
+	Revoke access	アクセスを取り消す
+	Script steps	スクリプトのステップ
+	Network	ネットワーク
+	Console	コンソール
+	No browser actions yet	ブラウザーの操作はまだありません
+	Running	実行中
+	Handed to you	あなたに引き継ぎました
+	No requests yet. Reload the page to list its requests.	リクエストはまだありません。ページを再読み込みすると、リクエストが一覧表示されます。
+	Blocked	ブロック済み
+	No console messages yet	コンソールのメッセージはまだありません
+	This browser can't show the page's requests and console	このブラウザーではページのリクエストとコンソールを表示できません
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	リクエストとコンソールのメッセージはこのコンピューターに残ります。モデルに送信されることも、記録や保存されることもありません。

@@ -3161,3 +3161,37 @@ count	occurrences	مرات
 	End session	إنهاء الجلسة
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	ستنتهي هذه الجلسة: تُعاد المهام التي تتولاها، ولن يتمكن وكيلها من استخدامها بعد الآن.
 	End an agent session	إنهاء جلسة وكيل
+	Driven by a script	يتحكم فيه نص برمجي
+	Secure connection	اتصال آمن
+	Not secure	غير آمن
+	Kept script {name} is driving this tab	النص البرمجي المحفوظ {name} يتحكم في هذا التبويب
+	Step {n}	الخطوة {n}
+	{n} s left	بقي {n} ث
+	Waiting for {target} to appear	في انتظار ظهور {target}
+	Waiting for {target} to be clickable	في انتظار أن يصبح {target} قابلًا للنقر
+	Waiting for one of: {outcomes}	في انتظار إحدى النتائج: {outcomes}
+	Internals	التفاصيل الداخلية
+	Kept for this chat	محفوظة لهذه المحادثة
+	Temporary	مؤقتة
+	Any site not blocked in AI settings	أي موقع غير محظور في إعدادات الذكاء الاصطناعي
+	Profile	ملف التعريف
+	Private and temporary	خاص ومؤقت
+	Session	الجلسة
+	Driven by	يتحكم فيه
+	Allowed sites	المواقع المسموح بها
+	Revoke	إلغاء الإذن
+	Ends this script's browser access in this chat	ينهي وصول هذا النص البرمجي إلى المتصفح في هذه المحادثة
+	Revoke browser access for {name}?	هل تريد إلغاء وصول {name} إلى المتصفح؟
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	تُغلق صفحاته في هذه المحادثة الآن، مع تسجيلات الدخول والسجل فيها، ولن يتمكن من استخدام المتصفح في هذه المحادثة مرة أخرى. تبقى صفحاته في المحادثات الأخرى مفتوحة. لا يمكن التراجع عن ذلك.
+	Revoke access	إلغاء الوصول
+	Script steps	خطوات النص البرمجي
+	Network	الشبكة
+	Console	وحدة التحكم
+	No browser actions yet	لا إجراءات للمتصفح بعد
+	Running	قيد التنفيذ
+	Handed to you	سُلِّم إليك
+	No requests yet. Reload the page to list its requests.	لا طلبات بعد. أعد تحميل الصفحة لعرض طلباتها.
+	Blocked	محظور
+	No console messages yet	لا رسائل في وحدة التحكم بعد
+	This browser can't show the page's requests and console	لا يستطيع هذا المتصفح عرض طلبات الصفحة ووحدة التحكم الخاصة بها
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	تبقى الطلبات ورسائل وحدة التحكم على هذا الكمبيوتر: لا تُرسل أبدًا إلى نموذج ولا تُسجَّل ولا تُحفظ.

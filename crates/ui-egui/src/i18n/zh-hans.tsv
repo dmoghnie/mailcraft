@@ -3162,3 +3162,37 @@ count	occurrences	次
 	End session	结束会话
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	此会话将结束：它认领的任务将被交还，其代理将无法再使用它。
 	End an agent session	结束代理会话
+	Driven by a script	由脚本操控
+	Secure connection	安全连接
+	Not secure	不安全
+	Kept script {name} is driving this tab	已保留的脚本 {name} 正在操控此标签页
+	Step {n}	第 {n} 步
+	{n} s left	剩余 {n} 秒
+	Waiting for {target} to appear	正在等待 {target} 出现
+	Waiting for {target} to be clickable	正在等待 {target} 可点击
+	Waiting for one of: {outcomes}	正在等待以下之一：{outcomes}
+	Internals	内部信息
+	Kept for this chat	为此聊天保留
+	Temporary	临时
+	Any site not blocked in AI settings	AI 设置中未屏蔽的任何网站
+	Profile	配置文件
+	Private and temporary	私密且临时
+	Session	会话
+	Driven by	操控者
+	Allowed sites	允许的网站
+	Revoke	撤销
+	Ends this script's browser access in this chat	结束此脚本在此聊天中对浏览器的访问
+	Revoke browser access for {name}?	要撤销 {name} 对浏览器的访问吗?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	它在此聊天中的页面将立即关闭，连同其中的登录状态和历史记录，并且它不能再在此聊天中使用浏览器。它在其他聊天中的页面保持打开。此操作无法撤消。
+	Revoke access	撤销访问
+	Script steps	脚本步骤
+	Network	网络
+	Console	控制台
+	No browser actions yet	还没有浏览器操作
+	Running	进行中
+	Handed to you	已交给你
+	No requests yet. Reload the page to list its requests.	还没有请求。重新加载页面即可列出它的请求。
+	Blocked	已屏蔽
+	No console messages yet	还没有控制台消息
+	This browser can't show the page's requests and console	此浏览器无法显示页面的请求和控制台
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	请求和控制台消息只留在这台电脑上：绝不会发送给模型，也不会被记录或保存。

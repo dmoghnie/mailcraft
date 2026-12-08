@@ -3157,3 +3157,37 @@ count	occurrences	előfordulás
 	End session	Munkamenet befejezése
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Ez a munkamenet befejeződik: az általa átvett feladatok visszakerülnek, és az ügynöke többé nem használhatja.
 	End an agent session	Ügynökmunkamenet befejezése
+	Driven by a script	Szkript vezérli
+	Secure connection	Biztonságos kapcsolat
+	Not secure	Nem biztonságos
+	Kept script {name} is driving this tab	A megtartott {name} szkript vezérli ezt a lapot
+	Step {n}	{n}. lépés
+	{n} s left	Még {n} mp
+	Waiting for {target} to appear	Várakozás, amíg megjelenik: {target}
+	Waiting for {target} to be clickable	Várakozás, amíg kattintható lesz: {target}
+	Waiting for one of: {outcomes}	Várakozás ezek egyikére: {outcomes}
+	Internals	Belső részletek
+	Kept for this chat	Ehhez a csevegéshez megtartva
+	Temporary	Ideiglenes
+	Any site not blocked in AI settings	Bármely webhely, amely nincs letiltva az MI-beállításokban
+	Profile	Profil
+	Private and temporary	Privát és ideiglenes
+	Session	Munkamenet
+	Driven by	Vezérli
+	Allowed sites	Engedélyezett webhelyek
+	Revoke	Visszavonás
+	Ends this script's browser access in this chat	Megvonja ettől a szkripttől a böngésző használatát ebben a csevegésben
+	Revoke browser access for {name}?	Visszavonja a(z) {name} böngészőhozzáférését?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	A lapjai ebben a csevegésben most bezárulnak a bejelentkezéseikkel és az előzményeikkel együtt, és ebben a csevegésben többé nem használhatja a böngészőt. A más csevegésekben lévő lapjai nyitva maradnak. Ez nem vonható vissza.
+	Revoke access	Hozzáférés visszavonása
+	Script steps	Szkriptlépések
+	Network	Hálózat
+	Console	Konzol
+	No browser actions yet	Még nincs böngészőművelet
+	Running	Folyamatban
+	Handed to you	Átadva Önnek
+	No requests yet. Reload the page to list its requests.	Még nincs kérés. Töltse újra az oldalt a kérései listázásához.
+	Blocked	Letiltva
+	No console messages yet	Még nincs konzolüzenet
+	This browser can't show the page's requests and console	Ez a böngésző nem tudja megjeleníteni az oldal kéréseit és konzolját
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	A kérések és a konzolüzenetek ezen a számítógépen maradnak: soha nem kerülnek modellhez, naplóba vagy mentésre.

@@ -6,6 +6,7 @@ mod chrome;
 pub(super) use browser::BrowserPages;
 pub use browser::BrowserPane;
 pub(super) use browser::continuity::BrowserScope;
+pub use browser::internals as browser_internals;
 pub(super) use chrome::ChromeTab;
 
 use std::ops::RangeInclusive;

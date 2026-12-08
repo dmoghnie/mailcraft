@@ -209,8 +209,9 @@ mod tests {
     #[ignore = "requires MAILCRAFT_TEST_CEF_HELPER and the installed agent-browser CLI"]
     fn semantic_actions_resolve_again_and_guard_fields_on_both_providers() {
         for provider in [BrowserTarget::Cef, BrowserTarget::AgentBrowser] {
-            let mut run = BrowserRun::stoppable(provider, Vec::new(), Default::default());
+            let mut run = BrowserRun::stoppable(provider.clone(), vec!["blocked.example".to_owned()], Default::default());
             run.keep_open();
+            watches_a_local_fixtures_requests_and_console(&mut run, &provider);
             let mut call = |value: Value| run.perform(&BrowserAction::parse(&value).unwrap(), Instant::now() + Duration::from_secs(10));
             let fixture = r#"document.body.innerHTML = '<input aria-label="Search" value="old"><input id="other"><input type="password" value="sensitive-fixture"><input type="file"><button>Submit</button><button>Duplicate</button><button>Duplicate</button>'; document.querySelector("button").onpointerdown=()=>document.body.dataset.count=String(1+Number(document.body.dataset.count||0)); true"#;
             call(json!({"action":"evaluate","expression":fixture})).unwrap();
@@ -239,6 +240,34 @@ mod tests {
             call(json!({"action":"evaluate","expression":"document.title='Human verification';true"})).unwrap();
             assert_eq!(call(outcomes).unwrap()["outcome"], "verification");
         }
+    }
+
+    /// The internals panel's watching, on a local fixture: its one request goes to a blocked
+    /// site, so the proxy refuses it and nothing leaves this computer.
+    fn watches_a_local_fixtures_requests_and_console(run: &mut BrowserRun, provider: &BrowserTarget) {
+        let deadline = || Instant::now() + Duration::from_secs(10);
+        let pane = |run: &mut BrowserRun, input| run.perform(&BrowserAction::Pane { input }, deadline()).unwrap();
+        pane(run, Input::Open);
+        assert_eq!(pane(run, Input::Inspect { on: true })["inspect"]["on"], true, "{provider:?}");
+        let fixture = "console.log('fixture console', 42); console.error('fixture error'); fetch('https://blocked.example/probe?secret=private').catch(() => 0); true";
+        run.perform(&BrowserAction::Evaluate { expression: fixture.into() }, deadline()).unwrap();
+        let (mut network, mut console) = (Vec::new(), Vec::new());
+        for _ in 0..50 {
+            let frame = pane(run, Input::Frame);
+            network.extend(frame["inspect"]["network"].as_array().cloned().unwrap_or_default());
+            console.extend(frame["inspect"]["console"].as_array().cloned().unwrap_or_default());
+            if network.iter().any(|e| e["blocked"] == true) && console.len() >= 2 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        let refused = |e: &Value| e["method"] == "GET" && e["host"] == "blocked.example" && e["path"] == "/probe" && e["blocked"] == true;
+        assert!(network.iter().any(refused), "{provider:?}: {network:?}");
+        assert!(!format!("{network:?}").contains("private"), "a request's query stays out");
+        assert!(console.iter().any(|e| e["level"] == "log" && e["text"] == "fixture console 42"), "{provider:?}: {console:?}");
+        assert!(console.iter().any(|e| e["level"] == "error" && e["text"] == "fixture error"), "{provider:?}: {console:?}");
+        assert!(pane(run, Input::Inspect { on: false }).get("inspect").is_none(), "closed, the panel watches nothing");
+        assert!(pane(run, Input::Frame).get("inspect").is_none());
     }
 
     /// Requires a real Chromium installation, agent-browser and a packaged FFmpeg-free CEF.

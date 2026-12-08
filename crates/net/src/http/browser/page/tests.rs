@@ -14,6 +14,7 @@ fn fixture_page(address: SocketAddr) -> Page {
         target: "fixture".into(),
         next_id: 0,
         viewport_size: None,
+        inspector: inspector::Inspector::new(Default::default()),
     }
 }
 

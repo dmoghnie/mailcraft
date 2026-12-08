@@ -312,6 +312,13 @@ pub enum Dialog {
     Replies {
         chat: Option<String>,
     },
+    /// Before the browser's internals panel revokes `script`'s browser access in chat `chat`,
+    /// from its page `page`: that can't be undone.
+    RevokeBrowser {
+        chat: String,
+        page: u64,
+        script: String,
+    },
     /// What could leave the Inboxes (Home › Delete › Clean-up suggestions).
     Cleanup(Box<CleanupForm>),
     /// Everything with one person (issue #178).
@@ -455,6 +462,7 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         Dialog::SpamFound(f) => ai::draw_spam_found(ui, f, s, t, acts),
         Dialog::SpamCheck(f) => ai::draw_spam_start(ui, f, s, t, acts),
         Dialog::Replies { chat } => ai::draw_replies(ui, chat.as_deref(), s, t),
+        Dialog::RevokeBrowser { chat, page, script } => ai::draw_revoke_browser(ui, chat, *page, script, t, acts),
         Dialog::Cleanup(f) => organize::draw_cleanup(ui, f, s, t, acts),
         Dialog::Server(f) => ai::draw_server(ui, f, t, acts),
         Dialog::Address(f) => addresses::draw(ui, f, s, t, acts),

@@ -1,6 +1,7 @@
 //! An offscreen approval stays with the run that requested it.
 use super::*;
 
+mod internals;
 mod pages;
 mod recovery;
 

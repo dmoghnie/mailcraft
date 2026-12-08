@@ -1,5 +1,6 @@
 //! A private Chromium context owned by one debugging connection.
 use std::net::{SocketAddr, TcpStream};
+mod inspector;
 mod interaction;
 mod pane;
 mod selection;
@@ -28,6 +29,12 @@ pub struct Page {
     main_frame: String,
     next_id: u64,
     viewport_size: Option<(u32, u32)>,
+    inspector: inspector::Inspector,
+}
+
+/// What watching the network asks of Chromium: no bodies are kept.
+fn network_watch() -> Value {
+    json!({"maxTotalBufferSize":0,"maxResourceBufferSize":0,"maxPostDataSize":0})
 }
 
 impl Page {
@@ -41,6 +48,7 @@ impl Page {
         timeout: Duration,
         stop: &crate::stream::stop::Stop,
     ) -> Result<Self> {
+        let inspector = inspector::Inspector::new(blocked.clone());
         let proxy = super::proxy::Proxy::start_with_policy(blocked)?;
         let address = proxy.address();
         let deadline = Instant::now().checked_add(timeout).ok_or_else(invalid)?;
@@ -53,6 +61,7 @@ impl Page {
             main_frame: String::new(),
             next_id: 0,
             viewport_size: None,
+            inspector,
         };
         let context = page.call(
             "Target.createBrowserContext",
@@ -80,14 +89,40 @@ impl Page {
     pub(super) fn watch_navigation(&mut self, deadline: Instant) -> Result<()> {
         let tree = self.call("Page.getFrameTree", json!({}), deadline)?;
         self.main_frame = tree["frameTree"]["frame"]["id"].as_str().ok_or_else(invalid)?.to_owned();
-        self.call("Network.enable", json!({"maxTotalBufferSize":0,"maxResourceBufferSize":0,"maxPostDataSize":0}), deadline)?;
+        self.call("Network.enable", network_watch(), deadline)?;
         Ok(())
     }
 
     pub(super) fn finish_navigation(&mut self, deadline: Instant) -> Result<()> {
         // The agent-browser CLI uses a separate debugger connection. Drain this
         // connection's queued header events while the host's navigation permit is held.
+        // An open internals panel keeps watching the network after the navigation.
+        if self.inspector.is_on() {
+            return self.call("Network.enable", network_watch(), deadline).map(|_| ());
+        }
         self.call("Network.disable", json!({}), deadline).map(|_| ())
+    }
+
+    /// Watch the page's requests and console for the internals panel, or stop. Chromium is
+    /// asked only while the panel is open, so a page sees a debugger's console only then.
+    pub(super) fn inspect(&mut self, on: bool, deadline: Instant) -> Result<()> {
+        if on == self.inspector.is_on() {
+            return Ok(());
+        }
+        // Set first: enabling replays the console messages already logged.
+        self.inspector.set(on);
+        let domains = if on {
+            [("Network.enable", network_watch()), ("Runtime.enable", json!({})), ("Log.enable", json!({}))]
+        } else {
+            [("Network.disable", json!({})), ("Runtime.disable", json!({})), ("Log.disable", json!({}))]
+        };
+        for (method, params) in domains {
+            if let Err(error) = self.call(method, params, deadline) {
+                self.inspector.set(false);
+                return Err(error);
+            }
+        }
+        Ok(())
     }
 
     fn navigate_request(&mut self, url: &str, deadline: Instant) -> Result<bool> {
@@ -207,6 +242,7 @@ impl Page {
                             return Err(NetError::Closed("local browser tab".into()));
                         }
                         super::pacing::observe(&reply, &self.session, &self.main_frame);
+                        self.inspector.observe(&reply, &self.session);
                         continue;
                     }
                     // A previous read may have timed out during a renderer change. Its

@@ -3157,3 +3157,37 @@ count	occurrences	Terminen
 	End session	Sitzung beenden
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Diese Sitzung wird beendet: Die Aufgaben, die sie übernommen hat, werden zurückgegeben, und ihr Agent kann sie nicht mehr verwenden.
 	End an agent session	Agentensitzung beenden
+	Driven by a script	Von einem Skript gesteuert
+	Secure connection	Sichere Verbindung
+	Not secure	Nicht sicher
+	Kept script {name} is driving this tab	Das behaltene Skript {name} steuert diesen Tab
+	Step {n}	Schritt {n}
+	{n} s left	Noch {n} s
+	Waiting for {target} to appear	Warten, bis {target} erscheint
+	Waiting for {target} to be clickable	Warten, bis {target} anklickbar ist
+	Waiting for one of: {outcomes}	Warten auf eines davon: {outcomes}
+	Internals	Interna
+	Kept for this chat	Für diesen Chat behalten
+	Temporary	Vorübergehend
+	Any site not blocked in AI settings	Jede Website, die in den KI-Einstellungen nicht gesperrt ist
+	Profile	Profil
+	Private and temporary	Privat und vorübergehend
+	Session	Sitzung
+	Driven by	Gesteuert von
+	Allowed sites	Erlaubte Websites
+	Revoke	Entziehen
+	Ends this script's browser access in this chat	Entzieht diesem Skript den Browserzugriff in diesem Chat
+	Revoke browser access for {name}?	{name} den Browserzugriff entziehen?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	Seine Seiten in diesem Chat werden jetzt geschlossen, mit ihren Anmeldungen und ihrem Verlauf, und es kann den Browser in diesem Chat nicht mehr verwenden. Seine Seiten in anderen Chats bleiben offen. Das lässt sich nicht rückgängig machen.
+	Revoke access	Zugriff entziehen
+	Script steps	Skriptschritte
+	Network	Netzwerk
+	Console	Konsole
+	No browser actions yet	Noch keine Browseraktionen
+	Running	Läuft
+	Handed to you	An Sie übergeben
+	No requests yet. Reload the page to list its requests.	Noch keine Anfragen. Laden Sie die Seite neu, um ihre Anfragen aufzulisten.
+	Blocked	Gesperrt
+	No console messages yet	Noch keine Konsolenmeldungen
+	This browser can't show the page's requests and console	Dieser Browser kann die Anfragen und die Konsole der Seite nicht anzeigen
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	Anfragen und Konsolenmeldungen bleiben auf diesem Computer: Sie werden nie an ein Modell gesendet, protokolliert oder gespeichert.

@@ -3152,3 +3152,37 @@ count	occurrences	keer
 	End session	Sessie beëindigen
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Deze sessie wordt beëindigd: de taken die ze heeft opgepakt worden teruggegeven, en haar agent kan haar niet meer gebruiken.
 	End an agent session	Agentsessie beëindigen
+	Driven by a script	Bestuurd door een script
+	Secure connection	Beveiligde verbinding
+	Not secure	Niet beveiligd
+	Kept script {name} is driving this tab	Het bewaarde script {name} bestuurt dit tabblad
+	Step {n}	Stap {n}
+	{n} s left	Nog {n} s
+	Waiting for {target} to appear	Wachten tot {target} verschijnt
+	Waiting for {target} to be clickable	Wachten tot {target} klikbaar is
+	Waiting for one of: {outcomes}	Wachten op een van: {outcomes}
+	Internals	Interne gegevens
+	Kept for this chat	Bewaard voor deze chat
+	Temporary	Tijdelijk
+	Any site not blocked in AI settings	Elke site die niet is geblokkeerd in de AI-instellingen
+	Profile	Profiel
+	Private and temporary	Privé en tijdelijk
+	Session	Sessie
+	Driven by	Bestuurd door
+	Allowed sites	Toegestane sites
+	Revoke	Intrekken
+	Ends this script's browser access in this chat	Ontneemt dit script de browsertoegang in deze chat
+	Revoke browser access for {name}?	Browsertoegang van {name} intrekken?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	De pagina's ervan in deze chat worden nu gesloten, met hun aanmeldingen en geschiedenis, en het kan de browser in deze chat niet meer gebruiken. De pagina's ervan in andere chats blijven open. Dit kan niet ongedaan worden gemaakt.
+	Revoke access	Toegang intrekken
+	Script steps	Scriptstappen
+	Network	Netwerk
+	Console	Console
+	No browser actions yet	Nog geen browseracties
+	Running	Bezig
+	Handed to you	Aan jou overgedragen
+	No requests yet. Reload the page to list its requests.	Nog geen verzoeken. Laad de pagina opnieuw om de verzoeken te zien.
+	Blocked	Geblokkeerd
+	No console messages yet	Nog geen consoleberichten
+	This browser can't show the page's requests and console	Deze browser kan de verzoeken en de console van de pagina niet tonen
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	Verzoeken en consoleberichten blijven op deze computer: ze worden nooit naar een model gestuurd, gelogd of opgeslagen.

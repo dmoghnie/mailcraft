@@ -3171,3 +3171,37 @@ count	occurrences	opakovaní
 	End session	Ukončiť reláciu
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Táto relácia sa ukončí: úlohy, ktoré prevzala, sa vrátia a jej agent ju už nebude môcť používať.
 	End an agent session	Ukončiť reláciu agenta
+	Driven by a script	Ovláda ju skript
+	Secure connection	Zabezpečené pripojenie
+	Not secure	Nezabezpečené
+	Kept script {name} is driving this tab	Túto kartu ovláda uchovaný skript {name}
+	Step {n}	Krok {n}
+	{n} s left	Zostáva {n} s
+	Waiting for {target} to appear	Čaká sa, kým sa zobrazí {target}
+	Waiting for {target} to be clickable	Čaká sa, kým bude možné kliknúť na {target}
+	Waiting for one of: {outcomes}	Čaká sa na jeden z výsledkov: {outcomes}
+	Internals	Interné údaje
+	Kept for this chat	Uchovaná pre tento chat
+	Temporary	Dočasná
+	Any site not blocked in AI settings	Každá lokalita, ktorá nie je blokovaná v nastaveniach AI
+	Profile	Profil
+	Private and temporary	Súkromný a dočasný
+	Session	Relácia
+	Driven by	Ovláda
+	Allowed sites	Povolené lokality
+	Revoke	Odvolať
+	Ends this script's browser access in this chat	Odoberie tomuto skriptu prístup k prehliadaču v tomto chate
+	Revoke browser access for {name}?	Odvolať prístup k prehliadaču pre {name}?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	Jeho stránky v tomto chate sa teraz zatvoria aj s prihláseniami a históriou a v tomto chate už nebude môcť používať prehliadač. Jeho stránky v iných chatoch zostanú otvorené. Túto akciu nemožno vrátiť späť.
+	Revoke access	Odvolať prístup
+	Script steps	Kroky skriptu
+	Network	Sieť
+	Console	Konzola
+	No browser actions yet	Zatiaľ žiadne akcie prehliadača
+	Running	Prebieha
+	Handed to you	Odovzdané vám
+	No requests yet. Reload the page to list its requests.	Zatiaľ žiadne požiadavky. Ak chcete zobraziť požiadavky stránky, načítajte ju znova.
+	Blocked	Blokované
+	No console messages yet	Zatiaľ žiadne správy konzoly
+	This browser can't show the page's requests and console	Tento prehliadač nevie zobraziť požiadavky a konzolu stránky
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	Požiadavky a správy konzoly zostávajú v tomto počítači: nikdy sa neodosielajú modelu, nezaznamenávajú ani neukladajú.

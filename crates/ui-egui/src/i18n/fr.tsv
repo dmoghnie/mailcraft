@@ -3157,3 +3157,37 @@ count	occurrences	occurrences
 	End session	Terminer la session
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Cette session va se terminer : les tâches qu’elle a prises en charge sont rendues, et son agent ne pourra plus l’utiliser.
 	End an agent session	Terminer une session d’agent
+	Driven by a script	Piloté par un script
+	Secure connection	Connexion sécurisée
+	Not secure	Non sécurisé
+	Kept script {name} is driving this tab	Le script conservé {name} pilote cet onglet
+	Step {n}	Étape {n}
+	{n} s left	{n} s restantes
+	Waiting for {target} to appear	En attente : {target} doit apparaître
+	Waiting for {target} to be clickable	En attente : {target} doit être cliquable
+	Waiting for one of: {outcomes}	En attente de l’un de ces résultats : {outcomes}
+	Internals	Détails internes
+	Kept for this chat	Conservée pour ce chat
+	Temporary	Temporaire
+	Any site not blocked in AI settings	Tout site non bloqué dans les paramètres de l’IA
+	Profile	Profil
+	Private and temporary	Privé et temporaire
+	Session	Session
+	Driven by	Piloté par
+	Allowed sites	Sites autorisés
+	Revoke	Révoquer
+	Ends this script's browser access in this chat	Retire à ce script l’accès au navigateur dans ce chat
+	Revoke browser access for {name}?	Révoquer l’accès au navigateur du script {name} ?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	Ses pages dans ce chat se ferment maintenant, avec leurs connexions et leur historique, et il ne pourra plus utiliser le navigateur dans ce chat. Ses pages dans les autres chats restent ouvertes. Cette action est irréversible.
+	Revoke access	Révoquer l’accès
+	Script steps	Étapes du script
+	Network	Réseau
+	Console	Console
+	No browser actions yet	Aucune action du navigateur pour l’instant
+	Running	En cours
+	Handed to you	Vous a été confié
+	No requests yet. Reload the page to list its requests.	Aucune requête pour l’instant. Rechargez la page pour voir ses requêtes.
+	Blocked	Bloquée
+	No console messages yet	Aucun message de console pour l’instant
+	This browser can't show the page's requests and console	Ce navigateur ne peut pas afficher les requêtes ni la console de la page
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	Les requêtes et les messages de console restent sur cet ordinateur : jamais envoyés à un modèle, journalisés ni enregistrés.

@@ -3157,3 +3157,37 @@ count	occurrences	ocorrências
 	End session	Encerrar sessão
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Esta sessão será encerrada: as tarefas que ela assumiu serão devolvidas, e o agente dela não poderá mais usá-la.
 	End an agent session	Encerrar uma sessão de agente
+	Driven by a script	Controlada por um script
+	Secure connection	Conexão segura
+	Not secure	Não segura
+	Kept script {name} is driving this tab	O script guardado {name} está controlando esta guia
+	Step {n}	Etapa {n}
+	{n} s left	Faltam {n} s
+	Waiting for {target} to appear	Aguardando {target} aparecer
+	Waiting for {target} to be clickable	Aguardando {target} ficar clicável
+	Waiting for one of: {outcomes}	Aguardando um destes resultados: {outcomes}
+	Internals	Detalhes internos
+	Kept for this chat	Mantida para este chat
+	Temporary	Temporária
+	Any site not blocked in AI settings	Qualquer site não bloqueado nas Configurações de IA
+	Profile	Perfil
+	Private and temporary	Privado e temporário
+	Session	Sessão
+	Driven by	Controlada por
+	Allowed sites	Sites permitidos
+	Revoke	Revogar
+	Ends this script's browser access in this chat	Retira o acesso deste script ao navegador neste chat
+	Revoke browser access for {name}?	Revogar o acesso de {name} ao navegador?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	As páginas dele neste chat serão fechadas agora, com seus logins e histórico, e ele não poderá mais usar o navegador neste chat. As páginas dele em outros chats continuam abertas. Isso não pode ser desfeito.
+	Revoke access	Revogar acesso
+	Script steps	Etapas do script
+	Network	Rede
+	Console	Console
+	No browser actions yet	Nenhuma ação do navegador ainda
+	Running	Em andamento
+	Handed to you	Passada para você
+	No requests yet. Reload the page to list its requests.	Nenhuma solicitação ainda. Recarregue a página para ver as solicitações dela.
+	Blocked	Bloqueada
+	No console messages yet	Nenhuma mensagem do console ainda
+	This browser can't show the page's requests and console	Este navegador não consegue mostrar as solicitações nem o console da página
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	As solicitações e as mensagens do console ficam neste computador: nunca são enviadas a um modelo, registradas nem salvas.

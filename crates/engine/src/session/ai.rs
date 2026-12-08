@@ -31,7 +31,7 @@ pub use assistant::{
     Automations, BrowserPane, CONTEXT_AT_FIRST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatTurn, ContextItem, Fork,
     INSTRUCTIONS_MOST, KeptScript, Pending, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportSaid, RunState,
     SKILLS_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, Skill, SkillTools, TRACE_DAYS,
-    TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, assistant_message_link,
+    TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, assistant_message_link, browser_internals,
 };
 pub use budget::{AiPrices, MONEY_MOST, money_of_text, money_said};
 pub(crate) use commands::commands as ai_commands;

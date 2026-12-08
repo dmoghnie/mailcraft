@@ -56,7 +56,7 @@ pub use session::{
     Tail, Template, ToolRun, TraceEnd, TraceTool, TransferRow, TriageSuggestion, TrustedCertificate, UNDO_SEND_MAX, UndoHold, UpdateCheck,
     VacationState, View, accent_code, accent_rgb, ai_server, ai_url_is_local, assistant_message_link,
     attached::{AttachedFile, FILES_MESSAGES_MOST, FILES_MOST, FileKind, FilesFilter},
-    card_photo,
+    browser_internals, card_photo,
     cleanup::{Cleanup, OLD_DAYS, OldMail, SenderCleanup},
     invite::{
         AnsweredInvites, Fit, Invite, InviteDay, InviteProblem, MailWords, PRINT_WORDS, PrintWords, Route, WaitingInvite, forwarding_allowed,

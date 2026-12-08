@@ -3157,3 +3157,37 @@ count	occurrences	kez
 	End session	Oturumu sonlandır
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Bu oturum sona erecek: üstlendiği görevler geri verilir ve aracısı onu artık kullanamaz.
 	End an agent session	Aracı oturumunu sonlandır
+	Driven by a script	Bir betik yönetiyor
+	Secure connection	Güvenli bağlantı
+	Not secure	Güvenli değil
+	Kept script {name} is driving this tab	Saklanan {name} betiği bu sekmeyi yönetiyor
+	Step {n}	Adım {n}
+	{n} s left	{n} sn kaldı
+	Waiting for {target} to appear	{target} öğesinin görünmesi bekleniyor
+	Waiting for {target} to be clickable	{target} öğesinin tıklanabilir olması bekleniyor
+	Waiting for one of: {outcomes}	Şunlardan biri bekleniyor: {outcomes}
+	Internals	İç ayrıntılar
+	Kept for this chat	Bu sohbet için saklanıyor
+	Temporary	Geçici
+	Any site not blocked in AI settings	Yapay zekâ ayarlarında engellenmemiş her site
+	Profile	Profil
+	Private and temporary	Özel ve geçici
+	Session	Oturum
+	Driven by	Yöneten
+	Allowed sites	İzin verilen siteler
+	Revoke	Geri al
+	Ends this script's browser access in this chat	Bu betiğin bu sohbetteki tarayıcı erişimini sonlandırır
+	Revoke browser access for {name}?	{name} betiğinin tarayıcı erişimi iptal edilsin mi?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	Bu sohbetteki sayfaları oturum açma bilgileri ve geçmişiyle birlikte şimdi kapanır ve bu sohbette tarayıcıyı bir daha kullanamaz. Diğer sohbetlerdeki sayfaları açık kalır. Bu işlem geri alınamaz.
+	Revoke access	Erişimi iptal et
+	Script steps	Betik adımları
+	Network	Ağ
+	Console	Konsol
+	No browser actions yet	Henüz tarayıcı eylemi yok
+	Running	Sürüyor
+	Handed to you	Size devredildi
+	No requests yet. Reload the page to list its requests.	Henüz istek yok. İsteklerini görmek için sayfayı yeniden yükleyin.
+	Blocked	Engellendi
+	No console messages yet	Henüz konsol iletisi yok
+	This browser can't show the page's requests and console	Bu tarayıcı sayfanın isteklerini ve konsolunu gösteremiyor
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	İstekler ve konsol iletileri bu bilgisayarda kalır: hiçbir zaman bir modele gönderilmez, günlüğe yazılmaz veya kaydedilmez.

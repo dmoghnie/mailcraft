@@ -3165,3 +3165,37 @@ count	occurrences	次
 	End session	結束工作階段
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	此工作階段將結束：它認領的任務將被交還，其代理程式將無法再使用它。
 	End an agent session	結束代理程式工作階段
+	Driven by a script	由指令碼操控
+	Secure connection	安全連線
+	Not secure	不安全
+	Kept script {name} is driving this tab	已保留的指令碼 {name} 正在操控此分頁
+	Step {n}	第 {n} 步
+	{n} s left	剩餘 {n} 秒
+	Waiting for {target} to appear	正在等待 {target} 出現
+	Waiting for {target} to be clickable	正在等待 {target} 可點按
+	Waiting for one of: {outcomes}	正在等待以下其中之一：{outcomes}
+	Internals	內部資訊
+	Kept for this chat	為此聊天保留
+	Temporary	暫時
+	Any site not blocked in AI settings	AI 設定中未封鎖的任何網站
+	Profile	設定檔
+	Private and temporary	私密且暫時
+	Session	工作階段
+	Driven by	操控者
+	Allowed sites	允許的網站
+	Revoke	撤銷
+	Ends this script's browser access in this chat	結束此指令碼在此聊天中對瀏覽器的存取
+	Revoke browser access for {name}?	要撤銷 {name} 對瀏覽器的存取嗎?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	它在此聊天中的頁面將立即關閉，連同其中的登入狀態和歷程記錄，而且它無法再在此聊天中使用瀏覽器。它在其他聊天中的頁面會保持開啟。此動作無法復原。
+	Revoke access	撤銷存取
+	Script steps	指令碼步驟
+	Network	網路
+	Console	主控台
+	No browser actions yet	尚無瀏覽器動作
+	Running	進行中
+	Handed to you	已交給你
+	No requests yet. Reload the page to list its requests.	尚無要求。重新載入頁面即可列出它的要求。
+	Blocked	已封鎖
+	No console messages yet	尚無主控台訊息
+	This browser can't show the page's requests and console	此瀏覽器無法顯示頁面的要求和主控台
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	要求和主控台訊息只留在這台電腦上：絕不會傳送給模型，也不會被記錄或儲存。

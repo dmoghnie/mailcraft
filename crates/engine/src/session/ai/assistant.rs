@@ -51,7 +51,7 @@ pub(crate) use trace::Bounds as AnswerBounds;
 pub use trace::{
     Limit as ReplyLimit, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyTrace, TRACE_DAYS, TRACES_MOST, TraceEnd, TraceTool,
 };
-pub use window::{ASSISTANT_WIDTH, AssistantPane, BrowserPane};
+pub use window::{ASSISTANT_WIDTH, AssistantPane, BrowserPane, browser_internals};
 
 /// The most of steps (answers with tool calls) the assistant takes for one thing the person
 /// says: past it, it stops and says so.
@@ -83,6 +83,10 @@ pub struct Chat {
     /// Explicit selection on newer chats. Older chats resolve the alternate slot until selected again.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub browser_override: Option<mailcraft_model::job::BrowserTarget>,
+    /// The kept scripts, by name, whose browser access the person revoked in this chat (the
+    /// internals panel's Revoke): they may no longer browse here.
+    #[serde(skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub browser_revoked: std::collections::BTreeSet<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) plugin_scope: Option<exchange::PluginScope>,
     #[serde(skip_serializing_if = "Option::is_none")]

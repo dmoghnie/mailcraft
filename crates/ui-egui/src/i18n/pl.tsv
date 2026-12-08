@@ -3170,3 +3170,37 @@ count	occurrences	wystąpieniach
 	End session	Zakończ sesję
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Ta sesja zostanie zakończona: podjęte przez nią zadania zostaną zwrócone, a jej agent nie będzie mógł już z niej korzystać.
 	End an agent session	Zakończ sesję agenta
+	Driven by a script	Sterowana przez skrypt
+	Secure connection	Bezpieczne połączenie
+	Not secure	Niezabezpieczona
+	Kept script {name} is driving this tab	Zachowany skrypt {name} steruje tą kartą
+	Step {n}	Krok {n}
+	{n} s left	Zostało {n} s
+	Waiting for {target} to appear	Oczekiwanie na pojawienie się elementu {target}
+	Waiting for {target} to be clickable	Oczekiwanie, aż element {target} będzie klikalny
+	Waiting for one of: {outcomes}	Oczekiwanie na jeden z wyników: {outcomes}
+	Internals	Szczegóły wewnętrzne
+	Kept for this chat	Zachowana dla tego czatu
+	Temporary	Tymczasowa
+	Any site not blocked in AI settings	Każda witryna niezablokowana w ustawieniach AI
+	Profile	Profil
+	Private and temporary	Prywatny i tymczasowy
+	Session	Sesja
+	Driven by	Steruje
+	Allowed sites	Dozwolone witryny
+	Revoke	Odbierz
+	Ends this script's browser access in this chat	Odbiera temu skryptowi dostęp do przeglądarki w tym czacie
+	Revoke browser access for {name}?	Odebrać {name} dostęp do przeglądarki?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	Jego strony w tym czacie zostaną teraz zamknięte wraz z zalogowaniami i historią, a w tym czacie nie będzie mógł już korzystać z przeglądarki. Jego strony w innych czatach pozostaną otwarte. Tej operacji nie można cofnąć.
+	Revoke access	Odbierz dostęp
+	Script steps	Kroki skryptu
+	Network	Sieć
+	Console	Konsola
+	No browser actions yet	Brak jeszcze działań przeglądarki
+	Running	W toku
+	Handed to you	Przekazano Tobie
+	No requests yet. Reload the page to list its requests.	Brak jeszcze żądań. Wczytaj stronę ponownie, aby zobaczyć jej żądania.
+	Blocked	Zablokowane
+	No console messages yet	Brak jeszcze komunikatów konsoli
+	This browser can't show the page's requests and console	Ta przeglądarka nie może pokazać żądań ani konsoli strony
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	Żądania i komunikaty konsoli pozostają na tym komputerze: nigdy nie są wysyłane do modelu, rejestrowane ani zapisywane.

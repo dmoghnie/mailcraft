@@ -7,7 +7,9 @@ use serde_json::{Value, json};
 use std::collections::VecDeque;
 
 pub(super) mod continuity;
+pub mod internals;
 mod pages;
+mod watching;
 pub(in crate::session::ai::assistant) use pages::BrowserPages;
 
 /// The latest browser frame and the outcome of the last action in this chat.
@@ -38,6 +40,7 @@ pub struct BrowserPane {
     quote: Option<String>,
     pub quote_error: Option<String>,
     queued: VecDeque<BrowserPaneAction>,
+    internals: internals::PageInternals,
 }
 
 enum Held {
@@ -74,6 +77,7 @@ impl BrowserPane {
             quote: None,
             quote_error: None,
             queued: VecDeque::new(),
+            internals: internals::PageInternals::default(),
         }
     }
 
@@ -131,6 +135,7 @@ fn changes_page(action: &BrowserPaneAction) -> bool {
             | BrowserPaneAction::Resize { .. }
             | BrowserPaneAction::Quote { .. }
             | BrowserPaneAction::LinkAt { .. }
+            | BrowserPaneAction::Inspect { .. }
     )
 }
 
@@ -321,6 +326,13 @@ impl Session {
         if matches!(name, "takeControl" | "resume") {
             return self.browser_control(chat, name == "resume");
         }
+        if name == "inspect" {
+            let on = p::bool(v, "on").ok_or_else(|| CmdError::Params("on must be true or false".into()))?;
+            return self.inspect_browser(chat, on);
+        }
+        if name == "revoke" {
+            return self.revoke_browser_page(chat);
+        }
         if name == "close" {
             if let Some(page) = active {
                 self.close_browser_page(chat, page);
@@ -442,6 +454,7 @@ impl Session {
     }
 
     pub(in crate::session::ai) fn browser_handoff(&mut self, id: u64) {
+        self.hand_over_browser_step(id);
         let Some((chat, run, target, name)) = self.browser_handoff_owner(id) else { return };
         if !self.ai.assistant.browser_ui_attached {
             // An opted-in session can own a page even on a headless host. Drop its pane
@@ -548,6 +561,9 @@ impl Session {
             if !matches!(input, BrowserPaneAction::Frame | BrowserPaneAction::Resize { .. }) {
                 pane.quote_error = None;
             }
+            if matches!(input, BrowserPaneAction::Inspect { .. }) {
+                pane.internals.asking(id);
+            }
             pane.waiting = Some((id, changes_page(&input)));
             pane.error = None;
             self.jobs.push(Job::Ai {
@@ -565,11 +581,13 @@ impl Session {
         }
     }
 
-    pub(crate) fn browser_pane_reply(&mut self, id: u64, result: Result<Value, String>) -> Result<(), Result<Value, String>> {
+    pub(crate) fn browser_pane_reply(&mut self, id: u64, mut result: Result<Value, String>) -> Result<(), Result<Value, String>> {
         let Some((chat, pane)) = self.ai.assistant.panes.iter_mut().find(|(_, p)| p.waiting.is_some_and(|(pending, _)| pending == id)) else {
             return Err(result);
         };
         pane.waiting = None;
+        // What the browser watched for the internals panel stays there, out of the frame.
+        pane.internals.came(id, result.as_mut().ok());
         if !matches!(&result,Err(why) if why==mailcraft_model::job::BrowserResult::AT_CAPACITY) {
             pane.attempted_url = None;
         }
@@ -626,7 +644,9 @@ impl Session {
         }
         pane.retrying = false;
         if pane.error.is_some() {
-            pane.queued.clear();
+            // Input meant for the page that failed is dropped. The panel's switch isn't input:
+            // its capture state is already set, and dropped it would spin, or watch, for good.
+            pane.queued.retain(|queued| matches!(queued, BrowserPaneAction::Inspect { .. }));
         }
         if let Some(action) = pane.queued.pop_front() {
             self.send_pane_action(&chat, run, action);

@@ -3156,3 +3156,37 @@ count	occurrences	회
 	End session	세션 종료
 	This session will end: the tasks it holds are given back, and its agent can't use it any more.	이 세션이 종료됩니다. 맡고 있는 작업은 반환되며, 해당 에이전트는 더 이상 이 세션을 사용할 수 없습니다.
 	End an agent session	에이전트 세션 종료
+	Driven by a script	스크립트가 조작 중
+	Secure connection	보안 연결
+	Not secure	안전하지 않음
+	Kept script {name} is driving this tab	보관된 스크립트 {name}이(가) 이 탭을 조작하고 있습니다
+	Step {n}	{n}단계
+	{n} s left	{n}초 남음
+	Waiting for {target} to appear	{target}이(가) 나타나기를 기다리는 중
+	Waiting for {target} to be clickable	{target}을(를) 클릭할 수 있게 되기를 기다리는 중
+	Waiting for one of: {outcomes}	다음 중 하나를 기다리는 중: {outcomes}
+	Internals	내부 정보
+	Kept for this chat	이 채팅용으로 유지됨
+	Temporary	임시
+	Any site not blocked in AI settings	AI 설정에서 차단되지 않은 모든 사이트
+	Profile	프로필
+	Private and temporary	비공개 및 임시
+	Session	세션
+	Driven by	조작 주체
+	Allowed sites	허용된 사이트
+	Revoke	취소
+	Ends this script's browser access in this chat	이 채팅에서 이 스크립트의 브라우저 접근을 끝냅니다
+	Revoke browser access for {name}?	{name}의 브라우저 접근을 취소할까요?
+	Its pages in this chat close now, with their sign-ins and history, and it can't use the browser in this chat again. Its pages in other chats stay open. This can't be undone.	이 채팅에 있는 페이지는 로그인 정보와 기록과 함께 지금 닫히며, 이 채팅에서는 다시 브라우저를 사용할 수 없습니다. 다른 채팅의 페이지는 열린 채로 유지됩니다. 되돌릴 수 없습니다.
+	Revoke access	접근 취소
+	Script steps	스크립트 단계
+	Network	네트워크
+	Console	콘솔
+	No browser actions yet	아직 브라우저 동작이 없습니다
+	Running	진행 중
+	Handed to you	사용자에게 넘김
+	No requests yet. Reload the page to list its requests.	아직 요청이 없습니다. 페이지를 새로 고치면 요청이 표시됩니다.
+	Blocked	차단됨
+	No console messages yet	아직 콘솔 메시지가 없습니다
+	This browser can't show the page's requests and console	이 브라우저는 페이지의 요청과 콘솔을 표시할 수 없습니다
+	Requests and console messages stay on this computer: never sent to a model, logged or saved.	요청과 콘솔 메시지는 이 컴퓨터에만 남습니다. 모델로 보내거나 기록하거나 저장하지 않습니다.
