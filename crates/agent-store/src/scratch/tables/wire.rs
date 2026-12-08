@@ -92,7 +92,7 @@ fn cstring(out: &mut Vec<u8>, text: &str) -> io::Result<()> {
 }
 
 /// The fields of an ErrorResponse.
-fn server_error(body: &[u8]) -> ServerError {
+pub(super) fn server_error(body: &[u8]) -> ServerError {
     let mut error = ServerError { code: String::new(), message: String::new() };
     for field in body.split(|b| *b == 0) {
         match field.split_first() {
@@ -118,7 +118,7 @@ fn i32_at(body: &[u8], at: usize) -> io::Result<i32> {
 }
 
 /// A RowDescription's column names.
-fn columns(body: &[u8]) -> io::Result<Vec<String>> {
+pub(super) fn columns(body: &[u8]) -> io::Result<Vec<String>> {
     let count = usize::try_from(i16_at(body, 0)?).map_err(|_| broken("column count"))?;
     let mut at = 2;
     let mut names = Vec::with_capacity(count.min(1664));
@@ -133,7 +133,7 @@ fn columns(body: &[u8]) -> io::Result<Vec<String>> {
 }
 
 /// A DataRow's values, as text.
-fn values(body: &[u8]) -> io::Result<Vec<Option<String>>> {
+pub(super) fn values(body: &[u8]) -> io::Result<Vec<Option<String>>> {
     let count = usize::try_from(i16_at(body, 0)?).map_err(|_| broken("value count"))?;
     let mut at = 2;
     let mut row = Vec::with_capacity(count.min(1664));
