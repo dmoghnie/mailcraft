@@ -328,6 +328,18 @@ fn channel_activity_is_kept_by_kind() {
     }
 }
 
+/// What agents did on the task board is kept by name, as the mailboxes' changes are.
+#[test]
+fn task_board_changes_are_kept_by_name() {
+    let mut s = sample_session("agent-task-history");
+    for method in crate::agents::TASK_CHANGES {
+        s.record_agent_activity(method, "ran");
+        assert_eq!(s.ai.agent_history.back().unwrap().1.purpose, method);
+    }
+    s.record_agent_activity("agents.taskSteal", "ran");
+    assert_eq!(s.ai.agent_history.back().unwrap().1.purpose, "request");
+}
+
 #[test]
 fn a_damaged_record_is_set_aside_and_a_new_one_begun() {
     let store = temp("ai-log-damaged");

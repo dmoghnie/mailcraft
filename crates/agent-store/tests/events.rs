@@ -130,13 +130,15 @@ fn opening_a_newer_schema_preserves_its_version_and_rows() -> Result<(), Box<dyn
         let dir = folder.path().join("agents");
         let db = mailcraft_agent_store::open(&dir).await?;
         let session = mailcraft_agent_store::start_session(&db, "fixture").await?;
-        db.exec("UPDATE agent_store_version SET version=99").await?;
+        // One past the newest version this build knows.
+        let rows = db.query("UPDATE agent_store_version SET version=version+1 RETURNING version", &[]).await?;
+        let newer = rows[0].get::<i32>(0)?;
         db.close().await?;
         let error = mailcraft_agent_store::open(&dir).await.err().ok_or("newer schema opened")?;
         assert!(error.to_string().contains("unsupported agent store schema"));
         let db = pglite::PGlite::open_multi_process(&dir, Default::default()).await?;
         let rows = db.query("SELECT version, id FROM agent_store_version CROSS JOIN agent_sessions", &[]).await?;
-        assert_eq!((rows[0].get::<i32>(0)?, rows[0].get::<i64>(1)?), (99, session));
+        assert_eq!((rows[0].get::<i32>(0)?, rows[0].get::<i64>(1)?), (newer, session));
         db.close().await?;
         Ok(())
     })
@@ -150,13 +152,11 @@ fn an_unversioned_store_keeps_its_searchable_memories_on_upgrade() -> Result<(),
         let db = mailcraft_agent_store::open(&dir).await?;
         let session = mailcraft_agent_store::start_session(&db, "fixture").await?;
         let id = mailcraft_agent_store::memory::remember(&db, "fixture", session, "model", "existing note", &[0., 1.]).await?;
-        // The first desktop build had the same application tables and no version marker.
+        let newest = db.query("SELECT version FROM agent_store_version", &[]).await?[0].get::<i32>(0)?;
+        // The first desktop build had the same application tables and no version marker: it is
+        // taken as version 1 and moved through the steps to the newest.
         db.exec("DROP TABLE agent_store_version").await?;
         db.close().await?;
-        // Taken as version 1, it is moved to the version a new store starts at.
-        let fresh = mailcraft_agent_store::open(&folder.path().join("fresh")).await?;
-        let newest = fresh.query("SELECT version FROM agent_store_version", &[]).await?[0].get::<i32>(0)?;
-        fresh.close().await?;
         let db = mailcraft_agent_store::open(&dir).await?;
         let rows = db.query("SELECT version FROM agent_store_version", &[]).await?;
         assert_eq!(rows.len(), 1);

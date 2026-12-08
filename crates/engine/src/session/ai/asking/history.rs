@@ -46,7 +46,9 @@ impl Session {
                     | "agents.channelUnsubscribe"
                     | "agents.channelPublish"
                     | "agents.channelAcknowledge"
-            ) {
+            )
+            || crate::agent_catalog::TASK_CHANGES.contains(&what)
+        {
             what
         } else if what.strip_prefix("agent.event.").and_then(|id| id.parse::<i64>().ok()).is_some() {
             "agent.event"

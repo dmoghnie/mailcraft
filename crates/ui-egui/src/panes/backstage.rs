@@ -16,6 +16,7 @@ use crate::{Action, Dialog, UiState, UpdateState, widgets};
 
 mod agent_directory;
 mod agent_storage;
+mod agent_tasks;
 mod backup;
 mod data_file;
 mod info;
@@ -795,13 +796,4 @@ fn readable_url(url: &str) -> String {
         }
     }
     String::from_utf8(out).unwrap_or_else(|_| url.to_string())
-}
-
-#[cfg(test)]
-#[test]
-fn addresses_read_as_written() {
-    assert_eq!(readable_url("https://p.example:8443/zoe%40posteo.example/"), "https://p.example:8443/zoe@posteo.example/");
-    assert_eq!(readable_url("https://p.example/caf%C3%A9/"), "https://p.example/café/");
-    assert_eq!(readable_url("https://p.example/%FF%"), "https://p.example/%FF%", "not UTF-8 once decoded");
-    assert_eq!(readable_url("%4"), "%4");
 }

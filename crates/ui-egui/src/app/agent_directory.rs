@@ -3,6 +3,9 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 
 use super::MailApp;
 pub(crate) mod storage;
+pub(crate) mod tasks;
+
+pub use tasks::{TaskAction, TaskState};
 
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
 #[cfg_attr(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")), derive(serde::Serialize))]
@@ -15,12 +18,16 @@ pub enum DirectoryView {
         session: i64,
         conversation: i64,
     },
+    /// The task board, the tasks in one state.
+    Tasks(TaskState),
 }
 
 pub struct DirectoryRequest {
     pub view: DirectoryView,
     pub search: String,
     pub before: Option<i64>,
+    /// The person's withdraw or reassign, made before the page is read.
+    pub task: Option<TaskAction>,
     pub reply: Sender<Result<Vec<DirectoryRow>, String>>,
 }
 
@@ -52,12 +59,23 @@ pub enum DirectoryRow {
         body: String,
         reply_to: Option<i64>,
     },
+    Task {
+        id: i64,
+        title: String,
+        offerer: i64,
+        /// The offerer's agent name.
+        agent: String,
+        for_session: Option<i64>,
+        for_conversation: Option<i64>,
+        claimer: Option<i64>,
+        result: Option<String>,
+    },
 }
 
 impl DirectoryRow {
     pub fn id(&self) -> i64 {
         match self {
-            Self::Run { id, .. } | Self::Event { id, .. } | Self::Conversation { id, .. } | Self::Message { id, .. } => *id,
+            Self::Run { id, .. } | Self::Event { id, .. } | Self::Conversation { id, .. } | Self::Message { id, .. } | Self::Task { id, .. } => *id,
         }
     }
 }
@@ -74,6 +92,9 @@ pub(crate) struct Directory {
     pub error: bool,
     pub loading: bool,
     pub opened: bool,
+    /// The person's withdraw or reassign under way on the task board.
+    pub acting: tasks::Acting,
+    task: Option<TaskAction>,
     outgoing: Option<DirectoryRequest>,
     incoming: Option<Receiver<Result<Vec<DirectoryRow>, String>>>,
 }
@@ -82,17 +103,27 @@ impl Directory {
     pub fn open(&mut self, view: DirectoryView) {
         self.view = view;
         self.cursors.clear();
+        self.acting = tasks::Acting::Nothing;
         self.load();
     }
 
     pub fn load(&mut self) {
         let (reply, rx) = channel();
-        self.outgoing = Some(DirectoryRequest { view: self.view, search: self.search.clone(), before: self.cursors.last().copied(), reply });
+        let task = self.task.take();
+        self.outgoing = Some(DirectoryRequest { view: self.view, search: self.search.clone(), before: self.cursors.last().copied(), task, reply });
         // Replacing the receiver discards late results for the previous search or run.
         self.incoming = Some(rx);
         self.rows.clear();
         self.error = false;
         self.loading = true;
+    }
+
+    /// Do `action` to a task, and read the board's first page again.
+    pub fn act(&mut self, action: TaskAction) {
+        self.task = Some(action);
+        self.acting = tasks::Acting::Nothing;
+        self.cursors.clear();
+        self.load();
     }
 
     pub fn poll(&mut self) {

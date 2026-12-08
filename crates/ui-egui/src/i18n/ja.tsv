@@ -3070,3 +3070,20 @@ count	occurrences	回
 	Close tab	タブを閉じる
 	Open in new tab	新しいタブで開く
 	Browser for this chat	このチャットのブラウザー
+	Agent tasks	エージェントのタスク
+	Conversation	会話
+	Claimed by	引き受けたセッション
+	This task will be withdrawn, and no one can claim it again.	このタスクは取り下げられ、今後は誰も引き受けられなくなります。
+	Withdraw	取り下げる
+	Session number	セッション番号
+	Reassign	割り当て直す
+	Withdraw…	取り下げる…
+	Reassign…	割り当て直す…
+	Offered	提示済み
+	Claimed	引き受け済み
+	Withdrawn	取り下げ済み
+	Offer an agent task	エージェントのタスクを提示
+	Claim an agent task	エージェントのタスクを引き受け
+	Finish an agent task	エージェントのタスクを完了
+	Reply on an agent task	エージェントのタスクに返信
+	Withdraw an agent task	エージェントのタスクを取り下げ

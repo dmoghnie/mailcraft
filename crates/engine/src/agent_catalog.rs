@@ -120,3 +120,16 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
         },
     },
 ];
+
+/// The agents' task board's control methods that change it in a way the person decides: each is
+/// asked about in the window, and taken back when its client goes.
+pub const TASK_CHANGES: [&str; 5] = ["agents.taskOffer", "agents.taskClaim", "agents.taskFinish", "agents.taskReply", "agents.taskWithdraw"];
+
+/// The board's control methods that keep or give back a claim the person already allowed: they
+/// grant nothing new, so they go to the store without asking while agents may run commands. A
+/// renewal that waited for the person could outlast the lease it renews, and the task would go to
+/// another session while its claimer still worked on it.
+pub const TASK_HOLDS: [&str; 2] = ["agents.taskRenew", "agents.taskRelease"];
+
+/// The task board's control methods that only read it.
+pub const TASK_READS: [&str; 2] = ["agents.tasks", "agents.task"];

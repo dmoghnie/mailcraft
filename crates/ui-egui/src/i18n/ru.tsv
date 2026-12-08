@@ -3087,3 +3087,20 @@ count	occurrences	повторений
 	Close tab	Закрыть вкладку
 	Open in new tab	Открыть в новой вкладке
 	Browser for this chat	Браузер для этого чата
+	Agent tasks	Задачи агентов
+	Conversation	Беседа
+	Claimed by	Взята сеансом
+	This task will be withdrawn, and no one can claim it again.	Эта задача будет отозвана, и никто больше не сможет её взять.
+	Withdraw	Отозвать
+	Session number	Номер сеанса
+	Reassign	Переназначить
+	Withdraw…	Отозвать…
+	Reassign…	Переназначить…
+	Offered	Предложена
+	Claimed	Взята
+	Withdrawn	Отозвана
+	Offer an agent task	Предложить задачу агента
+	Claim an agent task	Взять задачу агента
+	Finish an agent task	Завершить задачу агента
+	Reply on an agent task	Ответить по задаче агента
+	Withdraw an agent task	Отозвать задачу агента

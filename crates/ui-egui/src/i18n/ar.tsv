@@ -3078,3 +3078,20 @@ count	occurrences	مرات
 	Close tab	إغلاق التبويب
 	Open in new tab	فتح في تبويب جديد
 	Browser for this chat	متصفح هذه المحادثة
+	Agent tasks	مهام الوكلاء
+	Conversation	محادثة
+	Claimed by	تولّاها
+	This task will be withdrawn, and no one can claim it again.	ستُسحب هذه المهمة، ولن يتمكن أحد من تولّيها مرة أخرى.
+	Withdraw	سحب
+	Session number	رقم الجلسة
+	Reassign	إعادة الإسناد
+	Withdraw…	سحب…
+	Reassign…	إعادة الإسناد…
+	Offered	معروضة
+	Claimed	مُتولّاة
+	Withdrawn	مسحوبة
+	Offer an agent task	عرض مهمة وكيل
+	Claim an agent task	تولّي مهمة وكيل
+	Finish an agent task	إنهاء مهمة وكيل
+	Reply on an agent task	الرد على مهمة وكيل
+	Withdraw an agent task	سحب مهمة وكيل

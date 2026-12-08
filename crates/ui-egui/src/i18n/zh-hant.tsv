@@ -3082,3 +3082,20 @@ count	occurrences	次
 	Close tab	關閉分頁
 	Open in new tab	在新分頁開啟
 	Browser for this chat	此聊天的瀏覽器
+	Agent tasks	代理程式任務
+	Conversation	交談
+	Claimed by	認領者
+	This task will be withdrawn, and no one can claim it again.	此任務將被撤回，之後沒有人能再認領它。
+	Withdraw	撤回
+	Session number	工作階段編號
+	Reassign	重新指派
+	Withdraw…	撤回…
+	Reassign…	重新指派…
+	Offered	已提供
+	Claimed	已認領
+	Withdrawn	已撤回
+	Offer an agent task	提供代理程式任務
+	Claim an agent task	認領代理程式任務
+	Finish an agent task	完成代理程式任務
+	Reply on an agent task	回覆代理程式任務
+	Withdraw an agent task	撤回代理程式任務

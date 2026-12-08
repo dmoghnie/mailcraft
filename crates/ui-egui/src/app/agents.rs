@@ -131,11 +131,13 @@ fn store_action(method: &str) -> Option<&'static str> {
         "agents.messageSend" => Some("Send an agent message"),
         "agents.conversationCreate" => Some("Create an agent conversation"),
         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-        other => channels::label(other),
+        other => channels::label(other).or_else(|| tasks::label(other)),
         #[cfg(not(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64"))))]
-        _ => None,
+        other => tasks::label(other),
     }
 }
+
+mod tasks;
 
 impl MailApp {
     /// Answer a request an agent sent the window: `method` with `params`, as the control channel
@@ -264,6 +266,11 @@ impl MailApp {
             m if channels::label(m).is_some() => match channels::shown(m, params) {
                 Ok(shown) => self.agent_execute(claim, method, shown),
                 Err(e) => AgentAnswer::Now(Err(e)),
+            },
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            m if mailcraft_engine::agents::TASK_CHANGES.contains(&m) => match tasks::shown(m, params) {
+                Ok(shown) => self.agent_execute(claim, method, shown),
+                Err(e) => AgentAnswer::Now(Err(e.into())),
             },
             "engine.execute" if store_action(&text("command")).is_some() => AgentAnswer::Now(Err("use the dedicated agent tool".into())),
             "engine.execute" => self.agent_execute(claim, &text("command"), params.get("params").cloned().unwrap_or_else(|| json!({}))),

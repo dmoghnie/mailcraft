@@ -173,6 +173,9 @@ pub mod directory;
 pub mod scratch;
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+pub mod tasks;
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 pub mod backup;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 mod migrations;

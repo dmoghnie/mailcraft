@@ -29,6 +29,8 @@ pub(super) async fn rows(db: &PGlite, p: &Value) -> Result<Value, &'static str> 
             .into_iter()
             .map(|(id, group, channel)| json!({"Conversation":{"id":id,"group":group,"channel":channel}}))
             .collect()
+    } else if let Some(state) = view["Tasks"].as_str() {
+        return tasks(db, state, before, &p["task"]).await;
     } else if let (Some(id), Some(conversation)) = (view["Transcript"]["session"].as_i64(), view["Transcript"]["conversation"].as_i64()) {
         directory::local_transcript(db, id, conversation, before, 21)
             .await
@@ -40,6 +42,31 @@ pub(super) async fn rows(db: &PGlite, p: &Value) -> Result<Value, &'static str> 
         return Err("Unknown directory view");
     };
     Ok(Value::Array(values))
+}
+
+/// The person's task board: their withdraw or reassign first, if they asked one, then the tasks
+/// in `state`.
+async fn tasks(db: &PGlite, state: &str, before: Option<i64>, action: &Value) -> Result<Value, &'static str> {
+    use crate::tasks::{For, State, local};
+    let state = State::from_code(state).ok_or("Unknown task state")?;
+    if let Some(task) = action["Withdraw"].as_i64() {
+        local::local_withdraw(db, task).await.map_err(|_| "The task can't be withdrawn")?;
+    } else if let (Some(task), Some(session)) = (action["Reassign"]["task"].as_i64(), action["Reassign"]["session"].as_i64()) {
+        local::local_reassign(db, task, session).await.map_err(|_| "The task can't be reassigned")?;
+    } else if !action.is_null() {
+        return Err("Unknown task action");
+    }
+    let rows = local::local_page(db, state, before, 21).await.map_err(|_| "Task board unavailable")?;
+    let rows = rows.into_iter().map(|r| {
+        let (for_session, for_conversation) = match r.for_whom {
+            For::Anyone => (None, None),
+            For::Session(id) => (Some(id), None),
+            For::Conversation(id) => (None, Some(id)),
+        };
+        json!({"Task":{"id":r.id,"title":r.title,"offerer":r.offerer,"agent":r.agent,"for_session":for_session,
+            "for_conversation":for_conversation,"claimer":r.claimer,"result":r.result}})
+    });
+    Ok(Value::Array(rows.collect()))
 }
 fn selected_path(p: &Value, operation: &str) -> Option<std::path::PathBuf> {
     #[cfg(unix)]

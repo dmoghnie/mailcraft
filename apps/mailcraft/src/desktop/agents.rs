@@ -33,6 +33,10 @@ const MAX_LINE: usize = 4 << 20;
 const SHOTS_MAX: usize = 4;
 /// How long a command waits for the user's answer: then it's refused, nothing run.
 const ASK_WAIT: Duration = Duration::from_secs(600);
+/// A request for the agents' store refused because there is no store to send it to.
+const STORE_MISSING: &str = "agent store unavailable";
+/// A change to the agents' store refused because agents may no longer run commands.
+const STORE_CHANGES_OFF: &str = "AI agents may not run commands now: nothing was stored";
 
 /// The data folder the token file goes in, for `craft-control`'s [`craft_control::auth::App`].
 static DATA: OnceLock<PathBuf> = OnceLock::new();
@@ -79,7 +83,7 @@ fn store_write(method: &str) -> bool {
             | "agents.channelUnsubscribe"
             | "agents.channelPublish"
             | "agents.channelAcknowledge"
-    )
+    ) || mailcraft_engine::agents::TASK_CHANGES.contains(&method)
 }
 
 /// The requests that only read the agents' store, sent there at once.
@@ -94,7 +98,7 @@ fn store_read(method: &str) -> bool {
             | "agents.conversations"
             | "agents.messages"
             | "agents.channelRead"
-    )
+    ) || mailcraft_engine::agents::TASK_READS.contains(&method)
 }
 
 impl Protocol for Mail {
@@ -102,7 +106,8 @@ impl Protocol for Mail {
         let command = params.get("command").and_then(Value::as_str).unwrap_or_default();
         let what = if method == "engine.execute" { format!("`{method}` ({command})") } else { format!("`{method}`") };
         let needs_approval = may_ask(method);
-        let effect = if needs_approval { Effect::Changes } else { Effect::ReadsOnly };
+        let changes = needs_approval || mailcraft_engine::agents::TASK_HOLDS.contains(&method);
+        let effect = if changes { Effect::Changes } else { Effect::ReadsOnly };
         Summary { what, effect, command: None, steps: None, long: needs_approval }
     }
     /// A request the person may be asked about is its client's own: when the client goes, by
@@ -126,6 +131,24 @@ impl Protocol for Mail {
     fn capabilities(&self) -> Value {
         let methods = [
             "agents.read",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.tasks",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.task",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.taskOffer",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.taskClaim",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.taskRenew",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.taskRelease",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.taskFinish",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.taskReply",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.taskWithdraw",
             "engine.commands",
             "engine.execute",
             "ui.inspect",
@@ -246,14 +269,7 @@ impl Channel {
             }
             req.started.store(true, Ordering::Release);
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            if store_read(&req.method) {
-                if let Some(store) = store {
-                    store.request(req);
-                } else {
-                    reply(&req, Err("agent store unavailable".into()));
-                }
-                continue;
-            }
+            let Some(req) = to_store(app, req, store) else { continue };
             if req.method == "ui.screenshot" {
                 if self.shots.load(Ordering::Acquire) >= SHOTS_MAX {
                     reply(&req, Err("too many pictures of the window are waiting".into()));
@@ -304,7 +320,7 @@ impl Channel {
                         store.request(req);
                         continue;
                     }
-                    reply(&req, Err("agent session creation unavailable".into()));
+                    reply(&req, Err(if store.is_none() { STORE_MISSING } else { STORE_CHANGES_OFF }.into()));
                     continue;
                 }
                 reply(&req, answer);
@@ -361,6 +377,26 @@ impl Channel {
         craft_control::auth::remove_token_file(&l.token_file, &l.token);
         l.stop.stop();
     }
+}
+
+/// Sends `req` to the agents' store when it goes there without the person: what only reads the
+/// store, and a claim's renewal or release ([`mailcraft_engine::agents::TASK_HOLDS`]), which grant
+/// nothing new (while agents may run commands). Any other request is given back, for the window.
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+fn to_store(app: &MailApp, req: ControlRequest, store: Option<&store::Events>) -> Option<ControlRequest> {
+    let method = req.method.as_str();
+    let reads = store_read(method);
+    let holds = mailcraft_engine::agents::TASK_HOLDS.contains(&method);
+    if !reads && !holds {
+        return Some(req);
+    }
+    let prefs = &app.session.prefs;
+    match store {
+        _ if holds && !(prefs.agents && prefs.agents_run) => reply(&req, Err(STORE_CHANGES_OFF.into())),
+        Some(store) => store.request(req),
+        None => reply(&req, Err(STORE_MISSING.into())),
+    }
+    None
 }
 
 /// Listen on a free loopback port with a new token, the token in an owner-only file and the
@@ -451,6 +487,35 @@ mod tests {
         let replay = Mail.summary("agents.events", &json!({}));
         assert!(!replay.long);
         assert!(matches!(replay.effect, Effect::ReadsOnly));
+        // Keeping or giving back a claim changes the store but waits for no one.
+        for method in mailcraft_engine::agents::TASK_HOLDS {
+            let hold = Mail.summary(method, &json!({}));
+            assert!(!hold.long && !Mail.cancel_on_disconnect(method), "{method}");
+            assert!(matches!(hold.effect, Effect::Changes), "{method}");
+        }
+    }
+
+    /// An approved task change that can't reach the store is refused in words about the store,
+    /// not about creating a session.
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    #[test]
+    fn an_approved_task_change_without_a_store_says_the_store_is_unavailable() {
+        use mailcraft_engine::{Session, model::dates::Clock};
+        let mut app = MailApp::new(
+            Session::open(None, Clock::new(0, 0)),
+            Box::new(mailcraft_ui_egui::NullBackend),
+            Box::new(mailcraft_ui_egui::NullServices(0)),
+        );
+        app.session.prefs.agents = true;
+        app.session.prefs.agents_run = true;
+        let mut channel = Channel::new(None);
+        let params = json!({"session":2,"credential":"0".repeat(36),"task":7,"outcome":"done","result":"Summarised"});
+        let (req, answer) = ControlRequest::new("agents.taskFinish", params);
+        let AgentAnswer::Asking(ticket) = app.agent_request(&req.method, &req.params) else { panic!("finishing a task is asked about") };
+        channel.asking.push((ticket, req, Instant::now()));
+        app.agent_decide(ticket, true, false);
+        channel.answer_decided(&mut app, None);
+        assert_eq!(answer.recv_timeout(Duration::from_secs(1)).unwrap(), json!({"ok":false,"error":STORE_MISSING}));
     }
 
     #[test]
@@ -541,3 +606,5 @@ mod mailbox_clients;
 
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod channel_clients;
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+mod task_clients;

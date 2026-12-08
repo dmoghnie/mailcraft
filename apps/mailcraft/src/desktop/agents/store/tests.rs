@@ -286,3 +286,66 @@ fn parked_mailbox_reads_only_query_after_a_message_or_deadline() {
     assert!(pending.is_empty());
     assert!(replies[1..].iter().all(|r| r.try_recv().unwrap()["ok"] == false));
 }
+
+/// A claim's renewal and release go to the store without waiting for the person: a renewal that
+/// waited could outlast the lease it renews, and the task would go to another session while its
+/// claimer still worked on it. With agents let run no commands, neither is stored.
+#[test]
+fn a_claims_renewal_is_not_asked_about_so_it_outlasts_the_first_lease() {
+    let root = std::env::temp_dir().join(format!("mailcraft-task-renewal-{}", std::process::id()));
+    pollster::block_on(async {
+        let db = mailcraft_agent_store::open(&root.join("agent-store")).await.unwrap();
+        db.close().await.unwrap();
+    });
+    let mut app = MailApp::new(Session::open(None, Clock::new(0, 0)), Box::new(NullBackend), Box::new(NullServices(0)));
+    app.session.prefs.agents = true;
+    app.session.prefs.agents_run = true;
+    let mut channel = super::super::Channel::new(None);
+    let store = Events::start(&root, egui::Context::default()).unwrap();
+    let mut approved = |app: &mut MailApp, method: &str, params| {
+        let (req, response) = ControlRequest::new(method, params);
+        let mailcraft_ui_egui::AgentAnswer::Asking(ticket) = app.agent_request(method, &req.params) else { panic!("{method}: approval required") };
+        channel.asking.push((ticket, req, Instant::now()));
+        app.agent_decide(ticket, true, false);
+        channel.answer_decided(app, Some(&store));
+        let answer = response.recv_timeout(Duration::from_secs(30)).unwrap();
+        assert_eq!(answer["ok"], true, "{method}: {}", answer["error"]);
+        answer["result"].clone()
+    };
+    let unasked = |app: &MailApp, method: &str, params| {
+        let (req, response) = ControlRequest::new(method, params);
+        assert!(super::super::to_store(app, req, Some(&store)).is_none(), "{method} was left for the window");
+        assert!(!app.agents_asking(), "{method} was asked about");
+        response.recv_timeout(Duration::from_secs(30)).unwrap()
+    };
+    let addressed = |session: &Value, mut fields: Value| {
+        fields["session"] = session["session"].clone();
+        fields["credential"] = session["credential"].clone();
+        fields
+    };
+    let offerer = approved(&mut app, "agents.sessionCreate", json!({}));
+    let worker = approved(&mut app, "agents.sessionCreate", json!({}));
+    let other = approved(&mut app, "agents.sessionCreate", json!({}));
+    let task = approved(&mut app, "agents.taskOffer", addressed(&offerer, json!({"title":"Draft the agenda"})))["task"].clone();
+    let claim = approved(&mut app, "agents.taskClaim", addressed(&worker, json!({"task":task,"leaseSeconds":5})));
+    let first_lease = claim["leaseUntil"].as_i64().unwrap();
+    let renewed = unasked(&app, "agents.taskRenew", addressed(&worker, json!({"task":task,"leaseSeconds":60})));
+    assert!(renewed["result"]["leaseUntil"].as_i64().unwrap() >= first_lease + 50, "{renewed}");
+    // Past the first lease, the task is still the worker's.
+    let past = std::time::UNIX_EPOCH + Duration::from_secs(u64::try_from(first_lease + 1).unwrap());
+    while std::time::SystemTime::now() < past {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let taken = approved(&mut app, "agents.taskClaim", addressed(&other, json!({"task":task})));
+    assert_eq!((taken["claimed"].as_bool(), &taken["claimer"]), (Some(false), &worker["session"]));
+    // Agents let run no commands: neither a renewal nor a release is stored.
+    app.session.prefs.agents_run = false;
+    for method in ["agents.taskRenew", "agents.taskRelease"] {
+        let refused = unasked(&app, method, addressed(&worker, json!({"task":task})));
+        assert_eq!(refused, json!({"ok":false,"error":super::super::STORE_CHANGES_OFF}));
+    }
+    app.session.prefs.agents_run = true;
+    assert_eq!(unasked(&app, "agents.taskRelease", addressed(&worker, json!({"task":task})))["result"]["state"], "offered");
+    drop(store);
+    std::fs::remove_dir_all(root).unwrap();
+}

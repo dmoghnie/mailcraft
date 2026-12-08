@@ -27,6 +27,9 @@ pub async fn call(db: &PGlite, method: &str, p: &Value) -> Result<Value, &'stati
     }
     let session = id("session")?;
     let token = text("credential")?;
+    if let Some(answer) = super::tasks::call(db, method, p, session, token).await {
+        return answer;
+    }
     match method {
         "agents.scratchRead" => Ok(json!({"value":scratch::read(db,session,token,text("key")?).await.map_err(failed)?})),
         "agents.scratchWrite" => {

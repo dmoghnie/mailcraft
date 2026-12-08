@@ -3087,3 +3087,20 @@ count	occurrences	wystąpieniach
 	Close tab	Zamknij kartę
 	Open in new tab	Otwórz w nowej karcie
 	Browser for this chat	Przeglądarka tego czatu
+	Agent tasks	Zadania agentów
+	Conversation	Konwersacja
+	Claimed by	Podjęte przez
+	This task will be withdrawn, and no one can claim it again.	To zadanie zostanie wycofane i nikt nie będzie mógł go już podjąć.
+	Withdraw	Wycofaj
+	Session number	Numer sesji
+	Reassign	Przydziel ponownie
+	Withdraw…	Wycofaj…
+	Reassign…	Przydziel ponownie…
+	Offered	Zaoferowane
+	Claimed	Podjęte
+	Withdrawn	Wycofane
+	Offer an agent task	Zaoferuj zadanie agenta
+	Claim an agent task	Podejmij zadanie agenta
+	Finish an agent task	Zakończ zadanie agenta
+	Reply on an agent task	Odpowiedz na zadanie agenta
+	Withdraw an agent task	Wycofaj zadanie agenta

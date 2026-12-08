@@ -3073,3 +3073,20 @@ count	occurrences	회
 	Close tab	탭 닫기
 	Open in new tab	새 탭에서 열기
 	Browser for this chat	이 채팅의 브라우저
+	Agent tasks	에이전트 작업
+	Conversation	대화
+	Claimed by	맡은 세션
+	This task will be withdrawn, and no one can claim it again.	이 작업은 철회되며, 이후 아무도 맡을 수 없습니다.
+	Withdraw	철회
+	Session number	세션 번호
+	Reassign	다시 할당
+	Withdraw…	철회…
+	Reassign…	다시 할당…
+	Offered	제안됨
+	Claimed	맡음
+	Withdrawn	철회됨
+	Offer an agent task	에이전트 작업 제안
+	Claim an agent task	에이전트 작업 맡기
+	Finish an agent task	에이전트 작업 완료
+	Reply on an agent task	에이전트 작업에 답장
+	Withdraw an agent task	에이전트 작업 철회

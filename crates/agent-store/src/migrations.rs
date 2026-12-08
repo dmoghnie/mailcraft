@@ -26,14 +26,25 @@ pub(crate) const STEPS: &[Step] = &[
     // Version 2: channels' tables. `schema.sql` creates them; a backup from before them restores
     // with none.
     Step { to: 2, sql: "SELECT 1", changes_data: false, backup: without_channels },
+    // Version 3: the task board's tables, the same way.
+    Step { to: 3, sql: "SELECT 1", changes_data: false, backup: with_task_board },
 ];
 
 /// A backup taken before channels existed, with their tables empty.
-fn without_channels(mut tables: Map<String, Value>) -> Option<Map<String, Value>> {
-    for name in ["agent_channels", "agent_channel_grants"] {
-        tables.entry(name).or_insert_with(|| Value::Array(Vec::new()));
+fn without_channels(tables: Map<String, Value>) -> Option<Map<String, Value>> {
+    Some(with_empty(tables, &["agent_channels", "agent_channel_grants"]))
+}
+
+/// An older backup's tables with the task board's, empty, where it had none.
+fn with_task_board(tables: Map<String, Value>) -> Option<Map<String, Value>> {
+    Some(with_empty(tables, &["agent_tasks", "agent_task_events", "agent_task_replies"]))
+}
+
+fn with_empty(mut tables: Map<String, Value>, names: &[&str]) -> Map<String, Value> {
+    for name in names {
+        tables.entry(*name).or_insert_with(|| Value::Array(Vec::new()));
     }
-    Some(tables)
+    tables
 }
 
 pub(crate) const UPGRADE_FAILED: &str = "agent store upgrade failed";

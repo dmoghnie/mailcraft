@@ -66,6 +66,15 @@ fn the_mcp_server_reads_the_data_folder_without_mailcraft_open() {
             ("publish_agent_channel", json!({"channel":"tasks","requestId":"sample","body":"hello"})),
             ("read_agent_channel", json!({"channel":"tasks","limit":1,"waitMs":10})),
             ("acknowledge_agent_channel", json!({"channel":"tasks","position":1})),
+            ("offer_agent_task", json!({"title":"Summarise"})),
+            ("list_agent_tasks", json!({"limit":1})),
+            ("read_agent_task", json!({"task":1})),
+            ("claim_agent_task", json!({"task":1})),
+            ("renew_agent_task", json!({"task":1})),
+            ("release_agent_task", json!({"task":1})),
+            ("finish_agent_task", json!({"task":1,"outcome":"done"})),
+            ("reply_agent_task", json!({"task":1,"body":"Advice"})),
+            ("withdraw_agent_task", json!({"task":1})),
         ] {
             assert!(tools.contains(&tool), "{tool} missing from tools/list");
             args["session"] = json!(1);

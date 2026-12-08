@@ -1,0 +1,151 @@
+//! UI tests: the agents' task board. An agent's change to it waits for the person, as every
+//! change to the agents' store does, with its credential kept out of what's shown; the person's
+//! own withdraw and reassign in File › Info go to the store with the board's next page.
+
+use super::*;
+use crate::{AgentAnswer, DirectoryRow, DirectoryView, TaskAction, TaskState};
+
+const TOKEN: &str = "00000000-0000-0000-0000-000000000001";
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn every_change_an_agent_asks_of_the_board_waits_for_the_person() {
+    let (mut app, _) = app("agent-task-asks");
+    let offer = json!({"session":1,"credential":TOKEN,"title":"Summarise the thread","body":"The long one","forSession":2});
+    assert!(matches!(app.agent_request("agents.taskOffer", &offer), AgentAnswer::Now(Err(_))), "agents off");
+    app.run("options.agents", json!({"on": true}));
+    app.run("options.agentsRun", json!({"on": true}));
+    let asks = [
+        ("agents.taskOffer", offer.clone()),
+        ("agents.taskClaim", json!({"session":2,"credential":TOKEN,"task":7,"leaseSeconds":60})),
+        ("agents.taskFinish", json!({"session":2,"credential":TOKEN,"task":7,"outcome":"done","result":"Summarised"})),
+        ("agents.taskReply", json!({"session":3,"credential":TOKEN,"task":7,"body":"Try the last week"})),
+        ("agents.taskWithdraw", json!({"session":1,"credential":TOKEN,"task":7})),
+    ];
+    for (method, params) in asks {
+        let AgentAnswer::Asking(ticket) = app.agent_request(method, &params) else { panic!("{method}: expected approval") };
+        let ask = app.ui.agents.asks.iter().find(|ask| ask.ticket == ticket).unwrap();
+        assert!(!ask.shown.contains(TOKEN) && ask.params.get("credential").is_none(), "{method}: the credential is shown");
+        app.agent_decide(ticket, true, false);
+        assert_eq!(app.agent_decisions(), vec![(ticket, Ok(serde_json::Value::Null))], "{method}");
+    }
+    // Keeping or giving back a claim is never asked about: the desktop app sends it to the store
+    // (a renewal waiting for the person could outlast its lease).
+    for method in mailcraft_engine::agents::TASK_HOLDS {
+        let params = json!({"session":2,"credential":TOKEN,"task":7});
+        assert!(matches!(app.agent_request(method, &params), AgentAnswer::Now(Err(_))), "{method}");
+        assert!(!app.agents_asking(), "{method}");
+    }
+    let shown = |app: &mut MailApp, params: &serde_json::Value| {
+        let AgentAnswer::Asking(ticket) = app.agent_request("agents.taskOffer", params) else { panic!("expected approval") };
+        app.ui.agents.asks.iter().find(|ask| ask.ticket == ticket).unwrap().params.clone()
+    };
+    assert_eq!(shown(&mut app, &offer)["title"], "Summarise the thread");
+    // What can't be asked about is refused at once.
+    let mut bad = offer.clone();
+    bad["forConversation"] = json!(3);
+    for (method, params) in [
+        ("agents.taskOffer", bad),
+        ("agents.taskOffer", json!({"session":1,"credential":TOKEN,"title":""})),
+        ("agents.taskOffer", json!({"session":1,"credential":TOKEN,"title":"Mine","forSession":1})),
+        ("agents.taskOffer", json!({"session":1,"credential":"short","title":"Plan"})),
+        ("agents.taskClaim", json!({"session":2,"credential":TOKEN,"task":0})),
+        ("agents.taskClaim", json!({"session":2,"credential":TOKEN,"task":7,"leaseSeconds":1})),
+        ("agents.taskFinish", json!({"session":2,"credential":TOKEN,"task":7,"outcome":"maybe"})),
+        ("agents.taskReply", json!({"session":3,"credential":TOKEN,"task":7,"body":""})),
+    ] {
+        assert!(matches!(app.agent_request(method, &params), AgentAnswer::Now(Err(_))), "{method} {params}");
+    }
+    // A board method can't be slipped in as a command.
+    let AgentAnswer::Now(Err(_)) = app.agent_request("engine.execute", &json!({"command":"agents.taskClaim","params":{}})) else {
+        panic!("ran as a command")
+    };
+}
+
+#[test]
+fn the_board_lists_tasks_by_state_and_the_person_withdraws_or_reassigns_one() {
+    let (mut a, _) = app("agent-task-board");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    ctx.global_style_mut(|style| style.animation_time = 0.0);
+    a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Info));
+    a.take_local_directory_request();
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Agent sessions");
+    frame(&ctx, &mut a, vec![]);
+    let runs = a.take_local_directory_request().unwrap();
+    runs.reply.send(Ok(vec![])).ok().unwrap();
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Agent tasks");
+    let board = a.take_local_directory_request().unwrap();
+    assert_eq!((board.view, board.task), (DirectoryView::Tasks(TaskState::Offered), None));
+    let task = |id, claimer| DirectoryRow::Task {
+        id,
+        title: format!("Fixture task {id}"),
+        offerer: 3,
+        agent: "Planner".into(),
+        for_session: None,
+        for_conversation: Some(5),
+        claimer,
+        result: None,
+    };
+    board.reply.send(Ok(vec![task(9, None)])).ok().unwrap();
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let drawn = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1200.0));
+    assert!(has(&drawn, "#9 Fixture task 9") && has(&drawn, "From #3 Planner → Conversation #5"), "{drawn:?}");
+
+    // Withdrawing asks first, in red; Cancel leaves the task as it was.
+    click_named(&ctx, &mut a, "Withdraw…");
+    frame(&ctx, &mut a, vec![]);
+    assert!(has(&drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1200.0)), "This task will be withdrawn, and no one can claim it again."));
+    click_named(&ctx, &mut a, "Cancel");
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.take_local_directory_request().is_none());
+    click_named(&ctx, &mut a, "Withdraw…");
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Withdraw");
+    let withdrawn = a.take_local_directory_request().unwrap();
+    assert_eq!((withdrawn.view, withdrawn.task), (DirectoryView::Tasks(TaskState::Offered), Some(TaskAction::Withdraw(9))));
+    withdrawn.reply.send(Ok(vec![task(8, None)])).ok().unwrap();
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+
+    // The claimed tasks, and one offered to a session instead.
+    click_named(&ctx, &mut a, "Claimed");
+    let claimed = a.take_local_directory_request().unwrap();
+    assert_eq!((claimed.view, claimed.task), (DirectoryView::Tasks(TaskState::Claimed), None));
+    claimed.reply.send(Ok(vec![task(8, Some(4))])).ok().unwrap();
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert!(has(&drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1200.0)), "Claimed by #4"));
+    click_named(&ctx, &mut a, "Reassign…");
+    frame(&ctx, &mut a, vec![]);
+    a.ui.agents.directory.acting = crate::app::agent_directory::tasks::Acting::Reassigning(8, "6".into());
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Reassign");
+    let reassigned = a.take_local_directory_request().unwrap();
+    assert_eq!(reassigned.task, Some(TaskAction::Reassign { task: 8, session: 6 }));
+    reassigned.reply.send(Err("The task can't be reassigned".into())).ok().unwrap();
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert!(has(&drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1200.0)), "Couldn't be done"));
+    // A finished task offers nothing to do.
+    click_named(&ctx, &mut a, "Done");
+    let done = a.take_local_directory_request().unwrap();
+    let mut finished = task(7, Some(4));
+    if let DirectoryRow::Task { result, .. } = &mut finished {
+        *result = Some("Summarised".into());
+    }
+    done.reply.send(Ok(vec![finished])).ok().unwrap();
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let drawn = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1200.0));
+    assert!(has(&drawn, "Summarised") && !has(&drawn, "Withdraw…") && !has(&drawn, "Reassign…"), "{drawn:?}");
+    assert!(a.agent_may_picture().is_err(), "the board is not pictured for agents");
+}

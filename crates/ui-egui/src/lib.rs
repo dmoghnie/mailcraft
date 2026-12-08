@@ -148,3 +148,4 @@ pub(crate) fn view_title(s: &Session) -> String {
 mod tests;
 
 pub use app::agent_directory::storage::{StorageReply, StorageRequest, StorageWork};
+pub use app::agent_directory::{TaskAction, TaskState};

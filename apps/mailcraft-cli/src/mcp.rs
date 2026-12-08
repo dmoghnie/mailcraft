@@ -14,6 +14,7 @@
 //! change. Logs go to stderr; stdout carries the protocol alone.
 
 mod stdio;
+mod tasks;
 
 use std::path::{Path, PathBuf};
 use std::sync::{
@@ -170,6 +171,8 @@ impl MailTools {
                 | "agents.events"
                 | "agents.scratchRead"
                 | "agents.memorySearch"
+                | "agents.tasks"
+                | "agents.task"
                 | "engine.commands"
                 | "ui.inspect"
                 | "ui.screenshot"
@@ -274,7 +277,7 @@ impl MailTools {
         let text = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
         let cancelled = self.cancelled.clone();
         let Some(w) = self.find_window()? else {
-            if WINDOW_TOOLS.contains(&name) || channel_tool(name).is_some() {
+            if WINDOW_TOOLS.contains(&name) || channel_tool(name).is_some() || tasks::method(name).is_some() {
                 return Err(format!("{name} needs MailCraft's window: open MailCraft and let AI agents in there (File › Options › AI agents)"));
             }
             return self.here(name, args);
@@ -314,7 +317,10 @@ impl MailTools {
             "list_commands" => Self::ask_window(w, &cancelled, "engine.commands", json!({"search": text("search")})),
             "inspect" => Self::ask_window(w, &cancelled, "ui.inspect", json!({})),
             "screenshot" => Self::ask_window(w, &cancelled, "ui.screenshot", json!({})),
-            tool => Self::ask_window(w, &cancelled, "agents.read", json!({"tool": tool, "args": args})),
+            tool => match tasks::method(tool) {
+                Some(method) => Self::ask_window(w, &cancelled, method, args.clone()),
+                None => Self::ask_window(w, &cancelled, "agents.read", json!({"tool": tool, "args": args})),
+            },
         }
     }
 }
@@ -460,6 +466,7 @@ impl Tools for MailTools {
         ));
         if STORE {
             tools.extend(channels::list());
+            tools.extend(tasks::list());
         }
         tools.push(read("screenshot", "Picture of MailCraft", "A picture of MailCraft's window as it is now (PNG).", none));
         tools

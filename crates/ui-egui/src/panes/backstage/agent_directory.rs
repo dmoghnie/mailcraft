@@ -1,6 +1,6 @@
 //! Browse local agent runs, their committed events, and their conversations.
 use super::*;
-use crate::app::agent_directory::{Directory, DirectoryRow, DirectoryView};
+use crate::app::agent_directory::{Directory, DirectoryRow, DirectoryView, TaskState};
 
 pub(super) fn show(s: &Session, d: &mut Directory, ui: &mut Ui) {
     let section = ui.collapsing(tl!("Agent sessions"), |ui| {
@@ -8,7 +8,9 @@ pub(super) fn show(s: &Session, d: &mut Directory, ui: &mut Ui) {
             d.opened = true;
             d.load();
         }
-        if let Some((id, title)) = d.selected.clone() {
+        if let DirectoryView::Tasks(state) = d.view {
+            super::agent_tasks::header(d, state, ui);
+        } else if let Some((id, title)) = d.selected.clone() {
             ui.label(title);
             ui.horizontal_wrapped(|ui| {
                 if ui.button(tl!("Agent sessions")).clicked() {
@@ -25,8 +27,15 @@ pub(super) fn show(s: &Session, d: &mut Directory, ui: &mut Ui) {
             if let DirectoryView::Transcript { conversation, .. } = d.view {
                 ui.label(format!("{} #{conversation}", tl!("Messages in this conversation")));
             }
-        } else if ui.add(widgets::line_edit(&mut d.search).hint_text(tl!("Search")).char_limit(160)).changed() {
-            d.open(DirectoryView::Runs);
+        } else {
+            ui.horizontal(|ui| {
+                if ui.add(widgets::line_edit(&mut d.search).hint_text(tl!("Search")).char_limit(160)).changed() {
+                    d.open(DirectoryView::Runs);
+                }
+                if ui.button(tl!("Agent tasks")).clicked() {
+                    d.open(DirectoryView::Tasks(TaskState::default()));
+                }
+            });
         }
         d.poll();
         if d.loading {
@@ -39,7 +48,18 @@ pub(super) fn show(s: &Session, d: &mut Directory, ui: &mut Ui) {
         }
         let mut next_view = None;
         let when = |at| crate::i18n::date(&mailcraft_engine::model::dates::when_text(at, &s.clock));
-        let shown = &d.rows[..d.rows.len().min(20)];
+        if let DirectoryView::Tasks(state) = d.view {
+            // Taken while drawn, as a row's action changes the directory; a new page replaces them.
+            let rows = std::mem::take(&mut d.rows);
+            for row in &rows[..rows.len().min(20)] {
+                super::agent_tasks::row(d, state, row, ui);
+            }
+            if !d.loading {
+                d.rows = rows;
+            }
+        }
+        // The board's rows are drawn above.
+        let shown = if matches!(d.view, DirectoryView::Tasks(_)) { &[][..] } else { &d.rows[..d.rows.len().min(20)] };
         if matches!(d.view, DirectoryView::Transcript { .. }) {
             // The query takes the newest page; messages within it read as a conversation.
             for row in shown.iter().rev() {
@@ -81,7 +101,7 @@ pub(super) fn show(s: &Session, d: &mut Directory, ui: &mut Ui) {
                             next_view = Some(DirectoryView::Transcript { session, conversation: *id });
                         }
                     }
-                    DirectoryRow::Message { .. } => {}
+                    DirectoryRow::Message { .. } | DirectoryRow::Task { .. } => {}
                 });
             }
         }

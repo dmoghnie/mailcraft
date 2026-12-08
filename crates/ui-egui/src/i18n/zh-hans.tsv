@@ -3079,3 +3079,20 @@ count	occurrences	次
 	Close tab	关闭标签页
 	Open in new tab	在新标签页中打开
 	Browser for this chat	此聊天的浏览器
+	Agent tasks	智能体任务
+	Conversation	对话
+	Claimed by	认领者
+	This task will be withdrawn, and no one can claim it again.	此任务将被撤回，之后没有人能再认领它。
+	Withdraw	撤回
+	Session number	会话编号
+	Reassign	重新分配
+	Withdraw…	撤回…
+	Reassign…	重新分配…
+	Offered	已提供
+	Claimed	已认领
+	Withdrawn	已撤回
+	Offer an agent task	提供智能体任务
+	Claim an agent task	认领智能体任务
+	Finish an agent task	完成智能体任务
+	Reply on an agent task	回复智能体任务
+	Withdraw an agent task	撤回智能体任务

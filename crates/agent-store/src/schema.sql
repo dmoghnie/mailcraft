@@ -113,3 +113,50 @@ CREATE TABLE IF NOT EXISTS agent_channel_grants (
 ALTER TABLE agent_messages ADD COLUMN IF NOT EXISTS channel_position bigint CHECK (channel_position >= 1);
 CREATE UNIQUE INDEX IF NOT EXISTS agent_messages_by_channel_position
     ON agent_messages (conversation, channel_position) WHERE channel_position IS NOT NULL;
+
+-- The task board. A session offers a task; another claims it, holding a lease it renews, and
+-- finishes it. A lapsed lease frees the task. Claiming grants nothing beyond the task itself.
+CREATE TABLE IF NOT EXISTS agent_tasks (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    offerer bigint NOT NULL REFERENCES agent_sessions(id),
+    title text NOT NULL CHECK (length(title) BETWEEN 1 AND 200),
+    body text NOT NULL CHECK (octet_length(body) <= 16384),
+    -- Who it is for: one session, the active members of a conversation, or (both null) any session.
+    for_session bigint REFERENCES agent_sessions(id),
+    for_conversation bigint REFERENCES agent_conversations(id),
+    -- The conversation it came from, a link only: it gives no one access to that conversation.
+    origin bigint REFERENCES agent_conversations(id),
+    parent bigint REFERENCES agent_tasks(id),
+    depth integer NOT NULL DEFAULT 0 CHECK (depth >= 0),
+    state text NOT NULL DEFAULT 'offered' CHECK (state IN ('offered','claimed','done','failed','withdrawn')),
+    claimer bigint REFERENCES agent_sessions(id),
+    lease_until timestamptz,
+    result text CHECK (octet_length(result) <= 16384),
+    offered_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (for_session IS NULL OR for_conversation IS NULL),
+    CHECK (state <> 'claimed' OR (claimer IS NOT NULL AND lease_until IS NOT NULL)),
+    CHECK (state = 'claimed' OR lease_until IS NULL),
+    CHECK (state <> 'offered' OR claimer IS NULL)
+);
+CREATE INDEX IF NOT EXISTS agent_tasks_by_offerer ON agent_tasks (offerer, state);
+CREATE INDEX IF NOT EXISTS agent_tasks_claimed ON agent_tasks (lease_until) WHERE state = 'claimed';
+
+-- Each task's history. A null session is the person, acting in the window.
+CREATE TABLE IF NOT EXISTS agent_task_events (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    task bigint NOT NULL REFERENCES agent_tasks(id) ON DELETE CASCADE,
+    kind text NOT NULL CHECK (kind IN ('offered','claimed','released','lapsed','done','failed','withdrawn','reassigned')),
+    session_id bigint REFERENCES agent_sessions(id),
+    created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS agent_task_events_by_task ON agent_task_events (task, id);
+
+-- Advice asked and given on a task, with its author.
+CREATE TABLE IF NOT EXISTS agent_task_replies (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    task bigint NOT NULL REFERENCES agent_tasks(id) ON DELETE CASCADE,
+    author bigint NOT NULL REFERENCES agent_sessions(id),
+    body text NOT NULL CHECK (octet_length(body) BETWEEN 1 AND 16384),
+    created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS agent_task_replies_by_task ON agent_task_replies (task, id);

@@ -352,3 +352,11 @@ fn the_rail_scrolls_in_a_short_window() {
     let about = named(&ctx, &mut a, size).into_iter().find(|n| n.name() == Some("About")).and_then(|n| n.rect);
     assert!(about.is_some_and(|r| r.bottom() <= size.y && r.left() < 100.0), "About in reach: {about:?}");
 }
+
+#[test]
+fn addresses_read_as_written() {
+    assert_eq!(readable_url("https://p.example:8443/zoe%40posteo.example/"), "https://p.example:8443/zoe@posteo.example/");
+    assert_eq!(readable_url("https://p.example/caf%C3%A9/"), "https://p.example/café/");
+    assert_eq!(readable_url("https://p.example/%FF%"), "https://p.example/%FF%", "not UTF-8 once decoded");
+    assert_eq!(readable_url("%4"), "%4");
+}

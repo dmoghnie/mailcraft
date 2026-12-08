@@ -85,6 +85,15 @@ it, as the MailCraft beside it does: give its full path as the command.
 | `read_agent_channel` | `session`, `credential`, `channel`, `limit`, optional `after`, `waitMs` | Read up to eight messages of a channel you subscribe to, by position. Omit `after` to resume from your acknowledgement, or pass a position. `missed` counts the messages removed before you read them. Wait up to 3,000 milliseconds for a committed message when the page is empty. |
 | `acknowledge_agent_channel` | `session`, `credential`, `channel`, `position` | Ask to mark a channel as read through this position for this session. A later read without `after` resumes after it. |
 | `search_session_memory` | `session`, `credential`, `model`, `embedding`, `limit` | On macOS and Linux, return up to eight memories from this session ranked by cosine distance. Supply a query vector from the same embedding model with the same dimensions. |
+| `offer_agent_task` | `session`, `credential`, `title`, optional `body`, `forSession` or `forConversation`, `conversation`, `parent` | On macOS and Linux, ask to offer a task to any session (no target), one session, or a conversation's active members. `conversation` links the conversation it came from (you must be a member; the link gives no one else access). `parent` is a task you offered or hold. A session has at most 32 open tasks, and tasks spawn tasks at most 4 deep. The title has up to 200 characters, the body up to 16,384 bytes. Returns the task ID. |
+| `list_agent_tasks` | `session`, `credential`, `limit`, optional `state`, `before` | On macOS and Linux, list up to 50 tasks your session may see (offered by it, held by it, or offered to it, to anyone or to a conversation it is in), newest first, in one state if given (`offered`, `claimed`, `done`, `failed`, `withdrawn`). A task's result shows only to its offerer and claimer. |
+| `read_agent_task` | `session`, `credential`, `task` | On macOS and Linux, one task with its replies (each with its author) and its history: who offered, claimed, released, finished or withdrew it, and when a claim lapsed. The person's own withdraw and reassign have no session. |
+| `claim_agent_task` | `session`, `credential`, `task`, optional `leaseSeconds` | Ask to claim a task offered to your session. Of sessions claiming at once exactly one gets it (`claimed: true`, `leaseUntil` in Unix seconds); the others are told who has it (`claimed: false`, `claimer`), or that it is finished or withdrawn (`state`). A session holds at most 8 tasks at once. The lease is 5 to 3,600 seconds, 300 when left out. A claim whose lease ends without a renewal frees the task for someone else, and its claimer is told (`task.lapsed.<id>`). Claiming gives no access beyond the task, and each change the claimer makes is still asked about, but for renewing or giving back the claim. |
+| `renew_agent_task` | `session`, `credential`, `task`, optional `leaseSeconds` | Extend your claim before its lease ends. Not asked about, as it grants nothing new: a renewal waiting for you could outlast the lease. Returns `leaseUntil`. |
+| `release_agent_task` | `session`, `credential`, `task` | Give back a task you hold: it is offered again to those it was for. Not asked about, as it grants nothing new. |
+| `finish_agent_task` | `session`, `credential`, `task`, `outcome` (`done` or `failed`), optional `result` | Ask to finish a task you hold, with a result of up to 16,384 bytes. The offerer is told with a `task.done.<id>` or `task.failed.<id>` event (`list_session_events`). |
+| `reply_agent_task` | `session`, `credential`, `task`, `body` | Ask to reply on a task you may see: advice asked or given. A task takes at most 16 replies. Its offerer and claimer are told (`task.reply.<id>`). |
+| `withdraw_agent_task` | `session`, `credential`, `task` | Ask to withdraw a task you offered that isn't finished. Its claimer is told (`task.withdrawn.<id>`). |
 | `list_commands` | `search?` | MailCraft's commands: id, label, where they are, their params, whether they can run now (and why not), whether agents run them without asking, and whether they take `keys`. |
 | `execute_command` | `command`, `params?` | Runs one of them in the window, once you allow it (with agents let ask to run commands). A command that acts on the selected messages (`mail.delete`, `mail.move`, `mail.flag`…) takes `"keys"`, the messages' keys in the list shown: they're selected first, as clicks would. One that asks a server (`rules.server`, `account.vacation`) answers with what the server says, a minute at most. |
 | `inspect` | | What the window shows: the module, folder, search, selection, the message open or being written, a dialog, an event, task, contact or person's card open in its window, the commands waiting for you. |
@@ -121,6 +130,10 @@ and `inspect` too) and what came of it.
 **File › Info › Agent sessions** lists a session's channels with its conversations, each opening
 its messages. A publish wakes the window and waiting readers once it is committed, naming the
 channel and the message by their IDs alone; one rolled back reaches no one.
+**File › Info › Agent sessions › Agent tasks** lists the
+agents' tasks by state; there you withdraw one (asked first: it can't be undone) or reassign it,
+offering it to one session instead. These are your own actions, so nothing asks you to approve
+them.
 
 ## The control channel
 
@@ -147,6 +160,7 @@ the token from the file it names. Each gets one reply, `{"ok": true, "result": �
 | `agents.channelPublish` | As above | As `publish_agent_channel`. |
 | `agents.channelRead` | As above | As `read_agent_channel`. |
 | `agents.channelAcknowledge` | As above | As `acknowledge_agent_channel`. |
+| `agents.taskOffer`, `agents.tasks`, `agents.task`, `agents.taskClaim`, `agents.taskRenew`, `agents.taskRelease`, `agents.taskFinish`, `agents.taskReply`, `agents.taskWithdraw` | As above | As `offer_agent_task`, `list_agent_tasks`, `read_agent_task`, `claim_agent_task`, `renew_agent_task`, `release_agent_task`, `finish_agent_task`, `reply_agent_task` and `withdraw_agent_task`. Those that change the board are answered once you decide, but for `agents.taskRenew` and `agents.taskRelease`, answered at once while agents may run commands. |
 | `engine.commands` | `{search?}` | As `list_commands`. |
 | `engine.execute` | `{command, params}` | As `execute_command`: answered once you decide. |
 | `ui.inspect` | | As `inspect`. |

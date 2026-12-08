@@ -35,7 +35,8 @@ fn a_backup_from_before_backups_recorded_a_version_still_restores() {
         let (s, token) = external::create_named(&db, "worker", "first").await.unwrap();
         scratch::write(&db, s, &token, "note", Some("at backup")).await.unwrap();
         let mut saved: serde_json::Value = serde_json::from_slice(&backup::save(&db).await.unwrap()).unwrap();
-        assert!(saved["schema"].as_i64().is_some_and(|version| version >= 1));
+        let version = db.query("SELECT version FROM agent_store_version", &[]).await.unwrap()[0].get::<i32>(0).unwrap();
+        assert_eq!(saved["schema"], version);
         // The first format named no version: its tables are at version 1.
         saved.as_object_mut().unwrap().remove("schema");
         saved["format"] = serde_json::json!("mailcraft-agent-store-v1");
