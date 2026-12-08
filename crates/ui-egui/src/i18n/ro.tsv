@@ -3024,6 +3024,9 @@ count	occurrences	apariții
 	May propose changes	Poate propune modificări
 	Read only	Doar citire
 	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	Spațiul de stocare al agenților nu a putut fi deschis. Verificați spațiul liber și permisiunile dosarelor, apoi reporniți MailCraft.
+	Agent storage is off: it was saved by a newer version of MailCraft. Update MailCraft to use it. Nothing in it was changed.	Spațiul de stocare al agenților este dezactivat: a fost salvat de o versiune mai nouă a MailCraft. Actualizați MailCraft pentru a-l folosi. Nu s-a modificat nimic în el.
+	Agent storage is off: it was made on a computer with a different kind of processor and can't be opened here.	Spațiul de stocare al agenților este dezactivat: a fost creat pe un computer cu un alt tip de procesor și nu poate fi deschis aici.
+	Agent storage is off: it couldn't be updated for this version of MailCraft, so it was left as it was.	Spațiul de stocare al agenților este dezactivat: nu a putut fi actualizat pentru această versiune a MailCraft, așa că a fost lăsat neschimbat.
 	Edit subject	Editează subiectul
 	Remind me of attachments I mention	Amintește-mi de atașamentele pe care le menționez
 	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	Un mesaj care spune că are ceva atașat, cum ar fi „vezi atașat”, întreabă înainte de a fi trimis fără nimic atașat.

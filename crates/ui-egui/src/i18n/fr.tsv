@@ -3022,6 +3022,9 @@ count	occurrences	occurrences
 	May propose changes	Peut proposer des modifications
 	Read only	Lecture seule
 	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	Impossible d’ouvrir le stockage des agents. Vérifiez l’espace libre et les autorisations des dossiers, puis redémarrez MailCraft.
+	Agent storage is off: it was saved by a newer version of MailCraft. Update MailCraft to use it. Nothing in it was changed.	Le stockage des agents est désactivé : il a été enregistré par une version plus récente de MailCraft. Mettez MailCraft à jour pour l’utiliser. Rien n’y a été modifié.
+	Agent storage is off: it was made on a computer with a different kind of processor and can't be opened here.	Le stockage des agents est désactivé : il a été créé sur un ordinateur doté d’un autre type de processeur et ne peut pas être ouvert ici.
+	Agent storage is off: it couldn't be updated for this version of MailCraft, so it was left as it was.	Le stockage des agents est désactivé : il n’a pas pu être mis à jour pour cette version de MailCraft et a donc été laissé tel quel.
 	Edit subject	Modifier l’objet
 	Remind me of attachments I mention	Me rappeler les pièces jointes que je mentionne
 	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	Un message qui annonce une pièce jointe, comme « voir ci-joint », demande avant de partir sans rien de joint.

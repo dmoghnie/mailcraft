@@ -3,6 +3,11 @@ use serde_json::{Map, Value};
 
 pub(super) const MAX_BYTES: usize = 64 * 1024 * 1024;
 
+/// The envelope written now. It records the schema version its tables were taken at.
+pub(super) const FORMAT: &str = "mailcraft-agent-store-v2";
+/// The first envelope, written before backups recorded a version: its tables are at version 1.
+const FIRST_FORMAT: &str = "mailcraft-agent-store-v1";
+
 // Parent rows precede their children. Each tuple says whether the table has an identity named id.
 pub(super) const TABLES: &[(&str, bool)] = &[
     ("agent_sessions", true),
@@ -15,28 +20,34 @@ pub(super) const TABLES: &[(&str, bool)] = &[
     ("agent_scratch", false),
 ];
 
-pub(super) fn decode(bytes: &[u8]) -> Option<(Map<String, Value>, String)> {
+/// The schema version, the tables as written and their checksum. The tables may be at an older
+/// version than this build's; `complete` checks them once they have been brought forward.
+pub(super) fn decode(bytes: &[u8]) -> Option<(i32, Map<String, Value>, String)> {
     if bytes.len() > MAX_BYTES {
         return None;
     }
     let mut archive: Value = serde_json::from_slice(bytes).ok()?;
-    if archive.get("format")?.as_str()? != "mailcraft-agent-store-v1" {
-        return None;
-    }
+    let schema = match archive.get("format")?.as_str()? {
+        FIRST_FORMAT if archive.get("schema").is_none() => 1,
+        FORMAT => i32::try_from(archive.get("schema")?.as_i64()?).ok().filter(|version| *version >= 1)?,
+        _ => return None,
+    };
     let sha256 = archive.get("sha256")?.as_str()?;
     if sha256.len() != 64 || !sha256.bytes().all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase()) {
         return None;
     }
     let sha256 = sha256.to_owned();
     let Value::Object(tables) = archive.get_mut("tables")?.take() else { return None };
-    if tables.len() != TABLES.len() {
+    if !tables.values().all(|rows| rows.as_array().is_some_and(|rows| rows.iter().all(Value::is_object))) {
         return None;
     }
-    for &(name, _) in TABLES {
-        let rows = tables.get(name)?.as_array()?;
-        if !rows.iter().all(Value::is_object) || name == "agent_scratch_limits" && rows.len() != 1 {
-            return None;
-        }
-    }
-    Some((tables, sha256))
+    Some((schema, tables, sha256))
+}
+
+/// Whether the tables are exactly this build's, with the one row of limits.
+pub(super) fn complete(tables: &Map<String, Value>) -> bool {
+    tables.len() == TABLES.len()
+        && TABLES
+            .iter()
+            .all(|&(name, _)| tables.get(name).and_then(Value::as_array).is_some_and(|rows| name != "agent_scratch_limits" || rows.len() == 1))
 }

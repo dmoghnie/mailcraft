@@ -3018,6 +3018,9 @@ count	occurrences	回
 	May propose changes	変更の提案が可能
 	Read only	読み取り専用
 	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	エージェントのストレージを開けませんでした。空き容量とフォルダーのアクセス権を確認してから、MailCraft を再起動してください。
+	Agent storage is off: it was saved by a newer version of MailCraft. Update MailCraft to use it. Nothing in it was changed.	エージェントのストレージはオフです。新しいバージョンの MailCraft で保存されています。使用するには MailCraft を更新してください。中身は何も変更されていません。
+	Agent storage is off: it was made on a computer with a different kind of processor and can't be opened here.	エージェントのストレージはオフです。種類の異なるプロセッサーを搭載したコンピューターで作成されたため、ここでは開けません。
+	Agent storage is off: it couldn't be updated for this version of MailCraft, so it was left as it was.	エージェントのストレージはオフです。このバージョンの MailCraft 用に更新できなかったため、元のままにしてあります。
 	Edit subject	件名を編集
 	Remind me of attachments I mention	本文で触れた添付ファイルを確認する
 	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	「添付をご覧ください」のように添付に触れたメッセージに何も添付されていないときは、送信前に確認します。

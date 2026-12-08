@@ -26,3 +26,25 @@ fn a_failed_restore_rolls_back_and_a_valid_backup_keeps_committed_data() {
         db.close().await.unwrap();
     });
 }
+
+#[test]
+fn a_backup_from_before_backups_recorded_a_version_still_restores() {
+    pollster::block_on(async {
+        let dir = tempfile::tempdir().unwrap();
+        let db = open(dir.path()).await.unwrap();
+        let (s, token) = external::create_named(&db, "worker", "first").await.unwrap();
+        scratch::write(&db, s, &token, "note", Some("at backup")).await.unwrap();
+        let mut saved: serde_json::Value = serde_json::from_slice(&backup::save(&db).await.unwrap()).unwrap();
+        assert_eq!(saved["schema"], 1);
+        // The first format named no version: its tables are at version 1.
+        saved.as_object_mut().unwrap().remove("schema");
+        saved["format"] = serde_json::json!("mailcraft-agent-store-v1");
+        scratch::write(&db, s, &token, "note", Some("after backup")).await.unwrap();
+        backup::restore(&db, &serde_json::to_vec(&saved).unwrap()).await.unwrap();
+        assert_eq!(scratch::read(&db, s, &token, "note").await.unwrap().as_deref(), Some("at backup"));
+        // A version-less envelope that claims the new format is refused.
+        saved["format"] = serde_json::json!("mailcraft-agent-store-v2");
+        assert!(backup::restore(&db, &serde_json::to_vec(&saved).unwrap()).await.is_err());
+        db.close().await.unwrap();
+    });
+}

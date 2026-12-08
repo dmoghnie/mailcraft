@@ -9,3 +9,5 @@
 "agent_messages"
 "agent_scratch_limits"
 "agent_scratch"
+"mailcraft-agent-store-v2"
+"schema"

@@ -3036,6 +3036,9 @@ count	occurrences	opakovaní
 	May propose changes	Môže navrhovať zmeny
 	Read only	Iba na čítanie
 	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	Úložisko agentov sa nepodarilo otvoriť. Skontrolujte voľné miesto a oprávnenia priečinkov a potom reštartujte MailCraft.
+	Agent storage is off: it was saved by a newer version of MailCraft. Update MailCraft to use it. Nothing in it was changed.	Úložisko agentov je vypnuté: uložila ho novšia verzia aplikácie MailCraft. Ak ho chcete používať, aktualizujte MailCraft. Nič sa v ňom nezmenilo.
+	Agent storage is off: it was made on a computer with a different kind of processor and can't be opened here.	Úložisko agentov je vypnuté: bolo vytvorené v počítači s iným typom procesora a nedá sa tu otvoriť.
+	Agent storage is off: it couldn't be updated for this version of MailCraft, so it was left as it was.	Úložisko agentov je vypnuté: nepodarilo sa ho aktualizovať pre túto verziu aplikácie MailCraft, preto zostalo bez zmeny.
 	Edit subject	Upraviť predmet
 	Remind me of attachments I mention	Pripomínať prílohy, ktoré spomeniem
 	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	Správa, ktorá spomína prílohu, napríklad „pozri prílohu“, sa pred odoslaním opýta, ak nie je nič priložené.

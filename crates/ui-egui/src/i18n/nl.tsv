@@ -3017,6 +3017,9 @@ count	occurrences	keer
 	May propose changes	Mag wijzigingen voorstellen
 	Read only	Alleen-lezen
 	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	De agentopslag kan niet worden geopend. Controleer de vrije ruimte en de mapmachtigingen en start MailCraft opnieuw.
+	Agent storage is off: it was saved by a newer version of MailCraft. Update MailCraft to use it. Nothing in it was changed.	De agentopslag is uitgeschakeld: deze is opgeslagen door een nieuwere versie van MailCraft. Werk MailCraft bij om de opslag te gebruiken. Er is niets in gewijzigd.
+	Agent storage is off: it was made on a computer with a different kind of processor and can't be opened here.	De agentopslag is uitgeschakeld: deze is gemaakt op een computer met een ander soort processor en kan hier niet worden geopend.
+	Agent storage is off: it couldn't be updated for this version of MailCraft, so it was left as it was.	De agentopslag is uitgeschakeld: deze kon niet worden bijgewerkt voor deze versie van MailCraft en is daarom ongewijzigd gelaten.
 	Edit subject	Onderwerp bewerken
 	Remind me of attachments I mention	Herinner me aan bijlagen die ik noem
 	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	Een bericht dat iets bijgevoegds noemt, zoals “zie bijlage”, vraagt het eerst als er niets is bijgevoegd.

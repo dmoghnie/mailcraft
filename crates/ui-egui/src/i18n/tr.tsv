@@ -3022,6 +3022,9 @@ count	occurrences	kez
 	May propose changes	Değişiklik önerebilir
 	Read only	Salt okunur
 	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	Aracı depolama alanı açılamadı. Boş alanı ve klasör izinlerini kontrol edip MailCraft’ı yeniden başlatın.
+	Agent storage is off: it was saved by a newer version of MailCraft. Update MailCraft to use it. Nothing in it was changed.	Aracı depolama alanı kapalı: MailCraft’ın daha yeni bir sürümü tarafından kaydedildi. Kullanmak için MailCraft’ı güncelleyin. İçinde hiçbir şey değiştirilmedi.
+	Agent storage is off: it was made on a computer with a different kind of processor and can't be opened here.	Aracı depolama alanı kapalı: farklı türde işlemcisi olan bir bilgisayarda oluşturuldu ve burada açılamıyor.
+	Agent storage is off: it couldn't be updated for this version of MailCraft, so it was left as it was.	Aracı depolama alanı kapalı: MailCraft’ın bu sürümü için güncellenemedi, bu yüzden olduğu gibi bırakıldı.
 	Edit subject	Konuyu düzenle
 	Remind me of attachments I mention	Bahsettiğim ekleri hatırlat
 	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	“Ekte bulabilirsiniz” gibi bir ekten söz eden ileti, hiçbir şey eklenmemişse gönderilmeden önce sorar.

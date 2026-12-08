@@ -3035,6 +3035,9 @@ count	occurrences	повторений
 	May propose changes	Может предлагать изменения
 	Read only	Только чтение
 	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	Не удалось открыть хранилище агентов. Проверьте свободное место и права доступа к папкам, затем перезапустите MailCraft.
+	Agent storage is off: it was saved by a newer version of MailCraft. Update MailCraft to use it. Nothing in it was changed.	Хранилище агентов отключено: оно сохранено более новой версией MailCraft. Обновите MailCraft, чтобы использовать его. В нём ничего не изменено.
+	Agent storage is off: it was made on a computer with a different kind of processor and can't be opened here.	Хранилище агентов отключено: оно создано на компьютере с процессором другого типа и не может быть открыто здесь.
+	Agent storage is off: it couldn't be updated for this version of MailCraft, so it was left as it was.	Хранилище агентов отключено: его не удалось обновить для этой версии MailCraft, поэтому оно оставлено без изменений.
 	Edit subject	Изменить тему
 	Remind me of attachments I mention	Напоминать о вложениях, которые я упоминаю
 	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	Сообщение, в котором упомянуто вложение, например «см. вложение», спрашивает перед отправкой, если ничего не вложено.

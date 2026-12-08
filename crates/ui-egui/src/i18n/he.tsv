@@ -3017,6 +3017,9 @@ count	occurrences	פעמים
 	May propose changes	יכול להציע שינויים
 	Read only	קריאה בלבד
 	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	לא ניתן לפתוח את אחסון הסוכנים. יש לבדוק את המקום הפנוי ואת הרשאות התיקיות, ואז להפעיל מחדש את MailCraft.
+	Agent storage is off: it was saved by a newer version of MailCraft. Update MailCraft to use it. Nothing in it was changed.	אחסון הסוכנים כבוי: הוא נשמר על ידי גרסה חדשה יותר של MailCraft. יש לעדכן את MailCraft כדי להשתמש בו. דבר בו לא שונה.
+	Agent storage is off: it was made on a computer with a different kind of processor and can't be opened here.	אחסון הסוכנים כבוי: הוא נוצר במחשב עם סוג מעבד אחר ולא ניתן לפתוח אותו כאן.
+	Agent storage is off: it couldn't be updated for this version of MailCraft, so it was left as it was.	אחסון הסוכנים כבוי: לא ניתן היה לעדכן אותו לגרסה זו של MailCraft, ולכן הוא נשאר כפי שהיה.
 	Edit subject	עריכת הנושא
 	Remind me of attachments I mention	הזכר לי קבצים מצורפים שאני מזכיר
 	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	הודעה שאומרת שמשהו מצורף, כמו „ראה קובץ מצורף”, שואלת לפני שהיא נשלחת בלי שום דבר מצורף.

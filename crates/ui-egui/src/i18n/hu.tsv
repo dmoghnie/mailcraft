@@ -3022,6 +3022,9 @@ count	occurrences	előfordulás
 	May propose changes	Módosításokat javasolhat
 	Read only	Csak olvasás
 	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	Az ügynökök tárhelye nem nyitható meg. Ellenőrizze a szabad helyet és a mappák jogosultságait, majd indítsa újra a MailCraftot.
+	Agent storage is off: it was saved by a newer version of MailCraft. Update MailCraft to use it. Nothing in it was changed.	Az ügynökök tárhelye ki van kapcsolva: a MailCraft egy újabb verziója mentette. Frissítse a MailCraftot a használatához. Semmi sem módosult benne.
+	Agent storage is off: it was made on a computer with a different kind of processor and can't be opened here.	Az ügynökök tárhelye ki van kapcsolva: egy másfajta processzorral rendelkező számítógépen hozták létre, és itt nem nyitható meg.
+	Agent storage is off: it couldn't be updated for this version of MailCraft, so it was left as it was.	Az ügynökök tárhelye ki van kapcsolva: nem sikerült frissíteni a MailCraft ezen verziójához, ezért változatlanul maradt.
 	Edit subject	Tárgy szerkesztése
 	Remind me of attachments I mention	Emlékeztessen az említett mellékletekre
 	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	Az az üzenet, amely mellékletet említ, például „lásd a mellékletben”, küldés előtt rákérdez, ha nincs semmi csatolva.

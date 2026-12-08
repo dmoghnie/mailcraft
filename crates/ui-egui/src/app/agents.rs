@@ -41,6 +41,17 @@ pub struct AgentAsk {
     claim: std::sync::Arc<dyn Fn() -> bool + Send + Sync>,
 }
 
+/// Why the agents' store refused to open, when it can say.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AgentStoreRefusal {
+    /// A newer MailCraft saved it.
+    Newer,
+    /// It was made on a computer with another kind of processor.
+    OtherMachine,
+    /// It couldn't be moved to this version's layout and was left as it was.
+    UpgradeFailed,
+}
+
 /// What an agent asked, and what came of it.
 #[derive(Clone, Debug)]
 pub struct AgentLogLine {
@@ -489,8 +500,21 @@ impl MailApp {
         }
     }
 
-    pub fn agent_store_unavailable(&mut self) {
-        self.session.notice(tl!("Agent storage could not open. Check free space and folder permissions, then restart MailCraft.").to_owned(), true);
+    /// Say the agents' store didn't open, and why when the reason is known. The mail goes on.
+    pub fn agent_store_unavailable(&mut self, refusal: Option<AgentStoreRefusal>) {
+        let text = match refusal {
+            None => tl!("Agent storage could not open. Check free space and folder permissions, then restart MailCraft."),
+            Some(AgentStoreRefusal::Newer) => {
+                tl!("Agent storage is off: it was saved by a newer version of MailCraft. Update MailCraft to use it. Nothing in it was changed.")
+            }
+            Some(AgentStoreRefusal::OtherMachine) => {
+                tl!("Agent storage is off: it was made on a computer with a different kind of processor and can't be opened here.")
+            }
+            Some(AgentStoreRefusal::UpgradeFailed) => {
+                tl!("Agent storage is off: it couldn't be updated for this version of MailCraft, so it was left as it was.")
+            }
+        };
+        self.session.notice(text.to_owned(), true);
     }
 
     /// Record a committed store event in the agent activity list.

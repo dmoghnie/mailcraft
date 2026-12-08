@@ -89,6 +89,7 @@ on GitHub.
 
 ### Changed
 
+- When agent storage can't open because a newer MailCraft saved it, it was made on a computer with another kind of processor, or it couldn't be updated, MailCraft says which instead of a general message. An update to agent storage that fails leaves it as it was, and one that changes stored data saves a backup first.
 - A long conversation's list, over the message in the reading pane, folds its middle: the first message and the last three show, with the one open and any unread, and **7 more** where the others are lists them all (**Show fewer** folds them again). Twenty replies filled the pane, with the message far below them (#412).
 
 - In the message list, **Left** collapses the group the message is in and **Right** expands it again (the other way round in Arabic and Hebrew), and **Up** and **Down** stop on a collapsed group's heading, as Outlook's do, where they went past it.

@@ -3027,6 +3027,9 @@ count	occurrences	次
 	May propose changes	可以建议更改
 	Read only	只读
 	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	无法打开智能体存储。请检查可用空间和文件夹权限，然后重新启动 MailCraft。
+	Agent storage is off: it was saved by a newer version of MailCraft. Update MailCraft to use it. Nothing in it was changed.	智能体存储已关闭：它由更新版本的 MailCraft 保存。请更新 MailCraft 后再使用。其中的内容未做任何更改。
+	Agent storage is off: it was made on a computer with a different kind of processor and can't be opened here.	智能体存储已关闭：它是在使用不同类型处理器的计算机上创建的，无法在此打开。
+	Agent storage is off: it couldn't be updated for this version of MailCraft, so it was left as it was.	智能体存储已关闭：无法为此版本的 MailCraft 更新它，因此保持原样。
 	Edit subject	编辑主题
 	Remind me of attachments I mention	提醒我提到的附件
 	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	邮件中提到附件（例如“请见附件”）但没有添加任何附件时，发送前会先询问。

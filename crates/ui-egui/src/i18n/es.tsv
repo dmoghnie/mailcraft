@@ -3022,6 +3022,9 @@ count	occurrences	repeticiones
 	May propose changes	Puede proponer cambios
 	Read only	Solo lectura
 	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	No se pudo abrir el almacenamiento de los agentes. Compruebe el espacio libre y los permisos de las carpetas y reinicie MailCraft.
+	Agent storage is off: it was saved by a newer version of MailCraft. Update MailCraft to use it. Nothing in it was changed.	El almacenamiento de los agentes está desactivado: lo guardó una versión más reciente de MailCraft. Actualice MailCraft para usarlo. No se ha cambiado nada en él.
+	Agent storage is off: it was made on a computer with a different kind of processor and can't be opened here.	El almacenamiento de los agentes está desactivado: se creó en un equipo con otro tipo de procesador y no se puede abrir aquí.
+	Agent storage is off: it couldn't be updated for this version of MailCraft, so it was left as it was.	El almacenamiento de los agentes está desactivado: no se pudo actualizar para esta versión de MailCraft, así que se dejó como estaba.
 	Edit subject	Editar asunto
 	Remind me of attachments I mention	Recordarme los adjuntos que menciono
 	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	Un mensaje que dice llevar algo adjunto, como «te envío adjunto», pregunta antes de enviarse sin nada adjunto.

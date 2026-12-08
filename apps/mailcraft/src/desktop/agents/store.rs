@@ -27,7 +27,7 @@ use std::time::{Duration, Instant};
 enum Notice {
     Event(i64),
     Message(i64),
-    Unavailable,
+    Unavailable(Option<mailcraft_ui_egui::AgentStoreRefusal>),
 }
 enum Work {
     External(ControlRequest),
@@ -44,6 +44,8 @@ struct Bridge {
     stop: Arc<AtomicBool>,
     socket: Arc<Mutex<Option<Channel>>>,
     client: Option<Client>,
+    /// The store's failure to open was already told; each later request retries quietly.
+    told_unavailable: bool,
     notices: SyncSender<Notice>,
     ctx: egui::Context,
 }
@@ -85,11 +87,19 @@ impl Bridge {
                 return Err("Agent request cancelled".into());
             }
             // Complete startup separately so a cancellation during initdb cannot execute a queued edit.
-            conn.call("local.ready", &Value::Null).map_err(|_| {
-                let _ = self.notices.try_send(Notice::Unavailable);
+            conn.call("local.ready", &Value::Null).map_err(|error| {
+                let refusal = error.get_ref().and_then(|e| e.downcast_ref::<mailcraft_agent_store::Refusal>()).map(|refusal| match refusal {
+                    mailcraft_agent_store::Refusal::Newer => mailcraft_ui_egui::AgentStoreRefusal::Newer,
+                    mailcraft_agent_store::Refusal::OtherMachine => mailcraft_ui_egui::AgentStoreRefusal::OtherMachine,
+                    mailcraft_agent_store::Refusal::UpgradeFailed => mailcraft_ui_egui::AgentStoreRefusal::UpgradeFailed,
+                });
+                if !std::mem::replace(&mut self.told_unavailable, true) {
+                    let _ = self.notices.try_send(Notice::Unavailable(refusal));
+                }
                 self.ctx.request_repaint();
                 STORE_UNAVAILABLE
             })?;
+            self.told_unavailable = false;
             self.client = Some(conn);
         }
         if self.stop.load(Ordering::Acquire) {
@@ -130,7 +140,7 @@ impl Bridge {
             Err(_) => {
                 // A failed write might already have committed. Open a new connection on the next request.
                 self.client.take();
-                let _ = self.notices.try_send(Notice::Unavailable);
+                let _ = self.notices.try_send(Notice::Unavailable(None));
                 self.ctx.request_repaint();
                 Err("Lost the connection to agent storage".into())
             }
@@ -253,6 +263,7 @@ impl Events {
             stop: stopping.clone(),
             socket: socket.clone(),
             client: None,
+            told_unavailable: false,
             notices: send,
             ctx,
         };
@@ -286,7 +297,7 @@ impl Events {
             match row {
                 Notice::Event(id) => app.agent_store_event(id),
                 Notice::Message(id) => app.agent_mailbox_message(id),
-                Notice::Unavailable => app.agent_store_unavailable(),
+                Notice::Unavailable(refusal) => app.agent_store_unavailable(refusal),
             }
         }
     }

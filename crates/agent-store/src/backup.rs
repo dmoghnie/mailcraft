@@ -1,5 +1,6 @@
 //! A local logical backup carries typed data only. Restoring it runs fixed SQL in one transaction.
-use pglite::{Error, PGlite};
+use crate::migrations::{self, Step};
+use pglite::{Error, PGlite, Transaction};
 use serde_json::{Map, Value};
 mod format;
 use format::{MAX_BYTES, TABLES};
@@ -8,39 +9,83 @@ fn invalid() -> Error {
     Error::Protocol("invalid or unsupported agent backup".into())
 }
 
-async fn digest(db: &PGlite, tables: &Map<String, Value>) -> Result<String, Error> {
+fn too_big() -> Error {
+    Error::Protocol("agent backup exceeds 64 MiB".into())
+}
+
+fn digest(tables: &Map<String, Value>) -> Result<String, Error> {
+    use sha2::Digest;
+    use std::fmt::Write;
     let bytes = serde_json::to_vec(tables).map_err(|_| invalid())?;
-    let rows = crate::query(db, "SELECT encode(sha256($1::bytea),'hex')", &[&bytes]).await?;
-    rows.first().ok_or_else(invalid)?.get(0)
+    Ok(sha2::Sha256::digest(&bytes).iter().fold(String::with_capacity(64), |mut hex, byte| {
+        let _ = write!(hex, "{byte:02x}");
+        hex
+    }))
 }
 
 pub async fn save(db: &PGlite) -> Result<Vec<u8>, Error> {
     let tx = db.transaction().await?;
     tx.exec("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY").await?;
+    let version = tx.query("SELECT version FROM agent_store_version WHERE singleton", &[]).await?;
+    let version = version.first().ok_or_else(invalid)?.get::<i32>(0)?;
+    let names = TABLES.iter().map(|&(name, _)| name.to_owned()).collect::<Vec<_>>();
+    let bytes = save_tables(&tx, version, &names).await?;
+    tx.commit().await?;
+    Ok(bytes)
+}
+
+/// Every table of the store as it is at `version`, before a step changes it. Its tables are
+/// read from the catalogue, since an older layout may name tables this build doesn't.
+pub(crate) async fn save_before_upgrade(tx: &Transaction<'_>, version: i32) -> Result<Vec<u8>, Error> {
+    let rows = tx
+        .query(
+            "SELECT c.relname::text FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace \
+             WHERE n.nspname='public' AND c.relkind='r' AND c.relname LIKE 'agent\\_%' AND c.relname<>'agent_store_version' ORDER BY 1",
+            &[],
+        )
+        .await?;
+    let names = rows.iter().map(|row| row.get::<String>(0)).collect::<Result<Vec<_>, _>>()?;
+    // The names go into SQL text below: only the store's own lower-case names are taken.
+    if !names.iter().all(|name| name.bytes().all(|byte| byte.is_ascii_lowercase() || byte == b'_')) {
+        return Err(invalid());
+    }
+    save_tables(tx, version, &names).await
+}
+
+async fn save_tables(tx: &Transaction<'_>, version: i32, names: &[String]) -> Result<Vec<u8>, Error> {
     let mut tables = Map::new();
     let mut remaining = MAX_BYTES;
-    for &(name, _) in TABLES {
+    for name in names {
         // Bound the JSON aggregation before materialising it. A backup over the limit still has the physical backup path.
         let size = tx.query(&format!("SELECT coalesce(sum(octet_length(row_to_json(r)::text)+1),0)::bigint FROM {name} r"), &[]).await?;
         let size = usize::try_from(size.first().ok_or_else(invalid)?.get::<i64>(0)?).map_err(|_| invalid())?;
-        remaining = remaining.checked_sub(size).ok_or_else(|| Error::Protocol("agent backup exceeds 64 MiB".into()))?;
+        remaining = remaining.checked_sub(size).ok_or_else(too_big)?;
         let rows = tx.query(&format!("SELECT coalesce(json_agg(row_to_json(r)), '[]'::json)::text FROM {name} r"), &[]).await?;
         let text = rows.first().ok_or_else(invalid)?.get::<String>(0)?;
-        tables.insert(name.into(), serde_json::from_str(&text).map_err(|_| invalid())?);
+        tables.insert(name.clone(), serde_json::from_str(&text).map_err(|_| invalid())?);
     }
-    tx.commit().await?;
-    let sha256 = digest(db, &tables).await?;
+    let sha256 = digest(&tables)?;
     let bytes =
-        serde_json::to_vec(&serde_json::json!({"format":"mailcraft-agent-store-v1","tables":tables,"sha256":sha256})).map_err(|_| invalid())?;
+        serde_json::to_vec(&serde_json::json!({"format":format::FORMAT,"schema":version,"tables":tables,"sha256":sha256})).map_err(|_| invalid())?;
     if bytes.len() > MAX_BYTES {
-        return Err(Error::Protocol("agent backup exceeds 64 MiB".into()));
+        return Err(too_big());
     }
     Ok(bytes)
 }
 
+/// Restore a backup taken by this build or an older one; an older one's tables are brought
+/// forward through the same steps the store took.
 pub async fn restore(db: &PGlite, bytes: &[u8]) -> Result<(), Error> {
-    let (tables, checksum) = format::decode(bytes).ok_or_else(invalid)?;
-    if checksum != digest(db, &tables).await? {
+    restore_with(db, bytes, migrations::STEPS).await
+}
+
+pub(crate) async fn restore_with(db: &PGlite, bytes: &[u8], steps: &[Step]) -> Result<(), Error> {
+    let (schema, tables, checksum) = format::decode(bytes).ok_or_else(invalid)?;
+    if checksum != digest(&tables)? {
+        return Err(invalid());
+    }
+    let tables = migrations::forward_backup(tables, schema, steps).ok_or_else(invalid)?;
+    if !format::complete(&tables) {
         return Err(invalid());
     }
     let tx = db.transaction().await?;
@@ -48,7 +93,7 @@ pub async fn restore(db: &PGlite, bytes: &[u8]) -> Result<(), Error> {
     tx.exec(&format!("TRUNCATE {names} RESTART IDENTITY")).await?;
     tx.exec("ALTER TABLE agent_events DISABLE TRIGGER agent_event_inserted").await?;
     for &(name, identity) in TABLES {
-        let document = serde_json::to_string(&tables[name]).map_err(|_| invalid())?;
+        let document = serde_json::to_string(tables.get(name).ok_or_else(invalid)?).map_err(|_| invalid())?;
         // Names come only from TABLES. Every restored value is a bound parameter and goes through normal constraints.
         tx.query(
             &format!("INSERT INTO {name} OVERRIDING SYSTEM VALUE SELECT * FROM json_populate_recordset(NULL::{name},$1::text::json)"),

@@ -1,0 +1,125 @@
+use super::*;
+use crate::{Refusal, backup, open_with, refusal, start_named_session};
+use pglite::PGlite;
+use serde_json::json;
+
+type Outcome = Result<(), Box<dyn std::error::Error>>;
+
+fn with_note(mut tables: Map<String, Value>) -> Option<Map<String, Value>> {
+    for row in tables.get_mut("agent_sessions")?.as_array_mut()? {
+        row.as_object_mut()?.insert("note".into(), json!("from version 1"));
+    }
+    Some(tables)
+}
+
+/// A version 2 that changes rows already there: each run name gains a mark.
+const TWO: &[Step] = &[Step {
+    to: 2,
+    sql: "ALTER TABLE agent_sessions ADD COLUMN note text NOT NULL DEFAULT ''; UPDATE agent_sessions SET run_name = run_name || '+'",
+    changes_data: true,
+    backup: with_note,
+}];
+
+/// A version 2 whose second statement fails after its first has changed a row.
+const BROKEN: &[Step] = &[Step { to: 2, sql: "UPDATE agent_sessions SET run_name = 'changed'; SELECT 1/0", changes_data: false, backup: Some }];
+
+async fn version(db: &PGlite) -> Result<i32, Error> {
+    db.query("SELECT version FROM agent_store_version", &[]).await?.first().ok_or_else(failed)?.get::<i32>(0)
+}
+
+async fn run_names(db: &PGlite) -> Result<Vec<String>, Error> {
+    let rows = db.query("SELECT run_name FROM agent_sessions ORDER BY id", &[]).await?;
+    rows.iter().map(|row| row.get::<String>(0)).collect()
+}
+
+/// A store at version 1 with one session named `run`.
+async fn version_one(cluster: &Path) -> Outcome {
+    let db = open_with(cluster, &[]).await?;
+    start_named_session(&db, "owner", "agent", "run").await?;
+    assert_eq!(version(&db).await?, 1);
+    db.close().await?;
+    Ok(())
+}
+
+#[test]
+fn a_version_1_store_is_moved_to_version_2_once_after_a_backup() -> Outcome {
+    pollster::block_on(async {
+        let folder = tempfile::tempdir()?;
+        let cluster = folder.path().join("agent-store");
+        version_one(&cluster).await?;
+
+        let db = open_with(&cluster, TWO).await?;
+        assert_eq!(version(&db).await?, 2);
+        assert_eq!(run_names(&db).await?, ["run+"]);
+        db.close().await?;
+
+        // Opened again, the step has nothing left to do.
+        let db = open_with(&cluster, TWO).await?;
+        assert_eq!(version(&db).await?, 2);
+        assert_eq!(run_names(&db).await?, ["run+"]);
+
+        // The backup taken before the step holds the rows as they were, at version 1, and
+        // restores into the version 2 store through the step's own conversion.
+        let saved = std::fs::read(folder.path().join("agent-store-v1-backup.json"))?;
+        let envelope: Value = serde_json::from_slice(&saved)?;
+        assert_eq!(envelope["schema"], 1);
+        assert_eq!(envelope["tables"]["agent_sessions"][0]["run_name"], "run");
+        backup::restore_with(&db, &saved, TWO).await?;
+        assert_eq!(run_names(&db).await?, ["run"]);
+        let notes = db.query("SELECT note FROM agent_sessions", &[]).await?;
+        assert_eq!(notes.first().ok_or_else(failed)?.get::<String>(0)?, "from version 1");
+
+        // A backup from a version this build doesn't know is refused, and changes nothing.
+        let mut newer = envelope.clone();
+        newer["schema"] = json!(3);
+        assert!(backup::restore_with(&db, &serde_json::to_vec(&newer)?, TWO).await.is_err());
+        assert_eq!(run_names(&db).await?, ["run"]);
+        db.close().await?;
+        Ok(())
+    })
+}
+
+#[test]
+fn a_step_that_fails_half_way_leaves_the_store_as_it_was() -> Outcome {
+    pollster::block_on(async {
+        let folder = tempfile::tempdir()?;
+        let cluster = folder.path().join("agent-store");
+        version_one(&cluster).await?;
+
+        let error = open_with(&cluster, BROKEN).await.err().ok_or("the broken step was taken")?;
+        assert_eq!(refusal(&error), Some(Refusal::UpgradeFailed));
+
+        let db = open_with(&cluster, &[]).await?;
+        assert_eq!(version(&db).await?, 1);
+        assert_eq!(run_names(&db).await?, ["run"]);
+        db.close().await?;
+        // The step said it changes no data, so no backup was written.
+        assert!(!folder.path().join("agent-store-v1-backup.json").exists());
+        Ok(())
+    })
+}
+
+#[test]
+fn a_new_store_starts_at_the_newest_version_without_running_steps() -> Outcome {
+    pollster::block_on(async {
+        let folder = tempfile::tempdir()?;
+        let cluster = folder.path().join("agent-store");
+        let db = open_with(&cluster, TWO).await?;
+        assert_eq!(version(&db).await?, 2);
+        let note = db.query("SELECT 1 FROM information_schema.columns WHERE table_name='agent_sessions' AND column_name='note'", &[]).await?;
+        assert!(note.is_empty(), "the step did not run on a new store");
+        db.close().await?;
+        assert!(!folder.path().join("agent-store-v1-backup.json").exists());
+        Ok(())
+    })
+}
+
+#[test]
+fn steps_out_of_order_are_refused() {
+    let gap: &[Step] = &[Step { to: 3, sql: "SELECT 1", changes_data: false, backup: Some }];
+    assert!(pending(gap, 1).is_none());
+    assert_eq!(pending(TWO, 1).map(<[Step]>::len), Some(1));
+    assert_eq!(pending(TWO, 2).map(<[Step]>::len), Some(0));
+    assert!(pending(TWO, 3).is_none());
+    assert!(pending(TWO, 0).is_none());
+}

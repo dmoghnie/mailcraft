@@ -21,6 +21,34 @@ fn failed_store_start_replies_to_queued_and_later_directory_calls() {
 }
 
 #[test]
+fn a_store_saved_by_a_newer_version_is_named_as_such_and_left_untouched() {
+    let root = std::env::temp_dir().join(format!("mailcraft-agent-newer-{}", std::process::id()));
+    let cluster = root.join("agent-store");
+    pollster::block_on(async {
+        let db = mailcraft_agent_store::open(&cluster).await.unwrap();
+        db.exec("UPDATE agent_store_version SET version=99").await.unwrap();
+        db.close().await.unwrap();
+    });
+    let store = Events::start(&root, egui::Context::default()).unwrap();
+    // Each request retries the store, and the window is told once.
+    for _ in 0..2 {
+        let (req, answer) = ControlRequest::new("agents.sessions", json!({"limit":5}));
+        store.request(req);
+        assert_eq!(answer.recv_timeout(Duration::from_secs(60)).unwrap(), json!({"ok":false,"error":STORE_UNAVAILABLE}));
+    }
+    let mut app = MailApp::new(Session::open(None, Clock::new(0, 0)), Box::new(NullBackend), Box::new(NullServices(0)));
+    store.follow(&mut app);
+    let said = app.session.notices.iter().map(|notice| notice.text.as_str()).collect::<Vec<_>>();
+    assert_eq!(said, ["Agent storage is off: it was saved by a newer version of MailCraft. Update MailCraft to use it. Nothing in it was changed."]);
+    drop(store);
+    pollster::block_on(async {
+        let error = mailcraft_agent_store::open(&cluster).await.err().unwrap();
+        assert_eq!(mailcraft_agent_store::refusal(&error), Some(mailcraft_agent_store::Refusal::Newer));
+    });
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn replay_request_checks_credentials_and_returns_only_session_events() {
     let root = std::env::temp_dir().join(format!("mailcraft-replay-{}", std::process::id()));
     // Initialize the empty cluster before timing requests. First startup runs initdb.
@@ -233,6 +261,7 @@ fn parked_mailbox_reads_only_query_after_a_message_or_deadline() {
         stop: Arc::new(AtomicBool::new(false)),
         socket: Arc::new(Mutex::new(None)),
         client: None,
+        told_unavailable: false,
         notices: sync_channel(1).0,
         ctx: egui::Context::default(),
     };

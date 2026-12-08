@@ -91,6 +91,8 @@ impl Client {
         let reply = receive(&mut self.reader)?.ok_or(io::ErrorKind::UnexpectedEof)?;
         if reply["error"] == "quota" {
             Err(io::ErrorKind::StorageFull.into())
+        } else if let Some(refusal) = reply["error"].as_str().and_then(crate::Refusal::from_code) {
+            Err(io::Error::other(refusal))
         } else if reply.get("error").is_some() {
             Err(io::ErrorKind::PermissionDenied.into())
         } else {
@@ -122,7 +124,16 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
     }
     pollster::block_on(async {
         let mut lifetime = publisher.try_clone()?;
-        let db = crate::open_desktop(cluster, executable).await.map_err(io::Error::other)?;
+        let db = match crate::open_desktop(cluster, executable).await {
+            Ok(db) => db,
+            Err(error) => {
+                // Say why, when it is a reason the window can explain; the store then stays off.
+                if let Some(refusal) = crate::refusal(&error) {
+                    let _ = send(reader.get_mut(), &json!({"error":refusal.code()}));
+                }
+                return Err(io::Error::other(error));
+            }
+        };
         // The notification socket is full duplex. Its unused read direction reports owner death
         // independently of requests, including a backup or query waiting for a database lock.
         let owned = db.clone();

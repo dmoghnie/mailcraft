@@ -3021,6 +3021,9 @@ count	occurrences	회
 	May propose changes	변경 사항 제안 가능
 	Read only	읽기 전용
 	Agent storage could not open. Check free space and folder permissions, then restart MailCraft.	에이전트 저장소를 열 수 없습니다. 여유 공간과 폴더 권한을 확인한 후 MailCraft를 다시 시작하세요.
+	Agent storage is off: it was saved by a newer version of MailCraft. Update MailCraft to use it. Nothing in it was changed.	에이전트 저장소가 꺼져 있습니다. 최신 버전의 MailCraft에서 저장되었습니다. 사용하려면 MailCraft를 업데이트하세요. 저장소의 내용은 변경되지 않았습니다.
+	Agent storage is off: it was made on a computer with a different kind of processor and can't be opened here.	에이전트 저장소가 꺼져 있습니다. 다른 종류의 프로세서를 사용하는 컴퓨터에서 만들어져 여기에서 열 수 없습니다.
+	Agent storage is off: it couldn't be updated for this version of MailCraft, so it was left as it was.	에이전트 저장소가 꺼져 있습니다. 이 버전의 MailCraft에 맞게 업데이트할 수 없어 그대로 두었습니다.
 	Edit subject	제목 편집
 	Remind me of attachments I mention	언급한 첨부 파일 알림
 	A message that says something is attached, such as “see attached”, asks before it's sent with nothing attached.	“첨부 파일 참조”처럼 첨부를 언급한 메시지에 아무것도 첨부되지 않았으면 보내기 전에 확인합니다.

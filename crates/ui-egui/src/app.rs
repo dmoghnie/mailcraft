@@ -26,7 +26,7 @@ pub(crate) use data_files::{compacting, importing};
 use files::dropped;
 
 pub use actions::{Action, PrintWhat};
-pub use agents::{AGENTS_OFF, AgentAnswer, AgentLogLine, AgentOutcome, Agents};
+pub use agents::{AGENTS_OFF, AgentAnswer, AgentLogLine, AgentOutcome, AgentStoreRefusal, Agents};
 pub use alt_code::alt_codes;
 pub(crate) use bodies::Bodies;
 pub use boot::BootCard;

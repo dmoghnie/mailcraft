@@ -34,6 +34,11 @@ pub async fn open_desktop(path: &std::path::Path, executable: &std::path::Path) 
 /// Open the desktop agent database using the bundled PostgreSQL child process.
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub async fn open(path: &std::path::Path) -> Result<pglite::PGlite, pglite::Error> {
+    open_with(path, migrations::STEPS).await
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+async fn open_with(path: &std::path::Path, steps: &[migrations::Step]) -> Result<pglite::PGlite, pglite::Error> {
     check_postgres_version(path)?;
     // pglite stages its bundled runtime in a process-wide directory on first use.
     static OPEN: std::sync::LazyLock<futures::lock::Mutex<()>> = std::sync::LazyLock::new(|| futures::lock::Mutex::new(()));
@@ -41,31 +46,36 @@ pub async fn open(path: &std::path::Path) -> Result<pglite::PGlite, pglite::Erro
         let _guard = OPEN.lock().await;
         pglite::PGlite::open_multi_process(path, pglite::MultiProcessOptions::default()).await?
     };
-    initialize(db).await
+    initialize(db, path, steps).await
 }
 
 /// Run single-user PostgreSQL only in the packaged helper process.
 #[cfg(any(target_os = "android", target_os = "ios", windows_store_helper))]
 pub async fn open_phone_helper(path: &std::path::Path) -> Result<PGlite, StoreError> {
     check_postgres_version(path)?;
-    initialize(PGlite::open(path).await?).await
+    initialize(PGlite::open(path).await?, path, migrations::STEPS).await
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
-async fn initialize(db: PGlite) -> Result<PGlite, StoreError> {
+async fn initialize(db: PGlite, path: &std::path::Path, steps: &[migrations::Step]) -> Result<PGlite, StoreError> {
     let transaction = db.transaction().await?;
-    // A store predating the version marker has the original layout. Stamp it only if the
-    // entire schema transaction commits, so interrupted initialization can be retried.
+    // A store predating the version marker has the original layout, version 1; a new one starts
+    // at the newest. Stamp it only if the entire schema transaction commits, so interrupted
+    // initialization can be retried.
+    let fresh = transaction.query("SELECT to_regclass('agent_sessions') IS NULL", &[]).await?;
+    let fresh = fresh.first().map(|row| row.get::<bool>(0)).transpose()?.unwrap_or(false);
     transaction
         .exec("CREATE TABLE IF NOT EXISTS agent_store_version (singleton boolean PRIMARY KEY CHECK (singleton), version integer NOT NULL)")
         .await?;
-    transaction.exec("INSERT INTO agent_store_version VALUES (true, 1) ON CONFLICT (singleton) DO NOTHING").await?;
+    let start = if fresh { migrations::latest(steps) } else { 1 };
+    transaction.query("INSERT INTO agent_store_version VALUES (true, $1) ON CONFLICT (singleton) DO NOTHING", &[&start]).await?;
     let version = transaction.query("SELECT version FROM agent_store_version WHERE singleton FOR UPDATE", &[]).await?;
-    if version.first().map(|row| row.get::<i32>(0)).transpose()? != Some(1) {
+    let version = version.first().map(|row| row.get::<i32>(0)).transpose()?;
+    let Some(version) = version.filter(|version| (1..=migrations::latest(steps)).contains(version)) else {
         transaction.rollback().await?;
         db.close().await?;
-        return Err(pglite::Error::Boot("unsupported agent store schema version".into()));
-    }
+        return Err(pglite::Error::Boot(NEWER_SCHEMA.into()));
+    };
     // Older stores have no machine marker. Record it after PostgreSQL opens the
     // cluster successfully, without replacing one already recorded on another CPU.
     transaction.exec("ALTER TABLE agent_store_version ADD COLUMN IF NOT EXISTS architecture text").await?;
@@ -79,7 +89,13 @@ async fn initialize(db: PGlite) -> Result<PGlite, StoreError> {
     if rows.is_empty() {
         transaction.rollback().await?;
         db.close().await?;
-        return Err(pglite::Error::Boot("agent store was created on a different CPU architecture".into()));
+        return Err(pglite::Error::Boot(OTHER_MACHINE.into()));
+    }
+    // Only a store this computer can use is moved forward, so no backup is written for another's.
+    if let Err(error) = upgrade(&transaction, steps, version, path).await {
+        transaction.rollback().await?;
+        db.close().await?;
+        return Err(error);
     }
     // iOS embeds executable modules in signed framework bundles. The blank PostgreSQL
     // template initially names the standard desktop PL/pgSQL library.
@@ -153,8 +169,10 @@ pub mod directory;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 pub mod scratch;
 
-#[cfg(any(target_os = "linux", target_os = "macos", windows_store_helper))]
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 pub mod backup;
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+mod migrations;
 
 #[cfg(any(target_os = "android", target_os = "ios", windows_store_helper))]
 #[path = "android_helper/tools.rs"]
@@ -167,3 +185,64 @@ pub mod windows_transport;
 pub mod desktop_queries;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub mod unix_worker;
+
+const NEWER_SCHEMA: &str = "unsupported agent store schema version";
+const OTHER_MACHINE: &str = "agent store was created on a different CPU architecture";
+
+/// Why a store was not opened, in terms the window can explain.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// A newer MailCraft wrote it; this one leaves it untouched.
+    Newer,
+    /// It was made on a computer with another kind of processor.
+    OtherMachine,
+    /// A step to this build's version failed, and the store was left as it was.
+    UpgradeFailed,
+}
+
+impl Refusal {
+    /// The word the helper sends for it.
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Newer => "newer",
+            Self::OtherMachine => "machine",
+            Self::UpgradeFailed => "upgrade",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        [Self::Newer, Self::OtherMachine, Self::UpgradeFailed].into_iter().find(|refusal| refusal.code() == code)
+    }
+}
+
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.code())
+    }
+}
+
+impl std::error::Error for Refusal {}
+
+/// The refusal behind an error from opening a store, if it was one.
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+pub fn refusal(error: &StoreError) -> Option<Refusal> {
+    match error {
+        pglite::Error::Boot(message) if message == NEWER_SCHEMA => Some(Refusal::Newer),
+        pglite::Error::Boot(message) if message == OTHER_MACHINE => Some(Refusal::OtherMachine),
+        pglite::Error::Boot(message) if message == migrations::UPGRADE_FAILED => Some(Refusal::UpgradeFailed),
+        _ => None,
+    }
+}
+
+/// Move a store recorded at `from` to the newest version, inside the opening transaction. When a
+/// step changes rows already there, the whole store is first written beside its folder in the
+/// backup format, so the person can go back to it from the settings page.
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+async fn upgrade(transaction: &pglite::Transaction<'_>, steps: &[migrations::Step], from: i32, path: &std::path::Path) -> Result<(), StoreError> {
+    if migrations::changes_data(steps, from).ok_or_else(migrations::failed)? {
+        let target = migrations::backup_path(path, from).ok_or_else(migrations::failed)?;
+        let bytes = backup::save_before_upgrade(transaction, from).await.map_err(|_| migrations::failed())?;
+        migrations::write_private(&target, &bytes).map_err(|_| migrations::failed())?;
+    }
+    migrations::run(transaction, steps, from).await
+}
