@@ -17,7 +17,7 @@ pollster = "0.4"
 sha2 = "0.11"
 tempfile = "3"
 serde = { workspace = true }
-serde_json = { workspace = true }
+serde_json = { workspace = true, features = ["float_roundtrip"] }
 futures = { version = "0.3", default-features = false, features = ["std"] }
 pglite-rs = { version = "=0.2.7", default-features = false, features = ["multiple-process", "pgvector"] }
 
@@ -33,7 +33,7 @@ required-features = ["android-helper"]
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
 sha2 = "0.11"
 pglite-rs = { version = "=0.2.7", default-features = false }
-serde_json = { workspace = true }
+serde_json = { workspace = true, features = ["float_roundtrip"] }
 pollster = "0.4"
 rustix = { version = "1", features = ["stdio"] }
 
@@ -50,4 +50,4 @@ pollster = "0.4"
 
 [target.'cfg(all(target_os = "windows", target_arch = "x86_64"))'.dependencies]
 getrandom = "0.4"
-serde_json = { workspace = true }
+serde_json = { workspace = true, features = ["float_roundtrip"] }

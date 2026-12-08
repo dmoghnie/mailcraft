@@ -55,7 +55,7 @@ bin = [
 
 [dependencies]
 libfuzzer-sys = "0.4"
-serde_json = "1" # the agent backup format reader
+serde_json = { version = "1", features = ["float_roundtrip"] } # the agent backup format reader; floats read exactly, as the store reads them
 # The MailCraft crates under test, straight from this checkout.
 mailcraft-engine.path = "../crates/engine" # a backup of what the browser keeps, the AI's scripts
 mailcraft-jmap.path = "../crates/jmap" # the JMAP client

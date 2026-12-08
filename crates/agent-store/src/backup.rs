@@ -140,3 +140,6 @@ pub(crate) async fn restore_with(db: &PGlite, bytes: &[u8], steps: &[Step]) -> R
     tx.exec("ALTER TABLE agent_events ENABLE TRIGGER agent_event_inserted").await?;
     tx.commit().await
 }
+
+#[cfg(test)]
+mod tests;
