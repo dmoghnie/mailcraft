@@ -3086,3 +3086,18 @@ count	occurrences	פעמים
 	Finish an agent task	סיום משימת סוכן
 	Reply on an agent task	תגובה על משימת סוכן
 	Withdraw an agent task	הסרת משימת סוכן
+	Write an agent script draft	כתיבת טיוטת סקריפט של סוכן
+	Share an agent script draft	שיתוף טיוטת סקריפט של סוכן
+	Review an agent script draft	סקירת טיוטת סקריפט של סוכן
+	Keep a script an agent wrote	שמירת סקריפט שסוכן כתב
+	Script: {name}	סקריפט: {name}
+	Its text came from a message's content	הטקסט שלו הגיע מתוכן של הודעה
+	Written by {who}	נכתב על ידי {who}
+	Reviewed by {who}: {verdict}	נסקר על ידי {who}: {verdict}
+	Replaces the kept script {name}	מחליף את הסקריפט השמור {name}
+	More reviews: {n}	סקירות נוספות: {n}
+	Session {id}	הפעלה {id}
+	Keep it	לשמור
+	Needs changes	דרושים שינויים
+	Don't keep it	לא לשמור
+	Agent	סוכן

@@ -3095,3 +3095,18 @@ count	occurrences	مرات
 	Finish an agent task	إنهاء مهمة وكيل
 	Reply on an agent task	الرد على مهمة وكيل
 	Withdraw an agent task	سحب مهمة وكيل
+	Write an agent script draft	كتابة مسودة نص برمجي لوكيل
+	Share an agent script draft	مشاركة مسودة نص برمجي لوكيل
+	Review an agent script draft	مراجعة مسودة نص برمجي لوكيل
+	Keep a script an agent wrote	الاحتفاظ بنص برمجي كتبه وكيل
+	Script: {name}	النص البرمجي: {name}
+	Its text came from a message's content	جاء نصه من محتوى رسالة
+	Written by {who}	كتبه {who}
+	Reviewed by {who}: {verdict}	راجعه {who}: {verdict}
+	Replaces the kept script {name}	يحل محل النص البرمجي المحفوظ {name}
+	More reviews: {n}	مراجعات أخرى: {n}
+	Session {id}	الجلسة {id}
+	Keep it	الاحتفاظ به
+	Needs changes	يحتاج إلى تغييرات
+	Don't keep it	عدم الاحتفاظ به
+	Agent	وكيل

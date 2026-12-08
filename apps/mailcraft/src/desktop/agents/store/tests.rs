@@ -287,6 +287,90 @@ fn parked_mailbox_reads_only_query_after_a_message_or_deadline() {
     assert!(replies[1..].iter().all(|r| r.try_recv().unwrap()["ok"] == false));
 }
 
+/// A request the person allows in the window, through the agents' store: its result.
+#[allow(clippy::unwrap_used, clippy::panic)]
+fn allowed(app: &mut MailApp, channel: &mut super::super::Channel, store: &Events, method: &str, params: serde_json::Value) -> serde_json::Value {
+    let (req, response) = ControlRequest::new(method, params);
+    let mailcraft_ui_egui::AgentAnswer::Asking(ticket) = app.agent_request(method, &req.params) else { panic!("approval required") };
+    channel.asking.push((ticket, req, Instant::now()));
+    app.agent_decide(ticket, true, false);
+    channel.answer_decided(app, Some(store));
+    let answer = response.recv_timeout(Duration::from_secs(30)).unwrap();
+    assert_eq!(answer["ok"], true, "{}", answer["error"]);
+    answer["result"].clone()
+}
+
+/// The issue's whole story: one session writes a draft, a second reviews it, the person keeps it
+/// in the window, and it is a kept script with both names on it, marked kept in the store.
+#[test]
+fn a_draft_one_session_writes_and_another_reviews_is_kept_with_both_names_once_allowed() {
+    let root = std::env::temp_dir().join(format!("mailcraft-agent-script-kept-{}", std::process::id()));
+    pollster::block_on(async {
+        let db = mailcraft_agent_store::open(&root.join("agent-store")).await.unwrap();
+        db.close().await.unwrap();
+    });
+    let mut app = MailApp::new(Session::open(None, Clock::new(0, 0)), Box::new(NullBackend), Box::new(NullServices(0)));
+    app.session.prefs.agents = true;
+    app.session.prefs.agents_run = true;
+    let mut channel = super::super::Channel::new(None);
+    let store = Events::start(&root, egui::Context::default()).unwrap();
+    let a = allowed(&mut app, &mut channel, &store, "agents.sessionCreate", json!({"agent":"Writer","run":"Draft a script"}));
+    let b = allowed(&mut app, &mut channel, &store, "agents.sessionCreate", json!({"agent":"Reviewer","run":"Check it"}));
+    let addressed = |session: &serde_json::Value, mut fields: serde_json::Value| {
+        fields["session"] = session["session"].clone();
+        fields["credential"] = session["credential"].clone();
+        fields
+    };
+    let write = addressed(&a, json!({"name":"waiting_long","about":"Mail waiting long","source":"let n = 41;\nn + 1","fromMail":false}));
+    let draft = allowed(&mut app, &mut channel, &store, "agents.scriptWrite", write)["draft"].clone();
+    allowed(&mut app, &mut channel, &store, "agents.scriptShare", addressed(&a, json!({"draft":draft,"withSession":b["session"]})));
+    allowed(&mut app, &mut channel, &store, "agents.scriptReview", addressed(&b, json!({"draft":draft,"verdict":"keep","notes":"Fine"})));
+
+    // Proposed, the window asks about the draft as the store gives it; nothing is kept before.
+    let (req, response) = ControlRequest::new("agents.scriptPropose", addressed(&a, json!({"draft":draft})));
+    channel.fetch_draft(&app, req, Some(&store));
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while channel.asking.is_empty() && Instant::now() < deadline {
+        channel.take_fetched(&mut app);
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let ticket = channel.asking.first().map(|(ticket, ..)| *ticket).expect("the person is asked");
+    assert!(app.session.kept_script_revision("waiting_long").is_none());
+    app.agent_decide(ticket, true, false);
+    channel.answer_decided(&mut app, Some(&store));
+    let answer = response.recv_timeout(Duration::from_secs(30)).unwrap();
+    assert_eq!((&answer["ok"], &answer["result"]["kept"]), (&json!(true), &json!("waiting_long")), "{answer}");
+    let listed = app.session.run("script.list", &json!({})).unwrap();
+    let kept = listed["scripts"].as_array().unwrap().iter().find(|k| k["name"] == "waiting_long").cloned().expect("kept");
+    assert_eq!((&kept["creator"], &kept["authorship"]["draft"]), (&json!("agent"), &draft));
+    assert_eq!(kept["authorship"]["author"]["agent"], "Writer");
+    assert_eq!(kept["authorship"]["reviews"][0]["reviewer"]["agent"], "Reviewer");
+
+    // The store records the person's answer.
+    store.follow(&mut app);
+    let state = || {
+        let (req, response) = ControlRequest::new("agents.script", addressed(&b, json!({"draft":draft})));
+        store.request(req);
+        response.recv_timeout(Duration::from_secs(30)).unwrap()["result"]["draft"]["state"].clone()
+    };
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while state() != "kept" && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(state(), "kept");
+
+    // A draft that changes a kept script carries the revision the window recorded, never the agent's.
+    let changes =
+        addressed(&a, json!({"name":"tidy","about":"Tidies","source":"1","baseScript":"tidy","baseRevision":"f".repeat(64),"fromMail":false}));
+    let tidy = allowed(&mut app, &mut channel, &store, "agents.scriptWrite", changes)["draft"].clone();
+    let (req, response) = ControlRequest::new("agents.script", addressed(&a, json!({"draft":tidy})));
+    store.request(req);
+    let read = response.recv_timeout(Duration::from_secs(30)).unwrap();
+    assert_eq!(read["result"]["draft"]["baseRevision"], json!(app.session.kept_script_revision("tidy").unwrap()));
+    drop(store);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
 /// A claim's renewal and release go to the store without waiting for the person: a renewal that
 /// waited could outlast the lease it renews, and the task would go to another session while its
 /// claimer still worked on it. With agents let run no commands, neither is stored.

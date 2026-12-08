@@ -12,6 +12,7 @@
 
 mod agents;
 mod asking;
+mod drafts;
 mod kept;
 mod mcp;
 mod permissions;
@@ -26,6 +27,7 @@ use mailcraft_model::{AiTool, AiToolCall, MessageKey};
 use serde_json::{Value, json};
 
 pub(super) use self::asking::ASK;
+pub use self::drafts::{ScriptAgent, ScriptAuthorship, ScriptReview};
 pub(crate) use self::kept::commands as script_commands;
 pub(super) use self::kept::{KEEP_SCRIPT, checked as check_import, keep_tool, kept_tools};
 pub use self::kept::{KeptScript, ScriptCreator, ScriptParam};

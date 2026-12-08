@@ -3104,3 +3104,18 @@ count	occurrences	повторений
 	Finish an agent task	Завершить задачу агента
 	Reply on an agent task	Ответить по задаче агента
 	Withdraw an agent task	Отозвать задачу агента
+	Write an agent script draft	Написать черновик скрипта агента
+	Share an agent script draft	Поделиться черновиком скрипта агента
+	Review an agent script draft	Проверить черновик скрипта агента
+	Keep a script an agent wrote	Сохранить скрипт, написанный агентом
+	Script: {name}	Скрипт: {name}
+	Its text came from a message's content	Его текст взят из содержимого сообщения
+	Written by {who}	Автор: {who}
+	Reviewed by {who}: {verdict}	Проверил(а) {who}: {verdict}
+	Replaces the kept script {name}	Заменяет сохранённый скрипт {name}
+	More reviews: {n}	Ещё проверок: {n}
+	Session {id}	Сеанс {id}
+	Keep it	Сохранить
+	Needs changes	Нужны изменения
+	Don't keep it	Не сохранять
+	Agent	Агент

@@ -172,6 +172,7 @@ pub mod directory;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 pub mod scratch;
 
+pub mod scripts;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 pub mod tasks;
 

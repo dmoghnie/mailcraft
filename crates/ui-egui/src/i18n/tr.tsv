@@ -3091,3 +3091,18 @@ count	occurrences	kez
 	Finish an agent task	Aracı görevini bitir
 	Reply on an agent task	Aracı görevine yanıt ver
 	Withdraw an agent task	Aracı görevini geri çek
+	Write an agent script draft	Aracı betik taslağı yaz
+	Share an agent script draft	Aracı betik taslağını paylaş
+	Review an agent script draft	Aracı betik taslağını incele
+	Keep a script an agent wrote	Bir aracının yazdığı betiği sakla
+	Script: {name}	Betik: {name}
+	Its text came from a message's content	Metni bir iletinin içeriğinden geldi
+	Written by {who}	Yazan: {who}
+	Reviewed by {who}: {verdict}	{who} inceledi: {verdict}
+	Replaces the kept script {name}	Saklanan {name} betiğinin yerini alır
+	More reviews: {n}	Diğer incelemeler: {n}
+	Session {id}	Oturum {id}
+	Keep it	Saklansın
+	Needs changes	Değişiklik gerekli
+	Don't keep it	Saklanmasın
+	Agent	Aracı

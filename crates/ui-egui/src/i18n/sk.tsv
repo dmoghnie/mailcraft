@@ -3105,3 +3105,18 @@ count	occurrences	opakovaní
 	Finish an agent task	Dokončiť úlohu agenta
 	Reply on an agent task	Odpovedať na úlohu agenta
 	Withdraw an agent task	Stiahnuť úlohu agenta
+	Write an agent script draft	Napísať koncept skriptu agenta
+	Share an agent script draft	Zdieľať koncept skriptu agenta
+	Review an agent script draft	Posúdiť koncept skriptu agenta
+	Keep a script an agent wrote	Uchovať skript, ktorý napísal agent
+	Script: {name}	Skript: {name}
+	Its text came from a message's content	Jeho text pochádza z obsahu správy
+	Written by {who}	Napísal: {who}
+	Reviewed by {who}: {verdict}	Posúdil {who}: {verdict}
+	Replaces the kept script {name}	Nahrádza uchovaný skript {name}
+	More reviews: {n}	Ďalšie posúdenia: {n}
+	Session {id}	Relácia {id}
+	Keep it	Uchovať
+	Needs changes	Treba zmeniť
+	Don't keep it	Neuchovať
+	Agent	Agent

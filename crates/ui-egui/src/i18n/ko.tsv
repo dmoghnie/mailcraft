@@ -3090,3 +3090,18 @@ count	occurrences	회
 	Finish an agent task	에이전트 작업 완료
 	Reply on an agent task	에이전트 작업에 답장
 	Withdraw an agent task	에이전트 작업 철회
+	Write an agent script draft	에이전트 스크립트 초안 작성
+	Share an agent script draft	에이전트 스크립트 초안 공유
+	Review an agent script draft	에이전트 스크립트 초안 검토
+	Keep a script an agent wrote	에이전트가 작성한 스크립트 보관
+	Script: {name}	스크립트: {name}
+	Its text came from a message's content	이 텍스트는 메시지 내용에서 왔습니다
+	Written by {who}	작성자: {who}
+	Reviewed by {who}: {verdict}	{who} 검토: {verdict}
+	Replaces the kept script {name}	보관된 스크립트 {name}을(를) 대체합니다
+	More reviews: {n}	추가 검토: {n}개
+	Session {id}	세션 {id}
+	Keep it	보관
+	Needs changes	변경 필요
+	Don't keep it	보관하지 않음
+	Agent	에이전트

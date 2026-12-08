@@ -28,11 +28,18 @@ pub(crate) const STEPS: &[Step] = &[
     Step { to: 2, sql: "SELECT 1", changes_data: false, backup: without_channels },
     // Version 3: the task board's tables, the same way.
     Step { to: 3, sql: "SELECT 1", changes_data: false, backup: with_task_board },
+    // Version 4: agents' script drafts, whom they're shared with and their reviews, the same way.
+    Step { to: 4, sql: "SELECT 1", changes_data: false, backup: with_script_tables },
 ];
 
 /// A backup taken before channels existed, with their tables empty.
 fn without_channels(tables: Map<String, Value>) -> Option<Map<String, Value>> {
     Some(with_empty(tables, &["agent_channels", "agent_channel_grants"]))
+}
+
+/// The script drafts' tables, empty, in a backup taken before they existed.
+fn with_script_tables(tables: Map<String, Value>) -> Option<Map<String, Value>> {
+    Some(with_empty(tables, &["agent_script_drafts", "agent_script_shares", "agent_script_reviews"]))
 }
 
 /// An older backup's tables with the task board's, empty, where it had none.

@@ -2,6 +2,8 @@
 
 use super::*;
 
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod agent_scripts;
 mod agent_tasks;
 mod agents;
 mod assistant;

@@ -3096,3 +3096,18 @@ count	occurrences	次
 	Finish an agent task	完成智能体任务
 	Reply on an agent task	回复智能体任务
 	Withdraw an agent task	撤回智能体任务
+	Write an agent script draft	编写智能体脚本草稿
+	Share an agent script draft	共享智能体脚本草稿
+	Review an agent script draft	审阅智能体脚本草稿
+	Keep a script an agent wrote	保留智能体编写的脚本
+	Script: {name}	脚本：{name}
+	Its text came from a message's content	其文本来自一封邮件的内容
+	Written by {who}	编写者：{who}
+	Reviewed by {who}: {verdict}	{who} 的审阅：{verdict}
+	Replaces the kept script {name}	替换已保留的脚本 {name}
+	More reviews: {n}	其他审阅：{n} 条
+	Session {id}	会话 {id}
+	Keep it	保留
+	Needs changes	需要修改
+	Don't keep it	不保留
+	Agent	智能体

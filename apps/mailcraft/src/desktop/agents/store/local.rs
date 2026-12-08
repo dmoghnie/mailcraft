@@ -9,6 +9,14 @@ pub(super) fn directory(bridge: &mut Bridge, req: DirectoryRequest) {
         bridge.call("local.directory", &args, || false).and_then(|v| serde_json::from_value(v).map_err(|_| "Invalid directory response".into()));
     let _ = req.reply.send(result);
 }
+/// Record the person's answer to an agent's script draft, or that none came (`None`). The kept
+/// script is in the plugin library already; a draft the store can't mark stays as it was.
+pub(super) fn settle(bridge: &mut Bridge, draft: i64, kept: Option<bool>) {
+    if let Err(e) = bridge.call("local.scriptSettle", &json!({"draft":draft,"kept":kept}), || false) {
+        log::warn!("AI agents: the answer to script draft {draft} couldn't be recorded ({e})");
+    }
+}
+
 pub(super) fn storage(bridge: &mut Bridge, req: StorageRequest) {
     #[cfg(unix)]
     let work = {

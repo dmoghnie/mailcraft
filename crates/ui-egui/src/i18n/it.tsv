@@ -3090,3 +3090,18 @@ count	occurrences	ripetizioni
 	Finish an agent task	Completa un compito agente
 	Reply on an agent task	Rispondi a un compito agente
 	Withdraw an agent task	Ritira un compito agente
+	Write an agent script draft	Scrivi una bozza di script di un agente
+	Share an agent script draft	Condividi una bozza di script di un agente
+	Review an agent script draft	Rivedi una bozza di script di un agente
+	Keep a script an agent wrote	Conserva uno script scritto da un agente
+	Script: {name}	Script: {name}
+	Its text came from a message's content	Il suo testo viene dal contenuto di un messaggio
+	Written by {who}	Scritto da {who}
+	Reviewed by {who}: {verdict}	Rivisto da {who}: {verdict}
+	Replaces the kept script {name}	Sostituisce lo script conservato {name}
+	More reviews: {n}	Altre revisioni: {n}
+	Session {id}	Sessione {id}
+	Keep it	Conservarlo
+	Needs changes	Da modificare
+	Don't keep it	Non conservarlo
+	Agent	Agente

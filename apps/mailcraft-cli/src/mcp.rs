@@ -13,6 +13,8 @@
 //! nothing there: MailCraft isn't started for an agent, and only the window asks the user about a
 //! change. Logs go to stderr; stdout carries the protocol alone.
 
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+mod scripts;
 mod stdio;
 mod tasks;
 
@@ -104,6 +106,20 @@ const WINDOW_TOOLS: &[&str] = &[
     "acknowledge_agent_message",
     #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
     "set_agent_conversation_member",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "write_agent_script",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "share_agent_script",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "list_agent_scripts",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "read_agent_script",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "review_agent_script",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "propose_agent_script",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "run_agent_script",
 ];
 
 mod channels;
@@ -173,6 +189,8 @@ impl MailTools {
                 | "agents.memorySearch"
                 | "agents.tasks"
                 | "agents.task"
+                | "agents.scripts"
+                | "agents.script"
                 | "engine.commands"
                 | "ui.inspect"
                 | "ui.screenshot"
@@ -317,6 +335,8 @@ impl MailTools {
             "list_commands" => Self::ask_window(w, &cancelled, "engine.commands", json!({"search": text("search")})),
             "inspect" => Self::ask_window(w, &cancelled, "ui.inspect", json!({})),
             "screenshot" => Self::ask_window(w, &cancelled, "ui.screenshot", json!({})),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            tool if scripts::method(tool).is_some() => Self::ask_window(w, &cancelled, scripts::method(tool).unwrap_or_default(), args.clone()),
             tool => match tasks::method(tool) {
                 Some(method) => Self::ask_window(w, &cancelled, method, args.clone()),
                 None => Self::ask_window(w, &cancelled, "agents.read", json!({"tool": tool, "args": args})),
@@ -468,6 +488,8 @@ impl Tools for MailTools {
             tools.extend(channels::list());
             tools.extend(tasks::list());
         }
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tools.extend(scripts::list());
         tools.push(read("screenshot", "Picture of MailCraft", "A picture of MailCraft's window as it is now (PNG).", none));
         tools
     }

@@ -3093,3 +3093,18 @@ count	occurrences	apariții
 	Finish an agent task	Încheie o sarcină de agent
 	Reply on an agent task	Răspunde la o sarcină de agent
 	Withdraw an agent task	Retrage o sarcină de agent
+	Write an agent script draft	Scrie o ciornă de script a unui agent
+	Share an agent script draft	Partajează o ciornă de script a unui agent
+	Review an agent script draft	Revizuiește o ciornă de script a unui agent
+	Keep a script an agent wrote	Păstrează un script scris de un agent
+	Script: {name}	Script: {name}
+	Its text came from a message's content	Textul lui provine din conținutul unui mesaj
+	Written by {who}	Scris de {who}
+	Reviewed by {who}: {verdict}	Revizuit de {who}: {verdict}
+	Replaces the kept script {name}	Înlocuiește scriptul păstrat {name}
+	More reviews: {n}	Alte revizuiri: {n}
+	Session {id}	Sesiunea {id}
+	Keep it	De păstrat
+	Needs changes	Are nevoie de schimbări
+	Don't keep it	De nepăstrat
+	Agent	Agent

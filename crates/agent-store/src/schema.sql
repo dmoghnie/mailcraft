@@ -160,3 +160,45 @@ CREATE TABLE IF NOT EXISTS agent_task_replies (
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS agent_task_replies_by_task ON agent_task_replies (task, id);
+
+-- Scripts agents write and review. Kept scripts live in the plugin library on disk; a draft
+-- becomes one only when the person approves it in the window. A draft's text never changes:
+-- a change is a new draft naming the one it revises.
+CREATE TABLE IF NOT EXISTS agent_script_drafts (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    author bigint NOT NULL REFERENCES agent_sessions(id) ON DELETE CASCADE,
+    name text NOT NULL CHECK (name ~ '^[a-z][a-z0-9_]{0,39}$'),
+    about text NOT NULL CHECK (char_length(about) BETWEEN 1 AND 500),
+    params jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(params) = 'array' AND octet_length(params::text) <= 8192),
+    source text NOT NULL CHECK (char_length(source) BETWEEN 1 AND 20000),
+    base_script text CHECK (base_script ~ '^[a-z][a-z0-9_]{0,39}$'),
+    base_draft bigint REFERENCES agent_script_drafts(id) ON DELETE SET NULL,
+    state text NOT NULL DEFAULT 'draft' CHECK (state IN ('draft','reviewed','proposed','kept','rejected')),
+    from_mail boolean NOT NULL
+);
+CREATE INDEX IF NOT EXISTS agent_script_drafts_by_author ON agent_script_drafts (author, id);
+
+-- The revision of the kept script a draft changes, as the window recorded it when the person let
+-- the draft be written: a later edit of that script stops the draft being kept over it.
+ALTER TABLE agent_script_drafts
+    ADD COLUMN IF NOT EXISTS base_revision text CHECK (base_revision ~ '^[0-9a-f]{64}$');
+
+CREATE TABLE IF NOT EXISTS agent_script_shares (
+    draft bigint NOT NULL REFERENCES agent_script_drafts(id) ON DELETE CASCADE,
+    session_id bigint REFERENCES agent_sessions(id) ON DELETE CASCADE,
+    conversation bigint REFERENCES agent_conversations(id) ON DELETE CASCADE,
+    CHECK ((session_id IS NULL) <> (conversation IS NULL)),
+    UNIQUE (draft, session_id),
+    UNIQUE (draft, conversation)
+);
+CREATE INDEX IF NOT EXISTS agent_script_shares_by_session ON agent_script_shares (session_id);
+CREATE INDEX IF NOT EXISTS agent_script_shares_by_conversation ON agent_script_shares (conversation);
+
+CREATE TABLE IF NOT EXISTS agent_script_reviews (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    draft bigint NOT NULL REFERENCES agent_script_drafts(id) ON DELETE CASCADE,
+    reviewer bigint NOT NULL REFERENCES agent_sessions(id) ON DELETE CASCADE,
+    verdict text NOT NULL CHECK (verdict IN ('keep','change','reject')),
+    notes text NOT NULL CHECK (octet_length(notes) <= 8192),
+    UNIQUE (draft, reviewer)
+);

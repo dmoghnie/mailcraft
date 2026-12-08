@@ -34,6 +34,9 @@ enum Work {
     External(ControlRequest),
     Local(mailcraft_ui_egui::DirectoryRequest),
     Storage(mailcraft_ui_egui::StorageRequest),
+    /// The person kept (`Some(true)`) or rejected (`Some(false)`) an agent's script draft put to
+    /// them, or never answered (`None`: it is open again).
+    Settle(i64, Option<bool>),
 }
 mod local;
 
@@ -210,6 +213,7 @@ impl Bridge {
                 Some(Work::External(_)) => {}
                 Some(Work::Local(req)) => local::directory(self, req),
                 Some(Work::Storage(req)) => local::storage(self, req),
+                Some(Work::Settle(draft, kept)) => local::settle(self, draft, kept),
                 None => break,
             }
             self.poll(&mut pending);
@@ -302,6 +306,12 @@ impl Events {
             }
             if let Some(req) = app.take_local_storage_request() {
                 let _ = queue.try_send(Work::Storage(req));
+            }
+            for (draft, kept) in app.take_agent_script_settles() {
+                // A full queue takes it at a later frame.
+                if queue.try_send(Work::Settle(draft, kept)).is_err() {
+                    app.agent_script_settle_later(draft, kept);
+                }
             }
         }
         for row in self.notices.iter().flat_map(Receiver::try_iter).take(64) {

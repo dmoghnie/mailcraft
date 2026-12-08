@@ -384,6 +384,7 @@ fn browser_result_resumes_the_kept_script_and_closes_its_page() {
     assert!(jobs.iter().any(|j| matches!(j,Job::Ai{work:AiWork::Ask{chat,..}} if results(chat).iter().any(|r|r.content.contains("fixture title")))));
 }
 
+mod agent_drafts;
 mod browser_recovery;
 
 #[test]

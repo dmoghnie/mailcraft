@@ -3091,3 +3091,18 @@ count	occurrences	előfordulás
 	Finish an agent task	Ügynökfeladat befejezése
 	Reply on an agent task	Válasz egy ügynökfeladatra
 	Withdraw an agent task	Ügynökfeladat visszavonása
+	Write an agent script draft	Ügynök szkriptvázlatának megírása
+	Share an agent script draft	Ügynök szkriptvázlatának megosztása
+	Review an agent script draft	Ügynök szkriptvázlatának átnézése
+	Keep a script an agent wrote	Ügynök által írt szkript megtartása
+	Script: {name}	Szkript: {name}
+	Its text came from a message's content	A szövege egy üzenet tartalmából származik
+	Written by {who}	Írta: {who}
+	Reviewed by {who}: {verdict}	{who} átnézte: {verdict}
+	Replaces the kept script {name}	Lecseréli a megtartott szkriptet: {name}
+	More reviews: {n}	További átnézések: {n}
+	Session {id}	Munkamenet: {id}
+	Keep it	Megtartandó
+	Needs changes	Módosítás kell
+	Don't keep it	Nem megtartandó
+	Agent	Ügynök

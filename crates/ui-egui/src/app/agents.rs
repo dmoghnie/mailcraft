@@ -41,7 +41,39 @@ pub struct AgentAsk {
     pub shown: String,
     /// What it's about, in words, made once ([`MailApp::described`]).
     pub about: Vec<String>,
+    /// The details are shown at once: a script the person reads before answering.
+    pub open: bool,
     claim: std::sync::Arc<dyn Fn() -> bool + Send + Sync>,
+}
+
+/// An agent session as the window names it: the name it gave itself, or its number.
+pub(crate) fn agent_who(session: i64, agent: &str) -> String {
+    let agent = agent.trim();
+    if agent.is_empty() { tf!("Session {id}", id = session) } else { agent.to_string() }
+}
+
+/// A reviewer's verdict on an agent's script draft, in words.
+pub(crate) fn verdict_words(verdict: &str) -> &'static str {
+    match verdict {
+        "keep" => tl!("Keep it"),
+        "change" => tl!("Needs changes"),
+        "reject" => tl!("Don't keep it"),
+        _ => tl!("Not known"),
+    }
+}
+
+/// How an ask is shown: its details, what it's about in words, and whether the details are open.
+struct Shown {
+    text: String,
+    about: Vec<String>,
+    open: bool,
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+mod scripts;
+#[cfg(not(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64"))))]
+impl MailApp {
+    fn agent_script_ended(&mut self, _command: &str, _params: &Value) {}
 }
 
 /// Why the agents' store refused to open, when it can say.
@@ -101,6 +133,10 @@ pub struct Agents {
     announced: u64,
     /// Commands run whose answer is the server's, awaited ([`SETTLES`]).
     settling: Vec<Settling>,
+    /// Agents' script drafts the person kept (`Some(true)`), rejected (`Some(false)`) or never
+    /// answered (`None`), for the agents' store to record.
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    script_settles: Vec<(i64, Option<bool>)>,
 }
 
 /// A command that asks a server, answering `pending` (issue #255: an agent was given only that):
@@ -130,6 +166,10 @@ fn store_action(method: &str) -> Option<&'static str> {
         "agents.messageAcknowledge" => Some("Mark agent messages as read"),
         "agents.messageSend" => Some("Send an agent message"),
         "agents.conversationCreate" => Some("Create an agent conversation"),
+        "agents.scriptWrite" => Some("Write an agent script draft"),
+        "agents.scriptShare" => Some("Share an agent script draft"),
+        "agents.scriptReview" => Some("Review an agent script draft"),
+        "agents.scriptPropose" => Some("Keep a script an agent wrote"),
         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
         other => channels::label(other).or_else(|| tasks::label(other)),
         #[cfg(not(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64"))))]
@@ -272,6 +312,10 @@ impl MailApp {
                 Ok(shown) => self.agent_execute(claim, method, shown),
                 Err(e) => AgentAnswer::Now(Err(e.into())),
             },
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.scriptWrite" | "agents.scriptShare" | "agents.scriptReview" | "agents.scriptPropose" | "agents.scriptRun" => {
+                self.agent_script_request(claim, method, params)
+            }
             "engine.execute" if store_action(&text("command")).is_some() => AgentAnswer::Now(Err("use the dedicated agent tool".into())),
             "engine.execute" => self.agent_execute(claim, &text("command"), params.get("params").cloned().unwrap_or_else(|| json!({}))),
             other => AgentAnswer::Now(Err(format!("unknown method `{other}`"))),
@@ -320,14 +364,27 @@ impl MailApp {
             }
             return AgentAnswer::Now(ran);
         }
+        let shown = shown_params(&params);
+        let about = self.described(&params);
+        self.agent_ask(claim, command, label, params, Shown { text: shown, about, open: false })
+    }
+
+    /// Put a request to the user: it waits for their answer under the ticket returned.
+    fn agent_ask(
+        &mut self,
+        claim: std::sync::Arc<dyn Fn() -> bool + Send + Sync>,
+        command: &str,
+        label: &'static str,
+        params: Value,
+        shown: Shown,
+    ) -> AgentAnswer {
         if self.ui.agents.asks.len() >= ASKS_MAX {
             return AgentAnswer::Now(Err("too many commands are waiting for the user's answer".into()));
         }
         self.ui.agents.next = self.ui.agents.next.wrapping_add(1);
         let ticket = self.ui.agents.next;
-        let shown = shown_params(&params);
-        let about = self.described(&params);
-        self.ui.agents.asks.push(AgentAsk { ticket, command: command.to_string(), label, params, shown, about, claim });
+        let Shown { text, about, open } = shown;
+        self.ui.agents.asks.push(AgentAsk { ticket, command: command.to_string(), label, params, shown: text, about, open, claim });
         AgentAnswer::Asking(ticket)
     }
 
@@ -399,6 +456,7 @@ impl MailApp {
                 Err(e) => {
                     self.agent_log(ask.command.clone(), AgentOutcome::Failed(e.clone()));
                     self.ui.agents.decided.push((ask.ticket, Err(e)));
+                    self.agent_script_ended(&ask.command, &ask.params);
                 }
             }
         }
@@ -408,8 +466,12 @@ impl MailApp {
     /// or it waited too long. Whether it was still waiting.
     pub fn agent_withdraw(&mut self, ticket: u64) -> bool {
         let before = self.ui.agents.asks.len() + self.ui.agents.settling.len();
-        self.ui.agents.asks.retain(|a| a.ticket != ticket);
+        let (gone, asks): (Vec<_>, Vec<_>) = std::mem::take(&mut self.ui.agents.asks).into_iter().partition(|a| a.ticket == ticket);
+        self.ui.agents.asks = asks;
         self.ui.agents.settling.retain(|a| a.ticket != ticket);
+        for ask in &gone {
+            self.agent_script_ended(&ask.command, &ask.params);
+        }
         self.ui.agents.asks.len() + self.ui.agents.settling.len() != before
     }
 
@@ -451,11 +513,20 @@ impl MailApp {
         let ask = self.ui.agents.asks.remove(i);
         if allow && !(ask.claim)() {
             self.ui.agents.decided.push((ticket, Err("the request expired or was cancelled before approval".into())));
+            self.agent_script_ended(&ask.command, &ask.params);
+            return;
+        }
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        if ask.command == "agents.scriptPropose" {
+            let answer = self.agent_script_decide(&ask, allow);
+            self.ui.agents.decided.push((ticket, answer));
             return;
         }
         let answer = if allow {
             // As things are now, not as they were when it asked.
             match self.agent_gate(&ask.command, &ask.params) {
+                #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+                Ok(_) if ask.command == "agents.scriptWrite" => self.agent_script_written(&ask.params),
                 Ok(_) if store_action(&ask.command).is_some() => Ok(Value::Null),
                 Ok(_) => {
                     if always {
@@ -494,6 +565,7 @@ impl MailApp {
     pub fn agents_refuse_all(&mut self, why: &str) {
         for ask in std::mem::take(&mut self.ui.agents.asks) {
             self.ui.agents.decided.push((ask.ticket, Err(why.to_string())));
+            self.agent_script_ended(&ask.command, &ask.params);
         }
     }
 
@@ -657,14 +729,17 @@ impl MailApp {
                 for line in &ask.about {
                     ui.add(egui::Label::new(egui::RichText::new(line.as_str()).color(t.text)).wrap());
                 }
-                egui::CollapsingHeader::new(tl!("Details")).id_salt(("agent-ask", ask.ticket)).default_open(ask.about.is_empty()).show(ui, |ui| {
-                    ui.label(egui::RichText::new(ask.command.as_str()).monospace().color(t.dim));
-                    if ask.params.as_object().is_some_and(|o| !o.is_empty()) {
-                        egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
-                            ui.label(egui::RichText::new(ask.shown.as_str()).monospace().small());
-                        });
-                    }
-                });
+                egui::CollapsingHeader::new(tl!("Details")).id_salt(("agent-ask", ask.ticket)).default_open(ask.open || ask.about.is_empty()).show(
+                    ui,
+                    |ui| {
+                        ui.label(egui::RichText::new(ask.command.as_str()).monospace().color(t.dim));
+                        if ask.params.as_object().is_some_and(|o| !o.is_empty()) {
+                            egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
+                                ui.label(egui::RichText::new(ask.shown.as_str()).monospace().small());
+                            });
+                        }
+                    },
+                );
                 if self.ui.agents.asks.len() > 1 {
                     ui.label(egui::RichText::new(tf!("{n} more waiting", n = self.ui.agents.asks.len() - 1)).color(t.dim).small());
                 }
@@ -733,7 +808,11 @@ fn awaits_server(command: &str, ran: &Result<Value, String>) -> bool {
 /// A command's params as the asking window shows them: every one, as JSON, up to
 /// [`PARAMS_SHOWN`] characters, then how many more there are (never cut without a word).
 fn shown_params(params: &Value) -> String {
-    let all = serde_json::to_string_pretty(params).unwrap_or_default();
+    shown_text(serde_json::to_string_pretty(params).unwrap_or_default())
+}
+
+/// Text as the asking window shows it: up to [`PARAMS_SHOWN`] characters, then how many more.
+fn shown_text(all: String) -> String {
     let total = all.chars().count();
     if total <= PARAMS_SHOWN {
         return all;

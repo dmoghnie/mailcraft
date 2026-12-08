@@ -3104,3 +3104,18 @@ count	occurrences	wystąpieniach
 	Finish an agent task	Zakończ zadanie agenta
 	Reply on an agent task	Odpowiedz na zadanie agenta
 	Withdraw an agent task	Wycofaj zadanie agenta
+	Write an agent script draft	Napisz szkic skryptu agenta
+	Share an agent script draft	Udostępnij szkic skryptu agenta
+	Review an agent script draft	Przejrzyj szkic skryptu agenta
+	Keep a script an agent wrote	Zachowaj skrypt napisany przez agenta
+	Script: {name}	Skrypt: {name}
+	Its text came from a message's content	Jego tekst pochodzi z treści wiadomości
+	Written by {who}	Autor: {who}
+	Reviewed by {who}: {verdict}	Recenzja od {who}: {verdict}
+	Replaces the kept script {name}	Zastępuje zachowany skrypt {name}
+	More reviews: {n}	Pozostałe recenzje: {n}
+	Session {id}	Sesja {id}
+	Keep it	Zachować
+	Needs changes	Wymaga zmian
+	Don't keep it	Nie zachowywać
+	Agent	Agent

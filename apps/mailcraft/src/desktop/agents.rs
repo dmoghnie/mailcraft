@@ -13,6 +13,9 @@
 #[cfg(any(target_os = "linux", target_os = "macos", all(target_os = "windows", target_arch = "x86_64")))]
 pub(crate) mod store;
 
+#[cfg(any(target_os = "linux", target_os = "macos", all(target_os = "windows", target_arch = "x86_64")))]
+mod drafts;
+
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, channel};
@@ -65,7 +68,7 @@ struct Mail;
 
 /// The requests that change something, so the person may be asked before they run.
 fn may_ask(method: &str) -> bool {
-    method == "engine.execute" || store_write(method)
+    matches!(method, "engine.execute" | "agents.scriptPropose" | "agents.scriptRun") || store_write(method)
 }
 
 /// The requests that change the agents' store, run there once the person allowed them.
@@ -83,6 +86,9 @@ fn store_write(method: &str) -> bool {
             | "agents.channelUnsubscribe"
             | "agents.channelPublish"
             | "agents.channelAcknowledge"
+            | "agents.scriptWrite"
+            | "agents.scriptShare"
+            | "agents.scriptReview"
     ) || mailcraft_engine::agents::TASK_CHANGES.contains(&method)
 }
 
@@ -98,8 +104,14 @@ fn store_read(method: &str) -> bool {
             | "agents.conversations"
             | "agents.messages"
             | "agents.channelRead"
+            | "agents.scripts"
+            | "agents.script"
     ) || mailcraft_engine::agents::TASK_READS.contains(&method)
 }
+
+/// The requests that need their draft from the agents' store before the window can ask about it.
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+const SCRIPT_DRAFT_ASKS: [&str; 2] = ["agents.scriptPropose", "agents.scriptRun"];
 
 impl Protocol for Mail {
     fn summary(&self, method: &str, params: &Value) -> Summary {
@@ -189,12 +201,25 @@ impl Protocol for Mail {
             "agents.channelRead",
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             "agents.channelAcknowledge",
+            "agents.scriptWrite",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.scriptShare",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.scripts",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.script",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.scriptReview",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.scriptPropose",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.scriptRun",
         ];
         #[cfg(all(windows, target_arch = "x86_64"))]
         if store::installed_helper().is_none() {
             return json!({"methods":methods.into_iter().filter(|m|!m.starts_with("agents.") || *m=="agents.read").collect::<Vec<_>>()});
         }
-        json!({"methods": methods})
+        json!({"methods": methods.as_slice()})
     }
 }
 
@@ -212,6 +237,8 @@ pub(crate) struct Channel {
     listening: Option<Listening>,
     /// Commands waiting for the user's answer, by the window's ticket, and since when.
     asking: Vec<(u64, ControlRequest, Instant)>,
+    /// Script-draft requests waiting for their draft from the agents' store, and since when.
+    fetching: Vec<(ControlRequest, Receiver<Value>, Instant)>,
     /// Pictures of the window asked for and not taken yet.
     shots: Arc<AtomicUsize>,
     /// It couldn't listen: not tried again until the setting changes.
@@ -234,7 +261,7 @@ impl Channel {
                 }
             }
         }
-        Channel { dir, listening: None, asking: Vec::new(), shots: Arc::default(), failed: false }
+        Channel { dir, listening: None, asking: Vec::new(), fetching: Vec::new(), shots: Arc::default(), failed: false }
     }
 
     /// Each frame: listening as the setting says, requests handed to the window, answers sent.
@@ -260,6 +287,8 @@ impl Channel {
             store,
         );
         self.withdraw_stale(app);
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        self.take_fetched(app);
         let Some(l) = &self.listening else { return };
         let requests: Vec<ControlRequest> = l.requests.try_iter().take(64).collect();
         for req in requests {
@@ -270,6 +299,11 @@ impl Channel {
             req.started.store(true, Ordering::Release);
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             let Some(req) = to_store(app, req, store) else { continue };
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            if SCRIPT_DRAFT_ASKS.contains(&req.method.as_str()) {
+                self.fetch_draft(app, req, store);
+                continue;
+            }
             if req.method == "ui.screenshot" {
                 if self.shots.load(Ordering::Acquire) >= SHOTS_MAX {
                     reply(&req, Err("too many pictures of the window are waiting".into()));
@@ -296,7 +330,7 @@ impl Channel {
                 AgentAnswer::Asking(ticket) => self.asking.push((ticket, req, since)),
             }
         }
-        if !self.asking.is_empty() {
+        if !self.asking.is_empty() || !self.fetching.is_empty() {
             ctx.request_repaint_after(std::time::Duration::from_millis(200));
         }
         keep_painting(&self.shots, ctx);
@@ -309,7 +343,7 @@ impl Channel {
     ) {
         for (ticket, answer) in app.agent_decisions() {
             if let Some(i) = self.asking.iter().position(|(t, ..)| *t == ticket) {
-                let (_, req, _) = self.asking.remove(i);
+                let (_, mut req, _) = self.asking.remove(i);
                 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
                 if store_write(&req.method) && answer.is_ok() {
                     if app.session.prefs.agents
@@ -317,6 +351,11 @@ impl Channel {
                         && !req.ticket.is_cancelled()
                         && let Some(store) = store
                     {
+                        // The kept script's revision a draft changes is the window's record, never
+                        // the agent's.
+                        if req.method == "agents.scriptWrite" {
+                            req.params["baseRevision"] = answer.as_ref().map(|v| v["baseRevision"].clone()).unwrap_or_default();
+                        }
                         store.request(req);
                         continue;
                     }
@@ -369,6 +408,9 @@ impl Channel {
         // Answered first: stopping ends the connections they'd be answered on (once the port is
         // closed, which gives the answers time to go out).
         for (_, req, _) in self.asking.drain(..) {
+            reply(&req, Err(mailcraft_ui_egui::AGENTS_OFF.into()));
+        }
+        for (req, ..) in self.fetching.drain(..) {
             reply(&req, Err(mailcraft_ui_egui::AGENTS_OFF.into()));
         }
         if let Some(dir) = &self.dir {

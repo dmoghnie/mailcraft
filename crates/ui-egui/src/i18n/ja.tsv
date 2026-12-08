@@ -3087,3 +3087,18 @@ count	occurrences	回
 	Finish an agent task	エージェントのタスクを完了
 	Reply on an agent task	エージェントのタスクに返信
 	Withdraw an agent task	エージェントのタスクを取り下げ
+	Write an agent script draft	エージェントのスクリプト下書きを書く
+	Share an agent script draft	エージェントのスクリプト下書きを共有
+	Review an agent script draft	エージェントのスクリプト下書きをレビュー
+	Keep a script an agent wrote	エージェントが書いたスクリプトを保存
+	Script: {name}	スクリプト: {name}
+	Its text came from a message's content	このテキストはメッセージの内容から来ています
+	Written by {who}	作成: {who}
+	Reviewed by {who}: {verdict}	{who} のレビュー: {verdict}
+	Replaces the kept script {name}	保存済みのスクリプト {name} を置き換えます
+	More reviews: {n}	ほかのレビュー: {n} 件
+	Session {id}	セッション {id}
+	Keep it	保存する
+	Needs changes	変更が必要
+	Don't keep it	保存しない
+	Agent	エージェント

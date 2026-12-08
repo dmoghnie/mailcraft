@@ -36,6 +36,8 @@ pub enum ScriptCreator {
     Person,
     Assistant,
     MailCraft,
+    /// An outside agent's draft, approved by the person ([`ScriptAuthorship`] names who).
+    Agent,
     #[default]
     #[serde(other)]
     Unknown,
@@ -86,6 +88,9 @@ pub struct KeptScript {
     /// Latest explicit task assessment and the script definition it reviewed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub assessment: Option<ScriptAssessment>,
+    /// The agents' draft it was kept from: who wrote it and who reviewed it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub authorship: Option<ScriptAuthorship>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -169,6 +174,7 @@ pub(in crate::session::ai::assistant) fn checked(s: KeptScript) -> Result<KeptSc
         agent_created: s.agent_created,
         creator: s.creator,
         origin_chat: s.origin_chat,
+        authorship: s.authorship,
         ..Default::default()
     };
     Runner::with("", With { library: std::slice::from_ref(&kept), params: None }, &[], 0)
@@ -421,6 +427,10 @@ impl Session {
             s.creator = previous.creator;
             s.agent_created = previous.agent_created;
             s.origin_chat.clone_from(&previous.origin_chat);
+            // A revision from agents names its own authors; the person's edit keeps the last ones.
+            if s.authorship.is_none() {
+                s.authorship.clone_from(&previous.authorship);
+            }
         } else if editing {
             return Err(CmdError::Params("the original script is no longer available".into()));
         }

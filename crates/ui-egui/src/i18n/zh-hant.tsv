@@ -3099,3 +3099,18 @@ count	occurrences	次
 	Finish an agent task	完成代理程式任務
 	Reply on an agent task	回覆代理程式任務
 	Withdraw an agent task	撤回代理程式任務
+	Write an agent script draft	撰寫代理程式指令碼草稿
+	Share an agent script draft	共用代理程式指令碼草稿
+	Review an agent script draft	審閱代理程式指令碼草稿
+	Keep a script an agent wrote	保留代理程式撰寫的指令碼
+	Script: {name}	指令碼：{name}
+	Its text came from a message's content	其文字來自一封郵件的內容
+	Written by {who}	撰寫者：{who}
+	Reviewed by {who}: {verdict}	{who} 的審閱：{verdict}
+	Replaces the kept script {name}	取代已保留的指令碼 {name}
+	More reviews: {n}	其他審閱：{n} 則
+	Session {id}	工作階段 {id}
+	Keep it	保留
+	Needs changes	需要修改
+	Don't keep it	不保留
+	Agent	代理程式

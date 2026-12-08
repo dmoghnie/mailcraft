@@ -149,9 +149,20 @@ pub(super) fn evidence(ui: &mut Ui, k: &KeptScript, scripts: &[KeptScript]) {
         ScriptCreator::Person => tl!("Person"),
         ScriptCreator::MailCraft => tl!("MailCraft"),
         ScriptCreator::Assistant => tl!("Assistant"),
+        ScriptCreator::Agent => tl!("Agent"),
         ScriptCreator::Unknown => unknown,
     };
     ui.label(format!("{} · {author}", tl!("Created by")));
+    // A script kept from agents' draft names who wrote that draft and who reviewed it.
+    if let Some(by) = &k.authorship {
+        let who = crate::app::agent_who(by.author.session, &by.author.agent);
+        ui.add(egui::Label::new(tf!("Written by {who}", who = who)).wrap());
+        for review in &by.reviews {
+            let who = crate::app::agent_who(review.reviewer.session, &review.reviewer.agent);
+            let verdict = crate::app::verdict_words(&review.verdict);
+            ui.add(egui::Label::new(tf!("Reviewed by {who}: {verdict}", who = who, verdict = verdict)).wrap());
+        }
+    }
     if let Some(chat) = k.origin_chat.as_deref().filter(|_| k.creator == ScriptCreator::Assistant) {
         ui.add(egui::Label::new(format!("{} · {chat}", tl!("Chat"))).wrap());
     }
@@ -204,6 +215,23 @@ mod tests {
         assert_eq!(names(Filters { enabled: Some(true), ..Default::default() }), ["a"]);
         assert_eq!(names(Filters { pinned: Some(false), ..Default::default() }), ["c"]);
     }
+    #[test]
+    fn a_script_kept_from_agents_names_its_writer_and_reviewers() {
+        let kept: KeptScript = serde_json::from_value(json!({
+            "name": "sum", "code": "1", "creator": "agent",
+            "authorship": {"draft": 4, "author": {"session": 3, "agent": "Writer"},
+                "reviews": [{"reviewer": {"session": 5, "agent": ""}, "verdict": "change", "notes": "Say how"}]}
+        }))
+        .unwrap();
+        let ctx = egui::Context::default();
+        let mut out = ctx.run_ui(Default::default(), |ui| evidence(ui, &kept, std::slice::from_ref(&kept)));
+        out.textures_delta.clear();
+        let texts = crate::tests::texts_in(&out.shapes).into_iter().map(|drawn| drawn.text).collect::<Vec<_>>();
+        for text in ["Created by · Agent", "Written by Writer", "Reviewed by Session 5: Needs changes"] {
+            assert!(crate::tests::has(&texts, text), "{texts:?}");
+        }
+    }
+
     #[test]
     fn script_library_keeps_the_lesson_with_the_reviewed_version() {
         let reviewed: KeptScript = serde_json::from_value(json!({

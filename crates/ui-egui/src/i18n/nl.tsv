@@ -3086,3 +3086,18 @@ count	occurrences	keer
 	Finish an agent task	Een agenttaak afronden
 	Reply on an agent task	Reageren op een agenttaak
 	Withdraw an agent task	Een agenttaak intrekken
+	Write an agent script draft	Een scriptconcept van een agent schrijven
+	Share an agent script draft	Een scriptconcept van een agent delen
+	Review an agent script draft	Een scriptconcept van een agent beoordelen
+	Keep a script an agent wrote	Een script bewaren dat een agent schreef
+	Script: {name}	Script: {name}
+	Its text came from a message's content	De tekst komt uit de inhoud van een bericht
+	Written by {who}	Geschreven door {who}
+	Reviewed by {who}: {verdict}	Beoordeeld door {who}: {verdict}
+	Replaces the kept script {name}	Vervangt het bewaarde script {name}
+	More reviews: {n}	Meer beoordelingen: {n}
+	Session {id}	Sessie {id}
+	Keep it	Bewaren
+	Needs changes	Moet anders
+	Don't keep it	Niet bewaren
+	Agent	Agent

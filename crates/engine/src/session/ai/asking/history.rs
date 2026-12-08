@@ -46,6 +46,10 @@ impl Session {
                     | "agents.channelUnsubscribe"
                     | "agents.channelPublish"
                     | "agents.channelAcknowledge"
+                    | "agents.scriptWrite"
+                    | "agents.scriptShare"
+                    | "agents.scriptReview"
+                    | "agents.scriptPropose"
             )
             || crate::agent_catalog::TASK_CHANGES.contains(&what)
         {

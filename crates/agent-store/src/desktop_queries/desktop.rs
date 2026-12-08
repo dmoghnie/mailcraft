@@ -12,6 +12,9 @@ pub async fn call(db: &PGlite, method: &str, p: &Value) -> Result<Value, &'stati
     if method == "local.storage" {
         return super::local::storage(db, p).await;
     }
+    if method == "local.scriptSettle" {
+        return super::scripts::settle(db, p).await;
+    }
     let text = |k: &str| p[k].as_str().ok_or("Invalid text argument");
     let id = |k: &str| p[k].as_i64().filter(|n| *n > 0).ok_or("Invalid identifier");
     let cursor = |k: &str| p.get(k).map(|value| value.as_i64().filter(|n| *n >= 0).ok_or("Invalid cursor")).transpose();
@@ -95,7 +98,7 @@ pub async fn call(db: &PGlite, method: &str, p: &Value) -> Result<Value, &'stati
             let rows = external::nearest(db, session, token, text("model")?, &vector, limit(8)?).await.map_err(failed)?;
             Ok(json!({"memories":rows.into_iter().map(|(id,body)|json!({"id":id,"body":body})).collect::<Vec<_>>()}))
         }
-        _ => Err("Unknown desktop storage method"),
+        other => super::scripts::call(db, other, session, token, p).await.unwrap_or(Err("Unknown desktop storage method")),
     }
 }
 
