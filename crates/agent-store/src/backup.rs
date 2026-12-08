@@ -89,6 +89,10 @@ pub(crate) async fn restore_with(db: &PGlite, bytes: &[u8], steps: &[Step]) -> R
         return Err(invalid());
     }
     let tx = db.transaction().await?;
+    // Scratch tables are working data, never in a backup; the sessions they belonged to are
+    // replaced, and their IDs may name other sessions now, so every session's tables go.
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    crate::scratch::tables::forget_all(&tx).await?;
     let names = TABLES.iter().map(|(name, _)| *name).collect::<Vec<_>>().join(",");
     tx.exec(&format!("TRUNCATE {names} RESTART IDENTITY")).await?;
     tx.exec("ALTER TABLE agent_events DISABLE TRIGGER agent_event_inserted").await?;

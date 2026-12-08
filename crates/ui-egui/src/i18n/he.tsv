@@ -3101,3 +3101,11 @@ count	occurrences	פעמים
 	Needs changes	דרושים שינויים
 	Don't keep it	לא לשמור
 	Agent	סוכן
+	Run tables	טבלאות הריצה
+	Drop this run's tables…	מחיקת הטבלאות של ריצה זו…
+	This run's tables and what they hold will be dropped, and can't be brought back.	הטבלאות של ריצה זו ותוכנן יימחקו ולא ניתן יהיה לשחזר אותן.
+	Drop tables	מחיקת טבלאות
+	Backups leave out agents' scratch tables, and restoring one drops them.	הגיבויים אינם כוללים את טבלאות העבודה של הסוכנים, ושחזור גיבוי מוחק אותן.
+	Change an agent's scratch tables	שינוי טבלאות העבודה של סוכן
+	Share an agent's scratch table	שיתוף טבלת עבודה של סוכן
+	Stop sharing an agent's scratch table	הפסקת השיתוף של טבלת עבודה של סוכן

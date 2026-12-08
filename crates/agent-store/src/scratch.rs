@@ -1,5 +1,9 @@
-//! Replaceable session working data. Quotas count UTF-8 bytes of keys and values.
+//! Replaceable session working data. Quotas count UTF-8 bytes of keys and values, and the size
+//! of the run's scratch tables: their files, and what their schema keeps in the catalogue.
 use pglite::{Error, PGlite};
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub mod tables;
 
 pub const QUOTA_EXCEEDED: &str = "scratch quota exceeded; remove working data or raise the limit in local settings";
 
@@ -9,15 +13,67 @@ pub struct Usage {
     pub agent_bytes: i64,
     pub run_limit: i64,
     pub agent_limit: i64,
+    /// Of `run_bytes`, the run's scratch tables.
+    pub tables: i64,
 }
 
-const USAGE: &str = "SELECT
-    coalesce(sum(octet_length(v.name)+octet_length(v.value)) FILTER (WHERE v.session_id=scope.id),0)::bigint,
-    coalesce(sum(octet_length(v.name)+octet_length(v.value)),0)::bigint,
-    limits.run_bytes,limits.agent_bytes FROM agent_sessions scope
-    JOIN agent_sessions peers ON peers.id=scope.id OR (scope.agent_name<>'' AND peers.agent_name=scope.agent_name)
-    LEFT JOIN agent_scratch v ON v.session_id=peers.id CROSS JOIN agent_scratch_limits limits
-    WHERE scope.id=$1 GROUP BY scope.id,limits.run_bytes,limits.agent_bytes";
+/// The catalogue's rows that belong to a schema's objects, and what they hold: a view's query,
+/// a column's default, a constraint's or an index's expression, a trigger's arguments, a type's
+/// definition. Each is kept outside any table's files, so a schema's size counts them.
+const CATALOGUE: [(&str, &str); 16] = [
+    ("pg_namespace", "oid IN (SELECT oid FROM ns)"),
+    ("pg_class", "oid IN (SELECT oid FROM rels)"),
+    ("pg_attribute", "attrelid IN (SELECT oid FROM rels)"),
+    ("pg_attrdef", "adrelid IN (SELECT oid FROM rels)"),
+    ("pg_index", "indrelid IN (SELECT oid FROM rels)"),
+    ("pg_rewrite", "ev_class IN (SELECT oid FROM rels)"),
+    ("pg_trigger", "tgrelid IN (SELECT oid FROM rels)"),
+    ("pg_partitioned_table", "partrelid IN (SELECT oid FROM rels)"),
+    ("pg_sequence", "seqrelid IN (SELECT oid FROM rels)"),
+    ("pg_constraint", "connamespace IN (SELECT oid FROM ns)"),
+    ("pg_type", "typnamespace IN (SELECT oid FROM ns)"),
+    ("pg_enum", "enumtypid IN (SELECT oid FROM pg_catalog.pg_type WHERE typnamespace IN (SELECT oid FROM ns))"),
+    ("pg_statistic_ext", "stxnamespace IN (SELECT oid FROM ns)"),
+    ("pg_collation", "collnamespace IN (SELECT oid FROM ns)"),
+    ("pg_ts_dict", "dictnamespace IN (SELECT oid FROM ns)"),
+    ("pg_ts_config", "cfgnamespace IN (SELECT oid FROM ns)"),
+];
+
+/// The size of the schemas `which` picks (a condition on `n`, a row of `pg_namespace`): its
+/// tables', indexes', TOAST's and sequences' files, and its rows in the catalogue (as stored,
+/// so compressed where PostgreSQL compressed them). Zero when there is no such schema; more than
+/// zero once it exists. Every name is the system's own, so it reads the same whichever role
+/// asks and whatever its search path finds first.
+pub(crate) fn schema_size(which: &str) -> String {
+    let rows: Vec<String> = CATALOGUE
+        .iter()
+        .map(|(table, belongs)| format!("coalesce((SELECT sum(pg_catalog.pg_column_size(x.*)) FROM pg_catalog.{table} x WHERE {belongs}),0)"))
+        .collect();
+    format!(
+        "(WITH ns AS (SELECT n.oid FROM pg_catalog.pg_namespace n WHERE {which}), \
+         rels AS (SELECT c.oid FROM pg_catalog.pg_class c WHERE c.relnamespace IN (SELECT oid FROM ns)) \
+         SELECT (coalesce((SELECT sum(pg_catalog.pg_total_relation_size(c.oid)) FROM pg_catalog.pg_class c \
+         WHERE c.oid IN (SELECT oid FROM rels) AND c.relkind IN ('r','m','S')),0) + {})::pg_catalog.int8)",
+        rows.join(" + ")
+    )
+}
+
+/// Each peer's working data and tables (the run itself, and the other runs of its agent), and
+/// the limits. A run's tables are its schema, named as `tables::role` names it.
+static USAGE: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+    format!(
+        "WITH scope AS (SELECT id, agent_name FROM agent_sessions WHERE id=$1),
+    peers AS (SELECT p.id FROM agent_sessions p, scope WHERE p.id=scope.id OR (scope.agent_name<>'' AND p.agent_name=scope.agent_name)),
+    used AS (SELECT peers.id,
+        coalesce((SELECT sum(octet_length(v.name)+octet_length(v.value)) FROM agent_scratch v WHERE v.session_id=peers.id),0)::bigint AS working,
+        {} AS tables
+        FROM peers)
+    SELECT coalesce(sum(u.working+u.tables) FILTER (WHERE u.id=$1),0)::bigint, coalesce(sum(u.working+u.tables),0)::bigint,
+        limits.run_bytes, limits.agent_bytes, coalesce(sum(u.tables) FILTER (WHERE u.id=$1),0)::bigint
+    FROM scope CROSS JOIN agent_scratch_limits limits LEFT JOIN used u ON true GROUP BY limits.run_bytes, limits.agent_bytes",
+        schema_size("n.nspname = 'mc_agent_'||peers.id")
+    )
+});
 
 fn unavailable() -> Error {
     Error::Protocol("agent session unavailable".into())
@@ -25,12 +81,12 @@ fn unavailable() -> Error {
 
 fn usage(rows: &[pglite::Row]) -> Result<Usage, Error> {
     let r = rows.first().ok_or_else(unavailable)?;
-    Ok(Usage { run_bytes: r.get(0)?, agent_bytes: r.get(1)?, run_limit: r.get(2)?, agent_limit: r.get(3)? })
+    Ok(Usage { run_bytes: r.get(0)?, agent_bytes: r.get(1)?, run_limit: r.get(2)?, agent_limit: r.get(3)?, tables: r.get(4)? })
 }
 
 /// The person can inspect another run from the local desktop.
 pub async fn local_usage(db: &PGlite, session: i64) -> Result<Usage, Error> {
-    usage(&crate::query(db, USAGE, &[&session]).await?)
+    usage(&crate::query(db, &USAGE, &[&session]).await?)
 }
 
 /// Only local settings can change limits. Lowering them preserves existing values.
@@ -81,7 +137,7 @@ pub async fn write(db: &PGlite, session: i64, credential: &str, name: &str, valu
     if let Some(value) = value {
         let delta = (name.len() + value.len()) as i64 - existing;
         if delta > 0 {
-            let used = usage(&tx.query(USAGE, &[&session]).await?)?;
+            let used = usage(&tx.query(&USAGE, &[&session]).await?)?;
             if used.run_bytes + delta > used.run_limit || used.agent_bytes + delta > used.agent_limit {
                 tx.rollback().await?;
                 return Err(Error::Protocol(QUOTA_EXCEEDED.into()));

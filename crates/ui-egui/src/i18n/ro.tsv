@@ -3108,3 +3108,11 @@ count	occurrences	apariții
 	Needs changes	Are nevoie de schimbări
 	Don't keep it	De nepăstrat
 	Agent	Agent
+	Run tables	Tabelele rulării
+	Drop this run's tables…	Șterge tabelele acestei rulări…
+	This run's tables and what they hold will be dropped, and can't be brought back.	Tabelele acestei rulări și conținutul lor vor fi șterse și nu vor mai putea fi recuperate.
+	Drop tables	Șterge tabelele
+	Backups leave out agents' scratch tables, and restoring one drops them.	Copiile nu includ tabelele de lucru ale agenților, iar o restaurare le șterge.
+	Change an agent's scratch tables	Modifică tabelele de lucru ale unui agent
+	Share an agent's scratch table	Partajează un tabel de lucru al unui agent
+	Stop sharing an agent's scratch table	Oprește partajarea unui tabel de lucru al unui agent

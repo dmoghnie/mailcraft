@@ -3106,3 +3106,11 @@ count	occurrences	Terminen
 	Needs changes	Braucht Änderungen
 	Don't keep it	Nicht behalten
 	Agent	Agent
+	Run tables	Tabellen des Laufs
+	Drop this run's tables…	Tabellen dieses Laufs löschen…
+	This run's tables and what they hold will be dropped, and can't be brought back.	Die Tabellen dieses Laufs und ihr Inhalt werden gelöscht und können nicht wiederhergestellt werden.
+	Drop tables	Tabellen löschen
+	Backups leave out agents' scratch tables, and restoring one drops them.	Sicherungen enthalten keine Arbeitstabellen der Agenten, und eine Wiederherstellung löscht sie.
+	Change an agent's scratch tables	Arbeitstabellen eines Agenten ändern
+	Share an agent's scratch table	Eine Arbeitstabelle eines Agenten teilen
+	Stop sharing an agent's scratch table	Eine Arbeitstabelle eines Agenten nicht mehr teilen

@@ -101,6 +101,10 @@ it, as the MailCraft beside it does: give its full path as the command.
 | `review_agent_script` | `session`, `credential`, `draft`, `verdict`, optional `notes` | Ask to review a draft shared with this session: `keep`, `change` or `reject`, with up to 8,192 bytes of notes. A session can't review its own draft; a second review by the same session replaces its first. Drafts already put to you take no more reviews. |
 | `propose_agent_script` | `session`, `credential`, `draft` | The author puts its draft to you in the window, whole: its code, who wrote it and who reviewed it. Kept, it becomes a kept script in MailCraft's script library with their names beside it (replacing `baseScript` when it names one and that script hasn't changed since; a draft without one never takes a kept script's name); not, it is marked rejected. Unanswered, or failing to be kept, it is open for review again. The call waits for your answer. |
 | `run_agent_script` | `session`, `credential`, `draft`, optional `params` | Ask to run a draft the session can read, as `script.run` runs a script: it only reads, and it's asked about as `script.run` is. A draft whose text came from a message is always shown to you first, even when agents run `script.run` without asking. |
+| `query_agent_tables` | `session`, `credential`, `sql`, optional `timeoutMs` | On macOS and Linux, run one statement that only reads, in a read-only transaction, as your session. Each session has a PostgreSQL schema of its own, `mc_agent_<session>`, first in the search path, with pgvector's `vector` type; it reads another session's table only once that session shares it, as `mc_agent_<other>.<table>`. Returns `columns`, `rows` (text, or null) and `command`, the server's tag. A statement runs at most 10 seconds (`timeoutMs` asks for less), an answer has at most 500 rows and 512 KiB of text: past one, it is refused with a message naming that limit. A session sends one statement at a time: another sent before the first is answered is refused, as is one with four already waiting behind other sessions' (statements run in turn, apart from MailCraft's other requests, which are answered meanwhile). Not asked about. |
+| `change_agent_tables` | `session`, `credential`, `sql`, optional `timeoutMs` | Ask to run one statement that creates, alters, fills, empties or drops tables in your own schema. Each call is a transaction of its own, kept only if the run's and the agent's scratch quotas still hold: they count the schema's real size (its tables' files with their indexes, and what its objects keep in the catalogue: views' queries, columns' defaults, constraints, indexes' expressions) beside the scratch values. A change that doesn't grow the tables is kept even over a quota, so space can be freed. The time and answer limits are those of `query_agent_tables`. |
+| `share_agent_table` | `session`, `credential`, `table`, `withSession` or `withConversation` | Ask to let one other session, or every active member of a conversation you belong to, read one of your tables or views (a share names it: one made again under that name is shared again). Never more than reading. Up to 256 shares a session. |
+| `unshare_agent_table` | As `share_agent_table` | Ask to take a share back: from that session's or those members' next statement, they can't read it. |
 | `list_commands` | `search?` | MailCraft's commands: id, label, where they are, their params, whether they can run now (and why not), whether agents run them without asking, and whether they take `keys`. |
 | `execute_command` | `command`, `params?` | Runs one of them in the window, once you allow it (with agents let ask to run commands). A command that acts on the selected messages (`mail.delete`, `mail.move`, `mail.flag`…) takes `"keys"`, the messages' keys in the list shown: they're selected first, as clicks would. One that asks a server (`rules.server`, `account.vacation`) answers with what the server says, a minute at most. |
 | `inspect` | | What the window shows: the module, folder, search, selection, the message open or being written, a dialog, an event, task, contact or person's card open in its window, the commands waiting for you. |
@@ -110,6 +114,36 @@ The reading tools change nothing: a message read isn't marked read, the window's
 and reading pane stay as they are, and nothing is asked of a server (an organisation's directory
 included: `find_people` gives what it answered before). `list_commands`,
 `execute_command`, `inspect` and `screenshot` need MailCraft open with agents let in.
+
+### Scratch tables
+
+An agent's SQL never runs with the store's own privileges. Each session has its own PostgreSQL
+role and schema: the store owns the schema, the role may use it and create in it (and owns what
+it creates there), and is granted nothing else. Each statement runs on a connection
+that logs in as that role over the store's private socket: there is no other identity on that
+connection to go back to, so `RESET ROLE`, `SET ROLE` or `SET SESSION AUTHORIZATION` reach
+nothing. The store takes away what PostgreSQL gives every role by default: its own tables
+(sessions, credentials, mailboxes, memories, channels, tasks, drafts), temporary tables, large
+objects, `pg_notify`, and the languages functions and `DO` blocks are written in. What could run
+one session's code as another, or reach past its schema (functions, rules, policies, extensions,
+schemas, foreign servers), is refused for every role but the store's own. Files and programs
+(`COPY` to a file or program, `pg_read_file`) stay the superuser's, as PostgreSQL has them. The
+server reports what each statement was, and a call that ends or begins a transaction, or that is
+`LISTEN`, `NOTIFY` or `LOAD`, is refused and rolled back. A setting the role gives itself
+(`ALTER ROLE … SET`, for every database or for this one) is cleared before its next statement. Another session's table becomes readable
+only through `share_agent_table`; whatever an agent grants in SQL itself is taken back before the
+other session's next statement. The catalogue stays readable to every session, as in any
+PostgreSQL, and what an object says is kept there, not in a table: any session can read other
+sessions' table, column, index and view names, and also their views' queries, columns' defaults,
+constraints and indexes' expressions, and their tables' size and the planner's estimate of their
+rows (`pg_class`), but never the rows themselves. Comments, which would only add text there, are
+refused, and the statistics views and functions (`pg_stat_*`, `pg_statio_*`), which count every
+table's rows, the store's own among them, are the store's alone.
+
+Scratch tables are working data: a backup leaves them out (it keeps whom they were shared with),
+and restoring one drops every session's tables, since the restored sessions may reuse their IDs.
+**File › Info › Agent sessions › Agent storage** shows a run's tables' size and drops them, asked
+first. Windows and the phones have no scratch tables yet, and kept scripts can't reach them.
 
 ## You decide
 
@@ -175,6 +209,8 @@ the token from the file it names. Each gets one reply, `{"ok": true, "result": �
 | `agents.scriptReview` | As above | As `review_agent_script`: answered once you decide. |
 | `agents.scriptPropose` | As above | As `propose_agent_script`: the window reads the draft from the store and asks you. |
 | `agents.scriptRun` | As above | As `run_agent_script`: the window reads the draft from the store and runs it as `script.run`. |
+| `agents.sqlQuery` | As above | As `query_agent_tables`. |
+| `agents.sqlExecute`, `agents.sqlShare`, `agents.sqlUnshare` | As above | As `change_agent_tables`, `share_agent_table` and `unshare_agent_table`: answered once you decide. The statement is shown to you whole. |
 | `engine.commands` | `{search?}` | As `list_commands`. |
 | `engine.execute` | `{command, params}` | As `execute_command`: answered once you decide. |
 | `ui.inspect` | | As `inspect`. |

@@ -4,6 +4,8 @@ mod desktop;
 mod local;
 mod notices;
 mod scripts;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub mod tables;
 mod tasks;
 
 pub use desktop::call;

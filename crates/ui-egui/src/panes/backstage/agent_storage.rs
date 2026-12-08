@@ -22,6 +22,9 @@ pub(super) fn show(d: &mut Directory, ui: &mut Ui) {
             if let Some(u) = &st.usage {
                 ui.label(format!("{}: {} / {} B", tl!("Run scratch"), u.run, u.run_limit));
                 ui.label(format!("{}: {} / {} B", tl!("Agent scratch"), u.agent, u.agent_limit));
+                if u.tables > 0 {
+                    tables(ui, &mut st.confirm_drop, &mut st.pending, *id, u.tables);
+                }
                 ui.label(tl!("Scratch limits for all runs and agents (bytes)"));
                 ui.horizontal_wrapped(|ui| {
                     ui.label(tl!("Run scratch"));
@@ -42,6 +45,7 @@ pub(super) fn show(d: &mut Directory, ui: &mut Ui) {
         }
         ui.separator();
         ui.label(tl!("Backups include agent runs, working data, limits, conversations and vector memories."));
+        ui.label(tl!("Backups leave out agents' scratch tables, and restoring one drops them."));
         if let Some(path) = &st.confirm {
             ui.label(tl!("Restore this backup and replace the current agent data?"));
             ui.label(path.file_name().unwrap_or_default().to_string_lossy());
@@ -77,4 +81,26 @@ pub(super) fn show(d: &mut Directory, ui: &mut Ui) {
         }
     });
     d.storage.opened = section.body_response.is_some();
+}
+
+/// The run's scratch tables: their size, and dropping them, asked first since it can't be undone.
+fn tables(ui: &mut Ui, confirm: &mut Option<i64>, pending: &mut Option<StorageWork>, run: i64, bytes: i64) {
+    ui.label(format!("{}: {bytes} B", tl!("Run tables")));
+    if *confirm != Some(run) {
+        if ui.button(tl!("Drop this run's tables…")).clicked() {
+            *confirm = Some(run);
+        }
+        return;
+    }
+    ui.label(tl!("This run's tables and what they hold will be dropped, and can't be brought back."));
+    let t = Tokens::of(ui);
+    ui.horizontal(|ui| {
+        if ui.button(tl!("Cancel")).clicked() {
+            *confirm = None;
+        }
+        if widgets::dialog_button(ui, widgets::ButtonKind::Danger, "Drop tables", &t, true).clicked() {
+            *confirm = None;
+            *pending = Some(StorageWork::DropTables(run));
+        }
+    });
 }

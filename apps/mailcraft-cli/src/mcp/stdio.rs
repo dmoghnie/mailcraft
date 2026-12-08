@@ -91,23 +91,24 @@ fn read(mut input: impl BufRead, send: &mpsc::SyncSender<Message>, calls: &Calls
                     continue;
                 }
                 let flag = Arc::new(AtomicBool::new(false));
-                let may_need_approval =
-                    matches!(
-                        v["params"]["name"].as_str(),
-                        Some(
-                            "execute_command"
-                                | "set_agent_conversation_member"
-                                | "acknowledge_agent_message"
-                                | "send_agent_message"
-                                | "create_agent_conversation"
-                                | "create_agent_session"
-                                | "write_agent_script"
-                                | "share_agent_script"
-                                | "review_agent_script"
-                                | "propose_agent_script"
-                                | "run_agent_script"
-                        )
-                    ) || v["params"]["name"].as_str().is_some_and(|name| channel_tool_changes(name) || super::tasks::changes(name));
+                let may_need_approval = matches!(
+                    v["params"]["name"].as_str(),
+                    Some(
+                        "execute_command"
+                            | "set_agent_conversation_member"
+                            | "acknowledge_agent_message"
+                            | "send_agent_message"
+                            | "create_agent_conversation"
+                            | "create_agent_session"
+                            | "write_agent_script"
+                            | "share_agent_script"
+                            | "review_agent_script"
+                            | "propose_agent_script"
+                            | "run_agent_script"
+                    )
+                ) || v["params"]["name"]
+                    .as_str()
+                    .is_some_and(|name| channel_tool_changes(name) || table_tool_changes(name) || super::tasks::changes(name));
                 active.insert(id.clone(), Tracked { cancelled: flag.clone(), may_need_approval });
                 call = Some((id, flag));
             }

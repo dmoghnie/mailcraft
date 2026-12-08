@@ -3114,3 +3114,11 @@ count	occurrences	次
 	Needs changes	需要修改
 	Don't keep it	不保留
 	Agent	代理程式
+	Run tables	執行的資料表
+	Drop this run's tables…	刪除此執行的資料表…
+	This run's tables and what they hold will be dropped, and can't be brought back.	此執行的資料表及其內容將被刪除，且無法復原。
+	Drop tables	刪除資料表
+	Backups leave out agents' scratch tables, and restoring one drops them.	備份不包含代理程式的工作資料表，還原備份會刪除這些資料表。
+	Change an agent's scratch tables	變更代理程式的工作資料表
+	Share an agent's scratch table	共用代理程式的工作資料表
+	Stop sharing an agent's scratch table	停止共用代理程式的工作資料表

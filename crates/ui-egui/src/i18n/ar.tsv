@@ -3110,3 +3110,11 @@ count	occurrences	مرات
 	Needs changes	يحتاج إلى تغييرات
 	Don't keep it	عدم الاحتفاظ به
 	Agent	وكيل
+	Run tables	جداول التشغيل
+	Drop this run's tables…	حذف جداول هذا التشغيل…
+	This run's tables and what they hold will be dropped, and can't be brought back.	ستُحذف جداول هذا التشغيل ومحتواها ولا يمكن استعادتها.
+	Drop tables	حذف الجداول
+	Backups leave out agents' scratch tables, and restoring one drops them.	لا تتضمن النسخ الاحتياطية جداول عمل الوكلاء، واستعادة نسخة تحذفها.
+	Change an agent's scratch tables	تغيير جداول عمل وكيل
+	Share an agent's scratch table	مشاركة جدول عمل لوكيل
+	Stop sharing an agent's scratch table	إيقاف مشاركة جدول عمل لوكيل

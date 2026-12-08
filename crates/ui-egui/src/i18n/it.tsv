@@ -3105,3 +3105,11 @@ count	occurrences	ripetizioni
 	Needs changes	Da modificare
 	Don't keep it	Non conservarlo
 	Agent	Agente
+	Run tables	Tabelle dell’esecuzione
+	Drop this run's tables…	Elimina le tabelle di questa esecuzione…
+	This run's tables and what they hold will be dropped, and can't be brought back.	Le tabelle di questa esecuzione e il loro contenuto verranno eliminati e non si potranno recuperare.
+	Drop tables	Elimina tabelle
+	Backups leave out agents' scratch tables, and restoring one drops them.	I backup non includono le tabelle di lavoro degli agenti, e un ripristino le elimina.
+	Change an agent's scratch tables	Modifica le tabelle di lavoro di un agente
+	Share an agent's scratch table	Condividi una tabella di lavoro di un agente
+	Stop sharing an agent's scratch table	Smetti di condividere una tabella di lavoro di un agente

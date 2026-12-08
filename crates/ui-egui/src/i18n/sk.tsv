@@ -3120,3 +3120,11 @@ count	occurrences	opakovaní
 	Needs changes	Treba zmeniť
 	Don't keep it	Neuchovať
 	Agent	Agent
+	Run tables	Tabuľky behu
+	Drop this run's tables…	Odstrániť tabuľky tohto behu…
+	This run's tables and what they hold will be dropped, and can't be brought back.	Tabuľky tohto behu a ich obsah budú odstránené a nebude ich možné obnoviť.
+	Drop tables	Odstrániť tabuľky
+	Backups leave out agents' scratch tables, and restoring one drops them.	Zálohy neobsahujú pracovné tabuľky agentov a obnovenie zálohy ich odstráni.
+	Change an agent's scratch tables	Zmeniť pracovné tabuľky agenta
+	Share an agent's scratch table	Zdieľať pracovnú tabuľku agenta
+	Stop sharing an agent's scratch table	Prestať zdieľať pracovnú tabuľku agenta

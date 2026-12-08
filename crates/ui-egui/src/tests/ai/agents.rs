@@ -516,7 +516,7 @@ fn local_agent_storage_displays_usage_and_requires_restore_confirmation() {
     frame(&ctx, &mut a, vec![]);
     let req = a.take_local_storage_request().unwrap();
     assert!(matches!(req.work, crate::StorageWork::Usage(7)));
-    req.reply.send(Ok(Some(crate::StorageReply { run: 12, agent: 32, run_limit: 100, agent_limit: 300 }))).ok().unwrap();
+    req.reply.send(Ok(Some(crate::StorageReply { run: 12, agent: 32, run_limit: 100, agent_limit: 300, tables: 0 }))).ok().unwrap();
     for _ in 0..4 {
         frame(&ctx, &mut a, vec![]);
     }

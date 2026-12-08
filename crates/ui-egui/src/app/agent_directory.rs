@@ -143,4 +143,13 @@ impl MailApp {
         self.ui.agents.directory.available = true;
         self.ui.agents.directory.outgoing.take()
     }
+
+    /// One the agents' store couldn't take yet: given again by the next call, unless the person
+    /// asked for another meanwhile.
+    pub fn local_directory_request_later(&mut self, req: DirectoryRequest) {
+        let directory = &mut self.ui.agents.directory;
+        if directory.outgoing.is_none() {
+            directory.outgoing = Some(req);
+        }
+    }
 }

@@ -3106,3 +3106,11 @@ count	occurrences	előfordulás
 	Needs changes	Módosítás kell
 	Don't keep it	Nem megtartandó
 	Agent	Ügynök
+	Run tables	A futás táblái
+	Drop this run's tables…	E futás tábláinak törlése…
+	This run's tables and what they hold will be dropped, and can't be brought back.	E futás táblái és tartalmuk törlődnek, és nem hozhatók vissza.
+	Drop tables	Táblák törlése
+	Backups leave out agents' scratch tables, and restoring one drops them.	A mentések nem tartalmazzák az ügynökök munkatábláit, és egy mentés visszaállítása törli őket.
+	Change an agent's scratch tables	Ügynök munkatábláinak módosítása
+	Share an agent's scratch table	Ügynök munkatáblájának megosztása
+	Stop sharing an agent's scratch table	Ügynök munkatáblája megosztásának megszüntetése

@@ -220,3 +220,21 @@ fn channel_tools_name_their_window_methods() {
         assert_eq!(create["inputSchema"]["properties"][key]["anyOf"][1]["maxItems"], 31, "{key}");
     }
 }
+
+/// Each scratch table tool asks its window method; only querying is retried or left unasked.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn table_tools_name_their_window_methods() {
+    let listed: Vec<String> = tables::list().iter().filter_map(|t| t["name"].as_str().map(str::to_owned)).collect();
+    assert_eq!(listed, ["query_agent_tables", "change_agent_tables", "share_agent_table", "unshare_agent_table"]);
+    for name in &listed {
+        let method = table_tool(name).unwrap();
+        assert!(method.starts_with("agents.sql"), "{name}: {method}");
+        assert_eq!(table_tool_changes(name), name != "query_agent_tables", "{name}");
+    }
+    assert_eq!(table_tool("read_agent_channel"), None);
+    let tools = tables::list();
+    let query = tools.iter().find(|t| t["name"] == "query_agent_tables").unwrap();
+    assert_eq!(query["annotations"]["readOnlyHint"], true);
+    assert_eq!(query["inputSchema"]["required"], json!(["session", "credential", "sql"]));
+}

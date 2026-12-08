@@ -3106,3 +3106,11 @@ count	occurrences	kez
 	Needs changes	Değişiklik gerekli
 	Don't keep it	Saklanmasın
 	Agent	Aracı
+	Run tables	Çalıştırmanın tabloları
+	Drop this run's tables…	Bu çalıştırmanın tablolarını sil…
+	This run's tables and what they hold will be dropped, and can't be brought back.	Bu çalıştırmanın tabloları ve içerikleri silinecek ve geri getirilemeyecek.
+	Drop tables	Tabloları sil
+	Backups leave out agents' scratch tables, and restoring one drops them.	Yedekler aracıların çalışma tablolarını içermez ve bir yedeği geri yüklemek onları siler.
+	Change an agent's scratch tables	Bir aracının çalışma tablolarını değiştir
+	Share an agent's scratch table	Bir aracının çalışma tablosunu paylaş
+	Stop sharing an agent's scratch table	Bir aracının çalışma tablosunu paylaşmayı bırak

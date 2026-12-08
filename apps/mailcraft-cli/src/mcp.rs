@@ -137,6 +137,22 @@ fn channel_tool_changes(name: &str) -> bool {
     STORE && channels::changes(name)
 }
 
+mod tables;
+
+/// Whether this build's agents' store has scratch tables: the multi-process store of macOS and
+/// Linux. Windows' and the phones' don't.
+const TABLES: bool = cfg!(any(target_os = "linux", target_os = "macos"));
+
+/// The window's method a scratch table tool asks, where there are scratch tables.
+fn table_tool(name: &str) -> Option<&'static str> {
+    if TABLES { tables::method(name) } else { None }
+}
+
+/// Whether a scratch table tool changes something, so the window may ask the person first.
+fn table_tool_changes(name: &str) -> bool {
+    TABLES && tables::changes(name)
+}
+
 /// The open window's control channel, kept while it's the same window: port, token, process.
 struct WindowLink {
     key: (u16, String, u32),
@@ -191,6 +207,7 @@ impl MailTools {
                 | "agents.task"
                 | "agents.scripts"
                 | "agents.script"
+                | "agents.sqlQuery"
                 | "engine.commands"
                 | "ui.inspect"
                 | "ui.screenshot"
@@ -295,12 +312,12 @@ impl MailTools {
         let text = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
         let cancelled = self.cancelled.clone();
         let Some(w) = self.find_window()? else {
-            if WINDOW_TOOLS.contains(&name) || channel_tool(name).is_some() || tasks::method(name).is_some() {
+            if WINDOW_TOOLS.contains(&name) || channel_tool(name).is_some() || table_tool(name).is_some() || tasks::method(name).is_some() {
                 return Err(format!("{name} needs MailCraft's window: open MailCraft and let AI agents in there (File › Options › AI agents)"));
             }
             return self.here(name, args);
         };
-        if let Some(method) = channel_tool(name) {
+        if let Some(method) = channel_tool(name).or_else(|| table_tool(name)) {
             return Self::ask_window(w, &cancelled, method, args.clone());
         }
         match name {
@@ -487,6 +504,9 @@ impl Tools for MailTools {
         if STORE {
             tools.extend(channels::list());
             tools.extend(tasks::list());
+        }
+        if TABLES {
+            tools.extend(tables::list());
         }
         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
         tools.extend(scripts::list());

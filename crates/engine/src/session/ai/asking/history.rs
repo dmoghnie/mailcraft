@@ -50,6 +50,9 @@ impl Session {
                     | "agents.scriptShare"
                     | "agents.scriptReview"
                     | "agents.scriptPropose"
+                    | "agents.sqlExecute"
+                    | "agents.sqlShare"
+                    | "agents.sqlUnshare"
             )
             || crate::agent_catalog::TASK_CHANGES.contains(&what)
         {

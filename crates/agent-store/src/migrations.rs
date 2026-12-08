@@ -30,7 +30,15 @@ pub(crate) const STEPS: &[Step] = &[
     Step { to: 3, sql: "SELECT 1", changes_data: false, backup: with_task_board },
     // Version 4: agents' script drafts, whom they're shared with and their reviews, the same way.
     Step { to: 4, sql: "SELECT 1", changes_data: false, backup: with_script_tables },
+    // Version 5: whom sessions share their scratch tables with, the same way. The tables
+    // themselves, in each session's schema, are never in a backup.
+    Step { to: 5, sql: "SELECT 1", changes_data: false, backup: with_table_shares },
 ];
+
+/// The scratch tables' shares, empty, in a backup taken before they existed.
+fn with_table_shares(tables: Map<String, Value>) -> Option<Map<String, Value>> {
+    Some(with_empty(tables, &["agent_table_shares"]))
+}
 
 /// A backup taken before channels existed, with their tables empty.
 fn without_channels(tables: Map<String, Value>) -> Option<Map<String, Value>> {

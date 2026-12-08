@@ -6,8 +6,11 @@ use std::os::fd::{AsFd, OwnedFd};
 use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
+
+mod statements;
 
 pub const ARGUMENT: &str = "--serve-agent-store";
 const LIMIT: usize = 4 * 1024 * 1024;
@@ -60,10 +63,71 @@ impl Notified {
     }
 }
 
+/// A request the store refused, with the reason it gives: for the scratch tables' statements,
+/// which limit or rule, or PostgreSQL's own message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Refused(pub String);
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Refused {}
+
+/// What to do with a statement's answer, once it comes.
+pub type Answer = Box<dyn FnOnce(io::Result<Value>) + Send>;
+
+/// The statements sent and not answered yet, by ID. Closed once the notice stream ends: nothing
+/// more can be answered then, and whatever waited is told so.
+#[derive(Default)]
+struct Waiting {
+    answers: Mutex<std::collections::HashMap<u64, Answer>>,
+    closed: AtomicBool,
+}
+
+impl Waiting {
+    fn take(&self, id: u64) -> Option<Answer> {
+        self.answers.lock().ok()?.remove(&id)
+    }
+
+    fn close(&self) {
+        self.closed.store(true, Ordering::Release);
+        let answers = self.answers.lock().map(|mut answers| std::mem::take(&mut *answers)).unwrap_or_default();
+        for (_, answer) in answers {
+            answer(Err(io::ErrorKind::UnexpectedEof.into()));
+        }
+    }
+}
+
+/// A reply as the caller takes it: its value, or the error it names.
+fn outcome(reply: Value) -> io::Result<Value> {
+    if reply["error"] == "refused" {
+        Err(io::Error::other(Refused(reply["message"].as_str().unwrap_or("The request was refused.").chars().take(4096).collect())))
+    } else if reply["error"] == "quota" {
+        Err(io::ErrorKind::StorageFull.into())
+    } else if let Some(refusal) = reply["error"].as_str().and_then(crate::Refusal::from_code) {
+        Err(io::Error::other(refusal))
+    } else if reply.get("error").is_some() {
+        Err(io::ErrorKind::PermissionDenied.into())
+    } else {
+        Ok(reply)
+    }
+}
+
+/// `reply <id> <answer>`: a statement's answer on the notice stream.
+fn answer_line(line: &str) -> Option<(u64, Value)> {
+    let (id, reply) = line.strip_prefix("reply ")?.split_once(' ')?;
+    Some((id.parse().ok()?, serde_json::from_str(reply).ok()?))
+}
+
 pub struct Client {
     child: Child,
     reader: BufReader<UnixStream>,
     notifications: UnixStream,
+    waiting: Arc<Waiting>,
+    next: u64,
 }
 
 impl Client {
@@ -80,27 +144,35 @@ impl Client {
         parent.set_write_timeout(Some(Duration::from_secs(30)))?;
         let (notifications, publisher) = UnixStream::pair()?;
         let child = command.stdin(Stdio::from(OwnedFd::from(worker))).stdout(Stdio::from(OwnedFd::from(publisher))).spawn()?;
-        Ok(Self { child, reader: BufReader::new(parent), notifications })
+        Ok(Self { child, reader: BufReader::new(parent), notifications, waiting: Arc::default(), next: 1 })
     }
 
-    /// Committed notifications are pushed independently of requests, including when the app is idle.
+    /// Committed notifications are pushed independently of requests, including when the app is
+    /// idle; statements' answers ([`Client::call_later`]) come the same way.
     pub fn listen(&mut self, mut notify: impl FnMut(Notified) + Send + 'static) -> io::Result<()> {
         let pipe = self.notifications.try_clone()?;
+        let waiting = self.waiting.clone();
         std::thread::Builder::new().name("agent-store-notices".into()).spawn(move || {
             let mut stream = BufReader::new(pipe);
             let mut record = Vec::with_capacity(32);
             loop {
                 record.clear();
-                match (&mut stream).take(256).read_until(b'\n', &mut record) {
+                match (&mut stream).take((LIMIT + 1) as u64).read_until(b'\n', &mut record) {
                     Ok(0) | Err(_) => break,
                     Ok(_) if record.last() != Some(&b'\n') => break,
                     _ => {}
                 }
                 let Ok(text) = std::str::from_utf8(&record) else { break };
-                if let Some(notified) = Notified::parse(text.trim_end()) {
+                let text = text.trim_end();
+                if let Some((id, reply)) = answer_line(text) {
+                    if let Some(answer) = waiting.take(id) {
+                        answer(outcome(reply));
+                    }
+                } else if let Some(notified) = Notified::parse(text) {
                     notify(notified);
                 }
             }
+            waiting.close();
         })?;
         Ok(())
     }
@@ -111,15 +183,49 @@ impl Client {
 
     pub fn call(&mut self, method: &str, args: &Value) -> io::Result<Value> {
         send(self.reader.get_mut(), &json!({"method":method,"args":args}))?;
-        let reply = receive(&mut self.reader)?.ok_or(io::ErrorKind::UnexpectedEof)?;
-        if reply["error"] == "quota" {
-            Err(io::ErrorKind::StorageFull.into())
-        } else if let Some(refusal) = reply["error"].as_str().and_then(crate::Refusal::from_code) {
-            Err(io::Error::other(refusal))
-        } else if reply.get("error").is_some() {
-            Err(io::ErrorKind::PermissionDenied.into())
-        } else {
-            Ok(reply)
+        outcome(receive(&mut self.reader)?.ok_or(io::ErrorKind::UnexpectedEof)?)
+    }
+
+    /// Send a statement (`agents.sqlQuery`, `agents.sqlExecute`) without waiting for it: the
+    /// helper runs it apart from its other requests, and `answer` is given its answer when it
+    /// comes on the notice stream ([`Client::listen`] must be running), or the reason it was
+    /// refused at once. Only the connection's failure is returned, `answer` told of it too.
+    pub fn call_later(&mut self, method: &str, args: &Value, answer: Answer) -> io::Result<()> {
+        let id = self.next;
+        self.next = self.next.wrapping_add(1).max(1);
+        match self.waiting.answers.lock() {
+            Ok(mut answers) => {
+                answers.insert(id, answer);
+            }
+            Err(_) => {
+                answer(Err(io::ErrorKind::BrokenPipe.into()));
+                return Err(io::ErrorKind::BrokenPipe.into());
+            }
+        }
+        // The notice stream ended before this answer was waited for: none will come.
+        if self.waiting.closed.load(Ordering::Acquire) {
+            if let Some(answer) = self.waiting.take(id) {
+                answer(Err(io::ErrorKind::UnexpectedEof.into()));
+            }
+            return Err(io::ErrorKind::UnexpectedEof.into());
+        }
+        let sent = send(self.reader.get_mut(), &json!({"method":method,"args":args,"id":id}))
+            .and_then(|()| receive(&mut self.reader)?.ok_or_else(|| io::ErrorKind::UnexpectedEof.into()));
+        match sent {
+            Ok(reply) => {
+                if let Err(refused) = outcome(reply)
+                    && let Some(answer) = self.waiting.take(id)
+                {
+                    answer(Err(refused));
+                }
+                Ok(())
+            }
+            Err(error) => {
+                if let Some(answer) = self.waiting.take(id) {
+                    answer(Err(error.kind().into()));
+                }
+                Err(error)
+            }
         }
     }
 }
@@ -173,25 +279,40 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
         };
         let result = async {
             let notices = crate::desktop_queries::subscribe(&db).await.map_err(io::Error::other)?;
-            let mut output = publisher.try_clone()?;
+            let output: statements::Output = Arc::new(Mutex::new(publisher.try_clone()?));
+            let notified = output.clone();
             std::thread::Builder::new().name("agent-store-publish".into()).spawn(move || {
-                // Start a fresh record even if the test harness wrote a partial progress line.
-                if writeln!(output).is_err() {
-                    return;
-                }
                 for (kind, id, channel) in notices {
-                    let written = match channel {
-                        Some(channel) => writeln!(output, "{kind} {id} {channel}"),
-                        None => writeln!(output, "{kind} {id}"),
+                    let line = match channel {
+                        Some(channel) => format!("{kind} {id} {channel}"),
+                        None => format!("{kind} {id}"),
                     };
-                    if written.and_then(|()| output.flush()).is_err() {
+                    if statements::publish(&notified, &line).is_err() {
                         break;
                     }
                 }
             })?;
+            let statements = statements::Statements::start(db.clone(), output)?;
             send(reader.get_mut(), &json!({"value":null}))?;
             while let Some(request) = receive(&mut reader)? {
                 let method = request["method"].as_str().ok_or(io::ErrorKind::InvalidData)?;
+                // A statement runs apart, answered on the notice stream; the requests after it
+                // are answered meanwhile.
+                if let Some(id) = request["id"].as_u64()
+                    && crate::desktop_queries::tables::STATEMENTS.contains(&method)
+                {
+                    let reply = statements.offer(&db, id, method, request["args"].clone()).await;
+                    send(reader.get_mut(), &reply)?;
+                    continue;
+                }
+                if let Some(answer) = crate::desktop_queries::tables::call(&db, method, &request["args"]).await {
+                    let reply = match answer {
+                        Ok(value) => json!({"value":value}),
+                        Err(message) => json!({"error":"refused","message":message}),
+                    };
+                    send(reader.get_mut(), &reply)?;
+                    continue;
+                }
                 let result = crate::desktop_queries::call(&db, method, &request["args"]).await;
                 let reply = match result {
                     Ok(value) => json!({"value":value}),
@@ -220,6 +341,17 @@ mod tests {
         assert_eq!(Notified::parse("channel 9 3"), Some(Notified::Channel { channel: 3, message: 9 }));
         for bad in ["", "event", "event 0", "message -1", "channel 9", "channel 9 3 1", "event 5 1", "other 5"] {
             assert_eq!(Notified::parse(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_statements_answer_reads_back_apart_from_the_notices() {
+        use super::answer_line;
+        use serde_json::json;
+        assert_eq!(answer_line(r#"reply 7 {"value":{"rows":[["a b"]]}}"#), Some((7, json!({"value":{"rows":[["a b"]]}}))));
+        for bad in ["reply", "reply 7", "reply x {}", "reply -1 {}", "reply 7 {", "event 5"] {
+            assert_eq!(answer_line(bad), None, "{bad}");
+            assert_eq!(Notified::parse(bad).is_some(), bad == "event 5");
         }
     }
 }

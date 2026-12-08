@@ -3105,3 +3105,11 @@ count	occurrences	회
 	Needs changes	변경 필요
 	Don't keep it	보관하지 않음
 	Agent	에이전트
+	Run tables	실행 테이블
+	Drop this run's tables…	이 실행의 테이블 삭제…
+	This run's tables and what they hold will be dropped, and can't be brought back.	이 실행의 테이블과 그 내용이 삭제되며 되돌릴 수 없습니다.
+	Drop tables	테이블 삭제
+	Backups leave out agents' scratch tables, and restoring one drops them.	백업에는 에이전트의 작업 테이블이 포함되지 않으며, 백업을 복원하면 작업 테이블이 삭제됩니다.
+	Change an agent's scratch tables	에이전트의 작업 테이블 변경
+	Share an agent's scratch table	에이전트의 작업 테이블 공유
+	Stop sharing an agent's scratch table	에이전트의 작업 테이블 공유 중지

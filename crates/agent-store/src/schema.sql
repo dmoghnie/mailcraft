@@ -202,3 +202,18 @@ CREATE TABLE IF NOT EXISTS agent_script_reviews (
     notes text NOT NULL CHECK (octet_length(notes) <= 8192),
     UNIQUE (draft, reviewer)
 );
+
+-- Scratch tables a session shares to read: one of its own tables, by name, with another session
+-- or with a conversation's active members. The tables themselves are in each session's schema
+-- (`mc_agent_<id>`), which backups leave out.
+CREATE TABLE IF NOT EXISTS agent_table_shares (
+    session_id bigint NOT NULL REFERENCES agent_sessions(id) ON DELETE CASCADE,
+    table_name text NOT NULL CHECK (octet_length(table_name) BETWEEN 1 AND 63),
+    grantee_session bigint REFERENCES agent_sessions(id) ON DELETE CASCADE,
+    grantee_conversation bigint REFERENCES agent_conversations(id) ON DELETE CASCADE,
+    CHECK ((grantee_session IS NULL) <> (grantee_conversation IS NULL)),
+    UNIQUE (session_id, table_name, grantee_session),
+    UNIQUE (session_id, table_name, grantee_conversation)
+);
+CREATE INDEX IF NOT EXISTS agent_table_shares_by_session ON agent_table_shares (grantee_session);
+CREATE INDEX IF NOT EXISTS agent_table_shares_by_conversation ON agent_table_shares (grantee_conversation);

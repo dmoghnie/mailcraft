@@ -5,7 +5,13 @@ use std::path::PathBuf;
 #[cfg_attr(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")), derive(serde::Serialize))]
 pub enum StorageWork {
     Usage(i64),
-    Limits { session: i64, run: i64, agent: i64 },
+    Limits {
+        session: i64,
+        run: i64,
+        agent: i64,
+    },
+    /// Drop a run's scratch tables, then show its usage again.
+    DropTables(i64),
     Save(PathBuf),
     Restore(PathBuf),
 }
@@ -15,6 +21,10 @@ pub struct StorageReply {
     pub agent: i64,
     pub run_limit: i64,
     pub agent_limit: i64,
+    /// Of `run`, the run's scratch tables: its schema's tables and what its objects keep in the
+    /// catalogue, above zero whenever it has a schema (none where the store has no tables).
+    #[cfg_attr(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")), serde(default))]
+    pub tables: i64,
 }
 pub struct StorageRequest {
     pub work: StorageWork,
@@ -27,6 +37,8 @@ pub(crate) struct Storage {
     pub pick_save: bool,
     pub pick_restore: bool,
     pub confirm: Option<PathBuf>,
+    /// The run whose scratch tables the person asked to drop, waiting for them to confirm.
+    pub confirm_drop: Option<i64>,
     pub usage: Option<StorageReply>,
     pub run_limit: i64,
     pub agent_limit: i64,
@@ -77,5 +89,15 @@ impl MailApp {
         storage.error = None;
         storage.done = false;
         Some(StorageRequest { work, reply })
+    }
+
+    /// One the agents' store couldn't take yet: given again by the next call, unless the person
+    /// asked for another meanwhile.
+    pub fn local_storage_request_later(&mut self, req: StorageRequest) {
+        let storage = &mut self.ui.agents.directory.storage;
+        if storage.pending.is_none() {
+            storage.pending = Some(req.work);
+        }
+        storage.incoming = None;
     }
 }

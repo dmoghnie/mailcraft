@@ -3119,3 +3119,11 @@ count	occurrences	повторений
 	Needs changes	Нужны изменения
 	Don't keep it	Не сохранять
 	Agent	Агент
+	Run tables	Таблицы запуска
+	Drop this run's tables…	Удалить таблицы этого запуска…
+	This run's tables and what they hold will be dropped, and can't be brought back.	Таблицы этого запуска и их содержимое будут удалены без возможности восстановления.
+	Drop tables	Удалить таблицы
+	Backups leave out agents' scratch tables, and restoring one drops them.	В копию не входят рабочие таблицы агентов, а восстановление копии удаляет их.
+	Change an agent's scratch tables	Изменить рабочие таблицы агента
+	Share an agent's scratch table	Поделиться рабочей таблицей агента
+	Stop sharing an agent's scratch table	Перестать делиться рабочей таблицей агента

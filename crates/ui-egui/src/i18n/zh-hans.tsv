@@ -3111,3 +3111,11 @@ count	occurrences	次
 	Needs changes	需要修改
 	Don't keep it	不保留
 	Agent	智能体
+	Run tables	运行的数据表
+	Drop this run's tables…	删除此运行的数据表…
+	This run's tables and what they hold will be dropped, and can't be brought back.	此运行的数据表及其内容将被删除，且无法恢复。
+	Drop tables	删除数据表
+	Backups leave out agents' scratch tables, and restoring one drops them.	备份不包含智能体的工作数据表，恢复备份会删除这些数据表。
+	Change an agent's scratch tables	更改智能体的工作数据表
+	Share an agent's scratch table	共享智能体的工作数据表
+	Stop sharing an agent's scratch table	停止共享智能体的工作数据表

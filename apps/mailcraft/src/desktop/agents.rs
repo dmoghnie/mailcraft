@@ -89,6 +89,9 @@ fn store_write(method: &str) -> bool {
             | "agents.scriptWrite"
             | "agents.scriptShare"
             | "agents.scriptReview"
+            | "agents.sqlExecute"
+            | "agents.sqlShare"
+            | "agents.sqlUnshare"
     ) || mailcraft_engine::agents::TASK_CHANGES.contains(&method)
 }
 
@@ -106,6 +109,7 @@ fn store_read(method: &str) -> bool {
             | "agents.channelRead"
             | "agents.scripts"
             | "agents.script"
+            | "agents.sqlQuery"
     ) || mailcraft_engine::agents::TASK_READS.contains(&method)
 }
 
@@ -214,6 +218,15 @@ impl Protocol for Mail {
             "agents.scriptPropose",
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             "agents.scriptRun",
+            // Scratch tables need the multi-process store, which Windows doesn't have.
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            "agents.sqlQuery",
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            "agents.sqlExecute",
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            "agents.sqlShare",
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            "agents.sqlUnshare",
         ];
         #[cfg(all(windows, target_arch = "x86_64"))]
         if store::installed_helper().is_none() {
@@ -648,5 +661,7 @@ mod mailbox_clients;
 
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod channel_clients;
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+mod table_clients;
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod task_clients;

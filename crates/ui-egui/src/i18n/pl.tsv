@@ -3119,3 +3119,11 @@ count	occurrences	wystąpieniach
 	Needs changes	Wymaga zmian
 	Don't keep it	Nie zachowywać
 	Agent	Agent
+	Run tables	Tabele uruchomienia
+	Drop this run's tables…	Usuń tabele tego uruchomienia…
+	This run's tables and what they hold will be dropped, and can't be brought back.	Tabele tego uruchomienia i ich zawartość zostaną usunięte bez możliwości przywrócenia.
+	Drop tables	Usuń tabele
+	Backups leave out agents' scratch tables, and restoring one drops them.	Kopie nie zawierają tabel roboczych agentów, a przywrócenie kopii je usuwa.
+	Change an agent's scratch tables	Zmień tabele robocze agenta
+	Share an agent's scratch table	Udostępnij tabelę roboczą agenta
+	Stop sharing an agent's scratch table	Przestań udostępniać tabelę roboczą agenta

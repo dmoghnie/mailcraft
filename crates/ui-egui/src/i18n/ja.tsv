@@ -3102,3 +3102,11 @@ count	occurrences	回
 	Needs changes	変更が必要
 	Don't keep it	保存しない
 	Agent	エージェント
+	Run tables	実行のテーブル
+	Drop this run's tables…	この実行のテーブルを削除…
+	This run's tables and what they hold will be dropped, and can't be brought back.	この実行のテーブルとその内容は削除され、元に戻せません。
+	Drop tables	テーブルを削除
+	Backups leave out agents' scratch tables, and restoring one drops them.	バックアップにはエージェントの作業テーブルは含まれず、復元するとそれらは削除されます。
+	Change an agent's scratch tables	エージェントの作業テーブルを変更
+	Share an agent's scratch table	エージェントの作業テーブルを共有
+	Stop sharing an agent's scratch table	エージェントの作業テーブルの共有を停止

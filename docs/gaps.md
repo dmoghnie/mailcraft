@@ -225,6 +225,19 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 - **Workaround:** Each person turns accounts off under **File › Options › AI agents**.
 - **Cause:** The accounts kept from agents are the person's own setting, by account; a profile
   names domains, and isn't read where that setting is checked yet.
+- **Impact:** Agents' scratch tables are on macOS and Linux only, and kept scripts can't reach
+  them. Every session can read, in the catalogue, other sessions' table, column, index and view
+  names, their views' queries, columns' defaults, constraints and indexes' expressions, and their
+  tables' size and estimated row count (never the rows). A run's tables stay until the person
+  drops them in File › Info, or restores a backup.
+- **Workaround:** Agents on Windows keep working data as scratch values. Name tables for what
+  they are, not for what's in them, and keep what's private in rows, not in a view's query or a
+  default.
+- **Cause:** An agent's statements run on a connection that logs in as its session's own role,
+  which needs the desktop store's PostgreSQL server; Windows' and the phones' stores run inside a
+  helper with no such socket. Kept scripts have no route to the agents' store yet. PostgreSQL
+  lets every role read the catalogue. Sessions are never deleted, so nothing drops a finished
+  run's schema by itself.
 
 ### 17. An organisation's profile: what isn't done yet
 

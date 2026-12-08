@@ -433,3 +433,49 @@ fn a_claims_renewal_is_not_asked_about_so_it_outlasts_the_first_lease() {
     drop(store);
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn a_statement_running_holds_up_no_other_request() {
+    let root = std::env::temp_dir().join(format!("mailcraft-agent-statement-{}", std::process::id()));
+    pollster::block_on(async {
+        let db = mailcraft_agent_store::open(&root.join("agent-store")).await.unwrap();
+        db.close().await.unwrap();
+    });
+    let store = Events::start(&root, egui::Context::default()).unwrap();
+    let send = |method: &str, params: Value| {
+        let (req, answer) = ControlRequest::new(method, params);
+        store.request(req);
+        answer
+    };
+    let ask = |method: &str, params: Value| send(method, params).recv_timeout(Duration::from_secs(60)).unwrap();
+    let with = |session: &Value, mut fields: Value| {
+        fields["session"] = session["result"]["session"].clone();
+        fields["credential"] = session["result"]["credential"].clone();
+        fields
+    };
+    let sleeper = ask("agents.sessionCreate", json!({"agent":"Sleeper"}));
+    let other = ask("agents.sessionCreate", json!({"agent":"Other"}));
+    assert_eq!(ask("agents.sqlQuery", with(&sleeper, json!({"sql":"SELECT 1"})))["result"]["rows"], json!([["1"]]));
+    let slow = send("agents.sqlQuery", with(&sleeper, json!({"sql":"SELECT pg_sleep(4)"})));
+    std::thread::sleep(Duration::from_millis(300));
+    // While it runs, the store answers the other requests: the agents' and the window's.
+    let started = Instant::now();
+    let noted = ask("agents.scratchWrite", with(&other, json!({"key":"k","value":"v"})));
+    assert_eq!(noted["ok"], true, "{noted}");
+    let (reply, usage) = std::sync::mpsc::channel();
+    let session = sleeper["result"]["session"].as_i64().unwrap();
+    let work = mailcraft_ui_egui::StorageRequest { work: mailcraft_ui_egui::StorageWork::Usage(session), reply };
+    store.requests.as_ref().unwrap().send(Work::Storage(work)).unwrap();
+    assert!(usage.recv_timeout(Duration::from_secs(10)).unwrap().is_ok());
+    assert!(started.elapsed() < Duration::from_secs(2), "held up for {:?}", started.elapsed());
+    // A session's next statement doesn't wait behind its last: it is refused, saying why.
+    let again = ask("agents.sqlQuery", with(&sleeper, json!({"sql":"SELECT 1"})));
+    assert!(again["error"].as_str().unwrap().contains("previous statement"), "{again}");
+    // Another session's statement waits only for the one running.
+    assert_eq!(ask("agents.sqlQuery", with(&other, json!({"sql":"SELECT 2"})))["result"]["rows"], json!([["2"]]));
+    let answer = slow.recv_timeout(Duration::from_secs(30)).unwrap();
+    assert_eq!(answer["ok"], true, "{answer}");
+    assert_eq!(ask("agents.sqlQuery", with(&sleeper, json!({"sql":"SELECT 3"})))["result"]["rows"], json!([["3"]]));
+    drop(store);
+    std::fs::remove_dir_all(root).unwrap();
+}

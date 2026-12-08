@@ -20,6 +20,7 @@ on GitHub.
 - Choose a default browser in AI settings or override it for one conversation. Custom local debugging addresses are in advanced browser settings.
 - Expand the assistant to use the main window for chat and browsing, then dock it to return to the mail with the same conversation and draft.
 - On macOS and Linux, AI agents can write script drafts, share them with other agents for review, and propose one for you to keep; a script you keep shows who wrote it and who reviewed it.
+- On macOS and Linux, each AI agent run has database tables of its own to create, query and drop with SQL, kept apart from your data and from other runs unless it shares one to read; changes are asked about, and File › Info shows a run's tables' size and drops them.
 
 - On macOS, share an HTTPS tab from the MailCraft Chrome extension with one chat. Saved scripts can read visible text and click a control. Take control or disconnect in Chrome.
 

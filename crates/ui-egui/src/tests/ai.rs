@@ -4,6 +4,8 @@ use super::*;
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod agent_scripts;
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+mod agent_tables;
 mod agent_tasks;
 mod agents;
 mod assistant;

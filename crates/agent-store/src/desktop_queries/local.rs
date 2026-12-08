@@ -86,6 +86,9 @@ pub(super) async fn storage(db: &PGlite, p: &Value) -> Result<Value, &'static st
     } else if let (Some(id), Some(run), Some(agent)) = (p["Limits"]["session"].as_i64(), p["Limits"]["run"].as_i64(), p["Limits"]["agent"].as_i64()) {
         scratch::local_set_limits(db, run, agent).await.map_err(|_| "Invalid limits")?;
         id
+    } else if let Some(id) = p["DropTables"].as_i64() {
+        drop_tables(db, id).await?;
+        id
     } else if let Some(path) = selected_path(p, "Save") {
         let bytes = backup::save(db).await.map_err(|_| "Could not create backup")?;
         craft_atomic::WriteOptions::default()
@@ -102,5 +105,16 @@ pub(super) async fn storage(db: &PGlite, p: &Value) -> Result<Value, &'static st
         return Err("Invalid storage request");
     };
     let u = scratch::local_usage(db, session).await.map_err(|_| "Unavailable run")?;
-    Ok(json!({"run":u.run_bytes,"agent":u.agent_bytes,"run_limit":u.run_limit,"agent_limit":u.agent_limit}))
+    Ok(json!({"run":u.run_bytes,"agent":u.agent_bytes,"run_limit":u.run_limit,"agent_limit":u.agent_limit,"tables":u.tables}))
+}
+
+/// The person drops a run's scratch tables, where the store has them.
+async fn drop_tables(db: &PGlite, session: i64) -> Result<(), &'static str> {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    return scratch::tables::local_drop(db, session).await.map_err(|_| "The run's tables couldn't be dropped");
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    {
+        let _ = (db, session);
+        Err("This store has no scratch tables")
+    }
 }

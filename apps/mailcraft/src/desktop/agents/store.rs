@@ -19,7 +19,7 @@ const STORE_UNAVAILABLE: &str =
 #[cfg(windows)]
 const STORE_UNAVAILABLE: &str = "Agent storage could not open. Check the installation and data folder.";
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, sync_channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, TrySendError, sync_channel};
 use std::sync::{Arc, Mutex};
 use std::thread::{Builder, JoinHandle};
 use std::time::{Duration, Instant};
@@ -55,7 +55,8 @@ struct Bridge {
 }
 
 impl Bridge {
-    fn call(&mut self, method: &str, params: &Value, cancelled: impl Fn() -> bool) -> Result<Value, String> {
+    /// Open the helper if it isn't open: its notices followed, its store ready.
+    fn connect(&mut self, cancelled: impl Fn() -> bool) -> Result<(), String> {
         if self.client.is_none() {
             #[cfg(all(unix, test))]
             let connection = {
@@ -115,6 +116,42 @@ impl Bridge {
             self.told_unavailable = false;
             self.client = Some(conn);
         }
+        Ok(())
+    }
+
+    /// The connection to the helper failed: a new one is opened for the next request, and the
+    /// window is told.
+    fn lost(&mut self) {
+        self.client.take();
+        let _ = self.notices.try_send(Notice::Unavailable(None));
+        self.ctx.request_repaint();
+    }
+
+    /// Send a scratch-table statement, answered when the helper has run it: meanwhile, this
+    /// worker goes on with the other requests (a statement may take its time limit and more).
+    #[cfg(unix)]
+    fn statement(&mut self, req: ControlRequest) {
+        if let Err(error) = self.connect(|| req.ticket.is_cancelled()) {
+            reply(&req, Err(error));
+            return;
+        }
+        if self.stop.load(Ordering::Acquire) || req.ticket.is_cancelled() {
+            reply(&req, Err("Agent request cancelled".into()));
+            return;
+        }
+        let Some(client) = self.client.as_mut() else {
+            reply(&req, Err("Agent storage unavailable".into()));
+            return;
+        };
+        let (method, params) = (req.method.clone(), req.params.clone());
+        let sent = client.call_later(&method, &params, Box::new(move |answer| reply(&req, statement_answer(answer))));
+        if sent.is_err() {
+            self.lost();
+        }
+    }
+
+    fn call(&mut self, method: &str, params: &Value, cancelled: impl Fn() -> bool) -> Result<Value, String> {
+        self.connect(&cancelled)?;
         if self.stop.load(Ordering::Acquire) {
             return Err("agent store stopped".into());
         }
@@ -146,6 +183,9 @@ impl Bridge {
                 }
                 Ok(data["value"].take())
             }
+            // A scratch table statement refused, with the limit or rule it met: the agent's to read.
+            #[cfg(unix)]
+            Err(err) if refused(&err).is_some() => Err(refused(&err).unwrap_or_default()),
             #[cfg(unix)]
             Err(err) if err.kind() == io::ErrorKind::StorageFull => Err(mailcraft_agent_store::scratch::QUOTA_EXCEEDED.into()),
             Err(err) if matches!(err.kind(), io::ErrorKind::PermissionDenied | io::ErrorKind::InvalidInput) => {
@@ -153,9 +193,7 @@ impl Bridge {
             }
             Err(_) => {
                 // A failed write might already have committed. Open a new connection on the next request.
-                self.client.take();
-                let _ = self.notices.try_send(Notice::Unavailable(None));
-                self.ctx.request_repaint();
+                self.lost();
                 Err("Lost the connection to agent storage".into())
             }
         }
@@ -186,6 +224,11 @@ impl Bridge {
                     // The private window methods can open files selected in the app. External requests cannot invoke them.
                     if !req.method.starts_with("agents.") {
                         reply(&req, Err("Unknown external storage method".into()));
+                        continue;
+                    }
+                    #[cfg(unix)]
+                    if mailcraft_agent_store::desktop_queries::tables::STATEMENTS.contains(&req.method.as_str()) {
+                        self.statement(req);
                         continue;
                     }
                     let wait = if matches!(req.method.as_str(), "agents.messages" | "agents.channelRead") { req.params.get("waitMs") } else { None };
@@ -243,6 +286,25 @@ impl Bridge {
         });
     }
 }
+/// The reason the store gave for refusing a request, if it gave one.
+#[cfg(unix)]
+fn refused(error: &io::Error) -> Option<String> {
+    error.get_ref()?.downcast_ref::<mailcraft_agent_store::unix_worker::Refused>().map(|refused| refused.0.clone())
+}
+
+/// A statement's answer as the agent reads it: its rows, or the limit or rule that refused it.
+#[cfg(unix)]
+fn statement_answer(answer: io::Result<Value>) -> Result<Value, String> {
+    match answer {
+        Ok(mut data) => Ok(data["value"].take()),
+        Err(err) if refused(&err).is_some() => Err(refused(&err).unwrap_or_default()),
+        Err(err) if matches!(err.kind(), io::ErrorKind::PermissionDenied | io::ErrorKind::InvalidInput) => {
+            Err("The storage request failed. Check the credential, arguments and quota.".into())
+        }
+        Err(_) => Err("Lost the connection to agent storage".into()),
+    }
+}
+
 fn empty(r: &Result<Value, String>) -> bool {
     r.as_ref().ok().and_then(|v| v["messages"].as_array()).is_some_and(Vec::is_empty)
 }
@@ -301,11 +363,16 @@ impl Events {
     }
     pub(crate) fn follow(&self, app: &mut mailcraft_ui_egui::MailApp) {
         if let Some(queue) = &self.requests {
-            if let Some(req) = app.take_local_directory_request() {
-                let _ = queue.try_send(Work::Local(req));
+            // A full queue takes the window's own requests at a later frame.
+            if let Some(req) = app.take_local_directory_request()
+                && let Err(TrySendError::Full(Work::Local(req))) = queue.try_send(Work::Local(req))
+            {
+                app.local_directory_request_later(req);
             }
-            if let Some(req) = app.take_local_storage_request() {
-                let _ = queue.try_send(Work::Storage(req));
+            if let Some(req) = app.take_local_storage_request()
+                && let Err(TrySendError::Full(Work::Storage(req))) = queue.try_send(Work::Storage(req))
+            {
+                app.local_storage_request_later(req);
             }
             for (draft, kept) in app.take_agent_script_settles() {
                 // A full queue takes it at a later frame.

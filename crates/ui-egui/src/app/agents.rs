@@ -13,6 +13,8 @@ use crate::*;
 
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod channels;
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+mod tables;
 
 /// What agents asked lately, kept for File › Info.
 const LOG_KEPT: usize = 50;
@@ -171,7 +173,7 @@ fn store_action(method: &str) -> Option<&'static str> {
         "agents.scriptReview" => Some("Review an agent script draft"),
         "agents.scriptPropose" => Some("Keep a script an agent wrote"),
         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-        other => channels::label(other).or_else(|| tasks::label(other)),
+        other => channels::label(other).or_else(|| tables::label(other)).or_else(|| tasks::label(other)),
         #[cfg(not(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64"))))]
         other => tasks::label(other),
     }
@@ -304,6 +306,11 @@ impl MailApp {
             }
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             m if channels::label(m).is_some() => match channels::shown(m, params) {
+                Ok(shown) => self.agent_execute(claim, method, shown),
+                Err(e) => AgentAnswer::Now(Err(e)),
+            },
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            m if tables::label(m).is_some() => match tables::shown(m, params) {
                 Ok(shown) => self.agent_execute(claim, method, shown),
                 Err(e) => AgentAnswer::Now(Err(e)),
             },

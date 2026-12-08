@@ -3101,3 +3101,11 @@ count	occurrences	keer
 	Needs changes	Moet anders
 	Don't keep it	Niet bewaren
 	Agent	Agent
+	Run tables	Tabellen van de uitvoering
+	Drop this run's tables…	Tabellen van deze uitvoering verwijderen…
+	This run's tables and what they hold will be dropped, and can't be brought back.	De tabellen van deze uitvoering en hun inhoud worden verwijderd en kunnen niet worden teruggehaald.
+	Drop tables	Tabellen verwijderen
+	Backups leave out agents' scratch tables, and restoring one drops them.	Back-ups bevatten geen werktabellen van agents, en terugzetten verwijdert ze.
+	Change an agent's scratch tables	Werktabellen van een agent wijzigen
+	Share an agent's scratch table	Een werktabel van een agent delen
+	Stop sharing an agent's scratch table	Een werktabel van een agent niet meer delen
