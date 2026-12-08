@@ -86,6 +86,24 @@ fn an_account_needing_its_password_is_said_in_the_windows_language() {
     assert_eq!(notice("ann@studio.example needs its password"), "ann@studio.example needs its password");
 }
 
+/// A server that closed the connection before sending a byte is said so in the window's language,
+/// its name kept, whatever the error says before it: it came out in English, and before that
+/// blamed older encryption.
+#[test]
+fn a_server_that_sent_nothing_is_said_in_the_windows_language() {
+    use mailcraft_engine::model::SERVER_SENT_NOTHING;
+    let said = SERVER_SENT_NOTHING.replace("{host}", "mail.example.com");
+    set_current(Lang::from_code("de").unwrap());
+    let german = tfmt(SERVER_SENT_NOTHING, &[("host", "mail.example.com")]);
+    assert_ne!(german, said, "translated");
+    assert!(german.contains("mail.example.com"), "{german}");
+    for prefix in ["secure connection: ", "network: ", "the server closed the connection: "] {
+        assert_eq!(error(&format!("{prefix}{said}")), german, "{prefix}");
+    }
+    set_current(Lang::EN);
+    assert_eq!(error(&format!("secure connection: {said}")), said);
+}
+
 /// Every interface string is in every catalog. With `MAILCRAFT_DUMP_STRINGS=<file>` set, the
 /// strings are also written to that file, one a line, for a new language's catalog to start from.
 #[test]

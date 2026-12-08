@@ -1,7 +1,8 @@
 //! STARTTLS for IMAP, POP and ManageSieve, against a server on this computer: the connection is
 //! encrypted before anything else is said, the certificate is checked as on every connection
 //! (one no authority vouches for passes only when the user trusted it), and the client stops
-//! rather than go on in the clear when the server can't upgrade or slips data in before it.
+//! rather than go on in the clear when the server can't upgrade or slips data in before it. A
+//! server that closes before its greeting (SMTP's too) is said to have sent nothing.
 
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -216,7 +217,31 @@ fn starttls_never_falls_back_to_the_clear() {
         let why = outcome.err().map(|e| e.to_string()).unwrap_or_default();
         assert!(why.contains("STARTTLS") || why.contains("STLS"), "{p:?}: {why}");
         assert!(!heard.contains("tls:"), "{p:?}: {heard}");
-        // Nothing past the attempt (no sign-in, no other command) went out.
-        assert!(heard.lines().all(|l| ["STARTTLS", "STLS", "CAPABILITY"].iter().any(|c| l.contains(c))), "{p:?}: {heard}");
+        // Nothing past the attempt but goodbye (no sign-in, no other command) went out.
+        assert!(heard.lines().all(|l| ["STARTTLS", "STLS", "CAPABILITY", "LOGOUT"].iter().any(|c| l.contains(c))), "{p:?}: {heard}");
+    }
+}
+
+/// A server that takes the connection and closes it before its greeting (as one that has banned
+/// this computer's address does, on every port) is said to have sent nothing, and why it might
+/// have; for each protocol, with STARTTLS or in the clear.
+#[test]
+fn a_server_that_closes_before_its_greeting_is_said_to_have_sent_nothing() {
+    type Connect = fn(&ServerConfig) -> Result<()>;
+    let ways: [(&str, Connect); 4] = [
+        ("IMAP", |c| imap::Client::connect_trusting(c, Trusted::default()).map(drop)),
+        ("POP", |c| pop::Client::connect_trusting(c, Trusted::default()).map(drop)),
+        ("ManageSieve", |c| sieve::Client::connect_trusting(c, c.port, Trusted::default()).map(drop)),
+        ("SMTP", |c| crate::smtp::reach(c, Trusted::default(), None)),
+    ];
+    for security in [Security::StartTls, Security::None] {
+        for (name, connect) in ways {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let closes = std::thread::spawn(move || drop(crate::http::tests::accept_within(&listener, crate::http::tests::TEST_SERVER_WAIT)));
+            let e = connect(&ServerConfig { host: "127.0.0.1".into(), port, security }).err().map(|e| e.to_string()).unwrap_or_default();
+            closes.join().unwrap();
+            assert!(e.contains(&crate::stream::sent_nothing("127.0.0.1")), "{name}, {security:?}: {e}");
+        }
     }
 }

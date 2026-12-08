@@ -3257,3 +3257,4 @@ count	occurrences	opakovaní
 	{used} of {most}	{used} z {most}
 	The session couldn't be ended	Reláciu sa nepodarilo ukončiť
 	Resume	Pokračovať
+	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} prijal pripojenie, ale nič neodoslal. Server možno nefunguje alebo odmieta tento počítač: firewall alebo blokovanie po neúspešných prihláseniach či po niečom, čo vyzeralo ako skenovanie portov. Obráťte sa na správcu servera.

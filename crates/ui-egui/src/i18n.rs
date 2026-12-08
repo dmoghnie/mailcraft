@@ -386,6 +386,18 @@ pub fn fixed_reason(error: &str) -> Option<String> {
         .into_iter()
         .find(|r| error.contains(r))
         .map(|r| t(r).to_string())
+        .or_else(|| server_reason(error))
+}
+
+/// MailCraft's own words that begin with the server's name, found in an error after it
+/// ("secure connection: mail.example.com accepted the connection but sent nothing. …"),
+/// translated with the name kept: a server that closed every connection unanswered.
+fn server_reason(error: &str) -> Option<String> {
+    use mailcraft_engine::model::SERVER_SENT_NOTHING;
+    let words = SERVER_SENT_NOTHING.strip_prefix("{host}")?;
+    let at = error.find(words)?;
+    let host = error.get(..at)?.rsplit(' ').next().filter(|h| !h.is_empty())?;
+    Some(tfmt(SERVER_SENT_NOTHING, &[("host", host)]))
 }
 
 /// An error as shown: [`fixed_reason`] alone where it holds one, else as it is.

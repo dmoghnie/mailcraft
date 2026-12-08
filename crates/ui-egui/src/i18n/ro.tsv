@@ -3245,3 +3245,4 @@ count	occurrences	apariții
 	{used} of {most}	{used} din {most}
 	The session couldn't be ended	Sesiunea nu a putut fi încheiată
 	Resume	Reia
+	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} a acceptat conexiunea, dar nu a trimis nimic. Este posibil să fie oprit sau să refuze acest computer: un firewall sau o blocare după autentificări eșuate ori după ceva ce a părut o scanare de porturi. Întrebați administratorul serverului.

@@ -3243,3 +3243,4 @@ count	occurrences	Terminen
 	{used} of {most}	{used} von {most}
 	The session couldn't be ended	Die Sitzung konnte nicht beendet werden
 	Resume	Fortsetzen
+	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} hat die Verbindung angenommen, aber nichts gesendet. Der Server ist vielleicht außer Betrieb oder lehnt diesen Computer ab: eine Firewall oder eine Sperre nach fehlgeschlagenen Anmeldungen oder nach etwas, das wie ein Portscan aussah. Fragen Sie den Administrator des Servers.

@@ -397,6 +397,7 @@ impl Client<Stream> {
     /// trusts besides the usual authorities ([`stream::tls_trusting`]).
     pub fn connect_trusting(imap: &ServerConfig, port: u16, trusted: stream::Trusted<'_>) -> Result<Client<Stream>> {
         let sock = stream::tcp(&imap.host, port)?;
+        stream::greeted(&sock, &imap.host, NetError::Closed)?;
         let mut c = Client::from_stream(Stream::Plain(sock))?;
         if imap.security == Security::None {
             return Ok(c);

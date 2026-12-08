@@ -3256,3 +3256,4 @@ count	occurrences	wystąpieniach
 	{used} of {most}	{used} z {most}
 	The session couldn't be ended	Nie udało się zakończyć sesji
 	Resume	Wznów
+	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} przyjął połączenie, ale nic nie wysłał. Serwer może nie działać albo odrzucać ten komputer: zapora sieciowa albo blokada po nieudanych logowaniach lub po czymś, co wyglądało na skanowanie portów. Zapytaj administratora serwera.

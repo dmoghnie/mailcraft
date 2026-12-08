@@ -156,6 +156,9 @@ impl Client<Stream> {
     /// besides the usual authorities ([`stream::tls_trusting`]).
     pub fn connect_trusting(cfg: &ServerConfig, trusted: stream::Trusted<'_>) -> Result<Client<Stream>> {
         let sock = stream::tcp(&cfg.host, cfg.port)?;
+        if cfg.security != Security::Tls {
+            stream::greeted(&sock, &cfg.host, NetError::Closed)?;
+        }
         match cfg.security {
             Security::Tls => Client::greet(stream::tls_trusting(sock, &cfg.host, trusted)?),
             Security::None => Client::greet(Stream::Plain(sock)),

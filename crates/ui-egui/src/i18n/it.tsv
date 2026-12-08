@@ -3242,3 +3242,4 @@ count	occurrences	ripetizioni
 	{used} of {most}	{used} di {most}
 	The session couldn't be ended	Non è stato possibile terminare la sessione
 	Resume	Riprendi
+	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} ha accettato la connessione ma non ha inviato nulla. Potrebbe essere inattivo o rifiutare questo computer: un firewall, o un blocco dopo accessi non riusciti o dopo quella che sembrava una scansione delle porte. Chiedi all’amministratore del server.

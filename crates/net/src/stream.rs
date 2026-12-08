@@ -4,7 +4,7 @@ use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use rustls::pki_types::ServerName;
 use rustls::{ClientConfig, ClientConnection, StreamOwned};
@@ -119,7 +119,15 @@ fn attempt_order(addrs: Vec<SocketAddr>, prefer_v4: bool) -> Vec<SocketAddr> {
 
 /// Open a TCP connection, trying each resolved address in turn.
 pub fn tcp(host: &str, port: u16) -> Result<TcpStream> {
-    connect(host, port, false)
+    connect(host, port, false, None)
+}
+
+/// [`tcp`], with `within` (when given) for connecting, and for each read and write on the
+/// connection after, in place of [`CONNECT_TIMEOUT`] and [`IO_TIMEOUT`]: for account setup's
+/// probe ([`crate::answering`]), where a port that hangs gives up its connection for the next
+/// server to be asked. Out of time before an address is tried: [`io::ErrorKind::TimedOut`].
+pub(crate) fn tcp_within(host: &str, port: u16, within: Option<Duration>) -> Result<TcpStream> {
+    connect(host, port, false, within)
 }
 
 /// [`tcp`] to the internet only: never this computer, its network, or a link-local address,
@@ -127,7 +135,7 @@ pub fn tcp(host: &str, port: u16) -> Result<TcpStream> {
 /// picture address must not reach a router's or printer's web page, or a service on this
 /// computer. Checked on the addresses connected to, so a name that resolves to one is refused.
 pub fn tcp_public(host: &str, port: u16) -> Result<TcpStream> {
-    connect(host, port, true)
+    connect(host, port, true, None)
 }
 
 /// Whether an address is on the public internet: not loopback, private (RFC 1918, IPv6 unique
@@ -169,7 +177,8 @@ pub fn is_public(ip: std::net::IpAddr) -> bool {
     }
 }
 
-fn connect(host: &str, port: u16, public_only: bool) -> Result<TcpStream> {
+fn connect(host: &str, port: u16, public_only: bool, within: Option<Duration>) -> Result<TcpStream> {
+    let until = within.map(|w| Instant::now() + w);
     // A name that doesn't resolve is almost always a mistyped or guessed server name.
     let addrs = (host, port).to_socket_addrs().map_err(|e| {
         NetError::Io(io::Error::new(
@@ -188,14 +197,21 @@ fn connect(host: &str, port: u16, public_only: bool) -> Result<TcpStream> {
     let mut left = candidates.len();
     for a in &candidates {
         left -= 1;
-        let budget = if left == 0 { CONNECT_TIMEOUT } else { SHORT_TRY };
+        let usual = if left == 0 { CONNECT_TIMEOUT } else { SHORT_TRY };
+        let budget = until.map_or(usual, |u| usual.min(u.saturating_duration_since(Instant::now())));
+        // `connect_timeout` refuses a zero timeout, and so would the socket's read timeout.
+        if budget.is_zero() {
+            last = io::Error::new(io::ErrorKind::TimedOut, "no time was left to connect");
+            break;
+        }
         match TcpStream::connect_timeout(a, budget) {
             Ok(s) => {
                 if v6_missed && a.is_ipv4() {
                     V4_LEADS.store(true, Ordering::Relaxed);
                 }
-                s.set_read_timeout(Some(IO_TIMEOUT))?;
-                s.set_write_timeout(Some(IO_TIMEOUT))?;
+                let io = within.unwrap_or(IO_TIMEOUT);
+                s.set_read_timeout(Some(io))?;
+                s.set_write_timeout(Some(io))?;
                 let _ = s.set_nodelay(true);
                 return Ok(s);
             }
@@ -263,16 +279,69 @@ fn secure(sock: TcpStream, host: &str, config: Arc<ClientConfig>, local: Option<
     let peer = sock.peer_addr().ok();
     let conn = ClientConnection::new(config, name).map_err(|e| NetError::Tls(e.to_string()))?;
     let mut s = StreamOwned::new(conn, sock);
+    // What the server sent during the handshake, in bytes: none at all is told apart.
+    let mut heard = 0usize;
     // Finish the handshake now so certificate problems surface as TLS errors, not later I/O.
     while s.conn.is_handshaking() {
-        if let Err(e) = s.conn.complete_io(&mut s.sock) {
-            return Err(match local.as_ref().and_then(|l| l.refused()) {
-                Some(shown) => NetError::Untrusted(Box::new(shown)),
-                None => NetError::Tls(handshake_failed(host, &e, peer)),
-            });
+        let mut counted = Counted { sock: &mut s.sock, heard: 0 };
+        let done = s.conn.complete_io(&mut counted);
+        heard = heard.saturating_add(counted.heard);
+        if let Err(e) = done {
+            if let Some(shown) = local.as_ref().and_then(|l| l.refused()) {
+                return Err(NetError::Untrusted(Box::new(shown)));
+            }
+            // Closed before the server is asked again on a connection of its own.
+            drop(s);
+            return Err(NetError::Tls(handshake_failed(host, &e, peer, heard)));
         }
     }
     Ok(Stream::Tls(Box::new(s)))
+}
+
+/// A handshake's socket, counting the bytes read from it.
+struct Counted<'a> {
+    sock: &'a mut TcpStream,
+    heard: usize,
+}
+
+impl Read for Counted<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let n = self.sock.read(buf)?;
+        self.heard = self.heard.saturating_add(n);
+        Ok(n)
+    }
+}
+
+impl Write for Counted<'_> {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.sock.write(buf)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.sock.flush()
+    }
+}
+
+/// What a server that took the connection and closed it before sending a byte did, in
+/// [`mailcraft_model::SERVER_SENT_NOTHING`]'s words, which the interface translates.
+pub(crate) fn sent_nothing(host: &str) -> String {
+    mailcraft_model::SERVER_SENT_NOTHING.replace("{host}", host)
+}
+
+/// Before the greeting of a server that speaks first (IMAP, POP, SMTP and ManageSieve greet
+/// before the client says a word): its first byte waited for, not taken. A server that closes
+/// the connection instead has sent nothing ([`sent_nothing`], made that protocol's error by
+/// `closed`); a read that fails otherwise says what reading the greeting would have.
+pub(crate) fn greeted(sock: &TcpStream, host: &str, closed: impl FnOnce(String) -> NetError) -> Result<()> {
+    let mut byte = [0u8; 1];
+    loop {
+        return match sock.peek(&mut byte) {
+            Ok(0) => Err(closed(sent_nothing(host))),
+            Ok(_) => Ok(()),
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(e) if matches!(e.kind(), io::ErrorKind::ConnectionReset | io::ErrorKind::ConnectionAborted) => Err(closed(sent_nothing(host))),
+            Err(e) => Err(NetError::Io(e)),
+        };
+    }
 }
 
 /// What a handshake that failed says. A server that hangs up on MailCraft's hello, or answers
@@ -284,9 +353,18 @@ fn secure(sock: TcpStream, host: &str, config: Arc<ClientConfig>, local: Option<
 /// for its administrator: a POP server that takes only RSA key exchange or a short DHE key said
 /// no more than "may offer only older encryption" while Outlook connected. (After STARTTLS the
 /// second hello meets the server's plain greeting, which is nothing: the words stay as they were.)
-fn handshake_failed(host: &str, e: &io::Error, peer: Option<SocketAddr>) -> String {
+///
+/// A server that sent nothing at all (`heard`, in bytes) may instead not be speaking to this
+/// computer: a server that bans an address (Stalwart's for what looked like a port scan) takes
+/// the connection and closes it at once, on every port. The second connection tells which: such
+/// a server closes it too before it's sent anything, where one that refused the hello waits for
+/// one. Then that's said ([`sent_nothing`]), and no hello is sent.
+fn handshake_failed(host: &str, e: &io::Error, peer: Option<SocketAddr>, heard: usize) -> String {
     use rustls::{AlertDescription as A, CertificateError, Error as E};
-    let hung_up = matches!(e.kind(), io::ErrorKind::ConnectionReset | io::ErrorKind::ConnectionAborted | io::ErrorKind::UnexpectedEof);
+    let hung_up = matches!(
+        e.kind(),
+        io::ErrorKind::ConnectionReset | io::ErrorKind::ConnectionAborted | io::ErrorKind::UnexpectedEof | io::ErrorKind::BrokenPipe
+    );
     let inner = e.get_ref().and_then(|inner| inner.downcast_ref::<E>());
     if let Some(E::InvalidCertificate(CertificateError::NotValidForNameContext { presented, .. })) = inner {
         return not_for_this_name(host, presented);
@@ -296,8 +374,16 @@ fn handshake_failed(host: &str, e: &io::Error, peer: Option<SocketAddr>) -> Stri
     if !(hung_up || refused) {
         return e.to_string();
     }
-    log::warn!("{host}: the secure connection failed as it began: {e}");
-    if let Some(what) = peer.and_then(|at| legacy::ask(at, host)).and_then(|c| legacy::said(&c)) {
+    log::warn!("{host}: the secure connection failed as it began ({heard} bytes heard): {e}");
+    let asked = peer.map(|at| legacy::ask(at, host, hung_up && heard == 0));
+    if asked == Some(legacy::Asked::Silent) {
+        log::warn!("{host} closed a second connection before anything was said to it");
+        return sent_nothing(host);
+    }
+    if let Some(what) = asked.and_then(|a| match a {
+        legacy::Asked::Chose(c) => legacy::said(&c),
+        legacy::Asked::Silent | legacy::Asked::Unknown => None,
+    }) {
         log::warn!("{host} takes {what}");
         return format!(
             "{host} offers only older encryption than MailCraft uses: asked again with older kinds offered too, it chose {what}. \
@@ -412,6 +498,51 @@ mod tests {
         assert!(e.contains("mail.example.com ended the connection as it was being secured") && e.contains("TLS 1.0"), "{e}");
     }
 
+    /// A server that takes the connection and closes it before sending a byte (as one that has
+    /// banned this computer's address does, on every port) is said to have sent nothing, and why
+    /// it might: not to offer only older encryption, which sent its user looking in the wrong place.
+    #[test]
+    fn a_server_that_closes_at_once_is_said_to_have_sent_nothing() {
+        let server = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = server.local_addr().unwrap().port();
+        let closes = std::thread::spawn(move || {
+            // MailCraft's hello, then the connection that listens first: both closed unanswered.
+            for _ in 0..2 {
+                drop(server.accept().unwrap());
+            }
+        });
+        let sock = super::tcp("127.0.0.1", port).unwrap();
+        let e = super::tls(sock, "mail.example.com").err().map(|e| e.to_string()).unwrap_or_default();
+        closes.join().unwrap();
+        assert!(e.contains(&super::sent_nothing("mail.example.com")), "{e}");
+        assert!(!e.contains("older encryption"), "{e}");
+    }
+
+    /// A server that answers the hello with an alert (no cipher in common) sent something: it's
+    /// still said to offer older encryption, not to have sent nothing.
+    #[test]
+    fn a_server_that_answers_with_an_alert_may_offer_older_encryption() {
+        use std::io::{Read, Write};
+        let server = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = server.local_addr().unwrap().port();
+        let refuses = std::thread::spawn(move || {
+            for _ in 0..2 {
+                let (mut c, _) = server.accept().unwrap();
+                let mut head = [0u8; 5];
+                c.read_exact(&mut head).unwrap();
+                let mut body = vec![0u8; usize::from(u16::from_be_bytes([head[3], head[4]]))];
+                c.read_exact(&mut body).unwrap();
+                // A fatal handshake_failure alert.
+                c.write_all(&[0x15, 3, 3, 0, 2, 2, 40]).unwrap();
+            }
+        });
+        let sock = super::tcp("127.0.0.1", port).unwrap();
+        let e = super::tls(sock, "mail.example.com").err().map(|e| e.to_string()).unwrap_or_default();
+        refuses.join().unwrap();
+        assert!(e.contains("it may offer only older encryption"), "{e}");
+        assert!(!e.contains("sent nothing"), "{e}");
+    }
+
     /// A server that refuses MailCraft's hello but takes RSA key exchange when it's offered (as a
     /// host's POP server did while Outlook connected) says so, by the cipher's name; the hello
     /// asking for it is the second connection, and offers the older kinds.
@@ -463,7 +594,7 @@ mod tests {
                 expected: ServerName::try_from("imap.example.org").unwrap().to_owned(),
                 presented,
             });
-            super::handshake_failed("imap.example.org", &std::io::Error::new(std::io::ErrorKind::InvalidData, e), None)
+            super::handshake_failed("imap.example.org", &std::io::Error::new(std::io::ErrorKind::InvalidData, e), None, 0)
         };
         let e = wrong(vec![r#"DnsName("*.mail.example")"#.into(), r#"DnsName("mail.example")"#.into()]);
         assert!(!e.contains("DnsName"), "{e}");

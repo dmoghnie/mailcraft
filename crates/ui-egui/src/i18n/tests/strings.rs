@@ -165,6 +165,8 @@ pub(crate) fn interface_strings() -> BTreeSet<String> {
     }
     out.extend(mailcraft_engine::ARRANGE_HEADINGS.map(str::to_string));
     out.insert(mailcraft_engine::PINNED_HEADING.to_string());
+    // A server's failure in MailCraft's own words, translated where an error is shown.
+    out.insert(mailcraft_engine::model::SERVER_SENT_NOTHING.to_string());
     // What a printed event, contact, task or list says (issue #329).
     out.extend(mailcraft_engine::PRINT_WORDS.iter().map(|s| s.to_string()));
     // The forms' labels, those given to a row by a variable too (a contact's emails and phones).

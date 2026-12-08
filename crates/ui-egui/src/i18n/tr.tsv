@@ -3243,3 +3243,4 @@ count	occurrences	kez
 	{used} of {most}	{used} / {most}
 	The session couldn't be ended	Oturum sonlandırılamadı
 	Resume	Sürdür
+	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} bağlantıyı kabul etti ancak hiçbir şey göndermedi. Sunucu kapalı olabilir ya da bu bilgisayarı reddediyor olabilir: bir güvenlik duvarı ya da başarısız oturum açma denemelerinden veya bağlantı noktası taraması gibi görünen bir şeyden sonra konan bir engel. Sunucunun yöneticisine sorun.

@@ -428,6 +428,12 @@ pub const GOOGLE_APP_PASSWORDS: &str = "https://myaccount.google.com/apppassword
 /// Said in place of Google's English text, so it can be translated.
 pub const GOOGLE_APP_PASSWORD_NEEDED: &str = "Google doesn't let mail apps sign in with your Google password while 2-Step Verification is on. Make an app password at https://myaccount.google.com/apppasswords and enter it here instead.";
 
+/// What a mail server that took the connection and closed it before sending a byte is said to
+/// have done, `{host}` its name. A server that bans an address (after failed sign-ins, or for
+/// what looked like a port scan) does this on every port, and the words used to blame older
+/// encryption. Said in these words, so it can be translated.
+pub const SERVER_SENT_NOTHING: &str = "{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.";
+
 /// Why a shared mailbox added to an Exchange or Microsoft 365 account didn't open, said in
 /// Account settings in these words so it can be translated: nothing of it came back.
 pub const SHARED_MAILBOX_EMPTY: &str = "none of its folders could be opened: ask for Full Access to it";

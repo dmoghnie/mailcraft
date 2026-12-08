@@ -4,12 +4,16 @@
 //! in the error, for the user to pass on to the server's administrator: nothing is sent over
 //! it, and it ends at the server's first messages, before any key is agreed.
 
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpStream};
 use std::time::Duration;
 
 /// How long the second hello waits, to connect and for each answer: it only adds to a failure.
 const PATIENCE: Duration = Duration::from_secs(8);
+/// How long the server is listened to before the second hello, when it sent nothing on the
+/// first connection: one that refuses this computer closes this one as fast, where a TLS
+/// server waits for the hello.
+const QUIET: Duration = Duration::from_secs(1);
 /// How much of the server's answer is read at most: its hello, certificates and key.
 const MOST: usize = 128 * 1024;
 /// A record's body at most (RFC 5246 §6.2.3: 2^14 and what compression and a MAC add).
@@ -63,14 +67,45 @@ const SUITES: &[(u16, &str)] = &[
     (0x0004, "TLS_RSA_WITH_RC4_128_MD5"),
 ];
 
-/// Ask the server at `at` (`host`, as the account names it) what it takes. `None` when it
-/// can't be reached, refuses this hello too, or answers with something that isn't a hello.
-pub(crate) fn ask(at: SocketAddr, host: &str) -> Option<Choice> {
-    let mut sock = TcpStream::connect_timeout(&at, PATIENCE).ok()?;
-    sock.set_read_timeout(Some(PATIENCE)).ok()?;
-    sock.set_write_timeout(Some(PATIENCE)).ok()?;
-    sock.write_all(&hello(host)).ok()?;
-    answer(&mut sock)
+/// What asking the server again said.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Asked {
+    /// It chose this, of the older kinds offered too.
+    Chose(Choice),
+    /// It closed the connection before anything was said to it: it isn't speaking to this
+    /// computer, whatever it's sent (a firewall, or a ban), rather than refusing a hello.
+    Silent,
+    /// Nothing more: it can't be reached, refuses this hello too, or answers with something
+    /// that isn't a hello.
+    Unknown,
+}
+
+/// Ask the server at `at` (`host`, as the account names it) what it takes. `listen_first` when
+/// it sent nothing at all before: it's listened to for [`QUIET`] before the hello, to tell a
+/// server that closes every connection unasked from one that hung up on MailCraft's hello.
+pub(crate) fn ask(at: SocketAddr, host: &str, listen_first: bool) -> Asked {
+    let Ok(mut sock) = TcpStream::connect_timeout(&at, PATIENCE) else { return Asked::Unknown };
+    if listen_first && closes_unasked(&sock) {
+        return Asked::Silent;
+    }
+    let ready = sock.set_read_timeout(Some(PATIENCE)).and_then(|()| sock.set_write_timeout(Some(PATIENCE)));
+    if ready.and_then(|()| sock.write_all(&hello(host))).is_err() {
+        return Asked::Unknown;
+    }
+    answer(&mut sock).map_or(Asked::Unknown, Asked::Chose)
+}
+
+/// Whether the server closes `sock` within [`QUIET`], nothing having been said to it; what it
+/// sends meanwhile (a STARTTLS port's plain greeting) is left unread.
+fn closes_unasked(sock: &TcpStream) -> bool {
+    if sock.set_read_timeout(Some(QUIET)).is_err() {
+        return false;
+    }
+    let mut byte = [0u8; 1];
+    match sock.peek(&mut byte) {
+        Ok(n) => n == 0,
+        Err(e) => matches!(e.kind(), ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted),
+    }
 }
 
 /// The ClientHello (RFC 5246 §7.4.1.2), in a record: TLS 1.2 at most, every suite of

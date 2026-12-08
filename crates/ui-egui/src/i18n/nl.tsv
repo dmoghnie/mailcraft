@@ -3238,3 +3238,4 @@ count	occurrences	keer
 	{used} of {most}	{used} van {most}
 	The session couldn't be ended	De sessie kon niet worden beëindigd
 	Resume	Hervatten
+	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} heeft de verbinding geaccepteerd maar niets verzonden. Mogelijk is de server buiten werking of weigert hij deze computer: een firewall, of een blokkade na mislukte aanmeldingen of na iets wat op een poortscan leek. Vraag het de beheerder van de server.

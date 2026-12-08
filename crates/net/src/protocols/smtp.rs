@@ -98,7 +98,7 @@ struct Trust<'a> {
 /// the sign-in, then `MAIL` / `RCPT` / `DATA` and `QUIT`. The server's certificates are checked
 /// in the handshake, so one the system distrusts, or the account doesn't, never hears a word.
 fn submit(server: &ServerConfig, sign_in: SignIn<'_>, envelope: &Envelope, raw: &[u8], recipients: &[String], trust: &Trust<'_>) -> Result<()> {
-    let (mut conn, offers) = open(server, recipients, trust)?;
+    let (mut conn, offers) = open(server, recipients, trust, None)?;
     let sent = after_greeting(&mut conn, &offers, sign_in, envelope, raw, recipients);
     conn.quit();
     sent
@@ -106,9 +106,11 @@ fn submit(server: &ServerConfig, sign_in: SignIn<'_>, envelope: &Envelope, raw: 
 
 /// Whether an outgoing server answers at `server` over a connection secured as it says, its
 /// certificate one an authority vouches for (or `trusted` holds): nothing is signed in to, and
-/// nothing sent. What looking for an address's servers asks when nothing is published.
-pub fn reach(server: &ServerConfig, trusted: Trusted<'_>) -> Result<()> {
-    sign_in_only(server, SignIn { user: "", password: "", oauth: false, method: SignInMethod::None }, trusted)
+/// nothing sent. What looking for an address's servers asks when nothing is published: the
+/// server is given `within` (when given) to take the connection and for each step after
+/// ([`crate::stream::tcp_within`]).
+pub fn reach(server: &ServerConfig, trusted: Trusted<'_>, within: Option<Duration>) -> Result<()> {
+    sign_in_within(server, SignIn { user: "", password: "", oauth: false, method: SignInMethod::None }, trusted, within)
 }
 
 pub use sign_in_only as check_sign_in;
@@ -116,42 +118,62 @@ pub use sign_in_only as check_sign_in;
 /// Sign in to an account's outgoing server as `sign_in` says, and leave: what checking its
 /// settings does before it's added ([`crate::worker`]'s account check). Nothing is sent.
 pub fn sign_in_only(server: &ServerConfig, sign_in: SignIn<'_>, trusted: Trusted<'_>) -> Result<()> {
+    sign_in_within(server, sign_in, trusted, None)
+}
+
+/// [`sign_in_only`], the server given `within` as [`reach`] gives it.
+fn sign_in_within(server: &ServerConfig, sign_in: SignIn<'_>, trusted: Trusted<'_>, within: Option<Duration>) -> Result<()> {
     let trust = Trust { verifier: crate::stream::system_verifier().map_err(NetError::Tls)?, trusted };
-    let (mut conn, offers) = open(server, &[], &trust)?;
+    let (mut conn, offers) = open(server, &[], &trust, within)?;
     let signed = sign_in_to(&mut conn, &offers, &sign_in, &[]);
     conn.quit();
     signed
 }
 
 /// The connection made, secured as `server` says (from the start, or by STARTTLS), greeted and
-/// asked what it offers: ready to sign in.
-fn open(server: &ServerConfig, recipients: &[String], trust: &Trust<'_>) -> Result<(Conn<Stream>, Offers)> {
+/// asked what it offers: ready to sign in. `within`, when given, replaces the usual time limits
+/// ([`crate::stream::tcp_within`]).
+fn open(server: &ServerConfig, recipients: &[String], trust: &Trust<'_>, within: Option<Duration>) -> Result<(Conn<Stream>, Offers)> {
     let host = server.host.as_str();
-    let sock = crate::stream::tcp(host, server.port)?;
+    let sock = crate::stream::tcp_within(host, server.port, within)?;
     // Greeted with this computer's own address on the way to the server (#50).
     let hello = sock.peer_addr().map(hello_for).unwrap_or_else(|_| "[127.0.0.1]".into());
     let secure = |sock| crate::stream::tls_checked(sock, host, Arc::clone(&trust.verifier), trust.trusted);
     let stream = match server.security {
         Security::Tls => secure(sock)?,
-        Security::StartTls | Security::None => Stream::Plain(sock),
+        Security::StartTls | Security::None => {
+            let closed = |said: String| NetError::Io(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, said));
+            crate::stream::greeted(&sock, host, closed)?;
+            Stream::Plain(sock)
+        }
     };
     let mut conn = Conn::new(stream);
-    let mut offers = greet(&mut conn, &hello, recipients)?;
+    // A server that greeted but can't be used is left with `QUIT`, as a mail client leaves
+    // (RFC 5321 §3.1: after a 554 greeting too).
+    let mut offers = greet(&mut conn, &hello, recipients).map_err(|e| leaving(&mut conn, e))?;
     if server.security == Security::StartTls {
         if !offers.has("STARTTLS") {
             conn.quit();
             return Err(NetError::Tls("the outgoing server does not offer STARTTLS".into()));
         }
-        expect(conn.command("STARTTLS")?, recipients)?;
+        conn.command("STARTTLS").and_then(|r| expect(r, recipients)).map_err(|e| leaving(&mut conn, e))?;
         let Stream::Plain(sock) = conn.into_stream()? else {
             return Err(NetError::Tls("connection already encrypted".into()));
         };
         conn = Conn::new(secure(sock)?);
         // What the server offers is asked again over TLS (RFC 3207 §4.2): what it said in the
         // clear isn't to be relied on.
-        offers = ehlo(&mut conn, &hello, recipients)?;
+        offers = ehlo(&mut conn, &hello, recipients).map_err(|e| leaving(&mut conn, e))?;
     }
     Ok((conn, offers))
+}
+
+/// `e`, once the server is told goodbye when it's still there to hear it.
+fn leaving<S: Read + Write + Timeouts>(conn: &mut Conn<S>, e: NetError) -> NetError {
+    if e.server_still_there() {
+        conn.quit();
+    }
+    e
 }
 
 /// MailCraft's side of a session over a connection already open (and secured, where it's to be):

@@ -3256,3 +3256,4 @@ count	occurrences	повторений
 	{used} of {most}	{used} из {most}
 	The session couldn't be ended	Не удалось завершить сеанс
 	Resume	Возобновить
+	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} принял подключение, но ничего не отправил. Возможно, сервер не работает или отклоняет этот компьютер: брандмауэр или блокировка после неудачных входов либо после того, что выглядело как сканирование портов. Обратитесь к администратору сервера.

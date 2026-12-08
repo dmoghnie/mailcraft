@@ -175,28 +175,52 @@ impl Client<Stream> {
     }
 
     /// Connect and read the greeting, upgrading with STARTTLS when configured: `trusted` is what
-    /// the account trusts besides the usual authorities ([`stream::tls_trusting`]).
+    /// the account trusts besides the usual authorities ([`stream::tls_trusting`]). A server that
+    /// greeted but can't be used ends with `LOGOUT`, as a mail client leaves.
     pub fn connect_trusting(cfg: &ServerConfig, trusted: stream::Trusted<'_>) -> Result<Client<Stream>> {
-        let sock = stream::tcp(&cfg.host, cfg.port)?;
+        Self::connect_within(cfg, trusted, None)
+    }
+
+    /// [`Self::connect_trusting`], the server given `within` (when given) to take the connection
+    /// and for each step after ([`stream::tcp_within`]): account setup's probe.
+    pub(crate) fn connect_within(cfg: &ServerConfig, trusted: stream::Trusted<'_>, within: Option<Duration>) -> Result<Client<Stream>> {
+        let sock = stream::tcp_within(&cfg.host, cfg.port, within)?;
+        if cfg.security != mailcraft_model::Security::Tls {
+            stream::greeted(&sock, &cfg.host, NetError::Closed)?;
+        }
         match cfg.security {
             mailcraft_model::Security::Tls => Client::from_stream(stream::tls_trusting(sock, &cfg.host, trusted)?),
             mailcraft_model::Security::None => Client::from_stream(Stream::Plain(sock)),
             mailcraft_model::Security::StartTls => {
                 let mut c = Client::from_stream(Stream::Plain(sock))?;
-                if !c.has("STARTTLS") {
-                    c.capability()?;
-                }
-                if !c.has("STARTTLS") {
-                    return Err(NetError::Tls("the server does not offer STARTTLS".into()));
-                }
-                c.conn.run(&[Part::Text("STARTTLS")])?;
+                c.ask_to_upgrade().map_err(|e| c.leaving(e))?;
                 let unread = c.conn.unread();
                 let mut c = Client::new(stream::starttls(c.conn.into_inner(), unread, &cfg.host, trusted)?);
                 // Capabilities learned before TLS must be discarded (RFC 3501 §6.2.1).
-                c.capability()?;
+                c.capability().map_err(|e| c.leaving(e))?;
                 Ok(c)
             }
         }
+    }
+
+    /// Whether the server offers STARTTLS, and its go-ahead for it.
+    fn ask_to_upgrade(&mut self) -> Result<()> {
+        if !self.has("STARTTLS") {
+            self.capability()?;
+        }
+        if !self.has("STARTTLS") {
+            return Err(NetError::Tls("the server does not offer STARTTLS".into()));
+        }
+        self.conn.run(&[Part::Text("STARTTLS")])?;
+        Ok(())
+    }
+
+    /// `e`, once the server is told goodbye when it's still there to hear it.
+    fn leaving(&mut self, e: NetError) -> NetError {
+        if e.server_still_there() {
+            self.logout();
+        }
+        e
     }
 }
 

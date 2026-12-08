@@ -3238,3 +3238,4 @@ count	occurrences	פעמים
 	{used} of {most}	{used} מתוך {most}
 	The session couldn't be ended	לא ניתן היה לסיים את ההפעלה
 	Resume	המשך
+	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} קיבל את החיבור אך לא שלח דבר. ייתכן שהשרת אינו פועל, או שהוא דוחה את המחשב הזה: חומת אש, או חסימה אחרי כניסות שנכשלו או אחרי משהו שנראה כמו סריקת פורטים. יש לפנות למנהל השרת.

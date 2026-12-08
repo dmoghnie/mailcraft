@@ -104,6 +104,13 @@ pub enum NetError {
 }
 
 impl NetError {
+    /// Whether the server is still there to say goodbye to after this error (`LOGOUT`, `QUIT`):
+    /// it answered, if not as asked. Not when the connection broke, ended or timed out, or what
+    /// came back isn't the protocol spoken.
+    pub(crate) fn server_still_there(&self) -> bool {
+        !matches!(self, NetError::Io(_) | NetError::Closed(_) | NetError::Protocol(_))
+    }
+
     /// Whether the connection is unusable after this error (reconnect needed).
     pub fn is_fatal(&self) -> bool {
         matches!(self, NetError::Io(_) | NetError::Tls(_) | NetError::Untrusted { .. } | NetError::Closed(_) | NetError::Protocol(_))

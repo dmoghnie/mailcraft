@@ -3242,3 +3242,4 @@ count	occurrences	회
 	{used} of {most}	{used} / {most}
 	The session couldn't be ended	세션을 종료할 수 없습니다
 	Resume	다시 시작
+	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host}이(가) 연결을 수락했지만 아무것도 보내지 않았습니다. 서버가 중단되었거나 이 컴퓨터를 거부하고 있을 수 있습니다(방화벽, 또는 로그인 실패나 포트 스캔으로 보이는 동작 후의 차단). 서버 관리자에게 문의하세요.

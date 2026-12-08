@@ -3248,3 +3248,4 @@ count	occurrences	次
 	{used} of {most}	{used}，共 {most}
 	The session couldn't be ended	无法结束会话
 	Resume	继续
+	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} 接受了连接，但没有发送任何内容。服务器可能已停止运行，或拒绝这台电脑：防火墙，或在登录失败或疑似端口扫描之后的封禁。请询问服务器管理员。

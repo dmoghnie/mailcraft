@@ -3247,3 +3247,4 @@ count	occurrences	مرات
 	{used} of {most}	{used} من {most}
 	The session couldn't be ended	تعذّر إنهاء الجلسة
 	Resume	استئناف
+	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	قبِل {host} الاتصال لكنه لم يرسل شيئًا. قد يكون الخادم متوقفًا، أو يرفض هذا الكمبيوتر: جدار حماية، أو حظر بعد محاولات تسجيل دخول فاشلة أو بعد ما بدا فحصًا للمنافذ. اسأل مسؤول الخادم.
