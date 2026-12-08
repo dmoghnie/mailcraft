@@ -470,7 +470,7 @@ fn opening_an_agent_directory_row_requests_only_that_runs_events() {
     assert_eq!(request.view, crate::DirectoryView::Runs);
     request
         .reply
-        .send(Ok(vec![crate::DirectoryRow::Run { id: 7, title: "Agenda".into(), agent: "Planner".into(), at: 200, started: 100 }]))
+        .send(Ok(vec![crate::DirectoryRow::Run { id: 7, title: "Agenda".into(), agent: "Planner".into(), at: 200, started: 100, ended: None }]))
         .ok()
         .unwrap();
     for _ in 0..6 {

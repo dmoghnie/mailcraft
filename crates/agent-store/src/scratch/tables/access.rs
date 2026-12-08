@@ -28,7 +28,7 @@ pub(super) fn valid_table(name: &str) -> bool {
 /// Returns the database to connect to.
 pub(super) async fn prepare(db: &PGlite, session: i64) -> Result<String, Error> {
     let tx = db.transaction().await?;
-    if tx.query("SELECT 1 FROM agent_sessions WHERE id=$1 FOR SHARE", &[&session]).await?.is_empty() {
+    if tx.query("SELECT 1 FROM agent_sessions WHERE id=$1 AND ended_at IS NULL FOR SHARE", &[&session]).await?.is_empty() {
         tx.rollback().await?;
         return Err(unavailable());
     }
@@ -112,7 +112,7 @@ pub async fn share(db: &PGlite, session: i64, credential: &str, table: &str, wit
     }
     let owner = crate::external::authorized_owner(db, session, credential).await?;
     let tx = db.transaction().await?;
-    if tx.query("SELECT 1 FROM agent_sessions WHERE id=$1 AND owner=$2 FOR UPDATE", &[&session, &owner]).await?.is_empty() {
+    if tx.query("SELECT 1 FROM agent_sessions WHERE id=$1 AND owner=$2 AND ended_at IS NULL FOR UPDATE", &[&session, &owner]).await?.is_empty() {
         tx.rollback().await?;
         return Err(unavailable());
     }

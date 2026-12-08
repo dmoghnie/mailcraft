@@ -155,7 +155,7 @@ fn check(draft: &NewDraft<'_>) -> Result<(), Error> {
 
 /// The caller's session held until the transaction ends, so a restore can't swap it meanwhile.
 async fn hold(tx: &Transaction<'_>, session: i64, owner: &str) -> Result<(), Error> {
-    if tx.query("SELECT id FROM agent_sessions WHERE id=$1 AND owner=$2 FOR SHARE", &[&session, &owner]).await?.is_empty() {
+    if tx.query("SELECT id FROM agent_sessions WHERE id=$1 AND owner=$2 AND ended_at IS NULL FOR SHARE", &[&session, &owner]).await?.is_empty() {
         return Err(Error::Protocol("agent session unavailable".into()));
     }
     Ok(())

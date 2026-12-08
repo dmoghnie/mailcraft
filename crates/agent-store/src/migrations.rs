@@ -35,7 +35,21 @@ pub(crate) const STEPS: &[Step] = &[
     Step { to: 5, sql: "SELECT 1", changes_data: false, backup: with_table_shares },
     // Version 6: the business hub's deals and what they link to, the same way.
     Step { to: 6, sql: "SELECT 1", changes_data: false, backup: with_hub_tables },
+    // Version 7: a session can end. `schema.sql` adds when it ended; a task's history takes
+    // `ended`, which the board's older check refused. A backup from before restores with no
+    // session ended.
+    Step { to: 7, sql: TASK_EVENTS_TAKE_ENDED, changes_data: false, backup: Some },
 ];
+
+/// A task's history may say its claimer's session ended. Only widened: no row changes. A store
+/// too old to have the history yet gets it from `schema.sql`, with the check already wide.
+const TASK_EVENTS_TAKE_ENDED: &str = "DO $$ BEGIN
+    IF to_regclass('agent_task_events') IS NOT NULL THEN
+        ALTER TABLE agent_task_events DROP CONSTRAINT IF EXISTS agent_task_events_kind_check;
+        ALTER TABLE agent_task_events ADD CONSTRAINT agent_task_events_kind_check
+            CHECK (kind IN ('offered','claimed','released','lapsed','done','failed','withdrawn','reassigned','ended'));
+    END IF;
+END $$";
 
 /// The scratch tables' shares, empty, in a backup taken before they existed.
 fn with_table_shares(tables: Map<String, Value>) -> Option<Map<String, Value>> {

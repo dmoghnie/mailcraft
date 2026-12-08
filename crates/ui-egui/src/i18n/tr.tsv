@@ -3151,3 +3151,8 @@ count	occurrences	kez
 	AI models and MCP servers	Yapay zekâ modelleri ve MCP sunucuları
 	MailCraft asks for each account's password when it connects.	MailCraft, bağlanırken her hesabın parolasını sorar.
 	Give each key again in AI settings.	Her anahtarı Yapay zekâ ayarları’nda yeniden girin.
+	Ended	Sona erdi
+	End session…	Oturumu sonlandır…
+	End session	Oturumu sonlandır
+	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Bu oturum sona erecek: üstlendiği görevler geri verilir ve aracısı onu artık kullanamaz.
+	End an agent session	Aracı oturumunu sonlandır

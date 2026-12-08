@@ -3151,3 +3151,8 @@ count	occurrences	Terminen
 	AI models and MCP servers	KI-Modelle und MCP-Server
 	MailCraft asks for each account's password when it connects.	MailCraft fragt nach dem Kennwort jedes Kontos, wenn es sich verbindet.
 	Give each key again in AI settings.	Geben Sie jeden Schlüssel in den KI-Einstellungen erneut ein.
+	Ended	Beendet
+	End session…	Sitzung beenden…
+	End session	Sitzung beenden
+	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Diese Sitzung wird beendet: Die Aufgaben, die sie übernommen hat, werden zurückgegeben, und ihr Agent kann sie nicht mehr verwenden.
+	End an agent session	Agentensitzung beenden

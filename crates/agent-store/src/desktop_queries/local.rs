@@ -8,12 +8,17 @@ pub(super) async fn rows(db: &PGlite, p: &Value) -> Result<Value, &'static str> 
     let before = p["before"].as_i64();
     let view = &p["view"];
     let failed = |_| "Session directory unavailable";
+    // The person ends a session first, if they asked: then the page shows it ended.
+    if let Some(session) = p.get("end").filter(|v| !v.is_null()) {
+        let session = session.as_i64().ok_or("Invalid session")?;
+        crate::sessions::local_end(db, session).await.map_err(|_| "The session can't be ended")?;
+    }
     let values: Vec<Value> = if view == "Runs" {
         directory::local_page(db, p["search"].as_str().ok_or("Invalid search")?, before, 21)
             .await
             .map_err(failed)?
             .into_iter()
-            .map(|r| json!({"Run":{"id":r.id,"title":r.run,"agent":r.agent,"at":r.last_event,"started":r.started}}))
+            .map(|r| json!({"Run":{"id":r.id,"title":r.run,"agent":r.agent,"at":r.last_event,"started":r.started,"ended":r.ended}}))
             .collect()
     } else if let Some(id) = view["Events"].as_i64() {
         directory::local_events(db, id, before, 21)
@@ -30,7 +35,11 @@ pub(super) async fn rows(db: &PGlite, p: &Value) -> Result<Value, &'static str> 
             .map(|(id, group, channel)| json!({"Conversation":{"id":id,"group":group,"channel":channel}}))
             .collect()
     } else if let Some(state) = view["Tasks"].as_str() {
-        return tasks(db, state, before, &p["task"]).await;
+        let session = match p.get("session").filter(|v| !v.is_null()) {
+            None => None,
+            Some(v) => Some(v.as_i64().filter(|id| *id > 0).ok_or("Invalid session")?),
+        };
+        return tasks(db, state, session, before, &p["task"]).await;
     } else if let (Some(id), Some(conversation)) = (view["Transcript"]["session"].as_i64(), view["Transcript"]["conversation"].as_i64()) {
         directory::local_transcript(db, id, conversation, before, 21)
             .await
@@ -45,8 +54,8 @@ pub(super) async fn rows(db: &PGlite, p: &Value) -> Result<Value, &'static str> 
 }
 
 /// The person's task board: their withdraw or reassign first, if they asked one, then the tasks
-/// in `state`.
-async fn tasks(db: &PGlite, state: &str, before: Option<i64>, action: &Value) -> Result<Value, &'static str> {
+/// in `state`, of one session when the person has one selected.
+async fn tasks(db: &PGlite, state: &str, session: Option<i64>, before: Option<i64>, action: &Value) -> Result<Value, &'static str> {
     use crate::tasks::{For, State, local};
     let state = State::from_code(state).ok_or("Unknown task state")?;
     if let Some(task) = action["Withdraw"].as_i64() {
@@ -56,7 +65,7 @@ async fn tasks(db: &PGlite, state: &str, before: Option<i64>, action: &Value) ->
     } else if !action.is_null() {
         return Err("Unknown task action");
     }
-    let rows = local::local_page(db, state, before, 21).await.map_err(|_| "Task board unavailable")?;
+    let rows = local::local_session_page(db, state, session, before, 21).await.map_err(|_| "Task board unavailable")?;
     let rows = rows.into_iter().map(|r| {
         let (for_session, for_conversation) = match r.for_whom {
             For::Anyone => (None, None),

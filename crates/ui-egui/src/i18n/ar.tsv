@@ -3155,3 +3155,8 @@ count	occurrences	مرات
 	AI models and MCP servers	نماذج الذكاء الاصطناعي وخوادم MCP
 	MailCraft asks for each account's password when it connects.	يطلب MailCraft كلمة مرور كل حساب عندما يتصل به.
 	Give each key again in AI settings.	أدخل كل مفتاح مجددًا في إعدادات الذكاء الاصطناعي.
+	Ended	منتهية
+	End session…	إنهاء الجلسة…
+	End session	إنهاء الجلسة
+	This session will end: the tasks it holds are given back, and its agent can't use it any more.	ستنتهي هذه الجلسة: تُعاد المهام التي تتولاها، ولن يتمكن وكيلها من استخدامها بعد الآن.
+	End an agent session	إنهاء جلسة وكيل

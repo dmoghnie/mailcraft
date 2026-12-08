@@ -5,7 +5,7 @@ use mailcraft_ui_egui::{DirectoryRequest, HubRequest, StorageRequest};
 use serde_json::json;
 
 pub(super) fn directory(bridge: &mut Bridge, req: DirectoryRequest) {
-    let args = json!({"view":req.view,"search":req.search,"before":req.before,"task":req.task});
+    let args = json!({"view":req.view,"search":req.search,"before":req.before,"task":req.task,"session":req.session,"end":req.end});
     let result =
         bridge.call("local.directory", &args, || false).and_then(|v| serde_json::from_value(v).map_err(|_| "Invalid directory response".into()));
     let _ = req.reply.send(result);

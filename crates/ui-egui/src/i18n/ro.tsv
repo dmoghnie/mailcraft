@@ -3153,3 +3153,8 @@ count	occurrences	apariții
 	AI models and MCP servers	Modele IA și servere MCP
 	MailCraft asks for each account's password when it connects.	MailCraft cere parola fiecărui cont când se conectează.
 	Give each key again in AI settings.	Introdu din nou fiecare cheie în Setări IA.
+	Ended	Încheiată
+	End session…	Încheie sesiunea…
+	End session	Încheie sesiunea
+	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Această sesiune se va încheia: sarcinile preluate de ea sunt returnate, iar agentul ei nu o va mai putea folosi.
+	End an agent session	Încheie o sesiune de agent

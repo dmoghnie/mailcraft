@@ -3146,3 +3146,8 @@ count	occurrences	פעמים
 	AI models and MCP servers	מודלים של בינה מלאכותית ושרתי MCP
 	MailCraft asks for each account's password when it connects.	‏MailCraft מבקש את הסיסמה של כל חשבון כשהוא מתחבר.
 	Give each key again in AI settings.	יש להזין שוב כל מפתח בהגדרות בינה מלאכותית.
+	Ended	הסתיימה
+	End session…	סיום ההפעלה…
+	End session	סיום ההפעלה
+	This session will end: the tasks it holds are given back, and its agent can't use it any more.	ההפעלה תסתיים: המשימות שהיא לקחה יוחזרו, והסוכן שלה לא יוכל להשתמש בה עוד.
+	End an agent session	סיום הפעלה של סוכן

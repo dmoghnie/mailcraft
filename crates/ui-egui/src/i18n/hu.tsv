@@ -3151,3 +3151,8 @@ count	occurrences	előfordulás
 	AI models and MCP servers	MI-modellek és MCP-kiszolgálók
 	MailCraft asks for each account's password when it connects.	A MailCraft minden fiók jelszavát elkéri, amikor csatlakozik.
 	Give each key again in AI settings.	Add meg újra az egyes kulcsokat az MI-beállításokban.
+	Ended	Befejeződött
+	End session…	Munkamenet befejezése…
+	End session	Munkamenet befejezése
+	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Ez a munkamenet befejeződik: az általa átvett feladatok visszakerülnek, és az ügynöke többé nem használhatja.
+	End an agent session	Ügynökmunkamenet befejezése

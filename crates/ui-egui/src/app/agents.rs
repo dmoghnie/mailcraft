@@ -175,15 +175,20 @@ fn store_action(method: &str) -> Option<&'static str> {
         "agents.scriptReview" => Some("Review an agent script draft"),
         "agents.scriptPropose" => Some("Keep a script an agent wrote"),
         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-        other => channels::label(other).or_else(|| tables::label(other)).or_else(|| tasks::label(other)).or_else(|| deals::label(other)),
+        other => channels::label(other)
+            .or_else(|| tables::label(other))
+            .or_else(|| tasks::label(other))
+            .or_else(|| deals::label(other))
+            .or_else(|| sessions::label(other)),
         #[cfg(not(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64"))))]
-        other => tasks::label(other).or_else(|| deals::label(other)),
+        other => tasks::label(other).or_else(|| deals::label(other)).or_else(|| sessions::label(other)),
     }
 }
 
 mod asking_window;
 mod deals;
 mod script_calls;
+mod sessions;
 mod tasks;
 
 impl MailApp {
@@ -321,6 +326,11 @@ impl MailApp {
             },
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             m if mailcraft_engine::agents::TASK_CHANGES.contains(&m) => match tasks::shown(m, params) {
+                Ok(shown) => self.agent_execute(claim, method, shown),
+                Err(e) => AgentAnswer::Now(Err(e.into())),
+            },
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            m if sessions::label(m).is_some() => match sessions::shown(params) {
                 Ok(shown) => self.agent_execute(claim, method, shown),
                 Err(e) => AgentAnswer::Now(Err(e.into())),
             },

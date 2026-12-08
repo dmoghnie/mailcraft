@@ -8,6 +8,10 @@ ALTER TABLE agent_sessions
     ADD COLUMN IF NOT EXISTS agent_name text NOT NULL DEFAULT '' CHECK (length(agent_name) <= 80),
     ADD COLUMN IF NOT EXISTS run_name text NOT NULL DEFAULT '' CHECK (length(run_name) <= 160);
 
+-- When the session ended, by its agent or by the person: its credential works no more, and the
+-- tasks it held were given back as it ended. A session never starts again.
+ALTER TABLE agent_sessions ADD COLUMN IF NOT EXISTS ended_at timestamptz;
+
 CREATE TABLE IF NOT EXISTS agent_events (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     session_id bigint NOT NULL REFERENCES agent_sessions(id) ON DELETE CASCADE,
@@ -145,7 +149,8 @@ CREATE INDEX IF NOT EXISTS agent_tasks_claimed ON agent_tasks (lease_until) WHER
 CREATE TABLE IF NOT EXISTS agent_task_events (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     task bigint NOT NULL REFERENCES agent_tasks(id) ON DELETE CASCADE,
-    kind text NOT NULL CHECK (kind IN ('offered','claimed','released','lapsed','done','failed','withdrawn','reassigned')),
+    -- 'ended': given back because its claimer's session ended (version 7).
+    kind text NOT NULL CHECK (kind IN ('offered','claimed','released','lapsed','done','failed','withdrawn','reassigned','ended')),
     session_id bigint REFERENCES agent_sessions(id),
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

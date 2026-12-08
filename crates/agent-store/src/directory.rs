@@ -9,6 +9,8 @@ pub struct SessionSummary {
     pub run: String,
     pub started: i64,
     pub last_event: i64,
+    /// When the session ended, if it did.
+    pub ended: Option<i64>,
 }
 
 /// Local desktop access to its own database. External clients require a separate authorization scope.
@@ -16,8 +18,8 @@ pub async fn local_page(db: &PGlite, search: &str, before: Option<i64>, limit: u
     page(db, search, before, limit, None).await
 }
 
-/// Discover only runs for which the caller already holds a bearer credential.
-/// Names and group membership do not grant access to a run's metadata or events.
+/// Discover only runs for which the caller already holds a bearer credential, and that haven't
+/// ended. Names and group membership do not grant access to a run's metadata or events.
 pub async fn external_page(db: &PGlite, credentials: &[&str], search: &str, before: Option<i64>, limit: u8) -> Result<Vec<SessionSummary>, Error> {
     if !(1..=64).contains(&credentials.len()) || credentials.iter().any(|c| !super::external::valid_credential(c)) {
         return Err(Error::Protocol("invalid session directory credentials".into()));
@@ -33,15 +35,25 @@ async fn page(db: &PGlite, search: &str, before: Option<i64>, limit: u8, owners:
     let rows = crate::query(
         db,
         "SELECT s.id,s.agent_name,s.run_name,floor(extract(epoch FROM s.started_at))::bigint,
-                floor(extract(epoch FROM coalesce((SELECT max(e.created_at) FROM agent_events e WHERE e.session_id=s.id),s.started_at)))::bigint
-         FROM agent_sessions s WHERE ($4::text[] IS NULL OR s.owner=ANY($4)) AND ($1::bigint IS NULL OR s.id<$1)
+                floor(extract(epoch FROM coalesce((SELECT max(e.created_at) FROM agent_events e WHERE e.session_id=s.id),s.started_at)))::bigint,
+                floor(extract(epoch FROM s.ended_at))::bigint
+         FROM agent_sessions s WHERE ($4::text[] IS NULL OR (s.owner=ANY($4) AND s.ended_at IS NULL)) AND ($1::bigint IS NULL OR s.id<$1)
          AND ($2='' OR s.id::text=$2 OR strpos(lower(s.agent_name),lower($2))>0 OR strpos(lower(s.run_name),lower($2))>0)
          ORDER BY s.id DESC LIMIT $3",
         &[&before, &search.trim(), &i64::from(limit), &owners],
     )
     .await?;
     rows.iter()
-        .map(|row| Ok(SessionSummary { id: row.get(0)?, agent: row.get(1)?, run: row.get(2)?, started: row.get(3)?, last_event: row.get(4)? }))
+        .map(|row| {
+            Ok(SessionSummary {
+                id: row.get(0)?,
+                agent: row.get(1)?,
+                run: row.get(2)?,
+                started: row.get(3)?,
+                last_event: row.get(4)?,
+                ended: row.get(5)?,
+            })
+        })
         .collect()
 }
 

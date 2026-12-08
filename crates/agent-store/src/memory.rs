@@ -21,7 +21,7 @@ pub async fn remember(db: &PGlite, owner: &str, session: i64, model: &str, body:
     let rows = tx
         .query(
             "INSERT INTO agent_memories(session_id, model, body, embedding)
-         SELECT id, $3, $4, $5::text::vector FROM agent_sessions WHERE owner=$1 AND id=$2 FOR UPDATE RETURNING id",
+         SELECT id, $3, $4, $5::text::vector FROM agent_sessions WHERE owner=$1 AND id=$2 AND ended_at IS NULL FOR UPDATE RETURNING id",
             &[&owner, &session, &model, &body, &embedding],
         )
         .await?;

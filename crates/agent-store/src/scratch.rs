@@ -127,7 +127,7 @@ pub async fn write(db: &PGlite, session: i64, credential: &str, name: &str, valu
     let owner = super::external::authorized_owner(db, session, credential).await?;
     let tx = db.transaction().await?;
     // Hold the authorized session until commit so restore cannot replace its identity mid-write.
-    if tx.query("SELECT id FROM agent_sessions WHERE id=$1 AND owner=$2 FOR SHARE", &[&session, &owner]).await?.is_empty() {
+    if tx.query("SELECT id FROM agent_sessions WHERE id=$1 AND owner=$2 AND ended_at IS NULL FOR SHARE", &[&session, &owner]).await?.is_empty() {
         return Err(unavailable());
     }
     tx.query("SELECT singleton FROM agent_scratch_limits WHERE singleton FOR UPDATE", &[]).await?;

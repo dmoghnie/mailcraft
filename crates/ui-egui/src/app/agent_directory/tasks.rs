@@ -50,4 +50,6 @@ pub(crate) enum Acting {
     Withdrawing(i64),
     /// The task, and the session number being typed.
     Reassigning(i64, String),
+    /// The person ending a session, asked first: it can't be undone.
+    Ending(i64),
 }

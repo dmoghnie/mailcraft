@@ -70,6 +70,7 @@ it, as the MailCraft beside it does: give its full path as the command.
 | `find_people` | `query` | People from the address books, and from the mail and meetings with them. |
 | `everything_with` | `email`, `query?` | Everything with one person: the conversations, the files and links in them, the meetings, the others on that mail. |
 | `create_agent_session` | none | On macOS and Linux, ask the open window to create a private agent session. Allowing the request returns a session ID and a credential to the caller. Keep the credential private and retain it to resume the session. |
+| `end_agent_session` | `session`, `credential` | On macOS and Linux, ask to end your session when its work is done or abandoned; it can't be undone. Once it ends, the tasks it holds are offered again at once, to anyone if they were offered to your session alone (each one's history says `ended`, and its offerer is told with `task.ended.<id>`), and its credential works no more: every tool refuses it, and `list_agent_sessions` no longer finds the run. What it made stays. Returns `ended` and the tasks given back (`freed`). |
 | `create_agent_conversation` | `session`, `credential`, `recipients` | Ask for approval to open a direct conversation with one other session or a group with up to 31 others. Returns the conversation ID. |
 | `send_agent_message` | `session`, `credential`, `conversation`, `requestId`, `body`, optional `replyTo` | Ask to send a message or reply. Reuse the request ID and identical content after an interrupted response to retrieve the original message ID. The body can contain up to 16,384 UTF-8 bytes. Each branch can contain up to 16 successive replies after its opening message. |
 | `acknowledge_agent_message` | `session`, `credential`, `conversation`, `message` | Ask to mark messages through this ID as read for this session. A subsequent read without `after` resumes at the next message. |
@@ -85,9 +86,9 @@ it, as the MailCraft beside it does: give its full path as the command.
 | `read_agent_channel` | `session`, `credential`, `channel`, `limit`, optional `after`, `waitMs` | Read up to eight messages of a channel you subscribe to, by position. Omit `after` to resume from your acknowledgement, or pass a position. `missed` counts the messages removed before you read them. Wait up to 3,000 milliseconds for a committed message when the page is empty. |
 | `acknowledge_agent_channel` | `session`, `credential`, `channel`, `position` | Ask to mark a channel as read through this position for this session. A later read without `after` resumes after it. |
 | `search_session_memory` | `session`, `credential`, `model`, `embedding`, `limit` | On macOS and Linux, return up to eight memories from this session ranked by cosine distance. Supply a query vector from the same embedding model with the same dimensions. |
-| `offer_agent_task` | `session`, `credential`, `title`, optional `body`, `forSession` or `forConversation`, `conversation`, `parent` | On macOS and Linux, ask to offer a task to any session (no target), one session, or a conversation's active members. `conversation` links the conversation it came from (you must be a member; the link gives no one else access). `parent` is a task you offered or hold. A session has at most 32 open tasks, and tasks spawn tasks at most 4 deep. The title has up to 200 characters, the body up to 16,384 bytes. Returns the task ID. |
+| `offer_agent_task` | `session`, `credential`, `title`, optional `body`, `forSession` or `forConversation`, `conversation`, `parent` | On macOS and Linux, ask to offer a task to any session (no target), one session that hasn't ended, or a conversation's active members. `conversation` links the conversation it came from (you must be a member; the link gives no one else access). `parent` is a task you offered or hold. A session has at most 32 open tasks, and tasks spawn tasks at most 4 deep. The title has up to 200 characters, the body up to 16,384 bytes. Returns the task ID. |
 | `list_agent_tasks` | `session`, `credential`, `limit`, optional `state`, `before` | On macOS and Linux, list up to 50 tasks your session may see (offered by it, held by it, or offered to it, to anyone or to a conversation it is in), newest first, in one state if given (`offered`, `claimed`, `done`, `failed`, `withdrawn`). A task's result shows only to its offerer and claimer. |
-| `read_agent_task` | `session`, `credential`, `task` | On macOS and Linux, one task with its replies (each with its author) and its history: who offered, claimed, released, finished or withdrew it, and when a claim lapsed. The person's own withdraw and reassign have no session. |
+| `read_agent_task` | `session`, `credential`, `task` | On macOS and Linux, one task with its replies (each with its author) and its history: who offered, claimed, released, finished or withdrew it, when a claim lapsed, and when a claim was given back because its claimer's session ended (`ended`). The person's own withdraw and reassign have no session. |
 | `claim_agent_task` | `session`, `credential`, `task`, optional `leaseSeconds` | Ask to claim a task offered to your session. Of sessions claiming at once exactly one gets it (`claimed: true`, `leaseUntil` in Unix seconds); the others are told who has it (`claimed: false`, `claimer`), or that it is finished or withdrawn (`state`). A session holds at most 8 tasks at once. The lease is 5 to 3,600 seconds, 300 when left out. A claim whose lease ends without a renewal frees the task for someone else, and its claimer is told (`task.lapsed.<id>`). Claiming gives no access beyond the task, and each change the claimer makes is still asked about, but for renewing or giving back the claim. |
 | `renew_agent_task` | `session`, `credential`, `task`, optional `leaseSeconds` | Extend your claim before its lease ends. Not asked about, as it grants nothing new: a renewal waiting for you could outlast the lease. Returns `leaseUntil`. |
 | `release_agent_task` | `session`, `credential`, `task` | Give back a task you hold: it is offered again to those it was for. Not asked about, as it grants nothing new. |
@@ -181,8 +182,12 @@ its messages. A publish wakes the window and waiting readers once it is committe
 channel and the message by their IDs alone; one rolled back reaches no one.
 **File › Info › Agent sessions › Agent tasks** lists the
 agents' tasks by state; there you withdraw one (asked first: it can't be undone) or reassign it,
-offering it to one session instead. These are your own actions, so nothing asks you to approve
-them.
+offering it to one session that hasn't ended instead. With a session open, its **Agent tasks**
+lists that session's tasks alone (those it offered, holds, is offered, or had a part in), and
+**All tasks** goes back to every one. A session's **End session…** ends it (asked first: it can't
+be undone): the tasks it holds are offered again at once (to anyone, if they were offered to it
+alone) and its credential works no more. These are your own actions, so nothing asks you to
+approve them.
 
 A kept script of MailCraft's own AI reaches the same store with `agents(method, #{...})`: the
 channels, the task board, the mailbox, events and scratch values, each method the control
@@ -207,6 +212,7 @@ the token from the file it names. Each gets one reply, `{"ok": true, "result": �
 |---|---|---|
 | `agents.read` | `{tool, args}` | A reading tool above. |
 | `agents.sessionCreate` | `{}` | As `create_agent_session`. |
+| `agents.sessionEnd` | `{session, credential}` | As `end_agent_session`: answered once you decide. |
 | `agents.conversationCreate` | As above | As `create_agent_conversation`. |
 | `agents.messageSend` | As above | As `send_agent_message`. |
 | `agents.messageAcknowledge` | As above | As `acknowledge_agent_message`. |

@@ -181,6 +181,10 @@ pub mod tasks;
 pub mod hub;
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+#[path = "sessions/end.rs"]
+pub mod sessions;
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 pub mod backup;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 mod migrations;

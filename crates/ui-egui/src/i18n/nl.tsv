@@ -3146,3 +3146,8 @@ count	occurrences	keer
 	AI models and MCP servers	AI-modellen en MCP-servers
 	MailCraft asks for each account's password when it connects.	MailCraft vraagt om het wachtwoord van elk account wanneer het verbinding maakt.
 	Give each key again in AI settings.	Voer elke sleutel opnieuw in bij AI-instellingen.
+	Ended	Beëindigd
+	End session…	Sessie beëindigen…
+	End session	Sessie beëindigen
+	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Deze sessie wordt beëindigd: de taken die ze heeft opgepakt worden teruggegeven, en haar agent kan haar niet meer gebruiken.
+	End an agent session	Agentsessie beëindigen

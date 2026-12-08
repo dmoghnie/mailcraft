@@ -245,6 +245,16 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   and publishes on a channel open to everyone.
 - **Cause:** The window keeps a script's session credential in memory only, never in a file, and
   a script run on its own can't wait for the person to allow a change.
+- **Impact:** Ending an agent session gives back only the tasks it holds. Tasks it offered stay
+  offered, a task offered to it alone that it hadn't claimed waits for no one, and it stays a
+  member of its conversations and channels. The task board follows the session selected in **File › Info ›
+  Agent sessions**, not the assistant's conversation switcher, and the phone apps can't end a
+  session.
+- **Workaround:** Withdraw or reassign those tasks on the board.
+- **Cause:** An ended session's own offers and memberships may still matter to the other agents,
+  so ending one takes away only its ability to act. The assistant's conversations aren't agent
+  sessions in the store, so there's no session to follow there. The phones' agent tools have no
+  end yet.
 
 ### 17. An organisation's profile: what isn't done yet
 

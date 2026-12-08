@@ -1,6 +1,7 @@
-//! The agents' task board in File › Info: the tasks in one state at a time. The person withdraws
-//! a task (asked first: it can't be undone) or offers it to one session instead. These are the
-//! person's own actions, so no agent approval is asked.
+//! The agents' task board in File › Info: the tasks in one state at a time, of the session
+//! selected when there is one. The person withdraws a task (asked first: it can't be undone) or
+//! offers it to one session instead, and ends a session (asked first too). These are the person's
+//! own actions, so no agent approval is asked.
 use super::*;
 use crate::app::agent_directory::tasks::Acting;
 use crate::app::agent_directory::{Directory, DirectoryRow, DirectoryView, TaskAction, TaskState};
@@ -8,8 +9,19 @@ use crate::app::agent_directory::{Directory, DirectoryRow, DirectoryView, TaskAc
 /// The board's tabs: back to the sessions, and one tab for each state.
 pub(super) fn header(d: &mut Directory, state: TaskState, ui: &mut Ui) {
     ui.label(tl!("Agent tasks"));
+    // The board follows the session selected: its title says whose tasks these are.
+    if let Some((_, title)) = d.selected.clone() {
+        ui.horizontal_wrapped(|ui| {
+            ui.small(title);
+            if ui.button(tl!("All tasks")).clicked() {
+                d.selected = None;
+                d.open(DirectoryView::Tasks(state));
+            }
+        });
+    }
     ui.horizontal_wrapped(|ui| {
         if ui.button(tl!("Agent sessions")).clicked() {
+            d.selected = None;
             d.open(DirectoryView::Runs);
         }
         for tab in TaskState::ALL {
@@ -80,4 +92,18 @@ pub(super) fn row(d: &mut Directory, state: TaskState, task: &DirectoryRow, ui: 
             });
         }
     }
+}
+
+/// Ending a session, asked first in red: it can't be undone. Cancel leaves it as it was.
+pub(super) fn confirm_end(d: &mut Directory, session: i64, ui: &mut Ui) {
+    let t = Tokens::of(ui);
+    ui.label(tl!("This session will end: the tasks it holds are given back, and its agent can't use it any more."));
+    ui.horizontal(|ui| {
+        if ui.button(tl!("Cancel")).clicked() {
+            d.acting = Acting::Nothing;
+        }
+        if widgets::dialog_button(ui, widgets::ButtonKind::Danger, "End session", &t, true).clicked() {
+            d.end_session(session);
+        }
+    });
 }

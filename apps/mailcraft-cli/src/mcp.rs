@@ -17,6 +17,8 @@
 mod deals;
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod scripts;
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+mod sessions;
 mod stdio;
 mod tasks;
 
@@ -100,6 +102,8 @@ const WINDOW_TOOLS: &[&str] = &[
     "search_session_memory",
     #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
     "create_agent_session",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "end_agent_session",
     #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
     "create_agent_conversation",
     #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
@@ -345,6 +349,8 @@ impl MailTools {
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             "create_agent_session" => Self::ask_window(w, &cancelled, "agents.sessionCreate", args.clone()),
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "end_agent_session" => Self::ask_window(w, &cancelled, sessions::END.1, args.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             "read_agent_scratch" => Self::ask_window(w, &cancelled, "agents.scratchRead", args.clone()),
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             "write_agent_scratch" => Self::ask_window(w, &cancelled, "agents.scratchWrite", args.clone()),
@@ -523,6 +529,8 @@ impl Tools for MailTools {
         tools.extend(scripts::list());
         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
         tools.extend(deals::list());
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tools.extend(sessions::list());
         tools.push(read("screenshot", "Picture of MailCraft", "A picture of MailCraft's window as it is now (PNG).", none));
         tools
     }

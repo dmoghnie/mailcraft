@@ -174,3 +174,115 @@ fn a_kept_scripts_change_says_which_script_asks() {
     frame(&ctx, &mut a, vec![]);
     assert_eq!(a.agent_decisions(), vec![(ticket, Ok(serde_json::Value::Null))]);
 }
+
+/// An agent ending its session waits for the person, with its credential kept out of what's
+/// shown; what can't be asked about is refused at once.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn an_agent_ending_its_session_waits_for_the_person() {
+    let (mut app, _) = app("agent-session-end-asks");
+    let end = json!({"session":2,"credential":TOKEN});
+    assert!(matches!(app.agent_request("agents.sessionEnd", &end), AgentAnswer::Now(Err(_))), "agents off");
+    app.run("options.agents", json!({"on": true}));
+    app.run("options.agentsRun", json!({"on": true}));
+    let AgentAnswer::Asking(ticket) = app.agent_request("agents.sessionEnd", &end) else { panic!("expected approval") };
+    let ask = app.ui.agents.asks.iter().find(|ask| ask.ticket == ticket).unwrap();
+    assert!(!ask.shown.contains(TOKEN) && ask.params.get("credential").is_none(), "the credential is shown");
+    assert_eq!(ask.params, json!({"session":2}));
+    app.agent_decide(ticket, true, false);
+    assert_eq!(app.agent_decisions(), vec![(ticket, Ok(serde_json::Value::Null))]);
+    for params in [
+        json!({"session":0,"credential":TOKEN}),
+        json!({"session":2,"credential":"short"}),
+        json!({"session":2}),
+        json!({"session":2,"credential":TOKEN,"other":3}),
+    ] {
+        assert!(matches!(app.agent_request("agents.sessionEnd", &params), AgentAnswer::Now(Err(_))), "{params}");
+    }
+    let AgentAnswer::Now(Err(_)) = app.agent_request("engine.execute", &json!({"command":"agents.sessionEnd","params":{}})) else {
+        panic!("ran as a command")
+    };
+}
+
+/// With a session selected, the board lists its tasks alone; All tasks lists every one. The
+/// person ends a session from its page, asked first in red, and it then shows as ended.
+#[test]
+fn the_board_follows_the_selected_session_and_the_person_ends_one() {
+    let (mut a, _) = app("agent-session-end");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    ctx.global_style_mut(|style| style.animation_time = 0.0);
+    a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Info));
+    a.take_local_directory_request();
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Agent sessions");
+    frame(&ctx, &mut a, vec![]);
+    let run = |ended| DirectoryRow::Run { id: 7, title: "Agenda".into(), agent: "Planner".into(), at: 200, started: 100, ended };
+    let settle = |a: &mut MailApp| {
+        for _ in 0..3 {
+            frame(&ctx, a, vec![]);
+        }
+    };
+    let runs = a.take_local_directory_request().unwrap();
+    assert_eq!((runs.session, runs.end), (None, None));
+    runs.reply.send(Ok(vec![run(None)])).ok().unwrap();
+    settle(&mut a);
+    click_named(&ctx, &mut a, "#7 Planner Agenda");
+    a.take_local_directory_request().unwrap().reply.send(Ok(vec![])).ok().unwrap();
+    settle(&mut a);
+
+    // The selected session's board.
+    click_named(&ctx, &mut a, "Agent tasks");
+    let board = a.take_local_directory_request().unwrap();
+    assert_eq!((board.view, board.session), (DirectoryView::Tasks(TaskState::Offered), Some(7)));
+    board.reply.send(Ok(vec![])).ok().unwrap();
+    settle(&mut a);
+    let drawn = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1200.0));
+    assert!(has(&drawn, "#7 Planner Agenda") && has(&drawn, "All tasks"), "{drawn:?}");
+    click_named(&ctx, &mut a, "Claimed");
+    assert_eq!(a.take_local_directory_request().unwrap().session, Some(7), "its tabs keep to it");
+    settle(&mut a);
+    click_named(&ctx, &mut a, "All tasks");
+    let all = a.take_local_directory_request().unwrap();
+    assert_eq!((all.view, all.session), (DirectoryView::Tasks(TaskState::Claimed), None));
+    all.reply.send(Ok(vec![])).ok().unwrap();
+    settle(&mut a);
+    assert!(!has(&drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1200.0)), "All tasks"));
+
+    // Back to the session: ending it asks first; Cancel leaves it as it was.
+    click_named(&ctx, &mut a, "Agent sessions");
+    a.take_local_directory_request().unwrap().reply.send(Ok(vec![run(None)])).ok().unwrap();
+    settle(&mut a);
+    click_named(&ctx, &mut a, "#7 Planner Agenda");
+    a.take_local_directory_request().unwrap().reply.send(Ok(vec![])).ok().unwrap();
+    settle(&mut a);
+    click_named(&ctx, &mut a, "End session…");
+    frame(&ctx, &mut a, vec![]);
+    let asked = "This session will end: the tasks it holds are given back, and its agent can't use it any more.";
+    assert!(has(&drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1200.0)), asked));
+    click_named(&ctx, &mut a, "Cancel");
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.take_local_directory_request().is_none());
+    click_named(&ctx, &mut a, "End session…");
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "End session");
+    let ended = a.take_local_directory_request().unwrap();
+    assert_eq!((ended.view, ended.end), (DirectoryView::Events(7), Some(7)));
+    ended.reply.send(Ok(vec![DirectoryRow::Event { id: 12, title: "session.ended".into(), at: 300 }])).ok().unwrap();
+    settle(&mut a);
+    let drawn = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1200.0));
+    assert!(has(&drawn, "Ended") && has(&drawn, "session.ended") && !has(&drawn, "End session…"), "{drawn:?}");
+    // The next page asks nothing more of it.
+    click_named(&ctx, &mut a, "Activity");
+    assert_eq!(a.take_local_directory_request().unwrap().end, None);
+
+    // An ended session in the list says so, and offers no end.
+    click_named(&ctx, &mut a, "Agent sessions");
+    a.take_local_directory_request().unwrap().reply.send(Ok(vec![run(Some(300))])).ok().unwrap();
+    settle(&mut a);
+    assert!(has(&drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1200.0)), "Ended"));
+    click_named(&ctx, &mut a, "#7 Planner Agenda");
+    a.take_local_directory_request().unwrap().reply.send(Ok(vec![])).ok().unwrap();
+    settle(&mut a);
+    assert!(!has(&drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1200.0)), "End session…"));
+}

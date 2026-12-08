@@ -80,6 +80,7 @@ fn store_write(method: &str) -> bool {
         method,
         "agents.scratchWrite"
             | "agents.sessionCreate"
+            | "agents.sessionEnd"
             | "agents.conversationCreate"
             | "agents.messageSend"
             | "agents.messageAcknowledge"
@@ -184,6 +185,8 @@ impl Protocol for Mail {
             "agents.conversationCreate",
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             "agents.sessionCreate",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.sessionEnd",
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             "agents.conversations",
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
@@ -725,6 +728,8 @@ mod channel_clients;
 mod deal_clients;
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod moved_clients;
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+mod session_end_clients;
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod table_clients;
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]

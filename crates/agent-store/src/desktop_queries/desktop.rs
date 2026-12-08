@@ -33,6 +33,10 @@ pub async fn call(db: &PGlite, method: &str, p: &Value) -> Result<Value, &'stati
     }
     let session = id("session")?;
     let token = text("credential")?;
+    if method == "agents.sessionEnd" {
+        let ended = crate::sessions::end(db, session, token).await.map_err(failed)?;
+        return Ok(json!({"ended":true,"freed":ended.freed}));
+    }
     if let Some(answer) = super::tasks::call(db, method, p, session, token).await {
         return answer;
     }

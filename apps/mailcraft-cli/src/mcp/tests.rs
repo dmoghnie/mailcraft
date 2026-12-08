@@ -254,3 +254,23 @@ fn deal_tools_name_their_window_methods_and_need_the_window() {
         assert_eq!(mailcraft_engine::agents::DEAL_CHANGES.contains(&method), name != "list_deals", "{name}");
     }
 }
+
+/// Ending a session asks the window's method, waiting for the person, and needs the window.
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+#[test]
+fn ending_a_session_asks_its_window_method_and_needs_the_window() {
+    let listed = sessions::list();
+    let [tool] = listed.as_slice() else { panic!("one tool: {listed:?}") };
+    assert_eq!((tool["name"].as_str(), sessions::END.1), (Some("end_agent_session"), "agents.sessionEnd"));
+    assert!(WINDOW_TOOLS.contains(&"end_agent_session"));
+    assert_eq!(tool["annotations"]["readOnlyHint"], false);
+    assert_eq!(tool["annotations"]["destructiveHint"], true);
+    assert_eq!(tool["inputSchema"]["required"], json!(["session", "credential"]));
+    let (root, files) = sample("end-session");
+    let mut tools = MailTools::new(root.clone(), files);
+    assert!(tools.list().iter().any(|t| t["name"] == "end_agent_session"));
+    // With no MailCraft open, it says the window is needed, and nothing is read here.
+    let (said, error) = text(&json!({"result": tools.call("end_agent_session", &json!({"session":1,"credential":"x"}))}));
+    assert!(error && said.contains("needs MailCraft's window"), "{said}");
+    let _ = std::fs::remove_dir_all(&root);
+}

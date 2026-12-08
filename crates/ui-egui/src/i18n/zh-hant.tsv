@@ -3159,3 +3159,8 @@ count	occurrences	次
 	AI models and MCP servers	AI 模型和 MCP 伺服器
 	MailCraft asks for each account's password when it connects.	MailCraft 在連線時會詢問每個帳戶的密碼。
 	Give each key again in AI settings.	請在 AI 設定中重新輸入每個金鑰。
+	Ended	已結束
+	End session…	結束工作階段…
+	End session	結束工作階段
+	This session will end: the tasks it holds are given back, and its agent can't use it any more.	此工作階段將結束：它認領的任務將被交還，其代理程式將無法再使用它。
+	End an agent session	結束代理程式工作階段

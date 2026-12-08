@@ -3165,3 +3165,8 @@ count	occurrences	opakovaní
 	AI models and MCP servers	Modely AI a servery MCP
 	MailCraft asks for each account's password when it connects.	MailCraft si pri pripájaní vyžiada heslo každého konta.
 	Give each key again in AI settings.	Každý kľúč znova zadajte v Nastaveniach AI.
+	Ended	Ukončená
+	End session…	Ukončiť reláciu…
+	End session	Ukončiť reláciu
+	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Táto relácia sa ukončí: úlohy, ktoré prevzala, sa vrátia a jej agent ju už nebude môcť používať.
+	End an agent session	Ukončiť reláciu agenta

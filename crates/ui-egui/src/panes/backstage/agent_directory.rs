@@ -1,5 +1,6 @@
 //! Browse local agent runs, their committed events, and their conversations.
 use super::*;
+use crate::app::agent_directory::tasks::Acting;
 use crate::app::agent_directory::{Directory, DirectoryRow, DirectoryView, TaskState};
 
 pub(super) fn show(s: &Session, d: &mut Directory, ui: &mut Ui) {
@@ -11,7 +12,12 @@ pub(super) fn show(s: &Session, d: &mut Directory, ui: &mut Ui) {
         if let DirectoryView::Tasks(state) = d.view {
             super::agent_tasks::header(d, state, ui);
         } else if let Some((id, title)) = d.selected.clone() {
-            ui.label(title);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(title);
+                if d.selected_ended {
+                    ui.small(tl!("Ended"));
+                }
+            });
             ui.horizontal_wrapped(|ui| {
                 if ui.button(tl!("Agent sessions")).clicked() {
                     d.selected = None;
@@ -23,7 +29,17 @@ pub(super) fn show(s: &Session, d: &mut Directory, ui: &mut Ui) {
                 if ui.selectable_label(matches!(d.view, DirectoryView::Conversations(_)), tl!("Conversations")).clicked() {
                     d.open(DirectoryView::Conversations(id));
                 }
+                // The board, of this session's tasks alone.
+                if ui.button(tl!("Agent tasks")).clicked() {
+                    d.open(DirectoryView::Tasks(TaskState::default()));
+                }
+                if !d.selected_ended && d.acting != Acting::Ending(id) && ui.button(tl!("End session…")).clicked() {
+                    d.acting = Acting::Ending(id);
+                }
             });
+            if d.acting == Acting::Ending(id) {
+                super::agent_tasks::confirm_end(d, id, ui);
+            }
             if let DirectoryView::Transcript { conversation, .. } = d.view {
                 ui.label(format!("{} #{conversation}", tl!("Messages in this conversation")));
             }
@@ -76,15 +92,19 @@ pub(super) fn show(s: &Session, d: &mut Directory, ui: &mut Ui) {
         } else {
             for row in shown {
                 ui.horizontal_wrapped(|ui| match row {
-                    DirectoryRow::Run { id, title, agent, at, started } => {
+                    DirectoryRow::Run { id, title, agent, at, started, ended } => {
                         let title = format!("#{id} {agent} {title}");
                         if ui.button(title.trim()).clicked() {
                             d.selected = Some((*id, title));
+                            d.selected_ended = ended.is_some();
                             next_view = Some(DirectoryView::Events(*id));
                         }
                         ui.small(when(*started));
                         ui.label("→");
                         ui.small(when(*at));
+                        if ended.is_some() {
+                            ui.small(tl!("Ended"));
+                        }
                     }
                     DirectoryRow::Event { title, at, .. } => {
                         ui.label(title);

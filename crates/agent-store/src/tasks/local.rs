@@ -20,7 +20,14 @@ pub struct BoardRow {
 
 /// The tasks in `state`, newest first.
 pub async fn local_page(db: &PGlite, state: State, before: Option<i64>, limit: u8) -> Result<Vec<BoardRow>, Error> {
-    if !(1..=50).contains(&limit) || before.is_some_and(|id| id <= 0) {
+    local_session_page(db, state, None, before, limit).await
+}
+
+/// The tasks in `state` one session had a part in, newest first: it offered them, holds or held
+/// them, they are offered to it, or their history names it (it claimed and gave one back, or its
+/// end gave one back). With no session, every task in `state`.
+pub async fn local_session_page(db: &PGlite, state: State, session: Option<i64>, before: Option<i64>, limit: u8) -> Result<Vec<BoardRow>, Error> {
+    if !(1..=50).contains(&limit) || before.is_some_and(|id| id <= 0) || session.is_some_and(|id| id <= 0) {
         return Err(Error::Protocol("invalid task page".into()));
     }
     let tx = db.transaction().await?;
@@ -29,8 +36,11 @@ pub async fn local_page(db: &PGlite, state: State, before: Option<i64>, limit: u
         .query(
             "SELECT t.id,t.title,t.offerer,s.agent_name,t.for_session,t.for_conversation,t.claimer,t.result
              FROM agent_tasks t JOIN agent_sessions s ON s.id=t.offerer
-             WHERE t.state=$1 AND ($2::bigint IS NULL OR t.id<$2) ORDER BY t.id DESC LIMIT $3",
-            &[&state.code(), &before, &i64::from(limit)],
+             WHERE t.state=$1 AND ($2::bigint IS NULL OR t.id<$2)
+             AND ($4::bigint IS NULL OR t.offerer=$4 OR t.claimer=$4 OR t.for_session=$4
+                  OR EXISTS (SELECT 1 FROM agent_task_events e WHERE e.task=t.id AND e.session_id=$4))
+             ORDER BY t.id DESC LIMIT $3",
+            &[&state.code(), &before, &i64::from(limit), &session],
         )
         .await?;
     let page = rows
@@ -83,10 +93,13 @@ pub async fn local_reassign(db: &PGlite, id: i64, session: i64) -> Result<(), Er
         return Err(Error::Protocol("agent session unavailable".into()));
     }
     let tx = db.transaction().await?;
-    sweep(&tx).await?;
-    if tx.query("SELECT 1 FROM agent_sessions WHERE id=$1", &[&session]).await?.is_empty() {
+    // Never one that ended: only it could claim the task, and its credential works no more. Its
+    // row first, as an end takes it before the tasks': an end under way finishes before this
+    // check, which then refuses it.
+    if tx.query("SELECT 1 FROM agent_sessions WHERE id=$1 AND ended_at IS NULL FOR SHARE", &[&session]).await?.is_empty() {
         return Err(Error::Protocol("agent session unavailable".into()));
     }
+    sweep(&tx).await?;
     // Read the claimer before the change: the update clears it.
     let rows = tx.query("SELECT claimer FROM agent_tasks WHERE id=$1 AND state IN ('offered','claimed') FOR UPDATE", &[&id]).await?;
     let claimer = rows.first().ok_or_else(unavailable)?.get::<Option<i64>>(0)?;

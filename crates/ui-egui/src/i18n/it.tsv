@@ -3150,3 +3150,8 @@ count	occurrences	ripetizioni
 	AI models and MCP servers	Modelli IA e server MCP
 	MailCraft asks for each account's password when it connects.	MailCraft chiede la password di ogni account quando si connette.
 	Give each key again in AI settings.	Inserisci di nuovo ogni chiave nelle Impostazioni IA.
+	Ended	Terminata
+	End session…	Termina sessione…
+	End session	Termina sessione
+	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Questa sessione terminerà: i compiti che ha preso in carico vengono restituiti e il suo agente non potrà più usarla.
+	End an agent session	Termina una sessione agente

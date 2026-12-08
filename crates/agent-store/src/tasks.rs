@@ -1,7 +1,8 @@
 //! The task board. A session offers a task, for any session, a conversation's members or one
 //! session; another claims it under a lease it renews, and finishes it as done or failed, which
 //! tells the offerer. Advice is a reply on the task, its author kept. A claimer that stops renewing
-//! frees the task when its lease runs out, and that is recorded in the task's history.
+//! frees the task when its lease runs out, and one whose session ends frees it at once
+//! (`crate::sessions`); either is recorded in the task's history.
 //!
 //! Claiming gives the claimer the task alone: not the conversation it came from, nor the
 //! offerer's scratch, memories or events. Every change an agent makes still asks the person, but
@@ -170,7 +171,7 @@ fn task(row: &Row) -> Result<Task, Error> {
 
 /// Hold the authorized session until commit, so a restore can't swap it mid-change.
 async fn hold(tx: &Transaction<'_>, session: i64, owner: &str, lock: &str) -> Result<(), Error> {
-    let sql = format!("SELECT id FROM agent_sessions WHERE id=$1 AND owner=$2 FOR {lock}");
+    let sql = format!("SELECT id FROM agent_sessions WHERE id=$1 AND owner=$2 AND ended_at IS NULL FOR {lock}");
     if tx.query(&sql, &[&session, &owner]).await?.is_empty() {
         return Err(Error::Protocol("agent session unavailable".into()));
     }
@@ -260,8 +261,10 @@ pub async fn offer(db: &PGlite, session: i64, credential: &str, offer: &Offer<'_
         For::Session(id) => (Some(id), None),
         For::Conversation(id) => (None, Some(id)),
     };
+    // Never to one that ended: only it could claim the task, and its credential works no more.
+    // No lock on its row: two sessions offering each other a task at once would wait on each other.
     if let Some(target) = for_session
-        && tx.query("SELECT 1 FROM agent_sessions WHERE id=$1", &[&target]).await?.is_empty()
+        && tx.query("SELECT 1 FROM agent_sessions WHERE id=$1 AND ended_at IS NULL", &[&target]).await?.is_empty()
     {
         return Err(Error::Protocol("agent session unavailable".into()));
     }

@@ -38,6 +38,7 @@ impl Session {
                     | "screenshot"
                     | "agents.conversationCreate"
                     | "agents.sessionCreate"
+                    | "agents.sessionEnd"
                     | "agents.messageSend"
                     | "agents.messageAcknowledge"
                     | "agents.memberSet"

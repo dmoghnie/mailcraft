@@ -15,13 +15,14 @@ pub async fn create_named(db: &PGlite, agent: &str, run: &str) -> Result<(i64, S
     Ok((session, token))
 }
 
-/// Resolve a credential to the owner used by store operations, scoped to the named session.
+/// Resolve a credential to the owner used by store operations, scoped to the named session. A
+/// session that ended resolves to none: its credential works no more.
 pub async fn resume(db: &PGlite, session: i64, token: &str) -> Result<Option<String>, Error> {
     if !valid_credential(token) {
         return Ok(None);
     }
     let owner = digest(token);
-    let rows = crate::query(db, "SELECT owner FROM agent_sessions WHERE id=$1 AND owner=$2", &[&session, &owner]).await?;
+    let rows = crate::query(db, "SELECT owner FROM agent_sessions WHERE id=$1 AND owner=$2 AND ended_at IS NULL", &[&session, &owner]).await?;
     rows.first().map(|row| row.get(0)).transpose()
 }
 

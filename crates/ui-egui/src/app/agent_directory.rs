@@ -29,6 +29,10 @@ pub struct DirectoryRequest {
     pub before: Option<i64>,
     /// The person's withdraw or reassign, made before the page is read.
     pub task: Option<TaskAction>,
+    /// The task board's session: with one selected, the board lists its tasks alone.
+    pub session: Option<i64>,
+    /// The session the person ends, before the page is read.
+    pub end: Option<i64>,
     pub reply: Sender<Result<Vec<DirectoryRow>, String>>,
 }
 
@@ -40,6 +44,9 @@ pub enum DirectoryRow {
         agent: String,
         at: i64,
         started: i64,
+        /// When it ended, if it did.
+        #[cfg_attr(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")), serde(default))]
+        ended: Option<i64>,
     },
     Event {
         id: i64,
@@ -87,6 +94,8 @@ pub(crate) struct Directory {
     pub storage: storage::Storage,
     pub search: String,
     pub selected: Option<(i64, String)>,
+    /// The selected session has ended: nothing more can be done to it.
+    pub selected_ended: bool,
     pub view: DirectoryView,
     pub cursors: Vec<i64>,
     pub rows: Vec<DirectoryRow>,
@@ -96,6 +105,10 @@ pub(crate) struct Directory {
     /// The person's withdraw or reassign under way on the task board.
     pub acting: tasks::Acting,
     task: Option<TaskAction>,
+    /// The session the person ends with the next page.
+    end: Option<i64>,
+    /// The page on its way follows the person ending the selected session.
+    ending: bool,
     /// The business hub's batch on its way to the store.
     hub: hub::HubAnswer,
     outgoing: Option<DirectoryRequest>,
@@ -113,7 +126,12 @@ impl Directory {
     pub fn load(&mut self) {
         let (reply, rx) = channel();
         let task = self.task.take();
-        self.outgoing = Some(DirectoryRequest { view: self.view, search: self.search.clone(), before: self.cursors.last().copied(), task, reply });
+        let end = self.end.take();
+        self.ending = end.is_some();
+        // The board follows the session selected; opened from every session's list, it has all.
+        let session = self.selected.as_ref().filter(|_| matches!(self.view, DirectoryView::Tasks(_))).map(|(id, _)| *id);
+        self.outgoing =
+            Some(DirectoryRequest { view: self.view, search: self.search.clone(), before: self.cursors.last().copied(), task, session, end, reply });
         // Replacing the receiver discards late results for the previous search or run.
         self.incoming = Some(rx);
         self.rows.clear();
@@ -129,13 +147,27 @@ impl Directory {
         self.load();
     }
 
+    /// End the selected session, the person's own action once they confirmed it, and show what
+    /// it did: its activity, which says it ended.
+    pub fn end_session(&mut self, session: i64) {
+        self.end = Some(session);
+        self.acting = tasks::Acting::Nothing;
+        self.view = DirectoryView::Events(session);
+        self.cursors.clear();
+        self.load();
+    }
+
     pub fn poll(&mut self) {
         let Some(rx) = &self.incoming else { return };
         match rx.try_recv() {
-            Ok(Ok(rows)) => self.rows = rows,
+            Ok(Ok(rows)) => {
+                self.rows = rows;
+                self.selected_ended |= self.ending;
+            }
             Err(std::sync::mpsc::TryRecvError::Empty) => return,
             _ => self.error = true,
         }
+        self.ending = false;
         self.loading = false;
         self.incoming = None;
     }
