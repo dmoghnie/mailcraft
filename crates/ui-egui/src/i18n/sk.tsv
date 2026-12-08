@@ -3234,3 +3234,26 @@ count	occurrences	opakovaní
 	Working for {time}	Pracuje už {time}
 	Working on it	Pracuje na tom
 	Show in full	Zobraziť celé
+	Agents	Agenti
+	All agents	Všetci agenti
+	Reading agent storage…	Číta sa úložisko agentov…
+	Agent storage couldn't be read	Úložisko agentov sa nepodarilo prečítať
+	Automation	Automatizácia
+	Kept script	Uchovaný skript
+	Connected agent	Pripojený agent
+	Idle	Nečinný
+	Paused	Pozastavené
+	Waiting for your approval	Čaká na vaše schválenie
+	Working in agent storage	Pracuje v úložisku agentov
+	Search agents	Hľadať agentov
+	Nothing works in the background yet: chats with MailCraft's AI, its automations and the agents you connect are listed here	Na pozadí zatiaľ nič nepracuje: zobrazia sa tu konverzácie s AI MailCraftu, jej automatizácie a agenti, ktorých pripojíte
+	No agent matches	Žiadny agent nezodpovedá
+	Recent activity	Nedávna aktivita
+	Storage use	Využitie úložiska
+	Failed: {why}	Zlyhalo: {why}
+	Acts as	Koná ako
+	Tasks held	Prevzaté úlohy
+	Channels	Kanály
+	{used} of {most}	{used} z {most}
+	The session couldn't be ended	Reláciu sa nepodarilo ukončiť
+	Resume	Pokračovať

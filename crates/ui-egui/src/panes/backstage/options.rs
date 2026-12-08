@@ -8,6 +8,7 @@ const APP_RGB: [u8; 3] = [theme::APP_COLOR.r(), theme::APP_COLOR.g(), theme::APP
 mod agents;
 mod ai;
 mod automations;
+pub(crate) use automations::when_said;
 mod calendar;
 mod general;
 mod history;

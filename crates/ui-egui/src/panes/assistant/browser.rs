@@ -90,11 +90,14 @@ impl BrowserUi {
         request(acts, chat, "open", json!({}));
     }
 
-    pub(super) fn tabs(&mut self, s: &Session, ui: &mut Ui, chat: &str, acts: &mut Vec<Action>) {
+    /// The chat's views as tabs: Chat and Browser, and Agents where `agents` is given (the
+    /// expanded assistant's: whether it's shown).
+    pub(super) fn tabs(&mut self, s: &Session, ui: &mut Ui, chat: &str, mut agents: Option<&mut bool>, acts: &mut Vec<Action>) {
         let browsing = self.selected.contains_key(chat);
+        let on_agents = agents.as_deref().copied().unwrap_or(false);
         let strip = ui.horizontal(|ui| {
             for (browser, label) in [(false, tl!("Chat")), (true, tl!("Browser"))] {
-                let selected = browser == browsing;
+                let selected = !on_agents && browser == browsing;
                 let tab = ui.selectable_label(selected, label);
                 if !browser && selected && self.focus_after_switch.as_deref() == Some(chat) {
                     tab.request_focus();
@@ -106,6 +109,13 @@ impl BrowserUi {
                     node.set_selected(selected);
                 });
                 if tab.clicked() && !selected {
+                    if let Some(shown) = agents.as_deref_mut() {
+                        *shown = false;
+                    }
+                    // From the Agents view, the view the chat had is shown again as it was.
+                    if browser == browsing {
+                        continue;
+                    }
                     // Pages open only while scripts may use the internet and a browser: said,
                     // where the request would be turned down without a word.
                     if browser && !(s.prefs.ai.script_web_enabled && s.prefs.ai.active_browser_endpoint().is_some()) {
@@ -119,6 +129,9 @@ impl BrowserUi {
                         self.select_chat_tab(chat);
                     }
                 }
+            }
+            if let Some(shown) = agents {
+                super::agents::tab(ui, shown);
             }
         });
         ui.ctx().accesskit_node_builder(strip.response.id, |node| node.set_role(egui::accesskit::Role::TabList));

@@ -3215,3 +3215,26 @@ count	occurrences	פעמים
 	Working for {time}	עובד כבר {time}
 	Working on it	עובד על זה
 	Show in full	הצג במלואו
+	Agents	סוכנים
+	All agents	כל הסוכנים
+	Reading agent storage…	קורא את אחסון הסוכנים…
+	Agent storage couldn't be read	לא ניתן היה לקרוא את אחסון הסוכנים
+	Automation	אוטומציה
+	Kept script	סקריפט שמור
+	Connected agent	סוכן מחובר
+	Idle	במנוחה
+	Paused	מושהה
+	Waiting for your approval	ממתין לאישורך
+	Working in agent storage	עובד באחסון הסוכנים
+	Search agents	חפש סוכנים
+	Nothing works in the background yet: chats with MailCraft's AI, its automations and the agents you connect are listed here	שום דבר עדיין לא עובד ברקע: שיחות עם ה-AI של MailCraft, האוטומציות שלו והסוכנים שתחבר מופיעים כאן
+	No agent matches	אין סוכן תואם
+	Recent activity	פעילות אחרונה
+	Storage use	שימוש באחסון
+	Failed: {why}	נכשל: {why}
+	Acts as	פועל בתור
+	Tasks held	משימות שנלקחו
+	Channels	ערוצים
+	{used} of {most}	{used} מתוך {most}
+	The session couldn't be ended	לא ניתן היה לסיים את ההפעלה
+	Resume	המשך

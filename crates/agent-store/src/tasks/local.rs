@@ -43,28 +43,44 @@ pub async fn local_session_page(db: &PGlite, state: State, session: Option<i64>,
             &[&state.code(), &before, &i64::from(limit), &session],
         )
         .await?;
-    let page = rows
-        .iter()
-        .map(|r| {
-            let for_whom = match (r.get::<Option<i64>>(4)?, r.get::<Option<i64>>(5)?) {
-                (Some(session), _) => For::Session(session),
-                (None, Some(conversation)) => For::Conversation(conversation),
-                (None, None) => For::Anyone,
-            };
-            Ok(BoardRow {
-                id: r.get(0)?,
-                title: r.get(1)?,
-                state,
-                offerer: r.get(2)?,
-                agent: r.get(3)?,
-                for_whom,
-                claimer: r.get(6)?,
-                result: r.get(7)?,
-            })
-        })
-        .collect::<Result<Vec<_>, Error>>()?;
+    let page = rows.iter().map(|r| board_row(r, state)).collect::<Result<Vec<_>, Error>>()?;
     tx.commit().await?;
     Ok(page)
+}
+
+/// A task of the board, from its row: id, title, offerer, the offerer's agent name, the session
+/// and conversation it's for, its claimer and its result.
+fn board_row(r: &pglite::Row, state: State) -> Result<BoardRow, Error> {
+    let for_whom = match (r.get::<Option<i64>>(4)?, r.get::<Option<i64>>(5)?) {
+        (Some(session), _) => For::Session(session),
+        (None, Some(conversation)) => For::Conversation(conversation),
+        (None, None) => For::Anyone,
+    };
+    Ok(BoardRow { id: r.get(0)?, title: r.get(1)?, state, offerer: r.get(2)?, agent: r.get(3)?, for_whom, claimer: r.get(6)?, result: r.get(7)? })
+}
+
+/// The tasks a session holds itself (claimed, its lease not lapsed), newest first: at most
+/// [`MAX_HELD_TASKS`](super::MAX_HELD_TASKS), so one read has them all. The assistant's Agents
+/// view shows them (fork issue 143); the board's page of the tasks it had a part in could be
+/// full of those it offered, the one it holds behind them.
+pub async fn local_held(db: &PGlite, session: i64) -> Result<Vec<BoardRow>, Error> {
+    if session <= 0 {
+        return Err(Error::Protocol("invalid task page".into()));
+    }
+    let tx = db.transaction().await?;
+    // Lapsed leases given back first; one another transaction holds is left out all the same.
+    sweep(&tx).await?;
+    let rows = tx
+        .query(
+            "SELECT t.id,t.title,t.offerer,s.agent_name,t.for_session,t.for_conversation,t.claimer,t.result
+             FROM agent_tasks t JOIN agent_sessions s ON s.id=t.offerer
+             WHERE t.state='claimed' AND t.claimer=$1 AND t.lease_until > clock_timestamp() ORDER BY t.id DESC LIMIT $2",
+            &[&session, &super::MAX_HELD_TASKS],
+        )
+        .await?;
+    let held = rows.iter().map(|r| board_row(r, State::Claimed)).collect::<Result<Vec<_>, Error>>()?;
+    tx.commit().await?;
+    Ok(held)
 }
 
 /// Withdraw a task not finished yet. Its offerer and claimer are told.

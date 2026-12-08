@@ -3224,3 +3224,26 @@ count	occurrences	مرات
 	Working for {time}	يعمل منذ {time}
 	Working on it	يعمل على ذلك
 	Show in full	عرض كاملًا
+	Agents	الوكلاء
+	All agents	كل الوكلاء
+	Reading agent storage…	جارٍ قراءة تخزين الوكلاء…
+	Agent storage couldn't be read	تعذّرت قراءة تخزين الوكلاء
+	Automation	أتمتة
+	Kept script	نص برمجي محفوظ
+	Connected agent	وكيل متصل
+	Idle	خامل
+	Paused	متوقف مؤقتًا
+	Waiting for your approval	بانتظار موافقتك
+	Working in agent storage	يعمل في تخزين الوكلاء
+	Search agents	البحث في الوكلاء
+	Nothing works in the background yet: chats with MailCraft's AI, its automations and the agents you connect are listed here	لا شيء يعمل في الخلفية بعد: تظهر هنا المحادثات مع ذكاء MailCraft الاصطناعي وعمليات الأتمتة الخاصة به والوكلاء الذين توصلهم
+	No agent matches	لا يوجد وكيل مطابق
+	Recent activity	النشاط الأخير
+	Storage use	استخدام التخزين
+	Failed: {why}	فشل: {why}
+	Acts as	يعمل بصفة
+	Tasks held	المهام المحجوزة
+	Channels	القنوات
+	{used} of {most}	{used} من {most}
+	The session couldn't be ended	تعذّر إنهاء الجلسة
+	Resume	استئناف

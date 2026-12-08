@@ -31,7 +31,7 @@ pub(super) fn automations(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<A
 }
 
 /// When an automation runs, said.
-fn when_said(s: &Session, when: &AutomationWhen) -> String {
+pub(crate) fn when_said(s: &Session, when: &AutomationWhen) -> String {
     match when {
         AutomationWhen::Daily { at, days } if days & EVERY_DAY == EVERY_DAY => tf!("Each day at {time}", time = time_shown(s, *at)),
         AutomationWhen::Daily { at, days } => {

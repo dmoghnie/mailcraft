@@ -3233,3 +3233,26 @@ count	occurrences	wystąpieniach
 	Working for {time}	Pracuje od {time}
 	Working on it	Pracuje nad tym
 	Show in full	Pokaż w całości
+	Agents	Agenci
+	All agents	Wszyscy agenci
+	Reading agent storage…	Odczytywanie magazynu agentów…
+	Agent storage couldn't be read	Nie udało się odczytać magazynu agentów
+	Automation	Automatyzacja
+	Kept script	Zachowany skrypt
+	Connected agent	Połączony agent
+	Idle	Bezczynny
+	Paused	Wstrzymano
+	Waiting for your approval	Czeka na twoje zatwierdzenie
+	Working in agent storage	Pracuje w magazynie agentów
+	Search agents	Szukaj agentów
+	Nothing works in the background yet: chats with MailCraft's AI, its automations and the agents you connect are listed here	Nic jeszcze nie działa w tle: tutaj pojawiają się czaty z AI MailCraft, jej automatyzacje i agenci, których połączysz
+	No agent matches	Brak pasujących agentów
+	Recent activity	Ostatnia aktywność
+	Storage use	Użycie miejsca
+	Failed: {why}	Niepowodzenie: {why}
+	Acts as	Działa jako
+	Tasks held	Przejęte zadania
+	Channels	Kanały
+	{used} of {most}	{used} z {most}
+	The session couldn't be ended	Nie udało się zakończyć sesji
+	Resume	Wznów

@@ -3233,3 +3233,26 @@ count	occurrences	повторений
 	Working for {time}	Работает уже {time}
 	Working on it	Работает над этим
 	Show in full	Показать полностью
+	Agents	Агенты
+	All agents	Все агенты
+	Reading agent storage…	Чтение хранилища агентов…
+	Agent storage couldn't be read	Не удалось прочитать хранилище агентов
+	Automation	Автоматизация
+	Kept script	Сохранённый скрипт
+	Connected agent	Подключённый агент
+	Idle	Простаивает
+	Paused	Приостановлено
+	Waiting for your approval	Ждёт вашего одобрения
+	Working in agent storage	Работает в хранилище агентов
+	Search agents	Поиск агентов
+	Nothing works in the background yet: chats with MailCraft's AI, its automations and the agents you connect are listed here	В фоне пока ничего не работает: здесь появятся чаты с ИИ MailCraft, его автоматизации и агенты, которых вы подключите
+	No agent matches	Нет подходящих агентов
+	Recent activity	Недавние действия
+	Storage use	Занято места
+	Failed: {why}	Ошибка: {why}
+	Acts as	Действует как
+	Tasks held	Взятые задачи
+	Channels	Каналы
+	{used} of {most}	{used} из {most}
+	The session couldn't be ended	Не удалось завершить сеанс
+	Resume	Возобновить

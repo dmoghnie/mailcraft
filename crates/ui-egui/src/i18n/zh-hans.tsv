@@ -3225,3 +3225,26 @@ count	occurrences	次
 	Working for {time}	已工作 {time}
 	Working on it	正在处理
 	Show in full	完整显示
+	Agents	代理
+	All agents	所有代理
+	Reading agent storage…	正在读取代理存储…
+	Agent storage couldn't be read	无法读取代理存储
+	Automation	自动化
+	Kept script	已保留的脚本
+	Connected agent	已连接的代理
+	Idle	空闲
+	Paused	已暂停
+	Waiting for your approval	等待你的批准
+	Working in agent storage	正在代理存储中工作
+	Search agents	搜索代理
+	Nothing works in the background yet: chats with MailCraft's AI, its automations and the agents you connect are listed here	后台还没有任何工作：与 MailCraft 的 AI 的对话、它的自动化以及你连接的代理会列在这里
+	No agent matches	没有匹配的代理
+	Recent activity	最近活动
+	Storage use	存储用量
+	Failed: {why}	失败：{why}
+	Acts as	身份
+	Tasks held	已认领的任务
+	Channels	频道
+	{used} of {most}	{used}，共 {most}
+	The session couldn't be ended	无法结束会话
+	Resume	继续

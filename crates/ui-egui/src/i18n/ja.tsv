@@ -3216,3 +3216,26 @@ count	occurrences	回
 	Working for {time}	{time} 作業中
 	Working on it	作業中
 	Show in full	すべて表示
+	Agents	エージェント
+	All agents	すべてのエージェント
+	Reading agent storage…	エージェントのストレージを読み込み中…
+	Agent storage couldn't be read	エージェントのストレージを読み込めませんでした
+	Automation	自動化
+	Kept script	保存済みのスクリプト
+	Connected agent	接続済みのエージェント
+	Idle	待機中
+	Paused	一時停止中
+	Waiting for your approval	承認待ち
+	Working in agent storage	エージェントのストレージで作業中
+	Search agents	エージェントを検索
+	Nothing works in the background yet: chats with MailCraft's AI, its automations and the agents you connect are listed here	バックグラウンドで動いているものはまだありません。MailCraft の AI とのチャット、その自動化、接続したエージェントがここに表示されます
+	No agent matches	一致するエージェントはありません
+	Recent activity	最近のアクティビティ
+	Storage use	ストレージの使用量
+	Failed: {why}	失敗: {why}
+	Acts as	実行者
+	Tasks held	引き受けたタスク
+	Channels	チャンネル
+	{used} of {most}	{used} / {most}
+	The session couldn't be ended	セッションを終了できませんでした
+	Resume	再開

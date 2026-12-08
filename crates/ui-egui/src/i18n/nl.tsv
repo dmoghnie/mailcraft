@@ -3215,3 +3215,26 @@ count	occurrences	keer
 	Working for {time}	Werkt al {time}
 	Working on it	Mee bezig
 	Show in full	Volledig tonen
+	Agents	Agents
+	All agents	Alle agents
+	Reading agent storage…	Opslag van agents lezen…
+	Agent storage couldn't be read	De opslag van agents kon niet worden gelezen
+	Automation	Automatisering
+	Kept script	Bewaard script
+	Connected agent	Verbonden agent
+	Idle	Inactief
+	Paused	Gepauzeerd
+	Waiting for your approval	Wacht op je goedkeuring
+	Working in agent storage	Werkt in de opslag van agents
+	Search agents	Agents zoeken
+	Nothing works in the background yet: chats with MailCraft's AI, its automations and the agents you connect are listed here	Er werkt nog niets op de achtergrond: chats met de AI van MailCraft, de automatiseringen ervan en de agents die je verbindt, staan hier
+	No agent matches	Geen agent komt overeen
+	Recent activity	Recente activiteit
+	Storage use	Opslaggebruik
+	Failed: {why}	Mislukt: {why}
+	Acts as	Handelt als
+	Tasks held	Geclaimde taken
+	Channels	Kanalen
+	{used} of {most}	{used} van {most}
+	The session couldn't be ended	De sessie kon niet worden beëindigd
+	Resume	Hervatten

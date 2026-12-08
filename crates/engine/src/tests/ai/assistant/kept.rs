@@ -351,3 +351,23 @@ fn older_chat_headers_recover_an_outstanding_approval() {
     reopened.run("assistant.decide", &json!({"chat":id,"approve":false})).unwrap();
     assert_eq!(status(&mut reopened), false);
 }
+
+/// What the assistant's Agents view (fork issue 143) shows of a chat reads it from this computer
+/// and leaves it unread: the person hasn't read it.
+#[test]
+fn a_chat_peeked_at_stays_unread() {
+    let mut s = ready("assistant-peek");
+    let c = send(&mut s, None, "Look after my inbox");
+    let (q, _) = question(&mut s);
+    answer(&mut s, q, "Looked after.");
+    s.take_jobs();
+    let store = s.store.clone().unwrap();
+    store.flush_docs();
+    let mut again = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
+    again.assistant_history();
+    assert!(again.ai.assistant.chat(&c).is_none(), "not read yet");
+    assert_eq!(again.assistant_peek(&c).map(|chat| chat.turns.len()), Some(2), "its turns read");
+    let list = again.run("assistant.chats", &json!({})).unwrap();
+    assert_eq!(list["chats"][0]["unread"], true, "still unread: {list}");
+    assert!(again.assistant_peek("c999").is_none(), "no such chat");
+}

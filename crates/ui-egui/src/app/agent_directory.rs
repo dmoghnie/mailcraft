@@ -21,6 +21,18 @@ pub enum DirectoryView {
     },
     /// The task board, the tasks in one state.
     Tasks(TaskState),
+    /// The assistant's Agents view (fork issue 143): a page of the sessions still at work, the
+    /// first with the newest that ended. It reads every page; File › Info's newest page alone
+    /// left out a session at work behind newer ones that ended.
+    Agents,
+    /// The Agents view's: the tasks a session holds itself, all of them in one read (a session
+    /// holds a few at most). The board's page of the tasks it had a part in could be full of
+    /// those it offered, the one it holds behind them.
+    Held(i64),
+    /// The Agents view's: a page of the channels a session is subscribed to, the next under the
+    /// oldest the last gave. The conversations' newest page could leave a channel behind newer
+    /// direct conversations.
+    Channels(i64),
 }
 
 pub struct DirectoryRequest {
@@ -102,6 +114,9 @@ pub(crate) struct Directory {
     pub error: bool,
     pub loading: bool,
     pub opened: bool,
+    /// The section is opened the next time File › Info is drawn (the assistant's Agents view
+    /// went to a session's page there).
+    pub reveal: bool,
     /// The person's withdraw or reassign under way on the task board.
     pub acting: tasks::Acting,
     task: Option<TaskAction>,
@@ -174,14 +189,18 @@ impl Directory {
 }
 
 impl MailApp {
+    /// File › Info's next request, else the assistant's Agents view's (fork issue 143).
     pub fn take_local_directory_request(&mut self) -> Option<DirectoryRequest> {
         self.ui.agents.directory.available = true;
-        self.ui.agents.directory.outgoing.take()
+        let info = self.ui.agents.directory.outgoing.take();
+        self.ui.assistant.agents.store.take(info)
     }
 
     /// One the agents' store couldn't take yet: given again by the next call, unless the person
     /// asked for another meanwhile.
     pub fn local_directory_request_later(&mut self, req: DirectoryRequest) {
+        // The Agents view's own is asked again by the view.
+        let Some(req) = self.ui.assistant.agents.store.later(req) else { return };
         let directory = &mut self.ui.agents.directory;
         if directory.outgoing.is_none() {
             directory.outgoing = Some(req);

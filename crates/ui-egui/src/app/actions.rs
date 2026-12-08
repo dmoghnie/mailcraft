@@ -652,7 +652,7 @@ impl MailApp {
     /// Chat `chat` shown in MailCraft's AI's pane, the pane shown, the File page put away.
     pub(super) fn open_chat(&mut self, chat: String) {
         self.session.watch_browser_chat(Some(&chat));
-        self.ui.assistant.select_chat(Some(chat));
+        self.ui.assistant.show_chat(Some(chat));
         self.ui.backstage = None;
         if !self.session.prefs.assistant_pane.shown {
             self.run("assistant.pane", json!({"on": true}));

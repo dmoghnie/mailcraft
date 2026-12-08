@@ -3220,3 +3220,26 @@ count	occurrences	kez
 	Working for {time}	{time} süredir çalışıyor
 	Working on it	Üzerinde çalışıyor
 	Show in full	Tamamını göster
+	Agents	Aracılar
+	All agents	Tüm aracılar
+	Reading agent storage…	Aracı depolama alanı okunuyor…
+	Agent storage couldn't be read	Aracı depolama alanı okunamadı
+	Automation	Otomasyon
+	Kept script	Saklanan betik
+	Connected agent	Bağlı aracı
+	Idle	Boşta
+	Paused	Duraklatıldı
+	Waiting for your approval	Onayınızı bekliyor
+	Working in agent storage	Aracı depolama alanında çalışıyor
+	Search agents	Aracılarda ara
+	Nothing works in the background yet: chats with MailCraft's AI, its automations and the agents you connect are listed here	Arka planda henüz çalışan bir şey yok: MailCraft yapay zekâsıyla sohbetler, otomasyonları ve bağladığınız aracılar burada listelenir
+	No agent matches	Eşleşen aracı yok
+	Recent activity	Son etkinlik
+	Storage use	Depolama kullanımı
+	Failed: {why}	Başarısız: {why}
+	Acts as	Şu olarak çalışıyor
+	Tasks held	Üstlenilen görevler
+	Channels	Kanallar
+	{used} of {most}	{used} / {most}
+	The session couldn't be ended	Oturum sonlandırılamadı
+	Resume	Sürdür

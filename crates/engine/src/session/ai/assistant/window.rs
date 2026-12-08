@@ -71,6 +71,14 @@ impl Session {
         assistant.chat(id)
     }
 
+    /// Chat `id` as it stands, read from this computer if it isn't yet, and left unread: the
+    /// assistant's Agents view (fork issue 143) shows what it's doing without the person reading
+    /// it.
+    pub fn assistant_peek(&mut self, id: &str) -> Option<&Chat> {
+        self.assistant_chat(id).ok()?;
+        self.ai.assistant.chat(id)
+    }
+
     /// The model `chat` asks now (a new chat: one with no turns yet), or why there's none it may
     /// ask.
     pub fn assistant_model(&self, chat: &Chat) -> Result<AiProfile, CmdError> {

@@ -4,6 +4,13 @@ use serde_json::{Value, json};
 use std::io::Read;
 use std::path::Path;
 
+/// The sessions still at work a page of the assistant's Agents view holds (it reads every page),
+/// and the most that ended its first page holds.
+const AGENTS_PAGE: u8 = 50;
+const AGENTS_ENDED: u8 = 20;
+/// The channels a page of a session's channels holds: the Agents view reads every page.
+const CHANNELS_PAGE: u8 = 50;
+
 pub(super) async fn rows(db: &PGlite, p: &Value) -> Result<Value, &'static str> {
     let before = p["before"].as_i64();
     let view = &p["view"];
@@ -13,13 +20,12 @@ pub(super) async fn rows(db: &PGlite, p: &Value) -> Result<Value, &'static str> 
         let session = session.as_i64().ok_or("Invalid session")?;
         crate::sessions::local_end(db, session).await.map_err(|_| "The session can't be ended")?;
     }
+    let run =
+        |r: directory::SessionSummary| json!({"Run":{"id":r.id,"title":r.run,"agent":r.agent,"at":r.last_event,"started":r.started,"ended":r.ended}});
     let values: Vec<Value> = if view == "Runs" {
-        directory::local_page(db, p["search"].as_str().ok_or("Invalid search")?, before, 21)
-            .await
-            .map_err(failed)?
-            .into_iter()
-            .map(|r| json!({"Run":{"id":r.id,"title":r.run,"agent":r.agent,"at":r.last_event,"started":r.started,"ended":r.ended}}))
-            .collect()
+        directory::local_page(db, p["search"].as_str().ok_or("Invalid search")?, before, 21).await.map_err(failed)?.into_iter().map(run).collect()
+    } else if view == "Agents" {
+        directory::local_agents(db, before, AGENTS_PAGE, AGENTS_ENDED).await.map_err(failed)?.into_iter().map(run).collect()
     } else if let Some(id) = view["Events"].as_i64() {
         directory::local_events(db, id, before, 21)
             .await
@@ -34,6 +40,16 @@ pub(super) async fn rows(db: &PGlite, p: &Value) -> Result<Value, &'static str> 
             .into_iter()
             .map(|(id, group, channel)| json!({"Conversation":{"id":id,"group":group,"channel":channel}}))
             .collect()
+    } else if let Some(id) = view["Channels"].as_i64() {
+        directory::local_channels(db, id, before, CHANNELS_PAGE)
+            .await
+            .map_err(failed)?
+            .into_iter()
+            .map(|(id, name)| json!({"Conversation":{"id":id,"group":true,"channel":name}}))
+            .collect()
+    } else if let Some(id) = view["Held"].as_i64() {
+        let held = crate::tasks::local::local_held(db, id).await.map_err(|_| "Task board unavailable")?;
+        return Ok(Value::Array(held.into_iter().map(task_row).collect()));
     } else if let Some(state) = view["Tasks"].as_str() {
         let session = match p.get("session").filter(|v| !v.is_null()) {
             None => None,
@@ -56,7 +72,7 @@ pub(super) async fn rows(db: &PGlite, p: &Value) -> Result<Value, &'static str> 
 /// The person's task board: their withdraw or reassign first, if they asked one, then the tasks
 /// in `state`, of one session when the person has one selected.
 async fn tasks(db: &PGlite, state: &str, session: Option<i64>, before: Option<i64>, action: &Value) -> Result<Value, &'static str> {
-    use crate::tasks::{For, State, local};
+    use crate::tasks::{State, local};
     let state = State::from_code(state).ok_or("Unknown task state")?;
     if let Some(task) = action["Withdraw"].as_i64() {
         local::local_withdraw(db, task).await.map_err(|_| "The task can't be withdrawn")?;
@@ -66,16 +82,19 @@ async fn tasks(db: &PGlite, state: &str, session: Option<i64>, before: Option<i6
         return Err("Unknown task action");
     }
     let rows = local::local_session_page(db, state, session, before, 21).await.map_err(|_| "Task board unavailable")?;
-    let rows = rows.into_iter().map(|r| {
-        let (for_session, for_conversation) = match r.for_whom {
-            For::Anyone => (None, None),
-            For::Session(id) => (Some(id), None),
-            For::Conversation(id) => (None, Some(id)),
-        };
-        json!({"Task":{"id":r.id,"title":r.title,"offerer":r.offerer,"agent":r.agent,"for_session":for_session,
-            "for_conversation":for_conversation,"claimer":r.claimer,"result":r.result}})
-    });
-    Ok(Value::Array(rows.collect()))
+    Ok(Value::Array(rows.into_iter().map(task_row).collect()))
+}
+
+/// A task of the board, as the window reads it.
+fn task_row(r: crate::tasks::local::BoardRow) -> Value {
+    use crate::tasks::For;
+    let (for_session, for_conversation) = match r.for_whom {
+        For::Anyone => (None, None),
+        For::Session(id) => (Some(id), None),
+        For::Conversation(id) => (None, Some(id)),
+    };
+    json!({"Task":{"id":r.id,"title":r.title,"offerer":r.offerer,"agent":r.agent,"for_session":for_session,
+        "for_conversation":for_conversation,"claimer":r.claimer,"result":r.result}})
 }
 fn selected_path(p: &Value, operation: &str) -> Option<std::path::PathBuf> {
     #[cfg(unix)]

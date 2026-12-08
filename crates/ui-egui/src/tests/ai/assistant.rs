@@ -7,6 +7,7 @@ use super::*;
 use mailcraft_engine::AboutKind;
 use mailcraft_engine::model::{AiAnswer, AiDone, AiToolCall};
 
+mod agents;
 mod background;
 mod chat;
 mod navigation;

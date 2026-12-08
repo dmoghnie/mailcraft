@@ -3220,3 +3220,26 @@ count	occurrences	előfordulás
 	Working for {time}	Dolgozik ennyi ideje: {time}
 	Working on it	Dolgozik rajta
 	Show in full	Teljes megjelenítés
+	Agents	Ügynökök
+	All agents	Minden ügynök
+	Reading agent storage…	Ügynöktárhely olvasása…
+	Agent storage couldn't be read	Az ügynöktárhelyet nem sikerült beolvasni
+	Automation	Automatizálás
+	Kept script	Megtartott szkript
+	Connected agent	Csatlakoztatott ügynök
+	Idle	Tétlen
+	Paused	Szüneteltetve
+	Waiting for your approval	Jóváhagyásodra vár
+	Working in agent storage	Az ügynöktárhelyen dolgozik
+	Search agents	Keresés az ügynökökben
+	Nothing works in the background yet: chats with MailCraft's AI, its automations and the agents you connect are listed here	Még semmi sem dolgozik a háttérben: itt jelennek meg a MailCraft MI-jével folytatott csevegések, az automatizálásai és a csatlakoztatott ügynökeid
+	No agent matches	Nincs egyező ügynök
+	Recent activity	Legutóbbi tevékenység
+	Storage use	Tárhelyhasználat
+	Failed: {why}	Sikertelen: {why}
+	Acts as	Szerepe
+	Tasks held	Vállalt feladatok
+	Channels	Csatornák
+	{used} of {most}	{used} / {most}
+	The session couldn't be ended	A munkamenetet nem sikerült befejezni
+	Resume	Folytatás

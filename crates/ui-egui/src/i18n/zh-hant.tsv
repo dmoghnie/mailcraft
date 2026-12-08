@@ -3228,3 +3228,26 @@ count	occurrences	次
 	Working for {time}	已工作 {time}
 	Working on it	正在處理
 	Show in full	完整顯示
+	Agents	代理程式
+	All agents	所有代理程式
+	Reading agent storage…	正在讀取代理程式儲存空間…
+	Agent storage couldn't be read	無法讀取代理程式儲存空間
+	Automation	自動化
+	Kept script	已保留的指令碼
+	Connected agent	已連線的代理程式
+	Idle	閒置
+	Paused	已暫停
+	Waiting for your approval	等待你的核准
+	Working in agent storage	正在代理程式儲存空間中工作
+	Search agents	搜尋代理程式
+	Nothing works in the background yet: chats with MailCraft's AI, its automations and the agents you connect are listed here	背景中還沒有任何工作：與 MailCraft 的 AI 的對話、它的自動化以及你連線的代理程式會列在這裡
+	No agent matches	沒有符合的代理程式
+	Recent activity	最近活動
+	Storage use	儲存空間用量
+	Failed: {why}	失敗：{why}
+	Acts as	身分
+	Tasks held	已認領的工作
+	Channels	頻道
+	{used} of {most}	{used}，共 {most}
+	The session couldn't be ended	無法結束工作階段
+	Resume	繼續

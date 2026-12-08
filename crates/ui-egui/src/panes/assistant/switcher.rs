@@ -35,25 +35,71 @@ fn waits(s: &Session, head: &ChatHead) -> bool {
     head.waits_on_you.unwrap_or_else(|| s.ai.assistant.chat(&head.id).is_some_and(Chat::waits_on_person))
 }
 
-fn state(s: &Session, head: &ChatHead, handoff: bool) -> Option<&'static str> {
-    if waits(s, head) {
-        return Some(tl!("Needs your approval"));
+/// How a conversation stands: the one reading of it the switcher and the Agents view share.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Standing {
+    /// A change waits for the person's approval.
+    Approval,
+    /// A script of it handed the person a page to finish on.
+    Handoff,
+    Running,
+    Stopped,
+    NotFinished,
+    Failed,
+    Completed,
+    /// Nothing known: a conversation not read yet, or never asked.
+    Quiet,
+}
+
+impl Standing {
+    /// How conversation `head` stands; `handoff`: a script of it handed the person a page.
+    pub(super) fn of(s: &Session, head: &ChatHead, handoff: bool) -> Standing {
+        if waits(s, head) {
+            return Standing::Approval;
+        }
+        if handoff {
+            return Standing::Handoff;
+        }
+        if s.assistant_busy(&head.id) {
+            return Standing::Running;
+        }
+        match s.latest_chat_trace(&head.id).map(|trace| trace.end) {
+            Some(TraceEnd::Stopped) => Standing::Stopped,
+            Some(TraceEnd::Left | TraceEnd::Limit) => Standing::NotFinished,
+            Some(TraceEnd::Failed | TraceEnd::ContextFull | TraceEnd::ProviderContextFull) => Standing::Failed,
+            Some(TraceEnd::Answered) => Standing::Completed,
+            _ if s.ai.assistant.chat(&head.id).is_some_and(|c| c.error.is_some()) => Standing::Failed,
+            _ => Standing::Quiet,
+        }
     }
-    if handoff {
-        return Some(tl!("The script is waiting for you to finish on this page."));
+
+    /// How it stands, in words (none: nothing to say).
+    pub(super) fn said(self) -> Option<&'static str> {
+        Some(match self {
+            Standing::Approval => tl!("Needs your approval"),
+            Standing::Handoff => tl!("The script is waiting for you to finish on this page."),
+            Standing::Running => tl!("Still going"),
+            Standing::Stopped => tl!("Stopped"),
+            Standing::NotFinished => tl!("Not finished"),
+            Standing::Failed => tl!("Failed"),
+            Standing::Completed => tl!("Completed"),
+            Standing::Quiet => return None,
+        })
     }
-    if s.assistant_busy(&head.id) {
-        return Some(tl!("Still going"));
+
+    fn group(self) -> Group {
+        match self {
+            Standing::Approval | Standing::Handoff => Group::NeedsYou,
+            Standing::Running => Group::Running,
+            Standing::Stopped | Standing::NotFinished | Standing::Failed | Standing::Completed | Standing::Quiet => Group::Earlier,
+        }
     }
-    let label = match s.latest_chat_trace(&head.id).map(|trace| trace.end) {
-        Some(TraceEnd::Stopped) => tl!("Stopped"),
-        Some(TraceEnd::Left | TraceEnd::Limit) => tl!("Not finished"),
-        Some(TraceEnd::Failed | TraceEnd::ContextFull | TraceEnd::ProviderContextFull) => tl!("Failed"),
-        Some(TraceEnd::Answered) => tl!("Completed"),
-        _ if s.ai.assistant.chat(&head.id)?.error.is_some() => tl!("Failed"),
-        _ => return None,
-    };
-    Some(label)
+}
+
+/// What a conversation standing as `standing` asks of the person, or is doing now, or why it
+/// failed (`true`), as far as the window knows: a conversation not read yet says nothing more.
+pub(super) fn said_of(s: &Session, head: &ChatHead, standing: Standing) -> Option<(String, bool)> {
+    detail(s, head, standing.group())
 }
 
 /// What a conversation asks of the person, or is doing now, or why it failed (`true`), as far
@@ -110,6 +156,11 @@ pub(super) fn show(s: &mut Session, a: &mut AssistantUi, ui: &mut Ui) {
             a.switcher.open = !a.switcher.open;
             a.switcher.page = 0;
         }
+        // The narrow pane has no room for the views' tabs: the Agents view is reached here.
+        if !a.expanded && ui.add(egui::Button::selectable(a.agents_open, tl!("Agents"))).clicked() {
+            a.agents_open = !a.agents_open;
+            a.switcher.open = false;
+        }
         // A browser waiting on the person in the background is found without reading the chat;
         // approvals waiting elsewhere are listed in the Waiting for you banner or rail.
         if !a.switcher.open {
@@ -133,12 +184,11 @@ pub(super) fn show(s: &mut Session, a: &mut AssistantUi, ui: &mut Ui) {
     if !was_open || a.switcher.order.len() != count {
         let mut groups: [Vec<(usize, Group)>; 3] = Default::default();
         for (index, head) in s.ai.assistant.heads().enumerate() {
-            let (slot, group) = if waits(s, head) || handoffs.contains(head.id.as_str()) {
-                (0, Group::NeedsYou)
-            } else if s.assistant_busy(&head.id) {
-                (1, Group::Running)
-            } else {
-                (2, Group::Earlier)
+            let group = Standing::of(s, head, handoffs.contains(head.id.as_str())).group();
+            let slot = match group {
+                Group::NeedsYou => 0,
+                Group::Running => 1,
+                Group::Earlier => 2,
             };
             if let Some(g) = groups.get_mut(slot) {
                 g.push((index, group));
@@ -163,7 +213,7 @@ pub(super) fn show(s: &mut Session, a: &mut AssistantUi, ui: &mut Ui) {
         if head.automation_origin == Some(AutomationOrigin::Schedule) {
             label.push_str(&format!(" · {}", tl!("Schedule")));
         }
-        if let Some(status) = state(s, head, handoffs.contains(head.id.as_str())) {
+        if let Some(status) = Standing::of(s, head, handoffs.contains(head.id.as_str())).said() {
             label.push_str(&format!(" · {status}"));
         }
         let detail = detail(s, head, *group);
@@ -180,7 +230,7 @@ pub(super) fn show(s: &mut Session, a: &mut AssistantUi, ui: &mut Ui) {
         }
     }
     if let Some(id) = picked {
-        a.select_chat(Some(id));
+        a.show_chat(Some(id));
         a.switcher.open = false;
         a.focus = true;
     }

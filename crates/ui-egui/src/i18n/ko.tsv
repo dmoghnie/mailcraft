@@ -3219,3 +3219,26 @@ count	occurrences	회
 	Working for {time}	{time}째 작업 중
 	Working on it	작업 중
 	Show in full	전체 보기
+	Agents	에이전트
+	All agents	모든 에이전트
+	Reading agent storage…	에이전트 저장소를 읽는 중…
+	Agent storage couldn't be read	에이전트 저장소를 읽을 수 없습니다
+	Automation	자동화
+	Kept script	보관된 스크립트
+	Connected agent	연결된 에이전트
+	Idle	대기 중
+	Paused	일시 중지됨
+	Waiting for your approval	승인 대기 중
+	Working in agent storage	에이전트 저장소에서 작업 중
+	Search agents	에이전트 검색
+	Nothing works in the background yet: chats with MailCraft's AI, its automations and the agents you connect are listed here	아직 백그라운드에서 작동하는 것이 없습니다. MailCraft AI와의 채팅, 그 자동화, 연결한 에이전트가 여기에 표시됩니다
+	No agent matches	일치하는 에이전트가 없습니다
+	Recent activity	최근 활동
+	Storage use	저장소 사용량
+	Failed: {why}	실패: {why}
+	Acts as	실행 주체
+	Tasks held	맡은 작업
+	Channels	채널
+	{used} of {most}	{used} / {most}
+	The session couldn't be ended	세션을 종료할 수 없습니다
+	Resume	다시 시작

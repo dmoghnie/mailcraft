@@ -3222,3 +3222,26 @@ count	occurrences	apariții
 	Working for {time}	Lucrează de {time}
 	Working on it	Lucrează la asta
 	Show in full	Afișează integral
+	Agents	Agenți
+	All agents	Toți agenții
+	Reading agent storage…	Se citește stocarea agenților…
+	Agent storage couldn't be read	Stocarea agenților nu a putut fi citită
+	Automation	Automatizare
+	Kept script	Script păstrat
+	Connected agent	Agent conectat
+	Idle	Inactiv
+	Paused	În pauză
+	Waiting for your approval	Așteaptă aprobarea ta
+	Working in agent storage	Lucrează în stocarea agenților
+	Search agents	Caută agenți
+	Nothing works in the background yet: chats with MailCraft's AI, its automations and the agents you connect are listed here	Încă nu lucrează nimic în fundal: aici apar conversațiile cu AI-ul MailCraft, automatizările lui și agenții pe care îi conectezi
+	No agent matches	Niciun agent nu se potrivește
+	Recent activity	Activitate recentă
+	Storage use	Spațiu folosit
+	Failed: {why}	Eșuat: {why}
+	Acts as	Acționează ca
+	Tasks held	Sarcini preluate
+	Channels	Canale
+	{used} of {most}	{used} din {most}
+	The session couldn't be ended	Sesiunea nu a putut fi încheiată
+	Resume	Reia

@@ -4,7 +4,9 @@ use crate::app::agent_directory::tasks::Acting;
 use crate::app::agent_directory::{Directory, DirectoryRow, DirectoryView, TaskState};
 
 pub(super) fn show(s: &Session, d: &mut Directory, ui: &mut Ui) {
-    let section = ui.collapsing(tl!("Agent sessions"), |ui| {
+    // Opened from the assistant's Agents view (fork issue 143): at the session it was asked for.
+    let reveal = std::mem::take(&mut d.reveal).then_some(true);
+    let section = egui::CollapsingHeader::new(tl!("Agent sessions")).open(reveal).show(ui, |ui| {
         if !d.opened {
             d.opened = true;
             d.load();

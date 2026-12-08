@@ -102,7 +102,9 @@ impl MailApp {
         if std::mem::take(&mut storage.pick_restore) {
             storage.confirm = self.services.pick_files().into_iter().next();
         }
-        let work = storage.pending.take()?;
+        // File › Info's first, else the assistant's Agents view's (fork issue 143).
+        let Some(work) = storage.pending.take() else { return self.ui.assistant.agents.store.take_storage() };
+        self.ui.assistant.agents.store.storage_not_taken();
         let (reply, rx) = channel();
         storage.incoming = Some(rx);
         storage.restoring = matches!(work, StorageWork::Restore(_));
@@ -114,6 +116,8 @@ impl MailApp {
     /// One the agents' store couldn't take yet: given again by the next call, unless the person
     /// asked for another meanwhile.
     pub fn local_storage_request_later(&mut self, req: StorageRequest) {
+        // The Agents view's own is asked again by the view.
+        let Some(req) = self.ui.assistant.agents.store.storage_later(req) else { return };
         let storage = &mut self.ui.agents.directory.storage;
         if storage.pending.is_none() {
             storage.pending = Some(req.work);

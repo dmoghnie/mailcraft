@@ -15,6 +15,7 @@ use crate::theme::{self, Tokens};
 use crate::{Action, UiState, widgets};
 
 pub(crate) mod about;
+pub(crate) mod agents;
 mod browser;
 mod composer;
 mod draft_card;
@@ -60,6 +61,9 @@ pub(crate) struct AssistantUi {
     pub(crate) editing: Option<(String, usize)>,
     /// The skill a new chat goes by, by name (none: none).
     pub(crate) skill: Option<String>,
+    /// The Agents view is shown in place of the chat (fork issue 143), and what it holds.
+    pub(crate) agents_open: bool,
+    pub(crate) agents: agents::AgentsView,
     /// The replies' trails seen working (by chat and first turn): each folds as it ends.
     trails_live: std::collections::HashSet<(String, usize)>,
     /// The expanded assistant has its rail of what waits for the person this frame, so the
@@ -93,6 +97,12 @@ impl AssistantUi {
         self.focus_chats = true;
         self.delete_all = false;
         true
+    }
+
+    /// The person chose chat `next` (none: a new one): it's shown, in place of the Agents view.
+    pub(crate) fn show_chat(&mut self, next: Option<String>) {
+        self.agents_open = false;
+        self.select_chat(next);
     }
 
     pub(crate) fn select_chat(&mut self, next: Option<String>) {
@@ -242,6 +252,10 @@ fn show(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
         s.mcp_tools();
     }
     let t = st.tokens;
+    // The Agents view is there only where AI is on: a model added.
+    if s.prefs.ai.profiles.is_empty() {
+        st.assistant.agents_open = false;
+    }
     egui::Frame::new().inner_margin(Margin::symmetric(10, 8)).show(ui, |ui| {
         let chat = st.assistant.chat.as_deref().and_then(|id| s.ai.assistant.chat(id));
         let opening = head(st, ui, chat, acts);
@@ -257,6 +271,12 @@ fn show(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
         if !st.assistant.rail {
             waiting::banner(s, st, ui, acts);
         }
+        // The narrow pane's Agents view, reached from the switcher, has no tabs.
+        let expanded = st.assistant.expanded;
+        if st.assistant.agents_open && !expanded {
+            agents::show(s, st, ui, acts);
+            return;
+        }
         let chat = st.assistant.chat.as_deref().and_then(|id| s.ai.assistant.chat(id));
         if s.prefs.ai.script_browser_on
             && let Some(id) = st.assistant.chat.clone()
@@ -268,14 +288,22 @@ fn show(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                     )
                 }))
         {
+            // A page shown, or quoted into the box: the chat's view, not the Agents view.
             if s.take_browser_reveal(&id) {
+                st.assistant.agents_open = false;
                 st.assistant.browser.open(s, &id, acts);
             }
             if let Some(quote) = s.take_browser_quote(&id) {
+                st.assistant.agents_open = false;
                 st.assistant.take_back(&serde_json::json!({"text":quote}));
                 st.assistant.browser.select_chat_tab(&id);
             }
-            st.assistant.browser.tabs(s, ui, &id, acts);
+            let a = &mut st.assistant;
+            a.browser.tabs(s, ui, &id, expanded.then_some(&mut a.agents_open), acts);
+            if st.assistant.agents_open {
+                agents::show(s, st, ui, acts);
+                return;
+            }
             if let Some(beside) = st.assistant.browser.beside(&id) {
                 let wide = ui.available_width() >= 2.0 * f32::from(*mailcraft_engine::ASSISTANT_WIDTH.start());
                 if wide {
@@ -289,6 +317,12 @@ fn show(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                 } else {
                     conversation(s, st, ui, acts, Some(&id));
                 }
+                return;
+            }
+        } else if expanded {
+            agents::tabs(ui, &mut st.assistant.agents_open);
+            if st.assistant.agents_open {
+                agents::show(s, st, ui, acts);
                 return;
             }
         }
@@ -355,7 +389,11 @@ fn head(st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>, acts: &mut Vec<Actio
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::hover());
         icons::paint(ui.painter(), r, Icon::Sparkle, t.accent);
-        let title = chat.map_or_else(|| tl!("New chat").to_string(), |c| c.title.clone());
+        let title = match chat {
+            _ if st.assistant.agents_open => tl!("Agents").to_string(),
+            Some(c) => c.title.clone(),
+            None => tl!("New chat").to_string(),
+        };
         let buttons = 5.0 * (widgets::tiny_icon_button_width(ui) + ui.spacing().item_spacing.x);
         let w = (ui.available_width() - buttons).max(0.0);
         ui.allocate_ui_with_layout(egui::vec2(w, 20.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
@@ -388,7 +426,7 @@ fn head(st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>, acts: &mut Vec<Actio
             }
             if widgets::tiny_icon_button(ui, Icon::Plus, "New chat", &t).clicked() {
                 st.assistant.history_open = false;
-                st.assistant.select_chat(None);
+                st.assistant.show_chat(None);
                 st.assistant.focus = true;
             }
         });
@@ -440,7 +478,7 @@ fn chats_menu(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Act
                     row.request_focus();
                 }
                 if row.clicked() {
-                    st.assistant.select_chat(Some(h.id.clone()));
+                    st.assistant.show_chat(Some(h.id.clone()));
                     st.assistant.history_open = false;
                     st.assistant.focus_chats = true;
                 }
