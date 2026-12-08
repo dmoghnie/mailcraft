@@ -3118,3 +3118,24 @@ count	occurrences	مرات
 	Change an agent's scratch tables	تغيير جداول عمل وكيل
 	Share an agent's scratch table	مشاركة جدول عمل لوكيل
 	Stop sharing an agent's scratch table	إيقاف مشاركة جدول عمل لوكيل
+	Deals	الصفقات
+	Open deals	الصفقات المفتوحة
+	Lead	عميل محتمل
+	Proposal	عرض
+	Won	رابحة
+	Lost	خاسرة
+	The deals couldn't be saved: {why}. MailCraft tries again shortly.	تعذّر حفظ الصفقات: {why}. سيحاول MailCraft مرة أخرى قريبًا.
+	A change to the deals wasn't saved: {why}.	لم يُحفظ تغيير على الصفقات: {why}.
+	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	لا توجد صفقات مفتوحة. يضيف ذكاء MailCraft الاصطناعي صفقة من محادثة عندما تطلب ذلك.
+	Next step {day}	الخطوة التالية {day}
+	With {name}	مع {name}
+	Someone no longer in your contacts	شخص لم يعد في جهات اتصالك
+	Task: {title} (done)	مهمة: {title} (منجزة)
+	Task: {title}	مهمة: {title}
+	A task no longer there	مهمة لم تعد موجودة
+	Conversation: {subject}	محادثة: {subject}
+	Save a deal in the business hub	حفظ صفقة في مركز الأعمال
+	Link a deal to a task or a conversation	ربط صفقة بمهمة أو محادثة
+	Searched the deals	بحث في الصفقات
+	New deal	صفقة جديدة
+	Link a deal	ربط صفقة

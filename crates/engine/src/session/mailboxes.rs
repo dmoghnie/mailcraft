@@ -170,6 +170,13 @@ impl Session {
         self.cache.get(&(account.to_string(), folder.to_string())).unwrap_or_else(|| EMPTY.get_or_init(FolderState::default))
     }
 
+    /// A message's summary by its key: in the list shown, or in a folder's list read already
+    /// (drawn every frame, so nothing is read from disk: [`Session::folder_state`] reads it).
+    pub fn known_summary(&self, key: &MessageKey) -> Option<&Summary> {
+        self.summary(key)
+            .or_else(|| self.cache.get(&(key.account.clone(), key.folder.clone()))?.messages.iter().find(|m| &m.key == key).map(|m| &**m))
+    }
+
     /// Have these folders' lists ready for a command acting on what they hold (moving all of it,
     /// rules over it): one whose read marks are still being written is waited for, as asked for
     /// and rare, not taken for empty ([`Session::folder_state`]), which moved nothing and said

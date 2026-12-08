@@ -3114,3 +3114,24 @@ count	occurrences	Terminen
 	Change an agent's scratch tables	Arbeitstabellen eines Agenten ändern
 	Share an agent's scratch table	Eine Arbeitstabelle eines Agenten teilen
 	Stop sharing an agent's scratch table	Eine Arbeitstabelle eines Agenten nicht mehr teilen
+	Deals	Geschäfte
+	Open deals	Offene Geschäfte
+	Lead	Interessent
+	Proposal	Angebot
+	Won	Gewonnen
+	Lost	Verloren
+	The deals couldn't be saved: {why}. MailCraft tries again shortly.	Die Geschäfte konnten nicht gespeichert werden: {why}. MailCraft versucht es gleich noch einmal.
+	A change to the deals wasn't saved: {why}.	Eine Änderung an den Geschäften wurde nicht gespeichert: {why}.
+	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	Keine offenen Geschäfte. MailCraft-KI legt eines aus einer Unterhaltung an, wenn Sie darum bitten.
+	Next step {day}	Nächster Schritt {day}
+	With {name}	Mit {name}
+	Someone no longer in your contacts	Jemand, der nicht mehr in Ihren Kontakten ist
+	Task: {title} (done)	Aufgabe: {title} (erledigt)
+	Task: {title}	Aufgabe: {title}
+	A task no longer there	Eine Aufgabe, die es nicht mehr gibt
+	Conversation: {subject}	Unterhaltung: {subject}
+	Save a deal in the business hub	Ein Geschäft im Geschäftsüberblick speichern
+	Link a deal to a task or a conversation	Ein Geschäft mit einer Aufgabe oder Unterhaltung verknüpfen
+	Searched the deals	Geschäfte durchsucht
+	New deal	Neues Geschäft
+	Link a deal	Geschäft verknüpfen

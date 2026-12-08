@@ -349,6 +349,8 @@ pub struct UiState {
     pub(crate) note_focus: bool,
     /// Tasks: the search, and the task picked (uid).
     pub(crate) tasks_query: String,
+    /// Tasks shows the business hub's open deals in place of the tasks.
+    pub(crate) deals_shown: bool,
     /// Files: the search of their names, as typed (the Files view filters by it).
     pub(crate) files_query: String,
     /// The new-mail notifications whose buttons are still answered: each one's id and the

@@ -3114,3 +3114,24 @@ count	occurrences	kez
 	Change an agent's scratch tables	Bir aracının çalışma tablolarını değiştir
 	Share an agent's scratch table	Bir aracının çalışma tablosunu paylaş
 	Stop sharing an agent's scratch table	Bir aracının çalışma tablosunu paylaşmayı bırak
+	Deals	Fırsatlar
+	Open deals	Açık fırsatlar
+	Lead	Aday
+	Proposal	Teklif
+	Won	Kazanıldı
+	Lost	Kaybedildi
+	The deals couldn't be saved: {why}. MailCraft tries again shortly.	Fırsatlar kaydedilemedi: {why}. MailCraft birazdan yeniden deneyecek.
+	A change to the deals wasn't saved: {why}.	Fırsatlardaki bir değişiklik kaydedilmedi: {why}.
+	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	Açık fırsat yok. MailCraft yapay zekâsı, isterseniz bir konuşmadan fırsat ekler.
+	Next step {day}	Sonraki adım {day}
+	With {name}	Kiminle: {name}
+	Someone no longer in your contacts	Artık kişilerinizde olmayan biri
+	Task: {title} (done)	Görev: {title} (bitti)
+	Task: {title}	Görev: {title}
+	A task no longer there	Artık olmayan bir görev
+	Conversation: {subject}	Konuşma: {subject}
+	Save a deal in the business hub	İş merkezine bir fırsat kaydet
+	Link a deal to a task or a conversation	Bir fırsatı bir göreve veya konuşmaya bağla
+	Searched the deals	Fırsatlarda aradı
+	New deal	Yeni fırsat
+	Link a deal	Fırsat bağla

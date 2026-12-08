@@ -3127,3 +3127,24 @@ count	occurrences	повторений
 	Change an agent's scratch tables	Изменить рабочие таблицы агента
 	Share an agent's scratch table	Поделиться рабочей таблицей агента
 	Stop sharing an agent's scratch table	Перестать делиться рабочей таблицей агента
+	Deals	Сделки
+	Open deals	Открытые сделки
+	Lead	Лид
+	Proposal	Предложение
+	Won	Выиграна
+	Lost	Проиграна
+	The deals couldn't be saved: {why}. MailCraft tries again shortly.	Не удалось сохранить сделки: {why}. MailCraft скоро попробует снова.
+	A change to the deals wasn't saved: {why}.	Изменение в сделках не сохранено: {why}.
+	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	Открытых сделок нет. ИИ MailCraft добавит сделку из переписки, если вы попросите.
+	Next step {day}	Следующий шаг {day}
+	With {name}	С кем: {name}
+	Someone no longer in your contacts	Человек, которого больше нет в контактах
+	Task: {title} (done)	Задача: {title} (выполнена)
+	Task: {title}	Задача: {title}
+	A task no longer there	Задачи больше нет
+	Conversation: {subject}	Переписка: {subject}
+	Save a deal in the business hub	Сохранить сделку в деловом центре
+	Link a deal to a task or a conversation	Связать сделку с задачей или перепиской
+	Searched the deals	Искал в сделках
+	New deal	Новая сделка
+	Link a deal	Связать сделку

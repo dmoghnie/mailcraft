@@ -15,6 +15,9 @@ pub async fn call(db: &PGlite, method: &str, p: &Value) -> Result<Value, &'stati
     if method == "local.scriptSettle" {
         return super::scripts::settle(db, p).await;
     }
+    if method == "local.hub" {
+        return super::hub::local(db, p).await;
+    }
     let text = |k: &str| p[k].as_str().ok_or("Invalid text argument");
     let id = |k: &str| p[k].as_i64().filter(|n| *n > 0).ok_or("Invalid identifier");
     let cursor = |k: &str| p.get(k).map(|value| value.as_i64().filter(|n| *n >= 0).ok_or("Invalid cursor")).transpose();
@@ -31,6 +34,9 @@ pub async fn call(db: &PGlite, method: &str, p: &Value) -> Result<Value, &'stati
     let session = id("session")?;
     let token = text("credential")?;
     if let Some(answer) = super::tasks::call(db, method, p, session, token).await {
+        return answer;
+    }
+    if let Some(answer) = super::hub::call(db, method, p, session, token).await {
         return answer;
     }
     match method {

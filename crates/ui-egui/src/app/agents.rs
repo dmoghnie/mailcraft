@@ -173,12 +173,13 @@ fn store_action(method: &str) -> Option<&'static str> {
         "agents.scriptReview" => Some("Review an agent script draft"),
         "agents.scriptPropose" => Some("Keep a script an agent wrote"),
         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-        other => channels::label(other).or_else(|| tables::label(other)).or_else(|| tasks::label(other)),
+        other => channels::label(other).or_else(|| tables::label(other)).or_else(|| tasks::label(other)).or_else(|| deals::label(other)),
         #[cfg(not(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64"))))]
-        other => tasks::label(other),
+        other => tasks::label(other).or_else(|| deals::label(other)),
     }
 }
 
+mod deals;
 mod tasks;
 
 impl MailApp {
@@ -320,6 +321,11 @@ impl MailApp {
                 Err(e) => AgentAnswer::Now(Err(e.into())),
             },
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            m if mailcraft_engine::agents::DEAL_CHANGES.contains(&m) => match deals::shown(m, params) {
+                Ok(shown) => self.agent_execute(claim, method, shown),
+                Err(e) => AgentAnswer::Now(Err(e.into())),
+            },
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             "agents.scriptWrite" | "agents.scriptShare" | "agents.scriptReview" | "agents.scriptPropose" | "agents.scriptRun" => {
                 self.agent_script_request(claim, method, params)
             }
@@ -413,6 +419,9 @@ impl MailApp {
         if let Some(label) = store_action(command) {
             if !self.session.prefs.agents || !self.session.prefs.agents_run {
                 return Err("AI agents need permission to ask to run commands".into());
+            }
+            if mailcraft_engine::agents::DEAL_CHANGES.contains(&command) {
+                deals::gate(&self.session, params)?;
             }
             return Ok(label);
         }

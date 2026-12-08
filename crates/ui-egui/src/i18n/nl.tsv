@@ -3109,3 +3109,24 @@ count	occurrences	keer
 	Change an agent's scratch tables	Werktabellen van een agent wijzigen
 	Share an agent's scratch table	Een werktabel van een agent delen
 	Stop sharing an agent's scratch table	Een werktabel van een agent niet meer delen
+	Deals	Deals
+	Open deals	Open deals
+	Lead	Lead
+	Proposal	Voorstel
+	Won	Gewonnen
+	Lost	Verloren
+	The deals couldn't be saved: {why}. MailCraft tries again shortly.	De deals konden niet worden opgeslagen: {why}. MailCraft probeert het zo opnieuw.
+	A change to the deals wasn't saved: {why}.	Een wijziging in de deals is niet opgeslagen: {why}.
+	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	Geen open deals. De AI van MailCraft maakt er een van een gesprek als je daarom vraagt.
+	Next step {day}	Volgende stap {day}
+	With {name}	Met {name}
+	Someone no longer in your contacts	Iemand die niet meer in je contacten staat
+	Task: {title} (done)	Taak: {title} (klaar)
+	Task: {title}	Taak: {title}
+	A task no longer there	Een taak die er niet meer is
+	Conversation: {subject}	Gesprek: {subject}
+	Save a deal in the business hub	Een deal opslaan in het bedrijfsoverzicht
+	Link a deal to a task or a conversation	Een deal koppelen aan een taak of gesprek
+	Searched the deals	Zocht in de deals
+	New deal	Nieuwe deal
+	Link a deal	Een deal koppelen

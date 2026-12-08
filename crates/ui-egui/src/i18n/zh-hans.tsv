@@ -3119,3 +3119,24 @@ count	occurrences	次
 	Change an agent's scratch tables	更改智能体的工作数据表
 	Share an agent's scratch table	共享智能体的工作数据表
 	Stop sharing an agent's scratch table	停止共享智能体的工作数据表
+	Deals	商机
+	Open deals	进行中的商机
+	Lead	线索
+	Proposal	方案
+	Won	赢单
+	Lost	丢单
+	The deals couldn't be saved: {why}. MailCraft tries again shortly.	无法保存商机：{why}。MailCraft 稍后会再试。
+	A change to the deals wasn't saved: {why}.	对商机的一项更改未保存：{why}。
+	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	没有进行中的商机。你提出要求时，MailCraft 的 AI 会根据对话添加商机。
+	Next step {day}	下一步 {day}
+	With {name}	联系人：{name}
+	Someone no longer in your contacts	已不在你联系人中的人
+	Task: {title} (done)	任务：{title}（已完成）
+	Task: {title}	任务：{title}
+	A task no longer there	已不存在的任务
+	Conversation: {subject}	对话：{subject}
+	Save a deal in the business hub	在业务中心保存商机
+	Link a deal to a task or a conversation	将商机关联到任务或对话
+	Searched the deals	搜索了商机
+	New deal	新建商机
+	Link a deal	关联商机

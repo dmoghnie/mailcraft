@@ -6,6 +6,8 @@
 use super::*;
 use mailcraft_model::ical;
 
+mod deals;
+
 /// The model calls `tools`, which run at once (or are refused): what each gave, and whether it
 /// failed; and the question it's asked next.
 fn results(s: &mut Session, q: u64, tools: &[(&str, Value)]) -> (u64, Vec<(String, bool)>) {

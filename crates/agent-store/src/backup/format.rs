@@ -27,6 +27,8 @@ pub(super) const TABLES: &[(&str, bool)] = &[
     ("agent_script_shares", false),
     ("agent_script_reviews", true),
     ("agent_table_shares", false),
+    ("agent_hub_deals", true),
+    ("agent_hub_links", true),
 ];
 
 /// The schema version, the tables as written and their checksum. The tables may be at an older

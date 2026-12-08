@@ -93,6 +93,7 @@ fn store_write(method: &str) -> bool {
             | "agents.sqlShare"
             | "agents.sqlUnshare"
     ) || mailcraft_engine::agents::TASK_CHANGES.contains(&method)
+        || mailcraft_engine::agents::DEAL_CHANGES.contains(&method)
 }
 
 /// The requests that only read the agents' store, sent there at once.
@@ -111,6 +112,7 @@ fn store_read(method: &str) -> bool {
             | "agents.script"
             | "agents.sqlQuery"
     ) || mailcraft_engine::agents::TASK_READS.contains(&method)
+        || mailcraft_engine::agents::DEAL_READS.contains(&method)
 }
 
 /// The requests that need their draft from the agents' store before the window can ask about it.
@@ -227,6 +229,12 @@ impl Protocol for Mail {
             "agents.sqlShare",
             #[cfg(any(target_os = "linux", target_os = "macos"))]
             "agents.sqlUnshare",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.deals",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.dealSave",
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            "agents.dealLink",
         ];
         #[cfg(all(windows, target_arch = "x86_64"))]
         if store::installed_helper().is_none() {
@@ -369,6 +377,14 @@ impl Channel {
                         if req.method == "agents.scriptWrite" {
                             req.params["baseRevision"] = answer.as_ref().map(|v| v["baseRevision"].clone()).unwrap_or_default();
                         }
+                        // The window's deals are read again after the agent's change is stored. The
+                        // store refuses a change to a deal naming an account kept from agents.
+                        if mailcraft_engine::agents::DEAL_CHANGES.contains(&req.method.as_str()) {
+                            if !name_hidden(&mut req, &app.session.prefs.agents_hidden) {
+                                continue;
+                            }
+                            app.session.hub.reload();
+                        }
                         store.request(req);
                         continue;
                     }
@@ -438,7 +454,7 @@ impl Channel {
 /// store, and a claim's renewal or release ([`mailcraft_engine::agents::TASK_HOLDS`]), which grant
 /// nothing new (while agents may run commands). Any other request is given back, for the window.
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-fn to_store(app: &MailApp, req: ControlRequest, store: Option<&store::Events>) -> Option<ControlRequest> {
+fn to_store(app: &MailApp, mut req: ControlRequest, store: Option<&store::Events>) -> Option<ControlRequest> {
     let method = req.method.as_str();
     let reads = store_read(method);
     let holds = mailcraft_engine::agents::TASK_HOLDS.contains(&method);
@@ -446,12 +462,33 @@ fn to_store(app: &MailApp, req: ControlRequest, store: Option<&store::Events>) -
         return Some(req);
     }
     let prefs = &app.session.prefs;
+    // The deals naming an account kept from agents are left out by the store.
+    if mailcraft_engine::agents::DEAL_READS.contains(&method) && !name_hidden(&mut req, &prefs.agents_hidden) {
+        return None;
+    }
     match store {
         _ if holds && !(prefs.agents && prefs.agents_run) => reply(&req, Err(STORE_CHANGES_OFF.into())),
         Some(store) => store.request(req),
         None => reply(&req, Err(STORE_MISSING.into())),
     }
     None
+}
+
+/// The accounts kept from agents named in a deal request's params (`hidden`), over whatever the
+/// agent sent, for the store to leave out or refuse the deals naming one. Params that aren't an
+/// object are answered as invalid (false): indexing them to insert would panic.
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+fn name_hidden(req: &mut ControlRequest, hidden: &[String]) -> bool {
+    match req.params.as_object_mut() {
+        Some(params) => {
+            params.insert("hidden".into(), json!(hidden));
+            true
+        }
+        None => {
+            reply(req, Err("invalid deal parameters".into()));
+            false
+        }
+    }
 }
 
 /// Listen on a free loopback port with a new token, the token in an owner-only file and the
@@ -663,5 +700,7 @@ mod mailbox_clients;
 mod channel_clients;
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod table_clients;
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+mod deal_clients;
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod task_clients;

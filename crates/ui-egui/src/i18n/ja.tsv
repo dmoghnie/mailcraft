@@ -3110,3 +3110,24 @@ count	occurrences	回
 	Change an agent's scratch tables	エージェントの作業テーブルを変更
 	Share an agent's scratch table	エージェントの作業テーブルを共有
 	Stop sharing an agent's scratch table	エージェントの作業テーブルの共有を停止
+	Deals	商談
+	Open deals	進行中の商談
+	Lead	見込み
+	Proposal	提案
+	Won	成約
+	Lost	失注
+	The deals couldn't be saved: {why}. MailCraft tries again shortly.	商談を保存できませんでした: {why}。MailCraft はまもなく再試行します。
+	A change to the deals wasn't saved: {why}.	商談への変更は保存されませんでした: {why}。
+	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	進行中の商談はありません。依頼すると、MailCraft の AI が会話から商談を追加します。
+	Next step {day}	次のステップ {day}
+	With {name}	相手: {name}
+	Someone no longer in your contacts	連絡先にもういない人
+	Task: {title} (done)	タスク: {title}（完了）
+	Task: {title}	タスク: {title}
+	A task no longer there	もう存在しないタスク
+	Conversation: {subject}	会話: {subject}
+	Save a deal in the business hub	ビジネスハブに商談を保存
+	Link a deal to a task or a conversation	商談をタスクまたは会話にリンク
+	Searched the deals	商談を検索しました
+	New deal	新しい商談
+	Link a deal	商談をリンク

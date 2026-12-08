@@ -3114,3 +3114,24 @@ count	occurrences	occurrences
 	Change an agent's scratch tables	Modifier les tables de travail d’un agent
 	Share an agent's scratch table	Partager une table de travail d’un agent
 	Stop sharing an agent's scratch table	Ne plus partager une table de travail d’un agent
+	Deals	Affaires
+	Open deals	Affaires en cours
+	Lead	Piste
+	Proposal	Proposition
+	Won	Gagnée
+	Lost	Perdue
+	The deals couldn't be saved: {why}. MailCraft tries again shortly.	Les affaires n’ont pas pu être enregistrées : {why}. MailCraft réessaiera bientôt.
+	A change to the deals wasn't saved: {why}.	Une modification des affaires n’a pas été enregistrée : {why}.
+	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	Aucune affaire en cours. L’IA de MailCraft en ajoute une à partir d’une conversation quand vous le lui demandez.
+	Next step {day}	Prochaine étape {day}
+	With {name}	Avec {name}
+	Someone no longer in your contacts	Une personne qui n’est plus dans vos contacts
+	Task: {title} (done)	Tâche : {title} (terminée)
+	Task: {title}	Tâche : {title}
+	A task no longer there	Une tâche qui n’existe plus
+	Conversation: {subject}	Conversation : {subject}
+	Save a deal in the business hub	Enregistrer une affaire dans le hub d’activité
+	Link a deal to a task or a conversation	Lier une affaire à une tâche ou à une conversation
+	Searched the deals	A cherché dans les affaires
+	New deal	Nouvelle affaire
+	Link a deal	Lier une affaire

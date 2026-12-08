@@ -2,6 +2,7 @@
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use super::MailApp;
+pub(crate) mod hub;
 pub(crate) mod storage;
 pub(crate) mod tasks;
 
@@ -95,6 +96,8 @@ pub(crate) struct Directory {
     /// The person's withdraw or reassign under way on the task board.
     pub acting: tasks::Acting,
     task: Option<TaskAction>,
+    /// The business hub's batch on its way to the store.
+    hub: hub::HubAnswer,
     outgoing: Option<DirectoryRequest>,
     incoming: Option<Receiver<Result<Vec<DirectoryRow>, String>>>,
 }

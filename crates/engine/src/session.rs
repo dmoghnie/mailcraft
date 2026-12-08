@@ -622,6 +622,8 @@ pub struct Session {
     pub update: UpdateCheck,
     /// MailCraft's own AI as it runs: questions waiting, tests, what went where (`ai.rs`).
     pub ai: ai::AiState,
+    /// The business hub's deals as the window has them, kept in the agents' store (`hub.rs`).
+    pub hub: crate::hub::Hub,
 }
 
 const NOTICE_MAX: usize = 50;

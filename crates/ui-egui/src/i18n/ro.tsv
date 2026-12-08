@@ -3116,3 +3116,24 @@ count	occurrences	apariții
 	Change an agent's scratch tables	Modifică tabelele de lucru ale unui agent
 	Share an agent's scratch table	Partajează un tabel de lucru al unui agent
 	Stop sharing an agent's scratch table	Oprește partajarea unui tabel de lucru al unui agent
+	Deals	Oportunități
+	Open deals	Oportunități deschise
+	Lead	Contact potențial
+	Proposal	Ofertă
+	Won	Câștigată
+	Lost	Pierdută
+	The deals couldn't be saved: {why}. MailCraft tries again shortly.	Oportunitățile nu au putut fi salvate: {why}. MailCraft va încerca din nou în curând.
+	A change to the deals wasn't saved: {why}.	O modificare a oportunităților nu a fost salvată: {why}.
+	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	Nicio oportunitate deschisă. IA MailCraft adaugă una dintr-o conversație când îi cereți.
+	Next step {day}	Pasul următor {day}
+	With {name}	Cu {name}
+	Someone no longer in your contacts	Cineva care nu mai este în contactele dvs.
+	Task: {title} (done)	Sarcină: {title} (finalizată)
+	Task: {title}	Sarcină: {title}
+	A task no longer there	O sarcină care nu mai există
+	Conversation: {subject}	Conversație: {subject}
+	Save a deal in the business hub	Salvați o oportunitate în centrul de afaceri
+	Link a deal to a task or a conversation	Legați o oportunitate de o sarcină sau o conversație
+	Searched the deals	A căutat în oportunități
+	New deal	Oportunitate nouă
+	Link a deal	Legați o oportunitate

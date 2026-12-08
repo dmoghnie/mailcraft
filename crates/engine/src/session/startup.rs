@@ -156,6 +156,7 @@ impl Session {
             org: crate::policy::Effective::default(),
             update: UpdateCheck::NotAsked,
             ai: ai::AiState::default(),
+            hub: crate::hub::Hub::default(),
         };
         if let Some(store) = s.store.clone() {
             s.load_ai_log();

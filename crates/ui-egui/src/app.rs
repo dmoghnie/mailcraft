@@ -269,6 +269,8 @@ impl MailApp {
             // day), a person's card shows (People's card view: in the others they could be out
             // of sight), a message is brought into view in its folder.
             Ok(v) if id == "assistant.open" => self.open_linked(v),
+            // What a deal links to (Tasks › Deals): opened as an answer's link opens it.
+            Ok(v) if id == "hub.open" => self.open_linked(v),
             Ok(_) if id == "assistant.pane" && !self.session.prefs.assistant_pane.shown => self.ui.assistant.expanded = false,
             // Something said to MailCraft's AI (from its box, a script or an agent): that chat
             // is the one its pane shows.

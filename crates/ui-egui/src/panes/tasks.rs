@@ -39,18 +39,17 @@ pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
         // and Outlook's other views of Tasks (issue #325).
         let shown = s.tasks_view_code();
         for (view, label) in VIEWS {
-            let on = shown == view;
-            let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::click());
-            widgets::named(ui, &resp, tl!(label), true, Some(on));
-            if on || resp.hovered() {
-                ui.painter().rect_filled(rect, crate::sizes::CONTROL_RADIUS, if on { t.accent_soft } else { t.hover_row });
+            let on = shown == view && !st.deals_shown;
+            if view_row(ui, &t, tl!(label), on).clicked() && !on {
+                st.deals_shown = false;
+                if shown != view {
+                    acts.push(Action::Run("task.view", json!({"view": view})));
+                }
             }
-            let m = crate::bidi::Mirror::new(rect);
-            let g = widgets::one_line(ui, tl!(label), theme::regular(crate::sizes::BODY), if on { t.accent } else { t.text }, rect.width() - 20.0);
-            ui.painter().galley(pos2(m.start(rect.left() + 10.0, g.size().x), rect.center().y - g.size().y / 2.0), g, t.text);
-            if resp.clicked() && !on {
-                acts.push(Action::Run("task.view", json!({"view": view})));
-            }
+        }
+        // The business hub's open deals, where the agents' store keeps them.
+        if s.hub.available() && view_row(ui, &t, tl!("Deals"), st.deals_shown).clicked() {
+            st.deals_shown = true;
         }
         ui.add_space(8.0);
         let (n, late) = s.task_counts(&st.tasks_query, dates::today(&s.clock));
@@ -60,6 +59,19 @@ pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
         }
         task_lists(s, ui, acts);
     });
+}
+
+/// One row of the side pane's views, across the pane: `on` when it's the one shown.
+fn view_row(ui: &mut Ui, t: &Tokens, label: &str, on: bool) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::click());
+    widgets::named(ui, &resp, label, true, Some(on));
+    if on || resp.hovered() {
+        ui.painter().rect_filled(rect, crate::sizes::CONTROL_RADIUS, if on { t.accent_soft } else { t.hover_row });
+    }
+    let m = crate::bidi::Mirror::new(rect);
+    let g = widgets::one_line(ui, label, theme::regular(crate::sizes::BODY), if on { t.accent } else { t.text }, rect.width() - 20.0);
+    ui.painter().galley(pos2(m.start(rect.left() + 10.0, g.size().x), rect.center().y - g.size().y / 2.0), g, t.text);
+    resp
 }
 
 /// The CalDAV servers' task lists (issue #201), as Outlook lists its task folders: every task,
@@ -121,6 +133,9 @@ pub(crate) fn near_day(day: i64, today: i64) -> Option<&'static str> {
 
 /// The main pane: the columns' headings, then the tasks.
 pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
+    if st.deals_shown && s.hub.available() {
+        return crate::panes::deals::show(s, st, ui, acts);
+    }
     let t = st.tokens;
     let list = shown::tasks(s, &mut st.shown, &st.tasks_query);
     if list.is_empty() {

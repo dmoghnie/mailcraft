@@ -3127,3 +3127,24 @@ count	occurrences	wystąpieniach
 	Change an agent's scratch tables	Zmień tabele robocze agenta
 	Share an agent's scratch table	Udostępnij tabelę roboczą agenta
 	Stop sharing an agent's scratch table	Przestań udostępniać tabelę roboczą agenta
+	Deals	Transakcje
+	Open deals	Otwarte transakcje
+	Lead	Potencjalna
+	Proposal	Oferta
+	Won	Wygrana
+	Lost	Przegrana
+	The deals couldn't be saved: {why}. MailCraft tries again shortly.	Nie udało się zapisać transakcji: {why}. MailCraft wkrótce spróbuje ponownie.
+	A change to the deals wasn't saved: {why}.	Zmiana w transakcjach nie została zapisana: {why}.
+	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	Brak otwartych transakcji. AI MailCraft doda ją na podstawie rozmowy, gdy o to poprosisz.
+	Next step {day}	Następny krok {day}
+	With {name}	Z: {name}
+	Someone no longer in your contacts	Ktoś, kogo nie ma już w kontaktach
+	Task: {title} (done)	Zadanie: {title} (wykonane)
+	Task: {title}	Zadanie: {title}
+	A task no longer there	Zadanie, którego już nie ma
+	Conversation: {subject}	Rozmowa: {subject}
+	Save a deal in the business hub	Zapisz transakcję w centrum biznesowym
+	Link a deal to a task or a conversation	Połącz transakcję z zadaniem lub rozmową
+	Searched the deals	Przeszukał transakcje
+	New deal	Nowa transakcja
+	Link a deal	Połącz transakcję

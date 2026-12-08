@@ -25,10 +25,17 @@ pub(super) enum Outcome {
     Proposed { what: String, messages: Vec<String> },
 }
 
-/// The tools `profile` is told of: [`tools`]; and, when it may run scripts, `run_script` (its
-/// scripts calling the MCP servers `servers`), `keep_script` and the scripts `kept` that are on.
-pub(super) fn tools_for(profile: &AiProfile, kept: &[script::KeptScript], servers: &[String]) -> Vec<AiTool> {
+/// The tools `profile` is told of: [`tools`]; the business hub's, where there's one (`hub`);
+/// and, when it may run scripts, `run_script` (its scripts calling the MCP servers `servers`),
+/// `keep_script` and the scripts `kept` that are on.
+pub(super) fn tools_for(profile: &AiProfile, kept: &[script::KeptScript], servers: &[String], hub: bool) -> Vec<AiTool> {
     let mut all = tools();
+    if hub {
+        if let Some(add) = all.iter_mut().find(|t| t.name == "add_task") {
+            pim_changes::task_for_deal(&mut add.schema);
+        }
+        all.extend(pim_changes::deal_tools());
+    }
     if profile.scripts {
         all.push(script::tool(kept, servers));
         all.push(script::keep_tool());
@@ -236,6 +243,7 @@ pub(super) fn reads(tool: &str) -> bool {
             | "find_tasks"
             | "find_notes"
             | "selected_messages"
+            | pim_changes::FIND_DEALS
     )
 }
 
@@ -267,6 +275,11 @@ impl Session {
             "find_tasks" => self.tool_find_tasks(chat, profile, &input),
             "find_notes" => self.tool_find_notes(chat, profile, &input),
             "selected_messages" => self.tool_selected(chat, profile),
+            pim_changes::FIND_DEALS => self.tool_find_deals(chat, profile, &input),
+            name if pim_changes::DEAL_CHANGES.contains(&name) => match self.change_of(chat, name, &input) {
+                Ok(change) => Outcome::Proposed { what: change.what(self), messages: change.ids() },
+                Err(why) => Outcome::failed(name, why),
+            },
             "inspect-script" if profile.scripts => {
                 let name = input["name"].as_str().unwrap_or_default().trim();
                 let Ok(facts) = self.review_facts(name) else {

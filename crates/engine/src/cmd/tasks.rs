@@ -148,7 +148,33 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({"list": s.prefs.tasks_list}))
         })
         .params(r#"{"list"?: string (a task list's id, from task.lists; none or "": every task)}"#),
+        // What a deal of the business hub links to, opened as an answer's link opens it.
+        CommandSpec::new("hub.open", "Open what a deal links to", "Tasks › Deals", open_deal_link)
+            .params(r#"{"deal": string (its uid), "link"?: number (its task or conversation, from 0), "contact"?: true (the person it's with)} → {"key"} a message, {"task"} or {"person"} for the window to open"#)
+            .when(|s| if s.hub.deals().is_empty() { Some("there are no deals") } else { None }),
     ]
+}
+
+/// `hub.open`: a deal's task, conversation or contact, gone to.
+fn open_deal_link(s: &mut Session, v: &Value) -> CmdResult {
+    use crate::hub::LinkKind;
+    let uid = p::req_str(v, "deal")?;
+    let deal = s.hub.deal(uid).cloned().ok_or_else(|| CmdError::Params(format!("no deal `{}`", uid.chars().take(80).collect::<String>())))?;
+    if p::bool(v, "contact") == Some(true) {
+        let c = deal.contact.ok_or_else(|| CmdError::Disabled("the deal names no one".into()))?;
+        return go_to_person(s, &c.account, &c.uid);
+    }
+    let at = p::u64(v, "link")
+        .and_then(|n| usize::try_from(n).ok())
+        .ok_or_else(|| CmdError::Params("`link` (a number from 0) or `contact` is required".into()))?;
+    let link = deal.links.get(at).ok_or_else(|| CmdError::Params(format!("the deal links to {} things", deal.links.len())))?;
+    match link.kind {
+        LinkKind::Task => go_to_task(s, &link.account, &link.item),
+        LinkKind::Message => {
+            let key = mailcraft_model::MessageKey::from_id(&link.item).ok_or_else(|| CmdError::Failed("the message's key can't be read".into()))?;
+            go_to_message(s, &key)
+        }
+    }
 }
 
 /// A day from params: `YYYY-MM-DD` (or a date and time: its local day), `""` or null for none;

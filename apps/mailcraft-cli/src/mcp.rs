@@ -14,6 +14,8 @@
 //! change. Logs go to stderr; stdout carries the protocol alone.
 
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+mod deals;
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod scripts;
 mod stdio;
 mod tasks;
@@ -120,6 +122,12 @@ const WINDOW_TOOLS: &[&str] = &[
     "propose_agent_script",
     #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
     "run_agent_script",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "list_deals",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "save_deal",
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    "link_deal",
 ];
 
 mod channels;
@@ -208,6 +216,7 @@ impl MailTools {
                 | "agents.scripts"
                 | "agents.script"
                 | "agents.sqlQuery"
+                | "agents.deals"
                 | "engine.commands"
                 | "ui.inspect"
                 | "ui.screenshot"
@@ -354,6 +363,8 @@ impl MailTools {
             "screenshot" => Self::ask_window(w, &cancelled, "ui.screenshot", json!({})),
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             tool if scripts::method(tool).is_some() => Self::ask_window(w, &cancelled, scripts::method(tool).unwrap_or_default(), args.clone()),
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            tool if deals::method(tool).is_some() => Self::ask_window(w, &cancelled, deals::method(tool).unwrap_or_default(), args.clone()),
             tool => match tasks::method(tool) {
                 Some(method) => Self::ask_window(w, &cancelled, method, args.clone()),
                 None => Self::ask_window(w, &cancelled, "agents.read", json!({"tool": tool, "args": args})),
@@ -510,6 +521,8 @@ impl Tools for MailTools {
         }
         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
         tools.extend(scripts::list());
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tools.extend(deals::list());
         tools.push(read("screenshot", "Picture of MailCraft", "A picture of MailCraft's window as it is now (PNG).", none));
         tools
     }

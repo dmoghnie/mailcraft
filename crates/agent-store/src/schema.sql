@@ -217,3 +217,37 @@ CREATE TABLE IF NOT EXISTS agent_table_shares (
 );
 CREATE INDEX IF NOT EXISTS agent_table_shares_by_session ON agent_table_shares (grantee_session);
 CREATE INDEX IF NOT EXISTS agent_table_shares_by_conversation ON agent_table_shares (grantee_conversation);
+
+-- The business hub: the person's deals. A deal links to a contact, tasks and conversations
+-- MailCraft already has, by their keys, never a copy of them: tasks stay in the accounts' own
+-- data and keep syncing. Agents change deals only as the person allows, one change at a time.
+CREATE TABLE IF NOT EXISTS agent_hub_deals (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    uid text NOT NULL UNIQUE CHECK (uid ~ '^[A-Za-z0-9._@-]{1,128}$'),
+    title text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 200),
+    organisation text NOT NULL DEFAULT '' CHECK (char_length(organisation) <= 200),
+    contact_account text CHECK (char_length(contact_account) BETWEEN 1 AND 256),
+    contact_uid text CHECK (char_length(contact_uid) BETWEEN 1 AND 1024),
+    stage text NOT NULL CHECK (stage IN ('lead','proposal','won','lost')),
+    value text CHECK (value ~ '^[0-9]{1,15}([.][0-9]{1,4})?$'),
+    currency text CHECK (currency ~ '^[A-Z]{3}$'),
+    next_step date,
+    -- The agent session whose change, allowed by the person, it last took; null: the person's
+    -- own, or MailCraft's AI's that they approved.
+    changed_by bigint REFERENCES agent_sessions(id) ON DELETE SET NULL,
+    updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK ((contact_account IS NULL) = (contact_uid IS NULL)),
+    CHECK ((value IS NULL) = (currency IS NULL))
+);
+
+-- What a deal links to: one of MailCraft's tasks (its account and uid) or a message (its
+-- account and key), such as the conversation the deal came from.
+CREATE TABLE IF NOT EXISTS agent_hub_links (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    deal bigint NOT NULL REFERENCES agent_hub_deals(id) ON DELETE CASCADE,
+    kind text NOT NULL CHECK (kind IN ('task','message')),
+    account text NOT NULL CHECK (char_length(account) BETWEEN 1 AND 256),
+    item text NOT NULL CHECK (char_length(item) BETWEEN 1 AND 2048),
+    UNIQUE (deal, kind, item)
+);
+CREATE INDEX IF NOT EXISTS agent_hub_links_by_deal ON agent_hub_links (deal, id);

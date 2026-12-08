@@ -309,7 +309,7 @@ impl Session {
         if self.prefs.ai.browser_for_chat(chat) == Some(mailcraft_model::job::BrowserTarget::ChromeTab) {
             system.push_str("\nThe person selected a shared Chrome tab. Only named saved scripts can use browser() on it. Actions available: read_title, read_url, read_text with selector, click with selector, and navigate on the shared origin. The person can pause or disconnect in Chrome. If a connection is missing, ask them to connect their tab in this chat.");
         }
-        let mut tools = skills::tools_of(skill, tools_for(profile, self.kept_loaded(), &self.mcp_names(profile)));
+        let mut tools = skills::tools_of(skill, tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available()));
         tools.retain(|tool| self.plugin_chat_tool(chat, &tool.name));
         (system, tools)
     }

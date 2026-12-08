@@ -11,3 +11,4 @@ mod agents;
 mod assistant;
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod channels;
+mod deals;

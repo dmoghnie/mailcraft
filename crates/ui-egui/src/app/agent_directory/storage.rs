@@ -47,6 +47,11 @@ pub(crate) struct Storage {
     pub error: Option<String>,
     pub done: bool,
     incoming: Option<Receiver<Result<Option<StorageReply>, String>>>,
+    /// The work on its way is a restore.
+    restoring: bool,
+    /// A restore finished since the window last looked: what it holds of the store (the business
+    /// hub's deals) is read again.
+    restored: bool,
 }
 impl Storage {
     pub fn poll(&mut self) {
@@ -62,19 +67,33 @@ impl Storage {
                 self.done = true;
                 self.viewing = None;
                 self.usage = None;
+                self.restored |= self.restoring;
             }
             Ok(Err(error)) => self.error = Some(error),
             Err(_) => self.error = Some("agent store unavailable".into()),
         }
         self.incoming = None;
+        self.restoring = false;
     }
     pub fn busy(&self) -> bool {
         self.incoming.is_some() || self.pending.is_some()
     }
 }
 impl MailApp {
+    /// Restore the agents' store from the backup at `path`: what File › Info's agent storage
+    /// does once the person confirms it.
+    pub fn restore_agent_store(&mut self, path: PathBuf) {
+        self.ui.agents.directory.storage.pending = Some(StorageWork::Restore(path));
+    }
+
+    /// The window's next request to the agents' store's storage, taken each frame by the desktop
+    /// app; first, the answer to the last one, wherever it's shown.
     pub fn take_local_storage_request(&mut self) -> Option<StorageRequest> {
         let storage = &mut self.ui.agents.directory.storage;
+        storage.poll();
+        if std::mem::take(&mut storage.restored) {
+            self.session.hub.restored();
+        }
         if std::mem::take(&mut storage.pick_save)
             && let Some(path) = self.services.save_path("agent-store.mailcraft-agents")
         {
@@ -86,6 +105,7 @@ impl MailApp {
         let work = storage.pending.take()?;
         let (reply, rx) = channel();
         storage.incoming = Some(rx);
+        storage.restoring = matches!(work, StorageWork::Restore(_));
         storage.error = None;
         storage.done = false;
         Some(StorageRequest { work, reply })

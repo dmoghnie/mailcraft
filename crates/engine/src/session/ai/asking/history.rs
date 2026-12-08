@@ -55,6 +55,7 @@ impl Session {
                     | "agents.sqlUnshare"
             )
             || crate::agent_catalog::TASK_CHANGES.contains(&what)
+            || crate::agent_catalog::DEAL_CHANGES.contains(&what)
         {
             what
         } else if what.strip_prefix("agent.event.").and_then(|id| id.parse::<i64>().ok()).is_some() {

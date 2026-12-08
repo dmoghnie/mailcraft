@@ -3128,3 +3128,24 @@ count	occurrences	opakovaní
 	Change an agent's scratch tables	Zmeniť pracovné tabuľky agenta
 	Share an agent's scratch table	Zdieľať pracovnú tabuľku agenta
 	Stop sharing an agent's scratch table	Prestať zdieľať pracovnú tabuľku agenta
+	Deals	Obchody
+	Open deals	Otvorené obchody
+	Lead	Potenciálny
+	Proposal	Ponuka
+	Won	Vyhraný
+	Lost	Prehraný
+	The deals couldn't be saved: {why}. MailCraft tries again shortly.	Obchody sa nepodarilo uložiť: {why}. MailCraft to čoskoro skúsi znova.
+	A change to the deals wasn't saved: {why}.	Zmena v obchodoch sa neuložila: {why}.
+	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	Žiadne otvorené obchody. AI MailCraftu pridá obchod z konverzácie, keď ju o to požiadate.
+	Next step {day}	Ďalší krok {day}
+	With {name}	S: {name}
+	Someone no longer in your contacts	Niekto, kto už nie je vo vašich kontaktoch
+	Task: {title} (done)	Úloha: {title} (hotová)
+	Task: {title}	Úloha: {title}
+	A task no longer there	Úloha, ktorá už neexistuje
+	Conversation: {subject}	Konverzácia: {subject}
+	Save a deal in the business hub	Uložiť obchod v obchodnom prehľade
+	Link a deal to a task or a conversation	Prepojiť obchod s úlohou alebo konverzáciou
+	Searched the deals	Hľadal v obchodoch
+	New deal	Nový obchod
+	Link a deal	Prepojiť obchod

@@ -1,6 +1,7 @@
 //! The local window originates these requests. The external control channel has no route to them.
 use super::Bridge;
-use mailcraft_ui_egui::{DirectoryRequest, StorageRequest};
+use mailcraft_engine::hub::{Deal, HubWrite, NotKept};
+use mailcraft_ui_egui::{DirectoryRequest, HubRequest, StorageRequest};
 use serde_json::json;
 
 pub(super) fn directory(bridge: &mut Bridge, req: DirectoryRequest) {
@@ -15,6 +16,27 @@ pub(super) fn settle(bridge: &mut Bridge, draft: i64, kept: Option<bool>) {
     if let Err(e) = bridge.call("local.scriptSettle", &json!({"draft":draft,"kept":kept}), || false) {
         log::warn!("AI agents: the answer to script draft {draft} couldn't be recorded ({e})");
     }
+}
+
+/// Save the business hub's changes the person approved, all or none, and read every deal back.
+/// A batch the store answers no to is refused, with every deal read again, so the window lets it
+/// go rather than send it again and hold back every change after it; one that didn't reach the
+/// store is sent again a little later.
+pub(super) fn hub(bridge: &mut Bridge, req: HubRequest) {
+    let mut save = |writes: &[HubWrite]| -> Result<Vec<Deal>, String> {
+        let writes = serde_json::to_value(writes).map_err(|_| "Invalid deal changes".to_owned())?;
+        let mut answer = bridge.call("local.hub", &json!({"writes": writes}), || false)?;
+        serde_json::from_value(answer["deals"].take()).map_err(|_| "Invalid deals response".into())
+    };
+    let result = match save(&req.writes) {
+        Ok(deals) => Ok(deals),
+        Err(why) if why == super::STORE_REFUSED && !req.writes.is_empty() => match save(&[]) {
+            Ok(deals) => Err(NotKept::Refused { why: "the agents' store refused it".into(), deals }),
+            Err(why) => Err(NotKept::Unavailable(why)),
+        },
+        Err(why) => Err(NotKept::Unavailable(why)),
+    };
+    let _ = req.reply.send(result);
 }
 
 pub(super) fn storage(bridge: &mut Bridge, req: StorageRequest) {

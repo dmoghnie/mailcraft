@@ -513,6 +513,23 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   notification's XML, answered through its click event or a link of their own; none is written
   yet, and they couldn't be tried without a Windows computer.
 
+### 43. The business hub's deals: what they don't do
+
+- **Impact:** Deals (a title, an organisation, the person they're with, a stage, a value, a next
+  step) link to MailCraft's own tasks and conversations; they are not a CRM. There are no
+  pipelines, forecasts, reports, companies or people records of their own, and no deal is
+  deleted: one is closed as won or lost. Deals are kept in the agents' store, so only on
+  macOS, Linux and Windows on x86-64, not in the browser or on the phones, and they don't sync
+  between computers or with any server; a backup of the agents' store carries them. A deal is
+  made and changed through MailCraft's AI or an agent, each change approved by you, not by hand
+  in **Tasks › Deals**. A conversation is linked by its message's key, so one whose message
+  has moved to another folder opens nothing; a task or contact that's gone is said to be gone.
+- **Workaround:** Ask MailCraft's AI to change or close a deal, or to link the moved message
+  again.
+- **Cause:** The hub links to what MailCraft already has rather than copying it (tasks stay in
+  the accounts' data and keep syncing). A message's key names its folder, as everywhere in
+  MailCraft. The window's own form for a deal isn't written yet.
+
 ### 35. A server that offers only older encryption
 
 - **Impact:** A mail server that offers only TLS 1.0 or 1.1, or TLS 1.2 with RSA or DHE key

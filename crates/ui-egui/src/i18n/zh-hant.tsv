@@ -3122,3 +3122,24 @@ count	occurrences	次
 	Change an agent's scratch tables	變更代理程式的工作資料表
 	Share an agent's scratch table	共用代理程式的工作資料表
 	Stop sharing an agent's scratch table	停止共用代理程式的工作資料表
+	Deals	商機
+	Open deals	進行中的商機
+	Lead	潛在客戶
+	Proposal	提案
+	Won	成交
+	Lost	失敗
+	The deals couldn't be saved: {why}. MailCraft tries again shortly.	無法儲存商機：{why}。MailCraft 稍後會再試。
+	A change to the deals wasn't saved: {why}.	對商機的一項變更未儲存：{why}。
+	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	沒有進行中的商機。您提出要求時，MailCraft 的 AI 會從對話新增商機。
+	Next step {day}	下一步 {day}
+	With {name}	聯絡人：{name}
+	Someone no longer in your contacts	已不在您聯絡人中的人
+	Task: {title} (done)	任務：{title}（已完成）
+	Task: {title}	任務：{title}
+	A task no longer there	已不存在的任務
+	Conversation: {subject}	對話：{subject}
+	Save a deal in the business hub	在業務中心儲存商機
+	Link a deal to a task or a conversation	將商機連結到任務或對話
+	Searched the deals	搜尋了商機
+	New deal	新增商機
+	Link a deal	連結商機

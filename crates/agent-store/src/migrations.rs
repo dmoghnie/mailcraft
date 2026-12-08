@@ -33,11 +33,18 @@ pub(crate) const STEPS: &[Step] = &[
     // Version 5: whom sessions share their scratch tables with, the same way. The tables
     // themselves, in each session's schema, are never in a backup.
     Step { to: 5, sql: "SELECT 1", changes_data: false, backup: with_table_shares },
+    // Version 6: the business hub's deals and what they link to, the same way.
+    Step { to: 6, sql: "SELECT 1", changes_data: false, backup: with_hub_tables },
 ];
 
 /// The scratch tables' shares, empty, in a backup taken before they existed.
 fn with_table_shares(tables: Map<String, Value>) -> Option<Map<String, Value>> {
     Some(with_empty(tables, &["agent_table_shares"]))
+}
+
+/// The business hub's tables, empty, in a backup taken before they existed.
+fn with_hub_tables(tables: Map<String, Value>) -> Option<Map<String, Value>> {
+    Some(with_empty(tables, &["agent_hub_deals", "agent_hub_links"]))
 }
 
 /// A backup taken before channels existed, with their tables empty.

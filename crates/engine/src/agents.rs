@@ -31,7 +31,7 @@ pub const PERSON_ONLY: [&str; 3] = ["mcpServer.save", "mcpServer.turn", "mcpServ
 /// Why an agent can't run one of [`PERSON_ONLY`].
 const PERSON_ONLY_SAID: &str = "Only the person using MailCraft adds an MCP server, turns one on or signs in to one (AI settings): it starts a program on their computer, or uses their own account";
 
-pub use crate::agent_catalog::{AGENT_TOOLS, AgentTool, TASK_CHANGES, TASK_HOLDS, TASK_READS};
+pub use crate::agent_catalog::{AGENT_TOOLS, AgentTool, DEAL_CHANGES, DEAL_READS, TASK_CHANGES, TASK_HOLDS, TASK_READS};
 
 /// The tools' definitions as MCP lists them (`name`, `title`, `description`, `inputSchema`, read
 /// only).

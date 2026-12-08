@@ -238,3 +238,19 @@ fn table_tools_name_their_window_methods() {
     assert_eq!(query["annotations"]["readOnlyHint"], true);
     assert_eq!(query["inputSchema"]["required"], json!(["session", "credential", "sql"]));
 }
+
+/// Each deal tool asks its window method and needs the window; only listing reads.
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+#[test]
+fn deal_tools_name_their_window_methods_and_need_the_window() {
+    let listed = deals::list();
+    assert_eq!(listed.len(), 3);
+    for tool in &listed {
+        let name = tool["name"].as_str().unwrap();
+        let method = deals::method(name).unwrap();
+        assert!(method.starts_with("agents.deal"), "{name}: {method}");
+        assert!(WINDOW_TOOLS.contains(&name), "{name}");
+        assert_eq!(tool["annotations"]["readOnlyHint"], name == "list_deals", "{name}");
+        assert_eq!(mailcraft_engine::agents::DEAL_CHANGES.contains(&method), name != "list_deals", "{name}");
+    }
+}

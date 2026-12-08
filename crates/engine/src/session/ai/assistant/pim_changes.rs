@@ -18,9 +18,12 @@ use super::looking::said;
 use super::*;
 use crate::Session;
 
+mod deals;
 mod events;
 mod people;
 mod todo;
+
+pub(super) use deals::{DEAL_CHANGES, FIND_DEALS, task_for_deal, tools as deal_tools};
 
 /// The most a deletion names.
 const DELETE_MOST: usize = 50;
@@ -30,17 +33,19 @@ const NAMED_MOST: usize = 5;
 const QUOTED_CHARS: usize = 80;
 
 /// A change to the calendar, the contacts, the tasks or the notes, checked. What's changed or
-/// deleted is named as the chat found it.
+/// deleted is named as the chat found it. A task added may be for a deal (its uid); `Hub` holds
+/// changes to the business hub's deals, and what's said once they're made.
 pub(super) enum PimChange {
     AddEvent { account: String, calendar: String, event: CalEvent },
     ChangeEvent { found: Found, event: CalEvent },
     AddPerson { account: String, card: Card },
     ChangePerson { found: Found, card: Card },
-    AddTask { account: String, task: Task },
+    AddTask { account: String, task: Task, deal: Option<String> },
     ChangeTask { found: Found, task: Task, done: Option<bool> },
     AddNote { account: String, text: String },
     ChangeNote { found: Found, text: String },
     Delete { items: Vec<Found>, series: bool },
+    Hub { writes: Vec<crate::hub::HubWrite>, done: String },
 }
 
 /// A string of `input`, trimmed; none when it's empty.
@@ -63,7 +68,7 @@ fn quoted(s: &str) -> String {
 impl Session {
     /// The change tool `name` asks for with `input`, checked and said in a line for its card;
     /// none when it isn't one of these.
-    pub(super) fn pim_change_of(&self, chat: &Chat, name: &str, input: &Value) -> Option<Result<Change, String>> {
+    pub(super) fn pim_change_of(&mut self, chat: &Chat, name: &str, input: &Value) -> Option<Result<Change, String>> {
         let checked = match name {
             "add_event" => self.event_to_add(chat, input),
             "change_event" => self.event_to_change(chat, input),
@@ -74,6 +79,9 @@ impl Session {
             "add_note" => self.note_to_add(chat, input),
             "change_note" => self.note_to_change(chat, input),
             "delete_items" => self.items_to_delete(chat, input),
+            "add_deal" => self.deal_to_add(chat, input),
+            "change_deal" => self.deal_to_change(chat, input),
+            "link_deal" => self.deal_to_link(chat, input),
             _ => return None,
         };
         Some(checked.map(|(what, change)| Change::Pim { what, change: Box::new(change) }))
@@ -87,11 +95,12 @@ impl Session {
             PimChange::ChangeEvent { found, event } => self.change_found_event(found, event),
             PimChange::AddPerson { account, card } => self.add_person(&account, card),
             PimChange::ChangePerson { found, card } => self.change_found_person(found, card),
-            PimChange::AddTask { account, task } => self.add_new_task(&account, task),
+            PimChange::AddTask { account, task, deal } => self.add_new_task(&account, task, deal.as_deref()),
             PimChange::ChangeTask { found, task, done } => self.change_found_task(found, task, done),
             PimChange::AddNote { account, text } => self.add_new_note(&account, &text),
             PimChange::ChangeNote { found, text } => self.change_found_note(found, &text),
             PimChange::Delete { items, series } => self.delete_found(&items, series).map(|done| (done, Vec::new())),
+            PimChange::Hub { writes, done } => self.apply_hub(writes, done),
         }
     }
 

@@ -21,6 +21,7 @@ on GitHub.
 - Expand the assistant to use the main window for chat and browsing, then dock it to return to the mail with the same conversation and draft.
 - On macOS and Linux, AI agents can write script drafts, share them with other agents for review, and propose one for you to keep; a script you keep shows who wrote it and who reviewed it.
 - On macOS and Linux, each AI agent run has database tables of its own to create, query and drop with SQL, kept apart from your data and from other runs unless it shares one to read; changes are asked about, and File › Info shows a run's tables' size and drops them.
+- Keep track of deals: MailCraft's AI or an agent proposes a deal from a conversation, with its stage, value and next step, and links it to MailCraft's own tasks and to the conversation; each change waits for your approval, and **Tasks › Deals** lists the open ones and opens what they link to.
 
 - On macOS, share an HTTPS tab from the MailCraft Chrome extension with one chat. Saved scripts can read visible text and click a control. Take control or disconnect in Chrome.
 

@@ -248,7 +248,7 @@ impl Session {
     }
 
     /// Mail of `account` may go to the chat's model: a change to it is the model's to propose.
-    fn readable_by(&self, chat: &Chat, account: &str) -> Result<(), String> {
+    pub(super) fn readable_by(&self, chat: &Chat, account: &str) -> Result<(), String> {
         let profile = self.assistant_profile(chat).map_err(|e| said(&e))?;
         self.unreadable(account, &profile).map_or(Ok(()), Err)
     }

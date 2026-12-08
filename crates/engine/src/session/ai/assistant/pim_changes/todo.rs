@@ -17,8 +17,12 @@ impl Session {
         let account = self.account_for_new(chat, input, |_| true, |model| format!("no task can be added: no account's mail may go to {model}"))?;
         text(input, "title").ok_or("`title` is required")?;
         let task = self.task_of(input, Task::default(), None)?;
-        let what = format!("Add the task “{}”{}", quoted(&task.title), self.task_said(&Task::default(), &task, false));
-        Ok((what, PimChange::AddTask { account, task }))
+        let deal = self.task_deal(chat, input)?;
+        let mut what = format!("Add the task “{}”{}", quoted(&task.title), self.task_said(&Task::default(), &task, false));
+        if let Some((_, title)) = &deal {
+            what.push_str(&format!(", for the deal “{}”", quoted(title)));
+        }
+        Ok((what, PimChange::AddTask { account, task, deal: deal.map(|(uid, _)| uid) }))
     }
 
     /// The change `change_task` asks for with `input`, checked, and its card's line.
@@ -96,12 +100,14 @@ impl Session {
         if how.is_empty() { String::new() } else { format!(": {}", how.join("; ")) }
     }
 
-    /// A task, approved, added to `account`'s: what was done, and it, for the answer to link.
-    pub(super) fn add_new_task(&mut self, account: &str, task: Task) -> Result<(String, Vec<Found>), String> {
+    /// A task, approved, added to `account`'s as the window adds one, and linked to the deal
+    /// `deal` names: what was done, and it, for the answer to link.
+    pub(super) fn add_new_task(&mut self, account: &str, task: Task, deal: Option<&str>) -> Result<(String, Vec<Found>), String> {
         let added = self.create_task(Some(account), task).map_err(|e| said(&e))?;
         let uid = added.get("uid").and_then(Value::as_str).ok_or("the task wasn't added")?.to_string();
+        let linked = deal.map(|d| self.link_new_task(d, account, &uid)).unwrap_or_default();
         let found = Found::Task { account: account.to_string(), uid };
-        Ok((format!("Done: added to the tasks, as {}.", found.name()), vec![found]))
+        Ok((format!("Done: added to the tasks, as {}.{linked}", found.name()), vec![found]))
     }
 
     /// The task `found` names, approved, changed to `task`, and marked done (or not) when `done`

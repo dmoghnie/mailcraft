@@ -3114,3 +3114,24 @@ count	occurrences	előfordulás
 	Change an agent's scratch tables	Ügynök munkatábláinak módosítása
 	Share an agent's scratch table	Ügynök munkatáblájának megosztása
 	Stop sharing an agent's scratch table	Ügynök munkatáblája megosztásának megszüntetése
+	Deals	Üzletek
+	Open deals	Nyitott üzletek
+	Lead	Érdeklődő
+	Proposal	Ajánlat
+	Won	Megnyert
+	Lost	Elveszett
+	The deals couldn't be saved: {why}. MailCraft tries again shortly.	Az üzleteket nem sikerült menteni: {why}. A MailCraft hamarosan újra megpróbálja.
+	A change to the deals wasn't saved: {why}.	Az üzletek egyik módosítása nem lett mentve: {why}.
+	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	Nincs nyitott üzlet. A MailCraft MI-je kérésre felvesz egyet egy beszélgetésből.
+	Next step {day}	Következő lépés: {day}
+	With {name}	Vele: {name}
+	Someone no longer in your contacts	Valaki, aki már nincs a névjegyei között
+	Task: {title} (done)	Feladat: {title} (kész)
+	Task: {title}	Feladat: {title}
+	A task no longer there	Egy már nem létező feladat
+	Conversation: {subject}	Beszélgetés: {subject}
+	Save a deal in the business hub	Üzlet mentése az üzleti központba
+	Link a deal to a task or a conversation	Üzlet összekapcsolása feladattal vagy beszélgetéssel
+	Searched the deals	Keresett az üzletek között
+	New deal	Új üzlet
+	Link a deal	Üzlet összekapcsolása

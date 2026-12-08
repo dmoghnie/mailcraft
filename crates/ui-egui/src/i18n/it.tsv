@@ -3113,3 +3113,24 @@ count	occurrences	ripetizioni
 	Change an agent's scratch tables	Modifica le tabelle di lavoro di un agente
 	Share an agent's scratch table	Condividi una tabella di lavoro di un agente
 	Stop sharing an agent's scratch table	Smetti di condividere una tabella di lavoro di un agente
+	Deals	Trattative
+	Open deals	Trattative aperte
+	Lead	Contatto
+	Proposal	Proposta
+	Won	Vinta
+	Lost	Persa
+	The deals couldn't be saved: {why}. MailCraft tries again shortly.	Non è stato possibile salvare le trattative: {why}. MailCraft riproverà a breve.
+	A change to the deals wasn't saved: {why}.	Una modifica alle trattative non è stata salvata: {why}.
+	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	Nessuna trattativa aperta. L’IA di MailCraft ne aggiunge una da una conversazione quando glielo chiedi.
+	Next step {day}	Prossimo passo {day}
+	With {name}	Con {name}
+	Someone no longer in your contacts	Qualcuno che non è più nei tuoi contatti
+	Task: {title} (done)	Attività: {title} (completata)
+	Task: {title}	Attività: {title}
+	A task no longer there	Un’attività che non c’è più
+	Conversation: {subject}	Conversazione: {subject}
+	Save a deal in the business hub	Salva una trattativa nel centro attività
+	Link a deal to a task or a conversation	Collega una trattativa a un’attività o a una conversazione
+	Searched the deals	Ha cercato nelle trattative
+	New deal	Nuova trattativa
+	Link a deal	Collega una trattativa

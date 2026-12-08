@@ -18,6 +18,8 @@ const STORE_UNAVAILABLE: &str =
     "Agent storage could not open. Check free disk space and write access to the data and temporary folders, then restart MailCraft.";
 #[cfg(windows)]
 const STORE_UNAVAILABLE: &str = "Agent storage could not open. Check the installation and data folder.";
+/// The store answered a request with an error: it was there, and said no.
+const STORE_REFUSED: &str = "The storage request failed. Check the credential, arguments and quota.";
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, TrySendError, sync_channel};
 use std::sync::{Arc, Mutex};
@@ -34,6 +36,8 @@ enum Work {
     External(ControlRequest),
     Local(mailcraft_ui_egui::DirectoryRequest),
     Storage(mailcraft_ui_egui::StorageRequest),
+    /// The business hub's changes the person approved, and every deal read back.
+    Hub(mailcraft_ui_egui::HubRequest),
     /// The person kept (`Some(true)`) or rejected (`Some(false)`) an agent's script draft put to
     /// them, or never answered (`None`: it is open again).
     Settle(i64, Option<bool>),
@@ -188,9 +192,7 @@ impl Bridge {
             Err(err) if refused(&err).is_some() => Err(refused(&err).unwrap_or_default()),
             #[cfg(unix)]
             Err(err) if err.kind() == io::ErrorKind::StorageFull => Err(mailcraft_agent_store::scratch::QUOTA_EXCEEDED.into()),
-            Err(err) if matches!(err.kind(), io::ErrorKind::PermissionDenied | io::ErrorKind::InvalidInput) => {
-                Err("The storage request failed. Check the credential, arguments and quota.".into())
-            }
+            Err(err) if matches!(err.kind(), io::ErrorKind::PermissionDenied | io::ErrorKind::InvalidInput) => Err(STORE_REFUSED.into()),
             Err(_) => {
                 // A failed write might already have committed. Open a new connection on the next request.
                 self.lost();
@@ -256,6 +258,7 @@ impl Bridge {
                 Some(Work::External(_)) => {}
                 Some(Work::Local(req)) => local::directory(self, req),
                 Some(Work::Storage(req)) => local::storage(self, req),
+                Some(Work::Hub(req)) => local::hub(self, req),
                 Some(Work::Settle(draft, kept)) => local::settle(self, draft, kept),
                 None => break,
             }
@@ -374,6 +377,13 @@ impl Events {
             {
                 app.local_storage_request_later(req);
             }
+            if let Some(req) = app.take_hub_request()
+                && let Err(std::sync::mpsc::TrySendError::Full(Work::Hub(req)) | std::sync::mpsc::TrySendError::Disconnected(Work::Hub(req))) =
+                    queue.try_send(Work::Hub(req))
+            {
+                // Sent again a little later, with what's approved meanwhile.
+                let _ = req.reply.send(Err(mailcraft_engine::hub::NotKept::Unavailable("Agent storage unavailable or busy".into())));
+            }
             for (draft, kept) in app.take_agent_script_settles() {
                 // A full queue takes it at a later frame.
                 if queue.try_send(Work::Settle(draft, kept)).is_err() {
@@ -409,3 +419,6 @@ impl Drop for Events {
 
 #[cfg(all(test, unix))]
 mod tests;
+
+#[cfg(all(test, unix))]
+mod deals_story;

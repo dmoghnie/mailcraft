@@ -1,6 +1,7 @@
 //! Operations originating from the private desktop storage channel.
 mod channels;
 mod desktop;
+mod hub;
 mod local;
 mod notices;
 mod scripts;

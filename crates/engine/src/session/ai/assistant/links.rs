@@ -26,7 +26,7 @@ pub(super) fn message_name(id: &str) -> String {
 }
 
 /// A name: `letter` and ten hex digits of the hash of `what`.
-fn name(letter: char, what: &str) -> String {
+pub(super) fn name(letter: char, what: &str) -> String {
     format!("{letter}{:010x}", fnv1a(what.as_bytes()) & NAME_BITS)
 }
 

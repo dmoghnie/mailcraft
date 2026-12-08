@@ -133,3 +133,11 @@ pub const TASK_HOLDS: [&str; 2] = ["agents.taskRenew", "agents.taskRelease"];
 
 /// The task board's control methods that only read it.
 pub const TASK_READS: [&str; 2] = ["agents.tasks", "agents.task"];
+
+/// The business hub's control methods that change a deal: the person's data, so each is asked
+/// about in the window, one at a time, and taken back when its client goes.
+pub const DEAL_CHANGES: [&str; 2] = ["agents.dealSave", "agents.dealLink"];
+
+/// The business hub's control method that reads the deals (less those naming an account kept
+/// from agents).
+pub const DEAL_READS: [&str; 1] = ["agents.deals"];

@@ -3109,3 +3109,24 @@ count	occurrences	פעמים
 	Change an agent's scratch tables	שינוי טבלאות העבודה של סוכן
 	Share an agent's scratch table	שיתוף טבלת עבודה של סוכן
 	Stop sharing an agent's scratch table	הפסקת השיתוף של טבלת עבודה של סוכן
+	Deals	עסקאות
+	Open deals	עסקאות פתוחות
+	Lead	ליד
+	Proposal	הצעה
+	Won	נסגרה בהצלחה
+	Lost	אבדה
+	The deals couldn't be saved: {why}. MailCraft tries again shortly.	לא ניתן היה לשמור את העסקאות: {why}. MailCraft ינסה שוב בקרוב.
+	A change to the deals wasn't saved: {why}.	שינוי בעסקאות לא נשמר: {why}.
+	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	אין עסקאות פתוחות. הבינה המלאכותית של MailCraft מוסיפה עסקה משיחה כשמבקשים ממנה.
+	Next step {day}	השלב הבא {day}
+	With {name}	עם {name}
+	Someone no longer in your contacts	מישהו שכבר לא באנשי הקשר שלך
+	Task: {title} (done)	משימה: {title} (הושלמה)
+	Task: {title}	משימה: {title}
+	A task no longer there	משימה שכבר לא קיימת
+	Conversation: {subject}	שיחה: {subject}
+	Save a deal in the business hub	שמירת עסקה במרכז העסקי
+	Link a deal to a task or a conversation	קישור עסקה למשימה או לשיחה
+	Searched the deals	חיפש בעסקאות
+	New deal	עסקה חדשה
+	Link a deal	קישור עסקה
