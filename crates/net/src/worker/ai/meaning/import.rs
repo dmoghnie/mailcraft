@@ -4,7 +4,8 @@
 //! same model, are kept from the files instead, at no cost. The files are left as they are,
 //! never written again nor deleted: they're there to take from again should the vectors kept
 //! elsewhere be lost (a store carried on from a backup, or set aside), and for an older
-//! MailCraft. Damaged ones are set aside, as [`Meanings::open`] does.
+//! MailCraft. Damaged ones are set aside, as [`Meanings::open`] does; those that can't be read
+//! otherwise are passed over, and the mail embedded.
 
 use std::collections::HashSet;
 use std::sync::Mutex;
@@ -67,8 +68,15 @@ impl Taking<'_> {
         if holds_set && self.files.has(self.account, self.model) {
             return Ok(todo);
         }
-        let kept =
-            Meanings::open(self.store, self.account).map_err(|e| format!("search by meaning's vectors kept in files couldn't be read: {e}"))?;
+        // Files that can't be read (no permission, a page the meta names gone) are passed over:
+        // only a source now, never written nor mended, they'd fail every pass the same way.
+        let kept = match Meanings::open(self.store, self.account) {
+            Ok(kept) => kept,
+            Err(e) => {
+                log::warn!("search by meaning's vectors kept in files couldn't be read, and are passed over: {e}");
+                return Ok(todo);
+            }
+        };
         let dims = kept.vectors().next().map_or(0, |(_, v)| v.len());
         // Another model's can't be compared with this one's, nor those of another length than
         // the set kept (a model changed under its name): left alone, and the mail embedded anew.

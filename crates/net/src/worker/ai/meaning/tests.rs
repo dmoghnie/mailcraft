@@ -581,7 +581,7 @@ fn the_files_take_nothing_from_themselves() {
 /// lasts: a pass for new mail doesn't read them (a large mailbox's are read whole).
 #[test]
 fn files_taken_are_not_read_again_for_new_mail() {
-    let store = Store::failing();
+    let store = Store::memory();
     let ids = mailbox(&store, &[("INBOX", &[1, 2])]);
     files_holding(&store, MODEL, &ids["INBOX"]);
     let server = ModelServer::start();
@@ -591,10 +591,39 @@ fn files_taken_are_not_read_again_for_new_mail() {
     p.submit(pass(1, &server));
     let seen = events_until(&p, "the pass ended", |s| pass_ended(s, 1).is_some());
     assert_eq!(pass_ended(&seen, 1), Some((2, 2, None)));
-    mailbox(&store, &[("INBOX", &[1, 2, 3])]);
-    store.fail(Some("meaning/v1/meta.bin"), None);
+    let ids = mailbox(&store, &[("INBOX", &[1, 2, 3])]);
+    // The files hold the new one's too: read again, they'd give it, and nothing would be sent.
+    files_holding(&store, MODEL, &ids["INBOX"][2..]);
     p.submit(pass(2, &server));
     let seen = events_until(&p, "the second pass ended", |s| pass_ended(s, 2).is_some());
     assert_eq!(pass_ended(&seen, 2), Some((3, 3, None)));
     assert_eq!(texts_sent(&server).iter().map(Vec::len).sum::<usize>(), 1, "the new one sent");
+}
+
+/// Files that can't be read but aren't damaged (no permission, a page the meta names gone) are
+/// only a source now, never written nor mended: passed over and the mail embedded, rather than
+/// failing every pass the same way.
+#[test]
+fn files_that_cant_be_read_are_passed_over() {
+    let unreadable = Store::failing();
+    let ids = mailbox(&unreadable, &[("INBOX", &[1, 2])]);
+    files_holding(&unreadable, MODEL, &ids["INBOX"]);
+    unreadable.fail(Some("meaning/v1/meta.bin"), None);
+    let whole = Store::memory();
+    mailbox(&whole, &[("INBOX", &[1, 2])]);
+    files_holding(&whole, MODEL, &ids["INBOX"]);
+    let paged = whole.snapshot(|p| !p.ends_with("meaning/v1/p0.bin"));
+    assert_eq!(paged.len() + 1, whole.snapshot(|_| true).len(), "the page left out");
+    let gone = Store::memory_from(paged);
+    for (store, why) in [(unreadable, "the meta can't be read"), (gone, "a page the meta names is gone")] {
+        let server = ModelServer::start();
+        let mut p = Pool::new(store, Arc::new(MemoryCredentials::default()));
+        let fake = Arc::new(Fake::default());
+        p.set_meanings(fake.clone());
+        p.submit(pass(1, &server));
+        let seen = events_until(&p, why, |s| pass_ended(s, 1).is_some());
+        assert_eq!(pass_ended(&seen, 1), Some((2, 2, None)), "{why}");
+        assert_eq!(texts_sent(&server).iter().map(Vec::len).sum::<usize>(), 2, "{why}: both sent to the model");
+        assert_eq!(fake.ids("a1").into_iter().collect::<HashSet<u64>>(), ids["INBOX"].iter().copied().collect::<HashSet<u64>>(), "{why}");
+    }
 }
