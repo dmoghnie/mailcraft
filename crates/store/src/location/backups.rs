@@ -7,7 +7,10 @@
 //! agents' store's backup) into `settings/`, and the data files' folder (each account's
 //! `.mailcraft` file) into `files/`, wherever it is. A file is copied whole: one that changes
 //! while it's copied is copied again, so each is as it was at one moment, never half of one
-//! write and half of another; the data files are written so that any such moment opens. The
+//! write and half of another; the data files are written so that any such moment opens. When
+//! the store that has the data files open makes the backup, each of its data files is copied by
+//! it instead, as it was at one moment while it goes on writing it (`Store::snapshot_data_file`):
+//! a data file synced all the while is never copied again and again. The
 //! agents' store goes as the backup MailCraft keeps of it beside its folder (taken every few
 //! minutes while it runs, and as it quits), which any kind of processor opens; brought back,
 //! MailCraft makes the store again from it at its next start. Its database's own files go too
@@ -22,16 +25,24 @@
 //! compaction is making beside a data file (`<name>.mailcraft.compacting`).
 //! Passwords and keys aren't in any of it: they stay in the system keychain.
 //!
-//! [`back_up`] makes a backup (`backups/copy.rs`); [`bring_back`] checks `backup.json` and
-//! restores one (`backups/manifest.rs`).
+//! [`back_up`] makes a backup in a folder named for it (`backups/copy.rs`); [`back_up_into`]
+//! makes a dated one inside a folder chosen to keep them in, appearing whole or not at all, and
+//! keeps the newest few of its set (`backups/dated.rs`, `backups/retention.rs`); [`bring_back`]
+//! checks `backup.json` and restores one (`backups/manifest.rs`).
 
 use std::path::{Component, Path, PathBuf};
 
+use mailcraft_model::job::Work;
+
 mod copy;
+mod dated;
 mod manifest;
+mod retention;
 
 pub use copy::back_up;
+pub use dated::{Dated, Made, back_up_into};
 pub use manifest::bring_back;
+pub use retention::{BackupName, backup_name};
 
 /// What `backup.json` says it is.
 const FORMAT: &str = "mailcraft-folder-backup-v1";
@@ -43,6 +54,10 @@ const SETTINGS: &str = "settings";
 const FILES: &str = "files";
 /// How many times a file that changes while it's copied is copied again.
 const TRIES: u32 = 8;
+/// How much of a file is copied between asking whether to go on.
+const STOP_EVERY: u64 = 8 << 20;
+/// In a dated backup's folder while it's made: the set it's of, held locked while it's made.
+const PARTIAL_MARK: &str = "backup-partial";
 /// The agents' store's database folder, the backup of it kept beside it, the marker that says
 /// that backup is behind, the marker that says it's open, what the folders it set aside are
 /// called, the folder a backup is restored into before it takes the store's place, and what a
@@ -80,8 +95,27 @@ pub struct Backed {
     pub skipped: Vec<PathBuf>,
 }
 
-/// Something to say about a backup that was made.
+/// What a backup is doing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Phase {
+    /// Adding up what's to be copied.
+    Measuring,
+    Copying,
+    /// Writing `backup.json` and giving the backup its name.
+    Finishing,
+    /// Removing the backups of its set past the newest few.
+    Pruning,
+}
+
+/// How far a backup has come: files and bytes copied of those there are.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Progress {
+    pub phase: Phase,
+    pub work: Work,
+}
+
+/// Something to say about a backup that was made.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BackupNote {
     /// The agents' store isn't in it: on this system (Windows) nothing says whether it's written.
     UnmarkedStore,
@@ -91,18 +125,24 @@ pub enum BackupNote {
     StoreBackupBehind,
     /// The agents' store isn't in it: it's open and hasn't saved its backup yet.
     StoreBackupNotYet,
+    /// This data file has damaged files in it, so it was copied byte for byte, as it was.
+    DamagedCopiedWhole(String),
+    /// This data file's account was removed while the backup was made: it isn't in it.
+    AccountGone(String),
 }
 
 impl std::fmt::Display for BackupNote {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Self::UnmarkedStore => "the agents' store isn't in it: on this system MailCraft can't yet say whether it's being written",
-            Self::StoreAsFiles => "the agents' store is copied as its database files, as MailCraft has it closed",
+        match self {
+            Self::UnmarkedStore => f.write_str("the agents' store isn't in it: on this system MailCraft can't yet say whether it's being written"),
+            Self::StoreAsFiles => f.write_str("the agents' store is copied as its database files, as MailCraft has it closed"),
             Self::StoreBackupBehind => {
-                "the agents' store isn't in it: MailCraft couldn't bring its backup up to date; quit MailCraft and back up again"
+                f.write_str("the agents' store isn't in it: MailCraft couldn't bring its backup up to date; quit MailCraft and back up again")
             }
-            Self::StoreBackupNotYet => "the agents' store isn't in it: MailCraft hasn't saved its backup yet; try again in five minutes",
-        })
+            Self::StoreBackupNotYet => f.write_str("the agents' store isn't in it: MailCraft hasn't saved its backup yet; try again in five minutes"),
+            Self::DamagedCopiedWhole(file) => write!(f, "{file} has damaged mail in it, so it was copied as it is"),
+            Self::AccountGone(file) => write!(f, "{file} isn't in it: its account was removed meanwhile"),
+        }
     }
 }
 
@@ -115,6 +155,19 @@ pub enum BackupFailure {
     InsideDataFolder,
     /// The folder the backup was to go in already has files in it.
     NotEmpty(PathBuf),
+    /// The folder backups are kept in isn't there (a drive not plugged in): it's never made.
+    FolderMissing(PathBuf),
+    /// A dated backup's name isn't one [`backup_name`] makes.
+    BadName(String),
+    /// A dated backup's set isn't a plain id.
+    BadSet,
+    /// Stopped by whoever asked for it: nothing of it is left.
+    Stopped,
+    /// This data file is being copied already (a compaction): tried again later.
+    Busy(String),
+    /// So much was written to this data file while it was copied that the copy was given up:
+    /// tried again later.
+    TooMuchWritten(String),
     /// A file kept changing while it was copied, every time.
     KeptChanging(PathBuf),
     /// A file found under a folder that wasn't under it (never expected).
@@ -145,6 +198,12 @@ impl std::fmt::Display for BackupFailure {
             Self::NotDataFolder(root) => write!(f, "{} isn't a MailCraft data folder", root.display()),
             Self::InsideDataFolder => f.write_str("choose a folder outside MailCraft's data folders for the backup"),
             Self::NotEmpty(to) => write!(f, "{} already has files in it: choose a new folder", to.display()),
+            Self::FolderMissing(folder) => write!(f, "{} isn't there: plug in its drive, or choose another folder", folder.display()),
+            Self::BadName(name) => write!(f, "{name} isn't a backup's name"),
+            Self::BadSet => f.write_str("the backups' set isn't a plain id"),
+            Self::Stopped => f.write_str("the backup was stopped"),
+            Self::Busy(file) => write!(f, "{file} is being made smaller: the backup is tried again later"),
+            Self::TooMuchWritten(file) => write!(f, "so much was written to {file} while it was copied that the backup is tried again later"),
             Self::KeptChanging(from) => write!(f, "{} kept changing while it was copied: try again, or quit MailCraft first", from.display()),
             Self::Outside { path, base } => write!(f, "{} is outside {}", path.display(), base.display()),
             Self::Io { path, error } => write!(f, "{}: {error}", path.display()),

@@ -5,6 +5,9 @@ use serde_json::{Value, json};
 use super::copy::{AgentStore, store_copy};
 use super::*;
 
+mod dated;
+mod names;
+
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("mailcraft-cli-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

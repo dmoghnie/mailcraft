@@ -72,6 +72,16 @@ impl Store {
         Ok(None)
     }
 
+    /// The accounts kept in a data file now, each with its data file (which may not be made yet):
+    /// what a backup copies with [`Store::snapshot_data_file`]. None for a store without data files.
+    pub fn data_files_kept(&self) -> Vec<(String, std::path::PathBuf)> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(x) = self.data_files() {
+            return x.files().into_iter().filter(|(account, _)| !self.is_online_only(account)).collect();
+        }
+        Vec::new()
+    }
+
     /// An account's data file copied into a new file at `target`, every file in it as it was at
     /// one moment, while the account goes on being read and written as ever: nothing has the
     /// file to itself, not even at the end, so a read from the window is never refused. What's

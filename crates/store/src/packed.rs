@@ -240,6 +240,11 @@ impl Packs {
         names::save_checked(&self.root, &lock(&self.names))
     }
 
+    /// Every account named a data file, with it (which may not be made yet).
+    pub(crate) fn files(&self) -> Vec<(String, PathBuf)> {
+        lock(&self.names).iter().map(|(account, name)| (account.clone(), self.dir.join(name))).collect()
+    }
+
     /// The data file of an account, when it has one (or is named already).
     pub(crate) fn file(&self, account: &str) -> Option<PathBuf> {
         lock(&self.names).get(account).map(|n| self.dir.join(n))

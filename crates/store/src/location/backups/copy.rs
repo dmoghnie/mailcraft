@@ -1,11 +1,14 @@
 //! Making a backup: what of the data folder goes, and each file copied as it was at one moment.
 
+use std::collections::HashMap;
+use std::io::{Read, Write};
 use std::path::Path;
 use std::time::Duration;
 
 use serde_json::{Value, json};
 
 use super::*;
+use crate::{Snapshot, Store};
 
 /// What the data folder says about the agents' store.
 pub(super) struct AgentStore {
@@ -57,6 +60,89 @@ pub fn back_up(root: &Path, files: &Path, to: &Path, leave_out: &[&str]) -> Resu
         return Err(BackupFailure::NotEmpty(to.to_path_buf()));
     }
     make_private_dir(to)?;
+    let mut go_on = |_: Progress| true;
+    let backed = fill(root, files, to, leave_out, &mut Run::new(&mut go_on, None, files))?;
+    write_manifest(to, &backed, None)?;
+    Ok(backed)
+}
+
+/// What a dated backup's `backup.json` says besides what every backup's does: the set it's of,
+/// and whether it was made on a schedule.
+pub(super) struct Marks<'a> {
+    pub(super) set: &'a str,
+    pub(super) scheduled: bool,
+}
+
+/// `backup.json` written into `to`, listing what `backed` copied: written last, so a backup
+/// without it was never finished.
+pub(super) fn write_manifest(to: &Path, backed: &Backed, marks: Option<Marks<'_>>) -> Result<(), BackupFailure> {
+    let listed: Vec<Value> = backed.entries.iter().map(|e| json!({"path": e.path, "size": e.size})).collect();
+    let made = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let mut manifest = json!({"format": FORMAT, "made": made, "version": env!("CARGO_PKG_VERSION"), "files": listed});
+    if let (Some(marks), Some(fields)) = (marks, manifest.as_object_mut()) {
+        fields.insert("set".into(), marks.set.into());
+        fields.insert("scheduled".into(), marks.scheduled.into());
+    }
+    let manifest_path = to.join(MANIFEST);
+    std::fs::write(&manifest_path, manifest.to_string()).map_err(io(&manifest_path))
+}
+
+/// How a backup is going: told to whoever asked for it, who says whether to go on.
+pub(super) struct Run<'a> {
+    go_on: &'a mut dyn FnMut(Progress) -> bool,
+    pub(super) phase: Phase,
+    work: Work,
+    /// The store whose data files are copied as each was at one moment, while it writes them.
+    store: Option<&'a Store>,
+    /// Its data files in the data files' folder, by name, with their accounts.
+    kept: HashMap<String, String>,
+}
+
+impl<'a> Run<'a> {
+    /// A run telling `go_on`, copying the data files `store` keeps in `files` as each was at one
+    /// moment (the others, and every data file without a store, a file at a time).
+    pub(super) fn new(go_on: &'a mut dyn FnMut(Progress) -> bool, store: Option<&'a Store>, files: &Path) -> Run<'a> {
+        let same = store.and_then(Store::data_files_dir).is_some_and(|dir| resolved(&dir) == resolved(files));
+        let kept = if same {
+            store
+                .map(Store::data_files_kept)
+                .unwrap_or_default()
+                .into_iter()
+                .filter_map(|(account, path)| Some((path.file_name()?.to_str()?.to_string(), account)))
+                .collect()
+        } else {
+            HashMap::new()
+        };
+        Run { go_on, phase: Phase::Measuring, work: Work::default(), store: store.filter(|_| same), kept }
+    }
+
+    /// Whoever asked told how far it has come; whether to go on.
+    pub(super) fn tell(&mut self) -> bool {
+        // A file made, or grown, since they were added up is still part of it.
+        self.work.total = self.work.total.max(self.work.done);
+        self.work.bytes_total = self.work.bytes_total.max(self.work.bytes_done);
+        (self.go_on)(Progress { phase: self.phase, work: self.work })
+    }
+
+    /// The data files copied by the store, by name.
+    #[cfg(test)]
+    pub(super) fn kept_files(&self) -> Vec<&str> {
+        self.kept.keys().map(String::as_str).collect()
+    }
+
+    /// How far it has come.
+    pub(super) fn work(&self) -> Work {
+        self.work
+    }
+
+    /// Told, and stopped when whoever asked says so.
+    fn go_on(&mut self) -> Result<(), BackupFailure> {
+        if self.tell() { Ok(()) } else { Err(BackupFailure::Stopped) }
+    }
+}
+
+/// Copy `root` and `files` into `to` as [`back_up`] does, telling `run` how it goes.
+pub(super) fn fill(root: &Path, files: &Path, to: &Path, leave_out: &[&str], run: &mut Run<'_>) -> Result<Backed, BackupFailure> {
     let (store_files, note) = store_copy(&AgentStore {
         exists: root.join(AGENT_STORE).is_dir(),
         backed_up: root.join(AGENT_BACKUP).is_file(),
@@ -75,32 +161,71 @@ pub fn back_up(root: &Path, files: &Path, to: &Path, leave_out: &[&str]) -> Resu
             || (first == AGENT_STORE && !store_files)
             || (files_inside && root.join(rel) == files)
     };
-    let mut backed = Backed { notes: note.into_iter().collect(), ..Backed::default() };
-    copy_tree(root, root, &to.join(SETTINGS), SETTINGS, &skip, &mut backed)?;
+    // A copy a compaction is making beside a data file is half made, written all the while, and
+    // removed when the data files next open: the data file it's of is copied instead.
+    let copying = |rel: &Path| rel.components().count() == 1 && rel.to_str().is_some_and(crate::packed::is_compaction_copy);
+    run.phase = Phase::Measuring;
+    run.go_on()?;
+    let mut work = Work::default();
+    measure(root, root, &skip, &mut work);
     if files.is_dir() {
-        // A copy a compaction is making beside a data file is half made, written all the while,
-        // and removed when the data files next open: the data file it's of is copied instead.
-        let copying = |rel: &Path| rel.components().count() == 1 && rel.to_str().is_some_and(crate::packed::is_compaction_copy);
-        copy_tree(files, files, &to.join(FILES), FILES, &copying, &mut backed)?;
+        measure(files, files, &copying, &mut work);
     }
-    let listed: Vec<Value> = backed.entries.iter().map(|e| json!({"path": e.path, "size": e.size})).collect();
-    let made = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    let manifest = json!({"format": FORMAT, "made": made, "files": listed});
-    let manifest_path = to.join(MANIFEST);
-    std::fs::write(&manifest_path, manifest.to_string()).map_err(io(&manifest_path))?;
+    run.work = work;
+    run.phase = Phase::Copying;
+    let mut backed = Backed { notes: note.into_iter().collect(), ..Backed::default() };
+    copy_tree(&Tree { base: root, to: &to.join(SETTINGS), named: SETTINGS, skip: &skip, data_files: false }, root, &mut backed, run)?;
+    if files.is_dir() {
+        copy_tree(&Tree { base: files, to: &to.join(FILES), named: FILES, skip: &copying, data_files: true }, files, &mut backed, run)?;
+    }
     Ok(backed)
 }
 
-/// Copy the files under `dir` (inside `base`) into `to`, each listed under `named` in `backed`;
-/// links are left out, and what `skip` says (by its path inside `base`).
-fn copy_tree(base: &Path, dir: &Path, to: &Path, named: &str, skip: &dyn Fn(&Path) -> bool, backed: &mut Backed) -> Result<(), BackupFailure> {
+/// Whether a file found in a tree is left out: by its path there, or as a copy half made.
+fn left_out(rel: &Path, skip: &dyn Fn(&Path) -> bool) -> bool {
+    skip(rel) || rel.file_name().is_some_and(|n| n.to_string_lossy().ends_with(".partial"))
+}
+
+/// The files under `dir` (inside `base`) a copy would take, and their sizes, added to `work`.
+/// Only for telling how far a copy has come: what can't be read is left for the copy to find.
+fn measure(base: &Path, dir: &Path, skip: &dyn Fn(&Path) -> bool, work: &mut Work) {
+    let Ok(read) = std::fs::read_dir(dir) else { return };
+    for entry in read.flatten() {
+        let path = entry.path();
+        let Ok(rel) = path.strip_prefix(base) else { continue };
+        if left_out(rel, skip) || rel.to_str().is_none() {
+            continue;
+        }
+        match entry.file_type() {
+            Ok(kind) if kind.is_dir() => measure(base, &path, skip, work),
+            Ok(kind) if kind.is_file() => {
+                work.total = work.total.saturating_add(1);
+                work.bytes_total = work.bytes_total.saturating_add(entry.metadata().map_or(0, |m| m.len()));
+            }
+            _ => {}
+        }
+    }
+}
+
+/// A tree copied into a backup: the folder it's of, where it goes, what `backup.json` calls it,
+/// what's left out (by its path inside it), and whether it's the data files' folder.
+struct Tree<'a> {
+    base: &'a Path,
+    to: &'a Path,
+    named: &'a str,
+    skip: &'a dyn Fn(&Path) -> bool,
+    data_files: bool,
+}
+
+/// Copy the files under `dir` (inside `tree.base`) into `tree.to`, each listed in `backed`;
+/// links are left out, and what `tree.skip` says.
+fn copy_tree(tree: &Tree<'_>, dir: &Path, backed: &mut Backed, run: &mut Run<'_>) -> Result<(), BackupFailure> {
     let read = std::fs::read_dir(dir).map_err(io(dir))?;
     for entry in read {
         let entry = entry.map_err(io(dir))?;
         let path = entry.path();
-        let rel = path.strip_prefix(base).map_err(|_| BackupFailure::Outside { path: path.clone(), base: base.to_path_buf() })?;
-        let name = entry.file_name();
-        if skip(rel) || name.to_string_lossy().ends_with(".partial") {
+        let rel = path.strip_prefix(tree.base).map_err(|_| BackupFailure::Outside { path: path.clone(), base: tree.base.to_path_buf() })?;
+        if left_out(rel, tree.skip) {
             continue;
         }
         let Some(text) = rel.to_str() else {
@@ -108,32 +233,96 @@ fn copy_tree(base: &Path, dir: &Path, to: &Path, named: &str, skip: &dyn Fn(&Pat
             continue;
         };
         let kind = entry.file_type().map_err(io(&path))?;
-        let target = to.join(rel);
+        let target = tree.to.join(rel);
         if kind.is_dir() {
-            copy_tree(base, &path, to, named, skip, backed)?;
+            copy_tree(tree, &path, backed, run)?;
         } else if kind.is_file() {
+            run.go_on()?;
             if let Some(parent) = target.parent() {
                 std::fs::create_dir_all(parent).map_err(io(parent))?;
             }
-            match copy_whole(&path, &target) {
-                Ok(size) => {
-                    backed.entries.push(Entry { path: format!("{named}/{}", text.replace('\\', "/")), size });
-                    backed.bytes = backed.bytes.saturating_add(size);
-                }
-                // Gone since the folder was read (a file MailCraft replaced or removed).
-                Err(Missing) => {}
-                Err(Failed(e)) => return Err(e),
+            let account = if tree.data_files && rel.components().count() == 1 { run.kept.get(text).cloned() } else { None };
+            let copied = match account {
+                Some(account) => copy_data_file(&account, &path, &target, text, backed, run)?,
+                None => copy_counted(&path, &target, run)?,
+            };
+            if let Some(size) = copied {
+                backed.entries.push(Entry { path: format!("{}/{}", tree.named, text.replace('\\', "/")), size });
+                backed.bytes = backed.bytes.saturating_add(size);
             }
+            run.work.done = run.work.done.saturating_add(1);
         }
     }
     Ok(())
 }
 
+/// `from` copied to `to` a file at a time ([`copy_whole`]), told to `run` as it goes; its size,
+/// or `None` when it's gone since its folder was read (a file MailCraft replaced or removed).
+fn copy_counted(from: &Path, to: &Path, run: &mut Run<'_>) -> Result<Option<u64>, BackupFailure> {
+    let base = run.work.bytes_done;
+    let result = copy_whole(from, to, &mut |copied| {
+        run.work.bytes_done = base.saturating_add(copied);
+        run.tell()
+    });
+    match result {
+        Ok(size) => {
+            run.work.bytes_done = base.saturating_add(size);
+            Ok(Some(size))
+        }
+        Err(Missing) => {
+            run.work.bytes_done = base;
+            Ok(None)
+        }
+        Err(Stopped) => Err(BackupFailure::Stopped),
+        Err(Failed(e)) => Err(e),
+    }
+}
+
+/// `account`'s data file `from` (named `name`) copied to `to` as it was at one moment, while the
+/// store goes on writing it ([`Store::snapshot_data_file`]); byte for byte instead when files in
+/// it are damaged, or when the store no longer has it but it's there. Its size, or `None` when
+/// it's gone.
+fn copy_data_file(account: &str, from: &Path, to: &Path, name: &str, backed: &mut Backed, run: &mut Run<'_>) -> Result<Option<u64>, BackupFailure> {
+    let Some(store) = run.store else { return copy_counted(from, to, run) };
+    let base = run.work.bytes_done;
+    let size = std::fs::metadata(from).map_or(0, |m| m.len());
+    let made = store.snapshot_data_file(account, to, &mut |work| {
+        run.work.bytes_done = base.saturating_add(work.bytes_done.min(size));
+        run.tell()
+    });
+    run.work.bytes_done = base;
+    let made = made.map_err(|e| BackupFailure::Io { path: from.to_path_buf(), error: std::io::Error::other(e.to_string()) })?;
+    match made {
+        Snapshot::Made { size: copied } => {
+            run.work.bytes_done = base.saturating_add(size);
+            Ok(Some(copied))
+        }
+        Snapshot::Stopped => Err(BackupFailure::Stopped),
+        Snapshot::Busy => Err(BackupFailure::Busy(name.to_string())),
+        Snapshot::TooMuchWritten => Err(BackupFailure::TooMuchWritten(name.to_string())),
+        Snapshot::Damaged(_) => {
+            let copied = copy_counted(from, to, run)?;
+            if copied.is_some() {
+                backed.notes.push(BackupNote::DamagedCopiedWhole(name.to_string()));
+            }
+            Ok(copied)
+        }
+        Snapshot::Gone => {
+            let copied = copy_counted(from, to, run)?;
+            if copied.is_none() {
+                backed.notes.push(BackupNote::AccountGone(name.to_string()));
+            }
+            Ok(copied)
+        }
+    }
+}
+
 enum CopyError {
     Missing,
+    Stopped,
     Failed(BackupFailure),
 }
-use CopyError::{Failed, Missing};
+use CopyError::{Failed, Missing, Stopped};
 
 /// When the open file was last changed and its size: unchanged across a copy, the copy is whole.
 fn stamp(file: &std::fs::File, path: &Path) -> Result<(u64, Option<std::time::SystemTime>), CopyError> {
@@ -142,10 +331,28 @@ fn stamp(file: &std::fs::File, path: &Path) -> Result<(u64, Option<std::time::Sy
 }
 
 /// Copy the open file `source` into a new file at `partial`, readable as `from` is; its size.
-fn copy_open(source: &mut std::fs::File, from: &Path, partial: &Path) -> Result<u64, CopyError> {
+/// `go_on` hears how much is copied every [`STOP_EVERY`], and stops it by saying no.
+fn copy_open(source: &mut std::fs::File, from: &Path, partial: &Path, go_on: &mut dyn FnMut(u64) -> bool) -> Result<u64, CopyError> {
     let failed = |e: std::io::Error| Failed(io(from)(e));
     let mut out = std::fs::File::create(partial).map_err(failed)?;
-    let copied = std::io::copy(source, &mut out).map_err(failed)?;
+    let mut buffer = vec![0u8; 1 << 20];
+    let (mut copied, mut next) = (0u64, STOP_EVERY);
+    loop {
+        let n = match source.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(n) => n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(failed(e)),
+        };
+        out.write_all(buffer.get(..n).unwrap_or_default()).map_err(failed)?;
+        copied = copied.saturating_add(n as u64);
+        if copied >= next {
+            next = next.saturating_add(STOP_EVERY);
+            if !go_on(copied) {
+                return Err(Stopped);
+            }
+        }
+    }
     out.set_permissions(source.metadata().map_err(failed)?.permissions()).map_err(failed)?;
     Ok(copied)
 }
@@ -153,8 +360,8 @@ fn copy_open(source: &mut std::fs::File, from: &Path, partial: &Path) -> Result<
 /// Copy `from` to `to` as it is at one moment. The file is copied as it's open: one replaced
 /// while it's copied (written whole beside it and renamed over it, as MailCraft writes its
 /// settings) is still the one opened, whole; one written in place is copied again while it
-/// changes as it's copied.
-fn copy_whole(from: &Path, to: &Path) -> Result<u64, CopyError> {
+/// changes as it's copied. `go_on` hears how much of it is copied, and stops it by saying no.
+fn copy_whole(from: &Path, to: &Path, go_on: &mut dyn FnMut(u64) -> bool) -> Result<u64, CopyError> {
     let partial = to.with_extension(format!("{}partial", to.extension().map(|e| format!("{}.", e.to_string_lossy())).unwrap_or_default()));
     for attempt in 0..TRIES {
         let mut source = match std::fs::File::open(from) {
@@ -163,7 +370,13 @@ fn copy_whole(from: &Path, to: &Path) -> Result<u64, CopyError> {
             Err(e) => return Err(Failed(io(from)(e))),
         };
         let before = stamp(&source, from)?;
-        let copied = copy_open(&mut source, from, &partial)?;
+        let copied = match copy_open(&mut source, from, &partial, go_on) {
+            Ok(copied) => copied,
+            Err(e) => {
+                let _ = std::fs::remove_file(&partial);
+                return Err(e);
+            }
+        };
         if stamp(&source, from)? == before && copied == before.0 {
             std::fs::rename(&partial, to).map_err(|e| Failed(io(to)(e)))?;
             return Ok(copied);
