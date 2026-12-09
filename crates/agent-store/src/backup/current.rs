@@ -13,12 +13,12 @@
 //! than the one there now), and when the person asks to after the store was refused.
 use super::{MAX_BYTES, restorable, restore, save_made};
 use pglite::{Error, PGlite};
-use serde_json::Value;
 use std::io::{self, Read};
-use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+
+mod said;
 
 /// Beside the store's folder: its current backup.
 pub const CURRENT: &str = "agent-store-backup.json";
@@ -58,8 +58,7 @@ pub fn this_computer() -> Option<String> {
     let path = COMPUTER_ID.iter().fold(dirs::cache_dir()?, |path, part| path.join(part));
     let mut text = String::new();
     std::fs::File::open(path).ok()?.take(COMPUTER_ID_MAX).read_to_string(&mut text).ok()?;
-    let id = text.trim();
-    (id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())).then(|| id.to_owned())
+    said::computer_id(&text)
 }
 
 /// Where the backup of the store in `cluster` is kept: beside it.
@@ -198,17 +197,10 @@ pub fn mark_closed(cluster: &Path) {
 fn copied_while_open(cluster: &Path, here: Option<&str>) -> bool {
     let Some(marker) = marker(cluster) else { return false };
     let mut named = Vec::new();
-    if std::fs::File::open(marker).and_then(|file| file.take(MARKER_MAX).read_to_end(&mut named)).is_err() || named.is_empty() {
+    if std::fs::File::open(marker).and_then(|file| file.take(MARKER_MAX).read_to_end(&mut named)).is_err() {
         return false;
     }
-    let Ok(Value::Object(said)) = serde_json::from_slice::<Value>(&named) else {
-        // A marker from before it said more than the path.
-        return named != cluster.as_os_str().as_bytes();
-    };
-    let elsewhere = said.get("path").and_then(Value::as_str) != Some(cluster.to_string_lossy().as_ref());
-    let other_computer = matches!((said.get("computer").and_then(Value::as_str), here), (Some(then), Some(now)) if then != now);
-    let other_folder = matches!((said.get("folder").and_then(Value::as_u64), folder_id(cluster)), (Some(then), Some(now)) if then != now);
-    elsewhere || other_computer || other_folder
+    said::names_another(&named, cluster, here, folder_id(cluster))
 }
 
 /// How the store was opened.
