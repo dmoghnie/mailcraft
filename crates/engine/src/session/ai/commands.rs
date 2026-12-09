@@ -35,7 +35,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("ai.settings", "Show MailCraft's AI settings", WHERE, |s, _| Ok(settings(s))),
         CommandSpec::new("ai.saveProfile", "Add or change a model MailCraft's AI may ask", WHERE, save_profile).params(
-            r#"{"id"?: string (none: a new profile), "name": string, "api": "openAi"|"anthropic"|"ollama" (Ollama's own, told what the model takes in), "url": string (the API address, up to its version: https://api.openai.com/v1; Ollama's own: http://localhost:11434), "model": string, "maxTokens"?: number, "context"?: number (what the model takes in at once, in tokens; 0: 32768, Ollama's own), "compactAt"?: number|null (the share of a chat's room, what the model takes in less its longest answer and what every question carries, in percent from 50 to 95, at which an assistant chat is compacted: its start left out, down to 30 points below, and kept out until it fills that share again; null: 80), "fallback"?: string (a profile asked instead when this one fails; "": none), "scripts"?: boolean (the assistant may run scripts it writes: code mode), "temperature"?: number|null (0 to 2; null: the model's own; not every model takes one), "effort"?: "default"|"off"|"low"|"medium"|"high" (how much it thinks before it answers; default: as the model does), "budget"?: number|null (the most tokens it may use in a calendar month; past it, its fallback is asked; null: no limit), "daily"?: number|null (the most it may use in a day, as the budget), "prices"?: {"read": number, "written": number}|null (what a million tokens read and written cost, as its provider lists them, in millionths of the currency you pay in: 2.50 is 2500000; null: not known, and only tokens are counted), "spendMonth"?: number|null (the most it may cost in a calendar month, in millionths, counted where its prices are known; past it, as past its budget), "spendDay"?: number|null (the most in a day, as spendMonth), "spendReply"?: number|null (the most one reply of the assistant may cost; past it, the reply stops and says so), "replyMinutes"?: number|null (the longest one reply of the assistant goes on by itself, in minutes, up to 1440; null: 30 for a model on this computer or its network, 15 for a cloud provider's), "key"?: string (kept in the keychain; "": forgotten)}"#,
+            r#"{"id"?: string (none: a new profile), "name": string, "api": "openAi"|"anthropic"|"ollama" (Ollama's own, told what the model takes in), "url": string (the API address, up to its version: https://api.openai.com/v1; Ollama's own: http://localhost:11434), "model": string, "maxTokens"?: number, "context"?: number (what the model takes in at once, in tokens, never past what its server says it takes; 0: as its server says, its own setting or what the model was made for up to 131072, else 32768), "compactAt"?: number|null (the share of a chat's room, what the model takes in less its longest answer and what every question carries, in percent from 50 to 95, at which an assistant chat is compacted: its start left out, down to 30 points below, and kept out until it fills that share again; null: 80), "fallback"?: string (a profile asked instead when this one fails; "": none), "scripts"?: boolean (the assistant may run scripts it writes: code mode), "temperature"?: number|null (0 to 2; null: the model's own; not every model takes one), "effort"?: "default"|"off"|"low"|"medium"|"high" (how much it thinks before it answers; default: as the model does), "budget"?: number|null (the most tokens it may use in a calendar month; past it, its fallback is asked; null: no limit), "daily"?: number|null (the most it may use in a day, as the budget), "prices"?: {"read": number, "written": number}|null (what a million tokens read and written cost, as its provider lists them, in millionths of the currency you pay in: 2.50 is 2500000; null: not known, and only tokens are counted), "spendMonth"?: number|null (the most it may cost in a calendar month, in millionths, counted where its prices are known; past it, as past its budget), "spendDay"?: number|null (the most in a day, as spendMonth), "spendReply"?: number|null (the most one reply of the assistant may cost; past it, the reply stops and says so), "replyMinutes"?: number|null (the longest one reply of the assistant goes on by itself, in minutes, up to 1440; null: 30 for a model on this computer or its network, 15 for a cloud provider's), "key"?: string (kept in the keychain; "": forgotten)}"#,
         ),
         CommandSpec::new("ai.removeProfile", "Remove a model and forget its key", WHERE, |s, v| {
             let id = p::req_str(v, "id")?.to_string();
@@ -274,6 +274,8 @@ fn save_profile(s: &mut Session, v: &Value) -> CmdResult {
     };
     let context = if context == u32::MAX { old.as_ref().map_or(0, |o| o.context) } else { context };
     let compact_at = compact_at(v, old.as_ref())?;
+    // What its server said holds for the address and model it said it of.
+    let server_said = old.as_ref().filter(|o| o.endpoint == endpoint).and_then(|o| o.limits);
     let scripts = p::bool(v, "scripts").unwrap_or_else(|| old.as_ref().is_some_and(|o| o.scripts));
     let (temperature, effort) = tuning(v, old.as_ref())?;
     let l = limits(v, old.as_ref())?;
@@ -285,6 +287,7 @@ fn save_profile(s: &mut Session, v: &Value) -> CmdResult {
         max_tokens,
         context,
         compact_at,
+        limits: server_said,
         fallback,
         temperature,
         effort,
@@ -305,6 +308,8 @@ fn save_profile(s: &mut Session, v: &Value) -> CmdResult {
         None => {}
     }
     s.ai.tests.remove(&id);
+    s.ai.limits_errors.remove(&id);
+    s.ask_limits(&profile, true);
     let local = local_url(&profile.endpoint.url);
     let changed = s.prefs.ai.profile(&id).is_some_and(|previous| previous != &profile);
     match s.prefs.ai.profiles.iter_mut().find(|p| p.id == id) {

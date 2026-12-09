@@ -3241,3 +3241,10 @@ count	occurrences	פעמים
 	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} קיבל את החיבור אך לא שלח דבר. ייתכן שהשרת אינו פועל, או שהוא דוחה את המחשב הזה: חומת אש, או חסימה אחרי כניסות שנכשלו או אחרי משהו שנראה כמו סריקת פורטים. יש לפנות למנהל השרת.
 	Compact a chat at, in percent of its room	דחיסת שיחה ב-, באחוזים מהמקום שלה
 	Its room is what the model takes in, less its longest answer and what MailCraft sends with every question. Once a chat fills this share, its start is left out, down to {fall} points below, and what it held is listed for the model. It stays out until the chat fills the share again, so a model on this computer reads only what's new. From {least} to {most}.	המקום שלה הוא מה שהמודל קולט, פחות התשובה הארוכה ביותר שלו ומה ש-MailCraft שולח עם כל שאלה. כששיחה ממלאת את החלק הזה, תחילתה מושמטת, עד {fall} נקודות מתחת, ומה שהכילה נמנה עבור המודל. היא נשארת מושמטת עד שהשיחה ממלאת את החלק שוב, כך שמודל במחשב הזה קורא רק את מה שחדש. מ-{least} עד {most}.
+	Its server takes in {n} tokens at once, as it was started: MailCraft sends no more.	השרת שלו קולט {n} טוקנים בבת אחת, כפי שהופעל: MailCraft לא שולח יותר.
+	The model takes in up to {most} tokens; its own setting is {set}.	המודל קולט עד {most} טוקנים; ההגדרה שלו היא {set}.
+	The model takes in up to {most} tokens.	המודל קולט עד {most} טוקנים.
+	Its server couldn't say what the model takes in: {error}	השרת שלו לא יכול היה לומר כמה המודל קולט: {error}
+	More than its server takes in: MailCraft uses {n}.	יותר ממה שהשרת שלו קולט: MailCraft משתמש ב-{n}.
+	The model's own setting is {set} tokens.	ההגדרה של המודל היא {set} טוקנים.
+	As its server says	כפי שהשרת שלו אומר

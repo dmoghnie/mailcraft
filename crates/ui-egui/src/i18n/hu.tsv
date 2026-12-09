@@ -3246,3 +3246,10 @@ count	occurrences	előfordulás
 	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	A(z) {host} elfogadta a kapcsolatot, de semmit nem küldött. Lehet, hogy nem működik, vagy elutasítja ezt a számítógépet: tűzfal, vagy tiltás sikertelen bejelentkezések után vagy olyasmi után, ami portpásztázásnak tűnt. Kérdezze meg a kiszolgáló rendszergazdáját.
 	Compact a chat at, in percent of its room	Csevegés tömörítése ennél, a helye százalékában
 	Its room is what the model takes in, less its longest answer and what MailCraft sends with every question. Once a chat fills this share, its start is left out, down to {fall} points below, and what it held is listed for the model. It stays out until the chat fills the share again, so a model on this computer reads only what's new. From {least} to {most}.	A helye az, amit a modell befogad, a leghosszabb válasza és az egyes kérdésekkel a MailCraft által küldött rész nélkül. Ha egy csevegés eléri ezt a részt, az eleje kimarad, egészen {fall} ponttal alatta, és a modell listát kap arról, mi volt benne. Kimaradva marad, amíg a csevegés újra el nem éri a részt, így egy ezen a számítógépen futó modell csak az újat olvassa. {least} és {most} között.
+	Its server takes in {n} tokens at once, as it was started: MailCraft sends no more.	A kiszolgálója egyszerre {n} tokent fogad be, ahogy elindították: a MailCraft ennél többet nem küld.
+	The model takes in up to {most} tokens; its own setting is {set}.	A modell legfeljebb {most} tokent fogad be; a saját beállítása {set}.
+	The model takes in up to {most} tokens.	A modell legfeljebb {most} tokent fogad be.
+	Its server couldn't say what the model takes in: {error}	A kiszolgálója nem tudta megmondani, mennyit fogad be a modell: {error}
+	More than its server takes in: MailCraft uses {n}.	Több, mint amennyit a kiszolgálója befogad: a MailCraft {n} értéket használ.
+	The model's own setting is {set} tokens.	A modell saját beállítása {set} token.
+	As its server says	Ahogy a kiszolgálója mondja

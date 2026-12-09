@@ -3246,3 +3246,10 @@ count	occurrences	ocorrências
 	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} aceitou a conexão, mas não enviou nada. O servidor pode estar fora do ar ou recusando este computador: um firewall, ou um bloqueio após falhas de login ou após algo que pareceu uma varredura de portas. Pergunte ao administrador do servidor.
 	Compact a chat at, in percent of its room	Compactar uma conversa em, em porcentagem do espaço dela
 	Its room is what the model takes in, less its longest answer and what MailCraft sends with every question. Once a chat fills this share, its start is left out, down to {fall} points below, and what it held is listed for the model. It stays out until the chat fills the share again, so a model on this computer reads only what's new. From {least} to {most}.	O espaço dela é o que o modelo recebe, menos a resposta mais longa dele e o que o MailCraft envia com cada pergunta. Quando uma conversa preenche essa parte, o início dela é deixado de fora, até {fall} pontos abaixo, e o que continha é listado para o modelo. Fica de fora até a conversa preencher a parte de novo, assim um modelo neste computador lê só o que é novo. De {least} a {most}.
+	Its server takes in {n} tokens at once, as it was started: MailCraft sends no more.	O servidor dele recebe {n} tokens de uma vez, como foi iniciado: o MailCraft não envia mais.
+	The model takes in up to {most} tokens; its own setting is {set}.	O modelo recebe até {most} tokens; a configuração própria dele é {set}.
+	The model takes in up to {most} tokens.	O modelo recebe até {most} tokens.
+	Its server couldn't say what the model takes in: {error}	O servidor dele não conseguiu dizer quanto o modelo recebe: {error}
+	More than its server takes in: MailCraft uses {n}.	Mais do que o servidor dele recebe: o MailCraft usa {n}.
+	The model's own setting is {set} tokens.	A configuração própria do modelo é {set} tokens.
+	As its server says	Como o servidor dele disser

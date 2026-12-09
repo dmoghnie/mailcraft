@@ -108,6 +108,10 @@ pub struct AiProfile {
     /// [`COMPACT_AT_FIRST`](super::COMPACT_AT_FIRST).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub compact_at: Option<u8>,
+    /// What its server said of how much the model takes in (fork issue 146), at the address
+    /// and model it has; none: not asked yet, or another address or model since.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limits: Option<mailcraft_model::ModelLimits>,
     /// The profile asked instead when this one can't be reached or refuses (one on this
     /// computer, say).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -159,9 +163,26 @@ pub struct AiProfile {
 }
 
 impl AiProfile {
-    /// What it takes in at once, in tokens: its own, or [`CONTEXT_AT_FIRST`](super::CONTEXT_AT_FIRST).
+    /// What it takes in at once, in tokens: its own, or else [`AiProfile::automatic`]; never
+    /// more than its server takes ([`AiProfile::ceiling`]).
     pub fn takes_in(&self) -> u32 {
-        if self.context > 0 { self.context } else { super::CONTEXT_AT_FIRST }
+        let wanted = if self.context > 0 { self.context } else { self.automatic() };
+        self.ceiling().map_or(wanted, |most| wanted.min(most))
+    }
+
+    /// What it takes in when the person sets nothing: as its server says (llama.cpp's own
+    /// setting, an Ollama model's own `num_ctx`), else what the model was made for up to
+    /// [`CONTEXT_AUTO_MOST`](super::CONTEXT_AUTO_MOST) (more could fill the memory), else
+    /// [`CONTEXT_AT_FIRST`](super::CONTEXT_AT_FIRST).
+    pub fn automatic(&self) -> u32 {
+        let l = self.limits.unwrap_or_default();
+        l.server.or(l.trained.map(|t| t.min(super::CONTEXT_AUTO_MOST))).unwrap_or(super::CONTEXT_AT_FIRST)
+    }
+
+    /// The most its server takes in, as it said: a llama.cpp server's setting, for every
+    /// request; else what the model was made for. None: not known.
+    pub fn ceiling(&self) -> Option<u32> {
+        self.limits.and_then(|l| if l.fixed { l.server } else { l.trained })
     }
 
     /// The share of the room a chat leaves in its context, in percent, that the chat is

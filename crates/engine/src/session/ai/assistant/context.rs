@@ -30,6 +30,9 @@ pub(in crate::session::ai) const MESSAGE_CHARS: usize = 12_000;
 const QUOTE_CHARS: usize = 8000;
 /// What a model takes in when its profile doesn't say, in tokens (Ollama's own, for one).
 pub const CONTEXT_AT_FIRST: u32 = 32_768;
+/// The most a model is given when the person sets nothing and its server names no setting of
+/// its own, in tokens: what it was made for may be far more than the memory holds.
+pub const CONTEXT_AUTO_MOST: u32 = 131_072;
 /// Room kept for the tools' descriptions and what a server adds, in tokens.
 const ROOM_KEPT: usize = 1024;
 /// What a read's result early in a chat becomes when there's no room for it (and it found

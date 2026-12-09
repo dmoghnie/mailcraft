@@ -50,7 +50,7 @@ fn temp(name: &str) -> Store {
 }
 
 /// The sample mailbox in a [`scratch`] folder, and a session on it.
-fn sample_session(name: &str) -> Session {
+pub(crate) fn sample_session(name: &str) -> Session {
     let store = temp(name);
     assert!(sample::seed_if_empty(&store, NOW).unwrap());
     assert!(!sample::seed_if_empty(&store, NOW).unwrap());

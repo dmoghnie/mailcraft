@@ -3259,3 +3259,10 @@ count	occurrences	wystąpieniach
 	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} przyjął połączenie, ale nic nie wysłał. Serwer może nie działać albo odrzucać ten komputer: zapora sieciowa albo blokada po nieudanych logowaniach lub po czymś, co wyglądało na skanowanie portów. Zapytaj administratora serwera.
 	Compact a chat at, in percent of its room	Kompaktuj czat przy, w procentach jego miejsca
 	Its room is what the model takes in, less its longest answer and what MailCraft sends with every question. Once a chat fills this share, its start is left out, down to {fall} points below, and what it held is listed for the model. It stays out until the chat fills the share again, so a model on this computer reads only what's new. From {least} to {most}.	Jego miejsce to to, co przyjmuje model, minus jego najdłuższa odpowiedź i to, co MailCraft wysyła z każdym pytaniem. Gdy czat wypełni tę część, jego początek zostaje pominięty, aż do {fall} punktów poniżej, a to, co zawierał, zostaje wypisane dla modelu. Pozostaje pominięty, dopóki czat znów nie wypełni tej części, więc model na tym komputerze czyta tylko to, co nowe. Od {least} do {most}.
+	Its server takes in {n} tokens at once, as it was started: MailCraft sends no more.	Jego serwer przyjmuje naraz {n} tokenów, tak jak go uruchomiono: MailCraft nie wysyła więcej.
+	The model takes in up to {most} tokens; its own setting is {set}.	Model przyjmuje do {most} tokenów; jego własne ustawienie to {set}.
+	The model takes in up to {most} tokens.	Model przyjmuje do {most} tokenów.
+	Its server couldn't say what the model takes in: {error}	Jego serwer nie mógł podać, ile przyjmuje model: {error}
+	More than its server takes in: MailCraft uses {n}.	Więcej, niż przyjmuje jego serwer: MailCraft używa {n}.
+	The model's own setting is {set} tokens.	Własne ustawienie modelu to {set} tokenów.
+	As its server says	Jak podaje jego serwer

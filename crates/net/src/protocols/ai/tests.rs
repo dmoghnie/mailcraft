@@ -3,6 +3,7 @@ use crate::fakes::fake_ai::ModelServer;
 
 mod answer_schema;
 mod embedding;
+mod limits;
 mod ollama;
 mod pictures;
 mod scans;

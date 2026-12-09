@@ -3242,3 +3242,10 @@ count	occurrences	回
 	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} は接続を受け付けましたが、何も送信しませんでした。サーバーが停止しているか、このコンピューターを拒否している可能性があります (ファイアウォール、またはサインインの失敗やポート スキャンと見なされた動作によるブロック)。サーバーの管理者に問い合わせてください。
 	Compact a chat at, in percent of its room	チャットを圧縮する割合 (使える領域に対する %)
 	Its room is what the model takes in, less its longest answer and what MailCraft sends with every question. Once a chat fills this share, its start is left out, down to {fall} points below, and what it held is listed for the model. It stays out until the chat fills the share again, so a model on this computer reads only what's new. From {least} to {most}.	使える領域とは、モデルが受け取れる量から、最長の回答と MailCraft が毎回の質問に添えて送る分を引いたものです。チャットがこの割合に達すると、最初の部分を {fall} ポイント下まで省き、その内容の一覧をモデルに渡します。チャットが再びこの割合に達するまで省いたままなので、このコンピューター上のモデルは新しい部分だけを読みます。{least} から {most} まで。
+	Its server takes in {n} tokens at once, as it was started: MailCraft sends no more.	サーバーは起動時の設定で一度に {n} トークンを受け取ります。MailCraft はそれ以上送りません。
+	The model takes in up to {most} tokens; its own setting is {set}.	モデルは最大 {most} トークンを受け取れます。モデル自身の設定は {set} です。
+	The model takes in up to {most} tokens.	モデルは最大 {most} トークンを受け取れます。
+	Its server couldn't say what the model takes in: {error}	サーバーはモデルが受け取れる量を返せませんでした: {error}
+	More than its server takes in: MailCraft uses {n}.	サーバーが受け取れる量を超えています。MailCraft は {n} を使います。
+	The model's own setting is {set} tokens.	モデル自身の設定は {set} トークンです。
+	As its server says	サーバーの設定どおり

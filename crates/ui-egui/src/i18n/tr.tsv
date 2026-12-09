@@ -3246,3 +3246,10 @@ count	occurrences	kez
 	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} bağlantıyı kabul etti ancak hiçbir şey göndermedi. Sunucu kapalı olabilir ya da bu bilgisayarı reddediyor olabilir: bir güvenlik duvarı ya da başarısız oturum açma denemelerinden veya bağlantı noktası taraması gibi görünen bir şeyden sonra konan bir engel. Sunucunun yöneticisine sorun.
 	Compact a chat at, in percent of its room	Sohbeti şu oranda sıkıştır, alanının yüzdesi olarak
 	Its room is what the model takes in, less its longest answer and what MailCraft sends with every question. Once a chat fills this share, its start is left out, down to {fall} points below, and what it held is listed for the model. It stays out until the chat fills the share again, so a model on this computer reads only what's new. From {least} to {most}.	Alanı, modelin alabildiğinden en uzun yanıtı ve MailCraft'ın her soruyla gönderdikleri çıkarılınca kalandır. Bir sohbet bu oranı doldurduğunda başlangıcı dışarıda bırakılır, {fall} puan aşağısına kadar, ve içerdikleri model için listelenir. Sohbet oranı yeniden doldurana kadar dışarıda kalır; böylece bu bilgisayardaki bir model yalnızca yeni olanı okur. {least} ile {most} arasında.
+	Its server takes in {n} tokens at once, as it was started: MailCraft sends no more.	Sunucusu başlatıldığı gibi bir seferde {n} token alır: MailCraft daha fazlasını göndermez.
+	The model takes in up to {most} tokens; its own setting is {set}.	Model en fazla {most} token alır; kendi ayarı {set}.
+	The model takes in up to {most} tokens.	Model en fazla {most} token alır.
+	Its server couldn't say what the model takes in: {error}	Sunucusu modelin ne kadar aldığını söyleyemedi: {error}
+	More than its server takes in: MailCraft uses {n}.	Sunucusunun aldığından fazla: MailCraft {n} kullanır.
+	The model's own setting is {set} tokens.	Modelin kendi ayarı {set} token.
+	As its server says	Sunucusunun söylediği gibi

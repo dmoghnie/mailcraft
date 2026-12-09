@@ -28,10 +28,10 @@ pub(crate) use assistant::assistant_commands;
 pub use assistant::run_script_against;
 pub use assistant::{
     ASSISTANT_LINK, ASSISTANT_WIDTH, Assistant, AssistantPane, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen,
-    Automations, BrowserPane, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_ITEMS_MOST,
-    CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatTurn, ContextItem, Fork, INSTRUCTIONS_MOST, KeptScript, Pending, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST,
-    REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportSaid, RunState, SKILLS_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator,
-    ScriptParam, ScriptReview, ScriptStoreCall, Skill, SkillTools, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool,
+    Automations, BrowserPane, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST,
+    CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatTurn, ContextItem, Fork, INSTRUCTIONS_MOST, KeptScript, Pending, REPLY_SECONDS_LOCAL,
+    REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportSaid, RunState, SKILLS_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship,
+    ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, Skill, SkillTools, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool,
     assistant_message_link, browser_internals,
 };
 pub use budget::{AiPrices, MONEY_MOST, money_of_text, money_said};

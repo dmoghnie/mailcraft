@@ -100,6 +100,7 @@ on GitHub.
 
 ### Changed
 
+- A model's settings ask its server how much it takes in at once (Ollama's model and its own setting, a llama.cpp server's fixed setting) and say so under the context box; left empty, the context is what the server says rather than 32,768, and a number past what the server takes is said so and not used.
 - A long assistant chat is compacted once it fills a share of its room, what its model takes in less the answer and what every question carries (80% unless set in the model's settings, from 50% to 95%): its start is left out, down to 30 points below, and listed for the model as before, and stays out until the chat fills the share again, so a model on this computer reads only what's new at each step rather than the whole chat. The line over the box says how many earlier turns were left out.
 - When agent storage can't open because a newer MailCraft saved it, it was made on a computer with another kind of processor, or it couldn't be updated, MailCraft says which instead of a general message. An update to agent storage that fails leaves it as it was, and one that changes stored data saves a backup first.
 - A long conversation's list, over the message in the reading pane, folds its middle: the first message and the last three show, with the one open and any unread, and **7 more** where the others are lists them all (**Show fewer** folds them again). Twenty replies filled the pane, with the message far below them (#412).

@@ -3260,3 +3260,10 @@ count	occurrences	opakovaní
 	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} prijal pripojenie, ale nič neodoslal. Server možno nefunguje alebo odmieta tento počítač: firewall alebo blokovanie po neúspešných prihláseniach či po niečom, čo vyzeralo ako skenovanie portov. Obráťte sa na správcu servera.
 	Compact a chat at, in percent of its room	Zhutniť konverzáciu pri, v percentách jej miesta
 	Its room is what the model takes in, less its longest answer and what MailCraft sends with every question. Once a chat fills this share, its start is left out, down to {fall} points below, and what it held is listed for the model. It stays out until the chat fills the share again, so a model on this computer reads only what's new. From {least} to {most}.	Jej miesto je to, čo model prijme, bez jeho najdlhšej odpovede a toho, čo MailCraft posiela s každou otázkou. Keď konverzácia naplní tento podiel, jej začiatok sa vynechá, až {fall} bodov pod neho, a to, čo obsahoval, sa modelu vypíše. Zostane vynechaný, kým konverzácia podiel znova nenaplní, takže model na tomto počítači číta len to, čo je nové. Od {least} do {most}.
+	Its server takes in {n} tokens at once, as it was started: MailCraft sends no more.	Jeho server prijme naraz {n} tokenov, ako bol spustený: MailCraft viac neposiela.
+	The model takes in up to {most} tokens; its own setting is {set}.	Model prijme až {most} tokenov; jeho vlastné nastavenie je {set}.
+	The model takes in up to {most} tokens.	Model prijme až {most} tokenov.
+	Its server couldn't say what the model takes in: {error}	Jeho server nevedel povedať, koľko model prijme: {error}
+	More than its server takes in: MailCraft uses {n}.	Viac, než jeho server prijme: MailCraft použije {n}.
+	The model's own setting is {set} tokens.	Vlastné nastavenie modelu je {set} tokenov.
+	As its server says	Ako povie jeho server

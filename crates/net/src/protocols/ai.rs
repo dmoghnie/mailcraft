@@ -17,6 +17,7 @@ use crate::{NetError, Result};
 mod again;
 mod anthropic;
 mod embed;
+mod limits;
 mod ollama;
 mod openai;
 mod pages;
@@ -24,6 +25,9 @@ mod streamed;
 #[doc(hidden)]
 pub use embed::read_embeddings;
 pub use embed::{EMBED_TEXTS_MOST, embed_stoppable};
+#[doc(hidden)]
+pub use limits::read_limits;
+pub use limits::{LIMIT_MOST, limits};
 pub use pages::PDF_PAGES_MOST;
 #[doc(hidden)]
 pub use pages::pdf_pages;

@@ -213,8 +213,17 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut AiModelForm, s: &Session, t: &Tokens, ac
     field(ui, tl!("Longest answer, in tokens"));
     ui.add(crate::widgets::line_edit(&mut f.max_tokens).hint_text("4096").desired_width(120.0));
     field(ui, tl!("Takes in at once, in tokens"));
-    let at_first = mailcraft_engine::CONTEXT_AT_FIRST.to_string();
-    ui.add(crate::widgets::line_edit(&mut f.context).hint_text(at_first).desired_width(120.0));
+    let known = said_of(f, s);
+    // Empty: what its server says, as MailCraft would use it.
+    // Empty: what its server says, as MailCraft would use it; not asked yet, said so (Anthropic's
+    // says nothing: MailCraft's own).
+    let automatic = match known {
+        Some(p) => p.automatic().min(p.ceiling().unwrap_or(u32::MAX)).to_string(),
+        None if f.api == AiApi::Anthropic => mailcraft_engine::CONTEXT_AT_FIRST.to_string(),
+        None => tl!("As its server says").to_string(),
+    };
+    ui.add(crate::widgets::line_edit(&mut f.context).hint_text(automatic).desired_width(120.0));
+    server_said(ui, f, known, s, t);
     compaction(ui, f, t);
     tuning(ui, f, t);
     spending(ui, f, t);
@@ -274,6 +283,49 @@ fn tuning(ui: &mut Ui, f: &mut AiModelForm, t: &Tokens) {
     let note = tl!("As its server counts them. Past them, the model it falls back to is asked instead.");
     ui.add(egui::Label::new(RichText::new(note).color(t.faint).small()).wrap());
     reply_time(ui, f, t);
+}
+
+/// The profile the dialog changes, as saved, while its address and model are the ones typed:
+/// what its server said is of those.
+fn said_of<'a>(f: &AiModelForm, s: &'a Session) -> Option<&'a AiProfile> {
+    let p = s.prefs.ai.profile(f.id.as_deref()?)?;
+    let same =
+        p.endpoint.api == f.api && p.endpoint.model == f.model.trim() && p.endpoint.url.trim_end_matches('/') == f.url.trim().trim_end_matches('/');
+    same.then_some(p)
+}
+
+/// What the model's server said it takes in (fork issue 146), under the box, or why it
+/// couldn't say; and a number typed past what it takes, said so.
+fn server_said(ui: &mut Ui, f: &AiModelForm, known: Option<&AiProfile>, s: &Session, t: &Tokens) {
+    let Some(p) = known else { return };
+    let note = |ui: &mut Ui, text: String| ui.add(egui::Label::new(RichText::new(text).color(t.faint).small()).wrap());
+    match p.limits {
+        Some(l) if l.fixed && l.server.is_some() => {
+            let n = l.server.unwrap_or_default();
+            note(ui, tf!("Its server takes in {n} tokens at once, as it was started: MailCraft sends no more.", n = n));
+        }
+        Some(mailcraft_engine::model::ModelLimits { trained: Some(most), server: Some(set), .. }) => {
+            note(ui, tf!("The model takes in up to {most} tokens; its own setting is {set}.", most = most, set = set));
+        }
+        Some(mailcraft_engine::model::ModelLimits { trained: Some(most), .. }) => {
+            note(ui, tf!("The model takes in up to {most} tokens.", most = most));
+        }
+        Some(mailcraft_engine::model::ModelLimits { server: Some(set), .. }) => {
+            note(ui, tf!("The model's own setting is {set} tokens.", set = set));
+        }
+        _ => {
+            if let Some(e) = s.ai.limits_errors.get(&p.id) {
+                note(ui, tf!("Its server couldn't say what the model takes in: {error}", error = e));
+            }
+        }
+    }
+    let typed = f.context.trim().parse::<u64>().ok();
+    if let (Some(n), Some(most)) = (typed, p.ceiling())
+        && n > u64::from(most)
+    {
+        let text = tf!("More than its server takes in: MailCraft uses {n}.", n = most);
+        ui.add(egui::Label::new(RichText::new(text).color(t.warn).small()).wrap());
+    }
 }
 
 /// The share of a chat's room (what the model takes in, less its answer and what every question

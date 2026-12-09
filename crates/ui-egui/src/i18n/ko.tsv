@@ -3245,3 +3245,10 @@ count	occurrences	회
 	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host}이(가) 연결을 수락했지만 아무것도 보내지 않았습니다. 서버가 중단되었거나 이 컴퓨터를 거부하고 있을 수 있습니다(방화벽, 또는 로그인 실패나 포트 스캔으로 보이는 동작 후의 차단). 서버 관리자에게 문의하세요.
 	Compact a chat at, in percent of its room	채팅 압축 시점, 쓸 수 있는 공간 대비 백분율
 	Its room is what the model takes in, less its longest answer and what MailCraft sends with every question. Once a chat fills this share, its start is left out, down to {fall} points below, and what it held is listed for the model. It stays out until the chat fills the share again, so a model on this computer reads only what's new. From {least} to {most}.	쓸 수 있는 공간은 모델이 받는 양에서 가장 긴 답변과 MailCraft가 질문마다 함께 보내는 내용을 뺀 것입니다. 채팅이 이 비율을 채우면 앞부분을 {fall}포인트 아래까지 생략하고, 그 내용을 모델에 목록으로 알려 줍니다. 채팅이 다시 이 비율을 채울 때까지 생략된 채로 두므로, 이 컴퓨터의 모델은 새로운 부분만 읽습니다. {least}에서 {most}까지.
+	Its server takes in {n} tokens at once, as it was started: MailCraft sends no more.	서버는 시작된 대로 한 번에 {n}토큰을 받습니다. MailCraft는 그보다 더 보내지 않습니다.
+	The model takes in up to {most} tokens; its own setting is {set}.	모델은 최대 {most}토큰을 받습니다. 모델 자체 설정은 {set}입니다.
+	The model takes in up to {most} tokens.	모델은 최대 {most}토큰을 받습니다.
+	Its server couldn't say what the model takes in: {error}	서버가 모델이 받는 양을 알려 주지 못했습니다: {error}
+	More than its server takes in: MailCraft uses {n}.	서버가 받는 양보다 많습니다. MailCraft는 {n}을(를) 사용합니다.
+	The model's own setting is {set} tokens.	모델 자체 설정은 {set}토큰입니다.
+	As its server says	서버가 알려 주는 대로

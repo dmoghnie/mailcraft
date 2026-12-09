@@ -495,6 +495,13 @@ pub enum AiWork {
         key: Option<String>,
         texts: Vec<String>,
     },
+    /// Ask `endpoint`'s server how much its model takes in at once (fork issue 146), for
+    /// profile `profile`, with its key as [`AiWork::Ask`]'s; answered by [`AiDone::Limits`].
+    Limits {
+        profile: String,
+        endpoint: AiEndpoint,
+        key: Option<String>,
+    },
     /// Bring search by meaning's vectors for `account` up to its mail: each message without one
     /// embedded by `endpoint`'s model (`model` names it, as the vectors keep it), a few at a
     /// time, newest first, and those of mail gone let go. Reported by [`AiDone::Meaning`] with
@@ -506,6 +513,24 @@ pub enum AiWork {
         key: Option<String>,
         model: String,
     },
+}
+
+/// What a model's server says of how much the model takes in at once, in tokens: what's not
+/// said, none.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct ModelLimits {
+    /// What the model was made to take in (Ollama's `<arch>.context_length`, llama.cpp's
+    /// `n_ctx_train`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trained: Option<u32>,
+    /// What its server is set to: Ollama's model's own `num_ctx` (a request may ask for
+    /// another), llama.cpp's `n_ctx` (set when it started).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub server: Option<u32>,
+    /// The server's setting holds for every request: none takes in more.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub fixed: bool,
 }
 
 /// What the network layer's models did.
@@ -543,6 +568,13 @@ pub enum AiDone {
         id: u64,
         text: String,
         thinking: String,
+    },
+    /// What [`AiWork::Limits`] found for `profile` as it was at `endpoint`, or why nothing.
+    Limits {
+        profile: String,
+        endpoint: AiEndpoint,
+        limits: Option<ModelLimits>,
+        error: Option<String>,
     },
     /// A key kept or forgotten, or why it couldn't be.
     KeySaved {

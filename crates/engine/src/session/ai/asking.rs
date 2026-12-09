@@ -11,6 +11,7 @@ use super::{AiProfile, AiTask};
 use crate::{CmdError, Session};
 
 mod history;
+mod limits;
 
 /// The record's file in the cache.
 pub(crate) const AI_LOG_DOC: &str = "ai-log.json";
@@ -95,6 +96,10 @@ pub struct AiState {
     answers: HashMap<u64, Result<AiAnswer, String>>,
     /// Why a key couldn't be kept, by profile id.
     pub key_errors: BTreeMap<String, String>,
+    /// Why a profile's server couldn't say what its model takes in, by profile id.
+    pub limits_errors: BTreeMap<String, String>,
+    /// The profiles whose servers were asked what they take in this run (`asking/limits.rs`).
+    pub(super) limits_asked: HashSet<String>,
     /// What came so far of each streamed answer waiting: its text and its thinking.
     parts: HashMap<u64, (String, String)>,
     /// The assistant's chats.
@@ -242,6 +247,9 @@ impl Session {
         });
         w.profile = profile.id.clone();
         w.tried.push(profile.id.clone());
+        // Its server asked once a run, for the questions after this one: a server started again
+        // with another setting (llama.cpp's `-c`) is followed.
+        self.ask_limits(profile, false);
         let key = profile.has_key.then(|| profile.id.clone());
         let stream = w.stream;
         self.jobs.push(Job::Ai { work: AiWork::Ask { id, endpoint: profile.endpoint.clone(), key, chat, stream } });
@@ -360,6 +368,7 @@ impl Session {
             }
             AiDone::ScriptHttp { id, result } => self.script_http_came(id, result),
             done @ AiDone::Meaning { .. } => self.meaning_came(done),
+            AiDone::Limits { profile, endpoint, limits, error } => self.limits_came(&profile, &endpoint, limits, error),
             AiDone::KeySaved { name, error } => match error {
                 Some(e) => {
                     if let Some(p) = self.prefs.ai.profiles.iter_mut().find(|p| p.id == name) {
@@ -435,6 +444,7 @@ impl Session {
             tried: ai.profiles.iter().map(|p| p.id.clone()).collect(),
             logged: 0,
         };
+        self.ask_limits(&profile, true);
         self.ai_send(question, waiting, &profile);
         self.ai.tests.insert(profile.id, AiTest::Asking);
         Ok(())

@@ -3250,3 +3250,10 @@ count	occurrences	مرات
 	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	قبِل {host} الاتصال لكنه لم يرسل شيئًا. قد يكون الخادم متوقفًا، أو يرفض هذا الكمبيوتر: جدار حماية، أو حظر بعد محاولات تسجيل دخول فاشلة أو بعد ما بدا فحصًا للمنافذ. اسأل مسؤول الخادم.
 	Compact a chat at, in percent of its room	ضغط المحادثة عند، كنسبة مئوية من مساحتها
 	Its room is what the model takes in, less its longest answer and what MailCraft sends with every question. Once a chat fills this share, its start is left out, down to {fall} points below, and what it held is listed for the model. It stays out until the chat fills the share again, so a model on this computer reads only what's new. From {least} to {most}.	مساحتها هي ما يستوعبه النموذج، ناقصًا أطول إجابة له وما يرسله MailCraft مع كل سؤال. عندما تملأ المحادثة هذه النسبة، يُترك أولها جانبًا حتى {fall} نقطة أدنى، وتُسرد محتوياته للنموذج. ويبقى خارجها حتى تملأ المحادثة النسبة مجددًا، فلا يقرأ النموذج على هذا الحاسوب إلا الجديد. من {least} إلى {most}.
+	Its server takes in {n} tokens at once, as it was started: MailCraft sends no more.	يستوعب خادمه {n} رمزًا دفعة واحدة كما شُغّل: لا يرسل MailCraft أكثر.
+	The model takes in up to {most} tokens; its own setting is {set}.	يستوعب النموذج حتى {most} رمز؛ وإعداده الخاص {set}.
+	The model takes in up to {most} tokens.	يستوعب النموذج حتى {most} رمز.
+	Its server couldn't say what the model takes in: {error}	تعذّر على خادمه أن يحدد ما يستوعبه النموذج: {error}
+	More than its server takes in: MailCraft uses {n}.	أكثر مما يستوعبه خادمه: يستخدم MailCraft {n}.
+	The model's own setting is {set} tokens.	الإعداد الخاص بالنموذج {set} رمز.
+	As its server says	كما يقول خادمه

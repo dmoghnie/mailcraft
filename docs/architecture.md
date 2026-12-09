@@ -206,7 +206,10 @@ and `cargo xtask sizes` enforces them.
   changes or deletes is named as the chat found it. It invites and tells no one: a meeting with
   others is left to the calendar (but for its reminder, the person's own), as is the time of an
   event that repeats. A model asked about a chat must be allowed every account whose mail
-  is in it (`AiPrefs::allows_all`), its fallbacks too. A chat that fills the share of its
+  is in it (`AiPrefs::allows_all`), its fallbacks too. What a model takes in
+  (`AiProfile::takes_in`) is the person's number, else what its server said when the profile
+  was saved, tested or first asked in a run (`asking/limits.rs`: Ollama's `api/show`, llama.cpp's
+  `props`), never past what the server takes. A chat that fills the share of its
   profile's context it's compacted at (`AiProfile::compacts_at`, 80% unless set; a token for
   every three bytes and a few for each message, raised up to threefold when the server counted
   more of the last question, `Chat::counted`) loses what tools read early on, what they found

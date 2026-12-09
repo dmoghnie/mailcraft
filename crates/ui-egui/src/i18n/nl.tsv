@@ -3241,3 +3241,10 @@ count	occurrences	keer
 	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} heeft de verbinding geaccepteerd maar niets verzonden. Mogelijk is de server buiten werking of weigert hij deze computer: een firewall, of een blokkade na mislukte aanmeldingen of na iets wat op een poortscan leek. Vraag het de beheerder van de server.
 	Compact a chat at, in percent of its room	Chat comprimeren bij, in procent van zijn ruimte
 	Its room is what the model takes in, less its longest answer and what MailCraft sends with every question. Once a chat fills this share, its start is left out, down to {fall} points below, and what it held is listed for the model. It stays out until the chat fills the share again, so a model on this computer reads only what's new. From {least} to {most}.	Zijn ruimte is wat het model opneemt, min zijn langste antwoord en wat MailCraft met elke vraag meestuurt. Zodra een chat dit deel vult, wordt het begin weggelaten, tot {fall} punten eronder, en wat erin stond wordt voor het model opgesomd. Het blijft weggelaten tot de chat het deel weer vult, zodat een model op deze computer alleen leest wat nieuw is. Van {least} tot {most}.
+	Its server takes in {n} tokens at once, as it was started: MailCraft sends no more.	Zijn server neemt {n} tokens in één keer op, zoals hij is gestart: MailCraft stuurt niet meer.
+	The model takes in up to {most} tokens; its own setting is {set}.	Het model neemt tot {most} tokens op; zijn eigen instelling is {set}.
+	The model takes in up to {most} tokens.	Het model neemt tot {most} tokens op.
+	Its server couldn't say what the model takes in: {error}	Zijn server kon niet zeggen wat het model opneemt: {error}
+	More than its server takes in: MailCraft uses {n}.	Meer dan zijn server opneemt: MailCraft gebruikt {n}.
+	The model's own setting is {set} tokens.	De eigen instelling van het model is {set} tokens.
+	As its server says	Zoals zijn server zegt

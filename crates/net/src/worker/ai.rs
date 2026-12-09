@@ -3,7 +3,7 @@
 
 use super::routing::spawn;
 use super::*;
-use mailcraft_model::{AiDone, AiWork};
+use mailcraft_model::{AiDone, AiEndpoint, AiWork};
 
 mod browser;
 #[cfg(target_os = "macos")]
@@ -133,6 +133,27 @@ impl Pool {
                 }
             }
             AiWork::Meaning { id, account, endpoint, key, model } => self.meaning(id, account, endpoint, key, model),
+            AiWork::Limits { profile, endpoint, key } => {
+                let failed = |profile: String, endpoint: AiEndpoint, error: String| Event::Ai {
+                    done: AiDone::Limits { profile, endpoint, limits: None, error: Some(error) },
+                };
+                let (sink, creds) = (self.sink.clone(), self.creds.clone());
+                let (p, e) = (profile.clone(), endpoint.clone());
+                let spawned = spawn("mail-ai", move || {
+                    let kept = key.as_deref().map(|name| creds.get_key(name));
+                    let done = match kept {
+                        Some(None) => failed(profile, endpoint, "no key is kept for this model".into()),
+                        k => match crate::ai::limits(&endpoint, k.flatten().as_deref()) {
+                            Ok(limits) => Event::Ai { done: AiDone::Limits { profile, endpoint, limits: Some(limits), error: None } },
+                            Err(error) => failed(profile, endpoint, error.to_string()),
+                        },
+                    };
+                    sink.emit(done);
+                });
+                if let Err(error) = spawned {
+                    self.sink.emit(failed(p, e, error.to_string()));
+                }
+            }
             AiWork::SaveKey { name, key } => {
                 let error = match key {
                     Some(k) if !k.0.trim().is_empty() => self.creds.set_key(&name, k.0.trim()).err(),

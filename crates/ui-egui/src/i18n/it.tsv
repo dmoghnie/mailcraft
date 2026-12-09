@@ -3245,3 +3245,10 @@ count	occurrences	ripetizioni
 	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} ha accettato la connessione ma non ha inviato nulla. Potrebbe essere inattivo o rifiutare questo computer: un firewall, o un blocco dopo accessi non riusciti o dopo quella che sembrava una scansione delle porte. Chiedi all’amministratore del server.
 	Compact a chat at, in percent of its room	Compatta una chat al, in percentuale del suo spazio
 	Its room is what the model takes in, less its longest answer and what MailCraft sends with every question. Once a chat fills this share, its start is left out, down to {fall} points below, and what it held is listed for the model. It stays out until the chat fills the share again, so a model on this computer reads only what's new. From {least} to {most}.	Il suo spazio è ciò che il modello accoglie, meno la sua risposta più lunga e ciò che MailCraft invia con ogni domanda. Quando una chat riempie questa quota, il suo inizio viene escluso, fino a {fall} punti sotto, e ciò che conteneva viene elencato per il modello. Resta escluso finché la chat non riempie di nuovo la quota, così un modello su questo computer legge solo ciò che è nuovo. Da {least} a {most}.
+	Its server takes in {n} tokens at once, as it was started: MailCraft sends no more.	Il suo server accoglie {n} token in una volta, come è stato avviato: MailCraft non ne invia di più.
+	The model takes in up to {most} tokens; its own setting is {set}.	Il modello accoglie fino a {most} token; la sua impostazione è {set}.
+	The model takes in up to {most} tokens.	Il modello accoglie fino a {most} token.
+	Its server couldn't say what the model takes in: {error}	Il suo server non ha potuto dire quanto accoglie il modello: {error}
+	More than its server takes in: MailCraft uses {n}.	Più di quanto accoglie il suo server: MailCraft usa {n}.
+	The model's own setting is {set} tokens.	L'impostazione del modello è {set} token.
+	As its server says	Come dice il suo server

@@ -3246,3 +3246,10 @@ count	occurrences	repeticiones
 	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} aceptó la conexión, pero no envió nada. Puede que esté caído o que rechace este equipo: un cortafuegos, o un bloqueo tras inicios de sesión fallidos o tras algo que pareció un escaneo de puertos. Pregunte al administrador del servidor.
 	Compact a chat at, in percent of its room	Compactar un chat al, en porcentaje de su espacio
 	Its room is what the model takes in, less its longest answer and what MailCraft sends with every question. Once a chat fills this share, its start is left out, down to {fall} points below, and what it held is listed for the model. It stays out until the chat fills the share again, so a model on this computer reads only what's new. From {least} to {most}.	Su espacio es lo que admite el modelo, menos su respuesta más larga y lo que MailCraft envía con cada pregunta. Cuando un chat llena esta proporción, se omite su inicio, hasta {fall} puntos por debajo, y lo que contenía se enumera para el modelo. Sigue omitido hasta que el chat vuelva a llenar la proporción, así un modelo en este equipo solo lee lo nuevo. De {least} a {most}.
+	Its server takes in {n} tokens at once, as it was started: MailCraft sends no more.	Su servidor admite {n} tokens de una vez, tal como se inició: MailCraft no envía más.
+	The model takes in up to {most} tokens; its own setting is {set}.	El modelo admite hasta {most} tokens; su propio ajuste es {set}.
+	The model takes in up to {most} tokens.	El modelo admite hasta {most} tokens.
+	Its server couldn't say what the model takes in: {error}	Su servidor no pudo decir cuánto admite el modelo: {error}
+	More than its server takes in: MailCraft uses {n}.	Más de lo que admite su servidor: MailCraft usa {n}.
+	The model's own setting is {set} tokens.	El ajuste propio del modelo es {set} tokens.
+	As its server says	Lo que diga su servidor

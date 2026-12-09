@@ -1,7 +1,7 @@
 //! What a web server sends: an HTTP answer read whole and read as it streams (lengths, chunks, to
 //! the end of the connection), an event stream (JMAP push), a download's `Content-Range`; what
 //! the updater reads from GitHub: the release list, a `SHA256SUMS.txt`, the quota header and
-//! release tags; and a language model's reply, in OpenAI's and Anthropic's formats, whole and
+//! release tags; what a model's server says it takes in; and a language model's reply, in OpenAI's and Anthropic's formats, whole and
 //! streamed as events (its text handed on as it comes, its tool calls built from their pieces),
 //! whose errors never show the key.
 #![no_main]
@@ -60,6 +60,13 @@ fuzz_target!(|data: &[u8]| {
         for api in [AiApi::OpenAi, AiApi::Anthropic] {
             if let Err(e) = ai::read_reply(api, &resp, Some(KEY)) {
                 assert!(!e.to_string().contains(KEY), "an error showed the key: {e}");
+            }
+        }
+        // Read as what a server says a model takes in: no number past the most.
+        for api in [AiApi::OpenAi, AiApi::Ollama] {
+            if let Ok(l) = ai::read_limits(api, &resp.body) {
+                let most = u32::try_from(ai::LIMIT_MOST).unwrap_or(u32::MAX);
+                assert!([l.trained, l.server].iter().flatten().all(|n| (1..=most).contains(n)), "{l:?}");
             }
         }
         // Read as embeddings, for as many texts as the step says: one vector a text, of one
