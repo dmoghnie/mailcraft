@@ -27,6 +27,8 @@ struct Fake {
     found: Mutex<Option<Nearby>>,
     /// A search waits for word before it answers.
     gate: Mutex<Option<mpsc::Receiver<()>>>,
+    /// An addition says it has begun, then waits for word before it keeps anything.
+    add_gate: Mutex<Option<(mpsc::Sender<()>, mpsc::Receiver<()>)>>,
 }
 
 impl Fake {
@@ -72,6 +74,10 @@ impl MeaningVectors for Fake {
 
     /// A vector no model could have made refuses the whole addition, as the agents' store does.
     fn add(&self, account: &str, model: &str, vectors: Vec<(u64, Vec<i8>)>) -> Result<(), VectorsError> {
+        if let Some((began, go_on)) = self.add_gate.lock().unwrap().take() {
+            began.send(()).unwrap();
+            go_on.recv().unwrap();
+        }
         self.called(&format!("add {account} {}", vectors.len()))?;
         if !vectors.iter().all(|(_, v)| could_be_quantized(v)) {
             return Err(VectorsError::Store("A vector is a unit vector's quantized parts".into()));
@@ -261,6 +267,35 @@ fn a_removed_accounts_vectors_go() {
     p.submit(Job::Remove { account: "a1".into() });
     eventually("the vectors let go", || fake.calls().contains(&"removed a1".to_string()));
     assert!(fake.ids("a1").is_empty());
+}
+
+/// An account removed while its pass is adding what it made: the pass is stopped, and the
+/// vectors are let go only after its last addition, which would otherwise bring them back.
+#[test]
+fn an_account_removed_during_its_pass_keeps_no_vectors() {
+    let store = Store::memory();
+    mailbox(&store, &[("INBOX", &[1, 2])]);
+    let server = ModelServer::start();
+    let mut p = Pool::new(store, Arc::new(MemoryCredentials::default()));
+    let fake = Fake::holding("a1", MODEL, &[]);
+    let (began, adding) = mpsc::channel();
+    let (go_on, gate) = mpsc::channel();
+    *fake.add_gate.lock().unwrap() = Some((began, gate));
+    p.set_meanings(fake.clone());
+    p.submit(pass(1, &server));
+    adding.recv_timeout(std::time::Duration::from_secs(30)).unwrap();
+    p.submit(Job::Remove { account: "a1".into() });
+    // The forgetting, were it sent now, would run before the addition the pass is making.
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    go_on.send(()).unwrap();
+    let seen = events_until(&p, "the pass ended", |s| pass_ended(s, 1).is_some());
+    assert!(pass_ended(&seen, 1).is_some());
+    eventually("the vectors let go", || fake.calls().contains(&"removed a1".to_string()));
+    let calls = fake.calls();
+    let added = calls.iter().rposition(|c| c.starts_with("add a1"));
+    let removed = calls.iter().rposition(|c| c == "removed a1");
+    assert!(added < removed, "{calls:?}");
+    assert!(fake.ids("a1").is_empty(), "{calls:?}");
 }
 
 /// The files list their identities a page at a time, smallest first, and keep their rule of

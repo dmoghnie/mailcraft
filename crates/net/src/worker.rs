@@ -209,6 +209,9 @@ pub struct Pool {
     /// The accounts whose vectors kept in files were taken into `meanings` this run, so not
     /// read again for every pass (`ai/meaning/import.rs`).
     meaning_files: Arc<ai::FilesTaken>,
+    /// Search by meaning's passes going now: an account removed stops its own, which then let
+    /// its vectors go (`ai/meaning.rs`).
+    meaning_passes: Arc<ai::MeaningPasses>,
 }
 
 use changes::{DraftOrder, keep_draft};
@@ -252,6 +255,7 @@ impl Pool {
         Pool {
             meanings: Arc::new(FileMeanings::new(store.clone())),
             meaning_files: Arc::default(),
+            meaning_passes: Arc::default(),
             store,
             creds,
             sink: Sink { tx, wake: Arc::new(Mutex::new(None)) },

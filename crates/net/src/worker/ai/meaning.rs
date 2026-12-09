@@ -6,8 +6,8 @@
 //! turn waits. Where the vectors are kept elsewhere than in files, a message's vector the files
 //! still hold is taken from them rather than made again (`import.rs`).
 
-use std::collections::HashSet;
-use std::sync::Arc;
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, Mutex};
 
 use mailcraft_model::search::meaning::prefixes;
 use mailcraft_model::{AiDone, AiEndpoint, Event, FolderRole, MessageKey};
@@ -53,6 +53,44 @@ struct Todo {
 /// How far a pass got: messages with a vector, of how many, and the bytes sent since last said.
 type Said<'a> = dyn FnMut(u64, u64, u64) + 'a;
 
+/// The passes going now, by id: the account each is over, what stops it, and whether the
+/// account was removed meanwhile.
+#[derive(Default)]
+pub(in crate::worker) struct Passes(Mutex<HashMap<u64, Passing>>);
+
+struct Passing {
+    account: String,
+    stop: crate::ai::Stop,
+    removed: bool,
+}
+
+impl Passes {
+    fn begin(&self, id: u64, account: &str, stop: &crate::ai::Stop) {
+        lock(&self.0).insert(id, Passing { account: account.to_string(), stop: stop.clone(), removed: false });
+    }
+
+    /// `account` removed: its passes stopped, and marked to let its vectors go as the last
+    /// ends. Whether one was going.
+    fn removed(&self, account: &str) -> bool {
+        let mut passes = lock(&self.0);
+        let mut going = false;
+        for p in passes.values_mut().filter(|p| p.account == account) {
+            p.stop.stop();
+            p.removed = true;
+            going = true;
+        }
+        going
+    }
+
+    /// Pass `id` ended: whether its account's vectors go now (it was removed, and no other pass
+    /// over it goes on, which lets them go as it ends).
+    fn ended(&self, id: u64) -> bool {
+        let mut passes = lock(&self.0);
+        let Some(ended) = passes.remove(&id) else { return false };
+        ended.removed && !passes.values().any(|p| p.account == ended.account)
+    }
+}
+
 impl Pool {
     /// Where search by meaning's vectors are kept from now on, instead of the files beside the
     /// word index ([`FileMeanings`]): for passes started after.
@@ -64,7 +102,13 @@ impl Pool {
 
     /// `account` removed: its vectors go, on a thread of their own (where they're kept may take
     /// a while to answer, and this is the window's).
+    /// Guard: a pass going over it is stopped, and lets them go itself as it ends. Otherwise
+    /// what the pass is adding (a turn's vectors, a batch taken from the files) would follow
+    /// the forgetting to where they're kept, and bring them back for the rest of the run.
     pub(in crate::worker) fn forget_meanings(&self, account: &str) {
+        if self.meaning_passes.removed(account) {
+            return;
+        }
         let (meanings, gone) = (self.meanings.clone(), account.to_string());
         if let Err(e) = spawn("mail-meaning", move || meanings.account_removed(&gone)) {
             log::warn!("search by meaning: a removed account's vectors couldn't be let go: {e}");
@@ -74,8 +118,9 @@ impl Pool {
     pub(super) fn meaning(&self, id: u64, account: String, endpoint: AiEndpoint, key: Option<String>, model: String) {
         let stop = crate::ai::Stop::default();
         lock(&self.stops).insert(id, stop.clone());
+        self.meaning_passes.begin(id, &account, &stop);
         let (sink, creds, stops, store) = (self.sink.clone(), self.creds.clone(), self.stops.clone(), self.store.clone());
-        let (meanings, files) = (self.meanings.clone(), self.meaning_files.clone());
+        let (meanings, files, passes) = (self.meanings.clone(), self.meaning_files.clone(), self.meaning_passes.clone());
         let at_end = account.clone();
         let spawned = spawn("mail-meaning", move || {
             let (mut embedded, mut total) = (0, 0);
@@ -95,11 +140,16 @@ impl Pool {
                 }
             };
             lock(&stops).remove(&id);
+            // Removed meanwhile: its vectors go now, after the pass's last addition.
+            if passes.ended(id) {
+                meanings.account_removed(&account);
+            }
             let done = AiDone::Meaning { id, account, embedded, total, sent: 0, finished: true, error: result.err() };
             sink.emit(Event::Ai { done });
         });
         if let Err(e) = spawned {
             lock(&self.stops).remove(&id);
+            self.meaning_passes.ended(id);
             let done = AiDone::Meaning { id, account: at_end, embedded: 0, total: 0, sent: 0, finished: true, error: Some(e.to_string()) };
             self.sink.emit(Event::Ai { done });
         }
