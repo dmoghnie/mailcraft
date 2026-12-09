@@ -151,7 +151,8 @@ fn write(root: &Path) -> Result<(), String> {
 fn check(root: &Path) -> Result<(), String> {
     let data = read(root)?;
     let have = std::fs::read_to_string(root.join(KOTLIN)).unwrap_or_default();
-    if have == kotlin(&data) {
+    // A Windows checkout has the file with CR LF (`text=auto`, `core.autocrlf`): the same code.
+    if have.replace("\r\n", "\n") == kotlin(&data) {
         println!("symbols: {KOTLIN} is up to date ({} icons)", data.icons.len());
         Ok(())
     } else {
@@ -170,5 +171,25 @@ mod tests {
         assert!(checked("x", "M480-240 160-160Z").is_ok());
         assert!(checked("x", "M0 0\"); evil()").is_err());
         assert!(checked("x", "").is_err());
+    }
+
+    /// The code as a Windows checkout has it, its lines ending in CR LF, is what the data makes;
+    /// other code isn't.
+    #[test]
+    fn a_windows_checkouts_line_endings_are_the_same_code() {
+        let root = std::env::temp_dir().join(format!("symbols-crlf-{}", std::process::id()));
+        let here = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        for file in [DATA, KOTLIN] {
+            if let Some(parent) = root.join(file).parent() {
+                std::fs::create_dir_all(parent).unwrap();
+            }
+        }
+        std::fs::copy(here.join(DATA), root.join(DATA)).unwrap();
+        let made = kotlin(&read(&root).unwrap());
+        std::fs::write(root.join(KOTLIN), made.replace('\n', "\r\n")).unwrap();
+        assert!(check(&root).is_ok());
+        std::fs::write(root.join(KOTLIN), format!("{made}// changed\n")).unwrap();
+        assert!(check(&root).is_err());
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }
