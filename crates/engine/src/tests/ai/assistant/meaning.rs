@@ -171,20 +171,9 @@ fn only_accounts_whose_mail_may_go_are_searched_and_a_folder_limits_it() {
     assert!(nearest_asked(&mut s).is_empty());
 }
 
-/// A search whose likest messages came, but whose search changed meanwhile (a message came to
-/// its folder), would wait a third time: it fails then, and says so, rather than wait in a loop.
-#[test]
-fn a_search_waits_at_most_twice() {
-    let mut s = ready("assistant-meaning-third");
-    embedding(&mut s, "nomic-embed-text");
-    embed_the_sample(&mut s, "nomic-embed-text");
-    s.take_jobs();
-    let c = send(&mut s, None, "The farm?");
-    let (q, _) = question(&mut s);
-    calls(&mut s, q, "", &[("find_messages", json!({"query": "farm outage", "folder": "INBOX"}))]);
-    let (id, _) = embeds(&mut s).remove(0);
-    embedded(&mut s, id, "farm outage");
-    let near = nearest_asked(&mut s).remove(0);
+/// A message came to the Inbox while a search limited to it was searched by meaning: the answer
+/// came for its messages as they were, `mail` (the search's or a script's).
+fn inbox_changed_meanwhile(s: &mut Session, near: &super::super::meaning::NearestAsked) {
     let store = s.store.clone().unwrap();
     let mut inbox = store.load_folder("sample", "INBOX").unwrap();
     let mut m = mailcraft_model::Summary::clone(&inbox.messages[0]);
@@ -192,10 +181,53 @@ fn a_search_waits_at_most_twice() {
     inbox.messages.push(m.into());
     store.save_folder("sample", "INBOX", &inbox).unwrap();
     s.apply(Event::FolderChanged { account: "sample".into(), folder: "INBOX".into() });
-    let done = found_for(&s, &near);
+    let done = found_for(s, near);
     s.apply(Event::Ai { done });
+}
+
+/// A search whose likest messages came, but whose search changed meanwhile (a message came to
+/// its folder), would wait a third time: it finds by its words alone then, and says why, rather
+/// than wait in a loop or fail.
+#[test]
+fn a_search_waits_at_most_twice_then_finds_by_its_words() {
+    let mut s = ready("assistant-meaning-third");
+    embedding(&mut s, "nomic-embed-text");
+    embed_the_sample(&mut s, "nomic-embed-text");
+    s.take_jobs();
+    let c = send(&mut s, None, "The storyboard?");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("find_messages", json!({"query": "storyboard review", "folder": "INBOX"}))]);
+    let (id, _) = embeds(&mut s).remove(0);
+    embedded(&mut s, id, "storyboard review");
+    let near = nearest_asked(&mut s).remove(0);
+    inbox_changed_meanwhile(&mut s, &near);
     let (_, sent) = question(&mut s);
     let found = &sent.turns.last().unwrap().results[0];
-    assert!(found.content.contains("couldn't be used"), "{}", found.content);
-    assert_eq!(chat(&mut s, &c)["chat"]["runs"][0]["state"], "failed");
+    assert!(found.content.contains("Storyboard review on Thursday"), "{}", found.content);
+    assert!(found.content.contains("Search by meaning failed (its answer came, but couldn't be used)"), "{}", found.content);
+    assert_ne!(chat(&mut s, &c)["chat"]["runs"][0]["state"], "failed");
+    assert!(nearest_asked(&mut s).is_empty(), "not asked a third time");
+}
+
+/// A script's search does the same.
+#[test]
+fn a_scripts_search_waits_at_most_twice_then_finds_by_its_words() {
+    let mut s = ready("assistant-meaning-third-script");
+    scripts_on(&mut s);
+    embedding(&mut s, "nomic-embed-text");
+    embed_the_sample(&mut s, "nomic-embed-text");
+    s.take_jobs();
+    let c = send(&mut s, None, "The storyboard?");
+    let (q, _) = question(&mut s);
+    let source = r#"let f = find_messages(#{query: "storyboard review", folder: "INBOX"}); f.messages.map(|m| m.subject)"#;
+    calls(&mut s, q, "", &[("run_script", json!({"script": source}))]);
+    let (id, _) = embeds(&mut s).remove(0);
+    embedded(&mut s, id, "storyboard review");
+    let near = nearest_asked(&mut s).remove(0);
+    inbox_changed_meanwhile(&mut s, &near);
+    let (_, sent) = question(&mut s);
+    let r = &results(&sent)[0];
+    assert!(r.content.contains("Storyboard review on Thursday"), "{}", r.content);
+    assert_ne!(chat(&mut s, &c)["chat"]["runs"][0]["state"], "failed", "{}", r.content);
+    assert!(nearest_asked(&mut s).is_empty(), "not asked a third time");
 }

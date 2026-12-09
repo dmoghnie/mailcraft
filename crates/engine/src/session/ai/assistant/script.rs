@@ -488,7 +488,11 @@ impl Session {
                             self.put_chat(chat);
                             return;
                         }
-                        Err(_) => Answer::Failed(super::meaning_unused(waited).into()),
+                        // Waited its most, or would wait for the same again: by its words alone.
+                        Err(_) => match self.by_words_alone(|s| s.script_call(&mut chat, &profile, &mut script, &waits)) {
+                            Ok(answer) => answer,
+                            Err(_) => Answer::Failed(super::MEANING_UNUSED.into()),
+                        },
                     },
                 };
                 if let Answer::Failed(why) = &answer

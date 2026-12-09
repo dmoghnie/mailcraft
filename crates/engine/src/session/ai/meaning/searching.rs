@@ -85,12 +85,29 @@ impl MeaningSearch {
     }
 }
 
+/// Why a search made by its words alone ([`Session::by_words_alone`]) has nothing by meaning.
+const WORDS_ALONE: &str = "its answer came, but couldn't be used";
+
 impl Session {
+    /// `run` with search by meaning saying at once that it can't be used, so a search finds by
+    /// its words alone and says why: what a search that waited its most for search by meaning
+    /// does rather than wait again, which could go on in a loop (its folder's messages changed
+    /// as they were searched, an answer let go before it was used).
+    pub(crate) fn by_words_alone<T>(&mut self, run: impl FnOnce(&mut Session) -> T) -> T {
+        let before = std::mem::replace(&mut self.ai.meaning.words_only, true);
+        let out = run(self);
+        self.ai.meaning.words_only = before;
+        out
+    }
+
     /// `query` as search by meaning has it, to search the mail of `accounts`, for a chat that
     /// holds mail of `holds`: its vector, asked for when it isn't kept. Off where no account
     /// searched may go to the model chosen for it, or where the mail held may not (the
     /// question may quote it).
     pub(crate) fn meaning_query(&mut self, query: &str, accounts: &[String], holds: &[String]) -> QueryVector {
+        if self.ai.meaning.words_only {
+            return QueryVector::Failed(WORDS_ALONE.into());
+        }
         let query: String = query.trim().chars().take(QUERY_CHARS).collect();
         let Some(p) = self.meaning_profile(accounts) else { return QueryVector::Off };
         if query.is_empty() || !self.prefs.ai.allows_all(&p, holds) {
@@ -153,6 +170,9 @@ impl Session {
     /// (no other is named to the network layer), at most [`NEAREST_MOST`] an account. Asked
     /// for where they aren't kept.
     pub(crate) fn meaning_nearest(&mut self, vector: &[i8], folders: &[(String, String)]) -> NearestFound {
+        if self.ai.meaning.words_only {
+            return NearestFound::Failed(WORDS_ALONE.into());
+        }
         let mut accounts: Vec<String> = Vec::new();
         for (a, _) in folders {
             if !accounts.contains(a) {

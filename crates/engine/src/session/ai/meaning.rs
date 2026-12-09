@@ -68,6 +68,8 @@ pub(crate) struct MeaningState {
     checked: i64,
     pub(super) search: MeaningSearch,
     pub(super) hits: MeaningHits,
+    /// Searches find by their words alone meanwhile ([`Session::by_words_alone`]).
+    words_only: bool,
 }
 
 /// What names a profile's model in the vectors it made: its kind of server, its address and the

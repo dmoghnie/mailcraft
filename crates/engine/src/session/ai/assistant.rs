@@ -67,18 +67,13 @@ const SAID_MOST: usize = 64 << 10;
 /// answer writes it whole): a few hundred long messages read.
 const CHAT_SIZE_MOST: usize = 8 << 20;
 /// The most times a search waits for search by meaning: for its question's vector, then for the
-/// messages likest it (the network layer searches the vectors). Past it the search fails rather
-/// than wait again, so it can never wait in a loop (an answer let go before it was used).
+/// messages likest it (the network layer searches the vectors). Past it the search finds by its
+/// words alone ([`Session::by_words_alone`]) rather than wait again, so it can never wait in a
+/// loop (its folder's messages changed as they were searched, an answer let go before it was
+/// used).
 const MEANING_WAITS_MOST: u8 = 2;
-
-/// Why a search that waited `waited` times for search by meaning, and would wait again, failed.
-fn meaning_unused(waited: u8) -> &'static str {
-    if waited < MEANING_WAITS_MOST {
-        "its question's vector came, but couldn't be used"
-    } else {
-        "the messages likest its question came, but couldn't be used: search again"
-    }
-}
+/// Why a call that would wait for search by meaning even by its words alone failed: none does.
+const MEANING_UNUSED: &str = "search by meaning's answer came, but couldn't be used: search again";
 
 /// The action that launched an automation chat.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

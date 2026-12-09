@@ -576,7 +576,11 @@ impl Session {
                         self.ai.assistant.meaning_waits.entry(next).or_default().push((chat_id.clone(), call.id.clone(), waited.saturating_add(1)));
                         Outcome::Meaning { what, id: next }
                     }
-                    Outcome::Meaning { what, .. } => Outcome::failed(&what, meaning_unused(waited).into()),
+                    // Waited its most, or would wait for the same again: by its words alone.
+                    Outcome::Meaning { .. } => match self.by_words_alone(|s| s.tool_call(&mut chat, &p, &call)) {
+                        Outcome::Meaning { what, .. } => Outcome::failed(&what, MEANING_UNUSED.into()),
+                        o => o,
+                    },
                     o => o,
                 },
             };
