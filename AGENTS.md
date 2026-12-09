@@ -254,7 +254,8 @@ No measurement logs or step-by-step history in the docs: that belongs in commit 
   fix doesn't add or change CI; what the shared workflows can't do goes to a craft-common-actions
   issue (or a small PR there, safe for every app and no slower). `deny.yml`, `fuzz.yml` and
   `release.yml` still run their own jobs: nothing is added to them (but the owner's choice that
-  `release.yml` check out craft-i18n beside craft-fonts), and each moves only as a task of its
+  `release.yml` check out craft-i18n beside craft-fonts, and build the agents' store backup
+  client for the macOS package), and each moves only as a task of its
   own, once a shared workflow runs it.
   Their jobs are hardened as the shared ones are: Harden-Runner (audit) first, checkouts that
   keep no credentials, and StepSecurity's copies of third-party actions unless theirs is older
