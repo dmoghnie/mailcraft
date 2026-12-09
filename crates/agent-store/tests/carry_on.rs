@@ -4,6 +4,9 @@
 //! (fork issue 79). Synthetic data only.
 #![cfg(any(target_os = "linux", target_os = "macos"))]
 
+#[path = "carry_on/afresh.rs"]
+mod afresh;
+
 use mailcraft_agent_store::backup::current::{self, Keeper, Opened};
 use mailcraft_agent_store::{Refusal, external, mailbox, open, refusal};
 use std::error::Error;
