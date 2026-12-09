@@ -45,8 +45,6 @@ pub(crate) use accounts::data_file_path;
 pub(crate) use accounts::dav_address;
 pub use accounts::{AccountCheck, Changes, ImportState, Imports, ProviderServers, TrustedCertificate};
 pub use accounts::{AgeUnit, ArchiveRule, AutoArchive, Compacting, Compaction, FolderArchive, IDLE_AFTER_S, ReplyTime};
-#[cfg(test)]
-pub(crate) use ai::QueryVector;
 pub use ai::STYLE_MOST;
 #[doc(hidden)]
 pub use ai::run_script_against;
@@ -61,6 +59,8 @@ pub use ai::{
     SpamCheckState, SpamFound, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file, ai_server,
     ai_url_is_local, assistant_message_link, browser_internals, facts_from, money_of_text, money_said,
 };
+#[cfg(test)]
+pub(crate) use ai::{NearestFound, QueryVector};
 pub(crate) use ai::{
     about_commands, ai_commands, assistant_commands, digest_commands, drafting_commands, mcp_server_commands, needs_me_commands, rewriting_commands,
     rule_words_commands, spam_check_commands, style_commands, triage_commands,

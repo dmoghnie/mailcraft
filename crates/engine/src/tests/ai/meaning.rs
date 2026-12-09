@@ -4,7 +4,10 @@
 //! recorded and counted against the model's budget.
 
 use super::*;
+use mailcraft_model::NearestIn;
 use mailcraft_store::search::Meanings;
+
+mod hits;
 
 /// A local embedding model, named `model`, chosen for search by meaning: its profile's id.
 pub(super) fn embedding(s: &mut Session, model: &str) -> String {
@@ -42,8 +45,65 @@ pub(super) fn embed_the_sample(s: &mut Session, model: &str) {
     m.add(&store, "sample", &model_name(model), items).unwrap();
 }
 
+/// A search for the likest messages, as asked of the network layer.
+#[derive(Debug)]
+pub(super) struct NearestAsked {
+    pub id: u64,
+    pub model: String,
+    pub vector: Vec<i8>,
+    pub most: u32,
+    pub least: i32,
+    pub accounts: Vec<NearestIn>,
+}
+
+/// The searches for the likest messages asked for, taken; the other jobs left.
+pub(super) fn nearest_asked(s: &mut Session) -> Vec<NearestAsked> {
+    let mut asked = Vec::new();
+    for j in s.take_jobs() {
+        match j {
+            Job::Ai { work: AiWork::MeaningNearest { id, model, vector, most, least, accounts } } => {
+                asked.push(NearestAsked { id, model, vector, most, least, accounts })
+            }
+            j => s.jobs.push(j),
+        }
+    }
+    asked
+}
+
+/// What the network layer answers `a` with, from the vectors a pass kept (as its `FileMeanings`
+/// searches them): those of another model have none.
+pub(super) fn found_for(s: &Session, a: &NearestAsked) -> AiDone {
+    let store = s.store.clone().unwrap();
+    let (mut hits, mut counts) = (Vec::new(), Vec::new());
+    for within in &a.accounts {
+        let m = Meanings::open(&store, &within.account).unwrap();
+        let among: Option<std::collections::HashSet<u64>> = within.among.as_ref().map(|ids| ids.iter().copied().collect());
+        let (count, found) = if m.model() == a.model {
+            (m.len() as u64, m.nearest_among(&a.vector, a.most as usize, a.least, among.as_ref()))
+        } else {
+            (0, Vec::new())
+        };
+        counts.push((within.account.clone(), count));
+        if a.most > 0 {
+            hits.push((within.account.clone(), found));
+        }
+    }
+    AiDone::MeaningNearest { id: a.id, hits, counts, error: None }
+}
+
+/// The searches for the likest messages asked for answered, as the network layer would: how
+/// many there were.
+pub(super) fn answer_nearest(s: &mut Session) -> usize {
+    let asked = nearest_asked(s);
+    for a in &asked {
+        let done = found_for(s, a);
+        s.apply(Event::Ai { done });
+    }
+    asked.len()
+}
+
 /// The passes asked for: each one's id, account, model and key's name.
-fn passes(s: &mut Session) -> Vec<(u64, String, String, Option<String>)> {
+pub(super) fn passes(s: &mut Session) -> Vec<(u64, String, String, Option<String>)> {
     s.take_jobs()
         .into_iter()
         .filter_map(|j| match j {
@@ -65,12 +125,12 @@ fn stops(s: &mut Session) -> Vec<u64> {
 }
 
 /// A second on, and the passes looked at.
-fn tick(s: &mut Session) {
+pub(super) fn tick(s: &mut Session) {
     s.clock.now += 1;
     s.tick();
 }
 
-fn report(s: &mut Session, id: u64, embedded: u64, sent: u64, finished: bool, error: Option<&str>) {
+pub(super) fn report(s: &mut Session, id: u64, embedded: u64, sent: u64, finished: bool, error: Option<&str>) {
     let done = AiDone::Meaning { id, account: "sample".into(), embedded, total: 40, sent, finished, error: error.map(str::to_string) };
     s.apply(Event::Ai { done });
 }

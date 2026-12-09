@@ -414,7 +414,7 @@ impl Session {
                 Ok(p) => self.tool_call(chat, p, call),
             };
             if let Outcome::Meaning { id, .. } = &outcome {
-                self.ai.assistant.meaning_waits.entry(*id).or_default().push((chat.id.clone(), call.id.clone()));
+                self.ai.assistant.meaning_waits.entry(*id).or_default().push((chat.id.clone(), call.id.clone(), 1));
             }
             let mut run = run_of(call, outcome);
             if run.state == RunState::Proposed && call.name == script::KEEP_SCRIPT && call.input["replace"] == true {
@@ -553,11 +553,12 @@ impl Session {
         }
     }
 
-    /// The vector search by meaning's question `id` asked for came, or couldn't: the searches
-    /// waiting for it are made again (it's kept now, or why it isn't), and the scripts.
+    /// What search by meaning's `id` asked for came (a question's vector, or the messages likest
+    /// it), or couldn't: the searches waiting for it are made again (it's kept now, or why it
+    /// isn't), and the scripts.
     pub(crate) fn assistant_meaning_came(&mut self, id: u64) {
         self.script_meaning(id);
-        for (chat_id, call_id) in self.ai.assistant.meaning_waits.remove(&id).unwrap_or_default() {
+        for (chat_id, call_id, waited) in self.ai.assistant.meaning_waits.remove(&id).unwrap_or_default() {
             let Ok(mut chat) = self.take_chat(&chat_id) else { continue };
             // Stopped meanwhile: let go.
             let Some(call) = chat.open_calls().into_iter().find(|c| c.id == call_id && chat.run(&c.id).is_some_and(|r| r.state == RunState::Waiting))
@@ -568,7 +569,14 @@ impl Session {
             let outcome = match self.assistant_profile(&chat) {
                 Err(e) => Outcome::failed(&call.name, said(&e)),
                 Ok(p) => match self.tool_call(&mut chat, &p, &call) {
-                    Outcome::Meaning { what, .. } => Outcome::failed(&what, "its question's vector came, but couldn't be used".into()),
+                    // Its question's vector came, and it waits for the messages likest it: a
+                    // second wait, for something else. Never a third, nor for the same again:
+                    // a search mustn't wait in a loop.
+                    Outcome::Meaning { what, id: next } if waited < MEANING_WAITS_MOST && next != id => {
+                        self.ai.assistant.meaning_waits.entry(next).or_default().push((chat_id.clone(), call.id.clone(), waited.saturating_add(1)));
+                        Outcome::Meaning { what, id: next }
+                    }
+                    Outcome::Meaning { what, .. } => Outcome::failed(&what, meaning_unused(waited).into()),
                     o => o,
                 },
             };

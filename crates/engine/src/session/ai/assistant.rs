@@ -66,6 +66,19 @@ const SAID_MOST: usize = 64 << 10;
 /// The most a chat holds, in bytes of its turns, before it takes no more (each step of an
 /// answer writes it whole): a few hundred long messages read.
 const CHAT_SIZE_MOST: usize = 8 << 20;
+/// The most times a search waits for search by meaning: for its question's vector, then for the
+/// messages likest it (the network layer searches the vectors). Past it the search fails rather
+/// than wait again, so it can never wait in a loop (an answer let go before it was used).
+const MEANING_WAITS_MOST: u8 = 2;
+
+/// Why a search that waited `waited` times for search by meaning, and would wait again, failed.
+fn meaning_unused(waited: u8) -> &'static str {
+    if waited < MEANING_WAITS_MOST {
+        "its question's vector came, but couldn't be used"
+    } else {
+        "the messages likest its question came, but couldn't be used: search again"
+    }
+}
 
 /// The action that launched an automation chat.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -417,9 +430,10 @@ pub struct Assistant {
     script_http_lines: HashMap<u64, u64>,
     /// The calls to MCP servers the person approved, by call: the chat and run of each.
     mcp_approved: HashMap<u64, (String, String)>,
-    /// The searches waiting for their question's vector, by search by meaning's question: the
-    /// chat and call of each.
-    meaning_waits: HashMap<u64, Vec<(String, String)>>,
+    /// The searches waiting for search by meaning (their question's vector, or the messages
+    /// likest it), by what they wait for: the chat and call of each, and how many times it
+    /// waited so far ([`MEANING_WAITS_MOST`]).
+    meaning_waits: HashMap<u64, Vec<(String, String, u8)>>,
     /// The scripts kept, once read ([`Session::kept_load`]).
     kept: Option<Vec<script::KeptScript>>,
     /// The skills kept, once read ([`Session::skills_load`]).

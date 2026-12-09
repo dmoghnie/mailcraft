@@ -174,11 +174,13 @@ pub(super) enum Came {
     Meaning,
 }
 
-/// A script waiting: the call that waits, and for what.
+/// A script waiting: the call that waits, and for what; how many times that call waited so far
+/// (a search waits twice by meaning: [`super::MEANING_WAITS_MOST`]).
 pub(crate) struct Paused {
     script: Script,
     waits: Call,
     on: Wait,
+    waited: u8,
 }
 
 /// What a script's card says it does.
@@ -290,7 +292,7 @@ impl Session {
                 Ok(answer) => script.log.push((call, answer)),
                 Err(on) => {
                     let at = (script.chat.clone(), script.call.id.clone());
-                    self.ai.assistant.scripts.insert(at, Paused { script, waits: call, on });
+                    self.ai.assistant.scripts.insert(at, Paused { script, waits: call, on, waited: 1 });
                     return Outcome::Scripting { what };
                 }
             }
@@ -376,7 +378,7 @@ impl Session {
     /// What script `at` (its chat and call) waited for came: it goes on from there, and its chat
     /// with it once it ends.
     pub(super) fn script_resume(&mut self, at: &(String, String), came: Came) {
-        let Some(Paused { mut script, waits, .. }) = self.ai.assistant.scripts.remove(at) else { return };
+        let Some(Paused { mut script, waits, on, waited }) = self.ai.assistant.scripts.remove(at) else { return };
         let browser = (waits.name == "browser" || script.log.iter().any(|(c, _)| c.name == "browser")).then_some(script.run_id);
         let Ok(mut chat) = self.take_chat(&script.chat) else {
             self.close_script_browser(browser);
@@ -475,9 +477,19 @@ impl Session {
                     Came::Http(Ok(response)) => Answer::Gave(web::http_evidence(response)),
                     Came::Http(Err(why)) => Answer::Stopped(why),
                     Came::Store(came) => store_calls::came(&mut chat, &part, came),
-                    Came::Meaning => self
-                        .script_call(&mut chat, &profile, &mut script, &waits)
-                        .unwrap_or_else(|_| Answer::Failed("its question's vector came, but couldn't be used".into())),
+                    Came::Meaning => match self.script_call(&mut chat, &profile, &mut script, &waits) {
+                        Ok(answer) => answer,
+                        // Its question's vector came, and it waits for the messages likest
+                        // it: a second wait, for something else. Never a third, nor for the
+                        // same again: a search mustn't wait in a loop.
+                        Err(next @ Wait::Meaning(_)) if waited < super::MEANING_WAITS_MOST && next != on => {
+                            let paused = Paused { script, waits, on: next, waited: waited.saturating_add(1) };
+                            self.ai.assistant.scripts.insert(at.clone(), paused);
+                            self.put_chat(chat);
+                            return;
+                        }
+                        Err(_) => Answer::Failed(super::meaning_unused(waited).into()),
+                    },
                 };
                 if let Answer::Failed(why) = &answer
                     && let Some(r) = chat.run_mut(&part)

@@ -2,9 +2,10 @@
 //! Options › AI), so the assistant's search finds what a message is about as well as its words.
 //! Off until they choose one; only the mail of an account whose mail may go to that model. The
 //! engine says when each account's pass runs and when it stops ([`AiWork::Meaning`]) and keeps
-//! how far it got; `net` lists the mail, embeds what has no vector and keeps the vectors. What
-//! it sends counts against the model's budgets (estimated from its size), and a pass that sends
-//! anything has a line in the record of what went where.
+//! how far it got; `net` lists the mail, embeds what has no vector, keeps the vectors and
+//! searches them when asked ([`AiWork::MeaningNearest`]). What it sends counts against the
+//! model's budgets (estimated from its size), and a pass that sends anything has a line in the
+//! record of what went where.
 
 use std::collections::BTreeMap;
 
@@ -14,9 +15,11 @@ use serde::Serialize;
 use super::{AiLogEntry, AiProfile, AiTask};
 use crate::Session;
 
+mod hits;
 mod searching;
 
-pub(crate) use searching::{LEAST as MEANING_LEAST, MeaningSearch, NEAREST_MOST, QueryVector, fused};
+pub(crate) use hits::{Hits, MeaningHits, Nearest, NearestQuery};
+pub(crate) use searching::{MeaningSearch, NEAREST_MOST, NearestFound, QueryVector, fused};
 
 /// How long after a pass ends the next looks for mail that came since (the word index has its
 /// text by then).
@@ -64,6 +67,7 @@ pub(crate) struct MeaningState {
     /// When the passes were last looked at (once a second at most).
     checked: i64,
     pub(super) search: MeaningSearch,
+    pub(super) hits: MeaningHits,
 }
 
 /// What names a profile's model in the vectors it made: its kind of server, its address and the
@@ -153,7 +157,11 @@ impl Session {
             pass.progress.embedded = embedded;
             pass.progress.total = total;
         }
-        let (profile, line) = (pass.profile.clone(), pass.line);
+        let (profile, line, model) = (pass.profile.clone(), pass.line, pass.model.clone());
+        // Counted once its mail is listed (a pass that failed before says none).
+        if total > 0 {
+            self.ai.meaning.hits.counted(account, &model, embedded);
+        }
         if sent > 0 {
             match line {
                 Some(line) => self.ai_log_sent(line, sent),
@@ -166,7 +174,7 @@ impl Session {
                 }
             }
             self.ai_count(&profile, usize::try_from(sent).unwrap_or(usize::MAX), &AiAnswer::default());
-            self.ai.meaning.search.changed(account);
+            self.ai.meaning.hits.changed(account);
             // Its budget used: it stops.
             if self.prefs.ai.profile(&profile).is_some_and(|p| self.ai_over_budget(p)) {
                 self.meaning_stop(account);

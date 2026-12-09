@@ -1,0 +1,65 @@
+//! The likest messages kept: an answer is used again for the same search, the oldest let go
+//! past 64, and those of an account a pass changed asked again once a minute went by. What
+//! comes back is taken only as far as it was asked: an answer to nothing asked, an account
+//! never asked about, or more than asked for, are let go.
+
+use super::*;
+use crate::session::NearestFound;
+
+/// The search for `words` over every folder of the sample: whether it was answered at once.
+fn kept(s: &mut Session, words: &str) -> bool {
+    let folders: Vec<(String, String)> = s.account("sample").unwrap().folders.iter().map(|f| ("sample".to_string(), f.path.clone())).collect();
+    let v = vector_of(words);
+    let ready = matches!(s.meaning_nearest(&v, &folders), NearestFound::Ready(_));
+    answer_nearest(s);
+    ready
+}
+
+#[test]
+fn the_likest_kept_are_capped_and_asked_again_once_a_pass_changed_them() {
+    let mut s = sample_session("meaning-hits-kept");
+    s.run("ai.allow", &json!({"account": "sample", "reach": "local"})).unwrap();
+    embedding(&mut s, "nomic-embed-text");
+    embed_the_sample(&mut s, "nomic-embed-text");
+    s.take_jobs();
+    assert!(!kept(&mut s, "farm"), "asked the first time");
+    assert!(kept(&mut s, "farm"), "kept");
+    for n in 0..64 {
+        assert!(!kept(&mut s, &format!("question {n}")));
+    }
+    assert!(!kept(&mut s, "farm"), "the oldest let go past 64");
+    assert!(kept(&mut s, "question 63"));
+
+    // A pass changes the account's vectors: what was found is used a minute more, then asked again.
+    tick(&mut s);
+    let (id, ..) = passes(&mut s).remove(0);
+    report(&mut s, id, 10, 3_000, false, None);
+    assert!(kept(&mut s, "farm"), "a pass reports every few seconds: not asked again at once");
+    s.clock.now += 61;
+    assert!(!kept(&mut s, "farm"), "a minute on: asked again");
+    assert!(kept(&mut s, "farm"));
+}
+
+#[test]
+fn an_answer_is_taken_only_as_far_as_it_was_asked() {
+    let mut s = sample_session("meaning-hits-hostile");
+    s.run("ai.allow", &json!({"account": "sample", "reach": "local"})).unwrap();
+    embedding(&mut s, "nomic-embed-text");
+    embed_the_sample(&mut s, "nomic-embed-text");
+    s.take_jobs();
+    // An answer to nothing asked.
+    let junk = AiDone::MeaningNearest { id: 987_654, hits: vec![("sample".into(), vec![(1, 1)])], counts: vec![("sample".into(), 5)], error: None };
+    s.apply(Event::Ai { done: junk });
+    let folders = [("sample".to_string(), "INBOX".to_string())];
+    let v = vector_of("farm");
+    let NearestFound::Asked(id) = s.meaning_nearest(&v, &folders) else { panic!("asked") };
+    nearest_asked(&mut s);
+    // Huge, for accounts never asked about, and the same account twice.
+    let lots: Vec<(u64, i32)> = (0..100_000).map(|n| (n, i32::MAX - n as i32)).collect();
+    let hits = vec![("elsewhere".to_string(), lots.clone()), ("sample".to_string(), lots.clone()), ("sample".to_string(), lots)];
+    let counts = vec![("elsewhere".to_string(), u64::MAX), ("sample".to_string(), u64::MAX)];
+    s.apply(Event::Ai { done: AiDone::MeaningNearest { id, hits, counts, error: Some(String::new()) } });
+    let NearestFound::Ready(found) = s.meaning_nearest(&v, &folders) else { panic!("kept") };
+    assert!(found.len() <= 200, "no more than asked for: {}", found.len());
+    assert!(found.iter().all(|m| m.key.account == "sample" && m.key.folder == "INBOX"));
+}

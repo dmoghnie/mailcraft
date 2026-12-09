@@ -156,6 +156,7 @@ on GitHub.
 - On Windows, with one monitor above another, the lower one's maximized window reaches the top of its screen again where the upper one's taskbar hides itself, and at very high scaling (about 400% and up) a maximized window on Windows 10 stays clear of the taskbar.
 - Mail in Bengali, Gujarati, Kannada, Lao, Malayalam, Odia, Punjabi (Gurmukhi), Tamil and Telugu shows its letters on a computer with no font for them, where it showed boxes (the desktop app, about 4.5 MB bigger for it).
 - Search by meaning keeps the vectors of a folder whose list couldn't be read for a moment, where it took that folder's mail for gone and sent it to the embedding model again.
+- The assistant's search by meaning, limited to some folders, finds the messages likest the question in those folders, where it took the 200 likest in the whole account and kept those in the folders, so could find few or none.
 
 ## 0.45.0 - 2026-12-05
 

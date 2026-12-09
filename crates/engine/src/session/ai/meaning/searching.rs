@@ -1,17 +1,18 @@
 //! Search by meaning in a search: its question embedded by the model that made the mail's vectors
 //! (each question's vector kept a while, as a chat asks again), each account's vectors searched
-//! for the messages likest it, and those merged with what its words found by reciprocal rank
-//! fusion ([`fused`]). Words alone rank what they find newest first: meaning settles which of
-//! many are best, and finds what's about the question in other words.
+//! by the network layer for the messages likest it ([`super::hits`]), and those merged with what
+//! its words found by reciprocal rank fusion ([`fused`]). Words alone rank what they find newest
+//! first: meaning settles which of many are best, and finds what's about the question in other
+//! words.
 
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::sync::Arc;
 
-use mailcraft_model::search::meaning::prefixes;
+use mailcraft_model::search::meaning::{NEAREST_ACCOUNTS_MOST, NEAREST_ASKED_MOST, prefixes};
 use mailcraft_model::{AiAnswer, AiWork, Job, MessageKey, SharedSummary};
-use mailcraft_store::search::{Meanings, meaning_identity};
+use mailcraft_store::search::meaning_identity;
 
-use super::super::{AiLogEntry, AiTask};
+use super::super::{AiLogEntry, AiProfile, AiTask};
+use super::hits::{Hits, Nearest, NearestQuery};
 use super::{PURPOSE, model_name};
 use crate::Session;
 
@@ -20,9 +21,6 @@ const QUERIES_KEPT: usize = 64;
 /// The likest messages taken from an account's vectors, and the newest of what the words found
 /// put beside them.
 pub(crate) const NEAREST_MOST: usize = 200;
-/// How long vectors read for a search are searched again, while a pass adds to them, before
-/// they're read again (seconds).
-const HELD_FOR: i64 = 60;
 /// Reciprocal rank fusion's constant: a message's score is the sum, over the lists it's on, of
 /// 1 / (`FUSION_K` + its place there), as its authors set it (Cormack, Clarke and Büttcher, 2009).
 const FUSION_K: f64 = 60.0;
@@ -45,6 +43,17 @@ pub(crate) enum QueryVector {
     Failed(String),
 }
 
+/// The messages likest a search's question, as far as they're known.
+#[derive(Debug)]
+pub(crate) enum NearestFound {
+    /// Likest first.
+    Ready(Vec<SharedSummary>),
+    /// Asked for: search `id`'s answer brings them.
+    Asked(u64),
+    /// The vectors couldn't be searched: why.
+    Failed(String),
+}
+
 /// A question asked of the model.
 struct Asking {
     model: String,
@@ -54,32 +63,15 @@ struct Asking {
     sent: usize,
 }
 
-/// An account's vectors as read for searching.
-struct Held {
-    meanings: Arc<Meanings>,
-    read: i64,
-    /// A pass added to them since.
-    changed: bool,
-}
-
 /// What search by meaning keeps for searches.
 #[derive(Default)]
 pub(crate) struct MeaningSearch {
     /// Questions' vectors (or why the model made none), by model and question, oldest first.
     queries: VecDeque<((String, String), Result<Vec<i8>, String>)>,
     asking: HashMap<u64, Asking>,
-    held: HashMap<String, Held>,
 }
 
 impl MeaningSearch {
-    /// A pass added to `account`'s vectors: read again for the next search, at most every
-    /// [`HELD_FOR`].
-    pub(in crate::session::ai) fn changed(&mut self, account: &str) {
-        if let Some(h) = self.held.get_mut(account) {
-            h.changed = true;
-        }
-    }
-
     fn kept(&self, model: &str, query: &str) -> Option<&Result<Vec<i8>, String>> {
         self.queries.iter().find(|((m, q), _)| m == model && q == query).map(|(_, r)| r)
     }
@@ -100,7 +92,7 @@ impl Session {
     /// question may quote it).
     pub(crate) fn meaning_query(&mut self, query: &str, accounts: &[String], holds: &[String]) -> QueryVector {
         let query: String = query.trim().chars().take(QUERY_CHARS).collect();
-        let Some(p) = accounts.iter().find_map(|a| self.ai_route(AiTask::Meaning, Some(a)).ok()).cloned() else { return QueryVector::Off };
+        let Some(p) = self.meaning_profile(accounts) else { return QueryVector::Off };
         if query.is_empty() || !self.prefs.ai.allows_all(&p, holds) {
             return QueryVector::Off;
         }
@@ -150,59 +142,70 @@ impl Session {
         true
     }
 
-    /// The messages of `folders` likest `vector`, likest first: of the accounts whose mail may
-    /// go to search by meaning's model, at most [`NEAREST_MOST`] an account.
-    pub(crate) fn meaning_nearest(&mut self, vector: &[i8], folders: &[(String, String)]) -> Vec<SharedSummary> {
-        let mut accounts: Vec<String> = folders.iter().map(|(a, _)| a.clone()).collect();
-        accounts.sort();
-        accounts.dedup();
-        let mut found: Vec<(i32, SharedSummary)> = Vec::new();
-        for account in accounts {
-            if self.ai_route(AiTask::Meaning, Some(&account)).is_err() {
+    /// The profile whose model embeds a search's question over `accounts`: the first's whose
+    /// mail may go to search by meaning's model.
+    fn meaning_profile(&self, accounts: &[String]) -> Option<AiProfile> {
+        accounts.iter().find_map(|a| self.ai_route(AiTask::Meaning, Some(a)).ok()).cloned()
+    }
+
+    /// The messages of `folders` likest `vector`, likest first, as the network layer finds them
+    /// in vectors the question's model made: of the accounts whose mail may go to that model
+    /// (no other is named to the network layer), at most [`NEAREST_MOST`] an account. Asked
+    /// for where they aren't kept.
+    pub(crate) fn meaning_nearest(&mut self, vector: &[i8], folders: &[(String, String)]) -> NearestFound {
+        let mut accounts: Vec<String> = Vec::new();
+        for (a, _) in folders {
+            if !accounts.contains(a) {
+                accounts.push(a.clone());
+            }
+        }
+        let Some(model) = self.meaning_profile(&accounts).map(|p| model_name(&p)) else { return NearestFound::Ready(Vec::new()) };
+        let wanted = u32::try_from(NEAREST_MOST).unwrap_or(NEAREST_ASKED_MOST);
+        let (mut asked, mut most) = (Vec::new(), wanted);
+        for account in &accounts {
+            // Vectors another model made aren't searched with this one's question.
+            if !self.ai_route(AiTask::Meaning, Some(account)).is_ok_and(|p| model_name(p) == model) {
                 continue;
             }
-            let Some(meanings) = self.meanings_held(&account) else { continue };
-            let near: HashMap<u64, i32> = meanings.nearest(vector, NEAREST_MOST, LEAST).into_iter().collect();
+            let of: Vec<String> = folders.iter().filter(|(a, _)| a == account).map(|(_, f)| f.clone()).collect();
+            let (within, m) = self.nearest_in(account, &of, wanted);
+            most = most.max(m);
+            asked.push(within);
+        }
+        asked.truncate(NEAREST_ACCOUNTS_MOST);
+        match self.nearest_hits(NearestQuery { model, vector: vector.to_vec(), most, accounts: asked }) {
+            Nearest::Asked(id) => NearestFound::Asked(id),
+            Nearest::Failed(why) => NearestFound::Failed(why),
+            Nearest::Ready(hits) => NearestFound::Ready(self.found_in(hits, folders)),
+        }
+    }
+
+    /// `hits`' messages in `folders`, likest first (the newer first where they tie), at most
+    /// [`NEAREST_MOST`] an account.
+    fn found_in(&mut self, hits: Hits, folders: &[(String, String)]) -> Vec<SharedSummary> {
+        let mut found: Vec<(i32, SharedSummary)> = Vec::new();
+        for (account, near) in hits {
+            let near: HashMap<u64, i32> = near.into_iter().collect();
             if near.is_empty() {
                 continue;
             }
-            let mut seen = HashSet::new();
+            let (mut seen, mut mine) = (HashSet::new(), Vec::new());
             for (_, folder) in folders.iter().filter(|(a, _)| *a == account) {
                 for m in &self.folder_state(&account, folder).messages {
                     let id = meaning_identity(&m.key, &m.message_id, m.size);
                     if let Some(l) = near.get(&id)
                         && seen.insert(id)
                     {
-                        found.push((*l, m.clone()));
+                        mine.push((*l, m.clone()));
                     }
                 }
             }
+            mine.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.date.cmp(&a.1.date)));
+            mine.truncate(NEAREST_MOST);
+            found.extend(mine);
         }
         found.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.date.cmp(&a.1.date)));
         found.into_iter().map(|(_, m)| m).collect()
-    }
-
-    /// `account`'s vectors, read again once a pass added to them and [`HELD_FOR`] went by; none
-    /// where they can't be read.
-    pub(in crate::session::ai) fn meanings_held(&mut self, account: &str) -> Option<Arc<Meanings>> {
-        let now = self.clock.now;
-        let store = self.store.clone()?;
-        if let Some(h) = self.ai.meaning.search.held.get(account)
-            && (!h.changed || now < h.read.saturating_add(HELD_FOR))
-        {
-            return Some(h.meanings.clone());
-        }
-        match Meanings::open(&store, account) {
-            Ok(m) => {
-                let meanings = Arc::new(m);
-                self.ai.meaning.search.held.insert(account.to_string(), Held { meanings: meanings.clone(), read: now, changed: false });
-                Some(meanings)
-            }
-            Err(e) => {
-                log::warn!("search by meaning: an account's vectors couldn't be read: {e}");
-                None
-            }
-        }
     }
 }
 

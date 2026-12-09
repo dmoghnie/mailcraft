@@ -41,7 +41,7 @@ pub use digest::{Digest, DigestWhen};
 pub(crate) use drafting::commands as drafting_commands;
 pub use meaning::MeaningProgress;
 #[cfg(test)]
-pub(crate) use meaning::QueryVector;
+pub(crate) use meaning::{NearestFound, QueryVector};
 pub(crate) use rewriting::commands as rewriting_commands;
 pub use rewriting::{Rewrite, RewriteHow};
 pub use rule_words::RuleProposal;

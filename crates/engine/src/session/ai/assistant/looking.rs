@@ -8,7 +8,7 @@ use mailcraft_model::{EmailAddress, Flag, FolderRole, Job, MessageKey, Summary};
 use regex::RegexBuilder;
 use serde_json::{Value, json};
 
-use super::super::meaning::{NEAREST_MOST, QueryVector, fused};
+use super::super::meaning::{NEAREST_MOST, NearestFound, QueryVector, fused};
 use super::context::{MESSAGE_CHARS, cut};
 use super::links::message_name;
 use super::tools::Outcome;
@@ -200,7 +200,8 @@ impl Session {
     /// `find_messages`: a search (as the search box takes it), or the newest messages. What it
     /// finds is in the chat then, as a message read is: who wrote it, about what, its start.
     /// Where search by meaning is on, the best of what its words and its meaning find, as one
-    /// list ([`super::super::meaning`]): the call waits for its question's vector.
+    /// list ([`super::super::meaning`]): the call waits for its question's vector, then for the
+    /// messages likest it.
     pub(super) fn tool_find_messages(&mut self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
         let s = |k: &str| input.get(k).and_then(Value::as_str).map(str::trim).filter(|v| !v.is_empty());
         let query = s("query").unwrap_or_default();
@@ -217,15 +218,25 @@ impl Session {
         };
         let mut accounts: Vec<String> = folders.iter().map(|(a, _)| a.clone()).collect();
         accounts.dedup();
-        let (vector, failed) = match (query.is_empty(), self.meaning_query(query, &accounts, &chat.accounts)) {
+        let (vector, mut failed) = match (query.is_empty(), self.meaning_query(query, &accounts, &chat.accounts)) {
             (true, _) | (false, QueryVector::Off) => (None, None),
             (false, QueryVector::Asked(id)) => return Outcome::Meaning { what, id },
             (false, QueryVector::Ready(v)) => (Some(v), None),
             (false, QueryVector::Failed(why)) => (None, Some(why)),
         };
+        // Its vector came: the likest messages, asked of the network layer (a second wait).
+        let meaning = match vector.map(|v| self.meaning_nearest(&v, &folders)) {
+            None => None,
+            Some(NearestFound::Asked(id)) => return Outcome::Meaning { what, id },
+            Some(NearestFound::Ready(m)) => Some(m),
+            Some(NearestFound::Failed(why)) => {
+                failed = Some(why);
+                None
+            }
+        };
         // By meaning, what only it found: the model is told which.
         let mut by_meaning: HashSet<MessageKey> = HashSet::new();
-        let hybrid = vector.is_some() && !query.is_empty();
+        let hybrid = meaning.is_some();
         let found = if query.is_empty() {
             let mut all: Vec<SharedSummary> = Vec::new();
             for (a, f) in &folders {
@@ -235,9 +246,8 @@ impl Session {
             let total = all.len();
             all.truncate(most);
             crate::session::FoundAside { found: all, total, unchecked: 0, ranked: false }
-        } else if let Some(v) = vector {
+        } else if let Some(meaning) = meaning {
             let words = self.rank_aside(query, &folders, NEAREST_MOST);
-            let meaning = self.meaning_nearest(&v, &folders);
             let worded: HashSet<&MessageKey> = words.found.iter().map(|m| &m.key).collect();
             let mut best = fused(&words.found, &meaning);
             best.truncate(most);

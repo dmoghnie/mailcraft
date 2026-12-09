@@ -262,11 +262,13 @@ fn embeds(s: &mut Session) -> Vec<(u64, Vec<String>)> {
 }
 
 /// With search by meaning on, the messages likest what's already in Junk are asked about first:
-/// Junk's newest embedded as a message is (with the words the model reads before one), the check
-/// waiting for them; a model that can't make them leaves the check newest first.
+/// how many vectors the account has asked first (nothing said since MailCraft started), then
+/// Junk's newest embedded as a message is (with the words the model reads before one), then the
+/// check's folders searched for the likest, the check waiting for each; a model that can't make
+/// them leaves the check newest first.
 #[test]
 fn a_spam_check_asks_first_about_the_mail_likest_the_junk() {
-    use super::super::meaning::{embed_the_sample, embedding, vector_of};
+    use super::super::meaning::{embed_the_sample, embedding, found_for, nearest_asked, vector_of};
     let mut s = ready("ai-spam-check-likeness");
     for n in 0..12 {
         stranger_in(&mut s, "INBOX", 700 + n, &format!("Meeting notes for week {n}"), i64::from(n));
@@ -281,6 +283,12 @@ fn a_spam_check_asks_first_about_the_mail_likest_the_junk() {
     embed_the_sample(&mut s, "nomic-embed-text");
     s.take_jobs();
     s.run("ai.spamCheck", &json!({})).unwrap();
+    let count = nearest_asked(&mut s);
+    assert_eq!(count.len(), 1, "{count:?}");
+    assert_eq!((count[0].most, count[0].vector.len()), (0, 0), "how many vectors, alone");
+    assert!(embeds(&mut s).is_empty(), "no Junk sent before it's known there are vectors");
+    let done = found_for(&s, &count[0]);
+    s.apply(Event::Ai { done });
     let asked = embeds(&mut s);
     assert_eq!(asked.len(), 1, "{asked:?}");
     let (id, texts) = &asked[0];
@@ -290,6 +298,14 @@ fn a_spam_check_asks_first_about_the_mail_likest_the_junk() {
     let subject = |t: &String| t.lines().find_map(|l| l.split("Subject: ").nth(1)).unwrap_or_default().to_string();
     let vectors = texts.iter().map(|t| vector_of(&subject(t))).collect();
     s.apply(Event::Ai { done: AiDone::Embedded { id: *id, vectors, error: None } });
+    let near = nearest_asked(&mut s);
+    assert_eq!(near.len(), 1, "{near:?}");
+    assert_eq!(near[0].most, 500);
+    let among = near[0].accounts[0].among.as_ref().map(Vec::len);
+    assert!(among.is_some_and(|n| n > 0), "the check's folders' messages alone: {among:?}");
+    assert!(questions(&mut s).is_empty(), "the check waits for them");
+    let done = found_for(&s, &near[0]);
+    s.apply(Event::Ai { done });
     let first = &questions(&mut s)[0].1;
     assert_eq!(first[..3], ["Claim your lottery winnings now"; 3], "likest the Junk first, though older: {first:?}");
     assert_eq!(first[3], "Meeting notes for week 0", "then the newest: {first:?}");
@@ -300,11 +316,59 @@ fn a_spam_check_asks_first_about_the_mail_likest_the_junk() {
     s.run("ai.spamCheckStop", &json!({})).unwrap();
     s.take_jobs();
     s.run("ai.spamCheck", &json!({"again": true})).unwrap();
+    assert!(nearest_asked(&mut s).is_empty(), "how many is known now");
     let (id, _) = embeds(&mut s).remove(0);
     s.apply(Event::Ai { done: AiDone::Embedded { id, vectors: Vec::new(), error: Some("no such model".into()) } });
     let first = &questions(&mut s)[0].1;
     assert_eq!(first[0], "Meeting notes for week 0", "{first:?}");
     assert_eq!(s.run("ai.spamCheckShow", &json!({})).unwrap()["state"], "running");
+}
+
+/// No Junk goes to the model while the account has no vectors, nor while how many it has isn't
+/// known: none, or the network layer couldn't say, and the check goes newest first; a pass that
+/// reports some, and Junk is embedded at once the next time.
+#[test]
+fn a_spam_check_sends_no_junk_while_there_are_no_vectors_or_none_known() {
+    use super::super::meaning::{embedding, found_for, nearest_asked, passes, report, tick};
+    let begun = |name: &str| {
+        let mut s = ready(name);
+        stranger_in(&mut s, "INBOX", 700, "Meeting notes", 1);
+        stranger_in(&mut s, "Junk", 900, "Lottery winnings waiting to claim", 2);
+        embedding(&mut s, "nomic-embed-text");
+        s.take_jobs();
+        s.run("ai.spamCheck", &json!({})).unwrap();
+        let count = nearest_asked(&mut s);
+        assert_eq!(count.len(), 1, "{count:?}");
+        (s, count)
+    };
+    let neither = |s: &mut Session| {
+        let jobs = s.take_jobs();
+        assert!(!jobs.iter().any(|j| matches!(j, Job::Ai { work: AiWork::Embed { .. } | AiWork::MeaningNearest { .. } })), "{jobs:?}");
+        assert!(jobs.iter().any(|j| matches!(j, Job::Ai { work: AiWork::Ask { .. } })), "newest first: {jobs:?}");
+    };
+    // None: newest first, and the next check asks nothing of it.
+    let (mut s, count) = begun("ai-spam-check-no-vectors");
+    let done = found_for(&s, &count[0]);
+    assert!(matches!(&done, AiDone::MeaningNearest { counts, .. } if counts == &[("sample".to_string(), 0)]));
+    s.apply(Event::Ai { done });
+    neither(&mut s);
+    s.run("ai.spamCheckStop", &json!({})).unwrap();
+    s.run("ai.spamCheck", &json!({"again": true})).unwrap();
+    neither(&mut s);
+    // A pass says some are kept: Junk embedded at once the next time.
+    s.run("ai.spamCheckStop", &json!({})).unwrap();
+    tick(&mut s);
+    let (id, ..) = passes(&mut s).remove(0);
+    report(&mut s, id, 10, 3_000, false, None);
+    s.run("ai.spamCheck", &json!({"again": true})).unwrap();
+    assert!(nearest_asked(&mut s).is_empty());
+    assert_eq!(embeds(&mut s).len(), 1);
+
+    // The network layer couldn't say: newest first.
+    let (mut s, count) = begun("ai-spam-check-vectors-unknown");
+    let error = Some("the agents' store isn't running".to_string());
+    s.apply(Event::Ai { done: AiDone::MeaningNearest { id: count[0].id, hits: Vec::new(), counts: Vec::new(), error } });
+    neither(&mut s);
 }
 
 /// Messages in the large mailbox, and every how many one is planted spam.
