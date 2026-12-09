@@ -155,3 +155,33 @@ fn a_backup_inside_a_data_folder_named_in_another_case_is_refused() {
     assert!(!root.join("backup").exists(), "written inside the data folder");
     let _ = std::fs::remove_dir_all(&top);
 }
+
+/// On macOS, `/Users` and `/private` are firmlinks into `/System/Volumes/Data`, which resolving
+/// a path doesn't follow: a data folder, its data files' folder or a backup folder named through
+/// `/System/Volumes/Data` is still the same folder, and a backup isn't made inside it.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_backup_inside_a_data_folder_named_through_a_firmlink_is_refused() {
+    let top = std::fs::canonicalize(scratch("folder-backup-firmlink")).unwrap();
+    let other = Path::new("/System/Volumes/Data").join(top.strip_prefix("/").unwrap());
+    if !other.is_dir() {
+        // No firmlinks here (before macOS 10.15).
+        let _ = std::fs::remove_dir_all(&top);
+        return;
+    }
+    let (root, files) = (top.join("data"), top.join("files"));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::create_dir_all(&files).unwrap();
+    std::fs::write(root.join("accounts.json"), b"[]").unwrap();
+    let refused = |root: &Path, files: &Path, to: &Path| {
+        let failure = back_up(root, files, to, &[]).unwrap_err();
+        assert!(matches!(failure, BackupFailure::InsideDataFolder), "{}: {failure}", to.display());
+    };
+    refused(&root, &files, &other.join("data").join("backup"));
+    refused(&root, &files, &other.join("files").join("backup"));
+    refused(&other.join("data"), &files, &root.join("backup"));
+    refused(&root, &other.join("files"), &files.join("backup"));
+    assert!(!root.join("backup").exists() && !files.join("backup").exists(), "written inside a data folder");
+    assert!(back_up(&root, &files, &other.join("backup"), &[]).is_ok(), "beside them");
+    let _ = std::fs::remove_dir_all(&top);
+}

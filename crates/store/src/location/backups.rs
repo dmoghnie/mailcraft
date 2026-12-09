@@ -205,6 +205,27 @@ fn resolved(path: &Path) -> PathBuf {
     path.to_path_buf()
 }
 
+/// Whether `inside` is `folder` or in it. The paths are compared as [`resolved`]; on Unix, also
+/// whether `folder` is the same folder (device and inode) as `inside` or one of its folders that
+/// exist, as resolving a path follows no firmlink (macOS's `/System/Volumes/Data` names
+/// `/Users` and `/private` otherwise), no bind mount, and on Linux no other case on a file
+/// system that ignores it: one folder can have two names that resolve apart.
+fn within(inside: &Path, folder: &Path) -> bool {
+    let (inside, folder) = (resolved(inside), resolved(folder));
+    if inside.starts_with(&folder) {
+        return true;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let id = |path: &Path| std::fs::metadata(path).ok().map(|m| (m.dev(), m.ino()));
+        if let Some(folder) = id(&folder) {
+            return inside.ancestors().any(|a| id(a) == Some(folder));
+        }
+    }
+    false
+}
+
 fn has_entries(dir: &Path) -> bool {
     std::fs::read_dir(dir).is_ok_and(|mut d| d.next().is_some())
 }
