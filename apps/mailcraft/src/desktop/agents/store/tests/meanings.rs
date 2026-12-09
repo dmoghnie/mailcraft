@@ -73,6 +73,12 @@ fn a_pass_keeps_vectors_and_a_search_finds_them_through_the_store() {
     let found = vectors.nearest(account, &ask(&query, 10, Some(&among))).unwrap();
     assert_eq!(found.hits.iter().map(|(id, _)| *id).collect::<HashSet<_>>(), [ids[0], ids[1]].into_iter().collect());
     assert_eq!(vectors.nearest(account, &ask(&query, 0, None)).map(|f| (f.count, f.hits.len())), Ok((130, 0)));
+    // The count alone with no question at all, as the spam check asks it before a pass has said
+    // how many there are: the store takes no empty vector, yet the count is answered.
+    assert_eq!(vectors.nearest(account, &ask(&[], 0, None)).map(|f| (f.count, f.hits.len())), Ok((130, 0)));
+    let unasked = NearestAsk { model: "another model", ..ask(&[], 0, None) };
+    assert_eq!(vectors.nearest(account, &unasked).map(|f| (f.count, f.hits.len())), Ok((0, 0)));
+    assert_eq!(vectors.nearest("test:none", &ask(&[], 0, None)).map(|f| (f.count, f.hits.len())), Ok((0, 0)));
     let other = NearestAsk { model: "another model", ..ask(&query, 5, None) };
     assert_eq!(vectors.nearest(account, &other).map(|f| (f.count, f.hits.len())), Ok((0, 0)));
     // Mail gone: its vectors go.

@@ -200,8 +200,14 @@ impl MeaningVectors for AgentMeanings {
     }
 
     /// Among more than [`AMONG_MOST`] messages, searched a part at a time: the likest of all are
-    /// the likest of the likest of each part.
+    /// the likest of the likest of each part. With no question (the spam check's count alone),
+    /// the count is the set's state: the store takes no empty vector.
     fn nearest(&self, account: &str, ask: &NearestAsk<'_>) -> Result<Nearby, VectorsError> {
+        if ask.query.is_empty() {
+            let state = self.state(account)?;
+            let count = if state.model == ask.model { state.count } else { 0 };
+            return Ok(Nearby { count, hits: Vec::new() });
+        }
         let most = ask.most.min(NEAREST_MOST);
         let Some(among) = ask.among.filter(|among| among.len() > AMONG_MOST) else {
             let among: Option<Vec<u64>> = ask.among.map(|among| among.iter().copied().collect());
