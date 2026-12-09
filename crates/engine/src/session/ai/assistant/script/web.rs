@@ -122,9 +122,13 @@ impl Session {
             if remaining == 0 {
                 return Err("the browser run timed out");
             }
+            // Before the request is parsed: a page name there otherwise asks for session: chat,
+            // which a shared Chrome tab can't use either.
+            if endpoint == mailcraft_model::job::BrowserTarget::ChromeTab && input.get("page").is_some() {
+                return Err("A Chrome grant can control only its selected tab.");
+            }
             let (action, share) = BrowserAction::parse_request(input)?;
             if endpoint == mailcraft_model::job::BrowserTarget::ChromeTab {
-                if input.get("page").is_some() { return Err("A Chrome grant can control only its selected tab."); }
                 if script.chrome_binding.is_none() || script.chrome_binding != self.chrome_binding(&chat.id) {
                     return Err("Connect a Chrome tab to this chat before starting the script.");
                 }

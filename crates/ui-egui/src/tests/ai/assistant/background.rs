@@ -5,6 +5,7 @@ mod internals;
 mod page_tabs;
 mod pages;
 mod recovery;
+mod script_pages;
 
 #[test]
 fn a_background_approval_can_be_opened_without_stopping_the_foreground_chat() {

@@ -196,7 +196,12 @@ impl Runner {
         engine.register_fn("browser", move |m: Map| {
             let input = to_json(&Dynamic::from_map(m));
             let mut replay = r.borrow_mut();
-            if let Err(why) = mailcraft_model::job::BrowserAction::parse_request(&input) {
+            // A page name is judged by the session, which knows the route: a shared Chrome tab
+            // takes none, and says so rather than asking for session: chat. Elsewhere it's
+            // parsed there as here.
+            if input.get("page").is_none()
+                && let Err(why) = mailcraft_model::job::BrowserAction::parse_request(&input)
+            {
                 replay.stopped = Some(why.into());
                 return Err(stop());
             }
