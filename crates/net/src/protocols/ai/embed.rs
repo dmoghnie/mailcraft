@@ -38,8 +38,7 @@ pub fn embed_stoppable(endpoint: &AiEndpoint, key: Option<&str>, texts: &[String
     }
     let url = Url::parse(&req.url)?;
     again::twice(stop, &|| false, || {
-        let mut s = http::open_waiting(&url, THINKING)?;
-        stop.opened(&s)?;
+        let mut s = stop.opened(http::open_waiting(&url, THINKING)?, THINKING)?;
         let resp = stop.said(http::exchange(&mut s, &req, &url)).map_err(|e| keyless(e, key))?;
         if !resp.ok() {
             return Err(refused(&resp, key));

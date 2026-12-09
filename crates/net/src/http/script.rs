@@ -41,7 +41,7 @@ fn destination(req: &Request, hosts: &[String]) -> Result<Url> {
 pub(crate) fn perform(
     request: mailcraft_model::ScriptHttp,
     hosts: &[String],
-    watch: impl FnOnce(&std::net::TcpStream) -> Result<()>,
+    stop: &crate::stream::stop::Stop,
 ) -> Result<mailcraft_model::ScriptHttpResponse> {
     let req = Request {
         url: request.url,
@@ -52,8 +52,8 @@ pub(crate) fn perform(
     };
     let response = send_with(req, hosts, |url| {
         let sock = crate::stream::tcp_public(&url.host, url.port)?;
-        watch(&sock)?;
-        crate::stream::tls(sock, &url.host)
+        stop.watch_socket(&sock)?;
+        stop.secured(crate::stream::tls(sock, &url.host)?, crate::stream::IO_TIMEOUT)
     })?;
     let body = String::from_utf8(response.body).map_err(|_| refused("the script HTTP response is not UTF-8 text"))?;
     Ok(mailcraft_model::ScriptHttpResponse { status: response.status, headers: response.headers.into_iter().collect(), body })

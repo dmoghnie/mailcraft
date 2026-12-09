@@ -118,6 +118,7 @@ on GitHub.
 
 ### Fixed
 
+- On Windows, **Stop** in MailCraft's AI ends a question, or a kept script's web request, within a moment once its connection is open and encrypted, as on a Mac or Linux, where it went on waiting for the model for up to five minutes and kept its place among the questions asked at once. While it's still connecting, or setting up encryption, it ends when that step's own time limit runs out.
 - On a Mac or Linux, agent storage whose files are damaged, with no backup to carry on from, starts again empty where it stayed off for good; the old folder is kept beside it, renamed, and a bar over the panes says where, with **Open folder**, until you dismiss it, again at each start until then, even if MailCraft stopped part way.
 - A mail server that takes the connection and closes it without a word (as one does after banning your address) is said to have sent nothing, so it may be down or refusing this computer, where MailCraft blamed older encryption; and looking for an address's servers opens at most two connections to a server at a time, each ended with a goodbye, so it no longer looks like a port scan.
 - A command an AI agent asked to run is no longer left waiting for your answer after the agent's program has closed or been killed: the question leaves the screen at once, where it used to stay for up to ten minutes.

@@ -21,7 +21,7 @@ impl Pool {
             let running = stop.clone();
             let started = spawn("script-https", move || {
                 let _slot = slot;
-                let result = crate::http::script::perform(request, &hosts, |socket| running.watch_socket(socket)).map_err(|e| e.to_string());
+                let result = crate::http::script::perform(request, &hosts, &running).map_err(|e| e.to_string());
                 let _ = send.send(result);
             });
             let result = match started {

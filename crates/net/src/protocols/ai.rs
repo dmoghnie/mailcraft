@@ -56,8 +56,7 @@ pub fn ask_stoppable(endpoint: &AiEndpoint, key: Option<&str>, chat: &AiChat, st
     let req = request(endpoint, key, chat, false)?;
     let url = Url::parse(&req.url)?;
     again::twice(stop, &|| false, || {
-        let mut s = http::open_waiting(&url, THINKING)?;
-        stop.opened(&s)?;
+        let mut s = stop.opened(http::open_waiting(&url, THINKING)?, THINKING)?;
         let resp = stop.said(http::exchange(&mut s, &req, &url)).map_err(|e| keyless(e, key))?;
         let answer = read_reply(endpoint.api, &resp, key)?;
         Ok(AiAnswer { sent: bytes(req.body.len()), received: bytes(resp.body.len()), ..answer })
@@ -90,8 +89,7 @@ pub fn ask_streamed_stoppable(
         on(text, thinking);
     };
     again::twice(stop, &|| came.get(), || {
-        let mut s = http::open_waiting(&url, THINKING)?;
-        stop.opened(&s)?;
+        let mut s = stop.opened(http::open_waiting(&url, THINKING)?, THINKING)?;
         let answer = stop.said(read_stream(endpoint.api, &mut s, &req, &url, key, &mut heard))?;
         Ok(AiAnswer { sent: bytes(req.body.len()), ..answer })
     })

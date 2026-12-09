@@ -1,14 +1,25 @@
 //! Interrupting an operation blocked on a network socket.
+use crate::stream::Stream;
 use crate::{NetError, Result};
 use std::net::{Shutdown, TcpStream};
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+#[cfg(any(windows, test))]
+mod polled;
+#[cfg(windows)]
+use polled::Polled;
+
+#[cfg(test)]
+mod tests;
 
 /// What a question stopped ends with.
 pub(crate) const STOPPED: &str = "the question was stopped";
 
 /// A question that can be stopped from another thread: its connection, once open, is shut, so
 /// a read waiting on it (a model still reading the question, an answer half written) ends at
-/// once.
+/// once. Windows doesn't reliably wake a read on a socket shut so: there, once secured, the
+/// connection is read and written through [`polled`], which looks whether it was stopped.
 #[derive(Clone, Default)]
 pub struct Stop(Arc<Mutex<Stopping>>);
 
@@ -17,6 +28,15 @@ struct Stopping {
     stopped: bool,
     socket: Option<TcpStream>,
 }
+
+/// A stoppable question's connection, open and secured: non-blocking, read and written in
+/// polls that look whether it was stopped ([`polled`]).
+#[cfg(windows)]
+pub(crate) type Opened = Polled<Stream>;
+/// A stoppable question's connection, open and secured: the connection itself, which shutting
+/// its socket wakes.
+#[cfg(not(windows))]
+pub(crate) type Opened = Stream;
 
 impl Stop {
     fn state(&self) -> std::sync::MutexGuard<'_, Stopping> {
@@ -38,14 +58,34 @@ impl Stop {
         self.state().stopped
     }
 
-    /// The question's connection, `s`, open: kept to be shut. Stopped already, it isn't used.
-    pub(crate) fn opened(&self, s: &crate::stream::Stream) -> Result<()> {
-        let mut state = self.state();
-        if state.stopped {
-            return Err(NetError::Refused(STOPPED.into()));
+    /// The question's connection, `s`, open and secured: kept to be shut, and made ready to be
+    /// stopped ([`Stop::secured`]), each read waiting up to `wait` as `s`'s read timeout says.
+    /// Stopped already, it isn't used.
+    pub(crate) fn opened(&self, s: Stream, wait: Duration) -> Result<Opened> {
+        {
+            let mut state = self.state();
+            if state.stopped {
+                return Err(NetError::Refused(STOPPED.into()));
+            }
+            state.socket = s.socket().ok();
         }
-        state.socket = s.socket().ok();
-        Ok(())
+        self.secured(s, wait)
+    }
+
+    /// `s`, whose socket is kept already ([`Stop::watch_socket`]), its TLS handshake done: on
+    /// Windows made non-blocking and read and written in polls, each read waiting up to `wait`
+    /// and each write up to [`crate::stream::IO_TIMEOUT`]; elsewhere as it is. Connecting and
+    /// the handshake end at their own time limits, a stop not seen during them on Windows.
+    #[cfg(windows)]
+    pub(crate) fn secured(&self, s: Stream, wait: Duration) -> Result<Opened> {
+        Ok(Polled::over(s, self.clone(), wait)?)
+    }
+
+    /// `s`, whose socket is kept already ([`Stop::watch_socket`]), its TLS handshake done, as it
+    /// is: shutting the socket wakes a read or write on it here.
+    #[cfg(not(windows))]
+    pub(crate) fn secured(&self, s: Stream, _wait: Duration) -> Result<Opened> {
+        Ok(s)
     }
 
     /// Register before the HTTP handshake so a deadline can interrupt TLS as well as the body.
