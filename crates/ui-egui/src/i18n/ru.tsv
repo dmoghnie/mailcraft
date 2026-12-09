@@ -3267,3 +3267,6 @@ count	occurrences	повторений
 	More than its server takes in: MailCraft uses {n}.	Больше, чем вмещает его сервер: MailCraft использует {n}.
 	The model's own setting is {set} tokens.	Собственная настройка модели — {set} токенов.
 	As its server says	Как скажет его сервер
+	Mail in the digest	Почта в сводке
+	Whose mail the digest goes over, made by itself or from Home	Чью почту охватывает сводка, созданная сама или с вкладки «Главная»
+	Digest of one account	Сводка по одной учётной записи

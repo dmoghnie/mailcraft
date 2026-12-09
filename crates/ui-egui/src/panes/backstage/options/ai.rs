@@ -82,7 +82,8 @@ pub(super) fn arriving(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Acti
             switch_row(s, ui, t, false, triage, acts);
             suggestions_waiting(s, t, ui, acts);
             super::spam_check::row(s, t, ui, acts);
-            digest_when(t, ui, ai.digest, acts);
+            digest_when(s, t, ui, acts);
+            digest_account(s, t, ui, acts);
         }
     });
 }
@@ -148,9 +149,16 @@ fn style(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
     });
 }
 
+/// The digest's setting, changed to `when` and `account` (none: every account's), in the
+/// language the window is in.
+fn digest_set(when: DigestWhen, account: Option<&str>) -> Action {
+    Action::Run("ai.digestWhen", json!({"when": when.code(), "account": account, "language": crate::i18n::current().code()}))
+}
+
 /// When the digest is made by itself: only when asked for, each work day's morning, or its
 /// morning and evening.
-fn digest_when(t: &Tokens, ui: &mut Ui, when: DigestWhen, acts: &mut Vec<Action>) {
+fn digest_when(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let when = s.prefs.ai.digest;
     let about = tl!(
         "Mail that came in, sorted by MailCraft's AI, at the start of your work hours on work days, and at their end too if you choose. Work hours are set under Calendar"
     );
@@ -161,7 +169,43 @@ fn digest_when(t: &Tokens, ui: &mut Ui, when: DigestWhen, acts: &mut Vec<Action>
         if let Some(i) = widgets::segmented(ui, t, "digest-when", &labels, now)
             && let Some(w) = all.get(i)
         {
-            acts.push(Action::Run("ai.digestWhen", json!({"when": w.code(), "language": crate::i18n::current().code()})));
+            acts.push(digest_set(*w, s.prefs.ai.digest_account.as_deref()));
+        }
+    });
+}
+
+/// Whose mail the digest goes over, made by itself or from Home: every account's, or one
+/// account's. Only where there's more than one account.
+fn digest_account(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    if s.accounts.len() < 2 {
+        return;
+    }
+    let chosen = s.prefs.ai.digest_account.clone().filter(|a| s.account(a).is_some());
+    let mut choices: Vec<Option<String>> = vec![None];
+    choices.extend(s.accounts.iter().map(|a| Some(a.config.id.clone())));
+    let said = |x: &Option<String>| match x {
+        None => tl!("Every account").to_string(),
+        Some(id) => {
+            s.account(id).map_or_else(|| id.clone(), |a| if a.config.email.is_empty() { a.config.name.clone() } else { a.config.email.clone() })
+        }
+    };
+    let about = tl!("Whose mail the digest goes over, made by itself or from Home");
+    setting(ui, t, false, tl!("Mail in the digest"), Some(about), |ui| {
+        let mut picked = chosen.clone();
+        let r = egui::ComboBox::from_id_salt("ai-digest-account")
+            .width(240.0)
+            .selected_text(said(&chosen))
+            .show_choices(ui, |ui| {
+                for x in &choices {
+                    ui.selectable_value(&mut picked, x.clone(), said(x));
+                }
+            })
+            .response
+            // The setting's name is beside it in the row, which doesn't hand it on.
+            .accessible_name(tl!("Mail in the digest"));
+        crate::drop_down::keys(ui, &r, &mut picked, &choices);
+        if picked != chosen {
+            acts.push(digest_set(s.prefs.ai.digest, picked.as_deref()));
         }
     });
 }

@@ -3250,3 +3250,6 @@ count	occurrences	回
 	More than its server takes in: MailCraft uses {n}.	サーバーが受け取れる量を超えています。MailCraft は {n} を使います。
 	The model's own setting is {set} tokens.	モデル自身の設定は {set} トークンです。
 	As its server says	サーバーの設定どおり
+	Mail in the digest	ダイジェストのメール
+	Whose mail the digest goes over, made by itself or from Home	自動で作成するときやホームから作成するときに、ダイジェストで扱うメールのアカウント
+	Digest of one account	1 つのアカウントのダイジェスト

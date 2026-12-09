@@ -3249,3 +3249,6 @@ count	occurrences	פעמים
 	More than its server takes in: MailCraft uses {n}.	יותר ממה שהשרת שלו קולט: MailCraft משתמש ב-{n}.
 	The model's own setting is {set} tokens.	ההגדרה של המודל היא {set} טוקנים.
 	As its server says	כפי שהשרת שלו אומר
+	Mail in the digest	הדואר בתקציר
+	Whose mail the digest goes over, made by itself or from Home	של מי הדואר שהתקציר עובר עליו, כשהוא נוצר מעצמו או מבית
+	Digest of one account	תקציר של חשבון אחד

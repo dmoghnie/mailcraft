@@ -3262,3 +3262,6 @@ count	occurrences	次
 	More than its server takes in: MailCraft uses {n}.	超過了其伺服器能接收的量：MailCraft 使用 {n}。
 	The model's own setting is {set} tokens.	模型自身的設定為 {set} 個 token。
 	As its server says	依其伺服器所述
+	Mail in the digest	摘要中的郵件
+	Whose mail the digest goes over, made by itself or from Home	摘要涵蓋哪個帳戶的郵件，無論是自動產生還是從「常用」產生
+	Digest of one account	單一帳戶的摘要

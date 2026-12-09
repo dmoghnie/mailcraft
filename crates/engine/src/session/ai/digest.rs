@@ -2,8 +2,9 @@
 //! into what needs an answer from the person, what's waiting on others (their own sent mail
 //! nobody answered), what's worth a look and what can be ignored, in their language. Asked for
 //! (`mail.digest`), or made by itself on work days at the start of the work hours (and at their
-//! end), as the person chooses. Only the mail of accounts whose mail may go to the model; the
-//! last one kept (`ai-digest.json`); one made by itself is announced once it's written.
+//! end), as the person chooses. Every account's mail, or one account's as the person chooses;
+//! only that of accounts whose mail may go to the model; the last one kept (`ai-digest.json`);
+//! one made by itself is announced once it's written.
 
 use std::collections::HashSet;
 
@@ -72,6 +73,9 @@ pub struct Digest {
     /// When it was asked for (Unix seconds), and the hours it goes back.
     pub at: i64,
     pub hours: u32,
+    /// The one account whose mail it goes over; none: every account's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub account: Option<String>,
     /// The question on its way, while it's written.
     #[serde(skip)]
     pub asking: Option<u64>,
@@ -114,10 +118,15 @@ impl Session {
         std::mem::take(&mut self.ai.digest.ready)
     }
 
-    /// Ask for a digest of the mail of the last `hours`, written in `language` (a code; none:
-    /// English).
-    fn ask_digest(&mut self, hours: u32, language: Option<&str>, scheduled: bool) -> Result<(), CmdError> {
-        let ids: Vec<String> = self.accounts.iter().map(|a| a.config.id.clone()).collect();
+    /// Ask for a digest of the mail of the last `hours`, of `account` alone (none: every
+    /// account's), written in `language` (a code; none: English).
+    fn ask_digest(&mut self, hours: u32, account: Option<&str>, language: Option<&str>, scheduled: bool) -> Result<(), CmdError> {
+        let ids: Vec<String> = self.accounts.iter().map(|a| a.config.id.clone()).filter(|id| account.is_none_or(|one| one == id)).collect();
+        if let Some(one) = account
+            && ids.is_empty()
+        {
+            return Err(CmdError::Params(format!("no account `{one}`")));
+        }
         let first = ids.iter().find(|a| self.ai_route(AiTask::Chat, Some(a.as_str())).is_ok());
         let Some(first) = first else {
             let why = self.ai_route(AiTask::Chat, ids.first().map(String::as_str)).err().unwrap_or_default();
@@ -138,7 +147,9 @@ impl Session {
         if let Some(old) = self.ai.digest.digest.as_ref().and_then(|d| d.asking) {
             self.ai.digest.dropped.insert(old);
         }
-        let d = Digest { at: self.clock.now, hours, asking: Some(ask), profile: profile.id, messages, left_out, scheduled, ..Digest::default() };
+        let account = account.map(str::to_string);
+        let d =
+            Digest { at: self.clock.now, hours, account, asking: Some(ask), profile: profile.id, messages, left_out, scheduled, ..Digest::default() };
         self.ai.digest.digest = Some(d);
         Ok(())
     }
@@ -242,7 +253,10 @@ impl Session {
             return;
         }
         let language = self.prefs.ai.digest_language.clone();
-        if let Err(e) = self.ask_digest(u32::try_from(hours).unwrap_or(HOURS_AT_FIRST), language.as_deref(), true) {
+        // The account chosen while it's there; once it's gone, every account's.
+        let account = self.prefs.ai.digest_account.clone().filter(|a| self.account(a).is_some());
+        let hours = u32::try_from(hours).unwrap_or(HOURS_AT_FIRST);
+        if let Err(e) = self.ask_digest(hours, account.as_deref(), language.as_deref(), true) {
             log::info!("the digest wasn't made: {e}");
         }
     }
@@ -277,7 +291,7 @@ fn shown(s: &Session) -> Value {
                 None => d.text.clone(),
             };
             let by = s.prefs.ai.profile(&d.profile).map(|p| format!("{} at {}", p.endpoint.model, super::asking::server_of(&p.endpoint.url)));
-            json!({"digest": {"at": d.at, "hours": d.hours, "writing": d.asking.is_some(), "text": text, "error": d.error, "by": by, "cut": d.cut, "messages": d.messages, "leftOut": d.left_out, "scheduled": d.scheduled, "closed": d.closed}})
+            json!({"digest": {"at": d.at, "hours": d.hours, "account": d.account, "writing": d.asking.is_some(), "text": text, "error": d.error, "by": by, "cut": d.cut, "messages": d.messages, "leftOut": d.left_out, "scheduled": d.scheduled, "closed": d.closed}})
         }
         None => json!({"digest": null}),
     }
@@ -293,10 +307,10 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
                     .ok_or_else(|| CmdError::Params(format!("`hours` is from 1 to {HOURS_MOST}")))?,
                 None => HOURS_AT_FIRST,
             };
-            s.ask_digest(hours, p::str(v, "language"), false)?;
+            s.ask_digest(hours, p::str(v, "account"), p::str(v, "language"), false)?;
             Ok(shown(s))
         })
-        .params(r#"{"hours"?: number (1 to 168; at first 24), "language"?: string (a language code; at first English)} (MailCraft's AI sorts the mail that came into the Inboxes, of the accounts whose mail may go to it)"#),
+        .params(r#"{"hours"?: number (1 to 168; at first 24), "account"?: string|null (that account's mail alone; at first every account's), "language"?: string (a language code; at first English)} (MailCraft's AI sorts the mail that came into the Inboxes, of the accounts whose mail may go to it)"#),
         CommandSpec::new("mail.digestShown", "Show the digest", WHERE, |s, _| Ok(shown(s))),
         CommandSpec::new("mail.closeDigest", "Close the digest", WHERE, |s, _| {
             if let Some(d) = s.ai.digest.digest.as_mut() {
@@ -309,10 +323,15 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             let when = DigestWhen::from_code(p::req_str(v, "when")?)
                 .ok_or_else(|| CmdError::Params("`when` is off, mornings or morningsAndEvenings".into()))?;
             let language = p::str(v, "language").filter(|l| l.len() <= 16 && l.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'));
+            let account = p::str(v, "account");
+            if let Some(a) = account.filter(|a| s.account(a).is_none()) {
+                return Err(CmdError::Params(format!("no account `{a}`")));
+            }
             s.prefs.ai.digest = when;
             s.prefs.ai.digest_language = language.map(str::to_string);
-            Ok(json!({"when": when.code()}))
+            s.prefs.ai.digest_account = account.map(str::to_string);
+            Ok(json!({"when": when.code(), "account": account}))
         })
-        .params(r#"{"when": "off"|"mornings"|"morningsAndEvenings" (on work days, at the start of the work hours, and their end), "language"?: string (the language it's written in)}"#),
+        .params(r#"{"when": "off"|"mornings"|"morningsAndEvenings" (on work days, at the start of the work hours, and their end), "account"?: string|null (that account's mail alone; none: every account's), "language"?: string (the language it's written in)}"#),
     ]
 }

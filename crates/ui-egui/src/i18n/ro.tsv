@@ -3256,3 +3256,6 @@ count	occurrences	apariții
 	More than its server takes in: MailCraft uses {n}.	Mai mult decât primește serverul lui: MailCraft folosește {n}.
 	The model's own setting is {set} tokens.	Setarea proprie a modelului este {set} tokeni.
 	As its server says	Cum spune serverul lui
+	Mail in the digest	E-mailurile din rezumatul zilnic
+	Whose mail the digest goes over, made by itself or from Home	Ale cui e-mailuri le parcurge rezumatul zilnic, făcut de la sine sau din Pornire
+	Digest of one account	Rezumat zilnic pentru un cont

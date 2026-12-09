@@ -3258,3 +3258,6 @@ count	occurrences	مرات
 	More than its server takes in: MailCraft uses {n}.	أكثر مما يستوعبه خادمه: يستخدم MailCraft {n}.
 	The model's own setting is {set} tokens.	الإعداد الخاص بالنموذج {set} رمز.
 	As its server says	كما يقول خادمه
+	Mail in the digest	البريد في الملخص اليومي
+	Whose mail the digest goes over, made by itself or from Home	بريد من يتناوله الملخص اليومي، سواء أُعِدّ تلقائيًا أو من الرئيسية
+	Digest of one account	ملخص يومي لحساب واحد

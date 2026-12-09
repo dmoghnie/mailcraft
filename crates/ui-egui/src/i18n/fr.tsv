@@ -3254,3 +3254,6 @@ count	occurrences	occurrences
 	More than its server takes in: MailCraft uses {n}.	Plus que ce que prend son serveur : MailCraft utilise {n}.
 	The model's own setting is {set} tokens.	Le réglage propre du modèle est {set} jetons.
 	As its server says	Selon son serveur
+	Mail in the digest	Courrier de la synthèse
+	Whose mail the digest goes over, made by itself or from Home	Le courrier dont parle la synthèse, faite d'elle-même ou depuis Accueil
+	Digest of one account	Synthèse d'un seul compte

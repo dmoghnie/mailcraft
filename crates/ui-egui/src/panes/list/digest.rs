@@ -52,7 +52,10 @@ pub(super) fn section(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Ve
                     ui.label(RichText::new(by).small().color(t.dim));
                 }
                 if d.asking.is_none() && ui.small_button(tl!("Refresh")).clicked() {
-                    acts.push(Action::Run("mail.digest", json!({"hours": d.hours, "language": crate::i18n::current().code()})));
+                    // Of the same account while it's there.
+                    let account = d.account.as_deref().filter(|a| s.account(a).is_some());
+                    let language = crate::i18n::current().code();
+                    acts.push(Action::Run("mail.digest", json!({"hours": d.hours, "account": account, "language": language})));
                 }
             });
         });

@@ -3268,3 +3268,6 @@ count	occurrences	opakovaní
 	More than its server takes in: MailCraft uses {n}.	Viac, než jeho server prijme: MailCraft použije {n}.
 	The model's own setting is {set} tokens.	Vlastné nastavenie modelu je {set} tokenov.
 	As its server says	Ako povie jeho server
+	Mail in the digest	Pošta v prehľade
+	Whose mail the digest goes over, made by itself or from Home	Čiu poštu prehľad prechádza, či ho vytvorí sám, alebo z karty Domov
+	Digest of one account	Prehľad jedného účtu

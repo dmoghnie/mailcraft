@@ -3249,3 +3249,6 @@ count	occurrences	keer
 	More than its server takes in: MailCraft uses {n}.	Meer dan zijn server opneemt: MailCraft gebruikt {n}.
 	The model's own setting is {set} tokens.	De eigen instelling van het model is {set} tokens.
 	As its server says	Zoals zijn server zegt
+	Mail in the digest	E-mail in het overzicht
+	Whose mail the digest goes over, made by itself or from Home	Van wie de e-mail is die het overzicht behandelt, vanzelf gemaakt of vanuit Start
+	Digest of one account	Overzicht van één account

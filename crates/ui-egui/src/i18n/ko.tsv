@@ -3253,3 +3253,6 @@ count	occurrences	회
 	More than its server takes in: MailCraft uses {n}.	서버가 받는 양보다 많습니다. MailCraft는 {n}을(를) 사용합니다.
 	The model's own setting is {set} tokens.	모델 자체 설정은 {set}토큰입니다.
 	As its server says	서버가 알려 주는 대로
+	Mail in the digest	요약 보고의 메일
+	Whose mail the digest goes over, made by itself or from Home	자동으로 또는 홈에서 만들 때 요약 보고가 다루는 메일의 계정
+	Digest of one account	한 계정의 요약 보고

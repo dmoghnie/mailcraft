@@ -82,8 +82,9 @@ pub(super) fn act(s: &Session, id: &'static str) -> Option<Action> {
         "mail.move" => Action::Dialog(Dialog::move_to()),
         "mail.pin" => Action::Run("mail.pin", json!({"on": !pinned(s)})),
         "quickStep.run" | "rules.list" | "mail.categorize" | "mail.snooze" | "list.filter" => return None,
-        // Written in the language the window is in.
-        "mail.digest" => Action::Run(id, json!({"language": crate::i18n::current().code()})),
+        // Of the account chosen in AI settings (none: every account's), written in the
+        // language the window is in.
+        "mail.digest" => digest(s.prefs.ai.digest_account.as_deref().filter(|a| s.account(a).is_some())),
         // Delete is asked first when it's for good (`act_run`).
         _ => Action::Run(id, json!({})),
     })
@@ -143,7 +144,27 @@ fn icon(s: &Session, id: &str) -> Icon {
 
 /// Whether the button has a drop-down arrow beside it.
 pub(super) fn has_arrow(id: &str) -> bool {
-    matches!(id, "mail.new" | "mail.delete" | "mail.junk" | "mail.toggleRead" | "mail.flag")
+    matches!(id, "mail.new" | "mail.delete" | "mail.junk" | "mail.toggleRead" | "mail.flag" | "mail.digest")
+}
+
+/// A digest of `account`'s mail (none: every account's), in the language the window is in.
+fn digest(account: Option<&str>) -> Action {
+    Action::Run("mail.digest", json!({"account": account, "language": crate::i18n::current().code()}))
+}
+
+/// The Digest drop-down: a digest of every account's mail now, or of one account's.
+fn digest_menu(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
+    if ui.button(tl!("Every account")).clicked() {
+        acts.push(digest(None));
+        ui.close();
+    }
+    for a in &s.accounts {
+        let who = if a.config.email.is_empty() { a.config.name.as_str() } else { a.config.email.as_str() };
+        if ui.button(who).clicked() {
+            acts.push(digest(Some(&a.config.id)));
+            ui.close();
+        }
+    }
 }
 
 /// The button running `id`, with its drop-down. One added to the simplified ribbon (`added`: its
@@ -245,6 +266,12 @@ fn drop_down(ui: &mut Ui, s: &Session, t: Tokens, id: &str, acts: &mut Vec<Actio
         "mail.flag" => {
             let r = widgets::tiny_icon_button(ui, Icon::ChevronDown, "Follow up", &t);
             crate::menus::drop_down(&r).show(|ui| organize::follow_up_menu(ui, s, &t, acts));
+        }
+        // Whose mail: every account's or one account's, where there's more than one.
+        "mail.digest" if s.accounts.len() > 1 => {
+            let r =
+                ui.add_enabled_ui(can(s, "mail.digest"), |ui| widgets::tiny_icon_button(ui, Icon::ChevronDown, "Digest of one account", &t)).inner;
+            crate::menus::drop_down(&r).show(|ui| digest_menu(ui, s, acts));
         }
         _ => {}
     }

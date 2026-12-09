@@ -3254,3 +3254,6 @@ count	occurrences	ocorrências
 	More than its server takes in: MailCraft uses {n}.	Mais do que o servidor dele recebe: o MailCraft usa {n}.
 	The model's own setting is {set} tokens.	A configuração própria do modelo é {set} tokens.
 	As its server says	Como o servidor dele disser
+	Mail in the digest	Emails no resumo
+	Whose mail the digest goes over, made by itself or from Home	De quem são os emails que o resumo percorre, feito sozinho ou pelo Início
+	Digest of one account	Resumo de uma conta

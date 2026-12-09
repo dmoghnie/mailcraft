@@ -3254,3 +3254,6 @@ count	occurrences	előfordulás
 	More than its server takes in: MailCraft uses {n}.	Több, mint amennyit a kiszolgálója befogad: a MailCraft {n} értéket használ.
 	The model's own setting is {set} tokens.	A modell saját beállítása {set} token.
 	As its server says	Ahogy a kiszolgálója mondja
+	Mail in the digest	Az összefoglaló levelei
+	Whose mail the digest goes over, made by itself or from Home	Kinek a leveleit nézi át az összefoglaló, magától készítve vagy a Kezdőlapról
+	Digest of one account	Egy fiók összefoglalója

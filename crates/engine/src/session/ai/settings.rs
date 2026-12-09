@@ -259,11 +259,14 @@ pub struct AiPrefs {
     /// kept for the person to apply (`triage/suggestions.rs`).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub triage: bool,
-    /// When the digest is made by itself (`digest.rs`), and the language it's written in.
+    /// When the digest is made by itself (`digest.rs`), the language it's written in, and the
+    /// one account whose mail it goes over (none: every account's).
     #[serde(skip_serializing_if = "super::DigestWhen::is_off")]
     pub digest: super::DigestWhen,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub digest_language: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub digest_account: Option<String>,
     /// How the person writes, given with each email written for them (`style.rs`).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub style: String,

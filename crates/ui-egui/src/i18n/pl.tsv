@@ -3267,3 +3267,6 @@ count	occurrences	wystąpieniach
 	More than its server takes in: MailCraft uses {n}.	Więcej, niż przyjmuje jego serwer: MailCraft używa {n}.
 	The model's own setting is {set} tokens.	Własne ustawienie modelu to {set} tokenów.
 	As its server says	Jak podaje jego serwer
+	Mail in the digest	Poczta w przeglądzie
+	Whose mail the digest goes over, made by itself or from Home	Czyją pocztę obejmuje przegląd, tworzony samoczynnie lub z karty Narzędzia główne
+	Digest of one account	Przegląd jednego konta

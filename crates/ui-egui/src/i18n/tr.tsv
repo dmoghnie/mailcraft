@@ -3254,3 +3254,6 @@ count	occurrences	kez
 	More than its server takes in: MailCraft uses {n}.	Sunucusunun aldığından fazla: MailCraft {n} kullanır.
 	The model's own setting is {set} tokens.	Modelin kendi ayarı {set} token.
 	As its server says	Sunucusunun söylediği gibi
+	Mail in the digest	Özetteki postalar
+	Whose mail the digest goes over, made by itself or from Home	Kendiliğinden ya da Giriş'ten yapılan özetin hangi hesabın postasını kapsadığı
+	Digest of one account	Tek hesabın özeti
