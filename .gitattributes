@@ -6,3 +6,7 @@
 # Test files whose exact bytes matter (signed and encrypted MIME parts end lines in CR LF): no
 # line-ending conversion on checkout.
 crates/pgp/testdata/** -text
+
+# The fuzz targets' seeds are inputs byte for byte (a PDF's own line ends among them): a Windows
+# checkout mustn't turn their LF into CR LF, or a test holding a seed to its fixture fails there.
+fuzz/seeds/** -text
