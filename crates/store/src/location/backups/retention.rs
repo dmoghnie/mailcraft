@@ -3,7 +3,8 @@
 //! whose `backup.json` is a backup's and names the set; in it only the files it lists, that
 //! `backup.json`, and the folders that leaves empty. Anything else in it stays, and so does the
 //! folder, said to be left. A folder a backup of the set began and never finished (MailCraft
-//! stopped meanwhile) is removed the same way once nothing is making it. Backups made by hand,
+//! stopped meanwhile) is removed the same way once nothing is making it; one finished but for
+//! its name may be about to be renamed, so it's only said to be left. Backups made by hand,
 //! on another computer (another set) or by an older MailCraft (no set) are never touched.
 
 use std::collections::BTreeSet;
@@ -225,7 +226,8 @@ enum Partial {
     Others,
     /// This set's, and being made: its mark is locked.
     Busy,
-    /// This set's, but whether it's being made can't be told (its drive can't lock files).
+    /// This set's, but whether it's being made can't be told: its drive can't lock files, or
+    /// it's finished but for its name.
     Unsure,
     /// This set's, and nothing is making it.
     Ours,
@@ -239,16 +241,20 @@ fn partial_state(dir: &Path, set: &str) -> Partial {
         if (&file).take(MARK_MAX).read_to_string(&mut text).is_err() || text.trim() != set {
             return Partial::Others;
         }
-        return match file.try_lock() {
-            Ok(()) => Partial::Ours,
-            Err(TryLockError::WouldBlock) => Partial::Busy,
-            Err(TryLockError::Error(_)) => Partial::Unsure,
-        };
+        match file.try_lock() {
+            // Its mark still there once locked: no backup is making it. One gone meanwhile was
+            // removed by the backup making it, which then let go of it (`dated.rs`).
+            Ok(()) if real_file(&mark) => return Partial::Ours,
+            Ok(()) => {}
+            Err(TryLockError::WouldBlock) => return Partial::Busy,
+            Err(TryLockError::Error(_)) => return Partial::Unsure,
+        }
     }
-    // Finished but for its name (its mark removed, `backup.json` written): MailCraft stopped
-    // just before it was renamed.
+    // Finished but for its name (its mark removed, `backup.json` written): either MailCraft
+    // stopped just before it was renamed, or the backup making it is about to rename it. Nothing
+    // tells which, so it's never removed, only said to be left.
     match real_file(&dir.join(MANIFEST)).then(|| read_manifest(dir).ok()).flatten() {
-        Some(listed) if listed.set.as_deref() == Some(set) => Partial::Ours,
+        Some(listed) if listed.set.as_deref() == Some(set) => Partial::Unsure,
         _ => Partial::Others,
     }
 }

@@ -189,9 +189,10 @@ fn pruning_never_removes_what_a_backup_of_the_set_didnt_make() {
     assert_eq!(names(&parent), after);
 }
 
-/// A folder a backup of the set began and never finished is removed by the next backup, or one
-/// finished but for its name; another set's, one still being made (its mark locked), and what
-/// a backup didn't put in one are left.
+/// A folder a backup of the set began and never finished is removed by the next backup; another
+/// set's, one still being made (its mark locked), and what a backup didn't put in one are left.
+/// So is one finished but for its name, which the backup making it may be about to rename: it's
+/// said to be left.
 #[test]
 fn a_backup_never_finished_is_removed_but_one_being_made_isnt() {
     let top = scratch("dated-partial");
@@ -216,11 +217,12 @@ fn a_backup_never_finished_is_removed_but_one_being_made_isnt() {
     fake(&partial(5), json!({"format": FORMAT, "made": 5, "set": SET}));
     fake(&partial(6), json!({"format": FORMAT, "made": 6, "set": "another-computer"}));
     let newest = made(&top, &parent, "MailCraft backup 2026-12-01 0300", 7);
-    assert!(!partial(1).exists() && !partial(5).exists());
+    assert!(!partial(1).exists());
     assert!(partial(2).join(PARTIAL_MARK).is_file() && partial(6).join(MANIFEST).is_file(), "another set's");
     assert!(partial(3).join(FILES).join("sub").join("a").is_file(), "being made");
     assert_eq!(names(&partial(4)), ["mine.txt"]);
-    assert_eq!(newest.left, [partial(4)]);
+    assert_eq!(names(&partial(5)), [MANIFEST, SETTINGS], "perhaps about to be renamed");
+    assert!(newest.left.contains(&partial(4)) && newest.left.contains(&partial(5)), "{:?}", newest.left);
     drop(held);
 }
 

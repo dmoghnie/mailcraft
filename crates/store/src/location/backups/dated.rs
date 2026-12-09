@@ -111,10 +111,13 @@ fn make(dated: &Dated<'_>, partial: &Path, store: Option<&Store>, go_on: &mut dy
         return Err(BackupFailure::Stopped);
     }
     write_manifest(partial, &backed, Some(Marks { set: dated.set, scheduled: dated.scheduled }))?;
-    // Let go of before it's removed: a file open in it may keep the folder from being renamed.
-    drop(mark);
+    // Removed while it's still locked, so another backup of the set never finds it there and
+    // not locked, and takes this one for one left unfinished (one that locked it a moment before
+    // finds it gone: `retention.rs`). Then let go of: a file open in the folder may keep it from
+    // being renamed. (Windows removes a file open as std opens it, its name gone once it's shut.)
     let mark_path = partial.join(PARTIAL_MARK);
     std::fs::remove_file(&mark_path).map_err(io(&mark_path))?;
+    drop(mark);
     Ok((backed, run.work()))
 }
 
