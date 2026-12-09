@@ -417,3 +417,184 @@ fn a_searchs_answer_from_where_the_vectors_are_kept_is_checked() {
     let (hits, _, _) = found(&p, 2);
     assert_eq!(hits.first().map(|(_, h)| h.len()), Some(1_000));
 }
+
+/// Account `a1`'s vectors kept in files, as an older MailCraft kept them: `model`'s, of `ids`.
+fn files_holding(store: &Store, model: &str, ids: &[u64]) {
+    let mut m = Meanings::open(store, "a1").unwrap();
+    m.add(store, "a1", model, ids.iter().map(|id| (*id, vec![1_i8, 2, 3])).collect()).unwrap();
+}
+
+/// The files of account `a1`'s vectors, as they are.
+fn vector_files(store: &Store) -> Vec<(String, Vec<u8>)> {
+    let mut files = store.snapshot(|p| p.contains("/meaning/"));
+    files.sort();
+    files
+}
+
+/// What a pass asked kept, a call at a time.
+fn adds(fake: &Fake) -> Vec<String> {
+    fake.calls().into_iter().filter(|c| c.starts_with("add")).collect()
+}
+
+/// Vectors kept elsewhere than in files take what the files hold, once, a batch at a time,
+/// sending the model only what they lack; the files are left as they were; a second pass
+/// takes nothing.
+#[test]
+fn vectors_kept_elsewhere_take_the_files_once_and_leave_them_as_they_were() {
+    let store = Store::memory();
+    let uids: Vec<u32> = (1..=101).collect();
+    let ids = mailbox(&store, &[("INBOX", &uids)]);
+    let inbox = &ids["INBOX"];
+    // The files hold the first hundred, and one of mail gone.
+    let mut held: Vec<u64> = inbox[..100].to_vec();
+    held.push(u64::MAX);
+    files_holding(&store, MODEL, &held);
+    let before = vector_files(&store);
+    assert!(!before.is_empty());
+    let server = ModelServer::start();
+    let mut p = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
+    let fake = Arc::new(Fake::default());
+    p.set_meanings(fake.clone());
+    p.submit(pass(1, &server));
+    let seen = events_until(&p, "the pass ended", |s| pass_ended(s, 1).is_some());
+    assert_eq!(pass_ended(&seen, 1), Some((101, 101, None)));
+    assert_eq!(adds(&fake), ["add a1 64", "add a1 36", "add a1 1"], "the files' hundred, then the one the model made");
+    let sent = texts_sent(&server);
+    assert!(sent.len() == 1 && sent[0].len() == 1 && sent[0][0].contains("Subject: INBOX 101"), "{sent:?}");
+    let kept: HashSet<u64> = fake.ids("a1").into_iter().collect();
+    assert_eq!(kept, inbox.iter().copied().collect::<HashSet<u64>>(), "the gone mail's vector not taken");
+    assert_eq!(fake.sets.lock().unwrap()["a1"].1[&inbox[0]], vec![1, 2, 3], "the files' own vector");
+    assert_eq!(vector_files(&store), before, "the files left as they were");
+
+    fake.calls.lock().unwrap().clear();
+    p.submit(pass(2, &server));
+    let seen = events_until(&p, "the second pass ended", |s| pass_ended(s, 2).is_some());
+    assert_eq!(pass_ended(&seen, 2), Some((101, 101, None)));
+    assert!(adds(&fake).is_empty(), "{:?}", fake.calls());
+    assert_eq!(texts_sent(&server).len(), 1, "nothing more sent to the model");
+    assert_eq!(vector_files(&store), before);
+}
+
+/// Taking the files cut short (no room for the second batch): what was taken stays, the pass
+/// ends with why before anything is sent to the model, and the next pass takes the rest.
+#[test]
+fn taking_the_files_cut_short_is_finished_by_the_next_pass() {
+    let store = Store::memory();
+    let uids: Vec<u32> = (1..=100).collect();
+    let ids = mailbox(&store, &[("INBOX", &uids)]);
+    let inbox = &ids["INBOX"];
+    files_holding(&store, MODEL, inbox);
+    let server = ModelServer::start();
+    let mut p = Pool::new(store, Arc::new(MemoryCredentials::default()));
+    let fake = Arc::new(Fake::default());
+    *fake.fails.lock().unwrap() = Some(("add a1 36", VectorsError::Full));
+    p.set_meanings(fake.clone());
+    p.submit(pass(1, &server));
+    let seen = events_until(&p, "the pass ended", |s| pass_ended(s, 1).is_some());
+    let (embedded, total, error) = pass_ended(&seen, 1).unwrap();
+    assert_eq!((embedded, total, error.as_deref()), (64, 100, Some("there's no room left for search by meaning's vectors")));
+    assert_eq!(fake.ids("a1").len(), 64);
+    assert!(server.seen().is_empty(), "nothing sent to the model");
+
+    *fake.fails.lock().unwrap() = None;
+    fake.calls.lock().unwrap().clear();
+    p.submit(pass(2, &server));
+    let seen = events_until(&p, "the second pass ended", |s| pass_ended(s, 2).is_some());
+    assert_eq!(pass_ended(&seen, 2), Some((100, 100, None)));
+    assert_eq!(adds(&fake), ["add a1 36"]);
+    assert_eq!(fake.ids("a1").into_iter().collect::<HashSet<u64>>(), inbox.iter().copied().collect::<HashSet<u64>>());
+    assert!(server.seen().is_empty(), "nothing sent to the model");
+}
+
+/// Files another model made can't be compared with this one's: left alone, and the mail
+/// embedded anew.
+#[test]
+fn another_models_files_are_not_taken() {
+    let store = Store::memory();
+    let ids = mailbox(&store, &[("INBOX", &[1, 2])]);
+    files_holding(&store, "ollama another-model", &ids["INBOX"]);
+    let before = vector_files(&store);
+    let server = ModelServer::start();
+    let mut p = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
+    let fake = Arc::new(Fake::default());
+    p.set_meanings(fake.clone());
+    p.submit(pass(1, &server));
+    let seen = events_until(&p, "the pass ended", |s| pass_ended(s, 1).is_some());
+    assert_eq!(pass_ended(&seen, 1), Some((2, 2, None)));
+    assert_eq!(texts_sent(&server).iter().map(Vec::len).sum::<usize>(), 2, "both sent to the model");
+    assert_eq!(fake.sets.lock().unwrap()["a1"].0, MODEL);
+    assert_ne!(fake.sets.lock().unwrap()["a1"].1[&ids["INBOX"][0]], vec![1, 2, 3], "the model's vector, not the files'");
+    assert_eq!(vector_files(&store), before, "the files left as they were");
+}
+
+/// Vectors kept elsewhere that lost their set (a store carried on from a backup) take the
+/// files again, at no cost, though they were taken this run.
+#[test]
+fn vectors_that_lost_their_set_take_the_files_again() {
+    let store = Store::memory();
+    let ids = mailbox(&store, &[("INBOX", &[1, 2, 3])]);
+    files_holding(&store, MODEL, &ids["INBOX"]);
+    let server = ModelServer::start();
+    let mut p = Pool::new(store, Arc::new(MemoryCredentials::default()));
+    let fake = Arc::new(Fake::default());
+    p.set_meanings(fake.clone());
+    p.submit(pass(1, &server));
+    let seen = events_until(&p, "the pass ended", |s| pass_ended(s, 1).is_some());
+    assert_eq!(pass_ended(&seen, 1), Some((3, 3, None)));
+    fake.sets.lock().unwrap().clear();
+    fake.calls.lock().unwrap().clear();
+    p.submit(pass(2, &server));
+    let seen = events_until(&p, "the second pass ended", |s| pass_ended(s, 2).is_some());
+    assert_eq!(pass_ended(&seen, 2), Some((3, 3, None)));
+    assert_eq!(adds(&fake), ["add a1 3"]);
+    assert_eq!(fake.ids("a1").len(), 3);
+    assert!(server.seen().is_empty(), "nothing sent to the model");
+}
+
+/// Damaged files are set aside, as the files' own reading does, and the mail embedded anew:
+/// never fatal.
+#[test]
+fn damaged_files_are_set_aside_and_the_mail_embedded() {
+    let store = mailcraft_store::search::hostile_meanings(b"MCMEANM1\xff\xff\xff\xff");
+    assert!(!vector_files(&store).is_empty());
+    let ids = mailbox(&store, &[("INBOX", &[1, 2])]);
+    let server = ModelServer::start();
+    let mut p = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
+    let fake = Arc::new(Fake::default());
+    p.set_meanings(fake.clone());
+    p.submit(pass(1, &server));
+    let seen = events_until(&p, "the pass ended", |s| pass_ended(s, 1).is_some());
+    assert_eq!(pass_ended(&seen, 1), Some((2, 2, None)));
+    assert_eq!(texts_sent(&server).iter().map(Vec::len).sum::<usize>(), 2);
+    assert_eq!(fake.ids("a1").into_iter().collect::<HashSet<u64>>(), ids["INBOX"].iter().copied().collect::<HashSet<u64>>());
+    assert!(vector_files(&store).is_empty(), "set aside");
+}
+
+/// The files themselves take nothing from themselves: their pass reads them once.
+#[test]
+fn the_files_take_nothing_from_themselves() {
+    assert!(FileMeanings::new(Store::memory()).kept_in_files());
+    assert!(!Fake::default().kept_in_files());
+}
+
+/// Taken from after a whole listing, the files aren't read again this run while the set taken
+/// lasts: a pass for new mail doesn't read them (a large mailbox's are read whole).
+#[test]
+fn files_taken_are_not_read_again_for_new_mail() {
+    let store = Store::failing();
+    let ids = mailbox(&store, &[("INBOX", &[1, 2])]);
+    files_holding(&store, MODEL, &ids["INBOX"]);
+    let server = ModelServer::start();
+    let mut p = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
+    let fake = Arc::new(Fake::default());
+    p.set_meanings(fake.clone());
+    p.submit(pass(1, &server));
+    let seen = events_until(&p, "the pass ended", |s| pass_ended(s, 1).is_some());
+    assert_eq!(pass_ended(&seen, 1), Some((2, 2, None)));
+    mailbox(&store, &[("INBOX", &[1, 2, 3])]);
+    store.fail(Some("meaning/v1/meta.bin"), None);
+    p.submit(pass(2, &server));
+    let seen = events_until(&p, "the second pass ended", |s| pass_ended(s, 2).is_some());
+    assert_eq!(pass_ended(&seen, 2), Some((3, 3, None)));
+    assert_eq!(texts_sent(&server).iter().map(Vec::len).sum::<usize>(), 1, "the new one sent");
+}

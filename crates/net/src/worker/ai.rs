@@ -12,6 +12,7 @@ mod chrome;
 pub(super) use chrome::ChromeTabs;
 mod meaning;
 mod readiness;
+pub(super) use meaning::FilesTaken;
 pub use meaning::{FileMeanings, MeaningVectors, Nearby, NearestAsk, VectorsError, VectorsState};
 mod script_http;
 pub(super) use browser::BrowserWorkers;

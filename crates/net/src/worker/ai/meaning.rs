@@ -3,7 +3,8 @@
 //! few at a time, newest first, and kept where the pool keeps them ([`MeaningVectors`]); those
 //! of mail gone let go. A message's text is what the word index kept of it (its preview, where
 //! none is kept), after its subject, sender and files' names. Stopped between turns, or as a
-//! turn waits.
+//! turn waits. Where the vectors are kept elsewhere than in files, a message's vector the files
+//! still hold is taken from them rather than made again (`import.rs`).
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -16,6 +17,9 @@ use mailcraft_store::search::{Reader, meaning_identity};
 use super::super::routing::spawn;
 use super::super::{Pool, lock};
 
+mod import;
+pub(in crate::worker) use import::FilesTaken;
+use import::Taking;
 mod nearest;
 pub(in crate::worker) use nearest::Search;
 mod vectors;
@@ -54,6 +58,8 @@ impl Pool {
     /// word index ([`FileMeanings`]): for passes started after.
     pub fn set_meanings(&mut self, meanings: Arc<dyn MeaningVectors>) {
         self.meanings = meanings;
+        // The files are taken from anew into these.
+        self.meaning_files = Arc::default();
     }
 
     /// `account` removed: its vectors go, on a thread of their own (where they're kept may take
@@ -69,7 +75,7 @@ impl Pool {
         let stop = crate::ai::Stop::default();
         lock(&self.stops).insert(id, stop.clone());
         let (sink, creds, stops, store) = (self.sink.clone(), self.creds.clone(), self.stops.clone(), self.store.clone());
-        let meanings = self.meanings.clone();
+        let (meanings, files) = (self.meanings.clone(), self.meaning_files.clone());
         let at_end = account.clone();
         let spawned = spawn("mail-meaning", move || {
             let (mut embedded, mut total) = (0, 0);
@@ -84,7 +90,8 @@ impl Pool {
                 k => {
                     let key = k.flatten();
                     let ask = Ask { endpoint: &endpoint, key: key.as_deref(), model: &model };
-                    pass(&store, meanings.as_ref(), &account, &ask, &stop, &mut said)
+                    let taking = Taking { store: &store, vectors: meanings.as_ref(), files: &files, account: &account, model: &model };
+                    pass(&taking, &ask, &stop, &mut said)
                 }
             };
             lock(&stops).remove(&id);
@@ -107,34 +114,22 @@ struct Ask<'a> {
     model: &'a str,
 }
 
-/// One pass, settled however it ends ([`MeaningVectors::settle`]).
-fn pass(
-    store: &Store,
-    vectors: &dyn MeaningVectors,
-    account: &str,
-    ask: &Ask<'_>,
-    stop: &crate::ai::Stop,
-    said: &mut Said<'_>,
-) -> Result<(), String> {
-    let result = embed_missing(store, vectors, account, ask, stop, said);
-    let settled = vectors.settle(account).map_err(|e| e.to_string());
+/// One pass over `taking`'s account, settled however it ends ([`MeaningVectors::settle`]).
+fn pass(taking: &Taking<'_>, ask: &Ask<'_>, stop: &crate::ai::Stop, said: &mut Said<'_>) -> Result<(), String> {
+    let result = embed_missing(taking, ask, stop, said);
+    let settled = taking.vectors.settle(taking.account).map_err(|e| e.to_string());
     result.and(settled)
 }
 
-/// What has no vector embedded and kept, until it's all done or it's stopped.
-fn embed_missing(
-    store: &Store,
-    vectors: &dyn MeaningVectors,
-    account: &str,
-    ask: &Ask<'_>,
-    stop: &crate::ai::Stop,
-    said: &mut Said<'_>,
-) -> Result<(), String> {
+/// What has no vector taken from the files or embedded, and kept, until it's all done or it's
+/// stopped.
+fn embed_missing(taking: &Taking<'_>, ask: &Ask<'_>, stop: &crate::ai::Stop, said: &mut Said<'_>) -> Result<(), String> {
+    let (store, vectors, account) = (taking.store, taking.vectors, taking.account);
     let state = vectors.state(account).map_err(|e| e.to_string())?;
     // Another model's vectors can't be compared with this one's: all are made again.
     let anew = state.model != ask.model;
     let known = if anew { HashSet::new() } else { all_known(vectors, account, stop)? };
-    let Listed { live, mut todo, whole } = listed(store, account, &known, anew, stop)?;
+    let Listed { live, todo, whole } = listed(store, account, &known, anew, stop)?;
     if stop.stopped() {
         return Ok(());
     }
@@ -144,10 +139,14 @@ fn embed_missing(
         let dead: Vec<u64> = known.iter().filter(|id| !live.contains(id)).copied().collect();
         vectors.drop_ids(account, &dead).map_err(|e| e.to_string())?;
     }
-    todo.sort_by_key(|t| std::cmp::Reverse(t.date));
     let total = count(live.len());
     let mut embedded = total.saturating_sub(count(todo.len()));
     said(embedded, total, 0);
+    let mut todo = taking.take_from_files(&state, todo, whole, stop, &mut |took| {
+        embedded = embedded.saturating_add(count(took));
+        said(embedded, total, 0);
+    })?;
+    todo.sort_by_key(|t| std::cmp::Reverse(t.date));
     let mut reader = Reader::open(store, account).ok().flatten();
     let (_, before) = prefixes(&ask.endpoint.model);
     for turn in todo.chunks(TURN) {

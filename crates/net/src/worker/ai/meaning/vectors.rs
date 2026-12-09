@@ -94,6 +94,12 @@ pub trait MeaningVectors: Send + Sync {
     fn settle(&self, account: &str) -> Result<(), VectorsError>;
     /// The account removed: its vectors go, where the account's own removal doesn't take them.
     fn account_removed(&self, account: &str);
+    /// Whether these are the files beside the word index themselves: vectors kept elsewhere
+    /// take what the files hold first, rather than send the mail to the model again
+    /// (`import.rs`).
+    fn kept_in_files(&self) -> bool {
+        false
+    }
 }
 
 /// Vectors kept in files beside the word index (`<account>/meaning/v1/`, [`Meanings`]): the
@@ -224,5 +230,9 @@ impl MeaningVectors for FileMeanings {
     fn account_removed(&self, account: &str) {
         lock(&self.held).remove(account);
         self.changed(account);
+    }
+
+    fn kept_in_files(&self) -> bool {
+        true
     }
 }

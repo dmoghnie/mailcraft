@@ -206,6 +206,9 @@ pub struct Pool {
     /// Where search by meaning's vectors are kept (`ai/meaning.rs`): the files beside the word
     /// index unless the app says otherwise ([`Pool::set_meanings`]).
     meanings: Arc<dyn MeaningVectors>,
+    /// The accounts whose vectors kept in files were taken into `meanings` this run, so not
+    /// read again for every pass (`ai/meaning/import.rs`).
+    meaning_files: Arc<ai::FilesTaken>,
 }
 
 use changes::{DraftOrder, keep_draft};
@@ -248,6 +251,7 @@ impl Pool {
         }
         Pool {
             meanings: Arc::new(FileMeanings::new(store.clone())),
+            meaning_files: Arc::default(),
             store,
             creds,
             sink: Sink { tx, wake: Arc::new(Mutex::new(None)) },
