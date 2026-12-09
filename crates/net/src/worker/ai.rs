@@ -12,7 +12,7 @@ mod chrome;
 pub(super) use chrome::ChromeTabs;
 mod meaning;
 mod readiness;
-pub use meaning::{FileMeanings, MeaningVectors, VectorsError, VectorsState};
+pub use meaning::{FileMeanings, MeaningVectors, Nearby, NearestAsk, VectorsError, VectorsState};
 mod script_http;
 pub(super) use browser::BrowserWorkers;
 #[cfg(test)]
@@ -31,8 +31,9 @@ const PART_EVERY: std::time::Duration = std::time::Duration::from_millis(80);
 struct Asking(Arc<AtomicUsize>);
 
 impl Asking {
-    fn take(asking: &Arc<AtomicUsize>) -> Option<Asking> {
-        let taken = asking.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| (n < ASKING_MOST).then_some(n + 1));
+    /// A place of `asking`'s, where fewer than `most` are taken.
+    fn take(asking: &Arc<AtomicUsize>, most: usize) -> Option<Asking> {
+        let taken = asking.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| (n < most).then_some(n + 1));
         taken.ok().map(|_| Asking(asking.clone()))
     }
 }
@@ -48,7 +49,7 @@ impl Pool {
         match work {
             AiWork::Ask { id, endpoint, key, chat, stream } => {
                 let failed = |error: String| Event::Ai { done: AiDone::Answered { id, answer: None, error: Some(error) } };
-                let Some(slot) = Asking::take(&self.asking) else {
+                let Some(slot) = Asking::take(&self.asking, ASKING_MOST) else {
                     return self.sink.emit(failed(format!("MailCraft is already waiting for {ASKING_MOST} answers; ask again once one comes")));
                 };
                 let stop = crate::ai::Stop::default();
@@ -111,7 +112,7 @@ impl Pool {
             }
             AiWork::Embed { id, endpoint, key, texts } => {
                 let failed = |error: String| Event::Ai { done: AiDone::Embedded { id, vectors: Vec::new(), error: Some(error) } };
-                let Some(slot) = Asking::take(&self.asking) else {
+                let Some(slot) = Asking::take(&self.asking, ASKING_MOST) else {
                     return self.sink.emit(failed(format!("MailCraft is already waiting for {ASKING_MOST} answers; embed again once one comes")));
                 };
                 let stop = crate::ai::Stop::default();
@@ -136,6 +137,9 @@ impl Pool {
                 }
             }
             AiWork::Meaning { id, account, endpoint, key, model } => self.meaning(id, account, endpoint, key, model),
+            AiWork::MeaningNearest { id, model, vector, most, least, accounts } => {
+                self.meaning_nearest(meaning::Search { id, model, vector, most, least, accounts })
+            }
             AiWork::Limits { profile, endpoint, key } => {
                 let failed = |profile: String, endpoint: AiEndpoint, error: String| Event::Ai {
                     done: AiDone::Limits { profile, endpoint, limits: None, error: Some(error) },

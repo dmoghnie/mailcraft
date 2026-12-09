@@ -192,6 +192,8 @@ pub struct Pool {
     filing: Arc<changes::Filing>,
     /// Questions waiting for a language model now (`ai.rs`).
     asking: Arc<AtomicUsize>,
+    /// Searches by meaning of where the vectors are kept going now (`ai/meaning/nearest.rs`).
+    searching: Arc<AtomicUsize>,
     /// What stops each, by its id.
     browsers: ai::BrowserWorkers,
     #[cfg(target_os = "macos")]
@@ -264,6 +266,7 @@ impl Pool {
             order: changes::Order::default(),
             filing,
             asking: Arc::default(),
+            searching: Arc::default(),
             browsers: Default::default(),
             #[cfg(target_os = "macos")]
             chrome_tabs: Default::default(),
@@ -418,7 +421,7 @@ use account::{changes, connect, remote};
 use data_files::{compact, imports};
 use keys::{pgp, smime};
 
-pub use ai::{FileMeanings, MeaningVectors, VectorsError, VectorsState};
+pub use ai::{FileMeanings, MeaningVectors, Nearby, NearestAsk, VectorsError, VectorsState};
 #[cfg(test)]
 pub(crate) use changes::imap_set_subject;
 pub use credentials::{Credentials, MemoryCredentials};

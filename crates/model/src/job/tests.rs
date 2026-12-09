@@ -79,3 +79,23 @@ fn compaction_jobs_and_events_round_trip() {
         assert_eq!(serde_json::from_str::<Event>(&serde_json::to_string(&e).unwrap()).unwrap(), e);
     }
 }
+
+/// A search for the likest messages, and its answer, go as they were sent: identities at or
+/// above 2^63 and a search not limited to some messages included.
+#[test]
+fn nearest_searches_and_their_answers_round_trip() {
+    let accounts = vec![NearestIn { account: "a1".into(), among: Some(vec![1, u64::MAX]) }, NearestIn { account: "a2".into(), among: None }];
+    let j = Job::Ai { work: AiWork::MeaningNearest { id: 7, model: "ollama m".into(), vector: vec![-127, 0, 127], most: 200, least: -5, accounts } };
+    let v = serde_json::to_value(&j).unwrap();
+    assert_eq!(v["work"]["work"], "meaningNearest");
+    assert!(v["work"]["accounts"][1].get("among").is_none(), "all the account's: {v}");
+    assert_eq!(serde_json::from_value::<Job>(v).unwrap(), j);
+    let done = AiDone::MeaningNearest {
+        id: 7,
+        hits: vec![("a1".into(), vec![(u64::MAX, 16_129), (1, -3)])],
+        counts: vec![("a1".into(), 2), ("a2".into(), 0)],
+        error: Some("stopped".into()),
+    };
+    let e = Event::Ai { done };
+    assert_eq!(serde_json::from_str::<Event>(&serde_json::to_string(&e).unwrap()).unwrap(), e);
+}

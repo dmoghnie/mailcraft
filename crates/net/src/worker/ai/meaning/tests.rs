@@ -1,11 +1,12 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
 
-use mailcraft_model::{AiApi, AiDone, AiEndpoint, AiWork, Event, Folder, Job, MessageKey, Summary};
+use mailcraft_model::search::meaning::likeness;
+use mailcraft_model::{AiApi, AiDone, AiEndpoint, AiWork, Event, Folder, Job, MessageKey, NearestIn, Summary};
 use mailcraft_store::Store;
 use mailcraft_store::search::{Meanings, meaning_identity};
 
-use super::{FileMeanings, MeaningVectors, VectorsError, VectorsState};
+use super::{FileMeanings, MeaningVectors, Nearby, NearestAsk, VectorsError, VectorsState};
 use crate::fakes::fake_ai::ModelServer;
 use crate::waiting::{events_until, eventually};
 use crate::worker::{MemoryCredentials, Pool};
@@ -21,6 +22,10 @@ struct Fake {
     fails: Mutex<Option<(&'static str, VectorsError)>>,
     /// Every page of identities the same one, whatever is asked.
     round: Mutex<bool>,
+    /// What a search answers, whatever is asked.
+    found: Mutex<Option<Nearby>>,
+    /// A search waits for word before it answers.
+    gate: Mutex<Option<mpsc::Receiver<()>>>,
 }
 
 impl Fake {
@@ -83,6 +88,26 @@ impl MeaningVectors for Fake {
             set.retain(|id, _| !ids.contains(id));
         }
         Ok(())
+    }
+
+    fn nearest(&self, account: &str, ask: &NearestAsk<'_>) -> Result<Nearby, VectorsError> {
+        self.called(&format!("nearest {account}"))?;
+        if let Some(gate) = self.gate.lock().unwrap().take() {
+            gate.recv().unwrap();
+        }
+        if let Some(found) = self.found.lock().unwrap().clone() {
+            return Ok(found);
+        }
+        let sets = self.sets.lock().unwrap();
+        let Some((_, set)) = sets.get(account).filter(|(model, _)| model == ask.model) else { return Ok(Nearby::default()) };
+        let mut hits: Vec<(u64, i32)> = set
+            .iter()
+            .filter(|(id, _)| ask.among.is_none_or(|a| a.contains(id)))
+            .filter_map(|(id, v)| likeness(ask.query, v).filter(|l| *l >= ask.least).map(|l| (*id, l)))
+            .collect();
+        hits.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        hits.truncate(ask.most);
+        Ok(Nearby { count: set.len() as u64, hits })
     }
 
     fn settle(&self, account: &str) -> Result<(), VectorsError> {
@@ -257,4 +282,121 @@ fn files_list_their_vectors_in_pages_and_let_the_dead_go_by_the_quarter() {
     assert_eq!(kept, HashSet::from([5, 7, 9]));
     // Settled, they're read again: what the files hold now.
     assert_eq!(files.state("a1").map(|s| s.count), Ok(3));
+}
+
+/// A search for the likest messages, `most` an account at least `least` alike, of `accounts`
+/// (each with the messages searched, none: all).
+fn search(id: u64, query: Vec<i8>, most: u32, least: i32, accounts: &[(&str, Option<Vec<u64>>)]) -> Job {
+    let accounts = accounts.iter().map(|(a, among)| NearestIn { account: (*a).into(), among: among.clone() }).collect();
+    Job::Ai { work: AiWork::MeaningNearest { id, model: MODEL.into(), vector: query, most, least, accounts } }
+}
+
+/// Search `id`'s answer: what it found, the counts, and why it ended short.
+type Found = (Vec<(String, Vec<(u64, i32)>)>, Vec<(String, u64)>, Option<String>);
+
+fn found(p: &Pool, want: u64) -> Found {
+    let answer = |seen: &[Event]| {
+        seen.iter().find_map(|e| match e {
+            Event::Ai { done: AiDone::MeaningNearest { id, hits, counts, error } } if *id == want => {
+                Some((hits.clone(), counts.clone(), error.clone()))
+            }
+            _ => None,
+        })
+    };
+    let seen = events_until(p, "the search answered", |s| answer(s).is_some());
+    answer(&seen).unwrap()
+}
+
+/// A search limited to some messages finds the likest of those, though the account's likest
+/// lie elsewhere; another model's vectors, and an account with none, count none; and what a
+/// pass adds is found by the next search.
+#[test]
+fn a_search_finds_the_likest_among_the_messages_it_asks_about() {
+    let store = Store::memory();
+    let files = Arc::new(FileMeanings::new(store.clone()));
+    let close: Vec<(u64, Vec<i8>)> = (1..=5).map(|id| (id, vec![120, 10, 10])).collect();
+    files.add("a1", MODEL, close).unwrap();
+    files.add("a1", MODEL, vec![(100, vec![10, 120, 10]), (101, vec![60, 60, 60]), (102, vec![10, 10, 100])]).unwrap();
+    files.add("a3", "another model", vec![(1, vec![120, 10, 10])]).unwrap();
+    files.settle("a1").unwrap();
+    files.settle("a3").unwrap();
+    let mut p = Pool::new(store, Arc::new(MemoryCredentials::default()));
+    p.set_meanings(files.clone());
+    let query = vec![120, 10, 10];
+
+    p.submit(search(1, query.clone(), 2, i32::MIN, &[("a1", None)]));
+    let (hits, counts, error) = found(&p, 1);
+    assert_eq!((hits, counts, error), (vec![("a1".into(), vec![(1, 14_600), (2, 14_600)])], vec![("a1".into(), 8)], None));
+
+    let among = Some(vec![100, 101, 102, 999]);
+    p.submit(search(2, query.clone(), 2, i32::MIN, &[("a1", among.clone()), ("a2", None), ("a3", None)]));
+    let (hits, counts, error) = found(&p, 2);
+    assert_eq!(hits, [("a1".into(), vec![(101, 8_400), (100, 2_500)]), ("a2".into(), vec![]), ("a3".into(), vec![])]);
+    assert_eq!((counts, error), (vec![("a1".into(), 8), ("a2".into(), 0), ("a3".into(), 0)], None));
+
+    // Counts alone.
+    p.submit(search(3, Vec::new(), 0, i32::MIN, &[("a1", None)]));
+    assert_eq!(found(&p, 3), (vec![], vec![("a1".into(), 8)], None));
+
+    // A pass adds one: the next search finds it, though the last read them a moment ago.
+    files.add("a1", MODEL, vec![(103, vec![120, 10, 10])]).unwrap();
+    files.settle("a1").unwrap();
+    p.submit(search(4, query, 1, 8_000, &[("a1", among)]));
+    assert_eq!(found(&p, 4), (vec![("a1".into(), vec![(101, 8_400)])], vec![("a1".into(), 9)], None));
+}
+
+/// A search stopped as it goes ends with why, keeping what it found; one that can't reach the
+/// vectors ends with that; and one asking past the caps is refused before anything is asked.
+#[test]
+fn a_search_stopped_or_failing_or_asking_too_much_ends_with_why() {
+    let mut p = Pool::new(Store::memory(), Arc::new(MemoryCredentials::default()));
+    let fake = Fake::holding("a1", MODEL, &[1, 2]);
+    let (go, gate) = mpsc::channel();
+    *fake.gate.lock().unwrap() = Some(gate);
+    p.set_meanings(fake.clone());
+    p.submit(search(1, vec![1, 2, 3], 5, i32::MIN, &[("a1", None), ("a2", None)]));
+    eventually("the search began", || fake.calls().contains(&"nearest a1".to_string()));
+    p.submit(Job::Ai { work: AiWork::Cancel { id: 1 } });
+    go.send(()).unwrap();
+    let (hits, counts, error) = found(&p, 1);
+    assert_eq!(error.as_deref(), Some("the search was stopped"));
+    assert_eq!((hits, counts), (vec![("a1".into(), vec![(1, 14), (2, 14)])], vec![("a1".into(), 2)]), "what was found kept");
+    assert!(!fake.calls().contains(&"nearest a2".to_string()), "stopped before the next account");
+
+    *fake.fails.lock().unwrap() = Some(("nearest", VectorsError::Unavailable("the store stopped".into())));
+    p.submit(search(2, vec![1, 2, 3], 5, i32::MIN, &[("a1", None)]));
+    let (hits, counts, error) = found(&p, 2);
+    assert_eq!((hits.len(), counts.len()), (0, 0));
+    assert_eq!(error.as_deref(), Some("search by meaning's vectors can't be reached now: the store stopped"));
+
+    fake.calls.lock().unwrap().clear();
+    let many: Vec<(&str, Option<Vec<u64>>)> = vec![("a1", None); 33];
+    p.submit(search(3, vec![1, 2, 3], 5, i32::MIN, &many));
+    assert_eq!(found(&p, 3).2.as_deref(), Some("search by meaning searches at most 32 accounts at once"));
+    p.submit(search(4, vec![1, 2, 3], 5, i32::MIN, &[("a1", Some((0..20_001).collect()))]));
+    assert_eq!(found(&p, 4).2.as_deref(), Some("search by meaning searches among at most 20000 messages of an account"));
+    p.submit(search(5, vec![1; 8193], 5, i32::MIN, &[("a1", None)]));
+    assert_eq!(found(&p, 5).2.as_deref(), Some("the question's vector is longer than any model's"));
+    assert!(fake.calls().is_empty(), "nothing asked of the vectors: {:?}", fake.calls());
+}
+
+/// What the vectors answer is checked as any answer from elsewhere: each message once, among
+/// those asked about, at least as alike as asked, likest first, no more than asked for.
+#[test]
+fn a_searchs_answer_from_where_the_vectors_are_kept_is_checked() {
+    let mut p = Pool::new(Store::memory(), Arc::new(MemoryCredentials::default()));
+    let fake = Fake::holding("a1", MODEL, &[]);
+    let junk = vec![(7, 50), (3, 90), (7, 50), (8, 99), (4, -1), (5, 60), (6, 70), (u64::MAX, 90)];
+    *fake.found.lock().unwrap() = Some(Nearby { count: 2, hits: junk });
+    p.set_meanings(fake.clone());
+    p.submit(search(1, vec![1, 2, 3], 3, 0, &[("a1", Some(vec![3, 4, 5, 6, 7, u64::MAX]))]));
+    let (hits, counts, error) = found(&p, 1);
+    assert_eq!(hits, [("a1".into(), vec![(3, 90), (u64::MAX, 90), (6, 70)])]);
+    assert_eq!((counts, error), (vec![("a1".into(), 2)], None));
+    // Past the most any search asks for: no more than that.
+    let many: Vec<(u64, i32)> = (0..5_000).map(|id| (id, 1)).collect();
+    *fake.found.lock().unwrap() = Some(Nearby { count: 5_000, hits: many });
+    p.submit(search(2, vec![1, 2, 3], u32::MAX, 0, &[("a1", None)]));
+    let (hits, _, _) = found(&p, 2);
+    assert_eq!(hits.first().map(|(_, h)| h.len()), Some(1_000));
 }

@@ -4,6 +4,13 @@
 
 /// The longest vector kept, in parts (the largest models' are 4,096).
 pub const MEANING_DIMS_MOST: usize = 8192;
+/// The most messages asked for an account at once, likest first (`AiWork::MeaningNearest`).
+pub const NEAREST_ASKED_MOST: u32 = 1_000;
+/// The most messages a search for the likest is limited to in an account (`NearestIn::among`):
+/// past it, the account's likest are asked for and what's outside the search set aside.
+pub const AMONG_MOST: usize = 20_000;
+/// The most accounts searched for the likest at once.
+pub const NEAREST_ACCOUNTS_MOST: usize = 32;
 
 /// `v` made a unit vector and kept as whole numbers from -127 to 127; none when it's empty, too
 /// long, of no length, or holds a part that isn't a number.

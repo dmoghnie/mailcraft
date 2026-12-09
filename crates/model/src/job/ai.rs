@@ -538,6 +538,29 @@ pub enum AiWork {
         key: Option<String>,
         model: String,
     },
+    /// The messages likest `vector` in each of `accounts`' vectors made by `model` (as
+    /// [`AiWork::Meaning`] names it), likest first: at most `most` an account, each at least
+    /// `least` alike ([`crate::search::meaning::likeness`]). Answered by
+    /// [`AiDone::MeaningNearest`] with the same `id`, with how many vectors `model` made each
+    /// account has; `most` 0 asks for those counts alone. Stopped by [`AiWork::Cancel`].
+    MeaningNearest {
+        id: u64,
+        model: String,
+        vector: Vec<i8>,
+        most: u32,
+        least: i32,
+        accounts: Vec<NearestIn>,
+    },
+}
+
+/// An account whose vectors [`AiWork::MeaningNearest`] searches, and the messages searched.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NearestIn {
+    pub account: String,
+    /// The identities of the messages searched (`mailcraft_store::search::meaning_identity`),
+    /// at most [`crate::search::meaning::AMONG_MOST`]; none: all the account's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub among: Option<Vec<u64>>,
 }
 
 /// What a model's server says of how much the model takes in at once, in tokens: what's not
@@ -628,6 +651,15 @@ pub enum AiDone {
         total: u64,
         sent: u64,
         finished: bool,
+        error: Option<String>,
+    },
+    /// What [`AiWork::MeaningNearest`] `id` found: each account's likest messages, by identity
+    /// with how alike, likest first; and how many vectors the model made each account has. With
+    /// why, when it couldn't search them all: what was found before is kept.
+    MeaningNearest {
+        id: u64,
+        hits: Vec<(String, Vec<(u64, i32)>)>,
+        counts: Vec<(String, u64)>,
         error: Option<String>,
     },
 }

@@ -16,6 +16,9 @@ pub(crate) fn browser_ai(work: AiWork) -> Option<AiDone> {
         AiWork::Meaning { id, account, .. } => {
             Some(AiDone::Meaning { id, account, embedded: 0, total: 0, sent: 0, finished: true, error: Some(BROWSER_AI.into()) })
         }
+        AiWork::MeaningNearest { id, .. } => {
+            Some(AiDone::MeaningNearest { id, hits: Vec::new(), counts: Vec::new(), error: Some(BROWSER_AI.into()) })
+        }
         AiWork::Limits { profile, endpoint, .. } => Some(AiDone::Limits { profile, endpoint, limits: None, error: Some(BROWSER_AI.into()) }),
         AiWork::ScriptHttp { id, .. } => Some(AiDone::ScriptHttp { id, result: Err("script HTTP requests require the desktop app".into()) }),
         AiWork::ChromeConnect { binding, .. } => Some(AiDone::ChromeConnection { binding, origin: None }),
@@ -48,6 +51,9 @@ mod tests {
         let asked = browser_ai(AiWork::Embed { id: 4, endpoint: Default::default(), key: None, texts: vec!["a".into()] });
         assert_eq!(asked, Some(AiDone::Embedded { id: 4, vectors: Vec::new(), error: Some(BROWSER_AI.into()) }));
         assert_eq!(browser_ai(AiWork::Cancel { id: 4 }), None);
+        let search = AiWork::MeaningNearest { id: 5, model: "m".into(), vector: vec![1], most: 10, least: 0, accounts: Vec::new() };
+        let found = Some(AiDone::MeaningNearest { id: 5, hits: Vec::new(), counts: Vec::new(), error: Some(BROWSER_AI.into()) });
+        assert_eq!(browser_ai(search), found, "the browser keeps no vectors to search");
         let signed = browser_mcp(McpWork::SignIn { server: "s".into(), url: "https://s.example".into(), key: "k".into() });
         assert_eq!(signed, Some(McpDone::SignedIn { server: "s".into(), oauth: None, error: Some(BROWSER_AI.into()) }));
         assert_eq!(browser_mcp(McpWork::Close { server: "s".into() }), None);

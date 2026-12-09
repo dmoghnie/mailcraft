@@ -369,6 +369,8 @@ impl Session {
             AiDone::ScriptHttp { id, result } => self.script_http_came(id, result),
             AiDone::BrowsersChecked { id, states } => self.browsers_checked(id, states),
             done @ AiDone::Meaning { .. } => self.meaning_came(done),
+            // Searches don't ask the network layer for the likest messages yet (fork issue 79).
+            AiDone::MeaningNearest { .. } => log::debug!("the likest messages came for a search no longer waiting"),
             AiDone::Limits { profile, endpoint, limits, error } => self.limits_came(&profile, &endpoint, limits, error),
             AiDone::KeySaved { name, error } => match error {
                 Some(e) => {

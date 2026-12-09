@@ -8,7 +8,7 @@ use super::*;
 impl Pool {
     pub(super) fn script_http(&self, id: u64, request: mailcraft_model::ScriptHttp, hosts: Vec<String>) {
         let failed = |reason: &str| Event::Ai { done: AiDone::ScriptHttp { id, result: Err(reason.into()) } };
-        let Some(slot) = Asking::take(&self.asking) else {
+        let Some(slot) = Asking::take(&self.asking, ASKING_MOST) else {
             self.sink.emit(failed("too many requests are already running"));
             return;
         };

@@ -1,6 +1,8 @@
 //! Search by meaning's vectors: kept across a reopen in each layout, found likest first, another
 //! model's starting anew, the dead let go, and a damaged file set aside.
 
+use std::collections::HashSet;
+
 use super::*;
 
 /// A vector pointing mostly along part `at` of `dims`.
@@ -29,6 +31,12 @@ fn vectors_are_kept_found_likest_first_and_made_again_for_another_model() {
         assert!(m.nearest(&[1, 2, 3], 3, i32::MIN).is_empty(), "another model's query");
         let least = found.first().map_or(0, |f| f.1);
         assert_eq!(m.nearest(&toward(0, 4), 3, least).len(), 1, "{kind}: the least likeness kept");
+        // Among some alone: the likest of those, though likelier ones are elsewhere.
+        let query = [120, 10, 60, 10];
+        assert_eq!(m.nearest(&query, 1, i32::MIN), [(9000, 15_200)], "{kind}");
+        let among: HashSet<u64> = [7, 9001].into();
+        assert_eq!(m.nearest_among(&query, 2, i32::MIN, Some(&among)), [(9001, 8_600), (7, 3_100)], "{kind}");
+        assert_eq!(m.nearest_among(&query, 2, 5_000, Some(&among)), [(9001, 8_600)], "{kind}: the least likeness kept");
         // Another model: the old vectors go.
         let mut m = m;
         m.add(&store, "a1", "openai small", vec![(5, toward(0, 3))]).unwrap();

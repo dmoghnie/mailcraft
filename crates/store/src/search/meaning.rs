@@ -189,12 +189,18 @@ impl Meanings {
     /// The `most` messages whose vectors are likest `query`, likest first, each at least `least`
     /// alike ([`likeness`]); none for a query of another length (another model's).
     pub fn nearest(&self, query: &[i8], most: usize, least: i32) -> Vec<(u64, i32)> {
+        self.nearest_among(query, most, least, None)
+    }
+
+    /// [`Meanings::nearest`] among the messages `among` holds alone (none: all of them), so a
+    /// search limited to some finds the likest of those, not those of the likest it holds.
+    pub fn nearest_among(&self, query: &[i8], most: usize, least: i32, among: Option<&HashSet<u64>>) -> Vec<(u64, i32)> {
         if query.len() != self.dims || most == 0 {
             return Vec::new();
         }
         // The `most` best so far, the worst on top.
         let mut best: BinaryHeap<std::cmp::Reverse<(i32, u64)>> = BinaryHeap::with_capacity(most.saturating_add(1));
-        for (id, v) in self.vectors() {
+        for (id, v) in self.vectors().filter(|(id, _)| among.is_none_or(|a| a.contains(id))) {
             let Some(l) = likeness(query, v).filter(|l| *l >= least) else { continue };
             if best.len() < most {
                 best.push(std::cmp::Reverse((l, id)));

@@ -16,8 +16,10 @@ use mailcraft_store::search::{Reader, meaning_identity};
 use super::super::routing::spawn;
 use super::super::{Pool, lock};
 
+mod nearest;
+pub(in crate::worker) use nearest::Search;
 mod vectors;
-pub use vectors::{FileMeanings, MeaningVectors, VectorsError, VectorsState};
+pub use vectors::{FileMeanings, MeaningVectors, Nearby, NearestAsk, VectorsError, VectorsState};
 #[cfg(test)]
 mod tests;
 
