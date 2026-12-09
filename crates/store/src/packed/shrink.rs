@@ -77,10 +77,11 @@ impl Drop for Taken<'_> {
     }
 }
 
-/// A copy being made, removed unless it took the data file's place.
-struct CopyFile {
-    path: PathBuf,
-    kept: bool,
+/// A copy being made, removed unless it took the data file's place (or, a backup's, was made
+/// whole).
+pub(super) struct CopyFile {
+    pub(super) path: PathBuf,
+    pub(super) kept: bool,
 }
 
 impl Drop for CopyFile {

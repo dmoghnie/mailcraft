@@ -539,7 +539,7 @@ use beside::merging;
 pub use beside::{Beside, Found, stamp as file_stamp};
 use bodies::OUTBOX_REFUSED;
 pub use bodies::{CommitTimes, Filing, LongWrite, OutboxItem, OutboxUse, Prepared, Timed, Waiting};
-pub use compacting::Shrunk;
+pub use compacting::{Shrunk, Snapshot};
 use files::{Files, Routed};
 use files::{atomic, leases};
 pub use folders::{FolderLoad, FolderState, ListTail, ListWriter, PAGE_MESSAGES, TAIL_PAGE_MAX, TAIL_PAGES_MAX};

@@ -1,5 +1,6 @@
-//! The store: an account's data file made smaller, giving the room it has free back to the drive
-//! (the native data files only: a store in memory has nothing to give back).
+//! The store: an account's data file made smaller, giving the room it has free back to the drive,
+//! or copied as it was at one moment for a backup (the native data files only: a store in memory
+//! has nothing to give back, nor a data file to copy).
 
 use mailcraft_model::job::Work;
 
@@ -16,6 +17,26 @@ pub struct Shrunk {
     pub copied: bool,
     /// The copy was stopped: thrown away, the file as it was.
     pub cancelled: bool,
+}
+
+/// How copying a data file as it was at one moment ended ([`Store::snapshot_data_file`]). Only
+/// [`Snapshot::Made`] leaves a file at the target.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Snapshot {
+    /// The copy is at the target, every file in it as it was at one moment: its size.
+    Made { size: u64 },
+    /// Stopped by whoever asked for it.
+    Stopped,
+    /// The account has no data file, or was removed meanwhile.
+    Gone,
+    /// The data file is being copied already (a compaction, or another backup): tried again later.
+    Busy,
+    /// So much was written to the data file meanwhile that what changed wasn't kept track of:
+    /// tried again later.
+    TooMuchWritten,
+    /// This many files in the data file are damaged (pieces missing), and a copy would be
+    /// without them, so none was made: the data file is copied byte for byte instead.
+    Damaged(u64),
 }
 
 impl Store {
@@ -49,5 +70,21 @@ impl Store {
         }
         let _ = (account, go_on, swap);
         Ok(None)
+    }
+
+    /// An account's data file copied into a new file at `target`, every file in it as it was at
+    /// one moment, while the account goes on being read and written as ever: nothing has the
+    /// file to itself, not even at the end, so a read from the window is never refused. What's
+    /// kept raw is compressed on the way, as a compaction's copy is, and the copy is still the
+    /// account's (its owner record). `go_on` hears how far it has come before each batch, and
+    /// stops it by saying no. Whatever way it ends but [`Snapshot::Made`], the file it made at
+    /// `target` is removed; a file already there is never touched (`AlreadyExists`).
+    pub fn snapshot_data_file(&self, account: &str, target: &std::path::Path, go_on: &mut dyn FnMut(Work) -> bool) -> Result<Snapshot> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some((x, a)) = self.in_data_file(account) {
+            return x.snapshot(&a, target, go_on).map_err(|source| StoreError::Io { path: a, source });
+        }
+        let _ = (account, target, go_on);
+        Ok(Snapshot::Gone)
     }
 }

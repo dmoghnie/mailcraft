@@ -520,6 +520,13 @@ impl Packs {
             f(&mut tables, &tx)?;
             tables.touched
         };
+        // Noted before it commits: a backup's copy reads the file at one moment without having
+        // it to itself, and takes what's noted after that, so every commit the moment sees has to
+        // be noted by then (`snapshot.rs`). Noted for a commit that then fails, a key is only
+        // copied again as it is.
+        if let Some(keys) = touched {
+            self.copied_again(account, keys);
+        }
         let before = self.seals.count(account, (!how.durable).then_some(undurable));
         // Said with the writer held, before the commit: whoever takes the writer after (a long
         // write beginning, [`seal_if_due`]) knows the file waits for a seal. A commit that fails
@@ -533,14 +540,16 @@ impl Packs {
             self.seals.restore(account, before);
             return Err(disk(e));
         }
+        // A test's: a commit made, before anything else is said of it.
+        #[cfg(test)]
+        if let Some(hook) = lock(&self.committed_hook).as_ref() {
+            hook();
+        }
         if how.durable {
             self.seals.timed(how.seal, at.elapsed());
         }
         if fresh && how.durable {
             lock(&self.fresh).remove(account);
-        }
-        if let Some(keys) = touched {
-            self.copied_again(account, keys);
         }
         if how.seal {
             self.seals.sealed(account, at);

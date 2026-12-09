@@ -4,17 +4,30 @@
 //! written meanwhile is noted ([`Journal`]), to be copied again once the batches are done, as a
 //! compaction by a copy does at its end (`shrink.rs`). Only one copy of an account's data file is
 //! made at a time.
+//!
+//! A backup's copy ([`Packs::snapshot`]) is of the file as it was at one moment, without ever
+//! having it to itself: once the batches are done, one read transaction is begun (the moment),
+//! then the keys noted so far are taken and copied again from that transaction, with `META`.
+//! A key not noted wasn't written after its batch was read, so its batch has it as it was at the
+//! moment; every key written was noted before its commit (`commit.rs`), so each commit the moment
+//! sees is in what's taken. One noted for a commit after the moment is read as it was at the
+//! moment too. The transaction lasts only while the noted keys are copied, so a removal, or the
+//! file's growing, doesn't wait on it.
 
 use std::collections::BTreeSet;
+use std::fs::OpenOptions;
 
 use mailcraft_model::job::Work;
+use redb::backends::FileBackend;
 
-use super::compact::{BIGGEST, Next, batch_after, compress};
+use super::compact::{BIGGEST, Next, batch_after, compress, count};
+use super::shrink::CopyFile;
 use super::*;
+use crate::Snapshot;
 
 /// The most keys a copy notes as written meanwhile: past it, so much changed that the copy is
 /// given up (and tried again later).
-const JOURNAL_MAX: usize = 200_000;
+pub(super) const JOURNAL_MAX: usize = 200_000;
 /// A batch of a copy holds at most this much as kept (one file bigger alone), and this many files.
 const COPY_BYTES: usize = crate::BACKGROUND_COMMIT;
 const COPY_FILES: usize = 4096;
@@ -58,9 +71,26 @@ struct CopyBatch {
     end: bool,
 }
 
+/// Files in pieces that don't add up (damaged), as many as this: a copy would be without them.
+#[derive(Debug)]
+struct DamagedFiles(u64);
+
+impl std::fmt::Display for DamagedFiles {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} file(s) in the data file are damaged and a copy would be without them, so it wasn't copied", self.0)
+    }
+}
+
+impl std::error::Error for DamagedFiles {}
+
 /// A copy refused because the data file has files in pieces that don't add up.
 fn damaged_refused(damaged: u64) -> io::Error {
-    io::Error::other(format!("{damaged} file(s) in the data file are damaged and a copy would be without them, so it wasn't copied"))
+    io::Error::other(DamagedFiles(damaged))
+}
+
+/// How many damaged files refused a copy, when that's why `e` came.
+fn damaged_in(e: &io::Error) -> Option<u64> {
+    e.get_ref().and_then(|inner| inner.downcast_ref::<DamagedFiles>()).map(|d| d.0)
 }
 
 /// `files` (key, as kept) written to a copy, what an earlier build kept raw compressed on the way.
@@ -136,9 +166,14 @@ pub(super) enum Copied {
 /// The keys `journal` noted as written to the data file `db` (had to itself) while it was copied,
 /// copied again into `new` (those gone, removed from it): what `db`'s `META` has, to carry over.
 pub(super) fn replay_journal(db: &Database, new: &Database, journal: &Journal) -> io::Result<Meta> {
-    let tx = db.begin_read().map_err(disk)?;
+    replay_from(&db.begin_read().map_err(disk)?, new, journal)
+}
+
+/// The keys `journal` noted, copied again into `new` as the data file's read transaction `tx`
+/// has them (those it hasn't, removed from it): what its `META` has, to carry over.
+fn replay_from(tx: &redb::ReadTransaction, new: &Database, journal: &Journal) -> io::Result<Meta> {
     let files = tx.open_table(FILES).map_err(disk)?;
-    let pieces = pieces_of(&tx).map_err(disk)?;
+    let pieces = pieces_of(tx).map_err(disk)?;
     let (mut now, mut gone) = (Vec::new(), Vec::new());
     for key in &journal.keys {
         match files.get(key.as_str()).map_err(disk)? {
@@ -156,7 +191,7 @@ pub(super) fn replay_journal(db: &Database, new: &Database, journal: &Journal) -
         }
         Ok(())
     })?;
-    read_meta(&tx)
+    read_meta(tx)
 }
 
 /// The copy `new` sealed, and on the disk: everything in it is kept as this build keeps it, with
@@ -249,5 +284,52 @@ impl Packs {
             }
             std::thread::yield_now();
         }
+    }
+
+    /// `account`'s data file copied into a new file at `target`, as it was at one moment (see the
+    /// module's notes), never had to itself ([`crate::Store::snapshot_data_file`]).
+    pub(crate) fn snapshot(&self, account: &str, target: &Path, go_on: &mut dyn FnMut(Work) -> bool) -> io::Result<Snapshot> {
+        let Some(db) = self.db(account, false)? else { return Ok(Snapshot::Gone) };
+        let _journaling = match self.journal(account, &db) {
+            Ok(j) => j,
+            Err(e) if e.kind() == io::ErrorKind::ResourceBusy => return Ok(Snapshot::Busy),
+            Err(e) => return Err(e),
+        };
+        let work = count(&db, None)?;
+        drop(db);
+        // Made new: a file already there is someone's, and is never removed.
+        let file = OpenOptions::new().read(true).write(true).create_new(true).open(target)?;
+        let mut copy = CopyFile { path: target.to_path_buf(), kept: false };
+        // Dropped (closed) before `copy` removes the file.
+        let new = Database::builder().set_cache_size(CACHE).create_with_backend(FileBackend::new(file)).map_err(other)?;
+        let damaged = |e: io::Error| damaged_in(&e).map(Snapshot::Damaged).ok_or(e);
+        match self.copy_batches(account, &new, work, go_on) {
+            Ok(Copied::All) => {}
+            Ok(Copied::Stopped) => return Ok(Snapshot::Stopped),
+            Ok(Copied::Gone) => return Ok(Snapshot::Gone),
+            Err(e) => return damaged(e),
+        }
+        let Some(db) = self.db(account, false)? else { return Ok(Snapshot::Gone) };
+        // The moment the copy is of: every commit it sees noted what it wrote before it committed.
+        let tx = db.begin_read().map_err(disk)?;
+        #[cfg(test)]
+        if let Some(hook) = lock(&self.snapshot_hook).as_ref() {
+            hook();
+        }
+        let journal = self.journaled(account);
+        if journal.full {
+            return Ok(Snapshot::TooMuchWritten);
+        }
+        let meta = match replay_from(&tx, &new, &journal) {
+            Ok(meta) => meta,
+            Err(e) => return damaged(e),
+        };
+        drop(tx);
+        drop(db);
+        seal_copy(&new, &meta)?;
+        drop(new);
+        let size = fs::metadata(target)?.len();
+        copy.kept = true;
+        Ok(Snapshot::Made { size })
     }
 }

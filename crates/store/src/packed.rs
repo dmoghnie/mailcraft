@@ -151,8 +151,8 @@ pub(crate) struct Packs {
     recompressing: Mutex<HashSet<String>>,
     /// The writes to the data files, counted ([`Writes`]).
     writes: Writes,
-    /// Accounts whose data file is being copied to compact it, and what's written to it
-    /// meanwhile (`shrink.rs`).
+    /// Accounts whose data file is being copied, to compact it or for a backup, and what's
+    /// written to it meanwhile (`snapshot.rs`).
     copying: Mutex<HashMap<String, Journal>>,
     /// This data folder's own id, once it's been read or made (`owner.rs`).
     id: std::sync::OnceLock<String>,
@@ -162,6 +162,12 @@ pub(crate) struct Packs {
     /// A test's account let go of: run once its file is closed, before its name is forgotten.
     #[cfg(test)]
     pub(super) let_go_hook: Mutex<Option<Box<dyn Fn() + Send>>>,
+    /// A test's write: run once it has committed (`commit.rs`).
+    #[cfg(test)]
+    pub(super) committed_hook: Mutex<Option<Box<dyn Fn() + Send>>>,
+    /// A test's backup copy: run once its moment is taken (`snapshot.rs`).
+    #[cfg(test)]
+    pub(super) snapshot_hook: Mutex<Option<Box<dyn Fn() + Send>>>,
 }
 
 impl std::fmt::Debug for Packs {
@@ -201,6 +207,10 @@ impl Packs {
             compact_hook: Mutex::default(),
             #[cfg(test)]
             let_go_hook: Mutex::default(),
+            #[cfg(test)]
+            committed_hook: Mutex::default(),
+            #[cfg(test)]
+            snapshot_hook: Mutex::default(),
         })
     }
 

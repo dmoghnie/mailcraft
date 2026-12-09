@@ -21,6 +21,7 @@ mod measure;
 mod online;
 mod opening;
 mod shrink;
+mod snapshot;
 
 fn temp(name: &str) -> std::path::PathBuf {
     scratch(&format!("packed-{name}"))
