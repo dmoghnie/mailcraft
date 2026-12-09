@@ -175,7 +175,7 @@ fn a_version_6_store_takes_a_task_history_that_says_a_session_ended() -> Outcome
 
         let db = open(&cluster).await?;
         let version = db.query("SELECT version FROM agent_store_version", &[]).await?;
-        assert_eq!(version.first().ok_or("no version")?.get::<i32>(0)?, 7);
+        assert_eq!(version.first().ok_or("no version")?.get::<i32>(0)?, 8);
         assert_eq!(sessions::end(&db, b, &auth_b).await?.freed, [task]);
         assert_eq!(history(&db, a, &auth_a, task).await?.last().map(|(kind, _)| kind.as_str()), Some("ended"));
         db.close().await?;

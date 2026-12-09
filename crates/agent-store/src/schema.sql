@@ -256,3 +256,28 @@ CREATE TABLE IF NOT EXISTS agent_hub_links (
     UNIQUE (deal, kind, item)
 );
 CREATE INDEX IF NOT EXISTS agent_hub_links_by_deal ON agent_hub_links (deal, id);
+
+-- Search by meaning's vectors, one set an account (`mail/meanings.rs`). Mail-derived, so kept
+-- in a schema of their own that grants nothing to PUBLIC: a scratch role, or anything else run
+-- as one, can't read them. Never in a backup (`backup/format.rs::TABLES`): they can be made
+-- again, and they would pass the backup's size cap.
+CREATE SCHEMA IF NOT EXISTS mail;
+REVOKE ALL ON SCHEMA mail FROM PUBLIC;
+
+-- The model (its server and name) that made an account's vectors, and how many parts each has.
+CREATE TABLE IF NOT EXISTS mail.meaning_sets (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    account text NOT NULL UNIQUE CHECK (char_length(account) BETWEEN 1 AND 256),
+    model text NOT NULL CHECK (octet_length(model) BETWEEN 1 AND 4096),
+    dims integer NOT NULL CHECK (dims BETWEEN 1 AND 8192)
+);
+
+-- A message's vector: its identity (the u64 with its top bit flipped, so bigint order is u64
+-- order and the key pages in it) and the quantized parts as they are (-127..=127, exact in a
+-- half float), so the inner product is the file index's likeness to the unit.
+CREATE TABLE IF NOT EXISTS mail.meanings (
+    set_id integer NOT NULL REFERENCES mail.meaning_sets(id) ON DELETE CASCADE,
+    identity bigint NOT NULL,
+    embedding halfvec NOT NULL,
+    PRIMARY KEY (set_id, identity)
+);

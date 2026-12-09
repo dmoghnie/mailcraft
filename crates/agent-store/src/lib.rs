@@ -245,6 +245,10 @@ pub mod hub;
 pub mod sessions;
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+#[path = "mail/meanings.rs"]
+pub mod mail;
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 pub mod backup;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 mod migrations;

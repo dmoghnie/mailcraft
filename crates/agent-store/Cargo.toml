@@ -23,9 +23,10 @@ serde_json = { workspace = true, features = ["float_roundtrip"] }
 futures = { version = "0.3", default-features = false, features = ["std"] }
 pglite-rs = { version = "=0.2.7", default-features = false, features = ["multiple-process", "pgvector"] }
 
-# The nearest-memory measurement compares the mail's file meaning index on the same vectors
-# (src/memory/nearest/measure.rs).
 [target.'cfg(any(target_os = "macos", target_os = "linux"))'.dev-dependencies]
+# Search by meaning's likeness, which the store's must equal (tests/mail_meanings.rs); the
+# nearest-memory measurement compares the mail's file meaning index on the same vectors
+# (src/memory/nearest/measure.rs).
 mailcraft-model = { workspace = true }
 mailcraft-store = { workspace = true }
 

@@ -123,3 +123,42 @@ fn steps_out_of_order_are_refused() {
     assert!(pending(TWO, 3).is_none());
     assert!(pending(TWO, 0).is_none());
 }
+
+#[test]
+fn a_version_7_store_moves_to_8_and_its_backups_hold_no_vectors() -> Outcome {
+    pollster::block_on(async {
+        let folder = tempfile::tempdir()?;
+        let cluster = folder.path().join("agent-store");
+        let seven = STEPS.get(..6).ok_or_else(failed)?;
+        assert_eq!(latest(seven), 7);
+        let db = open_with(&cluster, &[]).await?;
+        start_named_session(&db, "owner", "agent", "run").await?;
+        db.close().await?;
+        let db = open_with(&cluster, seven).await?;
+        assert_eq!(version(&db).await?, 7);
+        let at_seven = backup::save(&db).await?;
+        db.close().await?;
+
+        let db = open_with(&cluster, STEPS).await?;
+        assert_eq!(version(&db).await?, 8);
+        assert_eq!(run_names(&db).await?, ["run"]);
+        // Nothing changed rows, so no backup was written for the step.
+        assert!(!folder.path().join("agent-store-v7-backup.json").exists());
+        crate::mail::add(&db, "account", "model", &[(1, vec![1, 2, 3])]).await?;
+
+        // A backup holds the store's own tables alone: no vectors, no mail schema.
+        let saved = backup::save(&db).await?;
+        let envelope: Value = serde_json::from_slice(&saved)?;
+        assert_eq!(envelope["schema"], 8);
+        let tables = envelope["tables"].as_object().ok_or_else(failed)?;
+        assert!(tables.keys().all(|name| name.starts_with("agent_")), "{:?}", tables.keys());
+        assert!(!String::from_utf8_lossy(&saved).contains("meaning"));
+
+        // A version 7 backup restores, and the vectors, never in one, are left as they were.
+        backup::restore_with(&db, &at_seven, STEPS).await?;
+        assert_eq!(run_names(&db).await?, ["run"]);
+        assert_eq!(crate::mail::state(&db, "account").await?.count, 1);
+        db.close().await?;
+        Ok(())
+    })
+}
