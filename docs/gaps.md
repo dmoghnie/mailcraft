@@ -328,6 +328,15 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   backup is read in one transaction and written whole, within the size every backup of the
   store keeps to, and Windows' helper process doesn't take it yet (#108), nor marks the store
   open, so a backup there can't tell whether its files are being written.
+- **Impact:** Search by meaning's vectors, kept in the agents' store on a computer, aren't in
+  its backup. A store carried on from its backup, or set aside, has none: the next pass takes
+  them again from the older files beside each account's search index, so nothing goes to the
+  model. Once those files are gone (a data folder copied without them, or a later release that
+  removes them), every account's mail is sent to the embedding model again, within its budget,
+  and the AI record lists it.
+- **Workaround:** Copy the data folder whole, the search index's folders with it.
+- **Cause:** The vectors can be made again, and a large mailbox's would take the store's backup
+  past the 64 MB it keeps to.
 
 ### 21. Tables in a message being written: what isn't done yet
 

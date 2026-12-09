@@ -230,8 +230,14 @@ fn approved_sessions_exchange_and_resume_direct_and_group_conversations() {
 #[test]
 fn a_store_event_reaches_the_windows_agent_activity_list() {
     let (send, rows) = sync_channel(2);
-    let events =
-        Events { notices: Some(rows), requests: None, worker: None, stopping: Arc::new(AtomicBool::new(false)), socket: Arc::new(Mutex::new(None)) };
+    let events = Events {
+        notices: Some(rows),
+        requests: None,
+        meanings: Arc::new(Mutex::new(None)),
+        worker: None,
+        stopping: Arc::new(AtomicBool::new(false)),
+        socket: Arc::new(Mutex::new(None)),
+    };
     let mut app = MailApp::new(Session::open(None, Clock::new(0, 0)), Box::new(NullBackend), Box::new(NullServices(0)));
 
     send.send(Notice::Event(17)).unwrap();
@@ -572,3 +578,5 @@ fn a_refused_store_carries_on_from_its_backup_when_the_person_chooses_to() {
     assert!(root.join("agent-store-set-aside-1").join("PG_VERSION").is_file(), "the refused folder is kept");
     std::fs::remove_dir_all(root).unwrap();
 }
+
+mod meanings;

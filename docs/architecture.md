@@ -340,12 +340,20 @@ and `cargo xtask sizes` enforces them.
   or Ollama's `api/embed`), its subject, sender and files' names and the start of the text the
   word index kept, with the words its model reads before a document
   (`model::search::meaning::prefixes`), and keeps the vectors. What it sends is estimated against
-  the budget, a line a pass in the record. `find_messages` asks for its question's vector
-  (`AiWork::Embed`; the call waits, as a read waits for a download, in a chat or a script),
-  then merges the newest 200 its words find with the 200 likest messages an account by
-  reciprocal rank fusion (k = 60), what meaning alone found marked; a vector the model couldn't
-  make leaves the words alone, and says why. The question goes to the model only where every
-  account the chat holds mail of may go to it.
+  the budget, a line a pass in the record. Where the vectors are kept is the pool's
+  `MeaningVectors` (`worker/ai/meaning/vectors.rs`): files beside the word index
+  (`FileMeanings`) in the CLI, the phones and the browser; on the desktop, the agents' store
+  (`AgentMeanings`, `desktop/agents/meanings.rs`, set with `Pool::set_meanings` once the store's
+  worker has started), each call through the window's store worker to the helper's
+  `local.meaning…` methods, which agents can't call. A pass there first takes what the old files
+  hold of the same model (`meaning/import.rs`), so moving costs no model calls, and leaves the
+  files as they are. `find_messages` asks for its question's vector (`AiWork::Embed`; the call
+  waits, as a read waits for a download, in a chat or a script), then for the 200 likest
+  messages an account (`AiWork::MeaningNearest`, a second wait; answers kept a while,
+  `meaning/hits.rs`), and merges them with the newest 200 its words find by reciprocal rank
+  fusion (k = 60), what meaning alone found marked; a vector the model couldn't make, or vectors
+  that couldn't be searched, leave the words alone, and say why. The question goes to the model
+  only where every account the chat holds mail of may go to it.
 - **Not yet:** the browser and the phones; the window's own search by meaning; the assistant's
   tools for rules, and inviting people or telling them of a change.
   A question waits up to five minutes for its answer to start.
@@ -533,7 +541,12 @@ The index lives with the account's mail, under `<account>/search/v1/`
   times 127), in pages of 512 with a meta naming the model, written after them. A message is
   known by its Message-ID and size, so a move keeps its vector. Another model's start anew; a
   damaged file is set aside; once a quarter are of mail gone, those go. A search reads them all
-  and compares each (a dot product): no approximate index.
+  and compares each (a dot product): no approximate index. On the desktop they are kept in the
+  agents' store instead (`agent-store/src/mail/`): a `mail` schema no agent's role can reach,
+  one set an account, each vector's parts in a `halfvec`, searched exactly by inner product (equal
+  to the files' likeness), and left out of the store's backup (they can be made again). The
+  files there are only read, to move what they hold into the store, and again should the store
+  lose its vectors.
 
 ## Conversations
 

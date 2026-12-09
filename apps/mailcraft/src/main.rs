@@ -634,6 +634,10 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                 let app_portable = made.portable;
                 let session = made_session.unwrap_or_else(|| desktop::start::session(None, made));
                 let mut kept_elsewhere = (Vec::new(), Vec::new());
+                // The agents' store, started before the pool so search by meaning's vectors are
+                // kept there from the first pass (the pool keeps them in files where it isn't).
+                #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+                let agent_events = root.as_deref().and_then(|dir| desktop::agents::store::Events::start(dir, ctx.clone()));
                 let backend: Box<dyn Backend> = match store {
                     Some(store) => {
                         // Portable: passwords and sign-ins in memory, and in this computer's keychain
@@ -646,6 +650,14 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                         // A data folder from another computer: what this keychain lacks (issue 128).
                         kept_elsewhere = desktop::start::moved_in::kept_elsewhere(&session, creds.as_ref(), root.as_deref());
                         let pool = Pool::new(store, creds);
+                        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+                        let pool = {
+                            let mut pool = pool;
+                            if let Some(events) = &agent_events {
+                                pool.set_meanings(Arc::new(events.meanings()));
+                            }
+                            pool
+                        };
                         let ctx = ctx.clone();
                         pool.set_waker(Arc::new(move || mailcraft_ui_egui::wake(&ctx)));
                         Box::new(PoolBackend(pool))
@@ -714,7 +726,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                     tray: desktop::tray::Tray::new(native_wayland),
                     agents: desktop::agents::Channel::new(root.clone()),
                     #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-                    agent_events: root.as_deref().and_then(|dir| desktop::agents::store::Events::start(dir, ctx.clone())),
+                    agent_events,
                 }
             });
             Ok(Box::new(desktop::boot::Window::Booting(Box::new(desktop::boot::Booting {

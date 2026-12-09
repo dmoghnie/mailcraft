@@ -17,6 +17,9 @@ pub(crate) mod store;
 mod drafts;
 
 #[cfg(any(target_os = "linux", target_os = "macos", all(target_os = "windows", target_arch = "x86_64")))]
+mod meanings;
+
+#[cfg(any(target_os = "linux", target_os = "macos", all(target_os = "windows", target_arch = "x86_64")))]
 mod script_calls;
 
 use std::path::{Path, PathBuf};

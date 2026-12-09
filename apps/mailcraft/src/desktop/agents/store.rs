@@ -20,8 +20,9 @@ const STORE_UNAVAILABLE: &str =
 const STORE_UNAVAILABLE: &str = "Agent storage could not open. Check the installation and data folder.";
 /// The store answered a request with an error: it was there, and said no.
 const STORE_REFUSED: &str = "The storage request failed. Check the credential, arguments and quota.";
+use mailcraft_net::worker::VectorsError;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, TrySendError, sync_channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, SyncSender, TrySendError, sync_channel};
 use std::sync::{Arc, Mutex};
 use std::thread::{Builder, JoinHandle};
 use std::time::{Duration, Instant};
@@ -46,7 +47,7 @@ enum Notice {
     /// changed since.
     BackupBehind,
 }
-enum Work {
+pub(super) enum Work {
     External(ControlRequest),
     Local(mailcraft_ui_egui::DirectoryRequest),
     Storage(mailcraft_ui_egui::StorageRequest),
@@ -60,6 +61,13 @@ enum Work {
     /// The person dismissed the window's notice of where these folders, set aside for a new
     /// store, are kept: the helper stops saying so at each start.
     AfreshShown(Vec<String>),
+    /// Search by meaning's vectors, kept or searched for the network layer
+    /// (`super::meanings`): its answer is sent on `reply`, however it goes.
+    Meaning {
+        method: &'static str,
+        params: Value,
+        reply: Sender<Result<Value, VectorsError>>,
+    },
 }
 /// The most folders set aside for a new store told of at one start.
 const AFRESH_MOST: usize = 64;
@@ -213,6 +221,39 @@ impl Bridge {
         }
     }
 
+    /// Search by meaning's request, answered on `reply`. On Linux and macOS the helper answers
+    /// it on a thread of its own, so this worker goes on with the other requests meanwhile (an
+    /// exact search reads every vector of an account); on Windows it is answered here, in turn.
+    fn meaning(&mut self, method: &str, params: &Value, reply: Sender<Result<Value, VectorsError>>) {
+        if let Err(why) = self.connect("local.ready", &|| false) {
+            let _ = reply.send(Err(VectorsError::Unavailable(why)));
+            return;
+        }
+        #[cfg(unix)]
+        {
+            if self.stop.load(Ordering::Acquire) {
+                let _ = reply.send(Err(VectorsError::Unavailable("agent store stopped".into())));
+                return;
+            }
+            let Some(client) = self.client.as_mut() else {
+                let _ = reply.send(Err(VectorsError::Unavailable("Agent storage unavailable".into())));
+                return;
+            };
+            // A failed send tells `reply` itself.
+            if client.call_later(method, params, Box::new(move |answer| drop(reply.send(meaning_answer(answer))))).is_err() {
+                self.lost();
+            }
+        }
+        #[cfg(windows)]
+        {
+            // The Windows helper's refusals come without their reason: a full disk among them.
+            let answer = self
+                .ask(method, params, || false)
+                .map_err(|why| if why == STORE_REFUSED { VectorsError::Store(why) } else { VectorsError::Unavailable(why) });
+            let _ = reply.send(answer);
+        }
+    }
+
     fn ask(&mut self, method: &str, params: &Value, cancelled: impl Fn() -> bool) -> Result<Value, String> {
         if self.stop.load(Ordering::Acquire) {
             return Err("agent store stopped".into());
@@ -338,6 +379,7 @@ impl Bridge {
                     let _ = self.ask(mailcraft_agent_store::unix_worker::SHOWN, &shown, || false);
                 }
                 Some(Work::AfreshShown(_)) => {}
+                Some(Work::Meaning { method, params, reply }) => self.meaning(method, &params, reply),
                 None => break,
             }
             self.poll(&mut pending);
@@ -386,6 +428,24 @@ fn statement_answer(answer: io::Result<Value>) -> Result<Value, String> {
     }
 }
 
+/// Search by meaning's answer as the network layer reads it: a full store, one that can't answer
+/// now or was lost, and a refusal told apart.
+#[cfg(unix)]
+fn meaning_answer(answer: io::Result<Value>) -> Result<Value, VectorsError> {
+    match answer {
+        Ok(mut data) => Ok(data["value"].take()),
+        Err(err) => Err(match refused(&err) {
+            Some(why) => VectorsError::Store(why),
+            None => match err.kind() {
+                io::ErrorKind::StorageFull => VectorsError::Full,
+                io::ErrorKind::ResourceBusy => VectorsError::Unavailable("the agents' store is busy".into()),
+                io::ErrorKind::PermissionDenied | io::ErrorKind::InvalidInput => VectorsError::Store(STORE_REFUSED.into()),
+                _ => VectorsError::Unavailable("Lost the connection to agent storage".into()),
+            },
+        }),
+    }
+}
+
 fn empty(r: &Result<Value, String>) -> bool {
     r.as_ref().ok().and_then(|v| v["messages"].as_array()).is_some_and(Vec::is_empty)
 }
@@ -398,6 +458,9 @@ pub(super) fn installed_helper() -> Option<PathBuf> {
 
 pub(crate) struct Events {
     requests: Option<SyncSender<Work>>,
+    /// The queue as search by meaning's vectors reach it ([`Events::meanings`]), emptied as these
+    /// events stop.
+    meanings: Arc<Mutex<Option<SyncSender<Work>>>>,
     notices: Option<Receiver<Notice>>,
     worker: Option<JoinHandle<()>>,
     stopping: Arc<AtomicBool>,
@@ -427,7 +490,14 @@ impl Events {
             ctx,
         };
         let worker = Builder::new().name("agent-store".into()).spawn(move || bridge.run(waiting)).ok()?;
-        Some(Self { requests: Some(requests), notices: Some(notices), worker: Some(worker), stopping, socket })
+        let meanings = Arc::new(Mutex::new(Some(requests.clone())));
+        Some(Self { requests: Some(requests), meanings, notices: Some(notices), worker: Some(worker), stopping, socket })
+    }
+
+    /// Search by meaning's vectors kept in this store, for the pool (`Pool::set_meanings`): each
+    /// call goes through this worker, and is told the store has stopped once these events have.
+    pub(crate) fn meanings(&self) -> super::meanings::AgentMeanings {
+        super::meanings::AgentMeanings::new(self.meanings.clone())
     }
     pub(crate) fn request(&self, req: ControlRequest) {
         if let Some(queue) = &self.requests {
@@ -506,6 +576,11 @@ impl Drop for Events {
             let _ = socket.shutdown(Shutdown::Both);
         }
         self.requests.take();
+        // Guard: the pool holds search by meaning's handle on the queue past these events (the
+        // window drops them as it quits, before the pool). The worker waits for work until
+        // every sender is gone, so the one that handle reaches goes here; otherwise this join
+        // would never return.
+        self.meanings.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }
