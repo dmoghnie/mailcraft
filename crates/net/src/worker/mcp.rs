@@ -34,8 +34,17 @@ struct Busy(Arc<AtomicUsize>);
 
 impl Busy {
     fn take(busy: &Arc<AtomicUsize>) -> Option<Busy> {
-        let taken = busy.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| (n < MCP_MOST).then_some(n + 1));
-        taken.ok().map(|_| Busy(busy.clone()))
+        // A loop of its own: `fetch_update` is deprecated in newer Rust.
+        let mut n = busy.load(Ordering::Acquire);
+        loop {
+            if n >= MCP_MOST {
+                return None;
+            }
+            match busy.compare_exchange_weak(n, n + 1, Ordering::AcqRel, Ordering::Acquire) {
+                Ok(_) => return Some(Busy(busy.clone())),
+                Err(now) => n = now,
+            }
+        }
     }
 }
 

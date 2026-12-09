@@ -22,7 +22,17 @@ pub(crate) struct Waiting(());
 impl Waiting {
     /// One more waiting; none when [`WAITING_MOST`] are already.
     pub(crate) fn new() -> Option<Waiting> {
-        WAITING.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| (n < WAITING_MOST).then_some(n + 1)).ok().map(|_| Waiting(()))
+        // A loop of its own: `fetch_update` is deprecated in newer Rust.
+        let mut n = WAITING.load(Ordering::Acquire);
+        loop {
+            if n >= WAITING_MOST {
+                return None;
+            }
+            match WAITING.compare_exchange_weak(n, n + 1, Ordering::AcqRel, Ordering::Acquire) {
+                Ok(_) => return Some(Waiting(())),
+                Err(now) => n = now,
+            }
+        }
     }
 }
 

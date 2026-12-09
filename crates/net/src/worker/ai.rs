@@ -34,8 +34,18 @@ struct Asking(Arc<AtomicUsize>);
 impl Asking {
     /// A place of `asking`'s, where fewer than `most` are taken.
     fn take(asking: &Arc<AtomicUsize>, most: usize) -> Option<Asking> {
-        let taken = asking.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| (n < most).then_some(n + 1));
-        taken.ok().map(|_| Asking(asking.clone()))
+        // A loop of its own: `fetch_update` is deprecated in newer Rust (as `try_update`, which the
+        // version MailCraft builds with lacks).
+        let mut n = asking.load(Ordering::Acquire);
+        loop {
+            if n >= most {
+                return None;
+            }
+            match asking.compare_exchange_weak(n, n + 1, Ordering::AcqRel, Ordering::Acquire) {
+                Ok(_) => return Some(Asking(asking.clone())),
+                Err(now) => n = now,
+            }
+        }
     }
 }
 
