@@ -20,14 +20,20 @@ async fn query(db: &PGlite, sql: &str, params: &[&(dyn pglite::ToSql + Sync)]) -
 /// Retry with restored runtime files after a PostgreSQL bootstrap failure.
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub async fn open_desktop(path: &std::path::Path, executable: &std::path::Path) -> Result<pglite::PGlite, pglite::Error> {
-    match open(path).await {
+    try_open_desktop(path, executable).await.map_err(|failed| failed.error)
+}
+
+/// [`open_desktop`], saying when it fails whether PostgreSQL said the store's files are damaged.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(crate) async fn try_open_desktop(path: &std::path::Path, executable: &std::path::Path) -> Result<pglite::PGlite, Failed> {
+    match try_open_with(path, migrations::STEPS).await {
         Ok(db) => Ok(db),
-        Err(e) if runtime::may_be_missing(&e) && std::env::var_os("PGLITE_RUNTIME_DIR").is_none() => {
-            runtime::repair(executable)?;
+        Err(failed) if runtime::may_be_missing(&failed.error) && std::env::var_os("PGLITE_RUNTIME_DIR").is_none() => {
+            runtime::repair(executable).map_err(StoreError::from)?;
             // Another process may have published every missing file while this one was extracting.
-            open(path).await
+            try_open_with(path, migrations::STEPS).await
         }
-        Err(e) => Err(e),
+        Err(failed) => Err(failed),
     }
 }
 
@@ -39,12 +45,22 @@ pub async fn open(path: &std::path::Path) -> Result<pglite::PGlite, pglite::Erro
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 async fn open_with(path: &std::path::Path, steps: &[migrations::Step]) -> Result<pglite::PGlite, pglite::Error> {
+    try_open_with(path, steps).await.map_err(|failed| failed.error)
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+async fn try_open_with(path: &std::path::Path, steps: &[migrations::Step]) -> Result<pglite::PGlite, Failed> {
     check_postgres_version(path)?;
     // pglite stages its bundled runtime in a process-wide directory on first use.
     static OPEN: std::sync::LazyLock<futures::lock::Mutex<()>> = std::sync::LazyLock::new(|| futures::lock::Mutex::new(()));
     let db = {
         let _guard = OPEN.lock().await;
-        pglite::PGlite::open_multi_process(path, pglite::MultiProcessOptions::default()).await?
+        let started = std::time::SystemTime::now();
+        match pglite::PGlite::open_multi_process(path, pglite::MultiProcessOptions::default()).await {
+            Ok(db) => db,
+            // Its log is read while no other server can start here: the newest is this one's.
+            Err(error) => return Err(backup::current::afresh::server_log::on_start(error, started)),
+        }
     };
     initialize(db, path, steps).await
 }
@@ -53,11 +69,48 @@ async fn open_with(path: &std::path::Path, steps: &[migrations::Step]) -> Result
 #[cfg(any(target_os = "android", target_os = "ios", windows_store_helper))]
 pub async fn open_phone_helper(path: &std::path::Path) -> Result<PGlite, StoreError> {
     check_postgres_version(path)?;
-    initialize(PGlite::open(path).await?, path, migrations::STEPS).await
+    initialize(PGlite::open(path).await?, path, migrations::STEPS).await.map_err(|failed| failed.error)
+}
+
+/// A store that didn't open: why, and whether PostgreSQL itself said its files are damaged.
+/// Only then may they be set aside for a new store (fork issue 79); anything else (permissions,
+/// a busy computer, a lock, MailCraft's own schema) leaves them as they are.
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+pub(crate) struct Failed {
+    pub(crate) error: StoreError,
+    pub(crate) damaged: bool,
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
-async fn initialize(db: PGlite, path: &std::path::Path, steps: &[migrations::Step]) -> Result<PGlite, StoreError> {
+impl Failed {
+    /// A failure of MailCraft's own steps (its schema, its upgrades): never the files' damage.
+    fn own(error: StoreError) -> Self {
+        Self { error, damaged: false }
+    }
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+impl From<StoreError> for Failed {
+    fn from(error: StoreError) -> Self {
+        Self { damaged: said_damaged(&error), error }
+    }
+}
+
+/// Whether PostgreSQL said, in `error`, that a page (`XX001`, data_corrupted) or an index
+/// (`XX002`, index_corrupted) of the store is damaged: as an error, or turning a connection away
+/// (its answer's fields each follow a NUL, the code after `C`).
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+fn said_damaged(error: &StoreError) -> bool {
+    const DAMAGED: [&str; 2] = ["XX001", "XX002"];
+    match error {
+        pglite::Error::Database { sqlstate, .. } => DAMAGED.contains(&sqlstate.as_str()),
+        pglite::Error::Protocol(said) | pglite::Error::PostmasterStart(said) => DAMAGED.iter().any(|code| said.contains(&format!("\0C{code}\0"))),
+        _ => false,
+    }
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
+async fn initialize(db: PGlite, path: &std::path::Path, steps: &[migrations::Step]) -> Result<PGlite, Failed> {
     let transaction = db.transaction().await?;
     // A store predating the version marker has the original layout, version 1; a new one starts
     // at the newest. Stamp it only if the entire schema transaction commits, so interrupted
@@ -74,7 +127,7 @@ async fn initialize(db: PGlite, path: &std::path::Path, steps: &[migrations::Ste
     let Some(version) = version.filter(|version| (1..=migrations::latest(steps)).contains(version)) else {
         transaction.rollback().await?;
         db.close().await?;
-        return Err(pglite::Error::Boot(NEWER_SCHEMA.into()));
+        return Err(pglite::Error::Boot(NEWER_SCHEMA.into()).into());
     };
     // Older stores have no machine marker. Record it after PostgreSQL opens the
     // cluster successfully, without replacing one already recorded on another CPU.
@@ -89,24 +142,28 @@ async fn initialize(db: PGlite, path: &std::path::Path, steps: &[migrations::Ste
     if rows.is_empty() {
         transaction.rollback().await?;
         db.close().await?;
-        return Err(pglite::Error::Boot(OTHER_MACHINE.into()));
+        return Err(pglite::Error::Boot(OTHER_MACHINE.into()).into());
     }
     // Only a store this computer can use is moved forward, so no backup is written for another's.
     if let Err(error) = upgrade(&transaction, steps, version, path).await {
         transaction.rollback().await?;
         db.close().await?;
-        return Err(error);
+        return Err(Failed::own(error));
     }
-    // iOS embeds executable modules in signed framework bundles. The blank PostgreSQL
-    // template initially names the standard desktop PL/pgSQL library.
-    #[cfg(target_os = "ios")]
-    transaction.exec("UPDATE pg_catalog.pg_proc SET probin='$libdir/MCPLpgSQL.framework/MCPLpgSQL' WHERE probin='$libdir/plpgsql' AND pronamespace='pg_catalog'::regnamespace").await?;
-    // initdb uses postgres.exe's PL/pgSQL DLL. The embedded server resolves its own copy against the helper PE.
-    #[cfg(all(windows, windows_store_helper))]
-    transaction.exec("UPDATE pg_catalog.pg_proc SET probin='$libdir/mailcraft_plpgsql' WHERE probin='$libdir/plpgsql' AND pronamespace='pg_catalog'::regnamespace").await?;
-    transaction.exec("CREATE EXTENSION IF NOT EXISTS vector").await?;
-    transaction.exec(include_str!("schema.sql")).await?;
-    transaction.commit().await?;
+    // MailCraft's own steps from here: what fails in them is MailCraft's, never the files' damage.
+    let own = async {
+        // iOS embeds executable modules in signed framework bundles. The blank PostgreSQL
+        // template initially names the standard desktop PL/pgSQL library.
+        #[cfg(target_os = "ios")]
+        transaction.exec("UPDATE pg_catalog.pg_proc SET probin='$libdir/MCPLpgSQL.framework/MCPLpgSQL' WHERE probin='$libdir/plpgsql' AND pronamespace='pg_catalog'::regnamespace").await?;
+        // initdb uses postgres.exe's PL/pgSQL DLL. The embedded server resolves its own copy against the helper PE.
+        #[cfg(all(windows, windows_store_helper))]
+        transaction.exec("UPDATE pg_catalog.pg_proc SET probin='$libdir/mailcraft_plpgsql' WHERE probin='$libdir/plpgsql' AND pronamespace='pg_catalog'::regnamespace").await?;
+        transaction.exec("CREATE EXTENSION IF NOT EXISTS vector").await?;
+        transaction.exec(include_str!("schema.sql")).await?;
+        transaction.commit().await
+    };
+    own.await.map_err(Failed::own)?;
     Ok(db)
 }
 

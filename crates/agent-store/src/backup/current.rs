@@ -225,6 +225,11 @@ pub async fn open(cluster: &Path, executable: &Path) -> Result<(PGlite, Opened),
 
 /// [`open`] on the computer `here`.
 pub async fn open_on(cluster: &Path, executable: &Path, here: Option<&str>) -> Result<(PGlite, Opened), Error> {
+    // A start that stopped as it set a damaged store aside is finished first: its backup, which
+    // doesn't restore, may still be beside its missing folder.
+    if let Some(finished) = afresh::finish_unfinished(cluster, executable).await {
+        return finished;
+    }
     let backed_up = path(cluster).is_some_and(|p| p.is_file());
     let has_database = cluster.join("PG_VERSION").is_file();
     if backed_up && (!has_database || copied_while_open(cluster, here)) {
@@ -235,10 +240,10 @@ pub async fn open_on(cluster: &Path, executable: &Path, here: Option<&str>) -> R
             Err(error) => return Err(error),
         }
     }
-    match crate::open_desktop(cluster, executable).await {
+    match crate::try_open_desktop(cluster, executable).await {
         Ok(db) => Ok((db, Opened::AsItWas)),
-        Err(error) if afresh::to_set_aside(cluster, &error) => afresh::start_afresh(cluster, executable).await.map_err(|_| error),
-        Err(error) => Err(error),
+        Err(failed) if afresh::to_set_aside(cluster, &failed) => afresh::start_afresh(cluster, executable).await.map_err(|_| failed.error),
+        Err(failed) => Err(failed.error),
     }
 }
 
@@ -346,6 +351,6 @@ async fn restore_into(staging: &Path, executable: &Path, bytes: &[u8]) -> Result
     restored
 }
 
-mod afresh;
+pub(crate) mod afresh;
 #[cfg(test)]
 mod tests;

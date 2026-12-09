@@ -16,8 +16,12 @@ fn a_damaged_store_starts_afresh_and_the_window_says_where_the_old_one_is() {
         db.close().await.unwrap();
         made
     });
-    // Its control file damaged; its version file still there.
-    std::fs::write(cluster.join("global").join("pg_control"), vec![0x5a; 8192]).unwrap();
+    // Its control file damaged, as a torn write would (past the bytes saying which build wrote
+    // it); its version file still there.
+    let control = cluster.join("global").join("pg_control");
+    let mut bytes = std::fs::read(&control).unwrap();
+    bytes.iter_mut().skip(16).take(64).for_each(|byte| *byte ^= 0x5a);
+    std::fs::write(&control, bytes).unwrap();
     let store = Events::start(&root, egui::Context::default()).unwrap();
     // The old session isn't in the new store: its credential opens nothing, and nothing fails.
     let (req, answer) = ControlRequest::new("agents.sessions", json!({"credentials":[credential],"limit":5}));

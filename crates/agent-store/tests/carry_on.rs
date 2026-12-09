@@ -223,10 +223,15 @@ fn a_data_folder_without_its_store_is_made_from_the_backup() -> Result {
     })
 }
 
-/// Overwrite the file at `path` with bytes that are no PostgreSQL file, at its size or a page's.
+/// Damage the file at `path` as a torn write would: past its first 16 bytes (which say which
+/// build wrote a control file), bytes that aren't what PostgreSQL wrote.
 fn damage(path: &Path) -> std::io::Result<()> {
-    let size = usize::try_from(std::fs::metadata(path)?.len()).unwrap_or(0).max(8192);
-    std::fs::write(path, vec![0x5a; size])
+    let mut bytes = std::fs::read(path)?;
+    bytes.resize(bytes.len().max(8192), 0);
+    for byte in bytes.iter_mut().skip(16).take(4096) {
+        *byte ^= 0x5a;
+    }
+    std::fs::write(path, bytes)
 }
 
 /// A store with an agent's session in it, closed; where its `agent_store_version` table's file
@@ -301,6 +306,40 @@ fn only_a_damaged_store_without_a_backup_is_set_aside() -> Result {
         assert_eq!(refusal(&error), Some(Refusal::Newer));
         assert!(cluster.join("PG_VERSION").is_file());
         assert!(!data.path().join("agent-store-set-aside-1").exists());
+        Ok(())
+    })
+}
+
+/// Fork issue 79: a store is set aside only on PostgreSQL's word that its files are damaged.
+/// One it can't read for its permissions, or one MailCraft's own schema doesn't fit, is left as
+/// it is, with no backup or with one; so is one whose control file another build wrote.
+#[test]
+fn a_store_that_fails_for_another_reason_than_damage_is_never_set_aside() -> Result {
+    use std::os::unix::fs::PermissionsExt;
+    pollster::block_on(async {
+        for failing in ["control file unreadable", "table unreadable", "schema", "another build"] {
+            let data = tempfile::tempdir()?;
+            let cluster = data.path().join("agent-store");
+            let table = a_store_with_work(&cluster).await?;
+            match failing {
+                "control file unreadable" => std::fs::set_permissions(cluster.join("global/pg_control"), std::fs::Permissions::from_mode(0o000))?,
+                "table unreadable" => std::fs::set_permissions(&table, std::fs::Permissions::from_mode(0o000))?,
+                "schema" => {
+                    // A column MailCraft's schema indexes, gone: its own index then fails.
+                    let db = open(&cluster).await?;
+                    db.exec("DROP INDEX agent_conversations_by_member; ALTER TABLE agent_conversation_members DROP COLUMN conversation CASCADE")
+                        .await?;
+                    db.close().await?;
+                }
+                _ => std::fs::write(cluster.join("global/pg_control"), vec![0x5a; 8192])?,
+            }
+            let error = current::open(&cluster, &exe()?).await.err().ok_or(format!("{failing}: it opened"))?;
+            assert_eq!(refusal(&error), None, "{failing}");
+            assert!(cluster.join("PG_VERSION").is_file(), "{failing}: the store is where it was");
+            assert!(!data.path().join("agent-store-set-aside-1").exists(), "{failing}: {error}");
+            let unfinished = std::fs::read_dir(data.path())?.filter_map(|entry| entry.ok()).filter(|entry| entry.file_name() != "agent-store");
+            assert_eq!(unfinished.count(), 0, "{failing}: nothing else beside it");
+        }
         Ok(())
     })
 }
