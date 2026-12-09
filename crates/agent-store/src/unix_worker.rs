@@ -12,6 +12,7 @@ use std::time::Duration;
 
 use crate::backup::current;
 
+mod meanings;
 mod statements;
 
 pub const ARGUMENT: &str = "--serve-agent-store";
@@ -119,6 +120,8 @@ fn outcome(reply: Value) -> io::Result<Value> {
         Err(io::Error::other(Refused(reply["message"].as_str().unwrap_or("The request was refused.").chars().take(4096).collect())))
     } else if reply["error"] == "quota" {
         Err(io::ErrorKind::StorageFull.into())
+    } else if reply["error"] == "unavailable" {
+        Err(io::ErrorKind::ResourceBusy.into())
     } else if let Some(refusal) = reply["error"].as_str().and_then(crate::Refusal::from_code) {
         Err(io::Error::other(refusal))
     } else if reply.get("error").is_some() {
@@ -349,7 +352,8 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
                     }
                 }
             })?;
-            let statements = statements::Statements::start(db.clone(), output)?;
+            let statements = statements::Statements::start(db.clone(), output.clone())?;
+            let searches = meanings::Meanings::start(db.clone(), output)?;
             // When the backup it carried on from was made: read from the backup before the keeper
             // replaced it.
             let mut ready = match &opened {
@@ -383,6 +387,18 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
                 {
                     let reply = statements.offer(&db, id, method, request["args"].clone()).await;
                     send(reader.get_mut(), &reply)?;
+                    continue;
+                }
+                // So does search by meaning's, sent with an ID: a search reads every vector of an
+                // account. Sent without one, it is answered here, in turn.
+                if let Some(id) = request["id"].as_u64()
+                    && crate::desktop_queries::meanings::METHODS.contains(&method)
+                {
+                    send(reader.get_mut(), &searches.offer(id, method, request["args"].clone()))?;
+                    continue;
+                }
+                if let Some(answer) = crate::desktop_queries::meanings::call(&db, method, &request["args"]).await {
+                    send(reader.get_mut(), &meanings::reply(answer))?;
                     continue;
                 }
                 if let Some(answer) = crate::desktop_queries::tables::call(&db, method, &request["args"]).await {

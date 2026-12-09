@@ -3,6 +3,7 @@ mod channels;
 mod desktop;
 mod hub;
 mod local;
+pub mod meanings;
 mod notices;
 mod scripts;
 #[cfg(any(target_os = "linux", target_os = "macos"))]

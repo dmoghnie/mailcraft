@@ -4628,6 +4628,7 @@ dependencies = [
 name = "mailcraft-agent-store"
 version = "0.46.0"
 dependencies = [
+ "base64 0.23.1",
  "craft-atomic",
  "dirs",
  "futures",

@@ -418,6 +418,37 @@ fn dropping_a_runs_tables_removes_them_and_a_restore_drops_every_runs() -> Outco
 }
 
 #[test]
+fn a_sessions_role_reaches_no_search_by_meaning_vectors() -> Outcome {
+    pollster::block_on(async {
+        let dir = tempfile::tempdir()?;
+        let db = open(dir.path()).await?;
+        mailcraft_agent_store::mail::add(&db, "me@example.com", "model", &[(1, vec![1, 2, 3])]).await?;
+        let (a, auth_a) = external::create_named(&db, "Curious", "one").await?;
+        for sql in [
+            "SELECT identity, embedding FROM mail.meanings",
+            "SELECT account, model FROM mail.meaning_sets",
+            "DELETE FROM mail.meanings",
+            "INSERT INTO mail.meaning_sets(account, model, dims) VALUES ('x', 'm', 1)",
+            "CREATE TABLE mail.mine (i int)",
+        ] {
+            // Read only, a CREATE is refused before its schema is looked at.
+            let modes: &[bool] = if sql.starts_with("CREATE") { &[true] } else { &[false, true] };
+            for &write in modes {
+                let answer = if write { change(&db, a, &auth_a, sql).await } else { read(&db, a, &auth_a, sql).await };
+                let refused = matches!(&answer, Err(Refusal::Statement(why)) if why.contains("permission denied"));
+                assert!(refused, "{sql} (write: {write}): {answer:?}");
+            }
+        }
+        // The schema itself is out of reach: nothing in it can be named, nor its tables listed.
+        let listed = read(&db, a, &auth_a, "SELECT count(*) FROM information_schema.tables WHERE table_schema='mail'").await?;
+        assert_eq!(first(&listed), Some("0"));
+        assert_eq!(mailcraft_agent_store::mail::state(&db, "me@example.com").await?.count, 1);
+        db.close().await?;
+        Ok(())
+    })
+}
+
+#[test]
 fn the_desktop_channel_answers_with_rows_and_refuses_with_the_limits_name() -> Outcome {
     use mailcraft_agent_store::desktop_queries::{call, tables::call as tables_call};
     use serde_json::{Value, json};

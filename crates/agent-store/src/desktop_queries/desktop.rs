@@ -18,6 +18,9 @@ pub async fn call(db: &PGlite, method: &str, p: &Value) -> Result<Value, &'stati
     if method == "local.hub" {
         return super::hub::local(db, p).await;
     }
+    if let Some(answer) = super::meanings::call(db, method, p).await {
+        return answer.map_err(super::meanings::Failure::text);
+    }
     let text = |k: &str| p[k].as_str().ok_or("Invalid text argument");
     let id = |k: &str| p[k].as_i64().filter(|n| *n > 0).ok_or("Invalid identifier");
     let cursor = |k: &str| p.get(k).map(|value| value.as_i64().filter(|n| *n >= 0).ok_or("Invalid cursor")).transpose();

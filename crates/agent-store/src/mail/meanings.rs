@@ -10,7 +10,7 @@ use pglite::{Error, PGlite, Transaction};
 
 #[path = "nearest.rs"]
 mod nearest;
-pub use nearest::{Found, Nearest, nearest};
+pub use nearest::{AMONG_MOST, Found, NEAREST_MOST, Nearest, nearest};
 
 /// The most parts a vector has.
 pub const DIMS_MOST: usize = 8192;

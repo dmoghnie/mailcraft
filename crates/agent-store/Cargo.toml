@@ -22,6 +22,8 @@ serde = { workspace = true }
 serde_json = { workspace = true, features = ["float_roundtrip"] }
 futures = { version = "0.3", default-features = false, features = ["std"] }
 pglite-rs = { version = "=0.2.7", default-features = false, features = ["multiple-process", "pgvector"] }
+# Search by meaning's vectors on the desktop's private channel (`desktop_queries/meanings.rs`).
+base64 = "0.23"
 
 [target.'cfg(any(target_os = "macos", target_os = "linux"))'.dev-dependencies]
 # Search by meaning's likeness, which the store's must equal (tests/mail_meanings.rs); the
@@ -56,6 +58,7 @@ craft-atomic = { workspace = true }
 sha2 = "0.11"
 pglite-rs = { version = "=0.2.7", default-features = false, features = ["pgvector"] }
 pollster = "0.4"
+base64 = "0.23"
 
 [target.'cfg(all(target_os = "windows", target_arch = "x86_64"))'.dependencies]
 getrandom = "0.4"

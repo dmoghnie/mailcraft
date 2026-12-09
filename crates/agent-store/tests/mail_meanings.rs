@@ -5,6 +5,9 @@ use mailcraft_agent_store::mail::{self, Found, MeaningSet, Nearest};
 use mailcraft_agent_store::{PGlite, open};
 use mailcraft_model::search::meaning::{likeness, quantized};
 
+#[path = "mail_meanings/desktop.rs"]
+mod desktop;
+
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 
 const MODEL: &str = "http://localhost:11434 nomic-embed-text";
