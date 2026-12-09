@@ -1,6 +1,7 @@
 //! A dated backup, made inside a folder chosen to keep backups in: built in a hidden folder
-//! (`.<name>.partial`) and given its name only once `backup.json` is written, so it appears
-//! whole or not at all; then the newest few of its set are kept (`retention.rs`). The folder
+//! (`.<name>.partial`) and given its name only once `backup.json` is written and everything in
+//! it is flushed to the disk (`durable.rs`), so it appears whole or not at all, even after a
+//! power cut; then the newest few of its set are kept (`retention.rs`). The folder
 //! it goes in has to be there already: it's never made, so a drive not plugged in leaves its
 //! empty mount point on the system's drive empty.
 
@@ -9,6 +10,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use super::copy::{Marks, Run, fill, write_manifest};
+use super::durable::{flush_folder, flush_folders};
 use super::retention::{BackupName, clear_partials, free_name, partial_name, prune, remove_partial};
 use super::*;
 use crate::Store;
@@ -84,6 +86,8 @@ pub fn back_up_into(dated: &Dated<'_>, store: Option<&Store>, go_on: &mut dyn Fn
             return Err(failure);
         }
     };
+    // Its files are flushed as they're written: their names too, before it's named.
+    flush_folders(&partial);
     let Some(path) = free_name(dated.parent, dated.name) else {
         remove_partial(&partial);
         return Err(BackupFailure::Io { path: dated.parent.join(dated.name), error: std::io::ErrorKind::AlreadyExists.into() });
@@ -92,6 +96,8 @@ pub fn back_up_into(dated: &Dated<'_>, store: Option<&Store>, go_on: &mut dyn Fn
         remove_partial(&partial);
         return Err(BackupFailure::Io { path, error });
     }
+    // Its name made to last before any older backup is removed for it.
+    flush_folder(dated.parent);
     // Named, it's made: a stop said now changes nothing.
     let _ = go_on(Progress { phase: Phase::Pruning, work });
     let pruned = prune(dated.parent, dated.set, dated.keep.max(1), &path);

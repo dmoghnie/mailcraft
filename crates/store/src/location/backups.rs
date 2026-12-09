@@ -36,6 +36,7 @@ use mailcraft_model::job::Work;
 
 mod copy;
 mod dated;
+mod durable;
 mod manifest;
 mod retention;
 

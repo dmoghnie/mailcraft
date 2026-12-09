@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
+use super::durable::flush_file;
 use super::*;
 use crate::{Snapshot, Store};
 
@@ -84,7 +85,9 @@ pub(super) fn write_manifest(to: &Path, backed: &Backed, marks: Option<Marks<'_>
         fields.insert("scheduled".into(), marks.scheduled.into());
     }
     let manifest_path = to.join(MANIFEST);
-    std::fs::write(&manifest_path, manifest.to_string()).map_err(io(&manifest_path))
+    let mut file = std::fs::File::create(&manifest_path).map_err(io(&manifest_path))?;
+    file.write_all(manifest.to_string().as_bytes()).map_err(io(&manifest_path))?;
+    flush_file(&file, &manifest_path).map_err(io(&manifest_path))
 }
 
 /// How a backup is going: told to whoever asked for it, who says whether to go on.
@@ -362,6 +365,7 @@ fn copy_open(source: &mut std::fs::File, from: &Path, partial: &Path, go_on: &mu
         }
     }
     out.set_permissions(source.metadata().map_err(failed)?.permissions()).map_err(failed)?;
+    flush_file(&out, partial).map_err(|e| Failed(io(partial)(e)))?;
     Ok(copied)
 }
 

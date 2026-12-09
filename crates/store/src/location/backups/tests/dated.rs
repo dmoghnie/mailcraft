@@ -229,6 +229,37 @@ fn a_backup_never_finished_is_removed_but_one_being_made_isnt() {
     drop(held);
 }
 
+/// Every file a backup copies, its `backup.json`, its folders and then its new name are flushed
+/// to the disk before any older backup is removed for it: a power cut just after can't leave
+/// its files empty with the older ones gone.
+#[test]
+fn a_dated_backup_is_on_the_disk_before_an_older_one_is_removed() {
+    use super::super::durable::FLUSHED;
+    let top = scratch("dated-flushed");
+    let (root, files) = data(&top);
+    let parent = top.join("Backups");
+    std::fs::create_dir_all(&parent).unwrap();
+    made(&top, &parent, "MailCraft backup 2026-12-08 0300", 1);
+    FLUSHED.with_borrow_mut(Vec::clear);
+    let mut at_pruning = Vec::new();
+    let newest = back_up_into(&dated(&root, &files, &parent, "MailCraft backup 2026-12-09 0300", 1), None, &mut |p| {
+        if p.phase == Phase::Pruning {
+            at_pruning = FLUSHED.with_borrow(Vec::clone);
+        }
+        true
+    })
+    .unwrap();
+    assert_eq!(newest.pruned, [parent.join("MailCraft backup 2026-12-08 0300")]);
+    // Flushed where they were made, before the folder was named.
+    let partial = parent.join(".MailCraft backup 2026-12-09 0300.partial");
+    let copied = [partial.join(SETTINGS).join("accounts.json.partial"), partial.join(FILES).join("zoe@studio.example.mailcraft.partial")];
+    let folders = [partial.join(SETTINGS), partial.join(FILES), partial.clone()];
+    for path in copied.iter().chain([&partial.join(MANIFEST)]).chain(&folders) {
+        assert!(at_pruning.contains(path), "{} not flushed: {at_pruning:?}", path.display());
+    }
+    assert_eq!(at_pruning.last(), Some(&parent), "its name, last");
+}
+
 /// A backup that fails, or is stopped, leaves nothing of itself and removes no older backup.
 #[test]
 fn a_backup_that_fails_prunes_nothing_and_leaves_nothing() {
