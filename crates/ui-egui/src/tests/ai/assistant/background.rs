@@ -2,6 +2,7 @@
 use super::*;
 
 mod internals;
+mod page_tabs;
 mod pages;
 mod recovery;
 
