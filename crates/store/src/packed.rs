@@ -49,6 +49,7 @@ use open::*;
 use owner::OWNER;
 pub use owner::fuzz_data_folder;
 use shrink::Journal;
+pub(crate) use shrink::is_copy as is_compaction_copy;
 
 /// A data file's extension.
 pub const EXTENSION: &str = "mailcraft";

@@ -18,7 +18,8 @@
 //! Never copied: where the data files were moved to (`location.json`, this computer's own path:
 //! a restore puts them where this computer keeps them), a move asked for, which computer the
 //! folder last started on, an update being downloaded, the open window's connection for agents,
-//! and the folders the agents' store set aside or is restoring into beside it.
+//! the folders the agents' store set aside or is restoring into beside it, and the copies a
+//! compaction is making beside a data file (`<name>.mailcraft.compacting`).
 //! Passwords and keys aren't in any of it: they stay in the system keychain.
 //!
 //! [`back_up`] makes a backup (`backups/copy.rs`); [`bring_back`] checks `backup.json` and

@@ -185,3 +185,26 @@ fn a_backup_inside_a_data_folder_named_through_a_firmlink_is_refused() {
     assert!(back_up(&root, &files, &other.join("backup"), &[]).is_ok(), "beside them");
     let _ = std::fs::remove_dir_all(&top);
 }
+
+/// A copy a compaction is making of a data file (`<name>.mailcraft.compacting` beside it) isn't
+/// in a backup: it's half made, as big as the data file, written all the while it's copied, and
+/// removed when the data files next open anyway. Other files of the data files' folder are.
+#[test]
+fn a_compactions_half_made_copy_is_left_out() {
+    let top = scratch("folder-backup-compacting");
+    let (root, files) = (top.join("data"), top.join("files"));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::create_dir_all(files.join("sub")).unwrap();
+    std::fs::write(root.join("accounts.json"), b"[]").unwrap();
+    std::fs::write(files.join("zoe@studio.example.mailcraft"), b"data file").unwrap();
+    std::fs::write(files.join("zoe@studio.example.mailcraft.compacting"), b"half made").unwrap();
+    std::fs::write(files.join("notes.compacting"), b"not a copy").unwrap();
+    std::fs::write(files.join("sub").join("a.mailcraft.compacting"), b"not where copies are made").unwrap();
+    let to = top.join("backup");
+    back_up(&root, &files, &to, &[]).unwrap();
+    let mut paths = listed(&to);
+    paths.sort();
+    assert_eq!(paths, ["files/notes.compacting", "files/sub/a.mailcraft.compacting", "files/zoe@studio.example.mailcraft", "settings/accounts.json"]);
+    assert!(!to.join(FILES).join("zoe@studio.example.mailcraft.compacting").exists());
+    let _ = std::fs::remove_dir_all(&top);
+}

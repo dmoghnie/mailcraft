@@ -125,8 +125,8 @@ pub(super) fn copy_path(path: &Path) -> PathBuf {
     path.with_file_name(name)
 }
 
-/// Whether `name` is a copy left by a compaction that didn't end (a crash).
-pub(super) fn is_copy(name: &str) -> bool {
+/// Whether `name` is a copy a compaction is making, or left when it didn't end (a crash).
+pub(crate) fn is_copy(name: &str) -> bool {
     let data_file = name.strip_suffix(COPY_EXTENSION).and_then(|n| n.strip_suffix('.'));
     data_file.and_then(|n| n.strip_suffix(EXTENSION)).and_then(|n| n.strip_suffix('.')).is_some_and(|stem| !stem.is_empty())
 }

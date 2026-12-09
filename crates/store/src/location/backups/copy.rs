@@ -78,7 +78,10 @@ pub fn back_up(root: &Path, files: &Path, to: &Path, leave_out: &[&str]) -> Resu
     let mut backed = Backed { notes: note.into_iter().collect(), ..Backed::default() };
     copy_tree(root, root, &to.join(SETTINGS), SETTINGS, &skip, &mut backed)?;
     if files.is_dir() {
-        copy_tree(files, files, &to.join(FILES), FILES, &|_| false, &mut backed)?;
+        // A copy a compaction is making beside a data file is half made, written all the while,
+        // and removed when the data files next open: the data file it's of is copied instead.
+        let copying = |rel: &Path| rel.components().count() == 1 && rel.to_str().is_some_and(crate::packed::is_compaction_copy);
+        copy_tree(files, files, &to.join(FILES), FILES, &copying, &mut backed)?;
     }
     let listed: Vec<Value> = backed.entries.iter().map(|e| json!({"path": e.path, "size": e.size})).collect();
     let made = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
