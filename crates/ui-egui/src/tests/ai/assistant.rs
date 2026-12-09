@@ -9,6 +9,7 @@ use mailcraft_engine::model::{AiAnswer, AiDone, AiToolCall};
 
 mod agents;
 mod background;
+mod browser_notices;
 mod chat;
 mod navigation;
 

@@ -194,6 +194,8 @@ pub enum Action {
     FocusMain,
     /// Open the File page at a page.
     Backstage(backstage::Page),
+    /// Open AI settings at the MCP servers card (a chat's MCP browser is unavailable).
+    McpServers,
     /// Attachments are being dragged out of the window: hand them to the system as files.
     DragOut(Vec<usize>),
     /// Choose an Outlook data file and look at it before it's imported.
@@ -454,6 +456,7 @@ impl MailApp {
             Action::FocusSearch => self.ui.focus_search = true,
             Action::FocusMain => self.ui.focus_main = true,
             Action::Backstage(p) => self.ui.backstage = Some(backstage::Backstage::new(p)),
+            Action::McpServers => self.ui.backstage = Some(backstage::Backstage::mcp_servers()),
             Action::NewNote => self.new_note(),
             Action::Search(q) => self.search_everywhere(q),
             // In the main window, brought forward: asked for from a message's own window too.

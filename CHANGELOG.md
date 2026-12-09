@@ -48,6 +48,7 @@ on GitHub.
 - Chat history now announces the current page and empty searches to screen readers and exposes the full saved chat title on narrow panes.
 
 - Choose a configured MCP server’s tools for browser tasks in AI settings or for a single chat. The picker identifies MCP tools separately from browsers with a private page.
+- When a chat's MCP browser is off or stopped, Open MCP servers beside its error goes to the MCP servers in AI settings.
 
 - On Android and iOS 26 or later, Assistant settings can enable private PostgreSQL storage for scratch data, vector memory and conversations.
 - Automation settings show the 64 most recent attempts, including scheduled runs that could not open a chat. Earlier chats can be reopened from the history.

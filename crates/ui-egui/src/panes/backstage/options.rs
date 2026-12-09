@@ -71,6 +71,18 @@ fn ai_cards(section: AiSection) -> &'static [Card] {
     }
 }
 
+/// Where the MCP servers card is among the Assistant section's cards ([`ai_cards`]).
+const MCP_SERVERS_CARD: usize = 3;
+
+impl Backstage {
+    /// AI settings at the MCP servers card: where a chat's MCP browser that's unavailable is
+    /// turned on, listed again or changed.
+    pub fn mcp_servers() -> Backstage {
+        let opened = Some((MCP_SERVERS_CARD, tl!("MCP servers").to_lowercase()));
+        Backstage { opened_card: opened, ..Backstage::new(Page::Ai(AiSection::Assistant)) }
+    }
+}
+
 /// A card of Options.
 type Card = fn(&Session, &UiState, &mut Ui, &mut Vec<Action>);
 

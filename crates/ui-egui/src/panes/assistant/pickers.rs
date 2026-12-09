@@ -140,7 +140,13 @@ pub(super) fn notices(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&
     if let Some(name) = selected.strip_prefix("mcp:")
         && let Some(error) = s.browser_mcp_error(name)
     {
-        ui.label(error);
+        // What's wrong, and where it's put right: the servers' card in AI settings.
+        ui.horizontal_wrapped(|ui| {
+            ui.label(error);
+            if ui.link(tl!("Open MCP servers")).clicked() {
+                acts.push(Action::McpServers);
+            }
+        });
     }
     let mut new = Chat::default();
     new.profile.clone_from(&st.assistant.profile);
