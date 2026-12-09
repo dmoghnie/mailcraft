@@ -201,6 +201,9 @@ pub struct Pool {
     mcp: Mutex<HashMap<String, Arc<Mutex<mcp::Slot>>>>,
     /// The pieces of work for MCP servers being done now.
     mcp_busy: Arc<AtomicUsize>,
+    /// Where search by meaning's vectors are kept (`ai/meaning.rs`): the files beside the word
+    /// index unless the app says otherwise ([`Pool::set_meanings`]).
+    meanings: Arc<dyn MeaningVectors>,
 }
 
 use changes::{DraftOrder, keep_draft};
@@ -242,6 +245,7 @@ impl Pool {
             crate::data_files::scratch::wait_for(move || threads.strong_count() > 0);
         }
         Pool {
+            meanings: Arc::new(FileMeanings::new(store.clone())),
             store,
             creds,
             sink: Sink { tx, wake: Arc::new(Mutex::new(None)) },
@@ -414,6 +418,7 @@ use account::{changes, connect, remote};
 use data_files::{compact, imports};
 use keys::{pgp, smime};
 
+pub use ai::{FileMeanings, MeaningVectors, VectorsError, VectorsState};
 #[cfg(test)]
 pub(crate) use changes::imap_set_subject;
 pub use credentials::{Credentials, MemoryCredentials};

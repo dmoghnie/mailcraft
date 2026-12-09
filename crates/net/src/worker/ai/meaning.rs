@@ -1,18 +1,25 @@
 //! Search by meaning's pass over an account, on a thread of its own: its messages listed, folder
 //! by folder (Junk and Deleted Items left out), each without a vector embedded by the model a
-//! few at a time, newest first, and kept ([`mailcraft_store::search::Meanings`]); those of mail
-//! gone let go. A message's text is what the word index kept of it (its preview, where none is
-//! kept), after its subject, sender and files' names. Stopped between turns, or as a turn waits.
+//! few at a time, newest first, and kept where the pool keeps them ([`MeaningVectors`]); those
+//! of mail gone let go. A message's text is what the word index kept of it (its preview, where
+//! none is kept), after its subject, sender and files' names. Stopped between turns, or as a
+//! turn waits.
 
 use std::collections::HashSet;
+use std::sync::Arc;
 
 use mailcraft_model::search::meaning::prefixes;
 use mailcraft_model::{AiDone, AiEndpoint, Event, FolderRole, MessageKey};
 use mailcraft_store::Store;
-use mailcraft_store::search::{Meanings, Reader, meaning_identity};
+use mailcraft_store::search::{Reader, meaning_identity};
 
 use super::super::routing::spawn;
 use super::super::{Pool, lock};
+
+mod vectors;
+pub use vectors::{FileMeanings, MeaningVectors, VectorsError, VectorsState};
+#[cfg(test)]
+mod tests;
 
 /// Messages embedded a turn: few enough that a turn stopped loses little.
 const TURN: usize = 32;
@@ -21,6 +28,12 @@ const TURN: usize = 32;
 const TEXT_CHARS: usize = 2_000;
 /// What of its subject, sender and files' names, in characters.
 const HEAD_CHARS: usize = 500;
+/// The identities of messages with a vector asked for at once: a page's answer stays small
+/// wherever they're kept.
+const KNOWN_PAGE: usize = 20_000;
+/// The most identities a pass holds: far more than any mailbox's messages (the files hold no
+/// more), so a backend that lists without end is stopped.
+const KNOWN_MOST: usize = 1 << 25;
 
 /// A message to embed.
 struct Todo {
@@ -35,10 +48,26 @@ struct Todo {
 type Said<'a> = dyn FnMut(u64, u64, u64) + 'a;
 
 impl Pool {
+    /// Where search by meaning's vectors are kept from now on, instead of the files beside the
+    /// word index ([`FileMeanings`]): for passes started after.
+    pub fn set_meanings(&mut self, meanings: Arc<dyn MeaningVectors>) {
+        self.meanings = meanings;
+    }
+
+    /// `account` removed: its vectors go, on a thread of their own (where they're kept may take
+    /// a while to answer, and this is the window's).
+    pub(in crate::worker) fn forget_meanings(&self, account: &str) {
+        let (meanings, gone) = (self.meanings.clone(), account.to_string());
+        if let Err(e) = spawn("mail-meaning", move || meanings.account_removed(&gone)) {
+            log::warn!("search by meaning: a removed account's vectors couldn't be let go: {e}");
+        }
+    }
+
     pub(super) fn meaning(&self, id: u64, account: String, endpoint: AiEndpoint, key: Option<String>, model: String) {
         let stop = crate::ai::Stop::default();
         lock(&self.stops).insert(id, stop.clone());
         let (sink, creds, stops, store) = (self.sink.clone(), self.creds.clone(), self.stops.clone(), self.store.clone());
+        let meanings = self.meanings.clone();
         let at_end = account.clone();
         let spawned = spawn("mail-meaning", move || {
             let (mut embedded, mut total) = (0, 0);
@@ -50,7 +79,11 @@ impl Pool {
             let kept = key.as_deref().map(|name| creds.get_key(name));
             let result = match kept {
                 Some(None) => Err("no key is kept for this model".to_string()),
-                k => pass(&store, &account, &endpoint, k.flatten().as_deref(), &model, &stop, &mut said),
+                k => {
+                    let key = k.flatten();
+                    let ask = Ask { endpoint: &endpoint, key: key.as_deref(), model: &model };
+                    pass(&store, meanings.as_ref(), &account, &ask, &stop, &mut said)
+                }
             };
             lock(&stops).remove(&id);
             let done = AiDone::Meaning { id, account, embedded, total, sent: 0, finished: true, error: result.err() };
@@ -64,47 +97,92 @@ impl Pool {
     }
 }
 
-/// One pass: what has no vector embedded and kept, until it's all done or it's stopped.
+/// The model a pass asks, and what its vectors are kept as made by.
+struct Ask<'a> {
+    endpoint: &'a AiEndpoint,
+    key: Option<&'a str>,
+    /// Its server and name, as the vectors are kept made by it.
+    model: &'a str,
+}
+
+/// One pass, settled however it ends ([`MeaningVectors::settle`]).
 fn pass(
     store: &Store,
+    vectors: &dyn MeaningVectors,
     account: &str,
-    endpoint: &AiEndpoint,
-    key: Option<&str>,
-    model: &str,
+    ask: &Ask<'_>,
     stop: &crate::ai::Stop,
     said: &mut Said<'_>,
 ) -> Result<(), String> {
-    let mut meanings = Meanings::open(store, account).map_err(|e| e.to_string())?;
+    let result = embed_missing(store, vectors, account, ask, stop, said);
+    let settled = vectors.settle(account).map_err(|e| e.to_string());
+    result.and(settled)
+}
+
+/// What has no vector embedded and kept, until it's all done or it's stopped.
+fn embed_missing(
+    store: &Store,
+    vectors: &dyn MeaningVectors,
+    account: &str,
+    ask: &Ask<'_>,
+    stop: &crate::ai::Stop,
+    said: &mut Said<'_>,
+) -> Result<(), String> {
+    let state = vectors.state(account).map_err(|e| e.to_string())?;
     // Another model's vectors can't be compared with this one's: all are made again.
-    let anew = meanings.model() != model;
-    let Listed { live, mut todo, whole } = listed(store, account, &meanings, anew, stop)?;
+    let anew = state.model != ask.model;
+    let known = if anew { HashSet::new() } else { all_known(vectors, account, stop)? };
+    let Listed { live, mut todo, whole } = listed(store, account, &known, anew, stop)?;
     if stop.stopped() {
         return Ok(());
     }
     // Only a whole listing tells what mail is gone: a folder whose list couldn't be read looks
     // empty, and its vectors, of mail still there, would be let go and made again next pass.
     if !anew && whole {
-        meanings.keep_only(store, account, &live).map_err(|e| e.to_string())?;
+        let dead: Vec<u64> = known.iter().filter(|id| !live.contains(id)).copied().collect();
+        vectors.drop_ids(account, &dead).map_err(|e| e.to_string())?;
     }
     todo.sort_by_key(|t| std::cmp::Reverse(t.date));
     let total = count(live.len());
     let mut embedded = total.saturating_sub(count(todo.len()));
     said(embedded, total, 0);
     let mut reader = Reader::open(store, account).ok().flatten();
-    let (_, before) = prefixes(&endpoint.model);
+    let (_, before) = prefixes(&ask.endpoint.model);
     for turn in todo.chunks(TURN) {
         if stop.stopped() {
             break;
         }
         let texts: Vec<String> = turn.iter().map(|t| text_of(store, &mut reader, t, before)).collect();
         let sent = texts.iter().map(String::len).fold(0usize, usize::saturating_add);
-        let vectors = crate::ai::embed_stoppable(endpoint, key, &texts, stop).map_err(|e| e.to_string())?;
+        let made = crate::ai::embed_stoppable(ask.endpoint, ask.key, &texts, stop).map_err(|e| e.to_string())?;
         let ids = turn.iter().map(|t| t.id);
-        meanings.add(store, account, model, ids.zip(vectors).collect()).map_err(|e| e.to_string())?;
+        vectors.add(account, ask.model, ids.zip(made).collect()).map_err(|e| e.to_string())?;
         embedded = embedded.saturating_add(count(turn.len()));
         said(embedded, total, count(sent));
     }
     Ok(())
+}
+
+/// The identities of the account's messages with a vector, a page at a time; as far as they
+/// were listed when it's stopped.
+fn all_known(vectors: &dyn MeaningVectors, account: &str, stop: &crate::ai::Stop) -> Result<HashSet<u64>, String> {
+    let (mut known, mut after) = (HashSet::new(), None);
+    while !stop.stopped() {
+        let page = vectors.known(account, after, KNOWN_PAGE).map_err(|e| e.to_string())?;
+        let Some(&last) = page.last() else { break };
+        // Each page goes on from the last, smallest first, as asked: otherwise asking for the
+        // next could go round without end.
+        let in_order = page.is_sorted_by(|a, b| a < b) && after.is_none_or(|a| page.first().is_some_and(|f| *f > a));
+        if page.len() > KNOWN_PAGE || !in_order {
+            return Err("the vectors kept were listed out of order".into());
+        }
+        known.extend(page);
+        if known.len() > KNOWN_MOST {
+            return Err("more vectors were listed than any mailbox has".into());
+        }
+        after = Some(last);
+    }
+    Ok(known)
 }
 
 /// The account's messages, as [`listed`] found them.
@@ -118,8 +196,8 @@ struct Listed {
 }
 
 /// Every message of the account's folders (but Junk and Deleted Items), by identity, and those
-/// to embed: all of them `anew`, or those without a vector.
-fn listed(store: &Store, account: &str, meanings: &Meanings, anew: bool, stop: &crate::ai::Stop) -> Result<Listed, String> {
+/// to embed: all of them `anew`, or those not `known` to have a vector.
+fn listed(store: &Store, account: &str, known: &HashSet<u64>, anew: bool, stop: &crate::ai::Stop) -> Result<Listed, String> {
     let folders = store.load_folders(account).map_err(|e| e.to_string())?;
     let (mut live, mut todo, mut whole) = (HashSet::new(), Vec::new(), true);
     for f in folders.iter().filter(|f| f.selectable && !matches!(f.role, FolderRole::Junk | FolderRole::Trash)) {
@@ -137,7 +215,7 @@ fn listed(store: &Store, account: &str, meanings: &Meanings, anew: bool, stop: &
         };
         for m in &state.messages {
             let id = meaning_identity(&m.key, &m.message_id, m.size);
-            if live.insert(id) && (anew || !meanings.has(id)) {
+            if live.insert(id) && (anew || !known.contains(&id)) {
                 let files = if m.has_attachments { "\nWith files" } else { "" };
                 let head: String = format!("Subject: {}\nFrom: {}{files}", m.subject, m.from).chars().take(HEAD_CHARS).collect();
                 todo.push(Todo { id, key: m.key.clone(), date: m.date, head, preview: m.preview.clone() });
