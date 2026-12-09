@@ -109,3 +109,49 @@ fn a_name_that_isnt_unicode_is_left_out_and_said_to_be() {
     assert_eq!(listed(&to), ["settings/accounts.json"]);
     let _ = std::fs::remove_dir_all(&top);
 }
+
+/// A backup isn't made inside a data folder named through a link: neither the data folder, nor
+/// the data files' folder, nor the backup's own folder (through a link, or with `..` after a
+/// folder not made yet), and nothing is written there.
+#[cfg(unix)]
+#[test]
+fn a_backup_inside_a_data_folder_named_through_a_link_is_refused() {
+    let top = scratch("folder-backup-link");
+    let (root, files) = (top.join("data"), top.join("files"));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::create_dir_all(&files).unwrap();
+    std::fs::write(root.join("accounts.json"), b"[]").unwrap();
+    std::os::unix::fs::symlink(&root, top.join("data-link")).unwrap();
+    std::os::unix::fs::symlink(&files, top.join("files-link")).unwrap();
+    let refused = |root: &Path, files: &Path, to: &Path| {
+        let failure = back_up(root, files, to, &[]).unwrap_err();
+        assert!(matches!(failure, BackupFailure::InsideDataFolder), "{}: {failure}", to.display());
+    };
+    refused(&top.join("data-link"), &files, &root.join("backup"));
+    refused(&root, &top.join("files-link"), &files.join("backup"));
+    refused(&root, &files, &top.join("data-link").join("backup"));
+    refused(&root, &files, &top.join("files-link").join("backup"));
+    refused(&root, &files, &top.join("new").join("..").join("data-link").join("backup"));
+    assert!(!root.join("backup").exists() && !files.join("backup").exists(), "written inside a data folder");
+    assert!(back_up(&top.join("data-link"), &top.join("files-link"), &top.join("backup"), &[]).is_ok(), "beside them");
+    let _ = std::fs::remove_dir_all(&top);
+}
+
+/// On a file system that ignores case (as macOS's and Windows' do unless asked not to), the data
+/// folder named in another case is the same folder, and a backup isn't made inside it.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+#[test]
+fn a_backup_inside_a_data_folder_named_in_another_case_is_refused() {
+    let top = scratch("folder-backup-case");
+    let (root, files) = (top.join("Data"), top.join("files"));
+    std::fs::create_dir_all(&root).unwrap();
+    if !top.join("DATA").is_dir() {
+        // This file system tells case apart: DATA would be another folder.
+        let _ = std::fs::remove_dir_all(&top);
+        return;
+    }
+    let failure = back_up(&root, &files, &top.join("DATA").join("backup"), &[]).unwrap_err();
+    assert!(matches!(failure, BackupFailure::InsideDataFolder), "{failure}");
+    assert!(!root.join("backup").exists(), "written inside the data folder");
+    let _ = std::fs::remove_dir_all(&top);
+}

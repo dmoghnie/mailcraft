@@ -48,7 +48,10 @@ pub fn back_up(root: &Path, files: &Path, to: &Path, leave_out: &[&str]) -> Resu
     if !root.is_dir() {
         return Err(BackupFailure::NotDataFolder(root.to_path_buf()));
     }
-    if to.starts_with(root) || to.starts_with(files) {
+    // Compared as the file system has them: a folder named through a link, or in another case
+    // on a file system that ignores case, is still inside the one it names.
+    let (inside, root_real, files_real) = (resolved(to), resolved(root), resolved(files));
+    if inside.starts_with(&root_real) || inside.starts_with(&files_real) {
         return Err(BackupFailure::InsideDataFolder);
     }
     if has_entries(to) {

@@ -24,7 +24,7 @@
 //! [`back_up`] makes a backup (`backups/copy.rs`); [`bring_back`] checks `backup.json` and
 //! restores one (`backups/manifest.rs`).
 
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 mod copy;
 mod manifest;
@@ -176,6 +176,33 @@ impl std::error::Error for BackupFailure {
 /// A failed read or write of `path`.
 fn io(path: &Path) -> impl FnOnce(std::io::Error) -> BackupFailure + '_ {
     move |error| BackupFailure::Io { path: path.to_path_buf(), error }
+}
+
+/// `path` as the file system names it: its longest part that exists with every link and `..`
+/// resolved and in the case the file system keeps, followed by the rest as written, which can't
+/// be a link as it doesn't exist yet. A `..` in the rest goes back up, perhaps into folders that
+/// exist, so the result is resolved again (once: it has no `..` left). Unchanged if no part of it
+/// can be resolved.
+fn resolved(path: &Path) -> PathBuf {
+    let parts: Vec<Component> = path.components().collect();
+    for exists in (0..=parts.len()).rev() {
+        let head: PathBuf = parts.iter().take(exists).collect();
+        let at = if head.as_os_str().is_empty() { Path::new(".") } else { head.as_path() };
+        let Ok(mut real) = std::fs::canonicalize(at) else { continue };
+        let mut went_up = false;
+        for part in parts.iter().skip(exists) {
+            match part {
+                Component::ParentDir => {
+                    real.pop();
+                    went_up = true;
+                }
+                Component::CurDir => {}
+                other => real.push(other),
+            }
+        }
+        return if went_up { resolved(&real) } else { real };
+    }
+    path.to_path_buf()
 }
 
 fn has_entries(dir: &Path) -> bool {
