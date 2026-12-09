@@ -329,14 +329,18 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   store keeps to, and Windows' helper process doesn't take it yet (#108), nor marks the store
   open, so a backup there can't tell whether its files are being written.
 - **Impact:** Search by meaning's vectors, kept in the agents' store on a computer, aren't in
-  its backup. A store carried on from its backup, or set aside, has none: the next pass takes
-  them again from the older files beside each account's search index, so nothing goes to the
-  model. Once those files are gone (a data folder copied without them, or a later release that
-  removes them), every account's mail is sent to the embedding model again, within its budget,
-  and the AI record lists it.
-- **Workaround:** Copy the data folder whole, the search index's folders with it.
+  its own backup, `agent-store-backup.json` (a copy of its database files has them). A store
+  carried on from that backup, or set aside, has none: the next pass takes again those the older
+  files beside each account's search index hold, which are what was embedded before the move to
+  the store. Mail that came since has a vector in the store alone, so it is sent to the
+  embedding model again, within its budget, and the AI record lists it. Once the older files
+  are gone too (a data folder copied without them, or a later release that removes them),
+  every account's mail is sent again.
+- **Workaround:** Copy the data folder whole, the search index's folders with it, with MailCraft
+  quit, so the store's database files are copied rather than its backup.
 - **Cause:** The vectors can be made again, and a large mailbox's would take the store's backup
-  past the 64 MB it keeps to.
+  past the 64 MB it keeps to. The older files are never written once the store keeps the
+  vectors.
 
 ### 21. Tables in a message being written: what isn't done yet
 
