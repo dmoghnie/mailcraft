@@ -1,9 +1,9 @@
 //! Search by meaning's vectors kept in the agents' store, through the window's worker and the
 //! private test helper, as the network layer's pass and searches reach them.
-use super::super::super::meanings::AgentMeanings;
+use super::super::super::meanings::{AgentMeanings, forget_removed_accounts};
 use super::super::{ControlRequest, Events, STORE_REFUSED, STORE_UNAVAILABLE, meaning_answer};
 use mailcraft_engine::model::search::meaning::{likeness, quantized};
-use mailcraft_engine::model::{AiDone, AiWork, Event, Job, NearestIn};
+use mailcraft_engine::model::{AccountConfig, AiDone, AiWork, Event, Job, NearestIn};
 use mailcraft_engine::store::Store;
 use mailcraft_net::worker::{MeaningVectors, MemoryCredentials, NearestAsk, Pool, VectorsError, VectorsState};
 use serde_json::json;
@@ -108,6 +108,30 @@ fn a_pass_keeps_vectors_and_a_search_finds_them_through_the_store() {
     let direct = vectors.nearest(account, &ask(&query, 2, None)).unwrap();
     assert_eq!(answer, (vec![(account.to_string(), direct.hits)], vec![(account.to_string(), 100)], None));
     drop(pool);
+    drop(events);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+/// An account removed while the store couldn't let its vectors go: they go as the store next
+/// opens, those of the accounts kept stay; with accounts that can't be read, nothing goes.
+#[test]
+fn a_removed_accounts_vectors_left_behind_go_as_the_store_opens() {
+    let root = made("removed");
+    let events = started(&root);
+    let vectors = Arc::new(events.meanings());
+    for account in ["a1", "a2", "a3"] {
+        vectors.add(account, MODEL, vec![(1, along(0, 8))]).unwrap();
+    }
+    let unreadable = Store::failing();
+    unreadable.save_accounts(&[]).unwrap();
+    unreadable.fail(Some("accounts.json"), None);
+    assert!(forget_removed_accounts(vectors.clone(), &unreadable).is_none());
+    let store = Store::memory();
+    let kept = |id: &str| AccountConfig { id: id.into(), ..AccountConfig::default() };
+    store.save_accounts(&[kept("a1"), kept("a3")]).unwrap();
+    forget_removed_accounts(vectors.clone(), &store).unwrap().join().unwrap();
+    let counts: Vec<u64> = ["a1", "a2", "a3"].iter().map(|a| vectors.state(a).unwrap().count).collect();
+    assert_eq!(counts, [1, 0, 1]);
     drop(events);
     std::fs::remove_dir_all(root).unwrap();
 }

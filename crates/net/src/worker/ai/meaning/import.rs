@@ -5,11 +5,13 @@
 //! never written again nor deleted: they're there to take from again should the vectors kept
 //! elsewhere be lost (a store carried on from a backup, or set aside), and for an older
 //! MailCraft. Damaged ones are set aside, as [`Meanings::open`] does; those that can't be read
-//! otherwise are passed over, and the mail embedded.
+//! otherwise are passed over, and the mail embedded. So is a vector no model could have made
+//! (a part changed on the disk).
 
 use std::collections::HashSet;
 use std::sync::Mutex;
 
+use mailcraft_model::search::meaning::could_be_quantized;
 use mailcraft_store::Store;
 use mailcraft_store::search::Meanings;
 
@@ -84,7 +86,11 @@ impl Taking<'_> {
         let wanted: HashSet<u64> = if usable { todo.iter().map(|t| t.id).filter(|id| kept.has(*id)).collect() } else { HashSet::new() };
         let mut took = HashSet::with_capacity(wanted.len());
         let mut batch = Vec::with_capacity(BATCH);
-        let mut found = kept.vectors().filter(|(id, _)| wanted.contains(id));
+        // Guard: the files' parts aren't checked as they're read, and where the vectors are kept
+        // now refuses a whole batch for one it can't take (a part out of range, or longer than a
+        // unit vector's), every pass the same way. Such a vector isn't taken: its message is
+        // embedded anew.
+        let mut found = kept.vectors().filter(|(id, v)| wanted.contains(id) && could_be_quantized(v));
         while !stop.stopped() {
             batch.extend(found.by_ref().take(BATCH).map(|(id, v)| (id, v.to_vec())));
             if batch.is_empty() {

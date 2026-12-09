@@ -649,12 +649,18 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                         };
                         // A data folder from another computer: what this keychain lacks (issue 128).
                         kept_elsewhere = desktop::start::moved_in::kept_elsewhere(&session, creds.as_ref(), root.as_deref());
+                        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+                        let meanings = agent_events.as_ref().map(|events| {
+                            let meanings = Arc::new(events.meanings());
+                            desktop::agents::forget_removed_accounts(meanings.clone(), &store);
+                            meanings
+                        });
                         let pool = Pool::new(store, creds);
                         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
                         let pool = {
                             let mut pool = pool;
-                            if let Some(events) = &agent_events {
-                                pool.set_meanings(Arc::new(events.meanings()));
+                            if let Some(meanings) = meanings {
+                                pool.set_meanings(meanings);
                             }
                             pool
                         };

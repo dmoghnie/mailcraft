@@ -347,7 +347,9 @@ and `cargo xtask sizes` enforces them.
   worker has started), each call through the window's store worker to the helper's
   `local.meaning…` methods, which agents can't call. A pass there first takes what the old files
   hold of the same model (`meaning/import.rs`), so moving costs no model calls, and leaves the
-  files as they are. `find_messages` asks for its question's vector (`AiWork::Embed`; the call
+  files as they are; a vector there no model could make (`could_be_quantized`) isn't taken, and
+  its message is embedded anew. A removed account's vectors go with it, and those the store
+  couldn't let go then go as it next opens (every set but the accounts the cache keeps). `find_messages` asks for its question's vector (`AiWork::Embed`; the call
   waits, as a read waits for a download, in a chat or a script), then for the 200 likest
   messages an account (`AiWork::MeaningNearest`, a second wait; answers kept a while,
   `meaning/hits.rs`), and merges them with the newest 200 its words find by reciprocal rank

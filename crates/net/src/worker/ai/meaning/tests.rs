@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex, mpsc};
 
-use mailcraft_model::search::meaning::likeness;
+use mailcraft_model::search::meaning::{could_be_quantized, likeness};
 use mailcraft_model::{AiApi, AiDone, AiEndpoint, AiWork, Event, Folder, Job, MessageKey, NearestIn, Summary};
 use mailcraft_store::Store;
 use mailcraft_store::search::{Meanings, meaning_identity};
@@ -70,8 +70,12 @@ impl MeaningVectors for Fake {
         Ok(ids.into_iter().filter(|id| from.is_none_or(|a| *id > a)).take(most.min(2)).collect())
     }
 
+    /// A vector no model could have made refuses the whole addition, as the agents' store does.
     fn add(&self, account: &str, model: &str, vectors: Vec<(u64, Vec<i8>)>) -> Result<(), VectorsError> {
         self.called(&format!("add {account} {}", vectors.len()))?;
+        if !vectors.iter().all(|(_, v)| could_be_quantized(v)) {
+            return Err(VectorsError::Store("A vector is a unit vector's quantized parts".into()));
+        }
         let mut sets = self.sets.lock().unwrap();
         let set = sets.entry(account.into()).or_default();
         if set.0 != model {
@@ -568,6 +572,32 @@ fn damaged_files_are_set_aside_and_the_mail_embedded() {
     assert_eq!(texts_sent(&server).iter().map(Vec::len).sum::<usize>(), 2);
     assert_eq!(fake.ids("a1").into_iter().collect::<HashSet<u64>>(), ids["INBOX"].iter().copied().collect::<HashSet<u64>>());
     assert!(vector_files(&store).is_empty(), "set aside");
+}
+
+/// A vector in the files no model could have made (a part changed on the disk) isn't taken,
+/// and its message is embedded anew: taken, it would fail its batch, and so every pass, for good.
+#[test]
+fn a_vector_no_model_could_make_is_not_taken_from_the_files() {
+    let store = Store::memory();
+    let ids = mailbox(&store, &[("INBOX", &[1, 2, 3])]);
+    let inbox = &ids["INBOX"];
+    let mut m = Meanings::open(&store, "a1").unwrap();
+    let held = vec![(inbox[0], vec![1_i8, 2, 3]), (inbox[1], vec![-128_i8, 2, 3]), (inbox[2], vec![127_i8, 127, 127])];
+    m.add(&store, "a1", MODEL, held).unwrap();
+    let server = ModelServer::start();
+    let mut p = Pool::new(store, Arc::new(MemoryCredentials::default()));
+    let fake = Arc::new(Fake::default());
+    p.set_meanings(fake.clone());
+    for id in 1..=2 {
+        p.submit(pass(id, &server));
+        let seen = events_until(&p, "the pass ended", |s| pass_ended(s, id).is_some());
+        assert_eq!(pass_ended(&seen, id), Some((3, 3, None)), "pass {id}");
+    }
+    assert_eq!(texts_sent(&server).iter().map(Vec::len).sum::<usize>(), 2, "the two the files can't give sent to the model, once");
+    let sets = fake.sets.lock().unwrap();
+    assert_eq!(sets["a1"].1[&inbox[0]], vec![1, 2, 3], "the files' good one taken");
+    assert!(sets["a1"].1.values().all(|v| could_be_quantized(v)));
+    assert_eq!(sets["a1"].1.len(), 3);
 }
 
 /// The files themselves take nothing from themselves: their pass reads them once.

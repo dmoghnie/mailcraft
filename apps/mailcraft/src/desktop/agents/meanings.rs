@@ -7,10 +7,12 @@
 //! hits only of the messages asked about.
 
 use super::store::Work;
+use mailcraft_engine::store::Store;
 use mailcraft_net::worker::{MeaningVectors, Nearby, NearestAsk, VectorsError, VectorsState};
 use serde_json::{Value, json};
 use std::sync::mpsc::{self, RecvTimeoutError, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 /// How long a call waits for room in the worker's queue, which agents' and the window's
@@ -128,6 +130,12 @@ impl AgentMeanings {
         }
     }
 
+    /// Every account's vectors but `accounts`' let go; how many accounts' went.
+    pub(crate) fn forget_except(&self, accounts: &[String]) -> Result<u64, VectorsError> {
+        let value = self.call("local.meaningForget", json!({"except": accounts}))?;
+        value["forgotten"].as_u64().ok_or_else(malformed)
+    }
+
     /// One search, among at most [`AMONG_MOST`] messages.
     fn nearest_once(&self, account: &str, ask: &NearestAsk<'_>, most: usize, among: Option<&[u64]>) -> Result<Nearby, VectorsError> {
         let params = json!({
@@ -218,11 +226,40 @@ impl MeaningVectors for AgentMeanings {
         self.call("local.meaningSettle", json!({"account": account})).map(drop)
     }
 
-    /// Logged when it fails, without the account (an address), and left: removing the account
-    /// again, or carrying on with another store, doesn't bring these back to any search.
+    /// Logged when it fails, without the account (an address), and left until the store next
+    /// opens ([`forget_removed_accounts`]).
     fn account_removed(&self, account: &str) {
         if let Err(e) = self.call("local.meaningForget", json!({"account": account})) {
             log::warn!("search by meaning: a removed account's vectors couldn't be let go from the agents' store ({e})");
+        }
+    }
+}
+
+/// As the store opens, the vectors of accounts the cache no longer keeps let go: those of an
+/// account removed while the store couldn't let them go (MailCraft quitting at once, the store
+/// busy or refused), which [`AgentMeanings::account_removed`] only logs. A new account can take
+/// a removed one's id (`Session::new_account_id`), and would list its vectors as its own. On a
+/// thread of its own: the store can take a while to start, and this is the window's.
+/// Guard: nothing goes when the accounts can't be read, since an empty list lets every
+/// account's go.
+pub(crate) fn forget_removed_accounts(meanings: Arc<AgentMeanings>, store: &Store) -> Option<JoinHandle<()>> {
+    let accounts: Vec<String> = match store.load_accounts() {
+        Ok(configs) => configs.into_iter().map(|c| c.id).collect(),
+        Err(e) => {
+            log::warn!("search by meaning: the accounts couldn't be read, so no removed account's vectors were let go ({e})");
+            return None;
+        }
+    };
+    let forget = move || match meanings.forget_except(&accounts) {
+        Ok(0) => {}
+        Ok(n) => log::info!("search by meaning: the vectors of {n} removed accounts were let go"),
+        Err(e) => log::warn!("search by meaning: removed accounts' vectors couldn't be let go from the agents' store ({e})"),
+    };
+    match std::thread::Builder::new().name("mail-meaning".into()).spawn(forget) {
+        Ok(handle) => Some(handle),
+        Err(e) => {
+            log::warn!("search by meaning: removed accounts' vectors couldn't be let go: {e}");
+            None
         }
     }
 }

@@ -25,6 +25,21 @@ pub fn quantized(v: &[f32]) -> Option<Vec<i8>> {
     Some(v.iter().map(|x| (f64::from(*x) / length * 127.0).round().clamp(-127.0, 127.0) as i8).collect())
 }
 
+/// Whether `parts` can be a vector [`quantized`] made: 1 to [`MEANING_DIMS_MOST`] parts, each
+/// -127 to 127, and no longer than a unit vector's parts are once rounded, `127 + √n / 2` (each
+/// part is 127 times the unit vector's, rounded by at most half). What's read from elsewhere (an
+/// older MailCraft's files) is checked with this before it's kept where the vectors are kept
+/// now, which takes no other (the agents' store's own check, `desktop_queries/meanings.rs`).
+pub fn could_be_quantized(parts: &[i8]) -> bool {
+    if parts.is_empty() || parts.len() > MEANING_DIMS_MOST || parts.contains(&i8::MIN) {
+        return false;
+    }
+    let squares: i64 = parts.iter().map(|p| i64::from(*p) * i64::from(*p)).sum();
+    let most = 127.0 + (parts.len() as f64).sqrt() / 2.0;
+    // Squares sum to at most 8192 × 127², exact in an f64.
+    squares as f64 <= most * most
+}
+
 /// What goes before a question, and before a message, for `model` (its name) to embed them as
 /// it was taught to: models taught to tell a search from what it finds read each with its own
 /// words before it, as their makers say (nomic-embed-text, the E5 models, mxbai-embed-large,
@@ -78,6 +93,23 @@ mod tests {
         assert!(quantized(&long).is_some_and(|v| v.len() == MEANING_DIMS_MOST));
         for bad in [vec![], vec![0.0, 0.0], vec![1.0, f32::NAN], vec![f32::INFINITY], vec![1.0; MEANING_DIMS_MOST + 1]] {
             assert_eq!(quantized(&bad), None, "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn only_what_quantized_can_make_could_be_quantized() {
+        for dims in [1, 2, 3, 384, 768, 3072, MEANING_DIMS_MOST] {
+            // Every part alike rounds up the most there is to round: the longest it makes.
+            let longest = quantized(&vec![1.0; dims]).unwrap();
+            assert!(could_be_quantized(&longest), "{dims}");
+            let skewed: Vec<f32> = (0..dims).map(|n| if n == 0 { 50.0 } else { 0.4 }).collect();
+            assert!(could_be_quantized(&quantized(&skewed).unwrap()), "{dims}");
+        }
+        assert!(could_be_quantized(&[1, 2, 3]), "shorter than a unit vector's: still kept");
+        assert!(could_be_quantized(&[127, 0]));
+        // Empty, too long, a part out of range, longer than a unit vector's.
+        for bad in [vec![], vec![1; MEANING_DIMS_MOST + 1], vec![-128, 0], vec![127, 127], vec![127; 100]] {
+            assert!(!could_be_quantized(&bad), "{:?}", &bad[..bad.len().min(4)]);
         }
     }
 }

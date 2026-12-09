@@ -18,6 +18,8 @@ mod drafts;
 
 #[cfg(any(target_os = "linux", target_os = "macos", all(target_os = "windows", target_arch = "x86_64")))]
 mod meanings;
+#[cfg(any(target_os = "linux", target_os = "macos", all(target_os = "windows", target_arch = "x86_64")))]
+pub(crate) use meanings::forget_removed_accounts;
 
 #[cfg(any(target_os = "linux", target_os = "macos", all(target_os = "windows", target_arch = "x86_64")))]
 mod script_calls;

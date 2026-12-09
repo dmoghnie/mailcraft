@@ -281,6 +281,27 @@ mod tests {
         assert!(!unit_sized(&[127; 100]));
     }
 
+    /// The app keeps from its old files only what the store takes (`could_be_quantized`, in
+    /// `net`'s import): were the two to differ, one vector would fail its batch every pass.
+    #[test]
+    fn the_app_takes_from_its_files_what_the_store_takes() {
+        use mailcraft_model::search::meaning::could_be_quantized;
+        let mut samples: Vec<Vec<i8>> =
+            vec![vec![], vec![0], vec![-128], vec![127], vec![-127, 0], vec![127, 127], vec![90, 90], vec![1; mail::DIMS_MOST + 1]];
+        for dims in [1, 2, 3, 768, mail::DIMS_MOST] {
+            let longest = mailcraft_model::search::meaning::quantized(&vec![1.0f32; dims]).unwrap_or_default();
+            let mut over = longest.clone();
+            if let Some(first) = over.first_mut() {
+                *first = first.saturating_add(1);
+            }
+            samples.extend([longest, over, vec![127; dims], vec![-128; dims]]);
+        }
+        for parts in samples {
+            let encoded = STANDARD.encode(parts.iter().map(|p| p.to_ne_bytes()[0]).collect::<Vec<u8>>());
+            assert_eq!(super::parts(&encoded).is_ok(), could_be_quantized(&parts), "{:?}", &parts[..parts.len().min(4)]);
+        }
+    }
+
     /// A request as the Windows helper is sent it (`windows_transport::Client::call`).
     fn windows_line(method: &str, args: &Value) -> usize {
         let rpc = json!({"jsonrpc":"2.0","id":u64::MAX,"method":"tools/call","params":{"name":method,"arguments":args}});
