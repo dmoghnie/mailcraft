@@ -71,6 +71,7 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `pdf_pages` | A scanned PDF's first pages drawn as JPEG pictures for MailCraft's AI: no crash, no more pages than asked |
 | `ai_script` | A script MailCraft's AI wrote, its calls answered by made-up data: it ends, bounded, without a crash |
 | `backup` | A backup file of what the browser keeps: read, written and read back |
+| `backup_schedule` | A data folder's backup schedule (`backups.json`): read, written and read back |
 | `agent_open_marker` | What the agents' store reads beside its folder as it opens: the open marker (which path, computer and folder had it open) and this computer's id file |
 | `http` | HTTP answers, whole and streamed; `Content-Range`; release data and `SHA256SUMS.txt`; a language model's reply, whole or streamed as events with its tool calls, whose errors never show its key; a model's embeddings |
 | `imap` | A whole IMAP session, including a folder sync |

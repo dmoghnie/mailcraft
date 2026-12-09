@@ -16,6 +16,7 @@ bin = [
     { name = "agent_open_marker", bench = false, test = false, doc = false, path = "fuzz_targets/store/agent_open_marker.rs" }, # the agent store's open marker and this computer's id file
     { name = "agent_sql_wire", bench = false, test = false, doc = false, path = "fuzz_targets/store/agent_sql_wire.rs" }, # what the agents' SQL client reads from the store's server
     { name = "backup", bench = false, test = false, doc = false, path = "fuzz_targets/store/backup.rs" }, # a backup of what the browser keeps
+    { name = "backup_schedule", bench = false, test = false, doc = false, path = "fuzz_targets/store/backup_schedule.rs" }, # a data folder's backup schedule
     { name = "data_file", bench = false, test = false, doc = false, path = "fuzz_targets/store/data_file.rs" }, # an account's data file, measured and compressed again
     { name = "data_folder", bench = false, test = false, doc = false, path = "fuzz_targets/store/data_folder.rs" }, # a data folder's id, a data file's owner and a folder's list of data files
     { name = "ews", bench = false, test = false, doc = false, path = "fuzz_targets/ews.rs" }, # Exchange Web Services answers: Inbox rules

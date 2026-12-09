@@ -7,6 +7,7 @@ use super::*;
 
 mod dated;
 mod names;
+mod schedule;
 
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("mailcraft-cli-{name}-{}", std::process::id()));

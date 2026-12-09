@@ -7,11 +7,16 @@
 //! computer's own id is kept outside every data folder, in the user's cache folder, so a copied
 //! folder (a portable one on a USB stick too) names another computer's. A cache cleared here
 //! makes a new id: the keychain is looked at again, and nothing is listed when nothing's missing.
+//!
+//! A backup schedule the folder brings (`backups.json`) names the other computer's folder and set
+//! of backups: it's turned off on arrival, so nothing here backs up into a folder that may not be
+//! there, or prunes that computer's backups as this one's.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use mailcraft_engine::Session;
+use mailcraft_engine::store::location::backups;
 use mailcraft_net::worker::Credentials;
 
 /// In the data folder: the computer it last started on.
@@ -27,7 +32,7 @@ const ID_MAX: u64 = 1024;
 pub(crate) fn kept_elsewhere(session: &Session, creds: &dyn Credentials, root: Option<&Path>) -> (Vec<String>, Vec<String>) {
     let here = dirs::cache_dir().map(|cache| THIS_COMPUTER.iter().fold(cache, |path, part| path.join(part))).and_then(|path| this_computer(&path));
     match (root, here) {
-        (Some(root), Some(here)) if arrived(root, &here) => missing(session, creds),
+        (Some(root), Some(here)) if came_here(root, &here) => missing(session, creds),
         _ => (Vec::new(), Vec::new()),
     }
 }
@@ -86,6 +91,17 @@ fn arrived(root: &Path, here: &str) -> bool {
     true
 }
 
+/// [`arrived`], with the data folder's backup schedule turned off when it did.
+fn came_here(root: &Path, here: &str) -> bool {
+    if !arrived(root, here) {
+        return false;
+    }
+    if backups::turn_off_moved_in(root) {
+        log::info!("the data folder came from another computer: its backups on a schedule are turned off");
+    }
+    true
+}
+
 /// The accounts with a server whose password (or browser sign-in), or outgoing server's own
 /// password, this keychain doesn't have, but for a portable copy's accounts that keep none on
 /// purpose; then the models and MCP servers set up with a key it doesn't have.
@@ -123,6 +139,24 @@ mod tests {
         assert!(!arrived(&root, here), "the next start is on the same computer");
         assert!(arrived(&root, "fedcba9876543210fedcba9876543210"), "copied to another");
         assert!(arrived(&root, here), "and back");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// A folder's backup schedule names the computer it was set on's folder and set: off once
+    /// the folder comes here, and left as it's set here on the next start.
+    #[test]
+    fn a_backup_schedule_is_turned_off_when_its_folder_comes_from_another_computer() {
+        let root = folder("moved-schedule");
+        let (here, there) = ("0123456789abcdef0123456789abcdef", "fedcba9876543210fedcba9876543210");
+        assert!(came_here(&root, there));
+        let schedule = backups::Schedule { every: backups::Every::Day, ..backups::read_schedule(&root).unwrap() };
+        backups::write_schedule(&root, &schedule).unwrap();
+        assert!(!came_here(&root, there), "the same computer");
+        assert_eq!(backups::read_schedule(&root).unwrap(), schedule, "kept as it was");
+        assert!(came_here(&root, here), "another computer");
+        let now = backups::read_schedule(&root).unwrap();
+        assert_eq!(now.every, backups::Every::Off);
+        assert_ne!(now.set, schedule.set);
         std::fs::remove_dir_all(root).unwrap();
     }
 

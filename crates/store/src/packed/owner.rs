@@ -30,7 +30,7 @@ fn usable(id: &str) -> bool {
 }
 
 /// A new id: 128 bits from the system's random keys (`RandomState`), the time and the folder.
-fn new_id(root: &Path) -> String {
+pub(crate) fn new_id(root: &Path) -> String {
     let n = MADE.fetch_add(1, Ordering::Relaxed);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
     let seed = (n, nanos, std::process::id(), root.to_string_lossy().into_owned());

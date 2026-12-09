@@ -49,7 +49,7 @@ pub struct Made {
 }
 
 /// Whether `set` is a plain id: ASCII letters, digits and `-`.
-fn plain_set(set: &str) -> bool {
+pub(super) fn plain_set(set: &str) -> bool {
     !set.is_empty() && set.len() <= SET_MAX && set.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 

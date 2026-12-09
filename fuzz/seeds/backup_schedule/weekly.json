@@ -1,0 +1,14 @@
+{
+  "every": "week",
+  "keep": 5,
+  "folder": "/Volumes/Backups/MailCraft",
+  "set": "0123456789abcdef0123456789abcdef",
+  "last_ok": {
+    "at": 1765250000,
+    "name": "MailCraft backup 2026-12-09 0300 (2)",
+    "files": 12,
+    "bytes": 4096
+  },
+  "last_try": 1765250000,
+  "last_failure": null
+}

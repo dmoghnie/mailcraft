@@ -49,6 +49,7 @@ pub(crate) use open::no_waiting;
 use open::*;
 use owner::OWNER;
 pub use owner::fuzz_data_folder;
+pub(crate) use owner::new_id;
 pub(crate) use shrink::is_copy as is_compaction_copy;
 use snapshot::Journal;
 

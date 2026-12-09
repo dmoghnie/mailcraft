@@ -20,7 +20,8 @@
 //!
 //! Never copied: where the data files were moved to (`location.json`, this computer's own path:
 //! a restore puts them where this computer keeps them), a move asked for, which computer the
-//! folder last started on, an update being downloaded, the open window's connection for agents,
+//! folder last started on, an update being downloaded, the backup schedule (`backups.json`, this
+//! computer's: `backups/schedule.rs`), the open window's connection for agents,
 //! the folders the agents' store set aside or is restoring into beside it, and the copies a
 //! compaction is making beside a data file (`<name>.mailcraft.compacting`).
 //! Passwords and keys aren't in any of it: they stay in the system keychain.
@@ -28,7 +29,8 @@
 //! [`back_up`] makes a backup in a folder named for it (`backups/copy.rs`); [`back_up_into`]
 //! makes a dated one inside a folder chosen to keep them in, appearing whole or not at all, and
 //! keeps the newest few of its set (`backups/dated.rs`, `backups/retention.rs`); [`bring_back`]
-//! checks `backup.json` and restores one (`backups/manifest.rs`).
+//! checks `backup.json` and restores one (`backups/manifest.rs`); [`read_schedule`] and
+//! [`write_schedule`] keep when the data folder is backed up on its own (`backups/schedule.rs`).
 
 use std::path::{Component, Path, PathBuf};
 
@@ -39,11 +41,15 @@ mod dated;
 mod durable;
 mod manifest;
 mod retention;
+mod schedule;
 
 pub use copy::back_up;
 pub use dated::{Dated, Made, back_up_into};
 pub use manifest::bring_back;
 pub use retention::{BackupName, backup_name};
+pub use schedule::{
+    Every, KEEP_DEFAULT, KEEP_MAX, LastBackup, SCHEDULE, Schedule, fuzz_schedule, kept_set, read_schedule, turn_off_moved_in, write_schedule,
+};
 
 /// What `backup.json` says it is.
 const FORMAT: &str = "mailcraft-folder-backup-v1";
@@ -73,8 +79,9 @@ const AGENT_AFRESH: &str = "agent-store-afresh";
 /// Whether MailCraft here keeps the store's backup and its open marker (`backup::current`).
 pub const MARKED: bool = cfg!(any(target_os = "linux", target_os = "macos"));
 /// In the data folder, never copied: where the data files were moved to, a move asked for, the
-/// computer it last started on, an update being downloaded.
-const LEFT_OUT: [&str; 4] = [super::LOCATION, super::PENDING, "computer.json", ".mailcraft-update"];
+/// computer it last started on, an update being downloaded, and the backup schedule (this
+/// computer's folder and set: `backups/schedule.rs`).
+const LEFT_OUT: [&str; 5] = [super::LOCATION, super::PENDING, "computer.json", ".mailcraft-update", SCHEDULE];
 
 /// A file of the backup: its path there (`settings/accounts.json`) and its size.
 #[derive(Debug)]
