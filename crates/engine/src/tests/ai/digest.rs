@@ -1,10 +1,13 @@
 //! The digest: the mail that came into the Inbox over the hours asked, with what needs the
 //! person and their sent mail nobody answered, sorted by the chat model in their language; kept
 //! across runs and closed; refused where no account's mail may go; and made by itself on work
-//! days at the start of the work hours, once, announced when it's written.
+//! days at the start of the work hours, once, announced when it's written; mornings and
+//! evenings (`evenings.rs`).
 
 use super::*;
 use mailcraft_model::{MessageKey, Summary};
+
+mod evenings;
 
 const DAY: i64 = 86_400;
 
