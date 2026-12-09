@@ -28,13 +28,13 @@ fn keeping(a: &mut MailApp) -> Arc<Mutex<Vec<Job>>> {
     jobs
 }
 
-/// The browser checks handed over since the last look, by id.
-fn checks(jobs: &Arc<Mutex<Vec<Job>>>) -> Vec<u64> {
+/// The browser checks handed over since the last look, by id, with the browsers each looks at.
+fn checks(jobs: &Arc<Mutex<Vec<Job>>>) -> Vec<(u64, Vec<BrowserTarget>)> {
     let taken = std::mem::take(&mut *jobs.lock().unwrap());
     taken
         .into_iter()
         .filter_map(|job| match job {
-            Job::Ai { work: AiWork::CheckBrowsers { id, .. } } => Some(id),
+            Job::Ai { work: AiWork::CheckBrowsers { id, targets } } => Some((id, targets)),
             _ => None,
         })
         .collect()
@@ -61,27 +61,45 @@ fn ai_settings_check_the_browsers_once_opened_and_say_each_fix() {
     let texts = drawn_strings(&ctx, &mut a, TALL);
     assert!(has(&texts, "Checking 127.0.0.1:9333…") && has(&texts, "Checking agent-browser…"), "{texts:?}");
     let asked = checks(&jobs);
-    assert_eq!(asked.len(), 1, "one check as the section opens, not one a frame");
+    assert_eq!(asked.len(), 1, "one check as the section opens");
 
+    // Answered, many more frames with the section open ask nothing: a check a frame would show
+    // here, as none is waited for any more.
     let endpoint = BrowserTarget::Endpoint("127.0.0.1:9333".parse().unwrap());
-    found(&mut a, asked[0], &[(endpoint, BrowserReadiness::NotAnswering), (BrowserTarget::AgentBrowser, BrowserReadiness::NotInstalled)]);
+    found(&mut a, asked[0].0, &[(endpoint, BrowserReadiness::NotAnswering), (BrowserTarget::AgentBrowser, BrowserReadiness::NotInstalled)]);
+    for _ in 0..10 {
+        frame(&ctx, &mut a, vec![]);
+    }
     let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(checks(&jobs).is_empty(), "kept open, not checked again");
     assert!(has(&texts, "Nothing answers at 127.0.0.1:9333. Start the browser with remote debugging on that port"), "{texts:?}");
     assert!(has(&texts, "MailCraft can't find agent-browser. Install it, or choose another browser."), "{texts:?}");
 
+    // Another endpoint saved with the section still open is checked once, over many frames.
+    a.run("ai.scriptBrowser", json!({"on": true, "endpoint": "cef", "alternate": "127.0.0.1:9444"}));
+    for _ in 0..10 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let again = checks(&jobs);
+    let endpoint = BrowserTarget::Endpoint("127.0.0.1:9444".parse().unwrap());
+    assert_eq!(again.len(), 1, "saved while open, checked once: {again:?}");
+    assert!(again[0].1.contains(&endpoint), "{again:?}");
     // Ready, it says so; something else at the address is told apart from nothing there.
-    a.run("ai.scriptBrowser", json!({"on": true, "endpoint": "cef", "alternate": "127.0.0.1:9333"}));
+    found(&mut a, again[0].0, &[(BrowserTarget::Cef, BrowserReadiness::Ready), (endpoint, BrowserReadiness::NotABrowser)]);
+    for _ in 0..10 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(checks(&jobs).is_empty(), "the same browsers aren't checked again");
+    assert!(has(&texts, "CEF is ready"), "{texts:?}");
+    assert!(has(&texts, "What answers at 127.0.0.1:9444 isn't a browser's debugging endpoint. Check the address"), "{texts:?}");
+
+    // Opened again, checked again.
     a.run("ui.aiSettings", json!({"section": "models"}));
     frame(&ctx, &mut a, vec![]);
     a.run("ui.aiSettings", json!({"section": "assistant"}));
     frame(&ctx, &mut a, vec![]);
-    let again = checks(&jobs);
-    assert_eq!(again.len(), 1, "opened again, checked again");
-    let endpoint = BrowserTarget::Endpoint("127.0.0.1:9333".parse().unwrap());
-    found(&mut a, again[0], &[(BrowserTarget::Cef, BrowserReadiness::Ready), (endpoint, BrowserReadiness::NotABrowser)]);
-    let texts = drawn_strings(&ctx, &mut a, TALL);
-    assert!(has(&texts, "CEF is ready"), "{texts:?}");
-    assert!(has(&texts, "What answers at 127.0.0.1:9333 isn't a browser's debugging endpoint. Check the address"), "{texts:?}");
+    assert_eq!(checks(&jobs).len(), 1, "opened again, checked again");
 }
 
 #[test]
@@ -102,7 +120,7 @@ fn a_chats_browser_picker_checks_as_it_opens_and_the_chat_says_the_fix() {
     frame(&ctx, &mut a, vec![]);
     let asked = checks(&jobs);
     assert_eq!(asked.len(), 1, "one check as the list opens");
-    found(&mut a, asked[0], &[(BrowserTarget::Cef, BrowserReadiness::Ready), (BrowserTarget::AgentBrowser, BrowserReadiness::NotInstalled)]);
+    found(&mut a, asked[0].0, &[(BrowserTarget::Cef, BrowserReadiness::Ready), (BrowserTarget::AgentBrowser, BrowserReadiness::NotInstalled)]);
     let size = windows::layout::SIZE.with(std::cell::Cell::get);
     let texts = drawn_strings(&ctx, &mut a, size);
     assert!(has(&texts, "CEF is ready") && has(&texts, "MailCraft can't find agent-browser"), "the open list says each: {texts:?}");

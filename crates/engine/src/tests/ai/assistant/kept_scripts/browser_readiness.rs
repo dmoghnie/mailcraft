@@ -46,3 +46,53 @@ fn a_browser_check_goes_to_the_network_once_and_keeps_what_it_found() {
     s.apply(Event::Ai { done: AiDone::BrowsersChecked { id, states: vec![(endpoint.clone(), BrowserReadiness::NotAnswering)] } });
     assert_eq!(s.browser_readiness(&endpoint), Some(BrowserReadiness::NotAnswering));
 }
+
+#[test]
+fn a_browser_check_never_answered_is_given_up_on_and_another_can_go() {
+    let mut s = ready("browser-readiness-lost");
+    s.clock.now = 1_000_000;
+    s.run("assistant.checkBrowsers", &json!({})).unwrap();
+    let (lost, _) = queued(&mut s).expect("a check");
+    s.clock.now += 5;
+    s.run("assistant.checkBrowsers", &json!({})).unwrap();
+    assert!(s.checking_browsers() && queued(&mut s).is_none(), "still waited for a while");
+
+    // Past the network layer's own limit and then some, "Checking…" ends and a new check goes.
+    s.clock.now += i64::try_from(mailcraft_model::job::BROWSER_CHECK_SECONDS).unwrap() + 5;
+    assert!(!s.checking_browsers(), "no longer waited for");
+    s.run("assistant.checkBrowsers", &json!({})).unwrap();
+    let (next, _) = queued(&mut s).expect("a new check once the lost one is given up on");
+    assert_ne!(next, lost);
+    assert!(s.checking_browsers());
+    // The lost one's answer, coming late, is let go.
+    s.apply(Event::Ai { done: AiDone::BrowsersChecked { id: lost, states: vec![(BrowserTarget::Cef, BrowserReadiness::Ready)] } });
+    assert_eq!(s.browser_readiness(&BrowserTarget::Cef), None);
+
+    // A clock set back can't hold it up either.
+    s.clock.now -= 3600;
+    assert!(!s.checking_browsers());
+}
+
+#[test]
+fn a_browser_saved_in_ai_settings_is_checked_again_even_while_a_check_runs() {
+    let mut s = ready("browser-readiness-changed");
+    assert!(!s.browsers_changed_since_checked(), "nothing to compare before a check");
+    s.run("assistant.checkBrowsers", &json!({})).unwrap();
+    let (first, _) = queued(&mut s).expect("a check");
+    assert!(!s.browsers_changed_since_checked());
+
+    // An endpoint saved while that check runs: it's checked, and the first one's answer let go.
+    s.run("ai.scriptBrowser", &json!({"on": true, "endpoint": "127.0.0.1:9222"})).unwrap();
+    assert!(s.browsers_changed_since_checked());
+    s.run("assistant.checkBrowsers", &json!({})).unwrap();
+    let (second, targets) = queued(&mut s).expect("the new browsers checked");
+    let endpoint = BrowserTarget::Endpoint("127.0.0.1:9222".parse().unwrap());
+    assert!(targets.contains(&endpoint), "{targets:?}");
+    assert!(!s.browsers_changed_since_checked());
+    s.run("assistant.checkBrowsers", &json!({})).unwrap();
+    assert_eq!(queued(&mut s), None, "the same browsers aren't asked twice at once");
+    s.apply(Event::Ai { done: AiDone::BrowsersChecked { id: first, states: vec![(BrowserTarget::Cef, BrowserReadiness::Ready)] } });
+    assert_eq!(s.browser_readiness(&BrowserTarget::Cef), None);
+    s.apply(Event::Ai { done: AiDone::BrowsersChecked { id: second, states: vec![(endpoint.clone(), BrowserReadiness::NotAnswering)] } });
+    assert_eq!(s.browser_readiness(&endpoint), Some(BrowserReadiness::NotAnswering));
+}

@@ -15,22 +15,22 @@ const ANSWER_WITHIN: Duration = Duration::from_secs(2);
 /// At most this many targets are checked at once; the rest are left out.
 pub const CHECKED_MOST: usize = 8;
 
-/// Each of `targets` that is a local browser, with whether it's ready. A Chrome tab and an MCP
-/// server's tools aren't local browsers and are left out.
-pub fn check(targets: &[BrowserTarget]) -> Vec<(BrowserTarget, BrowserReadiness)> {
-    targets
-        .iter()
-        .take(CHECKED_MOST)
-        .filter_map(|target| {
-            let state = match target {
-                BrowserTarget::Cef => installed(std::env::current_exe().ok().and_then(|exe| super::owned::helper(&exe).ok()).as_deref()),
-                BrowserTarget::AgentBrowser => agent_browser(&super::agent::places().unwrap_or_default()),
-                BrowserTarget::Endpoint(address) => endpoint(*address, ANSWER_WITHIN),
-                BrowserTarget::ChromeTab | BrowserTarget::Mcp(_) => return None,
-            };
-            Some((target.clone(), state))
-        })
-        .collect()
+/// Each of `targets` that is a local browser, with whether it's ready, handed to `each` as it's
+/// found. A Chrome tab and an MCP server's tools aren't local browsers and are left out. Once
+/// `stop` is stopped, the endpoint being asked is let go and nothing more is looked at.
+pub fn check_each(targets: &[BrowserTarget], stop: &Stop, mut each: impl FnMut(BrowserTarget, BrowserReadiness)) {
+    for target in targets.iter().take(CHECKED_MOST) {
+        if stop.stopped() {
+            return;
+        }
+        let state = match target {
+            BrowserTarget::Cef => installed(std::env::current_exe().ok().and_then(|exe| super::owned::helper(&exe).ok()).as_deref()),
+            BrowserTarget::AgentBrowser => agent_browser(&super::agent::places().unwrap_or_default()),
+            BrowserTarget::Endpoint(address) => endpoint(*address, ANSWER_WITHIN, stop),
+            BrowserTarget::ChromeTab | BrowserTarget::Mcp(_) => continue,
+        };
+        each(target.clone(), state);
+    }
 }
 
 /// Ready when the program at `path` is there.
@@ -44,8 +44,8 @@ fn agent_browser(places: &[PathBuf]) -> BrowserReadiness {
 }
 
 /// What answers at `address`: nothing, a browser's debugging endpoint, or something else. Only
-/// a loopback address is asked, as a run connects to no other.
-fn endpoint(address: SocketAddr, within: Duration) -> BrowserReadiness {
+/// a loopback address is asked, as a run connects to no other. Stopped, the asking ends at once.
+fn endpoint(address: SocketAddr, within: Duration, stop: &Stop) -> BrowserReadiness {
     if !address.ip().is_loopback() || address.port() == 0 {
         return BrowserReadiness::NotAnswering;
     }
@@ -53,7 +53,7 @@ fn endpoint(address: SocketAddr, within: Duration) -> BrowserReadiness {
         Err(_) => BrowserReadiness::NotAnswering,
         Ok(stream) => {
             drop(stream);
-            match super::debugger_url(address, within, &Stop::default()) {
+            match super::debugger_url(address, within, stop) {
                 Ok(_) => BrowserReadiness::Ready,
                 Err(_) => BrowserReadiness::NotABrowser,
             }
@@ -93,18 +93,18 @@ mod tests {
             let body = serde_json::json!({"webSocketDebuggerUrl": format!("ws://{address}/devtools/browser/abc-123")}).to_string();
             format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len())
         });
-        assert_eq!(endpoint(address, Duration::from_secs(3)), BrowserReadiness::Ready);
+        assert_eq!(endpoint(address, Duration::from_secs(3), &Stop::default()), BrowserReadiness::Ready);
         server.join().unwrap();
 
         let (address, server) = answering(|_| "HTTP/1.1 200 OK\r\nContent-Length: 7\r\nConnection: close\r\n\r\nprivate".into());
-        assert_eq!(endpoint(address, Duration::from_secs(3)), BrowserReadiness::NotABrowser);
+        assert_eq!(endpoint(address, Duration::from_secs(3), &Stop::default()), BrowserReadiness::NotABrowser);
         server.join().unwrap();
 
         // A port nothing listens on any more.
         let closed = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
-        assert_eq!(endpoint(closed, Duration::from_secs(3)), BrowserReadiness::NotAnswering);
+        assert_eq!(endpoint(closed, Duration::from_secs(3), &Stop::default()), BrowserReadiness::NotAnswering);
         // An address off this computer is never asked.
-        assert_eq!(endpoint("192.0.2.1:9222".parse().unwrap(), Duration::from_secs(3)), BrowserReadiness::NotAnswering);
+        assert_eq!(endpoint("192.0.2.1:9222".parse().unwrap(), Duration::from_secs(3), &Stop::default()), BrowserReadiness::NotAnswering);
     }
 
     #[test]
@@ -126,7 +126,8 @@ mod tests {
     fn only_local_browsers_are_checked() {
         let closed = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
         let targets = [BrowserTarget::ChromeTab, BrowserTarget::Mcp("pages".into()), BrowserTarget::Endpoint(closed), BrowserTarget::Cef];
-        let found = check(&targets);
+        let mut found = Vec::new();
+        check_each(&targets, &Stop::default(), |target, state| found.push((target, state)));
         assert_eq!(found.iter().map(|(t, _)| t.clone()).collect::<Vec<_>>(), [BrowserTarget::Endpoint(closed), BrowserTarget::Cef]);
         assert_eq!(found[0].1, BrowserReadiness::NotAnswering);
         // The test program has no CEF beside it.

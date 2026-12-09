@@ -354,3 +354,31 @@ fn checking_the_browsers_answers_each_local_one_and_starts_none() {
         Some(vec![(BrowserTarget::Endpoint(closed), BrowserReadiness::NotAnswering), (BrowserTarget::Cef, BrowserReadiness::NotInstalled)])
     );
 }
+
+#[test]
+fn a_browser_check_ends_at_its_deadline_when_an_endpoint_answers_a_byte_at_a_time() {
+    use mailcraft_model::job::{BrowserReadiness, BrowserTarget};
+    use std::io::Write;
+    use std::time::{Duration, Instant};
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    // A service that takes the connection, then answers a byte every 100 ms: each read is in
+    // time, the whole answer never is.
+    let server = std::thread::spawn(move || {
+        let (probe, _) = listener.accept().unwrap();
+        drop(probe);
+        let (mut stream, _) = listener.accept().unwrap();
+        for byte in b"HTTP/1.1 200 OK\r\nServer: slow\r\nX-Padding: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".iter() {
+            if stream.write_all(&[*byte]).is_err() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    });
+    let started = Instant::now();
+    let targets = [BrowserTarget::Endpoint(address), BrowserTarget::Cef];
+    let states = super::readiness::checked_within(&targets, Duration::from_millis(400));
+    assert!(started.elapsed() < Duration::from_secs(2), "the check waited {:?}", started.elapsed());
+    assert_eq!(states[0], (BrowserTarget::Endpoint(address), BrowserReadiness::NotAnswering), "{states:?}");
+    server.join().unwrap();
+}

@@ -91,7 +91,7 @@ pub(super) fn browser_chip(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Opt
     let t = st.tokens;
     let picker = egui::ComboBox::from_id_salt("assistant-browser-picker").selected_text(&title).show_choices(ui, |ui| {
         // Opening the list checks whether each local browser is ready, said under its choices.
-        super::browser_ready::check_when_opened(ui, egui::Id::unique("assistant-browser-readiness"), acts);
+        super::browser_ready::check_when_due(s, ui, egui::Id::unique("assistant-browser-readiness"), acts);
         let mut said = Vec::new();
         for (route, _) in &routes {
             if let Some(line) = route.parse().ok().and_then(|target| super::browser_ready::said(s, &target))

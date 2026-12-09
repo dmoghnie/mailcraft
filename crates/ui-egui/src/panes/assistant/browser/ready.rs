@@ -1,6 +1,6 @@
 //! Whether a local browser is ready, said beside the pickers that choose one (AI settings' and a
-//! chat's) with what fixes it. Checked when a picker opens, never before a run: the engine asks
-//! the network layer, which starts no browser.
+//! chat's) with what fixes it. Checked when a picker opens or its browsers change, never before
+//! a run: the engine asks the network layer, which starts no browser.
 
 use egui::{RichText, Ui};
 use mailcraft_engine::Session;
@@ -20,9 +20,12 @@ fn opened(ui: &Ui, id: egui::Id) -> bool {
     last.is_none_or(|last| last.saturating_add(1) < frame)
 }
 
-/// Check the local browsers when what `id` names opens.
-pub(crate) fn check_when_opened(ui: &Ui, id: egui::Id, acts: &mut Vec<Action>) {
-    if opened(ui, id) {
+/// Check the local browsers when what `id` names opens, and again while it's open once they
+/// change in AI settings (a debugging endpoint or an alternate saved): once for each change,
+/// as the check sent then looks at the new ones. Typing in a field sends nothing until it's saved.
+pub(crate) fn check_when_due(s: &Session, ui: &Ui, id: egui::Id, acts: &mut Vec<Action>) {
+    // `opened` is asked first each frame, so it knows the frame was drawn.
+    if opened(ui, id) || s.browsers_changed_since_checked() {
         acts.push(Action::Run("assistant.checkBrowsers", json!({})));
     }
 }

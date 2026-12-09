@@ -4,8 +4,9 @@ use crate::panes::assistant::browser_ready as ready;
 use mailcraft_engine::model::job::BrowserTarget;
 
 pub(super) fn settings(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
-    // Opening the section checks whether each local browser is ready, said under the picker.
-    ready::check_when_opened(ui, egui::Id::unique("ai-settings-browser-readiness"), acts);
+    // Opening the section checks whether each local browser is ready, said under the picker,
+    // and so does saving another while it's open.
+    ready::check_when_due(s, ui, egui::Id::unique("ai-settings-browser-readiness"), acts);
     let label = tl!("Allow scripts to use a local browser");
     setting_by(s, "ai.scriptBrowser", ui, t, false, label, None, |ui| {
         let mut on = s.prefs.ai.active_browser_endpoint().is_some();

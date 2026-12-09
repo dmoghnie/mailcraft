@@ -438,6 +438,11 @@ pub enum BrowserReadiness {
     NotABrowser,
 }
 
+/// How long the network layer gives a check of the local browsers ([`AiWork::CheckBrowsers`]):
+/// what hasn't answered by then is said not to, so a service that answers a byte at a time
+/// can't keep the check going.
+pub const BROWSER_CHECK_SECONDS: u64 = 10;
+
 /// Work for the network layer's models.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "work", rename_all = "camelCase")]
