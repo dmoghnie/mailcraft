@@ -119,7 +119,8 @@ fn a_pass_keeps_vectors_and_a_search_finds_them_through_the_store() {
 }
 
 /// An account removed while the store couldn't let its vectors go: they go as the store next
-/// opens, those of the accounts kept stay; with accounts that can't be read, nothing goes.
+/// opens, those of the accounts kept stay; with accounts that can't be read, or read as none,
+/// nothing goes.
 #[test]
 fn a_removed_accounts_vectors_left_behind_go_as_the_store_opens() {
     let root = made("removed");
@@ -132,6 +133,15 @@ fn a_removed_accounts_vectors_left_behind_go_as_the_store_opens() {
     unreadable.save_accounts(&[]).unwrap();
     unreadable.fail(Some("accounts.json"), None);
     assert!(forget_removed_accounts(vectors.clone(), &unreadable).is_none());
+    // A missing accounts list, or a damaged one (set aside as it's read), reads as no accounts:
+    // that isn't taken to mean every account was removed.
+    assert!(forget_removed_accounts(vectors.clone(), &Store::memory()).is_none());
+    let damaged = root.join("damaged");
+    std::fs::create_dir_all(&damaged).unwrap();
+    std::fs::write(damaged.join("accounts.json"), "{ not json").unwrap();
+    assert!(forget_removed_accounts(vectors.clone(), &Store::open(&damaged).unwrap()).is_none());
+    let counts: Vec<u64> = ["a1", "a2", "a3"].iter().map(|a| vectors.state(a).unwrap().count).collect();
+    assert_eq!(counts, [1, 1, 1]);
     let store = Store::memory();
     let kept = |id: &str| AccountConfig { id: id.into(), ..AccountConfig::default() };
     store.save_accounts(&[kept("a1"), kept("a3")]).unwrap();

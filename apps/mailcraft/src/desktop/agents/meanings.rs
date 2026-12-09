@@ -246,10 +246,13 @@ impl MeaningVectors for AgentMeanings {
 /// busy or refused), which [`AgentMeanings::account_removed`] only logs. A new account can take
 /// a removed one's id (`Session::new_account_id`), and would list its vectors as its own. On a
 /// thread of its own: the store can take a while to start, and this is the window's.
-/// Guard: nothing goes when the accounts can't be read, since an empty list lets every
-/// account's go.
+/// Guard: nothing goes when the accounts can't be read, nor when they read as none, since an
+/// empty list lets every account's go. A missing or damaged `accounts.json` reads as none (the
+/// damaged one set aside), and the accounts it held, brought back, would send all their mail
+/// to the model again; the last account removed has its vectors let go as it's removed.
 pub(crate) fn forget_removed_accounts(meanings: Arc<AgentMeanings>, store: &Store) -> Option<JoinHandle<()>> {
     let accounts: Vec<String> = match store.load_accounts() {
+        Ok(configs) if configs.is_empty() => return None,
         Ok(configs) => configs.into_iter().map(|c| c.id).collect(),
         Err(e) => {
             log::warn!("search by meaning: the accounts couldn't be read, so no removed account's vectors were let go ({e})");
