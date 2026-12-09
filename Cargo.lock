@@ -4632,6 +4632,8 @@ dependencies = [
  "dirs",
  "futures",
  "getrandom 0.4.4",
+ "mailcraft-model",
+ "mailcraft-store",
  "pglite-rs",
  "pollster 0.4.0",
  "rustix 1.1.6",
