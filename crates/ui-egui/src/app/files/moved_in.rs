@@ -49,6 +49,17 @@ impl MailApp {
         self.session.notice(text, false);
     }
 
+    /// The agents' store's own files didn't open, for no reason MailCraft names, and it had no
+    /// backup to carry on from: it started again, empty, and the folder they were in is kept at
+    /// `aside`.
+    pub fn agent_store_started_afresh(&mut self, aside: &str) {
+        let text = tf!(
+            "Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.",
+            path = aside
+        );
+        self.session.notice(text, true);
+    }
+
     /// The agents' store's backup couldn't be brought up to date (it grew past the backup's size
     /// limit, or the disk is full): a copy of the data folder taken now would carry on from an
     /// older one.

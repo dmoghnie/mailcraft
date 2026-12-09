@@ -3276,3 +3276,4 @@ count	occurrences	повторений
 	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft не находит agent-browser. Установите его или выберите другой браузер.
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	По адресу {address} отвечает не адрес для отладки браузера. Проверьте адрес или выберите другой браузер.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	По адресу {address} ничего не отвечает. Запустите браузер с удалённой отладкой на этом порту или выберите другой браузер.
+	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Хранилищу агентов не удалось открыть свои файлы, а резервной копии, из которой можно продолжить, не было, поэтому оно начато заново, пустым. Его прежняя папка сохранена здесь: {path}.

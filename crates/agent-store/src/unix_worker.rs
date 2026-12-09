@@ -345,6 +345,8 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
             let ready = match &opened {
                 current::Opened::AsItWas => json!({"fromBackup":false,"setAside":false}),
                 current::Opened::FromBackup { aside, made } => json!({"fromBackup":true,"setAside":aside.is_some(),"made":made}),
+                // Where the folder that didn't open is kept, for the window to say.
+                current::Opened::Afresh { aside } => json!({"fromBackup":false,"setAside":true,"afresh":aside.to_string_lossy()}),
             };
             send(reader.get_mut(), &json!({ "value": ready }))?;
             while let Some(request) = receive(&mut reader)? {

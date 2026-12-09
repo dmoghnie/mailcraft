@@ -39,6 +39,9 @@ enum Notice {
     /// It carried on from its backup, made then (Unix seconds); the folder there before was set
     /// aside (`true`).
     CarriedOn(Option<i64>, bool),
+    /// Its own files didn't open and it had no backup: it started again, empty, and the folder
+    /// they were in is kept there.
+    StartedAfresh(String),
     /// Its backup couldn't be brought up to date: a copy of the data folder would miss what
     /// changed since.
     BackupBehind,
@@ -157,6 +160,10 @@ impl Bridge {
                 self.ctx.request_repaint();
                 STORE_UNAVAILABLE
             })?;
+            if let Some(aside) = ready["value"]["afresh"].as_str() {
+                let _ = self.notices.try_send(Notice::StartedAfresh(aside.to_owned()));
+                self.ctx.request_repaint();
+            }
             if ready["value"]["fromBackup"] == true {
                 // When the backup was made, as the helper read it before keeping a new one.
                 let _ = self.notices.try_send(Notice::CarriedOn(ready["value"]["made"].as_i64(), ready["value"]["setAside"] == true));
@@ -459,6 +466,7 @@ impl Events {
                 Notice::Channel { channel, message } => app.agent_channel_message(channel, message),
                 Notice::Unavailable(refusal, backup) => app.agent_store_unavailable(refusal, backup),
                 Notice::CarriedOn(made, set_aside) => app.agent_store_carried_on(made, set_aside),
+                Notice::StartedAfresh(aside) => app.agent_store_started_afresh(&aside),
                 Notice::BackupBehind => app.agent_store_backup_behind(),
             }
         }
@@ -485,3 +493,6 @@ mod tests;
 
 #[cfg(all(test, unix))]
 mod deals_story;
+
+#[cfg(all(test, unix))]
+mod afresh_tests;

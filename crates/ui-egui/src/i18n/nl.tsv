@@ -3258,3 +3258,4 @@ count	occurrences	keer
 	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft kan agent-browser niet vinden. Installeer het of kies een andere browser.
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Wat op {address} antwoordt, is geen adres voor browserfoutopsporing. Controleer het adres of kies een andere browser.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Niets antwoordt op {address}. Start de browser met foutopsporing op afstand op die poort of kies een andere browser.
+	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	De agentopslag kon zijn bestanden niet openen en had geen back-up om vanaf verder te gaan, dus is hij leeg opnieuw begonnen. De oude map is bewaard in {path}.

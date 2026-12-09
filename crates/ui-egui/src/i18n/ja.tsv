@@ -3259,3 +3259,4 @@ count	occurrences	回
 	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft が agent-browser を見つけられません。インストールするか、別のブラウザーを選んでください。
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	{address} で応答しているのはブラウザーのデバッグ用エンドポイントではありません。アドレスを確認するか、別のブラウザーを選んでください。
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} で何も応答しません。そのポートでリモート デバッグを有効にしてブラウザーを起動するか、別のブラウザーを選んでください。
+	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	エージェントのストレージはファイルを開けず、引き継げるバックアップもなかったため、空の状態で新しく始めました。以前のフォルダーは {path} に保管されています。

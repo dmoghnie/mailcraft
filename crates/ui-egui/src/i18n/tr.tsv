@@ -3263,3 +3263,4 @@ count	occurrences	kez
 	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft, agent-browser'ı bulamıyor. Kurun veya başka bir tarayıcı seçin.
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	{address} adresinde yanıt veren, bir tarayıcının hata ayıklama adresi değil. Adresi denetleyin veya başka bir tarayıcı seçin.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} adresinde hiçbir şey yanıt vermiyor. Tarayıcıyı o bağlantı noktasında uzaktan hata ayıklamayla başlatın veya başka bir tarayıcı seçin.
+	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Aracı depolama alanı dosyalarını açamadı ve devam edebileceği bir yedeği yoktu, bu yüzden boş olarak yeniden başladı. Eski klasörü şurada saklanıyor: {path}.

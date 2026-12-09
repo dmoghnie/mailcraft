@@ -3258,3 +3258,4 @@ count	occurrences	פעמים
 	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft לא מוצא את agent-browser. התקן אותו, או בחר דפדפן אחר.
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	מה שעונה בכתובת {address} אינו כתובת ניפוי השגיאות של דפדפן. בדוק את הכתובת, או בחר דפדפן אחר.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	שום דבר לא עונה בכתובת {address}. הפעל את הדפדפן עם ניפוי שגיאות מרחוק ביציאה זו, או בחר דפדפן אחר.
+	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	אחסון הסוכנים לא הצליח לפתוח את הקבצים שלו ולא היה לו גיבוי להמשיך ממנו, ולכן התחיל מחדש, ריק. התיקייה הישנה שלו נשמרה ב־{path}.

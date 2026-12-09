@@ -3268,3 +3268,4 @@ count	occurrences	次
 	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft 找不到 agent-browser。请安装它，或选择其他浏览器。
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	在 {address} 应答的不是浏览器调试端点。请检查地址，或选择其他浏览器。
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} 上没有任何应答。请在该端口启用远程调试并启动浏览器，或选择其他浏览器。
+	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	代理存储无法打开其文件，也没有可用于继续的备份，因此已重新开始，内容为空。其旧文件夹保存在 {path}。

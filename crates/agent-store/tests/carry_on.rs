@@ -1,6 +1,7 @@
 //! A copied data folder carries on through the store's backup (issue 128): refused on another kind
 //! of processor or PostgreSQL version, copied while the store was being written, or without its
-//! database folder at all. Synthetic data only.
+//! database folder at all. A damaged store with no backup starts afresh, the old folder kept
+//! (fork issue 79). Synthetic data only.
 #![cfg(any(target_os = "linux", target_os = "macos"))]
 
 use mailcraft_agent_store::backup::current::{self, Keeper, Opened};
@@ -217,6 +218,88 @@ fn a_data_folder_without_its_store_is_made_from_the_backup() -> Result {
         assert_eq!(opened, Opened::AsItWas);
         still_there(&db, &w).await?;
         db.close().await?;
+        assert!(!data.path().join("agent-store-set-aside-1").exists());
+        Ok(())
+    })
+}
+
+/// Overwrite the file at `path` with bytes that are no PostgreSQL file, at its size or a page's.
+fn damage(path: &Path) -> std::io::Result<()> {
+    let size = usize::try_from(std::fs::metadata(path)?.len()).unwrap_or(0).max(8192);
+    std::fs::write(path, vec![0x5a; size])
+}
+
+/// A store with an agent's session in it, closed; where its `agent_store_version` table's file
+/// is, under `base/`.
+async fn a_store_with_work(cluster: &Path) -> Result<PathBuf> {
+    let db = open(cluster).await?;
+    external::create_named(&db, "planner", "monday").await?;
+    let rows = db.query("SELECT pg_relation_filepath('agent_store_version')", &[]).await?;
+    let table = rows.first().ok_or("no table")?.get::<String>(0)?;
+    db.close().await?;
+    Ok(cluster.join(table))
+}
+
+/// Fork issue 79: a store whose own files are damaged (its control file under `global/`, or a
+/// table's under `base/`), with no backup to carry on from, is set aside and a new, empty one
+/// opens and serves in its place; a backup that doesn't restore goes aside with it.
+#[test]
+fn a_damaged_store_without_a_backup_is_set_aside_and_a_new_one_opens() -> Result {
+    pollster::block_on(async {
+        for damaged in ["global/pg_control", "base"] {
+            let data = tempfile::tempdir()?;
+            let cluster = data.path().join("agent-store");
+            let table = a_store_with_work(&cluster).await?;
+            damage(&if damaged == "base" { table } else { cluster.join(damaged) })?;
+            std::fs::write(data.path().join(current::CURRENT), b"{\"format\":\"damaged\"}")?;
+            assert!(open(&cluster).await.is_err(), "{damaged}: the damaged store still opened");
+
+            let (db, opened) = current::open(&cluster, &exe()?).await?;
+            let aside = data.path().join("agent-store-set-aside-1");
+            assert_eq!(opened, Opened::Afresh { aside: aside.clone() }, "{damaged}");
+            assert!(aside.join("PG_VERSION").is_file(), "{damaged}: the damaged folder is kept");
+            assert_eq!(std::fs::read(aside.join(current::CURRENT))?, b"{\"format\":\"damaged\"}", "its backup with it");
+            assert!(!data.path().join(current::CURRENT).exists(), "{damaged}: no backup beside the new store yet");
+            // The new store is empty, and serves.
+            let sessions = db.query("SELECT count(*) FROM agent_sessions", &[]).await?;
+            assert_eq!(sessions.first().ok_or("no count")?.get::<i64>(0)?, 0);
+            let (session, credential) = external::create_named(&db, "writer", "tuesday").await?;
+            assert!(external::resume(&db, session, &credential).await?.is_some());
+            db.close().await?;
+            let (db, opened) = current::open(&cluster, &exe()?).await?;
+            assert_eq!(opened, Opened::AsItWas, "{damaged}: the new store opens as it is next time");
+            db.close().await?;
+        }
+        Ok(())
+    })
+}
+
+/// A damaged store with a backup that restores is left as it is: the window offers the backup.
+/// A store refused for a reason MailCraft names is never set aside, backup or none.
+#[test]
+fn only_a_damaged_store_without_a_backup_is_set_aside() -> Result {
+    pollster::block_on(async {
+        let data = tempfile::tempdir()?;
+        let cluster = data.path().join("agent-store");
+        a_store_with_work(&cluster).await?;
+        let db = open(&cluster).await?;
+        Keeper::new(&cluster).keep(&db).await?;
+        db.close().await?;
+        damage(&cluster.join("global/pg_control"))?;
+        let error = current::open(&cluster, &exe()?).await.err().ok_or("a damaged store opened")?;
+        assert_eq!(refusal(&error), None);
+        assert!(cluster.join("PG_VERSION").is_file());
+        assert!(!data.path().join("agent-store-set-aside-1").exists());
+
+        let data = tempfile::tempdir()?;
+        let cluster = data.path().join("agent-store");
+        a_store_with_work(&cluster).await?;
+        let db = open(&cluster).await?;
+        db.exec("UPDATE agent_store_version SET version=99").await?;
+        db.close().await?;
+        let error = current::open(&cluster, &exe()?).await.err().ok_or("a newer store opened")?;
+        assert_eq!(refusal(&error), Some(Refusal::Newer));
+        assert!(cluster.join("PG_VERSION").is_file());
         assert!(!data.path().join("agent-store-set-aside-1").exists());
         Ok(())
     })

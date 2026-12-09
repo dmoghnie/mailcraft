@@ -3265,3 +3265,4 @@ count	occurrences	apariții
 	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft nu găsește agent-browser. Instalează-l sau alege alt browser.
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Ce răspunde la {address} nu este adresa de depanare a unui browser. Verifică adresa sau alege alt browser.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Nimic nu răspunde la {address}. Pornește browserul cu depanarea la distanță pe acel port sau alege alt browser.
+	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Spațiul de stocare al agenților nu și-a putut deschide fișierele și nu avea un backup din care să continue, așa că a început din nou, gol. Vechiul său dosar este păstrat în {path}.

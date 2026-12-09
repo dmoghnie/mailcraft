@@ -3263,3 +3263,4 @@ count	occurrences	repeticiones
 	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft no encuentra agent-browser. Instálelo o elija otro navegador.
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Lo que responde en {address} no es la dirección de depuración de un navegador. Compruebe la dirección o elija otro navegador.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Nada responde en {address}. Inicie el navegador con la depuración remota en ese puerto o elija otro navegador.
+	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	El almacenamiento de los agentes no pudo abrir sus archivos y no tenía una copia de seguridad desde la que continuar, así que empezó de nuevo, vacío. Su carpeta anterior se conserva en {path}.

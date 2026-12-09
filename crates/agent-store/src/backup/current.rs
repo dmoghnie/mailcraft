@@ -211,10 +211,14 @@ pub enum Opened {
     /// From the backup beside it, made then (Unix seconds), into a new database; the folder there
     /// before, if one was, is kept under the name `aside`.
     FromBackup { aside: Option<PathBuf>, made: Option<i64> },
+    /// New and empty: its own files didn't open, for no reason MailCraft names, and there was no
+    /// backup to carry on from; the folder they were in is kept under the name `aside`.
+    Afresh { aside: PathBuf },
 }
 
 /// Open the store in `cluster`, carrying on from the backup beside it when its folder is missing
-/// or was copied while open; otherwise from its own files, as [`crate::open_desktop`] does.
+/// or was copied while open; otherwise from its own files, as [`crate::open_desktop`] does, and
+/// when those don't open for no reason MailCraft names and there's no backup, afresh.
 pub async fn open(cluster: &Path, executable: &Path) -> Result<(PGlite, Opened), Error> {
     open_on(cluster, executable, this_computer().as_deref()).await
 }
@@ -231,7 +235,11 @@ pub async fn open_on(cluster: &Path, executable: &Path, here: Option<&str>) -> R
             Err(error) => return Err(error),
         }
     }
-    Ok((crate::open_desktop(cluster, executable).await?, Opened::AsItWas))
+    match crate::open_desktop(cluster, executable).await {
+        Ok(db) => Ok((db, Opened::AsItWas)),
+        Err(error) if afresh::to_set_aside(cluster, &error) => afresh::start_afresh(cluster, executable).await.map_err(|_| error),
+        Err(error) => Err(error),
+    }
 }
 
 /// Set the folder `cluster` aside, beside it, under the first free `-set-aside-N` name.
@@ -338,5 +346,6 @@ async fn restore_into(staging: &Path, executable: &Path, bytes: &[u8]) -> Result
     restored
 }
 
+mod afresh;
 #[cfg(test)]
 mod tests;

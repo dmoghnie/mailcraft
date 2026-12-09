@@ -3267,3 +3267,4 @@ count	occurrences	مرات
 	MailCraft can't find agent-browser. Install it, or choose another browser.	لا يعثر MailCraft على agent-browser. ثبّته، أو اختر متصفحاً آخر.
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	ما يجيب على {address} ليس نقطة اتصال تنقيح لمتصفح. تحقق من العنوان، أو اختر متصفحاً آخر.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	لا شيء يجيب على {address}. شغّل المتصفح مع التنقيح عن بُعد على هذا المنفذ، أو اختر متصفحاً آخر.
+	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	تعذّر على مخزن الوكلاء فتح ملفاته ولم تكن لديه نسخة احتياطية يستأنف منها، لذا بدأ من جديد فارغًا. مجلده القديم محفوظ في {path}.
