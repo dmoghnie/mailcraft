@@ -138,6 +138,7 @@ on GitHub.
 - An organisation can lock the script browser switch and both endpoint editors in AI settings.
 
 - When two runs of the same automation overlap, each reports its outcome with a link to its own chat.
+- On Linux with Wayland, a scheduled automation runs on time, and says it ran, while the desktop keeps MailCraft's window out of sight without telling it, where it waited until the window was shown again.
 
 - On an IMAP server without UIDPLUS, the earlier copies of a draft are removed from Drafts, where each save left one marked deleted, crossed out in other mail programs. Where another program keeps mail marked deleted in Drafts, they go when the draft is sent or deleted, so that mail is left alone while you write.
 - A MailCraft data folder that was moved keeps the `.mailcraft` copies beside the Outlook data files opened in it: the next time MailCraft starts there, each copy says where the folder is now. They looked free to any other data folder.

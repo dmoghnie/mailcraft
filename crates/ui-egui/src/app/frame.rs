@@ -24,6 +24,10 @@ pub(crate) const DOUBLE_CLICK_SECONDS: f64 = 0.5;
 /// isn't changed. Windows and Linux only: a Mac's wheel gives its accelerated lines of about ten
 /// points each, which egui's 40 outruns already, and the browser's page reads its own units.
 pub(crate) const WHEEL_NOTCH: f32 = 3.0 * crate::sizes::PANE_CONTROL_H;
+/// The longest MailCraft sleeps with nothing to do: each pass asks to be woken this far on at
+/// most, drawn or not, so what comes due by the clock (snoozes, mail sent later, automations)
+/// is looked at.
+const WAKE_EVERY: std::time::Duration = std::time::Duration::from_secs(20);
 const LIST_LEAST: f32 = 280.0;
 const READING_LEAST: f32 = 300.0;
 
@@ -85,6 +89,12 @@ impl MailApp {
         }
         self.announce(ctx);
         self.flush_jobs();
+        // Woken again as a drawn window is, whether a pass that draws follows or not (fork issue
+        // 46): eframe runs `logic` alone while the window is put away, at times without being told
+        // it is (a Wayland compositor withholding frames from a window it doesn't show), and
+        // nothing else wakes MailCraft for what comes due by the clock, as automations do. A
+        // drawn window asks this or sooner itself, so this changes nothing for it.
+        ctx.request_repaint_after(WAKE_EVERY);
     }
 
     /// A window MailCraft minimized itself, brought back by the user (the Dock, the taskbar): egui
@@ -794,7 +804,7 @@ impl MailApp {
         self.after_drawing(&ctx, acts);
         self.tell_before_zooming(&ctx);
         let busy = self.session.accounts.iter().any(|a| matches!(a.status, SyncStatus::Connecting | SyncStatus::Syncing { .. }));
-        ctx.request_repaint_after(std::time::Duration::from_secs(if busy || self.ui.toast.is_some() { 1 } else { 20 }));
+        ctx.request_repaint_after(if busy || self.ui.toast.is_some() { std::time::Duration::from_secs(1) } else { WAKE_EVERY });
         // A message shown waits to be marked read: woken at its time (issue #304), a moment
         // past it (the clock counts whole seconds).
         if let Some(secs) = self.session.read_due_in() {

@@ -7,6 +7,7 @@ mod pages;
 mod recovery;
 mod schedule;
 mod script_pages;
+mod while_hidden;
 
 #[test]
 fn a_background_approval_can_be_opened_without_stopping_the_foreground_chat() {
