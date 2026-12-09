@@ -61,15 +61,16 @@ fn a_running_folder_is_backed_up_whole_and_restores_into_a_new_one() {
         std::thread::yield_now();
     }
     let to = top.join("backup");
-    let (entries, note) = back_up(&root, &files, &to).unwrap();
+    let Backed { entries, notes, .. } = back_up(&root, &files, &to, &LEAVE_OUT).unwrap();
     stop.store(true, Ordering::Release);
     writer.join().unwrap();
     // Where MailCraft can't yet tell whether the agents' store is being written (Windows), the
     // backup leaves it out and says so; elsewhere it says nothing.
     if MARKED {
-        assert!(note.is_none(), "{note:?}");
+        assert!(notes.is_empty(), "{notes:?}");
     } else {
-        assert!(note.as_deref().is_some_and(|n| n.contains("agents' store isn't in it")), "{note:?}");
+        assert_eq!(notes, [BackupNote::UnmarkedStore]);
+        assert!(notes[0].to_string().contains("agents' store isn't in it"), "{notes:?}");
     }
     let paths = listed(&to);
     assert_eq!(paths.len(), entries.len());
@@ -104,11 +105,11 @@ fn a_running_folder_is_backed_up_whole_and_restores_into_a_new_one() {
     drop(s);
     drop(restored);
     // Never over what's there.
-    let e = bring_back(&to, &root2, &files2).unwrap_err();
+    let e = bring_back(&to, &root2, &files2).unwrap_err().to_string();
     assert!(e.contains("already has files in it"), "{e}");
     // Nor a backup into itself, nor into one that has files.
-    assert!(back_up(&root2, &files2, &root2.join("inside")).is_err());
-    assert!(back_up(&root2, &files2, &to).unwrap_err().contains("already has files in it"));
+    assert!(back_up(&root2, &files2, &root2.join("inside"), &LEAVE_OUT).is_err());
+    assert!(back_up(&root2, &files2, &to, &LEAVE_OUT).unwrap_err().to_string().contains("already has files in it"));
     let _ = std::fs::remove_dir_all(&top);
 }
 
@@ -126,7 +127,7 @@ fn a_backup_that_names_a_file_outside_it_or_a_changed_file_is_refused_before_any
     }
     let manifest = json!({"format": FORMAT, "files": [{"path": "settings/accounts.json", "size": 3}]});
     std::fs::write(to.join(MANIFEST), manifest.to_string()).unwrap();
-    assert!(bring_back(&to, &root, &files).unwrap_err().contains("isn't as it was saved"));
+    assert!(bring_back(&to, &root, &files).unwrap_err().to_string().contains("isn't as it was saved"));
     assert!(!root.exists() && !files.exists(), "nothing was written");
     let manifest = json!({"format": FORMAT, "files": [{"path": "settings/accounts.json", "size": 2}]});
     std::fs::write(to.join(MANIFEST), manifest.to_string()).unwrap();
@@ -141,7 +142,7 @@ fn a_backup_that_names_a_file_outside_it_or_a_changed_file_is_refused_before_any
 #[test]
 fn the_agents_store_goes_as_its_backup_or_its_files_at_rest_and_never_half_written() {
     let store = |backed_up, behind, open, marked| AgentStore { exists: true, backed_up, behind, open, marked };
-    let said = |s: &AgentStore| store_copy(s).1.unwrap_or_default();
+    let said = |s: &AgentStore| store_copy(s).1.map(|n| n.to_string()).unwrap_or_default();
     // Its backup, up to date, open or not.
     assert_eq!(store_copy(&store(true, false, true, true)), (false, None));
     assert_eq!(store_copy(&store(true, false, false, true)), (false, None));
@@ -176,11 +177,50 @@ fn a_closed_store_whose_backup_fell_behind_is_copied_as_its_files() {
     std::fs::create_dir_all(root.join("agent-store-restoring")).unwrap();
     std::fs::write(root.join("agent-store-restoring").join("PG_VERSION"), "17\n").unwrap();
     let to = top.join("backup");
-    let (_, note) = back_up(&root, &files, &to).unwrap();
-    assert!(note.is_some_and(|n| n.contains("database files")));
+    let Backed { notes, .. } = back_up(&root, &files, &to, &LEAVE_OUT).unwrap();
+    assert_eq!(notes, [BackupNote::StoreAsFiles]);
+    assert!(notes[0].to_string().contains("database files"));
     let paths = listed(&to);
     assert!(paths.iter().any(|p| p == "settings/agent-store/PG_VERSION"), "{paths:?}");
     assert!(paths.iter().any(|p| p == "settings/agent-store-backup.json"), "{paths:?}");
     assert!(!paths.iter().any(|p| p.starts_with("settings/agent-store-restoring")), "an unfinished restore: {paths:?}");
+    let _ = std::fs::remove_dir_all(&top);
+}
+
+/// The window's files for agents (its connection and its key) never go into a backup: the CLI
+/// tells the core their names, which are craft_control's.
+#[test]
+fn the_windows_files_for_agents_are_left_out_by_craft_controls_names() {
+    assert_eq!(LEAVE_OUT, [craft_control::agents::CONNECTION_FILE, craft_control::agents::TOKEN_FILE]);
+    let top = scratch("folder-backup-agents");
+    let (root, files) = (top.join("data"), top.join("files"));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("accounts.json"), b"[]").unwrap();
+    for name in LEAVE_OUT {
+        std::fs::write(root.join(name), b"{}").unwrap();
+    }
+    let to = top.join("backup");
+    let backed = back_up(&root, &files, &to, &LEAVE_OUT).unwrap();
+    assert_eq!(listed(&to), ["settings/accounts.json"]);
+    assert_eq!((backed.entries.len(), backed.bytes), (1, 2));
+    let _ = std::fs::remove_dir_all(&top);
+}
+
+/// A file whose name isn't Unicode is left out and said to be, not copied under a name
+/// `backup.json` can't hold. Linux only: macOS's file systems refuse such a name.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_name_that_isnt_unicode_is_left_out_and_said_to_be() {
+    use std::os::unix::ffi::OsStrExt;
+    let top = scratch("folder-backup-bytes");
+    let (root, files) = (top.join("data"), top.join("files"));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("accounts.json"), b"[]").unwrap();
+    let odd = root.join(std::ffi::OsStr::from_bytes(b"odd-\xff"));
+    std::fs::write(&odd, b"x").unwrap();
+    let to = top.join("backup");
+    let backed = back_up(&root, &files, &to, &LEAVE_OUT).unwrap();
+    assert_eq!(backed.skipped, [odd]);
+    assert_eq!(listed(&to), ["settings/accounts.json"]);
     let _ = std::fs::remove_dir_all(&top);
 }
