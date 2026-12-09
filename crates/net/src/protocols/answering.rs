@@ -178,6 +178,8 @@ mod tests {
         /// (a server too slow on a busy machine, given up as one that hangs is).
         dropped: usize,
         given_up: usize,
+        /// What each dropped one had said and last heard, to tell which in a failure.
+        dropped_by: Vec<String>,
     }
 
     type Watch = Arc<Mutex<Seen>>;
@@ -200,38 +202,57 @@ mod tests {
         watch.lock().unwrap().greeted += 1;
         let greeted_at = Instant::now();
         let offers = if greeting.windows(8).any(|w| w == b"STARTTLS") { " STARTTLS" } else { "" };
+        // Line by line, as a server reads: TCP may hand a line over in pieces (Linux often
+        // gives its CR LF a read of its own), or several at once.
         let mut buf = [0u8; 512];
-        while let Ok(n @ 1..) = s.read(&mut buf) {
-            let said = String::from_utf8_lossy(&buf[..n]).trim_end().to_string();
-            let tag = said.split(' ').next().unwrap_or("a");
-            let line = said.to_ascii_uppercase();
-            let imap = line.split_once(' ').map_or("", |(_, command)| command);
-            let left = line.starts_with("QUIT") || imap == "LOGOUT";
-            let reply = match line.as_str() {
-                l if l.starts_with("EHLO") && offers.is_empty() => "250 test\r\n".to_string(),
-                l if l.starts_with("EHLO") => "250-test\r\n250 STARTTLS\r\n".to_string(),
-                l if l.starts_with("QUIT") => "221 bye\r\n".to_string(),
-                "STARTTLS" => "454 not now\r\n".to_string(),
-                _ => match imap {
-                    "LOGOUT" => format!("* BYE bye\r\n{tag} OK done\r\n"),
-                    "CAPABILITY" => format!("* CAPABILITY IMAP4rev1{offers}\r\n{tag} OK done\r\n"),
-                    "STARTTLS" => format!("{tag} NO not now\r\n"),
-                    _ => format!("{tag} BAD unknown\r\n"),
-                },
+        let mut pending: Vec<u8> = Vec::new();
+        let mut heard = Vec::new();
+        let ended = 'reading: loop {
+            let n = match s.read(&mut buf) {
+                Ok(0) => break "closed".to_string(),
+                Ok(n) => n,
+                Err(e) => break format!("{:?}", e.kind()),
             };
-            if left {
-                let mut w = watch.lock().unwrap();
-                w.goodbyes += 1;
-                w.open -= 1;
+            pending.extend_from_slice(&buf[..n]);
+            while let Some(end) = pending.iter().position(|b| *b == b'\n') {
+                let line: Vec<u8> = pending.drain(..=end).collect();
+                let said = String::from_utf8_lossy(&line).trim_end().to_string();
+                heard.push(said.clone());
+                let tag = said.split(' ').next().unwrap_or("a");
+                let line = said.to_ascii_uppercase();
+                let imap = line.split_once(' ').map_or("", |(_, command)| command);
+                let left = line.starts_with("QUIT") || imap == "LOGOUT";
+                let reply = match line.as_str() {
+                    l if l.starts_with("EHLO") && offers.is_empty() => "250 test\r\n".to_string(),
+                    l if l.starts_with("EHLO") => "250-test\r\n250 STARTTLS\r\n".to_string(),
+                    l if l.starts_with("QUIT") => "221 bye\r\n".to_string(),
+                    "STARTTLS" => "454 not now\r\n".to_string(),
+                    _ => match imap {
+                        "LOGOUT" => format!("* BYE bye\r\n{tag} OK done\r\n"),
+                        "CAPABILITY" => format!("* CAPABILITY IMAP4rev1{offers}\r\n{tag} OK done\r\n"),
+                        "STARTTLS" => format!("{tag} NO not now\r\n"),
+                        _ => format!("{tag} BAD unknown\r\n"),
+                    },
+                };
+                if left {
+                    let mut w = watch.lock().unwrap();
+                    w.goodbyes += 1;
+                    w.open -= 1;
+                }
+                if s.write_all(reply.as_bytes()).and_then(|()| s.flush()).is_err() || left {
+                    if left {
+                        return true;
+                    }
+                    break 'reading "unwritable".to_string();
+                }
             }
-            if s.write_all(reply.as_bytes()).and_then(|()| s.flush()).is_err() || left {
-                return left;
-            }
-        }
+        };
         // Left without goodbye: soon after the greeting, or given up as too slow.
         let mut w = watch.lock().unwrap();
         if greeted_at.elapsed() < PROBE_TRY / 2 {
             w.dropped += 1;
+            let greeted = String::from_utf8_lossy(greeting).trim_end().to_string();
+            w.dropped_by.push(format!("greeted {greeted:?}, heard {heard:?}, then {ended} after {:?}", greeted_at.elapsed()));
         } else {
             w.given_up += 1;
         }
@@ -413,7 +434,7 @@ mod tests {
         }
         let seen = watch.lock().unwrap();
         assert!(seen.greeted >= 6, "every server was asked: {} greeted", seen.greeted);
-        assert_eq!(seen.dropped, 0, "a greeted connection was dropped soon after the hello, without goodbye");
+        assert_eq!(seen.dropped, 0, "a greeted connection was dropped soon after the hello, without goodbye: {:?}", seen.dropped_by);
         // A busy machine may leave one too slow for a step: given up as one that hangs is.
         assert!(
             seen.goodbyes + seen.given_up == seen.greeted && seen.given_up <= 1,
