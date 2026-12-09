@@ -243,8 +243,13 @@ impl Packs {
     pub(super) fn journal<'a>(&'a self, account: &'a str, db: &Database) -> io::Result<Journaling<'a>> {
         // The writer taken once after: a write that began before and didn't see it has committed
         // by then, and the copy reads what it wrote.
-        if lock(&self.copying).insert(account.to_string(), Journal::default()).is_some() {
-            return Err(io::Error::new(io::ErrorKind::ResourceBusy, "the data file is being copied already"));
+        {
+            let mut copying = lock(&self.copying);
+            // Refused before anything is put in: the copy under way keeps the keys it noted.
+            if copying.contains_key(account) {
+                return Err(io::Error::new(io::ErrorKind::ResourceBusy, "the data file is being copied already"));
+            }
+            copying.insert(account.to_string(), Journal::default());
         }
         let journaling = Journaling(self, account);
         drop(db.begin_write().map_err(disk)?);

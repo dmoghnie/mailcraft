@@ -276,15 +276,21 @@ fn a_backup_copy_that_doesnt_end_leaves_no_file() {
 }
 
 /// A compaction's copy of an account's data file isn't begun while a backup's is being made, nor
-/// the other way round: each is told it's busy, and the one under way ends as ever.
+/// the other way round: each is told it's busy, and the one under way ends as ever, with what was
+/// written to a file it had copied already before the other was refused. (Refused, the other once
+/// emptied the first one's journal: the backup held the file's older value, and the compaction put
+/// a copy without the change in the data file's place.)
 #[test]
 fn a_backup_copy_and_a_compaction_copy_arent_made_at_once() {
     let t = temp("snapshot-busy");
-    let (s, _) = with_mail(&t);
+    let (s, keys) = with_mail(&t);
     let to = target(&t);
-    let mut refused = None;
+    let (mut refused, mut asked) = (None, 0);
     let made = s.snapshot_data_file("a1", &to, &mut |_| {
-        if refused.is_none() {
+        asked += 1;
+        if asked == 2 {
+            // Written to a file the first batch has copied, then the other copy tried.
+            s.write_body(&keys[0], b"Subject: backup\r\n\r\nwritten while copied").unwrap();
             refused = Some(s.copy_data_file("a1", &mut |_| panic!("not copied"), &mut || panic!("not swapped")).unwrap_err());
         }
         true
@@ -292,13 +298,17 @@ fn a_backup_copy_and_a_compaction_copy_arent_made_at_once() {
     let refused = refused.unwrap();
     assert!(refused.to_string().contains("being copied already"), "{refused}");
     assert!(matches!(made.unwrap(), Snapshot::Made { .. }));
+    let (copied, _) = read_copy(&to);
+    assert_eq!(differing(&copied, &read_back(&s)), Vec::<String>::new(), "the backup has what was written");
     std::fs::remove_file(&to).unwrap();
 
-    let mut busy = None;
+    let (mut busy, mut asked) = (None, 0);
     let shrunk = s.copy_data_file(
         "a1",
         &mut |_| {
-            if busy.is_none() {
+            asked += 1;
+            if asked == 2 {
+                s.write_body(&keys[0], b"Subject: compaction\r\n\r\nwritten while copied").unwrap();
                 busy = Some(s.snapshot_data_file("a1", &to, &mut |_| panic!("not copied")).unwrap());
             }
             true
@@ -308,5 +318,6 @@ fn a_backup_copy_and_a_compaction_copy_arent_made_at_once() {
     assert_eq!(busy, Some(Snapshot::Busy));
     assert!(!to.exists(), "no file made");
     assert!(shrunk.unwrap().is_some_and(|s| s.copied));
+    assert_eq!(s.read_body(&keys[0]).unwrap(), b"Subject: compaction\r\n\r\nwritten while copied", "the data file keeps what was written");
     drop(s);
 }
