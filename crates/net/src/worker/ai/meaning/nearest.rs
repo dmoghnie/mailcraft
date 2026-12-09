@@ -72,7 +72,10 @@ fn asked_fits(search: &Search) -> Result<(), String> {
     Ok(())
 }
 
-/// Each account searched in turn, until one fails or it's stopped: what was found by then kept.
+/// Each account searched in turn, until it's stopped. One whose vectors can't be read is left
+/// out (no hits, no count) and the rest still searched, as each account's vectors are apart
+/// (one locked or unreadable file mustn't cost the others' likest); the first such error is
+/// why the answer is short.
 fn searched(meanings: &dyn MeaningVectors, search: &Search, stop: &crate::ai::Stop) -> AiDone {
     let most = usize::try_from(search.most.min(NEAREST_ASKED_MOST)).unwrap_or(0);
     let (mut hits, mut counts) = (Vec::new(), Vec::new());
@@ -91,8 +94,7 @@ fn searched(meanings: &dyn MeaningVectors, search: &Search, stop: &crate::ai::St
                 }
             }
             Err(e) => {
-                error = Some(e.to_string());
-                break;
+                error.get_or_insert_with(|| e.to_string());
             }
         }
     }

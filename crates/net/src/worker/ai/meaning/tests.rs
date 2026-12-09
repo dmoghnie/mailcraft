@@ -19,6 +19,7 @@ const MODEL: &str = "ollama nomic-embed-text";
 struct Fake {
     sets: Mutex<HashMap<String, (String, BTreeMap<u64, Vec<i8>>)>>,
     calls: Mutex<Vec<String>>,
+    /// The method that fails, alone (`"nearest"`) or for one account (`"nearest a1"`).
     fails: Mutex<Option<(&'static str, VectorsError)>>,
     /// Every page of identities the same one, whatever is asked.
     round: Mutex<bool>,
@@ -40,7 +41,7 @@ impl Fake {
         self.calls.lock().unwrap().push(what.to_string());
         let method = what.split(' ').next().unwrap();
         match self.fails.lock().unwrap().as_ref() {
-            Some((m, e)) if *m == method => Err(e.clone()),
+            Some((m, e)) if *m == method || *m == what => Err(e.clone()),
             _ => Ok(()),
         }
     }
@@ -378,6 +379,22 @@ fn a_search_stopped_or_failing_or_asking_too_much_ends_with_why() {
     p.submit(search(5, vec![1; 8193], 5, i32::MIN, &[("a1", None)]));
     assert_eq!(found(&p, 5).2.as_deref(), Some("the question's vector is longer than any model's"));
     assert!(fake.calls().is_empty(), "nothing asked of the vectors: {:?}", fake.calls());
+}
+
+/// One account whose vectors can't be read loses only its own likest: the accounts after it
+/// are still searched, and the answer says why one is missing.
+#[test]
+fn a_search_goes_on_past_an_account_whose_vectors_cant_be_read() {
+    let mut p = Pool::new(Store::memory(), Arc::new(MemoryCredentials::default()));
+    let fake = Fake::holding("a2", MODEL, &[1]);
+    fake.sets.lock().unwrap().insert("a3".into(), (MODEL.into(), BTreeMap::from([(2, vec![1, 2, 3])])));
+    *fake.fails.lock().unwrap() = Some(("nearest a1", VectorsError::Unavailable("its file is locked".into())));
+    p.set_meanings(fake.clone());
+    p.submit(search(1, vec![1, 2, 3], 5, i32::MIN, &[("a1", None), ("a2", None), ("a3", None)]));
+    let (hits, counts, error) = found(&p, 1);
+    assert_eq!(hits, [("a2".into(), vec![(1, 14)]), ("a3".into(), vec![(2, 14)])]);
+    assert_eq!(counts, [("a2".into(), 1), ("a3".into(), 1)], "the account that failed has no count");
+    assert_eq!(error.as_deref(), Some("search by meaning's vectors can't be reached now: its file is locked"));
 }
 
 /// What the vectors answer is checked as any answer from elsewhere: each message once, among

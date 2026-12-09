@@ -655,7 +655,8 @@ pub enum AiDone {
     },
     /// What [`AiWork::MeaningNearest`] `id` found: each account's likest messages, by identity
     /// with how alike, likest first; and how many vectors the model made each account has. With
-    /// why, when it couldn't search them all: what was found before is kept.
+    /// why, when it couldn't search them all: an account whose vectors couldn't be read has no
+    /// count, and the others are still searched; once stopped, what was found before is kept.
     MeaningNearest {
         id: u64,
         hits: Vec<(String, Vec<(u64, i32)>)>,
