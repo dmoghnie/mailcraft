@@ -319,3 +319,19 @@ fn a_copied_data_folder_still_owes_its_notice() -> Result {
         Ok(())
     })
 }
+
+/// A lock file written by a standalone backend (initdb's) names its process negated: it is that
+/// process, still running, and never a process group nor a panic.
+#[test]
+fn a_negated_process_in_the_lock_file_is_that_process() {
+    let dir = std::env::temp_dir().join(format!("afresh-lock-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let me = i32::try_from(std::process::id()).unwrap();
+    std::fs::write(dir.join(SERVER_LOCK), format!("-{me}\n/some/data\n")).unwrap();
+    assert!(server_running(&dir), "our own process, negated, is running");
+    for (said, pid) in [("-12345\n", Some(12345)), ("12345", Some(12345)), ("0", None), ("-0", None), ("-2147483648", None), ("x", None), ("", None)]
+    {
+        assert_eq!(lock_pid(said), pid, "{said:?}");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}

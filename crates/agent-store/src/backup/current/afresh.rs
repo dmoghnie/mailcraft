@@ -40,7 +40,7 @@ fn server_running(cluster: &Path) -> bool {
         // Unreadable: it may be running.
         Err(_) => true,
         Ok(_) => {
-            let pid = said.lines().next().and_then(|line| line.trim().parse::<i32>().ok()).and_then(rustix::process::Pid::from_raw);
+            let pid = lock_pid(&said).and_then(rustix::process::Pid::from_raw);
             match pid {
                 // Another user's process with that number is running too.
                 Some(pid) => !matches!(rustix::process::test_kill_process(pid), Err(rustix::io::Errno::SRCH)),
@@ -48,6 +48,14 @@ fn server_running(cluster: &Path) -> bool {
             }
         }
     }
+}
+
+/// The process a lock file names, from its first line. A standalone backend (initdb's) writes
+/// its number negated: the process is the same, and asking about the negative number would ask
+/// about a process group, and panic in a debug build (rustix's `Pid::from_raw`). None for 0 or
+/// anything else.
+fn lock_pid(said: &str) -> Option<i32> {
+    said.lines().next().and_then(|line| line.trim().parse::<i32>().ok()).and_then(|n| n.checked_abs()).filter(|n| *n > 0)
 }
 
 /// Whether a backup beside `cluster` can be carried on from: then the window offers it, and
