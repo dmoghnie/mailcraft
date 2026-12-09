@@ -5,6 +5,7 @@ mod internals;
 mod page_tabs;
 mod pages;
 mod recovery;
+mod schedule;
 mod script_pages;
 
 #[test]
