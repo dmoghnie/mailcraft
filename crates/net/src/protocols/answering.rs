@@ -389,6 +389,12 @@ mod tests {
         let smtp = [plain(SMTP_REFUSES), plain(SMTP), plain(SMTP_STARTTLS), secure(SMTP)];
         let (i, s) = probe(&imap, &smtp, &the_certificate(), TEST_SERVER_WAIT);
         assert_eq!((i.as_ref(), s.as_ref()), (imap.get(2), smtp.get(3)));
+        // The probe answers once it has the best; a connection it no longer needs says goodbye on
+        // its own thread, which a busy machine may run after this: waited for, a while.
+        let until = Instant::now() + TEST_SERVER_WAIT;
+        while Instant::now() < until && watch.lock().map(|seen| seen.goodbyes < 7).unwrap_or(false) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
         let seen = watch.lock().unwrap();
         assert_eq!(seen.greeted, 7, "every server was asked");
         assert_eq!(seen.goodbyes, seen.greeted, "a greeted connection was dropped without goodbye");
