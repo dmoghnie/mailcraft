@@ -289,7 +289,11 @@ fn a_store_s_open_data_files_are_copied_at_one_moment_and_restore() {
     let run = super::super::copy::Run::new(&mut go_on, Some(&store), &files);
     assert_eq!(run.kept_files(), ["zoe@studio.example.mailcraft"], "copied by the store");
     drop(run);
+    let snapshots = super::super::copy::SNAPSHOTS.get();
     let made = back_up_into(&plan, Some(&store), &mut |_| true).unwrap();
+    // The backup handed its data file to the store: an idle data file copied byte for byte
+    // would restore the same.
+    assert_eq!(super::super::copy::SNAPSHOTS.get() - snapshots, 1, "copied by the store");
     assert!(
         made.backed.notes.iter().all(|n| !matches!(n, BackupNote::DamagedCopiedWhole(_) | BackupNote::AccountGone(_))),
         "{:?}",

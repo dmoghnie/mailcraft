@@ -294,6 +294,8 @@ fn copy_data_file(account: &str, from: &Path, to: &Path, name: &str, backed: &mu
     let made = made.map_err(|e| BackupFailure::Io { path: from.to_path_buf(), error: std::io::Error::other(e.to_string()) })?;
     match made {
         Snapshot::Made { size: copied } => {
+            #[cfg(test)]
+            SNAPSHOTS.set(SNAPSHOTS.get().saturating_add(1));
             run.work.bytes_done = base.saturating_add(size);
             Ok(Some(copied))
         }
@@ -315,6 +317,12 @@ fn copy_data_file(account: &str, from: &Path, to: &Path, name: &str, backed: &mu
             Ok(copied)
         }
     }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Tests: how many data files the store copied on this thread as each was at one moment.
+    pub(super) static SNAPSHOTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 enum CopyError {
