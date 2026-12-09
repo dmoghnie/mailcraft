@@ -198,6 +198,59 @@ fn a_carry_ons_folder_under_an_owed_name_is_not_announced() -> Result {
     })
 }
 
+/// A folder owed its notice that the person removed before the window said it showed it is
+/// forgotten: when a carry-on's folder later takes its name (after the next start, or as the
+/// carry-on itself does it), a copy of the data folder never says that one is the damaged store.
+#[test]
+fn an_owed_folder_that_is_gone_is_never_taken_for_another_in_a_copy() -> Result {
+    pollster::block_on(async {
+        let exe = std::env::current_exe()?;
+        for carry_on in [false, true] {
+            let data = tempfile::tempdir()?;
+            let cluster = a_store(data.path()).await?;
+            let (db, opened) = start_afresh(&cluster, &exe).await?;
+            // A backup to carry on from.
+            super::super::Keeper::new(&cluster).keep(&db).await?;
+            db.close().await?;
+            let aside = data.path().join("agent-store-set-aside-1");
+            assert_eq!(opened, Opened::Afresh { aside: aside.clone() }, "carry on {carry_on}");
+            // The window's word that it showed it never came, and the person removes it.
+            std::fs::remove_dir_all(&aside)?;
+            let taken = if carry_on {
+                // Carrying on sets the store aside under the first free name: that one.
+                match super::super::carry_on(&cluster, &exe).await? {
+                    (db, Opened::FromBackup { aside: taken, .. }) => {
+                        db.close().await?;
+                        taken
+                    }
+                    (db, other) => {
+                        db.close().await?;
+                        return Err(format!("carried on: {other:?}").into());
+                    }
+                }
+            } else {
+                let (db, opened) = super::super::open(&cluster, &exe).await?;
+                db.close().await?;
+                assert_eq!(opened, Opened::AsItWas, "nothing there to say");
+                Some(super::super::set_aside(&cluster)?)
+            };
+            assert_eq!(taken.as_ref(), Some(&aside), "carry on {carry_on}: a carry-on's folder under the owed name");
+            assert!(!journal_there(data.path()), "carry on {carry_on}: nothing more owed");
+
+            let copies = tempfile::tempdir()?;
+            let copy = copies.path().join("data");
+            copy_folder(data.path(), &copy)?;
+            drop(data);
+            assert_eq!(
+                owed(&copy.join("agent-store")),
+                Vec::<PathBuf>::new(),
+                "carry on {carry_on}: the copy of a carry-on's folder, not the damaged store"
+            );
+        }
+        Ok(())
+    })
+}
+
 /// A start afresh cut short, then the data folder copied (restored from a backup, moved to
 /// another computer or disk) before the next start: the copy's folders are never moved as the
 /// record's, but the folder set aside under its number is still said to be where the old store

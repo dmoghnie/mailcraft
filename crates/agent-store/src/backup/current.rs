@@ -307,6 +307,7 @@ async fn carry_on_until(cluster: &Path, executable: &Path, stop: Option<Step>) -
         return Err(stopped());
     }
     let aside = if std::fs::symlink_metadata(cluster).is_ok() {
+        afresh::forget_gone_before_carrying_on(cluster);
         match set_aside(cluster) {
             Ok(aside) => Some(aside),
             Err(error) => {

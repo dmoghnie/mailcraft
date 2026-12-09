@@ -152,10 +152,8 @@ pub(super) async fn finish_unfinished(cluster: &Path, executable: &Path) -> Opti
         }
     };
     // Copied with its folders: the copies it owes are written down before any other folder (a
-    // carry-on's) can take a name one of them no longer has.
-    if journal.copied(cluster) && journal::write(cluster, &journal).is_err() {
-        eprintln!("agent store: the record of starting it afresh couldn't be written");
-    }
+    // carry-on's) can take a name one of them no longer has. At home, those gone are forgotten.
+    let journal = forget_gone(cluster, journal);
     let swap = journal.swap?;
     let before = Journal { swap: None, ..journal };
     match swap.step {
@@ -178,6 +176,22 @@ pub(super) async fn finish_unfinished(cluster: &Path, executable: &Path) -> Opti
             Err(error) => Some(Err(error.into())),
         },
     }
+}
+
+/// The record `journal`, read beside `cluster`, with the folders it owes that are gone from
+/// their names forgotten, written down when that or its being a copy changed it. Kept, one
+/// would stay owed with no folder, and a later copy of the data folder take whatever folder
+/// then has its name (a carry-on's) for its copy. In a copy, what it owes is already the copies
+/// there as it was read.
+fn forget_gone(cluster: &Path, journal: Journal) -> Journal {
+    let copied = journal.copied(cluster);
+    let kept = journal.owed.iter().copied().filter(|owed| !journal::gone(cluster, owed)).collect::<Vec<_>>();
+    let forgot = kept.len() != journal.owed.len();
+    let journal = Journal { owed: kept, ..journal };
+    if (copied || forgot) && journal::write(cluster, &journal).is_err() {
+        eprintln!("agent store: the record of starting it afresh couldn't be written");
+    }
+    journal
 }
 
 /// The record after `outcome` of the swap `swap`, from what it was `before` that swap: nothing
@@ -274,6 +288,15 @@ async fn make_empty(made: &Path, executable: &Path) -> Result<u64, Error> {
 /// carrying on from a backup.
 pub(super) fn under_way(cluster: &Path) -> bool {
     journal::read(cluster).is_ok_and(|journal| journal.swap.is_some())
+}
+
+/// Before a carry-on sets the store in `cluster` aside under the first free name: the folders
+/// owed their notice that are gone from theirs are forgotten, so that name is never taken, in a
+/// later copy, for one of them.
+pub(super) fn forget_gone_before_carrying_on(cluster: &Path) {
+    if let Ok(journal) = journal::read(cluster) {
+        forget_gone(cluster, journal);
+    }
 }
 
 /// The folders set aside beside `cluster`, oldest first, whose notice the window hasn't said it

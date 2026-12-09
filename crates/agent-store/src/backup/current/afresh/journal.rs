@@ -107,6 +107,13 @@ pub(super) fn holds(cluster: &Path, owed: &Owed) -> Option<PathBuf> {
     (identity(&aside).ok()?? == owed.folder).then_some(aside)
 }
 
+/// Whether the folder set aside that `owed` names is gone from its name: nothing is there, or
+/// another folder is (the person removed or moved it). One that can't be looked at (permissions,
+/// a disk not there) may still be, and isn't gone.
+pub(super) fn gone(cluster: &Path, owed: &Owed) -> bool {
+    aside(cluster, owed.n).and_then(|aside| identity(&aside)).is_ok_and(|there| there != Some(owed.folder))
+}
+
 /// Where the new store for the swap `n` is made.
 pub(super) fn made(cluster: &Path, n: u32) -> io::Result<PathBuf> {
     sibling(cluster, &format!("{AFRESH}{n}"))
@@ -218,6 +225,29 @@ mod tests {
         let many = (1..=OWED_MOST as u32 + 1).fold(Journal::default(), |journal, n| journal.done(n, u64::from(n)));
         assert_eq!(many.owed.len(), OWED_MOST);
         assert_eq!(many.owed.first(), Some(&owed(2)));
+    }
+
+    /// A folder owed its notice that's gone from its name is gone: one that can't be looked at
+    /// may still be there.
+    #[test]
+    fn an_owed_folder_is_gone_only_when_its_name_has_none_or_another() -> io::Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        let parent = tempfile::tempdir()?;
+        let data = parent.path().join("data");
+        let cluster = data.join("agent-store");
+        let first = aside(&cluster, 1)?;
+        std::fs::create_dir_all(&first)?;
+        let owed = Owed { n: 1, folder: identity(&first)?.ok_or(io::ErrorKind::NotFound)? };
+        assert!(!gone(&cluster, &owed), "there");
+        std::fs::set_permissions(&data, std::fs::Permissions::from_mode(0o000))?;
+        let unreadable = gone(&cluster, &owed);
+        std::fs::set_permissions(&data, std::fs::Permissions::from_mode(0o700))?;
+        assert!(!unreadable, "can't be looked at: may still be there");
+        std::fs::rename(&first, parent.path().join("elsewhere"))?;
+        assert!(gone(&cluster, &owed), "nothing under its name");
+        std::fs::create_dir(&first)?;
+        assert!(gone(&cluster, &owed), "another under its name");
+        Ok(())
     }
 
     /// A folder owed its notice is the very one set aside: another under its name isn't. In a
