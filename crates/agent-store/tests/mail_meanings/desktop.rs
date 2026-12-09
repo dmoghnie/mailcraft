@@ -98,6 +98,9 @@ fn junk_and_over_limit_requests_are_refused_without_reaching_the_store() -> Outc
         let one = encoded(&[1, 2, 3]);
         let id_list = |n: usize| (0..n as u64).collect::<Vec<_>>();
         let too_many: Vec<Value> = (0..=meanings::ADD_MOST as u64).map(|id| json!([id, one])).collect();
+        // More base64 than a line to the Windows helper carries.
+        let too_wide: Vec<Value> = (0..meanings::ADD_MOST as u64).map(|id| json!([id, encoded(&vector(id, mail::DIMS_MOST))])).collect();
+        let too_long = vec!["a".repeat(mail::ACCOUNT_MOST); meanings::KEPT_TEXT_MOST / mail::ACCOUNT_MOST + 1];
         let refused = [
             // Accounts and models.
             ("local.meaningState", json!({})),
@@ -109,6 +112,7 @@ fn junk_and_over_limit_requests_are_refused_without_reaching_the_store() -> Outc
             // Vectors: their parts, their count, their encoding and their shape.
             ("local.meaningAdd", json!({"account":"a","model":MODEL,"vectors":[[1, STANDARD.encode([0x80u8, 1])]]})),
             ("local.meaningAdd", json!({"account":"a","model":MODEL,"vectors":too_many})),
+            ("local.meaningAdd", json!({"account":"a","model":MODEL,"vectors":too_wide})),
             ("local.meaningAdd", json!({"account":"a","model":MODEL,"vectors":[[1, encoded(&[127; 100])]]})),
             ("local.meaningAdd", json!({"account":"a","model":MODEL,"vectors":[[1, encoded(&vec![1; mail::DIMS_MOST + 1])]]})),
             ("local.meaningAdd", json!({"account":"a","model":MODEL,"vectors":[[1, "not base64!"]]})),
@@ -127,6 +131,7 @@ fn junk_and_over_limit_requests_are_refused_without_reaching_the_store() -> Outc
             ("local.meaningKnown", json!({"account":"a","most":10,"after":-1})),
             ("local.meaningForget", json!({"except":vec!["a"; mail::KEPT_MOST + 1]})),
             ("local.meaningForget", json!({"except":[""]})),
+            ("local.meaningForget", json!({"except":too_long})),
             ("local.meaningForget", json!({"except":"a"})),
             // Searches.
             ("local.meaningNearest", json!({"account":"a","model":MODEL,"query":one,"most":mail::NEAREST_MOST + 1,"least":0})),
@@ -160,9 +165,11 @@ fn the_largest_addition_and_search_are_taken() -> Outcome {
     pollster::block_on(async {
         let dir = tempfile::tempdir()?;
         let db = open(dir.path()).await?;
-        let widest: Vec<Value> = (0..meanings::ADD_MOST as u64).map(|id| json!([id, encoded(&vector(id, mail::DIMS_MOST))])).collect();
+        // As many of the widest vectors as one addition's base64 holds.
+        let most = meanings::ADD_MOST.min(meanings::ADD_TEXT_MOST / encoded(&vector(0, mail::DIMS_MOST)).len());
+        let widest: Vec<Value> = (0..most as u64).map(|id| json!([id, encoded(&vector(id, mail::DIMS_MOST))])).collect();
         let added = ask(&db, "local.meaningAdd", json!({"account":"a","model":MODEL,"vectors":widest})).await?;
-        assert_eq!(added, json!({"added":meanings::ADD_MOST}));
+        assert_eq!(added, json!({"added":most}));
         let among: Vec<u64> = (0..mail::AMONG_MOST as u64).collect();
         let query = encoded(&vector(1, mail::DIMS_MOST));
         let found = ask(
@@ -171,7 +178,7 @@ fn the_largest_addition_and_search_are_taken() -> Outcome {
             json!({"account":"a","model":MODEL,"query":query,"most":mail::NEAREST_MOST,"least":i32::MIN,"among":among}),
         )
         .await?;
-        assert_eq!(found["count"], meanings::ADD_MOST);
+        assert_eq!(found["count"], most);
         let itself = vector(1, mail::DIMS_MOST);
         assert_eq!(found["hits"][0], json!([1, likeness(&itself, &itself).ok_or("no likeness")?]));
         holds_no_vector(&found, mail::DIMS_MOST);
