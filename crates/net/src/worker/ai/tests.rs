@@ -253,6 +253,51 @@ fn a_meaning_pass_embeds_each_message_once_and_again_for_another_model() {
     p.submit(Job::Remove { account: "a1".into() });
 }
 
+/// Found in review: a pass whose folder couldn't be read took its mail for gone. Its vectors,
+/// more than a quarter of them, were let go, and the mail embedded again by the next pass. Only
+/// a whole listing lets vectors go.
+#[test]
+fn a_meaning_pass_keeps_the_vectors_of_a_folder_it_couldnt_read() {
+    use mailcraft_model::{Folder, MessageKey, Summary};
+    use mailcraft_store::search::{Meanings, meaning_identity};
+    let store = mailcraft_store::Store::failing();
+    let folder = |path: &str| Folder { account: "a1".into(), path: path.into(), selectable: true, ..Default::default() };
+    store.save_folders("a1", &[folder("INBOX"), folder("Plans")]).unwrap();
+    let save = |path: &str, uids: std::ops::Range<u32>| {
+        let key = |uid| MessageKey { account: "a1".into(), folder: path.into(), validity: 7, uid };
+        let messages: Vec<Summary> = uids.map(|uid| Summary { key: key(uid), subject: format!("{path} {uid}"), ..Default::default() }).collect();
+        let ids: Vec<u64> = messages.iter().map(|m| meaning_identity(&m.key, &m.message_id, m.size)).collect();
+        let state =
+            mailcraft_store::FolderState { validity: 7, uid_next: 9, messages: messages.into_iter().map(Into::into).collect(), ..Default::default() };
+        store.save_folder("a1", path, &state).unwrap();
+        (ids, store.body_path(&key(1)))
+    };
+    let (inbox, _) = save("INBOX", 1..2);
+    let (plans, plans_body) = save("Plans", 1..4);
+    let mut kept = Meanings::open(&store, "a1").unwrap();
+    let model = "ollama nomic-embed-text";
+    kept.add(&store, "a1", model, inbox.iter().chain(&plans).map(|id| (*id, vec![1, 2, 3])).collect()).unwrap();
+    // Plans' list can't be read: its three messages of four look gone.
+    let plans_dir = plans_body.parent().and_then(std::path::Path::parent).and_then(std::path::Path::file_name).unwrap();
+    store.fail(Some(&format!("{}/state.json", plans_dir.to_string_lossy())), None);
+    let server = ModelServer::start();
+    let mut p = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
+    let endpoint = AiEndpoint { api: AiApi::Ollama, url: server.base.clone(), model: "nomic-embed-text".into() };
+    let pass = |id: u64| Job::Ai { work: AiWork::Meaning { id, account: "a1".into(), endpoint: endpoint.clone(), key: None, model: model.into() } };
+    p.submit(pass(1));
+    let seen = events_until(&p, "the pass ended", |s| pass_ended(s, 1).is_some());
+    assert_eq!(pass_ended(&seen, 1).and_then(|(_, _, e)| e), None);
+    assert_eq!(Meanings::open(&store, "a1").unwrap().len(), 4, "Plans' vectors kept");
+    assert!(server.seen().is_empty(), "nothing embedded again");
+    // Read whole, with Plans' mail gone: its vectors are let go.
+    store.fail(None, None);
+    save("Plans", 0..0);
+    p.submit(pass(2));
+    let seen = events_until(&p, "the second pass ended", |s| pass_ended(s, 2).is_some());
+    assert_eq!(pass_ended(&seen, 2), Some((1, 1, None)));
+    assert_eq!(Meanings::open(&store, "a1").unwrap().len(), 1);
+}
+
 /// A run may be cancelled while a browser is still answering discovery. Its connection
 /// must close even while the action thread is blocked, and the other run must stay open.
 #[test]

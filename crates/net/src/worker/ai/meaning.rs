@@ -77,11 +77,13 @@ fn pass(
     let mut meanings = Meanings::open(store, account).map_err(|e| e.to_string())?;
     // Another model's vectors can't be compared with this one's: all are made again.
     let anew = meanings.model() != model;
-    let (live, mut todo) = listed(store, account, &meanings, anew, stop)?;
+    let Listed { live, mut todo, whole } = listed(store, account, &meanings, anew, stop)?;
     if stop.stopped() {
         return Ok(());
     }
-    if !anew {
+    // Only a whole listing tells what mail is gone: a folder whose list couldn't be read looks
+    // empty, and its vectors, of mail still there, would be let go and made again next pass.
+    if !anew && whole {
         meanings.keep_only(store, account, &live).map_err(|e| e.to_string())?;
     }
     todo.sort_by_key(|t| std::cmp::Reverse(t.date));
@@ -105,19 +107,31 @@ fn pass(
     Ok(())
 }
 
+/// The account's messages, as [`listed`] found them.
+struct Listed {
+    /// Every message read, by identity.
+    live: HashSet<u64>,
+    /// Those to embed.
+    todo: Vec<Todo>,
+    /// Whether every folder's list was read.
+    whole: bool,
+}
+
 /// Every message of the account's folders (but Junk and Deleted Items), by identity, and those
 /// to embed: all of them `anew`, or those without a vector.
-fn listed(store: &Store, account: &str, meanings: &Meanings, anew: bool, stop: &crate::ai::Stop) -> Result<(HashSet<u64>, Vec<Todo>), String> {
+fn listed(store: &Store, account: &str, meanings: &Meanings, anew: bool, stop: &crate::ai::Stop) -> Result<Listed, String> {
     let folders = store.load_folders(account).map_err(|e| e.to_string())?;
-    let (mut live, mut todo) = (HashSet::new(), Vec::new());
+    let (mut live, mut todo, mut whole) = (HashSet::new(), Vec::new(), true);
     for f in folders.iter().filter(|f| f.selectable && !matches!(f.role, FolderRole::Junk | FolderRole::Trash)) {
         if stop.stopped() {
+            whole = false;
             break;
         }
         let state = match store.load_folder(account, &f.path) {
             Ok(s) => s,
             Err(e) => {
                 log::warn!("search by meaning: a folder's list couldn't be read: {e}");
+                whole = false;
                 continue;
             }
         };
@@ -130,7 +144,7 @@ fn listed(store: &Store, account: &str, meanings: &Meanings, anew: bool, stop: &
             }
         }
     }
-    Ok((live, todo))
+    Ok(Listed { live, todo, whole })
 }
 
 /// What's embedded of a message: its subject, sender and files' names, then the start of the
