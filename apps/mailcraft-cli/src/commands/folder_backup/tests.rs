@@ -64,7 +64,13 @@ fn a_running_folder_is_backed_up_whole_and_restores_into_a_new_one() {
     let (entries, note) = back_up(&root, &files, &to).unwrap();
     stop.store(true, Ordering::Release);
     writer.join().unwrap();
-    assert!(note.is_none(), "{note:?}");
+    // Where MailCraft can't yet tell whether the agents' store is being written (Windows), the
+    // backup leaves it out and says so; elsewhere it says nothing.
+    if MARKED {
+        assert!(note.is_none(), "{note:?}");
+    } else {
+        assert!(note.as_deref().is_some_and(|n| n.contains("agents' store isn't in it")), "{note:?}");
+    }
     let paths = listed(&to);
     assert_eq!(paths.len(), entries.len());
     for kept in ["settings/accounts.json", "settings/agent-store-backup.json", "settings/ui-fixture.json"] {
