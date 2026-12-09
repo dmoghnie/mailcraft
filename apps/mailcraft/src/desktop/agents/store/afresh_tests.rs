@@ -1,9 +1,29 @@
 //! Fork issue 79: a store whose own files are damaged, with no backup to carry on from, starts
-//! again empty, and the window says where the old folder is kept. Synthetic data only.
+//! again empty, and the window says where the old folder is kept, at every start until it has.
+//! Synthetic data only.
 use super::*;
 use mailcraft_engine::{Session, model::dates::Clock};
 use mailcraft_ui_egui::{MailApp, NullBackend, NullServices};
 use serde_json::json;
+
+/// Beside the store while a notice of a folder set aside for a new one is owed.
+const JOURNAL: &str = "agent-store-afresh.json";
+
+fn app() -> MailApp {
+    MailApp::new(Session::open(None, Clock::new(0, 0)), Box::new(NullBackend), Box::new(NullServices(0)))
+}
+
+/// A request answered: the store has started, and told the window what it had to.
+fn sessions(store: &Events, credential: &str) -> Value {
+    let (req, answer) = ControlRequest::new("agents.sessions", json!({"credentials":[credential],"limit":5}));
+    store.request(req);
+    // None in time: null, which every check of it fails.
+    answer.recv_timeout(Duration::from_secs(60)).unwrap_or(Value::Null)
+}
+
+fn said(app: &MailApp) -> Vec<String> {
+    app.session.notices.iter().map(|notice| notice.text.clone()).collect()
+}
 
 #[test]
 fn a_damaged_store_starts_afresh_and_the_window_says_where_the_old_one_is() {
@@ -22,24 +42,40 @@ fn a_damaged_store_starts_afresh_and_the_window_says_where_the_old_one_is() {
     let mut bytes = std::fs::read(&control).unwrap();
     bytes.iter_mut().skip(16).take(64).for_each(|byte| *byte ^= 0x5a);
     std::fs::write(&control, bytes).unwrap();
+    let aside = root.join("agent-store-set-aside-1");
+    let notice = format!(
+        "Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {}.",
+        aside.display()
+    );
+
+    // MailCraft stops before the window shows the notice: it isn't lost.
     let store = Events::start(&root, egui::Context::default()).unwrap();
     // The old session isn't in the new store: its credential opens nothing, and nothing fails.
-    let (req, answer) = ControlRequest::new("agents.sessions", json!({"credentials":[credential],"limit":5}));
-    store.request(req);
-    let reply = answer.recv_timeout(Duration::from_secs(60)).unwrap();
+    let reply = sessions(&store, &credential);
     assert_eq!(reply["ok"], true, "{reply}");
     assert_eq!(reply["result"]["sessions"], json!([]));
-    let mut app = MailApp::new(Session::open(None, Clock::new(0, 0)), Box::new(NullBackend), Box::new(NullServices(0)));
+    drop(store);
+    assert!(root.join(JOURNAL).is_file(), "still owed");
+
+    let store = Events::start(&root, egui::Context::default()).unwrap();
+    assert_eq!(sessions(&store, &credential)["ok"], true);
+    let mut app = app();
     store.follow(&mut app);
-    let aside = root.join("agent-store-set-aside-1");
-    let said = app.session.notices.iter().map(|notice| notice.text.as_str()).collect::<Vec<_>>();
-    assert_eq!(
-        said,
-        [format!(
-            "Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {}.",
-            aside.display()
-        )]
-    );
+    assert_eq!(said(&app), std::slice::from_ref(&notice), "said at the next start");
+    // Once shown, it isn't owed.
+    let until = Instant::now() + Duration::from_secs(60);
+    while root.join(JOURNAL).exists() && Instant::now() < until {
+        store.follow(&mut app);
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(!root.join(JOURNAL).exists(), "the helper heard it was shown");
+    drop(store);
+
+    let store = Events::start(&root, egui::Context::default()).unwrap();
+    assert_eq!(sessions(&store, &credential)["ok"], true);
+    let mut app = self::app();
+    store.follow(&mut app);
+    assert_eq!(said(&app), Vec::<String>::new(), "said once shown, never again");
     drop(store);
     assert!(aside.join("PG_VERSION").is_file(), "the damaged folder is kept");
     assert!(cluster.join("PG_VERSION").is_file(), "a new store in its place");

@@ -16,6 +16,16 @@ mod statements;
 
 pub const ARGUMENT: &str = "--serve-agent-store";
 const LIMIT: usize = 4 * 1024 * 1024;
+/// The window showed where the folders `{"folders":[…]}`, set aside for a new store, are kept.
+pub const SHOWN: &str = "local.afreshShown";
+/// The most folders named in one [`SHOWN`].
+const SHOWN_MOST: usize = 64;
+
+/// The folders a [`SHOWN`] request names: only strings, and only so many.
+fn shown(args: &Value) -> Vec<std::path::PathBuf> {
+    let folders = args["folders"].as_array().map(Vec::as_slice).unwrap_or_default();
+    folders.iter().filter_map(Value::as_str).take(SHOWN_MOST).map(std::path::PathBuf::from).collect()
+}
 
 fn receive(stream: &mut BufReader<UnixStream>) -> io::Result<Option<Value>> {
     let mut line = Vec::new();
@@ -342,15 +352,30 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
             let statements = statements::Statements::start(db.clone(), output)?;
             // When the backup it carried on from was made: read from the backup before the keeper
             // replaced it.
-            let ready = match &opened {
-                current::Opened::AsItWas => json!({"fromBackup":false,"setAside":false}),
+            let mut ready = match &opened {
+                current::Opened::AsItWas | current::Opened::Afresh { .. } => json!({"fromBackup":false,"setAside":false}),
                 current::Opened::FromBackup { aside, made } => json!({"fromBackup":true,"setAside":aside.is_some(),"made":made}),
-                // Where the folder that didn't open is kept, for the window to say.
-                current::Opened::Afresh { aside } => json!({"fromBackup":false,"setAside":true,"afresh":aside.to_string_lossy()}),
             };
+            // Where each folder set aside for a new store is kept, for the window to say, until
+            // it says it did (`local.afreshShown`): again at every start till then.
+            let owed = current::afresh::owed(cluster).iter().map(|aside| aside.to_string_lossy().into_owned()).collect::<Vec<_>>();
+            if let Some(fields) = ready.as_object_mut()
+                && !owed.is_empty()
+            {
+                fields.insert("afresh".into(), json!(owed));
+            }
             send(reader.get_mut(), &json!({ "value": ready }))?;
             while let Some(request) = receive(&mut reader)? {
                 let method = request["method"].as_str().ok_or(io::ErrorKind::InvalidData)?;
+                if method == SHOWN {
+                    let shown = shown(&request["args"]);
+                    let reply = match current::afresh::acknowledge(cluster, &shown) {
+                        Ok(()) => json!({"value":true}),
+                        Err(_) => json!({"error":true}),
+                    };
+                    send(reader.get_mut(), &reply)?;
+                    continue;
+                }
                 // A statement runs apart, answered on the notice stream; the requests after it
                 // are answered meanwhile.
                 if let Some(id) = request["id"].as_u64()

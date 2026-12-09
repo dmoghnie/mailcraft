@@ -36,6 +36,10 @@ fn a_running_folder_is_backed_up_whole_and_restores_into_a_new_one() {
     std::fs::write(root.join("agent-store-open"), b"/elsewhere/agent-store").unwrap();
     std::fs::create_dir_all(root.join("agent-store-set-aside-1")).unwrap();
     std::fs::write(root.join("agent-store-set-aside-1").join("PG_VERSION"), "17\n").unwrap();
+    // A new store made for a damaged one, and the record of that: they name these folders only.
+    std::fs::create_dir_all(root.join("agent-store-afresh-1")).unwrap();
+    std::fs::write(root.join("agent-store-afresh-1").join("PG_VERSION"), "17\n").unwrap();
+    std::fs::write(root.join("agent-store-afresh.json"), b"{\"owed\":[1]}").unwrap();
     std::fs::write(root.join("location.json"), b"{\"path\":\"/elsewhere\"}").unwrap();
     std::fs::write(root.join("computer.json"), b"{\"computer\":\"fixture\"}").unwrap();
     std::fs::write(root.join(craft_control::agents::CONNECTION_FILE), b"{}").unwrap();
@@ -67,9 +71,15 @@ fn a_running_folder_is_backed_up_whole_and_restores_into_a_new_one() {
         assert!(paths.iter().any(|p| p == kept), "{kept} isn't in it: {paths:?}");
     }
     assert!(paths.iter().any(|p| p.starts_with("files/") && p.ends_with(".mailcraft")), "no data file: {paths:?}");
-    for left in
-        ["agent-store/", "agent-store-open", "agent-store-set-aside-", "location.json", "computer.json", craft_control::agents::CONNECTION_FILE]
-    {
+    for left in [
+        "agent-store/",
+        "agent-store-open",
+        "agent-store-set-aside-",
+        "agent-store-afresh",
+        "location.json",
+        "computer.json",
+        craft_control::agents::CONNECTION_FILE,
+    ] {
         assert!(!paths.iter().any(|p| p.trim_start_matches("settings/").starts_with(left)), "{left} is in it: {paths:?}");
     }
     drop(store);

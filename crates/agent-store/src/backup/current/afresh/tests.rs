@@ -1,4 +1,5 @@
 use super::*;
+use crate::backup::current::CURRENT;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -42,27 +43,25 @@ fn only_postgresqls_word_on_a_damaged_page_or_index_is_damage() {
     assert!(!Failed::own(database("XX001")).damaged, "MailCraft's own schema");
 }
 
-/// A new store that doesn't open in its place: the folder set aside, and its backup, are back.
+/// A folder that says it's a store but lacks what every store has (a first making cut short) is
+/// damaged; one whose files can't be looked at, or that isn't a store, isn't.
 #[test]
-fn putting_back_leaves_the_folder_and_its_backup_as_they_were() -> io::Result<()> {
-    let parent = tempfile::tempdir()?;
-    let cluster = parent.path().join("agent-store");
-    std::fs::create_dir(&cluster)?;
+fn a_store_missing_its_control_file_is_incomplete() -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let cluster = tempfile::tempdir()?;
+    let cluster = cluster.path();
+    assert!(!incomplete(cluster), "not a store");
     std::fs::write(cluster.join("PG_VERSION"), "17\n")?;
-    let backup = parent.path().join(CURRENT);
-    std::fs::write(&backup, "kept")?;
-    let (aside, _) = free_names(&cluster)?;
-    std::fs::rename(&cluster, &aside)?;
-    keep_backup(&cluster, &aside)?;
-    assert!(!backup.exists());
-    // What a new store that failed left.
-    std::fs::create_dir_all(cluster.join("base"))?;
-    put_back(&cluster, &aside);
-    assert_eq!(std::fs::read_to_string(cluster.join("PG_VERSION"))?, "17\n");
-    assert!(!cluster.join("base").exists(), "the new store is gone");
-    assert!(!cluster.join(CURRENT).exists());
-    assert_eq!(std::fs::read_to_string(&backup)?, "kept");
-    assert!(!aside.exists());
+    assert!(incomplete(cluster), "no global/");
+    std::fs::create_dir(cluster.join("global"))?;
+    assert!(incomplete(cluster), "no control file");
+    std::fs::write(cluster.join("global/pg_control"), [0u8; 8192])?;
+    assert!(!incomplete(cluster), "whole, as far as files go");
+    std::fs::remove_file(cluster.join("global/pg_control"))?;
+    std::fs::set_permissions(cluster.join("global"), std::fs::Permissions::from_mode(0o000))?;
+    let unreadable = incomplete(cluster);
+    std::fs::set_permissions(cluster.join("global"), std::fs::Permissions::from_mode(0o700))?;
+    assert!(!unreadable, "a folder that can't be looked into isn't taken for one missing its files");
     Ok(())
 }
 
@@ -78,12 +77,17 @@ fn a_folder_a_running_server_has_open_is_never_moved() -> io::Result<()> {
     Ok(())
 }
 
-/// A store with an agent's session in it, closed, with a backup beside it that doesn't restore.
+/// A store with an agent's session in it, closed, its control file damaged as a torn write would
+/// (past the bytes that say which build wrote it), with a backup beside it that doesn't restore.
 async fn a_store(data: &Path) -> Result<PathBuf> {
     let cluster = data.join("agent-store");
     let db = crate::open(&cluster).await?;
     crate::external::create_named(&db, "planner", "monday").await?;
     db.close().await?;
+    let control = cluster.join("global/pg_control");
+    let mut bytes = std::fs::read(&control)?;
+    bytes.iter_mut().skip(16).for_each(|byte| *byte ^= 0x5a);
+    std::fs::write(control, bytes)?;
     std::fs::write(data.join(CURRENT), b"{\"format\":\"damaged\"}")?;
     Ok(cluster)
 }
@@ -92,40 +96,63 @@ fn sessions_in(folder: &Path) -> bool {
     folder.join("PG_VERSION").is_file()
 }
 
-/// Starting afresh cut short (the power goes, the helper is killed) never leaves a new store in
-/// the old one's place unannounced: before the old folder is set aside it's still there, and
-/// after, the next start puts the new store in its place and says where the old one is.
+fn journal_there(data: &Path) -> bool {
+    data.join(journal::JOURNAL).exists()
+}
+
+/// Starting afresh cut short (the power goes, the helper is killed) at any step never leaves a
+/// new store in the old one's place unannounced, nor the old one lost: the next start goes on
+/// from what the record says, and says where the old store is until the window says it showed
+/// that.
 #[test]
 fn starting_afresh_cut_short_still_says_where_the_old_store_is() -> Result {
     pollster::block_on(async {
         let exe = std::env::current_exe()?;
-        // Cut short once the new store is made beside it: the old folder is where it was.
-        let data = tempfile::tempdir()?;
-        let cluster = a_store(data.path()).await?;
-        assert!(start_afresh_until(&cluster, &exe, Some(Step::Made)).await.is_err());
-        assert!(sessions_in(&cluster), "the old store is still in its place");
-        assert!(!data.path().join("agent-store-set-aside-1").exists());
-        assert!(data.path().join(CURRENT).is_file(), "its backup is still beside it");
-        let (db, opened) = start_afresh(&cluster, &exe).await?;
-        db.close().await?;
-        assert_eq!(opened, Opened::Afresh { aside: data.path().join("agent-store-set-aside-1") });
-        assert!(!data.path().join("agent-store-afresh-1").exists(), "the unfinished new store is gone");
+        for stop in [Stop::Made, Stop::Recorded, Stop::InPlace] {
+            let data = tempfile::tempdir()?;
+            let cluster = a_store(data.path()).await?;
+            assert!(start_afresh_until(&cluster, &exe, Some(stop)).await.is_err());
+            assert!(journal_there(data.path()), "{stop:?}: recorded before the first rename");
+            let aside = data.path().join("agent-store-set-aside-1");
+            let (db, opened) = super::super::open(&cluster, &exe).await?;
+            assert_eq!(opened, Opened::Afresh { aside: aside.clone() }, "{stop:?}: the window is told where it is");
+            let sessions = crate::query(&db, "SELECT count(*) FROM agent_sessions", &[]).await?;
+            assert_eq!(sessions.first().ok_or("no count")?.get::<i64>(0)?, 0, "{stop:?}: a new, empty store");
+            db.close().await?;
+            assert!(sessions_in(&aside), "{stop:?}: the old store is kept");
+            assert_eq!(std::fs::read(aside.join(CURRENT))?, b"{\"format\":\"damaged\"}", "{stop:?}: its backup with it");
+            assert!(!data.path().join("agent-store-afresh-1").exists(), "{stop:?}");
+            assert!(!data.path().join("agent-store-afresh-2").exists(), "{stop:?}");
+            assert!(!data.path().join("agent-store-set-aside-2").exists(), "{stop:?}: set aside once");
 
-        // Cut short once the old folder is set aside: the next start finishes, and says so.
+            // Not yet shown: said again at the next start.
+            let (db, opened) = super::super::open(&cluster, &exe).await?;
+            db.close().await?;
+            assert_eq!(opened, Opened::Afresh { aside: aside.clone() }, "{stop:?}: said again");
+            assert_eq!(owed(&cluster), std::slice::from_ref(&aside));
+            acknowledge(&cluster, std::slice::from_ref(&aside))?;
+            assert!(!journal_there(data.path()), "{stop:?}: nothing more to say");
+            let (db, opened) = super::super::open(&cluster, &exe).await?;
+            db.close().await?;
+            assert_eq!(opened, Opened::AsItWas, "{stop:?}");
+        }
+        Ok(())
+    })
+}
+
+/// While a start afresh is under way, nothing is carried on into its folders' names; nor is a
+/// second one started.
+#[test]
+fn nothing_else_moves_folders_a_start_afresh_has_under_way() -> Result {
+    pollster::block_on(async {
+        let exe = std::env::current_exe()?;
         let data = tempfile::tempdir()?;
         let cluster = a_store(data.path()).await?;
-        assert!(start_afresh_until(&cluster, &exe, Some(Step::SetAside)).await.is_err());
-        assert!(!cluster.exists());
-        let (db, opened) = super::super::open(&cluster, &exe).await?;
-        let aside = data.path().join("agent-store-set-aside-1");
-        assert_eq!(opened, Opened::Afresh { aside: aside.clone() }, "the window is told where it is");
-        let sessions = crate::query(&db, "SELECT count(*) FROM agent_sessions", &[]).await?;
-        assert_eq!(sessions.first().ok_or("no count")?.get::<i64>(0)?, 0, "a new, empty store");
-        db.close().await?;
-        assert!(sessions_in(&aside), "the old store is kept");
-        assert_eq!(std::fs::read(aside.join(CURRENT))?, b"{\"format\":\"damaged\"}", "its backup with it");
-        assert!(!data.path().join("agent-store-afresh-1").exists());
-        assert!(!data.path().join("agent-store-set-aside-2").exists(), "set aside once");
+        assert!(start_afresh_until(&cluster, &exe, Some(Stop::Recorded)).await.is_err());
+        assert!(under_way(&cluster));
+        assert!(super::super::carry_on(&cluster, &exe).await.is_err(), "carrying on waits");
+        assert!(start_afresh(&cluster, &exe).await.is_err(), "so does a second start afresh");
+        assert!(sessions_in(&cluster) && data.path().join("agent-store-afresh-1").is_dir(), "nothing moved");
         Ok(())
     })
 }

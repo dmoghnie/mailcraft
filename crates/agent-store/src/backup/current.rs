@@ -212,7 +212,8 @@ pub enum Opened {
     /// before, if one was, is kept under the name `aside`.
     FromBackup { aside: Option<PathBuf>, made: Option<i64> },
     /// New and empty: its own files didn't open, for no reason MailCraft names, and there was no
-    /// backup to carry on from; the folder they were in is kept under the name `aside`.
+    /// backup to carry on from; the folder they were in is kept under the name `aside`. So it
+    /// also opens, as it is, until the window has said so.
     Afresh { aside: PathBuf },
 }
 
@@ -225,8 +226,8 @@ pub async fn open(cluster: &Path, executable: &Path) -> Result<(PGlite, Opened),
 
 /// [`open`] on the computer `here`.
 pub async fn open_on(cluster: &Path, executable: &Path, here: Option<&str>) -> Result<(PGlite, Opened), Error> {
-    // A start that stopped as it set a damaged store aside is finished first: its backup, which
-    // doesn't restore, may still be beside its missing folder.
+    // A start afresh that stopped part way is finished, or undone, first, as its record says:
+    // the backup beside a missing folder may be the one that doesn't restore.
     if let Some(finished) = afresh::finish_unfinished(cluster, executable).await {
         return finished;
     }
@@ -241,7 +242,11 @@ pub async fn open_on(cluster: &Path, executable: &Path, here: Option<&str>) -> R
         }
     }
     match crate::try_open_desktop(cluster, executable).await {
-        Ok(db) => Ok((db, Opened::AsItWas)),
+        // Started afresh before, and the window hasn't said so yet.
+        Ok(db) => match afresh::owed(cluster).pop() {
+            Some(aside) => Ok((db, Opened::Afresh { aside })),
+            None => Ok((db, Opened::AsItWas)),
+        },
         Err(failed) if afresh::to_set_aside(cluster, &failed) => afresh::start_afresh(cluster, executable).await.map_err(|_| failed.error),
         Err(failed) => Err(failed.error),
     }
@@ -281,6 +286,10 @@ fn stopped() -> Error {
 }
 
 async fn carry_on_until(cluster: &Path, executable: &Path, stop: Option<Step>) -> Result<(PGlite, Opened), Error> {
+    // Its folders are named in the record of a start afresh under way: none is moved from under it.
+    if afresh::under_way(cluster) {
+        return Err(Error::Protocol("an agent store started afresh before isn't finished".into()));
+    }
     let backup = path(cluster).ok_or_else(invalid)?;
     let mut bytes = Vec::new();
     std::fs::File::open(&backup)?.take(MAX_BYTES as u64 + 1).read_to_end(&mut bytes)?;

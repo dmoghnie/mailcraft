@@ -57,7 +57,12 @@ enum Work {
     Settle(i64, Option<bool>),
     /// The person chose to carry on from the store's backup after it was refused.
     CarryOn,
+    /// The window showed where these folders, set aside for a new store, are kept: the helper
+    /// stops saying so at each start.
+    AfreshShown(Vec<String>),
 }
+/// The most folders set aside for a new store told of at one start.
+const AFRESH_MOST: usize = 64;
 mod local;
 
 struct Bridge {
@@ -160,7 +165,9 @@ impl Bridge {
                 self.ctx.request_repaint();
                 STORE_UNAVAILABLE
             })?;
-            if let Some(aside) = ready["value"]["afresh"].as_str() {
+            // Each folder set aside for a new store whose notice the window hasn't shown yet.
+            let afresh = ready["value"]["afresh"].as_array().map(Vec::as_slice).unwrap_or_default();
+            for aside in afresh.iter().filter_map(Value::as_str).take(AFRESH_MOST) {
                 let _ = self.notices.try_send(Notice::StartedAfresh(aside.to_owned()));
                 self.ctx.request_repaint();
             }
@@ -324,6 +331,13 @@ impl Bridge {
                     let _ = self.connect("local.carryOn", &|| false);
                 }
                 Some(Work::CarryOn) => {}
+                // Told only to the helper that said so; one started since says it again.
+                #[cfg(unix)]
+                Some(Work::AfreshShown(folders)) if self.client.is_some() => {
+                    let shown = serde_json::json!({ "folders": folders });
+                    let _ = self.ask(mailcraft_agent_store::unix_worker::SHOWN, &shown, || false);
+                }
+                Some(Work::AfreshShown(_)) => {}
                 None => break,
             }
             self.poll(&mut pending);
@@ -459,6 +473,7 @@ impl Events {
                 }
             }
         }
+        let mut shown = Vec::new();
         for row in self.notices.iter().flat_map(Receiver::try_iter).take(64) {
             match row {
                 Notice::Event(id) => app.agent_store_event(id),
@@ -466,9 +481,18 @@ impl Events {
                 Notice::Channel { channel, message } => app.agent_channel_message(channel, message),
                 Notice::Unavailable(refusal, backup) => app.agent_store_unavailable(refusal, backup),
                 Notice::CarriedOn(made, set_aside) => app.agent_store_carried_on(made, set_aside),
-                Notice::StartedAfresh(aside) => app.agent_store_started_afresh(&aside),
+                Notice::StartedAfresh(aside) => {
+                    app.agent_store_started_afresh(&aside);
+                    shown.push(aside);
+                }
                 Notice::BackupBehind => app.agent_store_backup_behind(),
             }
+        }
+        // Not sent (the queue is full): the helper says it again at its next start.
+        if !shown.is_empty()
+            && let Some(queue) = &self.requests
+        {
+            let _ = queue.try_send(Work::AfreshShown(shown));
         }
     }
 }

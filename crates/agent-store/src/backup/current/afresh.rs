@@ -2,25 +2,32 @@
 //! to carry on from, a new, empty store is made beside it, and only once that's whole is the old
 //! folder set aside (renamed, never deleted) and the new one put in its place, so agents can work
 //! again and the window can say where the old one is. Nothing is set aside without PostgreSQL's
-//! own word that its files are damaged ([`crate::Failed`], [`server_log`]): not a refusal
-//! MailCraft names, not a failure of the computer's (permissions, memory, a lock, the disk), not
-//! one of MailCraft's own schema, nor a store another server still has open. When the new store
-//! doesn't open in its place, the folder is put back as it was.
-use super::{CURRENT, Opened, SET_ASIDE, SET_ASIDE_MOST, path, restorable, sibling};
+//! own word that its files are damaged ([`crate::Failed`], [`server_log`]), or a folder missing
+//! the files every store has ([`incomplete`]): not a refusal MailCraft names, not a failure of
+//! the computer's (permissions, memory, a lock, the disk), not one of MailCraft's own schema, nor
+//! a store another server still has open. When the new store doesn't open in its place, the
+//! folder is put back as it was.
+//!
+//! Every step is in a record beside the store ([`journal`]) before its first rename, and each
+//! step is renames only ([`swap`]), so a start cut short anywhere is finished, or undone, by the
+//! next one from the record; and the record keeps the folder set aside owed its notice until the
+//! window says it showed it ([`acknowledge`]).
+use super::{Opened, SET_ASIDE_MOST, path, restorable};
 use crate::Failed;
+use journal::{Journal, Step, Swap};
 use pglite::{Error, PGlite};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
+use swap::Outcome;
 
+mod journal;
 pub(crate) mod server_log;
+mod swap;
 
 /// PostgreSQL's lock file in a data folder: the running server's process ID on its first line.
 const SERVER_LOCK: &str = "postmaster.pid";
 /// The most of the lock file read.
 const SERVER_LOCK_MAX: u64 = 1024;
-/// What the new store's folder, made beside the old one before that's set aside, is called
-/// after: `agent-store-afresh-N`, N the number the old one is set aside under.
-const AFRESH: &str = "-afresh-";
 
 /// Whether a PostgreSQL server may still have the store in `cluster` open: its lock file names a
 /// process that is running. PostgreSQL itself refuses such a folder, which must never be moved
@@ -52,6 +59,16 @@ fn backup_usable(cluster: &Path) -> bool {
     read.is_ok() && restorable(&bytes)
 }
 
+/// Whether the folder `cluster`, which says it's a store (its `PG_VERSION`), is missing what
+/// every store has: its control file, or the folder that holds it, as a store whose first
+/// making was cut short (PostgreSQL's `initdb` writes `PG_VERSION` first, and the store is then
+/// never made again). Only their absence counts: one that can't be looked at (permissions) never
+/// does.
+pub(crate) fn incomplete(cluster: &Path) -> bool {
+    let absent = |path: &Path| matches!(std::fs::symlink_metadata(path), Err(error) if error.kind() == io::ErrorKind::NotFound);
+    cluster.join("PG_VERSION").is_file() && (absent(&cluster.join("global")) || absent(&cluster.join("global").join("pg_control")))
+}
+
 /// Whether the store in `cluster`, which failed to open as `failed` says, is to be set aside and
 /// a new one opened in its place.
 pub(super) fn to_set_aside(cluster: &Path, failed: &Failed) -> bool {
@@ -62,18 +79,23 @@ pub(super) fn to_set_aside(cluster: &Path, failed: &Failed) -> bool {
         && !backup_usable(cluster)
 }
 
-/// A step of starting afresh, after which it may stop as a crash would (tests: what the next
-/// start finds then).
+/// Where starting afresh may stop as a crash would (tests: what the next start finds then).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Step {
-    /// The new store is made beside the old one.
+enum Stop {
+    /// The new store is made beside the old one; the record says it's being made.
     Made,
-    /// The old one is set aside too.
-    SetAside,
+    /// The record says the swap is on; nothing is renamed yet.
+    Recorded,
+    /// The new store is in the old one's place, which is set aside; it isn't opened yet.
+    InPlace,
 }
 
 fn stopped() -> Error {
     Error::Protocol("starting afresh stopped part way".into())
+}
+
+fn unfinished() -> Error {
+    Error::Protocol("an agent store started afresh before isn't finished".into())
 }
 
 /// Make a new, empty store beside the damaged one in `cluster`; set that one aside, with its
@@ -83,146 +105,177 @@ pub(super) async fn start_afresh(cluster: &Path, executable: &Path) -> Result<(P
     start_afresh_until(cluster, executable, None).await
 }
 
-/// [`start_afresh`], stopping after `stop`. A crash part way leaves the store's folder as it was,
-/// or, once it's set aside, the new store whole beside it, which the next start puts in its
-/// place ([`finish_unfinished`]). A new store never stands in its place before it's whole.
-async fn start_afresh_until(cluster: &Path, executable: &Path, stop: Option<Step>) -> Result<(PGlite, Opened), Error> {
-    remove_unfinished(cluster)?;
-    let (aside, made) = free_names(cluster)?;
-    make_empty(&made, executable).await?;
-    if stop == Some(Step::Made) {
+async fn start_afresh_until(cluster: &Path, executable: &Path, stop: Option<Stop>) -> Result<(PGlite, Opened), Error> {
+    let before = journal::read(cluster)?;
+    if before.swap.is_some() {
+        return Err(unfinished());
+    }
+    let old = journal::identity(cluster)?.ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?;
+    let n = free_number(cluster)?;
+    let made = journal::made(cluster, n)?;
+    let making = Swap { step: Step::Making, n, old, new: None };
+    journal::write(cluster, &Journal { swap: Some(making), ..before.clone() })?;
+    let new = match make_empty(&made, executable).await {
+        Ok(new) => new,
+        Err(error) => {
+            // Made in part: it's the record's own, so it goes, and then the record.
+            let removed = journal::identity(&made).and_then(|new| swap::remove_made(&made, new));
+            if removed.and_then(|()| journal::write(cluster, &before)).is_err() {
+                eprintln!("agent store: a new store made beside it couldn't be removed");
+            }
+            return Err(error);
+        }
+    };
+    if stop == Some(Stop::Made) {
         return Err(stopped());
     }
-    // Never over a folder that came since: a rename would replace an empty one.
-    let set_aside =
-        if std::fs::symlink_metadata(&aside).is_ok() { Err(io::ErrorKind::AlreadyExists.into()) } else { std::fs::rename(cluster, &aside) };
-    if let Err(error) = set_aside {
-        remove_made(&made);
+    let swapping = Swap { step: Step::Swapping, new: Some(new), ..making };
+    if let Err(error) = journal::write(cluster, &Journal { swap: Some(swapping), ..before.clone() }) {
+        // Still being made, as the record says: the next start removes it.
         return Err(error.into());
     }
-    if stop == Some(Step::SetAside) {
+    if stop == Some(Stop::Recorded) {
         return Err(stopped());
     }
-    put_in_place(cluster, executable, &aside, &made).await
+    finish_swap(cluster, executable, before, swapping, stop).await.unwrap_or_else(|| Err(stopped()))
 }
 
-/// A start that stopped after setting the store in `cluster` aside, before the new one made
-/// beside it took its place: that's finished now (`None` when there's nothing to finish).
+/// What the record beside `cluster` says is under way, finished or undone: `None` when there's
+/// nothing to finish, or it's undone and the store is to open as it is.
 pub(super) async fn finish_unfinished(cluster: &Path, executable: &Path) -> Option<Result<(PGlite, Opened), Error>> {
-    if std::fs::symlink_metadata(cluster).is_ok() {
-        return None;
+    let journal = match journal::read(cluster) {
+        Ok(journal) => journal,
+        Err(_) => {
+            // Nothing is moved on its word, nor started afresh while it's there.
+            eprintln!("agent store: the record of starting it afresh can't be read");
+            return None;
+        }
+    };
+    let swap = journal.swap?;
+    let before = Journal { swap: None, ..journal };
+    match swap.step {
+        Step::Making => {
+            // Only the new store's being made: it goes, the store as it was stays.
+            let made = journal::made(cluster, swap.n).ok()?;
+            let ours = journal::identity(cluster).is_ok_and(|old| old == Some(swap.old));
+            let removed = if ours && made.exists() { std::fs::remove_dir_all(&made) } else { Ok(()) };
+            if removed.and_then(|()| journal::write(cluster, &before)).is_err() {
+                eprintln!("agent store: a new store made beside it couldn't be removed");
+            }
+            None
+        }
+        Step::Swapping => finish_swap(cluster, executable, before, swap, None).await,
+        Step::PuttingBack => match swap::back(cluster, &swap) {
+            Ok(outcome) => {
+                settle(cluster, before, &swap, outcome);
+                None
+            }
+            Err(error) => Some(Err(error.into())),
+        },
     }
-    let (aside, made) = unfinished(cluster)?;
-    Some(put_in_place(cluster, executable, &aside, &made).await)
+}
+
+/// The record after `outcome` of the swap `swap`, from what it was `before` that swap: nothing
+/// under way, and the folder set aside owed its notice while it's there.
+fn settle(cluster: &Path, before: Journal, swap: &Swap, outcome: Outcome) {
+    let after = match outcome {
+        Outcome::Done | Outcome::NotOurs => before,
+        Outcome::Displaced => {
+            let made = journal::made(cluster, swap.n);
+            if made.and_then(|made| swap::remove_made(&made, swap.new)).is_err() {
+                eprintln!("agent store: a new store made beside it couldn't be removed");
+            }
+            before.done(swap.n)
+        }
+    };
+    if journal::write(cluster, &after).is_err() {
+        eprintln!("agent store: the record of starting it afresh couldn't be written");
+    }
+}
+
+/// The swap `swap` on, then the new store opened in its place; put back when it doesn't open.
+/// `None`: the folders aren't the record's, and the store is to open as it is.
+async fn finish_swap(cluster: &Path, executable: &Path, before: Journal, swap: Swap, stop: Option<Stop>) -> Option<Result<(PGlite, Opened), Error>> {
+    match swap::on(cluster, &swap) {
+        Ok(Outcome::Done) => {}
+        Ok(outcome) => {
+            settle(cluster, before, &swap, outcome);
+            return None;
+        }
+        Err(error) => return Some(Err(put_back(cluster, before, swap, error.into()))),
+    }
+    if stop == Some(Stop::InPlace) {
+        return Some(Err(stopped()));
+    }
+    let aside = match journal::aside(cluster, swap.n) {
+        Ok(aside) => aside,
+        Err(error) => return Some(Err(error.into())),
+    };
+    match crate::open_desktop(cluster, executable).await {
+        Ok(db) => {
+            // Owed its notice from now until the window says it showed it. Not recorded, it's
+            // not opened: the next start, finding the swap still on, opens it then.
+            if let Err(error) = journal::write(cluster, &before.done(swap.n)) {
+                let _ = db.close().await;
+                return Some(Err(error.into()));
+            }
+            eprintln!("agent store: its files are damaged; they are set aside and a new store opened");
+            Some(Ok((db, Opened::Afresh { aside })))
+        }
+        Err(error) => Some(Err(put_back(cluster, before, swap, error))),
+    }
+}
+
+/// Undo the swap `swap`, which failed with `error`: the old store back in its place, with its
+/// backup beside it. Cut short, the record says so, and the next start goes on with it.
+fn put_back(cluster: &Path, before: Journal, swap: Swap, error: Error) -> Error {
+    let back = Swap { step: Step::PuttingBack, ..swap };
+    match journal::write(cluster, &Journal { swap: Some(back), ..before.clone() }).and_then(|()| swap::back(cluster, &back)) {
+        Ok(outcome) => settle(cluster, before, &back, outcome),
+        Err(_) => eprintln!("agent store: its folder set aside couldn't be put back yet"),
+    }
+    error
 }
 
 /// The first number free for both names beside `cluster`: where it's set aside, and where the
 /// new store is made.
-fn free_names(cluster: &Path) -> io::Result<(PathBuf, PathBuf)> {
+fn free_number(cluster: &Path) -> io::Result<u32> {
     for n in 1..=SET_ASIDE_MOST {
-        let aside = sibling(cluster, &format!("{SET_ASIDE}{n}"))?;
-        let made = sibling(cluster, &format!("{AFRESH}{n}"))?;
-        if std::fs::symlink_metadata(&aside).is_err() && std::fs::symlink_metadata(&made).is_err() {
-            return Ok((aside, made));
+        if journal::identity(&journal::aside(cluster, n)?)?.is_none() && journal::identity(&journal::made(cluster, n)?)?.is_none() {
+            return Ok(n);
         }
     }
     Err(io::ErrorKind::AlreadyExists.into())
 }
 
-/// The number in a folder's `name` beside `cluster` that's a new store made for it.
-fn made_number(cluster: &Path, name: &str) -> Option<u32> {
-    let store = cluster.file_name()?.to_string_lossy();
-    name.strip_prefix(store.as_ref())?.strip_prefix(AFRESH)?.parse().ok()
+/// A new, empty store in `made`, closed: its identity on the disk.
+async fn make_empty(made: &Path, executable: &Path) -> Result<u64, Error> {
+    crate::open_desktop(made, executable).await?.close().await?;
+    Ok(journal::identity(made)?.ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?)
 }
 
-/// A new store beside `cluster`, made whole, whose old one was set aside: where that is, and the
-/// new one's folder.
-fn unfinished(cluster: &Path) -> Option<(PathBuf, PathBuf)> {
-    let entries = std::fs::read_dir(cluster.parent()?).ok()?;
-    entries.filter_map(Result::ok).find_map(|entry| {
-        let n = made_number(cluster, &entry.file_name().to_string_lossy())?;
-        let aside = sibling(cluster, &format!("{SET_ASIDE}{n}")).ok()?;
-        (aside.join("PG_VERSION").is_file() && entry.path().join("PG_VERSION").is_file()).then(|| (aside, entry.path()))
-    })
+/// Whether the record beside `cluster` says a start afresh is under way: then nothing else is
+/// set aside there. One that can't be read moves nothing itself, so it doesn't stop the person
+/// carrying on from a backup.
+pub(super) fn under_way(cluster: &Path) -> bool {
+    journal::read(cluster).is_ok_and(|journal| journal.swap.is_some())
 }
 
-/// New stores beside `cluster` that a start which stopped part way made, while its store is still
-/// there: never more than an empty store.
-fn remove_unfinished(cluster: &Path) -> io::Result<()> {
-    for entry in std::fs::read_dir(cluster.parent().ok_or(io::ErrorKind::InvalidInput)?)? {
-        let entry = entry?;
-        if made_number(cluster, &entry.file_name().to_string_lossy()).is_some() {
-            std::fs::remove_dir_all(entry.path())?;
-        }
-    }
-    Ok(())
+/// The folders set aside beside `cluster`, oldest first, whose notice the window hasn't said it
+/// showed, while they're there.
+pub(crate) fn owed(cluster: &Path) -> Vec<PathBuf> {
+    let owed = journal::read(cluster).map(|journal| journal.owed).unwrap_or_default();
+    owed.into_iter().filter_map(|n| journal::aside(cluster, n).ok()).filter(|aside| aside.exists()).collect()
 }
 
-/// A new, empty store in `made`, closed; nothing there when that fails.
-async fn make_empty(made: &Path, executable: &Path) -> Result<(), Error> {
-    let opened = async { crate::open_desktop(made, executable).await?.close().await }.await;
-    if opened.is_err() {
-        remove_made(made);
-    }
-    opened
-}
-
-fn remove_made(made: &Path) {
-    if std::fs::symlink_metadata(made).is_ok() && std::fs::remove_dir_all(made).is_err() {
-        eprintln!("agent store: a new store made beside it couldn't be removed");
-    }
-}
-
-/// Put the new store in `made` in the place of the one set aside at `aside`, the backup beside it
-/// (which doesn't restore) kept with that, and open it. When it doesn't open, the failure wasn't
-/// the old folder's: everything is put back as it was.
-async fn put_in_place(cluster: &Path, executable: &Path, aside: &Path, made: &Path) -> Result<(PGlite, Opened), Error> {
-    if let Err(error) = keep_backup(cluster, aside).and_then(|()| std::fs::rename(made, cluster)) {
-        remove_made(made);
-        put_back(cluster, aside);
-        return Err(error.into());
-    }
-    match crate::open_desktop(cluster, executable).await {
-        Ok(db) => {
-            eprintln!("agent store: its files are damaged; they are set aside and a new store opened");
-            Ok((db, Opened::Afresh { aside: aside.to_path_buf() }))
-        }
-        Err(error) => {
-            put_back(cluster, aside);
-            Err(error)
-        }
-    }
-}
-
-/// The backup beside `cluster`, which doesn't restore, set aside in `aside` with its store.
-fn keep_backup(cluster: &Path, aside: &Path) -> io::Result<()> {
-    let kept = aside.join(CURRENT);
-    match path(cluster).filter(|backup| backup.is_file()) {
-        Some(backup) if std::fs::symlink_metadata(&kept).is_err() => std::fs::rename(backup, kept),
-        _ => Ok(()),
-    }
-}
-
-/// Undo [`put_in_place`]: the new folder goes, the one set aside takes its place again, and the
-/// backup set aside in it goes back beside it.
-fn put_back(cluster: &Path, aside: &Path) {
-    // Only the new store can be there: the old one is `aside`.
-    if std::fs::symlink_metadata(cluster).is_ok() && std::fs::remove_dir_all(cluster).is_err() {
-        eprintln!("agent store: a new store that didn't open couldn't be removed");
-        return;
-    }
-    if std::fs::rename(aside, cluster).is_err() {
-        eprintln!("agent store: its folder set aside couldn't be put back");
-        return;
-    }
-    let kept = cluster.join(CURRENT);
-    if let Some(backup) = path(cluster)
-        && kept.is_file()
-        && std::fs::symlink_metadata(&backup).is_err()
-        && std::fs::rename(kept, backup).is_err()
-    {
-        eprintln!("agent store: its backup set aside couldn't be put back");
-    }
+/// The window showed the notices of the folders `shown` (as their names were sent to it): they're
+/// no longer owed, nor are any that are gone.
+pub(crate) fn acknowledge(cluster: &Path, shown: &[PathBuf]) -> io::Result<()> {
+    let mut journal = journal::read(cluster)?;
+    let was_shown = |aside: &Path| shown.iter().any(|folder| folder.to_string_lossy() == aside.to_string_lossy());
+    let still = |n: &u32| journal::aside(cluster, *n).is_ok_and(|aside| aside.exists() && !was_shown(&aside));
+    journal.owed.retain(still);
+    journal::write(cluster, &journal)
 }
 
 #[cfg(test)]

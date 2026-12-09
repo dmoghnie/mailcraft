@@ -37,13 +37,15 @@ const FILES: &str = "files";
 const TRIES: u32 = 8;
 /// The agents' store's database folder, the backup of it kept beside it, the marker that says
 /// that backup is behind, the marker that says it's open, what the folders it set aside are
-/// called, and the folder a backup is restored into before it takes the store's place.
+/// called, the folder a backup is restored into before it takes the store's place, and what a
+/// new store made for a damaged one, and the record of that, are called (fork issue 79).
 const AGENT_STORE: &str = "agent-store";
 const AGENT_BACKUP: &str = "agent-store-backup.json";
 const AGENT_BEHIND: &str = "agent-store-backup-behind";
 const AGENT_OPEN: &str = "agent-store-open";
 const AGENT_SET_ASIDE: &str = "agent-store-set-aside-";
 const AGENT_RESTORING: &str = "agent-store-restoring";
+const AGENT_AFRESH: &str = "agent-store-afresh";
 /// Whether MailCraft here keeps the store's backup and its open marker (`backup::current`).
 const MARKED: bool = cfg!(any(target_os = "linux", target_os = "macos"));
 /// In the data folder, never copied: where the data files were moved to, a move asked for, the
@@ -153,6 +155,7 @@ fn back_up(root: &Path, files: &Path, to: &Path) -> Result<(Vec<Entry>, Option<S
             || first == craft_control::agents::CONNECTION_FILE
             || first == craft_control::agents::TOKEN_FILE))
             || first.starts_with(AGENT_SET_ASIDE)
+            || first.starts_with(AGENT_AFRESH)
             || first == AGENT_RESTORING
             || (first == AGENT_STORE && !store_files)
             || (files_inside && root.join(rel) == files)

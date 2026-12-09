@@ -272,7 +272,8 @@ fn a_damaged_store_without_a_backup_is_set_aside_and_a_new_one_opens() -> Result
             assert!(external::resume(&db, session, &credential).await?.is_some());
             db.close().await?;
             let (db, opened) = current::open(&cluster, &exe()?).await?;
-            assert_eq!(opened, Opened::AsItWas, "{damaged}: the new store opens as it is next time");
+            // As it is, and said again: the window hasn't said it showed where the old one is.
+            assert_eq!(opened, Opened::Afresh { aside }, "{damaged}: the new store opens as it is next time");
             db.close().await?;
         }
         Ok(())

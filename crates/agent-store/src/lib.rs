@@ -56,10 +56,13 @@ async fn try_open_with(path: &std::path::Path, steps: &[migrations::Step]) -> Re
     let db = {
         let _guard = OPEN.lock().await;
         let started = std::time::SystemTime::now();
-        match pglite::PGlite::open_multi_process(path, pglite::MultiProcessOptions::default()).await {
+        use backup::current::afresh::server_log;
+        // Its log's lines say their SQLSTATE: when it turns a connection away, the answer is lost.
+        let options = pglite::MultiProcessOptions { start_params: vec![server_log::LOG_LINE_PREFIX.into()], ..Default::default() };
+        match pglite::PGlite::open_multi_process(path, options).await {
             Ok(db) => db,
             // Its log is read while no other server can start here: the newest is this one's.
-            Err(error) => return Err(backup::current::afresh::server_log::on_start(error, started)),
+            Err(error) => return Err(server_log::on_start(error, started, path)),
         }
     };
     initialize(db, path, steps).await
