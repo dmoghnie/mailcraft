@@ -259,8 +259,12 @@ CREATE INDEX IF NOT EXISTS agent_hub_links_by_deal ON agent_hub_links (deal, id)
 
 -- Search by meaning's vectors, one set an account (`mail/meanings.rs`). Mail-derived, so kept
 -- in a schema of their own that grants nothing to PUBLIC: a scratch role, or anything else run
--- as one, can't read them. Never in a backup (`backup/format.rs::TABLES`): they can be made
--- again, and they would pass the backup's size cap.
+-- as one, can't read them. Never in the store's own backup, `agent-store-backup.json`
+-- (`backup/format.rs::TABLES`): they can be made again, and they would pass its size cap. A copy
+-- of the store's database files holds them, as it holds everything in the store: one made by
+-- `backup-agent-store` on macOS (`pg_basebackup`), by `mailcraft-cli backup` with MailCraft
+-- quit, or by copying the data folder. Such a copy is of the person's own data folder, which
+-- holds the mail they were made from.
 CREATE SCHEMA IF NOT EXISTS mail;
 REVOKE ALL ON SCHEMA mail FROM PUBLIC;
 

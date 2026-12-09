@@ -546,9 +546,10 @@ The index lives with the account's mail, under `<account>/search/v1/`
   and compares each (a dot product): no approximate index. On the desktop they are kept in the
   agents' store instead (`agent-store/src/mail/`): a `mail` schema no agent's role can reach,
   one set an account, each vector's parts in a `halfvec`, searched exactly by inner product (equal
-  to the files' likeness), and left out of the store's backup (they can be made again). The
-  files there are only read, to move what they hold into the store, and again should the store
-  lose its vectors.
+  to the files' likeness), and left out of the store's own backup, `agent-store-backup.json`
+  (they can be made again); a copy of the store's database files, as `backup-agent-store` makes
+  on macOS, holds them. The files there are only read, to move what they hold into the store,
+  and again should the store lose its vectors.
 
 ## Conversations
 

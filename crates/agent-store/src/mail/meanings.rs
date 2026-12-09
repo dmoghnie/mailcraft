@@ -4,7 +4,7 @@
 //! `meaning_identity`, a u64), its vector by its quantized parts (`model::search::meaning`).
 //!
 //! The tables are in the `mail` schema (`schema.sql`), which grants nothing to PUBLIC, and never
-//! in a backup. Only integers read from the database are ever put into SQL text; everything else
+//! in the store's own backup (a copy of its database files holds them). Only integers read from the database are ever put into SQL text; everything else
 //! is a bound parameter. What the database answers is checked as any answer from elsewhere is.
 use pglite::{Error, PGlite, Transaction};
 

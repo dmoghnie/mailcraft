@@ -40,7 +40,7 @@ pub(crate) const STEPS: &[Step] = &[
     // session ended.
     Step { to: 7, sql: TASK_EVENTS_TAKE_ENDED, changes_data: false, backup: Some },
     // Version 8: search by meaning's vectors, in the `mail` schema `schema.sql` creates. They are
-    // never in a backup, so one from before restores as it is.
+    // never in the store's own backup, so one from before restores as it is.
     Step { to: 8, sql: "SELECT 1", changes_data: false, backup: Some },
 ];
 
