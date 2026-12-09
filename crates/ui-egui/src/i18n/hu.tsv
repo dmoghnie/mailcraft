@@ -3257,3 +3257,9 @@ count	occurrences	előfordulás
 	Mail in the digest	Az összefoglaló levelei
 	Whose mail the digest goes over, made by itself or from Home	Kinek a leveleit nézi át az összefoglaló, magától készítve vagy a Kezdőlapról
 	Digest of one account	Egy fiók összefoglalója
+	Checking {name}…	{name} ellenőrzése…
+	{name} is ready	{name} készen áll
+	CEF isn't part of this installation. Reinstall MailCraft, or choose another browser.	A CEF nem része ennek a telepítésnek. Telepítse újra a MailCraftot, vagy válasszon másik böngészőt.
+	MailCraft can't find agent-browser. Install it, or choose another browser.	A MailCraft nem találja az agent-browsert. Telepítse, vagy válasszon másik böngészőt.
+	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Ami a(z) {address} címen válaszol, az nem egy böngésző hibakeresési végpontja. Ellenőrizze a címet, vagy válasszon másik böngészőt.
+	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	A(z) {address} címen semmi sem válaszol. Indítsa el a böngészőt távoli hibakereséssel ezen a porton, vagy válasszon másik böngészőt.

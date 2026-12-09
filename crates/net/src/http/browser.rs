@@ -5,6 +5,7 @@ mod owned;
 mod pacing;
 pub mod page;
 pub mod proxy;
+pub mod readiness;
 pub mod run;
 use std::net::SocketAddr;
 use std::time::Duration;

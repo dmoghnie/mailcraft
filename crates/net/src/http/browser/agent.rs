@@ -24,20 +24,7 @@ pub(super) struct AgentBrowser {
 }
 impl AgentBrowser {
     pub(super) fn start(blocked: mailcraft_model::job::BrowserNetworkPolicy, deadline: Instant, stop: &Stop) -> Result<Self> {
-        let name = if cfg!(windows) { "agent-browser.exe" } else { "agent-browser" };
-        let dir = std::env::current_exe()?.parent().ok_or_else(|| problem("cannot locate MailCraft"))?.to_owned();
-        let candidates = [
-            Some(dir.join("../Helpers").join(name)),
-            Some(dir.join(name)),
-            std::env::home_dir().map(|home| home.join(".local/bin").join(name)),
-            Some(Path::new("/opt/homebrew/bin").join(name)),
-            Some(Path::new("/usr/local/bin").join(name)),
-        ];
-        let cli = candidates
-            .into_iter()
-            .flatten()
-            .find(|p| p.is_file())
-            .ok_or_else(|| problem("install agent-browser or choose the CEF provider in AI settings"))?;
+        let cli = find(&places()?).ok_or_else(|| problem("install agent-browser or choose the CEF provider in AI settings"))?;
         let mut random = [0; 16];
         ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut random)
             .map_err(|_| problem("cannot create a private browser session"))?;
@@ -107,6 +94,26 @@ impl Drop for AgentBrowser {
         let _ = invoke(cmd, None, Instant::now() + Duration::from_secs(3), &Stop::default());
         let _ = fs::remove_dir_all(&self.work);
     }
+}
+
+/// Where agent-browser is looked for, in order: beside MailCraft (bundled), then where an
+/// install puts it. Never the whole `PATH`, so what runs is one of these.
+pub(super) fn places() -> Result<Vec<PathBuf>> {
+    let name = if cfg!(windows) { "agent-browser.exe" } else { "agent-browser" };
+    let dir = std::env::current_exe()?.parent().ok_or_else(|| problem("cannot locate MailCraft"))?.to_owned();
+    let candidates = [
+        Some(dir.join("../Helpers").join(name)),
+        Some(dir.join(name)),
+        std::env::home_dir().map(|home| home.join(".local/bin").join(name)),
+        Some(Path::new("/opt/homebrew/bin").join(name)),
+        Some(Path::new("/usr/local/bin").join(name)),
+    ];
+    Ok(candidates.into_iter().flatten().collect())
+}
+
+/// The first of `places` that is a file.
+pub(super) fn find(places: &[PathBuf]) -> Option<PathBuf> {
+    places.iter().find(|p| p.is_file()).cloned()
 }
 
 fn launch(cmd: Command, deadline: Instant, stop: &Stop) -> Result<()> {

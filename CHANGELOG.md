@@ -22,6 +22,7 @@ on GitHub.
 - Open multiple browser tabs in a desktop chat and switch between them with Ctrl+Tab. A saved script can return to a named page in its chat.
 - Switch between agent conversations from the composer and see which need approval, are running, or have finished.
 - Choose a default browser in AI settings or override it for one conversation. Custom local debugging addresses are in advanced browser settings.
+- AI settings and a chat's browser picker say whether each local browser is ready as they open (agent-browser installed, CEF included, a debugging address answering), and what fixes one that isn't, without starting a browser
 - Expand the assistant to use the main window for chat and browsing, then dock it to return to the mail with the same conversation and draft.
 - On macOS and Linux, AI agents can write script drafts, share them with other agents for review, and propose one for you to keep; a script you keep shows who wrote it and who reviewed it.
 - On macOS and Linux, each AI agent run has database tables of its own to create, query and drop with SQL, kept apart from your data and from other runs unless it shares one to read; changes are asked about, and File › Info shows a run's tables' size and drops them.

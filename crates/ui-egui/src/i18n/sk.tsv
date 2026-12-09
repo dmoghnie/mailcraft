@@ -3271,3 +3271,9 @@ count	occurrences	opakovaní
 	Mail in the digest	Pošta v prehľade
 	Whose mail the digest goes over, made by itself or from Home	Čiu poštu prehľad prechádza, či ho vytvorí sám, alebo z karty Domov
 	Digest of one account	Prehľad jedného účtu
+	Checking {name}…	Kontroluje sa {name}…
+	{name} is ready	{name} je pripravený
+	CEF isn't part of this installation. Reinstall MailCraft, or choose another browser.	CEF nie je súčasťou tejto inštalácie. Preinštalujte MailCraft alebo vyberte iný prehliadač.
+	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft nenašiel agent-browser. Nainštalujte ho alebo vyberte iný prehliadač.
+	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	To, čo odpovedá na adrese {address}, nie je adresa na ladenie prehliadača. Skontrolujte adresu alebo vyberte iný prehliadač.
+	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Na adrese {address} nič neodpovedá. Spustite prehliadač so vzdialeným ladením na tomto porte alebo vyberte iný prehliadač.

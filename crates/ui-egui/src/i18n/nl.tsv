@@ -3252,3 +3252,9 @@ count	occurrences	keer
 	Mail in the digest	E-mail in het overzicht
 	Whose mail the digest goes over, made by itself or from Home	Van wie de e-mail is die het overzicht behandelt, vanzelf gemaakt of vanuit Start
 	Digest of one account	Overzicht van één account
+	Checking {name}…	{name} wordt gecontroleerd…
+	{name} is ready	{name} is klaar
+	CEF isn't part of this installation. Reinstall MailCraft, or choose another browser.	CEF hoort niet bij deze installatie. Installeer MailCraft opnieuw of kies een andere browser.
+	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft kan agent-browser niet vinden. Installeer het of kies een andere browser.
+	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Wat op {address} antwoordt, is geen adres voor browserfoutopsporing. Controleer het adres of kies een andere browser.
+	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Niets antwoordt op {address}. Start de browser met foutopsporing op afstand op die poort of kies een andere browser.

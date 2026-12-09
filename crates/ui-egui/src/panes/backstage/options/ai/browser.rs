@@ -1,8 +1,11 @@
 //! Browser choices used by scripts and chats.
 use super::*;
+use crate::panes::assistant::browser_ready as ready;
 use mailcraft_engine::model::job::BrowserTarget;
 
 pub(super) fn settings(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    // Opening the section checks whether each local browser is ready, said under the picker.
+    ready::check_when_opened(ui, egui::Id::unique("ai-settings-browser-readiness"), acts);
     let label = tl!("Allow scripts to use a local browser");
     setting_by(s, "ai.scriptBrowser", ui, t, false, label, None, |ui| {
         let mut on = s.prefs.ai.active_browser_endpoint().is_some();
@@ -70,6 +73,15 @@ pub(super) fn settings(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Acti
             acts.push(choose(&chosen));
         }
     });
+    // The default, then the alternate, each as ready as the last check found: under the picker
+    // while it's shown (a search can leave it out).
+    let picker_shown = finding(ui).is_none_or(|q| tl!("Default browser").to_lowercase().contains(&q) || location.to_lowercase().contains(&q));
+    if picker_shown {
+        ready::show(s, t, ui, &target);
+        if let Some(alternate) = s.prefs.ai.alternate_browser().filter(|a| a != &target) {
+            ready::show(s, t, ui, &alternate);
+        }
+    }
     let advanced_id = ui.make_persistent_id("advanced-browser-settings");
     let mut advanced = ui.data(|d| d.get_temp::<bool>(advanced_id)).unwrap_or_default();
     setting(ui, t, false, tl!("Advanced browser settings"), None, |ui| {

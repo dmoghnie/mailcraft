@@ -207,6 +207,8 @@ fn browser_ai(work: AiWork) -> Option<AiDone> {
         AiWork::ChromeAction { id, .. } | AiWork::Browser { id, .. } => {
             Some(AiDone::Browser { id, result: mailcraft_engine::model::job::BrowserResult(Err(BROWSER_AI.into())) })
         }
+        // The browser runs no local browser: none to say is ready.
+        AiWork::CheckBrowsers { id, .. } => Some(AiDone::BrowsersChecked { id, states: Vec::new() }),
         AiWork::ChromeDisconnect { .. } | AiWork::CloseBrowser { .. } | AiWork::Cancel { .. } => None,
     }
 }

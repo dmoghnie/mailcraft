@@ -145,6 +145,7 @@ fn chats() -> Vec<CommandSpec> {
             s.assistant_changed(id);
             Ok(json!({"alternate":alternate}))
         }).params(r#"{"chat":string,"alternate"?:bool,"browserRoute"?:string}"#),
+        CommandSpec::new("assistant.checkBrowsers", "Check whether each local browser is ready", WHERE, Session::check_browsers_command).params("{}"),
         CommandSpec::new("assistant.model", "Choose the model a chat asks", WHERE, |s, v| {
             let chat = p::req_str(v, "chat")?.to_string();
             let profile = match p::req_str(v, "profile")? {

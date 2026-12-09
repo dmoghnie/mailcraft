@@ -3252,3 +3252,9 @@ count	occurrences	פעמים
 	Mail in the digest	הדואר בתקציר
 	Whose mail the digest goes over, made by itself or from Home	של מי הדואר שהתקציר עובר עליו, כשהוא נוצר מעצמו או מבית
 	Digest of one account	תקציר של חשבון אחד
+	Checking {name}…	בודק את {name}…
+	{name} is ready	{name} מוכן
+	CEF isn't part of this installation. Reinstall MailCraft, or choose another browser.	CEF אינו חלק מהתקנה זו. התקן מחדש את MailCraft, או בחר דפדפן אחר.
+	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft לא מוצא את agent-browser. התקן אותו, או בחר דפדפן אחר.
+	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	מה שעונה בכתובת {address} אינו כתובת ניפוי השגיאות של דפדפן. בדוק את הכתובת, או בחר דפדפן אחר.
+	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	שום דבר לא עונה בכתובת {address}. הפעל את הדפדפן עם ניפוי שגיאות מרחוק ביציאה זו, או בחר דפדפן אחר.

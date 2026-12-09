@@ -3270,3 +3270,9 @@ count	occurrences	повторений
 	Mail in the digest	Почта в сводке
 	Whose mail the digest goes over, made by itself or from Home	Чью почту охватывает сводка, созданная сама или с вкладки «Главная»
 	Digest of one account	Сводка по одной учётной записи
+	Checking {name}…	Проверка: {name}…
+	{name} is ready	{name} готов
+	CEF isn't part of this installation. Reinstall MailCraft, or choose another browser.	CEF не входит в эту установку. Переустановите MailCraft или выберите другой браузер.
+	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft не находит agent-browser. Установите его или выберите другой браузер.
+	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	По адресу {address} отвечает не адрес для отладки браузера. Проверьте адрес или выберите другой браузер.
+	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	По адресу {address} ничего не отвечает. Запустите браузер с удалённой отладкой на этом порту или выберите другой браузер.

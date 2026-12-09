@@ -30,6 +30,7 @@ mod trail;
 mod turns;
 mod waiting;
 
+pub(crate) use browser::ready as browser_ready;
 pub(crate) use pickers::where_it_is;
 
 #[derive(Default)]

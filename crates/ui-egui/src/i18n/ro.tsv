@@ -3259,3 +3259,9 @@ count	occurrences	apariții
 	Mail in the digest	E-mailurile din rezumatul zilnic
 	Whose mail the digest goes over, made by itself or from Home	Ale cui e-mailuri le parcurge rezumatul zilnic, făcut de la sine sau din Pornire
 	Digest of one account	Rezumat zilnic pentru un cont
+	Checking {name}…	Se verifică {name}…
+	{name} is ready	{name} este pregătit
+	CEF isn't part of this installation. Reinstall MailCraft, or choose another browser.	CEF nu face parte din această instalare. Reinstalează MailCraft sau alege alt browser.
+	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft nu găsește agent-browser. Instalează-l sau alege alt browser.
+	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Ce răspunde la {address} nu este adresa de depanare a unui browser. Verifică adresa sau alege alt browser.
+	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Nimic nu răspunde la {address}. Pornește browserul cu depanarea la distanță pe acel port sau alege alt browser.

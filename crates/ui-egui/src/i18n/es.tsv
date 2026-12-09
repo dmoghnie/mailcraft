@@ -3257,3 +3257,9 @@ count	occurrences	repeticiones
 	Mail in the digest	Correo del resumen
 	Whose mail the digest goes over, made by itself or from Home	De qué cuenta es el correo que repasa el resumen, hecho solo o desde Inicio
 	Digest of one account	Resumen de una cuenta
+	Checking {name}…	Comprobando {name}…
+	{name} is ready	{name} está listo
+	CEF isn't part of this installation. Reinstall MailCraft, or choose another browser.	CEF no forma parte de esta instalación. Reinstale MailCraft o elija otro navegador.
+	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft no encuentra agent-browser. Instálelo o elija otro navegador.
+	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Lo que responde en {address} no es la dirección de depuración de un navegador. Compruebe la dirección o elija otro navegador.
+	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Nada responde en {address}. Inicie el navegador con la depuración remota en ese puerto o elija otro navegador.

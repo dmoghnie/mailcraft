@@ -3257,3 +3257,9 @@ count	occurrences	occurrences
 	Mail in the digest	Courrier de la synthèse
 	Whose mail the digest goes over, made by itself or from Home	Le courrier dont parle la synthèse, faite d'elle-même ou depuis Accueil
 	Digest of one account	Synthèse d'un seul compte
+	Checking {name}…	Vérification en cours ({name})…
+	{name} is ready	{name} est prêt
+	CEF isn't part of this installation. Reinstall MailCraft, or choose another browser.	CEF ne fait pas partie de cette installation. Réinstallez MailCraft ou choisissez un autre navigateur.
+	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft ne trouve pas agent-browser. Installez-le ou choisissez un autre navigateur.
+	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Ce qui répond à l'adresse {address} n'est pas l'adresse de débogage d'un navigateur. Vérifiez l'adresse ou choisissez un autre navigateur.
+	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Rien ne répond à l'adresse {address}. Démarrez le navigateur avec le débogage à distance sur ce port ou choisissez un autre navigateur.

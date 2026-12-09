@@ -9,8 +9,10 @@ use std::collections::VecDeque;
 pub(super) mod continuity;
 pub mod internals;
 mod pages;
+mod readiness;
 mod watching;
 pub(in crate::session::ai::assistant) use pages::BrowserPages;
+pub(in crate::session::ai::assistant) use readiness::BrowserChecks;
 
 /// The latest browser frame and the outcome of the last action in this chat.
 pub struct BrowserPane {

@@ -11,6 +11,7 @@ mod chrome;
 #[cfg(target_os = "macos")]
 pub(super) use chrome::ChromeTabs;
 mod meaning;
+mod readiness;
 mod script_http;
 pub(super) use browser::BrowserWorkers;
 #[cfg(test)]
@@ -100,6 +101,7 @@ impl Pool {
                 done: AiDone::Browser { id, result: mailcraft_model::job::BrowserResult(Err("Chrome tab sharing is unavailable".into())) },
             }),
             AiWork::CloseBrowser { run } => self.browsers.close(run),
+            AiWork::CheckBrowsers { id, targets } => self.check_browsers(id, targets),
             AiWork::ScriptHttp { id, request, hosts } => self.script_http(id, request, hosts),
             AiWork::Cancel { id } => {
                 if let Some(stop) = lock(&self.stops).remove(&id) {

@@ -336,3 +336,21 @@ fn cancelling_a_browser_run_interrupts_only_its_socket() {
     assert!(seen.iter().any(|e| matches!(e, Event::Ai { done: AiDone::Browser { id: 2,result }}
         if result.0.as_ref().is_err_and(|why| why.contains("did not return its debugging endpoint")))));
 }
+
+#[test]
+fn checking_the_browsers_answers_each_local_one_and_starts_none() {
+    use mailcraft_model::job::{BrowserReadiness, BrowserTarget};
+    let mut p = Pool::new(crate::fake::store("ai-browser-check"), Arc::new(MemoryCredentials::default()));
+    let closed = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+    let targets = vec![BrowserTarget::Endpoint(closed), BrowserTarget::ChromeTab, BrowserTarget::Cef];
+    p.submit(Job::Ai { work: AiWork::CheckBrowsers { id: 9, targets } });
+    let seen = events_until(&p, "the browsers checked", |s| s.iter().any(|e| matches!(e, Event::Ai { done: AiDone::BrowsersChecked { id: 9, .. } })));
+    let states = seen.iter().find_map(|e| match e {
+        Event::Ai { done: AiDone::BrowsersChecked { id: 9, states } } => Some(states.clone()),
+        _ => None,
+    });
+    assert_eq!(
+        states,
+        Some(vec![(BrowserTarget::Endpoint(closed), BrowserReadiness::NotAnswering), (BrowserTarget::Cef, BrowserReadiness::NotInstalled)])
+    );
+}

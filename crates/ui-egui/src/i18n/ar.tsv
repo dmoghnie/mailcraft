@@ -3261,3 +3261,9 @@ count	occurrences	مرات
 	Mail in the digest	البريد في الملخص اليومي
 	Whose mail the digest goes over, made by itself or from Home	بريد من يتناوله الملخص اليومي، سواء أُعِدّ تلقائيًا أو من الرئيسية
 	Digest of one account	ملخص يومي لحساب واحد
+	Checking {name}…	جارٍ التحقق من {name}…
+	{name} is ready	{name} جاهز
+	CEF isn't part of this installation. Reinstall MailCraft, or choose another browser.	CEF ليس جزءاً من هذا التثبيت. أعد تثبيت MailCraft، أو اختر متصفحاً آخر.
+	MailCraft can't find agent-browser. Install it, or choose another browser.	لا يعثر MailCraft على agent-browser. ثبّته، أو اختر متصفحاً آخر.
+	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	ما يجيب على {address} ليس نقطة اتصال تنقيح لمتصفح. تحقق من العنوان، أو اختر متصفحاً آخر.
+	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	لا شيء يجيب على {address}. شغّل المتصفح مع التنقيح عن بُعد على هذا المنفذ، أو اختر متصفحاً آخر.

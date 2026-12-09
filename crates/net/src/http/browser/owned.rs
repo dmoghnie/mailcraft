@@ -17,19 +17,24 @@ fn error(message: &str) -> NetError {
     NetError::Protocol(message.into())
 }
 
+/// Where the packaged CEF browser is for MailCraft at `exe`: in the app bundle's Helpers on a
+/// Mac, in `cef` beside the program elsewhere. It may not be there.
+pub(super) fn helper(exe: &Path) -> Result<PathBuf> {
+    let dir = exe.parent().ok_or_else(|| error("cannot locate the packaged CEF browser"))?;
+    #[cfg(target_os = "macos")]
+    let helper = dir.parent().ok_or_else(|| error("invalid MailCraft bundle path"))?.join("Helpers/cefclient.app/Contents/MacOS/cefclient");
+    #[cfg(not(target_os = "macos"))]
+    let helper = dir.join("cef").join(if cfg!(windows) { "cefclient.exe" } else { "cefclient" });
+    Ok(helper)
+}
+
 impl OwnedCef {
     pub(super) fn start(deadline: Instant, stop: &Stop) -> Result<Self> {
         #[cfg(test)]
         if let Some(helper) = std::env::var_os("MAILCRAFT_TEST_CEF_HELPER") {
             return Self::launch(Path::new(&helper), deadline, stop);
         }
-        let exe = std::env::current_exe()?;
-        let dir = exe.parent().ok_or_else(|| error("cannot locate the packaged CEF browser"))?;
-        #[cfg(target_os = "macos")]
-        let helper = dir.parent().ok_or_else(|| error("invalid MailCraft bundle path"))?.join("Helpers/cefclient.app/Contents/MacOS/cefclient");
-        #[cfg(not(target_os = "macos"))]
-        let helper = dir.join("cef").join(if cfg!(windows) { "cefclient.exe" } else { "cefclient" });
-        Self::launch(&helper, deadline, stop)
+        Self::launch(&helper(&std::env::current_exe()?)?, deadline, stop)
     }
 
     fn launch(helper: &Path, deadline: Instant, stop: &Stop) -> Result<Self> {

@@ -3257,3 +3257,9 @@ count	occurrences	kez
 	Mail in the digest	Özetteki postalar
 	Whose mail the digest goes over, made by itself or from Home	Kendiliğinden ya da Giriş'ten yapılan özetin hangi hesabın postasını kapsadığı
 	Digest of one account	Tek hesabın özeti
+	Checking {name}…	{name} denetleniyor…
+	{name} is ready	{name} hazır
+	CEF isn't part of this installation. Reinstall MailCraft, or choose another browser.	CEF bu kurulumun parçası değil. MailCraft'ı yeniden kurun veya başka bir tarayıcı seçin.
+	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft, agent-browser'ı bulamıyor. Kurun veya başka bir tarayıcı seçin.
+	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	{address} adresinde yanıt veren, bir tarayıcının hata ayıklama adresi değil. Adresi denetleyin veya başka bir tarayıcı seçin.
+	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} adresinde hiçbir şey yanıt vermiyor. Tarayıcıyı o bağlantı noktasında uzaktan hata ayıklamayla başlatın veya başka bir tarayıcı seçin.

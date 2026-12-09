@@ -385,6 +385,8 @@ pub struct Assistant {
     script_grants: std::collections::BTreeMap<String, mailcraft_store::plugins::Permissions>,
     plugin_rows: Option<(u64, Result<Vec<Value>, String>)>,
     panes: window::BrowserPages,
+    /// Whether each local browser is ready, as last checked.
+    browser_checks: window::BrowserChecks,
     visible_browser_chat: Option<String>,
     browser_ui_attached: bool,
     /// Every chat kept, newest last; read from this computer when first wanted.

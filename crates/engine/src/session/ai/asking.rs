@@ -367,6 +367,7 @@ impl Session {
                 }
             }
             AiDone::ScriptHttp { id, result } => self.script_http_came(id, result),
+            AiDone::BrowsersChecked { id, states } => self.browsers_checked(id, states),
             done @ AiDone::Meaning { .. } => self.meaning_came(done),
             AiDone::Limits { profile, endpoint, limits, error } => self.limits_came(&profile, &endpoint, limits, error),
             AiDone::KeySaved { name, error } => match error {

@@ -9,6 +9,7 @@ mod agent_tables;
 mod agent_tasks;
 mod agents;
 mod assistant;
+mod browser_readiness;
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod channels;
 mod deals;

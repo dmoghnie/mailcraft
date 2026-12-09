@@ -3253,3 +3253,9 @@ count	occurrences	回
 	Mail in the digest	ダイジェストのメール
 	Whose mail the digest goes over, made by itself or from Home	自動で作成するときやホームから作成するときに、ダイジェストで扱うメールのアカウント
 	Digest of one account	1 つのアカウントのダイジェスト
+	Checking {name}…	{name} を確認しています…
+	{name} is ready	{name} は使用できます
+	CEF isn't part of this installation. Reinstall MailCraft, or choose another browser.	CEF はこのインストールに含まれていません。MailCraft を再インストールするか、別のブラウザーを選んでください。
+	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft が agent-browser を見つけられません。インストールするか、別のブラウザーを選んでください。
+	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	{address} で応答しているのはブラウザーのデバッグ用エンドポイントではありません。アドレスを確認するか、別のブラウザーを選んでください。
+	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} で何も応答しません。そのポートでリモート デバッグを有効にしてブラウザーを起動するか、別のブラウザーを選んでください。

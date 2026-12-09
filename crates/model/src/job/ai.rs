@@ -424,6 +424,20 @@ impl fmt::Display for BrowserTarget {
     }
 }
 
+/// Whether a local browser can be used, as a check found it without starting one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum BrowserReadiness {
+    Ready,
+    /// The program isn't where MailCraft looks for it: agent-browser not installed, or CEF not
+    /// part of this installation.
+    NotInstalled,
+    /// Nothing answers at the debugging endpoint.
+    NotAnswering,
+    /// Something answers at the endpoint, but not as a browser's debugging endpoint.
+    NotABrowser,
+}
+
 /// Work for the network layer's models.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "work", rename_all = "camelCase")]
@@ -459,6 +473,12 @@ pub enum AiWork {
     },
     CloseBrowser {
         run: u64,
+    },
+    /// See whether each of `targets` could be used, starting no browser: a program looked for,
+    /// an endpoint asked for its version. Answered by [`AiDone::BrowsersChecked`].
+    CheckBrowsers {
+        id: u64,
+        targets: Vec<BrowserTarget>,
     },
     ScriptHttp {
         id: u64,
@@ -556,6 +576,11 @@ pub enum AiDone {
     ScriptHttp {
         id: u64,
         result: Result<ScriptHttpResponse, String>,
+    },
+    /// What [`AiWork::CheckBrowsers`] `id` found, a target at a time.
+    BrowsersChecked {
+        id: u64,
+        states: Vec<(BrowserTarget, BrowserReadiness)>,
     },
     /// The answer to [`AiWork::Ask`] `id`, or why there's none.
     Answered {

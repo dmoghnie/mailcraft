@@ -3262,3 +3262,9 @@ count	occurrences	次
 	Mail in the digest	摘要中的邮件
 	Whose mail the digest goes over, made by itself or from Home	摘要涵盖哪个帐户的邮件，无论是自动生成还是从“开始”生成
 	Digest of one account	单个帐户的摘要
+	Checking {name}…	正在检查 {name}…
+	{name} is ready	{name} 已就绪
+	CEF isn't part of this installation. Reinstall MailCraft, or choose another browser.	此安装不包含 CEF。请重新安装 MailCraft，或选择其他浏览器。
+	MailCraft can't find agent-browser. Install it, or choose another browser.	MailCraft 找不到 agent-browser。请安装它，或选择其他浏览器。
+	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	在 {address} 应答的不是浏览器调试端点。请检查地址，或选择其他浏览器。
+	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} 上没有任何应答。请在该端口启用远程调试并启动浏览器，或选择其他浏览器。

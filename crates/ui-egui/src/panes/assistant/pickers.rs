@@ -88,7 +88,18 @@ pub(super) fn browser_chip(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Opt
         if follows_default { format!("{} · {}", tl!("Default browser"), route_label(route)) } else { route_label(route) }
     };
     let title = shown(&selected, !alternate);
+    let t = st.tokens;
     let picker = egui::ComboBox::from_id_salt("assistant-browser-picker").selected_text(&title).show_choices(ui, |ui| {
+        // Opening the list checks whether each local browser is ready, said under its choices.
+        super::browser_ready::check_when_opened(ui, egui::Id::unique("assistant-browser-readiness"), acts);
+        let mut said = Vec::new();
+        for (route, _) in &routes {
+            if let Some(line) = route.parse().ok().and_then(|target| super::browser_ready::said(s, &target))
+                && !said.contains(&line)
+            {
+                said.push(line);
+            }
+        }
         for (route, override_default) in &routes {
             let chosen = route == &selected && *override_default == alternate;
             if ui.selectable_label(chosen, shown(route, !override_default)).clicked() && !chosen {
@@ -100,6 +111,12 @@ pub(super) fn browser_chip(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Opt
                     st.assistant.new_chat_alternate_browser = *override_default;
                     st.assistant.new_browser_route = override_default.then(|| route.clone());
                 }
+            }
+        }
+        if !said.is_empty() {
+            ui.separator();
+            for (text, trouble) in &said {
+                super::browser_ready::line(&t, ui, text, *trouble);
             }
         }
     });
@@ -147,6 +164,10 @@ pub(super) fn notices(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&
                 acts.push(Action::McpServers);
             }
         });
+    }
+    // A local browser the last check found not ready, with what fixes it.
+    if let Some((text, true)) = selected.parse().ok().and_then(|target| super::browser_ready::said(s, &target)) {
+        super::browser_ready::line(&t, ui, &text, true);
     }
     let mut new = Chat::default();
     new.profile.clone_from(&st.assistant.profile);
