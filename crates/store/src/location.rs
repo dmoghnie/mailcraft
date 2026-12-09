@@ -19,6 +19,10 @@ const PENDING: &str = "move-pending.json";
 /// The data files' folder, in Documents (or wherever it's moved to inside a folder in use).
 pub const FILES_FOLDER: &str = "MailCraft Files";
 
+// Backups of everything MailCraft keeps, and restoring them (native only).
+#[cfg(not(target_arch = "wasm32"))]
+pub mod backups;
+
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Pointer {
     path: PathBuf,
