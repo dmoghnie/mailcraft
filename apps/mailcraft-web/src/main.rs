@@ -15,6 +15,8 @@
 
 #[cfg(target_arch = "wasm32")]
 mod backend;
+#[cfg(any(target_arch = "wasm32", test))]
+mod desktop_only;
 #[cfg(target_arch = "wasm32")]
 mod fetch;
 #[cfg(target_arch = "wasm32")]
