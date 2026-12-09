@@ -238,6 +238,14 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   helper with no such socket. PostgreSQL
   lets every role read the catalogue. Sessions are never deleted, so nothing drops a finished
   run's schema by itself.
+- **Impact:** An agent's session can read, in the catalogue, the size and estimated row count
+  of search by meaning's tables in the agents' store, and so about how many messages and
+  accounts are embedded; never a vector, a message's identity, an account or a model.
+- **Workaround:** None needed for the vectors themselves, which no agent's role can read.
+- **Cause:** PostgreSQL lets every role read the catalogue, and the store's quota needs an
+  agent's connection to measure tables by size; hiding the catalogue from it would break
+  PostgreSQL's own tools on that connection. Search by meaning's tables are in a schema no
+  agent's role can use.
 - **Impact:** A kept script's own agent session lasts while MailCraft is open: after a restart
   the script gets a new one, and no longer owns the channels it made or the tasks it offered
   before. A script run on its own (`script.run`, an agent's draft run) reaches no agents' store.
