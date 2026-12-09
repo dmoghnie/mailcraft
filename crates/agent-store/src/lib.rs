@@ -232,6 +232,7 @@ pub mod directory;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 pub mod scratch;
 
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 pub mod scripts;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 pub mod tasks;
@@ -265,8 +266,11 @@ pub mod desktop_queries;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub mod unix_worker;
 
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 const NEWER_SCHEMA: &str = "unsupported agent store schema version";
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 const OTHER_MACHINE: &str = "agent store was created on a different CPU architecture";
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 const OTHER_VERSION: &str = "agent store requires a PostgreSQL 17 data folder";
 
 /// Why a store was not opened, in terms the window can explain.
