@@ -3,8 +3,12 @@
 //! own withdraw and reassign in File › Info go to the store with the board's next page.
 
 use super::*;
-use crate::{AgentAnswer, DirectoryRow, DirectoryView, TaskAction, TaskState};
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+use crate::AgentAnswer;
+use crate::{DirectoryRow, DirectoryView, TaskAction, TaskState};
 
+/// The credential the agents' requests carry (their store runs on Linux and macOS alone).
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 const TOKEN: &str = "00000000-0000-0000-0000-000000000001";
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
