@@ -266,7 +266,9 @@ impl Traces {
         if let Some(context) = &mut r.context {
             context.reported_input = a.input_tokens;
             context.output_cut = a.cut;
-            context.remaining = Some(u64::from(context.window).saturating_sub(u64::from(context.output_reserve)).saturating_sub(read));
+            // A server that reuses what it read before counts only what's new: the estimate then.
+            let taken = read.max(context.estimated_input);
+            context.remaining = Some(u64::from(context.window).saturating_sub(u64::from(context.output_reserve)).saturating_sub(taken));
         }
         r.read = r.read.saturating_add(read);
         r.written = r.written.saturating_add(written);

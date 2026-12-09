@@ -6,7 +6,7 @@
 
 use mailcraft_model::{AiChat, AiRole, AiTool, AiToolCall, AiToolResult, AiTurn, AiWork, Job, MessageKey};
 
-use super::context::{cut, estimate};
+use super::context::{Fitted, cut, estimate};
 use super::looking::said;
 use super::skills;
 use super::tools::{Outcome, tools_for};
@@ -240,14 +240,19 @@ impl Session {
         self.skills_load();
         let asked = self.assistant_profile(&chat).map_err(|e| (e, TraceEnd::Failed)).and_then(|p| {
             let (system, tools) = self.asked_with(&chat, &p);
-            self.fitted(&chat, &p, system, tools).map(|c| (p, c)).map_err(|e| (e, TraceEnd::ContextFull))
+            self.fitted(&chat, &p, system, tools).map(|f| (p, f)).map_err(|e| (e, TraceEnd::ContextFull))
         });
         let accounts = chat.accounts.clone();
         let turns = chat.turns.len();
-        let shortened = asked.as_ref().map_or(0, |(_, request)| shortened_count(&chat, request));
+        let shortened = asked.as_ref().map_or(0, |(_, f)| shortened_count(&chat, &f.request));
+        let mut chat = chat;
+        if let Ok((p, f)) = &asked {
+            // What a compaction left out stays out of the requests after it.
+            chat.compacted = kept_out(&chat.compacted, &p.id, f.left);
+        }
         self.put_chat(Chat { answer_due: asked.is_ok(), ..chat });
         match asked {
-            Ok((p, c)) => {
+            Ok((p, Fitted { request: c, .. })) => {
                 let estimated = estimate(&c);
                 self.ai.assistant.traces.ask(id, &p, estimated, c.max_tokens, turns.saturating_sub(c.turns.len()), shortened);
                 let q = self.ai_ask_profile(&p, accounts, PURPOSE, c, true);
@@ -273,8 +278,14 @@ impl Session {
         }
     }
 
-    /// Replace the first model's estimate when a different fitted request is actually dispatched.
+    /// Replace the first model's estimate when a different fitted request is actually dispatched,
+    /// and keep what its compaction left out for that model's next request.
     pub(crate) fn assistant_fallback_sent(&mut self, q: u64, profile: &AiProfile, request: &AiChat) {
+        if let Some(Ok(f)) = self.assistant_refit(q, profile)
+            && let Some(chat) = self.ai.assistant.asking.get(&q).cloned().and_then(|id| self.ai.assistant.chats.get_mut(&id))
+        {
+            chat.compacted = kept_out(&chat.compacted, &profile.id, f.left);
+        }
         if let Some(id) = self.ai.assistant.asking.get(&q) {
             let estimated = estimate(request);
             self.ai.assistant.estimates.insert(q, estimated);
@@ -286,7 +297,7 @@ impl Session {
 
     /// Question `q`'s chat fitted again for `profile`, a fallback that may take in less than the
     /// model first asked; none when `q` isn't a chat's, an error when `profile` can't hold it.
-    pub(crate) fn assistant_refit(&self, q: u64, profile: &AiProfile) -> Option<Result<AiChat, CmdError>> {
+    pub(crate) fn assistant_refit(&self, q: u64, profile: &AiProfile) -> Option<Result<Fitted, CmdError>> {
         let chat = self.ai.assistant.asking.get(&q).and_then(|id| self.ai.assistant.chats.get(id))?;
         Some(self.scoped_profile(chat, profile.clone()).and_then(|profile| {
             let (system, tools) = self.asked_with(chat, &profile);
@@ -343,7 +354,12 @@ impl Session {
             }
             Ok(a) => {
                 if let (Some(estimated), Some(read)) = (estimated, a.input_tokens) {
-                    chat.counted = Some(Counted { estimated, read });
+                    // A count below the estimate is a server that reused what it read before
+                    // (Ollama): it leaves a higher count, from when it read all, as it was.
+                    let reused = read < estimated && chat.counted.is_some_and(|c| c.read > c.estimated);
+                    if !reused {
+                        chat.counted = Some(Counted { estimated, read });
+                    }
                 }
                 let reached = self.ai.assistant.traces.answered(&id, estimated, &a, bounds, now);
                 let calling = !a.calls.is_empty();
@@ -763,4 +779,15 @@ fn shortened_count(chat: &Chat, request: &AiChat) -> usize {
         .zip(request.turns.iter().rev())
         .map(|(original, sent)| original.turn.results.iter().zip(&sent.results).filter(|(a, b)| a.content != b.content).count())
         .sum()
+}
+
+/// `compacted` with what `left` says profile `profile` leaves out (none: nothing, the chat sent
+/// whole).
+fn kept_out(compacted: &BTreeMap<String, LeftOut>, profile: &str, left: Option<LeftOut>) -> BTreeMap<String, LeftOut> {
+    let mut kept = compacted.clone();
+    match left {
+        Some(l) => kept.insert(profile.to_string(), l),
+        None => kept.remove(profile),
+    };
+    kept
 }

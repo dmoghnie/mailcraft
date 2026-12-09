@@ -119,6 +119,31 @@ fn a_chat_warns_when_the_reported_input_nearly_fills_the_model_window() {
     assert!(!has(&texts(&ctx, &mut a), "Context nearly full"));
 }
 
+/// The line over the box says how many earlier turns a compaction left out of what the model
+/// was sent; a server's count below the estimate (one that reuses what it read before counts
+/// only what's new) gives way to the estimate (fork issue 145).
+#[test]
+fn the_meter_says_what_a_compaction_left_out() {
+    let (mut a, ctx) = ready("assistant-context-compacted");
+    a.run("assistant.pane", json!({"on": true}));
+    let mut omitted = 0;
+    for n in 0..12 {
+        let chat = a.ui.assistant.chat.clone();
+        a.run("assistant.send", json!({"chat": chat, "text": format!("{}{n}", "word ".repeat(3000))}));
+        let chat = a.ui.assistant.chat.clone().unwrap();
+        omitted = a.session.latest_chat_trace(&chat).and_then(|r| r.context.as_ref()).map_or(0, |c| c.turns_omitted);
+        if omitted > 0 {
+            break;
+        }
+        let id = a.session.ai.assistant.asking(&chat).unwrap();
+        let answer = AiAnswer { input_tokens: Some(1), text: "Noted.".into(), ..Default::default() };
+        a.session.apply(MailEvent::Ai { done: AiDone::Answered { id, answer: Some(answer), error: None } });
+        assert!(texts(&ctx, &mut a).iter().any(|t| t.starts_with("Latest input: ≈")), "the estimate, not 1");
+    }
+    assert!(omitted > 0, "compacted");
+    assert!(has(&texts(&ctx, &mut a), &format!("Earlier turns summarized: {omitted}")));
+}
+
 /// The browser tab can be opened and closed from the chat for either configured route.
 #[test]
 fn chat_browser_navigation_controls_work_for_both_routes() {

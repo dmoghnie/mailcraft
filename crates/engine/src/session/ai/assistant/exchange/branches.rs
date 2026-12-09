@@ -36,6 +36,8 @@ fn branch_off(chat: &mut Chat, at: usize) -> Result<(), CmdError> {
         return Err(CmdError::Disabled(format!("there are {VERSIONS_MOST} versions of this already: go on from one of them")));
     }
     let tail = take_tail(chat, at);
+    // A version of its own is compacted afresh when it needs it.
+    chat.compacted.clear();
     match chat.forks.iter_mut().find(|f| f.at == at) {
         Some(f) => {
             if let Some(v) = f.versions.get_mut(f.shown) {
@@ -138,6 +140,7 @@ impl Session {
         put_tail(chat, shown);
         chat.error = None;
         chat.counted = None;
+        chat.compacted.clear();
         self.ai.assistant.steps.remove(id);
         self.assistant_changed(id);
         Ok(())

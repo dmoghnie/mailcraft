@@ -3,7 +3,10 @@
 use mailcraft_model::{AiApi, AiEffort, AiEndpoint, AiWork, Job, Secret};
 use serde_json::{Value, json};
 
-use super::{AiPrices, AiProfile, AiReach, AiTask, MONEY_MOST, settings::CHATS_DAYS_MOST, settings::REPLY_MINUTES_MOST, settings::local_url};
+use super::{
+    AiPrices, AiProfile, AiReach, AiTask, COMPACT_AT_LEAST, COMPACT_AT_MOST, MONEY_MOST, settings::CHATS_DAYS_MOST, settings::REPLY_MINUTES_MOST,
+    settings::local_url,
+};
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 
 const WHERE: &str = "AI settings";
@@ -32,7 +35,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("ai.settings", "Show MailCraft's AI settings", WHERE, |s, _| Ok(settings(s))),
         CommandSpec::new("ai.saveProfile", "Add or change a model MailCraft's AI may ask", WHERE, save_profile).params(
-            r#"{"id"?: string (none: a new profile), "name": string, "api": "openAi"|"anthropic"|"ollama" (Ollama's own, told what the model takes in), "url": string (the API address, up to its version: https://api.openai.com/v1; Ollama's own: http://localhost:11434), "model": string, "maxTokens"?: number, "context"?: number (what the model takes in at once, in tokens; 0: 32768, Ollama's own), "fallback"?: string (a profile asked instead when this one fails; "": none), "scripts"?: boolean (the assistant may run scripts it writes: code mode), "temperature"?: number|null (0 to 2; null: the model's own; not every model takes one), "effort"?: "default"|"off"|"low"|"medium"|"high" (how much it thinks before it answers; default: as the model does), "budget"?: number|null (the most tokens it may use in a calendar month; past it, its fallback is asked; null: no limit), "daily"?: number|null (the most it may use in a day, as the budget), "prices"?: {"read": number, "written": number}|null (what a million tokens read and written cost, as its provider lists them, in millionths of the currency you pay in: 2.50 is 2500000; null: not known, and only tokens are counted), "spendMonth"?: number|null (the most it may cost in a calendar month, in millionths, counted where its prices are known; past it, as past its budget), "spendDay"?: number|null (the most in a day, as spendMonth), "spendReply"?: number|null (the most one reply of the assistant may cost; past it, the reply stops and says so), "replyMinutes"?: number|null (the longest one reply of the assistant goes on by itself, in minutes, up to 1440; null: 30 for a model on this computer or its network, 15 for a cloud provider's), "key"?: string (kept in the keychain; "": forgotten)}"#,
+            r#"{"id"?: string (none: a new profile), "name": string, "api": "openAi"|"anthropic"|"ollama" (Ollama's own, told what the model takes in), "url": string (the API address, up to its version: https://api.openai.com/v1; Ollama's own: http://localhost:11434), "model": string, "maxTokens"?: number, "context"?: number (what the model takes in at once, in tokens; 0: 32768, Ollama's own), "compactAt"?: number|null (the share of a chat's room, what the model takes in less its longest answer and what every question carries, in percent from 50 to 95, at which an assistant chat is compacted: its start left out, down to 30 points below, and kept out until it fills that share again; null: 80), "fallback"?: string (a profile asked instead when this one fails; "": none), "scripts"?: boolean (the assistant may run scripts it writes: code mode), "temperature"?: number|null (0 to 2; null: the model's own; not every model takes one), "effort"?: "default"|"off"|"low"|"medium"|"high" (how much it thinks before it answers; default: as the model does), "budget"?: number|null (the most tokens it may use in a calendar month; past it, its fallback is asked; null: no limit), "daily"?: number|null (the most it may use in a day, as the budget), "prices"?: {"read": number, "written": number}|null (what a million tokens read and written cost, as its provider lists them, in millionths of the currency you pay in: 2.50 is 2500000; null: not known, and only tokens are counted), "spendMonth"?: number|null (the most it may cost in a calendar month, in millionths, counted where its prices are known; past it, as past its budget), "spendDay"?: number|null (the most in a day, as spendMonth), "spendReply"?: number|null (the most one reply of the assistant may cost; past it, the reply stops and says so), "replyMinutes"?: number|null (the longest one reply of the assistant goes on by itself, in minutes, up to 1440; null: 30 for a model on this computer or its network, 15 for a cloud provider's), "key"?: string (kept in the keychain; "": forgotten)}"#,
         ),
         CommandSpec::new("ai.removeProfile", "Remove a model and forget its key", WHERE, |s, v| {
             let id = p::req_str(v, "id")?.to_string();
@@ -270,6 +273,7 @@ fn save_profile(s: &mut Session, v: &Value) -> CmdResult {
         None => old.as_ref().is_some_and(|o| o.has_key) && !moved,
     };
     let context = if context == u32::MAX { old.as_ref().map_or(0, |o| o.context) } else { context };
+    let compact_at = compact_at(v, old.as_ref())?;
     let scripts = p::bool(v, "scripts").unwrap_or_else(|| old.as_ref().is_some_and(|o| o.scripts));
     let (temperature, effort) = tuning(v, old.as_ref())?;
     let l = limits(v, old.as_ref())?;
@@ -280,6 +284,7 @@ fn save_profile(s: &mut Session, v: &Value) -> CmdResult {
         has_key,
         max_tokens,
         context,
+        compact_at,
         fallback,
         temperature,
         effort,
@@ -357,6 +362,21 @@ fn limits(v: &Value, old: Option<&AiProfile>) -> Result<Limits, CmdError> {
         )?
         .and_then(|m| u32::try_from(m).ok()),
     })
+}
+
+/// The share of a chat's room `v` sets a profile's chats to be compacted at, in percent; null:
+/// [`COMPACT_AT_FIRST`](super::COMPACT_AT_FIRST); not given, `old`'s.
+fn compact_at(v: &Value, old: Option<&AiProfile>) -> Result<Option<u8>, CmdError> {
+    match v.get("compactAt") {
+        None => Ok(old.and_then(|o| o.compact_at)),
+        Some(Value::Null) => Ok(None),
+        Some(n) => n
+            .as_u64()
+            .and_then(|n| u8::try_from(n).ok())
+            .filter(|n| (COMPACT_AT_LEAST..=COMPACT_AT_MOST).contains(n))
+            .map(Some)
+            .ok_or_else(|| CmdError::Params(format!("`compactAt` is a percentage from {COMPACT_AT_LEAST} to {COMPACT_AT_MOST}, or null"))),
+    }
 }
 
 /// The limit `v` sets at `key`: `what`, from 1 to `most`, or null for none; not given, `old`.

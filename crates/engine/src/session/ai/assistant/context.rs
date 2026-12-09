@@ -2,19 +2,25 @@
 //!
 //! The person points at messages, a part of one they selected, or a folder: each is written into
 //! the turn as it's sent, once (sent again unchanged later, a server's cache of what it read
-//! keeps working). A chat longer than its model's context loses, first, what tools read early
-//! on (what they found still named), then its oldest turns, what those held said in a ledger
-//! (`ledger.rs`). How many tokens it is is estimated, and corrected by what the model's server
-//! counted of the chat's last question when the estimate was low.
+//! keeps working). A chat that fills a set share of the room its model's context leaves it is
+//! compacted (`context/compaction.rs`): it loses, first, what tools read early on (what they
+//! found still named), then its oldest turns, what those held said in a ledger (`ledger.rs`),
+//! and keeps them out until it fills that share again. How many tokens it is is estimated, and
+//! corrected by what the model's server counted of the chat's last question when the estimate
+//! was low.
 
 use std::fmt;
 
-use mailcraft_model::{AiChat, AiRole, AiTool, AiToolResult, AiTurn, MessageKey};
+use mailcraft_model::{AiChat, AiTool, AiToolResult, AiTurn, MessageKey};
 
-use super::ledger::{found_names, ledger};
+use super::ledger::found_names;
 use super::links::message_name;
 use super::*;
 use crate::{CmdError, Session};
+
+mod compaction;
+use compaction::Shares;
+pub use compaction::{COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, LeftOut};
 
 /// The most items pointed at in a turn.
 pub const ITEMS_MOST: usize = 20;
@@ -32,8 +38,6 @@ const LEFT_OUT: &str = "[Left out for room: call the tool again if it's needed.]
 /// What a server adds around each message, call and result (its role, a tool's name and id),
 /// in tokens.
 const PART_TOKENS: usize = 8;
-/// The room kept for the ledger of a chat's start left out, in tokens.
-const LEDGER_ROOM: usize = 1000;
 /// The most the estimate is raised by the server's count, in thousandths: three times.
 const SCALE_MOST: usize = 3000;
 /// The least a tool's result is cut to for room, in tokens: shorter, it would say too little.
@@ -129,72 +133,55 @@ impl Session {
     }
 
     /// Chat `chat` as `profile` is asked it: its turns as sent, fitted into the profile's
-    /// context (what tools gave early on left out first, then the oldest turns).
-    pub(super) fn fitted(&self, chat: &Chat, profile: &AiProfile, system: String, tools: Vec<mailcraft_model::AiTool>) -> Result<AiChat, CmdError> {
+    /// context. What its last compaction left out stays out while the chat stays under the
+    /// share it's compacted at ([`AiProfile::compacts_at`]), so the start sent stays the same;
+    /// past that share it's compacted again (`compaction.rs`), and one that fits again is sent
+    /// whole. What tools gave since is cut only when even that doesn't fit.
+    pub(super) fn fitted(&self, chat: &Chat, profile: &AiProfile, system: String, tools: Vec<mailcraft_model::AiTool>) -> Result<Fitted, CmdError> {
         let context = usize::try_from(profile.takes_in()).unwrap_or(usize::MAX);
         let answer = usize::try_from(profile.max_tokens.max(1)).unwrap_or(usize::MAX);
         let scale = scale(chat);
         let est = |n: usize| n.saturating_mul(scale) / 1000;
         let fixed = est(tools_tokens(&tools).saturating_add(tokens(system.len())));
         let room = context.saturating_sub(answer).saturating_sub(ROOM_KEPT).saturating_sub(fixed);
+        let shares = Shares::of(room, profile.compacts_at());
         let when = |at| mailcraft_model::dates::full_time(at, &self.clock);
-        let mut turns: Vec<AiTurn> = chat.turns.iter().map(|t| t.sent(&when)).collect();
-        let size = |turns: &[AiTurn]| est(turns.iter().map(turn_tokens).fold(0, usize::saturating_add));
-        // What tools read, oldest first, but the last turn's: what they found still named, and
-        // what a change came to kept.
-        let last = turns.len().saturating_sub(1);
-        let mut i = 0;
-        while size(&turns) > room && i < last {
-            if let Some(t) = turns.get_mut(i) {
-                for r in &mut t.results {
-                    if let Some(note) = left_out(chat, r).filter(|n| r.content.len() > n.len()) {
-                        r.content = note;
-                    }
-                }
-            }
-            i += 1;
-        }
-        // The oldest turns go, never the person's latest words nor what came after them (the
-        // calls and their results belong together), with room kept for what they held.
-        let latest = turns.iter().rposition(|t| t.role == AiRole::User && !t.text.is_empty()).unwrap_or(0);
-        let mut dropped = 0;
-        if size(&turns) > room {
-            let fits = room.saturating_sub(est(LEDGER_ROOM));
-            while size(&turns) > fits && dropped < latest {
-                turns.remove(0);
-                dropped += 1;
-            }
-        }
-        if dropped > 0 {
-            // A chat begins with the person: what came before them may answer a call now gone.
-            while turns.first().is_some_and(|t| t.role == AiRole::Assistant || t.text.is_empty()) && dropped < latest {
-                turns.remove(0);
-                dropped += 1;
-            }
-            if let Some(t) = turns.first_mut() {
-                t.results.clear();
-            }
+        let sent: Vec<AiTurn> = chat.turns.iter().map(|t| t.sent(&when)).collect();
+        let size = |turns: &[AiTurn], ledger: &str| {
+            let told = if ledger.is_empty() { 0 } else { tokens(ledger.len().saturating_add(2)) };
+            est(turns.iter().map(turn_tokens).fold(told, usize::saturating_add))
+        };
+        // Whole, when it fits below what a compaction brings it to (more room, an edit).
+        let kept =
+            chat.compacted.get(&profile.id).filter(|_| size(&sent, "") > shares.to).map_or_else(LeftOut::default, |l| compaction::clamped(&sent, *l));
+        let (mut turns, mut told) = compaction::apply(chat, &sent, kept);
+        let mut left = kept;
+        if size(&turns, &told) > shares.at {
+            left = compaction::compact(chat, &sent, shares.to, &est);
+            (turns, told) = compaction::apply(chat, &sent, left);
         }
         // What the tools gave since (several messages read at once) is cut, each to a share of
         // the room the rest leaves, rather than the chat stopping.
-        if size(&turns) > room {
-            turns = shortened(turns, room.saturating_mul(1000) / scale);
+        if size(&turns, &told) > room {
+            let rest = room.saturating_sub(size(&[], &told));
+            turns = shortened(turns, rest.saturating_mul(1000) / scale);
         }
-        if size(&turns) > room {
+        if size(&turns, &told) > room {
             return Err(CmdError::Failed(format!(
                 "this is more than {} takes in at once ({context} tokens): point at less, or set its context higher in AI settings",
                 profile.name
             )));
         }
-        let system = if dropped > 0 {
-            // What's left of the room, in bytes as the estimate counts them.
-            let spare = room.saturating_sub(size(&turns)).saturating_mul(3000) / scale;
-            format!("{system}\n\n{}", ledger(chat, dropped, spare.min(LEDGER_ROOM.saturating_mul(3))))
-        } else {
-            system
-        };
-        Ok(AiChat { system, turns, max_tokens: profile.max_tokens.max(1), tools, ..AiChat::default() })
+        let system = if told.is_empty() { system } else { format!("{system}\n\n{told}") };
+        let request = AiChat { system, turns, max_tokens: profile.max_tokens.max(1), tools, ..AiChat::default() };
+        Ok(Fitted { request, left: (left != LeftOut::default()).then_some(left) })
     }
+}
+
+/// A chat fitted for its model: the request, and what its compaction left out, to keep with it.
+pub(crate) struct Fitted {
+    pub(crate) request: AiChat,
+    pub(crate) left: Option<LeftOut>,
 }
 
 /// `turns` with what the tools gave cut, each to an even share of the room the rest leaves

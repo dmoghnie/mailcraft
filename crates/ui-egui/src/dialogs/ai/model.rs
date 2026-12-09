@@ -42,6 +42,8 @@ pub struct AiModelForm {
     pub max_tokens: String,
     /// What the model takes in at once, in tokens, as typed (empty: as at first).
     pub context: String,
+    /// The share of that a chat is compacted at, in percent, as typed (empty: as at first).
+    pub compact_at: String,
     /// Its temperature, as typed (empty: the model's own).
     pub temperature: String,
     /// How much it thinks; none: as the model does.
@@ -78,6 +80,7 @@ impl AiModelForm {
             has_key: p.has_key,
             max_tokens: p.max_tokens.to_string(),
             context: if p.context > 0 { p.context.to_string() } else { String::new() },
+            compact_at: p.compact_at.map(|n| n.to_string()).unwrap_or_default(),
             temperature: p.temperature.map(|t| (f64::from(t) / 100.0).to_string()).unwrap_or_default(),
             effort: p.effort,
             budget: p.budget.map(|b| b.to_string()).unwrap_or_default(),
@@ -134,6 +137,7 @@ impl AiModelForm {
         p["budget"] = tokens(&self.budget);
         p["daily"] = tokens(&self.daily);
         p["replyMinutes"] = tokens(&self.reply_minutes);
+        p["compactAt"] = tokens(&self.compact_at);
         self.money_params(&mut p);
         let key = self.key.0.trim();
         if !key.is_empty() {
@@ -211,6 +215,7 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut AiModelForm, s: &Session, t: &Tokens, ac
     field(ui, tl!("Takes in at once, in tokens"));
     let at_first = mailcraft_engine::CONTEXT_AT_FIRST.to_string();
     ui.add(crate::widgets::line_edit(&mut f.context).hint_text(at_first).desired_width(120.0));
+    compaction(ui, f, t);
     tuning(ui, f, t);
     spending(ui, f, t);
     fallback(ui, f, s);
@@ -269,6 +274,22 @@ fn tuning(ui: &mut Ui, f: &mut AiModelForm, t: &Tokens) {
     let note = tl!("As its server counts them. Past them, the model it falls back to is asked instead.");
     ui.add(egui::Label::new(RichText::new(note).color(t.faint).small()).wrap());
     reply_time(ui, f, t);
+}
+
+/// The share of a chat's room (what the model takes in, less its answer and what every question
+/// carries) that the chat is compacted at.
+fn compaction(ui: &mut Ui, f: &mut AiModelForm, t: &Tokens) {
+    ui.add_space(6.0);
+    ui.label(RichText::new(tl!("Compact a chat at, in percent of its room")).color(t.text));
+    let usual = mailcraft_engine::COMPACT_AT_FIRST.to_string();
+    ui.add(crate::widgets::line_edit(&mut f.compact_at).hint_text(usual).desired_width(120.0));
+    let note = tf!(
+        "Its room is what the model takes in, less its longest answer and what MailCraft sends with every question. Once a chat fills this share, its start is left out, down to {fall} points below, and what it held is listed for the model. It stays out until the chat fills the share again, so a model on this computer reads only what's new. From {least} to {most}.",
+        fall = mailcraft_engine::COMPACT_FALL,
+        least = mailcraft_engine::COMPACT_AT_LEAST,
+        most = mailcraft_engine::COMPACT_AT_MOST
+    );
+    ui.add(egui::Label::new(RichText::new(note).color(t.faint).small()).wrap());
 }
 
 /// The longest a reply goes on by itself: its hint the usual time for where the model is.

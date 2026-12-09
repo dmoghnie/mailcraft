@@ -3252,3 +3252,5 @@ count	occurrences	次
 	The session couldn't be ended	無法結束工作階段
 	Resume	繼續
 	{host} accepted the connection but sent nothing. It may be down, or refusing this computer: a firewall, or a ban after failed sign-ins or after what looked like a port scan. Ask the server's administrator.	{host} 接受了連線，但沒有傳送任何內容。伺服器可能已停止運作，或拒絕這台電腦：防火牆，或在登入失敗或疑似連接埠掃描之後的封鎖。請詢問伺服器管理員。
+	Compact a chat at, in percent of its room	對話壓縮點（佔可用空間的百分比）
+	Its room is what the model takes in, less its longest answer and what MailCraft sends with every question. Once a chat fills this share, its start is left out, down to {fall} points below, and what it held is listed for the model. It stays out until the chat fills the share again, so a model on this computer reads only what's new. From {least} to {most}.	可用空間是模型能接收的量，減去其最長回答和 MailCraft 每次提問時附帶傳送的內容。對話填滿此比例時，省略其開頭部分，降到低於此值 {fall} 個百分點，並把省略內容列給模型。對話再次填滿此比例之前，這部分一直省略，因此這台電腦上的模型只需讀取新內容。範圍 {least} 到 {most}。

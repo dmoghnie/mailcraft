@@ -3,6 +3,8 @@
 //! shown; and each model's buttons named by the model, to a screen reader.
 
 use super::*;
+
+mod compaction;
 use crate::dialogs::{ScriptForm, ServerForm, SkillForm};
 use mailcraft_engine::model::{AiAnswer, AiApi, AiDone, AiEffort, McpDone, McpOAuth, McpTarget, McpTool, Secret};
 use mailcraft_engine::{AiReach, AiTest};

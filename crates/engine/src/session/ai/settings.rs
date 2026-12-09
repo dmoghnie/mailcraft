@@ -102,6 +102,12 @@ pub struct AiProfile {
     /// the assistant's chats are fitted into it.
     #[serde(skip_serializing_if = "is_zero")]
     pub context: u32,
+    /// The share of the room a chat leaves in its context, in percent, that it's compacted at
+    /// (from [`COMPACT_AT_LEAST`](super::COMPACT_AT_LEAST) to
+    /// [`COMPACT_AT_MOST`](super::COMPACT_AT_MOST)); none:
+    /// [`COMPACT_AT_FIRST`](super::COMPACT_AT_FIRST).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub compact_at: Option<u8>,
     /// The profile asked instead when this one can't be reached or refuses (one on this
     /// computer, say).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -156,6 +162,13 @@ impl AiProfile {
     /// What it takes in at once, in tokens: its own, or [`CONTEXT_AT_FIRST`](super::CONTEXT_AT_FIRST).
     pub fn takes_in(&self) -> u32 {
         if self.context > 0 { self.context } else { super::CONTEXT_AT_FIRST }
+    }
+
+    /// The share of the room a chat leaves in its context, in percent, that the chat is
+    /// compacted at: its own, kept within the bounds a damaged settings file could break, or
+    /// [`COMPACT_AT_FIRST`](super::COMPACT_AT_FIRST).
+    pub fn compacts_at(&self) -> u8 {
+        self.compact_at.map_or(super::COMPACT_AT_FIRST, |n| n.clamp(super::COMPACT_AT_LEAST, super::COMPACT_AT_MOST))
     }
 
     /// The longest one reply of the assistant goes on by itself with it, in seconds: as the

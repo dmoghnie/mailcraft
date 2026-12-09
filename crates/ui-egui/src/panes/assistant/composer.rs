@@ -209,14 +209,20 @@ fn skill_chip(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>) {
     }
 }
 
-/// The tokens the chat's latest question took of its model's window, and whether that's nearly
-/// all of it (said so, first).
+/// The tokens the chat's latest question took of its model's window, whether that's nearly all
+/// of it (said so, first), and how many earlier turns its compaction left out. A server that
+/// reuses what it read before (Ollama) counts only what's new, so a count below the estimate
+/// gives way to the estimate.
 fn tokens(s: &Session, chat: &Chat) -> Option<(String, bool)> {
     let context = s.latest_chat_trace(&chat.id).and_then(|r| r.context.as_ref())?;
-    let used = context.reported_input.unwrap_or(context.estimated_input);
+    let counted = context.reported_input.filter(|n| *n >= context.estimated_input);
+    let used = counted.unwrap_or(context.estimated_input);
     let capacity = u64::from(context.window.saturating_sub(context.output_reserve));
-    let used_text = if context.reported_input.is_some() { used.to_string() } else { format!("≈{used}") };
-    let line = tf!("Latest input: {used} / {capacity} tokens", used = used_text, capacity = capacity);
+    let used_text = if counted.is_some() { used.to_string() } else { format!("≈{used}") };
+    let mut line = tf!("Latest input: {used} / {capacity} tokens", used = used_text, capacity = capacity);
+    if context.turns_omitted > 0 {
+        line = format!("{line} · {}", tf!("Earlier turns summarized: {n}", n = context.turns_omitted));
+    }
     if used.saturating_mul(10) >= capacity.saturating_mul(9) {
         Some((format!("{} · {line}", tl!("Context nearly full")), true))
     } else {

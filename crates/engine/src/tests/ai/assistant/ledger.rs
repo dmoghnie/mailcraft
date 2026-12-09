@@ -4,6 +4,8 @@
 
 use super::*;
 
+mod compaction;
+
 /// The model's answer to question `q`, its server having counted `read` tokens of it.
 fn answer_counted(s: &mut Session, q: u64, text: &str, read: u64) {
     let a = AiAnswer { text: text.into(), input_tokens: Some(read), ..AiAnswer::default() };

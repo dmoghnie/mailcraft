@@ -400,7 +400,7 @@ impl Session {
     /// cut it short, or refuse it).
     fn chat_for(&self, id: u64, w: &Waiting, profile: &AiProfile) -> Option<AiChat> {
         if let Some(fitted) = self.assistant_refit(id, profile) {
-            return fitted.ok();
+            return fitted.ok().map(|f| f.request);
         }
         let context = profile.takes_in();
         let answer = w.chat.max_tokens.min(profile.max_tokens.max(1));

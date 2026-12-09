@@ -206,11 +206,15 @@ and `cargo xtask sizes` enforces them.
   changes or deletes is named as the chat found it. It invites and tells no one: a meeting with
   others is left to the calendar (but for its reminder, the person's own), as is the time of an
   event that repeats. A model asked about a chat must be allowed every account whose mail
-  is in it (`AiPrefs::allows_all`), its fallbacks too. A chat that outgrows its profile's
-  context (a token for every three bytes and a few for each message, raised up to threefold
-  when the server counted more of the last question, `Chat::counted`) loses what tools read
-  early on, what they found still named, then its oldest turns, what those asked, found and
-  decided said in a ledger made from the chat (`ledger.rs`). One reply to what the person says
+  is in it (`AiPrefs::allows_all`), its fallbacks too. A chat that fills the share of its
+  profile's context it's compacted at (`AiProfile::compacts_at`, 80% unless set; a token for
+  every three bytes and a few for each message, raised up to threefold when the server counted
+  more of the last question, `Chat::counted`) loses what tools read early on, what they found
+  still named, then its oldest turns, what those asked, found and decided said in a ledger made
+  from the chat (`ledger.rs`), down to 30 points below that share. What it left out is kept
+  (`Chat::compacted`) until the chat fills the share again, so the start of what its model is
+  sent stays the same and a server that reuses what it read before reads only what's new
+  (`context/compaction.rs`). One reply to what the person says
   takes at most 24 steps, 2,000,000 tokens, and the minutes its model's profile allows since
   they last said or decided something (`AiProfile::reply_seconds`: as set, else 30 for a model
   on this computer or its network, 15 for a cloud provider's); the same search twice in one

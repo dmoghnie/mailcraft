@@ -10,7 +10,7 @@
 //! asked about a chat must be allowed every account whose mail is in it. Chats are kept on this
 //! computer, in the data folder, never in the record of what went where nor the log.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use super::AiProfile;
 use mailcraft_model::SharedSummary;
@@ -40,7 +40,9 @@ mod window;
 pub use automations::{Automation, AutomationReport, AutomationRun, AutomationWhen, Automations, ReportSaid};
 pub use commands::QUOTE_MOST as CONTEXT_QUOTE_MOST;
 pub(crate) use commands::commands as assistant_commands;
-pub use context::{CONTEXT_AT_FIRST, ContextItem, ITEMS_MOST as CONTEXT_ITEMS_MOST};
+pub use context::{
+    COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST, ContextItem, ITEMS_MOST as CONTEXT_ITEMS_MOST, LeftOut,
+};
 pub(super) use context::{MESSAGE_CHARS, cut};
 pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as assistant_message_link};
 #[doc(hidden)]
@@ -117,6 +119,11 @@ pub struct Chat {
     /// the estimate is corrected by it when it was low.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub counted: Option<Counted>,
+    /// What its last compaction for each profile, by id, left out of what that model is sent:
+    /// kept out while it fits (fork issue 145). Each model's apart: a fallback asked at each
+    /// step keeps its own.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub compacted: BTreeMap<String, LeftOut>,
     /// A question of it was on its way to the model when it was kept: read again after
     /// MailCraft closed, it says the answer never came.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
