@@ -551,7 +551,9 @@ impl MailApp {
         }
         // What needs you now, as a bar over the panes (`activity/info_bar.rs`); work under way
         // is the Activity button's. A status bar along the bottom said the list's counts and
-        // "All folders are up to date" all the time, which Windows' own apps don't.
+        // "All folders are up to date" all the time, which Windows' own apps don't. Over it, on
+        // the File page too, where an agents' store set aside is kept, until dismissed.
+        self.afresh_bar(ui, acts);
         self.info_bar(ui);
     }
 

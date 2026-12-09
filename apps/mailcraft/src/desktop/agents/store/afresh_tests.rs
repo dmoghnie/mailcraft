@@ -1,5 +1,6 @@
 //! Fork issue 79: a store whose own files are damaged, with no backup to carry on from, starts
-//! again empty, and the window says where the old folder is kept, at every start until it has.
+//! again empty, and the window says where the old folder is kept, at every start until the
+//! person dismisses it.
 //! Synthetic data only.
 use super::*;
 use mailcraft_engine::{Session, model::dates::Clock};
@@ -30,10 +31,6 @@ fn draw(ctx: &egui::Context, app: &mut MailApp) {
     }
 }
 
-fn said(app: &MailApp) -> Vec<String> {
-    app.session.notices.iter().map(|notice| notice.text.clone()).collect()
-}
-
 #[test]
 fn a_damaged_store_starts_afresh_and_the_window_says_where_the_old_one_is() {
     let root = std::env::temp_dir().join(format!("mailcraft-agent-afresh-{}", std::process::id()));
@@ -52,10 +49,6 @@ fn a_damaged_store_starts_afresh_and_the_window_says_where_the_old_one_is() {
     bytes.iter_mut().skip(16).take(64).for_each(|byte| *byte ^= 0x5a);
     std::fs::write(&control, bytes).unwrap();
     let aside = root.join("agent-store-set-aside-1");
-    let notice = format!(
-        "Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {}.",
-        aside.display()
-    );
 
     // MailCraft stops before the window shows the notice: it isn't lost.
     let store = Events::start(&root, egui::Context::default()).unwrap();
@@ -69,31 +62,41 @@ fn a_damaged_store_starts_afresh_and_the_window_says_where_the_old_one_is() {
     let store = Events::start(&root, egui::Context::default()).unwrap();
     assert_eq!(sessions(&store, &credential)["ok"], true);
     let mut app = app();
-    // The window isn't drawn (it started put away, or is minimized): nothing is on screen, so
-    // nothing counts as shown, however long it waits.
+    // The window isn't drawn (it started put away, or is minimized): nothing is dismissed, so
+    // nothing is told to the store, however long it waits.
     for _ in 0..20 {
         store.follow(&mut app);
         std::thread::sleep(Duration::from_millis(50));
     }
     assert!(root.join(JOURNAL).is_file(), "owed while the window isn't drawn");
-    assert_eq!(said(&app), Vec::<String>::new());
-    // Drawn: said, and once shown, it isn't owed.
+    assert_eq!(app.agent_store_afresh_owed(), [aside.display().to_string()]);
+    // Drawn, with other notices coming: on screen till dismissed, and owed till then.
     let ctx = egui::Context::default();
     draw(&ctx, &mut app);
-    assert_eq!(said(&app), std::slice::from_ref(&notice), "said at the next start");
+    app.session.notice("Sent.", false);
+    draw(&ctx, &mut app);
+    for _ in 0..20 {
+        store.follow(&mut app);
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(root.join(JOURNAL).is_file(), "owed while not dismissed");
+    assert_eq!(app.agent_store_afresh_owed(), [aside.display().to_string()]);
+    // Dismissed: the helper hears it, and it isn't owed.
+    app.dismiss_agent_store_afresh(&aside.display().to_string());
+    assert!(app.agent_store_afresh_owed().is_empty());
     let until = Instant::now() + Duration::from_secs(60);
     while root.join(JOURNAL).exists() && Instant::now() < until {
         store.follow(&mut app);
         std::thread::sleep(Duration::from_millis(50));
     }
-    assert!(!root.join(JOURNAL).exists(), "the helper heard it was shown");
+    assert!(!root.join(JOURNAL).exists(), "the helper heard it was dismissed");
     drop(store);
 
     let store = Events::start(&root, egui::Context::default()).unwrap();
     assert_eq!(sessions(&store, &credential)["ok"], true);
     let mut app = self::app();
     store.follow(&mut app);
-    assert_eq!(said(&app), Vec::<String>::new(), "said once shown, never again");
+    assert!(app.agent_store_afresh_owed().is_empty(), "said till dismissed, never again");
     drop(store);
     assert!(aside.join("PG_VERSION").is_file(), "the damaged folder is kept");
     assert!(cluster.join("PG_VERSION").is_file(), "a new store in its place");

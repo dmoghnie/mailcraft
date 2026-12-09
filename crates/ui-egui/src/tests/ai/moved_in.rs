@@ -96,80 +96,101 @@ fn the_window_names_what_needs_signing_in_again_once_nothing_else_is_open() {
     assert!(a.ui.dialog.is_none(), "said once");
 }
 
-/// A frame drawn at `time` seconds.
-fn frame_at(ctx: &egui::Context, a: &mut MailApp, time: f64) {
-    let input = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SIZE)), time: Some(time), ..Default::default() };
-    let mut out = ctx.run_ui(input, |ui| a.ui(ui));
-    out.textures_delta.clear();
-}
-
 fn afresh_text(aside: &str) -> String {
     format!(
         "Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {aside}."
     )
 }
 
-/// Fork issue 79: where a store set aside for a new one is kept counts as shown only once the
-/// window put its notice on screen: never while it isn't drawn (hidden, minimized), and never
-/// with another notice put over it in the corner.
-#[test]
-fn a_folder_set_aside_counts_as_shown_only_once_its_notice_is_on_screen() {
-    let (mut a, _) = app("moved-in-afresh");
+/// A window drawn, a screen reader's view of it on, for the bar's buttons to be clicked.
+fn drawn_window(name: &str) -> (MailApp, egui::Context) {
+    let (mut a, _) = app(name);
     let ctx = egui::Context::default();
+    ctx.enable_accesskit();
     ctx.global_style_mut(|style| style.animation_time = 0.0);
     // The first frame only takes the fonts.
-    frame_at(&ctx, &mut a, 0.0);
-    frame_at(&ctx, &mut a, 0.1);
-    // Told while the window isn't drawn, with the store's carrying on after it.
+    frame(&ctx, &mut a, vec![]);
+    (a, ctx)
+}
+
+/// Fork issue 79: where a store set aside for a new one is kept is said in a bar over the panes
+/// that stays until dismissed. A notice in the corner was replaced by the next one, maybe before
+/// it was read, and the store had been told it was seen: the folder was never said again.
+#[test]
+fn a_folder_set_aside_stays_on_screen_whatever_notices_come_until_dismissed() {
+    let (mut a, ctx) = drawn_window("moved-in-afresh");
+    // Told while the window isn't drawn, the same folder twice, with the store's carrying on.
     a.agent_store_started_afresh("/data/agent-store-set-aside-1");
     a.agent_store_started_afresh("/data/agent-store-set-aside-2");
     a.agent_store_started_afresh("/data/agent-store-set-aside-1");
     a.agent_store_carried_on(None, false);
-    assert!(a.take_agent_store_afresh_shown().is_empty(), "not drawn: not shown");
-    // A later notice comes while it's still hidden.
-    a.session.notice("Sent.", false);
-    assert!(a.take_agent_store_afresh_shown().is_empty());
-
-    // Drawn: the newest notice is in the corner, and the folders wait for it to go.
-    frame_at(&ctx, &mut a, 1.0);
-    assert_eq!(a.ui.toast.as_ref().map(|toast| toast.0.as_str()), Some("Sent."));
-    assert!(a.take_agent_store_afresh_shown().is_empty(), "put over by another notice");
-    // Gone (the frame it goes in asks for another): the first folder's notice takes the
-    // corner, and only it counts as shown.
-    frame_at(&ctx, &mut a, 5.0);
-    assert!(a.take_agent_store_afresh_shown().is_empty());
-    frame_at(&ctx, &mut a, 5.1);
+    assert!(a.take_agent_store_afresh_dismissed().is_empty(), "nothing dismissed");
     let first = afresh_text("/data/agent-store-set-aside-1");
-    assert_eq!(a.ui.toast.as_ref().map(|toast| toast.0.clone()), Some(first.clone()));
-    assert_eq!(a.take_agent_store_afresh_shown(), vec!["/data/agent-store-set-aside-1".to_owned()]);
-    frame_at(&ctx, &mut a, 6.0);
-    assert!(a.take_agent_store_afresh_shown().is_empty(), "the second waits its turn");
-    // The second, once the first has had its time.
-    frame_at(&ctx, &mut a, 20.0);
-    frame_at(&ctx, &mut a, 20.1);
+    // Another notice comes right after: it takes the corner, and the bar stays.
+    a.session.notice("Sent.", false);
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert_eq!(a.ui.toast.as_ref().map(|toast| toast.0.as_str()), Some("Sent."));
+    let text = drawn_strings(&ctx, &mut a, SIZE);
+    assert!(has(&text, &first), "{text:?}");
+    assert!(!has(&text, &afresh_text("/data/agent-store-set-aside-2")), "one at a time: {text:?}");
+    assert!(a.take_agent_store_afresh_dismissed().is_empty(), "on screen isn't dismissed");
+    // Nor is the folder opened.
+    click_named(&ctx, &mut a, "Open folder");
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.take_agent_store_afresh_dismissed().is_empty());
+    assert!(has(&drawn_strings(&ctx, &mut a, SIZE), &first));
+
+    // Dismissed: the store is told once, and the next folder takes the bar.
+    click_named(&ctx, &mut a, "Dismiss");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.take_agent_store_afresh_dismissed(), vec!["/data/agent-store-set-aside-1".to_owned()]);
+    assert!(a.take_agent_store_afresh_dismissed().is_empty(), "once");
+    let text = drawn_strings(&ctx, &mut a, SIZE);
+    assert!(!has(&text, &first), "{text:?}");
     let second = afresh_text("/data/agent-store-set-aside-2");
-    assert_eq!(a.ui.toast.as_ref().map(|toast| toast.0.clone()), Some(second.clone()));
-    assert_eq!(a.take_agent_store_afresh_shown(), vec!["/data/agent-store-set-aside-2".to_owned()]);
-    let said: Vec<&str> = a.session.notices.iter().map(|n| n.text.as_str()).collect();
-    assert_eq!(said.iter().filter(|text| **text == first).count(), 1, "said once: {said:?}");
-    assert_eq!(said.iter().filter(|text| **text == second).count(), 1, "{said:?}");
+    assert!(has(&text, &second), "{text:?}");
+    // The store says the first again before it has heard (its connection made again): it
+    // isn't put back up.
+    a.agent_store_started_afresh("/data/agent-store-set-aside-1");
+    assert_eq!(a.agent_store_afresh_owed(), ["/data/agent-store-set-aside-2".to_owned()]);
+    click_named(&ctx, &mut a, "Dismiss");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.take_agent_store_afresh_dismissed(), vec!["/data/agent-store-set-aside-2".to_owned()]);
+    assert!(a.agent_store_afresh_owed().is_empty());
+    assert!(!has(&drawn_strings(&ctx, &mut a, SIZE), &second), "gone once dismissed");
 }
 
-/// With the activity list full, its newest notice still takes the corner.
+/// Not dismissed, a folder is owed still: the store says it again at the next start, and the
+/// bar is back.
 #[test]
-fn a_folder_set_aside_is_shown_with_the_activity_list_full() {
-    let (mut a, _) = app("moved-in-afresh-full");
-    let ctx = egui::Context::default();
+fn a_folder_set_aside_not_dismissed_is_back_after_a_restart() {
+    let (mut a, ctx) = drawn_window("moved-in-afresh-restart");
+    a.agent_store_started_afresh("/data/agent-store-set-aside-1");
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert!(has(&drawn_strings(&ctx, &mut a, SIZE), &afresh_text("/data/agent-store-set-aside-1")));
+    assert!(a.take_agent_store_afresh_dismissed().is_empty());
+    drop(a);
+
+    let (mut a, ctx) = drawn_window("moved-in-afresh-restarted");
+    a.agent_store_started_afresh("/data/agent-store-set-aside-1");
+    frame(&ctx, &mut a, vec![]);
+    assert!(has(&drawn_strings(&ctx, &mut a, SIZE), &afresh_text("/data/agent-store-set-aside-1")));
+    assert!(a.take_agent_store_afresh_dismissed().is_empty());
+}
+
+/// With the activity list full, the bar still says it.
+#[test]
+fn a_folder_set_aside_is_said_with_the_activity_list_full() {
+    let (mut a, ctx) = drawn_window("moved-in-afresh-full");
     for n in 0..60 {
         a.session.notice(format!("Notice {n}."), false);
     }
-    // The first frame only takes the fonts; the list's newest has gone by the third.
-    frame_at(&ctx, &mut a, 0.0);
-    frame_at(&ctx, &mut a, 0.1);
-    frame_at(&ctx, &mut a, 10.0);
-    assert!(a.ui.toast.is_none(), "{:?}", a.ui.toast);
+    frame(&ctx, &mut a, vec![]);
     a.agent_store_started_afresh("/data/agent-store-set-aside-1");
-    frame_at(&ctx, &mut a, 11.0);
-    assert_eq!(a.ui.toast.as_ref().map(|toast| toast.0.clone()), Some(afresh_text("/data/agent-store-set-aside-1")));
-    assert_eq!(a.take_agent_store_afresh_shown(), vec!["/data/agent-store-set-aside-1".to_owned()]);
+    frame(&ctx, &mut a, vec![]);
+    assert!(has(&drawn_strings(&ctx, &mut a, SIZE), &afresh_text("/data/agent-store-set-aside-1")));
 }

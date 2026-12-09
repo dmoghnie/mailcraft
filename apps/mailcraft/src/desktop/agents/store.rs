@@ -57,8 +57,8 @@ enum Work {
     Settle(i64, Option<bool>),
     /// The person chose to carry on from the store's backup after it was refused.
     CarryOn,
-    /// The window showed where these folders, set aside for a new store, are kept: the helper
-    /// stops saying so at each start.
+    /// The person dismissed the window's notice of where these folders, set aside for a new
+    /// store, are kept: the helper stops saying so at each start.
     AfreshShown(Vec<String>),
 }
 /// The most folders set aside for a new store told of at one start.
@@ -480,19 +480,19 @@ impl Events {
                 Notice::Channel { channel, message } => app.agent_channel_message(channel, message),
                 Notice::Unavailable(refusal, backup) => app.agent_store_unavailable(refusal, backup),
                 Notice::CarriedOn(made, set_aside) => app.agent_store_carried_on(made, set_aside),
-                // Waits in the window until a frame drawn shows it: this runs hidden too.
+                // Waits in the window until the person dismisses it: this runs hidden too.
                 Notice::StartedAfresh(aside) => app.agent_store_started_afresh(&aside),
                 Notice::BackupBehind => app.agent_store_backup_behind(),
             }
         }
-        // Only what the window put on screen. A full queue takes it at a later frame; a stopped
-        // one never, and the helper says it again at its next start.
-        let shown = app.take_agent_store_afresh_shown();
-        if !shown.is_empty()
+        // Only what the person dismissed. A full queue takes it at a later frame; a stopped one
+        // never, and the helper says it again at its next start.
+        let dismissed = app.take_agent_store_afresh_dismissed();
+        if !dismissed.is_empty()
             && let Some(queue) = &self.requests
-            && let Err(TrySendError::Full(Work::AfreshShown(shown))) = queue.try_send(Work::AfreshShown(shown))
+            && let Err(TrySendError::Full(Work::AfreshShown(dismissed))) = queue.try_send(Work::AfreshShown(dismissed))
         {
-            app.agent_store_afresh_shown_later(shown);
+            app.agent_store_afresh_dismissed_later(dismissed);
         }
     }
 }

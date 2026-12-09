@@ -216,8 +216,6 @@ impl MailApp {
             crate::a11y::announce(ctx, i18n::notice(&n.text), n.error);
         }
         self.ui.seen_notices = self.session.notices.len();
-        // Only with nothing else up, so no other notice is put over it unseen.
-        self.say_agent_store_afresh(ctx, now);
         let Some((text, error, at)) = self.ui.toast.clone() else { return };
         // Undo while what it undoes is still the last change.
         let s = &self.session;
@@ -226,10 +224,6 @@ impl MailApp {
         if now - at > ttl {
             self.ui.toast = None;
             self.ui.toast_undo = None;
-            // A notice still to be said takes the corner at the next frame.
-            if self.ui.moved_in.has_afresh() {
-                ctx.request_repaint();
-            }
             return;
         }
         let mut undone = false;
