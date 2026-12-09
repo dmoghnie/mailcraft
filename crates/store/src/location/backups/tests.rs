@@ -208,3 +208,24 @@ fn a_compactions_half_made_copy_is_left_out() {
     assert!(!to.join(FILES).join("zoe@studio.example.mailcraft.compacting").exists());
     let _ = std::fs::remove_dir_all(&top);
 }
+
+/// A data file in the data files' folder can be named with its extension in another case
+/// (`Archive.MailCraft`, taken where it is or made there by New Outlook Data File): the copy a
+/// compaction makes of it, named after it, is left out of a backup too.
+#[test]
+fn a_compactions_copy_of_a_data_file_named_in_another_case_is_left_out() {
+    let top = scratch("folder-backup-compacting-case");
+    let (root, files) = (top.join("data"), top.join("files"));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::create_dir_all(&files).unwrap();
+    std::fs::write(root.join("accounts.json"), b"[]").unwrap();
+    std::fs::write(files.join("Archive.MailCraft"), b"data file").unwrap();
+    std::fs::write(files.join("Archive.MailCraft.compacting"), b"half made").unwrap();
+    let to = top.join("backup");
+    back_up(&root, &files, &to, &[]).unwrap();
+    let mut paths = listed(&to);
+    paths.sort();
+    assert_eq!(paths, ["files/Archive.MailCraft", "settings/accounts.json"]);
+    assert!(!to.join(FILES).join("Archive.MailCraft.compacting").exists());
+    let _ = std::fs::remove_dir_all(&top);
+}

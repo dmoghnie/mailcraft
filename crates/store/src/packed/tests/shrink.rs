@@ -212,6 +212,25 @@ fn a_copy_a_crash_left_is_removed_as_the_files_open() {
     drop(s);
 }
 
+/// A data file named with its extension in another case (`Archive.MailCraft`, taken where it is
+/// in the data files' folder) has its copy named after it: one a crash left is removed too.
+#[test]
+fn a_copy_of_a_data_file_named_in_another_case_is_removed_as_the_files_open() {
+    assert!(is_copy("Archive.MailCraft.compacting") && is_copy("a.MAILCRAFT.compacting"));
+    assert!(!is_copy("Archive.MailCraft.Compacting") && !is_copy("MailCraft.compacting"));
+    // Where the extension would start is inside a character.
+    assert!(!is_copy("ééééé.compacting"));
+    let t = temp("shrink-crash-copy-case");
+    let s = old_store(&t, &bloated());
+    let copy = t.join("Files").join("Archive.MailCraft.compacting");
+    std::fs::write(&copy, b"half a copy").unwrap();
+    drop(s);
+    let s = Store::open_packed(t.join("app"), t.join("Files")).unwrap();
+    s.open_data_files().unwrap();
+    assert!(!copy.exists(), "removed");
+    drop(s);
+}
+
 /// What recompressing counted in the old file (`META`) is carried into the copy, and a file kept
 /// raw that was moved while it was copied (moved as kept, raw) is compressed in the copy as the
 /// batches' are: the copy says it's all kept as this build keeps it, and is.

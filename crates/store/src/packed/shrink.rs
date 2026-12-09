@@ -125,10 +125,15 @@ pub(super) fn copy_path(path: &Path) -> PathBuf {
     path.with_file_name(name)
 }
 
-/// Whether `name` is a copy a compaction is making, or left when it didn't end (a crash).
+/// Whether `name` is a copy a compaction is making, or left when it didn't end (a crash). The
+/// data file's extension is matched in any case, as data files are taken (`Archive.MailCraft`,
+/// named in the data files' folder as written, and its copy after it); the copy's own is always
+/// written as [`copy_path`] writes it.
 pub(crate) fn is_copy(name: &str) -> bool {
-    let data_file = name.strip_suffix(COPY_EXTENSION).and_then(|n| n.strip_suffix('.'));
-    data_file.and_then(|n| n.strip_suffix(EXTENSION)).and_then(|n| n.strip_suffix('.')).is_some_and(|stem| !stem.is_empty())
+    let Some(data_file) = name.strip_suffix(COPY_EXTENSION).and_then(|n| n.strip_suffix('.')) else { return false };
+    let at = data_file.len().saturating_sub(EXTENSION.len());
+    let extension = data_file.get(at..).is_some_and(|x| x.eq_ignore_ascii_case(EXTENSION));
+    extension && data_file.get(..at).and_then(|n| n.strip_suffix('.')).is_some_and(|stem| !stem.is_empty())
 }
 
 /// A file's bytes as kept (`v`, its value in `FILES`: whole, or the note of one in pieces read
