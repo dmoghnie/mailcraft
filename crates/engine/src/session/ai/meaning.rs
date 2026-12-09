@@ -153,6 +153,9 @@ impl Session {
         let account = account.as_str();
         let now = self.clock.now;
         let Some(pass) = self.ai.meaning.passes.get_mut(account).filter(|p| p.id == Some(id)) else { return };
+        // Vectors taken from the old files, or of mail gone let go, change what a search finds
+        // though nothing was sent to the model.
+        let moved = (total > 0 || finished) && (pass.progress.embedded, pass.progress.total) != (embedded, total);
         if total > 0 || finished {
             pass.progress.embedded = embedded;
             pass.progress.total = total;
@@ -161,6 +164,9 @@ impl Session {
         // Counted once its mail is listed (a pass that failed before says none).
         if total > 0 {
             self.ai.meaning.hits.counted(account, &model, embedded);
+        }
+        if moved {
+            self.ai.meaning.hits.changed(account);
         }
         if sent > 0 {
             match line {

@@ -97,3 +97,32 @@ fn an_answer_that_failed_is_asked_again_by_the_next_search() {
     s.clock.now += 1;
     assert!(matches!(s.meaning_nearest(&v, &folders), NearestFound::Asked(_)), "asked again");
 }
+
+/// A pass that sends nothing to the model still changes the vectors: those taken from the old
+/// files, and those of mail gone let go. What was found is asked again once a minute went by;
+/// a pass that changed nothing leaves it kept.
+#[test]
+fn vectors_taken_from_the_files_or_let_go_ask_the_likest_again() {
+    let mut s = sample_session("meaning-hits-taken");
+    s.run("ai.allow", &json!({"account": "sample", "reach": "local"})).unwrap();
+    embedding(&mut s, "nomic-embed-text");
+    embed_the_sample(&mut s, "nomic-embed-text");
+    s.take_jobs();
+    assert!(!kept(&mut s, "farm"), "asked the first time");
+    assert!(kept(&mut s, "farm"), "kept");
+    tick(&mut s);
+    let (id, ..) = passes(&mut s).remove(0);
+    // Taken from the files: nothing sent.
+    report(&mut s, id, 10, 0, false, None);
+    s.clock.now += 61;
+    assert!(!kept(&mut s, "farm"), "vectors taken from the files: asked again");
+    assert!(kept(&mut s, "farm"));
+    // Said again as it was: nothing changed.
+    report(&mut s, id, 10, 0, false, None);
+    s.clock.now += 61;
+    assert!(kept(&mut s, "farm"), "nothing changed: kept");
+    // Mail gone, its vectors let go.
+    report(&mut s, id, 8, 0, false, None);
+    s.clock.now += 61;
+    assert!(!kept(&mut s, "farm"), "vectors let go: asked again");
+}
