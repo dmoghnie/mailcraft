@@ -600,7 +600,7 @@ pub fn fuzz_data_file(input: &[u8]) -> bool {
     }
     let before = read_all(&db);
     // Read for a copy as a compaction copies it, batch by batch.
-    let _ = super::shrink::read_all_batches(&db);
+    let _ = super::snapshot::read_all_batches(&db);
     let target = InMemory(db.clone());
     let (stop, mut heard) = (AtomicBool::new(false), 0);
     let _ = recompress(&target, &stop, &mut |_| {

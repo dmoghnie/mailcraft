@@ -39,6 +39,7 @@ mod names;
 mod open;
 mod owner;
 mod shrink;
+mod snapshot;
 use commit::*;
 pub use compact::fuzz_data_file;
 use health::*;
@@ -48,8 +49,8 @@ pub(crate) use open::no_waiting;
 use open::*;
 use owner::OWNER;
 pub use owner::fuzz_data_folder;
-use shrink::Journal;
 pub(crate) use shrink::is_copy as is_compaction_copy;
+use snapshot::Journal;
 
 /// A data file's extension.
 pub const EXTENSION: &str = "mailcraft";
