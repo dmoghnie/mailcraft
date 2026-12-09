@@ -98,6 +98,28 @@ pub(super) fn back(cluster: &Path, swap: &Swap) -> io::Result<Outcome> {
     Ok(Outcome::Done)
 }
 
+/// For a swap whose folders aren't the record's (a copy of them, as restoring the data folder
+/// from a backup makes): none is moved as the record's, but the folder set aside under its
+/// number, when there, holds the old store, or its copy, and is owed its notice: its identity.
+/// While the store's place is empty, the backup beside it (the old store's, which doesn't
+/// restore) goes in with it, so a new store opens there rather than that backup being tried at
+/// every start.
+pub(super) fn leave(cluster: &Path, swap: &Swap) -> io::Result<Option<u64>> {
+    let aside = journal::aside(cluster, swap.n)?;
+    match std::fs::symlink_metadata(&aside) {
+        Ok(meta) if meta.is_dir() => {}
+        Ok(_) => return Ok(None),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error),
+    }
+    if journal::identity(cluster)?.is_none()
+        && let Some(backup) = backup_path(cluster)
+    {
+        move_file(&backup, &aside.join(CURRENT))?;
+    }
+    journal::identity(&aside)
+}
+
 /// The new store at `made`, when it's the one the record names (`new`), goes.
 pub(super) fn remove_made(made: &Path, new: Option<u64>) -> io::Result<()> {
     match journal::identity(made)? {
@@ -204,6 +226,32 @@ mod tests {
         assert_eq!(what(&p.cluster)?, "a copy of the old");
         assert_eq!(what(&p.made)?, "a copy of the new", "kept: not the record's own");
         assert!(!p.aside.exists());
+        assert_eq!(leave(&p.cluster, &swap)?, None, "none set aside");
+        Ok(())
+    }
+
+    /// The folder set aside under a swap's number that isn't the record's (a copy) is owed, and
+    /// takes the backup beside an empty place with it; nothing else moves.
+    #[test]
+    fn the_copy_of_a_folder_set_aside_is_owed() -> io::Result<()> {
+        let p = place()?;
+        let copy = folder(&p.aside, "a copy of the old")?;
+        folder(&p.made, "a copy of the new")?;
+        std::fs::write(&p.backup, "the old one's")?;
+        let swap = Swap { step: Step::Swapping, n: 1, old: u64::MAX, new: Some(u64::MAX - 1) };
+        assert_eq!(on(&p.cluster, &swap)?, Outcome::NotOurs);
+        assert_eq!(leave(&p.cluster, &swap)?, Some(copy));
+        assert_eq!(std::fs::read_to_string(p.aside.join(CURRENT))?, "the old one's");
+        assert!(!p.cluster.exists() && !p.backup.exists());
+        assert_eq!(what(&p.made)?, "a copy of the new", "not moved");
+
+        // A store in its place keeps its backup beside it.
+        let q = place()?;
+        folder(&q.aside, "a copy of the old")?;
+        folder(&q.cluster, "a copy of the new")?;
+        std::fs::write(&q.backup, "beside")?;
+        assert!(leave(&q.cluster, &swap)?.is_some());
+        assert_eq!(std::fs::read_to_string(&q.backup)?, "beside");
         Ok(())
     }
 }

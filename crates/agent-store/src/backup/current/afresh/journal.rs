@@ -2,7 +2,10 @@
 //! (whole, and to the disk) before each step's first rename, so the next start finishes or undoes
 //! it from what the record says rather than from what the folders are called; and the folders
 //! set aside that the window hasn't yet said where they are. Only numbers and the folders' own
-//! identities are kept: every path is made from the store's, never read from the file.
+//! identities are kept: every path is made from the store's, never read from the file. A folder
+//! owed its notice is the very one set aside: another that takes its name later (a carry-on's)
+//! never is. When the record was copied with its folders (the data folder restored from a backup,
+//! moved to another computer or disk), those owed are the copies under their names.
 use super::super::{SET_ASIDE, SET_ASIDE_MOST, sibling, write_private};
 use std::io::{self, Read};
 use std::os::unix::fs::MetadataExt;
@@ -44,23 +47,35 @@ pub(super) struct Swap {
     pub(super) new: Option<u64>,
 }
 
+/// A folder set aside whose notice the window hasn't confirmed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub(super) struct Owed {
+    /// Its number: `agent-store-set-aside-N`.
+    pub(super) n: u32,
+    /// Its identity on its disk.
+    pub(super) folder: u64,
+}
+
 /// What the record says.
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(super) struct Journal {
     #[serde(default)]
     pub(super) swap: Option<Swap>,
-    /// The numbers of the folders set aside whose notice the window hasn't confirmed, oldest
-    /// first.
+    /// The folders set aside whose notice the window hasn't confirmed, oldest first.
     #[serde(default)]
-    pub(super) owed: Vec<u32>,
+    pub(super) owed: Vec<Owed>,
+    /// The identity of the folder holding the store when the record was written: another one
+    /// says the record, and the folders it names, are copies.
+    #[serde(default)]
+    pub(super) home: Option<u64>,
 }
 
 impl Journal {
-    /// The swap `n` done: its folder set aside is owed a notice.
-    pub(super) fn done(mut self, n: u32) -> Self {
+    /// The swap `n` done: its folder set aside, `folder`, is owed a notice.
+    pub(super) fn done(mut self, n: u32, folder: u64) -> Self {
         self.swap = None;
-        self.owed.retain(|&owed| owed != n);
-        self.owed.push(n);
+        self.owed.retain(|owed| owed.n != n);
+        self.owed.push(Owed { n, folder });
         let over = self.owed.len().saturating_sub(OWED_MOST);
         self.owed.drain(..over);
         self
@@ -68,7 +83,7 @@ impl Journal {
 
     fn valid(&self) -> bool {
         let number = |n: &u32| (1..=SET_ASIDE_MOST).contains(n);
-        self.swap.is_none_or(|swap| number(&swap.n)) && self.owed.len() <= OWED_MOST && self.owed.iter().all(number)
+        self.swap.is_none_or(|swap| number(&swap.n)) && self.owed.len() <= OWED_MOST && self.owed.iter().all(|owed| number(&owed.n))
     }
 }
 
@@ -76,9 +91,20 @@ fn path(cluster: &Path) -> io::Result<PathBuf> {
     Ok(cluster.parent().ok_or(io::ErrorKind::InvalidInput)?.join(JOURNAL))
 }
 
+/// The identity of the folder holding the store in `cluster`.
+fn home(cluster: &Path) -> io::Result<Option<u64>> {
+    identity(cluster.parent().ok_or(io::ErrorKind::InvalidInput)?)
+}
+
 /// Where the store in `cluster` is set aside under the number `n`.
 pub(super) fn aside(cluster: &Path, n: u32) -> io::Result<PathBuf> {
     sibling(cluster, &format!("{SET_ASIDE}{n}"))
+}
+
+/// The folder set aside that `owed` names, when it's the one there under its name.
+pub(super) fn holds(cluster: &Path, owed: &Owed) -> Option<PathBuf> {
+    let aside = aside(cluster, owed.n).ok()?;
+    (identity(&aside).ok()?? == owed.folder).then_some(aside)
 }
 
 /// Where the new store for the swap `n` is made.
@@ -96,7 +122,9 @@ pub(super) fn identity(folder: &Path) -> io::Result<Option<u64>> {
 }
 
 /// The record beside `cluster`: none when there's no file. One that doesn't read as this build
-/// writes it is an error, and nothing is moved on its word.
+/// writes it is an error, and nothing is moved on its word. One copied with its folders owes the
+/// copies of those it owed, under their names (as they are when it's first read where it is now:
+/// [`Journal::copied`]); its swap still names the originals.
 pub(super) fn read(cluster: &Path) -> io::Result<Journal> {
     let file = match std::fs::File::open(path(cluster)?) {
         Ok(file) => file,
@@ -112,7 +140,19 @@ pub(super) fn read(cluster: &Path) -> io::Result<Journal> {
     if !journal.valid() {
         return Err(io::ErrorKind::InvalidData.into());
     }
-    Ok(journal)
+    if journal.home == home(cluster)? {
+        return Ok(journal);
+    }
+    let copies = |owed: Owed| Some(Owed { folder: identity(&aside(cluster, owed.n).ok()?).ok()??, ..owed });
+    Ok(Journal { owed: journal.owed.into_iter().filter_map(copies).collect(), ..journal })
+}
+
+impl Journal {
+    /// Whether this record, read beside `cluster`, was written elsewhere: then what it owes is
+    /// written again, before any other folder can take those names.
+    pub(super) fn copied(&self, cluster: &Path) -> bool {
+        home(cluster).is_ok_and(|home| home != self.home)
+    }
 }
 
 /// Write the record beside `cluster` whole, and to the disk; with nothing in it, it goes.
@@ -126,7 +166,8 @@ pub(super) fn write(cluster: &Path, journal: &Journal) -> io::Result<()> {
         }
         return sync_parent(&path);
     }
-    write_private(&path, &serde_json::to_vec(journal).map_err(io::Error::other)?)
+    let journal = Journal { home: home(cluster)?, ..journal.clone() };
+    write_private(&path, &serde_json::to_vec(&journal).map_err(io::Error::other)?)
 }
 
 /// That the names in the folder holding `path` changed is on the disk.
@@ -144,12 +185,23 @@ mod tests {
         let parent = tempfile::tempdir()?;
         let cluster = parent.path().join("agent-store");
         assert_eq!(read(&cluster)?, Journal::default(), "none");
-        let journal = Journal { swap: Some(Swap { step: Step::Swapping, n: 3, old: 7, new: Some(9) }), owed: vec![1] };
+        let journal = Journal {
+            swap: Some(Swap { step: Step::Swapping, n: 3, old: 7, new: Some(9) }),
+            owed: vec![Owed { n: 1, folder: 5 }],
+            home: home(&cluster)?,
+        };
         write(&cluster, &journal)?;
         assert_eq!(read(&cluster)?, journal);
         write(&cluster, &Journal::default())?;
         assert!(!parent.path().join(JOURNAL).exists(), "an empty record goes");
-        for bad in [&b"{"[..], b"7", b"{\"owed\":[0]}", b"{\"owed\":[1000]}", b"{\"swap\":{\"step\":\"other\",\"n\":1,\"old\":1}}"] {
+        for bad in [
+            &b"{"[..],
+            b"7",
+            b"{\"owed\":[{\"n\":0,\"folder\":1}]}",
+            b"{\"owed\":[{\"n\":1000,\"folder\":1}]}",
+            b"{\"owed\":[1]}",
+            b"{\"swap\":{\"step\":\"other\",\"n\":1,\"old\":1}}",
+        ] {
             std::fs::write(parent.path().join(JOURNAL), bad)?;
             assert_eq!(read(&cluster).map_err(|e| e.kind()), Err(io::ErrorKind::InvalidData), "{}", String::from_utf8_lossy(bad));
         }
@@ -160,10 +212,47 @@ mod tests {
 
     #[test]
     fn a_notice_is_owed_once_and_the_oldest_give_way() {
-        let journal = Journal { swap: None, owed: vec![2, 1] }.done(2);
-        assert_eq!(journal.owed, [1, 2]);
-        let many = (1..=OWED_MOST as u32 + 1).fold(Journal::default(), Journal::done);
+        let owed = |n| Owed { n, folder: u64::from(n) };
+        let journal = Journal { owed: vec![owed(2), owed(1)], ..Journal::default() }.done(2, 9);
+        assert_eq!(journal.owed, [owed(1), Owed { n: 2, folder: 9 }]);
+        let many = (1..=OWED_MOST as u32 + 1).fold(Journal::default(), |journal, n| journal.done(n, u64::from(n)));
         assert_eq!(many.owed.len(), OWED_MOST);
-        assert_eq!(many.owed.first(), Some(&2));
+        assert_eq!(many.owed.first(), Some(&owed(2)));
+    }
+
+    /// A folder owed its notice is the very one set aside: another under its name isn't. In a
+    /// copy of the data folder, the copies are, under their names, once.
+    #[test]
+    fn what_is_owed_is_the_folder_set_aside_or_its_copy() -> io::Result<()> {
+        let parent = tempfile::tempdir()?;
+        let data = parent.path().join("data");
+        let cluster = data.join("agent-store");
+        let (first, second) = (aside(&cluster, 1)?, aside(&cluster, 2)?);
+        std::fs::create_dir_all(&first)?;
+        std::fs::create_dir(&second)?;
+        let folder = |path: &Path| identity(path)?.ok_or_else(|| io::Error::from(io::ErrorKind::NotFound));
+        let journal = Journal::default().done(1, folder(&first)?).done(2, folder(&second)?);
+        write(&cluster, &journal)?;
+        assert!(!read(&cluster)?.copied(&cluster));
+        assert_eq!(journal.owed.iter().filter_map(|owed| holds(&cluster, owed)).collect::<Vec<_>>(), [first.clone(), second.clone()]);
+        // Another folder under the first one's name.
+        std::fs::rename(&first, parent.path().join("elsewhere"))?;
+        std::fs::create_dir(&first)?;
+        let read_back = read(&cluster)?;
+        assert_eq!(read_back.owed.iter().filter_map(|owed| holds(&cluster, owed)).collect::<Vec<_>>(), [second]);
+
+        // The data folder copied, without the second.
+        let copy = parent.path().join("copy");
+        std::fs::create_dir(&copy)?;
+        std::fs::rename(&data, parent.path().join("original"))?;
+        std::fs::rename(&copy, &data)?;
+        std::fs::create_dir(&first)?;
+        std::fs::copy(parent.path().join("original").join(JOURNAL), data.join(JOURNAL))?;
+        let copied = read(&cluster)?;
+        assert!(copied.copied(&cluster));
+        assert_eq!(copied.owed, [Owed { n: 1, folder: folder(&first)? }], "the copy of the first; the second isn't there");
+        write(&cluster, &copied)?;
+        assert!(!read(&cluster)?.copied(&cluster), "home again once written");
+        Ok(())
     }
 }

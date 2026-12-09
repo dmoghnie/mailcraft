@@ -151,6 +151,11 @@ pub(super) async fn finish_unfinished(cluster: &Path, executable: &Path) -> Opti
             return None;
         }
     };
+    // Copied with its folders: the copies it owes are written down before any other folder (a
+    // carry-on's) can take a name one of them no longer has.
+    if journal.copied(cluster) && journal::write(cluster, &journal).is_err() {
+        eprintln!("agent store: the record of starting it afresh couldn't be written");
+    }
     let swap = journal.swap?;
     let before = Journal { swap: None, ..journal };
     match swap.step {
@@ -179,13 +184,23 @@ pub(super) async fn finish_unfinished(cluster: &Path, executable: &Path) -> Opti
 /// under way, and the folder set aside owed its notice while it's there.
 fn settle(cluster: &Path, before: Journal, swap: &Swap, outcome: Outcome) {
     let after = match outcome {
-        Outcome::Done | Outcome::NotOurs => before,
+        Outcome::Done => before,
+        // Copies of its folders: the one set aside under its number still holds the old store.
+        Outcome::NotOurs => match swap::leave(cluster, swap) {
+            Ok(Some(folder)) => before.done(swap.n, folder),
+            Ok(None) => before,
+            Err(_) => {
+                // The record stays as it is, for the next start to go on from.
+                eprintln!("agent store: a folder set aside for a new store couldn't be noted");
+                return;
+            }
+        },
         Outcome::Displaced => {
             let made = journal::made(cluster, swap.n);
             if made.and_then(|made| swap::remove_made(&made, swap.new)).is_err() {
                 eprintln!("agent store: a new store made beside it couldn't be removed");
             }
-            before.done(swap.n)
+            before.done(swap.n, swap.old)
         }
     };
     if journal::write(cluster, &after).is_err() {
@@ -215,7 +230,7 @@ async fn finish_swap(cluster: &Path, executable: &Path, before: Journal, swap: S
         Ok(db) => {
             // Owed its notice from now until the window says it showed it. Not recorded, it's
             // not opened: the next start, finding the swap still on, opens it then.
-            if let Err(error) = journal::write(cluster, &before.done(swap.n)) {
+            if let Err(error) = journal::write(cluster, &before.done(swap.n, swap.old)) {
                 let _ = db.close().await;
                 return Some(Err(error.into()));
             }
@@ -262,10 +277,10 @@ pub(super) fn under_way(cluster: &Path) -> bool {
 }
 
 /// The folders set aside beside `cluster`, oldest first, whose notice the window hasn't said it
-/// showed, while they're there.
+/// showed, while they're there: the very folders, never another under a name one had.
 pub(crate) fn owed(cluster: &Path) -> Vec<PathBuf> {
     let owed = journal::read(cluster).map(|journal| journal.owed).unwrap_or_default();
-    owed.into_iter().filter_map(|n| journal::aside(cluster, n).ok()).filter(|aside| aside.exists()).collect()
+    owed.iter().filter_map(|owed| journal::holds(cluster, owed)).collect()
 }
 
 /// The window showed the notices of the folders `shown` (as their names were sent to it): they're
@@ -273,7 +288,7 @@ pub(crate) fn owed(cluster: &Path) -> Vec<PathBuf> {
 pub(crate) fn acknowledge(cluster: &Path, shown: &[PathBuf]) -> io::Result<()> {
     let mut journal = journal::read(cluster)?;
     let was_shown = |aside: &Path| shown.iter().any(|folder| folder.to_string_lossy() == aside.to_string_lossy());
-    let still = |n: &u32| journal::aside(cluster, *n).is_ok_and(|aside| aside.exists() && !was_shown(&aside));
+    let still = |owed: &journal::Owed| journal::holds(cluster, owed).is_some_and(|aside| !was_shown(&aside));
     journal.owed.retain(still);
     journal::write(cluster, &journal)
 }

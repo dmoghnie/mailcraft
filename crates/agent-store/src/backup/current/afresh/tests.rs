@@ -156,3 +156,113 @@ fn nothing_else_moves_folders_a_start_afresh_has_under_way() -> Result {
         Ok(())
     })
 }
+
+/// A copy of the folder `from` at `to`, as a backup restored or a move to another disk makes:
+/// every folder in it another on the disk.
+fn copy_folder(from: &Path, to: &Path) -> io::Result<()> {
+    std::fs::create_dir(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let (kind, target) = (entry.file_type()?, to.join(entry.file_name()));
+        if kind.is_dir() {
+            copy_folder(&entry.path(), &target)?;
+        } else if kind.is_symlink() {
+            std::os::unix::fs::symlink(std::fs::read_link(entry.path())?, &target)?;
+        } else {
+            std::fs::copy(entry.path(), &target)?;
+        }
+    }
+    Ok(())
+}
+
+/// A folder owed its notice that the person removed, and whose name a carry-on's folder set
+/// aside later took, is never said to be a damaged store set aside.
+#[test]
+fn a_carry_ons_folder_under_an_owed_name_is_not_announced() -> Result {
+    pollster::block_on(async {
+        let exe = std::env::current_exe()?;
+        let data = tempfile::tempdir()?;
+        let cluster = a_store(data.path()).await?;
+        let (db, opened) = start_afresh(&cluster, &exe).await?;
+        db.close().await?;
+        let aside = data.path().join("agent-store-set-aside-1");
+        assert_eq!(opened, Opened::Afresh { aside: aside.clone() });
+        // Told where it is, the person removes it; the window's word that it showed it never came.
+        std::fs::remove_dir_all(&aside)?;
+        // A carry-on sets the store aside under the first free name: that one.
+        assert_eq!(super::super::set_aside(&cluster)?, aside);
+        assert_eq!(owed(&cluster), Vec::<PathBuf>::new(), "a carry-on's folder, not the damaged store");
+        acknowledge(&cluster, &[])?;
+        assert!(!journal_there(data.path()), "nothing more owed");
+        Ok(())
+    })
+}
+
+/// A start afresh cut short, then the data folder copied (restored from a backup, moved to
+/// another computer or disk) before the next start: the copy's folders are never moved as the
+/// record's, but the folder set aside under its number is still said to be where the old store
+/// is, and a store opens.
+#[test]
+fn a_copy_of_a_start_afresh_cut_short_still_says_where_the_old_store_is() -> Result {
+    pollster::block_on(async {
+        let exe = std::env::current_exe()?;
+        // How many of the swap's renames were done before it stopped: the store set aside, its
+        // backup with it, the new store in its place.
+        for renamed in 0..=3 {
+            let data = tempfile::tempdir()?;
+            let cluster = a_store(data.path()).await?;
+            assert!(start_afresh_until(&cluster, &exe, Some(Stop::Recorded)).await.is_err());
+            let (aside, made) = (data.path().join("agent-store-set-aside-1"), data.path().join("agent-store-afresh-1"));
+            if renamed >= 1 {
+                std::fs::rename(&cluster, &aside)?;
+            }
+            if renamed >= 2 {
+                std::fs::rename(data.path().join(CURRENT), aside.join(CURRENT))?;
+            }
+            if renamed >= 3 {
+                std::fs::rename(&made, &cluster)?;
+            }
+            let copies = tempfile::tempdir()?;
+            let copy = copies.path().join("data");
+            copy_folder(data.path(), &copy)?;
+            drop(data);
+            let cluster = copy.join("agent-store");
+            // Not cut short before the store was set aside: it's set aside now, under the next number.
+            let n = if renamed == 0 { 2 } else { 1 };
+            let aside = copy.join(format!("agent-store-set-aside-{n}"));
+            let (db, opened) = super::super::open(&cluster, &exe).await?;
+            assert_eq!(opened, Opened::Afresh { aside: aside.clone() }, "after {renamed}: the window is told where it is");
+            db.close().await?;
+            assert!(sessions_in(&aside), "after {renamed}: the old store is kept");
+            assert_eq!(std::fs::read(aside.join(CURRENT))?, b"{\"format\":\"damaged\"}", "after {renamed}: its backup with it");
+            let (db, opened) = super::super::open(&cluster, &exe).await?;
+            db.close().await?;
+            assert_eq!(opened, Opened::Afresh { aside: aside.clone() }, "after {renamed}: said again");
+            acknowledge(&cluster, std::slice::from_ref(&aside))?;
+            assert!(!journal_there(&copy), "after {renamed}: nothing more to say");
+        }
+        Ok(())
+    })
+}
+
+/// A data folder copied after a start afresh, before the window said it showed where the old
+/// store is: the copy still says where its copy of the old store is.
+#[test]
+fn a_copied_data_folder_still_owes_its_notice() -> Result {
+    pollster::block_on(async {
+        let exe = std::env::current_exe()?;
+        let data = tempfile::tempdir()?;
+        let cluster = a_store(data.path()).await?;
+        start_afresh(&cluster, &exe).await?.0.close().await?;
+        let copies = tempfile::tempdir()?;
+        let copy = copies.path().join("data");
+        copy_folder(data.path(), &copy)?;
+        drop(data);
+        let (cluster, aside) = (copy.join("agent-store"), copy.join("agent-store-set-aside-1"));
+        let (db, opened) = super::super::open(&cluster, &exe).await?;
+        db.close().await?;
+        assert_eq!(opened, Opened::Afresh { aside: aside.clone() });
+        assert_eq!(owed(&cluster), std::slice::from_ref(&aside));
+        Ok(())
+    })
+}
