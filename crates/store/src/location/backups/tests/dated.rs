@@ -222,7 +222,10 @@ fn a_backup_never_finished_is_removed_but_one_being_made_isnt() {
     assert!(partial(3).join(FILES).join("sub").join("a").is_file(), "being made");
     assert_eq!(names(&partial(4)), ["mine.txt"]);
     assert_eq!(names(&partial(5)), [MANIFEST, SETTINGS], "perhaps about to be renamed");
-    assert!(newest.left.contains(&partial(4)) && newest.left.contains(&partial(5)), "{:?}", newest.left);
+    // Each said once, though both the backup's start and its pruning look for them.
+    let mut left = newest.left.clone();
+    left.sort();
+    assert_eq!(left, [partial(4), partial(5)]);
     drop(held);
 }
 

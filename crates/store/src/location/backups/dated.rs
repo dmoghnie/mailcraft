@@ -95,7 +95,12 @@ pub fn back_up_into(dated: &Dated<'_>, store: Option<&Store>, go_on: &mut dyn Fn
     // Named, it's made: a stop said now changes nothing.
     let _ = go_on(Progress { phase: Phase::Pruning, work });
     let pruned = prune(dated.parent, dated.set, dated.keep.max(1), &path);
-    left.extend(pruned.left);
+    // A folder found left at the start is found again by the pruning: said once.
+    for folder in pruned.left {
+        if !left.contains(&folder) {
+            left.push(folder);
+        }
+    }
     Ok(Made { path, backed, pruned: pruned.pruned, left })
 }
 
