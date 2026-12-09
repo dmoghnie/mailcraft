@@ -167,11 +167,17 @@ impl Session {
     }
 
     /// Search `id`'s answer came, if it was a check's: how many vectors an account has, and it
-    /// goes on to its Junk; or its messages likest its Junk, put first (none where they couldn't
-    /// be searched: newest first).
+    /// goes on to its Junk, while the check runs; or its messages likest its Junk, put first
+    /// (none where they couldn't be searched: newest first).
     pub(in crate::session::ai) fn spam_likeness_nearest(&mut self, id: u64, found: &Result<Hits, String>) {
         let at = self.ai.spam.likeness.accounts.iter().find(|(_, l)| matches!(l, Likest::Counting(i) | Likest::Searching(i) if *i == id));
         let Some((account, counting)) = at.map(|(a, l)| (a.clone(), matches!(l, Likest::Counting(_)))) else { return };
+        // Paused or stopped meanwhile: no Junk goes to a model for a check that isn't going.
+        // Asked about again, if it goes on (how many vectors is known by then).
+        if counting && self.ai.spam.kept.state != SpamCheckState::Running {
+            self.ai.spam.likeness.accounts.remove(&account);
+            return;
+        }
         let next = if counting {
             self.spam_likeness_ask(&account)
         } else {

@@ -371,6 +371,47 @@ fn a_spam_check_sends_no_junk_while_there_are_no_vectors_or_none_known() {
     neither(&mut s);
 }
 
+/// How many vectors the account has, come once the check was paused or stopped: no Junk goes
+/// to the model, nor is anything searched; gone on with, its Junk is embedded then.
+#[test]
+fn a_spam_check_paused_or_stopped_sends_no_junk_when_the_count_comes() {
+    use super::super::meaning::{embed_the_sample, embedding, found_for, nearest_asked};
+    let begun = |name: &str| {
+        let mut s = ready(name);
+        stranger_in(&mut s, "INBOX", 700, "Meeting notes", 1);
+        stranger_in(&mut s, "Junk", 900, "Lottery winnings waiting to claim", 2);
+        embedding(&mut s, "nomic-embed-text");
+        embed_the_sample(&mut s, "nomic-embed-text");
+        s.take_jobs();
+        s.run("ai.spamCheck", &json!({})).unwrap();
+        let count = nearest_asked(&mut s);
+        assert_eq!(count.len(), 1, "{count:?}");
+        let done = found_for(&s, &count[0]);
+        (s, done)
+    };
+    let nothing_sent = |s: &mut Session| {
+        let jobs = s.take_jobs();
+        assert!(
+            !jobs.iter().any(|j| matches!(j, Job::Ai { work: AiWork::Embed { .. } | AiWork::MeaningNearest { .. } | AiWork::Ask { .. } })),
+            "{jobs:?}"
+        );
+        assert!(!s.ai.log.iter().any(|(_, l)| l.purpose == "spam check: likeness to Junk"), "nothing recorded as sent");
+    };
+
+    let (mut s, done) = begun("ai-spam-check-count-after-stop");
+    s.run("ai.spamCheckStop", &json!({})).unwrap();
+    s.apply(Event::Ai { done });
+    nothing_sent(&mut s);
+
+    let (mut s, done) = begun("ai-spam-check-count-after-pause");
+    s.run("ai.spamCheckPause", &json!({"pause": true})).unwrap();
+    s.apply(Event::Ai { done });
+    nothing_sent(&mut s);
+    s.run("ai.spamCheckPause", &json!({"pause": false})).unwrap();
+    assert!(nearest_asked(&mut s).is_empty(), "how many is known now");
+    assert_eq!(embeds(&mut s).len(), 1, "gone on with: its Junk embedded");
+}
+
 /// Messages in the large mailbox, and every how many one is planted spam.
 const LARGE: u32 = 10_000;
 const PLANTED_EVERY: u32 = 500;

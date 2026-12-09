@@ -1,7 +1,8 @@
 //! The likest messages kept: an answer is used again for the same search, the oldest let go
-//! past 64, and those of an account a pass changed asked again once a minute went by. What
-//! comes back is taken only as far as it was asked: an answer to nothing asked, an account
-//! never asked about, or more than asked for, are let go.
+//! past 64, and those of an account a pass changed asked again once a minute went by; one that
+//! says an account couldn't be searched only in the second it came. What comes back is taken
+//! only as far as it was asked: an answer to nothing asked, an account never asked about, or
+//! more than asked for, are let go.
 
 use super::*;
 use crate::session::NearestFound;
@@ -62,4 +63,37 @@ fn an_answer_is_taken_only_as_far_as_it_was_asked() {
     let NearestFound::Ready(found) = s.meaning_nearest(&v, &folders) else { panic!("kept") };
     assert!(found.len() <= 200, "no more than asked for: {}", found.len());
     assert!(found.iter().all(|m| m.key.account == "sample" && m.key.folder == "INBOX"));
+}
+
+/// A failure (the network layer busy, a file not read for a moment) is said to the searches
+/// waiting for it, made again as it comes, and not again: the next search asks again. So is an
+/// answer some accounts couldn't give.
+#[test]
+fn an_answer_that_failed_is_asked_again_by_the_next_search() {
+    let mut s = sample_session("meaning-hits-failed");
+    s.run("ai.allow", &json!({"account": "sample", "reach": "local"})).unwrap();
+    embedding(&mut s, "nomic-embed-text");
+    embed_the_sample(&mut s, "nomic-embed-text");
+    s.take_jobs();
+    let folders = [("sample".to_string(), "INBOX".to_string())];
+    let v = vector_of("farm");
+    let busy = || Some("MailCraft is already searching by meaning 4 times; search again once one ends".to_string());
+
+    let NearestFound::Asked(id) = s.meaning_nearest(&v, &folders) else { panic!("asked") };
+    nearest_asked(&mut s);
+    s.apply(Event::Ai { done: AiDone::MeaningNearest { id, hits: Vec::new(), counts: Vec::new(), error: busy() } });
+    assert!(matches!(s.meaning_nearest(&v, &folders), NearestFound::Failed(_)), "made again as it comes: the failure, not a loop");
+    assert!(nearest_asked(&mut s).is_empty());
+    s.clock.now += 1;
+    assert!(matches!(s.meaning_nearest(&v, &folders), NearestFound::Asked(_)), "the next search asks again");
+    let again = nearest_asked(&mut s);
+    assert_eq!(again.len(), 1, "{again:?}");
+
+    // Some accounts' answer, and some couldn't be searched: what came is used as it comes, then asked again.
+    let NearestFound::Asked(id) = s.meaning_nearest(&v, &folders) else { panic!("waiting") };
+    let AiDone::MeaningNearest { hits, counts, .. } = found_for(&s, &again[0]) else { panic!("an answer") };
+    s.apply(Event::Ai { done: AiDone::MeaningNearest { id, hits, counts, error: busy() } });
+    assert!(matches!(s.meaning_nearest(&v, &folders), NearestFound::Ready(f) if !f.is_empty()));
+    s.clock.now += 1;
+    assert!(matches!(s.meaning_nearest(&v, &folders), NearestFound::Asked(_)), "asked again");
 }

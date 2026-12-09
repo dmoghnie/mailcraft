@@ -1,9 +1,11 @@
 //! The likest messages, as the network layer finds them in each account's vectors
 //! ([`AiWork::MeaningNearest`]): asked once for a question, model, accounts and messages, and
 //! kept a while ([`HITS_KEPT`] answers, the oldest let go past it), as a search waits for its
-//! answer and is made again once it comes, and a chat asks again. How many vectors each account
-//! has, as passes report it and answers say, is kept too: the spam check sends no Junk to a
-//! model while an account has none.
+//! answer and is made again once it comes, and a chat asks again. An answer that says some
+//! account couldn't be searched is used only by the searches made again as it comes: the next
+//! asks again, as what failed (the network layer busy, a file not read) may have passed. How
+//! many vectors each account has, as passes report it and answers say, is kept too: the spam
+//! check sends no Junk to a model while an account has none.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
@@ -22,6 +24,10 @@ const ASKING_MOST: usize = 64;
 /// How long an answer is used again after a pass changed an account it searched (seconds): a
 /// pass reports every few seconds, and a search waiting for its answer is made again with it.
 const HELD_FOR: i64 = 60;
+/// How long an answer that says some account couldn't be searched is used again (seconds): only
+/// in the second it came, by the searches waiting for it, made again then. Kept no longer, so a
+/// failure that has passed isn't said again; kept that long, so they don't ask again in a loop.
+const FAILED_HELD_FOR: i64 = 1;
 /// Past [`AMONG_MOST`] messages, the account's likest are asked for, this many times as many (at
 /// most [`NEAREST_ASKED_MOST`]), and what's outside the search set aside.
 const WIDER: u32 = 4;
@@ -89,6 +95,16 @@ struct Kept {
     at: i64,
     /// A pass changed an account it searched since.
     stale: bool,
+    /// Some account it asked about couldn't be searched.
+    failed: bool,
+}
+
+impl Kept {
+    /// Whether it's used again `now`: one that failed only in the second it came, one a pass
+    /// changed [`HELD_FOR`] more, any other till it's let go.
+    fn usable(&self, now: i64) -> bool {
+        if self.failed { now < self.at.saturating_add(FAILED_HELD_FOR) } else { !self.stale || now < self.at.saturating_add(HELD_FOR) }
+    }
 }
 
 /// A search on its way.
@@ -127,12 +143,13 @@ impl MeaningHits {
     }
 
     fn found(&self, key: &Key, now: i64) -> Option<&Result<Hits, String>> {
-        self.kept.iter().rev().find(|k| k.key == *key && (!k.stale || now < k.at.saturating_add(HELD_FOR))).map(|k| &k.found)
+        self.kept.iter().rev().find(|k| k.key == *key && k.usable(now)).map(|k| &k.found)
     }
 
-    fn keep(&mut self, key: Key, found: Result<Hits, String>, now: i64) {
+    /// `found` kept for `key`: `failed` where some account couldn't be searched.
+    fn keep(&mut self, key: Key, found: Result<Hits, String>, failed: bool, now: i64) {
         self.kept.retain(|k| k.key != key);
-        self.kept.push_back(Kept { key, found, at: now, stale: false });
+        self.kept.push_back(Kept { key, found, at: now, stale: false, failed });
         while self.kept.len() > HITS_KEPT {
             self.kept.pop_front();
         }
@@ -164,7 +181,7 @@ impl Session {
             return Nearest::Asked(*id);
         }
         if q.accounts.is_empty() {
-            hits.keep(key, Ok(Vec::new()), now);
+            hits.keep(key, Ok(Vec::new()), false, now);
             return Nearest::Ready(Vec::new());
         }
         while hits.asking.len() >= ASKING_MOST {
@@ -204,6 +221,7 @@ impl Session {
         for (account, count) in counts.into_iter().filter(|(a, _)| asked.accounts.contains(a)) {
             self.ai.meaning.hits.counted(&account, &asked.key.model, count);
         }
+        let failed = error.is_some();
         let found = match error {
             // Some accounts searched: what they gave is used.
             Some(e) if hits.iter().all(|(_, h)| h.is_empty()) => Err(e),
@@ -214,7 +232,7 @@ impl Session {
             None => Ok(hits),
         };
         let now = self.clock.now;
-        self.ai.meaning.hits.keep(asked.key, found.clone(), now);
+        self.ai.meaning.hits.keep(asked.key, found.clone(), failed, now);
         self.spam_likeness_nearest(id, &found);
         self.assistant_meaning_came(id);
     }
