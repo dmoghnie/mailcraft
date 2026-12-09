@@ -12,7 +12,7 @@ mod background;
 mod browser_notices;
 mod chat;
 mod navigation;
-
+mod streaming;
 mod versions;
 mod waiting;
 
