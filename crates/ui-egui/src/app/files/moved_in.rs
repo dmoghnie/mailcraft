@@ -15,6 +15,24 @@ pub(crate) struct MovedIn {
     carry_on: bool,
     /// The accounts, then the models and MCP servers, whose password or key isn't kept here.
     sign_in: Option<(Vec<String>, Vec<String>)>,
+    /// Folders set aside for a new agents' store whose notice the window hasn't put on screen
+    /// yet, oldest first: each waits for a frame drawn with no other notice up, never told while
+    /// the window is hidden or put over by another notice.
+    afresh: Vec<String>,
+    /// Those whose notice the window put on screen: for the desktop to tell the store, which
+    /// stops saying them at each start only then.
+    afresh_shown: Vec<String>,
+}
+
+/// The most folders set aside for a new agents' store waiting to be told of (the store sends at
+/// most this many at a start, and the same folder only once).
+const AFRESH_MOST: usize = 64;
+
+impl MovedIn {
+    /// Whether a folder set aside for a new agents' store is still to be told of.
+    pub(crate) fn has_afresh(&self) -> bool {
+        !self.afresh.is_empty()
+    }
 }
 
 impl MailApp {
@@ -51,13 +69,54 @@ impl MailApp {
 
     /// The agents' store's own files didn't open, for no reason MailCraft names, and it had no
     /// backup to carry on from: it started again, empty, and the folder they were in is kept at
-    /// `aside`.
+    /// `aside`. Said when the window is drawn with no other notice up
+    /// ([`Self::say_agent_store_afresh`]); a folder already waiting, or shown and not yet told to
+    /// the store, isn't said twice.
     pub fn agent_store_started_afresh(&mut self, aside: &str) {
+        let moved_in = &mut self.ui.moved_in;
+        let known = moved_in.afresh.iter().chain(&moved_in.afresh_shown).any(|owed| owed == aside);
+        if !known && moved_in.afresh.len() < AFRESH_MOST {
+            moved_in.afresh.push(aside.to_owned());
+        }
+    }
+
+    /// The folders set aside for a new agents' store whose notice the window has put on screen
+    /// since last asked: the store stops saying them at each start.
+    pub fn take_agent_store_afresh_shown(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.ui.moved_in.afresh_shown)
+    }
+
+    /// Shown, but the store wasn't told (its queue was full): told at a later frame.
+    pub fn agent_store_afresh_shown_later(&mut self, folders: Vec<String>) {
+        let shown = &mut self.ui.moved_in.afresh_shown;
+        for folder in folders {
+            if !shown.contains(&folder) {
+                shown.push(folder);
+            }
+        }
+    }
+
+    /// The oldest folder set aside for a new agents' store that's still to be told of, put on
+    /// screen now when no other notice is: in the activity list, and as the notice in the corner,
+    /// set here so that it's this one whatever the list holds. Only the window's drawing calls
+    /// this, so a hidden or minimized window never counts one as shown.
+    pub(crate) fn say_agent_store_afresh(&mut self, ctx: &egui::Context, now: f64) {
+        if self.ui.toast.is_some() || self.ui.moved_in.afresh.is_empty() {
+            return;
+        }
+        let aside = self.ui.moved_in.afresh.remove(0);
         let text = tf!(
             "Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.",
             path = aside
         );
-        self.session.notice(text, true);
+        self.session.notice(text.clone(), true);
+        self.ui.seen_notices = self.session.notices.len();
+        self.ui.toast_undo = None;
+        crate::a11y::announce(ctx, i18n::notice(&text), true);
+        self.ui.toast = Some((text, true, now));
+        self.ui.moved_in.afresh_shown.push(aside);
+        // The desktop hears it was shown at its next look.
+        ctx.request_repaint();
     }
 
     /// The agents' store's backup couldn't be brought up to date (it grew past the backup's size

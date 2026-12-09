@@ -21,6 +21,15 @@ fn sessions(store: &Events, credential: &str) -> Value {
     answer.recv_timeout(Duration::from_secs(60)).unwrap_or(Value::Null)
 }
 
+/// The window drawn: a frame for its fonts, then one with what it shows.
+fn draw(ctx: &egui::Context, app: &mut MailApp) {
+    for _ in 0..2 {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280., 800.))), ..Default::default() };
+        // No renderer here: the texture uploads are dropped.
+        ctx.run_ui(input, |ui| app.ui(ui)).textures_delta.clear();
+    }
+}
+
 fn said(app: &MailApp) -> Vec<String> {
     app.session.notices.iter().map(|notice| notice.text.clone()).collect()
 }
@@ -60,9 +69,18 @@ fn a_damaged_store_starts_afresh_and_the_window_says_where_the_old_one_is() {
     let store = Events::start(&root, egui::Context::default()).unwrap();
     assert_eq!(sessions(&store, &credential)["ok"], true);
     let mut app = app();
-    store.follow(&mut app);
+    // The window isn't drawn (it started put away, or is minimized): nothing is on screen, so
+    // nothing counts as shown, however long it waits.
+    for _ in 0..20 {
+        store.follow(&mut app);
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(root.join(JOURNAL).is_file(), "owed while the window isn't drawn");
+    assert_eq!(said(&app), Vec::<String>::new());
+    // Drawn: said, and once shown, it isn't owed.
+    let ctx = egui::Context::default();
+    draw(&ctx, &mut app);
     assert_eq!(said(&app), std::slice::from_ref(&notice), "said at the next start");
-    // Once shown, it isn't owed.
     let until = Instant::now() + Duration::from_secs(60);
     while root.join(JOURNAL).exists() && Instant::now() < until {
         store.follow(&mut app);

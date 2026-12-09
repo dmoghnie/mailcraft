@@ -473,7 +473,6 @@ impl Events {
                 }
             }
         }
-        let mut shown = Vec::new();
         for row in self.notices.iter().flat_map(Receiver::try_iter).take(64) {
             match row {
                 Notice::Event(id) => app.agent_store_event(id),
@@ -481,18 +480,19 @@ impl Events {
                 Notice::Channel { channel, message } => app.agent_channel_message(channel, message),
                 Notice::Unavailable(refusal, backup) => app.agent_store_unavailable(refusal, backup),
                 Notice::CarriedOn(made, set_aside) => app.agent_store_carried_on(made, set_aside),
-                Notice::StartedAfresh(aside) => {
-                    app.agent_store_started_afresh(&aside);
-                    shown.push(aside);
-                }
+                // Waits in the window until a frame drawn shows it: this runs hidden too.
+                Notice::StartedAfresh(aside) => app.agent_store_started_afresh(&aside),
                 Notice::BackupBehind => app.agent_store_backup_behind(),
             }
         }
-        // Not sent (the queue is full): the helper says it again at its next start.
+        // Only what the window put on screen. A full queue takes it at a later frame; a stopped
+        // one never, and the helper says it again at its next start.
+        let shown = app.take_agent_store_afresh_shown();
         if !shown.is_empty()
             && let Some(queue) = &self.requests
+            && let Err(TrySendError::Full(Work::AfreshShown(shown))) = queue.try_send(Work::AfreshShown(shown))
         {
-            let _ = queue.try_send(Work::AfreshShown(shown));
+            app.agent_store_afresh_shown_later(shown);
         }
     }
 }
