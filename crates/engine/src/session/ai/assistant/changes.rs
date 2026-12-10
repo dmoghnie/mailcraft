@@ -4,7 +4,7 @@
 //! and is undone with Undo as the window's own changes are. A message written is opened for the
 //! person to send. Those to the calendar, the contacts, the tasks and the notes are
 //! `pim_changes.rs`'s; a new folder, and the moves into it proposed with it, `new_folder.rs`'s; a
-//! new rule, `new_rule.rs`'s.
+//! new rule, `new_rule.rs`'s; a rule changed or deleted, `rule_changes.rs`'s.
 
 use mailcraft_mime::ReplyMode;
 use mailcraft_model::{Flag, FolderRole, MessageKey, Op, addr};
@@ -18,10 +18,12 @@ use crate::session::MoveTarget;
 
 mod new_folder;
 mod new_rule;
+mod rule_changes;
 
 use new_folder::Checked;
 pub(super) use new_folder::{CREATE_FOLDER, NewFolder, folders_first, made_order};
 pub(super) use new_rule::{ADD_RULE, add_rule_schema};
+pub(super) use rule_changes::{CHANGE_RULE, DELETE_RULE, LIST_RULES, change_rule_schema};
 
 /// The most messages a change names.
 pub(super) const IDS_MOST: usize = 200;
@@ -65,6 +67,13 @@ pub(super) enum Change {
     Folder(NewFolder),
     /// A rule added, for its account.
     Rule(Box<mailcraft_model::organize::Rule>),
+    /// A rule changed: as it was, and as it will be.
+    RuleChanged {
+        was: Box<mailcraft_model::organize::Rule>,
+        now: Box<mailcraft_model::organize::Rule>,
+    },
+    /// A rule deleted.
+    RuleDeleted(Box<mailcraft_model::organize::Rule>),
     /// A script kept, to run again.
     Keep(Box<script::KeptScript>, bool),
     Retire {
@@ -82,7 +91,13 @@ impl Change {
                 keys.iter().map(MessageKey::to_id).collect()
             }
             Change::Write { reply_to, .. } => reply_to.iter().map(MessageKey::to_id).collect(),
-            Change::Pim { .. } | Change::Keep(..) | Change::Retire { .. } | Change::Folder(_) | Change::Rule(_) => Vec::new(),
+            Change::Pim { .. }
+            | Change::Keep(..)
+            | Change::Retire { .. }
+            | Change::Folder(_)
+            | Change::Rule(_)
+            | Change::RuleChanged { .. }
+            | Change::RuleDeleted(_) => Vec::new(),
         }
     }
 
@@ -130,6 +145,8 @@ impl Change {
             Change::Pim { what, .. } => what.clone(),
             Change::Folder(f) => f.what(s),
             Change::Rule(r) => new_rule::card_line(s, r),
+            Change::RuleChanged { was, now } => rule_changes::change_line(s, was, now),
+            Change::RuleDeleted(r) => rule_changes::delete_line(s, r),
             Change::Keep(k, replace) => {
                 format!("{} the script {}: {}", if *replace { "Update" } else { "Keep" }, k.name, k.about.chars().take(80).collect::<String>())
             }
@@ -173,6 +190,8 @@ impl Session {
             }
             CREATE_FOLDER => self.new_folder_of(chat, input, checked),
             ADD_RULE => self.new_rule_of(chat, input, checked),
+            CHANGE_RULE => self.rule_change_of(chat, input, checked),
+            DELETE_RULE => self.rule_deletion_of(chat, input),
             "delete_messages" => {
                 let keys = self.keys_of(chat, input)?;
                 if let Some(k) = keys.iter().find(|k| self.in_role(k, FolderRole::Trash)) {
@@ -316,6 +335,8 @@ impl Session {
             Change::Pim { change, .. } => return self.apply_pim(*change),
             Change::Folder(f) => self.make_folder(f),
             Change::Rule(r) => self.add_rule_made(*r),
+            Change::RuleChanged { was, now } => self.change_rule_made(*was, *now),
+            Change::RuleDeleted(r) => self.delete_rule_made(*r),
             Change::Keep(k, replace) => {
                 self.kept_save(*k, None).map(|k| format!("{}: {}.", if replace { "Updated" } else { "Kept" }, k.name)).map_err(|e| said(&e))
             }

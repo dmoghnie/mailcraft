@@ -24,7 +24,7 @@ fn print_shop(folder: &str) -> Value {
 }
 
 /// A message from the print shop arriving in the sample Inbox, as uid `uid`, with `subject`.
-fn arrives(s: &mut Session, uid: u32, subject: &str) -> MessageKey {
+pub(super) fn arrives(s: &mut Session, uid: u32, subject: &str) -> MessageKey {
     let store = s.store.clone().unwrap();
     let mut m = Summary::clone(&store.load_folder("sample", "INBOX").unwrap().messages[0]);
     m.key.uid = uid;
@@ -62,7 +62,7 @@ fn a_rule_is_added_only_once_approved_and_files_mail_as_it_arrives() {
     let what = v["chat"]["runs"][0]["what"].as_str().unwrap();
     assert_eq!(
         what,
-        "New rule “Print shop” for account sample: if it has a sender that ends with “print.example”: move to Projects, categorize Print"
+        "New rule “Print shop” for account sample: if it has a sender that ends with “print.example”: move to Projects, categorize Print; later rules don't run on mail it matches"
     );
     assert!(s.rules.is_empty() && s.category("Print").is_none(), "nothing added before it's approved");
     let early = arrives(&mut s, 901, "Proof before the rule");

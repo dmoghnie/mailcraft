@@ -230,6 +230,9 @@ pub enum Undo {
     /// issue #279): its account (a meeting can be in two under one uid), it, and the calendar it
     /// was in, to move it back to.
     EventCalendar { account: String, uid: String, calendar: String },
+    /// A rule MailCraft's AI deleted (`now` none: put back at its place `at`) or changed (to
+    /// `now`: put back as it `was`).
+    Rule { at: usize, was: Box<mailcraft_model::organize::Rule>, now: Option<Box<mailcraft_model::organize::Rule>> },
 }
 
 /// A message's follow-up as MailCraft kept it, for Undo: by its follow-up id, its due and done

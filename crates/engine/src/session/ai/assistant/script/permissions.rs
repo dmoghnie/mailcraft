@@ -37,8 +37,19 @@ pub(super) fn allows(grant: Option<&Permissions>, call: &Call) -> Result<(), &'s
         "ask" | "mcp" | "find_tools" | "browser" | "script_review_facts" | "agents" => Err("this tool is outside the plugin's approved permissions"),
         // PIM includes local records without an account. Until those have an account gate,
         // scoped scripts can read mail records only, through the account-aware readers.
-        "list_folders" | "find_messages" | "grep_messages" | "read_message" | "selected_messages" => Ok(()),
-        "move_messages" | "delete_messages" | "mark_messages" | "categorize_messages" | "create_folder" | "add_rule" if p.propose_changes => Ok(()),
+        "list_folders" | "find_messages" | "grep_messages" | "read_message" | "selected_messages" | "list_rules" => Ok(()),
+        "move_messages"
+        | "delete_messages"
+        | "mark_messages"
+        | "categorize_messages"
+        | "create_folder"
+        | "add_rule"
+        | "change_rule"
+        | "delete_rule"
+            if p.propose_changes =>
+        {
+            Ok(())
+        }
         _ => Err("this action is outside the plugin's approved permissions"),
     }
 }

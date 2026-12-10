@@ -179,6 +179,14 @@ impl Session {
     /// Add `rule`, after the rules there are: the categories it names that aren't there yet
     /// made first.
     pub(super) fn rule_added(&mut self, rule: Rule) -> Result<(), CmdError> {
+        self.rule_categories_made(&rule)?;
+        let mut rules = self.rules.clone();
+        rules.push(rule);
+        self.set_rules(rules).map(|_| ())
+    }
+
+    /// The categories `rule` names that aren't there yet, made.
+    pub(super) fn rule_categories_made(&mut self, rule: &Rule) -> Result<(), CmdError> {
         for a in &rule.actions {
             if let RuleAction::Categorize(name) = a
                 && self.category(name).is_none()
@@ -186,9 +194,7 @@ impl Session {
                 self.add_category(name, None, None)?;
             }
         }
-        let mut rules = self.rules.clone();
-        rules.push(rule);
-        self.set_rules(rules).map(|_| ())
+        Ok(())
     }
 }
 

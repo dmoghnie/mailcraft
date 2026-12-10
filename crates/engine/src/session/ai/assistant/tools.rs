@@ -142,6 +142,21 @@ pub(super) fn tools() -> Vec<AiTool> {
             changes::add_rule_schema(),
         ),
         tool(
+            changes::LIST_RULES,
+            "List the person's rules (Home › Rules), in the order they run: each one's id, name, account, whether it's on, and what it does, in words and as add_rule takes it. Only rules for one account whose mail you may read are listed; those for every account are the person's to change.",
+            json!({"type": "object", "properties": {"account": {"type": "string", "description": "Only this account's (its id)"}}}),
+        ),
+        tool(
+            changes::CHANGE_RULE,
+            "Propose changing a rule, by the id list_rules gives: what's given replaces what it has (`where` all of it, `actions` all of them), the rest stays; `on` turns it on or off. The person approves it or not; nothing changes until they do. A rule changed is checked as add_rule checks one: no `asks`, and its folder one there or proposed with create_folder beside it.",
+            changes::change_rule_schema(),
+        ),
+        tool(
+            changes::DELETE_RULE,
+            "Propose deleting a rule, by the id list_rules gives. The person approves it or not; Undo puts it back. To stop a rule for a while, propose change_rule with `on`: false instead.",
+            json!({"type": "object", "properties": {"id": id("rule")}, "required": ["id"]}),
+        ),
+        tool(
             "delete_messages",
             "Propose deleting messages (to Deleted Items). The person approves it or not.",
             json!({"type": "object", "properties": {"ids": ids}, "required": ["ids"]}),
@@ -256,6 +271,7 @@ pub(super) fn reads(tool: &str) -> bool {
             | "find_tasks"
             | "find_notes"
             | "selected_messages"
+            | changes::LIST_RULES
             | pim_changes::FIND_DEALS
     )
 }
@@ -288,6 +304,7 @@ impl Session {
             "find_tasks" => self.tool_find_tasks(chat, profile, &input),
             "find_notes" => self.tool_find_notes(chat, profile, &input),
             "selected_messages" => self.tool_selected(chat, profile),
+            changes::LIST_RULES => self.tool_list_rules(chat, profile, &input),
             pim_changes::FIND_DEALS => self.tool_find_deals(chat, profile, &input),
             name if pim_changes::DEAL_CHANGES.contains(&name) => match self.change_of(chat, name, &input) {
                 Ok(change) => Outcome::Proposed { what: change.what(self), messages: change.ids() },

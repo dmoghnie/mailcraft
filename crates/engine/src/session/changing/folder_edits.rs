@@ -556,6 +556,7 @@ impl Session {
                 self.move_event_to(Some(&account), &uid, &calendar)?;
                 Ok(serde_json::json!({ "undone": "event", "uid": uid, "calendar": calendar }))
             }
+            Undo::Rule { at, was, now } => self.rule_back(at, *was, now.map(|n| *n)),
         }
     }
 

@@ -45,7 +45,7 @@ impl PluginScope {
         &self.id
     }
 
-    pub(in crate::session::ai::assistant) fn allows_proposal(&self, chat: &Chat, call: &AiToolCall) -> bool {
+    pub(in crate::session::ai::assistant) fn allows_proposal(&self, s: &Session, chat: &Chat, call: &AiToolCall) -> bool {
         if self.grant.session_permissions {
             return true;
         }
@@ -59,6 +59,10 @@ impl PluginScope {
             // Its account named, and one the grant lets: never the one there is, unsaid, which
             // the grant may not.
             changes::CREATE_FOLDER | changes::ADD_RULE => call.input["account"].as_str().is_some_and(|a| self.permits_account(a.trim())),
+            // The account of the rule it names, whichever it is.
+            changes::CHANGE_RULE | changes::DELETE_RULE => {
+                call.input["id"].as_str().and_then(|id| s.rule_account(id)).is_some_and(|a| self.permits_account(a))
+            }
             _ => false,
         }
     }
@@ -111,7 +115,7 @@ impl Session {
         // A legacy named proposal carries no proof of which plugin made it. Ask for a new
         // proposal when a bundle owns that name now or its ownership cannot be read.
         match self.script_owner(&root.name) {
-            Ok(owner) if owner == run.script_owner => owner.as_ref().is_none_or(|scope| scope.allows_proposal(chat, call)),
+            Ok(owner) if owner == run.script_owner => owner.as_ref().is_none_or(|scope| scope.allows_proposal(self, chat, call)),
             _ => false,
         }
     }
@@ -150,8 +154,15 @@ impl Session {
             return tools::reads(name) || chat.skill.as_deref().is_none_or(|name| self.skill_on(name).is_some_and(|s| s.tools == SkillTools::All));
         }
         match name {
-            "list_folders" | "find_messages" | "grep_messages" | "read_message" => true,
-            "move_messages" | "delete_messages" | "mark_messages" | "categorize_messages" | changes::CREATE_FOLDER | changes::ADD_RULE => {
+            "list_folders" | "find_messages" | "grep_messages" | "read_message" | changes::LIST_RULES => true,
+            "move_messages"
+            | "delete_messages"
+            | "mark_messages"
+            | "categorize_messages"
+            | changes::CREATE_FOLDER
+            | changes::ADD_RULE
+            | changes::CHANGE_RULE
+            | changes::DELETE_RULE => {
                 scope.grant.propose_changes && chat.skill.as_deref().is_none_or(|s| self.skill_on(s).is_some_and(|s| s.tools == SkillTools::All))
             }
             _ => {
