@@ -170,3 +170,23 @@ fn each_day_can_have_its_own_hours() {
     assert!(r.get("hours").is_none());
     assert_eq!(s.work_spans(friday, friday + 86_400), [(friday + 8 * 3600, friday + 17 * 3600)]);
 }
+
+/// While each day has its own hours, hours given for every day would change none of them: they
+/// are refused, said, rather than taken and left unused.
+#[test]
+fn every_days_hours_are_refused_while_each_day_has_its_own() {
+    let mut s = sample_session("work-time-each-day-start");
+    s.run("calendar.workDayHours", &json!({"eachDay": true})).unwrap();
+    for bad in [json!({"start": "09:00"}), json!({"end": "16:00"})] {
+        let refused = s.run("calendar.workTime", &bad).unwrap_err().to_string();
+        assert!(refused.contains("calendar.workDayHours"), "{bad}: {refused}");
+    }
+    assert!(s.run("calendar.workDayHours", &json!({"start": "09:00"})).is_err(), "a day's: `day` given");
+    assert_eq!((s.work_time().start, s.work_hours_on(0)), (8 * 60, (8 * 60, 17 * 60)), "unchanged by those refused");
+    // The days worked are still the work time's.
+    let r = s.run("calendar.workTime", &json!({"days": [0, 1, 2, 3]})).unwrap();
+    assert_eq!(r["days"], json!([0, 1, 2, 3]));
+    // The same hours each day again: those are set as before.
+    s.run("calendar.workDayHours", &json!({"eachDay": false})).unwrap();
+    assert_eq!(s.run("calendar.workTime", &json!({"start": "09:00"})).unwrap()["start"], "09:00");
+}

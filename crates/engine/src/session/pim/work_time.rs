@@ -134,8 +134,12 @@ impl Session {
 
     /// Change the work time: the days worked (0 Monday … 6 Sunday) and the hours between
     /// (minutes past midnight) the same each day; what isn't given kept. Nothing changes when
-    /// any of it is refused.
+    /// any of it is refused, and hours aren't taken while each day has its own: they'd change
+    /// none of them.
     pub fn set_work_time(&mut self, days: Option<&[u32]>, start: Option<u16>, end: Option<u16>) -> CmdResult {
+        if (start.is_some() || end.is_some()) && self.work_hours_by_day() {
+            return Err(CmdError::Params("each day has its own hours: calendar.workDayHours sets them".into()));
+        }
         let mut w = self.work_time();
         if let Some(days) = days {
             if let Some(bad) = days.iter().find(|d| **d > 6) {
