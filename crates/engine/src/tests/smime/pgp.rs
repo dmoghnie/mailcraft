@@ -663,3 +663,24 @@ fn an_empty_key_file_is_refused() {
     assert!(e.to_string().contains("empty"), "{e}");
     assert!(!s.take_jobs().iter().any(|j| matches!(j, Job::Pgp { .. })), "nothing asked");
 }
+
+/// A wrong passphrase in Unlock… leaves the kept key kept, only locked, and the notice says that
+/// rather than that it couldn't be kept; a key not put in use says that too. An import that
+/// fails still couldn't be kept.
+#[test]
+fn a_failed_unlock_says_the_key_stays_locked() {
+    let mut s = with_key("pgp-unlock-failed");
+    let riley = riley_key();
+    let fail = |s: &mut Session, why: &str| {
+        s.apply(Event::PgpKeys { account: "sample".into(), keys: vec![riley.public.clone()], imported: None, error: Some(why.into()) });
+        s.notices.last().map(|n| n.text.clone()).unwrap_or_default()
+    };
+    s.run("pgp.import", &json!({"kept": true, "passphrase": "wrong"})).unwrap();
+    let said = fail(&mut s, "the passphrase is wrong for every OpenPGP key kept in this browser");
+    assert_eq!(said, "Your OpenPGP keys stay locked: the passphrase is wrong for every OpenPGP key kept in this browser");
+    s.run("pgp.use", &json!({"fingerprint": riley.info.fingerprint})).unwrap();
+    assert_eq!(fail(&mut s, "that key isn't kept in this browser"), "The OpenPGP key couldn't be put in use: that key isn't kept in this browser");
+    s.run("pgp.import", &json!({"path": pgppath("riley-secret.asc"), "passphrase": "x"})).unwrap();
+    assert_eq!(fail(&mut s, "the passphrase is wrong"), "The OpenPGP key couldn't be kept: the passphrase is wrong");
+    assert_eq!(s.pgp_key("sample").unwrap().fingerprint, riley.info.fingerprint, "still kept");
+}
