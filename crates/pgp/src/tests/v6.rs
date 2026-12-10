@@ -142,6 +142,31 @@ fn a_v6_key_id_is_the_start_of_its_fingerprint() {
     assert_eq!(decrypt(signed.as_bytes(), &[&ana.secret], &[&bo.public]).unwrap().check, Some(Check::Good { key: 0, at: Some(NOW), weak: false }));
 }
 
+/// The issuer subpackets of an armored detached signature: its Issuer Key IDs and Issuer
+/// Fingerprints.
+fn issuers(armored: &str) -> (usize, usize) {
+    let (sig, _) = <pgp::composed::DetachedSignature as pgp::composed::Deserializable>::from_armor_single(armored.as_bytes()).unwrap();
+    (sig.signature.issuer_key_id().len(), sig.signature.issuer_fingerprint().len())
+}
+
+#[test]
+fn a_v6_signature_names_its_key_by_fingerprint_alone() {
+    // RFC 9580 §5.2.3.12: a version 6 key's signature carries no Issuer Key ID subpacket.
+    let bo = make_v6("Bo <bo@studio.example>", Some(true));
+    let sig = sign(TEXT, &bo.secret, NOW, &mut rng()).unwrap();
+    assert_eq!(issuers(&sig), (0, 1));
+    assert_eq!(verify(TEXT, sig.as_bytes(), &[&bo.public]).unwrap(), Check::Good { key: 0, at: Some(NOW), weak: false });
+    // Someone without Bo's key is still told which key it was.
+    let ana = ana();
+    assert_eq!(verify(TEXT, sig.as_bytes(), &[&ana.public]).unwrap(), Check::Unknown(bo.info.key_id.clone()));
+    // A version 4 key's keeps both, for programs that look for the Issuer Key ID.
+    for v4 in [ana, make_v4("Dee <dee@posteo.example>", true)] {
+        let sig = sign(TEXT, &v4.secret, NOW, &mut rng()).unwrap();
+        assert_eq!(issuers(&sig), (1, 1));
+        assert_eq!(verify(TEXT, sig.as_bytes(), &[&v4.public]).unwrap(), Check::Good { key: 0, at: Some(NOW), weak: false });
+    }
+}
+
 #[test]
 fn seipd_v2_signed_inside_by_a_v4_key_verifies() {
     let bo = make_v6("Bo <bo@studio.example>", None);

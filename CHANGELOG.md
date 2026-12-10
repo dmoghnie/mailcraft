@@ -134,6 +134,7 @@ on GitHub.
 - On a Mac with macOS 26 or later, Chinese shows again, in names, subjects and messages, where it was blank space: Apple now keeps PingFang's letters in a format MailCraft can't draw, so another of the Mac's fonts is used (#411).
 
 - On macOS and Linux, the agent database shuts down when MailCraft is force-quit.
+- Mail signed with your own OpenPGP key of version 6 names the key by its fingerprint alone, as RFC 9580 asks, where its signature also carried the older key ID that version 6 keys must not use; a version 4 key's signatures carry both, as before.
 
 - Desktop chats keep the model picker and message composer visible while browsing a page.
 

@@ -13,7 +13,7 @@ use pgp::crypto::aead::{AeadAlgorithm, ChunkSize};
 use pgp::crypto::hash::HashAlgorithm;
 use pgp::crypto::sym::SymmetricKeyAlgorithm;
 use pgp::packet::{Signature, Subpacket, SubpacketData};
-use pgp::types::{KeyDetails, Password, SigningKey, VerifyingKey};
+use pgp::types::{KeyDetails, KeyVersion, Password, SigningKey, VerifyingKey};
 
 /// What a signature says.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -270,7 +270,13 @@ fn subpackets(key: &dyn SigningKey, now: i64) -> Result<SubpacketConfig, Error> 
         Subpacket::regular(SubpacketData::IssuerFingerprint(key.fingerprint())).map_err(fail)?,
         Subpacket::regular(SubpacketData::SignatureCreationTime(stamp(now))).map_err(fail)?,
     ];
-    let unhashed = vec![Subpacket::regular(SubpacketData::IssuerKeyId(key.legacy_key_id())).map_err(fail)?];
+    // A version 6 key's signature names it by fingerprint alone: RFC 9580 §5.2.3.12 says the
+    // Issuer Key ID must not be used with one. An older key's also carries it, for programs that
+    // look for it.
+    let unhashed = match key.version() {
+        KeyVersion::V6 => Vec::new(),
+        _ => vec![Subpacket::regular(SubpacketData::IssuerKeyId(key.legacy_key_id())).map_err(fail)?],
+    };
     Ok(SubpacketConfig::UserDefined { hashed, unhashed })
 }
 
