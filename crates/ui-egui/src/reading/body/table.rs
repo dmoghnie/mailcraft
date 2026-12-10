@@ -83,11 +83,13 @@ impl Body<'_> {
         let mut took = vec![0.0; row.len()];
         // Copied a row to a line and a cell to a tab, side by side or stacked (#393).
         text_selection::row(st);
+        text_selection::structure::row(st);
         if stack {
             for (i, c) in row.iter().enumerate() {
                 if i > 0 {
                     text_selection::cell(st);
                 }
+                text_selection::structure::cell(st, c.span);
                 if !c.blocks.is_empty()
                     && let Some(t) = took.get_mut(i)
                 {
@@ -101,6 +103,7 @@ impl Body<'_> {
                     if i > 0 {
                         text_selection::cell(st);
                     }
+                    text_selection::structure::cell(st, row.get(i).map_or(1, |c| c.span));
                     let h = cell(self, st, ui, i, *w);
                     if let Some(t) = took.get_mut(i) {
                         *t = h;

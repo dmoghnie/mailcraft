@@ -301,6 +301,7 @@ impl Body<'_> {
                 continue;
             }
             text_selection::line(st);
+            text_selection::structure::line(st, text_selection::structure::Line::of(line));
             // A line with right-to-left text is laid out whole, egui putting it in order (its links
             // show, but as text).
             if line.iter().any(|sp| crate::bidi::has_rtl(&sp.text)) && line.iter().all(|sp| sp.image.is_none()) {
@@ -414,6 +415,8 @@ impl Body<'_> {
                 let shown = || if clean { mime::clean_link(link) } else { link.clone() };
                 let r = text_selection::run(st, ui, rt.color(fg), Some(fg));
                 let r = if r.ctx.has_accesskit_node(r.id) {
+                    // Where it goes, for a screen reader to say.
+                    r.ctx.accesskit_node_builder(r.id, |n| n.set_url(shown()));
                     r.on_hover_text(shown())
                 } else {
                     // As `on_hover_text` draws it.
@@ -503,6 +506,7 @@ impl Body<'_> {
                     let tbg = theme::box_color(table.background, page, &st.tokens);
                     let page = tbg.unwrap_or(page);
                     let behind = table.background_image.as_deref().and_then(|src| self.background(st, ui.ctx(), src));
+                    text_selection::structure::table(st, table);
                     let mut draw = |ui: &mut Ui| {
                         ui.horizontal_top(|ui| {
                             ui.add_space(indent);
@@ -543,6 +547,7 @@ impl Body<'_> {
                     } else {
                         draw(ui);
                     }
+                    text_selection::structure::table_end(st);
                     if outer {
                         self.held = None;
                     }

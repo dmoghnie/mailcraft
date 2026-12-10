@@ -105,12 +105,13 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 7. Screen readers: what isn't read yet
 
-- **Impact:** A message's text is read as one text, by line, word and letter, but not what it's
-  made of: a heading, a list's items, a table's cells and a link are read as lines of text, with
-  nothing saying what they are, and a screen reader can't go from heading to heading.
-- **Workaround:** Tab goes to each link in a message, read as a link.
-- **Cause:** A message's text is drawn in runs laid out from it, which don't keep its headings,
-  lists and tables as such; a screen reader needs them told, as WordCraft tells its page's.
+- **Impact:** In a message's text, a quoted block (the earlier message under a reply) isn't told
+  as a quote, a table's header cells are told as cells, not as its columns' or rows' headers,
+  and a link in a line of right-to-left text is read as text.
+- **Workaround:** A table's first row and first column usually name its columns and rows.
+- **Cause:** The text a message is drawn from doesn't mark which of its lines are quoted or which
+  of a table's cells are headers. A line of right-to-left text is laid out whole, for egui to put
+  it in order, so its links aren't parts of their own.
 
 ### 8. Archiving: what isn't done yet
 

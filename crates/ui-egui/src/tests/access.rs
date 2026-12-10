@@ -6,6 +6,7 @@ use super::*;
 
 mod keyboard;
 mod said;
+mod structure;
 
 /// The controls a screen reader would read as nameless or as "unknown", in a frame drawn with
 /// AccessKit on: `role: name` for each, nameless ones as `role: ?`.

@@ -29,6 +29,7 @@ use crate::UiState;
 
 mod asking;
 mod reader;
+pub(crate) mod structure;
 
 /// Within this distance of the view's top or bottom (its last pixels), or past it, a selection
 /// drag scrolls; not on the text before it, which would run away under a still pointer.
@@ -134,6 +135,9 @@ pub(crate) struct Doc {
     under: Option<Response>,
     /// With a screen reader there, the document it reads the text as (its keyboard moves a caret).
     document: Option<Response>,
+    /// With a screen reader there, where the text's lines, tables, rows and cells start among the
+    /// runs ([`structure`]).
+    events: Vec<(usize, structure::Event)>,
 }
 
 /// The selections of the texts shown, and the one being drawn.
@@ -450,6 +454,7 @@ pub(crate) fn begin(st: &mut UiState, ui: &mut Ui, id: egui::Id, window: bool) {
     }
     d.window = window;
     d.runs.clear();
+    d.events.clear();
     (d.part, d.n, d.breaks, d.tabs) = (0, 0, 0, 0);
     d.top = ui.cursor().top();
     // Under the text (its runs are on top): a press or drag between lines is the text's, not a
@@ -692,6 +697,7 @@ pub(crate) fn finish(st: &mut UiState, ui: &mut Ui, whole: Option<&str>) {
     }
     asking::note(&mut ts.ask, id, &d, whole);
     d.runs.clear();
+    d.events.clear();
     ts.docs.insert(id, d);
 }
 

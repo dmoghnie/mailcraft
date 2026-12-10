@@ -21,18 +21,19 @@ pub(super) fn document(ui: &mut Ui, id: egui::Id, rect: Rect) -> Response {
 }
 
 /// The document's part of the frame, once the runs are laid out: their text runs, the runs put
-/// under it (egui hangs each from the part of the window it's drawn in), and the caret or the
+/// under it in the headings, lists and tables they're in ([`structure`]; egui hangs each from the
+/// part of the window it's drawn in), and the caret or the
 /// selection. With the keyboard, its arrows are its own (egui's
 /// would take the keyboard to the next control), and the caret is drawn.
 pub(super) fn tell(d: &Doc, ui: &Ui, doc: &Response) {
     let ctx = ui.ctx();
-    let mut labels = Vec::with_capacity(d.runs.len());
     for r in &d.runs {
         let global = ctx.layer_transform_to_global(r.painter.layer_id()).unwrap_or_default() * TSTransform::from_translation(r.pos.to_vec2());
         egui::text_selection::accesskit_text::update_accesskit_for_text_widget(ctx, r.response.id, None, global, &r.galley);
-        labels.push(r.response.id.accesskit_id());
     }
-    crate::a11y::put_under(ctx, doc.id.accesskit_id(), labels);
+    // Under the document, the runs in what the text is made of: its headings, lists and tables.
+    let tree = structure::build(&d.events, d.runs.len());
+    structure::tell(ctx, doc.id, &tree, &|i| d.runs.get(i).map(|r| r.response.id));
     let at = |m: Mark| {
         let (i, c) = d.resolve(m)?;
         d.runs.get(i).map(|r| (position(r, c), r.caret(c)))
