@@ -28,7 +28,7 @@ pub struct PersonSearch {
     query: String,
     q: Query,
     /// The messages only their text settles, the newest first: their summary can't, and their
-    /// text wasn't read with the files.
+    /// text wasn't read with the files, or was cut short there.
     left: Vec<SharedSummary>,
     /// The accounts of those whose index is still to look the words up in.
     accounts: Vec<String>,
@@ -70,9 +70,9 @@ impl PersonSearch {
 }
 
 impl PersonActivity {
-    /// The search of `query` through the text of their mail the files weren't read from: `None`
-    /// when it asks nothing of it (no words, or every message settled by its summary or the text
-    /// read).
+    /// The search of `query` through the text of their mail the files weren't read from, and of
+    /// those whose text read was cut short: `None` when it asks nothing of it (no words, or every
+    /// message settled by its summary or the whole text read).
     pub fn text_search(&self, query: &str) -> Option<PersonSearch> {
         let query = query.trim();
         if query.is_empty() {
@@ -83,7 +83,7 @@ impl PersonActivity {
             .threads
             .iter()
             .flat_map(|t| &t.messages)
-            .filter(|m| !self.texts.contains_key(&m.key))
+            .filter(|m| !self.texts.contains_key(&m.key) || self.cut.contains(&m.key))
             .filter(|m| {
                 let st = SummaryText::of(m);
                 q.eval(&Doc { summary: m, summary_text: &st, awaiting: false, files: None, text: &matching::Unindexed }) == Tri::Unknown

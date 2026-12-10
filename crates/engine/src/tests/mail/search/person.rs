@@ -234,6 +234,21 @@ fn their_search_reads_sources_with_no_index() {
     assert_eq!(search.unchecked(), 0);
 }
 
+/// A word past the part of a recent message's text kept with the files (its first 32,000
+/// characters) is found too: that message's whole text is searched as an older one's is.
+#[test]
+fn their_search_reads_past_the_text_kept() {
+    let long = format!("{}zanzibar", "lorem ipsum dolor\r\n".repeat(2_500));
+    let mut s = pats_long_mailbox("person_long_text", 1, &long, "");
+    let a = s.person_activity("pat@far.example");
+    assert_eq!(a.texts.len(), 1, "read with the files");
+    assert_eq!(a.refined("lorem").message_count(), 1, "what's kept is searched at once");
+    assert_eq!(a.refined("zanzibar").message_count(), 0, "at once: only what's kept");
+    assert_eq!(s.person_searched(&a, "zanzibar").message_count(), 1, "the whole text");
+    assert_eq!(s.person_searched(&a, "lorem").message_count(), 1);
+    assert_eq!(s.person_searched(&a, "nowhere-word").message_count(), 0);
+}
+
 /// Their signatures are read from the newest few of their messages with one, not only the
 /// newest: each kind of detail from the newest signature that has it, so an older number isn't
 /// offered beside the one they've changed it to, and a web address only an older one gives is.

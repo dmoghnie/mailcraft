@@ -115,6 +115,9 @@ pub struct PersonActivity {
     pub cut_short: bool,
     /// The text of the messages read (with their files' names), for the search within them.
     pub texts: Arc<HashMap<MessageKey, String>>,
+    /// Those of [`PersonActivity::texts`] cut short (at [`TEXT_KEPT`] characters): the rest of
+    /// their text is searched by [`PersonSearch`], as the older messages' is.
+    pub cut: Arc<HashSet<MessageKey>>,
 }
 
 impl PersonActivity {
@@ -151,7 +154,11 @@ impl PersonActivity {
             let st = SummaryText::of(m);
             match q.eval(&Doc { summary: m, summary_text: &st, awaiting: false, files: None, text: &matching::Unindexed }) {
                 Tri::Unknown => match self.texts.get(&m.key) {
-                    Some(text) => q.matches(&Doc { summary: m, summary_text: &st, awaiting: false, files: None, text: &WholeText::new(text) }),
+                    // Cut short: the search through its whole text settles it, once done.
+                    Some(text) => match search.filter(|_| self.cut.contains(&m.key)) {
+                        Some(s) => s.found(&m.key),
+                        None => q.matches(&Doc { summary: m, summary_text: &st, awaiting: false, files: None, text: &WholeText::new(text) }),
+                    },
                     None => search.is_some_and(|s| s.found(&m.key)),
                 },
                 found => found == Tri::Yes,
@@ -296,6 +303,7 @@ impl Session {
         // The files and links of the newest messages on this computer, their text, and their
         // signature.
         let mut texts: HashMap<MessageKey, String> = HashMap::new();
+        let mut cut: HashSet<MessageKey> = HashSet::new();
         let mut links: HashSet<String> = HashSet::new();
         let (mut looked, mut signatures) = (0, 0);
         for m in mail.iter().take(BODIES_MAX) {
@@ -325,7 +333,10 @@ impl Session {
                 }
             }
             let mut text: String = match parsed.text.char_indices().nth(TEXT_KEPT) {
-                Some((i, _)) => parsed.text.get(..i).unwrap_or_default().to_string(),
+                Some((i, _)) => {
+                    cut.insert(m.key.clone());
+                    parsed.text.get(..i).unwrap_or_default().to_string()
+                }
                 None => parsed.text.clone(),
             };
             for a in &parsed.attachments {
@@ -335,6 +346,7 @@ impl Session {
             texts.insert(m.key.clone(), text);
         }
         out.texts = Arc::new(texts);
+        out.cut = Arc::new(cut);
         // What the contact has already isn't offered again.
         if let Some(c) = &contact {
             let digits = |s: &str| s.chars().filter(char::is_ascii_digit).collect::<String>();
