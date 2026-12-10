@@ -648,9 +648,18 @@ fn pgp_import_kept_unlocks_the_keys_the_browser_keeps() {
     let mut s = session("pgp-kept");
     s.run("pgp.import", &json!({"kept": true, "passphrase": "secret"})).unwrap();
     let jobs = s.take_jobs();
-    let Some(Job::Pgp { work: PgpWork::Import { file, passphrase }, .. }) = jobs.into_iter().find(|j| matches!(j, Job::Pgp { .. })) else {
-        panic!("no import asked")
+    let Some(Job::Pgp { work: PgpWork::Unlock { passphrase }, .. }) = jobs.into_iter().find(|j| matches!(j, Job::Pgp { .. })) else {
+        panic!("no unlocking asked")
     };
-    assert!(file.0.is_empty(), "no file: the browser's own keys");
     assert_eq!(passphrase.0, "secret");
+}
+
+/// An empty file is no key, and isn't taken for the browser's own keys to unlock (an import
+/// with no file once meant that).
+#[test]
+fn an_empty_key_file_is_refused() {
+    let mut s = session("pgp-empty");
+    let e = s.run("pgp.import", &json!({"data": [], "passphrase": "secret"})).unwrap_err();
+    assert!(e.to_string().contains("empty"), "{e}");
+    assert!(!s.take_jobs().iter().any(|j| matches!(j, Job::Pgp { .. })), "nothing asked");
 }

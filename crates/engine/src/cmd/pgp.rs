@@ -26,7 +26,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             let passphrase = p::str(v, "passphrase").unwrap_or_default().to_string();
             // No file: the keys the browser keeps, unlocked with the passphrase (every one it opens).
             if p::bool(v, "kept") == Some(true) {
-                return s.import_pgp_key_data(&account, Vec::new(), &passphrase);
+                return s.unlock_pgp_keys(&account, &passphrase);
             }
             let data = file(v, 1 << 20)?;
             s.import_pgp_key_data(&account, data, &passphrase)

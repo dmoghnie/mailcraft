@@ -449,7 +449,7 @@ pub enum Event {
         cert: Vec<u8>,
         status: Revocation,
     },
-    /// The account's own OpenPGP keys after [`PgpWork::Import`], `Use` or `Forget`: their public
+    /// The account's own OpenPGP keys after [`PgpWork::Import`], `Unlock`, `Use` or `Forget`: their public
     /// parts (binary), the one that signs and decrypts first; `imported`: the fingerprint of the
     /// key just kept; or why it couldn't be done.
     PgpKeys {

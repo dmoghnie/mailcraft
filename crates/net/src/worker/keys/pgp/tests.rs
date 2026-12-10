@@ -82,3 +82,17 @@ fn at_most_so_many_keys() {
     again.info.fingerprint = format!("{:040X}", 3);
     take(&creds, &a, &again).unwrap();
 }
+
+/// Unlocking is the browser's: here the keys stay as the keychain has them, and it says why.
+#[test]
+fn unlock_keeps_the_keys_and_says_none_is_locked() {
+    let creds = MemoryCredentials::default();
+    let a = account("ana");
+    let ana = pgp::read_secret_key(&testdata("ana-secret.asc"), "secret").unwrap();
+    take(&creds, &a, &ana).unwrap();
+    let Some(Event::PgpKeys { keys, imported, error, .. }) = work_on(&creds, &a, PgpWork::Unlock { passphrase: Secret("secret".into()) }) else {
+        panic!("no keys said")
+    };
+    assert_eq!(keys, [ana.public]);
+    assert_eq!((imported, error.as_deref()), (None, Some(NOTHING_LOCKED)));
+}

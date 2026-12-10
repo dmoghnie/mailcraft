@@ -213,9 +213,21 @@ impl Session {
         if data.len() > 1 << 20 {
             return Err(CmdError::Params("that file is too big for an OpenPGP key".into()));
         }
+        if data.is_empty() {
+            return Err(CmdError::Params("that file is empty: it holds no OpenPGP key".into()));
+        }
         let work = PgpWork::Import { file: Private(data), passphrase: mailcraft_model::Secret(passphrase.to_string()) };
         self.jobs.push(Job::Pgp { account: config, work });
         Ok(serde_json::json!({ "importing": account }))
+    }
+
+    /// The browser's: the keys it keeps locked for `account`, opened with `passphrase` (every one
+    /// it opens).
+    pub fn unlock_pgp_keys(&mut self, account: &str, passphrase: &str) -> CmdResult {
+        let config = self.config_of(account)?;
+        let work = PgpWork::Unlock { passphrase: mailcraft_model::Secret(passphrase.to_string()) };
+        self.jobs.push(Job::Pgp { account: config, work });
+        Ok(serde_json::json!({ "unlocking": account }))
     }
 
     /// Find one of the account's own keys by fingerprint (spaces and case don't matter).

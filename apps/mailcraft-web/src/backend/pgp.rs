@@ -148,7 +148,7 @@ fn decrypt(sh: &Rcs, id: &str, data: &[u8], inline: bool, charset: &str, verify_
     Ok((entity, signature))
 }
 
-/// Import with no file: the keys kept here, opened with the passphrase (every one it opens).
+/// The keys kept here, opened with the passphrase (every one it opens).
 fn unlock_kept(sh: &Rcs, id: &str, passphrase: &str) -> Event {
     let own = load(sh, id);
     if own.keys.is_empty() {
@@ -192,7 +192,7 @@ fn import(sh: &Rcs, id: &str, file: &[u8], passphrase: &str) -> Event {
 /// OpenPGP work with the account `id`'s own keys.
 pub(super) fn work(sh: &Rcs, id: &str, work: PgpWork) {
     let event = match work {
-        PgpWork::Import { file, passphrase } if file.0.is_empty() => unlock_kept(sh, id, &passphrase.0),
+        PgpWork::Unlock { passphrase } => unlock_kept(sh, id, &passphrase.0),
         PgpWork::Import { file, passphrase } => import(sh, id, &file.0, &passphrase.0),
         PgpWork::Use { fingerprint } => {
             let mut own = load(sh, id);
