@@ -195,7 +195,11 @@ fn undo_puts_a_moved_event_back() {
     s.run("edit.undo", &json!({})).unwrap();
     assert_eq!(when(&s, &meeting), m);
     assert_eq!(invitations(&s, "Trailer cut"), 3, "invited, moved, moved back");
-    // A move refused leaves nothing to undo of it.
+    // A move refused leaves nothing to undo of it: Undo puts back the move before it. (Undo
+    // after the refused move alone proves nothing: moving the series back is refused too.)
+    s.run("event.move", &json!({"uid": lunch, "by": 1800})).unwrap();
     assert!(s.run("event.move", &json!({"uid": weekly, "by": 3600})).is_err());
+    s.run("edit.undo", &json!({})).unwrap();
+    assert_eq!(when(&s, &lunch), l, "the move before the refused one put back");
     assert!(s.run("edit.undo", &json!({})).is_err(), "nothing left to undo");
 }
