@@ -1,5 +1,6 @@
 //! Engine tests: spelling as you type (issue #174): on unless turned off, and the words added to
-//! the dictionary, kept with the preferences.
+//! the dictionary, kept with the preferences; checking before sending, off unless turned on; and
+//! the Spelling window's Change and Change all (`compose.spelling`).
 
 use super::*;
 
@@ -34,4 +35,68 @@ fn the_spelling_settings_and_dictionary_are_kept() {
     let mut off = saved;
     off["spelling"] = json!(false);
     assert!(!serde_json::from_value::<crate::Prefs>(off).unwrap().spelling);
+}
+
+#[test]
+fn checking_spelling_before_sending_is_off_unless_turned_on() {
+    let mut s = sample_session("spelling-send");
+    assert!(!s.prefs.spelling_before_send, "off at first, as Outlook's");
+    assert_eq!(s.run("options.spellingBeforeSend", &json!({"on": true})).unwrap()["on"], true);
+    let saved = serde_json::to_value(&s.prefs).unwrap();
+    assert_eq!(saved["spellingBeforeSend"], true);
+    assert!(serde_json::from_value::<crate::Prefs>(saved).unwrap().spelling_before_send, "kept");
+    s.run("options.spellingBeforeSend", &json!({})).unwrap();
+    assert!(!s.prefs.spelling_before_send, "toggled back");
+}
+
+/// The Spelling window's Change and Change all: the word put in at each place it found, in the
+/// subject and the text, the text's look kept; a place the word isn't at changes nothing.
+#[test]
+fn a_misspelled_word_is_changed_where_it_was_found() {
+    let mut s = sample_session("spelling-change");
+    assert!(s.run("compose.spelling", &json!({"word": "teh", "to": "the", "body": [0]})).is_err(), "nothing being written");
+    s.run("mail.new", &json!({})).unwrap();
+    {
+        let c = s.compose.as_mut().unwrap();
+        c.subject = "Abuot teh plan".into();
+        c.body = "See teh plan, and teh notes.\nteh end".into();
+        c.styles = mailcraft_mime::rich::Styles::plain(&c.body);
+        // "teh notes" in bold: the word put there is bold too.
+        c.styles.restyle(&c.body, 18..27, |st| mailcraft_mime::rich::Style { bold: true, ..st.clone() });
+    }
+    // Change: one place, in the subject.
+    assert_eq!(s.run("compose.spelling", &json!({"word": "Abuot", "to": "About", "subject": [0]})).unwrap()["changed"], 1);
+    assert_eq!(s.compose.as_ref().unwrap().subject, "About teh plan");
+    // Change all: every place given, in both, any order, given twice.
+    let r = s.run("compose.spelling", &json!({"word": "teh", "to": "the", "subject": [6], "body": [18, 4, 29, 4]})).unwrap();
+    assert_eq!(r["changed"], 4);
+    let c = s.compose.as_ref().unwrap();
+    assert_eq!(c.subject, "About the plan");
+    assert_eq!(c.body, "See the plan, and the notes.\nthe end");
+    assert_eq!(c.styles.chars.len(), c.body.chars().count());
+    assert!(c.styles.style(18).bold && c.styles.style(20).bold && c.styles.style(22).bold, "the bold word's look kept");
+    assert!(!c.styles.style(4).bold && !c.styles.style(17).bold, "the rest as it was");
+
+    // Longer or shorter in its place: what's after it moves with it.
+    s.run("compose.spelling", &json!({"word": "plan", "to": "planning", "body": [8]})).unwrap();
+    assert_eq!(s.compose.as_ref().unwrap().body, "See the planning, and the notes.\nthe end");
+
+    // A place the word isn't at (the text changed since): nothing changes, and it says so.
+    let before = s.compose.clone();
+    for bad in [
+        json!({"word": "teh", "to": "the", "body": [0]}),
+        json!({"word": "teh", "to": "the", "subject": [6], "body": [500]}),
+        json!({"word": "See", "to": "Saw", "body": [0, 2]}),
+        json!({"word": "two words", "to": "x", "body": [0]}),
+        json!({"word": "See", "to": "", "body": [0]}),
+        json!({"word": "See", "to": "a\nb", "body": [0]}),
+        json!({"word": "See", "to": "x".repeat(101), "body": [0]}),
+        json!({"word": "See", "to": "Saw"}),
+        json!({"word": "See", "to": "Saw", "body": "0"}),
+        json!({"word": "See", "to": "Saw", "body": [-1]}),
+        json!({"word": "See", "to": "Saw", "body": vec![0; crate::session::CHANGE_PLACES_MAX + 1]}),
+    ] {
+        assert!(s.run("compose.spelling", &bad).is_err(), "{bad}");
+        assert_eq!(s.compose, before, "nothing changed by {bad}");
+    }
 }
