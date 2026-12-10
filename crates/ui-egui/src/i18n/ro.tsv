@@ -1898,6 +1898,10 @@ count	occurrences	apariții
 	The calendar shades the hours outside them	Calendarul umbrește orele din afara lor
 	Start time	Ora de început
 	End time	Ora de sfârșit
+	Different hours each day	Ore diferite în fiecare zi
+	Each work day starts and ends at its own time	Fiecare zi lucrătoare începe și se termină la ora ei
+	First day of week	Prima zi a săptămânii
+	The calendar's weeks and months start on this day	Săptămânile și lunile din calendar încep cu această zi
 	Meeting length	Durata întâlnirii
 	How long a time free for everyone is looked for	Cât de lungă trebuie să fie perioada liberă pentru toți care este căutată
 	Previous free time	Perioada liberă anterioară

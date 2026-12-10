@@ -1905,6 +1905,10 @@ count	occurrences	次
 	The calendar shades the hours outside them	日历以阴影显示工作时间以外的时段
 	Start time	开始时间
 	End time	结束时间
+	Different hours each day	每天不同的时间
+	Each work day starts and ends at its own time	每个工作日有各自的开始和结束时间
+	First day of week	每周的第一天
+	The calendar's weeks and months start on this day	日历中的周和月从这一天开始
 	Meeting length	会议时长
 	How long a time free for everyone is looked for	要查找的所有人都空闲的时间长度
 	Previous free time	上一个空闲时间

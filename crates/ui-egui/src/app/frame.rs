@@ -341,7 +341,7 @@ impl MailApp {
         self.apply_language(&ctx);
         // Play animations, unless the system asks for less motion (WCAG 2.3.3).
         motion::set_enabled(&ctx, self.session.prefs.animations && !self.services.reduce_motion());
-        crate::pim_dialogs::set_today(&ctx, mailcraft_engine::model::dates::today(&self.session.clock));
+        crate::pim_dialogs::set_today(&ctx, mailcraft_engine::model::dates::today(&self.session.clock), self.session.first_day());
         // Ctrl+Q is Mark as read, as Outlook's: egui's own Ctrl+Q closed the window too. On a
         // Mac, Cmd+Q quits, as every Mac app does.
         if !cfg!(target_os = "macos") && ctx.options(|o| !o.quit_shortcuts.is_empty()) {

@@ -1900,6 +1900,10 @@ count	occurrences	kez
 	The calendar shades the hours outside them	Takvim bunların dışındaki saatleri gölgeler
 	Start time	Başlangıç saati
 	End time	Bitiş saati
+	Different hours each day	Her gün farklı saatler
+	Each work day starts and ends at its own time	Her iş günü kendi saatinde başlar ve biter
+	First day of week	Haftanın ilk günü
+	The calendar's weeks and months start on this day	Takvimin haftaları ve ayları bu günle başlar
 	Meeting length	Toplantı süresi
 	How long a time free for everyone is looked for	Herkesin boş olduğu ne kadar uzun bir zaman aranacağı
 	Previous free time	Önceki boş zaman

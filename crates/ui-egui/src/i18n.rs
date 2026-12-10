@@ -313,6 +313,20 @@ pub fn system_lang() -> Lang {
     })
 }
 
+/// The day the system's region starts its weeks on (0 Monday … 6 Sunday: Sunday in the US,
+/// Saturday in Egypt), from the region of its first locale that names one; Monday when none does
+/// (and in tests). The system's own First day of week, where it keeps one apart from the region
+/// (macOS, Windows), isn't read.
+pub fn system_first_day() -> u32 {
+    if cfg!(test) {
+        return mailcraft_engine::model::dates::week::MONDAY;
+    }
+    sys_locale::get_locales()
+        .take(16)
+        .find_map(|t| mailcraft_engine::Paper::region_of_locale(&t))
+        .map_or(mailcraft_engine::model::dates::week::MONDAY, |r| mailcraft_engine::model::dates::first_weekday_of_region(&r))
+}
+
 thread_local! {
     static CURRENT: Cell<Lang> = const { Cell::new(Lang::EN) };
 }

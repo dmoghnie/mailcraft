@@ -446,20 +446,24 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                         .collect(),
                 ),
             };
-            let time = |key: &str| -> Result<Option<u16>, CmdError> {
-                let Some(t) = p::str(v, key) else { return Ok(None) };
-                let minutes = t
-                    .trim()
-                    .split_once(':')
-                    .and_then(|(h, m)| Some((h.parse::<u16>().ok()?, m.parse::<u16>().ok()?)))
-                    .filter(|(h, m)| (*h < 24 && *m < 60) || (*h == 24 && *m == 0))
-                    .map(|(h, m)| h * 60 + m);
-                minutes.map(Some).ok_or_else(|| CmdError::Params(format!("`{key}` is a time of day (HH:MM), not `{t}`")))
-            };
-            let (start, end) = (time("start")?, time("end")?);
-            s.set_work_time(days.as_deref(), start, end)
+            s.set_work_time(days.as_deref(), time_of_day(v, "start")?, time_of_day(v, "end")?)
         }).setting("work_time")
-        .params(r#"{"days"?: [number] (0 Monday … 6 Sunday), "start"?: "HH:MM", "end"?: "HH:MM"}"#),
+        .params(r#"{"days"?: [number] (0 Monday … 6 Sunday), "start"?: "HH:MM", "end"?: "HH:MM" (the hours the same each day)}"#),
+        // Settings of their own, for an organisation to lock apart (issue #245).
+        CommandSpec::new("calendar.workDayHours", "Different hours each day", "File › Options › Calendar", |s, v| {
+            let day = match v.get("day") {
+                None | Some(serde_json::Value::Null) => None,
+                Some(d) => Some(d.as_u64().and_then(|d| u32::try_from(d).ok()).unwrap_or(u32::MAX)),
+            };
+            let (start, end) = (time_of_day(v, "start")?, time_of_day(v, "end")?);
+            s.set_work_day_hours(crate::WorkDayHoursChange { each_day: p::bool(v, "eachDay"), day, start, end })
+        }).setting("work_day_hours")
+        .params(r#"{"eachDay"?: bool (each day its own hours, or the same each day), "day"?: number (0 Monday … 6 Sunday: the day whose own hours `start` and `end` are), "start"?: "HH:MM", "end"?: "HH:MM"}"#),
+        CommandSpec::new("calendar.firstDay", "First day of week", "File › Options › Calendar", |s, v| {
+            let day = p::u64(v, "day").ok_or_else(|| CmdError::Params("`day` is required: 0 (Monday) to 6 (Sunday)".into()))?;
+            s.set_first_day(u32::try_from(day).unwrap_or(u32::MAX))
+        }).setting("first_day")
+        .params(r#"{"day": number (0 Monday … 6 Sunday)}"#),
         CommandSpec::new("account.keepMail", "Mail kept on this computer", "File › Options › Mail", |s, v| {
             if let Some(n) = p::u64(v, "messages") {
                 s.prefs.keep_messages = u32::try_from(n.min(1_000_000)).unwrap_or(0);
@@ -778,4 +782,16 @@ fn toolbar(s: &mut Session, v: &Value) -> CmdResult {
     let shown: Vec<&str> = toolbar_shown(module, s.prefs.toolbars.get(code)).iter().map(|i| i.id).collect();
     let available: Vec<Value> = items.iter().map(|i| json!({"id": i.id, "label": i.label, "default": i.default})).collect();
     Ok(json!({"module": code, "items": shown, "own": !s.prefs.toolbars.contains_key(code), "available": available}))
+}
+
+/// A time of day given as `HH:MM` (24:00 the end of the day), in minutes past midnight.
+fn time_of_day(v: &Value, key: &str) -> Result<Option<u16>, CmdError> {
+    let Some(t) = p::str(v, key) else { return Ok(None) };
+    let minutes = t
+        .trim()
+        .split_once(':')
+        .and_then(|(h, m)| Some((h.parse::<u16>().ok()?, m.parse::<u16>().ok()?)))
+        .filter(|(h, m)| (*h < 24 && *m < 60) || (*h == 24 && *m == 0))
+        .map(|(h, m)| h * 60 + m);
+    minutes.map(Some).ok_or_else(|| CmdError::Params(format!("`{key}` is a time of day (HH:MM), not `{t}`")))
 }

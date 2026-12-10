@@ -1895,6 +1895,10 @@ count	occurrences	keer
 	The calendar shades the hours outside them	De agenda kleurt de uren daarbuiten grijs
 	Start time	Begintijd
 	End time	Eindtijd
+	Different hours each day	Andere tijden per dag
+	Each work day starts and ends at its own time	Elke werkdag begint en eindigt op een eigen tijd
+	First day of week	Eerste dag van de week
+	The calendar's weeks and months start on this day	De weken en maanden van de agenda beginnen op deze dag
 	Meeting length	Duur van de vergadering
 	How long a time free for everyone is looked for	Hoe lang een tijd moet zijn waarop iedereen vrij is
 	Previous free time	Vorige vrije tijd

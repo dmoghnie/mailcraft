@@ -68,6 +68,8 @@ impl MailApp {
         let mut session = session;
         session.watch_browser_chat(None);
         session.set_zone(services.zone().as_deref());
+        // The calendar's weeks start where the system's region starts them, till one's chosen.
+        session.system_first_day = i18n::system_first_day();
         // The window's network side keeps each account's search index up, and the window steps
         // searches a little each frame rather than waiting for them: none of a search in the
         // command that starts it, after the frame was drawn, but in the next frame's share.

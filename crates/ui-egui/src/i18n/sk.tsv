@@ -1914,6 +1914,10 @@ count	occurrences	opakovaní
 	The calendar shades the hours outside them	Kalendár vytieňuje hodiny mimo neho
 	Start time	Čas začiatku
 	End time	Čas konca
+	Different hours each day	Iný čas v každý deň
+	Each work day starts and ends at its own time	Každý pracovný deň začína a končí vo svojom čase
+	First day of week	Prvý deň týždňa
+	The calendar's weeks and months start on this day	Týždne a mesiace v kalendári začínajú týmto dňom
 	Meeting length	Dĺžka schôdze
 	How long a time free for everyone is looked for	Ako dlho má trvať čas, keď majú všetci voľno
 	Previous free time	Predchádzajúci voľný čas

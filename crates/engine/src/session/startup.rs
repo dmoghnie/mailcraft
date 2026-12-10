@@ -123,6 +123,7 @@ impl Session {
             print_fallbacks: Vec::new(),
             print_typeface: None,
             print_paper: mailcraft_print::Paper::A4,
+            system_first_day: 0,
             handed: Vec::new(),
             last_handed: 0,
             open_urls: Vec::new(),

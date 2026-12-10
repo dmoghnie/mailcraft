@@ -1913,6 +1913,10 @@ count	occurrences	повторений
 	The calendar shades the hours outside them	Календарь затеняет часы вне их
 	Start time	Время начала
 	End time	Время окончания
+	Different hours each day	Разное время по дням
+	Each work day starts and ends at its own time	Каждый рабочий день начинается и заканчивается в своё время
+	First day of week	Первый день недели
+	The calendar's weeks and months start on this day	Недели и месяцы календаря начинаются с этого дня
 	Meeting length	Длительность собрания
 	How long a time free for everyone is looked for	Сколько должно длиться время, когда все свободны
 	Previous free time	Предыдущее свободное время

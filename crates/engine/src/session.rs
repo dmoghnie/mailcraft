@@ -562,6 +562,9 @@ pub struct Session {
     /// The paper PDFs are laid out on: the system's default, else the region's (set by the
     /// window as it prints; A4 until then, and in the CLI).
     pub print_paper: mailcraft_print::Paper,
+    /// The day the system's region starts its weeks on (0 Monday … 6 Sunday), set by the
+    /// window: the calendar's when none is chosen (Monday until then, and in the CLI).
+    pub system_first_day: u32,
     /// Files the window handed over for a command ([`Session::hand`]), by number, newest last.
     pub(crate) handed: Vec<(u64, Vec<u8>)>,
     pub(crate) last_handed: u64,

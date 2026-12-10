@@ -1896,6 +1896,10 @@ count	occurrences	回
 	The calendar shades the hours outside them	勤務時間外はカレンダーで網掛け表示されます
 	Start time	開始時刻
 	End time	終了時刻
+	Different hours each day	曜日ごとに異なる時間
+	Each work day starts and ends at its own time	勤務日ごとに開始時刻と終了時刻が異なります
+	First day of week	週の最初の曜日
+	The calendar's weeks and months start on this day	予定表の週と月はこの曜日から始まります
 	Meeting length	会議の長さ
 	How long a time free for everyone is looked for	全員が空いている時間をどれだけの長さで探すか
 	Previous free time	前の空き時間
