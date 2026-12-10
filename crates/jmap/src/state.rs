@@ -153,7 +153,7 @@ impl SyncReport {
 }
 
 /// Fill in what only the full source tells (preview, attachments, size), and the headers rules
-/// name (`headers`, the cache's [`Store::kept_headers`]; none: those kept stay as they are).
+/// name (`headers`, the cache's [`Store::kept_headers`]): only those, so none when they're none.
 pub fn fill_from_source(m: &mut Summary, raw: &[u8], headers: &[String]) {
     let full = mime::summary_from_full(raw, m.key.clone(), m.flags.clone(), m.size, m.date);
     m.preview = full.preview;
@@ -180,10 +180,9 @@ pub fn fill_from_source(m: &mut Summary, raw: &[u8], headers: &[String]) {
     if m.size == 0 {
         m.size = u32::try_from(raw.len()).unwrap_or(u32::MAX);
     }
-    // A listing that carried no header (Exchange's) has them now.
-    if !headers.is_empty() {
-        m.headers = mime::kept_headers(raw, headers);
-    }
+    // A listing that carried no header (Exchange's) has them now; one no rule names any more
+    // goes (none named: none kept).
+    m.headers = mime::kept_headers(raw, headers);
 }
 
 /// A message's source just downloaded, kept: cached, and its summary in its folder's list filled
