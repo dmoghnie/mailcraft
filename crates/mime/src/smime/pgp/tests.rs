@@ -148,6 +148,37 @@ fn inline_pgp_is_read_in_html_base64_and_alternative() {
     assert_eq!(protection(mixed.as_bytes()), Protection::None);
 }
 
+/// Found in review: an HTML text naming a PGP block whose lines were in a thousand quotes one
+/// in another was converted with a thousand `> ` before each line (a megabyte and a half took
+/// over half a minute and nearly 3 GB, each time the message was looked at). Past what quotes,
+/// lists and headings may write before a line, it isn't read for a block; one above a reply
+/// quoted as deep as threads are is read as before.
+#[test]
+fn html_nested_a_thousand_deep_is_not_converted_for_a_block() {
+    let lines = "x<br>".repeat(2000);
+    let deep = [
+        "<blockquote>".repeat(990),
+        "<ul><li>".repeat(500),
+        "<h6><div>".repeat(150),
+        "<dl><dd>".repeat(500),
+        "<ol start=-9223372036854775807><li>".repeat(4),
+        // Closing tags that close nothing (`</blockquote>` past an `<object>`) leave each open.
+        "<blockquote><object></blockquote>".repeat(500),
+    ];
+    for open in deep {
+        let html = format!("<p>BEGIN PGP </p>{open}{lines}");
+        let text = crate::html::html_to_block_text(&html);
+        assert!(text.len() <= html.len(), "{} bytes of text from {} of HTML: {:?}", text.len(), html.len(), &open[..20]);
+        let raw = message("text/html", &format!("<pre>{BLOCK}</pre>{open}{lines}"));
+        assert_eq!(protection(&raw), Protection::None);
+        assert!(!may_carry(&raw));
+    }
+    // A block above a reply quoted thirty deep, in lists: read.
+    let thread = message("text/html", &format!("<pre>{BLOCK}</pre>{}<ul><li>{lines}", "<blockquote>".repeat(30)));
+    assert!(matches!(protection(&thread), Protection::Inline { body, html: true, .. } if holds_lines(&body, BLOCK)));
+    assert!(may_carry(&thread));
+}
+
 #[test]
 fn keys_a_message_carries_are_found() {
     let raw = "From: Ana <ana@posteo.example>\r\nAutocrypt: addr=ana@posteo.example; keydata=\r\n AQID\r\n BAUG\r\nautocrypt: addr=x@y.example; keydata=Bw==\r\n\

@@ -593,17 +593,30 @@ pub(crate) fn html_to_text_within(html: &str, max: usize, hidden: bool) -> Strin
 /// a cleartext-signed text wrapped at a narrower width would no longer be the text signed.
 const BLOCK_WIDTH: usize = 2000;
 
+/// The most [`html_to_block_text`] lets quotes, lists and headings one in another write before a
+/// line (`> > * `…; [`deep::prefix_width`]): each line carries them, written again at each
+/// level, and at [`BLOCK_WIDTH`] a thousand quotes fit, which took over half a minute and
+/// gigabytes for a megabyte and a half of HTML. Thirty-two quotes one in another fit.
+const BLOCK_PREFIX_MAX: usize = 64;
+
 /// An HTML body's text as written, to find an inline PGP block in (`-----BEGIN PGP MESSAGE-----`
 /// in a `<pre>`, or in `<div>`s and `<br>`s as webmail writes one): no decoration, nothing moved
 /// (footers stay where they are, which would split a block), what's hidden kept, and a
 /// `<blockquote>` with its `> ` (a quoted block isn't one), and the spaces a table pads its
 /// lines with taken off their ends (where neither armor nor a signed text has any that count).
 /// Nothing is fetched or run; up to [`HTML_MAX`] characters. Never panics; empty when
-/// conversion fails.
+/// conversion fails, and when boxes one in another put more than [`BLOCK_PREFIX_MAX`] before a
+/// line (a block that deep in quotes and lists is no message's own).
 pub(crate) fn html_to_block_text(html: &str) -> String {
     let html = flat_if_too_deep(crate::capped(html, HTML_MAX));
-    let result =
-        std::panic::catch_unwind(|| html2text::config::plain_no_decorate().no_table_borders().string_from_read(html.as_bytes(), BLOCK_WIDTH));
+    let result = std::panic::catch_unwind(|| {
+        let config = html2text::config::plain_no_decorate().no_table_borders();
+        let dom = config.parse_html(html.as_bytes())?;
+        if deep::prefix_width(&dom, BLOCK_PREFIX_MAX) > BLOCK_PREFIX_MAX {
+            return Ok(String::new());
+        }
+        config.render_to_string(config.dom_to_render_tree(&dom)?, BLOCK_WIDTH)
+    });
     let Ok(Ok(text)) = result else { return String::new() };
     let mut out = String::with_capacity(text.len());
     for line in text.split_inclusive('\n') {
