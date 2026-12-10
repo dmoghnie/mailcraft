@@ -2556,6 +2556,10 @@ count	occurrences	Terminen
 	Asking their server…	Server wird gefragt…
 	Click a time to move the meeting there	Auf eine Zeit klicken, um die Besprechung dorthin zu verschieben
 	Drag to move the meeting	Ziehen, um die Besprechung zu verschieben
+	Required or optional	Erforderlich oder optional
+	Required	Erforderlich
+	Optional	Optional
+	{name} (optional)	{name} (optional)
 	Hide Scheduling Assistant	Terminplanungs-Assistent ausblenden
 	Scheduling Assistant	Terminplanungs-Assistent
 	The next time you and your guests are all free	Die nächste Zeit, in der Sie und Ihre Teilnehmer alle frei sind

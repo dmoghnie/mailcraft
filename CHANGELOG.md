@@ -119,6 +119,7 @@ on GitHub.
 - Undo puts back an event dragged in the calendar to another time or day, or by its edge to another start or end; the guests of your own meeting hear of it put back.
 - An all-day event's first or last day is changed by dragging its end along the all-day row of the day, work week and week views, or in the month view, a day at a time, with Undo; a meeting someone else organized keeps its days.
 - The meeting's band in the Scheduling Assistant can be dragged to another time, a quarter hour at a time, its length kept; a click on a time still moves it there, and Esc while dragging leaves it where it was.
+- A meeting's guests can be optional: picked by a guest's name in the Scheduling Assistant, an optional guest's busy times don't count in how many are free, in everyone's row or in **Next free time**. Optional guests are kept as such in calendar invitations (`ROLE=OPT-PARTICIPANT`) and on Exchange (its optional attendees, read through EWS and Microsoft Graph and written through Graph); they came back required.
 
 ### Changed
 

@@ -2571,6 +2571,10 @@ count	occurrences	opakovaní
 	Asking their server…	Pýtam sa ich servera…
 	Click a time to move the meeting there	Kliknutím na čas presuniete schôdzu tam
 	Drag to move the meeting	Potiahnutím presuniete schôdzu
+	Required or optional	Povinný alebo voliteľný
+	Required	Povinný
+	Optional	Voliteľný
+	{name} (optional)	{name} (voliteľný)
 	Hide Scheduling Assistant	Skryť Asistenta plánovania
 	Scheduling Assistant	Asistent plánovania
 	The next time you and your guests are all free	Najbližší čas, keď ste vy aj účastníci všetci voľní

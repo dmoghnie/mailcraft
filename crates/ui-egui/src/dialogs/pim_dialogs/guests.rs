@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::look::people_box;
+use crate::panes::calendar::assistant::Picked;
 use crate::reading::compose_chips as chips;
 use mailcraft_engine::model::{EmailAddress, addr};
 
@@ -310,10 +311,11 @@ fn people(ui: &mut Ui, s: &Session, t: &Tokens, head: &str, these: &[(String, Em
     });
 }
 
-/// The Scheduling Assistant (issue #277), under the guests: how many are free at the meeting's
-/// time, Next free time, and, opened, everyone's times over its day (`assistant`). The guests'
-/// times are asked for of the calendar's account's server as they're named, and as the day
-/// changes.
+/// The Scheduling Assistant (issue #277), under the guests: how many of those it needs are free at
+/// the meeting's time, Next free time (its optional guests' times not counted), and, opened,
+/// everyone's times over its day (`assistant`), where a guest is made optional or required. The
+/// guests' times are asked for of the calendar's account's server as they're named, and as the
+/// day changes.
 pub(super) fn scheduling(ui: &mut Ui, s: &Session, t: &Tokens, f: &mut EventForm, acts: &mut Vec<Action>) {
     let guests: Vec<(String, String)> =
         mailcraft_engine::model::addr::parse_list(&f.guests).unwrap_or_default().into_iter().map(|a| (a.name, a.email)).collect();
@@ -333,7 +335,16 @@ pub(super) fn scheduling(ui: &mut Ui, s: &Session, t: &Tokens, f: &mut EventForm
         .map(|(_, e)| e.to_ascii_lowercase())
         .filter(|e| f.rooms.contains(e) || s.room_kind(e).is_some_and(mailcraft_engine::model::ical::is_room_type))
         .collect();
-    let m = crate::panes::calendar::assistant::Meeting { account: &account, guests: &guests, rooms: &rooms, start, end, uid: f.uid.as_deref() };
+    let optional = f.optional.clone();
+    let m = crate::panes::calendar::assistant::Meeting {
+        account: &account,
+        guests: &guests,
+        rooms: &rooms,
+        optional: &optional,
+        start,
+        end,
+        uid: f.uid.as_deref(),
+    };
     let known = guests.iter().any(|(_, e)| matches!(s.guest_times(&account, e), mailcraft_engine::GuestTimes::Known { .. }));
     let mut moved = None;
     form_row(ui, t, true, None, "", |ui| {
@@ -343,7 +354,8 @@ pub(super) fn scheduling(ui: &mut Ui, s: &Session, t: &Tokens, f: &mut EventForm
                 f.assist = !f.assist;
             }
             if ui.button(tl!("Next free time")).on_hover_text(tl!("The next time you and your guests are all free")).clicked() {
-                let emails: Vec<String> = guests.iter().map(|(_, e)| e.clone()).collect();
+                // The required guests: an optional one's times don't stop a time being found.
+                let emails: Vec<String> = guests.iter().map(|(_, e)| e.clone()).filter(|e| !optional.contains(&e.to_ascii_lowercase())).collect();
                 let (free, all) = crate::panes::calendar::assistant::free_count(s, &m);
                 let from = if free == all { start + 1800 } else { start };
                 f.assist_note = match s.next_free_with(&account, &emails, from, (end - start).max(900), f.uid.as_deref()) {
@@ -365,10 +377,18 @@ pub(super) fn scheduling(ui: &mut Ui, s: &Session, t: &Tokens, f: &mut EventForm
             ui.label(RichText::new(note.as_str()).color(t.dim).small());
         }
     });
-    if f.assist
-        && let Some(t0) = crate::panes::calendar::assistant::draw(ui, s, t, &m)
-    {
-        moved = Some(t0);
+    if f.assist {
+        match crate::panes::calendar::assistant::draw(ui, s, t, &m) {
+            Some(Picked::Start(t0)) => moved = Some(t0),
+            // A guest made optional, or required again.
+            Some(Picked::Optional(email, on)) => {
+                f.optional.retain(|e| *e != email);
+                if on {
+                    f.optional.push(email);
+                }
+            }
+            None => {}
+        }
     }
     if let Some(t0) = moved {
         let before = typed_moment(&f.date, &f.start, false);

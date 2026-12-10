@@ -2557,6 +2557,10 @@ count	occurrences	repeticiones
 	Asking their server…	Preguntando a su servidor…
 	Click a time to move the meeting there	Haz clic en una hora para mover la reunión allí
 	Drag to move the meeting	Arrastra para mover la reunión
+	Required or optional	Obligatorio u opcional
+	Required	Obligatorio
+	Optional	Opcional
+	{name} (optional)	{name} (opcional)
 	Hide Scheduling Assistant	Ocultar Asistente para programación
 	Scheduling Assistant	Asistente para programación
 	The next time you and your guests are all free	La próxima hora en que tú y tus asistentes estáis todos libres

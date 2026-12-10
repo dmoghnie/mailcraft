@@ -365,3 +365,63 @@ fn the_meetings_band_is_dragged_in_the_scheduling_assistant() {
     assert_eq!(form_times(&a), (Some(at(15.5)), Some(at(16.5))), "clicked");
     windows::layout::SIZE.with(|s| s.set(egui::vec2(1280.0, 800.0)));
 }
+
+/// A guest made optional by their name in the Scheduling Assistant (and required again): said
+/// so on their row, their busy times not counted in how many are free nor stopping Next free
+/// time, and the meeting saved with them optional (`ROLE=OPT-PARTICIPANT`), as it opens again.
+#[test]
+fn a_guest_is_made_optional_in_the_scheduling_assistant() {
+    let (mut a, ctx, midnight) = assistant_open("assistant-optional");
+    let at = |h: f32| midnight + (h * 3600.0) as i64;
+    // Ana busy from 10:00 to 11:00, the meeting's hour.
+    let busy = vec![Busy { start: at(10.0), end: at(11.0), show_as: ShowAs::Busy, ..Default::default() }];
+    let answers = vec![FreeBusyAnswer { email: ANA.into(), busy, ..Default::default() }];
+    a.session.apply(NetEvent::FreeBusy { account: "sample".into(), from: at(-24.0 * 7.0), to: at(24.0 * 14.0), answers });
+    let drawn = texts(&ctx, &mut a, vec![]);
+    assert!(drawn.iter().any(|d| d.text == "1 of 2 free"), "Ana required");
+    let together = drawn.iter().rev().find(|d| d.text == "All together" && d.clip.intersects(d.ink)).map(|d| d.rect).expect("all together");
+    // Her row's name (not her chip among the guests, above the rows).
+    let name = |drawn: &[Drawn], text: &str| {
+        drawn
+            .iter()
+            .find(|d| d.text == text && d.seen() && d.rect.min.y > together.max.y)
+            .map(|d| d.rect.center())
+            .unwrap_or_else(|| panic!("{text}'s row"))
+    };
+    let pick = |a: &mut MailApp, row: &str, choice: &str| {
+        let drawn = texts(&ctx, a, vec![]);
+        click(&ctx, a, name(&drawn, row));
+        let drawn = texts(&ctx, a, vec![]);
+        let item = drawn.iter().rev().find(|d| d.text == choice && d.seen()).map(|d| d.rect.center()).unwrap_or_else(|| panic!("{choice} offered"));
+        click(&ctx, a, item);
+        texts(&ctx, a, vec![]);
+    };
+    pick(&mut a, "Ana Lima", "Optional");
+    let form = |a: &MailApp| match a.ui.dialog.as_ref() {
+        Some(Dialog::Event(f)) => f.clone(),
+        _ => panic!("the form stays"),
+    };
+    assert_eq!(form(&a).optional, [ANA]);
+    let drawn = texts(&ctx, &mut a, vec![]);
+    assert!(drawn.iter().any(|d| d.text == "Ana Lima (optional)"), "said on her row");
+    assert!(drawn.iter().any(|d| d.text == "1 of 1 free"), "her time not counted");
+    // Next free time: everyone it needs free now, so the half hour after (not after her hour).
+    let next = drawn.iter().find(|d| d.text == "Next free time" && d.seen()).map(|d| d.rect.center()).expect("Next free time");
+    click(&ctx, &mut a, next);
+    texts(&ctx, &mut a, vec![]);
+    assert_eq!(form_times(&a), (Some(at(10.5)), Some(at(11.5))));
+    // Required again: counted, and so saved.
+    pick(&mut a, "Ana Lima (optional)", "Required");
+    assert!(form(&a).optional.is_empty());
+    assert!(texts(&ctx, &mut a, vec![]).iter().any(|d| d.text == "1 of 2 free"), "her time counted again");
+    assert_eq!(form(&a).params()["optional"], "");
+    // Optional, saved: she's an optional guest; opened again, still.
+    pick(&mut a, "Ana Lima", "Optional");
+    let made = a.session.run("event.create", &form(&a).params()).unwrap();
+    let uid = made["uid"].as_str().unwrap().to_string();
+    let saved = a.session.find_event(&uid).unwrap().1.event.clone();
+    assert_eq!(saved.attendees.iter().map(|g| (g.email.as_str(), g.is_optional())).collect::<Vec<_>>(), [(ANA, true)]);
+    let opened = crate::pim_dialogs::EventForm::open(&a.session, &uid, saved.start).expect("opens");
+    assert_eq!(opened.optional, [ANA]);
+    windows::layout::SIZE.with(|s| s.set(egui::vec2(1280.0, 800.0)));
+}

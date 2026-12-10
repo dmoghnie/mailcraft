@@ -2562,6 +2562,10 @@ count	occurrences	مرات
 	Asking their server…	جارٍ سؤال خادمهم…
 	Click a time to move the meeting there	انقر وقتًا لنقل الاجتماع إليه
 	Drag to move the meeting	اسحب لنقل الاجتماع
+	Required or optional	مطلوب أو اختياري
+	Required	مطلوب
+	Optional	اختياري
+	{name} (optional)	{name} (اختياري)
 	Hide Scheduling Assistant	إخفاء مساعد الجدولة
 	Scheduling Assistant	مساعد الجدولة
 	The next time you and your guests are all free	الوقت التالي الذي تكون فيه أنت وكل الحضور متفرغين
