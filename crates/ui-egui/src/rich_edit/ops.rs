@@ -60,6 +60,12 @@ pub(crate) fn apply(ed: &mut Editor, c: &mut Compose, op: Op) {
         return;
     }
     if let Op::Table(rows, columns) = op {
+        // Only a message's own text keeps tables (as a paste: `Editor::tables`). A block of a
+        // reply's original has the message's text swapped out but not its tables: a table put
+        // in there made the message's tables the new one alone, and its text went in the quote.
+        if !ed.tables {
+            return;
+        }
         let before = Snap::of(c, sel.end, ed.tables);
         if let Some(end) = c.insert_table(sel, rows, columns) {
             ed.remember_snap(before);

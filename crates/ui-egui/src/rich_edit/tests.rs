@@ -765,3 +765,25 @@ fn the_link_dialog_reads_from_the_right_in_hebrew() {
     }
     crate::i18n::set_current(crate::i18n::Lang::EN);
 }
+
+/// Insert › Table in an editor that keeps no tables (a block of a reply's original, whose text is
+/// swapped in for the message's while its ribbon works on it) does nothing: it made the message's
+/// own tables the new one alone, leaving theirs as text, and put the new one's text in the quote.
+#[test]
+fn a_table_isnt_put_in_where_tables_arent_kept() {
+    let mut c = Compose { body: "Hello".into(), ..Default::default() };
+    c.styles = Styles::plain(&c.body);
+    assert!(c.insert_table(5..5, 2, 2).is_some(), "the message's own table");
+    let (own_tables, own_body) = (c.tables.clone(), c.body.clone());
+    // A block of the original in the message's place, as `Compose::in_quote_cell` puts it.
+    let own = std::mem::replace(&mut c.body, "Quoted words".into());
+    c.styles = Styles::plain(&c.body);
+    let mut ed = Editor::new(c.id);
+    ed.sel = 6..6;
+    assert!(!ed.tables);
+    apply(&mut ed, &mut c, Op::Table(2, 3));
+    assert_eq!(c.body, "Quoted words", "nothing put in the quote");
+    assert!(ed.undo.is_empty(), "no undo step");
+    c.body = own;
+    assert_eq!((c.tables, c.body), (own_tables, own_body), "the message's tables as they were");
+}

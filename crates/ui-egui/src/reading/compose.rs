@@ -216,7 +216,10 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
     rich_edit::web_loaded(ui.ctx(), &s.pictures);
     // The editor's state belongs to one message.
     if st.editor.as_ref().is_none_or(|e| e.id != taken.id) {
-        st.editor = Some(rich_edit::Editor::new(taken.id));
+        // Its text keeps tables from the first frame, so the ribbon's Table is there at once.
+        let mut ed = rich_edit::Editor::new(taken.id);
+        ed.tables = true;
+        st.editor = Some(ed);
     }
     let Some(mut ed) = st.editor.take() else {
         s.compose = Some(taken);

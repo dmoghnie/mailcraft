@@ -143,7 +143,8 @@ pub(crate) fn ribbon(
             }
             // Insert › Table (gap 21): an empty table, its size picked on a grid.
             if !compact {
-                let r = crate::widgets::menu_tool_button(ui, Icon::Table, "Table", t, !c.sending && !c.plain);
+                // Not in a block of a reply's original, which keeps no tables (`Editor::tables`).
+                let r = crate::widgets::menu_tool_button(ui, Icon::Table, "Table", t, !c.sending && !c.plain && ed.tables);
                 crate::menus::drop_down(&r).show(|ui| super::table_grid::grid(ui, t, &mut ops));
             }
             // The account's signatures, one picked replacing the one in the message, or making
@@ -176,7 +177,7 @@ pub(crate) fn ribbon(
                         acts.push(Action::InsertPicture);
                         ui.close();
                     }
-                    ui.add_enabled_ui(!c.sending && !c.plain, |ui| {
+                    ui.add_enabled_ui(!c.sending && !c.plain && ed.tables, |ui| {
                         crate::menus::submenu(ui, tl!("Table"), |ui| super::table_grid::grid(ui, t, &mut ops))
                     });
                     ui.add_enabled_ui(!c.sending, |ui| crate::menus::submenu(ui, tl!("Signature"), |ui| signature_menu(ui, c, signatures, acts)));
