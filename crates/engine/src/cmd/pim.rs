@@ -377,11 +377,14 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .params(r#"{"query"?: string}"#),
         CommandSpec::new("contact.addressBook", "Address book", "Message › Names", |s, v| {
             let source = p::str(v, "source").map_or_else(|| s.prefs.address_book.clone(), str::to_string);
-            let list = s.address_book(&source, p::str(v, "query").unwrap_or_default());
-            Ok(json!(list.iter().map(|a| json!({"name": a.name, "email": a.email})).collect::<Vec<_>>()))
+            let query = p::str(v, "query").unwrap_or_default();
+            // Its contact groups first (gap 25), each as it's put in To.
+            let groups = s.contact_groups_listed(&source, query).into_iter().map(|(a, n)| json!({"name": a.name, "email": a.email, "group": true, "people": n}));
+            let list = s.address_book(&source, query);
+            Ok(json!(groups.chain(list.iter().map(|a| json!({"name": a.name, "email": a.email}))).collect::<Vec<_>>()))
         })
         .key("Mod+Shift+B")
-        .params(r#"{"query"?: string, "source"?: "all" | "people" | "book:<account>:<book id>" (default: the one it opens with)}"#),
+        .params(r#"{"query"?: string, "source"?: "all" | "people" | "book:<account>:<book id>" (default: the one it opens with)} (answers [{"name", "email", "group"?: true (a contact group, its "email" what puts it in To), "people"?: n}])"#),
         CommandSpec::new("contact.searchDirectory", "Search the directory", "Message › Names › Address book", |s, v| {
             let q = p::req_str(v, "query")?;
             s.look_up_directory(q, true);

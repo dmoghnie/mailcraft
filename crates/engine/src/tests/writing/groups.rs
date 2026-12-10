@@ -98,3 +98,129 @@ fn only_an_exchange_message_asks_and_a_failure_is_asked_again_later() {
     assert!(asked(&mut s).is_empty());
     assert!(s.run("compose.expandGroup", &json!({"field": "to", "address": "all@contoso.example"})).is_err());
 }
+
+/// Gap 25: contact groups in an address book (a card with members: addresses, and other cards
+/// by their UIDs, a group among them).
+mod contact_groups {
+    use mailcraft_model::pim::{LOCAL, StoredCard};
+    use mailcraft_model::vcard::{Card, Typed};
+
+    use super::*;
+
+    fn person(uid: &str, name: &str, email: &str) -> StoredCard {
+        let emails = vec![Typed { value: email.into(), kind: String::new() }];
+        StoredCard { book: LOCAL.into(), card: Card { uid: uid.into(), name: name.into(), emails, ..Default::default() }, ..Default::default() }
+    }
+
+    fn group(uid: &str, name: &str, members: &[&str]) -> StoredCard {
+        let mut extra = vec!["KIND:group".to_string()];
+        extra.extend(members.iter().map(|m| format!("MEMBER:{m}")));
+        StoredCard { book: LOCAL.into(), card: Card { uid: uid.into(), name: name.into(), extra, ..Default::default() }, ..Default::default() }
+    }
+
+    /// An account that sends, its address book holding Family (Ana, Ben by address alone, and
+    /// Kids, a group with Cy and Family itself in it) and Kids.
+    fn with_groups(name: &str) -> (Session, String) {
+        let mut s = sample_session(name);
+        let id = s.run("account.add", &json!({"email": "dana@example.org", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+        let p = s.pim_mut(&id);
+        p.cards.push(person("ana", "Ana Lima", "ana@x.example"));
+        p.cards.push(person("ben", "Ben Ode", "ben@x.example"));
+        p.cards.push(person("cy", "Cy Nunes", "cy@x.example"));
+        p.cards.push(group("urn:uuid:fam-1", "Family", &["urn:uuid:ana", "mailto:ben@x.example", "urn:uuid:kids"]));
+        p.cards.push(group("kids", "Kids", &["urn:uuid:cy", "urn:uuid:fam-1", "mailto:ana@x.example"]));
+        s.take_jobs();
+        (s, id)
+    }
+
+    fn family(s: &Session) -> String {
+        s.contact_groups_named("fam", 5).first().map(|(a, _)| a.to_string()).expect("Family suggested")
+    }
+
+    #[test]
+    fn a_group_is_suggested_and_listed_with_how_many_are_in_it() {
+        let (mut s, id) = with_groups("contact-group-suggest");
+        let found = s.run("contacts.suggest", &json!({"query": "fam"})).unwrap();
+        let first = &found[0];
+        assert_eq!((first["name"].as_str(), first["group"].as_bool()), (Some("Family"), Some(true)));
+        assert_eq!(first["address"], "Family <group:urn:uuid:fam-1>");
+        // By a word of its name too; a person's name isn't a group's.
+        assert_eq!(s.contact_groups_named("kid", 5).len(), 1);
+        assert!(s.contact_groups_named("ana", 5).is_empty());
+        let listed = s.run("contact.addressBook", &json!({"source": "people"})).unwrap();
+        let groups: Vec<(&str, u64)> = listed
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|x| x["group"] == true)
+            .map(|x| (x["name"].as_str().unwrap(), x["people"].as_u64().unwrap()))
+            .collect();
+        assert_eq!(groups, [("Family", 3), ("Kids", 3)]);
+        // Only the address books that hold them list them.
+        assert!(s.contact_groups_listed(&format!("book:{id}:elsewhere"), "").is_empty());
+        assert!(s.contact_groups_listed("directory", "").is_empty());
+    }
+
+    #[test]
+    fn a_group_in_to_is_shown_as_one_and_expanded_with_the_groups_inside_it() {
+        let (mut s, id) = with_groups("contact-group-expand");
+        s.run("mail.new", &json!({"account": id})).unwrap();
+        let fam = family(&s);
+        s.run("compose.update", &json!({"to": format!("ben@x.example; {fam}; dee@y.example; ")})).unwrap();
+        assert_eq!(s.recipient_group_sizes().get("group:urn:uuid:fam-1"), Some(&3));
+        // Check Names leaves it alone: it's no name to look up.
+        assert_eq!(s.run("compose.checkNames", &json!({})).unwrap()["none"], json!([]));
+        assert!(to(&s).contains("Family <group:urn:uuid:fam-1>"));
+        let r = s.run("compose.expandGroup", &json!({"field": "to", "address": "group:urn:uuid:fam-1"})).unwrap();
+        assert_eq!(r["people"], 2, "Ben is in To already");
+        assert_eq!(to(&s), "ben@x.example; Ana Lima <ana@x.example>; Cy Nunes <cy@x.example>; dee@y.example; ");
+        assert!(s.run("compose.expandGroup", &json!({"field": "to", "address": "group:urn:uuid:fam-1"})).is_err(), "no longer there");
+    }
+
+    #[test]
+    fn sent_without_expanding_its_people_go_never_the_group() {
+        let (mut s, id) = with_groups("contact-group-send");
+        s.run("mail.new", &json!({"account": id})).unwrap();
+        let fam = family(&s);
+        s.run("compose.update", &json!({"to": format!("{fam}; "), "cc": "Kids <group:kids>", "subject": "Dinner", "body": "Sunday"})).unwrap();
+        s.run("compose.send", &json!({})).unwrap();
+        let jobs = s.take_jobs();
+        let Some(Job::Send { raw, recipients, .. }) = jobs.iter().find(|j| matches!(j, Job::Send { .. })) else { panic!("{jobs:?}") };
+        assert_eq!(recipients, &["ana@x.example", "ben@x.example", "cy@x.example"], "each once");
+        let sent = mailcraft_mime::parse(raw).unwrap();
+        let names: Vec<&str> = sent.to.iter().map(|a| a.name.as_str()).collect();
+        assert_eq!(names, ["Ana Lima", "Ben Ode", "Cy Nunes"], "named from the address book");
+        // Kids in Cc: its own people, Family inside it counted in (each box as it was written).
+        assert_eq!(sent.cc.iter().map(|a| a.email.as_str()).collect::<Vec<_>>(), ["cy@x.example", "ana@x.example", "ben@x.example"]);
+        assert!(!String::from_utf8_lossy(raw).contains("group:"), "the stand-in never goes");
+    }
+
+    #[test]
+    fn a_group_that_cant_be_sent_to_is_refused_saying_why() {
+        let (mut s, id) = with_groups("contact-group-refused");
+        let p = s.pim_mut(&id);
+        p.cards.push(group("empty", "Nobody", &["urn:uuid:gone"]));
+        let many: Vec<String> = (0..=mailcraft_model::vcard::PEOPLE_MAX).map(|i| format!("mailto:p{i}@x.example")).collect();
+        p.cards.push(group("big", "Everyone", &many.iter().map(String::as_str).collect::<Vec<_>>()));
+        s.run("mail.new", &json!({"account": id})).unwrap();
+        for (to, says) in [
+            ("Nobody <group:empty>; ", "no one in the contact group Nobody"),
+            ("Everyone <group:big>; ", "more than 500 people"),
+            ("Old <group:deleted>; ", "isn't a contact group"),
+        ] {
+            s.run("compose.update", &json!({"to": to, "subject": "Hi"})).unwrap();
+            let e = s.run("compose.send", &json!({})).unwrap_err().to_string();
+            assert!(e.contains(says), "{to}: {e}");
+            assert!(!s.take_jobs().iter().any(|j| matches!(j, Job::Send { .. })));
+            assert!(s.run("compose.expandGroup", &json!({"field": "to", "address": to.split(['<', '>']).nth(1).unwrap()})).is_err(), "{to}");
+        }
+        // Kept as a draft meanwhile: the group's people found, the stand-in never.
+        s.run("compose.update", &json!({"to": "Family <group:urn:uuid:fam-1>; Old <group:deleted>"})).unwrap();
+        s.run("compose.saveDraft", &json!({})).unwrap();
+        let jobs = s.take_jobs();
+        let Some(Job::SaveDraft { raw, .. }) = jobs.iter().find(|j| matches!(j, Job::SaveDraft { .. })) else { panic!("{jobs:?}") };
+        let kept = mailcraft_mime::parse(raw).unwrap();
+        assert_eq!(kept.to.iter().map(|a| a.email.as_str()).collect::<Vec<_>>(), ["ana@x.example", "ben@x.example", "cy@x.example"]);
+        assert!(!String::from_utf8_lossy(raw).contains("group:"));
+    }
+}

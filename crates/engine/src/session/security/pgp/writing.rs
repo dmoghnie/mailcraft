@@ -16,10 +16,12 @@ fn digest(parts: &[&[u8]]) -> u64 {
 }
 
 impl Session {
-    /// The addresses a message being written goes to (its To, Cc and Bcc, as far as they read).
-    pub(crate) fn compose_recipients(c: &Compose) -> Vec<String> {
+    /// The addresses a message being written goes to (its To, Cc and Bcc, as far as they read; a
+    /// contact group's people in its place, gap 25).
+    pub(crate) fn compose_recipients(&self, c: &Compose) -> Vec<String> {
         [&c.to, &c.cc, &c.bcc]
             .iter()
+            .map(|f| self.with_groups_expanded(f, false).unwrap_or_else(|_| f.to_string()))
             .flat_map(|f| f.split([',', ';']).filter_map(|p| addr::parse_list(p).ok()).flatten().collect::<Vec<_>>())
             .map(|a| a.email.trim().to_lowercase())
             .filter(|e| !e.is_empty())
@@ -137,7 +139,7 @@ impl Session {
     /// Whether `c`'s draft is encrypted with the account's OpenPGP key (it's to be encrypted
     /// with OpenPGP).
     pub(crate) fn seals_with_pgp(&self, c: &Compose) -> bool {
-        c.encrypt && self.pgp_key(&c.account).is_some() && self.scheme_for(c, &Self::compose_recipients(c)) == Scheme::Pgp
+        c.encrypt && self.pgp_key(&c.account).is_some() && self.scheme_for(c, &self.compose_recipients(c)) == Scheme::Pgp
     }
 
     /// `raw` (a message about to go from `account`) with the account's key in an `Autocrypt:`
@@ -206,7 +208,7 @@ impl Session {
         if !smime && !pgp {
             return Reach::NotSetUp;
         }
-        let recipients = Self::compose_recipients(c);
+        let recipients = self.compose_recipients(c);
         if recipients.is_empty() {
             return Reach::NoOne;
         }

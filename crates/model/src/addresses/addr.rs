@@ -5,7 +5,10 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 pub mod check_names;
+pub mod groups;
 pub mod identity;
+
+pub use groups::{group_address, group_uid, parse_group, parse_with_groups};
 
 /// A display name and an address (`Zoe Park <zoe@example.org>`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -99,6 +102,12 @@ pub fn parse_valid(input: &str) -> Vec<EmailAddress> {
 }
 
 fn parse_one(s: &str) -> Option<EmailAddress> {
+    parse_loose(s).filter(EmailAddress::is_valid)
+}
+
+/// An entry read as [`parse_one`] reads it (`Name <what's in the brackets>`, or bare), whatever
+/// its address is: a contact group's stand-in ([`groups`]) reads so too.
+fn parse_loose(s: &str) -> Option<EmailAddress> {
     if let (Some(lt), Some(gt)) = (s.rfind('<'), s.rfind('>')) {
         if gt < lt {
             return None;
@@ -116,11 +125,9 @@ fn parse_one(s: &str) -> Option<EmailAddress> {
         }
         let email = s.get(lt + 1..gt)?.trim().to_string();
         let name = s.get(..lt)?.trim().trim_matches('"').trim().to_string();
-        let a = EmailAddress { name, email };
-        return a.is_valid().then_some(a);
+        return Some(EmailAddress { name, email });
     }
-    let a = EmailAddress { name: String::new(), email: s.trim().to_string() };
-    a.is_valid().then_some(a)
+    Some(EmailAddress { name: String::new(), email: s.trim().to_string() })
 }
 
 fn split_outside_quotes(s: &str) -> Vec<&str> {

@@ -582,11 +582,13 @@ impl Session {
             (Some(k), Some(_)) if kept => format!("reply {}", k.to_id()),
             _ => String::new(),
         };
+        // A contact group's people in its place (gap 25): never its stand-in.
+        let expanded = |s: &str| self.with_groups_expanded(s, !kept);
         Ok(mime::Draft {
             reply_to: parse("Replies to", if c.reply_to.trim().is_empty() { replies.unwrap_or_default() } else { &c.reply_to })?,
-            to: parse("To", &c.to)?,
-            cc: parse("Cc", &c.cc)?,
-            bcc: parse("Bcc", &c.bcc)?,
+            to: parse("To", &expanded(&c.to)?)?,
+            cc: parse("Cc", &expanded(&c.cc)?)?,
+            bcc: parse("Bcc", &expanded(&c.bcc)?)?,
             subject: if kept { c.subject.clone() } else { c.subject.trim().to_string() },
             body,
             in_reply_to: c.in_reply_to.clone(),

@@ -21,11 +21,12 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("compose.update", "Edit message", "Message", compose_update).leaves_body()
             .params(r#"{"to"?: string, "cc"?: string, "bcc"?: string, "subject"?: string, "body"?: string, "marks"?: bool (the body uses **bold**, *italic*, - lists…), "account"?: string, "from"?: string (one of the account's addresses, a shared mailbox's of it included; "" for its own), "importance"?: "high"|"normal"|"low", "readReceipt"?: bool, "replyTo"?: string (where replies go), "sendAfter"?: number (Unix seconds: held in the Outbox until then; 0 sends at once), "followUp"?: {"due": "today"|"tomorrow"|"thisWeek"|"nextWeek"|"none"|"YYYY-MM-DD", "reminder"?: "YYYY-MM-DDTHH:MM"|"none"} (its copy in Sent flagged so, until a reply) | false}"#)
             .when(has_compose),
-        // Issue #321: a distribution group in To, Cc or Bcc, its people in its place.
+        // Issue #321: a distribution group in To, Cc or Bcc, its people in its place; a contact
+        // group's too (gap 25).
         CommandSpec::new("compose.expandGroup", "Expand group", "Message", |s, v| {
             s.expand_recipient_group(p::req_str(v, "field")?, p::req_str(v, "address")?)
         })
-        .params(r#"{"field": "to"|"cc"|"bcc", "address": string (a group's, as the account's server said)}"#)
+        .params(r#"{"field": "to"|"cc"|"bcc", "address": string (a group's, as the account's server said; or a contact group's "group:…", which is expanded with the groups inside it)} (answers {"expanded", "people": n put in, "withoutAddress"?: n of a contact group's with no address})"#)
         .when(has_compose),
         CommandSpec::new("compose.checkNames", "Check names", "Message", |s, _| s.check_names())
             .params(r#"{} (the names typed in To, Cc and Bcc that aren't addresses, looked up: one person is put in; answers {"resolved": n, "several": [{"field", "typed", "people": [{"name", "email"}]}] to pick from with compose.pickName, "none": [{"field", "typed"}], "pending": [{"field", "typed"}] (a directory still asked)})"#)
@@ -110,13 +111,16 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             let q = p::req_str(v, "query")?.to_string();
             let limit = p::u64(v, "limit").map_or(8, |n| usize::try_from(n).unwrap_or(8).clamp(1, 100));
             let list: Vec<Value> = s
-                .suggest_contacts(&q, limit)
+                .suggest_recipients(&q, limit)
                 .into_iter()
-                .map(|c| json!({"name": c.address.name, "email": c.address.email, "address": c.address.to_string(), "sent": c.sent, "received": c.received}))
+                .map(|c| {
+                    let group = mailcraft_model::addr::group_uid(&c.address.email).is_some();
+                    json!({"name": c.address.name, "email": c.address.email, "address": c.address.to_string(), "sent": c.sent, "received": c.received, "group": group})
+                })
                 .collect();
             Ok(json!(list))
         })
-        .params(r#"{"query": string, "limit"?: number}"#),
+        .params(r#"{"query": string, "limit"?: number} (answers [{"name", "email", "address" (as it goes in To), "sent", "received", "group": bool (a contact group: "address" puts it in, its people go when it's sent)}])"#),
         // Attachments
         CommandSpec::new("attachment.save", "Save attachment", "Reading pane", save_attachment)
             .params(r#"{"index": number, "path": string, "open"?: bool (saved to be opened by another app: never a file that runs code)}"#)
