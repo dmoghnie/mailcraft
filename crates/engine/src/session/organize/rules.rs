@@ -38,6 +38,23 @@ impl Session {
         Ok(serde_json::json!({ "rules": self.rules.len() }))
     }
 
+    /// Undo: a rule deleted (`now` none) put back at its place `at` (or last, when there are
+    /// fewer rules now), or one changed to `now` put back as it `was`: not once that one has
+    /// changed again, or gone.
+    pub(crate) fn rule_back(&mut self, at: usize, was: Rule, now: Option<Rule>) -> CmdResult {
+        let mut rules = self.rules.clone();
+        let name = was.name.clone();
+        match now {
+            None => rules.insert(at.min(rules.len()), was),
+            Some(now) => {
+                let changed = rules.iter_mut().find(|r| **r == now);
+                *changed.ok_or_else(|| CmdError::Failed("the rule has changed since, or was deleted, so it can't be put back".into()))? = was;
+            }
+        }
+        self.set_rules(rules)?;
+        Ok(serde_json::json!({ "undone": "rule", "name": name }))
+    }
+
     /// Tell the sync which headers the rules look at by name (gap 24), for the list's entries to
     /// keep so the rules can test them as mail arrives: when they're no longer `before`, ahead
     /// of anything queued so accounts sync with them.

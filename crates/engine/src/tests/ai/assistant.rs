@@ -580,6 +580,10 @@ fn the_assistants_tools_refuse_junk() {
         ("add_rule", json!({"name": "R", "where": {"if": "bulk"}, "actions": [{"do": "moveTo", "value": "No such folder"}]})),
         ("add_rule", json!({"name": "R", "where": {"if": "asks", "question": "Is it urgent?"}, "actions": [{"do": "flag"}]})),
         ("add_rule", json!({"name": "R", "where": deep, "actions": [{"do": "flag"}]})),
+        ("change_rule", json!({"id": [], "where": deep, "actions": "all", "on": "yes"})),
+        ("change_rule", json!({"id": "r0000000000", "name": null})),
+        ("delete_rule", json!({"id": 5})),
+        ("list_rules", json!({"account": "nobody"})),
         ("format_disk", json!({})),
         ("find_messages", Value::String("not an object".into())),
     ];

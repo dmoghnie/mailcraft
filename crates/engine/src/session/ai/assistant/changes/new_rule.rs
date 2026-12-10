@@ -55,7 +55,7 @@ impl Session {
         }
         let rule: Rule = serde_json::from_value(said).map_err(|e| format!("the rule couldn't be read: {}", short(&e.to_string())))?;
         self.rule_refused(&account, &rule)?;
-        let folder = |name: &str| self.folder_named(&account, name, checked)?.ok_or_else(|| no_folder(&account, name, checked));
+        let folder = |name: &str| self.folder_named(&account, name, checked)?.ok_or_else(|| no_folder(&account, name, checked, "added"));
         let (mut rule, _) = self.rule_written(rule, folder)?;
         rule.account = Some(account);
         Ok(Change::Rule(Box::new(rule)))
@@ -64,7 +64,7 @@ impl Session {
     /// Why `rule`, proposed for `account`, isn't added (as it's read, before its folders are
     /// looked for): it asks MailCraft's AI, moves mail elsewhere than the account's folders or
     /// to one it hasn't, gives an empty category, or is larger than its card can show.
-    fn rule_refused(&self, account: &str, rule: &Rule) -> Result<(), String> {
+    pub(super) fn rule_refused(&self, account: &str, rule: &Rule) -> Result<(), String> {
         if rule.filter.question().is_some() {
             return Err(ASKS.into());
         }
@@ -110,12 +110,12 @@ impl Session {
 }
 
 /// Why a rule finds no folder `folder` in `account`: as it's proposed, or approved, to be made
-/// (the folder proposed beside it declined, or not made).
-fn no_folder(account: &str, folder: &str, checked: &Checked) -> String {
+/// (the folder proposed beside it declined, or not made), when it isn't `done` (added, changed).
+pub(super) fn no_folder(account: &str, folder: &str, checked: &Checked, done: &str) -> String {
     let folder = short(folder);
     if checked.to_make() {
         return format!(
-            "not added: the rule moves mail to `{folder}`, and account {account} has no such folder (one proposed with create_folder is made only once the person approves it)"
+            "not {done}: the rule moves mail to `{folder}`, and account {account} has no such folder (one proposed with create_folder is made only once the person approves it)"
         );
     }
     format!("account {account} has no folder `{folder}`: list_folders names them, and create_folder proposes a new one (propose the rule beside it)")
@@ -124,6 +124,12 @@ fn no_folder(account: &str, folder: &str, checked: &Checked) -> String {
 /// What rule `r` does, in a line for its card, as Home › Rules says it: "New rule “Receipts”
 /// for account work: if it is from “shop.example”: move to Receipts".
 pub(super) fn card_line(s: &Session, r: &Rule) -> String {
+    format!("New rule “{}” for account {}: {}", r.name, r.account.as_deref().unwrap_or_default(), rule_said(s, r))
+}
+
+/// What rule `r` does, in words, as Home › Rules says it: "if it is from “shop.example”: move
+/// to Receipts".
+pub(super) fn rule_said(s: &Session, r: &Rule) -> String {
     let account = r.account.as_deref().unwrap_or_default();
     let actions: Vec<String> = r
         .actions
@@ -140,7 +146,7 @@ pub(super) fn card_line(s: &Session, r: &Rule) -> String {
         })
         .collect();
     let mail = if r.sent { "mail you send" } else { "it" };
-    format!("New rule “{}” for account {account}: if {mail} {}: {}", r.name, condition_said(&r.filter), actions.join(", "))
+    format!("if {mail} {}: {}", condition_said(&r.filter), actions.join(", "))
 }
 
 /// The text test `c` looks for, if it's one.

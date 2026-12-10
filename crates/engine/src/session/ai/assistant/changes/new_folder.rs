@@ -77,13 +77,13 @@ pub(super) fn folder_shown(s: &Session, account: &str, path: &str) -> String {
 }
 
 /// The order changes approved together are made in: new folders first, so a move into one, or
-/// a rule moving mail to one, finds it there; then new rules, then the other changes; moves and
-/// deletes last, as the window's own changes (a message's id says its folder, so a change after
-/// its move would find it gone).
+/// a rule moving mail to one, finds it there; then rules added and changed, then the other
+/// changes; moves and deletes last, as the window's own changes (a message's id says its
+/// folder, so a change after its move would find it gone).
 pub(in crate::session::ai::assistant) fn made_order(tool: &str) -> u8 {
     match tool {
         CREATE_FOLDER => 0,
-        ADD_RULE => 1,
+        ADD_RULE | CHANGE_RULE => 1,
         "move_messages" | "delete_messages" => 3,
         _ => 2,
     }

@@ -24,7 +24,7 @@ fn print_shop(folder: &str) -> Value {
 }
 
 /// A message from the print shop arriving in the sample Inbox, as uid `uid`, with `subject`.
-fn arrives(s: &mut Session, uid: u32, subject: &str) -> MessageKey {
+pub(super) fn arrives(s: &mut Session, uid: u32, subject: &str) -> MessageKey {
     let store = s.store.clone().unwrap();
     let mut m = Summary::clone(&store.load_folder("sample", "INBOX").unwrap().messages[0]);
     m.key.uid = uid;

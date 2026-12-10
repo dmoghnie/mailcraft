@@ -552,6 +552,7 @@ impl Session {
                 crate::cmd::move_and_tell(self, &uid, by.saturating_neg(), occurrence, edge)?;
                 Ok(serde_json::json!({ "undone": "event", "uid": uid }))
             }
+            Undo::Rule { at, was, now } => self.rule_back(at, *was, now.map(|n| *n)),
         }
     }
 

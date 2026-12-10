@@ -6,6 +6,7 @@
 use super::script::{results, scripts_on};
 use super::*;
 
+mod rule_changes;
 mod rules;
 
 const ALERTS: &str = "Workflow Alerts";
