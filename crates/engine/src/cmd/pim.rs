@@ -231,15 +231,9 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                 Some(name) => Some(name.as_str().and_then(Edge::named).ok_or_else(|| CmdError::Params("`edge` is \"start\" or \"end\"".into()))?),
                 None => None,
             };
-            if let Some(at) = occurrence {
-                let before = s.occurrence_event(&uid, at).map(|e| e.sequence).ok_or_else(|| CmdError::Params(format!("no occurrence of `{uid}` at {at}")))?;
-                let r = s.move_event(&uid, by, occurrence, edge)?;
-                tell_of_occurrence(s, &uid, at, before)?;
-                return Ok(r);
-            }
-            let before = s.find_event(&uid).map(|(_, e)| e.event.sequence).ok_or_else(|| CmdError::Params(format!("no event `{uid}`")))?;
-            let r = s.move_event(&uid, by, None, edge)?;
-            tell_of_change(s, &uid, before)?;
+            let r = move_and_tell(s, &uid, by, occurrence, edge)?;
+            // Undo moves it back as far, through the same way (its guests told again).
+            s.remember(crate::session::Undo::EventMove { uid, by, occurrence, edge });
             Ok(r)
         })
         .params(r#"{"uid": string, "by": seconds later (below 0: earlier; an all-day event by whole days), "occurrence"?: unix seconds (that occurrence of a series alone; a series moves only so), "edge"?: "start"|"end" (that end alone moves: the event made longer or shorter)} (not a meeting someone else organized)"#)
@@ -556,6 +550,21 @@ fn tell_of_change(s: &mut Session, uid: &str, before: u32) -> Result<(), CmdErro
         s.tell_guests(&account, &stored, "UPDATE", route, "")?;
     }
     Ok(())
+}
+
+/// The event `uid` (its occurrence `occurrence` alone, when given) moved by `by` seconds, or its
+/// `edge` alone (`event.move`, and its Undo): the guests of the user's own meeting told.
+pub(crate) fn move_and_tell(s: &mut Session, uid: &str, by: i64, occurrence: Option<i64>, edge: Option<Edge>) -> CmdResult {
+    if let Some(at) = occurrence {
+        let before = s.occurrence_event(uid, at).map(|e| e.sequence).ok_or_else(|| CmdError::Params(format!("no occurrence of `{uid}` at {at}")))?;
+        let r = s.move_event(uid, by, occurrence, edge)?;
+        tell_of_occurrence(s, uid, at, before)?;
+        return Ok(r);
+    }
+    let before = s.find_event(uid).map(|(_, e)| e.event.sequence).ok_or_else(|| CmdError::Params(format!("no event `{uid}`")))?;
+    let r = s.move_event(uid, by, None, edge)?;
+    tell_of_change(s, uid, before)?;
+    Ok(r)
 }
 
 /// Whether the event `uid` repeats: an occurrence named of one that doesn't is the event itself.

@@ -116,6 +116,7 @@ on GitHub.
 - Inline OpenPGP text is read in messages with attachments; the reading pane says the attachments weren't protected.
 - OpenPGP mail is encrypted with RFC 9580's authenticated encryption (SEIPDv2) when every key it's encrypted to is version 6 or asks for it, your own key included, since the copy in Sent Items is encrypted to it too; otherwise it stays on the encryption every OpenPGP program reads. A key made by GnuPG 2.4 doesn't ask for it, so mail from an account with one stays on that encryption, even to people whose keys are version 6.
 - In the browser, your OpenPGP key is kept locked with its passphrase, unlocked when you give it, and reads, signs and encrypts mail: import its file in **File › Info › Security**, and after the page is opened again, **Unlock…** there asks for the passphrase (it opens every key it's the passphrase of). The passphrase isn't kept; a key without one is used until the page is closed and not kept.
+- Undo puts back an event dragged in the calendar to another time or day, or by its edge to another start or end; the guests of your own meeting hear of it put back.
 
 ### Changed
 
