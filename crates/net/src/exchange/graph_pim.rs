@@ -248,8 +248,11 @@ pub fn event_of(v: &Value) -> Option<CalEvent> {
                     p.partstat = partstat(&x.get("status").map(|st| s(st, "response")).unwrap_or_default()).to_string();
                     p.rsvp = true;
                     // A room or equipment (issue #293): Graph names it a resource, room or not.
-                    if s(x, "type").eq_ignore_ascii_case("resource") {
+                    let kind = s(x, "type");
+                    if kind.eq_ignore_ascii_case("resource") {
                         p.cutype = "RESOURCE".into();
+                    } else if kind.eq_ignore_ascii_case("optional") {
+                        p.role = mailcraft_model::ical::OPTIONAL.into();
                     }
                     Some(p)
                 })
@@ -309,6 +312,19 @@ pub fn event_of(v: &Value) -> Option<CalEvent> {
     Some(event)
 }
 
+/// A guest's kind as Graph writes it: a room or equipment as a resource (issue #293), which
+/// Exchange books and which stays one when the meeting is changed here; an optional guest as
+/// Outlook's optional attendee; everyone else required.
+fn attendee_type(a: &Attendee) -> &'static str {
+    if a.is_room() {
+        "resource"
+    } else if a.is_optional() {
+        "optional"
+    } else {
+        "required"
+    }
+}
+
 /// An event as Graph's JSON (for creating or changing it).
 pub fn event_json(e: &CalEvent) -> Value {
     let mut v = json!({
@@ -318,12 +334,10 @@ pub fn event_json(e: &CalEvent) -> Value {
         "isAllDay": e.all_day,
         "start": if e.all_day { json!({"dateTime": format!("{}T00:00:00", ymd(e.start)), "timeZone": "UTC"}) } else { event_time(e, e.start) },
         "end": if e.all_day { json!({"dateTime": format!("{}T00:00:00", ymd(e.end.max(e.start + 86_400))), "timeZone": "UTC"}) } else { event_time(e, e.end) },
-        // A room or equipment as a resource (issue #293): Exchange books it, and it stays one
-        // when the meeting is changed here.
         "attendees": e
             .attendees
             .iter()
-            .map(|a| json!({"type": if a.is_room() { "resource" } else { "required" }, "emailAddress": {"address": a.email, "name": a.name}}))
+            .map(|a| json!({"type": attendee_type(a), "emailAddress": {"address": a.email, "name": a.name}}))
             .collect::<Vec<_>>(),
         "categories": e.categories,
     });

@@ -29,12 +29,27 @@ pub struct Attendee {
     /// the default).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub cutype: String,
+    /// Their part in it (`ROLE`, RFC 5545 §3.2.16): [`OPTIONAL`] for a guest whose time needn't
+    /// be free, `CHAIR` or `NON-PARTICIPANT` as other apps write them; empty for a required
+    /// guest (`REQ-PARTICIPANT`, the default).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub role: String,
 }
+
+/// An optional guest's role (`ROLE=OPT-PARTICIPANT`, RFC 5545 §3.2.16), as Outlook's optional
+/// attendees are written.
+pub const OPTIONAL: &str = "OPT-PARTICIPANT";
 
 impl Attendee {
     /// A meeting room or equipment (issue #293), not a person.
     pub fn is_room(&self) -> bool {
         is_room_type(&self.cutype)
+    }
+
+    /// A guest whose time needn't be free for the meeting (optional, or there for their
+    /// information alone): their busy times don't block a time found for it.
+    pub fn is_optional(&self) -> bool {
+        matches!(self.role.as_str(), OPTIONAL | "NON-PARTICIPANT")
     }
 }
 
@@ -51,6 +66,14 @@ pub fn cutype_kept(v: &str) -> String {
     if t == "INDIVIDUAL" { String::new() } else { t }
 }
 
+/// A role as kept: in capitals, letters, digits and `-` alone, at most 30 of them (it's written
+/// back into a line); a required guest's (`REQ-PARTICIPANT`, the default) as none.
+pub fn role_kept(v: &str) -> String {
+    let t: String = v.trim().trim_matches('"').chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(30).collect();
+    let t = t.to_ascii_uppercase();
+    if t == "REQ-PARTICIPANT" { String::new() } else { t }
+}
+
 /// Read a mailbox (`mailto:a@b`) and its name.
 pub(super) fn person(l: &Line) -> Attendee {
     let v = l.value.trim();
@@ -63,6 +86,7 @@ pub(super) fn person(l: &Line) -> Attendee {
         delegated_to: l.param("DELEGATED-TO").map(first_address).unwrap_or_default(),
         delegated_from: l.param("DELEGATED-FROM").map(first_address).unwrap_or_default(),
         cutype: l.param("CUTYPE").map(cutype_kept).unwrap_or_default(),
+        role: l.param("ROLE").map(role_kept).unwrap_or_default(),
     }
 }
 
@@ -88,6 +112,11 @@ pub(super) fn mailbox(prop: &str, a: &Attendee, client: bool) -> String {
     let cutype = cutype_kept(&a.cutype);
     if !cutype.is_empty() {
         s.push_str(&format!(";CUTYPE={cutype}"));
+    }
+    // An optional guest's (or a chair's) part in it.
+    let role = role_kept(&a.role);
+    if !role.is_empty() {
+        s.push_str(&format!(";ROLE={role}"));
     }
     // An address in quotes: what would end the quotes, the line or the value, out.
     let address = |v: &str| v.replace(['"', '\r', '\n', ',', ';', ':'], "");

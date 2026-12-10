@@ -35,7 +35,7 @@ mod showing;
 mod tasks;
 mod zones;
 pub use alarms::*;
-pub use attendees::{Attendee, cutype_kept, is_room_type};
+pub use attendees::{Attendee, OPTIONAL, cutype_kept, is_room_type, role_kept};
 use attendees::{mailbox, person};
 pub use find::*;
 pub use free_busy::{free_busy_request, free_busy_times};

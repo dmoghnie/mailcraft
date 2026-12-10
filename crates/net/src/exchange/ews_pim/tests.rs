@@ -132,6 +132,22 @@ fn a_meetings_room_is_among_its_guests() {
     assert_eq!(got, [("ana@contoso.example", "ACCEPTED", false), ("harbour@contoso.example", "DECLINED", true)]);
 }
 
+/// An optional attendee (Exchange's `OptionalAttendees`) is an optional guest
+/// (`ROLE=OPT-PARTICIPANT`): their time needn't be free for the meeting.
+#[test]
+fn an_optional_attendee_is_an_optional_guest() {
+    let xml = "<t:CalendarItem><t:ItemId Id=\"E1\"/><t:Subject>Planning</t:Subject>\
+         <t:Start>2026-10-16T10:00:00Z</t:Start><t:End>2026-10-16T11:00:00Z</t:End>\
+         <t:RequiredAttendees>\
+         <t:Attendee><t:Mailbox><t:EmailAddress>ana@contoso.example</t:EmailAddress></t:Mailbox></t:Attendee>\
+         </t:RequiredAttendees><t:OptionalAttendees>\
+         <t:Attendee><t:Mailbox><t:EmailAddress>sam@contoso.example</t:EmailAddress></t:Mailbox></t:Attendee>\
+         </t:OptionalAttendees></t:CalendarItem>";
+    let e = stored_events(vec![parse(xml).find("CalendarItem").unwrap().clone()], "cal", &[]).next().unwrap().event;
+    let got: Vec<(&str, bool)> = e.attendees.iter().map(|a| (a.email.as_str(), a.is_optional())).collect();
+    assert_eq!(got, [("ana@contoso.example", false), ("sam@contoso.example", true)]);
+}
+
 /// Issue #144: a meeting the user organized, with them on its guest list (as Outlook lists the
 /// organizer) and that place given no answer (grommunio gives none; `Unknown`), comes accepted for
 /// them: it was drawn as waiting for their answer, tentative. The organizer's place is accepted

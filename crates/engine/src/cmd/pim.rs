@@ -82,7 +82,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .params(r#"{"attendees": "a@x, Name <b@y>", "date": "YYYY-MM-DD", "account"?: string (whose server is asked)} (asks their servers; call again for what came)"#),
         CommandSpec::new("event.nextFree", "Next free time for everyone", "Calendar › Event", |s, v| {
             let account = account_param(s, v)?;
-            let guests = guests_param(v)?;
+            // Optional guests' times don't block one.
+            let guests = required_param(v)?;
             let from = p::str(v, "start")
                 .and_then(|d| crate::session::pim::parse_local(d, &s.clock))
                 .map(|(t, _)| t)
@@ -95,7 +96,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                 Err(why) => Err(CmdError::Failed(why.into())),
             }
         })
-        .params(r#"{"attendees": "a@x, Name <b@y>", "start": "YYYY-MM-DDTHH:MM" (from then on), "minutes": number, "account"?: string, "uid"?: string (the meeting being moved: its own time isn't taken)}"#),
+        .params(r#"{"attendees": "a@x, Name <b@y>", "start": "YYYY-MM-DDTHH:MM" (from then on), "minutes": number, "optional"?: "a@x, …" (guests whose times don't block one), "account"?: string, "uid"?: string (the meeting being moved: its own time isn't taken)}"#),
         // Issue #293: the rooms and equipment the account's server lists, to invite as guests.
         CommandSpec::new("event.rooms", "Rooms", "Calendar › Event", |s, v| {
             let account = account_param(s, v)?;
@@ -151,7 +152,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             }
             Ok(r)
         })
-        .params(r#"{"summary": string, "start": "YYYY-MM-DD[THH:MM]", "end"?: …, "allDay"?: bool, "location"?: string, "description"?: string, "repeat"?: "daily"|"weekly"|"monthly"|"yearly"|RRULE, "attendees"?: "a@x, Name <b@y>" (invited by mail), "categories"?: [string] | "Work, Clients" (colour it as those categories), "reminder"?: minutes before | "none", "reminders"?: [minutes before, …] (each, at most ten; [] none: in place of "reminder"), "privacy"?: "public"|"private"|"confidential" (show time only), "showAs"?: "free"|"workingElsewhere"|"tentative"|"busy"|"oof", "onlineMeeting"?: a saved room's name | true (the first room) | false (take it out) | {"url": string, "name"?, "code"?, "details"?, "labels"?: {"heading"?, "join"?, "code"?}}, "account"?: string, "calendar"?: string (id or name)}"#)
+        .params(r#"{"summary": string, "start": "YYYY-MM-DD[THH:MM]", "end"?: …, "allDay"?: bool, "location"?: string, "description"?: string, "repeat"?: "daily"|"weekly"|"monthly"|"yearly"|RRULE, "attendees"?: "a@x, Name <b@y>" (invited by mail), "optional"?: "a@x, …" (those of them whose time needn't be free; the others required), "categories"?: [string] | "Work, Clients" (colour it as those categories), "reminder"?: minutes before | "none", "reminders"?: [minutes before, …] (each, at most ten; [] none: in place of "reminder"), "privacy"?: "public"|"private"|"confidential" (show time only), "showAs"?: "free"|"workingElsewhere"|"tentative"|"busy"|"oof", "onlineMeeting"?: a saved room's name | true (the first room) | false (take it out) | {"url": string, "name"?, "code"?, "details"?, "labels"?: {"heading"?, "join"?, "code"?}}, "account"?: string, "calendar"?: string (id or name)}"#)
         .asks_when(mails_guests),
         CommandSpec::new("reminders.list", "Reminders", "File › Reminders", |s, _| {
             let now = s.clock.now;
@@ -626,6 +627,15 @@ fn guests_param(v: &Value) -> Result<Vec<String>, CmdError> {
     let list = p::str(v, "attendees").ok_or_else(|| CmdError::Params("`attendees` is required".into()))?;
     let people = mailcraft_model::addr::parse_list(list).map_err(|bad| CmdError::Params(format!("not an email address: {bad}")))?;
     Ok(people.into_iter().take(100).map(|a| a.email).collect())
+}
+
+/// The `attendees` whose time must be free: those not among the `optional` ones.
+fn required_param(v: &Value) -> Result<Vec<String>, CmdError> {
+    let optional = match p::str(v, "optional") {
+        Some(list) => mailcraft_model::addr::parse_list(list).map_err(|bad| CmdError::Params(format!("not an email address: {bad}")))?,
+        None => Vec::new(),
+    };
+    Ok(guests_param(v)?.into_iter().filter(|g| !optional.iter().any(|o| o.email.eq_ignore_ascii_case(g))).collect())
 }
 
 /// A guest's times as `event.scheduling` answers them.
