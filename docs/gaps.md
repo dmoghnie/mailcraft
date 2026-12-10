@@ -411,14 +411,22 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   yet. A meeting is moved with a WebDAV MOVE, which tells no one; copied and deleted instead, a
   server that schedules sends the guests the meeting again (Stalwart did), or a cancellation.
 
-### 24. Rules on other headers
+### 24. Rules on a header by its name: what isn't done yet
 
-- **Impact:** A rule can look at a message's mailing list (its `List-Id`, #288), but not at any
-  other header (`X-Mailer`, a header a service adds). A List-Id rule can't be an Exchange
-  server's rule.
-- **Workaround:** A rule on the sender, the recipients or the subject; for a list, its List-Id.
-- **Cause:** MailCraft's own rules run on the message list's entries, which keep a few headers,
-  not all; Exchange's server rules have no test of one header, only of words anywhere in them.
+- **Impact:** A rule can test any header by its name (`X-Mailer`, a service's own header), but:
+  - On an Exchange account over EWS, arriving mail is tested on the header only when its source
+    is downloaded ahead (by default the newest 40 messages of up to 2 MB each); other mail
+    doesn't match as it arrives.
+  - Mail that came before a rule named its header doesn't match as it is: **Run now**
+    reads the header from the message's source only when that is kept on this computer.
+  - It compares the header's first 256 characters, and the rules name at most 16 headers between
+    them.
+  - Neither a header test nor a List-Id test can be an Exchange server's rule.
+- **Workaround:** Open the messages once (their sources are then kept here) and run the rule
+  again; for Exchange, a rule of MailCraft's own rather than one on the server.
+- **Cause:** MailCraft's rules run on the message list's entries, which keep only the headers
+  some rule names, few and short. EWS lists a message without its headers. Exchange's server rules
+  have no test of one header, only of words anywhere in them.
 
 ### 25. Groups in a message's To: what isn't done yet
 
