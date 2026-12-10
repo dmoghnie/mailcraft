@@ -251,3 +251,26 @@ fn a_script_moves_into_a_new_folder_in_another_by_its_name() {
     let path = format!("INBOX/{ALERTS}");
     assert!(s.folder_state("sample", &path).messages.iter().any(|m| m.subject == STORYBOARD), "made, and the mail moved into it");
 }
+
+/// The cards of a folder only proposed, and of what's proposed in it or moved into it, say its
+/// name as the person reads it, never the server's path (`Caf&AOk-`).
+#[test]
+fn a_folder_only_proposed_is_named_as_it_reads() {
+    let mut s = ready("new-folder-shown");
+    let story = id_of(&s, STORYBOARD);
+    let c = send(&mut s, None, "File Zoe's storyboard mail in a new folder, Café");
+    let (q, _) = question(&mut s);
+    calls(
+        &mut s,
+        q,
+        "",
+        &[
+            ("create_folder", json!({"name": "Café"})),
+            ("create_folder", json!({"name": "2026", "parent": "Caf&AOk-"})),
+            ("move_messages", json!({"ids": [story], "folder": "Café"})),
+        ],
+    );
+    let v = chat(&mut s, &c);
+    let what: Vec<&str> = v["chat"]["runs"].as_array().unwrap().iter().map(|r| r["what"].as_str().unwrap()).collect();
+    assert_eq!(what, ["New folder “Café” in account sample", "New folder “2026” in Café", &format!("Move “{STORYBOARD}” to Café")], "{v}");
+}

@@ -55,12 +55,19 @@ impl NewFolder {
     pub(super) fn what(&self, s: &Session) -> String {
         match &self.parent {
             Some(p) => {
-                let within = s.folder(&self.account, p).map_or_else(|| p.clone(), Folder::display_name);
+                let within = folder_shown(s, &self.account, p);
                 format!("New folder “{}” in {within}", self.name)
             }
             None => format!("New folder “{}” in account {}", self.name, self.account),
         }
     }
+}
+
+/// How folder `path` of `account` reads on a card: its name, as the folder pane shows it, also
+/// while it's only proposed (`Café` of `INBOX.Caf&AOk-`, never the server's path).
+pub(super) fn folder_shown(s: &Session, account: &str, path: &str) -> String {
+    s.folder(account, path)
+        .map_or_else(|| Folder { path: path.to_string(), delimiter: s.delimiter(account), ..Folder::default() }.display_name(), Folder::display_name)
 }
 
 /// The order changes approved together are made in: new folders first, so a move into one

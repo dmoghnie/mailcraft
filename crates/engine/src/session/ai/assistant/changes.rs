@@ -91,7 +91,7 @@ impl Change {
             Change::Move { keys, to } => {
                 let place = match to {
                     MoveTarget::Role(r) => r.label().unwrap_or("its folder").to_string(),
-                    MoveTarget::Folder(f) => keys.first().and_then(|k| s.folder(&k.account, f)).map_or_else(|| f.clone(), |f| f.display_name()),
+                    MoveTarget::Folder(f) => keys.first().map_or_else(|| f.clone(), |k| new_folder::folder_shown(s, &k.account, f)),
                 };
                 format!("Move {} to {place}", which(s, keys))
             }
