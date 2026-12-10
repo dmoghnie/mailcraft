@@ -3371,3 +3371,4 @@ count	occurrences	opakovaní
 	System font	Systémové písmo
 	Everything in the window is drawn in it, except text that has its own font	Všetko v okne sa zobrazuje týmto písmom okrem textu s vlastným písmom
 	{font} isn't installed on this computer, so the system font is used	Písmo {font} nie je v tomto počítači nainštalované, preto sa používa systémové písmo
+	Updates from {address}	Aktualizácie z {address}

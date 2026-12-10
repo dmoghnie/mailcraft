@@ -3359,3 +3359,4 @@ count	occurrences	apariții
 	System font	Fontul sistemului
 	Everything in the window is drawn in it, except text that has its own font	Totul din fereastră este afișat cu el, în afară de textul care are propriul font
 	{font} isn't installed on this computer, so the system font is used	{font} nu este instalat pe acest computer, așa că se folosește fontul sistemului
+	Updates from {address}	Actualizări de la {address}

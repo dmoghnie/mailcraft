@@ -18,7 +18,7 @@ const NAME_MAX: usize = 2048;
 const IGNORED_MAX: usize = 100;
 
 /// The keys a profile has: anything else is said as not read.
-const KEYS: [&str; 16] = [
+const KEYS: [&str; 17] = [
     "organisation",
     "logo",
     "contact",
@@ -26,6 +26,7 @@ const KEYS: [&str; 16] = [
     "theme",
     "language",
     "updates",
+    "updateMirror",
     "requireEncryption",
     "certificateExceptions",
     "accounts",
@@ -293,6 +294,25 @@ fn web_address(v: Option<&Value>, at: &str, ignored: &mut Vec<String>) -> Option
     }
 }
 
+/// The longest update mirror's address.
+const MIRROR_MAX: usize = 500;
+
+/// An update mirror's address: https alone (never http, not even this computer's), with no query,
+/// fragment, name and password, nor `.` or `..` in its path; ending in `/`. MailCraft's network
+/// side checks it again, and holds what it serves to MailCraft's signed checksums.
+fn mirror(v: Option<&Value>, at: &str, ignored: &mut Vec<String>) -> Option<String> {
+    let s = text(v, at, MIRROR_MAX, ignored)?;
+    let rest = s.get(..8).filter(|scheme| scheme.eq_ignore_ascii_case("https://")).and_then(|_| s.get(8..)).unwrap_or_default();
+    let host = rest.split('/').next().unwrap_or_default();
+    let plain = rest.bytes().all(|b| b.is_ascii_graphic() && !b"?#@\\%".contains(&b));
+    let dots = rest.split('/').skip(1).any(|part| part == "." || part == "..");
+    if host.is_empty() || !plain || dots {
+        note(ignored, format!("{at}: an https address of the organisation's copy of MailCraft's releases, not `{s}`"));
+        return None;
+    }
+    Some(format!("https://{rest}{}", if rest.ends_with('/') { "" } else { "/" }))
+}
+
 fn domain_servers(v: &Value, at: &str, ignored: &mut Vec<String>) -> Option<DomainServers> {
     let Some(o) = v.as_object() else {
         note(ignored, format!("{at}: not an object"));
@@ -362,6 +382,7 @@ fn profile(o: &serde_json::Map<String, Value>, at: &str, ignored: &mut Vec<Strin
     if let Some(u) = choice("updates", &|v| Updates::parse(v).is_some(), ignored) {
         p.updates = u.value.as_str().and_then(Updates::parse).map(|v| (v, u.locked));
     }
+    p.update_mirror = mirror(o.get("updateMirror"), &format!("{at}updateMirror"), ignored);
     p.require_encryption = flag(o.get("requireEncryption"), &format!("{at}requireEncryption"), ignored);
     p.certificate_exceptions = flag(o.get("certificateExceptions"), &format!("{at}certificateExceptions"), ignored);
     if let Some(a) = o.get("accounts") {

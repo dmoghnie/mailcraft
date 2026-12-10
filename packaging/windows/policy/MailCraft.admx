@@ -10,6 +10,7 @@
   <supportedOn>
     <definitions>
       <definition name="SUPPORTED_MailCraft_0_42" displayName="$(string.SUPPORTED_MailCraft_0_42)" />
+      <definition name="SUPPORTED_MailCraft_0_46" displayName="$(string.SUPPORTED_MailCraft_0_46)" />
     </definitions>
   </supportedOn>
   <categories>
@@ -47,6 +48,13 @@
           <item displayName="$(string.Updates_Stable)"><value><string>stable</string></value></item>
           <item displayName="$(string.Updates_On)"><value><string>on</string></value></item>
         </enum>
+      </elements>
+    </policy>
+    <policy name="UpdateMirror" class="Both" displayName="$(string.UpdateMirror)" explainText="$(string.UpdateMirror_Help)" presentation="$(presentation.UpdateMirror)" key="Software\Policies\MailCraft">
+      <parentCategory ref="MailCraft" />
+      <supportedOn ref="SUPPORTED_MailCraft_0_46" />
+      <elements>
+        <text id="UpdateMirror" valueName="UpdateMirror" maxLength="500" required="true" />
       </elements>
     </policy>
     <policy name="RequireEncryption" class="Both" displayName="$(string.RequireEncryption)" explainText="$(string.RequireEncryption_Help)" key="Software\Policies\MailCraft" valueName="RequireEncryption">

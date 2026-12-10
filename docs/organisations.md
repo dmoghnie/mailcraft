@@ -54,7 +54,8 @@ reason to refuse the rest.
   "contact": "IT help desk, extension 4000",
   "theme": {"value": "system", "locked": false},
   "language": "de",
-  "updates": {"value": "off", "locked": true},
+  "updates": {"value": "on", "locked": true},
+  "updateMirror": "https://updates.contoso.example/mailcraft/",
   "settings": {
     "accent": "#0f6cbd",
     "plainTopBar": {"value": true, "locked": true},
@@ -105,6 +106,7 @@ reason to refuse the rest.
 | `theme` | `light`, `dark` or `system`. |
 | `language` | The interface language's code (`de`, `pt-br`…), or `auto`. |
 | `updates` | `on` (as the copy was installed), `stable` (releases only) or `off`. Locked off, File › About doesn't check either. |
+| `updateMirror` | An https address on the organisation's own server keeping copies of MailCraft's releases, to update from instead of GitHub ([how](updates.md#an-organisations-mirror)). Every update is still checked against MailCraft's own signature, so the mirror can serve MailCraft's releases, never other programs. An http address isn't taken. |
 | `settings` | Any of MailCraft's settings, by its key in `ui.json`'s `prefs` (`accent`, `plainTopBar`, `compact`, `readingPane`, `autoPictures`, `answeredInvites`, `undoSendSecs`, `agents`, `agentsRun`…): its value, a default, or `{"value": …, "locked": true}`. `interfaceFont` is the family the window is drawn in (an installed one, by its name); on a computer without it, the system's font is drawn. What a person keeps for themselves (folders open, panes folded, searches lately) isn't set. |
 | `requireEncryption` | `true`: no connection without encryption (IMAP, POP, SMTP, Exchange, JMAP, calendars and contacts). An account that has one is held back and says why; none can be set up or changed to one. |
 | `certificateExceptions` | `false`: no certificate trusted by hand (by its fingerprint, or from a file), and those trusted so before aren't used. An organisation's own authority goes into the computer's trust store, which MailCraft uses. |
@@ -229,6 +231,7 @@ or `ProfileFile`, a file's full path) and these, each over it:
 | `ProfileFile` | text | The full path of a profile file (only administrators should be able to change it). |
 | `Organisation`, `Contact` | text | The organisation's name, and who to ask. |
 | `Updates` | text | `off`, `stable` or `on`, locked. |
+| `UpdateMirror` | text | As `updateMirror`. |
 | `RequireEncryption` | number (1) | As `requireEncryption`. |
 | `CertificateExceptions` | number (0) | As `certificateExceptions: false`. |
 | `WebPictures` | number (0) | Pictures from the web never load by themselves, for no sender: locked. |

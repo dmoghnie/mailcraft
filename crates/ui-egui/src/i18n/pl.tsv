@@ -3370,3 +3370,4 @@ count	occurrences	wystąpieniach
 	System font	Czcionka systemowa
 	Everything in the window is drawn in it, except text that has its own font	Wszystko w oknie jest nią wyświetlane, oprócz tekstu z własną czcionką
 	{font} isn't installed on this computer, so the system font is used	Czcionka {font} nie jest zainstalowana na tym komputerze, więc używana jest czcionka systemowa
+	Updates from {address}	Aktualizacje z {address}

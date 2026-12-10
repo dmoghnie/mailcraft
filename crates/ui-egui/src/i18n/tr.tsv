@@ -3357,3 +3357,4 @@ count	occurrences	kez
 	System font	Sistem yazı tipi
 	Everything in the window is drawn in it, except text that has its own font	Penceredeki her şey bununla gösterilir; kendi yazı tipi olan metin hariç
 	{font} isn't installed on this computer, so the system font is used	{font} bu bilgisayarda yüklü değil, bu nedenle sistem yazı tipi kullanılıyor
+	Updates from {address}	Güncellemeler: {address}

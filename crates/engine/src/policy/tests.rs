@@ -193,3 +193,37 @@ fn one_place_is_named_once() {
     assert_eq!(o.sources, ["managed", "file"]);
     assert_eq!(o.top.require_encryption, Some(true));
 }
+
+/// An update mirror (gap 17): an https address alone, ending in `/`; http (even this
+/// computer's) and anything that isn't a plain https address are said and left out. The window's
+/// comes from the default profile, else the top.
+#[test]
+fn an_update_mirror_is_https_alone() {
+    let o = org(json!({"updateMirror": "HTTPS://updates.contoso.example/mailcraft"}));
+    assert_eq!(o.top.update_mirror.as_deref(), Some("https://updates.contoso.example/mailcraft/"));
+    assert_eq!(o.update_mirror(), Some("https://updates.contoso.example/mailcraft/"));
+    assert_eq!(o.effective(&[]).update_mirror.as_deref(), Some("https://updates.contoso.example/mailcraft/"));
+    assert!(o.ignored.is_empty(), "{:?}", o.ignored);
+    for refused in [
+        json!("http://updates.contoso.example/"),
+        json!("http://127.0.0.1:8123/"),
+        json!("ftp://updates.contoso.example/"),
+        json!("updates.contoso.example"),
+        json!("https:///x/"),
+        json!("https://me:pw@updates.contoso.example/"),
+        json!("https://updates.contoso.example/?x"),
+        json!("https://updates.contoso.example/a/../"),
+        json!("https://updates.contoso.example/a b/"),
+        json!(7),
+    ] {
+        let o = org(json!({"updateMirror": refused}));
+        assert_eq!((o.top.update_mirror.as_deref(), o.update_mirror()), (None, None), "{refused}");
+        assert!(o.ignored.iter().any(|i| i.contains("updateMirror")), "{refused}: {:?}", o.ignored);
+    }
+    let o = org(json!({"updateMirror": "https://top.example/", "profiles": [
+        {"domains": ["fabrikam.example"], "default": true, "updateMirror": "https://fabrikam.example/mc/"},
+        {"domains": ["other.example"], "updateMirror": "https://other.example/"}
+    ]}));
+    assert_eq!(o.update_mirror(), Some("https://fabrikam.example/mc/"), "the window's");
+    assert_eq!(o.effective(&["other.example".into()]).update_mirror.as_deref(), Some("https://fabrikam.example/mc/"));
+}

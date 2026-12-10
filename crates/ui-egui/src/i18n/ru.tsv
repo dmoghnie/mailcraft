@@ -3370,3 +3370,4 @@ count	occurrences	повторений
 	System font	Системный шрифт
 	Everything in the window is drawn in it, except text that has its own font	Всё в окне отображается этим шрифтом, кроме текста со своим шрифтом
 	{font} isn't installed on this computer, so the system font is used	Шрифт {font} не установлен на этом компьютере, поэтому используется системный шрифт
+	Updates from {address}	Обновления с {address}

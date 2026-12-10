@@ -53,6 +53,9 @@ pub(super) fn show(s: &Session, t: &Tokens, a: &AccountState, ui: &mut Ui, acts:
         if let Some(d) = &o.allowed_domains {
             held.push(tf!("Accounts of {domains} only", domains = d.join(", ")));
         }
+        if let Some(mirror) = &o.update_mirror {
+            held.push(tf!("Updates from {address}", address = mirror.as_str()));
+        }
         if s.organisation.disclaimer_for(&a.config.email).is_some() {
             held.push(tl!("A notice under every message sent").to_string());
         }

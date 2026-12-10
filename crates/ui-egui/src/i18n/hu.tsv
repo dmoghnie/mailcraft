@@ -3357,3 +3357,4 @@ count	occurrences	előfordulás
 	System font	Rendszer-betűtípus
 	Everything in the window is drawn in it, except text that has its own font	Az ablakban minden ezzel jelenik meg, kivéve a saját betűtípusú szöveget
 	{font} isn't installed on this computer, so the system font is used	A(z) {font} nincs telepítve ezen a számítógépen, ezért a rendszer betűtípusa látható
+	Updates from {address}	Frissítések innen: {address}

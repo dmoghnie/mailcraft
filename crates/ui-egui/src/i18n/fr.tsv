@@ -3357,3 +3357,4 @@ count	occurrences	occurrences
 	System font	Police du système
 	Everything in the window is drawn in it, except text that has its own font	Tout ce qui est dans la fenêtre s'affiche avec elle, sauf le texte qui a sa propre police
 	{font} isn't installed on this computer, so the system font is used	{font} n'est pas installée sur cet ordinateur : la police du système est utilisée
+	Updates from {address}	Mises à jour depuis {address}

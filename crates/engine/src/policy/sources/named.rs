@@ -36,12 +36,13 @@ impl Named {
 }
 
 /// The names read, each with what it sets.
-pub const NAMED: [(&str, &str); 9] = [
+pub const NAMED: [(&str, &str); 10] = [
     ("Profile", "the whole profile, as JSON"),
     ("ProfileFile", "the full path of a profile file"),
     ("Organisation", "the organisation's name"),
     ("Contact", "who to ask about a locked setting"),
     ("Updates", "on, stable or off, locked"),
+    ("UpdateMirror", "an https address serving copies of MailCraft's releases"),
     ("RequireEncryption", "1: no connection without encryption"),
     ("CertificateExceptions", "0: no certificate trusted by hand"),
     ("WebPictures", "0: pictures from the web never load by themselves, locked"),
@@ -79,6 +80,10 @@ pub fn from_named(values: &[(String, Named)], at: &str) -> (Option<String>, Opti
             "updates" => match v.text().filter(|t| super::super::Updates::parse(t).is_some()) {
                 Some(t) => set["updates"] = json!({"value": t, "locked": true}),
                 None => bad(&mut ignored),
+            },
+            "updatemirror" => match v.text() {
+                Some(t) if !t.is_empty() => set["updateMirror"] = json!(t),
+                _ => bad(&mut ignored),
             },
             "requireencryption" => match v.on() {
                 Some(on) => set["requireEncryption"] = json!(on),
@@ -141,6 +146,7 @@ mod tests {
         let values = vec![
             ("RequireEncryption".to_string(), Named::Number(1)),
             ("Updates".to_string(), Named::Text("off".into())),
+            ("UpdateMirror".to_string(), Named::Text(" https://updates.contoso.example/mailcraft/ ".into())),
             ("WebPictures".to_string(), Named::Number(0)),
             ("AIAgents".to_string(), Named::Text("read".into())),
             ("organization".to_string(), Named::Text(" Contoso ".into())),
@@ -153,6 +159,7 @@ mod tests {
         assert_eq!(profile, None);
         assert_eq!(set["requireEncryption"], true);
         assert_eq!(set["updates"], json!({"value": "off", "locked": true}));
+        assert_eq!(set["updateMirror"], "https://updates.contoso.example/mailcraft/");
         assert_eq!(set["settings"]["autoPictures"], json!({"value": false, "locked": true}));
         assert_eq!(set["settings"]["agentsRun"], json!({"value": false, "locked": true}));
         assert_eq!(set["organisation"], "Contoso");

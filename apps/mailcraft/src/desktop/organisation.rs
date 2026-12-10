@@ -31,6 +31,14 @@ pub(crate) fn read(portable: Option<&Path>) -> Organisation {
         tenant: app.tenant,
     });
     mailcraft_net::oauth::set_organisation_apps(apps.collect());
+    // Updates from its mirror of MailCraft's releases, checked against MailCraft's key as ever.
+    if let Some(mirror) = o.update_mirror() {
+        if mailcraft_net::updates::set_mirror(mirror) {
+            log::info!("updates: from the organisation's mirror {mirror}");
+        } else {
+            log::warn!("organisation's profile: updateMirror {mirror} isn't taken; updates come from MailCraft's releases on GitHub");
+        }
+    }
     o
 }
 

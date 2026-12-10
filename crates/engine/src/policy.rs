@@ -165,6 +165,9 @@ pub struct Profile {
     /// The interface language's code (`de`, `pt-br`), or `auto`.
     pub language: Option<Given>,
     pub updates: Option<(Updates, bool)>,
+    /// An https address serving copies of MailCraft's releases, to update from instead of
+    /// GitHub (still checked against MailCraft's own key).
+    pub update_mirror: Option<String>,
     pub require_encryption: Option<bool>,
     pub certificate_exceptions: Option<bool>,
     /// Accounts only of the organisation's domains.
@@ -205,6 +208,8 @@ pub struct Effective {
     pub theme: Option<Given>,
     pub language: Option<Given>,
     pub updates: Option<(Updates, bool)>,
+    /// Where updates come from instead of GitHub (the window's, as the look is).
+    pub update_mirror: Option<String>,
     pub require_encryption: bool,
     pub no_certificate_exceptions: bool,
     /// Accounts only of these domains (`None`: any).
@@ -269,6 +274,12 @@ impl Organisation {
         all
     }
 
+    /// The mirror of MailCraft's releases updates come from: the window's (the default
+    /// profile's, else the top's), as the look is. `None`: GitHub's, as always.
+    pub fn update_mirror(&self) -> Option<&str> {
+        self.profiles.iter().find(|p| p.default).and_then(|p| p.update_mirror.as_deref()).or(self.top.update_mirror.as_deref())
+    }
+
     /// Each Microsoft 365 registration the profile gives, with the mail domains whose accounts
     /// sign in through it: a domain's profile's for its domains; the window's (the default
     /// profile's, else the top's) for the organisation's others, and its directory's when that's
@@ -321,6 +332,9 @@ impl Organisation {
             }
             if p.autoconfig.is_some() {
                 e.autoconfig.clone_from(&p.autoconfig);
+            }
+            if p.update_mirror.is_some() {
+                e.update_mirror.clone_from(&p.update_mirror);
             }
             if p.microsoft.is_some() {
                 e.microsoft.clone_from(&p.microsoft);

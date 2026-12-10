@@ -278,15 +278,15 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 17. An organisation's profile: what isn't done yet
 
-- **Impact:** A profile can't point updates at a mirror of the organisation's own; the browser
-  build reads none. A signature's details come from Exchange's
-  or Microsoft 365's directory, else from what the person gives in File › Info (no LDAP
-  directory is asked). Locks hold in MailCraft on this computer, not for someone with an
-  administrator's rights or another mail program.
-- **Workaround:** Updates can be turned off for the organisation to deploy each version itself.
-  What must hold everywhere (a disclaimer, encryption) is set on the mail server too.
-- **Cause:** Updates are looked for at MailCraft's own address only. Locks are a program's own,
-  which its user's system can override.
+- **Impact:** The browser build reads no profile: none of its settings, locks or rules apply
+  there. A signature's details come from Exchange's or Microsoft 365's directory, else from what
+  the person gives in File › Info; no LDAP directory is asked. Locks hold in MailCraft on this
+  computer, not for someone with an administrator's rights or another mail program.
+- **Workaround:** What must hold everywhere (a disclaimer, encryption) is set on the mail server
+  too. People without Exchange or Microsoft 365 give their details in File › Info.
+- **Cause:** A web page can't read the computer's policy files, Group Policy or a configuration
+  profile. MailCraft has no LDAP client. Locks are a program's own, which its user's system can
+  override.
 
 ### 18. Work and school accounts: Need admin approval
 

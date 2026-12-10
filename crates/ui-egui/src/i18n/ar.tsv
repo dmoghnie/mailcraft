@@ -3361,3 +3361,4 @@ count	occurrences	مرات
 	System font	خط النظام
 	Everything in the window is drawn in it, except text that has its own font	تُعرض كل محتويات النافذة به، ما عدا النص الذي له خطه الخاص
 	{font} isn't installed on this computer, so the system font is used	الخط {font} غير مثبت على هذا الكمبيوتر، لذا يُستخدم خط النظام
+	Updates from {address}	التحديثات من {address}

@@ -7,6 +7,7 @@
     <stringTable>
       <string id="MailCraft">MailCraft</string>
       <string id="SUPPORTED_MailCraft_0_42">MailCraft 0.42 and later</string>
+      <string id="SUPPORTED_MailCraft_0_46">MailCraft 0.46 and later</string>
       <string id="Profile">Organisation profile</string>
       <string id="Profile_Help">The whole profile, as JSON: the look, settings as defaults or locked, the servers of the organisation's mail domains, a signature and a disclaimer, and the policies. Its format is in MailCraft's docs/organisations.md. The other policies here are set over it.</string>
       <string id="ProfileFile">Organisation profile file</string>
@@ -18,6 +19,8 @@
       <string id="Updates_Off">Never</string>
       <string id="Updates_Stable">Releases only</string>
       <string id="Updates_On">As installed</string>
+      <string id="UpdateMirror">Update mirror</string>
+      <string id="UpdateMirror_Help">An https address on the organisation's own server where copies of MailCraft's releases are kept, as GitHub keeps them: its list of releases at the address followed by releases, and each release's files under download/TAG/. MailCraft looks for updates there instead of on GitHub. Every update is still checked against MailCraft's own signature, so the server can serve copies of MailCraft's releases but never other programs. An http address isn't taken.</string>
       <string id="RequireEncryption">Encrypted connections only</string>
       <string id="RequireEncryption_Help">Enabled: no account connects to its servers without encryption, and none can be set up that would. An existing account that would is held back, and says why.</string>
       <string id="NoCertificateExceptions">No certificate trusted by hand</string>
@@ -43,6 +46,9 @@
       </presentation>
       <presentation id="Updates">
         <dropdownList refId="Updates" noSort="true" defaultItem="0">MailCraft updates itself:</dropdownList>
+      </presentation>
+      <presentation id="UpdateMirror">
+        <textBox refId="UpdateMirror"><label>Address (https):</label></textBox>
       </presentation>
       <presentation id="AIAgents">
         <dropdownList refId="AIAgents" noSort="true" defaultItem="0">AI agents may:</dropdownList>

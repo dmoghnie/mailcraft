@@ -3356,3 +3356,4 @@ count	occurrences	회
 	System font	시스템 글꼴
 	Everything in the window is drawn in it, except text that has its own font	창의 모든 내용이 이 글꼴로 표시됩니다. 자체 글꼴이 있는 텍스트는 제외됩니다
 	{font} isn't installed on this computer, so the system font is used	{font} 글꼴이 이 컴퓨터에 설치되어 있지 않아 시스템 글꼴을 사용합니다
+	Updates from {address}	{address}에서 업데이트

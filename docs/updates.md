@@ -26,9 +26,34 @@ test build.
 An organisation's profile can set this choice, and lock it ([`updates`](organisations.md)). Locked
 to **No**, File › About doesn't check either.
 
+## An organisation's mirror
+
+An organisation's profile can have MailCraft look for updates on a server of the organisation's
+own instead of GitHub ([`updateMirror`](organisations.md), or Group Policy's **Update mirror**):
+an https address, `https://updates.contoso.example/mailcraft/`. An http address, or one with a
+query, a fragment, a name and password, or `.` and `..` in its path, isn't taken, and updates
+come from GitHub. The mirror keeps copies of MailCraft's releases as GitHub has them:
+
+- `<address>releases`: the list of releases, newest first, as GitHub's API gives it
+  (`https://api.github.com/repos/ZIDAN44/mailcraft/releases?per_page=30`), with each file's
+  `browser_download_url` and the release's `html_url` changed to the mirror's.
+- `<address>download/<tag>/<file>`: each release's files as they are, `SHA256SUMS.txt` and
+  `SHA256SUMS.txt.minisig` among them.
+
+An address in the list that isn't under the mirror's, or isn't the file's own release's, is left
+out, as GitHub's are. Every update from the mirror is checked as one from GitHub is: its
+checksums must be signed with MailCraft's key for that release ([signed updates](#signed-updates)),
+so the mirror can serve copies of MailCraft's releases, but never another build, an older
+release's checksums, or a file changed on it. A build without MailCraft's key takes no mirror.
+The mirror is read once, as MailCraft starts. File › Info says where updates come from.
+
+**Check for updates** in File › About asks the mirror too. On a copy that doesn't update itself,
+its **Download** opens the mirror's file in the browser, which installs nothing by itself.
+
 ## How an update installs
 
-1. **Check.** MailCraft asks GitHub for its releases a minute after it starts, then every hour.
+1. **Check.** MailCraft asks GitHub (or the organisation's mirror) for its releases a minute
+   after it starts, then every hour.
    It sends the last `ETag` (GitHub's tag for the list it saw), so an unchanged list costs nothing.
    A failed check tries again after 5, then 10, 20 and 40 minutes.
 2. **Download.** The installer for this platform goes into `<data>/updates` as
@@ -96,7 +121,8 @@ ones. At each start MailCraft tidies whatever else the old id left:
   checking, scheduling, how this copy was installed, and the helper; `self_update/renamed.rs`:
   tidying what the old id left.
 - `crates/engine/src/session.rs` (`newer_release`): which release is newer, by channel.
-- `crates/net/src/updates.rs` and `updates/download.rs`: reading the release list and downloading;
+- `crates/net/src/updates.rs` and `updates/download.rs`: reading the release list (GitHub's, or
+  an organisation's mirror: `Feed::mirror`) and downloading;
   `updates/signed.rs`: the public keys and checking the checksums' signature.
 - `crates/ui-egui/src/app/updates.rs` and `dialogs/closing.rs`: the bar and the close dialog.
 

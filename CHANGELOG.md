@@ -14,6 +14,7 @@ on GitHub.
 
 ### Added
 
+- An organisation's profile can have MailCraft update from a server of its own that keeps copies of MailCraft's releases (`updateMirror`, an https address; Group Policy's **Update mirror**). Every update from it is still checked against MailCraft's own signature, so it can serve MailCraft's releases but never other builds; File › Info says where updates come from.
 - **File › Options › General › Interface font** draws the whole window in an installed font of your choosing, or the system's (the default); on a computer without that font, the system's is drawn and the option says so. An organisation's profile can set it, or lock it (`interfaceFont`).
 - A screen reader is told what a message's text is made of: its headings with their levels, its lists and their items, its tables' rows and cells, and its links with where they go. They were read as lines of text alike.
 - A task in a CalDAV task list can be put under another of its list (**Subtask of** in its form) or taken out from under it, and a task's right-click menu has **New subtask**; Nextcloud's Tasks and Thunderbird show it under that task. A task never goes under itself or one of its own subtasks.

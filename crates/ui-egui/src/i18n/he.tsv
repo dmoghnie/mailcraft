@@ -3352,3 +3352,4 @@ count	occurrences	פעמים
 	System font	גופן המערכת
 	Everything in the window is drawn in it, except text that has its own font	כל מה שבחלון מוצג בו, מלבד טקסט שיש לו גופן משלו
 	{font} isn't installed on this computer, so the system font is used	הגופן {font} אינו מותקן במחשב זה, ולכן נעשה שימוש בגופן המערכת
+	Updates from {address}	עדכונים מ-{address}

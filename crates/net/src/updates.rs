@@ -24,10 +24,13 @@ pub use download::{Progress, content_range, download_installer, file_name, part_
 /// Where MailCraft is published.
 pub const REPO: &str = "ZIDAN44/mailcraft";
 
-/// Where releases are listed and their files come from: MailCraft's GitHub releases, or a copy of
-/// them served on this computer, for trying the updater out (debug builds only, see
-/// `apps/mailcraft/src/self_update.rs`). Every address a listing gives is kept only when it's
-/// under [`Feed::files`].
+/// Where releases are listed and their files come from: MailCraft's GitHub releases, an
+/// organisation's mirror of them ([`Feed::mirror`]), or a copy of them served on this computer,
+/// for trying the updater out (debug builds only, see `apps/mailcraft/src/self_update.rs`). Every
+/// address a listing gives is kept only when it's under [`Feed::files`]. Wherever it's from, an
+/// installer is held to the release's checksums signed with MailCraft's own key
+/// ([`expected_sum`]), so a feed other than GitHub's serves copies of MailCraft's releases, never
+/// other builds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Feed {
     /// The list of releases, newest first, as GitHub's API gives it.
@@ -57,18 +60,59 @@ impl Feed {
         Some(Feed { list: format!("{base}releases"), files: base })
     }
 
-    /// The feed to use: GitHub's; in a debug build, `MAILCRAFT_UPDATE_FEED` may name a local copy
-    /// instead (`http://127.0.0.1:8123/`), for trying the updater and File › About out against
-    /// releases made up for it. A release build never reads it.
+    /// An organisation's mirror of MailCraft's releases at `base`
+    /// (`https://updates.contoso.example/mailcraft/`): its list at `<base>releases`, as GitHub's
+    /// API gives it, and its files under `<base>`, as GitHub's are (`<base>download/<tag>/<name>`).
+    /// `None` for an address that isn't https, or that has a query, a fragment, a name and
+    /// password, `.` or `..` in its path, or anything but printable ASCII. `None` too in a build
+    /// without MailCraft's public key ([`signed::KEYS`]): there a download is held to the list's
+    /// own checksums, which a mirror writes itself.
+    pub fn mirror(base: &str) -> Option<Feed> {
+        if signed::KEYS.is_empty() {
+            return None;
+        }
+        let base = base.trim();
+        let rest = base.get(..8).filter(|scheme| scheme.eq_ignore_ascii_case("https://")).and_then(|_| base.get(8..))?;
+        let printable = rest.bytes().all(|b| b.is_ascii_graphic() && !b"?#@\\%".contains(&b));
+        let dots = rest.split('/').skip(1).any(|part| part == "." || part == "..");
+        let url = crate::http::Url::parse(base).ok()?;
+        if !printable || dots || !url.https || rest.len() > 500 {
+            return None;
+        }
+        let base = format!("https://{}{}", rest, if rest.ends_with('/') { "" } else { "/" });
+        Some(Feed { list: format!("{base}releases"), files: base })
+    }
+
+    /// Whether this is MailCraft's own feed on GitHub.
+    fn is_github(&self) -> bool {
+        *self == Feed::github()
+    }
+
+    /// The feed to use: an organisation's mirror, when its profile names one ([`set_mirror`]),
+    /// else GitHub's; in a debug build, `MAILCRAFT_UPDATE_FEED` may name a local copy instead
+    /// (`http://127.0.0.1:8123/`), for trying the updater and File › About out against releases
+    /// made up for it. A release build never reads it.
     pub fn current() -> Feed {
         if cfg!(debug_assertions)
             && let Some(local) = std::env::var("MAILCRAFT_UPDATE_FEED").ok().and_then(|v| Feed::local(&v))
         {
             return local;
         }
-        Feed::github()
+        MIRROR.get().cloned().unwrap_or_else(Feed::github)
     }
+}
 
+/// The organisation's mirror of MailCraft's releases, once its profile is read.
+static MIRROR: std::sync::OnceLock<Feed> = std::sync::OnceLock::new();
+
+/// Look for updates at an organisation's mirror of MailCraft's releases ([`Feed::mirror`]) from
+/// now on, checked against MailCraft's own key as GitHub's are. Taken once, as the profile is read
+/// when MailCraft starts; `false` for an address [`Feed::mirror`] refuses, or a second one.
+pub fn set_mirror(base: &str) -> bool {
+    Feed::mirror(base).is_some_and(|feed| MIRROR.set(feed).is_ok())
+}
+
+impl Feed {
     /// `url` when it's on this feed's pages, else `None`.
     pub fn ours(&self, url: &str) -> Option<String> {
         (url.starts_with(&self.files) && url.len() < 1024 && !url.contains(['\r', '\n', ' '])).then(|| url.to_string())
@@ -130,12 +174,13 @@ pub fn releases_since(feed: &Feed, suffix: Option<&str>, etag: Option<&str>) -> 
     }
     // GitHub answers 403 (or 429) when its anonymous quota ran out (60 an hour for everyone
     // behind the same address); when it refills rides along.
-    if matches!(resp.status, 403 | 429) {
+    if feed.is_github() && matches!(resp.status, 403 | 429) {
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         return Err(NetError::Later(rate_limited(resp.header("x-ratelimit-reset"), now)));
     }
     if !resp.ok() {
-        return Err(NetError::Protocol(format!("GitHub answered HTTP {}", resp.status)));
+        let who = if feed.is_github() { "GitHub" } else { "The update mirror" };
+        return Err(NetError::Protocol(format!("{who} answered HTTP {}", resp.status)));
     }
     let etag = resp.header("ETag").filter(|t| t.len() < 200).map(str::to_string);
     Ok(Listing::Changed(parse_from(feed, &String::from_utf8_lossy(&resp.body), suffix)?, etag))
@@ -598,6 +643,52 @@ mod tests {
         if !cfg!(debug_assertions) {
             assert_eq!(Feed::current(), Feed::github(), "a release build reads no feed of its own");
         }
+    }
+
+    /// An organisation's mirror: an https address alone, with its list and files under it; it
+    /// takes only its own addresses, and those of its releases the checksums signed with
+    /// MailCraft's key list.
+    #[test]
+    fn a_mirror_is_https_and_keeps_to_its_own_addresses() {
+        let mirror = Feed::mirror(" HTTPS://updates.contoso.example/mailcraft ").unwrap();
+        assert_eq!(
+            mirror,
+            Feed { list: "https://updates.contoso.example/mailcraft/releases".into(), files: "https://updates.contoso.example/mailcraft/".into() }
+        );
+        assert!(Feed::mirror("https://updates.contoso.example:8443/").is_some());
+        for refused in [
+            "http://updates.contoso.example/mailcraft/",
+            "ftp://updates.contoso.example/",
+            "updates.contoso.example/mailcraft/",
+            "https://",
+            "https:///mailcraft/",
+            "https://user:pw@updates.contoso.example/",
+            "https://updates.contoso.example/mailcraft/?x=1",
+            "https://updates.contoso.example/mailcraft/#x",
+            "https://updates.contoso.example/a/../b/",
+            "https://updates.contoso.example/a/%2e%2e/",
+            "https://updates.contoso.example/a b/",
+            "https://updates.contoso.example/\\evil.example/",
+            "https://updates.contoso.example:0/",
+        ] {
+            assert_eq!(Feed::mirror(refused), None, "{refused}");
+        }
+        let listed = r#"[{"tag_name": "v0.47.0", "draft": false, "html_url": "https://updates.contoso.example/mailcraft/tag/v0.47.0",
+          "assets": [{"name": "mailcraft-0.47.0-windows-x64.msi", "browser_download_url": "https://updates.contoso.example/mailcraft/download/v0.47.0/mailcraft-0.47.0-windows-x64.msi"},
+                     {"name": "mailcraft-0.47.0-macos-universal.dmg", "browser_download_url": "https://updates.contoso.example.evil.example/mailcraft/download/v0.47.0/mailcraft-0.47.0-macos-universal.dmg"},
+                     {"name": "SHA256SUMS.txt", "browser_download_url": "https://updates.contoso.example/mailcraft/download/v0.47.0/SHA256SUMS.txt"}]}]"#;
+        let r = parse_from(&mirror, listed, Some("-windows-x64.msi")).unwrap();
+        assert_eq!(r[0].download, "https://updates.contoso.example/mailcraft/download/v0.47.0/mailcraft-0.47.0-windows-x64.msi");
+        assert_eq!(r[0].page, "https://updates.contoso.example/mailcraft/tag/v0.47.0");
+        assert_eq!(parse_from(&mirror, listed, Some("-macos-universal.dmg")).unwrap()[0].download, "", "another site's file");
+        assert_eq!(parse(listed, Some("-windows-x64.msi")).unwrap()[0].download, "", "GitHub's feed doesn't take the mirror's file");
+        // Its releases are signed as GitHub's are: without the signature, nothing is installed,
+        // whatever checksum the mirror's list gives.
+        let unsigned = Release { sha256: "a".repeat(64), ..r[0].clone() };
+        assert!(!unsigned.sums.is_empty() && unsigned.sums_sig.is_empty());
+        let refused = expected_sum(&unsigned).unwrap_err().to_string();
+        assert!(refused.contains("isn't signed"), "{refused}");
+        assert!(!signed::KEYS.is_empty(), "a mirror is taken only in a build with MailCraft's key");
     }
 
     #[test]

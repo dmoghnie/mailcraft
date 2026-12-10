@@ -60,12 +60,19 @@ fn file_info_says_what_the_profile_sets_and_takes_the_details() {
     a.set_organisation(
         org(json!({"organisation": "Contoso", "contact": "Help desk, extension 4000",
                    "settings": {"autoPictures": {"value": false, "locked": true}, "nonsense": 1},
-                   "requireEncryption": true,
+                   "requireEncryption": true, "updateMirror": "https://updates.contoso.example/mailcraft/",
                    "signature": {"name": "Contoso", "text": "{name}\n{title}"}})),
         None,
     );
     let texts = page(&ctx, &mut a, crate::backstage::Page::Info);
-    for want in ["Contoso", "Help desk, extension 4000", "Encrypted connections only", "Your details for its signature", "Job title"] {
+    for want in [
+        "Contoso",
+        "Help desk, extension 4000",
+        "Encrypted connections only",
+        "Updates from https://updates.contoso.example/mailcraft/",
+        "Your details for its signature",
+        "Job title",
+    ] {
         assert!(texts.iter().any(|t| t.contains(want)), "{want}: {texts:?}");
     }
     assert!(texts.iter().any(|t| t.contains("nonsense")), "what wasn't taken is said");

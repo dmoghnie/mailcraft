@@ -3357,3 +3357,4 @@ count	occurrences	ocorrências
 	System font	Fonte do sistema
 	Everything in the window is drawn in it, except text that has its own font	Tudo na janela é exibido nela, exceto o texto que tem sua própria fonte
 	{font} isn't installed on this computer, so the system font is used	{font} não está instalada neste computador, então a fonte do sistema é usada
+	Updates from {address}	Atualizações de {address}
