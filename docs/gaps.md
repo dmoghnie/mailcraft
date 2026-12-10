@@ -474,13 +474,20 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 26. Exchange rules that do more than MailCraft's
 
-- **Impact:** An Exchange mailbox's rule made in Outlook that forwards, replies, has an exception,
-  or looks at what MailCraft's rules don't (the body, importance, a size) is listed, turned on or
-  off, moved and deleted, but not edited (#214); nor is one with several people or words in one
-  condition beside another condition.
-- **Workaround:** Edit it in Outlook or Outlook on the web.
-- **Cause:** MailCraft's rule editor has one condition of each kind and the actions MailCraft's own
-  rules have; several texts are "any of them" only when they're the rule's one condition.
+- **Impact:** A rule's parts MailCraft doesn't show (Outlook's conditions such as *sent only to
+  me* or *with specific words in the message header*, a copy to a folder, a changed importance,
+  a reply with a saved message, a text alert) are kept as they are and said only as "more that
+  MailCraft doesn't show"; they can't be changed here, nor can a change be saved that needs one
+  of their kind (a second importance beside one kept, say). The editor shows one exception, and
+  one condition: a rule with several exceptions, or several people or words in a condition
+  beside another, is edited around them, shown in words and kept. A reply's saved message can't
+  be written here, so a new rule can't reply with one.
+- **Workaround:** Change those parts in Outlook or Outlook on the web; the rest of the rule can
+  be edited here after.
+- **Cause:** MailCraft's rules have no such conditions or actions, and the editor shows one
+  condition, one exception and one action; a reply's message is an item kept in the mailbox, not
+  part of the rule. Microsoft 365 changes rules one request at a time, so two rules moved
+  together can be left half moved if the server fails between them.
 
 ### 27. Calendar colours: what isn't done yet
 
