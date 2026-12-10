@@ -4,9 +4,11 @@
 //! keychain here doesn't have are listed for the window to say, once.
 //!
 //! Which computer a folder last started on is an id kept in the folder (`computer.json`); this
-//! computer's own id is kept outside every data folder, in the user's cache folder, so a copied
-//! folder (a portable one on a USB stick too) names another computer's. A cache cleared here
-//! makes a new id: the keychain is looked at again, and nothing is listed when nothing's missing.
+//! computer's own id is kept outside every data folder, so a copied folder (a portable one on a
+//! USB stick too) names another computer's. It's kept with the user's preferences, which a
+//! cleaner or a reboot leaves alone, and copied into the user's cache folder, where the agents'
+//! store reads it: a cache cleared here gets the same id back, so a folder that never moved isn't
+//! taken for one that came here. Only when both are lost is a new id made.
 //!
 //! A backup schedule the folder brings (`backups.json`) names the other computer's folder and set
 //! of backups: it's turned off on arrival, so nothing here backs up into a folder that may not be
@@ -21,7 +23,8 @@ use mailcraft_net::worker::Credentials;
 
 /// In the data folder: the computer it last started on.
 const LAST_COMPUTER: &str = "computer.json";
-/// In the user's cache folder, outside every data folder: this computer's id.
+/// In the user's preferences folder and in the cache folder, outside every data folder: this
+/// computer's id.
 const THIS_COMPUTER: [&str; 2] = ["MailCraft", "computer-id"];
 /// The most of either file read.
 const ID_MAX: u64 = 1024;
@@ -30,7 +33,8 @@ const ID_MAX: u64 = 1024;
 /// (or never said which): the accounts' addresses, then the models' and MCP servers' names.
 /// Nothing on a start on the same computer, and the keychain isn't looked at then.
 pub(crate) fn kept_elsewhere(session: &Session, creds: &dyn Credentials, root: Option<&Path>) -> (Vec<String>, Vec<String>) {
-    let here = dirs::cache_dir().map(|cache| THIS_COMPUTER.iter().fold(cache, |path, part| path.join(part))).and_then(|path| this_computer(&path));
+    let at = |dir: Option<PathBuf>| dir.map(|dir| THIS_COMPUTER.iter().fold(dir, |path, part| path.join(part)));
+    let here = at(dirs::cache_dir()).and_then(|cache| this_computer(&at(kept_dir()).unwrap_or_else(|| cache.clone()), &cache));
     match (root, here) {
         (Some(root), Some(here)) if came_here(root, &here) => missing(session, creds),
         _ => (Vec::new(), Vec::new()),
@@ -47,14 +51,29 @@ fn usable(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-/// This computer's id, kept at `path`; made there the first time.
-fn this_computer(path: &Path) -> Option<String> {
-    if let Some(id) = read_small(path).map(|text| text.trim().to_string()).filter(|id| usable(id)) {
-        return Some(id);
-    }
-    let id = new_id(path);
-    std::fs::create_dir_all(path.parent()?).ok()?;
-    write(path, id.as_bytes()).then_some(id)
+/// Where this computer's id is kept for good: the preferences folder (`~/Library/Preferences`
+/// on a Mac, `~/.config` on Linux), which a cleaner or a reboot leaves alone; on Windows the
+/// local app data folder, which is already the cache's, and never the roaming one, which other
+/// computers share. Never the folder the data folder is in by default (`location::base_root`).
+fn kept_dir() -> Option<PathBuf> {
+    if cfg!(windows) { dirs::config_local_dir() } else { dirs::preference_dir() }
+}
+
+/// This computer's id, kept at `kept` and copied to `cache` (one the cache alone has, from
+/// before it was kept, is kept from now on); made the first time. None when it can be kept in
+/// neither: a new one each start would take every data folder for one that came here.
+fn this_computer(kept: &Path, cache: &Path) -> Option<String> {
+    let read = |path: &Path| read_small(path).map(|text| text.trim().to_string()).filter(|id| usable(id));
+    let (in_kept, in_cache) = (read(kept), read(cache));
+    let id = in_kept.clone().or_else(|| in_cache.clone()).unwrap_or_else(|| new_id(kept));
+    let save = |path: &Path, was: Option<String>| was.as_deref() == Some(id.as_str()) || save_id(path, &id);
+    let kept_ok = save(kept, in_kept);
+    let cache_ok = save(cache, in_cache);
+    (kept_ok || cache_ok).then_some(id)
+}
+
+fn save_id(path: &Path, id: &str) -> bool {
+    path.parent().is_some_and(|parent| std::fs::create_dir_all(parent).is_ok()) && write(path, id.as_bytes())
 }
 
 /// 128 bits from the system's random keys (`RandomState`), the time and the place.
@@ -162,14 +181,51 @@ mod tests {
 
     #[test]
     fn this_computer_keeps_its_id() {
-        let cache = folder("computer-id");
-        let path = cache.join("MailCraft").join("computer-id");
-        let id = this_computer(&path).unwrap();
+        let top = folder("computer-id");
+        let (kept, cache) = (top.join("prefs").join("computer-id"), top.join("cache").join("computer-id"));
+        let id = this_computer(&kept, &cache).unwrap();
         assert!(usable(&id));
-        assert_eq!(this_computer(&path).as_deref(), Some(id.as_str()));
-        std::fs::write(&path, "garbage").unwrap();
-        assert_ne!(this_computer(&path).as_deref(), Some(id.as_str()), "a damaged id is made again");
-        std::fs::remove_dir_all(cache).unwrap();
+        assert_eq!(this_computer(&kept, &cache).as_deref(), Some(id.as_str()));
+        std::fs::write(&kept, "garbage").unwrap();
+        std::fs::write(&cache, "garbage").unwrap();
+        assert_ne!(this_computer(&kept, &cache).as_deref(), Some(id.as_str()), "a damaged id is made again");
+        std::fs::remove_dir_all(top).unwrap();
+    }
+
+    /// This computer's id is kept where no data folder is: never in the folder the data folder is
+    /// in by default, or it would go wherever that folder is copied.
+    #[test]
+    fn this_computers_id_is_kept_outside_the_data_folder() {
+        let kept = THIS_COMPUTER.iter().fold(kept_dir().unwrap(), |path, part| path.join(part));
+        let root = mailcraft_engine::store::location::base_root().unwrap();
+        assert!(!kept.starts_with(&root), "{} is in {}", kept.display(), root.display());
+    }
+
+    /// A cache cleared here (by hand, by a cleaner, or on a reboot where it's in memory) leaves
+    /// this computer the id it had: a data folder that never moved isn't taken for one that came
+    /// from elsewhere, so its backup schedule stays on, with its folder and set. The cache gets
+    /// the id back, where the agents' store reads it; one the cache alone had is kept too.
+    #[test]
+    fn a_cleared_cache_leaves_this_computer_its_id_and_the_schedule_on() {
+        let top = folder("cache-cleared");
+        let (root, kept, cache) = (top.join("data"), top.join("prefs").join("computer-id"), top.join("cache").join("computer-id"));
+        std::fs::create_dir_all(&root).unwrap();
+        let here = this_computer(&kept, &cache).unwrap();
+        assert!(came_here(&root, &here), "the first start");
+        let schedule = backups::Schedule { every: backups::Every::Day, ..backups::read_schedule(&root).unwrap() };
+        backups::write_schedule(&root, &schedule).unwrap();
+
+        std::fs::remove_dir_all(cache.parent().unwrap()).unwrap();
+        let again = this_computer(&kept, &cache).unwrap();
+        assert_eq!(again, here, "the same computer");
+        assert_eq!(std::fs::read_to_string(&cache).unwrap(), here, "back where the agents' store reads it");
+        assert!(!came_here(&root, &again));
+        assert_eq!(backups::read_schedule(&root).unwrap(), schedule, "still on, in its folder and set");
+
+        std::fs::remove_file(&kept).unwrap();
+        assert_eq!(this_computer(&kept, &cache).as_deref(), Some(here.as_str()), "one only the cache had, from before");
+        assert_eq!(std::fs::read_to_string(&kept).unwrap(), here, "and kept from now on");
+        std::fs::remove_dir_all(top).unwrap();
     }
 
     /// The agents' store reads this computer's id where it's kept here, to tell a folder copied at
