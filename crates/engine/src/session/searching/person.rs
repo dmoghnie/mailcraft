@@ -14,9 +14,15 @@ use mailcraft_model::summary::{MessageKey, SharedSummary};
 
 use super::*;
 
+mod text;
+
+pub use text::PersonSearch;
+
 /// The most messages gathered (the newest).
 const MESSAGES_MAX: usize = 5_000;
-/// The newest messages whose bodies are read for files, links and the signature.
+/// The newest messages whose bodies are read for files, links and the signature. More would cost
+/// the window when it opens: each is read and parsed then (the search through the rest of their
+/// text is [`PersonSearch`]'s, stepped between frames).
 const BODIES_MAX: usize = 300;
 /// The most files, links, meetings and people kept.
 const FILES_MAX: usize = 1_000;
@@ -113,9 +119,17 @@ impl PersonActivity {
     /// What a search narrows it to (issue #178: refined within the results): the mail by the
     /// search's own terms (`subject:`, `from:`, `received:`, words), a word its summary doesn't
     /// settle looked for in its text where that was read; the rest by words in their names,
-    /// addresses or titles.
+    /// addresses or titles. The rest of their text is searched by [`PersonSearch`]
+    /// ([`PersonActivity::refined_with`]).
     pub fn refined(&self, query: &str) -> PersonActivity {
+        self.refined_with(query, None)
+    }
+
+    /// [`PersonActivity::refined`], a message whose text wasn't read found where `search` (of the
+    /// same query, done) found it.
+    pub fn refined_with(&self, query: &str, search: Option<&PersonSearch>) -> PersonActivity {
         let query = query.trim();
+        let search = search.filter(|s| s.done() && s.query() == query);
         if query.is_empty() {
             return self.clone();
         }
@@ -129,10 +143,10 @@ impl PersonActivity {
         let mail = |m: &SharedSummary| {
             let st = SummaryText::of(m);
             match q.eval(&Doc { summary: m, summary_text: &st, awaiting: false, files: None, text: &matching::Unindexed }) {
-                Tri::Unknown => self
-                    .texts
-                    .get(&m.key)
-                    .is_some_and(|text| q.matches(&Doc { summary: m, summary_text: &st, awaiting: false, files: None, text: &WholeText::new(text) })),
+                Tri::Unknown => match self.texts.get(&m.key) {
+                    Some(text) => q.matches(&Doc { summary: m, summary_text: &st, awaiting: false, files: None, text: &WholeText::new(text) }),
+                    None => search.is_some_and(|s| s.found(&m.key)),
+                },
                 found => found == Tri::Yes,
             }
         };

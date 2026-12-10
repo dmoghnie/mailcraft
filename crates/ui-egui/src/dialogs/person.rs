@@ -4,10 +4,10 @@
 //! else is found from the box at its top.
 
 use egui::Sense;
-use mailcraft_engine::PersonActivity;
 use mailcraft_engine::model::EmailAddress;
 use mailcraft_engine::model::contacts::Contact;
 use mailcraft_engine::model::dates;
+use mailcraft_engine::{PersonActivity, PersonSearch};
 
 use super::*;
 
@@ -60,6 +60,10 @@ pub struct PersonForm {
     /// dialog's first line, over the person), and given the keys once as it opens.
     pub finding: bool,
     pub find_focus: bool,
+    /// The search changed: the text of the rest of their mail is to be searched for it
+    /// ([`step_search`]); and that search is under way.
+    pub text_due: bool,
+    pub searching: bool,
 }
 
 impl PersonForm {
@@ -74,14 +78,47 @@ impl PersonForm {
             people_found: Vec::new(),
             finding: false,
             find_focus: false,
+            text_due: false,
+            searching: false,
         }
     }
 
-    /// Search within it (an empty search shows it all).
+    /// Search within it (an empty search shows it all): at once what the summaries and the text
+    /// read with the files find; the rest of their mail's text as the frames go on
+    /// ([`step_search`]).
     pub fn search(&mut self, query: &str) {
         query.clone_into(&mut self.query);
         self.shown = self.all.refined(query);
+        self.text_due = true;
     }
+}
+
+/// The search within it through the text of the rest of their mail on this computer, for at most
+/// `budget` of the frame: started when the search changed, what it finds shown once it's done
+/// (the mail found at once stays shown meanwhile). Whether it's still under way.
+pub(crate) fn step_search(f: &mut PersonForm, search: &mut Option<PersonSearch>, s: &mut Session, budget: web_time::Duration) -> bool {
+    if std::mem::take(&mut f.text_due) {
+        *search = f.all.text_search(&f.query);
+    }
+    // Another search's (the form's own changed since without saying so) is let go.
+    if search.as_ref().is_some_and(|r| r.query() != f.query.trim()) {
+        *search = None;
+    }
+    let Some(run) = search.as_mut() else {
+        f.searching = false;
+        return false;
+    };
+    let began = web_time::Instant::now();
+    while !s.person_search_step(run) {
+        if began.elapsed() >= budget {
+            f.searching = true;
+            return true;
+        }
+    }
+    f.shown = f.all.refined_with(&f.query, Some(run));
+    *search = None;
+    f.searching = false;
+    false
 }
 
 pub(super) fn draw(ui: &mut Ui, f: &mut PersonForm, s: &Session, t: &Tokens, acts: &mut Vec<Action>) -> bool {
@@ -139,6 +176,9 @@ pub(super) fn draw(ui: &mut Ui, f: &mut PersonForm, s: &Session, t: &Tokens, act
         let n = f.all.not_downloaded;
         let note = tf!("Files and links come from the mail on this computer: {n} of these messages aren't downloaded.", n = n);
         ui.label(RichText::new(note).color(t.dim).small());
+    }
+    if f.searching {
+        ui.label(RichText::new(tl!("Searching the rest of their mail…")).color(t.dim).small());
     }
     if f.all.cut_short {
         ui.label(RichText::new(tl!("Only the newest of the mail with them is shown.")).color(t.dim).small());

@@ -475,7 +475,8 @@ fn person_activity(s: &mut Session, v: &Value) -> CmdResult {
         return Err(CmdError::Params(format!("not an address: {email}")));
     }
     let limit = p::u64(v, "limit").map_or(20, |n| usize::try_from(n).unwrap_or(usize::MAX)).clamp(1, 1_000);
-    let a = s.person_activity(email).refined(p::str(v, "query").unwrap_or(""));
+    let all = s.person_activity(email);
+    let a = s.person_searched(&all, p::str(v, "query").unwrap_or(""));
     let threads: Vec<Value> = a
         .threads
         .iter()

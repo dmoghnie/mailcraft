@@ -259,3 +259,40 @@ fn an_address_alone_is_said_once_and_headings_show_all() {
     let texts = drawn_strings(&ctx, &mut a, size);
     assert!(texts.iter().filter(|t| *t == "Show all").count() >= 3, "a Show all for each part shown: {texts:?}");
 }
+
+/// The search within it reaches the text of mail its files weren't read from, as the frames go
+/// on: what it finds at once stays shown, said to be searching meanwhile, and what the rest of
+/// the text holds joins it once it's done.
+#[test]
+fn the_search_within_reads_the_rest_of_their_mail_over_frames() {
+    let (mut a, _) = app("person-rest");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    a.act(crate::Action::Person("zoe@studio.example".into()));
+    // As if her mail were longer than what's read with the files: none of its text read then,
+    // and its previews don't have the word.
+    if let Some(Dialog::Person(f)) = a.ui.dialog.as_mut() {
+        f.all.texts = std::sync::Arc::default();
+        for t in &mut f.all.threads {
+            for m in &mut t.messages {
+                *m = mailcraft_engine::model::Summary { preview: String::new(), ..(**m).clone() }.into();
+            }
+        }
+    }
+    shown(&ctx, &mut a);
+    let Some(Dialog::Person(f)) = a.ui.dialog.as_mut() else { panic!("no person dialog") };
+    f.search("consistent");
+    assert_eq!(f.shown.message_count(), 0, "at once: the summaries alone");
+    // A unit a frame: still under way, said.
+    assert!(crate::dialogs::step_person_search(f, &mut a.ui.person_search, &mut a.session, web_time::Duration::ZERO));
+    assert!(f.searching);
+    // Done: found in her message's text.
+    let mut frames = 0;
+    while crate::dialogs::step_person_search(f, &mut a.ui.person_search, &mut a.session, web_time::Duration::ZERO) {
+        frames += 1;
+        assert!(frames < 1_000, "it ends");
+    }
+    assert!(!f.searching && a.ui.person_search.is_none());
+    assert_eq!(f.shown.message_count(), 1);
+    assert_eq!(f.shown.threads[0].messages[0].from.email, "zoe@studio.example");
+}

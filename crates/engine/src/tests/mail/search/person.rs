@@ -151,6 +151,89 @@ fn everything_with_zoe_in_the_sample() {
     assert_eq!(a.refined("kick-off").threads.len(), 1);
 }
 
+/// One account whose Inbox has `n` messages from Pat (uid 1 the oldest, an hour apart), each
+/// downloaded, with nothing of its text in its summary; the oldest says `oldest`, the second
+/// oldest `older`.
+fn pats_long_mailbox(name: &str, n: u32, oldest: &str, older: &str) -> Session {
+    let store = temp(name);
+    store.save_accounts(&[mailcraft_model::AccountConfig { id: "a1".into(), email: "me@studio.example".into(), ..Default::default() }]).unwrap();
+    store
+        .save_folders("a1", &[Folder { account: "a1".into(), path: "INBOX".into(), role: FolderRole::Inbox, selectable: true, ..Default::default() }])
+        .unwrap();
+    let mut st = mailcraft_store::FolderState { validity: 1, ..Default::default() };
+    for uid in 1..=n {
+        let word = match uid {
+            1 => oldest,
+            2 => older,
+            _ => "nothing much",
+        };
+        let raw = format!(
+            "From: Pat Example <pat@far.example>\r\nTo: me@studio.example\r\nSubject: Week {uid}\r\nMessage-ID: <w{uid}@far.example>\r\n\r\nThis week: {word}.\r\n"
+        );
+        let m = Summary {
+            key: MessageKey { account: "a1".into(), folder: "INBOX".into(), validity: 1, uid },
+            message_id: format!("w{uid}@far.example"),
+            subject: format!("Week {uid}"),
+            from: addr("Pat Example", "pat@far.example"),
+            to: vec![addr("Me", "me@studio.example")],
+            date: NOW - i64::from(n + 1 - uid) * 3_600,
+            ..Default::default()
+        };
+        store.write_body(&m.key, raw.as_bytes()).unwrap();
+        st.messages.push(m.into());
+    }
+    mailcraft_model::sort_newest_first(&mut st.messages);
+    store.save_folder("a1", "INBOX", &st).unwrap();
+    let mut s = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
+    s.take_jobs();
+    s
+}
+
+/// Their search finds a word in the text of every message of theirs here, not only the newest
+/// read for files and links: from the account's index, as the mail search does (a message whose
+/// source is gone since is still found by it); from the source of one not indexed yet.
+#[test]
+fn their_search_reads_all_their_mail_here() {
+    let mut s = pats_long_mailbox("person_all_text", 305, "zanzibar", "quokka");
+    let a = s.person_activity("pat@far.example");
+    assert_eq!(a.message_count(), 305);
+    assert_eq!(a.refined("zanzibar").message_count(), 0, "the text read at once is the newest messages'");
+    let n = index_now(&s, "a1");
+    indexed(&mut s, "a1", n);
+    // The oldest's source gone: only the index has its words.
+    s.store.as_ref().unwrap().remove_body(&MessageKey { account: "a1".into(), folder: "INBOX".into(), validity: 1, uid: 1 });
+    let r = s.person_searched(&a, "zanzibar");
+    assert_eq!(r.message_count(), 1);
+    assert_eq!(r.threads[0].messages[0].subject, "Week 1");
+    assert_eq!(s.person_searched(&a, "quokka").message_count(), 1);
+    assert_eq!(s.person_searched(&a, "nowhere-word").message_count(), 0);
+    // As the window steps it: the first result at once, the rest once it's done.
+    let mut search = a.text_search("zanzibar").expect("words only the text has");
+    assert!(a.text_search("Week").is_none(), "the summaries settle it");
+    assert!(a.text_search(" ").is_none());
+    let mut units = 0;
+    while !s.person_search_step(&mut search) {
+        units += 1;
+        assert!(units < 1_000, "it ends");
+    }
+    assert_eq!(a.refined_with("zanzibar", Some(&search)).message_count(), 1);
+    assert_eq!(a.refined_with("quokka", Some(&search)).message_count(), 0, "another search's finds aren't this one's");
+    // The command too.
+    let r = s.run("person.activity", &json!({"email": "pat@far.example", "query": "zanzibar"})).unwrap();
+    assert_eq!(r["messages"], 1);
+}
+
+/// With no index yet, their older messages' sources are read for it.
+#[test]
+fn their_search_reads_sources_with_no_index() {
+    let mut s = pats_long_mailbox("person_no_index", 305, "zanzibar", "quokka");
+    let a = s.person_activity("pat@far.example");
+    let mut search = a.text_search("zanzibar").unwrap();
+    while !s.person_search_step(&mut search) {}
+    assert_eq!(a.refined_with("zanzibar", Some(&search)).message_count(), 1);
+    assert_eq!(search.unchecked(), 0);
+}
+
 /// The command: each part's first `limit`, its count; an address it can't be is refused.
 #[test]
 fn the_person_command() {

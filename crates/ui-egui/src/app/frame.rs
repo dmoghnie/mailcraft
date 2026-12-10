@@ -364,6 +364,7 @@ impl MailApp {
         }
         self.show_finished_import();
         self.step_search(&ctx);
+        self.step_person_search(&ctx);
         self.follow_compaction(&ctx);
         self.follow_backups(&ctx);
         if let Some(section) = self.session.ai.settings_requested.take() {
