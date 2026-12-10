@@ -17,7 +17,7 @@ pub(super) struct Drag {
 }
 
 /// The box `resp` (drawn at `rect`) being dragged: where, and whether it was let go. `None` when
-/// it isn't, or Esc called the drag off.
+/// it isn't, Esc called the drag off, or it's over the side pane's calendars.
 pub(super) fn dragged(ui: &Ui, resp: &egui::Response, rect: Rect) -> Option<Drag> {
     let grab_id = resp.id.with("grab");
     let off_id = resp.id.with("called-off");
@@ -35,13 +35,20 @@ pub(super) fn dragged(ui: &Ui, resp: &egui::Response, rect: Rect) -> Option<Drag
         return None;
     }
     // egui ends a drag at Esc itself, as if it were let go there: that frame too is called off.
-    if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+    // An event's box carries the event for the side pane (gap 23), and egui takes the Esc that
+    // drops what's carried for itself.
+    if ui.input(|i| i.key_pressed(egui::Key::Escape)) || egui::DragAndDrop::aborted_by_escape(ui.ctx()) {
         ui.data_mut(|d| d.insert_temp(off_id, true));
     }
     if ui.data(|d| d.get_temp::<bool>(off_id)).unwrap_or(false) {
         return None;
     }
     let pointer = ui.ctx().pointer_latest_pos().or_else(|| resp.interact_pointer_pos())?;
+    // An event over the side pane's calendars: one of them takes it there (gap 23), not a day
+    // here. (Its edges, dragged, carry nothing: past the days, they stop at the first.)
+    if to_calendar::carried(ui) && to_calendar::over_side_pane(ui, pointer) {
+        return None;
+    }
     let grab = ui.data(|d| d.get_temp::<Vec2>(grab_id)).unwrap_or(Vec2::ZERO);
     ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
     Some(Drag { pointer, top_left: pointer - grab, done: resp.drag_stopped() })

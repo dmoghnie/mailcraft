@@ -14,6 +14,7 @@ mod found;
 mod moving;
 mod schedule;
 mod showing;
+mod to_calendar;
 use days::days;
 #[cfg(test)]
 pub(crate) use found::open_hit;
@@ -418,13 +419,17 @@ fn open(s: &Session, item: &AgendaItem) -> Option<Action> {
 }
 
 /// An event's (or a task's) box: clicked, it opens; `movable`, it's dragged to another time or
-/// day (issue #192).
+/// day (issue #192), or onto another calendar in the side pane (gap 23).
 fn chip(ui: &mut Ui, t: &Tokens, rect: Rect, item: &AgendaItem, text: &str, movable: bool) -> egui::Response {
     // The same meeting can be in two calendars (two accounts', or an account's and a shared
     // mailbox's) at the same time: told apart by whose it is, or the click went to neither and
     // started a new event behind them.
     let sense = if movable { Sense::click_and_drag() } else { Sense::click() };
     let resp = ui.interact(rect, ui.scope_id().with(("chip", &item.account, &item.calendar, &item.uid, item.start)), sense);
+    // Dragged onto a calendar in the side pane, it moves there (gap 23).
+    if movable {
+        to_calendar::carry(&resp, item);
+    }
     // A category's colour, as Outlook draws a categorized appointment; else its calendar's.
     let c = item.category.map_or_else(|| color(item.color, t), |i| theme::category_color(i, t.dark));
     let tentative = item.needs_reply || item.status == "TENTATIVE" || matches!(item.show_as, ShowAs::Tentative | ShowAs::Free);
@@ -584,6 +589,7 @@ fn month(s: &Session, t: &Tokens, ui: &mut Ui, items: &[AgendaItem], d0: i64, ac
                 let text = if it.all_day { title_of(it) } else { format!("{} {}", hm(it.start, s), title_of(it)) };
                 let movable = s.movable(it);
                 let resp = chip(ui, t, cr, it, &text, movable);
+                to_calendar::menu(s, &resp, it, acts);
                 // An all-day event's ends dragged to other days: its first day's start, its last
                 // day's end.
                 let days = (day_of(it.start, s), day_of(it.end.max(it.start + 1) - 1, s));

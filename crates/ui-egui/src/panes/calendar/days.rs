@@ -217,6 +217,7 @@ fn all_day_strip(s: &Session, t: &Tokens, ui: &mut Ui, items: &[AgendaItem], col
         );
         let movable = s.movable(it);
         let resp = chip(ui, t, m.rect(r), it, &title_of(it), movable);
+        to_calendar::menu(s, &resp, it, acts);
         // An all-day event's ends dragged to other days, where they're its first and last days
         // (not where the days shown cut it).
         let days = (day_of(it.start, s), day_of(it.end.max(it.start + 1) - 1, s));
@@ -402,6 +403,7 @@ fn timed_events(s: &Session, t: &Tokens, ui: &mut Ui, items: &[AgendaItem], cols
             }
             let movable = s.movable(it);
             let resp = chip(ui, t, r, it, &text, movable);
+            to_calendar::menu(s, &resp, it, acts);
             // Its top and bottom edges dragged (issue #318), where they're its start and end (not
             // where the day cuts it): when it starts, or ends.
             let ends = moving::Edges {

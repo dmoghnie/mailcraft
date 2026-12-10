@@ -18,6 +18,8 @@ pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
             // New event is the ribbon's (a second, here, was 75 points from it).
             months(s, st, ui, acts);
             ui.add_space(12.0);
+            // An event dragged here goes to the calendar it's let go on (gap 23).
+            to_calendar::side_pane_at(ui, ui.clip_rect());
             ui.label(RichText::new(tl!("Calendars")).font(theme::semibold(crate::sizes::CAPTION)).color(t.faint));
             let groups = groups(s);
             let grouped = groups.len() > 1;
@@ -248,8 +250,11 @@ fn calendar_row(s: &Session, t: &Tokens, ui: &mut Ui, rows: &Rows<'_>, c: &Calen
                 .on_hover_text(tl!("New events and invitations go to this calendar"));
         }
     });
+    let row = row.response.interact(Sense::click());
+    // An event dragged onto it moves there (gap 23).
+    super::to_calendar::drop_onto(s, t, ui, &row, &a.config.id, &c.id, acts);
     // Right-click: its colour, as Outlook's Color (issue #337); then what else can be done with it.
-    crate::menus::right_click(&row.response.interact(Sense::click()), |ui| {
+    crate::menus::right_click(&row, |ui| {
         crate::menus::submenu(ui, tl!("Colour"), |ui| colour_menu(ui, t, rows, c, acts));
         let (account, id) = (a.config.id.clone(), c.id.clone());
         // One of the account's that can be added to: made the one new events and invitations go

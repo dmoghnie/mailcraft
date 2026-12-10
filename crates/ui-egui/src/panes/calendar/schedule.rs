@@ -332,6 +332,7 @@ fn row_items(s: &Session, t: &Tokens, ui: &mut Ui, day: &Day, r: Rect, items: &[
         let when = if it.all_day { tl!("All day").to_string() } else { format!("{} – {}", hm(it.start, s), hm(it.end, s)) };
         let tip = if it.location.is_empty() { format!("{}\n{when}", title_of(it)) } else { format!("{}\n{when} · {}", title_of(it), it.location) };
         let resp = resp.on_hover_text(tip);
+        to_calendar::menu(s, &resp, it, acts);
         let ends = moving::Edges {
             across: true,
             leftward: day.m.on(),

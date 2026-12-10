@@ -492,3 +492,57 @@ fn an_events_edges_are_named_and_not_tabbed_to() {
         assert!(!edge.supports_action(Action::Focus), "{want} isn't tabbed to");
     }
 }
+
+/// Gap 23: an event moved to another calendar of its account only from its form. Dragged onto
+/// one in the side pane, it goes there at the time it had (not to a day under the pointer), and
+/// Undo moves it back; its right-click menu has Move to calendar with the calendars it can go
+/// to. Let go on one it can't go to (a calendar subscribed to, only read), it stays.
+#[test]
+fn an_event_dragged_onto_a_calendar_or_moved_from_its_menu_goes_there() {
+    const WORK: &str = "https://dav.example/cal/work/";
+    const ERRANDS: &str = "https://dav.example/cal/errands/";
+    let (mut a, _) = app("move-to-calendar");
+    let ctx = egui::Context::default();
+    let cal = |id: &str, name: &str| mailcraft_engine::model::pim::CalendarInfo { id: id.into(), name: name.into(), ..Default::default() };
+    {
+        let p = a.session.pim.get_mut("sample").unwrap();
+        p.caldav_home = Some("https://dav.example/cal/".into());
+        p.calendars.extend([cal(WORK, "Studio work"), cal(ERRANDS, "Errands")]);
+    }
+    a.run("view.calendar", json!({}));
+    a.run("calendar.view", json!({"mode": "week"}));
+    a.run("calendar.subscribe", json!({"url": "https://calendar.example/holidays.ics", "name": "Holidays"}));
+    let date = mailcraft_engine::model::dates::day_string(a.session.cal_days().0 + 1);
+    let r = a.session.run("event.create", &json!({"summary": "Gym", "start": format!("{date}T10:00"), "calendar": WORK})).unwrap();
+    let uid = r["uid"].as_str().unwrap().to_string();
+    let calendar = |a: &MailApp| a.session.find_event(&uid).unwrap().1.calendar.clone();
+    let before = when(&a, &uid);
+    for _ in 0..3 {
+        texts(&ctx, &mut a, vec![]);
+    }
+
+    let drawn = texts(&ctx, &mut a, vec![]);
+    drag(&ctx, &mut a, at(&drawn, "Gym").center(), at(&drawn, "Errands").center(), false);
+    assert_eq!((calendar(&a), when(&a, &uid)), (ERRANDS.to_string(), before), "in that calendar, at its time");
+    assert!(a.ui.dialog.is_none(), "dragged, not opened");
+    a.run("edit.undo", json!({}));
+    assert_eq!(calendar(&a), WORK, "Undo");
+
+    // Onto one it can't go to: nothing.
+    let drawn = texts(&ctx, &mut a, vec![]);
+    drag(&ctx, &mut a, at(&drawn, "Gym").center(), at(&drawn, "Holidays").center(), false);
+    assert_eq!((calendar(&a), when(&a, &uid)), (WORK.to_string(), before), "stayed");
+
+    // From its menu: the calendars it can go to, not its own nor one only read.
+    let drawn = texts(&ctx, &mut a, vec![]);
+    click_at(&ctx, &mut a, at(&drawn, "Gym").center(), egui::PointerButton::Secondary, Modifiers::NONE);
+    let menu = texts(&ctx, &mut a, vec![]);
+    at(&menu, "Open");
+    click(&ctx, &mut a, at(&menu, "Move to calendar").center());
+    let offered = texts(&ctx, &mut a, vec![]);
+    let choices = |name: &str| offered.iter().filter(|d| d.text == name && d.seen()).count();
+    assert_eq!((choices("Errands"), choices("Studio work"), choices("Holidays")), (2, 1, 1), "Errands in the menu and the pane");
+    let item = offered.iter().filter(|d| d.text == "Errands" && d.seen()).max_by(|x, y| x.rect.min.x.total_cmp(&y.rect.min.x)).unwrap().rect;
+    click(&ctx, &mut a, item.center());
+    assert_eq!(calendar(&a), ERRANDS, "moved from the menu");
+}

@@ -420,17 +420,17 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 23. Moving an event to another calendar: what isn't done yet
 
-- **Impact:** An event moves to another calendar of its account from its form's **Calendar** box
-  (#279), not by dragging it onto a calendar in the side pane or from a menu on it. Exchange's
-  calendars (Microsoft 365, on-premises Exchange) aren't moved between. A meeting on a CalDAV
+- **Impact:** An event moves to another calendar of its account from its form's **Calendar** box,
+  by dragging it onto that calendar in the side pane, or from **Move to calendar** on its
+  right-click menu, but not between a Microsoft 365 account's calendars. A meeting on a CalDAV
   server that won't move items stays in its calendar, and one on the server isn't moved to this
   computer's.
-- **Workaround:** Open the event and pick its calendar. On Exchange, move it in Outlook on the
-  web.
-- **Cause:** The calendar views have no menu on an event, and dragging stops at their own days
-  and times. Moving between Exchange's calendars takes Graph's and EWS's own move, not written
-  yet. A meeting is moved with a WebDAV MOVE, which tells no one; copied and deleted instead, a
-  server that schedules sends the guests the meeting again (Stalwart did), or a cancellation.
+- **Workaround:** On Microsoft 365, move it in Outlook on the web.
+- **Cause:** Microsoft Graph has no move for an event: it would be made anew in the other
+  calendar and deleted from its own, which sends a meeting's guests a cancellation and the
+  meeting again. (An on-premises Exchange account has one calendar of its own.) A meeting is
+  moved with a WebDAV MOVE, which tells no one; copied and deleted instead, a server that
+  schedules sends the guests the meeting again (Stalwart did), or a cancellation.
 
 ### 24. Rules on a header by its name: what isn't done yet
 
