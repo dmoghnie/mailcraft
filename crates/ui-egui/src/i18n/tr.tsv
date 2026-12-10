@@ -3387,3 +3387,26 @@ count	occurrences	kez
 	{column} made wider	{column} genişletildi
 	{column} made narrower	{column} daraltıldı
 	{column}: {value}	{column}: {value}
+	Message text contains	İleti metni şunu içerir
+	Is of high importance	Önem derecesi yüksek
+	Is of low importance	Önem derecesi düşük
+	Larger than (KB)	Şundan büyük (KB)
+	Smaller than (KB)	Şundan küçük (KB)
+	No other action	Başka eylem yok
+	Give the size in KB, as a whole number	Boyutu KB cinsinden tam sayı olarak girin
+	Except if	Şu durum hariç
+	No exception	Özel durum yok
+	Forward as an attachment to	Ek olarak ilet
+	Redirect to	Yeniden yönlendir
+	Addresses, separated by ;	Adresler, ; ile ayrılmış
+	Mail goes outside your organisation, to: {addresses}	Posta kuruluşunuzun dışına gidiyor: {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	"{text}" bir adres değil: ana@example.com gibi tam adresler girin
+	Choose an action, or where to send mail on	Bir eylem ya da postanın nereye iletileceğini seçin
+	This rule also does what MailCraft doesn't show: that's kept as it is.	Bu kural MailCraft'ın göstermediği şeyler de yapıyor: bunlar olduğu gibi korunur.
+	matches what MailCraft doesn't show	MailCraft'ın göstermediği koşullara uyuyor
+	forward to {addresses}	{addresses} adresine ilet
+	forward as an attachment to {addresses}	{addresses} adresine ek olarak ilet
+	redirect to {addresses}	{addresses} adresine yeniden yönlendir
+	reply with a saved message	kaydedilmiş bir iletiyle yanıtla
+	more that MailCraft doesn't show	MailCraft'ın göstermediği başka şeyler
+	If it {condition}, except if it {exception}: {action}	Eğer {condition} ise (ama {exception} ise değil): {action}

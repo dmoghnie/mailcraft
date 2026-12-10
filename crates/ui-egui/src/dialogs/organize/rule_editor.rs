@@ -60,15 +60,20 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
         }
         // What the server can run: Exchange's rules say less than MailCraft's; Sieve's
         // say what MailCraft's do (issue #243).
-        let exchange = f.server.as_ref().is_some_and(|t| s.account(&t.account).is_some_and(|a| a.config.ews.is_some()));
+        let exchange = exchange_target(f, s);
         // Conditions combined in ways the editor can't show are said, and kept as they are.
         if let Some(r) = f.original.as_ref().filter(|_| f.conditions_fixed()) {
             g.cell(|ui| ui.label(tl!("Condition")));
-            g.cell(|ui| ui.add(egui::Label::new(conditions::said(&r.filter)).wrap()));
+            // An Exchange rule whose conditions are all ones MailCraft doesn't show (gap 26).
+            let said = if r.filter.tests().is_empty() { tl!("matches what MailCraft doesn't show").to_string() } else { conditions::said(&r.filter) };
+            g.cell(|ui| ui.add(egui::Label::new(said).wrap()));
             g.end_row();
         } else {
             let l = g.cell(|ui| ui.label(tl!("Condition")));
-            let tests: Vec<RuleTest> = RuleTest::ALL.into_iter().filter(|x| (!exchange || x.on_server()) && (!f.sent || x.for_sent())).collect();
+            let tests: Vec<RuleTest> = RuleTest::ALL
+                .into_iter()
+                .filter(|x| (!exchange || x.on_server()) && (exchange || !x.exchange_only()) && (!f.sent || x.for_sent()))
+                .collect();
             g.cell(|ui| {
                 let r = egui::ComboBox::from_id_salt("rule-test")
                     .width(ui.available_width())
@@ -97,8 +102,11 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
                 g.end_row();
             }
         }
+        if exchange && let Some(x) = f.extras.as_mut() {
+            server_extras::except_rows(g, x);
+        }
         let l = g.cell(|ui| ui.label(tl!("Action")));
-        let actions: Vec<RuleDo> = RuleDo::ALL.into_iter().filter(|x| !exchange || x.on_server()).collect();
+        let actions: Vec<RuleDo> = RuleDo::ALL.into_iter().filter(|x| (!exchange || x.on_server()) && (exchange || !x.exchange_only())).collect();
         g.cell(|ui| {
             let r = egui::ComboBox::from_id_salt("rule-do")
                 .width(ui.available_width())
@@ -180,7 +188,16 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
             }
             _ => {}
         }
+        if exchange && let Some(x) = f.extras.as_mut() {
+            server_extras::send_rows(g, x);
+        }
     });
+    if exchange_target(f, s)
+        && let Some(x) = &f.extras
+    {
+        let own = f.server.as_ref().and_then(|t| s.account(&t.account)).map(|a| a.config.email.clone()).unwrap_or_default();
+        server_extras::notes(ui, t, x, &own);
+    }
     ui.checkbox(&mut f.stop, tl!("Don't run later rules on mail this one matches"));
     if f.server.is_none() {
         let now = if f.sent { tl!("Run it now on the mail already in Sent") } else { tl!("Run it now on the mail already in the Inbox") };
@@ -191,14 +208,20 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
     }
     let (ok, cancel) = buttons(ui, t, "Save", true);
     if ok {
-        match (f.to_rule(), &f.server) {
+        // An Exchange rule's exception and forwards, as the editor says them (gap 26).
+        let extras = f.extras.as_ref().filter(|_| exchange_target(f, s)).map(ExtrasForm::to_extras).transpose();
+        match (f.to_rule().and_then(|r| extras.map(|x| (r, x))), &f.server) {
             // A rule on the server: saved there (it's shown as the server has it).
-            (Ok(rule), Some(x)) => {
-                f.error = None;
-                let p = json!({"account": x.account, "id": x.id, "rule": rule, "dropOutlookList": x.drop_outlook_list});
-                acts.push(Action::Submit("rules.serverSave", p));
+            (Ok((rule, extras)), Some(x)) => {
+                if rule.actions.is_empty() && extras.as_ref().is_none_or(|e| e.sends_to().is_empty() && e.kept.is_empty()) {
+                    f.error = Some(tl!("Choose an action, or where to send mail on").to_string());
+                } else {
+                    f.error = None;
+                    let p = json!({"account": x.account, "id": x.id, "rule": rule, "extras": extras, "dropOutlookList": x.drop_outlook_list});
+                    acts.push(Action::Submit("rules.serverSave", p));
+                }
             }
-            (Ok(rule), None) => {
+            (Ok((rule, _)), None) => {
                 let mut rules = s.rules.clone();
                 let at = match f.index.filter(|i| *i < rules.len()) {
                     Some(i) => {
@@ -226,6 +249,12 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
     !cancel
 }
 
+/// Whether the rule being edited is on an Exchange account's server (EWS or Microsoft Graph):
+/// one that has exceptions and sends mail on, and looks at more than a Sieve one.
+fn exchange_target(f: &RuleForm, s: &Session) -> bool {
+    f.server.as_ref().and_then(|t| s.account(&t.account)).is_some_and(|a| a.config.ews.is_some() || a.config.graph.is_some())
+}
+
 /// What the rule editor offers: one test and one action (rules made elsewhere can have more).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RuleTest {
@@ -240,15 +269,27 @@ pub enum RuleTest {
     HeaderContains,
     HeaderIs,
     HeaderExists,
+    /// The message's text, its importance, its size in KB: offered for Exchange's rules on the
+    /// server (gap 26), which look at all of its text.
+    Body,
+    HighImportance,
+    LowImportance,
+    Larger,
+    Smaller,
 }
 
 impl RuleTest {
-    pub(crate) const ALL: [RuleTest; 10] = [
+    pub(crate) const ALL: [RuleTest; 15] = [
         RuleTest::From,
         RuleTest::To,
         RuleTest::Subject,
+        RuleTest::Body,
         RuleTest::AnyText,
         RuleTest::HasAttachment,
+        RuleTest::HighImportance,
+        RuleTest::LowImportance,
+        RuleTest::Larger,
+        RuleTest::Smaller,
         RuleTest::Bulk,
         RuleTest::ListId,
         RuleTest::HeaderContains,
@@ -267,10 +308,43 @@ impl RuleTest {
             RuleTest::HeaderContains => "Header contains",
             RuleTest::HeaderIs => "Header is",
             RuleTest::HeaderExists => "Has the header",
+            RuleTest::Body => "Message text contains",
+            RuleTest::HighImportance => "Is of high importance",
+            RuleTest::LowImportance => "Is of low importance",
+            RuleTest::Larger => "Larger than (KB)",
+            RuleTest::Smaller => "Smaller than (KB)",
         })
     }
     pub(crate) fn needs_text(self) -> bool {
-        !matches!(self, RuleTest::HasAttachment | RuleTest::Bulk | RuleTest::HeaderExists)
+        !matches!(self, RuleTest::HasAttachment | RuleTest::Bulk | RuleTest::HeaderExists | RuleTest::HighImportance | RuleTest::LowImportance)
+    }
+    /// Whether it's offered for Exchange's rules on the server alone (gap 26): MailCraft's own
+    /// rules see only the start of a message's text.
+    pub(crate) fn exchange_only(self) -> bool {
+        matches!(self, RuleTest::Body | RuleTest::HighImportance | RuleTest::LowImportance | RuleTest::Larger | RuleTest::Smaller)
+    }
+    /// The test it is, of `text` (a size's KB) and `header` (a header's name).
+    pub(crate) fn condition(self, text: &str, header: &str) -> Result<Condition, String> {
+        let t = text.trim().to_string();
+        let header = header.to_string();
+        let kb = || t.parse::<u32>().map_err(|_| tl!("Give the size in KB, as a whole number").to_string());
+        Ok(match self {
+            RuleTest::From => Condition::From { value: t, op: TextOp::Contains },
+            RuleTest::To => Condition::To { value: t, op: TextOp::Contains },
+            RuleTest::Subject => Condition::Subject { value: t, op: TextOp::Contains },
+            RuleTest::AnyText => Condition::AnyText { value: t, op: TextOp::Contains },
+            RuleTest::HasAttachment => Condition::HasAttachment,
+            RuleTest::Bulk => Condition::Bulk,
+            RuleTest::ListId => Condition::ListId { value: t, op: TextOp::Contains },
+            RuleTest::HeaderContains => Condition::Header { name: header, value: t, op: TextOp::Contains },
+            RuleTest::HeaderIs => Condition::Header { name: header, value: t, op: TextOp::Is },
+            RuleTest::HeaderExists => Condition::HeaderExists { name: header },
+            RuleTest::Body => Condition::Preview { value: t, op: TextOp::Contains },
+            RuleTest::HighImportance => Condition::Importance { value: mailcraft_engine::model::organize::Importance::High },
+            RuleTest::LowImportance => Condition::Importance { value: mailcraft_engine::model::organize::Importance::Low },
+            RuleTest::Larger => Condition::Larger { kb: kb()? },
+            RuleTest::Smaller => Condition::Smaller { kb: kb()? },
+        })
     }
     /// Whether it names a header (`RuleForm::header`).
     pub(crate) fn needs_header(self) -> bool {
@@ -296,6 +370,8 @@ pub enum RuleDo {
     MarkRead,
     Flag,
     Pin,
+    /// Nothing but what's beside: an Exchange rule that only sends mail on (gap 26).
+    Nothing,
 }
 
 impl RuleDo {
@@ -303,8 +379,12 @@ impl RuleDo {
     pub(crate) fn on_server(self) -> bool {
         !matches!(self, RuleDo::Flag | RuleDo::Pin)
     }
-    pub(crate) const ALL: [RuleDo; 7] =
-        [RuleDo::MoveTo, RuleDo::Archive, RuleDo::Delete, RuleDo::Categorize, RuleDo::MarkRead, RuleDo::Flag, RuleDo::Pin];
+    /// Whether it's offered for Exchange's rules on the server alone (gap 26).
+    pub(crate) fn exchange_only(self) -> bool {
+        self == RuleDo::Nothing
+    }
+    pub(crate) const ALL: [RuleDo; 8] =
+        [RuleDo::MoveTo, RuleDo::Archive, RuleDo::Delete, RuleDo::Categorize, RuleDo::MarkRead, RuleDo::Flag, RuleDo::Pin, RuleDo::Nothing];
     pub(crate) fn label(self) -> &'static str {
         tl!(match self {
             RuleDo::MoveTo => "Move to folder",
@@ -314,6 +394,7 @@ impl RuleDo {
             RuleDo::MarkRead => "Mark as read",
             RuleDo::Flag => "Flag",
             RuleDo::Pin => "Pin",
+            RuleDo::Nothing => "No other action",
         })
     }
 }
@@ -349,6 +430,9 @@ pub struct RuleForm {
     pub original: Option<Rule>,
     /// A rule on an Exchange account's server (issue #139); `None`: MailCraft's own.
     pub server: Option<ServerTarget>,
+    /// A rule on the server's exception and forwards (gap 26): shown and saved for an
+    /// Exchange account's.
+    pub extras: Option<ExtrasForm>,
 }
 
 /// The texts of a rule that looks for any of several of one kind (a rule made in Outlook from
@@ -396,7 +480,8 @@ fn shown(r: &Rule) -> (conditions::Shown, RuleDo, String) {
         Some(RuleAction::Categorize(c)) => (RuleDo::Categorize, c.clone()),
         Some(RuleAction::MarkRead) => (RuleDo::MarkRead, String::new()),
         Some(RuleAction::Flag) => (RuleDo::Flag, String::new()),
-        Some(RuleAction::Pin) | None => (RuleDo::Pin, String::new()),
+        Some(RuleAction::Pin) => (RuleDo::Pin, String::new()),
+        None => (RuleDo::Nothing, String::new()),
     };
     (test, action, target)
 }
@@ -444,22 +529,8 @@ impl RuleForm {
         if !self.conditions_fixed() && self.test.needs_header() && !mailcraft_engine::model::organize::header_name_ok(&header) {
             return Err(tl!("Give the header's name, without spaces or a colon, such as X-Mailer").to_string());
         }
-        let make = |t: &str| {
-            let t = t.trim().to_string();
-            match self.test {
-                RuleTest::From => Condition::From { value: t, op: TextOp::Contains },
-                RuleTest::To => Condition::To { value: t, op: TextOp::Contains },
-                RuleTest::Subject => Condition::Subject { value: t, op: TextOp::Contains },
-                RuleTest::AnyText => Condition::AnyText { value: t, op: TextOp::Contains },
-                RuleTest::HasAttachment => Condition::HasAttachment,
-                RuleTest::Bulk => Condition::Bulk,
-                RuleTest::ListId => Condition::ListId { value: t, op: TextOp::Contains },
-                RuleTest::HeaderContains => Condition::Header { name: header.clone(), value: t, op: TextOp::Contains },
-                RuleTest::HeaderIs => Condition::Header { name: header.clone(), value: t, op: TextOp::Is },
-                RuleTest::HeaderExists => Condition::HeaderExists { name: header.clone() },
-            }
-        };
-        let condition = make(&self.text);
+        let make = |t: &str| self.test.condition(t, &header);
+        let condition = || make(&self.text);
         let action = match self.action {
             RuleDo::MoveTo if self.target.is_empty() => return Err(tl!("Pick a folder").to_string()),
             RuleDo::MoveTo => move_action(self.scope.as_deref(), self.account.as_deref(), &self.target),
@@ -470,13 +541,14 @@ impl RuleForm {
             RuleDo::MarkRead => RuleAction::MarkRead,
             RuleDo::Flag => RuleAction::Flag,
             RuleDo::Pin => RuleAction::Pin,
+            RuleDo::Nothing => return self.without_action(),
         };
         let Some(original) = &self.original else {
             return Ok(Rule {
                 name: self.name.trim().to_string(),
                 enabled: true,
                 account: self.scope.clone(),
-                filter: Condition::all(vec![condition]),
+                filter: Condition::all(vec![condition()?]),
                 actions: vec![action],
                 stop: self.stop,
                 sent: self.sent,
@@ -488,14 +560,14 @@ impl RuleForm {
             match any_of(original) {
                 // Any of several (issue #214): each the box holds, separated by ";".
                 Some(_) if self.test.needs_text() => {
-                    let each: Vec<Condition> = self.text.split(';').filter(|t| !t.trim().is_empty()).map(make).collect();
+                    let each: Vec<Condition> = self.text.split(';').filter(|t| !t.trim().is_empty()).map(make).collect::<Result<_, _>>()?;
                     if each.is_empty() {
                         return Err(tl!("Say what to look for").to_string());
                     }
                     rule.filter = Condition::Any { of: each };
                 }
-                Some(_) => rule.filter = Condition::all(vec![condition]),
-                None => conditions::put_first_test(&mut rule.filter, condition),
+                Some(_) => rule.filter = Condition::all(vec![condition()?]),
+                None => conditions::put_first_test(&mut rule.filter, condition()?),
             }
         }
         // A move named again when its folder, or whose mail the rule is for, changed (a folder of
@@ -504,6 +576,15 @@ impl RuleForm {
         if self.action != act || self.target != target || moved_elsewhere {
             put_first(&mut rule.actions, action);
         }
+        Ok(rule)
+    }
+
+    /// The rule as [`RuleForm::to_rule`] makes it, without the action the editor shows (an
+    /// Exchange rule that only sends mail on, gap 26): made with one in that action's place,
+    /// the first, which is then left out; the rest of what it did stays.
+    fn without_action(&self) -> Result<Rule, String> {
+        let mut rule = RuleForm { action: RuleDo::MarkRead, ..self.clone() }.to_rule()?;
+        rule.actions = rule.actions.into_iter().skip(1).collect();
         Ok(rule)
     }
 
@@ -525,6 +606,7 @@ impl RuleForm {
             error: None,
             original: Some(r.clone()),
             server: None,
+            extras: None,
         }
     }
 
@@ -532,8 +614,9 @@ impl RuleForm {
     /// offered), or `existing` as MailCraft can say it.
     pub(crate) fn for_server(target: ServerTarget, existing: Option<&mailcraft_engine::model::organize::ServerRule>) -> RuleForm {
         let account = Some(target.account.clone());
+        let extras = Some(ExtrasForm::of(&existing.map(|r| r.extras.clone()).unwrap_or_default()));
         match existing.and_then(|r| r.rule.as_ref()) {
-            Some(rule) => RuleForm { server: Some(target), ..RuleForm::from_rule(0, rule) },
+            Some(rule) => RuleForm { server: Some(target), extras, ..RuleForm::from_rule(0, rule) },
             None => RuleForm {
                 index: None,
                 name: String::new(),
@@ -550,6 +633,7 @@ impl RuleForm {
                 error: None,
                 original: None,
                 server: Some(target),
+                extras,
             },
         }
     }

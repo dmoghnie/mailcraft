@@ -3389,3 +3389,26 @@ count	occurrences	apariții
 	{column} made wider	{column} lățit
 	{column} made narrower	{column} îngustat
 	{column}: {value}	{column}: {value}
+	Message text contains	Textul mesajului conține
+	Is of high importance	Are importanță ridicată
+	Is of low importance	Are importanță scăzută
+	Larger than (KB)	Mai mare de (KB)
+	Smaller than (KB)	Mai mic de (KB)
+	No other action	Nicio altă acțiune
+	Give the size in KB, as a whole number	Dă dimensiunea în KB, ca număr întreg
+	Except if	Cu excepția cazului în care
+	No exception	Nicio excepție
+	Forward as an attachment to	Redirecționează ca atașament către
+	Redirect to	Retrimite neschimbat către
+	Addresses, separated by ;	Adrese, separate prin ;
+	Mail goes outside your organisation, to: {addresses}	E-mailul iese din organizația ta, către: {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	„{text}” nu este o adresă: dă adrese complete, de exemplu ana@example.com
+	Choose an action, or where to send mail on	Alege o acțiune sau unde să fie trimis mai departe e-mailul
+	This rule also does what MailCraft doesn't show: that's kept as it is.	Această regulă face și ce MailCraft nu arată: acestea rămân neschimbate.
+	matches what MailCraft doesn't show	corespunde cu ce MailCraft nu arată
+	forward to {addresses}	redirecționează către {addresses}
+	forward as an attachment to {addresses}	redirecționează ca atașament către {addresses}
+	redirect to {addresses}	retrimite neschimbat către {addresses}
+	reply with a saved message	răspunde cu un mesaj salvat
+	more that MailCraft doesn't show	mai mult decât arată MailCraft
+	If it {condition}, except if it {exception}: {action}	Dacă {condition}, cu excepția cazului în care {exception}: {action}

@@ -356,3 +356,112 @@ fn a_rule_from_several_people_is_edited_with_all_of_them() {
     assert_eq!(saved.filter, rule.filter);
     assert_eq!(saved.actions, [RuleAction::MoveTo("Archive".into())]);
 }
+
+/// Gap 26: an Exchange rule that forwards outside the organisation, redirects, has an exception
+/// and replies with a saved message is said in full in the list and opens in the editor with
+/// each address in full and the outside one said so. Its body's word changed and saved, its
+/// forwards and exception go as they were; a forward typed wrong is refused; a new rule's
+/// forwards start empty.
+#[test]
+fn an_exchange_rule_that_forwards_is_shown_and_edited_with_what_it_does() {
+    use mailcraft_engine::model::organize::{Importance, KEPT_REPLY, ServerExtras, ServerRuleOp, TextOp};
+    let (mut a, _) = app("rules-forwarding");
+    let ctx = egui::Context::default();
+    let id = a
+        .session
+        .run("account.add", &json!({"email": "zoe@contoso.example", "password": "pw", "ews": "https://mail.contoso.example/EWS/Exchange.asmx"}))
+        .unwrap()["account"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    a.session.take_jobs();
+    let body = |w: &str| Condition::Preview { value: w.into(), op: TextOp::Contains };
+    let rule = Rule {
+        name: "Big ones".into(),
+        enabled: true,
+        account: None,
+        filter: Condition::all(vec![body("contract"), Condition::Importance { value: Importance::High }]),
+        actions: Vec::new(),
+        stop: true,
+        sent: false,
+    };
+    let big = ServerRule {
+        id: "R1".into(),
+        name: "Big ones".into(),
+        priority: 1,
+        enabled: true,
+        rule: Some(rule),
+        raw: "<a/>".into(),
+        extras: ServerExtras {
+            except: vec![Condition::subject("draft")],
+            forward_to: vec!["Legal Team".into(), "me@home.example".into()],
+            redirect_to: vec!["assistant@contoso.example".into()],
+            kept: vec![KEPT_REPLY.into()],
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    a.session.apply(MailEvent::ServerRules {
+        account: id.clone(),
+        rules: Some(ServerRules { rules: vec![big.clone()], ..Default::default() }),
+        error: None,
+    });
+    let texts = drawn(&ctx, &mut a);
+    let line = texts.iter().find(|t| t.starts_with("Big ones")).expect("its row");
+    for part in [
+        "except if it has “draft” in its subject",
+        "forward to Legal Team, me@home.example",
+        "redirect to assistant@contoso.example",
+        "reply with a saved message",
+    ] {
+        assert!(line.contains(part), "{part}: {line}");
+    }
+
+    let target = crate::dialogs::ServerTarget { account: id.clone(), id: Some("R1".into()), drop_outlook_list: false };
+    let f = crate::dialogs::RuleForm::for_server(target.clone(), Some(&big));
+    assert_eq!((f.test, f.text.as_str(), f.action), (crate::dialogs::RuleTest::Body, "contract", crate::dialogs::RuleDo::Nothing));
+    let x = f.extras.clone().unwrap();
+    assert_eq!((x.except, x.except_text.as_str()), (Some(crate::dialogs::RuleTest::Subject), "draft"));
+    assert_eq!((x.forward_to.as_str(), x.redirect_to.as_str()), ("Legal Team; me@home.example", "assistant@contoso.example"));
+    a.ui.dialog = Some(Dialog::EditRule(Box::new(f)));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let texts = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0));
+    for want in ["Except if", "Forward to", "Redirect to", "Mail goes outside your organisation, to: me@home.example"] {
+        assert!(texts.iter().any(|t| t == want), "{want}: {texts:?}");
+    }
+    assert!(texts.iter().any(|t| t.starts_with("This rule also does what MailCraft doesn't show")), "{texts:?}");
+
+    // Its word changed: saved with its exception and forwards as they were.
+    let Some(Dialog::EditRule(f)) = a.ui.dialog.as_mut() else { panic!("the editor") };
+    f.text = "agreement".into();
+    let (rule, extras) = (f.to_rule().unwrap(), f.extras.as_ref().unwrap().to_extras().unwrap());
+    assert_eq!(rule.filter, Condition::all(vec![body("agreement"), Condition::Importance { value: Importance::High }]));
+    assert!(rule.actions.is_empty());
+    assert_eq!(extras, big.extras);
+    a.session.take_jobs();
+    a.act(crate::Action::Submit("rules.serverSave", json!({"account": id, "id": "R1", "rule": rule, "extras": extras})));
+    let jobs = a.session.take_jobs();
+    let Some(Job::SetServerRules { ops, .. }) = jobs.first() else { panic!("{jobs:?}") };
+    assert!(matches!(&ops[..], [ServerRuleOp::Set { now, .. }] if now.extras == big.extras));
+
+    // A forward typed that isn't an address: refused, said why.
+    let mut x = big.clone();
+    x.extras.forward_to.clear();
+    let mut f = crate::dialogs::RuleForm::for_server(target.clone(), Some(&x));
+    if let Some(e) = f.extras.as_mut() {
+        e.forward_to = "Legal Team; me at home".into();
+    }
+    let e = f.extras.as_ref().unwrap().to_extras().unwrap_err();
+    assert!(e.contains("“Legal Team”"), "a name the rule doesn't name isn't an address: {e}");
+    // A size typed wrong.
+    f.test = crate::dialogs::RuleTest::Larger;
+    f.text = "big".into();
+    assert!(f.to_rule().is_err());
+
+    // A new rule's forwards start empty: nothing is sent on that isn't typed.
+    let target = crate::dialogs::ServerTarget { account: id, id: None, drop_outlook_list: false };
+    let new = crate::dialogs::RuleForm::for_server(target, None);
+    assert_eq!(new.extras.map(|x| (x.forward_to, x.attached_to, x.redirect_to)), Some(Default::default()));
+}

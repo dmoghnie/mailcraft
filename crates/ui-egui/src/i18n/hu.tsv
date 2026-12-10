@@ -3387,3 +3387,26 @@ count	occurrences	előfordulás
 	{column} made wider	{column} szélesebb lett
 	{column} made narrower	{column} keskenyebb lett
 	{column}: {value}	{column}: {value}
+	Message text contains	Az üzenet szövege tartalmazza
+	Is of high importance	Fontossága magas
+	Is of low importance	Fontossága alacsony
+	Larger than (KB)	Nagyobb, mint (KB)
+	Smaller than (KB)	Kisebb, mint (KB)
+	No other action	Nincs más művelet
+	Give the size in KB, as a whole number	Add meg a méretet KB-ban, egész számként
+	Except if	Kivéve, ha
+	No exception	Nincs kivétel
+	Forward as an attachment to	Továbbítás mellékletként neki
+	Redirect to	Átirányítás neki
+	Addresses, separated by ;	Címek, pontosvesszővel (;) elválasztva
+	Mail goes outside your organisation, to: {addresses}	A levelek a szervezeteden kívülre mennek, ide: {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	„{text}” nem cím: teljes címeket adj meg, például ana@example.com
+	Choose an action, or where to send mail on	Válassz műveletet, vagy hogy hová továbbítsa a leveleket
+	This rule also does what MailCraft doesn't show: that's kept as it is.	Ez a szabály olyat is csinál, amit a MailCraft nem mutat: az változatlan marad.
+	matches what MailCraft doesn't show	megfelel annak, amit a MailCraft nem mutat
+	forward to {addresses}	továbbítás neki: {addresses}
+	forward as an attachment to {addresses}	továbbítás mellékletként neki: {addresses}
+	redirect to {addresses}	átirányítás neki: {addresses}
+	reply with a saved message	válasz egy mentett üzenettel
+	more that MailCraft doesn't show	egyéb, amit a MailCraft nem mutat
+	If it {condition}, except if it {exception}: {action}	Ha teljesül a feltétel ({condition}), kivéve, ha ({exception}): {action}

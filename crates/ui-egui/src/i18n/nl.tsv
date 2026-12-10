@@ -3382,3 +3382,26 @@ count	occurrences	keer
 	{column} made wider	{column} breder gemaakt
 	{column} made narrower	{column} smaller gemaakt
 	{column}: {value}	{column}: {value}
+	Message text contains	Berichttekst bevat
+	Is of high importance	Heeft hoge prioriteit
+	Is of low importance	Heeft lage prioriteit
+	Larger than (KB)	Groter dan (KB)
+	Smaller than (KB)	Kleiner dan (KB)
+	No other action	Geen andere actie
+	Give the size in KB, as a whole number	Geef de grootte in KB, als geheel getal
+	Except if	Behalve als
+	No exception	Geen uitzondering
+	Forward as an attachment to	Als bijlage doorsturen naar
+	Redirect to	Omleiden naar
+	Addresses, separated by ;	Adressen, gescheiden door ;
+	Mail goes outside your organisation, to: {addresses}	E-mail gaat buiten uw organisatie, naar: {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	‘{text}’ is geen adres: geef volledige adressen, zoals ana@example.com
+	Choose an action, or where to send mail on	Kies een actie, of waarheen e-mail wordt doorgestuurd
+	This rule also does what MailCraft doesn't show: that's kept as it is.	Deze regel doet ook wat MailCraft niet toont: dat blijft zoals het is.
+	matches what MailCraft doesn't show	overeenkomt met wat MailCraft niet toont
+	forward to {addresses}	doorsturen naar {addresses}
+	forward as an attachment to {addresses}	als bijlage doorsturen naar {addresses}
+	redirect to {addresses}	omleiden naar {addresses}
+	reply with a saved message	antwoorden met een opgeslagen bericht
+	more that MailCraft doesn't show	meer dat MailCraft niet toont
+	If it {condition}, except if it {exception}: {action}	Als het bericht {condition}, behalve als het {exception}: {action}

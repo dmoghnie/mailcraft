@@ -3401,3 +3401,26 @@ count	occurrences	opakovaní
 	{column} made wider	{column} rozšírený
 	{column} made narrower	{column} zúžený
 	{column}: {value}	{column}: {value}
+	Message text contains	Text správy obsahuje
+	Is of high importance	Má vysokú dôležitosť
+	Is of low importance	Má nízku dôležitosť
+	Larger than (KB)	Väčšia ako (KB)
+	Smaller than (KB)	Menšia ako (KB)
+	No other action	Žiadna ďalšia akcia
+	Give the size in KB, as a whole number	Zadajte veľkosť v KB ako celé číslo
+	Except if	Okrem prípadu, keď
+	No exception	Bez výnimky
+	Forward as an attachment to	Poslať ďalej ako prílohu komu
+	Redirect to	Presmerovať komu
+	Addresses, separated by ;	Adresy oddelené znakom ;
+	Mail goes outside your organisation, to: {addresses}	Pošta odchádza mimo vašej organizácie, komu: {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	„{text}“ nie je adresa: zadajte celé adresy, napríklad ana@example.com
+	Choose an action, or where to send mail on	Vyberte akciu alebo kam poslať poštu ďalej
+	This rule also does what MailCraft doesn't show: that's kept as it is.	Toto pravidlo robí aj to, čo MailCraft nezobrazuje: zostáva to bez zmeny.
+	matches what MailCraft doesn't show	zodpovedá tomu, čo MailCraft nezobrazuje
+	forward to {addresses}	poslať ďalej komu: {addresses}
+	forward as an attachment to {addresses}	poslať ďalej ako prílohu komu: {addresses}
+	redirect to {addresses}	presmerovať komu: {addresses}
+	reply with a saved message	odpovedať uloženou správou
+	more that MailCraft doesn't show	ďalšie, čo MailCraft nezobrazuje
+	If it {condition}, except if it {exception}: {action}	Ak {condition}, okrem prípadu, keď {exception}: {action}

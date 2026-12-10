@@ -10,6 +10,7 @@ mod rule_editor;
 mod rule_words;
 mod rules_list;
 mod search_folders;
+mod server_extras;
 mod server_rules;
 mod sweep;
 mod toolbar;
@@ -19,6 +20,7 @@ pub use quick_steps::{QuickStepForm, StepMove};
 use rule_editor::put_first;
 pub use rule_editor::{RuleDo, RuleForm, RuleTest};
 pub use search_folders::{PresetKind, SEARCH_PRESETS, SearchFolderForm};
+pub use server_extras::ExtrasForm;
 pub use server_rules::ServerTarget;
 pub use toolbar::ToolbarForm;
 
@@ -214,11 +216,9 @@ pub(super) fn folder_path_label(s: &Session, path: &str) -> String {
         .join(" › ")
 }
 
-/// One line describing a rule.
-pub(super) fn describe(s: &Session, r: &Rule) -> String {
-    let cond = conditions::said(&r.filter);
-    let act = r
-        .actions
+/// What a rule does, each action in words.
+pub(super) fn action_words(s: &Session, r: &Rule) -> Vec<String> {
+    r.actions
         .iter()
         .map(|a| match a {
             RuleAction::MoveTo(f) => tf!("move to {folder}", folder = folder_path_label(s, f)),
@@ -233,8 +233,13 @@ pub(super) fn describe(s: &Session, r: &Rule) -> String {
             RuleAction::Categorize(c) => tf!("categorize {category}", category = c),
             RuleAction::Delete => tl!("delete").to_string(),
         })
-        .collect::<Vec<_>>()
-        .join(", ");
+        .collect()
+}
+
+/// One line describing a rule.
+pub(super) fn describe(s: &Session, r: &Rule) -> String {
+    let cond = conditions::said(&r.filter);
+    let act = action_words(s, r).join(", ");
     if r.sent {
         tf!("If mail you send {condition}: {action}", condition = cond, action = act)
     } else {

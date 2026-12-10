@@ -3395,3 +3395,26 @@ count	occurrences	次
 	{column} made wider	{column} 已加寬
 	{column} made narrower	{column} 已縮窄
 	{column}: {value}	{column}: {value}
+	Message text contains	郵件內文包含
+	Is of high importance	重要性為高
+	Is of low importance	重要性為低
+	Larger than (KB)	大於 (KB)
+	Smaller than (KB)	小於 (KB)
+	No other action	無其他動作
+	Give the size in KB, as a whole number	請以整數輸入大小（KB）
+	Except if	例外條件
+	No exception	無例外
+	Forward as an attachment to	以附件轉寄給
+	Redirect to	重新導向至
+	Addresses, separated by ;	地址，以 ; 分隔
+	Mail goes outside your organisation, to: {addresses}	郵件將寄往組織外部：{addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	「{text}」不是地址：請輸入完整地址，例如 ana@example.com
+	Choose an action, or where to send mail on	請選擇一個動作，或郵件的轉寄去向
+	This rule also does what MailCraft doesn't show: that's kept as it is.	此規則也會執行 MailCraft 未顯示的動作：這些內容將保持不變。
+	matches what MailCraft doesn't show	符合 MailCraft 未顯示的條件
+	forward to {addresses}	轉寄給 {addresses}
+	forward as an attachment to {addresses}	以附件轉寄給 {addresses}
+	redirect to {addresses}	重新導向至 {addresses}
+	reply with a saved message	以已儲存的郵件回覆
+	more that MailCraft doesn't show	MailCraft 未顯示的其他動作
+	If it {condition}, except if it {exception}: {action}	如果{condition}，除非{exception}: {action}

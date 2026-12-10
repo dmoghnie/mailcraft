@@ -3386,3 +3386,26 @@ count	occurrences	회
 	{column} made wider	{column} 너비를 늘림
 	{column} made narrower	{column} 너비를 줄임
 	{column}: {value}	{column}: {value}
+	Message text contains	메시지 본문에 포함
+	Is of high importance	중요도가 높음
+	Is of low importance	중요도가 낮음
+	Larger than (KB)	다음보다 큼(KB)
+	Smaller than (KB)	다음보다 작음(KB)
+	No other action	다른 작업 없음
+	Give the size in KB, as a whole number	크기를 KB 단위의 정수로 입력하세요
+	Except if	예외 조건
+	No exception	예외 없음
+	Forward as an attachment to	첨부 파일로 전달 대상
+	Redirect to	리디렉션 대상
+	Addresses, separated by ;	주소(;로 구분)
+	Mail goes outside your organisation, to: {addresses}	메일이 조직 외부로 전송됩니다: {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	"{text}"은(는) 주소가 아닙니다. ana@example.com 같은 전체 주소를 입력하세요
+	Choose an action, or where to send mail on	작업 또는 메일을 전달할 곳을 선택하세요
+	This rule also does what MailCraft doesn't show: that's kept as it is.	이 규칙은 MailCraft에 표시되지 않는 작업도 합니다. 그 부분은 그대로 유지됩니다.
+	matches what MailCraft doesn't show	MailCraft에 표시되지 않는 조건에 맞는
+	forward to {addresses}	{addresses}에게 전달
+	forward as an attachment to {addresses}	{addresses}에게 첨부 파일로 전달
+	redirect to {addresses}	{addresses}(으)로 리디렉션
+	reply with a saved message	저장된 메시지로 회신
+	more that MailCraft doesn't show	MailCraft에 표시되지 않는 기타 작업
+	If it {condition}, except if it {exception}: {action}	{condition} 경우({exception} 경우 제외): {action}

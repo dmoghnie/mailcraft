@@ -3386,3 +3386,26 @@ count	occurrences	ripetizioni
 	{column} made wider	{column} allargato
 	{column} made narrower	{column} ristretto
 	{column}: {value}	{column}: {value}
+	Message text contains	Il testo del messaggio contiene
+	Is of high importance	Ha importanza alta
+	Is of low importance	Ha importanza bassa
+	Larger than (KB)	Più grande di (KB)
+	Smaller than (KB)	Più piccolo di (KB)
+	No other action	Nessun'altra azione
+	Give the size in KB, as a whole number	Indica la dimensione in KB, come numero intero
+	Except if	Tranne se
+	No exception	Nessuna eccezione
+	Forward as an attachment to	Inoltra come allegato a
+	Redirect to	Reindirizza a
+	Addresses, separated by ;	Indirizzi, separati da ;
+	Mail goes outside your organisation, to: {addresses}	La posta esce dalla tua organizzazione, verso: {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	«{text}» non è un indirizzo: scrivi indirizzi completi, come ana@example.com
+	Choose an action, or where to send mail on	Scegli un'azione, o dove inoltrare la posta
+	This rule also does what MailCraft doesn't show: that's kept as it is.	Questa regola fa anche ciò che MailCraft non mostra: viene mantenuto com'è.
+	matches what MailCraft doesn't show	corrisponde a ciò che MailCraft non mostra
+	forward to {addresses}	inoltra a {addresses}
+	forward as an attachment to {addresses}	inoltra come allegato a {addresses}
+	redirect to {addresses}	reindirizza a {addresses}
+	reply with a saved message	rispondi con un messaggio salvato
+	more that MailCraft doesn't show	altro che MailCraft non mostra
+	If it {condition}, except if it {exception}: {action}	Se {condition}, tranne se {exception}: {action}

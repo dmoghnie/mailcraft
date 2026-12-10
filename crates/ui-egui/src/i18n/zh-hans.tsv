@@ -3392,3 +3392,26 @@ count	occurrences	次
 	{column} made wider	{column} 已加宽
 	{column} made narrower	{column} 已缩窄
 	{column}: {value}	{column}: {value}
+	Message text contains	邮件正文包含
+	Is of high importance	重要性为高
+	Is of low importance	重要性为低
+	Larger than (KB)	大于 (KB)
+	Smaller than (KB)	小于 (KB)
+	No other action	无其他操作
+	Give the size in KB, as a whole number	请以整数形式输入大小（KB）
+	Except if	例外条件
+	No exception	无例外
+	Forward as an attachment to	作为附件转发给
+	Redirect to	重定向到
+	Addresses, separated by ;	地址，以 ; 分隔
+	Mail goes outside your organisation, to: {addresses}	邮件将发往组织外部：{addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	“{text}”不是地址：请输入完整地址，例如 ana@example.com
+	Choose an action, or where to send mail on	请选择一个操作，或邮件的转发去向
+	This rule also does what MailCraft doesn't show: that's kept as it is.	此规则还会执行 MailCraft 未显示的操作：这些内容将保持不变。
+	matches what MailCraft doesn't show	符合 MailCraft 未显示的条件
+	forward to {addresses}	转发给 {addresses}
+	forward as an attachment to {addresses}	作为附件转发给 {addresses}
+	redirect to {addresses}	重定向到 {addresses}
+	reply with a saved message	用已保存的邮件答复
+	more that MailCraft doesn't show	MailCraft 未显示的其他操作
+	If it {condition}, except if it {exception}: {action}	如果{condition}，除非{exception}: {action}

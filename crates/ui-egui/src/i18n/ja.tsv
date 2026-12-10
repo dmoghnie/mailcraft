@@ -3383,3 +3383,26 @@ count	occurrences	回
 	{column} made wider	{column} の幅を広げました
 	{column} made narrower	{column} の幅を狭めました
 	{column}: {value}	{column}: {value}
+	Message text contains	メッセージ本文に次を含む
+	Is of high importance	重要度が高い
+	Is of low importance	重要度が低い
+	Larger than (KB)	次より大きい (KB)
+	Smaller than (KB)	次より小さい (KB)
+	No other action	その他の操作なし
+	Give the size in KB, as a whole number	サイズを KB 単位の整数で入力してください
+	Except if	例外
+	No exception	例外なし
+	Forward as an attachment to	添付ファイルとして転送
+	Redirect to	リダイレクト先
+	Addresses, separated by ;	アドレス (; で区切る)
+	Mail goes outside your organisation, to: {addresses}	メールが組織外に送られます: {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	「{text}」はアドレスではありません: ana@example.com のような完全なアドレスを入力してください
+	Choose an action, or where to send mail on	操作、またはメールの転送先を選んでください
+	This rule also does what MailCraft doesn't show: that's kept as it is.	このルールは MailCraft に表示されない処理も行います: それはそのまま保持されます。
+	matches what MailCraft doesn't show	MailCraft に表示されない条件に一致する
+	forward to {addresses}	{addresses} に転送する
+	forward as an attachment to {addresses}	{addresses} に添付ファイルとして転送する
+	redirect to {addresses}	{addresses} にリダイレクトする
+	reply with a saved message	保存済みのメッセージで返信する
+	more that MailCraft doesn't show	MailCraft に表示されないその他の処理
+	If it {condition}, except if it {exception}: {action}	{condition}場合 ({exception}場合を除く): {action}

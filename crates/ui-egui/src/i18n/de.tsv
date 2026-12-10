@@ -3387,3 +3387,26 @@ count	occurrences	Terminen
 	{column} made wider	{column} breiter
 	{column} made narrower	{column} schmaler
 	{column}: {value}	{column}: {value}
+	Message text contains	Nachrichtentext enthält
+	Is of high importance	Hat hohe Wichtigkeit
+	Is of low importance	Hat niedrige Wichtigkeit
+	Larger than (KB)	Größer als (KB)
+	Smaller than (KB)	Kleiner als (KB)
+	No other action	Keine weitere Aktion
+	Give the size in KB, as a whole number	Geben Sie die Größe in KB als ganze Zahl an
+	Except if	Außer wenn
+	No exception	Keine Ausnahme
+	Forward as an attachment to	Als Anlage weiterleiten an
+	Redirect to	Umleiten an
+	Addresses, separated by ;	Adressen, getrennt durch ;
+	Mail goes outside your organisation, to: {addresses}	E-Mails gehen nach außerhalb Ihrer Organisation, an: {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	„{text}“ ist keine Adresse: Geben Sie vollständige Adressen an, z. B. ana@example.com
+	Choose an action, or where to send mail on	Wählen Sie eine Aktion oder wohin E-Mails weitergesendet werden
+	This rule also does what MailCraft doesn't show: that's kept as it is.	Diese Regel tut auch, was MailCraft nicht anzeigt: Das bleibt unverändert erhalten.
+	matches what MailCraft doesn't show	dem entspricht, was MailCraft nicht anzeigt
+	forward to {addresses}	an {addresses} weiterleiten
+	forward as an attachment to {addresses}	als Anlage an {addresses} weiterleiten
+	redirect to {addresses}	an {addresses} umleiten
+	reply with a saved message	mit einer gespeicherten Nachricht antworten
+	more that MailCraft doesn't show	mehr, was MailCraft nicht anzeigt
+	If it {condition}, except if it {exception}: {action}	Wenn sie {condition}, außer wenn sie {exception}: {action}
