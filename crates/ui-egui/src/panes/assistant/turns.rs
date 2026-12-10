@@ -328,6 +328,7 @@ pub(super) fn tool_title(tool: &str) -> &str {
         "selected_messages" => tl!("Looked at what's selected"),
         "move_messages" => tl!("Move"),
         "create_folder" => tl!("New folder"),
+        "add_rule" => tl!("New rule"),
         "delete_messages" => tl!("Delete"),
         "mark_messages" => tl!("Mark"),
         "categorize_messages" => tl!("Categorize"),
@@ -360,6 +361,7 @@ fn tool_icon(tool: &str) -> Icon {
         "delete_messages" | "delete_items" => Icon::Delete,
         "mark_messages" => Icon::Flag,
         "categorize_messages" => Icon::Tag,
+        "add_rule" => Icon::Rules,
         "write_message" => Icon::NewMail,
         _ => Icon::Steps,
     }

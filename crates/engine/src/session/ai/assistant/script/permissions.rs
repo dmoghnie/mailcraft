@@ -38,7 +38,7 @@ pub(super) fn allows(grant: Option<&Permissions>, call: &Call) -> Result<(), &'s
         // PIM includes local records without an account. Until those have an account gate,
         // scoped scripts can read mail records only, through the account-aware readers.
         "list_folders" | "find_messages" | "grep_messages" | "read_message" | "selected_messages" => Ok(()),
-        "move_messages" | "delete_messages" | "mark_messages" | "categorize_messages" | "create_folder" if p.propose_changes => Ok(()),
+        "move_messages" | "delete_messages" | "mark_messages" | "categorize_messages" | "create_folder" | "add_rule" if p.propose_changes => Ok(()),
         _ => Err("this action is outside the plugin's approved permissions"),
     }
 }

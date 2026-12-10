@@ -563,6 +563,8 @@ fn the_assistants_tools_refuse_junk() {
     let mut s = ready("assistant-junk");
     send(&mut s, None, "Try things");
     let (q, _) = question(&mut s);
+    // A rule's conditions nested past what any rule may, deep enough to be costly to walk.
+    let deep = (0..120).fold(json!({"if": "bulk"}), |of, _| json!({"if": "not", "of": of}));
     let junk = [
         ("read_message", json!({"id": 7})),
         ("read_message", json!({"id": "sample:9:9:Nowhere"})),
@@ -574,6 +576,10 @@ fn the_assistants_tools_refuse_junk() {
         ("write_message", json!({"to": "not an address", "body": "x"})),
         ("create_folder", json!({"name": null, "account": [], "parent": {}})),
         ("create_folder", json!({"name": "a/b"})),
+        ("add_rule", json!({"name": null, "where": 5, "actions": "all", "account": []})),
+        ("add_rule", json!({"name": "R", "where": {"if": "bulk"}, "actions": [{"do": "moveTo", "value": "No such folder"}]})),
+        ("add_rule", json!({"name": "R", "where": {"if": "asks", "question": "Is it urgent?"}, "actions": [{"do": "flag"}]})),
+        ("add_rule", json!({"name": "R", "where": deep, "actions": [{"do": "flag"}]})),
         ("format_disk", json!({})),
         ("find_messages", Value::String("not an object".into())),
     ];

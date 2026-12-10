@@ -122,11 +122,29 @@ impl Session {
         let braces = answer.find('{').zip(answer.rfind('}')).and_then(|(a, b)| answer.get(a..=b));
         let read = |text: &str| serde_json::from_str::<RuleAnswer>(text);
         let said = read(answer.trim()).or_else(|e| braces.map_or(Err(e), read)).map_err(|e| format!("the model's rule couldn't be read: {e}"))?;
-        let mut rule = match (said.rule, said.why_not) {
+        let rule = match (said.rule, said.why_not) {
             (Some(rule), _) => rule,
             (None, Some(why)) => return Err(format!("the model says it can't be a rule: {}", cut(why.trim(), 300))),
             (None, None) => return Err("the model gave no rule".into()),
         };
+        let folders = self.account(account).map(|a| a.folders.clone()).unwrap_or_default();
+        let folder = |path: &str| {
+            folders
+                .iter()
+                .find(|f| f.path.eq_ignore_ascii_case(path))
+                .map(|f| f.path.clone())
+                .ok_or_else(|| format!("there's no folder called {path}"))
+        };
+        let (mut rule, moves) = self.rule_written(rule, folder)?;
+        rule.account = moves.then(|| account.to_string());
+        Ok(rule)
+    }
+
+    /// `rule` as a model wrote it, checked as a rule to add, for no account yet: on, named (at
+    /// most [`NAME_MOST`] characters), something to look at and something to do; each move to
+    /// the folder `folder` says the name it was given means (its path), each category named as
+    /// the person's is (one there isn't yet, as said). Whether it moves mail to a folder.
+    pub(super) fn rule_written(&self, mut rule: Rule, folder: impl Fn(&str) -> Result<String, String>) -> Result<(Rule, bool), String> {
         rule.enabled = true;
         rule.account = None;
         rule.name = cut(rule.name.trim(), NAME_MOST);
@@ -136,27 +154,31 @@ impl Session {
         if let Some(why) = rule.filter.refused() {
             return Err(format!("the model's rule can't run: {why}"));
         }
-        let folders = self.account(account).map(|a| a.folders.clone()).unwrap_or_default();
         let mut moves = false;
         for a in &mut rule.actions {
             if let RuleAction::MoveTo(path) = a {
-                let found =
-                    folders.iter().find(|f| f.path.eq_ignore_ascii_case(path.trim())).ok_or_else(|| format!("there's no folder called {path}"))?;
-                path.clone_from(&found.path);
+                *path = folder(path.trim())?;
                 moves = true;
             }
             if let RuleAction::Categorize(name) = a {
                 *name = self.category(name.trim()).map_or_else(|| cut(name.trim(), NAME_MOST), |c| c.name.clone());
             }
         }
-        rule.account = moves.then(|| account.to_string());
-        Ok(rule)
+        Ok((rule, moves))
     }
 
     /// Add the rule written: the categories it names that aren't there yet made first.
     fn add_proposed_rule(&mut self) -> Result<Value, CmdError> {
         let rule =
             self.ai.rule_words.as_ref().and_then(|r| r.rule.clone()).ok_or_else(|| CmdError::Failed("there's no rule written to add".into()))?;
+        self.rule_added(rule)?;
+        self.ai.rule_words = None;
+        Ok(rule_shown(self))
+    }
+
+    /// Add `rule`, after the rules there are: the categories it names that aren't there yet
+    /// made first.
+    pub(super) fn rule_added(&mut self, rule: Rule) -> Result<(), CmdError> {
         for a in &rule.actions {
             if let RuleAction::Categorize(name) = a
                 && self.category(name).is_none()
@@ -166,9 +188,7 @@ impl Session {
         }
         let mut rules = self.rules.clone();
         rules.push(rule);
-        self.set_rules(rules)?;
-        self.ai.rule_words = None;
-        Ok(rule_shown(self))
+        self.set_rules(rules).map(|_| ())
     }
 }
 

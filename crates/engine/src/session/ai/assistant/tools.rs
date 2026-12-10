@@ -137,6 +137,11 @@ pub(super) fn tools() -> Vec<AiTool> {
                 "parent": {"type": "string", "description": "The folder it goes in: its path, as list_folders gives it, or a role (inbox, archive); at the top when not said"}}, "required": ["name"]}),
         ),
         tool(
+            changes::ADD_RULE,
+            "Propose a rule for one account's mail, run on each message as it arrives (or, `sent`, on each the person sends): what it looks at (`where`, as a query's where clause: tests combined with all, any and not) and what it does. The person approves it or not; nothing is added until they do. It acts only on mail that arrives from then on: to file the mail that's there already, propose move_messages too. Its folder may be one create_folder proposes beside it, in the same reply or script: approved, the folder is made first. No `asks` test: a rule that asks MailCraft's AI about each message is one the person writes in Home › Rules › Write a rule from my words.",
+            changes::add_rule_schema(),
+        ),
+        tool(
             "delete_messages",
             "Propose deleting messages (to Deleted Items). The person approves it or not.",
             json!({"type": "object", "properties": {"ids": ids}, "required": ["ids"]}),

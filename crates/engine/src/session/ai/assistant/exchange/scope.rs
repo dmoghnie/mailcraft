@@ -58,7 +58,7 @@ impl PluginScope {
             }),
             // Its account named, and one the grant lets: never the one there is, unsaid, which
             // the grant may not.
-            changes::CREATE_FOLDER => call.input["account"].as_str().is_some_and(|a| self.permits_account(a.trim())),
+            changes::CREATE_FOLDER | changes::ADD_RULE => call.input["account"].as_str().is_some_and(|a| self.permits_account(a.trim())),
             _ => false,
         }
     }
@@ -151,7 +151,7 @@ impl Session {
         }
         match name {
             "list_folders" | "find_messages" | "grep_messages" | "read_message" => true,
-            "move_messages" | "delete_messages" | "mark_messages" | "categorize_messages" | changes::CREATE_FOLDER => {
+            "move_messages" | "delete_messages" | "mark_messages" | "categorize_messages" | changes::CREATE_FOLDER | changes::ADD_RULE => {
                 scope.grant.propose_changes && chat.skill.as_deref().is_none_or(|s| self.skill_on(s).is_some_and(|s| s.tools == SkillTools::All))
             }
             _ => {

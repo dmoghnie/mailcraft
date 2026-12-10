@@ -84,7 +84,9 @@ fn what_a_chats_left_out_start_held_is_kept_in_a_ledger() {
 #[test]
 fn a_read_left_out_for_room_still_names_what_it_found() {
     let mut s = ready("ledger-left-out");
-    context(&mut s, 8192);
+    // The room a context of 8192 tokens left before add_rule was offered: how much fits
+    // mustn't hang on how long the tools are.
+    context_with_room(&mut s, 1645);
     send(&mut s, None, "Read everything");
     // Each a search of its own (the same one twice in a reply isn't run again), all listing much.
     for n in 0..6 {

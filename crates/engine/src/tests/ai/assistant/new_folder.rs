@@ -6,6 +6,8 @@
 use super::script::{results, scripts_on};
 use super::*;
 
+mod rules;
+
 const ALERTS: &str = "Workflow Alerts";
 
 /// The runs of chat `c`, each its tool and its state.

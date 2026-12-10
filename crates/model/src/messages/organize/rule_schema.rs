@@ -23,27 +23,9 @@ pub struct RuleAnswer {
 /// The schema of a [`RuleAnswer`] whose rule moves mail only to `folders` (none: it moves mail
 /// to no folder of its own, only to Archive or Junk).
 pub fn rule_answer_schema(folders: &[String]) -> Value {
-    let mut defs = Map::new();
-    defs.insert("test".into(), json!({ "anyOf": tests() }));
-    for depth in 1..=WORDS_DEPTH {
-        let inner = if depth == 1 { "#/$defs/test".to_string() } else { format!("#/$defs/where{}", depth - 1) };
-        defs.insert(format!("where{depth}"), combined(&inner));
-    }
-    defs.insert("action".into(), json!({ "anyOf": actions(folders) }));
-    let rule = object(
-        "A rule MailCraft runs on each message as it arrives (or, `sent`, on each the person sends).",
-        &[
-            ("name", json!({"type": "string", "description": "A short name for the rule, in the person's language."})),
-            ("where", json!({"$ref": format!("#/$defs/where{WORDS_DEPTH}"), "description": "What the rule looks at, as a query's where clause."})),
-            (
-                "actions",
-                json!({"type": "array", "items": {"$ref": "#/$defs/action"}, "description": "What it does to a message it matches, in order."}),
-            ),
-            ("stop", json!({"type": "boolean", "description": "true: no later rule runs on a message this one matched."})),
-            ("sent", json!({"type": "boolean", "description": "true only for mail the person sends, not mail arriving."})),
-        ],
-    );
-    defs.insert("rule".into(), rule);
+    let moves = (!folders.is_empty()).then(|| json!({"type": "string", "enum": folders}));
+    let mut defs = defs(moves);
+    defs.insert("rule".into(), rule());
     let mut answer = object(
         "The rule asked for, or why it can't be one.",
         &[
@@ -56,6 +38,105 @@ pub fn rule_answer_schema(folders: &[String]) -> Value {
     );
     answer["$defs"] = Value::Object(defs);
     answer
+}
+
+/// The schema of a rule alone, as a tool takes it (MailCraft's AI proposing a rule in a chat):
+/// [`rule_answer_schema`]'s rule, but a move goes to a folder named as text, described as
+/// `folder` says, since which folders it may go to is known only as the rule is read (and
+/// checked then); and without `asks`, a question to MailCraft's AI about each message as it
+/// arrives, which a rule proposed in a chat may not have. A tool's schema goes with every
+/// question, so it's made smaller: the tests, the actions and the combinations each one object
+/// whose tag names which, and objects left open, as a tool's input needn't be strict.
+pub fn rule_schema(folder: &str) -> Value {
+    let mut defs = defs(Some(json!({"type": "string", "description": folder})));
+    for (name, tag) in [("test", "if"), ("action", "do")] {
+        if let Some(variants) = defs.get(name).and_then(|d| d["anyOf"].as_array()) {
+            let one = merged(variants, tag);
+            defs.insert(name.into(), one);
+        }
+    }
+    for depth in 1..=WORDS_DEPTH {
+        let Some(variants) = defs.get(&format!("where{depth}")).and_then(|d| d["anyOf"].as_array()) else { continue };
+        let (tests, combinations): (Vec<Value>, Vec<Value>) = variants.iter().cloned().partition(|v| v.get("$ref").is_some());
+        let one: Vec<Value> = tests.into_iter().chain([merged(&combinations, "if")]).collect();
+        defs.insert(format!("where{depth}"), json!({"anyOf": one}));
+    }
+    let mut rule = rule();
+    rule["$defs"] = Value::Object(defs);
+    open(&mut rule);
+    rule
+}
+
+/// One object for the tagged `variants` (but `asks`): its tag `tag` naming which (each said in
+/// its description, `name: what it is`), and every property any of them has beside it, those
+/// that differ as any of them; only the tag required.
+fn merged(variants: &[Value], tag: &str) -> Value {
+    let mut names = Vec::new();
+    let mut said = Vec::new();
+    let mut properties: Map<String, Value> = Map::new();
+    for v in variants {
+        let Some(name) = v["properties"][tag]["enum"][0].as_str().filter(|n| *n != "asks") else { continue };
+        names.push(name);
+        said.push(format!("{name}: {}", v["description"].as_str().unwrap_or_default()));
+        for (k, p) in v["properties"].as_object().into_iter().flatten().filter(|(k, _)| *k != tag) {
+            let any = properties.entry(k.clone()).or_insert_with(|| json!({"anyOf": []}));
+            if let Some(a) = any["anyOf"].as_array_mut()
+                && !a.contains(p)
+            {
+                a.push(p.clone());
+            }
+        }
+    }
+    for p in properties.values_mut() {
+        if let Some([one]) = p["anyOf"].as_array().map(Vec::as_slice) {
+            *p = one.clone();
+        }
+    }
+    properties.insert(tag.into(), json!({"type": "string", "enum": names}));
+    json!({"type": "object", "description": said.join(" "), "properties": properties, "required": [tag]})
+}
+
+/// `schema` with its objects left open (`additionalProperties` gone), all through.
+fn open(schema: &mut Value) {
+    match schema {
+        Value::Object(o) => {
+            o.remove("additionalProperties");
+            o.values_mut().for_each(open);
+        }
+        Value::Array(a) => a.iter_mut().for_each(open),
+        _ => {}
+    }
+}
+
+/// What a rule's schema refers to (`#/$defs/…`): its tests, their combinations as deep as
+/// [`WORDS_DEPTH`], and its actions, a move to a folder only as `moves` says (none: no move to
+/// a folder of its own).
+fn defs(moves: Option<Value>) -> Map<String, Value> {
+    let mut defs = Map::new();
+    defs.insert("test".into(), json!({ "anyOf": tests() }));
+    for depth in 1..=WORDS_DEPTH {
+        let inner = if depth == 1 { "#/$defs/test".to_string() } else { format!("#/$defs/where{}", depth - 1) };
+        defs.insert(format!("where{depth}"), combined(&inner));
+    }
+    defs.insert("action".into(), json!({ "anyOf": actions(moves) }));
+    defs
+}
+
+/// A rule, its conditions and actions as [`defs`] has them.
+fn rule() -> Value {
+    object(
+        "A rule MailCraft runs on each message as it arrives (or, `sent`, on each the person sends).",
+        &[
+            ("name", json!({"type": "string", "description": "A short name for the rule, in the person's language."})),
+            ("where", json!({"$ref": format!("#/$defs/where{WORDS_DEPTH}"), "description": "What the rule looks at, as a query's where clause."})),
+            (
+                "actions",
+                json!({"type": "array", "items": {"$ref": "#/$defs/action"}, "description": "What it does to a message it matches, in order."}),
+            ),
+            ("stop", json!({"type": "boolean", "description": "true: no later rule runs on a message this one matched."})),
+            ("sent", json!({"type": "boolean", "description": "true only for mail the person sends, not mail arriving."})),
+        ],
+    )
 }
 
 /// An object of exactly `properties`, each of them required (as strict structured output asks).
@@ -120,10 +201,9 @@ fn combined(inner: &str) -> Value {
     ]})
 }
 
-/// What a rule can do; a move only to one of `folders`.
-fn actions(folders: &[String]) -> Vec<Value> {
-    let moves =
-        (!folders.is_empty()).then(|| tagged("do", "moveTo", "Move it to this folder.", &[("value", json!({"type": "string", "enum": folders}))]));
+/// What a rule can do; a move to a folder only as `moves` says.
+fn actions(moves: Option<Value>) -> Vec<Value> {
+    let moves = moves.map(|folder| tagged("do", "moveTo", "Move it to this folder.", &[("value", folder)]));
     let role = json!({"type": "string", "enum": ["archive", "junk"]});
     let category = json!({"type": "string", "description": "A category's name: one there is, or a new one."});
     moves
@@ -268,6 +348,25 @@ mod tests {
         for t in tests {
             assert!(fits(&s, &s, &answer_of(&rule(t.clone(), vec![RuleAction::Flag]))), "{t:?}");
         }
+    }
+
+    /// The rule alone, as a tool takes it, smaller: every rule the answer's schema allows fits
+    /// it too, but one that asks MailCraft's AI, a move to a folder named as text (checked as
+    /// it's read), and it reads back as the rule.
+    #[test]
+    fn the_rule_alone_takes_a_folder_named_as_text() {
+        let s = rule_schema("A folder's path or name.");
+        let value = &s["$defs"]["action"]["properties"]["value"]["anyOf"];
+        assert!(value.as_array().unwrap().contains(&json!({"type": "string", "description": "A folder's path or name."})), "{value}");
+        assert!(s.to_string().len() < rule_answer_schema(&[]).to_string().len() / 2, "smaller: it goes with every question");
+        let tests: Vec<Condition> = every_test().into_iter().filter(|t| t.question().is_none()).collect();
+        let deepest = Condition::all(vec![Condition::Any { of: tests }, Condition::Not { of: Box::new(Condition::Bulk) }]);
+        let r = rule(deepest, vec![RuleAction::MoveTo("Receipts".into()), RuleAction::Categorize("Receipt".into()), RuleAction::Flag]);
+        let said = answer_of(&r)["rule"].clone();
+        assert!(fits(&s, &s, &said), "{said}");
+        assert_eq!(serde_json::from_value::<Rule>(said).unwrap(), r);
+        let asks = rule(Condition::Asks { question: "Is it a contract?".into() }, vec![RuleAction::Flag]);
+        assert!(!fits(&s, &s, &answer_of(&asks)["rule"]), "no question to MailCraft's AI");
     }
 
     /// What MailCraft can't run doesn't fit: a folder that isn't the account's, conditions
