@@ -278,6 +278,37 @@ fn their_newest_signatures_give_their_details() {
     assert_eq!(a.found.websites, ["https://pat.example/portfolio"], "from an older signature, the newest that has one");
 }
 
+/// Someone writing from an address their contact doesn't have: the one contact with the name
+/// their mail gives is pointed out (to add the address to), never joined by itself; not when two
+/// contacts have that name, nor for a name that doesn't say who someone is.
+#[test]
+fn a_contact_with_their_name_is_pointed_out() {
+    let mut s = sample_session("person_same_name");
+    let zoe = s.contact_by_address("zoe@studio.example").map(|c| c.uid.clone()).unwrap();
+    let deliver = |s: &mut Session, from: &str| {
+        let raw = format!("From: {from}\r\nTo: riley@studio.example\r\nSubject: Hello\r\nMessage-ID: <{}@x>\r\n\r\nHi.\r\n", s.clock.now);
+        let key = next_key(s, "sample", "INBOX");
+        file_whole(s, key, raw.as_bytes());
+        s.clock.now += 1;
+    };
+    deliver(&mut s, "\"Park, Zoe\" <zoe.park@proton.me>");
+    let a = s.person_activity("zoe.park@proton.me");
+    assert_eq!(a.contact, None);
+    assert_eq!(a.same_name, Some(("sample".to_string(), zoe.clone())), "her name, in any order");
+    assert_eq!(a.addresses, ["zoe.park@proton.me"], "not joined by itself");
+    let r = s.run("person.activity", &json!({"email": "zoe.park@proton.me"})).unwrap();
+    assert_eq!(r["sameName"]["uid"], json!(zoe));
+    // Her own address: her contact, nothing to point out.
+    assert_eq!(s.person_activity("zoe@studio.example").same_name, None);
+    // A first name alone says too little.
+    deliver(&mut s, "Zoe <zoe1@mail.example>");
+    assert_eq!(s.person_activity("zoe1@mail.example").same_name, None);
+    // Two contacts of that name: which one isn't known.
+    let other = mailcraft_model::vcard::Card { name: "Zoe Park".into(), ..Default::default() };
+    s.create_card(Some("sample"), other).unwrap();
+    assert_eq!(s.person_activity("zoe.park@proton.me").same_name, None);
+}
+
 /// The command: each part's first `limit`, its count; an address it can't be is refused.
 #[test]
 fn the_person_command() {

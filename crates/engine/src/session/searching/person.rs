@@ -97,6 +97,10 @@ pub struct PersonActivity {
     pub addresses: Vec<String>,
     /// Their contact (account, uid), when they have one.
     pub contact: Option<(String, String)>,
+    /// With no contact of their own, the one contact (account, uid) named as their mail names
+    /// them: maybe them, writing from an address it doesn't have. Offered to add the address to,
+    /// never joined by itself (anyone can write under a name).
+    pub same_name: Option<(String, String)>,
     pub threads: Vec<PersonThread>,
     pub files: Vec<PersonFile>,
     pub links: Vec<PersonLink>,
@@ -255,6 +259,9 @@ impl Session {
                 .unwrap_or_else(|| email.clone())
         });
         out.addresses = theirs.clone();
+        if contact.is_none() {
+            out.same_name = self.contact_named(&out.name, keep);
+        }
 
         // By conversation, the newest first.
         for t in mailcraft_model::thread::threads(&mail) {
@@ -369,6 +376,32 @@ impl Session {
         out.meetings.sort_by_key(|m| std::cmp::Reverse(m.start));
         out.meetings.truncate(MEETINGS_MAX);
         out
+    }
+}
+
+impl Session {
+    /// The one contact named `name`, as people's names are compared (its words in any order, any
+    /// case or accents), in an account `keep` keeps and an address book it can be changed in:
+    /// (account, uid). None when no one is, or several are, or the name doesn't say who someone
+    /// is (one word, an address).
+    fn contact_named(&self, name: &str, keep: &dyn Fn(&str) -> bool) -> Option<(String, String)> {
+        let key = mailcraft_model::lookalike::name_key(name)?;
+        let mut found: Option<(String, String)> = None;
+        for (account, p) in self.pim.iter().filter(|(a, _)| keep(a)) {
+            for c in &p.cards {
+                let read_only = p.books.iter().any(|b| b.id == c.book && b.read_only);
+                if read_only || mailcraft_model::lookalike::name_key(&c.card.display()).as_deref() != Some(key.as_str()) {
+                    continue;
+                }
+                match &found {
+                    // The same contact in another account's list.
+                    Some((_, uid)) if *uid == c.card.uid => {}
+                    Some(_) => return None,
+                    None => found = Some((account.clone(), c.card.uid.clone())),
+                }
+            }
+        }
+        found
     }
 }
 

@@ -2433,6 +2433,9 @@ count	occurrences	opakovaní
 	Files and links come from the mail on this computer: {n} of these messages aren't downloaded.	Prílohy a odkazy pochádzajú z pošty v tomto počítači: nestiahnuté správy: {n}.
 	Only the newest of the mail with them is shown.	Zobrazuje sa len najnovšia pošta s touto osobou.
 	In their signature	V podpise
+	{name} is in your contacts without this address.	{name} je vo vašich kontaktoch bez tejto adresy.
+	{name} is in your contacts at {addresses}.	{name} je vo vašich kontaktoch s adresou {addresses}.
+	Add this address to their contact…	Pridať túto adresu do kontaktu…
 	Add to their contact…	Pridať do kontaktu…
 	Open the newest	Otvoriť najnovšiu
 	Open (they sent it)	Otvoriť (poslala to táto osoba)

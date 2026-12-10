@@ -130,6 +130,7 @@ pub(super) fn draw(ui: &mut Ui, f: &mut PersonForm, s: &Session, t: &Tokens, act
         ui.add_space(6.0);
         lookup(ui, f, t, acts);
     }
+    same_name(ui, f, s, t, acts);
     found(ui, f, s, t, acts);
     ui.add_space(8.0);
     let r = ui.add(
@@ -281,13 +282,43 @@ fn header_text(ui: &mut Ui, a: &PersonActivity, known: Option<&mailcraft_engine:
     }
 }
 
-/// What their signature gives that their contact doesn't have: offered, never put in by itself.
-fn found(ui: &mut Ui, f: &PersonForm, s: &Session, t: &Tokens, acts: &mut Vec<Action>) {
-    let got = &f.all.found;
-    if got.is_empty() {
+/// A contact with their name, at another address: maybe them. Adding this address to it is
+/// offered, in its form, where the person sees the address beside the ones it has and saves it,
+/// or not (anyone can write under a name).
+fn same_name(ui: &mut Ui, f: &PersonForm, s: &Session, t: &Tokens, acts: &mut Vec<Action>) {
+    let Some(card) = f.all.same_name.as_ref().and_then(|(account, uid)| s.find_person_in(Some(account), uid)).map(|p| p.card) else {
         return;
-    }
+    };
     ui.add_space(8.0);
+    note_frame(ui, t, |ui| {
+        let theirs = card.emails.iter().map(|e| e.value.trim()).filter(|e| !e.is_empty()).collect::<Vec<_>>().join(", ");
+        let said = if theirs.is_empty() {
+            tf!("{name} is in your contacts without this address.", name = card.display())
+        } else {
+            tf!("{name} is in your contacts at {addresses}.", name = card.display(), addresses = theirs)
+        };
+        ui.label(RichText::new(said).color(t.text));
+        if ui.button(tl!("Add this address to their contact…")).clicked() {
+            acts.push(Action::Dialog(with_address(card, &f.all.email)));
+        }
+    });
+}
+
+/// `card`'s form with `email` among its addresses, after those it has.
+fn with_address(card: &mailcraft_engine::model::vcard::Card, email: &str) -> Dialog {
+    let mut form = crate::pim_dialogs::ContactForm::edit(card);
+    let has = form.emails.iter().chain(&form.more_emails).any(|e| e.trim().eq_ignore_ascii_case(email));
+    if !has {
+        match form.emails.iter_mut().find(|e| e.trim().is_empty()) {
+            Some(place) => email.clone_into(place),
+            None => form.more_emails.push(email.to_string()),
+        }
+    }
+    Dialog::Contact(Box::new(form))
+}
+
+/// The frame of a note under the header: something offered about them.
+fn note_frame(ui: &mut Ui, t: &Tokens, add: impl FnOnce(&mut Ui)) {
     egui::Frame::new()
         .fill(t.bg)
         .corner_radius(crate::sizes::SURFACE_RADIUS)
@@ -295,25 +326,37 @@ fn found(ui: &mut Ui, f: &PersonForm, s: &Session, t: &Tokens, acts: &mut Vec<Ac
         .stroke(egui::Stroke::new(1.0, t.border))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(RichText::new(tl!("In their signature")).color(t.dim).small());
-            ui.horizontal_wrapped(|ui| {
-                for phone in &got.phones {
-                    ui.label(RichText::new(phone).color(t.text));
-                    ui.add_space(8.0);
+            add(ui);
+        });
+}
+
+/// What their signature gives that their contact doesn't have: offered, never put in by itself.
+fn found(ui: &mut Ui, f: &PersonForm, s: &Session, t: &Tokens, acts: &mut Vec<Action>) {
+    let got = &f.all.found;
+    if got.is_empty() {
+        return;
+    }
+    ui.add_space(8.0);
+    note_frame(ui, t, |ui| {
+        ui.label(RichText::new(tl!("In their signature")).color(t.dim).small());
+        ui.horizontal_wrapped(|ui| {
+            for phone in &got.phones {
+                ui.label(RichText::new(phone).color(t.text));
+                ui.add_space(8.0);
+            }
+            for site in &got.websites {
+                let r = ui.add(egui::Label::new(RichText::new(site).color(t.accent).underline()).sense(Sense::click()));
+                if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                    let url = if site.contains("://") { site.clone() } else { format!("https://{site}") };
+                    acts.push(Action::OpenUrl(url));
                 }
-                for site in &got.websites {
-                    let r = ui.add(egui::Label::new(RichText::new(site).color(t.accent).underline()).sense(Sense::click()));
-                    if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                        let url = if site.contains("://") { site.clone() } else { format!("https://{site}") };
-                        acts.push(Action::OpenUrl(url));
-                    }
-                    ui.add_space(8.0);
-                }
-            });
-            if ui.button(tl!("Add to their contact…")).clicked() {
-                acts.push(Action::Dialog(with_found(s, f)));
+                ui.add_space(8.0);
             }
         });
+        if ui.button(tl!("Add to their contact…")).clicked() {
+            acts.push(Action::Dialog(with_found(s, f)));
+        }
+    });
 }
 
 /// Their contact's form (a new one when they have none) with the numbers their signature gives
