@@ -1674,7 +1674,6 @@ month	May	מאי
 	Valid until {date}	בתוקף עד {date}
 	No end date	ללא תאריך תפוגה
 	Sign and encrypt with OpenPGP, the way many people and mail programs do: with your own key, and the keys of the people you write to.	חתמו והצפינו ב־OpenPGP, כמו שעושים אנשים ותוכנות דואר רבים: במפתח שלכם ובמפתחות של מי שאתם כותבים אליהם.
-	OpenPGP keys work in the desktop app	מפתחות OpenPGP עובדים באפליקציה לשולחן העבודה
 	No OpenPGP key	אין מפתח OpenPGP
 	Import your secret key file (.asc or .gpg), with its passphrase.	ייבאו את קובץ המפתח הסודי שלכם (asc. או gpg.), עם משפט הסיסמה שלו.
 	Import key…	ייבוא מפתח…
@@ -1689,6 +1688,11 @@ month	May	מאי
 	They come with their mail, or from a key file they gave you.	הם מגיעים עם הדואר שלהם, או מקובץ מפתח שהם נתנו לכם.
 	Import someone's key…	ייבוא מפתח של מישהו…
 	Import OpenPGP key	ייבוא מפתח OpenPGP
+	Unlock OpenPGP key	ביטול נעילת מפתח OpenPGP
+	Your key's passphrase, to use it in this browser until the page is closed:	ביטוי הסיסמה של המפתח שלך, כדי להשתמש בו בדפדפן הזה עד שהדף ייסגר:
+	The browser keeps the key, locked with its passphrase; the passphrase itself isn't kept.	הדפדפן שומר את המפתח, נעול בביטוי הסיסמה שלו; ביטוי הסיסמה עצמו לא נשמר.
+	Forget this key: its secret part goes from this browser too	לשכוח את המפתח הזה: החלק הסודי שלו יוסר גם מהדפדפן הזה
+	Give its passphrase again to sign and decrypt in this page (it opens every key it's the passphrase of)	הזן שוב את ביטוי הסיסמה כדי לחתום ולפענח בדף הזה (הוא פותח כל מפתח שזה ביטוי הסיסמה שלו)
 	Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept.	החלק הסודי שלו נשמר במחזיק המפתחות של המערכת, לא בקבצים של MailCraft; משפט הסיסמה לא נשמר.
 	this account has no OpenPGP key to decrypt it with (File › Info › Security)	לחשבון הזה אין מפתח OpenPGP לפענוח (קובץ › מידע › אבטחה)
 	it can't be decrypted with your OpenPGP key	אי אפשר לפענח אותה במפתח OpenPGP שלך

@@ -1677,7 +1677,6 @@ month	May	mai
 	Valid until {date}	Valabil până la {date}
 	No end date	Fără dată de expirare
 	Sign and encrypt with OpenPGP, the way many people and mail programs do: with your own key, and the keys of the people you write to.	Semnează și criptează cu OpenPGP, așa cum fac mulți oameni și programe de mail: cu propria ta cheie și cu cheile persoanelor cărora le scrii.
-	OpenPGP keys work in the desktop app	Cheile OpenPGP funcționează în aplicația desktop
 	No OpenPGP key	Nicio cheie OpenPGP
 	Import your secret key file (.asc or .gpg), with its passphrase.	Importă fișierul cheii tale secrete (.asc sau .gpg), cu fraza ei de acces.
 	Import key…	Importă cheie…
@@ -1692,6 +1691,11 @@ month	May	mai
 	They come with their mail, or from a key file they gave you.	Vin odată cu mailurile lor sau dintr-un fișier de cheie pe care ți l-au dat.
 	Import someone's key…	Importă cheia cuiva…
 	Import OpenPGP key	Importă cheie OpenPGP
+	Unlock OpenPGP key	Deblochează cheia OpenPGP
+	Your key's passphrase, to use it in this browser until the page is closed:	Fraza de acces a cheii tale, pentru a o folosi în acest browser până la închiderea paginii:
+	The browser keeps the key, locked with its passphrase; the passphrase itself isn't kept.	Browserul păstrează cheia, blocată cu fraza ei de acces; fraza de acces în sine nu este păstrată.
+	Forget this key: its secret part goes from this browser too	Uită această cheie: partea ei secretă este eliminată și din acest browser
+	Give its passphrase again to sign and decrypt in this page (it opens every key it's the passphrase of)	Introdu din nou fraza de acces pentru a semna și decripta în această pagină (deschide toate cheile cărora le aparține fraza)
 	Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept.	Partea ei secretă este păstrată în keychain-ul sistemului, nu în fișierele MailCraft; fraza de acces nu este păstrată.
 	this account has no OpenPGP key to decrypt it with (File › Info › Security)	acest cont nu are o cheie OpenPGP cu care să îl decripteze (Fișier › Informații › Securitate)
 	it can't be decrypted with your OpenPGP key	nu poate fi decriptat cu cheia ta OpenPGP

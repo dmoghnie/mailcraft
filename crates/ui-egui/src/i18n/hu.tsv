@@ -1680,7 +1680,6 @@ month	May	május
 	Valid until {date}	Érvényes eddig: {date}
 	No end date	Nincs lejárati dátum
 	Sign and encrypt with OpenPGP, the way many people and mail programs do: with your own key, and the keys of the people you write to.	Az OpenPGP-aláíráshoz és -titkosításhoz a saját kulcsodat és a levelezőpartnereid kulcsait használhatod, ahogy sok más felhasználó és levelezőprogram is teszi.
-	OpenPGP keys work in the desktop app	Az OpenPGP-kulcsok az asztali alkalmazásban használhatók
 	No OpenPGP key	Nincs OpenPGP-kulcs
 	Import your secret key file (.asc or .gpg), with its passphrase.	Importáld a titkos kulcs fájlját (.asc vagy .gpg), és add meg a jelszavát.
 	Import key…	Kulcs importálása…
@@ -1695,6 +1694,11 @@ month	May	május
 	They come with their mail, or from a key file they gave you.	A kulcsok a leveleikkel érkeznek, vagy az általuk átadott kulcsfájlból importálhatók.
 	Import someone's key…	Más személy kulcsának importálása…
 	Import OpenPGP key	OpenPGP-kulcs importálása
+	Unlock OpenPGP key	OpenPGP-kulcs feloldása
+	Your key's passphrase, to use it in this browser until the page is closed:	Add meg a kulcs jelmondatát, hogy az oldal bezárásáig használhasd ebben a böngészőben:
+	The browser keeps the key, locked with its passphrase; the passphrase itself isn't kept.	A böngésző megőrzi a jelmondattal védett kulcsot, de magát a jelmondatot nem tárolja.
+	Forget this key: its secret part goes from this browser too	Kulcs eltávolítása: a titkos része is törlődik ebből a böngészőből
+	Give its passphrase again to sign and decrypt in this page (it opens every key it's the passphrase of)	Add meg újra a jelmondatot az aláíráshoz és a visszafejtéshez ezen az oldalon. Ezzel az összes olyan kulcs feloldódik, amelyhez ez a jelmondat tartozik.
 	Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept.	A titkos részt a rendszer jelszótárolója őrzi, nem a MailCraft saját fájljai. A jelszót a program nem tárolja.
 	this account has no OpenPGP key to decrypt it with (File › Info › Security)	ehhez a fiókhoz nincs a visszafejtéshez használható OpenPGP-kulcs (Fájl › Információ › Tanúsítványok és titkosítás)
 	it can't be decrypted with your OpenPGP key	az OpenPGP-kulcsoddal nem fejthető vissza

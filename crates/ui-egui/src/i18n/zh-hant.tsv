@@ -1687,7 +1687,6 @@ month	May	5月
 	Valid until {date}	有效期限至 {date}
 	No end date	無到期日
 	Sign and encrypt with OpenPGP, the way many people and mail programs do: with your own key, and the keys of the people you write to.	像許多人和郵件程式那樣，用 OpenPGP 簽署和加密：用你自己的金鑰，以及你寫信對象的金鑰。
-	OpenPGP keys work in the desktop app	OpenPGP 金鑰可在桌面應用程式中使用
 	No OpenPGP key	沒有 OpenPGP 金鑰
 	Import your secret key file (.asc or .gpg), with its passphrase.	匯入你的私密金鑰檔案（.asc 或 .gpg）及其密碼短語。
 	Import key…	匯入金鑰…
@@ -1702,6 +1701,11 @@ month	May	5月
 	They come with their mail, or from a key file they gave you.	它們隨對方的郵件一起送達，或來自對方給你的金鑰檔案。
 	Import someone's key…	匯入別人的金鑰…
 	Import OpenPGP key	匯入 OpenPGP 金鑰
+	Unlock OpenPGP key	解鎖 OpenPGP 金鑰
+	Your key's passphrase, to use it in this browser until the page is closed:	金鑰的複雜密碼，用於在關閉頁面之前在此瀏覽器中使用：
+	The browser keeps the key, locked with its passphrase; the passphrase itself isn't kept.	瀏覽器會保存該金鑰（以其複雜密碼鎖定）；複雜密碼本身不會保存。
+	Forget this key: its secret part goes from this browser too	忘記此金鑰：其私密部分也會從此瀏覽器中刪除
+	Give its passphrase again to sign and decrypt in this page (it opens every key it's the passphrase of)	再次輸入複雜密碼，以便在此頁面中簽署和解密（會開啟使用此複雜密碼的所有金鑰）
 	Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept.	其私密部分保存在系統鑰匙圈中，而不在 MailCraft 的檔案裡；密碼短語不會保存。
 	this account has no OpenPGP key to decrypt it with (File › Info › Security)	此帳戶沒有可用於解密的 OpenPGP 金鑰（檔案 › 資訊 › 安全性）
 	it can't be decrypted with your OpenPGP key	無法用你的 OpenPGP 金鑰解密

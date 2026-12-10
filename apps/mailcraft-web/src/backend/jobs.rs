@@ -144,7 +144,7 @@ pub(super) async fn job(sh: &Rcs, id: &str, j: Job) {
                 status: mailcraft_engine::model::Revocation::Unknown { why: BROWSER_REVOCATION.into() },
             },
         ),
-        Job::Pgp { work, .. } => pgp(sh, id, work),
+        Job::Pgp { work, .. } => pgp::work(sh, id, work),
         Job::FindHeldKeys { .. } => emit(sh, Event::HeldKeys { keys: Vec::new(), error: Some(BROWSER_SMIME.into()) }),
         Job::UseHeldKey { .. } => emit(
             sh,

@@ -24,10 +24,16 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("pgp.import", "Import OpenPGP key", "File › Info › Security", |s, v| {
             let account = account_param(s, v)?;
             let passphrase = p::str(v, "passphrase").unwrap_or_default().to_string();
+            // No file: the keys the browser keeps, unlocked with the passphrase (every one it opens).
+            if p::bool(v, "kept") == Some(true) {
+                return s.import_pgp_key_data(&account, Vec::new(), &passphrase);
+            }
             let data = file(v, 1 << 20)?;
             s.import_pgp_key_data(&account, data, &passphrase)
         })
-        .params(r#"{"path": string (a secret key file: .asc, .gpg, .key), "data"?: [bytes] (the file itself, in place of path), "passphrase"?: string, "account"?: string}"#)
+        .params(
+            r#"{"path": string (a secret key file: .asc, .gpg, .key), "data"?: [bytes] (the file itself, in place of path), "kept"?: bool (the keys the browser keeps, unlocked), "passphrase"?: string, "account"?: string}"#,
+        )
         .asks(),
         CommandSpec::new("pgp.keys", "OpenPGP keys", "File › Info › Security", |s, v| {
             let account = account_param(s, v)?;

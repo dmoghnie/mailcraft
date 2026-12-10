@@ -1692,7 +1692,6 @@ date	December	декабря
 	Valid until {date}	Действует до {date}
 	No end date	Без срока действия
 	Sign and encrypt with OpenPGP, the way many people and mail programs do: with your own key, and the keys of the people you write to.	Подписывайте и шифруйте письма с помощью OpenPGP, как это делают многие люди и почтовые программы: своим ключом и ключами тех, кому пишете.
-	OpenPGP keys work in the desktop app	Ключи OpenPGP работают в настольном приложении
 	No OpenPGP key	Нет ключа OpenPGP
 	Import your secret key file (.asc or .gpg), with its passphrase.	Импортируйте файл своего секретного ключа (.asc или .gpg) вместе с его парольной фразой.
 	Import key…	Импортировать ключ…
@@ -1707,6 +1706,11 @@ date	December	декабря
 	They come with their mail, or from a key file they gave you.	Они приходят вместе с их письмами или из файла ключа, который вам дали.
 	Import someone's key…	Импортировать чужой ключ…
 	Import OpenPGP key	Импортировать ключ OpenPGP
+	Unlock OpenPGP key	Разблокировать ключ OpenPGP
+	Your key's passphrase, to use it in this browser until the page is closed:	Парольная фраза ключа, чтобы пользоваться им в этом браузере, пока страница открыта:
+	The browser keeps the key, locked with its passphrase; the passphrase itself isn't kept.	Браузер хранит ключ, закрытый парольной фразой; сама парольная фраза не хранится.
+	Forget this key: its secret part goes from this browser too	Забыть этот ключ: его секретная часть тоже удаляется из этого браузера
+	Give its passphrase again to sign and decrypt in this page (it opens every key it's the passphrase of)	Введите парольную фразу снова, чтобы подписывать и расшифровывать на этой странице (она открывает все ключи с этой парольной фразой)
 	Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept.	Секретная часть хранится в системной связке ключей, а не в файлах MailCraft; парольная фраза не сохраняется.
 	this account has no OpenPGP key to decrypt it with (File › Info › Security)	у этой учётной записи нет ключа OpenPGP для расшифровки (Файл › Сведения › Безопасность)
 	it can't be decrypted with your OpenPGP key	его нельзя расшифровать вашим ключом OpenPGP

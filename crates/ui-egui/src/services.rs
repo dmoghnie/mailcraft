@@ -146,6 +146,8 @@ pub enum Picked {
     Categories,
     /// An account's certificate with its key (`.p12` / `.pfx`), by the account's id.
     Certificate(String),
+    /// An account's OpenPGP secret key file (`.asc`, `.gpg`, `.key`), by the account's id.
+    PgpKey(String),
     /// The picture of the contact being edited (issue #307).
     ContactPicture,
 }

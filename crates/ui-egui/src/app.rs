@@ -466,6 +466,9 @@ impl MailApp {
                 Picked::Certificate(account) => {
                     self.ui.dialog = Some(Dialog::Certificate { account, path: name, data: Some(data), password: String::new() });
                 }
+                Picked::PgpKey(account) => {
+                    self.ui.dialog = Some(Dialog::PgpKey { account, path: name, data: Some(data), passphrase: String::new() });
+                }
                 Picked::Backup => self.backup_picked(name, data),
                 Picked::Plugin => self.plugin_picked(&data),
                 Picked::Rules => self.rules_picked(&data),

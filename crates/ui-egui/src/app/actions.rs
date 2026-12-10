@@ -142,6 +142,8 @@ pub enum Action {
     UnlockCertificate(String),
     /// Pick an OpenPGP secret key file for an account, then ask its passphrase.
     ImportPgpKey(String),
+    /// The browser: open the account's OpenPGP keys it keeps, with their passphrase, for this page.
+    UnlockPgpKey(String),
     /// Pick a file of correspondents' OpenPGP keys for an account, and keep them.
     ImportPublicKey(String),
     /// Choose a certificate on a smart card (or in the system's keychain) for an account.
@@ -546,6 +548,9 @@ impl MailApp {
                 self.ui.dialog = Some(Dialog::Certificate { account, path: String::new(), data: None, password: String::new() });
             }
             Action::ImportPgpKey(account) => self.import_pgp_key(account),
+            Action::UnlockPgpKey(account) => {
+                self.ui.dialog = Some(Dialog::PgpKey { account, path: String::new(), data: None, passphrase: String::new() });
+            }
             Action::ImportPublicKey(account) => self.import_public_key(&account),
             Action::UseSmartCard(account) => self.use_smart_card(account),
             Action::UseSystemCertificate(account) => self.use_system_certificate(account),

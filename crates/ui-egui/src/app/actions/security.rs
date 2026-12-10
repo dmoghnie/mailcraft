@@ -26,9 +26,14 @@ impl MailApp {
         }
     }
 
+    /// An OpenPGP secret key file picked, then its passphrase asked. The browser's picker
+    /// answers later (with the file's bytes).
     pub(super) fn import_pgp_key(&mut self, account: String) {
+        if self.services.pick_later(&crate::Picked::PgpKey(account.clone())) {
+            return;
+        }
         if let Some(path) = self.services.pick_pgp_key() {
-            self.ui.dialog = Some(Dialog::PgpKey { account, path: path.to_string_lossy().into_owned(), passphrase: String::new() });
+            self.ui.dialog = Some(Dialog::PgpKey { account, path: path.to_string_lossy().into_owned(), data: None, passphrase: String::new() });
         }
     }
 

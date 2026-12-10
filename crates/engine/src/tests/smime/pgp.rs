@@ -642,3 +642,15 @@ fn an_unsigned_pgp_message_cant_name_another_sender_nor_bring_their_key() {
     assert_eq!(sec.claimed_from.as_deref(), Some("ana@posteo.example"));
     assert!(!s.pgp_settings("sample").known.contains_key("ana@posteo.example"), "no key kept for the one it named");
 }
+
+#[test]
+fn pgp_import_kept_unlocks_the_keys_the_browser_keeps() {
+    let mut s = session("pgp-kept");
+    s.run("pgp.import", &json!({"kept": true, "passphrase": "secret"})).unwrap();
+    let jobs = s.take_jobs();
+    let Some(Job::Pgp { work: PgpWork::Import { file, passphrase }, .. }) = jobs.into_iter().find(|j| matches!(j, Job::Pgp { .. })) else {
+        panic!("no import asked")
+    };
+    assert!(file.0.is_empty(), "no file: the browser's own keys");
+    assert_eq!(passphrase.0, "secret");
+}

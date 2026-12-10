@@ -17,6 +17,7 @@ use crate::fetch::{Fetch, events, sleep};
 
 mod indexing;
 mod jobs;
+mod pgp;
 mod smime;
 
 /// How often the Inbox is checked for new mail, and every how many checks everything is.
@@ -73,6 +74,8 @@ struct Shared {
     smime_passwords: HashMap<String, Vec<String>>,
     /// Each account's sealing of them: only the latest seal is kept, none once keeping is off.
     smime_sealing: HashMap<String, crate::sealing::Sealing>,
+    /// Each account's OpenPGP keys unlocked with their passphrase: this page only.
+    pgp: HashMap<String, Vec<mailcraft_engine::pgp::Unlocked>>,
     /// The search indexes asked to be brought up to the mail.
     indexing: indexing::Indexing,
 }
@@ -97,6 +100,7 @@ impl WebBackend {
                 smime: HashMap::new(),
                 smime_passwords: HashMap::new(),
                 smime_sealing: HashMap::new(),
+                pgp: HashMap::new(),
                 indexing: indexing::Indexing::default(),
             })),
         }
@@ -475,27 +479,6 @@ fn sent_folder(sh: &Rcs, id: &str, given: Option<String>) -> Option<String> {
 const BROWSER_SMIME: &str = "smart cards and the system's keychain are used by the MailCraft desktop app, not in the browser";
 /// Revocation servers don't let a web page ask them.
 const BROWSER_REVOCATION: &str = "the browser can't ask a certificate's authority";
-/// OpenPGP keys of one's own are the desktop app's for now (docs/gaps.md).
-const BROWSER_PGP: &str = "your OpenPGP keys are used by the MailCraft desktop app, not in the browser";
-
-/// OpenPGP work with the account's own keys: not in the browser (a draft is saved as it is).
-fn pgp(sh: &Rcs, id: &str, work: mailcraft_engine::model::PgpWork) {
-    use mailcraft_engine::model::PgpWork;
-    match work {
-        PgpWork::Decrypt { key, .. } => emit(sh, Event::PgpDecrypted { key, content: None, signature: None, error: Some(BROWSER_PGP.into()) }),
-        PgpWork::Protect { id: msg, .. } => {
-            emit(sh, Event::Protected { account: id.to_string(), id: msg, raw: None, error: Some(BROWSER_PGP.into()) })
-        }
-        PgpWork::SealDraft { raw, folder, replaces, .. } => {
-            notice(sh, id, format!("the draft couldn't be encrypted, so it's saved as it is: {BROWSER_PGP}"));
-            enqueue(sh, id, Task::Job(Box::new(Job::SaveDraft { account: id.to_string(), raw: raw.0, folder, replaces })));
-        }
-        PgpWork::Import { .. } | PgpWork::Use { .. } | PgpWork::Forget { .. } => {
-            emit(sh, Event::PgpKeys { account: id.to_string(), keys: Vec::new(), imported: None, error: Some(BROWSER_PGP.into()) })
-        }
-    }
-}
-
 /// Check the Inbox every few minutes (and everything now and then), reconnecting when needed.
 async fn poll(sh: Rcs, id: String, generation: u32) {
     let mut tick = 0u32;

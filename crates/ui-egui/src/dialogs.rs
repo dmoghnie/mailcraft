@@ -244,10 +244,12 @@ pub enum Dialog {
         data: Option<Vec<u8>>,
         password: String,
     },
-    /// The passphrase of an OpenPGP secret key file being imported, from `path`.
+    /// The passphrase of an OpenPGP secret key file being imported: from `path`, or `data` as the
+    /// browser's picker gives it; neither, the keys the browser keeps, unlocked.
     PgpKey {
         account: String,
         path: String,
+        data: Option<Vec<u8>>,
         passphrase: String,
     },
     /// A certificate on a smart card (its PKCS #11 module and PIN), or (`system`) in the system's

@@ -1675,7 +1675,6 @@ month	May	5月
 	Valid until {date}	{date} まで有効
 	No end date	有効期限なし
 	Sign and encrypt with OpenPGP, the way many people and mail programs do: with your own key, and the keys of the people you write to.	多くの人やメールソフトと同じように、OpenPGP で署名と暗号化をします: 自分の鍵と、メールを送る相手の鍵を使います。
-	OpenPGP keys work in the desktop app	OpenPGP 鍵はデスクトップ版で使えます
 	No OpenPGP key	OpenPGP 鍵がありません
 	Import your secret key file (.asc or .gpg), with its passphrase.	秘密鍵のファイル (.asc か .gpg) をパスフレーズと一緒に取り込みます。
 	Import key…	鍵を取り込む…
@@ -1690,6 +1689,11 @@ month	May	5月
 	They come with their mail, or from a key file they gave you.	相手のメールと一緒に届くか、受け取った鍵ファイルから取り込みます。
 	Import someone's key…	他の人の鍵を取り込む…
 	Import OpenPGP key	OpenPGP 鍵を取り込む
+	Unlock OpenPGP key	OpenPGP 鍵のロックを解除
+	Your key's passphrase, to use it in this browser until the page is closed:	ページを閉じるまでこのブラウザーで使うための、鍵のパスフレーズ:
+	The browser keeps the key, locked with its passphrase; the passphrase itself isn't kept.	ブラウザーはパスフレーズでロックされた鍵を保管します。パスフレーズ自体は保管されません。
+	Forget this key: its secret part goes from this browser too	この鍵を消去: 秘密部分もこのブラウザーから削除されます
+	Give its passphrase again to sign and decrypt in this page (it opens every key it's the passphrase of)	このページで署名と復号をするには、パスフレーズをもう一度入力します（このパスフレーズのすべての鍵が開きます）
 	Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept.	秘密部分は MailCraft のファイルではなくシステムのキーチェーンに保管され、パスフレーズは保管されません。
 	this account has no OpenPGP key to decrypt it with (File › Info › Security)	このアカウントには復号に使う OpenPGP 鍵がありません (ファイル › 情報 › セキュリティ)
 	it can't be decrypted with your OpenPGP key	あなたの OpenPGP 鍵では復号できません
