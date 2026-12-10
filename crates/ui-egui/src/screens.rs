@@ -191,6 +191,12 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
                 external: Some("Out of office".into()),
                 outside: "known".into(),
                 formatted: true,
+                // Its look, in the message editor (gap 30), and a period for the calendar's
+                // choices.
+                html: Some("<div><b>Back</b> on <i>Monday</i></div>".into()),
+                external_html: Some("<div><span style=\"color:#c03\">Out of office</span></div>".into()),
+                from: Some("2026-10-15".into()),
+                until: Some("2026-10-19".into()),
                 ..Default::default()
             },
             true,

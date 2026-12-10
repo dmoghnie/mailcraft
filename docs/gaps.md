@@ -539,15 +539,19 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 30. Automatic replies: what isn't done yet
 
-- **Impact:** A reply formatted on the server (in Outlook or Outlook on the web) is kept as it is
-  while its words aren't changed, but edited here as plain text: changing its words saves it
-  without its formatting (#330). Outlook on the web's "block my calendar" and "decline
-  meetings" while away aren't offered.
-- **Workaround:** Change a formatted reply's words where it was made. Put an all-day event shown
-  as Away in the calendar, and decline meetings in that time from their invitations.
-- **Cause:** The replies' editor is a text box, not the message editor. Neither Exchange Web
-  Services nor Microsoft Graph keeps the calendar choices with the replies: Outlook on the web
-  makes the event and sends the declines itself, which MailCraft would have to do too.
+- **Impact:** A formatted reply changed here keeps what the message editor holds (bold,
+  colours, fonts, lists, links, pictures written into it), not what it can't: pictures from the
+  web, tables, a background. On an IMAP server replies are plain text. Being shown away and
+  declining invitations are done by MailCraft, not the server: an invitation that comes while
+  MailCraft is closed is declined when it next gets your mail. A series' meetings in the time
+  away aren't declined (#330).
+- **Workaround:** Change such a reply where it was made. Decline a series' occurrences from
+  the calendar.
+- **Cause:** The editor writes MailCraft's own mail-safe HTML, which is what keeps the server's
+  hostile HTML out. MailCraft's Sieve script sends a text reply (`vacation` without `:mime`).
+  Neither Exchange Web Services nor Microsoft Graph keeps the calendar choices with the replies,
+  and JMAP and Sieve have none. Declining one occurrence of a series would need a choice for
+  each.
 
 ### 31. Printing: what isn't done yet
 

@@ -3,6 +3,9 @@
 use super::*;
 use mailcraft_engine::model::dates;
 
+mod look;
+pub(crate) use look::LookedReplies;
+
 pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &mut Vec<Action>) -> bool {
     match d {
         Dialog::Signature(f) => super::writing::signatures::draw(ui, f, s, t, acts),
@@ -41,8 +44,15 @@ pub struct VacationForm {
     /// Exchange and JMAP (issue #330): a reply the server keeps formatted, kept so while its
     /// words aren't changed here.
     pub formatted: bool,
+    /// Exchange and JMAP (gap 30): the replies edited with their look, each in a message editor
+    /// (`None`: in text boxes, as an IMAP server keeps them as text).
+    pub(crate) looked: Option<Box<LookedReplies>>,
     /// IMAP: MailCraft's Sieve script sends them, never to a list or bulk mail (issue #330).
     pub sieve: bool,
+    /// Gap 30: over their period, the calendar shows the person away, and new invitations to
+    /// meetings in it are declined (MailCraft does both: no server keeps them with the replies).
+    pub block_calendar: bool,
+    pub decline_meetings: bool,
     pub error: Option<String>,
 }
 
@@ -132,25 +142,51 @@ pub(crate) fn shown_when(v: &mailcraft_engine::model::job::Vacation, clock: &dat
 }
 
 impl VacationForm {
+    /// The replies edited with their look in the message editor (gap 30), as an Exchange or JMAP
+    /// server keeps them: `v`'s, as read.
+    pub(crate) fn edit_with_look(&mut self, v: &mailcraft_engine::model::job::Vacation) {
+        self.looked = Some(LookedReplies::of(v));
+    }
+
+    /// The reply's words, from its editor when it's in one.
+    pub(crate) fn words(&self) -> String {
+        self.looked.as_ref().map_or_else(|| self.text.clone(), |l| l.inside.words())
+    }
+
     pub(crate) fn params(&self) -> serde_json::Value {
         let day = |d: &str| if self.dated && !d.trim().is_empty() { json!(d.trim()) } else { serde_json::Value::Null };
         let mut p = json!({
             "account": self.account,
             "enabled": self.enabled,
             "subject": self.subject.trim(),
-            "text": self.text,
+            "text": self.words(),
             "from": day(&self.from),
             "until": day(&self.until),
         });
+        // Their look, where it changed (unchanged, the server keeps its own).
+        if let Some(h) = self.looked.as_ref().and_then(|l| l.inside.html()) {
+            p["html"] = json!(h);
+        }
         // The times typed, as the command takes them; empty, the whole day.
         if self.dated {
             p["fromTime"] = json!(crate::pim_dialogs::time_param(&self.from_time));
             p["untilTime"] = json!(crate::pim_dialogs::time_param(&self.until_time));
+            // Over a period alone (gap 30).
+            p["blockCalendar"] = json!(self.block_calendar);
+            p["declineMeetings"] = json!(self.decline_meetings);
         }
         if self.exchange {
             p["outside"] = json!(self.outside.code());
             if self.split && self.outside != Outside::NoOne {
-                p["external"] = json!(self.external);
+                match &self.looked {
+                    Some(l) => {
+                        p["external"] = json!(l.outside.words());
+                        if let Some(h) = l.outside.html() {
+                            p["externalHtml"] = json!(h);
+                        }
+                    }
+                    None => p["external"] = json!(self.external),
+                }
             }
         }
         p
@@ -218,12 +254,12 @@ pub(super) fn vacation(ui: &mut Ui, f: &mut VacationForm, s: &Session, t: &Token
         );
     }
     ui.add_space(8.0);
-    ui.add_enabled_ui(theirs.is_none(), |ui| form(ui, f, s.clock.style, t));
+    ui.add_enabled_ui(theirs.is_none(), |ui| form(ui, f, s.clock.style, t, acts));
     if let Some(e) = &f.error {
         ui.add_space(6.0);
         field_error(ui, t, e);
     }
-    let (ok, cancel) = buttons(ui, t, "Save", theirs.is_none() && (!f.enabled || !f.text.trim().is_empty()));
+    let (ok, cancel) = buttons(ui, t, "Save", theirs.is_none() && (!f.enabled || !f.words().trim().is_empty()));
     if ok {
         f.error = None;
         acts.push(Action::Submit("account.setVacation", f.params()));
@@ -232,7 +268,7 @@ pub(super) fn vacation(ui: &mut Ui, f: &mut VacationForm, s: &Session, t: &Token
 }
 
 /// The replies' fields.
-fn form(ui: &mut Ui, f: &mut VacationForm, style: mailcraft_engine::model::dates::DateStyle, t: &Tokens) {
+fn form(ui: &mut Ui, f: &mut VacationForm, style: mailcraft_engine::model::dates::DateStyle, t: &Tokens, acts: &mut Vec<Action>) {
     ui.radio_value(&mut f.enabled, false, tl!("Don't send automatic replies"));
     ui.radio_value(&mut f.enabled, true, tl!("Send automatic replies"));
     ui.add_enabled_ui(f.enabled, |ui| {
@@ -251,6 +287,14 @@ fn form(ui: &mut Ui, f: &mut VacationForm, style: mailcraft_engine::model::dates
                 crate::pim_dialogs::date_field(ui, t, "vacation-until", &mut f.until, style.order, None);
                 crate::pim_dialogs::time_field_hinted(ui, &mut f.until_time, (23, 59), style);
             });
+            // Outlook on the web's calendar choices beside its replies (gap 30), each off until
+            // chosen.
+            ui.checkbox(&mut f.block_calendar, tl!("Show me as away in my calendar for this time"));
+            ui.checkbox(&mut f.decline_meetings, tl!("Decline new meeting invitations for this time"));
+            if f.block_calendar || f.decline_meetings {
+                let note = tl!("MailCraft does these itself, not your mail server: an invitation is declined when MailCraft gets it.");
+                ui.add(egui::Label::new(RichText::new(note).color(t.dim).small()).wrap());
+            }
         }
         ui.add_space(4.0);
         label_over(ui, &Tokens::of(ui), "Subject");
@@ -261,10 +305,13 @@ fn form(ui: &mut Ui, f: &mut VacationForm, style: mailcraft_engine::model::dates
             ui.label(RichText::new(tl!("Inside my organization")).strong().small());
         }
         label_over(ui, &Tokens::of(ui), "Message");
-        ui.add(crate::widgets::text_area(&mut f.text).hint_text(tl!("I'm away until…")).desired_rows(rows).desired_width(f32::INFINITY));
-        if f.formatted {
-            let note = tl!("It's formatted on your server: changing its words here saves it as plain text.");
-            ui.add(egui::Label::new(RichText::new(note).color(t.dim).small()).wrap());
+        // With its look, in a message editor, where the server keeps one (gap 30: it was a text
+        // box, and changing a formatted reply's words saved it as plain text).
+        match f.looked.as_mut() {
+            Some(l) => l.inside.draw(ui, t, "reply-inside", acts),
+            None => {
+                ui.add(crate::widgets::text_area(&mut f.text).hint_text(tl!("I'm away until…")).desired_rows(rows).desired_width(f32::INFINITY));
+            }
         }
         // Exchange: who outside the organisation gets a reply, and which (Outlook's two tabs).
         if f.exchange {
@@ -278,9 +325,17 @@ fn form(ui: &mut Ui, f: &mut VacationForm, style: mailcraft_engine::model::dates
             if f.outside != Outside::NoOne {
                 ui.checkbox(&mut f.split, tl!("A different reply for them"));
                 if f.split {
-                    ui.add(
-                        crate::widgets::text_area(&mut f.external).hint_text(tl!("I'm away until…")).desired_rows(rows).desired_width(f32::INFINITY),
-                    );
+                    match f.looked.as_mut() {
+                        Some(l) => l.outside.draw(ui, t, "reply-outside", acts),
+                        None => {
+                            ui.add(
+                                crate::widgets::text_area(&mut f.external)
+                                    .hint_text(tl!("I'm away until…"))
+                                    .desired_rows(rows)
+                                    .desired_width(f32::INFINITY),
+                            );
+                        }
+                    }
                 }
             }
         }

@@ -39,6 +39,22 @@ pub(crate) fn reply_kept(kept: &str, text: &str) -> String {
     if !kept.trim().is_empty() && reply_text(kept) == text.trim() { kept.to_string() } else { reply_html(text) }
 }
 
+/// A formatted reply the server keeps (`kept`) with its look, made mail-safe for the message
+/// editor (gap 30); `None` when it's plain.
+pub(crate) fn reply_look(kept: &str) -> Option<String> {
+    reply_formatted(kept).then(|| mailcraft_mime::safe_reply_html(kept)).filter(|h| !h.is_empty())
+}
+
+/// The HTML to write for a reply: `html`, its look as edited (gap 30), when that isn't what the
+/// server's own (`kept`) reads as; else as its text says ([`reply_kept`]: the server's own,
+/// exactly as it is, while the words are the same).
+pub(crate) fn reply_written(kept: &str, text: &str, html: Option<&str>) -> String {
+    match html.filter(|h| !h.trim().is_empty()) {
+        Some(h) if reply_look(kept).as_deref() != Some(h) => h.to_string(),
+        _ => reply_kept(kept, text),
+    }
+}
+
 /// The moment to write for one end of the replies: `exact` when it's a moment, else `day` at
 /// `at` (`00:00:00` or `23:59:59`) in UTC, as whole days were always written.
 pub(crate) fn reply_bound(exact: Option<&str>, day: Option<&str>, at: &str) -> Option<i64> {

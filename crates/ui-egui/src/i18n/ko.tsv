@@ -2878,8 +2878,10 @@ count	occurrences	회
 	Rooms can't be listed: {why}	회의실 목록을 가져올 수 없습니다: {why}
 	Your server lists no rooms	서버에 회의실이 없습니다
 	{name} (equipment)	{name} (장비)
-	It's formatted on your server: changing its words here saves it as plain text.	서버에서는 서식이 있습니다. 여기서 내용을 바꾸면 일반 텍스트로 저장됩니다.
 	Only between these times	이 기간에만
+	Show me as away in my calendar for this time	이 기간 동안 일정에 부재중으로 표시
+	Decline new meeting invitations for this time	이 기간의 새 모임 초대 거절
+	MailCraft does these itself, not your mail server: an invitation is declined when MailCraft gets it.	메일 서버가 아니라 MailCraft가 직접 합니다. 초대는 MailCraft가 받을 때 거절됩니다.
 	the replies stop before they start	회신 종료가 시작보다 앞서 있습니다
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	보낸 사람마다 메시지마다가 아니라 한 번 회신합니다. 메일 서버에 보관되므로 이 컴퓨터가 꺼져 있어도 작동합니다.
 	Mailing lists, bulk mail and mail sent automatically get no reply.	메일링 리스트, 대량 메일, 자동으로 보낸 메일에는 회신하지 않습니다.

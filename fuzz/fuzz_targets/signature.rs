@@ -12,4 +12,6 @@ fuzz_target!(|input: &[u8]| {
     let back = mime::code_with_pictures(&shown, &pictures);
     let _ = mime::signature_html(&back);
     let _ = mime::signature_code_parts(&back, "tag");
+    // An automatic reply's HTML made mail-safe (gap 30).
+    let _ = mime::safe_reply_html(&String::from_utf8_lossy(input));
 });

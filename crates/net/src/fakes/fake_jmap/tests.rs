@@ -72,6 +72,27 @@ fn automatic_replies_keep_their_times_and_formatting_when_saved() {
     assert!(v.text.contains("Gone") && v.text.contains("fishing") && v.formatted, "{v:?}");
 }
 
+/// Gap 30: a formatted reply is read with its look, mail-safe, to edit in the message editor;
+/// saved unchanged, the server's HTML stays; edited, the new look goes beside its words.
+#[test]
+fn automatic_replies_are_edited_with_their_look() {
+    let mut d = Data::default();
+    d.mailbox("Inbox", None, Some("inbox"));
+    let html = "<p><b>Away</b> until Monday</p><script>alert(1)</script>";
+    d.vacation = serde_json::json!({"isEnabled": true, "textBody": "Away until Monday", "htmlBody": html});
+    let server = serve(d);
+    let c = crate::jmap::Client::connect(&server.base, USER, PASSWORD, false).unwrap();
+    let read = c.vacation().unwrap();
+    let look = read.html.clone().unwrap_or_default();
+    assert!(look.contains("<b>Away</b>") && !look.contains("alert"), "{look}");
+    c.set_vacation(&read).unwrap();
+    assert_eq!(server.data.lock().unwrap().vacation["htmlBody"].as_str(), Some(html), "unchanged: the server's own");
+    let edited = "<div><b>Away</b> until <u>Tuesday</u></div>";
+    c.set_vacation(&mailcraft_model::job::Vacation { text: "Away until Tuesday".into(), html: Some(edited.into()), ..read }).unwrap();
+    let v = server.data.lock().unwrap().vacation.clone();
+    assert_eq!((v["textBody"].as_str(), v["htmlBody"].as_str()), (Some("Away until Tuesday"), Some(edited)), "{v}");
+}
+
 /// Gap #7: searching a JMAP server (`Email/query` with a filter) for mail past the window.
 #[test]
 fn a_jmap_server_is_searched_past_the_window() {

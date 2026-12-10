@@ -399,11 +399,12 @@ impl Client {
             "Known" => "known",
             _ => "",
         };
+        let split = !external.is_empty() && external != text;
         let v = mailcraft_model::job::Vacation {
             enabled: state != "Disabled",
             subject: String::new(),
             // Outside, the same unless it says something else (an empty one is the same).
-            external: (!external.is_empty() && external != text).then_some(external),
+            external: split.then_some(external),
             outside: outside.to_string(),
             text,
             from: start.map(day),
@@ -411,6 +412,8 @@ impl Client {
             starts: start.map(mailcraft_model::dates::utc_stamp),
             ends: end.map(mailcraft_model::dates::utc_stamp),
             formatted: crate::exchange::reply_formatted(&inside) || crate::exchange::reply_formatted(&outside_html),
+            html: crate::exchange::reply_look(&inside),
+            external_html: split.then(|| crate::exchange::reply_look(&outside_html)).flatten(),
             ..Default::default()
         };
         Ok((v, inside, outside_html))
@@ -436,9 +439,13 @@ impl Client {
         // no reply for outside given, the server's stays (inside's was written over it).
         let (_, inside, outside) = self.oof()?;
         // HTML, then escaped for the XML it goes in.
-        let text = esc(&crate::exchange::reply_kept(&inside, &v.text));
-        let external =
-            esc(&if v.outside == "none" && v.external.is_none() { outside } else { crate::exchange::reply_kept(&outside, v.external_text()) });
+        // Edited with their look (gap 30), the look's HTML.
+        let text = esc(&crate::exchange::reply_written(&inside, &v.text, v.html.as_deref()));
+        let external = esc(&if v.outside == "none" && v.external.is_none() {
+            outside
+        } else {
+            crate::exchange::reply_written(&outside, v.external_text(), v.external_look())
+        });
         let audience = match v.outside.as_str() {
             "none" => "None",
             "known" => "Known",

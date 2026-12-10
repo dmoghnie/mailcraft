@@ -179,10 +179,15 @@ pub(crate) const SIGNATURE_ID: u64 = u64::MAX;
 /// The id of the template being edited (issue #327), as the signature's.
 pub(crate) const TEMPLATE_ID: u64 = u64::MAX - 1;
 
-/// Whether `c` is a message, not a signature or a template edited in a dialog: only a message has
-/// people to look up and files to attach.
+/// The ids of an account's automatic replies being edited (gap 30): inside the organisation and
+/// outside it.
+pub(crate) const REPLY_INSIDE_ID: u64 = u64::MAX - 2;
+pub(crate) const REPLY_OUTSIDE_ID: u64 = u64::MAX - 3;
+
+/// Whether `c` is a message, not a signature, a template or an automatic reply edited in a
+/// dialog: only a message has people to look up and files to attach.
 fn a_message(c: &Compose) -> bool {
-    c.id < TEMPLATE_ID
+    c.id < REPLY_OUTSIDE_ID
 }
 
 /// A look as the editor draws it (tests).
@@ -511,6 +516,7 @@ pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, st
         (false, _) => "",
         (true, SIGNATURE_ID) => tl!("Write your signature, or paste it…"),
         (true, TEMPLATE_ID) => tl!("Write the template's text, or paste it…"),
+        (true, REPLY_INSIDE_ID | REPLY_OUTSIDE_ID) => tl!("I'm away until…"),
         (true, _) => tl!("Write your message…"),
     };
     let out = egui::TextEdit::multiline(&mut text)

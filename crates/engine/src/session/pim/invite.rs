@@ -352,6 +352,12 @@ impl Session {
     pub fn respond_to_invite(&mut self, answer: &str) -> CmdResult {
         let stat = partstat(answer).ok_or_else(|| CmdError::Params(format!("`{answer}`: answer accepted, tentative or declined")))?;
         let key = self.reading.as_ref().map(|r| r.key.clone()).ok_or_else(|| CmdError::Disabled("open the invitation first".into()))?;
+        self.answer_invitation(key, stat)
+    }
+
+    /// [`Session::respond_to_invite`] for the invitation in the message `key`, open or not, with
+    /// `stat` the answer's PARTSTAT.
+    pub(crate) fn answer_invitation(&mut self, key: MessageKey, stat: &str) -> CmdResult {
         let (cal, sender) = self.message_invitation(&key).ok_or_else(|| CmdError::Disabled("this message has no invitation".into()))?;
         if cal.method.as_deref() != Some("REQUEST") {
             return Err(CmdError::Disabled("this message isn't an invitation".into()));
@@ -447,8 +453,15 @@ impl Session {
 
     /// Answer an invitation already in the calendar (from the event form).
     pub fn respond_to_event(&mut self, uid: &str, answer: &str) -> CmdResult {
+        self.respond_to_event_in(None, uid, answer)
+    }
+
+    /// As [`Session::respond_to_event`], in `account`'s calendar when one is named: a meeting
+    /// invited at two of the person's addresses has one uid in both, and only the named
+    /// account's copy is to be answered.
+    pub(crate) fn respond_to_event_in(&mut self, account: Option<&str>, uid: &str, answer: &str) -> CmdResult {
         let stat = partstat(answer).ok_or_else(|| CmdError::Params(format!("`{answer}`: answer accepted, tentative or declined")))?;
-        let account = self.find_event(uid).map(|(a, _)| a.to_string()).ok_or_else(|| CmdError::Params(format!("no event `{uid}`")))?;
+        let account = self.find_event_in(account, uid).map(|(a, _)| a.to_string()).ok_or_else(|| CmdError::Params(format!("no event `{uid}`")))?;
         let me = self.account(&account).map(|a| a.config.email.clone()).unwrap_or_default();
         let mine = self.my_addresses();
         let mut master = None;

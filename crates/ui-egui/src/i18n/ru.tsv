@@ -2892,8 +2892,10 @@ count	occurrences	повторений
 	Rooms can't be listed: {why}	Не удаётся получить список помещений: {why}
 	Your server lists no rooms	Ваш сервер не предлагает помещений
 	{name} (equipment)	{name} (оборудование)
-	It's formatted on your server: changing its words here saves it as plain text.	На сервере он отформатирован: если изменить здесь его текст, он сохранится как обычный текст.
 	Only between these times	Только в этот период
+	Show me as away in my calendar for this time	Показывать меня в календаре как отсутствующего в это время
+	Decline new meeting invitations for this time	Отклонять новые приглашения на встречи в это время
+	MailCraft does these itself, not your mail server: an invitation is declined when MailCraft gets it.	Это делает сам MailCraft, а не почтовый сервер: приглашение отклоняется, когда MailCraft его получает.
 	the replies stop before they start	ответы заканчиваются раньше, чем начинаются
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	Каждый отправитель получает один ответ, а не по ответу на каждое письмо. Они хранятся на почтовом сервере и работают, даже когда этот компьютер выключен.
 	Mailing lists, bulk mail and mail sent automatically get no reply.	Рассылки, массовые письма и письма, отправленные автоматически, ответа не получают.

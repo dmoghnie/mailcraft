@@ -2878,8 +2878,10 @@ count	occurrences	ripetizioni
 	Rooms can't be listed: {why}	Impossibile elencare le sale: {why}
 	Your server lists no rooms	Il tuo server non elenca sale
 	{name} (equipment)	{name} (attrezzatura)
-	It's formatted on your server: changing its words here saves it as plain text.	È formattata sul tuo server: se ne cambi il testo qui, viene salvata come testo semplice.
 	Only between these times	Solo tra questi orari
+	Show me as away in my calendar for this time	Mostrami come assente nel calendario in questo periodo
+	Decline new meeting invitations for this time	Rifiuta i nuovi inviti a riunioni in questo periodo
+	MailCraft does these itself, not your mail server: an invitation is declined when MailCraft gets it.	Lo fa MailCraft, non il tuo server di posta: un invito viene rifiutato quando MailCraft lo riceve.
 	the replies stop before they start	le risposte finiscono prima di iniziare
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	Ogni mittente riceve una risposta, non una per ogni messaggio. Restano sul server di posta, quindi funzionano anche a computer spento.
 	Mailing lists, bulk mail and mail sent automatically get no reply.	Le mailing list, la posta di massa e i messaggi inviati automaticamente non ricevono risposta.

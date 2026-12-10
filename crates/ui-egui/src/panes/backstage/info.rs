@@ -36,7 +36,7 @@ pub(super) fn info(
     // What's used every day first; S/MIME and OpenPGP after, in one part that opens (they came
     // first, putting automatic replies and rules two screens down).
     account_settings(s, t, ui, a, acts);
-    automatic_replies(t, ui, a, &s.clock, acts);
+    automatic_replies(t, ui, a, s, acts);
     rules(s, t, ui, a, acts);
     data_file::mailbox(s, t, has_files, ui, a, b, acts);
     if !a.is_data_file() {
@@ -284,7 +284,8 @@ fn calendars(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState, acts: &mut 
 }
 
 /// Automatic replies: on or off, and a button to change them where the server has them.
-fn automatic_replies(t: &Tokens, ui: &mut Ui, a: &AccountState, clock: &mailcraft_engine::model::dates::Clock, acts: &mut Vec<Action>) {
+fn automatic_replies(t: &Tokens, ui: &mut Ui, a: &AccountState, s: &Session, acts: &mut Vec<Action>) {
+    let clock = &s.clock;
     let (color, status) = match &a.vacation {
         _ if a.is_data_file() => (t.faint, tl!("Not available: a data file has no server.").to_string()),
         _ if a.config.is_calendar_only() => (t.faint, tl!("Not available: this account has no mail server.").to_string()),
@@ -340,6 +341,14 @@ fn automatic_replies(t: &Tokens, ui: &mut Ui, a: &AccountState, clock: &mailcraf
                     // IMAP: MailCraft's own Sieve script sends them.
                     if let Dialog::Vacation(f) = &mut d {
                         f.sieve = !exchange && a.config.jmap.is_none() && a.config.pop.is_none();
+                        // A JMAP server keeps them as HTML too: edited with their look (gap 30).
+                        if a.config.jmap.is_some() {
+                            f.edit_with_look(&current);
+                        }
+                        // The calendar's choices as last made (gap 30).
+                        let away = s.pim.get(&a.config.id).and_then(|p| p.away.as_ref());
+                        f.block_calendar = away.is_some_and(|w| w.block);
+                        f.decline_meetings = away.is_some_and(|w| w.decline);
                     }
                     acts.push(Action::Dialog(d));
                 }

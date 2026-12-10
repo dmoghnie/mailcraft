@@ -2348,8 +2348,10 @@ count	occurrences	apariții
 	Rooms can't be listed: {why}	Sălile nu pot fi listate: {why}
 	Your server lists no rooms	Serverul tău nu listează nicio sală
 	{name} (equipment)	{name} (echipament)
-	It's formatted on your server: changing its words here saves it as plain text.	Este formatat pe serverul tău: dacă îi schimbi cuvintele aici, se salvează ca text simplu.
 	Only between these times	Doar între aceste ore
+	Show me as away in my calendar for this time	Arată-mă ca absent în calendar în această perioadă
+	Decline new meeting invitations for this time	Refuză invitațiile noi la întâlniri din această perioadă
+	MailCraft does these itself, not your mail server: an invitation is declined when MailCraft gets it.	Acestea le face MailCraft, nu serverul de e-mail: o invitație este refuzată când MailCraft o primește.
 	the replies stop before they start	răspunsurile se opresc înainte să înceapă
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	Fiecare expeditor primește un singur răspuns, nu câte unul pentru fiecare mesaj. Rămân pe serverul tău de mail, deci funcționează și cu computerul oprit.
 	Mailing lists, bulk mail and mail sent automatically get no reply.	Listele de corespondență, mailurile în masă și cele trimise automat nu primesc răspuns.

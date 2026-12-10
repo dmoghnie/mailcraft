@@ -270,6 +270,28 @@ pub fn embed_pictures(html: &str, pictures: &[InlinePicture]) -> String {
     out
 }
 
+/// Longest automatic reply read as HTML ([`safe_reply_html`]), its pictures written in.
+pub const REPLY_HTML_MAX: usize = 200_000 + SIGNATURE_PICTURES * (SIGNATURE_PICTURE_MAX / 3 * 4 + 64);
+
+/// An automatic reply's HTML (as a server keeps it, set in Outlook or Outlook on the web, or as
+/// given to be written there) made mail-safe, for the message editor and for the server (gap
+/// 30): read into text and looks as a pasted message is ([`signature_html`]), then written again
+/// as MailCraft writes a message ([`rich::to_html`]), its `data:` pictures written back in. Only
+/// what the editor holds comes through (bold, colours, fonts, lists, links that are safe to
+/// open): no script, style sheet, form, frame or picture from the web. Empty when it has no
+/// words.
+pub fn safe_reply_html(html: &str) -> String {
+    let html = match html.char_indices().nth(REPLY_HTML_MAX) {
+        Some((at, _)) => html.get(..at).unwrap_or(""),
+        None => html,
+    };
+    let (text, styles, pictures) = signature_html(html);
+    if text.trim().is_empty() {
+        return String::new();
+    }
+    embed_pictures(&rich::to_html(&text, &styles), &pictures)
+}
+
 /// Most pictures [`local_pictures`] writes into one piece of HTML.
 pub const LOCAL_PICTURES: usize = 10;
 

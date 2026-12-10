@@ -4,6 +4,7 @@ use super::*;
 
 mod archiving;
 mod auto_archive;
+mod away;
 mod backups;
 mod checking;
 mod importing;
@@ -14,6 +15,8 @@ pub(in crate::session) use archiving::ArchiveReport;
 pub(crate) use archiving::Archiving;
 pub(crate) use auto_archive::RuleChange;
 pub use auto_archive::{AgeUnit, ArchiveRule, AutoArchive, AutoArchiving, FolderArchive};
+pub(crate) use away::AwayAsked;
+pub use away::AwayChoice;
 pub use backups::{BACKUP_RETRY_AFTER_S, BACKUP_START_AFTER_S, BackingUp, BackupChange, BackupEnded, Backups};
 pub use checking::AccountCheck;
 #[cfg(test)]
