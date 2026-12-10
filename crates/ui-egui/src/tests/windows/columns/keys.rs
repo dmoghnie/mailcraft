@@ -117,3 +117,43 @@ fn the_keys_are_described_and_held_by_a_lock() {
     sized_frame(&ctx, &mut a, SIZE, vec![]);
     assert!(!described(&sized_frame(&ctx, &mut a, SIZE, vec![])));
 }
+
+/// Shift+Right on a name makes its column wider only as far as the list draws it: with the
+/// subject at its least, nothing changes, so nothing is kept and nothing is said (a width the
+/// list wouldn't draw was kept, and "made wider" said each press, with nothing changed).
+#[test]
+fn a_column_is_made_wider_only_where_its_drawn_so() {
+    let (mut a, ctx) = single_line("columns-keys-full");
+    let shown = drawn(&ctx, &mut a, SIZE);
+    // The sender's border dragged as far as it goes: the subject at its least.
+    let subject = at(&shown, "Subject");
+    drag(&ctx, &mut a, egui::pos2(subject.left() - crate::sizes::GAP_S / 2.0, subject.center().y), 2000.0);
+    let kept = a.session.prefs.list_columns.widths.get(&ListColumn::From).copied();
+    assert!(kept.is_some(), "the drag kept a width");
+    drawn(&ctx, &mut a, SIZE);
+    let mut on = None;
+    for _ in 0..400 {
+        let (focus, _) = press(&ctx, &mut a, Key::Tab, Modifiers::NONE);
+        if let Some(f) = focus.filter(|f| a_column(f)) {
+            on = Some(f);
+            break;
+        }
+    }
+    assert!(on.is_some(), "Tab reaches the column names");
+    for _ in 0..ListColumn::ALL.len() {
+        if on.as_deref() == Some("From") {
+            break;
+        }
+        on = press(&ctx, &mut a, Key::ArrowRight, Modifiers::NONE).0;
+    }
+    assert_eq!(on.as_deref(), Some("From"));
+    for _ in 0..2 {
+        let (_, said) = press(&ctx, &mut a, Key::ArrowRight, Modifiers::SHIFT);
+        assert_eq!(a.session.prefs.list_columns.widths.get(&ListColumn::From).copied(), kept, "no wider than drawn");
+        assert!(!said.iter().any(|s| s.contains("made wider")), "{said:?}");
+    }
+    // Narrower still is.
+    let (_, said) = press(&ctx, &mut a, Key::ArrowLeft, Modifiers::SHIFT);
+    assert_eq!(a.session.prefs.list_columns.widths.get(&ListColumn::From).copied(), kept.map(|w| w - 8));
+    assert!(said.iter().any(|s| s == "From made narrower"), "{said:?}");
+}

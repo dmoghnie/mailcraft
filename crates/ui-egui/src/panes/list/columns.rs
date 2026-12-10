@@ -350,7 +350,7 @@ pub(super) fn header(s: &Session, st: &mut UiState, ui: &mut Ui, sent_view: bool
     // The names, each a button arranging the list by its column, and dragged to move it; one of
     // them a keyboard stop, the arrows going from name to name.
     let moves = if locked { Sense::hover() } else { Sense::drag() - Sense::FOCUSABLE };
-    let keys = keys::Keys { cols: &cols, id, mirrored: m.on(), locked, naming };
+    let keys = keys::Keys { cols: &cols, id, mirrored: m.on(), locked, naming, width };
     let stop = keys.stop(st);
     for span in &cols.spans {
         let cell = at(span.x0, span.width());

@@ -33,6 +33,8 @@ pub(super) struct Keys<'a> {
     pub(super) locked: bool,
     /// How the columns are named in the folder shown.
     pub(super) naming: Naming,
+    /// The width they're laid out over.
+    pub(super) width: f32,
 }
 
 impl Keys<'_> {
@@ -94,7 +96,7 @@ impl Keys<'_> {
             }
             Ask::Widen(right) if !self.locked => {
                 let wider = right != self.mirrored;
-                if let Some((col, width)) = self.widened(span, wider) {
+                if let Some((col, width)) = self.widened(s, ui.painter(), span, wider) {
                     acts.push(Action::Run("view.listColumns", json!({"column": col.code(), "width": width.round()})));
                     let said = if wider { tf!("{column} made wider", column = label) } else { tf!("{column} made narrower", column = label) };
                     crate::a11y::announce(ui.ctx(), said, false);
@@ -106,8 +108,11 @@ impl Keys<'_> {
 
     /// The column whose width is kept, and its width, for `span` made a step wider (or
     /// narrower): its own; for the subject, which takes what the others leave, the column after
-    /// it (before it, when it's last) the other way. `None` where nothing changes.
-    fn widened(&self, span: Span, wider: bool) -> Option<(ListColumn, f32)> {
+    /// it (before it, when it's last) the other way. As wide as it's then drawn, as a border
+    /// dragged is (it grows only into the room the subject has past its least, and never past a
+    /// column's most): a width the list wouldn't draw was kept, and said to be done, with nothing
+    /// changed on screen. `None` where nothing changes.
+    fn widened(&self, s: &Session, p: &egui::Painter, span: Span, wider: bool) -> Option<(ListColumn, f32)> {
         let step = if wider { WIDTH_STEP } else { -WIDTH_STEP };
         let (target, step) = if span.col == self.cols.flex {
             let at = self.cols.spans.iter().position(|s| s.col == span.col)?;
@@ -116,8 +121,9 @@ impl Keys<'_> {
         } else {
             (span, step)
         };
-        let least = f32::from(*COLUMN_WIDTH.start());
-        let width = (target.width() + step).max(least);
+        let (least, most) = (f32::from(*COLUMN_WIDTH.start()), f32::from(*COLUMN_WIDTH.end()));
+        let asked = (target.width() + step).clamp(least, most);
+        let width = Columns::lay_out(s, p, self.width, Some((target.col, asked))).get(target.col)?.width();
         ((width - target.width()).abs() >= 1.0).then_some((target.col, width))
     }
 }
