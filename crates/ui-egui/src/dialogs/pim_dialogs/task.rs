@@ -372,12 +372,13 @@ fn subtask_of(ui: &mut Ui, t: &Tokens, f: &mut TaskForm) {
     });
 }
 
-/// The time of day beside a day, while it has one: a box to type it in (empty: the day alone)
-/// where it can be set (gap 14), else as it came from elsewhere (issue #294).
-fn day_time(ui: &mut Ui, t: &Tokens, (day, time): (&str, &mut String), timed: bool, hours12: bool) {
+/// The time of day beside a day, while it has one: a box to type it in (empty: the day alone),
+/// `name`d for a screen reader (its placeholder is no name), where it can be set (gap 14), else
+/// as it came from elsewhere (issue #294).
+fn day_time(ui: &mut Ui, t: &Tokens, (day, time): (&str, &mut String), timed: bool, hours12: bool, name: &str) {
     if timed && !day.trim().is_empty() {
         ui.add_space(6.0);
-        field(ui, time, tl!("No time"), if hours12 { 96.0 } else { 70.0 });
+        field(ui, time, tl!("No time"), if hours12 { 96.0 } else { 70.0 }).accessible_name(name);
         return;
     }
     if !day.trim().is_empty() && !time.is_empty() {
@@ -396,11 +397,11 @@ pub fn task(ui: &mut Ui, f: &mut TaskForm, t: &Tokens, acts: &mut Vec<Action>) -
     let (timed, hours12) = (f.timed(), f.hours12);
     form_row(ui, t, true, Some(Icon::Calendar), "Start date", |ui| {
         date_pick::date_field(ui, t, "task-start", &mut f.start, f.dates, Some(tl!("None")));
-        day_time(ui, t, (&f.start, &mut f.start_time), timed, hours12);
+        day_time(ui, t, (&f.start, &mut f.start_time), timed, hours12, tl!("Start time"));
     });
     form_row(ui, t, true, Some(Icon::Flag), "Due date", |ui| {
         date_pick::date_field(ui, t, "task-due", &mut f.due, f.dates, Some(tl!("None")));
-        day_time(ui, t, (&f.due, &mut f.due_time), timed, hours12);
+        day_time(ui, t, (&f.due, &mut f.due_time), timed, hours12, tl!("Due time"));
     });
     let before = f.status;
     form_row(ui, t, true, Some(Icon::Task), "Status", |ui| {

@@ -3349,4 +3349,5 @@ count	occurrences	次
 	The task list and all its tasks will be deleted on the server for good. This can't be undone.	任務清單及其中所有任務將從伺服器上永久刪除。此動作無法復原。
 	New subtask	新增子任務
 	Subtask of	上層任務
+	Due time	到期時間
 	An item not in this list	不在此清單中的項目

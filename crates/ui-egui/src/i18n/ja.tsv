@@ -3337,4 +3337,5 @@ count	occurrences	回
 	The task list and all its tasks will be deleted on the server for good. This can't be undone.	タスク リストとそのすべてのタスクがサーバーから完全に削除されます。この操作は元に戻せません。
 	New subtask	新しいサブタスク
 	Subtask of	親タスク
+	Due time	期限の時刻
 	An item not in this list	このリストにない項目

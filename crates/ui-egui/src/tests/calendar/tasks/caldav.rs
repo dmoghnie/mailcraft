@@ -256,3 +256,27 @@ fn a_long_chain_of_subtasks_opens_their_forms_at_once() {
     let Some(Dialog::Task(last)) = Dialog::open_task(&a.session, &format!("c{}", n - 1)) else { panic!("its form") };
     assert_eq!(last.parents.len(), n - 1);
 }
+
+/// A CalDAV task's time boxes are named for a screen reader, Start time and Due time, filled in
+/// or not: their placeholder, No time, named both alike (and still, once a time was typed).
+#[test]
+fn a_tasks_time_boxes_are_named() {
+    let (mut a, _) = with_errands("task-time-names", (NOW / 86_400 + 3) * 86_400);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let Some(Dialog::Task(mut f)) = Dialog::open_task(&a.session, "t1") else { panic!("its form") };
+    f.start = f.due.clone();
+    f.due_time = "17:30".into();
+    a.ui.dialog = Some(Dialog::Task(f));
+    drawn_at(&ctx, &mut a, "Start time");
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    let boxes: Vec<(Option<String>, Option<String>)> = named(&ctx, &mut a, size)
+        .into_iter()
+        .filter(|n| n.role == egui::accesskit::Role::TextInput && n.label.as_deref().is_some_and(|l| l.ends_with(" time")))
+        .map(|n| (n.label, n.value))
+        .collect();
+    assert!(
+        boxes.contains(&(Some("Start time".into()), Some(String::new()))) && boxes.contains(&(Some("Due time".into()), Some("17:30".into()))),
+        "{boxes:?}"
+    );
+}
