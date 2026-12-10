@@ -57,7 +57,7 @@ fn ends(e: &CalEvent) -> bool {
 }
 
 /// When `e` ends, the last occurrence of a series: `None` when that can't be told (a rule that
-/// doesn't end, or more occurrences than are followed), or it never started (no date). A series
+/// doesn't end, or one followed only so far: `ical::whole_starts`), or it never started (no date). A series
 /// of more occurrences than an archive's file takes one by one (`ical::MAX_OCCURRENCES`, those
 /// taken out not counted) has none either: written so, as one whose rule Outlook's pattern can't
 /// say is, the rest would be lost once it leaves the account.
@@ -69,10 +69,8 @@ fn last_end(e: &CalEvent) -> Option<i64> {
     if !ends(e) {
         return None;
     }
-    let starts = ical::starts(e, i64::MAX);
-    if starts.len() >= ical::MAX_OCCURRENCES.saturating_mul(10) {
-        return None;
-    }
+    // Only when they're all known: a walk through them stopped first isn't where they end.
+    let starts = ical::whole_starts(e)?;
     let gone: HashSet<i64> = e.exdates.iter().copied().collect();
     if starts.iter().filter(|s| !gone.contains(s)).count() > ical::MAX_OCCURRENCES {
         return None;
@@ -290,5 +288,24 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(uids(&p.old_items(NOW).events), ["few"]);
+    }
+
+    /// A series whose starts are followed only so far (an hourly rule's walk stops after 50,000
+    /// hours, about five and a half years) isn't over where they stop: weekday mornings at 9
+    /// from 2019 until 2030 are still to come in 2027.
+    #[test]
+    fn a_series_followed_only_so_far_is_not_over() {
+        // Monday 7 January 2019, 09:00 UTC.
+        let start = 1_546_851_600;
+        let rule = "FREQ=HOURLY;BYHOUR=9;BYDAY=MO,TU,WE,TH,FR;UNTIL=20301231T000000Z";
+        let p = Pim {
+            calendars: vec![CalendarInfo::local()],
+            events: vec![
+                event(LOCAL, "mornings", start, Some(rule)),
+                event(LOCAL, "short", start, Some("FREQ=HOURLY;BYHOUR=9;UNTIL=20190201T000000Z")),
+            ],
+            ..Default::default()
+        };
+        assert_eq!(uids(&p.old_items(NOW).events), ["short"]);
     }
 }
