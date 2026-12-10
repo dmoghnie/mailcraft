@@ -8,7 +8,7 @@
 
 use mailcraft_model::organize::{Condition, Importance, Rule, RuleAction, TextOp, rule_schema};
 
-use super::new_folder::{SHOWN, folder_shown, short};
+use super::new_folder::{SHOWN, folder_path_shown, short};
 use super::*;
 
 /// The tool's name.
@@ -128,7 +128,7 @@ pub(super) fn card_line(s: &Session, r: &Rule) -> String {
 }
 
 /// What rule `r` does, in words, as Home › Rules says it: "if it is from “shop.example”: move
-/// to Receipts"; and, when it keeps later rules from running, that too (Home › Rules shows it
+/// to Clients › Receipts"; and, when it keeps later rules from running, that too (Home › Rules shows it
 /// as a box ticked, which a card hasn't: a change to it alone would read the same before and
 /// after).
 pub(super) fn rule_said(s: &Session, r: &Rule) -> String {
@@ -137,8 +137,8 @@ pub(super) fn rule_said(s: &Session, r: &Rule) -> String {
         .actions
         .iter()
         .map(|a| match a {
-            RuleAction::MoveTo(f) => format!("move to {}", folder_shown(s, account, f)),
-            RuleAction::MoveToAccount { account, folder } => format!("move to {} ({account})", folder_shown(s, account, folder)),
+            RuleAction::MoveTo(f) => format!("move to {}", folder_path_shown(s, account, f)),
+            RuleAction::MoveToAccount { account, folder } => format!("move to {} ({account})", folder_path_shown(s, account, folder)),
             RuleAction::MoveToRole(role) => format!("move to {}", role.label().unwrap_or("its folder")),
             RuleAction::MarkRead => "mark read".into(),
             RuleAction::Flag => "flag".into(),

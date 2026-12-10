@@ -126,6 +126,29 @@ fn a_rule_made_to_stop_later_rules_says_so() {
     assert!(s.rules[0].stop && !s.rules[1].stop, "{:?}", s.rules);
 }
 
+/// A rule changed to file mail in another folder of the same name: the card names each with
+/// the folders it's in, so the change reads.
+#[test]
+fn a_rule_moved_to_a_folder_of_the_same_name_says_which() {
+    let mut s = ready("rule-change-same-name");
+    for (name, parent) in [("Clients", None), ("Done", None), ("Receipts", Some("Clients")), ("Receipts", Some("Done"))] {
+        s.run("folder.create", &json!({"account": "sample", "name": name, "parent": parent})).unwrap();
+    }
+    let mut rule = receipts();
+    rule["actions"] = json!([{"do": "moveTo", "value": "Clients/Receipts"}]);
+    with_rules(&mut s, json!([rule]));
+    let c = send(&mut s, None, "File receipts with what's done");
+    let (q, _) = question(&mut s);
+    let (ids, text, q) = listed(&mut s, q);
+    assert!(text.contains("move to Clients › Receipts"), "{text}");
+    calls(&mut s, q, "", &[("change_rule", json!({"id": ids[0], "actions": [{"do": "moveTo", "value": "Done/Receipts"}]}))]);
+    let v = chat(&mut s, &c);
+    assert_eq!(
+        v["chat"]["runs"][1]["what"],
+        "Change rule “Receipts” for account sample. Before: if it is from “shop.example”: move to Clients › Receipts. After: if it is from “shop.example”: move to Done › Receipts"
+    );
+}
+
 /// A deletion proposed says what the rule did and that Undo puts it back; approved, the rule
 /// is gone, and Undo puts it back in its place.
 #[test]

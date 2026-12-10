@@ -76,6 +76,26 @@ pub(super) fn folder_shown(s: &Session, account: &str, path: &str) -> String {
         .map_or_else(|| Folder { path: path.to_string(), delimiter: s.delimiter(account), ..Folder::default() }.display_name(), Folder::display_name)
 }
 
+/// How folder `path` of `account` reads on a rule's card, as Home › Rules shows it: with the
+/// folders it's in (`Clients › Receipts`), so a rule moving mail to one of two folders of one
+/// name, or changed from one to the other, says which.
+/// (Home › Rules names the account's root folder too: `Inbox › Receipts` of `INBOX.Receipts`.)
+pub(super) fn folder_path_shown(s: &Session, account: &str, path: &str) -> String {
+    let Some(d) = s.folder(account, path).map_or_else(|| s.delimiter(account), |f| f.delimiter) else {
+        return folder_shown(s, account, path);
+    };
+    let mut at = String::new();
+    let mut shown = Vec::new();
+    for (i, part) in path.split(d).enumerate() {
+        if i > 0 {
+            at.push(d);
+        }
+        at.push_str(part);
+        shown.push(folder_shown(s, account, &at));
+    }
+    shown.join(" › ")
+}
+
 /// The order changes approved together are made in: new folders first, so a move into one, or
 /// a rule moving mail to one, finds it there; then rules added and changed, then the other
 /// changes; moves and deletes last, as the window's own changes (a message's id says its
