@@ -133,7 +133,7 @@ on GitHub.
 - A meeting's guests can be optional: picked by a guest's name in the Scheduling Assistant, an optional guest's busy times don't count in how many are free, in everyone's row or in **Next free time**. Optional guests are kept as such in calendar invitations (`ROLE=OPT-PARTICIPANT`) and on Exchange (its optional attendees, read through EWS and Microsoft Graph and written through Graph); they came back required.
 - Everything with someone writing from an address their contact doesn't have points out the contact with the name their mail gives, unless MailCraft warns that the sender may be impersonating that contact, and **Add this address to their contact…** opens that contact with the address added, to save if it's really them; then both addresses show as one person.
 - A message flagged in **Sent** after it went, with **Follow Up** or **Flag**, is marked complete by a reply that comes after you flagged it, as one flagged while it's written is (#297).
-- A reply that names no message, as some mail programs send one, marks mail sent with a follow-up complete by its subject: **Re:** (or **AW:**, **SV:**…) and the subject sent, from someone it went to, after it went. A message with that subject alone, or from anyone else, doesn't.
+- A reply that names no message, as some mail programs send one, marks mail sent with a follow-up complete by its subject: **Re:** (or **AW:**, **SV:**…) and the subject sent, from someone it went to, after it went. A message with that subject alone, a forward (**FW:**), or one from anyone else doesn't.
 - A draft's follow-up is kept in the draft itself, so MailCraft on another computer opens the draft with it. It's never in what's sent.
 
 ### Changed

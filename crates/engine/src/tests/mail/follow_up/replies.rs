@@ -73,8 +73,8 @@ fn mail_flagged_after_it_went_is_completed_by_a_reply() {
 
 /// A reply that names no message (no `In-Reply-To`, no `References`), as some mail programs
 /// send one: it counts by its subject with `Re:`, `AW:`… (any case), from one the message went
-/// to, come after it went. Not mail with the subject alone, nor from someone else, nor from
-/// before, nor a reply naming another message.
+/// to, come after it went. Not mail with the subject alone, nor a forward (`FW:`, `WG:`), nor
+/// from someone else, nor from before, nor a reply naming another message.
 #[test]
 fn a_reply_naming_no_message_counts_by_its_subject() {
     let (mut s, id) = account("follow-up-subject");
@@ -95,6 +95,8 @@ fn a_reply_naming_no_message_counts_by_its_subject() {
         (3, by_subject(3, "sam@example.org", "Re: Budget", NOW - 60, ""), "from before it went"),
         (4, by_subject(4, "sam@example.org", "Re: Budget", NOW + 60, "<other@studio.example>"), "a reply to another message"),
         (5, by_subject(5, "sam@example.org", "Re: Budget plans", NOW + 60, ""), "another subject"),
+        (9, by_subject(9, "sam@example.org", "FW: Budget", NOW + 60, ""), "a forward, copied to the sender: no answer"),
+        (10, by_subject(10, "sam@example.org", "WG: Re: Budget", NOW + 60, ""), "a reply passed on"),
     ] {
         file_in(&mut s, m, None);
         assert!(kept(&mut s, &copy).flags.flagged, "uid {uid}: {why}");

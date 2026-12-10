@@ -8,8 +8,8 @@
 //! Sent folder as it changes (filed by MailCraft, by the server, or after a restart), and a
 //! reply in any folder its mail is read in as that changes, by its `In-Reply-To` or
 //! `References`. A reply that names no message, as some mail programs send one, counts by its
-//! subject: `Re:` (or `AW:`, `SV:`…) and the subject sent, from one it was sent to, come after
-//! it went. An automatic answer (an out-of-office, RFC 3834's `Auto-Submitted`) or mail sent in
+//! subject: `Re:` (or `AW:`, `SV:`…; not a forward's `FW:`) and the subject sent, from one it
+//! was sent to, come after it went. An automatic answer (an out-of-office, RFC 3834's `Auto-Submitted`) or mail sent in
 //! bulk isn't a reply: it was never someone answering. Nor is mail in Junk Email or Deleted
 //! Items: not an answer the user has, until it's moved out (Not Junk), when it counts.
 
@@ -308,7 +308,7 @@ impl Session {
             let ids: Vec<&str> = std::iter::once(&m.in_reply_to).chain(&m.references).map(|id| id.trim()).filter(|id| !id.is_empty()).collect();
             if ids.is_empty() {
                 // From one watched mail went to, before its subject is looked at.
-                if sent_to.contains(&from) && mailcraft_model::thread::is_reply_subject(&m.subject) {
+                if sent_to.contains(&from) && mailcraft_model::thread::is_answer_subject(&m.subject) {
                     let key = subject_key(&m.subject);
                     if subjects.contains(&key) {
                         latest(by_subject.entry((key, from)).or_insert(i64::MIN), m.when());
