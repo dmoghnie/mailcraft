@@ -3326,3 +3326,8 @@ count	occurrences	次
 	{file} has damaged mail in it, so it was copied as it is	{file} 中有損壞的郵件，因此按原樣複製
 	{file} isn't in it: its account was removed meanwhile	{file} 未包含在內：其帳戶在此期間已被刪除
 	{when}: {size} in {n} files	{when}：{size}，{n} 個檔案
+	Do not AutoArchive	不要自動封存
+	Allow AutoArchive	允許自動封存
+	Move expired mail to Deleted Items	將過期郵件移到刪除的郵件
+	Old calendar items and completed tasks follow these settings too.	舊的行事曆項目和已完成的工作也遵循這些設定。
+	With all folders, calendar items that ended before then and tasks completed before then go too.	選擇所有資料夾時，在此之前結束的行事曆項目和在此之前完成的工作也會封存。

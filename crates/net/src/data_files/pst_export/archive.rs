@@ -1,10 +1,14 @@
 //! Archiving (issue #179): an account's old mail, in a folder and the folders under it, written
 //! to a data file as an export writes it, into folders of the same names (Inbox/Projects into the
 //! file's Inbox/Projects). Only messages the file has once it's written are named as archived,
-//! so nothing leaves the mailbox before its copy is there.
+//! so nothing leaves the mailbox before its copy is there. A message marked "Do not AutoArchive"
+//! is never taken. Archiving the whole mailbox takes its old calendar items and completed tasks
+//! too (`mailcraft_model::pim::OldItems`), into the file's Calendar and Tasks as an export writes
+//! them, and names those the file has so they can leave the account.
 
 use super::*;
 use mailcraft_model::Summary;
+use mailcraft_model::pim::OldItems;
 
 /// Which mail an archive takes.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -15,6 +19,8 @@ pub struct Pick {
     pub only: bool,
     /// Received before this (Unix seconds).
     pub before: i64,
+    /// The account's calendar items that ended before then and tasks completed before then too.
+    pub items: bool,
 }
 
 impl Pick {
@@ -35,10 +41,11 @@ impl Pick {
     }
 
     /// Whether `m` is old enough: received before `before` (dated before it, when its delivery
-    /// time isn't known). One with no date at all is never taken as old.
+    /// time isn't known), and not marked "Do not AutoArchive". One with no date at all is never
+    /// taken as old.
     pub(super) fn old(&self, m: &Summary) -> bool {
         let when = m.when();
-        when > 0 && when < self.before
+        when > 0 && when < self.before && !m.kept_from_archive()
     }
 }
 
@@ -55,6 +62,9 @@ pub struct Archived {
     pub folders_skipped: usize,
     /// The messages the file has now, written or there already: these may leave the mailbox.
     pub archived: Vec<MessageKey>,
+    /// The calendar items and tasks the file has now, written or there already: these may leave
+    /// the account.
+    pub items: OldItems,
 }
 
 /// Write `account`'s mail that `pick` takes to the data file at `path` (made, named `name`,
@@ -68,6 +78,7 @@ pub fn archive(
     follow_up: &FollowUpDays,
     progress: &mut dyn FnMut(usize),
 ) -> Result<Archived, String> {
-    let (done, archived) = write_file(store, account, name, path, follow_up, Some(pick), progress)?;
-    Ok(Archived { messages: done.messages, already: done.already, skipped: done.skipped, folders_skipped: done.folders_skipped, archived })
+    let (done, archived, items) = write_file(store, account, name, path, follow_up, Some(pick), progress)?;
+    let Exported { messages, already, skipped, folders_skipped, .. } = done;
+    Ok(Archived { messages, already, skipped, folders_skipped, archived, items })
 }

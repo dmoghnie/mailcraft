@@ -73,6 +73,7 @@ const SYSTEM: &[&str] = &[
     // MailCraft's own.
     crate::PINNED,
     crate::FOLLOW_UP_COMPLETE,
+    crate::NO_AUTO_ARCHIVE,
 ];
 
 /// Whether `k` is a keyword some program sets for its own purposes (junk marks, `$Forwarded`,

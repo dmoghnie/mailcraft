@@ -3317,3 +3317,8 @@ count	occurrences	ripetizioni
 	{file} has damaged mail in it, so it was copied as it is	{file} contiene posta danneggiata, quindi è stato copiato così com’è
 	{file} isn't in it: its account was removed meanwhile	{file} non è incluso: il suo account è stato rimosso nel frattempo
 	{when}: {size} in {n} files	{when}: {size} in {n} file
+	Do not AutoArchive	Non archiviare automaticamente
+	Allow AutoArchive	Consenti archiviazione automatica
+	Move expired mail to Deleted Items	Sposta la posta scaduta in Posta eliminata
+	Old calendar items and completed tasks follow these settings too.	Anche gli elementi del calendario vecchi e le attività completate seguono queste impostazioni.
+	With all folders, calendar items that ended before then and tasks completed before then go too.	Con tutte le cartelle, vengono archiviati anche gli elementi del calendario terminati prima e le attività completate prima.

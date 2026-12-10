@@ -3332,3 +3332,8 @@ count	occurrences	opakovaní
 	{file} has damaged mail in it, so it was copied as it is	{file} obsahuje poškodenú poštu, preto sa skopíroval bez zmeny
 	{file} isn't in it: its account was removed meanwhile	{file} v nej nie je: jeho účet bol medzitým odstránený
 	{when}: {size} in {n} files	{when}: {size} v {n} súboroch
+	Do not AutoArchive	Nearchivovať automaticky
+	Allow AutoArchive	Povoliť automatickú archiváciu
+	Move expired mail to Deleted Items	Presúvať vypršanú poštu do priečinka Odstránené položky
+	Old calendar items and completed tasks follow these settings too.	Staré položky kalendára a dokončené úlohy sa tiež riadia týmito nastaveniami.
+	With all folders, calendar items that ended before then and tasks completed before then go too.	So všetkými priečinkami sa archivujú aj položky kalendára, ktoré skončili predtým, a úlohy dokončené predtým.

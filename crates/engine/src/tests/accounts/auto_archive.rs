@@ -6,6 +6,10 @@ use mailcraft_model::{Flags, Folder, MessageKey, Summary};
 
 use super::*;
 
+mod expired;
+mod items;
+mod kept;
+
 const DAY: i64 = 86_400;
 
 /// A session with an account on a server: its Inbox holds an old message and a new one, its
@@ -135,6 +139,7 @@ fn autoarchive_asks_then_goes_folder_by_folder() {
         path: "C:/Mail/archive.pst".into(),
         messages: 1,
         archived: vec![old.clone()],
+        items: Default::default(),
         skipped: 0,
         folders_skipped: 0,
         done: true,

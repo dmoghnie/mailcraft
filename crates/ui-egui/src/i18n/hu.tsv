@@ -3318,3 +3318,8 @@ count	occurrences	előfordulás
 	{file} has damaged mail in it, so it was copied as it is	{file} sérült leveleket tartalmaz, ezért változatlanul lett másolva
 	{file} isn't in it: its account was removed meanwhile	{file} nincs benne: a fiókját közben eltávolították
 	{when}: {size} in {n} files	{when}: {size}, {n} fájl
+	Do not AutoArchive	Ne archiválja automatikusan
+	Allow AutoArchive	Automatikus archiválás engedélyezése
+	Move expired mail to Deleted Items	Lejárt levelek áthelyezése a Törölt elemek mappába
+	Old calendar items and completed tasks follow these settings too.	A régi naptárelemekre és a befejezett feladatokra is ezek a beállítások vonatkoznak.
+	With all folders, calendar items that ended before then and tasks completed before then go too.	Az összes mappával az azelőtt véget ért naptárelemek és az azelőtt befejezett feladatok is archiválódnak.

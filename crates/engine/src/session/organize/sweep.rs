@@ -202,7 +202,7 @@ impl Session {
     }
 
     /// `gone` (all of `account`) to its Deleted Items, as one Undo when `undo`. How many moved.
-    fn sweep_away(&mut self, account: &str, gone: &[SharedSummary], undo: bool) -> Result<usize, CmdError> {
+    pub(in crate::session) fn sweep_away(&mut self, account: &str, gone: &[SharedSummary], undo: bool) -> Result<usize, CmdError> {
         let trash = self
             .account(account)
             .and_then(|a| a.folder(FolderRole::Trash))

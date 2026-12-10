@@ -35,6 +35,23 @@ pub(crate) fn date(m: &Message<'_>) -> Option<i64> {
     Some(at.saturating_sub(hours * 3600))
 }
 
+/// The longest expiry header read: a date with a comment, far longer than any a mailer writes.
+const EXPIRY_MAX: usize = 200;
+
+/// When the message expires, as its first `Expires` field says, else its first `Expiry-Date`
+/// (X.400's name for it; both registered by RFC 4021), in Unix seconds: `None` when neither is a
+/// date after 1970 (a hostile or garbled one is no expiry, never the epoch).
+pub(crate) fn expires(m: &Message<'_>) -> Option<i64> {
+    ["Expires", "Expiry-Date"].into_iter().find_map(|name| {
+        let raw = std::str::from_utf8(m.root().headers().all(name).next()?.raw_value()).ok()?.trim();
+        if raw.is_empty() || raw.len() > EXPIRY_MAX {
+            return None;
+        }
+        let at = mail_parser::DateTime::parse_rfc822(raw).filter(mail_parser::DateTime::is_valid)?.to_timestamp();
+        (at > 0).then_some(at)
+    })
+}
+
 /// The hours east of UTC of the zone a date ends with by name, when its time has no seconds
 /// (with them, the parser has applied it already).
 fn named_zone(value: &str) -> Option<i64> {
@@ -71,6 +88,31 @@ pub(crate) fn checked_sender(m: &Message<'_>) -> crate::SenderCheck {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn expiry_of(head: &str) -> Option<i64> {
+        let raw = format!("{head}Subject: s\r\n\r\nText.\r\n");
+        let m = mail_parser::MessageParser::default().parse(raw.as_bytes()).unwrap();
+        expires(&m)
+    }
+
+    #[test]
+    fn expiry_from_expires_else_expiry_date() {
+        // 2026-12-01 12:00:00 UTC.
+        let at = 1_796_126_400;
+        assert_eq!(expiry_of("Expires: Tue, 1 Dec 2026 12:00:00 +0000\r\n"), Some(at));
+        assert_eq!(expiry_of("expiry-date: Tue, 1 Dec 2026 13:00:00 +0100\r\n"), Some(at), "any case, its zone applied");
+        assert_eq!(
+            expiry_of("Expires: Tue, 1 Dec 2026 12:00:00 +0000\r\nExpiry-Date: Wed, 2 Dec 2026 12:00:00 +0000\r\n"),
+            Some(at),
+            "Expires first"
+        );
+        // Neither is a date: no expiry, never the epoch.
+        for bad in ["Expires: never\r\n", "Expires: \r\n", "Expiry-Date: Thu, 1 Jan 1970 00:00:00 +0000\r\n", ""] {
+            assert_eq!(expiry_of(bad), None, "{bad:?}");
+        }
+        let long = format!("Expires: Tue, 1 Dec 2026 12:00:00 +0000 ({})\r\n", "x".repeat(300));
+        assert_eq!(expiry_of(&long), None, "a header too long isn't read");
+    }
 
     #[test]
     fn a_zone_by_name_after_a_time_without_seconds() {

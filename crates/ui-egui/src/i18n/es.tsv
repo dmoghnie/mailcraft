@@ -3318,3 +3318,8 @@ count	occurrences	repeticiones
 	{file} has damaged mail in it, so it was copied as it is	{file} tiene correo dañado, así que se copió tal cual
 	{file} isn't in it: its account was removed meanwhile	{file} no está incluido: su cuenta se eliminó mientras tanto
 	{when}: {size} in {n} files	{when}: {size} en {n} archivos
+	Do not AutoArchive	No autoarchivar
+	Allow AutoArchive	Permitir autoarchivar
+	Move expired mail to Deleted Items	Mover el correo caducado a Elementos eliminados
+	Old calendar items and completed tasks follow these settings too.	Los elementos antiguos del calendario y las tareas completadas también siguen esta configuración.
+	With all folders, calendar items that ended before then and tasks completed before then go too.	Con todas las carpetas, también se archivan los elementos del calendario que terminaron antes y las tareas completadas antes.

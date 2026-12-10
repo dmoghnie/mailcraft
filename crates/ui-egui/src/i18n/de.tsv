@@ -3318,3 +3318,8 @@ count	occurrences	Terminen
 	{file} has damaged mail in it, so it was copied as it is	{file} enthält beschädigte E-Mails und wurde daher unverändert kopiert
 	{file} isn't in it: its account was removed meanwhile	{file} ist nicht enthalten: Das Konto wurde inzwischen entfernt
 	{when}: {size} in {n} files	{when}: {size} in {n} Dateien
+	Do not AutoArchive	Nicht automatisch archivieren
+	Allow AutoArchive	Automatische Archivierung zulassen
+	Move expired mail to Deleted Items	Abgelaufene E-Mails nach „Gelöschte Elemente“ verschieben
+	Old calendar items and completed tasks follow these settings too.	Alte Kalenderelemente und erledigte Aufgaben folgen ebenfalls diesen Einstellungen.
+	With all folders, calendar items that ended before then and tasks completed before then go too.	Mit allen Ordnern werden auch Kalenderelemente archiviert, die davor endeten, und Aufgaben, die davor erledigt wurden.

@@ -113,16 +113,19 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 8. Archiving: what isn't done yet
 
-- **Impact:** **Clean up old items** and AutoArchive take mail only: old calendar items and
-  completed tasks stay where they are, where Outlook archives them too. A message can't be kept
-  out of AutoArchive on its own (Outlook's "Do not AutoArchive" on an item), and AutoArchive
-  doesn't delete expired items.
-- **Workaround:** Give a folder that holds what must stay **Don't archive this folder** in its
-  **Properties**, or move that mail to such a folder.
-- **Cause:** The archive writes a folder's mail as an export does, without the calendar, contacts
-  and tasks, which an export writes whole. No server keeps a message's own AutoArchive setting
-  for MailCraft to read, nor does MailCraft keep settings of its own for single messages, and it
-  keeps no expiry for mail.
+- **Impact:** The calendar and tasks have no AutoArchive settings of their own: their old items
+  follow AutoArchive's default settings, and **Clean up old items** takes them only with **All
+  folders**. A series that never ends, or has an occurrence after the day, stays whole, and notes
+  aren't archived. Events in a calendar only read (someone else's, one subscribed to by its link)
+  and tasks in a list that can't be changed here stay. On an Exchange or Microsoft 365 account,
+  **Do not AutoArchive** is kept on this computer alone, and a message's expiry is known only once
+  its source is here; an IMAP folder that can't keep keywords refuses the mark.
+- **Workaround:** Delete or export such items by hand, or give a folder that holds what must stay
+  **Don't archive this folder** in its **Properties**.
+- **Cause:** In MailCraft the calendar and tasks aren't folders, so they have no **Properties** to
+  hold settings. A series is one item, so its past occurrences can't leave without the ones to
+  come. The archive takes events and tasks, not notes. The mark is a message keyword, which only
+  IMAP keeps; Exchange's and Microsoft 365's listings don't carry the `Expires` header.
 
 ### 9. Work time: what isn't done yet
 

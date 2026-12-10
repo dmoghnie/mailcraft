@@ -95,6 +95,10 @@ pub const PINNED: &str = "$Pinned";
 /// The keyword that marks a message's follow-up complete (Follow Up › Mark Complete): no longer
 /// flagged, but done, as Outlook shows it with a tick.
 pub const FOLLOW_UP_COMPLETE: &str = "$FollowUpComplete";
+/// The keyword that keeps a message out of AutoArchive and Clean up old items (Outlook's "Do not
+/// AutoArchive" on an item): kept with the message's other keywords, so it follows the message
+/// to another folder, and to the server where it keeps keywords.
+pub const NO_AUTO_ARCHIVE: &str = "$NoAutoArchive";
 
 /// Whether `k` can be sent as an IMAP keyword: an atom (no spaces, brackets, wildcards, quotes or
 /// controls), not a system flag, at most 64 characters.
@@ -297,6 +301,11 @@ pub struct Summary {
     /// reply was begun to; empty for other mail.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub forward_of: String,
+    /// When it expires (Unix seconds), as its `Expires` or `Expiry-Date` header says (both
+    /// registered by RFC 4021); 0 when it says none. AutoArchive can move expired mail to
+    /// Deleted Items.
+    #[serde(default, skip_serializing_if = "is_zero_i64")]
+    pub expires: i64,
 }
 
 /// [`Summary::reaction`] of a message whose header says it's a reaction, its emoji (in its
@@ -360,6 +369,16 @@ impl Summary {
     /// When the list places the message: when it was received, else its date.
     pub fn when(&self) -> i64 {
         if self.received > 0 { self.received } else { self.date }
+    }
+
+    /// Whether it has expired by `now`: its expiry is known and has passed.
+    pub fn expired(&self, now: i64) -> bool {
+        self.expires > 0 && self.expires <= now
+    }
+
+    /// Whether AutoArchive and Clean up old items leave it alone ([`NO_AUTO_ARCHIVE`]).
+    pub fn kept_from_archive(&self) -> bool {
+        self.flags.has(NO_AUTO_ARCHIVE)
     }
 
     /// What a follow-up date is kept under: the Message-ID, or (without one) the message's place.
@@ -442,6 +461,21 @@ mod tests {
         assert!(f.follow_up_complete());
         f.flagged = true;
         assert!(!f.follow_up_complete(), "flagged again");
+    }
+
+    /// Expired once its expiry has passed (none known: never); kept from AutoArchive by its
+    /// keyword, in any case.
+    #[test]
+    fn expiry_and_the_mark_that_keeps_it_from_autoarchive() {
+        let mut m = Summary::default();
+        assert!(!m.expired(i64::MAX), "no expiry known");
+        m.expires = 100;
+        assert!(!m.expired(99) && m.expired(100) && m.expired(101));
+        assert!(!m.kept_from_archive());
+        m.flags.set_keyword("$noautoarchive", true);
+        assert!(m.kept_from_archive());
+        // Unset, it isn't written.
+        assert!(!serde_json::to_string(&Summary::default()).unwrap().contains("expires"));
     }
 
     #[test]

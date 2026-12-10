@@ -208,6 +208,9 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             .params(r#"{"category": string, "on"?: bool} | {"keyword": string (one not in the list, e.g. "$label6"), "on"?: bool}"#)
             .on_selection(has_selection),
         CommandSpec::new("mail.pin", "Pin / Unpin", "Home › Tags", |s, v| s.pin_selection(p::bool(v, "on"))).params(r#"{"on"?: bool}"#).on_selection(has_selection),
+        CommandSpec::new("mail.noAutoArchive", "Do not AutoArchive", "A message's right-click menu", |s, v| s.keep_from_archive_selection(p::bool(v, "on")))
+            .params(r#"{"on"?: bool (none: switch, following the first message)} (marked, AutoArchive and Clean up old items leave the selection where it is, and AutoArchive doesn't move it when it expires)"#)
+            .on_selection(has_selection),
         CommandSpec::new("mail.snooze", "Snooze", "Home › Tags", snooze)
             .params(r#"{"preset": "later"|"tomorrow"|"weekend"|"nextWeek"} | {"at": "YYYY-MM-DDTHH:MM" (local; a day alone: 8:00)} | {"until": unix seconds}"#)
             .on_selection(has_selection),

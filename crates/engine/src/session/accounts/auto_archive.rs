@@ -3,9 +3,9 @@
 //! folder's own settings or the default ones; a folder can be left alone. It runs as Clean up old
 //! items does (`archiving.rs`), one folder group after another.
 //!
-//! Left out of Outlook's: a message's own "Do not AutoArchive" (no server keeps it, and MailCraft
-//! has no per-message setting of its own), and deleting expired items (mail carries no expiry
-//! MailCraft keeps).
+//! Old calendar items and completed tasks follow the default settings (`archiving/items.rs`). A
+//! message marked "Do not AutoArchive" is left alone. Set to, it moves expired mail to Deleted
+//! Items first (`expired.rs`).
 
 use std::collections::VecDeque;
 
@@ -13,6 +13,8 @@ use mailcraft_model::dates::{Clock, civil_from_days, days_from_civil, month_len}
 
 use super::archiving::ArchiveTask;
 use super::*;
+
+mod expired;
 
 /// How long a day is, in seconds.
 const DAY: i64 = 86_400;
@@ -117,11 +119,13 @@ pub struct AutoArchive {
     pub folders: Vec<FolderArchive>,
     /// When it last ran, or was put off (Unix seconds); counted from when it was turned on.
     pub last_run: i64,
+    /// Expired mail (its `Expires` passed) goes to Deleted Items as it runs (off at first).
+    pub delete_expired: bool,
 }
 
 impl Default for AutoArchive {
     fn default() -> AutoArchive {
-        AutoArchive { every_days: 0, prompt: true, show: true, rule: ArchiveRule::default(), folders: Vec::new(), last_run: 0 }
+        AutoArchive { every_days: 0, prompt: true, show: true, rule: ArchiveRule::default(), folders: Vec::new(), last_run: 0, delete_expired: false }
     }
 }
 
@@ -200,12 +204,15 @@ impl Session {
         }
     }
 
-    /// Run AutoArchive now: each folder's old mail by its settings, a group at a time. How many
-    /// groups there are.
+    /// Run AutoArchive now: expired mail to Deleted Items when it's set to, then each folder's
+    /// old mail by its settings, a group at a time. How many groups there are.
     pub fn auto_archive_now(&mut self) -> usize {
         self.prefs.auto_archive.last_run = self.clock.now;
         self.auto_archiving.ask = false;
         self.auto_archiving.asked = None;
+        if self.prefs.auto_archive.delete_expired {
+            self.delete_expired();
+        }
         let tasks = self.auto_archive_tasks();
         let n = tasks.len();
         self.auto_archiving.queue.extend(tasks);
@@ -224,8 +231,9 @@ impl Session {
 
     /// What AutoArchive would archive now: for each account whose mail is kept here (not an
     /// Outlook data file opened here, whose mail is in a file already), each folder's group by
-    /// its settings, those never archived left out. A group archived to a file with none chosen
-    /// is said, and left out.
+    /// its settings, those never archived left out; its old calendar items and completed tasks
+    /// with the group of the default settings (a group of their own when no folder follows
+    /// those). A group archived to a file with none chosen is said, and left out.
     fn auto_archive_tasks(&mut self) -> Vec<ArchiveTask> {
         let settings = self.prefs.auto_archive.clone();
         let mut tasks: Vec<ArchiveTask> = Vec::new();
@@ -256,14 +264,45 @@ impl Session {
                         path,
                         delete: rule.delete,
                         show: settings.show,
+                        items: false,
                     }),
                 }
             }
+            self.auto_archive_items(id, &settings, &mut tasks, &mut unset);
         }
         if unset {
             self.notice("AutoArchive: choose the file to archive to in its settings (File › Options › Data files).".to_string(), true);
         }
         tasks
+    }
+
+    /// `account`'s old calendar items and completed tasks, by the default settings: with their
+    /// group, else in one of their own. None old: no group for them. To a file not chosen yet:
+    /// `unset`.
+    fn auto_archive_items(&self, account: &str, settings: &AutoArchive, tasks: &mut Vec<ArchiveTask>, unset: &mut bool) {
+        let rule = &settings.rule;
+        let before = rule.before(&self.clock);
+        if self.pim.get(account).is_none_or(|p| p.old_items(before).is_empty()) || self.pim_unread.contains(account) {
+            return;
+        }
+        if !rule.delete && rule.path.trim().is_empty() {
+            *unset = true;
+            return;
+        }
+        let path = if rule.delete { String::new() } else { rule.path.trim().to_string() };
+        match tasks.iter_mut().find(|t| t.account == account && t.before == before && t.delete == rule.delete && t.path == path) {
+            Some(t) => t.items = true,
+            None => tasks.push(ArchiveTask {
+                account: account.to_string(),
+                folders: Vec::new(),
+                only: true,
+                before,
+                path,
+                delete: rule.delete,
+                show: settings.show,
+                items: true,
+            }),
+        }
     }
 
     /// AutoArchive's next group, when nothing is being archived; one that can't be is said, and
@@ -287,9 +326,20 @@ impl Session {
         self.auto_archiving.queue.retain(|t| t.account != account);
     }
 
-    /// Change AutoArchive's settings (none given: as they are).
-    pub(crate) fn set_auto_archive(&mut self, every: Option<u32>, prompt: Option<bool>, show: Option<bool>, rule: RuleChange) -> CmdResult {
+    /// Change AutoArchive's settings (none given: as they are); `expired`, whether it moves
+    /// expired mail to Deleted Items.
+    pub(crate) fn set_auto_archive(
+        &mut self,
+        every: Option<u32>,
+        prompt: Option<bool>,
+        show: Option<bool>,
+        expired: Option<bool>,
+        rule: RuleChange,
+    ) -> CmdResult {
         let s = &mut self.prefs.auto_archive;
+        if let Some(on) = expired {
+            s.delete_expired = on;
+        }
         if let Some(n) = every {
             let n = n.min(EVERY_MAX);
             // Turned on: counted from now.

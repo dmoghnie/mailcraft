@@ -135,11 +135,20 @@ pub fn follow_up_menu(ui: &mut Ui, s: &Session, t: &Tokens, acts: &mut Vec<Actio
 }
 
 /// Every organising item of the message context menu.
-pub fn context_items(ui: &mut Ui, s: &Session, t: &Tokens, acts: &mut Vec<Action>, pinned: bool) {
+pub fn context_items(ui: &mut Ui, s: &Session, t: &Tokens, acts: &mut Vec<Action>, m: &mailcraft_engine::model::Summary) {
     crate::menus::submenu(ui, tl!("Categorize"), |ui| categorize_menu(ui, s, t, acts));
+    let pinned = m.flags.pinned();
     if ui.button(tl!(if pinned { "Unpin" } else { "Pin" })).clicked() {
         acts.push(Action::Run("mail.pin", json!({"on": !pinned})));
         ui.close();
+    }
+    // Outlook's "Do not AutoArchive" on an item, where AutoArchive and Clean up take its mail.
+    if s.auto_archives(&m.key.account) {
+        let kept = m.kept_from_archive();
+        if ui.button(tl!(if kept { "Allow AutoArchive" } else { "Do not AutoArchive" })).clicked() {
+            acts.push(Action::Run("mail.noAutoArchive", json!({"on": !kept})));
+            ui.close();
+        }
     }
     crate::menus::submenu(ui, tl!("Snooze"), |ui| snooze_menu(ui, s, t, acts));
     if s.groups_split() {

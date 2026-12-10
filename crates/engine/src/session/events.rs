@@ -135,8 +135,8 @@ impl Session {
                 let left = accounts::ExportLeft { skipped, already, occurrences, replaced, folders: folders_skipped };
                 self.exported(&account, messages, left, done, error)
             }
-            Event::Archived { account, path, messages, archived, skipped, folders_skipped, done, error } => {
-                let report = accounts::ArchiveReport { messages, archived, skipped, folders: folders_skipped };
+            Event::Archived { account, path, messages, archived, items, skipped, folders_skipped, done, error } => {
+                let report = accounts::ArchiveReport { messages, archived, items, skipped, folders: folders_skipped };
                 self.archived(&account, &path, report, done, error)
             }
             Event::Quota { account, used, limit } => {

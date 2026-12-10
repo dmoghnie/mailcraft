@@ -210,6 +210,7 @@ fn summary_from_message(m: &Message<'_>, key: MessageKey, flags: Flags, size: u3
             r => r,
         },
         forward_of: forward_of(m),
+        expires: fields::expires(m).unwrap_or(0),
         ..Default::default()
     };
     if let Some(index) = thread_index(m) {
