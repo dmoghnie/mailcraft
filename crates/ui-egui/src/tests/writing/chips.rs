@@ -299,6 +299,31 @@ fn a_groups_chip_is_expanded_by_its_plus() {
     assert_eq!(to(&a), "Ana Lima <ana@contoso.example>; Ben Ode <ben@contoso.example>; zoe@x.example; ");
 }
 
+/// Gap 25: a contact group's chip is a group's (its name, how many are in it, no red outline,
+/// its stand-in shown nowhere), and its + puts its people in its place.
+#[test]
+fn a_contact_groups_chip_is_a_group_and_expanded_by_its_plus() {
+    let (mut a, _) = app("chips-contact-group");
+    super::suggest::with_family(&mut a);
+    a.session.prefs.new_mail_window = false;
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    frame(&ctx, &mut a, vec![]);
+    a.run("mail.new", json!({}));
+    a.run("compose.update", json!({"to": "Family <group:fam>; zoe@x.example; "}));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let named = named(&ctx, &mut a, SIZE);
+    assert!(named.iter().any(|n| n.name() == Some("Family, Group of 2 people")), "the group's chip");
+    let texts: Vec<String> = in_boxes(&ctx, &mut a).into_iter().map(|d| d.text).collect();
+    assert!(!texts.iter().any(|t| t.contains("group:") || t.starts_with("Not an email address")), "{texts:?}");
+    let plus = named.iter().find(|n| n.name() == Some("Expand group: Family")).and_then(|n| n.rect).expect("the group's +");
+    click_at(&ctx, &mut a, plus.center(), egui::PointerButton::Primary, Modifiers::NONE);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(to(&a), "Ana Lima <ana@x.example>; Ben Ode <ben@x.example>; zoe@x.example; ");
+}
+
 /// A new message from an Exchange account, Everyone (a group of two, as its server said) and a
 /// person in To.
 fn group_in_to(name: &str) -> (MailApp, egui::Context) {

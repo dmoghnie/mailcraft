@@ -288,6 +288,9 @@ pub struct NamesForm {
     /// Each account's address books: (source, name, the account's address).
     pub books: Vec<(String, String, String)>,
     pub list: Vec<mailcraft_engine::model::EmailAddress>,
+    /// The contact groups among them (gap 25: for a message only), by their stand-ins, and how
+    /// many people are in each.
+    pub groups: std::collections::HashMap<String, usize>,
     /// Each one's job title and department, as the directory gave them (issue #213), in the
     /// list's order: empty for one it didn't.
     pub details: Vec<(String, String)>,
@@ -552,10 +555,14 @@ pub(super) fn select_names(ui: &mut Ui, f: &mut NamesForm, t: &Tokens, acts: &mu
                         cut |= cell(ui, title, 176.0, 128.0, t.dim);
                         cut |= cell(ui, department, 312.0, 112.0, t.dim);
                     }
-                    cut |= cell(ui, &a.email, email_x, (rect.width() - email_x - 6.0).max(40.0), t.dim);
+                    // A contact group says how many are in it, where an address would be.
+                    let group = f.groups.get(&a.email).map(|n| tf!("Group of {n} people", n = n));
+                    cut |= cell(ui, group.as_deref().unwrap_or(&a.email), email_x, (rect.width() - email_x - 6.0).max(40.0), t.dim);
                     let more = [title, department].iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join(", ");
                     if !cut {
                         r
+                    } else if let Some(g) = &group {
+                        r.on_hover_text(format!("{name}\n{g}"))
                     } else if more.is_empty() {
                         r.on_hover_text(format!("{name} <{}>", a.email))
                     } else {

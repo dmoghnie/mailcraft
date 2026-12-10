@@ -422,13 +422,20 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 25. Groups in a message's To: what isn't done yet
 
-- **Impact:** An Exchange (EWS) account's distribution groups can be expanded in To, Cc and Bcc
-  (#321), but not an Exchange Online account's, nor a contact group in the address book (one
-  imported from an Outlook data file, say).
-- **Workaround:** Put the group's people in by hand, or write from an on-premises Exchange account.
+- **Impact:** An Exchange Online account's distribution groups can't be expanded in To, Cc and
+  Bcc, as an on-premises Exchange (EWS) account's are (#321). A contact group can't be made or
+  changed in MailCraft's address book, only imported from an Outlook data file or synced from a
+  server; one imported keeps only its members that carry an address (one-off members), not
+  those that are contacts of the file. A group of more than 500 people (the groups inside it
+  counted in), or with groups more than 8 deep inside it, isn't sent to; a server's group keeps
+  about 200 members.
+- **Workaround:** Put the group's people in by hand, write from an on-premises Exchange account,
+  or make and change a contact group where it comes from (Outlook, or a server's address book
+  that keeps groups as cards, as iCloud's does; Nextcloud's groups are categories, not cards).
 - **Cause:** Graph lists a group's members only with directory permissions MailCraft doesn't ask
-  for. A contact group is kept as a card with its members but no address of its own, so it can't
-  be put in To to be expanded: that needs picking a group from the suggestions or the address book.
+  for. The contact form has no list of members; a data file's member that is a contact is named
+  by an entry id that isn't followed to that contact; a card keeps at most 200 lines MailCraft
+  doesn't show.
 
 ### 26. Exchange rules that do more than MailCraft's
 

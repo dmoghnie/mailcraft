@@ -189,11 +189,20 @@ pub(crate) fn shown(ui: &mut Ui, t: &Tokens, edit_id: egui::Id, at: egui::Pos2, 
             let name_font = theme::regular(crate::sizes::BODY);
             let mail_font = theme::regular(crate::sizes::CAPTION);
             let text_w = |text: &str, font: &egui::FontId| ui.fonts_mut(|f| f.layout_no_wrap(text.to_string(), font.clone(), t.text).size().x);
+            // A contact group (gap 25) said to be one where an address would be: its stand-in
+            // means nothing to anyone.
+            let beside = |c: &Contact| {
+                if mailcraft_engine::model::addr::group_uid(&c.address.email).is_some() {
+                    tl!("Contact group").to_string()
+                } else {
+                    c.address.email.clone()
+                }
+            };
             let widest = suggestions
                 .iter()
                 .map(|c| {
                     let name = if c.address.name.is_empty() { 0.0 } else { text_w(&c.address.name, &name_font) + 12.0 };
-                    name + text_w(&c.address.email, &mail_font)
+                    name + text_w(&beside(c), &mail_font)
                 })
                 .fold(0.0_f32, f32::max);
             let w = (widest + 24.0).clamp(200.0, width.clamp(360.0, 520.0));
@@ -211,7 +220,7 @@ pub(crate) fn shown(ui: &mut Ui, t: &Tokens, edit_id: egui::Id, at: egui::Pos2, 
                     clip.galley(egui::pos2(x, row.center().y - g.size().y / 2.0), g, t.text);
                     x += gw + 12.0;
                 }
-                let g = clip.layout_no_wrap(c.address.email.clone(), mail_font.clone(), t.dim);
+                let g = clip.layout_no_wrap(beside(c), mail_font.clone(), t.dim);
                 clip.galley(egui::pos2(x, row.center().y - g.size().y / 2.0), g, t.dim);
                 // On press: the box loses focus on the same click, before a release would count.
                 if resp.hovered() && ui.input(|i| i.pointer.primary_pressed()) {

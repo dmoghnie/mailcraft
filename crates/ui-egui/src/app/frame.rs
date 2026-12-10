@@ -843,6 +843,13 @@ impl MailApp {
             // The person selected stays selected when answers come in and the list moves.
             let picked = f.selected.and_then(|i| f.list.get(i)).map(|a| a.email.clone());
             f.list = self.session.address_book(&f.source, &f.query);
+            // A message's contact groups first (gap 25): put in To, their people go.
+            f.groups.clear();
+            if f.purpose == crate::dialogs::NamesFor::Message {
+                let groups = self.session.contact_groups_listed(&f.source, &f.query);
+                f.groups = groups.iter().map(|(a, n)| (a.email.clone(), *n)).collect();
+                f.list.splice(0..0, groups.into_iter().map(|(a, _)| a));
+            }
             f.details = f
                 .list
                 .iter()

@@ -14,6 +14,7 @@ on GitHub.
 
 ### Added
 
+- A contact group from the address book (one imported from an Outlook data file, or synced from a server) can be put in To, Cc or Bcc: it's suggested as its name is typed and listed first in the address book, and shows as a group, whose **+** or **Expand group** puts its people in its place. Sent as it is, the message goes to its people at their addresses, the groups inside it counted in.
 - A screen reader is told what a message's text is made of: its headings with their levels, its lists and their items, its tables' rows and cells, and its links with where they go. They were read as lines of text alike.
 - A task in a CalDAV task list can be put under another of its list (**Subtask of** in its form) or taken out from under it, and a task's right-click menu has **New subtask**; Nextcloud's Tasks and Thunderbird show it under that task. A task never goes under itself or one of its own subtasks.
 - A CalDAV task list's right-click menu in Tasks renames it, or deletes it with its tasks on the server once you confirm (it can't be undone); a calendar that holds events as well as tasks is renamed there, never deleted from Tasks.
