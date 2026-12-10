@@ -5,6 +5,11 @@ use serde_json::json;
 
 use super::*;
 use crate::Store;
+use crate::location::computer::arrived;
+
+/// This computer's id, and another's.
+const HERE: &str = "0123456789abcdef0123456789abcdef";
+const THERE: &str = "fedcba9876543210fedcba9876543210";
 
 fn on() -> Schedule {
     Schedule {
@@ -12,6 +17,7 @@ fn on() -> Schedule {
         keep: 5,
         folder: Some(std::env::temp_dir().join("Backups").to_string_lossy().into_owned()),
         set: "0123456789abcdef0123456789abcdef".into(),
+        computer: Some(THERE.into()),
         last_ok: Some(LastBackup { at: 1_765_250_000, name: "MailCraft backup 2026-12-09 0300 (2)".into(), files: 12, bytes: 4096 }),
         last_try: Some(1_765_250_000),
         last_failure: None,
@@ -37,9 +43,9 @@ fn a_data_folder_with_no_schedule_has_one_that_is_off_and_keeps_its_set_once_wri
     assert_eq!((first.every, first.keep, first.folder.as_deref(), first.last_ok.as_ref()), (Every::Off, KEEP_DEFAULT, None, None));
     assert!(!root.join(SCHEDULE).exists(), "reading writes nothing");
     assert_ne!(read_schedule(&root).unwrap().set, first.set, "a set never written is new each time");
-    let set = kept_set(&root).unwrap();
+    let set = kept_set(&root, HERE).unwrap();
     assert_eq!(set.len(), 32);
-    assert_eq!(kept_set(&root).unwrap(), set);
+    assert_eq!(kept_set(&root, HERE).unwrap(), set);
     assert_eq!(read_schedule(&root).unwrap().set, set);
     let _ = std::fs::remove_dir_all(&root);
 }
@@ -121,19 +127,62 @@ fn only_a_cache_on_disk_has_a_schedule() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// A data folder from another computer: a schedule there is turned off, with a new set, and
-/// forgets that computer's folder and how its backups went; how many to keep stays. Said once.
+/// A data folder from another computer: a schedule there is turned off, with a new set of this
+/// computer's, and forgets that computer's folder and how its backups went; how many to keep
+/// stays. Said once. One `mailcraft-cli` already made this computer's is kept.
 #[test]
 fn a_schedule_from_another_computer_is_turned_off_once() {
     let root = scratch("schedule-moved");
-    assert!(!turn_off_moved_in(&root), "none to turn off");
+    assert!(!turn_off_moved_in(&root, HERE), "none to turn off");
     assert!(!root.join(SCHEDULE).exists(), "and none made");
     let was = on();
     write_schedule(&root, &was).unwrap();
-    assert!(turn_off_moved_in(&root));
+    assert!(turn_off_moved_in(&root, HERE));
     let now = read_schedule(&root).unwrap();
-    assert_eq!((now.every, now.keep, now.folder, now.last_ok, now.last_try), (Every::Off, was.keep, None, None, None));
+    assert_eq!((now.every, now.keep, now.folder.as_deref(), now.last_ok.as_ref(), now.last_try), (Every::Off, was.keep, None, None, None));
     assert_ne!(now.set, was.set, "never this computer's backups taken for that one's");
-    assert!(!turn_off_moved_in(&root), "off already: nothing to say");
+    assert_eq!(now.computer.as_deref(), Some(HERE));
+    assert!(!turn_off_moved_in(&root, HERE), "off already: nothing to say");
+    assert_eq!(read_schedule(&root).unwrap(), now);
+
+    let mine = Schedule { computer: Some(HERE.into()), ..on() };
+    write_schedule(&root, &mine).unwrap();
+    assert!(!turn_off_moved_in(&root, HERE), "this computer's own");
+    assert_eq!(read_schedule(&root).unwrap(), mine, "kept as it was");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The set `mailcraft-cli backup --into` makes its backups of is the computer's it runs on: a
+/// data folder copied to another computer, where the window never started on it, starts a set
+/// of that computer's (off, keeping how many to keep), so neither computer prunes the other's
+/// backups in a folder they share. A schedule that names no computer (the window's) is the
+/// computer's the folder last started on.
+#[test]
+fn a_set_is_only_ever_the_computers_it_was_made_on() {
+    let root = scratch("schedule-computers");
+    let here = kept_set(&root, HERE).unwrap();
+    assert_eq!(kept_set(&root, HERE).unwrap(), here);
+    let there = kept_set(&root, THERE).unwrap();
+    assert_ne!(there, here, "copied to another computer");
+    assert_eq!(kept_set(&root, THERE).unwrap(), there);
+    let back = kept_set(&root, HERE).unwrap();
+    assert!(back != there && back != here, "and back: a set of its own again");
+
+    write_schedule(&root, &Schedule { keep: 3, ..on() }).unwrap();
+    let set = kept_set(&root, HERE).unwrap();
+    let now = read_schedule(&root).unwrap();
+    assert_eq!((now.every, now.keep, now.folder, now.computer.as_deref()), (Every::Off, 3, None, Some(HERE)));
+    assert_eq!(now.set, set);
+    let mine = Schedule { computer: Some(HERE.into()), ..on() };
+    write_schedule(&root, &mine).unwrap();
+    assert_eq!(kept_set(&root, HERE).unwrap(), mine.set, "this computer's own");
+    assert_eq!(read_schedule(&root).unwrap(), mine, "left as it was, on");
+
+    let unnamed = Schedule { computer: None, ..on() };
+    write_schedule(&root, &unnamed).unwrap();
+    arrived(&root, HERE);
+    assert_eq!(kept_set(&root, HERE).unwrap(), unnamed.set, "the window's, on the computer it last started on");
+    assert_eq!(read_schedule(&root).unwrap(), unnamed);
+    assert_ne!(kept_set(&root, THERE).unwrap(), unnamed.set, "the window last started on another computer");
     let _ = std::fs::remove_dir_all(&root);
 }

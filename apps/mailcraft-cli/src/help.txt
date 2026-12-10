@@ -31,7 +31,8 @@ mailcraft-cli [--data DIR] <command>
                                  the same, into a dated folder ("MailCraft backup 2026-12-09
                                  0300") made inside PARENT, which has to be there; then only
                                  the newest N (1 to 30; else the schedule's, 7 if none) of this
-                                 data folder's backups there are kept: nothing else is removed
+                                 data folder's backups there made on this computer are kept:
+                                 nothing else is removed
   restore FOLDER                 bring a backup into a data folder that has nothing yet (quit
                                  MailCraft and move the old one aside, or use --data)
   commands                       every engine command, as JSON

@@ -2,8 +2,11 @@
 //! folder. It's this computer's: the folder it names is one of this computer's, and the set id
 //! tells this data folder's dated backups from any other's in the same folder (`retention.rs`).
 //! So it's never in a backup, and a data folder that came from another computer has its
-//! schedule turned off ([`turn_off_moved_in`]). It isn't in the settings either: those travel in
-//! every backup. A cache kept in memory (the browser's, the phones') has none.
+//! schedule turned off ([`turn_off_moved_in`]) as the window starts. The schedule names the
+//! computer whose it is, so `mailcraft-cli`, which may run on a copied folder the window never
+//! started on there, starts a set of its own too ([`kept_set`]) rather than prune the other
+//! computer's. It isn't in the settings either: those travel in every backup. A cache kept in
+//! memory (the browser's, the phones') has none.
 //!
 //! The file is read up to [`SCHEDULE_MAX`]. One that isn't a schedule MailCraft writes is set
 //! aside (`backups.json.damaged`) and a new one, off, takes its place, with a new set: the
@@ -18,6 +21,7 @@ use serde_json::Value;
 
 use super::dated::plain_set;
 use super::retention::BackupName;
+use crate::location::computer;
 use crate::{Files, Result, Store, StoreError};
 
 /// In the data folder: the schedule.
@@ -59,6 +63,9 @@ pub struct Schedule {
     pub folder: Option<String>,
     /// This data folder's set of dated backups (a plain id).
     pub set: String,
+    /// The computer the set is of (`location::computer`): none when the schedule was written
+    /// where that wasn't known, and then it's the computer the folder last started on.
+    pub computer: Option<String>,
     pub last_ok: Option<LastBackup>,
     /// When a backup last began.
     pub last_try: Option<i64>,
@@ -74,6 +81,7 @@ impl Schedule {
             keep: KEEP_DEFAULT,
             folder: None,
             set: crate::packed::new_id(root),
+            computer: None,
             last_ok: None,
             last_try: None,
             last_failure: None,
@@ -96,7 +104,8 @@ impl Schedule {
         let folder = value.get("folder").and_then(Value::as_str).filter(|f| usable_folder(f)).map(str::to_string);
         let time = |field: &str| value.get(field).and_then(Value::as_i64);
         let last_ok = value.get("last_ok").and_then(last_backup);
-        Some(Schedule { every, keep, folder, set, last_ok, last_try: time("last_try"), last_failure: time("last_failure") })
+        let computer = value.get("computer").and_then(Value::as_str).filter(|id| computer::usable(id)).map(str::to_string);
+        Some(Schedule { every, keep, folder, set, computer, last_ok, last_try: time("last_try"), last_failure: time("last_failure") })
     }
 
     /// Whether it's as [`Schedule::parse`] leaves one.
@@ -104,6 +113,7 @@ impl Schedule {
         plain_set(&self.set)
             && (1..=KEEP_MAX).contains(&self.keep)
             && self.folder.as_deref().is_none_or(usable_folder)
+            && self.computer.as_deref().is_none_or(computer::usable)
             && self.last_ok.as_ref().is_none_or(|last| BackupName::parse(&last.name).is_some())
     }
 }
@@ -182,23 +192,43 @@ pub fn write_schedule(root: &Path, schedule: &Schedule) -> Result<()> {
     crate::write_atomic(&path, &bytes)
 }
 
-/// The set of the data folder at `root`'s dated backups: the one its schedule keeps, written
-/// first with a schedule that's off when it has none.
-pub fn kept_set(root: &Path) -> Result<String> {
-    if let Ok(Some(schedule)) = read_kept(root) {
+/// The set of the data folder at `root`'s dated backups made on the computer `here`: the one
+/// its schedule keeps when the schedule is that computer's ([`is_here`]). Otherwise, or when it
+/// has none, a schedule that's off with a new set of `here`'s is written first: a folder copied
+/// from another computer never prunes that computer's backups as this one's, nor has that
+/// computer's runs prune its own. How many to keep stays.
+pub fn kept_set(root: &Path, here: &str) -> Result<String> {
+    if let Ok(Some(schedule)) = read_kept(root)
+        && is_here(&schedule, root, here)
+    {
         return Ok(schedule.set);
     }
-    let schedule = read_schedule(root)?;
-    write_schedule(root, &schedule)?;
-    Ok(schedule.set)
+    let was = read_schedule(root)?;
+    let now = Schedule { keep: was.keep, computer: Some(here.to_string()), ..Schedule::new(root) };
+    write_schedule(root, &now)?;
+    Ok(now.set)
 }
 
-/// The data folder at `root` came from another computer: its schedule, there, names that
-/// computer's folder and set. It's turned off, with a new set, and forgets the folder and how
-/// its backups went; how many to keep stays. Whether one was on and is now off (to be said).
-pub fn turn_off_moved_in(root: &Path) -> bool {
+/// Whether `schedule`, the data folder at `root`'s, is the computer `here`'s: it names `here`,
+/// or it names no computer and the folder last started on `here` (one the window wrote).
+fn is_here(schedule: &Schedule, root: &Path, here: &str) -> bool {
+    match &schedule.computer {
+        Some(computer) => computer == here,
+        None => computer::last_computer(root).as_deref() == Some(here),
+    }
+}
+
+/// The data folder at `root` came to the computer `here` from another: its schedule, there,
+/// names that computer's folder and set. It's turned off, with a new set of `here`'s, and
+/// forgets the folder and how its backups went; how many to keep stays. One that names `here`
+/// already (`mailcraft-cli` made it here, [`kept_set`]) is kept. Whether one was on and is now
+/// off (to be said).
+pub fn turn_off_moved_in(root: &Path, here: &str) -> bool {
     let Ok(Some(was)) = read_kept(root) else { return false };
-    let now = Schedule { keep: was.keep, ..Schedule::new(root) };
+    if was.computer.as_deref() == Some(here) {
+        return false;
+    }
+    let now = Schedule { keep: was.keep, computer: Some(here.to_string()), ..Schedule::new(root) };
     match write_schedule(root, &now) {
         Ok(()) => was.every != Every::Off,
         Err(e) => {

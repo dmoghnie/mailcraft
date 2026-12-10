@@ -31,7 +31,8 @@ fn read_small(path: &Path) -> Option<String> {
     Some(text)
 }
 
-fn usable(id: &str) -> bool {
+/// Whether `id` is one [`this_computer`] makes.
+pub(crate) fn usable(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
@@ -85,13 +86,17 @@ fn write(path: &Path, bytes: &[u8]) -> bool {
 /// Whether the data folder in `root` came to this computer (`here`) since it last started: it
 /// names another computer, or none. It names this one from now on.
 pub fn arrived(root: &Path, here: &str) -> bool {
-    let file: PathBuf = root.join(LAST_COMPUTER);
-    let last = read_small(&file).and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok());
-    if last.as_ref().and_then(|last| last["computer"].as_str()) == Some(here) {
+    if last_computer(root).as_deref() == Some(here) {
         return false;
     }
-    write(&file, serde_json::json!({ "computer": here }).to_string().as_bytes());
+    write(&root.join(LAST_COMPUTER), serde_json::json!({ "computer": here }).to_string().as_bytes());
     true
+}
+
+/// The computer the data folder in `root` last started on, when it names one.
+pub fn last_computer(root: &Path) -> Option<String> {
+    let last = read_small(&root.join(LAST_COMPUTER)).and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())?;
+    last["computer"].as_str().map(str::to_string)
 }
 
 #[cfg(test)]

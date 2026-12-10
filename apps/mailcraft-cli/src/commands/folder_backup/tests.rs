@@ -137,6 +137,15 @@ fn args(words: &[&str]) -> Args {
     Args { rest: words.iter().map(|w| (*w).to_string()).collect() }
 }
 
+/// This computer's id, and another's, as `location::computer` keeps them.
+const HERE: &str = "0123456789abcdef0123456789abcdef";
+const THERE: &str = "fedcba9876543210fedcba9876543210";
+
+/// `backup` on the computer `here`.
+fn backup_at(here: &'static str, root: &Path, files: &Path, args: &Args) -> Result<(), String> {
+    backup_on(root, files, args, &|| Some(here.to_string()))
+}
+
 /// `backup --into PARENT --keep 1`, twice: the second backup takes the first's place, as a dated
 /// folder of this data folder's set, and restores into another computer's empty folders. What
 /// no backup of the set made in PARENT stays.
@@ -158,7 +167,7 @@ fn dated_backups_into_a_folder_keep_the_newest_and_restore() {
 
     // The folder has to be there: it's never made.
     let missing = top.join("unplugged");
-    let e = backup(&root, &files, &args(&["backup", "--into", missing.to_str().unwrap()])).unwrap_err();
+    let e = backup_at(HERE, &root, &files, &args(&["backup", "--into", missing.to_str().unwrap()])).unwrap_err();
     assert!(e.contains("isn't there"), "{e}");
     assert!(!missing.exists());
     for (words, said) in [
@@ -168,15 +177,15 @@ fn dated_backups_into_a_folder_keep_the_newest_and_restore() {
         (vec!["backup", "elsewhere", "--into", parent_arg], "not both"),
         (vec!["backup", "elsewhere", "--keep", "1"], "--keep goes with --into"),
     ] {
-        let e = backup(&root, &files, &args(&words)).unwrap_err();
+        let e = backup_at(HERE, &root, &files, &args(&words)).unwrap_err();
         assert!(e.contains(said), "{words:?}: {e}");
     }
     assert!(!top.join("elsewhere").exists());
 
     let into = args(&["backup", "--into", parent_arg, "--keep", "1"]);
-    backup(&root, &files, &into).unwrap();
-    backup(&root, &files, &into).unwrap();
-    let set = kept_set(&root).unwrap();
+    backup_at(HERE, &root, &files, &into).unwrap();
+    backup_at(HERE, &root, &files, &into).unwrap();
+    let set = kept_set(&root, HERE).unwrap();
     let mut made: Vec<PathBuf> = std::fs::read_dir(&parent)
         .unwrap()
         .map(|e| e.unwrap().path())
@@ -200,6 +209,71 @@ fn dated_backups_into_a_folder_keep_the_newest_and_restore() {
     assert!(!restored.load_folders("sample").unwrap().is_empty());
     assert_eq!(restored.read_body(&key).unwrap(), b"Subject: kept\r\n\r\nthe body");
     drop(restored);
+    let _ = std::fs::remove_dir_all(&top);
+}
+
+/// The dated backups in `parent`, by the set each is of.
+fn dated_sets(parent: &Path) -> Vec<(PathBuf, String)> {
+    let mut found: Vec<(PathBuf, String)> = std::fs::read_dir(parent)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.file_name().and_then(|n| n.to_str()).and_then(BackupName::parse).is_some())
+        .map(|p| {
+            let manifest: Value = serde_json::from_slice(&std::fs::read(p.join(MANIFEST)).unwrap()).unwrap();
+            let set = manifest["set"].as_str().unwrap().to_string();
+            (p, set)
+        })
+        .collect();
+    found.sort();
+    found
+}
+
+fn copy_all(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for entry in std::fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        if entry.file_type().unwrap().is_dir() {
+            copy_all(&entry.path(), &to.join(entry.file_name()));
+        } else {
+            std::fs::copy(entry.path(), to.join(entry.file_name())).unwrap();
+        }
+    }
+}
+
+/// A data folder copied by hand to another computer, used there through the CLI alone (the
+/// window never starts on it there), backed up into the same folder as the first computer's:
+/// each computer keeps its own newest backup, and neither run removes the other's.
+#[test]
+fn a_copied_data_folder_never_prunes_the_other_computers_backups() {
+    let top = scratch("folder-backup-two-computers");
+    let (root, files, parent) = (top.join("data"), top.join("files"), top.join("backups"));
+    let store = Store::open_packed(&root, &files).unwrap();
+    mailcraft_engine::sample::seed_if_empty(&store, NOW).unwrap();
+    drop(store);
+    // The window started on it here.
+    mailcraft_engine::store::location::computer::arrived(&root, HERE);
+    std::fs::create_dir_all(&parent).unwrap();
+    let into = args(&["backup", "--into", parent.to_str().unwrap(), "--keep", "1"]);
+
+    backup_at(HERE, &root, &files, &into).unwrap();
+    let [(first, here_set)] = <[_; 1]>::try_from(dated_sets(&parent)).unwrap();
+    let (root2, files2) = (top.join("data2"), top.join("files2"));
+    copy_all(&root, &root2);
+    copy_all(&files, &files2);
+
+    backup_at(THERE, &root2, &files2, &into).unwrap();
+    let after = dated_sets(&parent);
+    assert!(after.contains(&(first.clone(), here_set.clone())), "the first computer's backup is still there: {after:?}");
+    let [(_, there_set)] = <[_; 1]>::try_from(after.into_iter().filter(|(p, _)| p != &first).collect::<Vec<_>>()).unwrap();
+    assert_ne!(there_set, here_set, "a set of the other computer's");
+
+    for (computer, root, files, set) in [(HERE, &root, &files, &here_set), (THERE, &root2, &files2, &there_set), (HERE, &root, &files, &here_set)] {
+        backup_at(computer, root, files, &into).unwrap();
+        let sets: Vec<String> = dated_sets(&parent).into_iter().map(|(_, set)| set).collect();
+        assert_eq!(sets.len(), 2, "the newest of each: {sets:?}");
+        assert!(sets.contains(&here_set) && sets.contains(&there_set), "{sets:?}");
+        assert_eq!(kept_set(root, computer).unwrap(), *set);
+    }
     let _ = std::fs::remove_dir_all(&top);
 }
 

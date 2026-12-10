@@ -30,7 +30,7 @@ fn came_here(root: &Path, here: &str) -> bool {
     if !arrived(root, here) {
         return false;
     }
-    if backups::turn_off_moved_in(root) {
+    if backups::turn_off_moved_in(root, here) {
         log::info!("the data folder came from another computer: its backups on a schedule are turned off");
     }
     true
