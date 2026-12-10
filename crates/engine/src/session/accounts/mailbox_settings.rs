@@ -116,7 +116,8 @@ impl Session {
         if (away.block == Some(true) || away.decline == Some(true)) && (moment(&v.starts).is_none() || moment(&v.ends).is_none()) {
             return Err(CmdError::Params("blocking the calendar and declining meetings need the replies' first and last day".into()));
         }
-        self.plan_away(account, &v, away)?;
+        // Acted on once the server has the replies (a change it refuses blocks and declines nothing).
+        self.away_asked.insert(account.to_string(), AwayAsked { enabled: v.enabled, choice: away });
         let Some(a) = self.account_mut(account) else { return Err(CmdError::Params(format!("no account `{account}`"))) };
         a.vacation = VacationState::Loading;
         self.jobs.push(Job::SetVacation { account: account.to_string(), vacation: v });

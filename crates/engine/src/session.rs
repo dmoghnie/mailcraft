@@ -347,6 +347,9 @@ pub struct Session {
     /// when nothing else is open.
     pub ask_graph: Vec<String>,
     asked_graph: HashSet<String>,
+    /// By account: a change of its automatic replies waiting for the server's answer, with the
+    /// calendar's choices for their period (gap 30).
+    away_asked: HashMap<String, accounts::AwayAsked>,
     /// The servers an account's mail service gives, by the account and the server whose
     /// certificate is made out to other names (issue #402): looked for once each while MailCraft
     /// runs, `None` while that's under way.

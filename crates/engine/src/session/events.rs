@@ -392,6 +392,8 @@ impl Session {
 
     /// An account's automatic replies as the server has them ([`Event::Vacation`]).
     fn vacation_read(&mut self, account: &str, vacation: Option<Vacation>, error: Option<String>) {
+        // The calendar's choices for the replies' period follow what the server has (gap 30).
+        self.away_follows(account, vacation.as_ref(), error.is_some());
         let mut failed = None;
         if let Some(a) = self.account_mut(account) {
             a.vacation = match (vacation, error) {

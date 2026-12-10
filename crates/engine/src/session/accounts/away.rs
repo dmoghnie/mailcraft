@@ -21,7 +21,45 @@ pub struct AwayChoice {
     pub decline: Option<bool>,
 }
 
+/// A change of an account's replies asked of its server, waiting for the answer: whether they
+/// were to be on, and the calendar's choices, acted on once the server has them
+/// ([`Session::away_follows`]).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct AwayAsked {
+    pub(crate) enabled: bool,
+    pub(crate) choice: AwayChoice,
+}
+
 impl Session {
+    /// The account's replies as its server has them, read or after a change (`failed`: the
+    /// change was refused, `v` what the server still has; `None`: nothing known of it). The
+    /// calendar's choices asked with a change are acted on once the server has the replies as
+    /// asked; otherwise the plan follows the server's replies: moved with their period, gone
+    /// when they're off (turned off elsewhere, or never turned on), so nothing is blocked or
+    /// declined while no replies are sent.
+    pub(crate) fn away_follows(&mut self, account: &str, v: Option<&Vacation>, failed: bool) {
+        let asked = self.away_asked.remove(account);
+        let Some(v) = v else { return };
+        let done = match asked {
+            Some(a) if !failed && a.enabled == v.enabled => self.plan_away(account, v, a.choice),
+            asked => {
+                // The answer to a read asked before the change: the change's own is to come.
+                if let Some(a) = asked.filter(|_| !failed) {
+                    self.away_asked.insert(account.to_string(), a);
+                }
+                let moment = |m: &Option<String>| m.as_deref().and_then(mailcraft_model::job::moment);
+                let Some(plan) = self.pim.get(account).and_then(|p| p.away.as_ref()) else { return };
+                if v.enabled && moment(&v.starts) == Some(plan.starts) && moment(&v.ends) == Some(plan.ends) {
+                    return;
+                }
+                self.plan_away(account, v, AwayChoice::default())
+            }
+        };
+        if let Err(e) = done {
+            self.notice(format!("The calendar wasn't changed for the automatic replies: {e}"), true);
+        }
+    }
+
     /// The account's away plan after its replies are set to `v` (their moments worked out): kept
     /// while they're on over a period and something is chosen, its event made, moved or taken out;
     /// gone otherwise (the event taken out unless the period is over).

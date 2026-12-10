@@ -21,6 +21,7 @@ impl Session {
             asked_certificate: HashSet::new(),
             ask_graph: Vec::new(),
             asked_graph: HashSet::new(),
+            away_asked: HashMap::new(),
             provider_servers: HashMap::new(),
             account_check: None,
             checks: 0,

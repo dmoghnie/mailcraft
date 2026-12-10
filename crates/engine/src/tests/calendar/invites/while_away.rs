@@ -7,6 +7,7 @@ use mailcraft_model::job::Vacation;
 
 use super::*;
 use super::{ZOE, deliver, invitation, parts};
+use crate::VacationState;
 use crate::session::AwayChoice;
 
 /// The sample Inbox's replies from the start of the day after NOW for three whole days.
@@ -94,9 +95,61 @@ fn the_command_blocks_the_calendar_over_the_replies_days() {
         &json!({"account": id, "text": "Away", "subject": "Out of office", "from": day, "until": day, "blockCalendar": true}),
     )
     .unwrap();
+    assert!(s.pim.get(&id).is_none_or(|p| p.away.is_none()), "nothing until the server has the replies");
+    server_has_them(&mut s, &id);
     let uid = s.pim.get(&id).and_then(|p| p.away.as_ref()).and_then(|a| a.event.clone()).expect("made");
     let e = s.find_event(&uid).map(|(_, e)| e.event.clone()).unwrap();
     assert_eq!((e.summary.as_str(), e.all_day, e.end - e.start), ("Out of office", true, 86_400));
+}
+
+/// The server's answer to the change just asked: the replies as they were sent.
+fn server_has_them(s: &mut Session, id: &str) {
+    let asked = s.take_jobs().into_iter().find_map(|j| match j {
+        Job::SetVacation { vacation, .. } => Some(vacation),
+        _ => None,
+    });
+    let vacation = asked.expect("the change asked of the server");
+    s.apply(Event::Vacation { account: id.to_string(), vacation: Some(vacation), error: None });
+}
+
+/// The calendar's choices follow what the server has: a change the server refuses blocks and
+/// declines nothing; nor one that couldn't be asked (offline); and replies found turned off
+/// (elsewhere, on a phone) take the away event out and stop declining.
+#[test]
+fn the_choices_follow_the_servers_replies() {
+    let mut s = Session::open(Some(temp("away-follows")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let id = s.run("account.add", &json!({"email": "riley@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+    s.take_jobs();
+    let day = mailcraft_model::dates::day_string(NOW.div_euclid(86_400) + 1);
+    let set = json!({"account": id, "text": "Away", "from": day, "until": day, "blockCalendar": true, "declineMeetings": true});
+    let away_plan = |s: &Session| s.pim.get(&id).and_then(|p| p.away.clone());
+    // Refused: the server still has its replies off.
+    s.run("account.setVacation", &set).unwrap();
+    s.take_jobs();
+    s.apply(Event::Vacation { account: id.clone(), vacation: Some(Vacation::default()), error: Some("not allowed".into()) });
+    assert_eq!(away_plan(&s), None, "refused: nothing blocked or declined");
+    // Not asked at all (offline).
+    s.run("account.setVacation", &set).unwrap();
+    s.take_jobs();
+    s.apply(Event::Vacation { account: id.clone(), vacation: None, error: Some("offline".into()) });
+    assert_eq!(away_plan(&s), None, "offline: nothing blocked or declined");
+    // Set: the plan made.
+    s.run("account.setVacation", &set).unwrap();
+    server_has_them(&mut s, &id);
+    let plan = away_plan(&s).expect("set: planned");
+    assert!(plan.block && plan.decline);
+    let uid = plan.event.clone().expect("the away event");
+    // Read again, as set: nothing changes.
+    let on = match &s.account(&id).map(|a| a.vacation.clone()) {
+        Some(VacationState::Loaded(v)) => (**v).clone(),
+        other => panic!("{other:?}"),
+    };
+    s.apply(Event::Vacation { account: id.clone(), vacation: Some(on.clone()), error: None });
+    assert_eq!(away_plan(&s), Some(plan));
+    // Turned off elsewhere: read so, the plan goes with its event.
+    s.apply(Event::Vacation { account: id.clone(), vacation: Some(Vacation { enabled: false, ..on }), error: None });
+    assert_eq!(away_plan(&s), None, "off on the server: nothing more declined");
+    assert!(s.find_event(&uid).is_none(), "the away event taken out");
 }
 
 /// On Exchange the server puts an invitation in the calendar itself: one read from it in the
