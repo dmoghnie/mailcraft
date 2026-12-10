@@ -1188,12 +1188,15 @@ date	December	grudnia
 	Signed with your certificate: the recipients can tell it's from you and unchanged	Podpisywana Twoim certyfikatem: odbiorcy będą wiedzieć, że pochodzi od Ciebie i nie została zmieniona
 	Only the recipients can read it: each needs to have sent you a signed message	Tylko odbiorcy mogą ją przeczytać: każdy musi wcześniej wysłać Ci podpisaną wiadomość
 	the message was changed after it was signed, or the signature isn't the sender's	wiadomość została zmieniona po podpisaniu lub podpis nie należy do nadawcy
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	nie można go sprawdzić, ponieważ wiadomość wysłano jako HTML, który nie zachowuje dokładnie podpisanego tekstu
 	this account has no certificate to decrypt it with (File › Info › Security)	to konto nie ma certyfikatu do jej odszyfrowania (Plik › Informacje › Zabezpieczenia)
 	it can't be decrypted with your certificate	nie można jej odszyfrować Twoim certyfikatem
 	its account is gone	jej konto już nie istnieje
 	Hide the subject of encrypted mail	Ukrywaj temat zaszyfrowanych wiadomości
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	Po drodze widoczny jest temat [...]; prawdziwy znajduje się wewnątrz, dla odbiorców (ochrona nagłówków).
 	Its subject and addresses were protected inside it too.	Jej temat i adresy również były chronione wewnątrz.
+	Only the message's text is encrypted; its attachments aren't.	Zaszyfrowany jest tylko tekst wiadomości, jej załączniki nie.
+	Only the message's text is signed; its attachments aren't.	Podpisany jest tylko tekst wiadomości, jej załączniki nie.
 	Check whether certificates were withdrawn	Sprawdzaj, czy certyfikaty zostały unieważnione
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	Podczas wyświetlania podpisanej wiadomości urząd certyfikacji jest pytany, czy unieważnił jej certyfikat. Urząd dowiaduje się wtedy, czyją pocztę czytasz
 	Asking its authority whether the certificate was withdrawn…	Pytanie urzędu certyfikacji, czy certyfikat został unieważniony…
@@ -1689,7 +1692,6 @@ date	December	grudnia
 	Valid until {date}	Ważny do {date}
 	No end date	Bez daty wygaśnięcia
 	Sign and encrypt with OpenPGP, the way many people and mail programs do: with your own key, and the keys of the people you write to.	Podpisuj i szyfruj za pomocą OpenPGP, tak jak robi to wiele osób i programów pocztowych: własnym kluczem oraz kluczami adresatów.
-	OpenPGP keys work in the desktop app	Klucze OpenPGP działają w aplikacji komputerowej
 	No OpenPGP key	Brak klucza OpenPGP
 	Import your secret key file (.asc or .gpg), with its passphrase.	Zaimportuj plik klucza prywatnego (.asc lub .gpg) wraz z jego hasłem.
 	Import key…	Importuj klucz…
@@ -1704,6 +1706,11 @@ date	December	grudnia
 	They come with their mail, or from a key file they gave you.	Przychodzą wraz z ich pocztą lub z otrzymanego od nich pliku klucza.
 	Import someone's key…	Importuj klucz innej osoby…
 	Import OpenPGP key	Importuj klucz OpenPGP
+	Unlock OpenPGP key	Odblokuj klucz OpenPGP
+	Your key's passphrase, to use it in this browser until the page is closed:	Hasło klucza, aby używać go w tej przeglądarce do zamknięcia strony:
+	The browser keeps the key, locked with its passphrase; the passphrase itself isn't kept.	Przeglądarka przechowuje klucz zabezpieczony jego hasłem; samo hasło nie jest przechowywane.
+	Forget this key: its secret part goes from this browser too	Zapomnij ten klucz: jego część prywatna zostanie też usunięta z tej przeglądarki
+	Give its passphrase again to sign and decrypt in this page (it opens every key it's the passphrase of)	Podaj ponownie hasło klucza, aby podpisywać i odszyfrowywać na tej stronie (otworzy ono wszystkie klucze chronione tym hasłem)
 	Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept.	Część prywatna jest przechowywana w systemowym magazynie kluczy, a nie w plikach MailCraft; hasło nie jest zapisywane.
 	this account has no OpenPGP key to decrypt it with (File › Info › Security)	to konto nie ma klucza OpenPGP, którym można by ją odszyfrować (Plik › Informacje › Zabezpieczenia)
 	it can't be decrypted with your OpenPGP key	nie można jej odszyfrować posiadanym kluczem OpenPGP

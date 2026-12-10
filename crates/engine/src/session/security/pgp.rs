@@ -91,10 +91,33 @@ pub enum Reach {
     Missing { scheme: Scheme, who: Vec<String> },
 }
 
+/// What was last asked of an account's own keys: what a failure is said to have stopped.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum KeysAsked {
+    Import,
+    Unlock,
+    Use,
+    Forget,
+}
+
+impl KeysAsked {
+    /// What `error` stopped: an unlock that failed left the kept keys kept, only still locked.
+    fn failed(self, error: &str) -> String {
+        match self {
+            KeysAsked::Import => format!("The OpenPGP key couldn't be kept: {error}"),
+            KeysAsked::Unlock => format!("Your OpenPGP keys stay locked: {error}"),
+            KeysAsked::Use => format!("The OpenPGP key couldn't be put in use: {error}"),
+            KeysAsked::Forget => format!("The OpenPGP key couldn't be removed: {error}"),
+        }
+    }
+}
+
 /// The session's OpenPGP state.
 #[derive(Debug, Default)]
 pub(crate) struct PgpState {
     settings: HashMap<String, PgpSettings>,
+    /// What each account's keys were last asked to do, until the answer comes.
+    keys_asked: HashMap<String, KeysAsked>,
     /// Messages being decrypted: the keys their signature is checked with, and their sender.
     asked: HashMap<MessageKey, (Vec<Vec<u8>>, String)>,
     /// What signatures inside decrypted messages say (in memory, as what they held is).
@@ -213,9 +236,23 @@ impl Session {
         if data.len() > 1 << 20 {
             return Err(CmdError::Params("that file is too big for an OpenPGP key".into()));
         }
+        if data.is_empty() {
+            return Err(CmdError::Params("that file is empty: it holds no OpenPGP key".into()));
+        }
         let work = PgpWork::Import { file: Private(data), passphrase: mailcraft_model::Secret(passphrase.to_string()) };
         self.jobs.push(Job::Pgp { account: config, work });
+        self.pgp.keys_asked.insert(account.to_string(), KeysAsked::Import);
         Ok(serde_json::json!({ "importing": account }))
+    }
+
+    /// The browser's: the keys it keeps locked for `account`, opened with `passphrase` (every one
+    /// it opens).
+    pub fn unlock_pgp_keys(&mut self, account: &str, passphrase: &str) -> CmdResult {
+        let config = self.config_of(account)?;
+        let work = PgpWork::Unlock { passphrase: mailcraft_model::Secret(passphrase.to_string()) };
+        self.jobs.push(Job::Pgp { account: config, work });
+        self.pgp.keys_asked.insert(account.to_string(), KeysAsked::Unlock);
+        Ok(serde_json::json!({ "unlocking": account }))
     }
 
     /// Find one of the account's own keys by fingerprint (spaces and case don't matter).
@@ -245,6 +282,7 @@ impl Session {
             self.save_smime(account);
         }
         self.jobs.push(Job::Pgp { account: config, work: PgpWork::Forget { fingerprint: fp.clone() } });
+        self.pgp.keys_asked.insert(account.to_string(), KeysAsked::Forget);
         self.save_pgp(account);
         Ok(serde_json::json!({ "forgotten": fp }))
     }
@@ -254,6 +292,7 @@ impl Session {
         let config = self.config_of(account)?;
         let fp = self.own_fingerprint(account, fingerprint)?;
         self.jobs.push(Job::Pgp { account: config, work: PgpWork::Use { fingerprint: fp.clone() } });
+        self.pgp.keys_asked.insert(account.to_string(), KeysAsked::Use);
         Ok(serde_json::json!({ "using": fp }))
     }
 
@@ -407,10 +446,14 @@ impl Session {
     pub(super) fn apply_pgp(&mut self, e: Event) {
         match e {
             Event::PgpKeys { account, keys, imported, error } => {
+                let asked = self.pgp.keys_asked.remove(&account).unwrap_or(KeysAsked::Import);
                 if error.is_none() || !keys.is_empty() {
                     let had = self.can_protect(&account);
-                    self.pgp.settings.entry(account.clone()).or_default().keys = keys;
-                    self.save_pgp(&account);
+                    // The browser says on each visit what it keeps: written only when it changed.
+                    if self.pgp_settings(&account).keys != keys {
+                        self.pgp.settings.entry(account.clone()).or_default().keys = keys;
+                        self.save_pgp(&account);
+                    }
                     // A first key is imported to be used: new messages are signed from now on.
                     if !had && imported.is_some() {
                         self.smime.entry(account.clone()).or_default().sign = true;
@@ -418,7 +461,7 @@ impl Session {
                     }
                 }
                 if let Some(e) = error {
-                    self.notice(format!("The OpenPGP key couldn't be kept: {e}"), true);
+                    self.notice(asked.failed(&e), true);
                     return;
                 }
                 if imported.is_some() {

@@ -374,6 +374,10 @@ pub enum PgpWork {
     /// signs and decrypts; the one in use until now is kept to decrypt. Answered by
     /// [`Event::PgpKeys`].
     Import { file: Private, passphrase: Secret },
+    /// The browser only: the keys it keeps locked, opened with `passphrase` (every one it opens).
+    /// Its own work, apart from [`PgpWork::Import`], so an empty file imported isn't taken for it.
+    /// Answered by [`Event::PgpKeys`].
+    Unlock { passphrase: Secret },
     /// Sign and decrypt with key `fingerprint` again; the one in use is kept to decrypt. Answered
     /// by [`Event::PgpKeys`].
     Use { fingerprint: String },

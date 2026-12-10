@@ -1,0 +1,26 @@
+From: Ana <ana@posteo.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mix"
+
+--mix
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+Hi Bo,
+
+-----BEGIN PGP MESSAGE-----
+
+hQEMA+/9xyz=3D
+-----END PGP MESSAGE-----
+--mix
+Content-Type: application/pdf; name="plan.pdf"
+Content-Disposition: attachment; filename="plan.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjc=
+--mix
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+
+iVBORw0K
+--mix--

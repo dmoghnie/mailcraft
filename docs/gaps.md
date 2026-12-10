@@ -43,16 +43,26 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 3. OpenPGP: what isn't done yet
 
-- **Impact:** Your own OpenPGP key works in the desktop app only: in the browser, OpenPGP mail
-  sent to you stays locked and can't be signed or encrypted with OpenPGP. Inline PGP is read only
-  in a message that is one plain text (quoted-printable or 8-bit); a PGP block in an HTML message,
-  in a base64 text, or beside attachments isn't. MailCraft encrypts with version 4 keys
-  (SEIPDv1), so a correspondent with only a version 6 key can't be encrypted to. A key's
-  trust comes from where it came from (their own mail, or a file you imported): there's no web of
-  trust and no key servers.
-- **Workaround:** Read OpenPGP mail in the desktop app; ask for version 4 keys.
-- **Cause:** The browser keeps no secret keys yet (its S/MIME certificates' way, a file locked
-  with its password, would need an unlock dialog of its own). The rest is left for later.
+- **Impact:** In the browser, your own OpenPGP key is kept locked with its passphrase, which is
+  asked again each time the page is opened (Unlock… in File › Info › Security): there's no "keep
+  unlocked in this browser" for it, as there is for a certificate. Someone else's key is
+  imported from a file in the desktop app only; in the browser theirs come with their mail
+  (Autocrypt headers and attached keys). Inline PGP is read in a message that is one text
+  (plain, HTML, or both versions of it), alone or with attachments beside it; files encrypted on
+  their own (`.pgp` and `.gpg` attachments) aren't decrypted, and a block in HTML sent with its
+  pictures (`multipart/related`) isn't read. A cleartext signature in an HTML message is checked
+  against the text read back from the HTML, so one whose text the HTML didn't keep exactly can't
+  be checked. A key's trust comes from where it came from (their own mail, or a file you
+  imported): there's no web of trust and no key servers.
+- **Workaround:** Give the passphrase after opening the page, or use the desktop app, which
+  keeps the key in the system's keychain; import someone's key file there. Save an encrypted
+  attachment and decrypt it with GnuPG.
+- **Cause:** Keeping the key unlocked between visits would seal its passphrase with the
+  browser's own key, as a certificate's password is (gap 7), and that isn't done for OpenPGP
+  keys yet. The browser's file picker is wired for your own key, not yet for someone else's. An
+  attachment encrypted on its own needs a way to show what it held. Only a text with nothing but
+  attachments beside it is looked into, so a block placed among content of an attacker's own,
+  such as HTML and its pictures, is never decrypted into it (EFAIL). The rest is left for later.
 
 ### 4. Newsletters nested past what's read
 

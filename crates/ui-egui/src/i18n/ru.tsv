@@ -1188,12 +1188,15 @@ date	December	декабря
 	Signed with your certificate: the recipients can tell it's from you and unchanged	Подписывается вашим сертификатом: получатели увидят, что письмо от вас и не изменено
 	Only the recipients can read it: each needs to have sent you a signed message	Прочитать смогут только получатели: каждый должен был прислать вам подписанное письмо
 	the message was changed after it was signed, or the signature isn't the sender's	письмо изменено после подписи, или подпись не принадлежит отправителю
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	её не удалось проверить: письмо отправлено как HTML, а HTML не сохраняет подписанный текст в точности
 	this account has no certificate to decrypt it with (File › Info › Security)	у этой учётной записи нет сертификата для расшифровки (Файл › Сведения › Безопасность)
 	it can't be decrypted with your certificate	его не удаётся расшифровать вашим сертификатом
 	its account is gone	его учётной записи больше нет
 	Hide the subject of encrypted mail	Скрывать тему зашифрованных писем
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	В пути видно [...]; настоящая тема внутри, для получателей (защита заголовков).
 	Its subject and addresses were protected inside it too.	Тема и адреса тоже были защищены внутри.
+	Only the message's text is encrypted; its attachments aren't.	Зашифрован только текст сообщения, вложения — нет.
+	Only the message's text is signed; its attachments aren't.	Подписан только текст сообщения, вложения — нет.
 	Check whether certificates were withdrawn	Проверять, не отозваны ли сертификаты
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	При показе подписанного письма у центра, выдавшего сертификат, спрашивается, не отозвал ли он его. Так центр узнаёт, чью почту вы читаете
 	Asking its authority whether the certificate was withdrawn…	Центр сертификации проверяет, не отозван ли сертификат…
@@ -1689,7 +1692,6 @@ date	December	декабря
 	Valid until {date}	Действует до {date}
 	No end date	Без срока действия
 	Sign and encrypt with OpenPGP, the way many people and mail programs do: with your own key, and the keys of the people you write to.	Подписывайте и шифруйте письма с помощью OpenPGP, как это делают многие люди и почтовые программы: своим ключом и ключами тех, кому пишете.
-	OpenPGP keys work in the desktop app	Ключи OpenPGP работают в настольном приложении
 	No OpenPGP key	Нет ключа OpenPGP
 	Import your secret key file (.asc or .gpg), with its passphrase.	Импортируйте файл своего секретного ключа (.asc или .gpg) вместе с его парольной фразой.
 	Import key…	Импортировать ключ…
@@ -1704,6 +1706,11 @@ date	December	декабря
 	They come with their mail, or from a key file they gave you.	Они приходят вместе с их письмами или из файла ключа, который вам дали.
 	Import someone's key…	Импортировать чужой ключ…
 	Import OpenPGP key	Импортировать ключ OpenPGP
+	Unlock OpenPGP key	Разблокировать ключ OpenPGP
+	Your key's passphrase, to use it in this browser until the page is closed:	Парольная фраза ключа, чтобы пользоваться им в этом браузере, пока страница открыта:
+	The browser keeps the key, locked with its passphrase; the passphrase itself isn't kept.	Браузер хранит ключ, закрытый парольной фразой; сама парольная фраза не хранится.
+	Forget this key: its secret part goes from this browser too	Забыть этот ключ: его секретная часть тоже удаляется из этого браузера
+	Give its passphrase again to sign and decrypt in this page (it opens every key it's the passphrase of)	Введите парольную фразу снова, чтобы подписывать и расшифровывать на этой странице (она открывает все ключи с этой парольной фразой)
 	Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept.	Секретная часть хранится в системной связке ключей, а не в файлах MailCraft; парольная фраза не сохраняется.
 	this account has no OpenPGP key to decrypt it with (File › Info › Security)	у этой учётной записи нет ключа OpenPGP для расшифровки (Файл › Сведения › Безопасность)
 	it can't be decrypted with your OpenPGP key	его нельзя расшифровать вашим ключом OpenPGP

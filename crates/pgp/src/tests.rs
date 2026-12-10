@@ -6,11 +6,12 @@ use super::*;
 
 mod gnupg;
 mod hostile;
+mod v6;
 
 const NOW: i64 = 1_800_000_000;
 
 /// The system's generator, as MailCraft's code is given it.
-fn rng() -> rand_core::UnwrapErr<getrandom::SysRng> {
+pub(crate) fn rng() -> rand_core::UnwrapErr<getrandom::SysRng> {
     rand_core::UnwrapErr(getrandom::SysRng)
 }
 
@@ -20,7 +21,7 @@ fn rng06() -> crate::rng::Compat<rand_core::UnwrapErr<getrandom::SysRng>> {
 }
 
 /// A key made here: Ed25519 to sign, X25519 (or none) to encrypt, locked with `passphrase`.
-fn make(uid: &str, passphrase: Option<&str>, encrypts: bool) -> Vec<u8> {
+pub(crate) fn make(uid: &str, passphrase: Option<&str>, encrypts: bool) -> Vec<u8> {
     let rng = rng06();
     let mut sub = Vec::new();
     if encrypts {

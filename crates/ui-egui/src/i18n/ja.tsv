@@ -1171,12 +1171,15 @@ month	May	5月
 	Signed with your certificate: the recipients can tell it's from you and unchanged	あなたの証明書で署名します。受信者はあなたからのもので変更されていないとわかります
 	Only the recipients can read it: each needs to have sent you a signed message	受信者だけが読めます。各受信者から署名付きメッセージを受け取っている必要があります
 	the message was changed after it was signed, or the signature isn't the sender's	署名後にメッセージが変更されたか、署名が差出人のものではありません
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	メッセージが HTML で送信されたため確認できませんでした。HTML では署名されたテキストがそのまま保たれません
 	this account has no certificate to decrypt it with (File › Info › Security)	このアカウントには復号に使う証明書がありません (ファイル › 情報 › セキュリティ)
 	it can't be decrypted with your certificate	あなたの証明書では復号できません
 	its account is gone	そのアカウントはもうありません
 	Hide the subject of encrypted mail	暗号化メールの件名を隠す
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	途中では [...] と表示され、本当の件名は受信者向けに中に入っています (ヘッダー保護)。
 	Its subject and addresses were protected inside it too.	件名とアドレスも中で保護されていました。
+	Only the message's text is encrypted; its attachments aren't.	暗号化されているのはメッセージの本文だけで、添付ファイルは暗号化されていません。
+	Only the message's text is signed; its attachments aren't.	署名されているのはメッセージの本文だけで、添付ファイルは署名されていません。
 	Check whether certificates were withdrawn	証明書が取り消されたかどうかを確認する
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	署名付きメールを表示するとき、証明書の発行機関に取り消したかどうかを問い合わせます。発行機関には、だれのメールを読んでいるかが伝わります
 	Asking its authority whether the certificate was withdrawn…	証明書が取り消されたかどうかを発行機関に問い合わせています…
@@ -1672,7 +1675,6 @@ month	May	5月
 	Valid until {date}	{date} まで有効
 	No end date	有効期限なし
 	Sign and encrypt with OpenPGP, the way many people and mail programs do: with your own key, and the keys of the people you write to.	多くの人やメールソフトと同じように、OpenPGP で署名と暗号化をします: 自分の鍵と、メールを送る相手の鍵を使います。
-	OpenPGP keys work in the desktop app	OpenPGP 鍵はデスクトップ版で使えます
 	No OpenPGP key	OpenPGP 鍵がありません
 	Import your secret key file (.asc or .gpg), with its passphrase.	秘密鍵のファイル (.asc か .gpg) をパスフレーズと一緒に取り込みます。
 	Import key…	鍵を取り込む…
@@ -1687,6 +1689,11 @@ month	May	5月
 	They come with their mail, or from a key file they gave you.	相手のメールと一緒に届くか、受け取った鍵ファイルから取り込みます。
 	Import someone's key…	他の人の鍵を取り込む…
 	Import OpenPGP key	OpenPGP 鍵を取り込む
+	Unlock OpenPGP key	OpenPGP 鍵のロックを解除
+	Your key's passphrase, to use it in this browser until the page is closed:	ページを閉じるまでこのブラウザーで使うための、鍵のパスフレーズ:
+	The browser keeps the key, locked with its passphrase; the passphrase itself isn't kept.	ブラウザーはパスフレーズでロックされた鍵を保管します。パスフレーズ自体は保管されません。
+	Forget this key: its secret part goes from this browser too	この鍵を消去: 秘密部分もこのブラウザーから削除されます
+	Give its passphrase again to sign and decrypt in this page (it opens every key it's the passphrase of)	このページで署名と復号をするには、パスフレーズをもう一度入力します（このパスフレーズのすべての鍵が開きます）
 	Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept.	秘密部分は MailCraft のファイルではなくシステムのキーチェーンに保管され、パスフレーズは保管されません。
 	this account has no OpenPGP key to decrypt it with (File › Info › Security)	このアカウントには復号に使う OpenPGP 鍵がありません (ファイル › 情報 › セキュリティ)
 	it can't be decrypted with your OpenPGP key	あなたの OpenPGP 鍵では復号できません

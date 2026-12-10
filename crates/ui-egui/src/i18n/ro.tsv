@@ -1173,12 +1173,15 @@ month	May	mai
 	Signed with your certificate: the recipients can tell it's from you and unchanged	Semnat cu certificatul tău: destinatarii pot vedea că este de la tine și nemodificat
 	Only the recipients can read it: each needs to have sent you a signed message	Doar destinatarii îl pot citi: fiecare trebuie să îți fi trimis un mesaj semnat
 	the message was changed after it was signed, or the signature isn't the sender's	mesajul a fost modificat după semnare, sau semnătura nu este a expeditorului
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	nu a putut fi verificată, deoarece mesajul a fost trimis ca HTML, care nu păstrează exact textul semnat
 	this account has no certificate to decrypt it with (File › Info › Security)	acest cont nu are un certificat cu care să îl decripteze (Fișier › Informații › Securitate)
 	it can't be decrypted with your certificate	nu poate fi decriptat cu certificatul tău
 	its account is gone	contul lui nu mai există
 	Hide the subject of encrypted mail	Ascunde subiectul mailurilor criptate
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	Pe drum se citește [...]; cel real este în interior, pentru destinatari (protecția antetelor).
 	Its subject and addresses were protected inside it too.	Subiectul și adresele lui au fost protejate și ele în interior.
+	Only the message's text is encrypted; its attachments aren't.	Doar textul mesajului este criptat; atașamentele lui nu.
+	Only the message's text is signed; its attachments aren't.	Doar textul mesajului este semnat; atașamentele lui nu.
 	Check whether certificates were withdrawn	Verifică dacă certificatele au fost revocate
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	Când este afișat un mail semnat, autoritatea certificatului este întrebată dacă l-a revocat. Autoritatea află astfel al cui mail citești
 	Asking its authority whether the certificate was withdrawn…	Se întreabă autoritatea dacă certificatul a fost revocat…
@@ -1674,7 +1677,6 @@ month	May	mai
 	Valid until {date}	Valabil până la {date}
 	No end date	Fără dată de expirare
 	Sign and encrypt with OpenPGP, the way many people and mail programs do: with your own key, and the keys of the people you write to.	Semnează și criptează cu OpenPGP, așa cum fac mulți oameni și programe de mail: cu propria ta cheie și cu cheile persoanelor cărora le scrii.
-	OpenPGP keys work in the desktop app	Cheile OpenPGP funcționează în aplicația desktop
 	No OpenPGP key	Nicio cheie OpenPGP
 	Import your secret key file (.asc or .gpg), with its passphrase.	Importă fișierul cheii tale secrete (.asc sau .gpg), cu fraza ei de acces.
 	Import key…	Importă cheie…
@@ -1689,6 +1691,11 @@ month	May	mai
 	They come with their mail, or from a key file they gave you.	Vin odată cu mailurile lor sau dintr-un fișier de cheie pe care ți l-au dat.
 	Import someone's key…	Importă cheia cuiva…
 	Import OpenPGP key	Importă cheie OpenPGP
+	Unlock OpenPGP key	Deblochează cheia OpenPGP
+	Your key's passphrase, to use it in this browser until the page is closed:	Fraza de acces a cheii tale, pentru a o folosi în acest browser până la închiderea paginii:
+	The browser keeps the key, locked with its passphrase; the passphrase itself isn't kept.	Browserul păstrează cheia, blocată cu fraza ei de acces; fraza de acces în sine nu este păstrată.
+	Forget this key: its secret part goes from this browser too	Uită această cheie: partea ei secretă este eliminată și din acest browser
+	Give its passphrase again to sign and decrypt in this page (it opens every key it's the passphrase of)	Introdu din nou fraza de acces pentru a semna și decripta în această pagină (deschide toate cheile cărora le aparține fraza)
 	Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept.	Partea ei secretă este păstrată în keychain-ul sistemului, nu în fișierele MailCraft; fraza de acces nu este păstrată.
 	this account has no OpenPGP key to decrypt it with (File › Info › Security)	acest cont nu are o cheie OpenPGP cu care să îl decripteze (Fișier › Informații › Securitate)
 	it can't be decrypted with your OpenPGP key	nu poate fi decriptat cu cheia ta OpenPGP

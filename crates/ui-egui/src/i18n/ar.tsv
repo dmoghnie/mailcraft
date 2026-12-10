@@ -1179,12 +1179,15 @@ month	May	مايو
 	Signed with your certificate: the recipients can tell it's from you and unchanged	موقّعة بشهادتك: يعرف المستلمون أنها منك ولم تتغير
 	Only the recipients can read it: each needs to have sent you a signed message	لا يقرؤها سوى المستلمين: يجب أن يكون كل منهم قد أرسل إليك رسالة موقّعة
 	the message was changed after it was signed, or the signature isn't the sender's	تغيّرت الرسالة بعد توقيعها، أو أن التوقيع ليس للمرسل
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	تعذّر التحقق منه، لأن الرسالة أُرسلت بتنسيق HTML، وهو لا يحفظ النص الموقَّع كما هو تمامًا
 	this account has no certificate to decrypt it with (File › Info › Security)	ليس لهذا الحساب شهادة لفك تشفيرها (ملف › معلومات › الأمان)
 	it can't be decrypted with your certificate	تعذّر فك تشفيرها بشهادتك
 	its account is gone	حسابها لم يعد موجودًا
 	Hide the subject of encrypted mail	إخفاء موضوع البريد المشفّر
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	في الطريق يظهر [...]؛ والموضوع الحقيقي في الداخل لمستلميه (حماية الترويسة).
 	Its subject and addresses were protected inside it too.	كان موضوعها وعناوينها محميّة في داخلها أيضًا.
+	Only the message's text is encrypted; its attachments aren't.	نص الرسالة وحده مشفّر؛ مرفقاتها ليست مشفّرة.
+	Only the message's text is signed; its attachments aren't.	نص الرسالة وحده موقّع؛ مرفقاتها ليست موقّعة.
 	Check whether certificates were withdrawn	التحقق مما إذا كانت الشهادات قد سُحبت
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	عند عرض بريد موقّع، تُسأل جهة إصدار شهادته إن كانت قد سحبتها. وبذلك تعرف تلك الجهة بريدَ مَن تقرأ
 	Asking its authority whether the certificate was withdrawn…	جارٍ سؤال الجهة المصدرة إن كانت الشهادة قد سُحبت…
@@ -1680,7 +1683,6 @@ month	May	مايو
 	Valid until {date}	صالح حتى {date}
 	No end date	بلا تاريخ انتهاء
 	Sign and encrypt with OpenPGP, the way many people and mail programs do: with your own key, and the keys of the people you write to.	وقّع وشفّر باستخدام OpenPGP، كما يفعل كثير من الناس وبرامج البريد: بمفتاحك أنت ومفاتيح من تراسلهم.
-	OpenPGP keys work in the desktop app	مفاتيح OpenPGP تعمل في تطبيق سطح المكتب
 	No OpenPGP key	لا يوجد مفتاح OpenPGP
 	Import your secret key file (.asc or .gpg), with its passphrase.	استورد ملف مفتاحك السري (.asc أو .gpg) مع عبارة المرور الخاصة به.
 	Import key…	استيراد مفتاح…
@@ -1695,6 +1697,11 @@ month	May	مايو
 	They come with their mail, or from a key file they gave you.	تصل مع بريدهم، أو من ملف مفتاح أعطوك إياه.
 	Import someone's key…	استيراد مفتاح شخص ما…
 	Import OpenPGP key	استيراد مفتاح OpenPGP
+	Unlock OpenPGP key	فتح قفل مفتاح OpenPGP
+	Your key's passphrase, to use it in this browser until the page is closed:	عبارة مرور مفتاحك، لاستخدامه في هذا المتصفح حتى تُغلق الصفحة:
+	The browser keeps the key, locked with its passphrase; the passphrase itself isn't kept.	يحتفظ المتصفح بالمفتاح مقفلًا بعبارة مروره، ولا تُحفظ عبارة المرور نفسها.
+	Forget this key: its secret part goes from this browser too	نسيان هذا المفتاح: يُحذف جزؤه السري من هذا المتصفح أيضًا
+	Give its passphrase again to sign and decrypt in this page (it opens every key it's the passphrase of)	أدخل عبارة مروره مرة أخرى للتوقيع وفك التشفير في هذه الصفحة (تفتح كل مفتاح تكون هذه عبارة مروره)
 	Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept.	يُحفظ جزؤه السري في سلسلة مفاتيح النظام، وليس في ملفات MailCraft؛ ولا تُحفظ عبارة المرور.
 	this account has no OpenPGP key to decrypt it with (File › Info › Security)	ليس لهذا الحساب مفتاح OpenPGP لفك تشفيرها (ملف › معلومات › الأمان)
 	it can't be decrypted with your OpenPGP key	لا يمكن فك تشفيرها بمفتاح OpenPGP الخاص بك

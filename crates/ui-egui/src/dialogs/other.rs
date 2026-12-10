@@ -137,34 +137,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
             }
             !cancel
         }
-        Dialog::PgpKey { account, path, passphrase } => {
-            ui.set_width(crate::sizes::DIALOG_M);
-            title(ui, t, "Import OpenPGP key");
-            let file = mailcraft_engine::model::file_name(path);
-            label_over(ui, t, "Passphrase");
-            let r = widgets::password_field(ui, passphrase, "");
-            let help = tf!("Leave it empty if {file} has none.", file = file);
-            ui.add(egui::Label::new(RichText::new(help).color(t.faint).small()).wrap());
-            let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if ui.memory(|m| m.focused().is_none()) {
-                r.request_focus();
-            }
-            ui.add_space(4.0);
-            ui.add(
-                egui::Label::new(
-                    RichText::new(tl!("Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept."))
-                        .color(t.faint)
-                        .small(),
-                )
-                .wrap(),
-            );
-            let (ok, cancel) = buttons(ui, t, "Import", true);
-            if ok || enter {
-                acts.push(Action::Run("pgp.import", json!({"account": account, "path": path, "passphrase": passphrase})));
-                return false;
-            }
-            !cancel
-        }
+        Dialog::PgpKey { account, path, data, passphrase } => pgp_key(ui, t, acts, account, path, data.as_deref(), passphrase),
         Dialog::SmartCard { account, module, pin, system } => smart_card(ui, s, t, acts, account, module, pin, *system),
         Dialog::OpenSharedCalendar { email, error } => {
             ui.set_width(crate::sizes::DIALOG_M);
@@ -338,6 +311,48 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
         // Every other kind is shown by its own group (`body`).
         _ => true,
     }
+}
+
+/// An OpenPGP secret key's passphrase: for its file (from `path`, or `data` as the browser's
+/// picker gives it), or with neither, for the keys the browser keeps, unlocked for this page.
+fn pgp_key(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Action>, account: &str, path: &str, data: Option<&[u8]>, passphrase: &mut String) -> bool {
+    ui.set_width(crate::sizes::DIALOG_M);
+    let unlock = path.is_empty() && data.is_none();
+    title(ui, t, if unlock { "Unlock OpenPGP key" } else { "Import OpenPGP key" });
+    if unlock {
+        let ask = tl!("Your key's passphrase, to use it in this browser until the page is closed:");
+        ui.add(egui::Label::new(RichText::new(ask).color(t.dim)).wrap());
+        ui.add_space(8.0);
+    } else {
+        label_over(ui, t, "Passphrase");
+    }
+    let r = widgets::password_field(ui, passphrase, "");
+    if !unlock {
+        let help = tf!("Leave it empty if {file} has none.", file = mailcraft_engine::model::file_name(path));
+        ui.add(egui::Label::new(RichText::new(help).color(t.faint).small()).wrap());
+    }
+    let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+    if ui.memory(|m| m.focused().is_none()) {
+        r.request_focus();
+    }
+    ui.add_space(4.0);
+    let kept = if cfg!(target_arch = "wasm32") {
+        tl!("The browser keeps the key, locked with its passphrase; the passphrase itself isn't kept.")
+    } else {
+        tl!("Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept.")
+    };
+    ui.add(egui::Label::new(RichText::new(kept).color(t.faint).small()).wrap());
+    let (ok, cancel) = buttons(ui, t, if unlock { "Unlock" } else { "Import" }, true);
+    if ok || enter {
+        let params = match data {
+            Some(d) => json!({"account": account, "data": d, "passphrase": passphrase}),
+            None if unlock => json!({"account": account, "kept": true, "passphrase": passphrase}),
+            None => json!({"account": account, "path": path, "passphrase": passphrase}),
+        };
+        acts.push(Action::Run("pgp.import", params));
+        return false;
+    }
+    !cancel
 }
 
 /// A certificate on a smart card: the card's module and PIN, the certificates it has, one chosen.

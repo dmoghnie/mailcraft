@@ -171,6 +171,120 @@ fn pgp_mail_is_decrypted_and_its_signature_checked() {
     assert!(text(&s).contains("signed in the text itself") && !text(&s).contains("BEGIN PGP"));
 }
 
+/// Both versions of one text, `multipart/alternative`: `plain` in quoted-printable, `html` in
+/// base64 (as Gmail sends what Mailvelope or FlowCrypt wrote).
+fn alternative(plain: &str, html: &str) -> String {
+    let b64 = mailcraft_model::base64::encode(html.as_bytes());
+    let lines: String = b64.as_bytes().chunks(76).map(|c| format!("{}\r\n", String::from_utf8_lossy(c))).collect();
+    format!(
+        "--alt\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n{}\r\n\
+--alt\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n{lines}--alt--\r\n",
+        plain.replace('=', "=3D")
+    )
+}
+
+/// Gmail's way with a text: each line a `<div>`, an empty one `<div><br></div>`.
+fn gmail_html(text: &str) -> String {
+    let lines: String = text.lines().map(|l| if l.is_empty() { "<div><br></div>".to_string() } else { format!("<div>{l}</div>") }).collect();
+    format!("<div dir=\"ltr\">{lines}</div>")
+}
+
+/// Inline PGP as webmail and its add-ons send it: a text in base64, both versions of one text,
+/// HTML alone. Read as a plain text's is; a cleartext signature that doesn't hold in HTML says
+/// it couldn't be checked, since the text read back from HTML may not be the text signed.
+#[test]
+fn inline_pgp_in_html_and_base64_mail_is_read() {
+    let mut s = with_key("pgp-inline-html");
+    let asc = |name: &str| String::from_utf8(pgpdata(name)).unwrap();
+    let alt = "multipart/alternative; boundary=\"alt\"";
+    // Ana's key imported (her mail brings none: nothing in a header says it's protected).
+    s.run("pgp.importPublic", &json!({"path": pgppath("ana.asc")})).unwrap();
+    // Her cleartext-signed text in base64.
+    let b64 = mailcraft_model::base64::encode(asc("ana-clearsigned.txt").as_bytes());
+    open_raw(&mut s, 9541, &from_ana(false, "text/plain; charset=us-ascii\r\nContent-Transfer-Encoding: base64", &format!("{b64}\r\n")));
+    let sec = security(&s);
+    assert!(sec.pgp && sec.signed.as_ref().is_some_and(|x| x.seal == Seal::Trusted), "{sec:?}");
+    assert!(text(&s).contains("signed in the text itself") && !text(&s).contains("BEGIN PGP"), "{}", text(&s));
+    // Her encrypted text in both versions: asked to be decrypted as inline PGP, then shown.
+    let inline = asc("ana-inline.asc");
+    open_raw(&mut s, 9542, &from_ana(false, alt, &alternative(&inline, &gmail_html(&inline))));
+    assert_eq!(security(&s).lock, Some(Lock::Opening));
+    assert!(s.jobs.iter().any(|j| matches!(j, Job::Pgp { work: PgpWork::Decrypt { inline: true, .. }, .. })));
+    answer_decrypt(&mut s);
+    assert_eq!(security(&s).lock, Some(Lock::Open { authenticated: true }));
+    assert_eq!(security(&s).signed.unwrap().seal, Seal::Trusted);
+    assert!(text(&s).contains("signed in the text itself"), "{}", text(&s));
+    // One for someone else, in the HTML version only: asked, and it says so.
+    let to_bo = asc("to-bo.asc");
+    open_raw(&mut s, 9543, &from_ana(false, alt, &alternative("Read the HTML version.\n", &format!("<pre>{to_bo}</pre>"))));
+    assert_eq!(security(&s).lock, Some(Lock::Opening));
+    answer_decrypt(&mut s);
+    assert!(matches!(security(&s).lock, Some(Lock::Failed(_))));
+    // Her cleartext-signed text as HTML alone: it holds as it is; a word changed, it couldn't
+    // be checked, rather than "changed after it was signed".
+    let html = format!("<p>From Ana:</p><pre>{}</pre>", asc("ana-clearsigned.txt"));
+    open_raw(&mut s, 9544, &from_ana(false, "text/html; charset=utf-8", &html));
+    assert_eq!(security(&s).signed.unwrap().seal, Seal::Trusted);
+    assert!(text(&s).contains("signed in the text itself"), "{}", text(&s));
+    open_raw(&mut s, 9545, &from_ana(false, "text/html; charset=utf-8", &html.replace("Hi Riley", "Hi Robin")));
+    let seal = security(&s).signed.unwrap().seal;
+    assert!(matches!(&seal, Seal::Broken(why) if why.contains("sent as HTML") && !why.contains("changed")), "{seal:?}");
+    // The same change in a plain text was made after it was signed.
+    open_raw(&mut s, 9546, &from_ana(false, "text/plain", &asc("ana-clearsigned.txt").replace("Hi Riley", "Hi Robin")));
+    assert!(matches!(security(&s).signed.unwrap().seal, Seal::Broken(why) if why.contains("changed after it was signed")));
+}
+
+/// Ana's mail of `text` (a plain text) with a PDF attached beside it, as Mailvelope and FlowCrypt
+/// send a text and its files.
+fn beside_a_pdf(text: &str) -> Vec<u8> {
+    let pdf = mailcraft_model::base64::encode(b"%PDF-1.7 the plan");
+    let body = format!(
+        "--mix\r\nContent-Type: text/plain; charset=us-ascii\r\n\r\n{text}\r\n--mix\r\nContent-Type: application/pdf; name=\"plan.pdf\"\r\n\
+Content-Disposition: attachment; filename=\"plan.pdf\"\r\nContent-Transfer-Encoding: base64\r\n\r\n{pdf}\r\n--mix--\r\n"
+    );
+    from_ana(false, "multipart/mixed; boundary=\"mix\"", &body)
+}
+
+fn attachment_names(s: &Session) -> Vec<String> {
+    s.reading.as_ref().and_then(|r| r.parsed.as_ref()).map(|p| p.attachments.iter().map(|a| a.name.clone()).collect()).unwrap_or_default()
+}
+
+/// Inline PGP in a text with attachments beside it: before, such mail showed its armor, neither
+/// decrypted nor checked. Its text is read as a message of one text is, the attachments stay
+/// listed, and it's said that only the text was protected.
+#[test]
+fn an_encrypted_text_beside_attachments_is_decrypted_and_said_to_be_partial() {
+    let mut s = with_key("pgp-beside");
+    let asc = |name: &str| String::from_utf8(pgpdata(name)).unwrap();
+    s.run("pgp.importPublic", &json!({"path": pgppath("ana.asc")})).unwrap();
+    let key = open_raw(&mut s, 9551, &beside_a_pdf(&asc("ana-inline.asc")));
+    let sec = security(&s);
+    assert_eq!(sec.lock, Some(Lock::Opening), "{sec:?}");
+    assert!(sec.pgp && sec.partial);
+    assert!(s.jobs.iter().any(|j| matches!(j, Job::Pgp { work: PgpWork::Decrypt { inline: true, .. }, .. })));
+    answer_decrypt(&mut s);
+    let sec = security(&s);
+    assert_eq!(sec.lock, Some(Lock::Open { authenticated: true }));
+    assert_eq!(sec.signed.as_ref().map(|x| &x.seal), Some(&Seal::Trusted));
+    assert!(sec.partial, "only the text was encrypted");
+    assert!(text(&s).contains("signed in the text itself") && !text(&s).contains("BEGIN PGP"), "{}", text(&s));
+    assert_eq!(attachment_names(&s), ["plan.pdf"]);
+    // As it reads for a reply or a print: the same.
+    let readable = mailcraft_mime::parse(&s.readable_raw(&key).unwrap()).unwrap();
+    assert!(readable.text.contains("signed in the text itself"));
+    assert_eq!(readable.attachments.len(), 1);
+    // A cleartext-signed text beside the same attachment: it holds, for the text alone.
+    open_raw(&mut s, 9552, &beside_a_pdf(&asc("ana-clearsigned.txt")));
+    let sec = security(&s);
+    assert_eq!(sec.signed.as_ref().map(|x| &x.seal), Some(&Seal::Trusted), "{sec:?}");
+    assert!(sec.partial && sec.lock.is_none());
+    assert!(text(&s).contains("signed in the text itself") && !text(&s).contains("BEGIN PGP"));
+    assert_eq!(attachment_names(&s), ["plan.pdf"]);
+    // The text alone, as a message: all of it was signed.
+    open_raw(&mut s, 9553, &from_ana(false, "text/plain; charset=us-ascii", &asc("ana-clearsigned.txt")));
+    assert!(!security(&s).partial);
+}
+
 #[test]
 fn pgp_mail_for_someone_else_says_why() {
     let mut s = session("pgp-nokey");
@@ -527,4 +641,61 @@ fn an_unsigned_pgp_message_cant_name_another_sender_nor_bring_their_key() {
     assert_eq!(shown, "mallory@evil.example");
     assert_eq!(sec.claimed_from.as_deref(), Some("ana@posteo.example"));
     assert!(!s.pgp_settings("sample").known.contains_key("ana@posteo.example"), "no key kept for the one it named");
+}
+
+#[test]
+fn pgp_import_kept_unlocks_the_keys_the_browser_keeps() {
+    let mut s = session("pgp-kept");
+    s.run("pgp.import", &json!({"kept": true, "passphrase": "secret"})).unwrap();
+    let jobs = s.take_jobs();
+    let Some(Job::Pgp { work: PgpWork::Unlock { passphrase }, .. }) = jobs.into_iter().find(|j| matches!(j, Job::Pgp { .. })) else {
+        panic!("no unlocking asked")
+    };
+    assert_eq!(passphrase.0, "secret");
+}
+
+/// An empty file is no key, and isn't taken for the browser's own keys to unlock (an import
+/// with no file once meant that).
+#[test]
+fn an_empty_key_file_is_refused() {
+    let mut s = session("pgp-empty");
+    let e = s.run("pgp.import", &json!({"data": [], "passphrase": "secret"})).unwrap_err();
+    assert!(e.to_string().contains("empty"), "{e}");
+    assert!(!s.take_jobs().iter().any(|j| matches!(j, Job::Pgp { .. })), "nothing asked");
+}
+
+/// A wrong passphrase in Unlock… leaves the kept key kept, only locked, and the notice says that
+/// rather than that it couldn't be kept; a key not put in use says that too. An import that
+/// fails still couldn't be kept.
+#[test]
+fn a_failed_unlock_says_the_key_stays_locked() {
+    let mut s = with_key("pgp-unlock-failed");
+    let riley = riley_key();
+    let fail = |s: &mut Session, why: &str| {
+        s.apply(Event::PgpKeys { account: "sample".into(), keys: vec![riley.public.clone()], imported: None, error: Some(why.into()) });
+        s.notices.last().map(|n| n.text.clone()).unwrap_or_default()
+    };
+    s.run("pgp.import", &json!({"kept": true, "passphrase": "wrong"})).unwrap();
+    let said = fail(&mut s, "the passphrase is wrong for every OpenPGP key kept in this browser");
+    assert_eq!(said, "Your OpenPGP keys stay locked: the passphrase is wrong for every OpenPGP key kept in this browser");
+    s.run("pgp.use", &json!({"fingerprint": riley.info.fingerprint})).unwrap();
+    assert_eq!(fail(&mut s, "that key isn't kept in this browser"), "The OpenPGP key couldn't be put in use: that key isn't kept in this browser");
+    s.run("pgp.import", &json!({"path": pgppath("riley-secret.asc"), "passphrase": "x"})).unwrap();
+    assert_eq!(fail(&mut s, "the passphrase is wrong"), "The OpenPGP key couldn't be kept: the passphrase is wrong");
+    assert_eq!(s.pgp_key("sample").unwrap().fingerprint, riley.info.fingerprint, "still kept");
+}
+
+/// The browser tells the session on each visit which keys it keeps: a key only an earlier page
+/// had (no passphrase, never kept) is gone, so new messages aren't signed with it nor carry it;
+/// told nothing new, nothing is written.
+#[test]
+fn keys_the_browser_no_longer_has_are_forgotten_on_a_visit() {
+    let mut s = with_key("pgp-visit");
+    s.apply(Event::PgpKeys { account: "sample".into(), keys: Vec::new(), imported: None, error: None });
+    assert!(s.pgp_key("sample").is_none() && !s.can_protect("sample"));
+    let saved: crate::session::PgpSettings = s.store.as_ref().unwrap().load_account_doc("sample", crate::session::PGP_DOC).unwrap();
+    assert!(saved.keys.is_empty(), "forgotten after a reload too");
+    let mut none = session("pgp-visit-none");
+    none.apply(Event::PgpKeys { account: "sample".into(), keys: Vec::new(), imported: None, error: None });
+    assert!(none.store.as_ref().unwrap().load_account_doc_bytes("sample", crate::session::PGP_DOC).unwrap().is_none(), "nothing written");
 }

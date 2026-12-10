@@ -415,6 +415,7 @@ impl Services for WebServices {
                 rfd::AsyncFileDialog::new().add_filter("Pictures", &["png", "jpg", "jpeg", "gif", "webp", "bmp"])
             }
             Picked::Certificate(_) => rfd::AsyncFileDialog::new().add_filter("Certificate with its key", &["p12", "pfx"]),
+            Picked::PgpKey(_) => rfd::AsyncFileDialog::new().add_filter("OpenPGP secret key", &["asc", "gpg", "key"]),
             Picked::Attach => rfd::AsyncFileDialog::new(),
         };
         wasm_bindgen_futures::spawn_local(async move {

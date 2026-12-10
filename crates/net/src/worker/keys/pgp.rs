@@ -169,6 +169,9 @@ pub(crate) fn decrypt(
     Ok((entity, signature))
 }
 
+/// Why [`PgpWork::Unlock`] does nothing here.
+const NOTHING_LOCKED: &str = "the desktop app keeps your OpenPGP keys in the system's keychain, so none is locked";
+
 /// What the account has now, or why it couldn't be done.
 fn keys_now(creds: &dyn Credentials, account: &AccountConfig, imported: Option<String>, done: std::result::Result<(), String>) -> Event {
     let keys = publics(creds, account);
@@ -189,6 +192,8 @@ fn work_on(creds: &dyn Credentials, account: &AccountConfig, work: PgpWork) -> O
             }
             Err(e) => keys_now(creds, account, None, Err(e.to_string())),
         },
+        // The browser's: here the keychain holds the keys, and nothing is kept locked.
+        PgpWork::Unlock { .. } => keys_now(creds, account, None, Err(NOTHING_LOCKED.into())),
         PgpWork::Use { fingerprint } => keys_now(creds, account, None, use_key(creds, account, &fingerprint)),
         PgpWork::Forget { fingerprint } => {
             forget(creds, account, &fingerprint);
@@ -270,7 +275,7 @@ enum Unstarted {
 impl Unstarted {
     fn of(account: &str, work: &PgpWork) -> Unstarted {
         match work {
-            PgpWork::Import { .. } | PgpWork::Use { .. } | PgpWork::Forget { .. } => Unstarted::Keys(account.to_string()),
+            PgpWork::Import { .. } | PgpWork::Unlock { .. } | PgpWork::Use { .. } | PgpWork::Forget { .. } => Unstarted::Keys(account.to_string()),
             PgpWork::Decrypt { key, .. } => Unstarted::Decrypted(key.clone()),
             PgpWork::Protect { id, .. } => Unstarted::Protected(account.to_string(), *id),
             PgpWork::SealDraft { .. } => Unstarted::Nothing,

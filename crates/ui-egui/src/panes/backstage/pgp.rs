@@ -1,6 +1,6 @@
 //! File › Info › Security: the account's OpenPGP keys (from a secret key file; the secret part
-//! stays in the system's keychain), whether its key goes along with its mail (Autocrypt), and the
-//! keys MailCraft has for the people it writes to.
+//! stays in the system's keychain, or in the browser locked with its passphrase), whether its key
+//! goes along with its mail (Autocrypt), and the keys MailCraft has for the people it writes to.
 
 use super::*;
 
@@ -18,12 +18,9 @@ pub(super) fn pgp(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState, acts: 
     let id = a.config.id.clone();
     let about =
         tl!("Sign and encrypt with OpenPGP, the way many people and mail programs do: with your own key, and the keys of the people you write to.");
+    // The browser keeps the secret part, locked with its passphrase, not a keychain.
+    let browser = cfg!(target_arch = "wasm32");
     card(ui, t, tl!("OpenPGP"), Some(about), |ui| {
-        // The browser keeps no secret keys yet (docs/gaps.md).
-        if cfg!(target_arch = "wasm32") {
-            setting_row(ui, t, true, name(t, tl!("OpenPGP keys work in the desktop app")), None, |_| {});
-            return;
-        }
         let key = s.pgp_key(&id);
         match &key {
             None => setting_row(
@@ -45,11 +42,12 @@ pub(super) fn pgp(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState, acts: 
                     .size(crate::sizes::CAPTION)
                     .color(if bad { t.danger } else { t.faint });
                 setting_row(ui, t, true, name(t, who), Some(about), |ui| {
-                    if ui
-                        .button(RichText::new(tl!("Remove")).color(t.danger))
-                        .on_hover_text(tl!("Forget this key: its secret part goes from the keychain too"))
-                        .clicked()
-                    {
+                    let gone = if browser {
+                        tl!("Forget this key: its secret part goes from this browser too")
+                    } else {
+                        tl!("Forget this key: its secret part goes from the keychain too")
+                    };
+                    if ui.button(RichText::new(tl!("Remove")).color(t.danger)).on_hover_text(gone).clicked() {
                         acts.push(Action::Run("pgp.forget", json!({"account": id, "fingerprint": k.fingerprint})));
                     }
                     if ui
@@ -58,6 +56,18 @@ pub(super) fn pgp(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState, acts: 
                         .clicked()
                     {
                         acts.push(Action::ImportPgpKey(id.clone()));
+                    }
+                    // After a reload the keys the browser keeps are locked until their passphrase
+                    // is given again.
+                    if browser
+                        && ui
+                            .button(tl!("Unlock…"))
+                            .on_hover_text(tl!(
+                                "Give its passphrase again to sign and decrypt in this page (it opens every key it's the passphrase of)"
+                            ))
+                            .clicked()
+                    {
+                        acts.push(Action::UnlockPgpKey(id.clone()));
                     }
                 });
             }
@@ -112,7 +122,9 @@ pub(super) fn pgp(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState, acts: 
         }
         let label = tf!("Keys of the people you write to: {n}", n = settings.known.len());
         setting_row(ui, t, false, name(t, &label), Some(note(t, tl!("They come with their mail, or from a key file they gave you."))), |ui| {
-            if ui.button(tl!("Import someone's key…")).clicked() {
+            // A key file of someone else's is imported in the desktop app (docs/gaps.md); theirs
+            // still come with their mail here.
+            if !browser && ui.button(tl!("Import someone's key…")).clicked() {
                 acts.push(Action::ImportPublicKey(id.clone()));
             }
         });

@@ -71,6 +71,50 @@ pub(crate) fn too_deep(html: &str) -> bool {
     deep
 }
 
+/// The widest the prefixes the text converter writes before each line of a box one in another
+/// may make a line in `dom`: `> ` for each `<blockquote>`, `* ` and the numbers of lists, `## `
+/// of headings, the indent of a definition. Each line inside carries them all, written again at
+/// each level, so the converter's time and text grow with them; HTML whose boxes left open put
+/// a thousand `> ` before each of its lines took over half a minute and gigabytes. Read from
+/// the tree as parsed (closing tags in the wrong places leave boxes open that the tags don't
+/// show), in one pass with its own stack; once past `max`, it looks no further.
+pub(crate) fn prefix_width(dom: &html2text::RcDom, max: usize) -> usize {
+    let mut widest = 0;
+    let mut stack = vec![(dom.document.clone(), 0usize)];
+    while let Some((node, width)) = stack.pop() {
+        widest = widest.max(width);
+        if widest > max {
+            return widest;
+        }
+        // Borrowed elsewhere (it isn't): counted as too deep rather than unread.
+        let Ok(children) = node.children.try_borrow() else { return max.saturating_add(1) };
+        for child in children.iter() {
+            stack.push((child.clone(), width.saturating_add(prefix_of(child))));
+        }
+    }
+    widest
+}
+
+/// The prefix the text converter writes before a line in `node` ([`prefix_width`]), at least as
+/// wide: an `<ol>`'s is its widest number (from its `start`, one for each `<li>` in it) and `. `.
+fn prefix_of(node: &html2text::Handle) -> usize {
+    /// `-9223372036854775808. `: the widest an `<ol>`'s numbers are.
+    const NUMBER_MAX: usize = 22;
+    let html2text::Element { name, attrs, .. } = &node.data else { return 0 };
+    match &*name.local {
+        "blockquote" | "ul" | "dd" => 2,
+        h @ ("h1" | "h2" | "h3" | "h4" | "h5" | "h6") => h.get(1..).and_then(|n| n.parse::<usize>().ok()).map_or(7, |n| n + 1),
+        "ol" => {
+            let (Ok(attrs), Ok(children)) = (attrs.try_borrow(), node.children.try_borrow()) else { return NUMBER_MAX };
+            let items = children.iter().filter(|c| matches!(&c.data, html2text::Element { name, .. } if &*name.local == "li")).count();
+            let start = attrs.iter().find(|a| &*a.name.local == "start").map_or(1, |a| a.value.parse::<i64>().unwrap_or(1));
+            let last = i64::try_from(items.saturating_sub(1)).ok().and_then(|n| start.checked_add(n));
+            last.map_or(NUMBER_MAX, |last| format!("{start}. ").len().max(format!("{last}. ").len()))
+        }
+        _ => 0,
+    }
+}
+
 /// `html` with nothing nested: each block's tags a line break, links, pictures and what marks
 /// words (bold, italic…) as they were, everything else left out but its text.
 pub(crate) fn flattened(html: &str) -> String {

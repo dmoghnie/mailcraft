@@ -30,3 +30,5 @@ pgp = { version = "0.21", default-features = false, features = ["wasm"] }
 
 [dev-dependencies]
 getrandom = { version = "0.4", features = ["sys_rng"] }
+proptest = "1"
+serde_json = { workspace = true }

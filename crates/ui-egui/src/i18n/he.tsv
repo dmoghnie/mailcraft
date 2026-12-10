@@ -1170,12 +1170,15 @@ month	May	מאי
 	Signed with your certificate: the recipients can tell it's from you and unchanged	חתומה בתעודה שלכם: הנמענים יידעו שהיא מכם ושלא שונתה
 	Only the recipients can read it: each needs to have sent you a signed message	רק הנמענים יכולים לקרוא אותה: כל אחד צריך לשלוח לכם הודעה חתומה
 	the message was changed after it was signed, or the signature isn't the sender's	ההודעה שונתה אחרי שנחתמה, או שהחתימה אינה של השולח
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	לא ניתן היה לבדוק אותה, כי ההודעה נשלחה כ-HTML, שאינו שומר בדיוק על הטקסט החתום
 	this account has no certificate to decrypt it with (File › Info › Security)	לחשבון הזה אין תעודה לפענוח (קובץ › מידע › אבטחה)
 	it can't be decrypted with your certificate	לא ניתן לפענח אותה בתעודה שלכם
 	its account is gone	החשבון שלה כבר לא קיים
 	Hide the subject of encrypted mail	להסתיר את הנושא של דואר מוצפן
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	בדרך כתוב [...]; הנושא האמיתי נמצא בפנים, לנמענים (הגנת כותרות).
 	Its subject and addresses were protected inside it too.	גם הנושא והכתובות שלה היו מוגנים בתוכה.
+	Only the message's text is encrypted; its attachments aren't.	רק הטקסט של ההודעה מוצפן; הקבצים המצורפים שלה לא.
+	Only the message's text is signed; its attachments aren't.	רק הטקסט של ההודעה חתום; הקבצים המצורפים שלה לא.
 	Check whether certificates were withdrawn	לבדוק אם תעודות נשללו
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	כשמוצג דואר חתום, נשאלת הרשות שהנפיקה את התעודה אם שללה אותה. כך הרשות יודעת של מי הדואר שאתה קורא
 	Asking its authority whether the certificate was withdrawn…	שואלים את הרשות אם התעודה נשללה…
@@ -1671,7 +1674,6 @@ month	May	מאי
 	Valid until {date}	בתוקף עד {date}
 	No end date	ללא תאריך תפוגה
 	Sign and encrypt with OpenPGP, the way many people and mail programs do: with your own key, and the keys of the people you write to.	חתמו והצפינו ב־OpenPGP, כמו שעושים אנשים ותוכנות דואר רבים: במפתח שלכם ובמפתחות של מי שאתם כותבים אליהם.
-	OpenPGP keys work in the desktop app	מפתחות OpenPGP עובדים באפליקציה לשולחן העבודה
 	No OpenPGP key	אין מפתח OpenPGP
 	Import your secret key file (.asc or .gpg), with its passphrase.	ייבאו את קובץ המפתח הסודי שלכם (asc. או gpg.), עם משפט הסיסמה שלו.
 	Import key…	ייבוא מפתח…
@@ -1686,6 +1688,11 @@ month	May	מאי
 	They come with their mail, or from a key file they gave you.	הם מגיעים עם הדואר שלהם, או מקובץ מפתח שהם נתנו לכם.
 	Import someone's key…	ייבוא מפתח של מישהו…
 	Import OpenPGP key	ייבוא מפתח OpenPGP
+	Unlock OpenPGP key	ביטול נעילת מפתח OpenPGP
+	Your key's passphrase, to use it in this browser until the page is closed:	ביטוי הסיסמה של המפתח שלך, כדי להשתמש בו בדפדפן הזה עד שהדף ייסגר:
+	The browser keeps the key, locked with its passphrase; the passphrase itself isn't kept.	הדפדפן שומר את המפתח, נעול בביטוי הסיסמה שלו; ביטוי הסיסמה עצמו לא נשמר.
+	Forget this key: its secret part goes from this browser too	לשכוח את המפתח הזה: החלק הסודי שלו יוסר גם מהדפדפן הזה
+	Give its passphrase again to sign and decrypt in this page (it opens every key it's the passphrase of)	הזן שוב את ביטוי הסיסמה כדי לחתום ולפענח בדף הזה (הוא פותח כל מפתח שזה ביטוי הסיסמה שלו)
 	Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept.	החלק הסודי שלו נשמר במחזיק המפתחות של המערכת, לא בקבצים של MailCraft; משפט הסיסמה לא נשמר.
 	this account has no OpenPGP key to decrypt it with (File › Info › Security)	לחשבון הזה אין מפתח OpenPGP לפענוח (קובץ › מידע › אבטחה)
 	it can't be decrypted with your OpenPGP key	אי אפשר לפענח אותה במפתח OpenPGP שלך

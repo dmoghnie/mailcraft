@@ -1174,12 +1174,15 @@ month	May	5월
 	Signed with your certificate: the recipients can tell it's from you and unchanged	내 인증서로 서명합니다. 받는 사람이 나에게서 왔고 바뀌지 않았음을 알 수 있습니다
 	Only the recipients can read it: each needs to have sent you a signed message	받는 사람만 읽을 수 있습니다. 각자 서명된 메시지를 보내 왔어야 합니다
 	the message was changed after it was signed, or the signature isn't the sender's	서명 후에 메시지가 바뀌었거나, 서명이 보낸 사람의 것이 아닙니다
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	메시지가 HTML로 보내져 확인할 수 없었습니다. HTML은 서명된 텍스트를 그대로 유지하지 않습니다
 	this account has no certificate to decrypt it with (File › Info › Security)	이 계정에는 해독할 인증서가 없습니다 (파일 › 정보 › 보안)
 	it can't be decrypted with your certificate	내 인증서로는 해독할 수 없습니다
 	its account is gone	해당 계정이 더 이상 없습니다
 	Hide the subject of encrypted mail	암호화된 메일의 제목 숨기기
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	전송 중에는 [...]로 보이고, 실제 제목은 받는 사람을 위해 안에 들어 있습니다 (헤더 보호).
 	Its subject and addresses were protected inside it too.	제목과 주소도 안에서 보호되었습니다.
+	Only the message's text is encrypted; its attachments aren't.	메시지 본문만 암호화되어 있고 첨부 파일은 암호화되어 있지 않습니다.
+	Only the message's text is signed; its attachments aren't.	메시지 본문만 서명되어 있고 첨부 파일은 서명되어 있지 않습니다.
 	Check whether certificates were withdrawn	인증서가 철회되었는지 확인
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	서명된 메일을 표시할 때 인증서 발급 기관에 철회 여부를 묻습니다. 그러면 발급 기관은 누구의 메일을 읽고 있는지 알게 됩니다
 	Asking its authority whether the certificate was withdrawn…	인증서가 철회되었는지 발급 기관에 묻는 중…
@@ -1675,7 +1678,6 @@ month	May	5월
 	Valid until {date}	{date}까지 유효
 	No end date	만료일 없음
 	Sign and encrypt with OpenPGP, the way many people and mail programs do: with your own key, and the keys of the people you write to.	많은 사람과 메일 프로그램처럼 OpenPGP로 서명하고 암호화합니다: 내 키와 메일을 주고받는 사람들의 키로.
-	OpenPGP keys work in the desktop app	OpenPGP 키는 데스크톱 앱에서 사용할 수 있습니다
 	No OpenPGP key	OpenPGP 키 없음
 	Import your secret key file (.asc or .gpg), with its passphrase.	비밀 키 파일(.asc 또는 .gpg)을 암호 문구와 함께 가져옵니다.
 	Import key…	키 가져오기…
@@ -1690,6 +1692,11 @@ month	May	5월
 	They come with their mail, or from a key file they gave you.	그 사람들의 메일과 함께 오거나, 받은 키 파일에서 가져옵니다.
 	Import someone's key…	다른 사람의 키 가져오기…
 	Import OpenPGP key	OpenPGP 키 가져오기
+	Unlock OpenPGP key	OpenPGP 키 잠금 해제
+	Your key's passphrase, to use it in this browser until the page is closed:	페이지를 닫을 때까지 이 브라우저에서 사용할 키의 암호 문구:
+	The browser keeps the key, locked with its passphrase; the passphrase itself isn't kept.	브라우저는 암호 문구로 잠긴 키를 보관하며, 암호 문구 자체는 보관하지 않습니다.
+	Forget this key: its secret part goes from this browser too	이 키 삭제: 비밀 부분도 이 브라우저에서 지워집니다
+	Give its passphrase again to sign and decrypt in this page (it opens every key it's the passphrase of)	이 페이지에서 서명하고 복호화하려면 암호 문구를 다시 입력하세요 (이 암호 문구를 쓰는 모든 키가 열립니다)
 	Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept.	비밀 부분은 MailCraft의 파일이 아니라 시스템 키체인에 보관되며, 암호 문구는 보관되지 않습니다.
 	this account has no OpenPGP key to decrypt it with (File › Info › Security)	이 계정에는 해독할 OpenPGP 키가 없습니다 (파일 › 정보 › 보안)
 	it can't be decrypted with your OpenPGP key	내 OpenPGP 키로 해독할 수 없습니다

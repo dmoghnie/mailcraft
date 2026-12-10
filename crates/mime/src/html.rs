@@ -589,6 +589,57 @@ pub(crate) fn html_to_text_within(html: &str, max: usize, hidden: bool) -> Strin
     }
 }
 
+/// The widest line [`html_to_block_text`] writes: an armor line is 64 characters, and a line of
+/// a cleartext-signed text wrapped at a narrower width would no longer be the text signed.
+const BLOCK_WIDTH: usize = 2000;
+
+/// The most [`html_to_block_text`] lets quotes, lists and headings one in another write before a
+/// line (`> > * `…; [`deep::prefix_width`]): each line carries them, written again at each
+/// level, and at [`BLOCK_WIDTH`] a thousand quotes fit, which took over half a minute and
+/// gigabytes for a megabyte and a half of HTML. Thirty-two quotes one in another fit.
+const BLOCK_PREFIX_MAX: usize = 64;
+
+/// An HTML body's text as written, to find an inline PGP block in (`-----BEGIN PGP MESSAGE-----`
+/// in a `<pre>`, or in `<div>`s and `<br>`s as webmail writes one): no decoration, nothing moved
+/// (footers stay where they are, which would split a block), what's hidden kept, and a
+/// `<blockquote>` with its `> ` (a quoted block isn't one), a table's cells one after another,
+/// each on lines of its own, and spaces taken off the ends of lines (where neither armor nor a
+/// signed text has any that count). Nothing is fetched or run; up to [`HTML_MAX`] characters.
+/// Never panics; empty when conversion fails, and when boxes one in another put more than
+/// [`BLOCK_PREFIX_MAX`] before a line (a block that deep in quotes and lists is no message's own).
+pub(crate) fn html_to_block_text(html: &str) -> String {
+    let text = block_text_converted(html);
+    let mut out = String::with_capacity(text.len());
+    for line in text.split_inclusive('\n') {
+        let end = line.strip_suffix('\n');
+        out.push_str(end.unwrap_or(line).trim_end_matches([' ', '\t']));
+        if end.is_some() {
+            out.push('\n');
+        }
+    }
+    out
+}
+
+/// [`html_to_block_text`] as the text converter writes it, before the ends of its lines are
+/// trimmed. Tables are read cell after cell (`raw_mode`): laid out side by side, each line is
+/// padded out to [`BLOCK_WIDTH`], and a table of a megabyte and a half of short lines came to
+/// over half a gigabyte of text.
+pub(crate) fn block_text_converted(html: &str) -> String {
+    let html = flat_if_too_deep(crate::capped(html, HTML_MAX));
+    let result = std::panic::catch_unwind(|| {
+        let config = html2text::config::plain_no_decorate().raw_mode(true);
+        let dom = config.parse_html(html.as_bytes())?;
+        if deep::prefix_width(&dom, BLOCK_PREFIX_MAX) > BLOCK_PREFIX_MAX {
+            return Ok(String::new());
+        }
+        config.render_to_string(config.dom_to_render_tree(&dom)?, BLOCK_WIDTH)
+    });
+    match result {
+        Ok(Ok(text)) => text,
+        _ => String::new(),
+    }
+}
+
 /// `html`, or its words and links flat when it nests deeper than any mail does
 /// ([`deep::too_deep`]): the text converter's time grows with each table nested.
 fn flat_if_too_deep(html: &str) -> std::borrow::Cow<'_, str> {
