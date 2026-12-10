@@ -5,6 +5,7 @@
 //! place; sent without, its people go, each at their address, never the stand-in. The groups
 //! inside it are expanded too ([`vcard::everyone`]: once each, capped in depth and count).
 
+use mailcraft_model::addr::groups::may_hold_group;
 use mailcraft_model::pim::StoredCard;
 use mailcraft_model::vcard::{self, Card, Cut, Everyone};
 
@@ -12,11 +13,6 @@ use super::*;
 
 /// The most contact groups suggested at once, before the people.
 const SUGGESTED_MAX: usize = 3;
-
-/// Whether `text` may hold a contact group's entry (cheap: most boxes hold none).
-fn may_hold_group(text: &str) -> bool {
-    text.as_bytes().windows(6).any(|w| w.eq_ignore_ascii_case(b"group:"))
-}
 
 /// A box's entries, what's still being typed after them as one too (a message is sent with it).
 fn all_entries(text: &str) -> Vec<String> {

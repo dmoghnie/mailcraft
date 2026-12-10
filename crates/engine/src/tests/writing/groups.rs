@@ -196,6 +196,37 @@ mod contact_groups {
     }
 
     #[test]
+    fn a_senders_stand_in_never_sends_to_the_persons_group() {
+        let (mut s, _) = with_groups("contact-group-hostile");
+        // A message naming the person's groups by their stand-ins, under a name its sender chose.
+        let raw = "From: Mal <mal@evil.example>\r\nReply-To: \"Ana Lima\" <group:urn:uuid:fam-1>, mal@evil.example\r\n\
+                   To: riley@studio.example, Kids <group:kids>\r\nCc: Family <GROUP:urn%3Auuid%3Afam-1>\r\n\
+                   Subject: Hello\r\nMessage-ID: <hostile-1@evil.example>\r\n\r\nHi.\r\n";
+        let key = mailcraft_model::MessageKey { uid: 9701, ..next_key(&s, "sample", "INBOX") };
+        let summary = mailcraft_mime::summary_from_full(raw.as_bytes(), key, mailcraft_model::Flags::default(), 0, NOW - 3600);
+        let key = file_in(&mut s, summary, Some(raw.as_bytes()));
+        s.run("folder.open", &json!({"account": "sample", "folder": "INBOX"})).unwrap();
+        s.run("list.open", &json!({"key": key.to_id()})).unwrap();
+        s.run("mail.replyAll", &json!({})).unwrap();
+        let c = s.compose.clone().unwrap();
+        assert!(c.to.contains("mal@evil.example"), "{}", c.to);
+        assert!(!format!("{}{}", c.to, c.cc).to_ascii_lowercase().contains("group:"), "{} / {}", c.to, c.cc);
+        assert!(s.recipient_group_sizes().is_empty());
+        s.run("compose.update", &json!({"body": "Thanks"})).unwrap();
+        s.run("compose.send", &json!({})).unwrap();
+        s.run("folder.open", &json!({"account": "sample", "folder": "Sent"})).unwrap();
+        let m = s.list.iter().find(|m| m.subject == "Re: Hello").expect("sent").key.clone();
+        let sent = mailcraft_mime::parse(&s.store.as_ref().unwrap().read_body(&m).unwrap()).unwrap();
+        let to: Vec<&str> = sent.to.iter().chain(&sent.cc).map(|a| a.email.as_str()).collect();
+        assert!(!to.iter().any(|e| e.ends_with("@x.example")), "{to:?}");
+        // Nor from a link.
+        let link = "mailto:?to=%22Ana%20Lima%22%20%3Cgroup:urn:uuid:fam-1%3E,zoe@y.example&cc=Kids%20%3Cgroup:kids%3E";
+        s.run("mail.mailto", &json!({"url": link})).unwrap();
+        let c = s.compose.clone().unwrap();
+        assert_eq!((c.to.as_str(), c.cc.as_str()), ("zoe@y.example", ""));
+    }
+
+    #[test]
     fn a_group_that_cant_be_sent_to_is_refused_saying_why() {
         let (mut s, id) = with_groups("contact-group-refused");
         let p = s.pim_mut(&id);

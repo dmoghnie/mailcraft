@@ -277,9 +277,11 @@ impl Session {
         let c = self.new_compose(None)?;
         let account = c.account.clone();
         let cap = |x: &str| x.chars().take(1 << 20).collect::<String>();
-        c.to = cap(&m.to);
-        c.cc = cap(&m.cc);
-        c.bcc = cap(&m.bcc);
+        // A contact group's stand-in in the link is the page's, never the person's (gap 25).
+        let people = |x: &str| addr::groups::without_groups(&cap(x));
+        c.to = people(&m.to);
+        c.cc = people(&m.cc);
+        c.bcc = people(&m.bcc);
         c.show_bcc |= !c.bcc.is_empty();
         c.subject = cap(&m.subject);
         if !m.body.is_empty() {

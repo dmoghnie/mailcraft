@@ -7,7 +7,7 @@
 
 use std::fmt::Write as _;
 
-use super::{EmailAddress, parse_loose, split_outside_quotes};
+use super::{EmailAddress, join_entries, parse_loose, split_entries, split_outside_quotes};
 
 /// What a group's stand-in starts with.
 const PREFIX: &str = "group:";
@@ -74,6 +74,26 @@ pub fn parse_group(entry: &str) -> Option<EmailAddress> {
     Some(a)
 }
 
+/// Whether `text` may hold a contact group's entry (cheap: most boxes hold none).
+pub fn may_hold_group(text: &str) -> bool {
+    text.as_bytes().windows(PREFIX.len()).any(|w| w.eq_ignore_ascii_case(PREFIX.as_bytes()))
+}
+
+/// A box's text from elsewhere (a message's addresses, a link's) with every contact group's entry
+/// taken out: only the person puts a group in. A stand-in names a group in the person's own
+/// address book, and one a sender wrote would send to that group's people in its place.
+/// Entries are read as a box's are ([`split_entries`], what's still being typed as one too).
+pub fn without_groups(text: &str) -> String {
+    if !may_hold_group(text) {
+        return text.to_string();
+    }
+    let (ranges, at) = split_entries(text);
+    let kept: Vec<&str> = ranges.into_iter().filter_map(|r| text.get(r)).filter(|e| parse_group(e).is_none()).collect();
+    let rest = text.get(at..).unwrap_or_default();
+    let rest = if parse_group(rest).is_some() { "" } else { rest };
+    join_entries(&kept, rest)
+}
+
 /// [`super::parse_list`], a contact group's entry read too (its stand-in as its address): what
 /// a box holds that's neither, as the error.
 pub fn parse_with_groups(input: &str) -> Result<Vec<EmailAddress>, String> {
@@ -129,5 +149,39 @@ mod tests {
         let both = parse_with_groups(&field).unwrap();
         assert_eq!(both.len(), 2);
         assert_eq!(parse_with_groups("zoe@x.example; nobody").unwrap_err(), "nobody");
+    }
+
+    /// The entries of a box as the engine reads them to expand its groups.
+    fn groups_in(text: &str) -> usize {
+        let (ranges, at) = split_entries(text);
+        let rest = text.get(at..).unwrap_or_default().trim();
+        ranges.into_iter().filter_map(|r| text.get(r)).chain(Some(rest).filter(|r| !r.is_empty())).filter(|e| parse_group(e).is_some()).count()
+    }
+
+    #[test]
+    fn a_senders_stand_ins_are_taken_out_and_the_rest_kept() {
+        let text = "Zoe <zoe@x.example>; \"Ana Lima\" <group:pst-a2-14%40mailcraft.invalid>; ben@x.example, Kids <GROUP:kids>";
+        assert_eq!(without_groups(text), "Zoe <zoe@x.example>; ben@x.example; ");
+        assert_eq!(without_groups("a@x.example, b@x.example"), "a@x.example, b@x.example", "none: as it was");
+        assert_eq!(without_groups("X <group:a>Y <group:b>"), "", "run together");
+        let list = [EmailAddress::new("Ana, Lima", "group:pst-a1-3%40mailcraft.invalid"), EmailAddress::new("Zoe", "zoe@x.example")];
+        assert_eq!(super::super::format_field(&list), "Zoe <zoe@x.example>; ");
+    }
+
+    proptest::proptest! {
+        #[test]
+        fn no_stand_in_is_left_whatever_the_text(parts in proptest::collection::vec(
+            proptest::prop_oneof![
+                proptest::strategy::Just("group:a".to_string()),
+                proptest::strategy::Just("GROUP:b%41".to_string()),
+                proptest::strategy::Just("a@x.example".to_string()),
+                "[ <>\";,a@]{0,4}",
+            ],
+            0..10,
+        )) {
+            let text = parts.concat();
+            let out = without_groups(&text);
+            proptest::prop_assert_eq!(groups_in(&out), 0, "{:?} -> {:?}", text, out);
+        }
     }
 }

@@ -209,9 +209,11 @@ pub fn format_list(list: &[EmailAddress]) -> String {
 }
 
 /// Recipients to put in a field being written: the list with a separator after it, so an
-/// address typed next starts an entry of its own (empty for no one).
+/// address typed next starts an entry of its own (empty for no one). A contact group's stand-in
+/// is left out (gap 25): the list is read from a message, whose sender wrote it, and a stand-in
+/// there would send the message to the person's own contact group.
 pub fn format_field(list: &[EmailAddress]) -> String {
-    if list.is_empty() { String::new() } else { format!("{}; ", format_list(list)) }
+    if list.is_empty() { String::new() } else { groups::without_groups(&format!("{}; ", format_list(list))) }
 }
 
 /// Short form for the reading pane (`Zoe Park; ops@example.org`).
