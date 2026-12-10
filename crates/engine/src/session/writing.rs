@@ -25,6 +25,7 @@ pub use drafts::Drafted;
 pub(crate) use drafts::DraftedMemo;
 pub(crate) use forgotten::own_text;
 pub use groups::RecipientGroups;
+pub(crate) use groups::{DRAFT_GROUPS, DraftGroups, sound_draft_groups};
 pub use quote::Quote;
 pub use reactions::Reactions;
 pub use sending::SendBlock;
@@ -830,8 +831,9 @@ impl Session {
         if let Some(draft) = self.listed_copy(c) {
             self.apply_op(&draft.account.clone(), Op::Expunge { keys: vec![draft] });
         }
-        // Its draft's follow-up went with it.
+        // Its draft's follow-up went with it, and its boxes as written (gap 25).
         self.forget_draft_follow_up(&c.draft_id);
+        self.forget_draft_groups(&c.draft_id);
         if self.compose.as_ref().is_some_and(|x| x.id == c.id) {
             self.compose = None;
         }

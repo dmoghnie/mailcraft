@@ -332,8 +332,10 @@ impl Session {
             Some(id) => self.compose_bytes_as(c, &d, id)?,
             None => self.compose_bytes_with_id(c, &d)?,
         };
-        // Its follow-up kept with the draft, in MailCraft's own data (issue #297).
+        // Its follow-up kept with the draft, in MailCraft's own data (issue #297); its boxes as
+        // written too, when a contact group is in one (gap 25).
         self.keep_draft_follow_up(c, &mid);
+        self.keep_draft_groups(c, &d, &mid);
         Ok((raw, folder, mid))
     }
 

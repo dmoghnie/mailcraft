@@ -227,6 +227,38 @@ mod contact_groups {
     }
 
     #[test]
+    fn a_draft_opened_again_has_its_groups_and_send_still_says_why_it_cant_go() {
+        let (mut s, id) = with_groups("contact-group-draft");
+        let many: Vec<String> = (0..=mailcraft_model::vcard::PEOPLE_MAX).map(|i| format!("mailto:p{i}@x.example")).collect();
+        s.pim_mut(&id).cards.push(group("big", "Everyone", &many.iter().map(String::as_str).collect::<Vec<_>>()));
+        s.run("mail.new", &json!({"account": "sample"})).unwrap();
+        let (to, cc) = ("Everyone <group:big>; ", "Old <group:deleted>; zoe@y.example; ");
+        s.run("compose.update", &json!({"to": to, "cc": cc, "subject": "Plans"})).unwrap();
+        s.run("compose.saveDraft", &json!({})).unwrap();
+        let key = s.compose.as_ref().and_then(|c| c.draft.clone()).expect("kept on this computer");
+        // The draft itself holds the people found, as another app reads it.
+        let raw = s.store.as_ref().unwrap().read_body(&key).unwrap();
+        assert_eq!(mailcraft_mime::parse(&raw).unwrap().to.len(), mailcraft_model::vcard::PEOPLE_MAX);
+        let kept: Vec<Value> = s.store.as_ref().unwrap().load_doc("draft-groups.json").unwrap();
+        assert_eq!(kept.len(), 1);
+        // Closed and opened again: the groups as written, and Send says why again.
+        s.compose = None;
+        s.run("draft.edit", &json!({"key": key.to_id()})).unwrap();
+        let c = s.compose.clone().unwrap();
+        assert_eq!((c.to.as_str(), c.cc.as_str()), (to, cc));
+        let e = s.run("compose.send", &json!({})).unwrap_err().to_string();
+        assert!(e.contains("more than 500 people"), "{e}");
+        s.run("compose.update", &json!({"to": "Family <group:urn:uuid:fam-1>; "})).unwrap();
+        let e = s.run("compose.send", &json!({})).unwrap_err().to_string();
+        assert!(e.contains("Old isn't a contact group"), "{e}");
+        // Sent, its boxes are let go.
+        s.run("compose.update", &json!({"cc": "zoe@y.example; "})).unwrap();
+        s.run("compose.send", &json!({})).unwrap();
+        let kept: Vec<Value> = s.store.as_ref().unwrap().load_doc("draft-groups.json").unwrap();
+        assert!(kept.is_empty());
+    }
+
+    #[test]
     fn a_group_that_cant_be_sent_to_is_refused_saying_why() {
         let (mut s, id) = with_groups("contact-group-refused");
         let p = s.pim_mut(&id);

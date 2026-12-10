@@ -166,7 +166,9 @@ impl Session {
     /// `text` (a box's) with each contact group in it replaced by its people, those already in
     /// it left out: as it's sent (`strict`: a group no longer in the address book, with no one
     /// with an address in it, or with too many, is refused, saying which), or as a draft is
-    /// kept (those are left out; one with too many keeps those found).
+    /// kept (those are left out; one with too many keeps those found), its boxes kept as written
+    /// beside it, so that opened again it has its groups and Send says that again
+    /// ([`Session::keep_draft_groups`]).
     pub(crate) fn with_groups_expanded(&self, text: &str, strict: bool) -> Result<String, CmdError> {
         if !may_hold_group(text) {
             return Ok(text.to_string());

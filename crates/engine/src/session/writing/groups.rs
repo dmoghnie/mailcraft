@@ -12,6 +12,9 @@ use mailcraft_model::pim::GroupMember;
 use super::*;
 
 mod contacts;
+mod drafts;
+
+pub(crate) use drafts::{DRAFT_GROUPS, DraftGroups, sound_draft_groups};
 
 /// Addresses asked about in one request at most.
 const ASK_MAX: usize = 20;
@@ -42,6 +45,8 @@ pub struct RecipientGroups {
     /// What the boxes held when last looked through (their hash), not looked through again until
     /// they change or an answer comes.
     looked: Option<u64>,
+    /// The boxes of the drafts kept with contact groups in them, by Message-ID (gap 25).
+    pub(crate) drafts: Vec<DraftGroups>,
 }
 
 /// The addresses of a box's entries (those typed whole), in lower case.
