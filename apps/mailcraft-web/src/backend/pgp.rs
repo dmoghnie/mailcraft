@@ -4,8 +4,8 @@
 //! key in use is first and older ones stay to decrypt mail sent to them. Keys are opened with
 //! their passphrase for this page only; after a reload they're locked until it's given again
 //! (File › Info › Security › Unlock…), which opens every one it's the passphrase of. A key with
-//! no passphrase is used for this page and never kept. Signing, encrypting and decrypting are the
-//! desktop's own code.
+//! no passphrase is used for this page and never kept: on the next visit the session is told it's
+//! gone ([`visit`]). Signing, encrypting and decrypting are the desktop's own code.
 
 use mailcraft_engine::model::{Event, Job, PgpSignature, PgpWork, Private};
 use mailcraft_engine::{mime, pgp};
@@ -56,8 +56,7 @@ fn unlock(sh: &Rcs, id: &str, keys: Vec<pgp::Unlocked>) {
 
 /// The keys only this page has (no passphrase, so not kept), the newest first.
 fn page_only(sh: &Rcs, id: &str, own: &pgp::own::Own) -> Vec<pgp::Unlocked> {
-    let kept = own.fingerprints();
-    opened(sh, id).into_iter().rev().filter(|k| !kept.contains(&k.info.fingerprint)).collect()
+    crate::pgp_told::page_only(own, &opened(sh, id)).into_iter().cloned().collect()
 }
 
 /// The key that signs: `signer` (its fingerprint; the one for the address the message is from),
@@ -88,8 +87,7 @@ fn signing_key(sh: &Rcs, id: &str, signer: Option<&str>) -> Result<pgp::Unlocked
 /// What the account has now, or why it couldn't be done: the kept keys, the one in use first,
 /// then those this page alone has.
 fn keys_now(sh: &Rcs, id: &str, own: &pgp::own::Own, imported: Option<String>, error: Option<String>) -> Event {
-    let mut keys = own.publics();
-    keys.extend(page_only(sh, id, own).into_iter().map(|k| k.public));
+    let keys = crate::pgp_told::told(own, &opened(sh, id));
     Event::PgpKeys { account: id.to_string(), keys, imported: if error.is_none() { imported } else { None }, error }
 }
 
@@ -186,6 +184,14 @@ fn import(sh: &Rcs, id: &str, file: &[u8], passphrase: &str) -> Event {
             keys_now(sh, id, &own, Some(fp), None)
         }
         Err(e) => keys_now(sh, id, &own, None, Some(e.to_string())),
+    }
+}
+
+/// On a visit: the session is told the keys kept here, so one with no passphrase that an earlier
+/// page used (and never kept) isn't taken for the account's any more.
+pub(super) fn visit(sh: &Rcs, id: &str) {
+    if let Some(keys) = crate::pgp_told::on_visit(&load(sh, id), &opened(sh, id)) {
+        emit(sh, Event::PgpKeys { account: id.to_string(), keys, imported: None, error: None });
     }
 }
 

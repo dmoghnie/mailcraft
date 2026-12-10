@@ -684,3 +684,18 @@ fn a_failed_unlock_says_the_key_stays_locked() {
     assert_eq!(fail(&mut s, "the passphrase is wrong"), "The OpenPGP key couldn't be kept: the passphrase is wrong");
     assert_eq!(s.pgp_key("sample").unwrap().fingerprint, riley.info.fingerprint, "still kept");
 }
+
+/// The browser tells the session on each visit which keys it keeps: a key only an earlier page
+/// had (no passphrase, never kept) is gone, so new messages aren't signed with it nor carry it;
+/// told nothing new, nothing is written.
+#[test]
+fn keys_the_browser_no_longer_has_are_forgotten_on_a_visit() {
+    let mut s = with_key("pgp-visit");
+    s.apply(Event::PgpKeys { account: "sample".into(), keys: Vec::new(), imported: None, error: None });
+    assert!(s.pgp_key("sample").is_none() && !s.can_protect("sample"));
+    let saved: crate::session::PgpSettings = s.store.as_ref().unwrap().load_account_doc("sample", crate::session::PGP_DOC).unwrap();
+    assert!(saved.keys.is_empty(), "forgotten after a reload too");
+    let mut none = session("pgp-visit-none");
+    none.apply(Event::PgpKeys { account: "sample".into(), keys: Vec::new(), imported: None, error: None });
+    assert!(none.store.as_ref().unwrap().load_account_doc_bytes("sample", crate::session::PGP_DOC).unwrap().is_none(), "nothing written");
+}

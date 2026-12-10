@@ -449,8 +449,11 @@ impl Session {
                 let asked = self.pgp.keys_asked.remove(&account).unwrap_or(KeysAsked::Import);
                 if error.is_none() || !keys.is_empty() {
                     let had = self.can_protect(&account);
-                    self.pgp.settings.entry(account.clone()).or_default().keys = keys;
-                    self.save_pgp(&account);
+                    // The browser says on each visit what it keeps: written only when it changed.
+                    if self.pgp_settings(&account).keys != keys {
+                        self.pgp.settings.entry(account.clone()).or_default().keys = keys;
+                        self.save_pgp(&account);
+                    }
                     // A first key is imported to be used: new messages are signed from now on.
                     if !had && imported.is_some() {
                         self.smime.entry(account.clone()).or_default().sign = true;

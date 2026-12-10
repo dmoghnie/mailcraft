@@ -710,6 +710,8 @@ impl Backend for WebBackend {
                 };
                 // Kept unlocked between visits: its certificates opened again.
                 smime::restore(sh, &id);
+                // An OpenPGP key with no passphrase was this page's alone.
+                pgp::visit(sh, &id);
                 enqueue(sh, &id, Task::Connect);
                 wasm_bindgen_futures::spawn_local(poll(sh.clone(), id.clone(), generation));
                 wasm_bindgen_futures::spawn_local(push(sh.clone(), id, generation));
