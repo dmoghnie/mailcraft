@@ -33,6 +33,11 @@ pub struct AwayPlan {
     /// The meetings declined for it, each once.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub declined: Vec<String>,
+    /// When declining was chosen (Unix seconds), while the account's calendar on its server
+    /// hasn't been read since: what it has then was waiting before, not new, though this
+    /// computer didn't have it yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settling: Option<i64>,
 }
 
 impl AwayPlan {

@@ -64,6 +64,8 @@ fn new_invitations_in_the_period_are_declined_as_they_arrive() {
     deliver(&mut s, 2, ZOE, "REQUEST", &[in_period("off@studio.example", "Not chosen")], NOW);
     assert_eq!(answer(&s, "off@studio.example"), ["NEEDS-ACTION"], "off unless chosen");
     s.plan_away("sample", &away(true), AwayChoice { block: None, decline: Some(true) }).unwrap();
+    // The sample's calendar is a server's: read once since, what it has is known.
+    s.decline_while_away("sample", true);
     let sent = |s: &mut Session| {
         let path = s.account("sample").and_then(|a| a.folder(FolderRole::Sent)).map(|f| f.path.clone()).unwrap_or_default();
         s.folder_state("sample", &path).messages.len()
@@ -173,6 +175,8 @@ fn an_invitation_exchange_put_in_the_calendar_is_declined_there() {
     };
     s.apply_dav(&id, &read(Vec::new()));
     s.plan_away(&id, &away(true), AwayChoice { block: None, decline: Some(true) }).unwrap();
+    // The calendar read once since, to know what was waiting before.
+    s.apply_dav(&id, &read(Vec::new()));
     s.take_jobs();
     let meeting = CalEvent { start: NOW + 2 * 86_400, end: NOW + 2 * 86_400 + 3600, ..invitation("crit@studio.example", "Crit", 0) };
     s.apply_dav(&id, &read(vec![meeting]));
@@ -197,11 +201,12 @@ fn only_the_away_accounts_copy_is_declined() {
         let work = add(&mut s, "riley@studio.example");
         let others: Vec<String> = (0..3).map(|n| add(&mut s, &format!("riley{n}@home.example"))).collect();
         s.plan_away(&work, &away(true), AwayChoice { block: None, decline: Some(true) }).unwrap();
+        s.decline_while_away(&work, true);
         for id in std::iter::once(&work).chain(&others) {
             let event = invitation("both@studio.example", "Both", 0);
             s.pim_mut(id).events.push(StoredEvent { calendar: LOCAL.into(), href: String::new(), etag: String::new(), event, dirty: false });
         }
-        s.decline_while_away(&work);
+        s.decline_while_away(&work, false);
         let answer_in = |s: &Session, id: &str| -> Vec<String> {
             s.pim[id].events.iter().flat_map(|e| e.event.attendees.iter()).map(|a| a.partstat.clone()).collect()
         };
@@ -210,4 +215,71 @@ fn only_the_away_accounts_copy_is_declined() {
             assert_eq!(answer_in(&s, id), ["NEEDS-ACTION"], "round {round}: {id} wasn't set to decline");
         }
     }
+}
+
+/// What the server's calendar has, not read here yet as declining is chosen, was waiting before:
+/// an invitation it had then, and one held for the account's calendars to be found, are left to
+/// the person at the first read after; only one that comes later is declined. MailCraft reads the
+/// calendar at once to know.
+#[test]
+fn invitations_the_server_had_before_are_left_to_the_person() {
+    use mailcraft_model::pim::HeldInvite;
+    let cal = "https://dav.studio.example/cal/riley/";
+    let mut s = Session::open(Some(temp("away-settling")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let id = s.run("account.add", &json!({"email": "riley@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+    s.take_jobs();
+    let read = |events: Vec<CalEvent>| DavSync {
+        calendars: Some(vec![CalendarInfo { id: cal.into(), name: "Calendar".into(), ..Default::default() }]),
+        synced_calendars: vec![cal.into()],
+        events: events
+            .into_iter()
+            .map(|e| StoredEvent { calendar: cal.into(), href: format!("{cal}{}.ics", e.uid), etag: "1".into(), event: e, dirty: false })
+            .collect(),
+        checked: NOW,
+        ..Default::default()
+    };
+    // Held while the account's calendars are being found.
+    let held = invitation("held@studio.example", "Held", 0);
+    let ics = mailcraft_model::ical::write(std::slice::from_ref(&held), Some("REQUEST"), NOW);
+    let key = mailcraft_model::MessageKey { account: id.clone(), folder: "INBOX".into(), validity: 1, uid: 7 };
+    s.pim_mut(&id).held.push(HeldInvite { key, since: NOW, ics, from: ZOE.1.into() });
+    s.plan_away(&id, &away(true), AwayChoice { block: None, decline: Some(true) }).unwrap();
+    assert!(s.take_jobs().iter().any(|j| matches!(j, Job::SyncDav { .. })), "the calendar read at once");
+    let mine = |s: &Session, uid: &str| -> Vec<String> {
+        s.pim[&id].events.iter().filter(|e| e.event.uid == uid).flat_map(|e| e.event.attendees.iter()).map(|a| a.partstat.clone()).collect()
+    };
+    let before = invitation("before@studio.example", "On the server before", 0);
+    s.apply_dav(&id, &read(vec![before.clone()]));
+    assert_eq!(mine(&s, "before@studio.example"), ["NEEDS-ACTION"], "the server had it before");
+    assert_eq!(mine(&s, "held@studio.example"), ["NEEDS-ACTION"], "held before");
+    let new = invitation("new@studio.example", "New", 0);
+    s.apply_dav(&id, &read(vec![before, new]));
+    assert_eq!(mine(&s, "new@studio.example"), ["DECLINED"], "came after: declined");
+    assert_eq!(mine(&s, "before@studio.example"), ["NEEDS-ACTION"]);
+}
+
+/// A calendar that can't be read (the server down): a while after declining was chosen, what
+/// this computer has stands for what was waiting, and later invitations are declined.
+#[test]
+fn an_unread_calendar_settles_after_a_while() {
+    use mailcraft_model::pim::LOCAL;
+    let mut s = Session::open(Some(temp("away-unread")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let id = s.run("account.add", &json!({"email": "riley@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+    s.plan_away(&id, &away(true), AwayChoice { block: None, decline: Some(true) }).unwrap();
+    let put = |s: &mut Session, uid: &str| {
+        let event = invitation(uid, "Meeting", 0);
+        s.pim_mut(&id).events.push(StoredEvent { calendar: LOCAL.into(), href: String::new(), etag: String::new(), event, dirty: false });
+    };
+    let mine = |s: &Session, uid: &str| -> Vec<String> {
+        s.pim[&id].events.iter().filter(|e| e.event.uid == uid).flat_map(|e| e.event.attendees.iter()).map(|a| a.partstat.clone()).collect()
+    };
+    put(&mut s, "early@studio.example");
+    s.decline_while_away(&id, false);
+    assert_eq!(mine(&s, "early@studio.example"), ["NEEDS-ACTION"], "not settled yet: nothing declined");
+    s.clock.now += 20 * 60;
+    s.decline_while_away(&id, false);
+    put(&mut s, "late@studio.example");
+    s.decline_while_away(&id, false);
+    assert_eq!(mine(&s, "early@studio.example"), ["NEEDS-ACTION"], "settled as waiting");
+    assert_eq!(mine(&s, "late@studio.example"), ["DECLINED"]);
 }

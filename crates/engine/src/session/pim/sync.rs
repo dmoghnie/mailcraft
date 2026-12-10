@@ -318,7 +318,7 @@ impl Session {
         // Groups opened as someone's calendar: their people's instead (issue #320).
         self.open_found_groups(account, &sync.groups);
         // New invitations in a period away, declined when that was chosen (gap 30).
-        self.decline_while_away(account);
+        self.decline_while_away(account, true);
     }
 }
 

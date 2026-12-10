@@ -13,6 +13,9 @@ use crate::session::pim::invite::is_mine;
 
 /// The event's title when the replies have no subject.
 const AWAY_TITLE: &str = "Away";
+/// How long, once declining is chosen, the account's calendar on its server is waited for to be
+/// read (what it has then was waiting before) before what this computer has stands for it.
+const SETTLE_SECS: i64 = 15 * 60;
 
 /// What the person chose for the period (`None`: as before).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -100,15 +103,31 @@ impl Session {
             }
         };
         // Those waiting for an answer as declining is chosen aren't new: left to the person.
-        let waiting = match (decline, was.decline) {
-            (false, _) => Vec::new(),
-            (true, true) => was.waiting,
-            (true, false) => self.unanswered_meetings(account),
+        // Those the server's calendar has that this computer hasn't read yet (or invitations
+        // held until it's found) are known once it's read: until then nothing is declined.
+        let (waiting, settling) = match (decline, was.decline) {
+            (false, _) => (Vec::new(), None),
+            (true, true) => (was.waiting, was.settling),
+            (true, false) => (self.unanswered_meetings(account), self.calendar_on_server(account).then_some(self.clock.now)),
         };
+        if settling.is_some() {
+            let job = Job::SyncDav { account: account.to_string() };
+            if !self.jobs.contains(&job) {
+                self.jobs.push(job);
+            }
+        }
         let declined = if decline { was.declined } else { Vec::new() };
-        self.pim_mut(account).away = Some(AwayPlan { starts, ends, block, event, decline, waiting, declined });
+        self.pim_mut(account).away = Some(AwayPlan { starts, ends, block, event, decline, waiting, declined, settling });
         self.save_pim(account);
         Ok(())
+    }
+
+    /// Whether the account's calendar is read from a server (Exchange, CalDAV), or is still to be
+    /// found there: then it can have invitations this computer hasn't read yet.
+    fn calendar_on_server(&self, account: &str) -> bool {
+        self.calendars_pending(account)
+            || self.exchange_places_invites(account)
+            || self.pim.get(account).is_some_and(|p| p.calendars.iter().any(|c| mailcraft_model::pim::is_server_calendar(&c.id)))
     }
 
     /// The event over the period: all day when it's whole days here, else from moment to moment.
@@ -169,10 +188,27 @@ impl Session {
     }
 
     /// New invitations to meetings in the account's away period, declined as they come in (the
-    /// calendar just took one, or was read from the server), when the person chose that and the
-    /// period isn't over. Each is declined once; one that can't be is said.
-    pub(crate) fn decline_while_away(&mut self, account: &str) {
+    /// calendar just took one, or was read from the server: `read`), when the person chose that
+    /// and the period isn't over. Each is declined once; one that can't be is said. The first
+    /// read of the server's calendar after declining was chosen (or, past [`SETTLE_SECS`], what
+    /// this computer has) only settles what was waiting before.
+    pub(crate) fn decline_while_away(&mut self, account: &str, read: bool) {
         let Some(plan) = self.pim.get(account).and_then(|p| p.away.clone()).filter(|p| p.decline && self.clock.now < p.ends) else { return };
+        if let Some(since) = plan.settling {
+            if read || self.clock.now.saturating_sub(since) >= SETTLE_SECS {
+                let found: Vec<String> = self.unanswered_meetings(account).into_iter().filter(|u| !plan.declined.contains(u)).collect();
+                if let Some(p) = self.pim_mut(account).away.as_mut() {
+                    for uid in found {
+                        if !p.waiting.contains(&uid) && p.waiting.len() < AWAY_UIDS_MAX {
+                            p.waiting.push(uid);
+                        }
+                    }
+                    p.settling = None;
+                }
+                self.save_pim(account);
+            }
+            return;
+        }
         let due: Vec<String> =
             self.away_candidates(account, Some(&plan)).into_iter().filter(|u| !plan.waiting.contains(u) && !plan.declined.contains(u)).collect();
         if due.is_empty() {
