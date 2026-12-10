@@ -112,6 +112,9 @@ impl Session {
             );
         }
         let label = self.agent_command(id)?;
+        if id == "rules.serverSave" && self.server_save_adds_forward(params) {
+            return Err(crate::session::server_rules::FORWARD_PERSON_ONLY.into());
+        }
         if let Some(a) = self.agent_hidden_in(params, 0) {
             return Err(format!("the account `{a}` is kept from AI agents"));
         }

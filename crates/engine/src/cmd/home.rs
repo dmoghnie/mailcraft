@@ -328,9 +328,15 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("rules.serverSave", "Save a rule on the server", "Home › Rules", |s, v| {
             let rule = v.get("rule").cloned().ok_or_else(|| CmdError::Params("`rule` is required".into()))?;
             let rule = serde_json::from_value(rule).map_err(|e| CmdError::Params(format!("rule: {e}")))?;
-            s.save_server_rule(p::req_str(v, "account")?, p::str(v, "id"), rule, p::bool(v, "dropOutlookList").unwrap_or(false))
+            let extras = match v.get("extras").filter(|x| !x.is_null()) {
+                Some(x) => Some(serde_json::from_value(x.clone()).map_err(|e| CmdError::Params(format!("extras: {e}")))?),
+                None => None,
+            };
+            s.save_server_rule(p::req_str(v, "account")?, p::str(v, "id"), rule, extras, p::bool(v, "dropOutlookList").unwrap_or(false))
         })
-        .params(r#"{"account": string, "rule": Rule (see rules.add), "id"?: string (the server's rule to change; else a new one), "dropOutlookList"?: bool}"#),
+        .params(
+            r#"{"account": string, "rule": Rule (see rules.add), "id"?: string (the server's rule to change; else a new one), "extras"?: {"except"?: [Condition], "forwardTo"?: [string], "forwardAttachedTo"?: [string], "redirectTo"?: [string]} (an Exchange rule's exceptions and where it sends mail on; left out, as the rule has them), "dropOutlookList"?: bool}"#,
+        ),
         CommandSpec::new("rules.serverSwitch", "Turn a rule on the server on or off", "Home › Rules", |s, v| {
             let on = p::bool(v, "on").ok_or_else(|| CmdError::Params("`on` is required".into()))?;
             s.switch_server_rule(p::req_str(v, "account")?, p::req_str(v, "id")?, on, p::bool(v, "dropOutlookList").unwrap_or(false))
