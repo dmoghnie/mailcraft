@@ -30,7 +30,7 @@ impl Session {
     /// New mail that may hold an invitation (issue #20), or a guest's answer to the user's
     /// meeting (issue #236): looked at now when its body is here, else when it comes.
     pub(crate) fn invitations_arrived(&mut self, arrived: &[Summary]) {
-        if !self.prefs.tentative_invites && !self.prefs.record_answers {
+        if !self.prefs.tentative_invites && !self.prefs.record_answers && !self.declining_while_away() {
             return;
         }
         for m in arrived {
@@ -73,7 +73,11 @@ impl Session {
             return self.take_answer(key, &cal, &sender);
         }
         if !self.prefs.tentative_invites {
-            return false;
+            // Not put in the calendar: one to a meeting while away is declined all the same, when
+            // that was chosen (gap 30). One of a meeting the calendar has, or that can't be
+            // answered (out of date, not from its organizer), is left as it is.
+            let fresh = cal.events.first().is_some_and(|e| self.stored_parts(&e.uid).is_none()) && self.answer_problem(&cal, &sender).is_none();
+            return fresh && self.decline_arrived_while_away(key, &cal);
         }
         let account = key.account.clone();
         let invitation = || matches!(ical::parse_in(&ics, self.clock.local_zone()).method.as_deref(), Some("REQUEST" | "CANCEL"));

@@ -5,7 +5,7 @@
 //! event shown as away over the period, and new invitations to meetings in it declined as they
 //! come in.
 
-use mailcraft_model::ical::{CalEvent, ShowAs, set_show_as};
+use mailcraft_model::ical::{self, CalEvent, ShowAs, set_show_as};
 use mailcraft_model::pim::{AWAY_UIDS_MAX, AwayPlan};
 
 use super::*;
@@ -171,20 +171,51 @@ impl Session {
         let theirs = p.theirs();
         let mut out: Vec<String> = Vec::new();
         for e in p.events.iter().filter(|e| !theirs.contains(&e.calendar)).map(|e| &e.event) {
-            let organizer = e.organizer.as_ref().is_some_and(|o| !is_mine(&o.email, &mine));
-            let unanswered = e
-                .attendees
-                .iter()
-                .filter(|a| is_mine(&a.email, &mine))
-                .any(|a| a.partstat.is_empty() || a.partstat.eq_ignore_ascii_case("NEEDS-ACTION"));
-            let single = e.rrule.is_none() && e.recurrence_id.is_none();
-            let live = !e.status.eq_ignore_ascii_case("CANCELLED");
-            let inside = plan.is_none_or(|p| p.overlaps(e.start, e.end));
-            if organizer && unanswered && single && live && inside && !out.contains(&e.uid) && out.len() < AWAY_UIDS_MAX {
+            if away_candidate(e, &mine, plan) && !out.contains(&e.uid) && out.len() < AWAY_UIDS_MAX {
                 out.push(e.uid.clone());
             }
         }
         out
+    }
+
+    /// Whether any account declines new invitations now (gap 30).
+    pub(crate) fn declining_while_away(&self) -> bool {
+        self.pim.values().filter_map(|p| p.away.as_ref()).any(|p| p.decline && self.clock.now < p.ends)
+    }
+
+    /// An invitation that arrived in mail `key`, while invitations aren't put in the calendar
+    /// (File › Options › Calendar): declined from its message all the same when it's new and for
+    /// a single meeting in the account's away period, declining chosen, as
+    /// [`Session::decline_while_away`] does for those in the calendar. Exchange's are left to
+    /// that, on the copy its server puts in the calendar. The caller has checked it's one to
+    /// answer, of a meeting the calendar hasn't. Whether it was declined.
+    pub(crate) fn decline_arrived_while_away(&mut self, key: &MessageKey, cal: &ical::ICalendar) -> bool {
+        let account = key.account.as_str();
+        let Some(plan) = self.pim.get(account).and_then(|p| p.away.clone()).filter(|p| p.decline && self.clock.now < p.ends) else { return false };
+        if plan.settling.is_some()
+            || !cal.method.as_deref().is_some_and(|m| m.eq_ignore_ascii_case("REQUEST"))
+            || self.exchange_places_invites(account)
+        {
+            return false;
+        }
+        let mine = self.my_addresses();
+        let [e] = cal.events.as_slice() else { return false };
+        let new = !plan.waiting.contains(&e.uid) && !plan.declined.contains(&e.uid);
+        if !new || !away_candidate(e, &mine, Some(&plan)) {
+            return false;
+        }
+        let uid = e.uid.clone();
+        if let Err(err) = self.answer_invitation(key.clone(), "DECLINED") {
+            self.notice(format!("A meeting while you're away wasn't declined: {err}"), true);
+            return false;
+        }
+        if let Some(p) = self.pim_mut(account).away.as_mut() {
+            p.declined.push(uid);
+            let over = p.declined.len().saturating_sub(AWAY_UIDS_MAX);
+            p.declined.drain(..over);
+        }
+        self.save_pim(account);
+        true
     }
 
     /// New invitations to meetings in the account's away period, declined as they come in (the
@@ -226,6 +257,18 @@ impl Session {
         }
         self.save_pim(account);
     }
+}
+
+/// Whether `e` is a meeting someone else organized that waits for the user's answer (one of
+/// `mine` is a guest who hasn't answered), single (a series' occurrences are left to the person)
+/// and not cancelled, in `plan`'s period when one is given.
+fn away_candidate(e: &CalEvent, mine: &[String], plan: Option<&AwayPlan>) -> bool {
+    let organizer = e.organizer.as_ref().is_some_and(|o| !is_mine(&o.email, mine));
+    let unanswered =
+        e.attendees.iter().filter(|a| is_mine(&a.email, mine)).any(|a| a.partstat.is_empty() || a.partstat.eq_ignore_ascii_case("NEEDS-ACTION"));
+    let single = e.rrule.is_none() && e.recurrence_id.is_none();
+    let live = !e.status.eq_ignore_ascii_case("CANCELLED");
+    organizer && unanswered && single && live && plan.is_none_or(|p| p.overlaps(e.start, e.end))
 }
 
 /// The away event's title: the replies' subject, else "Away".

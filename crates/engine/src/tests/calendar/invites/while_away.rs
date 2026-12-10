@@ -283,3 +283,29 @@ fn an_unread_calendar_settles_after_a_while() {
     assert_eq!(mine(&s, "early@studio.example"), ["NEEDS-ACTION"], "settled as waiting");
     assert_eq!(mine(&s, "late@studio.example"), ["DECLINED"]);
 }
+
+/// With invitations not put in the calendar (File › Options › Calendar), one to a meeting in the
+/// period is declined from its message all the same, its organizer told; one outside it isn't.
+#[test]
+fn invitations_are_declined_while_they_are_not_put_in_the_calendar() {
+    let mut s = sample_session("away-not-tentative");
+    s.run("calendar.tentativeInvites", &json!({"on": false})).unwrap();
+    s.run("calendar.recordAnswers", &json!({"on": false})).unwrap();
+    s.run("options.answeredInvites", &json!({"after": "keep"})).unwrap();
+    s.plan_away("sample", &away(true), AwayChoice { block: None, decline: Some(true) }).unwrap();
+    s.decline_while_away("sample", true);
+    let sent = |s: &mut Session| {
+        let path = s.account("sample").and_then(|a| a.folder(FolderRole::Sent)).map(|f| f.path.clone()).unwrap_or_default();
+        s.folder_state("sample", &path).messages.len()
+    };
+    let before = sent(&mut s);
+    let in_period = CalEvent { start: NOW + 2 * 86_400, end: NOW + 2 * 86_400 + 3600, ..invitation("new@studio.example", "New", 0) };
+    deliver(&mut s, 1, ZOE, "REQUEST", &[in_period], NOW);
+    assert_eq!(sent(&mut s), before + 1, "the organizer told");
+    let declined = s.pim.get("sample").and_then(|p| p.away.as_ref()).map(|a| a.declined.clone()).unwrap_or_default();
+    assert_eq!(declined, ["new@studio.example"]);
+    assert!(parts(&s, "new@studio.example").is_empty(), "not put in the calendar");
+    let later = CalEvent { start: NOW + 10 * 86_400, end: NOW + 10 * 86_400 + 3600, ..invitation("later@studio.example", "After", 0) };
+    deliver(&mut s, 2, ZOE, "REQUEST", &[later], NOW);
+    assert_eq!(sent(&mut s), before + 1, "outside the period: nothing sent");
+}
