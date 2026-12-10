@@ -251,6 +251,43 @@ fn a_backup_and_an_import_or_a_compaction_never_run_side_by_side() {
 }
 
 #[test]
+fn no_import_begins_while_a_backup_is_made_nor_one_by_hand_while_an_import_runs() {
+    let (mut s, _, folder) = with_data_file("imports");
+    // An import running: no backup by hand either (its writes would outgrow what the backup
+    // notes of the files it copies).
+    let imported = s.run("account.importPst", &json!({"path": "/Mail/Archive.pst"})).unwrap()["account"].as_str().unwrap().to_string();
+    s.take_jobs();
+    let refused = s.run("backup.now", &json!({"folder": folder}));
+    assert!(matches!(&refused, Err(CmdError::Failed(e)) if e.contains("imported")), "{refused:?}");
+    assert!(s.backups.running.is_none() && asked(&mut s).is_none());
+    // Stopped, it waits on the person: it writes nothing, so a backup can be made.
+    s.run("account.stopImport", &json!({"account": imported})).unwrap();
+    let report = mailcraft_model::job::ImportReport { stopped: Some(mailcraft_model::job::StopHow::Cancel), runs: 1, ..Default::default() };
+    s.apply(Event::Imported { account: imported.clone(), messages: 0, skipped: 0, done: true, error: None, report: Some(Box::new(report)) });
+    assert!(!s.import_running());
+    s.take_jobs();
+    s.run("backup.now", &json!({"folder": folder})).unwrap();
+    assert!(asked(&mut s).is_some());
+
+    // While it's made, no import begins: a new one, one gone on with or started again, nor a
+    // new account's data file (and the account isn't added without it).
+    let held = |r: CmdResult| matches!(&r, Err(CmdError::Failed(e)) if e.contains("backup"));
+    let accounts = s.accounts.len();
+    assert!(held(s.run("account.importPst", &json!({"path": "/Mail/Other.pst"}))));
+    assert!(held(s.run("account.resumeImport", &json!({"account": imported}))));
+    assert!(held(s.run("account.restartImport", &json!({"account": imported}))));
+    let pop = json!({"email": "ana@example.org", "password": "pw", "pop": true, "pst": "/Mail/old.pst"});
+    assert!(held(s.run("account.add", &pop)));
+    assert_eq!(s.accounts.len(), accounts, "nothing added");
+    assert!(!s.import_running() && !s.take_jobs().iter().any(|j| matches!(j, Job::ImportPst { .. })));
+    // Made: an import can begin again.
+    let name = s.backups.running.as_ref().unwrap().name.clone();
+    made(&mut s, &folder, &name);
+    s.run("account.resumeImport", &json!({"account": imported})).unwrap();
+    assert!(s.import_running());
+}
+
+#[test]
 fn there_are_no_backups_without_a_data_folder_on_disk() {
     // A cache in memory (the browser's, a phone's) and one on disk without data files.
     for store in [Store::memory(), temp("backups-no-files")] {

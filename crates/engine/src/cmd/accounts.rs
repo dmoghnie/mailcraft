@@ -268,6 +268,10 @@ pub(super) fn add_account(s: &mut Session, v: &Value) -> CmdResult {
         return add_calendar_only(s, v, server);
     }
     let NewAccount { config, password, smtp_password, pst } = new_account(s, v)?;
+    // Its data file can't be imported while a backup is made: refused before it's added.
+    if pst.is_some() {
+        s.backup_holds_import()?;
+    }
     let id = s.add_account(config, password)?;
     if let Some(pw) = smtp_password {
         s.keep_smtp_password(&id, pw);

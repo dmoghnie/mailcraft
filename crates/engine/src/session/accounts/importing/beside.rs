@@ -186,8 +186,8 @@ impl Session {
     }
 
     /// Read the Outlook file at `path` again into `account`, the account keeping its copy: what
-    /// it has new is added. Not while the account imports, is compacted, or isn't one opened
-    /// from a data file, nor when its copy has no note of what came in before.
+    /// it has new is added. Not while the account imports or is compacted, a backup is made, or
+    /// it isn't one opened from a data file, nor when its copy has no note of what came in before.
     pub(super) fn reread(&mut self, account: &str, path: &str) -> CmdResult {
         if !self.account(account).is_some_and(AccountState::is_data_file) {
             return Err(CmdError::Params(format!("`{account}` isn't a data file opened here")));
@@ -196,6 +196,7 @@ impl Session {
             return Err(CmdError::Failed(format!("{NO_NOTE}: import another copy of it to see them")));
         }
         self.compaction_holds_import(account)?;
+        self.backup_holds_import()?;
         self.import_holds(account)?;
         self.queue_reread(account, path);
         Ok(serde_json::json!({ "account": account, "importing": true, "rereading": true }))

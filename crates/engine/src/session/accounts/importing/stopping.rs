@@ -47,9 +47,11 @@ impl Session {
         self.importing.sources.get(account).map(|s| s.path.clone()).filter(|p| !p.is_empty()).unwrap_or_else(|| st.path.clone())
     }
 
-    /// Go on with an import stopped or interrupted, from where it stopped.
+    /// Go on with an import stopped or interrupted, from where it stopped: not while its file is
+    /// compacted or a backup is made.
     pub fn resume_import(&mut self, account: &str) -> CmdResult {
         self.compaction_holds_import(account)?;
+        self.backup_holds_import()?;
         let st = self.stopped_import(account)?;
         let path = self.import_path(account, st);
         if path.is_empty() {
@@ -60,9 +62,11 @@ impl Session {
     }
 
     /// Start an import stopped, interrupted or lost again from the beginning: what came in goes
-    /// (the account stays), and the data file at `path` (else the one it came from) is read.
+    /// (the account stays), and the data file at `path` (else the one it came from) is read. Not
+    /// while its file is compacted or a backup is made.
     pub fn restart_import(&mut self, account: &str, path: Option<&str>) -> CmdResult {
         self.compaction_holds_import(account)?;
+        self.backup_holds_import()?;
         let st = self.stopped_import(account)?;
         let path = match path.map(str::trim).filter(|p| !p.is_empty()) {
             Some(p) => p.to_string(),

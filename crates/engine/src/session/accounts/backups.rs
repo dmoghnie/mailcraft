@@ -8,7 +8,9 @@
 //! phones, which tick but never say MailCraft is idle, never make one. It waits for MailCraft to
 //! be left alone, unless a whole period has gone by since it was due; never in the first minutes
 //! after MailCraft starts, beside an import or a compaction, nor within the hour after one
-//! failed. A compaction isn't begun while a backup is made either: both copy data files.
+//! failed. A compaction isn't begun while a backup is made either (both copy data files), nor
+//! an import (its writes, many at once, would outgrow what the backup notes of the files it
+//! copies, and the backup would fail).
 //!
 //! Only a cache kept on disk with its data files' folder has backups: the browser's, a phone's
 //! and one in memory have no schedule, and their `backup.*` commands are off.
@@ -100,6 +102,15 @@ impl Session {
     pub(crate) fn backup_holds_compaction(&self) -> Result<(), CmdError> {
         if self.backups.running.is_some() {
             return Err(CmdError::Failed("a backup is being made; compact once it's done".into()));
+        }
+        Ok(())
+    }
+
+    /// Why an import can't begin now: a backup is being made (its writes would outgrow what the
+    /// backup notes of the files it copies).
+    pub(crate) fn backup_holds_import(&self) -> Result<(), CmdError> {
+        if self.backups.running.is_some() {
+            return Err(CmdError::Failed("a backup is being made; import once it's done".into()));
         }
         Ok(())
     }

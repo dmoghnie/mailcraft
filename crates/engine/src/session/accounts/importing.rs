@@ -358,9 +358,10 @@ impl Session {
     /// `changes` says whether it's read again into the copy ("read") or the copy opened as it was
     /// ("keep"), and it's asked for otherwise. A copy that's an account of another MailCraft data
     /// folder still there is refused, and the user told which, unless `take_over`: it's then this
-    /// folder's.
+    /// folder's. Nothing is imported while a backup is made.
     pub fn import_pst(&mut self, path: &str, again: bool, changes: Option<Changes>, take_over: bool) -> CmdResult {
         let path = data_file_path(path)?;
+        self.backup_holds_import()?;
         let key = self.facts_for(path).map(|f| f.record_key.clone()).unwrap_or_default();
         if !again && let Some(a) = self.duplicate_of(path, &key, None) {
             if changes == Some(Changes::Read) {
@@ -419,7 +420,8 @@ impl Session {
 
     /// Bring an existing data file's mail into a new account before it first connects (Outlook's
     /// "use an existing data file" for POP accounts): MailCraft's own is used where it is
-    /// (`in_place.rs`), an Outlook one imported.
+    /// (`in_place.rs`), an Outlook one imported. Not while its file is compacted or a backup is
+    /// made.
     pub fn attach_data_file(&mut self, account: &str, path: &str) -> CmdResult {
         let path = data_file_path(path)?;
         if self.account(account).is_none() {
@@ -429,6 +431,7 @@ impl Session {
             return Err(CmdError::Failed("a data file is being imported into this account already".into()));
         }
         self.compaction_holds_import(account)?;
+        self.backup_holds_import()?;
         // MailCraft's own file is the account's where it is; copied in only when it can't be.
         if in_place::is_own(path) {
             match self.use_in_place(account, path) {

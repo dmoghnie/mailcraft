@@ -80,7 +80,8 @@ impl Session {
     }
 
     /// Back up now, into `folder` or the schedule's: the folder becomes the schedule's when it
-    /// has none. Refused while a backup is made or a data file compacted.
+    /// has none. Refused while a backup is made, a data file compacted, or one imported (an
+    /// import's writes would outgrow what the backup notes of the files it copies).
     pub fn back_up_now(&mut self, folder: Option<&str>) -> CmdResult {
         let mut schedule = self.schedule_to_change()?;
         if self.backups.running.is_some() {
@@ -88,6 +89,9 @@ impl Session {
         }
         if !self.compaction.running.is_empty() {
             return Err(CmdError::Failed("a data file is being compacted; back up once that's done".into()));
+        }
+        if self.import_running() {
+            return Err(CmdError::Failed("a data file is being imported; back up once that's done".into()));
         }
         let folder = match folder {
             Some(f) => checked_folder(f)?,
