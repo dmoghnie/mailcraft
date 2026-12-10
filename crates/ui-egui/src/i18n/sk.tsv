@@ -2894,6 +2894,9 @@ count	occurrences	opakovaní
 	Your server lists no rooms	Váš server neponúka žiadne miestnosti
 	{name} (equipment)	{name} (vybavenie)
 	Only between these times	Len medzi týmito časmi
+	Show me as away in my calendar for this time	V kalendári ma v tomto čase zobrazovať ako neprítomného
+	Decline new meeting invitations for this time	Odmietať nové pozvánky na schôdze v tomto čase
+	MailCraft does these itself, not your mail server: an invitation is declined when MailCraft gets it.	Robí to sám MailCraft, nie váš poštový server: pozvánka sa odmietne, keď ju MailCraft dostane.
 	the replies stop before they start	odpovede sa končia skôr, ako sa začnú
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	Každý odosielateľ dostane jednu odpoveď, nie jednu na každú správu. Sú uložené na vašom poštovom serveri, takže fungujú, aj keď je tento počítač vypnutý.
 	Mailing lists, bulk mail and mail sent automatically get no reply.	Konferencie, hromadná pošta a automaticky odoslané správy nedostanú odpoveď.

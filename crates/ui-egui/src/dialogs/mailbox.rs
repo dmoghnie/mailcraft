@@ -49,6 +49,10 @@ pub struct VacationForm {
     pub(crate) looked: Option<Box<LookedReplies>>,
     /// IMAP: MailCraft's Sieve script sends them, never to a list or bulk mail (issue #330).
     pub sieve: bool,
+    /// Gap 30: over their period, the calendar shows the person away, and new invitations to
+    /// meetings in it are declined (MailCraft does both: no server keeps them with the replies).
+    pub block_calendar: bool,
+    pub decline_meetings: bool,
     pub error: Option<String>,
 }
 
@@ -167,6 +171,9 @@ impl VacationForm {
         if self.dated {
             p["fromTime"] = json!(crate::pim_dialogs::time_param(&self.from_time));
             p["untilTime"] = json!(crate::pim_dialogs::time_param(&self.until_time));
+            // Over a period alone (gap 30).
+            p["blockCalendar"] = json!(self.block_calendar);
+            p["declineMeetings"] = json!(self.decline_meetings);
         }
         if self.exchange {
             p["outside"] = json!(self.outside.code());
@@ -280,6 +287,14 @@ fn form(ui: &mut Ui, f: &mut VacationForm, style: mailcraft_engine::model::dates
                 crate::pim_dialogs::date_field(ui, t, "vacation-until", &mut f.until, style.order, None);
                 crate::pim_dialogs::time_field_hinted(ui, &mut f.until_time, (23, 59), style);
             });
+            // Outlook on the web's calendar choices beside its replies (gap 30), each off until
+            // chosen.
+            ui.checkbox(&mut f.block_calendar, tl!("Show me as away in my calendar for this time"));
+            ui.checkbox(&mut f.decline_meetings, tl!("Decline new meeting invitations for this time"));
+            if f.block_calendar || f.decline_meetings {
+                let note = tl!("MailCraft does these itself, not your mail server: an invitation is declined when MailCraft gets it.");
+                ui.add(egui::Label::new(RichText::new(note).color(t.dim).small()).wrap());
+            }
         }
         ui.add_space(4.0);
         label_over(ui, &Tokens::of(ui), "Subject");

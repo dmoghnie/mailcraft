@@ -2885,6 +2885,9 @@ count	occurrences	次
 	Your server lists no rooms	您的服务器未列出会议室
 	{name} (equipment)	{name}（设备）
 	Only between these times	仅在此时间段内
+	Show me as away in my calendar for this time	在这段时间的日历中将我显示为外出
+	Decline new meeting invitations for this time	拒绝这段时间的新会议邀请
+	MailCraft does these itself, not your mail server: an invitation is declined when MailCraft gets it.	这由 MailCraft 自行处理，而不是你的邮件服务器：MailCraft 收到邀请时即会拒绝。
 	the replies stop before they start	答复的结束时间早于开始时间
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	每位发件人只收到一次答复，而不是每封邮件都答复。答复保存在邮件服务器上，因此即使这台电脑关机也能工作。
 	Mailing lists, bulk mail and mail sent automatically get no reply.	邮件列表、群发邮件和自动发送的邮件不会收到答复。

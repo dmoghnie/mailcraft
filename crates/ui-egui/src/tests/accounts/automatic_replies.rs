@@ -176,3 +176,32 @@ fn the_replies_times_are_shown_and_sent_in_this_computers_zone() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
     assert_eq!((from.as_deref(), until.as_deref()), (Some("Fr Dez 4 14:00"), Some("Mo Dez 7")));
 }
+
+/// Gap 30: with a period, the dialog offers to show the person away in their calendar and to
+/// decline new invitations, both off; chosen, it says MailCraft does them, and they're sent with
+/// the replies. Without a period, neither is offered nor sent.
+#[test]
+fn the_calendar_choices_are_offered_over_a_period() {
+    let (block, decline) = ("Show me as away in my calendar for this time", "Decline new meeting invitations for this time");
+    let note = "MailCraft does these itself, not your mail server: an invitation is declined when MailCraft gets it.";
+    let v = Vacation { enabled: true, text: "Away".into(), from: Some("2026-12-04".into()), until: Some("2026-12-07".into()), ..Default::default() };
+    let words = dialog_words("replies-calendar", &v, true);
+    assert!(words.iter().any(|t| t == block) && words.iter().any(|t| t == decline), "{words:?}");
+    assert!(!words.iter().any(|t| t == note), "nothing chosen: {words:?}");
+    let undated = dialog_words("replies-calendar-undated", &Vacation { enabled: true, text: "Away".into(), ..Default::default() }, true);
+    assert!(!undated.iter().any(|t| t == block), "{undated:?}");
+    let clock = mailcraft_engine::model::dates::Clock::new(NOW, 0);
+    let Dialog::Vacation(mut f) = Dialog::vacation("sample", &v, true, &clock) else { panic!("not the replies dialog") };
+    assert_eq!((f.params()["blockCalendar"].as_bool(), f.params()["declineMeetings"].as_bool()), (Some(false), Some(false)), "off by default");
+    f.block_calendar = true;
+    assert_eq!(f.params()["blockCalendar"], true);
+    let (mut a, _) = app("replies-calendar-note");
+    let ctx = egui::Context::default();
+    a.ui.dialog = Some(Dialog::Vacation(f.clone()));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert!(drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0)).iter().any(|t| t == note));
+    f.dated = false;
+    assert!(f.params().get("blockCalendar").is_none(), "no period, no choice");
+}

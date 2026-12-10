@@ -358,6 +358,8 @@ impl Dialog {
             formatted: v.formatted,
             looked,
             sieve: false,
+            block_calendar: false,
+            decline_meetings: false,
             error: None,
         }))
     }

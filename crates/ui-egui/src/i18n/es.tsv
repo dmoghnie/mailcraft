@@ -2880,6 +2880,9 @@ count	occurrences	repeticiones
 	Your server lists no rooms	Su servidor no ofrece salas
 	{name} (equipment)	{name} (equipo)
 	Only between these times	Solo entre estas horas
+	Show me as away in my calendar for this time	Mostrarme como ausente en el calendario durante este tiempo
+	Decline new meeting invitations for this time	Rechazar las nuevas invitaciones a reuniones durante este tiempo
+	MailCraft does these itself, not your mail server: an invitation is declined when MailCraft gets it.	Esto lo hace MailCraft, no tu servidor de correo: una invitación se rechaza cuando MailCraft la recibe.
 	the replies stop before they start	las respuestas terminan antes de empezar
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	Cada remitente recibe una respuesta, no una por cada mensaje. Se guardan en tu servidor de correo, así que funcionan aunque este equipo esté apagado.
 	Mailing lists, bulk mail and mail sent automatically get no reply.	Las listas de correo, el correo masivo y el correo enviado automáticamente no reciben respuesta.

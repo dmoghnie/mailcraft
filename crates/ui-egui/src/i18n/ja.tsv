@@ -2876,6 +2876,9 @@ count	occurrences	回
 	Your server lists no rooms	サーバーに会議室がありません
 	{name} (equipment)	{name} (備品)
 	Only between these times	この期間のみ
+	Show me as away in my calendar for this time	この期間、カレンダーで不在として表示する
+	Decline new meeting invitations for this time	この期間の新しい会議の招待を辞退する
+	MailCraft does these itself, not your mail server: an invitation is declined when MailCraft gets it.	これはメール サーバーではなく MailCraft が行います。招待は MailCraft が受け取ったときに辞退されます。
 	the replies stop before they start	返信の終了が開始より前になっています
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	送信者ごとに返信は 1 回で、メッセージごとではありません。メール サーバーに保存されるので、このコンピューターの電源が切れていても動作します。
 	Mailing lists, bulk mail and mail sent automatically get no reply.	メーリング リスト、一括送信メール、自動送信されたメールには返信しません。

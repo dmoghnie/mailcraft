@@ -2875,6 +2875,9 @@ count	occurrences	פעמים
 	Your server lists no rooms	השרת שלך לא מציע חדרים
 	{name} (equipment)	{name} (ציוד)
 	Only between these times	רק בין המועדים האלה
+	Show me as away in my calendar for this time	להציג אותי כלא זמין ביומן בזמן הזה
+	Decline new meeting invitations for this time	לדחות הזמנות חדשות לפגישות בזמן הזה
+	MailCraft does these itself, not your mail server: an invitation is declined when MailCraft gets it.	MailCraft עושה זאת בעצמו, לא שרת הדואר שלך: הזמנה נדחית כש-MailCraft מקבל אותה.
 	the replies stop before they start	התשובות נעצרות לפני שהן מתחילות
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	כל שולח מקבל תשובה אחת, לא תשובה לכל הודעה. הן נשמרות בשרת הדואר שלך, כך שהן פועלות גם כשהמחשב כבוי.
 	Mailing lists, bulk mail and mail sent automatically get no reply.	רשימות תפוצה, דואר המוני ודואר שנשלח אוטומטית אינם מקבלים תשובה.
