@@ -3367,3 +3367,5 @@ count	occurrences	opakovaní
 	Subtask of	Podúloha úlohy
 	Due time	Čas termínu
 	An item not in this list	Položka mimo tohto zoznamu
+	the header {name}	hlavička {name}
+	has the header {name}	má hlavičku {name}

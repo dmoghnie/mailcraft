@@ -148,6 +148,7 @@ fn text_of(c: &Condition) -> Option<&str> {
     match c {
         Condition::From { value, .. } | Condition::To { value, .. } | Condition::Subject { value, .. } => Some(value),
         Condition::AnyText { value, .. } | Condition::Preview { value, .. } | Condition::ListId { value, .. } => Some(value),
+        Condition::Header { value, .. } => Some(value),
         _ => None,
     }
 }
@@ -184,6 +185,8 @@ fn condition_said(c: &Condition) -> String {
         Condition::AnyText { value, op } => text("a sender, recipient or subject", op, value),
         Condition::ListId { value, op } => text("a mailing list", op, value),
         Condition::Preview { value, op } => text("text", op, value),
+        Condition::Header { name, value, op } => text(&format!("a header {}", short(name)), op, value),
+        Condition::HeaderExists { name } => format!("has a header {}", short(name)),
         Condition::HasAttachment => "has attachments".into(),
         Condition::Bulk => "is list mail".into(),
         Condition::Importance { value: Importance::High } => "is of high importance".into(),

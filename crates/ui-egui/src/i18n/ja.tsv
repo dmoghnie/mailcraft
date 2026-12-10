@@ -3349,3 +3349,5 @@ count	occurrences	回
 	Subtask of	親タスク
 	Due time	期限の時刻
 	An item not in this list	このリストにない項目
+	the header {name}	ヘッダー {name}
+	has the header {name}	ヘッダー {name} がある

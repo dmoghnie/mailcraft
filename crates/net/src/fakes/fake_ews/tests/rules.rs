@@ -236,6 +236,9 @@ fn a_rule_the_server_cant_hold_is_refused() {
     let asks =
         Rule { filter: Condition::all(vec![Condition::from("zoe"), Condition::Asks { question: "Is it a contract?".into() }]), ..bulk.clone() };
     assert!(crate::ews::rule_written(&asks).is_err_and(|e| e.to_string().contains("ask MailCraft's AI")));
+    // Nor look at one header by its name (gap 24): Exchange's rules look for words in them all.
+    let mailer = Rule { filter: Condition::all(vec![Condition::HeaderExists { name: "X-Mailer".into() }]), ..bulk.clone() };
+    assert!(crate::ews::rule_written(&mailer).is_err_and(|e| e.to_string().contains("one header by its name")));
     let now = ServerRule { name: "Lists".into(), priority: 3, enabled: true, rule: Some(bulk), ..Default::default() };
     let (back, error) = set(&mut m, vec![ServerRuleOp::Create { now }], false);
     assert!(error.is_some_and(|e| e.contains("can't")), "refused");

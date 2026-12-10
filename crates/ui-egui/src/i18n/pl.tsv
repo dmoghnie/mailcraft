@@ -3366,3 +3366,5 @@ count	occurrences	wystąpieniach
 	Subtask of	Zadanie podrzędne dla
 	Due time	Godzina terminu
 	An item not in this list	Element spoza tej listy
+	the header {name}	nagłówek {name}
+	has the header {name}	ma nagłówek {name}

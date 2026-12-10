@@ -3355,3 +3355,5 @@ count	occurrences	apariții
 	Subtask of	Subsarcină a
 	Due time	Ora termenului limită
 	An item not in this list	Un element care nu este în această listă
+	the header {name}	antetul {name}
+	has the header {name}	are antetul {name}

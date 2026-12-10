@@ -3353,3 +3353,5 @@ count	occurrences	kez
 	Subtask of	Üst görev
 	Due time	Son saat
 	An item not in this list	Bu listede olmayan bir öğe
+	the header {name}	{name} üst bilgisi
+	has the header {name}	{name} üst bilgisi var

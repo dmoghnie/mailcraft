@@ -3353,3 +3353,5 @@ count	occurrences	occurrences
 	Subtask of	Sous-tâche de
 	Due time	Heure d'échéance
 	An item not in this list	Un élément hors de cette liste
+	the header {name}	l’en-tête {name}
+	has the header {name}	a l’en-tête {name}

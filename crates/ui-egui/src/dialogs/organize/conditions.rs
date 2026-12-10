@@ -79,6 +79,8 @@ fn said_at(c: &Condition, depth: usize) -> String {
         Condition::AnyText { value, op } => text(tl!("a sender, recipient or subject"), *op, value),
         Condition::ListId { value, op } => text(tl!("a mailing list"), *op, value),
         Condition::Preview { value, op } => text(tl!("text"), *op, value),
+        Condition::Header { name, value, op } => text(&tf!("the header {name}", name = name), *op, value),
+        Condition::HeaderExists { name } => tf!("has the header {name}", name = name),
         Condition::HasAttachment => tl!("has attachments").to_string(),
         Condition::Bulk => tl!("is list mail").to_string(),
         Condition::Importance { value: Importance::High } => tl!("is of high importance").to_string(),

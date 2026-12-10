@@ -3366,3 +3366,5 @@ count	occurrences	повторений
 	Subtask of	Подзадача для
 	Due time	Время срока
 	An item not in this list	Элемент не из этого списка
+	the header {name}	заголовок {name}
+	has the header {name}	содержит заголовок {name}

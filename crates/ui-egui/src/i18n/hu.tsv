@@ -3353,3 +3353,5 @@ count	occurrences	előfordulás
 	Subtask of	Részfeladata ennek:
 	Due time	Határidő időpontja
 	An item not in this list	Egy elem, amely nincs ebben a listában
+	the header {name}	{name} fejléce
+	has the header {name}	van {name} fejléce

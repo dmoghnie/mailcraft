@@ -3358,3 +3358,5 @@ count	occurrences	次
 	Subtask of	上级任务
 	Due time	截止时间
 	An item not in this list	不在此列表中的项目
+	the header {name}	邮件头 {name}
+	has the header {name}	带有邮件头 {name}

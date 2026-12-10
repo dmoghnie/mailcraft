@@ -5,6 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::headers;
 use crate::Summary;
 
 /// The deepest a rule's conditions nest, and the most it looks at: what's past them (a damaged or
@@ -68,6 +69,19 @@ pub enum Condition {
         value: String,
         #[serde(default, skip_serializing_if = "TextOp::is_contains")]
         op: TextOp,
+    },
+    /// A header by its name (`X-Mailer`, a service's own header), any time the message has it,
+    /// its value compared as `op` says. Its value is known as the list's entry keeps it: rules
+    /// ask the sync to keep the headers they name (`headers.rs`).
+    Header {
+        name: String,
+        value: String,
+        #[serde(default, skip_serializing_if = "TextOp::is_contains")]
+        op: TextOp,
+    },
+    /// Whether the message has a header of this name at all.
+    HeaderExists {
+        name: String,
     },
     HasAttachment,
     /// Newsletters, lists, automatic mail.
@@ -213,6 +227,8 @@ impl Condition {
             Condition::AnyText { value, op } => op.test(&m.subject, value) || person(&m.from, *op, value) || anyone(*op, value),
             Condition::Preview { value, op } => op.test(&m.preview, value),
             Condition::ListId { value, op } => op.test(&m.list_id, value),
+            Condition::Header { name, value, op } => headers::header_name_ok(name.trim()) && m.header_values(name).any(|v| op.test(v, value)),
+            Condition::HeaderExists { name } => headers::header_name_ok(name.trim()) && m.header_values(name).next().is_some(),
             Condition::HasAttachment => m.has_attachments,
             Condition::Bulk => m.bulk,
             Condition::Importance { value: Importance::High } => m.importance > 0,
@@ -261,6 +277,7 @@ impl Condition {
             _ if self.tests().len() > CONDITION_TESTS => Some("it looks at too much"),
             _ if self.questions().count() > RULE_QUESTIONS => Some("it asks MailCraft's AI more than one question"),
             _ if self.questions().any(|q| q.chars().count() > QUESTION_CHARS) => Some("a question it asks is too long"),
+            _ if self.bad_header_name() => Some("a header name it looks at isn't one"),
             _ => None,
         }
     }
@@ -271,7 +288,7 @@ impl Condition {
         let tests = self.tests();
         let empty_text = tests.iter().any(|t| match t {
             Condition::From { value, .. } | Condition::To { value, .. } | Condition::Subject { value, .. } => value.trim().is_empty(),
-            Condition::AnyText { value, .. } | Condition::Preview { value, .. } => value.trim().is_empty(),
+            Condition::AnyText { value, .. } | Condition::Preview { value, .. } | Condition::Header { value, .. } => value.trim().is_empty(),
             _ => false,
         });
         let empty_question = self.questions().any(|q| q.trim().is_empty());
@@ -380,6 +397,8 @@ mod tests {
             (text(), op()).prop_map(|(value, op)| Condition::Subject { value, op }),
             (text(), op()).prop_map(|(value, op)| Condition::AnyText { value, op }),
             (text(), op()).prop_map(|(value, op)| Condition::Preview { value, op }),
+            ("[a-zA-Z: -]{0,8}", text(), op()).prop_map(|(name, value, op)| Condition::Header { name, value, op }),
+            "[a-zA-Z: -]{0,8}".prop_map(|name| Condition::HeaderExists { name }),
             Just(Condition::HasAttachment),
             Just(Condition::Bulk),
             prop_oneof![Just(Importance::High), Just(Importance::Low)].prop_map(|value| Condition::Importance { value }),
@@ -408,7 +427,8 @@ mod tests {
         fn conditions_round_trip_and_not_inverts(c in tree(), subject in text(), size in 0u32..100_000) {
             let json = serde_json::to_string(&c).unwrap();
             prop_assert_eq!(serde_json::from_str::<Condition>(&json).unwrap(), c.clone());
-            let msg = Summary { size, preview: subject.clone(), ..m("Shop <orders@print.example>", &subject, size % 2 == 0) };
+            let headers = vec![("x-a".to_string(), subject.clone())];
+            let msg = Summary { size, preview: subject.clone(), headers, ..m("Shop <orders@print.example>", &subject, size % 2 == 0) };
             if c.depth() < CONDITION_DEPTH {
                 prop_assert_eq!(Condition::Not { of: Box::new(c.clone()) }.matches(&msg), !c.matches(&msg));
             }

@@ -276,6 +276,11 @@ pub struct Summary {
     /// for other mail, and for mail cached before.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub list_id: String,
+    /// The headers rules look at by name (`X-Mailer`, a service's own), each time it has one:
+    /// its name in lower case, and its value on one line, short. Only those some rule names, as
+    /// the sync was told them, and few ([`crate::organize::KEPT_HEADERS`]); never all of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub headers: Vec<(String, String)>,
     /// How important the sender marked it: 1 high, -1 low, 0 normal (`Importance`, `X-Priority`).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub importance: i8,

@@ -57,7 +57,9 @@ pub struct ServerRules {
 /// ManageSieve): its account has no rules on the server to show.
 pub const NO_SERVER_RULES: &str = "this server keeps no rules MailCraft can change (no ManageSieve)";
 
-/// A change to the mailbox's rules on the server.
+/// A change to the mailbox's rules on the server. `Set` holds a rule twice (as read, and as it
+/// becomes): left unboxed, as the ops are few and live for one save of the Rules dialog.
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum ServerRuleOp {
