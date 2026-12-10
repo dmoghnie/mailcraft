@@ -165,10 +165,23 @@ fn new_time(t: &Task, before: Option<&Task>) -> bool {
     (start.is_some() && start != was_start) || (due.is_some() && due != was_due)
 }
 
-/// A CalDAV task's `DTSTART` and `DUE` have a time both or neither (gap 14, RFC 5545 §3.8.2.3):
-/// a start day beside a due time starts at the start of its day; a due day beside a start time
+/// A CalDAV task's times of day where it's at now (gap 14): each on its day, and `DTSTART` and
+/// `DUE` with a time both or neither (RFC 5545 §3.8.2.3): a start day beside a due time starts at the start of its day; a due day beside a start time
 /// (given a due day alone, from the To-Do bar's flags say) is due at the start's time of day.
 fn times_in_step(clock: &mailcraft_model::dates::Clock, t: &mut Task) {
+    // A time on a day it's no longer on (its day moved, the time not given): that time of day
+    // here on the day it's on now, the same on the clock across a change to or from summer time
+    // (a move by whole days of UTC kept the time in UTC, an hour off).
+    let moved = |kept: Option<(i64, i64)>, day: Option<i64>| match (kept, day) {
+        (Some((was, at)), Some(now)) if was != now => Some(clock.utc(now.saturating_add(clock.local(at).rem_euclid(86_400)))),
+        _ => None,
+    };
+    if let Some(at) = moved(t.source.as_ref().and_then(|s| s.start), t.start) {
+        t.set_start_at(Some(at));
+    }
+    if let Some(at) = moved(t.source.as_ref().and_then(|s| s.due), t.due) {
+        t.set_due_at(Some(at));
+    }
     if let (Some(day), None, Some(_)) = (t.start, t.start_at(), t.due_at()) {
         t.set_start_at(Some(clock.utc(day)));
     }

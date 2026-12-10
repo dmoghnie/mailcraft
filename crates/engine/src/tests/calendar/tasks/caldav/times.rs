@@ -93,6 +93,25 @@ fn a_due_day_beside_a_start_time_takes_its_time() {
     assert_eq!((t.due, t.due_at()), (Some(due), Some(due + 7 * 3600)), "at 08:00 here");
 }
 
+/// A day moved alone across a change to summer time keeps its time on the clock here (Berlin):
+/// due Friday 27 March 2026 at 17:30 (16:30 UTC), a week on is 17:30 summer time (15:30 UTC).
+/// A task's next time after one done moves its time so too.
+#[test]
+fn a_day_moved_into_summer_time_keeps_its_time_here() {
+    let (mut s, id, _) = with_due_task("task-time-summer");
+    s.clock = s.clock.in_zone(mailcraft_model::zone::Zone::named("Europe/Berlin"));
+    s.run("task.update", &json!({"uid": "t1", "due": "2026-03-27", "dueTime": "17:30"})).unwrap();
+    assert_eq!(stored(&s, &id, "t1").task.due_at(), Some(day(2026, 3, 27) + 16 * 3600 + 1800));
+    s.run("task.update", &json!({"uid": "t1", "due": "2026-04-03"})).unwrap();
+    assert_eq!(stored(&s, &id, "t1").task.due_at(), Some(day(2026, 4, 3) + 15 * 3600 + 1800), "17:30 summer time");
+    s.run("task.update", &json!({"uid": "t1", "due": "2026-03-20", "repeat": "weekly"})).unwrap();
+    assert_eq!(stored(&s, &id, "t1").task.due_at(), Some(day(2026, 3, 20) + 16 * 3600 + 1800), "back in winter");
+    s.run("task.complete", &json!({"uid": "t1", "done": true})).unwrap();
+    s.run("task.complete", &json!({"uid": "t1", "done": true})).unwrap();
+    let t = &stored(&s, &id, "t1").task;
+    assert_eq!((t.due, t.due_at()), (Some(day(2026, 4, 3)), Some(day(2026, 4, 3) + 15 * 3600 + 1800)), "its next times");
+}
+
 /// A time of day is kept on a CalDAV task list alone: a task kept here, or in an account with no
 /// task lists, keeps its days alone, and a time asked for one is refused.
 #[test]
