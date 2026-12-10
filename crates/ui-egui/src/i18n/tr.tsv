@@ -3375,3 +3375,4 @@ count	occurrences	kez
 	{column} moved to place {place} of {count}	{column}, {count} sütundan {place}. sıraya taşındı
 	{column} made wider	{column} genişletildi
 	{column} made narrower	{column} daraltıldı
+	{column}: {value}	{column}: {value}

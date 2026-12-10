@@ -3389,3 +3389,4 @@ count	occurrences	opakovaní
 	{column} moved to place {place} of {count}	{column} presunutý na miesto {place} z {count}
 	{column} made wider	{column} rozšírený
 	{column} made narrower	{column} zúžený
+	{column}: {value}	{column}: {value}

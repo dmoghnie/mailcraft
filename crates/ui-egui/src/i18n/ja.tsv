@@ -3371,3 +3371,4 @@ count	occurrences	回
 	{column} moved to place {place} of {count}	{column} を {count} 列中 {place} 番目に移動しました
 	{column} made wider	{column} の幅を広げました
 	{column} made narrower	{column} の幅を狭めました
+	{column}: {value}	{column}: {value}

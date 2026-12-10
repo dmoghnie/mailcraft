@@ -3375,3 +3375,4 @@ count	occurrences	Terminen
 	{column} moved to place {place} of {count}	{column} an Stelle {place} von {count} verschoben
 	{column} made wider	{column} breiter
 	{column} made narrower	{column} schmaler
+	{column}: {value}	{column}: {value}

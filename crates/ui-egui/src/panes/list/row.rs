@@ -139,16 +139,19 @@ pub(super) fn message_row(s: &Session, t: &theme::Tokens, ui: &mut Ui, of: RowOf
 }
 
 impl MessageRow<'_> {
-    /// To a screen reader a row is one item of the list: who, the subject, when, and what its
+    /// To a screen reader a row is one item of the list: who (as its sender's column shows), the
+    /// subject, when, what the single-line list's other columns of text show, and what its
     /// markers show (unread, flagged, attachments).
     fn spoken(&self) -> egui::WidgetInfo {
         let (s, m, marks) = (self.s, self.m, self.marks);
-        let mut who = if self.sent_view { m.to.first().map(|a| a.display().to_string()).unwrap_or_default() } else { m.from.display().to_string() };
+        let mut who =
+            if self.sender_is_to() { m.to.first().map(|a| a.display().to_string()).unwrap_or_default() } else { m.from.display().to_string() };
         if marks.address {
             who = format!("{who} <{}>", m.from.email.trim());
         }
         let subject = if m.subject.is_empty() { tl!("(no subject)") } else { m.subject.as_str() };
         let mut spoken = vec![who, subject.to_string(), crate::i18n::date(&dates::list_time(m.when(), &s.clock))];
+        spoken.extend(self.spoken_columns());
         if self.drafting {
             spoken.insert(0, tl!("[Draft]").to_string());
         }
@@ -220,6 +223,12 @@ impl MessageRow<'_> {
     }
 
     /// Where column `c` of the single-line list is in this row, from and to, when it's shown.
+    /// Whether the sender's place says who the message went to: in Sent, Drafts and the Outbox,
+    /// but in the single-line list with the To column beside it, where it says who it's from.
+    fn sender_is_to(&self) -> bool {
+        if self.single { columns::who_is_to(self.s, self.sent_view) } else { self.sent_view }
+    }
+
     fn span(&self, c: ListColumn) -> Option<(f32, f32)> {
         self.cols.and_then(|cols| cols.get(c)).map(|sp| (self.x + sp.x0, self.x + sp.x1))
     }
@@ -337,9 +346,7 @@ impl MessageRow<'_> {
             p.galley(egui::pos2(mr.start(who_x, dw), line1), dg, t.danger);
             who_x += dw + 6.0;
         }
-        // In the single-line list with the To column beside it, the sender's says who it's from.
-        let to = if single { columns::who_is_to(self.s, self.sent_view) } else { self.sent_view };
-        let who = if to { tf!("To: {names}", names = addr::display_list(&m.to)) } else { m.from.display().to_string() };
+        let who = if self.sender_is_to() { tf!("To: {names}", names = addr::display_list(&m.to)) } else { m.from.display().to_string() };
         // How many in the conversation: a small badge after the name ("Sam Okafor  (2)" read as
         // part of the name).
         let badge = (count > 1).then(|| p.layout_no_wrap(count.to_string(), theme::regular(crate::sizes::CAPTION), t.dim));

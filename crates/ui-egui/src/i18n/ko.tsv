@@ -3374,3 +3374,4 @@ count	occurrences	회
 	{column} moved to place {place} of {count}	{column}을(를) {count}개 중 {place}번째로 이동함
 	{column} made wider	{column} 너비를 늘림
 	{column} made narrower	{column} 너비를 줄임
+	{column}: {value}	{column}: {value}

@@ -90,6 +90,13 @@ fn outlooks_other_columns_say_their_part() {
         assert!((at(&shown, name).left() - on_row(part).left()).abs() < 1.0, "{part} under {name}");
     }
     assert_ne!(sent, received, "when it was sent, not when it came");
+    // And to a screen reader, the row read as one item, each named by its column.
+    let spoken = named(&ctx, &mut a, WIDE);
+    let row = spoken.iter().find(|n| n.role == egui::accesskit::Role::ListItem && n.name().is_some_and(|l| l.contains(SUBJECT)));
+    let row = row.and_then(Named::name).unwrap_or_default();
+    for part in [format!("To: {TO}"), format!("Sent: {sent}"), format!("Due date: {due}"), format!("Mailbox: {mailbox}")] {
+        assert!(row.contains(&format!(", {part}")), "{part} in {row:?}");
+    }
 
     // The To column sorts, by who it went to; Sent, Due date and Mailbox are names alone.
     let spoken = named(&ctx, &mut a, WIDE);
@@ -131,4 +138,15 @@ fn in_sent_the_to_column_leaves_the_sender_its_own() {
     let from = at(&shown, "From");
     let under: Vec<&Drawn> = shown.iter().filter(|d| d.seen() && (d.rect.left() - from.left()).abs() < 1.0 && d.rect.top() > from.bottom()).collect();
     assert!(!under.is_empty() && under.iter().all(|d| !d.text.starts_with("To:")), "{:?}", under.iter().map(|d| &d.text).collect::<Vec<_>>());
+    // A screen reader hears the row as it's shown: who it's from first, then who it went to.
+    let m = a.session.list.iter().find(|m| m.to.first().is_some_and(|t| t.display() != m.from.display())).expect("sent mail").clone();
+    let spoken = named(&ctx, &mut a, WIDE);
+    let row = spoken
+        .iter()
+        .filter(|n| n.role == egui::accesskit::Role::ListItem)
+        .filter_map(Named::name)
+        .find(|l| l.contains(&m.subject))
+        .unwrap_or_else(|| panic!("{} read", m.subject));
+    let to = mailcraft_engine::model::addr::display_list(&m.to);
+    assert!(row.starts_with(&format!("{}, ", m.from.display())) && row.contains(&format!(", To: {to}")), "{row:?}");
 }

@@ -3370,3 +3370,4 @@ count	occurrences	keer
 	{column} moved to place {place} of {count}	{column} verplaatst naar plaats {place} van {count}
 	{column} made wider	{column} breder gemaakt
 	{column} made narrower	{column} smaller gemaakt
+	{column}: {value}	{column}: {value}

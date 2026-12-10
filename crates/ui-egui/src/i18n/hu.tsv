@@ -3375,3 +3375,4 @@ count	occurrences	előfordulás
 	{column} moved to place {place} of {count}	{column} áthelyezve: {place}. hely a(z) {count} közül
 	{column} made wider	{column} szélesebb lett
 	{column} made narrower	{column} keskenyebb lett
+	{column}: {value}	{column}: {value}

@@ -3388,3 +3388,4 @@ count	occurrences	wystąpieniach
 	{column} moved to place {place} of {count}	{column} przeniesiono na miejsce {place} z {count}
 	{column} made wider	{column} poszerzono
 	{column} made narrower	{column} zwężono
+	{column}: {value}	{column}: {value}

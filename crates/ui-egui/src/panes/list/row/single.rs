@@ -24,6 +24,25 @@ impl MessageRow<'_> {
         resp.clicked()
     }
 
+    /// What the columns Outlook has besides the list's first ones say of the message, each
+    /// shown and saying something, named by its column ("To: Bram Visser"), for a screen
+    /// reader: the row is read as one item, and these say what no other part of it does.
+    pub(super) fn spoken_columns(&self) -> Vec<String> {
+        let (s, m) = (self.s, self.m);
+        let part = |c: ListColumn| {
+            self.span(c)?;
+            let text = match c {
+                ListColumn::To => Some(addr::display_list(&m.to)).filter(|t| !t.is_empty()),
+                ListColumn::Sent => (m.date > 0).then(|| crate::i18n::date(&dates::list_time(m.date, &s.clock))),
+                ListColumn::DueDate => s.follow_up_due(m).map(|day| crate::i18n::date(&dates::day_short(day, &s.clock))),
+                ListColumn::Mailbox => s.account(&m.key.account).map(|a| a.mailbox_name().to_string()),
+                _ => None,
+            }?;
+            Some(tf!("{column}: {value}", column = tl!(c.label()), value = text))
+        };
+        [ListColumn::To, ListColumn::Sent, ListColumn::DueDate, ListColumn::Mailbox].into_iter().filter_map(part).collect()
+    }
+
     /// Each column's part of the row: the sender, the recipients, the times, the due day, the
     /// mailbox, the size, the importance, the clip, the categories and the flag; the folder of a
     /// search's result and the External tag at the end of the subject's column. Where the

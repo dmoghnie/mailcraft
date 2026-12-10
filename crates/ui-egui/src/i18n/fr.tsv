@@ -3375,3 +3375,4 @@ count	occurrences	occurrences
 	{column} moved to place {place} of {count}	{column} déplacé en position {place} sur {count}
 	{column} made wider	{column} élargi
 	{column} made narrower	{column} rétréci
+	{column}: {value}	{column} : {value}

@@ -3388,3 +3388,4 @@ count	occurrences	повторений
 	{column} moved to place {place} of {count}	{column}: перемещено на место {place} из {count}
 	{column} made wider	{column}: шире
 	{column} made narrower	{column}: уже
+	{column}: {value}	{column}: {value}

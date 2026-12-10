@@ -3383,3 +3383,4 @@ count	occurrences	次
 	{column} moved to place {place} of {count}	{column} 已移至第 {place} 欄（共 {count} 欄）
 	{column} made wider	{column} 已加寬
 	{column} made narrower	{column} 已縮窄
+	{column}: {value}	{column}: {value}

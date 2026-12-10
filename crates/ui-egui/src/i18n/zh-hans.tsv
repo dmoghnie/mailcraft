@@ -3380,3 +3380,4 @@ count	occurrences	次
 	{column} moved to place {place} of {count}	{column} 已移至第 {place} 列（共 {count} 列）
 	{column} made wider	{column} 已加宽
 	{column} made narrower	{column} 已缩窄
+	{column}: {value}	{column}: {value}

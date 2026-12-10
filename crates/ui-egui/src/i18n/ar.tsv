@@ -3379,3 +3379,4 @@ count	occurrences	مرات
 	{column} moved to place {place} of {count}	نُقل {column} إلى الموضع {place} من {count}
 	{column} made wider	وُسّع {column}
 	{column} made narrower	ضُيّق {column}
+	{column}: {value}	{column}: {value}

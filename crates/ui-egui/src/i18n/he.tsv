@@ -3370,3 +3370,4 @@ count	occurrences	פעמים
 	{column} moved to place {place} of {count}	{column} הוזזה למקום {place} מתוך {count}
 	{column} made wider	{column} הורחבה
 	{column} made narrower	{column} הוצרה
+	{column}: {value}	{column}: {value}

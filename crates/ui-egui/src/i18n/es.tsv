@@ -3375,3 +3375,4 @@ count	occurrences	repeticiones
 	{column} moved to place {place} of {count}	{column} movido a la posición {place} de {count}
 	{column} made wider	{column} más ancho
 	{column} made narrower	{column} más estrecho
+	{column}: {value}	{column}: {value}
