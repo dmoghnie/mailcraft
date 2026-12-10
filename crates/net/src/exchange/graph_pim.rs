@@ -14,6 +14,7 @@ use mailcraft_model::zone::Zone;
 use serde_json::{Value, json};
 
 use self::answering::Answer;
+use crate::exchange::details::{Details, IM_SLOTS, detail};
 use crate::graph::{Client, seg};
 use crate::{NetError, Result};
 
@@ -22,7 +23,8 @@ const MAX_ITEMS: usize = 5000;
 /// The address book Graph's contacts go into.
 pub const CONTACTS: &str = "graph:contacts";
 const EVENT_FIELDS: &str = "id,iCalUId,subject,body,start,end,isAllDay,location,attendees,organizer,recurrence,changeKey,isCancelled,type,categories,onlineMeeting,isReminderOn,reminderMinutesBeforeStart,sensitivity,showAs,responseStatus,originalStartTimeZone";
-const CONTACT_FIELDS: &str = "id,changeKey,displayName,givenName,surname,emailAddresses,businessPhones,homePhones,mobilePhone,companyName,jobTitle,personalNotes,businessAddress,homeAddress,otherAddress,birthday";
+const CONTACT_FIELDS: &str = "id,changeKey,displayName,givenName,surname,emailAddresses,businessPhones,homePhones,mobilePhone,companyName,jobTitle,personalNotes,businessAddress,homeAddress,otherAddress,birthday,\
+middleName,title,generation,nickName,department,profession,businessHomePage,imAddresses";
 
 fn s(v: &Value, k: &str) -> String {
     v.get(k).and_then(Value::as_str).unwrap_or_default().to_string()
@@ -371,7 +373,7 @@ pub fn card_of(v: &Value) -> Option<Card> {
     if let Some(m) = v.get("mobilePhone").and_then(Value::as_str).filter(|m| !m.is_empty()) {
         phones.push(typed(m.to_string(), "cell"));
     }
-    Some(Card {
+    let mut card = Card {
         uid: id,
         name: s(v, "displayName"),
         given: s(v, "givenName"),
@@ -387,6 +389,7 @@ pub fn card_of(v: &Value) -> Option<Card> {
             .collect(),
         phones,
         org: s(v, "companyName"),
+        department: detail(&s(v, "department")),
         title: s(v, "jobTitle"),
         note: s(v, "personalNotes"),
         addresses: [("businessAddress", "work"), ("homeAddress", "home"), ("otherAddress", "")]
@@ -407,7 +410,29 @@ pub fn card_of(v: &Value) -> Option<Card> {
         // The start of the day where it was set, in UTC (or noon, as MailCraft writes it).
         birthday: crate::exchange::birthday(&s(v, "birthday")),
         ..Default::default()
-    })
+    };
+    // Graph's contact has no anniversary: one given here isn't sent, nor read.
+    Details {
+        middle: s(v, "middleName"),
+        prefix: s(v, "title"),
+        suffix: s(v, "generation"),
+        nickname: s(v, "nickName"),
+        profession: s(v, "profession"),
+        web: s(v, "businessHomePage"),
+        ims: v
+            .get("imAddresses")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .filter(|v| !v.trim().is_empty())
+            .take(IM_SLOTS)
+            .map(str::to_string)
+            .collect(),
+        anniversary: String::new(),
+    }
+    .put_in(&mut card);
+    Some(card)
 }
 
 /// A card as Graph's JSON.
@@ -423,6 +448,7 @@ pub fn card_json(c: &Card) -> Value {
             |a| json!({"street": a.street, "city": a.city, "state": a.region, "postalCode": a.postcode, "countryOrRegion": a.country}),
         )
     };
+    let more = Details::of(c);
     json!({
         "displayName": c.display(),
         "givenName": c.given,
@@ -431,8 +457,16 @@ pub fn card_json(c: &Card) -> Value {
         "businessPhones": work,
         "homePhones": phones("home"),
         "mobilePhone": phones("cell").first().cloned().unwrap_or_default(),
+        "middleName": more.middle,
+        "title": more.prefix,
+        "generation": more.suffix,
+        "nickName": more.nickname,
         "companyName": c.org,
+        "department": c.department,
         "jobTitle": c.title,
+        "profession": more.profession,
+        "businessHomePage": more.web,
+        "imAddresses": more.ims,
         "personalNotes": c.note,
         "businessAddress": address("work"),
         "homeAddress": address("home"),

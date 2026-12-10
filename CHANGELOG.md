@@ -132,7 +132,7 @@ on GitHub.
 - The meeting's band in the Scheduling Assistant can be dragged to another time, a quarter hour at a time, its length kept; a click on a time still moves it there, and Esc while dragging leaves it where it was.
 - A meeting's guests can be optional: picked by a guest's name in the Scheduling Assistant, an optional guest's busy times don't count in how many are free, in everyone's row or in **Next free time**. Optional guests are kept as such in calendar invitations (`ROLE=OPT-PARTICIPANT`) and on Exchange (its optional attendees, read through EWS and Microsoft Graph and written through Graph); they came back required.
 - Everything with someone writing from an address their contact doesn't have points out the contact with the name their mail gives, unless MailCraft warns that the sender may be impersonating that contact, and **Add this address to their contact…** opens that contact with the address added, to save if it's really them; then both addresses show as one person.
-- On an on-premises Exchange account (EWS), a contact's middle name, title, suffix, nickname, department, profession, web page, IM addresses (three) and anniversary go to the server and come back from it: they weren't sent, and were gone once the contact was read from the server again (#324).
+- On an Exchange account (EWS or Microsoft 365), a contact's middle name, title, suffix, nickname, department, profession, web page and IM addresses (three) go to the server and come back from it, and on EWS its anniversary too: they weren't sent, and were gone once the contact was read from the server again (#324). Microsoft 365 keeps no anniversary for a contact.
 
 ### Changed
 
