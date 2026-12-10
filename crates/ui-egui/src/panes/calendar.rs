@@ -582,8 +582,30 @@ fn month(s: &Session, t: &Tokens, ui: &mut Ui, items: &[AgendaItem], d0: i64, ac
             for (k, it) in todays.iter().take(shown).enumerate() {
                 let cr = mr.rect(Rect::from_min_size(at.min + vec2(3.0, 24.0 + pitch * k as f32), vec2(cw - 6.0, chip_h)));
                 let text = if it.all_day { title_of(it) } else { format!("{} {}", hm(it.start, s), title_of(it)) };
-                let resp = chip(ui, t, cr, it, &text, s.movable(it));
-                if resp.clicked()
+                let movable = s.movable(it);
+                let resp = chip(ui, t, cr, it, &text, movable);
+                // An all-day event's ends dragged to other days: its first day's start, its last
+                // day's end.
+                let days = (day_of(it.start, s), day_of(it.end.max(it.start + 1) - 1, s));
+                let day_at = |p: Pos2| {
+                    let col = ((mr.x(p.x) - area.min.x) / cw).floor().clamp(0.0, 6.0) as i64;
+                    let row = ((p.y - area.min.y - head) / rh).floor().clamp(0.0, 5.0) as i64;
+                    d0 + row * 7 + col
+                };
+                let edges = moving::DayEdges {
+                    leftward: mr.on(),
+                    days,
+                    ends: (d == days.0, d == days.1),
+                    day_at: &day_at,
+                    // The day the dragged end goes to.
+                    ghost: &|x, y, to| {
+                        let (row, col) = ((to - d0).div_euclid(7).clamp(0, 5), (to - d0).rem_euclid(7));
+                        let cell = Rect::from_min_size(pos2(area.min.x + cw * col as f32, area.min.y + head + rh * row as f32), vec2(cw, rh));
+                        (mr.rect(cell).shrink(2.0), days::days_label(s, it, x, y).replacen(" · ", "\n", 1))
+                    },
+                };
+                let edge_clicked = movable && it.all_day && moving::day_edges(ui, t, it, cr, &edges, acts);
+                if (resp.clicked() || edge_clicked)
                     && let Some(a) = open(s, it)
                 {
                     acts.push(a);
