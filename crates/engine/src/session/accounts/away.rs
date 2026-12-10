@@ -141,7 +141,7 @@ impl Session {
             return;
         }
         for uid in &due {
-            if let Err(e) = self.respond_to_event(uid, "declined") {
+            if let Err(e) = self.respond_to_event_in(Some(account), uid, "declined") {
                 self.notice(format!("A meeting while you're away wasn't declined: {e}"), true);
             }
         }

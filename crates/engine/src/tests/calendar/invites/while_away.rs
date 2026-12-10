@@ -129,3 +129,32 @@ fn an_invitation_exchange_put_in_the_calendar_is_declined_there() {
     let jobs = s.take_jobs();
     assert!(jobs.iter().any(|j| matches!(j, Job::SyncDav { .. })) && !jobs.iter().any(|j| matches!(j, Job::Send { .. })), "{jobs:?}");
 }
+
+/// A meeting invited at two of the person's addresses has one uid in both accounts: only the
+/// away account's copy is declined, never another account's (which wasn't set to decline). The
+/// accounts' order is the map's own, so a few sessions of several accounts each are tried.
+#[test]
+fn only_the_away_accounts_copy_is_declined() {
+    use mailcraft_model::pim::LOCAL;
+    for round in 0..4 {
+        let mut s = Session::open(Some(temp(&format!("away-two-{round}"))), mailcraft_model::dates::Clock::new(NOW, 0));
+        let add = |s: &mut Session, email: &str| {
+            s.run("account.add", &json!({"email": email, "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string()
+        };
+        let work = add(&mut s, "riley@studio.example");
+        let others: Vec<String> = (0..3).map(|n| add(&mut s, &format!("riley{n}@home.example"))).collect();
+        s.plan_away(&work, &away(true), AwayChoice { block: None, decline: Some(true) }).unwrap();
+        for id in std::iter::once(&work).chain(&others) {
+            let event = invitation("both@studio.example", "Both", 0);
+            s.pim_mut(id).events.push(StoredEvent { calendar: LOCAL.into(), href: String::new(), etag: String::new(), event, dirty: false });
+        }
+        s.decline_while_away(&work);
+        let answer_in = |s: &Session, id: &str| -> Vec<String> {
+            s.pim[id].events.iter().flat_map(|e| e.event.attendees.iter()).map(|a| a.partstat.clone()).collect()
+        };
+        assert_eq!(answer_in(&s, &work), ["DECLINED"], "round {round}: the away account's copy");
+        for id in &others {
+            assert_eq!(answer_in(&s, id), ["NEEDS-ACTION"], "round {round}: {id} wasn't set to decline");
+        }
+    }
+}
