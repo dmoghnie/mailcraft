@@ -36,6 +36,8 @@ fuzz_target!(|raw: &[u8]| {
     // The headers rules name, as the sync keeps them on the list's entries (gap 24).
     let _ = mime::kept_headers(raw, &["x-mailer".to_string(), "list-id".to_string(), "a".to_string()]);
     let _ = mime::is_text_first(raw);
+    // A draft's follow-up, as a draft opened again reads it (gap 29).
+    let _ = mime::draft_follow_up(raw);
     // As an export to a data file reads it: S/MIME, a report's status, attached messages.
     let _ = mailcraft_net::pst_export::message_class(raw);
 });

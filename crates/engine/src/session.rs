@@ -73,6 +73,7 @@ pub(crate) use ai::{
 use changing::Batch;
 pub(crate) use changing::NoticeAct;
 pub use changing::SentFollowUp;
+use changing::follow_up_in;
 use changing::keys_by_account;
 #[cfg(test)]
 pub(crate) use changing::{DraftFollowUp, MOVED_IN_MAX, MovedIn, ReplyWatch, sound_drafts, sound_watches};

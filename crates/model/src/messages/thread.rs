@@ -20,6 +20,9 @@ use crate::Summary;
 
 /// What a reply or forward is marked with, in the languages mail programs write it in.
 const PREFIXES: [&str; 12] = ["re", "fw", "fwd", "aw", "sv", "vs", "wg", "rif", "tr", "antw", "odp", "ynt"];
+/// Those of [`PREFIXES`] a forward is marked with (English, German `WG:`, French `TR:`); the
+/// others mark a reply.
+const FORWARD_PREFIXES: [&str; 4] = ["fw", "fwd", "wg", "tr"];
 
 /// Strip `Re:`, `Fwd:`, `AW:`, `[list]` tags and the like from a subject.
 pub fn base_subject(subject: &str) -> String {
@@ -66,15 +69,20 @@ fn tags_and_rest(subject: &str) -> (Vec<&str>, &str, bool) {
 
 /// `s` without one leading `Re:`, `Fwd:`, `AW:`… (`RE[2]:`, `Re :`), or as it is.
 fn base_subject_step(s: &str) -> &str {
+    leading_prefix(s).map_or(s, |(_, after)| after)
+}
+
+/// The `Re:`, `Fwd:`, `AW:`… `s` starts with (as [`PREFIXES`] has it), and what's after it.
+fn leading_prefix(s: &str) -> Option<(&'static str, &str)> {
     for p in PREFIXES {
         // In any case (`RE:`): the subject's first bytes compared as they are, nothing copied.
         let Some(rest) = s.get(..p.len()).filter(|head| head.eq_ignore_ascii_case(p)).and_then(|_| s.get(p.len()..)) else { continue };
         let rest = rest.trim_start_matches(|c: char| c.is_ascii_digit() || c == '[' || c == ']').trim_start();
         if let Some(after) = rest.strip_prefix([':', '：']) {
-            return after.trim_start();
+            return Some((p, after.trim_start()));
         }
     }
-    s
+    None
 }
 
 /// A subject without its `Re:`, `Fwd:`, `AW:`…, its `[tags]` kept: what a reply or forward puts
@@ -93,6 +101,23 @@ pub fn without_prefixes(subject: &str) -> String {
 /// notifications `[JIRA] Build failed` aren't a conversation).
 pub fn is_reply_subject(subject: &str) -> bool {
     tags_and_rest(subject).2
+}
+
+/// Whether a subject is a reply's: its first prefix, after any `[tags]`, is `Re:`, `AW:`, `SV:`…,
+/// not a forward's `Fw:`, `WG:`, `TR:` (`Re: Fw: x` answers a forward; `Fw: Re: x` passes a
+/// reply on, and answers nothing).
+pub fn is_answer_subject(subject: &str) -> bool {
+    let mut s = subject.trim();
+    loop {
+        if s.starts_with('[')
+            && let Some(end) = s.find(']')
+            && let Some(rest) = s.get(end + 1..).filter(|r| !r.trim().is_empty())
+        {
+            s = rest.trim_start();
+            continue;
+        }
+        return leading_prefix(s).is_some_and(|(p, _)| !FORWARD_PREFIXES.contains(&p));
+    }
 }
 
 /// A Message-ID without its brackets, as it's compared. Whitespace and control characters, which
@@ -587,6 +612,18 @@ mod tests {
     fn a_tag_is_not_a_reply_prefix() {
         assert!(!is_reply_subject("[JIRA] Build failed"));
         assert!(is_reply_subject("[list] Re: Build failed") && is_reply_subject("AW: [x] y"));
+    }
+
+    /// A reply's subject is one whose first prefix answers (`Re:`, `AW:`, `SV:`…, after any
+    /// `[tags]`); a forward's (`Fw:`, `Fwd:`, `WG:`, `TR:`) passes the message on.
+    #[test]
+    fn an_answer_subject_is_a_replys_not_a_forwards() {
+        for s in ["Re: Budget", "AW: Budget", "SV: Budget", "RE[2]: Budget", "[Studio] Re: Budget", "Re: Fw: Budget", "re : Budget"] {
+            assert!(is_answer_subject(s), "{s}");
+        }
+        for s in ["FW: Budget", "Fwd: Budget", "WG: Budget", "TR: Budget", "[Studio] Fwd: Re: Budget", "Fw: Re: Budget", "Budget", "[Re: x]", ""] {
+            assert!(!is_answer_subject(s), "{s}");
+        }
         let msgs = vec![m("<a@x>", &[], "", "[JIRA] Build failed", 1), m("<b@x>", &[], "", "[JIRA] Build failed", 2)];
         assert_eq!(threads(&msgs).len(), 2);
         assert_eq!(without_prefixes("[Ticket#123] Printer broken"), "[Ticket#123] Printer broken");

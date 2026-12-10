@@ -70,8 +70,8 @@ use html::*;
 pub use html::*;
 pub use html::{HIDDEN_WORDS_MIN, hidden_text};
 pub use outgoing::{
-    COPY_HEADER, Draft, InlinePicture, OutAttachment, OutCalendar, REPORT_STATUS, SOURCE_HEADER, SUBJECT_MAX, build, clean_subject, new_message_id,
-    same_source, sending_options, with_date, with_subject,
+    COPY_HEADER, Draft, FOLLOW_UP_HEADER, FollowUpField, InlinePicture, OutAttachment, OutCalendar, REPORT_STATUS, SOURCE_HEADER, SUBJECT_MAX, build,
+    clean_subject, draft_follow_up, follow_up_field, new_message_id, read_follow_up, same_source, sending_options, with_date, with_subject,
 };
 use outgoing::{b_addr, b_list, fnv, forward_of};
 pub use photos::without_location;

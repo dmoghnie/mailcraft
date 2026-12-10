@@ -34,8 +34,9 @@ impl Session {
         // From an account that can send (not the data file it's in, whose copy stays as it is).
         let account = self.sending_account(key.account.clone());
         let mut c = self.compose_from_saved(&account, key, &raw)?;
-        // The follow-up it was kept with (issue #297).
-        c.follow_up = self.draft_follow_up(&c.draft_id);
+        // The follow-up it was kept with (issue #297): as kept here, else as its copy says
+        // (gap 29: saved on another computer).
+        c.follow_up = self.draft_follow_up(&c.draft_id).or_else(|| crate::session::follow_up_in(&raw));
         // Its contact groups as they were written, not their people kept in it (gap 25).
         self.restore_draft_groups(&mut c);
         if account == key.account {

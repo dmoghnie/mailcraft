@@ -10,7 +10,7 @@ mod noticed;
 mod subject;
 pub(crate) use folder_edits::keys_by_account;
 pub use follow_up::SentFollowUp;
-pub(crate) use follow_up::{DRAFT_FOLLOW_UPS, DraftFollowUp, REPLY_WATCHES, ReplyWatch, sound_drafts, sound_watches};
+pub(crate) use follow_up::{DRAFT_FOLLOW_UPS, DraftFollowUp, REPLY_WATCHES, ReplyWatch, follow_up_in, sound_drafts, sound_watches};
 pub(crate) use noticed::NoticeAct;
 
 /// The most moves into an Inbox or Junk remembered ([`MovedIn`]) before the oldest are

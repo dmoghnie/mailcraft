@@ -8,7 +8,7 @@ use super::*;
 
 mod drafts;
 mod replies;
-pub(crate) use drafts::{DRAFT_FOLLOW_UPS, DraftFollowUp, sound_drafts};
+pub(crate) use drafts::{DRAFT_FOLLOW_UPS, DraftFollowUp, follow_up_in, sound_drafts};
 pub use replies::SentFollowUp;
 pub(crate) use replies::{REPLY_WATCHES, ReplyWatch, sound_watches};
 
@@ -173,6 +173,9 @@ impl Session {
         let was = self.follow_up_days_of(sel);
         let undo = self.set_flagged(sel, on);
         self.remember_follow_up(undo, was);
+        if on {
+            self.watch_flagged_sent(sel, None);
+        }
         Ok(serde_json::json!({ "on": on, "count": sel.len() }))
     }
 
@@ -199,6 +202,8 @@ impl Session {
         let was = self.follow_up_days_of(sel);
         let undo = self.flag_for_follow_up(sel, due, reminder);
         self.remember_follow_up(undo, was);
+        // Mail sent, flagged now: a reply marks it complete (gap 29).
+        self.watch_flagged_sent(sel, due.flatten());
         let mut out = serde_json::json!({ "flagged": true, "count": sel.len() });
         if let Some(due) = due {
             out["due"] = serde_json::json!(due.map(mailcraft_model::dates::day_string));

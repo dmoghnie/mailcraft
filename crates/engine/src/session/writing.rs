@@ -605,6 +605,8 @@ impl Session {
             seven_bit: false,
             keep_bcc: kept,
             source,
+            // Its follow-up, in a draft's copy alone (gap 29): never sent to its recipients.
+            follow_up: c.follow_up.filter(|_| kept).map(|f| mime::FollowUpField { due: f.due, reminder: f.reminder }),
         })
     }
 
@@ -764,7 +766,7 @@ impl Session {
             self.note_sending(&c.account, &raw);
         }
         let goes = c.send_after.filter(|at| *at > self.clock.now && !local).unwrap_or(self.clock.now);
-        self.watch_for_reply(c, &raw, goes);
+        self.watch_for_reply(c, &raw, goes, &recipients);
         if let Some(at) = c.send_after.filter(|at| *at > self.clock.now && !local).or(undo) {
             let item = OutboxItem {
                 id: c.id,

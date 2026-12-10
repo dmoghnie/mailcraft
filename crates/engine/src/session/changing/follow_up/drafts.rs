@@ -1,10 +1,14 @@
 //! A follow-up chosen while writing, kept with the message's draft (issue #297), as Outlook keeps
 //! the flag on the draft: saved in Drafts and opened again, the message still goes with it.
 //!
-//! It's kept in MailCraft's own data ([`DRAFT_FOLLOW_UPS`]) under the draft's Message-ID, never
-//! in the message: a header written in a draft would go to the recipients with it. The draft's
-//! Message-ID comes back as it was written, from Drafts on a server too (the copy saved again is
-//! found by it, #53); each save is a new copy, and its follow-up moves to it.
+//! It's kept twice. In the draft's own copy ([`mime::FOLLOW_UP_HEADER`], gap 29), so the
+//! MailCraft of another computer opens the draft with it; that field is written in a draft's copy
+//! alone, never in what MailCraft sends, which is built anew (another program sending the draft
+//! may keep it: gap 29). And in MailCraft's own data
+//! ([`DRAFT_FOLLOW_UPS`]) under the draft's Message-ID, which is read first: it holds for a draft
+//! kept encrypted too. The draft's Message-ID comes back as it was written, from Drafts on a
+//! server too (the copy saved again is found by it, #53); each save is a new copy, and its
+//! follow-up moves to it.
 
 use serde::{Deserialize, Serialize};
 
@@ -30,6 +34,14 @@ pub(crate) fn sound_drafts(mut read: Vec<DraftFollowUp>) -> Vec<DraftFollowUp> {
     let over = read.len().saturating_sub(DRAFTS_MAX);
     read.drain(..over);
     read
+}
+
+/// The follow-up a draft's copy `raw` says it's flagged with ([`mime::draft_follow_up`]), when
+/// it can be one.
+pub(crate) fn follow_up_in(raw: &[u8]) -> Option<SentFollowUp> {
+    let f = mime::draft_follow_up(raw)?;
+    let f = SentFollowUp { due: f.due, reminder: f.reminder };
+    replies::sound_days(f).then_some(f)
 }
 
 impl Session {
