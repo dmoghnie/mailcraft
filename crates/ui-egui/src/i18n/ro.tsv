@@ -3355,3 +3355,7 @@ count	occurrences	apariții
 	Subtask of	Subsarcină a
 	Due time	Ora termenului limită
 	An item not in this list	Un element care nu este în această listă
+	Interface font	Fontul interfeței
+	System font	Fontul sistemului
+	Everything in the window is drawn in it, except text that has its own font	Totul din fereastră este afișat cu el, în afară de textul care are propriul font
+	{font} isn't installed on this computer, so the system font is used	{font} nu este instalat pe acest computer, așa că se folosește fontul sistemului

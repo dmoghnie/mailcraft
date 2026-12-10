@@ -412,6 +412,9 @@ impl MailApp {
         if let Some(font) = self.services.take_ui_font() {
             self.install_fonts(&ctx, font);
             ctx.request_repaint();
+        } else if self.interface_font_changed() {
+            self.install_interface_font(&ctx);
+            ctx.request_repaint();
         }
         if ctx.zoom_factor() != zoom {
             ctx.set_zoom_factor(zoom);

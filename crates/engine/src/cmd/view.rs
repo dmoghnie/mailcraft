@@ -169,13 +169,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             r#"{"on"?: bool (on, Send in the window opens the Spelling window first when the message has misspelled words)}"#
         ),
         CommandSpec::new("options.composeFont", "Font for new messages", "File › Options › Mail", |s, v| {
-            s.prefs.compose_font = match v.get("font") {
-                Some(serde_json::Value::String(name)) => {
-                    Some(mailcraft_mime::rich::font_name(name).ok_or_else(|| CmdError::Params(format!("`{name}` isn't a font's name")))?)
-                }
-                Some(serde_json::Value::Null) | None => None,
-                Some(_) => return Err(CmdError::Params("`font` is a font's name or null".into())),
-            };
+            s.prefs.compose_font = font_param(v)?;
             Ok(json!({ "font": s.prefs.compose_font }))
         }).setting("compose_font")
         .params(r#"{"font"?: string (an installed typeface: new messages, replies and forwards are written in it) | null (MailCraft's own)}"#),
@@ -224,6 +218,12 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({ "added": s.prefs.dictionary.insert(w) }))
         }).setting("dictionary")
         .params(r#"{"word": string (taken as spelled right in every language), "remove"?: true (taken out of the dictionary)}"#),
+        CommandSpec::new("options.interfaceFont", "Interface font", "File › Options › General", |s, v| {
+            s.prefs.interface_font = font_param(v)?;
+            Ok(json!({ "font": s.prefs.interface_font }))
+        })
+        .setting("interface_font")
+        .params(r#"{"font"?: string (an installed typeface: the whole window is drawn in it, the system's where it's missing) | null (the system's)}"#),
         CommandSpec::new("view.textSize", "Text size", "File › Options › General", |s, v| {
             s.prefs.text_size = match v.get("percent") {
                 Some(serde_json::Value::Null) | None => crate::NORMAL_TEXT,
@@ -801,4 +801,16 @@ fn time_of_day(v: &Value, key: &str) -> Result<Option<u16>, CmdError> {
         .filter(|(h, m)| (*h < 24 && *m < 60) || (*h == 24 && *m == 0))
         .map(|(h, m)| h * 60 + m);
     minutes.map(Some).ok_or_else(|| CmdError::Params(format!("`{key}` is a time of day (HH:MM), not `{t}`")))
+}
+
+/// A font command's `font`: an installed typeface's name, kept as a style can carry it, or
+/// `null` (or none) for the default.
+fn font_param(v: &Value) -> Result<Option<String>, CmdError> {
+    match v.get("font") {
+        Some(Value::String(name)) => {
+            Ok(Some(mailcraft_mime::rich::font_name(name).ok_or_else(|| CmdError::Params(format!("`{name}` isn't a font's name")))?))
+        }
+        Some(Value::Null) | None => Ok(None),
+        Some(_) => Err(CmdError::Params("`font` is a font's name or null".into())),
+    }
 }

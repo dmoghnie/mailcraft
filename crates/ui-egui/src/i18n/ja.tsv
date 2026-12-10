@@ -3349,3 +3349,7 @@ count	occurrences	回
 	Subtask of	親タスク
 	Due time	期限の時刻
 	An item not in this list	このリストにない項目
+	Interface font	インターフェイスのフォント
+	System font	システムのフォント
+	Everything in the window is drawn in it, except text that has its own font	ウィンドウ内のすべてがこのフォントで表示されます (独自のフォントを持つテキストを除く)
+	{font} isn't installed on this computer, so the system font is used	{font} はこのコンピューターにインストールされていないため、システムのフォントが使われます

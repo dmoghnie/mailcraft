@@ -54,6 +54,27 @@ fn the_text_size_is_kept_and_stepped_by_its_keys() {
     assert!(serde_json::to_value(&s.prefs).unwrap().get("textSize").is_none());
 }
 
+/// The interface's font (File › Options › General): the system's unless chosen, an installed
+/// family's name kept as a style can carry it, and read back from disk only so.
+#[test]
+fn the_interface_font_is_kept() {
+    let mut s = Session::blank();
+    assert_eq!(s.prefs.interface_font, None, "the system's unless chosen");
+    assert_eq!(s.run("options.interfaceFont", &json!({"font": " Inter "})).unwrap()["font"], "Inter");
+    for bad in [json!({"font": ""}), json!({"font": "'\";<>"}), json!({"font": 7})] {
+        assert!(s.run("options.interfaceFont", &bad).is_err(), "{bad}");
+    }
+    assert_eq!(s.prefs.interface_font.as_deref(), Some("Inter"));
+    assert_eq!(s.prefs.compose_font, None, "the font mail is written in is its own setting");
+    let saved = serde_json::to_value(&s.prefs).unwrap();
+    assert_eq!(saved["interfaceFont"], "Inter");
+    let mut odd = saved.clone();
+    odd["interfaceFont"] = json!("'\";");
+    assert_eq!(serde_json::from_value::<crate::Prefs>(odd).unwrap().interface_font, None);
+    assert_eq!(s.run("options.interfaceFont", &json!({"font": null})).unwrap()["font"], json!(null));
+    assert!(serde_json::to_value(&s.prefs).unwrap().get("interfaceFont").is_none());
+}
+
 /// Issue #358: the single-line list's columns moved, the order kept with the preferences, named
 /// columns first and the rest as they stand, back to their own order at once; nothing kept while
 /// they stand in their own.

@@ -380,6 +380,10 @@ pub struct Prefs {
     /// "New mail messages" font; `None`: MailCraft's own.
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "checked_font")]
     pub compose_font: Option<String>,
+    /// The typeface the whole window is drawn in (File › Options › General); `None`: the
+    /// system's own. One no longer installed is drawn in the system's.
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "checked_font")]
+    pub interface_font: Option<String>,
     /// The size, in points, new messages, replies and forwards are written in (issue #267), with
     /// the font; `None`: MailCraft's own ([`mime::rich::DEFAULT_SIZE`]).
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "checked_size")]
@@ -791,6 +795,7 @@ impl Default for Prefs {
             dictionary: BTreeSet::new(),
             spelling_before_send: false,
             compose_font: None,
+            interface_font: None,
             compose_size: None,
             compose_html: false,
             signature_line: true,

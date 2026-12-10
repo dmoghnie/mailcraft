@@ -3366,3 +3366,7 @@ count	occurrences	wystąpieniach
 	Subtask of	Zadanie podrzędne dla
 	Due time	Godzina terminu
 	An item not in this list	Element spoza tej listy
+	Interface font	Czcionka interfejsu
+	System font	Czcionka systemowa
+	Everything in the window is drawn in it, except text that has its own font	Wszystko w oknie jest nią wyświetlane, oprócz tekstu z własną czcionką
+	{font} isn't installed on this computer, so the system font is used	Czcionka {font} nie jest zainstalowana na tym komputerze, więc używana jest czcionka systemowa

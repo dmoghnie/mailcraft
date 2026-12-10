@@ -279,6 +279,12 @@ pub struct UiState {
     pub(crate) fonts: thumbs::Fonts,
     /// The interface's font as installed, its weights too (installed again with a CJK fallback).
     pub(crate) ui_font: crate::theme::UiFont,
+    /// The system's font for the interface (the desktop's, when it names one): drawn unless
+    /// another is chosen and installed (File › Options › General).
+    pub(crate) system_font: crate::theme::UiFont,
+    /// The interface font chosen when the window's font was last installed, and whether it was
+    /// found then (`None`: none installed yet).
+    pub(crate) interface_font: Option<(Option<String>, bool)>,
     /// A fallback font for Arabic and Hebrew, Regular and Bold (when the main font hasn't them).
     pub(crate) rtl_font: Option<crate::theme::RtlFont>,
     /// The language whose CJK font is loaded.

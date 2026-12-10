@@ -3353,3 +3353,7 @@ count	occurrences	Terminen
 	Subtask of	Unteraufgabe von
 	Due time	Fälligkeitszeit
 	An item not in this list	Ein Element außerhalb dieser Liste
+	Interface font	Schriftart der Oberfläche
+	System font	Systemschriftart
+	Everything in the window is drawn in it, except text that has its own font	Alles im Fenster wird darin angezeigt, außer Text mit eigener Schriftart
+	{font} isn't installed on this computer, so the system font is used	{font} ist auf diesem Computer nicht installiert, daher wird die Systemschriftart verwendet

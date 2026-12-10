@@ -19,6 +19,7 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
             }
         });
         text_size(s, &t, ui, acts);
+        interface_font(s, &t, ui, acts);
         // Issue #109: messages on a light background in the dark theme, as they were written.
         let light = Switch {
             // Named for what it does (it needed its description to be understood).
@@ -238,6 +239,49 @@ fn text_size(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
         crate::drop_down::keys(ui, &r, &mut at, &TEXT_SIZES);
         if at != now {
             acts.push(Action::Run("view.textSize", json!({"percent": at})));
+        }
+    });
+}
+
+/// The interface's font: the system's, or any installed on the computer (none offered in the
+/// browser, nor the row). One chosen that isn't installed here (an organisation's, say) is said,
+/// and the system's is drawn.
+fn interface_font(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let families = crate::mail_fonts::families();
+    if families.is_empty() {
+        return;
+    }
+    let now = s.prefs.interface_font.clone();
+    let missing = now.as_deref().filter(|f| !families.iter().any(|g| g.eq_ignore_ascii_case(f)));
+    let about = match missing {
+        Some(f) => tf!("{font} isn't installed on this computer, so the system font is used", font = f),
+        None => tl!("Everything in the window is drawn in it, except text that has its own font").to_string(),
+    };
+    setting_by(s, "options.interfaceFont", ui, t, false, tl!("Interface font"), Some(&about), |ui| {
+        let r = egui::ComboBox::from_id_salt("interface-font")
+            .width(220.0)
+            .height(360.0)
+            .selected_text(now.clone().unwrap_or_else(|| tl!("System font").to_string()))
+            .truncate()
+            .show_choices(ui, |ui| {
+                if ui.selectable_label(now.is_none(), tl!("System font")).clicked() {
+                    acts.push(Action::Run("options.interfaceFont", json!({"font": null})));
+                }
+                for f in families.iter() {
+                    let on = now.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(f));
+                    if ui.selectable_label(on, f.as_str()).clicked() {
+                        acts.push(Action::Run("options.interfaceFont", json!({"font": f})));
+                    }
+                }
+            })
+            .response
+            // The setting's name is beside it in the row, which doesn't hand it on.
+            .accessible_name(tl!("Interface font"));
+        let choices: Vec<Option<String>> = std::iter::once(None).chain(families.iter().cloned().map(Some)).collect();
+        let mut at = now.clone();
+        crate::drop_down::keys(ui, &r, &mut at, &choices);
+        if at != now {
+            acts.push(Action::Run("options.interfaceFont", json!({"font": at})));
         }
     });
 }

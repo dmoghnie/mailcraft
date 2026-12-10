@@ -3353,3 +3353,7 @@ count	occurrences	repeticiones
 	Subtask of	Subtarea de
 	Due time	Hora de vencimiento
 	An item not in this list	Un elemento que no está en esta lista
+	Interface font	Fuente de la interfaz
+	System font	Fuente del sistema
+	Everything in the window is drawn in it, except text that has its own font	Todo en la ventana se muestra con ella, salvo el texto que tiene su propia fuente
+	{font} isn't installed on this computer, so the system font is used	{font} no está instalada en este equipo, así que se usa la fuente del sistema

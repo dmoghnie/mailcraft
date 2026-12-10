@@ -60,7 +60,8 @@ reason to refuse the rest.
     "plainTopBar": {"value": true, "locked": true},
     "autoPictures": {"value": false, "locked": true},
     "answeredInvites": "delete",
-    "agentsRun": {"value": false, "locked": true}
+    "agentsRun": {"value": false, "locked": true},
+    "interfaceFont": {"value": "Inter", "locked": true}
   },
   "requireEncryption": true,
   "certificateExceptions": false,
@@ -104,7 +105,7 @@ reason to refuse the rest.
 | `theme` | `light`, `dark` or `system`. |
 | `language` | The interface language's code (`de`, `pt-br`…), or `auto`. |
 | `updates` | `on` (as the copy was installed), `stable` (releases only) or `off`. Locked off, File › About doesn't check either. |
-| `settings` | Any of MailCraft's settings, by its key in `ui.json`'s `prefs` (`accent`, `plainTopBar`, `compact`, `readingPane`, `autoPictures`, `answeredInvites`, `undoSendSecs`, `agents`, `agentsRun`…): its value, a default, or `{"value": …, "locked": true}`. What a person keeps for themselves (folders open, panes folded, searches lately) isn't set. |
+| `settings` | Any of MailCraft's settings, by its key in `ui.json`'s `prefs` (`accent`, `plainTopBar`, `compact`, `readingPane`, `autoPictures`, `answeredInvites`, `undoSendSecs`, `agents`, `agentsRun`…): its value, a default, or `{"value": …, "locked": true}`. `interfaceFont` is the family the window is drawn in (an installed one, by its name); on a computer without it, the system's font is drawn. What a person keeps for themselves (folders open, panes folded, searches lately) isn't set. |
 | `requireEncryption` | `true`: no connection without encryption (IMAP, POP, SMTP, Exchange, JMAP, calendars and contacts). An account that has one is held back and says why; none can be set up or changed to one. |
 | `certificateExceptions` | `false`: no certificate trusted by hand (by its fingerprint, or from a file), and those trusted so before aren't used. An organisation's own authority goes into the computer's trust store, which MailCraft uses. |
 | `accounts.servers` | Each mail domain's servers: `imap`, `pop`, `smtp` (`host:port:tls|starttls|none`, or `{"host", "port", "security"}`; port and security may be left out: security then follows the port, STARTTLS on 587, 143 and 110, TLS on any other), `caldav`, `carddav`, `ews`, `jmap` (https addresses), `graph` (`true`: Exchange Online through Microsoft Graph). An address of the domain and a password are then all an account needs. Server rules (ManageSieve) are on the mail server itself, as always. |

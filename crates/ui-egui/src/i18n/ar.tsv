@@ -3357,3 +3357,7 @@ count	occurrences	مرات
 	Subtask of	مهمة فرعية من
 	Due time	وقت الاستحقاق
 	An item not in this list	عنصر ليس في هذه القائمة
+	Interface font	خط الواجهة
+	System font	خط النظام
+	Everything in the window is drawn in it, except text that has its own font	تُعرض كل محتويات النافذة به، ما عدا النص الذي له خطه الخاص
+	{font} isn't installed on this computer, so the system font is used	الخط {font} غير مثبت على هذا الكمبيوتر، لذا يُستخدم خط النظام

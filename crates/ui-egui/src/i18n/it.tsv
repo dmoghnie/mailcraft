@@ -3352,3 +3352,7 @@ count	occurrences	ripetizioni
 	Subtask of	Attività secondaria di
 	Due time	Ora di scadenza
 	An item not in this list	Un elemento non in questo elenco
+	Interface font	Carattere dell'interfaccia
+	System font	Carattere di sistema
+	Everything in the window is drawn in it, except text that has its own font	Tutto nella finestra viene mostrato con questo carattere, tranne il testo che ne ha uno proprio
+	{font} isn't installed on this computer, so the system font is used	{font} non è installato su questo computer, quindi viene usato il carattere di sistema

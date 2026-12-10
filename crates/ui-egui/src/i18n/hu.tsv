@@ -3353,3 +3353,7 @@ count	occurrences	előfordulás
 	Subtask of	Részfeladata ennek:
 	Due time	Határidő időpontja
 	An item not in this list	Egy elem, amely nincs ebben a listában
+	Interface font	A felület betűtípusa
+	System font	Rendszer-betűtípus
+	Everything in the window is drawn in it, except text that has its own font	Az ablakban minden ezzel jelenik meg, kivéve a saját betűtípusú szöveget
+	{font} isn't installed on this computer, so the system font is used	A(z) {font} nincs telepítve ezen a számítógépen, ezért a rendszer betűtípusa látható

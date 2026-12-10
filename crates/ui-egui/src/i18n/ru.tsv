@@ -3366,3 +3366,7 @@ count	occurrences	повторений
 	Subtask of	Подзадача для
 	Due time	Время срока
 	An item not in this list	Элемент не из этого списка
+	Interface font	Шрифт интерфейса
+	System font	Системный шрифт
+	Everything in the window is drawn in it, except text that has its own font	Всё в окне отображается этим шрифтом, кроме текста со своим шрифтом
+	{font} isn't installed on this computer, so the system font is used	Шрифт {font} не установлен на этом компьютере, поэтому используется системный шрифт

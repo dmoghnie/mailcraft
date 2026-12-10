@@ -464,6 +464,8 @@ pub struct UiFont {
     /// The optical size its letters are drawn for (`opsz`), where the font has the axis and its
     /// default is meant for larger text than the interface's.
     pub opsz: Option<f32>,
+    /// The face each file holds it at, for a collection's (`.ttc`): Regular, Semibold, Bold.
+    pub index: [u32; 3],
 }
 
 impl UiFont {
@@ -528,7 +530,13 @@ fn font_definitions(font: &UiFont, cjk: Vec<(Vec<u8>, u32)>, rtl: Option<RtlFont
     }
     add_craft_fallbacks(&mut fonts);
     // A variable font's three faces share its bytes, each at its weight.
-    let regular = font.regular.clone().map(FontData::from_owned);
+    let face = |bytes: Vec<u8>, index: u32| {
+        let mut data = FontData::from_owned(bytes);
+        data.index = index;
+        data
+    };
+    let [regular_index, semibold_index, bold_index] = font.index;
+    let regular = font.regular.clone().map(|b| face(b, regular_index));
     let at = |data: &FontData, weight: f32| {
         let mut d = data.clone();
         d.tweak.coords = egui::epaint::text::VariationCoords::new([(b"wght", weight)]);
@@ -539,7 +547,7 @@ fn font_definitions(font: &UiFont, cjk: Vec<(Vec<u8>, u32)>, rtl: Option<RtlFont
     };
     let (regular, semibold, bold) = match (regular, font.weights) {
         (Some(r), Some([w_regular, w_semibold, w_bold])) => (Some(at(&r, w_regular)), Some(at(&r, w_semibold)), Some(at(&r, w_bold))),
-        (r, _) => (r, font.semibold.clone().map(FontData::from_owned), font.bold.clone().map(FontData::from_owned)),
+        (r, _) => (r, font.semibold.clone().map(|b| face(b, semibold_index)), font.bold.clone().map(|b| face(b, bold_index))),
     };
     if let Some(data) = regular {
         fonts.font_data.insert("system".into(), Arc::new(data));

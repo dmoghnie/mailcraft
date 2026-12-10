@@ -3361,3 +3361,7 @@ count	occurrences	次
 	Subtask of	上層任務
 	Due time	到期時間
 	An item not in this list	不在此清單中的項目
+	Interface font	介面字型
+	System font	系統字型
+	Everything in the window is drawn in it, except text that has its own font	視窗中的所有內容都以此字型顯示，自帶字型的文字除外
+	{font} isn't installed on this computer, so the system font is used	此電腦未安裝 {font}，因此使用系統字型

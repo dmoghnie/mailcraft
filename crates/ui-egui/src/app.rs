@@ -123,19 +123,48 @@ impl MailApp {
     }
 
     /// Register the UI fonts, preferring an installed system font (call before the first frame).
+    /// The interface font chosen in Options is drawn instead, where it's installed.
     pub fn install_fonts(&mut self, ctx: &egui::Context, font: theme::UiFont) {
+        // Pictures of PDF pages draw in the system's font, whichever the window's is.
         let (regular, bold) = font.pair();
         self.ui.fonts = (regular.map(std::sync::Arc::new), bold.map(std::sync::Arc::new));
+        self.ui.system_font = font;
+        self.install_interface_font(ctx);
+        self.ui.fonts_ready = true;
+        // Every path into the window comes here first, with its context: from now on a screen
+        // reader's update always carries its focus (`a11y`; added once, however often called).
+        ctx.add_plugin(a11y::FocusGuard);
+    }
+
+    /// The window's font installed: the interface font chosen (File › Options › General), else,
+    /// or where it isn't installed, the system's.
+    pub(crate) fn install_interface_font(&mut self, ctx: &egui::Context) {
+        let chosen = self.session.prefs.interface_font.clone();
+        let found = chosen.as_deref().and_then(crate::mail_fonts::interface_font);
+        if let Some(name) = chosen.as_deref().filter(|_| found.is_none()) {
+            log::info!("interface font: {name} isn't installed here; the system's is drawn");
+        }
+        self.ui.interface_font = Some((chosen, found.is_some()));
+        let font = found.unwrap_or_else(|| self.ui.system_font.clone());
         bidi::set_coverage(font.regular.as_deref());
         if !bidi::covers_rtl() {
             self.ui.rtl_font = self.services.rtl_font();
         }
         theme::install_fonts_with(ctx, &font, Vec::new(), self.ui.rtl_font.clone());
         self.ui.ui_font = font;
-        self.ui.fonts_ready = true;
-        // Every path into the window comes here first, with its context: from now on a screen
-        // reader's update always carries its focus (`a11y`; added once, however often called).
-        ctx.add_plugin(a11y::FocusGuard);
+        // Chinese, Japanese and Korean put back after it with the next frame's language.
+        self.ui.cjk_loaded = None;
+    }
+
+    /// Whether the window's font is to be installed again: another interface font chosen, or the
+    /// one chosen installed now (the computer's fonts are looked for after the window opens).
+    pub(crate) fn interface_font_changed(&self) -> bool {
+        let chosen = &self.session.prefs.interface_font;
+        match &self.ui.interface_font {
+            None => false,
+            Some((shown, _)) if shown != chosen => true,
+            Some((_, found)) => !found && chosen.as_deref().is_some_and(|f| crate::mail_fonts::family(f, false).is_some()),
+        }
     }
 
     /// The chosen language (or the system's) in use, the interface's words and the mail

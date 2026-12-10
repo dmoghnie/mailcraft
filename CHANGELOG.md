@@ -14,6 +14,7 @@ on GitHub.
 
 ### Added
 
+- **File › Options › General › Interface font** draws the whole window in an installed font of your choosing, or the system's (the default); on a computer without that font, the system's is drawn and the option says so. An organisation's profile can set it, or lock it (`interfaceFont`).
 - A screen reader is told what a message's text is made of: its headings with their levels, its lists and their items, its tables' rows and cells, and its links with where they go. They were read as lines of text alike.
 - A task in a CalDAV task list can be put under another of its list (**Subtask of** in its form) or taken out from under it, and a task's right-click menu has **New subtask**; Nextcloud's Tasks and Thunderbird show it under that task. A task never goes under itself or one of its own subtasks.
 - A CalDAV task list's right-click menu in Tasks renames it, or deletes it with its tasks on the server once you confirm (it can't be undone); a calendar that holds events as well as tasks is renamed there, never deleted from Tasks.

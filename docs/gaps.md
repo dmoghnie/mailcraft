@@ -278,15 +278,14 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 17. An organisation's profile: what isn't done yet
 
-- **Impact:** A profile can't set the interface's font, nor point updates at a mirror of the
-  organisation's own; the browser build reads none. A signature's details come from Exchange's
+- **Impact:** A profile can't point updates at a mirror of the organisation's own; the browser
+  build reads none. A signature's details come from Exchange's
   or Microsoft 365's directory, else from what the person gives in File › Info (no LDAP
   directory is asked). Locks hold in MailCraft on this computer, not for someone with an
   administrator's rights or another mail program.
 - **Workaround:** Updates can be turned off for the organisation to deploy each version itself.
   What must hold everywhere (a disclaimer, encryption) is set on the mail server too.
-- **Cause:** MailCraft has a setting for the font mail is written in (#166), none for the
-  interface's. Updates are looked for at MailCraft's own address only. Locks are a program's own,
+- **Cause:** Updates are looked for at MailCraft's own address only. Locks are a program's own,
   which its user's system can override.
 
 ### 18. Work and school accounts: Need admin approval

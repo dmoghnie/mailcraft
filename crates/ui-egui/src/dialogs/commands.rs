@@ -34,6 +34,7 @@ const HIDDEN: &[&str] = &[
     "meetings.list",
     "note.list",
     "options.composeFont",
+    "options.interfaceFont",
     "options.startIn",
     "people.vips",
     "search.run",

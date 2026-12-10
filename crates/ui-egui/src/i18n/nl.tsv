@@ -3348,3 +3348,7 @@ count	occurrences	keer
 	Subtask of	Subtaak van
 	Due time	Vervaltijd
 	An item not in this list	Een item buiten deze lijst
+	Interface font	Lettertype van de interface
+	System font	Systeemlettertype
+	Everything in the window is drawn in it, except text that has its own font	Alles in het venster wordt erin weergegeven, behalve tekst met een eigen lettertype
+	{font} isn't installed on this computer, so the system font is used	{font} is niet op deze computer geïnstalleerd, dus wordt het systeemlettertype gebruikt

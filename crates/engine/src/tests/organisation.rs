@@ -395,6 +395,26 @@ fn an_organisation_sets_the_list_columns() {
     assert!(s.command_locked("view.listColumns").is_some(), "the header's menu is held");
 }
 
+/// An organisation sets the interface's font as it sets the look's other settings: a default
+/// the person changes, or locked, a change refused (gap 17).
+#[test]
+fn an_organisation_sets_the_interface_font() {
+    let mut s = sample_session("org-interface-font");
+    s.set_organisation(org(json!({"settings": {"interfaceFont": "Inter"}})));
+    assert_eq!(s.prefs.interface_font.as_deref(), Some("Inter"));
+    s.run("options.interfaceFont", &json!({"font": null})).unwrap();
+    assert_eq!(s.prefs.interface_font, None, "a default, changed");
+
+    let mut s = sample_session("org-interface-font-locked");
+    s.set_organisation(org(json!({"settings": {"interfaceFont": {"value": "Inter", "locked": true}}})));
+    assert_eq!(s.prefs.interface_font.as_deref(), Some("Inter"));
+    let refused = s.run("options.interfaceFont", &json!({"font": "Georgia"})).unwrap_err().to_string();
+    assert!(refused.contains("Set by your organisation"), "{refused}");
+    assert_eq!(s.prefs.interface_font.as_deref(), Some("Inter"));
+    assert!(s.command_locked("options.interfaceFont").is_some(), "its box is held");
+    assert!(s.org.notes.is_empty(), "{:?}", s.org.notes);
+}
+
 /// Every setting a command changes is one an organisation can set and lock (the Reminders
 /// window's, issue #299, came without being one: a profile's was said not to be a setting).
 #[test]

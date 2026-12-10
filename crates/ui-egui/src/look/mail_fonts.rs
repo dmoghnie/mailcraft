@@ -1,6 +1,8 @@
 //! The computer's fonts, to write in (issue #166): the font box offers the families installed,
 //! and text in one is drawn in it in the message being written. The desktop app finds them (a
-//! [`FontSource`]: the Craft apps' font catalog); the browser has none, and offers no box.
+//! [`FontSource`]: the Craft apps' font catalog); the browser has none, and offers no box. The
+//! interface's font, when one is chosen (File › Options › General), comes from them too
+//! ([`interface_font`]).
 //!
 //! egui's own families are the interface's. A family chosen is a family of its own, named after
 //! it ([`PREFIX`], [`BOLD_PREFIX`] for its bold), filled by a [`FontProvider`] the first time it's
@@ -87,6 +89,35 @@ pub(crate) fn family(name: &str, bold: bool) -> Option<FontFamily> {
     families();
     let known = HERE.with(|h| h.borrow().as_ref().is_some_and(|here| here.known.contains(&name.to_lowercase())));
     known.then(|| FontFamily::Name(format!("{}{name}", if bold { BOLD_PREFIX } else { PREFIX }).into()))
+}
+
+/// The weights a variable font is drawn at for the interface: Regular, Semibold and Bold.
+const WEIGHTS: [f32; 3] = [400.0, 600.0, 700.0];
+
+/// The installed family `name` as the interface's font: its Regular and its Bold (which the
+/// interface's emphasis is drawn in too), or one variable face drawn at each weight. `None` where
+/// the computer's fonts aren't offered (the browser), before they've been looked for, or when it
+/// isn't installed or can't be read: the system's font is drawn in then.
+pub(crate) fn interface_font(name: &str) -> Option<crate::theme::UiFont> {
+    families();
+    let source = HERE.with(|h| h.borrow().as_ref().filter(|here| here.known.contains(&name.to_lowercase())).map(|here| Arc::clone(&here.source)))?;
+    let (regular, regular_index) = source.face(name, false)?;
+    let bold = source.face(name, true);
+    // The family's own Bold is its Regular again (all a variable font has, or a family with no
+    // Bold): drawn at each weight when it has a weight axis, else with no Bold of its own.
+    let same = bold.as_ref().is_some_and(|(b, i)| *i == regular_index && b[..] == regular[..]);
+    let weights = (same && has_weight_axis(&regular, regular_index)).then_some(WEIGHTS);
+    let (bold, bold_index) = match bold {
+        Some((b, i)) if !same || weights.is_some() => (Some(b.to_vec()), i),
+        _ => (None, 0),
+    };
+    Some(crate::theme::UiFont { regular: Some(regular.to_vec()), bold, weights, index: [regular_index, 0, bold_index], ..Default::default() })
+}
+
+/// Whether face `index` of `bytes` varies by weight (a `wght` axis).
+fn has_weight_axis(bytes: &[u8], index: u32) -> bool {
+    use skrifa::MetadataProvider;
+    skrifa::FontRef::from_index(bytes, index).is_ok_and(|f| f.axes().get_by_tag(skrifa::Tag::new(b"wght")).is_some())
 }
 
 /// Fills a chosen family's egui family.

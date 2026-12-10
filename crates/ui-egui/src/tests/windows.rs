@@ -5,6 +5,7 @@ use super::*;
 
 mod columns;
 mod edit_subject;
+mod interface_font;
 mod items;
 pub(super) mod layout;
 mod own_passes;
