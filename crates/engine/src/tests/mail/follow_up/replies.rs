@@ -1,5 +1,5 @@
-//! Engine tests (gap 29): mail flagged in Sent after it went is marked complete by a reply come
-//! since; a reply that names no message counts by its subject, from one it went to, come after
+//! Engine tests (gap 29): mail flagged in Sent after it went is marked complete by a reply that
+//! wasn't in the account's mail then; a reply that names no message counts by its subject, from one it went to, come after
 //! it; and one in Junk Email or Deleted Items doesn't count until it's moved out.
 
 use mailcraft_model::{MessageKey, Summary};
@@ -71,6 +71,36 @@ fn mail_flagged_after_it_went_is_completed_by_a_reply() {
     assert!(s.reply_watches.is_empty(), "{:?}", s.reply_watches);
 }
 
+/// Flagged in Sent after it went: a reply the server held but hadn't brought yet when it was
+/// flagged, sent before the flag, was never known to the user, and counts when it comes; one
+/// the account's mail had then (in any folder a reply counts in, filed by a rule) doesn't,
+/// however its folder changes.
+#[test]
+fn a_reply_brought_after_the_flag_counts_whenever_it_was_sent() {
+    let (mut s, id) = account("follow-up-unsynced");
+    let copy = sent_copy(&mut s, &id, 1, "<budget@studio.example>", "Budget");
+    // Sam's first answer, filed in Archive.
+    file_in(
+        &mut s,
+        Summary { date: NOW - 3600, ..mail(&id, "Archive", 1, "sam@example.org", "<early@example.org>", "<budget@studio.example>") },
+        None,
+    );
+    flag(&mut s, &id, &copy, json!({"on": true}));
+    for folder in ["INBOX", "Archive"] {
+        s.apply(Event::FolderChanged { account: id.clone(), folder: folder.into() });
+        assert!(kept(&mut s, &copy).flags.flagged, "{folder}: answered before it was flagged");
+    }
+    // His second, sent half an hour before the flag, brought by the sync only now.
+    s.clock.now = NOW + 60;
+    file_in(
+        &mut s,
+        Summary { date: NOW - 1800, ..mail(&id, "INBOX", 1, "sam@example.org", "<second@example.org>", "<budget@studio.example>") },
+        None,
+    );
+    assert!(complete(&mut s, &copy), "{:?}", kept(&mut s, &copy).flags);
+    assert!(s.reply_watches.is_empty());
+}
+
 /// A reply that names no message (no `In-Reply-To`, no `References`), as some mail programs
 /// send one: it counts by its subject with `Re:`, `AW:`… (any case), from one the message went
 /// to, come after it went. Not mail with the subject alone, nor a forward (`FW:`, `WG:`), nor
@@ -106,13 +136,14 @@ fn a_reply_naming_no_message_counts_by_its_subject() {
     assert!(complete(&mut s, &copy), "{:?}", kept(&mut s, &copy).flags);
     assert!(s.reply_watches.is_empty());
 
-    // Flagged after it went, to Sam and Ana: Ana's reply by its subject alone, come since the
-    // flag (not hers from before it).
+    // Flagged after it went, to Sam and Ana: Ana's reply by its subject alone, brought since the
+    // flag (not hers the Inbox had then), though she sent it before.
+    file_in(&mut s, by_subject(7, "ana@example.org", "Re: Totals", NOW + 60, ""), None);
     s.clock.now = NOW + 90;
     flag(&mut s, &id, &later, json!({"on": true}));
-    file_in(&mut s, by_subject(7, "ana@example.org", "Re: Totals", NOW + 60, ""), None);
-    assert!(kept(&mut s, &later).flags.flagged, "Ana's reply came before the flag");
-    file_in(&mut s, by_subject(8, "ana@example.org", "Re: Totals", NOW + 120, ""), None);
+    s.apply(Event::FolderChanged { account: id.clone(), folder: "INBOX".into() });
+    assert!(kept(&mut s, &later).flags.flagged, "Ana's reply was there when it was flagged");
+    file_in(&mut s, by_subject(8, "ana@example.org", "Re: Totals", NOW + 80, ""), None);
     assert!(complete(&mut s, &later));
 }
 

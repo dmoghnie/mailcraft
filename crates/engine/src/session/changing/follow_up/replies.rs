@@ -2,7 +2,8 @@
 //! Follow Up flags one for the sender, is flagged in Sent once its copy is there, due on its day
 //! and reminding when asked, so it's in the To-Do Bar; a reply to it from anyone else marks it
 //! complete, and it no longer waits there. So does one flagged in Sent after it went (gap 29),
-//! by a reply come since it was flagged.
+//! by a reply that wasn't in the account's mail when it was flagged: one the user had then was
+//! known to them, while one the server held but hadn't brought yet, whenever it came, wasn't.
 //!
 //! What's watched is kept by Message-ID ([`REPLY_WATCHES`]): the copy is found in the account's
 //! Sent folder as it changes (filed by MailCraft, by the server, or after a restart), and a
@@ -31,6 +32,8 @@ const RECIPIENTS_MAX: usize = 200;
 const ADDRESS_MAX: usize = 320;
 /// How much earlier than a message went a reply naming it may say it came (clocks differ).
 const LEEWAY: i64 = 86_400;
+/// The most replies kept as known when a message in Sent is flagged ([`ReplyWatch::known`]).
+const KNOWN_MAX: usize = 100;
 
 /// The follow-up flag a message being written goes with (Follow Up while writing): the day it's
 /// due (`None`: no date) and when it reminds, set on its copy in Sent.
@@ -58,9 +61,17 @@ pub(crate) struct ReplyWatch {
     pub flagged: bool,
     /// When it went, or is to go (Delay Delivery); flagged after it went, when it was flagged.
     pub since: i64,
-    /// Flagged in Sent after it went (gap 29): only a reply come since it was flagged counts.
+    /// Flagged in Sent after it went (gap 29): only a reply that wasn't in the account's mail
+    /// when it was flagged counts ([`ReplyWatch::known`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub later: bool,
+    /// Flagged after it went: when it went, as its copy says (0: not known, as kept before).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub went: i64,
+    /// Flagged after it went: the Message-IDs of the replies to it in the account's mail then,
+    /// which the user had, so don't count; at most [`KNOWN_MAX`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub known: Vec<String>,
     /// Its subject as a reply's is compared ([`subject_key`]), for a reply that names no message.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub subject: String,
@@ -78,17 +89,85 @@ impl ReplyWatch {
             && self.subject.len() <= SUBJECT_MAX
             && self.to.len() <= RECIPIENTS_MAX
             && self.to.iter().all(|a| a.len() <= ADDRESS_MAX)
+            && self.known.len() <= KNOWN_MAX
+            && self.known.iter().all(|id| id.len() <= mailcraft_model::organize::MAX_FOLLOW_UP_ID)
     }
 
-    /// Whether a reply naming it, come at `when`, answers it: one come since it went (a day's
-    /// leeway for clocks), or since it was flagged when that was later.
-    fn named_by_reply_at(&self, when: i64) -> bool {
-        when >= if self.later { self.since } else { self.since.saturating_sub(LEEWAY) }
+    /// When it went, as a reply's time is compared with: flagged after it went and kept before
+    /// that was known, when it was flagged.
+    fn went_at(&self) -> i64 {
+        if self.later && self.went != 0 { self.went } else { self.since }
+    }
+
+    /// The earliest a reply naming it may say it came: a day before it went (clocks differ);
+    /// flagged after it went and kept before that was known, when it was flagged.
+    fn earliest_reply(&self) -> i64 {
+        if self.later && self.went == 0 { self.since } else { self.went_at().saturating_sub(LEEWAY) }
+    }
+
+    /// Whether `r` answers it: not a reply known when it was flagged (one with no Message-ID
+    /// can't be told so: it counts only if it came since the flag), naming it and come since
+    /// it went, or naming no message, with its subject, from one it went to, and come after.
+    fn answered_by(&self, r: &Reply) -> bool {
+        if self.later && (self.known.contains(&r.id) || (r.id.is_empty() && r.when < self.since)) {
+            return false;
+        }
+        let named = r.names.contains(&self.message_id) && r.when >= self.earliest_reply();
+        let by_subject = !self.subject.is_empty()
+            && r.subject_from.as_ref().is_some_and(|(subject, from)| *subject == self.subject && self.to.contains(from))
+            && r.when > self.went_at();
+        named || by_subject
     }
 }
 
-/// The latest reply that names no message, by its subject ([`subject_key`]) and who it's from.
-type BySubject = HashMap<(String, String), i64>;
+/// For serde: a [`ReplyWatch::went`] not known isn't written.
+fn is_zero(n: &i64) -> bool {
+    *n == 0
+}
+
+/// A message that may answer watched mail.
+struct Reply {
+    /// Its own Message-ID (empty: none).
+    id: String,
+    /// When it came ([`Summary::when`]).
+    when: i64,
+    /// The watched mail it names.
+    names: Vec<String>,
+    /// Naming no message: its subject ([`subject_key`]) and who it's from (in lower case), when
+    /// it's a reply's from one watched mail went to.
+    subject_from: Option<(String, String)>,
+}
+
+/// What's watched for, as a message is looked at for whether it answers it.
+struct Watched {
+    ids: HashSet<String>,
+    subjects: HashSet<String>,
+    sent_to: HashSet<String>,
+    mine: HashSet<String>,
+}
+
+impl Watched {
+    /// What `m` answers of it, if anything: from anyone else, not sent in bulk, and naming
+    /// watched mail, or naming none, a reply's subject ([`is_answer_subject`]) from one it went
+    /// to.
+    ///
+    /// [`is_answer_subject`]: mailcraft_model::thread::is_answer_subject
+    fn reply(&self, m: &Summary) -> Option<Reply> {
+        let from = m.from.email.trim().to_ascii_lowercase();
+        if m.bulk || self.mine.contains(&from) {
+            return None;
+        }
+        let ids: Vec<&str> = std::iter::once(&m.in_reply_to).chain(&m.references).map(|id| id.trim()).filter(|id| !id.is_empty()).collect();
+        let (names, subject_from) = if ids.is_empty() {
+            // From one watched mail went to, before its subject is looked at.
+            let key = (self.sent_to.contains(&from) && mailcraft_model::thread::is_answer_subject(&m.subject)).then(|| subject_key(&m.subject));
+            (Vec::new(), key.filter(|k| self.subjects.contains(k)).map(|k| (k, from)))
+        } else {
+            (ids.into_iter().filter(|id| self.ids.contains(*id)).map(str::to_string).collect(), None)
+        };
+        (!names.is_empty() || subject_from.is_some()).then(|| Reply { id: m.message_id.trim().to_string(), when: m.when(), names, subject_from })
+    }
+}
 
 /// Whether a follow-up kept under `message_id` (read from the disk) can be one: a Message-ID as
 /// kept for a follow-up, its day and its reminder's on days a follow-up may have.
@@ -149,6 +228,8 @@ impl Session {
             flagged: false,
             since: at,
             later: false,
+            went: 0,
+            known: Vec::new(),
             subject: subject_key(&c.subject),
             to: recipients(to.iter().map(String::as_str)),
         };
@@ -168,8 +249,9 @@ impl Session {
     }
 
     /// `sel` was flagged by hand, due on `due` if it says: those in their account's own Sent
-    /// folder are watched for a reply from now on, as one flagged while written is (gap 29).
-    /// One watched already stays as it is, its copy taken as flagged.
+    /// folder are watched for a reply, as one flagged while written is (gap 29), but for the
+    /// replies the account's mail has already (read through its folders now). One watched
+    /// already stays as it is, its copy taken as flagged.
     pub(crate) fn watch_flagged_sent(&mut self, sel: &[SharedSummary], due: Option<i64>) {
         let now = self.clock.now;
         for m in sel {
@@ -182,17 +264,20 @@ impl Session {
                 w.flagged = true;
                 continue;
             }
-            let watch = ReplyWatch {
+            let mut watch = ReplyWatch {
                 account: m.key.account.clone(),
                 message_id: message_id.to_string(),
                 follow_up: SentFollowUp { due, reminder: None },
                 flagged: true,
                 since: now,
                 later: true,
+                went: m.date,
+                known: Vec::new(),
                 subject: subject_key(&m.subject),
                 to: recipients(m.to.iter().chain(&m.cc).map(|a| a.email.as_str())),
             };
             if watch.sound() {
+                watch.known = self.replies_known(&watch);
                 self.add_watch(watch);
             }
         }
@@ -263,15 +348,11 @@ impl Session {
     /// The replies in `account`'s `folder` from anyone else to mail sent with a follow-up flag:
     /// its copy, still flagged, is marked complete, and it's no longer watched; whether any was.
     fn replies_arrived(&mut self, account: &str, folder: &str) -> bool {
-        let (named, by_subject) = self.replies_in(account, folder);
-        if named.is_empty() && by_subject.is_empty() {
+        let replies = self.replies_in(account, folder);
+        if replies.is_empty() {
             return false;
         }
-        let answered = |w: &ReplyWatch| {
-            named.get(&w.message_id).is_some_and(|when| w.named_by_reply_at(*when))
-                || (!w.subject.is_empty()
-                    && w.to.iter().any(|to| by_subject.get(&(w.subject.clone(), to.clone())).is_some_and(|when| *when > w.since)))
-        };
+        let answered = |w: &ReplyWatch| replies.iter().any(|r| w.answered_by(r));
         let (done, kept): (Vec<ReplyWatch>, Vec<ReplyWatch>) = std::mem::take(&mut self.reply_watches).into_iter().partition(|w| answered(w));
         self.reply_watches = kept;
         if done.is_empty() {
@@ -288,39 +369,49 @@ impl Session {
         true
     }
 
-    /// The replies in `account`'s `folder` from anyone else that may answer watched mail, each
-    /// the latest that came: by the Message-ID they name, and, naming none, by their subject
-    /// ([`subject_key`]) and who they're from (in lower case).
-    fn replies_in(&mut self, account: &str, folder: &str) -> (HashMap<String, i64>, BySubject) {
-        let watched: HashSet<String> = self.reply_watches.iter().map(|w| w.message_id.clone()).collect();
-        let subjects: HashSet<String> = self.reply_watches.iter().filter(|w| !w.subject.is_empty()).map(|w| w.subject.clone()).collect();
-        let sent_to: HashSet<String> = self.reply_watches.iter().filter(|w| !w.subject.is_empty()).flat_map(|w| w.to.iter().cloned()).collect();
+    /// What's looked for in mail, for `watches`.
+    fn watched<'w>(&self, watches: impl Iterator<Item = &'w ReplyWatch> + Clone) -> Watched {
+        let by_subject = watches.clone().filter(|w| !w.subject.is_empty());
+        Watched {
+            ids: watches.map(|w| w.message_id.clone()).collect(),
+            subjects: by_subject.clone().map(|w| w.subject.clone()).collect(),
+            sent_to: by_subject.flat_map(|w| w.to.iter().cloned()).collect(),
+            mine: self.my_addresses().into_iter().collect(),
+        }
+    }
+
+    /// The messages in `account`'s `folder` that may answer watched mail.
+    fn replies_in(&mut self, account: &str, folder: &str) -> Vec<Reply> {
+        let watched = self.watched(self.reply_watches.iter());
         // Only mail come since the first of them went (a day's leeway for clocks) can answer one.
-        let oldest = self.reply_watches.iter().map(|w| w.since).min().unwrap_or(0).saturating_sub(LEEWAY);
-        let mine: HashSet<String> = self.my_addresses().into_iter().collect();
-        let (mut named, mut by_subject) = (HashMap::new(), HashMap::new());
-        let latest = |at: &mut i64, when: i64| *at = (*at).max(when);
-        for m in self.folder_state(account, folder).messages.iter() {
-            let from = m.from.email.trim().to_ascii_lowercase();
-            if m.when() < oldest || m.bulk || mine.contains(&from) {
-                continue;
-            }
-            let ids: Vec<&str> = std::iter::once(&m.in_reply_to).chain(&m.references).map(|id| id.trim()).filter(|id| !id.is_empty()).collect();
-            if ids.is_empty() {
-                // From one watched mail went to, before its subject is looked at.
-                if sent_to.contains(&from) && mailcraft_model::thread::is_answer_subject(&m.subject) {
-                    let key = subject_key(&m.subject);
-                    if subjects.contains(&key) {
-                        latest(by_subject.entry((key, from)).or_insert(i64::MIN), m.when());
-                    }
+        let oldest = self.reply_watches.iter().map(ReplyWatch::earliest_reply).min().unwrap_or(0);
+        self.folder_state(account, folder).messages.iter().filter(|m| m.when() >= oldest).filter_map(|m| watched.reply(m)).collect()
+    }
+
+    /// The Message-IDs of the replies to `w` in its account's mail now, in the folders a reply
+    /// counts in (not Sent, Drafts, Junk Email or Deleted Items: one there isn't an answer the
+    /// user has); at most [`KNOWN_MAX`].
+    fn replies_known(&mut self, w: &ReplyWatch) -> Vec<String> {
+        let folders: Vec<String> = self
+            .account(&w.account)
+            .map(|a| {
+                let counts = |r: FolderRole| !matches!(r, FolderRole::Sent | FolderRole::Drafts | FolderRole::Trash | FolderRole::Junk);
+                a.folders.iter().filter(|f| f.selectable && f.mailbox.is_none() && counts(f.role)).map(|f| f.path.clone()).collect()
+            })
+            .unwrap_or_default();
+        let watched = self.watched(std::iter::once(w));
+        let mut known: Vec<String> = Vec::new();
+        for folder in folders {
+            for r in self.folder_state(&w.account, &folder).messages.iter().filter_map(|m| watched.reply(m)) {
+                if known.len() >= KNOWN_MAX {
+                    return known;
                 }
-                continue;
-            }
-            for id in ids.into_iter().filter(|id| watched.contains(*id)) {
-                latest(named.entry(id.to_string()).or_insert(i64::MIN), m.when());
+                if !r.id.is_empty() && r.id.len() <= mailcraft_model::organize::MAX_FOLLOW_UP_ID && !known.contains(&r.id) {
+                    known.push(r.id);
+                }
             }
         }
-        (named, by_subject)
+        known
     }
 
     /// The copies in `account`'s Sent folders of the message with this Message-ID.
