@@ -2874,7 +2874,6 @@ count	occurrences	keer
 	Rooms can't be listed: {why}	Ruimtes kunnen niet worden weergegeven: {why}
 	Your server lists no rooms	Uw server biedt geen ruimtes aan
 	{name} (equipment)	{name} (apparatuur)
-	It's formatted on your server: changing its words here saves it as plain text.	Op je server is deze opgemaakt: als je de tekst hier wijzigt, wordt hij als platte tekst opgeslagen.
 	Only between these times	Alleen tussen deze tijden
 	the replies stop before they start	de antwoorden stoppen voordat ze beginnen
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	Elke afzender krijgt één antwoord, niet één per bericht. Ze staan op je mailserver, dus ze werken ook als deze computer uit staat.

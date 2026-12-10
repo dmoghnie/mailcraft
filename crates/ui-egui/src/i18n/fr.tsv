@@ -2878,7 +2878,6 @@ count	occurrences	occurrences
 	Rooms can't be listed: {why}	Les salles ne peuvent pas être listées : {why}
 	Your server lists no rooms	Votre serveur ne propose aucune salle
 	{name} (equipment)	{name} (équipement)
-	It's formatted on your server: changing its words here saves it as plain text.	Elle est mise en forme sur votre serveur : en modifier le texte ici l’enregistre en texte brut.
 	Only between these times	Seulement entre ces dates et heures
 	the replies stop before they start	les réponses s’arrêtent avant de commencer
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	Chaque expéditeur reçoit une réponse, pas une par message. Elles sont conservées sur votre serveur de messagerie et fonctionnent même quand cet ordinateur est éteint.

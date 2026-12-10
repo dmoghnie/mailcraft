@@ -2883,7 +2883,6 @@ count	occurrences	مرات
 	Rooms can't be listed: {why}	تعذّر عرض الغرف: {why}
 	Your server lists no rooms	لا يعرض الخادم أي غرف
 	{name} (equipment)	{name} (معدات)
-	It's formatted on your server: changing its words here saves it as plain text.	إنه منسّق على خادمك: تغيير كلماته هنا يحفظه نصًا عاديًا.
 	Only between these times	بين هذين الوقتين فقط
 	the replies stop before they start	تتوقف الردود قبل أن تبدأ
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	يتلقى كل مرسل ردًا واحدًا، لا ردًا على كل رسالة. تُحفظ على خادم بريدك، فتعمل حتى عندما يكون هذا الكمبيوتر مطفأ.

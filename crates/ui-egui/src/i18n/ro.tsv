@@ -2348,7 +2348,6 @@ count	occurrences	apariții
 	Rooms can't be listed: {why}	Sălile nu pot fi listate: {why}
 	Your server lists no rooms	Serverul tău nu listează nicio sală
 	{name} (equipment)	{name} (echipament)
-	It's formatted on your server: changing its words here saves it as plain text.	Este formatat pe serverul tău: dacă îi schimbi cuvintele aici, se salvează ca text simplu.
 	Only between these times	Doar între aceste ore
 	the replies stop before they start	răspunsurile se opresc înainte să înceapă
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	Fiecare expeditor primește un singur răspuns, nu câte unul pentru fiecare mesaj. Rămân pe serverul tău de mail, deci funcționează și cu computerul oprit.

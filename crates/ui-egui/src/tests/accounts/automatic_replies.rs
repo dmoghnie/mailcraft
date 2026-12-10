@@ -14,15 +14,44 @@ fn dialog_words(name: &str, v: &Vacation, exchange: bool) -> Vec<String> {
     drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0))
 }
 
-/// A reply the server keeps formatted says what saving it here does to that; one in plain text
-/// says nothing.
+/// Gap 30: a reply the server keeps formatted opens in a message editor with its look (it was
+/// a text box, and changing its words saved it as plain text). Saved unchanged, its words go as
+/// the server gave them and no look is sent, so the server keeps its own; with a word changed,
+/// its look goes with it, bold still bold.
 #[test]
-fn a_formatted_reply_says_changing_its_words_saves_it_as_plain_text() {
-    let note = "It's formatted on your server: changing its words here saves it as plain text.";
-    let v = Vacation { enabled: true, text: "**Away** until Monday".into(), formatted: true, ..Default::default() };
-    assert!(dialog_words("replies-formatted", &v, true).iter().any(|t| t == note));
-    let plain = Vacation { formatted: false, ..v };
-    assert!(!dialog_words("replies-plain", &plain, true).iter().any(|t| t == note));
+fn a_formatted_reply_is_edited_with_its_look() {
+    let html = "<div><b>Away</b> until Monday</div>";
+    let v = Vacation { enabled: true, text: "**Away** until Monday".into(), formatted: true, html: Some(html.into()), ..Default::default() };
+    let words = dialog_words("replies-formatted", &v, true);
+    assert!(!words.iter().any(|t| t.contains("plain text")), "{words:?}");
+    let Dialog::Vacation(mut f) = Dialog::vacation("sample", &v, true, &mailcraft_engine::model::dates::Clock::new(NOW, 0)) else {
+        panic!("not the replies dialog")
+    };
+    let l = f.looked.as_ref().expect("in the message editor");
+    assert_eq!(l.inside.compose.body, "Away until Monday");
+    let p = f.params();
+    assert_eq!((p["text"].as_str(), p.get("html")), (Some("**Away** until Monday"), None), "unchanged: {p}");
+    if let Some(l) = f.looked.as_mut() {
+        l.inside.compose.body = "Away until Tuesday".into();
+    }
+    let p = f.params();
+    assert_eq!(p["text"], "Away until Tuesday");
+    let sent = p["html"].as_str().unwrap_or_default();
+    assert!(sent.contains("<b>Away</b>") && sent.contains("Tuesday"), "{sent}");
+}
+
+/// A plain reply edited in the message editor stays plain: its words alone are sent.
+#[test]
+fn a_plain_reply_changed_goes_as_its_words() {
+    let v = Vacation { enabled: true, text: "Away".into(), ..Default::default() };
+    let Dialog::Vacation(mut f) = Dialog::vacation("sample", &v, true, &mailcraft_engine::model::dates::Clock::new(NOW, 0)) else {
+        panic!("not the replies dialog")
+    };
+    if let Some(l) = f.looked.as_mut() {
+        l.inside.compose.body = "Away until Monday".into();
+    }
+    let p = f.params();
+    assert_eq!((p["text"].as_str(), p.get("html")), (Some("Away until Monday"), None), "{p}");
 }
 
 /// On an IMAP server MailCraft's script sends them: it says lists and bulk mail get none; the

@@ -2892,7 +2892,6 @@ count	occurrences	wystąpieniach
 	Rooms can't be listed: {why}	Nie można wyświetlić sal: {why}
 	Your server lists no rooms	Serwer nie udostępnia żadnych sal
 	{name} (equipment)	{name} (sprzęt)
-	It's formatted on your server: changing its words here saves it as plain text.	Na serwerze ma formatowanie: zmiana jej treści tutaj zapisze ją jako zwykły tekst.
 	Only between these times	Tylko w tym przedziale czasu
 	the replies stop before they start	odpowiedzi kończą się, zanim się zaczną
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	Każdy nadawca otrzymuje jedną odpowiedź, a nie po jednej na każdą wiadomość. Są przechowywane na serwerze poczty, więc działają także przy wyłączonym komputerze.

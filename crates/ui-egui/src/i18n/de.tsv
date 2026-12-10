@@ -2879,7 +2879,6 @@ count	occurrences	Terminen
 	Rooms can't be listed: {why}	Räume können nicht aufgelistet werden: {why}
 	Your server lists no rooms	Ihr Server führt keine Räume
 	{name} (equipment)	{name} (Gerät)
-	It's formatted on your server: changing its words here saves it as plain text.	Sie ist auf Ihrem Server formatiert: Wenn Sie hier den Wortlaut ändern, wird sie als reiner Text gespeichert.
 	Only between these times	Nur zwischen diesen Zeitpunkten
 	the replies stop before they start	die Antworten enden, bevor sie beginnen
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	Jeder Absender erhält eine Antwort, nicht eine pro Nachricht. Sie liegen auf Ihrem Mailserver und funktionieren auch, wenn dieser Computer aus ist.

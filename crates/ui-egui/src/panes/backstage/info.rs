@@ -340,6 +340,10 @@ fn automatic_replies(t: &Tokens, ui: &mut Ui, a: &AccountState, clock: &mailcraf
                     // IMAP: MailCraft's own Sieve script sends them.
                     if let Dialog::Vacation(f) = &mut d {
                         f.sieve = !exchange && a.config.jmap.is_none() && a.config.pop.is_none();
+                        // A JMAP server keeps them as HTML too: edited with their look (gap 30).
+                        if a.config.jmap.is_some() {
+                            f.edit_with_look(&current);
+                        }
                     }
                     acts.push(Action::Dialog(d));
                 }

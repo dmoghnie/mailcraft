@@ -2879,7 +2879,6 @@ count	occurrences	előfordulás
 	Rooms can't be listed: {why}	A termek nem listázhatók: {why}
 	Your server lists no rooms	A kiszolgáló nem kínál termeket
 	{name} (equipment)	{name} (eszköz)
-	It's formatted on your server: changing its words here saves it as plain text.	A kiszolgálón formázva van: ha itt módosítja a szövegét, egyszerű szövegként menti a program.
 	Only between these times	Csak ezen időpontok között
 	the replies stop before they start	a válaszok előbb érnek véget, mint ahogy elkezdődnek
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	Minden feladó egy választ kap, nem minden üzenetére egyet. A válaszokat a levelezőkiszolgáló kezeli, így kikapcsolt számítógép mellett is működnek.

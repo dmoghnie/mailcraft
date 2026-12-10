@@ -2884,7 +2884,6 @@ count	occurrences	次
 	Rooms can't be listed: {why}	无法列出会议室：{why}
 	Your server lists no rooms	您的服务器未列出会议室
 	{name} (equipment)	{name}（设备）
-	It's formatted on your server: changing its words here saves it as plain text.	它在你的服务器上带有格式：在此更改文字会将其保存为纯文本。
 	Only between these times	仅在此时间段内
 	the replies stop before they start	答复的结束时间早于开始时间
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	每位发件人只收到一次答复，而不是每封邮件都答复。答复保存在邮件服务器上，因此即使这台电脑关机也能工作。

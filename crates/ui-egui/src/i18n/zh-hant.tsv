@@ -2887,7 +2887,6 @@ count	occurrences	次
 	Rooms can't be listed: {why}	無法列出會議室：{why}
 	Your server lists no rooms	您的伺服器未列出會議室
 	{name} (equipment)	{name}（設備）
-	It's formatted on your server: changing its words here saves it as plain text.	它在你的伺服器上帶有格式：在此變更文字會將其儲存為純文字。
 	Only between these times	僅在此時間範圍內
 	the replies stop before they start	回覆的結束時間早於開始時間
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	每位寄件者只收到一次回覆，而不是每封郵件都回覆。回覆保存在郵件伺服器上，即使這台電腦關機也能運作。

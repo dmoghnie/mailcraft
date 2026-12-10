@@ -335,6 +335,9 @@ impl Dialog {
     ) -> Dialog {
         let (from, from_time) = mailbox::shown_end(v.starts.as_deref(), v.from.as_deref(), false, clock);
         let (until, until_time) = mailbox::shown_end(v.ends.as_deref(), v.until.as_deref(), true, clock);
+        // Exchange keeps them as HTML: edited with their look (gap 30); a JMAP account's too
+        // (`VacationForm::edit_with_look`), and any read with one.
+        let looked = (exchange || v.html.is_some()).then(|| mailbox::LookedReplies::of(v));
         Dialog::Vacation(Box::new(VacationForm {
             account: account.to_string(),
             enabled: v.enabled,
@@ -353,6 +356,7 @@ impl Dialog {
             instead: v.instead.clone(),
             also: v.also.clone(),
             formatted: v.formatted,
+            looked,
             sieve: false,
             error: None,
         }))

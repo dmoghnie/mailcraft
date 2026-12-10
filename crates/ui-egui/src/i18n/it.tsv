@@ -2878,7 +2878,6 @@ count	occurrences	ripetizioni
 	Rooms can't be listed: {why}	Impossibile elencare le sale: {why}
 	Your server lists no rooms	Il tuo server non elenca sale
 	{name} (equipment)	{name} (attrezzatura)
-	It's formatted on your server: changing its words here saves it as plain text.	È formattata sul tuo server: se ne cambi il testo qui, viene salvata come testo semplice.
 	Only between these times	Solo tra questi orari
 	the replies stop before they start	le risposte finiscono prima di iniziare
 	Each sender gets one reply, not one for every message. They're kept on your mail server, so they work while this computer is off.	Ogni mittente riceve una risposta, non una per ogni messaggio. Restano sul server di posta, quindi funzionano anche a computer spento.
