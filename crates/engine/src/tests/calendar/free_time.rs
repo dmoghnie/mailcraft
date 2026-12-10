@@ -283,3 +283,21 @@ fn an_optional_guest_is_kept_and_their_times_dont_block() {
     assert_eq!(found(&next(&mut s, None)).0, "2026-11-02T11:00:00Z", "after Ana's morning");
     assert_eq!(found(&next(&mut s, Some(&format!("Ana <{ANA}>")))).0, "2026-11-02T08:00:00Z", "Ana optional: at eight");
 }
+
+/// A guest there for their information alone (`ROLE=NON-PARTICIPANT`), named among the optional
+/// ones as the form names every guest whose time needn't be free, keeps that role.
+#[test]
+fn a_non_participant_named_optional_keeps_their_role() {
+    let (mut s, _, _) = quiet("non-participant");
+    let made = s
+        .run("event.create", &json!({"summary": "Planning", "start": "2026-11-02T12:00", "attendees": format!("{ANA}, kai@contoso.example")}))
+        .unwrap();
+    let uid = made["uid"].as_str().unwrap().to_string();
+    let (account, calendar) = s.find_event(&uid).map(|(a, e)| (a.to_string(), e.calendar.clone())).unwrap();
+    for e in s.pim_mut(&account).events.iter_mut().filter(|e| e.event.uid == uid && e.calendar == calendar) {
+        e.event.attendees[1].role = "NON-PARTICIPANT".into();
+    }
+    s.run("event.update", &json!({"uid": uid, "optional": format!("{ANA}, kai@contoso.example")})).unwrap();
+    let roles: Vec<String> = s.find_event(&uid).unwrap().1.event.attendees.iter().map(|a| a.role.clone()).collect();
+    assert_eq!(roles, [mailcraft_model::ical::OPTIONAL, "NON-PARTICIPANT"]);
+}

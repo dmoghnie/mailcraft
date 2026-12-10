@@ -77,12 +77,15 @@ pub(crate) fn event_from(s: &Session, v: &Value, mut e: mailcraft_model::ical::C
             .collect();
     }
     // The optional guests among them (`ROLE=OPT-PARTICIPANT`): the others required, a role
-    // other than these two (a chair's) kept.
+    // other than these two (a chair's) kept, and one there for their information alone
+    // (`NON-PARTICIPANT`) named optional kept so.
     if let Some(list) = p::str(v, "optional") {
         let optional = mailcraft_model::addr::parse_list(list).map_err(|bad| CmdError::Params(format!("not an email address: {bad}")))?;
         for a in &mut e.attendees {
             if optional.iter().any(|o| o.email.eq_ignore_ascii_case(&a.email)) {
-                a.role = mailcraft_model::ical::OPTIONAL.to_string();
+                if !a.is_optional() {
+                    a.role = mailcraft_model::ical::OPTIONAL.to_string();
+                }
             } else if a.is_optional() {
                 a.role.clear();
             }
