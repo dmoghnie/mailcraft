@@ -196,7 +196,8 @@ pub(crate) struct Suggested {
     people: Vec<Contact>,
 }
 
-/// The people to suggest for `text`, typed in a recipient box (those already in it left out):
+/// The people to suggest for `text`, typed in a recipient box (those already in it left out),
+/// the contact groups named so first (gap 25):
 /// made again only when the text or what they're made of changes, not on every frame (each
 /// time the whole address book was read, lower-cased and sorted).
 fn suggested(s: &mut Session, st: &mut UiState, text: String) -> Vec<Contact> {
@@ -206,7 +207,7 @@ fn suggested(s: &mut Session, st: &mut UiState, text: String) -> Vec<Contact> {
     let token = mailcraft_engine::model::contacts::last_token(&text);
     let present = text.to_lowercase();
     let people: Vec<Contact> =
-        s.suggest_contacts(token, 8).into_iter().filter(|x| !present.contains(&x.address.email.to_lowercase())).take(6).collect();
+        s.suggest_recipients(token, 8).into_iter().filter(|x| !present.contains(&x.address.email.to_lowercase())).take(6).collect();
     st.suggested = Some(Suggested { rev: s.suggestions_rev(), people: people.clone(), text });
     people
 }
@@ -393,9 +394,10 @@ fn recipient_field(
 }
 
 fn address_check(ui: &mut Ui, t: &Tokens, value: &str, check_addresses: bool) {
+    // A contact group (gap 25) is fine: its people go.
     if check_addresses
         && !value.trim().is_empty()
-        && let Err(bad) = addr::parse_list(value)
+        && let Err(bad) = addr::parse_with_groups(value)
     {
         ui.horizontal(|ui| {
             ui.add_space(label_w(ui));

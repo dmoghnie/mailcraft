@@ -25,6 +25,7 @@ pub use drafts::Drafted;
 pub(crate) use drafts::DraftedMemo;
 pub(crate) use forgotten::own_text;
 pub use groups::RecipientGroups;
+pub(crate) use groups::{DRAFT_GROUPS, DraftGroups, sound_draft_groups};
 pub use quote::Quote;
 pub use reactions::Reactions;
 pub use sending::SendBlock;
@@ -277,9 +278,11 @@ impl Session {
         let c = self.new_compose(None)?;
         let account = c.account.clone();
         let cap = |x: &str| x.chars().take(1 << 20).collect::<String>();
-        c.to = cap(&m.to);
-        c.cc = cap(&m.cc);
-        c.bcc = cap(&m.bcc);
+        // A contact group's stand-in in the link is the page's, never the person's (gap 25).
+        let people = |x: &str| addr::groups::without_groups(&cap(x));
+        c.to = people(&m.to);
+        c.cc = people(&m.cc);
+        c.bcc = people(&m.bcc);
         c.show_bcc |= !c.bcc.is_empty();
         c.subject = cap(&m.subject);
         if !m.body.is_empty() {
@@ -582,11 +585,13 @@ impl Session {
             (Some(k), Some(_)) if kept => format!("reply {}", k.to_id()),
             _ => String::new(),
         };
+        // A contact group's people in its place (gap 25): never its stand-in.
+        let expanded = |s: &str| self.with_groups_expanded(s, !kept);
         Ok(mime::Draft {
             reply_to: parse("Replies to", if c.reply_to.trim().is_empty() { replies.unwrap_or_default() } else { &c.reply_to })?,
-            to: parse("To", &c.to)?,
-            cc: parse("Cc", &c.cc)?,
-            bcc: parse("Bcc", &c.bcc)?,
+            to: parse("To", &expanded(&c.to)?)?,
+            cc: parse("Cc", &expanded(&c.cc)?)?,
+            bcc: parse("Bcc", &expanded(&c.bcc)?)?,
             subject: if kept { c.subject.clone() } else { c.subject.trim().to_string() },
             body,
             in_reply_to: c.in_reply_to.clone(),
@@ -826,8 +831,9 @@ impl Session {
         if let Some(draft) = self.listed_copy(c) {
             self.apply_op(&draft.account.clone(), Op::Expunge { keys: vec![draft] });
         }
-        // Its draft's follow-up went with it.
+        // Its draft's follow-up went with it, and its boxes as written (gap 25).
         self.forget_draft_follow_up(&c.draft_id);
+        self.forget_draft_groups(&c.draft_id);
         if self.compose.as_ref().is_some_and(|x| x.id == c.id) {
             self.compose = None;
         }

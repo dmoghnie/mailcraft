@@ -3361,3 +3361,4 @@ count	occurrences	回
 	Has the header	ヘッダーがある
 	Header name, such as X-Mailer	ヘッダー名 (例: X-Mailer)
 	Give the header's name, without spaces or a colon, such as X-Mailer	ヘッダー名をスペースやコロンなしで入力してください (例: X-Mailer)
+	Contact group	連絡先グループ

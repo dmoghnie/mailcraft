@@ -1,4 +1,5 @@
-//! A contact card (an attachment, a CardDAV contact) read, written back and read again.
+//! A contact card (an attachment, a CardDAV contact) read, written back and read again; a
+//! contact group's everyone among the cards read (gap 25), and its stand-in in a recipient box.
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
@@ -6,7 +7,14 @@ use mailcraft_model::vcard;
 
 fuzz_target!(|data: &[u8]| {
     let text = String::from_utf8_lossy(data);
-    for c in vcard::parse(&text).iter().take(16) {
+    let cards = vcard::parse(&text);
+    let find = |uid: &str| cards.iter().find(|c| vcard::same_uid(&c.uid, uid));
+    for c in cards.iter().filter(|c| c.is_group()).take(4) {
+        let _ = vcard::everyone(c, &find);
+    }
+    let _ = mailcraft_model::addr::parse_with_groups(&text);
+    let _ = mailcraft_model::addr::group_uid(&text);
+    for c in cards.iter().take(16) {
         let _ = c.display();
         let _ = c.matches("a");
         let _ = vcard::parse(&vcard::write(c));

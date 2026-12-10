@@ -3370,3 +3370,4 @@ count	occurrences	次
 	Has the header	带有邮件头
 	Header name, such as X-Mailer	邮件头名称，例如 X-Mailer
 	Give the header's name, without spaces or a colon, such as X-Mailer	请填写邮件头名称，不含空格或冒号，例如 X-Mailer
+	Contact group	联系人组

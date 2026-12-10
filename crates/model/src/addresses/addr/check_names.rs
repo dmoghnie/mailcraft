@@ -46,6 +46,11 @@ pub fn check_names_waiting(field: &str, mut find: impl FnMut(&str) -> Vec<EmailA
             entries.push(a.to_string());
             continue;
         }
+        // A contact group put in (gap 25): its people go when it's sent.
+        if super::parse_group(typed).is_some() {
+            entries.push(typed.to_string());
+            continue;
+        }
         let mut people: Vec<EmailAddress> = Vec::new();
         for p in find(typed) {
             if p.is_valid() && !people.iter().any(|q| q.email.eq_ignore_ascii_case(&p.email)) && people.len() < MAX_PEOPLE {
@@ -132,6 +137,15 @@ mod tests {
         let c = check_names("Mallory", book);
         assert_eq!((c.field.as_str(), c.unresolved.len(), c.unresolved[0].people.len()), ("Mallory; ", 1, 0));
         assert_eq!(check_names("  ;, ", book).field, "");
+    }
+
+    /// Gap 25: a contact group put in is no name to look up: it stays, as it was.
+    #[test]
+    fn a_contact_group_is_left_as_it_is() {
+        let c =
+            check_names("Family <group:urn:uuid:f1>; zoe", |t| if t.starts_with("Family") { vec![person("Fam", "fam@x.example")] } else { book(t) });
+        assert_eq!(c.field, "Family <group:urn:uuid:f1>; Zoe Park <zoe@studio.example>; ");
+        assert_eq!((c.resolved, c.unresolved.len()), (1, 0));
     }
 
     /// A directory still asked about a name: the one person known by part of it isn't put in

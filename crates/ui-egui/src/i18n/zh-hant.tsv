@@ -3373,3 +3373,4 @@ count	occurrences	次
 	Has the header	含有郵件標頭
 	Header name, such as X-Mailer	郵件標頭名稱，例如 X-Mailer
 	Give the header's name, without spaces or a colon, such as X-Mailer	請填寫郵件標頭名稱，不含空格或冒號，例如 X-Mailer
+	Contact group	聯絡人群組

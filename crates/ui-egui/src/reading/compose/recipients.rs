@@ -9,8 +9,8 @@
 //! line shows. The right-click menu moves, copies, edits or takes them out; a double-click puts
 //! one back into the text to edit. One that isn't an address is outlined in red. A box not being
 //! written in shows the chips that fit on a line, and how many more. A distribution group's chip
-//! (issue #321) has a + and the people icon before its name; the + and Expand group in its
-//! menu put its people in its place.
+//! (issue #321), or a contact group's from the address book (gap 25), has a + and the people
+//! icon before its name; the + and Expand group in its menu put its people in its place.
 //!
 //! A box of people of its own (a meeting's guests, issue #314) has its chips the same way, but
 //! for moving them to another box ([`apply_one`]).
@@ -170,7 +170,8 @@ const EXPAND_W: f32 = 18.0;
 /// The label and width of an entry's chip, and the person in it (`None`: not an address); a
 /// group's chip (`group`) has its icon too.
 fn measured(ui: &Ui, t: &Tokens, entry: &str, group: bool) -> (String, Arc<egui::Galley>, f32, Option<mailcraft_engine::model::EmailAddress>) {
-    let person = addr::parse_list(entry).ok().and_then(|list| list.into_iter().next());
+    // A contact group's (gap 25): its name, its stand-in as its address.
+    let person = addr::parse_list(entry).ok().and_then(|list| list.into_iter().next()).or_else(|| addr::parse_group(entry));
     let label = person.as_ref().map_or_else(|| entry.to_string(), |p| p.display().to_string());
     let galley = ui.painter().layout_no_wrap(label.clone(), theme::regular(crate::sizes::BODY), t.text);
     let icon = if group { EXPAND_W + GROUP_ICON } else { 0.0 };
@@ -384,8 +385,10 @@ fn chip(ui: &mut Ui, t: &Tokens, c: &Chip<'_>, sel: &mut Selected, done: &mut Ve
         p.rect_filled(x_rect, 8.0, t.hover);
     }
     icons::paint(p, x_rect.shrink(4.0), Icon::Close, t.dim);
+    // A contact group's stand-in says nothing to anyone (gap 25): its name instead.
+    let whole = if addr::parse_group(entry).is_some() { label.clone() } else { entry.to_string() };
     let resp = match person {
-        Some(_) => resp.on_hover_text(in_group.as_ref().map_or_else(|| entry.to_string(), |g| format!("{entry}\n{g}"))),
+        Some(_) => resp.on_hover_text(in_group.as_ref().map_or_else(|| whole.clone(), |g| format!("{whole}\n{g}"))),
         None => resp.on_hover_text(tf!("Not an email address: {address}", address = entry)),
     };
     // A click selects it (Ctrl: adds it to, or takes it from, those selected; Shift: those
@@ -473,9 +476,14 @@ fn chip(ui: &mut Ui, t: &Tokens, c: &Chip<'_>, sel: &mut Selected, done: &mut Ve
     (rect, clicked)
 }
 
-/// An entry's address alone, or the entry as written when it isn't one.
+/// An entry's address alone (a contact group's stand-in, gap 25), or the entry as written when
+/// it isn't one.
 fn email_of(entry: &str) -> String {
-    addr::parse_list(entry).ok().and_then(|l| l.into_iter().next()).map_or_else(|| entry.to_string(), |p| p.email)
+    addr::parse_list(entry)
+        .ok()
+        .and_then(|l| l.into_iter().next())
+        .or_else(|| addr::parse_group(entry))
+        .map_or_else(|| entry.to_string(), |p| p.email)
 }
 
 /// What was done to `field`'s chips, done to the message's boxes. A chip put back to edit is

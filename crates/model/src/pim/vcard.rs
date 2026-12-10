@@ -8,11 +8,13 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 mod details;
+mod groups;
 mod reading;
 #[cfg(test)]
 mod tests;
 mod writing;
 
+pub use groups::{Cut, DEPTH_MAX, Everyone, Member, PEOPLE_MAX, everyone, same_uid};
 pub use reading::parse;
 pub use writing::{property_lines, write};
 

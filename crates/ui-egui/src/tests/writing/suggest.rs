@@ -100,3 +100,71 @@ fn measure_suggestions() {
     let none = timed(&mut a, "the list put away");
     println!("MEASURE the suggestions' part of a frame: {:.3} ms", showing - none);
 }
+
+/// The sample's address book with Ana and Ben, and Family, a contact group of them (gap 25).
+pub(super) fn with_family(a: &mut MailApp) {
+    let p = a.session.pim_mut("sample");
+    let book = p.books.first().map(|b| b.id.clone()).unwrap_or_default();
+    let person = |uid: &str, name: &str, email: &str| Card {
+        uid: uid.into(),
+        name: name.into(),
+        emails: vec![Typed { value: email.into(), ..Default::default() }],
+        ..Default::default()
+    };
+    let family = Card {
+        uid: "fam".into(),
+        name: "Family".into(),
+        extra: vec!["KIND:group".into(), "MEMBER:urn:uuid:ana".into(), "MEMBER:mailto:ben@x.example".into()],
+        ..Default::default()
+    };
+    for card in [person("ana", "Ana Lima", "ana@x.example"), person("ben", "Ben Ode", "ben@x.example"), family] {
+        p.cards.push(StoredCard { book: book.clone(), card, ..Default::default() });
+    }
+}
+
+/// Gap 25: a contact group is suggested as its name is typed, said to be one (its stand-in
+/// isn't shown), and taken like a person.
+#[test]
+fn a_contact_group_is_suggested_and_taken() {
+    let (mut a, _) = app("suggest-contact-group");
+    with_family(&mut a);
+    let ctx = egui::Context::default();
+    typing_in_to(&ctx, &mut a, "fam");
+    drawn(&ctx, &mut a, vec![]);
+    let texts = drawn(&ctx, &mut a, vec![]);
+    let shows = |what: &str| texts.iter().any(|(t, _)| t == what);
+    assert!(shows("Family") && shows("Contact group"), "{texts:?}");
+    assert!(!texts.iter().any(|(t, _)| t.contains("group:")), "{texts:?}");
+    frame(&ctx, &mut a, vec![key(Key::Enter, Modifiers::NONE)]);
+    assert_eq!(a.session.compose.as_ref().map(|c| c.to.as_str()), Some("Family <group:fam>, "));
+}
+
+/// Gap 25: the address book lists a message's contact groups first, how many are in each where
+/// an address would be, and puts one in To; a meeting's guests are picked from people alone.
+#[test]
+fn the_address_book_lists_contact_groups_for_a_message() {
+    let (mut a, _) = app("names-contact-group");
+    with_family(&mut a);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    a.session.prefs.new_mail_window = false;
+    frame(&ctx, &mut a, vec![]);
+    a.run("mail.new", json!({}));
+    frame(&ctx, &mut a, vec![]);
+    let c = a.session.compose.clone().unwrap();
+    a.ui.dialog = Some(crate::Dialog::select_names(&c, crate::dialogs::Recipients::To));
+    frame(&ctx, &mut a, vec![]);
+    let Some(crate::Dialog::SelectNames(f)) = a.ui.dialog.as_mut() else { panic!("no dialog") };
+    assert_eq!(f.list.first().map(|x| x.to_string()).as_deref(), Some("Family <group:fam>"));
+    f.selected = Some(0);
+    let texts = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 800.0));
+    assert!(has(&texts, "Group of 2 people") && !texts.iter().any(|t| t.contains("group:")), "{texts:?}");
+    click_named(&ctx, &mut a, "To ->");
+    click_named(&ctx, &mut a, "OK");
+    assert_eq!(a.session.compose.as_ref().map(|c| c.to.as_str()), Some("Family <group:fam>;"));
+    // For a meeting's guests: no groups.
+    a.ui.dialog = Some(crate::Dialog::names_for(crate::dialogs::NamesFor::Guests, ""));
+    frame(&ctx, &mut a, vec![]);
+    let Some(crate::Dialog::SelectNames(f)) = a.ui.dialog.as_ref() else { panic!("no dialog") };
+    assert!(f.groups.is_empty() && !f.list.iter().any(|x| x.email.starts_with("group:")), "{:?}", f.list);
+}

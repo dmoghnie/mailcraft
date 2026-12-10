@@ -230,6 +230,14 @@ impl Session {
                     s.docs_unread.insert(changing::DRAFT_FOLLOW_UPS);
                 }
             }
+            match store.load_doc::<Vec<writing::DraftGroups>>(writing::DRAFT_GROUPS) {
+                Ok(d) => s.recipient_groups.drafts = writing::sound_draft_groups(d),
+                Err(e) => {
+                    // A draft opened again has its groups' people in their place; kept as it is.
+                    log::warn!("the drafts' contact groups couldn't be read: {e}");
+                    s.docs_unread.insert(writing::DRAFT_GROUPS);
+                }
+            }
         }
         s.load_accounts();
         for id in s.accounts.iter().map(|a| a.config.id.clone()).collect::<Vec<_>>() {

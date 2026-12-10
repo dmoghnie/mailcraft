@@ -36,6 +36,8 @@ impl Session {
         let mut c = self.compose_from_saved(&account, key, &raw)?;
         // The follow-up it was kept with (issue #297).
         c.follow_up = self.draft_follow_up(&c.draft_id);
+        // Its contact groups as they were written, not their people kept in it (gap 25).
+        self.restore_draft_groups(&mut c);
         if account == key.account {
             c.draft = Some(key.clone());
         }
