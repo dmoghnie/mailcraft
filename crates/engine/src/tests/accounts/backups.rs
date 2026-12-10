@@ -327,6 +327,10 @@ fn agents_never_back_up_but_can_see_how_backups_go() {
         let refused = s.agent_may_run(id, &json!({})).unwrap_err();
         assert!(refused.contains("backs up its data folder"), "{id}: {refused}");
     }
+    // Nor say MailCraft is left alone, which begins the schedule's backup: only the window does.
+    let refused = s.agent_may_run("dataFile.idle", &json!({"seconds": 1_000_000})).unwrap_err();
+    assert!(refused.contains("left it alone"), "{refused}");
+    assert!(s.run("options.agentsAlways", &json!({"allow": "dataFile.idle"})).is_err(), "nor let run unasked");
     assert_eq!(s.agent_may_run("backup.status", &json!({})), Ok("Backup status"));
     // The MCP servers' are refused as they were.
     assert!(s.agent_command("mcpServer.save").unwrap_err().contains("MCP server"));

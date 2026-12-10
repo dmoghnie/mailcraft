@@ -26,13 +26,19 @@ const PEOPLE_MAX: usize = 50;
 /// Commands an agent never runs, even let to ask, nor has run without asking: adding or changing
 /// an MCP server, or turning one on, starts a program on the person's computer, and signing in
 /// to one uses their own account; a backup copies every account's mail, unencrypted, into a
-/// folder, so where and when one is made is the person's alone.
-pub const PERSON_ONLY: [&str; 6] = ["mcpServer.save", "mcpServer.turn", "mcpServer.signIn", "backup.now", "backup.stop", "backup.schedule"];
+/// folder, so where and when one is made is the person's alone. Saying MailCraft is left alone
+/// (`dataFile.idle`) begins the schedule's backup, so only the window says it, from what the
+/// person does.
+pub const PERSON_ONLY: [&str; 7] =
+    ["mcpServer.save", "mcpServer.turn", "mcpServer.signIn", "backup.now", "backup.stop", "backup.schedule", "dataFile.idle"];
 
-/// Why an agent can't run one of [`PERSON_ONLY`]: an MCP server's, and a backup's.
+/// Why an agent can't run one of [`PERSON_ONLY`]: an MCP server's, a backup's, and saying
+/// MailCraft is left alone.
 const PERSON_ONLY_SAID: &str = "Only the person using MailCraft adds an MCP server, turns one on or signs in to one (AI settings): it starts a program on their computer, or uses their own account";
 const BACKUP_PERSON_ONLY_SAID: &str =
     "Only the person using MailCraft backs up its data folder (File › Options › Data files): a backup copies every account's mail into a folder";
+const IDLE_PERSON_ONLY_SAID: &str =
+    "Only MailCraft's window says when the person has left it alone: the data folder's scheduled backup and data files' compacting begin then";
 
 pub use crate::agent_catalog::{AGENT_TOOLS, AgentTool, DEAL_CHANGES, DEAL_READS, SCRIPT_STORE, TASK_CHANGES, TASK_HOLDS, TASK_READS};
 
@@ -85,7 +91,12 @@ impl Session {
             return Err("agents' own settings are the user's to change, in File › Options".into());
         }
         if PERSON_ONLY.contains(&id) {
-            return Err(if id.starts_with("backup.") { BACKUP_PERSON_ONLY_SAID } else { PERSON_ONLY_SAID }.into());
+            let said = match id {
+                "dataFile.idle" => IDLE_PERSON_ONLY_SAID,
+                _ if id.starts_with("backup.") => BACKUP_PERSON_ONLY_SAID,
+                _ => PERSON_ONLY_SAID,
+            };
+            return Err(said.into());
         }
         Ok(label)
     }
