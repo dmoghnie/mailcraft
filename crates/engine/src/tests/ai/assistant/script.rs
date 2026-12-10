@@ -4,6 +4,8 @@
 use super::waiting::online;
 use super::*;
 
+mod asks;
+
 /// The model asked may run scripts.
 pub(super) fn scripts_on(s: &mut Session) {
     let p = s.prefs.ai.profiles.first().unwrap().clone();

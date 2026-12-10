@@ -1,7 +1,6 @@
 //! A script's questions to the model: asked of the chat's model as a question of their own,
 //! answered, failed, bounded, and let go when the chat stops, is deleted or MailCraft closes.
 
-use super::script::{results, scripts_on};
 use super::*;
 
 /// A script that asks about the storyboard mail.

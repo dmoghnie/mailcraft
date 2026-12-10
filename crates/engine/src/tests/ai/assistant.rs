@@ -16,7 +16,6 @@ mod ledger;
 mod meaning;
 mod pim_changes;
 mod script;
-mod script_asks;
 mod script_mcp;
 mod sent;
 mod skills;
