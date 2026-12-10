@@ -122,3 +122,29 @@ X-Mailer: Acme Monitor 2\r\nMessage-ID: <962@monitor.example>\r\n\r\nAll fine.\r
     let jobs = again.take_jobs();
     assert!(matches!(jobs.first(), Some(Job::KeepHeaders { names }) if names == &["x-mailer"]), "{jobs:?}");
 }
+
+/// Gap 24: a rule on a header goes to a rules file and comes back as it was, the sync told of
+/// its header on the computer it comes to; a file whose header name isn't one is refused whole.
+#[test]
+fn a_header_rule_goes_to_a_file_and_back() {
+    let mut s = sample_session("rule-header-io");
+    let rule = json!({"name": "Not spam", "where": {"if": "all", "of": [
+        {"if": "header", "name": "X-Spam-Status", "value": "no", "op": "startsWith"},
+        {"if": "headerExists", "name": "X-Mailer"},
+    ]}, "actions": [{"do": "flag"}]});
+    s.run("rules.add", &json!({ "rule": rule })).unwrap();
+    let file = s.store.as_ref().unwrap().root().join("headers.mailcraft-rules");
+    s.run("rules.export", &json!({"path": file.to_string_lossy()})).unwrap();
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(text.contains("\"headerExists\"") && text.contains("X-Spam-Status"), "{text}");
+
+    let mut other = sample_session("rule-header-io-2");
+    other.run("rules.import", &json!({"path": file.to_string_lossy()})).unwrap();
+    assert_eq!(other.rules, s.rules);
+    let jobs = other.take_jobs();
+    assert!(matches!(jobs.first(), Some(Job::KeepHeaders { names }) if names == &["x-mailer", "x-spam-status"]), "{jobs:?}");
+
+    std::fs::write(&file, text.replace("X-Spam-Status", "X-Spam Status:")).unwrap();
+    assert!(other.run("rules.import", &json!({"path": file.to_string_lossy(), "replace": true})).is_err());
+    assert_eq!(other.rules, s.rules, "a bad file changes nothing");
+}
