@@ -182,7 +182,7 @@ impl Session {
 
     /// As [`Session::find_event`], in `account` when one is named: a meeting invited at two of
     /// the person's addresses has one uid in both.
-    fn find_event_in(&self, account: Option<&str>, uid: &str) -> Option<(&str, &StoredEvent)> {
+    pub(crate) fn find_event_in(&self, account: Option<&str>, uid: &str) -> Option<(&str, &StoredEvent)> {
         self.pim
             .iter()
             .filter(|(a, _)| account.is_none_or(|x| x == a.as_str()))

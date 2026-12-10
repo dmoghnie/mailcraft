@@ -546,3 +546,50 @@ fn an_event_dragged_onto_a_calendar_or_moved_from_its_menu_goes_there() {
     click(&ctx, &mut a, item.center());
     assert_eq!(calendar(&a), ERRANDS, "moved from the menu");
 }
+
+/// Gap 23: a meeting invited at two of the person's addresses is in both accounts under one uid.
+/// The menu of one account's copy offered the calendars of whichever account held the uid first,
+/// and moved that one's copy; it offers its own account's, and moves its own copy.
+#[test]
+fn an_events_menu_moves_the_copy_of_its_own_account() {
+    use mailcraft_engine::model::pim::{CalendarInfo, Pim, StoredEvent};
+    const WORK: &str = "https://dav.example/cal/work/";
+    const ERRANDS: &str = "https://dav.example/cal/errands/";
+    const ELSEWHERE: &str = "https://dav.example.net/home/";
+    let (mut a, _) = app("move-to-calendar-two-accounts");
+    let ctx = egui::Context::default();
+    let cal = |id: &str, name: &str| CalendarInfo { id: id.into(), name: name.into(), ..Default::default() };
+    {
+        let p = a.session.pim.get_mut("sample").unwrap();
+        p.caldav_home = Some("https://dav.example/cal/".into());
+        p.calendars.extend([cal(WORK, "Studio work"), cal(ERRANDS, "Errands")]);
+    }
+    a.run("view.calendar", json!({}));
+    a.run("calendar.view", json!({"mode": "week"}));
+    let date = mailcraft_engine::model::dates::day_string(a.session.cal_days().0 + 1);
+    let r = a.session.run("event.create", &json!({"summary": "Gym", "start": format!("{date}T10:00"), "calendar": WORK})).unwrap();
+    let uid = r["uid"].as_str().unwrap().to_string();
+    // The same uid in another account's calendars on its own server, many of them, so that a
+    // lookup by the uid alone finds that copy about as often as the sample's.
+    let copy = a.session.find_event(&uid).unwrap().1.clone();
+    for n in 0..16 {
+        let mut p = Pim { caldav_home: Some(ELSEWHERE.into()), ..Default::default() };
+        p.calendars = vec![cal(&format!("{ELSEWHERE}main/"), "Main"), cal(&format!("{ELSEWHERE}far/"), "Far away")];
+        p.events.push(StoredEvent { calendar: format!("{ELSEWHERE}main/"), href: String::new(), etag: String::new(), dirty: false, ..copy.clone() });
+        a.session.pim.insert(format!("elsewhere-{n}"), p);
+    }
+    let calendar = |a: &MailApp, account: &str| a.session.pim[account].events.iter().find(|e| e.event.uid == uid).unwrap().calendar.clone();
+    for _ in 0..3 {
+        texts(&ctx, &mut a, vec![]);
+    }
+    let drawn = texts(&ctx, &mut a, vec![]);
+    click_at(&ctx, &mut a, at(&drawn, "Gym").center(), egui::PointerButton::Secondary, Modifiers::NONE);
+    let menu = texts(&ctx, &mut a, vec![]);
+    click(&ctx, &mut a, at(&menu, "Move to calendar").center());
+    let offered = texts(&ctx, &mut a, vec![]);
+    assert!(!offered.iter().any(|d| d.text == "Far away"), "another account's calendar isn't offered");
+    let item = offered.iter().filter(|d| d.text == "Errands" && d.seen()).max_by(|x, y| x.rect.min.x.total_cmp(&y.rect.min.x)).unwrap().rect;
+    click(&ctx, &mut a, item.center());
+    assert_eq!(calendar(&a, "sample"), ERRANDS, "its own copy moved");
+    assert!((0..16).all(|n| calendar(&a, &format!("elsewhere-{n}")).ends_with("/main/")), "the others stay");
+}

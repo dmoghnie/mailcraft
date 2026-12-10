@@ -83,10 +83,13 @@ impl Session {
     /// (a WebDAV MOVE, which tells no guest or organizer anything), or stored there if it's on
     /// this computer; one taken off the server to this computer is deleted there, and so a
     /// meeting isn't, as its guests or organizer would hear of it. Exchange's calendars aren't
-    /// moved between yet.
-    pub fn move_event_to(&mut self, uid: &str, calendar: &str) -> CmdResult {
-        let (account, from) =
-            self.find_event(uid).map(|(a, e)| (a.to_string(), e.calendar.clone())).ok_or_else(|| CmdError::Params(format!("no event `{uid}`")))?;
+    /// moved between yet. `account` names whose event it is, as a meeting invited at two of the
+    /// person's addresses has one uid in both; none: the first account that has it.
+    pub fn move_event_to(&mut self, account: Option<&str>, uid: &str, calendar: &str) -> CmdResult {
+        let (account, from) = self
+            .find_event_in(account, uid)
+            .map(|(a, e)| (a.to_string(), e.calendar.clone()))
+            .ok_or_else(|| CmdError::Params(format!("no event `{uid}`")))?;
         let p = self.pim_mut(&account);
         let to = super::calendar_named(p, calendar)?.ok_or_else(|| CmdError::Params(format!("no calendar `{calendar}`")))?.clone();
         if to.id == from {
@@ -114,9 +117,10 @@ impl Session {
 
     /// The calendars of its account the event `uid` can move to ([`Session::move_event_to`]),
     /// in the order the account lists them: none for an event that can't move, nor the one
-    /// it's in. The calendar views offer these to drag it onto and in its menu.
-    pub fn move_targets(&self, uid: &str) -> Vec<&CalendarInfo> {
-        let Some((account, e)) = self.find_event(uid) else { return Vec::new() };
+    /// it's in. The calendar views offer these to drag it onto and in its menu, for the copy in
+    /// `account` (see [`Session::move_event_to`]).
+    pub fn move_targets(&self, account: Option<&str>, uid: &str) -> Vec<&CalendarInfo> {
+        let Some((account, e)) = self.find_event_in(account, uid) else { return Vec::new() };
         let Some(p) = self.pim.get(account) else { return Vec::new() };
         p.calendars.iter().filter(|c| c.id != e.calendar && move_refused(p, uid, &e.calendar, c).is_none()).collect()
     }

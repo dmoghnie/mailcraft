@@ -336,18 +336,18 @@ fn an_event_moves_to_another_calendar_of_its_account() {
     assert!(asks_sync(&mut s));
     assert!(s.pim[&id].deleted.is_empty(), "moved there, not deleted here");
     // Where it is already: nothing.
-    assert_eq!(s.move_event_to("plan", WORK).unwrap()["moved"], false);
+    assert_eq!(s.move_event_to(None, "plan", WORK).unwrap()["moved"], false);
     // Not to a calendar that can't be added to, nor to one there isn't.
     assert!(s.run("event.update", &json!({"uid": "gym", "calendar": "Holidays"})).is_err());
     assert!(s.run("event.update", &json!({"uid": "gym", "calendar": "Nowhere"})).is_err());
     // A meeting stays on the server; a plain event leaves it, deleted there.
-    assert!(s.move_event_to("plan", LOCAL).is_err());
-    s.move_event_to("gym", LOCAL).unwrap();
+    assert!(s.move_event_to(None, "plan", LOCAL).is_err());
+    s.move_event_to(None, "gym", LOCAL).unwrap();
     let e = s.find_event("gym").unwrap().1;
     assert_eq!((e.calendar.as_str(), e.href.as_str(), e.dirty), (LOCAL, "", false));
     assert_eq!(s.pim[&id].deleted.iter().map(|t| t.href.as_str()).collect::<Vec<_>>(), [format!("{OWN}gym.ics").as_str()]);
     // And back: stored there anew.
-    s.move_event_to("gym", OWN).unwrap();
+    s.move_event_to(None, "gym", OWN).unwrap();
     let e = s.find_event("gym").unwrap().1;
     assert_eq!((e.calendar.as_str(), e.href.as_str(), e.dirty), (OWN, "", true));
 
@@ -363,7 +363,7 @@ fn an_event_moves_to_another_calendar_of_its_account() {
 
     // A server that isn't CalDAV (Exchange's calendars): not yet.
     s.pim.get_mut(&id).unwrap().caldav_home = Some(String::new());
-    assert!(matches!(s.move_event_to("plan", OWN), Err(CmdError::Disabled(_))));
+    assert!(matches!(s.move_event_to(None, "plan", OWN), Err(CmdError::Disabled(_))));
 }
 
 /// Gap 23: an event dragged onto another calendar, or moved there from its menu, goes through
@@ -387,7 +387,7 @@ fn an_event_moved_alone_to_another_calendar_is_undone() {
     let p = s.pim.get_mut(&id).unwrap();
     p.calendars.push(cal(WORK, "Work", false));
     p.calendars.push(CalendarInfo { id: "https://dav.example.org/ro/".into(), name: "Holidays".into(), read_only: true, ..Default::default() });
-    let targets = |s: &Session, uid: &str| s.move_targets(uid).iter().map(|c| c.name.clone()).collect::<Vec<_>>();
+    let targets = |s: &Session, uid: &str| s.move_targets(None, uid).iter().map(|c| c.name.clone()).collect::<Vec<_>>();
     assert_eq!(targets(&s, "gym"), ["Sam's team", "Calendar", "Work"]);
     assert_eq!(targets(&s, "plan"), ["Sam's team", "Work"], "a meeting on the server isn't offered this computer's");
     assert!(targets(&s, "nothing").is_empty());
@@ -409,6 +409,50 @@ fn an_event_moved_alone_to_another_calendar_is_undone() {
     // A server that isn't CalDAV: none of the server's offered.
     s.pim.get_mut(&id).unwrap().caldav_home = Some(String::new());
     assert!(targets(&s, "gym").is_empty());
+}
+
+/// Gap 23: a meeting invited at two of the person's addresses is in both accounts under one uid.
+/// Moved to another calendar from one account's copy (its menu, a drag), that copy moves, to that
+/// account's calendar, and Undo moves it back; the other account's stays. The move went to
+/// whichever account held the uid first, which could be the other one.
+#[test]
+fn a_meeting_in_two_accounts_moves_in_the_one_named() {
+    let (mut s, work) = imap_session("placing-move-two-accounts");
+    let home = s.run("account.add", &json!({"email": "riley@home.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+    let meeting = |calendar: &str| StoredEvent {
+        calendar: calendar.into(),
+        href: format!("{calendar}plan.ics"),
+        etag: "\"1\"".into(),
+        event: CalEvent { uid: "plan".into(), summary: "Planning".into(), start: NOW + 3600, end: NOW + 7200, ..Default::default() },
+        dirty: false,
+    };
+    // Each account its own server's calendars, the meeting in the first.
+    let calendars = [(&work, "https://dav.example.org/work/"), (&home, "https://dav.example.net/home/")];
+    for (id, home_url) in calendars {
+        let (first, second) = (format!("{home_url}main/"), format!("{home_url}other/"));
+        let sync = DavSync {
+            caldav_home: Some(home_url.into()),
+            calendars: Some(vec![cal(&first, "Main", false), cal(&second, "Other", false)]),
+            events: vec![meeting(&first)],
+            synced_calendars: vec![first.clone(), second.clone()],
+            checked: NOW,
+            ..Default::default()
+        };
+        s.apply(Event::DavSynced { account: id.clone(), sync: Box::new(sync) });
+    }
+    let calendar = |s: &Session, id: &str| s.pim[id].events.iter().find(|e| e.event.uid == "plan").unwrap().calendar.clone();
+    for (id, home_url) in calendars {
+        let (first, second) = (format!("{home_url}main/"), format!("{home_url}other/"));
+        let other = if id == &work { &home } else { &work };
+        let other_was = calendar(&s, other);
+        let offered: Vec<String> = s.move_targets(Some(id), "plan").iter().map(|c| c.id.clone()).collect();
+        assert!(offered.contains(&second), "{id}: its own account's calendars offered: {offered:?}");
+        s.run("event.update", &json!({"account": id, "uid": "plan", "calendar": second})).unwrap();
+        assert_eq!(calendar(&s, id), second, "{id}: the copy named moved");
+        assert_eq!(calendar(&s, other), other_was, "{id}: the other account's stays");
+        s.run("edit.undo", &json!({})).unwrap();
+        assert_eq!((calendar(&s, id), calendar(&s, other)), (first, other_was), "{id}: moved back, the other untouched");
+    }
 }
 
 /// A sync taken in is kept by its number, saved, for the next to wait for (it reads what's saved

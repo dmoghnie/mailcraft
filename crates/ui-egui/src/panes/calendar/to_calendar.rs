@@ -44,7 +44,7 @@ pub(super) fn carry(resp: &egui::Response, it: &AgendaItem) {
 /// up when the event can go there; let go, moved there.
 pub(super) fn drop_onto(s: &Session, t: &Tokens, ui: &Ui, row: &egui::Response, account: &str, calendar: &str, acts: &mut Vec<Action>) {
     let Some(dragged) = row.dnd_hover_payload::<DraggedEvent>() else { return };
-    let takes = dragged.account == account && s.move_targets(&dragged.uid).iter().any(|c| c.id == calendar);
+    let takes = dragged.account == account && s.move_targets(Some(account), &dragged.uid).iter().any(|c| c.id == calendar);
     if !takes {
         ui.ctx().set_cursor_icon(egui::CursorIcon::NoDrop);
         return;
@@ -53,13 +53,14 @@ pub(super) fn drop_onto(s: &Session, t: &Tokens, ui: &Ui, row: &egui::Response, 
     // Let go: left carried to the end of the frame (egui drops it then), so the view the side
     // pane may be drawn before sees it go here, not to a day of its own.
     if ui.input(|i| i.pointer.any_released()) {
-        acts.push(moved_to(&dragged.uid, calendar));
+        acts.push(moved_to(account, &dragged.uid, calendar));
     }
 }
 
-/// The event `uid` moved to `calendar`.
-fn moved_to(uid: &str, calendar: &str) -> Action {
-    Action::Run("event.update", json!({"uid": uid, "calendar": calendar}))
+/// The event `uid` of `account` moved to `calendar`: that account's, as a meeting invited at two
+/// of the person's addresses is in both under one uid.
+fn moved_to(account: &str, uid: &str, calendar: &str) -> Action {
+    Action::Run("event.update", json!({"account": account, "uid": uid, "calendar": calendar}))
 }
 
 /// The event `it`'s right-click menu (its box `resp`): Open, and Move to calendar with the
@@ -73,14 +74,14 @@ pub(super) fn menu(s: &Session, resp: &egui::Response, it: &AgendaItem, acts: &m
             acts.extend(open(s, it));
             ui.close();
         }
-        let targets = if it.task { Vec::new() } else { s.move_targets(&it.uid) };
+        let targets = if it.task { Vec::new() } else { s.move_targets(Some(&it.account), &it.uid) };
         if targets.is_empty() {
             return;
         }
         crate::menus::submenu(ui, tl!("Move to calendar"), |ui| {
             for c in targets {
                 if ui.button(calendar_name(&c.id, &c.name)).clicked() {
-                    acts.push(moved_to(&it.uid, &c.id));
+                    acts.push(moved_to(&it.account, &it.uid, &c.id));
                     ui.close();
                 }
             }

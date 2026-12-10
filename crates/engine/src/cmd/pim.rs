@@ -200,13 +200,15 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             let uid = p::req_str(v, "uid")?.to_string();
             // To another calendar of its account first (issue #279): the whole item, a series too.
             if let Some(c) = p::str(v, "calendar").map(str::trim).filter(|c| !c.is_empty()) {
-                let was = s.find_event(&uid).map(|(_, e)| e.calendar.clone());
-                let r = s.move_event_to(&uid, c)?;
+                // Whose copy, when a meeting is in two accounts under one uid: the one clicked.
+                let account = p::str(v, "account");
+                let was = s.find_event_in(account, &uid).map(|(a, e)| (a.to_string(), e.calendar.clone()));
+                let r = s.move_event_to(account, &uid, c)?;
                 // Moved alone (dragged onto a calendar, or from its menu): Undo moves it back.
                 // With its form's other changes, those stay as they are, and so does this.
-                let alone = v.as_object().is_some_and(|o| o.keys().all(|k| k == "uid" || k == "calendar"));
-                if let (true, true, Some(calendar)) = (alone, r["moved"] == true, was) {
-                    s.remember(crate::session::Undo::EventCalendar { uid: uid.clone(), calendar });
+                let alone = v.as_object().is_some_and(|o| o.keys().all(|k| ["uid", "calendar", "account"].contains(&k.as_str())));
+                if let (true, true, Some((account, calendar))) = (alone, r["moved"] == true, was) {
+                    s.remember(crate::session::Undo::EventCalendar { account, uid: uid.clone(), calendar });
                 }
             }
             // One occurrence of a series on its own (issue #241).
@@ -225,7 +227,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             tell_of_change(s, &uid, before)?;
             Ok(r)
         })
-        .params(r#"{"uid": string, "occurrence"?: unix seconds (that occurrence of a series alone, by when the series starts it), "calendar"?: string (another calendar of its account, by id or name: the event moves there, a series whole), … the fields of event.create to change}"#)
+        .params(r#"{"uid": string, "occurrence"?: unix seconds (that occurrence of a series alone, by when the series starts it), "calendar"?: string (another calendar of its account, by id or name: the event moves there, a series whole), "account"?: string (whose event moves to `calendar`, when a meeting invited at two of the person's addresses is in both), … the fields of event.create to change}"#)
         .asks_when(mails_guests),
         // Dragged to another time or day in the calendar (issue #192).
         CommandSpec::new("event.move", "Move event", "Calendar › Event", |s, v| {

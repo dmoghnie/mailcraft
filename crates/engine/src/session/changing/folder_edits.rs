@@ -552,8 +552,8 @@ impl Session {
                 crate::cmd::move_and_tell(self, &uid, by.saturating_neg(), occurrence, edge)?;
                 Ok(serde_json::json!({ "undone": "event", "uid": uid }))
             }
-            Undo::EventCalendar { uid, calendar } => {
-                self.move_event_to(&uid, &calendar)?;
+            Undo::EventCalendar { account, uid, calendar } => {
+                self.move_event_to(Some(&account), &uid, &calendar)?;
                 Ok(serde_json::json!({ "undone": "event", "uid": uid, "calendar": calendar }))
             }
         }
