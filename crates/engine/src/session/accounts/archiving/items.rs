@@ -9,28 +9,37 @@ use mailcraft_model::pim::{ItemPlace, OldItems, StoredEvent, StoredTask, Tombsto
 
 use super::*;
 
-fn event_place(e: &StoredEvent) -> ItemPlace {
-    ItemPlace { place: e.calendar.clone(), uid: e.event.uid.clone() }
+/// Where an event is, as [`ItemPlace`] says it.
+fn event_place(e: &StoredEvent) -> (&str, &str) {
+    (&e.calendar, &e.event.uid)
 }
 
-fn task_place(t: &StoredTask) -> ItemPlace {
-    ItemPlace { place: t.list.clone(), uid: t.task.uid.clone() }
+fn task_place(t: &StoredTask) -> (&str, &str) {
+    (&t.list, &t.task.uid)
+}
+
+fn places(items: &[ItemPlace]) -> HashSet<(&str, &str)> {
+    items.iter().map(|i| (i.place.as_str(), i.uid.as_str())).collect()
 }
 
 impl Session {
-    /// Take `items` (those the archive's file has) out of `account`: only those still old by
-    /// `before` (one changed since it was written may not be). How many went.
+    /// Take `items` (those the archive's file has, as the worker read them:
+    /// [`mailcraft_model::pim::Pim::summed`]) out of `account`: only those still old by `before`
+    /// and unchanged since. One edited while the file was written, here or by a sync, stays as it
+    /// is now (the file has it as it was); one named without what it held stays too. How many
+    /// went.
     pub(in crate::session) fn remove_old_items(&mut self, account: &str, items: &OldItems, before: i64) -> usize {
         // What couldn't be read isn't changed (nor written over when saved).
         if items.is_empty() || self.pim_unread.contains(account) {
             return 0;
         }
         let Some(p) = self.pim.get(account) else { return 0 };
-        let still = p.old_items(before);
+        // Where and what each holds, compared whole.
+        let still = p.summed(p.old_items(before));
         let (events, tasks): (HashSet<&ItemPlace>, HashSet<&ItemPlace>) = (still.events.iter().collect(), still.tasks.iter().collect());
         let gone = OldItems {
-            events: items.events.iter().filter(|i| events.contains(i)).cloned().collect(),
-            tasks: items.tasks.iter().filter(|i| tasks.contains(i)).cloned().collect(),
+            events: items.events.iter().filter(|i| i.sum != 0 && events.contains(i)).cloned().collect(),
+            tasks: items.tasks.iter().filter(|i| i.sum != 0 && tasks.contains(i)).cloned().collect(),
         };
         self.drop_items(account, &gone)
     }
@@ -50,7 +59,7 @@ impl Session {
         if items.is_empty() {
             return 0;
         }
-        let (events, tasks): (HashSet<&ItemPlace>, HashSet<&ItemPlace>) = (items.events.iter().collect(), items.tasks.iter().collect());
+        let (events, tasks) = (places(&items.events), places(&items.tasks));
         let Some(p) = self.pim.get_mut(account) else { return 0 };
         let gone: Vec<StoredEvent> = p.events.iter().filter(|e| events.contains(&event_place(e))).cloned().collect();
         p.events.retain(|e| !events.contains(&event_place(e)));

@@ -5,7 +5,9 @@
 //! one only read, one subscribed to by its link, a colleague's free/busy times, nor a task whose
 //! item on the server holds more than it.
 
+use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, HashSet};
+use std::hash::Hasher;
 
 use serde::{Deserialize, Serialize};
 
@@ -16,11 +18,45 @@ use crate::ical::{self, CalEvent};
 pub const OLD_ITEMS_MAX: usize = 20_000;
 
 /// An item by where it is: an event's calendar or a task's list (empty for one kept here), and
-/// its uid.
+/// its uid; with [`Pim::summed`], what it held then too.
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct ItemPlace {
     pub place: String,
     pub uid: String,
+    /// A fingerprint of the item as it was (a series' events, with its changed occurrences, or
+    /// the task), never 0; 0 when not taken, or it couldn't be.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub sum: u64,
+}
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
+}
+
+/// A hasher written to as a file is: an item's fingerprint taken from its serialized form.
+struct Summing(DefaultHasher);
+
+impl std::io::Write for Summing {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.write(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl Summing {
+    /// `item` added to the fingerprint; `false` when it couldn't be serialized.
+    fn add(&mut self, item: &impl Serialize) -> bool {
+        serde_json::to_writer(&mut *self, item).is_ok()
+    }
+
+    /// The fingerprint, never 0 (which says there's none).
+    fn sum(&self) -> u64 {
+        self.0.finish().max(1)
+    }
 }
 
 /// Old events (each a whole series, with its changed occurrences) and completed tasks.
@@ -46,6 +82,38 @@ impl OldItems {
 /// Where each of `items` is, as a set: an item looked for among them at once.
 fn keys(items: &[ItemPlace]) -> HashSet<(&str, &str)> {
     items.iter().map(|i| (i.place.as_str(), i.uid.as_str())).collect()
+}
+
+/// The fingerprint of each of `wanted` from `all` (each item with where it is), of all those
+/// in its place in the order they're kept; `None` for one that couldn't be taken.
+fn sums<'a, T: Serialize + 'a>(
+    all: impl Iterator<Item = ((&'a str, &'a str), &'a T)>,
+    wanted: &[ItemPlace],
+) -> HashMap<(&'a str, &'a str), Option<Summing>> {
+    let wanted = keys(wanted);
+    let mut out: HashMap<(&str, &str), Option<Summing>> = HashMap::new();
+    for (key, item) in all {
+        crate::work::steps(1);
+        if !wanted.contains(&key) {
+            continue;
+        }
+        let sum = out.entry(key).or_insert_with(|| Some(Summing(DefaultHasher::new())));
+        if sum.as_mut().is_some_and(|s| !s.add(item)) {
+            *sum = None;
+        }
+    }
+    out
+}
+
+/// `items` with their fingerprints from `sums` (0 for one with none).
+fn with_sums(items: Vec<ItemPlace>, sums: &HashMap<(&str, &str), Option<Summing>>) -> Vec<ItemPlace> {
+    items
+        .into_iter()
+        .map(|i| {
+            let sum = sums.get(&(i.place.as_str(), i.uid.as_str())).and_then(Option::as_ref).map_or(0, Summing::sum);
+            ItemPlace { sum, ..i }
+        })
+        .collect()
 }
 
 /// Whether a series' rule ends (`COUNT` or `UNTIL`), or it has none (its dates listed): one
@@ -122,7 +190,7 @@ impl Pim {
             }
             // The series and its changed occurrences: all of them over.
             if self.calendar_archivable(calendar) && all.iter().all(|x| last_end(&x.event).is_some_and(|t| t < before)) {
-                out.events.push(ItemPlace { place: calendar.to_string(), uid: uid.to_string() });
+                out.events.push(ItemPlace { place: calendar.to_string(), uid: uid.to_string(), sum: 0 });
             }
         }
         for t in &self.tasks {
@@ -132,10 +200,19 @@ impl Pim {
             }
             let done = t.task.is_done() && t.task.completed.is_some_and(|c| c > 0 && c < before);
             if done && !t.partial && !t.task.uid.trim().is_empty() && self.task_list_archivable(&t.list) {
-                out.tasks.push(ItemPlace { place: t.list.clone(), uid: t.task.uid.clone() });
+                out.tasks.push(ItemPlace { place: t.list.clone(), uid: t.task.uid.clone(), sum: 0 });
             }
         }
         out
+    }
+
+    /// `items` with what each holds now ([`ItemPlace::sum`]): an archive's worker names what
+    /// its file took so, and the account lets go of only those unchanged since (an edit made
+    /// while the file was written, here or by a sync, isn't lost). One no longer here has none.
+    pub fn summed(&self, items: OldItems) -> OldItems {
+        let events = sums(self.events.iter().map(|e| ((e.calendar.as_str(), e.event.uid.as_str()), e)), &items.events);
+        let tasks = sums(self.tasks.iter().map(|t| ((t.list.as_str(), t.task.uid.as_str()), t)), &items.tasks);
+        OldItems { events: with_sums(items.events, &events), tasks: with_sums(items.tasks, &tasks) }
     }
 
     /// A copy holding only `items` of its events and tasks (and its calendars and task lists),
@@ -307,5 +384,31 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(uids(&p.old_items(NOW).events), ["short"]);
+    }
+
+    /// What an item held is told by its fingerprint: the same for the same series (its changed
+    /// occurrences too) and task, another once one of them changes, none for one gone.
+    #[test]
+    fn a_fingerprint_tells_an_item_changed() {
+        let old = NOW - 100 * DAY;
+        let mut moved = event(LOCAL, "series", old + DAY, None);
+        moved.event.recurrence_id = Some(old + DAY);
+        let mut p = Pim {
+            calendars: vec![CalendarInfo::local()],
+            events: vec![event(LOCAL, "series", old, Some("FREQ=DAILY;COUNT=2")), moved, event(LOCAL, "other", old, None)],
+            tasks: vec![task("", "done", Some(old))],
+            ..Default::default()
+        };
+        let then = p.summed(p.old_items(NOW));
+        assert!(then.events.iter().chain(&then.tasks).all(|i| i.sum != 0), "{then:?}");
+        assert_eq!(p.summed(p.old_items(NOW)), then);
+        p.events[1].event.summary = "Moved".into();
+        p.tasks[0].task.notes = "Notes added".into();
+        let now = p.summed(p.old_items(NOW));
+        let sums = |items: &OldItems| items.events.iter().chain(&items.tasks).map(|i| i.sum).collect::<Vec<_>>();
+        let (a, b) = (sums(&then), sums(&now));
+        assert_eq!([a[0] != b[0], a[1] != b[1], a[2] != b[2]], [true, false, true], "the series and the task changed");
+        p.events.clear();
+        assert!(p.summed(then).events.iter().all(|i| i.sum == 0));
     }
 }

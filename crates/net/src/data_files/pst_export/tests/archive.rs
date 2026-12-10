@@ -181,6 +181,8 @@ fn the_whole_mailbox_takes_old_calendar_items_and_completed_tasks() {
     let uids = |items: &[mailcraft_model::pim::ItemPlace]| items.iter().map(|i| i.uid.clone()).collect::<Vec<_>>();
     assert_eq!(uids(&done.items.events), ["e-old"]);
     assert_eq!(uids(&done.items.tasks), ["t-done"]);
+    // Named with what each held as written, so one changed meanwhile stays in the account.
+    assert!(done.items.events.iter().chain(&done.items.tasks).all(|i| i.sum != 0), "{:?}", done.items);
     assert_eq!(subjects(&file, &["Calendar"]), ["Old meeting"]);
     assert_eq!(subjects(&file, &["Tasks"]), ["Done long ago"]);
     assert!(!top_folders(&file).iter().any(|n| n == "Contacts"), "no contacts: {:?}", top_folders(&file));

@@ -45,11 +45,17 @@ fn uids(s: &Session, id: &str) -> (Vec<String>, Vec<String>) {
 }
 
 fn place(place: &str, uid: &str) -> ItemPlace {
-    ItemPlace { place: place.into(), uid: uid.into() }
+    ItemPlace { place: place.into(), uid: uid.into(), sum: 0 }
 }
 
-/// The archive's file written, with `items` in it.
+/// The archive's file written, with `items` in it as they are now.
 fn archived(s: &mut Session, id: &str, items: OldItems) {
+    let items = s.pim[id].summed(items);
+    archived_as(s, id, items);
+}
+
+/// The archive's file written, with `items` in it as the worker named them.
+fn archived_as(s: &mut Session, id: &str, items: OldItems) {
     s.apply(Event::Archived {
         account: id.into(),
         path: "C:/Mail/archive.pst".into(),
@@ -136,4 +142,29 @@ fn autoarchive_set_to_delete_deletes_them() {
     assert_eq!(uids(&s, &id), (vec!["next".to_string()], vec!["open".to_string()]));
     assert!(s.notices.iter().any(|n| n.text == "3 old calendar items and tasks deleted"), "{:?}", s.notices);
     assert!(!s.auto_archive_running());
+}
+
+/// An item edited while the file was written (still old: notes added to a task done long ago,
+/// a sync bringing the organizer's newer old meeting) stays in the account as it is now, and on
+/// the server: the file has it as it was before. What's unchanged leaves.
+#[test]
+fn an_item_changed_while_the_file_is_written_stays() {
+    let (mut s, id, _) = mailbox("items-changed");
+    put_items(&mut s, &id);
+    let before = NOW - 365 * DAY;
+    s.run("dataFile.archive", &json!({"path": "C:/Mail/archive.pst", "before": before})).unwrap();
+    searched(&mut s);
+    assert!(matches!(s.take_jobs().as_slice(), [Job::ArchivePst { items: true, .. }]));
+    // What the worker read as it started, and named once the file had it.
+    let named = s.pim[&id].summed(s.pim[&id].old_items(before));
+    let p = s.pim_mut(&id);
+    p.tasks[0].task.notes = "Notes added".into();
+    p.events[0].event.description = "The organizer's agenda".into();
+    p.events[0].etag = "\"2\"".into();
+    archived_as(&mut s, &id, named);
+    let (events, tasks) = uids(&s, &id);
+    assert_eq!(events, ["old-meeting", "next"]);
+    assert_eq!(tasks, ["done", "open"]);
+    assert_eq!(s.pim[&id].tasks[0].task.notes, "Notes added");
+    assert!(s.pim[&id].deleted.is_empty(), "nothing deleted on the server: {:?}", s.pim[&id].deleted);
 }

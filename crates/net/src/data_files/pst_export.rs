@@ -204,8 +204,9 @@ fn write_file(
     let mut inside = pim::Written::default();
     // The messages of `pick` the file has, each once its batch is written.
     let mut archived: Vec<MessageKey> = Vec::new();
-    // The old calendar items and tasks an archive of the whole mailbox takes.
-    let old = pick.filter(|p| p.items).map(|p| pim.old_items(p.before)).unwrap_or_default();
+    // The old calendar items and tasks an archive of the whole mailbox takes, with what each
+    // holds as written: one changed meanwhile doesn't leave the account.
+    let old = pick.filter(|p| p.items).map(|p| pim.summed(pim.old_items(p.before))).unwrap_or_default();
     // Where each folder goes; in an ANSI file, folders whose names it would write alike apart.
     let placed: Vec<Vec<String>> = folders.iter().map(|f| place::place(f, &folders, &targets)).collect();
     let placed = if format == Format::Ansi { place::apart(&placed, &targets) } else { placed };
