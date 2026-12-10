@@ -253,7 +253,10 @@ fn band_drag(
     // To the nearest quarter hour, on the local clock.
     let into = s.clock.local(raw).rem_euclid(900);
     let to = raw - into + if into >= 450 { 900 } else { 0 };
-    let latest = (day1 - (m.end - m.start)).max(day0);
+    // Its end within the day shown; one that already ends after it (past midnight, or longer
+    // than the hours shown) no later than it starts now: kept to the day, it jumped earlier
+    // whichever way it was dragged.
+    let latest = (day1 - (m.end - m.start)).max(m.start).max(day0);
     Some((to.clamp(day0, latest), drag.done))
 }
 

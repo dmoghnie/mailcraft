@@ -366,6 +366,37 @@ fn the_meetings_band_is_dragged_in_the_scheduling_assistant() {
     windows::layout::SIZE.with(|s| s.set(egui::vec2(1280.0, 800.0)));
 }
 
+/// A meeting that ends after the day shown (23:00 to 00:30) dragged in the Scheduling Assistant
+/// goes the way it was dragged, or stays: it jumped to end at midnight (22:30) whichever way it
+/// was dragged, as it was kept within the day shown and was longer than what was left of it.
+#[test]
+fn a_meeting_past_midnight_is_dragged_the_way_it_goes() {
+    let (mut a, ctx, midnight) = assistant_open("assistant-drag-late");
+    let at = |h: f32| midnight + (h * 3600.0) as i64;
+    let style = a.session.clock.style;
+    if let Some(Dialog::Event(f)) = a.ui.dialog.as_mut() {
+        f.start = crate::i18n::time_box(23, 0, style);
+        f.end_date = mailcraft_engine::model::dates::day_string(a.session.clock.local_day(midnight) + 1);
+        f.end = crate::i18n::time_box(0, 30, style);
+    }
+    for _ in 0..3 {
+        texts(&ctx, &mut a, vec![]);
+    }
+    assert_eq!(form_times(&a), (Some(at(23.0)), Some(at(24.5))));
+    let drawn = texts(&ctx, &mut a, vec![]);
+    let (line, y) = assistant_hours(&drawn);
+    let hour = line("23:00") - line("22:00");
+    assert!(hour > 10.0, "{hour}");
+    // Later: it can't go further past the day shown, so it stays.
+    let from = egui::pos2(line("23:00") + hour / 2.0, y);
+    drag(&ctx, &mut a, from, from + egui::vec2(hour * 0.75, 0.0));
+    assert_eq!(form_times(&a), (Some(at(23.0)), Some(at(24.5))), "dragged later, it stays");
+    // Earlier: by as far, its length kept.
+    drag(&ctx, &mut a, from, from - egui::vec2(hour * 0.75, 0.0));
+    assert_eq!(form_times(&a), (Some(at(22.25)), Some(at(23.75))), "three quarters of an hour earlier");
+    windows::layout::SIZE.with(|s| s.set(egui::vec2(1280.0, 800.0)));
+}
+
 /// A guest made optional by their name in the Scheduling Assistant (and required again): said
 /// so on their row, their busy times not counted in how many are free nor stopping Next free
 /// time, and the meeting saved with them optional (`ROLE=OPT-PARTICIPANT`), as it opens again.
