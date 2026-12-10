@@ -1,16 +1,16 @@
-//! UI tests: a new time proposed for one occurrence of a series (gap 13): the occurrence opened
-//! on its own offers Propose new time…, whose proposal names it; the organizer reads which
-//! occurrence a guest's proposal is for, and Accept proposal moves that one alone.
+//! UI tests: a new time proposed from a meeting's form, and for one occurrence of a series (gap
+//! 13): a meeting that doesn't repeat and the occurrence opened on its own offer Propose new
+//! time…, whose proposal names the occurrence; the organizer reads which occurrence a guest's
+//! proposal is for, and Accept proposal moves that one alone.
 
 use super::*;
 
-/// The sample's invitation, accepted, made a daily series: its uid and first start.
-fn daily_meeting(a: &mut MailApp) -> (String, i64) {
+/// The sample's invitation, accepted: its uid and start.
+fn accepted_meeting(a: &mut MailApp) -> (String, i64) {
     let k = a.session.list.iter().find(|m| m.subject == "Sound mix, version 3").map(|m| m.key.clone()).unwrap();
     a.run("list.open", json!({"key": k.to_id()}));
     a.run("invite.respond", json!({"answer": "accepted"}));
-    let (uid, start) = a
-        .session
+    a.session
         .pim
         .get("sample")
         .and_then(|p| {
@@ -19,7 +19,12 @@ fn daily_meeting(a: &mut MailApp) -> (String, i64) {
                 .find(|e| e.event.summary == "Sound mix playback" && e.event.recurrence_id.is_none())
                 .map(|e| (e.event.uid.clone(), e.event.start))
         })
-        .expect("in the calendar");
+        .expect("in the calendar")
+}
+
+/// The sample's invitation, accepted, made a daily series: its uid and first start.
+fn daily_meeting(a: &mut MailApp) -> (String, i64) {
+    let (uid, start) = accepted_meeting(a);
     for e in a.session.pim.get_mut("sample").unwrap().events.iter_mut().filter(|e| e.event.uid == uid) {
         e.event.rrule = Some("FREQ=DAILY;COUNT=5".into());
     }
@@ -61,6 +66,23 @@ fn a_new_time_is_proposed_for_one_occurrence_from_its_form() {
         frame(&ctx, &mut a, vec![]);
     }
     assert!(!has(&drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0)), "Propose new time…"));
+}
+
+/// Someone else's meeting that doesn't repeat, opened in the calendar, offers Propose new time…
+/// too: its proposal is for the whole meeting.
+#[test]
+fn a_new_time_is_proposed_from_a_single_meetings_form() {
+    let (mut a, _) = app("propose-single-form");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let (uid, start) = accepted_meeting(&mut a);
+    a.ui.dialog = Dialog::open_event(&a.session, &uid, start);
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    click_named(&ctx, &mut a, "Propose new time…");
+    let Some(Dialog::Propose(f)) = a.ui.dialog.as_ref() else { panic!("the form: {:?}", a.ui.dialog) };
+    assert_eq!((f.uid.as_str(), f.occurrence), (uid.as_str(), None), "for the whole meeting");
 }
 
 #[test]
