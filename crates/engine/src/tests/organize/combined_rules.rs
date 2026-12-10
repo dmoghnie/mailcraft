@@ -89,6 +89,7 @@ fn a_rule_on_a_header_by_its_name() {
         m.message_id = format!("{uid}@monitor.example");
         m.date = NOW;
         m.headers = mailer.map(|v| vec![("x-mailer".to_string(), v.to_string())]).unwrap_or_default();
+        m.headers_read = if mailer.is_some() { "x-mailer".into() } else { String::new() };
         m
     };
     file_in(&mut s, arriving(960, "Disk almost full", Some("Acme Monitor 2")), None);
@@ -164,4 +165,37 @@ fn a_header_rule_not_saved_still_has_its_header_kept() {
     assert!(matches!(&failed, Err(CmdError::Failed(m)) if m.contains("couldn't be saved")), "{failed:?}");
     let jobs = s.take_jobs();
     assert!(jobs.iter().any(|j| matches!(j, Job::KeepHeaders { names } if names == &["x-mailer"])), "{jobs:?}");
+}
+
+/// Gap 24: a rule on a header's absence acts only on mail whose header was read and is missing.
+/// Mail whose entry wasn't read for it (listed without headers, as Graph's and EWS's listings,
+/// and not downloaded) is neither: the rule leaves it, as it leaves it under the header's
+/// presence. It moved all of it.
+#[test]
+fn a_rule_on_a_missing_header_leaves_mail_whose_header_wasnt_read() {
+    let mut s = sample_session("rule-header-not");
+    let rule = json!({"name": "Not automatic", "where": {"if": "not", "of": {"if": "headerExists", "name": "X-Auto-Response-Suppress"}},
+        "actions": [{"do": "moveToRole", "value": "archive"}]});
+    s.run("rules.add", &json!({ "rule": rule })).unwrap();
+    s.take_new_mail();
+    let store = s.store.clone().unwrap();
+    let arriving = |uid: u32, subject: &str, read: &str| {
+        let mut m = mailcraft_model::Summary::clone(&store.load_folder("sample", "INBOX").unwrap().messages[0]);
+        m.key.uid = uid;
+        m.subject = subject.into();
+        m.message_id = format!("{uid}@out.example");
+        m.date = NOW;
+        m.headers_read = read.into();
+        m
+    };
+    file_in(&mut s, arriving(970, "Listed without headers", ""), None);
+    file_in(&mut s, arriving(971, "Read, and missing", "x-auto-response-suppress"), None);
+    let inbox: Vec<String> = s.folder_state("sample", "INBOX").messages.iter().map(|m| m.subject.clone()).collect();
+    assert!(inbox.contains(&"Listed without headers".to_string()), "not known: left as it is");
+    assert!(!inbox.contains(&"Read, and missing".to_string()), "known missing: moved");
+    // Run now reads the header from the sources kept here: those without it move; the one not
+    // downloaded stays, its header still not known.
+    assert!(s.run("rules.run", &json!({"index": 0, "inbox": true})).unwrap()["matched"].as_u64() > Some(0));
+    let inbox: Vec<String> = s.folder_state("sample", "INBOX").messages.iter().map(|m| m.subject.clone()).collect();
+    assert_eq!(inbox, ["Listed without headers"]);
 }

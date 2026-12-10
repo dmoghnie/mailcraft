@@ -46,20 +46,20 @@ impl Session {
     }
 
     /// `msgs` with the headers `rules` look at by name read from their sources kept here, where
-    /// their entries lack one (mail that came before a rule asked for it, gap 24); a message not
-    /// downloaded stays as it is.
+    /// their entries weren't read for one (mail that came before a rule asked for it, gap 24); a
+    /// message not downloaded stays as it is, those headers not known.
     fn with_rule_headers(&self, rules: &[Rule], msgs: Vec<SharedSummary>) -> Vec<SharedSummary> {
         let names = rule_header_names(rules);
         let Some(store) = self.store.as_ref().filter(|_| !names.is_empty()) else { return msgs };
         msgs.into_iter()
             .map(|m| {
-                if names.iter().all(|n| m.header_values(n).next().is_some()) {
+                if names.iter().all(|n| m.header_read(n)) {
                     return m;
                 }
-                match store.read_body(&m.key) {
-                    Some(raw) => SharedSummary::new(Summary { headers: mime::kept_headers(&raw, &names), ..(*m).clone() }),
-                    None => m,
-                }
+                let Some(raw) = store.read_body(&m.key) else { return m };
+                let mut read = (*m).clone();
+                mime::keep_headers(&mut read, &raw, &names);
+                SharedSummary::new(read)
             })
             .collect()
     }

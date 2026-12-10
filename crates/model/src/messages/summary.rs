@@ -281,6 +281,11 @@ pub struct Summary {
     /// the sync was told them, and few ([`crate::organize::KEPT_HEADERS`]); never all of them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub headers: Vec<(String, String)>,
+    /// The header names (lower case, a space between) `headers` were read for: one named here
+    /// that `headers` hasn't, the message hasn't; one not named isn't known (its entry listed
+    /// before a rule named it, or by a listing that says no headers, as Graph's and EWS's).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub headers_read: String,
     /// How important the sender marked it: 1 high, -1 low, 0 normal (`Importance`, `X-Priority`).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub importance: i8,

@@ -646,12 +646,13 @@ pub fn list_folders(c: &Client, st: &mut State, account: &str) -> Result<Vec<Fol
 }
 
 /// A message's list entry from its details, with the headers rules name (`headers`,
-/// [`Store::kept_headers`]) kept on it.
+/// [`Store::kept_headers`]) kept on it when it says its own (a listing's don't: not known then).
 fn message_summary(m: &Value, key: MessageKey, headers: &[String]) -> Summary {
     let received = m.get("receivedDateTime").and_then(Value::as_str).and_then(jmap::utc_date).unwrap_or(0);
     let block = header_block(m);
     let mut s = mime::summary_from_header(&block, key, flags(m), 0, received);
-    s.headers = mime::kept_headers(&block, headers);
+    let own = m.get("internetMessageHeaders").and_then(Value::as_array).is_some_and(|h| !h.is_empty());
+    mime::keep_headers(&mut s, if own { &block } else { &[] }, headers);
     s.preview = m.get("bodyPreview").and_then(Value::as_str).map(mime::preview).unwrap_or_default();
     s.has_attachments = m.get("hasAttachments").and_then(Value::as_bool).unwrap_or(false);
     s

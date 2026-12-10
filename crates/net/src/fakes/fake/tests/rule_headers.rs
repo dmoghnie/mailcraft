@@ -51,6 +51,9 @@ X-Mailer: Acme\r\n Monitor 2\r\nX-Secret: never kept\r\n\r\nNearly full.\r\n";
     assert!(rule.matches(alert));
     let plain = inbox.messages.iter().find(|m| m.subject == "Plain").unwrap();
     assert!(plain.headers.is_empty() && !rule.matches(plain));
+    // Each read for both names: one it hasn't is known missing, so "not" a test on it matches.
+    assert!(plain.header_read("X-Mailer") && plain.header_read("x-spam") && alert.header_read("x-spam"));
+    assert!(Condition::Not { of: Box::new(rule.filter.clone()) }.matches(plain));
 
     // Hostile mail arriving: the header many times over, long, with control characters.
     let mut junk = b"From: x@junk.example\r\nSubject: Junk\r\n".to_vec();

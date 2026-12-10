@@ -83,6 +83,13 @@ impl Summary {
         let name = name.trim();
         self.headers.iter().filter(move |(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
     }
+
+    /// Whether its header `name` (any case) was read ([`Summary::headers_read`]): what
+    /// [`Summary::header_values`] gives is then all it has, none when it hasn't one.
+    pub fn header_read(&self, name: &str) -> bool {
+        let name = name.trim();
+        self.headers_read.split(' ').any(|n| !n.is_empty() && n.eq_ignore_ascii_case(name))
+    }
 }
 
 #[cfg(test)]
@@ -135,6 +142,7 @@ mod tests {
     fn header_tests_match_what_was_kept() {
         let m = Summary {
             headers: vec![("x-mailer".into(), "Acme Mailer 4.2".into()), ("x-tag".into(), "one".into()), ("x-tag".into(), "two".into())],
+            headers_read: "x-mailer x-tag x-other x-spam".into(),
             ..Default::default()
         };
         assert!(header("X-Mailer", "acme", TextOp::Contains).matches(&m));
@@ -147,6 +155,30 @@ mod tests {
         assert!(!Condition::HeaderExists { name: "X-Spam".into() }.matches(&m));
         assert!(!Condition::HeaderExists { name: "X Tag".into() }.matches(&m), "not a name: never matches");
         assert_eq!(header("X-Mailer", "", TextOp::Contains).refused(), Some("a text it looks for is empty"));
+    }
+
+    /// A header not read for a message (its entry listed before a rule named it, or without
+    /// headers) is neither there nor missing: a test on it, or its opposite, never matches, and
+    /// all and any of it decide only when the rest does. One read and missing is missing.
+    #[test]
+    fn a_header_not_read_matches_neither_way() {
+        let not = |c: Condition| Condition::Not { of: Box::new(c) };
+        let suppress = || Condition::HeaderExists { name: "X-Auto-Response-Suppress".into() };
+        let unread = Summary { subject: "Hi".into(), ..Default::default() };
+        assert!(!suppress().matches(&unread));
+        assert!(!not(suppress()).matches(&unread), "not known missing");
+        assert!(!not(header("X-Mailer", "acme", TextOp::Contains)).matches(&unread));
+        let subject = || Condition::Subject { value: "hi".into(), op: TextOp::Is };
+        assert!(Condition::Any { of: vec![not(suppress()), subject()] }.matches(&unread), "any: the rest decides");
+        assert!(!Condition::all(vec![not(suppress()), subject()]).matches(&unread), "all: it decides");
+        assert!(!Condition::all(vec![suppress(), subject()]).matches(&unread));
+        assert!(not(Condition::all(vec![suppress(), not(subject())])).matches(&unread), "false whatever it is");
+        let read = Summary { headers_read: "x-auto-response-suppress x-mailer".into(), ..unread.clone() };
+        assert!(not(suppress()).matches(&read), "read, and missing");
+        assert!(not(header("X-Mailer", "acme", TextOp::Contains)).matches(&read));
+        let has = Summary { headers: vec![("x-mailer".into(), "Acme".into())], ..unread };
+        assert!(header("X-Mailer", "acme", TextOp::Contains).matches(&has), "a value kept is there, read or not");
+        assert!(!not(header("X-Mailer", "acme", TextOp::Contains)).matches(&has));
     }
 
     /// A value is kept on one line, without control characters, and capped.

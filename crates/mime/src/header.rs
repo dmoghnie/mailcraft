@@ -5,6 +5,7 @@
 
 use std::ops::Range;
 
+use mailcraft_model::Summary;
 #[cfg(doc)]
 use mailcraft_model::organize::kept_header_names;
 use mailcraft_model::organize::{KEPT_HEADERS, kept_header_value};
@@ -123,6 +124,17 @@ pub fn kept_headers(raw: &[u8], names: &[String]) -> Vec<(String, String)> {
         .collect()
 }
 
+/// `m`'s headers named `names` (as [`kept_header_names`] gives them) read from `raw`, its header
+/// block or whole source ([`kept_headers`]), and the names they were read for kept with them
+/// (`headers_read`): a `raw` without one field (a listing that said none) reads none, so none
+/// is known.
+pub fn keep_headers(m: &mut Summary, raw: &[u8], names: &[String]) {
+    let end = header_end(raw).map_or(raw.len(), |blank| blank.start).min(MAX_KEPT_HEAD);
+    let said = fields(raw.get(..end).unwrap_or(raw)).next().is_some();
+    m.headers = if said { kept_headers(raw, names) } else { Vec::new() };
+    m.headers_read = if said { names.join(" ") } else { String::new() };
+}
+
 /// How much of a source is read for its `Message-ID` ([`written_message_id`]).
 const MAX_ID_HEAD: usize = 64 * 1024;
 
@@ -214,6 +226,22 @@ mod tests {
         let kept = kept_headers(&many, &names);
         assert_eq!(kept.len(), KEPT_HEADERS);
         assert!(kept.iter().all(|(_, v)| v.chars().count() <= mailcraft_model::organize::KEPT_HEADER_CHARS));
+    }
+
+    /// Gap 24: the names the headers were read for are kept with them, so a header named and
+    /// not there is known missing; a block without one field (a listing that said none) reads
+    /// none, and leaves none known.
+    #[test]
+    fn the_names_read_are_kept_with_the_headers() {
+        let names = vec!["x-mailer".to_string(), "x-spam".to_string()];
+        let mut m = Summary { headers: vec![("x-old".into(), "1".into())], ..Default::default() };
+        keep_headers(&mut m, b"Subject: x\r\nX-Mailer: Acme\r\n\r\nbody\r\n", &names);
+        assert_eq!(m.headers, [("x-mailer".to_string(), "Acme".to_string())]);
+        assert!(m.header_read("x-mailer") && m.header_read("X-Spam") && !m.header_read("x-old"));
+        for said_none in [&b""[..], b"\r\n", b"\r\nX-Mailer: in the body\r\n"] {
+            keep_headers(&mut m, said_none, &names);
+            assert!(m.headers.is_empty() && m.headers_read.is_empty(), "{said_none:?}");
+        }
     }
 
     #[test]

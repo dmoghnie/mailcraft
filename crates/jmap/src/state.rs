@@ -182,7 +182,7 @@ pub fn fill_from_source(m: &mut Summary, raw: &[u8], headers: &[String]) {
     }
     // A listing that carried no header (Exchange's) has them now; one no rule names any more
     // goes (none named: none kept).
-    m.headers = mime::kept_headers(raw, headers);
+    mime::keep_headers(m, raw, headers);
 }
 
 /// A message's source just downloaded, kept: cached, and its summary in its folder's list filled
@@ -218,6 +218,6 @@ pub(super) fn email_summary(e: &Value, key: MessageKey, kept: &[String]) -> Summ
     let mut s = mime::summary_from_header(&header, key, keywords(e.get("keywords")), size, received);
     s.preview = e.get("preview").and_then(Value::as_str).map(mime::preview).unwrap_or_default();
     s.has_attachments = e.get("hasAttachment").and_then(Value::as_bool).unwrap_or(false);
-    s.headers = mime::kept_headers(&header, kept);
+    mime::keep_headers(&mut s, &header, kept);
     s
 }

@@ -73,7 +73,7 @@ fn summary(account: &str, folder: &str, validity: u32, f: &Fetched, headers: &[S
     let raw = f.body.as_deref().or(f.header.as_deref()).unwrap_or_default();
     let mut s = mime::summary_from_header(raw, key, flags, f.size, f.internal_date.unwrap_or(0));
     s.modseq = f.modseq;
-    s.headers = mime::kept_headers(raw, headers);
+    mime::keep_headers(&mut s, raw, headers);
     s
 }
 
