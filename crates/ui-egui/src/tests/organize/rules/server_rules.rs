@@ -465,3 +465,17 @@ fn an_exchange_rule_that_forwards_is_shown_and_edited_with_what_it_does() {
     let new = crate::dialogs::RuleForm::for_server(target, None);
     assert_eq!(new.extras.map(|x| (x.forward_to, x.attached_to, x.redirect_to)), Some(Default::default()));
 }
+
+/// Gap 26: MailCraft's own rule that looks at the start of a message's text (one the assistant
+/// made) keeps its condition as it is in the editor, as before: "Message text contains" is for a
+/// rule on a server, which looks at all of it.
+#[test]
+fn a_rule_of_mailcrafts_own_on_its_text_keeps_its_condition() {
+    let rule = Rule {
+        filter: Condition::all(vec![Condition::Preview { value: "invoice".into(), op: mailcraft_engine::model::organize::TextOp::Contains }]),
+        ..subject("x")
+    };
+    let f = crate::dialogs::RuleForm::from_rule(0, &rule);
+    assert!(f.conditions_fixed());
+    assert_eq!(f.to_rule().unwrap().filter, rule.filter);
+}

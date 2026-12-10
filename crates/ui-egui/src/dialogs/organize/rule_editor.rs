@@ -513,9 +513,11 @@ pub(super) fn put_first<T>(list: &mut Vec<T>, new: T) {
 
 impl RuleForm {
     /// The rule being changed has conditions the editor can't show (combined with any or not,
-    /// nested, or comparing other than by what a text contains): they're kept as they are.
+    /// nested, or comparing other than by what a text contains; the text, importance or size
+    /// but in a rule on a server, gap 26): they're kept as they are.
     pub(crate) fn conditions_fixed(&self) -> bool {
-        self.original.as_ref().is_some_and(|r| any_of(r).is_none() && conditions::first_shown(&r.filter).is_none())
+        let shown = |r: &Rule| conditions::first_shown(&r.filter).is_some_and(|(t, ..)| !t.exchange_only() || self.extras.is_some());
+        self.original.as_ref().is_some_and(|r| any_of(r).is_none() && !shown(r))
     }
 
     pub(crate) fn to_rule(&self) -> Result<Rule, String> {
