@@ -1,0 +1,196 @@
+//! `create_folder`: a mail folder the assistant proposes, made only once the person approves
+//! it; and the moves into it proposed with it (in the same reply, or by the same script). Such a
+//! move is checked against the folder as it's proposed, made after it once approved, and
+//! refused, nothing moved, when the folder isn't there by then (declined, or it failed).
+
+use mailcraft_model::{AiToolCall, Folder, FolderRole};
+
+use super::*;
+
+/// The tool's name.
+pub(in crate::session::ai::assistant) const CREATE_FOLDER: &str = "create_folder";
+/// The longest name a folder is given, in characters: as long as `child_path` takes.
+const NAME_MOST: usize = 200;
+
+/// When a change is checked: as it's proposed, beside the folders proposed with it that wait
+/// for the person (each its account and path); or approved, to be made, when only the folders
+/// that are there count.
+pub(super) enum Checked {
+    Proposing(Vec<(String, String)>),
+    Making,
+}
+
+impl Checked {
+    /// Whether folder `path` of `account` is proposed beside the change.
+    fn proposed(&self, account: &str, path: &str) -> bool {
+        matches!(self, Checked::Proposing(all) if all.iter().any(|(a, p)| a == account && p == path))
+    }
+}
+
+/// A folder to make, checked: its account, the folder it goes in (`None`: at the top), its name
+/// and the path it will have.
+pub(in crate::session::ai::assistant) struct NewFolder {
+    account: String,
+    parent: Option<String>,
+    name: String,
+    path: String,
+}
+
+impl NewFolder {
+    /// What it does, in a line for its card.
+    pub(super) fn what(&self, s: &Session) -> String {
+        match &self.parent {
+            Some(p) => {
+                let within = s.folder(&self.account, p).map_or_else(|| p.clone(), Folder::display_name);
+                format!("New folder “{}” in {within}", self.name)
+            }
+            None => format!("New folder “{}” in account {}", self.name, self.account),
+        }
+    }
+}
+
+/// The order changes approved together are made in: new folders first, so a move into one
+/// finds it there; moves and deletes last, as the window's own changes (a message's id says its
+/// folder, so a change after its move would find it gone).
+pub(in crate::session::ai::assistant) fn made_order(tool: &str) -> u8 {
+    match tool {
+        CREATE_FOLDER => 0,
+        "move_messages" | "delete_messages" => 2,
+        _ => 1,
+    }
+}
+
+/// `calls`, each with its place among them, in the order they're made as they come: new folders
+/// first, so a move proposed beside one, even before it, is checked against it.
+pub(in crate::session::ai::assistant) fn folders_first(calls: &[AiToolCall]) -> Vec<(usize, &AiToolCall)> {
+    let mut order: Vec<(usize, &AiToolCall)> = calls.iter().enumerate().collect();
+    order.sort_by_key(|(_, c)| c.name != CREATE_FOLDER);
+    order
+}
+
+impl Session {
+    /// The folders proposed in `chat` that wait for the person: each its account and path.
+    pub(super) fn folders_proposed(&self, chat: &Chat) -> Vec<(String, String)> {
+        let calls = chat.proposals();
+        let made = calls.iter().filter(|c| c.name == CREATE_FOLDER).filter_map(|c| self.folder_planned(&c.input).ok());
+        made.map(|f| (f.account, f.path)).collect()
+    }
+
+    /// The folder `create_folder` asks for with `input`, checked; why not, for the model.
+    pub(super) fn new_folder_of(&mut self, chat: &Chat, input: &Value, checked: &Checked) -> Result<Change, String> {
+        // Before anything of the account is looked at: whether it may be is the account's to say.
+        if let Some(a) = input.get("account").and_then(Value::as_str).map(str::trim).filter(|a| !a.is_empty()) {
+            self.readable_by(chat, a)?;
+        }
+        let f = self.folder_planned(input)?;
+        self.readable_by(chat, &f.account)?;
+        self.import_holds(&f.account).map_err(|e| said(&e))?;
+        if let Some(there) = self.folder(&f.account, &f.path) {
+            return Err(format!(
+                "account {} has a folder “{}” already (its path: {}): move_messages moves mail into it as it is",
+                f.account,
+                there.display_name(),
+                f.path
+            ));
+        }
+        if checked.proposed(&f.account, &f.path) {
+            return Err(format!("the folder “{}” is proposed already, beside this", f.name));
+        }
+        if let Some(p) = &f.parent
+            && self.folder(&f.account, p).is_none()
+            && !checked.proposed(&f.account, p)
+        {
+            return Err(format!("account {} has no folder `{}` to make it in: list_folders names them", f.account, short(p)));
+        }
+        Ok(Change::Folder(f))
+    }
+
+    /// Where the folder `input` asks for would be: its account (the one there is, when it
+    /// doesn't say), its name, checked, and its path, as `folder.create` would make it.
+    fn folder_planned(&self, input: &Value) -> Result<NewFolder, String> {
+        let s = |k: &str| input.get(k).and_then(Value::as_str).map(str::trim).filter(|v| !v.is_empty());
+        let account = match (s("account"), self.accounts.as_slice()) {
+            (Some(a), _) => a.to_string(),
+            (None, [one]) => one.config.id.clone(),
+            (None, []) => return Err("there's no account".into()),
+            (None, _) => return Err("`account` is required: the id of the account the folder is in (list_folders names them)".into()),
+        };
+        if self.account(&account).is_none() {
+            return Err(format!("there's no account {}", short(&account)));
+        }
+        let name = s("name").ok_or("`name` is required: the new folder's name")?;
+        if name.chars().count() > NAME_MOST {
+            return Err(format!("a folder's name is at most {NAME_MOST} characters"));
+        }
+        let delimiter = self.delimiter(&account);
+        if let Some(c) = name.chars().find(|c| matches!(c, '/' | '\\') || Some(*c) == delimiter) {
+            return Err(format!("a folder's name can't hold `{c}`: give the folder it goes in as `parent`"));
+        }
+        let parent = s("parent").map(|p| self.parent_path(&account, p));
+        let within = parent.clone().or_else(|| self.top_parent(&account));
+        let path = mailcraft_model::child_path(within.as_deref(), delimiter, name)?;
+        Ok(NewFolder { account, parent, name: name.to_string(), path })
+    }
+
+    /// The folder `parent` names in `account`: its path, or its role (inbox, archive…).
+    fn parent_path(&self, account: &str, parent: &str) -> String {
+        if self.folder(account, parent).is_some() {
+            return parent.to_string();
+        }
+        let role = FolderRole::from_code(parent).filter(|r| *r != FolderRole::Other);
+        role.and_then(|r| self.account(account)?.folder(r)).map_or_else(|| parent.to_string(), |f| f.path.clone())
+    }
+
+    /// Make folder `f`, approved: what was made.
+    pub(super) fn make_folder(&mut self, f: NewFolder) -> Result<String, String> {
+        let made = self.create_folder(&f.account, f.parent.as_deref(), &f.name).map_err(|e| said(&e))?;
+        let path = made["created"].as_str().unwrap_or(&f.path);
+        Ok(format!("Done: folder “{}” made in account {} (its path: {path}).", f.name, f.account))
+    }
+
+    /// The path of the folder `folder` names for a move of `keys`, the same in each of their
+    /// accounts: one there, or one proposed beside the move while it's proposed (`checked`). A
+    /// name alone names, too, the folder `create_folder` makes of it at the top, wherever the
+    /// server puts that (`INBOX.Name`).
+    pub(super) fn move_folder_of(&self, keys: &[MessageKey], folder: &str, checked: &Checked) -> Result<String, String> {
+        let mut to: Option<String> = None;
+        for k in keys {
+            let path = self.folder_named(&k.account, folder, checked).ok_or_else(|| no_folder(&k.account, folder, checked))?;
+            match &to {
+                Some(t) if *t != path => {
+                    return Err(format!("`{}` is another folder in each account: move each account's mail on its own", short(folder)));
+                }
+                Some(_) => {}
+                None => to = Some(path),
+            }
+        }
+        to.ok_or_else(|| "name the messages to move".into())
+    }
+
+    fn folder_named(&self, account: &str, folder: &str, checked: &Checked) -> Option<String> {
+        let there = |p: &str| self.folder(account, p).is_some_and(|f| f.selectable) || checked.proposed(account, p);
+        if there(folder) {
+            return Some(folder.to_string());
+        }
+        let top = mailcraft_model::child_path(self.top_parent(account).as_deref(), self.delimiter(account), folder).ok()?;
+        there(&top).then_some(top)
+    }
+}
+
+/// Why a move finds no folder `folder` in `account`.
+fn no_folder(account: &str, folder: &str, checked: &Checked) -> String {
+    let folder = short(folder);
+    match checked {
+        Checked::Proposing(_) => format!(
+            "account {account} has no folder `{folder}`: list_folders names them, and create_folder proposes a new one (propose the move beside it)"
+        ),
+        Checked::Making => format!(
+            "account {account} has no folder `{folder}` (yet): nothing moved. A folder proposed with create_folder is made only once the person approves it"
+        ),
+    }
+}
+
+/// What the model gave, at most 80 characters of it, to say back.
+fn short(text: &str) -> String {
+    text.chars().take(80).collect()
+}

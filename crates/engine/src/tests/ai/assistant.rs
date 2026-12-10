@@ -14,6 +14,7 @@ mod kept;
 mod kept_scripts;
 mod ledger;
 mod meaning;
+mod new_folder;
 mod pim_changes;
 mod script;
 mod script_mcp;
@@ -571,6 +572,8 @@ fn the_assistants_tools_refuse_junk() {
         ("mark_messages", json!({"ids": ["sample:1:1:INBOX"]})),
         ("categorize_messages", json!({"ids": ["sample:1:1:INBOX"], "category": "Nope"})),
         ("write_message", json!({"to": "not an address", "body": "x"})),
+        ("create_folder", json!({"name": null, "account": [], "parent": {}})),
+        ("create_folder", json!({"name": "a/b"})),
         ("format_disk", json!({})),
         ("find_messages", Value::String("not an object".into())),
     ];

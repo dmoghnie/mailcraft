@@ -327,6 +327,7 @@ pub(super) fn tool_title(tool: &str) -> &str {
         "link_deal" => tl!("Link a deal"),
         "selected_messages" => tl!("Looked at what's selected"),
         "move_messages" => tl!("Move"),
+        "create_folder" => tl!("New folder"),
         "delete_messages" => tl!("Delete"),
         "mark_messages" => tl!("Mark"),
         "categorize_messages" => tl!("Categorize"),
@@ -348,7 +349,7 @@ pub(super) fn tool_title(tool: &str) -> &str {
 
 fn tool_icon(tool: &str) -> Icon {
     match tool {
-        "list_folders" => Icon::Folder,
+        "list_folders" | "create_folder" => Icon::Folder,
         "find_messages" | "grep_messages" | FIND_TOOLS => Icon::Search,
         "read_message" | "selected_messages" => Icon::Read,
         "find_events" | "add_event" | "change_event" => Icon::Calendar,

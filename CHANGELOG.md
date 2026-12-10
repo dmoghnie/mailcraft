@@ -14,6 +14,7 @@ on GitHub.
 
 ### Added
 
+- MailCraft's AI can propose a new mail folder, in a chat or a script, made only once you approve it; a move into it proposed with it waits for it, is made after it, and moves nothing if the folder was declined.
 - The **Digest** can go over one account's mail: **AI settings › Automations** chooses whose mail it goes over, for the digest made by itself and for Home's **Digest** button, and the button's drop-down makes one of every account's or one account's mail at once, where there's more than one account.
 - The assistant has an Agents view beside Chat and Browser (in the narrow pane, beside Conversations) listing every chat, automation and, on a desktop computer, kept script and connected agent at work, filtered by state with counts, with each one's details and buttons to open it, try it again or end its session.
 - The assistant's chat groups conversations into Needs you, Running and Earlier, folds each answer's steps under how long it worked, shows a message it wrote as a draft card to open or change, says while it works with Steer now and Stop, and lists every chat's and agent's approvals in a banner, or beside the chat when it's expanded.

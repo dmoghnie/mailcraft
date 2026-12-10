@@ -3,7 +3,7 @@
 //! may have moved since). Each acts on the messages it names, never on the window's selection,
 //! and is undone with Undo as the window's own changes are. A message written is opened for the
 //! person to send. Those to the calendar, the contacts, the tasks and the notes are
-//! `pim_changes.rs`'s.
+//! `pim_changes.rs`'s; a new folder, and the moves into it proposed with it, `new_folder.rs`'s.
 
 use mailcraft_mime::ReplyMode;
 use mailcraft_model::{Flag, FolderRole, MessageKey, Op, addr};
@@ -14,6 +14,11 @@ use super::pim_changes::PimChange;
 use super::*;
 use crate::Session;
 use crate::session::MoveTarget;
+
+mod new_folder;
+
+pub(super) use new_folder::{CREATE_FOLDER, folders_first, made_order};
+use new_folder::{Checked, NewFolder};
 
 /// The most messages a change names.
 pub(super) const IDS_MOST: usize = 200;
@@ -53,6 +58,8 @@ pub(super) enum Change {
         what: String,
         change: Box<PimChange>,
     },
+    /// A mail folder made.
+    Folder(NewFolder),
     /// A script kept, to run again.
     Keep(Box<script::KeptScript>, bool),
     Retire {
@@ -70,7 +77,7 @@ impl Change {
                 keys.iter().map(MessageKey::to_id).collect()
             }
             Change::Write { reply_to, .. } => reply_to.iter().map(MessageKey::to_id).collect(),
-            Change::Pim { .. } | Change::Keep(..) | Change::Retire { .. } => Vec::new(),
+            Change::Pim { .. } | Change::Keep(..) | Change::Retire { .. } | Change::Folder(_) => Vec::new(),
         }
     }
 
@@ -116,6 +123,7 @@ impl Change {
                 }
             }
             Change::Pim { what, .. } => what.clone(),
+            Change::Folder(f) => f.what(s),
             Change::Keep(k, replace) => {
                 format!("{} the script {}: {}", if *replace { "Update" } else { "Keep" }, k.name, k.about.chars().take(80).collect::<String>())
             }
@@ -124,31 +132,38 @@ impl Change {
 }
 
 impl Session {
-    /// The change tool `name` asks for with `input`, checked; why not, for the model.
+    /// The change tool `name` asks for with `input`, checked as it's proposed (beside the
+    /// folders proposed with it, which a move may go to); why not, for the model.
     pub(super) fn change_of(&mut self, chat: &Chat, name: &str, input: &Value) -> Result<Change, String> {
+        let checked = Checked::Proposing(self.folders_proposed(chat));
+        self.change_checked(chat, name, input, &checked)
+    }
+
+    /// The change tool `name` asked for with `input`, approved, checked again to be made: only
+    /// what's there counts (a move into a folder proposed beside it, not made, is refused).
+    pub(super) fn change_to_make(&mut self, chat: &Chat, name: &str, input: &Value) -> Result<Change, String> {
+        self.change_checked(chat, name, input, &Checked::Making)
+    }
+
+    fn change_checked(&mut self, chat: &Chat, name: &str, input: &Value, checked: &Checked) -> Result<Change, String> {
         let s = |k: &str| input.get(k).and_then(Value::as_str).map(str::trim).filter(|v| !v.is_empty());
         let b = |k: &str| input.get(k).and_then(Value::as_bool);
         match name {
             "move_messages" => {
                 let keys = self.keys_of(chat, input)?;
                 let folder = s("folder").ok_or("`folder` is required")?;
-                let to = match FolderRole::from_code(folder)
-                    .filter(|r| matches!(r, FolderRole::Inbox | FolderRole::Archive | FolderRole::Junk | FolderRole::Trash))
-                {
-                    Some(r) => MoveTarget::Role(r),
-                    None => MoveTarget::Folder(folder.to_string()),
+                let role = FolderRole::from_code(folder)
+                    .filter(|r| matches!(r, FolderRole::Inbox | FolderRole::Archive | FolderRole::Junk | FolderRole::Trash));
+                let Some(r) = role else {
+                    let to = MoveTarget::Folder(self.move_folder_of(&keys, folder, checked)?);
+                    return Ok(Change::Move { keys, to });
                 };
-                for k in &keys {
-                    let there = match &to {
-                        MoveTarget::Role(r) => self.account(&k.account).and_then(|a| a.folder(*r)).is_some(),
-                        MoveTarget::Folder(f) => self.folder(&k.account, f).is_some_and(|f| f.selectable),
-                    };
-                    if !there {
-                        return Err(format!("account {} has no folder `{folder}`: list_folders names them", k.account));
-                    }
+                if let Some(k) = keys.iter().find(|k| self.account(&k.account).and_then(|a| a.folder(r)).is_none()) {
+                    return Err(format!("account {} has no folder `{folder}`: list_folders names them", k.account));
                 }
-                Ok(Change::Move { keys, to })
+                Ok(Change::Move { keys, to: MoveTarget::Role(r) })
             }
+            CREATE_FOLDER => self.new_folder_of(chat, input, checked),
             "delete_messages" => {
                 let keys = self.keys_of(chat, input)?;
                 if let Some(k) = keys.iter().find(|k| self.in_role(k, FolderRole::Trash)) {
@@ -290,6 +305,7 @@ impl Session {
                 Ok(format!("Retired {name}. Its code and history are saved."))
             }
             Change::Pim { change, .. } => return self.apply_pim(*change),
+            Change::Folder(f) => self.make_folder(f),
             Change::Keep(k, replace) => {
                 self.kept_save(*k, None).map(|k| format!("{}: {}.", if replace { "Updated" } else { "Kept" }, k.name)).map_err(|e| said(&e))
             }

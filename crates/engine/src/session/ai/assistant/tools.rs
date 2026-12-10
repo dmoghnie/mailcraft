@@ -129,6 +129,14 @@ pub(super) fn tools() -> Vec<AiTool> {
             json!({"type": "object", "properties": {"ids": ids, "folder": {"type": "string", "description": "The folder's path, or a role: inbox, archive, junk, trash"}}, "required": ["ids", "folder"]}),
         ),
         tool(
+            changes::CREATE_FOLDER,
+            "Propose making a mail folder. The person approves it or not; nothing is made until they do. To move mail into it, propose move_messages to it (its name) beside it, in the same reply or script: approved, the folder is made first. A folder that's there already isn't made again: move mail into it.",
+            json!({"type": "object", "properties": {
+                "name": {"type": "string", "description": "The new folder's name (not a path: no `/`)"},
+                "account": {"type": "string", "description": "The account it's in (its id); needed when there's more than one"},
+                "parent": {"type": "string", "description": "The folder it goes in: its path, as list_folders gives it, or a role (inbox, archive); at the top when not said"}}, "required": ["name"]}),
+        ),
+        tool(
             "delete_messages",
             "Propose deleting messages (to Deleted Items). The person approves it or not.",
             json!({"type": "object", "properties": {"ids": ids}, "required": ["ids"]}),
