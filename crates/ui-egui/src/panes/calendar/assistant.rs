@@ -161,7 +161,13 @@ pub(crate) fn draw(ui: &mut Ui, s: &Session, t: &Tokens, m: &Meeting<'_>) -> Opt
         let (Some(email), false) = (&row.guest, row.room) else { continue };
         let cell = mm.rect(Rect::from_min_max(pos2(rect.min.x, row_y(k + 1)), pos2(rect.min.x + NAMES_W, row_y(k + 2))));
         let r = ui.interact(cell, ui.scope_id().with(("assist-role", email)), Sense::click()).on_hover_text(tl!("Required or optional"));
-        r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &row.name));
+        // Read as a drop-down by the guest's name, its value which they are (as a button by
+        // their name alone, a screen reader never said whether they were optional).
+        r.widget_info(|| {
+            let mut info = egui::WidgetInfo::labeled(egui::Role::ComboBox, true, &row.name);
+            info.current_text_value = Some(if row.optional { tl!("Optional") } else { tl!("Required") }.to_string());
+            info
+        });
         crate::menus::drop_down(&r).show(|ui| {
             for (on, label) in [(false, tl!("Required")), (true, tl!("Optional"))] {
                 if ui.add(egui::Button::selectable(row.optional == on, label)).clicked() {

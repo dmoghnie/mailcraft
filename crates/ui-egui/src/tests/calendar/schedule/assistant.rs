@@ -403,7 +403,15 @@ fn a_meeting_past_midnight_is_dragged_the_way_it_goes() {
 #[test]
 fn a_guest_is_made_optional_in_the_scheduling_assistant() {
     let (mut a, ctx, midnight) = assistant_open("assistant-optional");
+    ctx.enable_accesskit();
     let at = |h: f32| midnight + (h * 3600.0) as i64;
+    // What a screen reader is told of her row's picker: her name, and which she is.
+    let role = |a: &mut MailApp| {
+        let all = named(&ctx, a, egui::vec2(1280.0, 1000.0));
+        let pickers: Vec<_> = all.iter().filter(|n| n.label.as_deref() == Some("Ana Lima") && n.role == egui::accesskit::Role::ComboBox).collect();
+        assert_eq!(pickers.len(), 1, "one picker named for her");
+        pickers[0].value.clone()
+    };
     // Ana busy from 10:00 to 11:00, the meeting's hour.
     let busy = vec![Busy { start: at(10.0), end: at(11.0), show_as: ShowAs::Busy, ..Default::default() }];
     let answers = vec![FreeBusyAnswer { email: ANA.into(), busy, ..Default::default() }];
@@ -427,7 +435,9 @@ fn a_guest_is_made_optional_in_the_scheduling_assistant() {
         click(&ctx, a, item);
         texts(&ctx, a, vec![]);
     };
+    assert_eq!(role(&mut a).as_deref(), Some("Required"));
     pick(&mut a, "Ana Lima", "Optional");
+    assert_eq!(role(&mut a).as_deref(), Some("Optional"), "said to a screen reader too");
     let form = |a: &MailApp| match a.ui.dialog.as_ref() {
         Some(Dialog::Event(f)) => f.clone(),
         _ => panic!("the form stays"),
