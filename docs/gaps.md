@@ -90,17 +90,18 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 6. Spelling: what isn't checked yet
 
-- **Impact:** Spelling is checked as you type in the interface's language only, and in the
-  message's text only (not its subject). There's no Spelling window to go through a message's
-  mistakes one by one (Outlook's F7), and no check before sending. In the browser, only English
-  is checked.
+- **Impact:** Spelling (as you type, in the Spelling window and before sending) is checked in
+  the interface's language only: a message written in another language has its words marked as
+  misspelled, and nothing is checked when there's no dictionary for the interface's language
+  here. Ignore all lasts only until MailCraft closes. In the browser, only English is checked.
 - **Workaround:** Install a Hunspell dictionary for your language (Linux: the `hunspell-xx`
   package; macOS: `.aff` and `.dic` files in `~/Library/Spelling`; any system: LibreOffice and its
-  language's dictionary).
+  language's dictionary), and use MailCraft in that language. Add to dictionary keeps a word for
+  good.
 - **Cause:** The checker is the Craft apps' shared `craft-proof`, whose English is SCOWL from
   storytold's `craft-i18n`. The other languages' dictionaries there are download packs, mostly
   under GPL, LGPL or MPL, which MailCraft doesn't ship; it brings no dictionaries of its own for
-  them.
+  them. A message's own language isn't worked out, so the interface's is the one checked.
 
 ### 7. Screen readers: what isn't read yet
 

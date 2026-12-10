@@ -237,7 +237,7 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
     let fresh = st.compose_shown.insert(c.id);
     let focus_to = fresh && c.to.trim().is_empty();
     let focus_body = fresh && !focus_to;
-    shortcuts(ui, c, &f, s.prefs.ctrl_enter, acts);
+    shortcuts(ui, c, &f, (s.prefs.ctrl_enter, st.dialog.is_some()), acts);
     super::quote::select_all(st, ui, c, &mut ed, &mut quote_eds);
     // Whether the boxes of people take Esc (suggestions shown, chips selected).
     let mut held = false;
@@ -384,16 +384,25 @@ fn send(c: &mailcraft_engine::Compose, blocked: Option<SendBlock>, acts: &mut Ve
 }
 
 /// Alt+S sends, as in Outlook; in a window of its own the main window's shortcuts don't reach
-/// it, so Ctrl+Enter and Ctrl+S are the message's own there.
-fn shortcuts(ui: &mut Ui, c: &mailcraft_engine::Compose, f: &Form, ctrl_enter: mailcraft_engine::CtrlEnter, acts: &mut Vec<Action>) {
+/// it, so Ctrl+Enter, Ctrl+S and F7 (Spelling) are the message's own there. F7 only with no
+/// dialog open (`dialog`), as in the main window: the Spelling window took the place of the one
+/// open (Spelling opened by Send, its send lost; a template being written in Templates).
+fn shortcuts(
+    ui: &mut Ui,
+    c: &mailcraft_engine::Compose,
+    f: &Form,
+    (ctrl_enter, dialog): (mailcraft_engine::CtrlEnter, bool),
+    acts: &mut Vec<Action>,
+) {
     if c.sending {
         return;
     }
-    let (alt_s, send_key, save_key) = ui.input_mut(|i| {
+    let (alt_s, send_key, save_key, spelling_key) = ui.input_mut(|i| {
         (
             consume_exact(i, egui::Modifiers::ALT, egui::Key::S),
             f.in_window && consume_exact(i, egui::Modifiers::COMMAND, egui::Key::Enter),
             f.in_window && consume_exact(i, egui::Modifiers::COMMAND, egui::Key::S),
+            f.in_window && !dialog && consume_exact(i, egui::Modifiers::NONE, egui::Key::F7),
         )
     });
     // Ctrl+Enter asks first, or does nothing, as set (issue #115); Alt+S sends as ever.
@@ -404,6 +413,9 @@ fn shortcuts(ui: &mut Ui, c: &mailcraft_engine::Compose, f: &Form, ctrl_enter: m
     }
     if save_key {
         acts.push(Action::Run("compose.saveDraft", json!({})));
+    }
+    if spelling_key {
+        acts.push(Action::Dialog(crate::Dialog::spelling(c)));
     }
 }
 

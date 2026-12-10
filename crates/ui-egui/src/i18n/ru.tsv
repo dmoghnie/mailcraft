@@ -1858,6 +1858,14 @@ count	occurrences	повторений
 	Ignore all	Пропустить все
 	Add to dictionary	Добавить в словарь
 	Check spelling as you type	Проверять орфографию при вводе
+	Change all	Заменить все
+	Change to	Заменить на
+	Check spelling before sending	Проверять орфографию перед отправкой
+	Not in the dictionary	Нет в словаре
+	Not in the dictionary, in the subject	Нет в словаре, в теме
+	Spelling	Орфография
+	There are no more misspelled words.	Слов с ошибками больше нет.
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	Если в сообщении есть слова с ошибками, «Отправить» сначала покажет их. Сообщение всё равно можно отправить как есть.
 	Misspelled words are underlined in red. Right-click one for suggestions.	Слова с ошибками подчёркиваются красной линией. Щёлкните слово правой кнопкой мыши, чтобы увидеть варианты.
 	There's no spelling dictionary for {language} on this computer.	На этом компьютере нет орфографического словаря для языка {language}.
 	Bold on	Полужирный включён

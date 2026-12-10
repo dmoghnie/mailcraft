@@ -1845,6 +1845,14 @@ count	occurrences	repeticiones
 	Ignore all	Omitir todo
 	Add to dictionary	Agregar al diccionario
 	Check spelling as you type	Revisar la ortografía mientras escribe
+	Change all	Cambiar todas
+	Change to	Cambiar por
+	Check spelling before sending	Revisar la ortografía antes de enviar
+	Not in the dictionary	No está en el diccionario
+	Not in the dictionary, in the subject	No está en el diccionario, en el asunto
+	Spelling	Ortografía
+	There are no more misspelled words.	No quedan palabras mal escritas.
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	Si un mensaje tiene palabras mal escritas, Enviar las muestra primero. Puedes enviarlo tal como está de todos modos.
 	Misspelled words are underlined in red. Right-click one for suggestions.	Las palabras mal escritas se subrayan en rojo. Haga clic con el botón derecho en una para ver sugerencias.
 	There's no spelling dictionary for {language} on this computer.	No hay ningún diccionario ortográfico de {language} en este equipo.
 	Bold on	Negrita activada

@@ -1840,6 +1840,14 @@ count	occurrences	פעמים
 	Ignore all	התעלם מהכול
 	Add to dictionary	הוסף למילון
 	Check spelling as you type	בדוק איות בזמן ההקלדה
+	Change all	שנה הכול
+	Change to	שנה ל
+	Check spelling before sending	בדוק איות לפני השליחה
+	Not in the dictionary	לא במילון
+	Not in the dictionary, in the subject	לא במילון, בנושא
+	Spelling	איות
+	There are no more misspelled words.	אין עוד שגיאות כתיב.
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	כשיש בהודעה שגיאות כתיב, „שלח” מציג אותן קודם. אפשר עדיין לשלוח אותה כפי שהיא.
 	Misspelled words are underlined in red. Right-click one for suggestions.	מילים עם שגיאות כתיב מסומנות בקו תחתון אדום. לחץ לחיצה ימנית על אחת מהן לקבלת הצעות.
 	There's no spelling dictionary for {language} on this computer.	אין במחשב זה מילון איות עבור {language}.
 	Bold on	מודגש פעיל

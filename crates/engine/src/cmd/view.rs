@@ -161,6 +161,13 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         toggle!("view.notifyVipsOnly", "Notify only of mail from VIPs", "File › Options › Mail", notify_vips_only),
         toggle!("view.notifySound", "Play a sound with new mail notifications", "File › Options › Mail", notify_sound),
         toggle!("options.spelling", "Check spelling as you type", "File › Options › Mail", spelling),
+        toggle!(
+            "options.spellingBeforeSend",
+            "Check spelling before sending",
+            "File › Options › Mail",
+            spelling_before_send,
+            r#"{"on"?: bool (on, Send in the window opens the Spelling window first when the message has misspelled words)}"#
+        ),
         CommandSpec::new("options.composeFont", "Font for new messages", "File › Options › Mail", |s, v| {
             s.prefs.compose_font = match v.get("font") {
                 Some(serde_json::Value::String(name)) => {

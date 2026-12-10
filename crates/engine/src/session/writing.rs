@@ -16,6 +16,7 @@ mod reactions;
 mod reopen;
 mod sending;
 mod signatures;
+mod spelling;
 mod tables;
 mod templates;
 mod unsubscribe;
@@ -29,6 +30,7 @@ pub use reactions::Reactions;
 pub use sending::SendBlock;
 pub use sending::{UNDO_SEND_MAX, UndoHold};
 pub use signatures::signature_parts;
+pub use spelling::CHANGE_PLACES_MAX;
 #[cfg(test)]
 pub(crate) use templates::{TEMPLATE_TEXT_MAX, TEMPLATES_MAX};
 pub use templates::{TEMPLATE_TITLE_MAX, Template};

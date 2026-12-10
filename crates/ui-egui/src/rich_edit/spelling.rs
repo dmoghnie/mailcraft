@@ -6,8 +6,16 @@
 //! apps' own word list; others from the Hunspell dictionaries the system has); a word being
 //! typed isn't marked until it's left.
 //!
+//! The subject is checked as the text is (`line`), and the Spelling window (F7) goes through the
+//! message's misspelled words one by one (`review`).
+//!
 //! The checking is the Craft apps' shared `craft-proof`: it takes URLs, addresses, words in
 //! capitals and words with digits as spelled right.
+
+mod line;
+mod review;
+pub(crate) use line::{line_marked, line_menu_items};
+pub(crate) use review::{Field, Mistake, Mistakes, sentence};
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap};
@@ -71,7 +79,7 @@ pub(crate) fn has_dictionary(lang: ProofLang) -> bool {
 
 /// The misspelled words of a message, as last worked out, and each line's own (a change checks
 /// the lines it changed).
-#[derive(Default)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct Marks {
     /// What the marks are for: the text's hash, the language, the dictionary's generation and
     /// the word left alone while it's typed.
@@ -89,8 +97,19 @@ impl Marks {
     /// `typing` (a character position, while a word is being typed there), and none in a line
     /// quoted with `>` or in a quoted original's header (its From, Sent and To are names).
     pub(super) fn follow(&mut self, text: &str, typing: Option<usize>) {
+        if !on() {
+            self.marks.clear();
+            self.key = None;
+            return;
+        }
+        self.check(text, typing);
+    }
+
+    /// [`Marks::follow`] whether or not spelling is checked as you type (the Spelling window
+    /// checks it when asked).
+    pub(crate) fn check(&mut self, text: &str, typing: Option<usize>) {
         let lang = language();
-        if !on() || !has_dictionary(lang) {
+        if !has_dictionary(lang) {
             self.marks.clear();
             self.key = None;
             return;
@@ -161,7 +180,7 @@ impl Offer {
 }
 
 /// Ignore a word until MailCraft closes (Ignore all).
-pub(super) fn ignore(word: &str) {
+pub(crate) fn ignore(word: &str) {
     craft_proof::ignore_word(word);
 }
 
@@ -220,7 +239,7 @@ pub(super) fn menu_items(ui: &mut Ui, ed: &mut Editor, c: &mut Compose, offer: &
 }
 
 /// The red wavy line under each misspelled word, those in `clip`.
-pub(super) fn underline(painter: &egui::Painter, g: &Galley, origin: Pos2, marks: &[Range<usize>], clip: Rect, color: Color32) {
+pub(crate) fn underline(painter: &egui::Painter, g: &Galley, origin: Pos2, marks: &[Range<usize>], clip: Rect, color: Color32) {
     if marks.is_empty() {
         return;
     }

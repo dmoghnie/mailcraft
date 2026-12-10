@@ -1841,6 +1841,14 @@ count	occurrences	回
 	Ignore all	すべて無視
 	Add to dictionary	辞書に追加
 	Check spelling as you type	入力時にスペルチェックを行う
+	Change all	すべて変更
+	Change to	変更後
+	Check spelling before sending	送信前にスペルチェックを行う
+	Not in the dictionary	辞書にない語
+	Not in the dictionary, in the subject	辞書にない語（件名）
+	Spelling	スペルチェック
+	There are no more misspelled words.	スペルミスはこれ以上ありません。
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	メッセージにスペルミスがあると、送信するときに先に表示します。そのまま送信することもできます。
 	Misspelled words are underlined in red. Right-click one for suggestions.	スペルが間違っている単語には赤い波線が引かれます。右クリックすると候補が表示されます。
 	There's no spelling dictionary for {language} on this computer.	このコンピューターには {language} のスペル辞書がありません。
 	Bold on	太字 オン

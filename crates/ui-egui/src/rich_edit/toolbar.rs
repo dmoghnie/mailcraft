@@ -156,7 +156,7 @@ pub(crate) fn ribbon(
                     .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
                     .show(|ui| template_menu(ui, c, templates, &sel, &mut ops, acts));
             }
-            // The rest, used less: Check Names, the date and time, the word count; in a narrow
+            // The rest, used less: Check Names, the date and time, spelling, the word count; in a narrow
             // pane the formatting left out and the files too.
             let more = crate::widgets::icon_more(ui, "More actions", t);
             crate::menus::drop_down(&more).show(|ui| {
@@ -193,6 +193,11 @@ pub(crate) fn ribbon(
                         }
                     });
                 });
+                // The message's misspelled words one by one (Outlook's Review › Spelling).
+                if a_message(c) && ui.add_enabled(!c.sending, egui::Button::new(tl!("Spelling"))).on_hover_text(tl!("F7")).clicked() {
+                    acts.push(Action::Dialog(Dialog::spelling(c)));
+                    ui.close();
+                }
                 // How much is written: the selection's count, or the whole message's.
                 if ui.button(tl!("Word count")).clicked() {
                     let range = if sel.is_empty() { 0..c.body.chars().count() } else { sel.clone() };

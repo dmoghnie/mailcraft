@@ -90,8 +90,8 @@ pub use security::{
 };
 pub use updates::{UpdateCheck, newer_release};
 pub use writing::{
-    AutoSave, Compose, Drafted, Leaving, Quote, Reactions, SAVE_DRAFTS_MAX, SendBlock, SendCheck, TEMPLATE_TITLE_MAX, Template, UNDO_SEND_MAX,
-    UndoHold, leaving_way, signature_parts,
+    AutoSave, CHANGE_PLACES_MAX, Compose, Drafted, Leaving, Quote, Reactions, SAVE_DRAFTS_MAX, SendBlock, SendCheck, TEMPLATE_TITLE_MAX, Template,
+    UNDO_SEND_MAX, UndoHold, leaving_way, signature_parts,
 };
 #[cfg(test)]
 pub(crate) use writing::{TEMPLATE_TEXT_MAX, TEMPLATES_MAX};

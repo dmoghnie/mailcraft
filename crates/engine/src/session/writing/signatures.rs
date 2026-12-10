@@ -87,6 +87,13 @@ pub(super) fn quote_line(c: &Compose) -> Option<usize> {
 }
 
 impl Compose {
+    /// The character the original under a reply or forward starts at, in its text: the line
+    /// drawn over it (an empty paragraph shown as a rule), then who sent it to whom and when, and
+    /// (written in plain text) what they wrote. `None` with no original in its text.
+    pub fn original_at(&self) -> Option<usize> {
+        quote_line(self)
+    }
+
     /// Where the writer's own text ends (a byte offset): at the signature put in (changed since,
     /// at its first line as it was put in), else at the line drawn over a reply's quote, else at
     /// the end.

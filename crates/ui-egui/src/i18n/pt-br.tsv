@@ -1845,6 +1845,14 @@ count	occurrences	ocorrências
 	Ignore all	Ignorar tudo
 	Add to dictionary	Adicionar ao dicionário
 	Check spelling as you type	Verificar a ortografia ao digitar
+	Change all	Alterar todas
+	Change to	Alterar para
+	Check spelling before sending	Verificar a ortografia antes de enviar
+	Not in the dictionary	Não está no dicionário
+	Not in the dictionary, in the subject	Não está no dicionário, no assunto
+	Spelling	Ortografia
+	There are no more misspelled words.	Não há mais palavras com erros de ortografia.
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	Se uma mensagem tiver palavras com erros de ortografia, Enviar as mostra primeiro. Você ainda pode enviá-la como está.
 	Misspelled words are underlined in red. Right-click one for suggestions.	Palavras com erro de ortografia são sublinhadas em vermelho. Clique com o botão direito em uma para ver sugestões.
 	There's no spelling dictionary for {language} on this computer.	Não há dicionário ortográfico de {language} neste computador.
 	Bold on	Negrito ativado

@@ -95,6 +95,11 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .params(r#"{"allowEmptySubject"?: bool, "checked"?: bool (without it, a message to a lookalike address or showing many people each other's addresses is held, and the answer is {"check": [...]})}"#)
         .when(can_send_compose)
         .asks(),
+        // The Spelling window's Change and Change all (F7 opens it, and the window asks which word).
+        CommandSpec::new("compose.spelling", "Spelling", "Message › Spelling", change_words)
+            .key("F7")
+            .params(r#"{"word": string (as it's written there), "to": string (put in its place), "subject"?: [number], "body"?: [number] (the characters where it starts in each, as the Spelling window found them)} (every place is checked first; answers {"changed": n})"#)
+            .when(has_compose),
         CommandSpec::new("compose.hideRecipients", "Put everyone in Bcc", "Message", |s, _| s.hide_recipients()).when(has_compose),
         CommandSpec::new("compose.saveDraft", "Save draft", "Message", |s, _| s.save_draft()).key("Mod+S").when(has_compose),
         CommandSpec::new("compose.discard", "Discard", "Message", discard).when(has_compose),
@@ -692,4 +697,29 @@ pub(super) fn export_pdf(s: &mut Session, v: &Value) -> CmdResult {
     let bytes = s.message_pdf()?;
     std::fs::write(path, &bytes).map_err(|e| CmdError::Failed(format!("{path}: {e}")))?;
     Ok(json!({"saved": path, "bytes": bytes.len()}))
+}
+
+/// The places a word starts at, `key` of `v`: numbers, as many as a change takes at most.
+fn word_places(v: &Value, key: &str) -> Result<Vec<usize>, CmdError> {
+    let bad = || CmdError::Params(format!("`{key}` is a list of character positions"));
+    match v.get(key) {
+        None | Some(Value::Null) => Ok(Vec::new()),
+        Some(Value::Array(a)) if a.len() <= crate::session::CHANGE_PLACES_MAX => {
+            a.iter().map(|n| n.as_u64().and_then(|n| usize::try_from(n).ok()).ok_or_else(bad)).collect()
+        }
+        Some(Value::Array(_)) => Err(CmdError::Params(format!("at most {} places are changed at once", crate::session::CHANGE_PLACES_MAX))),
+        Some(_) => Err(bad()),
+    }
+}
+
+/// `compose.spelling`: a misspelled word changed where the Spelling window found it.
+fn change_words(s: &mut Session, v: &Value) -> CmdResult {
+    let (word, to) = (p::req_str(v, "word")?, p::req_str(v, "to")?);
+    let (subject, body) = (word_places(v, "subject")?, word_places(v, "body")?);
+    let c = s.composing_mut()?;
+    if c.sending {
+        return Err(CmdError::Disabled("the message is being sent".into()));
+    }
+    let changed = c.change_words(word, to, &subject, &body).map_err(CmdError::Params)?;
+    Ok(json!({ "changed": changed }))
 }

@@ -373,6 +373,9 @@ pub struct Prefs {
     /// language.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty", deserialize_with = "checked_words")]
     pub dictionary: BTreeSet<String>,
+    /// Send opens the Spelling window first when the message has misspelled words, as Outlook's
+    /// "Always check spelling before sending" (the person can send anyway). Off unless turned on.
+    pub spelling_before_send: bool,
     /// The typeface new messages, replies and forwards are written in (issue #166), as Outlook's
     /// "New mail messages" font; `None`: MailCraft's own.
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "checked_font")]
@@ -786,6 +789,7 @@ impl Default for Prefs {
             notify_sound: true,
             spelling: true,
             dictionary: BTreeSet::new(),
+            spelling_before_send: false,
             compose_font: None,
             compose_size: None,
             compose_html: false,

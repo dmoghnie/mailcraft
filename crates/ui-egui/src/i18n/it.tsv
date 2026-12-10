@@ -1844,6 +1844,14 @@ count	occurrences	ripetizioni
 	Ignore all	Ignora tutto
 	Add to dictionary	Aggiungi al dizionario
 	Check spelling as you type	Controlla l’ortografia durante la digitazione
+	Change all	Cambia tutte
+	Change to	Cambia in
+	Check spelling before sending	Controlla l’ortografia prima dell’invio
+	Not in the dictionary	Non presente nel dizionario
+	Not in the dictionary, in the subject	Non presente nel dizionario, nell’oggetto
+	Spelling	Ortografia
+	There are no more misspelled words.	Non ci sono altre parole scritte in modo errato.
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	Se un messaggio contiene parole scritte in modo errato, Invia le mostra prima. Puoi comunque inviarlo così com’è.
 	Misspelled words are underlined in red. Right-click one for suggestions.	Le parole scritte in modo errato sono sottolineate in rosso. Fai clic con il pulsante destro su una per vedere i suggerimenti.
 	There's no spelling dictionary for {language} on this computer.	Su questo computer non c’è un dizionario ortografico per {language}.
 	Bold on	Grassetto attivato

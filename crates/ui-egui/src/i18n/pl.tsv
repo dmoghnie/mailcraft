@@ -1858,6 +1858,14 @@ count	occurrences	wystąpieniach
 	Ignore all	Ignoruj wszystkie
 	Add to dictionary	Dodaj do słownika
 	Check spelling as you type	Sprawdzaj pisownię podczas pisania
+	Change all	Zmień wszystkie
+	Change to	Zmień na
+	Check spelling before sending	Sprawdzaj pisownię przed wysłaniem
+	Not in the dictionary	Brak w słowniku
+	Not in the dictionary, in the subject	Brak w słowniku, w temacie
+	Spelling	Pisownia
+	There are no more misspelled words.	Nie ma już błędnie napisanych słów.
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	Jeśli wiadomość zawiera błędnie napisane słowa, Wyślij najpierw je pokazuje. Nadal można wysłać ją bez zmian.
 	Misspelled words are underlined in red. Right-click one for suggestions.	Błędnie napisane wyrazy są podkreślane na czerwono. Kliknij wyraz prawym przyciskiem myszy, aby zobaczyć sugestie.
 	There's no spelling dictionary for {language} on this computer.	Na tym komputerze nie ma słownika ortograficznego dla języka: {language}.
 	Bold on	Pogrubienie włączone

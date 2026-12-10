@@ -99,6 +99,8 @@ pub(crate) fn text_box_menu(ctx: &egui::Context) {
     };
     let shown = crate::menus::right_click(&response, |ui| {
         ui.set_min_width(190.0);
+        // A misspelled word right-clicked (in the subject): the dictionary's suggestions first.
+        crate::rich_edit::spelling::line_menu_items(ui, target);
         let items = [
             ("Cut", "Ctrl+X", EditItem::Cut, copies),
             ("Copy", "Ctrl+C", EditItem::Copy, copies),

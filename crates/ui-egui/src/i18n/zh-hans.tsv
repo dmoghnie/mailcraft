@@ -1850,6 +1850,14 @@ count	occurrences	次
 	Ignore all	全部忽略
 	Add to dictionary	添加到词典
 	Check spelling as you type	键入时检查拼写
+	Change all	全部更改
+	Change to	更改为
+	Check spelling before sending	发送前检查拼写
+	Not in the dictionary	不在词典中
+	Not in the dictionary, in the subject	不在词典中（主题）
+	Spelling	拼写
+	There are no more misspelled words.	没有更多拼写错误的单词了。
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	邮件中有拼写错误的单词时，发送前会先显示这些单词。仍可以按原样发送。
 	Misspelled words are underlined in red. Right-click one for suggestions.	拼写错误的单词会以红色下划线标出。右键单击单词可查看建议。
 	There's no spelling dictionary for {language} on this computer.	此计算机上没有 {language} 的拼写词典。
 	Bold on	粗体 开

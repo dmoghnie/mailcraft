@@ -45,8 +45,18 @@ const HIDDEN: &[&str] = &[
 
 /// Commands that need something given, which the window asks for first, in the dialog their
 /// button opens ([`dialog_for`]).
-const OPENS: &[&str] =
-    &["mail.move", "mail.copy", "mail.sweep", "category.list", "rules.list", "event.create", "contact.create", "task.create", "view.arrangeRibbon"];
+const OPENS: &[&str] = &[
+    "mail.move",
+    "mail.copy",
+    "mail.sweep",
+    "category.list",
+    "rules.list",
+    "event.create",
+    "contact.create",
+    "task.create",
+    "view.arrangeRibbon",
+    "compose.spelling",
+];
 
 /// Commands that take one of a few values, a row for each: (id, parameter, value, name).
 const CHOICES: &[(&str, &str, &str, &str)] = &[
@@ -69,6 +79,7 @@ fn dialog_for(id: &str, s: &Session) -> Option<Dialog> {
         "contact.create" => Dialog::new_contact(),
         "task.create" => Dialog::new_task(s, None),
         "view.arrangeRibbon" => Dialog::customize_ribbon(s),
+        "compose.spelling" => Dialog::spelling(s.compose.as_ref()?),
         // Asked first, as from the reading pane (a message goes out, or a page opens); from Junk
         // Email, or with no way to leave, it runs and says why it can't.
         "mail.unsubscribe" => {
@@ -380,7 +391,8 @@ mod tests {
             assert!(!ids.contains(&hidden), "{hidden} offered");
         }
         assert_eq!(ids.iter().filter(|i| **i == "calendar.view").count(), CHOICES.len(), "a row for each view");
-        // Each in a dialog of its own.
+        // Each in a dialog of its own (Spelling's for a message being written).
+        a.run("mail.new", json!({}));
         for id in OPENS {
             assert!(dialog_for(id, &a.session).is_some() && a.session.registry().get(id).is_some(), "{id}");
         }

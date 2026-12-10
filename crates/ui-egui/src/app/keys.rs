@@ -168,17 +168,19 @@ impl MailApp {
             return true;
         }
         let plain = !(m.command || m.ctrl || m.alt);
-        // Single keys type text when a text box has focus.
-        if typing && plain && !matches!(key, Key::F9 | Key::Escape) {
+        // Single keys type text when a text box has focus (F7, Spelling, types none: it's for the
+        // message being typed in).
+        if typing && plain && !matches!(key, Key::F7 | Key::F9 | Key::Escape) {
             return true;
         }
         // Writing a message: its own keys (formatting, Ctrl+R aligns right…), not the main
-        // window's; Ctrl+Shift+B opens the address book from any of its boxes.
+        // window's (but Ctrl+S, Ctrl+Enter and F7); Ctrl+Shift+B opens the address book from any of
+        // its boxes.
         if typing && let Some(c) = self.session.compose.as_ref().filter(|c| compose_inline(c, ctx)) {
             if combo == "Mod+Shift+B" {
                 self.ui.dialog = Some(Dialog::select_names(c, crate::dialogs::Recipients::To));
             }
-            if !matches!(combo, "Mod+S" | "Mod+Enter") {
+            if !matches!(combo, "Mod+S" | "Mod+Enter" | "F7") {
                 return true;
             }
         }
@@ -255,6 +257,18 @@ impl MailApp {
                 self.ui.dialog = Some(Dialog::EmptySubject);
                 return true;
             }
+            if self.spelling_first(&json!({})) {
+                return true;
+            }
+        }
+        // F7: the Spelling window for the message being written beside the list (the command
+        // is its Change, given the word it asks about).
+        if id == "compose.spelling" {
+            let here = self.session.module == Module::Mail && !self.ui.search_focused && self.ui.dialog.is_none();
+            if let Some(c) = self.session.compose.as_ref().filter(|c| here && !c.sending && compose_inline(c, ctx)) {
+                self.ui.dialog = Some(Dialog::spelling(c));
+            }
+            return true;
         }
         if id == "search.run" {
             return true;
