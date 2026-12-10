@@ -3375,3 +3375,8 @@ count	occurrences	次
 	Header name, such as X-Mailer	邮件头名称，例如 X-Mailer
 	Give the header's name, without spaces or a colon, such as X-Mailer	请填写邮件头名称，不含空格或冒号，例如 X-Mailer
 	Contact group	联系人组
+	Sent	发送时间
+	Left and Right go to the next column; Ctrl+Left and Ctrl+Right move it; Shift+Left and Shift+Right make it wider or narrower	左右键转到下一列；Ctrl+左/右移动该列；Shift+左/右加宽或缩窄该列
+	{column} moved to place {place} of {count}	{column} 已移至第 {place} 列（共 {count} 列）
+	{column} made wider	{column} 已加宽
+	{column} made narrower	{column} 已缩窄

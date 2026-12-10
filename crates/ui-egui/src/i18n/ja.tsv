@@ -3366,3 +3366,8 @@ count	occurrences	回
 	Header name, such as X-Mailer	ヘッダー名 (例: X-Mailer)
 	Give the header's name, without spaces or a colon, such as X-Mailer	ヘッダー名をスペースやコロンなしで入力してください (例: X-Mailer)
 	Contact group	連絡先グループ
+	Sent	送信日時
+	Left and Right go to the next column; Ctrl+Left and Ctrl+Right move it; Shift+Left and Shift+Right make it wider or narrower	左右キーで次の列へ移動、Ctrl+左/右で列を移動、Shift+左/右で列の幅を広げる/狭める
+	{column} moved to place {place} of {count}	{column} を {count} 列中 {place} 番目に移動しました
+	{column} made wider	{column} の幅を広げました
+	{column} made narrower	{column} の幅を狭めました

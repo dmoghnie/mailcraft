@@ -3365,3 +3365,8 @@ count	occurrences	keer
 	Header name, such as X-Mailer	Naam van de header, zoals X-Mailer
 	Give the header's name, without spaces or a colon, such as X-Mailer	Geef de naam van de header op, zonder spaties of dubbele punt, zoals X-Mailer
 	Contact group	Contactgroep
+	Sent	Verzonden
+	Left and Right go to the next column; Ctrl+Left and Ctrl+Right move it; Shift+Left and Shift+Right make it wider or narrower	Links en Rechts gaan naar de volgende kolom; Ctrl+Links en Ctrl+Rechts verplaatsen hem; Shift+Links en Shift+Rechts maken hem breder of smaller
+	{column} moved to place {place} of {count}	{column} verplaatst naar plaats {place} van {count}
+	{column} made wider	{column} breder gemaakt
+	{column} made narrower	{column} smaller gemaakt

@@ -3384,3 +3384,8 @@ count	occurrences	opakovaní
 	Header name, such as X-Mailer	Názov hlavičky, napríklad X-Mailer
 	Give the header's name, without spaces or a colon, such as X-Mailer	Zadajte názov hlavičky bez medzier a dvojbodky, napríklad X-Mailer
 	Contact group	Skupina kontaktov
+	Sent	Odoslané
+	Left and Right go to the next column; Ctrl+Left and Ctrl+Right move it; Shift+Left and Shift+Right make it wider or narrower	Doľava a doprava prejdú na ďalší stĺpec; Ctrl+doľava a Ctrl+doprava ho presunú; Shift+doľava a Shift+doprava ho rozšíria alebo zúžia
+	{column} moved to place {place} of {count}	{column} presunutý na miesto {place} z {count}
+	{column} made wider	{column} rozšírený
+	{column} made narrower	{column} zúžený

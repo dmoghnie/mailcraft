@@ -3370,3 +3370,8 @@ count	occurrences	Terminen
 	Header name, such as X-Mailer	Name des Headers, z. B. X-Mailer
 	Give the header's name, without spaces or a colon, such as X-Mailer	Geben Sie den Namen des Headers ohne Leerzeichen oder Doppelpunkt an, z. B. X-Mailer
 	Contact group	Kontaktgruppe
+	Sent	Gesendet
+	Left and Right go to the next column; Ctrl+Left and Ctrl+Right move it; Shift+Left and Shift+Right make it wider or narrower	Nach links und rechts zur nächsten Spalte; Strg+Links und Strg+Rechts verschieben sie; Umschalt+Links und Umschalt+Rechts machen sie breiter oder schmaler
+	{column} moved to place {place} of {count}	{column} an Stelle {place} von {count} verschoben
+	{column} made wider	{column} breiter
+	{column} made narrower	{column} schmaler

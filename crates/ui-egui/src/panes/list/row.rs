@@ -337,7 +337,9 @@ impl MessageRow<'_> {
             p.galley(egui::pos2(mr.start(who_x, dw), line1), dg, t.danger);
             who_x += dw + 6.0;
         }
-        let who = if self.sent_view { tf!("To: {names}", names = addr::display_list(&m.to)) } else { m.from.display().to_string() };
+        // In the single-line list with the To column beside it, the sender's says who it's from.
+        let to = if single { columns::who_is_to(self.s, self.sent_view) } else { self.sent_view };
+        let who = if to { tf!("To: {names}", names = addr::display_list(&m.to)) } else { m.from.display().to_string() };
         // How many in the conversation: a small badge after the name ("Sam Okafor  (2)" read as
         // part of the name).
         let badge = (count > 1).then(|| p.layout_no_wrap(count.to_string(), theme::regular(crate::sizes::CAPTION), t.dim));

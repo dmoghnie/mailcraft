@@ -3374,3 +3374,8 @@ count	occurrences	مرات
 	Header name, such as X-Mailer	اسم الترويسة، مثل X-Mailer
 	Give the header's name, without spaces or a colon, such as X-Mailer	اذكر اسم الترويسة بلا مسافات أو نقطتين، مثل X-Mailer
 	Contact group	مجموعة جهات اتصال
+	Sent	تاريخ الإرسال
+	Left and Right go to the next column; Ctrl+Left and Ctrl+Right move it; Shift+Left and Shift+Right make it wider or narrower	يسار ويمين للانتقال إلى العمود التالي؛ Ctrl+يسار وCtrl+يمين لنقله؛ Shift+يسار وShift+يمين لتوسيعه أو تضييقه
+	{column} moved to place {place} of {count}	نُقل {column} إلى الموضع {place} من {count}
+	{column} made wider	وُسّع {column}
+	{column} made narrower	ضُيّق {column}

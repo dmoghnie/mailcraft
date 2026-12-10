@@ -343,6 +343,9 @@ pub struct UiState {
     pub(crate) column_drag: Option<list::ColumnDrag>,
     /// The single-line list's column being moved by its name (issue #358).
     pub(crate) column_move: Option<mailcraft_engine::ListColumn>,
+    /// The single-line list's column whose name is the header's keyboard stop (gap 32): the one
+    /// the keyboard was on last.
+    pub(crate) column_keys: Option<mailcraft_engine::ListColumn>,
     /// How People lays contacts out (Outlook's Change View).
     pub people_view: people::PeopleView,
     /// The People list's columns and sort.

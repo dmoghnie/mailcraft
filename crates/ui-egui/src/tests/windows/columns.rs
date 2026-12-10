@@ -2,10 +2,13 @@
 //! wider (kept to the next start, a double click putting it back), chosen with a right-click,
 //! the list arranged by the name clicked, from the right in Hebrew, and never overlapping however
 //! narrow the list; #358: moved by a name dragged, or a place at a time from its menu, and the
-//! checkboxes' column.
+//! checkboxes' column; gap 32: moved and widened from the keyboard, and Outlook's other columns.
 
 use super::*;
 use mailcraft_engine::ListColumn;
+
+mod added;
+mod keys;
 
 const SIZE: egui::Vec2 = egui::vec2(1280.0, 800.0);
 const NAME: &str = "Alexandra Whitfield";
@@ -280,8 +283,13 @@ fn the_columns_lay_out_over_any_width() {
             }
         }
         s.prefs.list_columns = Default::default();
-        assert_eq!(Columns::lay_out(s, &p, 4000.0, None).spans.len(), ListColumn::ALL.len() - 1, "room for all but the checkboxes, not shown");
+        let at_first = ListColumn::ALL.iter().filter(|c| c.at_first()).count();
+        assert_eq!(Columns::lay_out(s, &p, 4000.0, None).spans.len(), at_first, "room for those shown at first");
         s.prefs.list_columns.checkboxes = true;
+        assert_eq!(Columns::lay_out(s, &p, 4000.0, None).spans.len(), at_first + 1, "and the checkboxes");
+        for c in ListColumn::ALL {
+            s.prefs.list_columns.show(c, true);
+        }
         assert_eq!(Columns::lay_out(s, &p, 4000.0, None).spans.len(), ListColumn::ALL.len(), "room for all");
         s.prefs.list_columns = serde_json::from_value(json!({"hidden": ["from", "subject"]})).unwrap();
         assert!(Columns::lay_out(s, &p, 800.0, None).get(ListColumn::Subject).is_some(), "the subject shown");
@@ -327,7 +335,9 @@ fn a_columns_menu_moves_it_a_place() {
     let item = |label: &str| menu.iter().find(|n| n.name() == Some(label)).map(|n| n.disabled);
     assert_eq!((item("Move left"), item("Move right")), (Some(false), Some(false)));
     click_named(&ctx, &mut a, "Move right");
-    let order = a.session.prefs.list_columns.ordered();
+    // As they stand shown (one hidden between them keeps its place).
+    let chosen = &a.session.prefs.list_columns;
+    let order: Vec<ListColumn> = chosen.ordered().into_iter().filter(|c| chosen.shown(*c)).collect();
     let place = |c: ListColumn| order.iter().position(|x| *x == c);
     assert_eq!(place(ListColumn::From), place(ListColumn::Subject).map(|p| p + 1), "{order:?}");
     let moved = drawn(&ctx, &mut a, SIZE);

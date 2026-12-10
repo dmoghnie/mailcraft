@@ -540,16 +540,16 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 32. The message list's columns: what isn't done yet
 
-- **Impact:** The single-line list's columns can't be moved or widened from the keyboard, and the
-  two-line list has none, as in Outlook (#345). Mail of a Microsoft 365 account through Graph
-  shows no size. Columns Outlook has beyond MailCraft's nine (To, Sent, Due date, Mailbox and
-  more) aren't there.
-- **Workaround:** The columns are chosen from the keyboard in **By Date ⏷ › Columns**, and an
-  order or a width can be given with `view.listColumns` (`{"order": ["subject", "from"]}`,
-  `{"column": "from", "width": 200}`).
-- **Cause:** The headers aren't keyboard stops (the list is one stop, issue #175): a column is
-  moved and widened with the pointer, from its header. Graph's messages don't say their size
-  unless asked for an extended property for each one, which hasn't been tried on a tenant.
+- **Impact:** The two-line list has no columns, as in Outlook (#345). Mail of a Microsoft 365
+  account through Graph shows no size. Columns Outlook has beyond MailCraft's thirteen (Cc,
+  In Folder, Modified, Reminder and more) aren't there, and the list can't be arranged by when a
+  message was sent, its due date or its mailbox (those columns don't sort).
+- **Workaround:** Use the single-line list (**View › Single line**) for columns. Sort by
+  **Received** for the time and by **Flag status** for flagged mail first; open one account's
+  Inbox to see its mail alone.
+- **Cause:** The list is arranged by its own seven arrangements (**By Date ⏷**), which have no
+  Sent, Due date or Mailbox. Graph's messages don't say their size unless asked for an extended
+  property for each one, which hasn't been tried on a tenant.
 
 ### 33. A contact's details: what isn't done yet
 
