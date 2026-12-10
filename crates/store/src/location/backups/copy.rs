@@ -280,7 +280,7 @@ fn copy_data_file(account: &str, from: &Path, to: &Path, name: &str, backed: &mu
         run.tell()
     });
     run.work.bytes_done = base;
-    let made = made.map_err(|e| BackupFailure::Io { path: from.to_path_buf(), error: std::io::Error::other(e.to_string()) })?;
+    let made = made.map_err(|e| snapshot_failure(from, e))?;
     match made {
         Snapshot::Made { size: copied } => {
             #[cfg(test)]
@@ -306,6 +306,18 @@ fn copy_data_file(account: &str, from: &Path, to: &Path, name: &str, backed: &mu
             Ok(copied)
         }
     }
+}
+
+/// The store's failure to copy the data file `from`, as a backup's: the disk's own kind of
+/// error is kept, so a drive that fills up while the copy is made is still said to be full
+/// ([`std::io::ErrorKind::StorageFull`]), as it is for every other file.
+pub(super) fn snapshot_failure(from: &Path, e: crate::StoreError) -> BackupFailure {
+    let kind = match &e {
+        crate::StoreError::Io { source, .. } => source.kind(),
+        _ => std::io::ErrorKind::Other,
+    };
+    let error = std::io::Error::new(kind, e.to_string());
+    BackupFailure::Io { path: from.to_path_buf(), error }
 }
 
 #[cfg(test)]

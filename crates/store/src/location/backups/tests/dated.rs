@@ -366,6 +366,20 @@ fn a_store_s_open_data_files_are_copied_at_one_moment_and_restore() {
     assert_eq!(restored.read_body(&MessageKey { uid: 8, ..key }), None);
 }
 
+/// A drive that fills up while the store copies an open data file is said to be full, as it is
+/// for any other file: the store's error keeps the disk's own kind.
+#[test]
+fn a_full_drive_while_a_data_file_is_copied_is_said_to_be_full() {
+    let from = Path::new("/Volumes/B/zoe@studio.example.mailcraft");
+    let full = crate::StoreError::Io { path: "a1".into(), source: std::io::ErrorKind::StorageFull.into() };
+    let BackupFailure::Io { path, error } = super::super::copy::snapshot_failure(from, full) else { panic!("not the disk's") };
+    assert_eq!(path, from);
+    assert_eq!(error.kind(), std::io::ErrorKind::StorageFull, "{error}");
+    let damaged = crate::StoreError::Damaged { path: "a1".into(), what: "pieces".into() };
+    let BackupFailure::Io { error, .. } = super::super::copy::snapshot_failure(from, damaged) else { panic!("not the disk's") };
+    assert_eq!(error.kind(), std::io::ErrorKind::Other, "{error}");
+}
+
 /// A v1 backup, its `backup.json` without a set, whether it was scheduled or which MailCraft
 /// made it, still restores.
 #[test]
