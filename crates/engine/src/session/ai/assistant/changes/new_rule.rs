@@ -128,7 +128,9 @@ pub(super) fn card_line(s: &Session, r: &Rule) -> String {
 }
 
 /// What rule `r` does, in words, as Home › Rules says it: "if it is from “shop.example”: move
-/// to Receipts".
+/// to Receipts"; and, when it keeps later rules from running, that too (Home › Rules shows it
+/// as a box ticked, which a card hasn't: a change to it alone would read the same before and
+/// after).
 pub(super) fn rule_said(s: &Session, r: &Rule) -> String {
     let account = r.account.as_deref().unwrap_or_default();
     let actions: Vec<String> = r
@@ -146,7 +148,8 @@ pub(super) fn rule_said(s: &Session, r: &Rule) -> String {
         })
         .collect();
     let mail = if r.sent { "mail you send" } else { "it" };
-    format!("if {mail} {}: {}", condition_said(&r.filter), actions.join(", "))
+    let stop = if r.stop { "; later rules don't run on mail it matches" } else { "" };
+    format!("if {mail} {}: {}{stop}", condition_said(&r.filter), actions.join(", "))
 }
 
 /// The text test `c` looks for, if it's one.

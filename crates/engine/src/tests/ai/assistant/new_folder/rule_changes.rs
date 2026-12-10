@@ -107,6 +107,25 @@ fn a_rule_renamed_and_turned_off_says_so() {
     assert!(s.rules.len() == 1 && s.rules[0].name == "Bills" && !s.rules[0].enabled, "{:?}", s.rules);
 }
 
+/// A change to whether later rules run on what a rule matches, alone: the card says it before
+/// and after, as it does for a rule added that stops them.
+#[test]
+fn a_rule_made_to_stop_later_rules_says_so() {
+    let mut s = ready("rule-change-stop");
+    with_rules(&mut s, json!([receipts(), lists()]));
+    let c = send(&mut s, None, "Don't flag receipts as list mail");
+    let (q, _) = question(&mut s);
+    let (ids, _, q) = listed(&mut s, q);
+    calls(&mut s, q, "", &[("change_rule", json!({"id": ids[0], "stop": true}))]);
+    let v = chat(&mut s, &c);
+    assert_eq!(
+        v["chat"]["runs"][1]["what"],
+        "Change rule “Receipts” for account sample. Before: if it is from “shop.example”: move to Projects. After: if it is from “shop.example”: move to Projects; later rules don't run on mail it matches"
+    );
+    s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
+    assert!(s.rules[0].stop && !s.rules[1].stop, "{:?}", s.rules);
+}
+
 /// A deletion proposed says what the rule did and that Undo puts it back; approved, the rule
 /// is gone, and Undo puts it back in its place.
 #[test]
