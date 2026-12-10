@@ -86,6 +86,19 @@ fn moved_at(it: &AgendaItem, by: i64, edge: Option<&str>) -> Option<Action> {
     })
 }
 
+/// The `edge` (`start` or `end`) of `it`'s box, at `r`, for the pointer: clicked (it opens, as
+/// the box does) and dragged. Kept out of the Tab order, where the box is already, and named
+/// for a screen reader by which end of which event it is: it was a nameless control of no role.
+fn edge_handle(ui: &mut Ui, r: Rect, id: egui::Id, it: &AgendaItem, edge: &str) -> egui::Response {
+    let resp = ui.interact(r, id, Sense::CLICK | Sense::DRAG);
+    resp.widget_info(|| {
+        let title = title_of(it);
+        let name = if edge == "start" { tf!("Start of {title}", title = title) } else { tf!("End of {title}", title = title) };
+        egui::WidgetInfo::labeled(egui::Role::Button, true, &name)
+    });
+    resp
+}
+
 /// How an event's box's edges are dragged (issue #318): its top and bottom in the day and week
 /// views, its left and right in the Schedule view, as Outlook's.
 pub(super) struct Edges<'a> {
@@ -126,7 +139,7 @@ pub(super) fn edges(ui: &mut Ui, t: &Tokens, it: &AgendaItem, r: Rect, e: &Edges
             (_, true) => r.with_min_x(r.max.x - grip),
         };
         let id = ui.scope_id().with(("edge", &it.account, &it.calendar, &it.uid, it.start, edge));
-        let resp = ui.interact(handle, id, Sense::click_and_drag()).on_hover_cursor(cursor);
+        let resp = edge_handle(ui, handle, id, it, edge).on_hover_cursor(cursor);
         clicked |= resp.clicked();
         let Some(drag) = dragged(ui, &resp, handle) else { continue };
         ui.ctx().set_cursor_icon(cursor);
@@ -191,7 +204,7 @@ pub(super) fn day_edges(ui: &mut Ui, t: &Tokens, it: &AgendaItem, r: Rect, e: &D
         }
         let handle = if (edge == "start") != e.leftward { r.with_max_x(r.min.x + grip) } else { r.with_min_x(r.max.x - grip) };
         let id = ui.scope_id().with(("day-edge", &it.account, &it.calendar, &it.uid, it.start, edge));
-        let resp = ui.interact(handle, id, Sense::click_and_drag()).on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+        let resp = edge_handle(ui, handle, id, it, edge).on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
         clicked |= resp.clicked();
         let Some(drag) = dragged(ui, &resp, handle) else { continue };
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);

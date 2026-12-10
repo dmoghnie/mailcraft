@@ -2559,6 +2559,8 @@ count	occurrences	회
 	Required or optional	필수 또는 선택
 	Required	필수
 	Optional	선택
+	Start of {title}	{title} 시작
+	End of {title}	{title} 종료
 	{name} (optional)	{name} (선택)
 	Hide Scheduling Assistant	일정 도우미 숨기기
 	Scheduling Assistant	일정 도우미

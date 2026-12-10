@@ -2560,6 +2560,8 @@ count	occurrences	előfordulás
 	Required or optional	Kötelező vagy nem kötelező
 	Required	Kötelező
 	Optional	Nem kötelező
+	Start of {title}	{title} kezdete
+	End of {title}	{title} vége
 	{name} (optional)	{name} (nem kötelező)
 	Hide Scheduling Assistant	Ütemezési segéd elrejtése
 	Scheduling Assistant	Ütemezési segéd

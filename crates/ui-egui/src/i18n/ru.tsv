@@ -2572,6 +2572,8 @@ count	occurrences	повторений
 	Required or optional	Обязательный или необязательный
 	Required	Обязательный
 	Optional	Необязательный
+	Start of {title}	Начало: {title}
+	End of {title}	Конец: {title}
 	{name} (optional)	{name} (необязательно)
 	Hide Scheduling Assistant	Скрыть помощника планирования
 	Scheduling Assistant	Помощник планирования

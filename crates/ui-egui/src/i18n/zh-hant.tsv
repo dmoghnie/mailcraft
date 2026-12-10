@@ -2568,6 +2568,8 @@ count	occurrences	次
 	Required or optional	必要或選用
 	Required	必要
 	Optional	選用
+	Start of {title}	{title} 的開始
+	End of {title}	{title} 的結束
 	{name} (optional)	{name}（選用）
 	Hide Scheduling Assistant	隱藏排程小幫手
 	Scheduling Assistant	排程小幫手

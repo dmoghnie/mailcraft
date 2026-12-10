@@ -2565,6 +2565,8 @@ count	occurrences	مرات
 	Required or optional	مطلوب أو اختياري
 	Required	مطلوب
 	Optional	اختياري
+	Start of {title}	بداية {title}
+	End of {title}	نهاية {title}
 	{name} (optional)	{name} (اختياري)
 	Hide Scheduling Assistant	إخفاء مساعد الجدولة
 	Scheduling Assistant	مساعد الجدولة

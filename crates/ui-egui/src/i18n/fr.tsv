@@ -2560,6 +2560,8 @@ count	occurrences	occurrences
 	Required or optional	Obligatoire ou facultatif
 	Required	Obligatoire
 	Optional	Facultatif
+	Start of {title}	Début : {title}
+	End of {title}	Fin : {title}
 	{name} (optional)	{name} (facultatif)
 	Hide Scheduling Assistant	Masquer l’Assistant Planification
 	Scheduling Assistant	Assistant Planification

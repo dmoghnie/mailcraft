@@ -2565,6 +2565,8 @@ count	occurrences	次
 	Required or optional	必需或可选
 	Required	必需
 	Optional	可选
+	Start of {title}	{title} 的开始
+	End of {title}	{title} 的结束
 	{name} (optional)	{name}（可选）
 	Hide Scheduling Assistant	隐藏日程安排助理
 	Scheduling Assistant	日程安排助理

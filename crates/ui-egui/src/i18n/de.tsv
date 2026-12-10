@@ -2559,6 +2559,8 @@ count	occurrences	Terminen
 	Required or optional	Erforderlich oder optional
 	Required	Erforderlich
 	Optional	Optional
+	Start of {title}	Beginn von {title}
+	End of {title}	Ende von {title}
 	{name} (optional)	{name} (optional)
 	Hide Scheduling Assistant	Terminplanungs-Assistent ausblenden
 	Scheduling Assistant	Terminplanungs-Assistent

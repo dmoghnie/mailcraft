@@ -2573,6 +2573,8 @@ count	occurrences	wystąpieniach
 	Required or optional	Wymagany lub opcjonalny
 	Required	Wymagany
 	Optional	Opcjonalny
+	Start of {title}	Początek: {title}
+	End of {title}	Koniec: {title}
 	{name} (optional)	{name} (opcjonalnie)
 	Hide Scheduling Assistant	Ukryj Asystenta planowania
 	Scheduling Assistant	Asystent planowania

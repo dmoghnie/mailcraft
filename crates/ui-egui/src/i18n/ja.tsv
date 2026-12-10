@@ -2556,6 +2556,8 @@ count	occurrences	回
 	Required or optional	必須または任意
 	Required	必須
 	Optional	任意
+	Start of {title}	{title}の開始
+	End of {title}	{title}の終了
 	{name} (optional)	{name} (任意)
 	Hide Scheduling Assistant	スケジュール アシスタントを隠す
 	Scheduling Assistant	スケジュール アシスタント

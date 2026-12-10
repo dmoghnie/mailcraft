@@ -2556,6 +2556,8 @@ count	occurrences	keer
 	Required or optional	Vereist of optioneel
 	Required	Vereist
 	Optional	Optioneel
+	Start of {title}	Begin van {title}
+	End of {title}	Einde van {title}
 	{name} (optional)	{name} (optioneel)
 	Hide Scheduling Assistant	Planningsassistent verbergen
 	Scheduling Assistant	Planningsassistent

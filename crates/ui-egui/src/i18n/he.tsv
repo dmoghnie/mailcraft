@@ -2556,6 +2556,8 @@ count	occurrences	פעמים
 	Required or optional	חובה או רשות
 	Required	חובה
 	Optional	רשות
+	Start of {title}	תחילת {title}
+	End of {title}	סוף {title}
 	{name} (optional)	{name} (רשות)
 	Hide Scheduling Assistant	הסתרת עוזר התזמון
 	Scheduling Assistant	עוזר התזמון

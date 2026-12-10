@@ -462,3 +462,33 @@ fn someone_elses_all_day_meeting_keeps_its_days() {
     drag(&ctx, &mut a, left, left - egui::vec2(step, 0.0), false);
     assert_eq!(when(&a, &uids[0]), before, "as it was");
 }
+
+/// The edges dragged of an all-day event and a timed one are named for a screen reader by which
+/// end of which event they are, and left out of the Tab order (the event's box is in it): they
+/// were nameless controls of no role, a screen reader stopping on each.
+#[test]
+fn an_events_edges_are_named_and_not_tabbed_to() {
+    let made = [json!({"summary": "Festival", "start": "", "allDay": true}), json!({"summary": "Colour grade", "start": "T10:00", "end": "T11:00"})];
+    let (mut a, ctx, _, _) = calendar_with("edges-named", "week", &made);
+    ctx.enable_accesskit();
+    for _ in 0..2 {
+        texts(&ctx, &mut a, vec![]);
+    }
+    let out = sized_frame(&ctx, &mut a, windows::layout::SIZE.with(std::cell::Cell::get), vec![]);
+    let nodes = out.platform_output.accesskit_update.expect("AccessKit is on").nodes;
+    use egui::accesskit::{Action, Role};
+    // The edges: controls a few points across.
+    let thin = |n: &egui::accesskit::Node| n.bounds().is_some_and(|b| b.width() <= 5.5 || b.height() <= 5.5);
+    let nameless: Vec<String> = nodes
+        .iter()
+        .filter(|(_, n)| n.supports_action(Action::Click) && thin(n))
+        .filter(|(_, n)| n.role() == Role::Unknown || n.label().is_none_or(|l| l.trim().is_empty()))
+        .map(|(_, n)| format!("{:?} at {:?}", n.role(), n.bounds()))
+        .collect();
+    assert!(nameless.is_empty(), "nameless edges: {nameless:?}");
+    for want in ["Start of Festival", "End of Festival", "Start of Colour grade", "End of Colour grade"] {
+        let edge = nodes.iter().find(|(_, n)| n.label() == Some(want)).map(|(_, n)| n).unwrap_or_else(|| panic!("{want}"));
+        assert_eq!(edge.role(), Role::Button, "{want}");
+        assert!(!edge.supports_action(Action::Focus), "{want} isn't tabbed to");
+    }
+}

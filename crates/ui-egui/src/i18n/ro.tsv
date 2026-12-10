@@ -2161,6 +2161,8 @@ count	occurrences	apariții
 	Required or optional	Obligatoriu sau opțional
 	Required	Obligatoriu
 	Optional	Opțional
+	Start of {title}	Început: {title}
+	End of {title}	Sfârșit: {title}
 	{name} (optional)	{name} (opțional)
 	Hide Scheduling Assistant	Ascunde Asistentul de planificare
 	Scheduling Assistant	Asistent de planificare

@@ -2560,6 +2560,8 @@ count	occurrences	ripetizioni
 	Required or optional	Obbligatorio o facoltativo
 	Required	Obbligatorio
 	Optional	Facoltativo
+	Start of {title}	Inizio: {title}
+	End of {title}	Fine: {title}
 	{name} (optional)	{name} (facoltativo)
 	Hide Scheduling Assistant	Nascondi Assistente pianificazione
 	Scheduling Assistant	Assistente pianificazione

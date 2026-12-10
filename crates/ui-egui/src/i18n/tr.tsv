@@ -2561,6 +2561,8 @@ count	occurrences	kez
 	Required or optional	Zorunlu veya isteğe bağlı
 	Required	Zorunlu
 	Optional	İsteğe bağlı
+	Start of {title}	{title} başlangıcı
+	End of {title}	{title} bitişi
 	{name} (optional)	{name} (isteğe bağlı)
 	Hide Scheduling Assistant	Zamanlama Yardımcısını gizle
 	Scheduling Assistant	Zamanlama Yardımcısı

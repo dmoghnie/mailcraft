@@ -2560,6 +2560,8 @@ count	occurrences	repeticiones
 	Required or optional	Obligatorio u opcional
 	Required	Obligatorio
 	Optional	Opcional
+	Start of {title}	Inicio de {title}
+	End of {title}	Fin de {title}
 	{name} (optional)	{name} (opcional)
 	Hide Scheduling Assistant	Ocultar Asistente para programación
 	Scheduling Assistant	Asistente para programación

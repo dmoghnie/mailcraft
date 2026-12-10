@@ -2561,6 +2561,8 @@ count	occurrences	ocorrências
 	Required or optional	Obrigatório ou opcional
 	Required	Obrigatório
 	Optional	Opcional
+	Start of {title}	Início de {title}
+	End of {title}	Fim de {title}
 	{name} (optional)	{name} (opcional)
 	Hide Scheduling Assistant	Ocultar Assistente de Agendamento
 	Scheduling Assistant	Assistente de Agendamento
