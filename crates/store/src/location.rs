@@ -22,6 +22,9 @@ pub const FILES_FOLDER: &str = "MailCraft Files";
 // Backups of everything MailCraft keeps, and restoring them (native only).
 #[cfg(not(target_arch = "wasm32"))]
 pub mod backups;
+// Which computer a data folder is on (native only).
+#[cfg(not(target_arch = "wasm32"))]
+pub mod computer;
 
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Pointer {

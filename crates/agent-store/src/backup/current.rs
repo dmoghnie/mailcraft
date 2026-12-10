@@ -39,7 +39,7 @@ const SET_ASIDE_MOST: u32 = 999;
 /// How often the backup is brought up to date while the store is open (when something changed).
 pub const EVERY: Duration = Duration::from_secs(5 * 60);
 /// In the user's cache folder, outside every data folder: this computer's id. MailCraft makes it
-/// as it starts (`apps/mailcraft/src/desktop/start/moved_in.rs`, which keeps it at the same
+/// as it starts (`crates/store/src/location/computer.rs`, which keeps it at the same
 /// place); the store only reads it.
 pub const COMPUTER_ID: [&str; 2] = ["MailCraft", "computer-id"];
 /// The most of the computer's id file read.

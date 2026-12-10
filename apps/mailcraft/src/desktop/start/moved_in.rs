@@ -1,113 +1,28 @@
 //! A data folder that came from another computer (issue 128): passwords and model keys stay in
 //! the system keychain, which doesn't travel with the folder. On the first start of a data folder
 //! on this computer, the accounts and the models and MCP servers whose password or key the
-//! keychain here doesn't have are listed for the window to say, once.
-//!
-//! Which computer a folder last started on is an id kept in the folder (`computer.json`); this
-//! computer's own id is kept outside every data folder, so a copied folder (a portable one on a
-//! USB stick too) names another computer's. It's kept with the user's preferences, which a
-//! cleaner or a reboot leaves alone, and copied into the user's cache folder, where the agents'
-//! store reads it: a cache cleared here gets the same id back, so a folder that never moved isn't
-//! taken for one that came here. Only when both are lost is a new id made.
+//! keychain here doesn't have are listed for the window to say, once. Which computer the folder
+//! is on is the store's to tell (`location::computer`).
 //!
 //! A backup schedule the folder brings (`backups.json`) names the other computer's folder and set
 //! of backups: it's turned off on arrival, so nothing here backs up into a folder that may not be
 //! there, or prunes that computer's backups as this one's.
 
-use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use mailcraft_engine::Session;
 use mailcraft_engine::store::location::backups;
+use mailcraft_engine::store::location::computer::{arrived, this_computers_id};
 use mailcraft_net::worker::Credentials;
-
-/// In the data folder: the computer it last started on.
-const LAST_COMPUTER: &str = "computer.json";
-/// In the user's preferences folder and in the cache folder, outside every data folder: this
-/// computer's id.
-const THIS_COMPUTER: [&str; 2] = ["MailCraft", "computer-id"];
-/// The most of either file read.
-const ID_MAX: u64 = 1024;
 
 /// What the keychain here lacks when the data folder in `root` last started on another computer
 /// (or never said which): the accounts' addresses, then the models' and MCP servers' names.
 /// Nothing on a start on the same computer, and the keychain isn't looked at then.
 pub(crate) fn kept_elsewhere(session: &Session, creds: &dyn Credentials, root: Option<&Path>) -> (Vec<String>, Vec<String>) {
-    let at = |dir: Option<PathBuf>| dir.map(|dir| THIS_COMPUTER.iter().fold(dir, |path, part| path.join(part)));
-    let here = at(dirs::cache_dir()).and_then(|cache| this_computer(&at(kept_dir()).unwrap_or_else(|| cache.clone()), &cache));
-    match (root, here) {
+    match (root, this_computers_id()) {
         (Some(root), Some(here)) if came_here(root, &here) => missing(session, creds),
         _ => (Vec::new(), Vec::new()),
     }
-}
-
-fn read_small(path: &Path) -> Option<String> {
-    let mut text = String::new();
-    std::fs::File::open(path).ok()?.take(ID_MAX).read_to_string(&mut text).ok()?;
-    Some(text)
-}
-
-fn usable(id: &str) -> bool {
-    id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())
-}
-
-/// Where this computer's id is kept for good: the preferences folder (`~/Library/Preferences`
-/// on a Mac, `~/.config` on Linux), which a cleaner or a reboot leaves alone; on Windows the
-/// local app data folder, which is already the cache's, and never the roaming one, which other
-/// computers share. Never the folder the data folder is in by default (`location::base_root`).
-fn kept_dir() -> Option<PathBuf> {
-    if cfg!(windows) { dirs::config_local_dir() } else { dirs::preference_dir() }
-}
-
-/// This computer's id, kept at `kept` and copied to `cache` (one the cache alone has, from
-/// before it was kept, is kept from now on); made the first time. None when it can be kept in
-/// neither: a new one each start would take every data folder for one that came here.
-fn this_computer(kept: &Path, cache: &Path) -> Option<String> {
-    let read = |path: &Path| read_small(path).map(|text| text.trim().to_string()).filter(|id| usable(id));
-    let (in_kept, in_cache) = (read(kept), read(cache));
-    let id = in_kept.clone().or_else(|| in_cache.clone()).unwrap_or_else(|| new_id(kept));
-    let save = |path: &Path, was: Option<String>| was.as_deref() == Some(id.as_str()) || save_id(path, &id);
-    let kept_ok = save(kept, in_kept);
-    let cache_ok = save(cache, in_cache);
-    (kept_ok || cache_ok).then_some(id)
-}
-
-fn save_id(path: &Path, id: &str) -> bool {
-    path.parent().is_some_and(|parent| std::fs::create_dir_all(parent).is_ok()) && write(path, id.as_bytes())
-}
-
-/// 128 bits from the system's random keys (`RandomState`), the time and the place.
-fn new_id(path: &Path) -> String {
-    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
-    let seed = (nanos, std::process::id(), path.to_string_lossy().into_owned());
-    let a = std::hash::BuildHasher::hash_one(&std::collections::hash_map::RandomState::new(), &seed);
-    let b = std::hash::BuildHasher::hash_one(&std::collections::hash_map::RandomState::new(), (&seed, a));
-    format!("{a:016x}{b:016x}")
-}
-
-fn write(path: &Path, bytes: &[u8]) -> bool {
-    let written = craft_atomic::WriteOptions::default().with_new_file_permissions(craft_atomic::NewFilePermissions::Private).atomic_write_custom(
-        &craft_atomic::RealFs,
-        craft_atomic::RenameRetry::platform(),
-        path,
-        bytes,
-    );
-    if let Err(e) = &written {
-        log::warn!("which computer the data folder is on couldn't be noted ({e})");
-    }
-    written.is_ok()
-}
-
-/// Whether the data folder in `root` came to this computer (`here`) since it last started: it
-/// names another computer, or none. It names this one from now on.
-fn arrived(root: &Path, here: &str) -> bool {
-    let file: PathBuf = root.join(LAST_COMPUTER);
-    let last = read_small(&file).and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok());
-    if last.as_ref().and_then(|last| last["computer"].as_str()) == Some(here) {
-        return false;
-    }
-    write(&file, serde_json::json!({ "computer": here }).to_string().as_bytes());
-    true
 }
 
 /// [`arrived`], with the data folder's backup schedule turned off when it did.
@@ -142,23 +57,14 @@ pub(crate) fn missing(session: &Session, creds: &dyn Credentials) -> (Vec<String
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mailcraft_engine::store::location::computer::{THIS_COMPUTER, this_computer};
+    use std::path::PathBuf;
 
     fn folder(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("mailcraft-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
-    }
-
-    #[test]
-    fn a_folder_arrives_once_on_each_computer() {
-        let root = folder("arrives");
-        let here = "0123456789abcdef0123456789abcdef";
-        assert!(arrived(&root, here), "a folder that names no computer has just come");
-        assert!(!arrived(&root, here), "the next start is on the same computer");
-        assert!(arrived(&root, "fedcba9876543210fedcba9876543210"), "copied to another");
-        assert!(arrived(&root, here), "and back");
-        std::fs::remove_dir_all(root).unwrap();
     }
 
     /// A folder's backup schedule names the computer it was set on's folder and set: off once
@@ -177,28 +83,6 @@ mod tests {
         assert_eq!(now.every, backups::Every::Off);
         assert_ne!(now.set, schedule.set);
         std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn this_computer_keeps_its_id() {
-        let top = folder("computer-id");
-        let (kept, cache) = (top.join("prefs").join("computer-id"), top.join("cache").join("computer-id"));
-        let id = this_computer(&kept, &cache).unwrap();
-        assert!(usable(&id));
-        assert_eq!(this_computer(&kept, &cache).as_deref(), Some(id.as_str()));
-        std::fs::write(&kept, "garbage").unwrap();
-        std::fs::write(&cache, "garbage").unwrap();
-        assert_ne!(this_computer(&kept, &cache).as_deref(), Some(id.as_str()), "a damaged id is made again");
-        std::fs::remove_dir_all(top).unwrap();
-    }
-
-    /// This computer's id is kept where no data folder is: never in the folder the data folder is
-    /// in by default, or it would go wherever that folder is copied.
-    #[test]
-    fn this_computers_id_is_kept_outside_the_data_folder() {
-        let kept = THIS_COMPUTER.iter().fold(kept_dir().unwrap(), |path, part| path.join(part));
-        let root = mailcraft_engine::store::location::base_root().unwrap();
-        assert!(!kept.starts_with(&root), "{} is in {}", kept.display(), root.display());
     }
 
     /// A cache cleared here (by hand, by a cleaner, or on a reboot where it's in memory) leaves
