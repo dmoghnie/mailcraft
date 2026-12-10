@@ -451,6 +451,8 @@ fn any_of(r: &Rule) -> Option<(RuleTest, Vec<&str>)> {
             Condition::Subject { value, op: TextOp::Contains } => (RuleTest::Subject, value),
             Condition::AnyText { value, op: TextOp::Contains } => (RuleTest::AnyText, value),
             Condition::ListId { value, op: TextOp::Contains } => (RuleTest::ListId, value),
+            // Outlook's "with specific words in the body" (gap 26).
+            Condition::Preview { value, op: TextOp::Contains } => (RuleTest::Body, value),
             _ => return None,
         };
         if *test.get_or_insert(kind) != kind {
@@ -516,8 +518,9 @@ impl RuleForm {
     /// nested, or comparing other than by what a text contains; the text, importance or size
     /// but in a rule on a server, gap 26): they're kept as they are.
     pub(crate) fn conditions_fixed(&self) -> bool {
-        let shown = |r: &Rule| conditions::first_shown(&r.filter).is_some_and(|(t, ..)| !t.exchange_only() || self.extras.is_some());
-        self.original.as_ref().is_some_and(|r| any_of(r).is_none() && !shown(r))
+        let offered = |t: RuleTest| !t.exchange_only() || self.extras.is_some();
+        let shown = |r: &Rule| conditions::first_shown(&r.filter).is_some_and(|(t, ..)| offered(t));
+        self.original.as_ref().is_some_and(|r| !any_of(r).is_some_and(|(t, _)| offered(t)) && !shown(r))
     }
 
     pub(crate) fn to_rule(&self) -> Result<Rule, String> {

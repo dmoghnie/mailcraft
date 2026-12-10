@@ -479,3 +479,34 @@ fn a_rule_of_mailcrafts_own_on_its_text_keeps_its_condition() {
     assert!(f.conditions_fixed());
     assert_eq!(f.to_rule().unwrap().filter, rule.filter);
 }
+
+/// Gap 26: an Exchange rule on any of several words in a message's text (Outlook's "with specific
+/// words in the body") opens with all of them in the box, as one from several people does: it
+/// showed the first alone, and a change to it left the others in the rule, unseen. MailCraft's
+/// own rule on any of several keeps its condition as it is.
+#[test]
+fn a_rule_on_several_words_of_the_text_is_edited_with_all_of_them() {
+    use mailcraft_engine::model::organize::TextOp;
+    let body =
+        |words: &[&str]| Condition::Any { of: words.iter().map(|w| Condition::Preview { value: (*w).into(), op: TextOp::Contains }).collect() };
+    let rule = Rule { filter: body(&["invoice", "receipt"]), actions: vec![RuleAction::MoveTo("Finance".into())], ..subject("x") };
+    let finance = ServerRule {
+        id: "R1".into(),
+        name: "Finance".into(),
+        priority: 1,
+        enabled: true,
+        rule: Some(rule.clone()),
+        raw: "<a/>".into(),
+        ..Default::default()
+    };
+    let target = crate::dialogs::ServerTarget { account: "a1".into(), id: Some("R1".into()), drop_outlook_list: false };
+    let mut f = crate::dialogs::RuleForm::for_server(target, Some(&finance));
+    assert_eq!((f.test, f.text.as_str()), (crate::dialogs::RuleTest::Body, "invoice; receipt"));
+    assert!(!f.conditions_fixed());
+    f.text = "bill".into();
+    assert_eq!(f.to_rule().unwrap().filter, body(&["bill"]), "receipt went, as the box says");
+
+    let own = crate::dialogs::RuleForm::from_rule(0, &rule);
+    assert!(own.conditions_fixed());
+    assert_eq!(own.to_rule().unwrap().filter, rule.filter);
+}
