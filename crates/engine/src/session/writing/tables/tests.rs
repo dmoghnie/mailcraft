@@ -76,10 +76,15 @@ fn a_draft_opened_again_has_its_tables() {
     let (text, _) = text_with_tables(&tampered, &mut tables);
     assert_eq!(text, "A	B");
     assert!(!tables[0].code.contains("script") && !tables[0].code.contains("onclick"), "{}", tables[0].code);
-    // One that isn't a table any more (one cell is a box of text): its text.
+    // A table of one cell (Insert › Table makes one) is a table still (gap 21).
     let one = format!("<div class=\"{}\"><table><tr><td>Only</td></tr></table></div>", mime::TABLE_CLASS);
     let mut tables = Vec::new();
     assert_eq!(text_with_tables(&one, &mut tables).0, "Only");
+    assert_eq!(tables.len(), 1);
+    // One that isn't a table any more: its text.
+    let none = format!("<div class=\"{}\"><p>Only</p></div>", mime::TABLE_CLASS);
+    let mut tables = Vec::new();
+    assert_eq!(text_with_tables(&none, &mut tables).0, "Only");
     assert!(tables.is_empty());
 }
 
@@ -106,4 +111,24 @@ fn a_table_and_a_signatures_code_go_out_together() {
     let signature_at = html.find(mime::SIGNATURE_CLASS).expect("the signature's code");
     assert!(table_at < signature_at, "{html}");
     assert!(html.contains("Riley Moreno") && html.contains("12.50"), "{html}");
+}
+
+/// A table made here at the end of the text, its rows taken out one by one: the last one takes
+/// it, and the line break before it, out of the text.
+#[test]
+fn a_table_made_here_goes_with_its_last_row() {
+    let mut c = written("Hello");
+    let at = c.insert_table(5..5, 2, 2).expect("a table");
+    assert_eq!(c.body, "Hello\n\u{a0}\t\u{a0}\n\u{a0}\t\u{a0}");
+    assert_eq!(at, c.body.chars().count());
+    assert!(c.edit_table(0, &mime::TableEdit::Cell { row: 1, cell: 0, text: "x".into() }));
+    assert_eq!(c.body, "Hello\nx\t");
+    assert!(!c.edit_table(0, &mime::TableEdit::Cell { row: 1, cell: 0, text: "x".into() }), "as it was");
+    assert!(c.edit_table(0, &mime::TableEdit::DeleteRow { row: 0 }));
+    assert_eq!(c.table_places().len(), 1);
+    assert!(c.edit_table(0, &mime::TableEdit::DeleteRow { row: 0 }));
+    assert_eq!((c.body.as_str(), c.tables.len()), ("Hello", 0));
+    // None in a message sent as plain text.
+    c.plain = true;
+    assert_eq!(c.insert_table(0..0, 2, 2), None);
 }

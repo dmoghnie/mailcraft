@@ -1,7 +1,8 @@
 //! An HTML body (or Windows' clipboard HTML): read as Outlook reads it (its conditional comments and VML), converted to text,
 //! to formatted lines and to columns (and those to text again),
 //! quoted under a reply as it came, and searched for its
-//! pictures and links (and the trackers among them, links cleaned, text it hides); plus the plain-text markup
+//! pictures and links (and the trackers among them, links cleaned, text it hides); its tables
+//! pasted into a message, and read again and changed as a draft's; plus the plain-text markup
 //! MailCraft writes itself.
 #![no_main]
 
@@ -40,6 +41,22 @@ fuzz_target!(|input: &[u8]| {
     let (text, styles) = mime::pasted_html(&page);
     let _ = rich::to_text(&text, &styles);
     let _ = rich::to_html(&text, &styles);
+    // Its tables pasted into a message (issue #268); and taken as a draft's own table read
+    // again, laid out to be changed, and changed (gap 21).
+    let _ = mime::pasted_tables(&page);
+    if let Some(t) = mime::own_table(&page) {
+        let _ = mime::table_blocks(&t.code);
+        let text = words.join("\n");
+        for e in [
+            mime::TableEdit::Cell { row: 0, cell: 0, text },
+            mime::TableEdit::InsertRow { row: 0, below: true },
+            mime::TableEdit::InsertColumn { row: 0, cell: 0, right: false },
+            mime::TableEdit::DeleteRow { row: 0 },
+            mime::TableEdit::DeleteColumn { row: 0, cell: 0 },
+        ] {
+            let _ = mime::edit_table(&t, &e);
+        }
+    }
     // Taken as a signature, with its pictures, and kept again.
     let (text, styles, pictures) = mime::signature_html(&page);
     let _ = mime::embed_pictures(&rich::to_html(&text, &styles), &pictures);

@@ -2,6 +2,8 @@
 
 use super::*;
 
+pub(super) mod tables;
+
 pub(super) fn commands() -> Vec<CommandSpec> {
     vec![
         // Compose

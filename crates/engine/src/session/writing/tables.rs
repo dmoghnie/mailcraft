@@ -1,5 +1,5 @@
 //! Tables in a message being written (issue #268): pasted from another program (cells copied in
-//! Excel, a table on a web page), each kept as a table of MailCraft's writing ([`mime::PastedTable`])
+//! Excel, a table on a web page) or made from nothing and changed here (gap 21), each kept as a table of MailCraft's writing ([`mime::PastedTable`])
 //! while its text, a row a line and its cells apart by tabs, stands where it goes in the message's
 //! text, on lines of its own. Sent in its place as HTML ([`Compose::bodies`]); the plain text has
 //! its text. A table whose text was changed is that text.
@@ -9,6 +9,8 @@ use std::ops::Range;
 use mime::rich::{self, Styles};
 
 use super::*;
+
+mod editing;
 
 /// Tables pasted into one message, at most: more are pasted as their text.
 pub const TABLES_MAX: usize = 50;
@@ -115,10 +117,7 @@ pub(super) fn text_with_tables(html: &str, tables: &mut Vec<mime::PastedTable>) 
         let Some((before, code, after)) = mime::split_marked(&rest, mime::TABLE_CLASS) else { break };
         let (t, st) = rich::from_written(&mime::written_rich(&before));
         rich::append(&mut text, &mut styles, &t, &st);
-        let table = mime::pasted_tables(&code).into_iter().flatten().find_map(|p| match p {
-            mime::Pasted::Table(t) => Some(t),
-            mime::Pasted::Text(..) => None,
-        });
+        let table = mime::own_table(&code);
         if !text.is_empty() && !text.ends_with('\n') {
             rich::append(&mut text, &mut styles, "\n", &Styles::plain("\n"));
         }
@@ -128,7 +127,7 @@ pub(super) fn text_with_tables(html: &str, tables: &mut Vec<mime::PastedTable>) 
                 rich::append(&mut text, &mut styles, &lines, &Styles::plain(&lines));
                 tables.push(table);
             }
-            // No table any more (a table of one cell is a box of text): its text.
+            // No table any more (one changed on the server into a box of text): its text.
             None => {
                 let (t, st) = rich::from_written(&mime::written_rich(&code));
                 let lines = format!("{t}\n");

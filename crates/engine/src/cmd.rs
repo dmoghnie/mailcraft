@@ -130,6 +130,7 @@ pub fn registry() -> Registry {
     all.extend(home::commands());
     all.extend(navigation::commands());
     all.extend(compose::commands());
+    all.extend(compose::tables::commands());
     all.extend(view::commands());
     all.extend(pim::commands());
     all.extend(tasks::commands());

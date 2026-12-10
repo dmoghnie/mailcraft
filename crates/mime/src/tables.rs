@@ -11,6 +11,9 @@ use serde::{Deserialize, Serialize};
 use crate::layout::{self, Block, Table};
 use crate::rich::{self, Styles};
 
+mod edit;
+pub use edit::{Edited, TABLE_COLUMNS_MAX, TABLE_EDIT_CELLS_MAX, TableEdit, edit_table, new_table, own_table, table_blocks, table_cell_text};
+
 /// The class of the `<div>` a table goes out in: a draft opened again has its tables back.
 pub const TABLE_CLASS: &str = "mailcraft-table";
 /// Longest table code kept: a bigger one is pasted as its text.
@@ -77,19 +80,23 @@ fn table_of(mut t: Table) -> Result<PastedTable, String> {
         return Err(text);
     }
     no_pictures_behind(&mut t);
-    let block = [Block::Table(t)];
-    let texts: Vec<String> = layout::text_blocks(&block)
+    let code = code_of(&[Block::Table(t)]);
+    if code.len() > TABLE_CODE_MAX {
+        return Err(text);
+    }
+    Ok(PastedTable { code, text })
+}
+
+/// `blocks` (a table) as MailCraft writes a table: its cells' text with its formatting.
+fn code_of(blocks: &[Block]) -> String {
+    let texts: Vec<String> = layout::text_blocks(blocks)
         .into_iter()
         .map(|(lines, align)| {
             let (text, styles) = layout::cell_text(lines, align);
             rich::to_html(&text, &styles)
         })
         .collect();
-    let code = layout::to_html(&block, &mut |n| texts.get(n).cloned().unwrap_or_default());
-    if code.len() > TABLE_CODE_MAX {
-        return Err(text);
-    }
-    Ok(PastedTable { code, text })
+    layout::to_html(blocks, &mut |n| texts.get(n).cloned().unwrap_or_default())
 }
 
 /// No pictures behind the table or its cells: they're on the web, or nowhere.

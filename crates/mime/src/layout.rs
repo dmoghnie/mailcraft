@@ -40,7 +40,7 @@ const MAX_UNWRAPPED: usize = 24;
 /// is read as it came, without it (each table nested deeper makes its text slower to read).
 const MAX_COPY_TABLES: usize = 24;
 /// More cells than this in a message: no layout (it flows as text).
-const MAX_CELLS: usize = 1_500;
+pub(crate) const MAX_CELLS: usize = 1_500;
 /// Elements kept open at once while reading.
 const MAX_OPEN: usize = 256;
 /// Elements read at most.
@@ -593,6 +593,18 @@ pub fn html_layout(html: &str) -> Vec<Block> {
 
 /// [`html_layout`], up to `max` characters of `html` (as [`crate::html::html_to_rich_within`]).
 pub(crate) fn html_layout_within(html: &str, max: usize) -> Vec<Block> {
+    laid_out(html, max, false)
+}
+
+/// The layout of a table of MailCraft's own writing (one in a message being written, gap 21):
+/// its tables kept as tables even when nothing in them is side by side (one column, or no
+/// text in its cells yet), which a message's layout would let flow as text.
+pub fn table_layout(html: &str) -> Vec<Block> {
+    laid_out(html, crate::HTML_MAX, true)
+}
+
+/// [`html_layout_within`]; with `tables`, kept whenever it has a table.
+fn laid_out(html: &str, max: usize, tables: bool) -> Vec<Block> {
     // Nested deeper than any mail is: no layout, its words read flat (the layout's time grows
     // with each table nested, as the text converter's does).
     if crate::html::too_deep(crate::capped(html, max)) {
@@ -643,7 +655,7 @@ pub(crate) fn html_layout_within(html: &str, max: usize) -> Vec<Block> {
         if ctx.cells > MAX_CELLS { Vec::new() } else { out }
     });
     match built {
-        Ok(b) if has_columns(&b) => b,
+        Ok(b) if has_columns(&b) || (tables && b.iter().any(|b| matches!(b, Block::Table(_)))) => b,
         _ => Vec::new(),
     }
 }
