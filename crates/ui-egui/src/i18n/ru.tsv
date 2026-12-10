@@ -3408,3 +3408,30 @@ count	occurrences	повторений
 	Hue	Оттенок
 	Saturation and brightness	Насыщенность и яркость
 	Colour code	Код цвета
+	Message text contains	Текст сообщения содержит
+	Is of high importance	Имеет высокую важность
+	Is of low importance	Имеет низкую важность
+	Larger than (KB)	Больше чем (КБ)
+	Smaller than (KB)	Меньше чем (КБ)
+	No other action	Без других действий
+	Give the size in KB, as a whole number	Укажите размер в КБ целым числом
+	Except if	Кроме случаев, когда
+	No exception	Без исключений
+	Forward as an attachment to	Переслать как вложение
+	Redirect to	Перенаправить
+	Addresses, separated by ;	Адреса через ;
+	Mail goes outside your organisation, to: {addresses}	Почта уходит за пределы вашей организации, адресатам: {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	«{text}» — не адрес: укажите полные адреса, например ana@example.com
+	Choose an action, or where to send mail on	Выберите действие или куда пересылать почту
+	This rule also does what MailCraft doesn't show: that's kept as it is.	Это правило делает и то, чего MailCraft не показывает: это остаётся как есть.
+	matches what MailCraft doesn't show	соответствует тому, чего MailCraft не показывает
+	forward to {addresses}	переслать на {addresses}
+	forward as an attachment to {addresses}	переслать как вложение на {addresses}
+	redirect to {addresses}	перенаправить на {addresses}
+	reply with a saved message	ответить сохранённым сообщением
+	more that MailCraft doesn't show	другое, чего MailCraft не показывает
+	If it {condition}, except if it {exception}: {action}	Если оно {condition}, кроме случаев, когда оно {exception}: {action}
+	Every message	Каждое сообщение
+	For every message: {action}	Для каждого сообщения: {action}
+	For every message, except if it {exception}: {action}	Для каждого сообщения, кроме случаев, когда оно {exception}: {action}
+	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft не видит адресов этих имён из каталога, поэтому почта может уйти за пределы вашей организации: {names}

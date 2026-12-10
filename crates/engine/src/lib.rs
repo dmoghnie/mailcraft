@@ -75,7 +75,7 @@ pub use session::{
     },
     quick_steps::{QuickForward, QuickStep},
     search_folders::SearchFolder,
-    server_rules::{OUTLOOK_LIST, ServerRulesState},
+    server_rules::{FORWARD_PERSON_ONLY, OUTLOOK_LIST, ServerRulesState},
     signature_parts,
     suggest::{DATE_WORDS, MONTHS, SuggestKind, Suggestion},
     sweep::{SWEEP_DAYS, StandingSweep, SweepChoice, SweepOf},

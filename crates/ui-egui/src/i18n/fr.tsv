@@ -3395,3 +3395,30 @@ count	occurrences	occurrences
 	Hue	Teinte
 	Saturation and brightness	Saturation et luminosité
 	Colour code	Code couleur
+	Message text contains	Le texte du message contient
+	Is of high importance	Est d’importance haute
+	Is of low importance	Est d’importance basse
+	Larger than (KB)	Taille supérieure à (Ko)
+	Smaller than (KB)	Taille inférieure à (Ko)
+	No other action	Aucune autre action
+	Give the size in KB, as a whole number	Indiquez la taille en Ko, en nombre entier
+	Except if	Sauf si
+	No exception	Aucune exception
+	Forward as an attachment to	Transférer en pièce jointe à
+	Redirect to	Rediriger vers
+	Addresses, separated by ;	Adresses, séparées par ;
+	Mail goes outside your organisation, to: {addresses}	Le courrier part hors de votre organisation, vers : {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	« {text} » n’est pas une adresse : indiquez des adresses complètes, comme ana@example.com
+	Choose an action, or where to send mail on	Choisissez une action, ou à qui faire suivre le courrier
+	This rule also does what MailCraft doesn't show: that's kept as it is.	Cette règle fait aussi ce que MailCraft n’affiche pas : cela est conservé tel quel.
+	matches what MailCraft doesn't show	correspond à ce que MailCraft n’affiche pas
+	forward to {addresses}	transférer à {addresses}
+	forward as an attachment to {addresses}	transférer en pièce jointe à {addresses}
+	redirect to {addresses}	rediriger vers {addresses}
+	reply with a saved message	répondre avec un message enregistré
+	more that MailCraft doesn't show	d’autres choses que MailCraft n’affiche pas
+	If it {condition}, except if it {exception}: {action}	S’il {condition}, sauf s’il {exception} : {action}
+	Every message	Tous les messages
+	For every message: {action}	Pour tous les messages : {action}
+	For every message, except if it {exception}: {action}	Pour tous les messages, sauf s’il {exception} : {action}
+	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft ne voit pas les adresses de ces noms de votre annuaire : le courrier peut donc partir hors de votre organisation : {names}

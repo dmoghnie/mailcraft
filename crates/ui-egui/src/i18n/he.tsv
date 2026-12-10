@@ -3390,3 +3390,30 @@ count	occurrences	פעמים
 	Hue	גוון
 	Saturation and brightness	רוויה ובהירות
 	Colour code	קוד צבע
+	Message text contains	טקסט ההודעה מכיל
+	Is of high importance	בחשיבות גבוהה
+	Is of low importance	בחשיבות נמוכה
+	Larger than (KB)	גדולה מ־(KB)
+	Smaller than (KB)	קטנה מ־(KB)
+	No other action	ללא פעולה נוספת
+	Give the size in KB, as a whole number	ציין את הגודל ב־KB, כמספר שלם
+	Except if	אלא אם
+	No exception	ללא חריג
+	Forward as an attachment to	העבר כקובץ מצורף אל
+	Redirect to	נתב מחדש אל
+	Addresses, separated by ;	כתובות, מופרדות ב־;
+	Mail goes outside your organisation, to: {addresses}	הדואר יוצא אל מחוץ לארגון שלך, אל: {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	“{text}” אינה כתובת: כתוב כתובות מלאות, כמו ana@example.com
+	Choose an action, or where to send mail on	בחר פעולה, או לאן להעביר את הדואר
+	This rule also does what MailCraft doesn't show: that's kept as it is.	הכלל הזה עושה גם דברים ש־MailCraft לא מציג: הם נשמרים כפי שהם.
+	matches what MailCraft doesn't show	תואמת למה ש־MailCraft לא מציג
+	forward to {addresses}	העבר אל {addresses}
+	forward as an attachment to {addresses}	העבר כקובץ מצורף אל {addresses}
+	redirect to {addresses}	נתב מחדש אל {addresses}
+	reply with a saved message	השב בהודעה שמורה
+	more that MailCraft doesn't show	דברים נוספים ש־MailCraft לא מציג
+	If it {condition}, except if it {exception}: {action}	אם היא {condition}, אלא אם היא {exception}: {action}
+	Every message	כל הודעה
+	For every message: {action}	לכל הודעה: {action}
+	For every message, except if it {exception}: {action}	לכל הודעה, אלא אם היא {exception}: {action}
+	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft אינו רואה את הכתובות של שמות אלה מהספרייה שלך, ולכן הדואר עלול לצאת אל מחוץ לארגון שלך: {names}

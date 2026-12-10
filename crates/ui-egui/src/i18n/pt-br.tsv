@@ -3395,3 +3395,30 @@ count	occurrences	ocorrências
 	Hue	Matiz
 	Saturation and brightness	Saturação e brilho
 	Colour code	Código da cor
+	Message text contains	O texto da mensagem contém
+	Is of high importance	Tem importância alta
+	Is of low importance	Tem importância baixa
+	Larger than (KB)	Maior que (KB)
+	Smaller than (KB)	Menor que (KB)
+	No other action	Nenhuma outra ação
+	Give the size in KB, as a whole number	Informe o tamanho em KB, como número inteiro
+	Except if	Exceto se
+	No exception	Nenhuma exceção
+	Forward as an attachment to	Encaminhar como anexo para
+	Redirect to	Redirecionar para
+	Addresses, separated by ;	Endereços, separados por ;
+	Mail goes outside your organisation, to: {addresses}	O e-mail sai da sua organização, para: {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	“{text}” não é um endereço: informe endereços completos, como ana@example.com
+	Choose an action, or where to send mail on	Escolha uma ação, ou para onde reenviar o e-mail
+	This rule also does what MailCraft doesn't show: that's kept as it is.	Esta regra também faz o que o MailCraft não mostra: isso é mantido como está.
+	matches what MailCraft doesn't show	corresponder ao que o MailCraft não mostra
+	forward to {addresses}	encaminhar para {addresses}
+	forward as an attachment to {addresses}	encaminhar como anexo para {addresses}
+	redirect to {addresses}	redirecionar para {addresses}
+	reply with a saved message	responder com uma mensagem salva
+	more that MailCraft doesn't show	mais coisas que o MailCraft não mostra
+	If it {condition}, except if it {exception}: {action}	Se {condition}, exceto se {exception}: {action}
+	Every message	Todas as mensagens
+	For every message: {action}	Para todas as mensagens: {action}
+	For every message, except if it {exception}: {action}	Para todas as mensagens, exceto se {exception}: {action}
+	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	O MailCraft não vê os endereços destes nomes do seu diretório, então o e-mail pode sair da sua organização: {names}

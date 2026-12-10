@@ -6,6 +6,8 @@ use mailcraft_model::organize::{Condition, Rule, RuleAction, ServerRule, ServerR
 
 use super::*;
 
+mod forwarding;
+
 /// A rule as Outlook could make it: a subject's word, moved to `folder`, stopping there.
 fn to_folder(name: &str, word: &str, folder: &str) -> String {
     format!(
@@ -79,7 +81,10 @@ fn the_rules_on_the_server_are_read_as_mailcraft_can_say_them() {
     assert_eq!(rule.actions, [RuleAction::MoveTo("Projects".into())]);
     assert!(rule.stop);
     assert_eq!(forward.name, "To my phone");
-    assert_eq!(forward.rule, None, "forwarding and an exception: kept as it is");
+    // Forwarding, with an exception (gap 26): said beside what MailCraft's own rules say.
+    assert_eq!(forward.rule.as_ref().map(|r| (&r.filter, r.actions.is_empty())), Some((&Condition::all(vec![Condition::from("boss")]), true)));
+    assert_eq!(forward.extras.forward_to, ["me@phone.example"]);
+    assert_eq!(forward.extras.except, [Condition::subject("lunch")]);
 }
 
 /// A new rule made here goes to the server with its folder's id; one changed here is changed
@@ -235,10 +240,10 @@ fn a_rule_the_server_cant_hold_is_refused() {
     // Nor can a server ask MailCraft's AI.
     let asks =
         Rule { filter: Condition::all(vec![Condition::from("zoe"), Condition::Asks { question: "Is it a contract?".into() }]), ..bulk.clone() };
-    assert!(crate::ews::rule_written(&asks).is_err_and(|e| e.to_string().contains("ask MailCraft's AI")));
+    assert!(crate::ews::rule_written(&asks, &Default::default()).is_err_and(|e| e.to_string().contains("ask MailCraft's AI")));
     // Nor look at one header by its name (gap 24): Exchange's rules look for words in them all.
     let mailer = Rule { filter: Condition::all(vec![Condition::HeaderExists { name: "X-Mailer".into() }]), ..bulk.clone() };
-    assert!(crate::ews::rule_written(&mailer).is_err_and(|e| e.to_string().contains("one header by its name")));
+    assert!(crate::ews::rule_written(&mailer, &Default::default()).is_err_and(|e| e.to_string().contains("one header by its name")));
     let now = ServerRule { name: "Lists".into(), priority: 3, enabled: true, rule: Some(bulk), ..Default::default() };
     let (back, error) = set(&mut m, vec![ServerRuleOp::Create { now }], false);
     assert!(error.is_some_and(|e| e.contains("can't")), "refused");
@@ -353,24 +358,45 @@ fn rules_made_in_outlook_from_people_open_and_keep_what_was_not_changed() {
     assert_eq!(conditions(&find(&after.unwrap(), "Orders").rule.unwrap()), conditions(&more));
 }
 
-/// What can't be said as one of MailCraft's rules stays "made in another program": a person and
-/// words of the sender both to match, and several people with another condition.
+/// Rules made in Outlook that say more than one condition of each kind (gap 26) are read: a
+/// person and words of the sender both to match (the second kept as it is, as MailCraft can't
+/// tell its two "from" apart), several people beside another condition, and a person whose
+/// address is empty (kept as it is).
 #[test]
-fn rules_made_in_outlook_that_mailcraft_cant_say_stay_as_they_are() {
+fn rules_made_in_outlook_that_say_more_are_read_with_what_is_not_shown_kept() {
     let people = "<t:FromAddresses><t:Address><t:EmailAddress>a@x.example</t:EmailAddress></t:Address><t:Address><t:EmailAddress>b@x.example</t:EmailAddress></t:Address></t:FromAddresses>";
-    for conditions in [
-        "<t:ContainsSenderStrings><t:String>x</t:String></t:ContainsSenderStrings><t:FromAddresses><t:Address><t:EmailAddress>a@x.example</t:EmailAddress></t:Address></t:FromAddresses>".to_string(),
-        format!("{people}<t:HasAttachments>true</t:HasAttachments>"),
-        format!("<t:ContainsSubjectStrings><t:String>x</t:String></t:ContainsSubjectStrings>{people}"),
-        "<t:FromAddresses><t:Address><t:EmailAddress> </t:EmailAddress></t:Address></t:FromAddresses>".to_string(),
+    let both = Condition::Any { of: vec![Condition::from("a@x.example"), Condition::from("b@x.example")] };
+    for (conditions, filter, kept) in [
+        (
+            "<t:ContainsSenderStrings><t:String>x</t:String></t:ContainsSenderStrings><t:FromAddresses><t:Address><t:EmailAddress>a@x.example</t:EmailAddress></t:Address></t:FromAddresses>".to_string(),
+            Condition::all(vec![Condition::from("x")]),
+            vec!["FromAddresses".to_string()],
+        ),
+        (format!("{people}<t:HasAttachments>true</t:HasAttachments>"), Condition::all(vec![both.clone(), Condition::HasAttachment]), vec![]),
+        (format!("<t:ContainsSubjectStrings><t:String>x</t:String></t:ContainsSubjectStrings>{people}"), Condition::all(vec![Condition::subject("x"), both]), vec![]),
+        (
+            "<t:FromAddresses><t:Address><t:EmailAddress> </t:EmailAddress></t:Address></t:FromAddresses>".to_string(),
+            Condition::all(vec![]),
+            vec!["FromAddresses".to_string()],
+        ),
     ] {
         let answer = format!(
             "<GetInboxRulesResponse ResponseClass=\"Success\"><InboxRules><Rule><RuleId>x</RuleId><IsEnabled>true</IsEnabled>\
              <Conditions>{conditions}</Conditions><Actions><MarkAsRead>true</MarkAsRead></Actions></Rule></InboxRules></GetInboxRulesResponse>"
         );
         let rules = crate::ews::read_rules_answer(&answer).unwrap();
-        assert_eq!(rules.rules[0].rule, None, "{conditions}");
+        let r = &rules.rules[0];
+        assert_eq!(r.rule.as_ref().map(|r| &r.filter), Some(&filter), "{conditions}");
+        assert_eq!(r.extras.kept, kept, "{conditions}");
+        assert_eq!(r.extras.kept_conditions, !kept.is_empty(), "{conditions}");
     }
+    // None at all: it runs on every message, which isn't a condition kept.
+    let answer = "<GetInboxRulesResponse ResponseClass=\"Success\"><InboxRules><Rule><RuleId>x</RuleId><IsEnabled>true</IsEnabled>\
+         <Actions><ForwardToRecipients><Address><EmailAddress>me@gmail.example</EmailAddress></Address></ForwardToRecipients>\
+         <PermanentDelete>true</PermanentDelete></Actions></Rule></InboxRules></GetInboxRulesResponse>";
+    let r = &crate::ews::read_rules_answer(answer).unwrap().rules[0];
+    assert!(r.rule.as_ref().is_some_and(|r| r.filter.tests().is_empty()));
+    assert_eq!((r.extras.kept.as_slice(), r.extras.kept_conditions), (["PermanentDelete".to_string()].as_slice(), false));
 }
 
 /// The fuzz target's seed: its rules read (one said as MailCraft's own, one forwarding and with
@@ -382,10 +408,13 @@ fn a_rule_written_reads_back_the_same() {
     let rules = crate::ews::read_rules_answer(seed).unwrap();
     assert!(rules.outlook_list);
     let [mine, theirs] = rules.rules.as_slice() else { panic!("{rules:?}") };
-    assert!(theirs.rule.is_none() && theirs.in_error && !theirs.enabled);
+    assert!(theirs.in_error && !theirs.enabled);
+    // Forwarding, with an exception (gap 26): said beside what MailCraft's rules say.
+    assert_eq!(theirs.extras.forward_to, ["me@phone.example"]);
+    assert_eq!(theirs.extras.except, [Condition::subject("lunch")]);
     let rule = mine.rule.clone().expect("said as MailCraft's own");
     assert_eq!(rule.actions, [RuleAction::Categorize("Bills".into()), RuleAction::MarkRead, RuleAction::MoveTo("AAMk".into())]);
-    let written = crate::ews::rule_written(&rule).unwrap();
+    let written = crate::ews::rule_written(&rule, &Default::default()).unwrap();
     let again = format!(
         "<GetInboxRulesResponse ResponseClass=\"Success\"><InboxRules><Rule><RuleId>x</RuleId><IsEnabled>true</IsEnabled>{written}</Rule></InboxRules></GetInboxRulesResponse>"
     );
@@ -394,7 +423,7 @@ fn a_rule_written_reads_back_the_same() {
     assert_eq!((&back.filter, &back.actions, back.stop), (&rule.filter, &rule.actions, rule.stop));
     // Two folders or two categories aren't one rule on a server: refused, not one of them lost.
     let two = Rule { actions: vec![RuleAction::MoveTo("a".into()), RuleAction::MoveTo("b".into())], ..rule };
-    assert!(crate::ews::rule_written(&two).is_err());
+    assert!(crate::ews::rule_written(&two, &Default::default()).is_err());
 }
 
 /// What the weekly fuzz run found: a folder id holding NULs, which XML doesn't allow, was read
@@ -408,7 +437,7 @@ fn a_rule_with_what_xml_does_not_allow_reads_back_the_same() {
     let rule = rules.rules[0].rule.clone().expect("said as MailCraft's own");
     assert_eq!(rule.filter.tests()[0], &Condition::subject("invoice"), "{rule:?}");
     assert!(rule.actions.contains(&RuleAction::MoveTo(" AAMk".into())), "{rule:?}");
-    let written = crate::ews::rule_written(&rule).unwrap();
+    let written = crate::ews::rule_written(&rule, &Default::default()).unwrap();
     let again = format!(
         "<GetInboxRulesResponse ResponseClass=\"Success\"><InboxRules><Rule><RuleId>x</RuleId><IsEnabled>true</IsEnabled>{written}</Rule></InboxRules></GetInboxRulesResponse>"
     );
@@ -431,7 +460,7 @@ fn a_rule_holding_what_cant_be_written_back_is_left_out() {
     for r in &rules.rules {
         let Some(rule) = &r.rule else { continue };
         let changed = changed_at(rule, 0, Condition::subject("new"));
-        let written = crate::ews::rule_written_over(r, &changed).unwrap();
+        let written = crate::ews::rule_written_over(r, &changed, &r.extras).unwrap();
         let back = read_one(&written);
         assert_eq!((conditions(&back), &back.actions), (conditions(&changed), &changed.actions), "{written}");
     }
@@ -498,7 +527,7 @@ fn the_seed_of_rules_made_in_outlook_reads_and_is_written_back() {
             _ => Condition::subject("new"),
         };
         let changed = changed_at(&rule, 0, new);
-        let written = crate::ews::rule_written_over(r, &changed).unwrap();
+        let written = crate::ews::rule_written_over(r, &changed, &r.extras).unwrap();
         let back = read_one(&written);
         assert_eq!((conditions(&back), all_of(&back), &back.actions), (conditions(&changed), all_of(&changed), &changed.actions), "{written}");
     }
@@ -533,7 +562,7 @@ proptest::proptest! {
             stop,
             sent: false,
         };
-        let back = read_one(&crate::ews::rule_written(&rule).unwrap());
+        let back = read_one(&crate::ews::rule_written(&rule, &Default::default()).unwrap());
         proptest::prop_assert_eq!((conditions(&back), all_of(&back), &back.actions, back.stop), (conditions(&rule), all_of(&rule), &rule.actions, rule.stop));
     }
 
@@ -564,7 +593,7 @@ proptest::proptest! {
         let was = crate::ews::read_rules_answer(&answer).unwrap().rules.remove(0);
         let i = at.index(people.len());
         let changed = changed_at(&was.rule.clone().expect("said as MailCraft's own"), i, if sent_to { to_(&new) } else { Condition::from(&new) });
-        let written = crate::ews::rule_written_over(&was, &changed).unwrap();
+        let written = crate::ews::rule_written_over(&was, &changed, &was.extras).unwrap();
         let back = read_one(&written);
         proptest::prop_assert_eq!((conditions(&back), all_of(&back)), (conditions(&changed), all_of(&changed)));
         if new.contains('@') {

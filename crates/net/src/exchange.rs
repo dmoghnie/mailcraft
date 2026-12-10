@@ -9,6 +9,7 @@ pub mod graph;
 pub mod graph_pim;
 pub mod kerberos;
 pub mod ntlm;
+pub mod rules;
 pub(crate) mod window;
 
 /// An automatic reply's text as the HTML both transports send it as: the text's own `&`, `<`

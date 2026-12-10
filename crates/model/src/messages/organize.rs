@@ -17,7 +17,9 @@ pub use headers::{
     HEADER_NAME_MAX, KEPT_HEADER_CHARS, KEPT_HEADER_NAMES, KEPT_HEADERS, header_name_ok, kept_header_names, kept_header_value, rule_header_names,
 };
 pub use rule_schema::{RuleAnswer, WORDS_DEPTH, rule_answer_schema, rule_schema};
-pub use server_rules::{NO_SERVER_RULES, ServerRule, ServerRuleOp, ServerRules};
+pub use server_rules::{
+    ADDRESS_MAX, FORWARD_MAX, KEPT_REPLY, NO_SERVER_RULES, ServerExtras, ServerRule, ServerRuleOp, ServerRules, outside, unseen_address,
+};
 
 /// A category: a name and colour shown on messages, stored on the server as a keyword so other
 /// clients (and other computers) see it too.

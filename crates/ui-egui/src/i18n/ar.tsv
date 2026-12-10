@@ -3399,3 +3399,30 @@ count	occurrences	مرات
 	Hue	تدرج اللون
 	Saturation and brightness	التشبع والسطوع
 	Colour code	رمز اللون
+	Message text contains	نص الرسالة يحتوي على
+	Is of high importance	ذات أهمية عالية
+	Is of low importance	ذات أهمية منخفضة
+	Larger than (KB)	أكبر من (كيلوبايت)
+	Smaller than (KB)	أصغر من (كيلوبايت)
+	No other action	بلا إجراء آخر
+	Give the size in KB, as a whole number	اكتب الحجم بالكيلوبايت عددًا صحيحًا
+	Except if	إلا إذا
+	No exception	بلا استثناء
+	Forward as an attachment to	إعادة التوجيه كمرفق إلى
+	Redirect to	إعادة الإرسال كما هي إلى
+	Addresses, separated by ;	العناوين، مفصولة بـ ;
+	Mail goes outside your organisation, to: {addresses}	يذهب البريد إلى خارج مؤسستك، إلى: {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	«{text}» ليس عنوانًا: اكتب عناوين كاملة، مثل ana@example.com
+	Choose an action, or where to send mail on	اختر إجراءً، أو إلى أين يُعاد إرسال البريد
+	This rule also does what MailCraft doesn't show: that's kept as it is.	تفعل هذه القاعدة أيضًا ما لا يعرضه MailCraft: ويبقى ذلك كما هو.
+	matches what MailCraft doesn't show	مطابقة لما لا يعرضه MailCraft
+	forward to {addresses}	أعد توجيهه إلى {addresses}
+	forward as an attachment to {addresses}	أعد توجيهه كمرفق إلى {addresses}
+	redirect to {addresses}	أعد إرساله كما هو إلى {addresses}
+	reply with a saved message	ردّ برسالة محفوظة
+	more that MailCraft doesn't show	أمور أخرى لا يعرضها MailCraft
+	If it {condition}, except if it {exception}: {action}	إذا كانت {condition}، إلا إذا كانت {exception}: {action}
+	Every message	كل رسالة
+	For every message: {action}	لكل رسالة: {action}
+	For every message, except if it {exception}: {action}	لكل رسالة، إلا إذا كانت {exception}: {action}
+	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	لا يرى MailCraft عناوين هذه الأسماء من دليلك، لذا قد يخرج البريد إلى خارج مؤسستك: {names}

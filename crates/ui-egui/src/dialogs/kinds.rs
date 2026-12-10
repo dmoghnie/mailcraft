@@ -434,6 +434,7 @@ impl Dialog {
             error: None,
             original: None,
             server: None,
+            extras: None,
         }))
     }
 

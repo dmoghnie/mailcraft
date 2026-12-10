@@ -269,7 +269,7 @@ fn rule_row(ui: &mut Ui, s: &Session, t: &Tokens, account: &str, r: &ServerRule,
                 crate::icons::paint(ui.painter(), ir, Icon::Warning, t.warn);
             }
             let what = match &r.rule {
-                Some(rule) => describe(s, rule),
+                Some(rule) => super::server_extras::describe_server(s, r, rule),
                 None => tl!("Made in another program: it can be turned on or off, moved or deleted here").to_string(),
             };
             let what = if r.in_error { format!("{} · {what}", tl!("The server can't run this rule as it is")) } else { what };

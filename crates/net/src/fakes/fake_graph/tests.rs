@@ -17,6 +17,7 @@ mod follow_up;
 mod free_busy;
 mod large_folder;
 mod renewal;
+mod rules;
 mod series;
 mod shared;
 mod subject;

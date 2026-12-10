@@ -34,6 +34,19 @@ pub(super) fn first_shown(filter: &Condition) -> Option<Shown> {
         Condition::Header { name, value, op: TextOp::Contains } => return Some((RuleTest::HeaderContains, value.clone(), name.clone())),
         Condition::Header { name, value, op: TextOp::Is } => return Some((RuleTest::HeaderIs, value.clone(), name.clone())),
         Condition::HeaderExists { name } => return Some((RuleTest::HeaderExists, String::new(), name.clone())),
+        _ => return shown_beside(first),
+    };
+    Some((test, text, String::new()))
+}
+
+/// A test the editor offers for Exchange's rules on the server (gap 26), as it shows it.
+pub(super) fn shown_beside(c: &Condition) -> Option<Shown> {
+    let (test, text) = match c {
+        Condition::Preview { value, op: TextOp::Contains } => (RuleTest::Body, value.clone()),
+        Condition::Importance { value: Importance::High } => (RuleTest::HighImportance, String::new()),
+        Condition::Importance { value: Importance::Low } => (RuleTest::LowImportance, String::new()),
+        Condition::Larger { kb } => (RuleTest::Larger, kb.to_string()),
+        Condition::Smaller { kb } => (RuleTest::Smaller, kb.to_string()),
         _ => return None,
     };
     Some((test, text, String::new()))

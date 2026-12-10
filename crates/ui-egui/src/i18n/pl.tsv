@@ -3408,3 +3408,30 @@ count	occurrences	wystąpieniach
 	Hue	Odcień
 	Saturation and brightness	Nasycenie i jasność
 	Colour code	Kod koloru
+	Message text contains	Tekst wiadomości zawiera
+	Is of high importance	Ma wysoką ważność
+	Is of low importance	Ma niską ważność
+	Larger than (KB)	Większa niż (KB)
+	Smaller than (KB)	Mniejsza niż (KB)
+	No other action	Bez innej akcji
+	Give the size in KB, as a whole number	Podaj rozmiar w KB jako liczbę całkowitą
+	Except if	Z wyjątkiem gdy
+	No exception	Bez wyjątku
+	Forward as an attachment to	Prześlij dalej jako załącznik do
+	Redirect to	Przekieruj do
+	Addresses, separated by ;	Adresy oddzielone znakiem ;
+	Mail goes outside your organisation, to: {addresses}	Poczta wychodzi poza Twoją organizację, do: {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	„{text}” to nie adres: podaj pełne adresy, np. ana@example.com
+	Choose an action, or where to send mail on	Wybierz akcję albo dokąd przesyłać pocztę dalej
+	This rule also does what MailCraft doesn't show: that's kept as it is.	Ta reguła robi też to, czego MailCraft nie pokazuje: pozostaje to bez zmian.
+	matches what MailCraft doesn't show	pasuje do tego, czego MailCraft nie pokazuje
+	forward to {addresses}	prześlij dalej do {addresses}
+	forward as an attachment to {addresses}	prześlij dalej jako załącznik do {addresses}
+	redirect to {addresses}	przekieruj do {addresses}
+	reply with a saved message	odpowiedz zapisaną wiadomością
+	more that MailCraft doesn't show	więcej, czego MailCraft nie pokazuje
+	If it {condition}, except if it {exception}: {action}	Jeśli wiadomość {condition}, z wyjątkiem gdy {exception}: {action}
+	Every message	Każda wiadomość
+	For every message: {action}	Dla każdej wiadomości: {action}
+	For every message, except if it {exception}: {action}	Dla każdej wiadomości, z wyjątkiem gdy {exception}: {action}
+	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft nie widzi adresów tych nazw z katalogu, więc poczta może trafić poza Twoją organizację: {names}

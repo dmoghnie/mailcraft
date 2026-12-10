@@ -3397,3 +3397,30 @@ count	occurrences	apariții
 	Hue	Nuanță
 	Saturation and brightness	Saturație și luminozitate
 	Colour code	Cod de culoare
+	Message text contains	Textul mesajului conține
+	Is of high importance	Are importanță ridicată
+	Is of low importance	Are importanță scăzută
+	Larger than (KB)	Mai mare de (KB)
+	Smaller than (KB)	Mai mic de (KB)
+	No other action	Nicio altă acțiune
+	Give the size in KB, as a whole number	Dă dimensiunea în KB, ca număr întreg
+	Except if	Cu excepția cazului în care
+	No exception	Nicio excepție
+	Forward as an attachment to	Redirecționează ca atașament către
+	Redirect to	Retrimite neschimbat către
+	Addresses, separated by ;	Adrese, separate prin ;
+	Mail goes outside your organisation, to: {addresses}	E-mailul iese din organizația ta, către: {addresses}
+	“{text}” isn't an address: give whole addresses, such as ana@example.com	„{text}” nu este o adresă: dă adrese complete, de exemplu ana@example.com
+	Choose an action, or where to send mail on	Alege o acțiune sau unde să fie trimis mai departe e-mailul
+	This rule also does what MailCraft doesn't show: that's kept as it is.	Această regulă face și ce MailCraft nu arată: acestea rămân neschimbate.
+	matches what MailCraft doesn't show	corespunde cu ce MailCraft nu arată
+	forward to {addresses}	redirecționează către {addresses}
+	forward as an attachment to {addresses}	redirecționează ca atașament către {addresses}
+	redirect to {addresses}	retrimite neschimbat către {addresses}
+	reply with a saved message	răspunde cu un mesaj salvat
+	more that MailCraft doesn't show	mai mult decât arată MailCraft
+	If it {condition}, except if it {exception}: {action}	Dacă {condition}, cu excepția cazului în care {exception}: {action}
+	Every message	Fiecare mesaj
+	For every message: {action}	Pentru fiecare mesaj: {action}
+	For every message, except if it {exception}: {action}	Pentru fiecare mesaj, cu excepția cazului în care {exception}: {action}
+	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft nu vede adresele acestor nume din director, așa că e-mailul poate ieși din organizația dvs.: {names}

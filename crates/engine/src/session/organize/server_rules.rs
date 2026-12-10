@@ -1,9 +1,10 @@
 //! The session: a mailbox's rules on its server, which the server keeps and runs: an Exchange
-//! mailbox's Inbox rules (issue #139), and an IMAP server's Sieve (issue #243), where MailCraft
+//! mailbox's Inbox rules (issue #139, through EWS or Microsoft Graph, gap 26), with their
+//! exceptions and forwarding, and an IMAP server's Sieve (issue #243), where MailCraft
 //! keeps its rules in its own script. Asked for when the Rules dialog opens, changed by the
 //! `rules.server…` commands, and shown as the server has them once it says.
 
-use mailcraft_model::organize::{NO_SERVER_RULES, Rule, ServerRule, ServerRuleOp, ServerRules};
+use mailcraft_model::organize::{ADDRESS_MAX, FORWARD_MAX, NO_SERVER_RULES, Rule, ServerExtras, ServerRule, ServerRuleOp, ServerRules};
 
 use super::*;
 
@@ -29,13 +30,25 @@ pub enum ServerRulesState {
 pub const OUTLOOK_LIST: &str =
     "Outlook keeps its own copy of these rules: changing them here removes it, with Outlook's rules that are turned off or run only on its computer";
 
+/// Why an agent can't have a rule on the server send mail on to an address it didn't before,
+/// nor have one that sends mail on send more of it (turned on, its conditions or exceptions
+/// changed): which mail leaves the mailbox, and to whom, is the person's to say, in the Rules
+/// dialog.
+pub const FORWARD_PERSON_ONLY: &str = "Only the person using MailCraft makes a rule on the server send mail on, or changes which mail one sends on (Home › Rules): mail would go out without anyone seeing";
+
+/// Whether an account keeps Exchange's rules on its server (through EWS or Microsoft Graph):
+/// those that have exceptions and forward.
+pub(crate) fn exchange_rules(config: &mailcraft_model::AccountConfig) -> bool {
+    config.ews.is_some() || config.graph.is_some()
+}
+
 impl Session {
-    /// The accounts whose rules can be on their server: Exchange's (EWS), and IMAP accounts but
-    /// those whose server said it keeps none.
+    /// The accounts whose rules can be on their server: Exchange's (EWS or Microsoft Graph), and
+    /// IMAP accounts but those whose server said it keeps none.
     pub fn server_rule_accounts(&self) -> Vec<String> {
         self.accounts
             .iter()
-            .filter(|a| a.config.ews.is_some() || (a.config.is_imap() && a.server_rules != ServerRulesState::NotOffered))
+            .filter(|a| exchange_rules(&a.config) || (a.config.is_imap() && a.server_rules != ServerRulesState::NotOffered))
             .map(|a| a.config.id.clone())
             .collect()
     }
@@ -49,7 +62,7 @@ impl Session {
     /// Ask an Exchange account's server for its rules.
     pub fn load_server_rules(&mut self, account: &str) -> CmdResult {
         let a = self.account_mut(account).ok_or_else(|| CmdError::Params(format!("no account `{account}`")))?;
-        if a.config.ews.is_none() && !a.config.is_imap() {
+        if !exchange_rules(&a.config) && !a.config.is_imap() {
             return Err(CmdError::Params("only an Exchange or IMAP account keeps rules on its server that MailCraft can show".into()));
         }
         a.server_rules = ServerRulesState::Loading;
@@ -112,10 +125,29 @@ impl Session {
     }
 
     /// A new rule on the server, last in the order, or the rule `id` made to do what `rule`
-    /// says (its name and switch too).
-    pub fn save_server_rule(&mut self, account: &str, id: Option<&str>, rule: Rule, drop_outlook_list: bool) -> CmdResult {
-        if rule.name.trim().is_empty() || rule.filter.tests().is_empty() || rule.actions.is_empty() {
-            return Err(CmdError::Params("a rule needs a name, a condition and an action".into()));
+    /// says (its name and switch too), with `extras` beside it: its exceptions and where it
+    /// sends mail on (an Exchange account's alone; `None`: as the rule has them, none for a new
+    /// one). What MailCraft doesn't show of it stays as the server has it.
+    pub fn save_server_rule(
+        &mut self,
+        account: &str,
+        id: Option<&str>,
+        rule: Rule,
+        extras: Option<ServerExtras>,
+        drop_outlook_list: bool,
+    ) -> CmdResult {
+        if rule.name.trim().is_empty() {
+            return Err(CmdError::Params("a rule needs a name".into()));
+        }
+        let exchange = self.account(account).is_some_and(|a| exchange_rules(&a.config));
+        if let Some(x) = &extras {
+            if !exchange && !x.is_empty() {
+                return Err(CmdError::Params("only an Exchange account's rules on the server have exceptions or send mail on".into()));
+            }
+            let sends = [&x.forward_to, &x.forward_attached_to, &x.redirect_to];
+            if sends.iter().any(|l| l.len() > FORWARD_MAX || l.iter().any(|a| a.trim().is_empty() || a.chars().count() > ADDRESS_MAX)) {
+                return Err(CmdError::Params(format!("a rule sends mail on to {FORWARD_MAX} addresses at most, none empty")));
+            }
         }
         let rules = self.rules_to_change(account, drop_outlook_list)?;
         let op = match id {
@@ -124,16 +156,82 @@ impl Session {
                 if was.not_supported || was.rule.is_none() {
                     return Err(CmdError::Params("this rule was made in another program: it can be turned on or off, moved or deleted here".into()));
                 }
-                let now = ServerRule { name: rule.name.trim().to_string(), enabled: rule.enabled, rule: Some(rule), ..was.clone() };
+                // What MailCraft doesn't show is the server's: never what the params say.
+                let extras = extras.map_or_else(
+                    || was.extras.clone(),
+                    |x| ServerExtras { kept: was.extras.kept.clone(), kept_conditions: was.extras.kept_conditions, ..x },
+                );
+                let now = ServerRule { name: rule.name.trim().to_string(), enabled: rule.enabled, rule: Some(rule), extras, ..was.clone() };
                 ServerRuleOp::Set { was, now }
             }
             None => {
+                let extras = ServerExtras { kept: Vec::new(), kept_conditions: false, ..extras.unwrap_or_default() };
+                if rule.filter.tests().is_empty() || (rule.actions.is_empty() && extras.sends_to().is_empty()) {
+                    return Err(CmdError::Params("a rule needs a name, a condition and an action".into()));
+                }
                 let priority = rules.rules.iter().map(|r| r.priority).filter(|p| *p < u32::MAX).max().unwrap_or(0).saturating_add(1);
-                let now = ServerRule { name: rule.name.trim().to_string(), priority, enabled: rule.enabled, rule: Some(rule), ..Default::default() };
+                let now = ServerRule {
+                    name: rule.name.trim().to_string(),
+                    priority,
+                    enabled: rule.enabled,
+                    rule: Some(rule),
+                    extras,
+                    ..Default::default()
+                };
                 ServerRuleOp::Create { now }
             }
         };
         self.change_server_rules(account, vec![op], drop_outlook_list)
+    }
+
+    /// The rule `params` name (`account`, `id`) as last read, when it was.
+    fn server_rule_named(&self, params: &serde_json::Value) -> Option<&ServerRule> {
+        let account = params.get("account").and_then(serde_json::Value::as_str)?;
+        let id = params.get("id").and_then(serde_json::Value::as_str)?;
+        match self.server_rules(account) {
+            ServerRulesState::Loaded { rules, .. } => rules.rules.iter().find(|r| r.id == id),
+            _ => None,
+        }
+    }
+
+    /// Whether `rules.serverSave` with `params` would have a rule send mail on to an address it
+    /// doesn't now (a new one's, any), or have one that sends mail on send more of it: turned
+    /// on, or its conditions or exceptions changed. What an agent never asks for
+    /// ([`FORWARD_PERSON_ONLY`]).
+    pub fn server_save_sends_more(&self, params: &serde_json::Value) -> bool {
+        let extras = match params.get("extras").filter(|x| !x.is_null()) {
+            Some(x) => match serde_json::from_value::<ServerExtras>(x.clone()) {
+                Ok(x) => Some(x),
+                Err(_) => return true,
+            },
+            None => None,
+        };
+        let was = match params.get("id").filter(|i| !i.is_null()) {
+            None => return extras.is_some_and(|x| !x.sends_to().is_empty()),
+            Some(_) => self.server_rule_named(params),
+        };
+        // A rule not read here: anything it sends on to is taken as added.
+        let Some(was) = was else { return extras.is_some() };
+        let now = extras.unwrap_or_else(|| was.extras.clone());
+        if !now.added_sends(&was.extras).is_empty() {
+            return true;
+        }
+        if now.sends_to().is_empty() {
+            return false;
+        }
+        // It sends mail on: which mail stays as it was, and it's not turned on.
+        let Some(rule) = params.get("rule").and_then(|r| serde_json::from_value::<Rule>(r.clone()).ok()) else { return true };
+        let filter_changed = was.rule.as_ref().is_none_or(|r| r.filter != rule.filter);
+        (rule.enabled && !was.enabled) || filter_changed || now.except != was.extras.except
+    }
+
+    /// Whether `rules.serverSwitch` with `params` would turn on a rule that sends mail on (one
+    /// not read here, taken as one): what an agent never asks for ([`FORWARD_PERSON_ONLY`]).
+    pub fn server_switch_sends_more(&self, params: &serde_json::Value) -> bool {
+        if params.get("on").and_then(serde_json::Value::as_bool) != Some(true) {
+            return false;
+        }
+        self.server_rule_named(params).is_none_or(|r| !r.enabled && !r.extras.sends_to().is_empty())
     }
 
     /// Make MailCraft's rules on an IMAP server run again (issue #243): another program (SOGo's
