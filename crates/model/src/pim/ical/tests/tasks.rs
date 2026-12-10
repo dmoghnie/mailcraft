@@ -359,3 +359,17 @@ RELATED-TO;RELTYPE=SIBLING:other\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-P
     let back = write_calendar(&[], &[t], 1_800_000_000);
     assert!(back.contains("RELATED-TO;RELTYPE=SIBLING:other") && back.contains("RELATED-TO:old"), "the alarm's own: {back}");
 }
+
+/// A repeating task with no start of its own starts on its due day (a rule needs a `DTSTART`):
+/// at its due time when it has one, as `DTSTART` and `DUE` are both days or both times (RFC
+/// 5545 §3.8.2.3; a server that checks refused it as a day beside a time).
+#[test]
+fn a_repeating_tasks_start_from_its_due_time_has_that_time() {
+    let day = 20_000 * 86_400;
+    let mut t = Task { uid: "r".into(), title: "Report".into(), due: Some(day), rrule: Some("FREQ=WEEKLY".into()), ..Default::default() };
+    let back = write_calendar(&[], &[t.clone()], 1_800_000_000);
+    assert!(back.contains("DTSTART;VALUE=DATE:20241004") && back.contains("DUE;VALUE=DATE:20241004"), "{back}");
+    t.set_due_at(Some(day + 16 * 3600));
+    let back = write_calendar(&[], &[t], 1_800_000_000);
+    assert!(back.contains("DTSTART:20241004T160000Z") && back.contains("DUE:20241004T160000Z"), "{back}");
+}

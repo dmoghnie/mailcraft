@@ -381,7 +381,10 @@ pub(super) fn write_task(t: &Task, now: i64, out: &mut String) {
     // A rule needs a start to repeat from: the due day when there's none.
     let start = t.start.or_else(|| t.rrule.as_ref().and(t.due));
     if let Some(s) = start {
-        match as_read(src.and_then(|x| x.start), s) {
+        // One made from the due day starts when it's due, at its time when it has one: `DTSTART`
+        // and `DUE` are both days or both times (RFC 5545 §3.8.2.3).
+        let kept = if t.start.is_some() { src.and_then(|x| x.start) } else { src.and_then(|x| x.due) };
+        match as_read(kept, s) {
             Some(at) => lines.push(format!("DTSTART:{at}")),
             None => lines.push(format!("DTSTART;VALUE=DATE:{}", day(s))),
         }
