@@ -3381,3 +3381,9 @@ count	occurrences	ocorrências
 	Header name, such as X-Mailer	Nome do cabeçalho, como X-Mailer
 	Give the header's name, without spaces or a colon, such as X-Mailer	Diga o nome do cabeçalho, sem espaços nem dois-pontos, como X-Mailer
 	Contact group	Grupo de contatos
+	Sent	Enviado
+	Left and Right go to the next column; Ctrl+Left and Ctrl+Right move it; Shift+Left and Shift+Right make it wider or narrower	Esquerda e Direita vão para a próxima coluna; Ctrl+Esquerda e Ctrl+Direita a movem; Shift+Esquerda e Shift+Direita a alargam ou estreitam
+	{column} moved to place {place} of {count}	{column} movido para a posição {place} de {count}
+	{column} made wider	{column} mais largo
+	{column} made narrower	{column} mais estreito
+	{column}: {value}	{column}: {value}

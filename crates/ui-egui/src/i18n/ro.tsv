@@ -3383,3 +3383,9 @@ count	occurrences	apariții
 	Header name, such as X-Mailer	Numele antetului, de exemplu X-Mailer
 	Give the header's name, without spaces or a colon, such as X-Mailer	Spune numele antetului, fără spații sau două puncte, de exemplu X-Mailer
 	Contact group	Grup de contacte
+	Sent	Trimis
+	Left and Right go to the next column; Ctrl+Left and Ctrl+Right move it; Shift+Left and Shift+Right make it wider or narrower	Stânga și Dreapta merg la coloana următoare; Ctrl+Stânga și Ctrl+Dreapta o mută; Shift+Stânga și Shift+Dreapta o lățesc sau o îngustează
+	{column} moved to place {place} of {count}	{column} mutat pe locul {place} din {count}
+	{column} made wider	{column} lățit
+	{column} made narrower	{column} îngustat
+	{column}: {value}	{column}: {value}

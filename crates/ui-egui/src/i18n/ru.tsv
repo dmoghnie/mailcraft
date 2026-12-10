@@ -3394,3 +3394,9 @@ count	occurrences	повторений
 	Header name, such as X-Mailer	Имя заголовка, например X-Mailer
 	Give the header's name, without spaces or a colon, such as X-Mailer	Укажите имя заголовка без пробелов и двоеточия, например X-Mailer
 	Contact group	Группа контактов
+	Sent	Отправлено
+	Left and Right go to the next column; Ctrl+Left and Ctrl+Right move it; Shift+Left and Shift+Right make it wider or narrower	Стрелки влево и вправо переходят к следующему столбцу; Ctrl+Влево и Ctrl+Вправо перемещают его; Shift+Влево и Shift+Вправо делают его шире или уже
+	{column} moved to place {place} of {count}	{column}: перемещено на место {place} из {count}
+	{column} made wider	{column}: шире
+	{column} made narrower	{column}: уже
+	{column}: {value}	{column}: {value}

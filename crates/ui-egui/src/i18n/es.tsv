@@ -3381,3 +3381,9 @@ count	occurrences	repeticiones
 	Header name, such as X-Mailer	Nombre del encabezado, como X-Mailer
 	Give the header's name, without spaces or a colon, such as X-Mailer	Indique el nombre del encabezado, sin espacios ni dos puntos, como X-Mailer
 	Contact group	Grupo de contactos
+	Sent	Enviado
+	Left and Right go to the next column; Ctrl+Left and Ctrl+Right move it; Shift+Left and Shift+Right make it wider or narrower	Izquierda y Derecha van a la columna siguiente; Ctrl+Izquierda y Ctrl+Derecha la mueven; Mayús+Izquierda y Mayús+Derecha la ensanchan o la estrechan
+	{column} moved to place {place} of {count}	{column} movido a la posición {place} de {count}
+	{column} made wider	{column} más ancho
+	{column} made narrower	{column} más estrecho
+	{column}: {value}	{column}: {value}

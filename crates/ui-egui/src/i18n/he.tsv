@@ -3376,3 +3376,9 @@ count	occurrences	פעמים
 	Header name, such as X-Mailer	שם הכותרת, למשל X-Mailer
 	Give the header's name, without spaces or a colon, such as X-Mailer	ציין את שם הכותרת, ללא רווחים או נקודתיים, למשל X-Mailer
 	Contact group	קבוצת אנשי קשר
+	Sent	נשלח
+	Left and Right go to the next column; Ctrl+Left and Ctrl+Right move it; Shift+Left and Shift+Right make it wider or narrower	שמאלה וימינה עוברים לעמודה הבאה; Ctrl+שמאלה ו-Ctrl+ימינה מזיזים אותה; Shift+שמאלה ו-Shift+ימינה מרחיבים או מצרים אותה
+	{column} moved to place {place} of {count}	{column} הוזזה למקום {place} מתוך {count}
+	{column} made wider	{column} הורחבה
+	{column} made narrower	{column} הוצרה
+	{column}: {value}	{column}: {value}

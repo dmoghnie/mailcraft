@@ -3,11 +3,14 @@
 //! the border between two dragged to make one wider (a double click: back to its own width), a
 //! name dragged to move its column (#358: the marks at the right, if that's where they're
 //! wanted), and a right-click choosing which are shown. The rows lay their parts out in the same
-//! columns.
+//! columns. The names are one keyboard stop (gap 32), where a column is moved and widened too
+//! ([`keys`]).
 
 use mailcraft_engine::{Arrange, COLUMN_WIDTH, ListColumn};
 
 use super::*;
+
+mod keys;
 
 /// The header's height: a pane's control.
 pub(super) const HEADER_ROW_H: f32 = crate::sizes::PANE_CONTROL_H;
@@ -23,10 +26,20 @@ const FLEX_LEAST: f32 = 120.0;
 const FROM_LEAST: f32 = 60.0;
 
 /// The columns left out of a list too narrow for all of them, the first first, before the
-/// sender is made narrower. The sender and the subject never are; the time is last
-/// ([`Columns::lay_out`]).
-const GIVE_WAY: [ListColumn; 6] =
-    [ListColumn::Size, ListColumn::Categories, ListColumn::Importance, ListColumn::Attachment, ListColumn::Flag, ListColumn::Select];
+/// sender is made narrower: every one but the sender, the subject and the time. The sender and
+/// the subject never are; the time is last ([`Columns::lay_out`]).
+const GIVE_WAY: [ListColumn; 10] = [
+    ListColumn::Mailbox,
+    ListColumn::Size,
+    ListColumn::Categories,
+    ListColumn::DueDate,
+    ListColumn::Sent,
+    ListColumn::To,
+    ListColumn::Importance,
+    ListColumn::Attachment,
+    ListColumn::Flag,
+    ListColumn::Select,
+];
 
 /// A column as laid out: from `x0` to `x1`, points from where a row's text starts, left to right
 /// (mirrored as it's drawn in a right-to-left interface).
@@ -170,30 +183,45 @@ impl Columns {
 }
 
 /// A column's own width, in a list `width` wide: the sender's a quarter of it (as the
-/// single-line list had before it had columns), the time's as wide as a date shows, the size's
-/// as a size does, an icon's room for it, four categories' dots (or a name or two).
+/// single-line list had before it had columns), the recipients' a fifth, the times as wide as a
+/// date shows, the due date's as a day does, the size's as a size does, an icon's room for it,
+/// four categories' dots (or a name or two), the mailbox's room for an address.
 fn own_width(c: ListColumn, s: &Session, p: &egui::Painter, width: f32) -> f32 {
     let caption = |text: String| p.layout_no_wrap(text, theme::regular(crate::sizes::CAPTION), Color32::WHITE).size().x.ceil();
     // A text's column is as wide as its name too, sorted ("Categories", "Empfangen ↓"), in
     // either list's words.
     let named = |c: ListColumn| {
         [false, true]
-            .map(|sent| p.layout_no_wrap(format!("{} ↓", tl!(name(c, sent))), theme::semibold(crate::sizes::CAPTION), Color32::WHITE).size().x.ceil())
+            .map(|sent| Naming { sent_view: sent, sender_is_to: sent })
+            .map(|naming| {
+                p.layout_no_wrap(format!("{} ↓", tl!(name(c, naming))), theme::semibold(crate::sizes::CAPTION), Color32::WHITE).size().x.ceil()
+            })
             .into_iter()
             .fold(0.0, f32::max)
     };
     let fit = |w: f32| w.max(named(c));
     match c {
         ListColumn::From => (width * 0.26).clamp(96.0, 220.0),
+        ListColumn::To => (width * 0.2).clamp(96.0, 200.0),
         ListColumn::Subject => FLEX_LEAST,
         // A time of this week ("Wed 22:22") and an older date, the widest.
-        ListColumn::Received => {
+        ListColumn::Received | ListColumn::Sent => {
             let at = |days_ago: i64| {
                 let day = s.clock.now.saturating_sub(days_ago.saturating_mul(86_400));
                 day - day.rem_euclid(86_400) + 22 * 3_600 + 22 * 60
             };
             fit([3, 400].into_iter().map(|d| caption(crate::i18n::date(&dates::list_time(at(d), &s.clock)))).fold(0.0, f32::max) + 4.0)
         }
+        // A day of this year ("Wed Oct 22") and of another, the widest.
+        ListColumn::DueDate => {
+            let today = dates::today(&s.clock);
+            fit([today, today.saturating_add(400)]
+                .into_iter()
+                .map(|d| caption(crate::i18n::date(&dates::day_short(d, &s.clock))))
+                .fold(0.0, f32::max)
+                + 4.0)
+        }
+        ListColumn::Mailbox => fit(150.0),
         ListColumn::Size => fit(caption(widgets::human_bytes(1_000 * 1_024)) + 4.0),
         // By name, room for a name or two; else four dots.
         ListColumn::Categories if s.prefs.category_names => fit(110.0),
@@ -214,21 +242,36 @@ fn rising(a: Arrange) -> bool {
     matches!(a, Arrange::From | Arrange::To | Arrange::Subject)
 }
 
-/// What a click on column `c`'s name arranges the list by: the sender's is who it went to in
-/// Sent, Drafts and the Outbox, as the column shows.
-fn arranged_by(c: ListColumn, sent_view: bool) -> Option<Arrange> {
+/// How the header names the columns in the folder shown.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Naming {
+    /// Sent, Drafts or the Outbox: the time's column is the date there (mail sent, never received).
+    sent_view: bool,
+    /// The sender's column says who a message went to ([`who_is_to`]).
+    sender_is_to: bool,
+}
+
+impl Naming {
+    pub(super) fn of(s: &Session, sent_view: bool) -> Naming {
+        Naming { sent_view, sender_is_to: who_is_to(s, sent_view) }
+    }
+}
+
+/// What a click on column `c`'s name arranges the list by: the sender's is who it went to where
+/// the column says so.
+fn arranged_by(c: ListColumn, naming: Naming) -> Option<Arrange> {
     match c.arrange() {
-        Some(Arrange::From) if sent_view => Some(Arrange::To),
+        Some(Arrange::From) if naming.sender_is_to => Some(Arrange::To),
         a => a,
     }
 }
 
-/// A column's name over it: who it went to in Sent, Drafts and the Outbox, and the time's is
-/// the date there.
-fn name(c: ListColumn, sent_view: bool) -> &'static str {
+/// A column's name over it: the sender's "To" where it says who a message went to, and the
+/// time's "Date" in Sent, Drafts and the Outbox, whether or not the To column is shown.
+fn name(c: ListColumn, naming: Naming) -> &'static str {
     match c {
-        ListColumn::From if sent_view => "To",
-        ListColumn::Received if sent_view => "Date",
+        ListColumn::From if naming.sender_is_to => "To",
+        ListColumn::Received if naming.sent_view => "Date",
         c => c.label(),
     }
 }
@@ -237,6 +280,8 @@ fn name(c: ListColumn, sent_view: bool) -> &'static str {
 /// rows to follow.
 pub(super) fn header(s: &Session, st: &mut UiState, ui: &mut Ui, sent_view: bool, acts: &mut Vec<Action>) -> Columns {
     let t = st.tokens;
+    // The sender's column says who it went to there, unless the To column is beside it.
+    let naming = Naming::of(s, sent_view);
     // A border let go last frame: its width is the settings' now. One whose border went while it
     // was dragged (its column left out of a list narrowed meanwhile) is let go of here.
     if st.column_drag.is_some_and(|d| d.done) {
@@ -302,22 +347,30 @@ pub(super) fn header(s: &Session, st: &mut UiState, ui: &mut Ui, sent_view: bool
         }
         _ => cols,
     };
-    // The names, each a button arranging the list by its column, and dragged to move it.
+    // The names, each a button arranging the list by its column, and dragged to move it; one of
+    // them a keyboard stop, the arrows going from name to name.
     let moves = if locked { Sense::hover() } else { Sense::drag() - Sense::FOCUSABLE };
+    let keys = keys::Keys { cols: &cols, id, mirrored: m.on(), locked, naming, width };
+    let stop = keys.stop(st);
     for span in &cols.spans {
         let cell = at(span.x0, span.width());
-        let by = arranged_by(span.col, sent_view);
-        let label = tl!(name(span.col, sent_view));
+        let by = arranged_by(span.col, naming);
+        let label = tl!(name(span.col, naming));
         // Each takes a click (a right-click opens its menu), sorting by it where it sorts.
         // The checkboxes' box selects every message whatever an organisation keeps fixed.
         let select = span.col == ListColumn::Select;
-        let resp = ui.interact(cell, id.with(("name", span.col)), if by.is_some() || !locked || select { quiet | moves } else { Sense::hover() });
+        let sense = if by.is_some() || !locked || select { quiet | moves } else { Sense::hover() };
+        let sense = if keys.focusable(ui, stop, span.col) { sense | Sense::FOCUSABLE } else { sense };
+        let resp = ui.interact(cell, keys.name_id(span.col), sense);
         if resp.drag_started() {
             st.column_move = Some(span.col);
         }
         let sorted = by.filter(|a| *a == s.prefs.arrange).map(|a| rising(a) != s.prefs.reverse_sort);
         if resp.hovered() && by.is_some() {
             ui.painter().rect_filled(cell, f32::from(crate::sizes::CONTROL_RADIUS), t.hover);
+        }
+        if resp.has_focus() {
+            ui.painter().rect_stroke(cell, f32::from(crate::sizes::CONTROL_RADIUS), egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
         }
         let color = if sorted.is_some() { t.text } else { t.dim };
         let arrow = match sorted {
@@ -377,6 +430,7 @@ pub(super) fn header(s: &Session, st: &mut UiState, ui: &mut Ui, sent_view: bool
         } else {
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &spoken));
         }
+        keys.on_name(s, st, ui, *span, &resp, acts);
         if let Some(a) = by
             && resp.clicked()
         {
@@ -460,6 +514,13 @@ fn step(cols: &Columns, col: ListColumn, later: bool) -> Option<Vec<ListColumn>>
     Some(order)
 }
 
+/// Whether the sender's column says who a message went to: in Sent, Drafts and the Outbox
+/// (`sent_view`), unless the To column, which says so, is shown beside it (it says who it's from
+/// then).
+pub(super) fn who_is_to(s: &Session, sent_view: bool) -> bool {
+    sent_view && !s.prefs.list_columns.shown(ListColumn::To)
+}
+
 /// Keeping `shown`, the columns laid out in their new order: each takes the place of one laid out
 /// before, in turn; those not laid out (hidden, or left out of a narrow list) keep theirs.
 fn order_action(s: &Session, shown: &[ListColumn]) -> Action {
@@ -527,5 +588,20 @@ pub(crate) fn columns_menu(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
     if ui.add_enabled(open && !chosen.order.is_empty(), egui::Button::new(tl!("Reset column order")).frame(false)).clicked() {
         acts.push(Action::Run("view.listColumns", json!({"resetOrder": true})));
         ui.close();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every column but the sender, the subject and the time gives way in a narrow list: one
+    /// that didn't was drawn over the subject.
+    #[test]
+    fn every_other_column_gives_way() {
+        for c in ListColumn::ALL {
+            let stays = matches!(c, ListColumn::From | ListColumn::Subject | ListColumn::Received);
+            assert_eq!(GIVE_WAY.contains(&c), !stays, "{c:?}");
+        }
     }
 }

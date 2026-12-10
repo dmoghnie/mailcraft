@@ -3381,3 +3381,9 @@ count	occurrences	előfordulás
 	Header name, such as X-Mailer	A fejléc neve, például X-Mailer
 	Give the header's name, without spaces or a colon, such as X-Mailer	Add meg a fejléc nevét szóköz és kettőspont nélkül, például X-Mailer
 	Contact group	Névjegycsoport
+	Sent	Elküldve
+	Left and Right go to the next column; Ctrl+Left and Ctrl+Right move it; Shift+Left and Shift+Right make it wider or narrower	A Balra és Jobbra a következő oszlopra lép; a Ctrl+Balra és Ctrl+Jobbra áthelyezi; a Shift+Balra és Shift+Jobbra szélesebbé vagy keskenyebbé teszi
+	{column} moved to place {place} of {count}	{column} áthelyezve: {place}. hely a(z) {count} közül
+	{column} made wider	{column} szélesebb lett
+	{column} made narrower	{column} keskenyebb lett
+	{column}: {value}	{column}: {value}

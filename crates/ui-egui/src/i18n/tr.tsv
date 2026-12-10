@@ -3381,3 +3381,9 @@ count	occurrences	kez
 	Header name, such as X-Mailer	Üst bilgi adı, örneğin X-Mailer
 	Give the header's name, without spaces or a colon, such as X-Mailer	Üst bilgi adını boşluk veya iki nokta olmadan girin, örneğin X-Mailer
 	Contact group	Kişi grubu
+	Sent	Gönderildi
+	Left and Right go to the next column; Ctrl+Left and Ctrl+Right move it; Shift+Left and Shift+Right make it wider or narrower	Sol ve Sağ sonraki sütuna gider; Ctrl+Sol ve Ctrl+Sağ onu taşır; Shift+Sol ve Shift+Sağ onu genişletir veya daraltır
+	{column} moved to place {place} of {count}	{column}, {count} sütundan {place}. sıraya taşındı
+	{column} made wider	{column} genişletildi
+	{column} made narrower	{column} daraltıldı
+	{column}: {value}	{column}: {value}

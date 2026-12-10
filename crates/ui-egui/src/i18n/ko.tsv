@@ -3380,3 +3380,9 @@ count	occurrences	회
 	Header name, such as X-Mailer	헤더 이름(예: X-Mailer)
 	Give the header's name, without spaces or a colon, such as X-Mailer	헤더 이름을 공백이나 콜론 없이 입력하세요(예: X-Mailer)
 	Contact group	연락처 그룹
+	Sent	보낸 날짜
+	Left and Right go to the next column; Ctrl+Left and Ctrl+Right move it; Shift+Left and Shift+Right make it wider or narrower	왼쪽/오른쪽 키로 다음 열로 이동, Ctrl+왼쪽/오른쪽으로 열 이동, Shift+왼쪽/오른쪽으로 열 너비 늘리기/줄이기
+	{column} moved to place {place} of {count}	{column}을(를) {count}개 중 {place}번째로 이동함
+	{column} made wider	{column} 너비를 늘림
+	{column} made narrower	{column} 너비를 줄임
+	{column}: {value}	{column}: {value}

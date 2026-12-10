@@ -84,10 +84,44 @@ fn the_list_columns_are_moved_and_kept() {
     let mut s = Session::blank();
     assert_eq!(s.prefs.list_columns.ordered(), ListColumn::ALL);
     let r = s.run("view.listColumns", &json!({"order": ["from", "subject", "received", "flag", "attachment", "importance"]})).unwrap();
-    assert_eq!(r["order"], json!(["from", "subject", "received", "flag", "attachment", "importance", "select", "size", "categories"]));
+    assert_eq!(
+        r["order"],
+        json!([
+            "from",
+            "subject",
+            "received",
+            "flag",
+            "attachment",
+            "importance",
+            "select",
+            "to",
+            "sent",
+            "size",
+            "categories",
+            "dueDate",
+            "mailbox"
+        ])
+    );
     // One named alone goes first, the others keep their places.
     let r = s.run("view.listColumns", &json!({"order": ["received"]})).unwrap();
-    assert_eq!(r["order"], json!(["received", "from", "subject", "flag", "attachment", "importance", "select", "size", "categories"]));
+    assert_eq!(
+        r["order"],
+        json!([
+            "received",
+            "from",
+            "subject",
+            "flag",
+            "attachment",
+            "importance",
+            "select",
+            "to",
+            "sent",
+            "size",
+            "categories",
+            "dueDate",
+            "mailbox"
+        ])
+    );
     for bad in [json!({"order": ["nope"]}), json!({"order": "from"}), json!({"order": [3]})] {
         assert!(s.run("view.listColumns", &bad).is_err(), "{bad}");
     }
@@ -139,6 +173,45 @@ fn the_checkboxes_are_chosen_and_kept() {
     assert!(serde_json::to_value(&s.prefs).unwrap().get("listColumns").is_none(), "nothing kept");
 }
 
+/// Gap 32: Outlook's columns the list doesn't show at first (To, Sent, Due date, Mailbox) are
+/// added when chosen, kept as added, and taken out again; a file saying one is hidden, or one
+/// shown at first is added, changes nothing; the To column sorts by who it went to, the others
+/// don't sort.
+#[test]
+fn columns_not_shown_at_first_are_added_and_kept() {
+    use crate::{Arrange, ListColumn};
+    let mut s = Session::blank();
+    let extra = [ListColumn::To, ListColumn::Sent, ListColumn::DueDate, ListColumn::Mailbox];
+    assert!(extra.iter().all(|c| !c.at_first() && !s.prefs.list_columns.shown(*c)), "none at first");
+    for c in ["to", "sent", "dueDate", "mailbox"] {
+        s.run("view.listColumns", &json!({"column": c, "shown": true})).unwrap();
+    }
+    let r = s.run("view.listColumns", &json!({"column": "sent", "shown": false})).unwrap();
+    assert_eq!((r["added"].clone(), r["hidden"].clone()), (json!(["to", "dueDate", "mailbox"]), json!([])));
+    assert!(s.prefs.list_columns.shown(ListColumn::To) && !s.prefs.list_columns.shown(ListColumn::Sent));
+    let saved = serde_json::to_value(&s.prefs).unwrap();
+    assert_eq!(saved["listColumns"], json!({"added": ["to", "dueDate", "mailbox"]}));
+    let (back, _) = crate::Prefs::from_saved(&saved).unwrap();
+    assert_eq!(back.list_columns, s.prefs.list_columns, "read back as kept");
+    // Hand-edited: an added column said hidden, one shown at first said added, the checkboxes
+    // said added, one this version doesn't know: none of it changes what's shown.
+    let edited = json!({"listColumns": {"hidden": ["mailbox"], "added": ["size", "select", "later", "to"]}});
+    let (back, _) = crate::Prefs::from_saved(&edited).unwrap();
+    let c = &back.list_columns;
+    assert!(c.hidden.is_empty() && c.added == [ListColumn::To].into(), "{c:?}");
+    assert!(c.shown(ListColumn::Size) && !c.shown(ListColumn::Select) && !c.shown(ListColumn::Mailbox));
+    // An order kept before they were there: they stand after it.
+    let (back, _) = crate::Prefs::from_saved(&json!({"listColumns": {"order": ["received", "from"]}})).unwrap();
+    assert_eq!(back.list_columns.ordered().last(), Some(&ListColumn::Mailbox));
+    // Sorted by where the list can be.
+    assert_eq!(ListColumn::To.arrange(), Some(Arrange::To));
+    assert!([ListColumn::Sent, ListColumn::DueDate, ListColumn::Mailbox].iter().all(|c| c.arrange().is_none()));
+    // Each code read back, and every one named where one is refused.
+    assert!(ListColumn::ALL.iter().all(|c| ListColumn::from_code(c.code()) == Some(*c)));
+    let refused = s.run("view.listColumns", &json!({"column": "cc", "shown": true})).unwrap_err().to_string();
+    assert!(refused.contains("dueDate") && refused.contains("mailbox"), "{refused}");
+}
+
 /// Issue #345: the single-line list's columns, each shown or hidden and its width as dragged,
 /// kept with the preferences; From and Subject are never both hidden, a width is kept within
 /// what a column can be, and every width goes back to its own at once.
@@ -146,7 +219,8 @@ fn the_checkboxes_are_chosen_and_kept() {
 fn the_list_columns_are_chosen_and_kept() {
     use crate::ListColumn;
     let mut s = Session::blank();
-    assert!(ListColumn::ALL.iter().all(|c| s.prefs.list_columns.shown(*c) != (*c == ListColumn::Select)), "each shown at first, the checkboxes not");
+    assert!(ListColumn::ALL.iter().all(|c| s.prefs.list_columns.shown(*c) == c.at_first()), "each shown as it is at first");
+    assert!(!ListColumn::Select.at_first(), "the checkboxes not");
     assert!(serde_json::to_value(&s.prefs).unwrap().get("listColumns").is_none(), "nothing saved while as they start");
 
     let r = s.run("view.listColumns", &json!({"column": "size", "shown": false})).unwrap();

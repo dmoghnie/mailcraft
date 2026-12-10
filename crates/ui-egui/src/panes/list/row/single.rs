@@ -24,10 +24,29 @@ impl MessageRow<'_> {
         resp.clicked()
     }
 
-    /// Each column's part of the row: the sender, the time, the size, the importance, the clip,
-    /// the categories and the flag; the folder of a search's result and the External tag at the
-    /// end of the subject's column. Where the subject's line ends (its markers, and its buttons
-    /// under the pointer, go before it).
+    /// What the columns Outlook has besides the list's first ones say of the message, each
+    /// shown and saying something, named by its column ("To: Bram Visser"), for a screen
+    /// reader: the row is read as one item, and these say what no other part of it does.
+    pub(super) fn spoken_columns(&self) -> Vec<String> {
+        let (s, m) = (self.s, self.m);
+        let part = |c: ListColumn| {
+            self.span(c)?;
+            let text = match c {
+                ListColumn::To => Some(addr::display_list(&m.to)).filter(|t| !t.is_empty()),
+                ListColumn::Sent => (m.date > 0).then(|| crate::i18n::date(&dates::list_time(m.date, &s.clock))),
+                ListColumn::DueDate => s.follow_up_due(m).map(|day| crate::i18n::date(&dates::day_short(day, &s.clock))),
+                ListColumn::Mailbox => s.account(&m.key.account).map(|a| a.mailbox_name().to_string()),
+                _ => None,
+            }?;
+            Some(tf!("{column}: {value}", column = tl!(c.label()), value = text))
+        };
+        [ListColumn::To, ListColumn::Sent, ListColumn::DueDate, ListColumn::Mailbox].into_iter().filter_map(part).collect()
+    }
+
+    /// Each column's part of the row: the sender, the recipients, the times, the due day, the
+    /// mailbox, the size, the importance, the clip, the categories and the flag; the folder of a
+    /// search's result and the External tag at the end of the subject's column. Where the
+    /// subject's line ends (its markers, and its buttons under the pointer, go before it).
     pub(super) fn columns(&self, ui: &mut Ui, p: &egui::Painter, cols: &Columns) -> f32 {
         let (s, t, m, mr, line1) = (self.s, self.t, self.m, self.mr, self.line1);
         let caption = theme::regular(crate::sizes::CAPTION);
@@ -39,6 +58,22 @@ impl MessageRow<'_> {
         // Quiet, read or not (the bar and the sender say unread).
         if let Some(span) = self.span(ListColumn::Received) {
             text_in(&crate::i18n::date(&dates::list_time(m.when(), &s.clock)), span, t.dim);
+        }
+        // When it was sent (its Date line), where it says.
+        if let Some(span) = self.span(ListColumn::Sent).filter(|_| m.date > 0) {
+            text_in(&crate::i18n::date(&dates::list_time(m.date, &s.clock)), span, t.dim);
+        }
+        // Who it went to, as its To line names them.
+        if let Some(span) = self.span(ListColumn::To).filter(|_| !m.to.is_empty()) {
+            text_in(&addr::display_list(&m.to), span, t.text);
+        }
+        // A flagged message's due day, where one was given.
+        if let Some((span, day)) = self.span(ListColumn::DueDate).zip(s.follow_up_due(m)) {
+            text_in(&crate::i18n::date(&dates::day_short(day, &s.clock)), span, t.dim);
+        }
+        // The mailbox it's in: its account's address.
+        if let Some((span, account)) = self.span(ListColumn::Mailbox).zip(s.account(&m.key.account)) {
+            text_in(account.mailbox_name(), span, t.dim);
         }
         // Nothing where the server didn't say (Microsoft 365's mail has no size to ask for).
         if let Some(span) = self.span(ListColumn::Size).filter(|_| m.size > 0) {

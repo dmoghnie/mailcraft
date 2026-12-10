@@ -1,6 +1,7 @@
 //! The single-line message list's columns (issue #345): which are shown, how wide each was
 //! dragged and the order they were moved into (#358), kept from one start to the next as Outlook
-//! keeps them.
+//! keeps them. Some of Outlook's are there only once they're chosen (gap 32): who it went to,
+//! when it was sent, a follow-up's due date and the mailbox it's in.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -9,7 +10,8 @@ use serde::{Deserialize, Serialize};
 use super::Arrange;
 
 /// A column of the single-line list, as Outlook's compact list has them. They stand in the order
-/// of [`ListColumn::ALL`] until they're moved ([`ListColumns::ordered`]).
+/// of [`ListColumn::ALL`] until they're moved ([`ListColumns::ordered`]); those not
+/// [`shown at first`](ListColumn::at_first) are there once they're chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ListColumn {
@@ -21,30 +23,54 @@ pub enum ListColumn {
     Importance,
     /// A clip where the message has attachments.
     Attachment,
-    /// Who it's from (who it went to, in Sent, Drafts and the Outbox).
+    /// Who it's from (who it went to, in Sent, Drafts and the Outbox, unless [`ListColumn::To`]
+    /// is shown beside it).
     From,
+    /// Who it went to: its To line. Not shown at first.
+    To,
     Subject,
     /// When it arrived (was sent, in Sent).
     Received,
+    /// When it was sent: its Date line, whatever folder it's in. Not shown at first.
+    Sent,
     Size,
     /// A dot of each category's colour.
     Categories,
     /// Flagged, or its follow-up done.
     Flag,
+    /// The day a flagged message's follow-up is due, when one was given. Not shown at first.
+    DueDate,
+    /// The mailbox (the account) it's in. Not shown at first.
+    Mailbox,
 }
 
 impl ListColumn {
-    pub const ALL: [ListColumn; 9] = [
+    pub const ALL: [ListColumn; 13] = [
         ListColumn::Select,
         ListColumn::Importance,
         ListColumn::Attachment,
         ListColumn::From,
+        ListColumn::To,
         ListColumn::Subject,
         ListColumn::Received,
+        ListColumn::Sent,
         ListColumn::Size,
         ListColumn::Categories,
         ListColumn::Flag,
+        ListColumn::DueDate,
+        ListColumn::Mailbox,
     ];
+
+    /// Shown until it's hidden; the others (the checkboxes, and those Outlook's list doesn't show
+    /// at first) are hidden until they're chosen, so no one's list changes unasked.
+    pub fn at_first(self) -> bool {
+        !matches!(self, ListColumn::Select | ListColumn::To | ListColumn::Sent | ListColumn::DueDate | ListColumn::Mailbox)
+    }
+
+    /// Every column's code, for a message saying what `view.listColumns` takes.
+    pub fn codes() -> String {
+        ListColumn::ALL.map(ListColumn::code).join(", ")
+    }
 
     /// As `view.listColumns` takes it.
     pub fn code(self) -> &'static str {
@@ -53,11 +79,15 @@ impl ListColumn {
             ListColumn::Importance => "importance",
             ListColumn::Attachment => "attachment",
             ListColumn::From => "from",
+            ListColumn::To => "to",
             ListColumn::Subject => "subject",
             ListColumn::Received => "received",
+            ListColumn::Sent => "sent",
             ListColumn::Size => "size",
             ListColumn::Categories => "categories",
             ListColumn::Flag => "flag",
+            ListColumn::DueDate => "dueDate",
+            ListColumn::Mailbox => "mailbox",
         }
     }
 
@@ -72,21 +102,29 @@ impl ListColumn {
             ListColumn::Importance => "Importance",
             ListColumn::Attachment => "Attachments",
             ListColumn::From => "From",
+            ListColumn::To => "To",
             ListColumn::Subject => "Subject",
             ListColumn::Received => "Received",
+            ListColumn::Sent => "Sent",
             ListColumn::Size => "Size",
             ListColumn::Categories => "Categories",
             ListColumn::Flag => "Flag status",
+            ListColumn::DueDate => "Due date",
+            ListColumn::Mailbox => "Mailbox",
         }
     }
 
     /// What a click on its name arranges the list by (the list's own arrangements, View ›
-    /// Arrange by); none for those the list isn't arranged by.
+    /// Arrange by); none for those the list isn't arranged by (by date it's by when a message
+    /// arrived, not when it was sent).
     pub fn arrange(self) -> Option<Arrange> {
         match self {
-            ListColumn::Select | ListColumn::Importance | ListColumn::Categories => None,
+            ListColumn::Select | ListColumn::Importance | ListColumn::Categories | ListColumn::Sent | ListColumn::DueDate | ListColumn::Mailbox => {
+                None
+            }
             ListColumn::Attachment => Some(Arrange::Attachments),
             ListColumn::From => Some(Arrange::From),
+            ListColumn::To => Some(Arrange::To),
             ListColumn::Subject => Some(Arrange::Subject),
             ListColumn::Received => Some(Arrange::Date),
             ListColumn::Size => Some(Arrange::Size),
@@ -99,14 +137,18 @@ impl ListColumn {
 /// into it (a width of a million points pushed every other column out of the window).
 pub const COLUMN_WIDTH: std::ops::RangeInclusive<u16> = 16..=1200;
 
-/// The single-line list's columns as chosen: those hidden (each shown at first), the widths
-/// those dragged were left at (the others have their own), and the order they were moved into
-/// (none: [`ListColumn::ALL`]'s).
+/// The single-line list's columns as chosen: those hidden (each shown at first), those added
+/// (each not shown at first), the widths those dragged were left at (the others have their own),
+/// and the order they were moved into (none: [`ListColumn::ALL`]'s).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ListColumns {
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub hidden: BTreeSet<ListColumn>,
+    /// Those not [`shown at first`](ListColumn::at_first) that were chosen (but the checkboxes,
+    /// which came first and are kept as [`ListColumns::checkboxes`]).
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub added: BTreeSet<ListColumn>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub widths: BTreeMap<ListColumn, u16>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -121,6 +163,7 @@ impl ListColumns {
     pub fn shown(&self, c: ListColumn) -> bool {
         match c {
             ListColumn::Select => self.checkboxes,
+            c if !c.at_first() => self.added.contains(&c),
             c => !self.hidden.contains(&c),
         }
     }
@@ -129,6 +172,12 @@ impl ListColumns {
     pub fn show(&mut self, c: ListColumn, shown: bool) {
         match c {
             ListColumn::Select => self.checkboxes = shown,
+            c if !c.at_first() && shown => {
+                self.added.insert(c);
+            }
+            c if !c.at_first() => {
+                self.added.remove(&c);
+            }
             c if shown => {
                 self.hidden.remove(&c);
             }
@@ -169,8 +218,9 @@ impl ListColumns {
         if self.hidden.contains(&ListColumn::From) && self.hidden.contains(&ListColumn::Subject) {
             self.hidden.remove(&ListColumn::Subject);
         }
-        // Shown or not by `checkboxes` alone.
-        self.hidden.remove(&ListColumn::Select);
+        // Those shown at first are hidden, the others added; the checkboxes by `checkboxes` alone.
+        self.hidden.retain(|c| c.at_first());
+        self.added.retain(|c| !c.at_first() && *c != ListColumn::Select);
         for w in self.widths.values_mut() {
             *w = (*w).clamp(*COLUMN_WIDTH.start(), *COLUMN_WIDTH.end());
         }
@@ -204,6 +254,7 @@ impl<'de> Deserialize<'de> for ListColumns {
         #[serde(default)]
         struct Raw {
             hidden: Vec<serde_json::Value>,
+            added: Vec<serde_json::Value>,
             widths: BTreeMap<String, serde_json::Value>,
             order: Vec<serde_json::Value>,
             checkboxes: serde_json::Value,
@@ -211,9 +262,10 @@ impl<'de> Deserialize<'de> for ListColumns {
         let raw = Raw::deserialize(d)?;
         let column = |v: &str| ListColumn::from_code(v);
         let hidden = raw.hidden.iter().filter_map(|v| v.as_str().and_then(column)).collect();
+        let added = raw.added.iter().filter_map(|v| v.as_str().and_then(column)).collect();
         let widths = raw.widths.iter().filter_map(|(k, v)| Some((column(k)?, ListColumns::width_of(v)?))).collect();
         let order = raw.order.iter().filter_map(|v| v.as_str().and_then(column)).collect();
         let checkboxes = raw.checkboxes.as_bool().unwrap_or(false);
-        Ok(ListColumns { hidden, widths, order, checkboxes }.tidy())
+        Ok(ListColumns { hidden, added, widths, order, checkboxes }.tidy())
     }
 }
