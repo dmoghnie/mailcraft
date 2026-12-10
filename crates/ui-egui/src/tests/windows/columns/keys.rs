@@ -31,7 +31,18 @@ fn a_column(name: &str) -> bool {
 #[test]
 fn the_columns_are_moved_and_widened_from_the_keyboard() {
     let (mut a, ctx) = single_line("columns-keys");
+    // A message the list's keys would act on: Left folds its group, Right shows it, Enter opens it.
+    let ours = a.session.list.iter().find(|m| m.subject == SUBJECT).map(|m| m.key.clone()).expect("ours listed");
+    a.run("list.select", json!({"key": ours.to_id()}));
+    assert_eq!(a.session.focus.as_ref(), Some(&ours));
     drawn(&ctx, &mut a, SIZE);
+    let rows = a.session.rows().to_vec();
+    assert!(rows.iter().any(|r| matches!(r, mailcraft_engine::Row::Group(_) | mailcraft_engine::Row::Header(_))), "in groups, to fold");
+    let untouched = |a: &MailApp, what: &str| {
+        assert_eq!(a.session.rows(), &rows[..], "{what}: nothing folded or shown");
+        assert!(a.session.windows.is_empty(), "{what}: no message opened");
+        assert_eq!(a.session.focus.as_ref(), Some(&ours), "{what}: the list's focus stays");
+    };
     // Tab from the start until a name has the keyboard; the next Tab leaves the header.
     let mut reached = None;
     for _ in 0..400 {
@@ -91,9 +102,11 @@ fn the_columns_are_moved_and_widened_from_the_keyboard() {
 
     // Nothing of the list's ran: not arranged, nothing folded, no message opened.
     assert_eq!(a.session.prefs.arrange, arranged);
-    // Enter sorts by the name with the keyboard, as a click does.
+    untouched(&a, "the arrows");
+    // Enter sorts by the name with the keyboard, as a click does, and opens nothing.
     let (_, _) = press(&ctx, &mut a, Key::Enter, Modifiers::NONE);
     assert_eq!(a.session.prefs.arrange, mailcraft_engine::Arrange::Subject);
+    assert!(a.session.windows.is_empty(), "Enter: no message opened");
 }
 
 /// A screen reader is told how a name is used from the keyboard; not where the organisation keeps
