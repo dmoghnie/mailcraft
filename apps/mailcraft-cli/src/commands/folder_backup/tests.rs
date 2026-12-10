@@ -1,6 +1,6 @@
 use super::*;
 use mailcraft_engine::model::MessageKey;
-use mailcraft_engine::store::location::backups::{Backed, BackupNote, MANIFEST, MARKED};
+use mailcraft_engine::store::location::backups::{Backed, BackupName, BackupNote, MANIFEST, MARKED};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 const NOW: i64 = 1_765_180_800;
@@ -131,4 +131,80 @@ fn the_windows_files_for_agents_are_left_out_by_craft_controls_names() {
     assert_eq!(listed(&to), ["settings/accounts.json"]);
     assert_eq!((backed.entries.len(), backed.bytes), (1, 2));
     let _ = std::fs::remove_dir_all(&top);
+}
+
+fn args(words: &[&str]) -> Args {
+    Args { rest: words.iter().map(|w| (*w).to_string()).collect() }
+}
+
+/// `backup --into PARENT --keep 1`, twice: the second backup takes the first's place, as a dated
+/// folder of this data folder's set, and restores into another computer's empty folders. What
+/// no backup of the set made in PARENT stays.
+#[test]
+fn dated_backups_into_a_folder_keep_the_newest_and_restore() {
+    let top = scratch("folder-backup-into");
+    let (root, files, parent) = (top.join("data"), top.join("files"), top.join("backups"));
+    let store = Store::open_packed(&root, &files).unwrap();
+    mailcraft_engine::sample::seed_if_empty(&store, NOW).unwrap();
+    let key = MessageKey { account: "sample".into(), folder: "INBOX".into(), validity: 1, uid: 9_001 };
+    store.write_body(&key, b"Subject: kept\r\n\r\nthe body").unwrap();
+    std::fs::create_dir_all(&parent).unwrap();
+    // A file of the person's own, and a backup by hand under a dated name: never removed.
+    std::fs::write(parent.join("notes.txt"), b"mine").unwrap();
+    let by_hand = parent.join("MailCraft backup 2020-01-01 0000");
+    std::fs::create_dir_all(&by_hand).unwrap();
+    std::fs::write(by_hand.join("kept.txt"), b"mine").unwrap();
+    let parent_arg = parent.to_str().unwrap();
+
+    // The folder has to be there: it's never made.
+    let missing = top.join("unplugged");
+    let e = backup(&root, &files, &args(&["backup", "--into", missing.to_str().unwrap()])).unwrap_err();
+    assert!(e.contains("isn't there"), "{e}");
+    assert!(!missing.exists());
+    for (words, said) in [
+        (vec!["backup", "--into", parent_arg, "--keep", "0"], "--keep takes a number from 1 to 30"),
+        (vec!["backup", "--into", parent_arg, "--keep", "31"], "--keep takes a number from 1 to 30"),
+        (vec!["backup", "--into", parent_arg, "--keep", "two"], "--keep takes a number"),
+        (vec!["backup", "elsewhere", "--into", parent_arg], "not both"),
+        (vec!["backup", "elsewhere", "--keep", "1"], "--keep goes with --into"),
+    ] {
+        let e = backup(&root, &files, &args(&words)).unwrap_err();
+        assert!(e.contains(said), "{words:?}: {e}");
+    }
+    assert!(!top.join("elsewhere").exists());
+
+    let into = args(&["backup", "--into", parent_arg, "--keep", "1"]);
+    backup(&root, &files, &into).unwrap();
+    backup(&root, &files, &into).unwrap();
+    let set = kept_set(&root).unwrap();
+    let mut made: Vec<PathBuf> = std::fs::read_dir(&parent)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p != &by_hand && p.file_name().and_then(|n| n.to_str()).and_then(BackupName::parse).is_some())
+        .collect();
+    assert_eq!(made.len(), 1, "{made:?}");
+    let kept = made.remove(0);
+    let manifest: Value = serde_json::from_slice(&std::fs::read(kept.join(MANIFEST)).unwrap()).unwrap();
+    assert_eq!(manifest["set"].as_str(), Some(set.as_str()), "a backup of this data folder's set");
+    assert_eq!(std::fs::read(parent.join("notes.txt")).unwrap(), b"mine");
+    assert_eq!(std::fs::read(by_hand.join("kept.txt")).unwrap(), b"mine");
+    let names: Vec<String> = std::fs::read_dir(&parent).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    assert_eq!(names.len(), 3, "nothing else is left there: {names:?}");
+    drop(store);
+
+    // Another computer: nothing there yet.
+    let (root2, files2) = (top.join("data2"), top.join("files2"));
+    let from = kept.to_str().unwrap();
+    restore(&root2, &files2, &args(&["restore", from])).unwrap();
+    let restored = Store::open_packed(&root2, &files2).unwrap();
+    assert!(!restored.load_folders("sample").unwrap().is_empty());
+    assert_eq!(restored.read_body(&key).unwrap(), b"Subject: kept\r\n\r\nthe body");
+    drop(restored);
+    let _ = std::fs::remove_dir_all(&top);
+}
+
+/// The help gives `--keep`'s range as the store takes it.
+#[test]
+fn the_help_gives_the_range_kept() {
+    assert!(include_str!("../../help.txt").contains(&format!("1 to {KEEP_MAX}")));
 }

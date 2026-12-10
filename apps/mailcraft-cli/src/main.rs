@@ -80,7 +80,7 @@ struct Args {
 const SWITCHES: [&str; 6] = ["--headers", "--checked", "--help", "-h", "--version", "-V"];
 
 /// The options that take the word after them, whatever it starts with (`--body "--Riley"`).
-const OPTIONS: [&str; 22] = [
+const OPTIONS: [&str; 24] = [
     "--data",
     "--email",
     "--name",
@@ -103,6 +103,8 @@ const OPTIONS: [&str; 22] = [
     "--signature",
     "--from",
     "--attach",
+    "--into",
+    "--keep",
 ];
 
 /// Whether `a` is one of the CLI's options or switches.
@@ -544,7 +546,8 @@ mod tests {
     /// Every option the CLI reads is one `check` knows, with or without a value.
     #[test]
     fn every_option_read_is_known() {
-        for src in [include_str!("main.rs"), include_str!("commands.rs"), include_str!("commands/send.rs")] {
+        for src in [include_str!("main.rs"), include_str!("commands.rs"), include_str!("commands/send.rs"), include_str!("commands/folder_backup.rs")]
+        {
             for (i, _) in src.match_indices("opt(\"--").chain(src.match_indices("number(\"--")).chain(src.match_indices("flag(\"--")) {
                 let name: String = src[i..].chars().skip_while(|c| *c != '-').take_while(|c| *c == '-' || c.is_ascii_alphanumeric()).collect();
                 assert!(is_known(&name), "{name} isn't in OPTIONS or SWITCHES");
