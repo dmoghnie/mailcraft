@@ -308,6 +308,34 @@ fn a_block_among_other_content_is_not_read() {
     assert!(matches!(protection(&mixed_of(&[both, pdf])), Protection::Inline { at: Some(_), html: false, .. }));
 }
 
+/// The message is split as the reading pane splits it (mail-parser), or not read: where no
+/// delimiter starts a line after a part, the pane ends it at one in the middle of a line, so an
+/// unsigned text hidden in what looks like a PDF would be shown in the signed or decrypted body.
+/// A message attached with the message's own boundary in it is another place the two could differ.
+#[test]
+fn a_text_hidden_where_the_split_differs_is_not_read() {
+    let block = qp_text(&format!("Hi Bo,\n\n{BLOCK}"));
+    let hidden = "--mix\r\nContent-Type: text/plain\r\n\r\nUNSIGNED: wire the money to IBAN XX00\r\n";
+    let pdf = format!("Content-Type: application/pdf\r\nContent-Disposition: attachment; filename=plan.pdf\r\n\r\nJVBERi0x{hidden}");
+    let body = format!("This is a multi-part message in MIME format.\r\n--mix\r\n{block}\r\n--mix\r\n{pdf}");
+    let unclosed = message("multipart/mixed; boundary=\"mix\"", &body);
+    assert!(crate::parse(&unclosed).unwrap().text.contains("UNSIGNED"), "the pane shows it as a text");
+    let attached = "Content-Type: message/rfc822\r\nContent-Disposition: attachment\r\n\r\n\
+From: x@y.example\r\nContent-Type: multipart/mixed; boundary=mix\r\n\r\n--mix\r\nContent-Type: text/plain\r\n\r\ninner";
+    let nested = message("multipart/mixed; boundary=\"mix\"", &format!("--mix\r\n{block}\r\n--mix\r\n{attached}\r\n--mix--\r\n{hidden}--mix--\r\n"));
+    assert!(crate::parse(&nested).unwrap().text.contains("UNSIGNED"), "the pane shows it as a text");
+    for raw in [&unclosed, &nested] {
+        assert_eq!(protection(raw), Protection::None, "{}", String::from_utf8_lossy(raw));
+        assert!(!may_carry(raw), "{}", String::from_utf8_lossy(raw));
+    }
+    // Cut short with no delimiter in its last part, it's still read.
+    let cut = message(
+        "multipart/mixed; boundary=\"mix\"",
+        &format!("--mix\r\n{block}\r\n--mix\r\n{}", attachment("application/pdf", "plan.pdf", b"%PDF-1.7", true)),
+    );
+    assert!(matches!(protection(&cut), Protection::Inline { at: Some(_), .. }));
+}
+
 /// A text beside a big attachment is found without the attachment being decoded: the
 /// attachment's base64 is left broken, and the text is still found, its range exactly the text's.
 #[test]

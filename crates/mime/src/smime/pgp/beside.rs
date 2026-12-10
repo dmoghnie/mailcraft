@@ -5,7 +5,9 @@
 //!
 //! Anything else and the block isn't read (EFAIL: a block an attacker placed among content of
 //! their own is never decrypted into it): a text beside it, a first part sent as an attachment
-//! or as an attached message, a multipart part, or `multipart/related` (HTML and its pictures).
+//! or as an attached message, a multipart part, `multipart/related` (HTML and its pictures), or
+//! `--` and the boundary anywhere but on the delimiter lines (where the reading pane, which
+//! splits the message with mail-parser, could find a part this splitter doesn't).
 
 use std::ops::Range;
 
@@ -29,24 +31,22 @@ pub(super) fn mixed(raw: &[u8]) -> Option<String> {
     ct.attribute("boundary").map(str::to_string)
 }
 
-/// The delimiter line of `d` (`--` and the boundary) at or after `from` in `raw`, at the start
-/// of a line (or at `body_at`, where the body starts): where it is, and whether it's the closing
-/// one (`--` after it).
-fn delimiter(raw: &[u8], d: &[u8], from: usize, body_at: usize) -> Option<(usize, bool)> {
-    let finder = memmem::Finder::new(d);
-    let mut at = from;
-    loop {
-        let i = at.saturating_add(finder.find(raw.get(at..)?)?);
-        let after = i.saturating_add(d.len());
-        let line_start = i == body_at || i.checked_sub(1).and_then(|j| raw.get(j)) == Some(&b'\n');
-        let closing = raw.get(after..after.saturating_add(2)) == Some(b"--");
-        // A longer boundary that starts with this one is another's.
-        let ends = closing || matches!(raw.get(after), None | Some(b'\r' | b'\n' | b' ' | b'\t'));
-        if line_start && ends {
-            return Some((i, closing));
-        }
-        at = i.saturating_add(1);
-    }
+/// A place `--` and the boundary are in a message that isn't a delimiter line this splitter
+/// takes: mail-parser, which shows the message, may take it as one (in the middle of a line where
+/// none starts one, or as a message attached with the same boundary), and split it otherwise.
+struct Unsure;
+
+/// The next place `d` (`--` and the boundary) is in `raw` at or after `from`: a delimiter line
+/// (at the start of a line, or at `body_at`, where the body starts), with whether it's the
+/// closing one (`--` after it); `None` when there's none; [`Unsure`] when it's anywhere else.
+fn delimiter(raw: &[u8], d: &[u8], from: usize, body_at: usize) -> Result<Option<(usize, bool)>, Unsure> {
+    let Some(i) = raw.get(from..).and_then(|rest| memmem::find(rest, d)).map(|i| from.saturating_add(i)) else { return Ok(None) };
+    let after = i.saturating_add(d.len());
+    let line_start = i == body_at || i.checked_sub(1).and_then(|j| raw.get(j)) == Some(&b'\n');
+    let closing = raw.get(after..after.saturating_add(2)) == Some(b"--");
+    // A longer boundary that starts with this one is another's.
+    let ends = closing || matches!(raw.get(after), None | Some(b'\r' | b'\n' | b' ' | b'\t'));
+    if line_start && ends { Ok(Some((i, closing))) } else { Err(Unsure) }
 }
 
 /// Where the line before `i` ends: at its `\r\n` or `\n`.
@@ -63,21 +63,31 @@ fn before_line_end(raw: &[u8], i: usize) -> usize {
 
 /// The parts of `raw` (a multipart split at `boundary`), one at a time as they're asked for, each
 /// as the byte range of its header and body in `raw` (the line end before the next delimiter
-/// isn't in it). A message cut short ends its last part where it ends.
-fn parts<'a>(raw: &'a [u8], boundary: &str) -> impl Iterator<Item = Range<usize>> + 'a {
+/// isn't in it). A message cut short ends its last part where it ends. Where `--` and the
+/// boundary are anywhere but on the delimiter lines, before the closing one and after it, the
+/// split is [`Unsure`] there, and nothing follows.
+fn parts<'a>(raw: &'a [u8], boundary: &str) -> impl Iterator<Item = Result<Range<usize>, Unsure>> + 'a {
     let d = format!("--{boundary}").into_bytes();
-    let body_at = crate::header_end(raw).map(|h| h.end);
-    let mut next = body_at.and_then(|b| delimiter(raw, &d, b, b));
+    let mut next = crate::header_end(raw).map_or(Ok(None), |h| delimiter(raw, &d, h.end, h.end));
     std::iter::from_fn(move || {
-        let (at, closing) = next.take()?;
-        if closing {
-            return None;
-        }
+        let (at, closing) = match std::mem::replace(&mut next, Ok(None)) {
+            Ok(Some(found)) => found,
+            Ok(None) => return None,
+            Err(unsure) => return Some(Err(unsure)),
+        };
         let line = at.saturating_add(d.len());
+        if closing {
+            // What follows isn't a part here; mail-parser may still find one there.
+            let after = line.saturating_add(2);
+            return raw.get(after..).is_some_and(|rest| memmem::find(rest, &d).is_some()).then_some(Err(Unsure));
+        }
         let start = line.saturating_add(memchr::memchr(b'\n', raw.get(line..)?)?).saturating_add(1);
         next = delimiter(raw, &d, start, start);
-        let end = next.map_or(raw.len(), |(i, _)| before_line_end(raw, i).max(start));
-        Some(start..end)
+        match next {
+            Ok(Some((i, _))) => Some(Ok(start..before_line_end(raw, i).max(start))),
+            Ok(None) => Some(Ok(start..raw.len())),
+            Err(Unsure) => Some(Err(Unsure)),
+        }
     })
 }
 
@@ -107,7 +117,7 @@ fn is_attachment(part: &[u8]) -> bool {
 /// others are looked at only once `read` gives something.
 fn text_part<T>(raw: &[u8], boundary: &str, read: impl FnOnce(&[u8]) -> Option<T>) -> Option<(Range<usize>, T)> {
     let mut all = parts(raw, boundary);
-    let first = all.next()?;
+    let first = all.next()?.ok()?;
     let entity = raw.get(first.clone())?;
     let head = head_of(entity)?;
     let root = head.root_part();
@@ -118,7 +128,7 @@ fn text_part<T>(raw: &[u8], boundary: &str, read: impl FnOnce(&[u8]) -> Option<T
     let mut count = 1usize;
     for part in all {
         count = count.saturating_add(1);
-        if count > PARTS_MAX || !raw.get(part).is_some_and(is_attachment) {
+        if count > PARTS_MAX || !part.ok().and_then(|p| raw.get(p)).is_some_and(is_attachment) {
             return None;
         }
     }
