@@ -6,6 +6,7 @@ use super::*;
 
 mod gnupg;
 mod hostile;
+mod v6;
 
 const NOW: i64 = 1_800_000_000;
 

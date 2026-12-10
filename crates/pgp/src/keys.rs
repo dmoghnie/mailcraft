@@ -5,7 +5,7 @@ use pgp::composed::{PublicOrSecret, SignedPublicKey, SignedPublicSubKey};
 use pgp::crypto::public_key::PublicKeyAlgorithm;
 use pgp::packet::{Signature, SignatureType};
 use pgp::ser::Serialize as _;
-use pgp::types::{KeyDetails, Password, Tag};
+use pgp::types::{KeyDetails, KeyVersion, Password, Tag};
 use serde::{Deserialize, Serialize};
 
 use crate::{Error, KEYS_MAX, MAX, guard};
@@ -19,7 +19,7 @@ const PARTS_MAX: usize = 64;
 pub struct KeyInfo {
     /// The primary key's fingerprint, upper-case hex.
     pub fingerprint: String,
-    /// Its last 16 hex digits.
+    /// Its key ID, 16 hex digits ([`key_id`]: a version 6 key's first, a version 4 key's last).
     pub key_id: String,
     /// Whose it is: the first user ID's name, else its address.
     pub name: String,
@@ -262,6 +262,16 @@ pub(crate) struct Analysis {
     pub info: KeyInfo,
     pub encrypt: Vec<(Part, i64, Option<i64>)>,
     pub sign: Vec<(Part, i64, Option<i64>)>,
+    /// Its owner's software reads RFC 9580's authenticated encryption (SEIPDv2): its Features
+    /// say so, or it's a version 6 key that has none (RFC 9580 §5.13).
+    pub seipd_v2: bool,
+}
+
+/// The key ID a fingerprint gives, upper-case hex (RFC 9580 §5.5.4): a version 6 key's (32
+/// bytes) is its first 8 bytes, a version 4 key's its last 8.
+pub(crate) fn key_id(fingerprint: &[u8]) -> String {
+    let id = if fingerprint.len() == 32 { fingerprint.get(..8) } else { fingerprint.get(fingerprint.len().saturating_sub(8)..) };
+    id.unwrap_or_default().iter().map(|b| format!("{b:02X}")).collect()
 }
 
 fn created(s: &Signature) -> i64 {
@@ -321,8 +331,9 @@ fn name_of(uid: &str) -> String {
 pub(crate) fn analyse(key: &SignedPublicKey) -> Analysis {
     let primary = &key.primary_key;
     let made = i64::from(primary.created_at().as_secs());
-    let fingerprint = format!("{:X}", primary.fingerprint());
-    let key_id = fingerprint.get(fingerprint.len().saturating_sub(16)..).unwrap_or_default().to_string();
+    let fp = primary.fingerprint();
+    let fingerprint = format!("{fp:X}");
+    let key_id = key_id(fp.as_bytes());
     let algorithm = match primary.algorithm() {
         PublicKeyAlgorithm::RSA | PublicKeyAlgorithm::RSASign | PublicKeyAlgorithm::RSAEncrypt => "RSA".to_string(),
         PublicKeyAlgorithm::EdDSALegacy | PublicKeyAlgorithm::Ed25519 => "Ed25519".to_string(),
@@ -369,6 +380,11 @@ pub(crate) fn analyse(key: &SignedPublicKey) -> Analysis {
         .map(created)
         .min();
     info.expires = speaking.and_then(|s| end(made, s)).or_else(|| direct.and_then(|s| end(made, s)));
+    // A version 6 key keeps what holds for the whole key on its direct-key signature.
+    let seipd_v2 = match speaking.and_then(Signature::features).or_else(|| direct.and_then(Signature::features)) {
+        Some(features) => features.seipd_v2(),
+        None => primary.version() == KeyVersion::V6,
+    };
     let mut encrypt = Vec::new();
     let mut sign = Vec::new();
     if let Some(s) = speaking {
@@ -389,7 +405,7 @@ pub(crate) fn analyse(key: &SignedPublicKey) -> Analysis {
     info.encrypts = !encrypt.is_empty();
     info.encrypt_until = if encrypt.iter().any(|(_, _, until)| until.is_none()) { None } else { encrypt.iter().filter_map(|(_, _, u)| *u).max() };
     info.signs = !sign.is_empty();
-    Analysis { info, encrypt, sign }
+    Analysis { info, encrypt, sign, seipd_v2 }
 }
 
 /// Subkey `n`, when it's bound to the key and not withdrawn: what it does, until when (never past

@@ -10,9 +10,9 @@
 //!   someone else's key.
 //! * [`sign`] makes a detached signature; [`verify`] checks one, and [`verify_cleartext`] a
 //!   cleartext-signed text ([`Check`]).
-//! * [`encrypt`] encrypts (AES-256, integrity protected) to keys' encryption subkeys, signing
-//!   inside when asked; [`decrypt`] opens a message with the keys given, checking a signature
-//!   inside against the keys that could have made it.
+//! * [`encrypt`] encrypts (AES-256, integrity protected: SEIPDv2 when every key reads it) to keys'
+//!   encryption subkeys, signing inside when asked; [`decrypt`] opens a message with the keys
+//!   given, checking a signature inside against the keys that could have made it.
 //! * [`autocrypt`] reads and writes the `Autocrypt:` header (Autocrypt Level 1), and [`inline`]
 //!   finds a PGP block in a message's text.
 //!

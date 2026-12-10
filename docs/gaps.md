@@ -49,12 +49,10 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   beside it; files encrypted on their own (`.pgp` and `.gpg` attachments) aren't decrypted, and
   a block in HTML sent with its pictures (`multipart/related`) isn't read. A cleartext signature
   in an HTML message is checked against the text read back from the HTML, so one whose text the
-  HTML didn't keep exactly can't be checked. MailCraft encrypts with version 4 keys (SEIPDv1), so
-  a correspondent with only a version 6 key can't be encrypted to. A key's trust comes from where
-  it came from (their own mail, or a file you imported): there's no web of trust and no key
-  servers.
-- **Workaround:** Read OpenPGP mail in the desktop app; ask for version 4 keys. Save an encrypted
-  attachment and decrypt it with GnuPG.
+  HTML didn't keep exactly can't be checked. A key's trust comes from where it came from (their
+  own mail, or a file you imported): there's no web of trust and no key servers.
+- **Workaround:** Read OpenPGP mail in the desktop app. Save an encrypted attachment and decrypt
+  it with GnuPG.
 - **Cause:** The browser keeps no secret keys yet (its S/MIME certificates' way, a file locked
   with its password, would need an unlock dialog of its own). An attachment encrypted on its own
   needs a way to show what it held. Only a text with nothing but attachments beside it is looked

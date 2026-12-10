@@ -2,12 +2,14 @@
 
 use std::io::Read as _;
 
-use crate::keys::{Part, analyse, parse_public};
+use crate::keys::{Analysis, Part, analyse, key_id, parse_public};
 use crate::rng::Compat;
 use crate::{Error, MAX, guard, stamp};
 use pgp::composed::{
-    ArmorOptions, CleartextSignedMessage, Deserializable as _, DetachedSignature, Esk, Message, MessageBuilder, SignedSecretKey, SubpacketConfig,
+    ArmorOptions, CleartextSignedMessage, Deserializable as _, DetachedSignature, Esk, Message, MessageBuilder, SignedPublicKey, SignedSecretKey,
+    SubpacketConfig,
 };
+use pgp::crypto::aead::{AeadAlgorithm, ChunkSize};
 use pgp::crypto::hash::HashAlgorithm;
 use pgp::crypto::sym::SymmetricKeyAlgorithm;
 use pgp::packet::{Signature, Subpacket, SubpacketData};
@@ -54,8 +56,7 @@ fn when(s: &Signature) -> Option<i64> {
 /// The key ID a signature names as its maker.
 fn issuer(s: &Signature) -> String {
     if let Some(fp) = s.issuer_fingerprint().first() {
-        let h = hex(fp.as_bytes());
-        return h.get(h.len().saturating_sub(16)..).unwrap_or_default().to_string();
+        return key_id(fp.as_bytes());
     }
     s.issuer_key_id().first().map(|id| hex(id.as_ref())).unwrap_or_default()
 }
@@ -153,7 +154,9 @@ pub fn is_encrypted(data: &[u8]) -> bool {
     data.len() <= MAX && guard(Error::Decrypt, || Ok(Message::from_reader(data).is_ok_and(|(m, _)| m.is_encrypted()))).unwrap_or(false)
 }
 
-/// The key IDs (hex) an encrypted message is addressed to (a hidden recipient isn't named).
+/// The key IDs (hex) an encrypted message is addressed to (a hidden recipient isn't named). A
+/// version 3 session key packet names a key ID; a version 6 one (before SEIPDv2) names a
+/// fingerprint, and its key ID is given.
 pub fn recipients(data: &[u8]) -> Vec<String> {
     if data.len() > MAX {
         return Vec::new();
@@ -163,7 +166,12 @@ pub fn recipients(data: &[u8]) -> Vec<String> {
         Ok(esk
             .iter()
             .filter_map(|e| match e {
-                Esk::PublicKeyEncryptedSessionKey(p) => p.id().ok().map(|id| hex(id.as_ref())).filter(|h| h != "0000000000000000"),
+                Esk::PublicKeyEncryptedSessionKey(p) => p
+                    .id()
+                    .ok()
+                    .map(|id| hex(id.as_ref()))
+                    .or_else(|| p.fingerprint().ok().flatten().map(|fp| key_id(fp.as_bytes())))
+                    .filter(|h| h != "0000000000000000"),
                 Esk::SymKeyEncryptedSessionKey(_) => None,
             })
             .take(64)
@@ -304,10 +312,36 @@ pub fn sign(data: &[u8], key: &[u8], now: i64, rng: &mut impl rand_core::CryptoR
     sig.to_armored_string(ArmorOptions::default()).map_err(fail)
 }
 
+/// A part of a recipient's key that's encrypted to.
+enum Target<'a> {
+    Primary(&'a pgp::packet::PublicKey),
+    Sub(&'a pgp::packet::PublicSubkey),
+}
+
+/// The part of `key` (as `a` found it) mail is encrypted to at `now`: its newest key that
+/// encrypts and is valid then. None: [`Error::CantEncrypt`], naming whose key it is.
+fn target<'a>(key: &'a SignedPublicKey, a: &Analysis, now: i64) -> Result<Target<'a>, Error> {
+    let who = || Error::CantEncrypt(a.info.emails.first().cloned().unwrap_or_else(|| a.info.key_id.clone()));
+    if a.info.encryptable(now).is_err() {
+        return Err(who());
+    }
+    let usable = a.encrypt.iter().filter(|(_, made, until)| *made <= now.saturating_add(86_400) && until.is_none_or(|u| u > now));
+    match usable.max_by_key(|(_, made, _)| *made).map(|(part, _, _)| part) {
+        Some(Part::Primary) => Ok(Target::Primary(&key.primary_key)),
+        Some(Part::Sub(n)) => key.public_subkeys.get(*n).map(|s| Target::Sub(&s.key)).ok_or_else(who),
+        None => Err(who()),
+    }
+}
+
 /// `data` encrypted (AES-256, integrity protected, armored) to each of `recipients` (binary public
 /// keys: each one's newest key that encrypts and is valid at `now`), signed inside with `signer`
 /// (a binary secret key, unlocked) when given. A recipient whose key can't be encrypted to is an
 /// error that names them.
+///
+/// When every recipient's key says it reads SEIPDv2 (or is a version 6 key that says nothing),
+/// it's RFC 9580's authenticated encryption (SEIPDv2, OCB, which every implementation of it
+/// reads); else SEIPDv1, which every OpenPGP program reads, a version 6 key included (RFC 9580
+/// §5.13: one recipient that can't read SEIPDv2 keeps all of them on SEIPDv1).
 pub fn encrypt(data: &[u8], recipients: &[&[u8]], signer_key: Option<&[u8]>, now: i64, rng: &mut impl rand_core::CryptoRng) -> Result<String, Error> {
     let mut rng = Compat(rng);
     let fail = |_| Error::Failed("it can't be encrypted".into());
@@ -315,26 +349,38 @@ pub fn encrypt(data: &[u8], recipients: &[&[u8]], signer_key: Option<&[u8]>, now
     if keys.is_empty() {
         return Err(Error::Failed("there's no one to encrypt it to".into()));
     }
+    let analyses: Vec<Analysis> = keys.iter().map(analyse).collect();
+    let targets = keys.iter().zip(&analyses).map(|(k, a)| target(k, a, now)).collect::<Result<Vec<_>, _>>()?;
+    let v2 = analyses.iter().all(|a| a.seipd_v2);
     let signing = signer_key.map(secret).transpose()?;
-    let mut builder = MessageBuilder::from_bytes("", data.to_vec()).seipd_v1(&mut rng, SymmetricKeyAlgorithm::AES256);
-    for key in &keys {
-        let a = analyse(key);
-        let who = || a.info.emails.first().cloned().unwrap_or_else(|| a.info.key_id.clone());
-        if a.info.encryptable(now).is_err() {
-            return Err(Error::CantEncrypt(who()));
-        }
-        let usable = a.encrypt.iter().filter(|(_, made, until)| *made <= now.saturating_add(86_400) && until.is_none_or(|u| u > now));
-        let Some((part, _, _)) = usable.max_by_key(|(_, made, _)| *made) else { return Err(Error::CantEncrypt(who())) };
-        match part {
-            Part::Primary => builder.encrypt_to_key(&mut rng, &key.primary_key).map_err(fail)?,
-            Part::Sub(n) => builder.encrypt_to_key(&mut rng, &key.public_subkeys.get(*n).ok_or(Error::CantEncrypt(who()))?.key).map_err(fail)?,
-        };
+    let signing = signing.as_ref().map(|k| signer(k, now)).transpose()?;
+    let message = MessageBuilder::from_bytes("", data.to_vec());
+    // The two packets' builders are types of their own, with the same calls.
+    macro_rules! seal {
+        ($builder:expr) => {{
+            let mut builder = $builder;
+            for t in &targets {
+                match t {
+                    Target::Primary(k) => builder.encrypt_to_key(&mut rng, *k),
+                    Target::Sub(k) => builder.encrypt_to_key(&mut rng, *k),
+                }
+                .map_err(fail)?;
+            }
+            match &signing {
+                Some(Signer::Primary(k)) => {
+                    builder.sign_with_subpackets(*k, Password::empty(), HashAlgorithm::Sha256, subpackets(*k, now)?);
+                }
+                Some(Signer::Sub(k)) => {
+                    builder.sign_with_subpackets(*k, Password::empty(), HashAlgorithm::Sha256, subpackets(*k, now)?);
+                }
+                None => {}
+            }
+            builder.to_armored_string(&mut rng, ArmorOptions::default()).map_err(fail)
+        }};
     }
-    if let Some(key) = &signing {
-        match signer(key, now)? {
-            Signer::Primary(k) => builder.sign_with_subpackets(k, Password::empty(), HashAlgorithm::Sha256, subpackets(k, now)?),
-            Signer::Sub(k) => builder.sign_with_subpackets(k, Password::empty(), HashAlgorithm::Sha256, subpackets(k, now)?),
-        };
+    if v2 {
+        seal!(message.seipd_v2(&mut rng, SymmetricKeyAlgorithm::AES256, AeadAlgorithm::Ocb, ChunkSize::default()))
+    } else {
+        seal!(message.seipd_v1(&mut rng, SymmetricKeyAlgorithm::AES256))
     }
-    builder.to_armored_string(&mut rng, ArmorOptions::default()).map_err(fail)
 }

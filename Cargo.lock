@@ -4834,6 +4834,7 @@ dependencies = [
  "getrandom 0.4.4",
  "mailcraft-model",
  "pgp",
+ "proptest",
  "rand_core 0.10.1",
  "rand_core 0.6.4",
  "serde",
