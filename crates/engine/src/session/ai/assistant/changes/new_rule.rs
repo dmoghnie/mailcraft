@@ -60,6 +60,19 @@ impl Session {
         if rule.actions.iter().any(|a| matches!(a, RuleAction::MoveToRole(r) if !matches!(r, FolderRole::Archive | FolderRole::Junk))) {
             return Err(ROLES.into());
         }
+        // A rule moving mail to a folder the account hasn't would leave it where it is, saying
+        // nothing, as a move by role to it is refused (`move_messages`).
+        let role = |a: &RuleAction| match a {
+            RuleAction::MoveToRole(r) => Some(*r),
+            RuleAction::Delete => Some(FolderRole::Trash),
+            _ => None,
+        };
+        if let Some(r) = rule.actions.iter().filter_map(role).find(|r| self.account(&account).and_then(|x| x.folder(*r)).is_none()) {
+            return Err(format!(
+                "account {account} has no folder `{}`, so the rule would leave the mail where it is: list_folders names them",
+                r.code()
+            ));
+        }
         if rule.actions.iter().any(|a| matches!(a, RuleAction::Categorize(c) if c.trim().is_empty())) {
             return Err("a category it gives is empty: name one".into());
         }

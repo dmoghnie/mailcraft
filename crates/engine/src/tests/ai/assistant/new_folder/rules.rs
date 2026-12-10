@@ -194,6 +194,39 @@ fn a_rule_that_asks_or_files_nowhere_is_refused() {
     assert!(s.rules.is_empty());
 }
 
+/// A rule that moves mail to Archive, or deletes it, in an account without that folder would do
+/// nothing as mail arrives: refused as it's proposed, as such a move is. One the account has a
+/// folder for is proposed.
+#[test]
+fn a_rule_to_a_role_the_account_has_no_folder_for_is_refused() {
+    let mut s = ready("new-rule-no-role");
+    if let Some(a) = s.accounts.iter_mut().find(|a| a.config.id == "sample") {
+        a.folders.retain(|f| !matches!(f.role, FolderRole::Archive | FolderRole::Trash));
+    }
+    let c = send(&mut s, None, "Archive list mail as it comes, and delete the print shop's");
+    let (q, _) = question(&mut s);
+    let to = |action: Value| json!({"name": "R", "where": {"if": "bulk"}, "actions": [action]});
+    calls(
+        &mut s,
+        q,
+        "",
+        &[
+            ("add_rule", to(json!({"do": "moveToRole", "value": "archive"}))),
+            ("add_rule", to(json!({"do": "delete"}))),
+            ("add_rule", to(json!({"do": "moveToRole", "value": "junk"}))),
+        ],
+    );
+    let runs = states(&mut s, &c);
+    let states: Vec<&str> = runs.iter().map(|(_, st)| st.as_str()).collect();
+    assert_eq!(states, ["failed", "failed", "proposed"], "{runs:?}");
+    let v = chat(&mut s, &c);
+    for (run, role) in [(0, "archive"), (1, "trash")] {
+        let why = v["chat"]["runs"][run]["result"].as_str().unwrap_or_default();
+        assert!(why.contains(&format!("has no folder `{role}`")), "{why}");
+    }
+    assert_eq!(v["chat"]["runs"][2]["what"], "New rule “R” for account sample: if it is list mail: move to Junk Email");
+}
+
 /// An account whose mail may only go to a model on this computer gets no rule from a cloud
 /// one: refused as it's proposed, said or not.
 #[test]

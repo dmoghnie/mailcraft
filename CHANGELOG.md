@@ -14,7 +14,7 @@ on GitHub.
 
 ### Added
 
-- MailCraft's AI can propose a rule for an account's mail, in a chat or a script, said in plain words on its card and added only once you approve it; a folder proposed with it is made first, and the rule isn't added if that folder was declined. A rule that would ask MailCraft's AI about each arriving message isn't proposed: write it in **Home › Rules** from your own words.
+- MailCraft's AI can propose a rule for an account's mail, in a chat or a script, said in plain words on its card and added only once you approve it; a folder proposed with it is made first, and the rule isn't added if that folder was declined. A rule that moves mail to Archive or Junk, or deletes it, is proposed only for an account that has that folder. A rule that would ask MailCraft's AI about each arriving message isn't proposed: write it in **Home › Rules** from your own words.
 - MailCraft's AI can propose a new mail folder, in a chat or a script, made only once you approve it; a move into it proposed with it waits for it, is made after it, and moves nothing if the folder was declined.
 - The **Digest** can go over one account's mail: **AI settings › Automations** chooses whose mail it goes over, for the digest made by itself and for Home's **Digest** button, and the button's drop-down makes one of every account's or one account's mail at once, where there's more than one account.
 - The assistant has an Agents view beside Chat and Browser (in the narrow pane, beside Conversations) listing every chat, automation and, on a desktop computer, kept script and connected agent at work, filtered by state with counts, with each one's details and buttons to open it, try it again or end its session.
