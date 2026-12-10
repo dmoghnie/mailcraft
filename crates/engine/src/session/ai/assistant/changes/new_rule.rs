@@ -8,7 +8,7 @@
 
 use mailcraft_model::organize::{Condition, Importance, Rule, RuleAction, TextOp, rule_schema};
 
-use super::new_folder::{folder_shown, short};
+use super::new_folder::{SHOWN, folder_shown, short};
 use super::*;
 
 /// The tool's name.
@@ -21,6 +21,9 @@ const BY_MAIL: &str = "a chat begun by arriving mail doesn't propose rules: a ru
 /// Any other role is a folder the card can't name (`other`: whichever folder of no role comes
 /// first) or one arriving mail doesn't go to (Drafts, Sent Items), which Home › Rules can't show.
 const ROLES: &str = "`moveToRole` moves mail to `archive` or `junk` only: `delete` moves it to Deleted Items, and `moveTo` to a folder by its path";
+
+/// The most a rule proposed does (each of the actions at most once, and some categories).
+const ACTIONS_MOST: usize = 10;
 
 /// What the tool takes: the rule as "Write a rule from my words" has it written, a move to a
 /// folder named as text, and the account it's for.
@@ -51,6 +54,17 @@ impl Session {
             o.remove("account");
         }
         let rule: Rule = serde_json::from_value(said).map_err(|e| format!("the rule couldn't be read: {}", short(&e.to_string())))?;
+        self.rule_refused(&account, &rule)?;
+        let folder = |name: &str| self.folder_named(&account, name, checked)?.ok_or_else(|| no_folder(&account, name, checked));
+        let (mut rule, _) = self.rule_written(rule, folder)?;
+        rule.account = Some(account);
+        Ok(Change::Rule(Box::new(rule)))
+    }
+
+    /// Why `rule`, proposed for `account`, isn't added (as it's read, before its folders are
+    /// looked for): it asks MailCraft's AI, moves mail elsewhere than the account's folders or
+    /// to one it hasn't, gives an empty category, or is larger than its card can show.
+    fn rule_refused(&self, account: &str, rule: &Rule) -> Result<(), String> {
         if rule.filter.question().is_some() {
             return Err(ASKS.into());
         }
@@ -67,7 +81,7 @@ impl Session {
             RuleAction::Delete => Some(FolderRole::Trash),
             _ => None,
         };
-        if let Some(r) = rule.actions.iter().filter_map(role).find(|r| self.account(&account).and_then(|x| x.folder(*r)).is_none()) {
+        if let Some(r) = rule.actions.iter().filter_map(role).find(|r| self.account(account).and_then(|x| x.folder(*r)).is_none()) {
             return Err(format!(
                 "account {account} has no folder `{}`, so the rule would leave the mail where it is: list_folders names them",
                 r.code()
@@ -76,10 +90,15 @@ impl Session {
         if rule.actions.iter().any(|a| matches!(a, RuleAction::Categorize(c) if c.trim().is_empty())) {
             return Err("a category it gives is empty: name one".into());
         }
-        let folder = |name: &str| self.folder_named(&account, name, checked)?.ok_or_else(|| no_folder(&account, name, checked));
-        let (mut rule, _) = self.rule_written(rule, folder)?;
-        rule.account = Some(account);
-        Ok(Change::Rule(Box::new(rule)))
+        // Hostile input (a script's strings run to a MiB, its arrays to 10,000 items): a rule
+        // the card says all of, as the person approves it, no larger than it shows.
+        if rule.actions.len() > ACTIONS_MOST {
+            return Err(format!("a rule does at most {ACTIONS_MOST} things"));
+        }
+        if rule.filter.tests().into_iter().filter_map(text_of).any(|v| v.chars().count() > SHOWN) {
+            return Err(format!("a text it looks for is longer than {SHOWN} characters: give a shorter part of it"));
+        }
+        Ok(())
     }
 
     /// Add `rule`, approved, with the categories it names that aren't there yet: what was done.
@@ -122,6 +141,15 @@ pub(super) fn card_line(s: &Session, r: &Rule) -> String {
         .collect();
     let mail = if r.sent { "mail you send" } else { "it" };
     format!("New rule “{}” for account {account}: if {mail} {}: {}", r.name, condition_said(&r.filter), actions.join(", "))
+}
+
+/// The text test `c` looks for, if it's one.
+fn text_of(c: &Condition) -> Option<&str> {
+    match c {
+        Condition::From { value, .. } | Condition::To { value, .. } | Condition::Subject { value, .. } => Some(value),
+        Condition::AnyText { value, .. } | Condition::Preview { value, .. } | Condition::ListId { value, .. } => Some(value),
+        _ => None,
+    }
 }
 
 /// Condition `c` in words, as Home › Rules says it; a combination inside another in brackets.

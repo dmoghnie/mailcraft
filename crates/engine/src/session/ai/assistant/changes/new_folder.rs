@@ -246,7 +246,10 @@ fn no_folder(account: &str, folder: &str, checked: &Checked) -> String {
     )
 }
 
-/// What the model gave, at most 80 characters of it, to say back.
+/// How many characters of what the model gave are said back.
+pub(super) const SHOWN: usize = 80;
+
+/// What the model gave, at most [`SHOWN`] characters of it, to say back.
 pub(super) fn short(text: &str) -> String {
-    text.chars().take(80).collect()
+    text.chars().take(SHOWN).collect()
 }

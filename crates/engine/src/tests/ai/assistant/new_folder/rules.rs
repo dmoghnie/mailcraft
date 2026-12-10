@@ -160,7 +160,7 @@ fn a_rule_into_a_folder_declined_is_not_added() {
 /// What the rule can't be is refused as it's proposed, nothing added: one that asks MailCraft's
 /// AI about each message (wherever in it the question is), a folder neither there nor proposed,
 /// a move to a role other than Archive or Junk (`other` is whichever folder of no role comes
-/// first, which the card can't name), and what isn't a rule.
+/// first, which the card can't name), one larger than its card shows, and what isn't a rule.
 #[test]
 fn a_rule_that_asks_or_files_nowhere_is_refused() {
     let mut s = ready("new-rule-refused");
@@ -168,8 +168,13 @@ fn a_rule_that_asks_or_files_nowhere_is_refused() {
     let (q, _) = question(&mut s);
     let asks = json!({"name": "Contracts", "where": {"if": "all", "of": [{"if": "hasAttachment"}, {"if": "asks", "question": "Is it a contract?"}]},
         "actions": [{"do": "flag"}]});
+    // Larger than the card shows: a text past what it says, and more actions than a rule does.
+    let long = format!("{}@print.example", "a".repeat(80));
+    let flags = vec![json!({"do": "flag"}); 11];
     let refused = [
         (asks, "Write a rule from my words"),
+        (json!({"name": "R", "where": {"if": "from", "value": long}, "actions": [{"do": "flag"}]}), "longer than 80 characters"),
+        (json!({"name": "R", "where": {"if": "bulk"}, "actions": flags}), "at most 10 things"),
         (print_shop("Nowhere"), "create_folder proposes a new one"),
         (
             json!({"name": "R", "where": {"if": "bulk"}, "actions": [{"do": "moveToAccount", "value": {"account": "sample", "folder": "Projects"}}]}),
