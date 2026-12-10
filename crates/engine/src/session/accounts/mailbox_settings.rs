@@ -54,8 +54,9 @@ impl Session {
 
     /// Change an account's automatic replies on the server. `times`: the time of day on their
     /// first and last day ([`ReplyTime`], issue #330), turned with the days into the moments the
-    /// server is given.
-    pub fn set_vacation(&mut self, account: &str, mut v: Vacation, times: [ReplyTime; 2]) -> CmdResult {
+    /// server is given. `away`: the calendar blocked and new invitations declined over their
+    /// period, as chosen (gap 30; MailCraft does those, see [`super::AwayChoice`]).
+    pub fn set_vacation(&mut self, account: &str, mut v: Vacation, times: [ReplyTime; 2], away: super::AwayChoice) -> CmdResult {
         for d in [&v.from, &v.until].into_iter().flatten() {
             if !mailcraft_model::job::is_day(d) {
                 return Err(CmdError::Params(format!("`{d}` is not a date (YYYY-MM-DD)")));
@@ -112,6 +113,11 @@ impl Session {
         {
             return Err(CmdError::Params("the replies stop before they start".into()));
         }
+        if (away.block == Some(true) || away.decline == Some(true)) && (moment(&v.starts).is_none() || moment(&v.ends).is_none()) {
+            return Err(CmdError::Params("blocking the calendar and declining meetings need the replies' first and last day".into()));
+        }
+        self.plan_away(account, &v, away)?;
+        let Some(a) = self.account_mut(account) else { return Err(CmdError::Params(format!("no account `{account}`"))) };
         a.vacation = VacationState::Loading;
         self.jobs.push(Job::SetVacation { account: account.to_string(), vacation: v });
         Ok(self.vacation_json(account))

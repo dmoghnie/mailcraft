@@ -1,0 +1,131 @@
+//! Engine tests: away while automatic replies are sent (gap 30), as Outlook on the web offers
+//! it beside them and no server keeps: the calendar blocked over the period, and new invitations
+//! to meetings in it declined as they arrive, each only when chosen.
+
+use mailcraft_model::ical::{ShowAs, show_as};
+use mailcraft_model::job::Vacation;
+
+use super::*;
+use super::{ZOE, deliver, invitation, parts};
+use crate::session::AwayChoice;
+
+/// The sample Inbox's replies from the start of the day after NOW for three whole days.
+fn away(enabled: bool) -> Vacation {
+    let day = NOW.div_euclid(86_400) + 1;
+    let stamp = mailcraft_model::dates::utc_stamp;
+    Vacation { enabled, text: "Away".into(), starts: Some(stamp(day * 86_400)), ends: Some(stamp((day + 3) * 86_400)), ..Default::default() }
+}
+
+fn answer(s: &Session, uid: &str) -> Vec<String> {
+    parts(s, uid).iter().flat_map(|e| e.event.attendees.iter()).filter(|a| a.email == "riley@studio.example").map(|a| a.partstat.clone()).collect()
+}
+
+/// Blocking the calendar puts one all-day event shown as away over the period; the period moved,
+/// it moves; the replies turned off, it goes. Nothing's made unless it's chosen.
+#[test]
+fn blocking_the_calendar_puts_an_away_event_over_the_period() {
+    let mut s = sample_session("away-block");
+    let events = |s: &Session| s.pim.get("sample").map_or(0, |p| p.events.len());
+    let before = events(&s);
+    s.plan_away("sample", &away(true), AwayChoice::default()).unwrap();
+    assert_eq!(events(&s), before, "off unless chosen");
+    s.plan_away("sample", &away(true), AwayChoice { block: Some(true), decline: None }).unwrap();
+    let uid = s.pim.get("sample").and_then(|p| p.away.as_ref()).and_then(|a| a.event.clone()).expect("made");
+    let e = s.find_event(&uid).map(|(_, e)| e.event.clone()).expect("in the calendar");
+    let day = NOW.div_euclid(86_400) + 1;
+    assert_eq!((e.start, e.end, e.all_day, e.summary.as_str()), (day * 86_400, (day + 3) * 86_400, true, "Away"));
+    assert_eq!(show_as(&e), ShowAs::OutOfOffice);
+    // A day longer: the same event, moved; the choice kept when not said again.
+    let longer = Vacation { ends: Some(mailcraft_model::dates::utc_stamp((day + 4) * 86_400)), ..away(true) };
+    s.plan_away("sample", &longer, AwayChoice::default()).unwrap();
+    assert_eq!(s.find_event(&uid).map(|(_, e)| e.event.end), Some((day + 4) * 86_400));
+    assert_eq!(events(&s), before + 1, "one event");
+    // From 14:00: from that moment, not all day.
+    let afternoon = Vacation { starts: Some(mailcraft_model::dates::utc_stamp(day * 86_400 + 14 * 3600)), ..longer.clone() };
+    s.plan_away("sample", &afternoon, AwayChoice::default()).unwrap();
+    let e = s.find_event(&uid).map(|(_, e)| e.event.clone()).unwrap();
+    assert_eq!((e.start, e.all_day), (day * 86_400 + 14 * 3600, false));
+    s.plan_away("sample", &away(false), AwayChoice::default()).unwrap();
+    assert!(s.find_event(&uid).is_none(), "turned off: taken out");
+    assert!(s.pim.get("sample").is_some_and(|p| p.away.is_none()));
+}
+
+/// Declining new invitations: one arriving for a meeting in the period is declined (its
+/// organizer told), as Decline in the calendar does; one outside it, and one waiting before that was
+/// chosen, are left to the person. Off unless chosen.
+#[test]
+fn new_invitations_in_the_period_are_declined_as_they_arrive() {
+    let mut s = sample_session("away-decline");
+    s.run("options.answeredInvites", &json!({"after": "keep"})).unwrap();
+    let in_period = |uid: &str, summary: &str| CalEvent { start: NOW + 2 * 86_400, end: NOW + 2 * 86_400 + 3600, ..invitation(uid, summary, 0) };
+    deliver(&mut s, 1, ZOE, "REQUEST", &[in_period("waiting@studio.example", "Waiting")], NOW);
+    s.plan_away("sample", &away(true), AwayChoice::default()).unwrap();
+    deliver(&mut s, 2, ZOE, "REQUEST", &[in_period("off@studio.example", "Not chosen")], NOW);
+    assert_eq!(answer(&s, "off@studio.example"), ["NEEDS-ACTION"], "off unless chosen");
+    s.plan_away("sample", &away(true), AwayChoice { block: None, decline: Some(true) }).unwrap();
+    let sent = |s: &mut Session| {
+        let path = s.account("sample").and_then(|a| a.folder(FolderRole::Sent)).map(|f| f.path.clone()).unwrap_or_default();
+        s.folder_state("sample", &path).messages.len()
+    };
+    let before = sent(&mut s);
+    deliver(&mut s, 3, ZOE, "REQUEST", &[in_period("new@studio.example", "New in the period")], NOW);
+    assert_eq!(answer(&s, "new@studio.example"), ["DECLINED"], "declined as it came");
+    assert_eq!(sent(&mut s), before + 1, "the organizer told");
+    let later = CalEvent { start: NOW + 10 * 86_400, end: NOW + 10 * 86_400 + 3600, ..invitation("later@studio.example", "After", 0) };
+    deliver(&mut s, 4, ZOE, "REQUEST", &[later], NOW);
+    assert_eq!(answer(&s, "later@studio.example"), ["NEEDS-ACTION"], "outside the period");
+    assert_eq!(answer(&s, "waiting@studio.example"), ["NEEDS-ACTION"], "waiting before: the person's");
+    assert_eq!(answer(&s, "off@studio.example"), ["NEEDS-ACTION"], "waiting before declining was chosen");
+    assert_eq!(sent(&mut s), before + 1, "nothing more sent");
+}
+
+/// Through the command: chosen on an account with a server, with the replies' days; asked for
+/// without a period, refused.
+#[test]
+fn the_command_blocks_the_calendar_over_the_replies_days() {
+    let mut s = Session::open(Some(temp("away-command")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let id = s.run("account.add", &json!({"email": "riley@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+    s.take_jobs();
+    let undated = json!({"account": id, "text": "Away", "blockCalendar": true});
+    assert!(s.run("account.setVacation", &undated).is_err(), "no period, nothing to block");
+    let day = mailcraft_model::dates::day_string(NOW.div_euclid(86_400) + 1);
+    s.run(
+        "account.setVacation",
+        &json!({"account": id, "text": "Away", "subject": "Out of office", "from": day, "until": day, "blockCalendar": true}),
+    )
+    .unwrap();
+    let uid = s.pim.get(&id).and_then(|p| p.away.as_ref()).and_then(|a| a.event.clone()).expect("made");
+    let e = s.find_event(&uid).map(|(_, e)| e.event.clone()).unwrap();
+    assert_eq!((e.summary.as_str(), e.all_day, e.end - e.start), ("Out of office", true, 86_400));
+}
+
+/// On Exchange the server puts an invitation in the calendar itself: one read from it in the
+/// period is declined on the server's copy (Exchange answers the organizer), not mailed beside it.
+#[test]
+fn an_invitation_exchange_put_in_the_calendar_is_declined_there() {
+    use mailcraft_model::pim::EWS_CALENDAR;
+    let mut s = Session::open(Some(temp("away-exchange")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let add = json!({"email": "riley@studio.example", "password": "pw", "ews": "https://mail.studio.example/EWS/Exchange.asmx"});
+    let id = s.run("account.add", &add).unwrap()["account"].as_str().unwrap().to_string();
+    let read = |events: Vec<CalEvent>| DavSync {
+        calendars: Some(vec![CalendarInfo { id: EWS_CALENDAR.into(), name: "Calendar".into(), ..Default::default() }]),
+        synced_calendars: vec![EWS_CALENDAR.into()],
+        events: events
+            .into_iter()
+            .enumerate()
+            .map(|(n, e)| StoredEvent { calendar: EWS_CALENDAR.into(), href: format!("E{n}"), etag: "ck".into(), event: e, dirty: false })
+            .collect(),
+        checked: NOW,
+        ..Default::default()
+    };
+    s.apply_dav(&id, &read(Vec::new()));
+    s.plan_away(&id, &away(true), AwayChoice { block: None, decline: Some(true) }).unwrap();
+    s.take_jobs();
+    let meeting = CalEvent { start: NOW + 2 * 86_400, end: NOW + 2 * 86_400 + 3600, ..invitation("crit@studio.example", "Crit", 0) };
+    s.apply_dav(&id, &read(vec![meeting]));
+    let e = s.pim[&id].events.iter().find(|e| e.event.uid == "crit@studio.example").expect("kept for the server to decline");
+    let mine: Vec<&str> = e.event.attendees.iter().filter(|a| a.email == "riley@studio.example").map(|a| a.partstat.as_str()).collect();
+    assert_eq!((mine.as_slice(), e.dirty), (&["DECLINED"][..], true));
+    let jobs = s.take_jobs();
+    assert!(jobs.iter().any(|j| matches!(j, Job::SyncDav { .. })) && !jobs.iter().any(|j| matches!(j, Job::Send { .. })), "{jobs:?}");
+}

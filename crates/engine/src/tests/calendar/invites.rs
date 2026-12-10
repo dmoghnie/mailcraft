@@ -22,6 +22,7 @@ mod scheduling;
 mod sogo;
 mod tentative;
 mod together;
+mod while_away;
 
 pub(super) const WEEK: i64 = 7 * 86_400;
 pub(super) const ANA: (&str, &str) = ("Ana Lima", "ana@soundlab.example");

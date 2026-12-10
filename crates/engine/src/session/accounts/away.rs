@@ -1,0 +1,161 @@
+//! Away while automatic replies are sent (gap 30): Outlook on the web's "Block my calendar for
+//! this period" and "Decline new invitations for events that occur during this period", which
+//! neither Exchange's servers (EWS, Graph) nor a JMAP or Sieve server keep with the replies. Done
+//! here, for the account's own calendar, only as the person chooses (each off until then): an
+//! event shown as away over the period, and new invitations to meetings in it declined as they
+//! come in.
+
+use mailcraft_model::ical::{CalEvent, ShowAs, set_show_as};
+use mailcraft_model::pim::{AWAY_UIDS_MAX, AwayPlan};
+
+use super::*;
+use crate::session::pim::invite::is_mine;
+
+/// The event's title when the replies have no subject.
+const AWAY_TITLE: &str = "Away";
+
+/// What the person chose for the period (`None`: as before).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AwayChoice {
+    pub block: Option<bool>,
+    pub decline: Option<bool>,
+}
+
+impl Session {
+    /// The account's away plan after its replies are set to `v` (their moments worked out): kept
+    /// while they're on over a period and something is chosen, its event made, moved or taken out;
+    /// gone otherwise (the event taken out unless the period is over).
+    pub(crate) fn plan_away(&mut self, account: &str, v: &Vacation, choice: AwayChoice) -> Result<(), CmdError> {
+        let moment = |m: &Option<String>| m.as_deref().and_then(mailcraft_model::job::moment);
+        let was = self.pim.get(account).and_then(|p| p.away.clone()).unwrap_or_default();
+        let block = choice.block.unwrap_or(was.block);
+        let decline = choice.decline.unwrap_or(was.decline);
+        let period = match (v.enabled, moment(&v.starts), moment(&v.ends)) {
+            (true, Some(s), Some(e)) if e > s && (block || decline) => Some((s, e)),
+            _ => None,
+        };
+        let Some((starts, ends)) = period else {
+            if let Some(uid) = was.event.as_deref().filter(|_| self.clock.now < was.ends) {
+                self.drop_away_event(uid);
+            }
+            if was != AwayPlan::default() || self.pim.get(account).is_some_and(|p| p.away.is_some()) {
+                self.pim_mut(account).away = None;
+                self.save_pim(account);
+            }
+            return Ok(());
+        };
+        let event = match (block, was.event.clone().filter(|u| self.find_event(u).is_some())) {
+            (true, Some(uid)) => {
+                let (start, end, all_day) = self.away_times(starts, ends);
+                let title = away_title(v);
+                self.update_event(Some(account), &uid, |e| {
+                    (e.start, e.end, e.all_day, e.summary) = (start, end, all_day, title);
+                })?;
+                Some(uid)
+            }
+            (true, None) => Some(self.make_away_event(account, v, starts, ends)?),
+            (false, uid) => {
+                if let Some(uid) = uid {
+                    self.drop_away_event(&uid);
+                }
+                None
+            }
+        };
+        // Those waiting for an answer as declining is chosen aren't new: left to the person.
+        let waiting = match (decline, was.decline) {
+            (false, _) => Vec::new(),
+            (true, true) => was.waiting,
+            (true, false) => self.unanswered_meetings(account),
+        };
+        let declined = if decline { was.declined } else { Vec::new() };
+        self.pim_mut(account).away = Some(AwayPlan { starts, ends, block, event, decline, waiting, declined });
+        self.save_pim(account);
+        Ok(())
+    }
+
+    /// The event over the period: all day when it's whole days here, else from moment to moment.
+    fn away_times(&self, starts: i64, ends: i64) -> (i64, i64, bool) {
+        let clock = &self.clock;
+        let whole = |t: i64| clock.local(t).rem_euclid(86_400) == 0;
+        if whole(starts) && whole(ends) {
+            (clock.local_day(starts).saturating_mul(86_400), clock.local_day(ends).saturating_mul(86_400), true)
+        } else {
+            (starts, ends, false)
+        }
+    }
+
+    fn make_away_event(&mut self, account: &str, v: &Vacation, starts: i64, ends: i64) -> Result<String, CmdError> {
+        let (start, end, all_day) = self.away_times(starts, ends);
+        let mut e = CalEvent { summary: away_title(v), start, end, all_day, dtstamp: self.clock.now, ..Default::default() };
+        set_show_as(&mut e, ShowAs::OutOfOffice);
+        let made = self.create_event(Some(account), None, e)?;
+        made.get("uid").and_then(Value::as_str).map(str::to_string).ok_or_else(|| CmdError::Failed("the event wasn't made".into()))
+    }
+
+    /// Take out the event made for a period, when it's still there; one that can't be is left.
+    fn drop_away_event(&mut self, uid: &str) {
+        if self.find_event(uid).is_some()
+            && let Err(e) = self.delete_event(None, uid, None)
+        {
+            log::warn!("the away event wasn't taken out: {e}");
+        }
+    }
+
+    /// The meetings in the account's own calendars someone else organized that wait for the
+    /// user's answer, single ones (a series' occurrences are left to the person), by uid.
+    fn unanswered_meetings(&self, account: &str) -> Vec<String> {
+        self.away_candidates(account, None)
+    }
+
+    /// [`Session::unanswered_meetings`], those in `plan`'s period alone when one is given.
+    fn away_candidates(&self, account: &str, plan: Option<&AwayPlan>) -> Vec<String> {
+        let mine = self.my_addresses();
+        let Some(p) = self.pim.get(account) else { return Vec::new() };
+        let theirs = p.theirs();
+        let mut out: Vec<String> = Vec::new();
+        for e in p.events.iter().filter(|e| !theirs.contains(&e.calendar)).map(|e| &e.event) {
+            let organizer = e.organizer.as_ref().is_some_and(|o| !is_mine(&o.email, &mine));
+            let unanswered = e
+                .attendees
+                .iter()
+                .filter(|a| is_mine(&a.email, &mine))
+                .any(|a| a.partstat.is_empty() || a.partstat.eq_ignore_ascii_case("NEEDS-ACTION"));
+            let single = e.rrule.is_none() && e.recurrence_id.is_none();
+            let live = !e.status.eq_ignore_ascii_case("CANCELLED");
+            let inside = plan.is_none_or(|p| p.overlaps(e.start, e.end));
+            if organizer && unanswered && single && live && inside && !out.contains(&e.uid) && out.len() < AWAY_UIDS_MAX {
+                out.push(e.uid.clone());
+            }
+        }
+        out
+    }
+
+    /// New invitations to meetings in the account's away period, declined as they come in (the
+    /// calendar just took one, or was read from the server), when the person chose that and the
+    /// period isn't over. Each is declined once; one that can't be is said.
+    pub(crate) fn decline_while_away(&mut self, account: &str) {
+        let Some(plan) = self.pim.get(account).and_then(|p| p.away.clone()).filter(|p| p.decline && self.clock.now < p.ends) else { return };
+        let due: Vec<String> =
+            self.away_candidates(account, Some(&plan)).into_iter().filter(|u| !plan.waiting.contains(u) && !plan.declined.contains(u)).collect();
+        if due.is_empty() {
+            return;
+        }
+        for uid in &due {
+            if let Err(e) = self.respond_to_event(uid, "declined") {
+                self.notice(format!("A meeting while you're away wasn't declined: {e}"), true);
+            }
+        }
+        if let Some(p) = self.pim_mut(account).away.as_mut() {
+            p.declined.extend(due);
+            let over = p.declined.len().saturating_sub(AWAY_UIDS_MAX);
+            p.declined.drain(..over);
+        }
+        self.save_pim(account);
+    }
+}
+
+/// The away event's title: the replies' subject, else "Away".
+fn away_title(v: &Vacation) -> String {
+    let s = v.subject.trim();
+    if s.is_empty() { AWAY_TITLE.to_string() } else { s.chars().take(200).collect() }
+}

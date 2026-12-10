@@ -90,7 +90,12 @@ impl Session {
                 return false;
             }
         }
-        self.take_calendar(&account, &ics, &sender)
+        let taken = self.take_calendar(&account, &ics, &sender);
+        // A new invitation in a period away, declined when that was chosen (gap 30).
+        if taken {
+            self.decline_while_away(&account);
+        }
+        taken
     }
 
     /// Put an account's held invitations in its calendar, in the order they came: all of them
@@ -120,6 +125,7 @@ impl Session {
         for h in due {
             self.take_calendar(account, &h.ics, &h.from);
         }
+        self.decline_while_away(account);
     }
 
     /// A meeting the user dealt with (answered or cancelled) in its message while its

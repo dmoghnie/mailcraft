@@ -47,8 +47,8 @@ pub(crate) use accounts::data_file_path;
 pub(crate) use accounts::dav_address;
 pub use accounts::{AccountCheck, Changes, ImportState, Imports, ProviderServers, TrustedCertificate};
 pub use accounts::{
-    AgeUnit, ArchiveRule, AutoArchive, BACKUP_RETRY_AFTER_S, BACKUP_START_AFTER_S, BackingUp, BackupChange, BackupEnded, Backups, Compacting,
-    Compaction, FolderArchive, IDLE_AFTER_S, ReplyTime,
+    AgeUnit, ArchiveRule, AutoArchive, AwayChoice, BACKUP_RETRY_AFTER_S, BACKUP_START_AFTER_S, BackingUp, BackupChange, BackupEnded, Backups,
+    Compacting, Compaction, FolderArchive, IDLE_AFTER_S, ReplyTime,
 };
 pub use ai::STYLE_MOST;
 #[doc(hidden)]

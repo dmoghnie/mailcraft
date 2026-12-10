@@ -14,11 +14,13 @@ pub mod vcard;
 pub mod work_hours;
 
 mod archive;
+mod away;
 mod colors;
 mod groups;
 mod kept_file;
 mod task;
 pub use archive::{ItemPlace, OLD_ITEMS_MAX, OldItems};
+pub use away::{AWAY_UIDS_MAX, AwayPlan};
 pub use colors::server_color;
 pub use groups::{FoundGroup, GroupMember};
 pub use kept_file::{KeptFile, kept_file};
@@ -323,6 +325,10 @@ pub struct Pim {
     /// it, as it reads this to send what changed here.
     #[serde(default, skip_serializing_if = "no_pass")]
     pub dav_pass: u64,
+    /// Away while the account's automatic replies are sent (gap 30): its calendar blocked, new
+    /// invitations declined, as the person chose; MailCraft's own, not the server's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub away: Option<AwayPlan>,
     /// The calendar the user chose for new events and invitations (Default calendar, issue
     /// #30); without one, [`Pim::default_calendar`] picks the account's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]

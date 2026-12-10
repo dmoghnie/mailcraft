@@ -253,9 +253,11 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                 // What the server says of another program's replies, never set from here.
                 ..Default::default()
             };
-            s.set_vacation(&id, vacation, times)
+            // Gap 30: Outlook on the web's calendar choices, done by MailCraft.
+            let away = crate::session::AwayChoice { block: p::bool(v, "blockCalendar"), decline: p::bool(v, "declineMeetings") };
+            s.set_vacation(&id, vacation, times, away)
         })
-        .params(r#"{"account"?: string, "enabled": bool, "subject"?: string, "text": string, "from"?: "YYYY-MM-DD", "until"?: "YYYY-MM-DD", "fromTime"?: "HH:MM" and "untilTime"?: "HH:MM" (local; "" for the whole day; left out, the time the server has on that day stays), "starts"?: and "ends"?: "YYYY-MM-DDTHH:MM:SSZ" (the moments, in place of the days),"external"?: string (Exchange: another reply for people outside the organisation), "html"?: string and "externalHtml"?: string (Exchange and JMAP: the replies with their look, as HTML; made mail-safe; the words then come from it when not given), "outside"?: "all"|"known"|"none" (Exchange: who outside gets one)}"#)
+        .params(r#"{"account"?: string, "enabled": bool, "subject"?: string, "text": string, "from"?: "YYYY-MM-DD", "until"?: "YYYY-MM-DD", "fromTime"?: "HH:MM" and "untilTime"?: "HH:MM" (local; "" for the whole day; left out, the time the server has on that day stays), "starts"?: and "ends"?: "YYYY-MM-DDTHH:MM:SSZ" (the moments, in place of the days),"external"?: string (Exchange: another reply for people outside the organisation), "html"?: string and "externalHtml"?: string (Exchange and JMAP: the replies with their look, as HTML; made mail-safe; the words then come from it when not given), "outside"?: "all"|"known"|"none" (Exchange: who outside gets one), "blockCalendar"?: bool (an event shown as away over their period, in the account's calendar, made, moved and taken out by MailCraft; left out: as before), "declineMeetings"?: bool (new invitations to single meetings in their period declined as they come in, while MailCraft runs; left out: as before)}"#)
         .asks_when(|_, v| p::bool(v, "enabled") != Some(false)),
     ]);
     all
