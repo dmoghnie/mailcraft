@@ -179,6 +179,24 @@ fn html_nested_a_thousand_deep_is_not_converted_for_a_block() {
     assert!(may_carry(&thread));
 }
 
+/// Found while fixing the one above: a table laid out side by side pads each line to the width the
+/// block is looked for at, 2000, so a table of a megabyte and a half of short lines came to
+/// over half a gigabyte of text, and 48 tables one in another took most of a minute. A table's
+/// cells are read one after another, each on its own lines; a block in one is found whole.
+#[test]
+fn html_tables_are_read_cell_after_cell_for_a_block() {
+    let lines = "x<br>".repeat(2000);
+    for open in ["<table><tr><td>".to_string(), "<table><tr><td>".repeat(48), "<table><tr><td>a</td><td>".to_string()] {
+        let html = format!("<p>BEGIN PGP </p>{open}{lines}");
+        let text = crate::html::block_text_converted(&html);
+        assert!(text.len() <= html.len(), "{} bytes of text from {} of HTML: {open:?}", text.len(), html.len());
+    }
+    let cells = format!("<table><tr><td>Hi Bo,</td><td>{}</td><td>Ana</td></tr></table>", BLOCK.replace('\n', "<br>"));
+    let raw = message("text/html", &cells);
+    assert!(matches!(protection(&raw), Protection::Inline { body, html: true, .. } if holds_lines(&body, BLOCK)));
+    assert!(may_carry(&raw));
+}
+
 #[test]
 fn keys_a_message_carries_are_found() {
     let raw = "From: Ana <ana@posteo.example>\r\nAutocrypt: addr=ana@posteo.example; keydata=\r\n AQID\r\n BAUG\r\nautocrypt: addr=x@y.example; keydata=Bw==\r\n\

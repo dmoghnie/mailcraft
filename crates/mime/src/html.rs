@@ -602,22 +602,13 @@ const BLOCK_PREFIX_MAX: usize = 64;
 /// An HTML body's text as written, to find an inline PGP block in (`-----BEGIN PGP MESSAGE-----`
 /// in a `<pre>`, or in `<div>`s and `<br>`s as webmail writes one): no decoration, nothing moved
 /// (footers stay where they are, which would split a block), what's hidden kept, and a
-/// `<blockquote>` with its `> ` (a quoted block isn't one), and the spaces a table pads its
-/// lines with taken off their ends (where neither armor nor a signed text has any that count).
-/// Nothing is fetched or run; up to [`HTML_MAX`] characters. Never panics; empty when
-/// conversion fails, and when boxes one in another put more than [`BLOCK_PREFIX_MAX`] before a
-/// line (a block that deep in quotes and lists is no message's own).
+/// `<blockquote>` with its `> ` (a quoted block isn't one), a table's cells one after another,
+/// each on lines of its own, and spaces taken off the ends of lines (where neither armor nor a
+/// signed text has any that count). Nothing is fetched or run; up to [`HTML_MAX`] characters.
+/// Never panics; empty when conversion fails, and when boxes one in another put more than
+/// [`BLOCK_PREFIX_MAX`] before a line (a block that deep in quotes and lists is no message's own).
 pub(crate) fn html_to_block_text(html: &str) -> String {
-    let html = flat_if_too_deep(crate::capped(html, HTML_MAX));
-    let result = std::panic::catch_unwind(|| {
-        let config = html2text::config::plain_no_decorate().no_table_borders();
-        let dom = config.parse_html(html.as_bytes())?;
-        if deep::prefix_width(&dom, BLOCK_PREFIX_MAX) > BLOCK_PREFIX_MAX {
-            return Ok(String::new());
-        }
-        config.render_to_string(config.dom_to_render_tree(&dom)?, BLOCK_WIDTH)
-    });
-    let Ok(Ok(text)) = result else { return String::new() };
+    let text = block_text_converted(html);
     let mut out = String::with_capacity(text.len());
     for line in text.split_inclusive('\n') {
         let end = line.strip_suffix('\n');
@@ -627,6 +618,26 @@ pub(crate) fn html_to_block_text(html: &str) -> String {
         }
     }
     out
+}
+
+/// [`html_to_block_text`] as the text converter writes it, before the ends of its lines are
+/// trimmed. Tables are read cell after cell (`raw_mode`): laid out side by side, each line is
+/// padded out to [`BLOCK_WIDTH`], and a table of a megabyte and a half of short lines came to
+/// over half a gigabyte of text.
+pub(crate) fn block_text_converted(html: &str) -> String {
+    let html = flat_if_too_deep(crate::capped(html, HTML_MAX));
+    let result = std::panic::catch_unwind(|| {
+        let config = html2text::config::plain_no_decorate().raw_mode(true);
+        let dom = config.parse_html(html.as_bytes())?;
+        if deep::prefix_width(&dom, BLOCK_PREFIX_MAX) > BLOCK_PREFIX_MAX {
+            return Ok(String::new());
+        }
+        config.render_to_string(config.dom_to_render_tree(&dom)?, BLOCK_WIDTH)
+    });
+    match result {
+        Ok(Ok(text)) => text,
+        _ => String::new(),
+    }
 }
 
 /// `html`, or its words and links flat when it nests deeper than any mail does
