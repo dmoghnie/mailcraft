@@ -171,3 +171,38 @@ fn code(ui: &mut Ui, t: &Tokens, typed: &mut String, shown: [u8; 3]) -> Option<[
     });
     picked
 }
+
+#[cfg(test)]
+mod tests {
+    /// Every colour is picked here: egui's own pickers draw English words and an emoji button
+    /// (a "U8" toggle, a 📋 copy button) that no catalog translates, and that no test of the
+    /// catalogs sees, as they're not `tl!` calls.
+    #[test]
+    fn colours_are_picked_here() {
+        fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+                let p = e.path();
+                let name = p.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+                if p.is_dir() {
+                    walk(&p, out);
+                } else if name.ends_with(".rs") && name != "colour_picker.rs" {
+                    out.push(p);
+                }
+            }
+        }
+        let mut files = Vec::new();
+        walk(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut files);
+        assert!(files.len() > 100, "the window's code found: {}", files.len());
+        let egui_own = ["color_picker::", "color_edit_button"];
+        let mut found = Vec::new();
+        for f in files {
+            let text = std::fs::read_to_string(&f).unwrap_or_default();
+            for (i, line) in text.lines().enumerate() {
+                if egui_own.iter().any(|w| line.contains(w)) {
+                    found.push(format!("{}:{}: {}", f.display(), i + 1, line.trim()));
+                }
+            }
+        }
+        assert!(found.is_empty(), "colours picked with egui's pickers, not widgets::colour_picker:\n{}", found.join("\n"));
+    }
+}

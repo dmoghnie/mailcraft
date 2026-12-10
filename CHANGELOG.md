@@ -162,6 +162,7 @@ on GitHub.
 
 ### Fixed
 
+- **File › Options**' picker of any accent colour is MailCraft's own, in the language shown: it had egui's English tooltips, a **U8** button and a clipboard emoji button no translation covered.
 - A new time proposed for an all-day meeting names the day proposed, and the occurrence's day for one occurrence of a series, where the mail to the organizer named the day before, or after, with a time of day, west or east of UTC.
 - On Windows, **Stop** in MailCraft's AI ends a question, or a kept script's web request, within a moment once its connection is open and encrypted, as on a Mac or Linux, where it went on waiting for the model for up to five minutes and kept its place among the questions asked at once. While it's still connecting, or setting up encryption, it ends when that step's own time limit runs out.
 - On a Mac or Linux, agent storage whose files are damaged, with no backup to carry on from, starts again empty where it stayed off for good; the old folder is kept beside it, renamed, and a bar over the panes says where, with **Open folder**, until you dismiss it, again at each start until then, even if MailCraft stopped part way.

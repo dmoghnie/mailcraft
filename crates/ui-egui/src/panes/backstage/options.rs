@@ -264,6 +264,9 @@ fn switch_row(s: &Session, ui: &mut Ui, t: &Tokens, first: bool, w: Switch<'_>, 
     });
 }
 
+/// How wide the accent's picker of any colour is.
+const ACCENT_PICKER_W: f32 = 240.0;
+
 /// The accent colours as swatches (MailCraft's teal first), then any colour with a picker.
 fn accent_choice(ui: &mut Ui, t: &Tokens, current: &str, acts: &mut Vec<Action>) {
     let names = [
@@ -301,9 +304,12 @@ fn accent_choice(ui: &mut Ui, t: &Tokens, current: &str, acts: &mut Vec<Action>)
             }
             let r = r.on_hover_text(tl!("Any colour"));
             crate::menus::drop_down(&r).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
-                let mut c = egui::Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
-                if egui::widgets::color_picker::color_picker_color32(ui, &mut c, egui::widgets::color_picker::Alpha::Opaque) {
-                    acts.push(Action::Run("view.accent", json!({"color": format!("#{:02x}{:02x}{:02x}", c.r(), c.g(), c.b())})));
+                // MailCraft's own picker: egui's draws words and an emoji button no catalog
+                // translates.
+                ui.set_width(ACCENT_PICKER_W);
+                let mut c = rgb;
+                if widgets::colour_picker(ui, t, &mut c) {
+                    acts.push(Action::Run("view.accent", json!({"color": format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2])})));
                 }
             });
         };
