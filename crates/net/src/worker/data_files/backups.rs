@@ -33,17 +33,29 @@ pub(crate) struct Backups {
     /// The drive asked for room: the computer's own (a test may give its own).
     pub(crate) space: Arc<dyn Space>,
     leave_out: Vec<String>,
+    /// Tests: heard on the backup's thread once it has answered, before the thread ends.
+    #[cfg(test)]
+    pub(crate) answered: Option<Arc<dyn Fn() + Send + Sync>>,
 }
 
 impl Default for Backups {
     fn default() -> Self {
-        Backups { running: None, space: Arc::new(crate::space::Drives), leave_out: Vec::new() }
+        Backups {
+            running: None,
+            space: Arc::new(crate::space::Drives),
+            leave_out: Vec::new(),
+            #[cfg(test)]
+            answered: None,
+        }
     }
 }
 
-/// A backup: how it's stopped, and its thread.
+/// A backup: how it's stopped, whether it's still being made, and its thread.
 struct BackupCtl {
     stop: Arc<AtomicBool>,
+    /// Cleared before [`Event::BackedUp`] is sent, never after: the thread is still ending once
+    /// it has answered, and a backup asked for then (a retry) is begun, not let be unanswered.
+    making: Arc<AtomicBool>,
     thread: JoinHandle<()>,
 }
 
@@ -77,11 +89,15 @@ impl Pool {
     /// Make a dated backup on a thread of its own. One asked for while another is made is let
     /// be: the one being made answers, and the engine asks for one at a time.
     pub(crate) fn back_up(&mut self, asked: Asked) {
-        if self.backups.running.as_ref().is_some_and(|c| !c.thread.is_finished()) {
+        if self.backups.running.as_ref().is_some_and(|c| c.making.load(Ordering::Acquire)) {
             log::info!("a backup is being made already: another isn't begun beside it");
             return;
         }
         let stop = Arc::new(AtomicBool::new(false));
+        let making = Arc::new(AtomicBool::new(true));
+        let ended = making.clone();
+        #[cfg(test)]
+        let answered = self.backups.answered.clone();
         let run = Run {
             store: self.store.clone(),
             sink: self.sink.clone(),
@@ -95,10 +111,15 @@ impl Pool {
             // backup is a folder the next one of its set takes away.
             let report = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run.run()))
                 .unwrap_or_else(|_| failed(Failure::Other { error: "the backup stopped unexpectedly; nothing of it was kept".into() }));
+            ended.store(false, Ordering::Release);
             run.sink.emit(Event::BackedUp { report: Box::new(report) });
+            #[cfg(test)]
+            if let Some(answered) = answered {
+                answered();
+            }
         });
         match spawned {
-            Ok(thread) => self.backups.running = Some(BackupCtl { stop, thread }),
+            Ok(thread) => self.backups.running = Some(BackupCtl { stop, making, thread }),
             Err(e) => {
                 log::warn!("backup: {e}");
                 let report = failed(Failure::Other { error: format!("the backup couldn't be begun: {e}") });

@@ -292,6 +292,30 @@ fn a_broken_backup_still_answers() {
     assert_eq!(names(&backups), ["MailCraft backup 2026-12-09 0300"]);
 }
 
+/// A backup asked for once the last one has answered is made, though the last one's thread is
+/// still ending: a retry right after a failure is never let be without an answer.
+#[test]
+fn a_backup_asked_for_as_the_last_ones_thread_ends_is_made() {
+    let (dir, _store, mut p) = setup("as-it-ends");
+    let backups = dir.join("Backups");
+    // The first backup's thread held once it has answered, until the test lets it end.
+    let (let_end, held) = channel::<()>();
+    let held = Mutex::new(held);
+    p.backups.answered = Some(Arc::new(move || {
+        let _ = lock(&held).recv();
+    }));
+    p.submit(back_up(&backups, 8, 7));
+    let (_, first) = until_backed_up(&p);
+    assert_eq!(first.error, None, "{first:?}");
+    assert!(!p.backups.running.as_ref().unwrap().thread.is_finished(), "the first one's thread is still ending");
+
+    p.submit(back_up(&backups, 9, 7));
+    let (_, report) = until_backed_up(&p);
+    drop(let_end);
+    assert_eq!(report.error, None, "{report:?}");
+    assert_eq!(names(&backups), ["MailCraft backup 2026-12-08 0300", "MailCraft backup 2026-12-09 0300"]);
+}
+
 /// A store whose data files aren't kept in files makes no backup, and says so.
 #[test]
 fn a_store_in_memory_makes_none() {
