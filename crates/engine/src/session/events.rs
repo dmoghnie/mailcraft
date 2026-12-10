@@ -125,6 +125,8 @@ impl Session {
             Event::DataFileHealth { account, health, error } => self.health_measured(&account, health.map(|h| *h), error),
             Event::Compacting { account, phase, work, exclusive_s } => self.compacting(&account, phase, work, exclusive_s),
             Event::Compacted { account, report } => self.compacted(&account, *report),
+            // The engine asks for no backup yet: nothing of one to keep.
+            Event::BackingUp { .. } | Event::BackedUp { .. } => {}
             Event::Indexed { account, work, generation, failed, finished } => {
                 self.indexed(&account, IndexPass { work, generation, failed, finished })
             }

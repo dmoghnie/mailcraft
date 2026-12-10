@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::{AccountConfig, Flags, Folder, Identity, MessageKey, ServerConfig, Summary};
 
 mod ai;
+mod backup;
 mod check;
 mod compact;
 pub mod eta;
@@ -28,6 +29,7 @@ pub use ai::{
     BROWSER_CHECK_SECONDS, BROWSER_RUNS_MOST, BrowserAction, BrowserNetworkPolicy, BrowserPaneAction, BrowserReadiness, BrowserResult, BrowserTarget,
     ModelLimits, NearestIn, ScriptHttp, ScriptHttpResponse, browser_key_code,
 };
+pub use backup::{BackupFailure, BackupNote, BackupPhase, BackupReport};
 pub use check::{Checked, CheckedAt};
 pub use compact::*;
 pub use eta::Eta;
@@ -299,6 +301,14 @@ pub enum Job {
     /// copying: what was compressed is kept, a copy is thrown away). Answered by
     /// [`Event::Compacted`].
     CancelCompact { account: String },
+    /// Back up the data folder and every data file into a new dated folder `name` (as the store's
+    /// `backup_name` makes it) inside `folder`, which has to be there already; then keep the
+    /// newest `keep` backups of `set` there (this data folder's), removing older ones of it.
+    /// `scheduled`: made on the schedule, not asked for. One at a time, on a thread of its own:
+    /// progress comes as [`Event::BackingUp`], the end as [`Event::BackedUp`].
+    BackUp { folder: String, name: String, keep: u32, set: String, scheduled: bool },
+    /// Stop the backup being made: nothing of it is left. Answered by [`Event::BackedUp`].
+    StopBackup,
     /// Keep the certificate and private key in a `.p12` / `.pfx` file (opened with `password`)
     /// for signing and decrypting the account's mail (S/MIME): the key goes to the system's
     /// keychain only. Answered by [`Event::Identity`].
@@ -452,6 +462,9 @@ impl Job {
             | Job::WorkOffline { .. }
             | Job::SetSync { .. }
             | Job::CheckUpdates
+            // Every account's: a backup copies them all.
+            | Job::BackUp { .. }
+            | Job::StopBackup
             | Job::Ai { .. }
             | Job::Mcp { .. }
             | Job::StopSearch

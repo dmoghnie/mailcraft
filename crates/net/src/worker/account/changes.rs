@@ -193,6 +193,8 @@ impl Worker {
             | Job::DataFileHealth { .. }
             | Job::CompactDataFile { .. }
             | Job::CancelCompact { .. }
+            | Job::BackUp { .. }
+            | Job::StopBackup
             | Job::ImportIdentity { .. }
             | Job::ForgetIdentity { .. }
             | Job::ForgetOlderIdentity { .. }

@@ -7,7 +7,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 
-use mailcraft_engine::model::job::{CompactReport, DataFileFacts};
+use mailcraft_engine::model::job::{BackupFailure, BackupReport, CompactReport, DataFileFacts};
 use mailcraft_engine::model::{AccountConfig, Checked, Event, Folder, FolderRole, Job, MessageKey, Op, SignInFailure, SyncStatus, sort_folders};
 use mailcraft_engine::store::Store;
 use mailcraft_jmap::{Client, Error, State, SyncOptions};
@@ -664,6 +664,13 @@ impl Backend for WebBackend {
                 emit(sh, Event::Compacted { account, report: Box::new(report) })
             }
             Job::CancelCompact { .. } => {}
+            // Its backup is the single file the page makes (File › Open & Export), not a data
+            // folder's.
+            Job::BackUp { .. } => {
+                let report = BackupReport { error: Some(BackupFailure::Unsupported), ..BackupReport::default() };
+                emit(sh, Event::BackedUp { report: Box::new(report) })
+            }
+            Job::StopBackup => {}
             // A portable copy's choice: the browser keeps no password past the page.
             Job::Remember { .. } => {}
             Job::ExportPst { account, .. } => emit(

@@ -35,6 +35,8 @@
 use std::path::{Component, Path, PathBuf};
 
 use mailcraft_model::job::Work;
+/// What a backup is doing, and what it has to say: the model's, as they go to the window too.
+pub use mailcraft_model::job::{BackupNote, BackupPhase as Phase};
 
 mod copy;
 mod dated;
@@ -103,55 +105,11 @@ pub struct Backed {
     pub skipped: Vec<PathBuf>,
 }
 
-/// What a backup is doing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Phase {
-    /// Adding up what's to be copied.
-    Measuring,
-    Copying,
-    /// Writing `backup.json` and giving the backup its name.
-    Finishing,
-    /// Removing the backups of its set past the newest few.
-    Pruning,
-}
-
 /// How far a backup has come: files and bytes copied of those there are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Progress {
     pub phase: Phase,
     pub work: Work,
-}
-
-/// Something to say about a backup that was made.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum BackupNote {
-    /// The agents' store isn't in it: on this system (Windows) nothing says whether it's written.
-    UnmarkedStore,
-    /// The agents' store went as its database files, as nothing had it open.
-    StoreAsFiles,
-    /// The agents' store isn't in it: its backup couldn't be brought up to date while it's open.
-    StoreBackupBehind,
-    /// The agents' store isn't in it: it's open and hasn't saved its backup yet.
-    StoreBackupNotYet,
-    /// This data file has damaged files in it, so it was copied byte for byte, as it was.
-    DamagedCopiedWhole(String),
-    /// This data file's account was removed while the backup was made: it isn't in it.
-    AccountGone(String),
-}
-
-impl std::fmt::Display for BackupNote {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::UnmarkedStore => f.write_str("the agents' store isn't in it: on this system MailCraft can't yet say whether it's being written"),
-            Self::StoreAsFiles => f.write_str("the agents' store is copied as its database files, as MailCraft has it closed"),
-            Self::StoreBackupBehind => {
-                f.write_str("the agents' store isn't in it: MailCraft couldn't bring its backup up to date; quit MailCraft and back up again")
-            }
-            Self::StoreBackupNotYet => f.write_str("the agents' store isn't in it: MailCraft hasn't saved its backup yet; try again in five minutes"),
-            Self::DamagedCopiedWhole(file) => write!(f, "{file} has damaged mail in it, so it was copied as it is"),
-            Self::AccountGone(file) => write!(f, "{file} isn't in it: its account was removed meanwhile"),
-        }
-    }
 }
 
 /// Why a backup or a restore didn't happen.

@@ -186,6 +186,8 @@ pub(super) async fn job(sh: &Rcs, id: &str, j: Job) {
         | Job::DataFileHealth { .. }
         | Job::CompactDataFile { .. }
         | Job::CancelCompact { .. }
+        | Job::BackUp { .. }
+        | Job::StopBackup
         | Job::WorkOffline { .. }
         | Job::SetSync { .. }
         | Job::Index { .. }

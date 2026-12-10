@@ -56,6 +56,12 @@ impl Pool {
             Job::DataFileHealth { account } => self.data_file_health(account),
             Job::CompactDataFile { account, mode } => self.compact_data_file(account, mode),
             Job::CancelCompact { account } => self.cancel_compact(&account),
+            // Answered, so nothing waits for it, until the backups' worker runs it.
+            Job::BackUp { .. } => {
+                let error = mailcraft_model::job::BackupFailure::Other { error: "this build makes no backups yet".into() };
+                self.sink.emit(Event::BackedUp { report: Box::new(mailcraft_model::job::BackupReport { error: Some(error), ..Default::default() }) })
+            }
+            Job::StopBackup => {}
             // The desktop keeps keys in the system's keychain: nothing to keep unlocked.
             Job::KeepUnlocked { .. } => {}
             j @ (Job::ImportIdentity { .. }

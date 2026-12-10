@@ -310,6 +310,15 @@ pub enum Event {
         account: String,
         report: Box<CompactReport>,
     },
+    /// How the backup being made is going (the newest replaces the ones before).
+    BackingUp {
+        phase: BackupPhase,
+        work: Work,
+    },
+    /// The backup ended: made, stopped, or why not.
+    BackedUp {
+        report: Box<BackupReport>,
+    },
     /// How an export to a data file is going (`done`: finished, or failed with `error`).
     Exported {
         account: String,
