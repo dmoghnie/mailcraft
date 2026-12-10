@@ -143,6 +143,7 @@ on GitHub.
 - **Keep messages light in the dark theme** (**File › Options › General**) keeps the message you write on a light page too, in dark text, as it will be read, in the main window and in a message's own window (#404).
 - On macOS, Linux and Windows on x86-64, search by meaning keeps its vectors in the agents' store rather than in files beside the search index; the vectors already made move there on its next pass, without asking the model again, and the old files are left in place.
 - The search in everything with someone finds a word in the text of all their mail on this computer, through the index the mail search uses, not only in their newest 300 messages; what it finds in those shows at once, the rest as it's found.
+- The phone numbers and web addresses offered for someone's contact in everything with them come from the signatures of their newest five messages with one, not the newest alone: each kind from the newest signature that has it, so a number they've since changed isn't offered.
 
 ### Fixed
 

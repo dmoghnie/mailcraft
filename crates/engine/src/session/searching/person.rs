@@ -29,8 +29,10 @@ const FILES_MAX: usize = 1_000;
 const LINKS_MAX: usize = 1_000;
 const MEETINGS_MAX: usize = 500;
 const PEOPLE_MAX: usize = 200;
-/// The newest messages of theirs looked at for a signature.
-const SIGNATURES_LOOKED: usize = 10;
+/// The newest messages of theirs looked at for a signature, and the most of those with one read
+/// for its details.
+const SIGNATURES_LOOKED: usize = 20;
+const SIGNATURES_READ: usize = 5;
 /// The most characters of each message's text kept for the search within it.
 const TEXT_KEPT: usize = 32_000;
 
@@ -100,7 +102,8 @@ pub struct PersonActivity {
     pub links: Vec<PersonLink>,
     pub meetings: Vec<PersonMeeting>,
     pub people: Vec<PersonPeer>,
-    /// What their signature gives that their contact doesn't have.
+    /// What their signatures give that their contact doesn't have: those of the newest few of
+    /// their messages with one, each kind from the newest that has it.
     pub found: FoundDetails,
     /// Messages whose bodies aren't on this computer, among those read for files and links.
     pub not_downloaded: usize,
@@ -287,7 +290,7 @@ impl Session {
         // signature.
         let mut texts: HashMap<MessageKey, String> = HashMap::new();
         let mut links: HashSet<String> = HashSet::new();
-        let mut signatures = 0;
+        let (mut looked, mut signatures) = (0, 0);
         for m in mail.iter().take(BODIES_MAX) {
             let Some(raw) = self.store.as_ref().and_then(|s| s.read_body(&m.key)) else {
                 out.not_downloaded += 1;
@@ -305,9 +308,14 @@ impl Session {
                     out.links.push(PersonLink { url, key: m.key.clone(), date: m.when() });
                 }
             }
-            if from_them && out.found.is_empty() && signatures < SIGNATURES_LOOKED {
-                signatures += 1;
-                out.found = signature_details(&parsed.text, &out.name);
+            let both = !out.found.phones.is_empty() && !out.found.websites.is_empty();
+            if from_them && !both && looked < SIGNATURES_LOOKED && signatures < SIGNATURES_READ {
+                looked += 1;
+                let got = signature_details(&parsed.text, &out.name);
+                if !got.is_empty() {
+                    signatures += 1;
+                    take_newest(&mut out.found, got);
+                }
             }
             let mut text: String = match parsed.text.char_indices().nth(TEXT_KEPT) {
                 Some((i, _)) => parsed.text.get(..i).unwrap_or_default().to_string(),
@@ -361,5 +369,18 @@ impl Session {
         out.meetings.sort_by_key(|m| std::cmp::Reverse(m.start));
         out.meetings.truncate(MEETINGS_MAX);
         out
+    }
+}
+
+/// What an older signature (`got`) adds to what newer ones gave (`found`): each kind from the
+/// newest signature that has any of it. Where they disagree the newest wins, so a number they've
+/// since changed isn't offered beside the new one; an older one gives only a kind the newer ones
+/// lack (a web address their phone's shorter signature leaves out).
+fn take_newest(found: &mut FoundDetails, got: FoundDetails) {
+    if found.phones.is_empty() {
+        found.phones = got.phones;
+    }
+    if found.websites.is_empty() {
+        found.websites = got.websites;
     }
 }

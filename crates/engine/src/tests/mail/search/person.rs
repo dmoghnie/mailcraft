@@ -234,6 +234,50 @@ fn their_search_reads_sources_with_no_index() {
     assert_eq!(search.unchecked(), 0);
 }
 
+/// Their signatures are read from the newest few of their messages with one, not only the
+/// newest: each kind of detail from the newest signature that has it, so an older number isn't
+/// offered beside the one they've changed it to, and a web address only an older one gives is.
+#[test]
+fn their_newest_signatures_give_their_details() {
+    let store = Store::memory();
+    store.save_accounts(&[mailcraft_model::AccountConfig { id: "a1".into(), email: "me@studio.example".into(), ..Default::default() }]).unwrap();
+    store
+        .save_folders("a1", &[Folder { account: "a1".into(), path: "INBOX".into(), role: FolderRole::Inbox, selectable: true, ..Default::default() }])
+        .unwrap();
+    let signed = [
+        // The newest: their phone's short signature, the new number.
+        (5, "Sent from the train.\r\n\r\n-- \r\nPat Example\r\nTel +44 20 7946 0111\r\n"),
+        // No signature at all.
+        (4, "Yes.\r\n"),
+        // The old number, and their web address.
+        (3, "See you then.\r\n\r\n-- \r\nPat Example\r\nTel +44 20 7946 0958\r\nhttps://pat.example/portfolio\r\n"),
+        // An older web address.
+        (2, "Hello.\r\n\r\n-- \r\nPat Example\r\nhttps://old.pat.example\r\n"),
+    ];
+    let mut st = mailcraft_store::FolderState { validity: 1, ..Default::default() };
+    for (uid, body) in signed {
+        let m = Summary {
+            key: MessageKey { account: "a1".into(), folder: "INBOX".into(), validity: 1, uid },
+            message_id: format!("s{uid}@far.example"),
+            subject: format!("Note {uid}"),
+            from: addr("Pat Example", "pat@far.example"),
+            to: vec![addr("Me", "me@studio.example")],
+            date: NOW - i64::from(10 - uid) * 3_600,
+            ..Default::default()
+        };
+        let raw = format!("From: Pat Example <pat@far.example>\r\nTo: me@studio.example\r\nSubject: Note {uid}\r\n\r\n{body}");
+        store.write_body(&m.key, raw.as_bytes()).unwrap();
+        st.messages.push(m.into());
+    }
+    mailcraft_model::sort_newest_first(&mut st.messages);
+    store.save_folder("a1", "INBOX", &st).unwrap();
+    let mut s = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
+    s.take_jobs();
+    let a = s.person_activity("pat@far.example");
+    assert_eq!(a.found.phones, ["+44 20 7946 0111"], "the newest number, not the one it replaced");
+    assert_eq!(a.found.websites, ["https://pat.example/portfolio"], "from an older signature, the newest that has one");
+}
+
 /// The command: each part's first `limit`, its count; an address it can't be is refused.
 #[test]
 fn the_person_command() {
