@@ -625,3 +625,31 @@ fn each_calendar_has_the_colour_the_server_gives_it() {
     pim.calendars = sync(&dav, &AT, &pim, 200, Zone::UTC).unwrap().calendars.unwrap();
     assert_eq!(colours(&pim), [("Work".to_string(), None), ("Home".to_string(), Some([0x00, 0x82, 0xC9]))]);
 }
+
+/// Gap 27: a colour chosen here for a calendar was never written to the server. It is now, to the
+/// user's own calendar they may change (`PROPPATCH` of Apple's `calendar-color`), and read back
+/// with the calendars; one the server refuses, or one that isn't the user's there, keeps its
+/// colour on this computer, and that's said. Each is tried once.
+#[test]
+fn a_colour_chosen_is_written_to_the_users_own_calendar() {
+    let server = serve();
+    let dav = Dav::new(USER, PASSWORD);
+    server.data.lock().unwrap().home = true;
+    let mut pim = read(&server, &dav);
+    let (work, home) = (format!("{}{CAL}", server.base), format!("{}{HOME}", server.base));
+    let elsewhere = format!("{}/dav/cal/gone/", server.base);
+    server.data.lock().unwrap().forbidden.push(HOME.into());
+    pim.colored_calendars = vec![(work.clone(), "#0182C9".into()), (home.clone(), "#FF2968".into()), (elsewhere.clone(), "#00FF00".into())];
+    let s = sync(&dav, &AT, &pim, 200, Zone::UTC).unwrap();
+    assert_eq!(s.colored_calendars, pim.colored_calendars, "each tried once");
+    assert_eq!(s.colors_written, std::slice::from_ref(&work));
+    let calendars = s.calendars.unwrap();
+    let colour = |id: &str| calendars.iter().find(|c| c.id == id).and_then(|c| c.server_color);
+    assert_eq!((colour(&work), colour(&home)), (Some([0x01, 0x82, 0xC9]), None), "read back with the calendars");
+    assert_eq!(s.errors.len(), 2, "{:?}", s.errors);
+    assert!(s.errors.iter().any(|e| e.starts_with("Home: ") && e.contains("HTTP 403") && e.contains("kept on this computer")), "{:?}", s.errors);
+    assert!(s.errors.iter().any(|e| e.starts_with("A calendar: ") && e.contains("isn't a calendar of yours")), "{:?}", s.errors);
+    let d = server.data.lock().unwrap();
+    assert_eq!(d.colors.get(CAL).map(String::as_str), Some("#0182C9"));
+    assert_eq!(d.log.iter().filter(|l| l.starts_with("PROPPATCH")).count(), 2, "not asked of a calendar that isn't there: {:?}", d.log);
+}

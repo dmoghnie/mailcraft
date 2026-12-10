@@ -53,6 +53,8 @@ impl Session {
         p.new_task_lists.retain(|n| !sync.made_task_lists.contains(n));
         p.renamed_task_lists.retain(|r| !sync.renamed_task_lists.contains(r));
         p.deleted_task_lists.retain(|d| !sync.deleted_task_lists.contains(d));
+        // Calendars' colours asked for, tried (written, or said why not).
+        p.colored_calendars.retain(|c| !sync.colored_calendars.contains(c));
         p.caldav_home = sync.caldav_home.clone().or_else(|| Some(String::new()));
         p.carddav_home = sync.carddav_home.clone().or_else(|| Some(String::new()));
         if !sync.homes_kept || p.dav_checked.is_none() {
@@ -260,6 +262,7 @@ impl Session {
             p.events.retain(|e| !(foreign(&e.calendar) && own_uids.contains(&e.event.uid)));
             p.calendars = list;
         }
+        colors_written(p, sync);
         if let Some(server) = &sync.books {
             // As the calendar: a Nextcloud user who never opened its web page has only its
             // read-only address books (the organisation's accounts, those recently contacted), and
@@ -429,4 +432,19 @@ fn as_kept<'a>(here: &[StoredEvent], server: &'a [StoredEvent]) -> std::borrow::
         }
     }
     std::borrow::Cow::Owned(server)
+}
+
+/// The colours a sync wrote to calendars on the server (gap 27): each calendar has it as its own
+/// now, and the choice kept here for it until then goes, unless another was chosen meanwhile.
+fn colors_written(p: &mut mailcraft_model::pim::Pim, sync: &mailcraft_model::pim::DavSync) {
+    for (id, hex) in sync.colored_calendars.iter().filter(|(id, _)| sync.colors_written.contains(id)) {
+        let Some(rgb) = mailcraft_model::pim::server_color(hex) else { continue };
+        if p.chosen_colors.get(id).is_some_and(|c| c.rgb() == rgb) {
+            p.chosen_colors.remove(id);
+        }
+        // Read back with the calendars, usually; not when the sync read none.
+        if let Some(c) = p.calendars.iter_mut().find(|c| &c.id == id) {
+            c.server_color = Some(rgb);
+        }
+    }
 }

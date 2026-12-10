@@ -2,7 +2,7 @@
 //! to show, which new events go to, and moving those kept on this computer to the server.
 
 use egui::{RichText, Sense, Ui, pos2, vec2};
-use mailcraft_engine::model::pim::{CalendarInfo, is_server_calendar};
+use mailcraft_engine::model::pim::{CalendarInfo, ChosenColor, is_server_calendar};
 use mailcraft_engine::{FreeBusyState, LocalEvents, Session};
 use serde_json::json;
 
@@ -255,7 +255,7 @@ fn calendar_row(s: &Session, t: &Tokens, ui: &mut Ui, rows: &Rows<'_>, c: &Calen
     super::to_calendar::drop_onto(s, t, ui, &row, &a.config.id, &c.id, acts);
     // Right-click: its colour, as Outlook's Color (issue #337); then what else can be done with it.
     crate::menus::right_click(&row, |ui| {
-        crate::menus::submenu(ui, tl!("Colour"), |ui| colour_menu(ui, t, rows, c, acts));
+        crate::menus::submenu(ui, tl!("Colour"), |ui| colour_menu(s, ui, t, rows, c, acts));
         let (account, id) = (a.config.id.clone(), c.id.clone());
         // One of the account's that can be added to: made the one new events and invitations go
         // to (issue #30).
@@ -290,11 +290,12 @@ fn calendar_row(s: &Session, t: &Tokens, ui: &mut Ui, rows: &Rows<'_>, c: &Calen
 }
 
 /// A calendar's colours to choose from: its own (Automatic: the server's, or the one given it),
-/// then the calendar palette's, each with its dot and name, the one it has ticked.
-fn colour_menu(ui: &mut Ui, t: &Tokens, rows: &Rows<'_>, c: &CalendarInfo, acts: &mut Vec<Action>) {
+/// then the calendar palette's, each with its dot and name, the one it has ticked; then any
+/// colour (gap 27), and where the one chosen is kept.
+fn colour_menu(s: &Session, ui: &mut Ui, t: &Tokens, rows: &Rows<'_>, c: &CalendarInfo, acts: &mut Vec<Action>) {
     let chosen = rows.p.chosen_colors.get(&c.id).copied();
     let choices = std::iter::once((None, Session::own_calendar_color(rows.a, c), tl!("Automatic")))
-        .chain((0..mailcraft_engine::CALENDAR_COLORS).map(|i| (Some(i), CalColor::Palette(i), crate::dialogs::colour_name(i))));
+        .chain((0..mailcraft_engine::CALENDAR_COLORS).map(|i| (Some(ChosenColor::Palette(i)), CalColor::Palette(i), crate::dialogs::colour_name(i))));
     for (i, shown_as, name) in choices {
         let clicked = ui
             .horizontal(|ui| {
@@ -304,10 +305,37 @@ fn colour_menu(ui: &mut Ui, t: &Tokens, rows: &Rows<'_>, c: &CalendarInfo, acts:
             })
             .inner;
         if clicked {
-            acts.push(Action::Run("calendar.color", json!({"account": rows.a.config.id, "calendar": c.id, "color": i})));
+            let color = match i {
+                Some(ChosenColor::Palette(i)) => json!(i),
+                _ => serde_json::Value::Null,
+            };
+            acts.push(Action::Run("calendar.color", json!({"account": rows.a.config.id, "calendar": c.id, "color": color})));
             ui.close();
         }
     }
+    // Any colour, picked in a window of its own (from the one it's drawn in now); ticked when
+    // the one chosen is none of the palette's.
+    let any = matches!(chosen, Some(ChosenColor::Rgb(_)));
+    if ui.selectable_label(any, tl!("More colours…")).clicked() {
+        let rgb = chosen.map_or_else(|| shown_rgb(Session::calendar_color(rows.a, rows.p, c), t), ChosenColor::rgb);
+        let name = calendar_name(&c.id, &c.name);
+        acts.push(Action::Dialog(Dialog::CalendarColor { account: rows.a.config.id.clone(), calendar: c.id.clone(), name, rgb }));
+        ui.close();
+    }
+    ui.separator();
+    ui.add(egui::Label::new(RichText::new(colour_kept(s, &rows.a.config.id, &c.id)).color(t.faint).small()).selectable(false));
+}
+
+/// A calendar's colour as drawn, to start picking another from.
+fn shown_rgb(c: CalColor, t: &Tokens) -> [u8; 3] {
+    let c = color(c, t);
+    [c.r(), c.g(), c.b()]
+}
+
+/// Where a colour chosen for the calendar `calendar` of `account` is kept (gap 27): written to its
+/// server for the account's own CalDAV calendar it may change, else on this computer.
+pub(crate) fn colour_kept(s: &Session, account: &str, calendar: &str) -> &'static str {
+    if s.color_on_server(account, calendar) { tl!("Saved to the calendar's server") } else { tl!("Kept on this computer only") }
 }
 
 /// Under the calendars: side by side, opening a shared calendar, subscribing to one.

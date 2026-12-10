@@ -114,7 +114,7 @@ impl Data {
             "POST" if self.schedules && r.path == OUTBOX => self.free_busy_query(r),
             "REPORT" => self.report(&r.path, &r.body),
             "PUT" => self.put_item(r),
-            "PROPPATCH" => self.rename(&r.path, &r.body),
+            "PROPPATCH" => self.proppatch(&r.path, &r.body),
             // The task list deleted with its tasks (gap 14), unless the user may only read it.
             "DELETE" if r.path == TASKS => match self.task_list {
                 Some(true) => reply("403 Forbidden"),
@@ -326,20 +326,27 @@ impl Data {
     }
 
     /// A collection's `displayname` set (gap 14): refused (403) for one the user may not change.
-    fn rename(&mut self, p: &str, body: &str) -> Reply {
+    /// A collection's name (gap 14) or colour (gap 27) set: refused for one the user may only
+    /// read or change.
+    fn proppatch(&mut self, p: &str, body: &str) -> Reply {
         let calendars = [CAL, TASKS, HOME];
         if !calendars.contains(&p) {
             return reply("404 Not Found");
         }
-        let name = crate::xml::parse(body).find("displayname").map(|d| d.text.clone()).unwrap_or_default();
+        let asked = crate::xml::parse(body);
+        let (prop, value) = match asked.find("calendar-color") {
+            Some(c) => ("<x1:calendar-color xmlns:x1=\"http://apple.com/ns/ical/\"/>", c.text.clone()),
+            None => ("<d:displayname/>", asked.find("displayname").map(|d| d.text.clone()).unwrap_or_default()),
+        };
         let refused = self.forbidden.iter().any(|f| f == p) || (p == TASKS && self.task_list == Some(true));
         if !refused {
-            self.names.insert(p.to_string(), name);
+            let kept = if prop.contains("calendar-color") { &mut self.colors } else { &mut self.names };
+            kept.insert(p.to_string(), value);
             self.ctag += 1;
         }
         let status = if refused { "HTTP/1.1 403 Forbidden" } else { "HTTP/1.1 200 OK" };
         let body = multistatus(&[format!(
-            "<d:response><d:href>{p}</d:href><d:propstat><d:prop><d:displayname/></d:prop><d:status>{status}</d:status></d:propstat></d:response>"
+            "<d:response><d:href>{p}</d:href><d:propstat><d:prop>{prop}</d:prop><d:status>{status}</d:status></d:propstat></d:response>"
         )]);
         ("207 Multi-Status", Vec::new(), body)
     }

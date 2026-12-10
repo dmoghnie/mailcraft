@@ -19,7 +19,7 @@ mod groups;
 mod kept_file;
 mod task;
 pub use archive::{ItemPlace, OLD_ITEMS_MAX, OldItems};
-pub use colors::server_color;
+pub use colors::{ChosenColor, PALETTE, hex, server_color};
 pub use groups::{FoundGroup, GroupMember};
 pub use kept_file::{KeptFile, kept_file};
 pub use task::*;
@@ -327,10 +327,15 @@ pub struct Pim {
     /// #30); without one, [`Pim::default_calendar`] picks the account's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chosen_calendar: Option<String>,
-    /// The colours the user chose for calendars (issue #337), by calendar id: an index into the
-    /// calendar palette, drawn over the server's own colour. Kept here, not written to the server.
+    /// The colours the user chose for calendars (issue #337), by calendar id, drawn over the
+    /// server's own colour: kept here for a calendar whose colour isn't written to the server
+    /// (someone else's, one only read, one not on a CalDAV server), and until it's written.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
-    pub chosen_colors: std::collections::BTreeMap<String, u8>,
+    pub chosen_colors: std::collections::BTreeMap<String, ChosenColor>,
+    /// Colours chosen for the account's own calendars on its CalDAV server, to write there at
+    /// the next sync (gap 27): the calendar's id and the colour (`#RRGGBB`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub colored_calendars: Vec<(String, String)>,
     /// The calendar the server takes as the user's default (RFC 6638's
     /// `schedule-default-calendar-URL`, issue #278), which [`Pim::default_calendar`] picks when
     /// the user chose none. `Some("")`: the server was asked and names none; `None`: not asked.
@@ -494,6 +499,12 @@ pub struct DavSync {
     pub deleted_task_lists: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub synced_task_lists: Vec<String>,
+    /// The colours asked for ([`Pim::colored_calendars`]) this sync tried to write: not asked
+    /// for again; and the calendars whose colour the server took (by id).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub colored_calendars: Vec<(String, String)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub colors_written: Vec<String>,
     /// Deletions done (by href).
     pub deleted: Vec<String>,
     /// What couldn't be stored or deleted (tried again next time).

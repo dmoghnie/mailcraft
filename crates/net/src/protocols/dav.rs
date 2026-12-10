@@ -792,6 +792,7 @@ fn worth_looking_for(email: &str, imap_host: &str) -> bool {
 }
 
 mod bearer;
+mod colors;
 pub(crate) mod digest;
 mod free_busy;
 pub use free_busy::schedule_answers;

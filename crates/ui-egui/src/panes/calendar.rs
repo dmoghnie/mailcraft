@@ -27,6 +27,7 @@ use crate::theme::{self, Tokens};
 use crate::{Action, Dialog, UiState, widgets};
 
 mod side;
+pub(crate) use side::colour_kept;
 pub use side::nav;
 
 /// Height of an hour in the day and week views.

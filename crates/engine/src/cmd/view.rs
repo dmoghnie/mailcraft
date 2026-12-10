@@ -421,13 +421,22 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         })
         .params(r#"{"account": string, "calendar": string (id or name), "shown"?: bool (default: the other way)}"#),
         CommandSpec::new("calendar.color", "Colour", "Calendar › Calendars", |s, v| {
+            use mailcraft_model::pim::ChosenColor;
             let color = match v.get("color") {
                 None | Some(serde_json::Value::Null) => None,
-                Some(c) => Some(c.as_u64().and_then(|c| u8::try_from(c).ok()).ok_or_else(|| CmdError::Params(format!("`color` isn't a colour: {c}")))?),
+                // Any colour (gap 27), as servers write it.
+                Some(serde_json::Value::String(c)) if c.trim().starts_with('#') => Some(
+                    mailcraft_model::pim::server_color(c)
+                        .map(ChosenColor::Rgb)
+                        .ok_or_else(|| CmdError::Params(format!("`color` isn't a colour: {}", c.chars().take(40).collect::<String>())))?,
+                ),
+                Some(c) => Some(ChosenColor::Palette(
+                    c.as_u64().and_then(|c| u8::try_from(c).ok()).ok_or_else(|| CmdError::Params(format!("`color` isn't a colour: {c}")))?,
+                )),
             };
             s.set_calendar_color(p::req_str(v, "account")?, p::req_str(v, "calendar")?, color)
         })
-        .params(r#"{"account": string, "calendar": string (id or name), "color"?: 0 to 7 (red, orange, green, blue, purple, yellow, teal, pink; left out or null: its own, the server's)}"#),
+        .params(r##"{"account": string, "calendar": string (id or name), "color"?: 0 to 7 (red, orange, green, blue, purple, yellow, teal, pink) | "#RRGGBB" (any; left out or null: its own, the server's)} (written to the server for a calendar of the account's own on a CalDAV server that it may change: "server" says so; any other keeps it on this computer)"##),
         toggle!("calendar.sideBySide", "Side by side", "Calendar › View", calendars_side_by_side, r#"{"on"?: bool (each calendar in a column of its own in day and week)}"#),
         toggle!(
             "calendar.scheduleWorkHours",

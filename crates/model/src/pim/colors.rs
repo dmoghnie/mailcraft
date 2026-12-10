@@ -1,6 +1,45 @@
 //! A calendar's colour from its server (issue #337): CalDAV's `calendar-color` (Apple's
 //! property, which Nextcloud, SOGo, Radicale and Apple's Calendar keep) and Microsoft Graph's
-//! `hexColor`.
+//! `hexColor`; and the colour the user chose for it (gap 27), one of the palette's or any.
+
+use serde::{Deserialize, Serialize};
+
+/// The eight colours categories and calendars are chosen from (red, orange, green, blue,
+/// purple, yellow, teal, pink), as drawn on a light pane.
+pub const PALETTE: [[u8; 3]; 8] = [
+    [0xD1, 0x34, 0x38],
+    [0xE0, 0x7A, 0x1F],
+    [0x2E, 0x8B, 0x57],
+    [0x2F, 0x6D, 0xD4],
+    [0x8A, 0x4F, 0xC7],
+    [0xC9, 0xA2, 0x00],
+    [0x1C, 0x95, 0x9F],
+    [0xB0, 0x4A, 0x8C],
+];
+
+/// The colour chosen for a calendar: one of the [`PALETTE`]'s by index (kept as a number, as
+/// choices were before any colour could be), or any (kept as `[red, green, blue]`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ChosenColor {
+    Palette(u8),
+    Rgb([u8; 3]),
+}
+
+impl ChosenColor {
+    /// Its red, green and blue (a palette's index past its end wraps round).
+    pub fn rgb(self) -> [u8; 3] {
+        match self {
+            ChosenColor::Palette(i) => PALETTE.get(usize::from(i) % PALETTE.len()).copied().unwrap_or_default(),
+            ChosenColor::Rgb(c) => c,
+        }
+    }
+}
+
+/// A colour as a server keeps it: `#RRGGBB`.
+pub fn hex([r, g, b]: [u8; 3]) -> String {
+    format!("#{r:02X}{g:02X}{b:02X}")
+}
 
 /// A colour as servers say it: `#RRGGBB` (Nextcloud, SOGo, Graph), `#RRGGBBAA` (Apple's
 /// Calendar adds the alpha), or shortened as CSS has it (`#RGB`, `#RGBA`); the `#` may be left
@@ -34,6 +73,21 @@ mod tests {
         assert_eq!(server_color("ff8c00"), Some([0xFF, 0x8C, 0x00]));
         assert_eq!(server_color("#F80"), Some([0xFF, 0x88, 0x00]));
         assert_eq!(server_color("#F80C"), Some([0xFF, 0x88, 0x00]));
+    }
+
+    #[test]
+    fn a_colour_chosen_is_kept_as_it_was_and_written_as_servers_keep_it() {
+        // A choice kept before any colour could be (a palette's index) reads as one.
+        let kept: std::collections::BTreeMap<String, ChosenColor> = serde_json::from_str(r#"{"a": 3, "b": [1, 130, 201]}"#).unwrap();
+        assert_eq!(kept["a"], ChosenColor::Palette(3));
+        assert_eq!(kept["b"], ChosenColor::Rgb([1, 130, 201]));
+        assert_eq!(serde_json::to_string(&kept).unwrap(), r#"{"a":3,"b":[1,130,201]}"#);
+        assert_eq!(hex(kept["a"].rgb()), "#2F6DD4");
+        assert_eq!(hex(kept["b"].rgb()), "#0182C9");
+        assert_eq!(server_color(&hex([0xFF, 0x29, 0x68])), Some([0xFF, 0x29, 0x68]), "read back as written");
+        assert_eq!(ChosenColor::Palette(11).rgb(), PALETTE[3]);
+        assert!(serde_json::from_str::<ChosenColor>("\"red\"").is_err());
+        assert!(serde_json::from_str::<ChosenColor>("300").is_err());
     }
 
     #[test]

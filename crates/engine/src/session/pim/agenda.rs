@@ -1,6 +1,8 @@
 //! The calendar view: the days it shows and moving it, which calendars show and in what
 //! colour, and the occurrences it draws.
 
+use mailcraft_model::pim::ChosenColor;
+
 use super::*;
 
 /// One occurrence of an event, ready to draw. Times are Unix seconds; all-day events start at
@@ -144,7 +146,8 @@ impl Session {
     /// account's calendar can be told apart (they used to share one).
     pub fn calendar_color(a: &AccountState, p: &Pim, c: &mailcraft_model::pim::CalendarInfo) -> CalColor {
         match p.chosen_colors.get(&c.id) {
-            Some(&i) => CalColor::Palette(i % CALENDAR_COLORS),
+            Some(ChosenColor::Palette(i)) => CalColor::Palette(i % CALENDAR_COLORS),
+            Some(ChosenColor::Rgb(rgb)) => CalColor::Rgb(*rgb),
             None => Session::own_calendar_color(a, c),
         }
     }
@@ -161,23 +164,49 @@ impl Session {
         }
     }
 
-    /// Draw a calendar in a colour of the palette (`color`), as Outlook's Color on a calendar's
-    /// menu; `None`: its own again (Automatic: the server's, or the one given it). Kept on this
-    /// computer, as which calendars are shown is: a calendar can be someone else's, or shared
-    /// with others who'd see its colour change on the server.
-    pub fn set_calendar_color(&mut self, account: &str, calendar: &str, color: Option<u8>) -> CmdResult {
-        if let Some(c) = color.filter(|c| *c >= CALENDAR_COLORS) {
+    /// Draw a calendar in a colour chosen for it (`color`: one of the palette's, or any), as
+    /// Outlook's Color on a calendar's menu; `None`: its own again (Automatic: the server's, or
+    /// the one given it). A calendar of the account's own on its CalDAV server that it may change
+    /// has the colour written there at the next sync (gap 27), for its other programs and devices
+    /// too; any other keeps it on this computer, as which calendars are shown is: someone else's
+    /// would change for them, and a calendar only read, subscribed to or on Exchange takes none.
+    pub fn set_calendar_color(&mut self, account: &str, calendar: &str, color: Option<ChosenColor>) -> CmdResult {
+        if let Some(ChosenColor::Palette(c)) = color.filter(|c| matches!(c, ChosenColor::Palette(i) if *i >= CALENDAR_COLORS)) {
             return Err(CmdError::Params(format!("`color` is 0 to {} (not {c})", CALENDAR_COLORS - 1)));
         }
         let found = self.pim.get(account).map(|p| super::calendar_named(p, calendar)).transpose()?.flatten().map(|c| c.id.clone());
         let id = found.ok_or_else(|| CmdError::Params(format!("no calendar `{calendar}` in `{account}`")))?;
+        let server = self.color_on_server(account, &id);
         let p = self.pim_mut(account);
         match color {
             Some(c) => p.chosen_colors.insert(id.clone(), c),
             None => p.chosen_colors.remove(&id),
         };
-        self.save_pim(account);
-        Ok(serde_json::json!({"account": account, "calendar": id, "color": color}))
+        p.colored_calendars.retain(|(c, _)| *c != id);
+        if let (true, Some(c)) = (server, color) {
+            p.colored_calendars.push((id.clone(), mailcraft_model::pim::hex(c.rgb())));
+        }
+        let wanted = server && color.is_some();
+        self.after_pim_change(account, wanted);
+        let shown = match color {
+            Some(ChosenColor::Palette(i)) => serde_json::json!(i),
+            Some(ChosenColor::Rgb(c)) => serde_json::json!(mailcraft_model::pim::hex(c)),
+            None => serde_json::Value::Null,
+        };
+        Ok(serde_json::json!({"account": account, "calendar": id, "color": shown, "server": server}))
+    }
+
+    /// Whether a colour chosen for the calendar `id` of `account` is written to its server (gap
+    /// 27): one of the account's own on its CalDAV server, that it may change. Every other keeps
+    /// it on this computer.
+    pub fn color_on_server(&self, account: &str, id: &str) -> bool {
+        let Some(p) = self.pim.get(account) else { return false };
+        let caldav = p.caldav_home.as_deref().is_some_and(|h| !h.is_empty());
+        let graph = self.account(account).is_some_and(|a| a.config.ews.is_some() || a.config.graph.is_some());
+        caldav
+            && !graph
+            && mailcraft_model::pim::is_server_calendar(id)
+            && p.calendars.iter().any(|c| c.id == id && !c.read_only && !c.foreign && !c.free_busy)
     }
 
     /// The occurrences overlapping `[from, to)`, by start, from every calendar that's shown.

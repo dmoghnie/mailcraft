@@ -515,6 +515,7 @@ pub(crate) fn tour() {
             },
             Dialog::OpenSharedCalendar { email: "ana@contoso.example".into(), error: Some("no access".into()) },
             Dialog::SubscribeCalendar { url: "webcal://holidays.example/de.ics".into(), name: String::new(), error: Some("HTTP 404".into()) },
+            Dialog::CalendarColor { account: "sample".into(), calendar: "local".into(), name: "Calendar".into(), rgb: [0x01, 0x82, 0xC9] },
             Dialog::AddSharedMailbox { account: "sample".into(), address: "sales@contoso.example".into(), error: Some("already open".into()) },
             Dialog::Address(crate::dialogs::AddressForm {
                 account: "sample".into(),

@@ -122,9 +122,58 @@ fn a_calendars_colour_is_chosen_from_its_menu() {
         frame(&ctx, a, vec![]);
     };
     pick(&mut a, "Teal");
-    assert_eq!(chosen(&a), Some(6));
+    assert_eq!(chosen(&a), Some(mailcraft_engine::model::pim::ChosenColor::Palette(6)));
     assert_eq!(fill(&mut a), Some(teal), "its box in the colour chosen");
     pick(&mut a, "Automatic");
     assert_eq!(chosen(&a), None);
     assert_eq!(fill(&mut a), own, "its own again");
+}
+
+/// Gap 27: a calendar's colour was one of eight, kept on this computer. Its menu's Colour has
+/// More colours…, a window with any colour to pick, which Apply gives the calendar; and it says
+/// where the colour chosen is kept: on this computer for one subscribed to, on its server for
+/// the account's own CalDAV calendar.
+#[test]
+fn any_colour_is_chosen_and_where_its_kept_is_said() {
+    use mailcraft_engine::model::pim::ChosenColor;
+    let (mut a, ctx, name, _) = with_holidays("calendar-colour-any");
+    let colour_menu = |a: &mut MailApp, at_name: egui::Pos2| {
+        click_at(&ctx, a, at_name, egui::PointerButton::Secondary, Modifiers::NONE);
+        let colour_item = at(&texts(&ctx, a, vec![]), "Colour");
+        click(&ctx, a, colour_item);
+        texts(&ctx, a, vec![])
+    };
+    let menu = colour_menu(&mut a, name);
+    at(&menu, "Kept on this computer only");
+    click(&ctx, &mut a, at(&menu, "More colours…"));
+    let Some(Dialog::CalendarColor { name: shown, rgb, .. }) = &mut a.ui.dialog else { panic!("no colour window: {:?}", a.ui.dialog.is_some()) };
+    assert_eq!(shown, "Holidays");
+    *rgb = [0x12, 0x34, 0x56];
+    // Where it settles, once it's come in.
+    for _ in 0..10 {
+        texts(&ctx, &mut a, vec![]);
+    }
+    let window = texts(&ctx, &mut a, vec![]);
+    at(&window, "Calendar colour");
+    at(&window, "Kept on this computer only");
+    click(&ctx, &mut a, at(&window, "Apply"));
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.ui.dialog.is_none(), "closed");
+    let chosen = a.session.pim.values().find_map(|p| p.chosen_colors.values().next().copied());
+    assert_eq!(chosen, Some(ChosenColor::Rgb([0x12, 0x34, 0x56])));
+
+    // The account's own calendar on its CalDAV server: written there.
+    {
+        let p = a.session.pim.get_mut("sample").unwrap();
+        p.caldav_home = Some("https://dav.example/cal/".into());
+        p.calendars.push(mailcraft_engine::model::pim::CalendarInfo {
+            id: "https://dav.example/cal/work/".into(),
+            name: "Studio work".into(),
+            ..Default::default()
+        });
+    }
+    texts(&ctx, &mut a, vec![key(Key::Escape, Modifiers::NONE)]);
+    let work = at(&texts(&ctx, &mut a, vec![]), "Studio work");
+    let menu = colour_menu(&mut a, work);
+    at(&menu, "Saved to the calendar's server");
 }

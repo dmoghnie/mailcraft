@@ -191,3 +191,77 @@ fn a_calendar_has_its_servers_colour_or_the_one_chosen_here() {
     s.apply(Event::DavSynced { account: id.clone(), sync: Box::new(synced(None)) });
     assert_eq!(colour(&s), Some(CalColor::Palette(1)));
 }
+
+/// Gap 27: a colour chosen for a calendar stayed on this computer, and was one of eight. Any
+/// colour can be chosen now (`#RRGGBB`); for the account's own calendar on its CalDAV server
+/// it's written there at the next sync, and once written it's the calendar's own; someone else's
+/// calendar, or one only read, keeps it here, and says so (`server`). A server refusing it keeps
+/// it here too; one chosen again meanwhile isn't undone by the sync that wrote the one before.
+#[test]
+fn a_colour_chosen_for_ones_own_calendar_goes_to_its_server() {
+    use crate::CalColor;
+    use mailcraft_model::pim::{CalendarInfo, ChosenColor, DavSync, PALETTE};
+    let store = temp("calendar-colour-server");
+    let mut s = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
+    let id = s.run("account.add", &json!({"email": "zoe@example.org", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+    let (work, team, holidays) = ("https://dav.example.org/cal/work/", "https://dav.example.org/cal/sam/", "https://dav.example.org/cal/holidays/");
+    let synced = |colored: Vec<(String, String)>, written: Vec<String>, server_color: Option<[u8; 3]>| DavSync {
+        caldav_home: Some("https://dav.example.org/cal/".into()),
+        calendars: Some(vec![
+            CalendarInfo { id: work.into(), name: "Work".into(), server_color, ..Default::default() },
+            CalendarInfo { id: team.into(), name: "Sam's team".into(), foreign: true, ..Default::default() },
+            CalendarInfo { id: holidays.into(), name: "Holidays".into(), read_only: true, ..Default::default() },
+        ]),
+        colored_calendars: colored,
+        colors_written: written,
+        checked: NOW,
+        ..Default::default()
+    };
+    s.apply(Event::DavSynced { account: id.clone(), sync: Box::new(synced(Vec::new(), Vec::new(), None)) });
+    s.take_jobs();
+    let colour = |s: &Session, cal: &str| s.shown_calendars().into_iter().find(|c| c.1 == cal).map(|c| c.3);
+    let pending = |s: &Session| s.pim[&id].colored_calendars.clone();
+    let asks_sync = |s: &mut Session| s.take_jobs().iter().any(|j| matches!(j, Job::SyncDav { .. }));
+
+    // Any colour, written to the server.
+    let r = s.run("calendar.color", &json!({"account": id, "calendar": "Work", "color": "#0182c9"})).unwrap();
+    assert_eq!((r["color"].as_str(), r["server"].as_bool()), (Some("#0182C9"), Some(true)));
+    assert_eq!(colour(&s, work), Some(CalColor::Rgb([0x01, 0x82, 0xC9])), "drawn at once");
+    assert_eq!(pending(&s), [(work.to_string(), "#0182C9".to_string())]);
+    assert!(asks_sync(&mut s));
+    // One of the palette's, in its place: written as its colour.
+    s.run("calendar.color", &json!({"account": id, "calendar": work, "color": 3})).unwrap();
+    let blue = mailcraft_model::pim::hex(PALETTE[3]);
+    assert_eq!(pending(&s), [(work.to_string(), blue.clone())]);
+    // Someone else's, and one only read: kept here, and said so.
+    for cal in [team, holidays] {
+        let r = s.run("calendar.color", &json!({"account": id, "calendar": cal, "color": "#123456"})).unwrap();
+        assert_eq!(r["server"], false, "{cal}");
+        assert_eq!(colour(&s, cal), Some(CalColor::Rgb([0x12, 0x34, 0x56])));
+    }
+    assert_eq!(pending(&s).len(), 1, "only the account's own goes to its server");
+
+    // Written: the calendar's own colour now, nothing kept for it here.
+    s.apply(Event::DavSynced { account: id.clone(), sync: Box::new(synced(pending(&s), vec![work.into()], Some(PALETTE[3]))) });
+    assert!(pending(&s).is_empty());
+    assert!(!s.pim[&id].chosen_colors.contains_key(work));
+    assert_eq!(colour(&s, work), Some(CalColor::Rgb(PALETTE[3])));
+    // Chosen again while the sync wrote the one before: the new one stays, to be written.
+    s.run("calendar.color", &json!({"account": id, "calendar": work, "color": "#112233"})).unwrap();
+    let earlier = vec![(work.to_string(), blue)];
+    s.apply(Event::DavSynced { account: id.clone(), sync: Box::new(synced(earlier, vec![work.into()], Some(PALETTE[3]))) });
+    assert_eq!(s.pim[&id].chosen_colors.get(work), Some(&ChosenColor::Rgb([0x11, 0x22, 0x33])));
+    assert_eq!(pending(&s), [(work.to_string(), "#112233".to_string())]);
+    // Refused by the server: kept here, not asked again.
+    s.apply(Event::DavSynced { account: id.clone(), sync: Box::new(synced(pending(&s), Vec::new(), Some(PALETTE[3]))) });
+    assert!(pending(&s).is_empty());
+    assert_eq!(colour(&s, work), Some(CalColor::Rgb([0x11, 0x22, 0x33])));
+    // Automatic: the server's own again, nothing written.
+    s.run("calendar.color", &json!({"account": id, "calendar": work, "color": null})).unwrap();
+    assert_eq!((colour(&s, work), pending(&s).len()), (Some(CalColor::Rgb(PALETTE[3])), 0));
+
+    for bad in ["#12", "#GGGGGG", "#", "blue", "#1234567"] {
+        assert!(s.run("calendar.color", &json!({"account": id, "calendar": work, "color": bad})).is_err(), "{bad}");
+    }
+    assert!(pending(&s).is_empty() && !s.pim[&id].chosen_colors.contains_key(work), "nothing refused was kept");
+}

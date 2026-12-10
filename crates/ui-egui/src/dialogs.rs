@@ -222,6 +222,14 @@ pub enum Dialog {
         name: String,
         error: Option<String>,
     },
+    /// Any colour for a calendar (gap 27), from its menu's Colour › More colours: its account,
+    /// id and name, and the colour being picked.
+    CalendarColor {
+        account: String,
+        calendar: String,
+        name: String,
+        rgb: [u8; 3],
+    },
     /// Open another mailbox in an Exchange account by its address (Outlook's "Open these
     /// additional mailboxes").
     AddSharedMailbox {
@@ -514,6 +522,7 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         | Dialog::Preview { .. }
         | Dialog::OpenSharedCalendar { .. }
         | Dialog::SubscribeCalendar { .. }
+        | Dialog::CalendarColor { .. }
         | Dialog::AddRoom { .. }
         | Dialog::Certificate { .. }
         | Dialog::PgpKey { .. }
