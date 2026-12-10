@@ -176,3 +176,35 @@ fn a_folder_the_tool_is_given_junk_for_is_refused() {
     }
     assert!(s.folder("sample", "New").is_none());
 }
+
+/// With a root folder set (`Mail`), a name alone in a move names both a folder of that name at
+/// the server's top and the one create_folder proposes in the root: refused as it's proposed,
+/// rather than filed in the top one beside a new folder made empty. Its path names it.
+#[test]
+fn a_move_by_a_name_two_folders_have_is_refused() {
+    let mut s = ready("new-folder-two-named");
+    let story = id_of(&s, STORYBOARD);
+    s.create_folder("sample", None, "Alerts").unwrap();
+    s.create_folder("sample", None, "Mail").unwrap();
+    // The sample has no server settings to change: its root folder set as an IMAP account's is.
+    s.accounts.iter_mut().find(|a| a.config.id == "sample").unwrap().config.root_folder = Some("Mail".into());
+    assert_eq!(s.top_parent("sample").as_deref(), Some("Mail"));
+    s.take_jobs();
+    let c = send(&mut s, None, "File Zoe's storyboard mail in a new folder, Alerts");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("create_folder", json!({"name": "Alerts"})), ("move_messages", json!({"ids": [story], "folder": "Alerts"}))]);
+    let runs = states(&mut s, &c);
+    assert_eq!(runs, [("create_folder".into(), "proposed".into()), ("move_messages".into(), "failed".into())], "{runs:?}");
+    let v = chat(&mut s, &c);
+    let why = v["chat"]["runs"][1]["result"].as_str().unwrap().to_string();
+    assert!(why.contains("names two folders") && why.contains("`Alerts`") && why.contains("`Mail/Alerts`"), "{why}");
+    s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
+    assert!(s.folder("sample", "Mail/Alerts").is_some());
+    let at_top = |s: &mut Session| s.folder_state("sample", "Alerts").messages.iter().any(|m| m.subject == STORYBOARD);
+    assert!(!at_top(&mut s), "nothing filed in the folder at the top");
+    // By its path, it's the one.
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("move_messages", json!({"ids": [story], "folder": "Mail/Alerts"}))]);
+    s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
+    assert!(s.folder_state("sample", "Mail/Alerts").messages.iter().any(|m| m.subject == STORYBOARD) && !at_top(&mut s));
+}

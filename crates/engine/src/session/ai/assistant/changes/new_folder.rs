@@ -155,7 +155,7 @@ impl Session {
     pub(super) fn move_folder_of(&self, keys: &[MessageKey], folder: &str, checked: &Checked) -> Result<String, String> {
         let mut to: Option<String> = None;
         for k in keys {
-            let path = self.folder_named(&k.account, folder, checked).ok_or_else(|| no_folder(&k.account, folder, checked))?;
+            let path = self.folder_named(&k.account, folder, checked)?;
             match &to {
                 Some(t) if *t != path => {
                     return Err(format!("`{}` is another folder in each account: move each account's mail on its own", short(folder)));
@@ -167,13 +167,25 @@ impl Session {
         to.ok_or_else(|| "name the messages to move".into())
     }
 
-    fn folder_named(&self, account: &str, folder: &str, checked: &Checked) -> Option<String> {
+    /// The folder `folder` names in `account`: one there (or proposed, as `checked` says), by
+    /// its path, or by its name alone at the top. Never one of two it names (the folder `Alerts`
+    /// outside the account's root folder, and `Mail/Alerts` made in it), which the person can't
+    /// tell apart on the card: the mail would go where they didn't mean it to.
+    fn folder_named(&self, account: &str, folder: &str, checked: &Checked) -> Result<String, String> {
         let there = |p: &str| self.folder(account, p).is_some_and(|f| f.selectable) || checked.proposed(account, p);
-        if there(folder) {
-            return Some(folder.to_string());
+        let top = mailcraft_model::child_path(self.top_parent(account).as_deref(), self.delimiter(account), folder).ok();
+        let mut named: Vec<String> = [Some(folder.to_string()), top].into_iter().flatten().filter(|p| there(p)).collect();
+        named.dedup();
+        match named.as_slice() {
+            [] => Err(no_folder(account, folder, checked)),
+            [one] => Ok(one.clone()),
+            [one, other, ..] => Err(format!(
+                "`{}` names two folders of account {account}: `{}` and `{}`. Give the one meant by its path",
+                short(folder),
+                short(one),
+                short(other)
+            )),
         }
-        let top = mailcraft_model::child_path(self.top_parent(account).as_deref(), self.delimiter(account), folder).ok()?;
-        there(&top).then_some(top)
     }
 }
 
