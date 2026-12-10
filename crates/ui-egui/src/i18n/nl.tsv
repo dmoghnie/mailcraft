@@ -1840,6 +1840,14 @@ count	occurrences	keer
 	Ignore all	Alles negeren
 	Add to dictionary	Toevoegen aan woordenlijst
 	Check spelling as you type	Spelling controleren tijdens het typen
+	Change all	Alles wijzigen
+	Change to	Wijzigen in
+	Check spelling before sending	Spelling controleren voor het verzenden
+	Not in the dictionary	Niet in de woordenlijst
+	Not in the dictionary, in the subject	Niet in de woordenlijst, in het onderwerp
+	Spelling	Spelling
+	There are no more misspelled words.	Er zijn geen verkeerd gespelde woorden meer.
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	Als een bericht verkeerd gespelde woorden bevat, toont Verzenden ze eerst. Je kunt het toch verzenden zoals het is.
 	Misspelled words are underlined in red. Right-click one for suggestions.	Verkeerd gespelde woorden worden rood onderstreept. Klik er met de rechtermuisknop op voor suggesties.
 	There's no spelling dictionary for {language} on this computer.	Er is op deze computer geen spellingwoordenlijst voor {language}.
 	Bold on	Vet aan

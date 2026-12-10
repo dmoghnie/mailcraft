@@ -1844,6 +1844,14 @@ count	occurrences	회
 	Ignore all	모두 무시
 	Add to dictionary	사전에 추가
 	Check spelling as you type	입력할 때 맞춤법 검사
+	Change all	모두 바꾸기
+	Change to	바꿀 단어
+	Check spelling before sending	보내기 전에 맞춤법 검사
+	Not in the dictionary	사전에 없는 단어
+	Not in the dictionary, in the subject	사전에 없는 단어(제목)
+	Spelling	맞춤법
+	There are no more misspelled words.	맞춤법이 틀린 단어가 더 이상 없습니다.
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	메시지에 맞춤법이 틀린 단어가 있으면 보내기 전에 먼저 보여 줍니다. 그래도 그대로 보낼 수 있습니다.
 	Misspelled words are underlined in red. Right-click one for suggestions.	맞춤법이 틀린 단어에는 빨간 밑줄이 표시됩니다. 단어를 마우스 오른쪽 단추로 클릭하면 제안이 표시됩니다.
 	There's no spelling dictionary for {language} on this computer.	이 컴퓨터에는 {language} 맞춤법 사전이 없습니다.
 	Bold on	굵게 켜짐

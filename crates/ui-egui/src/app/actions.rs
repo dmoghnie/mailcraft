@@ -9,6 +9,7 @@ mod notices;
 mod printing;
 mod saving;
 mod security;
+mod spelling;
 
 use crate::*;
 
@@ -45,6 +46,9 @@ pub enum Action {
     ForItem(Box<Action>),
     /// Check Names again, a directory it waited on having answered (issue #211).
     RecheckNames,
+    /// Send with these params, the Spelling window opened by Send done with (it isn't opened
+    /// again for this send).
+    SendSpelled(Value),
     /// Check the names typed in the meeting form's guests (issue #253); `true`: again, a
     /// directory it waited on having answered.
     CheckGuestNames(bool),
@@ -431,6 +435,7 @@ impl MailApp {
             Action::Run(id, p) => self.act_run(id, p),
             Action::CarryOnAgentStore => self.carry_on_agent_store(),
             Action::RecheckNames => self.check_names(true),
+            Action::SendSpelled(p) => self.run("compose.send", p),
             Action::CheckGuestNames(again) => self.check_guest_names(again),
             Action::GuestsFromBook => self.guests_from_book(),
             Action::Submit(id, p) => self.submit(id, p, false),
@@ -601,6 +606,10 @@ impl MailApp {
             return;
         }
         if id == "list.rowAction" && p.get("permanent").is_none() && self.ask_before_row_delete(&p) {
+            return;
+        }
+        // Spelling checked before sending: the Spelling window first, when there are misspelled words.
+        if id == "compose.send" && self.spelling_first(&p) {
             return;
         }
         match id {

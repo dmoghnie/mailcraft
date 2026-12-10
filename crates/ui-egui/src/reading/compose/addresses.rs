@@ -93,9 +93,31 @@ pub(super) fn address_rows(
     }
     ui.horizontal(|ui| {
         ui.add_space(past_send(ui));
-        crate::bidi::vertical(ui, |ui| field(ui, &t, "Subject", &mut c.subject, "Add a subject", false, false));
+        crate::bidi::vertical(ui, |ui| subject_field(ui, &t, c, acts));
     });
     held
+}
+
+/// The subject: a field as the others are, its misspelled words underlined as the text's are,
+/// with the dictionary's suggestions on a right-click.
+fn subject_field(ui: &mut Ui, t: &Tokens, c: &mut mailcraft_engine::Compose, acts: &mut Vec<Action>) {
+    ui.horizontal(|ui| {
+        let w = label_w(ui);
+        let l = ui
+            .allocate_ui_with_layout(vec2(w, ROW_H), crate::bidi::row_from_start(egui::Align::Center), |ui| {
+                ui.set_min_width(w);
+                ui.label(RichText::new(tl!("Subject")).color(t.dim).size(crate::sizes::BODY))
+            })
+            .inner;
+        let edit = crate::widgets::line_edit(&mut c.subject).hint_text(tl!("Add a subject")).frame(egui::Frame::NONE);
+        // As [`unframed`] lays a box out, its text and where it went kept for the underlines.
+        let layout = egui::Layout::centered_and_justified(ui.layout().main_dir());
+        let out = ui.allocate_ui_with_layout(vec2(ui.available_width(), ROW_H - 4.0), layout, |ui| edit.show(ui)).inner;
+        underline(ui, t, out.response.rect.x_range(), out.response.rect.bottom(), out.response.has_focus());
+        // Named by its label, for a screen reader.
+        let _ = egui::Response::clone(&out.response).labelled_by(l.id);
+        crate::rich_edit::spelling::line_marked(ui, t, &out, &mut c.subject, !c.sending, acts);
+    });
 }
 
 /// From's choices: the accounts that can send (and the one it's from, whatever it is), each with

@@ -189,6 +189,20 @@ fn writing(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
             Switch { label: tl!("Check spelling as you type"), about: Some(about), on: s.prefs.spelling, cmd: "options.spelling" },
             acts,
         );
+        // Off at first, as Outlook's: Send opens the Spelling window when there are misspelled words.
+        switch_row(
+            s,
+            ui,
+            t,
+            false,
+            Switch {
+                label: tl!("Check spelling before sending"),
+                about: Some(tl!("When a message has misspelled words, Send shows them first. You can still send it as it is.")),
+                on: s.prefs.spelling_before_send,
+                cmd: "options.spellingBeforeSend",
+            },
+            acts,
+        );
         compose_font(s, t, ui, acts);
         compose_size(s, t, ui, acts);
         // Issue #305: HTML with nothing formatted too, for a signature the server adds as HTML.

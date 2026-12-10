@@ -1853,6 +1853,14 @@ count	occurrences	次
 	Ignore all	全部略過
 	Add to dictionary	新增至字典
 	Check spelling as you type	輸入時檢查拼字
+	Change all	全部變更
+	Change to	變更為
+	Check spelling before sending	傳送前檢查拼字
+	Not in the dictionary	不在字典中
+	Not in the dictionary, in the subject	不在字典中（主旨）
+	Spelling	拼字
+	There are no more misspelled words.	沒有其他拼字錯誤的字了。
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	郵件中有拼字錯誤的字時，傳送前會先顯示這些字。仍可依原樣傳送。
 	Misspelled words are underlined in red. Right-click one for suggestions.	拼字錯誤的字會以紅色底線標示。以滑鼠右鍵按一下字詞即可查看建議。
 	There's no spelling dictionary for {language} on this computer.	此電腦上沒有 {language} 的拼字字典。
 	Bold on	粗體 開

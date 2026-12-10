@@ -262,6 +262,8 @@ pub enum Dialog {
     },
     /// Word count of the message being written (or its selection: the `bool`).
     WordCount(crate::rich_edit::Counts, bool),
+    /// The Spelling window (F7): the message's misspelled words one by one.
+    Spelling(Box<SpellingForm>),
     /// A folder's Properties: where it is, how many messages, how much is on this computer.
     FolderProperties {
         name: String,
@@ -495,6 +497,7 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         | Dialog::SendCheck(_)
         | Dialog::Unsubscribe { .. }
         | Dialog::WordCount(..)
+        | Dialog::Spelling(..)
         | Dialog::Templates(..) => writing::draw(ui, d, s, t, acts),
         Dialog::ConfirmDeleteContact { .. }
         | Dialog::PicturePreview { .. }

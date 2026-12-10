@@ -7,10 +7,12 @@ use super::*;
 use crate::icons::Icon;
 
 pub(super) mod signatures;
+mod spelling;
 mod templates;
 pub use signatures::SignatureForm;
 #[cfg(test)]
 pub(crate) use signatures::has_web_pictures;
+pub use spelling::SpellingForm;
 pub use templates::TemplatesForm;
 
 /// The site a page is on: `https://news.example/leave?u=1` is `news.example`.
@@ -25,6 +27,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
         Dialog::SelectNames(f) => select_names(ui, f, t, acts),
         Dialog::CheckNames(f) => check_names(ui, f, t, acts),
         Dialog::Templates(f) => templates::draw(ui, f, s, t, acts),
+        Dialog::Spelling(f) => spelling::draw(ui, f, s, t, acts),
         Dialog::SaveChanges => {
             ui.set_width(crate::sizes::DIALOG_S);
             title(ui, t, "Want to save your changes?");

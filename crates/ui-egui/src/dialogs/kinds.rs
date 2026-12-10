@@ -82,6 +82,7 @@ impl Dialog {
                     | Dialog::CtrlEnter { .. }
                     | Dialog::SendCheck(_)
                     | Dialog::WordCount(..)
+                    | Dialog::Spelling(_)
             )
             || matches!(self, Dialog::Signature(f) if f.insert)
             || matches!(self, Dialog::Templates(_))

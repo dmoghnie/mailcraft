@@ -1846,6 +1846,14 @@ count	occurrences	előfordulás
 	Ignore all	Mindegyik mellőzése
 	Add to dictionary	Hozzáadás a szótárhoz
 	Check spelling as you type	Helyesírás ellenőrzése gépelés közben
+	Change all	Az összes módosítása
+	Change to	Módosítás erre
+	Check spelling before sending	Helyesírás ellenőrzése küldés előtt
+	Not in the dictionary	Nincs a szótárban
+	Not in the dictionary, in the subject	Nincs a szótárban, a tárgyban
+	Spelling	Helyesírás
+	There are no more misspelled words.	Nincs több helytelenül írt szó.
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	Ha egy üzenetben helytelenül írt szavak vannak, a Küldés előbb megmutatja őket. Így is elküldheted, ahogy van.
 	Misspelled words are underlined in red. Right-click one for suggestions.	A hibásan írt szavakat piros aláhúzás jelzi. A javaslatokért kattintson a szóra a jobb gombbal.
 	There's no spelling dictionary for {language} on this computer.	Ezen a számítógépen nincs helyesírási szótár ehhez a nyelvhez: {language}.
 	Bold on	Félkövér: be

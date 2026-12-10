@@ -1,0 +1,148 @@
+//! UI tests: spelling in the message being written: the subject checked as you type, as the
+//! text is; the Spelling window (F7) going through the misspelled words one by one; and Send
+//! opening it first when spelling is checked before sending.
+
+use super::*;
+
+const SIZE: egui::Vec2 = egui::vec2(1280.0, 800.0);
+
+/// A message being written beside the list, in English, spelling as you type on.
+fn writing(name: &str, subject: &str, body: &str) -> (MailApp, egui::Context) {
+    crate::i18n::set_current(crate::i18n::Lang::EN);
+    let (mut a, _) = app(name);
+    a.session.prefs.new_mail_window = false;
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    a.run("mail.new", json!({}));
+    a.run("compose.update", json!({"to": "ann@example.org", "subject": subject, "body": body}));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    (a, ctx)
+}
+
+/// Where the red wavy lines under misspelled words start.
+fn wavy_lines(ctx: &egui::Context, a: &mut MailApp) -> Vec<egui::Pos2> {
+    let red = a.ui.tokens.danger;
+    sized_frame(ctx, a, SIZE, vec![])
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::Shape::Path(p) if p.stroke.color == egui::epaint::ColorMode::Solid(red) && p.points.len() > 2 => p.points.first().copied(),
+            _ => None,
+        })
+        .collect()
+}
+
+/// What the Spelling window shows, if it's open: the word it's at.
+fn shown_word(a: &MailApp) -> Option<String> {
+    match &a.ui.dialog {
+        Some(Dialog::Spelling(f)) => f.shown_word().map(str::to_string),
+        _ => None,
+    }
+}
+
+#[test]
+fn the_subject_is_checked_as_you_type() {
+    let (mut a, ctx) = writing("spelling-subject", "Abuot the plan", "Hello there");
+    let lines = wavy_lines(&ctx, &mut a);
+    assert_eq!(lines.len(), 1, "the subject's misspelled word underlined, the text has none: {lines:?}");
+    // Its right-click menu offers the dictionary's suggestions over Cut, Copy and Paste.
+    let word = lines[0] + egui::vec2(8.0, -6.0);
+    click_at(&ctx, &mut a, word, egui::PointerButton::Secondary, Modifiers::NONE);
+    let drawn = drawn_text(&ctx, &mut a, SIZE);
+    assert!(drawn.iter().any(|d| d.text == "Paste"), "the box's own menu");
+    let about = drawn.iter().find(|d| d.text == "About").expect("the suggestion in the menu").rect.center();
+    click(&ctx, &mut a, about);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.session.compose.as_ref().map(|c| c.subject.as_str()), Some("About the plan"));
+    assert!(wavy_lines(&ctx, &mut a).is_empty(), "spelled right now");
+    // Off, as the text: none underlined.
+    a.run("compose.update", json!({"subject": "Abuot the plan"}));
+    a.run("options.spelling", json!({"on": false}));
+    frame(&ctx, &mut a, vec![]);
+    assert!(wavy_lines(&ctx, &mut a).is_empty(), "spelling as you type off");
+}
+
+/// F7 goes through the subject's misspelled words and then the text's: Change, Change all,
+/// Ignore, Add to dictionary, then says there are none left.
+#[test]
+fn f7_goes_through_the_misspelled_words() {
+    let (mut a, ctx) = writing("spelling-window", "Abuot the plan", "See you tomorow.\n> I wrot this\nWe recieve it tomorow. Ask Qwzorbix.");
+    a.session.prefs.spelling = false;
+    frame(&ctx, &mut a, vec![key(Key::F7, Modifiers::NONE)]);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(shown_word(&a).as_deref(), Some("Abuot"), "the subject's first, even with spelling as you type off");
+    // Change: the suggestion picked put in its place.
+    click_named(&ctx, &mut a, "About");
+    click_named(&ctx, &mut a, "Change");
+    frame(&ctx, &mut a, vec![]);
+    let c = a.session.compose.clone().unwrap();
+    assert_eq!(c.subject, "About the plan");
+    assert_eq!(shown_word(&a).as_deref(), Some("tomorow"), "then the text's; not the quoted line's");
+    // Change all: each place it's misspelled.
+    click_named(&ctx, &mut a, "tomorrow");
+    click_named(&ctx, &mut a, "Change all");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.session.compose.as_ref().unwrap().body, "See you tomorrow.\n> I wrot this\nWe recieve it tomorrow. Ask Qwzorbix.");
+    assert_eq!(shown_word(&a).as_deref(), Some("recieve"));
+    // Ignore: left as it is, on to the next.
+    click_named(&ctx, &mut a, "Ignore");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(shown_word(&a).as_deref(), Some("Qwzorbix"));
+    assert!(a.session.compose.as_ref().unwrap().body.contains("recieve"));
+    // Add to dictionary: kept with the preferences.
+    click_named(&ctx, &mut a, "Add to dictionary");
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.session.prefs.dictionary.contains("Qwzorbix"));
+    assert_eq!(shown_word(&a), None);
+    let said = drawn_strings(&ctx, &mut a, SIZE);
+    assert!(has(&said, "There are no more misspelled words."), "{said:?}");
+    click_named(&ctx, &mut a, "Close");
+    assert!(a.ui.dialog.is_none());
+    a.run("spelling.addWord", json!({"word": "Qwzorbix", "remove": true}));
+}
+
+/// Check spelling before sending (off at first): Send opens the Spelling window when there are
+/// misspelled words, which sends anyway when asked; with none, or turned off, Send sends.
+#[test]
+fn send_shows_the_misspelled_words_first_when_asked_to() {
+    let (mut a, ctx) = writing("spelling-send", "Plans", "See you tomorow.");
+    assert!(!a.session.prefs.spelling_before_send);
+    a.run("options.spellingBeforeSend", json!({"on": true}));
+    click_named(&ctx, &mut a, "Send");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(shown_word(&a).as_deref(), Some("tomorow"), "the window first");
+    assert!(a.session.compose.is_some(), "not sent");
+    // Cancel: nothing sent.
+    click_named(&ctx, &mut a, "Cancel");
+    assert!(a.ui.dialog.is_none() && a.session.compose.is_some());
+    // Sent anyway, as it is.
+    click_named(&ctx, &mut a, "Send");
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Send anyway");
+    assert!(a.session.compose.is_none(), "sent");
+
+    // Dealt with: Send in the window sends it.
+    let (mut a, ctx) = writing("spelling-send-fixed", "Plans", "See you tomorow.");
+    a.run("options.spellingBeforeSend", json!({"on": true}));
+    frame(&ctx, &mut a, vec![Event::ModifiersChanged(Modifiers::ALT), key(Key::S, Modifiers::ALT)]);
+    frame(&ctx, &mut a, vec![Event::ModifiersChanged(Modifiers::NONE)]);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(shown_word(&a).as_deref(), Some("tomorow"), "Alt+S too");
+    click_named(&ctx, &mut a, "tomorrow");
+    click_named(&ctx, &mut a, "Change");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(shown_word(&a), None);
+    click_named(&ctx, &mut a, "Send");
+    assert!(a.session.compose.is_none(), "sent");
+
+    // Nothing misspelled, or the option off: sent at once.
+    for (on, body) in [(true, "See you tomorrow."), (false, "See you tomorow.")] {
+        let (mut a, ctx) = writing("spelling-send-none", "Plans", body);
+        a.run("options.spellingBeforeSend", json!({"on": on}));
+        click_named(&ctx, &mut a, "Send");
+        assert!(a.ui.dialog.is_none(), "{on} {body}");
+        assert!(a.session.compose.is_none(), "sent: {on} {body}");
+    }
+}

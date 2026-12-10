@@ -1845,6 +1845,14 @@ count	occurrences	occurrences
 	Ignore all	Tout ignorer
 	Add to dictionary	Ajouter au dictionnaire
 	Check spelling as you type	Vérifier l’orthographe pendant la frappe
+	Change all	Tout modifier
+	Change to	Remplacer par
+	Check spelling before sending	Vérifier l’orthographe avant l’envoi
+	Not in the dictionary	Absent du dictionnaire
+	Not in the dictionary, in the subject	Absent du dictionnaire, dans l’objet
+	Spelling	Orthographe
+	There are no more misspelled words.	Il n’y a plus de mots mal orthographiés.
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	Si un message contient des mots mal orthographiés, Envoyer les affiche d’abord. Vous pouvez quand même l’envoyer tel quel.
 	Misspelled words are underlined in red. Right-click one for suggestions.	Les mots mal orthographiés sont soulignés en rouge. Cliquez sur l’un d’eux avec le bouton droit pour voir des suggestions.
 	There's no spelling dictionary for {language} on this computer.	Aucun dictionnaire orthographique pour {language} n’est installé sur cet ordinateur.
 	Bold on	Gras activé

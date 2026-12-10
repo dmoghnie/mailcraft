@@ -1845,6 +1845,14 @@ count	occurrences	Terminen
 	Ignore all	Alle ignorieren
 	Add to dictionary	Zum Wörterbuch hinzufügen
 	Check spelling as you type	Rechtschreibung während der Eingabe prüfen
+	Change all	Alle ändern
+	Change to	Ändern in
+	Check spelling before sending	Rechtschreibung vor dem Senden prüfen
+	Not in the dictionary	Nicht im Wörterbuch
+	Not in the dictionary, in the subject	Nicht im Wörterbuch, im Betreff
+	Spelling	Rechtschreibung
+	There are no more misspelled words.	Es gibt keine falsch geschriebenen Wörter mehr.
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	Hat eine Nachricht falsch geschriebene Wörter, zeigt „Senden“ sie zuerst an. Sie können sie trotzdem so senden, wie sie ist.
 	Misspelled words are underlined in red. Right-click one for suggestions.	Falsch geschriebene Wörter werden rot unterstrichen. Mit einem Rechtsklick darauf erhalten Sie Vorschläge.
 	There's no spelling dictionary for {language} on this computer.	Auf diesem Computer gibt es kein Rechtschreibwörterbuch für {language}.
 	Bold on	Fett ein

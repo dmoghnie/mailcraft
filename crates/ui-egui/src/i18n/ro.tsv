@@ -1843,6 +1843,14 @@ count	occurrences	apariții
 	Ignore all	Ignoră tot
 	Add to dictionary	Adaugă în dicționar
 	Check spelling as you type	Verifică ortografia în timpul scrierii
+	Change all	Schimbă tot
+	Change to	Schimbă în
+	Check spelling before sending	Verifică ortografia înainte de trimitere
+	Not in the dictionary	Nu este în dicționar
+	Not in the dictionary, in the subject	Nu este în dicționar, în subiect
+	Spelling	Ortografie
+	There are no more misspelled words.	Nu mai sunt cuvinte scrise greșit.
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	Când un mesaj are cuvinte scrise greșit, Trimite le arată mai întâi. Îl poți trimite totuși așa cum este.
 	Misspelled words are underlined in red. Right-click one for suggestions.	Cuvintele scrise greșit sunt subliniate cu roșu. Dă clic dreapta pe unul pentru sugestii.
 	There's no spelling dictionary for {language} on this computer.	Nu există un dicționar ortografic pentru {language} pe acest computer.
 	Bold on	Aldin activat

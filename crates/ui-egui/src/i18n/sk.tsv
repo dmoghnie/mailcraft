@@ -1859,6 +1859,14 @@ count	occurrences	opakovaní
 	Ignore all	Ignorovať všetko
 	Add to dictionary	Pridať do slovníka
 	Check spelling as you type	Kontrolovať pravopis počas písania
+	Change all	Zmeniť všetky
+	Change to	Zmeniť na
+	Check spelling before sending	Kontrolovať pravopis pred odoslaním
+	Not in the dictionary	Nie je v slovníku
+	Not in the dictionary, in the subject	Nie je v slovníku, v predmete
+	Spelling	Pravopis
+	There are no more misspelled words.	Už nie sú žiadne nesprávne napísané slová.
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	Ak má správa nesprávne napísané slová, Odoslať ich najprv zobrazí. Aj tak ju môžete odoslať tak, ako je.
 	Misspelled words are underlined in red. Right-click one for suggestions.	Nesprávne napísané slová sú podčiarknuté červenou. Kliknutím pravým tlačidlom na slovo zobrazíte návrhy.
 	There's no spelling dictionary for {language} on this computer.	V tomto počítači nie je pravopisný slovník pre jazyk {language}.
 	Bold on	Tučné zapnuté

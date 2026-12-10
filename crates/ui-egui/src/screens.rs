@@ -13,15 +13,34 @@ use crate::*;
 pub fn dialog(a: &mut MailApp, i: usize) -> Option<Dialog> {
     let all = all(a);
     let Some(k) = i.checked_sub(all.len()) else { return all.into_iter().nth(i).flatten() };
-    match k.checked_sub(CHECKED) {
-        Some(j) => later().into_iter().nth(j),
-        None => checked(a, k),
+    let Some(j) = k.checked_sub(CHECKED) else { return checked(a, k) };
+    let later = later();
+    match j.checked_sub(later.len()) {
+        Some(w) => written(a, w),
+        None => later.into_iter().nth(j),
     }
 }
 
 /// How many there are.
 pub fn count(a: &mut MailApp) -> usize {
-    all(a).len() + CHECKED + later().len()
+    all(a).len() + CHECKED + later().len() + WRITTEN
+}
+
+/// How many [`written`] has.
+const WRITTEN: usize = 1;
+
+/// Those for a message being written, after the rest: one begun on the sample, with misspelled
+/// words, when none is (the Spelling window).
+fn written(a: &mut MailApp, w: usize) -> Option<Dialog> {
+    if w >= WRITTEN {
+        return None;
+    }
+    if a.session.compose.is_none() {
+        a.run("mail.new", serde_json::json!({}));
+        let body = "Can you send the framess for the reel by tomorow? I'd like to see them before the screening.";
+        a.run("compose.update", serde_json::json!({"to": "zoe@studio.example", "subject": "Frames for the reel", "body": body}));
+    }
+    a.session.compose.as_ref().map(Dialog::spelling)
 }
 
 /// Those added after the checked ones, so the numbers before them stay.

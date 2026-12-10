@@ -6,6 +6,8 @@ use egui::accesskit::Role;
 
 use super::*;
 
+mod spelling;
+
 /// What the frame shows, as a screen reader is told it: the nodes on screen.
 fn shown(ctx: &egui::Context, a: &mut MailApp) -> Vec<Named> {
     named(ctx, a, egui::vec2(1280.0, 800.0)).into_iter().filter(|n| n.rect.is_some()).collect()

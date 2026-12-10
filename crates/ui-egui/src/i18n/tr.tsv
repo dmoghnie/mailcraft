@@ -1845,6 +1845,14 @@ count	occurrences	kez
 	Ignore all	Tümünü yoksay
 	Add to dictionary	Sözlüğe ekle
 	Check spelling as you type	Yazarken yazımı denetle
+	Change all	Tümünü değiştir
+	Change to	Şununla değiştir
+	Check spelling before sending	Göndermeden önce yazımı denetle
+	Not in the dictionary	Sözlükte yok
+	Not in the dictionary, in the subject	Sözlükte yok, konuda
+	Spelling	Yazım
+	There are no more misspelled words.	Yanlış yazılmış başka sözcük yok.
+	When a message has misspelled words, Send shows them first. You can still send it as it is.	Bir iletide yanlış yazılmış sözcükler varsa Gönder önce onları gösterir. İletiyi yine de olduğu gibi gönderebilirsiniz.
 	Misspelled words are underlined in red. Right-click one for suggestions.	Yanlış yazılan sözcüklerin altı kırmızıyla çizilir. Öneriler için birine sağ tıklayın.
 	There's no spelling dictionary for {language} on this computer.	Bu bilgisayarda {language} için yazım sözlüğü yok.
 	Bold on	Kalın açık

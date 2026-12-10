@@ -384,16 +384,17 @@ fn send(c: &mailcraft_engine::Compose, blocked: Option<SendBlock>, acts: &mut Ve
 }
 
 /// Alt+S sends, as in Outlook; in a window of its own the main window's shortcuts don't reach
-/// it, so Ctrl+Enter and Ctrl+S are the message's own there.
+/// it, so Ctrl+Enter, Ctrl+S and F7 (Spelling) are the message's own there.
 fn shortcuts(ui: &mut Ui, c: &mailcraft_engine::Compose, f: &Form, ctrl_enter: mailcraft_engine::CtrlEnter, acts: &mut Vec<Action>) {
     if c.sending {
         return;
     }
-    let (alt_s, send_key, save_key) = ui.input_mut(|i| {
+    let (alt_s, send_key, save_key, spelling_key) = ui.input_mut(|i| {
         (
             consume_exact(i, egui::Modifiers::ALT, egui::Key::S),
             f.in_window && consume_exact(i, egui::Modifiers::COMMAND, egui::Key::Enter),
             f.in_window && consume_exact(i, egui::Modifiers::COMMAND, egui::Key::S),
+            f.in_window && consume_exact(i, egui::Modifiers::NONE, egui::Key::F7),
         )
     });
     // Ctrl+Enter asks first, or does nothing, as set (issue #115); Alt+S sends as ever.
@@ -404,6 +405,9 @@ fn shortcuts(ui: &mut Ui, c: &mailcraft_engine::Compose, f: &Form, ctrl_enter: m
     }
     if save_key {
         acts.push(Action::Run("compose.saveDraft", json!({})));
+    }
+    if spelling_key {
+        acts.push(Action::Dialog(crate::Dialog::spelling(c)));
     }
 }
 
