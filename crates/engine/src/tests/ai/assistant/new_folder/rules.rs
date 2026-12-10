@@ -159,7 +159,8 @@ fn a_rule_into_a_folder_declined_is_not_added() {
 
 /// What the rule can't be is refused as it's proposed, nothing added: one that asks MailCraft's
 /// AI about each message (wherever in it the question is), a folder neither there nor proposed,
-/// and what isn't a rule.
+/// a move to a role other than Archive or Junk (`other` is whichever folder of no role comes
+/// first, which the card can't name), and what isn't a rule.
 #[test]
 fn a_rule_that_asks_or_files_nowhere_is_refused() {
     let mut s = ready("new-rule-refused");
@@ -175,6 +176,8 @@ fn a_rule_that_asks_or_files_nowhere_is_refused() {
             "its own account",
         ),
         (json!({"name": "R", "where": {"if": "bulk"}, "actions": [{"do": "categorize", "value": " "}]}), "category it gives is empty"),
+        (json!({"name": "R", "where": {"if": "bulk"}, "actions": [{"do": "moveToRole", "value": "other"}]}), "`archive` or `junk` only"),
+        (json!({"name": "R", "where": {"if": "bulk"}, "actions": [{"do": "moveToRole", "value": "sent"}]}), "`archive` or `junk` only"),
         (json!({"name": "R", "where": {"if": "bulk"}, "actions": []}), "missing its name or what it does"),
         (json!({"name": "R", "actions": [{"do": "flag"}]}), "it looks at nothing"),
         (json!({"name": "R", "where": {"if": "subject", "value": "x", "op": "matches"}, "actions": [{"do": "flag"}]}), "couldn't be read"),

@@ -17,6 +17,10 @@ pub(in crate::session::ai::assistant) const ADD_RULE: &str = "add_rule";
 const ASKS: &str = "a rule that asks MailCraft's AI about each message (`asks`) sends each arriving message to a model, so it's never added from a chat: the person can write it in Home › Rules › Write a rule from my words. Propose it without `asks`, or tell them that";
 /// Why a chat begun by arriving mail proposes no rule.
 const BY_MAIL: &str = "a chat begun by arriving mail doesn't propose rules: a rule stays, and acts on all the mail that comes after. Say what rule would help in the report instead";
+/// Why a move to a role other than Archive or Junk isn't proposed: as the tool's schema says.
+/// Any other role is a folder the card can't name (`other`: whichever folder of no role comes
+/// first) or one arriving mail doesn't go to (Drafts, Sent Items), which Home › Rules can't show.
+const ROLES: &str = "`moveToRole` moves mail to `archive` or `junk` only: `delete` moves it to Deleted Items, and `moveTo` to a folder by its path";
 
 /// What the tool takes: the rule as "Write a rule from my words" has it written, a move to a
 /// folder named as text, and the account it's for.
@@ -52,6 +56,9 @@ impl Session {
         }
         if rule.actions.iter().any(|a| matches!(a, RuleAction::MoveToAccount { .. })) {
             return Err("a rule proposed here moves mail only to a folder of its own account (`moveTo`)".into());
+        }
+        if rule.actions.iter().any(|a| matches!(a, RuleAction::MoveToRole(r) if !matches!(r, FolderRole::Archive | FolderRole::Junk))) {
+            return Err(ROLES.into());
         }
         if rule.actions.iter().any(|a| matches!(a, RuleAction::Categorize(c) if c.trim().is_empty())) {
             return Err("a category it gives is empty: name one".into());
