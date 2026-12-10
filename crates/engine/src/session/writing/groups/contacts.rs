@@ -149,9 +149,23 @@ impl Session {
     }
 
     /// The contact groups in the message's boxes, and how many people are in each, by their
-    /// stand-in (lower case): what their chips show, as a distribution group's.
-    pub(super) fn contact_group_sizes(&self, out: &mut HashMap<String, usize>) {
-        let Some(c) = self.compose.as_ref() else { return };
+    /// stand-in (lower case): what their chips show, as a distribution group's. Asked for on
+    /// every frame, so worked out again only when the boxes or the address books change: each
+    /// group is walked through its address book, every member looked for among the cards.
+    pub(super) fn contact_group_sizes(&mut self) -> HashMap<String, usize> {
+        let Some(c) = self.compose.as_ref() else { return HashMap::new() };
+        if ![&c.to, &c.cc, &c.bcc].into_iter().any(|t| may_hold_group(t)) {
+            return HashMap::new();
+        }
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        (&c.to, &c.cc, &c.bcc, self.pim_revision).hash(&mut h);
+        let at = h.finish();
+        if let Some((was, sizes)) = &self.recipient_groups.contact_sizes
+            && *was == at
+        {
+            return sizes.clone();
+        }
+        let mut out = HashMap::new();
         for text in [&c.to, &c.cc, &c.bcc].into_iter().filter(|t| may_hold_group(t)) {
             for g in all_entries(text).iter().filter_map(|e| addr::parse_group(e)) {
                 if let Some(uid) = addr::group_uid(&g.email)
@@ -161,6 +175,8 @@ impl Session {
                 }
             }
         }
+        self.recipient_groups.contact_sizes = Some((at, out.clone()));
+        out
     }
 
     /// `text` (a box's) with each contact group in it replaced by its people, those already in

@@ -47,6 +47,9 @@ pub struct RecipientGroups {
     looked: Option<u64>,
     /// The boxes of the drafts kept with contact groups in them, by Message-ID (gap 25).
     pub(crate) drafts: Vec<DraftGroups>,
+    /// The contact groups' sizes in the message's boxes, and what they were worked out from (a
+    /// hash of the boxes and the address books' revision): asked for on every frame.
+    contact_sizes: Option<(u64, HashMap<String, usize>)>,
 }
 
 /// The addresses of a box's entries (those typed whole), in lower case.
@@ -143,7 +146,7 @@ impl Session {
     /// The groups the message's account's server found among the addresses asked about, and how
     /// many people are in each, by address (lower case): what its chips show.
     /// The contact groups in its boxes too (gap 25), by their stand-ins.
-    pub fn recipient_group_sizes(&self) -> HashMap<String, usize> {
+    pub fn recipient_group_sizes(&mut self) -> HashMap<String, usize> {
         let Some(account) = self.compose.as_ref().map(|c| c.account.as_str()) else { return HashMap::new() };
         let mut out: HashMap<String, usize> = self
             .recipient_groups
@@ -154,7 +157,7 @@ impl Session {
                 _ => None,
             })
             .collect();
-        self.contact_group_sizes(&mut out);
+        out.extend(self.contact_group_sizes());
         out
     }
 

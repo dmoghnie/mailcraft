@@ -168,6 +168,15 @@ mod contact_groups {
         let fam = family(&s);
         s.run("compose.update", &json!({"to": format!("ben@x.example; {fam}; dee@y.example; ")})).unwrap();
         assert_eq!(s.recipient_group_sizes().get("group:urn:uuid:fam-1"), Some(&3));
+        // Asked for on every frame: not walked again until the boxes or the address books change.
+        s.pim_mut(&id).cards.push(person("dee", "Dee Ruiz", "dee@x.example"));
+        s.pim_mut(&id).cards.iter_mut().filter(|c| c.card.uid == "kids").for_each(|c| c.card.extra.push("MEMBER:urn:uuid:dee".into()));
+        assert_eq!(s.recipient_group_sizes().get("group:urn:uuid:fam-1"), Some(&3), "worked out once");
+        s.save_pim(&id);
+        assert_eq!(s.recipient_group_sizes().get("group:urn:uuid:fam-1"), Some(&4), "the address book changed");
+        s.pim_mut(&id).cards.retain(|c| c.card.uid != "dee");
+        s.run("compose.update", &json!({"cc": "x@y.example; "})).unwrap();
+        assert_eq!(s.recipient_group_sizes().get("group:urn:uuid:fam-1"), Some(&3), "the boxes changed");
         // Check Names leaves it alone: it's no name to look up.
         assert_eq!(s.run("compose.checkNames", &json!({})).unwrap()["none"], json!([]));
         assert!(to(&s).contains("Family <group:urn:uuid:fam-1>"));
