@@ -229,9 +229,12 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 - **Cause:** Signatures don't say what kind a number is, so an older number can't be told from
   one they've changed.
 - **Impact:** Someone writing from an address their contact doesn't have is pointed out only
-  when their mail gives the contact's full name and no other contact has it; their contact's own
+  when their mail gives the contact's full name, no other contact has it, and MailCraft doesn't
+  warn that the sender may be impersonating them (a contact's name from a free-mail address or
+  an unrelated domain); their contact's own
   view doesn't list the other addresses they write from.
-- **Workaround:** Add their other addresses to their contact to see them as one person.
+- **Workaround:** Add their other addresses to their contact to see them as one person (only
+  once you know the address is really theirs).
 - **Cause:** Anyone can write under a name, so a name alone is never taken for the person, and
   finding every sender under a contact's name means reading every folder's list each time the
   view opens.

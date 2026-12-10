@@ -305,23 +305,23 @@ fn an_address_is_offered_to_the_contact_with_their_name() {
     let (mut a, _) = app("person-same-name");
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let raw = b"From: Zoe Park <zoe.park@proton.me>\r\nTo: riley@studio.example\r\nSubject: From home\r\nDate: Mon, 16 Nov 2026 10:00:00 +0000\r\nMessage-ID: <home@proton.me>\r\n\r\nWriting from home today.\r\n";
+    let raw = b"From: Zoe Park <zoe.park@studio.example>\r\nTo: riley@studio.example\r\nSubject: From home\r\nDate: Mon, 16 Nov 2026 10:00:00 +0000\r\nMessage-ID: <home@studio.example>\r\n\r\nWriting from home today.\r\n";
     with_raw(&mut a, 9963, raw);
-    a.act(crate::Action::Person("zoe.park@proton.me".into()));
+    a.act(crate::Action::Person("zoe.park@studio.example".into()));
     let texts = texts(&ctx, &mut a);
     assert!(has(&texts, "Zoe Park is in your contacts at zoe@studio.example."), "{texts:?}");
     click_named(&ctx, &mut a, "Add this address to their contact…");
     let Some(Dialog::Contact(f)) = &a.ui.dialog else { panic!("no contact form") };
     let zoe = a.session.contact_by_address("zoe@studio.example").map(|c| c.uid.clone());
     assert_eq!(f.uid, zoe, "her own contact");
-    assert_eq!(f.emails[..2], ["zoe@studio.example".to_string(), "zoe.park@proton.me".to_string()]);
-    assert!(a.session.contact_by_address("zoe.park@proton.me").is_none(), "nothing saved by itself");
+    assert_eq!(f.emails[..2], ["zoe@studio.example".to_string(), "zoe.park@studio.example".to_string()]);
+    assert!(a.session.contact_by_address("zoe.park@studio.example").is_none(), "nothing saved by itself");
     // Saved: one person, at both addresses.
     shown(&ctx, &mut a);
     click_named(&ctx, &mut a, "Save");
     a.session.tick();
-    assert_eq!(a.session.contact_by_address("zoe.park@proton.me").map(|c| c.uid.clone()), zoe);
-    let p = a.session.person_activity("zoe.park@proton.me");
+    assert_eq!(a.session.contact_by_address("zoe.park@studio.example").map(|c| c.uid.clone()), zoe);
+    let p = a.session.person_activity("zoe.park@studio.example");
     assert_eq!((p.name.as_str(), p.same_name.is_none()), ("Zoe Park", true));
     assert!(p.addresses.contains(&"zoe@studio.example".to_string()) && p.threads.iter().any(|t| t.subject == "From home"));
 }

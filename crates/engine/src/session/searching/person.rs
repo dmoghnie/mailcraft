@@ -99,7 +99,9 @@ pub struct PersonActivity {
     pub contact: Option<(String, String)>,
     /// With no contact of their own, the one contact (account, uid) named as their mail names
     /// them: maybe them, writing from an address it doesn't have. Offered to add the address to,
-    /// never joined by itself (anyone can write under a name).
+    /// never joined by itself (anyone can write under a name). Never for a sender the reading
+    /// pane warns of ([`Session::sender_warning`]): their name on a mail service's address, or
+    /// another organisation's, is how a contact is impersonated.
     pub same_name: Option<(String, String)>,
     pub threads: Vec<PersonThread>,
     pub files: Vec<PersonFile>,
@@ -267,7 +269,11 @@ impl Session {
         });
         out.addresses = theirs.clone();
         if contact.is_none() {
-            out.same_name = self.contact_named(&out.name, keep);
+            // Not for a sender the reading pane warns of (issue #29): a contact's name on an
+            // address at a mail service or another organisation is how they're impersonated,
+            // and that address added to their contact would make the impersonator's mail trusted.
+            let named = self.contact_named(&out.name, keep);
+            out.same_name = named.filter(|_| self.sender_warning(&EmailAddress::new(out.name.clone(), email.clone())).is_none());
         }
 
         // By conversation, the newest first.

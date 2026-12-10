@@ -293,9 +293,10 @@ fn their_newest_signatures_give_their_details() {
     assert_eq!(a.found.websites, ["https://pat.example/portfolio"], "from an older signature, the newest that has one");
 }
 
-/// Someone writing from an address their contact doesn't have: the one contact with the name
-/// their mail gives is pointed out (to add the address to), never joined by itself; not when two
-/// contacts have that name, nor for a name that doesn't say who someone is.
+/// Someone writing from an address their contact doesn't have (another at her organisation): the
+/// one contact with the name their mail gives is pointed out (to add the address to), never
+/// joined by itself; not when two contacts have that name, nor for a name that doesn't say who
+/// someone is.
 #[test]
 fn a_contact_with_their_name_is_pointed_out() {
     let mut s = sample_session("person_same_name");
@@ -306,12 +307,12 @@ fn a_contact_with_their_name_is_pointed_out() {
         file_whole(s, key, raw.as_bytes());
         s.clock.now += 1;
     };
-    deliver(&mut s, "\"Park, Zoe\" <zoe.park@proton.me>");
-    let a = s.person_activity("zoe.park@proton.me");
+    deliver(&mut s, "\"Park, Zoe\" <zoe.park@studio.example>");
+    let a = s.person_activity("zoe.park@studio.example");
     assert_eq!(a.contact, None);
     assert_eq!(a.same_name, Some(("sample".to_string(), zoe.clone())), "her name, in any order");
-    assert_eq!(a.addresses, ["zoe.park@proton.me"], "not joined by itself");
-    let r = s.run("person.activity", &json!({"email": "zoe.park@proton.me"})).unwrap();
+    assert_eq!(a.addresses, ["zoe.park@studio.example"], "not joined by itself");
+    let r = s.run("person.activity", &json!({"email": "zoe.park@studio.example"})).unwrap();
     assert_eq!(r["sameName"]["uid"], json!(zoe));
     // Her own address: her contact, nothing to point out.
     assert_eq!(s.person_activity("zoe@studio.example").same_name, None);
@@ -321,7 +322,40 @@ fn a_contact_with_their_name_is_pointed_out() {
     // Two contacts of that name: which one isn't known.
     let other = mailcraft_model::vcard::Card { name: "Zoe Park".into(), ..Default::default() };
     s.create_card(Some("sample"), other).unwrap();
-    assert_eq!(s.person_activity("zoe.park@proton.me").same_name, None);
+    assert_eq!(s.person_activity("zoe.park@studio.example").same_name, None);
+}
+
+/// A contact's exact name on an address at a mail service, or at another organisation, is how
+/// she's impersonated (issue #29): the reading pane warns of that sender, and their address is
+/// never offered for her contact, where it would make the impersonator's mail look trusted. Her
+/// name on another address at her own organisation still is.
+#[test]
+fn an_impersonators_address_is_not_offered_for_the_contact() {
+    let mut s = sample_session("person_same_name_impersonated");
+    let jane = mailcraft_model::vcard::Card {
+        uid: "jane-director".into(),
+        name: "Jane Director".into(),
+        emails: vec![mailcraft_model::vcard::Typed { value: "jane@corp.example".into(), ..Default::default() }],
+        ..Default::default()
+    };
+    s.create_card(Some("sample"), jane).unwrap();
+    let deliver = |s: &mut Session, from: &str| {
+        let raw = format!("From: {from}\r\nTo: riley@studio.example\r\nSubject: Wire\r\nMessage-ID: <{}@x>\r\n\r\nUrgent.\r\n", s.clock.now);
+        let key = next_key(s, "sample", "INBOX");
+        file_whole(s, key, raw.as_bytes());
+        s.clock.now += 1;
+    };
+    for email in ["jane.director1984@gmail.com", "jane@corp-payments.example"] {
+        deliver(&mut s, &format!("Jane Director <{email}>"));
+        assert!(s.sender_warning(&addr("Jane Director", email)).is_some(), "the reading pane warns of {email}");
+        assert_eq!(s.person_activity(email).same_name, None, "{email}");
+        let r = s.run("person.activity", &json!({"email": email})).unwrap();
+        assert!(r["sameName"].is_null(), "{email}: {r}");
+    }
+    // Another address at her organisation: no warning, and offered.
+    deliver(&mut s, "Jane Director <j.director@corp.example>");
+    assert!(s.sender_warning(&addr("Jane Director", "j.director@corp.example")).is_none());
+    assert_eq!(s.person_activity("j.director@corp.example").same_name, Some(("sample".to_string(), "jane-director".to_string())));
 }
 
 /// A name made to look like a contact's is not taken for it: letters of another script drawn
@@ -338,12 +372,13 @@ fn a_name_drawn_like_a_contacts_is_not_theirs() {
         s.clock.now += 1;
     };
     // A Cyrillic о, and a zero.
-    deliver(&mut s, "Z\u{043e}e Park <zoe.park@mail.example>");
-    assert_eq!(s.person_activity("zoe.park@mail.example").same_name, None, "another script's letter");
-    deliver(&mut s, "Z0e Park <zoe.p@mail.example>");
-    assert_eq!(s.person_activity("zoe.p@mail.example").same_name, None, "a digit");
-    deliver(&mut s, "=?utf-8?q?PARK_Zo=C3=AB?= <zp@home.example>");
-    assert_eq!(s.person_activity("zp@home.example").same_name, Some(("sample".to_string(), zoe)), "case, accent and order");
+    // At her organisation, where her own name would be pointed out.
+    deliver(&mut s, "Z\u{043e}e Park <zoe.park@studio.example>");
+    assert_eq!(s.person_activity("zoe.park@studio.example").same_name, None, "another script's letter");
+    deliver(&mut s, "Z0e Park <zoe.p@studio.example>");
+    assert_eq!(s.person_activity("zoe.p@studio.example").same_name, None, "a digit");
+    deliver(&mut s, "=?utf-8?q?PARK_Zo=C3=AB?= <zp@studio.example>");
+    assert_eq!(s.person_activity("zp@studio.example").same_name, Some(("sample".to_string(), zoe)), "case, accent and order");
 }
 
 /// Another contact with their name in a book that can't be changed (an organisation's shared
@@ -352,10 +387,10 @@ fn a_name_drawn_like_a_contacts_is_not_theirs() {
 fn a_namesake_in_a_read_only_book_leaves_it_unknown() {
     use mailcraft_model::pim::{BookInfo, DavSync, StoredCard};
     let mut s = sample_session("person_same_name_read_only");
-    let raw = b"From: Zoe Park <zoe.park@proton.me>\r\nTo: riley@studio.example\r\nSubject: Hello\r\nMessage-ID: <ro@x>\r\n\r\nHi.\r\n";
+    let raw = b"From: Zoe Park <zoe.park@studio.example>\r\nTo: riley@studio.example\r\nSubject: Hello\r\nMessage-ID: <ro@x>\r\n\r\nHi.\r\n";
     let key = next_key(&s, "sample", "INBOX");
     file_whole(&mut s, key, raw);
-    assert!(s.person_activity("zoe.park@proton.me").same_name.is_some(), "one contact of that name");
+    assert!(s.person_activity("zoe.park@studio.example").same_name.is_some(), "one contact of that name");
     let card = mailcraft_model::vcard::Card { uid: "other-zoe".into(), name: "Zoe Park".into(), ..Default::default() };
     let mut books = s.pim.get("sample").unwrap().books.clone();
     books.push(BookInfo { id: "public:pc".into(), name: "Company contacts".into(), read_only: true, ctag: String::new() });
@@ -366,7 +401,7 @@ fn a_namesake_in_a_read_only_book_leaves_it_unknown() {
         ..Default::default()
     };
     s.apply(Event::DavSynced { account: "sample".into(), sync: Box::new(sync) });
-    assert_eq!(s.person_activity("zoe.park@proton.me").same_name, None);
+    assert_eq!(s.person_activity("zoe.park@studio.example").same_name, None);
 }
 
 /// The command: each part's first `limit`, its count; an address it can't be is refused.
