@@ -7,8 +7,12 @@ use super::*;
 
 /// The most places one change takes, in each of the subject and the text.
 pub const CHANGE_PLACES_MAX: usize = 1_000;
-/// The longest word changed, and the longest put in its place.
-const CHANGED_WORD_MAX: usize = 100;
+/// The longest word changed: as long as a line the interface's spelling checker reads (20,000
+/// characters), so every word it marks can be changed. Capped as a command's input; the cost
+/// stays the text's, the places given being apart by the word's length.
+const CHANGED_WORD_MAX: usize = 20_000;
+/// The longest word put in its place.
+const CHANGED_TO_MAX: usize = 100;
 
 /// Where a character of the changed text comes from: one kept from the text, or one put in for
 /// the word at a place (which gives it its look).
@@ -25,10 +29,10 @@ impl Compose {
     pub fn change_words(&mut self, word: &str, to: &str, subject: &[usize], body: &[usize]) -> Result<usize, String> {
         let word: Vec<char> = word.chars().collect();
         if word.is_empty() || word.len() > CHANGED_WORD_MAX || word.iter().any(|c| c.is_whitespace() || c.is_control()) {
-            return Err("`word` is one word".into());
+            return Err(format!("`word` is one word, at most {CHANGED_WORD_MAX} characters"));
         }
-        if to.is_empty() || to.chars().count() > CHANGED_WORD_MAX || to.chars().any(char::is_control) {
-            return Err(format!("`to` is a word or two, at most {CHANGED_WORD_MAX} characters"));
+        if to.is_empty() || to.chars().count() > CHANGED_TO_MAX || to.chars().any(char::is_control) {
+            return Err(format!("`to` is a word or two, at most {CHANGED_TO_MAX} characters"));
         }
         let (subject, body) = (places(subject, word.len())?, places(body, word.len())?);
         if subject.is_empty() && body.is_empty() {

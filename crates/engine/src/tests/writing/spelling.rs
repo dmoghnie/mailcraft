@@ -100,3 +100,23 @@ fn a_misspelled_word_is_changed_where_it_was_found() {
         assert_eq!(s.compose, before, "nothing changed by {bad}");
     }
 }
+
+/// A word longer than a hundred characters is changed too: the spelling checker marks one (a run
+/// of letters pasted with no spaces), and the Spelling window offered it with Change, which was
+/// refused with the engine's own message over the message, the word left as it was.
+#[test]
+fn a_long_misspelled_word_is_changed() {
+    let mut s = sample_session("spelling-change-long");
+    s.run("mail.new", &json!({})).unwrap();
+    let long = "qwzx".repeat(40);
+    {
+        let c = s.compose.as_mut().unwrap();
+        c.body = format!("See {long} here");
+        c.styles = mailcraft_mime::rich::Styles::plain(&c.body);
+    }
+    assert_eq!(s.run("compose.spelling", &json!({"word": long, "to": "it", "body": [4]})).unwrap()["changed"], 1);
+    assert_eq!(s.compose.as_ref().unwrap().body, "See it here");
+    // Still a word as long as a line, at most.
+    let too_long = "q".repeat(20_001);
+    assert!(s.run("compose.spelling", &json!({"word": too_long, "to": "it", "body": [4]})).is_err());
+}
