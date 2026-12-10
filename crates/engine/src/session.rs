@@ -30,6 +30,8 @@ mod organisation;
 pub(crate) use organisation::NO_EXCEPTIONS;
 pub use organisation::{BY_ORGANISATION, DETAILS, ORG_SETTINGS, camel};
 mod organize;
+#[cfg(test)]
+pub(crate) use organize::RUN_NOW_SOURCES;
 mod photos;
 mod prefs;
 mod searching;

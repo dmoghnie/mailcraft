@@ -199,3 +199,37 @@ fn a_rule_on_a_missing_header_leaves_mail_whose_header_wasnt_read() {
     let inbox: Vec<String> = s.folder_state("sample", "INBOX").messages.iter().map(|m| m.subject.clone()).collect();
     assert_eq!(inbox, ["Listed without headers"]);
 }
+
+/// Gap 24: **Run now** reads a message's source for the headers rules name only when its entry
+/// wasn't read for them, and no more than [`RUN_NOW_SOURCES`] sources a run, on the window's
+/// thread: an Inbox of thousands kept here froze the window while it read every one, each time.
+/// How many more there were is said.
+#[test]
+fn run_now_reads_few_sources_for_headers() {
+    use mailcraft_model::MessageKey;
+
+    use crate::session::RUN_NOW_SOURCES;
+    let mut s = sample_session("rule-header-reads");
+    let rule = json!({"name": "Spam", "where": {"if": "headerExists", "name": "X-Spam-Flag"}, "actions": [{"do": "flag"}]});
+    s.run("rules.add", &json!({ "rule": rule })).unwrap();
+    let store = s.store.clone().unwrap();
+    let mut st = store.load_folder("sample", "INBOX").unwrap();
+    let first = mailcraft_model::Summary::clone(&st.messages[0]);
+    let raw = b"From: a@example.com\r\nSubject: Old\r\n\r\nHello.\r\n";
+    // An entry the sync read for the header, its source kept: never read again.
+    let listed = mailcraft_model::Summary { key: MessageKey { uid: 5000, ..first.key.clone() }, headers_read: "x-spam-flag".into(), ..first.clone() };
+    store.write_body(&listed.key, raw).unwrap();
+    st.messages.insert(0, listed.into());
+    for i in 0..RUN_NOW_SOURCES + 5 {
+        let key = MessageKey { uid: 6000 + u32::try_from(i).unwrap(), ..first.key.clone() };
+        store.write_body(&key, raw).unwrap();
+        st.messages.push(mailcraft_model::Summary { key, message_id: format!("{i}@old.example"), ..first.clone() }.into());
+    }
+    store.save_folder("sample", "INBOX", &st).unwrap();
+    s.apply(Event::FolderChanged { account: "sample".into(), folder: "INBOX".into() });
+    let to_read = s.folder_state("sample", "INBOX").messages.iter().filter(|m| !m.header_read("x-spam-flag") && store.has_body(&m.key)).count();
+    let reads = store.reads();
+    let ran = s.run("rules.run", &json!({"index": 0, "inbox": true})).unwrap();
+    assert_eq!(store.reads() - reads, RUN_NOW_SOURCES as u64, "no more than that read");
+    assert_eq!(ran["headersUnread"], to_read - RUN_NOW_SOURCES, "{ran}");
+}
