@@ -57,7 +57,10 @@ fn ends(e: &CalEvent) -> bool {
 }
 
 /// When `e` ends, the last occurrence of a series: `None` when that can't be told (a rule that
-/// doesn't end, or more occurrences than are followed), or it never started (no date).
+/// doesn't end, or more occurrences than are followed), or it never started (no date). A series
+/// of more occurrences than an archive's file takes one by one (`ical::MAX_OCCURRENCES`, those
+/// taken out not counted) has none either: written so, as one whose rule Outlook's pattern can't
+/// say is, the rest would be lost once it leaves the account.
 fn last_end(e: &CalEvent) -> Option<i64> {
     let len = e.end.saturating_sub(e.start).max(0);
     if e.rrule.is_none() && e.rdates.is_empty() {
@@ -68,6 +71,10 @@ fn last_end(e: &CalEvent) -> Option<i64> {
     }
     let starts = ical::starts(e, i64::MAX);
     if starts.len() >= ical::MAX_OCCURRENCES.saturating_mul(10) {
+        return None;
+    }
+    let gone: HashSet<i64> = e.exdates.iter().copied().collect();
+    if starts.iter().filter(|s| !gone.contains(s)).count() > ical::MAX_OCCURRENCES {
         return None;
     }
     starts.last().filter(|s| **s > 0).map(|s| s.saturating_add(len))
@@ -267,5 +274,21 @@ mod tests {
         assert_eq!((items.events.len(), items.tasks.len()), (n, n));
         let only = crate::work::linear(n, || p.only(&items));
         assert_eq!((only.events.len(), only.tasks.len()), (n, n));
+    }
+
+    /// A series the archive's file can hold only as its occurrences holds 2,000 of them at most
+    /// (`ical::MAX_OCCURRENCES`): one with more isn't old, or the rest would be in neither the
+    /// account nor the file. Occurrences taken out of it don't count.
+    #[test]
+    fn a_series_of_more_occurrences_than_a_file_takes_stays() {
+        let old = NOW - 10_000 * DAY;
+        let mut few = event(LOCAL, "few", old, Some("FREQ=DAILY;COUNT=2001"));
+        few.event.exdates = vec![old + DAY];
+        let p = Pim {
+            calendars: vec![CalendarInfo::local()],
+            events: vec![event(LOCAL, "many", old, Some("FREQ=DAILY;COUNT=2500")), few, event(LOCAL, "hourly", old, Some("FREQ=HOURLY;COUNT=2001"))],
+            ..Default::default()
+        };
+        assert_eq!(uids(&p.old_items(NOW).events), ["few"]);
     }
 }
