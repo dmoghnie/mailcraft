@@ -439,9 +439,18 @@ impl<H: Http> Client<H> {
         // Its words changed: the text alone, so a formatted copy of the old words isn't sent
         // instead. Unchanged, the server's are left as they are, formatting and all (issue #330).
         let now = vacation_of(&self.vacation_response().await?);
-        if now.text.trim() != v.text.trim() {
-            patch["textBody"] = json!(v.text);
-            patch["htmlBody"] = Value::Null;
+        // Edited with its look (gap 30): that HTML beside its words, when it isn't the server's
+        // own as it reads; else as its words say.
+        match v.html.as_deref().filter(|h| !h.trim().is_empty() && now.html.as_deref() != Some(*h)) {
+            Some(h) => {
+                patch["textBody"] = json!(v.text);
+                patch["htmlBody"] = json!(h);
+            }
+            None if now.text.trim() != v.text.trim() => {
+                patch["textBody"] = json!(v.text);
+                patch["htmlBody"] = Value::Null;
+            }
+            None => {}
         }
         let r =
             self.call(&[CORE, VACATION], vec![("VacationResponse/set", json!({"accountId": self.account, "update": {"singleton": patch}}))]).await?;
@@ -542,6 +551,8 @@ fn vacation_of(v: &Value) -> mailcraft_model::job::Vacation {
         starts: start.map(mailcraft_model::dates::utc_stamp),
         ends: end.map(mailcraft_model::dates::utc_stamp),
         formatted: html.is_some(),
+        // Its look, mail-safe for the editor (gap 30).
+        html: html.map(mailcraft_mime::safe_reply_html).filter(|h| !h.is_empty()),
         ..Default::default()
     }
 }

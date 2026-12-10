@@ -618,6 +618,27 @@ fn automatic_replies_keep_their_times_and_formatting_when_saved() {
     assert_eq!(r["externalReplyMessage"], html, "outside's, left as it was");
 }
 
+/// Gap 30: a formatted reply is read with its look, mail-safe, to edit in the message editor;
+/// saved unchanged, the server's own stays; edited, the new look is written.
+#[test]
+fn automatic_replies_are_edited_with_their_look() {
+    let html = "<html><body><p><b>Away</b> until <a href=\"javascript:x()\">Monday</a></p><img src=\"https://t.example/p.gif\"></body></html>";
+    let mut d = Data::default();
+    d.folder("Inbox", None, Some("inbox"));
+    d.replies = json!({"status": "alwaysEnabled", "externalAudience": "all", "internalReplyMessage": html, "externalReplyMessage": html});
+    let server = serve(d);
+    let c = crate::graph::Client::connect(&server.base, TOKEN).unwrap();
+    let read = c.vacation().unwrap();
+    let look = read.html.clone().unwrap_or_default();
+    assert!(look.contains("<b>Away</b>") && !look.contains("javascript") && !look.contains("t.example"), "{look}");
+    c.set_vacation(&read).unwrap();
+    assert_eq!(server.data.lock().unwrap().replies["internalReplyMessage"], html, "unchanged: the server's own");
+    let edited = "<div><b>Away</b> until <u>Tuesday</u></div>";
+    c.set_vacation(&Vacation { text: "Away until Tuesday".into(), html: Some(edited.into()), ..read }).unwrap();
+    let r = server.data.lock().unwrap().replies.clone();
+    assert_eq!((r["internalReplyMessage"].as_str(), r["externalReplyMessage"].as_str()), (Some(edited), Some(edited)), "the same for outside");
+}
+
 /// A delete Graph refuses (an event in someone's calendar this account may only read: 403) isn't
 /// taken for done: it's said, and its tombstone stays to be asked again. It was dropped as if
 /// the event were gone. One for something no longer there (404) is done.

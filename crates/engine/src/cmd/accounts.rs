@@ -219,15 +219,32 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                 },
             };
             let times = [time("fromTime")?, time("untilTime")?];
+            // A reply with its look (gap 30): made mail-safe here, whoever gave it, before it goes
+            // to the server; its words, when none are given, from it.
+            let look = |k: &str| p::str(v, k).map(mailcraft_mime::safe_reply_html).filter(|h| !h.is_empty());
+            let (html, external_html) = (look("html"), look("externalHtml"));
+            let words = |k: &str, html: &Option<String>| {
+                let typed: String = p::str(v, k).unwrap_or_default().chars().take(20_000).collect();
+                match html {
+                    // As the editor shows it: its words, its pictures left out.
+                    Some(h) if typed.trim().is_empty() => {
+                        mailcraft_mime::signature_html(h).0.chars().filter(|c| *c != mailcraft_mime::rich::PICTURE).take(20_000).collect::<String>().trim().to_string()
+                    }
+                    _ => typed,
+                }
+            };
+            let external = Some(words("external", &external_html)).filter(|t| !t.trim().is_empty());
             let vacation = mailcraft_model::job::Vacation {
                 enabled: p::bool(v, "enabled").unwrap_or(true),
                 subject: p::str(v, "subject").unwrap_or_default().chars().take(200).collect(),
-                text: p::str(v, "text").unwrap_or_default().chars().take(20_000).collect(),
+                text: words("text", &html),
                 from: day("from"),
                 until: day("until"),
                 starts: day("starts"),
                 ends: day("ends"),
-                external: p::str(v, "external").map(|t| t.chars().take(20_000).collect::<String>()).filter(|t| !t.trim().is_empty()),
+                external_html: external_html.filter(|_| external.is_some()),
+                external,
+                html,
                 outside: match p::str(v, "outside").map(str::trim) {
                     None | Some("" | "all") => String::new(),
                     Some(o @ ("known" | "none")) => o.to_string(),
@@ -238,7 +255,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             };
             s.set_vacation(&id, vacation, times)
         })
-        .params(r#"{"account"?: string, "enabled": bool, "subject"?: string, "text": string, "from"?: "YYYY-MM-DD", "until"?: "YYYY-MM-DD", "fromTime"?: "HH:MM" and "untilTime"?: "HH:MM" (local; "" for the whole day; left out, the time the server has on that day stays), "starts"?: and "ends"?: "YYYY-MM-DDTHH:MM:SSZ" (the moments, in place of the days),"external"?: string (Exchange: another reply for people outside the organisation), "outside"?: "all"|"known"|"none" (Exchange: who outside gets one)}"#)
+        .params(r#"{"account"?: string, "enabled": bool, "subject"?: string, "text": string, "from"?: "YYYY-MM-DD", "until"?: "YYYY-MM-DD", "fromTime"?: "HH:MM" and "untilTime"?: "HH:MM" (local; "" for the whole day; left out, the time the server has on that day stays), "starts"?: and "ends"?: "YYYY-MM-DDTHH:MM:SSZ" (the moments, in place of the days),"external"?: string (Exchange: another reply for people outside the organisation), "html"?: string and "externalHtml"?: string (Exchange and JMAP: the replies with their look, as HTML; made mail-safe; the words then come from it when not given), "outside"?: "all"|"known"|"none" (Exchange: who outside gets one)}"#)
         .asks_when(|_, v| p::bool(v, "enabled") != Some(false)),
     ]);
     all

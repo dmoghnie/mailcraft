@@ -213,6 +213,38 @@ fn automatic_replies_keep_their_times_and_formatting_when_saved() {
     assert_eq!((d.oof.inside.as_str(), d.oof.outside.as_str()), ("Back on Tuesday", outside), "the changed one as its text");
 }
 
+/// Gap 30: a formatted reply is read with its look, mail-safe (the server's script and handler
+/// gone), to edit in the message editor; saved with that look unchanged, the server's own stays
+/// as it was; edited, the new look is written, for inside and for outside alike.
+#[test]
+fn automatic_replies_are_edited_with_their_look() {
+    let mut d = Data::default();
+    d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+    let html = "<html><body onload=\"x()\"><p><b>Away</b> until Monday</p><script>alert(1)</script></body></html>";
+    let outside = "<p><i>Out of office</i></p>";
+    d.oof = Oof { state: "Enabled".into(), inside: html.into(), outside: outside.into(), audience: "All".into(), ..Default::default() };
+    let server = serve(d);
+    let c = crate::ews::Client::connect(&server.url, &format!("{DOMAIN}\\{USER}"), PASSWORD, "riley@contoso.example").unwrap();
+    let read = c.vacation().unwrap();
+    let look = read.html.clone().unwrap_or_default();
+    assert!(look.contains("<b>Away</b>") && !look.contains("alert") && !look.contains("onload"), "{look}");
+    assert!(read.external_html.as_deref().is_some_and(|h| h.contains("<i>Out of office</i>")), "{read:?}");
+    c.set_vacation(&read).unwrap();
+    assert_eq!(server.data.lock().unwrap().oof.inside, html, "unchanged: the server's own, as it was");
+    let edited = "<div><b>Away</b> until <u>Tuesday</u></div>";
+    let outside_edited = "<div><i>Back on Tuesday</i></div>";
+    c.set_vacation(&Vacation {
+        text: "Away until Tuesday".into(),
+        html: Some(edited.into()),
+        external: Some("Back on Tuesday".into()),
+        external_html: Some(outside_edited.into()),
+        ..read
+    })
+    .unwrap();
+    let d = server.data.lock().unwrap();
+    assert_eq!((d.oof.inside.as_str(), d.oof.outside.as_str()), (edited, outside_edited), "the look as edited");
+}
+
 /// A server (or a proxy before it) naming its sign-in schemes in lower case: its `ntlm` challenge
 /// is answered as `NTLM`'s.
 #[test]

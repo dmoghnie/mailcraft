@@ -277,3 +277,25 @@ fn signature_cids_are_named_and_read_back() {
         assert_eq!(signature_cid_tag(other), None, "{other}");
     }
 }
+
+/// Gap 30: an automatic reply's HTML from a server is made mail-safe for the editor and the
+/// server: its look and its words stay; scripts, handlers, style sheets, `javascript:` links and
+/// pictures from the web don't. Made safe again, it's the same.
+#[test]
+fn an_automatic_reply_is_made_safe_keeping_its_look() {
+    let hostile = "<html><head><style>body{background:url(https://t.example/p.png)}</style><script>alert(1)</script></head>\
+        <body onload=\"steal()\"><p><b>Away</b> until <a href=\"https://studio.example/back\">Monday</a></p>\
+        <p><a href=\"javascript:alert(2)\">Click</a><img src=\"https://t.example/pixel.gif\"><iframe src=\"https://x.example\"></iframe></p>\
+        <ul><li>Urgent: <i>call Zoe</i></li></ul></body></html>";
+    let safe = safe_reply_html(hostile);
+    let lower = safe.to_ascii_lowercase();
+    for gone in ["<script", "alert", "onload", "steal", "<style", "javascript:", "t.example", "<iframe", "x.example"] {
+        assert!(!lower.contains(gone), "{gone} in {safe}");
+    }
+    assert!(safe.contains("https://studio.example/back") && safe.contains("Monday") && safe.contains("call Zoe"), "{safe}");
+    let (text, styles, _) = signature_html(&safe);
+    let at = |w: &str| text.find(w).map(|b| text[..b].chars().count()).unwrap();
+    assert!(styles.style(at("Away")).bold && styles.style(at("call")).italic, "{text:?}");
+    assert_eq!(safe_reply_html(&safe), safe, "made safe once is enough");
+    assert_eq!(safe_reply_html("<p> </p><script>x</script>"), "", "no words, nothing");
+}

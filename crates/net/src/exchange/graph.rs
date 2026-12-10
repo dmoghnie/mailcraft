@@ -436,10 +436,11 @@ impl Client {
             "contactsonly" => "known",
             _ => "",
         };
+        let split = !external.is_empty() && external != text;
         Ok(mailcraft_model::job::Vacation {
             enabled: status != "disabled",
             subject: String::new(),
-            external: (!external.is_empty() && external != text).then_some(external),
+            external: split.then_some(external),
             outside: outside.to_string(),
             text,
             from: start.map(day),
@@ -447,6 +448,8 @@ impl Client {
             starts: start.map(mailcraft_model::dates::utc_stamp),
             ends: end.map(mailcraft_model::dates::utc_stamp),
             formatted: crate::exchange::reply_formatted(inside) || crate::exchange::reply_formatted(outside_html),
+            html: crate::exchange::reply_look(inside),
+            external_html: split.then(|| crate::exchange::reply_look(outside_html)).flatten(),
             ..Default::default()
         })
     }
@@ -465,18 +468,19 @@ impl Client {
         // no reply for outside given, the server's stays (inside's was written over it).
         let now = self.get("/me/mailboxSettings/automaticRepliesSetting")?;
         let has = |k: &str| now.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
-        let kept = |k: &str, text: &str| {
+        // Edited with their look (gap 30), the look's HTML.
+        let kept = |k: &str, text: &str, look: Option<&str>| {
             if k == "externalReplyMessage" && v.outside == "none" && v.external.is_none() {
                 has(k)
             } else {
-                crate::exchange::reply_kept(&has(k), text)
+                crate::exchange::reply_written(&has(k), text, look)
             }
         };
         let mut s = json!({
             "status": if !v.enabled { "disabled" } else if dated { "scheduled" } else { "alwaysEnabled" },
             "externalAudience": audience,
-            "internalReplyMessage": kept("internalReplyMessage", &v.text),
-            "externalReplyMessage": kept("externalReplyMessage", v.external_text()),
+            "internalReplyMessage": kept("internalReplyMessage", &v.text, v.html.as_deref()),
+            "externalReplyMessage": kept("externalReplyMessage", v.external_text(), v.external_look()),
         });
         if v.enabled && dated {
             // From the first moment to the last (open ends far off), in UTC.

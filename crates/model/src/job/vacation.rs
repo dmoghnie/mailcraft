@@ -28,6 +28,16 @@ pub struct Vacation {
     /// the server has it; changed, it's written as the text.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub formatted: bool,
+    /// Exchange and JMAP (gap 30): the reply with its look, as mail-safe HTML (MailCraft's own,
+    /// made from the server's: `mime::safe_reply_html`), to edit in the message editor. Given to
+    /// be saved, it's written in place of `text`'s, unless it's what the server has already
+    /// (then the server's own stays, as it is).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub html: Option<String>,
+    /// Exchange: the reply to people outside the organisation with its look, as `html`, when it
+    /// isn't the same as that.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub external_html: Option<String>,
     /// Exchange: the reply to people outside the organisation, when it isn't the same as `text`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub external: Option<String>,
@@ -54,6 +64,12 @@ impl Vacation {
     /// The reply to people outside the organisation.
     pub fn external_text(&self) -> &str {
         self.external.as_deref().unwrap_or(&self.text)
+    }
+
+    /// The look of the reply to people outside the organisation (`external_html`, or `html` when
+    /// they get the same reply).
+    pub fn external_look(&self) -> Option<&str> {
+        if self.external.is_some() { self.external_html.as_deref() } else { self.html.as_deref() }
     }
 }
 

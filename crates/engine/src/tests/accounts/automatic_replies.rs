@@ -113,3 +113,20 @@ fn times_of_day_are_moments_in_this_computers_zone() {
         assert!(set(&mut s, bad.clone()).is_err(), "{bad}");
     }
 }
+
+/// Gap 30: a reply edited with its look is sent with it, made mail-safe whoever gave it (an
+/// agent's script and handler gone); with no words given, its words come from it.
+#[test]
+fn a_reply_with_its_look_is_made_safe_before_it_goes() {
+    let (mut s, id) = replying("replies-look", Vacation { enabled: false, text: "Away".into(), ..Default::default() });
+    let html = "<p onclick=\"x()\"><b>Away</b> until <a href=\"javascript:alert(1)\">Monday</a></p><script>alert(2)</script>";
+    let outside = "<p><i>Out of office</i></p>";
+    s.run("account.setVacation", &json!({"account": id, "html": html, "externalHtml": outside, "outside": "all"})).unwrap();
+    let v = sent(&mut s);
+    let look = v.html.clone().unwrap_or_default();
+    assert!(look.contains("<b>Away</b>") && look.contains("Monday"), "{look}");
+    assert!(!look.contains("alert") && !look.contains("onclick") && !look.contains("javascript"), "{look}");
+    assert_eq!(v.text, "Away until Monday", "the words from its look");
+    assert_eq!(v.external.as_deref(), Some("Out of office"));
+    assert!(v.external_html.as_deref().is_some_and(|h| h.contains("<i>Out of office</i>")), "{v:?}");
+}
