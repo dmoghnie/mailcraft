@@ -236,21 +236,31 @@ impl TaskForm {
 /// The tasks of the CalDAV task lists the user may write to that a task can go under (gap 14):
 /// (list, uid, title), by title; for the task `uid`, never itself or one under it.
 fn parents(s: &Session, uid: Option<&str>) -> Vec<(String, String, String)> {
+    use std::collections::{HashMap, HashSet};
     let mut out = Vec::new();
     for p in s.pim.values() {
-        let in_list = |list: &str, u: &str| p.tasks.iter().find(|t| t.list == list && t.task.uid == u);
-        for t in p.tasks.iter().filter(|t| !t.list.is_empty() && p.task_list_writable(&t.list)) {
-            // Up from it, to the top or round a loop: the task itself there puts it under it.
-            let mut seen = std::collections::HashSet::new();
-            let mut at = Some(t);
-            let mut under = false;
-            while let Some(x) = at.filter(|x| seen.insert(x.task.uid.as_str())) {
-                under |= uid == Some(x.task.uid.as_str());
-                at = x.task.parent().and_then(|up| in_list(&t.list, &up));
+        let tasks: Vec<_> = p.tasks.iter().filter(|t| !t.list.is_empty() && p.task_list_writable(&t.list)).collect();
+        // Those under it, in each list: down from it, each once (a loop another program left
+        // ends where it began). Each task's parent read once, every step a look-up: a chain of
+        // thousands, from a server, walked up from each of its tasks was minutes of a frozen app.
+        let mut under: HashSet<(&str, &str)> = HashSet::new();
+        if let Some(uid) = uid {
+            let mut children: HashMap<(&str, String), Vec<&str>> = HashMap::new();
+            for t in &tasks {
+                if let Some(up) = t.task.parent() {
+                    children.entry((t.list.as_str(), up)).or_default().push(t.task.uid.as_str());
+                }
             }
-            if !under {
-                out.push((t.list.clone(), t.task.uid.clone(), t.task.title.clone()));
+            let mut next: Vec<(&str, &str)> = tasks.iter().filter(|t| t.task.uid == uid).map(|t| (t.list.as_str(), uid)).collect();
+            while let Some((list, at)) = next.pop() {
+                if under.insert((list, at)) {
+                    let below = children.get(&(list, at.to_string())).into_iter().flatten();
+                    next.extend(below.map(|c| (list, *c)));
+                }
             }
+        }
+        for t in tasks.iter().filter(|t| !under.contains(&(t.list.as_str(), t.task.uid.as_str()))) {
+            out.push((t.list.clone(), t.task.uid.clone(), t.task.title.clone()));
         }
     }
     out.sort_by_cached_key(|x| x.2.to_lowercase());

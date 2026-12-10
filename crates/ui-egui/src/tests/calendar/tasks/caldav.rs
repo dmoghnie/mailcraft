@@ -232,3 +232,27 @@ fn a_subtask_of_a_colleagues_task_is_made_in_their_list() {
     let made = a.session.tasks("stamps").first().map(|r| (r.task.parent(), r.list.to_string())).expect("made");
     assert_eq!((made.0.as_deref(), made.1.as_str()), (Some("t1"), ERRANDS));
 }
+
+/// A list of as many tasks as an account keeps, each under the one before (a broken or hostile
+/// server's): the forms of a new task and of its tasks open at once, the first under none of
+/// the others and the last under any but itself. (Walked up from every task it froze the app.)
+#[test]
+fn a_long_chain_of_subtasks_opens_their_forms_at_once() {
+    let (mut a, id) = with_errands("subtask-chain", (NOW / 86_400 + 3) * 86_400);
+    let n = 10_000;
+    let p = a.session.pim.get_mut(&id).unwrap();
+    p.tasks.retain(|t| t.list != ERRANDS);
+    for i in 0..n {
+        let mut task = Task { uid: format!("c{i}"), title: format!("Step {i}"), ..Default::default() };
+        if i > 0 {
+            task.extra.push(format!("RELATED-TO:c{}", i - 1));
+        }
+        p.tasks.push(StoredTask { task, list: ERRANDS.into(), href: format!("{ERRANDS}c{i}.ics"), ..Default::default() });
+    }
+    let new = crate::pim_dialogs::TaskForm::new(&a.session, None);
+    assert_eq!(new.parents.len(), n);
+    let Some(Dialog::Task(first)) = Dialog::open_task(&a.session, "c0") else { panic!("its form") };
+    assert!(first.parents.is_empty(), "every other one is under it");
+    let Some(Dialog::Task(last)) = Dialog::open_task(&a.session, &format!("c{}", n - 1)) else { panic!("its form") };
+    assert_eq!(last.parents.len(), n - 1);
+}
