@@ -80,6 +80,15 @@ fn by_the_user(e: &egui::Event) -> bool {
     )
 }
 
+/// The user did something: the compactions begun because MailCraft was left alone, to be
+/// stopped where they can be (what was compressed again is kept, and goes on another time),
+/// each asked once.
+fn idle_ones_to_stop(c: &mut CompactUi, running: &HashMap<String, Compacting>) -> Vec<String> {
+    c.stopped.retain(|a| running.contains_key(a));
+    let idle = running.iter().filter(|(_, r)| r.mode == CompactMode::Idle && r.phase != CompactPhase::Exclusive);
+    idle.filter(|&(a, _)| c.stopped.insert(a.clone())).map(|(a, _)| a.clone()).collect()
+}
+
 /// What the user knows the account's data file by: its file name, else the account's address.
 pub(crate) fn file_name(s: &Session, account: &str) -> String {
     let file = s.store.as_ref().and_then(|st| st.data_file(account)).and_then(|f| f.file_name().map(|n| n.to_string_lossy().into_owned()));
@@ -141,18 +150,13 @@ impl MailApp {
         for (a, _) in running.iter().filter(|(_, r)| r.phase == CompactPhase::Exclusive) {
             c.exclusive_since.entry(a.clone()).or_insert(now);
         }
-        c.stopped.retain(|a| running.contains_key(a));
-        // Anything the user does stops a compaction begun because MailCraft was left alone,
-        // where it can be stopped (what was compressed again is kept, and goes on another time).
-        let mut stop = Vec::new();
-        if acted {
+        let stop = if acted {
             c.last_input = Some(now);
-            for (a, r) in running {
-                if r.mode == CompactMode::Idle && r.phase != CompactPhase::Exclusive && c.stopped.insert(a.clone()) {
-                    stop.push(a.clone());
-                }
-            }
-        }
+            idle_ones_to_stop(c, running)
+        } else {
+            c.stopped.retain(|a| running.contains_key(a));
+            Vec::new()
+        };
         let clock = self.session.clock.now;
         c.drawn_at = Some(clock);
         if acted || c.input_at.is_none() {
@@ -182,6 +186,10 @@ impl MailApp {
     /// frames tell it themselves ([`MailApp::follow_compaction`]); without this, a window kept in
     /// the notification area never had its data files compacted or its data folder backed up
     /// when left alone.
+    ///
+    /// Input in a window of its own (a message, its source), whose passes go on while the main
+    /// window draws nothing, is the user being there, as a drawn frame takes it: MailCraft isn't
+    /// left alone, and an idle compaction stops.
     pub(crate) fn idle_while_away(&mut self) {
         if !self.ui.has_files {
             return;
@@ -189,7 +197,18 @@ impl MailApp {
         let now = self.session.clock.now;
         let c = &mut self.ui.compact;
         let long = |at: Option<i64>| at.is_none_or(|at| !(0..AWAY_TICK_S).contains(&now.saturating_sub(at)));
-        if !long(c.drawn_at) || !long(c.told_away_at) {
+        if !long(c.drawn_at) {
+            // A frame drawn lately: it takes input elsewhere itself ([`MailApp::follow_compaction`]).
+            return;
+        }
+        if std::mem::take(&mut c.acted_elsewhere) {
+            c.input_at = Some(now);
+            for a in idle_ones_to_stop(c, &self.session.compaction.running) {
+                self.run("dataFile.cancelCompact", json!({ "account": a }));
+            }
+        }
+        let c = &mut self.ui.compact;
+        if !long(c.told_away_at) {
             return;
         }
         c.told_away_at = Some(now);

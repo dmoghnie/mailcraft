@@ -453,6 +453,51 @@ fn input_in_a_window_of_its_own_stops_an_idle_compaction() {
     assert_eq!(jobs.take().iter().filter(|j| matches!(j, Job::CancelCompact { account } if *account == id)).count(), 1);
 }
 
+/// A pass of `logic` alone at `clock` (the session's), the main window minimized, as eframe runs it
+/// while the window is put away.
+fn logic_alone(ctx: &egui::Context, a: &mut MailApp, clock: i64) {
+    a.services = Box::new(crate::NullServices(clock));
+    let mut input = RawInput::default();
+    input.viewports.entry(egui::ViewportId::ROOT).or_default().minimized = Some(true);
+    let _ = ctx.run_logic(&input, |ctx| a.logic(ctx));
+}
+
+/// With the main window put away, reading in a message's own window is the user being there:
+/// the idle policy (which begins a due backup too) isn't told MailCraft was left alone, so no
+/// data file is measured, and an idle compaction stops; left alone after, it's told so again.
+#[test]
+fn input_in_a_window_of_its_own_counts_with_the_main_window_put_away() {
+    let (mut a, jobs, id) = with_data_file("idle-away-elsewhere");
+    let ctx = egui::Context::default();
+    frame_at(&ctx, &mut a, 0.5, vec![]);
+    frame_at(&ctx, &mut a, 1.0, vec![]);
+    jobs.take();
+    let measuring = |jobs: &Jobs| jobs.take().into_iter().filter(|j| matches!(j, Job::DataFileHealth { account } if *account == id)).count();
+    let acted_in_its_own_window = |ctx: &egui::Context, a: &mut MailApp| {
+        let input = RawInput { events: vec![Event::PointerMoved(egui::pos2(5.0, 5.0))], ..Default::default() };
+        ctx.run_ui(input, |ui| a.ui.compact.note_input(ui)).textures_delta.clear();
+    };
+    // Fifteen minutes reading in a message's own window, the main window minimized all along.
+    for s in (30..=900).step_by(30) {
+        acted_in_its_own_window(&ctx, &mut a);
+        logic_alone(&ctx, &mut a, NOW + s);
+    }
+    assert_eq!(measuring(&jobs), 0, "never left alone");
+    // An idle compaction stops at their input, though the main window draws nothing.
+    a.session.compaction.running.insert(id.clone(), running(CompactMode::Idle, CompactPhase::Recompress, Work::default(), None));
+    acted_in_its_own_window(&ctx, &mut a);
+    logic_alone(&ctx, &mut a, NOW + 930);
+    assert_eq!(jobs.take().iter().filter(|j| matches!(j, Job::CancelCompact { account } if *account == id)).count(), 1);
+    a.session.compaction.running.clear();
+    // Left alone from then on: ten minutes later the idle policy measures it.
+    for s in (960..=1500).step_by(30) {
+        logic_alone(&ctx, &mut a, NOW + s);
+    }
+    assert_eq!(measuring(&jobs), 0, "not ten minutes yet");
+    logic_alone(&ctx, &mut a, NOW + 1560);
+    assert_eq!(measuring(&jobs), 1, "left alone");
+}
+
 /// Every state of compacting, its File page row included, drawn in Hebrew and Arabic, light and
 /// dark (mirrored windows): nothing panics.
 #[test]
