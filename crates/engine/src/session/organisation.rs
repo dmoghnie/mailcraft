@@ -166,6 +166,22 @@ pub fn camel(name: &str) -> String {
     out
 }
 
+/// A locked work time is the same hours each day: each day's own hours, which would be worked
+/// instead, are locked with it, to what the organisation gives them (none, unless it gives some).
+fn hold_work_day_hours(e: &mut crate::policy::Effective, now: &Value, held: &mut Vec<(String, Option<Value>)>) {
+    const DAYS: &str = "workDayHours";
+    if !e.locked("workTime") || e.locked(DAYS) {
+        return;
+    }
+    let value = e.settings.get(DAYS).map_or_else(|| serde_json::json!({}), |g| g.value.clone());
+    let mut probe = now.clone();
+    put_pref(&mut probe, DAYS, &value);
+    let Ok(p) = serde_json::from_value::<Prefs>(probe) else { return };
+    let written = serde_json::to_value(&p).ok().and_then(|v| pref_value(&v, DAYS).cloned());
+    held.push((DAYS.into(), written));
+    e.settings.insert(DAYS.into(), crate::policy::Given { value, locked: true });
+}
+
 impl Session {
     /// The organisation's profile, as the app read it at start (none: an empty one).
     pub fn set_organisation(&mut self, o: Organisation) {
@@ -221,6 +237,7 @@ impl Session {
                 }
             }
         });
+        hold_work_day_hours(&mut e, &now, &mut held);
         e.notes = notes;
         e.held = held;
         self.org = e;

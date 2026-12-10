@@ -431,3 +431,28 @@ fn managed_mcp_browser_default_cannot_start_or_enable_a_server() {
     assert!(s.prefs.ai.mcp.is_empty());
     assert!(s.run("ai.scriptBrowser", &json!({"on":true,"endpoint":"cef"})).is_err());
 }
+
+/// A locked work time is the same hours each day: hours the person gave each day before don't
+/// stand in for it, and the work time is still read. Each day's own hours locked alone leave the
+/// days and hours worked the person's to change.
+#[test]
+fn a_locked_work_time_holds_each_days_hours() {
+    let mut s = sample_session("org-work-time");
+    s.run("calendar.workDayHours", &json!({"eachDay": true})).unwrap();
+    s.run("calendar.workDayHours", &json!({"day": 4, "end": "13:00"})).unwrap();
+    let hours = json!({"days": 31, "start": 540, "end": 1020});
+    s.set_organisation(org(json!({"settings": {"workTime": {"value": hours, "locked": true}}})));
+    assert_eq!(s.work_hours_on(4), (540, 1020), "the locked hours, not Friday's own");
+    assert!(!s.work_hours_by_day());
+    assert_eq!(s.run("calendar.workTime", &json!({})).unwrap()["start"], "09:00", "read");
+    assert!(s.run("calendar.workDayHours", &json!({"eachDay": true})).is_err());
+    assert!(!s.work_hours_by_day());
+    assert!(s.command_locked("calendar.workDayHours").is_some(), "its switch and rows are held");
+
+    let mut s = sample_session("org-work-day-hours");
+    s.set_organisation(org(json!({"settings": {"workDayHours": {"value": {}, "locked": true}}})));
+    let r = s.run("calendar.workTime", &json!({"days": [0, 1, 2, 3], "start": "09:00"})).unwrap();
+    assert_eq!((&r["days"], &r["start"]), (&json!([0, 1, 2, 3]), &json!("09:00")));
+    assert!(s.run("calendar.workDayHours", &json!({"eachDay": true})).is_err());
+    assert!(s.command_locked("calendar.workTime").is_none());
+}

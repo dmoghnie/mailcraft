@@ -210,8 +210,8 @@ fn options_sets_the_first_day_and_each_days_hours() {
     assert_eq!(heading_row(&drawn, &["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]), ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
 
     // Each day its own hours: a row a day worked, in the week's order, Friday's short.
-    a.run("calendar.workTime", json!({"eachDay": true}));
-    a.run("calendar.workTime", json!({"day": 4, "end": "13:00"}));
+    a.run("calendar.workDayHours", json!({"eachDay": true}));
+    a.run("calendar.workDayHours", json!({"day": 4, "end": "13:00"}));
     drawn_text(&ctx, &mut a, tall);
     let drawn = drawn_text(&ctx, &mut a, tall);
     let strings: Vec<&str> = drawn.iter().map(|d| d.text.as_str()).collect();

@@ -16,25 +16,26 @@ fn week_from(days: u8, first: u32) -> Vec<u32> {
     (start..start + 7).filter(|w| worked(*w)).map(|w| w % 7).collect()
 }
 
-/// A change to the work time (`calendar.workTime`): what isn't given is kept.
+/// A change to each day's own hours (`calendar.workDayHours`): what isn't given is kept.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct WorkTimeChange<'a> {
-    /// The days worked (0 Monday … 6 Sunday).
-    pub days: Option<&'a [u32]>,
-    /// The day whose own hours `start` and `end` are (0 Monday … 6 Sunday); every day's when
-    /// `None`.
+pub struct WorkDayHoursChange {
+    /// Each day has its own hours (`true`, every day's starting as the work time's) or they're
+    /// the same each day (`false`).
+    pub each_day: Option<bool>,
+    /// The day whose own hours `start` and `end` are (0 Monday … 6 Sunday).
     pub day: Option<u32>,
     /// Minutes past midnight.
     pub start: Option<u16>,
     pub end: Option<u16>,
-    /// Each day has its own hours (`true`, every day's starting as the hours set) or they're
-    /// the same each day (`false`).
-    pub each_day: Option<bool>,
 }
 
 /// Hours of a day that can be worked: starting before they end, by midnight.
 fn hours_ok(start: u16, end: u16) -> bool {
     start < end && end <= 24 * 60
+}
+
+fn hours_refused() -> CmdError {
+    CmdError::Params("the work day ends after it starts, by midnight".into())
 }
 
 impl Session {
@@ -131,13 +132,12 @@ impl Session {
         }
     }
 
-    /// Change the work time: the days worked (0 Monday … 6 Sunday), the hours between (minutes
-    /// past midnight) every day's or one day's, and whether each day has its own; what isn't
-    /// given kept. Nothing changes when any of it is refused.
-    pub fn set_work_time(&mut self, c: WorkTimeChange<'_>) -> CmdResult {
+    /// Change the work time: the days worked (0 Monday … 6 Sunday) and the hours between
+    /// (minutes past midnight) the same each day; what isn't given kept. Nothing changes when
+    /// any of it is refused.
+    pub fn set_work_time(&mut self, days: Option<&[u32]>, start: Option<u16>, end: Option<u16>) -> CmdResult {
         let mut w = self.work_time();
-        let mut by_day = self.prefs.work_day_hours.clone();
-        if let Some(days) = c.days {
+        if let Some(days) = days {
             if let Some(bad) = days.iter().find(|d| **d > 6) {
                 return Err(CmdError::Params(format!("a day is 0 (Monday) to 6 (Sunday), not {bad}")));
             }
@@ -146,39 +146,42 @@ impl Session {
                 return Err(CmdError::Params("at least one day is worked".into()));
             }
         }
+        w.start = start.unwrap_or(w.start);
+        w.end = end.unwrap_or(w.end);
+        if !hours_ok(w.start, w.end) {
+            return Err(hours_refused());
+        }
+        self.prefs.work_time = w;
+        Ok(self.work_json())
+    }
+
+    /// Change each day's own hours: whether each day has them, and one day's (minutes past
+    /// midnight); what isn't given kept. Nothing changes when any of it is refused.
+    pub fn set_work_day_hours(&mut self, c: WorkDayHoursChange) -> CmdResult {
+        let w = self.work_time();
+        let mut by_day = self.prefs.work_day_hours.clone();
         match c.each_day {
             Some(true) if by_day.is_empty() => by_day = (0..7u8).map(|d| (d, (w.start, w.end))).collect(),
             Some(false) => by_day.clear(),
             _ => {}
         }
-        let refused = || CmdError::Params("the work day ends after it starts, by midnight".into());
-        match c.day {
-            Some(day) => {
-                let d = u8::try_from(day)
-                    .ok()
-                    .filter(|d| *d < 7)
-                    .ok_or_else(|| CmdError::Params(format!("a day is 0 (Monday) to 6 (Sunday), not {day}")))?;
-                if by_day.is_empty() {
-                    return Err(CmdError::Params("each day has the same hours: give them without `day`".into()));
-                }
-                let (start, end) = self.work_hours_on(day);
-                let hours = (c.start.unwrap_or(start), c.end.unwrap_or(end));
-                if !hours_ok(hours.0, hours.1) {
-                    return Err(refused());
-                }
-                by_day.insert(d, hours);
+        if let Some(day) = c.day {
+            let d =
+                u8::try_from(day).ok().filter(|d| *d < 7).ok_or_else(|| CmdError::Params(format!("a day is 0 (Monday) to 6 (Sunday), not {day}")))?;
+            if by_day.is_empty() {
+                return Err(CmdError::Params("each day has the same hours: calendar.workTime sets them".into()));
             }
-            None => {
-                w.start = c.start.unwrap_or(w.start);
-                w.end = c.end.unwrap_or(w.end);
-                if !hours_ok(w.start, w.end) {
-                    return Err(refused());
-                }
+            let (start, end) = self.work_hours_on(day);
+            let hours = (c.start.unwrap_or(start), c.end.unwrap_or(end));
+            if !hours_ok(hours.0, hours.1) {
+                return Err(hours_refused());
             }
+            by_day.insert(d, hours);
+        } else if c.start.is_some() || c.end.is_some() {
+            return Err(CmdError::Params("`start` and `end` are a day's: give `day` too".into()));
         }
         // Days kept from a file are only weekdays with hours a day can have.
         by_day.retain(|d, (a, b)| *d < 7 && hours_ok(*a, *b));
-        self.prefs.work_time = w;
         self.prefs.work_day_hours = by_day;
         Ok(self.work_json())
     }

@@ -139,15 +139,15 @@ fn the_work_week_is_in_the_week_the_first_day_starts() {
 #[test]
 fn each_day_can_have_its_own_hours() {
     let mut s = sample_session("work-time-each-day");
-    assert!(s.run("calendar.workTime", &json!({"day": 4, "end": "13:00"})).is_err(), "the same hours each day: no day's own");
-    let r = s.run("calendar.workTime", &json!({"eachDay": true})).unwrap();
+    assert!(s.run("calendar.workDayHours", &json!({"day": 4, "end": "13:00"})).is_err(), "the same hours each day: no day's own");
+    let r = s.run("calendar.workDayHours", &json!({"eachDay": true})).unwrap();
     assert_eq!(r["eachDay"], true);
     assert_eq!(r["hours"].as_array().map(Vec::len), Some(5), "{r}");
     // Friday's afternoon off.
-    let r = s.run("calendar.workTime", &json!({"day": 4, "end": "13:00"})).unwrap();
+    let r = s.run("calendar.workDayHours", &json!({"day": 4, "end": "13:00"})).unwrap();
     assert_eq!(r["hours"][4], json!({"day": 4, "start": "08:00", "end": "13:00"}));
     for bad in [json!({"day": 7, "end": "13:00"}), json!({"day": 4, "start": "14:00"}), json!({"day": "friday", "end": "12:00"})] {
-        assert!(s.run("calendar.workTime", &bad).is_err(), "{bad}");
+        assert!(s.run("calendar.workDayHours", &bad).is_err(), "{bad}");
     }
     assert_eq!(s.work_hours_on(4), (8 * 60, 13 * 60), "unchanged by those refused");
     let friday = s.local_midnight(day("2026-10-23"));
@@ -165,7 +165,7 @@ fn each_day_can_have_its_own_hours() {
     assert_eq!(s.work_periods().len(), 5);
 
     // The same hours each day again: every day's are the work time's.
-    let r = s.run("calendar.workTime", &json!({"eachDay": false})).unwrap();
+    let r = s.run("calendar.workDayHours", &json!({"eachDay": false})).unwrap();
     assert_eq!(r["eachDay"], false);
     assert!(r.get("hours").is_none());
     assert_eq!(s.work_spans(friday, friday + 86_400), [(friday + 8 * 3600, friday + 17 * 3600)]);

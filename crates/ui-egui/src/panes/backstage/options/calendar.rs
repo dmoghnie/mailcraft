@@ -41,18 +41,18 @@ pub(super) fn calendar(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Acti
         // the command takes it (`eachDay`, not `on`).
         let by_day = s.work_hours_by_day();
         let each = tl!("Different hours each day");
-        setting_by(s, "calendar.workTime", ui, t, false, each, Some(tl!("Each work day starts and ends at its own time")), |ui| {
+        setting_by(s, "calendar.workDayHours", ui, t, false, each, Some(tl!("Each work day starts and ends at its own time")), |ui| {
             let mut v = by_day;
             if widgets::switch(ui, t, &mut v, each).changed() {
-                acts.push(Action::Run("calendar.workTime", json!({"eachDay": v})));
+                acts.push(Action::Run("calendar.workDayHours", json!({"eachDay": v})));
             }
         });
         if by_day {
             for d in week.iter().copied().filter(|d| w.works_on(*d)) {
                 let name = tl!(dates::weekday_long(A_MONDAY + i64::from(d)));
-                setting_by(s, "calendar.workTime", ui, t, false, name, None, |ui| {
+                setting_by(s, "calendar.workDayHours", ui, t, false, name, None, |ui| {
                     if let Some((key, m)) = hours_row(s, ui, &format!("work-{d}"), name, s.work_hours_on(d)) {
-                        acts.push(Action::Run("calendar.workTime", json!({"day": d, key: hhmm(m)})));
+                        acts.push(Action::Run("calendar.workDayHours", json!({"day": d, key: hhmm(m)})));
                     }
                 });
             }
