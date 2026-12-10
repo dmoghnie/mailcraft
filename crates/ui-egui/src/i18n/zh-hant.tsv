@@ -3347,3 +3347,5 @@ count	occurrences	次
 	Delete task list…	刪除任務清單…
 	Rename task list	重新命名任務清單
 	The task list and all its tasks will be deleted on the server for good. This can't be undone.	任務清單及其中所有任務將從伺服器上永久刪除。此動作無法復原。
+	New subtask	新增子任務
+	Subtask of	上層任務

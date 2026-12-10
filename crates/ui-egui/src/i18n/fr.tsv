@@ -3339,3 +3339,5 @@ count	occurrences	occurrences
 	Delete task list…	Supprimer la liste de tâches…
 	Rename task list	Renommer la liste de tâches
 	The task list and all its tasks will be deleted on the server for good. This can't be undone.	La liste de tâches et toutes ses tâches seront supprimées définitivement sur le serveur. Cette action est irréversible.
+	New subtask	Nouvelle sous-tâche
+	Subtask of	Sous-tâche de

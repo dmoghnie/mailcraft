@@ -3352,3 +3352,5 @@ count	occurrences	повторений
 	Delete task list…	Удалить список задач…
 	Rename task list	Переименовать список задач
 	The task list and all its tasks will be deleted on the server for good. This can't be undone.	Список задач и все его задачи будут безвозвратно удалены с сервера. Это действие нельзя отменить.
+	New subtask	Новая подзадача
+	Subtask of	Подзадача для

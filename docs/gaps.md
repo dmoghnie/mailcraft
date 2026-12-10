@@ -207,20 +207,19 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 14. Tasks on CalDAV servers: what isn't done yet
 
-- **Impact:** A task's due or start time of day (Nextcloud's Tasks can give one) shows beside
-  its day, and stays when the day is changed here, but can't be set or changed here. MailCraft
-  makes a task list (**New task list…** in Tasks), but doesn't rename or delete one, nor sync
-  Microsoft To Do. Subtasks made elsewhere show under their task and keep it when changed here,
-  but a subtask isn't made here, nor moved under another task. A task's files (`ATTACH`) are
-  kept as they are, not shown. A task made from a message in an Exchange account doesn't link to
-  it, as one in a CalDAV task list does.
-- **Workaround:** Rename or delete a task list, set due times, make subtasks and see a task's
-  files in the server's own web page (Nextcloud's Tasks) or in Thunderbird.
-- **Cause:** Tasks are kept by day, as Outlook's are. A collection is taken for a task list only
-  when it says it takes `VTODO`s: one that says nothing (SOGo's calendars' `.ics` and `.xml`
-  views) isn't, so tasks don't go where they'd be lost. Outlook has no subtasks to follow, and
-  keeps a task's message as a file in it: Exchange's tasks are written field by field, files
-  aside.
+- **Impact:** MailCraft doesn't sync Microsoft To Do. A task's files (`ATTACH`) are kept as
+  they are, not shown. A task made from a message in an Exchange account doesn't link to it, as
+  one in a CalDAV task list does. A calendar that holds events as well as tasks (SOGo's,
+  Radicale's) can be renamed from Tasks but not deleted there. Times of day and subtasks are a
+  CalDAV task list's alone: tasks kept on this computer or in Exchange are by day, with no
+  subtasks.
+- **Workaround:** See a task's files, and delete a calendar that holds tasks, in the server's own
+  web page (Nextcloud's Tasks) or in Thunderbird.
+- **Cause:** A collection is taken for a task list only when it says it takes `VTODO`s: one
+  that says nothing (SOGo's calendars' `.ics` and `.xml` views) isn't, so tasks don't go where
+  they'd be lost; deleting one that holds events would delete them too. Outlook keeps tasks by
+  day with no subtasks, and a task's message as a file in it: Exchange's tasks are written field
+  by field, files aside.
 
 ### 15. Everything with one person: what isn't done yet
 

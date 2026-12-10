@@ -419,6 +419,12 @@ fn row(s: &Session, t: &Tokens, st: &mut UiState, ui: &mut Ui, r: &ListedTask<'_
             acts.push(Action::Run("task.openMessage", json!({"uid": task.uid})));
             ui.close();
         }
+        // A task under it (gap 14), where its list keeps subtasks: a CalDAV one it can change.
+        let keeps_subtasks = !r.list.is_empty() && s.pim.get(r.account).is_some_and(|p| p.task_list_writable(r.list)) && !s.task_partial(&task.uid);
+        if keeps_subtasks && ui.button(tl!("New subtask")).clicked() {
+            acts.push(Action::Dialog(Dialog::new_subtask(s, r.account, r.list, &task.uid)));
+            ui.close();
+        }
         ui.separator();
         if ui.button(RichText::new(tl!("Delete")).color(t.danger)).clicked() {
             acts.push(Action::Run("task.delete", json!({"uid": task.uid})));

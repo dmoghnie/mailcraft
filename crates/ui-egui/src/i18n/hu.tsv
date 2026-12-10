@@ -3339,3 +3339,5 @@ count	occurrences	előfordulás
 	Delete task list…	Feladatlista törlése…
 	Rename task list	Feladatlista átnevezése
 	The task list and all its tasks will be deleted on the server for good. This can't be undone.	A feladatlista és minden feladata véglegesen törlődik a kiszolgálón. Ez nem vonható vissza.
+	New subtask	Új részfeladat
+	Subtask of	Részfeladata ennek:

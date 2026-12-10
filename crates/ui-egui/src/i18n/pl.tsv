@@ -3352,3 +3352,5 @@ count	occurrences	wystąpieniach
 	Delete task list…	Usuń listę zadań…
 	Rename task list	Zmień nazwę listy zadań
 	The task list and all its tasks will be deleted on the server for good. This can't be undone.	Lista zadań i wszystkie jej zadania zostaną trwale usunięte z serwera. Tej operacji nie można cofnąć.
+	New subtask	Nowe zadanie podrzędne
+	Subtask of	Zadanie podrzędne dla

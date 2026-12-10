@@ -3338,3 +3338,5 @@ count	occurrences	회
 	Delete task list…	작업 목록 삭제…
 	Rename task list	작업 목록 이름 바꾸기
 	The task list and all its tasks will be deleted on the server for good. This can't be undone.	작업 목록과 그 안의 모든 작업이 서버에서 영구적으로 삭제됩니다. 이 작업은 실행 취소할 수 없습니다.
+	New subtask	새 하위 작업
+	Subtask of	상위 작업

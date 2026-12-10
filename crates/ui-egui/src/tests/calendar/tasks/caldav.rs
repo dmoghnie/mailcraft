@@ -1,5 +1,6 @@
 //! Gap 14: tasks and task lists on a CalDAV server changed from Tasks: a time of day on a task's
-//! days in its form; a task list renamed and deleted from its right-click menu.
+//! days in its form; a task list renamed and deleted from its right-click menu; a subtask made
+//! from a task's menu, and a task put under another in its form.
 
 use mailcraft_engine::model::pim::{DavSync, StoredTask, Task, TaskList};
 
@@ -133,4 +134,51 @@ fn a_calendar_with_tasks_is_not_deleted_from_tasks() {
     drawn_at(&ctx, &mut a, "Rename…");
     let size = windows::layout::SIZE.with(std::cell::Cell::get);
     assert!(!named(&ctx, &mut a, size).iter().any(|n| n.label.as_deref() == Some("Delete task list…")));
+}
+
+/// A CalDAV task's right-click menu has New subtask, whose form makes a task under it in its
+/// list; a task's form puts it under another of its list, never under itself or one under it,
+/// and back under none. A task kept on this computer has neither.
+#[test]
+fn subtasks_are_made_and_moved_from_tasks() {
+    let (mut a, id) = with_errands("subtasks-ui", (NOW / 86_400 + 3) * 86_400);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let at = drawn_at(&ctx, &mut a, "Post the parcel");
+    click_at(&ctx, &mut a, at, egui::PointerButton::Secondary, Modifiers::NONE);
+    let new = drawn_at(&ctx, &mut a, "New subtask");
+    click(&ctx, &mut a, new);
+    let Some(Dialog::Task(f)) = a.ui.dialog.as_mut() else { panic!("the form") };
+    assert_eq!((f.parent.as_str(), f.list.as_str(), f.uid.is_none()), ("t1", ERRANDS, true));
+    f.title = "Buy stamps".into();
+    let p = f.params();
+    assert_eq!((p["parent"].as_str(), p["list"].as_str()), (Some("t1"), Some(ERRANDS)));
+    a.act(crate::Action::Submit("task.create", p));
+    assert!(a.ui.dialog.is_none(), "saved");
+    let stamps = a.session.tasks("stamps").first().map(|r| (r.task.uid.clone(), r.task.parent(), r.list.to_string())).expect("made");
+    assert_eq!((stamps.1.as_deref(), stamps.2.as_str()), (Some("t1"), ERRANDS));
+
+    // The parcel's form: under neither itself nor the stamps, which are under it.
+    let Some(Dialog::Task(f)) = Dialog::open_task(&a.session, "t1") else { panic!("its form") };
+    assert!(f.parents.iter().all(|p| p.1 != "t1" && p.1 != stamps.0), "{:?}", f.parents);
+    // The stamps' form: under the parcel now; under none once saved so.
+    let Some(Dialog::Task(mut f)) = Dialog::open_task(&a.session, &stamps.0) else { panic!("its form") };
+    assert_eq!(f.parent, "t1");
+    assert!(f.parents.iter().any(|p| p.1 == "t1"));
+    a.ui.dialog = Some(Dialog::Task(f.clone()));
+    drawn_at(&ctx, &mut a, "Subtask of");
+    f.parent.clear();
+    a.act(crate::Action::Submit("task.update", f.params()));
+    assert_eq!(a.session.find_task(&stamps.0).unwrap().task.parent(), None);
+    assert!(a.session.pim[&id].tasks.iter().find(|t| t.task.uid == stamps.0).is_some_and(|t| t.dirty));
+
+    // Kept on this computer: no New subtask, no Subtask of.
+    let here = a.session.tasks("").iter().find(|t| t.list.is_empty()).map(|t| (t.task.uid.clone(), t.task.title.clone())).expect("a sample task");
+    let at = drawn_at(&ctx, &mut a, &here.1);
+    click_at(&ctx, &mut a, at, egui::PointerButton::Secondary, Modifiers::NONE);
+    drawn_at(&ctx, &mut a, "Open");
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    assert!(!named(&ctx, &mut a, size).iter().any(|n| n.label.as_deref() == Some("New subtask")));
+    let Some(Dialog::Task(f)) = Dialog::open_task(&a.session, &here.0) else { panic!("its form") };
+    assert!(f.params().get("parent").is_none());
 }

@@ -3339,3 +3339,5 @@ count	occurrences	repeticiones
 	Delete task list…	Eliminar lista de tareas…
 	Rename task list	Cambiar el nombre de la lista de tareas
 	The task list and all its tasks will be deleted on the server for good. This can't be undone.	La lista de tareas y todas sus tareas se eliminarán del servidor para siempre. Esto no se puede deshacer.
+	New subtask	Nueva subtarea
+	Subtask of	Subtarea de

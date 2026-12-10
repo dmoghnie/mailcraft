@@ -51,6 +51,12 @@ pub struct TaskForm {
     pub message: String,
     /// An existing task links to the message it was made from: it can be opened from here.
     pub linked: bool,
+    /// The task it's under (gap 14; a uid, empty for none), as chosen and as it was; and the tasks
+    /// it can go under, in a CalDAV task list it can change: (list, uid, title), never itself or
+    /// one under it.
+    pub parent: String,
+    pub was_parent: String,
+    pub parents: Vec<(String, String, String)>,
     pub error: Option<String>,
 }
 
@@ -99,7 +105,19 @@ impl TaskForm {
             hours12: s.clock.style.hours12,
             dates: s.clock.style.order,
             all_categories: all_categories(s, &[]),
+            parents: parents(s, None),
             ..Default::default()
+        }
+    }
+
+    /// A new task under the task `parent` of `account`'s task list `list` (gap 14).
+    pub fn subtask(s: &Session, account: &str, list: &str, parent: &str) -> TaskForm {
+        let new = TaskForm::new(s, None);
+        TaskForm {
+            account: new.accounts.iter().position(|a| a.0 == account).unwrap_or(new.account),
+            list: list.to_string(),
+            parent: parent.to_string(),
+            ..new
         }
     }
 
@@ -140,6 +158,9 @@ impl TaskForm {
             all_categories: all_categories(s, &t.categories),
             done: t.is_done(),
             linked: t.message_id().is_some(),
+            parent: t.parent().unwrap_or_default(),
+            was_parent: t.parent().unwrap_or_default(),
+            parents: parents(s, Some(uid)),
             ..Default::default()
         })
     }
@@ -178,6 +199,10 @@ impl TaskForm {
         if !self.list.is_empty() && self.list != self.was_in {
             p["list"] = json!(self.list);
         }
+        // The task it's under, when that changed (gap 14).
+        if self.timed() && self.parent != self.was_parent {
+            p["parent"] = json!(self.parent);
+        }
         // Times of day, in a CalDAV task list alone (gap 14): each with its day, as the command
         // takes it (`HH:MM`, empty for the day alone).
         if self.timed() {
@@ -200,6 +225,30 @@ impl TaskForm {
         let Some((account, _)) = self.accounts.get(self.account) else { return Vec::new() };
         self.lists.iter().filter(|l| &l.0 == account).map(|l| (l.1.clone(), l.2.clone(), l.3)).collect()
     }
+}
+
+/// The tasks of the CalDAV task lists the user may write to that a task can go under (gap 14):
+/// (list, uid, title), by title; for the task `uid`, never itself or one under it.
+fn parents(s: &Session, uid: Option<&str>) -> Vec<(String, String, String)> {
+    let mut out = Vec::new();
+    for p in s.pim.values() {
+        let in_list = |list: &str, u: &str| p.tasks.iter().find(|t| t.list == list && t.task.uid == u);
+        for t in p.tasks.iter().filter(|t| !t.list.is_empty() && p.task_list_writable(&t.list)) {
+            // Up from it, to the top or round a loop: the task itself there puts it under it.
+            let mut seen = std::collections::HashSet::new();
+            let mut at = Some(t);
+            let mut under = false;
+            while let Some(x) = at.filter(|x| seen.insert(x.task.uid.as_str())) {
+                under |= uid == Some(x.task.uid.as_str());
+                at = x.task.parent().and_then(|up| in_list(&t.list, &up));
+            }
+            if !under {
+                out.push((t.list.clone(), t.task.uid.clone(), t.task.title.clone()));
+            }
+        }
+    }
+    out.sort_by_cached_key(|x| x.2.to_lowercase());
+    out
 }
 
 /// Every account's task lists the user may write to: (account, list, name, its default).
@@ -268,6 +317,37 @@ fn choice<T: PartialEq + Copy>(ui: &mut Ui, id: &str, name: &str, width: f32, va
             .response
             .accessible_name(name);
         crate::drop_down::keys(ui, &r, value, options);
+    });
+}
+
+/// Subtask of (gap 14): the task it's under, of those in its list, or none; where its list keeps
+/// subtasks (a CalDAV one it can change) and has a task it can go under.
+fn subtask_of(ui: &mut Ui, t: &Tokens, f: &mut TaskForm) {
+    let choices: Vec<(String, String)> = f.parents.iter().filter(|p| p.0 == f.list).map(|p| (p.1.clone(), p.2.clone())).collect();
+    // Another list chosen: under none of this one's.
+    if !f.parent.is_empty() && !choices.iter().any(|c| c.0 == f.parent) {
+        f.parent.clear();
+    }
+    if !f.timed() || choices.is_empty() {
+        return;
+    }
+    let shown = choices.iter().find(|c| c.0 == f.parent).map_or_else(|| tl!("None").to_string(), |c| c.1.clone());
+    form_row(ui, t, true, Some(Icon::Task), "Subtask of", |ui| {
+        ui.allocate_ui_with_layout(vec2(260.0, FIELD_H), crate::bidi::row_from_start(egui::Align::Center), |ui| {
+            let r = egui::ComboBox::from_id_salt("task-parent")
+                .width(254.0)
+                .selected_text(shown)
+                .show_choices(ui, |ui| {
+                    ui.selectable_value(&mut f.parent, String::new(), tl!("None"));
+                    for (uid, title) in &choices {
+                        ui.selectable_value(&mut f.parent, uid.clone(), title);
+                    }
+                })
+                .response
+                .accessible_name(tl!("Subtask of"));
+            let ids: Vec<String> = std::iter::once(String::new()).chain(choices.iter().map(|c| c.0.clone())).collect();
+            crate::drop_down::keys(ui, &r, &mut f.parent, &ids);
+        });
     });
 }
 
@@ -374,6 +454,7 @@ pub fn task(ui: &mut Ui, f: &mut TaskForm, t: &Tokens, acts: &mut Vec<Action>) -
             });
         });
     }
+    subtask_of(ui, t, f);
     if f.read_only {
         ui.add_space(4.0);
         let why = if f.partial {
