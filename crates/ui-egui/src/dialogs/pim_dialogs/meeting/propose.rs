@@ -1,6 +1,7 @@
 //! Propose New Time (issue #238), from a meeting invitation: the time the user would rather have,
 //! sent to the organizer, with an answer of Tentative or Decline beside it if wanted, as
-//! Outlook's.
+//! Outlook's. For one occurrence of a series (its own invitation, or the occurrence opened in the
+//! calendar), for that occurrence alone.
 
 use mailcraft_engine::model::ical::CalEvent;
 
@@ -11,6 +12,8 @@ use super::*;
 #[derive(Clone, Debug)]
 pub struct ProposeForm {
     pub uid: String,
+    /// The occurrence of a series proposed for alone (when the series starts it), if one is.
+    pub occurrence: Option<i64>,
     pub summary: String,
     /// Local `YYYY-MM-DD` days, as the date boxes keep them, and the times as typed.
     pub date: String,
@@ -24,10 +27,11 @@ pub struct ProposeForm {
 }
 
 impl ProposeForm {
-    /// The form for `e`, at its own time to begin with.
+    /// The form for `e`, at its own time to begin with: for the occurrence it is, when it's one.
     pub fn new(s: &Session, e: &CalEvent) -> ProposeForm {
         ProposeForm {
             uid: e.uid.clone(),
+            occurrence: e.recurrence_id,
             summary: e.summary.clone(),
             date: local_date(e.start, s),
             start: local_time(e.start, s),
@@ -48,6 +52,9 @@ impl ProposeForm {
         let mut p = json!({"uid": self.uid, "start": at(day, &self.start), "end": at(end_day, &self.end)});
         if let Some(a) = self.answer {
             p["answer"] = json!(a);
+        }
+        if let Some(at) = self.occurrence {
+            p["occurrence"] = json!(at);
         }
         Some(p)
     }

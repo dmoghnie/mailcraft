@@ -4,7 +4,7 @@
 use super::*;
 
 /// A sent message's subject and text, by its subject's start.
-fn sent_text(s: &Session, starts: &str) -> (String, String) {
+pub(super) fn sent_text(s: &Session, starts: &str) -> (String, String) {
     let st = s.store.as_ref().unwrap().load_folder("sample", "Sent").unwrap();
     let m = st
         .messages

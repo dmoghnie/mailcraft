@@ -239,18 +239,8 @@ impl Session {
         let msg: Vec<&CalEvent> = cal.events.iter().filter(|e| e.uid == uid).collect();
         match cal.method.as_deref() {
             Some("REPLY") => (!msg.iter().any(|e| e.attendees.iter().any(|a| same_address(&a.email, sender)))).then_some(InviteProblem::NotFromGuest),
-            // A proposal of a new time (issue #238): for the user's own meeting, from one of its
-            // guests (one not on the list proposes nothing), for the meeting as it is now.
-            Some("COUNTER") => {
-                let (_, parts) = self.stored_parts(uid)?;
-                let master = parts.iter().find(|e| e.event.recurrence_id.is_none()).or_else(|| parts.first())?;
-                let guest = master.event.attendees.iter().any(|a| same_address(&a.email, sender))
-                    && msg.iter().any(|e| e.attendees.iter().any(|a| same_address(&a.email, sender)));
-                if !guest {
-                    return Some(InviteProblem::NotFromGuest);
-                }
-                msg.iter().any(|m| m.sequence < master.event.sequence).then_some(InviteProblem::OutOfDate)
-            }
+            // A proposal of a new time (issue #238), for the meeting or one occurrence of it.
+            Some("COUNTER") => self.counter_problem(&msg, sender),
             // The organizer turning down the user's proposal: from them only.
             Some("DECLINECOUNTER") => {
                 let (_, parts) = self.stored_parts(uid)?;
@@ -343,7 +333,8 @@ impl Session {
         let replier = answers.then(|| event.attendees.iter().find(|a| same_address(&a.email, &sender)).cloned()).flatten();
         let problem = self.answer_problem(&cal, &sender).or_else(|| (answers && replier.is_none()).then_some(InviteProblem::NotFromGuest));
         let recorded = if method == "COUNTER" {
-            stored.as_ref().is_some_and(|s| s.start == event.start && s.end == event.end)
+            // The very part proposed for (an occurrence's own, once taken) at the time proposed.
+            stored.as_ref().is_some_and(|s| s.recurrence_id == event.recurrence_id && s.start == event.start && s.end == event.end)
         } else {
             replier.as_ref().is_some_and(|who| {
                 stored.as_ref().is_some_and(|s| s.attendees.iter().any(|a| same_address(&a.email, &who.email) && a.partstat == who.partstat))

@@ -1979,6 +1979,7 @@ count	occurrences	回
 	The organizer declined your proposed time: the meeting stays as it was.	主催者があなたの提案した日時を辞退しました。会議は元のままです。
 	Your answer	あなたの返答
 	{name} proposes a new time: {when}	{name} が新しい日時を提案しています: {when}
+	{name} proposes a new time for the occurrence on {day}: {when}	{name} が {day} の回の新しい日時を提案しています: {when}
 	Forward meeting	会議を転送
 	Forward meeting…	会議を転送…
 	Invitations in the Inbox	受信トレイの招待
@@ -2426,6 +2427,7 @@ count	occurrences	回
 	Delegate	代理を依頼
 	Delegate meeting	会議の代理を依頼
 	Delegate…	代理を依頼…
+	Propose new time…	新しい日時を提案…
 	Delegated	代理を依頼済み
 	Invite…	招待…
 	Name <address>	名前 <アドレス>
@@ -2529,6 +2531,7 @@ count	occurrences	回
 	{who} asked {delegate} to go to {summary} in their place.	{who} さんが {delegate} さんに {summary} への代理出席を依頼しました。
 	New time proposed: {summary}	新しい日時の提案: {summary}
 	{who} proposes a new time for {summary}: {when}.	{who} さんが {summary} の新しい日時を提案しています: {when}
+	{who} proposes a new time for {summary} on {occurrence}: {when}.	{who} さんが {occurrence} の {summary} の新しい日時を提案しています: {when}
 	New time declined: {summary}	新しい日時は不採用: {summary}
 	The proposed new time for {summary} was declined. The meeting stays as it was.	{summary} に提案された新しい日時は採用されませんでした。会議は変更ありません。
 	Cancel meeting	会議をキャンセル

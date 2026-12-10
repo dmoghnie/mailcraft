@@ -32,6 +32,8 @@ pub struct MailWords {
     pub delegated_answer_body: String,
     pub proposed: String,
     pub proposed_body: String,
+    /// A new time proposed for one occurrence of a series: `{occurrence}` is when it is now.
+    pub proposed_occurrence_body: String,
     pub proposal_declined: String,
     pub proposal_declined_body: String,
     /// The online meeting's block added to the notes.
@@ -173,6 +175,7 @@ impl Default for MailWords {
             delegated_answer_body: s("{who} asked {delegate} to go to {summary} in their place."),
             proposed: s("New time proposed: {summary}"),
             proposed_body: s("{who} proposes a new time for {summary}: {when}."),
+            proposed_occurrence_body: s("{who} proposes a new time for {summary} on {occurrence}: {when}."),
             proposal_declined: s("New time declined: {summary}"),
             proposal_declined_body: s("The proposed new time for {summary} was declined. The meeting stays as it was."),
             meeting: MeetingLabels::default(),
@@ -216,6 +219,13 @@ impl MailWords {
     /// A time as meeting mail writes it: MailCraft's way, in the window's language.
     pub fn time(&self, t: i64, clock: &mailcraft_model::dates::Clock) -> String {
         (self.date)(&mailcraft_model::dates::full_time(t, clock))
+    }
+
+    /// When an event starts, as meeting mail writes it: an all-day one's day alone (its start is
+    /// that day's midnight in no zone, `VALUE=DATE`: read as a moment, it was the day before, at
+    /// 19:00, west of UTC), else [`MailWords::time`].
+    pub fn start_time(&self, start: i64, all_day: bool, clock: &mailcraft_model::dates::Clock) -> String {
+        if all_day { (self.date)(&mailcraft_model::dates::day_text(start.div_euclid(86_400), clock)) } else { self.time(start, clock) }
     }
 
     /// The `When:` line, and the `Where:` one when there's a place.

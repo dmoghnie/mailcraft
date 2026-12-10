@@ -157,6 +157,9 @@ pub struct EventForm {
     pub can_forward: bool,
     /// Someone else's meeting the user is a guest of: their place can be handed on (issue #254).
     pub can_delegate: bool,
+    /// Someone else's meeting the user is a guest of, whose organizer takes proposals of a new
+    /// time (issue #238): one that doesn't repeat, or one occurrence of a series opened alone.
+    pub can_propose: bool,
     /// The user's own meeting with guests, whose cancellation MailCraft sends: deleting it asks
     /// how they're told (issue #235). Exchange, through Graph, sends its own.
     pub asks_cancel: bool,
@@ -246,6 +249,7 @@ impl EventForm {
             dates: s.clock.style.order,
             can_invite: true,
             can_forward: false,
+            can_propose: false,
             all_categories: all_categories(s, &[]),
             // As Outlook sets a new appointment's reminder.
             reminder: Some(DEFAULT_REMINDER),
@@ -363,6 +367,10 @@ impl EventForm {
             can_delegate: e.organizer.as_ref().is_some_and(|o| !mine.contains(&o.email.to_ascii_lowercase()))
                 && e.attendees.iter().any(|a| mine.contains(&a.email.to_ascii_lowercase()))
                 && s.delegates_from(account),
+            can_propose: e.organizer.as_ref().is_some_and(|o| !mine.contains(&o.email.to_ascii_lowercase()))
+                && e.attendees.iter().any(|a| mine.contains(&a.email.to_ascii_lowercase()))
+                && e.rrule.is_none()
+                && mailcraft_engine::proposals_allowed(e),
             asks_cancel: e.organizer.as_ref().is_none_or(|o| mine.contains(&o.email.to_ascii_lowercase()))
                 && !e.attendees.is_empty()
                 && s.meeting_route(account, &e.uid) != mailcraft_engine::Route::Server,
@@ -642,6 +650,21 @@ pub fn event(ui: &mut Ui, f: &mut EventForm, s: &Session, t: &Tokens, acts: &mut
         if ui.button(tl!("Delegate…")).clicked() {
             let occurrence = f.occurrence.filter(|_| f.recurring || f.this_occurrence);
             acts.push(Action::Dialog(crate::Dialog::PassMeeting(PassForm::new(Passing::Delegate, uid, &f.summary, occurrence))));
+        }
+    }
+    // A new time proposed (issue #238): for this occurrence alone, opened on its own.
+    if f.can_propose
+        && let Some(uid) = &f.uid
+    {
+        ui.add_space(4.0);
+        if ui.button(tl!("Propose new time…")).clicked() {
+            let e = match f.occurrence.filter(|_| f.this_occurrence) {
+                Some(at) => s.occurrence_event(uid, at),
+                None => s.find_event(uid).map(|(_, e)| e.event.clone()),
+            };
+            if let Some(e) = e {
+                acts.push(Action::Dialog(crate::Dialog::Propose(Box::new(ProposeForm::new(s, &e)))));
+            }
         }
     }
     if let Some(e) = &f.error {

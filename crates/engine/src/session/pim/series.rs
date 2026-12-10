@@ -86,18 +86,16 @@ pub(super) fn occurrence_part(p: &mut Pim, calendar: &str, uid: &str, at: i64) -
     if !ical::is_occurrence(&master.event, at) {
         return None;
     }
-    let len = master.event.end.saturating_sub(master.event.start);
-    let event = CalEvent {
-        recurrence_id: Some(at),
-        start: at,
-        end: at.saturating_add(len),
-        rrule: None,
-        rdates: Vec::new(),
-        exdates: Vec::new(),
-        ..master.event.clone()
-    };
+    let event = series_at(&master.event, at);
     p.events.push(StoredEvent { calendar: calendar.to_string(), href: String::new(), etag: String::new(), event, dirty: false });
     Some((p.events.len() - 1, true))
+}
+
+/// The series `m` at its occurrence `at`, as that occurrence on its own: the series' details at
+/// that occurrence's time, named by it (`RECURRENCE-ID`), repeating no more.
+pub(super) fn series_at(m: &CalEvent, at: i64) -> CalEvent {
+    let len = m.end.saturating_sub(m.start);
+    CalEvent { recurrence_id: Some(at), start: at, end: at.saturating_add(len), rrule: None, rdates: Vec::new(), exdates: Vec::new(), ..m.clone() }
 }
 
 impl Session {
@@ -165,17 +163,6 @@ impl Session {
         if let Some(e) = own {
             return Some(e.event.clone());
         }
-        ical::is_occurrence(m, at).then(|| {
-            let len = m.end.saturating_sub(m.start);
-            CalEvent {
-                recurrence_id: Some(at),
-                start: at,
-                end: at.saturating_add(len),
-                rrule: None,
-                rdates: Vec::new(),
-                exdates: Vec::new(),
-                ..m.clone()
-            }
-        })
+        ical::is_occurrence(m, at).then(|| series_at(m, at))
     }
 }

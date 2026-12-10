@@ -124,7 +124,16 @@ pub(super) fn invite_card(s: &Session, st: &mut UiState, ui: &mut Ui, key: &Mess
                     ui.label(RichText::new(tf!("Proposal accepted: the meeting is at {when} now.", when = invite_when(e, s))).color(t.text));
                     return;
                 }
-                ui.label(RichText::new(tf!("{name} proposes a new time: {when}", name = name, when = invite_when(e, s))).color(t.text));
+                // For one occurrence of a series alone: which, as the calendar has it now.
+                let line = match e.recurrence_id {
+                    Some(at) => {
+                        let day =
+                            s.occurrence_event(&e.uid, at).map_or_else(|| crate::i18n::date(&dates::when_text(at, &s.clock)), |o| invite_when(&o, s));
+                        tf!("{name} proposes a new time for the occurrence on {day}: {when}", name = name, day = day, when = invite_when(e, s))
+                    }
+                    None => tf!("{name} proposes a new time: {when}", name = name, when = invite_when(e, s)),
+                };
+                ui.label(RichText::new(line).color(t.text));
                 ui.horizontal_wrapped(|ui| {
                     if widgets::pill_button(ui, Icon::Read, "Accept proposal", &t).clicked() {
                         acts.push(Action::Run("invite.acceptProposal", json!({})));

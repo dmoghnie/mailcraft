@@ -1988,6 +1988,7 @@ count	occurrences	次
 	The organizer declined your proposed time: the meeting stays as it was.	组织者拒绝了你提议的时间：会议保持不变。
 	Your answer	你的答复
 	{name} proposes a new time: {when}	{name} 提议了新时间：{when}
+	{name} proposes a new time for the occurrence on {day}: {when}	{name} 为 {day} 的这一次提议了新时间：{when}
 	Forward meeting	转发会议
 	Forward meeting…	转发会议…
 	Invitations in the Inbox	收件箱中的邀请
@@ -2435,6 +2436,7 @@ count	occurrences	次
 	Delegate	委托他人
 	Delegate meeting	委托他人参加会议
 	Delegate…	委托他人…
+	Propose new time…	提议新时间…
 	Delegated	已委托
 	Invite…	邀请…
 	Name <address>	姓名 <地址>
@@ -2538,6 +2540,7 @@ count	occurrences	次
 	{who} asked {delegate} to go to {summary} in their place.	{who} 已请 {delegate} 代其参加 {summary}。
 	New time proposed: {summary}	提议新时间: {summary}
 	{who} proposes a new time for {summary}: {when}.	{who} 为 {summary} 提议了新时间: {when}。
+	{who} proposes a new time for {summary} on {occurrence}: {when}.	{who} 为 {occurrence} 的 {summary} 提议了新时间: {when}。
 	New time declined: {summary}	新时间被拒绝: {summary}
 	The proposed new time for {summary} was declined. The meeting stays as it was.	为 {summary} 提议的新时间已被拒绝。会议保持不变。
 	Cancel meeting	取消会议
