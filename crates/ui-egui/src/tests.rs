@@ -441,6 +441,8 @@ pub(crate) fn tour() {
             Dialog::commands("zzz"),
             Dialog::ConfirmDelete { count: 2, one: None },
             Dialog::ConfirmDeleteContact { uid: "zoe".into(), name: "Zoe Park".into() },
+            Dialog::TaskListName { rename: Some("https://dav.example.org/cal/zoe/errands/".into()), name: "Errands".into(), error: None },
+            Dialog::DeleteTaskList { list: "https://dav.example.org/cal/zoe/errands/".into(), name: "Errands".into(), error: None },
             Dialog::EmptySubject,
             Dialog::SendCheck(vec![
                 mailcraft_engine::SendCheck::Lookalike { address: "orders@printsh0p.example".into(), like: "printshop.example".into() },

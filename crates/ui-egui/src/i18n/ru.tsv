@@ -3358,3 +3358,11 @@ count	occurrences	повторений
 	Move expired mail to Deleted Items	Перемещать просроченные письма в «Удалённые»
 	Old calendar items and completed tasks follow these settings too.	Старые элементы календаря и завершённые задачи тоже следуют этим параметрам.
 	With all folders, calendar items that ended before then and tasks completed before then go too.	Со всеми папками архивируются и элементы календаря, закончившиеся раньше, и задачи, завершённые раньше.
+	No time	Без времени
+	Delete task list…	Удалить список задач…
+	Rename task list	Переименовать список задач
+	The task list and all its tasks will be deleted on the server for good. This can't be undone.	Список задач и все его задачи будут безвозвратно удалены с сервера. Это действие нельзя отменить.
+	New subtask	Новая подзадача
+	Subtask of	Подзадача для
+	Due time	Время срока
+	An item not in this list	Элемент не из этого списка

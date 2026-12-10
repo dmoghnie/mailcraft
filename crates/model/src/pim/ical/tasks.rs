@@ -278,6 +278,44 @@ impl Task {
         })
     }
 
+    /// Make it a subtask of the task with uid `parent`, or of none (gap 14): its `RELATED-TO`
+    /// that names its parent ([`Task::parent`]) gives way to `RELATED-TO;RELTYPE=PARENT` (RFC
+    /// 9253 §9.1, as Nextcloud's Tasks and Thunderbird write it); its other relations stay.
+    /// `false`, nothing changed: no uid to name, or no room left for the line.
+    pub fn set_parent(&mut self, parent: Option<&str>) -> bool {
+        let uid = parent.map(stored_uid);
+        if uid.as_ref().is_some_and(|u| u.is_empty() || *u == self.uid) {
+            return false;
+        }
+        let mut depth = 0usize;
+        let mut kept: Vec<String> = Vec::with_capacity(self.extra.len().saturating_add(1));
+        for raw in &self.extra {
+            let line = parse_line(raw);
+            match line.as_ref().map(|l| l.name.as_str()) {
+                Some("BEGIN") => depth = depth.saturating_add(1),
+                Some("END") => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+            let names_parent = depth == 0
+                && line.as_ref().is_some_and(|l| {
+                    l.name == "RELATED-TO"
+                        && l.param("VALUE").is_none()
+                        && l.param("RELTYPE").is_none_or(|r| r.trim_matches('"').trim().eq_ignore_ascii_case("PARENT"))
+                });
+            if !names_parent {
+                kept.push(raw.clone());
+            }
+        }
+        if let Some(u) = uid {
+            if kept.len() >= EXTRA_MAX {
+                return false;
+            }
+            kept.insert(0, format!("RELATED-TO;RELTYPE=PARENT:{u}"));
+        }
+        self.extra = kept;
+        true
+    }
+
     /// The message it was made from (issue #325): the id its `URL` gives as a `mid:` address
     /// (RFC 2392), as [`Task::set_message`] writes it.
     pub fn message_id(&self) -> Option<String> {
@@ -343,7 +381,10 @@ pub(super) fn write_task(t: &Task, now: i64, out: &mut String) {
     // A rule needs a start to repeat from: the due day when there's none.
     let start = t.start.or_else(|| t.rrule.as_ref().and(t.due));
     if let Some(s) = start {
-        match as_read(src.and_then(|x| x.start), s) {
+        // One made from the due day starts when it's due, at its time when it has one: `DTSTART`
+        // and `DUE` are both days or both times (RFC 5545 §3.8.2.3).
+        let kept = if t.start.is_some() { src.and_then(|x| x.start) } else { src.and_then(|x| x.due) };
+        match as_read(kept, s) {
             Some(at) => lines.push(format!("DTSTART:{at}")),
             None => lines.push(format!("DTSTART;VALUE=DATE:{}", day(s))),
         }

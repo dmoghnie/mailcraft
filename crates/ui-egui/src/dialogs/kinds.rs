@@ -260,6 +260,11 @@ impl Dialog {
         Dialog::Task(Box::new(crate::pim_dialogs::TaskForm::new(s, due)))
     }
 
+    /// A new task under the task `parent` in `account`'s task list `list` (gap 14).
+    pub fn new_subtask(s: &Session, account: &str, list: &str, parent: &str) -> Dialog {
+        Dialog::Task(Box::new(crate::pim_dialogs::TaskForm::subtask(s, account, list, parent)))
+    }
+
     /// A task, to edit.
     pub fn open_task(s: &Session, uid: &str) -> Option<Dialog> {
         crate::pim_dialogs::TaskForm::open(s, uid).map(|f| Dialog::Task(Box::new(f)))
@@ -378,7 +383,8 @@ impl Dialog {
             | Dialog::MoveFolder { error, .. }
             | Dialog::DeleteFolder { error, .. }
             | Dialog::NewCategory { error, .. }
-            | Dialog::NewTaskList { error, .. } => *error = Some(e),
+            | Dialog::TaskListName { error, .. }
+            | Dialog::DeleteTaskList { error, .. } => *error = Some(e),
             Dialog::EditRule(f) => f.error = Some(e),
             Dialog::SearchFolder(f) => f.error = Some(e),
             Dialog::QuickStep(f) => f.error = Some(e),

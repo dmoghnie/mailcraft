@@ -240,9 +240,9 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
         }
         Dialog::Event(f) => crate::pim_dialogs::event(ui, f, s, t, acts),
         Dialog::Task(f) => crate::pim_dialogs::task(ui, f, t, acts),
-        Dialog::NewTaskList { name, error } => {
+        Dialog::TaskListName { rename, name, error } => {
             ui.set_width(crate::sizes::DIALOG_S);
-            title(ui, t, "New task list");
+            title(ui, t, if rename.is_some() { "Rename task list" } else { "New task list" });
             label_over(ui, t, "Task list name");
             let r = ui.add(crate::widgets::line_edit(name).desired_width(f32::INFINITY));
             if ui.memory(|m| m.focused().is_none()) {
@@ -254,10 +254,29 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
                 field_error(ui, t, e);
             }
             let ready = !name.trim().is_empty();
-            let (ok, cancel) = buttons(ui, t, "Create", ready);
+            let (ok, cancel) = buttons(ui, t, if rename.is_some() { "Rename" } else { "Create" }, ready);
             if (ok || enter) && ready {
                 *error = None;
-                acts.push(Action::Submit("task.newList", json!({"name": name.trim()})));
+                acts.push(match rename {
+                    Some(list) => Action::Submit("task.renameList", json!({"list": list, "name": name.trim()})),
+                    None => Action::Submit("task.newList", json!({"name": name.trim()})),
+                });
+            }
+            !cancel
+        }
+        Dialog::DeleteTaskList { list, name, error } => {
+            ui.set_width(crate::sizes::DIALOG_S);
+            title(ui, t, &tf!("Delete “{name}”?", name = name));
+            ui.label(
+                RichText::new(tl!("The task list and all its tasks will be deleted on the server for good. This can't be undone.")).color(t.dim),
+            );
+            if let Some(e) = error {
+                field_error(ui, t, e);
+            }
+            let (ok, cancel) = danger_buttons(ui, t, "Delete", true);
+            if ok {
+                *error = None;
+                acts.push(Action::Submit("task.deleteList", json!({"list": list})));
             }
             !cancel
         }

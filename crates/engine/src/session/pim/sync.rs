@@ -51,6 +51,8 @@ impl Session {
         p.dav_pass = p.dav_pass.max(sync.pass);
         // Task lists asked for, tried (made, and read with the others; or said why not).
         p.new_task_lists.retain(|n| !sync.made_task_lists.contains(n));
+        p.renamed_task_lists.retain(|r| !sync.renamed_task_lists.contains(r));
+        p.deleted_task_lists.retain(|d| !sync.deleted_task_lists.contains(d));
         p.caldav_home = sync.caldav_home.clone().or_else(|| Some(String::new()));
         p.carddav_home = sync.carddav_home.clone().or_else(|| Some(String::new()));
         if !sync.homes_kept || p.dav_checked.is_none() {
@@ -361,16 +363,25 @@ fn merge_task_lists(
     for t in p.tasks.iter_mut().filter(|t| !t.list.is_empty() && refused.contains(t.task.uid.as_str())) {
         t.dirty = false;
     }
+    // Renamed or deleted here since the sync began (gap 14): as they are here until the next.
+    let lists: Vec<mailcraft_model::pim::TaskList> = lists
+        .iter()
+        .filter(|l| !p.deleted_task_lists.contains(&l.id))
+        .map(|l| match p.renamed_task_lists.iter().find(|(id, _)| *id == l.id) {
+            Some((_, name)) => mailcraft_model::pim::TaskList { name: name.clone(), ..l.clone() },
+            None => l.clone(),
+        })
+        .collect();
     let listed: HashSet<&str> = lists.iter().map(|l| l.id.as_str()).collect();
     p.tasks.retain(|t| t.list.is_empty() || listed.contains(t.list.as_str()) || t.dirty);
-    p.task_lists = lists.to_vec();
+    p.task_lists = lists.clone();
     let fallback = p.default_task_list().map(|l| l.id.clone()).unwrap_or_default();
     for t in p.tasks.iter_mut().filter(|t| !t.list.is_empty() && !listed.contains(t.list.as_str())) {
         t.list = fallback.clone();
         t.href.clear();
         t.etag.clear();
     }
-    for list in &sync.synced_task_lists {
+    for list in sync.synced_task_lists.iter().filter(|l| listed.contains(l.as_str())) {
         // Changed here and not yet stored, though the server has it in this list (stored by a
         // sync taken in after this one began): its item there, to send the change over it.
         for t in p.tasks.iter_mut().filter(|t| &t.list == list && t.dirty && t.href.is_empty()) {

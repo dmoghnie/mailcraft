@@ -3345,3 +3345,11 @@ count	occurrences	Terminen
 	Move expired mail to Deleted Items	Abgelaufene E-Mails nach „Gelöschte Elemente“ verschieben
 	Old calendar items and completed tasks follow these settings too.	Alte Kalenderelemente und erledigte Aufgaben folgen ebenfalls diesen Einstellungen.
 	With all folders, calendar items that ended before then and tasks completed before then go too.	Mit allen Ordnern werden auch Kalenderelemente archiviert, die davor endeten, und Aufgaben, die davor erledigt wurden.
+	No time	Keine Uhrzeit
+	Delete task list…	Aufgabenliste löschen…
+	Rename task list	Aufgabenliste umbenennen
+	The task list and all its tasks will be deleted on the server for good. This can't be undone.	Die Aufgabenliste und alle ihre Aufgaben werden auf dem Server endgültig gelöscht. Dies kann nicht rückgängig gemacht werden.
+	New subtask	Neue Unteraufgabe
+	Subtask of	Unteraufgabe von
+	Due time	Fälligkeitszeit
+	An item not in this list	Ein Element außerhalb dieser Liste

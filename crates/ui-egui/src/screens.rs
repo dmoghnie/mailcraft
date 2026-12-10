@@ -368,7 +368,8 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
             .map(|e| Dialog::PassMeeting(crate::pim_dialogs::PassForm::new(crate::pim_dialogs::Passing::Forward, &e.uid, &e.summary, None))),
         event.as_ref().map(|e| Dialog::CancelMeeting(crate::pim_dialogs::CancelForm::new(&e.uid, &e.summary, None))),
         Some(Dialog::names_for(crate::dialogs::NamesFor::Calendars, "")),
-        Some(Dialog::NewTaskList { name: "Errands".into(), error: None }),
+        Some(Dialog::TaskListName { rename: None, name: "Errands".into(), error: None }),
+        Some(Dialog::DeleteTaskList { list: "https://dav.example.org/cal/zoe/errands/".into(), name: "Errands".into(), error: None }),
         Some(Dialog::SearchFolder(Box::new(crate::dialogs::SearchFolderForm::new()))),
         Some(Dialog::QuickStep(Box::new(crate::dialogs::QuickStepForm {
             name: "To the tracker".into(),

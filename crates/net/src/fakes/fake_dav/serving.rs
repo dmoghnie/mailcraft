@@ -114,6 +114,18 @@ impl Data {
             "POST" if self.schedules && r.path == OUTBOX => self.free_busy_query(r),
             "REPORT" => self.report(&r.path, &r.body),
             "PUT" => self.put_item(r),
+            "PROPPATCH" => self.rename(&r.path, &r.body),
+            // The task list deleted with its tasks (gap 14), unless the user may only read it.
+            "DELETE" if r.path == TASKS => match self.task_list {
+                Some(true) => reply("403 Forbidden"),
+                Some(false) => {
+                    self.task_list = None;
+                    self.items.retain(|href, _| !href.starts_with(TASKS));
+                    self.ctag += 1;
+                    reply("204 No Content")
+                }
+                None => reply("404 Not Found"),
+            },
             "DELETE" => self.delete_item(&r.path, r.if_match.as_deref()),
             "MOVE" => self.move_item(r),
             // A task list made (issue #294): the one the fake keeps, when it has none.
@@ -177,6 +189,7 @@ impl Data {
                         .unwrap_or_default()
                 };
                 let col = |kind: &str, name: &str, write: bool, comps: String, href: &str| {
+                    let name = esc(self.names.get(href).map_or(name, String::as_str));
                     format!(
                         "<d:resourcetype><d:collection/>{kind}</d:resourcetype><d:displayname>{name}</d:displayname><cs:getctag>{}</cs:getctag><d:current-user-privilege-set><d:privilege><d:{}/></d:privilege></d:current-user-privilege-set>{comps}{}",
                         self.ctag,
@@ -310,6 +323,25 @@ impl Data {
         self.items.insert(to.to_string(), item);
         self.ctag += 1;
         reply("201 Created")
+    }
+
+    /// A collection's `displayname` set (gap 14): refused (403) for one the user may not change.
+    fn rename(&mut self, p: &str, body: &str) -> Reply {
+        let calendars = [CAL, TASKS, HOME];
+        if !calendars.contains(&p) {
+            return reply("404 Not Found");
+        }
+        let name = crate::xml::parse(body).find("displayname").map(|d| d.text.clone()).unwrap_or_default();
+        let refused = self.forbidden.iter().any(|f| f == p) || (p == TASKS && self.task_list == Some(true));
+        if !refused {
+            self.names.insert(p.to_string(), name);
+            self.ctag += 1;
+        }
+        let status = if refused { "HTTP/1.1 403 Forbidden" } else { "HTTP/1.1 200 OK" };
+        let body = multistatus(&[format!(
+            "<d:response><d:href>{p}</d:href><d:propstat><d:prop><d:displayname/></d:prop><d:status>{status}</d:status></d:propstat></d:response>"
+        )]);
+        ("207 Multi-Status", Vec::new(), body)
     }
 
     fn delete_item(&mut self, p: &str, if_match: Option<&str>) -> Reply {

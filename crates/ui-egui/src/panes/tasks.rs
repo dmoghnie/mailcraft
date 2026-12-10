@@ -96,13 +96,33 @@ fn task_lists(s: &Session, ui: &mut Ui, acts: &mut Vec<Action>) {
         if r.clicked() && shown != Some(l.id.as_str()) {
             acts.push(Action::Run("task.showList", json!({"list": l.id})));
         }
+        list_menu(&r, l, acts);
     }
     if can_make {
         ui.add_space(4.0);
         if ui.button(tl!("New task list…")).clicked() {
-            acts.push(Action::Dialog(Dialog::NewTaskList { name: String::new(), error: None }));
+            acts.push(Action::Dialog(Dialog::TaskListName { rename: None, name: String::new(), error: None }));
         }
     }
+}
+
+/// A task list's right-click menu (gap 14), for one of the user's own they may change: Rename…,
+/// and Delete task list… for one of tasks alone (a calendar that holds events isn't deleted
+/// from Tasks). Deleting is asked about first: it can't be undone.
+fn list_menu(r: &egui::Response, l: &mailcraft_engine::model::pim::TaskList, acts: &mut Vec<Action>) {
+    if l.read_only || l.foreign {
+        return;
+    }
+    crate::menus::right_click(r, |ui| {
+        if ui.button(tl!("Rename…")).clicked() {
+            acts.push(Action::Dialog(Dialog::TaskListName { rename: Some(l.id.clone()), name: l.name.clone(), error: None }));
+            ui.close();
+        }
+        if l.tasks_only && ui.button(tl!("Delete task list…")).clicked() {
+            acts.push(Action::Dialog(Dialog::DeleteTaskList { list: l.id.clone(), name: l.name.clone(), error: None }));
+            ui.close();
+        }
+    });
 }
 
 /// The name of a task's list, when it's worth saying: there are several, and they're all shown.
@@ -397,6 +417,12 @@ fn row(s: &Session, t: &Tokens, st: &mut UiState, ui: &mut Ui, r: &ListedTask<'_
         // The message it was made from (issue #325).
         if task.message_id().is_some() && ui.button(tl!("Open the message")).clicked() {
             acts.push(Action::Run("task.openMessage", json!({"uid": task.uid})));
+            ui.close();
+        }
+        // A task under it (gap 14), where its list keeps subtasks: a CalDAV one it can change.
+        let keeps_subtasks = !r.list.is_empty() && s.pim.get(r.account).is_some_and(|p| p.task_list_writable(r.list)) && !s.task_partial(&task.uid);
+        if keeps_subtasks && ui.button(tl!("New subtask")).clicked() {
+            acts.push(Action::Dialog(Dialog::new_subtask(s, r.account, r.list, &task.uid)));
             ui.close();
         }
         ui.separator();

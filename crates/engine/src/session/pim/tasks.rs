@@ -12,7 +12,10 @@ use super::reminders::{REMINDER_KEPT_AFTER_END, ReminderKey};
 use super::*;
 
 mod grouping;
+mod lists;
+mod subtasks;
 pub use grouping::{SUBTASK_DEPTH_MAX, TaskHeading, TaskLine};
+pub(crate) use subtasks::set_parent;
 
 /// Most tasks an account keeps, and most characters in a title and in the notes.
 const MAX_TASKS: usize = 10_000;
@@ -152,6 +155,43 @@ pub(crate) fn check_task(t: &Task, before: Option<&Task>) -> Result<(), CmdError
     }
     Ok(())
 }
+
+/// Whether `t` has a time of day on its start or due day that `before` didn't (gap 14): kept on
+/// a CalDAV server's task list alone (Exchange's tasks and those kept here are by day, as
+/// Outlook's). One taken off, or kept as it was, is no new time.
+fn new_time(t: &Task, before: Option<&Task>) -> bool {
+    let times = |x: Option<&Task>| x.and_then(|x| x.source.as_deref()).map_or((None, None), |s| (s.start, s.due));
+    let ((start, due), (was_start, was_due)) = (times(Some(t)), times(before));
+    (start.is_some() && start != was_start) || (due.is_some() && due != was_due)
+}
+
+/// A CalDAV task's times of day where it's at now (gap 14): each on its day, and `DTSTART` and
+/// `DUE` with a time both or neither (RFC 5545 §3.8.2.3): a start day beside a due time starts at the start of its day; a due day beside a start time
+/// (given a due day alone, from the To-Do bar's flags say) is due at the start's time of day.
+fn times_in_step(clock: &mailcraft_model::dates::Clock, t: &mut Task) {
+    // A time on a day it's no longer on (its day moved, the time not given): that time of day
+    // here on the day it's on now, the same on the clock across a change to or from summer time
+    // (a move by whole days of UTC kept the time in UTC, an hour off).
+    let moved = |kept: Option<(i64, i64)>, day: Option<i64>| match (kept, day) {
+        (Some((was, at)), Some(now)) if was != now => Some(clock.utc(now.saturating_add(clock.local(at).rem_euclid(86_400)))),
+        _ => None,
+    };
+    if let Some(at) = moved(t.source.as_ref().and_then(|s| s.start), t.start) {
+        t.set_start_at(Some(at));
+    }
+    if let Some(at) = moved(t.source.as_ref().and_then(|s| s.due), t.due) {
+        t.set_due_at(Some(at));
+    }
+    if let (Some(day), None, Some(_)) = (t.start, t.start_at(), t.due_at()) {
+        t.set_start_at(Some(clock.utc(day)));
+    }
+    if let (Some(day), None, Some(start)) = (t.due, t.due_at(), t.start_at()) {
+        t.set_due_at(Some(clock.utc(day.saturating_add(clock.local(start).rem_euclid(86_400)))));
+    }
+}
+
+/// Why a time of day isn't set on a task that's not in a CalDAV task list.
+const TIMES_ON_CALDAV: &str = "a time of day is kept on a CalDAV server's task list alone: this task's dates are days alone";
 
 /// A rule with `COUNT` counted down by the time just done (`None`: that was its last), so a
 /// series that ends after so many times ends; any other rule as it is.
@@ -342,10 +382,7 @@ impl Session {
     /// else the first that has one): made at its next sync (issue #294: a server with none kept
     /// MailCraft's tasks on this computer).
     pub fn new_task_list(&mut self, account: Option<&str>, name: &str) -> CmdResult {
-        let name = name.trim();
-        if name.is_empty() || name.chars().count() > 100 || name.chars().any(char::is_control) {
-            return Err(CmdError::Params("a task list's name: up to 100 characters, on one line".into()));
-        }
+        let name = lists::task_list_name(name)?;
         let able = self.task_list_accounts();
         let current = self.current_account().map(|a| a.config.id.clone());
         let account = match account {
@@ -454,6 +491,9 @@ impl Session {
     /// Add a task to a task list of its account's server (`None`: the account's default).
     pub fn create_task_in(&mut self, account: Option<&str>, list: Option<&str>, t: Task) -> CmdResult {
         check_task(&t, None)?;
+        if new_time(&t, None) && self.list_for(&self.account_or_shown(account)?, list)?.is_empty() {
+            return Err(CmdError::Disabled(TIMES_ON_CALDAV.into()));
+        }
         self.add_task(account, list, t, false)
     }
 
@@ -496,6 +536,9 @@ impl Session {
             _ => self.list_for(&account, list)?,
         };
         let remote = self.tasks_sync(&account) || !list.is_empty();
+        if !list.is_empty() {
+            times_in_step(&self.clock, &mut t);
+        }
         let p = self.pim_mut(&account);
         // One it takes the place of keeps its item on the server: changed there, not made twice.
         let mut kept = StoredTask::default();
@@ -517,7 +560,7 @@ impl Session {
         let list = self.find_task_in(Some(&account), uid).map(|r| r.list).unwrap_or_default();
         self.task_writable(&account, &list)?;
         self.task_whole(uid)?;
-        let now = self.clock.now;
+        let (now, clock) = (self.clock.now, self.clock);
         let remote = self.tasks_sync(&account) || !list.is_empty();
         let p = self.pim_mut(&account);
         let Some(stored) = p.tasks.iter_mut().find(|t| t.task.uid == uid) else { return Err(CmdError::Params(format!("no task `{uid}`"))) };
@@ -526,6 +569,12 @@ impl Session {
         change(&mut t);
         t.uid = before.uid.clone();
         check_task(&t, Some(&before))?;
+        if list.is_empty() && new_time(&t, Some(&before)) {
+            return Err(CmdError::Disabled(TIMES_ON_CALDAV.into()));
+        }
+        if !list.is_empty() {
+            times_in_step(&clock, &mut t);
+        }
         tidy(&mut t, now);
         if t == before {
             return Ok(serde_json::json!({"uid": uid, "changed": false}));

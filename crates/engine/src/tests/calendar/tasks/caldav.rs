@@ -7,6 +7,10 @@ use mailcraft_model::pim::{DavSync, StoredTask, Task, TaskList};
 
 use super::*;
 
+mod lists;
+mod subtasks;
+mod times;
+
 const CAL: &str = "https://dav.example.org/calendars/zoe/personal/";
 const TASKS: &str = "https://dav.example.org/calendars/zoe/tasks/";
 const SHARED: &str = "https://dav.example.org/calendars/ana/team/";

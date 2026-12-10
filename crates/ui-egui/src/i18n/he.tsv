@@ -3340,3 +3340,11 @@ count	occurrences	פעמים
 	Move expired mail to Deleted Items	העברת דואר שתוקפו פג לפריטים שנמחקו
 	Old calendar items and completed tasks follow these settings too.	גם פריטי לוח שנה ישנים ומשימות שהושלמו פועלים לפי ההגדרות האלה.
 	With all folders, calendar items that ended before then and tasks completed before then go too.	עם כל התיקיות, עוברים גם פריטי לוח שנה שהסתיימו לפני כן ומשימות שהושלמו לפני כן.
+	No time	ללא שעה
+	Delete task list…	מחיקת רשימת המשימות…
+	Rename task list	שינוי שם רשימת המשימות
+	The task list and all its tasks will be deleted on the server for good. This can't be undone.	רשימת המשימות וכל המשימות שבה יימחקו מהשרת לצמיתות. אי אפשר לבטל זאת.
+	New subtask	משימת משנה חדשה
+	Subtask of	משימת משנה של
+	Due time	שעת יעד
+	An item not in this list	פריט שאינו ברשימה זו

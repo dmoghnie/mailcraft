@@ -3,10 +3,10 @@
 use mailcraft_model::pim::{Task, TaskPriority, TaskStatus};
 
 use super::*;
-use crate::session::pim::{TaskHeading, TaskLine, TasksOrder};
+use crate::session::pim::{TaskHeading, TaskLine, TasksOrder, set_parent};
 
 /// What a task's params look like (create and update; update also takes its `uid`).
-const TASK_PARAMS: &str = r#"{"title": string, "notes"?: string, "start"?: "YYYY-MM-DD" | "" (none), "due"?: "YYYY-MM-DD" | "" (none), "status"?: "notStarted"|"inProgress"|"completed"|"waiting"|"deferred", "percent"?: 0-100, "priority"?: "low"|"normal"|"high", "categories"?: [string] | "Work, Clients", "reminder"?: "YYYY-MM-DDTHH:MM" | "none", "repeat"?: "daily"|"weekly"|"monthly"|"yearly"|RRULE|"none", "account"?: string, "list"?: string (a task list's id, from task.lists; else the account's default), "message"?: string (task.create: the Message-ID of the message it's made from, kept as its link but in an Exchange account)}"#;
+const TASK_PARAMS: &str = r#"{"title": string, "notes"?: string, "start"?: "YYYY-MM-DD" | "" (none), "due"?: "YYYY-MM-DD" | "" (none), "startTime"?: "HH:MM" | "" (the day alone), "dueTime"?: "HH:MM" | "" (a CalDAV task list's tasks: a start day without a time beside a due time starts at the start of its day), "status"?: "notStarted"|"inProgress"|"completed"|"waiting"|"deferred", "percent"?: 0-100, "priority"?: "low"|"normal"|"high", "categories"?: [string] | "Work, Clients", "reminder"?: "YYYY-MM-DDTHH:MM" | "none", "repeat"?: "daily"|"weekly"|"monthly"|"yearly"|RRULE|"none", "account"?: string, "list"?: string (a task list's id, from task.lists; else the account's default), "message"?: string (task.create: the Message-ID of the message it's made from, kept as its link but in an Exchange account), "parent"?: string (a CalDAV task's: the uid of a task in its list to go under, never one under it; task.create puts it in that task's list) | "" (none)}"#;
 
 fn has_task(s: &Session) -> Option<&'static str> {
     if s.pim.values().any(|p| !p.tasks.is_empty()) { None } else { Some("there are no tasks") }
@@ -17,7 +17,7 @@ fn task_json(account: &str, list: &str, t: &Task) -> Value {
     json!({
         "uid": t.uid, "account": account, "list": list, "title": t.title, "notes": t.notes, "start": t.start, "due": t.due,
         "completed": t.completed, "status": t.status.code(), "percent": t.percent, "priority": t.priority.code(),
-        "categories": t.categories, "reminder": t.reminder, "repeat": t.rrule, "modified": t.modified,
+        "startAt": t.start_at(), "dueAt": t.due_at(), "categories": t.categories, "reminder": t.reminder, "repeat": t.rrule, "modified": t.modified,
         "parent": t.parent(), "message": t.message_id(),
     })
 }
@@ -49,14 +49,32 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             if let Some(id) = p::str(v, "message").filter(|_| s.task_keeps_link(p::str(v, "account"))) {
                 t.set_message(id);
             }
+            // A subtask (gap 14): in its parent's account, and list unless another is named.
+            if let Some(parent) = parent_param(v)?.flatten() {
+                let r = s.find_task_in(p::str(v, "account"), parent).ok_or_else(|| CmdError::Params(format!("no task `{}`", short(parent))))?;
+                let list = p::str(v, "list").map(str::trim).filter(|l| !l.is_empty()).unwrap_or(&r.list).to_string();
+                let uid = s.subtask_parent(&r.account, &list, None, parent)?;
+                set_parent(&mut t, Some(&uid))?;
+                return s.create_task_in(Some(&r.account), Some(&list), t);
+            }
             s.create_task_in(p::str(v, "account"), p::str(v, "list"), t)
         })
         .params(TASK_PARAMS)
         .when(has_account),
         CommandSpec::new("task.update", "Edit task", "Tasks", |s, v| {
             let uid = p::req_str(v, "uid")?.to_string();
-            let before = s.find_task(&uid).ok_or_else(|| CmdError::Params(format!("no task `{uid}`")))?.task;
-            let t = task_from(s, v, before)?;
+            let found = s.find_task(&uid).ok_or_else(|| CmdError::Params(format!("no task `{uid}`")))?;
+            let mut t = task_from(s, v, found.task)?;
+            // Under another task, or none (gap 14): one of the list it's in, or goes to.
+            match parent_param(v)? {
+                Some(Some(parent)) => {
+                    let list = p::str(v, "list").map(str::trim).filter(|l| !l.is_empty()).unwrap_or(&found.list);
+                    let parent = s.subtask_parent(&found.account, list, Some(&uid), parent)?;
+                    set_parent(&mut t, Some(&parent))?;
+                }
+                Some(None) => set_parent(&mut t, None)?,
+                None => {}
+            }
             // Into another task list first (issue #201): stored there, deleted from the one it was
             // in. A list it can't go to refuses the whole change, nothing of it saved.
             if let Some(list) = p::str(v, "list").map(str::trim).filter(|l| !l.is_empty()) {
@@ -137,6 +155,13 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         // A task list made on the server (issue #294).
         CommandSpec::new("task.newList", "New task list", "Tasks", |s, v| s.new_task_list(p::str(v, "account"), p::req_str(v, "name")?))
             .params(r#"{"name": string, "account"?: string (an account whose calendars are on a CalDAV server; else the one on screen's)} (made at its next sync)"#),
+        // A task list renamed, or deleted with its tasks (gap 14), on the server at its next sync.
+        CommandSpec::new("task.renameList", "Rename task list", "Tasks (a task list)", |s, v| {
+            s.rename_task_list(p::req_str(v, "list")?, p::req_str(v, "name")?)
+        })
+        .params(r#"{"list": string (a task list's id, from task.lists), "name": string}"#),
+        CommandSpec::new("task.deleteList", "Delete task list", "Tasks (a task list)", |s, v| s.delete_task_list(p::req_str(v, "list")?))
+            .params(r#"{"list": string (a task list's id, from task.lists: one of tasks alone)} (with its tasks, for good: asked about first)"#),
         CommandSpec::new("task.showList", "Show a task list", "Tasks › View", |s, v| {
             let list = p::str(v, "list").map(str::trim).filter(|l| !l.is_empty());
             if let Some(l) = list
@@ -177,6 +202,23 @@ fn open_deal_link(s: &mut Session, v: &Value) -> CmdResult {
     }
 }
 
+/// The task a task goes under (gap 14): a uid, `""`, `"none"` or null for none; `None` when not
+/// given.
+fn parent_param(v: &Value) -> Result<Option<Option<&str>>, CmdError> {
+    match v.get("parent") {
+        None => Ok(None),
+        Some(Value::Null) => Ok(Some(None)),
+        Some(Value::String(x)) if matches!(x.trim(), "" | "none") => Ok(Some(None)),
+        Some(Value::String(x)) => Ok(Some(Some(x.trim()))),
+        Some(_) => Err(CmdError::Params("`parent` is a task's uid".into())),
+    }
+}
+
+/// At most 200 characters of what was given, to say it back.
+fn short(x: &str) -> String {
+    x.chars().take(200).collect()
+}
+
 /// A day from params: `YYYY-MM-DD` (or a date and time: its local day), `""` or null for none;
 /// `Err` for anything else. `None` when not given.
 fn day_param(s: &Session, v: &Value, k: &str) -> Result<Option<Option<i64>>, CmdError> {
@@ -193,6 +235,80 @@ fn day_param(s: &Session, v: &Value, k: &str) -> Result<Option<Option<i64>>, Cmd
     }
 }
 
+/// A time of day from params: `HH:MM` as (hour, minute), `""`, `"none"` or null for none (the
+/// day alone); `None` when not given.
+fn time_param(v: &Value, k: &str) -> Result<Option<Option<(i64, i64)>>, CmdError> {
+    let typed = match v.get(k) {
+        None => return Ok(None),
+        Some(Value::Null) => return Ok(Some(None)),
+        Some(Value::String(x)) if matches!(x.trim(), "" | "none") => return Ok(Some(None)),
+        Some(Value::String(x)) => x.trim(),
+        Some(_) => return Err(CmdError::Params(format!("`{k}` is a time of day (HH:MM)"))),
+    };
+    let hm = typed
+        .split_once(':')
+        .filter(|(h, m)| (1..=2).contains(&h.len()) && m.len() == 2)
+        .and_then(|(h, m)| Some((h.parse::<i64>().ok()?, m.parse::<i64>().ok()?)))
+        .filter(|(h, m)| (0..24).contains(h) && (0..60).contains(m));
+    hm.map(|x| Some(Some(x)))
+        .ok_or_else(|| CmdError::Params(format!("`{k}` is a time of day (HH:MM), not `{}`", typed.chars().take(40).collect::<String>())))
+}
+
+/// The time a day (UTC midnight, a local day) at `hm` is, as `before` had it when that's the
+/// same time of day (a server's time with seconds isn't cut to the minute).
+fn at_time(s: &Session, day: i64, (h, m): (i64, i64), before: Option<i64>) -> i64 {
+    let at = s.clock.utc(day.saturating_add(h * 3600 + m * 60));
+    before.filter(|b| b.div_euclid(60) == at.div_euclid(60)).unwrap_or(at)
+}
+
+/// A task's start and due times of day from params (`startTime`, `dueTime`, gap 14), on the days
+/// it has now. A task's start and due have a time of day both or neither (RFC 5545 §3.8.2.3):
+/// a due time taken off takes the start's with it, and a start time given beside a due day alone
+/// is refused, as is a time with no day (a start day beside a due time starts at the start of
+/// its day: [`Session::update_task`]).
+fn times_from(s: &Session, v: &Value, t: &mut Task) -> Result<(), CmdError> {
+    let (start, due) = (time_param(v, "startTime")?, time_param(v, "dueTime")?);
+    if start.is_none() && due.is_none() {
+        return Ok(());
+    }
+    if let Some(hm) = start {
+        let at = match (t.start, hm) {
+            (Some(day), Some(hm)) => Some(at_time(s, day, hm, t.start_at())),
+            (None, Some(_)) => return Err(CmdError::Params("a start time needs a start date".into())),
+            (_, None) => None,
+        };
+        // The same time kept as it's kept (its day moved since is no change).
+        if at != t.start_at() {
+            t.set_start_at(at);
+        }
+    }
+    if let Some(hm) = due {
+        let at = match (t.due, hm) {
+            (Some(day), Some(hm)) => Some(at_time(s, day, hm, t.due_at())),
+            (None, Some(_)) => return Err(CmdError::Params("a due time needs a due date".into())),
+            (_, None) => None,
+        };
+        // The same time kept as it's kept (its day moved since is no change).
+        if at != t.due_at() {
+            t.set_due_at(at);
+        }
+    }
+    if t.start_at().is_some() && t.due.is_some() && t.due_at().is_none() {
+        if matches!(start, Some(Some(_))) {
+            return Err(CmdError::Params("give the due date a time too: a task's start and due have a time both or neither".into()));
+        }
+        if due == Some(None) {
+            t.set_start_at(None);
+        }
+    }
+    if let (Some(a), Some(b)) = (t.start_at(), t.due_at())
+        && b < a
+    {
+        return Err(CmdError::Params("the task is due before it starts".into()));
+    }
+    Ok(())
+}
+
 /// A task from command params, starting from `t` (what's not given stays).
 pub(crate) fn task_from(s: &Session, v: &Value, mut t: Task) -> Result<Task, CmdError> {
     if let Some(x) = p::str(v, "title") {
@@ -207,6 +323,14 @@ pub(crate) fn task_from(s: &Session, v: &Value, mut t: Task) -> Result<Task, Cmd
     if let Some(d) = day_param(s, v, "due")? {
         t.due = d;
     }
+    // A day taken off takes its time with it.
+    if t.start.is_none() {
+        t.set_start_at(None);
+    }
+    if t.due.is_none() {
+        t.set_due_at(None);
+    }
+    times_from(s, v, &mut t)?;
     if let Some(x) = p::str(v, "priority") {
         t.priority = TaskPriority::from_code(x).ok_or_else(|| CmdError::Params(format!("`{x}` is not low, normal or high")))?;
     }

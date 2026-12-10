@@ -306,3 +306,70 @@ fn a_task_links_to_its_message() {
     let part = parse("BEGIN:VCALENDAR\r\nBEGIN:VTODO\r\nUID:w\r\nURL:MID:abc%40mail.example/part2\r\nEND:VTODO\r\nEND:VCALENDAR\r\n", 0);
     assert_eq!(part.tasks[0].message_id().as_deref(), Some("abc@mail.example"));
 }
+
+/// Gap 14: a time of day set here on a task's start and due days goes out with them (`DTSTART`
+/// and `DUE` with a time, RFC 5545 §3.8.2), stays when the day is changed, and goes when it's
+/// taken off; a task with days alone is written with days alone. No day, no time.
+#[test]
+fn a_time_of_day_set_here_is_written() {
+    let day = 20_000 * 86_400;
+    let mut t = Task { uid: "t".into(), title: "Call".into(), start: Some(day), due: Some(day + 86_400), ..Default::default() };
+    let back = write_calendar(&[], &[t.clone()], 1_800_000_000);
+    assert!(back.contains("DTSTART;VALUE=DATE:20241004") && back.contains("DUE;VALUE=DATE:20241005"), "{back}");
+    t.set_start_at(Some(day + 9 * 3600));
+    t.set_due_at(Some(day + 86_400 + 17 * 3600));
+    let back = write_calendar(&[], &[t.clone()], 1_800_000_000);
+    assert!(back.contains("DTSTART:20241004T090000Z") && back.contains("DUE:20241005T170000Z"), "{back}");
+    let read = parse(&back, 0).tasks.remove(0);
+    assert_eq!((read.start_at(), read.due_at()), (t.start_at(), t.due_at()));
+    // Due a day later: at the same time.
+    t.due = Some(day + 2 * 86_400);
+    assert_eq!(t.due_at(), Some(day + 2 * 86_400 + 17 * 3600));
+    // Taken off: days alone again.
+    t.set_due_at(None);
+    t.set_start_at(None);
+    assert_eq!(t.source, None);
+    let back = write_calendar(&[], &[t], 1_800_000_000);
+    assert!(back.contains("DTSTART;VALUE=DATE:20241004") && back.contains("DUE;VALUE=DATE:20241006"), "{back}");
+    let mut none = Task { uid: "n".into(), ..Default::default() };
+    none.set_due_at(Some(5));
+    none.set_start_at(Some(5));
+    assert_eq!((none.due_at(), none.source), (None, None));
+}
+
+/// Gap 14: a task made a subtask here names its parent as Nextcloud's Tasks reads it
+/// (`RELATED-TO;RELTYPE=PARENT`, RFC 9253), in place of the parent it had; its other relations
+/// and an alarm's stay. Taken out from under it, it names none. Never its own parent.
+#[test]
+fn a_subtask_made_here_names_its_parent() {
+    let todos = "BEGIN:VCALENDAR\r\nBEGIN:VTODO\r\nUID:child\r\nSUMMARY:Pack\r\nRELATED-TO:old\r\n\
+RELATED-TO;RELTYPE=SIBLING:other\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT1H\r\nRELATED-TO:old\r\nEND:VALARM\r\nEND:VTODO\r\nEND:VCALENDAR\r\n";
+    let mut t = parse(todos, 0).tasks.remove(0);
+    assert_eq!(t.parent().as_deref(), Some("old"));
+    assert!(t.set_parent(Some("trip")));
+    assert_eq!(t.parent().as_deref(), Some("trip"));
+    let back = write_calendar(&[], &[t.clone()], 1_800_000_000);
+    assert!(back.contains("RELATED-TO;RELTYPE=PARENT:trip") && back.contains("RELATED-TO;RELTYPE=SIBLING:other"), "{back}");
+    assert!(!back.contains("RELATED-TO:old\r\nRELATED"), "{back}");
+    assert_eq!(parse(&back, 0).tasks[0].parent().as_deref(), Some("trip"));
+    assert!(!t.set_parent(Some("child")) && !t.set_parent(Some("\r\n")), "itself, or no uid");
+    assert_eq!(t.parent().as_deref(), Some("trip"));
+    assert!(t.set_parent(None));
+    assert_eq!(t.parent(), None);
+    let back = write_calendar(&[], &[t], 1_800_000_000);
+    assert!(back.contains("RELATED-TO;RELTYPE=SIBLING:other") && back.contains("RELATED-TO:old"), "the alarm's own: {back}");
+}
+
+/// A repeating task with no start of its own starts on its due day (a rule needs a `DTSTART`):
+/// at its due time when it has one, as `DTSTART` and `DUE` are both days or both times (RFC
+/// 5545 §3.8.2.3; a server that checks refused it as a day beside a time).
+#[test]
+fn a_repeating_tasks_start_from_its_due_time_has_that_time() {
+    let day = 20_000 * 86_400;
+    let mut t = Task { uid: "r".into(), title: "Report".into(), due: Some(day), rrule: Some("FREQ=WEEKLY".into()), ..Default::default() };
+    let back = write_calendar(&[], &[t.clone()], 1_800_000_000);
+    assert!(back.contains("DTSTART;VALUE=DATE:20241004") && back.contains("DUE;VALUE=DATE:20241004"), "{back}");
+    t.set_due_at(Some(day + 16 * 3600));
+    let back = write_calendar(&[], &[t], 1_800_000_000);
+    assert!(back.contains("DTSTART:20241004T160000Z") && back.contains("DUE:20241004T160000Z"), "{back}");
+}

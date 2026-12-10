@@ -3345,3 +3345,11 @@ count	occurrences	occurrences
 	Move expired mail to Deleted Items	Déplacer le courrier expiré vers Éléments supprimés
 	Old calendar items and completed tasks follow these settings too.	Les anciens éléments du calendrier et les tâches terminées suivent aussi ces paramètres.
 	With all folders, calendar items that ended before then and tasks completed before then go too.	Avec tous les dossiers, les éléments du calendrier terminés avant cette date et les tâches achevées avant elle partent aussi.
+	No time	Sans heure
+	Delete task list…	Supprimer la liste de tâches…
+	Rename task list	Renommer la liste de tâches
+	The task list and all its tasks will be deleted on the server for good. This can't be undone.	La liste de tâches et toutes ses tâches seront supprimées définitivement sur le serveur. Cette action est irréversible.
+	New subtask	Nouvelle sous-tâche
+	Subtask of	Sous-tâche de
+	Due time	Heure d'échéance
+	An item not in this list	Un élément hors de cette liste

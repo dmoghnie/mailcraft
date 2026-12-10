@@ -800,9 +800,11 @@ mod multistatus;
 pub use multistatus::multistatus;
 mod rooms;
 mod syncing;
+mod task_lists;
 pub use syncing::sync;
 #[cfg(test)]
 use syncing::{NAME_KEEP, resource_name};
+pub use task_lists::proppatch_refused;
 
 #[cfg(test)]
 mod tests;
