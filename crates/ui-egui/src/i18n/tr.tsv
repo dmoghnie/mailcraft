@@ -3355,3 +3355,8 @@ count	occurrences	kez
 	An item not in this list	Bu listede olmayan bir öğe
 	the header {name}	{name} üst bilgisi
 	has the header {name}	{name} üst bilgisi var
+	Header contains	Üst bilgi şunu içerir
+	Header is	Üst bilgi şudur
+	Has the header	Üst bilgiye sahip
+	Header name, such as X-Mailer	Üst bilgi adı, örneğin X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Üst bilgi adını boşluk veya iki nokta olmadan girin, örneğin X-Mailer

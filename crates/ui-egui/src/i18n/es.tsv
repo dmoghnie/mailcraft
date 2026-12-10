@@ -3355,3 +3355,8 @@ count	occurrences	repeticiones
 	An item not in this list	Un elemento que no está en esta lista
 	the header {name}	el encabezado {name}
 	has the header {name}	tiene el encabezado {name}
+	Header contains	El encabezado contiene
+	Header is	El encabezado es
+	Has the header	Tiene el encabezado
+	Header name, such as X-Mailer	Nombre del encabezado, como X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Indique el nombre del encabezado, sin espacios ni dos puntos, como X-Mailer

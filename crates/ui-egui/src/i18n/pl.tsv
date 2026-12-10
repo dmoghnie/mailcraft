@@ -3368,3 +3368,8 @@ count	occurrences	wystąpieniach
 	An item not in this list	Element spoza tej listy
 	the header {name}	nagłówek {name}
 	has the header {name}	ma nagłówek {name}
+	Header contains	Nagłówek zawiera
+	Header is	Nagłówek to
+	Has the header	Ma nagłówek
+	Header name, such as X-Mailer	Nazwa nagłówka, np. X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Podaj nazwę nagłówka bez spacji i dwukropka, np. X-Mailer

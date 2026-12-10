@@ -3351,3 +3351,8 @@ count	occurrences	回
 	An item not in this list	このリストにない項目
 	the header {name}	ヘッダー {name}
 	has the header {name}	ヘッダー {name} がある
+	Header contains	ヘッダーに次を含む
+	Header is	ヘッダーが次と一致
+	Has the header	ヘッダーがある
+	Header name, such as X-Mailer	ヘッダー名 (例: X-Mailer)
+	Give the header's name, without spaces or a colon, such as X-Mailer	ヘッダー名をスペースやコロンなしで入力してください (例: X-Mailer)

@@ -3355,3 +3355,8 @@ count	occurrences	occurrences
 	An item not in this list	Un élément hors de cette liste
 	the header {name}	l’en-tête {name}
 	has the header {name}	a l’en-tête {name}
+	Header contains	L’en-tête contient
+	Header is	L’en-tête est
+	Has the header	A l’en-tête
+	Header name, such as X-Mailer	Nom de l’en-tête, par exemple X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Indiquez le nom de l’en-tête, sans espace ni deux-points, par exemple X-Mailer

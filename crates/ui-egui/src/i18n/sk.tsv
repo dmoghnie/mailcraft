@@ -3369,3 +3369,8 @@ count	occurrences	opakovaní
 	An item not in this list	Položka mimo tohto zoznamu
 	the header {name}	hlavička {name}
 	has the header {name}	má hlavičku {name}
+	Header contains	Hlavička obsahuje
+	Header is	Hlavička je
+	Has the header	Má hlavičku
+	Header name, such as X-Mailer	Názov hlavičky, napríklad X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Zadajte názov hlavičky bez medzier a dvojbodky, napríklad X-Mailer

@@ -3355,3 +3355,8 @@ count	occurrences	Terminen
 	An item not in this list	Ein Element außerhalb dieser Liste
 	the header {name}	den Header {name}
 	has the header {name}	den Header {name} hat
+	Header contains	Header enthält
+	Header is	Header ist
+	Has the header	Hat den Header
+	Header name, such as X-Mailer	Name des Headers, z. B. X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Geben Sie den Namen des Headers ohne Leerzeichen oder Doppelpunkt an, z. B. X-Mailer

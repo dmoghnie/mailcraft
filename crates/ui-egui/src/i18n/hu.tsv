@@ -3355,3 +3355,8 @@ count	occurrences	előfordulás
 	An item not in this list	Egy elem, amely nincs ebben a listában
 	the header {name}	{name} fejléce
 	has the header {name}	van {name} fejléce
+	Header contains	A fejléc tartalmazza
+	Header is	A fejléc pontosan
+	Has the header	Van ilyen fejléce
+	Header name, such as X-Mailer	A fejléc neve, például X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Add meg a fejléc nevét szóköz és kettőspont nélkül, például X-Mailer

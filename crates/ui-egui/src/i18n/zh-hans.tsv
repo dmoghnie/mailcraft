@@ -3360,3 +3360,8 @@ count	occurrences	次
 	An item not in this list	不在此列表中的项目
 	the header {name}	邮件头 {name}
 	has the header {name}	带有邮件头 {name}
+	Header contains	邮件头包含
+	Header is	邮件头为
+	Has the header	带有邮件头
+	Header name, such as X-Mailer	邮件头名称，例如 X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	请填写邮件头名称，不含空格或冒号，例如 X-Mailer

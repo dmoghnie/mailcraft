@@ -3350,3 +3350,8 @@ count	occurrences	פעמים
 	An item not in this list	פריט שאינו ברשימה זו
 	the header {name}	הכותרת {name}
 	has the header {name}	יש בו הכותרת {name}
+	Header contains	הכותרת מכילה
+	Header is	הכותרת היא
+	Has the header	יש בו הכותרת
+	Header name, such as X-Mailer	שם הכותרת, למשל X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	ציין את שם הכותרת, ללא רווחים או נקודתיים, למשל X-Mailer

@@ -3363,3 +3363,8 @@ count	occurrences	次
 	An item not in this list	不在此清單中的項目
 	the header {name}	郵件標頭 {name}
 	has the header {name}	含有郵件標頭 {name}
+	Header contains	郵件標頭包含
+	Header is	郵件標頭為
+	Has the header	含有郵件標頭
+	Header name, such as X-Mailer	郵件標頭名稱，例如 X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	請填寫郵件標頭名稱，不含空格或冒號，例如 X-Mailer

@@ -103,6 +103,14 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                         crate::drop_down::keys(ui, &r, &mut f.test, &tests);
                     });
                     g.end_row();
+                    if f.test.needs_header() {
+                        g.cell(|ui| ui.label(""));
+                        g.cell(|ui| {
+                            let hint = tl!("Header name, such as X-Mailer");
+                            ui.add(crate::widgets::line_edit(&mut f.header).hint_text(hint).desired_width(ui.available_width()))
+                        });
+                        g.end_row();
+                    }
                     if f.test.needs_text() {
                         g.cell(|ui| ui.label(""));
                         g.cell(|ui| {
@@ -385,11 +393,25 @@ pub enum RuleTest {
     HasAttachment,
     Bulk,
     ListId,
+    /// A header by its name (gap 24): its value contains or is the text, or it's there at all.
+    HeaderContains,
+    HeaderIs,
+    HeaderExists,
 }
 
 impl RuleTest {
-    pub(super) const ALL: [RuleTest; 7] =
-        [RuleTest::From, RuleTest::To, RuleTest::Subject, RuleTest::AnyText, RuleTest::HasAttachment, RuleTest::Bulk, RuleTest::ListId];
+    pub(crate) const ALL: [RuleTest; 10] = [
+        RuleTest::From,
+        RuleTest::To,
+        RuleTest::Subject,
+        RuleTest::AnyText,
+        RuleTest::HasAttachment,
+        RuleTest::Bulk,
+        RuleTest::ListId,
+        RuleTest::HeaderContains,
+        RuleTest::HeaderIs,
+        RuleTest::HeaderExists,
+    ];
     pub(super) fn label(self) -> &'static str {
         tl!(match self {
             RuleTest::From => "From contains",
@@ -399,14 +421,22 @@ impl RuleTest {
             RuleTest::HasAttachment => "Has attachments",
             RuleTest::Bulk => "Is a newsletter or list mail",
             RuleTest::ListId => "Mailing list (List-Id) contains",
+            RuleTest::HeaderContains => "Header contains",
+            RuleTest::HeaderIs => "Header is",
+            RuleTest::HeaderExists => "Has the header",
         })
     }
     pub(super) fn needs_text(self) -> bool {
-        !matches!(self, RuleTest::HasAttachment | RuleTest::Bulk)
+        !matches!(self, RuleTest::HasAttachment | RuleTest::Bulk | RuleTest::HeaderExists)
     }
-    /// Whether a rule on an Exchange server can look at it (issue #139).
-    pub(super) fn on_server(self) -> bool {
-        !matches!(self, RuleTest::AnyText | RuleTest::Bulk | RuleTest::ListId)
+    /// Whether it names a header (`RuleForm::header`).
+    pub(crate) fn needs_header(self) -> bool {
+        matches!(self, RuleTest::HeaderContains | RuleTest::HeaderIs | RuleTest::HeaderExists)
+    }
+    /// Whether a rule on an Exchange server can look at it (issue #139): not a header by its
+    /// name, nor a list's.
+    pub(crate) fn on_server(self) -> bool {
+        !matches!(self, RuleTest::AnyText | RuleTest::Bulk | RuleTest::ListId) && !self.needs_header()
     }
     /// Whether it says anything of mail the user sends (issue #202).
     pub(super) fn for_sent(self) -> bool {
@@ -452,6 +482,8 @@ pub struct RuleForm {
     pub name: String,
     pub test: RuleTest,
     pub text: String,
+    /// The header's name, for a test of one (`RuleTest::needs_header`).
+    pub header: String,
     pub action: RuleDo,
     /// A folder path (`MoveTo`) or a category name (`Categorize`).
     pub target: String,
@@ -506,12 +538,13 @@ fn any_of(r: &Rule) -> Option<(RuleTest, Vec<&str>)> {
 const ANY_OF: &str = "; ";
 
 /// What the editor shows of a rule: its first condition (all its texts, separated by ";", when
-/// it looks for any of several of one kind) and its first action. Conditions it can't show stand
-/// as list mail, left as they are (`conditions_fixed`).
-fn shown(r: &Rule) -> (RuleTest, String, RuleDo, String) {
-    let (test, text) = match any_of(r) {
-        Some((test, texts)) => (test, texts.join(ANY_OF)),
-        None => conditions::first_shown(&r.filter).unwrap_or((RuleTest::Bulk, String::new())),
+/// it looks for any of several of one kind; the header's name, for one of a header) and its
+/// first action. Conditions it can't show stand as list mail, left as they are
+/// (`conditions_fixed`).
+fn shown(r: &Rule) -> (conditions::Shown, RuleDo, String) {
+    let test = match any_of(r) {
+        Some((test, texts)) => (test, texts.join(ANY_OF), String::new()),
+        None => conditions::first_shown(&r.filter).unwrap_or((RuleTest::Bulk, String::new(), String::new())),
     };
     let (action, target) = match r.actions.first() {
         Some(RuleAction::MoveTo(f)) | Some(RuleAction::MoveToAccount { folder: f, .. }) => (RuleDo::MoveTo, f.clone()),
@@ -522,7 +555,7 @@ fn shown(r: &Rule) -> (RuleTest, String, RuleDo, String) {
         Some(RuleAction::Flag) => (RuleDo::Flag, String::new()),
         Some(RuleAction::Pin) | None => (RuleDo::Pin, String::new()),
     };
-    (test, text, action, target)
+    (test, action, target)
 }
 
 /// The account the folder of `r`'s move is in: the one it names, else the rule's own.
@@ -564,6 +597,10 @@ impl RuleForm {
         if !self.conditions_fixed() && self.test.needs_text() && self.text.trim().is_empty() {
             return Err(tl!("Say what to look for").to_string());
         }
+        let header = self.header.trim().to_string();
+        if !self.conditions_fixed() && self.test.needs_header() && !mailcraft_engine::model::organize::header_name_ok(&header) {
+            return Err(tl!("Give the header's name, without spaces or a colon, such as X-Mailer").to_string());
+        }
         let make = |t: &str| {
             let t = t.trim().to_string();
             match self.test {
@@ -574,6 +611,9 @@ impl RuleForm {
                 RuleTest::HasAttachment => Condition::HasAttachment,
                 RuleTest::Bulk => Condition::Bulk,
                 RuleTest::ListId => Condition::ListId { value: t, op: TextOp::Contains },
+                RuleTest::HeaderContains => Condition::Header { name: header.clone(), value: t, op: TextOp::Contains },
+                RuleTest::HeaderIs => Condition::Header { name: header.clone(), value: t, op: TextOp::Is },
+                RuleTest::HeaderExists => Condition::HeaderExists { name: header.clone() },
             }
         };
         let condition = make(&self.text);
@@ -599,9 +639,9 @@ impl RuleForm {
                 sent: self.sent,
             });
         };
-        let (test, text, act, target) = shown(original);
+        let ((test, text, was_header), act, target) = shown(original);
         let mut rule = Rule { name: self.name.trim().to_string(), stop: self.stop, sent: self.sent, account: self.scope.clone(), ..original.clone() };
-        if !self.conditions_fixed() && (self.test != test || self.text.trim() != text.trim()) {
+        if !self.conditions_fixed() && (self.test != test || self.text.trim() != text.trim() || header != was_header.trim()) {
             match any_of(original) {
                 // Any of several (issue #214): each the box holds, separated by ";".
                 Some(_) if self.test.needs_text() => {
@@ -625,12 +665,13 @@ impl RuleForm {
     }
 
     pub(crate) fn from_rule(index: usize, r: &Rule) -> RuleForm {
-        let (test, text, action, target) = shown(r);
+        let ((test, text, header), action, target) = shown(r);
         RuleForm {
             index: Some(index),
             name: r.name.clone(),
             test,
             text,
+            header,
             action,
             target,
             account: folder_account(r),
@@ -655,6 +696,7 @@ impl RuleForm {
                 name: String::new(),
                 test: RuleTest::Subject,
                 text: String::new(),
+                header: String::new(),
                 action: RuleDo::MoveTo,
                 target: String::new(),
                 scope: account.clone(),

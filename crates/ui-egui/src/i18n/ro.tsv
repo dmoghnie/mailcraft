@@ -3357,3 +3357,8 @@ count	occurrences	apariții
 	An item not in this list	Un element care nu este în această listă
 	the header {name}	antetul {name}
 	has the header {name}	are antetul {name}
+	Header contains	Antetul conține
+	Header is	Antetul este
+	Has the header	Are antetul
+	Header name, such as X-Mailer	Numele antetului, de exemplu X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Spune numele antetului, fără spații sau două puncte, de exemplu X-Mailer

@@ -3354,3 +3354,8 @@ count	occurrences	ripetizioni
 	An item not in this list	Un elemento non in questo elenco
 	the header {name}	l’intestazione {name}
 	has the header {name}	ha l’intestazione {name}
+	Header contains	L’intestazione contiene
+	Header is	L’intestazione è
+	Has the header	Ha l’intestazione
+	Header name, such as X-Mailer	Nome dell’intestazione, ad esempio X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Indica il nome dell’intestazione, senza spazi né due punti, ad esempio X-Mailer

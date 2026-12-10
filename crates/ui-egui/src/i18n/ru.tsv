@@ -3368,3 +3368,8 @@ count	occurrences	повторений
 	An item not in this list	Элемент не из этого списка
 	the header {name}	заголовок {name}
 	has the header {name}	содержит заголовок {name}
+	Header contains	Заголовок содержит
+	Header is	Заголовок равен
+	Has the header	Есть заголовок
+	Header name, such as X-Mailer	Имя заголовка, например X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Укажите имя заголовка без пробелов и двоеточия, например X-Mailer
