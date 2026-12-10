@@ -90,12 +90,12 @@ impl Session {
         let who = if sender.name.is_empty() { sender.email.clone() } else { sender.name.clone() };
         // In the window's language (issue #235).
         let w = &self.mail_words;
-        let when = w.time(proposal.start, &self.clock);
+        let when = w.start_time(proposal.start, proposal.all_day, &self.clock);
         let subject = MailWords::fill(&w.proposed, &[("summary", &meeting.summary)]);
         let body = match part.recurrence_id {
             None => MailWords::fill(&w.proposed_body, &[("who", &who), ("summary", &meeting.summary), ("when", &when)]),
             Some(_) => {
-                let was = w.time(part.start, &self.clock);
+                let was = w.start_time(part.start, part.all_day, &self.clock);
                 MailWords::fill(&w.proposed_occurrence_body, &[("who", &who), ("summary", &part.summary), ("occurrence", &was), ("when", &when)])
             }
         };

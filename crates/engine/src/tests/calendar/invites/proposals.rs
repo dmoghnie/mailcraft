@@ -4,6 +4,7 @@
 
 use mailcraft_model::ical::{Attendee, CalEvent};
 
+use super::mail_words::sent_text;
 use super::*;
 use super::{ZOE, deliver, invitation};
 
@@ -305,4 +306,26 @@ fn the_organizer_takes_a_proposal_for_one_occurrence() {
     let cal = mailcraft_model::ical::parse(&raw[raw.find("BEGIN:VCALENDAR").unwrap()..], 0);
     assert_eq!((cal.events.len(), cal.events[0].recurrence_id, cal.events[0].start), (1, Some(week5), week5));
     assert!(!parts(&s, &uid).iter().any(|e| e.event.recurrence_id == Some(week5)), "nothing kept for it");
+}
+
+/// An all-day meeting's proposal names its days, not a moment: its start is a midnight in no
+/// zone (`VALUE=DATE`), so read as a moment in New York the occurrence of Mon 30 Nov was
+/// "Sun 2026-11-29 19:00", and the day proposed a day early too.
+#[test]
+fn an_all_day_proposal_names_its_days() {
+    let mut s = sample_session("propose-all-day");
+    s.clock = s.clock.in_zone(mailcraft_model::zone::Zone::named("America/New_York"));
+    let monday = mailcraft_model::dates::days_from_civil(2026, 11, 23) * 86_400;
+    let all_day = |uid: &str, summary: &str| CalEvent { all_day: true, start: monday, end: monday + 86_400, ..invitation(uid, summary, 0) };
+    let series = CalEvent { rrule: Some("FREQ=WEEKLY;COUNT=6".into()), ..all_day("d1", "Crit") };
+    deliver(&mut s, 1, ZOE, "REQUEST", std::slice::from_ref(&series), NOW);
+    s.run("invite.respond", &json!({"answer": "accepted"})).unwrap();
+    s.run("invite.propose", &json!({"uid": "d1", "occurrence": monday + WEEK, "start": "2026-12-01"})).unwrap();
+    let (_, text) = sent_text(&s, "New time proposed: Crit");
+    assert!(text.contains("proposes a new time for Crit on Mon 2026-11-30: Tue 2026-12-01."), "{text}");
+    // The whole meeting, one that doesn't repeat: the day proposed.
+    deliver(&mut s, 2, ZOE, "REQUEST", &[all_day("d2", "Offsite")], NOW);
+    s.run("invite.propose", &json!({"start": "2026-11-24"})).unwrap();
+    let (_, text) = sent_text(&s, "New time proposed: Offsite");
+    assert!(text.contains("proposes a new time for Offsite: Tue 2026-11-24."), "{text}");
 }

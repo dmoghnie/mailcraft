@@ -221,6 +221,13 @@ impl MailWords {
         (self.date)(&mailcraft_model::dates::full_time(t, clock))
     }
 
+    /// When an event starts, as meeting mail writes it: an all-day one's day alone (its start is
+    /// that day's midnight in no zone, `VALUE=DATE`: read as a moment, it was the day before, at
+    /// 19:00, west of UTC), else [`MailWords::time`].
+    pub fn start_time(&self, start: i64, all_day: bool, clock: &mailcraft_model::dates::Clock) -> String {
+        if all_day { (self.date)(&mailcraft_model::dates::day_text(start.div_euclid(86_400), clock)) } else { self.time(start, clock) }
+    }
+
     /// The `When:` line, and the `Where:` one when there's a place.
     pub fn when_where(&self, when: &str, place: &str) -> String {
         let mut out = MailWords::fill(&self.when, &[("when", when)]);
