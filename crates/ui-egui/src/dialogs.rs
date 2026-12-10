@@ -359,8 +359,17 @@ pub enum Dialog {
         name: String,
         error: Option<String>,
     },
-    /// A task list to make on the calendars' server (issue #294): its name.
-    NewTaskList {
+    /// A task list to make on the calendars' server (issue #294), or one of its own to rename
+    /// (`rename`: its id, gap 14): its name.
+    TaskListName {
+        rename: Option<String>,
+        name: String,
+        error: Option<String>,
+    },
+    /// Deleting a task list with its tasks on the server (gap 14), asked first: it can't be
+    /// undone.
+    DeleteTaskList {
+        list: String,
         name: String,
         error: Option<String>,
     },
@@ -510,7 +519,8 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         | Dialog::SmartCard { .. }
         | Dialog::Event(..)
         | Dialog::Task(..)
-        | Dialog::NewTaskList { .. }
+        | Dialog::TaskListName { .. }
+        | Dialog::DeleteTaskList { .. }
         | Dialog::FollowUp(..)
         | Dialog::Snooze(..)
         | Dialog::Propose(..)

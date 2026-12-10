@@ -1,5 +1,5 @@
 //! Gap 14: tasks and task lists on a CalDAV server changed from Tasks: a time of day on a task's
-//! days in its form.
+//! days in its form; a task list renamed and deleted from its right-click menu.
 
 use mailcraft_engine::model::pim::{DavSync, StoredTask, Task, TaskList};
 
@@ -68,4 +68,69 @@ fn a_tasks_time_of_day_is_typed_in_its_form() {
     assert!(!drawn_text(&ctx, &mut a, size).iter().any(|d| d.text == "No time" && d.seen()));
     let Some(Dialog::Task(f)) = &a.ui.dialog else { panic!("its form") };
     assert!(f.params().get("dueTime").is_none());
+}
+
+/// The centre of the control a screen reader names `text` in the next frame (the last of them:
+/// a menu's is drawn over the rest).
+fn drawn_at(ctx: &egui::Context, a: &mut MailApp, text: &str) -> egui::Pos2 {
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    // Settled: the first frames still move the panes.
+    for _ in 0..3 {
+        frame(ctx, a, vec![]);
+    }
+    let all = named(ctx, a, size);
+    let at = all.iter().rev().filter(|n| n.label.as_deref() == Some(text) && !n.disabled).find_map(Named::centre);
+    at.unwrap_or_else(|| panic!("no {text}: {:?}", all.iter().filter_map(Named::name).collect::<Vec<_>>()))
+}
+
+/// A task list's right-click menu renames it, in a dialog with its name in it, and deletes it,
+/// asked first; the server's own calendar that takes tasks too isn't offered for deleting.
+#[test]
+fn a_task_list_is_renamed_and_deleted_from_its_menu() {
+    let (mut a, id) = with_errands("task-list-menu", (NOW / 86_400 + 3) * 86_400);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let at = drawn_at(&ctx, &mut a, "Errands");
+    click_at(&ctx, &mut a, at, egui::PointerButton::Secondary, Modifiers::NONE);
+    let rename = drawn_at(&ctx, &mut a, "Rename…");
+    drawn_at(&ctx, &mut a, "Delete task list…");
+    click(&ctx, &mut a, rename);
+    let Some(Dialog::TaskListName { rename: Some(list), name, .. }) = a.ui.dialog.as_mut() else { panic!("its dialog") };
+    assert_eq!((list.as_str(), name.as_str()), (ERRANDS, "Errands"));
+    *name = "Chores".into();
+    let ok = drawn_at(&ctx, &mut a, "Rename");
+    click(&ctx, &mut a, ok);
+    assert!(a.ui.dialog.is_none(), "closed");
+    assert_eq!(a.session.pim[&id].task_lists[0].name, "Chores");
+    assert_eq!(a.session.pim[&id].renamed_task_lists, [(ERRANDS.to_string(), "Chores".to_string())]);
+
+    let at = drawn_at(&ctx, &mut a, "Chores");
+    click_at(&ctx, &mut a, at, egui::PointerButton::Secondary, Modifiers::NONE);
+    let delete = drawn_at(&ctx, &mut a, "Delete task list…");
+    click(&ctx, &mut a, delete);
+    assert!(matches!(&a.ui.dialog, Some(Dialog::DeleteTaskList { list, .. }) if list == ERRANDS), "asked first");
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    let said = "The task list and all its tasks will be deleted on the server for good. This can't be undone.";
+    assert!(drawn_text(&ctx, &mut a, size).iter().any(|d| d.text == said && d.seen()));
+    let ok = drawn_at(&ctx, &mut a, "Delete");
+    click(&ctx, &mut a, ok);
+    assert!(a.ui.dialog.is_none(), "closed");
+    assert!(a.session.pim[&id].task_lists.is_empty() && a.session.find_task("t1").is_none());
+    assert_eq!(a.session.pim[&id].deleted_task_lists, [ERRANDS]);
+}
+
+/// A calendar that takes tasks as well as events: renamed from its menu, never deleted there.
+#[test]
+fn a_calendar_with_tasks_is_not_deleted_from_tasks() {
+    let (mut a, id) = with_errands("task-list-calendar", (NOW / 86_400 + 3) * 86_400);
+    for l in a.session.pim.get_mut(&id).unwrap().task_lists.iter_mut() {
+        l.tasks_only = false;
+    }
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let at = drawn_at(&ctx, &mut a, "Errands");
+    click_at(&ctx, &mut a, at, egui::PointerButton::Secondary, Modifiers::NONE);
+    drawn_at(&ctx, &mut a, "Rename…");
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    assert!(!named(&ctx, &mut a, size).iter().any(|n| n.label.as_deref() == Some("Delete task list…")));
 }

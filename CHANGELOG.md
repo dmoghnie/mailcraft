@@ -14,6 +14,7 @@ on GitHub.
 
 ### Added
 
+- A CalDAV task list's right-click menu in Tasks renames it, or deletes it with its tasks on the server once you confirm (it can't be undone); a calendar that holds events as well as tasks is renamed there, never deleted from Tasks.
 - A task in a CalDAV task list (Nextcloud's Tasks, SOGo, Radicale) can have a start and due time of day, typed beside its days in its form and changed there; emptied, it's due on the day alone again. Tasks kept on this computer or in Exchange stay by day, as Outlook's.
 - **Clean up old items** of **All folders**, and AutoArchive by its default settings, archive calendar items that ended before the day and tasks completed before it too, into the archive file's Calendar and Tasks, then take them out of the account, or delete them for good when AutoArchive is set to delete old mail. A series is taken only once its last occurrence has ended, and only with 2,000 occurrences or fewer.
 - **Do not AutoArchive** on a message's right-click menu keeps it out of AutoArchive and **Clean up old items** (and **Allow AutoArchive** lets them take it again), with Undo; the mark goes with the message to another folder, and to the server where it keeps keywords.

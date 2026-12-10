@@ -3341,3 +3341,6 @@ count	occurrences	次
 	Old calendar items and completed tasks follow these settings too.	旧的日历项目和已完成的任务也遵循这些设置。
 	With all folders, calendar items that ended before then and tasks completed before then go too.	选择所有文件夹时，在此之前结束的日历项目和在此之前完成的任务也会存档。
 	No time	无时间
+	Delete task list…	删除任务列表…
+	Rename task list	重命名任务列表
+	The task list and all its tasks will be deleted on the server for good. This can't be undone.	任务列表及其中所有任务将从服务器上永久删除。此操作无法撤消。

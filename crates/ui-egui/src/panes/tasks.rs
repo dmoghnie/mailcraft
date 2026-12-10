@@ -96,13 +96,33 @@ fn task_lists(s: &Session, ui: &mut Ui, acts: &mut Vec<Action>) {
         if r.clicked() && shown != Some(l.id.as_str()) {
             acts.push(Action::Run("task.showList", json!({"list": l.id})));
         }
+        list_menu(&r, l, acts);
     }
     if can_make {
         ui.add_space(4.0);
         if ui.button(tl!("New task list…")).clicked() {
-            acts.push(Action::Dialog(Dialog::NewTaskList { name: String::new(), error: None }));
+            acts.push(Action::Dialog(Dialog::TaskListName { rename: None, name: String::new(), error: None }));
         }
     }
+}
+
+/// A task list's right-click menu (gap 14), for one of the user's own they may change: Rename…,
+/// and Delete task list… for one of tasks alone (a calendar that holds events isn't deleted
+/// from Tasks). Deleting is asked about first: it can't be undone.
+fn list_menu(r: &egui::Response, l: &mailcraft_engine::model::pim::TaskList, acts: &mut Vec<Action>) {
+    if l.read_only || l.foreign {
+        return;
+    }
+    crate::menus::right_click(r, |ui| {
+        if ui.button(tl!("Rename…")).clicked() {
+            acts.push(Action::Dialog(Dialog::TaskListName { rename: Some(l.id.clone()), name: l.name.clone(), error: None }));
+            ui.close();
+        }
+        if l.tasks_only && ui.button(tl!("Delete task list…")).clicked() {
+            acts.push(Action::Dialog(Dialog::DeleteTaskList { list: l.id.clone(), name: l.name.clone(), error: None }));
+            ui.close();
+        }
+    });
 }
 
 /// The name of a task's list, when it's worth saying: there are several, and they're all shown.

@@ -378,7 +378,8 @@ impl Dialog {
             | Dialog::MoveFolder { error, .. }
             | Dialog::DeleteFolder { error, .. }
             | Dialog::NewCategory { error, .. }
-            | Dialog::NewTaskList { error, .. } => *error = Some(e),
+            | Dialog::TaskListName { error, .. }
+            | Dialog::DeleteTaskList { error, .. } => *error = Some(e),
             Dialog::EditRule(f) => f.error = Some(e),
             Dialog::SearchFolder(f) => f.error = Some(e),
             Dialog::QuickStep(f) => f.error = Some(e),

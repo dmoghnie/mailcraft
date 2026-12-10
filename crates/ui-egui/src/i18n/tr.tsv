@@ -3336,3 +3336,6 @@ count	occurrences	kez
 	Old calendar items and completed tasks follow these settings too.	Eski takvim öğeleri ve tamamlanan görevler de bu ayarlara uyar.
 	With all folders, calendar items that ended before then and tasks completed before then go too.	Tüm klasörlerle, o tarihten önce biten takvim öğeleri ve o tarihten önce tamamlanan görevler de arşivlenir.
 	No time	Saat yok
+	Delete task list…	Görev listesini sil…
+	Rename task list	Görev listesini yeniden adlandır
+	The task list and all its tasks will be deleted on the server for good. This can't be undone.	Görev listesi ve tüm görevleri sunucudan kalıcı olarak silinecek. Bu işlem geri alınamaz.

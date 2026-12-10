@@ -23,7 +23,7 @@ const MOST: usize = 500;
 pub(crate) const SECOND_KEY_WAIT: f64 = 2.0;
 /// The commands MailCraft asks about before doing them, as they can't be undone: never run from
 /// a key unasked.
-const ASKED_FIRST: &[&str] = &["account.remove", "contact.delete", "folder.delete", "folder.empty"];
+const ASKED_FIRST: &[&str] = &["account.remove", "contact.delete", "folder.delete", "folder.empty", "task.deleteList"];
 
 /// What a key does by the file.
 #[derive(Clone, Debug, PartialEq)]

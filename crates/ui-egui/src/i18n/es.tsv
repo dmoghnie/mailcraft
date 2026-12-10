@@ -3336,3 +3336,6 @@ count	occurrences	repeticiones
 	Old calendar items and completed tasks follow these settings too.	Los elementos antiguos del calendario y las tareas completadas también siguen esta configuración.
 	With all folders, calendar items that ended before then and tasks completed before then go too.	Con todas las carpetas, también se archivan los elementos del calendario que terminaron antes y las tareas completadas antes.
 	No time	Sin hora
+	Delete task list…	Eliminar lista de tareas…
+	Rename task list	Cambiar el nombre de la lista de tareas
+	The task list and all its tasks will be deleted on the server for good. This can't be undone.	La lista de tareas y todas sus tareas se eliminarán del servidor para siempre. Esto no se puede deshacer.
