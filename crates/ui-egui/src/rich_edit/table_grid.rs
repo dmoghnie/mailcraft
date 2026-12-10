@@ -24,7 +24,6 @@ pub(super) fn grid(ui: &mut Ui, t: &Tokens, ops: &mut Vec<Op>) {
     let label_h = crate::sizes::BODY + crate::sizes::GAP_S;
     ui.add_space(label_h);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-    crate::widgets::named(ui, &resp, tl!("Insert table"), true, None);
     let pointed = resp.hover_pos().filter(|p| rect.contains(*p)).map(|p| {
         let column = (((p.x - rect.min.x) / step) as usize).min(COLUMNS - 1);
         let row = (((p.y - rect.min.y) / step) as usize).min(ROWS - 1);
@@ -61,10 +60,13 @@ pub(super) fn grid(ui: &mut Ui, t: &Tokens, ops: &mut Vec<Op>) {
             p.rect(at, 2.0, fill, Stroke::new(1.0, edge), egui::StrokeKind::Inside);
         }
     }
-    let label = match picked {
-        Some((rows, columns)) => tf!("{columns} × {rows} table", columns = columns, rows = rows),
-        None => tl!("Insert table").to_string(),
-    };
+    let picked_size = picked.map(|(rows, columns)| tf!("{columns} × {rows} table", columns = columns, rows = rows));
+    // A screen reader is told the size picked too (painted, it's only seen), as the grid's value.
+    resp.widget_info(|| egui::WidgetInfo {
+        current_text_value: picked_size.clone(),
+        ..egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), tl!("Insert table"))
+    });
+    let label = picked_size.unwrap_or_else(|| tl!("Insert table").to_string());
     p.text(label_at, egui::Align2::LEFT_TOP, label, theme::regular(crate::sizes::BODY), t.text);
     let enter = resp.has_focus() && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
     if let Some((rows, columns)) = picked.filter(|_| resp.clicked() || enter) {

@@ -223,3 +223,31 @@ fn a_cell_typed_in_is_named() {
     let unnamed: Vec<_> = boxes.iter().filter(|n| n.label.as_deref().is_none_or(|l| l.trim().is_empty())).map(|n| n.rect).collect();
     assert!(unnamed.is_empty(), "text boxes with no name: {unnamed:?}");
 }
+
+/// The Insert › Table grid tells a screen reader the size picked with the arrow keys (it was
+/// only painted: the grid was "Insert table" whatever was picked), and Enter puts it in.
+#[test]
+fn the_size_picked_on_the_grid_is_said() {
+    let (mut a, ctx) = a_table("table-grid-said", false);
+    click_named(&ctx, &mut a, "More actions");
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Table");
+    let out = sized_frame(&ctx, &mut a, SIZE, vec![]);
+    let tree = out.platform_output.accesskit_update.expect("AccessKit is on");
+    let grid = tree.nodes.iter().find(|(_, n)| n.label() == Some("Insert table")).map(|(id, _)| *id).expect("the grid");
+    let focus = egui::accesskit::ActionRequest {
+        action: egui::accesskit::Action::Focus,
+        target_node: grid,
+        target_tree: egui::accesskit::TreeId::ROOT,
+        data: None,
+    };
+    frame(&ctx, &mut a, vec![Event::AccessKitActionRequest(focus)]);
+    for k in [Key::ArrowRight, Key::ArrowRight, Key::ArrowDown] {
+        frame(&ctx, &mut a, vec![key(k, Modifiers::NONE)]);
+    }
+    let said = named(&ctx, &mut a, SIZE).into_iter().find(|n| n.label.as_deref() == Some("Insert table")).and_then(|n| n.value);
+    assert_eq!(said.as_deref(), Some("3 × 2 table"), "the size picked");
+    frame(&ctx, &mut a, vec![key(Key::Enter, Modifiers::NONE)]);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.session.compose.as_ref().map(|c| c.table_places().len()), Some(2), "a table put in");
+}
