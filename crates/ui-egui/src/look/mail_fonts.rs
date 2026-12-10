@@ -25,6 +25,10 @@ pub trait FontSource: Send + Sync {
     /// face's index in it, checked to be a font egui reads (one it couldn't read would stop
     /// MailCraft). `None`: not installed, or it can't be read.
     fn face(&self, family: &str, bold: bool) -> Option<(Arc<[u8]>, u32)>;
+    /// A family's own static Semibold face (a weight near 600, upright), as [`FontSource::face`]
+    /// gives one: the interface's emphasis is drawn in it. `None`: it has none (its Bold is drawn
+    /// then), or it can't be read.
+    fn semibold(&self, family: &str) -> Option<(Arc<[u8]>, u32)>;
 }
 
 /// The name of a chosen family's egui family, before the family's own name.
@@ -94,10 +98,10 @@ pub(crate) fn family(name: &str, bold: bool) -> Option<FontFamily> {
 /// The weights a variable font is drawn at for the interface: Regular, Semibold and Bold.
 const WEIGHTS: [f32; 3] = [400.0, 600.0, 700.0];
 
-/// The installed family `name` as the interface's font: its Regular and its Bold (which the
-/// interface's emphasis is drawn in too), or one variable face drawn at each weight. `None` where
-/// the computer's fonts aren't offered (the browser), before they've been looked for, or when it
-/// isn't installed or can't be read: the system's font is drawn in then.
+/// The installed family `name` as the interface's font: its Regular, Semibold (the interface's
+/// emphasis, its Bold where it has none) and Bold, or one variable face drawn at each weight.
+/// `None` where the computer's fonts aren't offered (the browser), before they've been looked
+/// for, or when it isn't installed or can't be read: the system's font is drawn in then.
 pub(crate) fn interface_font(name: &str) -> Option<crate::theme::UiFont> {
     families();
     let source = HERE.with(|h| h.borrow().as_ref().filter(|here| here.known.contains(&name.to_lowercase())).map(|here| Arc::clone(&here.source)))?;
@@ -111,7 +115,20 @@ pub(crate) fn interface_font(name: &str) -> Option<crate::theme::UiFont> {
         Some((b, i)) if !same || weights.is_some() => (Some(b.to_vec()), i),
         _ => (None, 0),
     };
-    Some(crate::theme::UiFont { regular: Some(regular.to_vec()), bold, weights, index: [regular_index, 0, bold_index], ..Default::default() })
+    // Without one, every Semibold text in the window was drawn in Bold, where the system's font
+    // (the same family) draws its Semibold.
+    let (semibold, semibold_index) = match weights.is_none().then(|| source.semibold(name)).flatten() {
+        Some((s, i)) if !(i == regular_index && s[..] == regular[..]) => (Some(s.to_vec()), i),
+        _ => (None, 0),
+    };
+    Some(crate::theme::UiFont {
+        regular: Some(regular.to_vec()),
+        semibold,
+        bold,
+        weights,
+        index: [regular_index, semibold_index, bold_index],
+        ..Default::default()
+    })
 }
 
 /// Whether face `index` of `bytes` varies by weight (a `wght` axis).

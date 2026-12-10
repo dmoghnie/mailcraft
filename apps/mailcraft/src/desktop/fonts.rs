@@ -27,12 +27,26 @@ impl FontSource for CatalogFonts {
     fn face(&self, family: &str, bold: bool) -> Option<(Arc<[u8]>, u32)> {
         let catalog = Catalog::global();
         let (face, _) = catalog.resolve(family, if bold { "Bold" } else { "Regular" })?;
-        let data = catalog.load(&face).ok()?;
-        if !readable(&data.bytes, data.index) {
-            return None;
-        }
-        Some(outlines_only(&data.bytes, data.index).unwrap_or((data.bytes, data.index)))
+        loaded(catalog, &face)
     }
+
+    fn semibold(&self, family: &str) -> Option<(Arc<[u8]>, u32)> {
+        let catalog = Catalog::global();
+        // The nearest face to Semibold, taken only when it is one: not a Medium, a Bold, an
+        // Italic, or a variable font's named instance (drawn at its weights instead).
+        let (face, _) = catalog.resolve(family, "SemiBold")?;
+        let semibold = (550.0..=650.0).contains(&face.weight) && !face.italic && face.variations.is_empty();
+        semibold.then(|| loaded(catalog, &face)).flatten()
+    }
+}
+
+/// `face`'s bytes and index, checked to be a face egui reads, without its bitmaps.
+fn loaded(catalog: &Catalog, face: &craft_font_catalog::FaceInfo) -> Option<(Arc<[u8]>, u32)> {
+    let data = catalog.load(face).ok()?;
+    if !readable(&data.bytes, data.index) {
+        return None;
+    }
+    Some(outlines_only(&data.bytes, data.index).unwrap_or((data.bytes, data.index)))
 }
 
 /// A family's face as a PDF embeds it (its bold for `bold`): a font file of that face alone,

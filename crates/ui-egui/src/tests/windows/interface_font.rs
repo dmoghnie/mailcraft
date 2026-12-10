@@ -12,27 +12,47 @@ use crate::mail_fonts::FontSource;
 
 const TALL: egui::Vec2 = egui::vec2(1280.0, 2400.0);
 
-/// egui's own monospaced face, told apart from the window's own fonts by it.
-fn hack() -> (Vec<u8>, u32) {
+/// One of egui's own fonts, by its name there.
+fn egui_font(name: &str) -> (Vec<u8>, u32) {
     let defs = egui::FontDefinitions::default();
-    let data = defs.font_data.get("Hack").expect("egui's monospaced font");
+    let data = defs.font_data.get(name).expect("one of egui's fonts");
     (data.font.as_ref().as_ref().to_vec(), data.index)
 }
 
-/// A computer with one font, "Testmono" (egui's Hack), and "Unreadable", listed but with no face
-/// egui reads (a damaged file); its fonts looked for once `ready`.
+/// egui's own monospaced face, told apart from the window's own fonts by it.
+fn hack() -> (Vec<u8>, u32) {
+    egui_font("Hack")
+}
+
+/// A computer with "Testmono" (egui's Hack, its one face), "Testsans" (a Regular, a Semibold and a
+/// Bold of its own: three of egui's fonts) and "Unreadable", listed but with no face egui reads
+/// (a damaged file); its fonts looked for once `ready`.
 struct Computer {
     ready: Arc<AtomicBool>,
 }
 
+/// "Testsans"'s faces: Regular, Semibold, Bold.
+const TESTSANS: [&str; 3] = ["Hack", "Ubuntu-Light", "NotoEmoji-Regular"];
+
 impl FontSource for Computer {
     fn families(&self) -> Arc<[String]> {
-        if self.ready.load(Ordering::Relaxed) { Arc::from(vec!["Testmono".to_string(), "Unreadable".to_string()]) } else { Arc::from([]) }
+        let all = ["Testmono", "Testsans", "Unreadable"].map(String::from);
+        if self.ready.load(Ordering::Relaxed) { Arc::from(all) } else { Arc::from([]) }
     }
 
-    fn face(&self, family: &str, _bold: bool) -> Option<(Arc<[u8]>, u32)> {
-        let (bytes, index) = hack();
-        family.eq_ignore_ascii_case("Testmono").then(|| (Arc::from(bytes), index))
+    fn face(&self, family: &str, bold: bool) -> Option<(Arc<[u8]>, u32)> {
+        let name = match family {
+            "Testmono" => "Hack",
+            "Testsans" => TESTSANS[if bold { 2 } else { 0 }],
+            _ => return None,
+        };
+        let (bytes, index) = egui_font(name);
+        Some((Arc::from(bytes), index))
+    }
+
+    fn semibold(&self, family: &str) -> Option<(Arc<[u8]>, u32)> {
+        let (bytes, index) = egui_font(TESTSANS[1]);
+        (family == "Testsans").then(|| (Arc::from(bytes), index))
     }
 }
 
@@ -79,6 +99,24 @@ fn a_font_chosen_is_drawn_once_the_fonts_are_found() {
     ready.store(true, Ordering::Relaxed);
     frame(&ctx, &mut a, vec![]);
     assert_eq!(a.ui.ui_font.regular, Some(hack().0));
+}
+
+/// A family's own Semibold is the interface's emphasis, as the system's font has it; one without
+/// has none (its Bold, else its Regular, is drawn). Without it, every Semibold text in the window
+/// was drawn in the family's Bold.
+#[test]
+fn a_font_s_own_semibold_is_drawn() {
+    let (mut a, ctx, _) = window("interface-font-semibold", true);
+    frame(&ctx, &mut a, vec![]);
+    a.run("options.interfaceFont", json!({"font": "Testsans"}));
+    frame(&ctx, &mut a, vec![]);
+    let font = &a.ui.ui_font;
+    let face = |name: &str| Some(egui_font(name).0);
+    assert_eq!((&font.regular, &font.semibold, &font.bold), (&face(TESTSANS[0]), &face(TESTSANS[1]), &face(TESTSANS[2])));
+    assert_eq!(font.index, [egui_font(TESTSANS[0]).1, egui_font(TESTSANS[1]).1, egui_font(TESTSANS[2]).1]);
+    a.run("options.interfaceFont", json!({"font": "Testmono"}));
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.ui.ui_font.semibold, None, "none of its own");
 }
 
 /// A font listed but not read (a damaged file, the PingFang of macOS 26, #411) is drawn in the

@@ -23,6 +23,10 @@ impl FontSource for OneFont {
         let bytes: &[u8] = data.font.as_ref().as_ref();
         family.eq_ignore_ascii_case("Testface").then(|| (Arc::<[u8]>::from(bytes), data.index))
     }
+
+    fn semibold(&self, _family: &str) -> Option<(Arc<[u8]>, u32)> {
+        None
+    }
 }
 
 const SIZE: egui::Vec2 = egui::vec2(1280.0, 800.0);
