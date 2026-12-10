@@ -1,8 +1,9 @@
 //! Exchange Web Services answers: the input is an answer to `GetInboxRules` (issue #139), read as
-//! MailCraft reads an Exchange mailbox's rules on its server. Each rule MailCraft can say as its
-//! own is written back as it would be sent, and that reads as the same rule again; with its first
-//! text changed, written over the rule as read as an edit here is (issue #214), it reads as
-//! changed. The same input is read as an answer to `GetUserAvailability` too (issue #140): an
+//! MailCraft reads an Exchange mailbox's rules on its server. Each rule, unchanged, is written as
+//! the server wrote it; written as it would be sent, it reads as the same rule again, its
+//! exceptions and forwards too (gap 26); with its first text changed, written over the rule as
+//! read as an edit here is (issue #214), it reads as changed, what MailCraft doesn't show of it
+//! kept. The same input is read as an answer to `GetUserAvailability` too (issue #140): an
 //! answer for each person asked about, in order, each time taken ending no sooner than it starts;
 //! and as an answer to `GetEvents` (issue #145): the folders it names, each once, never empty, no
 //! more than are kept; and as an answer to `ExpandDL` (issues #320, #321): a group's people, each
@@ -10,7 +11,7 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use mailcraft_model::organize::Condition;
+use mailcraft_model::organize::{Condition, Rule, ServerExtras};
 use mailcraft_net::ews;
 
 /// What a rule does, in an order of its own (the server's order may be any), and whether all its
@@ -25,6 +26,24 @@ fn doing(r: &mailcraft_model::organize::Rule) -> (Vec<String>, bool, Vec<String>
     a.sort();
     a.dedup();
     (c, !any, a, r.stop)
+}
+
+/// Where a rule sends mail on, and its exceptions, in an order of their own.
+fn sent_on(x: &ServerExtras) -> (Vec<String>, Vec<String>, Vec<String>, Vec<String>) {
+    let mut except: Vec<String> = x.except.iter().map(|c| format!("{c:?}")).collect();
+    except.sort();
+    except.dedup();
+    (except, x.forward_to.clone(), x.forward_attached_to.clone(), x.redirect_to.clone())
+}
+
+/// A rule's conditions, exceptions and actions (as written) read back as a rule of the server's.
+fn read_one(written: &str) -> (Rule, ServerExtras) {
+    let again = format!(
+        "<GetInboxRulesResponse ResponseClass=\"Success\"><InboxRules><Rule><RuleId>x</RuleId><IsEnabled>true</IsEnabled>{written}</Rule></InboxRules></GetInboxRulesResponse>"
+    );
+    let back = ews::read_rules_answer(&again).expect("a rule written reads");
+    let r = back.rules.into_iter().next().expect("one rule");
+    (r.rule.expect("as MailCraft's own"), r.extras)
 }
 
 /// The first of a rule's tests that holds text, however its tests combine.
@@ -68,14 +87,17 @@ fuzz_target!(|data: &[u8]| {
     let Ok(rules) = ews::read_rules_answer(xml) else { return };
     for r in &rules.rules {
         let Some(rule) = &r.rule else { continue };
-        let Ok(written) = ews::rule_written(rule) else { continue };
-        let again = format!(
-            "<GetInboxRulesResponse ResponseClass=\"Success\"><InboxRules><Rule><RuleId>x</RuleId><IsEnabled>true</IsEnabled>{written}</Rule></InboxRules></GetInboxRulesResponse>"
-        );
-        let back = ews::read_rules_answer(&again).expect("a rule written reads");
-        let back = back.rules.first().and_then(|r| r.rule.as_ref()).expect("as MailCraft's own");
-        assert_eq!(doing(back), doing(rule), "{written}");
-        // Its first text changed here, written over the rule as it was read.
+        // Written over the rule as read, unchanged: as the server wrote it (gap 26).
+        if let Ok(same) = ews::rule_written_over(r, rule, &r.extras) {
+            assert_eq!(same, r.raw, "unchanged, as it came");
+        }
+        if let Ok(written) = ews::rule_written(rule, &r.extras) {
+            let back = read_one(&written);
+            assert_eq!(doing(&back.0), doing(rule), "{written}");
+            assert_eq!(sent_on(&back.1), sent_on(&r.extras), "{written}");
+        }
+        // Its first text changed here, written over the rule as it was read: what it doesn't
+        // show kept as it came, or the change refused.
         let mut changed = rule.clone();
         let Some(first) = first_text(&mut changed.filter) else { continue };
         match first {
@@ -83,12 +105,15 @@ fuzz_target!(|data: &[u8]| {
             Condition::Subject { value, .. } | Condition::AnyText { value, .. } | Condition::Preview { value, .. } => *value = "new".into(),
             _ => continue,
         }
-        let written = ews::rule_written_over(r, &changed).expect("a rule read, its text changed, is written");
-        let again = format!(
-            "<GetInboxRulesResponse ResponseClass=\"Success\"><InboxRules><Rule><RuleId>x</RuleId><IsEnabled>true</IsEnabled>{written}</Rule></InboxRules></GetInboxRulesResponse>"
-        );
-        let back = ews::read_rules_answer(&again).expect("a rule written over reads");
-        let back = back.rules.first().and_then(|r| r.rule.as_ref()).expect("as MailCraft's own");
-        assert_eq!(doing(back), doing(&changed), "{written}");
+        let Ok(written) = ews::rule_written_over(r, &changed, &r.extras) else { continue };
+        let back = read_one(&written);
+        assert_eq!(doing(&back.0), doing(&changed), "{written}");
+        assert_eq!(sent_on(&back.1), sent_on(&r.extras), "{written}");
+        let kinds = |x: &ServerExtras| {
+            let mut k = x.kept.clone();
+            k.sort();
+            k
+        };
+        assert_eq!(kinds(&back.1), kinds(&r.extras), "what isn't shown kept: {written}");
     }
 });

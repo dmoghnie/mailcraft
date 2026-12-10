@@ -80,7 +80,8 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `jmap` | JMAP sign-in, sync, push events and URLs |
 | `mcp` | What an MCP server on the web sends MailCraft's AI, as JSON or events: its tools and a tool call's answer |
 | `mcp_sign_in` | What an MCP server on the web and its sign-in server say of signing in: a 401's challenge, and their metadata |
-| `ews` | Exchange Web Services answers: an Exchange mailbox's Inbox rules, read, written and read back; colleagues' free/busy times; which folders changed |
+| `ews` | Exchange Web Services answers: an Exchange mailbox's Inbox rules (their exceptions and forwards too), read, written and read back, what MailCraft doesn't show of them kept; colleagues' free/busy times; which folders changed |
+| `graph_rules` | Microsoft Graph's Inbox rules: read, written and read back, their exceptions and forwards too, what MailCraft doesn't show of them kept |
 | `search` | The query language, dates, the **Advanced** form, JMAP filters, modified UTF-7 |
 | `data_file` | A damaged account data file |
 | `data_folder` | A damaged data folder's own files |

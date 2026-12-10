@@ -119,6 +119,9 @@ pub struct Data {
     pub colors: Vec<(String, String)>,
     pub events: Vec<Value>,
     pub contacts: Vec<Value>,
+    /// The Inbox's rules, as Graph gives them (gap 26), and how many changes were made to them.
+    pub rules: Vec<Value>,
+    pub rule_updates: u32,
     /// Every request, as `METHOD path`.
     pub calls: Vec<String>,
     /// The signed-in Microsoft account has no mailbox.
@@ -337,6 +340,7 @@ impl Data {
         }
         match (method, parts.as_slice()) {
             ("POST", ["$batch"]) => self.batch(&input, base),
+            (_, ["me", "mailFolders", "inbox", "messageRules", ..]) => self.on_rules(method, &parts, &input, path, query, base),
             (_, ["me", "mailFolders", ..]) => self.on_mail_folders(method, &parts, &input, path, query, base),
             (_, ["me", "messages", ..]) => self.on_messages(method, &parts, &input, body, query),
             ("POST", ["me", "sendMail"]) => self.send_mail(body),
@@ -608,5 +612,6 @@ mod calendars;
 mod contacts;
 mod directory;
 mod mail;
+mod rules;
 #[cfg(test)]
 mod tests;
