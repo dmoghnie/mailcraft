@@ -61,7 +61,8 @@ impl MailApp {
     }
 
     /// A question about closing put away without closing (Cancel, Escape): Restart now, and what
-    /// was answered about the update, go with it, so a later close asks again.
+    /// was answered about the update, compacting and a backup, go with it, so a later close asks
+    /// again.
     pub(crate) fn forget_cancelled_close(&mut self) {
         let asking = self.ui.dialog.as_ref().is_some_and(Dialog::about_closing);
         if self.ui.close_asked && !asking && !self.ui.close_now && !self.ui.closing_anyway {
@@ -73,6 +74,9 @@ impl MailApp {
             self.ui.compact.answered = false;
             self.ui.compact.dont_wait = false;
             self.ui.compact.offer = None;
+            // Stop the backup and exit, then Cancel at a later question: a later backup started
+            // by hand is asked about again, never stopped as MailCraft quits unasked.
+            self.ui.backups.answered = false;
         }
     }
 

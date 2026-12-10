@@ -14,19 +14,21 @@ use mailcraft_engine::model::Job;
 use mailcraft_engine::model::job::{BackupFailure, BackupNote, BackupPhase, BackupReport, Work};
 
 use super::*;
-use crate::Action;
 use crate::app::activity::Do;
 use crate::app::folder_backups::{self, BackupAction};
 use crate::backstage::{Backstage, Page, Section};
+use crate::{Action, UpdateState};
 
 /// A window tall enough for the whole File page.
 const TALL: egui::Vec2 = egui::vec2(1280.0, 2400.0);
 
-/// The desktop: its clock, moved by the test, and the folder its picker answers with.
+/// The desktop: its clock, moved by the test, the folder its picker answers with, and the update
+/// it has.
 #[derive(Clone)]
 struct Desk {
     now: Arc<AtomicI64>,
     folder: Shared<Option<PathBuf>>,
+    update: Shared<UpdateState>,
 }
 
 impl crate::Services for Desk {
@@ -36,6 +38,9 @@ impl crate::Services for Desk {
     }
     fn pick_backup_folder(&mut self) -> Option<PathBuf> {
         self.folder.borrow().clone()
+    }
+    fn update_state(&mut self) -> UpdateState {
+        self.update.borrow().clone()
     }
 }
 
@@ -53,7 +58,7 @@ fn with_data_folder(name: &str) -> (MailApp, Jobs, Desk, PathBuf) {
     let s = Session::open(Some(store), Clock::new(NOW, 0));
     let backups = dir.join("Backups");
     std::fs::create_dir_all(&backups).unwrap();
-    let desk = Desk { now: Arc::new(AtomicI64::new(NOW)), folder: Shared::new(None) };
+    let desk = Desk { now: Arc::new(AtomicI64::new(NOW)), folder: Shared::new(None), update: Shared::new(UpdateState::None) };
     let jobs = Jobs::default();
     (MailApp::new(s, Box::new(jobs.clone()), Box::new(desk.clone())), jobs, desk, backups)
 }
@@ -290,6 +295,34 @@ fn quitting_asks_about_a_backup_started_by_hand_and_never_one_on_the_schedule() 
     a.session.backups.running = Some(scheduled_running(&folder));
     close(&ctx, &mut a);
     assert!(a.ui.dialog.is_none() && !a.ui.close_asked, "{:?}", a.ui.dialog);
+}
+
+/// Stop the backup and exit, then Cancel at the question that follows (the update): MailCraft
+/// stays open, and quitting while a later backup started by hand is made asks again.
+#[test]
+fn a_cancelled_close_asks_about_the_next_backup_again() {
+    let (mut a, jobs, desk, folder) = with_data_folder("quit-cancelled");
+    *desk.update.borrow_mut() = UpdateState::Ready { version: "0.25.0-test.24".into(), asks: crate::InstallAsks::Nothing };
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    frame(&ctx, &mut a, vec![]);
+    back_up_by_hand(&mut a, &folder);
+    close(&ctx, &mut a);
+    assert!(matches!(a.ui.dialog, Some(Dialog::BackupOnClose)), "{:?}", a.ui.dialog);
+    drawn(&ctx, &mut a);
+    click_named(&ctx, &mut a, "Stop the backup and exit");
+    assert!(matches!(a.ui.dialog, Some(Dialog::UpdateOnClose(_))) && !a.ui.close_now, "the update said next: {:?}", a.ui.dialog);
+    // Cancel: MailCraft stays open, and the stopped backup ends.
+    a.ui.dialog = None;
+    frame(&ctx, &mut a, vec![]);
+    assert!(!a.ui.closing_anyway && !a.ui.close_now, "cancelled, nothing is closing");
+    ended(&mut a, BackupReport { cancelled: true, ..BackupReport::default() });
+    frame(&ctx, &mut a, vec![]);
+    back_up_by_hand(&mut a, &folder);
+    jobs.take();
+    close(&ctx, &mut a);
+    assert!(matches!(a.ui.dialog, Some(Dialog::BackupOnClose)), "asked again: {:?}", a.ui.dialog);
+    assert!(jobs.take().iter().all(|j| !matches!(j, Job::StopBackup)), "not stopped unasked");
 }
 
 /// A pass of `logic` alone, the window minimized (as eframe runs it while the window is put away).
