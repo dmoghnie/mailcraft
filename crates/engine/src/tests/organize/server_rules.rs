@@ -240,8 +240,13 @@ fn an_agent_never_adds_a_forward() {
     s.run("options.agentsRun", &json!({"on": true})).unwrap();
     s.apply(Event::ServerRules { account: id.clone(), rules: Some(ServerRules { rules: vec![forwarding()], ..Default::default() }), error: None });
     let save = |extras: serde_json::Value| json!({"account": id, "id": "R3", "rule": rule("To my phone", "urgent"), "extras": extras});
-    assert!(s.agent_may_run("rules.serverSave", &json!({"account": id, "id": "R3", "rule": rule("x", "y")})).is_ok(), "as the rule has them");
-    assert!(s.agent_may_run("rules.serverSave", &save(json!({"forwardTo": ["ME@phone.example"]}))).is_ok(), "the same address");
+    let renamed = json!({"account": id, "id": "R3", "rule": rule("Renamed", "urgent")});
+    assert!(s.agent_may_run("rules.serverSave", &renamed).is_ok(), "as the rule has them");
+    assert!(
+        s.agent_may_run("rules.serverSave", &save(json!({"except": [{"if": "subject", "value": "lunch"}], "forwardTo": ["ME@phone.example"]})))
+            .is_ok(),
+        "the same address"
+    );
     assert!(s.agent_may_run("rules.serverSave", &save(json!({}))).is_ok(), "dropped");
     let refused = s.agent_may_run("rules.serverSave", &save(json!({"redirectTo": ["someone@elsewhere.example"]}))).unwrap_err();
     assert_eq!(refused, crate::FORWARD_PERSON_ONLY);
@@ -250,4 +255,31 @@ fn an_agent_never_adds_a_forward() {
     let unread = json!({"account": id, "id": "R9", "rule": rule("x", "y"), "extras": {"forwardTo": ["me@phone.example"]}});
     assert!(s.agent_may_run("rules.serverSave", &unread).is_err(), "a rule not read here");
     assert!(s.agent_may_run("rules.serverSave", &save(json!({"forwardTo": 7}))).is_err(), "unreadable");
+}
+
+/// Gap 26: nor does an agent make a rule that sends mail on send more of it: turn it on (saved
+/// or switched), or change its conditions or exceptions. A rule that sends nothing on it may
+/// change, and one that does it may turn off or rename.
+#[test]
+fn an_agent_never_makes_a_forwarding_rule_send_more() {
+    let (mut s, id) = exchange("server-rules-agents-more");
+    s.run("options.agentsRun", &json!({"on": true})).unwrap();
+    let off = ServerRule { enabled: false, rule: forwarding().rule.map(|r| Rule { enabled: false, ..r }), ..forwarding() };
+    let plain = ServerRule { id: "R4".into(), enabled: false, rule: Some(Rule { enabled: false, ..rule("Plain", "report") }), ..Default::default() };
+    let rules = ServerRules { rules: vec![off, plain], ..Default::default() };
+    s.apply(Event::ServerRules { account: id.clone(), rules: Some(rules), error: None });
+    let save = |r: Rule| json!({"account": id, "id": "R3", "rule": r});
+    let refused = s.agent_may_run("rules.serverSave", &save(rule("To my phone", "urgent"))).unwrap_err();
+    assert_eq!(refused, crate::FORWARD_PERSON_ONLY, "turned on");
+    let switch = |r: &str, on: bool| json!({"account": id, "id": r, "on": on});
+    assert!(s.agent_may_run("rules.serverSwitch", &switch("R3", true)).is_err(), "switched on");
+    assert!(s.agent_may_run("rules.serverSwitch", &switch("R3", false)).is_ok());
+    assert!(s.agent_may_run("rules.serverSwitch", &switch("R4", true)).is_ok(), "it sends nothing on");
+    let off = |r: Rule| Rule { enabled: false, ..r };
+    assert!(s.agent_may_run("rules.serverSave", &save(off(rule("Renamed", "urgent")))).is_ok(), "renamed");
+    assert!(s.agent_may_run("rules.serverSave", &save(off(rule("To my phone", "")))).is_err(), "its condition widened");
+    let fewer = json!({"account": id, "id": "R3", "rule": off(rule("To my phone", "urgent")), "extras": {"forwardTo": ["me@phone.example"]}});
+    assert!(s.agent_may_run("rules.serverSave", &fewer).is_err(), "its exception dropped");
+    let plain = json!({"account": id, "id": "R4", "rule": rule("Plain", "anything")});
+    assert!(s.agent_may_run("rules.serverSave", &plain).is_ok(), "a rule that sends nothing on");
 }

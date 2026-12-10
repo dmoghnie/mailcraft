@@ -30,10 +30,11 @@ pub enum ServerRulesState {
 pub const OUTLOOK_LIST: &str =
     "Outlook keeps its own copy of these rules: changing them here removes it, with Outlook's rules that are turned off or run only on its computer";
 
-/// Why an agent can't save a rule on the server that sends mail on to an address it didn't
-/// before: a forward is the person's to type, in the Rules dialog.
-pub const FORWARD_PERSON_ONLY: &str =
-    "Only the person using MailCraft makes a rule on the server send mail on to an address (Home › Rules): mail would go to it without anyone seeing";
+/// Why an agent can't have a rule on the server send mail on to an address it didn't before,
+/// nor have one that sends mail on send more of it (turned on, its conditions or exceptions
+/// changed): which mail leaves the mailbox, and to whom, is the person's to say, in the Rules
+/// dialog.
+pub const FORWARD_PERSON_ONLY: &str = "Only the person using MailCraft makes a rule on the server send mail on, or changes which mail one sends on (Home › Rules): mail would go out without anyone seeing";
 
 /// Whether an account keeps Exchange's rules on its server (through EWS or Microsoft Graph):
 /// those that have exceptions and forward.
@@ -183,20 +184,54 @@ impl Session {
         self.change_server_rules(account, vec![op], drop_outlook_list)
     }
 
-    /// Whether `rules.serverSave` with `params` would have a rule send mail on to an address it
-    /// doesn't now (a new one's, any): what an agent never asks for ([`FORWARD_PERSON_ONLY`]).
-    pub fn server_save_adds_forward(&self, params: &serde_json::Value) -> bool {
-        let Some(x) = params.get("extras").filter(|x| !x.is_null()) else { return false };
-        let Ok(x) = serde_json::from_value::<ServerExtras>(x.clone()) else { return true };
-        let account = params.get("account").and_then(serde_json::Value::as_str).unwrap_or_default();
-        let id = params.get("id").and_then(serde_json::Value::as_str);
-        let was = match (self.server_rules(account), id) {
-            (ServerRulesState::Loaded { rules, .. }, Some(id)) => rules.rules.iter().find(|r| r.id == id).map(|r| r.extras.clone()),
-            (_, None) => Some(ServerExtras::default()),
+    /// The rule `params` name (`account`, `id`) as last read, when it was.
+    fn server_rule_named(&self, params: &serde_json::Value) -> Option<&ServerRule> {
+        let account = params.get("account").and_then(serde_json::Value::as_str)?;
+        let id = params.get("id").and_then(serde_json::Value::as_str)?;
+        match self.server_rules(account) {
+            ServerRulesState::Loaded { rules, .. } => rules.rules.iter().find(|r| r.id == id),
             _ => None,
+        }
+    }
+
+    /// Whether `rules.serverSave` with `params` would have a rule send mail on to an address it
+    /// doesn't now (a new one's, any), or have one that sends mail on send more of it: turned
+    /// on, or its conditions or exceptions changed. What an agent never asks for
+    /// ([`FORWARD_PERSON_ONLY`]).
+    pub fn server_save_sends_more(&self, params: &serde_json::Value) -> bool {
+        let extras = match params.get("extras").filter(|x| !x.is_null()) {
+            Some(x) => match serde_json::from_value::<ServerExtras>(x.clone()) {
+                Ok(x) => Some(x),
+                Err(_) => return true,
+            },
+            None => None,
+        };
+        let was = match params.get("id").filter(|i| !i.is_null()) {
+            None => return extras.is_some_and(|x| !x.sends_to().is_empty()),
+            Some(_) => self.server_rule_named(params),
         };
         // A rule not read here: anything it sends on to is taken as added.
-        was.is_none_or(|was| !x.added_sends(&was).is_empty())
+        let Some(was) = was else { return extras.is_some() };
+        let now = extras.unwrap_or_else(|| was.extras.clone());
+        if !now.added_sends(&was.extras).is_empty() {
+            return true;
+        }
+        if now.sends_to().is_empty() {
+            return false;
+        }
+        // It sends mail on: which mail stays as it was, and it's not turned on.
+        let Some(rule) = params.get("rule").and_then(|r| serde_json::from_value::<Rule>(r.clone()).ok()) else { return true };
+        let filter_changed = was.rule.as_ref().is_none_or(|r| r.filter != rule.filter);
+        (rule.enabled && !was.enabled) || filter_changed || now.except != was.extras.except
+    }
+
+    /// Whether `rules.serverSwitch` with `params` would turn on a rule that sends mail on (one
+    /// not read here, taken as one): what an agent never asks for ([`FORWARD_PERSON_ONLY`]).
+    pub fn server_switch_sends_more(&self, params: &serde_json::Value) -> bool {
+        if params.get("on").and_then(serde_json::Value::as_bool) != Some(true) {
+            return false;
+        }
+        self.server_rule_named(params).is_none_or(|r| !r.enabled && !r.extras.sends_to().is_empty())
     }
 
     /// Make MailCraft's rules on an IMAP server run again (issue #243): another program (SOGo's
