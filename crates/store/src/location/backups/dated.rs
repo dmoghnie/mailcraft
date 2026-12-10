@@ -9,8 +9,9 @@ use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use super::copy::{Marks, Run, fill, write_manifest};
+use super::copy::{Run, fill, write_manifest};
 use super::durable::{flush_folder, flush_folders};
+use super::manifest::Marks;
 use super::retention::{BackupName, clear_partials, free_name, partial_name, prune, remove_partial};
 use super::*;
 use crate::Store;

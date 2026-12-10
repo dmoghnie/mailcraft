@@ -1,0 +1,21 @@
+{
+  "format": "mailcraft-folder-backup-v1",
+  "made": 1765250000,
+  "version": "0.1.0",
+  "files": [
+    {
+      "path": "settings/accounts.json",
+      "size": 2
+    },
+    {
+      "path": "settings/prefs/view.json",
+      "size": 118
+    },
+    {
+      "path": "files/zoe@studio.example.mailcraft",
+      "size": 4096
+    }
+  ],
+  "set": "0123456789abcdef0123456789abcdef",
+  "scheduled": true
+}

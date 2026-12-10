@@ -102,7 +102,7 @@ pub(super) fn partial_name(name: &str) -> String {
 }
 
 /// The dated backup's name a folder being made is called after, when it's one.
-fn partial_of(folder: &str) -> Option<BackupName> {
+pub(super) fn partial_of(folder: &str) -> Option<BackupName> {
     BackupName::parse(folder.strip_prefix('.')?.strip_suffix(".partial")?)
 }
 

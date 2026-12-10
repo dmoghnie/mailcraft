@@ -1,11 +1,12 @@
-//! `backup.json` read and checked, and a backup restored: everything it lists is checked before
-//! anything is written.
+//! `backup.json` written, read and checked, and a backup restored: everything it lists is
+//! checked before anything is written.
 
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
+use super::retention::{partial_name, partial_of};
 use super::*;
 
 /// What a backup's `backup.json` says, checked: every file it lists is a plain path under
@@ -18,6 +19,24 @@ pub(super) struct Listed {
     pub(super) set: Option<String>,
     /// Each file: its path there (`settings/accounts.json`) and its size.
     pub(super) files: Vec<(String, u64)>,
+}
+
+/// What a dated backup's `backup.json` says besides what every backup's does: the set it's of,
+/// and whether it was made on a schedule.
+pub(super) struct Marks<'a> {
+    pub(super) set: &'a str,
+    pub(super) scheduled: bool,
+}
+
+/// The text of a `backup.json` listing `entries`, made at `made` (seconds since 1970).
+pub(super) fn manifest_text(entries: &[Entry], made: u64, marks: Option<Marks<'_>>) -> String {
+    let listed: Vec<Value> = entries.iter().map(|e| json!({"path": e.path, "size": e.size})).collect();
+    let mut manifest = json!({"format": FORMAT, "made": made, "version": env!("CARGO_PKG_VERSION"), "files": listed});
+    if let (Some(marks), Some(fields)) = (marks, manifest.as_object_mut()) {
+        fields.insert("set".into(), marks.set.into());
+        fields.insert("scheduled".into(), marks.scheduled.into());
+    }
+    manifest.to_string()
 }
 
 /// A path `backup.json` lists, as a place under `settings/` or `files/` (plain names only).
@@ -85,4 +104,36 @@ pub fn bring_back(from: &Path, root: &Path, files: &Path) -> Result<usize, Backu
         std::fs::copy(source, target).map_err(io(target))?;
     }
     Ok(plan.len())
+}
+
+/// For the fuzz target (`fuzz/fuzz_targets/store/backup_manifest.rs`): `input` read as a backup's
+/// `backup.json`, and as the name of a folder found among backups. Every file `backup.json` is
+/// taken to list is a plain path under `settings/` or `files/`, inside the backup's folder, and
+/// written again it reads back the same; a name taken for a dated backup's, or for one being
+/// made, is exactly the name MailCraft writes for it.
+#[doc(hidden)]
+pub fn fuzz_manifest(input: &[u8]) -> bool {
+    let Ok(text) = std::str::from_utf8(input) else { return true };
+    let name_back = BackupName::parse(text).is_none_or(|n| n.to_string() == text);
+    let partial_back = partial_of(text).is_none_or(|n| partial_name(&n.to_string()) == text);
+    name_back && partial_back && manifest_reads_back(text)
+}
+
+/// Whether what `text` is taken to list, if anything, stays in the backup's folder and reads back
+/// the same once written.
+fn manifest_reads_back(text: &str) -> bool {
+    let folder = Path::new("backup");
+    let manifest_path = folder.join(MANIFEST);
+    let Ok(listed) = parse_manifest(text, folder, &manifest_path) else { return true };
+    // Checked apart from `listed_path`, on the text: a known tree, then names, none of them `..`.
+    let inside = listed.files.iter().all(|(path, _)| {
+        let Some((tree, rest)) = path.split_once('/') else { return false };
+        let names = rest.split('/').filter(|name| !name.is_empty() && *name != ".").collect::<Vec<_>>();
+        [SETTINGS, FILES].contains(&tree) && !rest.starts_with('/') && !names.is_empty() && !names.contains(&"..") && !rest.contains('\\')
+    });
+    let entries: Vec<Entry> = listed.files.iter().map(|(path, size)| Entry { path: path.clone(), size: *size }).collect();
+    let marks = listed.set.as_deref().map(|set| Marks { set, scheduled: false });
+    let made = listed.made.unwrap_or(0);
+    let again = parse_manifest(&manifest_text(&entries, made, marks), folder, &manifest_path);
+    inside && again.is_ok_and(|a| a.files == listed.files && a.set == listed.set && a.made == Some(made))
 }

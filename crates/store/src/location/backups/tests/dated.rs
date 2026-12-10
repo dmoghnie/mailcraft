@@ -80,6 +80,26 @@ fn a_dated_backup_appears_whole_under_its_name_and_restores() {
     assert_eq!(std::fs::read(files2.join("zoe@studio.example.mailcraft")).unwrap(), b"data file");
 }
 
+/// What the fuzz target checks of `backup.json` and of a backup's name holds for a dated backup
+/// made here, its name, the name of the folder it's made in, and the target's seeds.
+#[test]
+fn a_dated_backups_list_and_name_are_what_the_fuzz_target_checks() {
+    let top = scratch("dated-fuzz");
+    data(&top);
+    let parent = top.join("Backups");
+    std::fs::create_dir_all(&parent).unwrap();
+    let first = made(&top, &parent, "MailCraft backup 2026-12-09 0300", 7);
+    assert!(fuzz_manifest(&std::fs::read(first.path.join(MANIFEST)).unwrap()));
+    assert!(fuzz_manifest(b"MailCraft backup 2026-12-09 0300 (2)"));
+    assert!(fuzz_manifest(b".MailCraft backup 2026-12-09 0300.partial"));
+    let seeds = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz/seeds/backup_manifest");
+    for seed in std::fs::read_dir(&seeds).unwrap() {
+        let seed = seed.unwrap().path();
+        assert!(fuzz_manifest(&std::fs::read(&seed).unwrap()), "{}", seed.display());
+    }
+    let _ = std::fs::remove_dir_all(&top);
+}
+
 /// The folder backups are kept in is never made: a drive not plugged in leaves its mount point
 /// empty. A name that isn't a backup's, or a set that isn't a plain id, is refused.
 #[test]

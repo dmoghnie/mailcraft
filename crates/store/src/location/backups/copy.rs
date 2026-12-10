@@ -5,9 +5,8 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::time::Duration;
 
-use serde_json::{Value, json};
-
 use super::durable::flush_file;
+use super::manifest::{Marks, manifest_text};
 use super::*;
 use crate::{Snapshot, Store};
 
@@ -67,26 +66,13 @@ pub fn back_up(root: &Path, files: &Path, to: &Path, leave_out: &[&str]) -> Resu
     Ok(backed)
 }
 
-/// What a dated backup's `backup.json` says besides what every backup's does: the set it's of,
-/// and whether it was made on a schedule.
-pub(super) struct Marks<'a> {
-    pub(super) set: &'a str,
-    pub(super) scheduled: bool,
-}
-
 /// `backup.json` written into `to`, listing what `backed` copied: written last, so a backup
 /// without it was never finished.
 pub(super) fn write_manifest(to: &Path, backed: &Backed, marks: Option<Marks<'_>>) -> Result<(), BackupFailure> {
-    let listed: Vec<Value> = backed.entries.iter().map(|e| json!({"path": e.path, "size": e.size})).collect();
     let made = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    let mut manifest = json!({"format": FORMAT, "made": made, "version": env!("CARGO_PKG_VERSION"), "files": listed});
-    if let (Some(marks), Some(fields)) = (marks, manifest.as_object_mut()) {
-        fields.insert("set".into(), marks.set.into());
-        fields.insert("scheduled".into(), marks.scheduled.into());
-    }
     let manifest_path = to.join(MANIFEST);
     let mut file = std::fs::File::create(&manifest_path).map_err(io(&manifest_path))?;
-    file.write_all(manifest.to_string().as_bytes()).map_err(io(&manifest_path))?;
+    file.write_all(manifest_text(&backed.entries, made, marks).as_bytes()).map_err(io(&manifest_path))?;
     flush_file(&file, &manifest_path).map_err(io(&manifest_path))
 }
 
