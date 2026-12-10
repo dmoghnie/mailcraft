@@ -251,3 +251,43 @@ fn the_size_picked_on_the_grid_is_said() {
     frame(&ctx, &mut a, vec![]);
     assert_eq!(a.session.compose.as_ref().map(|c| c.table_places().len()), Some(2), "a table put in");
 }
+
+/// A right-click in the cell being typed in opens one menu: Cut, Copy, Paste and Select all, then
+/// its rows and columns. The text boxes' own menu opened as well, over the cell's and under the
+/// same id. Cut and Copy are there for what was selected in the cell before the right-click.
+#[test]
+fn a_cell_typed_in_has_one_menu() {
+    let (mut a, ctx) = a_table("table-cell-menu", true);
+    frame(&ctx, &mut a, vec![Event::Text("Mon".into())]);
+    frame(&ctx, &mut a, vec![key(Key::A, Modifiers::COMMAND)]);
+    let at = cells(&ctx, &mut a);
+    click_at(&ctx, &mut a, at[1], egui::PointerButton::Secondary, Modifiers::NONE);
+    frame(&ctx, &mut a, vec![]);
+    let shown = named(&ctx, &mut a, SIZE);
+    let items = [
+        "Cut Ctrl+X",
+        "Copy Ctrl+C",
+        "Paste Ctrl+V",
+        "Select all Ctrl+A",
+        "Insert row above",
+        "Insert row below",
+        "Insert column to the left",
+        "Insert column to the right",
+        "Delete row",
+        "Delete column",
+        "Delete table",
+    ];
+    let mut rects = Vec::new();
+    for item in items {
+        let found: Vec<&Named> = shown.iter().filter(|n| n.label.as_deref() == Some(item)).collect();
+        assert_eq!(found.len(), 1, "{item} once");
+        assert!(!found.iter().any(|n| n.disabled), "{item} can be picked");
+        rects.extend(found.iter().filter_map(|n| n.rect).map(|r| (item, r)));
+    }
+    for (i, (one, r)) in rects.iter().enumerate() {
+        for (other, q) in rects.iter().skip(i + 1) {
+            assert!(r.intersect(*q).area() < 1.0, "{one} and {other} drawn over each other");
+        }
+    }
+    assert!(a.ui.table_cell.is_some(), "still typed in");
+}

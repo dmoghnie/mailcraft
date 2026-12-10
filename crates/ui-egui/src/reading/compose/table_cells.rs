@@ -25,6 +25,8 @@ pub(crate) struct TableCell {
     had_focus: bool,
     /// An undo step was taken for what's typed in it.
     stepped: bool,
+    /// Its right-click menu cuts and copies: something was selected in it.
+    copies: bool,
 }
 
 /// What's chosen from a cell's right-click menu.
@@ -127,8 +129,18 @@ impl CellEdit for Cells<'_> {
         self.asked.typed |= resp.changed();
         self.asked.drawn = true;
         if self.enabled {
-            let menu = &mut self.asked.menu;
-            crate::menus::right_click(&resp, |ui| cell_menu(ui, at, menu));
+            // One menu: the text box's Cut, Copy and Paste, then the cell's rows and columns (the
+            // text boxes' own menu opened over it too, under the same id).
+            crate::app::own_menu(ui.ctx(), id);
+            if resp.secondary_clicked() {
+                a.copies = crate::app::selection_back(ui.ctx(), id);
+            }
+            let (menu, copies) = (&mut self.asked.menu, a.copies);
+            crate::menus::right_click(&resp, |ui| {
+                crate::app::edit_items(ui, id, copies);
+                ui.separator();
+                cell_menu(ui, at, menu);
+            });
         }
         true
     }
@@ -247,7 +259,9 @@ pub(super) fn apply(
         c.edit_table(table, &e);
         return;
     }
-    let open = |at: (usize, usize)| text_of(at).map(|text| TableCell { compose: id, table, at, text, focus: true, had_focus: false, stepped: false });
+    let open = |at: (usize, usize)| {
+        text_of(at).map(|text| TableCell { compose: id, table, at, text, focus: true, had_focus: false, stepped: false, copies: false })
+    };
     if let Some(at) = asked.clicked {
         st.table_cell = open(at);
         return;
@@ -272,6 +286,7 @@ pub(super) fn apply(
                         focus: true,
                         had_focus: false,
                         stepped: false,
+                        copies: false,
                     });
                 }
                 return;

@@ -36,7 +36,7 @@ pub use control_click::control_click;
 pub use dropped::{ClipboardRead, clipboard_keys};
 pub use frame::FramePart;
 pub use keys::{EditItem, browser_claims_key, edit_item_input};
-pub(crate) use keys::{Pane, own_menu, text_box_menu};
+pub(crate) use keys::{Pane, edit_items, own_menu, selection_back, text_box_menu};
 pub use ribbon::RibbonTab;
 pub(crate) use ribbon::{customize_menu, junk_menu, toolbar_icon};
 pub(crate) use search_box::{Chip, SearchDrop, SearchTimes, Suggested, scope_label};

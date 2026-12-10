@@ -67,7 +67,7 @@ pub(crate) fn text_box_menu(ctx: &egui::Context) {
     if cfg!(target_arch = "wasm32") {
         return;
     }
-    let (open, kept) = (egui::Id::unique("text box menu: for"), egui::Id::unique("text box menu: selection"));
+    let (open, kept) = (egui::Id::unique("text box menu: for"), kept_id());
     // egui moves a box's cursor on any press, the right button's too, so the selection the menu
     // acts on is the one the box being typed in had before: kept from each frame the right
     // button is left alone, with whether the box is for a password (never cut nor copied).
@@ -83,14 +83,8 @@ pub(crate) fn text_box_menu(ctx: &egui::Context) {
         && let Some(target) = text_box_under_pointer(ctx)
         && !ctx.data(|d| d.get_temp::<bool>(target.with("own text menu"))).unwrap_or(false)
     {
-        // Its selection back: what's cut or copied.
-        let selection =
-            ctx.data(|d| d.get_temp::<(egui::Id, egui::text::CCursorRange, bool)>(kept)).filter(|(id, range, _)| *id == target && !range.is_empty());
-        if let (Some((_, range, _)), Some(mut state)) = (selection, TextEditState::load(ctx, target)) {
-            state.cursor.set_char_range(Some(range));
-            state.store(ctx, target);
-        }
-        ctx.data_mut(|d| d.insert_temp(open, (target, selection.is_some_and(|(_, _, password)| !password))));
+        let copies = selection_back(ctx, target);
+        ctx.data_mut(|d| d.insert_temp(open, (target, copies)));
     }
     let Some((target, copies)) = ctx.data(|d| d.get_temp::<(egui::Id, bool)>(open)) else { return };
     let Some(response) = ctx.read_response(target) else {
@@ -101,27 +95,53 @@ pub(crate) fn text_box_menu(ctx: &egui::Context) {
         ui.set_min_width(190.0);
         // A misspelled word right-clicked (in the subject): the dictionary's suggestions first.
         crate::rich_edit::spelling::line_menu_items(ui, target);
-        let items = [
-            ("Cut", "Ctrl+X", EditItem::Cut, copies),
-            ("Copy", "Ctrl+C", EditItem::Copy, copies),
-            ("Paste", "Ctrl+V", EditItem::Paste, true),
-            ("Select all", "Ctrl+A", EditItem::SelectAll, true),
-        ];
-        for (label, keys, item, enabled) in items {
-            // As the message's own text menu writes them (`rich_edit::text_menu`).
-            let button = egui::Button::new(tl!(label)).shortcut_text(tl!(keys));
-            if ui.add_enabled(enabled, button).clicked() {
-                let ctx = ui.ctx().clone();
-                ctx.memory_mut(|m| m.request_focus(target));
-                let picked = picked_id(ctx.viewport_id());
-                ctx.data_mut(|d| d.insert_temp(picked, item));
-                ctx.request_repaint();
-                ui.close();
-            }
-        }
+        edit_items(ui, target, copies);
     });
     if shown.is_none() && !response.secondary_clicked() {
         ctx.data_mut(|d| d.remove::<(egui::Id, bool)>(open));
+    }
+}
+
+/// Where the selection a text box had before a right-click is kept ([`text_box_menu`]).
+fn kept_id() -> egui::Id {
+    egui::Id::unique("text box menu: selection")
+}
+
+/// On a right-click on text box `target`: the selection it had before (egui moves its cursor on
+/// the right button's press too) put back, what Cut and Copy take. Whether there's something
+/// to cut or copy (a password's never is).
+pub(crate) fn selection_back(ctx: &egui::Context, target: egui::Id) -> bool {
+    use egui::text_edit::TextEditState;
+    let selection =
+        ctx.data(|d| d.get_temp::<(egui::Id, egui::text::CCursorRange, bool)>(kept_id())).filter(|(id, range, _)| *id == target && !range.is_empty());
+    if let (Some((_, range, _)), Some(mut state)) = (selection, TextEditState::load(ctx, target)) {
+        state.cursor.set_char_range(Some(range));
+        state.store(ctx, target);
+    }
+    selection.is_some_and(|(_, _, password)| !password)
+}
+
+/// Cut and Copy (with `copies`), Paste and Select all for text box `target`, run as their keys
+/// in the window's next input: a text box's menu's, and the first items of one with a menu of
+/// its own ([`own_menu`]: a table's cell being typed in).
+pub(crate) fn edit_items(ui: &mut egui::Ui, target: egui::Id, copies: bool) {
+    let items = [
+        ("Cut", "Ctrl+X", EditItem::Cut, copies),
+        ("Copy", "Ctrl+C", EditItem::Copy, copies),
+        ("Paste", "Ctrl+V", EditItem::Paste, true),
+        ("Select all", "Ctrl+A", EditItem::SelectAll, true),
+    ];
+    for (label, keys, item, enabled) in items {
+        // As the message's own text menu writes them (`rich_edit::text_menu`).
+        let button = egui::Button::new(tl!(label)).shortcut_text(tl!(keys));
+        if ui.add_enabled(enabled, button).clicked() {
+            let ctx = ui.ctx().clone();
+            ctx.memory_mut(|m| m.request_focus(target));
+            let picked = picked_id(ctx.viewport_id());
+            ctx.data_mut(|d| d.insert_temp(picked, item));
+            ctx.request_repaint();
+            ui.close();
+        }
     }
 }
 
