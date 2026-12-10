@@ -148,3 +148,20 @@ fn a_header_rule_goes_to_a_file_and_back() {
     assert!(other.run("rules.import", &json!({"path": file.to_string_lossy(), "replace": true})).is_err());
     assert_eq!(other.rules, s.rules, "a bad file changes nothing");
 }
+
+/// Gap 24: rules that couldn't be saved (the disk full) still run as they are, so the sync is
+/// told the headers they name all the same; told nothing, it kept none till MailCraft started
+/// again, as saving the same names later says nothing new.
+#[test]
+fn a_header_rule_not_saved_still_has_its_header_kept() {
+    let mut s = sample_session("rule-header-unsaved");
+    let doc = s.store.as_ref().unwrap().root().join("rules.json");
+    let _ = std::fs::remove_file(&doc);
+    std::fs::create_dir_all(doc.join("in-the-way")).unwrap();
+    s.take_jobs();
+    let rule = json!({"name": "Acme", "where": {"if": "header", "name": "X-Mailer", "value": "acme"}, "actions": [{"do": "flag"}]});
+    let failed = s.run("rules.add", &json!({ "rule": rule }));
+    assert!(matches!(&failed, Err(CmdError::Failed(m)) if m.contains("couldn't be saved")), "{failed:?}");
+    let jobs = s.take_jobs();
+    assert!(jobs.iter().any(|j| matches!(j, Job::KeepHeaders { names } if names == &["x-mailer"])), "{jobs:?}");
+}

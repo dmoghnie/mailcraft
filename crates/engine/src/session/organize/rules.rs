@@ -22,12 +22,14 @@ impl Session {
         self.check_rules(&rules)?;
         let before = rule_header_names(&self.rules);
         self.rules = rules;
+        // Told before the save, which can fail: the rules run as they are now all the same, and
+        // `before` is taken from them next time, so a later save of the same names said nothing.
+        self.keep_rule_headers(&before);
         if let Some(store) = &self.store
             && let Err(e) = store.save_doc(RULES_DOC, &self.rules)
         {
             return Err(CmdError::Failed(format!("the rules couldn't be saved: {e}")));
         }
-        self.keep_rule_headers(&before);
         Ok(serde_json::json!({ "rules": self.rules.len() }))
     }
 
