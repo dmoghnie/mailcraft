@@ -274,3 +274,31 @@ fn a_folder_only_proposed_is_named_as_it_reads() {
     let what: Vec<&str> = v["chat"]["runs"].as_array().unwrap().iter().map(|r| r["what"].as_str().unwrap()).collect();
     assert_eq!(what, ["New folder “Café” in account sample", "New folder “2026” in Café", &format!("Move “{STORYBOARD}” to Café")], "{v}");
 }
+
+/// A plugin's kept script granted changes proposes a folder only in an account it names and
+/// the grant lets: never in the one there is, unsaid, nor in one outside the grant.
+#[test]
+fn a_plugin_script_proposes_a_folder_only_in_an_account_it_names_and_is_granted() {
+    for (tag, accounts, input, made) in [
+        ("named", vec!["sample"], r#"#{name: "Receipts", account: "sample"}"#, true),
+        ("unsaid", vec!["sample"], r#"#{name: "Receipts"}"#, false),
+        ("outside", vec![], r#"#{name: "Receipts", account: "sample"}"#, false),
+    ] {
+        let mut s = ready(&format!("new-folder-plugin-{tag}"));
+        scripts_on(&mut s);
+        let bundle = json!({"id": "folder-maker", "name": "Folder maker", "kind": "scripts", "author": "fixture", "version": "1",
+            "about": "Make a folder", "permissions": {"accounts": accounts, "propose_changes": true},
+            "files": {"resources.json": r#"[{"name":"make_receipts","about":"Make the Receipts folder"}]"#,
+                "make_receipts.rhai": format!("create_folder({input})")}});
+        s.run("plugin.import", &json!({"bundle": bundle})).unwrap();
+        s.run("plugin.turn", &json!({"id": "folder-maker", "revision": 1, "on": true})).unwrap();
+        let c = send(&mut s, None, "Make the Receipts folder");
+        let (q, _) = question(&mut s);
+        calls(&mut s, q, "", &[("make_receipts", json!({}))]);
+        assert_eq!(chat(&mut s, &c)["waitsOnYou"], made, "{tag}");
+        if made {
+            s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
+        }
+        assert_eq!(s.folder("sample", "Receipts").is_some(), made, "{tag}");
+    }
+}
