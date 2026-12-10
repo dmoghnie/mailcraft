@@ -212,3 +212,14 @@ fn escape_in_a_cell_goes_back_to_the_text() {
     assert!(a.ui.table_cell.is_none(), "the cell let go of");
     assert_eq!(ctx.memory(|m| m.focused()), Some(crate::rich_edit::body_id(&c)), "the keyboard in the text");
 }
+
+/// The text box a cell turns into when it's typed in is named for a screen reader, as the cell
+/// was before (it was read as "edit" alone).
+#[test]
+fn a_cell_typed_in_is_named() {
+    let (mut a, ctx) = a_table("table-cell-named", true);
+    let boxes: Vec<Named> = named(&ctx, &mut a, SIZE).into_iter().filter(|n| n.role == egui::accesskit::Role::MultilineTextInput).collect();
+    assert!(boxes.iter().any(|n| n.label.as_deref() == Some("Table cell")), "the cell's text box named");
+    let unnamed: Vec<_> = boxes.iter().filter(|n| n.label.as_deref().is_none_or(|l| l.trim().is_empty())).map(|n| n.rect).collect();
+    assert!(unnamed.is_empty(), "text boxes with no name: {unnamed:?}");
+}

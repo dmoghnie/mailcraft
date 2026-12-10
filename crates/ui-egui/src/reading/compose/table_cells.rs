@@ -118,6 +118,8 @@ impl CellEdit for Cells<'_> {
             .event_filter(egui::EventFilter { tab: true, escape: true, horizontal_arrows: true, vertical_arrows: true })
             .interactive(self.enabled);
         let resp = ui.add(edit);
+        // Named as the cell was before it was typed in: a text box with no hint has no name.
+        ui.ctx().accesskit_node_builder(resp.id, |n| n.set_label(tl!("Table cell")));
         if std::mem::take(&mut a.focus) {
             resp.request_focus();
         }
