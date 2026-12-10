@@ -142,9 +142,12 @@ impl MailApp {
         let chosen = self.session.prefs.interface_font.clone();
         let found = chosen.as_deref().and_then(crate::mail_fonts::interface_font);
         if let Some(name) = chosen.as_deref().filter(|_| found.is_none()) {
-            log::info!("interface font: {name} isn't installed here; the system's is drawn");
+            log::info!("interface font: {name} isn't installed here or can't be read; the system's is drawn");
         }
-        self.ui.interface_font = Some((chosen, found.is_some()));
+        // Settled when found, or listed and still not read (a damaged file, PingFang's outlines
+        // that egui doesn't draw, #411): asked again, it would be installed on every frame.
+        let settled = found.is_some() || chosen.as_deref().is_some_and(|f| crate::mail_fonts::family(f, false).is_some());
+        self.ui.interface_font = Some((chosen, settled));
         let font = found.unwrap_or_else(|| self.ui.system_font.clone());
         bidi::set_coverage(font.regular.as_deref());
         if !bidi::covers_rtl() {
@@ -157,13 +160,14 @@ impl MailApp {
     }
 
     /// Whether the window's font is to be installed again: another interface font chosen, or the
-    /// one chosen installed now (the computer's fonts are looked for after the window opens).
+    /// one chosen listed now when it wasn't then (the computer's fonts are looked for after the
+    /// window opens). One listed then and not read isn't tried again.
     pub(crate) fn interface_font_changed(&self) -> bool {
         let chosen = &self.session.prefs.interface_font;
         match &self.ui.interface_font {
             None => false,
             Some((shown, _)) if shown != chosen => true,
-            Some((_, found)) => !found && chosen.as_deref().is_some_and(|f| crate::mail_fonts::family(f, false).is_some()),
+            Some((_, settled)) => !settled && chosen.as_deref().is_some_and(|f| crate::mail_fonts::family(f, false).is_some()),
         }
     }
 

@@ -282,8 +282,9 @@ pub struct UiState {
     /// The system's font for the interface (the desktop's, when it names one): drawn unless
     /// another is chosen and installed (File › Options › General).
     pub(crate) system_font: crate::theme::UiFont,
-    /// The interface font chosen when the window's font was last installed, and whether it was
-    /// found then (`None`: none installed yet).
+    /// The interface font chosen when the window's font was last installed, and whether that
+    /// settled it: found, or listed among the computer's fonts and not read (`None`: none
+    /// installed yet).
     pub(crate) interface_font: Option<(Option<String>, bool)>,
     /// A fallback font for Arabic and Hebrew, Regular and Bold (when the main font hasn't them).
     pub(crate) rtl_font: Option<crate::theme::RtlFont>,

@@ -19,14 +19,15 @@ fn hack() -> (Vec<u8>, u32) {
     (data.font.as_ref().as_ref().to_vec(), data.index)
 }
 
-/// A computer with one font, "Testmono" (egui's Hack), its fonts looked for once `ready`.
+/// A computer with one font, "Testmono" (egui's Hack), and "Unreadable", listed but with no face
+/// egui reads (a damaged file); its fonts looked for once `ready`.
 struct Computer {
     ready: Arc<AtomicBool>,
 }
 
 impl FontSource for Computer {
     fn families(&self) -> Arc<[String]> {
-        if self.ready.load(Ordering::Relaxed) { Arc::from(vec!["Testmono".to_string()]) } else { Arc::from([]) }
+        if self.ready.load(Ordering::Relaxed) { Arc::from(vec!["Testmono".to_string(), "Unreadable".to_string()]) } else { Arc::from([]) }
     }
 
     fn face(&self, family: &str, _bold: bool) -> Option<(Arc<[u8]>, u32)> {
@@ -78,6 +79,22 @@ fn a_font_chosen_is_drawn_once_the_fonts_are_found() {
     ready.store(true, Ordering::Relaxed);
     frame(&ctx, &mut a, vec![]);
     assert_eq!(a.ui.ui_font.regular, Some(hack().0));
+}
+
+/// A font listed but not read (a damaged file, the PingFang of macOS 26, #411) is drawn in the
+/// system's, and tried once: tried again, the window's fonts were installed on every frame.
+#[test]
+fn a_font_listed_but_not_read_is_tried_once() {
+    let (mut a, ctx, _) = window("interface-font-unreadable", true);
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![]);
+    a.run("options.interfaceFont", json!({"font": "Unreadable"}));
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.ui.ui_font, crate::theme::UiFont::default(), "the system's");
+    assert!(!a.interface_font_changed(), "not installed again on the next frame");
+    a.run("options.interfaceFont", json!({"font": "Testmono"}));
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.ui.ui_font.regular, Some(hack().0), "another chosen is installed");
 }
 
 /// The combo box named `name` in File › Options › General: what it shows, and the row's text.
