@@ -4,6 +4,8 @@
 
 use serde::{Deserialize, Serialize};
 
+mod css;
+
 /// The eight colours categories and calendars are chosen from (red, orange, green, blue,
 /// purple, yellow, teal, pink), as drawn on a light pane.
 pub const PALETTE: [[u8; 3]; 8] = [
@@ -34,6 +36,14 @@ impl ChosenColor {
             ChosenColor::Rgb(c) => c,
         }
     }
+}
+
+/// A calendar file's own colour (gap 27): RFC 7986's `COLOR`, a colour's CSS name
+/// (`turquoise`), or Apple's `X-APPLE-CALENDAR-COLOR`, written as a server writes one
+/// ([`server_color`]); some publishers give `COLOR` that way too. Anything else is `None`.
+pub fn file_color(said: &str) -> Option<[u8; 3]> {
+    let s = said.trim();
+    if s.starts_with('#') { server_color(s) } else { css::named(s).or_else(|| server_color(s)) }
 }
 
 /// A colour as a server keeps it: `#RRGGBB`.
@@ -88,6 +98,20 @@ mod tests {
         assert_eq!(ChosenColor::Palette(11).rgb(), PALETTE[3]);
         assert!(serde_json::from_str::<ChosenColor>("\"red\"").is_err());
         assert!(serde_json::from_str::<ChosenColor>("300").is_err());
+    }
+
+    #[test]
+    fn a_calendar_files_colour_is_read_by_its_name_or_as_servers_write_it() {
+        assert_eq!(file_color("turquoise"), Some([0x40, 0xE0, 0xD0]));
+        assert_eq!(file_color(" DarkOrange "), Some([0xFF, 0x8C, 0x00]));
+        assert_eq!(file_color("rebeccapurple"), Some([0x66, 0x33, 0x99]));
+        assert_eq!(file_color("aliceblue"), Some([0xF0, 0xF8, 0xFF]), "the first");
+        assert_eq!(file_color("yellowgreen"), Some([0x9A, 0xCD, 0x32]), "the last");
+        assert_eq!(file_color("#FF2968FF"), Some([0xFF, 0x29, 0x68]));
+        assert_eq!(file_color("0082c9"), Some([0x00, 0x82, 0xC9]));
+        for bad in ["", "turquoise2", "dark orange", "#turquoise", "transparent", "currentcolor", "ﬁrebrick", &"red".repeat(100)] {
+            assert_eq!(file_color(bad), None, "{bad:?}");
+        }
     }
 
     #[test]

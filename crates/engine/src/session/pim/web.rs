@@ -176,8 +176,12 @@ impl Session {
                         .collect();
                     p.events.retain(|e| e.calendar != id);
                     p.events.extend(events);
-                    if let (false, Some(name), Some(c)) = (named, cal.name, p.calendars.iter_mut().find(|c| c.id == id)) {
-                        c.name = name;
+                    if let Some(c) = p.calendars.iter_mut().find(|c| c.id == id) {
+                        // Its own colour, when it gives one (gap 27), as a server's calendar has.
+                        c.server_color = cal.color;
+                        if let (false, Some(name)) = (named, cal.name) {
+                            c.name = name;
+                        }
                     }
                     None
                 }

@@ -484,14 +484,16 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 27. Calendar colours: what isn't done yet
 
-- **Impact:** A colour chosen for a calendar in MailCraft (#337) is one of eight, and shows on this
-  computer only: the server and other devices keep the calendar's own. A calendar subscribed to by
-  its link, and an on-premises Exchange (EWS) account's, have MailCraft's colours, not their own.
-- **Workaround:** Set the colour on the server (Nextcloud's or SOGo's web page, Outlook on the web):
-  MailCraft shows it at the next sync, for every device alike.
-- **Cause:** The choice isn't written to the server: a calendar can be someone else's, or shared
-  with people who'd see it change (Radicale keeps one colour for everyone). EWS has no calendar
-  colour; a calendar file's own (`X-APPLE-CALENDAR-COLOR`, RFC 7986's `COLOR`) isn't read yet.
+- **Impact:** A colour chosen for an Exchange or Microsoft 365 calendar shows on this computer
+  only: Outlook and other devices keep the calendar's own. So does one chosen for someone else's
+  calendar, one only read, or one subscribed to by its link, as the menu says. An on-premises
+  Exchange (EWS) account's calendars have MailCraft's colours, not their own.
+- **Workaround:** Set the colour in Outlook or Outlook on the web: MailCraft shows a Microsoft 365
+  calendar's at the next sync, for every device alike.
+- **Cause:** Microsoft Graph writes a calendar's colour only as one of its own ten named
+  themes (`color`); the colour it reads (`hexColor`) can't be written. EWS has no calendar
+  colour. Someone else's calendar would change for them too (Radicale keeps one colour for
+  everyone), and a calendar subscribed to has no server to write it to.
 
 ### 28. Two Exchange accounts behind a proxy that pools its connections
 

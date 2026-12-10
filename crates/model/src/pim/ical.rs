@@ -170,6 +170,8 @@ pub struct ICalendar {
     pub name: Option<String>,
     /// `REFRESH-INTERVAL` (RFC 7986) or `X-PUBLISHED-TTL`, in seconds.
     pub refresh: Option<i64>,
+    /// `COLOR` (RFC 7986) or `X-APPLE-CALENDAR-COLOR`: red, green and blue (gap 27).
+    pub color: Option<[u8; 3]>,
 }
 
 /// One occurrence of an event: which event (index into the list given) and when.
@@ -426,13 +428,21 @@ pub fn parse_in(text: &str, local: crate::zone::Zone) -> ICalendar {
     // The lines outside every event, where its to-dos are: an event's are its own, whatever they
     // begin and end, so a to-do it holds is never one of the file's too.
     let mut outside: Vec<&Line> = Vec::new();
+    // How deep in the file's other parts (a to-do, a zone) a line outside the events is: the
+    // calendar's own properties are those at the top, as a to-do may have a `COLOR` of its own.
+    let mut depth = 0usize;
     for l in &all {
         let Some(reading) = event.as_mut() else {
             if l.name == "BEGIN" && l.value.trim().eq_ignore_ascii_case("VEVENT") {
                 event = Some(EventReading::new());
             } else {
                 outside.push(l);
-                calendar_property(&mut cal, l);
+                let calendar = l.value.trim().eq_ignore_ascii_case("VCALENDAR");
+                match l.name.as_str() {
+                    "BEGIN" if !calendar => depth = depth.saturating_add(1),
+                    "END" if !calendar => depth = depth.saturating_sub(1),
+                    _ => calendar_property(&mut cal, l, depth == 0),
+                }
             }
             continue;
         };
@@ -448,8 +458,8 @@ pub fn parse_in(text: &str, local: crate::zone::Zone) -> ICalendar {
 }
 
 /// A line outside every event that tells about the calendar: what it asks, its name, how often
-/// to read it again.
-fn calendar_property(cal: &mut ICalendar, l: &Line) {
+/// to read it again, its colour.
+fn calendar_property(cal: &mut ICalendar, l: &Line, top: bool) {
     match l.name.as_str() {
         "METHOD" => cal.method = Some(l.value.trim().to_ascii_uppercase()),
         "NAME" | "X-WR-CALNAME" if cal.name.is_none() => {
@@ -457,6 +467,8 @@ fn calendar_property(cal: &mut ICalendar, l: &Line) {
             cal.name = Some(name.trim().to_string()).filter(|s| !s.is_empty());
         }
         "REFRESH-INTERVAL" | "X-PUBLISHED-TTL" if cal.refresh.is_none() => cal.refresh = duration(l.value.trim()).filter(|d| *d > 0),
+        // Only the calendar's own, not a to-do's.
+        "COLOR" | "X-APPLE-CALENDAR-COLOR" if top && cal.color.is_none() => cal.color = crate::pim::file_color(&l.value),
         _ => {}
     }
 }

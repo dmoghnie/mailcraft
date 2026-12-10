@@ -528,6 +528,21 @@ fn a_published_calendar_names_itself() {
     assert_eq!((c.name, c.refresh), (None, None));
 }
 
+/// Gap 27: a calendar published to subscribe to gives its colour (RFC 7986's `COLOR`, a CSS name,
+/// or Apple's `X-APPLE-CALENDAR-COLOR`); an event's or a to-do's own isn't the calendar's, and
+/// one that isn't a colour is none.
+#[test]
+fn a_published_calendar_gives_its_colour() {
+    let head = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n";
+    let ev = "BEGIN:VEVENT\r\nUID:a\r\nDTSTART:20270101T090000Z\r\nCOLOR:red\r\nEND:VEVENT\r\n";
+    let todo = "BEGIN:VTODO\r\nUID:t\r\nCOLOR:navy\r\nEND:VTODO\r\n";
+    let colour = |body: &str| parse(&format!("{head}{body}END:VCALENDAR\r\n"), 0).color;
+    assert_eq!(colour(&format!("{ev}{todo}COLOR:turquoise\r\n")), Some([0x40, 0xE0, 0xD0]));
+    assert_eq!(colour(&format!("X-APPLE-CALENDAR-COLOR:#FF2968FF\r\n{ev}")), Some([0xFF, 0x29, 0x68]));
+    assert_eq!(colour(&format!("{ev}{todo}")), None, "theirs, not the calendar's");
+    assert_eq!(colour("COLOR:not a colour\r\n"), None);
+}
+
 /// Times at the very ends of the range (a damaged cache, a hostile server) make no overflow:
 /// their occurrences are worked out, or none, and nothing panics.
 #[test]

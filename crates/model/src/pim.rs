@@ -19,7 +19,7 @@ mod groups;
 mod kept_file;
 mod task;
 pub use archive::{ItemPlace, OLD_ITEMS_MAX, OldItems};
-pub use colors::{ChosenColor, PALETTE, hex, server_color};
+pub use colors::{ChosenColor, PALETTE, file_color, hex, server_color};
 pub use groups::{FoundGroup, GroupMember};
 pub use kept_file::{KeptFile, kept_file};
 pub use task::*;

@@ -178,3 +178,27 @@ fn a_subscribed_calendar_survives_the_accounts_sync() {
     read(&mut s, &account, &id, HOLIDAYS, "");
     assert!(summaries(&s, &account, &id).is_empty(), "a late answer brings nothing back");
 }
+
+/// Gap 27: a calendar subscribed to was drawn in MailCraft's colours, whatever colour it gave.
+/// It's drawn in its own now (`COLOR`, `X-APPLE-CALENDAR-COLOR`), read again with it, under one
+/// chosen here; a calendar that gives none has the one given it in turn.
+#[test]
+fn a_subscribed_calendar_has_the_colour_it_gives() {
+    use crate::CalColor;
+    let mut s = sample_session("web-calendar-colour");
+    s.take_jobs();
+    let r = s.run("calendar.subscribe", &json!({"url": "webcal://holidays.example/de.ics"})).unwrap();
+    let (account, id) = (r["account"].as_str().unwrap().to_string(), r["calendar"].as_str().unwrap().to_string());
+    let colour = |s: &Session| s.shown_calendars().into_iter().find(|c| c.1 == id).map(|c| c.3);
+    let given = colour(&s);
+    let coloured = HOLIDAYS.replace("X-PUBLISHED-TTL:PT12H\r\n", "X-PUBLISHED-TTL:PT12H\r\nCOLOR:turquoise\r\n");
+    read(&mut s, &account, &id, &coloured, "\"1\"");
+    assert_eq!(colour(&s), Some(CalColor::Rgb([0x40, 0xE0, 0xD0])));
+    read(&mut s, &account, &id, &HOLIDAYS.replace("X-PUBLISHED-TTL:PT12H\r\n", "X-APPLE-CALENDAR-COLOR:#0082C9FF\r\n"), "\"2\"");
+    assert_eq!(colour(&s), Some(CalColor::Rgb([0x00, 0x82, 0xC9])), "read again with it");
+    s.run("calendar.color", &json!({"account": account, "calendar": id, "color": 1})).unwrap();
+    assert_eq!(colour(&s), Some(CalColor::Palette(1)), "one chosen here over it");
+    s.run("calendar.color", &json!({"account": account, "calendar": id, "color": null})).unwrap();
+    read(&mut s, &account, &id, HOLIDAYS, "\"3\"");
+    assert_eq!(colour(&s), given, "none given: the one given in turn");
+}
