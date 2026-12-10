@@ -1,7 +1,7 @@
 //! A calendar file (an invitation, a CalDAV event, an exported calendar's to-dos) read, written
 //! back and read again, its online meeting found, taken out and added; and the WebDAV answers
-//! CalDAV and CardDAV servers send, a colleague's free/busy times among them (issue #242), and a
-//! calendar's colour as they say it (issue #337).
+//! CalDAV and CardDAV servers send, a colleague's free/busy times among them (issue #242), a
+//! calendar's colour as they say it (issue #337), and their answer to a task list renamed (gap 14).
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
@@ -39,6 +39,8 @@ fuzz_target!(|data: &[u8]| {
     let _ = ical::unescape(&text);
     let _ = ical::split_text_list(&text);
     let _ = dav::multistatus(&text);
+    // A task list renamed (gap 14): whether the server refused its new name.
+    let _ = dav::proppatch_refused(&text);
     // A calendar's colour as its server says it (issue #337).
     let _ = mailcraft_model::pim::server_color(&text);
     // Free/busy times: each one ends after it starts, and there are never more than the cap.

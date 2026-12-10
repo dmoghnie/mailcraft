@@ -7,6 +7,7 @@ use mailcraft_model::pim::{DavSync, StoredTask, Task, TaskList};
 
 use super::*;
 
+mod lists;
 mod times;
 
 const CAL: &str = "https://dav.example.org/calendars/zoe/personal/";

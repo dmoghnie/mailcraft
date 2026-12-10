@@ -302,6 +302,13 @@ pub struct Pim {
     /// MailCraft's tasks on this computer).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub new_task_lists: Vec<String>,
+    /// Task lists to rename on the server at the next sync (gap 14): its id, and the name asked.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub renamed_task_lists: Vec<(String, String)>,
+    /// Task lists to delete on the server, with their tasks, at the next sync (gap 14), by id:
+    /// gone from here meanwhile.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub deleted_task_lists: Vec<String>,
 
     /// Where the server keeps the user's calendars and address books (found once); empty when
     /// it has none.
@@ -479,6 +486,12 @@ pub struct DavSync {
     /// with the others, or said why not; not asked for again.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub made_task_lists: Vec<String>,
+    /// The renames and deletions of task lists asked for ([`Pim::renamed_task_lists`],
+    /// [`Pim::deleted_task_lists`]) this sync tried: done, or said why not; not asked for again.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub renamed_task_lists: Vec<(String, String)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub deleted_task_lists: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub synced_task_lists: Vec<String>,
     /// Deletions done (by href).

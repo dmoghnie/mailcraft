@@ -137,6 +137,13 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         // A task list made on the server (issue #294).
         CommandSpec::new("task.newList", "New task list", "Tasks", |s, v| s.new_task_list(p::str(v, "account"), p::req_str(v, "name")?))
             .params(r#"{"name": string, "account"?: string (an account whose calendars are on a CalDAV server; else the one on screen's)} (made at its next sync)"#),
+        // A task list renamed, or deleted with its tasks (gap 14), on the server at its next sync.
+        CommandSpec::new("task.renameList", "Rename task list", "Tasks (a task list)", |s, v| {
+            s.rename_task_list(p::req_str(v, "list")?, p::req_str(v, "name")?)
+        })
+        .params(r#"{"list": string (a task list's id, from task.lists), "name": string}"#),
+        CommandSpec::new("task.deleteList", "Delete task list", "Tasks (a task list)", |s, v| s.delete_task_list(p::req_str(v, "list")?))
+            .params(r#"{"list": string (a task list's id, from task.lists: one of tasks alone)} (with its tasks, for good: asked about first)"#),
         CommandSpec::new("task.showList", "Show a task list", "Tasks › View", |s, v| {
             let list = p::str(v, "list").map(str::trim).filter(|l| !l.is_empty());
             if let Some(l) = list

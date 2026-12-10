@@ -4,6 +4,7 @@
 use super::*;
 
 mod answers;
+mod lists;
 mod pushing;
 mod reading;
 
@@ -141,6 +142,7 @@ pub fn sync(dav: &Dav, at: &Where, pim: &Pim, now: i64, local: mailcraft_model::
     if calendars {
         run.push_tasks(&mut out, &mut refetch)?;
         run.make_task_lists(&mut out)?;
+        run.change_task_lists(&mut out)?;
     }
     run.read_calendars(&refetch, &mut out)?;
     let asked = server_default(dav, pim, &out, schedules);

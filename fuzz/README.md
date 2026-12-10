@@ -64,7 +64,7 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `msg` | An Outlook message file (`.msg`): properties, recipients, files, attached messages, named properties |
 | `index_text` | A message source read for the search index |
 | `html` | An HTML body: text, layout, CSS, links, pictures, trackers, read as Outlook reads it (conditional comments, VML) |
-| `ical` | iCalendar, written and read back; WebDAV `multistatus` replies |
+| `ical` | iCalendar, written and read back; WebDAV `multistatus` replies, a `PROPPATCH`'s among them |
 | `vcard` | vCard, written and read back |
 | `ai_facts` | What a language model answered when asked what's to act on in a message: read without a crash, its lists capped |
 | `file_text` | A PDF, or a Word, Excel or PowerPoint file, read as text for MailCraft's AI: no crash, its text capped |

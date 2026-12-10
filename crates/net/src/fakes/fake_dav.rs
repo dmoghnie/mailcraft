@@ -76,6 +76,8 @@ pub struct Data {
     pub no_moves: bool,
     /// Calendars' colours, as the server says them (`calendar-color`, issue #337), by href.
     pub colors: BTreeMap<String, String>,
+    /// Collections' names given here (`PROPPATCH`, gap 14) in place of their own, by href.
+    pub names: BTreeMap<String, String>,
 }
 
 /// Whether an `Authorization` value answers the fake's Digest challenge for this request.

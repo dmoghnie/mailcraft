@@ -12,6 +12,7 @@ use super::reminders::{REMINDER_KEPT_AFTER_END, ReminderKey};
 use super::*;
 
 mod grouping;
+mod lists;
 pub use grouping::{SUBTASK_DEPTH_MAX, TaskHeading, TaskLine};
 
 /// Most tasks an account keeps, and most characters in a title and in the notes.
@@ -362,10 +363,7 @@ impl Session {
     /// else the first that has one): made at its next sync (issue #294: a server with none kept
     /// MailCraft's tasks on this computer).
     pub fn new_task_list(&mut self, account: Option<&str>, name: &str) -> CmdResult {
-        let name = name.trim();
-        if name.is_empty() || name.chars().count() > 100 || name.chars().any(char::is_control) {
-            return Err(CmdError::Params("a task list's name: up to 100 characters, on one line".into()));
-        }
+        let name = lists::task_list_name(name)?;
         let able = self.task_list_accounts();
         let current = self.current_account().map(|a| a.config.id.clone());
         let account = match account {
