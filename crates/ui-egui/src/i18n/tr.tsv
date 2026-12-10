@@ -1175,6 +1175,7 @@ month	May	Mayıs
 	Signed with your certificate: the recipients can tell it's from you and unchanged	Sertifikanızla imzalandı: alıcılar sizden geldiğini ve değiştirilmediğini anlayabilir
 	Only the recipients can read it: each needs to have sent you a signed message	Yalnızca alıcılar okuyabilir: her birinin size önce imzalı bir ileti göndermiş olması gerekir
 	the message was changed after it was signed, or the signature isn't the sender's	ileti imzalandıktan sonra değiştirildi veya imza göndericiye ait değil
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	ileti HTML olarak gönderildiği için doğrulanamadı; HTML imzalanan metni olduğu gibi korumaz
 	this account has no certificate to decrypt it with (File › Info › Security)	bu hesabın şifreyi çözecek sertifikası yok (Dosya › Bilgi › Güvenlik)
 	it can't be decrypted with your certificate	sertifikanızla şifresi çözülemiyor
 	its account is gone	hesabı artık yok

@@ -171,6 +171,69 @@ fn pgp_mail_is_decrypted_and_its_signature_checked() {
     assert!(text(&s).contains("signed in the text itself") && !text(&s).contains("BEGIN PGP"));
 }
 
+/// Both versions of one text, `multipart/alternative`: `plain` in quoted-printable, `html` in
+/// base64 (as Gmail sends what Mailvelope or FlowCrypt wrote).
+fn alternative(plain: &str, html: &str) -> String {
+    let b64 = mailcraft_model::base64::encode(html.as_bytes());
+    let lines: String = b64.as_bytes().chunks(76).map(|c| format!("{}\r\n", String::from_utf8_lossy(c))).collect();
+    format!(
+        "--alt\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n{}\r\n\
+--alt\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n{lines}--alt--\r\n",
+        plain.replace('=', "=3D")
+    )
+}
+
+/// Gmail's way with a text: each line a `<div>`, an empty one `<div><br></div>`.
+fn gmail_html(text: &str) -> String {
+    let lines: String = text.lines().map(|l| if l.is_empty() { "<div><br></div>".to_string() } else { format!("<div>{l}</div>") }).collect();
+    format!("<div dir=\"ltr\">{lines}</div>")
+}
+
+/// Inline PGP as webmail and its add-ons send it: a text in base64, both versions of one text,
+/// HTML alone. Read as a plain text's is; a cleartext signature that doesn't hold in HTML says
+/// it couldn't be checked, since the text read back from HTML may not be the text signed.
+#[test]
+fn inline_pgp_in_html_and_base64_mail_is_read() {
+    let mut s = with_key("pgp-inline-html");
+    let asc = |name: &str| String::from_utf8(pgpdata(name)).unwrap();
+    let alt = "multipart/alternative; boundary=\"alt\"";
+    // Ana's key imported (her mail brings none: nothing in a header says it's protected).
+    s.run("pgp.importPublic", &json!({"path": pgppath("ana.asc")})).unwrap();
+    // Her cleartext-signed text in base64.
+    let b64 = mailcraft_model::base64::encode(asc("ana-clearsigned.txt").as_bytes());
+    open_raw(&mut s, 9541, &from_ana(false, "text/plain; charset=us-ascii\r\nContent-Transfer-Encoding: base64", &format!("{b64}\r\n")));
+    let sec = security(&s);
+    assert!(sec.pgp && sec.signed.as_ref().is_some_and(|x| x.seal == Seal::Trusted), "{sec:?}");
+    assert!(text(&s).contains("signed in the text itself") && !text(&s).contains("BEGIN PGP"), "{}", text(&s));
+    // Her encrypted text in both versions: asked to be decrypted as inline PGP, then shown.
+    let inline = asc("ana-inline.asc");
+    open_raw(&mut s, 9542, &from_ana(false, alt, &alternative(&inline, &gmail_html(&inline))));
+    assert_eq!(security(&s).lock, Some(Lock::Opening));
+    assert!(s.jobs.iter().any(|j| matches!(j, Job::Pgp { work: PgpWork::Decrypt { inline: true, .. }, .. })));
+    answer_decrypt(&mut s);
+    assert_eq!(security(&s).lock, Some(Lock::Open { authenticated: true }));
+    assert_eq!(security(&s).signed.unwrap().seal, Seal::Trusted);
+    assert!(text(&s).contains("signed in the text itself"), "{}", text(&s));
+    // One for someone else, in the HTML version only: asked, and it says so.
+    let to_bo = asc("to-bo.asc");
+    open_raw(&mut s, 9543, &from_ana(false, alt, &alternative("Read the HTML version.\n", &format!("<pre>{to_bo}</pre>"))));
+    assert_eq!(security(&s).lock, Some(Lock::Opening));
+    answer_decrypt(&mut s);
+    assert!(matches!(security(&s).lock, Some(Lock::Failed(_))));
+    // Her cleartext-signed text as HTML alone: it holds as it is; a word changed, it couldn't
+    // be checked, rather than "changed after it was signed".
+    let html = format!("<p>From Ana:</p><pre>{}</pre>", asc("ana-clearsigned.txt"));
+    open_raw(&mut s, 9544, &from_ana(false, "text/html; charset=utf-8", &html));
+    assert_eq!(security(&s).signed.unwrap().seal, Seal::Trusted);
+    assert!(text(&s).contains("signed in the text itself"), "{}", text(&s));
+    open_raw(&mut s, 9545, &from_ana(false, "text/html; charset=utf-8", &html.replace("Hi Riley", "Hi Robin")));
+    let seal = security(&s).signed.unwrap().seal;
+    assert!(matches!(&seal, Seal::Broken(why) if why.contains("sent as HTML") && !why.contains("changed")), "{seal:?}");
+    // The same change in a plain text was made after it was signed.
+    open_raw(&mut s, 9546, &from_ana(false, "text/plain", &asc("ana-clearsigned.txt").replace("Hi Riley", "Hi Robin")));
+    assert!(matches!(security(&s).signed.unwrap().seal, Seal::Broken(why) if why.contains("changed after it was signed")));
+}
+
 #[test]
 fn pgp_mail_for_someone_else_says_why() {
     let mut s = session("pgp-nokey");

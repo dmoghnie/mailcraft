@@ -1180,6 +1180,7 @@ month	May	5月
 	Signed with your certificate: the recipients can tell it's from you and unchanged	用你的证书签名：收件人能确认是你发的且未被改动
 	Only the recipients can read it: each needs to have sent you a signed message	只有收件人能读：每个人都需要给你发过签名邮件
 	the message was changed after it was signed, or the signature isn't the sender's	邮件在签名后被改动过，或签名不是发件人的
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	无法检查，因为邮件以 HTML 发送，HTML 不能完全保留签名的文本
 	this account has no certificate to decrypt it with (File › Info › Security)	此帐户没有可用于解密的证书（文件 › 信息 › 安全）
 	it can't be decrypted with your certificate	无法用你的证书解密
 	its account is gone	其帐户已不存在

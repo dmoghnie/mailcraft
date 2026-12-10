@@ -1170,6 +1170,7 @@ month	May	מאי
 	Signed with your certificate: the recipients can tell it's from you and unchanged	חתומה בתעודה שלכם: הנמענים יידעו שהיא מכם ושלא שונתה
 	Only the recipients can read it: each needs to have sent you a signed message	רק הנמענים יכולים לקרוא אותה: כל אחד צריך לשלוח לכם הודעה חתומה
 	the message was changed after it was signed, or the signature isn't the sender's	ההודעה שונתה אחרי שנחתמה, או שהחתימה אינה של השולח
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	לא ניתן היה לבדוק אותה, כי ההודעה נשלחה כ-HTML, שאינו שומר בדיוק על הטקסט החתום
 	this account has no certificate to decrypt it with (File › Info › Security)	לחשבון הזה אין תעודה לפענוח (קובץ › מידע › אבטחה)
 	it can't be decrypted with your certificate	לא ניתן לפענח אותה בתעודה שלכם
 	its account is gone	החשבון שלה כבר לא קיים

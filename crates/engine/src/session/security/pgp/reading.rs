@@ -22,6 +22,11 @@ fn as_signature(c: openpgp::Check) -> PgpSignature {
     }
 }
 
+/// Why a cleartext signature found in an HTML message is shown as not holding: the text it
+/// covers was read back from the HTML, which may not give it exactly as it was signed, so a
+/// mismatch isn't proof that it was changed.
+const SENT_AS_HTML: &str = "it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly";
+
 fn broken(why: String) -> SignedBy {
     SignedBy { seal: Seal::Broken(why), cert: None, key: None, at: None, weak: false, revocation: None }
 }
@@ -109,7 +114,7 @@ impl Session {
                 sec.pgp = true;
                 self.open_encrypted(key, cur, data, false, "", &from, sec)
             }
-            mime::pgp::Protection::Inline { body, charset } => {
+            mime::pgp::Protection::Inline { body, charset, html } => {
                 let keys = self.keys_for(&key.account, &from);
                 let refs: Vec<&[u8]> = keys.iter().map(Vec::as_slice).collect();
                 match openpgp::inline(&body) {
@@ -119,7 +124,10 @@ impl Session {
                         match openpgp::verify_cleartext(block, &refs) {
                             Ok((text, check)) => {
                                 if sec.signed.is_none() {
-                                    sec.signed = Some(self.checked(Ok(check), &keys, &from));
+                                    sec.signed = Some(match check {
+                                        openpgp::Check::Bad if html => broken(SENT_AS_HTML.into()),
+                                        check => self.checked(Ok(check), &keys, &from),
+                                    });
                                 }
                                 Step::Next(mime::smime::with_entity(cur, &mime::pgp::text_entity(text.as_bytes(), &charset)))
                             }
@@ -203,7 +211,7 @@ impl Session {
             mime::pgp::Protection::None => None,
             mime::pgp::Protection::Signed { content, .. } => Some((mime::smime::with_entity(cur, &content), false)),
             mime::pgp::Protection::Encrypted(_) => opened(),
-            mime::pgp::Protection::Inline { body, charset } => match openpgp::inline(&body)? {
+            mime::pgp::Protection::Inline { body, charset, .. } => match openpgp::inline(&body)? {
                 openpgp::Inline::Signed(block) => {
                     let (text, _) = openpgp::verify_cleartext(block, &[]).ok()?;
                     Some((mime::smime::with_entity(cur, &mime::pgp::text_entity(text.as_bytes(), &charset)), false))

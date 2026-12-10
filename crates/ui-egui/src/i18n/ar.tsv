@@ -1179,6 +1179,7 @@ month	May	مايو
 	Signed with your certificate: the recipients can tell it's from you and unchanged	موقّعة بشهادتك: يعرف المستلمون أنها منك ولم تتغير
 	Only the recipients can read it: each needs to have sent you a signed message	لا يقرؤها سوى المستلمين: يجب أن يكون كل منهم قد أرسل إليك رسالة موقّعة
 	the message was changed after it was signed, or the signature isn't the sender's	تغيّرت الرسالة بعد توقيعها، أو أن التوقيع ليس للمرسل
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	تعذّر التحقق منه، لأن الرسالة أُرسلت بتنسيق HTML، وهو لا يحفظ النص الموقَّع كما هو تمامًا
 	this account has no certificate to decrypt it with (File › Info › Security)	ليس لهذا الحساب شهادة لفك تشفيرها (ملف › معلومات › الأمان)
 	it can't be decrypted with your certificate	تعذّر فك تشفيرها بشهادتك
 	its account is gone	حسابها لم يعد موجودًا

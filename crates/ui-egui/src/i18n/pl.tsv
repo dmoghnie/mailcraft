@@ -1188,6 +1188,7 @@ date	December	grudnia
 	Signed with your certificate: the recipients can tell it's from you and unchanged	Podpisywana Twoim certyfikatem: odbiorcy będą wiedzieć, że pochodzi od Ciebie i nie została zmieniona
 	Only the recipients can read it: each needs to have sent you a signed message	Tylko odbiorcy mogą ją przeczytać: każdy musi wcześniej wysłać Ci podpisaną wiadomość
 	the message was changed after it was signed, or the signature isn't the sender's	wiadomość została zmieniona po podpisaniu lub podpis nie należy do nadawcy
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	nie można go sprawdzić, ponieważ wiadomość wysłano jako HTML, który nie zachowuje dokładnie podpisanego tekstu
 	this account has no certificate to decrypt it with (File › Info › Security)	to konto nie ma certyfikatu do jej odszyfrowania (Plik › Informacje › Zabezpieczenia)
 	it can't be decrypted with your certificate	nie można jej odszyfrować Twoim certyfikatem
 	its account is gone	jej konto już nie istnieje

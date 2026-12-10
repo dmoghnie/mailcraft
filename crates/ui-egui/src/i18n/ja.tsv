@@ -1171,6 +1171,7 @@ month	May	5月
 	Signed with your certificate: the recipients can tell it's from you and unchanged	あなたの証明書で署名します。受信者はあなたからのもので変更されていないとわかります
 	Only the recipients can read it: each needs to have sent you a signed message	受信者だけが読めます。各受信者から署名付きメッセージを受け取っている必要があります
 	the message was changed after it was signed, or the signature isn't the sender's	署名後にメッセージが変更されたか、署名が差出人のものではありません
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	メッセージが HTML で送信されたため確認できませんでした。HTML では署名されたテキストがそのまま保たれません
 	this account has no certificate to decrypt it with (File › Info › Security)	このアカウントには復号に使う証明書がありません (ファイル › 情報 › セキュリティ)
 	it can't be decrypted with your certificate	あなたの証明書では復号できません
 	its account is gone	そのアカウントはもうありません

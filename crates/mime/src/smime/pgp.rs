@@ -6,9 +6,9 @@
 //!
 //! As with S/MIME, only a message protected as a whole counts (EFAIL): a signed or encrypted
 //! part inside some other multipart is an attachment, and inline PGP only in a message that is
-//! one text.
+//! one text (a plain text, an HTML one, or both versions of the same text side by side).
 
-use mail_parser::MessageParser;
+use mail_parser::{Encoding, MessageParser, MessagePart};
 
 use crate::parts::contents;
 
@@ -27,16 +27,70 @@ pub enum Protection {
     /// `multipart/encrypted` (`application/pgp-encrypted`): the encrypted message (armored).
     Encrypted(Vec<u8>),
     /// A message that is one text holding a PGP block (`-----BEGIN PGP MESSAGE-----` or a
-    /// cleartext-signed text): its text as sent (transfer encoding undone, not converted), and
-    /// its charset.
+    /// cleartext-signed text): its text (transfer encoding undone, read in its charset), and the
+    /// charset it was sent in. `html` when the block came from an HTML text converted to plain
+    /// text, which may not give back a signed text exactly as it was signed.
     Inline {
         body: Vec<u8>,
         charset: String,
+        html: bool,
     },
 }
 
 fn content_type_of(p: &mail_parser::MessagePart<'_>) -> String {
     p.content_type().map(|c| format!("{}/{}", c.ctype(), c.subtype().unwrap_or_default()).to_ascii_lowercase()).unwrap_or_default()
+}
+
+/// A part's type, `text/plain` when it names none (RFC 2045 §5.2).
+fn type_or_text(p: &MessagePart<'_>) -> String {
+    if p.content_type().is_none() { "text/plain".to_string() } else { content_type_of(p) }
+}
+
+/// The most versions of one text a `multipart/alternative` is looked through for a PGP block.
+const ALTERNATIVES_MAX: usize = 4;
+
+/// The text a message whose root is `root` holds a PGP block in, as [`Protection::Inline`]:
+/// a plain text; an HTML one, converted to text; or of a `multipart/alternative` with only
+/// those two, the plain version when it holds the block, else the HTML one. A message of
+/// `raw_len` bytes past [`KEYS_LOOKED_MAX`] is looked into only when it's a plain text not
+/// in base64, as [`may_carry`] does.
+fn inline_text(root: MessagePart<'_>, raw_len: usize) -> Option<Protection> {
+    let small = raw_len <= KEYS_LOOKED_MAX;
+    match type_or_text(&root).as_str() {
+        "text/plain" => plain_block(root, small),
+        "text/html" if small => html_block(root),
+        "multipart/alternative" if small => {
+            let parts: Vec<MessagePart<'_>> = root.children().take(ALTERNATIVES_MAX + 1).collect();
+            let texts = parts.iter().map(type_or_text).collect::<Vec<_>>();
+            if parts.is_empty() || parts.len() > ALTERNATIVES_MAX || texts.iter().any(|t| t != "text/plain" && t != "text/html") {
+                return None;
+            }
+            let plain = parts.iter().zip(&texts).filter(|(_, t)| *t == "text/plain").find_map(|(p, _)| plain_block(*p, true));
+            plain.or_else(|| parts.iter().zip(&texts).filter(|(_, t)| *t == "text/html").find_map(|(p, _)| html_block(*p)))
+        }
+        _ => None,
+    }
+}
+
+/// A plain text's block, with its charset; one in base64 only when `small`.
+fn plain_block(p: MessagePart<'_>, small: bool) -> Option<Protection> {
+    if p.encoding() == Encoding::Base64 && !small {
+        return None;
+    }
+    let body = contents(p);
+    has_block(&body).then(|| {
+        let charset = p.content_type().and_then(|c| c.attribute("charset")).unwrap_or("utf-8").trim().to_ascii_lowercase();
+        Protection::Inline { body: body.into_owned(), charset, html: false }
+    })
+}
+
+/// An HTML text's block: its text as converted ([`crate::html::html_to_block_text`], in UTF-8).
+/// One whose source doesn't name a PGP block isn't converted.
+fn html_block(p: MessagePart<'_>) -> Option<Protection> {
+    let html = contents(p);
+    find(&html, b"BEGIN PGP ", 0)?;
+    let text = crate::html::html_to_block_text(&String::from_utf8_lossy(&html));
+    has_block(text.as_bytes()).then(|| Protection::Inline { body: text.into_bytes(), charset: "utf-8".into(), html: true })
 }
 
 /// Whether `text` has a line that starts a PGP message or a cleartext-signed text.
@@ -60,7 +114,9 @@ const KEYS_LOOKED_MAX: usize = 2 << 20;
 /// Whether `raw` may be protected with OpenPGP or carry keys for it, from its header (and the
 /// text of a message that is one text, or a smaller multipart's bytes): PGP/MIME, an
 /// `Autocrypt:` header, a PGP block, an attached key. When it says no, [`protection`] is `None`
-/// and [`autocrypt`] and [`key_parts`] are empty.
+/// and [`autocrypt`] and [`key_parts`] are empty. A text in base64, an HTML text and both
+/// versions of one are decoded (and converted) to look for a block, as [`protection`] does, up
+/// to [`KEYS_LOOKED_MAX`]: an HTML message without one isn't opened as protected.
 pub fn may_carry(raw: &[u8]) -> bool {
     if raw.len() > RAW_MAX {
         return false;
@@ -76,14 +132,24 @@ pub fn may_carry(raw: &[u8]) -> bool {
         None => ("text".to_string(), "plain".to_string()),
     };
     let protocol = root.content_type().and_then(|c| c.attribute("protocol")).unwrap_or_default().trim().to_ascii_lowercase();
+    let keys = || raw.len() <= KEYS_LOOKED_MAX && find_ignoring_case(body, b"application/pgp-keys");
     match (kind.as_str(), sub.as_str()) {
         ("multipart", "signed") => protocol == "application/pgp-signature",
         ("multipart", "encrypted") => protocol == "application/pgp-encrypted",
-        ("multipart", _) => raw.len() <= KEYS_LOOKED_MAX && find_ignoring_case(body, b"application/pgp-keys"),
-        // Quoted-printable leaves an armor line as it is (a text in base64 isn't looked into).
+        ("multipart", "alternative") => keys() || holds_block(raw),
+        ("multipart", _) => keys(),
+        ("text", "html") => holds_block(raw),
+        ("text", "plain") if root.encoding() == Encoding::Base64 => holds_block(raw),
+        // Quoted-printable leaves an armor line as it is.
         ("text", "plain") => find(body, b"-----BEGIN PGP ", 0).is_some(),
         _ => false,
     }
+}
+
+/// Whether `raw` (at most [`KEYS_LOOKED_MAX`]) is one text holding a PGP block, read as
+/// [`protection`] reads it.
+fn holds_block(raw: &[u8]) -> bool {
+    raw.len() <= KEYS_LOOKED_MAX && MessageParser::default().parse(raw).is_some_and(|m| inline_text(m.root_part(), raw.len()).is_some())
 }
 
 /// Whether `needle` (lower-case) is in `hay`, in any case.
@@ -119,14 +185,7 @@ pub fn protection(raw: &[u8]) -> Protection {
             _ => Protection::None,
         };
     }
-    if kind == "text" && sub == "plain" {
-        let body = contents(m.root_part());
-        if has_block(&body) {
-            let charset = m.content_type().and_then(|c| c.attribute("charset")).unwrap_or("utf-8").trim().to_ascii_lowercase();
-            return Protection::Inline { body: body.to_vec(), charset };
-        }
-    }
-    Protection::None
+    inline_text(m.root_part(), raw.len()).unwrap_or(Protection::None)
 }
 
 /// A text as a MIME entity to put back in its message (what an inline PGP message held).

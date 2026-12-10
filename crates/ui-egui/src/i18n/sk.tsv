@@ -1189,6 +1189,7 @@ date	December	decembra
 	Signed with your certificate: the recipients can tell it's from you and unchanged	Podpísané vaším certifikátom: príjemcovia vedia overiť, že je od vás a nezmenená
 	Only the recipients can read it: each needs to have sent you a signed message	Prečítať ju môžu len príjemcovia: každý vám musí najprv poslať podpísanú správu
 	the message was changed after it was signed, or the signature isn't the sender's	správa bola po podpísaní zmenená alebo podpis nepatrí odosielateľovi
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	nepodarilo sa ho overiť, pretože správa bola odoslaná ako HTML, ktoré nezachováva podpísaný text presne
 	this account has no certificate to decrypt it with (File › Info › Security)	toto konto nemá certifikát, ktorým by sa dala dešifrovať (Súbor › Informácie › Zabezpečenie)
 	it can't be decrypted with your certificate	vaším certifikátom sa nedá dešifrovať
 	its account is gone	jej konto už neexistuje

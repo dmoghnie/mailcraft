@@ -1176,6 +1176,7 @@ month	May	május
 	Signed with your certificate: the recipients can tell it's from you and unchanged	A tanúsítványoddal aláírva: a címzettek ellenőrizhetik, hogy tőled származik-e az üzenet, és hogy nem módosították-e
 	Only the recipients can read it: each needs to have sent you a signed message	Csak a címzettek olvashatják. Ehhez előzőleg mindegyiküktől aláírt üzenetet kell kapnod
 	the message was changed after it was signed, or the signature isn't the sender's	az üzenetet az aláírás után módosították, vagy az aláírás nem a feladóé
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	nem lehetett ellenőrizni, mert az üzenetet HTML-ként küldték, amely nem őrzi meg pontosan az aláírt szöveget
 	this account has no certificate to decrypt it with (File › Info › Security)	ehhez a fiókhoz nincs a visszafejtéshez használható tanúsítvány (Fájl › Információ › Tanúsítványok és titkosítás)
 	it can't be decrypted with your certificate	a tanúsítványoddal nem fejthető vissza
 	its account is gone	a hozzá tartozó fiók már nincs meg

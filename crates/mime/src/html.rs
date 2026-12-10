@@ -589,6 +589,33 @@ pub(crate) fn html_to_text_within(html: &str, max: usize, hidden: bool) -> Strin
     }
 }
 
+/// The widest line [`html_to_block_text`] writes: an armor line is 64 characters, and a line of
+/// a cleartext-signed text wrapped at a narrower width would no longer be the text signed.
+const BLOCK_WIDTH: usize = 2000;
+
+/// An HTML body's text as written, to find an inline PGP block in (`-----BEGIN PGP MESSAGE-----`
+/// in a `<pre>`, or in `<div>`s and `<br>`s as webmail writes one): no decoration, nothing moved
+/// (footers stay where they are, which would split a block), what's hidden kept, and a
+/// `<blockquote>` with its `> ` (a quoted block isn't one), and the spaces a table pads its
+/// lines with taken off their ends (where neither armor nor a signed text has any that count).
+/// Nothing is fetched or run; up to [`HTML_MAX`] characters. Never panics; empty when
+/// conversion fails.
+pub(crate) fn html_to_block_text(html: &str) -> String {
+    let html = flat_if_too_deep(crate::capped(html, HTML_MAX));
+    let result =
+        std::panic::catch_unwind(|| html2text::config::plain_no_decorate().no_table_borders().string_from_read(html.as_bytes(), BLOCK_WIDTH));
+    let Ok(Ok(text)) = result else { return String::new() };
+    let mut out = String::with_capacity(text.len());
+    for line in text.split_inclusive('\n') {
+        let end = line.strip_suffix('\n');
+        out.push_str(end.unwrap_or(line).trim_end_matches([' ', '\t']));
+        if end.is_some() {
+            out.push('\n');
+        }
+    }
+    out
+}
+
 /// `html`, or its words and links flat when it nests deeper than any mail does
 /// ([`deep::too_deep`]): the text converter's time grows with each table nested.
 fn flat_if_too_deep(html: &str) -> std::borrow::Cow<'_, str> {

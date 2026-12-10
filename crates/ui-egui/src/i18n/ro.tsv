@@ -1173,6 +1173,7 @@ month	May	mai
 	Signed with your certificate: the recipients can tell it's from you and unchanged	Semnat cu certificatul tău: destinatarii pot vedea că este de la tine și nemodificat
 	Only the recipients can read it: each needs to have sent you a signed message	Doar destinatarii îl pot citi: fiecare trebuie să îți fi trimis un mesaj semnat
 	the message was changed after it was signed, or the signature isn't the sender's	mesajul a fost modificat după semnare, sau semnătura nu este a expeditorului
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	nu a putut fi verificată, deoarece mesajul a fost trimis ca HTML, care nu păstrează exact textul semnat
 	this account has no certificate to decrypt it with (File › Info › Security)	acest cont nu are un certificat cu care să îl decripteze (Fișier › Informații › Securitate)
 	it can't be decrypted with your certificate	nu poate fi decriptat cu certificatul tău
 	its account is gone	contul lui nu mai există

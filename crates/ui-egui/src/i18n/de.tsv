@@ -1175,6 +1175,7 @@ month	May	Mai
 	Signed with your certificate: the recipients can tell it's from you and unchanged	Mit Ihrem Zertifikat signiert: Die Empfänger sehen, dass sie von Ihnen und unverändert ist
 	Only the recipients can read it: each needs to have sent you a signed message	Nur die Empfänger können sie lesen: Jeder muss Ihnen eine signierte Nachricht geschickt haben
 	the message was changed after it was signed, or the signature isn't the sender's	die Nachricht wurde nach dem Signieren verändert, oder die Signatur stammt nicht vom Absender
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	sie konnte nicht geprüft werden, da die Nachricht als HTML gesendet wurde, das den signierten Text nicht genau erhält
 	this account has no certificate to decrypt it with (File › Info › Security)	dieses Konto hat kein Zertifikat zum Entschlüsseln (Datei › Informationen › Sicherheit)
 	it can't be decrypted with your certificate	sie lässt sich mit Ihrem Zertifikat nicht entschlüsseln
 	its account is gone	sein Konto gibt es nicht mehr

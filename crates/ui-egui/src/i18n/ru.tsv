@@ -1188,6 +1188,7 @@ date	December	декабря
 	Signed with your certificate: the recipients can tell it's from you and unchanged	Подписывается вашим сертификатом: получатели увидят, что письмо от вас и не изменено
 	Only the recipients can read it: each needs to have sent you a signed message	Прочитать смогут только получатели: каждый должен был прислать вам подписанное письмо
 	the message was changed after it was signed, or the signature isn't the sender's	письмо изменено после подписи, или подпись не принадлежит отправителю
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	её не удалось проверить: письмо отправлено как HTML, а HTML не сохраняет подписанный текст в точности
 	this account has no certificate to decrypt it with (File › Info › Security)	у этой учётной записи нет сертификата для расшифровки (Файл › Сведения › Безопасность)
 	it can't be decrypted with your certificate	его не удаётся расшифровать вашим сертификатом
 	its account is gone	его учётной записи больше нет

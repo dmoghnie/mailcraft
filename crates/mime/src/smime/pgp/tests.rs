@@ -44,7 +44,7 @@ fn pgp_mime_is_told_from_the_rest() {
 fn inline_pgp_counts_in_a_text_alone() {
     let inline = "From: a@b.example\r\nContent-Type: text/plain; charset=ISO-8859-1\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n\
 -----BEGIN PGP MESSAGE-----\r\n\r\nhQ=3D\r\n-----END PGP MESSAGE-----\r\n";
-    let Protection::Inline { body, charset } = protection(inline.as_bytes()) else { panic!() };
+    let Protection::Inline { body, charset, html: false } = protection(inline.as_bytes()) else { panic!() };
     assert!(body.starts_with(b"-----BEGIN PGP MESSAGE-----\r\n\r\nhQ=\r\n"), "transfer encoding undone");
     assert_eq!(charset, "iso-8859-1");
     // No Content-Type at all is text too; a block quoted inside a line isn't one.
@@ -53,11 +53,99 @@ fn inline_pgp_counts_in_a_text_alone() {
         Protection::Inline { .. }
     ));
     assert_eq!(protection(b"From: a@b.example\r\n\r\nsee > -----BEGIN PGP MESSAGE-----\r\n"), Protection::None);
-    // An HTML message with a block in it isn't inline PGP.
-    assert_eq!(protection(b"From: a@b.example\r\nContent-Type: text/html\r\n\r\n-----BEGIN PGP MESSAGE-----\r\n"), Protection::None);
     let e = text_entity("caf\u{e9}\n".as_bytes(), "iso-8859-1");
     assert_eq!(e, "Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\ncaf\u{e9}\r\n".as_bytes());
     assert!(String::from_utf8_lossy(&text_entity(&[0x63, 0xE9], "x\r\nBcc: evil")).starts_with("Content-Type: text/plain; charset=xBcc:evil\r\n"));
+}
+
+/// A PGP message as armor writes it.
+const BLOCK: &str = "-----BEGIN PGP MESSAGE-----\n\nhQEMA+/9xyz=\nab12\n=P4yT\n-----END PGP MESSAGE-----\n";
+
+/// A message from Ana whose root is `content_type` (with the header fields after it) and body.
+fn message(content_type: &str, body: &str) -> Vec<u8> {
+    format!("From: Ana <ana@posteo.example>\r\nMIME-Version: 1.0\r\nContent-Type: {content_type}\r\n\r\n{body}").into_bytes()
+}
+
+/// `text` in base64, in lines of 76.
+fn base64_lines(text: &str) -> String {
+    let b = encodify::base64::STANDARD.encode(text.as_bytes());
+    b.as_bytes().chunks(76).map(|c| format!("{}\r\n", String::from_utf8_lossy(c))).collect()
+}
+
+/// `text` in quoted-printable (an `=` written `=3D`, lines as they are).
+fn qp(text: &str) -> String {
+    text.replace('=', "=3D").replace('\n', "\r\n")
+}
+
+/// Both versions of one text, `multipart/alternative`.
+fn alternative(plain: &str, html: &str) -> Vec<u8> {
+    message(
+        "multipart/alternative; boundary=\"alt\"",
+        &format!(
+            "--alt\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n{}\r\n\
+--alt\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n{}--alt--\r\n",
+            qp(plain),
+            base64_lines(html)
+        ),
+    )
+}
+
+/// Gmail's way with a text: each line a `<div>`, an empty one `<div><br></div>`.
+fn gmail_html(text: &str) -> String {
+    let lines: String = text.lines().map(|l| if l.is_empty() { "<div><br></div>".to_string() } else { format!("<div>{l}</div>") }).collect();
+    format!("<div dir=\"ltr\">{lines}</div>")
+}
+
+/// Whether `body` holds `block`'s lines one after another, each exactly as it was.
+fn holds_lines(body: &[u8], block: &str) -> bool {
+    let body = String::from_utf8_lossy(body).replace("\r\n", "\n");
+    body.contains(block)
+}
+
+#[test]
+fn inline_pgp_is_read_in_html_base64_and_alternative() {
+    let inline_of = |raw: &[u8]| match protection(raw) {
+        Protection::Inline { body, charset, html } => Some((body, charset, html)),
+        _ => None,
+    };
+    // A plain text in base64.
+    let b64 = message("text/plain; charset=ISO-8859-1\r\nContent-Transfer-Encoding: base64", &base64_lines(&format!("Hi\n{BLOCK}")));
+    let (body, charset, html) = inline_of(&b64).expect("a base64 text");
+    assert!(holds_lines(&body, BLOCK) && charset == "iso-8859-1" && !html);
+    // An HTML text: the block in a `<pre>`, and Gmail's `<div>`s and `<br>`s.
+    let pre = message("text/html; charset=UTF-8", &format!("<p>Hi Bo,</p><pre>{BLOCK}</pre><p>Ana</p>"));
+    let (body, charset, html) = inline_of(&pre).expect("a <pre>");
+    assert!(holds_lines(&body, BLOCK) && charset == "utf-8" && html, "{}", String::from_utf8_lossy(&body));
+    let br = format!("<div dir=\"ltr\">Hi Bo,<br><br>{}</div>", BLOCK.replace('\n', "<br>"));
+    let (body, _, html) = inline_of(&message("text/html", &br)).expect("<br>s");
+    assert!(holds_lines(&body, BLOCK) && html, "{}", String::from_utf8_lossy(&body));
+    let divs = message("text/html; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable", &qp(&gmail_html(&format!("Hi Bo,\n\n{BLOCK}"))));
+    let (body, _, _) = inline_of(&divs).expect("<div>s");
+    assert!(holds_lines(&body, BLOCK), "{}", String::from_utf8_lossy(&body));
+    // Both versions: the plain one (quoted-printable) when it holds the block…
+    let both = alternative(&format!("Hi Bo,\n\n{BLOCK}"), &gmail_html(&format!("Hi Bo,\n\n{BLOCK}")));
+    let (body, charset, html) = inline_of(&both).expect("both versions");
+    assert!(holds_lines(&body, BLOCK) && charset == "utf-8" && !html, "the plain version");
+    // …else the HTML one.
+    let html_only = alternative("Hi Bo, see the HTML.\n", &format!("<pre>{BLOCK}</pre>"));
+    let (body, _, html) = inline_of(&html_only).expect("the HTML version");
+    assert!(holds_lines(&body, BLOCK) && html);
+    // Each is worth opening; an ordinary HTML message and a quoted block aren't.
+    for raw in [&b64, &pre, &divs, &both, &html_only] {
+        assert!(may_carry(raw), "{}", String::from_utf8_lossy(raw));
+    }
+    let plain_html = message("text/html", "<p>Hello, see -----BEGIN PGP MESSAGE----- below</p>");
+    let quoted = message("text/html", &format!("<p>You wrote:</p><blockquote><pre>{BLOCK}</pre></blockquote>"));
+    let quoted_alt = alternative(&format!("> {}", BLOCK.replace('\n', "\n> ")), &format!("<blockquote>{}</blockquote>", gmail_html(BLOCK)));
+    for raw in [&plain_html, &quoted, &quoted_alt, &message("text/html", "<p>Hello</p>")] {
+        assert_eq!(protection(raw), Protection::None, "{}", String::from_utf8_lossy(raw));
+        assert!(!may_carry(raw), "{}", String::from_utf8_lossy(raw));
+    }
+    // Both versions with something else beside them, or inside a mixed message: an attachment.
+    let third = String::from_utf8_lossy(&both).replace("--alt--", "--alt\r\nContent-Type: image/png\r\n\r\nPNG\r\n--alt--");
+    assert_eq!(protection(third.as_bytes()), Protection::None);
+    let mixed = String::from_utf8_lossy(&both).replace("multipart/alternative", "multipart/mixed");
+    assert_eq!(protection(mixed.as_bytes()), Protection::None);
 }
 
 #[test]
@@ -76,7 +164,7 @@ Content-Type: application/pgp-keys; name=\"ana.asc\"\r\n\r\n-----BEGIN PGP PUBLI
     let attached = raw.replace("Autocrypt", "X-Other");
     assert!(may_carry(attached.as_bytes()), "an attached key");
     assert!(!may_carry(b"From: a@b\r\nContent-Type: text/plain\r\n\r\nHello\r\n"));
-    assert!(!may_carry(b"From: a@b\r\nContent-Type: text/html\r\n\r\n-----BEGIN PGP MESSAGE-----\r\n"));
+    assert!(!may_carry(b"From: a@b\r\nContent-Type: text/html\r\n\r\n<p>Hello</p>\r\n"));
     let pictures = format!(
         "From: a@b\r\nContent-Type: multipart/mixed; boundary=m\r\n\r\n--m\r\n{}\r\napplication/pgp-keys\r\n--m--\r\n",
         "A".repeat(KEYS_LOOKED_MAX)
@@ -136,5 +224,43 @@ fn junk_never_panics() {
         let _ = autocrypt(raw.as_bytes());
         let _ = key_parts(raw.as_bytes());
         let _ = text_entity(raw.as_bytes(), raw);
+    }
+}
+
+mod round_trip {
+    use super::*;
+    use proptest::prelude::*;
+
+    /// How a block is sent: as a text in quoted-printable or base64, in an HTML `<pre>` or
+    /// Gmail's `<div>`s and `<br>`s, or as both versions of one text.
+    fn sent(way: u8, text: &str) -> Vec<u8> {
+        match way {
+            0 => message("text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable", &qp(text)),
+            1 => message("text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64", &base64_lines(text)),
+            2 => message("text/html; charset=UTF-8", &format!("<pre>{text}</pre>")),
+            3 => message("text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64", &base64_lines(&gmail_html(text))),
+            _ => alternative(text, &gmail_html(text)),
+        }
+    }
+
+    proptest! {
+        /// Armor-like lines among words, sent any of these ways: found, every line of the block
+        /// exactly as it was.
+        #[test]
+        fn a_block_comes_out_as_it_went_in(
+            armor in proptest::collection::vec("[A-Za-z0-9+/=]{1,64}", 1..12),
+            before in proptest::collection::vec("[A-Za-z][A-Za-z0-9 ,.]{0,60}[A-Za-z.]", 0..4),
+            after in proptest::collection::vec("[A-Za-z][A-Za-z0-9 ,.]{0,60}[A-Za-z.]", 0..4),
+            way in 0u8..5,
+        ) {
+            let block = format!("-----BEGIN PGP MESSAGE-----\n\n{}\n-----END PGP MESSAGE-----\n", armor.join("\n"));
+            let text = format!("{}{block}{}", before.iter().map(|l| format!("{l}\n\n")).collect::<String>(), after.join("\n\n"));
+            let raw = sent(way, &text);
+            let Protection::Inline { body, .. } = protection(&raw) else {
+                return Err(TestCaseError::fail(format!("not found: {}", String::from_utf8_lossy(&raw))));
+            };
+            prop_assert!(holds_lines(&body, &block), "{:?}", String::from_utf8_lossy(&body));
+            prop_assert!(may_carry(&raw));
+        }
     }
 }

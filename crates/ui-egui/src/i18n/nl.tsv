@@ -1170,6 +1170,7 @@ month	May	mei
 	Signed with your certificate: the recipients can tell it's from you and unchanged	Ondertekend met uw certificaat: de ontvangers zien dat het van u is en ongewijzigd
 	Only the recipients can read it: each needs to have sent you a signed message	Alleen de ontvangers kunnen het lezen: ieder moet u een ondertekend bericht hebben gestuurd
 	the message was changed after it was signed, or the signature isn't the sender's	het bericht is na het ondertekenen gewijzigd, of de handtekening is niet van de afzender
+	it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly	ze kon niet worden gecontroleerd, omdat het bericht als HTML is verzonden, wat de ondertekende tekst niet precies bewaart
 	this account has no certificate to decrypt it with (File › Info › Security)	dit account heeft geen certificaat om het te ontsleutelen (Bestand › Info › Beveiliging)
 	it can't be decrypted with your certificate	het kan niet met uw certificaat worden ontsleuteld
 	its account is gone	het account bestaat niet meer
