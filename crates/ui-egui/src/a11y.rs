@@ -92,22 +92,27 @@ pub(crate) fn put_under(ctx: &egui::Context, doc: egui::accesskit::NodeId, label
 /// Put each document's labels under it (in the order given), out from under the nodes egui hung
 /// them from: a screen reader reads a document's text as that of the text runs under it, and
 /// egui makes a widget the child of the part of the window it's drawn in. A label the update
-/// doesn't hold stays out; a node keeps one parent.
+/// doesn't hold stays out; a node keeps one parent (the last document to name it). One pass over
+/// the update whatever the number of documents: a message's text hands over one for each of its
+/// lines, lists, tables, rows and cells, and the update holds every node of the window.
 pub(crate) fn adopt(update: &mut egui::accesskit::TreeUpdate, documents: &[(egui::accesskit::NodeId, Vec<egui::accesskit::NodeId>)]) {
-    for (doc, labels) in documents {
-        let held: std::collections::HashSet<egui::accesskit::NodeId> = update.nodes.iter().map(|(id, _)| *id).collect();
-        if !held.contains(doc) {
-            continue;
-        }
-        let labels: Vec<egui::accesskit::NodeId> = labels.iter().filter(|l| held.contains(*l) && *l != doc).copied().collect();
-        let moved: std::collections::HashSet<egui::accesskit::NodeId> = labels.iter().copied().collect();
-        for (id, node) in &mut update.nodes {
-            if id == doc {
-                node.set_children(labels.clone());
-            } else if node.children().iter().any(|c| moved.contains(c)) {
-                let kept: Vec<egui::accesskit::NodeId> = node.children().iter().filter(|c| !moved.contains(*c)).copied().collect();
-                node.set_children(kept);
-            }
+    use std::collections::{HashMap, HashSet};
+    let held: HashSet<egui::accesskit::NodeId> = update.nodes.iter().map(|(id, _)| *id).collect();
+    let documents = || documents.iter().filter(|(doc, _)| held.contains(doc));
+    let mut owner: HashMap<egui::accesskit::NodeId, egui::accesskit::NodeId> = HashMap::new();
+    for (doc, labels) in documents() {
+        owner.extend(labels.iter().filter(|l| held.contains(*l) && *l != doc).map(|l| (*l, *doc)));
+    }
+    let mut under: HashMap<egui::accesskit::NodeId, Vec<egui::accesskit::NodeId>> = HashMap::new();
+    for (doc, labels) in documents() {
+        under.insert(*doc, labels.iter().filter(|l| owner.get(*l) == Some(doc)).copied().collect());
+    }
+    for (id, node) in &mut update.nodes {
+        if let Some(labels) = under.remove(id) {
+            node.set_children(labels);
+        } else if node.children().iter().any(|c| owner.contains_key(c)) {
+            let kept: Vec<egui::accesskit::NodeId> = node.children().iter().filter(|c| !owner.contains_key(*c)).copied().collect();
+            node.set_children(kept);
         }
     }
 }
@@ -155,5 +160,67 @@ mod tests {
         let mut fine = update(kept, kept);
         guard_update(&mut fine);
         assert_eq!(fine.focus, kept);
+    }
+
+    /// An update of a message's text as the reading pane makes it: under the window, a pane
+    /// holding `pairs` lines of `runs` runs each and their document. The documents to adopt: the
+    /// document's lines, then each line's runs, as `structure::tell` hands them over.
+    fn text(pairs: u64, runs: u64) -> (TreeUpdate, Documents) {
+        let id = |n: u64| NodeId(n);
+        let (root, pane, doc) = (id(1), id(2), id(3));
+        let mut nodes = vec![(root, Node::new(Role::Window))];
+        let mut pane_node = Node::new(Role::Pane);
+        pane_node.push_child(doc);
+        let mut documents = vec![(doc, Vec::new())];
+        let mut next = 10;
+        for _ in 0..pairs {
+            let line = id(next);
+            next += 1;
+            let mut labels = Vec::new();
+            for _ in 0..runs {
+                labels.push(id(next));
+                pane_node.push_child(id(next));
+                nodes.push((id(next), Node::new(Role::Label)));
+                next += 1;
+            }
+            pane_node.push_child(line);
+            nodes.push((line, Node::new(Role::Paragraph)));
+            if let Some(d) = documents.first_mut() {
+                d.1.push(line);
+            }
+            documents.push((line, labels));
+        }
+        if let Some(w) = nodes.first_mut() {
+            w.1.push_child(pane);
+        }
+        nodes.push((pane, pane_node));
+        nodes.push((doc, Node::new(Role::Document)));
+        (TreeUpdate { nodes, tree: Some(accesskit::TreeInfo::new(root)), tree_id: accesskit::TreeId::ROOT, focus: root }, documents)
+    }
+
+    /// Each document gets its labels in order, and they leave the node egui hung them from.
+    #[test]
+    fn documents_take_their_labels_from_where_they_were() {
+        let (mut u, documents) = text(3, 2);
+        adopt(&mut u, &documents);
+        let children = |id: NodeId| u.nodes.iter().find(|(n, _)| *n == id).map(|(_, n)| n.children().to_vec()).unwrap_or_default();
+        assert_eq!(children(NodeId(2)), vec![NodeId(3)], "the pane keeps the document alone");
+        assert_eq!(children(NodeId(3)), vec![NodeId(10), NodeId(13), NodeId(16)], "the document holds its lines");
+        assert_eq!(children(NodeId(13)), vec![NodeId(14), NodeId(15)], "a line holds its runs");
+    }
+
+    /// A message of 2,000 lines (each a paragraph of seven runs, under the most laid out whole)
+    /// is adopted in time for the frame. Each document rebuilt the set of every node and looked
+    /// through every node's children: half a second or more a frame (a release build), the
+    /// reading pane frozen at each move of the caret with a screen reader on.
+    #[test]
+    fn many_documents_are_adopted_in_time_for_the_frame() {
+        let (mut u, documents) = text(2_000, 7);
+        let started = std::time::Instant::now();
+        adopt(&mut u, &documents);
+        let took = started.elapsed();
+        assert!(took.as_millis() < 1_000, "{took:?}");
+        let held = u.nodes.iter().find(|(n, _)| *n == NodeId(3)).map_or(0, |(_, n)| n.children().len());
+        assert_eq!(held, 2_000, "every line under the document");
     }
 }
