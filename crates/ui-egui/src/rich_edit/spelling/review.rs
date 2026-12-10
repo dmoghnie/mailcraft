@@ -3,7 +3,8 @@
 //! words underlined as you type are (none in a quoted line or a quoted original's header), even
 //! with that turned off. Not in text the editor keeps unseen under what it draws over it (an HTML
 //! signature, a pasted table): the person can't see it, and a change there turns the signature
-//! or the table back into its text.
+//! or the table back into its text. Nor in the original under a reply or forward: the other
+//! person's words and names, as they wrote them.
 
 use std::ops::Range;
 
@@ -90,10 +91,13 @@ impl Mistakes {
 
 /// The characters of `c`'s text the Spelling window leaves out: what the editor keeps unseen
 /// under an HTML signature or a pasted table it draws in its place
-/// (`reading/signature_card.rs`, `reading/compose/tables.rs`). The person can't see a word
-/// there, and once that text is changed the signature or table is its plain text again.
+/// (`reading/signature_card.rs`, `reading/compose/tables.rs`), as the person can't see a word
+/// there, and once that text is changed the signature or table is its plain text again; and the
+/// original under a reply or forward, to its end (its header's names, and what the other person
+/// wrote, which a plain-text original has in the text unquoted).
 fn unseen(c: &Compose) -> Vec<Range<usize>> {
-    c.table_places().into_iter().map(|(_, r)| r).chain(c.signature_place()).collect()
+    let original = c.original_at().map(|at| at..c.body.chars().count());
+    c.table_places().into_iter().map(|(_, r)| r).chain(c.signature_place()).chain(original).collect()
 }
 
 /// The characters of `text` in `range`.

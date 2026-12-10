@@ -217,3 +217,47 @@ fn the_text_under_a_signature_or_table_drawn_is_left_alone() {
     click_named(&ctx, &mut a, "Send");
     assert!(a.ui.dialog.is_none() && a.session.compose.is_none(), "sent");
 }
+
+/// The original under a reply isn't gone through: written in plain text, it's in the reply's
+/// text unquoted, under who sent it to whom (the line over it an empty paragraph drawn as a
+/// rule, not a line of underscores). The window stopped at the sender's name, Send opened it for
+/// every reply to them, and Change all changed what they wrote.
+#[test]
+fn the_original_under_a_reply_is_left_alone() {
+    crate::i18n::set_current(crate::i18n::Lang::EN);
+    let (mut a, _) = app("spelling-reply");
+    a.session.prefs.new_mail_window = false;
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let raw = b"From: Ngozi Okafor <ngozi@far.example>\r\nTo: Sam <sam@studio.example>\r\nSubject: Frames\r\n\
+Date: Fri, 13 Nov 2026 10:00:00 +0000\r\nMessage-ID: <frames@far.example>\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n\
+Can you send the framess? Thanks, Ngozi Okafor\r\n";
+    let k = with_raw(&mut a, 9_101, raw);
+    a.run("list.open", json!({"key": k.to_id()}));
+    a.run("mail.reply", json!({}));
+    let quoted = a.session.compose.as_ref().map(|c| c.body.clone()).unwrap_or_default();
+    assert!(quoted.contains("Can you send the framess?") && a.session.compose.as_ref().is_some_and(|c| c.quote.is_none()), "{quoted:?}");
+    // Typed on its first line, the original's rule kept (compose.update's text has none).
+    if let Some(c) = a.session.compose.as_mut() {
+        c.body.insert_str(0, "I'll send the framess");
+        c.styles.fit(&c.body);
+    }
+    assert!(a.session.compose.as_ref().and_then(|c| c.original_at()).is_some(), "the line over the original");
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    frame(&ctx, &mut a, vec![key(Key::F7, Modifiers::NONE)]);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(shown_word(&a).as_deref(), Some("framess"));
+    click_named(&ctx, &mut a, "frames");
+    click_named(&ctx, &mut a, "Change all");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(shown_word(&a), None, "nothing in the original");
+    let body = a.session.compose.as_ref().map(|c| c.body.clone()).unwrap_or_default();
+    assert!(body.starts_with("I'll send the frames\n") && body.contains("Can you send the framess?"), "what they wrote kept: {body:?}");
+    click_named(&ctx, &mut a, "Close");
+    // Sent at once with spelling checked before sending: the reply's own text is spelled right.
+    a.run("options.spellingBeforeSend", json!({"on": true}));
+    click_named(&ctx, &mut a, "Send");
+    assert!(a.ui.dialog.is_none() && a.session.compose.is_none(), "sent");
+}
