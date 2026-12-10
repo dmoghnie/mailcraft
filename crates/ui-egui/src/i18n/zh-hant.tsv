@@ -1991,6 +1991,7 @@ count	occurrences	次
 	The organizer declined your proposed time: the meeting stays as it was.	召集人拒絕了你提議的時間：會議維持不變。
 	Your answer	你的回覆
 	{name} proposes a new time: {when}	{name} 提議了新時間：{when}
+	{name} proposes a new time for the occurrence on {day}: {when}	{name} 為 {day} 的這一次提議了新時間：{when}
 	Forward meeting	轉寄會議
 	Forward meeting…	轉寄會議…
 	Invitations in the Inbox	收件匣中的邀請
@@ -2438,6 +2439,7 @@ count	occurrences	次
 	Delegate	委託他人
 	Delegate meeting	委託他人參加會議
 	Delegate…	委託他人…
+	Propose new time…	提議新時間…
 	Delegated	已委託
 	Invite…	邀請…
 	Name <address>	姓名 <地址>

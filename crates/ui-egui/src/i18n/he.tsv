@@ -1978,6 +1978,7 @@ count	occurrences	פעמים
 	The organizer declined your proposed time: the meeting stays as it was.	המארגן דחה את המועד שהצעתם: הפגישה נשארת כפי שהייתה.
 	Your answer	התשובה שלכם
 	{name} proposes a new time: {when}	{name} מציע/ה מועד חדש: {when}
+	{name} proposes a new time for the occurrence on {day}: {when}	{name} מציע/ה מועד חדש למופע ב-{day}: {when}
 	Forward meeting	העברת הפגישה
 	Forward meeting…	העברת הפגישה…
 	Invitations in the Inbox	הזמנות בתיבת הדואר הנכנס
@@ -2426,6 +2427,7 @@ count	occurrences	פעמים
 	Delegate	האצלה
 	Delegate meeting	האצלת הפגישה
 	Delegate…	האצלה…
+	Propose new time…	הצעת מועד חדש…
 	Delegated	הואצל
 	Invite…	הזמנה…
 	Name <address>	שם <כתובת>

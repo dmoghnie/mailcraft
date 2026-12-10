@@ -1976,6 +1976,7 @@ count	occurrences	előfordulás
 	The organizer declined your proposed time: the meeting stays as it was.	A szervező elutasította a javasolt időpontot: az értekezlet változatlan marad.
 	Your answer	Válaszod
 	{name} proposes a new time: {when}	{name} új időpontot javasol: {when}
+	{name} proposes a new time for the occurrence on {day}: {when}	{name} új időpontot javasol a(z) {day} előfordulásra: {when}
 	Forward meeting	Értekezlet továbbítása
 	Forward meeting…	Értekezlet továbbítása…
 	Invitations in the Inbox	Meghívók a Beérkezett üzenetek mappában
@@ -2430,6 +2431,7 @@ count	occurrences	előfordulás
 	Delegate	Delegálás
 	Delegate meeting	Értekezlet delegálása
 	Delegate…	Delegálás…
+	Propose new time…	Új időpont javaslása…
 	Delegated	Delegálva
 	Invite…	Meghívás…
 	Name <address>	Név <cím>

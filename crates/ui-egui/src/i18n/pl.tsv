@@ -1989,6 +1989,7 @@ count	occurrences	wystąpieniach
 	The organizer declined your proposed time: the meeting stays as it was.	Organizator odrzucił zaproponowany czas: spotkanie pozostaje bez zmian.
 	Your answer	Twoja odpowiedź
 	{name} proposes a new time: {when}	{name} proponuje nowy czas: {when}
+	{name} proposes a new time for the occurrence on {day}: {when}	{name} proponuje nowy czas dla wystąpienia z {day}: {when}
 	Forward meeting	Przekaż dalej spotkanie
 	Forward meeting…	Przekaż dalej spotkanie…
 	Invitations in the Inbox	Zaproszenia w Skrzynce odbiorczej
@@ -2443,6 +2444,7 @@ count	occurrences	wystąpieniach
 	Delegate	Deleguj
 	Delegate meeting	Deleguj spotkanie
 	Delegate…	Deleguj…
+	Propose new time…	Zaproponuj nowy czas…
 	Delegated	Delegowano
 	Invite…	Zaproś…
 	Name <address>	Nazwa <adres>

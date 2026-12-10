@@ -4,6 +4,8 @@
 
 use super::*;
 
+mod occurrences;
+
 fn rooms(a: &mut MailApp) {
     a.run("meetings.addRoom", json!({"name": "BigBlueButton", "url": "https://meet.example.edu/rooms/abc-def-ghi", "code": "123-456-789"}));
     a.run("meetings.addRoom", json!({"name": "Jitsi", "url": "https://jitsi.example.org/Team"}));

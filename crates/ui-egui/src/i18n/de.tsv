@@ -1983,6 +1983,7 @@ count	occurrences	Terminen
 	The organizer declined your proposed time: the meeting stays as it was.	Der Organisator hat Ihre vorgeschlagene Zeit abgelehnt: Die Besprechung bleibt, wie sie war.
 	Your answer	Ihre Antwort
 	{name} proposes a new time: {when}	{name} schlägt eine neue Zeit vor: {when}
+	{name} proposes a new time for the occurrence on {day}: {when}	{name} schlägt eine neue Zeit für den Termin am {day} vor: {when}
 	Forward meeting	Besprechung weiterleiten
 	Forward meeting…	Besprechung weiterleiten…
 	Invitations in the Inbox	Einladungen im Posteingang
@@ -2429,6 +2430,7 @@ count	occurrences	Terminen
 	Delegate	Delegieren
 	Delegate meeting	Besprechung delegieren
 	Delegate…	Delegieren…
+	Propose new time…	Neue Zeit vorschlagen…
 	Delegated	Delegiert
 	Invite…	Einladen…
 	Name <address>	Name <Adresse>

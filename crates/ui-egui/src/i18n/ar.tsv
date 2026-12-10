@@ -1987,6 +1987,7 @@ count	occurrences	مرات
 	The organizer declined your proposed time: the meeting stays as it was.	رفض المنظِّم الوقت الذي اقترحته: يبقى الاجتماع كما كان.
 	Your answer	إجابتك
 	{name} proposes a new time: {when}	يقترح {name} وقتًا جديدًا: {when}
+	{name} proposes a new time for the occurrence on {day}: {when}	يقترح {name} وقتًا جديدًا للتكرار في {day}: {when}
 	Forward meeting	إعادة توجيه الاجتماع
 	Forward meeting…	إعادة توجيه الاجتماع…
 	Invitations in the Inbox	الدعوات في البريد الوارد
@@ -2435,6 +2436,7 @@ count	occurrences	مرات
 	Delegate	تفويض
 	Delegate meeting	تفويض الاجتماع
 	Delegate…	تفويض…
+	Propose new time…	اقتراح وقت جديد…
 	Delegated	مفوَّض
 	Invite…	دعوة…
 	Name <address>	الاسم <العنوان>

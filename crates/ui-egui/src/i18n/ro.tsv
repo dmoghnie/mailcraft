@@ -1974,6 +1974,7 @@ count	occurrences	apariții
 	The organizer declined your proposed time: the meeting stays as it was.	Organizatorul a refuzat ora propusă de tine: întâlnirea rămâne așa cum era.
 	Your answer	Răspunsul tău
 	{name} proposes a new time: {when}	{name} propune o oră nouă: {when}
+	{name} proposes a new time for the occurrence on {day}: {when}	{name} propune o oră nouă pentru apariția din {day}: {when}
 	Forward meeting	Redirecționează întâlnirea
 	Forward meeting…	Redirecționează întâlnirea…
 	Invitations in the Inbox	Invitații în Inbox
@@ -2031,6 +2032,7 @@ count	occurrences	apariții
 	Delegate	Deleghează
 	Delegate meeting	Deleghează întâlnirea
 	Delegate…	Deleghează…
+	Propose new time…	Propune o oră nouă…
 	Delegated	Delegat
 	Invite…	Invită…
 	Name <address>	Nume <adresă>

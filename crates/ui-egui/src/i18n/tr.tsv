@@ -1983,6 +1983,7 @@ count	occurrences	kez
 	The organizer declined your proposed time: the meeting stays as it was.	Düzenleyici önerdiğiniz zamanı reddetti: toplantı olduğu gibi kalıyor.
 	Your answer	Yanıtınız
 	{name} proposes a new time: {when}	{name} yeni bir zaman öneriyor: {when}
+	{name} proposes a new time for the occurrence on {day}: {when}	{name}, {day} tarihindeki yineleme için yeni bir zaman öneriyor: {when}
 	Forward meeting	Toplantıyı ilet
 	Forward meeting…	Toplantıyı ilet…
 	Invitations in the Inbox	Gelen Kutusu'ndaki davetler
@@ -2431,6 +2432,7 @@ count	occurrences	kez
 	Delegate	Yetki devret
 	Delegate meeting	Toplantıyı devret
 	Delegate…	Yetki devret…
+	Propose new time…	Yeni zaman öner…
 	Delegated	Devredildi
 	Invite…	Davet et…
 	Name <address>	Ad <adres>

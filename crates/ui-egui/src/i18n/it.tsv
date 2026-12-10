@@ -1982,6 +1982,7 @@ count	occurrences	ripetizioni
 	The organizer declined your proposed time: the meeting stays as it was.	L’organizzatore ha rifiutato l’orario che hai proposto: la riunione resta com’era.
 	Your answer	La tua risposta
 	{name} proposes a new time: {when}	{name} propone un nuovo orario: {when}
+	{name} proposes a new time for the occurrence on {day}: {when}	{name} propone un nuovo orario per la ricorrenza del {day}: {when}
 	Forward meeting	Inoltra riunione
 	Forward meeting…	Inoltra riunione…
 	Invitations in the Inbox	Inviti nella Posta in arrivo
@@ -2430,6 +2431,7 @@ count	occurrences	ripetizioni
 	Delegate	Delega
 	Delegate meeting	Delega riunione
 	Delegate…	Delega…
+	Propose new time…	Proponi nuovo orario…
 	Delegated	Delegata
 	Invite…	Invita…
 	Name <address>	Nome <indirizzo>

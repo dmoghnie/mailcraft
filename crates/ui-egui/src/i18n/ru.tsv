@@ -1996,6 +1996,7 @@ count	occurrences	повторений
 	The organizer declined your proposed time: the meeting stays as it was.	Организатор отклонил предложенное вами время: встреча остаётся как была.
 	Your answer	Ваш ответ
 	{name} proposes a new time: {when}	{name} предлагает новое время: {when}
+	{name} proposes a new time for the occurrence on {day}: {when}	{name} предлагает новое время для повторения {day}: {when}
 	Forward meeting	Переслать встречу
 	Forward meeting…	Переслать встречу…
 	Invitations in the Inbox	Приглашения во «Входящих»
@@ -2442,6 +2443,7 @@ count	occurrences	повторений
 	Delegate	Делегировать
 	Delegate meeting	Делегировать встречу
 	Delegate…	Делегировать…
+	Propose new time…	Предложить новое время…
 	Delegated	Делегировано
 	Invite…	Пригласить…
 	Name <address>	Имя <адрес>

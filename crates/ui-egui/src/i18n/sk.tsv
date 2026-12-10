@@ -1997,6 +1997,7 @@ count	occurrences	opakovaní
 	The organizer declined your proposed time: the meeting stays as it was.	Organizátor odmietol vami navrhnutý čas: schôdza zostáva tak, ako bola.
 	Your answer	Vaša odpoveď
 	{name} proposes a new time: {when}	{name} navrhuje nový čas: {when}
+	{name} proposes a new time for the occurrence on {day}: {when}	{name} navrhuje nový čas pre výskyt {day}: {when}
 	Forward meeting	Preposlať schôdzu
 	Forward meeting…	Preposlať schôdzu…
 	Invitations in the Inbox	Pozvánky v Doručenej pošte
@@ -2444,6 +2445,7 @@ count	occurrences	opakovaní
 	Delegate	Delegovať
 	Delegate meeting	Delegovať schôdzu
 	Delegate…	Delegovať…
+	Propose new time…	Navrhnúť nový čas…
 	Delegated	Delegované
 	Invite…	Pozvať…
 	Name <address>	Meno <adresa>
