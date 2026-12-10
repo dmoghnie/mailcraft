@@ -91,13 +91,21 @@ impl Session {
     }
 
     /// The local days the work week shows, in order: the week's worked days, the week starting
-    /// on the first of them on or before the day shown.
+    /// on the first of them on or before the day shown; or the next one, when that ended before
+    /// the calendar's week of the day shown starts (a Sunday off that starts the week shows the
+    /// Monday to Friday after it, as the Week view does).
     pub fn work_week_days(&self) -> Vec<i64> {
         let d = self.cal_day();
-        let week = week_from(self.work_time().days, self.first_day());
-        let Some(first) = week.first().copied() else { return Vec::new() };
-        let start = d - (i64::from(weekday_index(d)) - i64::from(first)).rem_euclid(7);
-        week.iter().map(|w| start + (i64::from(*w) - i64::from(first)).rem_euclid(7)).collect()
+        let first_day = self.first_day();
+        let week = week_from(self.work_time().days, first_day);
+        let (Some(first), Some(last)) = (week.first().copied(), week.last().copied()) else { return Vec::new() };
+        let after = |from: u32, to: u32| (i64::from(to) - i64::from(from)).rem_euclid(7);
+        let mut start = d - after(first, weekday_index(d));
+        let week_starts = d - after(first_day, weekday_index(d));
+        if start + after(first, last) < week_starts {
+            start += 7;
+        }
+        week.iter().map(|w| start + after(first, *w)).collect()
     }
 
     /// The local days the day and week views show, in order (the work week's may skip days).

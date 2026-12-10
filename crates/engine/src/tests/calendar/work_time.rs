@@ -113,6 +113,29 @@ fn weeks_and_months_start_on_the_first_day_of_the_week() {
     assert_eq!(listed(&s).first().map(String::as_str), Some("2026-11-30"));
 }
 
+/// A day off that starts the calendar's week shows the work week of that week, the one the
+/// Week view shows, not the one before.
+#[test]
+fn the_work_week_is_in_the_week_the_first_day_starts() {
+    let mut s = sample_session("work-time-week-of-first-day");
+    s.system_first_day = 6;
+    s.run("calendar.view", &json!({"mode": "workWeek"})).unwrap();
+    // Sunday 2026-11-29 starts a week; Monday to Friday worked.
+    s.run("calendar.goto", &json!({"date": "2026-11-29"})).unwrap();
+    assert_eq!(listed(&s), ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]);
+    // The Saturday ends the week before: that week's.
+    s.run("calendar.goto", &json!({"date": "2026-11-28"})).unwrap();
+    assert_eq!(listed(&s), ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"]);
+
+    // Weeks from Saturday, Sunday to Thursday worked: the Saturday shows the days after it.
+    s.run("calendar.firstDay", &json!({"day": 5})).unwrap();
+    s.run("calendar.workTime", &json!({"days": [6, 0, 1, 2, 3]})).unwrap();
+    assert_eq!(listed(&s), ["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03"]);
+    // The Friday ends the week before: that week's.
+    s.run("calendar.goto", &json!({"date": "2026-11-27"})).unwrap();
+    assert_eq!(listed(&s), ["2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26"]);
+}
+
 #[test]
 fn each_day_can_have_its_own_hours() {
     let mut s = sample_session("work-time-each-day");
