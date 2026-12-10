@@ -11,6 +11,7 @@ use crate::waiting::{eventually, until, until_idle};
 
 mod answers;
 mod checks;
+mod contacts;
 mod directory;
 mod follow_up;
 mod free_busy;

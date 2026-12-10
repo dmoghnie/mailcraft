@@ -226,3 +226,14 @@ fn an_events_zone_both_ways() {
     let v = event_json(&CalEvent { tzid: String::new(), ..e });
     assert_eq!(v["start"]["timeZone"], "UTC", "{v}");
 }
+
+/// A contact's details as a server may send them (issue #324): IM addresses that aren't text,
+/// too many, too long, read capped.
+#[test]
+fn a_contacts_details_from_graph_are_capped() {
+    let mut ims: Vec<serde_json::Value> = vec![json!(1), json!(null), json!({"a": 1})];
+    ims.extend((0..1000).map(|i| json!(format!("im{i}@chat.example"))));
+    let card = card_of(&json!({"id": "C1", "nickName": "z".repeat(100_000), "title": ["Dr."], "imAddresses": ims, "businessHomePage": 7})).unwrap();
+    assert!(card.nickname().chars().count() < 100_000);
+    assert_eq!((card.ims().len(), card.prefix(), card.urls().len()), (3, String::new(), 0));
+}

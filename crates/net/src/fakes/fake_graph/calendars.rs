@@ -66,15 +66,9 @@ impl Data {
                 }
                 ok(e)
             }
-            ("GET", ["me", "contacts"]) => ok(json!({ "value": self.contacts })),
-            ("POST", ["me", "contacts"]) => {
-                let id = self.id("CT");
-                let mut c = input.clone();
-                c["id"] = json!(id);
-                c["changeKey"] = json!("ck1");
-                self.contacts.push(c.clone());
-                answer(201, &c)
-            }
+            ("GET", ["me", "contacts"]) => self.contacts_listed(query),
+            ("POST", ["me", "contacts"]) => self.new_contact(input),
+            ("PATCH", ["me", "contacts", id]) => self.contact_changed(id, input),
             ("DELETE", ["me", "contacts", id]) => {
                 if !self.contacts.iter().any(|c| c["id"] == *id) {
                     return not_found();

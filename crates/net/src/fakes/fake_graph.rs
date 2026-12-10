@@ -605,6 +605,7 @@ pub fn serve(data: Data) -> Server {
 }
 
 mod calendars;
+mod contacts;
 mod directory;
 mod mail;
 #[cfg(test)]

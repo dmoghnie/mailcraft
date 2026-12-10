@@ -14,6 +14,7 @@ use mailcraft_model::zone::Zone;
 use serde_json::{Value, json};
 
 use self::answering::Answer;
+use crate::exchange::details::{Details, IM_SLOTS, detail};
 use crate::graph::{Client, seg};
 use crate::{NetError, Result};
 
@@ -22,7 +23,8 @@ const MAX_ITEMS: usize = 5000;
 /// The address book Graph's contacts go into.
 pub const CONTACTS: &str = "graph:contacts";
 const EVENT_FIELDS: &str = "id,iCalUId,subject,body,start,end,isAllDay,location,attendees,organizer,recurrence,changeKey,isCancelled,type,categories,onlineMeeting,isReminderOn,reminderMinutesBeforeStart,sensitivity,showAs,responseStatus,originalStartTimeZone";
-const CONTACT_FIELDS: &str = "id,changeKey,displayName,givenName,surname,emailAddresses,businessPhones,homePhones,mobilePhone,companyName,jobTitle,personalNotes,businessAddress,homeAddress,otherAddress,birthday";
+const CONTACT_FIELDS: &str = "id,changeKey,displayName,givenName,surname,emailAddresses,businessPhones,homePhones,mobilePhone,companyName,jobTitle,personalNotes,businessAddress,homeAddress,otherAddress,birthday,\
+middleName,title,generation,nickName,department,profession,businessHomePage,imAddresses";
 
 fn s(v: &Value, k: &str) -> String {
     v.get(k).and_then(Value::as_str).unwrap_or_default().to_string()
@@ -371,7 +373,7 @@ pub fn card_of(v: &Value) -> Option<Card> {
     if let Some(m) = v.get("mobilePhone").and_then(Value::as_str).filter(|m| !m.is_empty()) {
         phones.push(typed(m.to_string(), "cell"));
     }
-    Some(Card {
+    let mut card = Card {
         uid: id,
         name: s(v, "displayName"),
         given: s(v, "givenName"),
@@ -387,6 +389,7 @@ pub fn card_of(v: &Value) -> Option<Card> {
             .collect(),
         phones,
         org: s(v, "companyName"),
+        department: detail(&s(v, "department")),
         title: s(v, "jobTitle"),
         note: s(v, "personalNotes"),
         addresses: [("businessAddress", "work"), ("homeAddress", "home"), ("otherAddress", "")]
@@ -407,10 +410,34 @@ pub fn card_of(v: &Value) -> Option<Card> {
         // The start of the day where it was set, in UTC (or noon, as MailCraft writes it).
         birthday: crate::exchange::birthday(&s(v, "birthday")),
         ..Default::default()
-    })
+    };
+    // Graph's contact has no anniversary: one given here isn't sent, nor read.
+    Details {
+        middle: s(v, "middleName"),
+        prefix: s(v, "title"),
+        suffix: s(v, "generation"),
+        nickname: s(v, "nickName"),
+        profession: s(v, "profession"),
+        web: s(v, "businessHomePage"),
+        ims: v
+            .get("imAddresses")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .filter(|v| !v.trim().is_empty())
+            .take(IM_SLOTS)
+            .map(str::to_string)
+            .collect(),
+        anniversary: String::new(),
+    }
+    .put_in(&mut card);
+    Some(card)
 }
 
-/// A card as Graph's JSON.
+/// A card as Graph's JSON. Its details (issue #324) go only when they say something: a contact
+/// cached before they were read from Graph has none, though Outlook may keep them, and a `PATCH`
+/// naming one empty would clear it there. So a detail cleared here isn't cleared there (gap 33).
 pub fn card_json(c: &Card) -> Value {
     let phones = |kind: &str| c.phones.iter().filter(|p| p.kind.to_ascii_lowercase().contains(kind)).map(|p| p.value.clone()).collect::<Vec<_>>();
     let mut work = phones("work");
@@ -423,7 +450,7 @@ pub fn card_json(c: &Card) -> Value {
             |a| json!({"street": a.street, "city": a.city, "state": a.region, "postalCode": a.postcode, "countryOrRegion": a.country}),
         )
     };
-    json!({
+    let mut v = json!({
         "displayName": c.display(),
         "givenName": c.given,
         "surname": c.family,
@@ -438,7 +465,26 @@ pub fn card_json(c: &Card) -> Value {
         "homeAddress": address("home"),
         "otherAddress": address(""),
         "birthday": mailcraft_model::vcard::birthday_for_exchange(&c.birthday).map(|b| format!("{b}T12:00:00Z")),
-    })
+    });
+    let more = Details::of(c);
+    let details = [
+        ("middleName", more.middle),
+        ("title", more.prefix),
+        ("generation", more.suffix),
+        ("nickName", more.nickname),
+        ("department", c.department.clone()),
+        ("profession", more.profession),
+        ("businessHomePage", more.web),
+    ];
+    if let Some(o) = v.as_object_mut() {
+        for (k, d) in details.into_iter().filter(|(_, d)| !d.trim().is_empty()) {
+            o.insert(k.into(), json!(d));
+        }
+        if !more.ims.is_empty() {
+            o.insert("imAddresses".into(), json!(more.ims));
+        }
+    }
+    v
 }
 
 /// Where a calendar's events live: `/me`, or `/users/<address>` for someone else's.

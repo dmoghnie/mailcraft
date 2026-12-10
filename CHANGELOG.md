@@ -138,6 +138,7 @@ on GitHub.
 - A message flagged in **Sent** after it went, with **Follow Up** or **Flag**, is marked complete by a reply you didn't have when you flagged it (one the server brings later counts, whenever it was sent), as one flagged while it's written is (#297).
 - A reply that names no message, as some mail programs send one, marks mail sent with a follow-up complete by its subject: **Re:** (or **AW:**, **SV:**…) and the subject sent, from someone it went to, after it went. A message with that subject alone, a forward (**FW:**), or one from anyone else doesn't.
 - A draft's follow-up is kept in the draft itself, so MailCraft on another computer opens the draft with it. It's never in what MailCraft sends; a draft sent from another mail program may take it to the recipients.
+- On an Exchange account (EWS or Microsoft 365), a contact's middle name, title, suffix, nickname, department, profession, web page and IM addresses (three) go to the server and come back from it, and on EWS its anniversary too: they weren't sent, and were gone once the contact was read from the server again (#324). Microsoft 365 keeps no anniversary for a contact.
 
 ### Changed
 
