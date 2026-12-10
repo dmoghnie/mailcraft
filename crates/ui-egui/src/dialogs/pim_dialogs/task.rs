@@ -323,7 +323,12 @@ fn choice<T: PartialEq + Copy>(ui: &mut Ui, id: &str, name: &str, width: f32, va
 /// Subtask of (gap 14): the task it's under, of those in its list, or none; where its list keeps
 /// subtasks (a CalDAV one it can change) and has a task it can go under.
 fn subtask_of(ui: &mut Ui, t: &Tokens, f: &mut TaskForm) {
-    let choices: Vec<(String, String)> = f.parents.iter().filter(|p| p.0 == f.list).map(|p| (p.1.clone(), p.2.clone())).collect();
+    let mut choices: Vec<(String, String)> = f.parents.iter().filter(|p| p.0 == f.list).map(|p| (p.1.clone(), p.2.clone())).collect();
+    // Under what it was under, in the list it was in, as it came: kept, even an item that isn't
+    // a task of this list (another program's note, a task deleted elsewhere), and offered as it.
+    if !f.was_parent.is_empty() && f.list == f.was_in && !choices.iter().any(|c| c.0 == f.was_parent) {
+        choices.insert(0, (f.was_parent.clone(), tl!("An item not in this list").to_string()));
+    }
     // Another list chosen: under none of this one's.
     if !f.parent.is_empty() && !choices.iter().any(|c| c.0 == f.parent) {
         f.parent.clear();

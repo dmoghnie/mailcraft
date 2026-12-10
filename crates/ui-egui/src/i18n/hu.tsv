@@ -3341,3 +3341,4 @@ count	occurrences	előfordulás
 	The task list and all its tasks will be deleted on the server for good. This can't be undone.	A feladatlista és minden feladata véglegesen törlődik a kiszolgálón. Ez nem vonható vissza.
 	New subtask	Új részfeladat
 	Subtask of	Részfeladata ennek:
+	An item not in this list	Egy elem, amely nincs ebben a listában

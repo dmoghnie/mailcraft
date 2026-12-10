@@ -182,3 +182,29 @@ fn subtasks_are_made_and_moved_from_tasks() {
     let Some(Dialog::Task(f)) = Dialog::open_task(&a.session, &here.0) else { panic!("its form") };
     assert!(f.params().get("parent").is_none());
 }
+
+/// A task under an item that isn't a task of its list (another program's note, or a task deleted
+/// elsewhere) stays under it when its form is saved with another change: its Subtask of says so,
+/// and the form sends no parent (it took the task out from under it, on the server too).
+#[test]
+fn a_parent_not_in_the_list_is_kept_by_the_form() {
+    let (mut a, id) = with_errands("subtask-parent-kept", (NOW / 86_400 + 3) * 86_400);
+    a.run("task.create", json!({"title": "Buy stamps", "account": id, "list": ERRANDS}));
+    let p = a.session.pim.get_mut(&id).expect("its tasks");
+    let t1 = p.tasks.iter_mut().find(|t| t.task.uid == "t1").expect("the parcel");
+    t1.task.extra.push("RELATED-TO:journal-1".into());
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    a.ui.dialog = Dialog::open_task(&a.session, "t1");
+    drawn_at(&ctx, &mut a, "Subtask of");
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    assert!(drawn_text(&ctx, &mut a, size).iter().any(|d| d.text == "An item not in this list" && d.seen()));
+    let Some(Dialog::Task(f)) = a.ui.dialog.as_mut() else { panic!("the form") };
+    assert_eq!(f.parent, "journal-1");
+    f.title = "Post the parcel today".into();
+    let p = f.params();
+    assert!(p.get("parent").is_none(), "{p}");
+    a.act(crate::Action::Submit("task.update", p));
+    let t = a.session.find_task("t1").unwrap().task;
+    assert_eq!((t.title.as_str(), t.parent().as_deref()), ("Post the parcel today", Some("journal-1")));
+}
