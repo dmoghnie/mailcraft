@@ -6,6 +6,7 @@ use mailcraft_model::FOLLOW_UP_COMPLETE;
 use super::*;
 
 mod drafts;
+mod replies;
 mod sent;
 
 /// Mark Complete unflags the message and marks it done today; Undo flags it again, due as it

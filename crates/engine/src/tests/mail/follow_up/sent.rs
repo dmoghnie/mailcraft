@@ -8,7 +8,7 @@ use super::*;
 
 /// An IMAP account with an Inbox, Sent and Archive, its Inbox's first look done, and Undo Send
 /// off (what's sent goes at once).
-fn account(name: &str) -> (Session, String) {
+pub(super) fn account(name: &str) -> (Session, String) {
     let (mut s, id) = server_account(
         name,
         json!({"email": "riley@studio.example", "password": "pw"}),
@@ -21,7 +21,7 @@ fn account(name: &str) -> (Session, String) {
 }
 
 /// Write to Sam with this follow-up, send it, and say it went: its Message-ID.
-fn send(s: &mut Session, id: &str, follow_up: Value) -> String {
+pub(super) fn send(s: &mut Session, id: &str, follow_up: Value) -> String {
     s.run("mail.new", &json!({})).unwrap();
     s.run("compose.update", &json!({"to": "sam@example.org", "subject": "Budget", "body": "Figures?", "followUp": follow_up})).unwrap();
     s.run("compose.send", &json!({})).unwrap();
@@ -32,7 +32,7 @@ fn send(s: &mut Session, id: &str, follow_up: Value) -> String {
 }
 
 /// A message in `folder` at `uid` from `from`, answering `answers` (a Message-ID; empty: none).
-fn mail(id: &str, folder: &str, uid: u32, from: &str, message_id: &str, answers: &str) -> Summary {
+pub(super) fn mail(id: &str, folder: &str, uid: u32, from: &str, message_id: &str, answers: &str) -> Summary {
     Summary {
         key: MessageKey { account: id.into(), folder: folder.into(), validity: 7, uid },
         message_id: message_id.into(),
@@ -47,11 +47,11 @@ fn mail(id: &str, folder: &str, uid: u32, from: &str, message_id: &str, answers:
 }
 
 /// The message as its folder keeps it.
-fn kept(s: &mut Session, key: &MessageKey) -> Summary {
+pub(super) fn kept(s: &mut Session, key: &MessageKey) -> Summary {
     s.folder_state(&key.account, &key.folder).messages.iter().find(|m| m.key == *key).map(|m| Summary::clone(m)).unwrap()
 }
 
-fn flag_ops(s: &mut Session) -> Vec<Op> {
+pub(super) fn flag_ops(s: &mut Session) -> Vec<Op> {
     s.take_jobs().into_iter().filter_map(|j| if let Job::Apply { op, .. } = j { Some(op) } else { None }).collect()
 }
 
@@ -102,12 +102,13 @@ fn a_message_flagged_while_written_is_flagged_in_sent_until_a_reply() {
     let ops = flag_ops(&mut s);
     assert!(ops.contains(&Op::SetFlag { keys: vec![copy.clone()], flag: Flag::Flagged, on: false }), "{ops:?}");
 
-    // Flagged again by hand, then another reply: left as it is (no longer watched).
+    // Flagged again by hand, then another reply: complete again (gap 29: watched once more).
     s.run("folder.open", &json!({"account": id, "folder": "Sent"})).unwrap();
     s.selection = vec![copy.clone()];
     s.run("mail.flag", &json!({"due": "nextWeek"})).unwrap();
     file_in(&mut s, mail(&id, "INBOX", 2, "ana@example.org", "<re2@example.org>", &mid), None);
-    assert!(kept(&mut s, &copy).flags.flagged);
+    let m = kept(&mut s, &copy);
+    assert!(!m.flags.flagged && m.flags.follow_up_complete(), "{:?}", m.flags);
 }
 
 /// No follow-up: the copy isn't flagged. A reply that comes before the copy (or after the flag

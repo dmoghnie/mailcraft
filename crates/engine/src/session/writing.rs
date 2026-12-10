@@ -764,7 +764,7 @@ impl Session {
             self.note_sending(&c.account, &raw);
         }
         let goes = c.send_after.filter(|at| *at > self.clock.now && !local).unwrap_or(self.clock.now);
-        self.watch_for_reply(c, &raw, goes);
+        self.watch_for_reply(c, &raw, goes, &recipients);
         if let Some(at) = c.send_after.filter(|at| *at > self.clock.now && !local).or(undo) {
             let item = OutboxItem {
                 id: c.id,
