@@ -435,7 +435,9 @@ pub fn card_of(v: &Value) -> Option<Card> {
     Some(card)
 }
 
-/// A card as Graph's JSON.
+/// A card as Graph's JSON. Its details (issue #324) go only when they say something: a contact
+/// cached before they were read from Graph has none, though Outlook may keep them, and a `PATCH`
+/// naming one empty would clear it there. So a detail cleared here isn't cleared there (gap 33).
 pub fn card_json(c: &Card) -> Value {
     let phones = |kind: &str| c.phones.iter().filter(|p| p.kind.to_ascii_lowercase().contains(kind)).map(|p| p.value.clone()).collect::<Vec<_>>();
     let mut work = phones("work");
@@ -448,8 +450,7 @@ pub fn card_json(c: &Card) -> Value {
             |a| json!({"street": a.street, "city": a.city, "state": a.region, "postalCode": a.postcode, "countryOrRegion": a.country}),
         )
     };
-    let more = Details::of(c);
-    json!({
+    let mut v = json!({
         "displayName": c.display(),
         "givenName": c.given,
         "surname": c.family,
@@ -457,22 +458,33 @@ pub fn card_json(c: &Card) -> Value {
         "businessPhones": work,
         "homePhones": phones("home"),
         "mobilePhone": phones("cell").first().cloned().unwrap_or_default(),
-        "middleName": more.middle,
-        "title": more.prefix,
-        "generation": more.suffix,
-        "nickName": more.nickname,
         "companyName": c.org,
-        "department": c.department,
         "jobTitle": c.title,
-        "profession": more.profession,
-        "businessHomePage": more.web,
-        "imAddresses": more.ims,
         "personalNotes": c.note,
         "businessAddress": address("work"),
         "homeAddress": address("home"),
         "otherAddress": address(""),
         "birthday": mailcraft_model::vcard::birthday_for_exchange(&c.birthday).map(|b| format!("{b}T12:00:00Z")),
-    })
+    });
+    let more = Details::of(c);
+    let details = [
+        ("middleName", more.middle),
+        ("title", more.prefix),
+        ("generation", more.suffix),
+        ("nickName", more.nickname),
+        ("department", c.department.clone()),
+        ("profession", more.profession),
+        ("businessHomePage", more.web),
+    ];
+    if let Some(o) = v.as_object_mut() {
+        for (k, d) in details.into_iter().filter(|(_, d)| !d.trim().is_empty()) {
+            o.insert(k.into(), json!(d));
+        }
+        if !more.ims.is_empty() {
+            o.insert("imAddresses".into(), json!(more.ims));
+        }
+    }
+    v
 }
 
 /// Where a calendar's events live: `/me`, or `/users/<address>` for someone else's.
