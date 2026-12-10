@@ -31,8 +31,8 @@ pub(super) struct Keys<'a> {
     pub(super) mirrored: bool,
     /// The organisation keeps the columns as they are: they're neither moved nor widened.
     pub(super) locked: bool,
-    /// The sender's column named "To" ([`who_is_to`]).
-    pub(super) sent_view: bool,
+    /// How the columns are named in the folder shown.
+    pub(super) naming: Naming,
 }
 
 impl Keys<'_> {
@@ -73,7 +73,7 @@ impl Keys<'_> {
             ui.memory_mut(|m| m.request_focus_with_filter(resp.id, ARROWS));
         }
         let Some(ask) = asked(ui) else { return };
-        let label = tl!(name(span.col, self.sent_view));
+        let label = tl!(name(span.col, self.naming));
         match ask {
             Ask::Go(right) => {
                 if let Some(next) = beside(self.cols, span.col, right != self.mirrored) {

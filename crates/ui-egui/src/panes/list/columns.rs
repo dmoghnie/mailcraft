@@ -192,7 +192,10 @@ fn own_width(c: ListColumn, s: &Session, p: &egui::Painter, width: f32) -> f32 {
     // either list's words.
     let named = |c: ListColumn| {
         [false, true]
-            .map(|sent| p.layout_no_wrap(format!("{} ↓", tl!(name(c, sent))), theme::semibold(crate::sizes::CAPTION), Color32::WHITE).size().x.ceil())
+            .map(|sent| Naming { sent_view: sent, sender_is_to: sent })
+            .map(|naming| {
+                p.layout_no_wrap(format!("{} ↓", tl!(name(c, naming))), theme::semibold(crate::sizes::CAPTION), Color32::WHITE).size().x.ceil()
+            })
             .into_iter()
             .fold(0.0, f32::max)
     };
@@ -239,21 +242,36 @@ fn rising(a: Arrange) -> bool {
     matches!(a, Arrange::From | Arrange::To | Arrange::Subject)
 }
 
-/// What a click on column `c`'s name arranges the list by: the sender's is who it went to in
-/// Sent, Drafts and the Outbox, as the column shows.
-fn arranged_by(c: ListColumn, sent_view: bool) -> Option<Arrange> {
+/// How the header names the columns in the folder shown.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Naming {
+    /// Sent, Drafts or the Outbox: the time's column is the date there (mail sent, never received).
+    sent_view: bool,
+    /// The sender's column says who a message went to ([`who_is_to`]).
+    sender_is_to: bool,
+}
+
+impl Naming {
+    pub(super) fn of(s: &Session, sent_view: bool) -> Naming {
+        Naming { sent_view, sender_is_to: who_is_to(s, sent_view) }
+    }
+}
+
+/// What a click on column `c`'s name arranges the list by: the sender's is who it went to where
+/// the column says so.
+fn arranged_by(c: ListColumn, naming: Naming) -> Option<Arrange> {
     match c.arrange() {
-        Some(Arrange::From) if sent_view => Some(Arrange::To),
+        Some(Arrange::From) if naming.sender_is_to => Some(Arrange::To),
         a => a,
     }
 }
 
-/// A column's name over it: who it went to in Sent, Drafts and the Outbox (`sent_view`), and the
-/// time's is the date there.
-fn name(c: ListColumn, sent_view: bool) -> &'static str {
+/// A column's name over it: the sender's "To" where it says who a message went to, and the
+/// time's "Date" in Sent, Drafts and the Outbox, whether or not the To column is shown.
+fn name(c: ListColumn, naming: Naming) -> &'static str {
     match c {
-        ListColumn::From if sent_view => "To",
-        ListColumn::Received if sent_view => "Date",
+        ListColumn::From if naming.sender_is_to => "To",
+        ListColumn::Received if naming.sent_view => "Date",
         c => c.label(),
     }
 }
@@ -263,7 +281,7 @@ fn name(c: ListColumn, sent_view: bool) -> &'static str {
 pub(super) fn header(s: &Session, st: &mut UiState, ui: &mut Ui, sent_view: bool, acts: &mut Vec<Action>) -> Columns {
     let t = st.tokens;
     // The sender's column says who it went to there, unless the To column is beside it.
-    let sent_view = who_is_to(s, sent_view);
+    let naming = Naming::of(s, sent_view);
     // A border let go last frame: its width is the settings' now. One whose border went while it
     // was dragged (its column left out of a list narrowed meanwhile) is let go of here.
     if st.column_drag.is_some_and(|d| d.done) {
@@ -332,12 +350,12 @@ pub(super) fn header(s: &Session, st: &mut UiState, ui: &mut Ui, sent_view: bool
     // The names, each a button arranging the list by its column, and dragged to move it; one of
     // them a keyboard stop, the arrows going from name to name.
     let moves = if locked { Sense::hover() } else { Sense::drag() - Sense::FOCUSABLE };
-    let keys = keys::Keys { cols: &cols, id, mirrored: m.on(), locked, sent_view };
+    let keys = keys::Keys { cols: &cols, id, mirrored: m.on(), locked, naming };
     let stop = keys.stop(st);
     for span in &cols.spans {
         let cell = at(span.x0, span.width());
-        let by = arranged_by(span.col, sent_view);
-        let label = tl!(name(span.col, sent_view));
+        let by = arranged_by(span.col, naming);
+        let label = tl!(name(span.col, naming));
         // Each takes a click (a right-click opens its menu), sorting by it where it sorts.
         // The checkboxes' box selects every message whatever an organisation keeps fixed.
         let select = span.col == ListColumn::Select;

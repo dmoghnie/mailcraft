@@ -111,7 +111,8 @@ fn outlooks_other_columns_say_their_part() {
 }
 
 /// In Sent the sender's column says who a message went to, named "To"; with the To column beside
-/// it, it says who it's from again, so the two aren't the same.
+/// it, it says who it's from again, so the two aren't the same. The time's column is the date
+/// there either way: sent mail was never received.
 #[test]
 fn in_sent_the_to_column_leaves_the_sender_its_own() {
     let (mut a, ctx) = single_line("columns-added-sent");
@@ -119,10 +120,13 @@ fn in_sent_the_to_column_leaves_the_sender_its_own() {
     let names = header_names(&drawn(&ctx, &mut a, WIDE));
     assert_eq!(names.iter().filter(|n| n.starts_with("To")).count(), 1, "{names:?}");
     assert!(!names.iter().any(|n| n == "From"), "{names:?}");
+    let dated = |names: &[String]| names.iter().any(|n| n.starts_with("Date")) && !names.iter().any(|n| n.starts_with("Received"));
+    assert!(dated(&names), "{names:?}");
     a.run("view.listColumns", json!({"column": "to", "shown": true}));
     let shown = drawn(&ctx, &mut a, WIDE);
     let names = header_names(&shown);
     assert!(names.iter().any(|n| n == "From") && names.iter().filter(|n| n.starts_with("To")).count() == 1, "{names:?}");
+    assert!(dated(&names), "the time's column still the date: {names:?}");
     // The sender's column: who it's from, not "To: …".
     let from = at(&shown, "From");
     let under: Vec<&Drawn> = shown.iter().filter(|d| d.seen() && (d.rect.left() - from.left()).abs() < 1.0 && d.rect.top() > from.bottom()).collect();
