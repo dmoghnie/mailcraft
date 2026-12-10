@@ -397,12 +397,12 @@ impl Session {
     /// (account, uid). None when no one is, or several are, or the name doesn't say who someone
     /// is (one word, an address).
     fn contact_named(&self, name: &str, keep: &dyn Fn(&str) -> bool) -> Option<(String, String)> {
-        let key = mailcraft_model::lookalike::name_key(name)?;
+        let key = same_name_key(name)?;
         let mut found: Option<(String, String)> = None;
         for (account, p) in self.pim.iter().filter(|(a, _)| keep(a)) {
             for c in &p.cards {
                 let read_only = p.books.iter().any(|b| b.id == c.book && b.read_only);
-                if read_only || mailcraft_model::lookalike::name_key(&c.card.display()).as_deref() != Some(key.as_str()) {
+                if read_only || same_name_key(&c.card.display()).as_deref() != Some(key.as_str()) {
                     continue;
                 }
                 match &found {
@@ -415,6 +415,21 @@ impl Session {
         }
         found
     }
+}
+
+/// A name as [`Session::contact_named`] compares it: its words folded as search folds them (case
+/// and accents don't count), initials left out, in alphabetical order. `None` for a name that
+/// doesn't say who someone is ([`lookalike::name_key`]'s). Unlike that key, letters drawn like
+/// others (a Cyrillic `о`, a `0`) aren't read as them: a name made to look like a contact's, which
+/// the impersonation check warns of, is never taken for that contact's.
+///
+/// [`lookalike::name_key`]: mailcraft_model::lookalike::name_key
+fn same_name_key(name: &str) -> Option<String> {
+    mailcraft_model::lookalike::name_key(name)?;
+    let folded = mailcraft_model::search::fold_all(name);
+    let mut words: Vec<&str> = folded.split(' ').filter(|w| w.chars().count() > 1).collect();
+    words.sort_unstable();
+    Some(words.join(" "))
 }
 
 /// What an older signature (`got`) adds to what newer ones gave (`found`): each kind from the

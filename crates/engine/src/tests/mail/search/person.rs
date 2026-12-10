@@ -324,6 +324,28 @@ fn a_contact_with_their_name_is_pointed_out() {
     assert_eq!(s.person_activity("zoe.park@proton.me").same_name, None);
 }
 
+/// A name made to look like a contact's is not taken for it: letters of another script drawn
+/// like Latin ones, or digits drawn like letters, as the impersonation check reads them, don't
+/// point the contact out; case, accents and the words' order still don't count.
+#[test]
+fn a_name_drawn_like_a_contacts_is_not_theirs() {
+    let mut s = sample_session("person_same_name_lookalike");
+    let zoe = s.contact_by_address("zoe@studio.example").map(|c| c.uid.clone()).unwrap();
+    let deliver = |s: &mut Session, from: &str| {
+        let raw = format!("From: {from}\r\nTo: riley@studio.example\r\nSubject: Hello\r\nMessage-ID: <{}@x>\r\n\r\nHi.\r\n", s.clock.now);
+        let key = next_key(s, "sample", "INBOX");
+        file_whole(s, key, raw.as_bytes());
+        s.clock.now += 1;
+    };
+    // A Cyrillic о, and a zero.
+    deliver(&mut s, "Z\u{043e}e Park <zoe.park@mail.example>");
+    assert_eq!(s.person_activity("zoe.park@mail.example").same_name, None, "another script's letter");
+    deliver(&mut s, "Z0e Park <zoe.p@mail.example>");
+    assert_eq!(s.person_activity("zoe.p@mail.example").same_name, None, "a digit");
+    deliver(&mut s, "=?utf-8?q?PARK_Zo=C3=AB?= <zp@home.example>");
+    assert_eq!(s.person_activity("zp@home.example").same_name, Some(("sample".to_string(), zoe)), "case, accent and order");
+}
+
 /// The command: each part's first `limit`, its count; an address it can't be is refused.
 #[test]
 fn the_person_command() {
