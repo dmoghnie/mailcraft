@@ -29,7 +29,9 @@ pub(crate) trait Window {
     /// The `missing` ones' headers; `listed`: what the listing said.
     fn headers_of(&self, missing: &[String], listed: Vec<Self::Item>) -> Result<Vec<Self::Item>>;
     fn id_of(item: &Self::Item) -> Option<&str>;
-    fn summary(item: &Self::Item, key: MessageKey) -> Summary;
+    /// Its list entry, with the headers rules name (`headers`, [`Store::kept_headers`]) kept on
+    /// it when the listing says them.
+    fn summary(item: &Self::Item, key: MessageKey, headers: &[String]) -> Summary;
     /// Whether a message's source may be brought in ahead (by what's known of its size).
     fn ahead(&self, m: &Summary, opts: &SyncOptions) -> bool;
     /// A message's source; `None` when it turns out too big to keep ahead.
@@ -85,6 +87,7 @@ pub(crate) fn sync_folder_as<W: Window>(
     // New. (The numbers kept, in a set: looked up in the list, each of the window's messages was
     // a pass over the folder.)
     let mut have = kept_numbers(&fs);
+    let headers = store.kept_headers();
     let missing: Vec<String> = newest.iter().filter(|(id, _)| !have.contains(&st.number(id))).map(|(id, _)| id.clone()).collect();
     for it in c.headers_of(&missing, listed)? {
         let Some(item_id) = W::id_of(&it) else { continue };
@@ -92,7 +95,7 @@ pub(crate) fn sync_folder_as<W: Window>(
         if !have.insert(key.uid) {
             continue;
         }
-        fs.messages.push(W::summary(&it, key).into());
+        fs.messages.push(W::summary(&it, key, &headers).into());
         report.new += 1;
     }
     sort_newest_first(&mut fs.messages);
@@ -127,6 +130,7 @@ fn prefetch<W: Window>(
     }
     let at = places(fs);
     let mut fetched = 0;
+    let headers = store.kept_headers();
     let mut failures = AheadFailures::new();
     for (n, id) in &wanted {
         let raw = match c.source(id, opts) {
@@ -142,7 +146,7 @@ fn prefetch<W: Window>(
         let Some(raw) = raw else { continue };
         let Some(m) = at.get(n).and_then(|&i| fs.messages.get_mut(i)).map(SharedSummary::make_mut) else { continue };
         if_kept(store, account, seen, || store.write_body(&m.key, &raw))?;
-        fill_from_source(m, &raw);
+        fill_from_source(m, &raw, &headers);
         fetched += 1;
     }
     if_kept(store, account, seen, || store.save_folder(account, folder, fs))?;

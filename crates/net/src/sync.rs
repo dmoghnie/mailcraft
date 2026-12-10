@@ -65,12 +65,15 @@ impl Default for AheadFailures {
 
 const HEADER_ITEMS: &str = "UID FLAGS RFC822.SIZE INTERNALDATE BODY.PEEK[HEADER]";
 
-fn summary(account: &str, folder: &str, validity: u32, f: &Fetched) -> Summary {
+/// A message's list entry from what `FETCH` said of it, with the headers rules name (`headers`,
+/// [`Store::kept_headers`]) kept on it.
+fn summary(account: &str, folder: &str, validity: u32, f: &Fetched, headers: &[String]) -> Summary {
     let key = MessageKey { account: account.to_string(), folder: folder.to_string(), validity, uid: f.uid };
     let flags = Flags::from_imap(f.flags.iter().flatten().map(String::as_str));
     let raw = f.body.as_deref().or(f.header.as_deref()).unwrap_or_default();
     let mut s = mime::summary_from_header(raw, key, flags, f.size, f.internal_date.unwrap_or(0));
     s.modseq = f.modseq;
+    s.headers = mime::kept_headers(raw, headers);
     s
 }
 
@@ -120,6 +123,7 @@ pub fn list_folder_as<S: Read + Write>(
     seen: u64,
 ) -> Result<Listed> {
     let mut st = store.load_folder(account, folder)?;
+    let headers = store.kept_headers();
     // The cached UIDs' range: what's asked of the server about the cache.
     let (mut known_min, mut known_max) = uid_range(&st);
     // QRESYNC: expunges and flag changes arrive with the SELECT itself (RFC 7162 §3.2.5).
@@ -149,8 +153,8 @@ pub fn list_folder_as<S: Read + Write>(
         // 3 + 4 from what the server just said.
         apply_flag_changes(&mut st, changed, &mut report);
         drop_gone(store, (account, seen), &mut st, |uid| !vanished.iter().any(|r| r.contains(&uid)), &mut report)?;
-        new_mail(c, &mut st, account, folder, known_max, info.uid_next, &mut report)?;
-        keep_more(c, &mut st, account, folder, opts.window, &mut report)?;
+        new_mail(c, &mut st, (account, folder, &headers), known_max, info.uid_next, &mut report)?;
+        keep_more(c, &mut st, (account, folder, &headers), opts.window, &mut report)?;
     } else {
         // 3 + 4: changes to what we have (before adding new mail, so only cached UIDs are asked).
         if known_max > 0 {
@@ -175,11 +179,11 @@ pub fn list_folder_as<S: Read + Write>(
             let all = c.uid_search("ALL")?;
             let skip = all.len().saturating_sub(opts.window);
             let first: Vec<u32> = all.into_iter().skip(skip).collect();
-            fetch_headers(c, &mut st, account, folder, &first, &mut report)?;
+            fetch_headers(c, &mut st, (account, folder, &headers), &first, &mut report)?;
             st.window = opts.window;
         } else {
-            new_mail(c, &mut st, account, folder, known_max, info.uid_next, &mut report)?;
-            keep_more(c, &mut st, account, folder, opts.window, &mut report)?;
+            new_mail(c, &mut st, (account, folder, &headers), known_max, info.uid_next, &mut report)?;
+            keep_more(c, &mut st, (account, folder, &headers), opts.window, &mut report)?;
         }
     }
 
@@ -464,7 +468,7 @@ pub fn find_on_server<S: Read + Write>(
         let kept = kept_numbers(&st);
         let missing: Vec<u32> = uids.iter().filter(|u| !kept.contains(*u)).copied().collect();
         let mut report = SyncReport::default();
-        fetch_headers(c, &mut st, account, folder, &missing, &mut report)?;
+        fetch_headers(c, &mut st, (account, folder, &store.kept_headers()), &missing, &mut report)?;
         if report.new > 0 {
             sort_newest_first(&mut st.messages);
             if_kept(store, account, seen, || store.save_folder(account, folder, &st))?;
@@ -490,14 +494,7 @@ pub fn find_on_server<S: Read + Write>(
 /// what isn't kept yet, once. Not only what's older than the oldest kept: a message found by
 /// searching the server can be older than the ones skipped. Both ways of syncing come here (the
 /// QRESYNC one too, issue #4: Dovecot's Show more did nothing).
-fn keep_more<S: Read + Write>(
-    c: &mut Client<S>,
-    st: &mut FolderState,
-    account: &str,
-    folder: &str,
-    window: usize,
-    report: &mut SyncReport,
-) -> Result<()> {
+fn keep_more<S: Read + Write>(c: &mut Client<S>, st: &mut FolderState, to: NewIn<'_>, window: usize, report: &mut SyncReport) -> Result<()> {
     if window <= st.window || st.messages.len() >= window {
         return Ok(());
     }
@@ -505,7 +502,7 @@ fn keep_more<S: Read + Write>(
     let want = window - st.messages.len();
     let kept = kept_numbers(st);
     let take: Vec<u32> = all.iter().rev().filter(|u| !kept.contains(*u)).take(want).copied().collect();
-    fetch_headers(c, st, account, folder, &take, report)?;
+    fetch_headers(c, st, to, &take, report)?;
     st.window = window;
     Ok(())
 }
@@ -514,8 +511,7 @@ fn keep_more<S: Read + Write>(
 fn new_mail<S: Read + Write>(
     c: &mut Client<S>,
     st: &mut FolderState,
-    account: &str,
-    folder: &str,
+    to: NewIn<'_>,
     known_max: u32,
     server_next: u32,
     report: &mut SyncReport,
@@ -529,14 +525,17 @@ fn new_mail<S: Read + Write>(
     let from = st.uid_next.max(known_max.saturating_add(1)).max(1);
     // `n:*` always returns at least the last message (RFC 3501 §6.4.8): filter.
     let uids: Vec<u32> = c.uid_search(&format!("UID {from}:*"))?.into_iter().filter(|u| *u >= from).collect();
-    fetch_headers(c, st, account, folder, &uids, report)
+    fetch_headers(c, st, to, &uids, report)
 }
+
+/// Where new mail's list entries go: the account, the folder, and the headers rules name
+/// ([`Store::kept_headers`]) that each keeps.
+pub(crate) type NewIn<'a> = (&'a str, &'a str, &'a [String]);
 
 pub(crate) fn fetch_headers<S: Read + Write>(
     c: &mut Client<S>,
     st: &mut FolderState,
-    account: &str,
-    folder: &str,
+    (account, folder, headers): NewIn<'_>,
     uids: &[u32],
     report: &mut SyncReport,
 ) -> Result<()> {
@@ -550,7 +549,7 @@ pub(crate) fn fetch_headers<S: Read + Write>(
                 continue;
             }
             if kept.insert(f.uid) {
-                st.messages.push(summary(account, folder, st.validity, &f).into());
+                st.messages.push(summary(account, folder, st.validity, &f, headers).into());
                 report.new += 1;
             }
         }
@@ -595,12 +594,13 @@ fn prefetch<S: Read + Write>(
         return Ok(0);
     }
     let mut fetched = 0;
+    let headers = store.kept_headers();
     for chunk in body_chunks(&wanted) {
         for f in c.uid_fetch(&uid_set(&chunk), "UID BODY.PEEK[]", "")? {
             let Some(raw) = &f.body else { continue };
             let Some(m) = st.find_mut(f.uid) else { continue };
             if_kept(store, account, seen, || store.write_body(&m.key, raw))?;
-            fill_from_source(m, raw);
+            fill_from_source(m, raw, &headers);
             fetched += 1;
         }
         if_kept(store, account, seen, || store.save_folder(account, folder, st))?;

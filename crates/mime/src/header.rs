@@ -5,6 +5,10 @@
 
 use std::ops::Range;
 
+#[cfg(doc)]
+use mailcraft_model::organize::kept_header_names;
+use mailcraft_model::organize::{KEPT_HEADERS, kept_header_value};
+
 /// The longest `report-type` read; the ones in use are a few words.
 const MAX_REPORT_TYPE: usize = 64;
 
@@ -92,6 +96,33 @@ pub fn header_field(head: &[u8], name: &str) -> Option<String> {
     header_fields(head, name).next()
 }
 
+/// How much of a header block is looked through for the headers rules name ([`kept_headers`]).
+const MAX_KEPT_HEAD: usize = 256 * 1024;
+
+/// The fields of a message's header (`raw`: its header block, or its whole source) named in
+/// `names` (header names in lower case, as [`kept_header_names`] gives them), each time it has
+/// one, in order: the name, and the value unfolded, its encoded words (RFC 2047) read, on one
+/// line and short ([`kept_header_value`]). At most [`KEPT_HEADERS`] of them, from the header's
+/// first [`MAX_KEPT_HEAD`] bytes: what rules look at (gap 24), never the whole header.
+pub fn kept_headers(raw: &[u8], names: &[String]) -> Vec<(String, String)> {
+    if names.is_empty() {
+        return Vec::new();
+    }
+    let end = header_end(raw).map_or(raw.len(), |blank| blank.start).min(MAX_KEPT_HEAD);
+    let head = raw.get(..end).unwrap_or(raw);
+    fields(head)
+        .filter_map(|(n, at)| {
+            let name = names.iter().find(|w| w.as_bytes().eq_ignore_ascii_case(n))?;
+            let field = head.get(at)?;
+            let value = field.iter().position(|b| *b == b':').and_then(|colon| field.get(colon.saturating_add(1)..)).unwrap_or_default();
+            let parsed = mail_parser::HeaderForm::Text.parse(value);
+            let text = parsed.value().as_text().map(str::to_string).unwrap_or_else(|| String::from_utf8_lossy(value).into_owned());
+            Some((name.clone(), kept_header_value(&text)))
+        })
+        .take(KEPT_HEADERS)
+        .collect()
+}
+
 /// How much of a source is read for its `Message-ID` ([`written_message_id`]).
 const MAX_ID_HEAD: usize = 64 * 1024;
 
@@ -168,6 +199,23 @@ mod tests {
         assert_eq!(header_field(b"Subject: caf\xE9\r\n", "subject").as_deref(), Some("caf\u{FFFD}"));
     }
 
+    /// Gap 24: only the headers rules name are kept, each time the message has one, unfolded,
+    /// its encoded words read, on one line and short; never from the body, and never more than
+    /// [`KEPT_HEADERS`] of them, however many a hostile message has.
+    #[test]
+    fn only_the_headers_rules_name_are_kept() {
+        let names = vec!["x-mailer".to_string(), "x-tag".to_string()];
+        let raw = b"Subject: x\r\nX-Mailer: Acme\r\n Mailer 4.2\r\nx-tag: =?UTF-8?Q?caf=C3=A9?=\nX-Other: no\r\nX-TAG: \x01two\x7f\r\n\r\nX-Mailer: in the body\r\n";
+        let kept = kept_headers(raw, &names);
+        let want = [("x-mailer", "Acme Mailer 4.2"), ("x-tag", "café"), ("x-tag", "two")].map(|(n, v)| (n.to_string(), v.to_string()));
+        assert_eq!(kept, want);
+        assert!(kept_headers(raw, &[]).is_empty(), "none asked for, none kept");
+        let many: Vec<u8> = (0..KEPT_HEADERS * 3).flat_map(|i| format!("X-Tag: {i} {}\r\n", "v".repeat(1_000)).into_bytes()).collect();
+        let kept = kept_headers(&many, &names);
+        assert_eq!(kept.len(), KEPT_HEADERS);
+        assert!(kept.iter().all(|(_, v)| v.chars().count() <= mailcraft_model::organize::KEPT_HEADER_CHARS));
+    }
+
     #[test]
     fn a_report_s_type() {
         assert_eq!(report_type("multipart/report; report-type=delivery-status; boundary=b").as_deref(), Some("delivery-status"));
@@ -204,6 +252,8 @@ mod tests {
                 prop_assert!(at.end <= head.len());
             }
             let _ = header_fields(head, "a").count();
+            let kept = kept_headers(&raw, &["a".to_string()]);
+            prop_assert!(kept.len() <= KEPT_HEADERS && kept.iter().all(|(n, v)| n == "a" && !v.contains(['\r', '\n'])));
         }
     }
 

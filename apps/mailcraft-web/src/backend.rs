@@ -722,6 +722,8 @@ impl Backend for WebBackend {
                 indexing::job(sh, Job::StopIndex { account });
             }
             Job::StopSearch => sh.borrow_mut().search = 0,
+            // The headers rules look at (gap 24): the cache's syncs keep them from now on.
+            Job::KeepHeaders { names } => store(sh).keep_headers(&names),
             j @ (Job::Index { .. } | Job::StopIndex { .. }) => indexing::job(sh, j),
             other => {
                 if let Job::SearchServer { search, .. } = &other {

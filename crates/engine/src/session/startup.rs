@@ -170,7 +170,11 @@ impl Session {
             s.load_traces();
             s.load_digest();
             match store.load_doc(RULES_DOC) {
-                Ok(r) => s.rules = r,
+                Ok(r) => {
+                    s.rules = r;
+                    // The headers the rules look at by name, kept as mail is synced (gap 24).
+                    s.keep_rule_headers(&[]);
+                }
                 Err(e) => {
                     log::warn!("the rules couldn't be read: {e}");
                     s.docs_unread.insert(RULES_DOC);

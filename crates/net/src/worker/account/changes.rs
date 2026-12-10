@@ -217,7 +217,8 @@ impl Worker {
             | Job::Remember { .. }
             | Job::Remove { .. }
             | Job::WorkOffline { .. }
-            | Job::SetSync { .. } => {}
+            | Job::SetSync { .. }
+            | Job::KeepHeaders { .. } => {}
         }
     }
 

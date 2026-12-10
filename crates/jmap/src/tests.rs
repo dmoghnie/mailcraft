@@ -106,10 +106,10 @@ fn a_forwards_draft_keeps_its_message() {
         "id": "m3", "size": 120, "keywords": {"$draft": true},
         "headers": [{"name": "Subject", "value": " Fwd: Hi"}, {"name": "X-MailCraft-Source", "value": field}],
     });
-    assert_eq!(email_summary(&e, key.clone()).forward_of, named, "listed by JMAP");
+    assert_eq!(email_summary(&e, key.clone(), &[]).forward_of, named, "listed by JMAP");
     let raw = format!("Subject: Fwd: Hi\r\nX-MailCraft-Source:{field}\r\n\r\nSee below.\r\n");
     let mut listed = Summary { key, subject: "Fwd: Hi".into(), ..Default::default() };
-    fill_from_source(&mut listed, raw.as_bytes());
+    fill_from_source(&mut listed, raw.as_bytes(), &[]);
     assert_eq!(listed.forward_of, named, "from its source");
 }
 

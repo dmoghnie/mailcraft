@@ -62,8 +62,8 @@ impl Window for Client {
         item.get("id").and_then(Value::as_str)
     }
 
-    fn summary(item: &Value, key: MessageKey) -> Summary {
-        message_summary(item, key)
+    fn summary(item: &Value, key: MessageKey, headers: &[String]) -> Summary {
+        message_summary(item, key, headers)
     }
 
     /// Graph lists no sizes: mail with attachments waits until it's opened.

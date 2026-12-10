@@ -645,10 +645,13 @@ pub fn list_folders(c: &Client, st: &mut State, account: &str) -> Result<Vec<Fol
     Ok(found.into_iter().map(|(f, _)| f).collect())
 }
 
-/// A message's list entry from its details.
-fn message_summary(m: &Value, key: MessageKey) -> Summary {
+/// A message's list entry from its details, with the headers rules name (`headers`,
+/// [`Store::kept_headers`]) kept on it.
+fn message_summary(m: &Value, key: MessageKey, headers: &[String]) -> Summary {
     let received = m.get("receivedDateTime").and_then(Value::as_str).and_then(jmap::utc_date).unwrap_or(0);
-    let mut s = mime::summary_from_header(&header_block(m), key, flags(m), 0, received);
+    let block = header_block(m);
+    let mut s = mime::summary_from_header(&block, key, flags(m), 0, received);
+    s.headers = mime::kept_headers(&block, headers);
     s.preview = m.get("bodyPreview").and_then(Value::as_str).map(mime::preview).unwrap_or_default();
     s.has_attachments = m.get("hasAttachments").and_then(Value::as_bool).unwrap_or(false);
     s
@@ -703,12 +706,13 @@ pub fn find_on_server(
         let mut numbers = Vec::new();
         let mut have = crate::exchange::window::kept_numbers(&fs);
         let mut new = Vec::new();
+        let headers = store.kept_headers();
         for m in found {
             let Some(mid) = m.get("id").and_then(Value::as_str) else { continue };
             let key = MessageKey { account: account.to_string(), folder: folder.to_string(), validity: VALIDITY, uid: st.number(mid) };
             numbers.push(key.uid);
             if have.insert(key.uid) {
-                new.push(message_summary(m, key));
+                new.push(message_summary(m, key, &headers));
             }
         }
         crate::exchange::window::found(st, store, (account, seen), folder, fs, &numbers, new)

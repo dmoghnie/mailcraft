@@ -152,8 +152,9 @@ impl SyncReport {
     }
 }
 
-/// Fill in what only the full source tells (preview, attachments, size).
-pub fn fill_from_source(m: &mut Summary, raw: &[u8]) {
+/// Fill in what only the full source tells (preview, attachments, size), and the headers rules
+/// name (`headers`, the cache's [`Store::kept_headers`]; none: those kept stay as they are).
+pub fn fill_from_source(m: &mut Summary, raw: &[u8], headers: &[String]) {
     let full = mime::summary_from_full(raw, m.key.clone(), m.flags.clone(), m.size, m.date);
     m.preview = full.preview;
     m.has_attachments = full.has_attachments;
@@ -179,6 +180,10 @@ pub fn fill_from_source(m: &mut Summary, raw: &[u8]) {
     if m.size == 0 {
         m.size = u32::try_from(raw.len()).unwrap_or(u32::MAX);
     }
+    // A listing that carried no header (Exchange's) has them now.
+    if !headers.is_empty() {
+        m.headers = mime::kept_headers(raw, headers);
+    }
 }
 
 /// A message's source just downloaded, kept: cached, and its summary in its folder's list filled
@@ -191,14 +196,15 @@ pub fn keep_source(store: &Store, key: &MessageKey, raw: &[u8]) -> std::result::
         return Ok(None);
     }
     let Some(m) = fs.find_mut(key.uid) else { return Ok(None) };
-    fill_from_source(m, raw);
+    fill_from_source(m, raw, &store.kept_headers());
     let filled = m.clone();
     store.save_folder(&key.account, &key.folder, &fs)?;
     Ok(Some(filled))
 }
 
-/// A message's list entry from its `Email/get` details.
-pub(super) fn email_summary(e: &Value, key: MessageKey) -> Summary {
+/// A message's list entry from its `Email/get` details, with the headers rules name (`kept`,
+/// [`Store::kept_headers`]) kept on it.
+pub(super) fn email_summary(e: &Value, key: MessageKey, kept: &[String]) -> Summary {
     let mut header = Vec::new();
     for h in list(Some(e), "headers").iter().take(500) {
         let (Some(name), Some(value)) = (h.get("name").and_then(Value::as_str), h.get("value").and_then(Value::as_str)) else { continue };
@@ -213,5 +219,6 @@ pub(super) fn email_summary(e: &Value, key: MessageKey) -> Summary {
     let mut s = mime::summary_from_header(&header, key, keywords(e.get("keywords")), size, received);
     s.preview = e.get("preview").and_then(Value::as_str).map(mime::preview).unwrap_or_default();
     s.has_attachments = e.get("hasAttachment").and_then(Value::as_bool).unwrap_or(false);
+    s.headers = mime::kept_headers(&header, kept);
     s
 }

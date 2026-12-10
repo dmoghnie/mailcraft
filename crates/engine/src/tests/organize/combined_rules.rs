@@ -60,3 +60,65 @@ fn rules_past_the_limits_are_refused() {
     assert_eq!(s.rules.len(), 2);
     assert_eq!(s.run("rules.run", &json!({"index": 0, "inbox": true})).unwrap()["matched"], 0);
 }
+
+/// Gap 24: a rule on any header by its name. Adding it tells the sync to keep that header on the
+/// list's entries (ahead of anything queued, and again only when the names change, or as
+/// MailCraft starts); mail arriving with it kept matches as it comes, mail without it doesn't;
+/// mail already there is looked at in its source kept here when the rules run now. A name that
+/// isn't one, or more names than are kept, is refused.
+#[test]
+fn a_rule_on_a_header_by_its_name() {
+    let mut s = sample_session("rule-header");
+    s.take_jobs();
+    let alerts = json!({"name": "Acme alerts", "where": {"if": "header", "name": "X-Mailer", "value": "acme", "op": "contains"},
+        "actions": [{"do": "moveToRole", "value": "archive"}]});
+    s.run("rules.add", &json!({ "rule": alerts })).unwrap();
+    let jobs = s.take_jobs();
+    assert!(matches!(jobs.first(), Some(Job::KeepHeaders { names }) if names == &["x-mailer"]), "{jobs:?}");
+    let same = json!({"name": "Off", "enabled": false, "where": {"if": "headerExists", "name": "x-mailer"}, "actions": [{"do": "flag"}]});
+    s.run("rules.add", &json!({ "rule": same })).unwrap();
+    assert!(!s.take_jobs().iter().any(|j| matches!(j, Job::KeepHeaders { .. })), "the same names: not said again");
+
+    // Mail arriving, its header kept by the sync: the rule moves it as it comes.
+    s.take_new_mail();
+    let store = s.store.clone().unwrap();
+    let arriving = |uid: u32, subject: &str, mailer: Option<&str>| {
+        let mut m = mailcraft_model::Summary::clone(&store.load_folder("sample", "INBOX").unwrap().messages[0]);
+        m.key.uid = uid;
+        m.subject = subject.into();
+        m.message_id = format!("{uid}@monitor.example");
+        m.date = NOW;
+        m.headers = mailer.map(|v| vec![("x-mailer".to_string(), v.to_string())]).unwrap_or_default();
+        m
+    };
+    file_in(&mut s, arriving(960, "Disk almost full", Some("Acme Monitor 2")), None);
+    file_in(&mut s, arriving(961, "Lunch?", Some("Studio Mail")), None);
+    let inbox = |s: &mut Session| s.folder_state("sample", "INBOX").messages.iter().map(|m| m.subject.clone()).collect::<Vec<_>>();
+    assert!(!inbox(&mut s).contains(&"Disk almost full".to_string()), "moved as it came");
+    assert!(s.folder_state("sample", "Archive").messages.iter().any(|m| m.subject == "Disk almost full"));
+    assert!(inbox(&mut s).contains(&"Lunch?".to_string()), "another mailer's stays");
+
+    // Mail that came before the rule asked for the header: its entry hasn't it, its source has.
+    let raw = b"From: Acme Monitor <alerts@monitor.example>\r\nTo: riley@studio.example\r\nSubject: Backup done\r\n\
+X-Mailer: Acme Monitor 2\r\nMessage-ID: <962@monitor.example>\r\n\r\nAll fine.\r\n";
+    let mut before = arriving(962, "Backup done", None);
+    before.date = NOW - 86_400;
+    file_in(&mut s, before, Some(raw));
+    assert!(inbox(&mut s).contains(&"Backup done".to_string()), "nothing kept to look at as it came");
+    assert_eq!(s.run("rules.run", &json!({"index": 0, "inbox": true})).unwrap()["matched"], 1);
+    assert!(!inbox(&mut s).contains(&"Backup done".to_string()), "run now: read from its source");
+
+    // A name that isn't one, and more names than are kept.
+    let bad = json!({"name": "Bad", "where": {"if": "headerExists", "name": "X Mailer:"}, "actions": [{"do": "flag"}]});
+    let refused = s.run("rules.add", &json!({ "rule": bad }));
+    assert!(matches!(&refused, Err(CmdError::Params(m)) if m.contains("header name")), "{refused:?}");
+    let many: Vec<Value> =
+        (0..=mailcraft_model::organize::KEPT_HEADER_NAMES).map(|i| json!({"if": "headerExists", "name": format!("X-{i}")})).collect();
+    let refused = s.run("rules.add", &json!({"rule": {"name": "Many", "where": {"if": "any", "of": many}, "actions": [{"do": "flag"}]}}));
+    assert!(matches!(&refused, Err(CmdError::Params(m)) if m.contains("headers by name")), "{refused:?}");
+
+    // As MailCraft starts again: the sync is told before anything else.
+    let mut again = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    let jobs = again.take_jobs();
+    assert!(matches!(jobs.first(), Some(Job::KeepHeaders { names }) if names == &["x-mailer"]), "{jobs:?}");
+}

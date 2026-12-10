@@ -184,6 +184,10 @@ pub enum Job {
     /// How much mail is kept on this computer: the newest `messages` of each folder (0: all of
     /// them), and the newest `offline` of them downloaded in full ahead of reading.
     SetSync { messages: u32, offline: u32 },
+    /// The headers rules look at by name (gap 24), for the list's entries to keep as mail is
+    /// synced, so a rule can test them as mail arrives: only these, few and short, never all of
+    /// a message's headers ([`crate::organize::rule_header_names`]). None: keep none.
+    KeepHeaders { names: Vec<String> },
     /// Read the account's automatic replies from the server.
     GetVacation { account: String },
     /// Change them.
@@ -468,6 +472,7 @@ impl Job {
             | Job::CheckAccount { .. }
             | Job::WorkOffline { .. }
             | Job::SetSync { .. }
+            | Job::KeepHeaders { .. }
             | Job::CheckUpdates
             // Every account's: a backup copies them all.
             | Job::BackUp { .. }
