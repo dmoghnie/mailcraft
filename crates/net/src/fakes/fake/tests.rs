@@ -492,6 +492,7 @@ mod hanging_up;
 mod hostile;
 mod idle;
 mod replaying;
+mod rule_headers;
 mod searching;
 mod sent;
 mod sieve_rules;

@@ -33,6 +33,8 @@ fuzz_target!(|raw: &[u8]| {
     if let Some(content_type) = mime::header_field(head, "Content-Type") {
         let _ = mime::report_type(&content_type);
     }
+    // The headers rules name, as the sync keeps them on the list's entries (gap 24).
+    let _ = mime::kept_headers(raw, &["x-mailer".to_string(), "list-id".to_string(), "a".to_string()]);
     let _ = mime::is_text_first(raw);
     // As an export to a data file reads it: S/MIME, a report's status, attached messages.
     let _ = mailcraft_net::pst_export::message_class(raw);

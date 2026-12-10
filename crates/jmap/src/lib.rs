@@ -246,11 +246,12 @@ pub async fn find_on_server<H: Http>(
     let mut kept: HashSet<u32> = fs.messages.iter().map(|m| m.key.uid).collect();
     let missing: Vec<String> = ids.iter().zip(&numbers).filter(|(_, n)| !kept.contains(*n)).map(|(id, _)| id.clone()).collect();
     let mut new = 0;
+    let headers = store.kept_headers();
     for e in c.headers(&missing).await? {
         let Some(id) = e.get("id").and_then(Value::as_str) else { continue };
         let key = MessageKey { account: account.to_string(), folder: folder.to_string(), validity: VALIDITY, uid: st.number(id) };
         if kept.insert(key.uid) {
-            fs.messages.push(email_summary(&e, key).into());
+            fs.messages.push(email_summary(&e, key, &headers).into());
             new += 1;
         }
     }

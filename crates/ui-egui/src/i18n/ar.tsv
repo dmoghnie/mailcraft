@@ -3362,3 +3362,10 @@ count	occurrences	مرات
 	Everything in the window is drawn in it, except text that has its own font	تُعرض كل محتويات النافذة به، ما عدا النص الذي له خطه الخاص
 	{font} isn't installed on this computer, so the system font is used	الخط {font} غير مثبت على هذا الكمبيوتر، لذا يُستخدم خط النظام
 	Updates from {address}	التحديثات من {address}
+	the header {name}	الترويسة {name}
+	has the header {name}	تحتوي على الترويسة {name}
+	Header contains	الترويسة تحتوي على
+	Header is	الترويسة هي
+	Has the header	تحتوي على الترويسة
+	Header name, such as X-Mailer	اسم الترويسة، مثل X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	اذكر اسم الترويسة بلا مسافات أو نقطتين، مثل X-Mailer

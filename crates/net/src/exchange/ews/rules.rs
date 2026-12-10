@@ -398,6 +398,7 @@ fn conditions_xml(rule: &Rule, was: Option<&El>) -> Result<String> {
             Condition::AnyText { .. } => return Err(cant("look at the sender, recipients and subject together")),
             Condition::Bulk => return Err(cant("tell list mail")),
             Condition::ListId { .. } => return Err(cant("tell a mailing list by its List-Id")),
+            Condition::Header { .. } | Condition::HeaderExists { .. } => return Err(cant("look at one header by its name")),
             Condition::Preview { .. } => return Err(cant("look at a message's text")),
             Condition::Importance { .. } => return Err(cant("look at a message's importance")),
             Condition::Larger { .. } | Condition::Smaller { .. } => return Err(cant("look at a message's size")),

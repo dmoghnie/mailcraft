@@ -10,17 +10,20 @@ use super::*;
 /// damaged file that still holds more is cut short, never followed without end).
 const SAID_DEPTH: usize = 8;
 
+/// A test as the editor shows it: its kind, its text, and the header's name for one of a header.
+pub(super) type Shown = (RuleTest, String, String);
+
 /// The test the editor shows of `filter` and changes: its first, when they're all tests (none
 /// nested, none "not") of all or any, and that first is one the editor offers. `None`: the
 /// editor shows the conditions in words and keeps them as they are.
-pub(super) fn first_shown(filter: &Condition) -> Option<(RuleTest, String)> {
+pub(super) fn first_shown(filter: &Condition) -> Option<Shown> {
     let test = |c: &Condition| !matches!(c, Condition::All { .. } | Condition::Any { .. } | Condition::Not { .. });
     let first = match filter {
         Condition::All { of } | Condition::Any { of } if of.iter().all(test) => of.first()?,
         Condition::All { .. } | Condition::Any { .. } | Condition::Not { .. } => return None,
         test => test,
     };
-    Some(match first {
+    let (test, text) = match first {
         Condition::From { value, op: TextOp::Contains } => (RuleTest::From, value.clone()),
         Condition::To { value, op: TextOp::Contains } => (RuleTest::To, value.clone()),
         Condition::Subject { value, op: TextOp::Contains } => (RuleTest::Subject, value.clone()),
@@ -28,8 +31,12 @@ pub(super) fn first_shown(filter: &Condition) -> Option<(RuleTest, String)> {
         Condition::ListId { value, op: TextOp::Contains } => (RuleTest::ListId, value.clone()),
         Condition::HasAttachment => (RuleTest::HasAttachment, String::new()),
         Condition::Bulk => (RuleTest::Bulk, String::new()),
+        Condition::Header { name, value, op: TextOp::Contains } => return Some((RuleTest::HeaderContains, value.clone(), name.clone())),
+        Condition::Header { name, value, op: TextOp::Is } => return Some((RuleTest::HeaderIs, value.clone(), name.clone())),
+        Condition::HeaderExists { name } => return Some((RuleTest::HeaderExists, String::new(), name.clone())),
         _ => return None,
-    })
+    };
+    Some((test, text, String::new()))
 }
 
 /// `filter`'s first test made `new`: the first of all (or any) of them, or all of `new` alone.
@@ -79,6 +86,8 @@ fn said_at(c: &Condition, depth: usize) -> String {
         Condition::AnyText { value, op } => text(tl!("a sender, recipient or subject"), *op, value),
         Condition::ListId { value, op } => text(tl!("a mailing list"), *op, value),
         Condition::Preview { value, op } => text(tl!("text"), *op, value),
+        Condition::Header { name, value, op } => text(&tf!("the header {name}", name = name), *op, value),
+        Condition::HeaderExists { name } => tf!("has the header {name}", name = name),
         Condition::HasAttachment => tl!("has attachments").to_string(),
         Condition::Bulk => tl!("is list mail").to_string(),
         Condition::Importance { value: Importance::High } => tl!("is of high importance").to_string(),

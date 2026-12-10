@@ -51,7 +51,8 @@ impl Window for Client {
         item.child("ItemId").and_then(|i| i.attr("Id"))
     }
 
-    fn summary(item: &El, key: MessageKey) -> Summary {
+    /// EWS lists no message's own headers: those rules name come with its source.
+    fn summary(item: &El, key: MessageKey, _headers: &[String]) -> Summary {
         item_summary(item, key)
     }
 

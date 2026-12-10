@@ -13,6 +13,8 @@ pub mod inbox_groups;
 pub mod junk;
 pub mod quick_steps;
 mod rules;
+#[cfg(test)]
+pub(crate) use rules::RUN_NOW_SOURCES;
 pub mod search_folders;
 mod sent_rules;
 pub mod server_rules;

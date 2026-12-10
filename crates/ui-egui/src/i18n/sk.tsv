@@ -3372,3 +3372,10 @@ count	occurrences	opakovaní
 	Everything in the window is drawn in it, except text that has its own font	Všetko v okne sa zobrazuje týmto písmom okrem textu s vlastným písmom
 	{font} isn't installed on this computer, so the system font is used	Písmo {font} nie je v tomto počítači nainštalované, preto sa používa systémové písmo
 	Updates from {address}	Aktualizácie z {address}
+	the header {name}	hlavička {name}
+	has the header {name}	má hlavičku {name}
+	Header contains	Hlavička obsahuje
+	Header is	Hlavička je
+	Has the header	Má hlavičku
+	Header name, such as X-Mailer	Názov hlavičky, napríklad X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Zadajte názov hlavičky bez medzier a dvojbodky, napríklad X-Mailer

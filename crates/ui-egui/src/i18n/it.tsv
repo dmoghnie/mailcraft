@@ -3357,3 +3357,10 @@ count	occurrences	ripetizioni
 	Everything in the window is drawn in it, except text that has its own font	Tutto nella finestra viene mostrato con questo carattere, tranne il testo che ne ha uno proprio
 	{font} isn't installed on this computer, so the system font is used	{font} non è installato su questo computer, quindi viene usato il carattere di sistema
 	Updates from {address}	Aggiornamenti da {address}
+	the header {name}	l’intestazione {name}
+	has the header {name}	ha l’intestazione {name}
+	Header contains	L’intestazione contiene
+	Header is	L’intestazione è
+	Has the header	Ha l’intestazione
+	Header name, such as X-Mailer	Nome dell’intestazione, ad esempio X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Indica il nome dell’intestazione, senza spazi né due punti, ad esempio X-Mailer

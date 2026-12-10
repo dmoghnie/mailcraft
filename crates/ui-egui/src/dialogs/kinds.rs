@@ -423,6 +423,7 @@ impl Dialog {
             name: tf!("Mail from {sender}", sender = sender),
             test: RuleTest::From,
             text: sender.to_string(),
+            header: String::new(),
             action: RuleDo::Archive,
             target: String::new(),
             account: None,

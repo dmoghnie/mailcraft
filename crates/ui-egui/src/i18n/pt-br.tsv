@@ -3358,3 +3358,10 @@ count	occurrences	ocorrências
 	Everything in the window is drawn in it, except text that has its own font	Tudo na janela é exibido nela, exceto o texto que tem sua própria fonte
 	{font} isn't installed on this computer, so the system font is used	{font} não está instalada neste computador, então a fonte do sistema é usada
 	Updates from {address}	Atualizações de {address}
+	the header {name}	o cabeçalho {name}
+	has the header {name}	tem o cabeçalho {name}
+	Header contains	O cabeçalho contém
+	Header is	O cabeçalho é
+	Has the header	Tem o cabeçalho
+	Header name, such as X-Mailer	Nome do cabeçalho, como X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Diga o nome do cabeçalho, sem espaços nem dois-pontos, como X-Mailer

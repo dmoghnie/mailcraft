@@ -344,7 +344,7 @@ fn a_flag_change_told_in_passing_makes_no_message() {
     let s = b"* OK hi\r\n* 1 FETCH (UID 5 FLAGS () RFC822.SIZE 20 BODY[HEADER] {15}\r\nSubject: five\r\n)\r\n* 9 FETCH (UID 300 FLAGS (\\Seen) MODSEQ (991))\r\nM1 OK done\r\n";
     let mut c = Client::from_stream(Script::new(s)).unwrap();
     let mut st = mailcraft_store::FolderState { validity: 1, ..Default::default() };
-    crate::sync::fetch_headers(&mut c, &mut st, "a", "INBOX", &[5], &mut Default::default()).unwrap();
+    crate::sync::fetch_headers(&mut c, &mut st, ("a", "INBOX", &[]), &[5], &mut Default::default()).unwrap();
     assert_eq!(st.messages.iter().map(|m| (m.key.uid, m.subject.clone())).collect::<Vec<_>>(), [(5, "five".to_string())]);
 }
 

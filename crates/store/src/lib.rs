@@ -203,6 +203,8 @@ pub struct Store {
     marking: Arc<marking::Marking>,
     /// Documents written on a thread of their own ([`Store::save_doc_later`]).
     docs: Arc<docs_later::DocsLater>,
+    /// The header names rules look at, which the list's entries keep ([`Store::keep_headers`]).
+    kept_headers: Arc<RwLock<Arc<[String]>>>,
     /// The folder layout's folders lease, held while any clone lives (`leases.rs`): another
     /// copy's data files don't bring its folders in meanwhile.
     _folders: Option<Arc<leases::Lease>>,
@@ -242,6 +244,7 @@ impl Store {
             removals: Arc::default(),
             marking: Arc::default(),
             docs: Arc::default(),
+            kept_headers: Arc::new(RwLock::new(Arc::from(Vec::new()))),
             _folders: folders,
         }
     }
@@ -266,6 +269,20 @@ impl Store {
         private_dir(&root)?;
         let packs = packed::Packs::new(&root, files.as_ref())?;
         Ok(Store::with(root, Files::Packed(Arc::new(packs)), None))
+    }
+
+    /// Keep the headers named `names` on the list's entries from now on, as mail is synced and
+    /// sources come in (gap 24: the headers rules look at, told by [`mailcraft_model::Job::KeepHeaders`]):
+    /// header names only, lower case, at most [`mailcraft_model::organize::KEPT_HEADER_NAMES`].
+    /// Every clone of the cache, and so every account's sync, keeps the same.
+    pub fn keep_headers(&self, names: &[String]) {
+        let kept: Arc<[String]> = Arc::from(mailcraft_model::organize::kept_header_names(names));
+        *self.kept_headers.write().unwrap_or_else(std::sync::PoisonError::into_inner) = kept;
+    }
+
+    /// The header names the list's entries keep ([`Store::keep_headers`]); none at first.
+    pub fn kept_headers(&self) -> Arc<[String]> {
+        self.kept_headers.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
     }
 
     pub fn root(&self) -> &Path {

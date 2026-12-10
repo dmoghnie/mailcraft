@@ -3353,3 +3353,10 @@ count	occurrences	פעמים
 	Everything in the window is drawn in it, except text that has its own font	כל מה שבחלון מוצג בו, מלבד טקסט שיש לו גופן משלו
 	{font} isn't installed on this computer, so the system font is used	הגופן {font} אינו מותקן במחשב זה, ולכן נעשה שימוש בגופן המערכת
 	Updates from {address}	עדכונים מ-{address}
+	the header {name}	הכותרת {name}
+	has the header {name}	יש בו הכותרת {name}
+	Header contains	הכותרת מכילה
+	Header is	הכותרת היא
+	Has the header	יש בו הכותרת
+	Header name, such as X-Mailer	שם הכותרת, למשל X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	ציין את שם הכותרת, ללא רווחים או נקודתיים, למשל X-Mailer

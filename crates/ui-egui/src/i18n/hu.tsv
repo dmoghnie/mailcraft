@@ -3358,3 +3358,10 @@ count	occurrences	előfordulás
 	Everything in the window is drawn in it, except text that has its own font	Az ablakban minden ezzel jelenik meg, kivéve a saját betűtípusú szöveget
 	{font} isn't installed on this computer, so the system font is used	A(z) {font} nincs telepítve ezen a számítógépen, ezért a rendszer betűtípusa látható
 	Updates from {address}	Frissítések innen: {address}
+	the header {name}	{name} fejléce
+	has the header {name}	van {name} fejléce
+	Header contains	A fejléc tartalmazza
+	Header is	A fejléc pontosan
+	Has the header	Van ilyen fejléce
+	Header name, such as X-Mailer	A fejléc neve, például X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Add meg a fejléc nevét szóköz és kettőspont nélkül, például X-Mailer

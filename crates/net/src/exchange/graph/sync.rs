@@ -62,8 +62,8 @@ impl Window for Client {
         item.get("id").and_then(Value::as_str)
     }
 
-    fn summary(item: &Value, key: MessageKey) -> Summary {
-        message_summary(item, key)
+    fn summary(item: &Value, key: MessageKey, headers: &[String]) -> Summary {
+        message_summary(item, key, headers)
     }
 
     /// Graph lists no sizes: mail with attachments waits until it's opened.
@@ -74,5 +74,26 @@ impl Window for Client {
     fn source(&self, id: &str, opts: &SyncOptions) -> Result<Option<Vec<u8>>> {
         let raw = self.download(id)?;
         Ok((raw.len() <= usize::try_from(opts.prefetch_max_bytes).unwrap_or(usize::MAX)).then_some(raw))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Gap 24: an entry from a message's own headers (a few new ones, asked one by one) knows
+    /// the headers rules name, there or not; one from a listing (`LIST_FIELDS`, no headers)
+    /// knows none of them, though its header block is made from its other fields.
+    #[test]
+    fn only_a_messages_own_headers_are_read_for_rules() {
+        let names = ["x-mailer".to_string(), "x-spam".to_string()];
+        let own = serde_json::json!({"id": "m1", "subject": "Hi", "internetMessageHeaders": [
+            {"name": "Subject", "value": "Hi"}, {"name": "X-Mailer", "value": "Acme"}]});
+        let s = <Client as Window>::summary(&own, MessageKey::default(), &names);
+        assert_eq!(s.headers, [("x-mailer".to_string(), "Acme".to_string())]);
+        assert!(s.header_read("X-Spam") && s.header_read("x-mailer"), "{:?}", s.headers_read);
+        let listed = serde_json::json!({"id": "m2", "subject": "Hi", "from": {"emailAddress": {"address": "a@example.com"}}});
+        let s = <Client as Window>::summary(&listed, MessageKey::default(), &names);
+        assert!(s.headers.is_empty() && !s.header_read("x-mailer") && !s.header_read("x-spam"), "{:?}", s.headers_read);
     }
 }

@@ -190,6 +190,7 @@ pub(super) async fn job(sh: &Rcs, id: &str, j: Job) {
         | Job::StopBackup
         | Job::WorkOffline { .. }
         | Job::SetSync { .. }
+        | Job::KeepHeaders { .. }
         | Job::Index { .. }
         | Job::StopIndex { .. } => {}
     }

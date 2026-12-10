@@ -80,6 +80,8 @@ impl Pool {
                 self.archive_pst(account, path, crate::pst_export::Pick { folders, only, before, items }, follow_up)
             }
             Job::SetSync { messages, offline } => self.set_sync(messages, offline),
+            // On the cache every account's sync shares: kept from the next message synced on.
+            Job::KeepHeaders { names } => self.store.keep_headers(&names),
             Job::WorkOffline { on } => self.work_offline(on),
             Job::CancelTransfers { account } => self.cancel_transfers(&account),
             Job::Start { account, password } if self.offline => self.start_when_online(account, password),

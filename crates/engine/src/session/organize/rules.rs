@@ -2,7 +2,16 @@
 //! now, on a folder's mail), their actions made ordinary changes; a message whose rules wait on
 //! MailCraft's AI's answer to a rule's question runs on once it comes (`ai/rule_questions.rs`).
 
+use std::collections::BTreeSet;
+
+use mailcraft_model::organize::{KEPT_HEADER_NAMES, rule_header_names};
+
 use super::*;
+
+/// The most sources **Run now** reads for the headers rules name (gap 24), read on the thread
+/// the window runs on: each whole, with its attachments. Mail past them isn't tested on those
+/// headers this time (a rule on them leaves it).
+pub(crate) const RUN_NOW_SOURCES: usize = 1000;
 
 /// What running the rules on some mail did: the messages not to announce, how many a rule
 /// matched, and how many wait on MailCraft's AI.
@@ -16,13 +25,57 @@ struct RulesRan {
 impl Session {
     pub fn set_rules(&mut self, rules: Vec<Rule>) -> CmdResult {
         self.check_rules(&rules)?;
+        let before = rule_header_names(&self.rules);
         self.rules = rules;
+        // Told before the save, which can fail: the rules run as they are now all the same, and
+        // `before` is taken from them next time, so a later save of the same names said nothing.
+        self.keep_rule_headers(&before);
         if let Some(store) = &self.store
             && let Err(e) = store.save_doc(RULES_DOC, &self.rules)
         {
             return Err(CmdError::Failed(format!("the rules couldn't be saved: {e}")));
         }
         Ok(serde_json::json!({ "rules": self.rules.len() }))
+    }
+
+    /// Tell the sync which headers the rules look at by name (gap 24), for the list's entries to
+    /// keep so the rules can test them as mail arrives: when they're no longer `before`, ahead
+    /// of anything queued so accounts sync with them.
+    pub(crate) fn keep_rule_headers(&mut self, before: &[String]) {
+        let names = rule_header_names(&self.rules);
+        if names == before {
+            return;
+        }
+        self.jobs.retain(|j| !matches!(j, Job::KeepHeaders { .. }));
+        self.jobs.insert(0, Job::KeepHeaders { names });
+    }
+
+    /// `msgs` with the headers `rules` look at by name read from their sources kept here, where
+    /// their entries weren't read for one (mail that came before a rule asked for it, gap 24); a
+    /// message not downloaded stays as it is, those headers not known. No more than
+    /// [`RUN_NOW_SOURCES`] are read: how many more there were to read, left as they are.
+    fn with_rule_headers(&self, rules: &[Rule], msgs: Vec<SharedSummary>) -> (Vec<SharedSummary>, usize) {
+        let names = rule_header_names(rules);
+        let Some(store) = self.store.as_ref().filter(|_| !names.is_empty()) else { return (msgs, 0) };
+        let (mut read, mut past) = (0usize, 0usize);
+        let msgs = msgs
+            .into_iter()
+            .map(|m| {
+                if names.iter().all(|n| m.header_read(n)) {
+                    return m;
+                }
+                if read >= RUN_NOW_SOURCES {
+                    past += usize::from(store.has_body(&m.key));
+                    return m;
+                }
+                let Some(raw) = store.read_body(&m.key) else { return m };
+                read += 1;
+                let mut kept = (*m).clone();
+                mime::keep_headers(&mut kept, &raw, &names);
+                SharedSummary::new(kept)
+            })
+            .collect();
+        (msgs, past)
     }
 
     /// Whether `rules` can take the place of the rules here: at most 500, each named, each
@@ -47,6 +100,11 @@ impl Session {
                     return Err(CmdError::Params(format!("rule {}: no category called {c}", r.name)));
                 }
             }
+        }
+        // Each header a rule looks at by name is kept on every message's entry: only so many.
+        let headers: BTreeSet<String> = rules.iter().flat_map(|r| r.filter.header_names()).collect();
+        if headers.len() > KEPT_HEADER_NAMES {
+            return Err(CmdError::Params(format!("the rules look at more than {KEPT_HEADER_NAMES} headers by name")));
         }
         if self.docs_unread.contains(RULES_DOC) {
             return Err(CmdError::Failed("Your rules couldn't be read, so they aren't saved over".into()));
@@ -320,6 +378,7 @@ impl Session {
         } else {
             self.list.clone()
         };
+        let (msgs, unread) = self.with_rule_headers(&rules, msgs);
         let ran = self.apply_rules(only.and_then(|_| rules.into_iter().next()), &msgs);
         let n = ran.matched;
         let what = if n == 1 { "1 message".to_string() } else { format!("{n} messages") };
@@ -328,7 +387,11 @@ impl Session {
             1 => "; 1 waits on MailCraft's AI".into(),
             w => format!("; {w} wait on MailCraft's AI"),
         };
-        self.notice(format!("Rules ran on the mail there now: {what} matched{waiting}"), false);
-        Ok(serde_json::json!({ "matched": n, "waiting": ran.waiting }))
+        let unread_said = match unread {
+            0 => String::new(),
+            u => format!("; the headers of {u} more weren't read ({RUN_NOW_SOURCES} messages' at most)"),
+        };
+        self.notice(format!("Rules ran on the mail there now: {what} matched{waiting}{unread_said}"), false);
+        Ok(serde_json::json!({ "matched": n, "waiting": ran.waiting, "headersUnread": unread }))
     }
 }

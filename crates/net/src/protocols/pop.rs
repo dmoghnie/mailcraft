@@ -583,7 +583,9 @@ impl Download<'_> {
             let uid = FolderState::take_uid(&mut self.next, self.account, self.inbox)?;
             let key = MessageKey { account: self.account.to_string(), folder: self.inbox.to_string(), validity: self.fs.validity, uid };
             let size = u32::try_from(raw.len()).unwrap_or(u32::MAX);
-            let summary = mime::summary_from_full(&raw, key, Flags::default(), size, 0);
+            let mut summary = mime::summary_from_full(&raw, key, Flags::default(), size, 0);
+            // The headers rules name (gap 24), for them to look at as it arrives.
+            mime::keep_headers(&mut summary, &raw, &self.store.kept_headers());
             self.bytes = self.bytes.saturating_add(raw.len());
             self.came.push(Came { n: *n, id: id.clone(), summary, raw });
             if self.came.len() >= SAVE_EVERY || self.bytes >= SAVE_BYTES || self.since.elapsed() >= SAVE_AFTER {

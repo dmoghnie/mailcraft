@@ -3358,3 +3358,10 @@ count	occurrences	kez
 	Everything in the window is drawn in it, except text that has its own font	Penceredeki her şey bununla gösterilir; kendi yazı tipi olan metin hariç
 	{font} isn't installed on this computer, so the system font is used	{font} bu bilgisayarda yüklü değil, bu nedenle sistem yazı tipi kullanılıyor
 	Updates from {address}	Güncellemeler: {address}
+	the header {name}	{name} üst bilgisi
+	has the header {name}	{name} üst bilgisi var
+	Header contains	Üst bilgi şunu içerir
+	Header is	Üst bilgi şudur
+	Has the header	Üst bilgiye sahip
+	Header name, such as X-Mailer	Üst bilgi adı, örneğin X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Üst bilgi adını boşluk veya iki nokta olmadan girin, örneğin X-Mailer

@@ -3360,3 +3360,10 @@ count	occurrences	apariții
 	Everything in the window is drawn in it, except text that has its own font	Totul din fereastră este afișat cu el, în afară de textul care are propriul font
 	{font} isn't installed on this computer, so the system font is used	{font} nu este instalat pe acest computer, așa că se folosește fontul sistemului
 	Updates from {address}	Actualizări de la {address}
+	the header {name}	antetul {name}
+	has the header {name}	are antetul {name}
+	Header contains	Antetul conține
+	Header is	Antetul este
+	Has the header	Are antetul
+	Header name, such as X-Mailer	Numele antetului, de exemplu X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Spune numele antetului, fără spații sau două puncte, de exemplu X-Mailer

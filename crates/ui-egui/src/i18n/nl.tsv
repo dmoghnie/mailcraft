@@ -3353,3 +3353,10 @@ count	occurrences	keer
 	Everything in the window is drawn in it, except text that has its own font	Alles in het venster wordt erin weergegeven, behalve tekst met een eigen lettertype
 	{font} isn't installed on this computer, so the system font is used	{font} is niet op deze computer geïnstalleerd, dus wordt het systeemlettertype gebruikt
 	Updates from {address}	Updates van {address}
+	the header {name}	de header {name}
+	has the header {name}	de header {name} heeft
+	Header contains	Header bevat
+	Header is	Header is
+	Has the header	Heeft de header
+	Header name, such as X-Mailer	Naam van de header, zoals X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Geef de naam van de header op, zonder spaties of dubbele punt, zoals X-Mailer

@@ -106,11 +106,24 @@ fn a_forwards_draft_keeps_its_message() {
         "id": "m3", "size": 120, "keywords": {"$draft": true},
         "headers": [{"name": "Subject", "value": " Fwd: Hi"}, {"name": "X-MailCraft-Source", "value": field}],
     });
-    assert_eq!(email_summary(&e, key.clone()).forward_of, named, "listed by JMAP");
+    assert_eq!(email_summary(&e, key.clone(), &[]).forward_of, named, "listed by JMAP");
     let raw = format!("Subject: Fwd: Hi\r\nX-MailCraft-Source:{field}\r\n\r\nSee below.\r\n");
     let mut listed = Summary { key, subject: "Fwd: Hi".into(), ..Default::default() };
-    fill_from_source(&mut listed, raw.as_bytes());
+    fill_from_source(&mut listed, raw.as_bytes(), &[]);
     assert_eq!(listed.forward_of, named, "from its source");
+}
+
+/// Gap 24: a source downloaded again keeps on its entry only the headers rules name now, so a
+/// header no rule names any more (the rule deleted) isn't kept on.
+#[test]
+fn a_source_keeps_only_the_headers_rules_name_now() {
+    let key = MessageKey { account: "a".into(), folder: "INBOX".into(), validity: 1, uid: 4 };
+    let raw = b"Subject: Hi\r\nX-Mailer: Acme\r\nX-Tag: one\r\n\r\nHello.\r\n";
+    let mut m = Summary { key, headers: vec![("x-mailer".into(), "Acme".into()), ("x-tag".into(), "one".into())], ..Default::default() };
+    fill_from_source(&mut m, raw, &["x-tag".to_string()]);
+    assert_eq!(m.headers, [("x-tag".to_string(), "one".to_string())]);
+    fill_from_source(&mut m, raw, &[]);
+    assert!(m.headers.is_empty(), "no rule names one: none kept");
 }
 
 /// Mailboxes named alike are told apart by their ids, and the path that makes can be taken too:

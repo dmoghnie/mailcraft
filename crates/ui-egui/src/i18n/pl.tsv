@@ -3371,3 +3371,10 @@ count	occurrences	wystąpieniach
 	Everything in the window is drawn in it, except text that has its own font	Wszystko w oknie jest nią wyświetlane, oprócz tekstu z własną czcionką
 	{font} isn't installed on this computer, so the system font is used	Czcionka {font} nie jest zainstalowana na tym komputerze, więc używana jest czcionka systemowa
 	Updates from {address}	Aktualizacje z {address}
+	the header {name}	nagłówek {name}
+	has the header {name}	ma nagłówek {name}
+	Header contains	Nagłówek zawiera
+	Header is	Nagłówek to
+	Has the header	Ma nagłówek
+	Header name, such as X-Mailer	Nazwa nagłówka, np. X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Podaj nazwę nagłówka bez spacji i dwukropka, np. X-Mailer

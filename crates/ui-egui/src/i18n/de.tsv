@@ -3358,3 +3358,10 @@ count	occurrences	Terminen
 	Everything in the window is drawn in it, except text that has its own font	Alles im Fenster wird darin angezeigt, außer Text mit eigener Schriftart
 	{font} isn't installed on this computer, so the system font is used	{font} ist auf diesem Computer nicht installiert, daher wird die Systemschriftart verwendet
 	Updates from {address}	Updates von {address}
+	the header {name}	den Header {name}
+	has the header {name}	den Header {name} hat
+	Header contains	Header enthält
+	Header is	Header ist
+	Has the header	Hat den Header
+	Header name, such as X-Mailer	Name des Headers, z. B. X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	Geben Sie den Namen des Headers ohne Leerzeichen oder Doppelpunkt an, z. B. X-Mailer

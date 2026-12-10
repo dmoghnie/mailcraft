@@ -180,6 +180,8 @@ fn test(c: &Condition, cx: &Context, needs: &mut Vec<&'static str>, depth: usize
             format!("anyof({}, {})", text(&["subject"], *op, value), person(&["from", "to", "cc"], *op, value)?)
         }
         Condition::ListId { value, op } => text(&["list-id"], *op, value),
+        Condition::Header { name, value, op } => text(&[&header_name(name)?], *op, value),
+        Condition::HeaderExists { name } => format!("exists {}", sieve_str(&header_name(name)?)),
         Condition::Bulk => BULK.into(),
         Condition::HasAttachment => {
             if !cx.has("mime") {
@@ -241,6 +243,16 @@ fn person(headers: &[&str], op: TextOp, value: &str) -> Result<String, String> {
         // The address's end: it's last, after the name.
         TextOp::EndsWith => format!("address :all :matches {at} {}", sieve_str(&format!("*{}", wild_free(t)))),
     })
+}
+
+/// A header a rule names (any header, gap 24), as Sieve looks for it: in lower case, and only a
+/// header's name (a hostile rules file's can't reach the script but as a name).
+fn header_name(name: &str) -> Result<String, String> {
+    let name = name.trim();
+    if !mailcraft_model::organize::header_name_ok(name) {
+        return Err("a header name it looks at isn't one".into());
+    }
+    Ok(name.to_ascii_lowercase())
 }
 
 /// Header names as a Sieve string or list.
@@ -314,6 +326,14 @@ mod tests {
         let listed = written(&[debian], &cx()).unwrap().sieve;
         assert!(listed.contains("if header :contains \"list-id\" \"debian-devel.lists.debian.org\" {"), "{listed}");
         assert!(s.contains("header :contains [\"to\", \"cc\"] \"team@\") {\r\n    fileinto \"Archive\";"), "{s}");
+        // Any header by its name (gap 24): its value, or whether it's there; a name that isn't one
+        // never reaches the script.
+        let mailer = Condition::Header { name: "X-Mailer".into(), value: "Acme".into(), op: TextOp::Is };
+        let spam = Condition::HeaderExists { name: "X-Spam-Flag".into() };
+        let headers = written(&[rule("Acme", vec![mailer, spam], vec![RuleAction::MarkRead])], &cx()).unwrap().sieve;
+        assert!(headers.contains("if allof(header :is \"x-mailer\" \"Acme\", exists \"x-spam-flag\") {"), "{headers}");
+        let hostile = Condition::HeaderExists { name: "x\" \"y".into() };
+        assert!(written(&[rule("Bad", vec![hostile], vec![RuleAction::MarkRead])], &cx()).unwrap_err().contains("header name"));
         assert!(!s.contains("Off"), "a rule turned off isn't written: {s}");
         assert_eq!(k.rules.len(), 3, "but kept");
     }

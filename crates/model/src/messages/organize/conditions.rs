@@ -5,6 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::headers;
 use crate::Summary;
 
 /// The deepest a rule's conditions nest, and the most it looks at: what's past them (a damaged or
@@ -68,6 +69,19 @@ pub enum Condition {
         value: String,
         #[serde(default, skip_serializing_if = "TextOp::is_contains")]
         op: TextOp,
+    },
+    /// A header by its name (`X-Mailer`, a service's own header), any time the message has it,
+    /// its value compared as `op` says. Its value is known as the list's entry keeps it: rules
+    /// ask the sync to keep the headers they name (`headers.rs`).
+    Header {
+        name: String,
+        value: String,
+        #[serde(default, skip_serializing_if = "TextOp::is_contains")]
+        op: TextOp,
+    },
+    /// Whether the message has a header of this name at all.
+    HeaderExists {
+        name: String,
     },
     HasAttachment,
     /// Newsletters, lists, automatic mail.
@@ -165,17 +179,18 @@ impl Condition {
 
     /// Whether message `m` is one this says, nested no deeper than [`CONDITION_DEPTH`]
     /// (deeper never matches), a question it asks taken as answered no. All and any of nothing
-    /// never match.
+    /// never match. Nor does one a header decides that wasn't read for `m` (its entry listed
+    /// before a rule named it): neither it nor its opposite.
     pub fn matches(&self, m: &Summary) -> bool {
-        self.matches_at(m, false, 0)
+        self.matches_at(m, false, 0) == Some(true)
     }
 
     /// Whether `m` is one this says, given `answer` to the question it asks (none yet): `None`
     /// when the answer, not yet had, decides it, so the question is asked only then.
     pub fn decides(&self, m: &Summary, answer: Option<bool>) -> Option<bool> {
-        let given = self.matches_at(m, answer.unwrap_or(false), 0);
+        let given = self.matches_at(m, answer.unwrap_or(false), 0) == Some(true);
         match answer {
-            None if self.question().is_some() && given != self.matches_at(m, true, 0) => None,
+            None if self.question().is_some() && given != (self.matches_at(m, true, 0) == Some(true)) => None,
             _ => Some(given),
         }
     }
@@ -192,10 +207,12 @@ impl Condition {
         })
     }
 
-    /// [`Condition::matches`], the question it asks answered `answer`.
-    fn matches_at(&self, m: &Summary, answer: bool, depth: usize) -> bool {
+    /// [`Condition::matches`], the question it asks answered `answer`: `None` when a header it
+    /// tests wasn't read for `m` ([`Summary::header_read`]) and that decides it, so that under
+    /// not it isn't taken as missing either (all, any and not as SQL's three-valued logic).
+    fn matches_at(&self, m: &Summary, answer: bool, depth: usize) -> Option<bool> {
         if depth > CONDITION_DEPTH {
-            return false;
+            return Some(false);
         }
         // A name or an address: "is" is either of them, the others look at both together.
         let person = |a: &crate::EmailAddress, op: TextOp, t: &str| match op {
@@ -203,10 +220,13 @@ impl Condition {
             _ => op.test(&format!("{} {}", a.name, a.email), t) || op.test(&a.email, t),
         };
         let anyone = |op: TextOp, t: &str| m.to.iter().chain(&m.cc).any(|a| person(a, op, t));
-        match self {
-            Condition::All { of } => !of.is_empty() && of.iter().all(|c| c.matches_at(m, answer, depth + 1)),
-            Condition::Any { of } => of.iter().any(|c| c.matches_at(m, answer, depth + 1)),
-            Condition::Not { of } => !of.matches_at(m, answer, depth + 1),
+        let found = match self {
+            Condition::All { of } if of.is_empty() => false,
+            Condition::All { of } => return all_of(of.iter().map(|c| c.matches_at(m, answer, depth + 1))),
+            Condition::Any { of } => return all_of(of.iter().map(|c| c.matches_at(m, answer, depth + 1).map(|b| !b))).map(|b| !b),
+            Condition::Not { of } => return of.matches_at(m, answer, depth + 1).map(|b| !b),
+            Condition::Header { name, value, op } => return header_test(m, name, |v| op.test(v, value)),
+            Condition::HeaderExists { name } => return header_test(m, name, |_| true),
             Condition::From { value, op } => person(&m.from, *op, value),
             Condition::To { value, op } => anyone(*op, value),
             Condition::Subject { value, op } => op.test(&m.subject, value),
@@ -220,7 +240,8 @@ impl Condition {
             Condition::Larger { kb } => u64::from(m.size) > u64::from(*kb) * 1024,
             Condition::Smaller { kb } => u64::from(m.size) < u64::from(*kb) * 1024,
             Condition::Asks { .. } => answer,
-        }
+        };
+        Some(found)
     }
 
     /// The tests it holds, however combined (all, any and not hold none of their own).
@@ -261,6 +282,7 @@ impl Condition {
             _ if self.tests().len() > CONDITION_TESTS => Some("it looks at too much"),
             _ if self.questions().count() > RULE_QUESTIONS => Some("it asks MailCraft's AI more than one question"),
             _ if self.questions().any(|q| q.chars().count() > QUESTION_CHARS) => Some("a question it asks is too long"),
+            _ if self.bad_header_name() => Some("a header name it looks at isn't one"),
             _ => None,
         }
     }
@@ -271,7 +293,7 @@ impl Condition {
         let tests = self.tests();
         let empty_text = tests.iter().any(|t| match t {
             Condition::From { value, .. } | Condition::To { value, .. } | Condition::Subject { value, .. } => value.trim().is_empty(),
-            Condition::AnyText { value, .. } | Condition::Preview { value, .. } => value.trim().is_empty(),
+            Condition::AnyText { value, .. } | Condition::Preview { value, .. } | Condition::Header { value, .. } => value.trim().is_empty(),
             _ => false,
         });
         let empty_question = self.questions().any(|q| q.trim().is_empty());
@@ -282,6 +304,31 @@ impl Condition {
             _ => self.past_limits(),
         }
     }
+}
+
+/// All of `results`: false when one is, else unknown when one is, else true.
+fn all_of(results: impl Iterator<Item = Option<bool>>) -> Option<bool> {
+    let mut known = true;
+    for r in results {
+        match r {
+            Some(false) => return Some(false),
+            None => known = false,
+            Some(true) => {}
+        }
+    }
+    known.then_some(true)
+}
+
+/// A test of `m`'s header `name`: true when a value kept of it passes `test`, false when none
+/// does and it was read, unknown when it wasn't (and false when `name` isn't a header's name).
+fn header_test(m: &Summary, name: &str, test: impl Fn(&str) -> bool) -> Option<bool> {
+    if !headers::header_name_ok(name.trim()) {
+        return Some(false);
+    }
+    if m.header_values(name).any(test) {
+        return Some(true);
+    }
+    m.header_read(name).then_some(false)
 }
 
 #[cfg(test)]
@@ -380,6 +427,8 @@ mod tests {
             (text(), op()).prop_map(|(value, op)| Condition::Subject { value, op }),
             (text(), op()).prop_map(|(value, op)| Condition::AnyText { value, op }),
             (text(), op()).prop_map(|(value, op)| Condition::Preview { value, op }),
+            ("[a-zA-Z: -]{0,8}", text(), op()).prop_map(|(name, value, op)| Condition::Header { name, value, op }),
+            "[a-zA-Z: -]{0,8}".prop_map(|name| Condition::HeaderExists { name }),
             Just(Condition::HasAttachment),
             Just(Condition::Bulk),
             prop_oneof![Just(Importance::High), Just(Importance::Low)].prop_map(|value| Condition::Importance { value }),
@@ -408,10 +457,17 @@ mod tests {
         fn conditions_round_trip_and_not_inverts(c in tree(), subject in text(), size in 0u32..100_000) {
             let json = serde_json::to_string(&c).unwrap();
             prop_assert_eq!(serde_json::from_str::<Condition>(&json).unwrap(), c.clone());
-            let msg = Summary { size, preview: subject.clone(), ..m("Shop <orders@print.example>", &subject, size % 2 == 0) };
+            // Its headers read for every name it tests: each one known, there or not.
+            let headers = vec![("x-a".to_string(), subject.clone())];
+            let headers_read = c.header_names().join(" ");
+            let msg = Summary { size, preview: subject.clone(), headers, headers_read, ..m("Shop <orders@print.example>", &subject, size % 2 == 0) };
+            let not = Condition::Not { of: Box::new(c.clone()) };
             if c.depth() < CONDITION_DEPTH {
-                prop_assert_eq!(Condition::Not { of: Box::new(c.clone()) }.matches(&msg), !c.matches(&msg));
+                prop_assert_eq!(not.matches(&msg), !c.matches(&msg));
             }
+            // None read: a header that decides it never makes it or its opposite match.
+            let unread = Summary { headers_read: String::new(), ..msg.clone() };
+            prop_assert!(!(c.matches(&unread) && not.matches(&unread)));
             let (yes, no) = (c.decides(&msg, Some(true)), c.decides(&msg, Some(false)));
             prop_assert_eq!(no, Some(c.matches(&msg)));
             prop_assert_eq!(c.decides(&msg, None), if yes == no { no } else { None });

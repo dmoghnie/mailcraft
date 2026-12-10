@@ -3366,3 +3366,10 @@ count	occurrences	次
 	Everything in the window is drawn in it, except text that has its own font	視窗中的所有內容都以此字型顯示，自帶字型的文字除外
 	{font} isn't installed on this computer, so the system font is used	此電腦未安裝 {font}，因此使用系統字型
 	Updates from {address}	從 {address} 取得更新
+	the header {name}	郵件標頭 {name}
+	has the header {name}	含有郵件標頭 {name}
+	Header contains	郵件標頭包含
+	Header is	郵件標頭為
+	Has the header	含有郵件標頭
+	Header name, such as X-Mailer	郵件標頭名稱，例如 X-Mailer
+	Give the header's name, without spaces or a colon, such as X-Mailer	請填寫郵件標頭名稱，不含空格或冒號，例如 X-Mailer

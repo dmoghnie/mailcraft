@@ -7,11 +7,15 @@ use crate::dates::Clock;
 use crate::{FolderRole, Summary, keyword_for};
 
 mod conditions;
+mod headers;
 pub mod keywords;
 mod rule_schema;
 pub mod server_rules;
 
 pub use conditions::{CONDITION_DEPTH, CONDITION_TESTS, Condition, Importance, QUESTION_CHARS, RULE_QUESTIONS, TextOp};
+pub use headers::{
+    HEADER_NAME_MAX, KEPT_HEADER_CHARS, KEPT_HEADER_NAMES, KEPT_HEADERS, header_name_ok, kept_header_names, kept_header_value, rule_header_names,
+};
 pub use rule_schema::{RuleAnswer, WORDS_DEPTH, rule_answer_schema, rule_schema};
 pub use server_rules::{NO_SERVER_RULES, ServerRule, ServerRuleOp, ServerRules};
 

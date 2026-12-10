@@ -169,6 +169,17 @@ fn tests() -> Vec<Value> {
         text("anyText", "The subject, the sender or a recipient."),
         text("preview", "The start of the message's text."),
         text("listId", "The mailing list it came through: its id or its name."),
+        tagged(
+            "if",
+            "header",
+            "A header by its name, for what the other tests don't look at (X-Mailer, a service's own header): its value.",
+            &[
+                ("name", header_name()),
+                ("value", json!({"type": "string", "description": "A word or a value, compared ignoring case."})),
+                ("op", json!({"type": "string", "enum": ops})),
+            ],
+        ),
+        tagged("if", "headerExists", "The message has a header of this name at all.", &[("name", header_name())]),
         tagged("if", "hasAttachment", "It has attachments.", &[]),
         tagged("if", "bulk", "Newsletters, mailing lists and automatic mail.", &[]),
         tagged(
@@ -188,6 +199,11 @@ fn tests() -> Vec<Value> {
             &[("question", json!({"type": "string", "description": "The question, answered yes or no about one message."}))],
         ),
     ]
+}
+
+/// A header's name, as a rule looks at it.
+fn header_name() -> Value {
+    json!({"type": "string", "description": "The header's name, as X-Mailer: letters, digits and dashes, no colon."})
 }
 
 /// A test, or all, any or not of conditions `inner` says.
@@ -286,6 +302,9 @@ mod tests {
             Condition::AnyText { value: text(TextOp::Contains), op: TextOp::Contains },
             Condition::Preview { value: "invoice".into(), op: TextOp::Contains },
             Condition::ListId { value: "debian-devel.lists.debian.org".into(), op: TextOp::Contains },
+            Condition::Header { name: "X-Mailer".into(), value: "Acme".into(), op: TextOp::Is },
+            Condition::Header { name: "X-Service-Kind".into(), value: "alert".into(), op: TextOp::Contains },
+            Condition::HeaderExists { name: "X-Spam-Flag".into() },
             Condition::HasAttachment,
             Condition::Bulk,
             Condition::Importance { value: Importance::High },
@@ -301,7 +320,9 @@ mod tests {
                 | Condition::Subject { .. }
                 | Condition::AnyText { .. }
                 | Condition::Preview { .. }
-                | Condition::ListId { .. } => {}
+                | Condition::ListId { .. }
+                | Condition::Header { .. }
+                | Condition::HeaderExists { .. } => {}
                 Condition::HasAttachment | Condition::Bulk | Condition::Importance { .. } | Condition::Larger { .. } | Condition::Smaller { .. } => {}
                 Condition::Asks { .. } => {}
                 Condition::All { .. } | Condition::Any { .. } | Condition::Not { .. } => panic!("a test, not a combination"),
@@ -469,7 +490,7 @@ mod tests {
             Value::Object(o)
         };
         let tests = s["$defs"]["test"]["anyOf"].as_array().unwrap();
-        assert_eq!(tests.len(), 12, "a branch for each kind of test, upstream's mailing list too");
+        assert_eq!(tests.len(), 14, "a branch for each kind of test, upstream's mailing list and headers too");
         for t in tests {
             let c: Condition = serde_json::from_value(filled(t)).unwrap();
             assert!(c.simple().is_some());

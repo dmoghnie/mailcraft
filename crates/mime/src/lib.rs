@@ -16,7 +16,9 @@ mod clipboard;
 pub use clipboard::windows_clipboard_html;
 use html::css;
 mod header;
-pub use header::{field_span, header_end, header_field, header_fields, report_type, without_line_end, written_message_id};
+pub use header::{
+    field_span, header_end, header_field, header_fields, keep_headers, kept_headers, report_type, without_line_end, written_message_id,
+};
 pub mod layout;
 pub use attachments::office;
 pub use rich::markup;
