@@ -108,8 +108,8 @@ fn a_table_is_made_typed_in_and_sent() {
     click_named(&ctx, &mut a, "Table");
     frame(&ctx, &mut a, vec![]);
     let grid = named(&ctx, &mut a, SIZE).into_iter().find(|n| n.label.as_deref() == Some("Insert table")).and_then(|n| n.rect).expect("the grid");
-    // Three columns across, two rows down (a square and its gap: 18 points).
-    click(&ctx, &mut a, grid.min + egui::vec2(2.0 * 18.0 + 8.0, 18.0 + 8.0));
+    // Three columns across, two rows down (a square and its gap: 20 points).
+    click(&ctx, &mut a, grid.min + egui::vec2(2.0 * 20.0 + 8.0, 20.0 + 8.0));
     frame(&ctx, &mut a, vec![]);
     let c = a.session.compose.clone().expect("a message is written");
     assert_eq!(c.body, "Rota\n\u{a0}\t\u{a0}\t\u{a0}\n\u{a0}\t\u{a0}\t\u{a0}", "a 2 × 3 table after the text");

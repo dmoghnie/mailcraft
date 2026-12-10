@@ -8,9 +8,10 @@ use ops::Op;
 /// is made by its command, `compose.insertTable`).
 const COLUMNS: usize = 10;
 const ROWS: usize = 8;
-/// A square of the grid and the room after it (the grid's own: no other control is this small).
+/// A square of the grid (the grid's own: no other control is this small), and the room after
+/// it, on the 4-point grid.
 const SQUARE: f32 = 16.0;
-const SQUARE_GAP: f32 = 2.0;
+const SQUARE_GAP: f32 = 4.0;
 
 /// The grid, in a drop-down: what's picked goes in `ops`.
 pub(super) fn grid(ui: &mut Ui, t: &Tokens, ops: &mut Vec<Op>) {
@@ -57,7 +58,7 @@ pub(super) fn grid(ui: &mut Ui, t: &Tokens, ops: &mut Vec<Op>) {
             let at = Rect::from_min_size(rect.min + vec2(column as f32 * step, row as f32 * step), vec2(SQUARE, SQUARE));
             let lit = picked.is_some_and(|(r, c)| row < r && column < c);
             let (fill, edge) = if lit { (t.accent_soft, t.accent) } else { (t.surface, t.border) };
-            p.rect(at, 2.0, fill, Stroke::new(1.0, edge), egui::StrokeKind::Inside);
+            p.rect(at, crate::sizes::CONTROL_RADIUS, fill, Stroke::new(1.0, edge), egui::StrokeKind::Inside);
         }
     }
     let picked_size = picked.map(|(rows, columns)| tf!("{columns} × {rows} table", columns = columns, rows = rows));

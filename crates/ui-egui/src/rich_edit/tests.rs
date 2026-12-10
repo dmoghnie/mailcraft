@@ -787,3 +787,32 @@ fn a_table_isnt_put_in_where_tables_arent_kept() {
     c.body = own;
     assert_eq!((c.tables, c.body), (own_tables, own_body), "the message's tables as they were");
 }
+
+/// The Insert › Table grid's squares have a control's corners and stand on the 4-point grid
+/// (`docs/interface.md`); they had 2-point corners and 2-point gaps, as no other control does.
+#[test]
+fn the_table_grid_keeps_the_sizes() {
+    let ctx = egui::Context::default();
+    let t = Tokens::light();
+    let mut ops = Vec::new();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| table_grid::grid(ui, &t, &mut ops));
+    out.textures_delta.clear();
+    let squares: Vec<egui::epaint::RectShape> = out
+        .shapes
+        .iter()
+        .filter_map(|c| match &c.shape {
+            egui::Shape::Rect(r) if r.stroke.width > 0.0 && (r.rect.width() - r.rect.height()).abs() < 0.01 => Some(r.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(squares.len(), 80, "ten columns of eight squares");
+    for s in &squares {
+        assert_eq!(s.corner_radius, egui::CornerRadius::same(crate::sizes::CONTROL_RADIUS), "a control's corners");
+    }
+    let mut lefts: Vec<f32> = squares.iter().map(|s| s.rect.min.x).collect();
+    lefts.sort_by(f32::total_cmp);
+    lefts.dedup_by(|a, b| (*a - *b).abs() < 0.01);
+    let side = squares.first().map_or(0.0, |s| s.rect.width());
+    let gap = lefts.get(1).zip(lefts.first()).map_or(0.0, |(b, a)| b - a - side);
+    assert!(gap > 0.0 && gap % 4.0 == 0.0 && side % 4.0 == 0.0, "on the 4-point grid: {side} squares, {gap} apart");
+}
