@@ -134,7 +134,7 @@ on GitHub.
 - Everything with someone writing from an address their contact doesn't have points out the contact with the name their mail gives, unless MailCraft warns that the sender may be impersonating that contact, and **Add this address to their contact…** opens that contact with the address added, to save if it's really them; then both addresses show as one person.
 - A message flagged in **Sent** after it went, with **Follow Up** or **Flag**, is marked complete by a reply you didn't have when you flagged it (one the server brings later counts, whenever it was sent), as one flagged while it's written is (#297).
 - A reply that names no message, as some mail programs send one, marks mail sent with a follow-up complete by its subject: **Re:** (or **AW:**, **SV:**…) and the subject sent, from someone it went to, after it went. A message with that subject alone, a forward (**FW:**), or one from anyone else doesn't.
-- A draft's follow-up is kept in the draft itself, so MailCraft on another computer opens the draft with it. It's never in what's sent.
+- A draft's follow-up is kept in the draft itself, so MailCraft on another computer opens the draft with it. It's never in what MailCraft sends; a draft sent from another mail program may take it to the recipients.
 
 ### Changed
 

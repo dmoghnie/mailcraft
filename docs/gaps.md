@@ -508,11 +508,17 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 - **Impact:** A message in Sent flagged in Outlook, by a rule, or in MailCraft on another
   computer isn't marked complete by a reply here (#297). Outlook's flag for the recipients isn't
   offered. A reply in Junk Email or Deleted Items doesn't count, on purpose: mail there isn't
-  an answer you have; moved out (**Not junk**), it counts.
+  an answer you have; moved out (**Not junk**), it counts. A draft with a follow-up, sent from
+  another mail program rather than MailCraft (Outlook, from an Exchange or Microsoft 365
+  account's Drafts), may take its `X-MailCraft-Follow-Up` field, the day due and the reminder's
+  time, to the recipients.
 - **Workaround:** Mark those complete by hand, or flag the message again in MailCraft here.
+  Send a draft with a follow-up from MailCraft, or clear its follow-up before sending it
+  elsewhere.
 - **Cause:** What's watched for a reply is the mail flagged in MailCraft on this computer, kept
   in its own data. A flag that comes from the server doesn't say who set it, or that a reply
-  should end it.
+  should end it. A draft's follow-up travels in the draft's header, the one place MailCraft on
+  another computer reads, and a program sending the draft may keep fields it doesn't know.
 
 ### 30. Automatic replies: what isn't done yet
 

@@ -1,7 +1,9 @@
 //! A draft's follow-up, written in the draft's own copy (gap 29), as Outlook keeps the flag on
 //! the draft: opened on another computer, the message is still flagged for its sender. Never in
-//! what's sent: only a draft's copy carries it ([`Draft::keep_bcc`]), and a message is built
-//! anew from what's written to be sent.
+//! what MailCraft sends: only a draft's copy carries it ([`Draft::keep_bcc`]), and a message is
+//! built anew from what's written to be sent. A draft sent by another mail program that keeps
+//! the fields it doesn't know (Exchange keeps a draft's `X-` fields) can take it to the
+//! recipients: gap 29.
 //!
 //! The field is MailCraft's own: `X-MailCraft-Follow-Up: flag; due=2026-12-24;
 //! reminder=1798102800`. `flag` alone is a flag with no day; the day due is a local day

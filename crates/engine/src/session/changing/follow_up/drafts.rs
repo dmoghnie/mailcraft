@@ -3,7 +3,8 @@
 //!
 //! It's kept twice. In the draft's own copy ([`mime::FOLLOW_UP_HEADER`], gap 29), so the
 //! MailCraft of another computer opens the draft with it; that field is written in a draft's copy
-//! alone, never in what's sent, which is built anew. And in MailCraft's own data
+//! alone, never in what MailCraft sends, which is built anew (another program sending the draft
+//! may keep it: gap 29). And in MailCraft's own data
 //! ([`DRAFT_FOLLOW_UPS`]) under the draft's Message-ID, which is read first: it holds for a draft
 //! kept encrypted too. The draft's Message-ID comes back as it was written, from Drafts on a
 //! server too (the copy saved again is found by it, #53); each save is a new copy, and its

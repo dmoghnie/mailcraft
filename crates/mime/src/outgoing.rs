@@ -110,7 +110,7 @@ pub struct Draft {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub source: String,
     /// In a draft's copy too: the follow-up it's flagged with for its sender, for another
-    /// computer's MailCraft to open it with ([`FOLLOW_UP_HEADER`]). Never in what's sent.
+    /// computer's MailCraft to open it with ([`FOLLOW_UP_HEADER`]). Never in what MailCraft sends.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub follow_up: Option<FollowUpField>,
     /// Every part 7-bit (an attached message in base64 when it has 8-bit text), as a signed
