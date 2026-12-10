@@ -141,7 +141,7 @@ const CHECK_EVERY_S: i64 = 24 * 3600;
 /// applied as they come (the window may wait for the file a moment).
 const DEFERRED_MAX: usize = 4096;
 /// Commands that never touch an account's data file, run while one is had to itself.
-const UNTOUCHED: [&str; 6] = ["dataFile.", "view.", "app.", "options.", "file.", "folderPane."];
+const UNTOUCHED: [&str; 7] = ["dataFile.", "backup.", "view.", "app.", "options.", "file.", "folderPane."];
 
 /// Data files made smaller: how each is doing, the compactions running and what the last came
 /// to, and what waits for one that has its file to itself.
@@ -226,6 +226,7 @@ impl Session {
             return Err(CmdError::Failed("its data file is being compacted already".into()));
         }
         self.import_holds(account)?;
+        self.backup_holds_compaction()?;
         self.start_compacting(account, mode);
         Ok(self.compaction_json(account))
     }
@@ -234,9 +235,10 @@ impl Session {
     /// unless chosen), by what was last measured of each: accounts kept in one that isn't being
     /// imported or compacted, with how closing would go about it ([`CompactPlan::InPlace`], or
     /// [`CompactPlan::TooLong`]: longer than closing waits, so it's offered by hand instead).
-    /// One never measured isn't measured now: closing doesn't wait for that.
+    /// One never measured isn't measured now: closing doesn't wait for that, nor for a backup
+    /// being made.
     pub fn close_compactions(&self) -> Vec<(String, CompactPlan)> {
-        let Some(store) = self.store.as_ref().filter(|_| self.prefs.compact_on_close) else { return Vec::new() };
+        let Some(store) = self.store.as_ref().filter(|_| self.prefs.compact_on_close && self.backups.running.is_none()) else { return Vec::new() };
         self.accounts
             .iter()
             .map(|a| a.config.id.as_str())
@@ -266,8 +268,11 @@ impl Session {
     /// of the last thing the user did). Each account kept in a data file that isn't syncing,
     /// importing or compacting, with no message being written, is measured, at most once a day
     /// (one whose compressing again was stopped part way, at each idle); one that needs it is then
-    /// compacted ([`Event::DataFileHealth`]). Returns the accounts measured.
+    /// compacted ([`Event::DataFileHealth`]). A scheduled backup due is begun first
+    /// (`backups_due`): nothing is measured while one is made. Returns the accounts
+    /// measured.
     pub fn data_files_idle(&mut self, idle_s: u64) -> Vec<String> {
+        self.backups_due(idle_s);
         let due = self.idle_due(idle_s);
         for a in &due {
             self.compaction.checked.insert(a.clone(), self.clock.now);
@@ -279,7 +284,7 @@ impl Session {
 
     /// The accounts the idle policy measures now ([`Session::data_files_idle`]).
     pub(crate) fn idle_due(&self, idle_s: u64) -> Vec<String> {
-        if idle_s < IDLE_AFTER_S || self.compose.is_some() || !self.composes.is_empty() {
+        if idle_s < IDLE_AFTER_S || self.compose.is_some() || !self.composes.is_empty() || self.backups.running.is_some() {
             return Vec::new();
         }
         let Some(store) = self.store.as_ref() else { return Vec::new() };
@@ -358,7 +363,8 @@ impl Session {
         };
         let wanted = h.needs_compacting() || h.recompress_stopped;
         self.compaction.health.insert(account.to_string(), h);
-        if asked && wanted && !self.compaction.running.contains_key(account) && self.import_holds(account).is_ok() {
+        let free = self.import_holds(account).is_ok() && self.backup_holds_compaction().is_ok();
+        if asked && wanted && !self.compaction.running.contains_key(account) && free {
             self.start_compacting(account, CompactMode::Idle);
         }
     }

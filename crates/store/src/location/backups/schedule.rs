@@ -118,8 +118,9 @@ impl Schedule {
     }
 }
 
-/// A folder backups can go in: an absolute path as this system writes one, not over-long.
-fn usable_folder(folder: &str) -> bool {
+/// A folder backups can go in: an absolute path as this system writes one, not over-long. One
+/// that isn't is never kept as the schedule's ([`Schedule::parse`] drops it).
+pub fn usable_folder(folder: &str) -> bool {
     folder.len() <= FOLDER_MAX && !folder.contains('\0') && Path::new(folder).is_absolute()
 }
 

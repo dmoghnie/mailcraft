@@ -1,0 +1,177 @@
+//! The session: dated backups of the data folder and its data files, made into a folder the
+//! person chose (`backup.*`), by hand or on the schedule the data folder keeps in `backups.json`
+//! (`mailcraft_store::location::backups`). The engine decides when one is made and keeps how it
+//! goes; the store makes it, on the network layer's thread ([`Job::BackUp`]).
+//!
+//! A scheduled backup is asked for only by [`Session::data_files_idle`], which the window calls
+//! while it has data files: `tick()` never starts one, so `mailcraft-cli`, the MCP server and the
+//! phones, which tick but never say MailCraft is idle, never make one. It waits for MailCraft to
+//! be left alone, unless a whole period has gone by since it was due; never in the first minutes
+//! after MailCraft starts, beside an import or a compaction, nor within the hour after one
+//! failed. A compaction isn't begun while a backup is made either: both copy data files.
+//!
+//! Only a cache kept on disk with its data files' folder has backups: the browser's, a phone's
+//! and one in memory have no schedule, and their `backup.*` commands are off.
+
+use mailcraft_model::job::{BackupPhase, BackupReport, Work};
+
+use super::*;
+
+// What's read from and kept in the schedule (native only: a data folder on disk).
+#[cfg(not(target_arch = "wasm32"))]
+mod scheduled;
+
+/// No scheduled backup sooner than this after MailCraft starts (seconds): starting is busy
+/// enough.
+pub const BACKUP_START_AFTER_S: i64 = 120;
+/// After a scheduled backup failed, or one was stopped by hand, the next waits this long
+/// (seconds).
+pub const BACKUP_RETRY_AFTER_S: i64 = 3600;
+
+/// Backups as this session has them: the one being made, and how the last one ended.
+#[derive(Debug, Default)]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub struct Backups {
+    pub running: Option<BackingUp>,
+    pub last: Option<BackupEnded>,
+    /// When the session began (Unix seconds).
+    started: i64,
+    /// No scheduled backup before then: one was stopped by hand, or how one ended couldn't be
+    /// kept in the schedule (so its wait after a failure would be lost).
+    held_until: i64,
+}
+
+impl Backups {
+    pub(crate) fn new(started: i64) -> Backups {
+        Backups { started, ..Backups::default() }
+    }
+}
+
+/// The backup being made.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BackingUp {
+    pub phase: BackupPhase,
+    pub work: Work,
+    /// Made on the schedule (not asked for).
+    pub scheduled: bool,
+    /// The folder it goes in, and the name it was asked for.
+    pub folder: String,
+    pub name: String,
+    /// Asked to stop: it says so as it ends.
+    pub stopping: bool,
+}
+
+/// How the last backup ended, and when (Unix seconds).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BackupEnded {
+    pub report: BackupReport,
+    pub scheduled: bool,
+    pub at: i64,
+}
+
+/// A change to the schedule (`backup.schedule`): each part left out stays as it is.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct BackupChange {
+    /// "off", "day" or "week".
+    pub every: Option<String>,
+    pub keep: Option<u64>,
+    /// An absolute path.
+    pub folder: Option<String>,
+}
+
+impl Session {
+    /// Whether this cache's data folder is backed up here: kept on disk with a data files'
+    /// folder (never the browser's, a phone's, or one in memory).
+    pub fn backs_up_folder(&self) -> bool {
+        self.store.as_ref().is_some_and(|s| s.data_files_dir().is_some())
+    }
+
+    /// Stop the backup being made, if one is: nothing of it is left. One stopped so holds the
+    /// schedule's next for [`BACKUP_RETRY_AFTER_S`].
+    pub fn stop_backup(&mut self) -> CmdResult {
+        if let Some(r) = self.backups.running.as_mut().filter(|r| !r.stopping) {
+            r.stopping = true;
+            self.jobs.push(Job::StopBackup);
+        }
+        Ok(self.backup_status())
+    }
+
+    /// Why a compaction can't begin now: a backup is being made (both copy data files).
+    pub(crate) fn backup_holds_compaction(&self) -> Result<(), CmdError> {
+        if self.backups.running.is_some() {
+            return Err(CmdError::Failed("a backup is being made; compact once it's done".into()));
+        }
+        Ok(())
+    }
+
+    /// Ask for a backup into `folder`, named `name`, of the set `set`, keeping `keep` of it.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    fn start_backup(&mut self, folder: String, name: String, keep: u32, set: String, scheduled: bool) {
+        let (phase, work) = (BackupPhase::Measuring, Work::default());
+        self.backups.running = Some(BackingUp { phase, work, scheduled, folder: folder.clone(), name: name.clone(), stopping: false });
+        self.jobs.push(Job::BackUp { folder, name, keep, set, scheduled });
+    }
+
+    /// How the backup being made is going ([`Event::BackingUp`]).
+    pub(crate) fn backing_up(&mut self, phase: BackupPhase, work: Work) {
+        if let Some(r) = self.backups.running.as_mut() {
+            (r.phase, r.work) = (phase, work);
+        }
+    }
+
+    /// The backup ended ([`Event::BackedUp`]): kept in the schedule, and as the last one.
+    pub(crate) fn backed_up(&mut self, report: BackupReport) {
+        let running = self.backups.running.take();
+        let scheduled = running.as_ref().is_some_and(|r| r.scheduled);
+        let stopped_by_hand = report.cancelled && running.as_ref().is_some_and(|r| r.stopping);
+        let kept = self.backup_kept(&report, running.as_ref().map(|r| r.name.as_str()));
+        if stopped_by_hand || (report.error.is_some() && !kept) {
+            self.backups.held_until = self.clock.now.saturating_add(BACKUP_RETRY_AFTER_S);
+        }
+        if let Some(e) = &report.error {
+            log::warn!("a backup wasn't made: {e:?}");
+        }
+        self.backups.last = Some(BackupEnded { report, scheduled, at: self.clock.now });
+    }
+
+    /// What's known of backups, for the window, agents and the CLI: whether they're made here,
+    /// the schedule and whether a backup is due or overdue, the one being made, and how the last
+    /// ended.
+    pub fn backup_status(&self) -> serde_json::Value {
+        let running = self
+            .backups
+            .running
+            .as_ref()
+            .map(|r| serde_json::json!({"phase": r.phase, "work": r.work, "scheduled": r.scheduled, "folder": r.folder, "stopping": r.stopping}));
+        let last = self.backups.last.as_ref().map(|l| serde_json::json!({"report": l.report, "scheduled": l.scheduled, "at": l.at}));
+        let mut status = self.schedule_json();
+        if let Some(o) = status.as_object_mut() {
+            o.insert("available".into(), self.backs_up_folder().into());
+            o.insert("running".into(), running.unwrap_or_default());
+            o.insert("last".into(), last.unwrap_or_default());
+        }
+        status
+    }
+}
+
+/// Where a data folder isn't kept on disk (the browser): no schedule, and no backup made.
+#[cfg(target_arch = "wasm32")]
+impl Session {
+    pub fn back_up_now(&mut self, _folder: Option<&str>) -> CmdResult {
+        Err(CmdError::Failed("backups of a data folder aren't made here".into()))
+    }
+
+    pub fn set_backup_schedule(&mut self, _change: BackupChange) -> CmdResult {
+        Err(CmdError::Failed("backups of a data folder aren't made here".into()))
+    }
+
+    pub(crate) fn backups_due(&mut self, _idle_s: u64) {}
+
+    fn schedule_json(&self) -> serde_json::Value {
+        serde_json::json!({"schedule": null, "due": false, "overdue": false})
+    }
+
+    fn backup_kept(&mut self, _report: &BackupReport, _asked: Option<&str>) -> bool {
+        false
+    }
+}

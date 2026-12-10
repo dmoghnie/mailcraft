@@ -279,7 +279,7 @@ fn list_and_view_commands_leave_the_body_waiting() {
 }
 
 /// Which commands leave the body waiting is said where each is declared (`.leaves_body()`); these
-/// are the ones a list of ids kept apart named (any `list.extend…`, `dataFile.…` and
+/// are the ones a list of ids kept apart named (any `list.extend…`, `dataFile.…`, `backup.…` and
 /// `autoArchive.…` among them).
 #[test]
 fn the_commands_that_leave_the_body_waiting_are_these() {
@@ -323,7 +323,7 @@ fn the_commands_that_leave_the_body_waiting_are_these() {
             .all()
             .iter()
             .map(|c| c.id)
-            .filter(|id| id.starts_with("list.extend") || id.starts_with("dataFile.") || id.starts_with("autoArchive.")),
+            .filter(|id| ["list.extend", "dataFile.", "backup.", "autoArchive."].iter().any(|p| id.starts_with(p))),
     );
     listed.sort_unstable();
     assert_eq!(leaving, listed);

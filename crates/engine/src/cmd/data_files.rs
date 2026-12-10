@@ -1,6 +1,6 @@
 //! Commands: data files (Outlook's `.pst`, MailCraft's own) looked at, imported, stopped, gone on
-//! with, kept as they are or started again; and an account's own data file measured and made
-//! smaller.
+//! with, kept as they are or started again; an account's own data file measured and made
+//! smaller; and the data folder backed up, by hand or on a schedule.
 
 use mailcraft_model::job::{CompactMode, StopHow};
 
@@ -8,6 +8,35 @@ use super::*;
 
 fn compacting(s: &Session) -> Option<&'static str> {
     if s.compaction.running.is_empty() { Some("nothing is being compacted") } else { None }
+}
+
+fn backs_up(s: &Session) -> Option<&'static str> {
+    if s.backs_up_folder() { None } else { Some("backups of a data folder aren't made here") }
+}
+
+fn backup_free(s: &Session) -> Option<&'static str> {
+    backs_up(s).or_else(|| s.backups.running.as_ref().map(|_| "a backup is being made already"))
+}
+
+fn backing_up(s: &Session) -> Option<&'static str> {
+    if s.backups.running.is_none() { Some("no backup is being made") } else { None }
+}
+
+/// The text param `k`: none when it isn't given (or is null), an error when it isn't text.
+fn text_param(v: &Value, k: &str) -> Result<Option<String>, CmdError> {
+    match v.get(k) {
+        None | Some(Value::Null) => Ok(None),
+        Some(x) => x.as_str().map(|t| Some(t.to_string())).ok_or_else(|| CmdError::Params(format!("`{k}` must be text"))),
+    }
+}
+
+/// A change to the backup schedule, from `backup.schedule`'s params.
+fn backup_change(v: &Value) -> Result<crate::session::BackupChange, CmdError> {
+    let keep = match v.get("keep") {
+        None | Some(Value::Null) => None,
+        Some(_) => Some(p::u64(v, "keep").ok_or_else(|| CmdError::Params("`keep` must be a number".into()))?),
+    };
+    Ok(crate::session::BackupChange { every: text_param(v, "every")?, keep, folder: text_param(v, "folder")? })
 }
 
 fn importing(s: &Session) -> Option<&'static str> {
@@ -164,6 +193,27 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             let seconds = p::u64(v, "seconds").ok_or_else(|| CmdError::Params("`seconds` (number) is required".into()))?;
             Ok(serde_json::json!({ "measuring": s.data_files_idle(seconds) }))
         }).leaves_body()
-        .params(r#"{"seconds": number (since the user last did anything)} (the window calls it now and then: data files that need it are compacted when MailCraft is left alone)"#),
+        .params(r#"{"seconds": number (since the user last did anything)} (the window calls it now and then: data files that need it are compacted, and the data folder backed up when it's due, when MailCraft is left alone)"#),
+        CommandSpec::new("backup.now", "Back up now", "File › Open & Export", |s, v| {
+            let folder = text_param(v, "folder")?;
+            s.back_up_now(folder.as_deref())
+        })
+        .leaves_body()
+        .params(r#"{"folder"?: string (the full path of a folder there already; default: the schedule's, which it becomes when there's none)} (a dated backup of the data folder and every data file, made inside the folder while MailCraft goes on working; older ones MailCraft made there past those kept are removed once it's made; passwords and keys aren't in it; it isn't encrypted)"#)
+        .when(backup_free),
+        CommandSpec::new("backup.stop", "Stop the backup", "Status bar", |s, _| s.stop_backup())
+            .leaves_body()
+            .params(r#"{} (nothing of the backup being made is left; the schedule's next waits an hour)"#)
+            .when(backing_up),
+        CommandSpec::new("backup.schedule", "Backup schedule", "File › Options › Data files", |s, v| {
+            let change = backup_change(v)?;
+            s.set_backup_schedule(change)
+        })
+        .leaves_body()
+        .params(r#"{"every"?: "off" | "day" | "week", "keep"?: number (how many backups are kept, 1 to 30), "folder"?: string (the full path of the folder they go in; needed to turn them on)} (made when MailCraft is left alone, or anyway once a whole period late; this computer's own: a data folder brought from another has them off)"#)
+        .when(backs_up),
+        CommandSpec::new("backup.status", "Backup status", "File › Open & Export", |s, _| Ok(s.backup_status()))
+            .leaves_body()
+            .params(r#"{} (whether backups are made here, the schedule, whether one is due or overdue, the one being made and how the last ended)"#),
     ]
 }

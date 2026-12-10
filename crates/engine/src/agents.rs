@@ -25,11 +25,14 @@ const PEOPLE_MAX: usize = 50;
 
 /// Commands an agent never runs, even let to ask, nor has run without asking: adding or changing
 /// an MCP server, or turning one on, starts a program on the person's computer, and signing in
-/// to one uses their own account.
-pub const PERSON_ONLY: [&str; 3] = ["mcpServer.save", "mcpServer.turn", "mcpServer.signIn"];
+/// to one uses their own account; a backup copies every account's mail, unencrypted, into a
+/// folder, so where and when one is made is the person's alone.
+pub const PERSON_ONLY: [&str; 6] = ["mcpServer.save", "mcpServer.turn", "mcpServer.signIn", "backup.now", "backup.stop", "backup.schedule"];
 
-/// Why an agent can't run one of [`PERSON_ONLY`].
+/// Why an agent can't run one of [`PERSON_ONLY`]: an MCP server's, and a backup's.
 const PERSON_ONLY_SAID: &str = "Only the person using MailCraft adds an MCP server, turns one on or signs in to one (AI settings): it starts a program on their computer, or uses their own account";
+const BACKUP_PERSON_ONLY_SAID: &str =
+    "Only the person using MailCraft backs up its data folder (File › Options › Data files): a backup copies every account's mail into a folder";
 
 pub use crate::agent_catalog::{AGENT_TOOLS, AgentTool, DEAL_CHANGES, DEAL_READS, SCRIPT_STORE, TASK_CHANGES, TASK_HOLDS, TASK_READS};
 
@@ -82,7 +85,7 @@ impl Session {
             return Err("agents' own settings are the user's to change, in File › Options".into());
         }
         if PERSON_ONLY.contains(&id) {
-            return Err(PERSON_ONLY_SAID.into());
+            return Err(if id.starts_with("backup.") { BACKUP_PERSON_ONLY_SAID } else { PERSON_ONLY_SAID }.into());
         }
         Ok(label)
     }

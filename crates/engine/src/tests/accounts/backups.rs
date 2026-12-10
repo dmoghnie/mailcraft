@@ -1,0 +1,355 @@
+//! Engine tests: the data folder backed up on its schedule, when MailCraft is left alone (or a
+//! whole period late), never from `tick()` alone, never beside an import or a compaction, never
+//! where there's no data folder; and by hand, which only the person does.
+
+use mailcraft_model::job::{BackupFailure, BackupPhase, BackupReport, CompactReport, DataFileHealth, Work};
+
+use super::*;
+use crate::{BACKUP_RETRY_AFTER_S, BACKUP_START_AFTER_S, CmdResult, IDLE_AFTER_S};
+
+const DAY: i64 = 86_400;
+
+/// A session over a store of data files, with one account kept in one, and the folder its
+/// backups go in (named only: the engine never writes there).
+fn with_data_file(name: &str) -> (Session, String, String) {
+    let dir = scratch(&format!("backups-{name}"));
+    let store = Store::open_packed(dir.join("app"), dir.join("MailCraft Files")).unwrap();
+    let mut s = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
+    let id = s.run("account.add", &json!({"email": "zoe@example.org", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+    let inbox = mailcraft_model::Folder { account: id.clone(), path: "INBOX".into(), selectable: true, ..Default::default() };
+    s.store.as_ref().unwrap().save_folders(&id, &[inbox]).unwrap();
+    assert!(s.backs_up_folder());
+    s.take_jobs();
+    let folder = dir.join("Backups").display().to_string();
+    (s, id, folder)
+}
+
+fn idle(s: &mut Session, seconds: u64) {
+    s.run("dataFile.idle", &json!({ "seconds": seconds })).unwrap();
+}
+
+/// The backup asked for by the jobs queued since: its folder, name, how many kept, and whether
+/// it's the schedule's. Other jobs are let go.
+fn asked(s: &mut Session) -> Option<(String, String, u32, bool)> {
+    s.take_jobs().into_iter().find_map(|j| match j {
+        Job::BackUp { folder, name, keep, scheduled, .. } => Some((folder, name, keep, scheduled)),
+        _ => None,
+    })
+}
+
+/// The backup being made, made into `folder` as `name`.
+fn made(s: &mut Session, folder: &str, name: &str) {
+    let report = BackupReport { path: Some(format!("{folder}/{name}")), files: 4, bytes: 5 << 20, ..BackupReport::default() };
+    s.apply(Event::BackedUp { report: Box::new(report) });
+}
+
+fn failed(s: &mut Session, error: BackupFailure) {
+    s.apply(Event::BackedUp { report: Box::new(BackupReport { error: Some(error), ..BackupReport::default() }) });
+}
+
+fn at(s: &mut Session, t: i64) {
+    s.set_clock(t, 0);
+}
+
+#[test]
+fn a_daily_backup_waits_for_mailcraft_to_be_left_alone_and_a_late_one_doesnt() {
+    let (mut s, _, folder) = with_data_file("daily");
+    s.run("backup.schedule", &json!({"every": "day", "folder": folder, "keep": 5})).unwrap();
+    // Not in MailCraft's first minutes, left alone or not.
+    idle(&mut s, IDLE_AFTER_S);
+    assert_eq!(asked(&mut s), None, "just started");
+    // Then the first, at once: none was ever made (it has just been turned on).
+    at(&mut s, NOW + BACKUP_START_AFTER_S);
+    idle(&mut s, 0);
+    let (to, name, keep, scheduled) = asked(&mut s).expect("the first backup");
+    assert_eq!((to.as_str(), keep, scheduled), (folder.as_str(), 5, true));
+    assert!(name.starts_with("MailCraft backup ") && !name.contains(':'), "{name}");
+    assert!(s.backups.running.as_ref().is_some_and(|r| r.scheduled && r.phase == BackupPhase::Measuring));
+    // While it's made: another isn't asked for, and it's followed.
+    idle(&mut s, IDLE_AFTER_S);
+    assert_eq!(asked(&mut s), None, "one at a time");
+    let work = Work { done: 2, total: 4, bytes_done: 1 << 20, bytes_total: 5 << 20 };
+    s.apply(Event::BackingUp { phase: BackupPhase::Copying, work });
+    assert_eq!(s.backups.running.as_ref().map(|r| (r.phase, r.work)), Some((BackupPhase::Copying, work)));
+    made(&mut s, &folder, &name);
+    assert!(s.backups.running.is_none());
+    let status = s.run("backup.status", &json!({})).unwrap();
+    assert_eq!(status["schedule"]["lastOk"]["name"], name.as_str(), "{status}");
+    assert_eq!((status["due"].as_bool(), status["overdue"].as_bool(), status["available"].as_bool()), (Some(false), Some(false), Some(true)));
+    assert_eq!(status["last"]["scheduled"], true);
+
+    // Not again the same day, however long MailCraft is left alone.
+    let first = NOW + BACKUP_START_AFTER_S;
+    at(&mut s, first + DAY - 1);
+    idle(&mut s, 10 * IDLE_AFTER_S);
+    assert_eq!(asked(&mut s), None, "not a day yet");
+    // A day on: due, but only made once MailCraft is left alone.
+    at(&mut s, first + DAY);
+    idle(&mut s, IDLE_AFTER_S - 1);
+    assert_eq!(asked(&mut s), None, "the person is working");
+    assert_eq!(s.run("backup.status", &json!({})).unwrap()["due"], true);
+    idle(&mut s, IDLE_AFTER_S);
+    let (_, name, _, _) = asked(&mut s).expect("left alone");
+    made(&mut s, &folder, &name);
+
+    // Never left alone for a whole day after it was due: made all the same.
+    let second = first + DAY;
+    at(&mut s, second + 2 * DAY - 1);
+    idle(&mut s, 0);
+    assert_eq!(asked(&mut s), None, "due less than a day");
+    at(&mut s, second + 2 * DAY);
+    idle(&mut s, 0);
+    assert!(asked(&mut s).is_some_and(|(_, _, _, scheduled)| scheduled), "a whole day late");
+}
+
+#[test]
+fn a_weekly_backup_comes_a_week_after_the_last() {
+    let (mut s, _, folder) = with_data_file("weekly");
+    s.run("backup.schedule", &json!({"every": "week", "folder": folder})).unwrap();
+    at(&mut s, NOW + BACKUP_START_AFTER_S);
+    idle(&mut s, IDLE_AFTER_S);
+    let (_, name, keep, _) = asked(&mut s).unwrap();
+    assert_eq!(keep, 7, "the default");
+    made(&mut s, &folder, &name);
+    let made_at = NOW + BACKUP_START_AFTER_S;
+    for day in 1..7 {
+        at(&mut s, made_at + day * DAY);
+        idle(&mut s, IDLE_AFTER_S);
+        assert_eq!(asked(&mut s), None, "day {day}");
+    }
+    at(&mut s, made_at + 7 * DAY);
+    idle(&mut s, IDLE_AFTER_S);
+    assert!(asked(&mut s).is_some());
+    // Overdue once no backup has been made for three weeks.
+    s.apply(Event::BackedUp { report: Box::new(BackupReport { cancelled: true, ..BackupReport::default() }) });
+    at(&mut s, made_at + 21 * DAY - 1);
+    assert_eq!(s.backup_status()["overdue"], false);
+    at(&mut s, made_at + 21 * DAY);
+    assert_eq!(s.backup_status()["overdue"], true);
+    // Turned off: never due.
+    s.run("backup.schedule", &json!({"every": "off"})).unwrap();
+    idle(&mut s, IDLE_AFTER_S);
+    assert_eq!(asked(&mut s), None);
+    assert_eq!(s.backup_status()["overdue"], false);
+}
+
+#[test]
+fn ticking_alone_never_backs_up() {
+    // `mailcraft-cli`, the MCP server and the phones tick, but never say MailCraft is idle.
+    let (mut s, _, folder) = with_data_file("ticks");
+    s.run("backup.schedule", &json!({"every": "day", "folder": folder})).unwrap();
+    for day in 0..10 {
+        at(&mut s, NOW + BACKUP_START_AFTER_S + day * DAY);
+        for _ in 0..3 {
+            s.tick();
+        }
+        assert_eq!(asked(&mut s), None, "day {day}");
+    }
+    assert!(s.backups.running.is_none());
+}
+
+#[test]
+fn a_failure_waits_an_hour_and_a_backup_stopped_by_hand_too() {
+    let (mut s, _, folder) = with_data_file("retry");
+    s.run("backup.schedule", &json!({"every": "day", "folder": folder})).unwrap();
+    let start = NOW + BACKUP_START_AFTER_S;
+    at(&mut s, start);
+    idle(&mut s, IDLE_AFTER_S);
+    assert!(asked(&mut s).is_some());
+    failed(&mut s, BackupFailure::FolderMissing { folder: folder.clone() });
+    let status = s.backup_status();
+    assert_eq!(status["schedule"]["lastFailure"], start, "{status}");
+    assert!(status["last"]["report"]["error"].is_object(), "{status}");
+    at(&mut s, start + BACKUP_RETRY_AFTER_S - 1);
+    idle(&mut s, IDLE_AFTER_S);
+    assert_eq!(asked(&mut s), None, "within the hour");
+    // The hour's wait is the schedule's: a MailCraft started again keeps it.
+    let store = s.store.clone().unwrap();
+    let mut again = Session::open(Some(store), mailcraft_model::dates::Clock::new(start + 60, 0));
+    at(&mut again, start + 60 + BACKUP_START_AFTER_S);
+    idle(&mut again, IDLE_AFTER_S);
+    assert_eq!(asked(&mut again), None, "within the hour, after a start");
+    drop(again);
+    at(&mut s, start + BACKUP_RETRY_AFTER_S);
+    idle(&mut s, IDLE_AFTER_S);
+    let (_, name, _, _) = asked(&mut s).expect("an hour on");
+    made(&mut s, &folder, &name);
+    assert!(s.backup_status()["schedule"]["lastFailure"].is_null(), "made: the failure is behind it");
+
+    // Stopped by the person: not begun again at the next idle, but an hour on.
+    let next = start + BACKUP_RETRY_AFTER_S + DAY;
+    at(&mut s, next);
+    idle(&mut s, IDLE_AFTER_S);
+    assert!(asked(&mut s).is_some());
+    s.run("backup.stop", &json!({})).unwrap();
+    assert!(matches!(s.take_jobs().as_slice(), [Job::StopBackup]));
+    assert!(s.run("backup.stop", &json!({})).is_ok() && s.take_jobs().is_empty(), "asked once");
+    s.apply(Event::BackedUp { report: Box::new(BackupReport { cancelled: true, ..BackupReport::default() }) });
+    assert_eq!(s.run("backup.stop", &json!({})), Err(CmdError::Disabled("no backup is being made".into())));
+    at(&mut s, next + 60);
+    idle(&mut s, IDLE_AFTER_S);
+    assert_eq!(asked(&mut s), None, "stopped by hand");
+    at(&mut s, next + BACKUP_RETRY_AFTER_S);
+    idle(&mut s, IDLE_AFTER_S);
+    assert!(asked(&mut s).is_some(), "an hour on");
+}
+
+#[test]
+fn a_backup_and_an_import_or_a_compaction_never_run_side_by_side() {
+    let (mut s, id, folder) = with_data_file("beside");
+    s.run("backup.schedule", &json!({"every": "day", "folder": folder})).unwrap();
+    at(&mut s, NOW + BACKUP_START_AFTER_S);
+
+    // A compaction running: no backup, on the schedule or by hand.
+    s.run("dataFile.compact", &json!({"account": id})).unwrap();
+    s.take_jobs();
+    idle(&mut s, IDLE_AFTER_S);
+    assert_eq!(asked(&mut s), None, "compacting");
+    assert!(matches!(s.run("backup.now", &json!({})), Err(CmdError::Failed(e)) if e.contains("compacted")));
+    s.apply(Event::Compacted { account: id.clone(), report: Box::new(CompactReport::default()) });
+    s.take_jobs();
+
+    // An import running: none on the schedule.
+    let imported = s.run("account.importPst", &json!({"path": "/Mail/Archive.pst"})).unwrap()["account"].as_str().unwrap().to_string();
+    assert!(s.import_state(&imported).is_some_and(|st| st.live));
+    s.take_jobs();
+    idle(&mut s, IDLE_AFTER_S);
+    assert_eq!(asked(&mut s), None, "importing");
+    let report = mailcraft_model::job::ImportReport { runs: 1, ..Default::default() };
+    s.apply(Event::Imported { account: imported, messages: 0, skipped: 0, done: true, error: None, report: Some(Box::new(report)) });
+    assert!(!s.import_running());
+    s.take_jobs();
+
+    // Nothing else: begun. While it's made, no compaction begins: by hand, at idle, or as
+    // MailCraft closes, and a data file measured as needing it waits.
+    idle(&mut s, IDLE_AFTER_S);
+    assert!(asked(&mut s).is_some());
+    assert!(matches!(s.run("dataFile.compact", &json!({"account": id})), Err(CmdError::Failed(e)) if e.contains("backup")));
+    at(&mut s, NOW + 2 * DAY);
+    s.run("dataFile.idle", &json!({"seconds": IDLE_AFTER_S})).unwrap();
+    assert!(s.take_jobs().is_empty(), "nothing measured while a backup is made");
+    s.run("dataFile.health", &json!({"account": id})).unwrap();
+    let bloated = DataFileHealth { file_bytes: 5 << 30, live_bytes: 4 << 30, reclaimable: 1 << 30, recompressed: true, ..DataFileHealth::default() };
+    s.apply(Event::DataFileHealth { account: id.clone(), health: Some(Box::new(bloated)), error: None });
+    assert!(s.compaction.running.is_empty(), "measured as needing it: waits");
+    s.run("dataFile.compactOnClose", &json!({"on": true})).unwrap();
+    assert!(s.close_compactions().is_empty(), "not as MailCraft closes");
+    // Made: compacting can begin again.
+    let name = s.backups.running.as_ref().unwrap().name.clone();
+    made(&mut s, &folder, &name);
+    assert!(!s.close_compactions().is_empty());
+    s.run("dataFile.compact", &json!({"account": id})).unwrap();
+    // While a compaction has a file to itself, the status is still there: it touches no
+    // account.
+    s.apply(Event::Compacting {
+        account: id.clone(),
+        phase: mailcraft_model::job::CompactPhase::Exclusive,
+        work: Work::default(),
+        exclusive_s: None,
+    });
+    assert!(s.run("backup.status", &json!({})).is_ok());
+}
+
+#[test]
+fn there_are_no_backups_without_a_data_folder_on_disk() {
+    // A cache in memory (the browser's, a phone's) and one on disk without data files.
+    for store in [Store::memory(), temp("backups-no-files")] {
+        let mut s = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
+        assert!(!s.backs_up_folder());
+        let disabled = |r: CmdResult| matches!(r, Err(CmdError::Disabled(e)) if e.contains("aren't made here"));
+        assert!(disabled(s.run("backup.schedule", &json!({"every": "day", "folder": "/Volumes/Backups"}))));
+        assert!(disabled(s.run("backup.now", &json!({"folder": "/Volumes/Backups"}))));
+        let status = s.run("backup.status", &json!({})).unwrap();
+        assert_eq!((status["available"].as_bool(), status["schedule"].is_null()), (Some(false), true), "{status}");
+        at(&mut s, NOW + 30 * DAY);
+        idle(&mut s, IDLE_AFTER_S);
+        s.tick();
+        assert_eq!(asked(&mut s), None);
+    }
+}
+
+#[test]
+fn a_backup_by_hand_goes_where_asked_and_keeps_that_folder_when_there_was_none() {
+    let (mut s, _, folder) = with_data_file("by-hand");
+    // No folder yet: one has to be named.
+    assert!(matches!(s.run("backup.now", &json!({})), Err(CmdError::Params(_))));
+    assert!(matches!(s.run("backup.now", &json!({"folder": "relative/folder"})), Err(CmdError::Params(_))));
+    // At once, in MailCraft's first minutes and with the person working.
+    let status = s.run("backup.now", &json!({"folder": folder})).unwrap();
+    assert_eq!(status["running"]["scheduled"], false, "{status}");
+    let (to, name, keep, scheduled) = asked(&mut s).unwrap();
+    assert_eq!((to.as_str(), keep, scheduled), (folder.as_str(), 7, false));
+    assert_eq!(s.run("backup.now", &json!({})), Err(CmdError::Disabled("a backup is being made already".into())));
+    made(&mut s, &folder, &name);
+    let status = s.backup_status();
+    assert_eq!(status["schedule"]["folder"], folder.as_str(), "{status}");
+    assert_eq!(status["schedule"]["every"], "off", "made by hand: the schedule stays off");
+    assert_eq!(status["last"]["scheduled"], false);
+    // Once more, to the schedule's folder; another named goes there this once.
+    s.run("backup.now", &json!({})).unwrap();
+    assert_eq!(asked(&mut s).map(|a| a.0), Some(folder.clone()));
+    failed(&mut s, BackupFailure::NoRoom { needs: 9, free: 1 });
+    let usb = format!("{folder}-usb");
+    s.run("backup.now", &json!({"folder": usb})).unwrap();
+    assert_eq!(asked(&mut s).map(|a| a.0), Some(usb));
+    assert_eq!(s.backup_status()["schedule"]["folder"], folder.as_str());
+}
+
+#[test]
+fn the_schedule_is_checked_before_it_is_kept() {
+    let (mut s, _, folder) = with_data_file("schedule-params");
+    let params = |r: CmdResult| matches!(r, Err(CmdError::Params(_)));
+    assert!(params(s.run("backup.schedule", &json!({"every": "day"}))), "on with no folder");
+    assert!(params(s.run("backup.schedule", &json!({"every": "hourly", "folder": folder}))));
+    assert!(params(s.run("backup.schedule", &json!({"keep": 0}))));
+    assert!(params(s.run("backup.schedule", &json!({"keep": 31}))));
+    assert!(params(s.run("backup.schedule", &json!({"keep": "five"}))));
+    assert!(params(s.run("backup.schedule", &json!({"folder": "Backups"}))));
+    assert!(params(s.run("backup.schedule", &json!({"folder": 5}))));
+    assert_eq!(s.backup_status()["schedule"]["every"], "off", "nothing kept");
+    s.run("backup.schedule", &json!({"folder": folder, "keep": 30})).unwrap();
+    s.run("backup.schedule", &json!({"every": "week"})).unwrap();
+    let schedule = s.backup_status()["schedule"].clone();
+    assert_eq!((schedule["every"].as_str(), schedule["keep"].as_u64(), schedule["folder"].as_str()), (Some("week"), Some(30), Some(folder.as_str())));
+    // Kept in the data folder, set and all: what a backup is asked for is of one set.
+    let kept = s.store.as_ref().unwrap().backup_schedule().unwrap().unwrap();
+    at(&mut s, NOW + BACKUP_START_AFTER_S);
+    idle(&mut s, IDLE_AFTER_S);
+    let set = s.take_jobs().into_iter().find_map(|j| if let Job::BackUp { set, .. } = j { Some(set) } else { None });
+    assert_eq!(set, Some(kept.set));
+}
+
+#[test]
+fn agents_never_back_up_but_can_see_how_backups_go() {
+    let (mut s, _, _) = with_data_file("agents");
+    s.prefs.agents_run = true;
+    for id in ["backup.now", "backup.stop", "backup.schedule"] {
+        let refused = s.agent_may_run(id, &json!({})).unwrap_err();
+        assert!(refused.contains("backs up its data folder"), "{id}: {refused}");
+    }
+    assert_eq!(s.agent_may_run("backup.status", &json!({})), Ok("Backup status"));
+    // The MCP servers' are refused as they were.
+    assert!(s.agent_command("mcpServer.save").unwrap_err().contains("MCP server"));
+}
+
+#[test]
+fn the_backup_commands_survive_junk_params_where_backups_are_made() {
+    // `every_command_survives_junk_params` runs them where they're off (no data files).
+    let (mut s, _, folder) = with_data_file("junk");
+    let junk = [
+        json!(null),
+        json!({}),
+        json!({"folder": [], "every": {"a": 1}, "keep": -5}),
+        json!({"folder": "", "every": "", "keep": 1e300}),
+        json!({"folder": "\u{0}/x", "every": 7, "keep": "7"}),
+        json!({"folder": "x".repeat(10_000), "keep": 2.5}),
+    ];
+    for id in ["backup.schedule", "backup.now", "backup.status", "backup.stop"] {
+        for p in &junk {
+            let _ = s.run(id, p);
+        }
+    }
+    let schedule = s.backup_status()["schedule"].clone();
+    assert!(schedule["folder"].is_null() && schedule["every"] == "off", "nothing junk kept: {schedule}");
+    s.run("backup.schedule", &json!({"every": "day", "folder": folder})).unwrap();
+}

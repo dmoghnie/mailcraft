@@ -144,6 +144,7 @@ impl Session {
             send_receive: SendReceive::default(),
             indexing: Default::default(),
             compaction: Compaction::default(),
+            backups: Backups::new(clock.now),
             read_due: None,
             read_on_leave: None,
             registry: Arc::new(crate::cmd::registry()),

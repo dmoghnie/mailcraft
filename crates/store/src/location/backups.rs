@@ -50,7 +50,8 @@ pub use dated::{Dated, Made, back_up_into};
 pub use manifest::{bring_back, fuzz_manifest};
 pub use retention::{BackupName, backup_name};
 pub use schedule::{
-    Every, KEEP_DEFAULT, KEEP_MAX, LastBackup, SCHEDULE, Schedule, fuzz_schedule, kept_set, read_schedule, turn_off_moved_in, write_schedule,
+    Every, KEEP_DEFAULT, KEEP_MAX, LastBackup, SCHEDULE, Schedule, fuzz_schedule, kept_set, read_schedule, turn_off_moved_in, usable_folder,
+    write_schedule,
 };
 
 /// What `backup.json` says it is.

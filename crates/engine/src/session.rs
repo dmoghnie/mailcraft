@@ -44,7 +44,10 @@ pub use accounts::SignInCheck;
 pub(crate) use accounts::data_file_path;
 pub(crate) use accounts::dav_address;
 pub use accounts::{AccountCheck, Changes, ImportState, Imports, ProviderServers, TrustedCertificate};
-pub use accounts::{AgeUnit, ArchiveRule, AutoArchive, Compacting, Compaction, FolderArchive, IDLE_AFTER_S, ReplyTime};
+pub use accounts::{
+    AgeUnit, ArchiveRule, AutoArchive, BACKUP_RETRY_AFTER_S, BACKUP_START_AFTER_S, BackingUp, BackupChange, BackupEnded, Backups, Compacting,
+    Compaction, FolderArchive, IDLE_AFTER_S, ReplyTime,
+};
 pub use ai::STYLE_MOST;
 #[doc(hidden)]
 pub use ai::run_script_against;
@@ -601,6 +604,8 @@ pub struct Session {
     indexing: searching::Indexing,
     /// Data files made smaller: how each is doing, and the compactions running.
     pub compaction: Compaction,
+    /// Dated backups of the data folder: the one being made, and how the last ended.
+    pub backups: Backups,
     /// The message in the reading pane to mark read, and when (`ReadInPane::Shown` with a wait).
     read_due: Option<(MessageKey, i64)>,
     /// The message to mark read once another is chosen (`ReadInPane::Left`).
