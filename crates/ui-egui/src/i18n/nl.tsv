@@ -2552,6 +2552,13 @@ count	occurrences	keer
 	To: {who}	Aan: {who}
 	Asking their server…	Hun server wordt gevraagd…
 	Click a time to move the meeting there	Klik op een tijd om de vergadering daarheen te verplaatsen
+	Drag to move the meeting	Sleep om de vergadering te verplaatsen
+	Required or optional	Vereist of optioneel
+	Required	Vereist
+	Optional	Optioneel
+	Start of {title}	Begin van {title}
+	End of {title}	Einde van {title}
+	{name} (optional)	{name} (optioneel)
 	Hide Scheduling Assistant	Planningsassistent verbergen
 	Scheduling Assistant	Planningsassistent
 	The next time you and your guests are all free	De volgende tijd waarop jij en je deelnemers allemaal vrij zijn

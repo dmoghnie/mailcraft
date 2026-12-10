@@ -2557,6 +2557,13 @@ count	occurrences	kez
 	To: {who}	Kime: {who}
 	Asking their server…	Sunucularına soruluyor…
 	Click a time to move the meeting there	Toplantıyı oraya taşımak için bir saate tıklayın
+	Drag to move the meeting	Toplantıyı taşımak için sürükleyin
+	Required or optional	Zorunlu veya isteğe bağlı
+	Required	Zorunlu
+	Optional	İsteğe bağlı
+	Start of {title}	{title} başlangıcı
+	End of {title}	{title} bitişi
+	{name} (optional)	{name} (isteğe bağlı)
 	Hide Scheduling Assistant	Zamanlama Yardımcısını gizle
 	Scheduling Assistant	Zamanlama Yardımcısı
 	The next time you and your guests are all free	Sizin ve katılımcılarınızın hepsinin boş olduğu bir sonraki zaman

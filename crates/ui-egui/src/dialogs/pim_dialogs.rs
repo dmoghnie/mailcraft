@@ -146,6 +146,9 @@ pub struct EventForm {
     /// The addresses (lower case) of the rooms and equipment among its guests as it was opened
     /// (issue #293).
     pub rooms: Vec<String>,
+    /// The addresses (lower case) of its optional guests (`ROLE=OPT-PARTICIPANT`, or there for
+    /// their information alone): their times don't stop one being free for it.
+    pub optional: Vec<String>,
     /// The user can change the guests (a new event, or one they organize).
     pub can_invite: bool,
     /// The user was invited and hasn't answered.
@@ -353,6 +356,7 @@ impl EventForm {
                 &e.attendees.iter().map(|a| mailcraft_engine::model::EmailAddress::new(&a.name, &a.email)).collect::<Vec<_>>(),
             ),
             rooms: e.attendees.iter().filter(|a| a.is_room()).map(|a| a.email.to_ascii_lowercase()).collect(),
+            optional: e.attendees.iter().filter(|a| a.is_optional()).map(|a| a.email.to_ascii_lowercase()).collect(),
             can_invite: e.organizer.as_ref().is_none_or(|o| mine.contains(&o.email.to_ascii_lowercase())),
             can_forward: e.organizer.as_ref().is_some_and(|o| !mine.contains(&o.email.to_ascii_lowercase()))
                 && mailcraft_engine::forwarding_allowed(e),
@@ -395,6 +399,8 @@ impl EventForm {
         });
         if self.can_invite {
             p["attendees"] = json!(self.guests.trim());
+            // The optional ones among them; the others required.
+            p["optional"] = json!(self.optional.join(", "));
         }
         online_meeting::param(self, &mut p);
         // That occurrence alone: no rule of its own to say.

@@ -366,3 +366,129 @@ fn the_calendar_runs_from_the_right_in_hebrew() {
     assert_eq!(when(&a, &uids[i]), (moved.0 + later, moved.1 + later), "a day later in the month");
     crate::i18n::set_current(crate::i18n::Lang::EN);
 }
+
+/// Where the chip of an all-day event on `day` is in the week's all-day row (`at` gives its
+/// title's place): across its column, from that day's number over it; and a column's width.
+fn all_day_chip(drawn: &[Drawn], day: i64, title: egui::Rect) -> (egui::Rect, f32) {
+    let step = column_step(drawn, title.min.y);
+    let left = at(drawn, "All day").max.x;
+    let (_, _, dd) = mailcraft_engine::model::dates::civil_from_days(day);
+    let x = drawn
+        .iter()
+        .find(|d| d.seen() && d.text == dd.to_string() && d.rect.max.y < title.min.y && d.rect.min.x > left)
+        .map(|d| d.rect.center().x)
+        .expect("its day's number");
+    (egui::Rect::from_x_y_ranges(x - step / 2.0 + 2.0..=x + step / 2.0 - 2.0, title.y_range()), step)
+}
+
+/// An all-day event's ends dragged along the week's all-day row change its first or last day
+/// alone, a day long at least; Esc on the way leaves it; Undo puts it back; a click on an end
+/// opens it.
+#[test]
+fn an_all_day_events_ends_are_dragged_along_the_all_day_row() {
+    let (mut a, ctx, uids, day) = calendar_with("all-day-ends", "week", &[json!({"summary": "Festival", "start": "", "allDay": true})]);
+    let (start, end) = when(&a, &uids[0]);
+    let drawn = texts(&ctx, &mut a, vec![]);
+    let (chip, step) = all_day_chip(&drawn, day, at(&drawn, "Festival"));
+    // Its right end two days on: three days long.
+    let right = egui::pos2(chip.max.x - 2.0, chip.center().y);
+    drag(&ctx, &mut a, right, right + egui::vec2(2.0 * step, 0.0), false);
+    assert_eq!(when(&a, &uids[0]), (start, end + 2 * 86_400), "two days longer");
+    assert!(a.ui.dialog.is_none(), "dragged, not opened");
+    // Its left end a day sooner.
+    let left = egui::pos2(chip.min.x + 2.0, chip.center().y);
+    drag(&ctx, &mut a, left, left - egui::vec2(step, 0.0), false);
+    assert_eq!(when(&a, &uids[0]), (start - 86_400, end + 2 * 86_400), "starts a day sooner");
+    // Its right end past its left: a day long, on its first day.
+    let right = right + egui::vec2(2.0 * step, 0.0);
+    drag(&ctx, &mut a, right, right - egui::vec2(5.0 * step, 0.0), false);
+    assert_eq!(when(&a, &uids[0]), (start - 86_400, start), "a day at least");
+    // Esc on the way: as it was.
+    let right = egui::pos2(chip.min.x - step + (chip.width() - 2.0), chip.center().y);
+    drag(&ctx, &mut a, right, right + egui::vec2(3.0 * step, 0.0), true);
+    assert_eq!(when(&a, &uids[0]), (start - 86_400, start), "called off");
+    a.run("edit.undo", json!({}));
+    assert_eq!(when(&a, &uids[0]), (start - 86_400, end + 2 * 86_400), "Undo: its last day back");
+    assert!(a.session.find_event(&uids[0]).unwrap().1.event.all_day, "still all day");
+    // A click on its left end opens it.
+    texts(&ctx, &mut a, vec![]);
+    click(&ctx, &mut a, egui::pos2(chip.min.x - step + 2.0, chip.center().y));
+    assert!(matches!(a.ui.dialog, Some(Dialog::Event(_))), "opened");
+}
+
+/// In the month, an all-day event's first day's chip drags its start, its last day's its end, to
+/// the day the pointer is let go on.
+#[test]
+fn an_all_day_events_ends_are_dragged_in_the_month() {
+    let (mut a, ctx, uids, _) = calendar_with("all-day-ends-month", "month", &[json!({"summary": "Festival", "start": "", "allDay": true})]);
+    let (start, end) = when(&a, &uids[0]);
+    let drawn = texts(&ctx, &mut a, vec![]);
+    let f = at(&drawn, "Festival");
+    let heading = |d: &str| drawn.iter().find(|x| x.text == d && x.seen()).map(|x| x.rect).unwrap_or_else(|| panic!("{d} drawn"));
+    let (mon, tue) = (heading("Mon"), heading("Tue"));
+    let cw = tue.center().x - mon.center().x;
+    // Its cell: the column its title is in.
+    let col = ((f.center().x - (mon.center().x - cw / 2.0)) / cw).floor();
+    let cell_left = mon.center().x - cw / 2.0 + cw * col;
+    let (left, right) = (egui::pos2(cell_left + 5.0, f.center().y), egui::pos2(cell_left + cw - 5.0, f.center().y));
+    // The second week's third day (`calendar_with`): days before and after it in its row.
+    assert!(col > 0.0 && col < 6.0, "{col}");
+    // Its end a day on, then put back by Undo.
+    drag(&ctx, &mut a, right, right + egui::vec2(cw, 0.0), false);
+    assert_eq!(when(&a, &uids[0]), (start, end + 86_400), "a day longer");
+    assert!(a.ui.dialog.is_none(), "dragged, not opened");
+    a.run("edit.undo", json!({}));
+    assert_eq!(when(&a, &uids[0]), (start, end), "Undo");
+    // Its start a day sooner.
+    drag(&ctx, &mut a, left, left - egui::vec2(cw, 0.0), false);
+    assert_eq!(when(&a, &uids[0]), (start - 86_400, end), "a day sooner");
+}
+
+/// A meeting someone else organized keeps its days: its ends, dragged, change nothing.
+#[test]
+fn someone_elses_all_day_meeting_keeps_its_days() {
+    let (mut a, ctx, uids, day) = calendar_with("all-day-ends-theirs", "week", &[json!({"summary": "Festival", "start": "", "allDay": true})]);
+    let account = a.session.find_event(&uids[0]).unwrap().0.to_string();
+    for e in a.session.pim_mut(&account).events.iter_mut().filter(|e| e.event.uid == uids[0]) {
+        e.event.organizer = Some(mailcraft_engine::model::ical::Attendee { email: "ana@soundlab.example".into(), ..Default::default() });
+        e.event.attendees = vec![mailcraft_engine::model::ical::Attendee { email: "riley@studio.example".into(), ..Default::default() }];
+    }
+    let before = when(&a, &uids[0]);
+    let drawn = texts(&ctx, &mut a, vec![]);
+    let (chip, step) = all_day_chip(&drawn, day, at(&drawn, "Festival"));
+    let right = egui::pos2(chip.max.x - 2.0, chip.center().y);
+    drag(&ctx, &mut a, right, right + egui::vec2(2.0 * step, 0.0), false);
+    let left = egui::pos2(chip.min.x + 2.0, chip.center().y);
+    drag(&ctx, &mut a, left, left - egui::vec2(step, 0.0), false);
+    assert_eq!(when(&a, &uids[0]), before, "as it was");
+}
+
+/// The edges dragged of an all-day event and a timed one are named for a screen reader by which
+/// end of which event they are, and left out of the Tab order (the event's box is in it): they
+/// were nameless controls of no role, a screen reader stopping on each.
+#[test]
+fn an_events_edges_are_named_and_not_tabbed_to() {
+    let made = [json!({"summary": "Festival", "start": "", "allDay": true}), json!({"summary": "Colour grade", "start": "T10:00", "end": "T11:00"})];
+    let (mut a, ctx, _, _) = calendar_with("edges-named", "week", &made);
+    ctx.enable_accesskit();
+    for _ in 0..2 {
+        texts(&ctx, &mut a, vec![]);
+    }
+    let out = sized_frame(&ctx, &mut a, windows::layout::SIZE.with(std::cell::Cell::get), vec![]);
+    let nodes = out.platform_output.accesskit_update.expect("AccessKit is on").nodes;
+    use egui::accesskit::{Action, Role};
+    // The edges: controls a few points across.
+    let thin = |n: &egui::accesskit::Node| n.bounds().is_some_and(|b| b.width() <= 5.5 || b.height() <= 5.5);
+    let nameless: Vec<String> = nodes
+        .iter()
+        .filter(|(_, n)| n.supports_action(Action::Click) && thin(n))
+        .filter(|(_, n)| n.role() == Role::Unknown || n.label().is_none_or(|l| l.trim().is_empty()))
+        .map(|(_, n)| format!("{:?} at {:?}", n.role(), n.bounds()))
+        .collect();
+    assert!(nameless.is_empty(), "nameless edges: {nameless:?}");
+    for want in ["Start of Festival", "End of Festival", "Start of Colour grade", "End of Colour grade"] {
+        let edge = nodes.iter().find(|(_, n)| n.label() == Some(want)).map(|(_, n)| n).unwrap_or_else(|| panic!("{want}"));
+        assert_eq!(edge.role(), Role::Button, "{want}");
+        assert!(!edge.supports_action(Action::Focus), "{want} isn't tabbed to");
+    }
+}

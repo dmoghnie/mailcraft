@@ -82,7 +82,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .params(r#"{"attendees": "a@x, Name <b@y>", "date": "YYYY-MM-DD", "account"?: string (whose server is asked)} (asks their servers; call again for what came)"#),
         CommandSpec::new("event.nextFree", "Next free time for everyone", "Calendar › Event", |s, v| {
             let account = account_param(s, v)?;
-            let guests = guests_param(v)?;
+            // Optional guests' times don't block one.
+            let guests = required_param(v)?;
             let from = p::str(v, "start")
                 .and_then(|d| crate::session::pim::parse_local(d, &s.clock))
                 .map(|(t, _)| t)
@@ -95,7 +96,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                 Err(why) => Err(CmdError::Failed(why.into())),
             }
         })
-        .params(r#"{"attendees": "a@x, Name <b@y>", "start": "YYYY-MM-DDTHH:MM" (from then on), "minutes": number, "account"?: string, "uid"?: string (the meeting being moved: its own time isn't taken)}"#),
+        .params(r#"{"attendees": "a@x, Name <b@y>", "start": "YYYY-MM-DDTHH:MM" (from then on), "minutes": number, "optional"?: "a@x, …" (guests whose times don't block one), "account"?: string, "uid"?: string (the meeting being moved: its own time isn't taken)}"#),
         // Issue #293: the rooms and equipment the account's server lists, to invite as guests.
         CommandSpec::new("event.rooms", "Rooms", "Calendar › Event", |s, v| {
             let account = account_param(s, v)?;
@@ -151,7 +152,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             }
             Ok(r)
         })
-        .params(r#"{"summary": string, "start": "YYYY-MM-DD[THH:MM]", "end"?: …, "allDay"?: bool, "location"?: string, "description"?: string, "repeat"?: "daily"|"weekly"|"monthly"|"yearly"|RRULE, "attendees"?: "a@x, Name <b@y>" (invited by mail), "categories"?: [string] | "Work, Clients" (colour it as those categories), "reminder"?: minutes before | "none", "reminders"?: [minutes before, …] (each, at most ten; [] none: in place of "reminder"), "privacy"?: "public"|"private"|"confidential" (show time only), "showAs"?: "free"|"workingElsewhere"|"tentative"|"busy"|"oof", "onlineMeeting"?: a saved room's name | true (the first room) | false (take it out) | {"url": string, "name"?, "code"?, "details"?, "labels"?: {"heading"?, "join"?, "code"?}}, "account"?: string, "calendar"?: string (id or name)}"#)
+        .params(r#"{"summary": string, "start": "YYYY-MM-DD[THH:MM]", "end"?: …, "allDay"?: bool, "location"?: string, "description"?: string, "repeat"?: "daily"|"weekly"|"monthly"|"yearly"|RRULE, "attendees"?: "a@x, Name <b@y>" (invited by mail), "optional"?: "a@x, …" (those of them whose time needn't be free; the others required), "categories"?: [string] | "Work, Clients" (colour it as those categories), "reminder"?: minutes before | "none", "reminders"?: [minutes before, …] (each, at most ten; [] none: in place of "reminder"), "privacy"?: "public"|"private"|"confidential" (show time only), "showAs"?: "free"|"workingElsewhere"|"tentative"|"busy"|"oof", "onlineMeeting"?: a saved room's name | true (the first room) | false (take it out) | {"url": string, "name"?, "code"?, "details"?, "labels"?: {"heading"?, "join"?, "code"?}}, "account"?: string, "calendar"?: string (id or name)}"#)
         .asks_when(mails_guests),
         CommandSpec::new("reminders.list", "Reminders", "File › Reminders", |s, _| {
             let now = s.clock.now;
@@ -230,15 +231,9 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                 Some(name) => Some(name.as_str().and_then(Edge::named).ok_or_else(|| CmdError::Params("`edge` is \"start\" or \"end\"".into()))?),
                 None => None,
             };
-            if let Some(at) = occurrence {
-                let before = s.occurrence_event(&uid, at).map(|e| e.sequence).ok_or_else(|| CmdError::Params(format!("no occurrence of `{uid}` at {at}")))?;
-                let r = s.move_event(&uid, by, occurrence, edge)?;
-                tell_of_occurrence(s, &uid, at, before)?;
-                return Ok(r);
-            }
-            let before = s.find_event(&uid).map(|(_, e)| e.event.sequence).ok_or_else(|| CmdError::Params(format!("no event `{uid}`")))?;
-            let r = s.move_event(&uid, by, None, edge)?;
-            tell_of_change(s, &uid, before)?;
+            let r = move_and_tell(s, &uid, by, occurrence, edge)?;
+            // Undo moves it back as far, through the same way (its guests told again).
+            s.remember(crate::session::Undo::EventMove { uid, by, occurrence, edge });
             Ok(r)
         })
         .params(r#"{"uid": string, "by": seconds later (below 0: earlier; an all-day event by whole days), "occurrence"?: unix seconds (that occurrence of a series alone; a series moves only so), "edge"?: "start"|"end" (that end alone moves: the event made longer or shorter)} (not a meeting someone else organized)"#)
@@ -557,6 +552,21 @@ fn tell_of_change(s: &mut Session, uid: &str, before: u32) -> Result<(), CmdErro
     Ok(())
 }
 
+/// The event `uid` (its occurrence `occurrence` alone, when given) moved by `by` seconds, or its
+/// `edge` alone (`event.move`, and its Undo): the guests of the user's own meeting told.
+pub(crate) fn move_and_tell(s: &mut Session, uid: &str, by: i64, occurrence: Option<i64>, edge: Option<Edge>) -> CmdResult {
+    if let Some(at) = occurrence {
+        let before = s.occurrence_event(uid, at).map(|e| e.sequence).ok_or_else(|| CmdError::Params(format!("no occurrence of `{uid}` at {at}")))?;
+        let r = s.move_event(uid, by, occurrence, edge)?;
+        tell_of_occurrence(s, uid, at, before)?;
+        return Ok(r);
+    }
+    let before = s.find_event(uid).map(|(_, e)| e.event.sequence).ok_or_else(|| CmdError::Params(format!("no event `{uid}`")))?;
+    let r = s.move_event(uid, by, None, edge)?;
+    tell_of_change(s, uid, before)?;
+    Ok(r)
+}
+
 /// Whether the event `uid` repeats: an occurrence named of one that doesn't is the event itself.
 fn repeats(s: &Session, uid: &str) -> bool {
     s.find_event(uid).is_some_and(|(_, e)| e.event.rrule.is_some() || !e.event.rdates.is_empty())
@@ -626,6 +636,15 @@ fn guests_param(v: &Value) -> Result<Vec<String>, CmdError> {
     let list = p::str(v, "attendees").ok_or_else(|| CmdError::Params("`attendees` is required".into()))?;
     let people = mailcraft_model::addr::parse_list(list).map_err(|bad| CmdError::Params(format!("not an email address: {bad}")))?;
     Ok(people.into_iter().take(100).map(|a| a.email).collect())
+}
+
+/// The `attendees` whose time must be free: those not among the `optional` ones.
+fn required_param(v: &Value) -> Result<Vec<String>, CmdError> {
+    let optional = match p::str(v, "optional") {
+        Some(list) => mailcraft_model::addr::parse_list(list).map_err(|bad| CmdError::Params(format!("not an email address: {bad}")))?,
+        None => Vec::new(),
+    };
+    Ok(guests_param(v)?.into_iter().filter(|g| !optional.iter().any(|o| o.email.eq_ignore_ascii_case(g))).collect())
 }
 
 /// A guest's times as `event.scheduling` answers them.

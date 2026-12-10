@@ -548,6 +548,10 @@ impl Session {
             }
             Undo::Folder { account, from, to } => self.folder_back(&account, &from, &to),
             Undo::Subject { key, subject } => self.subject_back(key, subject),
+            Undo::EventMove { uid, by, occurrence, edge } => {
+                crate::cmd::move_and_tell(self, &uid, by.saturating_neg(), occurrence, edge)?;
+                Ok(serde_json::json!({ "undone": "event", "uid": uid }))
+            }
         }
     }
 

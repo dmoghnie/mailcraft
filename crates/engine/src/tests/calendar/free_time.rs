@@ -226,3 +226,78 @@ fn a_room_the_server_lists_is_invited_as_one_and_its_times_counted() {
     let r = s.run("event.nextFree", &json!({"account": account, "attendees": ROOM, "start": "2026-11-02T08:00", "minutes": 60, "uid": uid})).unwrap();
     assert_eq!(found(&r).0, "2026-11-02T10:00:00Z");
 }
+
+/// An optional guest (`ROLE=OPT-PARTICIPANT`): marked so as the meeting is made, kept as its
+/// guests change, required again when no longer named; and their times, busy, don't stop Next
+/// free time finding a time the required guests are free.
+#[test]
+fn an_optional_guest_is_kept_and_their_times_dont_block() {
+    const SAM: &str = "sam@contoso.example";
+    let (mut s, account, id) = quiet("optional-guests");
+    s.run("calendar.show", &json!({"account": account, "calendar": id, "shown": false})).unwrap();
+    s.module = Module::Mail;
+    s.take_jobs();
+    let guests = format!("Ana <{ANA}>, {SAM}");
+    let made = s
+        .run(
+            "event.create",
+            &json!({"summary": "Planning", "start": "2026-11-02T12:00", "end": "2026-11-02T13:00", "attendees": guests, "optional": ANA}),
+        )
+        .unwrap();
+    let uid = made["uid"].as_str().unwrap().to_string();
+    let roles = |s: &Session| s.find_event(&uid).unwrap().1.event.attendees.iter().map(|a| (a.email.clone(), a.is_optional())).collect::<Vec<_>>();
+    assert_eq!(roles(&s), [(ANA.to_string(), true), (SAM.to_string(), false)]);
+    let written = mailcraft_model::ical::write(std::slice::from_ref(&s.find_event(&uid).unwrap().1.event), Some("REQUEST"), 0).replace("\r\n ", "");
+    assert!(written.contains(&format!("ROLE=OPT-PARTICIPANT:mailto:{ANA}")), "{written}");
+    // Changed without saying who's optional: as they were.
+    s.run("event.update", &json!({"uid": uid, "attendees": format!("{SAM}, Ana <{ANA}>")})).unwrap();
+    assert_eq!(roles(&s), [(SAM.to_string(), false), (ANA.to_string(), true)]);
+    // Sam optional, Ana no longer named: required.
+    s.run("event.update", &json!({"uid": uid, "optional": SAM})).unwrap();
+    assert_eq!(roles(&s), [(SAM.to_string(), true), (ANA.to_string(), false)]);
+    s.run("event.update", &json!({"uid": uid, "optional": ""})).unwrap();
+    assert_eq!(roles(&s), [(SAM.to_string(), false), (ANA.to_string(), false)]);
+    assert!(s.run("event.update", &json!({"uid": uid, "optional": "not an address"})).is_err());
+
+    // Ana busy all morning: Next free time waits for her while she's required, not when optional.
+    s.take_jobs();
+    s.run("event.scheduling", &json!({"account": account, "attendees": format!("{ANA}, {SAM}"), "date": "2026-11-02"})).unwrap();
+    let jobs = s.take_jobs();
+    let Some(Job::FreeBusy { from, to, .. }) = jobs.iter().find(|j| matches!(j, Job::FreeBusy { .. })).cloned() else { panic!("{jobs:?}") };
+    let answers = vec![
+        FreeBusyAnswer {
+            email: ANA.into(),
+            busy: vec![busy("2026-11-02T08:00:00Z", "2026-11-02T11:00:00Z", ShowAs::Busy, "")],
+            ..Default::default()
+        },
+        FreeBusyAnswer { email: SAM.into(), ..Default::default() },
+    ];
+    s.apply(Event::FreeBusy { account: account.clone(), from, to, answers });
+    let next = |s: &mut Session, optional: Option<&str>| {
+        let mut p = json!({"account": account, "attendees": format!("Ana <{ANA}>, {SAM}"), "start": "2026-11-02T08:00", "minutes": 60, "uid": uid});
+        if let Some(o) = optional {
+            p["optional"] = json!(o);
+        }
+        s.run("event.nextFree", &p).unwrap()
+    };
+    assert_eq!(found(&next(&mut s, None)).0, "2026-11-02T11:00:00Z", "after Ana's morning");
+    assert_eq!(found(&next(&mut s, Some(&format!("Ana <{ANA}>")))).0, "2026-11-02T08:00:00Z", "Ana optional: at eight");
+}
+
+/// A guest there for their information alone (`ROLE=NON-PARTICIPANT`), named among the optional
+/// ones as the form names every guest whose time needn't be free, keeps that role.
+#[test]
+fn a_non_participant_named_optional_keeps_their_role() {
+    let (mut s, _, _) = quiet("non-participant");
+    let made = s
+        .run("event.create", &json!({"summary": "Planning", "start": "2026-11-02T12:00", "attendees": format!("{ANA}, kai@contoso.example")}))
+        .unwrap();
+    let uid = made["uid"].as_str().unwrap().to_string();
+    let (account, calendar) = s.find_event(&uid).map(|(a, e)| (a.to_string(), e.calendar.clone())).unwrap();
+    for e in s.pim_mut(&account).events.iter_mut().filter(|e| e.event.uid == uid && e.calendar == calendar) {
+        e.event.attendees[1].role = "NON-PARTICIPANT".into();
+    }
+    s.run("event.update", &json!({"uid": uid, "optional": format!("{ANA}, kai@contoso.example")})).unwrap();
+    let roles: Vec<String> = s.find_event(&uid).unwrap().1.event.attendees.iter().map(|a| a.role.clone()).collect();
+    assert_eq!(roles, [mailcraft_model::ical::OPTIONAL, "NON-PARTICIPANT"]);
+}

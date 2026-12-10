@@ -152,34 +152,26 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 10. Finding a time: what isn't done yet
 
-- **Impact:** Every guest counts as required, in a meeting's Scheduling Assistant and in the
-  calendar's **Next free time**. The meeting's band in the assistant is moved with a click, not
-  dragged, and shows its day alone. Exchange's own suggested times aren't asked for. **Rooms…**
+- **Impact:** The Scheduling Assistant shows the meeting's day alone: its band is dragged
+  within that day, not to another. A guest is made optional by their name in the assistant
+  alone, not in the guests' box. Exchange's own suggested times aren't asked for. **Rooms…**
   lists no rooms on Exchange Online (Microsoft 365) or SOGo, and shows no room's size or what's
   in it; on Exchange it lists the rooms of the organisation's room lists alone, as Outlook's Room
   Finder does. A room SOGo turns down (booked at that time) leaves the meeting unsaved on the
   server, the sync saying why each time, until its time or its room is changed. Where MailCraft
   mails a meeting's invitations, a room invited by its address alone (not picked from
   **Rooms…**) gets one by mail too, as a person does.
-- **Workaround:** Leave an optional guest out while finding the time, and add them after; for a
-  day other than the meeting's, change its date. Invite a room **Rooms…** doesn't list by its
-  address: its server answers for it all the same, and its times show in the assistant.
-- **Cause:** The search goes over the times MailCraft has (the calendar's, and the guests'
-  free/busy times), which works for every kind of account, where the servers' own suggestions
-  (Exchange's `SuggestionsViewOptions`, Microsoft Graph's `findMeetingTimes`) come from those
-  servers alone; MailCraft's guests have no optional kind yet. Microsoft Graph lists rooms only
-  to an app allowed to read the organisation's places (`Place.Read.All`), which MailCraft isn't;
-  SOGo names its rooms as people (`INDIVIDUAL`) to the calendar apps, and refuses a booking
+- **Workaround:** For a day other than the meeting's, change its date. Open the Scheduling
+  Assistant to make a guest optional. Invite a room **Rooms…** doesn't list by its address: its
+  server answers for it all the same, and its times show in the assistant.
+- **Cause:** The assistant draws one day, the one its form asks the guests' times for; the
+  guests' box holds addresses alone, with no place for a guest's role. The search goes over the
+  times MailCraft has (the calendar's, and the guests' free/busy times), which works for every
+  kind of account, where the servers' own suggestions (Exchange's `SuggestionsViewOptions`,
+  Microsoft Graph's `findMeetingTimes`) come from those servers alone. Microsoft Graph lists rooms
+  only to an app allowed to read the organisation's places (`Place.Read.All`), which MailCraft
+  isn't; SOGo names its rooms as people (`INDIVIDUAL`) to the calendar apps, and refuses a booking
   that clashes as the meeting is stored, where other servers have the room decline it.
-
-### 11. Moving an event: what isn't done yet
-
-- **Impact:** An all-day event's days aren't changed by dragging its ends (along the all-day row
-  or in the Month view), and a meeting someone else organized isn't dragged (its time is theirs
-  to change).
-- **Workaround:** Open the all-day event and change its end in its form.
-- **Cause:** Only a timed event's edges are dragged: its top and bottom in Day, Work week and
-  Week, its left and right in the Schedule view.
 
 ### 12. People's photos: what isn't shown yet
 

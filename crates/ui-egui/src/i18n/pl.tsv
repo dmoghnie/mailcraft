@@ -2569,6 +2569,13 @@ count	occurrences	wystąpieniach
 	To: {who}	Do: {who}
 	Asking their server…	Pytanie ich serwera…
 	Click a time to move the meeting there	Kliknij godzinę, aby przenieść tam spotkanie
+	Drag to move the meeting	Przeciągnij, aby przenieść spotkanie
+	Required or optional	Wymagany lub opcjonalny
+	Required	Wymagany
+	Optional	Opcjonalny
+	Start of {title}	Początek: {title}
+	End of {title}	Koniec: {title}
+	{name} (optional)	{name} (opcjonalnie)
 	Hide Scheduling Assistant	Ukryj Asystenta planowania
 	Scheduling Assistant	Asystent planowania
 	The next time you and your guests are all free	Najbliższy termin, w którym Ty i uczestnicy jesteście wolni

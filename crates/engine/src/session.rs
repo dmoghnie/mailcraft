@@ -220,6 +220,9 @@ pub enum Undo {
     Folder { account: String, from: String, to: String },
     /// A message's subject changed (issue #392): the message, and the subject it had.
     Subject { key: MessageKey, subject: String },
+    /// An event dragged to another time, or its edge to another start or end (`event.move`): it
+    /// (that occurrence alone, when given) moved back as far.
+    EventMove { uid: String, by: i64, occurrence: Option<i64>, edge: Option<crate::session::pim::Edge> },
 }
 
 /// A message's follow-up as MailCraft kept it, for Undo: by its follow-up id, its due and done

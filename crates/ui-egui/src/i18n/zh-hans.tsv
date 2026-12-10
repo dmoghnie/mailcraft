@@ -2561,6 +2561,13 @@ count	occurrences	次
 	To: {who}	收件人: {who}
 	Asking their server…	正在询问他们的服务器…
 	Click a time to move the meeting there	点击一个时间，把会议移到那里
+	Drag to move the meeting	拖动以移动会议
+	Required or optional	必需或可选
+	Required	必需
+	Optional	可选
+	Start of {title}	{title} 的开始
+	End of {title}	{title} 的结束
+	{name} (optional)	{name}（可选）
 	Hide Scheduling Assistant	隐藏日程安排助理
 	Scheduling Assistant	日程安排助理
 	The next time you and your guests are all free	你和所有与会者都空闲的下一个时间

@@ -2,7 +2,7 @@
 //! it would go is outlined with its new times; let go there, it moves (`event.move`), all of it,
 //! as long as it was; of a repeating event, the occurrence dragged alone (issue #241). Esc while
 //! dragging leaves it where it was. Its edges, dragged, change when it starts or ends alone
-//! (issue #318).
+//! (issue #318): a timed event's by quarter hours, an all-day event's by days (`day_edges`).
 
 use super::*;
 
@@ -86,6 +86,19 @@ fn moved_at(it: &AgendaItem, by: i64, edge: Option<&str>) -> Option<Action> {
     })
 }
 
+/// The `edge` (`start` or `end`) of `it`'s box, at `r`, for the pointer: clicked (it opens, as
+/// the box does) and dragged. Kept out of the Tab order, where the box is already, and named
+/// for a screen reader by which end of which event it is: it was a nameless control of no role.
+fn edge_handle(ui: &mut Ui, r: Rect, id: egui::Id, it: &AgendaItem, edge: &str) -> egui::Response {
+    let resp = ui.interact(r, id, Sense::CLICK | Sense::DRAG);
+    resp.widget_info(|| {
+        let title = title_of(it);
+        let name = if edge == "start" { tf!("Start of {title}", title = title) } else { tf!("End of {title}", title = title) };
+        egui::WidgetInfo::labeled(egui::Role::Button, true, &name)
+    });
+    resp
+}
+
 /// How an event's box's edges are dragged (issue #318): its top and bottom in the day and week
 /// views, its left and right in the Schedule view, as Outlook's.
 pub(super) struct Edges<'a> {
@@ -126,7 +139,7 @@ pub(super) fn edges(ui: &mut Ui, t: &Tokens, it: &AgendaItem, r: Rect, e: &Edges
             (_, true) => r.with_min_x(r.max.x - grip),
         };
         let id = ui.scope_id().with(("edge", &it.account, &it.calendar, &it.uid, it.start, edge));
-        let resp = ui.interact(handle, id, Sense::click_and_drag()).on_hover_cursor(cursor);
+        let resp = edge_handle(ui, handle, id, it, edge).on_hover_cursor(cursor);
         clicked |= resp.clicked();
         let Some(drag) = dragged(ui, &resp, handle) else { continue };
         ui.ctx().set_cursor_icon(cursor);
@@ -153,6 +166,55 @@ pub(super) fn edges(ui: &mut Ui, t: &Tokens, it: &AgendaItem, r: Rect, e: &Edges
         ghost(ui, t, ghost_r, &(e.label)(start, end));
         if drag.done
             && let Some(act) = moved_at(it, by, Some(edge))
+        {
+            acts.push(act);
+        }
+    }
+    clicked
+}
+
+/// How an all-day event's ends are dragged along its days: in the all-day row of the day and
+/// week views, and in the month.
+pub(super) struct DayEdges<'a> {
+    /// Later days are to the left (Arabic, Hebrew): its first day's edge at the right.
+    pub leftward: bool,
+    /// Its first and last days.
+    pub days: (i64, i64),
+    /// Whether its first day's and its last day's edges are on this box (not where the days
+    /// shown cut it).
+    pub ends: (bool, bool),
+    /// The day under a point.
+    pub day_at: &'a dyn Fn(Pos2) -> i64,
+    /// Where it's outlined with new first and last days (the dragged end on the third), and what
+    /// the outline says.
+    pub ghost: &'a dyn Fn(i64, i64, i64) -> (Rect, String),
+}
+
+/// The ends of the all-day event `it`'s box at `r`, each dragged to another day to change its
+/// first or last day alone, a day long at least: while one is dragged, it's outlined over its
+/// new days; let go, it changes (`event.move` with its `edge`, by whole days, which Undo puts
+/// back); Esc leaves it as it was. Whether one was clicked: it opens, as the rest of the box does.
+pub(super) fn day_edges(ui: &mut Ui, t: &Tokens, it: &AgendaItem, r: Rect, e: &DayEdges, acts: &mut Vec<Action>) -> bool {
+    let grip = (r.width() / 4.0).clamp(2.0, 5.0);
+    let (first, last) = e.days;
+    let mut clicked = false;
+    for (edge, own) in [("start", e.ends.0), ("end", e.ends.1)] {
+        if !own {
+            continue;
+        }
+        let handle = if (edge == "start") != e.leftward { r.with_max_x(r.min.x + grip) } else { r.with_min_x(r.max.x - grip) };
+        let id = ui.scope_id().with(("day-edge", &it.account, &it.calendar, &it.uid, it.start, edge));
+        let resp = edge_handle(ui, handle, id, it, edge).on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+        clicked |= resp.clicked();
+        let Some(drag) = dragged(ui, &resp, handle) else { continue };
+        ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+        let to = (e.day_at)(drag.pointer);
+        let (a, b) = if edge == "start" { (to.min(last), last) } else { (first, to.max(first)) };
+        let by_days = if edge == "start" { a - first } else { b - last };
+        let (ghost_r, label) = (e.ghost)(a, b, if edge == "start" { a } else { b });
+        ghost(ui, t, ghost_r, &label);
+        if drag.done
+            && let Some(act) = moved_at(it, by_days.saturating_mul(86_400), Some(edge))
         {
             acts.push(act);
         }

@@ -9,6 +9,7 @@ mod notes;
 mod occurring;
 mod pattern;
 mod reminders;
+mod roles;
 mod rooms;
 mod showing;
 mod tasks;

@@ -182,8 +182,11 @@ fn appointment(it: &El, original: Option<i64>) -> Option<CalEvent> {
         if let Some(l) = it.child(list) {
             for a in l.children("Attendee").take(500) {
                 if let Some(mut p) = person(a) {
-                    if list == "Resources" {
-                        p.cutype = "RESOURCE".into();
+                    match list {
+                        "Resources" => p.cutype = "RESOURCE".into(),
+                        // Exchange's optional attendees: their time needn't be free.
+                        "OptionalAttendees" => p.role = mailcraft_model::ical::OPTIONAL.into(),
+                        _ => {}
                     }
                     // The organizer among the guests (Outlook lists them) attends their own
                     // meeting, whatever answer the server gives that place (issue #144).

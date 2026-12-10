@@ -2568,6 +2568,13 @@ count	occurrences	повторений
 	To: {who}	Кому: {who}
 	Asking their server…	Запрос к их серверу…
 	Click a time to move the meeting there	Щёлкните время, чтобы перенести туда встречу
+	Drag to move the meeting	Перетащите, чтобы перенести встречу
+	Required or optional	Обязательный или необязательный
+	Required	Обязательный
+	Optional	Необязательный
+	Start of {title}	Начало: {title}
+	End of {title}	Конец: {title}
+	{name} (optional)	{name} (необязательно)
 	Hide Scheduling Assistant	Скрыть помощника планирования
 	Scheduling Assistant	Помощник планирования
 	The next time you and your guests are all free	Ближайшее время, когда вы и все участники свободны

@@ -2564,6 +2564,13 @@ count	occurrences	次
 	To: {who}	收件者: {who}
 	Asking their server…	正在詢問他們的伺服器…
 	Click a time to move the meeting there	按一下某個時間，把會議移到那裡
+	Drag to move the meeting	拖曳以移動會議
+	Required or optional	必要或選用
+	Required	必要
+	Optional	選用
+	Start of {title}	{title} 的開始
+	End of {title}	{title} 的結束
+	{name} (optional)	{name}（選用）
 	Hide Scheduling Assistant	隱藏排程小幫手
 	Scheduling Assistant	排程小幫手
 	The next time you and your guests are all free	你和所有與會者都有空的下一個時間

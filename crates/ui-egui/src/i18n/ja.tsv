@@ -2552,6 +2552,13 @@ count	occurrences	回
 	To: {who}	宛先: {who}
 	Asking their server…	相手のサーバーに問い合わせ中…
 	Click a time to move the meeting there	時刻をクリックすると会議をそこへ移動します
+	Drag to move the meeting	ドラッグすると会議を移動します
+	Required or optional	必須または任意
+	Required	必須
+	Optional	任意
+	Start of {title}	{title}の開始
+	End of {title}	{title}の終了
+	{name} (optional)	{name} (任意)
 	Hide Scheduling Assistant	スケジュール アシスタントを隠す
 	Scheduling Assistant	スケジュール アシスタント
 	The next time you and your guests are all free	あなたと出席者全員が空いている次の時間

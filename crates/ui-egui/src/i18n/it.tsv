@@ -2556,6 +2556,13 @@ count	occurrences	ripetizioni
 	To: {who}	A: {who}
 	Asking their server…	Richiesta al loro server…
 	Click a time to move the meeting there	Fai clic su un orario per spostarvi la riunione
+	Drag to move the meeting	Trascina per spostare la riunione
+	Required or optional	Obbligatorio o facoltativo
+	Required	Obbligatorio
+	Optional	Facoltativo
+	Start of {title}	Inizio: {title}
+	End of {title}	Fine: {title}
+	{name} (optional)	{name} (facoltativo)
 	Hide Scheduling Assistant	Nascondi Assistente pianificazione
 	Scheduling Assistant	Assistente pianificazione
 	The next time you and your guests are all free	Il prossimo orario in cui tu e i partecipanti siete tutti liberi

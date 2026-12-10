@@ -215,8 +215,25 @@ fn all_day_strip(s: &Session, t: &Tokens, ui: &mut Ui, items: &[AgendaItem], col
             pos2(strip.min.x + cols.day_x(a, j) + 2.0, strip.min.y + 3.0 + 20.0 * lane as f32),
             vec2(cols.cw * (b - a + 1) as f32 - 4.0, 18.0),
         );
-        let resp = chip(ui, t, m.rect(r), it, &title_of(it), s.movable(it));
-        if resp.clicked()
+        let movable = s.movable(it);
+        let resp = chip(ui, t, m.rect(r), it, &title_of(it), movable);
+        // An all-day event's ends dragged to other days, where they're its first and last days
+        // (not where the days shown cut it).
+        let days = (day_of(it.start, s), day_of(it.end.max(it.start + 1) - 1, s));
+        let edges = moving::DayEdges {
+            leftward: m.on(),
+            days,
+            ends: (cols.day(a) == days.0, cols.day(b) == days.1),
+            day_at: &|p| cols.day(cols.column_at(m.x(p.x) - strip.min.x)),
+            ghost: &|x, y, _| {
+                let (ca, cb) = cols.columns(x, y).unwrap_or((a, b));
+                let span =
+                    Rect::from_min_size(pos2(strip.min.x + cols.day_x(ca, j) + 2.0, r.min.y), vec2(cols.cw * (cb - ca + 1) as f32 - 4.0, r.height()));
+                (m.rect(span), days_label(s, it, x, y))
+            },
+        };
+        let edge_clicked = movable && it.all_day && moving::day_edges(ui, t, it, m.rect(r), &edges, acts);
+        if (resp.clicked() || edge_clicked)
             && let Some(act) = open(s, it)
         {
             acts.push(act);
@@ -238,6 +255,13 @@ fn all_day_strip(s: &Session, t: &Tokens, ui: &mut Ui, items: &[AgendaItem], col
             }
         }
     }
+}
+
+/// What the outline of an all-day event says as its ends are dragged: its title, and its new
+/// first and last days.
+pub(super) fn days_label(s: &Session, it: &AgendaItem, first: i64, last: i64) -> String {
+    let day = |d: i64| crate::i18n::date(&dates::day_short(d, &s.clock));
+    if first == last { format!("{} · {}", title_of(it), day(first)) } else { format!("{} · {} – {}", title_of(it), day(first), day(last)) }
 }
 
 /// Each calendar's pane faintly in its colour, the hours not worked shaded, the hours' lines and

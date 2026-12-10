@@ -2556,6 +2556,13 @@ count	occurrences	előfordulás
 	To: {who}	Címzett: {who}
 	Asking their server…	A kiszolgálójuk megkérdezése…
 	Click a time to move the meeting there	Kattints egy időpontra, hogy oda helyezd át az értekezletet
+	Drag to move the meeting	Húzd az értekezlet áthelyezéséhez
+	Required or optional	Kötelező vagy nem kötelező
+	Required	Kötelező
+	Optional	Nem kötelező
+	Start of {title}	{title} kezdete
+	End of {title}	{title} vége
+	{name} (optional)	{name} (nem kötelező)
 	Hide Scheduling Assistant	Ütemezési segéd elrejtése
 	Scheduling Assistant	Ütemezési segéd
 	The next time you and your guests are all free	A következő időpont, amikor te és a résztvevők mind szabadok vagytok

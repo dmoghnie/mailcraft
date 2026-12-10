@@ -162,3 +162,44 @@ fn an_events_start_or_end_moves_alone() {
     s.run("event.move", &json!({"uid": meeting, "by": 1800, "edge": "end"})).unwrap();
     assert_eq!(invitations(&s, "Trailer cut"), 2, "the guests are told");
 }
+
+/// An event dragged, an all-day one's end dragged a day on, and one occurrence of a series
+/// dragged: Undo puts each back as it was, the last first; a meeting's guests hear of it again.
+#[test]
+fn undo_puts_a_moved_event_back() {
+    let mut s = sample_session("move-undo");
+    let lunch = made(&mut s, json!({"summary": "Lunch", "start": "2026-10-22T12:00", "end": "2026-10-22T13:00"}));
+    let festival = made(&mut s, json!({"summary": "Festival", "start": "2026-10-21", "end": "2026-10-22", "allDay": true}));
+    let weekly = made(&mut s, json!({"summary": "Stand-up", "start": "2026-10-21T09:00", "end": "2026-10-21T09:30", "repeat": "weekly"}));
+    let (l, f, w) = (when(&s, &lunch), when(&s, &festival), when(&s, &weekly));
+    let week = 7 * 86_400;
+    s.run("event.move", &json!({"uid": lunch, "by": 86_400 + 1800})).unwrap();
+    s.run("event.move", &json!({"uid": festival, "by": 2 * 86_400, "edge": "end"})).unwrap();
+    s.run("event.move", &json!({"uid": weekly, "occurrence": w.0 + week, "by": 3600})).unwrap();
+    let shown = |s: &Session| s.agenda(w.0, w.0 + 2 * week).into_iter().filter(|i| i.uid == weekly).map(|i| (i.start, i.end)).collect::<Vec<_>>();
+    assert_eq!(shown(&s), [w, (w.0 + week + 3600, w.1 + week + 3600)]);
+    assert_eq!(when(&s, &festival), (f.0, f.1 + 2 * 86_400));
+
+    s.run("edit.undo", &json!({})).unwrap();
+    assert_eq!(shown(&s), [w, (w.0 + week, w.1 + week)], "the occurrence back");
+    s.run("edit.undo", &json!({})).unwrap();
+    assert_eq!(when(&s, &festival), f, "its end back");
+    assert!(s.find_event(&festival).unwrap().1.event.all_day);
+    s.run("edit.undo", &json!({})).unwrap();
+    assert_eq!(when(&s, &lunch), l, "back to its time");
+
+    // A meeting the user organizes: its guests hear of the move, and of it put back.
+    let meeting = made(&mut s, json!({"summary": "Trailer cut", "start": "2026-10-22T15:00", "attendees": "Zoe Park <zoe@studio.example>"}));
+    let m = when(&s, &meeting);
+    s.run("event.move", &json!({"uid": meeting, "by": 3600})).unwrap();
+    s.run("edit.undo", &json!({})).unwrap();
+    assert_eq!(when(&s, &meeting), m);
+    assert_eq!(invitations(&s, "Trailer cut"), 3, "invited, moved, moved back");
+    // A move refused leaves nothing to undo of it: Undo puts back the move before it. (Undo
+    // after the refused move alone proves nothing: moving the series back is refused too.)
+    s.run("event.move", &json!({"uid": lunch, "by": 1800})).unwrap();
+    assert!(s.run("event.move", &json!({"uid": weekly, "by": 3600})).is_err());
+    s.run("edit.undo", &json!({})).unwrap();
+    assert_eq!(when(&s, &lunch), l, "the move before the refused one put back");
+    assert!(s.run("edit.undo", &json!({})).is_err(), "nothing left to undo");
+}

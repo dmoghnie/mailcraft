@@ -118,8 +118,9 @@ impl MailApp {
     /// A dialog or the File page has the keys: Esc puts it away. Whether one had them.
     fn modal_keys(&mut self, ctx: &egui::Context) -> bool {
         // Esc with a list open (a drop-down's) closes the list alone, as egui does: not the
-        // dialog or page it's on as well, with what was typed there (issue #175).
-        let escape = ctx.input(|i| i.key_pressed(Key::Escape)) && !egui::Popup::is_any_open(ctx);
+        // dialog or page it's on as well, with what was typed there (issue #175). Esc that calls
+        // a drag off (a meeting's time dragged in its Scheduling Assistant) leaves it open too.
+        let escape = ctx.input(|i| i.key_pressed(Key::Escape)) && !egui::Popup::is_any_open(ctx) && ctx.drag_stopped_id().is_none();
         if let Some(d) = &self.ui.dialog {
             // Not the part of a compaction that has a data file to itself: it can't be put away.
             let stays = matches!(d, Dialog::Compacting { account, .. } if self.session.compaction.exclusive(account));

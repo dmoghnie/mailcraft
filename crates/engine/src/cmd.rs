@@ -112,7 +112,7 @@ mod home;
 mod meetings;
 mod navigation;
 pub(crate) use navigation::go_to_message;
-pub(crate) use pim::{card_from, event_from, go_to_event, go_to_note, go_to_person};
+pub(crate) use pim::{card_from, event_from, go_to_event, go_to_note, go_to_person, move_and_tell};
 mod pgp;
 mod pim;
 mod printing;
