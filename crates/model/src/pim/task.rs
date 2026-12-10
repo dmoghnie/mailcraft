@@ -205,6 +205,29 @@ impl Task {
         Some(at.saturating_add(self.start?.saturating_sub(day)))
     }
 
+    /// Give its due day a time of day (`at`, UTC: a time on that day), or none (`None`: the day
+    /// alone, as Outlook keeps it). Written as `DUE` with that time, RFC 5545 §3.8.2.3; kept when
+    /// the day is changed. No time without a due day.
+    pub fn set_due_at(&mut self, at: Option<i64>) {
+        let kept = self.due.zip(at);
+        self.source.get_or_insert_with(Box::default).due = kept;
+        self.drop_empty_source();
+    }
+
+    /// Give its start day a time of day, or none (as [`Task::set_due_at`]): `DTSTART`.
+    pub fn set_start_at(&mut self, at: Option<i64>) {
+        let kept = self.start.zip(at);
+        self.source.get_or_insert_with(Box::default).start = kept;
+        self.drop_empty_source();
+    }
+
+    /// No [`Task::source`] where it says nothing.
+    fn drop_empty_source(&mut self) {
+        if self.source.as_deref().is_some_and(|s| *s == TaskSource::default()) {
+            self.source = None;
+        }
+    }
+
     /// The day it's due (days since the epoch), when it has one: the same day in every time
     /// zone, as it's kept at UTC midnight.
     pub fn due_day(&self) -> Option<i64> {

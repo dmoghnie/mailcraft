@@ -153,6 +153,26 @@ pub(crate) fn check_task(t: &Task, before: Option<&Task>) -> Result<(), CmdError
     Ok(())
 }
 
+/// Whether `t` has a time of day on its start or due day that `before` didn't (gap 14): kept on
+/// a CalDAV server's task list alone (Exchange's tasks and those kept here are by day, as
+/// Outlook's). One taken off, or kept as it was, is no new time.
+fn new_time(t: &Task, before: Option<&Task>) -> bool {
+    let times = |x: Option<&Task>| x.and_then(|x| x.source.as_deref()).map_or((None, None), |s| (s.start, s.due));
+    let ((start, due), (was_start, was_due)) = (times(Some(t)), times(before));
+    (start.is_some() && start != was_start) || (due.is_some() && due != was_due)
+}
+
+/// A CalDAV task's start day beside a due time starts at the start of its day (gap 14): its
+/// `DTSTART` and `DUE` have a time both or neither (RFC 5545 §3.8.2.3).
+fn start_of_day(clock: &mailcraft_model::dates::Clock, t: &mut Task) {
+    if let (Some(day), None, Some(_)) = (t.start, t.start_at(), t.due_at()) {
+        t.set_start_at(Some(clock.utc(day)));
+    }
+}
+
+/// Why a time of day isn't set on a task that's not in a CalDAV task list.
+const TIMES_ON_CALDAV: &str = "a time of day is kept on a CalDAV server's task list alone: this task's dates are days alone";
+
 /// A rule with `COUNT` counted down by the time just done (`None`: that was its last), so a
 /// series that ends after so many times ends; any other rule as it is.
 fn count_down(rule: &str) -> Option<String> {
@@ -454,6 +474,9 @@ impl Session {
     /// Add a task to a task list of its account's server (`None`: the account's default).
     pub fn create_task_in(&mut self, account: Option<&str>, list: Option<&str>, t: Task) -> CmdResult {
         check_task(&t, None)?;
+        if new_time(&t, None) && self.list_for(&self.account_or_shown(account)?, list)?.is_empty() {
+            return Err(CmdError::Disabled(TIMES_ON_CALDAV.into()));
+        }
         self.add_task(account, list, t, false)
     }
 
@@ -496,6 +519,9 @@ impl Session {
             _ => self.list_for(&account, list)?,
         };
         let remote = self.tasks_sync(&account) || !list.is_empty();
+        if !list.is_empty() {
+            start_of_day(&self.clock, &mut t);
+        }
         let p = self.pim_mut(&account);
         // One it takes the place of keeps its item on the server: changed there, not made twice.
         let mut kept = StoredTask::default();
@@ -517,7 +543,7 @@ impl Session {
         let list = self.find_task_in(Some(&account), uid).map(|r| r.list).unwrap_or_default();
         self.task_writable(&account, &list)?;
         self.task_whole(uid)?;
-        let now = self.clock.now;
+        let (now, clock) = (self.clock.now, self.clock);
         let remote = self.tasks_sync(&account) || !list.is_empty();
         let p = self.pim_mut(&account);
         let Some(stored) = p.tasks.iter_mut().find(|t| t.task.uid == uid) else { return Err(CmdError::Params(format!("no task `{uid}`"))) };
@@ -526,6 +552,12 @@ impl Session {
         change(&mut t);
         t.uid = before.uid.clone();
         check_task(&t, Some(&before))?;
+        if list.is_empty() && new_time(&t, Some(&before)) {
+            return Err(CmdError::Disabled(TIMES_ON_CALDAV.into()));
+        }
+        if !list.is_empty() {
+            start_of_day(&clock, &mut t);
+        }
         tidy(&mut t, now);
         if t == before {
             return Ok(serde_json::json!({"uid": uid, "changed": false}));

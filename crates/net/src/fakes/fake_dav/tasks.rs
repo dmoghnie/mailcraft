@@ -9,6 +9,8 @@ use mailcraft_model::zone::Zone;
 use super::*;
 use crate::dav::{Dav, Where, sync};
 
+mod editing;
+
 const AT: Where<'static> = Where { email: USER, username: "", others: &[], imap_host: "imap.example", caldav: None, carddav: None, mails: true };
 
 fn task(uid: &str, title: &str) -> Task {

@@ -6,7 +6,7 @@ use super::*;
 use crate::session::pim::{TaskHeading, TaskLine, TasksOrder};
 
 /// What a task's params look like (create and update; update also takes its `uid`).
-const TASK_PARAMS: &str = r#"{"title": string, "notes"?: string, "start"?: "YYYY-MM-DD" | "" (none), "due"?: "YYYY-MM-DD" | "" (none), "status"?: "notStarted"|"inProgress"|"completed"|"waiting"|"deferred", "percent"?: 0-100, "priority"?: "low"|"normal"|"high", "categories"?: [string] | "Work, Clients", "reminder"?: "YYYY-MM-DDTHH:MM" | "none", "repeat"?: "daily"|"weekly"|"monthly"|"yearly"|RRULE|"none", "account"?: string, "list"?: string (a task list's id, from task.lists; else the account's default), "message"?: string (task.create: the Message-ID of the message it's made from, kept as its link but in an Exchange account)}"#;
+const TASK_PARAMS: &str = r#"{"title": string, "notes"?: string, "start"?: "YYYY-MM-DD" | "" (none), "due"?: "YYYY-MM-DD" | "" (none), "startTime"?: "HH:MM" | "" (the day alone), "dueTime"?: "HH:MM" | "" (a CalDAV task list's tasks: a start day without a time beside a due time starts at the start of its day), "status"?: "notStarted"|"inProgress"|"completed"|"waiting"|"deferred", "percent"?: 0-100, "priority"?: "low"|"normal"|"high", "categories"?: [string] | "Work, Clients", "reminder"?: "YYYY-MM-DDTHH:MM" | "none", "repeat"?: "daily"|"weekly"|"monthly"|"yearly"|RRULE|"none", "account"?: string, "list"?: string (a task list's id, from task.lists; else the account's default), "message"?: string (task.create: the Message-ID of the message it's made from, kept as its link but in an Exchange account)}"#;
 
 fn has_task(s: &Session) -> Option<&'static str> {
     if s.pim.values().any(|p| !p.tasks.is_empty()) { None } else { Some("there are no tasks") }
@@ -17,7 +17,7 @@ fn task_json(account: &str, list: &str, t: &Task) -> Value {
     json!({
         "uid": t.uid, "account": account, "list": list, "title": t.title, "notes": t.notes, "start": t.start, "due": t.due,
         "completed": t.completed, "status": t.status.code(), "percent": t.percent, "priority": t.priority.code(),
-        "categories": t.categories, "reminder": t.reminder, "repeat": t.rrule, "modified": t.modified,
+        "startAt": t.start_at(), "dueAt": t.due_at(), "categories": t.categories, "reminder": t.reminder, "repeat": t.rrule, "modified": t.modified,
         "parent": t.parent(), "message": t.message_id(),
     })
 }
@@ -193,6 +193,80 @@ fn day_param(s: &Session, v: &Value, k: &str) -> Result<Option<Option<i64>>, Cmd
     }
 }
 
+/// A time of day from params: `HH:MM` as (hour, minute), `""`, `"none"` or null for none (the
+/// day alone); `None` when not given.
+fn time_param(v: &Value, k: &str) -> Result<Option<Option<(i64, i64)>>, CmdError> {
+    let typed = match v.get(k) {
+        None => return Ok(None),
+        Some(Value::Null) => return Ok(Some(None)),
+        Some(Value::String(x)) if matches!(x.trim(), "" | "none") => return Ok(Some(None)),
+        Some(Value::String(x)) => x.trim(),
+        Some(_) => return Err(CmdError::Params(format!("`{k}` is a time of day (HH:MM)"))),
+    };
+    let hm = typed
+        .split_once(':')
+        .filter(|(h, m)| (1..=2).contains(&h.len()) && m.len() == 2)
+        .and_then(|(h, m)| Some((h.parse::<i64>().ok()?, m.parse::<i64>().ok()?)))
+        .filter(|(h, m)| (0..24).contains(h) && (0..60).contains(m));
+    hm.map(|x| Some(Some(x)))
+        .ok_or_else(|| CmdError::Params(format!("`{k}` is a time of day (HH:MM), not `{}`", typed.chars().take(40).collect::<String>())))
+}
+
+/// The time a day (UTC midnight, a local day) at `hm` is, as `before` had it when that's the
+/// same time of day (a server's time with seconds isn't cut to the minute).
+fn at_time(s: &Session, day: i64, (h, m): (i64, i64), before: Option<i64>) -> i64 {
+    let at = s.clock.utc(day.saturating_add(h * 3600 + m * 60));
+    before.filter(|b| b.div_euclid(60) == at.div_euclid(60)).unwrap_or(at)
+}
+
+/// A task's start and due times of day from params (`startTime`, `dueTime`, gap 14), on the days
+/// it has now. A task's start and due have a time of day both or neither (RFC 5545 §3.8.2.3):
+/// a due time taken off takes the start's with it, and a start time given beside a due day alone
+/// is refused, as is a time with no day (a start day beside a due time starts at the start of
+/// its day: [`Session::update_task`]).
+fn times_from(s: &Session, v: &Value, t: &mut Task) -> Result<(), CmdError> {
+    let (start, due) = (time_param(v, "startTime")?, time_param(v, "dueTime")?);
+    if start.is_none() && due.is_none() {
+        return Ok(());
+    }
+    if let Some(hm) = start {
+        let at = match (t.start, hm) {
+            (Some(day), Some(hm)) => Some(at_time(s, day, hm, t.start_at())),
+            (None, Some(_)) => return Err(CmdError::Params("a start time needs a start date".into())),
+            (_, None) => None,
+        };
+        // The same time kept as it's kept (its day moved since is no change).
+        if at != t.start_at() {
+            t.set_start_at(at);
+        }
+    }
+    if let Some(hm) = due {
+        let at = match (t.due, hm) {
+            (Some(day), Some(hm)) => Some(at_time(s, day, hm, t.due_at())),
+            (None, Some(_)) => return Err(CmdError::Params("a due time needs a due date".into())),
+            (_, None) => None,
+        };
+        // The same time kept as it's kept (its day moved since is no change).
+        if at != t.due_at() {
+            t.set_due_at(at);
+        }
+    }
+    if t.start_at().is_some() && t.due.is_some() && t.due_at().is_none() {
+        if matches!(start, Some(Some(_))) {
+            return Err(CmdError::Params("give the due date a time too: a task's start and due have a time both or neither".into()));
+        }
+        if due == Some(None) {
+            t.set_start_at(None);
+        }
+    }
+    if let (Some(a), Some(b)) = (t.start_at(), t.due_at())
+        && b < a
+    {
+        return Err(CmdError::Params("the task is due before it starts".into()));
+    }
+    Ok(())
+}
+
 /// A task from command params, starting from `t` (what's not given stays).
 pub(crate) fn task_from(s: &Session, v: &Value, mut t: Task) -> Result<Task, CmdError> {
     if let Some(x) = p::str(v, "title") {
@@ -207,6 +281,14 @@ pub(crate) fn task_from(s: &Session, v: &Value, mut t: Task) -> Result<Task, Cmd
     if let Some(d) = day_param(s, v, "due")? {
         t.due = d;
     }
+    // A day taken off takes its time with it.
+    if t.start.is_none() {
+        t.set_start_at(None);
+    }
+    if t.due.is_none() {
+        t.set_due_at(None);
+    }
+    times_from(s, v, &mut t)?;
     if let Some(x) = p::str(v, "priority") {
         t.priority = TaskPriority::from_code(x).ok_or_else(|| CmdError::Params(format!("`{x}` is not low, normal or high")))?;
     }
