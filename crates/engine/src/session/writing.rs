@@ -605,6 +605,8 @@ impl Session {
             seven_bit: false,
             keep_bcc: kept,
             source,
+            // Its follow-up, in a draft's copy alone (gap 29): never sent to its recipients.
+            follow_up: c.follow_up.filter(|_| kept).map(|f| mime::FollowUpField { due: f.due, reminder: f.reminder }),
         })
     }
 

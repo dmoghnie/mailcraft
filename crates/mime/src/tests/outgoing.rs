@@ -4,6 +4,7 @@
 use super::*;
 
 mod draft_source;
+mod follow_up;
 mod importance;
 mod kept_cid;
 mod meeting_parts;

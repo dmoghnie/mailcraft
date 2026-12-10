@@ -2,7 +2,10 @@
 //! what a saved one asks of its sending (its importance, a read receipt, the message it
 //! answers or forwards).
 
+mod follow_up;
 pub mod reply;
+
+pub use follow_up::{FOLLOW_UP_HEADER, FollowUpField, draft_follow_up, follow_up_field, read_follow_up};
 
 use super::*;
 
@@ -106,6 +109,10 @@ pub struct Draft {
     /// which gets its flag once it's sent ([`SOURCE_HEADER`]).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub source: String,
+    /// In a draft's copy too: the follow-up it's flagged with for its sender, for another
+    /// computer's MailCraft to open it with ([`FOLLOW_UP_HEADER`]). Never in what's sent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub follow_up: Option<FollowUpField>,
     /// Every part 7-bit (an attached message in base64 when it has 8-bit text), as a signed
     /// message must be to arrive byte for byte (RFC 8551 §3.1.2).
     #[serde(skip)]
@@ -243,6 +250,9 @@ pub fn build<'d>(d: &'d Draft, from: &EmailAddress, date: i64, message_id: &str)
     let source: String = d.source.chars().filter(|c| !c.is_control()).take(900).collect();
     if d.keep_bcc && !source.trim().is_empty() {
         b = b.header(SOURCE_HEADER, mail_builder::headers::text::Text::new(source));
+    }
+    if let Some(f) = d.follow_up.filter(|_| d.keep_bcc) {
+        b = b.header(FOLLOW_UP_HEADER, mail_builder::headers::raw::Raw::new(follow_up_field(f)));
     }
     if !d.reply_to.is_empty() {
         b = b.reply_to(b_list(&d.reply_to));

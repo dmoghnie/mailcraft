@@ -8,7 +8,7 @@ use super::*;
 
 mod drafts;
 mod replies;
-pub(crate) use drafts::{DRAFT_FOLLOW_UPS, DraftFollowUp, sound_drafts};
+pub(crate) use drafts::{DRAFT_FOLLOW_UPS, DraftFollowUp, follow_up_in, sound_drafts};
 pub use replies::SentFollowUp;
 pub(crate) use replies::{REPLY_WATCHES, ReplyWatch, sound_watches};
 

@@ -505,15 +505,14 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 29. Following up mail sent: what isn't done yet
 
-- **Impact:** A message flagged after it was sent (#297) isn't marked complete by a reply, nor is
-  one flagged in Outlook. A reply counts only by the message it answers (`In-Reply-To`,
-  `References`), not by its subject, and not in Junk Email or Deleted Items. A draft's follow-up
-  is known to the MailCraft that kept it: opened on another computer, the draft has none.
-  Outlook's flag for the recipients isn't offered.
-- **Workaround:** Mark those complete by hand; choose the follow-up again on the other computer.
-- **Cause:** What's watched for a reply is the mail sent with a follow-up, by its Message-ID, and
-  a draft's follow-up is kept in MailCraft's own data rather than in the draft, where it would go
-  to the recipients with it.
+- **Impact:** A message in Sent flagged in Outlook, by a rule, or in MailCraft on another
+  computer isn't marked complete by a reply here (#297). Outlook's flag for the recipients isn't
+  offered. A reply in Junk Email or Deleted Items doesn't count, on purpose: mail there isn't
+  an answer you have; moved out (**Not junk**), it counts.
+- **Workaround:** Mark those complete by hand, or flag the message again in MailCraft here.
+- **Cause:** What's watched for a reply is the mail flagged in MailCraft on this computer, kept
+  in its own data. A flag that comes from the server doesn't say who set it, or that a reply
+  should end it.
 
 ### 30. Automatic replies: what isn't done yet
 
