@@ -34,7 +34,7 @@ impl SpellingForm {
     /// The window for message `c`, from its start; `send`: opened by Send, with its params.
     pub fn new(c: &Compose, send: Option<Value>) -> SpellingForm {
         let mut mistakes = Mistakes::default();
-        mistakes.follow(&c.subject, &c.body);
+        mistakes.follow(c);
         SpellingForm { compose: c.id, from: (Field::Subject, 0), mistakes, shown: None, to: String::new(), send }
     }
 
@@ -70,7 +70,7 @@ pub(super) fn draw(ui: &mut Ui, f: &mut SpellingForm, s: &Session, t: &Tokens, a
     title(ui, t, "Spelling");
     // The message gone (sent, discarded): nothing left to go through.
     let Some(c) = s.all_composes().find(|c| c.id == f.compose) else { return false };
-    f.mistakes.follow(&c.subject, &c.body);
+    f.mistakes.follow(c);
     let next = f.mistakes.next(&c.subject, &c.body, f.from);
     if next.as_ref() != f.shown.as_ref().map(|(m, _)| m) {
         f.shown = next.map(|m| {

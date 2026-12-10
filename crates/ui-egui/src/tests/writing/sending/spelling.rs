@@ -176,3 +176,44 @@ fn f7_in_a_message_s_window_leaves_an_open_dialog_alone() {
     frame(&ctx, &mut a, vec![]);
     assert_eq!(shown_word(&a).as_deref(), Some("tomorow"));
 }
+
+/// The text an HTML signature or a pasted table stands for, which the editor keeps unseen under
+/// the signature or table drawn over it, isn't gone through: the Spelling window, and Send with
+/// spelling checked before sending, stopped at words the person couldn't see, and a change there
+/// turned the signature or table back into plain text.
+#[test]
+fn the_text_under_a_signature_or_table_drawn_is_left_alone() {
+    let (mut a, ctx) = writing("spelling-cards", "Plans", "");
+    a.run("compose.discard", json!({}));
+    let code = "<table><tr><td><b>Riley</b></td><td>Will recieve it</td></tr></table>";
+    a.run("account.setSignature", json!({"account": "sample", "signature": "", "code": code}));
+    a.run("mail.new", json!({}));
+    let signed = a.session.compose.as_ref().map(|c| c.body.clone()).unwrap_or_default();
+    a.run("compose.update", json!({"to": "ann@example.org", "subject": "Plans", "body": format!("We recieve it tomorow.{signed}")}));
+    let table = "<table><tr><td>Frames</td><td>Recieve</td></tr></table>";
+    a.run("compose.pasteHtml", json!({"html": table, "at": "We recieve it tomorow.".len()}));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let cards = |a: &MailApp| a.session.compose.as_ref().map(|c| (c.signature_card().is_some(), c.table_places().len()));
+    assert_eq!(cards(&a), Some((true, 1)), "{:?}", a.session.compose.as_ref().map(|c| &c.body));
+    frame(&ctx, &mut a, vec![key(Key::F7, Modifiers::NONE)]);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(shown_word(&a).as_deref(), Some("recieve"));
+    click_named(&ctx, &mut a, "receive");
+    click_named(&ctx, &mut a, "Change all");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(shown_word(&a).as_deref(), Some("tomorow"), "the table's and the signature's left alone");
+    click_named(&ctx, &mut a, "tomorrow");
+    click_named(&ctx, &mut a, "Change");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(shown_word(&a), None, "none left that can be seen");
+    assert_eq!(cards(&a), Some((true, 1)), "the signature and the table still drawn");
+    let body = a.session.compose.as_ref().map(|c| c.body.clone()).unwrap_or_default();
+    assert!(body.starts_with("We receive it tomorrow.") && body.contains("Will recieve it") && body.contains("Recieve"), "{body:?}");
+    click_named(&ctx, &mut a, "Close");
+    // Sent at once with spelling checked before sending: nothing seen is misspelled.
+    a.run("options.spellingBeforeSend", json!({"on": true}));
+    click_named(&ctx, &mut a, "Send");
+    assert!(a.ui.dialog.is_none() && a.session.compose.is_none(), "sent");
+}

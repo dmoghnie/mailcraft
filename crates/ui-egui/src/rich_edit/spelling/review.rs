@@ -1,9 +1,13 @@
 //! What the Spelling window (F7) goes through: the message's misspelled words in order, the
 //! subject's first and then the text's, each with the sentence it's in. They're found as the
 //! words underlined as you type are (none in a quoted line or a quoted original's header), even
-//! with that turned off.
+//! with that turned off. Not in text the editor keeps unseen under what it draws over it (an HTML
+//! signature, a pasted table): the person can't see it, and a change there turns the signature
+//! or the table back into its text.
 
 use std::ops::Range;
+
+use mailcraft_engine::Compose;
 
 use super::{Marks, SUGGESTIONS, language};
 
@@ -38,40 +42,58 @@ impl Mistake {
 pub(crate) struct Mistakes {
     subject: Marks,
     body: Marks,
+    /// The characters of the text left out ([`unseen`]).
+    unseen: Vec<Range<usize>>,
 }
 
 impl Mistakes {
-    /// Worked out again for the subject and text as they are now.
-    pub(crate) fn follow(&mut self, subject: &str, body: &str) {
-        self.subject.check(subject, None);
-        self.body.check(body, None);
+    /// Worked out again for message `c`'s subject and text as they are now.
+    pub(crate) fn follow(&mut self, c: &Compose) {
+        self.subject.check(&c.subject, None);
+        self.body.check(&c.body, None);
+        self.unseen = unseen(c);
+    }
+
+    /// The misspelled words of `field`, by character: the text's, but those left out.
+    fn of(&self, field: Field) -> impl Iterator<Item = &Range<usize>> {
+        let (marks, unseen) = match field {
+            Field::Subject => (&self.subject, &[][..]),
+            Field::Body => (&self.body, &self.unseen[..]),
+        };
+        marks.marks.iter().filter(move |r| !unseen.iter().any(|u| r.start < u.end && u.start < r.end))
     }
 
     /// Whether there are any.
     pub(crate) fn any(&self) -> bool {
-        !self.subject.marks.is_empty() || !self.body.marks.is_empty()
+        self.of(Field::Subject).next().is_some() || self.of(Field::Body).next().is_some()
     }
 
     /// The first misspelled word at or after character `from.1` of field `from.0`, the subject
     /// coming before the text.
     pub(crate) fn next(&self, subject: &str, body: &str, from: (Field, usize)) -> Option<Mistake> {
-        [(Field::Subject, &self.subject, subject), (Field::Body, &self.body, body)].into_iter().filter(|(field, _, _)| *field >= from.0).find_map(
-            |(field, marks, text)| {
-                let at = if field == from.0 { from.1 } else { 0 };
-                let range = marks.marks.iter().find(|r| r.start >= at)?.clone();
-                Some(Mistake { field, word: chars(text, range.clone()), range })
-            },
-        )
+        [(Field::Subject, subject), (Field::Body, body)].into_iter().filter(|(field, _)| *field >= from.0).find_map(|(field, text)| {
+            let at = if field == from.0 { from.1 } else { 0 };
+            let range = self.of(field).find(|r| r.start >= at)?.clone();
+            Some(Mistake { field, word: chars(text, range.clone()), range })
+        })
     }
 
     /// Where `word` is misspelled, as it's written there (Change all): the characters it starts
     /// at in the subject and in the text.
     pub(crate) fn places(&self, subject: &str, body: &str, word: &str) -> (Vec<usize>, Vec<usize>) {
-        let of = |marks: &Marks, text: &str| -> Vec<usize> {
-            marks.marks.iter().filter(|r| r.len() == word.chars().count() && chars(text, (*r).clone()) == word).map(|r| r.start).collect()
+        let of = |field: Field, text: &str| -> Vec<usize> {
+            self.of(field).filter(|r| r.len() == word.chars().count() && chars(text, (*r).clone()) == word).map(|r| r.start).collect()
         };
-        (of(&self.subject, subject), of(&self.body, body))
+        (of(Field::Subject, subject), of(Field::Body, body))
     }
+}
+
+/// The characters of `c`'s text the Spelling window leaves out: what the editor keeps unseen
+/// under an HTML signature or a pasted table it draws in its place
+/// (`reading/signature_card.rs`, `reading/compose/tables.rs`). The person can't see a word
+/// there, and once that text is changed the signature or table is its plain text again.
+fn unseen(c: &Compose) -> Vec<Range<usize>> {
+    c.table_places().into_iter().map(|(_, r)| r).chain(c.signature_place()).collect()
 }
 
 /// The characters of `text` in `range`.
@@ -113,12 +135,17 @@ mod tests {
         super::super::follow(true, &BTreeSet::new());
     }
 
+    /// A message being written with this subject and text.
+    fn writing(subject: &str, body: &str) -> Compose {
+        Compose { subject: subject.into(), body: body.into(), ..Default::default() }
+    }
+
     #[test]
     fn the_misspelled_words_are_gone_through_in_order() {
         english();
         let (subject, body) = ("Abuot the plan", "See you tomorow.\n> I wrot this\nWe recieve it tomorow.");
         let mut m = Mistakes::default();
-        m.follow(subject, body);
+        m.follow(&writing(subject, body));
         assert!(m.any());
         let mut seen = Vec::new();
         let mut from = (Field::Subject, 0);
@@ -145,12 +172,12 @@ mod tests {
         // Checked when asked, even with spelling as you type turned off.
         super::super::follow(false, &BTreeSet::new());
         let mut off = Mistakes::default();
-        off.follow(subject, body);
+        off.follow(&writing(subject, body));
         assert!(off.any());
         super::super::follow(true, &BTreeSet::new());
 
         let mut none = Mistakes::default();
-        none.follow("Plans", "See you tomorrow.");
+        none.follow(&writing("Plans", "See you tomorrow."));
         assert!(!none.any() && none.next("Plans", "See you tomorrow.", (Field::Subject, 0)).is_none());
     }
 
