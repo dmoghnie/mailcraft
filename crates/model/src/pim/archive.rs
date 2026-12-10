@@ -5,6 +5,8 @@
 //! one only read, one subscribed to by its link, a colleague's free/busy times, nor a task whose
 //! item on the server holds more than it.
 
+use std::collections::{HashMap, HashSet};
+
 use serde::{Deserialize, Serialize};
 
 use super::{LOCAL, Pim, StoredEvent, is_server_calendar};
@@ -39,10 +41,11 @@ impl OldItems {
     pub fn len(&self) -> usize {
         self.events.len().saturating_add(self.tasks.len())
     }
+}
 
-    fn has_event(&self, e: &StoredEvent) -> bool {
-        self.events.iter().any(|x| x.place == e.calendar && x.uid == e.event.uid)
-    }
+/// Where each of `items` is, as a set: an item looked for among them at once.
+fn keys(items: &[ItemPlace]) -> HashSet<(&str, &str)> {
+    items.iter().map(|i| (i.place.as_str(), i.uid.as_str())).collect()
 }
 
 /// Whether a series' rule ends (`COUNT` or `UNTIL`), or it has none (its dates listed): one
@@ -85,25 +88,40 @@ impl Pim {
 
     /// The events that ended before `before` (Unix seconds), each with its changed occurrences,
     /// and the tasks completed before it, of the calendars and lists that may be archived;
-    /// [`OLD_ITEMS_MAX`] of each at most.
+    /// [`OLD_ITEMS_MAX`] of each at most. The calendar is looked through once: each series' events
+    /// are gathered in one pass (looked for among all of them for each, a calendar of years of
+    /// meetings froze the window as AutoArchive ran).
     pub fn old_items(&self, before: i64) -> OldItems {
         let mut out = OldItems::default();
-        let mut seen: std::collections::HashSet<(&str, &str)> = std::collections::HashSet::new();
+        // Each (calendar, uid) once, in the order first met, with its events.
+        let mut at: HashMap<(&str, &str), usize> = HashMap::new();
+        let mut series: Vec<((&str, &str), Vec<&StoredEvent>)> = Vec::new();
         for e in &self.events {
+            crate::work::steps(1);
+            let key = (e.calendar.as_str(), e.event.uid.as_str());
+            if key.1.trim().is_empty() {
+                continue;
+            }
+            match at.get(&key).and_then(|i| series.get_mut(*i)) {
+                Some((_, all)) => all.push(e),
+                None => {
+                    at.insert(key, series.len());
+                    series.push((key, vec![e]));
+                }
+            }
+        }
+        for ((calendar, uid), all) in series {
+            crate::work::steps(all.len());
             if out.events.len() >= OLD_ITEMS_MAX {
                 break;
             }
-            let (calendar, uid) = (e.calendar.as_str(), e.event.uid.as_str());
-            if uid.trim().is_empty() || !seen.insert((calendar, uid)) || !self.calendar_archivable(calendar) {
-                continue;
-            }
             // The series and its changed occurrences: all of them over.
-            let all = self.events.iter().filter(|x| x.calendar == calendar && x.event.uid == uid);
-            if all.map(|x| last_end(&x.event)).all(|end| end.is_some_and(|t| t < before)) {
+            if self.calendar_archivable(calendar) && all.iter().all(|x| last_end(&x.event).is_some_and(|t| t < before)) {
                 out.events.push(ItemPlace { place: calendar.to_string(), uid: uid.to_string() });
             }
         }
         for t in &self.tasks {
+            crate::work::steps(1);
             if out.tasks.len() >= OLD_ITEMS_MAX {
                 break;
             }
@@ -118,11 +136,24 @@ impl Pim {
     /// A copy holding only `items` of its events and tasks (and its calendars and task lists),
     /// as they go into an archive's data file.
     pub fn only(&self, items: &OldItems) -> Pim {
+        let (events, tasks) = (keys(&items.events), keys(&items.tasks));
         Pim {
             calendars: self.calendars.clone(),
-            events: self.events.iter().filter(|e| items.has_event(e)).cloned().collect(),
+            events: self
+                .events
+                .iter()
+                .inspect(|_| crate::work::steps(1))
+                .filter(|e| events.contains(&(e.calendar.as_str(), e.event.uid.as_str())))
+                .cloned()
+                .collect(),
             task_lists: self.task_lists.clone(),
-            tasks: self.tasks.iter().filter(|t| items.tasks.iter().any(|x| x.place == t.list && x.uid == t.task.uid)).cloned().collect(),
+            tasks: self
+                .tasks
+                .iter()
+                .inspect(|_| crate::work::steps(1))
+                .filter(|t| tasks.contains(&(t.list.as_str(), t.task.uid.as_str())))
+                .cloned()
+                .collect(),
             guest_copies: self.guest_copies.clone(),
             ..Default::default()
         }
@@ -216,5 +247,25 @@ mod tests {
         assert_eq!(only.tasks.len(), 2);
         assert!(only.cards.is_empty() && only.notes.is_empty());
         assert!(p.old_items(i64::MIN).is_empty());
+    }
+
+    /// A big calendar and task list are looked through once: each series' events gathered in
+    /// one pass, not looked for again among all of them for each (50,000 past events froze the
+    /// window as AutoArchive ran), and the copy for the file picked out by a set. The events
+    /// looked at are counted, held in proportion to the calendar whatever the machine's load.
+    #[test]
+    fn a_big_calendar_is_looked_through_once() {
+        let n = 5_000;
+        let old = NOW - 100 * DAY;
+        let p = Pim {
+            calendars: vec![CalendarInfo::local()],
+            events: (0..n).map(|i| event(LOCAL, &format!("e{i}"), old, None)).collect(),
+            tasks: (0..n).map(|i| task("", &format!("t{i}"), Some(old))).collect(),
+            ..Default::default()
+        };
+        let items = crate::work::linear(n, || p.old_items(NOW));
+        assert_eq!((items.events.len(), items.tasks.len()), (n, n));
+        let only = crate::work::linear(n, || p.only(&items));
+        assert_eq!((only.events.len(), only.tasks.len()), (n, n));
     }
 }
