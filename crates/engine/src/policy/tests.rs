@@ -204,6 +204,9 @@ fn an_update_mirror_is_https_alone() {
     assert_eq!(o.update_mirror(), Some("https://updates.contoso.example/mailcraft/"));
     assert_eq!(o.effective(&[]).update_mirror.as_deref(), Some("https://updates.contoso.example/mailcraft/"));
     assert!(o.ignored.is_empty(), "{:?}", o.ignored);
+    for taken in ["https://updates.contoso.example:8443/", "https://[2001:db8::1]:8443/", "https://[2001:db8::1]/"] {
+        assert_eq!(org(json!({"updateMirror": taken})).top.update_mirror.as_deref(), Some(taken), "{taken}");
+    }
     for refused in [
         json!("http://updates.contoso.example/"),
         json!("http://127.0.0.1:8123/"),
@@ -214,6 +217,13 @@ fn an_update_mirror_is_https_alone() {
         json!("https://updates.contoso.example/?x"),
         json!("https://updates.contoso.example/a/../"),
         json!("https://updates.contoso.example/a b/"),
+        json!("https://updates.contoso.example:0/mailcraft/"),
+        json!("https://h:99999/"),
+        json!("https://:443/"),
+        json!("https://h:/"),
+        json!("https://h:x/"),
+        json!("https://[::1/"),
+        json!("https://[::1]x/"),
         json!(7),
     ] {
         let o = org(json!({"updateMirror": refused}));

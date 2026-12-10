@@ -306,11 +306,33 @@ fn mirror(v: Option<&Value>, at: &str, ignored: &mut Vec<String>) -> Option<Stri
     let host = rest.split('/').next().unwrap_or_default();
     let plain = rest.bytes().all(|b| b.is_ascii_graphic() && !b"?#@\\%".contains(&b));
     let dots = rest.split('/').skip(1).any(|part| part == "." || part == "..");
-    if host.is_empty() || !plain || dots {
+    if !host_and_port(host) || !plain || dots {
         note(ignored, format!("{at}: an https address of the organisation's copy of MailCraft's releases, not `{s}`"));
         return None;
     }
     Some(format!("https://{rest}{}", if rest.ends_with('/') { "" } else { "/" }))
+}
+
+/// Whether `authority` is a host with, after a `:`, a port 1 to 65535, as MailCraft's network
+/// side reads one (`[…]` around an IPv6 address). Without this, `https://h:0/` was taken here and
+/// refused there: File › Info said updates came from it while they came from GitHub.
+fn host_and_port(authority: &str) -> bool {
+    let port_ok = |p: &str| p.parse::<u16>().is_ok_and(|p| p != 0);
+    let (host, port) = match authority.strip_prefix('[') {
+        Some(v6) => match v6.split_once(']') {
+            Some((h, "")) => (h, None),
+            Some((h, after)) => match after.strip_prefix(':') {
+                Some(p) => (h, Some(p)),
+                None => return false,
+            },
+            None => return false,
+        },
+        None => match authority.rsplit_once(':') {
+            Some((h, p)) => (h, Some(p)),
+            None => (authority, None),
+        },
+    };
+    !host.is_empty() && port.is_none_or(port_ok)
 }
 
 fn domain_servers(v: &Value, at: &str, ignored: &mut Vec<String>) -> Option<DomainServers> {
