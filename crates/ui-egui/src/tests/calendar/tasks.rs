@@ -4,6 +4,8 @@
 
 use super::*;
 
+mod caldav;
+
 #[test]
 fn tasks_are_made_listed_and_shown_in_the_calendar() {
     let (mut a, _) = app("tasks-ui");

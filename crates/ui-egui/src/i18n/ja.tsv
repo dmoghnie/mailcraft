@@ -3331,3 +3331,4 @@ count	occurrences	回
 	Move expired mail to Deleted Items	期限切れのメールを削除済みアイテムに移動
 	Old calendar items and completed tasks follow these settings too.	古い予定表アイテムと完了したタスクにもこの設定が適用されます。
 	With all folders, calendar items that ended before then and tasks completed before then go too.	すべてのフォルダーを選ぶと、それより前に終了した予定表アイテムと、それより前に完了したタスクも対象になります。
+	No time	時刻なし

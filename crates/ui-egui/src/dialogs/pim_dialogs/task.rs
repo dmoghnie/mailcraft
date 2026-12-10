@@ -27,8 +27,8 @@ pub struct TaskForm {
     /// Local `YYYY-MM-DD`, or empty for none.
     pub start: String,
     pub due: String,
-    /// The times of day those days came with from elsewhere (Nextcloud's Tasks), shown beside
-    /// them and kept when they're changed here (issue #294); empty for none.
+    /// The times of day those days have (issue #294; empty: the day alone), as typed: set and
+    /// changed here in a CalDAV task list (gap 14), else shown beside them as they came.
     pub start_time: String,
     pub due_time: String,
     pub status: TaskStatus,
@@ -178,7 +178,21 @@ impl TaskForm {
         if !self.list.is_empty() && self.list != self.was_in {
             p["list"] = json!(self.list);
         }
+        // Times of day, in a CalDAV task list alone (gap 14): each with its day, as the command
+        // takes it (`HH:MM`, empty for the day alone).
+        if self.timed() {
+            for (key, day, time) in [("startTime", &self.start, &self.start_time), ("dueTime", &self.due, &self.due_time)] {
+                if !day.trim().is_empty() {
+                    p[key] = json!(if time.trim().is_empty() { String::new() } else { time_param(time) });
+                }
+            }
+        }
         p
+    }
+
+    /// Its days can have a time of day: it's in a CalDAV task list (gap 14), and can be changed.
+    fn timed(&self) -> bool {
+        !self.list.is_empty() && !self.read_only
     }
 
     /// The task lists of the account chosen that it can go in: (id, name, the default).
@@ -257,13 +271,19 @@ fn choice<T: PartialEq + Copy>(ui: &mut Ui, id: &str, name: &str, width: f32, va
     });
 }
 
-/// The time of day a day came with from elsewhere, beside it while it has a day (issue #294).
-fn time_kept(ui: &mut Ui, t: &Tokens, day: &str, time: &str) {
+/// The time of day beside a day, while it has one: a box to type it in (empty: the day alone)
+/// where it can be set (gap 14), else as it came from elsewhere (issue #294).
+fn day_time(ui: &mut Ui, t: &Tokens, (day, time): (&str, &mut String), timed: bool, hours12: bool) {
+    if timed && !day.trim().is_empty() {
+        ui.add_space(6.0);
+        field(ui, time, tl!("No time"), if hours12 { 96.0 } else { 70.0 });
+        return;
+    }
     if !day.trim().is_empty() && !time.is_empty() {
         ui.add_space(6.0);
         // On the line the date box is on.
         ui.allocate_ui_with_layout(vec2(ui.available_width(), FIELD_H), crate::bidi::row_from_start(egui::Align::Center), |ui| {
-            ui.label(RichText::new(time).color(t.dim));
+            ui.label(RichText::new(time.as_str()).color(t.dim));
         });
     }
 }
@@ -272,13 +292,14 @@ pub fn task(ui: &mut Ui, f: &mut TaskForm, t: &Tokens, acts: &mut Vec<Action>) -
     ui.set_width(crate::dialogs::form_width(ui, crate::sizes::DIALOG_L));
     form_header(ui, t, Ok(Icon::Task), if f.uid.is_some() { "Task" } else { "New task" });
     title_field(ui, &mut f.title);
+    let (timed, hours12) = (f.timed(), f.hours12);
     form_row(ui, t, true, Some(Icon::Calendar), "Start date", |ui| {
         date_pick::date_field(ui, t, "task-start", &mut f.start, f.dates, Some(tl!("None")));
-        time_kept(ui, t, &f.start, &f.start_time);
+        day_time(ui, t, (&f.start, &mut f.start_time), timed, hours12);
     });
     form_row(ui, t, true, Some(Icon::Flag), "Due date", |ui| {
         date_pick::date_field(ui, t, "task-due", &mut f.due, f.dates, Some(tl!("None")));
-        time_kept(ui, t, &f.due, &f.due_time);
+        day_time(ui, t, (&f.due, &mut f.due_time), timed, hours12);
     });
     let before = f.status;
     form_row(ui, t, true, Some(Icon::Task), "Status", |ui| {
