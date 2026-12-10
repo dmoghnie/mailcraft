@@ -12,23 +12,37 @@ pub(in crate::session::ai::assistant) const CREATE_FOLDER: &str = "create_folder
 /// The longest name a folder is given, in characters: as long as `child_path` takes.
 const NAME_MOST: usize = 200;
 
-/// When a change is checked: as it's proposed, beside the folders proposed with it that wait
-/// for the person (each its account and path); or approved, to be made, when only the folders
-/// that are there count.
-pub(super) enum Checked {
-    Proposing(Vec<(String, String)>),
-    Making,
+/// When a change is checked, beside the folders proposed with it that wait for the person: as
+/// it's proposed, when those count as there; or approved, to be made, when only the folders
+/// that are there count, and those proposed only say which folder a name means.
+pub(super) struct Checked {
+    planned: Vec<NewFolder>,
+    making: bool,
 }
 
 impl Checked {
-    /// Whether folder `path` of `account` is proposed beside the change.
+    pub(super) fn proposing(planned: Vec<NewFolder>) -> Self {
+        Checked { planned, making: false }
+    }
+
+    pub(super) fn making(planned: Vec<NewFolder>) -> Self {
+        Checked { planned, making: true }
+    }
+
+    /// Whether folder `path` of `account` is proposed beside the change, as it's proposed.
     fn proposed(&self, account: &str, path: &str) -> bool {
-        matches!(self, Checked::Proposing(all) if all.iter().any(|(a, p)| a == account && p == path))
+        !self.making && self.planned.iter().any(|f| f.account == account && f.path == path)
+    }
+
+    /// The paths of the folders proposed in `account` called `name`, wherever they go.
+    fn called<'a>(&'a self, account: &'a str, name: &'a str) -> impl Iterator<Item = &'a str> + 'a {
+        self.planned.iter().filter(move |f| f.account == account && f.name == name).map(|f| f.path.as_str())
     }
 }
 
 /// A folder to make, checked: its account, the folder it goes in (`None`: at the top), its name
 /// and the path it will have.
+#[derive(Clone)]
 pub(in crate::session::ai::assistant) struct NewFolder {
     account: String,
     parent: Option<String>,
@@ -69,11 +83,10 @@ pub(in crate::session::ai::assistant) fn folders_first(calls: &[AiToolCall]) -> 
 }
 
 impl Session {
-    /// The folders proposed in `chat` that wait for the person: each its account and path.
-    pub(super) fn folders_proposed(&self, chat: &Chat) -> Vec<(String, String)> {
+    /// The folders proposed in `chat` that wait for the person.
+    pub(in crate::session::ai::assistant) fn folders_proposed(&self, chat: &Chat) -> Vec<NewFolder> {
         let calls = chat.proposals();
-        let made = calls.iter().filter(|c| c.name == CREATE_FOLDER).filter_map(|c| self.folder_planned(&c.input).ok());
-        made.map(|f| (f.account, f.path)).collect()
+        calls.iter().filter(|c| c.name == CREATE_FOLDER).filter_map(|c| self.folder_planned(&c.input).ok()).collect()
     }
 
     /// The folder `create_folder` asks for with `input`, checked; why not, for the model.
@@ -151,7 +164,7 @@ impl Session {
     /// The path of the folder `folder` names for a move of `keys`, the same in each of their
     /// accounts: one there, or one proposed beside the move while it's proposed (`checked`). A
     /// name alone names, too, the folder `create_folder` makes of it at the top, wherever the
-    /// server puts that (`INBOX.Name`).
+    /// server puts that (`INBOX.Name`), and one proposed beside the move in the folder it goes in.
     pub(super) fn move_folder_of(&self, keys: &[MessageKey], folder: &str, checked: &Checked) -> Result<String, String> {
         let mut to: Option<String> = None;
         for k in keys {
@@ -168,17 +181,24 @@ impl Session {
     }
 
     /// The folder `folder` names in `account`: one there (or proposed, as `checked` says), by
-    /// its path, or by its name alone at the top. Never one of two it names (the folder `Alerts`
-    /// outside the account's root folder, and `Mail/Alerts` made in it), which the person can't
-    /// tell apart on the card: the mail would go where they didn't mean it to.
+    /// its path, or by its name alone at the top; or one proposed beside the move, by its name,
+    /// wherever it goes, which, approved, must be there by then. Never one of two it names (the
+    /// folder `Alerts` outside the account's root folder, and `Mail/Alerts` made in it), which
+    /// the person can't tell apart on the card: the mail would go where they didn't mean it to.
     fn folder_named(&self, account: &str, folder: &str, checked: &Checked) -> Result<String, String> {
         let there = |p: &str| self.folder(account, p).is_some_and(|f| f.selectable) || checked.proposed(account, p);
         let top = mailcraft_model::child_path(self.top_parent(account).as_deref(), self.delimiter(account), folder).ok();
-        let mut named: Vec<String> = [Some(folder.to_string()), top].into_iter().flatten().filter(|p| there(p)).collect();
-        named.dedup();
+        let mut named: Vec<String> = Vec::new();
+        let by_path = [Some(folder.to_string()), top].into_iter().flatten().filter(|p| there(p));
+        for p in by_path.chain(checked.called(account, folder).map(str::to_string)) {
+            if !named.contains(&p) {
+                named.push(p);
+            }
+        }
         match named.as_slice() {
             [] => Err(no_folder(account, folder, checked)),
-            [one] => Ok(one.clone()),
+            [one] if there(one) => Ok(one.clone()),
+            [_] => Err(no_folder(account, folder, checked)),
             [one, other, ..] => Err(format!(
                 "`{}` names two folders of account {account}: `{}` and `{}`. Give the one meant by its path",
                 short(folder),
@@ -192,14 +212,14 @@ impl Session {
 /// Why a move finds no folder `folder` in `account`.
 fn no_folder(account: &str, folder: &str, checked: &Checked) -> String {
     let folder = short(folder);
-    match checked {
-        Checked::Proposing(_) => format!(
+    if !checked.making {
+        return format!(
             "account {account} has no folder `{folder}`: list_folders names them, and create_folder proposes a new one (propose the move beside it)"
-        ),
-        Checked::Making => format!(
-            "account {account} has no folder `{folder}` (yet): nothing moved. A folder proposed with create_folder is made only once the person approves it"
-        ),
+        );
     }
+    format!(
+        "account {account} has no folder `{folder}` (yet): nothing moved. A folder proposed with create_folder is made only once the person approves it"
+    )
 }
 
 /// What the model gave, at most 80 characters of it, to say back.

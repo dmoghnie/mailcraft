@@ -602,6 +602,8 @@ impl Session {
         let mut open: Vec<AiToolCall> = chat.proposals().into_iter().filter(|c| call.is_none_or(|x| x == c.id)).collect();
         // New folders first, moves and deletes last: `changes::made_order`.
         open.sort_by_key(|c| super::changes::made_order(&c.name));
+        // Before any is made: what folder a move names by its name is the one proposed with it.
+        let planned = self.folders_proposed(&chat);
         let mut refused = Vec::new();
         for c in &open {
             let (state, result, found) = if approve && !self.proposal_permitted(&chat, c) {
@@ -616,7 +618,7 @@ impl Session {
             {
                 (RunState::Failed, "The script has changed or its original definition is unavailable. Propose the edit again.".into(), Vec::new())
             } else if approve {
-                match self.change_to_make(&chat, &c.name, &c.input).and_then(|ch| self.apply_change(ch)) {
+                match self.change_to_make(&chat, &c.name, &c.input, &planned).and_then(|ch| self.apply_change(ch)) {
                     Ok((done, found)) => (RunState::Done, done, found),
                     Err(why) => (RunState::Failed, why, Vec::new()),
                 }

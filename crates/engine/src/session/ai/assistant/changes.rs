@@ -17,8 +17,8 @@ use crate::session::MoveTarget;
 
 mod new_folder;
 
-pub(super) use new_folder::{CREATE_FOLDER, folders_first, made_order};
-use new_folder::{Checked, NewFolder};
+use new_folder::Checked;
+pub(super) use new_folder::{CREATE_FOLDER, NewFolder, folders_first, made_order};
 
 /// The most messages a change names.
 pub(super) const IDS_MOST: usize = 200;
@@ -135,14 +135,16 @@ impl Session {
     /// The change tool `name` asks for with `input`, checked as it's proposed (beside the
     /// folders proposed with it, which a move may go to); why not, for the model.
     pub(super) fn change_of(&mut self, chat: &Chat, name: &str, input: &Value) -> Result<Change, String> {
-        let checked = Checked::Proposing(self.folders_proposed(chat));
+        let checked = Checked::proposing(self.folders_proposed(chat));
         self.change_checked(chat, name, input, &checked)
     }
 
     /// The change tool `name` asked for with `input`, approved, checked again to be made: only
     /// what's there counts (a move into a folder proposed beside it, not made, is refused).
-    pub(super) fn change_to_make(&mut self, chat: &Chat, name: &str, input: &Value) -> Result<Change, String> {
-        self.change_checked(chat, name, input, &Checked::Making)
+    /// `planned`: the folders proposed in the chat as the person decided, which say what folder
+    /// a move names by its name.
+    pub(super) fn change_to_make(&mut self, chat: &Chat, name: &str, input: &Value, planned: &[NewFolder]) -> Result<Change, String> {
+        self.change_checked(chat, name, input, &Checked::making(planned.to_vec()))
     }
 
     fn change_checked(&mut self, chat: &Chat, name: &str, input: &Value, checked: &Checked) -> Result<Change, String> {

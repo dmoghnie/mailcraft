@@ -208,3 +208,46 @@ fn a_move_by_a_name_two_folders_have_is_refused() {
     s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
     assert!(s.folder_state("sample", "Mail/Alerts").messages.iter().any(|m| m.subject == STORYBOARD) && !at_top(&mut s));
 }
+
+/// A folder proposed in another (the Inbox), and a move into it by its name, as the tool says:
+/// the move is proposed beside it, and approved, the mail goes into it once it's made.
+#[test]
+fn a_move_into_a_new_folder_in_another_by_its_name_is_made_after_it() {
+    let mut s = ready("new-folder-parent");
+    let story = id_of(&s, STORYBOARD);
+    let c = send(&mut s, None, "File Zoe's storyboard mail in a new folder in the Inbox, Workflow Alerts");
+    let (q, _) = question(&mut s);
+    calls(
+        &mut s,
+        q,
+        "",
+        &[("create_folder", json!({"name": ALERTS, "parent": "inbox"})), ("move_messages", json!({"ids": [story], "folder": ALERTS}))],
+    );
+    let runs = states(&mut s, &c);
+    assert!(runs.iter().all(|(_, state)| state == "proposed"), "{runs:?}");
+    s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
+    let path = format!("INBOX/{ALERTS}");
+    assert!(s.folder_state("sample", &path).messages.iter().any(|m| m.subject == STORYBOARD), "made, and the mail moved into it");
+    assert!(s.folder("sample", ALERTS).is_none(), "nothing made at the top");
+}
+
+/// The same in a script: a folder proposed in the Inbox, then a move into it by its name.
+#[test]
+fn a_script_moves_into_a_new_folder_in_another_by_its_name() {
+    let mut s = ready("new-folder-parent-script");
+    scripts_on(&mut s);
+    let id = send(&mut s, None, "File the storyboard mail in Workflow Alerts, in the Inbox");
+    let (q, _) = question(&mut s);
+    let script = r#"
+        let ids = find_messages(#{query: "storyboard"}).messages.map(|m| m.id);
+        create_folder(#{name: "Workflow Alerts", parent: "inbox"});
+        move_messages(#{ids: ids, folder: "Workflow Alerts"}).proposed
+    "#;
+    calls(&mut s, q, "", &[("run_script", json!({"script": script}))]);
+    let runs = states(&mut s, &id);
+    let proposed: Vec<&str> = runs.iter().filter(|(_, st)| st == "proposed").map(|(t, _)| t.as_str()).collect();
+    assert_eq!(proposed, ["create_folder", "move_messages"], "{runs:?}");
+    s.run("assistant.decide", &json!({"chat": id, "approve": true})).unwrap();
+    let path = format!("INBOX/{ALERTS}");
+    assert!(s.folder_state("sample", &path).messages.iter().any(|m| m.subject == STORYBOARD), "made, and the mail moved into it");
+}
