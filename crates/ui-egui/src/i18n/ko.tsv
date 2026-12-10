@@ -3263,3 +3263,49 @@ count	occurrences	회
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	{address}에서 응답하는 것은 브라우저 디버깅 엔드포인트가 아닙니다. 주소를 확인하거나 다른 브라우저를 선택하세요.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address}에서 응답이 없습니다. 해당 포트에서 원격 디버깅을 켜고 브라우저를 시작하거나 다른 브라우저를 선택하세요.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	에이전트 저장소가 파일을 열 수 없고 이어서 사용할 백업도 없어 비어 있는 상태로 새로 시작했습니다. 이전 폴더는 {path}에 보관되어 있습니다.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	백업은 계정, 설정, 메일을 전용 드라이브처럼 선택한 폴더에 복사한 것입니다. 암호화되지 않으며 암호와 키는 포함되지 않습니다. 복원하려면 MailCraft를 종료하고 mailcraft-cli restore를 실행하세요.
+	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	직접 시작한 백업을 만드는 중입니다. 지금 중지하면 아무것도 남지 않으며 다른 백업은 그대로 유지됩니다.
+	Back up now	지금 백업
+	Back up now…	지금 백업…
+	Back up on a schedule	일정에 따라 백업
+	Back up to	백업 위치
+	Backed up to {folder}	{folder}에 백업했습니다
+	Backing up	백업하는 중
+	Backups	백업
+	Backups of a data folder aren't made here.	여기서는 데이터 폴더를 백업하지 않습니다.
+	Couldn't write {path}: {error}	{path}에 쓸 수 없습니다: {error}
+	Every day, keeping the newest {n}	매일, 최신 {n}개 보관
+	Every week, keeping the newest {n}	매주, 최신 {n}개 보관
+	How often	빈도
+	It's tried again later	나중에 다시 시도합니다
+	Keep	보관
+	Last backup	마지막 백업
+	MailCraft isn't allowed to write there. Allow it in the system's settings, or choose another folder.	MailCraft에 그곳에 쓸 권한이 없습니다. 시스템 설정에서 허용하거나 다른 폴더를 선택하세요.
+	MailCraft's files were too busy to copy. It's tried again later.	MailCraft 파일이 사용 중이라 복사할 수 없었습니다. 나중에 다시 시도합니다.
+	Measuring…	측정하는 중…
+	No backup made lately	최근 백업 없음
+	No backup made yet	아직 백업 없음
+	No folder chosen yet	아직 선택한 폴더 없음
+	Older backups MailCraft made here are removed once a new one is made.	MailCraft가 여기에 만든 이전 백업은 새 백업이 만들어지면 제거됩니다.
+	On Windows, the agents' store isn't in backups yet.	Windows에서는 에이전트 저장소가 아직 백업에 포함되지 않습니다.
+	On a schedule	일정
+	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	MailCraft를 종료한 다음 백업 폴더를 지정해 mailcraft-cli restore를 실행하세요.
+	Removing older backups…	이전 백업 제거하는 중…
+	Stop the backup and exit	백업 중지 후 종료
+	Stop the backup?	백업을 중지하시겠습니까?
+	The agents' store in a backup can be up to five minutes old, and a restored one works out search by meaning again.	백업의 에이전트 저장소는 최대 5분 전 상태일 수 있으며, 복원하면 의미로 검색을 다시 준비합니다.
+	The agents' store is in it as its database files	에이전트 저장소가 데이터베이스 파일로 포함되어 있습니다
+	The agents' store isn't in it yet: back up again in five minutes	에이전트 저장소가 아직 포함되지 않았습니다: 5분 후에 다시 백업하세요
+	The agents' store isn't in it: its own backup couldn't be brought up to date. Quit MailCraft and back up again.	에이전트 저장소가 포함되지 않았습니다: 자체 백업을 최신으로 만들 수 없었습니다. MailCraft를 종료하고 다시 백업하세요.
+	The agents' store isn't in it: on Windows, MailCraft can't back it up yet	에이전트 저장소가 포함되지 않았습니다: Windows에서는 MailCraft가 아직 백업할 수 없습니다
+	The backup folder is inside MailCraft's data folder. Choose another.	백업 폴더가 MailCraft 데이터 폴더 안에 있습니다. 다른 폴더를 선택하세요.
+	The backup folder isn't there. Is its drive connected?	백업 폴더가 없습니다. 드라이브가 연결되어 있나요?
+	The backup wasn't made: {error}	백업하지 못했습니다: {error}
+	The last backup was made {when}.	마지막 백업: {when}.
+	The last backup wasn't made	마지막 백업을 만들지 못했습니다
+	The last backup wasn't made. It's tried again later.	마지막 백업을 만들지 못했습니다. 나중에 다시 시도합니다.
+	There isn't room for it on the backup drive	백업 드라이브에 공간이 부족합니다
+	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	공간이 부족합니다: {needs}이(가) 필요하지만 여유 공간은 {free}입니다. 보관할 백업 수를 줄이거나 다른 드라이브를 선택하세요.
+	{file} has damaged mail in it, so it was copied as it is	{file}에 손상된 메일이 있어 그대로 복사했습니다
+	{file} isn't in it: its account was removed meanwhile	{file}이(가) 포함되지 않았습니다: 그 계정이 도중에 제거되었습니다
+	{when}: {size} in {n} files	{when}: 파일 {n}개, {size}

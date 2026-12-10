@@ -13,6 +13,8 @@ use crate::*;
 
 /// The idle policy is told how long MailCraft has been left alone this often (seconds).
 pub(crate) const IDLE_TICK_S: f64 = 30.0;
+/// [`IDLE_TICK_S`] by the session's clock, in whole seconds, while no frame is drawn.
+const AWAY_TICK_S: i64 = 30;
 /// While a data file is compacted the window looks at how it goes this often.
 const FOLLOW_EVERY: std::time::Duration = std::time::Duration::from_millis(250);
 /// The bar of the part that has the file to itself (which says nothing of how far it is) stops
@@ -43,6 +45,13 @@ pub(crate) struct CompactUi {
     pub(crate) answered: bool,
     /// Close now: nothing more is waited for, a part that has its file to itself included.
     pub(crate) dont_wait: bool,
+    /// By the session's clock (Unix seconds), which goes on while the window is put away (egui's
+    /// input time is the last drawn frame's then): when a frame was last drawn, when the user
+    /// last did anything, and when the idle policy was last told how long it's been from a pass
+    /// that draws nothing.
+    drawn_at: Option<i64>,
+    input_at: Option<i64>,
+    told_away_at: Option<i64>,
 }
 
 impl CompactUi {
@@ -144,6 +153,11 @@ impl MailApp {
                 }
             }
         }
+        let clock = self.session.clock.now;
+        c.drawn_at = Some(clock);
+        if acted || c.input_at.is_none() {
+            c.input_at = Some(clock);
+        }
         let since = *c.last_input.get_or_insert(now);
         let tick = self.ui.has_files && c.last_tick.is_none_or(|t| now - t >= IDLE_TICK_S || now < t);
         if tick {
@@ -160,6 +174,29 @@ impl MailApp {
         if !self.session.compaction.running.is_empty() || self.ui.compact.closing {
             ctx.request_repaint_after(FOLLOW_EVERY);
         }
+    }
+
+    /// A pass that draws nothing (`logic` alone: the window minimized, covered or hidden in the
+    /// notification area): the idle policy told how long MailCraft has been left alone, every
+    /// [`AWAY_TICK_S`], by the session's clock, once no frame has been drawn for that long. Drawn
+    /// frames tell it themselves ([`MailApp::follow_compaction`]); without this, a window kept in
+    /// the notification area never had its data files compacted or its data folder backed up
+    /// when left alone.
+    pub(crate) fn idle_while_away(&mut self) {
+        if !self.ui.has_files {
+            return;
+        }
+        let now = self.session.clock.now;
+        let c = &mut self.ui.compact;
+        let long = |at: Option<i64>| at.is_none_or(|at| !(0..AWAY_TICK_S).contains(&now.saturating_sub(at)));
+        if !long(c.drawn_at) || !long(c.told_away_at) {
+            return;
+        }
+        c.told_away_at = Some(now);
+        let input = *c.input_at.get_or_insert(now);
+        // A clock gone backwards is no time at all.
+        let seconds = u64::try_from(now.saturating_sub(input)).unwrap_or(0);
+        self.run("dataFile.idle", json!({ "seconds": seconds }));
     }
 
     /// The dialog over the window: closing put away (the close is off), the part that has a

@@ -10,6 +10,7 @@ use mailcraft_engine::TransferRow;
 use mailcraft_engine::model::FailureKind;
 use mailcraft_engine::model::job::{TransferKind, TransferState};
 
+use super::folder_backups::{self, BackupAction, BackupsUi};
 use crate::*;
 
 mod info_bar;
@@ -147,6 +148,10 @@ pub(crate) enum Do {
     /// An account's automatic replies turned off (`account.setVacation`'s params, their text
     /// kept for next time).
     RepliesOff(serde_json::Value),
+    /// The backup being made stopped; one made now; where backups are set.
+    StopBackup,
+    BackupNow,
+    BackupOptions,
 }
 
 impl Do {
@@ -160,6 +165,9 @@ impl Do {
             Do::Restart => Action::RestartToUpdate,
             Do::Compacting(id) => Action::Dialog(Dialog::Compacting { account: id.clone(), closing: false, since: None }),
             Do::RepliesOff(params) => Action::Run("account.setVacation", params.clone()),
+            Do::StopBackup => Action::FolderBackup(BackupAction::Stop),
+            Do::BackupNow => Action::FolderBackup(BackupAction::Now),
+            Do::BackupOptions => Action::FolderBackup(BackupAction::Options),
         }
     }
 }
@@ -201,11 +209,14 @@ pub(crate) struct Activity {
 
 impl Activity {
     /// What needs you and what's under way. `update`: the updater's state; `now`: the input's
-    /// time, for the part of a compaction that goes by the time it's expected to take.
-    pub(crate) fn of(s: &Session, update: &UpdateState, compact: &super::compacting::CompactUi, now: f64) -> Activity {
+    /// time, for the part of a compaction that goes by the time it's expected to take;
+    /// `backups`: what the backup schedule says.
+    pub(crate) fn of(s: &Session, update: &UpdateState, compact: &super::compacting::CompactUi, backups: &BackupsUi, now: f64) -> Activity {
         let mut a = Activity::default();
         a.problems(s, update);
+        a.needs.extend(folder_backups::problem(s, backups));
         a.under_way(s, update, compact, now);
+        a.work.extend(folder_backups::work(s));
         a.needs.sort_by_key(|p| p.severity);
         a
     }
@@ -469,7 +480,7 @@ impl MailApp {
     /// and a moment after), and the button's linger.
     pub(crate) fn note_activity(&mut self, ctx: &egui::Context) {
         let now = ctx.input(|i| i.time);
-        let mut a = Activity::of(&self.session, &self.ui.update, &self.ui.compact, now);
+        let mut a = Activity::of(&self.session, &self.ui.update, &self.ui.compact, &self.ui.backups, now);
         a.work = self.ui.activity.settle(now, a.work);
         // Drawn again when work comes to show, or as it fades once done.
         if let Some(wake) = self.ui.activity.rows.values().filter_map(|r| r.held.wake(now)).reduce(f64::min) {

@@ -235,6 +235,8 @@ pub enum Action {
     OpenFolder(PathBuf),
     /// Choose a folder to move MailCraft's data into (at the next start).
     MoveDataFolder,
+    /// Dated backups of the data folder: made, stopped, scheduled (`app/files/folder_backups.rs`).
+    FolderBackup(super::folder_backups::BackupAction),
     /// Show one message formatted (true) or as plain text, whatever the setting for all mail
     /// says (that stays as it is).
     ShowFormatted(MessageKey, bool),
@@ -523,6 +525,7 @@ impl MailApp {
             Action::ExportDataFile(account) => self.export_data_file(&account),
             Action::OpenFolder(path) => self.open_folder(&path),
             Action::MoveDataFolder => self.move_data_folder(),
+            Action::FolderBackup(what) => self.backup_action(what),
             Action::CancelDataMove => self.cancel_data_move(),
             // Rules, categories and the browser's backup, to files and from them.
             Action::ExportPlugin(id) => self.export_plugin(&id),
@@ -768,6 +771,8 @@ impl MailApp {
     fn close_anyway(&mut self) {
         if super::importing::ask_on_close(&self.session) {
             self.ask_import_on_close();
+        } else if self.ask_backup_on_close() {
+            // A backup started by hand: stopped, or MailCraft kept open.
         } else if self.ask_compact_on_close() {
             // Data files compacted first, when chosen; closing goes on once they're done.
         } else if self.ask_about_update() {

@@ -316,6 +316,7 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         Some(Dialog::ImportOnClose { file: r"C:\Users\riley\Documents\Outlook Files\riley.pst".into(), permille: Some(420) }),
         Some(Dialog::Compacting { account: "sample".into(), closing: false, since: None }),
         Some(Dialog::CompactOnClose { account: "sample".into(), seconds: 40 }),
+        Some(Dialog::BackupOnClose),
         Some(Dialog::OpenDataFile { path: r"C:\Users\riley\Documents\Outlook Files\riley.pst".into() }),
         Some(Dialog::StopImport { account: "sample".into(), file: "riley.pst".into() }),
         Some(Dialog::ImportDone {

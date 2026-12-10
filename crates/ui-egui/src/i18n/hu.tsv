@@ -3264,3 +3264,49 @@ count	occurrences	előfordulás
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Ami a(z) {address} címen válaszol, az nem egy böngésző hibakeresési végpontja. Ellenőrizze a címet, vagy válasszon másik böngészőt.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	A(z) {address} címen semmi sem válaszol. Indítsa el a böngészőt távoli hibakereséssel ezen a porton, vagy válasszon másik böngészőt.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Az ügynökök tárhelye nem tudta megnyitni a fájljait, és nem volt biztonsági mentése, amelyből folytathatta volna, ezért üresen újrakezdődött. A régi mappáját itt őrizzük: {path}.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	A biztonsági mentés a fiókjaid, beállításaid és leveleid másolata egy általad választott mappában, például egy erre szánt meghajtón. Nincs titkosítva, és nincsenek benne jelszavak és kulcsok. Visszaállításhoz lépj ki a MailCraftból, és futtasd a mailcraft-cli restore parancsot.
+	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Folyamatban van egy általad indított biztonsági mentés. Ha most leállítod, semmi sem marad belőle, a többi mentésed pedig változatlan marad.
+	Back up now	Mentés most
+	Back up now…	Mentés most…
+	Back up on a schedule	Ütemezett mentés
+	Back up to	Mentés ide
+	Backed up to {folder}	Mentve ide: {folder}
+	Backing up	Mentés folyamatban
+	Backups	Biztonsági mentések
+	Backups of a data folder aren't made here.	Adatmappáról itt nem készül biztonsági mentés.
+	Couldn't write {path}: {error}	Nem sikerült írni ide: {path}: {error}
+	Every day, keeping the newest {n}	Naponta, a legújabb {n} megtartásával
+	Every week, keeping the newest {n}	Hetente, a legújabb {n} megtartásával
+	How often	Gyakoriság
+	It's tried again later	Később újra megpróbálja
+	Keep	Megtartás
+	Last backup	Legutóbbi mentés
+	MailCraft isn't allowed to write there. Allow it in the system's settings, or choose another folder.	A MailCraft nem írhat oda. Engedélyezd a rendszerbeállításokban, vagy válassz másik mappát.
+	MailCraft's files were too busy to copy. It's tried again later.	A MailCraft fájljai túl elfoglaltak voltak a másoláshoz. Később újra megpróbálja.
+	Measuring…	Mérés…
+	No backup made lately	Mostanában nem készült mentés
+	No backup made yet	Még nem készült mentés
+	No folder chosen yet	Még nincs kiválasztott mappa
+	Older backups MailCraft made here are removed once a new one is made.	A MailCraft által itt készített régebbi mentések törlődnek, amint új készül.
+	On Windows, the agents' store isn't in backups yet.	Windowson az ügynökök tárhelye még nem kerül bele a mentésekbe.
+	On a schedule	Ütemezés
+	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	Lépj ki a MailCraftból, majd futtasd a mailcraft-cli restore parancsot a mentés mappájával.
+	Removing older backups…	Régebbi mentések törlése…
+	Stop the backup and exit	Mentés leállítása és kilépés
+	Stop the backup?	Leállítod a mentést?
+	The agents' store in a backup can be up to five minutes old, and a restored one works out search by meaning again.	Az ügynökök tárhelye egy mentésben legfeljebb öt perccel régebbi lehet, a visszaállított pedig újra előkészíti a jelentés szerinti keresést.
+	The agents' store is in it as its database files	Az ügynökök tárhelye adatbázisfájlokként van benne
+	The agents' store isn't in it yet: back up again in five minutes	Az ügynökök tárhelye még nincs benne: készíts új mentést öt perc múlva
+	The agents' store isn't in it: its own backup couldn't be brought up to date. Quit MailCraft and back up again.	Az ügynökök tárhelye nincs benne: a saját mentését nem sikerült frissíteni. Lépj ki a MailCraftból, és készíts új mentést.
+	The agents' store isn't in it: on Windows, MailCraft can't back it up yet	Az ügynökök tárhelye nincs benne: Windowson a MailCraft még nem tudja menteni
+	The backup folder is inside MailCraft's data folder. Choose another.	A mentési mappa a MailCraft adatmappáján belül van. Válassz másikat.
+	The backup folder isn't there. Is its drive connected?	A mentési mappa nem található. Csatlakoztatva van a meghajtója?
+	The backup wasn't made: {error}	A mentés nem készült el: {error}
+	The last backup was made {when}.	Legutóbbi mentés: {when}.
+	The last backup wasn't made	A legutóbbi mentés nem készült el
+	The last backup wasn't made. It's tried again later.	A legutóbbi mentés nem készült el. Később újra megpróbálja.
+	There isn't room for it on the backup drive	Nincs elég hely a mentési meghajtón
+	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Nincs elég hely: {needs} kell, és {free} szabad. Tarts meg kevesebb mentést, vagy válassz másik meghajtót.
+	{file} has damaged mail in it, so it was copied as it is	{file} sérült leveleket tartalmaz, ezért változatlanul lett másolva
+	{file} isn't in it: its account was removed meanwhile	{file} nincs benne: a fiókját közben eltávolították
+	{when}: {size} in {n} files	{when}: {size}, {n} fájl

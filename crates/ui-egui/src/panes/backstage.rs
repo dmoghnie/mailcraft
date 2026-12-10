@@ -19,6 +19,7 @@ mod agent_storage;
 mod agent_tasks;
 mod backup;
 mod data_file;
+mod folder_backup;
 mod info;
 #[cfg(test)]
 pub(crate) use data_file::report_line;
@@ -222,7 +223,7 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                         ui.set_max_width(ui.available_width().min(820.0));
                         match b.page {
                             Page::Info => info(s, &t, (st.has_files, &mut st.agents), ui, &mut b, acts),
-                            Page::Open => open(s, &t, ui, &mut b, acts),
+                            Page::Open => open(s, st, ui, &mut b, acts),
                             Page::Options | Page::Ai(_) => options(s, st, ui, &mut b, acts),
                             Page::About => {
                                 // The organisation's logo (issue #245), made a texture once.
@@ -472,10 +473,12 @@ fn note(t: &Tokens, s: &str) -> RichText {
 const ROW_PAD: f32 = 12.0;
 
 /// Open & Export: Outlook data files, and the rules as a file.
-fn open(s: &Session, t: &Tokens, ui: &mut Ui, b: &mut Backstage, acts: &mut Vec<Action>) {
+fn open(s: &Session, st: &UiState, ui: &mut Ui, b: &mut Backstage, acts: &mut Vec<Action>) {
+    let t = &st.tokens;
     heading(ui, t, "Open & Export");
     ui.set_max_width(ui.available_width().min(760.0));
     backup::backup(s, t, ui, acts);
+    folder_backup::folder_backup(s, st, ui, acts);
     // Not in the browser: it reads no file by its path, and keeps no data files to open or write.
     if !s.jmap_only {
         card(

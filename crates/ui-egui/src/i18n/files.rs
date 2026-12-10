@@ -9,6 +9,7 @@ pub fn file_dialog_word(english: &str) -> String {
         "Attach files" => tl!("Attach files"),
         "Save as" => tl!("Save as"),
         "Save attachments to" => tl!("Save attachments to"),
+        "Back up to" => tl!("Back up to"),
         "Import certificate" => tl!("Import certificate"),
         "Trust a certificate file" => tl!("Trust a certificate file"),
         "Import OpenPGP key" => tl!("Import OpenPGP key"),

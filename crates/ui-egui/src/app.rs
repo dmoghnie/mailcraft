@@ -24,6 +24,7 @@ pub(crate) use chrome::{activity, caption, send_receive};
 use chrome::{bars, ribbon, search_box};
 pub(crate) use data_files::{compacting, importing};
 use files::dropped;
+pub(crate) use files::folder_backups;
 
 pub use actions::{Action, PrintWhat};
 pub use agents::{AGENTS_OFF, AgentAnswer, AgentLogLine, AgentOutcome, AgentStoreRefusal, Agents};

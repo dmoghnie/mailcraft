@@ -1,6 +1,7 @@
 //! Dialogs: what closing MailCraft would leave behind (messages being written, what online-only
 //! accounts hold in memory, a data file being imported, an update about to be installed or
-//! still downloading), and a data file compacted, as MailCraft closes or otherwise.
+//! still downloading, a backup started by hand), and a data file compacted, as MailCraft closes
+//! or otherwise.
 
 use mailcraft_engine::model::job::{CompactPhase, DataFileHealth};
 
@@ -254,6 +255,33 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                 }
                 if widgets::primary_button(ui, "Compact, then close", t, true).clicked() {
                     acts.push(Action::CompactOnClose(Some(account.clone())));
+                    keep = false;
+                }
+            });
+            keep
+        }
+        // A backup started by hand, being made: stopped, nothing of it is left (neither answer
+        // loses anything, so neither is red).
+        Dialog::BackupOnClose => {
+            ui.set_width(crate::sizes::DIALOG_S);
+            title(ui, t, "Stop the backup?");
+            ui.add(
+                egui::Label::new(
+                    RichText::new(tl!(
+                        "A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are."
+                    ))
+                    .color(t.dim),
+                )
+                .wrap(),
+            );
+            ui.add_space(10.0);
+            let mut keep = true;
+            button_row(ui, |ui| {
+                if widgets::secondary(ui, "Keep MailCraft open").clicked() {
+                    keep = false;
+                }
+                if widgets::primary_button(ui, "Stop the backup and exit", t, true).clicked() {
+                    acts.push(Action::FolderBackup(crate::app::folder_backups::BackupAction::StopAndQuit));
                     keep = false;
                 }
             });

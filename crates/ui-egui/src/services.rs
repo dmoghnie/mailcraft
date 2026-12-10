@@ -308,6 +308,11 @@ pub trait Services: Sendable {
     fn pick_folder(&mut self) -> Option<PathBuf> {
         None
     }
+    /// The folder dated backups of the data folder go in (`None` when cancelled, or where
+    /// there's no data folder to back up: the browser).
+    fn pick_backup_folder(&mut self) -> Option<PathBuf> {
+        None
+    }
     /// An installed font for a Chinese, Japanese or Korean interface language (`ja`, `ko`,
     /// `zh-hans`, `zh-hant`): its bytes and the index in a collection.
     fn cjk_font(&mut self, _lang: &str) -> Option<(Vec<u8>, u32)> {

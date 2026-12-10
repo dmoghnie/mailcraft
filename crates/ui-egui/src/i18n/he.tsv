@@ -3259,3 +3259,49 @@ count	occurrences	פעמים
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	מה שעונה בכתובת {address} אינו כתובת ניפוי השגיאות של דפדפן. בדוק את הכתובת, או בחר דפדפן אחר.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	שום דבר לא עונה בכתובת {address}. הפעל את הדפדפן עם ניפוי שגיאות מרחוק ביציאה זו, או בחר דפדפן אחר.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	אחסון הסוכנים לא הצליח לפתוח את הקבצים שלו ולא היה לו גיבוי להמשיך ממנו, ולכן התחיל מחדש, ריק. התיקייה הישנה שלו נשמרה ב־{path}.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	גיבוי הוא עותק של החשבונות, ההגדרות והדואר שלכם בתיקייה שתבחרו, למשל בכונן שמיועד לכך. הוא לא מוצפן, וסיסמאות ומפתחות לא נכללים בו. כדי לשחזר גיבוי, צאו מ-MailCraft והריצו mailcraft-cli restore.
+	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	נוצר גיבוי שהתחלתם. אם תעצרו אותו עכשיו, לא יישאר ממנו דבר, ושאר הגיבויים יישארו כמו שהם.
+	Back up now	גיבוי עכשיו
+	Back up now…	גיבוי עכשיו…
+	Back up on a schedule	גיבוי לפי לוח זמנים
+	Back up to	גיבוי אל
+	Backed up to {folder}	גובה אל {folder}
+	Backing up	מגבה
+	Backups	גיבויים
+	Backups of a data folder aren't made here.	כאן לא נוצרים גיבויים של תיקיית נתונים.
+	Couldn't write {path}: {error}	לא ניתן לכתוב אל {path}: {error}
+	Every day, keeping the newest {n}	כל יום, תוך שמירת {n} החדשים ביותר
+	Every week, keeping the newest {n}	כל שבוע, תוך שמירת {n} החדשים ביותר
+	How often	באיזו תדירות
+	It's tried again later	יתבצע ניסיון נוסף מאוחר יותר
+	Keep	שמירה
+	Last backup	הגיבוי האחרון
+	MailCraft isn't allowed to write there. Allow it in the system's settings, or choose another folder.	ל-MailCraft אין הרשאה לכתוב שם. אפשרו זאת בהגדרות המערכת, או בחרו תיקייה אחרת.
+	MailCraft's files were too busy to copy. It's tried again later.	הקבצים של MailCraft היו עסוקים מדי להעתקה. יתבצע ניסיון נוסף מאוחר יותר.
+	Measuring…	מודד…
+	No backup made lately	לא נוצר גיבוי לאחרונה
+	No backup made yet	עדיין לא נוצר גיבוי
+	No folder chosen yet	עדיין לא נבחרה תיקייה
+	Older backups MailCraft made here are removed once a new one is made.	גיבויים ישנים יותר ש-MailCraft יצר כאן מוסרים ברגע שנוצר גיבוי חדש.
+	On Windows, the agents' store isn't in backups yet.	ב-Windows, אחסון הסוכנים עדיין לא נכלל בגיבויים.
+	On a schedule	לפי לוח זמנים
+	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	צאו מ-MailCraft, ואז הריצו mailcraft-cli restore עם התיקייה של הגיבוי.
+	Removing older backups…	מסיר גיבויים ישנים יותר…
+	Stop the backup and exit	לעצור את הגיבוי ולצאת
+	Stop the backup?	לעצור את הגיבוי?
+	The agents' store in a backup can be up to five minutes old, and a restored one works out search by meaning again.	אחסון הסוכנים בגיבוי עשוי להיות ישן בעד חמש דקות, ואחסון משוחזר מכין מחדש את החיפוש לפי משמעות.
+	The agents' store is in it as its database files	אחסון הסוכנים נכלל בו כקובצי מסד הנתונים שלו
+	The agents' store isn't in it yet: back up again in five minutes	אחסון הסוכנים עדיין לא נכלל בו: גבו שוב בעוד חמש דקות
+	The agents' store isn't in it: its own backup couldn't be brought up to date. Quit MailCraft and back up again.	אחסון הסוכנים לא נכלל בו: לא ניתן היה לעדכן את הגיבוי שלו. צאו מ-MailCraft וגבו שוב.
+	The agents' store isn't in it: on Windows, MailCraft can't back it up yet	אחסון הסוכנים לא נכלל בו: ב-Windows, MailCraft עדיין לא יכול לגבות אותו
+	The backup folder is inside MailCraft's data folder. Choose another.	תיקיית הגיבוי נמצאת בתוך תיקיית הנתונים של MailCraft. בחרו תיקייה אחרת.
+	The backup folder isn't there. Is its drive connected?	תיקיית הגיבוי לא נמצאת. האם הכונן שלה מחובר?
+	The backup wasn't made: {error}	הגיבוי לא נוצר: {error}
+	The last backup was made {when}.	הגיבוי האחרון: {when}.
+	The last backup wasn't made	הגיבוי האחרון לא נוצר
+	The last backup wasn't made. It's tried again later.	הגיבוי האחרון לא נוצר. יתבצע ניסיון נוסף מאוחר יותר.
+	There isn't room for it on the backup drive	אין מקום בשבילו בכונן הגיבוי
+	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	אין מספיק מקום: נדרשים {needs}, ופנויים {free}. שמרו פחות גיבויים, או בחרו כונן אחר.
+	{file} has damaged mail in it, so it was copied as it is	בקובץ {file} יש דואר פגום, ולכן הוא הועתק כמו שהוא
+	{file} isn't in it: its account was removed meanwhile	הקובץ {file} לא נכלל בו: החשבון שלו הוסר בינתיים
+	{when}: {size} in {n} files	נוצר {when}: {size} ב-{n} קבצים

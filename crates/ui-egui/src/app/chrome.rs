@@ -3,7 +3,7 @@
 //! you.
 
 // The pieces name these as their siblings (`super::frame`), as they did beside them.
-use super::{compacting, frame, importing};
+use super::{compacting, folder_backups, frame, importing};
 
 pub(crate) mod activity;
 pub(super) mod bars;

@@ -3264,3 +3264,49 @@ count	occurrences	kez
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	{address} adresinde yanıt veren, bir tarayıcının hata ayıklama adresi değil. Adresi denetleyin veya başka bir tarayıcı seçin.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} adresinde hiçbir şey yanıt vermiyor. Tarayıcıyı o bağlantı noktasında uzaktan hata ayıklamayla başlatın veya başka bir tarayıcı seçin.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Aracı depolama alanı dosyalarını açamadı ve devam edebileceği bir yedeği yoktu, bu yüzden boş olarak yeniden başladı. Eski klasörü şurada saklanıyor: {path}.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	Yedek, hesaplarınızın, ayarlarınızın ve postanızın seçtiğiniz bir klasördeki kopyasıdır; örneğin bu iş için ayrılmış bir sürücüde. Şifrelenmez ve parolalar ile anahtarlar içinde yer almaz. Geri yüklemek için MailCraft'tan çıkın ve mailcraft-cli restore komutunu çalıştırın.
+	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Başlattığınız bir yedek oluşturuluyor. Şimdi durdurulursa ondan hiçbir şey kalmaz ve diğer yedekleriniz olduğu gibi kalır.
+	Back up now	Şimdi yedekle
+	Back up now…	Şimdi yedekle…
+	Back up on a schedule	Zamanlanmış yedekleme
+	Back up to	Yedekleme yeri
+	Backed up to {folder}	{folder} konumuna yedeklendi
+	Backing up	Yedekleniyor
+	Backups	Yedekler
+	Backups of a data folder aren't made here.	Burada bir veri klasörünün yedeği alınmaz.
+	Couldn't write {path}: {error}	{path} yazılamadı: {error}
+	Every day, keeping the newest {n}	Her gün, en yeni {n} yedek saklanır
+	Every week, keeping the newest {n}	Her hafta, en yeni {n} yedek saklanır
+	How often	Sıklık
+	It's tried again later	Daha sonra yeniden denenecek
+	Keep	Sakla
+	Last backup	Son yedek
+	MailCraft isn't allowed to write there. Allow it in the system's settings, or choose another folder.	MailCraft'ın oraya yazma izni yok. Sistem ayarlarından izin verin veya başka bir klasör seçin.
+	MailCraft's files were too busy to copy. It's tried again later.	MailCraft'ın dosyaları kopyalanamayacak kadar meşguldü. Daha sonra yeniden denenecek.
+	Measuring…	Ölçülüyor…
+	No backup made lately	Son zamanlarda yedek alınmadı
+	No backup made yet	Henüz yedek alınmadı
+	No folder chosen yet	Henüz klasör seçilmedi
+	Older backups MailCraft made here are removed once a new one is made.	MailCraft'ın burada aldığı eski yedekler, yenisi alınınca kaldırılır.
+	On Windows, the agents' store isn't in backups yet.	Windows'ta aracı depolama alanı henüz yedeklere dahil değil.
+	On a schedule	Zamanlama
+	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	MailCraft'tan çıkın, ardından yedeğin klasörüyle mailcraft-cli restore komutunu çalıştırın.
+	Removing older backups…	Eski yedekler kaldırılıyor…
+	Stop the backup and exit	Yedeği durdur ve çık
+	Stop the backup?	Yedekleme durdurulsun mu?
+	The agents' store in a backup can be up to five minutes old, and a restored one works out search by meaning again.	Bir yedekteki aracı depolama alanı en fazla beş dakika eski olabilir ve geri yüklenen depolama alanı anlama göre aramayı yeniden hazırlar.
+	The agents' store is in it as its database files	Aracı depolama alanı veritabanı dosyaları olarak dahil
+	The agents' store isn't in it yet: back up again in five minutes	Aracı depolama alanı henüz dahil değil: beş dakika sonra yeniden yedekleyin
+	The agents' store isn't in it: its own backup couldn't be brought up to date. Quit MailCraft and back up again.	Aracı depolama alanı dahil değil: kendi yedeği güncellenemedi. MailCraft'tan çıkın ve yeniden yedekleyin.
+	The agents' store isn't in it: on Windows, MailCraft can't back it up yet	Aracı depolama alanı dahil değil: Windows'ta MailCraft onu henüz yedekleyemiyor
+	The backup folder is inside MailCraft's data folder. Choose another.	Yedek klasörü MailCraft'ın veri klasörünün içinde. Başka bir klasör seçin.
+	The backup folder isn't there. Is its drive connected?	Yedek klasörü yok. Sürücüsü bağlı mı?
+	The backup wasn't made: {error}	Yedek alınamadı: {error}
+	The last backup was made {when}.	Son yedek: {when}.
+	The last backup wasn't made	Son yedek alınamadı
+	The last backup wasn't made. It's tried again later.	Son yedek alınamadı. Daha sonra yeniden denenecek.
+	There isn't room for it on the backup drive	Yedek sürücüsünde yeterli yer yok
+	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Yeterli yer yok: {needs} gerekiyor, {free} boş. Daha az yedek saklayın veya başka bir sürücü seçin.
+	{file} has damaged mail in it, so it was copied as it is	{file} hasarlı posta içeriyor, bu yüzden olduğu gibi kopyalandı
+	{file} isn't in it: its account was removed meanwhile	{file} dahil değil: hesabı bu sırada kaldırıldı
+	{when}: {size} in {n} files	{when}: {n} dosyada {size}

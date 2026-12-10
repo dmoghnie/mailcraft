@@ -85,6 +85,8 @@ pub struct UiState {
     pub(crate) close_asked: bool,
     /// Data files compacted: when the user last did anything, and compacting as MailCraft closes.
     pub(crate) compact: app::compacting::CompactUi,
+    /// Dated backups of the data folder: what the schedule says, and how the last one ended.
+    pub(crate) backups: app::folder_backups::BackupsUi,
     /// Calendar reminders come due ([`reminders`]).
     pub reminders: reminders::State,
     pub tokens: Tokens,

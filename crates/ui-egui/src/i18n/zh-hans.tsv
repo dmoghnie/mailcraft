@@ -3269,3 +3269,49 @@ count	occurrences	次
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	在 {address} 应答的不是浏览器调试端点。请检查地址，或选择其他浏览器。
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} 上没有任何应答。请在该端口启用远程调试并启动浏览器，或选择其他浏览器。
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	代理存储无法打开其文件，也没有可用于继续的备份，因此已重新开始，内容为空。其旧文件夹保存在 {path}。
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	备份是你的帐户、设置和邮件在你所选文件夹中的副本，例如专门用于备份的驱动器上的文件夹。备份未加密，其中不含密码和密钥。要还原备份，请退出 MailCraft 并运行 mailcraft-cli restore。
+	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	正在制作你启动的备份。如果现在停止，不会留下任何内容，其他备份保持不变。
+	Back up now	立即备份
+	Back up now…	立即备份…
+	Back up on a schedule	按计划备份
+	Back up to	备份到
+	Backed up to {folder}	已备份到 {folder}
+	Backing up	正在备份
+	Backups	备份
+	Backups of a data folder aren't made here.	这里不备份数据文件夹。
+	Couldn't write {path}: {error}	无法写入 {path}：{error}
+	Every day, keeping the newest {n}	每天，保留最新的 {n} 个
+	Every week, keeping the newest {n}	每周，保留最新的 {n} 个
+	How often	频率
+	It's tried again later	稍后会重试
+	Keep	保留
+	Last backup	上次备份
+	MailCraft isn't allowed to write there. Allow it in the system's settings, or choose another folder.	MailCraft 无权写入该位置。请在系统设置中允许，或选择其他文件夹。
+	MailCraft's files were too busy to copy. It's tried again later.	MailCraft 的文件太忙，无法复制。稍后会重试。
+	Measuring…	正在测量…
+	No backup made lately	最近没有备份
+	No backup made yet	尚未备份
+	No folder chosen yet	尚未选择文件夹
+	Older backups MailCraft made here are removed once a new one is made.	新备份完成后，MailCraft 在此处制作的较旧备份会被删除。
+	On Windows, the agents' store isn't in backups yet.	在 Windows 上，代理存储尚未包含在备份中。
+	On a schedule	计划
+	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	退出 MailCraft，然后用备份的文件夹运行 mailcraft-cli restore。
+	Removing older backups…	正在删除较旧的备份…
+	Stop the backup and exit	停止备份并退出
+	Stop the backup?	停止备份?
+	The agents' store in a backup can be up to five minutes old, and a restored one works out search by meaning again.	备份中的代理存储最多可能是五分钟前的，还原后会重新准备按含义搜索。
+	The agents' store is in it as its database files	代理存储以其数据库文件的形式包含在内
+	The agents' store isn't in it yet: back up again in five minutes	代理存储尚未包含在内：请在五分钟后再次备份
+	The agents' store isn't in it: its own backup couldn't be brought up to date. Quit MailCraft and back up again.	代理存储未包含在内：无法更新其自身的备份。请退出 MailCraft 并再次备份。
+	The agents' store isn't in it: on Windows, MailCraft can't back it up yet	代理存储未包含在内：在 Windows 上，MailCraft 尚不能备份它
+	The backup folder is inside MailCraft's data folder. Choose another.	备份文件夹位于 MailCraft 的数据文件夹内。请选择其他文件夹。
+	The backup folder isn't there. Is its drive connected?	找不到备份文件夹。其驱动器是否已连接?
+	The backup wasn't made: {error}	未能备份：{error}
+	The last backup was made {when}.	上次备份：{when}。
+	The last backup wasn't made	上次备份未完成
+	The last backup wasn't made. It's tried again later.	上次备份未完成。稍后会重试。
+	There isn't room for it on the backup drive	备份驱动器上空间不足
+	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	空间不足：需要 {needs}，可用 {free}。请保留更少的备份，或选择其他驱动器。
+	{file} has damaged mail in it, so it was copied as it is	{file} 中有损坏的邮件，因此按原样复制
+	{file} isn't in it: its account was removed meanwhile	{file} 未包含在内：其帐户在此期间已被删除
+	{when}: {size} in {n} files	{when}：{size}，{n} 个文件

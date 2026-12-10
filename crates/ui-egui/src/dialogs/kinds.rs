@@ -64,6 +64,7 @@ impl Dialog {
                 | Dialog::UpdateOnClose(_)
                 | Dialog::ImportOnClose { .. }
                 | Dialog::CompactOnClose { .. }
+                | Dialog::BackupOnClose
                 | Dialog::Compacting { closing: true, .. }
         )
     }

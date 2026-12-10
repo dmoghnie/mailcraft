@@ -3266,3 +3266,49 @@ count	occurrences	apariții
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Ce răspunde la {address} nu este adresa de depanare a unui browser. Verifică adresa sau alege alt browser.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Nimic nu răspunde la {address}. Pornește browserul cu depanarea la distanță pe acel port sau alege alt browser.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Spațiul de stocare al agenților nu și-a putut deschide fișierele și nu avea un backup din care să continue, așa că a început din nou, gol. Vechiul său dosar este păstrat în {path}.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	Un backup este o copie a conturilor, setărilor și mailurilor tale într-un folder ales de tine, de exemplu pe o unitate rezervată pentru asta. Nu este criptat, iar parolele și cheile nu sunt în el. Ca să restaurezi unul, închide MailCraft și rulează mailcraft-cli restore.
+	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Se face un backup pornit de tine. Dacă îl oprești acum, nu rămâne nimic din el, iar celelalte backupuri rămân cum sunt.
+	Back up now	Fă backup acum
+	Back up now…	Fă backup acum…
+	Back up on a schedule	Backup programat
+	Back up to	Fă backup în
+	Backed up to {folder}	Backup făcut în {folder}
+	Backing up	Se face backup
+	Backups	Backupuri
+	Backups of a data folder aren't made here.	Aici nu se fac backupuri ale unui folder de date.
+	Couldn't write {path}: {error}	Nu s-a putut scrie {path}: {error}
+	Every day, keeping the newest {n}	În fiecare zi, păstrând cele mai noi {n}
+	Every week, keeping the newest {n}	În fiecare săptămână, păstrând cele mai noi {n}
+	How often	Cât de des
+	It's tried again later	Se va încerca din nou mai târziu
+	Keep	Păstrează
+	Last backup	Ultimul backup
+	MailCraft isn't allowed to write there. Allow it in the system's settings, or choose another folder.	MailCraft nu are voie să scrie acolo. Permite-i din setările sistemului sau alege alt folder.
+	MailCraft's files were too busy to copy. It's tried again later.	Fișierele MailCraft au fost prea ocupate ca să fie copiate. Se va încerca din nou mai târziu.
+	Measuring…	Se măsoară…
+	No backup made lately	Niciun backup în ultima vreme
+	No backup made yet	Niciun backup încă
+	No folder chosen yet	Niciun folder ales încă
+	Older backups MailCraft made here are removed once a new one is made.	Backupurile mai vechi făcute aici de MailCraft sunt eliminate după ce se face unul nou.
+	On Windows, the agents' store isn't in backups yet.	Pe Windows, spațiul de stocare al agenților nu este încă în backupuri.
+	On a schedule	Programare
+	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	Închide MailCraft, apoi rulează mailcraft-cli restore cu folderul backupului.
+	Removing older backups…	Se elimină backupurile mai vechi…
+	Stop the backup and exit	Oprește backupul și ieși
+	Stop the backup?	Oprești backupul?
+	The agents' store in a backup can be up to five minutes old, and a restored one works out search by meaning again.	Spațiul de stocare al agenților dintr-un backup poate fi vechi de până la cinci minute, iar unul restaurat pregătește din nou căutarea după sens.
+	The agents' store is in it as its database files	Spațiul de stocare al agenților este în el sub forma fișierelor sale de bază de date
+	The agents' store isn't in it yet: back up again in five minutes	Spațiul de stocare al agenților nu este încă în el: fă backup din nou peste cinci minute
+	The agents' store isn't in it: its own backup couldn't be brought up to date. Quit MailCraft and back up again.	Spațiul de stocare al agenților nu este în el: propriul lui backup nu a putut fi actualizat. Închide MailCraft și fă backup din nou.
+	The agents' store isn't in it: on Windows, MailCraft can't back it up yet	Spațiul de stocare al agenților nu este în el: pe Windows, MailCraft nu îl poate încă salva
+	The backup folder is inside MailCraft's data folder. Choose another.	Folderul de backup este în folderul de date MailCraft. Alege altul.
+	The backup folder isn't there. Is its drive connected?	Folderul de backup nu există. Unitatea lui este conectată?
+	The backup wasn't made: {error}	Backupul nu a fost făcut: {error}
+	The last backup was made {when}.	Ultimul backup: {when}.
+	The last backup wasn't made	Ultimul backup nu a fost făcut
+	The last backup wasn't made. It's tried again later.	Ultimul backup nu a fost făcut. Se va încerca din nou mai târziu.
+	There isn't room for it on the backup drive	Nu este loc pentru el pe unitatea de backup
+	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Nu este loc pentru el: are nevoie de {needs}, iar liber este {free}. Păstrează mai puține backupuri sau alege altă unitate.
+	{file} has damaged mail in it, so it was copied as it is	{file} conține mailuri deteriorate, așa că a fost copiat așa cum este
+	{file} isn't in it: its account was removed meanwhile	{file} nu este în el: contul lui a fost eliminat între timp
+	{when}: {size} in {n} files	{when}: {size} în {n} fișiere

@@ -3264,3 +3264,49 @@ count	occurrences	Terminen
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Was unter {address} antwortet, ist keine Adresse für Browser-Debugging. Prüfen Sie die Adresse oder wählen Sie einen anderen Browser.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Unter {address} antwortet nichts. Starten Sie den Browser mit Remote-Debugging an diesem Port oder wählen Sie einen anderen Browser.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Der Agentenspeicher konnte seine Dateien nicht öffnen und hatte keine Sicherung zum Fortsetzen, daher wurde er leer neu begonnen. Sein alter Ordner ist unter {path} aufbewahrt.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	Eine Sicherung ist eine Kopie Ihrer Konten, Einstellungen und E-Mails in einem Ordner Ihrer Wahl, etwa auf einem eigens dafür genutzten Laufwerk. Sie ist nicht verschlüsselt, und Passwörter und Schlüssel sind nicht darin enthalten. Zum Wiederherstellen beenden Sie MailCraft und führen mailcraft-cli restore aus.
+	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Eine von Ihnen gestartete Sicherung wird erstellt. Wird sie jetzt beendet, bleibt nichts von ihr übrig, und Ihre anderen Sicherungen bleiben, wie sie sind.
+	Back up now	Jetzt sichern
+	Back up now…	Jetzt sichern…
+	Back up on a schedule	Nach Zeitplan sichern
+	Back up to	Sichern in
+	Backed up to {folder}	Gesichert in {folder}
+	Backing up	Wird gesichert
+	Backups	Sicherungen
+	Backups of a data folder aren't made here.	Sicherungen eines Datenordners werden hier nicht erstellt.
+	Couldn't write {path}: {error}	{path} konnte nicht geschrieben werden: {error}
+	Every day, keeping the newest {n}	Täglich, die neuesten {n} werden behalten
+	Every week, keeping the newest {n}	Wöchentlich, die neuesten {n} werden behalten
+	How often	Wie oft
+	It's tried again later	Es wird später erneut versucht
+	Keep	Behalten
+	Last backup	Letzte Sicherung
+	MailCraft isn't allowed to write there. Allow it in the system's settings, or choose another folder.	MailCraft darf dort nicht schreiben. Erlauben Sie es in den Systemeinstellungen, oder wählen Sie einen anderen Ordner.
+	MailCraft's files were too busy to copy. It's tried again later.	Die Dateien von MailCraft waren zu beschäftigt, um sie zu kopieren. Es wird später erneut versucht.
+	Measuring…	Wird gemessen…
+	No backup made lately	In letzter Zeit keine Sicherung
+	No backup made yet	Noch keine Sicherung erstellt
+	No folder chosen yet	Noch kein Ordner gewählt
+	Older backups MailCraft made here are removed once a new one is made.	Ältere Sicherungen, die MailCraft hier erstellt hat, werden entfernt, sobald eine neue erstellt ist.
+	On Windows, the agents' store isn't in backups yet.	Unter Windows ist der Agentenspeicher noch nicht in den Sicherungen enthalten.
+	On a schedule	Nach Zeitplan
+	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	Beenden Sie MailCraft, und führen Sie dann mailcraft-cli restore mit dem Ordner der Sicherung aus.
+	Removing older backups…	Ältere Sicherungen werden entfernt…
+	Stop the backup and exit	Sicherung beenden und schließen
+	Stop the backup?	Sicherung beenden?
+	The agents' store in a backup can be up to five minutes old, and a restored one works out search by meaning again.	Der Agentenspeicher in einer Sicherung kann bis zu fünf Minuten alt sein, und ein wiederhergestellter bereitet die Suche nach Bedeutung erneut vor.
+	The agents' store is in it as its database files	Der Agentenspeicher ist als seine Datenbankdateien enthalten
+	The agents' store isn't in it yet: back up again in five minutes	Der Agentenspeicher ist noch nicht enthalten: Sichern Sie in fünf Minuten erneut
+	The agents' store isn't in it: its own backup couldn't be brought up to date. Quit MailCraft and back up again.	Der Agentenspeicher ist nicht enthalten: Seine eigene Sicherung konnte nicht aktualisiert werden. Beenden Sie MailCraft, und sichern Sie erneut.
+	The agents' store isn't in it: on Windows, MailCraft can't back it up yet	Der Agentenspeicher ist nicht enthalten: Unter Windows kann MailCraft ihn noch nicht sichern
+	The backup folder is inside MailCraft's data folder. Choose another.	Der Sicherungsordner liegt im Datenordner von MailCraft. Wählen Sie einen anderen.
+	The backup folder isn't there. Is its drive connected?	Der Sicherungsordner ist nicht vorhanden. Ist sein Laufwerk angeschlossen?
+	The backup wasn't made: {error}	Die Sicherung wurde nicht erstellt: {error}
+	The last backup was made {when}.	Letzte Sicherung: {when}.
+	The last backup wasn't made	Die letzte Sicherung wurde nicht erstellt
+	The last backup wasn't made. It's tried again later.	Die letzte Sicherung wurde nicht erstellt. Es wird später erneut versucht.
+	There isn't room for it on the backup drive	Auf dem Sicherungslaufwerk ist nicht genug Platz
+	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Es ist nicht genug Platz: Benötigt werden {needs}, frei sind {free}. Behalten Sie weniger Sicherungen, oder wählen Sie ein anderes Laufwerk.
+	{file} has damaged mail in it, so it was copied as it is	{file} enthält beschädigte E-Mails und wurde daher unverändert kopiert
+	{file} isn't in it: its account was removed meanwhile	{file} ist nicht enthalten: Das Konto wurde inzwischen entfernt
+	{when}: {size} in {n} files	{when}: {size} in {n} Dateien

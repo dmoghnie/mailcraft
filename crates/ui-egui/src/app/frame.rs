@@ -88,6 +88,9 @@ impl MailApp {
             self.act(a);
         }
         self.announce(ctx);
+        // Data files compacted, and the data folder backed up, when left alone with the window
+        // put away too.
+        self.idle_while_away();
         self.flush_jobs();
         // Woken again as a drawn window is, whether a pass that draws follows or not (fork issue
         // 46): eframe runs `logic` alone while the window is put away, at times without being told
@@ -233,6 +236,9 @@ impl MailApp {
                 // It pauses, and goes on as MailCraft opens again: said, not asked to be undone.
                 self.ask_import_on_close();
                 true
+            } else if self.ask_backup_on_close() {
+                // A backup started by hand: asked whether to stop it (one on the schedule stops quietly).
+                true
             } else if self.ask_compact_on_close() {
                 // Data files compacted first, when that was chosen and is short (or offered by
                 // hand, when it isn't); the part that has a file to itself is waited for.
@@ -359,6 +365,7 @@ impl MailApp {
         self.show_finished_import();
         self.step_search(&ctx);
         self.follow_compaction(&ctx);
+        self.follow_backups(&ctx);
         if let Some(section) = self.session.ai.settings_requested.take() {
             self.ui.backstage = Some(backstage::Backstage::new(backstage::Page::Ai(section)));
         }

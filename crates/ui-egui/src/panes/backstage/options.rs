@@ -9,6 +9,8 @@ mod agents;
 mod ai;
 mod automations;
 pub(crate) use automations::when_said;
+mod backups;
+pub(super) use backups::{about as backups_about, now_button as backup_now_button, said_under as backup_said_under};
 mod calendar;
 mod general;
 mod history;
@@ -99,7 +101,7 @@ fn cards(section: Section) -> &'static [Card] {
         Section::Calendar => {
             &[|s, st, ui, acts| calendar::calendar(s, &st.tokens, ui, acts), |s, st, ui, acts| super::meetings::meetings(s, st, ui, acts)]
         }
-        Section::DataFiles => &[|s, st, ui, acts| general::data_files(s, st, ui, acts)],
+        Section::DataFiles => &[|s, st, ui, acts| general::data_files(s, st, ui, acts), |s, st, ui, acts| backups::backups(s, st, ui, acts)],
         Section::Safety => &[
             |s, st, ui, acts| safety::safety(s, &st.tokens, ui, acts),
             |s, st, ui, acts| safety::senders(s, &st.tokens, ui, acts),

@@ -3268,3 +3268,49 @@ count	occurrences	مرات
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	ما يجيب على {address} ليس نقطة اتصال تنقيح لمتصفح. تحقق من العنوان، أو اختر متصفحاً آخر.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	لا شيء يجيب على {address}. شغّل المتصفح مع التنقيح عن بُعد على هذا المنفذ، أو اختر متصفحاً آخر.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	تعذّر على مخزن الوكلاء فتح ملفاته ولم تكن لديه نسخة احتياطية يستأنف منها، لذا بدأ من جديد فارغًا. مجلده القديم محفوظ في {path}.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	النسخة الاحتياطية نسخة من حساباتك وإعداداتك وبريدك في مجلد تختاره، مثل مجلد على قرص مخصص لذلك. وهي غير مشفرة، ولا تحتوي على كلمات المرور والمفاتيح. لاستعادة نسخة، أغلق MailCraft وشغّل mailcraft-cli restore.
+	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	يجري إنشاء نسخة احتياطية بدأتها. إذا أوقفتها الآن فلن يبقى منها شيء، وتبقى نسخك الأخرى كما هي.
+	Back up now	نسخ احتياطي الآن
+	Back up now…	نسخ احتياطي الآن…
+	Back up on a schedule	نسخ احتياطي وفق جدول
+	Back up to	النسخ الاحتياطي إلى
+	Backed up to {folder}	نُسخ احتياطيًا إلى {folder}
+	Backing up	جارٍ النسخ الاحتياطي
+	Backups	النسخ الاحتياطية
+	Backups of a data folder aren't made here.	لا تُنشأ هنا نسخ احتياطية لمجلد بيانات.
+	Couldn't write {path}: {error}	تعذّرت الكتابة إلى {path}: {error}
+	Every day, keeping the newest {n}	كل يوم، مع الاحتفاظ بأحدث {n}
+	Every week, keeping the newest {n}	كل أسبوع، مع الاحتفاظ بأحدث {n}
+	How often	كم مرة
+	It's tried again later	ستُعاد المحاولة لاحقًا
+	Keep	الاحتفاظ
+	Last backup	آخر نسخة احتياطية
+	MailCraft isn't allowed to write there. Allow it in the system's settings, or choose another folder.	لا يُسمح لـ MailCraft بالكتابة هناك. اسمح بذلك في إعدادات النظام، أو اختر مجلدًا آخر.
+	MailCraft's files were too busy to copy. It's tried again later.	كانت ملفات MailCraft مشغولة جدًا لنسخها. ستُعاد المحاولة لاحقًا.
+	Measuring…	جارٍ القياس…
+	No backup made lately	لا نسخة احتياطية مؤخرًا
+	No backup made yet	لا نسخة احتياطية بعد
+	No folder chosen yet	لم يُختر مجلد بعد
+	Older backups MailCraft made here are removed once a new one is made.	تُزال النسخ الأقدم التي أنشأها MailCraft هنا بمجرد إنشاء نسخة جديدة.
+	On Windows, the agents' store isn't in backups yet.	على Windows، لا يدخل مخزن الوكلاء في النسخ الاحتياطية بعد.
+	On a schedule	وفق جدول
+	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	أغلق MailCraft، ثم شغّل mailcraft-cli restore مع مجلد النسخة الاحتياطية.
+	Removing older backups…	جارٍ إزالة النسخ الأقدم…
+	Stop the backup and exit	إيقاف النسخ الاحتياطي والخروج
+	Stop the backup?	إيقاف النسخ الاحتياطي؟
+	The agents' store in a backup can be up to five minutes old, and a restored one works out search by meaning again.	قد يكون مخزن الوكلاء في النسخة الاحتياطية أقدم بخمس دقائق كحد أقصى، والمخزن المستعاد يجهّز البحث بالمعنى من جديد.
+	The agents' store is in it as its database files	مخزن الوكلاء موجود فيها كملفات قاعدة بياناته
+	The agents' store isn't in it yet: back up again in five minutes	مخزن الوكلاء ليس فيها بعد: انسخ احتياطيًا مرة أخرى بعد خمس دقائق
+	The agents' store isn't in it: its own backup couldn't be brought up to date. Quit MailCraft and back up again.	مخزن الوكلاء ليس فيها: تعذّر تحديث نسخته الاحتياطية الخاصة. أغلق MailCraft وانسخ احتياطيًا مرة أخرى.
+	The agents' store isn't in it: on Windows, MailCraft can't back it up yet	مخزن الوكلاء ليس فيها: على Windows، لا يستطيع MailCraft نسخه احتياطيًا بعد
+	The backup folder is inside MailCraft's data folder. Choose another.	مجلد النسخ الاحتياطية داخل مجلد بيانات MailCraft. اختر مجلدًا آخر.
+	The backup folder isn't there. Is its drive connected?	مجلد النسخ الاحتياطية غير موجود. هل قرصه متصل؟
+	The backup wasn't made: {error}	لم تُنشأ النسخة الاحتياطية: {error}
+	The last backup was made {when}.	آخر نسخة احتياطية: {when}.
+	The last backup wasn't made	لم تُنشأ آخر نسخة احتياطية
+	The last backup wasn't made. It's tried again later.	لم تُنشأ آخر نسخة احتياطية. ستُعاد المحاولة لاحقًا.
+	There isn't room for it on the backup drive	لا توجد مساحة لها على قرص النسخ الاحتياطي
+	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	لا توجد مساحة كافية: تحتاج إلى {needs}، والمتاح {free}. احتفظ بنسخ أقل، أو اختر قرصًا آخر.
+	{file} has damaged mail in it, so it was copied as it is	الملف {file} فيه بريد تالف، لذا نُسخ كما هو
+	{file} isn't in it: its account was removed meanwhile	الملف {file} ليس فيها: أُزيل حسابه في أثناء ذلك
+	{when}: {size} in {n} files	أُنشئت {when}: {size} في {n} ملفات

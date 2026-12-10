@@ -3277,3 +3277,49 @@ count	occurrences	wystąpieniach
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	To, co odpowiada pod adresem {address}, nie jest adresem debugowania przeglądarki. Sprawdź adres lub wybierz inną przeglądarkę.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Nic nie odpowiada pod adresem {address}. Uruchom przeglądarkę z debugowaniem zdalnym na tym porcie lub wybierz inną przeglądarkę.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Magazyn agentów nie mógł otworzyć swoich plików i nie miał kopii zapasowej, z której mógłby działać dalej, więc zaczął od nowa, pusty. Jego dawny folder jest zachowany w {path}.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	Kopia zapasowa to kopia Twoich kont, ustawień i poczty w wybranym przez Ciebie folderze, np. na dysku przeznaczonym do tego celu. Nie jest szyfrowana i nie zawiera haseł ani kluczy. Aby ją przywrócić, zamknij MailCraft i uruchom mailcraft-cli restore.
+	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Trwa tworzenie kopii zapasowej uruchomionej przez Ciebie. Jeśli ją teraz zatrzymasz, nic z niej nie zostanie, a pozostałe kopie pozostaną bez zmian.
+	Back up now	Utwórz kopię teraz
+	Back up now…	Utwórz kopię teraz…
+	Back up on a schedule	Twórz kopie według harmonogramu
+	Back up to	Utwórz kopię w
+	Backed up to {folder}	Utworzono kopię w {folder}
+	Backing up	Tworzenie kopii zapasowej
+	Backups	Kopie zapasowe
+	Backups of a data folder aren't made here.	Kopie zapasowe folderu danych nie są tu tworzone.
+	Couldn't write {path}: {error}	Nie można zapisać {path}: {error}
+	Every day, keeping the newest {n}	Codziennie, zachowując {n} najnowszych
+	Every week, keeping the newest {n}	Co tydzień, zachowując {n} najnowszych
+	How often	Jak często
+	It's tried again later	Zostanie ponowiona później
+	Keep	Zachowaj
+	Last backup	Ostatnia kopia
+	MailCraft isn't allowed to write there. Allow it in the system's settings, or choose another folder.	MailCraft nie może tam zapisywać. Zezwól na to w ustawieniach systemu lub wybierz inny folder.
+	MailCraft's files were too busy to copy. It's tried again later.	Pliki MailCraft były zbyt zajęte, by je skopiować. Kopia zostanie ponowiona później.
+	Measuring…	Mierzenie…
+	No backup made lately	Ostatnio nie utworzono kopii
+	No backup made yet	Nie utworzono jeszcze kopii
+	No folder chosen yet	Nie wybrano jeszcze folderu
+	Older backups MailCraft made here are removed once a new one is made.	Starsze kopie utworzone tu przez MailCraft są usuwane, gdy powstanie nowa.
+	On Windows, the agents' store isn't in backups yet.	W systemie Windows magazyn agentów nie trafia jeszcze do kopii zapasowych.
+	On a schedule	Według harmonogramu
+	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	Zamknij MailCraft, a potem uruchom mailcraft-cli restore z folderem kopii.
+	Removing older backups…	Usuwanie starszych kopii…
+	Stop the backup and exit	Zatrzymaj kopię i zakończ
+	Stop the backup?	Zatrzymać kopię zapasową?
+	The agents' store in a backup can be up to five minutes old, and a restored one works out search by meaning again.	Magazyn agentów w kopii zapasowej może być sprzed maksymalnie pięciu minut, a przywrócony przygotowuje od nowa wyszukiwanie według znaczenia.
+	The agents' store is in it as its database files	Magazyn agentów jest w niej jako pliki bazy danych
+	The agents' store isn't in it yet: back up again in five minutes	Magazynu agentów jeszcze w niej nie ma: utwórz kopię ponownie za pięć minut
+	The agents' store isn't in it: its own backup couldn't be brought up to date. Quit MailCraft and back up again.	Magazynu agentów w niej nie ma: nie udało się zaktualizować jego własnej kopii. Zamknij MailCraft i utwórz kopię ponownie.
+	The agents' store isn't in it: on Windows, MailCraft can't back it up yet	Magazynu agentów w niej nie ma: w systemie Windows MailCraft nie potrafi go jeszcze skopiować
+	The backup folder is inside MailCraft's data folder. Choose another.	Folder kopii jest w folderze danych MailCraft. Wybierz inny.
+	The backup folder isn't there. Is its drive connected?	Folderu kopii nie ma. Czy jego dysk jest podłączony?
+	The backup wasn't made: {error}	Nie utworzono kopii: {error}
+	The last backup was made {when}.	Ostatnia kopia: {when}.
+	The last backup wasn't made	Nie utworzono ostatniej kopii
+	The last backup wasn't made. It's tried again later.	Nie utworzono ostatniej kopii. Zostanie ponowiona później.
+	There isn't room for it on the backup drive	Na dysku kopii nie ma na nią miejsca
+	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Brak miejsca: potrzeba {needs}, a wolne jest {free}. Zachowuj mniej kopii lub wybierz inny dysk.
+	{file} has damaged mail in it, so it was copied as it is	Plik {file} zawiera uszkodzoną pocztę, więc skopiowano go bez zmian
+	{file} isn't in it: its account was removed meanwhile	Pliku {file} w niej nie ma: jego konto zostało w międzyczasie usunięte
+	{when}: {size} in {n} files	{when}: {size} w {n} plikach

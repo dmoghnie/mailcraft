@@ -3277,3 +3277,49 @@ count	occurrences	повторений
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	По адресу {address} отвечает не адрес для отладки браузера. Проверьте адрес или выберите другой браузер.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	По адресу {address} ничего не отвечает. Запустите браузер с удалённой отладкой на этом порту или выберите другой браузер.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Хранилищу агентов не удалось открыть свои файлы, а резервной копии, из которой можно продолжить, не было, поэтому оно начато заново, пустым. Его прежняя папка сохранена здесь: {path}.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	Резервная копия — это копия ваших учётных записей, настроек и почты в выбранной вами папке, например на отдельном диске для этого. Она не зашифрована, и в ней нет паролей и ключей. Чтобы восстановить её, закройте MailCraft и выполните mailcraft-cli restore.
+	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Создаётся резервная копия, запущенная вами. Если остановить её сейчас, от неё ничего не останется, а другие копии останутся как есть.
+	Back up now	Создать копию сейчас
+	Back up now…	Создать копию сейчас…
+	Back up on a schedule	Создавать копии по расписанию
+	Back up to	Сохранить копию в
+	Backed up to {folder}	Копия сохранена в {folder}
+	Backing up	Создание копии
+	Backups	Резервные копии
+	Backups of a data folder aren't made here.	Здесь не создаются резервные копии папки данных.
+	Couldn't write {path}: {error}	Не удалось записать {path}: {error}
+	Every day, keeping the newest {n}	Каждый день, хранятся {n} последних
+	Every week, keeping the newest {n}	Каждую неделю, хранятся {n} последних
+	How often	Как часто
+	It's tried again later	Попытка будет повторена позже
+	Keep	Хранить
+	Last backup	Последняя копия
+	MailCraft isn't allowed to write there. Allow it in the system's settings, or choose another folder.	MailCraft не может записывать туда. Разрешите это в настройках системы или выберите другую папку.
+	MailCraft's files were too busy to copy. It's tried again later.	Файлы MailCraft были слишком заняты для копирования. Попытка будет повторена позже.
+	Measuring…	Измерение…
+	No backup made lately	Давно нет резервных копий
+	No backup made yet	Копий пока нет
+	No folder chosen yet	Папка ещё не выбрана
+	Older backups MailCraft made here are removed once a new one is made.	Более старые копии, созданные здесь MailCraft, удаляются, как только создана новая.
+	On Windows, the agents' store isn't in backups yet.	В Windows хранилище агентов пока не входит в резервные копии.
+	On a schedule	По расписанию
+	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	Закройте MailCraft, затем выполните mailcraft-cli restore с папкой копии.
+	Removing older backups…	Удаление старых копий…
+	Stop the backup and exit	Остановить копирование и выйти
+	Stop the backup?	Остановить резервное копирование?
+	The agents' store in a backup can be up to five minutes old, and a restored one works out search by meaning again.	Хранилище агентов в копии может отставать до пяти минут, а восстановленное заново готовит поиск по смыслу.
+	The agents' store is in it as its database files	Хранилище агентов входит в неё в виде файлов базы данных
+	The agents' store isn't in it yet: back up again in five minutes	Хранилище агентов пока не входит в неё: создайте копию снова через пять минут
+	The agents' store isn't in it: its own backup couldn't be brought up to date. Quit MailCraft and back up again.	Хранилище агентов не входит в неё: его собственную копию не удалось обновить. Закройте MailCraft и создайте копию снова.
+	The agents' store isn't in it: on Windows, MailCraft can't back it up yet	Хранилище агентов не входит в неё: в Windows MailCraft пока не может его копировать
+	The backup folder is inside MailCraft's data folder. Choose another.	Папка копий находится внутри папки данных MailCraft. Выберите другую.
+	The backup folder isn't there. Is its drive connected?	Папки копий нет. Подключён ли её диск?
+	The backup wasn't made: {error}	Копия не создана: {error}
+	The last backup was made {when}.	Последняя копия: {when}.
+	The last backup wasn't made	Последняя копия не создана
+	The last backup wasn't made. It's tried again later.	Последняя копия не создана. Попытка будет повторена позже.
+	There isn't room for it on the backup drive	На диске для копий не хватает места
+	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Не хватает места: нужно {needs}, свободно {free}. Храните меньше копий или выберите другой диск.
+	{file} has damaged mail in it, so it was copied as it is	{file} содержит повреждённую почту, поэтому скопирован как есть
+	{file} isn't in it: its account was removed meanwhile	{file} не входит в неё: его учётная запись была удалена
+	{when}: {size} in {n} files	{when}: {size} в {n} файлах

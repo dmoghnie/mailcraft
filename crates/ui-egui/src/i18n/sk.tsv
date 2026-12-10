@@ -3278,3 +3278,49 @@ count	occurrences	opakovaní
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	To, čo odpovedá na adrese {address}, nie je adresa na ladenie prehliadača. Skontrolujte adresu alebo vyberte iný prehliadač.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Na adrese {address} nič neodpovedá. Spustite prehliadač so vzdialeným ladením na tomto porte alebo vyberte iný prehliadač.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Úložisko agentov nedokázalo otvoriť svoje súbory a nemalo zálohu, z ktorej by pokračovalo, preto začalo znova, prázdne. Jeho pôvodný priečinok je uchovaný v {path}.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	Záloha je kópia vašich účtov, nastavení a pošty v priečinku, ktorý si vyberiete, napríklad na disku vyhradenom na tento účel. Nie je šifrovaná a heslá ani kľúče v nej nie sú. Ak ju chcete obnoviť, ukončite MailCraft a spustite mailcraft-cli restore.
+	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Vytvára sa záloha, ktorú ste spustili. Ak ju teraz zastavíte, nezostane z nej nič a vaše ostatné zálohy zostanú, ako sú.
+	Back up now	Zálohovať teraz
+	Back up now…	Zálohovať teraz…
+	Back up on a schedule	Zálohovať podľa plánu
+	Back up to	Zálohovať do
+	Backed up to {folder}	Zálohované do {folder}
+	Backing up	Zálohuje sa
+	Backups	Zálohy
+	Backups of a data folder aren't made here.	Zálohy priečinka s údajmi sa tu nevytvárajú.
+	Couldn't write {path}: {error}	Nepodarilo sa zapísať {path}: {error}
+	Every day, keeping the newest {n}	Každý deň, ponechá sa {n} najnovších
+	Every week, keeping the newest {n}	Každý týždeň, ponechá sa {n} najnovších
+	How often	Ako často
+	It's tried again later	Skúsi sa to znova neskôr
+	Keep	Ponechať
+	Last backup	Posledná záloha
+	MailCraft isn't allowed to write there. Allow it in the system's settings, or choose another folder.	MailCraft tam nemá povolené zapisovať. Povoľte to v nastaveniach systému alebo vyberte iný priečinok.
+	MailCraft's files were too busy to copy. It's tried again later.	Súbory MailCraftu boli príliš zaneprázdnené na kopírovanie. Skúsi sa to znova neskôr.
+	Measuring…	Meria sa…
+	No backup made lately	V poslednom čase žiadna záloha
+	No backup made yet	Zatiaľ žiadna záloha
+	No folder chosen yet	Zatiaľ nie je vybraný žiadny priečinok
+	Older backups MailCraft made here are removed once a new one is made.	Staršie zálohy, ktoré tu MailCraft vytvoril, sa odstránia hneď, ako sa vytvorí nová.
+	On Windows, the agents' store isn't in backups yet.	Vo Windows úložisko agentov zatiaľ nie je v zálohách.
+	On a schedule	Podľa plánu
+	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	Ukončite MailCraft a potom spustite mailcraft-cli restore s priečinkom zálohy.
+	Removing older backups…	Odstraňujú sa staršie zálohy…
+	Stop the backup and exit	Zastaviť zálohu a ukončiť
+	Stop the backup?	Zastaviť zálohu?
+	The agents' store in a backup can be up to five minutes old, and a restored one works out search by meaning again.	Úložisko agentov v zálohe môže byť až päť minút staré a obnovené úložisko znova pripraví vyhľadávanie podľa významu.
+	The agents' store is in it as its database files	Úložisko agentov je v nej ako jeho databázové súbory
+	The agents' store isn't in it yet: back up again in five minutes	Úložisko agentov v nej zatiaľ nie je: zálohujte znova o päť minút
+	The agents' store isn't in it: its own backup couldn't be brought up to date. Quit MailCraft and back up again.	Úložisko agentov v nej nie je: jeho vlastnú zálohu sa nepodarilo aktualizovať. Ukončite MailCraft a zálohujte znova.
+	The agents' store isn't in it: on Windows, MailCraft can't back it up yet	Úložisko agentov v nej nie je: vo Windows ho MailCraft zatiaľ nevie zálohovať
+	The backup folder is inside MailCraft's data folder. Choose another.	Priečinok záloh je v priečinku s údajmi MailCraftu. Vyberte iný.
+	The backup folder isn't there. Is its drive connected?	Priečinok záloh tam nie je. Je jeho disk pripojený?
+	The backup wasn't made: {error}	Záloha sa nevytvorila: {error}
+	The last backup was made {when}.	Posledná záloha: {when}.
+	The last backup wasn't made	Posledná záloha sa nevytvorila
+	The last backup wasn't made. It's tried again later.	Posledná záloha sa nevytvorila. Skúsi sa to znova neskôr.
+	There isn't room for it on the backup drive	Na disku záloh nie je dosť miesta
+	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Nie je dosť miesta: potrebuje {needs} a voľných je {free}. Ponechávajte menej záloh alebo vyberte iný disk.
+	{file} has damaged mail in it, so it was copied as it is	{file} obsahuje poškodenú poštu, preto sa skopíroval bez zmeny
+	{file} isn't in it: its account was removed meanwhile	{file} v nej nie je: jeho účet bol medzitým odstránený
+	{when}: {size} in {n} files	{when}: {size} v {n} súboroch

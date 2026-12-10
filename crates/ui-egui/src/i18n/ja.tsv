@@ -3260,3 +3260,49 @@ count	occurrences	回
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	{address} で応答しているのはブラウザーのデバッグ用エンドポイントではありません。アドレスを確認するか、別のブラウザーを選んでください。
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} で何も応答しません。そのポートでリモート デバッグを有効にしてブラウザーを起動するか、別のブラウザーを選んでください。
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	エージェントのストレージはファイルを開けず、引き継げるバックアップもなかったため、空の状態で新しく始めました。以前のフォルダーは {path} に保管されています。
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	バックアップは、アカウント、設定、メールのコピーを、専用のドライブなど選んだフォルダーに置いたものです。暗号化されず、パスワードとキーは含まれません。復元するには、MailCraft を終了して mailcraft-cli restore を実行してください。
+	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	開始したバックアップを作成しています。今停止すると何も残らず、ほかのバックアップはそのままです。
+	Back up now	今すぐバックアップ
+	Back up now…	今すぐバックアップ…
+	Back up on a schedule	スケジュールでバックアップ
+	Back up to	バックアップ先
+	Backed up to {folder}	{folder} にバックアップしました
+	Backing up	バックアップ中
+	Backups	バックアップ
+	Backups of a data folder aren't made here.	データ フォルダーのバックアップはここでは作成されません。
+	Couldn't write {path}: {error}	{path} に書き込めませんでした: {error}
+	Every day, keeping the newest {n}	毎日、最新の {n} 個を保持
+	Every week, keeping the newest {n}	毎週、最新の {n} 個を保持
+	How often	頻度
+	It's tried again later	後でもう一度試します
+	Keep	保持数
+	Last backup	前回のバックアップ
+	MailCraft isn't allowed to write there. Allow it in the system's settings, or choose another folder.	MailCraft にはそこへの書き込みが許可されていません。システムの設定で許可するか、別のフォルダーを選んでください。
+	MailCraft's files were too busy to copy. It's tried again later.	MailCraft のファイルが使用中でコピーできませんでした。後でもう一度試します。
+	Measuring…	測定しています…
+	No backup made lately	最近バックアップがありません
+	No backup made yet	まだバックアップはありません
+	No folder chosen yet	まだフォルダーが選ばれていません
+	Older backups MailCraft made here are removed once a new one is made.	MailCraft がここに作成した古いバックアップは、新しいバックアップができると削除されます。
+	On Windows, the agents' store isn't in backups yet.	Windows では、エージェントのストレージはまだバックアップに含まれません。
+	On a schedule	スケジュール
+	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	MailCraft を終了してから、バックアップのフォルダーを指定して mailcraft-cli restore を実行してください。
+	Removing older backups…	古いバックアップを削除しています…
+	Stop the backup and exit	バックアップを停止して終了
+	Stop the backup?	バックアップを停止しますか?
+	The agents' store in a backup can be up to five minutes old, and a restored one works out search by meaning again.	バックアップ内のエージェントのストレージは最大 5 分前のものの場合があり、復元すると意味での検索の準備をやり直します。
+	The agents' store is in it as its database files	エージェントのストレージはデータベース ファイルとして含まれています
+	The agents' store isn't in it yet: back up again in five minutes	エージェントのストレージはまだ含まれていません: 5 分後にもう一度バックアップしてください
+	The agents' store isn't in it: its own backup couldn't be brought up to date. Quit MailCraft and back up again.	エージェントのストレージは含まれていません: そのバックアップを更新できませんでした。MailCraft を終了してもう一度バックアップしてください。
+	The agents' store isn't in it: on Windows, MailCraft can't back it up yet	エージェントのストレージは含まれていません: Windows では MailCraft はまだバックアップできません
+	The backup folder is inside MailCraft's data folder. Choose another.	バックアップ フォルダーが MailCraft のデータ フォルダー内にあります。別のフォルダーを選んでください。
+	The backup folder isn't there. Is its drive connected?	バックアップ フォルダーが見つかりません。ドライブは接続されていますか?
+	The backup wasn't made: {error}	バックアップを作成できませんでした: {error}
+	The last backup was made {when}.	前回のバックアップ: {when}。
+	The last backup wasn't made	前回のバックアップは作成されませんでした
+	The last backup wasn't made. It's tried again later.	前回のバックアップは作成されませんでした。後でもう一度試します。
+	There isn't room for it on the backup drive	バックアップ ドライブに空き容量がありません
+	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	空き容量が足りません: {needs} 必要ですが、空きは {free} です。保持するバックアップを減らすか、別のドライブを選んでください。
+	{file} has damaged mail in it, so it was copied as it is	{file} には破損したメールがあるため、そのままコピーしました
+	{file} isn't in it: its account was removed meanwhile	{file} は含まれていません: そのアカウントは途中で削除されました
+	{when}: {size} in {n} files	{when}: {size}、{n} 個のファイル
