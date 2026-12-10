@@ -112,8 +112,10 @@ impl CellEdit for Cells<'_> {
             .margin(egui::Margin::ZERO)
             .desired_rows(1)
             .desired_width(ui.available_width())
-            // Tab goes to the next cell ([`keys`]), not to the next control.
-            .lock_focus(true)
+            // Tab goes to the next cell and Escape back to the text ([`keys`]): kept from egui,
+            // which otherwise moves the keyboard to the next control on Tab and lets go of it on
+            // Escape before anything is drawn, so the message's own Escape closed it.
+            .event_filter(egui::EventFilter { tab: true, escape: true, horizontal_arrows: true, vertical_arrows: true })
             .interactive(self.enabled);
         let resp = ui.add(edit);
         if std::mem::take(&mut a.focus) {

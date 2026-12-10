@@ -171,3 +171,44 @@ fn a_table_is_made_typed_in_and_sent() {
     }
     assert!(html.find("Rota").zip(html.find("<table")).is_some_and(|(r, t)| r < t), "the text before it: {html}");
 }
+
+/// A new message in the main window holding "Rota" and a 2 × 3 table after it, drawn, its AccessKit
+/// on; with `typing`, its second cell clicked to type in it.
+fn a_table(name: &str, typing: bool) -> (MailApp, egui::Context) {
+    let (mut a, _) = app(name);
+    a.session.prefs.new_mail_window = false;
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    a.run("mail.new", json!({}));
+    a.run("compose.update", json!({"to": "ann@x.example", "subject": "Rota", "body": "Rota"}));
+    a.run("compose.insertTable", json!({"rows": 2, "columns": 3}));
+    for _ in 0..4 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    if typing {
+        let at = cells(&ctx, &mut a);
+        assert_eq!(at.len(), 6, "{at:?}");
+        click(&ctx, &mut a, at[1]);
+        frame(&ctx, &mut a, vec![]);
+        assert!(a.ui.table_cell.is_some(), "a cell typed in");
+    }
+    (a, ctx)
+}
+
+/// Escape in a cell goes back to the text after the table: the message stays open (egui let go
+/// of the keyboard as Escape came, before the cell could take it, and the message was closed).
+#[test]
+fn escape_in_a_cell_goes_back_to_the_text() {
+    let (mut a, ctx) = a_table("table-cell-escape", true);
+    frame(&ctx, &mut a, vec![Event::Text("Mon".into())]);
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![key(Key::Escape, Modifiers::NONE)]);
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert!(a.ui.dialog.is_none(), "nothing asked about closing it");
+    let c = a.session.compose.clone().expect("still being written");
+    assert_eq!(c.body, "Rota\n\tMon\t", "what was typed kept");
+    assert!(a.ui.table_cell.is_none(), "the cell let go of");
+    assert_eq!(ctx.memory(|m| m.focused()), Some(crate::rich_edit::body_id(&c)), "the keyboard in the text");
+}
