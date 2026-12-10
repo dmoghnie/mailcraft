@@ -7,6 +7,7 @@ use crate::icons::{self, Icon};
 use crate::theme::{self, Tokens};
 use crate::{Action, Dialog};
 
+mod colour_picker;
 mod dialog_buttons;
 mod form_fields;
 mod grid;
@@ -14,6 +15,7 @@ mod row_actions;
 mod segments;
 mod welcome;
 
+pub(crate) use colour_picker::colour_picker;
 pub use dialog_buttons::*;
 pub(crate) use form_fields::{add_row, button_width, checkbox_wrapped, field_and_button, line_edit, password_field, text_area};
 pub(crate) use grid::{Grid, Rows};

@@ -177,3 +177,58 @@ fn any_colour_is_chosen_and_where_its_kept_is_said() {
     let menu = colour_menu(&mut a, work);
     at(&menu, "Saved to the calendar's server");
 }
+
+/// Gap 27: the window that picks any colour for a calendar was egui's picker, which draws words
+/// of its own no catalog translates and an emoji button (a "U8" toggle, a 📋 copy button). It's
+/// MailCraft's own, every word in the language shown: a square of shades and a bar of hues to
+/// click, and the colour's code to type.
+#[test]
+fn the_colour_window_is_in_the_language_shown() {
+    let (mut a, _) = app("calendar-colour-window");
+    let ctx = egui::Context::default();
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    a.ui.language = "de".into();
+    crate::i18n::set_current(crate::i18n::Lang::from_code("de").unwrap());
+    a.ui.dialog =
+        Some(Dialog::CalendarColor { account: "sample".into(), calendar: "local".into(), name: "Calendar".into(), rgb: [0x01, 0x82, 0xC9] });
+    let rgb = |a: &MailApp| match &a.ui.dialog {
+        Some(Dialog::CalendarColor { rgb, .. }) => *rgb,
+        _ => panic!("the window closed"),
+    };
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let out = sized_frame(&ctx, &mut a, size, vec![]);
+    let words: Vec<String> = texts_in(&out.shapes).into_iter().map(|d| d.text).collect();
+    // The square of shades, the tallest of what's painted in steps.
+    let square = out
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::Shape::Mesh(m) if !m.vertices.is_empty() => Some(m.calc_bounds()),
+            _ => None,
+        })
+        .max_by(|x, y| x.height().total_cmp(&y.height()));
+    let field = texts_in(&out.shapes).into_iter().find(|d| d.text == "#0182C9").map(|d| d.rect);
+    crate::i18n::set_current(crate::i18n::Lang::EN);
+    for egui_own in ["U8", "📋", "F"] {
+        assert!(!words.iter().any(|w| w == egui_own), "{egui_own}: {words:?}");
+    }
+    for german in ["Kalenderfarbe", "Farbcode", "Übernehmen"] {
+        assert!(words.iter().any(|w| w == german), "{german}: {words:?}");
+    }
+
+    // A click at the square's top right: the hue's full colour.
+    let square = square.expect("the square of shades");
+    click(&ctx, &mut a, square.right_top() + egui::vec2(-1.0, 1.0));
+    let [r, g, b] = rgb(&a);
+    assert!(b > 0xF0 && r < 0x10 && g < b, "{:?}", rgb(&a));
+    // Its code typed.
+    click(&ctx, &mut a, field.expect("its code drawn").center());
+    let mut keys = vec![key(Key::End, Modifiers::NONE)];
+    keys.extend((0..9).map(|_| key(Key::Backspace, Modifiers::NONE)));
+    keys.push(Event::Text("#123456".into()));
+    frame(&ctx, &mut a, keys);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(rgb(&a), [0x12, 0x34, 0x56]);
+}

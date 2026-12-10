@@ -209,10 +209,8 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
             title(ui, t, "Calendar colour");
             ui.add(egui::Label::new(RichText::new(name.as_str()).color(t.dim)).truncate());
             ui.add_space(8.0);
-            let mut c = egui::Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
-            if egui::widgets::color_picker::color_picker_color32(ui, &mut c, egui::widgets::color_picker::Alpha::Opaque) {
-                *rgb = [c.r(), c.g(), c.b()];
-            }
+            // MailCraft's own picker: egui's draws words and an emoji button no catalog translates.
+            crate::widgets::colour_picker(ui, t, rgb);
             ui.add_space(8.0);
             // Where it's kept: written to the server, or on this computer alone (gap 27).
             ui.label(RichText::new(crate::panes::calendar::colour_kept(s, account, calendar)).color(t.dim).small());
