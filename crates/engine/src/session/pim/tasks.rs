@@ -13,7 +13,9 @@ use super::*;
 
 mod grouping;
 mod lists;
+mod subtasks;
 pub use grouping::{SUBTASK_DEPTH_MAX, TaskHeading, TaskLine};
+pub(crate) use subtasks::set_parent;
 
 /// Most tasks an account keeps, and most characters in a title and in the notes.
 const MAX_TASKS: usize = 10_000;

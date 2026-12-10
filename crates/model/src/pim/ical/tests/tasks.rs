@@ -336,3 +336,26 @@ fn a_time_of_day_set_here_is_written() {
     none.set_start_at(Some(5));
     assert_eq!((none.due_at(), none.source), (None, None));
 }
+
+/// Gap 14: a task made a subtask here names its parent as Nextcloud's Tasks reads it
+/// (`RELATED-TO;RELTYPE=PARENT`, RFC 9253), in place of the parent it had; its other relations
+/// and an alarm's stay. Taken out from under it, it names none. Never its own parent.
+#[test]
+fn a_subtask_made_here_names_its_parent() {
+    let todos = "BEGIN:VCALENDAR\r\nBEGIN:VTODO\r\nUID:child\r\nSUMMARY:Pack\r\nRELATED-TO:old\r\n\
+RELATED-TO;RELTYPE=SIBLING:other\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT1H\r\nRELATED-TO:old\r\nEND:VALARM\r\nEND:VTODO\r\nEND:VCALENDAR\r\n";
+    let mut t = parse(todos, 0).tasks.remove(0);
+    assert_eq!(t.parent().as_deref(), Some("old"));
+    assert!(t.set_parent(Some("trip")));
+    assert_eq!(t.parent().as_deref(), Some("trip"));
+    let back = write_calendar(&[], &[t.clone()], 1_800_000_000);
+    assert!(back.contains("RELATED-TO;RELTYPE=PARENT:trip") && back.contains("RELATED-TO;RELTYPE=SIBLING:other"), "{back}");
+    assert!(!back.contains("RELATED-TO:old\r\nRELATED"), "{back}");
+    assert_eq!(parse(&back, 0).tasks[0].parent().as_deref(), Some("trip"));
+    assert!(!t.set_parent(Some("child")) && !t.set_parent(Some("\r\n")), "itself, or no uid");
+    assert_eq!(t.parent().as_deref(), Some("trip"));
+    assert!(t.set_parent(None));
+    assert_eq!(t.parent(), None);
+    let back = write_calendar(&[], &[t], 1_800_000_000);
+    assert!(back.contains("RELATED-TO;RELTYPE=SIBLING:other") && back.contains("RELATED-TO:old"), "the alarm's own: {back}");
+}

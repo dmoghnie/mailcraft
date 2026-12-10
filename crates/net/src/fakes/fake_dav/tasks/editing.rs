@@ -98,3 +98,20 @@ fn a_task_list_is_deleted_and_no_calendar_with_it() {
         assert!(d.items.contains_key(&format!("{CAL}e1.ics")));
     }
 }
+
+/// A task made a subtask here goes to the server naming its parent as Nextcloud's Tasks reads
+/// it (`RELATED-TO;RELTYPE=PARENT`), and reads back under it.
+#[test]
+fn a_subtask_made_here_is_stored() {
+    let server = server_with_tasks();
+    let (s, _) = changed_and_synced(&server, |pim, tasks| {
+        let mut sub = StoredTask { task: task("sub", "Oat milk"), list: tasks.to_string(), dirty: true, ..Default::default() };
+        assert!(sub.task.set_parent(Some("t1")));
+        pim.tasks.push(sub);
+    });
+    assert!(s.errors.is_empty(), "{:?}", s.errors);
+    let stored = server.data.lock().unwrap().items[&format!("{TASKS}sub.ics")].1.clone();
+    assert!(stored.contains("RELATED-TO;RELTYPE=PARENT:t1"), "{stored}");
+    let read = s.list_tasks.iter().find(|t| t.task.uid == "sub").unwrap();
+    assert_eq!(read.task.parent().as_deref(), Some("t1"));
+}

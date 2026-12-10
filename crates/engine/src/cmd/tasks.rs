@@ -3,10 +3,10 @@
 use mailcraft_model::pim::{Task, TaskPriority, TaskStatus};
 
 use super::*;
-use crate::session::pim::{TaskHeading, TaskLine, TasksOrder};
+use crate::session::pim::{TaskHeading, TaskLine, TasksOrder, set_parent};
 
 /// What a task's params look like (create and update; update also takes its `uid`).
-const TASK_PARAMS: &str = r#"{"title": string, "notes"?: string, "start"?: "YYYY-MM-DD" | "" (none), "due"?: "YYYY-MM-DD" | "" (none), "startTime"?: "HH:MM" | "" (the day alone), "dueTime"?: "HH:MM" | "" (a CalDAV task list's tasks: a start day without a time beside a due time starts at the start of its day), "status"?: "notStarted"|"inProgress"|"completed"|"waiting"|"deferred", "percent"?: 0-100, "priority"?: "low"|"normal"|"high", "categories"?: [string] | "Work, Clients", "reminder"?: "YYYY-MM-DDTHH:MM" | "none", "repeat"?: "daily"|"weekly"|"monthly"|"yearly"|RRULE|"none", "account"?: string, "list"?: string (a task list's id, from task.lists; else the account's default), "message"?: string (task.create: the Message-ID of the message it's made from, kept as its link but in an Exchange account)}"#;
+const TASK_PARAMS: &str = r#"{"title": string, "notes"?: string, "start"?: "YYYY-MM-DD" | "" (none), "due"?: "YYYY-MM-DD" | "" (none), "startTime"?: "HH:MM" | "" (the day alone), "dueTime"?: "HH:MM" | "" (a CalDAV task list's tasks: a start day without a time beside a due time starts at the start of its day), "status"?: "notStarted"|"inProgress"|"completed"|"waiting"|"deferred", "percent"?: 0-100, "priority"?: "low"|"normal"|"high", "categories"?: [string] | "Work, Clients", "reminder"?: "YYYY-MM-DDTHH:MM" | "none", "repeat"?: "daily"|"weekly"|"monthly"|"yearly"|RRULE|"none", "account"?: string, "list"?: string (a task list's id, from task.lists; else the account's default), "message"?: string (task.create: the Message-ID of the message it's made from, kept as its link but in an Exchange account), "parent"?: string (a CalDAV task's: the uid of a task in its list to go under, never one under it; task.create puts it in that task's list) | "" (none)}"#;
 
 fn has_task(s: &Session) -> Option<&'static str> {
     if s.pim.values().any(|p| !p.tasks.is_empty()) { None } else { Some("there are no tasks") }
@@ -49,14 +49,32 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             if let Some(id) = p::str(v, "message").filter(|_| s.task_keeps_link(p::str(v, "account"))) {
                 t.set_message(id);
             }
+            // A subtask (gap 14): in its parent's account, and list unless another is named.
+            if let Some(parent) = parent_param(v)?.flatten() {
+                let r = s.find_task_in(p::str(v, "account"), parent).ok_or_else(|| CmdError::Params(format!("no task `{}`", short(parent))))?;
+                let list = p::str(v, "list").map(str::trim).filter(|l| !l.is_empty()).unwrap_or(&r.list).to_string();
+                let uid = s.subtask_parent(&r.account, &list, None, parent)?;
+                set_parent(&mut t, Some(&uid))?;
+                return s.create_task_in(Some(&r.account), Some(&list), t);
+            }
             s.create_task_in(p::str(v, "account"), p::str(v, "list"), t)
         })
         .params(TASK_PARAMS)
         .when(has_account),
         CommandSpec::new("task.update", "Edit task", "Tasks", |s, v| {
             let uid = p::req_str(v, "uid")?.to_string();
-            let before = s.find_task(&uid).ok_or_else(|| CmdError::Params(format!("no task `{uid}`")))?.task;
-            let t = task_from(s, v, before)?;
+            let found = s.find_task(&uid).ok_or_else(|| CmdError::Params(format!("no task `{uid}`")))?;
+            let mut t = task_from(s, v, found.task)?;
+            // Under another task, or none (gap 14): one of the list it's in, or goes to.
+            match parent_param(v)? {
+                Some(Some(parent)) => {
+                    let list = p::str(v, "list").map(str::trim).filter(|l| !l.is_empty()).unwrap_or(&found.list);
+                    let parent = s.subtask_parent(&found.account, list, Some(&uid), parent)?;
+                    set_parent(&mut t, Some(&parent))?;
+                }
+                Some(None) => set_parent(&mut t, None)?,
+                None => {}
+            }
             // Into another task list first (issue #201): stored there, deleted from the one it was
             // in. A list it can't go to refuses the whole change, nothing of it saved.
             if let Some(list) = p::str(v, "list").map(str::trim).filter(|l| !l.is_empty()) {
@@ -182,6 +200,23 @@ fn open_deal_link(s: &mut Session, v: &Value) -> CmdResult {
             go_to_message(s, &key)
         }
     }
+}
+
+/// The task a task goes under (gap 14): a uid, `""`, `"none"` or null for none; `None` when not
+/// given.
+fn parent_param(v: &Value) -> Result<Option<Option<&str>>, CmdError> {
+    match v.get("parent") {
+        None => Ok(None),
+        Some(Value::Null) => Ok(Some(None)),
+        Some(Value::String(x)) if matches!(x.trim(), "" | "none") => Ok(Some(None)),
+        Some(Value::String(x)) => Ok(Some(Some(x.trim()))),
+        Some(_) => Err(CmdError::Params("`parent` is a task's uid".into())),
+    }
+}
+
+/// At most 200 characters of what was given, to say it back.
+fn short(x: &str) -> String {
+    x.chars().take(200).collect()
 }
 
 /// A day from params: `YYYY-MM-DD` (or a date and time: its local day), `""` or null for none;

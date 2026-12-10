@@ -35,6 +35,15 @@ fuzz_target!(|data: &[u8]| {
     // every one of them, so what a to-do keeps as written never swallows the ones after it.
     let exported = ical::write_calendar(&cal.events, &cal.tasks, 0);
     assert_eq!(ical::parse(&exported, 3600).tasks.len(), cal.tasks.len());
+    // Made a subtask here (gap 14): it names that parent, written and read back.
+    for t in cal.tasks.iter().take(4) {
+        let mut sub = t.clone();
+        if sub.set_parent(Some("parent-uid")) {
+            assert_eq!(sub.parent().as_deref(), Some("parent-uid"));
+            let back = ical::parse(&ical::write_calendar(&[], std::slice::from_ref(&sub), 0), 3600);
+            assert!(back.tasks.iter().any(|x| x.parent().as_deref() == Some("parent-uid")));
+        }
+    }
     let _ = ical::duration(&text);
     let _ = ical::unescape(&text);
     let _ = ical::split_text_list(&text);
