@@ -302,32 +302,44 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 20. Backups: what isn't done yet
 
-- **Impact:** MailCraft on a computer doesn't back itself up on a schedule (#266), and its window
-  has no button for a backup of everything: `mailcraft-cli backup FOLDER` makes one while
-  MailCraft runs, and `mailcraft-cli restore FOLDER` brings it back. In the browser, **File › Open
-  & Export › Back up…** saves everything as one file, when asked.
-- **Workaround:** Run `mailcraft-cli backup` from a scheduler of the system's (cron, Task
-  Scheduler), or use a backup program that copies MailCraft's folders from a snapshot of the disk
-  ([which folders](../README.md#build-and-run)); **Export to Outlook data file** for an account's
-  mail as a `.pst`.
-- **Cause:** On a computer, MailCraft's data is files a backup program copies already; the
-  command copies each file as it is at one moment, and the window would need a folder picker and
-  progress of its own for it.
-- **Impact:** A restore goes only into a data folder that has nothing in it yet: MailCraft's
-  folders already there have to be quit and moved aside first. The copy of an Outlook data file
-  opened as a mailbox, kept beside that file, isn't in the backup.
-- **Workaround:** Quit MailCraft (**File › Exit**), rename its two folders, then restore; open the
-  Outlook data file again after a restore.
-- **Cause:** The command can't tell that MailCraft has its folders open, and never replaces or
-  deletes what's there. A copy beside an Outlook file is named there by that file's own path,
-  which another computer doesn't have.
+- **Impact:** A backup is brought back only with `mailcraft-cli restore FOLDER`, not from the
+  window, and only into a data folder that has nothing in it yet: MailCraft's folders already
+  there have to be quit and moved aside first.
+- **Workaround:** Quit MailCraft (**File › Exit**), rename its two folders, then run
+  `mailcraft-cli restore` with the backup's folder.
+- **Cause:** A restore replaces folders MailCraft has open, so from the window it would have to
+  set them aside and bring the backup in at the next start, which isn't built. The command can't
+  tell that MailCraft has its folders open, and never replaces or deletes what's there.
+- **Impact:** A data file kept outside MailCraft's data files' folder isn't in a backup, and the
+  backup doesn't say so: MailCraft's copy of an Outlook data file opened as a mailbox, kept
+  beside that file, and a POP account's data file taken where it was.
+- **Workaround:** Back those files up with a backup program of your own, and open the Outlook
+  data file again after a restore.
+- **Cause:** A backup copies the data folder and the data files' folder. A file elsewhere is
+  named by its own path, which another computer doesn't have.
+- **Impact:** Backups are plain copies, not encrypted or locked with a password: anyone who can
+  read the folder they're in can read every account's mail in them.
+- **Workaround:** Keep them on an encrypted drive (FileVault, BitLocker, LUKS) or in a folder
+  only you can read.
+- **Cause:** A plain copy is brought back with nothing more than the folder; a locked one needs
+  a key kept apart from it, which MailCraft doesn't keep for backups yet.
+- **Impact:** `mailcraft-cli backup` copies each data file whole, byte for byte, even while
+  MailCraft runs: a data file MailCraft writes all the while (a large account syncing) is copied
+  again each time it changes, and after eight tries the backup fails, saying the file kept
+  changing.
+- **Workaround:** Back up from the window (**Back up now** in **File › Options › Data files ›
+  Backups**, or the schedule there), which copies each data file as it was at one moment while
+  MailCraft goes on writing it; or run the command with MailCraft quit.
+- **Cause:** The command is a second process. Only the MailCraft that has the data files open
+  can copy them as they were at one moment while it writes them.
 - **Impact:** The agents' store goes into a backup, and into a copy of the data folder, as
   MailCraft last saved it: every five minutes while something changes, and as it quits. What
   agents wrote since is in the store, not in the copy; carried on from, the window says when that
   backup was made. The backup holds at most 64 MB: past that (agents' memories with many
   embeddings, say), or with the disk full, it stops being brought up to date, and the window says
-  so once. On Windows MailCraft keeps no such backup yet: `mailcraft-cli backup` leaves the store
-  out there, and a Windows store copied to another kind of processor can't carry on.
+  so once. On Windows MailCraft keeps no such backup yet (#108): its backups, from the window or
+  `mailcraft-cli backup`, leave the store out and say so, and a Windows store copied to another
+  kind of processor can't carry on.
 - **Workaround:** Quit MailCraft before copying its folder, or wait five minutes after agents
   last wrote. With MailCraft quit, a backup whose store's own backup fell behind takes the
   store's database files instead. On Windows, quit MailCraft and copy the `agent-store` folder
