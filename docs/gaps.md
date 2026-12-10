@@ -212,15 +212,32 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 15. Everything with one person: what isn't done yet
 
-- **Impact:** Its files and links come from the mail with them that's on this computer, the
-  newest 300 messages; mail not downloaded yet (an account kept online only) isn't counted, and
-  it says how many. Its search finds a word of a message's text in those 300; older mail by its
-  subject, names and first lines. Only the newest of their messages with a signature is read
-  for the numbers and web addresses offered for their contact. Someone writing from an address
-  their contact doesn't have shows apart.
-- **Workaround:** Open a message to download it. Add their other addresses to their contact to
-  see them as one person.
-- **Cause:** It's made from what's on this computer, nothing asked of a server.
+- **Impact:** Its files and links come from the newest 300 of the messages with them on this
+  computer; mail not downloaded yet (an account kept online only) isn't counted, and it says how
+  many. Its search reads the text of all their downloaded mail, through the index the mail
+  search uses, but a message not indexed yet is read from its source, and one search reads 200
+  such messages at most; mail not downloaded is searched by its subject, names and first lines.
+- **Workaround:** Open a message to download it; let indexing finish for an older message to be
+  found.
+- **Cause:** It's made from what's on this computer, nothing asked of a server. Each message
+  read for files and links is read and parsed as the window opens it, so more would hold the
+  window up.
+- **Impact:** The numbers and web addresses offered for their contact come from the newest five
+  of their messages with a signature. Each kind comes from the newest signature that has any of
+  it, so a second number that only an older signature gives isn't offered.
+- **Workaround:** Type the other number into their contact.
+- **Cause:** Signatures don't say what kind a number is, so an older number can't be told from
+  one they've changed.
+- **Impact:** Someone writing from an address their contact doesn't have is pointed out only
+  when their mail gives the contact's full name, no other contact has it, and MailCraft doesn't
+  warn that the sender may be impersonating them (a contact's name from a free-mail address or
+  an unrelated domain); their contact's own
+  view doesn't list the other addresses they write from.
+- **Workaround:** Add their other addresses to their contact to see them as one person (only
+  once you know the address is really theirs).
+- **Cause:** Anyone can write under a name, so a name alone is never taken for the person, and
+  finding every sender under a contact's name means reading every folder's list each time the
+  view opens.
 
 ### 16. AI agents: what isn't done yet
 

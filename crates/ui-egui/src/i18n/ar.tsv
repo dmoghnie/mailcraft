@@ -2413,6 +2413,7 @@ count	occurrences	مرات
 	Everything with sender…	كل شيء مع المرسل…
 	Everything with them	كل شيء مع هذا الشخص
 	Search within everything with them	البحث في كل ما يخص هذا الشخص
+	Searching the rest of their mail…	جارٍ البحث في بقية بريده…
 	Mail ({n})	البريد ({n})
 	Files ({n})	المرفقات ({n})
 	Meetings ({n})	الاجتماعات ({n})
@@ -2423,6 +2424,9 @@ count	occurrences	مرات
 	Files and links come from the mail on this computer: {n} of these messages aren't downloaded.	تأتي المرفقات والروابط من البريد الموجود على هذا الكمبيوتر: لم يتم تنزيل {n} من هذه الرسائل.
 	Only the newest of the mail with them is shown.	يُعرض أحدث بريد فقط مع هذا الشخص.
 	In their signature	في توقيعه
+	{name} is in your contacts without this address.	{name} موجود في جهات اتصالك بدون هذا العنوان.
+	{name} is in your contacts at {addresses}.	{name} موجود في جهات اتصالك على {addresses}.
+	Add this address to their contact…	إضافة هذا العنوان إلى جهة اتصاله…
 	Add to their contact…	إضافة إلى جهة اتصاله…
 	Open the newest	فتح الأحدث
 	Open (they sent it)	فتح (أرسله هذا الشخص)

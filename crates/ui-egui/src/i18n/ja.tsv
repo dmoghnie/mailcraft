@@ -2404,6 +2404,7 @@ count	occurrences	回
 	Everything with sender…	差出人とのすべて…
 	Everything with them	この人とのすべて
 	Search within everything with them	この人とのすべてを検索
+	Searching the rest of their mail…	残りのメールを検索しています…
 	Mail ({n})	メール ({n})
 	Files ({n})	添付ファイル ({n})
 	Meetings ({n})	会議 ({n})
@@ -2414,6 +2415,9 @@ count	occurrences	回
 	Files and links come from the mail on this computer: {n} of these messages aren't downloaded.	添付ファイルとリンクはこのコンピューター上のメールから取得しています: このうち {n} 件のメッセージはダウンロードされていません。
 	Only the newest of the mail with them is shown.	この人との最新のメールだけが表示されています。
 	In their signature	署名にある情報
+	{name} is in your contacts without this address.	{name} は連絡先に登録されていますが、このアドレスはありません。
+	{name} is in your contacts at {addresses}.	{name} は連絡先に {addresses} で登録されています。
+	Add this address to their contact…	このアドレスを連絡先に追加…
 	Add to their contact…	連絡先に追加…
 	Open the newest	最新を開く
 	Open (they sent it)	開く (この人が送信)

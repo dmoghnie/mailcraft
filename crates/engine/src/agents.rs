@@ -401,7 +401,7 @@ impl Session {
         let kept = self.prefs.agents_hidden.clone();
         let all = self.person_activity_in(email, &|a| !kept.iter().any(|k| k == a));
         let p = match text(args, "query") {
-            Some(q) => all.refined(q),
+            Some(q) => self.person_searched(&all, q),
             None => all,
         };
         let threads: Vec<Value> = p

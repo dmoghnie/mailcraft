@@ -2404,6 +2404,7 @@ count	occurrences	keer
 	Everything with sender…	Alles met de afzender…
 	Everything with them	Alles met deze persoon
 	Search within everything with them	Zoeken in alles met deze persoon
+	Searching the rest of their mail…	De rest van de mail met deze persoon wordt doorzocht…
 	Mail ({n})	Mail ({n})
 	Files ({n})	Bijlagen ({n})
 	Meetings ({n})	Vergaderingen ({n})
@@ -2414,6 +2415,9 @@ count	occurrences	keer
 	Files and links come from the mail on this computer: {n} of these messages aren't downloaded.	Bijlagen en koppelingen komen uit de mail op deze computer: {n} van deze berichten zijn niet gedownload.
 	Only the newest of the mail with them is shown.	Alleen de nieuwste mail met deze persoon wordt getoond.
 	In their signature	In de handtekening
+	{name} is in your contacts without this address.	{name} staat in uw contactpersonen zonder dit adres.
+	{name} is in your contacts at {addresses}.	{name} staat in uw contactpersonen met {addresses}.
+	Add this address to their contact…	Dit adres aan het contact toevoegen…
 	Add to their contact…	Toevoegen aan het contact…
 	Open the newest	De nieuwste openen
 	Open (they sent it)	Openen (door deze persoon verzonden)

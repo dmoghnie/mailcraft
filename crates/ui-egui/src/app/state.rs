@@ -136,6 +136,8 @@ pub struct UiState {
     pub(crate) search_suggest: app::Suggested,
     /// The time the last frame spent on the search's work.
     pub(crate) search_spent: web_time::Duration,
+    /// The search within everything with one person through their mail's text, under way.
+    pub(crate) person_search: Option<mailcraft_engine::PersonSearch>,
     /// In a test, the time each look at the clock adds while a search is stepped, in place of
     /// the clock: how much of a search a frame runs then doesn't hang on the machine's speed.
     #[cfg(test)]

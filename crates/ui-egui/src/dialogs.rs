@@ -49,6 +49,7 @@ pub use mailbox::*;
 pub use organize::*;
 pub(crate) use person::PEOPLE_OFFERED;
 pub use person::PersonForm;
+pub(crate) use person::step_search as step_person_search;
 #[cfg(test)]
 pub(crate) use person::{PersonTab, lookup_id as person_lookup_id, search_id as person_search_id};
 pub use writing::SignatureForm;

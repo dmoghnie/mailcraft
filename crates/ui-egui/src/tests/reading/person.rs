@@ -259,3 +259,69 @@ fn an_address_alone_is_said_once_and_headings_show_all() {
     let texts = drawn_strings(&ctx, &mut a, size);
     assert!(texts.iter().filter(|t| *t == "Show all").count() >= 3, "a Show all for each part shown: {texts:?}");
 }
+
+/// The search within it reaches the text of mail its files weren't read from, as the frames go
+/// on: what it finds at once stays shown, said to be searching meanwhile, and what the rest of
+/// the text holds joins it once it's done.
+#[test]
+fn the_search_within_reads_the_rest_of_their_mail_over_frames() {
+    let (mut a, _) = app("person-rest");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    a.act(crate::Action::Person("zoe@studio.example".into()));
+    // As if her mail were longer than what's read with the files: none of its text read then,
+    // and its previews don't have the word.
+    if let Some(Dialog::Person(f)) = a.ui.dialog.as_mut() {
+        f.all.texts = std::sync::Arc::default();
+        for t in &mut f.all.threads {
+            for m in &mut t.messages {
+                *m = mailcraft_engine::model::Summary { preview: String::new(), ..(**m).clone() }.into();
+            }
+        }
+    }
+    shown(&ctx, &mut a);
+    let Some(Dialog::Person(f)) = a.ui.dialog.as_mut() else { panic!("no person dialog") };
+    f.search("consistent");
+    assert_eq!(f.shown.message_count(), 0, "at once: the summaries alone");
+    // A unit a frame: still under way, said.
+    assert!(crate::dialogs::step_person_search(f, &mut a.ui.person_search, &mut a.session, web_time::Duration::ZERO));
+    assert!(f.searching);
+    // Done: found in her message's text.
+    let mut frames = 0;
+    while crate::dialogs::step_person_search(f, &mut a.ui.person_search, &mut a.session, web_time::Duration::ZERO) {
+        frames += 1;
+        assert!(frames < 1_000, "it ends");
+    }
+    assert!(!f.searching && a.ui.person_search.is_none());
+    assert_eq!(f.shown.message_count(), 1);
+    assert_eq!(f.shown.threads[0].messages[0].from.email, "zoe@studio.example");
+}
+
+/// Someone writing from an address their contact doesn't have: the contact with their name is
+/// pointed out, and one click offers its form with the address added, saved only when the person
+/// saves it; then the two addresses are one person.
+#[test]
+fn an_address_is_offered_to_the_contact_with_their_name() {
+    let (mut a, _) = app("person-same-name");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let raw = b"From: Zoe Park <zoe.park@studio.example>\r\nTo: riley@studio.example\r\nSubject: From home\r\nDate: Mon, 16 Nov 2026 10:00:00 +0000\r\nMessage-ID: <home@studio.example>\r\n\r\nWriting from home today.\r\n";
+    with_raw(&mut a, 9963, raw);
+    a.act(crate::Action::Person("zoe.park@studio.example".into()));
+    let texts = texts(&ctx, &mut a);
+    assert!(has(&texts, "Zoe Park is in your contacts at zoe@studio.example."), "{texts:?}");
+    click_named(&ctx, &mut a, "Add this address to their contact…");
+    let Some(Dialog::Contact(f)) = &a.ui.dialog else { panic!("no contact form") };
+    let zoe = a.session.contact_by_address("zoe@studio.example").map(|c| c.uid.clone());
+    assert_eq!(f.uid, zoe, "her own contact");
+    assert_eq!(f.emails[..2], ["zoe@studio.example".to_string(), "zoe.park@studio.example".to_string()]);
+    assert!(a.session.contact_by_address("zoe.park@studio.example").is_none(), "nothing saved by itself");
+    // Saved: one person, at both addresses.
+    shown(&ctx, &mut a);
+    click_named(&ctx, &mut a, "Save");
+    a.session.tick();
+    assert_eq!(a.session.contact_by_address("zoe.park@studio.example").map(|c| c.uid.clone()), zoe);
+    let p = a.session.person_activity("zoe.park@studio.example");
+    assert_eq!((p.name.as_str(), p.same_name.is_none()), ("Zoe Park", true));
+    assert!(p.addresses.contains(&"zoe@studio.example".to_string()) && p.threads.iter().any(|t| t.subject == "From home"));
+}

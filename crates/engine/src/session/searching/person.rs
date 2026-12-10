@@ -14,17 +14,25 @@ use mailcraft_model::summary::{MessageKey, SharedSummary};
 
 use super::*;
 
+mod text;
+
+pub use text::PersonSearch;
+
 /// The most messages gathered (the newest).
 const MESSAGES_MAX: usize = 5_000;
-/// The newest messages whose bodies are read for files, links and the signature.
+/// The newest messages whose bodies are read for files, links and the signature. More would cost
+/// the window when it opens: each is read and parsed then (the search through the rest of their
+/// text is [`PersonSearch`]'s, stepped between frames).
 const BODIES_MAX: usize = 300;
 /// The most files, links, meetings and people kept.
 const FILES_MAX: usize = 1_000;
 const LINKS_MAX: usize = 1_000;
 const MEETINGS_MAX: usize = 500;
 const PEOPLE_MAX: usize = 200;
-/// The newest messages of theirs looked at for a signature.
-const SIGNATURES_LOOKED: usize = 10;
+/// The newest messages of theirs looked at for a signature, and the most of those with one read
+/// for its details.
+const SIGNATURES_LOOKED: usize = 20;
+const SIGNATURES_READ: usize = 5;
 /// The most characters of each message's text kept for the search within it.
 const TEXT_KEPT: usize = 32_000;
 
@@ -89,12 +97,19 @@ pub struct PersonActivity {
     pub addresses: Vec<String>,
     /// Their contact (account, uid), when they have one.
     pub contact: Option<(String, String)>,
+    /// With no contact of their own, the one contact (account, uid) named as their mail names
+    /// them: maybe them, writing from an address it doesn't have. Offered to add the address to,
+    /// never joined by itself (anyone can write under a name). Never for a sender the reading
+    /// pane warns of ([`Session::sender_warning`]): their name on a mail service's address, or
+    /// another organisation's, is how a contact is impersonated.
+    pub same_name: Option<(String, String)>,
     pub threads: Vec<PersonThread>,
     pub files: Vec<PersonFile>,
     pub links: Vec<PersonLink>,
     pub meetings: Vec<PersonMeeting>,
     pub people: Vec<PersonPeer>,
-    /// What their signature gives that their contact doesn't have.
+    /// What their signatures give that their contact doesn't have: those of the newest few of
+    /// their messages with one, each kind from the newest that has it.
     pub found: FoundDetails,
     /// Messages whose bodies aren't on this computer, among those read for files and links.
     pub not_downloaded: usize,
@@ -102,6 +117,9 @@ pub struct PersonActivity {
     pub cut_short: bool,
     /// The text of the messages read (with their files' names), for the search within them.
     pub texts: Arc<HashMap<MessageKey, String>>,
+    /// Those of [`PersonActivity::texts`] cut short (at [`TEXT_KEPT`] characters): the rest of
+    /// their text is searched by [`PersonSearch`], as the older messages' is.
+    pub cut: Arc<HashSet<MessageKey>>,
 }
 
 impl PersonActivity {
@@ -113,9 +131,17 @@ impl PersonActivity {
     /// What a search narrows it to (issue #178: refined within the results): the mail by the
     /// search's own terms (`subject:`, `from:`, `received:`, words), a word its summary doesn't
     /// settle looked for in its text where that was read; the rest by words in their names,
-    /// addresses or titles.
+    /// addresses or titles. The rest of their text is searched by [`PersonSearch`]
+    /// ([`PersonActivity::refined_with`]).
     pub fn refined(&self, query: &str) -> PersonActivity {
+        self.refined_with(query, None)
+    }
+
+    /// [`PersonActivity::refined`], a message whose text wasn't read found where `search` (of the
+    /// same query, done) found it.
+    pub fn refined_with(&self, query: &str, search: Option<&PersonSearch>) -> PersonActivity {
         let query = query.trim();
+        let search = search.filter(|s| s.done() && s.query() == query);
         if query.is_empty() {
             return self.clone();
         }
@@ -129,10 +155,14 @@ impl PersonActivity {
         let mail = |m: &SharedSummary| {
             let st = SummaryText::of(m);
             match q.eval(&Doc { summary: m, summary_text: &st, awaiting: false, files: None, text: &matching::Unindexed }) {
-                Tri::Unknown => self
-                    .texts
-                    .get(&m.key)
-                    .is_some_and(|text| q.matches(&Doc { summary: m, summary_text: &st, awaiting: false, files: None, text: &WholeText::new(text) })),
+                Tri::Unknown => match self.texts.get(&m.key) {
+                    // Cut short: the search through its whole text settles it, once done.
+                    Some(text) => match search.filter(|_| self.cut.contains(&m.key)) {
+                        Some(s) => s.found(&m.key),
+                        None => q.matches(&Doc { summary: m, summary_text: &st, awaiting: false, files: None, text: &WholeText::new(text) }),
+                    },
+                    None => search.is_some_and(|s| s.found(&m.key)),
+                },
                 found => found == Tri::Yes,
             }
         };
@@ -238,6 +268,13 @@ impl Session {
                 .unwrap_or_else(|| email.clone())
         });
         out.addresses = theirs.clone();
+        if contact.is_none() {
+            // Not for a sender the reading pane warns of (issue #29): a contact's name on an
+            // address at a mail service or another organisation is how they're impersonated,
+            // and that address added to their contact would make the impersonator's mail trusted.
+            let named = self.contact_named(&out.name, keep);
+            out.same_name = named.filter(|_| self.sender_warning(&EmailAddress::new(out.name.clone(), email.clone())).is_none());
+        }
 
         // By conversation, the newest first.
         for t in mailcraft_model::thread::threads(&mail) {
@@ -272,8 +309,9 @@ impl Session {
         // The files and links of the newest messages on this computer, their text, and their
         // signature.
         let mut texts: HashMap<MessageKey, String> = HashMap::new();
+        let mut cut: HashSet<MessageKey> = HashSet::new();
         let mut links: HashSet<String> = HashSet::new();
-        let mut signatures = 0;
+        let (mut looked, mut signatures) = (0, 0);
         for m in mail.iter().take(BODIES_MAX) {
             let Some(raw) = self.store.as_ref().and_then(|s| s.read_body(&m.key)) else {
                 out.not_downloaded += 1;
@@ -291,12 +329,20 @@ impl Session {
                     out.links.push(PersonLink { url, key: m.key.clone(), date: m.when() });
                 }
             }
-            if from_them && out.found.is_empty() && signatures < SIGNATURES_LOOKED {
-                signatures += 1;
-                out.found = signature_details(&parsed.text, &out.name);
+            let both = !out.found.phones.is_empty() && !out.found.websites.is_empty();
+            if from_them && !both && looked < SIGNATURES_LOOKED && signatures < SIGNATURES_READ {
+                looked += 1;
+                let got = signature_details(&parsed.text, &out.name);
+                if !got.is_empty() {
+                    signatures += 1;
+                    take_newest(&mut out.found, got);
+                }
             }
             let mut text: String = match parsed.text.char_indices().nth(TEXT_KEPT) {
-                Some((i, _)) => parsed.text.get(..i).unwrap_or_default().to_string(),
+                Some((i, _)) => {
+                    cut.insert(m.key.clone());
+                    parsed.text.get(..i).unwrap_or_default().to_string()
+                }
                 None => parsed.text.clone(),
             };
             for a in &parsed.attachments {
@@ -306,6 +352,7 @@ impl Session {
             texts.insert(m.key.clone(), text);
         }
         out.texts = Arc::new(texts);
+        out.cut = Arc::new(cut);
         // What the contact has already isn't offered again.
         if let Some(c) = &contact {
             let digits = |s: &str| s.chars().filter(char::is_ascii_digit).collect::<String>();
@@ -347,5 +394,67 @@ impl Session {
         out.meetings.sort_by_key(|m| std::cmp::Reverse(m.start));
         out.meetings.truncate(MEETINGS_MAX);
         out
+    }
+}
+
+impl Session {
+    /// The one contact named `name`, as people's names are compared (its words in any order, any
+    /// case or accents), in an account `keep` keeps, when it's in an address book it can be
+    /// changed in: (account, uid). None when no one is, or several are (in any book: one that
+    /// can't be changed, an organisation's, still leaves it unknown which they are), or the name
+    /// doesn't say who someone is (one word, an address).
+    fn contact_named(&self, name: &str, keep: &dyn Fn(&str) -> bool) -> Option<(String, String)> {
+        let key = same_name_key(name)?;
+        // The contact's uid, and where it can be changed.
+        let mut found: Option<(String, Option<String>)> = None;
+        for (account, p) in self.pim.iter().filter(|(a, _)| keep(a)) {
+            for c in &p.cards {
+                if same_name_key(&c.card.display()).as_deref() != Some(key.as_str()) {
+                    continue;
+                }
+                let read_only = p.books.iter().any(|b| b.id == c.book && b.read_only);
+                let here = (!read_only).then(|| account.clone());
+                match &mut found {
+                    // The same contact in another account's list.
+                    Some((uid, at)) if *uid == c.card.uid => {
+                        if at.is_none() {
+                            *at = here;
+                        }
+                    }
+                    Some(_) => return None,
+                    None => found = Some((c.card.uid.clone(), here)),
+                }
+            }
+        }
+        let (uid, account) = found?;
+        Some((account?, uid))
+    }
+}
+
+/// A name as [`Session::contact_named`] compares it: its words folded as search folds them (case
+/// and accents don't count), initials left out, in alphabetical order. `None` for a name that
+/// doesn't say who someone is ([`lookalike::name_key`]'s). Unlike that key, letters drawn like
+/// others (a Cyrillic `о`, a `0`) aren't read as them: a name made to look like a contact's, which
+/// the impersonation check warns of, is never taken for that contact's.
+///
+/// [`lookalike::name_key`]: mailcraft_model::lookalike::name_key
+fn same_name_key(name: &str) -> Option<String> {
+    mailcraft_model::lookalike::name_key(name)?;
+    let folded = mailcraft_model::search::fold_all(name);
+    let mut words: Vec<&str> = folded.split(' ').filter(|w| w.chars().count() > 1).collect();
+    words.sort_unstable();
+    Some(words.join(" "))
+}
+
+/// What an older signature (`got`) adds to what newer ones gave (`found`): each kind from the
+/// newest signature that has any of it. Where they disagree the newest wins, so a number they've
+/// since changed isn't offered beside the new one; an older one gives only a kind the newer ones
+/// lack (a web address their phone's shorter signature leaves out).
+fn take_newest(found: &mut FoundDetails, got: FoundDetails) {
+    if found.phones.is_empty() {
+        found.phones = got.phones;
+    }
+    if found.websites.is_empty() {
+        found.websites = got.websites;
     }
 }

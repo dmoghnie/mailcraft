@@ -144,6 +144,24 @@ impl MailApp {
         }
     }
 
+    /// The search within everything with one person, while its view is open, for a part of
+    /// the frame ([`SEARCH_BUDGET`]); the window keeps drawing until it's done. The view is the
+    /// main window's dialog, or, where the system draws windows of their own, the item in one
+    /// (issue #370): moved there on its first frame, its search goes on there.
+    pub(crate) fn step_person_search(&mut self, ctx: &egui::Context) {
+        let open = [self.ui.dialog.as_mut(), self.ui.item.as_mut()].into_iter().flatten().find_map(|d| match d {
+            Dialog::Person(f) => Some(f),
+            _ => None,
+        });
+        let Some(f) = open else {
+            self.ui.person_search = None;
+            return;
+        };
+        if crate::dialogs::step_person_search(f, &mut self.ui.person_search, &mut self.session, SEARCH_BUDGET) {
+            ctx.request_repaint();
+        }
+    }
+
     /// The mail search box itself, `width` wide.
     pub(crate) fn search_box(&mut self, ui: &mut Ui, width: f32, acts: &mut Vec<Action>) {
         let t = self.ui.tokens;

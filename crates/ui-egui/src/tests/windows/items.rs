@@ -380,6 +380,38 @@ fn another_item_waits_for_the_open_one() {
     assert!(a.ui.dialog.is_none() && a.session.notices.iter().any(|n| n.text.contains("is still open")), "said to wait");
 }
 
+/// A person's view in its window of its own: its search goes on there, reaching the rest of
+/// their mail's text as the main window's passes go on (it was stepped only for the main
+/// window's dialog, and dropped once the view had moved to its own window).
+#[test]
+fn a_persons_search_goes_on_in_its_window() {
+    let (app, ctx, _) = opened("item-window-person-search", |a| Dialog::person(&mut a.session, "zoe@studio.example"));
+    {
+        let mut a = MailApp::lock(&app);
+        let Some(Dialog::Person(f)) = a.ui.item.as_mut() else { panic!("not in a window of its own") };
+        // As if her mail were longer than what's read with the files: none of its text read
+        // then, and its previews don't have the word.
+        f.all.texts = std::sync::Arc::default();
+        for t in &mut f.all.threads {
+            for m in &mut t.messages {
+                *m = mailcraft_engine::model::Summary { preview: String::new(), ..(**m).clone() }.into();
+            }
+        }
+        f.search("consistent");
+        assert_eq!(f.shown.message_count(), 0, "at once: the summaries alone");
+    }
+    for _ in 0..1_000 {
+        main_pass(&ctx, &app);
+        if MailApp::lock(&app).ui.person_search.is_none() {
+            break;
+        }
+    }
+    let a = MailApp::lock(&app);
+    let Some(Dialog::Person(f)) = a.ui.item.as_ref() else { panic!("the window was closed") };
+    assert!(!f.searching && !f.text_due);
+    assert_eq!(f.shown.message_count(), 1, "found in her message's text");
+}
+
 /// Where an item's window was moved, and its size, are kept: the next of its kind opens there.
 #[test]
 fn an_items_window_opens_where_the_last_was() {

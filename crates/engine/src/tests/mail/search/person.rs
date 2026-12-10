@@ -151,6 +151,259 @@ fn everything_with_zoe_in_the_sample() {
     assert_eq!(a.refined("kick-off").threads.len(), 1);
 }
 
+/// One account whose Inbox has `n` messages from Pat (uid 1 the oldest, an hour apart), each
+/// downloaded, with nothing of its text in its summary; the oldest says `oldest`, the second
+/// oldest `older`.
+fn pats_long_mailbox(name: &str, n: u32, oldest: &str, older: &str) -> Session {
+    let store = temp(name);
+    store.save_accounts(&[mailcraft_model::AccountConfig { id: "a1".into(), email: "me@studio.example".into(), ..Default::default() }]).unwrap();
+    store
+        .save_folders("a1", &[Folder { account: "a1".into(), path: "INBOX".into(), role: FolderRole::Inbox, selectable: true, ..Default::default() }])
+        .unwrap();
+    let mut st = mailcraft_store::FolderState { validity: 1, ..Default::default() };
+    for uid in 1..=n {
+        let word = match uid {
+            1 => oldest,
+            2 => older,
+            _ => "nothing much",
+        };
+        let raw = format!(
+            "From: Pat Example <pat@far.example>\r\nTo: me@studio.example\r\nSubject: Week {uid}\r\nMessage-ID: <w{uid}@far.example>\r\n\r\nThis week: {word}.\r\n"
+        );
+        let m = Summary {
+            key: MessageKey { account: "a1".into(), folder: "INBOX".into(), validity: 1, uid },
+            message_id: format!("w{uid}@far.example"),
+            subject: format!("Week {uid}"),
+            from: addr("Pat Example", "pat@far.example"),
+            to: vec![addr("Me", "me@studio.example")],
+            date: NOW - i64::from(n + 1 - uid) * 3_600,
+            ..Default::default()
+        };
+        store.write_body(&m.key, raw.as_bytes()).unwrap();
+        st.messages.push(m.into());
+    }
+    mailcraft_model::sort_newest_first(&mut st.messages);
+    store.save_folder("a1", "INBOX", &st).unwrap();
+    let mut s = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
+    s.take_jobs();
+    s
+}
+
+/// Their search finds a word in the text of every message of theirs here, not only the newest
+/// read for files and links: from the account's index, as the mail search does (a message whose
+/// source is gone since is still found by it); from the source of one not indexed yet.
+#[test]
+fn their_search_reads_all_their_mail_here() {
+    let mut s = pats_long_mailbox("person_all_text", 305, "zanzibar", "quokka");
+    let a = s.person_activity("pat@far.example");
+    assert_eq!(a.message_count(), 305);
+    assert_eq!(a.refined("zanzibar").message_count(), 0, "the text read at once is the newest messages'");
+    let n = index_now(&s, "a1");
+    indexed(&mut s, "a1", n);
+    // The oldest's source gone: only the index has its words.
+    s.store.as_ref().unwrap().remove_body(&MessageKey { account: "a1".into(), folder: "INBOX".into(), validity: 1, uid: 1 });
+    let r = s.person_searched(&a, "zanzibar");
+    assert_eq!(r.message_count(), 1);
+    assert_eq!(r.threads[0].messages[0].subject, "Week 1");
+    assert_eq!(s.person_searched(&a, "quokka").message_count(), 1);
+    assert_eq!(s.person_searched(&a, "nowhere-word").message_count(), 0);
+    // As the window steps it: the first result at once, the rest once it's done.
+    let mut search = a.text_search("zanzibar").expect("words only the text has");
+    assert!(a.text_search("Week").is_none(), "the summaries settle it");
+    assert!(a.text_search(" ").is_none());
+    let mut units = 0;
+    while !s.person_search_step(&mut search) {
+        units += 1;
+        assert!(units < 1_000, "it ends");
+    }
+    assert_eq!(a.refined_with("zanzibar", Some(&search)).message_count(), 1);
+    assert_eq!(a.refined_with("quokka", Some(&search)).message_count(), 0, "another search's finds aren't this one's");
+    // The command too.
+    let r = s.run("person.activity", &json!({"email": "pat@far.example", "query": "zanzibar"})).unwrap();
+    assert_eq!(r["messages"], 1);
+}
+
+/// With no index yet, their older messages' sources are read for it.
+#[test]
+fn their_search_reads_sources_with_no_index() {
+    let mut s = pats_long_mailbox("person_no_index", 305, "zanzibar", "quokka");
+    let a = s.person_activity("pat@far.example");
+    let mut search = a.text_search("zanzibar").unwrap();
+    while !s.person_search_step(&mut search) {}
+    assert_eq!(a.refined_with("zanzibar", Some(&search)).message_count(), 1);
+    assert_eq!(search.unchecked(), 0);
+}
+
+/// A word past the part of a recent message's text kept with the files (its first 32,000
+/// characters) is found too: that message's whole text is searched as an older one's is.
+#[test]
+fn their_search_reads_past_the_text_kept() {
+    let long = format!("{}zanzibar", "lorem ipsum dolor\r\n".repeat(2_500));
+    let mut s = pats_long_mailbox("person_long_text", 1, &long, "");
+    let a = s.person_activity("pat@far.example");
+    assert_eq!(a.texts.len(), 1, "read with the files");
+    assert_eq!(a.refined("lorem").message_count(), 1, "what's kept is searched at once");
+    assert_eq!(a.refined("zanzibar").message_count(), 0, "at once: only what's kept");
+    assert_eq!(s.person_searched(&a, "zanzibar").message_count(), 1, "the whole text");
+    assert_eq!(s.person_searched(&a, "lorem").message_count(), 1);
+    assert_eq!(s.person_searched(&a, "nowhere-word").message_count(), 0);
+}
+
+/// Their signatures are read from the newest few of their messages with one, not only the
+/// newest: each kind of detail from the newest signature that has it, so an older number isn't
+/// offered beside the one they've changed it to, and a web address only an older one gives is.
+#[test]
+fn their_newest_signatures_give_their_details() {
+    let store = Store::memory();
+    store.save_accounts(&[mailcraft_model::AccountConfig { id: "a1".into(), email: "me@studio.example".into(), ..Default::default() }]).unwrap();
+    store
+        .save_folders("a1", &[Folder { account: "a1".into(), path: "INBOX".into(), role: FolderRole::Inbox, selectable: true, ..Default::default() }])
+        .unwrap();
+    let signed = [
+        // The newest: their phone's short signature, the new number.
+        (5, "Sent from the train.\r\n\r\n-- \r\nPat Example\r\nTel +44 20 7946 0111\r\n"),
+        // No signature at all.
+        (4, "Yes.\r\n"),
+        // The old number, and their web address.
+        (3, "See you then.\r\n\r\n-- \r\nPat Example\r\nTel +44 20 7946 0958\r\nhttps://pat.example/portfolio\r\n"),
+        // An older web address.
+        (2, "Hello.\r\n\r\n-- \r\nPat Example\r\nhttps://old.pat.example\r\n"),
+    ];
+    let mut st = mailcraft_store::FolderState { validity: 1, ..Default::default() };
+    for (uid, body) in signed {
+        let m = Summary {
+            key: MessageKey { account: "a1".into(), folder: "INBOX".into(), validity: 1, uid },
+            message_id: format!("s{uid}@far.example"),
+            subject: format!("Note {uid}"),
+            from: addr("Pat Example", "pat@far.example"),
+            to: vec![addr("Me", "me@studio.example")],
+            date: NOW - i64::from(10 - uid) * 3_600,
+            ..Default::default()
+        };
+        let raw = format!("From: Pat Example <pat@far.example>\r\nTo: me@studio.example\r\nSubject: Note {uid}\r\n\r\n{body}");
+        store.write_body(&m.key, raw.as_bytes()).unwrap();
+        st.messages.push(m.into());
+    }
+    mailcraft_model::sort_newest_first(&mut st.messages);
+    store.save_folder("a1", "INBOX", &st).unwrap();
+    let mut s = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
+    s.take_jobs();
+    let a = s.person_activity("pat@far.example");
+    assert_eq!(a.found.phones, ["+44 20 7946 0111"], "the newest number, not the one it replaced");
+    assert_eq!(a.found.websites, ["https://pat.example/portfolio"], "from an older signature, the newest that has one");
+}
+
+/// Someone writing from an address their contact doesn't have (another at her organisation): the
+/// one contact with the name their mail gives is pointed out (to add the address to), never
+/// joined by itself; not when two contacts have that name, nor for a name that doesn't say who
+/// someone is.
+#[test]
+fn a_contact_with_their_name_is_pointed_out() {
+    let mut s = sample_session("person_same_name");
+    let zoe = s.contact_by_address("zoe@studio.example").map(|c| c.uid.clone()).unwrap();
+    let deliver = |s: &mut Session, from: &str| {
+        let raw = format!("From: {from}\r\nTo: riley@studio.example\r\nSubject: Hello\r\nMessage-ID: <{}@x>\r\n\r\nHi.\r\n", s.clock.now);
+        let key = next_key(s, "sample", "INBOX");
+        file_whole(s, key, raw.as_bytes());
+        s.clock.now += 1;
+    };
+    deliver(&mut s, "\"Park, Zoe\" <zoe.park@studio.example>");
+    let a = s.person_activity("zoe.park@studio.example");
+    assert_eq!(a.contact, None);
+    assert_eq!(a.same_name, Some(("sample".to_string(), zoe.clone())), "her name, in any order");
+    assert_eq!(a.addresses, ["zoe.park@studio.example"], "not joined by itself");
+    let r = s.run("person.activity", &json!({"email": "zoe.park@studio.example"})).unwrap();
+    assert_eq!(r["sameName"]["uid"], json!(zoe));
+    // Her own address: her contact, nothing to point out.
+    assert_eq!(s.person_activity("zoe@studio.example").same_name, None);
+    // A first name alone says too little.
+    deliver(&mut s, "Zoe <zoe1@mail.example>");
+    assert_eq!(s.person_activity("zoe1@mail.example").same_name, None);
+    // Two contacts of that name: which one isn't known.
+    let other = mailcraft_model::vcard::Card { name: "Zoe Park".into(), ..Default::default() };
+    s.create_card(Some("sample"), other).unwrap();
+    assert_eq!(s.person_activity("zoe.park@studio.example").same_name, None);
+}
+
+/// A contact's exact name on an address at a mail service, or at another organisation, is how
+/// she's impersonated (issue #29): the reading pane warns of that sender, and their address is
+/// never offered for her contact, where it would make the impersonator's mail look trusted. Her
+/// name on another address at her own organisation still is.
+#[test]
+fn an_impersonators_address_is_not_offered_for_the_contact() {
+    let mut s = sample_session("person_same_name_impersonated");
+    let jane = mailcraft_model::vcard::Card {
+        uid: "jane-director".into(),
+        name: "Jane Director".into(),
+        emails: vec![mailcraft_model::vcard::Typed { value: "jane@corp.example".into(), ..Default::default() }],
+        ..Default::default()
+    };
+    s.create_card(Some("sample"), jane).unwrap();
+    let deliver = |s: &mut Session, from: &str| {
+        let raw = format!("From: {from}\r\nTo: riley@studio.example\r\nSubject: Wire\r\nMessage-ID: <{}@x>\r\n\r\nUrgent.\r\n", s.clock.now);
+        let key = next_key(s, "sample", "INBOX");
+        file_whole(s, key, raw.as_bytes());
+        s.clock.now += 1;
+    };
+    for email in ["jane.director1984@gmail.com", "jane@corp-payments.example"] {
+        deliver(&mut s, &format!("Jane Director <{email}>"));
+        assert!(s.sender_warning(&addr("Jane Director", email)).is_some(), "the reading pane warns of {email}");
+        assert_eq!(s.person_activity(email).same_name, None, "{email}");
+        let r = s.run("person.activity", &json!({"email": email})).unwrap();
+        assert!(r["sameName"].is_null(), "{email}: {r}");
+    }
+    // Another address at her organisation: no warning, and offered.
+    deliver(&mut s, "Jane Director <j.director@corp.example>");
+    assert!(s.sender_warning(&addr("Jane Director", "j.director@corp.example")).is_none());
+    assert_eq!(s.person_activity("j.director@corp.example").same_name, Some(("sample".to_string(), "jane-director".to_string())));
+}
+
+/// A name made to look like a contact's is not taken for it: letters of another script drawn
+/// like Latin ones, or digits drawn like letters, as the impersonation check reads them, don't
+/// point the contact out; case, accents and the words' order still don't count.
+#[test]
+fn a_name_drawn_like_a_contacts_is_not_theirs() {
+    let mut s = sample_session("person_same_name_lookalike");
+    let zoe = s.contact_by_address("zoe@studio.example").map(|c| c.uid.clone()).unwrap();
+    let deliver = |s: &mut Session, from: &str| {
+        let raw = format!("From: {from}\r\nTo: riley@studio.example\r\nSubject: Hello\r\nMessage-ID: <{}@x>\r\n\r\nHi.\r\n", s.clock.now);
+        let key = next_key(s, "sample", "INBOX");
+        file_whole(s, key, raw.as_bytes());
+        s.clock.now += 1;
+    };
+    // A Cyrillic о, and a zero.
+    // At her organisation, where her own name would be pointed out.
+    deliver(&mut s, "Z\u{043e}e Park <zoe.park@studio.example>");
+    assert_eq!(s.person_activity("zoe.park@studio.example").same_name, None, "another script's letter");
+    deliver(&mut s, "Z0e Park <zoe.p@studio.example>");
+    assert_eq!(s.person_activity("zoe.p@studio.example").same_name, None, "a digit");
+    deliver(&mut s, "=?utf-8?q?PARK_Zo=C3=AB?= <zp@studio.example>");
+    assert_eq!(s.person_activity("zp@studio.example").same_name, Some(("sample".to_string(), zoe)), "case, accent and order");
+}
+
+/// Another contact with their name in a book that can't be changed (an organisation's shared
+/// contacts) still leaves it unknown which of the two they are: neither is pointed out.
+#[test]
+fn a_namesake_in_a_read_only_book_leaves_it_unknown() {
+    use mailcraft_model::pim::{BookInfo, DavSync, StoredCard};
+    let mut s = sample_session("person_same_name_read_only");
+    let raw = b"From: Zoe Park <zoe.park@studio.example>\r\nTo: riley@studio.example\r\nSubject: Hello\r\nMessage-ID: <ro@x>\r\n\r\nHi.\r\n";
+    let key = next_key(&s, "sample", "INBOX");
+    file_whole(&mut s, key, raw);
+    assert!(s.person_activity("zoe.park@studio.example").same_name.is_some(), "one contact of that name");
+    let card = mailcraft_model::vcard::Card { uid: "other-zoe".into(), name: "Zoe Park".into(), ..Default::default() };
+    let mut books = s.pim.get("sample").unwrap().books.clone();
+    books.push(BookInfo { id: "public:pc".into(), name: "Company contacts".into(), read_only: true, ctag: String::new() });
+    let sync = DavSync {
+        books: Some(books),
+        cards: vec![StoredCard { book: "public:pc".into(), href: "public:other-zoe".into(), card, ..Default::default() }],
+        synced_books: vec!["public:pc".into()],
+        ..Default::default()
+    };
+    s.apply(Event::DavSynced { account: "sample".into(), sync: Box::new(sync) });
+    assert_eq!(s.person_activity("zoe.park@studio.example").same_name, None);
+}
+
 /// The command: each part's first `limit`, its count; an address it can't be is refused.
 #[test]
 fn the_person_command() {

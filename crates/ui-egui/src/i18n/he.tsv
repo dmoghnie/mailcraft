@@ -2404,6 +2404,7 @@ count	occurrences	פעמים
 	Everything with sender…	הכול עם השולח…
 	Everything with them	הכול עם האדם הזה
 	Search within everything with them	חיפוש בכל מה שקשור לאדם הזה
+	Searching the rest of their mail…	מתבצע חיפוש בשאר הדואר שלו…
 	Mail ({n})	דואר ({n})
 	Files ({n})	קבצים מצורפים ({n})
 	Meetings ({n})	פגישות ({n})
@@ -2414,6 +2415,9 @@ count	occurrences	פעמים
 	Files and links come from the mail on this computer: {n} of these messages aren't downloaded.	הקבצים המצורפים והקישורים לקוחים מהדואר שבמחשב הזה: {n} מההודעות האלה לא הורדו.
 	Only the newest of the mail with them is shown.	מוצג רק הדואר החדש ביותר עם האדם הזה.
 	In their signature	בחתימה שלו
+	{name} is in your contacts without this address.	{name} נמצא באנשי הקשר שלך בלי הכתובת הזו.
+	{name} is in your contacts at {addresses}.	{name} נמצא באנשי הקשר שלך בכתובת {addresses}.
+	Add this address to their contact…	הוספת הכתובת הזו לאיש הקשר שלו…
 	Add to their contact…	הוספה לאיש הקשר שלו…
 	Open the newest	פתיחת החדשה ביותר
 	Open (they sent it)	פתיחה (האדם הזה שלח)

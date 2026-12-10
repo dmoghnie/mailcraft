@@ -131,6 +131,7 @@ on GitHub.
 - An all-day event's first or last day is changed by dragging its end along the all-day row of the day, work week and week views, or in the month view, a day at a time, with Undo; a meeting someone else organized keeps its days.
 - The meeting's band in the Scheduling Assistant can be dragged to another time, a quarter hour at a time, its length kept; a click on a time still moves it there, and Esc while dragging leaves it where it was.
 - A meeting's guests can be optional: picked by a guest's name in the Scheduling Assistant, an optional guest's busy times don't count in how many are free, in everyone's row or in **Next free time**. Optional guests are kept as such in calendar invitations (`ROLE=OPT-PARTICIPANT`) and on Exchange (its optional attendees, read through EWS and Microsoft Graph and written through Graph); they came back required.
+- Everything with someone writing from an address their contact doesn't have points out the contact with the name their mail gives, unless MailCraft warns that the sender may be impersonating that contact, and **Add this address to their contact…** opens that contact with the address added, to save if it's really them; then both addresses show as one person.
 
 ### Changed
 
@@ -146,6 +147,8 @@ on GitHub.
 - With an event, a task, a contact or a person's card open in its window, the main window stays at work beside it, as beside a message's window: an address or a name read there can be copied into the form, and a dialog opened there leaves the form as it was. One item is open at a time: opening another brings the open one forward and says to save or close it first. Changed or deleted meanwhile (an event dragged to another time in the calendar), its Save says so instead of putting back what was there; Save again keeps what its window has (#370).
 - **Keep messages light in the dark theme** (**File › Options › General**) keeps the message you write on a light page too, in dark text, as it will be read, in the main window and in a message's own window (#404).
 - On macOS, Linux and Windows on x86-64, search by meaning keeps its vectors in the agents' store rather than in files beside the search index; the vectors already made move there on its next pass, without asking the model again, and the old files are left in place.
+- The search in everything with someone finds a word in the text of all their mail on this computer, through the index the mail search uses, not only in their newest 300 messages; what it finds in those shows at once, the rest when the search through the others is done.
+- The phone numbers and web addresses offered for someone's contact in everything with them come from the signatures of their newest five messages with one, not the newest alone: each kind from the newest signature that has it, so a number they've since changed isn't offered.
 
 ### Fixed
 

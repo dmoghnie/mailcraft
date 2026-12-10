@@ -470,6 +470,8 @@ impl MailApp {
             Action::Search(q) => self.search_everywhere(q),
             // In the main window, brought forward: asked for from a message's own window too.
             Action::Person(email) => {
+                // Another person's search of their mail's text isn't this one's.
+                self.ui.person_search = None;
                 self.ui.dialog = Some(Dialog::person(&mut self.session, &email));
                 self.ui.focus_main = true;
             }

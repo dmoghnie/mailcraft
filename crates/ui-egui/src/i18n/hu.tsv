@@ -2408,6 +2408,7 @@ count	occurrences	előfordulás
 	Everything with sender…	Minden a feladóval…
 	Everything with them	Minden ezzel a személlyel
 	Search within everything with them	Keresés mindenben, ami ehhez a személyhez tartozik
+	Searching the rest of their mail…	Keresés a többi levelében…
 	Mail ({n})	Levelezés ({n})
 	Files ({n})	Mellékletek ({n})
 	Meetings ({n})	Értekezletek ({n})
@@ -2418,6 +2419,9 @@ count	occurrences	előfordulás
 	Files and links come from the mail on this computer: {n} of these messages aren't downloaded.	A mellékletek és hivatkozások a számítógépen lévő levelekből származnak: {n} üzenet nincs letöltve.
 	Only the newest of the mail with them is shown.	Csak a legújabb levelek láthatók ezzel a személlyel.
 	In their signature	Az aláírásában
+	{name} is in your contacts without this address.	{name} szerepel a névjegyei között, de ez a cím nélkül.
+	{name} is in your contacts at {addresses}.	{name} szerepel a névjegyei között ezzel: {addresses}.
+	Add this address to their contact…	Cím hozzáadása a névjegyéhez…
 	Add to their contact…	Hozzáadás a névjegyéhez…
 	Open the newest	A legújabb megnyitása
 	Open (they sent it)	Megnyitás (ez a személy küldte)

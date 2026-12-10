@@ -2421,6 +2421,7 @@ count	occurrences	wystąpieniach
 	Everything with sender…	Wszystko z nadawcą…
 	Everything with them	Wszystko z tą osobą
 	Search within everything with them	Wyszukaj we wszystkim z tą osobą
+	Searching the rest of their mail…	Przeszukiwanie pozostałej poczty tej osoby…
 	Mail ({n})	Poczta ({n})
 	Files ({n})	Załączniki ({n})
 	Meetings ({n})	Spotkania ({n})
@@ -2431,6 +2432,9 @@ count	occurrences	wystąpieniach
 	Files and links come from the mail on this computer: {n} of these messages aren't downloaded.	Załączniki i linki pochodzą z poczty na tym komputerze: wiadomości niepobrane: {n}.
 	Only the newest of the mail with them is shown.	Wyświetlana jest tylko najnowsza poczta z tą osobą.
 	In their signature	W podpisie
+	{name} is in your contacts without this address.	{name} jest w Twoich kontaktach bez tego adresu.
+	{name} is in your contacts at {addresses}.	{name} jest w Twoich kontaktach z adresem {addresses}.
+	Add this address to their contact…	Dodaj ten adres do kontaktu…
 	Add to their contact…	Dodaj do kontaktu…
 	Open the newest	Otwórz najnowszą
 	Open (they sent it)	Otwórz (wysłane przez tę osobę)

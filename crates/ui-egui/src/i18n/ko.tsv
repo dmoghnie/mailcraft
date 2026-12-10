@@ -2407,6 +2407,7 @@ count	occurrences	회
 	Everything with sender…	보낸 사람과의 모든 것…
 	Everything with them	이 사람과의 모든 것
 	Search within everything with them	이 사람과의 모든 것에서 검색
+	Searching the rest of their mail…	나머지 메일을 검색하는 중…
 	Mail ({n})	메일 ({n})
 	Files ({n})	첨부 파일 ({n})
 	Meetings ({n})	모임 ({n})
@@ -2417,6 +2418,9 @@ count	occurrences	회
 	Files and links come from the mail on this computer: {n} of these messages aren't downloaded.	첨부 파일과 링크는 이 컴퓨터에 있는 메일에서 가져옵니다: 이 중 {n}개 메시지는 다운로드되지 않았습니다.
 	Only the newest of the mail with them is shown.	이 사람과의 최신 메일만 표시됩니다.
 	In their signature	서명에 있는 정보
+	{name} is in your contacts without this address.	{name}님은 연락처에 있지만 이 주소는 없습니다.
+	{name} is in your contacts at {addresses}.	{name}님은 연락처에 {addresses}(으)로 등록되어 있습니다.
+	Add this address to their contact…	이 주소를 연락처에 추가…
 	Add to their contact…	연락처에 추가…
 	Open the newest	최신 항목 열기
 	Open (they sent it)	열기 (이 사람이 보냄)

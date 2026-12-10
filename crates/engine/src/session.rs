@@ -83,8 +83,8 @@ pub use opening::{BodyWork, PreparedBody, SOURCE_SHOWN, SourceView, Toward};
 pub use photos::card_photo;
 pub(crate) use searching::{FoundAside, GrepHit, Grepped};
 pub use searching::{
-    IndexPass, PersonActivity, PersonFile, PersonLink, PersonMeeting, PersonPeer, PersonThread, SearchProgress, SearchScope, SearchStats, SearchWork,
-    ServerSearch, no_answer, suggest,
+    IndexPass, PersonActivity, PersonFile, PersonLink, PersonMeeting, PersonPeer, PersonSearch, PersonThread, SearchProgress, SearchScope,
+    SearchStats, SearchWork, ServerSearch, no_answer, suggest,
 };
 pub use security::{
     CardSearch, KeySource, KnownCert, KnownKey, Lock, NO_HELD_KEYS, PGP_DOC, PgpSettings, Reach, RevocationCheck, SMIME_DOC, Scheme, Seal, Security,

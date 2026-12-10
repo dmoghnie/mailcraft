@@ -2413,6 +2413,7 @@ count	occurrences	次
 	Everything with sender…	与发件人的所有内容…
 	Everything with them	与此人的所有内容
 	Search within everything with them	在与此人的所有内容中搜索
+	Searching the rest of their mail…	正在搜索其余邮件…
 	Mail ({n})	邮件 ({n})
 	Files ({n})	附件 ({n})
 	Meetings ({n})	会议 ({n})
@@ -2423,6 +2424,9 @@ count	occurrences	次
 	Files and links come from the mail on this computer: {n} of these messages aren't downloaded.	附件和链接来自这台电脑上的邮件：其中 {n} 封邮件尚未下载。
 	Only the newest of the mail with them is shown.	仅显示与此人的最新邮件。
 	In their signature	签名中的信息
+	{name} is in your contacts without this address.	{name} 已在你的联系人中，但没有此地址。
+	{name} is in your contacts at {addresses}.	{name} 已在你的联系人中，地址为 {addresses}。
+	Add this address to their contact…	将此地址添加到其联系人…
 	Add to their contact…	添加到其联系人…
 	Open the newest	打开最新的
 	Open (they sent it)	打开 (此人发送)

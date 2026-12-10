@@ -4,10 +4,10 @@
 //! else is found from the box at its top.
 
 use egui::Sense;
-use mailcraft_engine::PersonActivity;
 use mailcraft_engine::model::EmailAddress;
 use mailcraft_engine::model::contacts::Contact;
 use mailcraft_engine::model::dates;
+use mailcraft_engine::{PersonActivity, PersonSearch};
 
 use super::*;
 
@@ -60,6 +60,10 @@ pub struct PersonForm {
     /// dialog's first line, over the person), and given the keys once as it opens.
     pub finding: bool,
     pub find_focus: bool,
+    /// The search changed: the text of the rest of their mail is to be searched for it
+    /// ([`step_search`]); and that search is under way.
+    pub text_due: bool,
+    pub searching: bool,
 }
 
 impl PersonForm {
@@ -74,14 +78,47 @@ impl PersonForm {
             people_found: Vec::new(),
             finding: false,
             find_focus: false,
+            text_due: false,
+            searching: false,
         }
     }
 
-    /// Search within it (an empty search shows it all).
+    /// Search within it (an empty search shows it all): at once what the summaries and the text
+    /// read with the files find; the rest of their mail's text as the frames go on
+    /// ([`step_search`]).
     pub fn search(&mut self, query: &str) {
         query.clone_into(&mut self.query);
         self.shown = self.all.refined(query);
+        self.text_due = true;
     }
+}
+
+/// The search within it through the text of the rest of their mail on this computer, for at most
+/// `budget` of the frame: started when the search changed, what it finds shown once it's done
+/// (the mail found at once stays shown meanwhile). Whether it's still under way.
+pub(crate) fn step_search(f: &mut PersonForm, search: &mut Option<PersonSearch>, s: &mut Session, budget: web_time::Duration) -> bool {
+    if std::mem::take(&mut f.text_due) {
+        *search = f.all.text_search(&f.query);
+    }
+    // Another search's (the form's own changed since without saying so) is let go.
+    if search.as_ref().is_some_and(|r| r.query() != f.query.trim()) {
+        *search = None;
+    }
+    let Some(run) = search.as_mut() else {
+        f.searching = false;
+        return false;
+    };
+    let began = web_time::Instant::now();
+    while !s.person_search_step(run) {
+        if began.elapsed() >= budget {
+            f.searching = true;
+            return true;
+        }
+    }
+    f.shown = f.all.refined_with(&f.query, Some(run));
+    *search = None;
+    f.searching = false;
+    false
 }
 
 pub(super) fn draw(ui: &mut Ui, f: &mut PersonForm, s: &Session, t: &Tokens, acts: &mut Vec<Action>) -> bool {
@@ -93,6 +130,7 @@ pub(super) fn draw(ui: &mut Ui, f: &mut PersonForm, s: &Session, t: &Tokens, act
         ui.add_space(6.0);
         lookup(ui, f, t, acts);
     }
+    same_name(ui, f, s, t, acts);
     found(ui, f, s, t, acts);
     ui.add_space(8.0);
     let r = ui.add(
@@ -139,6 +177,9 @@ pub(super) fn draw(ui: &mut Ui, f: &mut PersonForm, s: &Session, t: &Tokens, act
         let n = f.all.not_downloaded;
         let note = tf!("Files and links come from the mail on this computer: {n} of these messages aren't downloaded.", n = n);
         ui.label(RichText::new(note).color(t.dim).small());
+    }
+    if f.searching {
+        ui.label(RichText::new(tl!("Searching the rest of their mail…")).color(t.dim).small());
     }
     if f.all.cut_short {
         ui.label(RichText::new(tl!("Only the newest of the mail with them is shown.")).color(t.dim).small());
@@ -241,13 +282,43 @@ fn header_text(ui: &mut Ui, a: &PersonActivity, known: Option<&mailcraft_engine:
     }
 }
 
-/// What their signature gives that their contact doesn't have: offered, never put in by itself.
-fn found(ui: &mut Ui, f: &PersonForm, s: &Session, t: &Tokens, acts: &mut Vec<Action>) {
-    let got = &f.all.found;
-    if got.is_empty() {
+/// A contact with their name, at another address: maybe them. Adding this address to it is
+/// offered, in its form, where the person sees the address beside the ones it has and saves it,
+/// or not (anyone can write under a name).
+fn same_name(ui: &mut Ui, f: &PersonForm, s: &Session, t: &Tokens, acts: &mut Vec<Action>) {
+    let Some(card) = f.all.same_name.as_ref().and_then(|(account, uid)| s.find_person_in(Some(account), uid)).map(|p| p.card) else {
         return;
-    }
+    };
     ui.add_space(8.0);
+    note_frame(ui, t, |ui| {
+        let theirs = card.emails.iter().map(|e| e.value.trim()).filter(|e| !e.is_empty()).collect::<Vec<_>>().join(", ");
+        let said = if theirs.is_empty() {
+            tf!("{name} is in your contacts without this address.", name = card.display())
+        } else {
+            tf!("{name} is in your contacts at {addresses}.", name = card.display(), addresses = theirs)
+        };
+        ui.label(RichText::new(said).color(t.text));
+        if ui.button(tl!("Add this address to their contact…")).clicked() {
+            acts.push(Action::Dialog(with_address(card, &f.all.email)));
+        }
+    });
+}
+
+/// `card`'s form with `email` among its addresses, after those it has.
+fn with_address(card: &mailcraft_engine::model::vcard::Card, email: &str) -> Dialog {
+    let mut form = crate::pim_dialogs::ContactForm::edit(card);
+    let has = form.emails.iter().chain(&form.more_emails).any(|e| e.trim().eq_ignore_ascii_case(email));
+    if !has {
+        match form.emails.iter_mut().find(|e| e.trim().is_empty()) {
+            Some(place) => email.clone_into(place),
+            None => form.more_emails.push(email.to_string()),
+        }
+    }
+    Dialog::Contact(Box::new(form))
+}
+
+/// The frame of a note under the header: something offered about them.
+fn note_frame(ui: &mut Ui, t: &Tokens, add: impl FnOnce(&mut Ui)) {
     egui::Frame::new()
         .fill(t.bg)
         .corner_radius(crate::sizes::SURFACE_RADIUS)
@@ -255,25 +326,37 @@ fn found(ui: &mut Ui, f: &PersonForm, s: &Session, t: &Tokens, acts: &mut Vec<Ac
         .stroke(egui::Stroke::new(1.0, t.border))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(RichText::new(tl!("In their signature")).color(t.dim).small());
-            ui.horizontal_wrapped(|ui| {
-                for phone in &got.phones {
-                    ui.label(RichText::new(phone).color(t.text));
-                    ui.add_space(8.0);
+            add(ui);
+        });
+}
+
+/// What their signature gives that their contact doesn't have: offered, never put in by itself.
+fn found(ui: &mut Ui, f: &PersonForm, s: &Session, t: &Tokens, acts: &mut Vec<Action>) {
+    let got = &f.all.found;
+    if got.is_empty() {
+        return;
+    }
+    ui.add_space(8.0);
+    note_frame(ui, t, |ui| {
+        ui.label(RichText::new(tl!("In their signature")).color(t.dim).small());
+        ui.horizontal_wrapped(|ui| {
+            for phone in &got.phones {
+                ui.label(RichText::new(phone).color(t.text));
+                ui.add_space(8.0);
+            }
+            for site in &got.websites {
+                let r = ui.add(egui::Label::new(RichText::new(site).color(t.accent).underline()).sense(Sense::click()));
+                if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                    let url = if site.contains("://") { site.clone() } else { format!("https://{site}") };
+                    acts.push(Action::OpenUrl(url));
                 }
-                for site in &got.websites {
-                    let r = ui.add(egui::Label::new(RichText::new(site).color(t.accent).underline()).sense(Sense::click()));
-                    if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                        let url = if site.contains("://") { site.clone() } else { format!("https://{site}") };
-                        acts.push(Action::OpenUrl(url));
-                    }
-                    ui.add_space(8.0);
-                }
-            });
-            if ui.button(tl!("Add to their contact…")).clicked() {
-                acts.push(Action::Dialog(with_found(s, f)));
+                ui.add_space(8.0);
             }
         });
+        if ui.button(tl!("Add to their contact…")).clicked() {
+            acts.push(Action::Dialog(with_found(s, f)));
+        }
+    });
 }
 
 /// Their contact's form (a new one when they have none) with the numbers their signature gives
