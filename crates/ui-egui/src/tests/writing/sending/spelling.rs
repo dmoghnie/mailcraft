@@ -146,3 +146,33 @@ fn send_shows_the_misspelled_words_first_when_asked_to() {
         assert!(a.session.compose.is_none(), "sent: {on} {body}");
     }
 }
+
+/// In a message's own window, F7 opens the Spelling window only when no dialog is open there: it
+/// replaced the one open (a Spelling window opened by Send, whose send was lost; Want to save your
+/// changes?), as the main window's F7 never does.
+#[test]
+fn f7_in_a_message_s_window_leaves_an_open_dialog_alone() {
+    crate::i18n::set_current(crate::i18n::Lang::EN);
+    let (mut a, _) = app("spelling-window-f7");
+    a.session.prefs.new_mail_window = true;
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    ctx.set_embed_viewports(false);
+    a.run("mail.new", json!({}));
+    a.run("compose.update", json!({"to": "ann@example.org", "subject": "Plans", "body": "See you tomorow."}));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let id = a.session.compose.as_ref().filter(|c| c.window).map(|c| c.id).expect("in a window of its own");
+    a.ui.dialog = Some(Dialog::SaveChanges);
+    a.ui.dialog_for = Some(id);
+    frame(&ctx, &mut a, vec![key(Key::F7, Modifiers::NONE)]);
+    frame(&ctx, &mut a, vec![]);
+    assert!(matches!(a.ui.dialog, Some(Dialog::SaveChanges)), "the dialog open kept");
+    // With none open, F7 there opens the Spelling window.
+    a.ui.dialog = None;
+    a.ui.dialog_for = None;
+    frame(&ctx, &mut a, vec![key(Key::F7, Modifiers::NONE)]);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(shown_word(&a).as_deref(), Some("tomorow"));
+}
