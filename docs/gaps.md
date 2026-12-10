@@ -413,20 +413,26 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 24. Rules on a header by its name: what isn't done yet
 
-- **Impact:** A rule can test any header by its name (`X-Mailer`, a service's own header), but:
-  - On an Exchange account over EWS, arriving mail is tested on the header only when its source
-    is downloaded ahead (by default the newest 40 messages of up to 2 MB each); other mail
-    doesn't match as it arrives.
-  - Mail that came before a rule named its header doesn't match as it is: **Run now**
-    reads the header from the message's source only when that is kept on this computer.
+- **Impact:** A rule can test any header by its name (`X-Mailer`, a service's own header), but a
+  message whose header MailCraft hasn't read is left alone by a rule that depends on it, whether
+  the rule asks for the header or for its absence. Its headers aren't read for:
+  - Mail arriving on an Exchange account over EWS whose source isn't downloaded ahead (by default
+    the newest 40 messages of up to 2 MB each).
+  - Mail arriving on a Microsoft 365 account over Graph more than 20 messages at a time (coming
+    back online, say) whose source isn't downloaded ahead; mail with attachments never is.
+  - Mail that came before a rule named its header: **Run now** reads the header from the
+    message's source only when that's kept on this computer, and from no more than 1,000 sources
+    a run.
   - It compares the header's first 256 characters, and the rules name at most 16 headers between
     them.
   - Neither a header test nor a List-Id test can be an Exchange server's rule.
 - **Workaround:** Open the messages once (their sources are then kept here) and run the rule
   again; for Exchange, a rule of MailCraft's own rather than one on the server.
 - **Cause:** MailCraft's rules run on the message list's entries, which keep only the headers
-  some rule names, few and short. EWS lists a message without its headers. Exchange's server rules
-  have no test of one header, only of words anywhere in them.
+  some rule names, few and short. EWS lists a message without its headers, and so does Graph's
+  folder listing (asked for them, its pages came slowly enough to time out). **Run now** reads
+  sources on the window's thread, and what it reads isn't kept on the entries, which only the sync
+  writes. Exchange's server rules have no test of one header, only of words anywhere in them.
 
 ### 25. Groups in a message's To: what isn't done yet
 
