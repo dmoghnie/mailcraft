@@ -3310,6 +3310,7 @@ count	occurrences	مرات
 	The last backup wasn't made	لم تُنشأ آخر نسخة احتياطية
 	The last backup wasn't made. It's tried again later.	لم تُنشأ آخر نسخة احتياطية. ستُعاد المحاولة لاحقًا.
 	There isn't room for it on the backup drive	لا توجد مساحة لها على قرص النسخ الاحتياطي
+	A file couldn't be read or written: {error}	تعذّرت قراءة ملف أو الكتابة إليه: {error}
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	لا توجد مساحة كافية: تحتاج إلى {needs}، والمتاح {free}. احتفظ بنسخ أقل، أو اختر قرصًا آخر.
 	{file} has damaged mail in it, so it was copied as it is	الملف {file} فيه بريد تالف، لذا نُسخ كما هو
 	{file} isn't in it: its account was removed meanwhile	الملف {file} ليس فيها: أُزيل حسابه في أثناء ذلك

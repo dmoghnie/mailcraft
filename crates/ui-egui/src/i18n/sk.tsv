@@ -3320,6 +3320,7 @@ count	occurrences	opakovaní
 	The last backup wasn't made	Posledná záloha sa nevytvorila
 	The last backup wasn't made. It's tried again later.	Posledná záloha sa nevytvorila. Skúsi sa to znova neskôr.
 	There isn't room for it on the backup drive	Na disku záloh nie je dosť miesta
+	A file couldn't be read or written: {error}	Súbor sa nepodarilo prečítať ani zapísať: {error}
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Nie je dosť miesta: potrebuje {needs} a voľných je {free}. Ponechávajte menej záloh alebo vyberte iný disk.
 	{file} has damaged mail in it, so it was copied as it is	{file} obsahuje poškodenú poštu, preto sa skopíroval bez zmeny
 	{file} isn't in it: its account was removed meanwhile	{file} v nej nie je: jeho účet bol medzitým odstránený

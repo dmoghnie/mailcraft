@@ -3301,6 +3301,7 @@ count	occurrences	keer
 	The last backup wasn't made	De laatste back-up is niet gemaakt
 	The last backup wasn't made. It's tried again later.	De laatste back-up is niet gemaakt. Het wordt later opnieuw geprobeerd.
 	There isn't room for it on the backup drive	Er is geen ruimte voor op de back-upschijf
+	A file couldn't be read or written: {error}	Een bestand kon niet worden gelezen of geschreven: {error}
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Er is geen ruimte voor: er is {needs} nodig en {free} is vrij. Bewaar minder back-ups, of kies een andere schijf.
 	{file} has damaged mail in it, so it was copied as it is	{file} bevat beschadigde mail en is daarom gekopieerd zoals het is
 	{file} isn't in it: its account was removed meanwhile	{file} zit er niet in: het account is intussen verwijderd

@@ -233,7 +233,11 @@ pub(crate) fn work(s: &Session) -> Option<Work> {
 /// of failure, not again as it's tried again), or none was made for three of its periods.
 pub(crate) fn problem(s: &Session, b: &BackupsUi) -> Option<Problem> {
     let schedule = b.status.schedule.as_ref().filter(|sc| sc.on())?;
-    if s.backups.running.is_some() {
+    let running = s.backups.running.as_ref();
+    // One started by hand says how it ends itself. One on the schedule tried again leaves what
+    // was said as it was: an item put away and said no more is forgotten (`note_activity`), so
+    // gone while each try is made, it came back after every one that failed the same way.
+    if running.is_some_and(|r| !r.scheduled) {
         return None;
     }
     let failed = match &s.backups.last {
@@ -260,6 +264,7 @@ pub(crate) fn problem(s: &Session, b: &BackupsUi) -> Option<Problem> {
         title: tl!("No backup made lately").into(),
         detail: tf!("The last backup was made {when}.", when = when),
         severity: Severity::Warning,
-        action: Some(("Back up now", Do::BackupNow)),
+        // (Not while one is made: it would only be refused.)
+        action: running.is_none().then_some(("Back up now", Do::BackupNow)),
     })
 }

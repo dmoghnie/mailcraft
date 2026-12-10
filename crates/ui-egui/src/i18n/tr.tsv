@@ -3306,6 +3306,7 @@ count	occurrences	kez
 	The last backup wasn't made	Son yedek alınamadı
 	The last backup wasn't made. It's tried again later.	Son yedek alınamadı. Daha sonra yeniden denenecek.
 	There isn't room for it on the backup drive	Yedek sürücüsünde yeterli yer yok
+	A file couldn't be read or written: {error}	Bir dosya okunamadı veya yazılamadı: {error}
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Yeterli yer yok: {needs} gerekiyor, {free} boş. Daha az yedek saklayın veya başka bir sürücü seçin.
 	{file} has damaged mail in it, so it was copied as it is	{file} hasarlı posta içeriyor, bu yüzden olduğu gibi kopyalandı
 	{file} isn't in it: its account was removed meanwhile	{file} dahil değil: hesabı bu sırada kaldırıldı

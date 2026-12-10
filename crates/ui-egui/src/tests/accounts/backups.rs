@@ -249,6 +249,37 @@ fn a_scheduled_backup_that_fails_needs_you_once_for_each_kind_of_failure() {
     assert!(a.ui.backstage.as_ref().is_some_and(|b| b.page == Page::Options && b.section == Section::DataFiles));
 }
 
+/// A scheduled backup that failed, put away, stays away as the schedule tries it again and it
+/// fails the same way: while the next try is made, and after, though each try's folder differs.
+#[test]
+fn a_failed_backup_put_away_stays_away_as_it_is_tried_again() {
+    let (mut a, _jobs, _desk, folder) = with_data_folder("failed-away");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    daily(&mut a, &folder);
+    let missing = || BackupFailure::FolderMissing { folder: folder.to_string_lossy().into_owned() };
+    let disk = |at: &str| {
+        let path = folder.join(format!("MailCraft backup 2026-10-14 {at}")).join("app").join("cache.db");
+        BackupFailure::Disk { path: path.to_string_lossy().into_owned(), error: "Input/output error (os error 5)".into() }
+    };
+    for (first, again, words) in [(missing(), missing(), "Is its drive connected?"), (disk("0300"), disk("0400"), "Input/output error")] {
+        a.session.backups.running = Some(scheduled_running(&folder));
+        frame(&ctx, &mut a, vec![]);
+        ended(&mut a, BackupReport { error: Some(first), ..BackupReport::default() });
+        let texts = drawn(&ctx, &mut a);
+        assert!(has(&texts, "The last backup wasn't made") && has(&texts, words), "the bar: {texts:?}");
+        click_named(&ctx, &mut a, "Dismiss");
+        assert!(!has(&drawn(&ctx, &mut a), "The last backup wasn't made"), "put away");
+        // Tried again an hour on, the bar drawn while it's made, and it fails the same way.
+        a.session.backups.running = Some(scheduled_running(&folder));
+        let texts = drawn(&ctx, &mut a);
+        assert!(!has(&texts, "The last backup wasn't made"), "away while it's tried again: {texts:?}");
+        ended(&mut a, BackupReport { error: Some(again), ..BackupReport::default() });
+        let texts = drawn(&ctx, &mut a);
+        assert!(!has(&texts, "The last backup wasn't made"), "away once it failed the same way again: {texts:?}");
+    }
+}
+
 #[test]
 fn backups_overdue_need_you() {
     let (mut a, jobs, desk, folder) = with_data_folder("overdue");

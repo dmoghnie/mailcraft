@@ -3308,6 +3308,7 @@ count	occurrences	apariții
 	The last backup wasn't made	Ultimul backup nu a fost făcut
 	The last backup wasn't made. It's tried again later.	Ultimul backup nu a fost făcut. Se va încerca din nou mai târziu.
 	There isn't room for it on the backup drive	Nu este loc pentru el pe unitatea de backup
+	A file couldn't be read or written: {error}	Un fișier nu a putut fi citit sau scris: {error}
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Nu este loc pentru el: are nevoie de {needs}, iar liber este {free}. Păstrează mai puține backupuri sau alege altă unitate.
 	{file} has damaged mail in it, so it was copied as it is	{file} conține mailuri deteriorate, așa că a fost copiat așa cum este
 	{file} isn't in it: its account was removed meanwhile	{file} nu este în el: contul lui a fost eliminat între timp

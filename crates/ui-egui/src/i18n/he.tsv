@@ -3301,6 +3301,7 @@ count	occurrences	פעמים
 	The last backup wasn't made	הגיבוי האחרון לא נוצר
 	The last backup wasn't made. It's tried again later.	הגיבוי האחרון לא נוצר. יתבצע ניסיון נוסף מאוחר יותר.
 	There isn't room for it on the backup drive	אין מקום בשבילו בכונן הגיבוי
+	A file couldn't be read or written: {error}	לא ניתן לקרוא או לכתוב קובץ: {error}
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	אין מספיק מקום: נדרשים {needs}, ופנויים {free}. שמרו פחות גיבויים, או בחרו כונן אחר.
 	{file} has damaged mail in it, so it was copied as it is	בקובץ {file} יש דואר פגום, ולכן הוא הועתק כמו שהוא
 	{file} isn't in it: its account was removed meanwhile	הקובץ {file} לא נכלל בו: החשבון שלו הוסר בינתיים

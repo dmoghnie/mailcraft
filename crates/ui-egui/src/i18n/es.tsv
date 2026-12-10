@@ -3306,6 +3306,7 @@ count	occurrences	repeticiones
 	The last backup wasn't made	No se hizo la última copia
 	The last backup wasn't made. It's tried again later.	No se hizo la última copia. Se volverá a intentar más tarde.
 	There isn't room for it on the backup drive	No hay espacio para ella en la unidad de copias
+	A file couldn't be read or written: {error}	No se pudo leer o escribir un archivo: {error}
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	No hay espacio para ella: necesita {needs} y hay {free} libres. Conserva menos copias o elige otra unidad.
 	{file} has damaged mail in it, so it was copied as it is	{file} tiene correo dañado, así que se copió tal cual
 	{file} isn't in it: its account was removed meanwhile	{file} no está incluido: su cuenta se eliminó mientras tanto

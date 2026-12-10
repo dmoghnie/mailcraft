@@ -3314,6 +3314,7 @@ count	occurrences	次
 	The last backup wasn't made	上次備份未完成
 	The last backup wasn't made. It's tried again later.	上次備份未完成。稍後會重試。
 	There isn't room for it on the backup drive	備份磁碟機上空間不足
+	A file couldn't be read or written: {error}	無法讀取或寫入檔案：{error}
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	空間不足：需要 {needs}，可用 {free}。請保留更少的備份，或選擇其他磁碟機。
 	{file} has damaged mail in it, so it was copied as it is	{file} 中有損壞的郵件，因此按原樣複製
 	{file} isn't in it: its account was removed meanwhile	{file} 未包含在內：其帳戶在此期間已被刪除

@@ -3319,6 +3319,7 @@ count	occurrences	повторений
 	The last backup wasn't made	Последняя копия не создана
 	The last backup wasn't made. It's tried again later.	Последняя копия не создана. Попытка будет повторена позже.
 	There isn't room for it on the backup drive	На диске для копий не хватает места
+	A file couldn't be read or written: {error}	Не удалось прочитать или записать файл: {error}
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Не хватает места: нужно {needs}, свободно {free}. Храните меньше копий или выберите другой диск.
 	{file} has damaged mail in it, so it was copied as it is	{file} содержит повреждённую почту, поэтому скопирован как есть
 	{file} isn't in it: its account was removed meanwhile	{file} не входит в неё: его учётная запись была удалена

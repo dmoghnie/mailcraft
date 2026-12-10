@@ -3319,6 +3319,7 @@ count	occurrences	wystąpieniach
 	The last backup wasn't made	Nie utworzono ostatniej kopii
 	The last backup wasn't made. It's tried again later.	Nie utworzono ostatniej kopii. Zostanie ponowiona później.
 	There isn't room for it on the backup drive	Na dysku kopii nie ma na nią miejsca
+	A file couldn't be read or written: {error}	Nie można odczytać ani zapisać pliku: {error}
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Brak miejsca: potrzeba {needs}, a wolne jest {free}. Zachowuj mniej kopii lub wybierz inny dysk.
 	{file} has damaged mail in it, so it was copied as it is	Plik {file} zawiera uszkodzoną pocztę, więc skopiowano go bez zmian
 	{file} isn't in it: its account was removed meanwhile	Pliku {file} w niej nie ma: jego konto zostało w międzyczasie usunięte

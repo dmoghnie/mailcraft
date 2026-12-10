@@ -31,10 +31,12 @@ pub(crate) fn failure_words(f: &BackupFailure) -> String {
 }
 
 /// [`failure_words`] for the bar over the panes: the same each time it fails the same way (its
-/// numbers, which change from one try to the next, left out), so put away it stays away.
+/// numbers, and a path in that try's own dated folder, which change from one try to the next,
+/// left out), so put away it stays away.
 pub(crate) fn failure_short(f: &BackupFailure) -> String {
     match f {
         BackupFailure::NoRoom { .. } => tl!("There isn't room for it on the backup drive").into(),
+        BackupFailure::Disk { error, .. } => tf!("A file couldn't be read or written: {error}", error = i18n::error(error)),
         other => failure_words(other),
     }
 }

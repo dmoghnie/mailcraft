@@ -3306,6 +3306,7 @@ count	occurrences	Terminen
 	The last backup wasn't made	Die letzte Sicherung wurde nicht erstellt
 	The last backup wasn't made. It's tried again later.	Die letzte Sicherung wurde nicht erstellt. Es wird später erneut versucht.
 	There isn't room for it on the backup drive	Auf dem Sicherungslaufwerk ist nicht genug Platz
+	A file couldn't be read or written: {error}	Eine Datei konnte nicht gelesen oder geschrieben werden: {error}
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Es ist nicht genug Platz: Benötigt werden {needs}, frei sind {free}. Behalten Sie weniger Sicherungen, oder wählen Sie ein anderes Laufwerk.
 	{file} has damaged mail in it, so it was copied as it is	{file} enthält beschädigte E-Mails und wurde daher unverändert kopiert
 	{file} isn't in it: its account was removed meanwhile	{file} ist nicht enthalten: Das Konto wurde inzwischen entfernt

@@ -3302,6 +3302,7 @@ count	occurrences	回
 	The last backup wasn't made	前回のバックアップは作成されませんでした
 	The last backup wasn't made. It's tried again later.	前回のバックアップは作成されませんでした。後でもう一度試します。
 	There isn't room for it on the backup drive	バックアップ ドライブに空き容量がありません
+	A file couldn't be read or written: {error}	ファイルを読み書きできませんでした: {error}
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	空き容量が足りません: {needs} 必要ですが、空きは {free} です。保持するバックアップを減らすか、別のドライブを選んでください。
 	{file} has damaged mail in it, so it was copied as it is	{file} には破損したメールがあるため、そのままコピーしました
 	{file} isn't in it: its account was removed meanwhile	{file} は含まれていません: そのアカウントは途中で削除されました

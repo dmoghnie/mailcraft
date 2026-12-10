@@ -3306,6 +3306,7 @@ count	occurrences	előfordulás
 	The last backup wasn't made	A legutóbbi mentés nem készült el
 	The last backup wasn't made. It's tried again later.	A legutóbbi mentés nem készült el. Később újra megpróbálja.
 	There isn't room for it on the backup drive	Nincs elég hely a mentési meghajtón
+	A file couldn't be read or written: {error}	Egy fájlt nem sikerült olvasni vagy írni: {error}
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Nincs elég hely: {needs} kell, és {free} szabad. Tarts meg kevesebb mentést, vagy válassz másik meghajtót.
 	{file} has damaged mail in it, so it was copied as it is	{file} sérült leveleket tartalmaz, ezért változatlanul lett másolva
 	{file} isn't in it: its account was removed meanwhile	{file} nincs benne: a fiókját közben eltávolították
