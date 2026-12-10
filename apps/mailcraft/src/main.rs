@@ -655,7 +655,9 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                             desktop::agents::forget_removed_accounts(meanings.clone(), &store);
                             meanings
                         });
-                        let pool = Pool::new(store, creds);
+                        let mut pool = Pool::new(store, creds);
+                        // The open window's connection for agents and its key: never in a backup.
+                        pool.leave_out_of_backups(&[craft_control::agents::CONNECTION_FILE, craft_control::agents::TOKEN_FILE]);
                         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
                         let pool = {
                             let mut pool = pool;

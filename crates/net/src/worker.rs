@@ -185,6 +185,8 @@ pub struct Pool {
     /// Data files being compacted, and the jobs waiting for one to give its file back
     /// (`compact.rs`).
     compacts: compact::Compacts,
+    /// The dated backup being made (`backups.rs`).
+    backups: backups::Backups,
     /// The order drafts were handed out to be saved and kept as MailCraft closed, this run
     /// (`changes.rs`), shared with every worker.
     order: changes::Order,
@@ -271,6 +273,7 @@ impl Pool {
             imports: imports::Imports::default(),
             edits: edits::Edits::default(),
             compacts: compact::Compacts::default(),
+            backups: backups::Backups::default(),
             order: changes::Order::default(),
             filing,
             asking: Arc::default(),
@@ -426,7 +429,7 @@ pub(crate) const DIRECTORY_SECRET: &str = "directory";
 #[cfg(test)]
 use account::sync;
 use account::{changes, connect, remote};
-use data_files::{compact, imports};
+use data_files::{backups, compact, imports};
 use keys::{pgp, smime};
 
 pub use ai::{FileMeanings, MeaningVectors, Nearby, NearestAsk, VectorsError, VectorsState};

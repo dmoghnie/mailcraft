@@ -271,15 +271,19 @@ impl Pool {
         }
     }
 
-    /// Stop every account's threads, and pause the imports, waiting a few seconds at most for
-    /// them to write what they hold (MailCraft closing). The changes to mail made so far are on
-    /// disk first (a message marked read just before closing stays read).
+    /// Stop every account's threads, pause the imports and stop the backup being made, waiting
+    /// a few seconds at most for the imports to write what they hold and the backup to take away
+    /// what it made (MailCraft closing). The changes to mail made so far are on disk first (a
+    /// message marked read just before closing stays read).
     pub fn shutdown(&mut self) {
         self.cancel_compacts();
+        self.stop_backup();
         self.edits.finish();
         self.indexer.shutdown();
         self.stop_all();
         self.pause_imports(Some(IMPORT_STOP_WAIT));
+        // Asked to stop first, so it has likely taken away what it made by now.
+        self.stop_backup_closing(Some(super::backups::BACKUP_STOP_WAIT));
     }
 
     /// Whether an account has an import running.
@@ -288,13 +292,15 @@ impl Pool {
     }
 }
 
-/// Never waits for the imports: they are paused and let go (they end on their own, writing what
-/// they hold). Waits for the changes to mail made so far to be on disk (`edits.rs`).
+/// Never waits for the imports or a backup: they are paused or stopped and let go (they end on
+/// their own, writing what they hold, or taking away what they made). Waits for the changes to
+/// mail made so far to be on disk (`edits.rs`).
 impl Drop for Pool {
     fn drop(&mut self) {
         self.edits.finish();
         self.stop_all();
         self.pause_imports(None);
+        self.stop_backup_closing(None);
     }
 }
 
