@@ -393,27 +393,35 @@ impl Session {
 
 impl Session {
     /// The one contact named `name`, as people's names are compared (its words in any order, any
-    /// case or accents), in an account `keep` keeps and an address book it can be changed in:
-    /// (account, uid). None when no one is, or several are, or the name doesn't say who someone
-    /// is (one word, an address).
+    /// case or accents), in an account `keep` keeps, when it's in an address book it can be
+    /// changed in: (account, uid). None when no one is, or several are (in any book: one that
+    /// can't be changed, an organisation's, still leaves it unknown which they are), or the name
+    /// doesn't say who someone is (one word, an address).
     fn contact_named(&self, name: &str, keep: &dyn Fn(&str) -> bool) -> Option<(String, String)> {
         let key = same_name_key(name)?;
-        let mut found: Option<(String, String)> = None;
+        // The contact's uid, and where it can be changed.
+        let mut found: Option<(String, Option<String>)> = None;
         for (account, p) in self.pim.iter().filter(|(a, _)| keep(a)) {
             for c in &p.cards {
-                let read_only = p.books.iter().any(|b| b.id == c.book && b.read_only);
-                if read_only || same_name_key(&c.card.display()).as_deref() != Some(key.as_str()) {
+                if same_name_key(&c.card.display()).as_deref() != Some(key.as_str()) {
                     continue;
                 }
-                match &found {
+                let read_only = p.books.iter().any(|b| b.id == c.book && b.read_only);
+                let here = (!read_only).then(|| account.clone());
+                match &mut found {
                     // The same contact in another account's list.
-                    Some((_, uid)) if *uid == c.card.uid => {}
+                    Some((uid, at)) if *uid == c.card.uid => {
+                        if at.is_none() {
+                            *at = here;
+                        }
+                    }
                     Some(_) => return None,
-                    None => found = Some((account.clone(), c.card.uid.clone())),
+                    None => found = Some((c.card.uid.clone(), here)),
                 }
             }
         }
-        found
+        let (uid, account) = found?;
+        Some((account?, uid))
     }
 }
 

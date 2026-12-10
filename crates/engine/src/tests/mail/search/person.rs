@@ -346,6 +346,29 @@ fn a_name_drawn_like_a_contacts_is_not_theirs() {
     assert_eq!(s.person_activity("zp@home.example").same_name, Some(("sample".to_string(), zoe)), "case, accent and order");
 }
 
+/// Another contact with their name in a book that can't be changed (an organisation's shared
+/// contacts) still leaves it unknown which of the two they are: neither is pointed out.
+#[test]
+fn a_namesake_in_a_read_only_book_leaves_it_unknown() {
+    use mailcraft_model::pim::{BookInfo, DavSync, StoredCard};
+    let mut s = sample_session("person_same_name_read_only");
+    let raw = b"From: Zoe Park <zoe.park@proton.me>\r\nTo: riley@studio.example\r\nSubject: Hello\r\nMessage-ID: <ro@x>\r\n\r\nHi.\r\n";
+    let key = next_key(&s, "sample", "INBOX");
+    file_whole(&mut s, key, raw);
+    assert!(s.person_activity("zoe.park@proton.me").same_name.is_some(), "one contact of that name");
+    let card = mailcraft_model::vcard::Card { uid: "other-zoe".into(), name: "Zoe Park".into(), ..Default::default() };
+    let mut books = s.pim.get("sample").unwrap().books.clone();
+    books.push(BookInfo { id: "public:pc".into(), name: "Company contacts".into(), read_only: true, ctag: String::new() });
+    let sync = DavSync {
+        books: Some(books),
+        cards: vec![StoredCard { book: "public:pc".into(), href: "public:other-zoe".into(), card, ..Default::default() }],
+        synced_books: vec!["public:pc".into()],
+        ..Default::default()
+    };
+    s.apply(Event::DavSynced { account: "sample".into(), sync: Box::new(sync) });
+    assert_eq!(s.person_activity("zoe.park@proton.me").same_name, None);
+}
+
 /// The command: each part's first `limit`, its count; an address it can't be is refused.
 #[test]
 fn the_person_command() {
