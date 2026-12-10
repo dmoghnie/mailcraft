@@ -3331,3 +3331,8 @@ count	occurrences	повторений
 	{file} has damaged mail in it, so it was copied as it is	{file} содержит повреждённую почту, поэтому скопирован как есть
 	{file} isn't in it: its account was removed meanwhile	{file} не входит в неё: его учётная запись была удалена
 	{when}: {size} in {n} files	{when}: {size} в {n} файлах
+	Do not AutoArchive	Не архивировать автоматически
+	Allow AutoArchive	Разрешить автоархивацию
+	Move expired mail to Deleted Items	Перемещать просроченные письма в «Удалённые»
+	Old calendar items and completed tasks follow these settings too.	Старые элементы календаря и завершённые задачи тоже следуют этим параметрам.
+	With all folders, calendar items that ended before then and tasks completed before then go too.	Со всеми папками архивируются и элементы календаря, закончившиеся раньше, и задачи, завершённые раньше.

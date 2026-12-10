@@ -22,8 +22,9 @@
 //! message whose text it can't hold, UTF-8), encoded as Outlook encodes them or not. The file is
 //! written as a copy that replaces it at the end, so a failed export leaves it as it was.
 //!
-//! An archive ([`archive()`]) is written the same way, of a folder's old mail only, and names
-//! the messages the file has now, so they can leave the mailbox.
+//! An archive ([`archive()`]) is written the same way, of a folder's old mail only (and, archiving
+//! the whole mailbox, its old calendar items and completed tasks), and names the messages and
+//! items the file has now, so they can leave the account.
 
 use std::collections::{HashMap, HashSet};
 use std::io;
@@ -163,13 +164,13 @@ pub fn export(
     follow_up: &FollowUpDays,
     progress: &mut dyn FnMut(usize),
 ) -> Result<Exported, String> {
-    write_file(store, account, name, path, follow_up, None, progress).map(|(done, _)| done)
+    write_file(store, account, name, path, follow_up, None, progress).map(|(done, _, _)| done)
 }
 
 /// [`export`], or with `pick` an archive: only that mail; a message the file has already taken
-/// as there only when it's in the folder it would go to; nothing of the calendar, contacts, notes
-/// or tasks; and the file left as it was when nothing is written. Also the messages of `pick` the
-/// file has now.
+/// as there only when it's in the folder it would go to; of the calendar and tasks only what's
+/// old, when `pick` takes them, and nothing of the contacts and notes; and the file left as it
+/// was when nothing is written. Also the messages, events and tasks of `pick` the file has now.
 fn write_file(
     store: &Store,
     account: &str,
@@ -178,7 +179,7 @@ fn write_file(
     follow_up: &FollowUpDays,
     pick: Option<&Pick>,
     progress: &mut dyn FnMut(usize),
-) -> Result<(Exported, Vec<MessageKey>), String> {
+) -> Result<(Exported, Vec<MessageKey>, mailcraft_model::pim::OldItems), String> {
     let folders = store.load_folders(account).map_err(|e| e.to_string())?;
     let mut done = Exported::default();
     let temp = path.with_extension("pst.part");
@@ -203,6 +204,9 @@ fn write_file(
     let mut inside = pim::Written::default();
     // The messages of `pick` the file has, each once its batch is written.
     let mut archived: Vec<MessageKey> = Vec::new();
+    // The old calendar items and tasks an archive of the whole mailbox takes, with what each
+    // holds as written: one changed meanwhile doesn't leave the account.
+    let old = pick.filter(|p| p.items).map(|p| pim.summed(pim.old_items(p.before))).unwrap_or_default();
     // Where each folder goes; in an ANSI file, folders whose names it would write alike apart.
     let placed: Vec<Vec<String>> = folders.iter().map(|f| place::place(f, &folders, &targets)).collect();
     let placed = if format == Format::Ansi { place::apart(&placed, &targets) } else { placed };
@@ -259,6 +263,8 @@ fn write_file(
         record_special(&temp, &folders, &targets, created);
         if pick.is_none() {
             inside = pim::write(&temp, &pim, &taken, existing, &mut created, now, &owner, account)?;
+        } else if !old.is_empty() {
+            inside = pim::write(&temp, &pim.only(&old), &taken, existing, &mut created, now, &owner, account)?;
         }
         Ok(())
     };
@@ -266,7 +272,7 @@ fn write_file(
     let written = std::panic::catch_unwind(std::panic::AssertUnwindSafe(&mut write_all));
     let result = match written {
         // An archive with nothing to write leaves the file as it was, or makes none.
-        Ok(Ok(())) if pick.is_some() && done.messages == 0 => Ok(false),
+        Ok(Ok(())) if pick.is_some() && done.messages == 0 && inside.events == 0 && inside.tasks == 0 => Ok(false),
         Ok(Ok(())) if !created => Err("there is no mail on this computer to export".to_string()),
         // A file added to keeps its own name.
         Ok(Ok(())) if existing => Ok(true),
@@ -277,7 +283,7 @@ fn write_file(
     match result {
         Ok(false) => {
             let _ = std::fs::remove_file(&temp);
-            Ok((done, archived))
+            Ok((done, archived, old))
         }
         Ok(true) => {
             // `rename` replaces a file already there (MoveFileExW with MOVEFILE_REPLACE_EXISTING on
@@ -299,7 +305,7 @@ fn write_file(
                 pim_replaced: inside.replaced,
                 ..done
             };
-            Ok((done, archived))
+            Ok((done, archived, old))
         }
         Err(e) => {
             let _ = std::fs::remove_file(&temp);

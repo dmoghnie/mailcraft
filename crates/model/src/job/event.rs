@@ -343,13 +343,16 @@ pub enum Event {
     },
     /// How archiving to a data file is going ([`Job::ArchivePst`]). Done, `archived` are the
     /// messages the file has now (written, or there already in the same folder), which may leave
-    /// the mailbox; `skipped`, old ones not on this computer, which stay.
+    /// the mailbox, and `items` the calendar items and tasks it has now, which may leave the
+    /// account; `skipped`, old ones not on this computer, which stay.
     Archived {
         account: String,
         path: String,
         messages: usize,
         #[serde(default)]
         archived: Vec<MessageKey>,
+        #[serde(default)]
+        items: crate::pim::OldItems,
         #[serde(default)]
         skipped: usize,
         #[serde(default)]

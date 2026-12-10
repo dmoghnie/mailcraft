@@ -10,10 +10,19 @@
 //! isn't here; then the file is written, and only what the file has once it's written leaves
 //! the mailbox. A server finds so many a folder at a time: while a folder found that many, and
 //! the round archived something, another round follows.
+//!
+//! A message marked "Do not AutoArchive" is never taken. Archiving the whole mailbox (and
+//! AutoArchive, by its default settings) takes the account's old calendar items and completed
+//! tasks too (`items.rs`): into the file's Calendar and Tasks, then out of the account as deleting
+//! them does, or deleted for good with the old mail.
 
 use std::collections::{HashMap, HashSet};
 
+use mailcraft_model::pim::OldItems;
+
 use super::*;
+
+mod items;
 
 /// The most a server's search brings of one folder at a time (`mailcraft_jmap::FOUND_MAX`, what
 /// every kind of server is held to): a folder that found this many may have more.
@@ -31,8 +40,9 @@ fn whole_path(path: &str) -> bool {
 }
 
 /// What's to be archived: an account's mail received before `before`, in `folders` (and those
-/// under them, unless `only`; every folder when there are none), into the data file at `path`,
-/// or (`delete`) deleted for good.
+/// under them, unless `only`; every folder when there are none, and not `only`), into the data
+/// file at `path`, or (`delete`) deleted for good; with `items`, its calendar items that ended
+/// before then and tasks completed before then too.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(in crate::session) struct ArchiveTask {
     pub(in crate::session) account: String,
@@ -43,6 +53,7 @@ pub(in crate::session) struct ArchiveTask {
     pub(in crate::session) delete: bool,
     /// The file shown in the folder list once it's written.
     pub(in crate::session) show: bool,
+    pub(in crate::session) items: bool,
 }
 
 /// Old mail being archived. One at a time: two writing one file would leave one's mail out.
@@ -58,6 +69,8 @@ pub(crate) struct Archiving {
     before: i64,
     delete: bool,
     show: bool,
+    /// Its old calendar items and completed tasks too.
+    items: bool,
     stage: Stage,
     round: u32,
     /// What this round's search found, by folder.
@@ -71,6 +84,8 @@ pub(crate) struct Archiving {
     gone: HashSet<MessageKey>,
     /// Messages written to the file, over every round.
     written: usize,
+    /// Calendar items and tasks archived (or deleted).
+    items_gone: usize,
     /// Messages in the file so far, this round's too (the Activity panel's).
     so_far: usize,
     /// When it last moved on (Unix seconds).
@@ -94,6 +109,8 @@ pub(in crate::session) struct ArchiveReport {
     pub(in crate::session) messages: usize,
     /// The messages the file has now: these leave the mailbox.
     pub(in crate::session) archived: Vec<MessageKey>,
+    /// The calendar items and tasks the file has now: these leave the account.
+    pub(in crate::session) items: OldItems,
     /// Old messages not on this computer, which stay.
     pub(in crate::session) skipped: usize,
     /// Folders whose list couldn't be read.
@@ -113,7 +130,8 @@ impl Session {
     }
 
     /// Archive `account`'s mail received before `before` (Unix seconds), in `folder` and those
-    /// under it (all its folders when none), into the data file at `path`.
+    /// under it (all its folders when none, and its calendar items that ended before then and
+    /// tasks completed before then), into the data file at `path`.
     pub fn archive_old(&mut self, account: &str, folder: Option<&str>, before: i64, path: &str) -> CmdResult {
         if let Some(f) = folder
             && self.account(account).is_some()
@@ -129,6 +147,7 @@ impl Session {
             path: path.trim().to_string(),
             delete: false,
             show: true,
+            items: folder.is_none(),
         };
         self.start_archive(task)?;
         Ok(serde_json::json!({ "account": account, "archiving": true }))
@@ -136,7 +155,7 @@ impl Session {
 
     /// Start archiving `task`, when nothing is being archived and it can be.
     pub(in crate::session) fn start_archive(&mut self, task: ArchiveTask) -> Result<(), CmdError> {
-        let ArchiveTask { account, folders: roots, only, before, path, delete, show } = task;
+        let ArchiveTask { account, folders: roots, only, before, path, delete, show, items } = task;
         let account = account.as_str();
         if !delete {
             if path.is_empty() {
@@ -173,14 +192,17 @@ impl Session {
             }
             self.import_holds(&open)?;
         }
+        // None named and `only`: no folder (AutoArchive's calendar and tasks alone).
         let under = |p: &str, d: Option<char>| {
-            roots.is_empty()
+            (roots.is_empty() && !only)
                 || roots.iter().any(|f| p == f || (!only && d.is_some_and(|d| p.strip_prefix(f.as_str()).is_some_and(|r| r.starts_with(d)))))
         };
-        let folders = self
+        let folders: Vec<String> = self
             .account(account)
             .map(|a| a.folders.iter().filter(|f| f.selectable && f.path != OUTBOX && under(&f.path, f.delimiter)).map(|f| f.path.clone()).collect())
             .unwrap_or_default();
+        // No mail to look for on the server: the calendar and tasks alone.
+        let on_server = on_server && !folders.is_empty();
         self.archiving = Some(Archiving {
             account: account.to_string(),
             path,
@@ -190,6 +212,7 @@ impl Session {
             before,
             delete,
             show,
+            items,
             stage: Stage::Writing,
             round: 1,
             found: HashMap::new(),
@@ -197,6 +220,7 @@ impl Session {
             search_error: None,
             gone: HashSet::new(),
             written: 0,
+            items_gone: 0,
             so_far: 0,
             moved: self.clock.now,
         });
@@ -248,13 +272,26 @@ impl Session {
         }
     }
 
-    /// The folders' old mail as their lists here have it, but what's gone already.
+    /// The messages of `account` the lists in memory have marked "Do not AutoArchive": a mark
+    /// just made is there before the cache on disk has it (on a server's account, once the server
+    /// has taken it).
+    fn kept_here(&self, account: &str) -> HashSet<MessageKey> {
+        let lists = self.cache.iter().filter(|((a, _), _)| a == account);
+        lists.flat_map(|(_, st)| st.messages.iter().filter(|m| m.kept_from_archive()).map(|m| m.key.clone())).collect()
+    }
+
+    /// The folders' old mail as their lists here have it, but what's gone already and what's
+    /// marked "Do not AutoArchive".
     fn archive_old_here(&self) -> Vec<Summary> {
         let (Some(a), Some(store)) = (self.archiving.as_ref(), self.store.as_ref()) else { return Vec::new() };
+        let kept = self.kept_here(&a.account);
         let mut old = Vec::new();
         for f in &a.folders {
             let Ok(st) = store.load_folder(&a.account, f) else { continue };
-            old.extend(st.messages.iter().filter(|m| (1..a.before).contains(&m.when()) && !a.gone.contains(&m.key)).map(|m| Summary::clone(m)));
+            let old_here = |m: &&SharedSummary| {
+                (1..a.before).contains(&m.when()) && !m.kept_from_archive() && !kept.contains(&m.key) && !a.gone.contains(&m.key)
+            };
+            old.extend(st.messages.iter().filter(old_here).map(|m| Summary::clone(m)));
         }
         old
     }
@@ -323,6 +360,8 @@ impl Session {
             folders: a.roots.clone(),
             only: a.only,
             before: a.before,
+            // Once: what the file takes leaves the account before another round.
+            items: a.items && a.round == 1 && !self.pim_unread.contains(&a.account),
             follow_up: mailcraft_model::organize::FollowUpDays {
                 due: self.prefs.follow_up.clone(),
                 done: self.prefs.follow_up_done.clone(),
@@ -337,6 +376,13 @@ impl Session {
     fn archive_delete(&mut self) {
         let old: Vec<MessageKey> = self.archive_old_here().into_iter().map(|m| m.key).collect();
         let on_server = self.archiving.as_ref().and_then(|a| self.account(&a.account)).is_some_and(|x| !x.is_local() && x.config.pop.is_none());
+        // The old calendar items and tasks, once.
+        if let Some((account, before)) = self.archiving.as_ref().filter(|a| a.items && a.round == 1).map(|a| (a.account.clone(), a.before)) {
+            let n = self.delete_old_items(&account, before);
+            if let Some(a) = self.archiving.as_mut() {
+                a.items_gone = a.items_gone.saturating_add(n);
+            }
+        }
         let Some(a) = self.archiving.as_mut() else { return };
         a.gone.extend(old.iter().cloned());
         let more = on_server && a.found.values().any(|n| *n >= FOUND_PER_FOLDER) && !old.is_empty() && a.round < ROUNDS_MAX && !a.cut;
@@ -391,7 +437,7 @@ impl Session {
     /// How archiving goes ([`Event::Archived`]). Done: what the file has now leaves the mailbox;
     /// then another round, or the file opens in the folder list.
     pub(in crate::session) fn archived(&mut self, account: &str, path: &str, report: ArchiveReport, done: bool, error: Option<String>) {
-        let ArchiveReport { messages, archived, skipped, folders } = report;
+        let ArchiveReport { messages, archived, items, skipped, folders } = report;
         // Only an account on a server has more to search for.
         let on_server = matches!(self.account(account), Some(x) if !x.is_local() && x.config.pop.is_none());
         let Some(a) = self.archiving.as_mut().filter(|a| a.account == account && a.path == path && matches!(a.stage, Stage::Writing)) else { return };
@@ -406,8 +452,12 @@ impl Session {
             return self.next_auto_archive();
         }
         a.written = a.written.saturating_add(messages);
-        // Only this account's, and each once (a round may name again what's still going).
-        let new: Vec<MessageKey> = archived.into_iter().filter(|k| k.account == account && !a.gone.contains(k)).collect();
+        let before = a.before;
+        // Only this account's, and each once (a round may name again what's still going); one
+        // marked "Do not AutoArchive" as it was written stays, its copy in the file.
+        let kept = self.kept_here(account);
+        let Some(a) = self.archiving.as_mut() else { return };
+        let new: Vec<MessageKey> = archived.into_iter().filter(|k| k.account == account && !a.gone.contains(k) && !kept.contains(k)).collect();
         a.gone.extend(new.iter().cloned());
         let more = on_server && a.found.values().any(|n| *n >= FOUND_PER_FOLDER) && !new.is_empty() && a.round < ROUNDS_MAX && !a.cut;
         if !new.is_empty()
@@ -416,6 +466,10 @@ impl Session {
             self.archiving = None;
             self.notice(format!("The old mail is in {file}, but couldn't be deleted from the mailbox: {e}"), true);
             return self.next_auto_archive();
+        }
+        let n = self.remove_old_items(account, &items, before);
+        if let Some(a) = self.archiving.as_mut() {
+            a.items_gone = a.items_gone.saturating_add(n);
         }
         if more {
             if let Some(a) = self.archiving.as_mut() {
@@ -437,12 +491,24 @@ impl Session {
             (true, 0) => None,
             (true, 1) => Some("1 old message deleted".to_string()),
             (true, n) => Some(format!("{n} old messages deleted")),
+            // Old calendar items or tasks went: said below.
+            (false, 0) if a.items_gone > 0 => None,
             (false, 0) => Some(format!("No mail old enough to archive was found, so nothing went to {file}.")),
             (false, 1) => Some(format!("1 message archived to {file}")),
             (false, n) => Some(format!("{n} messages archived to {file}")),
         };
         if let Some(said) = said {
             self.notice(said, false);
+        }
+        let items = match (a.delete, a.items_gone) {
+            (_, 0) => None,
+            (true, 1) => Some("1 old calendar item or task deleted".to_string()),
+            (true, n) => Some(format!("{n} old calendar items and tasks deleted")),
+            (false, 1) => Some(format!("1 calendar item or task archived to {file}")),
+            (false, n) => Some(format!("{n} calendar items and tasks archived to {file}")),
+        };
+        if let Some(items) = items {
+            self.notice(items, false);
         }
         if missed > 0 {
             let (n, why) = if missed == 1 {
@@ -464,7 +530,7 @@ impl Session {
         // The file in the folder list: opened, or what's new read into it when it's open already.
         if !a.delete
             && a.show
-            && (a.written > 0 || count > 0)
+            && (a.written > 0 || count > 0 || a.items_gone > 0)
             && let Err(e) = self.import_pst(&a.path, false, Some(Changes::Read), false)
         {
             self.notice(format!("{file} couldn't be opened: {e}"), true);

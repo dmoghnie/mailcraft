@@ -3331,3 +3331,8 @@ count	occurrences	wystąpieniach
 	{file} has damaged mail in it, so it was copied as it is	Plik {file} zawiera uszkodzoną pocztę, więc skopiowano go bez zmian
 	{file} isn't in it: its account was removed meanwhile	Pliku {file} w niej nie ma: jego konto zostało w międzyczasie usunięte
 	{when}: {size} in {n} files	{when}: {size} w {n} plikach
+	Do not AutoArchive	Nie archiwizuj automatycznie
+	Allow AutoArchive	Zezwól na autoarchiwizację
+	Move expired mail to Deleted Items	Przenoś wygasłą pocztę do Kosza
+	Old calendar items and completed tasks follow these settings too.	Stare elementy kalendarza i ukończone zadania również podlegają tym ustawieniom.
+	With all folders, calendar items that ended before then and tasks completed before then go too.	Przy wszystkich folderach archiwizowane są też elementy kalendarza zakończone wcześniej i zadania ukończone wcześniej.

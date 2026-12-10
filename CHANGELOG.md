@@ -14,6 +14,9 @@ on GitHub.
 
 ### Added
 
+- **Clean up old items** of **All folders**, and AutoArchive by its default settings, archive calendar items that ended before the day and tasks completed before it too, into the archive file's Calendar and Tasks, then take them out of the account, or delete them for good when AutoArchive is set to delete old mail. A series is taken only once its last occurrence has ended, and only with 2,000 occurrences or fewer.
+- **Do not AutoArchive** on a message's right-click menu keeps it out of AutoArchive and **Clean up old items** (and **Allow AutoArchive** lets them take it again), with Undo; the mark goes with the message to another folder, and to the server where it keeps keywords.
+- AutoArchive can move expired mail (its `Expires` or `Expiry-Date` has passed) to Deleted Items as it runs, never deleting it for good: **Move expired mail to Deleted Items** in its settings, off at first.
 - MailCraft's AI can propose a rule for an account's mail, in a chat or a script, said in plain words on its card and added only once you approve it; a folder proposed with it is made first, and the rule isn't added if that folder was declined. A rule that moves mail to Archive or Junk, or deletes it, is proposed only for an account that has that folder. A rule that would ask MailCraft's AI about each arriving message isn't proposed: write it in **Home › Rules** from your own words.
 - MailCraft's AI can propose a new mail folder, in a chat or a script, made only once you approve it; a move into it proposed with it waits for it, is made after it, and moves nothing if the folder was declined.
 - The **Digest** can go over one account's mail: **AI settings › Automations** chooses whose mail it goes over, for the digest made by itself and for Home's **Digest** button, and the button's drop-down makes one of every account's or one account's mail at once, where there's more than one account.

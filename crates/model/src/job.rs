@@ -279,8 +279,9 @@ pub enum Job {
     },
     /// Write the account's mail received before `before` (Unix seconds), in `folders` and the
     /// folders under them (all of them when empty; `only`, those alone, issue #180), to the data
-    /// file at `path`, in folders of the same names. Answered by [`Event::Archived`], naming the
-    /// messages the file has now.
+    /// file at `path`, in folders of the same names; with `items`, its calendar items that ended
+    /// before then and tasks completed before then too. Messages marked "Do not AutoArchive" stay.
+    /// Answered by [`Event::Archived`], naming the messages and items the file has now.
     ArchivePst {
         account: String,
         path: String,
@@ -288,6 +289,8 @@ pub enum Job {
         #[serde(default)]
         only: bool,
         before: i64,
+        #[serde(default)]
+        items: bool,
         #[serde(default)]
         follow_up: crate::organize::FollowUpDays,
     },

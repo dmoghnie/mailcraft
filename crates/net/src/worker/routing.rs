@@ -76,8 +76,8 @@ impl Pool {
                 self.submit(if keep { Job::KeepDraft { account, raw, folder, replaces } } else { Job::SaveDraft { account, raw, folder, replaces } });
             }
             Job::ExportPst { account, path, name, follow_up } => self.export_pst(account, path, name, follow_up),
-            Job::ArchivePst { account, path, folders, only, before, follow_up } => {
-                self.archive_pst(account, path, crate::pst_export::Pick { folders, only, before }, follow_up)
+            Job::ArchivePst { account, path, folders, only, before, items, follow_up } => {
+                self.archive_pst(account, path, crate::pst_export::Pick { folders, only, before, items }, follow_up)
             }
             Job::SetSync { messages, offline } => self.set_sync(messages, offline),
             Job::WorkOffline { on } => self.work_offline(on),

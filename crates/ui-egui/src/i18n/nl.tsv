@@ -3313,3 +3313,8 @@ count	occurrences	keer
 	{file} has damaged mail in it, so it was copied as it is	{file} bevat beschadigde mail en is daarom gekopieerd zoals het is
 	{file} isn't in it: its account was removed meanwhile	{file} zit er niet in: het account is intussen verwijderd
 	{when}: {size} in {n} files	{when}: {size} in {n} bestanden
+	Do not AutoArchive	Niet automatisch archiveren
+	Allow AutoArchive	Automatisch archiveren toestaan
+	Move expired mail to Deleted Items	Verlopen e-mail naar Verwijderde items verplaatsen
+	Old calendar items and completed tasks follow these settings too.	Oude agenda-items en voltooide taken volgen deze instellingen ook.
+	With all folders, calendar items that ended before then and tasks completed before then go too.	Met alle mappen gaan ook agenda-items die daarvoor eindigden en taken die daarvoor voltooid zijn mee.

@@ -76,6 +76,8 @@ pub struct AutoArchiveForm {
     pub prompt: bool,
     pub show: bool,
     pub rule: AgeForm,
+    /// Expired mail to Deleted Items as it runs.
+    pub delete_expired: bool,
     /// Once saved, folders with settings of their own follow these too.
     pub all_folders: bool,
     pub error: Option<String>,
@@ -91,6 +93,7 @@ impl AutoArchiveForm {
             prompt: a.prompt,
             show: a.show,
             rule: AgeForm::of(&a.rule, default_path),
+            delete_expired: a.delete_expired,
             all_folders: false,
             error: None,
         }
@@ -98,7 +101,12 @@ impl AutoArchiveForm {
 
     /// As `autoArchive.set` takes it.
     pub(crate) fn params(&self) -> serde_json::Value {
-        let mut p = json!({ "everyDays": if self.on { self.every } else { 0 }, "prompt": self.prompt, "show": self.show });
+        let mut p = json!({
+            "everyDays": if self.on { self.every } else { 0 },
+            "prompt": self.prompt,
+            "show": self.show,
+            "deleteExpired": self.delete_expired,
+        });
         self.rule.put(&mut p);
         if self.all_folders {
             p["allFolders"] = json!(true);
@@ -224,8 +232,10 @@ fn auto_archive(ui: &mut Ui, f: &mut AutoArchiveForm, t: &Tokens, acts: &mut Vec
         ui.checkbox(&mut f.prompt, tl!("Ask before AutoArchive runs"));
     });
     ui.checkbox(&mut f.show, tl!("Show the archive file in the folder list"));
+    ui.checkbox(&mut f.delete_expired, tl!("Move expired mail to Deleted Items"));
     ui.add_space(8.0);
     ui.label(RichText::new(tl!("For folders without settings of their own")).strong());
+    ui.add(egui::Label::new(RichText::new(tl!("Old calendar items and completed tasks follow these settings too.")).color(t.dim)).wrap());
     rule_fields(ui, &mut f.rule, "auto", acts);
     ui.add_space(6.0);
     // With Save, as the rest of the dialog (a button here did it at once, with the settings as
@@ -295,6 +305,10 @@ fn archive(ui: &mut Ui, f: &mut ArchiveForm, s: &Session, t: &Tokens, acts: &mut
         })
         .response
         .labelled_by(l.id);
+    if f.folder.is_none() {
+        let note = tl!("With all folders, calendar items that ended before then and tasks completed before then go too.");
+        ui.add(egui::Label::new(RichText::new(note).color(t.dim)).wrap());
+    }
     ui.add_space(6.0);
     ui.label(RichText::new(tl!("Archive mail received before")).color(t.text));
     ui.horizontal(|ui| {

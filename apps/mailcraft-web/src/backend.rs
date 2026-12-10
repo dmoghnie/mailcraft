@@ -677,6 +677,7 @@ impl Backend for WebBackend {
                     path,
                     messages: 0,
                     archived: Vec::new(),
+                    items: Default::default(),
                     skipped: 0,
                     folders_skipped: 0,
                     done: true,

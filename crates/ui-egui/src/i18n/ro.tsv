@@ -3320,3 +3320,8 @@ count	occurrences	apariții
 	{file} has damaged mail in it, so it was copied as it is	{file} conține mailuri deteriorate, așa că a fost copiat așa cum este
 	{file} isn't in it: its account was removed meanwhile	{file} nu este în el: contul lui a fost eliminat între timp
 	{when}: {size} in {n} files	{when}: {size} în {n} fișiere
+	Do not AutoArchive	Nu arhiva automat
+	Allow AutoArchive	Permite arhivarea automată
+	Move expired mail to Deleted Items	Mută mesajele expirate în Elemente șterse
+	Old calendar items and completed tasks follow these settings too.	Elementele vechi din calendar și activitățile finalizate urmează și ele aceste setări.
+	With all folders, calendar items that ended before then and tasks completed before then go too.	Cu toate folderele, se arhivează și elementele din calendar încheiate înainte și activitățile finalizate înainte.

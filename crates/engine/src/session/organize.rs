@@ -59,6 +59,12 @@ impl Session {
         self.keyword_selection(PINNED, on)
     }
 
+    /// Keep the selection out of AutoArchive and Clean up old items, or let them take it again
+    /// (Outlook's "Do not AutoArchive" on an item): its keyword, with Undo as a pin's.
+    pub fn keep_from_archive_selection(&mut self, on: Option<bool>) -> CmdResult {
+        self.keyword_selection(mailcraft_model::NO_AUTO_ARCHIVE, on)
+    }
+
     // ----- snooze -----
 
     /// The Snoozed folder of an account, created when missing.

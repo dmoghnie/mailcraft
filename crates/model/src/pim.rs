@@ -13,10 +13,12 @@ pub mod signature;
 pub mod vcard;
 pub mod work_hours;
 
+mod archive;
 mod colors;
 mod groups;
 mod kept_file;
 mod task;
+pub use archive::{ItemPlace, OLD_ITEMS_MAX, OldItems};
 pub use colors::server_color;
 pub use groups::{FoundGroup, GroupMember};
 pub use kept_file::{KeptFile, kept_file};

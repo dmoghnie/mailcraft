@@ -56,12 +56,14 @@ fn rule_change(v: &Value) -> crate::session::RuleChange {
 /// AutoArchive settings that leave old mail deleted for good (`delete`, or not said and a rule
 /// set so already: its schedule or question changed), archived to a file named, or archived
 /// without its question, on a schedule (issue #281): what an agent sets so is asked about first,
-/// as the archiving it leads to runs on its own later. A folder set never to be archived isn't.
+/// as the archiving it leads to runs on its own later. So is expired mail moved to Deleted Items
+/// as it runs. A folder set never to be archived isn't.
 fn deletes_or_files(s: &Session, v: &Value) -> bool {
     let a = &s.prefs.auto_archive;
     let deleting = || a.rule.delete || a.folders.iter().any(|f| f.rule.as_ref().is_some_and(|r| r.delete));
     let unasked = !p::bool(v, "prompt").unwrap_or(a.prompt) && p::u64(v, "everyDays").unwrap_or(u64::from(a.every_days)) > 0;
-    p::str(v, "archive") != Some("off") && (p::bool(v, "delete").unwrap_or_else(deleting) || p::str(v, "path").is_some() || unasked)
+    let expiring = p::bool(v, "deleteExpired") == Some(true);
+    p::str(v, "archive") != Some("off") && (p::bool(v, "delete").unwrap_or_else(deleting) || p::str(v, "path").is_some() || unasked || expiring)
 }
 
 fn archiving(s: &Session) -> Option<&'static str> {
@@ -123,12 +125,12 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.archive_old(&account, p::str(v, "folder"), before, &path)
         })
         .leaves_body()
-        .params(r#"{"path": string (the .pst file to archive to: made when it isn't there, added to when it is), "before": number (Unix seconds: mail received before then is archived), "account"?: string (default: the current one), "folder"?: string (that folder and those under it; default: all the account's folders)} (each old message goes into the folder of the same name in the file, and leaves the mailbox once it's there; the file then shows in the folder list)"#)
+        .params(r#"{"path": string (the .pst file to archive to: made when it isn't there, added to when it is), "before": number (Unix seconds: mail received before then is archived), "account"?: string (default: the current one), "folder"?: string (that folder and those under it; default: all the account's folders, and its calendar items that ended before then and tasks completed before then)} (each old message goes into the folder of the same name in the file, and leaves the mailbox once it's there, as calendar items and tasks go into its Calendar and Tasks and leave the account; messages marked Do not AutoArchive stay; the file then shows in the folder list)"#)
         .when(archiving)
         .asks(),
         CommandSpec::new("autoArchive.set", "AutoArchive settings", "File › Options › Data files", |s, v| {
             let every = p::u64(v, "everyDays").map(|n| u32::try_from(n).unwrap_or(u32::MAX));
-            let set = s.set_auto_archive(every, p::bool(v, "prompt"), p::bool(v, "show"), rule_change(v))?;
+            let set = s.set_auto_archive(every, p::bool(v, "prompt"), p::bool(v, "show"), p::bool(v, "deleteExpired"), rule_change(v))?;
             // Saved: then every folder follows them, those with settings of their own too.
             if p::bool(v, "allFolders") == Some(true) {
                 s.auto_archive_to_all()?;
@@ -136,7 +138,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(set)
         })
         .leaves_body()
-        .params(r#"{"everyDays"?: number (runs every so many days, up to 60; 0: never), "prompt"?: bool (asks first), "show"?: bool (the file shown in the folder list), "olderThan"?: number (1 to 999), "unit"?: "days"|"weeks"|"months", "delete"?: bool (deleted for good, not archived), "path"?: string (the .pst file it's archived to), "allFolders"?: bool (once saved, every folder follows them, those with settings of their own too)} (the default settings, for folders without their own)"#)
+        .params(r#"{"everyDays"?: number (runs every so many days, up to 60; 0: never), "prompt"?: bool (asks first), "show"?: bool (the file shown in the folder list), "olderThan"?: number (1 to 999), "unit"?: "days"|"weeks"|"months", "delete"?: bool (deleted for good, not archived), "path"?: string (the .pst file it's archived to), "allFolders"?: bool (once saved, every folder follows them, those with settings of their own too), "deleteExpired"?: bool (as it runs, mail whose Expires has passed goes to Deleted Items; off at first)} (the default settings, for folders without their own, and for old calendar items and completed tasks)"#)
         .asks_when(deletes_or_files),
         CommandSpec::new("autoArchive.folder", "Folder's AutoArchive settings", "Folder › Properties", |s, v| {
             let account = account_param(s, v)?;
@@ -158,7 +160,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({ "groups": groups }))
         })
         .leaves_body()
-        .params(r#"{} (each folder's old mail by its settings, a group at a time)"#)
+        .params(r#"{} (expired mail to Deleted Items when it's set to; each folder's old mail by its settings, a group at a time; old calendar items and completed tasks by the default settings; messages marked Do not AutoArchive stay)"#)
         .when(archiving)
         .asks(),
         CommandSpec::new("autoArchive.later", "Not now", "AutoArchive's question", |s, _| {

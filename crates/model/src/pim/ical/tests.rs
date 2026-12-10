@@ -427,6 +427,15 @@ fn recurrences() {
     // An endless secondly rule stops at the cap of occurrences.
     assert_eq!(starts(&mk("FREQ=SECONDLY", mon), i64::MAX).len(), MAX_STARTS);
     assert!(starts(&mk("FREQ=DAILY;BYMONTH=13", mon), mon + 400 * 86_400).len() <= 400);
+    // All of a series' starts only when the walk reached its end: not an endless one, nor one
+    // whose walk stopped first (an hourly one, one a week, ends in 2040; or a daily one long
+    // past MAX_STARTS).
+    assert_eq!(whole_starts(&mk("FREQ=WEEKLY;BYDAY=MO,WE;COUNT=5", mon)).map(|s| s.len()), Some(5));
+    assert_eq!(whole_starts(&mk("FREQ=HOURLY;BYHOUR=9;UNTIL=20261011T000000Z", mon)).map(|s| s.len()), Some(6));
+    assert_eq!(whole_starts(&mk("FREQ=DAILY", mon)), None);
+    assert_eq!(whole_starts(&mk("FREQ=HOURLY;BYHOUR=9;BYDAY=MO;UNTIL=20401231T000000Z", mon)), None);
+    assert_eq!(whole_starts(&mk("FREQ=MINUTELY;UNTIL=20301231T000000Z", mon)), None);
+    assert_eq!(whole_starts(&CalEvent { rdates: vec![mon + 86_400], ..mk("FREQ=DAILY;COUNT=2", mon) }).map(|s| s.len()), Some(2));
     // RFC 5545's own: every other week on Tuesday and Sunday from Tuesday 5 August 1997, weeks
     // starting on Sunday, then on Monday (the day when none is said).
     let tue = at(1997, 8, 5, 9, 0);

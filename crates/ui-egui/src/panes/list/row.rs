@@ -674,7 +674,7 @@ impl MessageRow<'_> {
                     ui.close();
                 }
             });
-            crate::organize::context_items(ui, s, t, acts, flags.pinned());
+            crate::organize::context_items(ui, s, t, acts, m);
             ui.separator();
             item(ui, acts, tl!("View message source"), Action::Run("message.source", json!({"key": key.to_id()})));
         });

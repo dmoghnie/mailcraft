@@ -3323,3 +3323,8 @@ count	occurrences	次
 	{file} has damaged mail in it, so it was copied as it is	{file} 中有损坏的邮件，因此按原样复制
 	{file} isn't in it: its account was removed meanwhile	{file} 未包含在内：其帐户在此期间已被删除
 	{when}: {size} in {n} files	{when}：{size}，{n} 个文件
+	Do not AutoArchive	不自动存档
+	Allow AutoArchive	允许自动存档
+	Move expired mail to Deleted Items	将过期邮件移到已删除邮件
+	Old calendar items and completed tasks follow these settings too.	旧的日历项目和已完成的任务也遵循这些设置。
+	With all folders, calendar items that ended before then and tasks completed before then go too.	选择所有文件夹时，在此之前结束的日历项目和在此之前完成的任务也会存档。

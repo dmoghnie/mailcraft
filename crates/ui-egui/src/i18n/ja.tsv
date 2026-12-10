@@ -3314,3 +3314,8 @@ count	occurrences	回
 	{file} has damaged mail in it, so it was copied as it is	{file} には破損したメールがあるため、そのままコピーしました
 	{file} isn't in it: its account was removed meanwhile	{file} は含まれていません: そのアカウントは途中で削除されました
 	{when}: {size} in {n} files	{when}: {size}、{n} 個のファイル
+	Do not AutoArchive	自動アーカイブしない
+	Allow AutoArchive	自動アーカイブを許可
+	Move expired mail to Deleted Items	期限切れのメールを削除済みアイテムに移動
+	Old calendar items and completed tasks follow these settings too.	古い予定表アイテムと完了したタスクにもこの設定が適用されます。
+	With all folders, calendar items that ended before then and tasks completed before then go too.	すべてのフォルダーを選ぶと、それより前に終了した予定表アイテムと、それより前に完了したタスクも対象になります。

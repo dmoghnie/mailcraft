@@ -75,7 +75,7 @@ fn a_folder_s_old_mail_is_archived_into_folders_of_the_same_names() {
     let dir = scratch("pst-archive");
     let (store, [one, _new, plan, note]) = account(&dir);
     let file = dir.join("archive.pst");
-    let inbox = Pick { folders: vec!["INBOX".into()], only: false, before: BEFORE };
+    let inbox = Pick { folders: vec!["INBOX".into()], only: false, before: BEFORE, items: false };
 
     // Nothing old enough: no file is made.
     let none = archive(&store, "a1", "Archive", &file, &Pick { before: OLD, ..inbox.clone() }, NONE, &mut |_| {}).unwrap();
@@ -102,8 +102,16 @@ fn a_folder_s_old_mail_is_archived_into_folders_of_the_same_names() {
 
     // A message whose Message-ID the file has in another folder isn't taken as archived: it's
     // written where it goes.
-    let notes =
-        archive(&store, "a1", "Archive", &file, &Pick { folders: vec!["Notes".into()], only: false, before: BEFORE }, NONE, &mut |_| {}).unwrap();
+    let notes = archive(
+        &store,
+        "a1",
+        "Archive",
+        &file,
+        &Pick { folders: vec!["Notes".into()], only: false, before: BEFORE, items: false },
+        NONE,
+        &mut |_| {},
+    )
+    .unwrap();
     assert_eq!((notes.messages, notes.already), (1, 0));
     assert_eq!(notes.archived, [note]);
     assert_eq!(subjects(&file, &["Notes"]), ["Old note"]);
@@ -113,10 +121,10 @@ fn a_folder_s_old_mail_is_archived_into_folders_of_the_same_names() {
 #[test]
 fn a_pick_takes_a_folder_and_those_under_it_and_old_mail() {
     let folder = |path: &str| mailcraft_model::Folder { path: path.into(), delimiter: Some('/'), selectable: true, ..Default::default() };
-    let pick = Pick { folders: vec!["INBOX".into()], only: false, before: BEFORE };
+    let pick = Pick { folders: vec!["INBOX".into()], only: false, before: BEFORE, items: false };
     assert!(pick.takes(&folder("INBOX")) && pick.takes(&folder("INBOX/Projects")) && pick.takes(&folder("INBOX/Projects/2020")));
     assert!(!pick.takes(&folder("INBOX2")) && !pick.takes(&folder("Sent")), "a name that only starts the same isn't under it");
-    let all = Pick { folders: Vec::new(), only: false, before: BEFORE };
+    let all = Pick { folders: Vec::new(), only: false, before: BEFORE, items: false };
     assert!(all.takes(&folder("Sent")) && !all.takes(&folder("\u{0}outbox")), "every folder, never the Outbox");
     // AutoArchive's (issue #180): the folders named alone, each by its own settings.
     let only = Pick { only: true, ..pick.clone() };
@@ -125,4 +133,72 @@ fn a_pick_takes_a_folder_and_those_under_it_and_old_mail() {
     assert!(pick.old(&at(OLD, 0)) && !pick.old(&at(NEW, 0)));
     assert!(!pick.old(&at(OLD, NEW)), "by when it was received, when that's known");
     assert!(!pick.old(&at(0, 0)), "no date: never taken as old");
+}
+
+/// The whole mailbox archived: its old calendar items and completed tasks go into the file's
+/// Calendar and Tasks with the old mail, and are named as archived; what's to come, or not done,
+/// stays out, as does a message marked "Do not AutoArchive".
+#[test]
+fn the_whole_mailbox_takes_old_calendar_items_and_completed_tasks() {
+    use mailcraft_model::ical::CalEvent;
+    use mailcraft_model::pim::{CalendarInfo, LOCAL, Pim, StoredEvent, StoredTask, Task, TaskStatus};
+    let dir = scratch("pst-archive-items");
+    let (store, [one, _new, plan, note]) = account(&dir);
+    let event = |uid: &str, title: &str, start: i64| StoredEvent {
+        calendar: LOCAL.into(),
+        event: CalEvent { uid: uid.into(), summary: title.into(), start, end: start + 3600, ..Default::default() },
+        ..Default::default()
+    };
+    let task = |uid: &str, title: &str, completed: Option<i64>| StoredTask {
+        task: Task {
+            uid: uid.into(),
+            title: title.into(),
+            status: if completed.is_some() { TaskStatus::Completed } else { TaskStatus::NotStarted },
+            completed,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let pim = Pim {
+        calendars: vec![CalendarInfo::local()],
+        events: vec![event("e-old", "Old meeting", OLD), event("e-new", "Next meeting", NEW)],
+        tasks: vec![task("t-done", "Done long ago", Some(OLD)), task("t-open", "Still to do", None)],
+        ..Default::default()
+    };
+    store.save_account_doc("a1", mailcraft_model::pim::PIM_DOC, &pim).unwrap();
+    // Projects' old plan kept from AutoArchive.
+    let mut projects = store.load_folder("a1", "INBOX/Projects").unwrap();
+    for m in &mut projects.messages {
+        std::sync::Arc::make_mut(m).flags.set_keyword(mailcraft_model::NO_AUTO_ARCHIVE, true);
+    }
+    store.save_folder("a1", "INBOX/Projects", &projects).unwrap();
+
+    let file = dir.join("archive.pst");
+    let all = Pick { folders: Vec::new(), only: false, before: BEFORE, items: true };
+    let done = archive(&store, "a1", "Archive", &file, &all, NONE, &mut |_| {}).unwrap();
+    assert_eq!(done.archived, [one, note], "not the plan kept from AutoArchive: {:?}", done.archived);
+    assert!(!done.archived.contains(&plan));
+    let uids = |items: &[mailcraft_model::pim::ItemPlace]| items.iter().map(|i| i.uid.clone()).collect::<Vec<_>>();
+    assert_eq!(uids(&done.items.events), ["e-old"]);
+    assert_eq!(uids(&done.items.tasks), ["t-done"]);
+    // Named with what each held as written, so one changed meanwhile stays in the account.
+    assert!(done.items.events.iter().chain(&done.items.tasks).all(|i| i.sum != 0), "{:?}", done.items);
+    assert_eq!(subjects(&file, &["Calendar"]), ["Old meeting"]);
+    assert_eq!(subjects(&file, &["Tasks"]), ["Done long ago"]);
+    assert!(!top_folders(&file).iter().any(|n| n == "Contacts"), "no contacts: {:?}", top_folders(&file));
+
+    // Again: nothing written twice, and they're named as archived all the same.
+    let again = archive(&store, "a1", "Archive", &file, &all, NONE, &mut |_| {}).unwrap();
+    assert_eq!(again.messages, 0);
+    assert_eq!(uids(&again.items.events), ["e-old"]);
+    assert_eq!(subjects(&file, &["Calendar"]), ["Old meeting"]);
+    // A folder's mail alone takes none of them.
+    let inbox = Pick { folders: vec!["INBOX".into()], only: false, before: BEFORE, items: false };
+    assert!(archive(&store, "a1", "Archive", &dir.join("inbox.pst"), &inbox, NONE, &mut |_| {}).unwrap().items.is_empty());
+    // Nothing but old items: the file is written for them.
+    let items_only = Pick { folders: Vec::new(), only: true, before: BEFORE, items: true };
+    let alone = dir.join("items.pst");
+    let done = archive(&store, "a1", "Archive", &alone, &items_only, NONE, &mut |_| {}).unwrap();
+    assert_eq!((done.messages, done.items.len()), (0, 2));
+    assert_eq!(subjects(&alone, &["Tasks"]), ["Done long ago"]);
 }

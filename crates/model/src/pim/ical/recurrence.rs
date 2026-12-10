@@ -302,6 +302,15 @@ pub fn starts(e: &CalEvent, before: i64) -> Vec<i64> {
     starts_from(e, i64::MIN, before)
 }
 
+/// Every start of the series `e`, as [`starts`] gives them, when they are all it has: `None`
+/// when they are followed only so far ([`MAX_STARTS`] of them, or a walk of `MAX_STEPS`
+/// candidates: an hourly rule stops after about five and a half years) and the series goes on
+/// past them, or may.
+pub fn whole_starts(e: &CalEvent) -> Option<Vec<i64>> {
+    let (out, whole) = walk_from(e, i64::MIN, i64::MAX);
+    whole.then_some(out)
+}
+
 /// Whether the series `e` has an occurrence starting at `at` (by its rule or its `RDATE`s, and
 /// not taken out with `EXDATE`): one that can be changed on its own (issue #241).
 pub fn is_occurrence(e: &CalEvent, at: i64) -> bool {
@@ -341,14 +350,21 @@ pub fn moved_occurrences(old: &CalEvent, new: &CalEvent, at: &[i64]) -> Vec<Opti
 /// time the calendar was drawn, and one begun long ago (a daily one 55 years back) ran out of
 /// starts before it reached the window and wasn't shown.
 fn starts_from(e: &CalEvent, from: i64, before: i64) -> Vec<i64> {
-    let mut out = by_rule(e, from, before);
+    walk_from(e, from, before).0
+}
+
+/// [`starts_from`], and whether they are all there are before `before`: not when the walk was
+/// stopped first.
+fn walk_from(e: &CalEvent, from: i64, before: i64) -> (Vec<i64>, bool) {
+    let (mut out, mut whole) = by_rule(e, from, before);
     if !e.rdates.is_empty() {
         out.extend(e.rdates.iter().copied().filter(|t| *t < before));
         out.sort_unstable();
         out.dedup();
+        whole &= out.len() <= MAX_STARTS;
         out.truncate(MAX_STARTS);
     }
-    out
+    (out, whole)
 }
 
 /// A walk through a series' starts ([`by_rule`], [`within_days`]): those taken, and when it
@@ -385,6 +401,13 @@ impl<'a> Walk<'a> {
         past_until || at >= self.before
     }
 
+    /// The starts taken, and whether they are all the series has (before the window's end): not
+    /// when the walk stopped at [`MAX_STEPS`] or [`MAX_STARTS`] first.
+    fn finish(self) -> (Vec<i64>, bool) {
+        let whole = self.steps < MAX_STEPS && self.out.len() < MAX_STARTS;
+        (self.out, whole)
+    }
+
     /// `at` made by the rule: kept, unless `COUNT` has been made already. `Break` once the
     /// series or [`MAX_STARTS`] is done.
     fn take(&mut self, at: i64) -> ControlFlow<()> {
@@ -398,11 +421,11 @@ impl<'a> Walk<'a> {
 }
 
 /// The starts the event's rule makes (its own start without one), from near `from` (see
-/// [`starts_from`]).
-fn by_rule(e: &CalEvent, from: i64, before: i64) -> Vec<i64> {
+/// [`starts_from`]), and whether they are all it makes before `before` ([`Walk::finish`]).
+fn by_rule(e: &CalEvent, from: i64, before: i64) -> (Vec<i64>, bool) {
     // A frequency RFC 5545 doesn't have is no rule, as none is: the event occurs at its start.
     let Some(rule) = e.rrule.as_deref().map(Rule::parse).filter(|r| r.freq.is_some()) else {
-        return vec![e.start];
+        return (vec![e.start], true);
     };
     let zone = zone_of(e);
     if let Some(step) = rule.freq.and_then(Freq::step) {
@@ -445,15 +468,16 @@ fn by_rule(e: &CalEvent, from: i64, before: i64) -> Vec<i64> {
             }
         }
     }
-    walk.out
+    walk.finish()
 }
 
 /// The starts of an hourly, minutely or secondly series `e` (its `rule`), `step` seconds apart,
 /// on the days its rule allows where it is (`zone`), up to `before`. Within each step's hour
 /// (hourly) or minute (minutely), `BYMINUTE` and `BYSECOND` give its times; `BYHOUR`, and those
 /// of a finer step, limit them. Without `COUNT`, the steps more than two days before `from` are
-/// skipped, as [`by_rule`] skips periods.
-fn within_days(e: &CalEvent, rule: &Rule, step: i64, zone: Option<&EventZone>, from: i64, before: i64) -> Vec<i64> {
+/// skipped, as [`by_rule`] skips periods. Every step looks at a candidate at least, so one that
+/// runs through all [`MAX_STEPS`] tells it stopped first ([`Walk::finish`]).
+fn within_days(e: &CalEvent, rule: &Rule, step: i64, zone: Option<&EventZone>, from: i64, before: i64) -> (Vec<i64>, bool) {
     let mut walk = Walk::new(rule, before);
     let first = zone.map_or(e.start, |z| z.local(e.start));
     let skipped = if rule.count.is_some() { 0 } else { from.saturating_sub(2 * 86_400).saturating_sub(e.start).max(0) / step.max(1) };
@@ -506,7 +530,7 @@ fn within_days(e: &CalEvent, rule: &Rule, step: i64, zone: Option<&EventZone>, f
             }
         }
     }
-    walk.out
+    walk.finish()
 }
 
 /// The occurrences of `events` overlapping `[from, to)`, by start. Instances with a
