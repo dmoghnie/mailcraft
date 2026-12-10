@@ -153,8 +153,8 @@ mod tests {
     /// A box's words start where the interface's text does, from the right in Arabic and Hebrew
     /// (they were at the left whatever the language): one set to the left again (as the form
     /// fields and the people boxes were) is a box that reads the wrong way there. A text box of
-    /// several lines is a [`super::text_area`] but for a message being written, the HTML code of
-    /// a signature, and text shown to be read.
+    /// several lines is a [`super::text_area`] but for a message being written (a table's cells
+    /// in it too), the HTML code of a signature, and text shown to be read.
     #[test]
     fn boxes_start_where_the_text_does() {
         fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
@@ -168,10 +168,11 @@ mod tests {
                 }
             }
         }
-        // A message being written; a signature's HTML code; a file, an attachment and a part of
-        // a message shown to be read; a test of word selection.
-        const OWN: [(&str, &str); 6] = [
+        // A message being written, and a table's cell in it; a signature's HTML code; a file, an
+        // attachment and a part of a message shown to be read; a test of word selection.
+        const OWN: [(&str, &str); 7] = [
             ("rich_edit.rs", "TextEdit::multiline(&mut text)"),
+            ("table_cells.rs", "TextEdit::multiline(&mut a.text)"),
             ("signatures.rs", "TextEdit::multiline(code)"),
             ("other.rs", "TextEdit::multiline(&mut shown)"),
             ("attachments.rs", "TextEdit::multiline(&mut text)"),

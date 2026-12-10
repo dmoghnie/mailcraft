@@ -2513,7 +2513,18 @@ count	occurrences	opakovaní
 	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	Všetko v okne, väčšie alebo menšie. Mení ju aj Ctrl a + alebo −, Ctrl+0 ju vráti.
 	Text size: {percent}%	Veľkosť textu: {percent} %
 	{percent}%	{percent} %
-	A table, as it will be sent. Backspace after it takes it out.	Tabuľka tak, ako bude odoslaná. Backspace hneď za ňou ju odstráni.
+	A table, as it will be sent. Click a cell to type in it; right-click it for rows and columns.	Tabuľka tak, ako bude odoslaná. Kliknutím do bunky v nej píšete; kliknutím pravým tlačidlom pridáte alebo odstránite riadky a stĺpce.
+	Table	Tabuľka
+	Insert table	Vložiť tabuľku
+	{columns} × {rows} table	Tabuľka {columns} × {rows}
+	Table cell	Bunka tabuľky
+	Insert row above	Vložiť riadok nad
+	Insert row below	Vložiť riadok pod
+	Insert column to the left	Vložiť stĺpec vľavo
+	Insert column to the right	Vložiť stĺpec vpravo
+	Delete row	Odstrániť riadok
+	Delete column	Odstrániť stĺpec
+	Delete table	Odstrániť tabuľku
 	Attach messages	Priložiť správy
 	Attach 1 message	Priložiť 1 správu
 	Attach {n} messages	Priložiť správy ({n})

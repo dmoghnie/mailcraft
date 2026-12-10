@@ -133,6 +133,8 @@ pub enum Icon {
     Sparkle,
     /// A plus in a small square, as a tree's (a group opened into its people, issue #321).
     Expand,
+    /// A grid of three rows and three columns (Insert › Table).
+    Table,
 }
 
 struct Pen<'a> {
@@ -335,6 +337,13 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
         Icon::Plus => {
             pen.line(&[(8.0, 2.5), (8.0, 13.5)]);
             pen.line(&[(2.5, 8.0), (13.5, 8.0)]);
+        }
+        Icon::Table => {
+            pen.rect(1.5, 2.5, 14.5, 13.5);
+            pen.line(&[(1.5, 6.2), (14.5, 6.2)]);
+            pen.line(&[(1.5, 9.8), (14.5, 9.8)]);
+            pen.line(&[(5.8, 2.5), (5.8, 13.5)]);
+            pen.line(&[(10.2, 2.5), (10.2, 13.5)]);
         }
         Icon::Expand => {
             pen.rect(2.0, 2.0, 14.0, 14.0);

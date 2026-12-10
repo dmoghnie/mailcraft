@@ -245,6 +245,9 @@ pub(super) struct Body<'a> {
 pub(super) trait CellEdit {
     /// `page`: the colour it's on (its cell's), for its colours to read.
     fn edit(&mut self, ui: &mut Ui, lines: &mime::RichText, page: [u8; 3], acts: &mut Vec<Action>) -> bool;
+    /// A table's cell drawn in `rect`, what it holds drawn first: to be clicked into (a table
+    /// in a message being written, gap 21).
+    fn cell(&mut self, _ui: &mut Ui, _cell: &mime::layout::Cell, _rect: Rect) {}
 }
 
 /// Narrower than this, a table's columns go one under the other.

@@ -1,8 +1,9 @@
-//! Tables pasted into the message being written (issue #268): drawn as the reading pane draws a
-//! table (its rows and cells, their lines and colours), where its text stands, so what's written
-//! looks as it goes. Its text stays in the message, unseen (the editor's [`rich_edit::Card`]):
-//! what's sent as text, and every place in the text, are what they were. Backspace after it takes
-//! it out whole; a table whose text is changed (Undo past it) is that text.
+//! Tables pasted into the message being written (issue #268), or made there (Insert › Table, gap
+//! 21): drawn as the reading pane draws a table (its rows and cells, their lines and colours),
+//! where its text stands, so what's written looks as it goes. Its text stays in the message,
+//! unseen (the editor's [`rich_edit::Card`]): what's sent as text, and every place in the text,
+//! are what they were. Backspace after it takes it out whole; a table whose text is changed is
+//! that text. Its cells are typed in where they stand ([`super::table_cells`]).
 
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
@@ -45,7 +46,7 @@ pub(super) fn place(st: &mut UiState, c: &Compose, ed: &mut rich_edit::Editor) {
         let Some(table) = c.tables.get(i) else { continue };
         let key = stamp(&table.code);
         used.push(key);
-        let view = views.entry(key).or_insert_with(|| TableView { blocks: mime::layout::html_layout(&table.code), size: None });
+        let view = views.entry(key).or_insert_with(|| TableView { blocks: mime::table_blocks(&table.code), size: None });
         if view.blocks.is_empty() {
             continue;
         }
@@ -55,8 +56,10 @@ pub(super) fn place(st: &mut UiState, c: &Compose, ed: &mut rich_edit::Editor) {
     views.retain(|k, _| used.contains(k));
 }
 
-/// After the editor: each table drawn in the room the editor kept for it.
-pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, c: &Compose, ed: &mut rich_edit::Editor, acts: &mut Vec<Action>) {
+/// After the editor: each table drawn in the room the editor kept for it, its cells to type in;
+/// then what was typed or chosen in them made.
+pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, c: &mut Compose, ed: &mut rich_edit::Editor, acts: &mut Vec<Action>) {
+    let tab = super::table_cells::keys(st, ui, c, ed);
     let rects: Vec<(usize, Rect)> = ed
         .card_rects
         .iter()
@@ -66,6 +69,7 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, c: &Compose, ed: 
         })
         .collect();
     let t = st.tokens;
+    let mut asked = Vec::new();
     for (i, rect) in rects {
         let (Some(table), Some(card)) = (c.tables.get(i), ed.cards.iter().find(|k| k.what == CardFor::Table(i)).cloned()) else { continue };
         let key = stamp(&table.code);
@@ -91,19 +95,22 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, c: &Compose, ed: 
             v.widgets.noninteractive.fg_stroke.color = page.text;
         }
         st.tokens = page;
+        // The cell being typed in, out of the way of the drawing while it's drawn.
+        let mut typing = st.table_cell.take();
         {
-            let mut body = Body { s, key: &msg, p: &parsed, allowed: false, shown: &mut shown, acts, cells: None, held: None };
-            body.blocks(st, &mut child, &view.blocks, rect.width(), theme::surface_rgb(&page), mime::layout::Align::Left, 0);
+            let mut cells = super::table_cells::Cells::new(&view.blocks, c.id, i, typing.as_mut(), !c.sending);
+            {
+                let mut body = Body { s, key: &msg, p: &parsed, allowed: false, shown: &mut shown, acts, cells: Some(&mut cells), held: None };
+                body.blocks(st, &mut child, &view.blocks, rect.width(), theme::surface_rgb(&page), mime::layout::Align::Left, 0);
+            }
+            asked.push((i, cells.asked));
         }
+        st.table_cell = typing;
         st.tokens = t;
         let drawn = child.min_rect().size();
-        // One thing in the text: a click puts the cursor after it.
-        let over = ui
-            .interact(Rect::from_min_size(rect.min, drawn), egui::Id::unique(("table-card", c.id, i)), Sense::click())
-            .on_hover_text(tl!("A table, as it will be sent. Backspace after it takes it out."));
-        if over.clicked() && !c.sending {
-            ed.refocus = Some(card.range.end..card.range.end);
-        }
+        // What it is, named over it (its cells take the clicks).
+        ui.interact(Rect::from_min_size(rect.min, drawn), egui::Id::unique(("table-card", c.id, i)), Sense::hover())
+            .on_hover_text(tl!("A table, as it will be sent. Click a cell to type in it; right-click it for rows and columns."));
         let size = vec2(drawn.x.clamp(1.0, rect.width().max(1.0)), drawn.y.clamp(1.0, 8000.0));
         // Its room is its size from the next frame on.
         if (size - card.size).length() > 0.5 {
@@ -111,5 +118,13 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, c: &Compose, ed: 
         }
         view.size = Some((rect.width(), size));
         st.table_cards.entry(c.id).or_default().insert(key, view);
+    }
+    let focused = ui.memory(|m| m.focused());
+    // The last first: a table taken out leaves those before it where they were.
+    for (i, a) in asked.into_iter().rev() {
+        super::table_cells::apply(st, c, ed, i, a, tab, focused);
+    }
+    if tab.is_some() || st.table_cell.is_some() {
+        ui.ctx().request_repaint();
     }
 }

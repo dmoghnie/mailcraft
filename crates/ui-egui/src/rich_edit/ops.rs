@@ -30,6 +30,9 @@ pub(crate) enum Op {
     /// A template put in at the cursor (in place of the selection) with its own look (issue
     /// #327); its words alone in a message sent as plain text, as typing would put them.
     Template(String, Styles),
+    /// An empty table of so many rows and columns put in at the cursor (in place of the
+    /// selection), on lines of its own (Insert › Table, gap 21).
+    Table(usize, usize),
 }
 
 /// Apply `op` to the selection (or to what's typed next, when nothing is selected).
@@ -54,6 +57,15 @@ pub(crate) fn apply(ed: &mut Editor, c: &mut Compose, op: Op) {
         let end = sel.start.saturating_add(text.chars().count());
         ed.sel = end..end;
         ed.typing = None;
+        return;
+    }
+    if let Op::Table(rows, columns) = op {
+        let before = Snap::of(c, sel.end, ed.tables);
+        if let Some(end) = c.insert_table(sel, rows, columns) {
+            ed.remember_snap(before);
+            ed.sel = end..end;
+            ed.typing = None;
+        }
         return;
     }
     let collapsed = sel.is_empty();

@@ -1,4 +1,4 @@
-//! The message editor's ribbon: formatting, colours, links, pictures, signature, date and time, word count.
+//! The message editor's ribbon: formatting, colours, links, pictures, tables, signature, date and time, word count.
 
 use super::*;
 use crate::menus::Choices as _;
@@ -141,6 +141,11 @@ pub(crate) fn ribbon(
             if !compact && crate::widgets::tool_button(ui, Icon::Image, "Pictures", t, !c.sending && !c.plain).clicked() {
                 acts.push(Action::InsertPicture);
             }
+            // Insert › Table (gap 21): an empty table, its size picked on a grid.
+            if !compact {
+                let r = crate::widgets::menu_tool_button(ui, Icon::Table, "Table", t, !c.sending && !c.plain);
+                crate::menus::drop_down(&r).show(|ui| super::table_grid::grid(ui, t, &mut ops));
+            }
             // The account's signatures, one picked replacing the one in the message, or making
             // and changing them, from the message (Outlook's Signature menu on the Message ribbon).
             if !compact {
@@ -171,6 +176,9 @@ pub(crate) fn ribbon(
                         acts.push(Action::InsertPicture);
                         ui.close();
                     }
+                    ui.add_enabled_ui(!c.sending && !c.plain, |ui| {
+                        crate::menus::submenu(ui, tl!("Table"), |ui| super::table_grid::grid(ui, t, &mut ops))
+                    });
                     ui.add_enabled_ui(!c.sending, |ui| crate::menus::submenu(ui, tl!("Signature"), |ui| signature_menu(ui, c, signatures, acts)));
                     ui.add_enabled_ui(!c.sending, |ui| {
                         crate::menus::submenu(ui, tl!("My templates"), |ui| template_menu(ui, c, templates, &sel, &mut ops, acts))

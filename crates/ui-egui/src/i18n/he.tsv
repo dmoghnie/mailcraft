@@ -2495,7 +2495,18 @@ count	occurrences	פעמים
 	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	כל מה שבחלון, גדול או קטן יותר. גם Ctrl עם + או − משנים אותו, ו-Ctrl+0 מחזיר אותו.
 	Text size: {percent}%	גודל הטקסט: {percent}%
 	{percent}%	{percent}%
-	A table, as it will be sent. Backspace after it takes it out.	טבלה, כפי שתישלח. Backspace אחריה מוחק אותה.
+	A table, as it will be sent. Click a cell to type in it; right-click it for rows and columns.	טבלה, כפי שתישלח. לחצו על תא כדי להקליד בו; לחיצה ימנית עליו לשורות ולעמודות.
+	Table	טבלה
+	Insert table	הוספת טבלה
+	{columns} × {rows} table	טבלה של {columns} × {rows}
+	Table cell	תא בטבלה
+	Insert row above	הוספת שורה מעל
+	Insert row below	הוספת שורה מתחת
+	Insert column to the left	הוספת עמודה משמאל
+	Insert column to the right	הוספת עמודה מימין
+	Delete row	מחיקת שורה
+	Delete column	מחיקת עמודה
+	Delete table	מחיקת טבלה
 	Attach messages	צירוף הודעות
 	Attach 1 message	צרף הודעה אחת
 	Attach {n} messages	צרף {n} הודעות

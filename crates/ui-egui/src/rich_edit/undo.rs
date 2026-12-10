@@ -5,6 +5,8 @@
 
 use std::collections::VecDeque;
 
+use mailcraft_engine::mime::PastedTable;
+
 use super::*;
 
 /// Most undo steps kept.
@@ -12,19 +14,24 @@ pub(super) const UNDO_MAX: usize = 200;
 /// Most room the steps take (bytes; the newest is kept whatever its size).
 pub(super) const UNDO_BYTES: usize = 32 << 20;
 
-/// The text and its look as they were, the original quoted under it (shared, not copied), and
+/// The text and its look as they were, the original quoted under it (shared, not copied), the
+/// tables in it (a message's own text: gap 21, a table changed is undone with its text), and
 /// where the cursor was.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct Snap {
     pub text: String,
     pub styles: Styles,
     pub quote: Option<Arc<Quote>>,
+    /// `None` where tables aren't kept (a signature, a block of the original): undone, the
+    /// message's are left as they are.
+    pub tables: Option<Vec<PastedTable>>,
     pub cursor: usize,
 }
 
 impl Snap {
-    pub(super) fn of(c: &Compose, cursor: usize) -> Snap {
-        Snap { text: c.body.clone(), styles: c.styles.clone(), quote: c.quote.clone(), cursor }
+    /// `c` as it is; its tables too with `tables` ([`Editor::tables`]).
+    pub(super) fn of(c: &Compose, cursor: usize, tables: bool) -> Snap {
+        Snap { text: c.body.clone(), styles: c.styles.clone(), quote: c.quote.clone(), tables: tables.then(|| c.tables.clone()), cursor }
     }
 
     fn bytes(&self) -> usize {
@@ -32,6 +39,7 @@ impl Snap {
             + std::mem::size_of_val(self.styles.chars.as_slice())
             + palette_bytes(&self.styles.palette)
             + std::mem::size_of_val(self.styles.paras.as_slice())
+            + tables_bytes(self.tables.as_deref())
     }
 }
 
@@ -131,6 +139,8 @@ struct Diff {
     palette: Splice<Vec<Style>>,
     paras: Splice<Vec<rich::Para>>,
     quote: Option<Arc<Quote>>,
+    /// The tables, when they weren't the newer step's.
+    tables: Option<Option<Vec<PastedTable>>>,
     cursor: usize,
 }
 
@@ -143,6 +153,7 @@ impl Diff {
             palette: Splice::list(&new.styles.palette, &old.styles.palette),
             paras: Splice::list(&new.styles.paras, &old.styles.paras),
             quote: old.quote.clone(),
+            tables: (old.tables != new.tables).then(|| old.tables.clone()),
             cursor: old.cursor,
         }
     }
@@ -153,7 +164,8 @@ impl Diff {
         let chars = self.chars.onto_list(&new.styles.chars)?;
         let palette = self.palette.onto_list(&new.styles.palette)?;
         let paras = self.paras.onto_list(&new.styles.paras)?;
-        Some(Snap { text, styles: Styles { chars, palette, paras }, quote: self.quote.clone(), cursor: self.cursor })
+        let tables = self.tables.clone().unwrap_or_else(|| new.tables.clone());
+        Some(Snap { text, styles: Styles { chars, palette, paras }, quote: self.quote.clone(), tables, cursor: self.cursor })
     }
 
     fn bytes(&self) -> usize {
@@ -161,6 +173,7 @@ impl Diff {
             + std::mem::size_of_val(self.chars.with.as_slice())
             + palette_bytes(&self.palette.with)
             + std::mem::size_of_val(self.paras.with.as_slice())
+            + self.tables.as_ref().map_or(0, |t| tables_bytes(t.as_deref()))
     }
 }
 
@@ -236,6 +249,11 @@ impl Splice<String> {
         out.push_str(tail);
         Some(out)
     }
+}
+
+/// The room tables take (bytes): their code and text.
+fn tables_bytes(tables: Option<&[PastedTable]>) -> usize {
+    tables.unwrap_or_default().iter().map(|t| t.code.len() + t.text.len()).sum()
 }
 
 /// The room a palette takes (bytes): its looks, and the names in them.

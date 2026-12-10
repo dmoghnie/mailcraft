@@ -2499,7 +2499,18 @@ count	occurrences	repeticiones
 	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	Todo lo que hay en la ventana, más grande o más pequeño. Ctrl y + o − también lo cambian, y Ctrl+0 lo devuelve a su tamaño.
 	Text size: {percent}%	Tamaño del texto: {percent}%
 	{percent}%	{percent}%
-	A table, as it will be sent. Backspace after it takes it out.	Una tabla, tal como se enviará. Retroceso justo después la quita.
+	A table, as it will be sent. Click a cell to type in it; right-click it for rows and columns.	Una tabla, tal como se enviará. Haga clic en una celda para escribir en ella; con el botón derecho, filas y columnas.
+	Table	Tabla
+	Insert table	Insertar tabla
+	{columns} × {rows} table	Tabla de {columns} × {rows}
+	Table cell	Celda de tabla
+	Insert row above	Insertar fila encima
+	Insert row below	Insertar fila debajo
+	Insert column to the left	Insertar columna a la izquierda
+	Insert column to the right	Insertar columna a la derecha
+	Delete row	Eliminar fila
+	Delete column	Eliminar columna
+	Delete table	Eliminar tabla
 	Attach messages	Adjuntar mensajes
 	Attach 1 message	Adjuntar 1 mensaje
 	Attach {n} messages	Adjuntar {n} mensajes

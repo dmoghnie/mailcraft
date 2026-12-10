@@ -2498,7 +2498,18 @@ count	occurrences	Terminen
 	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	Alles im Fenster, größer oder kleiner. Strg und + oder − ändern sie ebenfalls, Strg+0 stellt sie zurück.
 	Text size: {percent}%	Textgröße: {percent} %
 	{percent}%	{percent} %
-	A table, as it will be sent. Backspace after it takes it out.	Eine Tabelle, so wie sie gesendet wird. Die Rücktaste dahinter entfernt sie.
+	A table, as it will be sent. Click a cell to type in it; right-click it for rows and columns.	Eine Tabelle, so wie sie gesendet wird. Klicken Sie in eine Zelle, um darin zu schreiben; ein Rechtsklick darauf bietet Zeilen und Spalten.
+	Table	Tabelle
+	Insert table	Tabelle einfügen
+	{columns} × {rows} table	Tabelle mit {columns} × {rows}
+	Table cell	Tabellenzelle
+	Insert row above	Zeile oberhalb einfügen
+	Insert row below	Zeile unterhalb einfügen
+	Insert column to the left	Spalte links einfügen
+	Insert column to the right	Spalte rechts einfügen
+	Delete row	Zeile löschen
+	Delete column	Spalte löschen
+	Delete table	Tabelle löschen
 	Attach messages	Nachrichten anhängen
 	Attach 1 message	1 Nachricht anhängen
 	Attach {n} messages	{n} Nachrichten anhängen

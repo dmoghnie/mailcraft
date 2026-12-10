@@ -2499,7 +2499,18 @@ count	occurrences	occurrences
 	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	Tout ce qui est dans la fenêtre, en plus grand ou plus petit. Ctrl et + ou − la changent aussi, et Ctrl+0 la rétablit.
 	Text size: {percent}%	Taille du texte : {percent} %
 	{percent}%	{percent} %
-	A table, as it will be sent. Backspace after it takes it out.	Un tableau, tel qu’il sera envoyé. Retour arrière juste après le retire.
+	A table, as it will be sent. Click a cell to type in it; right-click it for rows and columns.	Un tableau, tel qu’il sera envoyé. Cliquez dans une cellule pour y écrire ; clic droit pour les lignes et les colonnes.
+	Table	Tableau
+	Insert table	Insérer un tableau
+	{columns} × {rows} table	Tableau {columns} × {rows}
+	Table cell	Cellule de tableau
+	Insert row above	Insérer une ligne au-dessus
+	Insert row below	Insérer une ligne en dessous
+	Insert column to the left	Insérer une colonne à gauche
+	Insert column to the right	Insérer une colonne à droite
+	Delete row	Supprimer la ligne
+	Delete column	Supprimer la colonne
+	Delete table	Supprimer le tableau
 	Attach messages	Joindre des messages
 	Attach 1 message	Joindre 1 message
 	Attach {n} messages	Joindre {n} messages

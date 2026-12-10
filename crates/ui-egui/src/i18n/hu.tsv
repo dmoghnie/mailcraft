@@ -2499,7 +2499,18 @@ count	occurrences	előfordulás
 	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	Az ablakban minden nagyobb vagy kisebb. A Ctrl és a + vagy − is módosítja, a Ctrl+0 visszaállítja.
 	Text size: {percent}%	Szövegméret: {percent}%
 	{percent}%	{percent}%
-	A table, as it will be sent. Backspace after it takes it out.	Egy táblázat, ahogy el lesz küldve. A mögötte lenyomott Backspace eltávolítja.
+	A table, as it will be sent. Click a cell to type in it; right-click it for rows and columns.	Egy táblázat, ahogy el lesz küldve. Kattintson egy cellába a gépeléshez; jobb kattintással sorokat és oszlopokat kezelhet.
+	Table	Táblázat
+	Insert table	Táblázat beszúrása
+	{columns} × {rows} table	{columns} × {rows} méretű táblázat
+	Table cell	Táblázatcella
+	Insert row above	Sor beszúrása fölé
+	Insert row below	Sor beszúrása alá
+	Insert column to the left	Oszlop beszúrása balra
+	Insert column to the right	Oszlop beszúrása jobbra
+	Delete row	Sor törlése
+	Delete column	Oszlop törlése
+	Delete table	Táblázat törlése
 	Attach messages	Üzenetek csatolása
 	Attach 1 message	1 üzenet csatolása
 	Attach {n} messages	{n} üzenet csatolása

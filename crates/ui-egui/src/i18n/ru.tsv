@@ -2511,7 +2511,18 @@ count	occurrences	повторений
 	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	Всё в окне крупнее или мельче. Его меняют и Ctrl с + или −, а Ctrl+0 возвращает прежний.
 	Text size: {percent}%	Размер текста: {percent}%
 	{percent}%	{percent}%
-	A table, as it will be sent. Backspace after it takes it out.	Таблица в том виде, в каком она будет отправлена. Backspace сразу после неё удаляет её.
+	A table, as it will be sent. Click a cell to type in it; right-click it for rows and columns.	Таблица в том виде, в каком она будет отправлена. Щёлкните ячейку, чтобы ввести в неё текст; щелчок правой кнопкой — строки и столбцы.
+	Table	Таблица
+	Insert table	Вставить таблицу
+	{columns} × {rows} table	Таблица {columns} × {rows}
+	Table cell	Ячейка таблицы
+	Insert row above	Вставить строку выше
+	Insert row below	Вставить строку ниже
+	Insert column to the left	Вставить столбец слева
+	Insert column to the right	Вставить столбец справа
+	Delete row	Удалить строку
+	Delete column	Удалить столбец
+	Delete table	Удалить таблицу
 	Attach messages	Вложить письма
 	Attach 1 message	Вложить 1 письмо
 	Attach {n} messages	Вложить письма: {n}

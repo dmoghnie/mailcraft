@@ -259,6 +259,8 @@ pub struct UiState {
     pub(crate) signature_cards: reading::SignatureCards,
     /// The tables pasted into messages being written, laid out (issue #268).
     pub(crate) table_cards: reading::TableCards,
+    /// The table's cell being typed in, in a message being written (gap 21).
+    pub(crate) table_cell: Option<reading::TableCell>,
     /// The recipient box showing suggestions, the highlighted one, and the text for which Escape
     /// hid them.
     pub(crate) suggest_field: Option<dialogs::Recipients>,

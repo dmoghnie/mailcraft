@@ -69,6 +69,11 @@ impl Body<'_> {
                 let rect = framed.response.rect;
                 ui.painter().set(framed.inner, backdrop(rect, c.radius, fill, behind.as_ref()));
                 side_lines(ui, rect, &c.borders, page, &st.tokens);
+                if !ui.is_sizing_pass()
+                    && let Some(cells) = this.cells.as_deref_mut()
+                {
+                    cells.cell(ui, c, rect);
+                }
                 // Boxes placed over it; the cell grows to hold any that reach past its end.
                 let mut bottom = rect.bottom();
                 for o in &c.overlays {

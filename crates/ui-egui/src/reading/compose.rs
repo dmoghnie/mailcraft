@@ -14,6 +14,7 @@ pub(crate) mod dragged;
 mod options;
 pub(crate) mod recipients;
 mod rewriting;
+mod table_cells;
 mod tables;
 #[cfg(test)]
 mod tests;
@@ -22,6 +23,7 @@ pub(crate) use addresses::Suggested;
 pub use alert::ComposeAlert;
 #[cfg(test)]
 pub(crate) use options::parse_local;
+pub(crate) use table_cells::TableCell;
 pub(crate) use tables::TableCards;
 
 /// Height of an attachment chip.

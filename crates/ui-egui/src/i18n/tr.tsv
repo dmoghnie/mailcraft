@@ -2500,7 +2500,18 @@ count	occurrences	kez
 	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	Penceredeki her şey, daha büyük ya da daha küçük. Ctrl ile + veya − de değiştirir, Ctrl+0 geri alır.
 	Text size: {percent}%	Metin boyutu: %{percent}
 	{percent}%	%{percent}
-	A table, as it will be sent. Backspace after it takes it out.	Gönderileceği haliyle bir tablo. Hemen ardından Geri tuşu onu kaldırır.
+	A table, as it will be sent. Click a cell to type in it; right-click it for rows and columns.	Gönderileceği haliyle bir tablo. Yazmak için bir hücreye tıklayın; satırlar ve sütunlar için sağ tıklayın.
+	Table	Tablo
+	Insert table	Tablo ekle
+	{columns} × {rows} table	{columns} × {rows} tablo
+	Table cell	Tablo hücresi
+	Insert row above	Üste satır ekle
+	Insert row below	Alta satır ekle
+	Insert column to the left	Sola sütun ekle
+	Insert column to the right	Sağa sütun ekle
+	Delete row	Satırı sil
+	Delete column	Sütunu sil
+	Delete table	Tabloyu sil
 	Attach messages	İletileri ekle
 	Attach 1 message	1 iletiyi ekle
 	Attach {n} messages	{n} iletiyi ekle

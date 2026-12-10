@@ -392,14 +392,19 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 21. Tables in a message being written: what isn't done yet
 
-- **Impact:** A table pasted into a message (#268) goes as it is: its cells can't be edited in
-  MailCraft, nor rows or columns added. A cell merged down several rows keeps to its first row,
-  and a picture in a cell is left out. A table can't be made from nothing (Outlook's
-  **Insert › Table**).
-- **Workaround:** Change the table where it was made (Excel, the web page) and paste it again;
-  Backspace after a table takes it out.
+- **Impact:** A cell of a table made with **Table** or pasted (#268) is typed in as plain text:
+  what's typed takes the look of the cell's first words, and bold, colours or links can't be
+  set inside a cell. A cell merged down several rows can't be typed in, nor can the cells beside
+  it (their row can still be inserted or deleted), and a picture in a pasted cell is left out.
+  Cells can't be merged or split, columns can't be widened by dragging, and a table's lines and
+  shading can't be changed.
+- **Workaround:** Format the table where it was made (Excel, a web page) and paste it again;
+  Backspace after a table, or **Delete table** on a cell's right-click menu, takes it out.
 - **Cause:** The message editor holds text and its formatting; a table is kept beside the text
-  as the HTML it goes out as, drawn where its text stands, which the editor doesn't edit.
+  as the HTML it goes out as, drawn where its text stands. A change to a cell lays the table
+  out, changes it and writes it again, so a cell holds plain text; a cell merged down several
+  rows is laid out as a browser lays it out, as a table inside a cell, and that inner table
+  isn't changed.
 
 ### 22. A portable copy's notifications in the notification centre
 

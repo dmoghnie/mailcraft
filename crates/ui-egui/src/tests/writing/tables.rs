@@ -76,3 +76,98 @@ fn a_table_pasted_into_a_signature_is_its_text() {
     assert!(c.body.contains("Paper") && c.body.contains("8.00"), "{:?}", c.body);
     assert!(c.tables.is_empty(), "no table kept");
 }
+
+/// The table's cells a screen reader is told of, row by row.
+fn cells(ctx: &egui::Context, a: &mut MailApp) -> Vec<egui::Pos2> {
+    let mut found: Vec<egui::Pos2> =
+        named(ctx, a, SIZE).into_iter().filter(|n| n.label.as_deref() == Some("Table cell")).filter_map(|n| n.centre()).collect();
+    found.sort_by(|p, q| (p.y, p.x).partial_cmp(&(q.y, q.x)).unwrap_or(std::cmp::Ordering::Equal));
+    found
+}
+
+/// Insert › Table (gap 21): a 3 × 2 table picked on the grid goes in at the cursor; a click on a
+/// cell types in it; a row put in from a cell's right-click menu, and Undo takes it out again;
+/// and the message goes out with the table as it is: a plain table, its cells' text in it.
+#[test]
+fn a_table_is_made_typed_in_and_sent() {
+    let (mut a, _) = app("insert-table-ui");
+    a.session.prefs.new_mail_window = false;
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    a.run("mail.new", json!({}));
+    a.run("compose.update", json!({"to": "ann@x.example", "subject": "Rota", "body": "Rota"}));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    if let Some(ed) = a.ui.editor.as_mut() {
+        ed.refocus = Some(4..4);
+    }
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "More actions");
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Table");
+    frame(&ctx, &mut a, vec![]);
+    let grid = named(&ctx, &mut a, SIZE).into_iter().find(|n| n.label.as_deref() == Some("Insert table")).and_then(|n| n.rect).expect("the grid");
+    // Three columns across, two rows down (a square and its gap: 18 points).
+    click(&ctx, &mut a, grid.min + egui::vec2(2.0 * 18.0 + 8.0, 18.0 + 8.0));
+    frame(&ctx, &mut a, vec![]);
+    let c = a.session.compose.clone().expect("a message is written");
+    assert_eq!(c.body, "Rota\n\u{a0}\t\u{a0}\t\u{a0}\n\u{a0}\t\u{a0}\t\u{a0}", "a 2 × 3 table after the text");
+    assert_eq!(c.table_places().len(), 1);
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+
+    // Typed in its second cell.
+    let at = cells(&ctx, &mut a);
+    assert_eq!(at.len(), 6, "{at:?}");
+    click(&ctx, &mut a, at[1]);
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![Event::Text("Mon".into())]);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.session.compose.as_ref().map(|c| c.body.as_str()), Some("Rota\n\tMon\t"));
+    // Tab to the next cell, typed in too.
+    frame(&ctx, &mut a, vec![key(Key::Tab, Modifiers::NONE)]);
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![Event::Text("Tue".into())]);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.session.compose.as_ref().map(|c| c.body.as_str()), Some("Rota\n\tMon\tTue"));
+
+    // A row put in below the second, from its right-click menu.
+    let at = cells(&ctx, &mut a);
+    click_at(&ctx, &mut a, at[4], egui::PointerButton::Secondary, Modifiers::NONE);
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Insert row below");
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert_eq!(cells(&ctx, &mut a).len(), 9, "a row more");
+    // Undo in the text takes it out; Redo puts it back.
+    let id = crate::rich_edit::body_id(a.session.compose.as_ref().expect("a message is written"));
+    ctx.memory_mut(|m| m.request_focus(id));
+    frame(&ctx, &mut a, vec![key(Key::Z, Modifiers::COMMAND)]);
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert_eq!(cells(&ctx, &mut a).len(), 6, "undone");
+    frame(&ctx, &mut a, vec![key(Key::Y, Modifiers::COMMAND)]);
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert_eq!(cells(&ctx, &mut a).len(), 9, "done again");
+
+    // Sent: the table in its place, as plain HTML.
+    a.run("compose.send", json!({"checked": true}));
+    a.run("folder.open", json!({"account": "sample", "folder": "Sent"}));
+    let k = a.session.list.iter().find(|m| m.subject == "Rota").map(|m| m.key.clone()).expect("sent");
+    let raw = a.session.store.as_ref().and_then(|s| s.read_body(&k)).expect("its source");
+    let html = mailcraft_engine::mime::html_body(&raw).expect("HTML");
+    let table = html.split_once("<table").map(|(_, t)| t).unwrap_or_default();
+    assert_eq!(table.matches("<tr>").count(), 3, "{html}");
+    assert_eq!(table.matches("<td ").count(), 9, "{html}");
+    assert!(table.contains("Mon") && table.contains("Tue") && table.contains("border-top:1px solid #000000"), "{html}");
+    for no in ["<script", "<style", "class=\"x", "<img"] {
+        assert!(!table.contains(no), "{no}: {html}");
+    }
+    assert!(html.find("Rota").zip(html.find("<table")).is_some_and(|(r, t)| r < t), "the text before it: {html}");
+}

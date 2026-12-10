@@ -28,6 +28,7 @@ mod ops;
 mod pictures;
 pub(crate) mod spelling;
 mod spoken;
+mod table_grid;
 mod toolbar;
 mod tracked;
 mod undo;
@@ -157,7 +158,7 @@ impl Editor {
 
     /// Take an undo step: the message as it is, the cursor at `cursor`.
     fn remember(&mut self, c: &Compose, cursor: usize) {
-        self.remember_snap(Snap::of(c, cursor));
+        self.remember_snap(Snap::of(c, cursor, self.tables));
     }
 
     /// Take an undo step back to `s` (what's to redo is gone).
@@ -165,6 +166,12 @@ impl Editor {
         self.undo.push(s);
         self.redo.clear();
     }
+}
+
+/// Take an undo step before a change made outside the text box: a table's cell, row or column
+/// changed (gap 21), undone with Undo in the text.
+pub(crate) fn step(ed: &mut Editor, c: &Compose) {
+    ed.remember(c, ed.sel.end);
 }
 
 /// The id of the signature being edited (the signature editor is a message editor of its own).
@@ -281,9 +288,13 @@ fn replace(ed: &mut Editor, c: &mut Compose, range: Range<usize>, text: &str, st
 fn undo(ed: &mut Editor, c: &mut Compose, ctx: &egui::Context, redo: bool) {
     let (from, to) = if redo { (&mut ed.redo, &mut ed.undo) } else { (&mut ed.undo, &mut ed.redo) };
     let Some(s) = from.pop() else { return };
-    to.push(Snap::of(c, ed.sel.end));
+    to.push(Snap::of(c, ed.sel.end, ed.tables));
     c.body = s.text;
     c.styles = s.styles;
+    // A table changed (gap 21) comes back as it was with its text.
+    if let Some(tables) = s.tables.filter(|_| ed.tables) {
+        c.tables = tables;
+    }
     // The original quoted under the text comes back (or goes again) with the step that took it
     // away; otherwise it stays as it is, with what was changed in it since.
     if s.quote.is_some() != c.quote.is_some() {
@@ -577,7 +588,8 @@ pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, st
         ed.last_change = now;
         c.styles.edit_at(&before, &c.body, &typing, cursor.as_ref().map(|r| r.end));
         if let Some(styles) = styles {
-            ed.remember_snap(Snap { text: before, styles, quote: c.quote.clone(), cursor: ed.sel.start });
+            let tables = ed.tables.then(|| c.tables.clone());
+            ed.remember_snap(Snap { text: before, styles, quote: c.quote.clone(), tables, cursor: ed.sel.start });
         }
         ui.ctx().request_repaint();
     } else if cursor.as_ref().is_some_and(|r| *r != ed.sel) {
