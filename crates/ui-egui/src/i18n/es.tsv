@@ -2533,6 +2533,7 @@ count	occurrences	repeticiones
 	{who} asked {delegate} to go to {summary} in their place.	{who} ha pedido a {delegate} que vaya a {summary} en su lugar.
 	New time proposed: {summary}	Nueva hora propuesta: {summary}
 	{who} proposes a new time for {summary}: {when}.	{who} propone una nueva hora para {summary}: {when}.
+	{who} proposes a new time for {summary} on {occurrence}: {when}.	{who} propone una nueva hora para {summary} del {occurrence}: {when}.
 	New time declined: {summary}	Nueva hora rechazada: {summary}
 	The proposed new time for {summary} was declined. The meeting stays as it was.	Se ha rechazado la nueva hora propuesta para {summary}. La reunión sigue como estaba.
 	Cancel meeting	Cancelar reunión

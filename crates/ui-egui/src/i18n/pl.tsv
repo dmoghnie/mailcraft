@@ -2546,6 +2546,7 @@ count	occurrences	wystąpieniach
 	{who} asked {delegate} to go to {summary} in their place.	{who} prosi osobę {delegate} o udział w {summary} w zastępstwie.
 	New time proposed: {summary}	Zaproponowano nowy termin: {summary}
 	{who} proposes a new time for {summary}: {when}.	{who} proponuje nowy termin dla {summary}: {when}.
+	{who} proposes a new time for {summary} on {occurrence}: {when}.	{who} proponuje nowy termin dla {summary} ({occurrence}): {when}.
 	New time declined: {summary}	Odrzucono nowy termin: {summary}
 	The proposed new time for {summary} was declined. The meeting stays as it was.	Proponowany nowy termin dla {summary} został odrzucony. Spotkanie pozostaje bez zmian.
 	Cancel meeting	Odwołaj spotkanie

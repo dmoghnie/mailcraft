@@ -28,6 +28,7 @@ pub fn mail_words() -> MailWords {
         delegated_answer_body: tl!("{who} asked {delegate} to go to {summary} in their place.").into(),
         proposed: tl!("New time proposed: {summary}").into(),
         proposed_body: tl!("{who} proposes a new time for {summary}: {when}.").into(),
+        proposed_occurrence_body: tl!("{who} proposes a new time for {summary} on {occurrence}: {when}.").into(),
         proposal_declined: tl!("New time declined: {summary}").into(),
         proposal_declined_body: tl!("The proposed new time for {summary} was declined. The meeting stays as it was.").into(),
         meeting: crate::pim_dialogs::meeting_labels(),

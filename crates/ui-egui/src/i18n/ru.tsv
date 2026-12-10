@@ -2545,6 +2545,7 @@ count	occurrences	повторений
 	{who} asked {delegate} to go to {summary} in their place.	{who}: вместо себя на «{summary}» пойдёт {delegate}.
 	New time proposed: {summary}	Предложено новое время: {summary}
 	{who} proposes a new time for {summary}: {when}.	{who} предлагает новое время для «{summary}»: {when}.
+	{who} proposes a new time for {summary} on {occurrence}: {when}.	{who} предлагает новое время для «{summary}» ({occurrence}): {when}.
 	New time declined: {summary}	Новое время отклонено: {summary}
 	The proposed new time for {summary} was declined. The meeting stays as it was.	Предложенное новое время для «{summary}» отклонено. Встреча остаётся без изменений.
 	Cancel meeting	Отменить встречу

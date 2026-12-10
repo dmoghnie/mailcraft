@@ -288,18 +288,24 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         // A new time proposed for a meeting (issue #238): by a guest, taken or turned down by its
         // organizer.
         CommandSpec::new("invite.propose", "Propose new time", "Reading pane › Invitation", |s, v| {
-            let uid = match p::str(v, "uid") {
-                Some(u) => u.to_string(),
-                None => s.invite().map(|i| i.event.uid).ok_or_else(|| CmdError::Disabled("open the invitation first".into()))?,
+            // The open invitation's meeting, or the occurrence it names alone (an update of one
+            // occurrence of a series): a proposal from it is for that occurrence.
+            let (uid, named) = match p::str(v, "uid") {
+                Some(u) => (u.to_string(), None),
+                None => s.invite().map(|i| (i.event.uid, i.event.recurrence_id)).ok_or_else(|| CmdError::Disabled("open the invitation first".into()))?,
             };
-            let current = s.newest_meeting(&uid).map(|(_, e, _)| e).ok_or_else(|| CmdError::Params(format!("no meeting `{uid}`")))?;
+            let occurrence = p::i64(v, "occurrence").or(named);
+            let current = s.proposed_for(&uid, occurrence).map(|(_, e, _)| e).ok_or_else(|| match occurrence {
+                Some(at) => CmdError::Params(format!("the meeting `{uid}` has no occurrence at {at}")),
+                None => CmdError::Params(format!("no meeting `{uid}`")),
+            })?;
             if v.get("start").is_none() {
                 return Err(CmdError::Params("`start` is required".into()));
             }
             let proposal = event_from(s, v, current)?;
-            s.propose_time(&uid, &proposal, p::str(v, "answer"))
+            s.propose_time(&uid, occurrence, &proposal, p::str(v, "answer"))
         })
-        .params(r#"{"start": string|number, "end"?: string|number (else as long as the meeting), "uid"?: string (a meeting in the calendar; else the open invitation's), "answer"?: "tentative"|"declined"}"#)
+        .params(r#"{"start": string|number, "end"?: string|number (else as long as the meeting), "uid"?: string (a meeting in the calendar; else the open invitation's), "occurrence"?: number (when a series' occurrence starts, as the series has it: proposed for that one alone; from an invitation naming one occurrence, that one), "answer"?: "tentative"|"declined"}"#)
         .asks(),
         // A meeting the user is invited to, forwarded to someone else (issue #234).
         CommandSpec::new("invite.forward", "Forward meeting", "Reading pane › Invitation", |s, v| {

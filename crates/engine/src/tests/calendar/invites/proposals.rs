@@ -169,3 +169,140 @@ fn an_accepted_proposal_is_said_to_be_taken_and_tidied() {
     deliver(&mut s, 3, ZOE, "COUNTER", &[counter(&moved, ZOE, start + 7200, end + 7200)], NOW);
     assert_eq!(s.run("invite.acceptProposal", &json!({})).unwrap()["moved"], 1);
 }
+
+/// The calendars of the messages in Sent whose subject is `subject`, oldest first.
+fn sent_calendars(s: &Session, subject: &str) -> Vec<mailcraft_model::ical::ICalendar> {
+    let st = s.store.as_ref().unwrap().load_folder("sample", "Sent").unwrap();
+    st.messages.iter().filter(|m| m.subject == subject).filter_map(|m| s.message_calendar(&m.key)).collect()
+}
+
+/// A weekly meeting Zoe organizes, Riley invited and accepted: its first occurrence.
+fn zoes_weekly(s: &mut Session, uid: &str) -> CalEvent {
+    let series = CalEvent { rrule: Some("FREQ=WEEKLY;COUNT=6".into()), ..invitation(uid, "Crit", 0) };
+    deliver(s, 1, ZOE, "REQUEST", std::slice::from_ref(&series), NOW);
+    s.run("invite.respond", &json!({"answer": "accepted"})).unwrap();
+    series
+}
+
+/// Gap 13: a guest proposes a new time for one occurrence of a series (RFC 5546 §3.2.7): the
+/// COUNTER names that occurrence (`RECURRENCE-ID`), at its own length, and the answer sent with it
+/// is that occurrence's alone. From an invitation that updates one occurrence, the proposal is
+/// for that one.
+#[test]
+fn a_guest_proposes_a_new_time_for_one_occurrence() {
+    let mut s = sample_session("propose-occurrence");
+    let series = zoes_weekly(&mut s, "w1");
+    let week2 = series.start + WEEK;
+    let later = week2 + 86_400;
+    let r = s.run("invite.propose", &json!({"uid": "w1", "occurrence": week2, "start": later, "answer": "tentative"})).unwrap();
+    assert_eq!(r["occurrence"], week2);
+    let sent = sent_calendars(&s, "New time proposed: Crit");
+    let [cal] = sent.as_slice() else { panic!("one proposal: {sent:?}") };
+    assert_eq!(cal.method.as_deref(), Some("COUNTER"));
+    assert_eq!(cal.events.len(), 1);
+    let c = &cal.events[0];
+    assert_eq!((c.recurrence_id, c.start, c.end), (Some(week2), later, later + 3600), "that occurrence, as long as it");
+    assert!(c.rrule.is_none(), "not the series");
+    assert_eq!(c.attendees.iter().map(|a| (a.email.as_str(), a.partstat.as_str())).collect::<Vec<_>>(), [("riley@studio.example", "TENTATIVE")]);
+    // Answered for that occurrence alone; the series keeps the user's answer and its time.
+    let mine = |e: &CalEvent| e.attendees.iter().find(|a| a.email == "riley@studio.example").map(|a| a.partstat.clone());
+    let own = parts(&s, "w1").into_iter().find(|e| e.event.recurrence_id == Some(week2)).map(|e| e.event.clone()).expect("that occurrence's answer");
+    assert_eq!((mine(&own).as_deref(), own.start), (Some("TENTATIVE"), week2), "not moved: the organizer moves it, if they take it");
+    let master = s.find_event("w1").unwrap().1.event.clone();
+    assert_eq!((mine(&master).as_deref(), master.start), (Some("ACCEPTED"), series.start));
+    // No occurrence then, or its own time again: nothing to propose.
+    assert!(s.run("invite.propose", &json!({"uid": "w1", "occurrence": week2 + 3600, "start": later})).is_err());
+    assert!(s.run("invite.propose", &json!({"uid": "w1", "occurrence": week2, "start": week2})).is_err());
+
+    // Zoe moves the fourth week an hour on (an update naming it alone); proposed from that
+    // invitation, the proposal is for it, at the version it is now.
+    let week4 = series.start + 3 * WEEK;
+    let update = CalEvent { recurrence_id: Some(week4), start: week4 + 3600, end: week4 + 7200, rrule: None, ..invitation("w1", "Crit", 1) };
+    deliver(&mut s, 2, ZOE, "REQUEST", &[update], NOW + 60);
+    s.run("invite.propose", &json!({"start": week4 + 86_400})).unwrap();
+    let sent = sent_calendars(&s, "New time proposed: Crit");
+    let c = sent.iter().flat_map(|c| &c.events).find(|e| e.recurrence_id == Some(week4)).expect("for the fourth week");
+    assert_eq!((c.sequence, c.start, c.end), (1, week4 + 86_400, week4 + 86_400 + 3600));
+}
+
+/// The user's weekly meeting with Zoe and Sam: the series as stored.
+fn my_weekly(s: &mut Session) -> CalEvent {
+    let p = json!({"summary": "Mix", "start": NOW + 86_400, "end": NOW + 90_000, "repeat": "weekly", "attendees": "Zoe Park <zoe@studio.example>, sam@studio.example"});
+    let r = s.run("event.create", &p).unwrap();
+    s.find_event(r["uid"].as_str().unwrap()).unwrap().1.event.clone()
+}
+
+/// `from`'s proposal of `start`..`end` for the occurrence `at` of `series`.
+fn occurrence_counter(series: &CalEvent, at: i64, from: (&str, &str), start: i64, end: i64) -> CalEvent {
+    CalEvent { recurrence_id: Some(at), rrule: None, ..counter(series, from, start, end) }
+}
+
+/// Gap 13: the organizer takes a guest's proposal for one occurrence: that occurrence alone moves
+/// (a changed occurrence of the series), the guests are sent it alone (a REQUEST naming it), and
+/// the series' others stay. A proposal for an occurrence the series no longer has, or for one
+/// changed since, is out of date and never taken for the series; one turned down is answered
+/// naming its occurrence.
+#[test]
+fn the_organizer_takes_a_proposal_for_one_occurrence() {
+    let mut s = sample_session("propose-occurrence-organizer");
+    s.prefs.answered_invites = crate::AnsweredInvites::Keep;
+    let series = my_weekly(&mut s);
+    let uid = series.uid.clone();
+    let week2 = series.start + WEEK;
+    let (start, end) = (week2 + 86_400, week2 + 86_400 + 3600);
+    deliver(&mut s, 1, ZOE, "COUNTER", &[occurrence_counter(&series, week2, ZOE, start, end)], NOW);
+    let inv = s.invite().expect("the proposal");
+    assert_eq!((inv.problem, inv.event.recurrence_id), (None, Some(week2)));
+    s.run("invite.acceptProposal", &json!({})).unwrap();
+    // The series as it was; that week alone at the time proposed.
+    let master = s.find_event(&uid).unwrap().1.event.clone();
+    assert_eq!((master.start, master.end, master.sequence, master.rrule.clone()), (series.start, series.end, series.sequence, series.rrule.clone()));
+    let own = parts(&s, &uid).into_iter().find(|e| e.event.recurrence_id == Some(week2)).map(|e| e.event.clone()).expect("a changed occurrence");
+    assert_eq!((own.start, own.end), (start, end));
+    assert!(own.sequence > series.sequence, "a new version of that occurrence");
+    let weeks: Vec<i64> = s.agenda(series.start, series.start + 3 * WEEK).into_iter().filter(|a| a.uid == uid).map(|a| a.start).collect();
+    assert_eq!(weeks, [series.start, start, series.start + 2 * WEEK]);
+    // Every guest is sent that occurrence alone.
+    let (method, raw) = sent_calendar(&s, "Sent", "Updated: Mix");
+    assert_eq!(method, "REQUEST");
+    assert!(raw.contains("zoe@studio.example") && raw.contains("sam@studio.example"), "every guest told");
+    let cal = mailcraft_model::ical::parse(&raw[raw.find("BEGIN:VCALENDAR").unwrap()..], 0);
+    assert_eq!(cal.events.len(), 1, "{raw}");
+    assert_eq!((cal.events[0].recurrence_id, cal.events[0].start), (Some(week2), start));
+    // Opened again: taken, not out of date; taken again, nothing changes.
+    let key = s.reading.as_ref().map(|r| r.key.clone()).unwrap();
+    s.run("list.open", &json!({"key": key.to_id()})).unwrap();
+    let inv = s.invite().unwrap();
+    assert_eq!((inv.problem, inv.recorded), (None, true));
+    assert!(s.run("invite.acceptProposal", &json!({})).is_ok());
+    assert_eq!(parts(&s, &uid).len(), 2);
+
+    // Sam proposes for that week as it was before: out of date, nothing taken.
+    deliver(&mut s, 2, SAM, "COUNTER", &[occurrence_counter(&series, week2, SAM, start + 3600, end + 3600)], NOW);
+    assert_eq!(s.invite().unwrap().problem, Some(InviteProblem::OutOfDate));
+    assert!(s.run("invite.acceptProposal", &json!({})).is_err());
+    // For a week taken out of the series, and for a time the series has no occurrence at: out
+    // of date, and the series not moved for it.
+    let week3 = series.start + 2 * WEEK;
+    s.run("event.delete", &json!({"uid": uid, "occurrence": week3, "notify": false})).unwrap();
+    for (n, at) in [(3, week3), (4, series.start + 3 * WEEK + 3600)] {
+        deliver(&mut s, n, SAM, "COUNTER", &[occurrence_counter(&series, at, SAM, at + 86_400, at + 90_000)], NOW);
+        assert_eq!(s.invite().unwrap().problem, Some(InviteProblem::OutOfDate), "{at}");
+        assert!(s.run("invite.acceptProposal", &json!({})).is_err());
+    }
+    let master = s.find_event(&uid).unwrap().1.event.clone();
+    assert_eq!((master.start, master.end), (series.start, series.end), "the series unmoved");
+    assert!(!parts(&s, &uid).iter().any(|e| e.event.recurrence_id == Some(week3)));
+
+    // The fifth week, of the series as it is now (a week taken out is a new version of it),
+    // turned down: Sam told, naming it; the week as it was.
+    let week5 = series.start + 4 * WEEK;
+    deliver(&mut s, 5, SAM, "COUNTER", &[occurrence_counter(&master, week5, SAM, week5 + 3600, week5 + 7200)], NOW);
+    assert_eq!(s.invite().unwrap().problem, None);
+    s.run("invite.declineProposal", &json!({})).unwrap();
+    let (method, raw) = sent_calendar(&s, "Sent", "New time declined: Mix");
+    assert_eq!(method, "DECLINECOUNTER");
+    let cal = mailcraft_model::ical::parse(&raw[raw.find("BEGIN:VCALENDAR").unwrap()..], 0);
+    assert_eq!((cal.events.len(), cal.events[0].recurrence_id, cal.events[0].start), (1, Some(week5), week5));
+    assert!(!parts(&s, &uid).iter().any(|e| e.event.recurrence_id == Some(week5)), "nothing kept for it");
+}

@@ -32,6 +32,8 @@ pub struct MailWords {
     pub delegated_answer_body: String,
     pub proposed: String,
     pub proposed_body: String,
+    /// A new time proposed for one occurrence of a series: `{occurrence}` is when it is now.
+    pub proposed_occurrence_body: String,
     pub proposal_declined: String,
     pub proposal_declined_body: String,
     /// The online meeting's block added to the notes.
@@ -173,6 +175,7 @@ impl Default for MailWords {
             delegated_answer_body: s("{who} asked {delegate} to go to {summary} in their place."),
             proposed: s("New time proposed: {summary}"),
             proposed_body: s("{who} proposes a new time for {summary}: {when}."),
+            proposed_occurrence_body: s("{who} proposes a new time for {summary} on {occurrence}: {when}."),
             proposal_declined: s("New time declined: {summary}"),
             proposal_declined_body: s("The proposed new time for {summary} was declined. The meeting stays as it was."),
             meeting: MeetingLabels::default(),
