@@ -208,3 +208,27 @@ fn a_parent_not_in_the_list_is_kept_by_the_form() {
     let t = a.session.find_task("t1").unwrap().task;
     assert_eq!((t.title.as_str(), t.parent().as_deref()), ("Post the parcel today", Some("journal-1")));
 }
+
+/// New subtask on a task of a colleague's list the user may write to: the subtask is made there,
+/// under it (the form put it in the user's own default list, under nothing).
+#[test]
+fn a_subtask_of_a_colleagues_task_is_made_in_their_list() {
+    let (mut a, id) = with_errands("subtask-shared-list", (NOW / 86_400 + 3) * 86_400);
+    for l in a.session.pim.get_mut(&id).unwrap().task_lists.iter_mut() {
+        l.foreign = true;
+    }
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let at = drawn_at(&ctx, &mut a, "Post the parcel");
+    click_at(&ctx, &mut a, at, egui::PointerButton::Secondary, Modifiers::NONE);
+    let new = drawn_at(&ctx, &mut a, "New subtask");
+    click(&ctx, &mut a, new);
+    drawn_at(&ctx, &mut a, "Subtask of");
+    let Some(Dialog::Task(f)) = a.ui.dialog.as_mut() else { panic!("the form") };
+    f.title = "Buy stamps".into();
+    let p = f.params();
+    assert_eq!((p["parent"].as_str(), p["list"].as_str()), (Some("t1"), Some(ERRANDS)), "{p}");
+    a.act(crate::Action::Submit("task.create", p));
+    let made = a.session.tasks("stamps").first().map(|r| (r.task.parent(), r.list.to_string())).expect("made");
+    assert_eq!((made.0.as_deref(), made.1.as_str()), (Some("t1"), ERRANDS));
+}

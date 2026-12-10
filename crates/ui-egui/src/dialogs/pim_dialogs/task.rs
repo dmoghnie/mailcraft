@@ -110,9 +110,15 @@ impl TaskForm {
         }
     }
 
-    /// A new task under the task `parent` of `account`'s task list `list` (gap 14).
+    /// A new task under the task `parent` of `account`'s task list `list` (gap 14): in that list,
+    /// a colleague's the user may write to too (the lists offered for a new task are their own).
     pub fn subtask(s: &Session, account: &str, list: &str, parent: &str) -> TaskForm {
-        let new = TaskForm::new(s, None);
+        let mut new = TaskForm::new(s, None);
+        if !new.lists.iter().any(|l| l.0 == account && l.1 == list)
+            && let Some((_, l)) = s.task_lists().into_iter().find(|(a, l)| *a == account && l.id == list && !l.read_only)
+        {
+            new.lists.push((account.to_string(), l.id.clone(), l.name.clone(), false));
+        }
         TaskForm {
             account: new.accounts.iter().position(|a| a.0 == account).unwrap_or(new.account),
             list: list.to_string(),
