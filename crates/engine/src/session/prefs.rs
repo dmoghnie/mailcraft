@@ -248,6 +248,13 @@ pub struct Prefs {
     /// The days and hours worked (issue #185): the work week shows those days, and the day and
     /// week views shade the hours outside.
     pub work_time: mailcraft_model::pim::work_hours::WorkPeriod,
+    /// The hours worked on each day (0 Monday … 6 Sunday: start and end, minutes past
+    /// midnight) when they differ by day; none while every day has `work_time`'s.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub work_day_hours: BTreeMap<u8, (u16, u16)>,
+    /// The day the calendar's weeks start on (0 Monday … 6 Sunday); `None`: the system's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub first_day: Option<u8>,
     /// How long a time free for everyone is looked for (issue #186), in minutes.
     pub free_time_minutes: u16,
     /// The address book Select Names opens with (Outlook's "Show this address list first"):
@@ -727,6 +734,8 @@ impl Default for Prefs {
             schedule_work_hours: false,
             calendar_months: 1,
             work_time: mailcraft_model::pim::work_hours::WorkPeriod::default(),
+            work_day_hours: BTreeMap::new(),
+            first_day: None,
             free_time_minutes: 30,
             address_book: "all".into(),
             keep_messages: 1000,

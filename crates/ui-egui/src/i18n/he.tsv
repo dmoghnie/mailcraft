@@ -1895,6 +1895,10 @@ count	occurrences	פעמים
 	The calendar shades the hours outside them	לוח השנה מצליל את השעות שמחוץ להן
 	Start time	שעת התחלה
 	End time	שעת סיום
+	Different hours each day	שעות שונות בכל יום
+	Each work day starts and ends at its own time	כל יום עבודה מתחיל ומסתיים בשעה משלו
+	First day of week	היום הראשון בשבוע
+	The calendar's weeks and months start on this day	השבועות והחודשים בלוח השנה מתחילים ביום הזה
 	Meeting length	משך הפגישה
 	How long a time free for everyone is looked for	כמה זמן פנוי לכולם מחפשים
 	Previous free time	הזמן הפנוי הקודם

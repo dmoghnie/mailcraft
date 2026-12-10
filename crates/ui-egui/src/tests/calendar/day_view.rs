@@ -1,6 +1,7 @@
 //! Issue #155: the day view's events side by side where they overlap, each sharing the column
 //! only with the events it overlaps (directly or through others). Issue #185: the work week's
-//! days and the hours not worked, as Options' work time sets them.
+//! days and the hours not worked, as Options' work time sets them; the weeks from the first day
+//! of the week set, and each day's own hours.
 
 use super::*;
 
@@ -143,4 +144,82 @@ fn a_short_event_shows_its_time_beside_its_title() {
         .collect();
     let chip = shown.first().expect("the event");
     assert!(chip.starts_with("Quick sync") && chip.contains("10:00") && !chip.contains('…'), "{chip:?}");
+}
+
+/// The weekdays' headings drawn in a row (`Sun`, `Mon` … or their letters), left to right: those
+/// on the line of the first of them found.
+fn heading_row(drawn: &[Drawn], names: &[&str]) -> Vec<String> {
+    let mut found: Vec<&Drawn> = drawn.iter().filter(|d| names.contains(&d.text.as_str()) && d.seen()).collect();
+    found.sort_by(|a, b| a.rect.min.y.total_cmp(&b.rect.min.y).then(a.rect.min.x.total_cmp(&b.rect.min.x)));
+    let Some(y) = found.first().map(|d| d.rect.center().y) else { return Vec::new() };
+    found.into_iter().filter(|d| (d.rect.center().y - y).abs() < 2.0).map(|d| d.text.clone()).collect()
+}
+
+/// Gap 9: weeks start on the first day of the week set (Sunday here), in the week view, the month
+/// view and the side pane's month.
+#[test]
+fn the_calendar_draws_weeks_from_sunday() {
+    let (mut a, _) = app("first-day-sunday");
+    let ctx = egui::Context::default();
+    a.run("view.calendar", json!({}));
+    a.run("calendar.goto", json!({"date": "2026-12-02"}));
+    a.run("calendar.view", json!({"mode": "week"}));
+    let size = egui::vec2(1400.0, 900.0);
+    let short = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    drawn_text(&ctx, &mut a, size);
+    assert_eq!(heading_row(&drawn_text(&ctx, &mut a, size), &short), short, "Monday first, the system's here");
+
+    a.run("calendar.firstDay", json!({"day": 6}));
+    let sunday_first = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    drawn_text(&ctx, &mut a, size);
+    let drawn = drawn_text(&ctx, &mut a, size);
+    assert_eq!(heading_row(&drawn, &short), sunday_first, "the week view");
+    // The week from Sunday 29 November: its days' numbers under the headings.
+    let numbers: Vec<String> = (29..=30).map(|d| d.to_string()).chain((1..=5).map(|d| d.to_string())).collect();
+    let numbers: Vec<&str> = numbers.iter().map(String::as_str).collect();
+    let heads_y = drawn.iter().find(|d| d.text == "Sun" && d.seen()).map(|d| d.rect.max.y).unwrap_or_default();
+    let under: Vec<&Drawn> = drawn.iter().filter(|d| d.rect.min.y > heads_y && d.rect.min.y < heads_y + 40.0).collect();
+    assert_eq!(heading_row(&under.into_iter().cloned().collect::<Vec<_>>(), &numbers), numbers, "29 November to 5 December");
+    // The side pane's month, by the weekdays' letters.
+    assert_eq!(heading_row(&drawn, &["S", "M", "T", "W", "F"]), ["S", "M", "T", "W", "T", "F", "S"], "the small month");
+
+    a.run("calendar.view", json!({"mode": "month"}));
+    drawn_text(&ctx, &mut a, size);
+    assert_eq!(heading_row(&drawn_text(&ctx, &mut a, size), &short), sunday_first, "the month view");
+    assert_eq!(a.session.cal_days().0, mailcraft_engine::model::dates::days_from_civil(2026, 11, 29));
+}
+
+/// Gap 9: File › Options › Calendar sets the first day of the week, and each day's own hours.
+#[test]
+fn options_sets_the_first_day_and_each_days_hours() {
+    let (mut a, _) = app("first-day-options");
+    let ctx = egui::Context::default();
+    a.act(crate::Action::Backstage(crate::backstage::Page::Options));
+    options_part(&mut a, crate::backstage::Section::Calendar);
+    let tall = egui::vec2(1280.0, 3000.0);
+    drawn_text(&ctx, &mut a, tall);
+    let strings = drawn_strings(&ctx, &mut a, tall);
+    for what in ["First day of week", "Monday", "Different hours each day", "Work hours"] {
+        assert!(has(&strings, what), "{what}: {strings:?}");
+    }
+    // Sunday first: the work days' toggles from it too.
+    a.run("calendar.firstDay", json!({"day": 6}));
+    drawn_text(&ctx, &mut a, tall);
+    let drawn = drawn_text(&ctx, &mut a, tall);
+    assert!(drawn.iter().any(|d| d.text == "Sunday"), "chosen");
+    assert_eq!(heading_row(&drawn, &["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]), ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
+
+    // Each day its own hours: a row a day worked, in the week's order, Friday's short.
+    a.run("calendar.workTime", json!({"eachDay": true}));
+    a.run("calendar.workTime", json!({"day": 4, "end": "13:00"}));
+    drawn_text(&ctx, &mut a, tall);
+    let drawn = drawn_text(&ctx, &mut a, tall);
+    let strings: Vec<&str> = drawn.iter().map(|d| d.text.as_str()).collect();
+    assert!(!strings.contains(&"Work hours"), "the same hours' row gone: {strings:?}");
+    let y = |what: &str| drawn.iter().find(|d| d.text == what).map(|d| d.rect.center().y);
+    let (monday, friday) = (y("Monday").unwrap(), y("Friday").unwrap());
+    assert!(monday < friday, "Monday's row over Friday's");
+    assert!(y("Saturday").is_none(), "no row for Saturday, not worked");
+    let thirteen = y("13:00").unwrap();
+    assert!((thirteen - friday).abs() < 16.0, "13:00 on Friday's row: {thirteen} {friday}");
 }

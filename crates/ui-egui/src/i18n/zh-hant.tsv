@@ -1908,6 +1908,10 @@ count	occurrences	次
 	The calendar shades the hours outside them	行事曆以陰影顯示工作時間以外的時段
 	Start time	開始時間
 	End time	結束時間
+	Different hours each day	每天不同的時間
+	Each work day starts and ends at its own time	每個工作日有各自的開始和結束時間
+	First day of week	每週的第一天
+	The calendar's weeks and months start on this day	行事曆中的週和月從這一天開始
 	Meeting length	會議時間長度
 	How long a time free for everyone is looked for	要尋找的所有人都有空的時間長度
 	Previous free time	上一個空閒時間

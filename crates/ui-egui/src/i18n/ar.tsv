@@ -1904,6 +1904,10 @@ count	occurrences	مرات
 	The calendar shades the hours outside them	يظلل التقويم الساعات خارجها
 	Start time	وقت البدء
 	End time	وقت الانتهاء
+	Different hours each day	ساعات مختلفة لكل يوم
+	Each work day starts and ends at its own time	يبدأ كل يوم عمل وينتهي في وقته الخاص
+	First day of week	أول يوم في الأسبوع
+	The calendar's weeks and months start on this day	تبدأ أسابيع التقويم وشهوره بهذا اليوم
 	Meeting length	مدة الاجتماع
 	How long a time free for everyone is looked for	طول الوقت الذي يُبحث عنه ليكون الجميع متفرغين فيه
 	Previous free time	وقت الفراغ السابق

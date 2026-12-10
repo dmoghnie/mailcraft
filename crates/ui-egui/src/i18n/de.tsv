@@ -1900,6 +1900,10 @@ count	occurrences	Terminen
 	The calendar shades the hours outside them	Der Kalender hinterlegt die Stunden außerhalb grau
 	Start time	Beginn
 	End time	Ende
+	Different hours each day	Unterschiedliche Zeiten je Tag
+	Each work day starts and ends at its own time	Jeder Arbeitstag beginnt und endet zu seiner eigenen Zeit
+	First day of week	Erster Tag der Woche
+	The calendar's weeks and months start on this day	Die Wochen und Monate des Kalenders beginnen mit diesem Tag
 	Meeting length	Besprechungsdauer
 	How long a time free for everyone is looked for	Wie lange eine Zeit gesucht wird, in der alle frei sind
 	Previous free time	Vorherige freie Zeit

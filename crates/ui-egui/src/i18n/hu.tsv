@@ -1901,6 +1901,10 @@ count	occurrences	előfordulás
 	The calendar shades the hours outside them	A naptár szürkével jelöli a munkaidőn kívüli órákat
 	Start time	Kezdés
 	End time	Befejezés
+	Different hours each day	Naponként eltérő munkaidő
+	Each work day starts and ends at its own time	Minden munkanap a saját idejében kezdődik és ér véget
+	First day of week	A hét első napja
+	The calendar's weeks and months start on this day	A naptár hetei és hónapjai ezzel a nappal kezdődnek
 	Meeting length	Értekezlet időtartama
 	How long a time free for everyone is looked for	Ilyen hosszú időszakot keres, amikor mindenki ráér
 	Previous free time	Előző szabad időpont

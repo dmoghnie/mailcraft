@@ -126,14 +126,22 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 9. Work time: what isn't done yet
 
-- **Impact:** A week always starts on Monday, in the calendar and its months: Outlook's **First
-  day of week** isn't there. Your work time is kept on this computer alone: one set in Outlook
-  for an Exchange or Microsoft 365 mailbox isn't read, and colleagues see the one Outlook set,
-  not MailCraft's. The work hours are the same each day worked.
-- **Workaround:** Set the same work time in **File › Options › Calendar** as in Outlook.
-- **Cause:** The calendar's views, months and dates are laid out from Monday in each place that
-  draws them, not from a setting. MailCraft doesn't read or write a mailbox's own settings
-  (Exchange's `GetUserConfiguration`, Microsoft Graph's `mailboxSettings`) yet.
+- **Impact:** Your work time and first day of the week are kept on this computer alone: those set
+  in Outlook for an Exchange or Microsoft 365 mailbox aren't read, and colleagues see the work
+  time Outlook set, not MailCraft's. Until a first day of the week is chosen, it's the one the
+  system's region starts weeks on, not the first day the system itself may be set to (macOS and
+  Windows keep that apart). The message list's headings by week (**Last week**, **Two weeks
+  ago**) and To Do's **This week** and **Next week** still count weeks from Monday. **File ›
+  Options › Calendar** offers Sunday, Monday and Saturday, where Outlook offers every day.
+  MailCraft shows no week numbers; any it shows will be ISO 8601's, which start on Monday
+  whatever the first day of the week.
+- **Workaround:** Set the same work time and first day of the week in **File › Options ›
+  Calendar** as in Outlook.
+- **Cause:** MailCraft doesn't read or write a mailbox's own settings (Exchange's
+  `GetUserConfiguration`, Microsoft Graph's `mailboxSettings`) yet. A system's own first day is
+  kept in each system's own settings, which MailCraft doesn't read: it takes the region from the
+  system's language and region (the `sys-locale` crate) alone. The message list and To Do group
+  by week without the calendar's setting.
 
 ### 10. Finding a time: what isn't done yet
 

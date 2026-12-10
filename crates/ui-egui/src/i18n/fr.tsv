@@ -1900,6 +1900,10 @@ count	occurrences	occurrences
 	The calendar shades the hours outside them	Le calendrier grise les heures en dehors
 	Start time	Heure de début
 	End time	Heure de fin
+	Different hours each day	Horaires différents chaque jour
+	Each work day starts and ends at its own time	Chaque jour de travail commence et finit à sa propre heure
+	First day of week	Premier jour de la semaine
+	The calendar's weeks and months start on this day	Les semaines et les mois du calendrier commencent ce jour-là
 	Meeting length	Durée de la réunion
 	How long a time free for everyone is looked for	Durée du créneau libre pour tous à rechercher
 	Previous free time	Créneau libre précédent

@@ -5,9 +5,11 @@
 use serde::{Deserialize, Serialize};
 
 pub mod typing;
+pub mod week;
 pub mod zone;
 
 pub use typing::{DayHalves, read_day, read_time, typed_day};
+pub use week::{first_weekday_of_region, week_start};
 
 use zone::Zone;
 

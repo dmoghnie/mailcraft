@@ -1899,6 +1899,10 @@ count	occurrences	회
 	The calendar shades the hours outside them	근무 시간 외는 일정에서 음영으로 표시됩니다
 	Start time	시작 시간
 	End time	종료 시간
+	Different hours each day	요일마다 다른 시간
+	Each work day starts and ends at its own time	근무일마다 시작 시간과 종료 시간이 따로 있습니다
+	First day of week	한 주의 첫 요일
+	The calendar's weeks and months start on this day	일정의 주와 월이 이 요일부터 시작됩니다
 	Meeting length	회의 길이
 	How long a time free for everyone is looked for	모두가 한가한 시간을 얼마 동안 찾을지
 	Previous free time	이전 빈 시간

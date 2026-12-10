@@ -230,12 +230,13 @@ impl Session {
         }
         let now = self.clock.now;
         let day = self.clock.local_day(now);
-        let work = self.prefs.work_time;
-        if work.days & (1 << dates::weekday_index(day)) == 0 {
+        let weekday = dates::weekday_index(day);
+        if !self.work_time().works_on(weekday) {
             return;
         }
         let at = |minutes: u16| self.clock.utc(day.saturating_mul(86_400).saturating_add(i64::from(minutes) * 60));
-        let (start, end) = (at(work.start), at(work.end));
+        let (start, end) = self.work_hours_on(weekday);
+        let (start, end) = (at(start), at(end));
         let times: Vec<(i64, i64)> = match when {
             DigestWhen::Off => Vec::new(),
             // A morning's goes back to the evening before; an evening's over the work day.

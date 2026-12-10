@@ -1899,6 +1899,10 @@ count	occurrences	ripetizioni
 	The calendar shades the hours outside them	Il calendario ombreggia le ore al di fuori
 	Start time	Ora di inizio
 	End time	Ora di fine
+	Different hours each day	Orari diversi ogni giorno
+	Each work day starts and ends at its own time	Ogni giorno lavorativo inizia e finisce alla propria ora
+	First day of week	Primo giorno della settimana
+	The calendar's weeks and months start on this day	Le settimane e i mesi del calendario iniziano da questo giorno
 	Meeting length	Durata della riunione
 	How long a time free for everyone is looked for	Quanto deve durare il tempo libero per tutti da cercare
 	Previous free time	Tempo libero precedente

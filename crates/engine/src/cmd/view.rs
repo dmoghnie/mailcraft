@@ -457,9 +457,19 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                 minutes.map(Some).ok_or_else(|| CmdError::Params(format!("`{key}` is a time of day (HH:MM), not `{t}`")))
             };
             let (start, end) = (time("start")?, time("end")?);
-            s.set_work_time(days.as_deref(), start, end)
-        }).setting("work_time")
-        .params(r#"{"days"?: [number] (0 Monday … 6 Sunday), "start"?: "HH:MM", "end"?: "HH:MM"}"#),
+            let day = match v.get("day") {
+                None | Some(serde_json::Value::Null) => None,
+                Some(d) => Some(d.as_u64().and_then(|d| u32::try_from(d).ok()).unwrap_or(u32::MAX)),
+            };
+            let change = crate::WorkTimeChange { days: days.as_deref(), day, start, end, each_day: p::bool(v, "eachDay") };
+            s.set_work_time(change)
+        }).setting("work_time,work_day_hours")
+        .params(r#"{"days"?: [number] (0 Monday … 6 Sunday), "start"?: "HH:MM", "end"?: "HH:MM", "day"?: number (the day whose own hours `start` and `end` are, while each day has its own), "eachDay"?: bool (each day its own hours, or the same each day)}"#),
+        CommandSpec::new("calendar.firstDay", "First day of week", "File › Options › Calendar", |s, v| {
+            let day = p::u64(v, "day").ok_or_else(|| CmdError::Params("`day` is required: 0 (Monday) to 6 (Sunday)".into()))?;
+            s.set_first_day(u32::try_from(day).unwrap_or(u32::MAX))
+        }).setting("first_day")
+        .params(r#"{"day": number (0 Monday … 6 Sunday)}"#),
         CommandSpec::new("account.keepMail", "Mail kept on this computer", "File › Options › Mail", |s, v| {
             if let Some(n) = p::u64(v, "messages") {
                 s.prefs.keep_messages = u32::try_from(n.min(1_000_000)).unwrap_or(0);

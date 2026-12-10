@@ -39,6 +39,7 @@ mod todo;
 pub use todo::{TODO_BAR_SPLIT, TODO_BAR_WIDTH, TodoBar, TodoGroup, TodoItem, TodoMail, TodoWhat};
 pub mod web;
 mod work_time;
+pub use work_time::WorkTimeChange;
 
 /// An account's calendar a command names (issue #280): by its id, else by its name in any case
 /// (`Persönlich` is `PERSÖNLICH`), the spaces around it aside. `None` when none has it; an error
