@@ -10,6 +10,7 @@ fn shown(tree: &Tree) -> String {
         for c in children {
             match c {
                 Child::Run(r) => out.push_str(&format!("{r} ")),
+                Child::Widget(_) => out.push_str("widget "),
                 Child::Node(i) => {
                     let Some(n) = tree.nodes.get(*i) else { continue };
                     out.push_str(&format!("{:?}[ ", n.role));
@@ -112,6 +113,7 @@ fn stray_marks_lose_no_run() {
     while let Some(c) = stack.pop() {
         match c {
             Child::Run(r) => runs.push(r),
+            Child::Widget(_) => {}
             Child::Node(i) => stack.extend(tree.nodes[i].children.iter().rev().copied()),
         }
     }

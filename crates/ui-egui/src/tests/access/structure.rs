@@ -130,3 +130,47 @@ fn a_message_tells_its_headings_lists_tables_and_links() {
     let read = focus.document_range().text();
     assert!(read.contains("Plans for the show") && read.contains("North") && read.contains("on the site"), "{read:?}");
 }
+
+/// A picture in a link (a newsletter's banner or button) is read as a link, with where it goes
+/// and the picture's description as its name, where it is in the text. It was an image with no
+/// name and no address, drawn outside the document: a screen reader couldn't tell it was a link.
+#[test]
+fn a_linked_picture_is_read_as_a_link_where_it_is() {
+    let (mut a, _) = app("access-linked-picture");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    sized_frame(&ctx, &mut a, SIZE, vec![]);
+    let key = a.session.list.first().map(|m| m.key.clone()).expect("the sample has mail");
+    a.session.open_message(&key);
+    let png = mailcraft_engine::model::encoding::base64::encode(&crate::tests::pictures::png(240, 120));
+    let html = format!(
+        "<html><body><p>This week only:</p>\
+         <p><a href=\"https://shop.example/sale\"><img src=\"data:image/png;base64,{png}\" alt=\"Winter sale\" width=\"240\" height=\"120\"></a></p>\
+         <p>See you there.</p></body></html>"
+    );
+    let raw = format!("From: Sam <sam@studio.example>\r\nSubject: Sale\r\nContent-Type: text/html; charset=utf-8\r\n\r\n{html}\r\n");
+    a.session.apply(MailEvent::Body { key, raw: raw.into_bytes() });
+    for _ in 0..10 {
+        sized_frame(&ctx, &mut a, SIZE, vec![]);
+    }
+    let mut found = None;
+    for _ in 0..30 {
+        let out = sized_frame(&ctx, &mut a, SIZE, vec![]);
+        let (nodes, doc) = read(&out);
+        let link = under(&nodes, doc).into_iter().map(|(_, id)| id).find(|id| nodes[id].url() == Some("https://shop.example/sale"));
+        if let Some(link) = link {
+            found = Some((nodes, doc, link));
+            break;
+        }
+    }
+    let (nodes, doc, link) = found.expect("the picture's link is in the document");
+    assert_eq!(nodes[&link].role(), Role::Link);
+    assert_eq!(nodes[&link].label(), Some("Winter sale"), "named by the picture's description");
+    // Between the lines before and after it.
+    let order: Vec<NodeId> = under(&nodes, doc).into_iter().map(|(_, id)| id).collect();
+    let at = |words: &str| {
+        order.iter().position(|id| nodes[id].role() == Role::Paragraph && text_of(&nodes, *id).contains(words)).expect("the line is in the document")
+    };
+    let link_at = order.iter().position(|id| *id == link).unwrap_or(usize::MAX);
+    assert!(at("This week only") < link_at && link_at < at("See you there"), "in its place in the text");
+}

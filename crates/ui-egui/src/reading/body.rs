@@ -371,7 +371,7 @@ impl Body<'_> {
         let t = st.tokens;
         if let Some(src) = &sp.image {
             self.shown.push(src.clone());
-            if !self.picture(st, ui, src, width, sp.image_size, sp.link.as_deref()) {
+            if !self.picture(st, ui, src, width, sp.image_size, sp.link.as_deref().map(|l| (l, sp.text.as_str()))) {
                 let alt = held_back_words(&sp.text);
                 match held_back_box(sp.image_size, width) {
                     Some(size) => {
@@ -610,8 +610,8 @@ impl Body<'_> {
     }
 
     /// Draw one picture of the message, `width` the room it's in, at the size the message sets
-    /// (`size`), opening `link` when it's in one (issue #225); `false` when it can't be shown
-    /// (yet).
+    /// (`size`), opening `link` when it's in one (issue #225, with the picture's description);
+    /// `false` when it can't be shown (yet).
     pub(super) fn picture(
         &mut self,
         st: &mut UiState,
@@ -619,7 +619,7 @@ impl Body<'_> {
         src: &str,
         width: f32,
         size: Option<mime::ImageSize>,
-        link: Option<&str>,
+        link: Option<(&str, &str)>,
     ) -> bool {
         let tex = match picture_texture(self.s, st, ui.ctx(), self.key, self.p, src, self.allowed) {
             Pic::Ready(tex) => tex,
@@ -631,9 +631,26 @@ impl Body<'_> {
         };
         if let Some(at) = shown_size(tex.size_vec2(), size, width) {
             let resp = ui.add(egui::Image::new(&tex).fit_to_exact_size(at).maintain_aspect_ratio(false).sense(Sense::click()));
-            picture_menu::attach(&resp, self.s, self.key, src, link, self.acts);
+            if let Some((link, alt)) = link {
+                self.tell_linked_picture(st, &resp, link, alt);
+            }
+            picture_menu::attach(&resp, self.s, self.key, src, link.map(|(l, _)| l), self.acts);
         }
         true
+    }
+
+    /// With a screen reader there, picture `resp` in `link` is told as the link, named by its
+    /// description `alt` (where it goes, without one), and read in its place in the text.
+    fn tell_linked_picture(&self, st: &mut UiState, resp: &egui::Response, link: &str, alt: &str) {
+        if !resp.ctx.has_accesskit_node(resp.id) {
+            return;
+        }
+        let shown = if self.s.prefs.clean_links { mime::clean_link(link) } else { link.to_string() };
+        let alt = alt.trim();
+        let name = if alt.is_empty() { shown.clone() } else { alt.to_string() };
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, resp.enabled(), &name));
+        resp.ctx.accesskit_node_builder(resp.id, |n| n.set_url(shown));
+        text_selection::structure::widget(st, resp.id);
     }
 }
 

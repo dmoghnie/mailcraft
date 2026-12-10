@@ -4,7 +4,7 @@
 //! laid out, the reading pane notes where each line, table, row and cell starts ([`line`],
 //! [`table`], [`row`], [`cell`], [`table_end`]), and the document a screen reader reads
 //! ([`super::reader`]) gets a node for each, with the runs put under them. A link is a run of its
-//! own, read as a link.
+//! own, read as a link; a picture in a link is noted where it's drawn among the runs ([`widget`]).
 
 use mailcraft_engine::mime;
 
@@ -60,6 +60,8 @@ pub(super) enum Event {
         span: u16,
     },
     TableEnd,
+    /// A widget drawn among the runs, read where it is: a picture in a link.
+    Widget(egui::Id),
 }
 
 /// Notes `e` before the runs to come, when a screen reader reads the text.
@@ -100,6 +102,11 @@ pub(crate) fn table_end(st: &mut UiState) {
     note(st, Event::TableEnd);
 }
 
+/// Widget `id` is drawn here among the runs (a picture in a link): read in its place in the text.
+pub(crate) fn widget(st: &mut UiState, id: egui::Id) {
+    note(st, Event::Widget(id));
+}
+
 /// What a node of the text's structure is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Role {
@@ -125,18 +132,21 @@ impl Role {
     }
 }
 
-/// What a node holds: another node, or a run (by its place among the runs).
+/// What a node holds: another node, a run (by its place among the runs), or a widget drawn among
+/// them ([`widget`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Child {
     Node(usize),
     Run(usize),
+    Widget(egui::Id),
 }
 
 #[derive(Debug)]
 pub(super) struct Node {
     pub(super) role: Role,
     pub(super) children: Vec<Child>,
-    /// A run is under it, somewhere: one without is left out (laid out unseen, or empty).
+    /// A run or a widget is under it, somewhere: one without is left out (laid out unseen, or
+    /// empty).
     pub(super) text: bool,
 }
 
@@ -181,8 +191,9 @@ impl Builder {
         }
     }
 
-    fn run(&mut self, r: usize) {
-        self.add(Child::Run(r));
+    /// What's read is added: a run, or a widget.
+    fn content(&mut self, c: Child) {
+        self.add(c);
         for i in &self.open {
             if let Some(n) = self.tree.nodes.get_mut(*i) {
                 n.text = true;
@@ -232,6 +243,7 @@ impl Builder {
                 self.end_while(|r| !matches!(r, Role::Table { .. }));
                 self.open.pop();
             }
+            Event::Widget(id) => self.content(Child::Widget(id)),
         }
     }
 
@@ -260,7 +272,7 @@ pub(super) fn build(events: &[(usize, Event)], runs: usize) -> Tree {
             b.event(*e);
         }
         if r < runs {
-            b.run(r);
+            b.content(Child::Run(r));
         }
     }
     b.tree
@@ -306,6 +318,10 @@ impl Teller<'_> {
                     out.extend((self.run)(*r).map(|id| id.accesskit_id()));
                     continue;
                 }
+                Child::Widget(id) => {
+                    out.push(id.accesskit_id());
+                    continue;
+                }
                 Child::Node(i) => *i,
             };
             let Some(n) = self.tree.nodes.get(i) else { continue };
@@ -340,13 +356,15 @@ impl Teller<'_> {
         out
     }
 
-    /// The runs under `children`, in order, without the nodes they're in (too deep to tell).
+    /// The runs and widgets under `children`, in order, without the nodes they're in (too deep to
+    /// tell).
     fn runs_under(&self, children: &[Child]) -> Vec<egui::accesskit::NodeId> {
         let mut out = Vec::new();
         let mut stack: Vec<Child> = children.iter().rev().copied().collect();
         while let Some(c) = stack.pop() {
             match c {
                 Child::Run(r) => out.extend((self.run)(r).map(|id| id.accesskit_id())),
+                Child::Widget(id) => out.push(id.accesskit_id()),
                 Child::Node(i) => stack.extend(self.tree.nodes.get(i).into_iter().flat_map(|n| n.children.iter().rev().copied())),
             }
         }
