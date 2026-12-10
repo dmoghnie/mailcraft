@@ -134,9 +134,14 @@ fn names(folder: &Path) -> Vec<String> {
     names
 }
 
-/// An account synced from the server while its data file is backed up: the backup is made, said
-/// as it goes, and brought back into new folders it opens, with every message that was in the
-/// data file before the backup began and the same message sources as the account's own.
+/// An account whose sync is let go on as the backup begins copying: the backup is made on its
+/// own thread beside the sync, said as it goes, and brought back into new folders it opens, with
+/// every message that was in the data file before the backup began, and of what the sync wrote
+/// meanwhile only the account's own messages with their own sources. Whether the sync writes
+/// while the data file itself is copied is left to the threads; that the copy is then of one
+/// moment is the store's to prove, where the copy can be held at a set point
+/// (`packed/tests/snapshot.rs`), as is that an open data file goes to the store to be copied
+/// (`location/backups/tests/dated.rs`).
 #[test]
 fn a_data_file_backed_up_while_it_syncs_restores_and_opens() {
     let st = crate::fake::State::new();
@@ -160,7 +165,7 @@ fn a_data_file_backed_up_while_it_syncs_restores_and_opens() {
     eventually("the Inbox in the data file", || store.load_folder("i1", "INBOX").is_ok_and(|f| f.messages.len() == 30));
     let inbox = store.load_folder("i1", "INBOX").unwrap().messages;
     assert!(store.load_folder("i1", "Archive").map(|f| f.messages).unwrap_or_default().is_empty(), "the Archive comes during the backup");
-    // Let go as the copying begins: the Archive is written while the data file is copied.
+    // Let go as the copying begins: the Archive is written while the backup is being made.
     p.backups.space = Arc::new(LetsSyncGoOn(Mutex::new(Some(holding))));
     p.leave_out_of_backups(&["agents-connection.json"]);
     std::fs::write(dir.join("app").join("agents-connection.json"), b"{}").unwrap();
@@ -176,8 +181,11 @@ fn a_data_file_backed_up_while_it_syncs_restores_and_opens() {
     for phase in [BackupPhase::Copying, BackupPhase::Finishing, BackupPhase::Pruning] {
         assert!(phases.contains(&phase), "{phase:?} said: {phases:?}");
     }
-    // The sync goes on to its end.
-    until(&p, "the account online", |e| matches!(e, Event::Status { account, status: SyncStatus::Online { .. } } if account == "i1"));
+    // The sync goes on to its end, which may have come before the backup's (on a busy machine).
+    let online = |e: &Event| matches!(e, Event::Status { account, status: SyncStatus::Online { .. } } if account == "i1");
+    if !seen.iter().any(online) {
+        until(&p, "the account online", online);
+    }
     assert!(!Path::new(&made).join("settings").join("agents-connection.json").exists(), "the app's own file left out");
 
     let (root, files) = (dir.join("restored-app"), dir.join("restored-Files"));
@@ -186,10 +194,14 @@ fn a_data_file_backed_up_while_it_syncs_restores_and_opens() {
     assert!(restored.data_file("i1").is_some_and(|f| f.starts_with(&files)), "its data file is there");
     let restored_inbox = restored.load_folder("i1", "INBOX").unwrap().messages;
     assert_eq!(restored_inbox.iter().map(|m| &m.key).collect::<Vec<_>>(), inbox.iter().map(|m| &m.key).collect::<Vec<_>>());
-    // The Archive as it was at the backup's moment, which comes as the data file's copy ends:
-    // none of it, some, or (as a sync this small runs) all.
+    // The Archive as it was when its data file was copied: none of it, some, or all, but only
+    // messages the account has.
     let archive = restored.load_folder("i1", "Archive").map(|f| f.messages).unwrap_or_default();
-    assert!(archive.len() <= 30, "{}", archive.len());
+    let synced = store.load_folder("i1", "Archive").unwrap().messages;
+    assert_eq!(synced.len(), 30, "the sync wrote the whole Archive");
+    for m in &archive {
+        assert!(synced.iter().any(|s| s.key == m.key), "{:?} is the account's", m.key);
+    }
     for m in restored_inbox.iter().chain(&archive) {
         if restored.has_body(&m.key) {
             assert_eq!(restored.read_body(&m.key).unwrap(), store.read_body(&m.key).unwrap(), "{:?}", m.key);
