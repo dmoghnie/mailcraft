@@ -1,9 +1,10 @@
 //! What the rule editor shows of an Exchange rule beside its condition and action (gap 26): its
 //! exception, where it sends mail on (each address in full, those outside the organisation said
-//! so), and that it does what MailCraft doesn't show, which is kept as it is. Nothing is sent on
-//! anywhere the person didn't type: the fields start as the rule has them, empty for a new one.
+//! so, as are names from the directory whose addresses it can't see), and that it does what
+//! MailCraft doesn't show, which is kept as it is. Nothing is sent on anywhere the person didn't
+//! type: the fields start as the rule has them, empty for a new one.
 
-use mailcraft_engine::model::organize::{KEPT_REPLY, ServerExtras, ServerRule, outside};
+use mailcraft_engine::model::organize::{KEPT_REPLY, ServerExtras, ServerRule, outside, unseen_address};
 
 use super::*;
 
@@ -165,12 +166,21 @@ pub(super) fn send_rows(g: &mut crate::widgets::Rows<'_>, x: &mut ExtrasForm) {
     }
 }
 
-/// Under the form: the addresses outside the organisation mail goes to, and that the rule does
-/// what MailCraft doesn't show.
+/// Under the form: the addresses outside the organisation mail goes to, the names from the
+/// directory whose addresses MailCraft can't see (they may be outside it), and that the rule
+/// does what MailCraft doesn't show.
 pub(super) fn notes(ui: &mut Ui, t: &Tokens, x: &ExtrasForm, own: &str) {
     let out: Vec<String> = x.sends().into_iter().filter(|a| outside(a, own)).collect();
     if !out.is_empty() {
         let said = tf!("Mail goes outside your organisation, to: {addresses}", addresses = out.join(", "));
+        ui.add(egui::Label::new(RichText::new(said).color(t.warn)).wrap());
+    }
+    let unseen: Vec<String> = x.sends().into_iter().filter(|a| unseen_address(a)).collect();
+    if !unseen.is_empty() {
+        let said = tf!(
+            "MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}",
+            names = unseen.join(", ")
+        );
         ui.add(egui::Label::new(RichText::new(said).color(t.warn)).wrap());
     }
     if !x.original.kept.is_empty() {

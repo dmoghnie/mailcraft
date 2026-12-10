@@ -481,12 +481,15 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   of their kind (a second importance beside one kept, say). The editor shows one exception, and
   one condition: a rule with several exceptions, or several people or words in a condition
   beside another, is edited around them, shown in words and kept. A reply's saved message can't
-  be written here, so a new rule can't reply with one.
+  be written here, so a new rule can't reply with one. A forward to a name from the
+  organisation's directory (a list or a contact the server gives by its directory path) shows
+  by that name: the editor says mail to it may leave the organisation, without telling whether
+  it does.
 - **Workaround:** Change those parts in Outlook or Outlook on the web; the rest of the rule can
-  be edited here after.
+  be edited here after. A directory name's address is on its card in Outlook's address book.
 - **Cause:** MailCraft's rules have no such conditions or actions, and the editor shows one
   condition, one exception and one action; a reply's message is an item kept in the mailbox, not
-  part of the rule. Microsoft 365 changes rules one request at a time, so two rules moved
+  part of the rule. A directory path isn't looked up in the directory for its address. Microsoft 365 changes rules one request at a time, so two rules moved
   together can be left half moved if the server fails between them.
 
 ### 27. Calendar colours: what isn't done yet

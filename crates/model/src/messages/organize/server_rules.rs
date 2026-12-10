@@ -105,8 +105,9 @@ impl ServerExtras {
 }
 
 /// Whether `address` is outside the organisation of `own` (the mailbox's address): its domain
-/// isn't the mailbox's, nor one under it. One without a domain (a name from the directory) is
-/// the organisation's own.
+/// isn't the mailbox's, nor one under it. One without a domain (a name from the directory, whose
+/// address the server didn't give) can't be told: it isn't said to be, and [`unseen_address`]
+/// says so.
 pub fn outside(address: &str, own: &str) -> bool {
     let domain = |a: &str| a.trim().rsplit_once('@').map(|(_, d)| d.trim().trim_end_matches('>').to_lowercase());
     match (domain(address), domain(own)) {
@@ -114,6 +115,13 @@ pub fn outside(address: &str, own: &str) -> bool {
         (Some(_), None) => true,
         (None, _) => false,
     }
+}
+
+/// Whether `address` is a name from the directory, without the address it stands for (the
+/// server gave an Exchange directory path): where mail to it goes, inside the organisation or
+/// out, can't be told.
+pub fn unseen_address(address: &str) -> bool {
+    !address.contains('@')
 }
 
 /// The mailbox's rules on the server, in the order it runs them.
@@ -170,6 +178,7 @@ mod tests {
         assert!(!outside("ana@eu.contoso.example", "zoe@contoso.example"), "a domain under the mailbox's");
         assert!(outside("ana@notcontoso.example", "zoe@contoso.example"), "not merely ending alike");
         assert!(!outside("Ana Lopez", "zoe@contoso.example"), "a name from the directory");
+        assert!(unseen_address("Ana Lopez") && !unseen_address("ana@contoso.example"), "can't be told");
     }
 
     #[test]

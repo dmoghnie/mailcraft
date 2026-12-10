@@ -3426,3 +3426,4 @@ count	occurrences	повторений
 	Every message	Каждое сообщение
 	For every message: {action}	Для каждого сообщения: {action}
 	For every message, except if it {exception}: {action}	Для каждого сообщения, кроме случаев, когда оно {exception}: {action}
+	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft не видит адресов этих имён из каталога, поэтому почта может уйти за пределы вашей организации: {names}

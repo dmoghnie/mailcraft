@@ -3417,3 +3417,4 @@ count	occurrences	مرات
 	Every message	كل رسالة
 	For every message: {action}	لكل رسالة: {action}
 	For every message, except if it {exception}: {action}	لكل رسالة، إلا إذا كانت {exception}: {action}
+	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	لا يرى MailCraft عناوين هذه الأسماء من دليلك، لذا قد يخرج البريد إلى خارج مؤسستك: {names}

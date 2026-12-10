@@ -3413,3 +3413,4 @@ count	occurrences	repeticiones
 	Every message	Todos los mensajes
 	For every message: {action}	Para todos los mensajes: {action}
 	For every message, except if it {exception}: {action}	Para todos los mensajes, excepto si {exception}: {action}
+	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft no ve las direcciones de estos nombres de su directorio, así que el correo puede salir de su organización: {names}

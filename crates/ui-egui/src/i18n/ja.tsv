@@ -3409,3 +3409,4 @@ count	occurrences	回
 	Every message	すべてのメッセージ
 	For every message: {action}	すべてのメッセージ: {action}
 	For every message, except if it {exception}: {action}	すべてのメッセージ ({exception}場合を除く): {action}
+	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft ではディレクトリのこれらの名前のアドレスがわからないため、メールが組織の外に送られる可能性があります: {names}

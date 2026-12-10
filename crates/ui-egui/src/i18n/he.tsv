@@ -3408,3 +3408,4 @@ count	occurrences	פעמים
 	Every message	כל הודעה
 	For every message: {action}	לכל הודעה: {action}
 	For every message, except if it {exception}: {action}	לכל הודעה, אלא אם היא {exception}: {action}
+	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft אינו רואה את הכתובות של שמות אלה מהספרייה שלך, ולכן הדואר עלול לצאת אל מחוץ לארגון שלך: {names}

@@ -3427,3 +3427,4 @@ count	occurrences	opakovaní
 	Every message	Každá správa
 	For every message: {action}	Pre každú správu: {action}
 	For every message, except if it {exception}: {action}	Pre každú správu, okrem prípadu, keď {exception}: {action}
+	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft nevidí adresy týchto mien z adresára, takže pošta môže odísť mimo vašej organizácie: {names}

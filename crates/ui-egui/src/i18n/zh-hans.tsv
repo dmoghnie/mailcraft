@@ -3418,3 +3418,4 @@ count	occurrences	次
 	Every message	每封邮件
 	For every message: {action}	对每封邮件: {action}
 	For every message, except if it {exception}: {action}	对每封邮件，除非{exception}: {action}
+	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft 无法看到目录中这些名称的地址，因此邮件可能会发送到组织外部: {names}

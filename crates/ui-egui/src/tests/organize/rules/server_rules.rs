@@ -428,7 +428,13 @@ fn an_exchange_rule_that_forwards_is_shown_and_edited_with_what_it_does() {
         frame(&ctx, &mut a, vec![]);
     }
     let texts = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0));
-    for want in ["Except if", "Forward to", "Redirect to", "Mail goes outside your organisation, to: me@home.example"] {
+    for want in [
+        "Except if",
+        "Forward to",
+        "Redirect to",
+        "Mail goes outside your organisation, to: me@home.example",
+        "MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: Legal Team",
+    ] {
         assert!(texts.iter().any(|t| t == want), "{want}: {texts:?}");
     }
     assert!(texts.iter().any(|t| t.starts_with("This rule also does what MailCraft doesn't show")), "{texts:?}");

@@ -3413,3 +3413,4 @@ count	occurrences	Terminen
 	Every message	Jede Nachricht
 	For every message: {action}	Für jede Nachricht: {action}
 	For every message, except if it {exception}: {action}	Für jede Nachricht, außer wenn sie {exception}: {action}
+	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft sieht die Adressen dieser Namen aus Ihrem Verzeichnis nicht, daher können E-Mails nach außerhalb Ihrer Organisation gehen: {names}
