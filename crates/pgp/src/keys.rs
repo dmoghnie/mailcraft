@@ -1,7 +1,7 @@
 //! Keys: secret key files unlocked, public keys read, and what a key is and can do, from its
 //! self-signatures (each checked: a subkey or user ID someone else bound to a key isn't its).
 
-use pgp::composed::{PublicOrSecret, SignedPublicKey, SignedPublicSubKey};
+use pgp::composed::{PublicOrSecret, SignedPublicKey, SignedPublicSubKey, SignedSecretKey};
 use pgp::crypto::public_key::PublicKeyAlgorithm;
 use pgp::packet::{Signature, SignatureType};
 use pgp::ser::Serialize as _;
@@ -221,13 +221,39 @@ pub(crate) fn same_key(a: &[u8], b: &[u8]) -> bool {
 
 /// The secret key in the file `data`, unlocked with `passphrase` (ignored for a key without one).
 pub fn read_secret_key(data: &[u8], passphrase: &str) -> Result<Unlocked, Error> {
-    let secret = parse_all(data)?
+    unlock(secret_in(data)?, passphrase)
+}
+
+/// The first secret key in the file `data` (armored or binary), as it is: still locked.
+pub(crate) fn secret_in(data: &[u8]) -> Result<SignedSecretKey, Error> {
+    parse_all(data)?
         .into_iter()
         .find_map(|k| match k {
             PublicOrSecret::Secret(s) => Some(s),
             PublicOrSecret::Public(_) => None,
         })
-        .ok_or(Error::NoSecretKey)?;
+        .ok_or(Error::NoSecretKey)
+}
+
+/// The fingerprint of `key` (upper-case hex, as [`KeyInfo::fingerprint`]), and the key IDs of
+/// all its parts (as [`crate::recipients`] gives them), the primary key's first.
+pub(crate) fn names(key: &SignedSecretKey) -> Result<(String, Vec<String>), Error> {
+    guard(Error::Malformed("the key can't be read"), || {
+        let public = key.to_public_key();
+        let fp = public.primary_key.fingerprint();
+        let mut ids = vec![key_id(fp.as_bytes())];
+        ids.extend(public.public_subkeys.iter().take(PARTS_MAX).map(|s| key_id(s.key.fingerprint().as_bytes())));
+        Ok((format!("{fp:X}"), ids))
+    })
+}
+
+/// The public part of `key`, binary.
+pub(crate) fn public_of(key: &SignedSecretKey) -> Result<Vec<u8>, Error> {
+    guard(Error::Malformed("the key can't be read"), || key.to_public_key().to_bytes().map_err(|_| Error::Malformed("the key can't be read")))
+}
+
+/// `secret` with what `passphrase` opens of it unlocked.
+pub(crate) fn unlock(secret: SignedSecretKey, passphrase: &str) -> Result<Unlocked, Error> {
     guard(Error::Malformed("the key can't be read"), || {
         let mut key = secret;
         let pw = Password::from(passphrase);

@@ -13,6 +13,8 @@
 //! * [`encrypt`] encrypts (AES-256, integrity protected: SEIPDv2 when every key reads it) to keys'
 //!   encryption subkeys, signing inside when asked; [`decrypt`] opens a message with the keys
 //!   given, checking a signature inside against the keys that could have made it.
+//! * [`own`] keeps one's own keys where there's no keychain (the browser): each locked with its
+//!   passphrase, opened again when it's given.
 //! * [`autocrypt`] reads and writes the `Autocrypt:` header (Autocrypt Level 1), and [`inline`]
 //!   finds a PGP block in a message's text.
 //!
@@ -26,6 +28,7 @@ mod armor;
 pub mod autocrypt;
 mod keys;
 mod message;
+pub mod own;
 mod rng;
 
 pub use armor::{Inline, inline};
@@ -60,6 +63,9 @@ pub enum Error {
     Decrypt,
     #[error("it's too big")]
     TooBig,
+    /// One more own key than are kept ([`own::OWN_MAX`]).
+    #[error("MailCraft keeps at most {0} OpenPGP keys for an account: remove one first (File › Info › Security)")]
+    TooMany(usize),
     /// Making a signature or an encrypted message failed (never from what was read).
     #[error("{0}")]
     Failed(String),
