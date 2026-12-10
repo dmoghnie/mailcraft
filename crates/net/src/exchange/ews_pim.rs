@@ -14,6 +14,7 @@ use mailcraft_model::vcard::{Card, PostalAddress, Typed};
 use serde_json::{Value, json};
 
 use crate::ews::{Client, El, esc};
+use crate::exchange::details::{Details, detail};
 use crate::graph_pim::{recurrence_of, rrule_of, rule_start, windows_zone, zone_of_name};
 use crate::{NetError, Result};
 
@@ -330,13 +331,31 @@ fn event_fields(e: &CalEvent) -> Vec<(&'static str, String)> {
     f
 }
 
+/// A contact's title before its name (MS-OXOCNTC `PidTagDisplayNamePrefix`): EWS has no field
+/// to write it (`CompleteName`, where it's read, can't be set).
+const NAME_PREFIX: &str = r#"<t:ExtendedFieldURI PropertyTag="0x3A45" PropertyType="String"/>"#;
+
+/// A field written when it says something.
+fn field(x: &mut String, name: &str, v: &str) {
+    if !v.trim().is_empty() {
+        x.push_str(&format!("<t:{name}>{}</t:{name}>", esc(v.trim())));
+    }
+}
+
 /// A person, in the order EWS wants a contact's fields.
 fn contact_xml(c: &Card) -> String {
+    let more = Details::of(c);
     let mut x = format!("<t:Contact><t:Body BodyType=\"Text\">{}</t:Body>", esc(&c.note));
+    // Its title (an item's extended properties come after its body, before a contact's fields).
+    if !more.prefix.trim().is_empty() {
+        x.push_str(&format!("<t:ExtendedProperty>{NAME_PREFIX}<t:Value>{}</t:Value></t:ExtendedProperty>", esc(more.prefix.trim())));
+    }
     x.push_str(&format!("<t:DisplayName>{}</t:DisplayName>", esc(&c.display())));
     if !c.given.is_empty() {
         x.push_str(&format!("<t:GivenName>{}</t:GivenName>", esc(&c.given)));
     }
+    field(&mut x, "MiddleName", &more.middle);
+    field(&mut x, "Nickname", &more.nickname);
     if !c.org.is_empty() {
         x.push_str(&format!("<t:CompanyName>{}</t:CompanyName>", esc(&c.org)));
     }
@@ -407,11 +426,27 @@ fn contact_xml(c: &Card) -> String {
     if let Some(b) = mailcraft_model::vcard::birthday_for_exchange(&c.birthday) {
         x.push_str(&format!("<t:Birthday>{b}T12:00:00Z</t:Birthday>"));
     }
+    field(&mut x, "BusinessHomePage", &more.web);
+    field(&mut x, "Department", &c.department);
+    field(&mut x, "Generation", &more.suffix);
+    let ims: Vec<&String> = more.ims.iter().filter(|v| !v.trim().is_empty()).collect();
+    if !ims.is_empty() {
+        x.push_str("<t:ImAddresses>");
+        for (i, v) in ims.into_iter().enumerate() {
+            x.push_str(&format!("<t:Entry Key=\"ImAddress{}\">{}</t:Entry>", i + 1, esc(v.trim())));
+        }
+        x.push_str("</t:ImAddresses>");
+    }
     if !c.title.is_empty() {
         x.push_str(&format!("<t:JobTitle>{}</t:JobTitle>", esc(&c.title)));
     }
+    field(&mut x, "Profession", &more.profession);
     if !c.family.is_empty() {
         x.push_str(&format!("<t:Surname>{}</t:Surname>", esc(&c.family)));
+    }
+    // An anniversary at midday UTC, as the birthday.
+    if let Some(a) = mailcraft_model::vcard::birthday_for_exchange(&more.anniversary) {
+        x.push_str(&format!("<t:WeddingAnniversary>{a}T12:00:00Z</t:WeddingAnniversary>"));
     }
     x.push_str("</t:Contact>");
     x
@@ -475,7 +510,7 @@ pub fn card_of(it: &El) -> Option<Card> {
         .unwrap_or_default();
     let birthday = it.text_of("Birthday").map(crate::exchange::birthday).unwrap_or_default();
     let body = it.child("Body").map(|b| b.text.trim().to_string()).unwrap_or_default();
-    Some(Card {
+    let mut card = Card {
         uid: id,
         name: text(it, "DisplayName"),
         given: text(it, "GivenName"),
@@ -483,12 +518,25 @@ pub fn card_of(it: &El) -> Option<Card> {
         emails,
         phones,
         org: text(it, "CompanyName"),
+        department: detail(&text(it, "Department")),
         title: text(it, "JobTitle"),
         note: body,
         addresses,
         birthday,
         ..Default::default()
-    })
+    };
+    Details {
+        middle: text(it, "MiddleName"),
+        prefix: it.child("CompleteName").map(|n| text(n, "Title")).unwrap_or_default(),
+        suffix: text(it, "Generation"),
+        nickname: text(it, "Nickname"),
+        profession: text(it, "Profession"),
+        web: text(it, "BusinessHomePage"),
+        ims: entries("ImAddresses").into_iter().map(|(_, v)| v).collect(),
+        anniversary: it.text_of("WeddingAnniversary").map(crate::exchange::birthday).unwrap_or_default(),
+    }
+    .put_in(&mut card);
+    Some(card)
 }
 
 /// Exchange's phone entries, by the kind each takes (two of business and home).

@@ -404,3 +404,18 @@ fn a_zone_goes_only_with_its_times() {
     // The server's copy not read: every field, as before.
     assert!(pushing::event_updates(&here, &event_fields(&here), None).1.contains(&"StartTimeZone"));
 }
+
+/// A contact's details as a server may send them (issue #324): too long, too many, not a day,
+/// read capped; the title from where Exchange gives it.
+#[test]
+fn a_contacts_details_from_the_server_are_capped() {
+    let ims: String = (1..=9).map(|i| format!("<t:Entry Key=\"ImAddress{i}\">im{i}@chat.example</t:Entry>")).collect();
+    let xml = format!(
+        "<t:Contact><t:ItemId Id=\"C1\"/><t:Nickname>{}</t:Nickname><t:CompleteName><t:Title>Dr.</t:Title></t:CompleteName>\
+         <t:ImAddresses>{ims}<t:Entry Key=\"ImAddress1\"> </t:Entry></t:ImAddresses><t:WeddingAnniversary>soon</t:WeddingAnniversary></t:Contact>",
+        "z".repeat(100_000)
+    );
+    let card = card_of(parse(&xml).find("Contact").unwrap()).unwrap();
+    assert!(card.nickname().chars().count() < 100_000);
+    assert_eq!((card.ims().len(), card.anniversary(), card.prefix()), (3, String::new(), "Dr.".into()));
+}

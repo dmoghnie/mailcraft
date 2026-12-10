@@ -157,6 +157,13 @@ impl Data {
                 out.push(err(if self.unrouted(&folder) { "ErrorFolderNotFound" } else { "ErrorAccessDenied" }));
                 continue;
             }
+            if m.name == "Contact"
+                && let Some(code) = super::contacts::refused(&m)
+            {
+                out.push(err(code));
+                continue;
+            }
+            let m = if m.name == "Contact" { super::contacts::kept(m) } else { m };
             if m.name == "CalendarItem" || m.name == "Contact" || m.name == "Task" || sticky {
                 let id = self.id("P");
                 out.push(ok(format!("<m:Items><t:{0}><t:ItemId Id=\"{id}\" ChangeKey=\"ck\"/></t:{0}></m:Items>", m.name)));

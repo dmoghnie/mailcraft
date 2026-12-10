@@ -553,20 +553,21 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 33. A contact's details: what isn't done yet
 
-- **Impact:** On an Exchange account (EWS or Microsoft 365), a contact's middle name, prefix,
-  suffix, nickname, department, profession, web pages, IM addresses and anniversary aren't read
-  from the server or sent to it: what's typed there stays on this computer until the contact
-  changes on the server (#324). A `.pst` file gives Outlook a contact's name parts and department,
-  but keeps its nickname, profession, IM addresses and anniversary (and web pages past the first)
-  in MailCraft's own text, which MailCraft reads back. A contact's categories, time zone and
-  related people are kept and printed, not edited. Nextcloud gives a vCard 4.0 card as 3.0, so one
-  saved here goes back as 3.0, in Nextcloud's conversion.
-- **Workaround:** Edit those details of an Exchange contact in Outlook or Outlook on the web.
-- **Cause:** Exchange's contacts are read and written field by field, and these fields aren't
-  among them yet (EWS has no prefix field to write). People has no **Categorize** for contacts.
-  MailCraft asks a CardDAV server for its cards without saying which vCard version it wants: a
-  server that holds only 3.0 may refuse one asked for in 4.0 (RFC 6352), which hasn't been tried
-  on each.
+- **Impact:** On a Microsoft 365 account, a contact's middle name, prefix, suffix, nickname,
+  department, profession, web pages, IM addresses and anniversary aren't sent to Graph or read
+  from it: they're gone once the contact is read from the server again (#324). On an EWS account,
+  a contact's web pages past the first and IM addresses past the third are, and the kind of the
+  web page sent (it comes back as a work page). A `.pst` file gives Outlook a contact's name parts
+  and department, but keeps its nickname, profession, IM addresses and anniversary (and web pages
+  past the first) in MailCraft's own text, which MailCraft reads back. A contact's categories,
+  time zone and related people are kept and printed, not edited. Nextcloud gives a vCard 4.0 card
+  as 3.0, so one saved here goes back as 3.0, in Nextcloud's conversion.
+- **Workaround:** Edit those details of a Microsoft 365 contact in Outlook or Outlook on the web.
+- **Cause:** Graph's contacts are read and written field by field, and these fields aren't among
+  them yet. EWS keeps one business home page and three IM addresses for a contact. People has no
+  **Categorize** for contacts. MailCraft asks a CardDAV server for its cards without saying which
+  vCard version it wants: a server that holds only 3.0 may refuse one asked for in 4.0 (RFC
+  6352), which hasn't been tried on each.
 
 ### 34. Drawn by the processor: costly frames
 

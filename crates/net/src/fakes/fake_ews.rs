@@ -633,6 +633,7 @@ fn xml(e: &El) -> String {
 }
 
 mod availability;
+mod contacts;
 mod directory;
 mod folders;
 mod items;
