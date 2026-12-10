@@ -79,6 +79,20 @@ fn start_and_due_times_go_together() {
     assert_eq!(stored(&s, &id, &uid).task.due_at(), Some(day(2026, 12, 20) + 10 * 3600));
 }
 
+/// A due day given alone (the To-Do bar's flags) to a task whose start has a time is due at that
+/// time of day: `DTSTART` and `DUE` are both days or both times (RFC 5545 §3.8.2.3), and a
+/// server that checks refused the task with one of each.
+#[test]
+fn a_due_day_beside_a_start_time_takes_its_time() {
+    let (mut s, id, due) = with_due_task("task-due-beside-start");
+    s.run("task.update", &json!({"uid": "t1", "due": ""})).unwrap();
+    s.run("task.update", &json!({"uid": "t1", "start": "2026-12-17", "startTime": "08:00"})).unwrap();
+    assert_eq!(stored(&s, &id, "t1").task.start_at(), Some(due - 86_400 + 7 * 3600));
+    s.run("task.update", &json!({"uid": "t1", "due": "2026-12-18"})).unwrap();
+    let t = &stored(&s, &id, "t1").task;
+    assert_eq!((t.due, t.due_at()), (Some(due), Some(due + 7 * 3600)), "at 08:00 here");
+}
+
 /// A time of day is kept on a CalDAV task list alone: a task kept here, or in an account with no
 /// task lists, keeps its days alone, and a time asked for one is refused.
 #[test]

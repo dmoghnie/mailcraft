@@ -165,11 +165,15 @@ fn new_time(t: &Task, before: Option<&Task>) -> bool {
     (start.is_some() && start != was_start) || (due.is_some() && due != was_due)
 }
 
-/// A CalDAV task's start day beside a due time starts at the start of its day (gap 14): its
-/// `DTSTART` and `DUE` have a time both or neither (RFC 5545 §3.8.2.3).
-fn start_of_day(clock: &mailcraft_model::dates::Clock, t: &mut Task) {
+/// A CalDAV task's `DTSTART` and `DUE` have a time both or neither (gap 14, RFC 5545 §3.8.2.3):
+/// a start day beside a due time starts at the start of its day; a due day beside a start time
+/// (given a due day alone, from the To-Do bar's flags say) is due at the start's time of day.
+fn times_in_step(clock: &mailcraft_model::dates::Clock, t: &mut Task) {
     if let (Some(day), None, Some(_)) = (t.start, t.start_at(), t.due_at()) {
         t.set_start_at(Some(clock.utc(day)));
+    }
+    if let (Some(day), None, Some(start)) = (t.due, t.due_at(), t.start_at()) {
+        t.set_due_at(Some(clock.utc(day.saturating_add(clock.local(start).rem_euclid(86_400)))));
     }
 }
 
@@ -520,7 +524,7 @@ impl Session {
         };
         let remote = self.tasks_sync(&account) || !list.is_empty();
         if !list.is_empty() {
-            start_of_day(&self.clock, &mut t);
+            times_in_step(&self.clock, &mut t);
         }
         let p = self.pim_mut(&account);
         // One it takes the place of keeps its item on the server: changed there, not made twice.
@@ -556,7 +560,7 @@ impl Session {
             return Err(CmdError::Disabled(TIMES_ON_CALDAV.into()));
         }
         if !list.is_empty() {
-            start_of_day(&clock, &mut t);
+            times_in_step(&clock, &mut t);
         }
         tidy(&mut t, now);
         if t == before {
