@@ -92,27 +92,10 @@ impl Session {
         if to.id == from {
             return Ok(serde_json::json!({"uid": uid, "account": account, "calendar": to.id, "moved": false}));
         }
-        // Each a calendar of the account's own (on this computer, or its server's), that can be
-        // changed: not one subscribed to by its link, nor a colleague's opened by their address.
-        let usable = |id: &str| id == LOCAL || is_server_calendar(id);
-        let read_only = |id: &str| p.calendars.iter().any(|c| c.id == id && c.read_only);
-        if !usable(&to.id) || to.read_only {
-            return Err(CmdError::Params(format!("`{}` can't be added to", to.name)));
-        }
-        if !usable(&from) || read_only(&from) {
-            return Err(CmdError::Params("this event's calendar can't be changed".into()));
-        }
-        let caldav = p.caldav_home.as_deref().is_some_and(|h| !h.is_empty());
-        if !caldav && (is_server_calendar(&to.id) || is_server_calendar(&from)) {
-            return Err(CmdError::Disabled("moving an event to another calendar isn't done on this account's server yet".into()));
+        if let Some(why) = move_refused(p, uid, &from, &to) {
+            return Err(why);
         }
         let parts: Vec<StoredEvent> = p.events.iter().filter(|e| e.event.uid == uid && e.calendar == from).cloned().collect();
-        if parts.iter().any(|e| mailcraft_model::ical::details_hidden(&e.event)) {
-            return Err(CmdError::Params("only this event's time can be seen: it can't be moved".into()));
-        }
-        if to.id == LOCAL && parts.iter().any(|e| !e.href.is_empty() && !e.event.attendees.is_empty()) {
-            return Err(CmdError::Params("a meeting stays on the server: deleted there, its guests or organizer would be told".into()));
-        }
         // Off the server: deleted there.
         let remote = if to.id == LOCAL { super::invite::delete_items(p, &parts) } else { true };
         for e in p.events.iter_mut().filter(|e| e.event.uid == uid && e.calendar == from) {
@@ -127,6 +110,15 @@ impl Session {
         p.placed.retain(|u| u != uid || to.id == LOCAL);
         self.after_pim_change(&account, remote);
         Ok(serde_json::json!({"uid": uid, "account": account, "calendar": to.id, "moved": true}))
+    }
+
+    /// The calendars of its account the event `uid` can move to ([`Session::move_event_to`]),
+    /// in the order the account lists them: none for an event that can't move, nor the one
+    /// it's in. The calendar views offer these to drag it onto and in its menu.
+    pub fn move_targets(&self, uid: &str) -> Vec<&CalendarInfo> {
+        let Some((account, e)) = self.find_event(uid) else { return Vec::new() };
+        let Some(p) = self.pim.get(account) else { return Vec::new() };
+        p.calendars.iter().filter(|c| c.id != e.calendar && move_refused(p, uid, &e.calendar, c).is_none()).collect()
     }
 
     /// Keep an account's calendar on this computer as it is: moving its events isn't offered
@@ -163,4 +155,31 @@ impl Session {
         self.save_pim(&account);
         Ok(serde_json::json!({"account": account, "calendar": chosen}))
     }
+}
+
+/// Why the event `uid` can't move from the calendar `from` to `to` (both its account's), if it
+/// can't ([`Session::move_event_to`]).
+fn move_refused(p: &Pim, uid: &str, from: &str, to: &CalendarInfo) -> Option<CmdError> {
+    // Each a calendar of the account's own (on this computer, or its server's), that can be
+    // changed: not one subscribed to by its link, nor a colleague's opened by their address.
+    let usable = |id: &str| id == LOCAL || is_server_calendar(id);
+    let read_only = |id: &str| p.calendars.iter().any(|c| c.id == id && c.read_only);
+    if !usable(&to.id) || to.read_only {
+        return Some(CmdError::Params(format!("`{}` can't be added to", to.name)));
+    }
+    if !usable(from) || read_only(from) {
+        return Some(CmdError::Params("this event's calendar can't be changed".into()));
+    }
+    let caldav = p.caldav_home.as_deref().is_some_and(|h| !h.is_empty());
+    if !caldav && (is_server_calendar(&to.id) || is_server_calendar(from)) {
+        return Some(CmdError::Disabled("moving an event to another calendar isn't done on this account's server yet".into()));
+    }
+    let mut parts = p.events.iter().filter(|e| e.event.uid == uid && e.calendar == from);
+    if parts.clone().any(|e| mailcraft_model::ical::details_hidden(&e.event)) {
+        return Some(CmdError::Params("only this event's time can be seen: it can't be moved".into()));
+    }
+    if to.id == LOCAL && parts.any(|e| !e.href.is_empty() && !e.event.attendees.is_empty()) {
+        return Some(CmdError::Params("a meeting stays on the server: deleted there, its guests or organizer would be told".into()));
+    }
+    None
 }

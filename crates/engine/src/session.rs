@@ -226,6 +226,9 @@ pub enum Undo {
     /// An event dragged to another time, or its edge to another start or end (`event.move`): it
     /// (that occurrence alone, when given) moved back as far.
     EventMove { uid: String, by: i64, occurrence: Option<i64>, edge: Option<crate::session::pim::Edge> },
+    /// An event moved to another calendar of its account alone (`event.update`'s `calendar`,
+    /// issue #279): it, and the calendar it was in, to move it back to.
+    EventCalendar { uid: String, calendar: String },
 }
 
 /// A message's follow-up as MailCraft kept it, for Undo: by its follow-up id, its due and done

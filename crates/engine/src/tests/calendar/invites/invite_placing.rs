@@ -366,6 +366,51 @@ fn an_event_moves_to_another_calendar_of_its_account() {
     assert!(matches!(s.move_event_to("plan", OWN), Err(CmdError::Disabled(_))));
 }
 
+/// Gap 23: an event dragged onto another calendar, or moved there from its menu, goes through
+/// `event.update`'s `calendar` alone; the calendars it's offered are those it can move to (not
+/// its own, one only read, this computer's for a meeting on the server, nor any on a server that
+/// isn't CalDAV), and Undo moves it back. Moved with its form's other changes, Undo leaves it.
+#[test]
+fn an_event_moved_alone_to_another_calendar_is_undone() {
+    let (mut s, id) = imap_session("placing-move-undo");
+    s.run("event.create", &json!({"account": id, "summary": "Dentist", "start": NOW + 3600, "end": NOW + 7200})).unwrap();
+    const WORK: &str = "https://dav.example.org/SOGo/dav/riley/Calendar/work/";
+    let stored = |uid: &str, attendees: Vec<Attendee>| StoredEvent {
+        calendar: OWN.into(),
+        href: format!("{OWN}{uid}.ics"),
+        etag: "\"1\"".into(),
+        event: CalEvent { uid: uid.into(), summary: uid.into(), start: NOW + 3600, end: NOW + 7200, attendees, ..Default::default() },
+        dirty: false,
+    };
+    let guest = Attendee { email: ZOE.1.into(), partstat: "NEEDS-ACTION".into(), ..Default::default() };
+    found(&mut s, &id, vec![stored("gym", Vec::new()), stored("plan", vec![guest])]);
+    let p = s.pim.get_mut(&id).unwrap();
+    p.calendars.push(cal(WORK, "Work", false));
+    p.calendars.push(CalendarInfo { id: "https://dav.example.org/ro/".into(), name: "Holidays".into(), read_only: true, ..Default::default() });
+    let targets = |s: &Session, uid: &str| s.move_targets(uid).iter().map(|c| c.name.clone()).collect::<Vec<_>>();
+    assert_eq!(targets(&s, "gym"), ["Sam's team", "Calendar", "Work"]);
+    assert_eq!(targets(&s, "plan"), ["Sam's team", "Work"], "a meeting on the server isn't offered this computer's");
+    assert!(targets(&s, "nothing").is_empty());
+
+    let calendar = |s: &Session, uid: &str| s.find_event(uid).unwrap().1.calendar.clone();
+    s.run("event.update", &json!({"uid": "gym", "calendar": WORK})).unwrap();
+    assert_eq!(calendar(&s, "gym"), WORK);
+    let r = s.run("edit.undo", &json!({})).unwrap();
+    assert_eq!((r["undone"].as_str(), calendar(&s, "gym").as_str()), (Some("event"), OWN), "moved back");
+    assert!(s.run("edit.undo", &json!({})).is_err(), "once");
+    // Where it is already: nothing to undo.
+    s.run("event.update", &json!({"uid": "gym", "calendar": OWN})).unwrap();
+    assert!(s.run("edit.undo", &json!({})).is_err());
+    // With the form's other changes: those and the move stay.
+    s.run("event.update", &json!({"uid": "gym", "calendar": "Work", "summary": "Gym, later"})).unwrap();
+    assert!(s.run("edit.undo", &json!({})).is_err());
+    assert_eq!((calendar(&s, "gym").as_str(), s.find_event("gym").unwrap().1.event.summary.as_str()), (WORK, "Gym, later"));
+
+    // A server that isn't CalDAV: none of the server's offered.
+    s.pim.get_mut(&id).unwrap().caldav_home = Some(String::new());
+    assert!(targets(&s, "gym").is_empty());
+}
+
 /// A sync taken in is kept by its number, saved, for the next to wait for (it reads what's saved
 /// to send what changed here): a lower one (from an earlier run) doesn't take it back, and one
 /// with only people's calendars just opened doesn't count.
