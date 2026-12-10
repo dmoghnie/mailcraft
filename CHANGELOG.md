@@ -118,6 +118,7 @@ on GitHub.
 - In the browser, your OpenPGP key is kept locked with its passphrase, unlocked when you give it, and reads, signs and encrypts mail: import its file in **File › Info › Security**, and after the page is opened again, **Unlock…** there asks for the passphrase (it opens every key it's the passphrase of). The passphrase isn't kept; a key without one is used until the page is closed and not kept.
 - Undo puts back an event dragged in the calendar to another time or day, or by its edge to another start or end; the guests of your own meeting hear of it put back.
 - An all-day event's first or last day is changed by dragging its end along the all-day row of the day, work week and week views, or in the month view, a day at a time, with Undo; a meeting someone else organized keeps its days.
+- The meeting's band in the Scheduling Assistant can be dragged to another time, a quarter hour at a time, its length kept; a click on a time still moves it there, and Esc while dragging leaves it where it was.
 
 ### Changed
 

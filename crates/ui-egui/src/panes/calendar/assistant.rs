@@ -2,7 +2,8 @@
 //! meeting's day, a row of everyone together, one for the user and one for each guest, their
 //! times taken drawn as the Schedule view draws them (#141), the hours they don't work shaded
 //! (#206), and the meeting's own time across them all. A click moves the meeting there, its
-//! length kept. The guests' times come from the account's server (#242), asked for by the form.
+//! length kept; its band dragged moves it by quarter hours, within the day shown. The guests'
+//! times come from the account's server (#242), asked for by the form.
 
 use mailcraft_engine::GuestTimes;
 
@@ -92,7 +93,7 @@ pub(crate) fn draw(ui: &mut Ui, s: &Session, t: &Tokens, m: &Meeting<'_>) -> Opt
     let all = rows(s, m, (day0, day1));
     let width = ui.available_width().max(NAMES_W + 120.0);
     let height = HEAD + ROW_H * (all.len() + 1) as f32;
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, height), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, height), Sense::click_and_drag());
     let grid = Rect::from_min_max(pos2(rect.min.x + NAMES_W, rect.min.y), rect.max);
     let span = (day1 - day0).max(3600) as f32;
     let x = |t: i64| grid.min.x + (t.clamp(day0, day1) - day0) as f32 / span * grid.width();
@@ -152,16 +153,65 @@ pub(crate) fn draw(ui: &mut Ui, s: &Session, t: &Tokens, m: &Meeting<'_>) -> Opt
     for (a, b, show_as) in all.iter().flat_map(|r| r.taken.iter()) {
         bar(&p, t, mm, (x(*a), x(*b)), (y0, y1), *show_as);
     }
-    // The meeting, across every row.
-    let band = mm.rect(Rect::from_min_max(pos2(x(m.start), row_y(0)), pos2(x(m.end).max(x(m.start) + 2.0), grid.max.y)));
+    // The moment at a point (as for left to right) along the hours.
+    let time_at = |px: f32| day0 + (((px - grid.min.x) / grid.width() * span) as i64);
+    // The meeting, across every row: where it's dragged to while its band is dragged.
+    let band_at = |start: i64, end: i64| Rect::from_min_max(pos2(x(start), row_y(0)), pos2(x(end).max(x(start) + 2.0), grid.max.y));
+    let dragged = band_drag(ui, s, &resp, mm, (band_at(m.start, m.end), time_at), (day0, day1), m);
+    let (start, end) = dragged.map_or((m.start, m.end), |(to, _)| (to, to + (m.end - m.start)));
+    let band = mm.rect(band_at(start, end));
     p.rect_filled(band, 2.0, t.accent.gamma_multiply(0.18));
     p.rect_stroke(band, 2.0, egui::Stroke::new(2.0, t.accent), egui::StrokeKind::Inside);
     p.line_segment([pos2(rect.min.x, grid.max.y), pos2(grid.max.x, grid.max.y)], egui::Stroke::new(1.0, t.border));
+    if let Some((to, done)) = dragged {
+        return (done && to != m.start).then_some(to);
+    }
     // A click on the hours: the meeting moves there, to the half hour (read where it's drawn).
-    let resp = resp.on_hover_text(tl!("Click a time to move the meeting there"));
+    let on_band = resp.hover_pos().is_some_and(|p| band.contains(p));
+    let resp = if on_band {
+        resp.on_hover_cursor(egui::CursorIcon::Grab).on_hover_text(tl!("Drag to move the meeting"))
+    } else {
+        resp.on_hover_text(tl!("Click a time to move the meeting there"))
+    };
     let at = resp.interact_pointer_pos().filter(|_| resp.clicked()).map(|p| mm.pos(p)).filter(|p| p.x >= grid.min.x && p.y >= grid.min.y + HEAD)?;
-    let t0 = day0 + (((at.x - grid.min.x) / grid.width() * span) as i64);
+    let t0 = time_at(at.x);
     Some(t0 - (s.clock.local(t0)).rem_euclid(1800))
+}
+
+/// The meeting's band (`band`, as for left to right, and the moment at a point along the hours)
+/// dragged: where it starts now, by quarter hours and within the day shown (`day0..day1`), and
+/// whether it was let go. `None` when it isn't being dragged: the drag started off the band, or
+/// Esc called it off.
+fn band_drag(
+    ui: &Ui,
+    s: &Session,
+    resp: &egui::Response,
+    mm: crate::bidi::Mirror,
+    (band, time_at): (Rect, impl Fn(f32) -> i64),
+    (day0, day1): (i64, i64),
+    m: &Meeting<'_>,
+) -> Option<(i64, bool)> {
+    // How far into the meeting it was grabbed, as the drag started on its band.
+    let grab_id = resp.id.with("band-grab");
+    if resp.drag_started() {
+        let down = ui.input(|i| i.pointer.press_origin()).map(|p| mm.pos(p));
+        let grab = down.filter(|p| band.contains(*p)).map(|p| time_at(p.x) - m.start);
+        ui.data_mut(|d| d.insert_temp(grab_id, grab));
+    }
+    let grab = ui.data(|d| d.get_temp::<Option<i64>>(grab_id)).flatten()?;
+    let drag = super::moving::dragged(ui, resp, mm.rect(band));
+    // Esc calls the drag off, and leaves the form open (it closed it too).
+    if resp.dragged() || resp.drag_stopped() {
+        ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+    }
+    let drag = drag?;
+    ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+    let raw = time_at(mm.x(drag.pointer.x)).saturating_sub(grab);
+    // To the nearest quarter hour, on the local clock.
+    let into = s.clock.local(raw).rem_euclid(900);
+    let to = raw - into + if into >= 450 { 900 } else { 0 };
+    let latest = (day1 - (m.end - m.start)).max(day0);
+    Some((to.clamp(day0, latest), drag.done))
 }
 
 /// A time taken from `x0` to `x1` (as for left to right, drawn through `m`), in a row between

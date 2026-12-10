@@ -2552,6 +2552,7 @@ count	occurrences	פעמים
 	To: {who}	אל: {who}
 	Asking their server…	שואלים את השרת שלהם…
 	Click a time to move the meeting there	לחיצה על שעה מעבירה אליה את הפגישה
+	Drag to move the meeting	גרירה מעבירה את הפגישה
 	Hide Scheduling Assistant	הסתרת עוזר התזמון
 	Scheduling Assistant	עוזר התזמון
 	The next time you and your guests are all free	הזמן הבא שבו את/ה וכל המשתתפים פנויים

@@ -2561,6 +2561,7 @@ count	occurrences	مرات
 	To: {who}	إلى: {who}
 	Asking their server…	جارٍ سؤال خادمهم…
 	Click a time to move the meeting there	انقر وقتًا لنقل الاجتماع إليه
+	Drag to move the meeting	اسحب لنقل الاجتماع
 	Hide Scheduling Assistant	إخفاء مساعد الجدولة
 	Scheduling Assistant	مساعد الجدولة
 	The next time you and your guests are all free	الوقت التالي الذي تكون فيه أنت وكل الحضور متفرغين

@@ -279,3 +279,89 @@ fn a_room_is_picked_from_those_the_server_lists() {
     );
     windows::layout::SIZE.with(|s| s.set(egui::vec2(1280.0, 800.0)));
 }
+
+/// A meeting's form at 10:00 to 11:00 next Monday, Ana its guest, its Scheduling Assistant open,
+/// drawn at 1280 by 1000: the app, its context, and that day's midnight.
+fn assistant_open(name: &str) -> (MailApp, egui::Context, i64) {
+    let (mut a, _) = app(name);
+    a.session.prefs.animations = false;
+    windows::layout::SIZE.with(|s| s.set(egui::vec2(1280.0, 1000.0)));
+    let ctx = egui::Context::default();
+    for p in a.session.pim.values_mut() {
+        p.events.clear();
+    }
+    let today = a.session.clock.local_day(NOW);
+    let monday = today + 7 - i64::from(mailcraft_engine::model::dates::weekday_index(today));
+    let midnight = a.session.clock.midnight(monday);
+    let mut d = Dialog::new_event(&a.session, Some(midnight + 10 * 3600));
+    if let Dialog::Event(f) = &mut d {
+        f.summary = "Planning".into();
+        f.guests = format!("Ana Lima <{ANA}>");
+        f.assist = true;
+    }
+    a.ui.dialog = Some(d);
+    for _ in 0..4 {
+        texts(&ctx, &mut a, vec![]);
+    }
+    (a, ctx, midnight)
+}
+
+/// The form's start and end, as moments.
+fn form_times(a: &MailApp) -> (Option<i64>, Option<i64>) {
+    let Some(Dialog::Event(f)) = a.ui.dialog.as_ref() else { panic!("the form stays") };
+    let clock = a.session.clock;
+    let moment =
+        |date: &str, time: &str| mailcraft_engine::parse_local(&format!("{date}T{}", crate::pim_dialogs::time_param(time)), &clock).map(|(t, _)| t);
+    (moment(&f.date, &f.start), moment(&f.end_date, &f.end))
+}
+
+/// Where the assistant's hours' lines are (from their names over its rows), and its first row's
+/// middle.
+fn assistant_hours(drawn: &[Drawn]) -> (impl Fn(&str) -> f32 + '_, f32) {
+    let together = drawn.iter().rev().find(|d| d.text == "All together" && d.clip.intersects(d.ink)).map(|d| d.ink).expect("all together");
+    let line = move |h: &str| {
+        let over =
+            |d: &&Drawn| d.text == h && d.clip.intersects(d.ink) && d.ink.center().y < together.min.y && d.ink.center().y > together.min.y - 30.0;
+        drawn.iter().find(over).map(|d| d.rect.min.x - 3.0).unwrap_or_else(|| panic!("{h} over the rows"))
+    };
+    (line, together.center().y)
+}
+
+/// The meeting's band in the Scheduling Assistant dragged moves the meeting by as far, in quarter
+/// hours, its length kept; Esc on the way leaves it; a drag begun off the band moves nothing; a
+/// click still moves it to the half hour clicked.
+#[test]
+fn the_meetings_band_is_dragged_in_the_scheduling_assistant() {
+    let (mut a, ctx, midnight) = assistant_open("assistant-drag");
+    let at = |h: f32| midnight + (h * 3600.0) as i64;
+    let drawn = texts(&ctx, &mut a, vec![]);
+    let (line, y) = assistant_hours(&drawn);
+    let hour = line("11:00") - line("10:00");
+    assert!(hour > 20.0, "{hour}");
+    // From its middle, an hour and a quarter later.
+    let from = egui::pos2(line("10:00") + hour / 2.0, y);
+    drag(&ctx, &mut a, from, from + egui::vec2(hour * 1.25, 0.0));
+    assert_eq!(form_times(&a), (Some(at(11.25)), Some(at(12.25))), "an hour and a quarter later, an hour long");
+    // Esc on the way: where it was.
+    let drawn = texts(&ctx, &mut a, vec![]);
+    let (line, y) = assistant_hours(&drawn);
+    let from = egui::pos2(line("11:00") + hour * 0.75, y);
+    let press = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+    let esc = Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE };
+    texts(&ctx, &mut a, vec![Event::PointerMoved(from)]);
+    texts(&ctx, &mut a, vec![press(from, true)]);
+    texts(&ctx, &mut a, vec![Event::PointerMoved(from + egui::vec2(hour, 0.0))]);
+    texts(&ctx, &mut a, vec![Event::PointerMoved(from + egui::vec2(2.0 * hour, 0.0)), esc]);
+    texts(&ctx, &mut a, vec![press(from + egui::vec2(2.0 * hour, 0.0), false)]);
+    texts(&ctx, &mut a, vec![]);
+    assert_eq!(form_times(&a), (Some(at(11.25)), Some(at(12.25))), "called off, the form left open");
+    // A drag begun off the band moves nothing.
+    let off = egui::pos2(line("14:00") + hour / 2.0, y);
+    drag(&ctx, &mut a, off, off - egui::vec2(2.0 * hour, 0.0));
+    assert_eq!(form_times(&a), (Some(at(11.25)), Some(at(12.25))), "off the band");
+    // A click: to the half hour clicked.
+    click(&ctx, &mut a, egui::pos2(line("15:00") + hour * 0.75, y));
+    texts(&ctx, &mut a, vec![]);
+    assert_eq!(form_times(&a), (Some(at(15.5)), Some(at(16.5))), "clicked");
+    windows::layout::SIZE.with(|s| s.set(egui::vec2(1280.0, 800.0)));
+}

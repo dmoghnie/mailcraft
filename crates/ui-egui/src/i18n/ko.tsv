@@ -2555,6 +2555,7 @@ count	occurrences	회
 	To: {who}	받는 사람: {who}
 	Asking their server…	상대 서버에 묻는 중…
 	Click a time to move the meeting there	시간을 클릭하면 모임을 그곳으로 옮깁니다
+	Drag to move the meeting	끌어서 모임을 옮깁니다
 	Hide Scheduling Assistant	일정 도우미 숨기기
 	Scheduling Assistant	일정 도우미
 	The next time you and your guests are all free	나와 참석자 모두가 비어 있는 다음 시간
