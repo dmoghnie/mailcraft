@@ -1,7 +1,7 @@
 //! OpenPGP as it arrives: armor and packets read as keys (public, secret, Autocrypt's), a message
 //! decrypted with a test key and its signature checked, signatures detached and cleartext, and
 //! PGP/MIME and inline PGP found in a message (in a plain text, base64 or not, an HTML one, or
-//! both versions of one).
+//! both versions of one, alone or beside attachments, and what it held put back in its place).
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
@@ -33,7 +33,9 @@ fuzz_target!(|input: &[u8]| {
     let _ = pgp::read_secret_key(input, "secret");
     let text = String::from_utf8_lossy(input);
     let _ = pgp::autocrypt::parse(&text);
-    let _ = mailcraft_mime::pgp::protection(input);
+    if let mailcraft_mime::pgp::Protection::Inline { at: Some(at), .. } = mailcraft_mime::pgp::protection(input) {
+        let _ = mailcraft_mime::pgp::with_text_part(input, &at, b"Content-Type: text/plain\r\n\r\nx");
+    }
     let _ = mailcraft_mime::pgp::may_carry(input);
     let _ = mailcraft_mime::pgp::autocrypt(input);
     let _ = mailcraft_mime::pgp::key_parts(input);

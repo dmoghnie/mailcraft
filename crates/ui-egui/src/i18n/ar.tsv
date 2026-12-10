@@ -1186,6 +1186,8 @@ month	May	مايو
 	Hide the subject of encrypted mail	إخفاء موضوع البريد المشفّر
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	في الطريق يظهر [...]؛ والموضوع الحقيقي في الداخل لمستلميه (حماية الترويسة).
 	Its subject and addresses were protected inside it too.	كان موضوعها وعناوينها محميّة في داخلها أيضًا.
+	Only the message's text is encrypted; its attachments aren't.	نص الرسالة وحده مشفّر؛ مرفقاتها ليست مشفّرة.
+	Only the message's text is signed; its attachments aren't.	نص الرسالة وحده موقّع؛ مرفقاتها ليست موقّعة.
 	Check whether certificates were withdrawn	التحقق مما إذا كانت الشهادات قد سُحبت
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	عند عرض بريد موقّع، تُسأل جهة إصدار شهادته إن كانت قد سحبتها. وبذلك تعرف تلك الجهة بريدَ مَن تقرأ
 	Asking its authority whether the certificate was withdrawn…	جارٍ سؤال الجهة المصدرة إن كانت الشهادة قد سُحبت…

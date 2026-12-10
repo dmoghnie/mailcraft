@@ -234,6 +234,57 @@ fn inline_pgp_in_html_and_base64_mail_is_read() {
     assert!(matches!(security(&s).signed.unwrap().seal, Seal::Broken(why) if why.contains("changed after it was signed")));
 }
 
+/// Ana's mail of `text` (a plain text) with a PDF attached beside it, as Mailvelope and FlowCrypt
+/// send a text and its files.
+fn beside_a_pdf(text: &str) -> Vec<u8> {
+    let pdf = mailcraft_model::base64::encode(b"%PDF-1.7 the plan");
+    let body = format!(
+        "--mix\r\nContent-Type: text/plain; charset=us-ascii\r\n\r\n{text}\r\n--mix\r\nContent-Type: application/pdf; name=\"plan.pdf\"\r\n\
+Content-Disposition: attachment; filename=\"plan.pdf\"\r\nContent-Transfer-Encoding: base64\r\n\r\n{pdf}\r\n--mix--\r\n"
+    );
+    from_ana(false, "multipart/mixed; boundary=\"mix\"", &body)
+}
+
+fn attachment_names(s: &Session) -> Vec<String> {
+    s.reading.as_ref().and_then(|r| r.parsed.as_ref()).map(|p| p.attachments.iter().map(|a| a.name.clone()).collect()).unwrap_or_default()
+}
+
+/// Inline PGP in a text with attachments beside it: before, such mail showed its armor, neither
+/// decrypted nor checked. Its text is read as a message of one text is, the attachments stay
+/// listed, and it's said that only the text was protected.
+#[test]
+fn an_encrypted_text_beside_attachments_is_decrypted_and_said_to_be_partial() {
+    let mut s = with_key("pgp-beside");
+    let asc = |name: &str| String::from_utf8(pgpdata(name)).unwrap();
+    s.run("pgp.importPublic", &json!({"path": pgppath("ana.asc")})).unwrap();
+    let key = open_raw(&mut s, 9551, &beside_a_pdf(&asc("ana-inline.asc")));
+    let sec = security(&s);
+    assert_eq!(sec.lock, Some(Lock::Opening), "{sec:?}");
+    assert!(sec.pgp && sec.partial);
+    assert!(s.jobs.iter().any(|j| matches!(j, Job::Pgp { work: PgpWork::Decrypt { inline: true, .. }, .. })));
+    answer_decrypt(&mut s);
+    let sec = security(&s);
+    assert_eq!(sec.lock, Some(Lock::Open { authenticated: true }));
+    assert_eq!(sec.signed.as_ref().map(|x| &x.seal), Some(&Seal::Trusted));
+    assert!(sec.partial, "only the text was encrypted");
+    assert!(text(&s).contains("signed in the text itself") && !text(&s).contains("BEGIN PGP"), "{}", text(&s));
+    assert_eq!(attachment_names(&s), ["plan.pdf"]);
+    // As it reads for a reply or a print: the same.
+    let readable = mailcraft_mime::parse(&s.readable_raw(&key).unwrap()).unwrap();
+    assert!(readable.text.contains("signed in the text itself"));
+    assert_eq!(readable.attachments.len(), 1);
+    // A cleartext-signed text beside the same attachment: it holds, for the text alone.
+    open_raw(&mut s, 9552, &beside_a_pdf(&asc("ana-clearsigned.txt")));
+    let sec = security(&s);
+    assert_eq!(sec.signed.as_ref().map(|x| &x.seal), Some(&Seal::Trusted), "{sec:?}");
+    assert!(sec.partial && sec.lock.is_none());
+    assert!(text(&s).contains("signed in the text itself") && !text(&s).contains("BEGIN PGP"));
+    assert_eq!(attachment_names(&s), ["plan.pdf"]);
+    // The text alone, as a message: all of it was signed.
+    open_raw(&mut s, 9553, &from_ana(false, "text/plain; charset=us-ascii", &asc("ana-clearsigned.txt")));
+    assert!(!security(&s).partial);
+}
+
 #[test]
 fn pgp_mail_for_someone_else_says_why() {
     let mut s = session("pgp-nokey");

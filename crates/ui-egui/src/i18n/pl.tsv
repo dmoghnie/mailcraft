@@ -1195,6 +1195,8 @@ date	December	grudnia
 	Hide the subject of encrypted mail	Ukrywaj temat zaszyfrowanych wiadomości
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	Po drodze widoczny jest temat [...]; prawdziwy znajduje się wewnątrz, dla odbiorców (ochrona nagłówków).
 	Its subject and addresses were protected inside it too.	Jej temat i adresy również były chronione wewnątrz.
+	Only the message's text is encrypted; its attachments aren't.	Zaszyfrowany jest tylko tekst wiadomości, jej załączniki nie.
+	Only the message's text is signed; its attachments aren't.	Podpisany jest tylko tekst wiadomości, jej załączniki nie.
 	Check whether certificates were withdrawn	Sprawdzaj, czy certyfikaty zostały unieważnione
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	Podczas wyświetlania podpisanej wiadomości urząd certyfikacji jest pytany, czy unieważnił jej certyfikat. Urząd dowiaduje się wtedy, czyją pocztę czytasz
 	Asking its authority whether the certificate was withdrawn…	Pytanie urzędu certyfikacji, czy certyfikat został unieważniony…

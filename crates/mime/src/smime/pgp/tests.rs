@@ -44,7 +44,7 @@ fn pgp_mime_is_told_from_the_rest() {
 fn inline_pgp_counts_in_a_text_alone() {
     let inline = "From: a@b.example\r\nContent-Type: text/plain; charset=ISO-8859-1\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n\
 -----BEGIN PGP MESSAGE-----\r\n\r\nhQ=3D\r\n-----END PGP MESSAGE-----\r\n";
-    let Protection::Inline { body, charset, html: false } = protection(inline.as_bytes()) else { panic!() };
+    let Protection::Inline { body, charset, html: false, at: None } = protection(inline.as_bytes()) else { panic!() };
     assert!(body.starts_with(b"-----BEGIN PGP MESSAGE-----\r\n\r\nhQ=\r\n"), "transfer encoding undone");
     assert_eq!(charset, "iso-8859-1");
     // No Content-Type at all is text too; a block quoted inside a line isn't one.
@@ -105,7 +105,7 @@ fn holds_lines(body: &[u8], block: &str) -> bool {
 #[test]
 fn inline_pgp_is_read_in_html_base64_and_alternative() {
     let inline_of = |raw: &[u8]| match protection(raw) {
-        Protection::Inline { body, charset, html } => Some((body, charset, html)),
+        Protection::Inline { body, charset, html, at: None } => Some((body, charset, html)),
         _ => None,
     };
     // A plain text in base64.
@@ -195,6 +195,129 @@ fn html_tables_are_read_cell_after_cell_for_a_block() {
     let raw = message("text/html", &cells);
     assert!(matches!(protection(&raw), Protection::Inline { body, html: true, .. } if holds_lines(&body, BLOCK)));
     assert!(may_carry(&raw));
+}
+
+/// Ana's mail of `parts` (each a MIME entity: its header fields, a blank line, its body),
+/// `multipart/mixed` at boundary `mix`.
+fn mixed_of(parts: &[String]) -> Vec<u8> {
+    let body: String = parts.iter().map(|p| format!("--mix\r\n{p}\r\n")).collect();
+    message("multipart/mixed; boundary=\"mix\"", &format!("This is a multi-part message in MIME format.\r\n{body}--mix--\r\n"))
+}
+
+/// An attachment of `bytes` named `name`, in base64.
+fn attachment(mime: &str, name: &str, bytes: &[u8], disposition: bool) -> String {
+    let b = encodify::base64::STANDARD.encode(bytes);
+    let lines: String = b.as_bytes().chunks(76).map(|c| format!("{}\r\n", String::from_utf8_lossy(c))).collect();
+    let disposition = if disposition { format!("Content-Disposition: attachment; filename=\"{name}\"\r\n") } else { String::new() };
+    format!("Content-Type: {mime}; name=\"{name}\"\r\n{disposition}Content-Transfer-Encoding: base64\r\n\r\n{}", lines.trim_end())
+}
+
+/// A text holding `text`, in quoted-printable.
+fn qp_text(text: &str) -> String {
+    format!("Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n{}", qp(text))
+}
+
+/// The decoded bytes of `raw`'s attachments, in order.
+fn attachments_of(raw: &[u8]) -> Vec<Vec<u8>> {
+    let read = crate::parse(raw).expect("it parses");
+    read.attachments.iter().map(|a| crate::attachment_data(raw, a.index).expect("its bytes")).collect()
+}
+
+/// Inline PGP in the text of a message with attachments (Mailvelope and FlowCrypt attach files
+/// beside a text): before, nothing but a message that was one text was looked into. Only the
+/// text counts, as a range of the message; the attachments stay as they are.
+#[test]
+fn inline_pgp_beside_attachments_is_its_text_alone() {
+    let pdf: Vec<u8> = (0..3000u32).map(|i| (i * 7 % 256) as u8).collect();
+    let png: Vec<u8> = (0..900u32).map(|i| (i * 13 % 256) as u8).collect();
+    let text = qp_text(&format!("Hi Bo,\n\n{BLOCK}"));
+    let raw = mixed_of(&[text.clone(), attachment("application/pdf", "plan.pdf", &pdf, true), attachment("image/png", "logo.png", &png, false)]);
+    let Protection::Inline { body, charset, html: false, at: Some(at) } = protection(&raw) else {
+        panic!("{:?}", protection(&raw));
+    };
+    assert!(holds_lines(&body, BLOCK) && charset == "utf-8");
+    assert_eq!(&raw[at.clone()], text.as_bytes(), "the first part's header through its body");
+    assert!(may_carry(&raw) && super::super::is_protected(&raw));
+    // What it held goes in its place; every other byte is as it was.
+    let entity = b"Content-Type: text/plain; charset=utf-8\r\n\r\nHi Bo, the plan is attached.\r\n";
+    let read = with_text_part(&raw, &at, entity);
+    assert_eq!(&read[..at.start], &raw[..at.start]);
+    assert_eq!(&read[at.start + entity.len()..], &raw[at.end..]);
+    assert_eq!(attachments_of(&read), [pdf.clone(), png.clone()]);
+    assert_eq!(crate::parse(&read).unwrap().text.trim(), "Hi Bo, the plan is attached.");
+    assert_eq!(protection(&read), Protection::None, "nothing more to read");
+    // Stored with bare line ends, the same.
+    let lf = String::from_utf8(raw.clone()).unwrap().replace("\r\n", "\n");
+    assert!(matches!(protection(lf.as_bytes()), Protection::Inline { at: Some(_), .. }));
+    // A text that has the message's delimiter in it can't end its part early.
+    let tricky = b"Content-Type: text/plain\r\n\r\nabove\r\n--mix\r\nContent-Type: text/html\r\n\r\n<b>below</b>\r\n";
+    let read = with_text_part(&raw, &at, tricky);
+    assert_eq!(attachments_of(&read), [pdf.clone(), png.clone()]);
+    let shown = crate::parse(&read).unwrap().text;
+    assert!(shown.contains("--mix") && shown.contains("<b>below</b>"), "{shown:?}");
+    // A range that isn't the message's leaves it as it is.
+    assert_eq!(with_text_part(&raw, &(5..raw.len() + 1), entity), raw);
+    #[allow(clippy::reversed_empty_ranges)]
+    let backwards = 9..5;
+    assert_eq!(with_text_part(&raw, &backwards, entity), raw);
+}
+
+/// EFAIL: a block anywhere but in a first text that has only attachments beside it isn't read,
+/// so one an attacker puts among content of their own is never decrypted into it.
+#[test]
+fn a_block_among_other_content_is_not_read() {
+    let pdf = attachment("application/pdf", "plan.pdf", b"%PDF-1.7", true);
+    let block = qp_text(&format!("Hi Bo,\n\n{BLOCK}"));
+    let hello = qp_text("Hello,\n");
+    let cases = [
+        // In a second text.
+        mixed_of(&[hello.clone(), block.clone(), pdf.clone()]),
+        // The first part sent as an attachment.
+        mixed_of(&[
+            block.replace("Content-Type: text/plain", "Content-Disposition: attachment; filename=a.txt\r\nContent-Type: text/plain"),
+            pdf.clone(),
+        ]),
+        // An HTML text inline after the text.
+        mixed_of(&[block.clone(), "Content-Type: text/html\r\n\r\n<img src=\"https://evil.example/?\">".into(), pdf.clone()]),
+        // A text with no type after it, and an attached message shown inline.
+        mixed_of(&[block.clone(), "\r\nSent from my phone".into()]),
+        mixed_of(&[block.clone(), format!("Content-Type: message/rfc822\r\n\r\nFrom: x@y.example\r\n\r\n{BLOCK}")]),
+        // An attached message, or HTML and its pictures, first.
+        mixed_of(&[format!("Content-Type: message/rfc822\r\n\r\nFrom: x@y.example\r\nContent-Type: text/plain\r\n\r\n{BLOCK}"), pdf.clone()]),
+        mixed_of(&[
+            format!("Content-Type: multipart/related; boundary=rel\r\n\r\n--rel\r\nContent-Type: text/plain\r\n\r\n{BLOCK}\r\n--rel--"),
+            pdf.clone(),
+        ]),
+        // A multipart beside it.
+        mixed_of(&[block.clone(), format!("Content-Type: multipart/mixed; boundary=in\r\n\r\n--in\r\n{pdf}\r\n--in--")]),
+        // More than 64 parts.
+        mixed_of(&std::iter::once(block.clone()).chain(std::iter::repeat_n(pdf.clone(), 64)).collect::<Vec<_>>()),
+    ];
+    for raw in &cases {
+        assert_eq!(protection(raw), Protection::None, "{}", String::from_utf8_lossy(raw));
+        assert!(!may_carry(raw), "{}", String::from_utf8_lossy(raw));
+    }
+    // HTML and its pictures as the message itself: not read either.
+    let related = String::from_utf8_lossy(&mixed_of(&[block.clone(), pdf.clone()])).replace("multipart/mixed", "multipart/related");
+    assert_eq!(protection(related.as_bytes()), Protection::None);
+    // 64 parts in all, and both versions of the text first: read.
+    let most = mixed_of(&std::iter::once(block.clone()).chain(std::iter::repeat_n(pdf.clone(), 63)).collect::<Vec<_>>());
+    assert!(matches!(protection(&most), Protection::Inline { at: Some(_), .. }));
+    let both = String::from_utf8_lossy(&alternative(&format!("Hi Bo,\n\n{BLOCK}"), &gmail_html(&format!("Hi Bo,\n\n{BLOCK}")))).to_string();
+    let both = both.split_once("MIME-Version: 1.0\r\n").map(|(_, e)| e.trim_end().to_string()).unwrap();
+    assert!(matches!(protection(&mixed_of(&[both, pdf])), Protection::Inline { at: Some(_), html: false, .. }));
+}
+
+/// A text beside a big attachment is found without the attachment being decoded: the
+/// attachment's base64 is left broken, and the text is still found, its range exactly the text's.
+#[test]
+fn a_text_beside_a_big_attachment_is_found_from_its_part() {
+    let big = format!("Content-Type: video/mp4; name=\"talk.mp4\"\r\nContent-Transfer-Encoding: base64\r\n\r\n{}", "A".repeat(30 << 20));
+    let text = qp_text(&format!("Hi Bo,\n\n{BLOCK}"));
+    let raw = mixed_of(&[text.clone(), big]);
+    assert!(may_carry(&raw));
+    let Protection::Inline { at: Some(at), .. } = protection(&raw) else { panic!() };
+    assert_eq!(&raw[at], text.as_bytes());
 }
 
 #[test]
@@ -289,6 +412,30 @@ mod round_trip {
             2 => message("text/html; charset=UTF-8", &format!("<pre>{text}</pre>")),
             3 => message("text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64", &base64_lines(&gmail_html(text))),
             _ => alternative(text, &gmail_html(text)),
+        }
+    }
+
+    proptest! {
+        /// A text holding a block beside one to eight attachments of any bytes: found, and what
+        /// it held put in its place leaves every attachment as it was.
+        #[test]
+        fn a_text_put_back_leaves_its_attachments_as_they_were(
+            files in proptest::collection::vec(("[a-z][a-z0-9_-]{0,11}", proptest::collection::vec(any::<u8>(), 0..2048), any::<bool>()), 1..9),
+            words in "[A-Za-z][A-Za-z0-9 ,.]{0,60}[A-Za-z.]",
+        ) {
+            let text = qp_text(&format!("{words}\n\n{BLOCK}"));
+            let parts: Vec<String> = std::iter::once(text.clone())
+                .chain(files.iter().map(|(name, bytes, sent_as_one)| attachment("application/octet-stream", &format!("{name}.bin"), bytes, *sent_as_one)))
+                .collect();
+            let raw = mixed_of(&parts);
+            let Protection::Inline { at: Some(at), .. } = protection(&raw) else {
+                return Err(TestCaseError::fail(format!("not found: {}", String::from_utf8_lossy(&raw))));
+            };
+            prop_assert_eq!(raw.get(at.clone()), Some(text.as_bytes()));
+            let read = with_text_part(&raw, &at, &text_entity(words.as_bytes(), "utf-8"));
+            let bytes: Vec<Vec<u8>> = files.iter().map(|(_, b, _)| b.clone()).collect();
+            prop_assert_eq!(attachments_of(&read), bytes);
+            prop_assert_eq!(crate::parse(&read).map(|p| p.text.trim().to_string()), Some(words.trim().to_string()));
         }
     }
 

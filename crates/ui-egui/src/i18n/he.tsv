@@ -1177,6 +1177,8 @@ month	May	מאי
 	Hide the subject of encrypted mail	להסתיר את הנושא של דואר מוצפן
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	בדרך כתוב [...]; הנושא האמיתי נמצא בפנים, לנמענים (הגנת כותרות).
 	Its subject and addresses were protected inside it too.	גם הנושא והכתובות שלה היו מוגנים בתוכה.
+	Only the message's text is encrypted; its attachments aren't.	רק הטקסט של ההודעה מוצפן; הקבצים המצורפים שלה לא.
+	Only the message's text is signed; its attachments aren't.	רק הטקסט של ההודעה חתום; הקבצים המצורפים שלה לא.
 	Check whether certificates were withdrawn	לבדוק אם תעודות נשללו
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	כשמוצג דואר חתום, נשאלת הרשות שהנפיקה את התעודה אם שללה אותה. כך הרשות יודעת של מי הדואר שאתה קורא
 	Asking its authority whether the certificate was withdrawn…	שואלים את הרשות אם התעודה נשללה…

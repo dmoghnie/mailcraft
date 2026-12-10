@@ -1181,6 +1181,8 @@ month	May	5월
 	Hide the subject of encrypted mail	암호화된 메일의 제목 숨기기
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	전송 중에는 [...]로 보이고, 실제 제목은 받는 사람을 위해 안에 들어 있습니다 (헤더 보호).
 	Its subject and addresses were protected inside it too.	제목과 주소도 안에서 보호되었습니다.
+	Only the message's text is encrypted; its attachments aren't.	메시지 본문만 암호화되어 있고 첨부 파일은 암호화되어 있지 않습니다.
+	Only the message's text is signed; its attachments aren't.	메시지 본문만 서명되어 있고 첨부 파일은 서명되어 있지 않습니다.
 	Check whether certificates were withdrawn	인증서가 철회되었는지 확인
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	서명된 메일을 표시할 때 인증서 발급 기관에 철회 여부를 묻습니다. 그러면 발급 기관은 누구의 메일을 읽고 있는지 알게 됩니다
 	Asking its authority whether the certificate was withdrawn…	인증서가 철회되었는지 발급 기관에 묻는 중…

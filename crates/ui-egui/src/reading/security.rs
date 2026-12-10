@@ -136,6 +136,9 @@ pub(super) fn security_bar(s: &Session, t: &Tokens, ui: &mut Ui, sec: &Security)
         }
         None => {}
     }
+    if sec.partial && sec.lock.is_some() {
+        partial_line(ui, t, tl!("Only the message's text is encrypted; its attachments aren't."));
+    }
     if sec.headers {
         ui.label(RichText::new(tl!("Its subject and addresses were protected inside it too.")).color(t.faint).small());
         ui.add_space(4.0);
@@ -153,7 +156,27 @@ pub(super) fn security_bar(s: &Session, t: &Tokens, ui: &mut Ui, sec: &Security)
             None,
         );
     }
-    let Some(signed) = &sec.signed else { return };
+    if let Some(signed) = &sec.signed {
+        seal_line(s, t, ui, signed);
+        if sec.partial && sec.lock.is_none() {
+            partial_line(ui, t, tl!("Only the message's text is signed; its attachments aren't."));
+        }
+    }
+}
+
+/// Under the lock or seal line, when only the message's text was protected (inline OpenPGP
+/// beside attachments): said as a note, not a warning, as the attachments are shown as they came.
+fn partial_line(ui: &mut Ui, t: &Tokens, text: &str) {
+    ui.horizontal_wrapped(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+        icons::paint(ui.painter(), r, Icon::Info, t.dim);
+        ui.label(RichText::new(text).color(t.dim).small());
+    });
+    ui.add_space(4.0);
+}
+
+/// What a signature says: who signed, whether it holds, and what's wrong with it.
+fn seal_line(s: &Session, t: &Tokens, ui: &mut Ui, signed: &mailcraft_engine::SignedBy) {
     let named = |name: &str, emails: &[String]| match emails.first() {
         Some(e) if !name.eq_ignore_ascii_case(e) && !name.is_empty() => format!("{name} <{e}>"),
         Some(e) => e.clone(),

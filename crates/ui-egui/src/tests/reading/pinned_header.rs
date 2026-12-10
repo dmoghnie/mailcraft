@@ -178,3 +178,44 @@ fn a_sender_named_inside_that_nothing_confirms_is_warned_of() {
     assert!(texts.iter().any(|t| t == "It says inside that it's from director@studio.example, but no signature confirms that."), "{texts:?}");
     assert!(texts.iter().any(|t| t.starts_with("It's shown as from the address its mail server took it from.")), "{texts:?}");
 }
+
+/// Inline OpenPGP beside attachments: only the text was protected, said under the lock line of an
+/// encrypted message, and under the seal of one that was only signed.
+#[test]
+fn a_text_protected_without_its_attachments_says_so() {
+    let (mut a, _) = app("partial");
+    let ctx = egui::Context::default();
+    let k = a.session.list.first().map(|m| m.key.clone()).unwrap();
+    a.run("list.open", json!({"key": k.to_id()}));
+    let signed = mailcraft_engine::SignedBy {
+        seal: mailcraft_engine::Seal::Broken("the message was changed after it was signed, or the signature isn't the sender's".into()),
+        cert: None,
+        key: None,
+        at: None,
+        weak: false,
+        revocation: None,
+    };
+    let encrypted = mailcraft_engine::Security {
+        lock: Some(mailcraft_engine::Lock::Open { authenticated: true }),
+        pgp: true,
+        partial: true,
+        ..Default::default()
+    };
+    let only_signed = mailcraft_engine::Security { pgp: true, partial: true, signed: Some(signed), ..Default::default() };
+    let texts_with = |a: &mut MailApp, sec: mailcraft_engine::Security| {
+        if let Some(r) = a.session.reading.as_mut() {
+            r.security = Some(sec);
+        }
+        for _ in 0..2 {
+            frame(&ctx, a, vec![]);
+        }
+        drawn_strings(&ctx, a, egui::vec2(1280.0, 800.0))
+    };
+    let encrypted_note = "Only the message's text is encrypted; its attachments aren't.";
+    let signed_note = "Only the message's text is signed; its attachments aren't.";
+    let texts = texts_with(&mut a, encrypted);
+    assert!(texts.iter().any(|t| t == encrypted_note) && !texts.iter().any(|t| t == signed_note), "{texts:?}");
+    let texts = texts_with(&mut a, only_signed);
+    assert!(texts.iter().any(|t| t == signed_note) && !texts.iter().any(|t| t == encrypted_note), "{texts:?}");
+    assert!(texts.iter().any(|t| t.starts_with("The signature doesn't hold")), "the seal line is still there: {texts:?}");
+}

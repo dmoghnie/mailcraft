@@ -102,6 +102,8 @@ pub struct Security {
     /// The subject protected inside, when one changed here is shown in its place (issue #392):
     /// shown again once it's put back.
     pub protected_subject: Option<String>,
+    /// Only its text was signed or encrypted (inline OpenPGP): the attachments beside it weren't.
+    pub partial: bool,
 }
 
 impl Security {

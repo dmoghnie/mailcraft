@@ -1182,6 +1182,8 @@ month	May	Mayıs
 	Hide the subject of encrypted mail	Şifreli postaların konusunu gizle
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	Yolda [...] olarak görünür; gerçeği içeride, alıcıları içindir (üst bilgi koruması).
 	Its subject and addresses were protected inside it too.	Konusu ve adresleri de içeride korunuyordu.
+	Only the message's text is encrypted; its attachments aren't.	Yalnızca iletinin metni şifreli; ekleri değil.
+	Only the message's text is signed; its attachments aren't.	Yalnızca iletinin metni imzalı; ekleri değil.
 	Check whether certificates were withdrawn	Sertifikaların geri çekilip çekilmediğini denetle
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	İmzalı posta gösterildiğinde, sertifikanın yetkilisine onu geri çekip çekmediği sorulur. Bu durumda yetkili kimin postasını okuduğunuzu öğrenir
 	Asking its authority whether the certificate was withdrawn…	Sertifikanın geri çekilip çekilmediği yetkilisine soruluyor…

@@ -1182,6 +1182,8 @@ month	May	mayo
 	Hide the subject of encrypted mail	Ocultar el asunto del correo cifrado
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	Por el camino se lee [...]; el real va dentro, para sus destinatarios (protección de encabezados).
 	Its subject and addresses were protected inside it too.	Su asunto y sus direcciones también iban protegidos dentro.
+	Only the message's text is encrypted; its attachments aren't.	Solo el texto del mensaje está cifrado; sus datos adjuntos no.
+	Only the message's text is signed; its attachments aren't.	Solo el texto del mensaje está firmado; sus datos adjuntos no.
 	Check whether certificates were withdrawn	Comprobar si se retiraron certificados
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	Al mostrar correo firmado, se pregunta a la autoridad de su certificado si lo retiró. Esa autoridad sabe entonces de quién es el correo que lees
 	Asking its authority whether the certificate was withdrawn…	Preguntando a su autoridad si el certificado se retiró…

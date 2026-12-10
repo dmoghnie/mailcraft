@@ -1,6 +1,8 @@
 //! Reading OpenPGP mail: a step of [`Session::unwrap`] for PGP/MIME and inline PGP, signatures
 //! checked as S/MIME's are, encrypted mail decrypted by the network layer with the account's keys.
 
+use std::ops::Range;
+
 use super::*;
 
 /// What a step of taking a message's protection off came to.
@@ -26,6 +28,15 @@ fn as_signature(c: openpgp::Check) -> PgpSignature {
 /// covers was read back from the HTML, which may not give it exactly as it was signed, so a
 /// mismatch isn't proof that it was changed.
 const SENT_AS_HTML: &str = "it couldn't be checked, as the message was sent as HTML, which doesn't keep the signed text exactly";
+
+/// `cur` with what an inline PGP text held in its place: the text's own part when it's beside
+/// attachments (`at`), else the message's whole content.
+fn with_text(cur: &[u8], at: Option<&Range<usize>>, entity: &[u8]) -> Vec<u8> {
+    match at {
+        Some(at) => mime::pgp::with_text_part(cur, at, entity),
+        None => mime::smime::with_entity(cur, entity),
+    }
+}
 
 fn broken(why: String) -> SignedBy {
     SignedBy { seal: Seal::Broken(why), cert: None, key: None, at: None, weak: false, revocation: None }
@@ -112,12 +123,15 @@ impl Session {
             }
             mime::pgp::Protection::Encrypted(data) => {
                 sec.pgp = true;
-                self.open_encrypted(key, cur, data, false, "", &from, sec)
+                self.open_encrypted(key, cur, data, false, "", None, &from, sec)
             }
-            mime::pgp::Protection::Inline { body, charset, html } => {
+            mime::pgp::Protection::Inline { body, charset, html, at } => {
                 let keys = self.keys_for(&key.account, &from);
                 let refs: Vec<&[u8]> = keys.iter().map(Vec::as_slice).collect();
-                match openpgp::inline(&body) {
+                let block = openpgp::inline(&body);
+                // Only the text was protected; the attachments beside it weren't.
+                sec.partial |= block.is_some() && at.is_some();
+                match block {
                     None => Step::Not,
                     Some(openpgp::Inline::Signed(block)) => {
                         sec.pgp = true;
@@ -129,7 +143,7 @@ impl Session {
                                         check => self.checked(Ok(check), &keys, &from),
                                     });
                                 }
-                                Step::Next(mime::smime::with_entity(cur, &mime::pgp::text_entity(text.as_bytes(), &charset)))
+                                Step::Next(with_text(cur, at.as_ref(), &mime::pgp::text_entity(text.as_bytes(), &charset)))
                             }
                             Err(e) => {
                                 sec.signed.get_or_insert_with(|| broken(e.to_string()));
@@ -139,7 +153,7 @@ impl Session {
                     }
                     Some(openpgp::Inline::Message(block)) if openpgp::is_encrypted(block) => {
                         sec.pgp = true;
-                        self.open_encrypted(key, cur, block.to_vec(), true, &charset, &from, sec)
+                        self.open_encrypted(key, cur, block.to_vec(), true, &charset, at.as_ref(), &from, sec)
                     }
                     Some(openpgp::Inline::Message(block)) => {
                         sec.pgp = true;
@@ -150,7 +164,7 @@ impl Session {
                                 {
                                     sec.signed = Some(self.checked(Ok(c), &keys, &from));
                                 }
-                                Step::Next(mime::smime::with_entity(cur, &mime::pgp::text_entity(&d.data, &charset)))
+                                Step::Next(with_text(cur, at.as_ref(), &mime::pgp::text_entity(&d.data, &charset)))
                             }
                             Err(e) => {
                                 sec.signed.get_or_insert_with(|| broken(e.to_string()));
@@ -163,15 +177,30 @@ impl Session {
         }
     }
 
-    /// An encrypted message: what it held when it's been decrypted, else asked for.
-    fn open_encrypted(&mut self, key: &MessageKey, cur: &[u8], data: Vec<u8>, inline: bool, charset: &str, from: &str, sec: &mut Security) -> Step {
+    /// An encrypted message: what it held when it's been decrypted, else asked for. `at`: where
+    /// its text is, when only that text was encrypted (inline, beside attachments).
+    fn open_encrypted(
+        &mut self,
+        key: &MessageKey,
+        cur: &[u8],
+        data: Vec<u8>,
+        inline: bool,
+        charset: &str,
+        at: Option<&Range<usize>>,
+        from: &str,
+        sec: &mut Security,
+    ) -> Step {
         // One encryption is decrypted; another inside it stays as it is.
         if sec.lock.is_some() {
             return Step::Stop;
         }
         if let Some((entity, _)) = self.opened.get(key) {
             sec.lock = Some(Lock::Open { authenticated: true });
-            let (next, headers) = mime::smime::with_entity_protected(cur, entity);
+            // A text's own header fields never stand for the message's.
+            let (next, headers) = match at {
+                Some(at) => (mime::pgp::with_text_part(cur, at, entity), false),
+                None => mime::smime::with_entity_protected(cur, entity),
+            };
             if sec.signed.is_none() {
                 // Its signature was checked for the sender on the outside: the one shown is
                 // the one inside, which the key has to name too.
@@ -206,20 +235,20 @@ impl Session {
     /// With what it shows, whether that layer was an encryption (decrypted already: one that
     /// isn't stays, and gives none).
     pub(crate) fn readable_pgp(&self, key: &MessageKey, cur: &[u8], kind: mime::pgp::Protection) -> Option<(Vec<u8>, bool)> {
-        let opened = || self.opened.get(key).map(|(entity, _)| (mime::smime::with_entity(cur, entity), true));
+        let opened = |at: Option<&Range<usize>>| self.opened.get(key).map(|(entity, _)| (with_text(cur, at, entity), true));
         match kind {
             mime::pgp::Protection::None => None,
             mime::pgp::Protection::Signed { content, .. } => Some((mime::smime::with_entity(cur, &content), false)),
-            mime::pgp::Protection::Encrypted(_) => opened(),
-            mime::pgp::Protection::Inline { body, charset, .. } => match openpgp::inline(&body)? {
+            mime::pgp::Protection::Encrypted(_) => opened(None),
+            mime::pgp::Protection::Inline { body, charset, at, .. } => match openpgp::inline(&body)? {
                 openpgp::Inline::Signed(block) => {
                     let (text, _) = openpgp::verify_cleartext(block, &[]).ok()?;
-                    Some((mime::smime::with_entity(cur, &mime::pgp::text_entity(text.as_bytes(), &charset)), false))
+                    Some((with_text(cur, at.as_ref(), &mime::pgp::text_entity(text.as_bytes(), &charset)), false))
                 }
-                openpgp::Inline::Message(block) if openpgp::is_encrypted(block) => opened(),
+                openpgp::Inline::Message(block) if openpgp::is_encrypted(block) => opened(at.as_ref()),
                 openpgp::Inline::Message(block) => {
                     let d = openpgp::open(block, &[]).ok()?;
-                    Some((mime::smime::with_entity(cur, &mime::pgp::text_entity(&d.data, &charset)), false))
+                    Some((with_text(cur, at.as_ref(), &mime::pgp::text_entity(&d.data, &charset)), false))
                 }
             },
         }

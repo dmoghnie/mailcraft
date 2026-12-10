@@ -46,3 +46,6 @@
 "Autocrypt: addr="
 "; keydata="
 "prefer-encrypt=mutual"
+"multipart/mixed; boundary=m"
+"\x0d\x0a--m\x0d\x0a"
+"Content-Disposition: attachment"

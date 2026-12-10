@@ -1183,6 +1183,8 @@ month	May	május
 	Hide the subject of encrypted mail	Titkosított levelek tárgyának elrejtése
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	Továbbításkor a tárgy helyén [...] jelenik meg. A valódi tárgyat csak a címzettek olvashatják a titkosított üzenetben (fejlécvédelem).
 	Its subject and addresses were protected inside it too.	Az üzenet tárgya és címei is a titkosított részben voltak.
+	Only the message's text is encrypted; its attachments aren't.	Csak az üzenet szövege titkosított, a mellékletei nem.
+	Only the message's text is signed; its attachments aren't.	Csak az üzenet szövege van aláírva, a mellékletei nem.
 	Check whether certificates were withdrawn	Tanúsítványok visszavonásának ellenőrzése
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	Aláírt levél megjelenítésekor a MailCraft megkérdezi a tanúsítvány kibocsátóját, visszavonták-e a tanúsítványt. A kibocsátó így megtudja, kinek a levelét olvasod
 	Asking its authority whether the certificate was withdrawn…	A tanúsítvány visszavonási állapotának lekérdezése a kibocsátótól…

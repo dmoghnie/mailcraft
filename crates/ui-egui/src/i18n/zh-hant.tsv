@@ -1190,6 +1190,8 @@ month	May	5月
 	Hide the subject of encrypted mail	隱藏加密郵件的主旨
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	途中顯示為 [...]；真正的主旨在裡面，只給收件人看（標頭保護）。
 	Its subject and addresses were protected inside it too.	它的主旨和地址也在裡面受到了保護。
+	Only the message's text is encrypted; its attachments aren't.	只有郵件的內文已加密，附件沒有加密。
+	Only the message's text is signed; its attachments aren't.	只有郵件的內文已簽署，附件沒有簽署。
 	Check whether certificates were withdrawn	檢查憑證是否已被撤銷
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	顯示簽署郵件時，會詢問憑證的發行機構是否已撤銷該憑證。發行機構因此會知道你在讀誰的郵件
 	Asking its authority whether the certificate was withdrawn…	正在詢問發行機構憑證是否已被撤銷…

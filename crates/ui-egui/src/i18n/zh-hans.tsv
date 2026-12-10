@@ -1187,6 +1187,8 @@ month	May	5月
 	Hide the subject of encrypted mail	隐藏加密邮件的主题
 	On the way it reads [...]; the real one is inside, for its recipients (header protection).	途中显示为 [...]；真正的主题在里面，只给收件人看（标头保护）。
 	Its subject and addresses were protected inside it too.	它的主题和地址也在里面受到了保护。
+	Only the message's text is encrypted; its attachments aren't.	只有邮件的正文已加密，附件没有加密。
+	Only the message's text is signed; its attachments aren't.	只有邮件的正文已签名，附件没有签名。
 	Check whether certificates were withdrawn	检查证书是否已被吊销
 	As signed mail is shown, its certificate's authority is asked whether it withdrew it. Its authority then learns whose mail you're reading	显示签名邮件时，会询问证书的颁发机构是否已吊销该证书。颁发机构因此会知道你在读谁的邮件
 	Asking its authority whether the certificate was withdrawn…	正在询问颁发机构证书是否已被吊销…
