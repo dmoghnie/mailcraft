@@ -3423,3 +3423,6 @@ count	occurrences	повторений
 	reply with a saved message	ответить сохранённым сообщением
 	more that MailCraft doesn't show	другое, чего MailCraft не показывает
 	If it {condition}, except if it {exception}: {action}	Если оно {condition}, кроме случаев, когда оно {exception}: {action}
+	Every message	Каждое сообщение
+	For every message: {action}	Для каждого сообщения: {action}
+	For every message, except if it {exception}: {action}	Для каждого сообщения, кроме случаев, когда оно {exception}: {action}

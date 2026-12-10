@@ -3414,3 +3414,6 @@ count	occurrences	مرات
 	reply with a saved message	ردّ برسالة محفوظة
 	more that MailCraft doesn't show	أمور أخرى لا يعرضها MailCraft
 	If it {condition}, except if it {exception}: {action}	إذا كانت {condition}، إلا إذا كانت {exception}: {action}
+	Every message	كل رسالة
+	For every message: {action}	لكل رسالة: {action}
+	For every message, except if it {exception}: {action}	لكل رسالة، إلا إذا كانت {exception}: {action}

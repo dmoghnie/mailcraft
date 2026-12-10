@@ -3405,3 +3405,6 @@ count	occurrences	פעמים
 	reply with a saved message	השב בהודעה שמורה
 	more that MailCraft doesn't show	דברים נוספים ש־MailCraft לא מציג
 	If it {condition}, except if it {exception}: {action}	אם היא {condition}, אלא אם היא {exception}: {action}
+	Every message	כל הודעה
+	For every message: {action}	לכל הודעה: {action}
+	For every message, except if it {exception}: {action}	לכל הודעה, אלא אם היא {exception}: {action}

@@ -3410,3 +3410,6 @@ count	occurrences	occurrences
 	reply with a saved message	répondre avec un message enregistré
 	more that MailCraft doesn't show	d’autres choses que MailCraft n’affiche pas
 	If it {condition}, except if it {exception}: {action}	S’il {condition}, sauf s’il {exception} : {action}
+	Every message	Tous les messages
+	For every message: {action}	Pour tous les messages : {action}
+	For every message, except if it {exception}: {action}	Pour tous les messages, sauf s’il {exception} : {action}

@@ -3410,3 +3410,6 @@ count	occurrences	előfordulás
 	reply with a saved message	válasz egy mentett üzenettel
 	more that MailCraft doesn't show	egyéb, amit a MailCraft nem mutat
 	If it {condition}, except if it {exception}: {action}	Ha teljesül a feltétel ({condition}), kivéve, ha ({exception}): {action}
+	Every message	Minden üzenet
+	For every message: {action}	Minden üzenetre: {action}
+	For every message, except if it {exception}: {action}	Minden üzenetre, kivéve, ha ({exception}): {action}

@@ -156,12 +156,15 @@ impl Session {
                     return Err(CmdError::Params("this rule was made in another program: it can be turned on or off, moved or deleted here".into()));
                 }
                 // What MailCraft doesn't show is the server's: never what the params say.
-                let extras = extras.map_or_else(|| was.extras.clone(), |x| ServerExtras { kept: was.extras.kept.clone(), ..x });
+                let extras = extras.map_or_else(
+                    || was.extras.clone(),
+                    |x| ServerExtras { kept: was.extras.kept.clone(), kept_conditions: was.extras.kept_conditions, ..x },
+                );
                 let now = ServerRule { name: rule.name.trim().to_string(), enabled: rule.enabled, rule: Some(rule), extras, ..was.clone() };
                 ServerRuleOp::Set { was, now }
             }
             None => {
-                let extras = ServerExtras { kept: Vec::new(), ..extras.unwrap_or_default() };
+                let extras = ServerExtras { kept: Vec::new(), kept_conditions: false, ..extras.unwrap_or_default() };
                 if rule.filter.tests().is_empty() || (rule.actions.is_empty() && extras.sends_to().is_empty()) {
                     return Err(CmdError::Params("a rule needs a name, a condition and an action".into()));
                 }

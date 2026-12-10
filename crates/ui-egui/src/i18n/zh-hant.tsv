@@ -3418,3 +3418,6 @@ count	occurrences	次
 	reply with a saved message	以已儲存的郵件回覆
 	more that MailCraft doesn't show	MailCraft 未顯示的其他動作
 	If it {condition}, except if it {exception}: {action}	如果{condition}，除非{exception}: {action}
+	Every message	每封郵件
+	For every message: {action}	對每封郵件: {action}
+	For every message, except if it {exception}: {action}	對每封郵件，除非{exception}: {action}

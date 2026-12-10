@@ -3409,3 +3409,6 @@ count	occurrences	회
 	reply with a saved message	저장된 메시지로 회신
 	more that MailCraft doesn't show	MailCraft에 표시되지 않는 기타 작업
 	If it {condition}, except if it {exception}: {action}	{condition} 경우({exception} 경우 제외): {action}
+	Every message	모든 메시지
+	For every message: {action}	모든 메시지: {action}
+	For every message, except if it {exception}: {action}	모든 메시지({exception} 경우 제외): {action}

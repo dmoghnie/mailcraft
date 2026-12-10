@@ -64,6 +64,11 @@ pub struct ServerExtras {
     /// like, else the server's own name): kept as they are.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub kept: Vec<String>,
+    /// Some of its conditions are among the parts kept: a rule whose `filter` holds no test
+    /// looks at what MailCraft doesn't show. Without them, it has no conditions and runs on
+    /// every message (Outlook's "apply to every message").
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub kept_conditions: bool,
 }
 
 /// A kept part that replies with a message saved in the mailbox (a template, Outlook's "have

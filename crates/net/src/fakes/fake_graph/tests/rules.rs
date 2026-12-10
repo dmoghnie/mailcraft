@@ -280,3 +280,26 @@ fn the_seed_of_rules_reads_and_is_written_back() {
     assert_eq!(written["conditions"]["sentOnlyToMe"], true);
     assert_eq!(written["actions"], serde_json::from_str::<Value>(&big.raw).unwrap()["actions"], "actions as they came");
 }
+
+/// A rule with no conditions runs on every message (Outlook's "apply to every message"): read
+/// so, apart from one whose conditions are all ones MailCraft doesn't show, and apart from one
+/// whose only part MailCraft doesn't show is an exception or an action.
+#[test]
+fn a_rule_with_no_conditions_is_told_from_one_whose_conditions_are_not_shown() {
+    use crate::exchange_rules::graph;
+    let forward = json!({"forwardTo": [{"emailAddress": {"address": "me@gmail.example"}}]});
+    let rule = |conditions: Value, exceptions: Value| {
+        json!({"id": "R1", "displayName": "Out", "sequence": 1, "isEnabled": true,
+               "conditions": conditions, "exceptions": exceptions, "actions": forward})
+    };
+    for (r, kept, filter_empty) in [
+        (rule(json!({}), json!({"categories": ["Personal"]})), false, true),
+        (rule(json!({"sentOnlyToMe": true}), json!({})), true, true),
+        (rule(json!({"subjectContains": ["x"], "sentOnlyToMe": true}), json!({})), true, false),
+    ] {
+        let rules = graph::read_rules_answer(&json!({"value": [r]}).to_string()).unwrap();
+        let [one] = rules.rules.as_slice() else { panic!("{rules:?}") };
+        assert_eq!(one.extras.kept_conditions, kept, "{r}");
+        assert_eq!(one.rule.as_ref().is_some_and(|r| r.filter.tests().is_empty()), filter_empty, "{r}");
+    }
+}

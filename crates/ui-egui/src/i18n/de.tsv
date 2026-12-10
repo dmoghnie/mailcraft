@@ -3410,3 +3410,6 @@ count	occurrences	Terminen
 	reply with a saved message	mit einer gespeicherten Nachricht antworten
 	more that MailCraft doesn't show	mehr, was MailCraft nicht anzeigt
 	If it {condition}, except if it {exception}: {action}	Wenn sie {condition}, außer wenn sie {exception}: {action}
+	Every message	Jede Nachricht
+	For every message: {action}	Für jede Nachricht: {action}
+	For every message, except if it {exception}: {action}	Für jede Nachricht, außer wenn sie {exception}: {action}

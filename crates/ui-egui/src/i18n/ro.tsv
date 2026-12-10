@@ -3412,3 +3412,6 @@ count	occurrences	apariții
 	reply with a saved message	răspunde cu un mesaj salvat
 	more that MailCraft doesn't show	mai mult decât arată MailCraft
 	If it {condition}, except if it {exception}: {action}	Dacă {condition}, cu excepția cazului în care {exception}: {action}
+	Every message	Fiecare mesaj
+	For every message: {action}	Pentru fiecare mesaj: {action}
+	For every message, except if it {exception}: {action}	Pentru fiecare mesaj, cu excepția cazului în care {exception}: {action}

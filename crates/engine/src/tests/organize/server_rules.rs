@@ -201,14 +201,17 @@ fn exceptions_and_forwards_go_to_the_server_as_said() {
     s.apply(Event::ServerRules { account: id.clone(), rules: Some(ServerRules { rules: vec![forwarding()], ..Default::default() }), error: None });
 
     // An exception added and the forward changed: so; what isn't shown stays the server's.
-    let extras =
-        json!({"except": [{"if": "subject", "value": "lunch"}, {"if": "from", "value": "news"}], "forwardTo": ["me@tablet.example"], "kept": []});
+    let extras = json!({"except": [{"if": "subject", "value": "lunch"}, {"if": "from", "value": "news"}], "forwardTo": ["me@tablet.example"], "kept": [], "keptConditions": true});
     s.run("rules.serverSave", &json!({"account": id, "id": "R3", "rule": rule("To my phone", "urgent"), "extras": extras})).unwrap();
     let (set, _) = ops(&mut s);
     let [ServerRuleOp::Set { now, .. }] = &set[..] else { panic!("{set:?}") };
     assert_eq!(now.extras.forward_to, ["me@tablet.example"]);
     assert_eq!(now.extras.except.len(), 2);
-    assert_eq!(now.extras.kept, [KEPT_REPLY], "the server's, not the params'");
+    assert_eq!(
+        (now.extras.kept.as_slice(), now.extras.kept_conditions),
+        ([KEPT_REPLY.to_string()].as_slice(), false),
+        "the server's, not the params'"
+    );
     s.apply(Event::ServerRules { account: id.clone(), rules: Some(ServerRules::default()), error: None });
 
     // A new rule that only forwards.

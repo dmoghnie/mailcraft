@@ -510,3 +510,55 @@ fn a_rule_on_several_words_of_the_text_is_edited_with_all_of_them() {
     assert!(own.conditions_fixed());
     assert_eq!(own.to_rule().unwrap().filter, rule.filter);
 }
+
+/// Gap 26: an Exchange rule with no conditions (Outlook's "apply to every message") is said to
+/// run on every message, in the list and in the editor: it was said to match what MailCraft
+/// doesn't show, hiding that it forwards all mail. One whose conditions are all ones MailCraft
+/// doesn't show is still said so.
+#[test]
+fn an_exchange_rule_with_no_conditions_is_said_to_run_on_every_message() {
+    use mailcraft_engine::model::organize::ServerExtras;
+    let (mut a, _) = app("rules-every-message");
+    let ctx = egui::Context::default();
+    let id = a
+        .session
+        .run("account.add", &json!({"email": "zoe@contoso.example", "password": "pw", "ews": "https://mail.contoso.example/EWS/Exchange.asmx"}))
+        .unwrap()["account"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    a.session.take_jobs();
+    let out = |name: &str, kept_conditions: bool| ServerRule {
+        id: name.into(),
+        name: name.into(),
+        priority: 1,
+        enabled: true,
+        rule: Some(Rule { name: name.into(), filter: Condition::all(vec![]), actions: Vec::new(), ..subject("x") }),
+        raw: "<a/>".into(),
+        extras: ServerExtras {
+            forward_to: vec!["me@gmail.example".into()],
+            kept: if kept_conditions { vec!["SentOnlyToMe".into()] } else { Vec::new() },
+            kept_conditions,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let (all, unshown) = (out("All of it", false), out("Some of it", true));
+    a.session.apply(MailEvent::ServerRules {
+        account: id.clone(),
+        rules: Some(ServerRules { rules: vec![all.clone(), unshown], ..Default::default() }),
+        error: None,
+    });
+    let texts = drawn(&ctx, &mut a);
+    let row = |name: &str| texts.iter().find(|t| t.starts_with(name)).cloned().unwrap_or_else(|| panic!("{name}: {texts:?}"));
+    assert!(row("All of it").contains("For every message: forward to me@gmail.example"), "{texts:?}");
+    assert!(row("Some of it").contains("If it matches what MailCraft doesn't show: forward to me@gmail.example"), "{texts:?}");
+
+    let target = crate::dialogs::ServerTarget { account: id, id: Some("All of it".into()), drop_outlook_list: false };
+    a.ui.dialog = Some(Dialog::EditRule(Box::new(crate::dialogs::RuleForm::for_server(target, Some(&all)))));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let texts = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0));
+    assert!(texts.iter().any(|t| t == "Every message"), "{texts:?}");
+}

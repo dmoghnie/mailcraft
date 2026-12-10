@@ -3415,3 +3415,6 @@ count	occurrences	次
 	reply with a saved message	用已保存的邮件答复
 	more that MailCraft doesn't show	MailCraft 未显示的其他操作
 	If it {condition}, except if it {exception}: {action}	如果{condition}，除非{exception}: {action}
+	Every message	每封邮件
+	For every message: {action}	对每封邮件: {action}
+	For every message, except if it {exception}: {action}	对每封邮件，除非{exception}: {action}

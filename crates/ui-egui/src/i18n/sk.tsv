@@ -3424,3 +3424,6 @@ count	occurrences	opakovaní
 	reply with a saved message	odpovedať uloženou správou
 	more that MailCraft doesn't show	ďalšie, čo MailCraft nezobrazuje
 	If it {condition}, except if it {exception}: {action}	Ak {condition}, okrem prípadu, keď {exception}: {action}
+	Every message	Každá správa
+	For every message: {action}	Pre každú správu: {action}
+	For every message, except if it {exception}: {action}	Pre každú správu, okrem prípadu, keď {exception}: {action}

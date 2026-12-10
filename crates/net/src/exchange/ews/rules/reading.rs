@@ -54,6 +54,7 @@ pub(super) fn read_rule(el: &El, folder_path: &dyn Fn(RuleFolder<'_>) -> Option<
         forward_attached_to: acts.attached,
         redirect_to: acts.redirect,
         kept,
+        kept_conditions: !kept_conditions.is_empty(),
     };
     Some(ServerRule {
         id,

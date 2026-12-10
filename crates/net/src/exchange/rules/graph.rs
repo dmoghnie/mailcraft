@@ -155,6 +155,7 @@ fn read_rule(v: &Value, folder_path: &dyn Fn(&str) -> Option<String>) -> Option<
         forward_attached_to: acts.attached,
         redirect_to: acts.redirect,
         kept,
+        kept_conditions: !kept_c.is_empty(),
     };
     let priority = v.get("sequence").and_then(Value::as_u64).and_then(|p| u32::try_from(p).ok()).unwrap_or(u32::MAX);
     Some(ServerRule { id, name, priority, enabled, in_error: flag("hasError"), not_supported: flag("isReadOnly"), rule: Some(rule), raw, extras })

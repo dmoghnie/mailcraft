@@ -3410,3 +3410,6 @@ count	occurrences	kez
 	reply with a saved message	kaydedilmiş bir iletiyle yanıtla
 	more that MailCraft doesn't show	MailCraft'ın göstermediği başka şeyler
 	If it {condition}, except if it {exception}: {action}	Eğer {condition} ise (ama {exception} ise değil): {action}
+	Every message	Her ileti
+	For every message: {action}	Her ileti için: {action}
+	For every message, except if it {exception}: {action}	Her ileti için (ama {exception} ise değil): {action}

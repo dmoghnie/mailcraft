@@ -3405,3 +3405,6 @@ count	occurrences	keer
 	reply with a saved message	antwoorden met een opgeslagen bericht
 	more that MailCraft doesn't show	meer dat MailCraft niet toont
 	If it {condition}, except if it {exception}: {action}	Als het bericht {condition}, behalve als het {exception}: {action}
+	Every message	Elk bericht
+	For every message: {action}	Voor elk bericht: {action}
+	For every message, except if it {exception}: {action}	Voor elk bericht, behalve als het {exception}: {action}

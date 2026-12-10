@@ -388,7 +388,15 @@ fn rules_made_in_outlook_that_say_more_are_read_with_what_is_not_shown_kept() {
         let r = &rules.rules[0];
         assert_eq!(r.rule.as_ref().map(|r| &r.filter), Some(&filter), "{conditions}");
         assert_eq!(r.extras.kept, kept, "{conditions}");
+        assert_eq!(r.extras.kept_conditions, !kept.is_empty(), "{conditions}");
     }
+    // None at all: it runs on every message, which isn't a condition kept.
+    let answer = "<GetInboxRulesResponse ResponseClass=\"Success\"><InboxRules><Rule><RuleId>x</RuleId><IsEnabled>true</IsEnabled>\
+         <Actions><ForwardToRecipients><Address><EmailAddress>me@gmail.example</EmailAddress></Address></ForwardToRecipients>\
+         <PermanentDelete>true</PermanentDelete></Actions></Rule></InboxRules></GetInboxRulesResponse>";
+    let r = &crate::ews::read_rules_answer(answer).unwrap().rules[0];
+    assert!(r.rule.as_ref().is_some_and(|r| r.filter.tests().is_empty()));
+    assert_eq!((r.extras.kept.as_slice(), r.extras.kept_conditions), (["PermanentDelete".to_string()].as_slice(), false));
 }
 
 /// The fuzz target's seed: its rules read (one said as MailCraft's own, one forwarding and with

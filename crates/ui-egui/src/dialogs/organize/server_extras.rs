@@ -104,6 +104,7 @@ impl ExtrasForm {
             forward_attached_to: split(&self.attached_to),
             redirect_to: split(&self.redirect_to),
             kept: self.original.kept.clone(),
+            kept_conditions: self.original.kept_conditions,
         })
     }
 }
@@ -180,12 +181,23 @@ pub(super) fn notes(ui: &mut Ui, t: &Tokens, x: &ExtrasForm, own: &str) {
     }
 }
 
-/// A rule on the server in words: what it looks at, its exception, and all it does (where it
-/// sends mail on, each address in full).
+/// Whether a rule on the server runs on every message: it has no conditions at all (Outlook's
+/// "apply to every message"), not merely none MailCraft shows.
+pub(super) fn every_message(filter: &Condition, x: &ServerExtras) -> bool {
+    filter.tests().is_empty() && !x.kept_conditions
+}
+
+/// What a rule on the server looks at, as "If it …" goes on: what MailCraft shows, else that
+/// it looks at what MailCraft doesn't.
+pub(super) fn condition_said(filter: &Condition) -> String {
+    if filter.tests().is_empty() { tl!("matches what MailCraft doesn't show").to_string() } else { conditions::said(filter) }
+}
+
+/// A rule on the server in words: what it looks at (every message, when it has no conditions),
+/// its exception, and all it does (where it sends mail on, each address in full).
 pub(super) fn describe_server(s: &Session, r: &ServerRule, rule: &Rule) -> String {
     let x = &r.extras;
-    let condition =
-        if rule.filter.tests().is_empty() { tl!("matches what MailCraft doesn't show").to_string() } else { conditions::said(&rule.filter) };
+    let condition = condition_said(&rule.filter);
     let mut acts = action_words(s, rule);
     if !x.forward_to.is_empty() {
         acts.push(tf!("forward to {addresses}", addresses = x.forward_to.join(", ")));
@@ -203,10 +215,13 @@ pub(super) fn describe_server(s: &Session, r: &ServerRule, rule: &Rule) -> Strin
         acts.push(tl!("more that MailCraft doesn't show").to_string());
     }
     let action = acts.join(", ");
-    if x.except.is_empty() {
-        tf!("If it {condition}: {action}", condition = condition, action = action)
-    } else {
-        let exception = conditions::said(&Condition::Any { of: x.except.clone() });
-        tf!("If it {condition}, except if it {exception}: {action}", condition = condition, exception = exception, action = action)
+    let exception = conditions::said(&Condition::Any { of: x.except.clone() });
+    match (every_message(&rule.filter, x), x.except.is_empty()) {
+        (true, true) => tf!("For every message: {action}", action = action),
+        (true, false) => tf!("For every message, except if it {exception}: {action}", exception = exception, action = action),
+        (false, true) => tf!("If it {condition}: {action}", condition = condition, action = action),
+        (false, false) => {
+            tf!("If it {condition}, except if it {exception}: {action}", condition = condition, exception = exception, action = action)
+        }
     }
 }

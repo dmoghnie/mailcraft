@@ -64,8 +64,12 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
         // Conditions combined in ways the editor can't show are said, and kept as they are.
         if let Some(r) = f.original.as_ref().filter(|_| f.conditions_fixed()) {
             g.cell(|ui| ui.label(tl!("Condition")));
-            // An Exchange rule whose conditions are all ones MailCraft doesn't show (gap 26).
-            let said = if r.filter.tests().is_empty() { tl!("matches what MailCraft doesn't show").to_string() } else { conditions::said(&r.filter) };
+            // An Exchange rule with no conditions, or whose conditions are all ones MailCraft
+            // doesn't show (gap 26).
+            let said = match &f.extras {
+                Some(x) if server_extras::every_message(&r.filter, &x.original) => tl!("Every message").to_string(),
+                _ => server_extras::condition_said(&r.filter),
+            };
             g.cell(|ui| ui.add(egui::Label::new(said).wrap()));
             g.end_row();
         } else {

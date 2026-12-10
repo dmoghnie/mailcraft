@@ -3406,3 +3406,6 @@ count	occurrences	回
 	reply with a saved message	保存済みのメッセージで返信する
 	more that MailCraft doesn't show	MailCraft に表示されないその他の処理
 	If it {condition}, except if it {exception}: {action}	{condition}場合 ({exception}場合を除く): {action}
+	Every message	すべてのメッセージ
+	For every message: {action}	すべてのメッセージ: {action}
+	For every message, except if it {exception}: {action}	すべてのメッセージ ({exception}場合を除く): {action}
