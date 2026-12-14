@@ -204,6 +204,12 @@ impl MailApp {
         self.ui.assistant.agents.store.take(info)
     }
 
+    /// End `session`, as the person does in File › Info once they confirmed it: what the window
+    /// does with it (a kept script's forgotten) is tested from here.
+    pub fn end_agent_session(&mut self, session: i64) {
+        self.ui.agents.directory.end_session(session);
+    }
+
     /// The sessions the person ended in File › Info since the last call: a kept script's
     /// session among them is forgotten, its credential taken out of the keychain.
     pub fn take_ended_agent_sessions(&mut self) -> Vec<i64> {

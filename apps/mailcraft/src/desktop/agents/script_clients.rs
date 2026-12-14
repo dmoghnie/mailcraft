@@ -371,8 +371,34 @@ fn walk(dir: &Path) -> Vec<PathBuf> {
     files
 }
 
-/// Deleting the script takes its session out of the keychain; so does the person ending the
-/// session in File › Info.
+/// The session kept under `entry` once the person ends `session` in File › Info, the window
+/// going on frame by frame: taken out of the keychain.
+fn ended_in_info(
+    app: &mut MailApp,
+    channel: &mut Channel,
+    (store, ctx): (&store::Events, &egui::Context),
+    keys: &MemoryCredentials,
+    entry: &str,
+    session: i64,
+) {
+    app.end_agent_session(session);
+    let start = Instant::now();
+    while keys.get_key(entry).is_some() {
+        assert!(start.elapsed() < Duration::from_secs(30), "the ended session is still kept");
+        channel.follow(app, ctx, Some(store));
+        store.follow(app);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// The session `entry` keeps.
+fn kept_session(keys: &MemoryCredentials, entry: &str) -> i64 {
+    let kept = kept_when(keys, entry, |k| k.is_some()).unwrap_or_default();
+    serde_json::from_str::<Value>(&kept).unwrap()["session"].as_i64().unwrap()
+}
+
+/// Ending the script's session in File › Info takes it out of the keychain, before the keychain
+/// was read since a start too; so does deleting the script.
 #[test]
 fn deleting_the_script_or_ending_its_session_forgets_it() {
     let root = std::env::temp_dir().join(format!("mailcraft-script-store-forget-{}", std::process::id()));
@@ -382,14 +408,19 @@ fn deleting_the_script_or_ending_its_session_forgets_it() {
     let (mut app, mut channel) = keeper_window(&root, &keys);
     run_kept(&mut app, &mut channel, (&store, &ctx), ("keeper", json!({})), |_| true);
     let entry = keeper_entry(&mut app);
-    let kept = kept_when(&keys, &entry, |k| k.is_some()).unwrap_or_default();
-    let session = serde_json::from_str::<Value>(&kept).unwrap()["session"].as_i64().unwrap();
     // Ended in File › Info: forgotten.
-    channel.scripts.forget_session(session);
-    kept_when(&keys, &entry, |k| k.is_none());
-    // Made again, then the script deleted: forgotten.
+    let session = kept_session(&keys, &entry);
+    ended_in_info(&mut app, &mut channel, (&store, &ctx), &keys, &entry, session);
+    // Made again; after a restart, ended before any script called: forgotten once it's read.
     let (asked, _) = run_kept(&mut app, &mut channel, (&store, &ctx), ("keeper", json!({})), |_| true);
     assert_eq!(asked.first().map(String::as_str), Some("agents.sessionCreate"), "a new session once its own was forgotten");
+    let session = kept_session(&keys, &entry);
+    drop((channel, app));
+    let (mut app, mut channel) = keeper_window(&root, &keys);
+    ended_in_info(&mut app, &mut channel, (&store, &ctx), &keys, &entry, session);
+    // Made again, then the script deleted: forgotten.
+    let (asked, _) = run_kept(&mut app, &mut channel, (&store, &ctx), ("keeper", json!({})), |_| true);
+    assert_eq!(asked.first().map(String::as_str), Some("agents.sessionCreate"));
     kept_when(&keys, &entry, |k| k.is_some());
     app.session.run("script.delete", &json!({"name": "keeper"})).unwrap();
     channel.follow(&mut app, &ctx, Some(&store));
