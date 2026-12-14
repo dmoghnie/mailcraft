@@ -87,8 +87,17 @@ const RESTRICTED: &[(&str, &[&str])] = &[
     ("imap-proto", &["mailcraft-net"]),
 ];
 
+/// The workspace xtask was run in. `cargo xtask` sets `CARGO_MANIFEST_DIR` when it runs the
+/// program, and that comes first: the path compiled in is the checkout xtask was last built in,
+/// and a target folder shared by several checkouts (worktrees) keeps one xtask binary for all of
+/// them, so every check would otherwise run in that other checkout.
 fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."))
+    root_of(std::env::var_os("CARGO_MANIFEST_DIR"), env!("CARGO_MANIFEST_DIR"))
+}
+
+fn root_of(running: Option<std::ffi::OsString>, built: &str) -> PathBuf {
+    let manifest = running.map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| PathBuf::from(built));
+    manifest.parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."))
 }
 
 fn cargo() -> Command {
@@ -298,6 +307,15 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The checkout xtask runs in is the one checked, not the one its binary was built in.
+    #[test]
+    fn the_checkout_run_in_is_the_one_checked() {
+        let here = Some(std::ffi::OsString::from("/work/here/xtask"));
+        assert_eq!(root_of(here, "/work/elsewhere/xtask"), PathBuf::from("/work/here"));
+        assert_eq!(root_of(None, "/work/elsewhere/xtask"), PathBuf::from("/work/elsewhere"));
+        assert_eq!(root_of(Some("xtask".into()), "/work/elsewhere/xtask"), PathBuf::from("/work/elsewhere"));
+    }
 
     #[test]
     fn catches_upward_and_restricted_dependencies() {
