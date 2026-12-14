@@ -129,6 +129,27 @@ fn read_settled(p: &Path) -> io::Result<Vec<u8>> {
     fs::read(p)
 }
 
+/// The first `most` bytes of a file on the disk at most.
+fn read_start_disk(p: &Path, most: usize) -> io::Result<Vec<u8>> {
+    use std::io::Read;
+    let mut start = Vec::with_capacity(most.min(4096));
+    fs::File::open(p)?.take(u64::try_from(most).unwrap_or(u64::MAX)).read_to_end(&mut start)?;
+    Ok(start)
+}
+
+/// [`read_start_disk`], tried again as [`read_settled`] is where a file being replaced refuses
+/// a read for a moment.
+#[cfg(windows)]
+fn read_start_settled(p: &Path, most: usize) -> io::Result<Vec<u8>> {
+    let began = std::time::Instant::now();
+    read_again(|| read_start_disk(p, most), || began.elapsed() < REFUSED_FOR, || std::thread::sleep(std::time::Duration::from_millis(5)))
+}
+
+#[cfg(not(windows))]
+fn read_start_settled(p: &Path, most: usize) -> io::Result<Vec<u8>> {
+    read_start_disk(p, most)
+}
+
 /// The files at or under `dir` in memory, from where they start in the map (paths sort by
 /// component, so everything under a folder is together): an online-only account's listing,
 /// move, removal or size doesn't pass over every other file.
@@ -181,6 +202,18 @@ impl Files {
                 Faults::check(&f.reads, p)?;
                 f.files.read(p)
             }
+        }
+    }
+
+    /// What a file begins with: its first `most` bytes at most, read alone where it's on the
+    /// disk (a long file isn't read whole to see how it begins).
+    pub(super) fn read_start(&self, p: &Path, most: usize) -> io::Result<Vec<u8>> {
+        match self {
+            Files::Disk => read_start_settled(p, most),
+            _ => self.read(p).map(|mut b| {
+                b.truncate(most);
+                b
+            }),
         }
     }
 
@@ -550,6 +583,10 @@ impl Routed {
 
     pub(super) fn read(&self, p: &Path) -> io::Result<Vec<u8>> {
         self.at(p).read(p)
+    }
+
+    pub(super) fn read_start(&self, p: &Path, most: usize) -> io::Result<Vec<u8>> {
+        self.at(p).read_start(p, most)
     }
 
     pub(super) fn write(&self, p: &Path, bytes: &[u8]) -> Result<()> {
