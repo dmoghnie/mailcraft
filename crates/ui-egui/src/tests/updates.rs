@@ -495,6 +495,42 @@ fn login_items_turned_off_are_said_and_opened() {
     assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (2, Some(crate::AtSignIn::On)));
 }
 
+/// A frame of the window, focused or not.
+fn focused_frame(ctx: &egui::Context, a: &mut MailApp, t: &mut f64, focused: bool) {
+    *t += 1.0;
+    let mut input = RawInput { time: Some(*t), ..Default::default() };
+    input.viewports.entry(egui::ViewportId::ROOT).or_default().focused = Some(focused);
+    let _ = ctx.run_logic(&input, |ctx| a.logic(ctx));
+}
+
+/// Gap 19: the window coming back to Options while Login Items are still being asked (sfltool
+/// takes a Mac seconds) asks again once the answer comes, as the person may have changed them
+/// meanwhile: the return isn't lost, nor a second asking started over the first.
+#[test]
+fn a_return_while_login_items_are_asked_asks_again() {
+    let ctx = egui::Context::default();
+    let system = crate::tests::Shared::new(System { at_sign_in: true, asking: true, ..Default::default() });
+    let mut a = MailApp::new(Session::open(None, Clock::new(NOW, 0)), Box::new(NullBackend), Box::new(SignsIn(system.clone())));
+    assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::Checking));
+    a.act(Action::Backstage(crate::backstage::Page::Options));
+    let mut t = 100.0;
+    focused_frame(&ctx, &mut a, &mut t, true);
+    // To Login Items and back while it's asked.
+    focused_frame(&ctx, &mut a, &mut t, false);
+    focused_frame(&ctx, &mut a, &mut t, true);
+    assert_eq!(system.borrow().looked_again, 0, "not while the first asking runs");
+
+    // The first answer comes, from before the person turned it off there: asked again.
+    system.borrow_mut().asking = false;
+    focused_frame(&ctx, &mut a, &mut t, true);
+    assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (1, Some(crate::AtSignIn::On)));
+    system.borrow_mut().not_allowed = true;
+    focused_frame(&ctx, &mut a, &mut t, true);
+    assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::NotAllowed), "as Login Items have it now");
+    focused_frame(&ctx, &mut a, &mut t, true);
+    assert_eq!(system.borrow().looked_again, 1, "asked once more, not at every frame");
+}
+
 /// Issue #169: a window MailCraft minimized itself (closed to the Dock, or started put away) is
 /// told it isn't minimized once the user brings it back, that is once it has the focus again
 /// after losing it. egui notes a window minimized when told to minimize it, and on a Mac never

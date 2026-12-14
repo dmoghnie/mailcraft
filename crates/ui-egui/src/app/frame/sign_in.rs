@@ -18,11 +18,16 @@ impl MailApp {
             self.ui.sign_in_away = !focused;
         }
         let Some(shown) = self.ui.at_sign_in else { return };
+        let asking = shown == AtSignIn::Checking || self.ui.sign_in_asked;
         // Back from elsewhere: the person may have allowed it there, or (looking at it in
-        // Options) turned it off. Not at every return: asking takes a Mac seconds.
-        if back && (shown == AtSignIn::NotAllowed || (shown == AtSignIn::On && self.in_options())) {
-            self.services.look_at_sign_in_again();
-            self.ui.sign_in_asked = true;
+        // Options) turned it off. Not at every return: asking takes a Mac seconds. Back while
+        // it's being asked, the answer coming may be from before: asked again once it's come.
+        if back && (shown == AtSignIn::NotAllowed || self.in_options()) {
+            if asking {
+                self.ui.sign_in_again = true;
+            } else {
+                self.ask_about_sign_in_again(ctx);
+            }
         }
         if shown != AtSignIn::Checking && !self.ui.sign_in_asked {
             return;
@@ -34,8 +39,18 @@ impl MailApp {
             read => {
                 self.ui.at_sign_in = read;
                 self.ui.sign_in_asked = false;
+                if std::mem::take(&mut self.ui.sign_in_again) {
+                    self.ask_about_sign_in_again(ctx);
+                }
             }
         }
+    }
+
+    /// The system's settings asked about again; what they said stays shown meanwhile.
+    fn ask_about_sign_in_again(&mut self, ctx: &egui::Context) {
+        self.services.look_at_sign_in_again();
+        self.ui.sign_in_asked = true;
+        ctx.request_repaint_after(CHECK_EVERY);
     }
 
     /// Whether File › Options shows, where the switch is.
@@ -48,7 +63,8 @@ impl MailApp {
         match self.services.set_start_at_sign_in(on) {
             Ok(()) => {
                 self.ui.at_sign_in = self.services.starts_at_sign_in();
-                self.ui.sign_in_asked = false;
+                // Asked after the change: what was asked before, or was to be, is moot.
+                (self.ui.sign_in_asked, self.ui.sign_in_again) = (false, false);
             }
             Err(e) => self.session.notice(tf!("Starting MailCraft at sign-in couldn't be changed: {error}", error = e), true),
         }

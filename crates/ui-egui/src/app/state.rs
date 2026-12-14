@@ -103,6 +103,9 @@ pub struct UiState {
     /// The system was asked again about starting at sign-in, and hasn't said yet: what it said
     /// before stays shown till it has (`frame/sign_in.rs`).
     pub(crate) sign_in_asked: bool,
+    /// The window came back while the system was being asked: it's asked again once it has
+    /// said, as its answer may be from before the person changed its settings.
+    pub(crate) sign_in_again: bool,
     /// The window was closed to the notification area and is hidden.
     pub(crate) in_tray: bool,
     /// A notification's `mailcraft:` link handed over (issue #273): shown, as a click on it is,
