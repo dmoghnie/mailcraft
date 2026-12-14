@@ -468,6 +468,18 @@ fn a_backup_another_program_asks_for_is_made_one_at_a_time() {
     // Ended, the next may begin.
     s.back_up_asked(&ask).unwrap();
     assert!(asked(&mut s).is_some());
+    made(&mut s, &folder, "next");
+
+    // `--password-stdin`: made locked with the password handed over; never an empty one, nor a
+    // locked ask inside another.
+    let password = Secret("studio pass".into());
+    let locked = |backup: BackupAsk, password: &Secret| BackupAsk::Locked { backup: Box::new(backup), password: password.clone() };
+    assert!(s.back_up_asked(&locked(ask.clone(), &Secret(String::new()))).is_err(), "an empty password");
+    assert!(s.back_up_asked(&locked(locked(ask.clone(), &password), &password)).is_err(), "locked twice");
+    assert!(s.take_jobs().is_empty());
+    s.back_up_asked(&locked(ask.clone(), &password)).unwrap();
+    let lock = s.take_jobs().into_iter().find_map(|j| if let Job::BackUp { lock, scheduled: false, .. } = j { Some(lock) } else { None });
+    assert_eq!(lock, Some(BackupLock::Given(password)));
 }
 
 /// A dated backup `mailcraft-cli backup` asks the open window for is never the schedule's, as
