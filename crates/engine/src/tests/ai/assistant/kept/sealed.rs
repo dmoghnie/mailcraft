@@ -7,20 +7,27 @@ use super::*;
 use crate::chat_seal::{self, ChatKeychain};
 use mailcraft_store::Store;
 
-/// A keychain in memory; `keeps: false` is one that won't keep a key.
+/// A keychain in memory; `keeps: false` is one that won't keep a key, and `misses` how many
+/// times it fails to give the one it has.
 struct Keychain {
     key: Mutex<Option<String>>,
     keeps: bool,
+    misses: Mutex<u32>,
 }
 
 impl Keychain {
     fn new() -> Arc<Keychain> {
-        Arc::new(Keychain { key: Mutex::new(None), keeps: true })
+        Arc::new(Keychain { key: Mutex::new(None), keeps: true, misses: Mutex::new(0) })
     }
 }
 
 impl ChatKeychain for Keychain {
     fn get(&self) -> Option<String> {
+        let mut misses = self.misses.lock().unwrap();
+        if *misses > 0 {
+            *misses -= 1;
+            return None;
+        }
         self.key.lock().unwrap().clone()
     }
     fn set(&self, key: &str) -> Result<(), String> {
@@ -182,7 +189,7 @@ fn a_chat_without_its_key_is_listed_locked_and_can_be_deleted() {
 #[test]
 fn a_keychain_that_keeps_no_key_leaves_chats_plain() {
     let mut s = ready("assistant-sealed-unkept");
-    s.lock_chats_with(Arc::new(Keychain { key: Mutex::new(None), keeps: false }));
+    s.lock_chats_with(Arc::new(Keychain { key: Mutex::new(None), keeps: false, misses: Mutex::new(0) }));
     let c = kept_chat(&mut s, "Not kept sealed", "Still kept.");
     let store = s.store.clone().unwrap();
     assert!(holds(&file(&store, &format!("assistant-{c}.json")), "Still kept."));
@@ -190,4 +197,27 @@ fn a_keychain_that_keeps_no_key_leaves_chats_plain() {
     let mut again = open(&store, Some(&keychain));
     assert!(chat_seal::is_sealed(&file(&store, &format!("assistant-{c}.json"))));
     assert_eq!(chat(&mut again, &c)["chat"]["turns"][1]["text"], "Still kept.");
+}
+
+/// A keychain that once fails to give the key it has: no key is made over it, which would lock
+/// every chat sealed with the one it had.
+#[test]
+fn a_key_the_keychain_failed_to_give_once_is_never_replaced() {
+    let mut s = ready("assistant-sealed-missed");
+    let keychain = Keychain::new();
+    s.lock_chats_with(keychain.clone());
+    let first = kept_chat(&mut s, "Before the miss", "Kept.");
+    let store = s.store.clone().unwrap();
+    let key = keychain.get().unwrap();
+    *keychain.misses.lock().unwrap() = 1;
+    let mut again = open(&store, Some(&keychain));
+    assert_eq!(again.locked_chats(), 1, "the miss: locked this once");
+    again.run("ai.allow", &json!({"account": "sample", "reach": "local"})).unwrap();
+    local(&mut again, "Local");
+    let second = kept_chat(&mut again, "After the miss", "Also kept.");
+    assert_eq!(keychain.get(), Some(key), "the key kept, not replaced");
+    let mut later = open(&store, Some(&keychain));
+    assert_eq!(later.locked_chats(), 0);
+    assert_eq!(chat(&mut later, &first)["chat"]["turns"][1]["text"], "Kept.");
+    assert_eq!(chat(&mut later, &second)["chat"]["turns"][1]["text"], "Also kept.");
 }

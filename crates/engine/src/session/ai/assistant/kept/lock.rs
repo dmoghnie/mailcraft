@@ -169,10 +169,13 @@ impl Session {
         if !matches!(lock.key, Key::Missing) {
             return None;
         }
-        let made = ChatKey::random().and_then(|key| {
-            let keychain = lock.keychain.as_ref().ok_or("there's no keychain")?;
-            keychain.set(&key.to_hex()).map(|()| key)
-        });
+        let keychain = lock.keychain.clone()?;
+        // Asked again first: a key made over one the keychain only failed to give a moment ago
+        // would lock every chat sealed with it for good.
+        let made = match keychain.get().map(zeroize::Zeroizing::new).as_deref().map(String::as_str).and_then(ChatKey::from_hex) {
+            Some(kept) => Ok(kept),
+            None => ChatKey::random().and_then(|key| keychain.set(&key.to_hex()).map(|()| key)),
+        };
         match made {
             Ok(key) => {
                 lock.key = Key::Have(key.clone());
