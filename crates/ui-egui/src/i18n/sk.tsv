@@ -3456,3 +3456,4 @@ count	occurrences	opakovaní
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft nevidí adresy týchto mien z adresára, takže pošta môže odísť mimo vašej organizácie: {names}
 	Your organisation keeps it from AI agents	Vaša organizácia ho pred agentmi AI skrýva
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	Uchovaná relácia agenta skriptu {name} už nefunguje: skript začne novú, na ktorú sa vás opýtame.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	Heslo, ktorým sa zamykajú zálohy, už nie je uložené v tomto počítači. Nastavte ho znova v časti Možnosti › Dátové súbory.

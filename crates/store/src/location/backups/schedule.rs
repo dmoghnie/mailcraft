@@ -71,6 +71,9 @@ pub struct Schedule {
     pub last_try: Option<i64>,
     /// When the last one failed, since one was made.
     pub last_failure: Option<i64>,
+    /// Its backups are locked with the password this computer's keychain keeps for them
+    /// (`locked.rs`); the password is never here.
+    pub locked: bool,
 }
 
 impl Schedule {
@@ -85,6 +88,7 @@ impl Schedule {
             last_ok: None,
             last_try: None,
             last_failure: None,
+            locked: false,
         }
     }
 
@@ -105,7 +109,8 @@ impl Schedule {
         let time = |field: &str| value.get(field).and_then(Value::as_i64);
         let last_ok = value.get("last_ok").and_then(last_backup);
         let computer = value.get("computer").and_then(Value::as_str).filter(|id| computer::usable(id)).map(str::to_string);
-        Some(Schedule { every, keep, folder, set, computer, last_ok, last_try: time("last_try"), last_failure: time("last_failure") })
+        let locked = value.get("locked").and_then(Value::as_bool).unwrap_or(false);
+        Some(Schedule { every, keep, folder, set, computer, last_ok, last_try: time("last_try"), last_failure: time("last_failure"), locked })
     }
 
     /// Whether it's as [`Schedule::parse`] leaves one.
@@ -221,7 +226,8 @@ fn is_here(schedule: &Schedule, root: &Path, here: &str) -> bool {
 
 /// The data folder at `root` came to the computer `here` from another: its schedule, there,
 /// names that computer's folder and set. It's turned off, with a new set of `here`'s, and
-/// forgets the folder and how its backups went; how many to keep stays. One that names `here`
+/// forgets the folder, how its backups went, and that they were locked (this keychain hasn't
+/// that computer's password); how many to keep stays. One that names `here`
 /// already (`mailcraft-cli` made it here, [`kept_set`]) is kept. Whether one was on and is now
 /// off (to be said).
 pub fn turn_off_moved_in(root: &Path, here: &str) -> bool {

@@ -6,8 +6,8 @@
 use std::path::Path;
 use std::sync::mpsc::channel;
 
-use mailcraft_model::job::{BackupFailure as Failure, BackupPhase, BackupReport};
-use mailcraft_store::location::backups::bring_back;
+use mailcraft_model::job::{BackupFailure as Failure, BackupKey, BackupLock, BackupPhase, BackupReport};
+use mailcraft_store::location::backups::{Password, backup_locked, bring_back};
 
 use super::*;
 use crate::data_files::scratch::scratch;
@@ -117,6 +117,7 @@ fn back_up(folder: &Path, day: u32, keep: u32) -> Job {
         set: "s1".into(),
         scheduled: true,
         new_folder: false,
+        lock: BackupLock::Open,
     }
 }
 
@@ -367,6 +368,7 @@ fn a_backup_into_a_new_folder_fills_it_and_a_stopped_one_leaves_nothing() {
         set: "s1".into(),
         scheduled: false,
         new_folder: true,
+        lock: BackupLock::Open,
     };
     p.submit(new_folder(&to));
     let (_, report) = until_backed_up(&p);
@@ -391,4 +393,48 @@ fn a_backup_into_a_new_folder_fills_it_and_a_stopped_one_leaves_nothing() {
     let (_, report) = until_backed_up(&p);
     assert!(report.cancelled && report.error.is_none() && report.path.is_none(), "{report:?}");
     assert!(!stopped.exists(), "nothing of it left");
+}
+
+/// A scheduled backup locked with the password the keychain keeps for backups: made locked, and
+/// restored with it alone. With none kept there it isn't made, and says why. The password is
+/// kept, and forgotten, through the keychain alone.
+#[test]
+fn a_backup_locked_with_the_kept_password_restores_with_it_alone() {
+    let (dir, store, _) = setup("locked");
+    let creds = Arc::new(MemoryCredentials::default());
+    let mut p = Pool::new(store.clone(), creds.clone());
+    p.backups.space = Arc::new(Roomy);
+    let locked = |day: u32| Job::BackUp {
+        folder: dir.join("Backups").display().to_string(),
+        name: format!("MailCraft backup 2026-12-{day:02} 0300"),
+        keep: 7,
+        set: "s1".into(),
+        scheduled: true,
+        new_folder: false,
+        lock: BackupLock::Kept,
+    };
+    // None kept: not made, and nothing written.
+    p.submit(locked(8));
+    let (_, report) = until_backed_up(&p);
+    assert_eq!(report.error, Some(Failure::NoPassword), "{report:?}");
+    assert!(names(&dir.join("Backups")).is_empty());
+
+    p.submit(Job::SaveBackupPassword { key: BackupKey::Backups, password: Some(Secret("studio pass".into())) });
+    until(&p, "the password kept", |e| matches!(e, Event::BackupPasswordSaved { key: BackupKey::Backups, error: None }));
+    assert_eq!(creds.get_key(BackupKey::Backups.name()).as_deref(), Some("studio pass"));
+    p.submit(locked(9));
+    let (_, report) = until_backed_up(&p);
+    assert_eq!(report.error, None, "{report:?}");
+    let made = std::path::PathBuf::from(report.path.unwrap());
+    assert!(backup_locked(&made));
+    assert!(!made.join("files").exists() && !made.join("settings").exists(), "no name of a file in it");
+    let (root, files) = (dir.join("restored-app"), dir.join("restored-Files"));
+    assert!(bring_back(&made, &root, &files, None).is_err(), "not without it");
+    assert!(bring_back(&made, &root, &files, Some(&Password::new("studio pass"))).unwrap().files > 0);
+    let restored = Store::open_packed(&root, &files).unwrap();
+    assert!(restored.read_body(&key("b1", 3)).is_some_and(|b| b.ends_with(b"Hello 3.\r\n")));
+
+    p.submit(Job::SaveBackupPassword { key: BackupKey::Backups, password: None });
+    until(&p, "the password forgotten", |e| matches!(e, Event::BackupPasswordSaved { key: BackupKey::Backups, error: None }));
+    assert_eq!(creds.get_key(BackupKey::Backups.name()), None);
 }

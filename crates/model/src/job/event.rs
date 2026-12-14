@@ -319,6 +319,12 @@ pub enum Event {
     BackedUp {
         report: Box<BackupReport>,
     },
+    /// A backup's password was kept in the keychain, or forgotten ([`crate::Job::SaveBackupPassword`]);
+    /// `error`: why it couldn't be.
+    BackupPasswordSaved {
+        key: BackupKey,
+        error: Option<String>,
+    },
     /// How an export to a data file is going (`done`: finished, or failed with `error`).
     Exported {
         account: String,

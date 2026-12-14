@@ -3441,3 +3441,4 @@ count	occurrences	회
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft에서 디렉터리의 이 이름들의 주소를 볼 수 없으므로 메일이 조직 외부로 나갈 수 있습니다: {names}
 	Your organisation keeps it from AI agents	조직에서 AI 에이전트가 접근하지 못하게 함
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	스크립트 {name}에 보관된 에이전트 세션이 더 이상 작동하지 않습니다. 새 세션을 시작하며, 이에 대해 확인을 요청합니다.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	백업을 잠그는 암호가 이 컴퓨터에 더 이상 저장되어 있지 않습니다. 옵션 › 데이터 파일에서 다시 설정하세요.

@@ -3446,3 +3446,4 @@ count	occurrences	مرات
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	لا يرى MailCraft عناوين هذه الأسماء من دليلك، لذا قد يخرج البريد إلى خارج مؤسستك: {names}
 	Your organisation keeps it from AI agents	مؤسستك تُبقي هذا الحساب بعيدًا عن وكلاء الذكاء الاصطناعي
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	جلسة الوكيل المحفوظة للنص البرمجي {name} لم تعد تعمل: سيبدأ جلسة جديدة، وسيُطلب إذنك لها.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	لم تعد كلمة المرور التي تُقفل بها النسخ الاحتياطية محفوظة على هذا الكمبيوتر. عيّنها مرة أخرى في الخيارات › ملفات البيانات.

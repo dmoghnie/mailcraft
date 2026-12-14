@@ -3450,3 +3450,4 @@ count	occurrences	次
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft 無法看到目錄中這些名稱的地址，因此郵件可能會寄到組織外部: {names}
 	Your organisation keeps it from AI agents	你的組織不讓 AI 代理存取它
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	為指令碼 {name} 保留的代理程式工作階段已無法使用：它將開始新的工作階段，並會徵求你的同意。
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	用來鎖定備份的密碼已不再儲存在這台電腦上。請在「選項 › 資料檔案」中重新設定。

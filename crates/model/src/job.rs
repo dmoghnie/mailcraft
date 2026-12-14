@@ -29,7 +29,7 @@ pub use ai::{
     BROWSER_CHECK_SECONDS, BROWSER_RUNS_MOST, BrowserAction, BrowserNetworkPolicy, BrowserPaneAction, BrowserReadiness, BrowserResult, BrowserTarget,
     ModelLimits, NearestIn, ScriptHttp, ScriptHttpResponse, browser_key_code,
 };
-pub use backup::{BackupAsk, BackupFailure, BackupNote, BackupPhase, BackupReport};
+pub use backup::{BackupAsk, BackupFailure, BackupKey, BackupLock, BackupNote, BackupPhase, BackupReport};
 pub use check::{Checked, CheckedAt};
 pub use compact::*;
 pub use eta::Eta;
@@ -323,9 +323,15 @@ pub enum Job {
         scheduled: bool,
         #[serde(default)]
         new_folder: bool,
+        /// Locked with a password, or a plain copy.
+        #[serde(default)]
+        lock: BackupLock,
     },
     /// Stop the backup being made: nothing of it is left. Answered by [`Event::BackedUp`].
     StopBackup,
+    /// Keep a backup's password in the system's keychain as `key` says, or forget it (`None`).
+    /// Answered by [`Event::BackupPasswordSaved`].
+    SaveBackupPassword { key: BackupKey, password: Option<Secret> },
     /// Keep the certificate and private key in a `.p12` / `.pfx` file (opened with `password`)
     /// for signing and decrypting the account's mail (S/MIME): the key goes to the system's
     /// keychain only. Answered by [`Event::Identity`].
@@ -487,6 +493,7 @@ impl Job {
             // Every account's: a backup copies them all.
             | Job::BackUp { .. }
             | Job::StopBackup
+            | Job::SaveBackupPassword { .. }
             | Job::Ai { .. }
             | Job::Mcp { .. }
             | Job::StopSearch

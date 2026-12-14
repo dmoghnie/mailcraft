@@ -3438,3 +3438,4 @@ count	occurrences	回
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft ではディレクトリのこれらの名前のアドレスがわからないため、メールが組織の外に送られる可能性があります: {names}
 	Your organisation keeps it from AI agents	組織により AI エージェントから除外されています
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	スクリプト {name} 用に保存されたエージェントのセッションは使えなくなりました。新しいセッションを始めるため、確認を求められます。
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	バックアップをロックするパスワードは、このコンピューターに保存されていません。[オプション] › [データ ファイル] でもう一度設定してください。

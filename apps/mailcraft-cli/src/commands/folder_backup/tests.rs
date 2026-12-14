@@ -143,7 +143,7 @@ const THERE: &str = "fedcba9876543210fedcba9876543210";
 
 /// `backup` on the computer `here`.
 fn backup_at(here: &'static str, root: &Path, files: &Path, args: &Args) -> Result<(), String> {
-    backup_on(root, files, args, &|| Some(here.to_string()), &mut |_| Asked::NotRunning)
+    backup_on(root, files, args, None, &|| Some(here.to_string()), &mut |_| Asked::NotRunning)
 }
 
 /// `backup --into PARENT --keep 1`, twice: the second backup takes the first's place, as a dated
@@ -286,7 +286,7 @@ fn the_help_gives_the_range_kept() {
 /// `backup` on this computer, MailCraft's window answering with `asked`; what it was asked.
 fn backup_with_window(root: &Path, files: &Path, args: &Args, asked: impl Fn() -> Asked) -> (Result<(), String>, Vec<BackupAsk>) {
     let mut seen = Vec::new();
-    let done = backup_on(root, files, args, &|| Some(HERE.to_string()), &mut |ask| {
+    let done = backup_on(root, files, args, None, &|| Some(HERE.to_string()), &mut |ask| {
         seen.push(ask.clone());
         asked()
     });
@@ -338,5 +338,50 @@ fn the_open_window_makes_the_backup_and_the_files_are_copied_here_only_when_it_b
         assert_eq!(done, Ok(()), "{nothing_begun:?}");
         assert_eq!(listed(&to), ["settings/accounts.json"], "{nothing_begun:?}: copied here");
     }
+    let _ = std::fs::remove_dir_all(&top);
+}
+
+/// `backup --password-stdin`: locked, made here when no window takes it, or by the window
+/// handed the password with the request (never one that comes back unlocked, which is said);
+/// `restore` asks for its password, says a wrong one is wrong, and restores with it.
+#[test]
+fn a_backup_locked_with_a_password_restores_only_with_it() {
+    let top = scratch("folder-backup-locked");
+    let (root, files) = (top.join("data"), top.join("files"));
+    std::fs::create_dir_all(&files).unwrap();
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("accounts.json"), b"[\"zoe@studio.example\"]").unwrap();
+    std::fs::write(files.join("zoe@studio.example.mailcraft"), b"the studio's mail").unwrap();
+    let pw = Password::new("studio pass");
+    assert_eq!(password_from(&mut &b"studio pass\r\n"[..], None).unwrap(), pw);
+    assert!(password_from(&mut &b"\n"[..], None).is_err(), "an empty one");
+
+    // Asked of a window, the request is locked; one that answers with an unlocked backup is
+    // said not to have locked it.
+    let to = top.join("backup");
+    let plain_report = BackupReport { path: Some(to.display().to_string()), files: 2, ..BackupReport::default() };
+    back_up(&root, &files, &to, &LEAVE_OUT, None).unwrap();
+    let mut seen = Vec::new();
+    let done = backup_on(&root, &files, &args(&["backup", "elsewhere", "--password-stdin"]), Some(&pw), &|| Some(HERE.into()), &mut |ask| {
+        seen.push(ask.clone());
+        Asked::Ended(plain_report.clone())
+    });
+    assert!(done.is_err_and(|e| e.contains("without locking it")));
+    assert!(matches!(&seen[..], [BackupAsk::Locked { password, .. }] if password.0 == "studio pass"));
+    std::fs::remove_dir_all(&to).unwrap();
+
+    // No window: made here, locked.
+    let done = backup_on(&root, &files, &args(&["backup", to.to_str().unwrap()]), Some(&pw), &|| Some(HERE.into()), &mut |_| Asked::NotRunning);
+    assert_eq!(done, Ok(()));
+    assert!(backup_locked(&to));
+    assert!(!std::fs::read(to.join(MANIFEST)).unwrap().windows(6).any(|w| w == b"studio"));
+
+    let (root2, files2) = (top.join("data2"), top.join("files2"));
+    let wrong = restore_from(&to, &root2, &files2, true, &mut &b"studio pas\n"[..]).unwrap_err();
+    assert!(wrong.contains("isn't the backup's password"), "{wrong}");
+    assert!(restore_from(&to, &root2, &files2, true, &mut &b""[..]).is_err(), "none given");
+    assert!(!root2.exists() && !files2.exists());
+    restore_from(&to, &root2, &files2, false, &mut &b"studio pass\n"[..]).unwrap();
+    assert_eq!(std::fs::read(files2.join("zoe@studio.example.mailcraft")).unwrap(), b"the studio's mail");
     let _ = std::fs::remove_dir_all(&top);
 }

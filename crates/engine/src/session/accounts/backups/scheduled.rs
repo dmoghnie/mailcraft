@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use mailcraft_model::dates;
-use mailcraft_model::job::BackupAsk;
+use mailcraft_model::job::{BackupAsk, BackupKey, BackupLock, Secret};
 use mailcraft_store::location::backups::{BackupName, Every, KEEP_MAX, LastBackup, Schedule, backup_name, usable_folder};
 
 use super::*;
@@ -107,6 +107,12 @@ impl Session {
     pub fn back_up_asked(&mut self, ask: &BackupAsk) -> CmdResult {
         let schedule = self.schedule_to_change()?;
         self.backup_may_begin()?;
+        let (ask, password) = ask.unlocked().ok_or_else(|| CmdError::Params("a locked backup can't be locked again".into()))?;
+        let lock = match password {
+            Some(p) if p.0.is_empty() => return Err(CmdError::Params("a backup can't be locked with an empty password".into())),
+            Some(p) => BackupLock::Given(p.clone()),
+            None => BackupLock::Open,
+        };
         match ask {
             BackupAsk::Into { folder, keep } => {
                 let folder = checked_folder(folder)?;
@@ -116,12 +122,13 @@ impl Session {
                     Some(k) => return Err(CmdError::Params(format!("`keep` is a number from 1 to {KEEP_MAX}, not {k}"))),
                 };
                 let name = backup_name(&dates::civil(self.clock.now, &self.clock));
-                self.start_backup(folder, name, keep, schedule.set, false, false);
+                self.start_backup(folder, name, keep, schedule.set, false, false, lock);
             }
             BackupAsk::NewFolder { folder } => {
                 let folder = checked_folder(folder)?;
-                self.start_backup(folder, String::new(), 1, schedule.set, false, true);
+                self.start_backup(folder, String::new(), 1, schedule.set, false, true, lock);
             }
+            BackupAsk::Locked { .. } => return Err(CmdError::Params("a locked backup can't be locked again".into())),
         }
         if let Some(r) = self.backups.running.as_mut() {
             r.asked = true;
@@ -142,6 +149,47 @@ impl Session {
             return Err(CmdError::Failed("a data file is being imported; back up once that's done".into()));
         }
         Ok(())
+    }
+
+    /// Lock this computer's backups with `password` (kept in the system's keychain, never in a
+    /// file), or, with none, stop locking them (the one kept is forgotten). Backups made before
+    /// stay as they were made. What `backup.status` says then.
+    pub fn lock_backups(&mut self, password: Option<&str>) -> CmdResult {
+        let mut schedule = self.schedule_to_change()?;
+        let password = match password {
+            Some("") => return Err(CmdError::Params("`password` can't be empty".into())),
+            other => other.map(|p| Secret(p.to_string())),
+        };
+        schedule.locked = password.is_some();
+        if let Some(store) = self.store.as_ref() {
+            store.save_backup_schedule(&schedule)?;
+        }
+        self.backups.password_error = None;
+        self.jobs.push(Job::SaveBackupPassword { key: BackupKey::Backups, password });
+        Ok(self.backup_status())
+    }
+
+    /// The password `key` names couldn't be kept: backups aren't locked any more (each would
+    /// fail for want of it), or the restore waiting for it is called off.
+    pub(in crate::session) fn password_not_kept(&mut self, key: BackupKey) {
+        let Some(store) = self.store.as_ref().filter(|_| self.backs_up_folder()) else { return };
+        match key {
+            BackupKey::Backups => {
+                if let Ok(Some(mut schedule)) = store.backup_schedule()
+                    && schedule.locked
+                {
+                    schedule.locked = false;
+                    if let Err(e) = store.save_backup_schedule(&schedule) {
+                        log::warn!("backups couldn't be turned unlocked: {e}");
+                    }
+                }
+            }
+            BackupKey::Restore => {
+                if let Err(e) = store.cancel_restore() {
+                    log::warn!("the restore waiting for its password couldn't be called off: {e}");
+                }
+            }
+        }
     }
 
     /// Change the schedule: how often, how many are kept, the folder. Turned on, it needs a
@@ -211,7 +259,8 @@ impl Session {
         schedule.last_try = Some(self.clock.now);
         store.save_backup_schedule(&schedule)?;
         let name = backup_name(&dates::civil(self.clock.now, &self.clock));
-        self.start_backup(folder, name, keep, schedule.set, scheduled, false);
+        let lock = if schedule.locked { BackupLock::Kept } else { BackupLock::Open };
+        self.start_backup(folder, name, keep, schedule.set, scheduled, false, lock);
         Ok(())
     }
 
@@ -258,6 +307,7 @@ impl Session {
                 "lastOk": s.last_ok,
                 "lastTry": s.last_try,
                 "lastFailure": s.last_failure,
+                "locked": s.locked,
             },
             "due": due(&s, now),
             "overdue": overdue(&s, now),

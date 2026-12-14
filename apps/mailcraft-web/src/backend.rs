@@ -654,6 +654,10 @@ impl Backend for WebBackend {
                 emit(sh, Event::BackedUp { report: Box::new(report) })
             }
             Job::StopBackup => {}
+            // (Never asked for here: the browser makes no backups of a data folder.)
+            Job::SaveBackupPassword { key, .. } => {
+                emit(sh, Event::BackupPasswordSaved { key, error: Some("backups of a data folder aren't made in the browser".into()) })
+            }
             // A portable copy's choice: the browser keeps no password past the page.
             Job::Remember { .. } => {}
             Job::ExportPst { account, .. } => emit(

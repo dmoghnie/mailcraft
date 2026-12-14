@@ -3442,3 +3442,4 @@ count	occurrences	ocorrências
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	O MailCraft não vê os endereços destes nomes do seu diretório, então o e-mail pode sair da sua organização: {names}
 	Your organisation keeps it from AI agents	Sua organização o mantém fora do alcance dos agentes de IA
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	A sessão de agente guardada do script {name} não funciona mais: ele começa uma nova, sobre a qual você será perguntado.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	A senha que bloqueia os backups não está mais guardada neste computador. Defina-a novamente em Opções › Arquivos de dados.

@@ -3444,3 +3444,4 @@ count	occurrences	apariții
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft nu vede adresele acestor nume din director, așa că e-mailul poate ieși din organizația dvs.: {names}
 	Your organisation keeps it from AI agents	Organizația ta îl ține departe de agenții AI
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	Sesiunea de agent păstrată pentru scriptul {name} nu mai funcționează: începe una nouă, despre care sunteți întrebat.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	Parola cu care sunt blocate copiile de rezervă nu mai este păstrată pe acest computer. Setați-o din nou în Opțiuni › Fișiere de date.

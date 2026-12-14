@@ -25,18 +25,19 @@ const PEOPLE_MAX: usize = 50;
 
 /// Commands an agent never runs, even let to ask, nor has run without asking: adding or changing
 /// an MCP server, or turning one on, starts a program on the person's computer, and signing in
-/// to one uses their own account; a backup copies every account's mail, unencrypted, into a
-/// folder, so where and when one is made is the person's alone, and a restore replaces
+/// to one uses their own account; a backup copies every account's mail into a folder, so where
+/// and when one is made, and the password it's locked with, are the person's alone, and a restore replaces
 /// everything MailCraft keeps at the next start. Saying MailCraft is left alone
 /// (`dataFile.idle`) begins the schedule's backup, so only the window says it, from what the
 /// person does.
-pub const PERSON_ONLY: [&str; 9] = [
+pub const PERSON_ONLY: [&str; 10] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",
     "backup.now",
     "backup.stop",
     "backup.schedule",
+    "backup.lock",
     "backup.restore",
     "backup.cancelRestore",
     "dataFile.idle",

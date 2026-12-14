@@ -3437,3 +3437,4 @@ count	occurrences	keer
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft ziet de adressen van deze namen uit uw adreslijst niet, dus e-mail kan buiten uw organisatie gaan: {names}
 	Your organisation keeps it from AI agents	Je organisatie houdt het weg van AI-agents
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	De bewaarde agentsessie van het script {name} werkt niet meer: het begint een nieuwe, waarover u wordt gevraagd.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	Het wachtwoord waarmee back-ups worden vergrendeld, wordt niet meer op deze computer bewaard. Stel het opnieuw in bij Opties › Gegevensbestanden.

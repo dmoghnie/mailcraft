@@ -7,6 +7,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::Secret;
+
 /// What a backup is doing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -82,8 +84,45 @@ pub enum BackupFailure {
     Disk { path: String, error: String },
     /// Backups of a data folder aren't made here (the browser keeps no data folder).
     Unsupported,
+    /// It was to be locked with the password kept for backups, and this computer's keychain
+    /// hasn't it (removed there, or MailCraft can't reach the keychain).
+    NoPassword,
     /// Anything else, as said in English (never expected: a name or set MailCraft didn't make).
     Other { error: String },
+}
+
+/// What a backup is locked with ([`crate::Job::BackUp`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum BackupLock {
+    /// Not locked: a plain copy.
+    #[default]
+    Open,
+    /// Locked with the password this computer's keychain keeps for backups
+    /// ([`BackupKey::Backups`]).
+    Kept,
+    /// Locked with this password (`mailcraft-cli backup --password-stdin`, through the window).
+    Given(Secret),
+}
+
+/// The passwords of backups this computer's keychain keeps ([`crate::Job::SaveBackupPassword`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum BackupKey {
+    /// The one backups are locked with (File › Options › Data files › Backups).
+    Backups,
+    /// The one the backup a restore waits for is opened with at the next start.
+    Restore,
+}
+
+impl BackupKey {
+    /// The name it's kept under in the keychain.
+    pub fn name(self) -> &'static str {
+        match self {
+            BackupKey::Backups => "backup-password",
+            BackupKey::Restore => "backup-restore-password",
+        }
+    }
 }
 
 /// What a backup came to ([`crate::Event::BackedUp`]).
@@ -118,6 +157,28 @@ pub enum BackupAsk {
     Into { folder: String, keep: Option<u32> },
     /// A backup filling `folder`, which has to be new or empty.
     NewFolder { folder: String },
+    /// The backup `backup` asks for, locked with `password` (never another locked one). A
+    /// MailCraft older than this one doesn't know it, so never makes it unlocked.
+    Locked { backup: Box<BackupAsk>, password: Secret },
+}
+
+impl BackupAsk {
+    /// The folder it names.
+    pub fn folder(&self) -> &str {
+        match self {
+            BackupAsk::Into { folder, .. } | BackupAsk::NewFolder { folder } => folder,
+            BackupAsk::Locked { backup, .. } => backup.folder(),
+        }
+    }
+
+    /// The backup asked for, and the password it's locked with: `None` for a locked one in a
+    /// locked one, which MailCraft never asks for.
+    pub fn unlocked(&self) -> Option<(&BackupAsk, Option<&Secret>)> {
+        match self {
+            BackupAsk::Locked { backup, password } => (!matches!(**backup, BackupAsk::Locked { .. })).then_some((&**backup, Some(password))),
+            plain => Some((plain, None)),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -139,12 +200,28 @@ mod tests {
             set: "3f2a-91".into(),
             scheduled: true,
             new_folder: false,
+            lock: BackupLock::Open,
         };
         round_trip(&j);
-        // A job from before `new_folder` reads as a dated backup.
+        // A job from before `new_folder` reads as a dated backup, and one from before `lock` as
+        // an open one.
         let mut before = serde_json::to_value(&j).unwrap();
         before.as_object_mut().unwrap().remove("new_folder");
+        before.as_object_mut().unwrap().remove("lock");
         assert_eq!(serde_json::from_value::<Job>(before).unwrap(), j);
+        for lock in [BackupLock::Kept, BackupLock::Given(Secret("pw".into()))] {
+            let mut locked = serde_json::to_value(&j).unwrap();
+            locked["lock"] = serde_json::to_value(&lock).unwrap();
+            let locked: Job = serde_json::from_value(locked).unwrap();
+            assert!(matches!(&locked, Job::BackUp { lock: l, .. } if *l == lock));
+            round_trip(&locked);
+        }
+        for key in [BackupKey::Backups, BackupKey::Restore] {
+            round_trip(&Job::SaveBackupPassword { key, password: Some(Secret("pw".into())) });
+            round_trip(&Event::BackupPasswordSaved { key, error: Some("no keychain".into()) });
+        }
+        assert_eq!(Job::SaveBackupPassword { key: BackupKey::Backups, password: None }.account(), "");
+        assert!(!format!("{:?}", Job::SaveBackupPassword { key: BackupKey::Restore, password: Some(Secret("hunter2".into())) }).contains("hunter2"));
         round_trip(&Job::BackUp {
             folder: "/Volumes/Backups/today".into(),
             name: String::new(),
@@ -152,6 +229,7 @@ mod tests {
             set: "3f2a-91".into(),
             scheduled: false,
             new_folder: true,
+            lock: BackupLock::Open,
         });
         assert_eq!(serde_json::to_value(&j).unwrap()["job"], "backUp");
         assert_eq!(j.account(), "", "not an account's: one runs for every account");
@@ -173,6 +251,7 @@ mod tests {
             BackupFailure::Busy { file: "a1.mailcraft".into() },
             BackupFailure::Disk { path: "/Volumes/Backups".into(), error: "read-only file system".into() },
             BackupFailure::Unsupported,
+            BackupFailure::NoPassword,
             BackupFailure::Other { error: "not a backup's name".into() },
         ];
         for error in failures {
@@ -211,6 +290,14 @@ mod tests {
         let new = BackupAsk::NewFolder { folder: "/Volumes/Backups/today".into() };
         round_trip(&new);
         assert_eq!(serde_json::to_value(&new).unwrap()["ask"], "newFolder");
+        let locked = BackupAsk::Locked { backup: Box::new(into.clone()), password: Secret("pw".into()) };
+        round_trip(&locked);
+        assert_eq!(locked.folder(), "/Volumes/Backups");
+        assert_eq!(locked.unlocked(), Some((&into, Some(&Secret("pw".into())))));
+        assert!(!format!("{locked:?}").contains("\"pw\""));
+        let twice = BackupAsk::Locked { backup: Box::new(locked), password: Secret("pw".into()) };
+        assert_eq!(twice.unlocked(), None, "never a locked one in a locked one");
+        assert_eq!(new.unlocked(), Some((&new, None)));
     }
 
     #[test]

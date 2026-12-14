@@ -3455,3 +3455,4 @@ count	occurrences	повторений
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft не видит адресов этих имён из каталога, поэтому почта может уйти за пределы вашей организации: {names}
 	Your organisation keeps it from AI agents	Ваша организация закрывает её от ИИ-агентов
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	Сохранённый сеанс агента скрипта {name} больше не работает: скрипт начинает новый, и вас о нём спросят.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	Пароль, которым защищаются резервные копии, больше не хранится на этом компьютере. Задайте его снова в разделе «Параметры › Файлы данных».

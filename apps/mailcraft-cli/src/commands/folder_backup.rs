@@ -8,13 +8,19 @@
 //! a data file written all the while is copied again each time it changes, and after eight tries
 //! the backup fails. With no window, or one that didn't take the ask (nothing begun there), the
 //! files are copied here as before; never once the window began it.
+//!
+//! `--password-stdin` locks the backup with the password on the first line of stdin (the window
+//! is handed it with the request; a MailCraft older than this one doesn't take such a request,
+//! and the files are copied here, locked). `restore` asks for a locked backup's password, or
+//! takes it from stdin the same way.
 
+use std::io::BufRead;
 use std::path::{Path, PathBuf};
 
 use mailcraft_engine::model::dates::civil;
-use mailcraft_engine::model::job::{BackupAsk, BackupFailure as Failed, BackupReport};
+use mailcraft_engine::model::job::{BackupAsk, BackupFailure as Failed, BackupReport, Secret};
 use mailcraft_engine::store::location::backups::{
-    BackupFailure, Dated, KEEP_MAX, Made, back_up, back_up_into, backup_name, bring_back, kept_set, read_schedule,
+    BackupFailure, Dated, KEEP_MAX, Made, Password, back_up, back_up_into, backup_locked, backup_name, bring_back, kept_set, read_schedule,
 };
 use mailcraft_engine::store::location::computer::this_computers_id;
 use mailcraft_net::instance::backup::{Asked, ask_window};
@@ -33,10 +39,25 @@ fn absolute(path: &str) -> Result<PathBuf, String> {
 /// `backup --into PARENT`: a dated one inside PARENT ([`backup_into`]). Made by MailCraft's
 /// window when it has the data folder open.
 pub(crate) fn backup(root: &Path, files: &Path, args: &Args) -> Result<(), String> {
+    let password = if args.flag("--password-stdin") { Some(password_from(&mut std::io::stdin().lock(), None)?) } else { None };
     let mut window = |ask: &BackupAsk| {
         ask_window(root, ask, &mut || errln!("MailCraft is open: its window is making the backup, each data file as it was at one moment"))
     };
-    backup_on(root, files, args, &this_computers_id, &mut window)
+    backup_on(root, files, args, password.as_ref(), &this_computers_id, &mut window)
+}
+
+/// A backup's password: the first line `input` gives, `prompt` said first on stderr when
+/// there's one to say. An empty one is refused.
+fn password_from(input: &mut dyn BufRead, prompt: Option<&str>) -> Result<Password, String> {
+    if let Some(prompt) = prompt {
+        errln!("{prompt}");
+    }
+    let mut line = String::new();
+    input.read_line(&mut line).map_err(|e| format!("the password couldn't be read: {e}"))?;
+    // Cut where it is, then moved: the password is wiped as it's dropped.
+    line.truncate(line.trim_end_matches(['\r', '\n']).len());
+    let password = Password::new(line);
+    if password.is_empty() { Err("no password given".into()) } else { Ok(password) }
 }
 
 /// The backup the arguments ask for: inside PARENT, keeping the number given (the schedule's
@@ -68,34 +89,49 @@ fn text(path: &Path) -> Result<String, String> {
 }
 
 /// [`backup`] on the computer whose id `here` gives (asked only for `--into`), the window asked
-/// through `window`.
+/// through `window`; locked with `password` when one is given.
 fn backup_on(
     root: &Path,
     files: &Path,
     args: &Args,
+    password: Option<&Password>,
     here: &dyn Fn() -> Option<String>,
     window: &mut dyn FnMut(&BackupAsk) -> Asked,
 ) -> Result<(), String> {
-    let ask = asked_for(args)?;
+    let plain = asked_for(args)?;
+    let ask = match password {
+        Some(p) => BackupAsk::Locked { backup: Box::new(plain.clone()), password: Secret(p.text().to_string()) },
+        None => plain.clone(),
+    };
     match window(&ask) {
         Asked::NotRunning => {}
         Asked::NotTaken(why) => errln!("MailCraft is open, but {why}: the data files are copied here instead, a file at a time"),
         Asked::Refused(why) => return Err(format!("MailCraft's window didn't make the backup: {why}")),
         Asked::Lost(why) => return Err(format!("MailCraft's window began the backup, but {why}: it says there how the backup ended")),
-        Asked::Ended(report) => return made_by_window(&report),
+        Asked::Ended(report) => return made_by_window(&report, password.is_some()),
     }
-    match ask {
+    drop(ask);
+    match plain {
         BackupAsk::Into { folder, keep } => {
             let here = here().ok_or("backup --into: this computer's id couldn't be kept, so its backups can't be told from another computer's")?;
-            backup_into(root, files, Path::new(&folder), keep, &here)
+            backup_into(root, files, Path::new(&folder), keep, &here, password)
         }
-        BackupAsk::NewFolder { folder } => backup_to(root, files, Path::new(&folder)),
+        BackupAsk::NewFolder { folder } => backup_to(root, files, Path::new(&folder), password),
+        BackupAsk::Locked { .. } => Err("backup: a locked backup can't be locked again".into()),
+    }
+}
+
+/// What to say of a backup made here: whether it's locked.
+fn said_locked(password: Option<&Password>) {
+    match password {
+        Some(_) => outln!("it's locked with the password given: without it, it can't be restored"),
+        None => outln!("it isn't locked: --password-stdin locks one with a password"),
     }
 }
 
 /// `backup FOLDER` made here, a file at a time.
-fn backup_to(root: &Path, files: &Path, to: &Path) -> Result<(), String> {
-    let backed = back_up(root, files, to, &LEAVE_OUT, None).map_err(|e| e.to_string())?;
+fn backup_to(root: &Path, files: &Path, to: &Path, password: Option<&Password>) -> Result<(), String> {
+    let backed = back_up(root, files, to, &LEAVE_OUT, password).map_err(|e| e.to_string())?;
     for path in &backed.skipped {
         errln!("left out, as its name isn't Unicode: {}", path.display());
     }
@@ -103,6 +139,7 @@ fn backup_to(root: &Path, files: &Path, to: &Path) -> Result<(), String> {
     for note in &backed.notes {
         outln!("{note}");
     }
+    said_locked(password);
     outln!("passwords and model keys aren't in it: MailCraft asks for them again on another computer");
     Ok(())
 }
@@ -114,7 +151,7 @@ fn backup_to(root: &Path, files: &Path, to: &Path) -> Result<(), String> {
 /// set are ever removed: a folder copied from another computer, which the window hasn't started
 /// on here, starts a set of this computer's. The data files are copied a file at a time: this
 /// process doesn't have them open.
-fn backup_into(root: &Path, files: &Path, parent: &Path, keep: Option<u32>, here: &str) -> Result<(), String> {
+fn backup_into(root: &Path, files: &Path, parent: &Path, keep: Option<u32>, here: &str, password: Option<&Password>) -> Result<(), String> {
     // Before anything is written into it: `kept_set` keeps a new set there.
     if !root.is_dir() {
         return Err(BackupFailure::NotDataFolder(root.to_path_buf()).to_string());
@@ -135,7 +172,7 @@ fn backup_into(root: &Path, files: &Path, parent: &Path, keep: Option<u32>, here
         set: &set,
         scheduled: false,
         leave_out: &LEAVE_OUT,
-        password: None,
+        password,
     };
     let Made { path, backed, pruned, left } = back_up_into(&dated, None, &mut |_| true).map_err(|e| e.to_string())?;
     for path in &backed.skipped {
@@ -151,18 +188,24 @@ fn backup_into(root: &Path, files: &Path, parent: &Path, keep: Option<u32>, here
     for old in &left {
         outln!("left an older backup, as it holds files no backup made or may still be being made: {}", old.display());
     }
+    said_locked(password);
     outln!("passwords and model keys aren't in it: MailCraft asks for them again on another computer");
     Ok(())
 }
 
 /// What MailCraft's window said of the backup it made: as a backup made here is said, or why it
-/// wasn't made.
-fn made_by_window(report: &BackupReport) -> Result<(), String> {
+/// wasn't made. One asked to be `locked` that isn't is said to be plain, never passed off as
+/// locked.
+fn made_by_window(report: &BackupReport, locked: bool) -> Result<(), String> {
     if let Some(failure) = &report.error {
         return Err(format!("MailCraft's window didn't make the backup: {}", failed(failure)));
     }
     if report.cancelled {
         return Err("the backup was stopped in MailCraft's window: nothing of it was kept".into());
+    }
+    if locked && report.path.as_deref().is_some_and(|p| !backup_locked(Path::new(p))) {
+        let at = report.path.as_deref().unwrap_or_default();
+        return Err(format!("MailCraft's window made the backup in {at} without locking it: delete it, quit MailCraft and back up again"));
     }
     if report.skipped > 0 {
         errln!("left out {} files, as their names aren't Unicode", report.skipped);
@@ -177,6 +220,9 @@ fn made_by_window(report: &BackupReport) -> Result<(), String> {
     }
     for old in &report.left {
         outln!("left an older backup, as it holds files no backup made or may still be being made: {old}");
+    }
+    if locked {
+        outln!("it's locked with the password given: without it, it can't be restored");
     }
     outln!("passwords and model keys aren't in it: MailCraft asks for them again on another computer");
     Ok(())
@@ -196,15 +242,27 @@ fn failed(failure: &Failed) -> String {
         Failed::Busy { file } => format!("{file} is being made smaller: try again once that's done"),
         Failed::Disk { path, error } => format!("{path}: {error}"),
         Failed::Unsupported => "backups of a data folder aren't made there".into(),
+        Failed::NoPassword => {
+            "the password backups are locked with isn't in this computer's keychain: set it again in File › Options › Data files".into()
+        }
         Failed::Other { error } => error.clone(),
     }
 }
 
 /// `restore FOLDER`: the backup in FOLDER brought into `root` and `files`, which have to have
-/// nothing in them yet.
+/// nothing in them yet. A locked one's password is asked for, or read from stdin with
+/// `--password-stdin`.
 pub(crate) fn restore(root: &Path, files: &Path, args: &Args) -> Result<(), String> {
     let from = absolute(&args.positional(1).ok_or("restore FOLDER: say which backup folder to restore")?)?;
-    let brought = bring_back(&from, root, files, None).map_err(|e| e.to_string())?;
+    restore_from(&from, root, files, args.flag("--password-stdin"), &mut std::io::stdin().lock())
+}
+
+/// [`restore`] of the backup in `from`, a locked one's password read from `input` (asked for
+/// unless `quiet`).
+fn restore_from(from: &Path, root: &Path, files: &Path, quiet: bool, input: &mut dyn BufRead) -> Result<(), String> {
+    let password =
+        if backup_locked(from) { Some(password_from(input, (!quiet).then_some("The backup is locked: its password, then Enter:"))?) } else { None };
+    let brought = bring_back(from, root, files, password.as_ref()).map_err(|e| e.to_string())?;
     outln!("restored {} files into {} and {}", brought.files, root.display(), files.display());
     for name in &brought.outside {
         outln!("{name} wasn't in the backup: it was kept outside the data files' folder; open it again if it isn't where it was");

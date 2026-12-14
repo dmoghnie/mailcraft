@@ -3442,3 +3442,4 @@ count	occurrences	előfordulás
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	A MailCraft nem látja a címtárból származó nevek címét, így a levelek a szervezeten kívülre is mehetnek: {names}
 	Your organisation keeps it from AI agents	A szervezete elzárja az MI-ügynökök elől
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	A(z) {name} szkripthez megtartott ügynökmunkamenet már nem működik: újat indít, amelyről megkérdezzük.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	A biztonsági mentéseket záró jelszó már nincs tárolva ezen a számítógépen. Állítsa be újra a Beállítások › Adatfájlok helyen.

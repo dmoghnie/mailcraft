@@ -195,6 +195,7 @@ impl Worker {
             | Job::CancelCompact { .. }
             | Job::BackUp { .. }
             | Job::StopBackup
+            | Job::SaveBackupPassword { .. }
             | Job::ImportIdentity { .. }
             | Job::ForgetIdentity { .. }
             | Job::ForgetOlderIdentity { .. }

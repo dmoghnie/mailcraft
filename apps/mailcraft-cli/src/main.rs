@@ -77,7 +77,7 @@ struct Args {
 
 /// The options that take no value. A switch was taken as the others, and swallowed what followed
 /// it (`source --headers KEY` lost its KEY).
-const SWITCHES: [&str; 6] = ["--headers", "--checked", "--help", "-h", "--version", "-V"];
+const SWITCHES: [&str; 7] = ["--headers", "--checked", "--help", "-h", "--version", "-V", "--password-stdin"];
 
 /// The options that take the word after them, whatever it starts with (`--body "--Riley"`).
 const OPTIONS: [&str; 24] = [
