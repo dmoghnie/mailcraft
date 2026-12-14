@@ -429,7 +429,6 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
     })
 }
 
-/// What kind of failure it was, without its text (which may name a path or a value).
 /// Drop the scratch tables of the sessions that ended long enough ago and that the person doesn't
 /// keep. Logged by how many, never by the tables' or sessions' names.
 fn drop_expired_tables(db: &crate::PGlite) {
@@ -440,6 +439,7 @@ fn drop_expired_tables(db: &crate::PGlite) {
     }
 }
 
+/// What kind of failure it was, without its text (which may name a path or a value).
 fn kind(error: &crate::StoreError) -> &'static str {
     match error {
         crate::StoreError::Io(_) => "a file couldn't be read or written",
