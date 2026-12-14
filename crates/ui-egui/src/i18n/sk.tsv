@@ -3480,3 +3480,8 @@ count	occurrences	opakovaní
 	Value	Hodnota
 	Won or lost, the deal is closed: it's kept, under Closed deals.	Vyhratý alebo prehratý obchod je uzavretý: uchováva sa v Uzavretých obchodoch.
 	{name} – Deal	{name} – Obchod
+	Locked chat	Zamknutá konverzácia
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	Táto konverzácia je zašifrovaná kľúčom, ktorý kľúčenka tohto počítača nemá. Otvorí sa len na počítači, na ktorom bola uložená. Môžete ju odstrániť.
+	Locked chats: {n}	Zamknuté konverzácie: {n}
+	AI chats	Konverzácie s AI
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Sú zašifrované kľúčom toho počítača, takže sa otvoria len tam. Odstráňte ich v zozname konverzácií asistenta.

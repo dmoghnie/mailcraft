@@ -3466,3 +3466,8 @@ count	occurrences	kez
 	Value	Değer
 	Won or lost, the deal is closed: it's kept, under Closed deals.	Kazanılan veya kaybedilen fırsat kapanır: Kapanan fırsatlar altında saklanır.
 	{name} – Deal	{name} – Fırsat
+	Locked chat	Kilitli sohbet
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	Bu sohbet, bu bilgisayarın anahtarlığında olmayan bir anahtarla şifrelenmiş. Yalnızca saklandığı bilgisayarda açılır. Silebilirsiniz.
+	Locked chats: {n}	Kilitli sohbetler: {n}
+	AI chats	Yapay zekâ sohbetleri
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	O bilgisayarın anahtarıyla şifrelendikleri için yalnızca orada açılırlar. Onları asistanın sohbet listesinden silin.

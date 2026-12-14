@@ -3466,3 +3466,8 @@ count	occurrences	ocorrências
 	Value	Valor
 	Won or lost, the deal is closed: it's kept, under Closed deals.	Ganho ou perdido, o negócio está fechado: ele fica guardado em Negócios fechados.
 	{name} – Deal	{name} – Negócio
+	Locked chat	Conversa bloqueada
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	Esta conversa está criptografada com uma chave que o chaveiro deste computador não tem. Ela só abre no computador onde foi guardada. Você pode excluí-la.
+	Locked chats: {n}	Conversas bloqueadas: {n}
+	AI chats	Conversas com IA
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Elas estão criptografadas com a chave daquele computador, então só abrem lá. Exclua-as na lista de conversas do assistente.

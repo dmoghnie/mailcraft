@@ -14,7 +14,7 @@ pub(crate) struct MovedIn {
     /// The person chose to carry on from that backup: for the desktop to take.
     carry_on: bool,
     /// The accounts, then the models and MCP servers, whose password or key isn't kept here.
-    sign_in: Option<(Vec<String>, Vec<String>)>,
+    sign_in: Option<(Vec<String>, Vec<String>, usize)>,
     /// Folders set aside for a new agents' store whose notice the person hasn't dismissed, oldest
     /// first: the bar over the panes says the first until it's dismissed, whatever notices come
     /// and go in the corner meanwhile.
@@ -161,11 +161,11 @@ impl MailApp {
     }
 
     /// This data folder came from another computer: `accounts` and `models` have no password or
-    /// key in this computer's keychain. Listed once nothing else is open; nothing when both are
-    /// empty.
-    pub fn kept_elsewhere(&mut self, accounts: Vec<String>, models: Vec<String>) {
-        if !accounts.is_empty() || !models.is_empty() {
-            self.ui.moved_in.sign_in = Some((accounts, models));
+    /// key in this computer's keychain, and `chats` chats with MailCraft's AI are sealed with a
+    /// key it hasn't (gap 41). Listed once nothing else is open; nothing when none is.
+    pub fn kept_elsewhere(&mut self, accounts: Vec<String>, models: Vec<String>, chats: usize) {
+        if !accounts.is_empty() || !models.is_empty() || chats > 0 {
+            self.ui.moved_in.sign_in = Some((accounts, models, chats));
         }
     }
 
@@ -177,8 +177,8 @@ impl MailApp {
         }
         if let Some((refusal, made)) = self.ui.moved_in.store.take() {
             self.ui.dialog = Some(Dialog::AgentStoreBackup { refusal, made });
-        } else if let Some((accounts, models)) = self.ui.moved_in.sign_in.take() {
-            self.ui.dialog = Some(Dialog::SignInAgain { accounts, models });
+        } else if let Some((accounts, models, chats)) = self.ui.moved_in.sign_in.take() {
+            self.ui.dialog = Some(Dialog::SignInAgain { accounts, models, chats });
         }
     }
 }

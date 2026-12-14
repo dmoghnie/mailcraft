@@ -3470,3 +3470,8 @@ count	occurrences	مرات
 	Value	القيمة
 	Won or lost, the deal is closed: it's kept, under Closed deals.	رابحةً أو خاسرةً، تُغلق الصفقة: وتُحفظ ضمن الصفقات المغلقة.
 	{name} – Deal	{name} – صفقة
+	Locked chat	محادثة مقفلة
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	هذه المحادثة مشفرة بمفتاح ليس في سلسلة مفاتيح هذا الكمبيوتر. لا تُفتح إلا على الكمبيوتر الذي حُفظت عليه. يمكنك حذفها.
+	Locked chats: {n}	محادثات مقفلة: {n}
+	AI chats	محادثات الذكاء الاصطناعي
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	إنها مشفرة بمفتاح ذلك الكمبيوتر، فلا تُفتح إلا هناك. احذفها من قائمة محادثات المساعد.

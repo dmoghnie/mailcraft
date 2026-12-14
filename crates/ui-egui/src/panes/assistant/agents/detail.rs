@@ -223,7 +223,8 @@ fn actions(s: &Session, st: &mut UiState, ui: &mut Ui, r: &Row, acts: &mut Vec<A
     }
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = egui::vec2(GAP_S, GAP_S);
-        if widgets::primary_button(ui, "Open", &t, true).clicked() {
+        // A locked chat doesn't open: its row says why.
+        if !r.locked && widgets::primary_button(ui, "Open", &t, true).clicked() {
             open(s, st, r, acts);
         }
         match &r.key {
@@ -260,12 +261,16 @@ fn actions(s: &Session, st: &mut UiState, ui: &mut Ui, r: &Row, acts: &mut Vec<A
 }
 
 /// Open agent `r`: a chat in the assistant's Chat view (an automation's, its last run's; one
-/// that never ran, the automations' settings), a session of the store at its page in File › Info.
+/// that never ran, or whose chat is locked, the automations' settings), a session of the store at
+/// its page in File › Info. A locked chat doesn't open.
 pub(super) fn open(s: &Session, st: &mut UiState, r: &Row, acts: &mut Vec<Action>) {
+    let locked = |chat: &str| s.ai.assistant.heads().any(|h| h.id == chat && h.locked);
     match &r.key {
-        Key::Chat(id) => acts.push(Action::OpenChat(id.clone())),
+        Key::Chat(id) if !r.locked => acts.push(Action::OpenChat(id.clone())),
+        Key::Chat(_) => {}
         Key::Automation(name) => {
-            let chat = s.ai.assistant.automations().iter().find(|a| &a.name == name).and_then(|a| a.last.as_ref()?.chat.clone());
+            let chat =
+                s.ai.assistant.automations().iter().find(|a| &a.name == name).and_then(|a| a.last.as_ref()?.chat.clone()).filter(|c| !locked(c));
             acts.push(match chat {
                 Some(chat) => Action::OpenChat(chat),
                 None => Action::Backstage(backstage::Page::Ai(mailcraft_engine::AiSection::Automations)),

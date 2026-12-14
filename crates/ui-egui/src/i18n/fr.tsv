@@ -3466,3 +3466,8 @@ count	occurrences	occurrences
 	Value	Valeur
 	Won or lost, the deal is closed: it's kept, under Closed deals.	Gagnée ou perdue, l’affaire est close : elle est conservée sous Affaires closes.
 	{name} – Deal	{name} – Affaire
+	Locked chat	Discussion verrouillée
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	Cette discussion est chiffrée avec une clé que le trousseau de cet ordinateur n’a pas. Elle ne s’ouvre que sur l’ordinateur où elle a été conservée. Vous pouvez la supprimer.
+	Locked chats: {n}	Discussions verrouillées : {n}
+	AI chats	Discussions avec l’IA
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Elles sont chiffrées avec la clé de cet ordinateur-là et ne s’ouvrent que là-bas. Supprimez-les dans la liste des discussions de l’assistant.

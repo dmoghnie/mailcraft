@@ -3479,3 +3479,8 @@ count	occurrences	повторений
 	Value	Сумма
 	Won or lost, the deal is closed: it's kept, under Closed deals.	Выигранная или проигранная сделка закрыта: она хранится в разделе «Закрытые сделки».
 	{name} – Deal	{name} – Сделка
+	Locked chat	Заблокированный чат
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	Этот чат зашифрован ключом, которого нет в связке ключей этого компьютера. Он открывается только на компьютере, где был сохранён. Его можно удалить.
+	Locked chats: {n}	Заблокированные чаты: {n}
+	AI chats	Чаты с ИИ
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Они зашифрованы ключом того компьютера и открываются только там. Удалите их в списке чатов помощника.

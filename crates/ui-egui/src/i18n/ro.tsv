@@ -3468,3 +3468,8 @@ count	occurrences	apariții
 	Value	Valoare
 	Won or lost, the deal is closed: it's kept, under Closed deals.	Câștigată sau pierdută, oportunitatea este închisă: este păstrată la Oportunități închise.
 	{name} – Deal	{name} – Oportunitate
+	Locked chat	Conversație blocată
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	Această conversație este criptată cu o cheie pe care keychain-ul acestui computer nu o are. Se deschide doar pe computerul pe care a fost păstrată. O poți șterge.
+	Locked chats: {n}	Conversații blocate: {n}
+	AI chats	Conversații cu AI
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Sunt criptate cu cheia acelui computer, așa că se deschid doar acolo. Șterge-le din lista de conversații a asistentului.

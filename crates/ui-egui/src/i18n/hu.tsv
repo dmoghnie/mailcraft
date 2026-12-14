@@ -3466,3 +3466,8 @@ count	occurrences	előfordulás
 	Value	Érték
 	Won or lost, the deal is closed: it's kept, under Closed deals.	Megnyerve vagy elvesztve az üzlet lezárul: a Lezárt üzletek között marad meg.
 	{name} – Deal	{name} – Üzlet
+	Locked chat	Zárolt csevegés
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	Ez a csevegés olyan kulccsal van titkosítva, amely nincs ennek a számítógépnek a jelszótárolójában. Csak azon a számítógépen nyílik meg, ahol mentették. Törölheted.
+	Locked chats: {n}	Zárolt csevegések: {n}
+	AI chats	MI-csevegések
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Annak a számítógépnek a kulcsával vannak titkosítva, ezért csak ott nyílnak meg. Törölheted őket az asszisztens csevegéslistájában.

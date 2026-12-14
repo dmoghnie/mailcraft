@@ -2,6 +2,8 @@
 
 use super::*;
 
+mod sealed;
+
 /// Chats are kept on this computer, each in its own file, read again after a restart; one
 /// deleted is gone from it.
 #[test]

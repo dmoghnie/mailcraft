@@ -1,7 +1,8 @@
 //! A data folder that came from another computer (issue 128): passwords and model keys stay in
 //! the system keychain, which doesn't travel with the folder. On the first start of a data folder
 //! on this computer, the accounts and the models and MCP servers whose password or key the
-//! keychain here doesn't have are listed for the window to say, once. Which computer the folder
+//! keychain here doesn't have are listed for the window to say, once, with how many chats with
+//! MailCraft's AI are sealed with a key it hasn't (gap 41). Which computer the folder
 //! is on is the store's to tell (`location::computer`).
 //!
 //! A backup schedule the folder brings (`backups.json`) names the other computer's folder and set
@@ -16,12 +17,16 @@ use mailcraft_engine::store::location::computer::{arrived, this_computers_id};
 use mailcraft_net::worker::Credentials;
 
 /// What the keychain here lacks when the data folder in `root` last started on another computer
-/// (or never said which): the accounts' addresses, then the models' and MCP servers' names.
-/// Nothing on a start on the same computer, and the keychain isn't looked at then.
-pub(crate) fn kept_elsewhere(session: &Session, creds: &dyn Credentials, root: Option<&Path>) -> (Vec<String>, Vec<String>) {
+/// (or never said which): the accounts' addresses, then the models' and MCP servers' names, then
+/// how many chats are locked. Nothing on a start on the same computer, and the keychain isn't
+/// looked at then.
+pub(crate) fn kept_elsewhere(session: &mut Session, creds: &dyn Credentials, root: Option<&Path>) -> (Vec<String>, Vec<String>, usize) {
     match (root, this_computers_id()) {
-        (Some(root), Some(here)) if came_here(root, &here) => missing(session, creds),
-        _ => (Vec::new(), Vec::new()),
+        (Some(root), Some(here)) if came_here(root, &here) => {
+            let (accounts, models) = missing(session, creds);
+            (accounts, models, session.locked_chats())
+        }
+        _ => (Vec::new(), Vec::new(), 0),
     }
 }
 

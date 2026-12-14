@@ -174,6 +174,12 @@ impl Store {
         self.docs.hand(&self.files, path, Some(bytes))
     }
 
+    /// `bytes` kept as document `name`, as they are, on the store's thread
+    /// ([`Store::save_doc_later`]): for a document that isn't JSON as it's kept (one sealed).
+    pub fn save_doc_bytes_later(&self, name: &str, bytes: Vec<u8>) -> Result<()> {
+        self.docs.hand(&self.files, self.root.join(safe_doc(name)), Some(bytes))
+    }
+
     /// Document `name` removed on the store's thread, after any copy of it handed over before.
     pub fn remove_doc_later(&self, name: &str) -> Result<()> {
         self.docs.hand(&self.files, self.root.join(safe_doc(name)), None)
@@ -243,6 +249,29 @@ mod tests {
         store.flush_docs();
         assert_eq!(store.load_doc::<serde_json::Value>("a.json").unwrap(), json_of("two"));
         assert!(!store.root().join("b.json").exists());
+    }
+
+    /// A document kept as bytes reads back as them, whole or its start, before it's written and
+    /// after; set aside, it's gone from its name and kept beside it as `.bad`.
+    #[test]
+    fn a_document_kept_as_bytes_reads_back_whole_or_its_start_and_is_set_aside() {
+        let store = temp_store("docs-later-bytes");
+        let bytes = b"SEALED\x00\x01 and the rest".to_vec();
+        {
+            let _held = store.docs.pause.lock().unwrap();
+            store.save_doc_bytes_later("chat-1.json", bytes.clone()).unwrap();
+            assert_eq!(store.load_doc_bytes("chat-1.json").unwrap().as_deref(), Some(bytes.as_slice()));
+            assert_eq!(store.doc_start("chat-1.json", 6).unwrap().as_deref(), Some(&b"SEALED"[..]));
+        }
+        store.flush_docs();
+        assert_eq!(std::fs::read(store.root().join("chat-1.json")).unwrap(), bytes);
+        assert_eq!(store.doc_start("chat-1.json", 6).unwrap().as_deref(), Some(&b"SEALED"[..]));
+        assert_eq!(store.doc_start("chat-1.json", 1000).unwrap(), Some(bytes.clone()), "a short file whole");
+        assert_eq!((store.load_doc_bytes("none.json").unwrap(), store.doc_start("none.json", 6).unwrap()), (None, None));
+        store.set_doc_aside("chat-1.json").unwrap();
+        assert_eq!(store.load_doc_bytes("chat-1.json").unwrap(), None);
+        assert_eq!(std::fs::read(store.root().join("chat-1.json.bad")).unwrap(), bytes);
+        store.set_doc_aside("none.json").unwrap();
     }
 
     fn json_of(s: &str) -> serde_json::Value {

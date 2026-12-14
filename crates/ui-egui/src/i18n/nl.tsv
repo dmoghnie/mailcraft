@@ -3461,3 +3461,8 @@ count	occurrences	keer
 	Value	Waarde
 	Won or lost, the deal is closed: it's kept, under Closed deals.	Gewonnen of verloren is de deal gesloten: hij wordt bewaard onder Gesloten deals.
 	{name} – Deal	{name} – Deal
+	Locked chat	Vergrendelde chat
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	Deze chat is versleuteld met een sleutel die niet in de sleutelhanger van deze computer zit. Hij opent alleen op de computer waarop hij is bewaard. Je kunt hem verwijderen.
+	Locked chats: {n}	Vergrendelde chats: {n}
+	AI chats	AI-chats
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Ze zijn versleuteld met de sleutel van die computer en openen alleen daar. Verwijder ze in de chatlijst van de assistent.

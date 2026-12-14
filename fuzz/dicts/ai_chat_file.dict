@@ -1,0 +1,8 @@
+# A chat with MailCraft's AI as it's kept: the sealed file's first line and version, and the
+# JSON a plain one holds.
+"MAILCRAFT-CHAT\x0A"
+"\x01"
+"\x02"
+"{\"id\":\"c1\""
+"\"turns\":[]"
+"\"title\":"

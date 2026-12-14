@@ -3461,3 +3461,8 @@ count	occurrences	פעמים
 	Value	שווי
 	Won or lost, the deal is closed: it's kept, under Closed deals.	בזכייה או בהפסד העסקה נסגרת: היא נשמרת תחת עסקאות סגורות.
 	{name} – Deal	{name} – עסקה
+	Locked chat	שיחה נעולה
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	השיחה הזו מוצפנת במפתח שאינו במחזיק המפתחות של המחשב הזה. היא נפתחת רק במחשב שבו נשמרה. אפשר למחוק אותה.
+	Locked chats: {n}	שיחות נעולות: {n}
+	AI chats	שיחות בינה מלאכותית
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	הן מוצפנות במפתח של המחשב ההוא, ולכן נפתחות רק שם. אפשר למחוק אותן ברשימת השיחות של העוזר.

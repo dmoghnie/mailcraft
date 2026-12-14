@@ -3479,3 +3479,8 @@ count	occurrences	wystąpieniach
 	Value	Wartość
 	Won or lost, the deal is closed: it's kept, under Closed deals.	Wygrana lub przegrana transakcja jest zamknięta: jest przechowywana w Zamkniętych transakcjach.
 	{name} – Deal	{name} – Transakcja
+	Locked chat	Zablokowany czat
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	Ten czat jest zaszyfrowany kluczem, którego nie ma w pęku kluczy tego komputera. Otwiera się tylko na komputerze, na którym go zapisano. Możesz go usunąć.
+	Locked chats: {n}	Zablokowane czaty: {n}
+	AI chats	Czaty z AI
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Są zaszyfrowane kluczem tamtego komputera, więc otwierają się tylko tam. Usuń je z listy czatów asystenta.

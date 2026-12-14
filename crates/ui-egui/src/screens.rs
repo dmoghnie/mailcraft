@@ -56,7 +56,7 @@ fn later() -> Vec<Dialog> {
         // A data folder copied from another computer (issue 128): the agents' store offered its
         // backup, and what to sign in to again.
         Dialog::AgentStoreBackup { refusal: Some(crate::AgentStoreRefusal::OtherMachine), made: 1_765_180_800 },
-        Dialog::SignInAgain { accounts: vec!["riley@studio.example".into()], models: vec!["Cloud model".into(), "files".into()] },
+        Dialog::SignInAgain { accounts: vec!["riley@studio.example".into()], models: vec!["Cloud model".into(), "files".into()], chats: 3 },
         // A deal of the business hub, by hand (gap 43).
         Dialog::Deal(Box::new(crate::pim_dialogs::DealForm {
             uid: Some("deal-1".into()),

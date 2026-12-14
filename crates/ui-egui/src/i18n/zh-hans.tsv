@@ -3471,3 +3471,8 @@ count	occurrences	次
 	Value	金额
 	Won or lost, the deal is closed: it's kept, under Closed deals.	赢单或输单后商机即结束：它保留在“已结束的商机”中。
 	{name} – Deal	{name} – 商机
+	Locked chat	已锁定的对话
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	此对话使用的密钥不在这台电脑的钥匙串中，已加密。它只能在保存它的电脑上打开。你可以删除它。
+	Locked chats: {n}	已锁定的对话：{n}
+	AI chats	AI 对话
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	它们使用那台电脑的密钥加密，只能在那里打开。请在助手的对话列表中删除它们。

@@ -3462,3 +3462,8 @@ count	occurrences	回
 	Value	金額
 	Won or lost, the deal is closed: it's kept, under Closed deals.	成約または失注すると商談は終了し、「終了した商談」に保管されます。
 	{name} – Deal	{name} – 商談
+	Locked chat	ロックされたチャット
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	このチャットは、このコンピューターのキーチェーンにないキーで暗号化されています。保存したコンピューターでのみ開けます。削除はできます。
+	Locked chats: {n}	ロックされたチャット: {n}
+	AI chats	AI チャット
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	元のコンピューターのキーで暗号化されているため、そこでのみ開けます。アシスタントのチャット一覧で削除してください。

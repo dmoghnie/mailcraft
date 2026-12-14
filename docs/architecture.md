@@ -264,6 +264,11 @@ and `cargo xtask sizes` enforces them.
   deletes them, as Options' Skills card does.
 - **Chats stay on this computer**: `assistant.json` lists them, each in `assistant-<id>.json`
   (read when first wanted, its file removed when it's deleted); never in the record or the log.
+  Where the app gives the session the system keychain (`Session::lock_chats_with`), each file is
+  sealed (`engine/src/chat_seal.rs`: AES-256-GCM, a fresh nonce per write, the header and file
+  name authenticated) with one key made at first need and kept only in the keychain; plain ones
+  are read as they are and sealed at start. One sealed with a key the keychain hasn't is listed
+  as locked (`ChatHead::locked`), never read as empty nor written over.
   They're written on the store's thread (`store/src/docs_later.rs`, read back as handed over,
   waited for at closing); a card keeps the first thousand characters of what a tool gave, the
   turn keeps it whole; a chat takes no more past 8 MB.

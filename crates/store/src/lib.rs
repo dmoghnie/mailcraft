@@ -362,6 +362,50 @@ impl Store {
         }
     }
 
+    /// Document `name` as it's kept, for a reader that checks it itself (one that can't be read
+    /// is left where it is, not set aside: [`Store::set_doc_aside`]); `None` when there's none.
+    /// One handed over to be written ([`Store::save_doc_later`]) is as it was handed.
+    pub fn load_doc_bytes(&self, name: &str) -> Result<Option<Vec<u8>>> {
+        match self.doc_handed(name) {
+            Some(handed) => Ok(handed.map(|bytes| bytes.to_vec())),
+            None => {
+                let path = self.root.join(safe_doc(name));
+                match self.files.read(&path) {
+                    Ok(bytes) => Ok(Some(bytes)),
+                    Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+                    Err(e) => Err(io_err(&path)(e)),
+                }
+            }
+        }
+    }
+
+    /// What document `name` begins with: its first `most` bytes at most, without reading the
+    /// whole of a long one; `None` when there's none.
+    pub fn doc_start(&self, name: &str, most: usize) -> Result<Option<Vec<u8>>> {
+        match self.doc_handed(name) {
+            Some(handed) => Ok(handed.map(|bytes| bytes.iter().take(most).copied().collect())),
+            None => {
+                let path = self.root.join(safe_doc(name));
+                match self.files.read_start(&path, most) {
+                    Ok(bytes) => Ok(Some(bytes)),
+                    Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+                    Err(e) => Err(io_err(&path)(e)),
+                }
+            }
+        }
+    }
+
+    /// Document `name` set aside as damaged (`<name>.bad`), as [`Store::load_doc`] sets aside one
+    /// it can't read; one not there is no matter.
+    pub fn set_doc_aside(&self, name: &str) -> Result<()> {
+        let path = self.root.join(safe_doc(name));
+        let aside = self.root.join(safe_doc(&format!("{name}.bad")));
+        match self.files.rename(&path, &aside) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(io_err(&path)(e)),
+            _ => Ok(()),
+        }
+    }
+
     /// A small document kept with an account's cache (removed with it).
     pub fn load_account_doc<T: DeserializeOwned + Default>(&self, account: &str, name: &str) -> Result<T> {
         self.read_json(&self.account_dir(account).join(safe_doc(name)))

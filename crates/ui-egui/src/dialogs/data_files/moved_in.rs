@@ -6,7 +6,7 @@ use super::*;
 pub(crate) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &mut Vec<Action>) -> bool {
     match d {
         Dialog::AgentStoreBackup { refusal, made } => store_backup(ui, *refusal, *made, s, t, acts),
-        Dialog::SignInAgain { accounts, models } => sign_in_again(ui, accounts, models, t),
+        Dialog::SignInAgain { accounts, models, chats } => sign_in_again(ui, accounts, models, *chats, t),
         _ => true,
     }
 }
@@ -38,7 +38,7 @@ fn store_backup(ui: &mut Ui, refusal: Option<crate::AgentStoreRefusal>, made: i6
     !later
 }
 
-fn sign_in_again(ui: &mut Ui, accounts: &[String], models: &[String], t: &Tokens) -> bool {
+fn sign_in_again(ui: &mut Ui, accounts: &[String], models: &[String], chats: usize, t: &Tokens) -> bool {
     ui.set_width(crate::sizes::DIALOG_M);
     title(ui, t, "Sign in again on this computer");
     let about = tl!(
@@ -58,5 +58,13 @@ fn sign_in_again(ui: &mut Ui, accounts: &[String], models: &[String], t: &Tokens
     };
     list(ui, tl!("Accounts"), accounts, tl!("MailCraft asks for each account's password when it connects."));
     list(ui, tl!("AI models and MCP servers"), models, tl!("Give each key again in AI settings."));
+    // The chats' key can't be given again: it was made on that computer and never shown.
+    let locked = if chats > 0 { vec![tf!("Locked chats: {n}", n = chats)] } else { Vec::new() };
+    list(
+        ui,
+        tl!("AI chats"),
+        &locked,
+        tl!("They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list."),
+    );
     close_row(ui)
 }
