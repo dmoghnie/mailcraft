@@ -23,6 +23,27 @@ fn text<'a>(v: &'a Value, k: &str) -> Result<Option<&'a str>, CmdError> {
     }
 }
 
+/// An amount as typed, as the store keeps it: spaces taken out, and commas when they only group
+/// thousands before a decimal point (`4,800.50`). Any other comma is refused, not taken out: in
+/// a language that writes decimals after a comma (`4800,50`, `1.234,56`, `4,8`) the amount would
+/// be kept many times over.
+fn amount_typed(value: &str) -> Result<String, CmdError> {
+    let bare = value.replace(' ', "");
+    if !bare.contains(',') {
+        return Ok(bare);
+    }
+    let grouped = bare.split_once('.').filter(|(whole, _)| {
+        let mut groups = whole.split(',');
+        let first = groups.next().unwrap_or_default();
+        let digits = |g: &str| g.bytes().all(|b| b.is_ascii_digit());
+        (1..=3).contains(&first.len()) && digits(first) && groups.all(|g| g.len() == 3 && digits(g))
+    });
+    match grouped {
+        Some((whole, part)) => Ok(format!("{}.{part}", whole.replace(',', ""))),
+        None => Err(CmdError::Params("write the amount with a point before its decimals, such as 4800.50".into())),
+    }
+}
+
 /// A link as `hub.save`'s `links` name it.
 fn link_param(v: &Value) -> Result<Link, CmdError> {
     let bad = || CmdError::Params("each of `links` is {\"kind\": \"task\" | \"message\", \"account\": string, \"item\": string}".into());
@@ -129,7 +150,7 @@ impl Session {
             (Some(value), currency) => {
                 let currency = currency.filter(|c| !c.is_empty()).map(str::to_ascii_uppercase).or(d.currency.clone());
                 let currency = currency.ok_or_else(|| CmdError::Params("a value comes with its currency's code (EUR, USD)".into()))?;
-                (d.value, d.currency) = (Some(value.replace([',', ' '], "")), Some(currency));
+                (d.value, d.currency) = (Some(amount_typed(value)?), Some(currency));
             }
             (None, Some(c)) if !c.is_empty() && d.value.is_some() => d.currency = Some(c.to_ascii_uppercase()),
             (None, Some("")) => {}

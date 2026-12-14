@@ -100,6 +100,11 @@ fn a_deal_by_hand_is_checked_and_nothing_of_a_refused_change_is_kept() {
         (json!({"title": "Rebrand", "stage": "maybe"}), "stage"),
         (json!({"title": "Rebrand", "value": "12500"}), "currency"),
         (json!({"title": "Rebrand", "value": "twelve", "currency": "EUR"}), "amount"),
+        // A decimal comma, as German and French write one, isn't taken for a thousands' one.
+        (json!({"title": "Rebrand", "value": "4800,50", "currency": "EUR"}), "amount"),
+        (json!({"title": "Rebrand", "value": "1.234,56", "currency": "EUR"}), "amount"),
+        (json!({"title": "Rebrand", "value": "4,800", "currency": "EUR"}), "amount"),
+        (json!({"title": "Rebrand", "value": "48,00.50", "currency": "EUR"}), "amount"),
         (json!({"title": "Rebrand", "nextStep": "2026-02-30"}), "day"),
         (json!({"title": "Rebrand", "contact": {"account": "sample", "uid": "nobody@studio.example"}}), "contacts"),
         (json!({"title": "Rebrand", "links": [{"kind": "task", "account": "sample", "item": "no-such-task"}]}), "task"),
