@@ -50,7 +50,9 @@ pub struct ChatKey {
 
 impl std::fmt::Debug for ChatKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ChatKey").field("id", &hex(&self.id)).finish_non_exhaustive()
+        let mut id = String::with_capacity(ID_LEN * 2);
+        hex_into(&self.id, &mut id);
+        f.debug_struct("ChatKey").field("id", &id).finish_non_exhaustive()
     }
 }
 
@@ -74,9 +76,12 @@ impl ChatKey {
         Ok(ChatKey::from_bytes(key))
     }
 
-    /// The key as the keychain keeps it: hex.
+    /// The key as the keychain keeps it: hex, written into the one buffer that's wiped when it's
+    /// dropped (never grown, nor built of pieces, which would leave copies of the key unwiped).
     pub fn to_hex(&self) -> Zeroizing<String> {
-        Zeroizing::new(hex(self.key.as_slice()))
+        let mut text = Zeroizing::new(String::with_capacity(KEY_LEN * 2));
+        hex_into(self.key.as_slice(), &mut text);
+        text
     }
 
     /// A key the keychain kept back; `None` for anything but 64 hex digits.
@@ -95,8 +100,13 @@ impl ChatKey {
     }
 }
 
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
+/// `bytes` as hex, pushed onto `out` a digit at a time: nothing else is allocated.
+fn hex_into(bytes: &[u8], out: &mut String) {
+    for b in bytes {
+        for digit in [b >> 4, b & 0x0f] {
+            out.push(char::from_digit(u32::from(digit), 16).unwrap_or('0'));
+        }
+    }
 }
 
 /// Why a chat's file can't be read.
@@ -248,7 +258,8 @@ mod tests {
     fn the_key_is_kept_as_hex_and_never_shown() {
         let k = key(0xab);
         let text = k.to_hex();
-        assert_eq!(text.len(), 64);
+        assert_eq!((text.len(), text.capacity()), (64, 64), "written into a buffer of its size");
+        assert_eq!(&text[..4], "abab");
         let back = ChatKey::from_hex(&text).unwrap();
         assert_eq!((back.id, back.key.as_slice()), (k.id, k.key.as_slice()));
         for bad in ["", "abc", &"g".repeat(64), &"a".repeat(63), &"é".repeat(32)] {
