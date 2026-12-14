@@ -48,10 +48,11 @@ pub enum ScriptCreator {
 #[serde(default, rename_all = "camelCase")]
 pub struct KeptScript {
     /// Its own name for good, through edits and renames: what its agent session is kept under
-    /// in the keychain ([`id_ok`]). Given as it's first kept; one kept before ids, MailCraft's
-    /// own and a plugin's have their names' ([`named_id`]), never written: a plugin's scripts
-    /// written with one would no longer be the plugin's own.
-    #[serde(skip_serializing_if = "is_named")]
+    /// in the keychain ([`id_ok`]). Given as it's first kept; one kept before ids and MailCraft's
+    /// own have their names' ([`named_id`]), a plugin's its plugin's and its name's
+    /// ([`plugin_id`]), whatever the plugin's file says. Those are never written: a plugin's
+    /// scripts written with one would no longer be the plugin's own.
+    #[serde(skip_serializing_if = "is_made")]
     pub id: String,
     /// What it's called, by other scripts and as a tool (`waiting_on_me`).
     pub name: String,
@@ -163,6 +164,23 @@ const NAMED: &str = "named-";
 /// Whether `id` is a name's ([`named_id`]), or none: not written, made again from the name.
 fn is_named(id: &str) -> bool {
     id.is_empty() || id.starts_with(NAMED)
+}
+
+/// What starts a plugin's script's id.
+const PLUGIN: &str = "plugin-";
+
+/// The id of the script named `name` that the plugin `plugin` gives: from both, so two plugins'
+/// scripts of one name have two sessions, and a plugin can't choose another's (or the person's).
+fn plugin_id(plugin: &str, name: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(format!("{plugin}\n{name}").as_bytes());
+    let hex: String = digest.iter().take(8).map(|byte| format!("{byte:02x}")).collect();
+    format!("{PLUGIN}{hex}")
+}
+
+/// Whether `id` is made, not written: a name's ([`is_named`]) or a plugin's ([`plugin_id`]).
+fn is_made(id: &str) -> bool {
+    is_named(id) || id.starts_with(PLUGIN)
 }
 
 /// `s` as it's kept (trimmed), or why it can't be.
@@ -363,27 +381,33 @@ impl Session {
         if self.ai.assistant.kept.is_some() {
             return;
         }
-        let read = self.store.as_ref().map(|s| mailcraft_store::plugins::Resources::Scripts.load::<KeptScript>(s, shipped));
-        let mut kept = match read {
+        let read = self.store.as_ref().map(|s| mailcraft_store::plugins::Resources::Scripts.load_owned::<KeptScript>(s, shipped));
+        let own = || shipped().into_iter().map(|k| (None, k)).collect();
+        let read = match read {
             Some(Ok(Some(kept))) => kept,
             Some(Err(e)) => {
                 log::warn!("the scripts MailCraft's AI keeps couldn't be read: {e}");
-                shipped()
+                own()
             }
-            _ => shipped(),
+            _ => own(),
         };
-        // Earlier versions recorded approved assistant proposals with this flag alone.
         let mut ids = std::collections::HashSet::new();
-        for script in &mut kept {
+        let mut kept = Vec::with_capacity(read.len());
+        for (plugin, mut script) in read {
+            // Earlier versions recorded approved assistant proposals with this flag alone.
             if script.creator == ScriptCreator::Unknown && script.agent_created {
                 script.creator = ScriptCreator::Assistant;
             }
-            // Kept before ids (MailCraft's own too), or damaged or taken: its name's. Two
+            // A plugin's: its plugin's and its name's, whatever its file says. The person's own
+            // kept before ids (MailCraft's own too), or damaged or taken: its name's. Two
             // sharing one would share an agent session.
-            if !id_ok(&script.id) || is_named(&script.id) || ids.contains(&script.id) {
+            if let Some(plugin) = plugin {
+                script.id = plugin_id(&plugin, &script.name);
+            } else if !id_ok(&script.id) || is_made(&script.id) || ids.contains(&script.id) {
                 script.id = named_id(&script.name);
             }
             ids.insert(script.id.clone());
+            kept.push(script);
         }
         if let Some(store) = self.store.as_ref() {
             match mailcraft_store::plugins::Resources::Scripts.restricted(store) {
