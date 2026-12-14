@@ -17,7 +17,8 @@
 //! macOS 26 had an agent turned off there still "enabled" in the one and unloaded in both cases.
 //!
 //! The tool's output is read as hostile: whatever it holds, this gives an answer or none, never a
-//! panic. Std alone, so the fuzz target can take this file as it is (`fuzz/fuzz_targets/login_items.rs`).
+//! panic. Std alone, so the fuzz target can take this file as it is
+//! (`fuzz/fuzz_targets/system/login_items.rs`).
 
 /// Whether Login Items allow the launch agent whose file is `plist`, by the records in `dump`:
 /// none when no record names it, or none says. Any record that's disallowed counts (a file
