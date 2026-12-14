@@ -3425,3 +3425,4 @@ count	occurrences	előfordulás
 	For every message: {action}	Minden üzenetre: {action}
 	For every message, except if it {exception}: {action}	Minden üzenetre, kivéve, ha ({exception}): {action}
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	A MailCraft nem látja a címtárból származó nevek címét, így a levelek a szervezeten kívülre is mehetnek: {names}
+	Your organisation keeps it from AI agents	A szervezete elzárja az MI-ügynökök elől

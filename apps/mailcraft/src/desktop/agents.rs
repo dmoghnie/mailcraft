@@ -411,7 +411,7 @@ impl Channel {
                         // The window's deals are read again after the agent's change is stored. The
                         // store refuses a change to a deal naming an account kept from agents.
                         if mailcraft_engine::agents::DEAL_CHANGES.contains(&req.method.as_str()) {
-                            if !name_hidden(&mut req, &app.session.prefs.agents_hidden) {
+                            if !name_hidden(&mut req, &app.session.agents_kept()) {
                                 continue;
                             }
                             app.session.hub.reload();
@@ -494,7 +494,7 @@ fn to_store(app: &MailApp, mut req: ControlRequest, store: Option<&store::Events
     }
     let prefs = &app.session.prefs;
     // The deals naming an account kept from agents are left out by the store.
-    if mailcraft_engine::agents::DEAL_READS.contains(&method) && !name_hidden(&mut req, &prefs.agents_hidden) {
+    if mailcraft_engine::agents::DEAL_READS.contains(&method) && !name_hidden(&mut req, &app.session.agents_kept()) {
         return None;
     }
     match store {

@@ -73,6 +73,20 @@ fn text<'a>(args: &'a Value, name: &str) -> Option<&'a str> {
     args.get(name).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty())
 }
 
+/// An account of `kept` that `v` names: its id, or a key of one of its messages, folders or
+/// items (`work:…`), anywhere in it.
+fn hidden_in(kept: &[String], v: &Value, depth: usize) -> Option<String> {
+    if depth > 32 {
+        return kept.first().cloned();
+    }
+    match v {
+        Value::String(s) => kept.iter().find(|a| s == *a || s.strip_prefix(a.as_str()).is_some_and(|r| r.starts_with([':', '|']))).cloned(),
+        Value::Array(a) => a.iter().find_map(|x| hidden_in(kept, x, depth + 1)),
+        Value::Object(o) => o.values().find_map(|x| hidden_in(kept, x, depth + 1)),
+        _ => None,
+    }
+}
+
 impl Session {
     /// Whether agents may ask to run the command `id` at all (the window asks the user about
     /// each, unless the user always allows it): one there is, not one of the agents' own
@@ -81,7 +95,7 @@ impl Session {
     pub fn agent_command(&self, id: &str) -> Result<&'static str, String> {
         let registry = self.registry();
         let label = registry.get(id).map(|spec| spec.label).ok_or_else(|| format!("no command `{id}` (list_commands has them)"))?;
-        if id == "ai.log" && !self.prefs.agents_hidden.is_empty() {
+        if id == "ai.log" && !self.agents_kept().is_empty() {
             return Err("the AI activity record can include accounts kept from agents".into());
         }
         if id == "assistant.browserPane" {
@@ -116,31 +130,16 @@ impl Session {
         {
             return Err(crate::session::server_rules::FORWARD_PERSON_ONLY.into());
         }
-        if let Some(a) = self.agent_hidden_in(params, 0) {
+        if let Some(a) = hidden_in(&self.agents_kept(), params, 0) {
             return Err(format!("the account `{a}` is kept from AI agents"));
         }
         Ok(label)
     }
 
-    /// Whether agents read the account `id`: not one kept from them.
+    /// Whether agents read the account `id`: not one the person kept from them, nor one the
+    /// organisation keeps ([`Session::agents_kept`]).
     pub fn agent_sees(&self, id: &str) -> bool {
-        !self.prefs.agents_hidden.iter().any(|a| a == id)
-    }
-
-    /// An account kept from agents that `v` names: its id, or a key of one of its messages,
-    /// folders or items (`work:…`), anywhere in it.
-    fn agent_hidden_in(&self, v: &Value, depth: usize) -> Option<String> {
-        if depth > 32 {
-            return self.prefs.agents_hidden.first().cloned();
-        }
-        match v {
-            Value::String(s) => {
-                self.prefs.agents_hidden.iter().find(|a| s == *a || s.strip_prefix(a.as_str()).is_some_and(|r| r.starts_with([':', '|']))).cloned()
-            }
-            Value::Array(a) => a.iter().find_map(|x| self.agent_hidden_in(x, depth + 1)),
-            Value::Object(o) => o.values().find_map(|x| self.agent_hidden_in(x, depth + 1)),
-            _ => None,
-        }
+        !self.prefs.agents_hidden.iter().any(|a| a == id) && !self.org_keeps_from_agents(id)
     }
 
     /// Run the agents' tool `tool` with `args`: what it read, or why it couldn't. An account kept
@@ -165,7 +164,7 @@ impl Session {
                 // Nothing asked of a directory's server. With an account kept from agents, those
                 // only it knows of (its mail, its address book) aren't told of, nor its
                 // organisation's directory: the most asked for, then those the others know.
-                let kept = !self.prefs.agents_hidden.is_empty();
+                let kept = !self.agents_kept().is_empty();
                 let mut people = self.suggest_contacts_here(q, if kept { PEOPLE_MAX } else { limit }, !kept);
                 if kept {
                     let known = self.agent_known_people();
@@ -402,7 +401,7 @@ impl Session {
             return Err(format!("`{email}` isn't an address"));
         }
         // From the accounts agents read alone, before any limit or a message met twice is left out.
-        let kept = self.prefs.agents_hidden.clone();
+        let kept = self.agents_kept();
         let all = self.person_activity_in(email, &|a| !kept.iter().any(|k| k == a));
         let p = match text(args, "query") {
             Some(q) => self.person_searched(&all, q),

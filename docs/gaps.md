@@ -257,12 +257,14 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 - **Workaround:** Open MailCraft for an agent to run commands; open a folder to download its
   mail.
 - **Cause:** Only the open window asks you about a command, so nothing runs while it's closed.
-- **Impact:** An organisation's profile can turn agents off, let them only read, or have every
-  command asked about, but can't let them reach only some accounts (its own domain's): which
-  accounts agents read is each person's choice.
-- **Workaround:** Each person turns accounts off under **File › Options › AI agents**.
-- **Cause:** The accounts kept from agents are the person's own setting, by account; a profile
-  names domains, and isn't read where that setting is checked yet.
+- **Impact:** An organisation's profile that lets agents reach only its own domains' accounts
+  (`agents`) knows an account by its own address alone: one whose address is of another domain
+  is kept from agents even when its server is the organisation's, and one of its domains
+  reaches them whatever server it's on.
+- **Workaround:** The profile names that other domain too; or the person turns an account off
+  under **File › Options › AI agents**.
+- **Cause:** The profile names mail domains, not accounts or servers, and an account's domain is
+  its address's.
 - **Impact:** Agents' scratch tables are on macOS and Linux only, and kept scripts can't reach
   them. Every session can read, in the catalogue, other sessions' table, column, index and view
   names, their views' queries, columns' defaults, constraints and indexes' expressions, and their

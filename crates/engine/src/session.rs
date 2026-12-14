@@ -28,7 +28,7 @@ mod mailboxes;
 mod opening;
 mod organisation;
 pub(crate) use organisation::NO_EXCEPTIONS;
-pub use organisation::{BY_ORGANISATION, DETAILS, ORG_SETTINGS, camel};
+pub use organisation::{BY_ORGANISATION, DETAILS, KEPT_BY_ORGANISATION, ORG_SETTINGS, camel};
 mod organize;
 #[cfg(test)]
 pub(crate) use organize::RUN_NOW_SOURCES;

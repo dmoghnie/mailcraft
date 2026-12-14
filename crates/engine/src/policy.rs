@@ -183,6 +183,27 @@ pub struct Profile {
     pub disclaimer: Option<Disclaimer>,
     /// Templates for everyone (issue #327).
     pub templates: Vec<OrgTemplate>,
+    /// The accounts AI agents may reach: those of these domains (none named: every account).
+    pub agents: Option<AgentDomains>,
+}
+
+/// The mail domains whose accounts AI agents may reach (`agents` in a profile): any other
+/// account is kept from them, as if the person had turned it off for them.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AgentDomains {
+    /// Lower-case; none: no account at all.
+    pub domains: Vec<String>,
+    /// Their subdomains too (`mail.contoso.example` for `contoso.example`).
+    pub subdomains: bool,
+}
+
+impl AgentDomains {
+    /// Whether agents may reach an account of `email`: its domain is one of these, or a
+    /// subdomain of one when subdomains are let in. An address without a domain is none.
+    pub fn allows(&self, email: &str) -> bool {
+        let d = domain_of(email);
+        !d.is_empty() && self.domains.iter().any(|x| d == *x || self.subdomains && d.strip_suffix(x.as_str()).is_some_and(|rest| rest.ends_with('.')))
+    }
 }
 
 /// An organisation's profile as read: the top, those for some domains, where it came from and
@@ -254,6 +275,16 @@ impl Organisation {
     /// The signature for `email`'s account: its profile's, else the top's.
     pub fn signature_for(&self, email: &str) -> Option<&SignatureRule> {
         self.profile_for(email).signature.as_ref().or(self.top.signature.as_ref())
+    }
+
+    /// Whether AI agents may reach the account of `email`: its profile's `agents` (else the
+    /// top's) names its domain, or neither names any.
+    pub fn agents_reach(&self, email: &str) -> bool {
+        // Asked for every message agents might see: nothing to look up without a list.
+        if self.top.agents.is_none() && self.profiles.iter().all(|p| p.agents.is_none()) {
+            return true;
+        }
+        self.profile_for(email).agents.as_ref().or(self.top.agents.as_ref()).is_none_or(|a| a.allows(email))
     }
 
     /// The disclaimer under `email`'s mail: its profile's, else the top's.
