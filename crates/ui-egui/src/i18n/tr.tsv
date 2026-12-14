@@ -3439,3 +3439,4 @@ count	occurrences	kez
 	For every message, except if it {exception}: {action}	Her ileti için (ama {exception} ise değil): {action}
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft dizininizdeki bu adların adreslerini göremiyor, bu yüzden postalar kuruluşunuzun dışına gidebilir: {names}
 	Your organisation keeps it from AI agents	Kuruluşunuz bunu yapay zekâ aracılarından uzak tutuyor
+	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	{name} betiği için saklanan aracı oturumu artık çalışmıyor: yeni bir oturum başlatıyor, bunun için size sorulacak.

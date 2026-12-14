@@ -3444,3 +3444,4 @@ count	occurrences	次
 	For every message, except if it {exception}: {action}	对每封邮件，除非{exception}: {action}
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft 无法看到目录中这些名称的地址，因此邮件可能会发送到组织外部: {names}
 	Your organisation keeps it from AI agents	你的组织不让 AI 代理访问它
+	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	为脚本 {name} 保留的代理会话已不再可用：它将开始新的会话，并会征求你的同意。

@@ -3434,3 +3434,4 @@ count	occurrences	פעמים
 	For every message, except if it {exception}: {action}	לכל הודעה, אלא אם היא {exception}: {action}
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft אינו רואה את הכתובות של שמות אלה מהספרייה שלך, ולכן הדואר עלול לצאת אל מחוץ לארגון שלך: {names}
 	Your organisation keeps it from AI agents	הארגון שלך מרחיק אותו מסוכני בינה מלאכותית
+	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	הפעלת הסוכן השמורה של הסקריפט {name} כבר לא פועלת: הוא מתחיל הפעלה חדשה, ותישאלו עליה.

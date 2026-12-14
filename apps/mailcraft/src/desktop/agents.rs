@@ -308,6 +308,24 @@ impl Channel {
         }
     }
 
+    /// Kept scripts' agent sessions kept in `keys`, the system keychain, past a restart; where
+    /// there's no agents' store, nothing is.
+    pub(crate) fn with_script_keys(self, keys: Option<Arc<dyn mailcraft_net::worker::Credentials>>) -> Channel {
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        {
+            let mut channel = self;
+            if let Some(keys) = keys {
+                channel.keep_script_sessions(keys);
+            }
+            channel
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64"))))]
+        {
+            let _ = keys;
+            self
+        }
+    }
+
     /// Each frame: listening as the setting says, requests handed to the window, answers sent.
     pub(crate) fn follow(
         &mut self,

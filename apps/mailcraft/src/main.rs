@@ -656,6 +656,8 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                 // kept there from the first pass (the pool keeps them in files where it isn't).
                 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
                 let agent_events = root.as_deref().and_then(|dir| desktop::agents::store::Events::start(dir, ctx.clone()));
+                // Where kept scripts' agent sessions are kept past a restart: the passwords' keychain.
+                let mut script_keys: Option<Arc<dyn Credentials>> = None;
                 let backend: Box<dyn Backend> = match store {
                     Some(store) => {
                         // Portable: passwords and sign-ins in memory, and in this computer's keychain
@@ -667,6 +669,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                         };
                         // A data folder from another computer: what this keychain lacks (issue 128).
                         kept_elsewhere = desktop::start::moved_in::kept_elsewhere(&session, creds.as_ref(), root.as_deref());
+                        script_keys = Some(Arc::clone(&creds));
                         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
                         let meanings = agent_events.as_ref().map(|events| {
                             let meanings = Arc::new(events.meanings());
@@ -751,7 +754,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                     looked: std::time::Instant::now(),
                     monitors_looked: None,
                     tray: desktop::tray::Tray::new(native_wayland),
-                    agents: desktop::agents::Channel::new(root.clone()),
+                    agents: desktop::agents::Channel::new(root.clone()).with_script_keys(script_keys),
                     #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
                     agent_events,
                 }

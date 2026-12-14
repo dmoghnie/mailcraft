@@ -100,6 +100,9 @@ impl DirectoryRow {
     }
 }
 
+/// The most sessions ended waiting for the window to take them: one each time the person ends one.
+const ENDED_MOST: usize = 64;
+
 #[derive(Default)]
 pub(crate) struct Directory {
     pub available: bool,
@@ -124,6 +127,8 @@ pub(crate) struct Directory {
     end: Option<i64>,
     /// The page on its way follows the person ending the selected session.
     ending: bool,
+    /// The sessions the person ended, for the window to forget a kept script's that it holds.
+    ended: Vec<i64>,
     /// The business hub's batch on its way to the store.
     hub: hub::HubAnswer,
     outgoing: Option<DirectoryRequest>,
@@ -166,6 +171,9 @@ impl Directory {
     /// it did: its activity, which says it ended.
     pub fn end_session(&mut self, session: i64) {
         self.end = Some(session);
+        if self.ended.len() < ENDED_MOST {
+            self.ended.push(session);
+        }
         self.acting = tasks::Acting::Nothing;
         self.view = DirectoryView::Events(session);
         self.cursors.clear();
@@ -196,6 +204,12 @@ impl MailApp {
         self.ui.assistant.agents.store.take(info)
     }
 
+    /// The sessions the person ended in File › Info since the last call: a kept script's
+    /// session among them is forgotten, its credential taken out of the keychain.
+    pub fn take_ended_agent_sessions(&mut self) -> Vec<i64> {
+        std::mem::take(&mut self.ui.agents.directory.ended)
+    }
+
     /// One the agents' store couldn't take yet: given again by the next call, unless the person
     /// asked for another meanwhile.
     pub fn local_directory_request_later(&mut self, req: DirectoryRequest) {
@@ -205,5 +219,24 @@ impl MailApp {
         if directory.outgoing.is_none() {
             directory.outgoing = Some(req);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Each session the person ends is told to the window once, for a kept script's to be
+    /// forgotten; at most [`ENDED_MOST`] wait.
+    #[test]
+    fn the_sessions_ended_are_told_once() {
+        let mut d = Directory::default();
+        d.end_session(5);
+        d.end_session(9);
+        assert_eq!(std::mem::take(&mut d.ended), [5, 9]);
+        for n in 0..100 {
+            d.end_session(n);
+        }
+        assert_eq!(d.ended.len(), ENDED_MOST);
     }
 }
