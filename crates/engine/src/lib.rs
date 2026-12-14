@@ -14,6 +14,7 @@
 mod agent_catalog;
 pub mod agents;
 pub mod backup;
+pub mod chat_seal;
 pub mod cmd;
 pub mod hub;
 pub mod policy;

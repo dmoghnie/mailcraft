@@ -24,9 +24,13 @@ thiserror = { workspace = true }
 # A backup of what the browser keeps (issue #83), packed and, with a password, locked: pure
 # Rust, wasm too; the generation the S/MIME crate builds already.
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
-aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
+aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc", "zeroize"] }
 pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
 sha2 = "0.11"
+# The assistant's chats sealed with a key from the keychain (gap 41, `chat_seal.rs`): the key and
+# each nonce from the system's randomness, the key wiped when it's dropped.
+getrandom = "0.4"
+zeroize = "1"
 # The scripts MailCraft's AI writes and runs (code mode).
 rhai = { workspace = true }
 # The assistant's grep: a regular expression the model writes, matched in time that grows only
