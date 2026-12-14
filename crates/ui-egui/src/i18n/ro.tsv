@@ -3427,3 +3427,4 @@ count	occurrences	apariții
 	For every message: {action}	Pentru fiecare mesaj: {action}
 	For every message, except if it {exception}: {action}	Pentru fiecare mesaj, cu excepția cazului în care {exception}: {action}
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft nu vede adresele acestor nume din director, așa că e-mailul poate ieși din organizația dvs.: {names}
+	Your organisation keeps it from AI agents	Organizația ta îl ține departe de agenții AI

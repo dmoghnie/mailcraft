@@ -3425,3 +3425,4 @@ count	occurrences	occurrences
 	For every message: {action}	Pour tous les messages : {action}
 	For every message, except if it {exception}: {action}	Pour tous les messages, sauf s’il {exception} : {action}
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft ne voit pas les adresses de ces noms de votre annuaire : le courrier peut donc partir hors de votre organisation : {names}
+	Your organisation keeps it from AI agents	Votre organisation le tient à l'écart des agents IA

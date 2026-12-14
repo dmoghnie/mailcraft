@@ -54,7 +54,7 @@ pub(super) fn agents(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action
                 );
             }
             // Each account, read by agents or kept from them.
-            if s.accounts.len() > 1 || !s.prefs.agents_hidden.is_empty() {
+            if s.accounts.len() > 1 || !s.agents_kept().is_empty() {
                 setting(
                     ui,
                     t,
@@ -66,6 +66,13 @@ pub(super) fn agents(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action
                 for a in &s.accounts {
                     let id = a.config.id.as_str();
                     let name = if a.config.email.is_empty() { a.config.name.as_str() } else { a.config.email.as_str() };
+                    // One the organisation keeps from agents: off, and not the person's to turn on.
+                    if s.org_keeps_from_agents(id) {
+                        setting(ui, t, false, name, Some(tl!("Your organisation keeps it from AI agents")), |ui| {
+                            ui.add_enabled_ui(false, |ui| widgets::switch(ui, t, &mut false, name));
+                        });
+                        continue;
+                    }
                     setting_by(s, "options.agentsAccount", ui, t, false, name, None, |ui| {
                         let mut on = s.agent_sees(id);
                         if widgets::switch(ui, t, &mut on, name).changed() {

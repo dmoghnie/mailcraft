@@ -3420,3 +3420,4 @@ count	occurrences	keer
 	For every message: {action}	Voor elk bericht: {action}
 	For every message, except if it {exception}: {action}	Voor elk bericht, behalve als het {exception}: {action}
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft ziet de adressen van deze namen uit uw adreslijst niet, dus e-mail kan buiten uw organisatie gaan: {names}
+	Your organisation keeps it from AI agents	Je organisatie houdt het weg van AI-agents

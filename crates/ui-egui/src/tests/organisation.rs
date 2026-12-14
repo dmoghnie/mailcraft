@@ -135,3 +135,52 @@ fn without_a_profile_nothing_says_one() {
     let texts = page(&ctx, &mut a, crate::backstage::Page::Options);
     assert!(!texts.iter().any(|t| t.contains("Set by your organisation")));
 }
+
+/// Gap 16: an account the organisation keeps from AI agents shows off and locked in File ›
+/// Options › AI agents, said to be the organisation's; clicking it changes nothing. Agents see
+/// nothing of it in the window, take no picture of it, and what a command of theirs gives (a
+/// script's run among them) isn't given them.
+#[test]
+fn an_account_the_organisation_keeps_from_agents_is_off_and_locked() {
+    let (mut a, _) = app("org-agents");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let _tall = super::windows::layout::Dressed::new(egui::vec2(1280.0, 8000.0), "");
+    a.run("options.agents", json!({"on": true}));
+    a.run("options.agentsRun", json!({"on": true}));
+    a.session.run("account.add", &json!({"email": "riley@other.example", "password": "pw"})).unwrap();
+    a.set_organisation(org(json!({"agents": {"domains": ["other.example"]}})), None);
+    a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
+    options_part(&mut a, crate::backstage::Section::Agents);
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let texts = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 8000.0));
+    assert!(texts.iter().any(|t| t == "Your organisation keeps it from AI agents"), "{texts:?}");
+    let switch = |a: &mut MailApp, email: &str| {
+        let nodes = super::named(&ctx, a, egui::vec2(1280.0, 8000.0));
+        nodes
+            .into_iter()
+            .find(|n| n.label.as_deref() == Some(email) && n.role == egui::accesskit::Role::CheckBox)
+            .unwrap_or_else(|| panic!("{email}"))
+    };
+    let kept = switch(&mut a, "riley@studio.example");
+    assert!(kept.disabled && kept.value.as_deref() != Some("On"), "{kept:?}");
+    assert!(!switch(&mut a, "riley@other.example").disabled, "the person's to turn off");
+    super::click(&ctx, &mut a, kept.centre().expect("on screen"));
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.session.prefs.agents_hidden.is_empty() && !a.session.agent_sees("sample"), "unchanged");
+
+    // What the window shows of it isn't told, and no picture is taken.
+    a.run("folder.open", json!({"account": "sample", "folder": "INBOX"}));
+    let crate::AgentAnswer::Now(Ok(view)) = a.agent_request("ui.inspect", &json!({})) else { panic!("inspected") };
+    assert!(view["view"].is_null() && view["listed"] == 0, "{view}");
+    assert!(a.agent_may_picture().unwrap_err().contains("kept from AI agents"));
+    // A script an agent runs reads as script.run does; what it gives isn't given them.
+    let other = a.session.accounts[1].config.id.clone();
+    a.session.open_view(mailcraft_engine::View::Folder { account: other, folder: "INBOX".into() });
+    a.run("options.agentsAlways", json!({"allow": "script.run"}));
+    let answer = a.agent_request("engine.execute", &json!({"command": "script.run", "params": {"code": "40 + 2"}}));
+    let crate::AgentAnswer::Now(Ok(ran)) = answer else { panic!("ran at once: {answer:?}") };
+    assert!(ran["result"].as_str().is_some_and(|r| r.contains("kept from AI agents")) && ran.get("value").is_none(), "{ran}");
+}

@@ -359,7 +359,7 @@ impl MailApp {
         if !self.session.prefs.agents {
             return Err(AGENTS_OFF.into());
         }
-        if !self.session.prefs.agents_hidden.is_empty() {
+        if !self.session.agents_kept().is_empty() {
             return Err("no picture of the window while an account is kept from AI agents: it could show it".into());
         }
         if (self.ui.agents.directory.opened || self.ui.agents.directory.storage.opened)
@@ -453,7 +453,7 @@ impl MailApp {
     /// as All Inboxes and the Outbox do), a message of it selected, open or being written.
     fn agent_window_shows_kept(&self) -> bool {
         let s = &self.session;
-        if s.prefs.agents_hidden.is_empty() {
+        if s.agents_kept().is_empty() {
             return false;
         }
         let view = match &s.view {
@@ -472,7 +472,7 @@ impl MailApp {
     fn agent_run(&mut self, command: &str, params: &Value) -> Result<Value, String> {
         let ran = self.session.run(command, params).map_err(|e| e.to_string());
         self.agent_log(command.to_string(), ran.as_ref().map_or_else(|e| AgentOutcome::Failed(e.clone()), |_| AgentOutcome::Ran));
-        if self.session.prefs.agents_hidden.is_empty() {
+        if self.session.agents_kept().is_empty() {
             ran
         } else {
             ran.map(|_| json!({"ran": true, "result": "not given while an account is kept from AI agents"}))
@@ -525,7 +525,7 @@ impl MailApp {
             }
             let answer = if waiting {
                 Err(format!("`{}`: the server didn't answer within a minute; ask again with \"refresh\": false later", w.command))
-            } else if self.session.prefs.agents_hidden.is_empty() {
+            } else if self.session.agents_kept().is_empty() {
                 read
             } else {
                 read.map(|_| json!({"ran": true, "result": "not given while an account is kept from AI agents"}))
