@@ -82,6 +82,7 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `mcp_sign_in` | What an MCP server on the web and its sign-in server say of signing in: a 401's challenge, and their metadata |
 | `ews` | Exchange Web Services answers: an Exchange mailbox's Inbox rules (their exceptions and forwards too), read, written and read back, what MailCraft doesn't show of them kept; colleagues' free/busy times; which folders changed |
 | `graph_rules` | Microsoft Graph's Inbox rules: read, written and read back, their exceptions and forwards too, what MailCraft doesn't show of them kept |
+| `login_items` | What a Mac's `sfltool dumpbtm` prints of the items that start at sign-in, read for whether Login Items allow MailCraft's launch agent |
 | `search` | The query language, dates, the **Advanced** form, JMAP filters, modified UTF-7 |
 | `data_file` | A damaged account data file |
 | `data_folder` | A damaged data folder's own files |
