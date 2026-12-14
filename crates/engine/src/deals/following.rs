@@ -89,6 +89,10 @@ impl Session {
         if let Some(m) = self.known_summary(key).filter(|m| kept(m)) {
             return Place::There(m.message_id.trim().to_string());
         }
+        // A JMAP, Graph or EWS account's next number is its list's highest + 1, not a server's
+        // UIDNEXT: the newest message moved out leaves it at its own number or below, so it says
+        // nothing of whether this message could still be there.
+        let listed_next = self.account(&key.account).is_some_and(|a| a.config.is_api());
         let state = self.folder_state(&key.account, &key.folder);
         if let Some(m) = state.messages.iter().find(|m| m.key == *key && kept(m)) {
             return Place::There(m.message_id.trim().to_string());
@@ -98,7 +102,8 @@ impl Session {
         // older than the newest mail kept of it.
         let whole = state.window == 0 || state.messages.len() < state.window;
         let reaches = whole || state.messages.iter().any(|m| m.key.uid <= key.uid);
-        let not_there = state.validity != 0 && (state.validity != key.validity || (key.uid < state.uid_next && reaches));
+        let numbered = listed_next || key.uid < state.uid_next;
+        let not_there = state.validity != 0 && (state.validity != key.validity || (numbered && reaches));
         if !not_there {
             return Place::Unknown;
         }

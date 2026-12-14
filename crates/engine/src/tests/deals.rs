@@ -176,3 +176,28 @@ fn a_link_without_a_message_id_learns_it_while_its_message_is_there() {
     assert!(matches!(&sent[..], [HubWrite::Follow { from, to, .. }] if *from == story && *to == story), "{sent:?}");
     assert_eq!(s.follow_deal_links(), 0, "learnt once");
 }
+
+/// On a JMAP, Graph or EWS account a folder's next number is its list's highest + 1, not the
+/// server's: when the message a deal links to was the newest in its folder and moves out, the
+/// number falls to its own or below. Its link still follows it, found by its Message-ID.
+#[test]
+fn a_conversation_follows_the_newest_message_of_an_api_accounts_folder() {
+    let mut s = with_hub("deals-follow-api");
+    let story = story_key(&s);
+    let made =
+        s.run("hub.save", &json!({"title": "Storyboard revisions", "links": [{"kind": "message", "account": "sample", "item": story}]})).unwrap();
+    let uid = made["deal"].as_str().unwrap().to_string();
+    store_keeps(&mut s);
+    s.run("list.select", &json!({"key": story})).unwrap();
+    s.run("mail.move", &json!({"folder": "role:archive"})).unwrap();
+    let archive = s.account("sample").and_then(|a| a.folder(FolderRole::Archive)).map(|f| f.path.clone()).unwrap();
+    let moved = s.folder_state("sample", &archive).messages.iter().find(|m| m.subject == STORYBOARD).map(|m| m.key.to_id()).unwrap();
+    // The account a JMAP one, and its Inbox's number as its sync leaves it: the moved message's own.
+    if let Some(a) = s.accounts.iter_mut().find(|a| a.config.id == "sample") {
+        a.config.jmap = Some("https://jmap.studio.example/session".into());
+    }
+    let from = mailcraft_model::MessageKey::from_id(&story).unwrap();
+    s.cache.get_mut(&("sample".to_string(), from.folder.clone())).unwrap().uid_next = from.uid;
+    assert_eq!(s.follow_deal_links(), 1);
+    assert_eq!(deal(&s, &uid).links[0].item, moved, "the link follows it");
+}
