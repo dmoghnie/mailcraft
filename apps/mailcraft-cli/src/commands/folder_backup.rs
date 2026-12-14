@@ -95,8 +95,11 @@ fn backup_into(root: &Path, files: &Path, parent: &Path, args: &Args, here: &str
 /// nothing in them yet.
 pub(crate) fn restore(root: &Path, files: &Path, args: &Args) -> Result<(), String> {
     let from = absolute(&args.positional(1).ok_or("restore FOLDER: say which backup folder to restore")?)?;
-    let n = bring_back(&from, root, files).map_err(|e| e.to_string())?;
-    outln!("restored {n} files into {} and {}", root.display(), files.display());
+    let brought = bring_back(&from, root, files).map_err(|e| e.to_string())?;
+    outln!("restored {} files into {} and {}", brought.files, root.display(), files.display());
+    for name in &brought.outside {
+        outln!("{name} wasn't in the backup: it was kept outside the data files' folder; open it again if it isn't where it was");
+    }
     outln!("start MailCraft: it makes the agents' store again from its backup, and asks for each password and model key");
     Ok(())
 }

@@ -76,7 +76,7 @@ fn a_dated_backup_appears_whole_under_its_name_and_restores() {
     assert_eq!(second.path, parent.join("MailCraft backup 2026-12-09 0300 (2)"));
     assert_eq!(names(&parent), ["MailCraft backup 2026-12-09 0300", "MailCraft backup 2026-12-09 0300 (2)"]);
     let (root2, files2) = (top.join("restored"), top.join("restored files"));
-    assert_eq!(bring_back(&second.path, &root2, &files2).unwrap(), 2);
+    assert_eq!(bring_back(&second.path, &root2, &files2).unwrap().files, 2);
     assert_eq!(std::fs::read(files2.join("zoe@studio.example.mailcraft")).unwrap(), b"data file");
 }
 
@@ -388,6 +388,6 @@ fn a_v1_backup_without_the_new_fields_still_restores() {
     let to = top.join("backup");
     fake(&to, json!({"format": FORMAT, "made": 1}));
     let (root, files) = (top.join("data"), top.join("files"));
-    assert_eq!(bring_back(&to, &root, &files).unwrap(), 1);
+    assert_eq!(bring_back(&to, &root, &files).unwrap().files, 1);
     assert_eq!(std::fs::read(root.join("accounts.json")).unwrap(), b"[]");
 }

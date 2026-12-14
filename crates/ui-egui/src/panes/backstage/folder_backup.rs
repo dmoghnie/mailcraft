@@ -1,5 +1,6 @@
 //! File › Open & Export, where MailCraft keeps its data folder on this computer (fork issue 147):
-//! a backup made now, the schedule (set in Options › Data files), and how one is restored. The
+//! a backup made now, the schedule (set in Options › Data files), and Restore a backup, with the
+//! one waiting for the next start. The
 //! browser's card, for what it keeps (`backup.rs`), shows only where this one doesn't.
 
 use crate::app::folder_backups::{self, BackupAction};
@@ -22,7 +23,7 @@ pub(super) fn folder_backup(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut V
                 acts.push(Action::FolderBackup(BackupAction::Options));
             }
         });
-        let how = tl!("Quit MailCraft, then run mailcraft-cli restore with the backup's folder.");
-        setting_row(ui, t, false, name(t, tl!("Restore")), Some(note(t, how)), |_| {});
+        setting_row(ui, t, false, name(t, tl!("Restore")), Some(note(t, options::restore_about())), |ui| options::restore_button(ui, acts));
+        options::restore_waiting(status, t, ui, acts);
     });
 }

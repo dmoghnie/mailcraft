@@ -3314,7 +3314,7 @@ count	occurrences	occurrences
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Ce qui répond à l'adresse {address} n'est pas l'adresse de débogage d'un navigateur. Vérifiez l'adresse ou choisissez un autre navigateur.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Rien ne répond à l'adresse {address}. Démarrez le navigateur avec le débogage à distance sur ce port ou choisissez un autre navigateur.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Le stockage des agents n’a pas pu ouvrir ses fichiers et n’avait aucune sauvegarde depuis laquelle reprendre : il a donc recommencé, vide. Son ancien dossier est conservé dans {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	Une sauvegarde est une copie de vos comptes, réglages et courriers dans un dossier que vous choisissez, par exemple sur un disque réservé à cet usage. Elle n’est pas chiffrée, et ne contient ni mots de passe ni clés. Pour en restaurer une, quittez MailCraft et lancez mailcraft-cli restore.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Une sauvegarde est une copie de vos comptes, réglages et courriers dans un dossier que vous choisissez, par exemple sur un disque réservé à cet usage. Elle n’est pas chiffrée, et ne contient ni mots de passe ni clés.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Une sauvegarde que vous avez lancée est en cours. Si elle est arrêtée maintenant, il n’en reste rien, et vos autres sauvegardes restent telles quelles.
 	Back up now	Sauvegarder maintenant
 	Back up now…	Sauvegarder maintenant…
@@ -3340,7 +3340,16 @@ count	occurrences	occurrences
 	Older backups MailCraft made here are removed once a new one is made.	Les anciennes sauvegardes faites ici par MailCraft sont supprimées dès qu’une nouvelle est faite.
 	On Windows, the agents' store isn't in backups yet.	Sous Windows, le stockage des agents n’est pas encore dans les sauvegardes.
 	On a schedule	Programmation
-	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	Quittez MailCraft, puis lancez mailcraft-cli restore avec le dossier de la sauvegarde.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	Une sauvegarde est restaurée au prochain démarrage de MailCraft. Ce que MailCraft conserve maintenant est mis de côté à côté, jamais supprimé.
+	Restore a backup…	Restaurer une sauvegarde…
+	The backup in {folder} is restored the next time MailCraft starts.	La sauvegarde du dossier {folder} est restaurée au prochain démarrage de MailCraft.
+	Restore from	Restaurer depuis
+	Quit to restore the backup?	Quitter pour restaurer la sauvegarde ?
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	La sauvegarde est restaurée au prochain démarrage de MailCraft. Ce que MailCraft conserve maintenant est mis de côté à côté, renommé avec la date, et jamais supprimé. Quittez maintenant, puis rouvrez MailCraft.
+	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	La sauvegarde du dossier {folder} est restaurée. Ce que MailCraft conservait avant est mis de côté dans {aside}.
+	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	Absents de la sauvegarde, car conservés hors du dossier des fichiers de données : {files}. Rouvrez-les s’ils ne sont plus où ils étaient.
+	A restore wasn't done, and everything is as it was: {error}	Une restauration n’a pas été faite, et tout est comme avant : {error}
+	The backup from {folder} wasn't restored, and everything is as it was: {error}	La sauvegarde du dossier {folder} n’a pas été restaurée, et tout est comme avant : {error}
 	Removing older backups…	Suppression des anciennes sauvegardes…
 	Stop the backup and exit	Arrêter la sauvegarde et quitter
 	Stop the backup?	Arrêter la sauvegarde ?
@@ -3360,6 +3369,7 @@ count	occurrences	occurrences
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Il n’y a pas assez de place : il faut {needs}, et {free} sont libres. Gardez moins de sauvegardes, ou choisissez un autre disque.
 	{file} has damaged mail in it, so it was copied as it is	{file} contient du courrier endommagé : il a été copié tel quel
 	{file} isn't in it: its account was removed meanwhile	{file} n’y est pas : son compte a été supprimé entre-temps
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} n’y est pas : il est conservé hors du dossier des fichiers de données de MailCraft. Sauvegardez-le vous-même.
 	{when}: {size} in {n} files	{when} : {size} en {n} fichiers
 	Do not AutoArchive	Ne pas archiver automatiquement
 	Allow AutoArchive	Autoriser l'archivage automatique

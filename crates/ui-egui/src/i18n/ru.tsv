@@ -3327,7 +3327,7 @@ count	occurrences	повторений
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	По адресу {address} отвечает не адрес для отладки браузера. Проверьте адрес или выберите другой браузер.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	По адресу {address} ничего не отвечает. Запустите браузер с удалённой отладкой на этом порту или выберите другой браузер.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Хранилищу агентов не удалось открыть свои файлы, а резервной копии, из которой можно продолжить, не было, поэтому оно начато заново, пустым. Его прежняя папка сохранена здесь: {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	Резервная копия — это копия ваших учётных записей, настроек и почты в выбранной вами папке, например на отдельном диске для этого. Она не зашифрована, и в ней нет паролей и ключей. Чтобы восстановить её, закройте MailCraft и выполните mailcraft-cli restore.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Резервная копия — это копия ваших учётных записей, настроек и почты в выбранной вами папке, например на отдельном диске для этого. Она не зашифрована, и в ней нет паролей и ключей.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Создаётся резервная копия, запущенная вами. Если остановить её сейчас, от неё ничего не останется, а другие копии останутся как есть.
 	Back up now	Создать копию сейчас
 	Back up now…	Создать копию сейчас…
@@ -3353,7 +3353,16 @@ count	occurrences	повторений
 	Older backups MailCraft made here are removed once a new one is made.	Более старые копии, созданные здесь MailCraft, удаляются, как только создана новая.
 	On Windows, the agents' store isn't in backups yet.	В Windows хранилище агентов пока не входит в резервные копии.
 	On a schedule	По расписанию
-	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	Закройте MailCraft, затем выполните mailcraft-cli restore с папкой копии.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	Резервная копия восстанавливается при следующем запуске MailCraft. То, что MailCraft хранит сейчас, откладывается рядом и никогда не удаляется.
+	Restore a backup…	Восстановить из копии…
+	The backup in {folder} is restored the next time MailCraft starts.	Копия из {folder} будет восстановлена при следующем запуске MailCraft.
+	Restore from	Восстановить из
+	Quit to restore the backup?	Выйти, чтобы восстановить копию?
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	Копия восстанавливается при следующем запуске MailCraft. То, что MailCraft хранит сейчас, откладывается рядом, переименовывается с датой и никогда не удаляется. Выйдите сейчас, затем снова откройте MailCraft.
+	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	Копия из {folder} восстановлена. То, что MailCraft хранил раньше, отложено в {aside}.
+	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	Не вошли в копию, так как хранились вне папки файлов данных: {files}. Откройте их снова, если их нет на прежнем месте.
+	A restore wasn't done, and everything is as it was: {error}	Восстановление не выполнено, всё осталось как было: {error}
+	The backup from {folder} wasn't restored, and everything is as it was: {error}	Копия из {folder} не восстановлена, всё осталось как было: {error}
 	Removing older backups…	Удаление старых копий…
 	Stop the backup and exit	Остановить копирование и выйти
 	Stop the backup?	Остановить резервное копирование?
@@ -3373,6 +3382,7 @@ count	occurrences	повторений
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Не хватает места: нужно {needs}, свободно {free}. Храните меньше копий или выберите другой диск.
 	{file} has damaged mail in it, so it was copied as it is	{file} содержит повреждённую почту, поэтому скопирован как есть
 	{file} isn't in it: its account was removed meanwhile	{file} не входит в неё: его учётная запись была удалена
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} не входит в неё: он хранится вне папки файлов данных MailCraft. Сохраните его копию сами.
 	{when}: {size} in {n} files	{when}: {size} в {n} файлах
 	Do not AutoArchive	Не архивировать автоматически
 	Allow AutoArchive	Разрешить автоархивацию

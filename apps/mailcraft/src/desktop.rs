@@ -47,6 +47,8 @@ pub(crate) struct Desktop {
     pub(crate) base: Option<PathBuf>,
     /// How a move carried out at this start went (told once).
     pub(crate) moved: Option<Result<PathBuf, String>>,
+    /// How a backup restored at this start went (told once).
+    pub(crate) restored: Option<mailcraft_ui_egui::RestoredAtStart>,
     /// Portable mode (`portable.rs`): MailCraft's name isn't written to Windows' registry, nor
     /// is an entry that starts it at sign-in made.
     pub(crate) portable: bool,
@@ -212,6 +214,9 @@ impl Services for Desktop {
     fn take_data_moved(&mut self) -> Option<Result<PathBuf, String>> {
         self.moved.take()
     }
+    fn take_restored(&mut self) -> Option<mailcraft_ui_egui::RestoredAtStart> {
+        self.restored.take()
+    }
     fn pending_data_move(&self) -> Option<PathBuf> {
         self.base.as_deref().and_then(location::pending_move)
     }
@@ -360,6 +365,10 @@ impl Services for Desktop {
     }
     fn pick_backup_folder(&mut self) -> Option<PathBuf> {
         let folder = Self::modal(|| self.dialog(&words("Back up to")).pick_folder());
+        self.used(folder, true)
+    }
+    fn pick_backup_to_restore(&mut self) -> Option<PathBuf> {
+        let folder = Self::modal(|| self.dialog(&words("Restore from")).pick_folder());
         self.used(folder, true)
     }
     fn pick_certificate(&mut self) -> Option<PathBuf> {

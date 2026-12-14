@@ -56,7 +56,7 @@ use snapshot::Journal;
 /// A data file's extension.
 pub const EXTENSION: &str = "mailcraft";
 /// Which data file is whose (in the root).
-const NAMES: &str = "datafiles.json";
+pub(crate) const NAMES: &str = "datafiles.json";
 
 fn other(e: impl std::fmt::Display) -> io::Error {
     io::Error::other(e.to_string())
@@ -678,6 +678,23 @@ const BATCH: usize = 32 << 20;
 /// A data file is copied to be read this many bytes at a time, asked between them whether to stop
 /// (a big one takes minutes).
 const COPY_CHUNK: usize = 8 << 20;
+
+/// The most entries of a folder looked at for a data file in use.
+const IN_USE_SCAN_MAX: usize = 10_000;
+
+/// A data file in the folder `dir` (not below it, where none is kept) that a database has open,
+/// in this process or another (`mailcraft-cli` syncing, an agent's MCP server): the first found,
+/// none when none is or the folder can't be read. Its first [`IN_USE_SCAN_MAX`] entries are
+/// looked at.
+pub(crate) fn data_file_in_use(dir: &Path) -> Option<PathBuf> {
+    fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .take(IN_USE_SCAN_MAX)
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == EXTENSION) && p.is_file())
+        .find(|p| handles::in_use(p).unwrap_or(false))
+}
 
 /// Whether reading a file failed because something else has it open: Windows' sharing and lock
 /// violations (`ERROR_SHARING_VIOLATION`, `ERROR_LOCK_VIOLATION`). Elsewhere nothing keeps a file

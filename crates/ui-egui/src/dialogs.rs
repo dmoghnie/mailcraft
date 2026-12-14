@@ -112,6 +112,9 @@ pub enum Dialog {
     },
     /// Closing while a backup started by hand is made: stop it and quit, or keep MailCraft open.
     BackupOnClose,
+    /// A restore of a backup was asked for: quit now, so it's done as MailCraft is opened again,
+    /// or later.
+    RestoreAsked,
     /// A data file chosen to open: what it holds and where its copy goes, before it's imported.
     OpenDataFile {
         path: String,
@@ -466,7 +469,8 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         | Dialog::ImportOnClose { .. }
         | Dialog::Compacting { .. }
         | Dialog::CompactOnClose { .. }
-        | Dialog::BackupOnClose => closing::draw(ui, d, s, t, acts),
+        | Dialog::BackupOnClose
+        | Dialog::RestoreAsked => closing::draw(ui, d, s, t, acts),
         // Removing an account whose data file is being imported asks its own question.
         Dialog::RemoveAccount { account, .. } if s.import_state(account).is_some_and(|st| st.live) => importing::draw(ui, d, s, t, acts),
         Dialog::OpenDataFile { .. } | Dialog::StopImport { .. } | Dialog::ImportDone { .. } => importing::draw(ui, d, s, t, acts),

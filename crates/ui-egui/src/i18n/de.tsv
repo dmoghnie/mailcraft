@@ -3314,7 +3314,7 @@ count	occurrences	Terminen
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Was unter {address} antwortet, ist keine Adresse für Browser-Debugging. Prüfen Sie die Adresse oder wählen Sie einen anderen Browser.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Unter {address} antwortet nichts. Starten Sie den Browser mit Remote-Debugging an diesem Port oder wählen Sie einen anderen Browser.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Der Agentenspeicher konnte seine Dateien nicht öffnen und hatte keine Sicherung zum Fortsetzen, daher wurde er leer neu begonnen. Sein alter Ordner ist unter {path} aufbewahrt.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	Eine Sicherung ist eine Kopie Ihrer Konten, Einstellungen und E-Mails in einem Ordner Ihrer Wahl, etwa auf einem eigens dafür genutzten Laufwerk. Sie ist nicht verschlüsselt, und Passwörter und Schlüssel sind nicht darin enthalten. Zum Wiederherstellen beenden Sie MailCraft und führen mailcraft-cli restore aus.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Eine Sicherung ist eine Kopie Ihrer Konten, Einstellungen und E-Mails in einem Ordner Ihrer Wahl, etwa auf einem eigens dafür genutzten Laufwerk. Sie ist nicht verschlüsselt, und Passwörter und Schlüssel sind nicht darin enthalten.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Eine von Ihnen gestartete Sicherung wird erstellt. Wird sie jetzt beendet, bleibt nichts von ihr übrig, und Ihre anderen Sicherungen bleiben, wie sie sind.
 	Back up now	Jetzt sichern
 	Back up now…	Jetzt sichern…
@@ -3340,7 +3340,16 @@ count	occurrences	Terminen
 	Older backups MailCraft made here are removed once a new one is made.	Ältere Sicherungen, die MailCraft hier erstellt hat, werden entfernt, sobald eine neue erstellt ist.
 	On Windows, the agents' store isn't in backups yet.	Unter Windows ist der Agentenspeicher noch nicht in den Sicherungen enthalten.
 	On a schedule	Nach Zeitplan
-	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	Beenden Sie MailCraft, und führen Sie dann mailcraft-cli restore mit dem Ordner der Sicherung aus.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	Eine Sicherung wird beim nächsten Start von MailCraft zurückgeholt. Was MailCraft jetzt aufbewahrt, wird daneben beiseitegelegt und nie gelöscht.
+	Restore a backup…	Sicherung wiederherstellen…
+	The backup in {folder} is restored the next time MailCraft starts.	Die Sicherung in {folder} wird beim nächsten Start von MailCraft wiederhergestellt.
+	Restore from	Wiederherstellen aus
+	Quit to restore the backup?	Beenden, um die Sicherung wiederherzustellen?
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	Die Sicherung wird beim nächsten Start von MailCraft wiederhergestellt. Was MailCraft jetzt aufbewahrt, wird daneben beiseitegelegt, mit dem Datum umbenannt und nie gelöscht. Beenden Sie MailCraft jetzt und öffnen Sie es dann wieder.
+	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	Die Sicherung aus {folder} ist wiederhergestellt. Was MailCraft vorher aufbewahrt hat, liegt beiseite in {aside}.
+	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	Nicht in der Sicherung, da sie außerhalb des Ordners mit den Datendateien lagen: {files}. Öffnen Sie sie erneut, wenn sie nicht mehr dort sind, wo sie waren.
+	A restore wasn't done, and everything is as it was: {error}	Eine Wiederherstellung wurde nicht ausgeführt, und alles ist wie zuvor: {error}
+	The backup from {folder} wasn't restored, and everything is as it was: {error}	Die Sicherung aus {folder} wurde nicht wiederhergestellt, und alles ist wie zuvor: {error}
 	Removing older backups…	Ältere Sicherungen werden entfernt…
 	Stop the backup and exit	Sicherung beenden und schließen
 	Stop the backup?	Sicherung beenden?
@@ -3360,6 +3369,7 @@ count	occurrences	Terminen
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Es ist nicht genug Platz: Benötigt werden {needs}, frei sind {free}. Behalten Sie weniger Sicherungen, oder wählen Sie ein anderes Laufwerk.
 	{file} has damaged mail in it, so it was copied as it is	{file} enthält beschädigte E-Mails und wurde daher unverändert kopiert
 	{file} isn't in it: its account was removed meanwhile	{file} ist nicht enthalten: Das Konto wurde inzwischen entfernt
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} ist nicht enthalten: Die Datei liegt außerhalb des Ordners mit den Datendateien von MailCraft. Sichern Sie sie selbst.
 	{when}: {size} in {n} files	{when}: {size} in {n} Dateien
 	Do not AutoArchive	Nicht automatisch archivieren
 	Allow AutoArchive	Automatische Archivierung zulassen

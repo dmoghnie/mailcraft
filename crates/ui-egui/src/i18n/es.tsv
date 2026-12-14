@@ -3314,7 +3314,7 @@ count	occurrences	repeticiones
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Lo que responde en {address} no es la dirección de depuración de un navegador. Compruebe la dirección o elija otro navegador.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Nada responde en {address}. Inicie el navegador con la depuración remota en ese puerto o elija otro navegador.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	El almacenamiento de los agentes no pudo abrir sus archivos y no tenía una copia de seguridad desde la que continuar, así que empezó de nuevo, vacío. Su carpeta anterior se conserva en {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	Una copia de seguridad es una copia de tus cuentas, ajustes y correo en una carpeta que eliges, por ejemplo en una unidad dedicada a ello. No está cifrada, y no incluye contraseñas ni claves. Para restaurar una, cierra MailCraft y ejecuta mailcraft-cli restore.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Una copia de seguridad es una copia de tus cuentas, ajustes y correo en una carpeta que eliges, por ejemplo en una unidad dedicada a ello. No está cifrada, y no incluye contraseñas ni claves.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Se está haciendo una copia de seguridad que iniciaste. Si se detiene ahora, no queda nada de ella, y tus otras copias siguen como están.
 	Back up now	Hacer copia ahora
 	Back up now…	Hacer copia ahora…
@@ -3340,7 +3340,16 @@ count	occurrences	repeticiones
 	Older backups MailCraft made here are removed once a new one is made.	Las copias más antiguas que MailCraft hizo aquí se eliminan cuando se hace una nueva.
 	On Windows, the agents' store isn't in backups yet.	En Windows, el almacenamiento de los agentes aún no se incluye en las copias.
 	On a schedule	Programación
-	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	Cierra MailCraft y luego ejecuta mailcraft-cli restore con la carpeta de la copia.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	La copia se recupera la próxima vez que se inicie MailCraft. Lo que MailCraft guarda ahora se aparta a su lado y nunca se elimina.
+	Restore a backup…	Restaurar una copia…
+	The backup in {folder} is restored the next time MailCraft starts.	La copia de {folder} se restaura la próxima vez que se inicie MailCraft.
+	Restore from	Restaurar desde
+	Quit to restore the backup?	¿Salir para restaurar la copia?
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	La copia se restaura la próxima vez que se inicie MailCraft. Lo que MailCraft guarda ahora se aparta a su lado, se renombra con la fecha y nunca se elimina. Sal ahora y vuelve a abrir MailCraft.
+	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	La copia de {folder} está restaurada. Lo que MailCraft guardaba antes está apartado en {aside}.
+	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	No están en la copia, porque se guardaban fuera de la carpeta de archivos de datos: {files}. Vuelve a abrirlos si no están donde estaban.
+	A restore wasn't done, and everything is as it was: {error}	No se hizo una restauración, y todo sigue como estaba: {error}
+	The backup from {folder} wasn't restored, and everything is as it was: {error}	La copia de {folder} no se restauró, y todo sigue como estaba: {error}
 	Removing older backups…	Eliminando copias más antiguas…
 	Stop the backup and exit	Detener la copia y salir
 	Stop the backup?	¿Detener la copia de seguridad?
@@ -3360,6 +3369,7 @@ count	occurrences	repeticiones
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	No hay espacio para ella: necesita {needs} y hay {free} libres. Conserva menos copias o elige otra unidad.
 	{file} has damaged mail in it, so it was copied as it is	{file} tiene correo dañado, así que se copió tal cual
 	{file} isn't in it: its account was removed meanwhile	{file} no está incluido: su cuenta se eliminó mientras tanto
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} no está incluido: se guarda fuera de la carpeta de archivos de datos de MailCraft. Haz tú una copia.
 	{when}: {size} in {n} files	{when}: {size} en {n} archivos
 	Do not AutoArchive	No autoarchivar
 	Allow AutoArchive	Permitir autoarchivar

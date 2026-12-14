@@ -360,7 +360,7 @@ fn the_schedule_is_checked_before_it_is_kept() {
 fn agents_never_back_up_but_can_see_how_backups_go() {
     let (mut s, _, _) = with_data_file("agents");
     s.prefs.agents_run = true;
-    for id in ["backup.now", "backup.stop", "backup.schedule"] {
+    for id in ["backup.now", "backup.stop", "backup.schedule", "backup.restore", "backup.cancelRestore"] {
         let refused = s.agent_may_run(id, &json!({})).unwrap_err();
         assert!(refused.contains("backs up its data folder"), "{id}: {refused}");
     }
@@ -385,12 +385,48 @@ fn the_backup_commands_survive_junk_params_where_backups_are_made() {
         json!({"folder": "\u{0}/x", "every": 7, "keep": "7"}),
         json!({"folder": "x".repeat(10_000), "keep": 2.5}),
     ];
-    for id in ["backup.schedule", "backup.now", "backup.status", "backup.stop"] {
+    for id in ["backup.schedule", "backup.now", "backup.status", "backup.stop", "backup.restore", "backup.cancelRestore"] {
         for p in &junk {
             let _ = s.run(id, p);
         }
     }
     let schedule = s.backup_status()["schedule"].clone();
     assert!(schedule["folder"].is_null() && schedule["every"] == "off", "nothing junk kept: {schedule}");
+    assert!(s.backup_status()["restore"].is_null(), "no restore asked for from junk");
     s.run("backup.schedule", &json!({"every": "day", "folder": folder})).unwrap();
+}
+
+/// A restore from the window: the backup checked as it's asked for (never one that isn't, nor a
+/// relative path), waiting for the next start as `backup.status` says, and called off; nothing
+/// of the data folder changes meanwhile. Where there are no backups, there's no restore.
+#[test]
+fn a_restore_is_asked_for_checked_and_called_off_and_waits_for_the_next_start() {
+    let (mut s, _, folder) = with_data_file("restore");
+    let store = s.store.clone().unwrap();
+    let (root, files) = (store.root().to_path_buf(), store.data_files_dir().unwrap());
+    let backup = std::path::Path::new(&folder).join("MailCraft backup 2026-12-01 0300");
+    mailcraft_store::location::backups::back_up(&root, &files, &backup, &[]).unwrap();
+    assert!(s.backup_status()["restore"].is_null());
+    assert!(matches!(s.run("backup.restore", &json!({})), Err(CmdError::Params(_))));
+    assert!(matches!(s.run("backup.restore", &json!({"folder": "Backups/b"})), Err(CmdError::Params(_))));
+    let not_one = s.run("backup.restore", &json!({"folder": folder}));
+    assert!(matches!(&not_one, Err(CmdError::Failed(e)) if e.contains("isn't a MailCraft backup")), "{not_one:?}");
+    let inside = s.run("backup.restore", &json!({"folder": files.display().to_string()}));
+    assert!(matches!(&inside, Err(CmdError::Failed(e)) if e.contains("inside MailCraft's data folders")), "{inside:?}");
+    assert!(s.backup_status()["restore"].is_null(), "nothing asked for");
+
+    let status = s.run("backup.restore", &json!({"folder": backup.display().to_string()})).unwrap();
+    assert_eq!(status["restore"]["from"], backup.display().to_string(), "{status}");
+    assert_eq!(status["restore"]["asked"], NOW);
+    assert!(s.take_jobs().is_empty(), "nothing is done until the next start");
+    assert!(store.load_folders(&s.accounts[0].config.id).is_ok(), "the data folder goes on as it was");
+    let status = s.run("backup.cancelRestore", &json!({})).unwrap();
+    assert!(status["restore"].is_null(), "{status}");
+    assert!(s.run("backup.cancelRestore", &json!({})).is_ok(), "none waiting: nothing to call off");
+
+    // A cache with no data files' folder has none.
+    let mut s = Session::open(Some(Store::memory()), mailcraft_model::dates::Clock::new(NOW, 0));
+    let disabled = |r: CmdResult| matches!(r, Err(CmdError::Disabled(e)) if e.contains("aren't made here"));
+    assert!(disabled(s.run("backup.restore", &json!({"folder": backup.display().to_string()}))));
+    assert!(disabled(s.run("backup.cancelRestore", &json!({}))));
 }

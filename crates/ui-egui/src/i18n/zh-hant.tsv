@@ -3322,7 +3322,7 @@ count	occurrences	次
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	在 {address} 回應的不是瀏覽器偵錯端點。請檢查位址，或選擇其他瀏覽器。
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} 上沒有任何回應。請在該連接埠啟用遠端偵錯並啟動瀏覽器，或選擇其他瀏覽器。
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	代理程式儲存空間無法開啟其檔案，也沒有可繼續使用的備份，因此已重新開始，內容為空。其舊資料夾保存在 {path}。
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	備份是你的帳戶、設定和郵件在你所選資料夾中的副本，例如專門用於備份的磁碟機上的資料夾。備份未加密，其中不含密碼和金鑰。要還原備份，請結束 MailCraft 並執行 mailcraft-cli restore。
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	備份是你的帳戶、設定和郵件在你所選資料夾中的副本，例如專門用於備份的磁碟機上的資料夾。備份未加密，其中不含密碼和金鑰。
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	正在製作你啟動的備份。如果現在停止，不會留下任何內容，其他備份保持不變。
 	Back up now	立即備份
 	Back up now…	立即備份…
@@ -3348,7 +3348,16 @@ count	occurrences	次
 	Older backups MailCraft made here are removed once a new one is made.	新備份完成後，MailCraft 在此處製作的較舊備份會被刪除。
 	On Windows, the agents' store isn't in backups yet.	在 Windows 上，代理程式儲存空間尚未包含在備份中。
 	On a schedule	排程
-	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	結束 MailCraft，然後用備份的資料夾執行 mailcraft-cli restore。
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	備份會在 MailCraft 下次啟動時還原。MailCraft 現有的內容會移到旁邊保留，絕不刪除。
+	Restore a backup…	還原備份…
+	The backup in {folder} is restored the next time MailCraft starts.	{folder} 中的備份會在 MailCraft 下次啟動時還原。
+	Restore from	還原自
+	Quit to restore the backup?	結束以還原備份？
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	備份會在 MailCraft 下次啟動時還原。MailCraft 現有的內容會移到旁邊保留，以日期重新命名，絕不刪除。請現在結束，然後再次開啟 MailCraft。
+	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	已還原來自 {folder} 的備份。MailCraft 之前保存的內容已移到 {aside} 保留。
+	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	以下檔案保存在資料檔案資料夾之外，因此不在備份中：{files}。如果它們不在原處，請重新開啟。
+	A restore wasn't done, and everything is as it was: {error}	未執行還原，一切保持原樣：{error}
+	The backup from {folder} wasn't restored, and everything is as it was: {error}	來自 {folder} 的備份未還原，一切保持原樣：{error}
 	Removing older backups…	正在刪除較舊的備份…
 	Stop the backup and exit	停止備份並結束
 	Stop the backup?	停止備份?
@@ -3368,6 +3377,7 @@ count	occurrences	次
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	空間不足：需要 {needs}，可用 {free}。請保留更少的備份，或選擇其他磁碟機。
 	{file} has damaged mail in it, so it was copied as it is	{file} 中有損壞的郵件，因此按原樣複製
 	{file} isn't in it: its account was removed meanwhile	{file} 未包含在內：其帳戶在此期間已被刪除
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} 未包含在內：它保存在 MailCraft 資料檔案資料夾之外。請自行備份。
 	{when}: {size} in {n} files	{when}：{size}，{n} 個檔案
 	Do not AutoArchive	不要自動封存
 	Allow AutoArchive	允許自動封存

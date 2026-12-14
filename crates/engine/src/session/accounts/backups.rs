@@ -19,6 +19,9 @@ use mailcraft_model::job::{BackupPhase, BackupReport, Work};
 
 use super::*;
 
+// A restore asked for from the window, done at the next start (native only).
+#[cfg(not(target_arch = "wasm32"))]
+mod restoring;
 // What's read from and kept in the schedule (native only: a data folder on disk).
 #[cfg(not(target_arch = "wasm32"))]
 mod scheduled;
@@ -160,6 +163,7 @@ impl Session {
             o.insert("available".into(), self.backs_up_folder().into());
             o.insert("running".into(), running.unwrap_or_default());
             o.insert("last".into(), last.unwrap_or_default());
+            o.insert("restore".into(), self.restore_json());
         }
         status
     }
@@ -184,5 +188,17 @@ impl Session {
 
     fn backup_kept(&mut self, _report: &BackupReport, _asked: Option<&str>) -> bool {
         false
+    }
+
+    pub fn ask_restore(&mut self, _folder: &str) -> CmdResult {
+        Err(CmdError::Failed("backups of a data folder aren't made here".into()))
+    }
+
+    pub fn cancel_restore(&mut self) -> CmdResult {
+        Err(CmdError::Failed("backups of a data folder aren't made here".into()))
+    }
+
+    fn restore_json(&self) -> serde_json::Value {
+        serde_json::Value::Null
     }
 }

@@ -13,7 +13,9 @@ use serde::Deserialize;
 use crate::app::activity::{Do, Problem, Severity, Work};
 use crate::*;
 
+mod restoring;
 mod words;
+pub(crate) use restoring::tell_restored;
 pub(crate) use words::{failed_words, failure_words, last_words, note_words, schedule_words};
 
 /// What the schedule says is read again this often besides (seconds of the session's clock):
@@ -40,6 +42,13 @@ pub enum BackupAction {
     Options,
     /// Quitting while a backup started by hand is made: it's stopped, and MailCraft quits.
     StopAndQuit,
+    /// Restore a backup: its folder asked for, then left for the next start.
+    Restore,
+    /// The restore waiting for the next start called off.
+    CancelRestore,
+    /// Quit now, so the restore waiting is done as MailCraft is opened again (MailCraft closes
+    /// as it does from Exit, asking what it asks).
+    QuitToRestore,
 }
 
 /// What `backup.status` says of the schedule, as the window uses it.
@@ -51,6 +60,8 @@ pub(crate) struct Status {
     pub(crate) schedule: Option<Schedule>,
     /// No backup made for three of its periods.
     pub(crate) overdue: bool,
+    /// The restore waiting for the next start.
+    pub(crate) restore: Option<restoring::Waiting>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
@@ -103,7 +114,7 @@ pub(crate) struct BackupsUi {
     read_at: Option<i64>,
     read_running: bool,
     /// Changed from here since it was read.
-    stale: bool,
+    pub(crate) stale: bool,
     /// How the last backup ended, as the window has seen it: one started by hand that ended
     /// since is told in a notice, once.
     seen: Option<BackupEnded>,
@@ -187,6 +198,13 @@ impl MailApp {
                     self.run("backup.stop", json!({}));
                 }
                 self.act(Action::CloseAnyway);
+            }
+            BackupAction::Restore => self.ask_restore(),
+            BackupAction::CancelRestore => self.run("backup.cancelRestore", json!({})),
+            BackupAction::QuitToRestore => {
+                self.ui.dialog = None;
+                // Closed as Exit closes it: what's being written is asked about first.
+                self.ui.exit_wanted = true;
             }
         }
         self.ui.backups.stale = true;

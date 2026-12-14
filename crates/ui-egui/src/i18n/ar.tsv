@@ -3318,7 +3318,7 @@ count	occurrences	مرات
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	ما يجيب على {address} ليس نقطة اتصال تنقيح لمتصفح. تحقق من العنوان، أو اختر متصفحاً آخر.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	لا شيء يجيب على {address}. شغّل المتصفح مع التنقيح عن بُعد على هذا المنفذ، أو اختر متصفحاً آخر.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	تعذّر على مخزن الوكلاء فتح ملفاته ولم تكن لديه نسخة احتياطية يستأنف منها، لذا بدأ من جديد فارغًا. مجلده القديم محفوظ في {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	النسخة الاحتياطية نسخة من حساباتك وإعداداتك وبريدك في مجلد تختاره، مثل مجلد على قرص مخصص لذلك. وهي غير مشفرة، ولا تحتوي على كلمات المرور والمفاتيح. لاستعادة نسخة، أغلق MailCraft وشغّل mailcraft-cli restore.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	النسخة الاحتياطية نسخة من حساباتك وإعداداتك وبريدك في مجلد تختاره، مثل مجلد على قرص مخصص لذلك. وهي غير مشفرة، ولا تحتوي على كلمات المرور والمفاتيح.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	يجري إنشاء نسخة احتياطية بدأتها. إذا أوقفتها الآن فلن يبقى منها شيء، وتبقى نسخك الأخرى كما هي.
 	Back up now	نسخ احتياطي الآن
 	Back up now…	نسخ احتياطي الآن…
@@ -3344,7 +3344,16 @@ count	occurrences	مرات
 	Older backups MailCraft made here are removed once a new one is made.	تُزال النسخ الأقدم التي أنشأها MailCraft هنا بمجرد إنشاء نسخة جديدة.
 	On Windows, the agents' store isn't in backups yet.	على Windows، لا يدخل مخزن الوكلاء في النسخ الاحتياطية بعد.
 	On a schedule	وفق جدول
-	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	أغلق MailCraft، ثم شغّل mailcraft-cli restore مع مجلد النسخة الاحتياطية.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	تُستعاد النسخة الاحتياطية في المرة القادمة التي يبدأ فيها MailCraft. وما يحفظه MailCraft الآن يُنحّى جانبًا بجواره، ولا يُحذف أبدًا.
+	Restore a backup…	استعادة نسخة احتياطية…
+	The backup in {folder} is restored the next time MailCraft starts.	تُستعاد النسخة الاحتياطية في {folder} في المرة القادمة التي يبدأ فيها MailCraft.
+	Restore from	الاستعادة من
+	Quit to restore the backup?	هل تريد الإنهاء لاستعادة النسخة الاحتياطية؟
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	تُستعاد النسخة الاحتياطية في المرة القادمة التي يبدأ فيها MailCraft. وما يحفظه MailCraft الآن يُنحّى جانبًا بجواره، ويُعاد تسميته بالتاريخ، ولا يُحذف أبدًا. أنهِ الآن، ثم افتح MailCraft مرة أخرى.
+	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	استُعيدت النسخة الاحتياطية من {folder}. وما كان يحفظه MailCraft قبلها مُنحّى جانبًا في {aside}.
+	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	ليست في النسخة الاحتياطية، لأنها كانت تُحفظ خارج مجلد ملفات البيانات: {files}. افتحها مرة أخرى إن لم تكن في مكانها.
+	A restore wasn't done, and everything is as it was: {error}	لم تتم الاستعادة، وكل شيء كما كان: {error}
+	The backup from {folder} wasn't restored, and everything is as it was: {error}	لم تُستعد النسخة الاحتياطية من {folder}، وكل شيء كما كان: {error}
 	Removing older backups…	جارٍ إزالة النسخ الأقدم…
 	Stop the backup and exit	إيقاف النسخ الاحتياطي والخروج
 	Stop the backup?	إيقاف النسخ الاحتياطي؟
@@ -3364,6 +3373,7 @@ count	occurrences	مرات
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	لا توجد مساحة كافية: تحتاج إلى {needs}، والمتاح {free}. احتفظ بنسخ أقل، أو اختر قرصًا آخر.
 	{file} has damaged mail in it, so it was copied as it is	الملف {file} فيه بريد تالف، لذا نُسخ كما هو
 	{file} isn't in it: its account was removed meanwhile	الملف {file} ليس فيها: أُزيل حسابه في أثناء ذلك
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	الملف {file} ليس فيها: يُحفظ خارج مجلد ملفات بيانات MailCraft. انسخه احتياطيًا بنفسك.
 	{when}: {size} in {n} files	أُنشئت {when}: {size} في {n} ملفات
 	Do not AutoArchive	عدم الأرشفة التلقائية
 	Allow AutoArchive	السماح بالأرشفة التلقائية

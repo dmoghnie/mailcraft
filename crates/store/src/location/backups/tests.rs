@@ -7,6 +7,7 @@ use super::*;
 
 mod dated;
 mod names;
+mod restore;
 mod schedule;
 
 fn scratch(name: &str) -> PathBuf {
@@ -19,6 +20,28 @@ fn scratch(name: &str) -> PathBuf {
 fn listed(to: &Path) -> Vec<String> {
     let manifest: Value = serde_json::from_slice(&std::fs::read(to.join(MANIFEST)).unwrap()).unwrap();
     manifest["files"].as_array().unwrap().iter().map(|f| f["path"].as_str().unwrap().to_string()).collect()
+}
+
+/// The data files a backup says it left outside are said as MailCraft starts and by the CLI:
+/// a `backup.json` listing millions, or names no file has, gives no more than a notice can say.
+#[test]
+fn a_backup_says_only_so_many_data_files_left_outside_it() {
+    let top = scratch("folder-backup-outside-many");
+    let to = top.join("backup");
+    std::fs::create_dir_all(to.join(SETTINGS)).unwrap();
+    std::fs::write(to.join(SETTINGS).join("accounts.json"), b"[]").unwrap();
+    let long = "x".repeat(10_000);
+    let mut names: Vec<String> = vec![long.clone(), "archive.pst.mailcraft".into()];
+    names.extend((0..100_000).map(|i| format!("{i:012}")));
+    let manifest = json!({"format": FORMAT, "files": [{"path": "settings/accounts.json", "size": 2}], "outside": names});
+    std::fs::write(to.join(MANIFEST), manifest.to_string()).unwrap();
+    let checked = check_backup(&to).unwrap();
+    let outside = checked.outside();
+    assert_eq!(outside.len(), 100, "only so many");
+    assert_eq!(outside.first().map(String::as_str), Some("archive.pst.mailcraft"), "a name no file has is passed over");
+    assert!(outside.iter().all(|n| n.len() <= 255));
+    assert!(fuzz_manifest(manifest.to_string().as_bytes()));
+    let _ = std::fs::remove_dir_all(&top);
 }
 
 #[test]
@@ -39,8 +62,54 @@ fn a_backup_that_names_a_file_outside_it_or_a_changed_file_is_refused_before_any
     assert!(!root.exists() && !files.exists(), "nothing was written");
     let manifest = json!({"format": FORMAT, "files": [{"path": "settings/accounts.json", "size": 2}]});
     std::fs::write(to.join(MANIFEST), manifest.to_string()).unwrap();
-    assert_eq!(bring_back(&to, &root, &files).unwrap(), 1);
+    assert_eq!(bring_back(&to, &root, &files).unwrap().files, 1);
     assert_eq!(std::fs::read(root.join("accounts.json")).unwrap(), b"[]");
+    let _ = std::fs::remove_dir_all(&top);
+}
+
+/// A data file kept outside the data files' folder (an Outlook data file's copy beside it, a POP
+/// account's data file taken where it was) isn't copied: the backup says so by its name, in
+/// `backup.json` and in its notes, and the restore says it again. One the list names in the data
+/// files' folder by its whole path is copied as any other; one that's gone isn't named.
+#[test]
+fn a_data_file_kept_outside_is_left_out_and_named() {
+    let top = scratch("folder-backup-outside");
+    let (root, files, elsewhere) = (top.join("data"), top.join("files"), top.join("Documents"));
+    for dir in [&root, &files, &elsewhere] {
+        std::fs::create_dir_all(dir).unwrap();
+    }
+    std::fs::write(root.join("accounts.json"), b"[]").unwrap();
+    std::fs::write(files.join("zoe@studio.example.mailcraft"), b"zoe").unwrap();
+    std::fs::write(files.join("in place.mailcraft"), b"pop").unwrap();
+    std::fs::write(elsewhere.join("archive.mailcraft"), b"archive").unwrap();
+    let names = json!({
+        "a1": "zoe@studio.example.mailcraft",
+        "a2": elsewhere.join("archive.mailcraft"),
+        "a3": files.join("in place.mailcraft"),
+        "a4": elsewhere.join("gone.mailcraft"),
+    });
+    std::fs::write(root.join("datafiles.json"), names.to_string()).unwrap();
+    let to = top.join("backup");
+    let backed = back_up(&root, &files, &to, &[]).unwrap();
+    assert_eq!(backed.outside, ["archive.mailcraft"]);
+    assert!(backed.notes.contains(&BackupNote::KeptElsewhere("archive.mailcraft".into())), "{:?}", backed.notes);
+    let copied = listed(&to);
+    assert!(copied.contains(&"files/in place.mailcraft".to_string()) && !copied.iter().any(|p| p.contains("archive")), "{copied:?}");
+    let manifest: Value = serde_json::from_slice(&std::fs::read(to.join(MANIFEST)).unwrap()).unwrap();
+    assert_eq!(manifest["outside"], json!(["archive.mailcraft"]));
+    assert_eq!(check_backup(&to).unwrap().outside(), ["archive.mailcraft"]);
+    let brought = bring_back(&to, &top.join("data2"), &top.join("files2")).unwrap();
+    assert_eq!(brought.outside, ["archive.mailcraft"]);
+
+    // Nothing kept outside: `backup.json` says nothing of it.
+    std::fs::write(root.join("datafiles.json"), json!({"a1": "zoe@studio.example.mailcraft"}).to_string()).unwrap();
+    let plain = top.join("plain");
+    assert!(back_up(&root, &files, &plain, &[]).unwrap().outside.is_empty());
+    let manifest: Value = serde_json::from_slice(&std::fs::read(plain.join(MANIFEST)).unwrap()).unwrap();
+    assert!(manifest.get("outside").is_none());
+    // A list that can't be read names none (and the backup is made all the same).
+    std::fs::write(root.join("datafiles.json"), b"not json").unwrap();
+    assert!(back_up(&root, &files, &top.join("damaged"), &[]).unwrap().outside.is_empty());
     let _ = std::fs::remove_dir_all(&top);
 }
 

@@ -72,7 +72,7 @@ pub(super) fn write_manifest(to: &Path, backed: &Backed, marks: Option<Marks<'_>
     let made = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let manifest_path = to.join(MANIFEST);
     let mut file = std::fs::File::create(&manifest_path).map_err(io(&manifest_path))?;
-    file.write_all(manifest_text(&backed.entries, made, marks).as_bytes()).map_err(io(&manifest_path))?;
+    file.write_all(manifest_text(&backed.entries, &backed.outside, made, marks).as_bytes()).map_err(io(&manifest_path))?;
     flush_file(&file, &manifest_path).map_err(io(&manifest_path))
 }
 
@@ -163,11 +163,39 @@ pub(super) fn fill(root: &Path, files: &Path, to: &Path, leave_out: &[&str], run
     run.work = work;
     run.phase = Phase::Copying;
     let mut backed = Backed { notes: note.into_iter().collect(), ..Backed::default() };
+    backed.outside = kept_outside(root, files);
+    backed.notes.extend(backed.outside.iter().map(|name| BackupNote::KeptElsewhere(name.clone())));
     copy_tree(&Tree { base: root, to: &to.join(SETTINGS), named: SETTINGS, skip: &skip, data_files: false }, root, &mut backed, run)?;
     if files.is_dir() {
         copy_tree(&Tree { base: files, to: &to.join(FILES), named: FILES, skip: &copying, data_files: true }, files, &mut backed, run)?;
     }
     Ok(backed)
+}
+
+/// The most of the data folder's list of data files read.
+const NAMES_MAX: u64 = 16 << 20;
+
+/// The data files the data folder's list names outside `files`, by name: an Outlook data file's
+/// copy kept beside it, a POP account's data file taken where it was. Never copied: the list
+/// names them by their whole path, which another computer doesn't have. Only those there now
+/// (an online-only account's has gone); none when the list can't be read (the data files then
+/// find theirs again in their own folder, `packed/names.rs`).
+pub(super) fn kept_outside(root: &Path, files: &Path) -> Vec<String> {
+    let path = root.join(crate::packed::NAMES);
+    let mut bytes = Vec::new();
+    let read = std::fs::File::open(&path).and_then(|f| f.take(NAMES_MAX).read_to_end(&mut bytes));
+    if read.is_err() {
+        return Vec::new();
+    }
+    let Ok(names) = serde_json::from_slice::<std::collections::BTreeMap<String, String>>(&bytes) else { return Vec::new() };
+    let mut outside: Vec<String> = names
+        .values()
+        .map(Path::new)
+        .filter(|p| p.is_absolute() && p.is_file() && !within(p, files))
+        .filter_map(|p| p.file_name()?.to_str().map(str::to_string))
+        .collect();
+    outside.sort();
+    outside
 }
 
 /// Whether a file found in a tree is left out: by its path there, or as a copy half made.

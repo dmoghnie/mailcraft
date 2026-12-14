@@ -3309,7 +3309,7 @@ count	occurrences	keer
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Wat op {address} antwoordt, is geen adres voor browserfoutopsporing. Controleer het adres of kies een andere browser.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Niets antwoordt op {address}. Start de browser met foutopsporing op afstand op die poort of kies een andere browser.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	De agentopslag kon zijn bestanden niet openen en had geen back-up om vanaf verder te gaan, dus is hij leeg opnieuw begonnen. De oude map is bewaard in {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	Een back-up is een kopie van je accounts, instellingen en mail in een map die je kiest, bijvoorbeeld op een schijf die je ervoor gebruikt. Hij is niet versleuteld, en wachtwoorden en sleutels zitten er niet in. Om er een terug te zetten, sluit je MailCraft af en voer je mailcraft-cli restore uit.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Een back-up is een kopie van je accounts, instellingen en mail in een map die je kiest, bijvoorbeeld op een schijf die je ervoor gebruikt. Hij is niet versleuteld, en wachtwoorden en sleutels zitten er niet in.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Er wordt een back-up gemaakt die je zelf hebt gestart. Stop je die nu, dan blijft er niets van over, en je andere back-ups blijven zoals ze zijn.
 	Back up now	Nu back-up maken
 	Back up now…	Nu back-up maken…
@@ -3335,7 +3335,16 @@ count	occurrences	keer
 	Older backups MailCraft made here are removed once a new one is made.	Oudere back-ups die MailCraft hier maakte, worden verwijderd zodra er een nieuwe is gemaakt.
 	On Windows, the agents' store isn't in backups yet.	Op Windows zit de agentopslag nog niet in back-ups.
 	On a schedule	Volgens schema
-	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	Sluit MailCraft af en voer daarna mailcraft-cli restore uit met de map van de back-up.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	Een back-up wordt teruggezet als MailCraft de volgende keer start. Wat MailCraft nu bewaart, wordt ernaast apart gezet en nooit verwijderd.
+	Restore a backup…	Back-up terugzetten…
+	The backup in {folder} is restored the next time MailCraft starts.	De back-up in {folder} wordt teruggezet als MailCraft de volgende keer start.
+	Restore from	Terugzetten uit
+	Quit to restore the backup?	Afsluiten om de back-up terug te zetten?
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	De back-up wordt teruggezet als MailCraft de volgende keer start. Wat MailCraft nu bewaart, wordt ernaast apart gezet, hernoemd met de datum en nooit verwijderd. Sluit nu af en open MailCraft daarna opnieuw.
+	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	De back-up uit {folder} is teruggezet. Wat MailCraft eerder bewaarde, staat apart in {aside}.
+	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	Niet in de back-up, omdat ze buiten de map met gegevensbestanden stonden: {files}. Open ze opnieuw als ze niet meer staan waar ze stonden.
+	A restore wasn't done, and everything is as it was: {error}	Een terugzetting is niet gedaan, en alles is zoals het was: {error}
+	The backup from {folder} wasn't restored, and everything is as it was: {error}	De back-up uit {folder} is niet teruggezet, en alles is zoals het was: {error}
 	Removing older backups…	Oudere back-ups worden verwijderd…
 	Stop the backup and exit	Back-up stoppen en afsluiten
 	Stop the backup?	Back-up stoppen?
@@ -3355,6 +3364,7 @@ count	occurrences	keer
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Er is geen ruimte voor: er is {needs} nodig en {free} is vrij. Bewaar minder back-ups, of kies een andere schijf.
 	{file} has damaged mail in it, so it was copied as it is	{file} bevat beschadigde mail en is daarom gekopieerd zoals het is
 	{file} isn't in it: its account was removed meanwhile	{file} zit er niet in: het account is intussen verwijderd
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} zit er niet in: het staat buiten de map met gegevensbestanden van MailCraft. Maak er zelf een back-up van.
 	{when}: {size} in {n} files	{when}: {size} in {n} bestanden
 	Do not AutoArchive	Niet automatisch archiveren
 	Allow AutoArchive	Automatisch archiveren toestaan

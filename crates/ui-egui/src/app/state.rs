@@ -119,6 +119,9 @@ pub struct UiState {
     /// Exit was chosen (the File page's, the tray icon's): the window's close ends MailCraft
     /// rather than hiding it.
     pub(crate) quit_wanted: bool,
+    /// Exit asked for by an action, which has no window to close: done in the next pass
+    /// ([`MailApp::exit`]).
+    pub(crate) exit_wanted: bool,
     /// Where the data is kept and whether it can be moved; where it moves at the next start.
     pub data_folder: Option<(PathBuf, bool)>,
     pub pending_move: Option<PathBuf>,

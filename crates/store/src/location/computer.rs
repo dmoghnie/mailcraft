@@ -11,7 +11,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 /// In the data folder: the computer it last started on.
-const LAST_COMPUTER: &str = "computer.json";
+pub(crate) const LAST_COMPUTER: &str = "computer.json";
 /// In the user's preferences folder and in the cache folder, outside every data folder: this
 /// computer's id.
 pub const THIS_COMPUTER: [&str; 2] = ["MailCraft", "computer-id"];

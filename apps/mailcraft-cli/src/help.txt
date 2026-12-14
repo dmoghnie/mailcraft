@@ -26,7 +26,9 @@ mailcraft-cli [--data DIR] <command>
                                  Options › AI agents), else this data folder read here
   backup FOLDER                  copy everything MailCraft keeps into a new FOLDER, while it
                                  runs: the data folder, the data files and the agents' store
-                                 (as its backup); passwords and keys stay in the keychain
+                                 (as its backup); passwords and keys stay in the keychain;
+                                 data files kept outside the data files' folder are left out,
+                                 and named
   backup --into PARENT [--keep N]
                                  the same, into a dated folder ("MailCraft backup 2026-12-09
                                  0300") made inside PARENT, which has to be there; then only
@@ -34,7 +36,9 @@ mailcraft-cli [--data DIR] <command>
                                  data folder's backups there made on this computer are kept:
                                  nothing else is removed
   restore FOLDER                 bring a backup into a data folder that has nothing yet (quit
-                                 MailCraft and move the old one aside, or use --data)
+                                 MailCraft and move the old one aside, or use --data); the
+                                 window restores one over its own folders (File › Options ›
+                                 Data files › Restore a backup…)
   commands                       every engine command, as JSON
   run ID [JSON]                  run an engine command against the cache (its changes
                                  to mail go to the server with the next `sync`;
