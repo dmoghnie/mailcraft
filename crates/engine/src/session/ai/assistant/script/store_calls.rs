@@ -2,8 +2,9 @@
 //! board, mailbox and scratch data ([`crate::agents::SCRIPT_STORE`]). The store is the desktop
 //! app's, so the engine, which runs everywhere, only queues each call for the window and waits for
 //! its answer, as a script waits for a message to download. The window acts as a session of the
-//! script's own (agent `script`, run the script's name), whose credential it keeps: neither the
-//! script nor the model ever has it. A change is asked about in the window as the same call from
+//! script's own (agent `script`, run the script's name), whose credential it keeps, in the
+//! keychain past a restart, under the script's own id: neither the script nor the model ever
+//! has it. A change is asked about in the window as the same call from
 //! an MCP client is; a read isn't. Where no window answers (the browser build, the phones) the call
 //! fails at once, plainly.
 
@@ -44,7 +45,7 @@ pub(in crate::session::ai::assistant) struct StoreCalls {
 }
 
 /// What the model is told of `agents()`, where a window answers it.
-const TOLD: &str = " A kept script can use the agents' store, as its own agent session, with agents(method, #{...}): channels (channelCreate, channelSubscribe, channelUnsubscribe, channelPublish, channelRead, channelAcknowledge), the task board (taskOffer, taskClaim, taskRenew, taskRelease, taskFinish, taskReply, taskWithdraw, tasks, task), the mailbox (conversationCreate, messageSend, messageAcknowledge, memberSet, conversations, messages), events and scratch data (scratchRead, scratchWrite), each taking the arguments the MCP tool of the same purpose takes, less session and credential. Each change waits for the person to allow it in MailCraft's window, and so does a script's first call while MailCraft runs, which makes its session; reads answer at once.";
+const TOLD: &str = " A kept script can use the agents' store, as its own agent session, with agents(method, #{...}): channels (channelCreate, channelSubscribe, channelUnsubscribe, channelPublish, channelRead, channelAcknowledge), the task board (taskOffer, taskClaim, taskRenew, taskRelease, taskFinish, taskReply, taskWithdraw, tasks, task), the mailbox (conversationCreate, messageSend, messageAcknowledge, memberSet, conversations, messages), events and scratch data (scratchRead, scratchWrite), each taking the arguments the MCP tool of the same purpose takes, less session and credential. Each change waits for the person to allow it in MailCraft's window, and so does a script's first call, which makes its session; the session is kept for the script past a restart, and reads answer at once.";
 
 /// `method` as the store names it: `agents.` and the name a script gives, which may have it.
 fn store_method(given: &str) -> Option<&'static str> {

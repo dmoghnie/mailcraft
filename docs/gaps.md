@@ -288,13 +288,20 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   agent's connection to measure tables by size; hiding the catalogue from it would break
   PostgreSQL's own tools on that connection. Search by meaning's tables are in a schema no
   agent's role can use.
-- **Impact:** A kept script's own agent session lasts while MailCraft is open: after a restart
-  the script gets a new one, and no longer owns the channels it made or the tasks it offered
-  before. A script run on its own (`script.run`, an agent's draft run) reaches no agents' store.
-- **Workaround:** A kept script whose work should outlast a restart offers its tasks to anyone
-  and publishes on a channel open to everyone.
-- **Cause:** The window keeps a script's session credential in memory only, never in a file, and
-  a script run on its own can't wait for the person to allow a change.
+- **Impact:** A script run on its own (`script.run`, an agent's draft run) reaches no agents'
+  store. A kept script's agent session lasts past a restart only where the keychain keeps it:
+  a portable copy gives the script a new session at each start, so it no longer owns the
+  channels it made or the tasks it offered.
+  MailCraft's own scripts, a plugin's, and those kept before 0.46 get a new session when they're
+  renamed. A script deleted from the command line (or one of those renamed there) leaves its old
+  session's credential in the keychain, unused.
+- **Workaround:** A kept script whose work should outlast a portable copy's restart offers its
+  tasks to anyone and publishes on a channel open to everyone. Delete scripts in MailCraft's
+  window.
+- **Cause:** A script run on its own can't wait for the person to allow a change. A portable
+  copy keeps in this computer's keychain only the sign-ins the person asks it to. A session is
+  kept under the script's own id; those scripts' ids come from their names, so a plugin's stay
+  its own, and the command line holds credentials in memory, so it can't reach the keychain.
 - **Impact:** Ending an agent session gives back only the tasks it holds. Tasks it offered stay
   offered, a task offered to it alone that it hadn't claimed waits for no one, and it stays a
   member of its conversations and channels. The task board follows the session selected in **File › Info ›

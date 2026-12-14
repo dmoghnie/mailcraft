@@ -154,6 +154,7 @@ on GitHub.
 
 ### Changed
 
+- A kept script of MailCraft's AI stays the same agent session after MailCraft restarts, so the channels it made and the tasks it offered are still its own and its session isn't asked about again ([gap 16](docs/gaps.md#16-ai-agents-what-isnt-done-yet)). The session's credential is kept in the system keychain, never in a file; deleting the script, or ending its session in **File › Info**, removes it. A session the agents' store no longer accepts is dropped, said once, and the script asks for a new one.
 - A newsletter whose copy for Outlook nests more than two dozen tables, or its elements more than 256 deep, is read as Outlook reads it, its columns side by side, rather than as it's given to other programs ([gap 4](docs/gaps.md#4-newsletters-nested-past-whats-read)). A message of any kind whose tables nest past a dozen keeps its headings, lists and paragraphs in its text (past four dozen, it was read as its words and links alone), and one of hostile nesting reads in a fraction of the time it took.
 - A data file that needs it is compacted when MailCraft is left alone with its window minimized or in the notification area too, not only while the window is shown.
 - A model's settings ask its server how much it takes in at once (Ollama's model and its own setting, a llama.cpp server's fixed setting) and say so under the context box; left empty, the context is what the server says rather than 32,768, and a number past what the server takes is said so and not used.
