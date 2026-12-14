@@ -6,17 +6,18 @@
 //!
 //! At the start, the backup is checked again and brought into new folders beside the data folder
 //! and the data files' folder (`MailCraft restoring`, each marked as the restore's own until it's
-//! done), with the same code as the command's restore ([`super::bring_in`]); only then are the two folders in use renamed aside with the date
-//! (`MailCraft before restore 2026-12-14 1030`, never removed by MailCraft) and the new ones
-//! renamed into their places. What a backup never holds, being this computer's (where the data
-//! files were moved to, a move asked for, the backup schedule), is carried over from the folder
-//! set aside. The file beside the data folder says at each step what has been done, before it's
-//! done: a restore that fails, or a start that stops part way (a crash, a power cut), has its
-//! folders put back as they were at that start or the next, so MailCraft never starts without its
-//! data folder. Should one not go back, the file stays, the next start tries again, and the
-//! window is told where they are. Every path in the file is checked before anything is done with
-//! it: only folders beside the data folder and the data files' folder, under the names a restore
-//! gives them, are ever renamed, and only those holding the restore's mark are ever removed.
+//! done), with the same code as the command's restore ([`super::bring_in`]); only then are the
+//! two folders in use renamed aside with the date (`MailCraft before restore 2026-12-14 1030`,
+//! never removed by MailCraft) and the new ones renamed into their places. What a backup never
+//! holds, being this computer's (where the data files were moved to, a move asked for, the backup
+//! schedule, the computer it last started on), is carried over from the folder set aside. The file
+//! beside the data folder says at each step what has been done, before it's done: a restore that
+//! fails, or a start that stops part way (a crash, a power cut), has its folders put back as they
+//! were at that start or the next, so MailCraft never starts without its data folder. Should one
+//! not go back, the file stays, the next start tries again, and the window is told where they
+//! are. Every path in the file is checked before anything is done with it: only folders beside
+//! the data folder and the data files' folder, under the names a restore gives them, are ever
+//! renamed, and only those holding the restore's mark are ever removed.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -40,8 +41,10 @@ const ASIDE: &str = "before restore";
 /// The highest number a name taken already is given another with.
 const NUMBER_MAX: u32 = 99;
 /// This computer's own files in the data folder, which a backup never holds: carried over from
-/// the one set aside (where the data files were moved to, a move asked for, the schedule).
-const CARRIED: [&str; 3] = [super::super::LOCATION, super::super::PENDING, SCHEDULE];
+/// the one set aside (where the data files were moved to, a move asked for, the schedule, and
+/// the computer it last started on: without that, the start takes the restored folder for one
+/// that came from another computer and turns its backup schedule off).
+const CARRIED: [&str; 4] = [super::super::LOCATION, super::super::PENDING, SCHEDULE, super::super::computer::LAST_COMPUTER];
 /// In each new folder a backup is brought into, from the moment it's made until the restore is
 /// done: what says a folder is a restore's own, to remove when it's put back. A folder without
 /// it (the one in use, never moved, or one a restore finished) is never removed.

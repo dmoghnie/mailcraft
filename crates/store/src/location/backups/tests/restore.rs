@@ -107,6 +107,32 @@ fn a_restore_asked_for_is_done_at_the_next_start_and_the_folders_in_use_kept_asi
     }
 }
 
+/// The computer the data folder last started on goes on with it: the restored folder isn't
+/// taken at the start for one that came from another computer, which turns its backup schedule
+/// off, forgets its folder and starts a new set (its backups then never pruned).
+#[test]
+fn a_restored_folder_stays_this_computers_and_its_backup_schedule_stays_on() {
+    const HERE: &str = "0123456789abcdef0123456789abcdef";
+    for apart in [true, false] {
+        let s = setup(&format!("computer-{apart}"), apart);
+        assert!(crate::location::computer::arrived(&s.root, HERE), "the first start here");
+        // Set in the window: it names no computer, and is this one's as the folder last started here.
+        let folder = s.top.join("Backups").to_string_lossy().into_owned();
+        let schedule = Schedule { every: Every::Day, folder: Some(folder), ..Schedule::new(&s.root) };
+        write_schedule(&s.root, &schedule).unwrap();
+        ask(&s);
+        apply_pending_restore(&s.root, &AT).unwrap().unwrap();
+        // What the start does next (`moved_in.rs`): a folder that came here has its schedule off.
+        let came = crate::location::computer::arrived(&s.root, HERE);
+        if came {
+            turn_off_moved_in(&s.root, HERE);
+        }
+        assert!(!came, "{apart}: taken for a folder from another computer");
+        assert_eq!(read_schedule(&s.root).unwrap(), schedule, "{apart}: on, in its folder and set");
+        let _ = std::fs::remove_dir_all(&s.top);
+    }
+}
+
 /// A start that stops at any step (a crash, a power cut) leaves the folders in use somewhere
 /// they're found, never none; the next start puts them back as they were and says why.
 #[test]

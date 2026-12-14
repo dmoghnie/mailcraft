@@ -91,7 +91,7 @@ pub const MARKED: bool = cfg!(any(target_os = "linux", target_os = "macos"));
 /// In the data folder, never copied: where the data files were moved to, a move asked for, the
 /// computer it last started on, an update being downloaded, and the backup schedule (this
 /// computer's folder and set: `backups/schedule.rs`).
-const LEFT_OUT: [&str; 5] = [super::LOCATION, super::PENDING, "computer.json", ".mailcraft-update", SCHEDULE];
+const LEFT_OUT: [&str; 5] = [super::LOCATION, super::PENDING, super::computer::LAST_COMPUTER, ".mailcraft-update", SCHEDULE];
 
 /// A file of the backup: its path there (`settings/accounts.json`) and its size.
 #[derive(Debug)]
