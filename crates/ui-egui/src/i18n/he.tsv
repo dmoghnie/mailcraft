@@ -3352,6 +3352,7 @@ count	occurrences	פעמים
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	אין מספיק מקום: נדרשים {needs}, ופנויים {free}. שמרו פחות גיבויים, או בחרו כונן אחר.
 	{file} has damaged mail in it, so it was copied as it is	בקובץ {file} יש דואר פגום, ולכן הוא הועתק כמו שהוא
 	{file} isn't in it: its account was removed meanwhile	הקובץ {file} לא נכלל בו: החשבון שלו הוסר בינתיים
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	הקובץ {file} לא נכלל בו: הוא נשמר מחוץ לתיקיית קובצי הנתונים של MailCraft. גבו אותו בעצמכם.
 	{when}: {size} in {n} files	נוצר {when}: {size} ב-{n} קבצים
 	Do not AutoArchive	ללא העברה אוטומטית לארכיון
 	Allow AutoArchive	אפשר העברה אוטומטית לארכיון

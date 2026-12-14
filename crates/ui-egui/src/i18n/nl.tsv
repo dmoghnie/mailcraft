@@ -3352,6 +3352,7 @@ count	occurrences	keer
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Er is geen ruimte voor: er is {needs} nodig en {free} is vrij. Bewaar minder back-ups, of kies een andere schijf.
 	{file} has damaged mail in it, so it was copied as it is	{file} bevat beschadigde mail en is daarom gekopieerd zoals het is
 	{file} isn't in it: its account was removed meanwhile	{file} zit er niet in: het account is intussen verwijderd
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} zit er niet in: het staat buiten de map met gegevensbestanden van MailCraft. Maak er zelf een back-up van.
 	{when}: {size} in {n} files	{when}: {size} in {n} bestanden
 	Do not AutoArchive	Niet automatisch archiveren
 	Allow AutoArchive	Automatisch archiveren toestaan

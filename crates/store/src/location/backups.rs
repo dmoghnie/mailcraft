@@ -47,7 +47,7 @@ mod schedule;
 
 pub use copy::back_up;
 pub use dated::{Dated, Made, back_up_into};
-pub use manifest::{bring_back, fuzz_manifest};
+pub use manifest::{Brought, Checked, bring_back, check_backup, fuzz_manifest};
 pub use retention::{BackupName, backup_name};
 pub use schedule::{
     Every, KEEP_DEFAULT, KEEP_MAX, LastBackup, SCHEDULE, Schedule, fuzz_schedule, kept_set, read_schedule, turn_off_moved_in, usable_folder,
@@ -104,6 +104,10 @@ pub struct Backed {
     pub notes: Vec<BackupNote>,
     /// Files left out as their names aren't Unicode (`backup.json` can't name them).
     pub skipped: Vec<PathBuf>,
+    /// Data files left out as they're kept outside the data files' folder, by name: an Outlook
+    /// data file's copy beside it, a POP account's data file taken where it was
+    /// (`backup.json`'s `outside`).
+    pub outside: Vec<String>,
 }
 
 /// How far a backup has come: files and bytes copied of those there are.

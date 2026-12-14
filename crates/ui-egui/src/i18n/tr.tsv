@@ -3357,6 +3357,7 @@ count	occurrences	kez
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Yeterli yer yok: {needs} gerekiyor, {free} boş. Daha az yedek saklayın veya başka bir sürücü seçin.
 	{file} has damaged mail in it, so it was copied as it is	{file} hasarlı posta içeriyor, bu yüzden olduğu gibi kopyalandı
 	{file} isn't in it: its account was removed meanwhile	{file} dahil değil: hesabı bu sırada kaldırıldı
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} dahil değil: MailCraft veri dosyaları klasörünün dışında tutuluyor. Kendiniz yedekleyin.
 	{when}: {size} in {n} files	{when}: {n} dosyada {size}
 	Do not AutoArchive	Otomatik arşivleme yapma
 	Allow AutoArchive	Otomatik arşivlemeye izin ver

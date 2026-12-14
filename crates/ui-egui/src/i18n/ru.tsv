@@ -3370,6 +3370,7 @@ count	occurrences	повторений
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Не хватает места: нужно {needs}, свободно {free}. Храните меньше копий или выберите другой диск.
 	{file} has damaged mail in it, so it was copied as it is	{file} содержит повреждённую почту, поэтому скопирован как есть
 	{file} isn't in it: its account was removed meanwhile	{file} не входит в неё: его учётная запись была удалена
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} не входит в неё: он хранится вне папки файлов данных MailCraft. Сохраните его копию сами.
 	{when}: {size} in {n} files	{when}: {size} в {n} файлах
 	Do not AutoArchive	Не архивировать автоматически
 	Allow AutoArchive	Разрешить автоархивацию

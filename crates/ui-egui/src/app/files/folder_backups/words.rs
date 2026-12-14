@@ -52,6 +52,9 @@ pub(crate) fn note_words(n: &BackupNote) -> String {
         BackupNote::StoreBackupNotYet => tl!("The agents' store isn't in it yet: back up again in five minutes").into(),
         BackupNote::DamagedCopiedWhole(file) => tf!("{file} has damaged mail in it, so it was copied as it is", file = file),
         BackupNote::AccountGone(file) => tf!("{file} isn't in it: its account was removed meanwhile", file = file),
+        BackupNote::KeptElsewhere(file) => {
+            tf!("{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.", file = file)
+        }
     }
 }
 

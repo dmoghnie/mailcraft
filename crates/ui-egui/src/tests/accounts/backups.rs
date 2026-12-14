@@ -415,6 +415,7 @@ pub(crate) fn tour(ctx: &egui::Context, dark: Option<bool>, language: &str) {
         BackupNote::StoreBackupNotYet,
         BackupNote::DamagedCopiedWhole("a1.mailcraft".into()),
         BackupNote::AccountGone("a2.mailcraft".into()),
+        BackupNote::KeptElsewhere("archive.mailcraft".into()),
     ];
     let path = folder.join(&name).to_string_lossy().into_owned();
     ended(&mut a, BackupReport { path: Some(path), files: 12, bytes: 3 << 30, notes, ..BackupReport::default() });

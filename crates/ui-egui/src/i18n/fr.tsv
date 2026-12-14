@@ -3357,6 +3357,7 @@ count	occurrences	occurrences
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Il n’y a pas assez de place : il faut {needs}, et {free} sont libres. Gardez moins de sauvegardes, ou choisissez un autre disque.
 	{file} has damaged mail in it, so it was copied as it is	{file} contient du courrier endommagé : il a été copié tel quel
 	{file} isn't in it: its account was removed meanwhile	{file} n’y est pas : son compte a été supprimé entre-temps
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} n’y est pas : il est conservé hors du dossier des fichiers de données de MailCraft. Sauvegardez-le vous-même.
 	{when}: {size} in {n} files	{when} : {size} en {n} fichiers
 	Do not AutoArchive	Ne pas archiver automatiquement
 	Allow AutoArchive	Autoriser l'archivage automatique

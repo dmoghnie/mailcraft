@@ -6,6 +6,7 @@ use std::path::{Component, Path, PathBuf};
 
 use serde_json::{Value, json};
 
+use super::durable::flush_file;
 use super::retention::{partial_name, partial_of};
 use super::*;
 
@@ -19,6 +20,8 @@ pub(super) struct Listed {
     pub(super) set: Option<String>,
     /// Each file: its path there (`settings/accounts.json`) and its size.
     pub(super) files: Vec<(String, u64)>,
+    /// The data files left out as they're kept outside the data files' folder, by name.
+    pub(super) outside: Vec<String>,
 }
 
 /// What a dated backup's `backup.json` says besides what every backup's does: the set it's of,
@@ -28,13 +31,19 @@ pub(super) struct Marks<'a> {
     pub(super) scheduled: bool,
 }
 
-/// The text of a `backup.json` listing `entries`, made at `made` (seconds since 1970).
-pub(super) fn manifest_text(entries: &[Entry], made: u64, marks: Option<Marks<'_>>) -> String {
+/// The text of a `backup.json` listing `entries`, and the data files left `outside` it by name,
+/// made at `made` (seconds since 1970).
+pub(super) fn manifest_text(entries: &[Entry], outside: &[String], made: u64, marks: Option<Marks<'_>>) -> String {
     let listed: Vec<Value> = entries.iter().map(|e| json!({"path": e.path, "size": e.size})).collect();
     let mut manifest = json!({"format": FORMAT, "made": made, "version": env!("CARGO_PKG_VERSION"), "files": listed});
-    if let (Some(marks), Some(fields)) = (marks, manifest.as_object_mut()) {
-        fields.insert("set".into(), marks.set.into());
-        fields.insert("scheduled".into(), marks.scheduled.into());
+    if let Some(fields) = manifest.as_object_mut() {
+        if !outside.is_empty() {
+            fields.insert("outside".into(), outside.into());
+        }
+        if let Some(marks) = marks {
+            fields.insert("set".into(), marks.set.into());
+            fields.insert("scheduled".into(), marks.scheduled.into());
+        }
     }
     manifest.to_string()
 }
@@ -63,7 +72,10 @@ pub(super) fn parse_manifest(text: &str, folder: &Path, manifest_path: &Path) ->
         listed_path(path).ok_or_else(|| BackupFailure::NamesOutside(path.to_string()))?;
         files.push((path.to_string(), size));
     }
-    Ok(Listed { made: manifest["made"].as_u64(), set: manifest["set"].as_str().map(str::to_string), files })
+    // Only said, never a path to read: what isn't text is passed over.
+    let outside =
+        manifest["outside"].as_array().map(|names| names.iter().filter_map(|n| n.as_str().map(str::to_string)).collect()).unwrap_or_default();
+    Ok(Listed { made: manifest["made"].as_u64(), set: manifest["set"].as_str().map(str::to_string), files, outside })
 }
 
 /// The `backup.json` of the backup in `folder`, read (at most [`MANIFEST_MAX`]) and checked.
@@ -76,10 +88,44 @@ pub(super) fn read_manifest(folder: &Path) -> Result<Listed, BackupFailure> {
     parse_manifest(&text, folder, &manifest_path)
 }
 
-/// Bring the backup in `from` into `root` and `files`; how many files.
-pub fn bring_back(from: &Path, root: &Path, files: &Path) -> Result<usize, BackupFailure> {
+/// A backup checked as [`check_backup`] checks it, ready to bring back.
+#[derive(Debug)]
+pub struct Checked {
+    listed: Listed,
+    /// Each file listed: where it is in the backup, and where it goes (in the data folder or
+    /// the data files' folder) as a path under it.
+    plan: Vec<(PathBuf, &'static str, PathBuf)>,
+}
+
+impl Checked {
+    /// How many files it holds.
+    pub fn files(&self) -> usize {
+        self.plan.len()
+    }
+
+    /// The data files it left out as they're kept outside the data files' folder, by name.
+    pub fn outside(&self) -> &[String] {
+        &self.listed.outside
+    }
+
+    /// When it was made (seconds since 1970), when it says.
+    pub fn made(&self) -> Option<u64> {
+        self.listed.made
+    }
+}
+
+/// What a restore brought back: how many files, and the data files the backup left out as they
+/// were kept outside the data files' folder, by name.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Brought {
+    pub files: usize,
+    pub outside: Vec<String>,
+}
+
+/// The backup in `from`, checked: its `backup.json` read, and every file it lists a plain file
+/// there, at the size it was saved at. Nothing is written.
+pub fn check_backup(from: &Path) -> Result<Checked, BackupFailure> {
     let listed = read_manifest(from)?;
-    // Everything is checked before anything is written.
     let mut plan = Vec::with_capacity(listed.files.len());
     for (path, size) in &listed.files {
         let (tree, rel) = listed_path(path).ok_or_else(|| BackupFailure::NamesOutside(path.clone()))?;
@@ -88,8 +134,14 @@ pub fn bring_back(from: &Path, root: &Path, files: &Path) -> Result<usize, Backu
         if !actual.is_file() || actual.len() != *size {
             return Err(BackupFailure::Changed(path.clone()));
         }
-        plan.push((source, if tree == SETTINGS { root.join(rel) } else { files.join(rel) }));
+        plan.push((source, tree, rel));
     }
+    Ok(Checked { listed, plan })
+}
+
+/// The backup `checked` brought into `root` and `files`, which have to have nothing in them yet:
+/// each file copied and flushed to the disk. How many files.
+pub(super) fn bring_in(checked: &Checked, root: &Path, files: &Path) -> Result<usize, BackupFailure> {
     for (folder, data_files) in [(root, false), (files, true)] {
         if has_entries(folder) {
             return Err(BackupFailure::RestoreNotEmpty { folder: folder.to_path_buf(), data_files });
@@ -97,13 +149,28 @@ pub fn bring_back(from: &Path, root: &Path, files: &Path) -> Result<usize, Backu
     }
     make_private_dir(root)?;
     std::fs::create_dir_all(files).map_err(io(files))?;
-    for (source, target) in &plan {
+    for (source, tree, rel) in &checked.plan {
+        let target = if *tree == SETTINGS { root.join(rel) } else { files.join(rel) };
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent).map_err(io(parent))?;
         }
-        std::fs::copy(source, target).map_err(io(target))?;
+        std::fs::copy(source, &target).map_err(io(&target))?;
+        // On the disk before the restore says it's done, and the folders set aside are let be.
+        std::fs::File::open(&target).and_then(|f| flush_file(&f, &target)).map_err(io(&target))?;
     }
-    Ok(plan.len())
+    super::durable::flush_folders(root);
+    if !files.starts_with(root) {
+        super::durable::flush_folders(files);
+    }
+    Ok(checked.plan.len())
+}
+
+/// Bring the backup in `from` into `root` and `files`, which have to have nothing in them yet:
+/// everything it lists is checked before anything is written ([`check_backup`]).
+pub fn bring_back(from: &Path, root: &Path, files: &Path) -> Result<Brought, BackupFailure> {
+    let checked = check_backup(from)?;
+    let n = bring_in(&checked, root, files)?;
+    Ok(Brought { files: n, outside: checked.listed.outside })
 }
 
 /// For the fuzz target (`fuzz/fuzz_targets/store/backup_manifest.rs`): `input` read as a backup's
@@ -134,6 +201,6 @@ fn manifest_reads_back(text: &str) -> bool {
     let entries: Vec<Entry> = listed.files.iter().map(|(path, size)| Entry { path: path.clone(), size: *size }).collect();
     let marks = listed.set.as_deref().map(|set| Marks { set, scheduled: false });
     let made = listed.made.unwrap_or(0);
-    let again = parse_manifest(&manifest_text(&entries, made, marks), folder, &manifest_path);
-    inside && again.is_ok_and(|a| a.files == listed.files && a.set == listed.set && a.made == Some(made))
+    let again = parse_manifest(&manifest_text(&entries, &listed.outside, made, marks), folder, &manifest_path);
+    inside && again.is_ok_and(|a| a.files == listed.files && a.set == listed.set && a.made == Some(made) && a.outside == listed.outside)
 }

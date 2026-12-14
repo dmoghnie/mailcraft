@@ -3357,6 +3357,7 @@ count	occurrences	előfordulás
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Nincs elég hely: {needs} kell, és {free} szabad. Tarts meg kevesebb mentést, vagy válassz másik meghajtót.
 	{file} has damaged mail in it, so it was copied as it is	{file} sérült leveleket tartalmaz, ezért változatlanul lett másolva
 	{file} isn't in it: its account was removed meanwhile	{file} nincs benne: a fiókját közben eltávolították
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} nincs benne: a MailCraft adatfájl-mappáján kívül van. Mentse el saját maga.
 	{when}: {size} in {n} files	{when}: {size}, {n} fájl
 	Do not AutoArchive	Ne archiválja automatikusan
 	Allow AutoArchive	Automatikus archiválás engedélyezése

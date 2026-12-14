@@ -338,11 +338,12 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 - **Cause:** A restore replaces folders MailCraft has open, so from the window it would have to
   set them aside and bring the backup in at the next start, which isn't built. The command can't
   tell that MailCraft has its folders open, and never replaces or deletes what's there.
-- **Impact:** A data file kept outside MailCraft's data files' folder isn't in a backup, and the
-  backup doesn't say so: MailCraft's copy of an Outlook data file opened as a mailbox, kept
-  beside that file, and a POP account's data file taken where it was.
+- **Impact:** A data file kept outside MailCraft's data files' folder isn't in a backup:
+  MailCraft's copy of an Outlook data file opened as a mailbox, kept beside that file, and a POP
+  account's data file taken where it was. The backup names each one it left out (in its
+  `backup.json`, and as the window and `mailcraft-cli` say after it's made and restored).
 - **Workaround:** Back those files up with a backup program of your own, and open the Outlook
-  data file again after a restore.
+  data file again after a restore on another computer.
 - **Cause:** A backup copies the data folder and the data files' folder. A file elsewhere is
   named by its own path, which another computer doesn't have.
 - **Impact:** Backups are plain copies, not encrypted or locked with a password: anyone who can

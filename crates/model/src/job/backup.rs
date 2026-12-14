@@ -37,6 +37,9 @@ pub enum BackupNote {
     DamagedCopiedWhole(String),
     /// This data file's account was removed while the backup was made: it isn't in it.
     AccountGone(String),
+    /// This data file isn't in it: it's kept outside the data files' folder (an Outlook data
+    /// file's copy beside it, a POP account's data file taken where it was).
+    KeptElsewhere(String),
 }
 
 impl std::fmt::Display for BackupNote {
@@ -50,6 +53,7 @@ impl std::fmt::Display for BackupNote {
             Self::StoreBackupNotYet => f.write_str("the agents' store isn't in it: MailCraft hasn't saved its backup yet; try again in five minutes"),
             Self::DamagedCopiedWhole(file) => write!(f, "{file} has damaged mail in it, so it was copied as it is"),
             Self::AccountGone(file) => write!(f, "{file} isn't in it: its account was removed meanwhile"),
+            Self::KeptElsewhere(file) => write!(f, "{file} isn't in it: it's kept outside the data files' folder, so back it up yourself"),
         }
     }
 }
@@ -155,6 +159,7 @@ mod tests {
             BackupNote::StoreBackupNotYet,
             BackupNote::DamagedCopiedWhole("a1.mailcraft".into()),
             BackupNote::AccountGone("a2.mailcraft".into()),
+            BackupNote::KeptElsewhere("archive.mailcraft".into()),
         ];
         let report = BackupReport {
             path: Some("/Volumes/Backups/MailCraft backup 2026-12-09 0300".into()),

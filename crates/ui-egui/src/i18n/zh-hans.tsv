@@ -3362,6 +3362,7 @@ count	occurrences	次
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	空间不足：需要 {needs}，可用 {free}。请保留更少的备份，或选择其他驱动器。
 	{file} has damaged mail in it, so it was copied as it is	{file} 中有损坏的邮件，因此按原样复制
 	{file} isn't in it: its account was removed meanwhile	{file} 未包含在内：其帐户在此期间已被删除
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} 未包含在内：它保存在 MailCraft 数据文件文件夹之外。请自行备份。
 	{when}: {size} in {n} files	{when}：{size}，{n} 个文件
 	Do not AutoArchive	不自动存档
 	Allow AutoArchive	允许自动存档

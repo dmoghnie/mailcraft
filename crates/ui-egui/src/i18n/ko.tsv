@@ -3356,6 +3356,7 @@ count	occurrences	회
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	공간이 부족합니다: {needs}이(가) 필요하지만 여유 공간은 {free}입니다. 보관할 백업 수를 줄이거나 다른 드라이브를 선택하세요.
 	{file} has damaged mail in it, so it was copied as it is	{file}에 손상된 메일이 있어 그대로 복사했습니다
 	{file} isn't in it: its account was removed meanwhile	{file}이(가) 포함되지 않았습니다: 그 계정이 도중에 제거되었습니다
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file}이(가) 포함되지 않았습니다: MailCraft 데이터 파일 폴더 밖에 보관되어 있습니다. 직접 백업하세요.
 	{when}: {size} in {n} files	{when}: 파일 {n}개, {size}
 	Do not AutoArchive	자동 보관 안 함
 	Allow AutoArchive	자동 보관 허용

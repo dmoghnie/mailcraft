@@ -3353,6 +3353,7 @@ count	occurrences	回
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	空き容量が足りません: {needs} 必要ですが、空きは {free} です。保持するバックアップを減らすか、別のドライブを選んでください。
 	{file} has damaged mail in it, so it was copied as it is	{file} には破損したメールがあるため、そのままコピーしました
 	{file} isn't in it: its account was removed meanwhile	{file} は含まれていません: そのアカウントは途中で削除されました
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} は含まれていません: MailCraft のデータ ファイル フォルダーの外に保存されています。ご自分でバックアップしてください。
 	{when}: {size} in {n} files	{when}: {size}、{n} 個のファイル
 	Do not AutoArchive	自動アーカイブしない
 	Allow AutoArchive	自動アーカイブを許可

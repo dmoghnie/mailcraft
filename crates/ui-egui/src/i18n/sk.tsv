@@ -3371,6 +3371,7 @@ count	occurrences	opakovaní
 	There isn't room for it: it needs {needs}, and {free} is free. Keep fewer backups, or choose another drive.	Nie je dosť miesta: potrebuje {needs} a voľných je {free}. Ponechávajte menej záloh alebo vyberte iný disk.
 	{file} has damaged mail in it, so it was copied as it is	{file} obsahuje poškodenú poštu, preto sa skopíroval bez zmeny
 	{file} isn't in it: its account was removed meanwhile	{file} v nej nie je: jeho účet bol medzitým odstránený
+	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} v nej nie je: je uložený mimo priečinka dátových súborov MailCraft. Zálohujte ho sami.
 	{when}: {size} in {n} files	{when}: {size} v {n} súboroch
 	Do not AutoArchive	Nearchivovať automaticky
 	Allow AutoArchive	Povoliť automatickú archiváciu

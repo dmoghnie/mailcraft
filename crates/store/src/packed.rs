@@ -56,7 +56,7 @@ use snapshot::Journal;
 /// A data file's extension.
 pub const EXTENSION: &str = "mailcraft";
 /// Which data file is whose (in the root).
-const NAMES: &str = "datafiles.json";
+pub(crate) const NAMES: &str = "datafiles.json";
 
 fn other(e: impl std::fmt::Display) -> io::Error {
     io::Error::other(e.to_string())

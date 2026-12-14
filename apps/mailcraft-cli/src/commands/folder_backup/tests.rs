@@ -94,7 +94,7 @@ fn a_running_folder_is_backed_up_whole_and_restores_into_a_new_one() {
 
     // Another computer: nothing there yet.
     let (root2, files2) = (top.join("data2"), top.join("files2"));
-    assert_eq!(bring_back(&to, &root2, &files2).unwrap(), paths.len());
+    assert_eq!(bring_back(&to, &root2, &files2).unwrap().files, paths.len());
     let rewritten: Value = serde_json::from_slice(&std::fs::read(root2.join("ui-fixture.json")).unwrap()).unwrap();
     assert!(rewritten["written"].is_u64(), "the settings file is one whole version of it");
     assert!(!root2.join("agent-store").exists() && root2.join("agent-store-backup.json").is_file(), "the store comes back as its backup");
