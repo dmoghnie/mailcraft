@@ -32,6 +32,45 @@ pub(super) const JOURNAL_MAX: usize = 200_000;
 const COPY_BYTES: usize = crate::BACKGROUND_COMMIT;
 const COPY_FILES: usize = 4096;
 
+/// The end of the name of the copy a backup locked with a password makes of a data file beside
+/// it, to seal (`.zoe@studio.example.mailcraft.locking.partial`): unsealed mail, never left.
+const SEALING_COPY: &str = ".locking.partial";
+
+/// Where a locked backup makes its copy of the data file at `data_file`, to seal it.
+pub(crate) fn sealing_copy_path(data_file: &Path) -> PathBuf {
+    let mut name = std::ffi::OsString::from(".");
+    name.push(data_file.file_name().unwrap_or_default());
+    name.push(SEALING_COPY);
+    data_file.with_file_name(name)
+}
+
+/// Whether `name` is a copy [`sealing_copy_path`] names: of a data file (its extension in any
+/// case, as data files are taken).
+fn is_sealing_copy(name: &str) -> bool {
+    let Some(data_file) = name.strip_prefix('.').and_then(|n| n.strip_suffix(SEALING_COPY)) else { return false };
+    let at = data_file.len().saturating_sub(EXTENSION.len());
+    let extension = data_file.get(at..).is_some_and(|x| x.eq_ignore_ascii_case(EXTENSION));
+    extension && data_file.get(..at).and_then(|n| n.strip_suffix('.')).is_some_and(|stem| !stem.is_empty())
+}
+
+impl Packs {
+    /// Copies a locked backup made to seal and didn't remove (MailCraft ended as it sealed),
+    /// removed: they hold the mail unsealed, which is in the data files still, or was removed
+    /// with its account since.
+    pub(super) fn remove_sealing_copies(&self) {
+        let Ok(rd) = fs::read_dir(&self.dir) else { return };
+        for e in rd.flatten() {
+            if !(e.file_name().to_str().is_some_and(is_sealing_copy) && e.file_type().is_ok_and(|t| t.is_file())) {
+                continue;
+            }
+            match fs::remove_file(e.path()) {
+                Ok(()) => log::info!("{}: a copy left by a locked backup that didn't end, removed", e.path().display()),
+                Err(e2) => log::warn!("{}: not removed: {e2}", e.path().display()),
+            }
+        }
+    }
+}
+
 /// The keys written to an account's data file while it's copied.
 #[derive(Debug, Default)]
 pub(super) struct Journal {

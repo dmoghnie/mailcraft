@@ -517,6 +517,7 @@ impl Packs {
     pub(crate) fn open_all(&self) -> Result<()> {
         self.bring_in_folders()?;
         self.remove_copies();
+        self.remove_sealing_copies();
         let mut files: Vec<(String, String)> = lock(&self.names).iter().map(|(a, n)| (n.clone(), a.clone())).collect();
         files.sort();
         self.progress.start(files.len());

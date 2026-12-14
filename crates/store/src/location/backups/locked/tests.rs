@@ -309,6 +309,35 @@ fn an_open_store_s_data_files_go_into_a_locked_backup_and_restore() {
     let _ = std::fs::remove_dir_all(&top);
 }
 
+/// The unsealed copy a locked backup makes beside a data file, left when MailCraft ended as it
+/// sealed: removed as the data files open next, whether its account is still there or not;
+/// nothing else in the folder is.
+#[test]
+fn a_copy_left_by_a_locked_backup_that_didn_t_end_is_removed_as_the_data_files_open() {
+    use mailcraft_model::AccountConfig;
+    let top = scratch("left-copy");
+    let (root, files) = (top.join("app"), top.join("Files"));
+    let store = crate::Store::open_packed(&root, &files).unwrap();
+    store.save_accounts(&[AccountConfig { id: "a1".into(), email: "zoe@studio.example".into(), ..Default::default() }]).unwrap();
+    drop(store);
+    let left = ["zoe@studio.example.mailcraft", "gone@studio.example.MailCraft"].map(|n| files.join(format!(".{n}.locking.partial")));
+    let kept = [files.join(".notes.locking.partial"), files.join("mine.txt")];
+    for path in left.iter().chain(&kept) {
+        std::fs::write(path, SECRET).unwrap();
+    }
+    // As the window opens them; `mailcraft-cli` opens none, so never removes one being sealed.
+    let store = crate::Store::packed(&root, &files).unwrap();
+    store.open_data_files().unwrap();
+    for path in &left {
+        assert!(!path.exists(), "{} left", path.display());
+    }
+    for path in &kept {
+        assert!(path.exists(), "{} removed", path.display());
+    }
+    drop(store);
+    let _ = std::fs::remove_dir_all(&top);
+}
+
 #[test]
 fn a_locked_backup_asked_to_be_restored_needs_its_password_then_and_at_the_start() {
     use mailcraft_model::dates::Civil;

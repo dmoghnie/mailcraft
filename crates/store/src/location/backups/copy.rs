@@ -388,7 +388,7 @@ fn copy_data_file(
     let Some(store) = run.store else { return copy_counted(from, to, run, seal) };
     let lock = run.lock.as_ref().map(|(lock, _)| *lock);
     if let Some((lock, seal)) = lock.zip(seal) {
-        let beside = from.with_file_name(format!(".{name}.locking.partial"));
+        let beside = crate::packed::sealing_copy_path(from);
         // Left by a backup that stopped part way (a crash): made new.
         let _ = std::fs::remove_file(&beside);
         let copied = copy_data_file(account, from, &beside, name, backed, run, None);

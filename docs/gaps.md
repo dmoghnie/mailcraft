@@ -405,7 +405,8 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   keeps nothing of its own there.
 - **Impact:** A locked backup of a data file MailCraft has open needs room for one more copy of
   that data file on its own drive while it's made: the copy is taken there first, then
-  encrypted into the backup and removed.
+  encrypted into the backup and removed. Should MailCraft end while it encrypts, that
+  unencrypted copy stays beside the data file, hidden, until MailCraft next starts.
 - **Workaround:** Keep free space on the data files' drive at least as large as the largest data
   file.
 - **Cause:** The store copies an open data file as it is at one moment into a file it writes
