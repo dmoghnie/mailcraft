@@ -10,6 +10,12 @@ use super::durable::flush_file;
 use super::retention::{partial_name, partial_of};
 use super::*;
 
+/// The most data files left outside a backup that are taken from its `backup.json`, and the
+/// longest name of one (a file's name, in bytes): they're said in a notice as MailCraft starts
+/// and printed by the CLI, and a backup's folder is on a drive anyone may have written to.
+const OUTSIDE_MAX: usize = 100;
+const OUTSIDE_NAME_MAX: usize = 255;
+
 /// What a backup's `backup.json` says, checked: every file it lists is a plain path under
 /// `settings/` or `files/`, with its size.
 #[derive(Debug)]
@@ -72,9 +78,12 @@ pub(super) fn parse_manifest(text: &str, folder: &Path, manifest_path: &Path) ->
         listed_path(path).ok_or_else(|| BackupFailure::NamesOutside(path.to_string()))?;
         files.push((path.to_string(), size));
     }
-    // Only said, never a path to read: what isn't text is passed over.
-    let outside =
-        manifest["outside"].as_array().map(|names| names.iter().filter_map(|n| n.as_str().map(str::to_string)).collect()).unwrap_or_default();
+    // Only said, never a path to read: what isn't text, or a name too long for a file's, is
+    // passed over, and no more are taken than a notice can say.
+    let outside = manifest["outside"]
+        .as_array()
+        .map(|names| names.iter().filter_map(Value::as_str).filter(|n| n.len() <= OUTSIDE_NAME_MAX).take(OUTSIDE_MAX).map(str::to_string).collect())
+        .unwrap_or_default();
     Ok(Listed { made: manifest["made"].as_u64(), set: manifest["set"].as_str().map(str::to_string), files, outside })
 }
 
@@ -208,5 +217,6 @@ fn manifest_reads_back(text: &str) -> bool {
     let marks = listed.set.as_deref().map(|set| Marks { set, scheduled: false });
     let made = listed.made.unwrap_or(0);
     let again = parse_manifest(&manifest_text(&entries, &listed.outside, made, marks), folder, &manifest_path);
-    inside && again.is_ok_and(|a| a.files == listed.files && a.set == listed.set && a.made == Some(made) && a.outside == listed.outside)
+    let said = listed.outside.len() <= OUTSIDE_MAX && listed.outside.iter().all(|n| n.len() <= OUTSIDE_NAME_MAX);
+    inside && said && again.is_ok_and(|a| a.files == listed.files && a.set == listed.set && a.made == Some(made) && a.outside == listed.outside)
 }

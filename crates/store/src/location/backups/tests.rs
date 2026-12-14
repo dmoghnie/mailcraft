@@ -22,6 +22,28 @@ fn listed(to: &Path) -> Vec<String> {
     manifest["files"].as_array().unwrap().iter().map(|f| f["path"].as_str().unwrap().to_string()).collect()
 }
 
+/// The data files a backup says it left outside are said as MailCraft starts and by the CLI:
+/// a `backup.json` listing millions, or names no file has, gives no more than a notice can say.
+#[test]
+fn a_backup_says_only_so_many_data_files_left_outside_it() {
+    let top = scratch("folder-backup-outside-many");
+    let to = top.join("backup");
+    std::fs::create_dir_all(to.join(SETTINGS)).unwrap();
+    std::fs::write(to.join(SETTINGS).join("accounts.json"), b"[]").unwrap();
+    let long = "x".repeat(10_000);
+    let mut names: Vec<String> = vec![long.clone(), "archive.pst.mailcraft".into()];
+    names.extend((0..100_000).map(|i| format!("{i:012}")));
+    let manifest = json!({"format": FORMAT, "files": [{"path": "settings/accounts.json", "size": 2}], "outside": names});
+    std::fs::write(to.join(MANIFEST), manifest.to_string()).unwrap();
+    let checked = check_backup(&to).unwrap();
+    let outside = checked.outside();
+    assert_eq!(outside.len(), 100, "only so many");
+    assert_eq!(outside.first().map(String::as_str), Some("archive.pst.mailcraft"), "a name no file has is passed over");
+    assert!(outside.iter().all(|n| n.len() <= 255));
+    assert!(fuzz_manifest(manifest.to_string().as_bytes()));
+    let _ = std::fs::remove_dir_all(&top);
+}
+
 #[test]
 fn a_backup_that_names_a_file_outside_it_or_a_changed_file_is_refused_before_anything_is_written() {
     let top = scratch("folder-backup-bad");
