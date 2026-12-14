@@ -117,6 +117,9 @@ pub(super) async fn storage(db: &PGlite, p: &Value) -> Result<Value, &'static st
     } else if let Some(id) = p["DropTables"].as_i64() {
         drop_tables(db, id).await?;
         id
+    } else if let (Some(id), Some(keep)) = (p["KeepTables"]["session"].as_i64(), p["KeepTables"]["keep"].as_bool()) {
+        keep_tables(db, id, keep).await?;
+        id
     } else if let Some(path) = selected_path(p, "Save") {
         let bytes = backup::save(db).await.map_err(|_| "Could not create backup")?;
         craft_atomic::WriteOptions::default()
@@ -133,7 +136,30 @@ pub(super) async fn storage(db: &PGlite, p: &Value) -> Result<Value, &'static st
         return Err("Invalid storage request");
     };
     let u = scratch::local_usage(db, session).await.map_err(|_| "Unavailable run")?;
-    Ok(json!({"run":u.run_bytes,"agent":u.agent_bytes,"run_limit":u.run_limit,"agent_limit":u.agent_limit,"tables":u.tables}))
+    let kept = tables_kept(db, session).await?;
+    Ok(json!({"run":u.run_bytes,"agent":u.agent_bytes,"run_limit":u.run_limit,"agent_limit":u.agent_limit,"tables":u.tables,"kept":kept}))
+}
+
+/// The person keeps an ended run's tables past the days they're kept, or stops keeping them.
+async fn keep_tables(db: &PGlite, session: i64, keep: bool) -> Result<(), &'static str> {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    return scratch::tables::local_keep(db, session, keep).await.map_err(|_| "The run's tables couldn't be kept");
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    {
+        let _ = (db, session, keep);
+        Err("This store has no scratch tables")
+    }
+}
+
+/// Whether the person keeps a run's tables; never, where the store has none.
+async fn tables_kept(db: &PGlite, session: i64) -> Result<bool, &'static str> {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    return scratch::tables::local_expiry(db, session).await.map(|expiry| expiry.kept).map_err(|_| "Unavailable run");
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    {
+        let _ = (db, session);
+        Ok(false)
+    }
 }
 
 /// The person drops a run's scratch tables, where the store has them.

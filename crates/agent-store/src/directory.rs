@@ -99,14 +99,14 @@ pub async fn local_events(db: &PGlite, session: i64, before: Option<i64>, limit:
     rows.iter().map(|row| Ok(SessionEvent { id: row.get(0)?, kind: row.get(1)?, at: row.get(2)? })).collect()
 }
 
-/// Conversations of an active participant, with a channel's name. The operator uses these from
-/// the local directory.
+/// Conversations of an active participant, with a channel's name, and those a session left as
+/// it ended. The operator uses these from the local directory.
 pub async fn local_conversations(db: &PGlite, session: i64, before: Option<i64>, limit: u8) -> Result<Vec<(i64, bool, Option<String>)>, Error> {
     check_mailbox_page(session, before, limit)?;
     let rows = crate::query(
         db,
         "SELECT c.id,c.is_group,ch.name FROM agent_conversation_members m JOIN agent_conversations c ON c.id=m.conversation
-         LEFT JOIN agent_channels ch ON ch.conversation=c.id WHERE m.active AND m.session_id=$1 AND ($2::bigint IS NULL OR c.id<$2) ORDER BY c.id DESC LIMIT $3",
+         LEFT JOIN agent_channels ch ON ch.conversation=c.id WHERE (m.active OR m.left_on_end) AND m.session_id=$1 AND ($2::bigint IS NULL OR c.id<$2) ORDER BY c.id DESC LIMIT $3",
         &[&session, &before, &i64::from(limit)],
     )
     .await?;
@@ -136,7 +136,8 @@ pub struct TranscriptMessage {
     pub reply_to: Option<i64>,
 }
 
-/// Recheck membership in the same query that reads the page, including on refresh.
+/// Recheck membership in the same query that reads the page, including on refresh. A session
+/// that left the conversation as it ended still shows it.
 pub async fn local_transcript(db: &PGlite, session: i64, conversation: i64, before: Option<i64>, limit: u8) -> Result<Vec<TranscriptMessage>, Error> {
     check_mailbox_page(session, before, limit)?;
     if conversation < 1 {
@@ -146,7 +147,7 @@ pub async fn local_transcript(db: &PGlite, session: i64, conversation: i64, befo
         db,
         "SELECT m.id,m.sender,s.agent_name,m.body,m.reply_to FROM agent_messages m
          JOIN agent_sessions s ON s.id=m.sender
-         JOIN agent_conversation_members member ON member.conversation=m.conversation AND member.active AND member.session_id=$1
+         JOIN agent_conversation_members member ON member.conversation=m.conversation AND (member.active OR member.left_on_end) AND member.session_id=$1
          WHERE m.conversation=$2 AND ($3::bigint IS NULL OR m.id<$3) ORDER BY m.id DESC LIMIT $4",
         &[&session, &conversation, &before, &i64::from(limit)],
     )

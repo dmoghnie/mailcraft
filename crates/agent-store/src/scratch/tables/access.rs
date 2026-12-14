@@ -170,7 +170,7 @@ pub async fn unshare(db: &PGlite, session: i64, credential: &str, table: &str, w
 }
 
 /// Remove a session's tables, its role and the shares it made, inside `tx`.
-async fn forget(tx: &Transaction<'_>, session: i64) -> Result<(), Error> {
+pub(super) async fn forget(tx: &Transaction<'_>, session: i64) -> Result<(), Error> {
     let name = role(session);
     tx.exec(&format!("DROP SCHEMA IF EXISTS {name} CASCADE")).await?;
     if !tx.query("SELECT 1 FROM pg_roles WHERE rolname=$1", &[&name]).await?.is_empty() {

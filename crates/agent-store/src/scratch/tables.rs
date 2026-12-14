@@ -17,10 +17,12 @@ use pglite::PGlite;
 use std::time::{Duration, Instant};
 
 mod access;
+mod expiry;
 mod wire;
 
 pub use access::{Grantee, local_drop, share, unshare};
 pub(crate) use access::{forget_all, role};
+pub use expiry::{Expiry, KEPT_DAYS, drop_expired, local_expiry, local_keep};
 use wire::{Bounds, Connection, Failure};
 
 /// The longest a statement may run, the most rows and bytes of text an answer may carry.

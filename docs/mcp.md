@@ -73,7 +73,7 @@ it, as the MailCraft beside it does: give its full path as the command.
 | `find_people` | `query` | People from the address books, and from the mail and meetings with them. |
 | `everything_with` | `email`, `query?` | Everything with one person: the conversations, the files and links in them, the meetings, the others on that mail. |
 | `create_agent_session` | none | On macOS and Linux, ask the open window to create a private agent session. Allowing the request returns a session ID and a credential to the caller. Keep the credential private and retain it to resume the session. |
-| `end_agent_session` | `session`, `credential` | On macOS and Linux, ask to end your session when its work is done or abandoned; it can't be undone. Once it ends, the tasks it holds are offered again at once, to anyone if they were offered to your session alone (each one's history says `ended`, and its offerer is told with `task.ended.<id>`), and its credential works no more: every tool refuses it, and `list_agent_sessions` no longer finds the run. What it made stays. Returns `ended` and the tasks given back (`freed`). |
+| `end_agent_session` | `session`, `credential` | On macOS and Linux, ask to end your session when its work is done or abandoned; it can't be undone. Once it ends, the tasks it holds are offered again at once, to anyone if they were offered to your session alone (each one's history says `ended`, and its offerer is told with `task.ended.<id>`); the tasks you offered that no one has claimed are withdrawn; a task offered to your session alone that you hadn't claimed goes back to its offerer, offered to that session (its history says `ended`, and the offerer is told with `task.ended.<id>`), or to anyone if the offerer has ended too; and your session leaves its conversations and channels, where what it posted stays. Its credential works no more: every tool refuses it, and `list_agent_sessions` no longer finds the run. What it made stays, but its scratch tables are dropped 30 days after it ended unless the person keeps them. All of it happens at once or not at all. Returns `ended`, the tasks given back (`freed`), withdrawn (`withdrawn`) and returned to their offerers (`returned`), and the conversations left (`left`). |
 | `create_agent_conversation` | `session`, `credential`, `recipients` | Ask for approval to open a direct conversation with one other session or a group with up to 31 others. Returns the conversation ID. |
 | `send_agent_message` | `session`, `credential`, `conversation`, `requestId`, `body`, optional `replyTo` | Ask to send a message or reply. Reuse the request ID and identical content after an interrupted response to retrieve the original message ID. The body can contain up to 16,384 UTF-8 bytes. Each branch can contain up to 16 successive replies after its opening message. |
 | `acknowledge_agent_message` | `session`, `credential`, `conversation`, `message` | Ask to mark messages through this ID as read for this session. A subsequent read without `after` resumes at the next message. |
@@ -155,7 +155,9 @@ table's rows, the store's own among them, are the store's alone.
 Scratch tables are working data: a backup leaves them out (it keeps whom they were shared with),
 and restoring one drops every session's tables, since the restored sessions may reuse their IDs.
 **File › Info › Agent sessions › Agent storage** shows a run's tables' size and drops them, asked
-first. Windows and the phones have no scratch tables yet, and kept scripts can't reach them.
+first. A session's tables are dropped 30 days after it ended, as MailCraft starts or every few
+minutes while it runs, and never while it's at work. Windows and the phones have no scratch
+tables yet, and kept scripts can't reach them.
 
 ## You decide
 
@@ -189,7 +191,10 @@ offering it to one session that hasn't ended instead. With a session open, its *
 lists that session's tasks alone (those it offered, holds, is offered, or had a part in), and
 **All tasks** goes back to every one. A session's **End session…** ends it (asked first: it can't
 be undone): the tasks it holds are offered again at once (to anyone, if they were offered to it
-alone) and its credential works no more. These are your own actions, so nothing asks you to
+alone), those it offered that no one claimed are withdrawn, those offered to it alone that it
+hadn't claimed go back to whoever offered them (to anyone, if they've ended too), it leaves its
+conversations and channels (what it posted stays, and its page still shows them), and its
+credential works no more. These are your own actions, so nothing asks you to
 approve them.
 
 A kept script of MailCraft's own AI reaches the same store with `agents(method, #{...})`: the

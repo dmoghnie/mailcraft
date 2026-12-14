@@ -298,6 +298,8 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
         let keeping = match std::thread::Builder::new().name("agent-store-backup".into()).spawn(move || {
             let (keeper, db, behind) = kept;
             loop {
+                // The store's maintenance pass, at start and before each backup.
+                drop_expired_tables(&db);
                 let result = pollster::block_on(keeper.keep(&db));
                 behind.store(result.is_err(), Ordering::Release);
                 if let Err(error) = result {
@@ -428,6 +430,16 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
 }
 
 /// What kind of failure it was, without its text (which may name a path or a value).
+/// Drop the scratch tables of the sessions that ended long enough ago and that the person doesn't
+/// keep. Logged by how many, never by the tables' or sessions' names.
+fn drop_expired_tables(db: &crate::PGlite) {
+    match pollster::block_on(crate::scratch::tables::drop_expired(db, std::time::SystemTime::now())) {
+        Ok(0) => {}
+        Ok(count) => eprintln!("agent store: the scratch tables of {count} ended sessions were dropped"),
+        Err(error) => eprintln!("agent store: ended sessions' scratch tables couldn't be dropped ({})", kind(&error)),
+    }
+}
+
 fn kind(error: &crate::StoreError) -> &'static str {
     match error {
         crate::StoreError::Io(_) => "a file couldn't be read or written",
