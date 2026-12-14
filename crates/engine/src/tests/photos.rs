@@ -171,19 +171,25 @@ fn a_contacts_picture_is_added_changed_and_taken_away() {
     }
     assert_eq!(lines(&s), [format!("PHOTO;ENCODING=b;TYPE=PNG:{PNG_B64}")]);
 
-    // An Exchange account's contacts (sent to Graph and EWS field by field) don't keep one:
-    // refused, rather than shown until the next sync takes it away; taking one away still works.
-    assert!(s.keeps_contact_picture(None, Some(&uid)) && s.keeps_contact_picture(Some("sample"), None));
+    // An Exchange account's contacts keep one (gap 12): added and changed on premises and
+    // online, taken away on premises; Exchange Online has no way to take one away, so that's
+    // refused there, the card as it was.
     let p = s.pim_mut("sample");
-    p.carddav_home = Some("graph".into());
+    p.carddav_home = Some("ews".into());
     if let Some(c) = p.cards.iter_mut().find(|c| c.card.uid == uid) {
         c.book = "contacts".into();
     }
-    assert!(!s.keeps_contact_picture(None, Some(&uid)) && !s.keeps_contact_picture(Some("sample"), None));
-    let e = s.run("contact.update", &json!({"uid": uid, "photo": uri("png", PNG_B64)})).unwrap_err().to_string();
-    assert!(e.contains("Exchange"), "{e}");
-    let e = s.run("contact.create", &json!({"name": "Sam", "photo": uri("png", PNG_B64)})).unwrap_err().to_string();
-    assert!(e.contains("Exchange"), "{e}");
+    s.run("contact.update", &json!({"uid": uid, "photo": uri("png", PNG_B64)})).unwrap();
+    assert!(s.removes_contact_picture(Some(&uid)) && s.removes_contact_picture(None));
     s.run("contact.update", &json!({"uid": uid, "photo": ""})).unwrap();
     assert!(lines(&s).is_empty());
+    s.pim_mut("sample").carddav_home = Some("graph".into());
+    assert!(!s.removes_contact_picture(Some(&uid)) && s.removes_contact_picture(None));
+    s.run("contact.update", &json!({"uid": uid, "photo": "", "name": "Pat Lee"})).unwrap();
+    s.run("contact.update", &json!({"uid": uid, "photo": uri("png", PNG_B64)})).unwrap();
+    assert_eq!(lines(&s).len(), 1);
+    s.run("contact.create", &json!({"name": "Sam", "photo": uri("png", PNG_B64)})).unwrap();
+    let e = s.run("contact.update", &json!({"uid": uid, "photo": ""})).unwrap_err().to_string();
+    assert!(e.contains("Outlook"), "{e}");
+    assert_eq!(lines(&s).len(), 1, "kept");
 }

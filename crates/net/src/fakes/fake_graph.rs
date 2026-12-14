@@ -122,6 +122,8 @@ pub struct Data {
     pub colors: Vec<(String, String)>,
     pub events: Vec<Value>,
     pub contacts: Vec<Value>,
+    /// Contacts' pictures (gap 12): (the contact's id, the picture's bytes).
+    pub contact_photos: Vec<(String, Vec<u8>)>,
     /// The Inbox's rules, as Graph gives them (gap 26), and how many changes were made to them.
     pub rules: Vec<Value>,
     pub rule_updates: u32,
@@ -369,6 +371,7 @@ impl Data {
             ("POST", ["users", who, "sendMail"]) => self.as_mailbox(who, &parts, |d, _| d.send_mail(body)),
             ("GET" | "POST" | "PATCH" | "DELETE", ["users", who, ..]) => self.on_others(method, who, &parts, &input),
             ("POST", ["me", "calendar", "getSchedule"]) => self.schedule(&input),
+            (_, ["me", "contacts", id, "photo", "$value"]) => self.contact_photo(method, id, body),
             (_, ["me", "calendars" | "events" | "contacts", ..]) => self.on_pim(method, &parts, &input, query),
             _ => not_found(),
         }

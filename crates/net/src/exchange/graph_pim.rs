@@ -637,13 +637,17 @@ pub fn sync(c: &Client, pim: &Pim, now: i64) -> Result<DavSync> {
             None => c.post("/me/contacts", &body),
         };
         match r {
-            Ok(v) => out.pushed_cards.push(StoredCard {
-                book: CONTACTS.into(),
-                href: format!("contact:{}", s(&v, "id")),
-                etag: s(&v, "changeKey"),
-                card: k.card.clone(),
-                dirty: false,
-            }),
+            Ok(v) => {
+                // Its picture, kept apart from its fields (gap 12).
+                pictures::send(c, &s(&v, "id"), &k.card, &mut out);
+                out.pushed_cards.push(StoredCard {
+                    book: CONTACTS.into(),
+                    href: format!("contact:{}", s(&v, "id")),
+                    etag: s(&v, "changeKey"),
+                    card: k.card.clone(),
+                    dirty: false,
+                });
+            }
             Err(x) => out.errors.push(format!("{}: {x}", k.card.display())),
         }
     }
@@ -699,10 +703,13 @@ pub fn sync(c: &Client, pim: &Pim, now: i64) -> Result<DavSync> {
     out.calendars = Some(calendars);
     // The occurrences each series has lost there, taken out here too, and those changed there.
     occurrences::read_series(c, &mut out.events, &me)?;
-    let contacts = c.all(&format!("/me/contacts?$top=100&$select={CONTACT_FIELDS}"), MAX_ITEMS)?;
+    let contacts = c.all(&format!("/me/contacts?$top=100&$select={CONTACT_FIELDS}&{}", pictures::has_picture_expand()), MAX_ITEMS)?;
+    let mut kept = crate::exchange::pictures::Pictures::new(pim, &out.pushed_cards);
     for v in &contacts {
-        if let Some(card) = card_of(v) {
-            out.cards.push(StoredCard { book: CONTACTS.into(), href: format!("contact:{}", card.uid), etag: s(v, "changeKey"), card, dirty: false });
+        if let Some(mut card) = card_of(v) {
+            let (href, etag, id) = (format!("contact:{}", card.uid), s(v, "changeKey"), card.uid.clone());
+            kept.give(&mut card, &href, &etag, pictures::has_picture(v), || c.contact_photo(&id));
+            out.cards.push(StoredCard { book: CONTACTS.into(), href, etag, card, dirty: false });
         }
     }
     out.books = Some(vec![BookInfo { id: CONTACTS.into(), name: "Contacts".into(), read_only: false, ctag: String::new() }]);
@@ -713,6 +720,7 @@ pub fn sync(c: &Client, pim: &Pim, now: i64) -> Result<DavSync> {
 
 mod answering;
 mod occurrences;
+mod pictures;
 mod reminders;
 
 #[cfg(test)]

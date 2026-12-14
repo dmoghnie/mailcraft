@@ -18,7 +18,7 @@ pub(super) fn reminder_expand() -> String {
 }
 
 /// A single-value extended property's value, by its id (as Graph names it back: any case).
-fn extended<'a>(m: &'a Value, id: &str) -> Option<&'a str> {
+pub(crate) fn extended<'a>(m: &'a Value, id: &str) -> Option<&'a str> {
     m.get("singleValueExtendedProperties")?
         .as_array()?
         .iter()

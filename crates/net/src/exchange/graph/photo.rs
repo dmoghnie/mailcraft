@@ -51,6 +51,23 @@ impl Client {
     pub fn user_photo(&self, who: Option<&str>) -> Result<Option<Vec<u8>>> {
         user_photo(&self.base, self.auth.trim_start_matches("Bearer "), who)
     }
+
+    /// The picture of the contact with Graph's `id`, in the account's own contacts: `None` when
+    /// it has none.
+    pub(crate) fn contact_photo(&self, id: &str) -> Result<Option<Vec<u8>>> {
+        one_photo(&self.url(&format!("/me/contacts/{}/photo/$value", seg(id))), &self.auth)
+    }
+
+    /// Give the contact with Graph's `id` the picture `data` (in place of the one it had).
+    /// Microsoft 365 can't take one away: its `profilePhoto` is deleted for users and groups
+    /// alone.
+    pub(crate) fn set_contact_photo(&self, id: &str, data: &[u8]) -> Result<()> {
+        if data.is_empty() || data.len() > crate::ews::MAX_PHOTO {
+            return Err(NetError::Protocol("the picture is too big".into()));
+        }
+        let kind = format!("image/{}", mime::picture_kind(data));
+        self.send_raw("PUT", &format!("/me/contacts/{}/photo/$value", seg(id)), &kind, data.to_vec()).map(|_| ())
+    }
 }
 
 /// The photo of whoever is at `owner` (`{base}/me`, `{base}/users/{address}`): the sized one,

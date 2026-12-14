@@ -426,7 +426,6 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         }).setting("address_book")
         .params(r#"{"source": "all" | "people" | "book:<account>:<book id>"}"#),
         CommandSpec::new("contact.create", "New contact", "People › New contact", |s, v| {
-            picture_kept(s, p::str(v, "account"), None, v)?;
             let c = card_from(v, mailcraft_model::vcard::Card::default())?;
             s.create_card(p::str(v, "account"), c)
         })
@@ -436,7 +435,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("contact.update", "Edit contact", "People › Contact", |s, v| {
             let uid = p::req_str(v, "uid")?.to_string();
             let current = s.find_person(&uid).map(|x| x.card.clone()).ok_or_else(|| CmdError::Params(format!("no contact `{uid}`")))?;
-            picture_kept(s, None, Some(&uid), v)?;
+            picture_kept(s, &uid, &current, v)?;
             let c = card_from(v, current)?;
             s.update_card(None, &uid, |x| *x = c)
         })

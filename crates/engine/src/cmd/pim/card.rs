@@ -149,11 +149,14 @@ pub(crate) fn card_from(v: &Value, mut c: mailcraft_model::vcard::Card) -> Resul
     Ok(c)
 }
 
-/// A picture given for a contact where it isn't kept (an Exchange account's contacts, issue
-/// #307): refused, rather than shown until the next sync takes it away.
-pub(super) fn picture_kept(s: &Session, account: Option<&str>, uid: Option<&str>, v: &Value) -> Result<(), CmdError> {
-    if p::str(v, "photo").is_some_and(|x| !x.trim().is_empty()) && !s.keeps_contact_picture(account, uid) {
-        return Err(CmdError::Disabled("a picture isn't kept in an Exchange account's contacts".into()));
+/// A contact's picture taken away where that can't be done (an Exchange Online account's
+/// contacts, gap 12): refused, rather than taken away here and back at the next sync.
+pub(super) fn picture_kept(s: &Session, uid: &str, had: &mailcraft_model::vcard::Card, v: &Value) -> Result<(), CmdError> {
+    let away = p::str(v, "photo").is_some_and(|x| x.trim().is_empty());
+    if away && mailcraft_mime::card_photo(had).is_some() && !s.removes_contact_picture(Some(uid)) {
+        return Err(CmdError::Disabled(
+            "Microsoft 365 doesn't let a contact's picture be taken away from another app; take it away in Outlook".into(),
+        ));
     }
     Ok(())
 }

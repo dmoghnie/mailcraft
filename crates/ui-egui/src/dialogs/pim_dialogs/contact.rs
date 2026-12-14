@@ -330,9 +330,9 @@ fn web_rows(ui: &mut Ui, t: &Tokens, f: &mut ContactForm) {
     }
 }
 
-/// `pictures`: the contact keeps a picture where it's saved (not in an Exchange account's
-/// contacts), so one can be added.
-pub fn contact(ui: &mut Ui, f: &mut ContactForm, pictures: bool, t: &Tokens, acts: &mut Vec<Action>) -> bool {
+/// `removable`: the contact's picture can be taken away where it's saved (not in an Exchange
+/// Online account's contacts).
+pub fn contact(ui: &mut Ui, f: &mut ContactForm, removable: bool, t: &Tokens, acts: &mut Vec<Action>) -> bool {
     ui.set_width(crate::dialogs::form_width(ui, crate::sizes::DIALOG_L));
     // The person's initials once a name is typed, as the people list shows them.
     let initials: String = f.name.split_whitespace().filter_map(|w| w.chars().next()).take(2).collect::<String>().to_uppercase();
@@ -345,9 +345,7 @@ pub fn contact(ui: &mut Ui, f: &mut ContactForm, pictures: bool, t: &Tokens, act
     let mut fields = |ui: &mut Ui| {
         // In groups under headings (fifteen rows, one after another, it was).
         group_head(ui, t, "Name and work");
-        if pictures {
-            picture::row(ui, t, f, acts);
-        }
+        picture::row(ui, t, f, removable, acts);
         let was = f.name.clone();
         form_row(ui, t, false, None, "Full name", |ui| {
             field(ui, &mut f.name, "", f32::INFINITY);
