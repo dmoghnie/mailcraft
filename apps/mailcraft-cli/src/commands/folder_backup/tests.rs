@@ -353,8 +353,8 @@ fn a_backup_locked_with_a_password_restores_only_with_it() {
     std::fs::write(root.join("accounts.json"), b"[\"zoe@studio.example\"]").unwrap();
     std::fs::write(files.join("zoe@studio.example.mailcraft"), b"the studio's mail").unwrap();
     let pw = Password::new("studio pass");
-    assert_eq!(password_from(&mut &b"studio pass\r\n"[..], None).unwrap(), pw);
-    assert!(password_from(&mut &b"\n"[..], None).is_err(), "an empty one");
+    assert_eq!(password_from(&mut &b"studio pass\r\n"[..]).unwrap(), pw);
+    assert!(password_from(&mut &b"\n"[..]).is_err(), "an empty one");
 
     // Asked of a window, the request is locked; one that answers with an unlocked backup is
     // said not to have locked it.
@@ -377,11 +377,11 @@ fn a_backup_locked_with_a_password_restores_only_with_it() {
     assert!(!std::fs::read(to.join(MANIFEST)).unwrap().windows(6).any(|w| w == b"studio"));
 
     let (root2, files2) = (top.join("data2"), top.join("files2"));
-    let wrong = restore_from(&to, &root2, &files2, true, &mut &b"studio pas\n"[..]).unwrap_err();
+    let wrong = restore_from(&to, &root2, &files2, &mut || password_from(&mut &b"studio pas\n"[..])).unwrap_err();
     assert!(wrong.contains("isn't the backup's password"), "{wrong}");
-    assert!(restore_from(&to, &root2, &files2, true, &mut &b""[..]).is_err(), "none given");
+    assert!(restore_from(&to, &root2, &files2, &mut || password_from(&mut &b""[..])).is_err(), "none given");
     assert!(!root2.exists() && !files2.exists());
-    restore_from(&to, &root2, &files2, false, &mut &b"studio pass\n"[..]).unwrap();
+    restore_from(&to, &root2, &files2, &mut || password_from(&mut &b"studio pass\n"[..])).unwrap();
     assert_eq!(std::fs::read(files2.join("zoe@studio.example.mailcraft")).unwrap(), b"the studio's mail");
     let _ = std::fs::remove_dir_all(&top);
 }
@@ -417,4 +417,24 @@ fn a_backup_without_a_password_while_backups_are_locked_is_never_made_plain_here
     backup_on(&root, &files, &args(&["backup", to.to_str().unwrap()]), Some(&pw), &|| Some(HERE.into()), &mut |_| Asked::NotRunning).unwrap();
     assert!(backup_locked(&to));
     let _ = std::fs::remove_dir_all(&top);
+}
+
+/// `restore` without `--password-stdin` asks for a locked backup's password at the terminal,
+/// which shows nothing as it's typed: never a line read from stdin, which a terminal shows as
+/// it's typed and keeps. With no terminal to ask at, it says to use `--password-stdin`.
+#[test]
+fn a_locked_backup_s_password_is_asked_for_without_showing_it() {
+    let mut asked = Vec::new();
+    let mut terminal = |prompt: &str| {
+        asked.push(prompt.to_string());
+        Ok("studio pass".to_string())
+    };
+    let pw = asked_password(false, &mut &b"typed where it shows\n"[..], &mut terminal).unwrap();
+    assert_eq!(pw, Password::new("studio pass"));
+    assert_eq!(asked, [ASK_PASSWORD]);
+    let pw = asked_password(true, &mut &b"from stdin\n"[..], &mut |_| panic!("not asked at the terminal")).unwrap();
+    assert_eq!(pw, Password::new("from stdin"));
+    let none = asked_password(false, &mut &b"studio pass\n"[..], &mut |_| Err(std::io::ErrorKind::NotFound.into())).unwrap_err();
+    assert!(none.contains("--password-stdin"), "{none}");
+    assert!(asked_password(false, &mut &b""[..], &mut |_| Ok(String::new())).is_err(), "an empty one");
 }

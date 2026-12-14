@@ -45,7 +45,8 @@ mailcraft-cli [--data DIR] <command>
                                  MailCraft and move the old one aside, or use --data); the
                                  window restores one over its own folders (File › Options ›
                                  Data files › Restore a backup…); a locked backup's password
-                                 is asked for, or read from stdin with --password-stdin
+                                 is asked for at the terminal, not shown as it's typed, or
+                                 read from stdin with --password-stdin
   commands                       every engine command, as JSON
   run ID [JSON]                  run an engine command against the cache (its changes
                                  to mail go to the server with the next `sync`;

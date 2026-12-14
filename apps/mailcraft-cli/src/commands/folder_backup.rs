@@ -13,7 +13,8 @@
 //! is handed it with the request; a MailCraft older than this one doesn't take such a request,
 //! and the files are copied here, locked). Without it while backups are locked, the window locks
 //! the backup with the password it keeps, and none is made here (only the window reads the
-//! keychain). `restore` asks for a locked backup's password, or takes it from stdin the same way.
+//! keychain). `restore` asks for a locked backup's password at the terminal, showing nothing as
+//! it's typed, or takes it from stdin the same way.
 
 use std::io::BufRead;
 use std::path::{Path, PathBuf};
@@ -40,25 +41,42 @@ fn absolute(path: &str) -> Result<PathBuf, String> {
 /// `backup --into PARENT`: a dated one inside PARENT ([`backup_into`]). Made by MailCraft's
 /// window when it has the data folder open.
 pub(crate) fn backup(root: &Path, files: &Path, args: &Args) -> Result<(), String> {
-    let password = if args.flag("--password-stdin") { Some(password_from(&mut std::io::stdin().lock(), None)?) } else { None };
+    let password = if args.flag("--password-stdin") { Some(password_from(&mut std::io::stdin().lock())?) } else { None };
     let mut window = |ask: &BackupAsk| {
         ask_window(root, ask, &mut || errln!("MailCraft is open: its window is making the backup, each data file as it was at one moment"))
     };
     backup_on(root, files, args, password.as_ref(), &this_computers_id, &mut window)
 }
 
-/// A backup's password: the first line `input` gives, `prompt` said first on stderr when
-/// there's one to say. An empty one is refused.
-fn password_from(input: &mut dyn BufRead, prompt: Option<&str>) -> Result<Password, String> {
-    if let Some(prompt) = prompt {
-        errln!("{prompt}");
-    }
+/// A backup's password: the first line `input` gives (`--password-stdin`). An empty one is
+/// refused.
+fn password_from(input: &mut dyn BufRead) -> Result<Password, String> {
     let mut line = String::new();
     input.read_line(&mut line).map_err(|e| format!("the password couldn't be read: {e}"))?;
     // Cut where it is, then moved: the password is wiped as it's dropped.
     line.truncate(line.trim_end_matches(['\r', '\n']).len());
-    let password = Password::new(line);
+    password_given(line)
+}
+
+/// `text` as a backup's password, wiped as it's dropped: refused when empty.
+fn password_given(text: String) -> Result<Password, String> {
+    let password = Password::new(text);
     if password.is_empty() { Err("no password given".into()) } else { Ok(password) }
+}
+
+/// What `restore` says as it asks for a locked backup's password at the terminal.
+const ASK_PASSWORD: &str = "The backup is locked: its password, then Enter: ";
+
+/// A locked backup's password for `restore`: read from `stdin` with `--password-stdin`, else
+/// asked for at the terminal through `terminal`, which shows nothing as it's typed (never read
+/// from stdin as typed, which the terminal shows and keeps in its scrollback).
+fn asked_password(from_stdin: bool, stdin: &mut dyn BufRead, terminal: &mut dyn FnMut(&str) -> std::io::Result<String>) -> Result<Password, String> {
+    if from_stdin {
+        return password_from(stdin);
+    }
+    let typed = terminal(ASK_PASSWORD)
+        .map_err(|e| format!("the backup is locked, and its password couldn't be asked for at a terminal ({e}): give it with --password-stdin"))?;
+    password_given(typed)
 }
 
 /// The backup the arguments ask for: inside PARENT, keeping the number given (the schedule's
@@ -268,14 +286,15 @@ fn failed(failure: &Failed) -> String {
 /// `--password-stdin`.
 pub(crate) fn restore(root: &Path, files: &Path, args: &Args) -> Result<(), String> {
     let from = absolute(&args.positional(1).ok_or("restore FOLDER: say which backup folder to restore")?)?;
-    restore_from(&from, root, files, args.flag("--password-stdin"), &mut std::io::stdin().lock())
+    let from_stdin = args.flag("--password-stdin");
+    let mut password = || asked_password(from_stdin, &mut std::io::stdin().lock(), &mut |prompt| rpassword::prompt_password(prompt));
+    restore_from(&from, root, files, &mut password)
 }
 
-/// [`restore`] of the backup in `from`, a locked one's password read from `input` (asked for
-/// unless `quiet`).
-fn restore_from(from: &Path, root: &Path, files: &Path, quiet: bool, input: &mut dyn BufRead) -> Result<(), String> {
-    let password =
-        if backup_locked(from) { Some(password_from(input, (!quiet).then_some("The backup is locked: its password, then Enter:"))?) } else { None };
+/// [`restore`] of the backup in `from`, a locked one's password from `password` (asked only
+/// for a locked one).
+fn restore_from(from: &Path, root: &Path, files: &Path, password: &mut dyn FnMut() -> Result<Password, String>) -> Result<(), String> {
+    let password = if backup_locked(from) { Some(password()?) } else { None };
     let brought = bring_back(from, root, files, password.as_ref()).map_err(|e| e.to_string())?;
     outln!("restored {} files into {} and {}", brought.files, root.display(), files.display());
     for name in &brought.outside {
