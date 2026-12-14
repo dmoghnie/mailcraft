@@ -483,8 +483,8 @@ fn blocks_nested_deep_stay_apart() {
 
 /// Found in review: Outlook's copy of every newsletter was written out again from the tree to be
 /// shown, which made a newsletter of 4 MB slower to read. It's shown as it came unless the tree
-/// reads otherwise: `<plaintext>`, or a mark in text. One nesting more than two dozen tables
-/// isn't read: the message is read as it came, without it.
+/// reads otherwise: `<plaintext>`, or a mark in text. However many tables it nests (gap 4: one
+/// nesting more than two dozen wasn't read, the message read as it came, without it).
 #[test]
 fn outlooks_copy_is_written_again_only_when_the_tree_reads_otherwise() {
     let ready_copy = |html: &str| {
@@ -498,14 +498,12 @@ fn outlooks_copy_is_written_again_only_when_the_tree_reads_otherwise() {
     let (r, copy) = ready_copy(&column.repeat(50));
     assert_eq!(r.styled, copy);
     assert!(!r.text.contains("<table"));
-    // A table of values in tables nested no more than two dozen deep: as it came. One deeper:
-    // the message as it came, without Outlook's copy.
+    // A table of values in tables nested two dozen deep, or more: as it came.
     let nested =
         |n: usize| format!("<!--[if mso]><table><tr><td><![endif]-->{}<table><tr><td>A</td><td>B</td></tr></table>", "<table><tr><td>".repeat(n));
-    let (r, copy) = ready_copy(&nested(MAX_COPY_TABLES - 2));
-    assert_eq!(r.styled, copy);
-    for html in [nested(MAX_COPY_TABLES - 1), format!("<!--[if mso]>{}Deep<![endif]-->Tail", "<table><tr><td>".repeat(40))] {
-        assert!(!ready(&html, &crate::html::outlook_copy(&html)).copy, "{html}");
+    for n in [22, 23, 40] {
+        let (r, copy) = ready_copy(&nested(n));
+        assert_eq!(r.styled, copy);
     }
     for html in [
         "<textarea><!--[if mso]><table><tr><td>A<![endif]--></textarea>".to_string(),

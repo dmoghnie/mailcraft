@@ -363,7 +363,7 @@ pub fn written_rich(html: &str) -> RichText {
 /// message cut at the cap, [`crate::WRITTEN_MAX`]), what's marked hidden from Outlook left out
 /// when `hidden` ([`marked_hidden`]); `faces`, the typefaces its marks are of ([`typeface_mark`]).
 pub(crate) fn html_to_rich_within(html: &str, max: usize, hidden: bool, faces: &[String]) -> RichText {
-    let html = flat_if_too_deep(crate::capped(html, max));
+    let html = deep::for_converter(crate::capped(html, max));
     let html = html.as_ref();
     // Wide enough that paragraphs stay one line each (the UI wraps them to the pane).
     let marked = close_css_rules(&mark_pictures(&mark_scripts(&mark_headings(&no_page_background(&footers_last(html))))));
@@ -580,7 +580,7 @@ pub fn html_images(html: &str) -> Vec<String> {
 /// An HTML body's words for a preview: as [`html_to_text`] reads it, without its marks for bold
 /// and the like.
 pub(crate) fn html_to_words(html: &str) -> String {
-    let html = flat_if_too_deep(html);
+    let html = deep::for_converter(html);
     let html = footers_last(&html);
     let html = plain_scripts(&html);
     let result = std::panic::catch_unwind(|| html2text::config::plain_no_decorate().no_table_borders().string_from_read(html.as_bytes(), 400));
@@ -598,7 +598,7 @@ pub fn html_to_text(html: &str) -> String {
 /// [`html_to_text`], up to `max` characters of `html`, what's marked hidden from Outlook left
 /// out when `hidden` (as [`html_to_rich_within`]).
 pub(crate) fn html_to_text_within(html: &str, max: usize, hidden: bool) -> String {
-    let html = flat_if_too_deep(crate::capped(html, max));
+    let html = deep::for_converter(crate::capped(html, max));
     let html = footers_last(&html);
     let html = plain_scripts(&html);
     // Without table borders: mail lays itself out with tables, which came out boxed in `─` and
@@ -647,7 +647,7 @@ pub(crate) fn html_to_block_text(html: &str) -> String {
 /// padded out to [`BLOCK_WIDTH`], and a table of a megabyte and a half of short lines came to
 /// over half a gigabyte of text.
 pub(crate) fn block_text_converted(html: &str) -> String {
-    let html = flat_if_too_deep(crate::capped(html, HTML_MAX));
+    let html = deep::for_converter(crate::capped(html, HTML_MAX));
     let result = std::panic::catch_unwind(|| {
         let config = html2text::config::plain_no_decorate().raw_mode(true);
         let dom = config.parse_html(html.as_bytes())?;
@@ -662,13 +662,7 @@ pub(crate) fn block_text_converted(html: &str) -> String {
     }
 }
 
-/// `html`, or its words and links flat when it nests deeper than any mail does
-/// ([`deep::too_deep`]): the text converter's time grows with each table nested.
-fn flat_if_too_deep(html: &str) -> std::borrow::Cow<'_, str> {
-    if deep::too_deep(html) { std::borrow::Cow::Owned(deep::flattened(html)) } else { std::borrow::Cow::Borrowed(html) }
-}
-
-/// Whether `html` nests deeper than any mail does, and is read flat ([`deep::too_deep`]).
+/// Whether `html` nests deeper than any mail does, and isn't laid out ([`deep::too_deep`]).
 pub(crate) fn too_deep(html: &str) -> bool {
     deep::too_deep(html)
 }

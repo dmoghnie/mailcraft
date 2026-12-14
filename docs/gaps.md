@@ -66,14 +66,16 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 4. Newsletters nested past what's read
 
-- **Impact:** A newsletter whose copy for Outlook has more than 200,000 elements, nests them more
-  than 256 deep, or nests more than two dozen tables one in another (real newsletters nest about
-  four to eight), shows the copy it gives other programs (as a browser shows it), not Outlook's.
-- **Workaround:** None needed for most: that copy is the one browsers show. Most newsletters also
-  have a link at the top to see them in a browser.
-- **Cause:** Outlook's copy is read into a tree of MailCraft's own, which stops at those sizes so
-  that hostile or huge mail stays quick: a copy cut there would run its paragraphs together, and
-  past two dozen tables, each one nested deeper makes its text slower to read.
+- **Impact:** A newsletter whose copy for Outlook has more than 200,000 elements shows the copy it
+  gives other programs (as a browser shows it), not Outlook's. Past four dozen tables one in
+  another, any message is shown as text, its columns in it, rather than laid out with its
+  colours and widths; and a style sheet's rules don't reach elements more than 256 deep, which
+  keep only the styles written on them.
+- **Workaround:** None needed for most: newsletters have a few thousand elements and nest far
+  fewer tables. Most newsletters also have a link at the top to see them in a browser.
+- **Cause:** The cap on elements bounds the time and memory hostile mail takes to read. The
+  layout's work grows with each table nested, and each element's style rules are matched against
+  all those around it.
 
 ### 5. EteSync
 

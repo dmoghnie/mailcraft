@@ -5,10 +5,9 @@
 //! newsletter's columns came out side by side in its text, lines of spaces between them).
 //!
 //! Outlook's copy is read from the tree only when the tree reshapes it, and the tree is written
-//! out only when all of the message is in it: one that reaches a cap, or a copy of Outlook's
-//! nesting more than two dozen tables ([`MAX_COPY_TABLES`]), is read as it came, as it was
-//! before Outlook's copy was read (found in review: written from a tree that left elements out,
-//! paragraphs ran together, and tables past those nested deep were read a cell to a line).
+//! out only when all of the message is in it: one that reaches a cap is read as it came, as it
+//! was before Outlook's copy was read (found in review: written from a tree that left elements
+//! out, paragraphs ran together, and tables past those nested deep were read a cell to a line).
 //! What's hidden from Outlook is marked where it is in the HTML as it came
 //! ([`crate::html::marked_hidden`]), so that a message isn't written out again just to leave it
 //! out (found in review: a megabyte table with it anywhere took twice as long to read).
@@ -75,15 +74,10 @@ fn read(html: &str, outlook: Option<&OutlookCopy>, hide: bool) -> Option<Ready> 
         return None;
     }
     let done = std::panic::catch_unwind(|| {
+        // However many tables it nests: the text converter is given few of them one in another
+        // ([`crate::html::deep`]; found in review: a copy of tables left open, two dozen deep, took
+        // a second and a half to read, and one nesting more was read as the message came).
         let tree = parse_as(html, copy)?;
-        // Outlook's copy nesting more than two dozen tables is read as the message came, without
-        // it: each table nested in another costs the text converter more, and none of them
-        // is made blocks to spare it (found in review: a copy of tables left open, two dozen deep,
-        // took a second and a half to read; then, its outermost tables made blocks, a table of
-        // columns or of values around a deep one lost its columns).
-        if copy && tables_nested(&tree.root) > MAX_COPY_TABLES {
-            return None;
-        }
         let mut root = tree.root;
         let mut sheet_hides = false;
         if styles {
@@ -240,9 +234,53 @@ fn table_part(tag: &str) -> bool {
     matches!(tag, "tbody" | "thead" | "tfoot" | "tr" | "td" | "th" | "caption")
 }
 
-/// Markup for a part of the tree, as `how` says. It goes no deeper than the tree, whose depth is
-/// capped ([`MAX_OPEN`]).
+/// Markup for a part of the tree, as `how` says. One element after another, with a list of its
+/// own of what's left to write, not each inside the last: the tree goes as deep as the message
+/// nests ([`parse::parse_as`]), and written in calls one in another, a hundred thousand elements
+/// deep ran out of stack.
 pub(super) fn write_as<'a>(k: &'a Kid, out: &mut String, how: How<'a>) {
+    /// What's left to write.
+    enum Step<'a> {
+        Kid(&'a Kid, How<'a>),
+        /// A style sheet's, script's or text box's text, of its tag ([`raw`]).
+        Raw(&'a str, &'a str),
+        /// An element's end, of its tag as written.
+        End(&'a str),
+    }
+    let mut todo = vec![Step::Kid(k, how)];
+    while let Some(step) = todo.pop() {
+        match step {
+            Step::Raw(t, tag) => raw(t, tag, out),
+            Step::End(tag) => {
+                out.push_str("</");
+                out.push_str(tag);
+                out.push('>');
+            }
+            Step::Kid(k, how) => {
+                let Some((n, tag, how)) = write_start(k, out, how) else { continue };
+                // Its content, then its end, the first of it on top.
+                match tag {
+                    Some(_) if void(&n.tag) => continue,
+                    Some(tag) => todo.push(Step::End(tag)),
+                    None => {}
+                }
+                for k in n.kids.iter().rev() {
+                    todo.push(match k {
+                        // A style sheet, script or text box goes back as it was (escaping would
+                        // break it), only never closed early.
+                        Kid::Text(t) if tag.is_some() && raw_text(&n.tag) => Step::Raw(t, &n.tag),
+                        k => Step::Kid(k, how),
+                    });
+                }
+            }
+        }
+    }
+}
+
+/// [`write_as`] for `k` up to what's in it: text whole, an element's start tag. The element, the
+/// tag its end is written with (none for the tree's own root, `#…`, which writes none), and how
+/// what's in it is written; `None` when nothing in it is.
+fn write_start<'a>(k: &'a Kid, out: &mut String, how: How<'a>) -> Option<(&'a Node, Option<&'a str>, How<'a>)> {
     // Counted with the passes over hostile input ([`mailcraft_model::work`]): what's in a box is
     // written again for each box around it that's read on its own.
     mailcraft_model::work::steps(match k {
@@ -290,13 +328,10 @@ pub(super) fn write_as<'a>(k: &'a Kid, out: &mut String, how: How<'a>) {
         Kid::Text(t) => escaped(t, out, false),
         Kid::El(n) => {
             if n.tag.starts_with('#') {
-                for k in &n.kids {
-                    write_as(k, out, how);
-                }
-                return;
+                return Some((n, None, how));
             }
             if how.leave_hidden && n.attr("style").is_some_and(crate::html::mso_hidden) {
-                return;
+                return None;
             }
             let how = if how.sizing {
                 How { size: n.text_size(how.size), bold: n.bold(how.bold), italic: n.italic(how.italic), face: n.typefaces().or(how.face), ..how }
@@ -331,21 +366,10 @@ pub(super) fn write_as<'a>(k: &'a Kid, out: &mut String, how: How<'a>) {
                 out.push('"');
             }
             out.push('>');
-            if !void(&n.tag) {
-                for k in &n.kids {
-                    match k {
-                        // A style sheet, script or text box goes back as it was (escaping would
-                        // break it), only never closed early.
-                        Kid::Text(t) if raw_text(&n.tag) => raw(t, &n.tag, out),
-                        k => write_as(k, out, how),
-                    }
-                }
-                out.push_str("</");
-                out.push_str(tag);
-                out.push('>');
-            }
+            return Some((n, Some(tag), how));
         }
     }
+    None
 }
 
 /// Text, or an attribute's value (`value`), written as markup: escaped only where it must be, so
@@ -411,11 +435,4 @@ fn raw(t: &str, tag: &str, out: &mut String) {
 /// picture and name in a table of their own read a cell to a line).
 fn layout_table(n: &Node) -> bool {
     n.attr(crate::html::OUTLOOK_TABLE).is_some() || n.attr("role").is_some_and(|r| r.trim().eq_ignore_ascii_case("presentation"))
-}
-
-/// How many tables are nested one in another in `n`, itself counted. It goes no deeper than the
-/// tree ([`MAX_OPEN`]).
-fn tables_nested(n: &Node) -> usize {
-    let most = n.kids.iter().map(|k| if let Kid::El(e) = k { tables_nested(e) } else { 0 }).max().unwrap_or(0);
-    most.saturating_add(usize::from(n.tag == "table"))
 }

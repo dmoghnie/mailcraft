@@ -1,8 +1,9 @@
 //! Reading a message's HTML into the layout's small tree: html5ever's tokenizer, with what a
-//! browser closes on its own (a cell ends at the next, a row at the next row); sizes, depth and
-//! counts capped.
+//! browser closes on its own (a cell ends at the next, a row at the next row); sizes and counts
+//! capped, and a layout's depth (the tree written out again goes as deep as the message).
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 
 use html5ever::TokenizerResult;
 use html5ever::tendril::StrTendril;
@@ -22,9 +23,76 @@ fn in_head(tag: &str) -> bool {
         || tag.contains(':')
 }
 
+/// The tags the start or end of another closes to or stops at ([`Sink::close`]): their places
+/// are kept apart from the others', looked up at every tag without hashing its name.
+const CLOSED_TO: [&str; 12] = ["td", "th", "tr", "table", "tbody", "thead", "tfoot", "p", "li", "ul", "ol", "div"];
+
+/// The elements open while reading, outermost first, and where each tag is among them: what a
+/// closing tag ends is found without looking down them all (a tree read as deep as it goes,
+/// each closing tag looked for through a hundred thousand elements left open took minutes).
+#[derive(Default)]
+struct Open {
+    nodes: Vec<Node>,
+    /// The places in `nodes` of each of [`CLOSED_TO`], in order.
+    closed_to: [Vec<usize>; CLOSED_TO.len()],
+    /// The places in `nodes` of each other tag, in order.
+    others: HashMap<String, Vec<usize>>,
+}
+
+impl Open {
+    fn len(&self) -> usize {
+        self.nodes.len()
+    }
+
+    fn last(&self) -> Option<&Node> {
+        self.nodes.last()
+    }
+
+    fn last_mut(&mut self) -> Option<&mut Node> {
+        self.nodes.last_mut()
+    }
+
+    /// Where the elements of `tag` open are.
+    fn places(&self, tag: &str) -> Option<&Vec<usize>> {
+        match CLOSED_TO.iter().position(|t| *t == tag) {
+            Some(i) => self.closed_to.get(i),
+            None => self.others.get(tag),
+        }
+    }
+
+    fn push(&mut self, n: Node) {
+        let at = self.nodes.len();
+        match CLOSED_TO.iter().position(|t| *t == n.tag).and_then(|i| self.closed_to.get_mut(i)) {
+            Some(places) => places.push(at),
+            None => self.others.entry(n.tag.clone()).or_default().push(at),
+        }
+        self.nodes.push(n);
+    }
+
+    fn pop(&mut self) -> Option<Node> {
+        let n = self.nodes.pop()?;
+        let places = match CLOSED_TO.iter().position(|t| *t == n.tag) {
+            Some(i) => self.closed_to.get_mut(i),
+            None => self.others.get_mut(&n.tag),
+        };
+        if let Some(places) = places {
+            places.pop();
+        }
+        Some(n)
+    }
+
+    /// Where the innermost of `tags` open is.
+    fn innermost(&self, tags: &[&str]) -> Option<usize> {
+        tags.iter().filter_map(|t| self.places(t).and_then(|places| places.last().copied())).max()
+    }
+}
+
 /// Builds the tree from tokens.
 struct Sink {
-    stack: RefCell<Vec<Node>>,
+    stack: RefCell<Open>,
+    /// Elements kept open at once, at most: [`MAX_OPEN`] for a layout, none for the tree
+    /// written out again ([`parse_as`]).
+    deepest: usize,
     nodes: Cell<usize>,
     /// The tables Outlook's own copy leaves open are marked ([`crate::html::OUTLOOK_TABLE`]).
     marks: bool,
@@ -32,7 +100,7 @@ struct Sink {
     marked: Cell<bool>,
     /// The tree reads otherwise than the HTML would ([`Tree::reshaped`]).
     reshaped: Cell<bool>,
-    /// More elements than are read ([`MAX_NODES`]), or nested deeper ([`MAX_OPEN`]).
+    /// More elements than are read ([`MAX_NODES`]), or nested deeper ([`Sink::deepest`]).
     capped: Cell<bool>,
     /// Once capped, the rest isn't read: the tree isn't used ([`parse_as`]).
     stop: bool,
@@ -47,7 +115,7 @@ pub(super) struct Tree {
 }
 
 impl Sink {
-    fn close_to(&self, stack: &mut Vec<Node>, depth: usize) {
+    fn close_to(&self, stack: &mut Open, depth: usize) {
         while stack.len() > depth.max(1) {
             if let Some(n) = stack.pop()
                 && let Some(parent) = stack.last_mut()
@@ -58,9 +126,9 @@ impl Sink {
     }
 
     /// Close the open elements down to (and including) the nearest `tag`, stopping at `stop`.
-    fn close(&self, stack: &mut Vec<Node>, tags: &[&str], stop: &[&str]) {
-        let found = stack.iter().rposition(|n| tags.contains(&n.tag.as_str()));
-        let barrier = stack.iter().rposition(|n| stop.contains(&n.tag.as_str()));
+    fn close(&self, stack: &mut Open, tags: &[&str], stop: &[&str]) {
+        let found = stack.innermost(tags);
+        let barrier = stack.innermost(stop);
         if let Some(i) = found
             && barrier.is_none_or(|b| b < i)
         {
@@ -74,18 +142,18 @@ impl Sink {
     /// opens around them, every section an empty cell). A browser moves such content before the
     /// table; Outlook draws it where it is, as here. The cell ends with the next row or cell, or
     /// the table, as a written one does.
-    fn cell_for_stray(&self, stack: &mut Vec<Node>) {
+    fn cell_for_stray(&self, stack: &mut Open) {
         let implied: &[&str] = match stack.last().map(|n| n.tag.as_str()) {
             Some("table" | "tbody" | "thead" | "tfoot") => &["tr", "td"],
             Some("tr") => &["td"],
             _ => &[],
         };
         for tag in implied {
-            if stack.len() >= MAX_OPEN {
+            if stack.len() >= self.deepest {
                 return;
             }
             self.nodes.set(self.nodes.get().saturating_add(1));
-            stack.push(Node { tag: (*tag).into(), ..Default::default() });
+            stack.push(Node::new(tag));
         }
     }
 
@@ -93,7 +161,7 @@ impl Sink {
     /// it (#389: a help desk's lines before the description's `<body>` were read as the head's,
     /// and hidden with it). Only one open just there: words in its `<title>` or `<style>` are
     /// theirs.
-    fn close_head(&self, stack: &mut Vec<Node>) {
+    fn close_head(&self, stack: &mut Open) {
         if stack.len() > 1 && stack.last().is_some_and(|n| n.tag == "head") {
             self.close_to(stack, stack.len() - 1);
         }
@@ -177,11 +245,11 @@ impl TokenSink for Sink {
                             self.cell_for_stray(&mut stack);
                         } else if matches!(name.as_str(), "td" | "th")
                             && matches!(stack.last().map(|n| n.tag.as_str()), Some("table" | "tbody" | "thead" | "tfoot"))
-                            && stack.len() < MAX_OPEN
+                            && stack.len() < self.deepest
                         {
                             // A cell with no row: in one, as a browser reads it.
                             self.nodes.set(self.nodes.get().saturating_add(1));
-                            stack.push(Node { tag: "tr".into(), ..Default::default() });
+                            stack.push(Node::new("tr"));
                         }
                         let outlooks = self.marks && marked && name == "table";
                         let mut attrs: Vec<(String, String)> = tag
@@ -199,7 +267,7 @@ impl TokenSink for Sink {
                             if let Some(parent) = stack.last_mut() {
                                 parent.kids.push(Kid::El(node));
                             }
-                        } else if stack.len() < MAX_OPEN {
+                        } else if stack.len() < self.deepest {
                             stack.push(node);
                         } else if self.stop {
                             return self.capped();
@@ -253,25 +321,32 @@ impl TokenSink for Sink {
     }
 }
 
-/// `html` read into the tree, as far as it's read: past [`MAX_NODES`] elements, or [`MAX_OPEN`]
-/// deep, the elements are left out (their text is still read).
+/// `html` read into the tree for a layout, as far as it's read: past [`MAX_NODES`] elements, or
+/// [`MAX_OPEN`] deep (as deep as a layout reads), the elements are left out (their text is still
+/// read).
 pub(super) fn parse(html: &str) -> Node {
     build(html, false, false).0.root
 }
 
-/// [`parse`], the tables in Outlook's own copy marked or not (`marks`); `None` when it reaches a
-/// cap, and the rest isn't read: a tree that leaves elements out isn't written out again (found
-/// in review: the paragraphs past the elements read ran together, and the tables past those
-/// nested ever deeper were read a cell to a line).
+/// [`parse`], however deep it nests, the tables in Outlook's own copy marked or not (`marks`):
+/// to be written out again, so read as deep as it goes (gap 4: past 256 elements one in
+/// another, a newsletter's copy for Outlook wasn't read). `None` when it reaches the cap on
+/// elements, and the rest isn't read: a tree that leaves elements out isn't written out again
+/// (found in review: the paragraphs past the elements read ran together, and the tables past
+/// those nested ever deeper were read a cell to a line).
 pub(super) fn parse_as(html: &str, marks: bool) -> Option<Tree> {
     let (tree, capped) = build(html, marks, true);
     (!capped).then_some(tree)
 }
 
-/// The tree, and whether it reached a cap (`stop`: the rest isn't read then).
+/// The tree, and whether it reached a cap (`stop`: the rest isn't read then, nor is it capped
+/// in depth).
 fn build(html: &str, marks: bool, stop: bool) -> (Tree, bool) {
+    let mut open = Open::default();
+    open.push(Node::new("#root"));
     let sink = Sink {
-        stack: RefCell::new(vec![Node { tag: "#root".into(), ..Default::default() }]),
+        stack: RefCell::new(open),
+        deepest: if stop { usize::MAX } else { MAX_OPEN },
         nodes: Cell::new(0),
         marks,
         marked: Cell::new(false),

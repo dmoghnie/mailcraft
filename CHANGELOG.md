@@ -154,6 +154,7 @@ on GitHub.
 
 ### Changed
 
+- A newsletter whose copy for Outlook nests more than two dozen tables, or its elements more than 256 deep, is read as Outlook reads it, its columns side by side, rather than as it's given to other programs ([gap 4](docs/gaps.md#4-newsletters-nested-past-whats-read)). A message of any kind whose tables nest past a dozen keeps its headings, lists and paragraphs in its text (past four dozen, it was read as its words and links alone), and one of hostile nesting reads in a fraction of the time it took.
 - A data file that needs it is compacted when MailCraft is left alone with its window minimized or in the notification area too, not only while the window is shown.
 - A model's settings ask its server how much it takes in at once (Ollama's model and its own setting, a llama.cpp server's fixed setting) and say so under the context box; left empty, the context is what the server says rather than 32,768, and a number past what the server takes is said so and not used.
 - A long assistant chat is compacted once it fills a share of its room, what its model takes in less the answer and what every question carries (80% unless set in the model's settings, from 50% to 95%): its start is left out, down to 30 points below, and listed for the model as before, and stays out until the chat fills the share again, so a model on this computer reads only what's new at each step rather than the whole chat. The line over the box says how many earlier turns were left out.
