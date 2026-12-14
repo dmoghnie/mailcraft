@@ -11,8 +11,9 @@
 //!
 //! `--password-stdin` locks the backup with the password on the first line of stdin (the window
 //! is handed it with the request; a MailCraft older than this one doesn't take such a request,
-//! and the files are copied here, locked). `restore` asks for a locked backup's password, or
-//! takes it from stdin the same way.
+//! and the files are copied here, locked). Without it while backups are locked, the window locks
+//! the backup with the password it keeps, and none is made here (only the window reads the
+//! keychain). `restore` asks for a locked backup's password, or takes it from stdin the same way.
 
 use std::io::BufRead;
 use std::path::{Path, PathBuf};
@@ -88,8 +89,13 @@ fn text(path: &Path) -> Result<String, String> {
     path.to_str().map(str::to_string).ok_or_else(|| format!("{}: a folder's name has to be Unicode", path.display()))
 }
 
+/// What `backup` says when backups are locked and no password is given to lock this one with.
+const LOCKED_WITHOUT_PASSWORD: &str = "backups of this data folder are locked with a password (File › Options › Data files › Backups): \
+     give it with --password-stdin, so this one is locked too";
+
 /// [`backup`] on the computer whose id `here` gives (asked only for `--into`), the window asked
-/// through `window`; locked with `password` when one is given.
+/// through `window`; locked with `password` when one is given. With none while backups are
+/// locked, the window locks it with the password it keeps; made here, it isn't made.
 fn backup_on(
     root: &Path,
     files: &Path,
@@ -111,6 +117,10 @@ fn backup_on(
         Asked::Ended(report) => return made_by_window(&report, password.is_some()),
     }
     drop(ask);
+    // The keychain holding the password backups are locked with is the window's to read.
+    if password.is_none() && read_schedule(root).map_err(|e| e.to_string())?.locked {
+        return Err(LOCKED_WITHOUT_PASSWORD.into());
+    }
     match plain {
         BackupAsk::Into { folder, keep } => {
             let here = here().ok_or("backup --into: this computer's id couldn't be kept, so its backups can't be told from another computer's")?;
@@ -194,8 +204,8 @@ fn backup_into(root: &Path, files: &Path, parent: &Path, keep: Option<u32>, here
 }
 
 /// What MailCraft's window said of the backup it made: as a backup made here is said, or why it
-/// wasn't made. One asked to be `locked` that isn't is said to be plain, never passed off as
-/// locked.
+/// wasn't made, and whether it's locked. One asked to be `locked` (a password given) that isn't
+/// is said to be plain, never passed off as locked.
 fn made_by_window(report: &BackupReport, locked: bool) -> Result<(), String> {
     if let Some(failure) = &report.error {
         return Err(format!("MailCraft's window didn't make the backup: {}", failed(failure)));
@@ -223,6 +233,10 @@ fn made_by_window(report: &BackupReport, locked: bool) -> Result<(), String> {
     }
     if locked {
         outln!("it's locked with the password given: without it, it can't be restored");
+    } else if report.path.as_deref().is_some_and(|p| backup_locked(Path::new(p))) {
+        outln!("it's locked with the password backups are locked with in MailCraft: without it, it can't be restored");
+    } else {
+        outln!("it isn't locked: --password-stdin locks one with a password");
     }
     outln!("passwords and model keys aren't in it: MailCraft asks for them again on another computer");
     Ok(())

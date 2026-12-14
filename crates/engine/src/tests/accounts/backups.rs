@@ -482,6 +482,28 @@ fn a_backup_another_program_asks_for_is_made_one_at_a_time() {
     assert_eq!(lock, Some(BackupLock::Given(password)));
 }
 
+/// While backups are locked, one another program asks for without a password (a system
+/// scheduler's `mailcraft-cli backup --into`) is locked with the kept one, as every backup is;
+/// one handed a password is locked with that.
+#[test]
+fn a_backup_another_program_asks_for_is_locked_while_backups_are() {
+    use mailcraft_model::job::BackupAsk;
+    let (mut s, _, folder) = with_data_file("asked-locked");
+    s.run("backup.lock", &json!({"password": "studio pass"})).unwrap();
+    s.apply(Event::BackupPasswordSaved { key: BackupKey::Backups, error: None });
+    s.take_jobs();
+    let lock_asked = |s: &mut Session| s.take_jobs().into_iter().find_map(|j| if let Job::BackUp { lock, .. } = j { Some(lock) } else { None });
+    for ask in [BackupAsk::Into { folder: folder.clone(), keep: None }, BackupAsk::NewFolder { folder: format!("{folder}/today") }] {
+        s.back_up_asked(&ask).unwrap();
+        assert_eq!(lock_asked(&mut s), Some(BackupLock::Kept), "{ask:?}");
+        s.run("backup.stop", &json!({})).unwrap();
+        s.apply(Event::BackedUp { report: Box::new(BackupReport { cancelled: true, ..BackupReport::default() }) });
+    }
+    let given = Secret("another pass".into());
+    s.back_up_asked(&BackupAsk::Locked { backup: Box::new(BackupAsk::Into { folder, keep: None }), password: given.clone() }).unwrap();
+    assert_eq!(lock_asked(&mut s), Some(BackupLock::Given(given)));
+}
+
 /// A dated backup `mailcraft-cli backup` asks the open window for is never the schedule's, as
 /// when the command makes it with MailCraft quit: made into another folder, the schedule's own is
 /// still due; failed or stopped, the schedule says no failure and its next isn't held off.

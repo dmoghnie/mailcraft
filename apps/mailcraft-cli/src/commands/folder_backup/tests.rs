@@ -1,6 +1,6 @@
 use super::*;
 use mailcraft_engine::model::MessageKey;
-use mailcraft_engine::store::location::backups::{Backed, BackupName, BackupNote, MANIFEST, MARKED};
+use mailcraft_engine::store::location::backups::{Backed, BackupName, BackupNote, MANIFEST, MARKED, write_schedule};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 const NOW: i64 = 1_765_180_800;
@@ -383,5 +383,38 @@ fn a_backup_locked_with_a_password_restores_only_with_it() {
     assert!(!root2.exists() && !files2.exists());
     restore_from(&to, &root2, &files2, false, &mut &b"studio pass\n"[..]).unwrap();
     assert_eq!(std::fs::read(files2.join("zoe@studio.example.mailcraft")).unwrap(), b"the studio's mail");
+    let _ = std::fs::remove_dir_all(&top);
+}
+
+/// While backups are locked (`backup.lock` in the window), a backup asked for without a password
+/// is the window's to lock with the one it keeps; with no window, none is made here unlocked,
+/// and nothing is written.
+#[test]
+fn a_backup_without_a_password_while_backups_are_locked_is_never_made_plain_here() {
+    let top = scratch("folder-backup-locked-schedule");
+    let (root, files, parent) = (top.join("data"), top.join("files"), top.join("backups"));
+    for dir in [&root, &files, &parent] {
+        std::fs::create_dir_all(dir).unwrap();
+    }
+    std::fs::write(root.join("accounts.json"), b"[]").unwrap();
+    let mut schedule = read_schedule(&root).unwrap();
+    schedule.locked = true;
+    write_schedule(&root, &schedule).unwrap();
+    let to = top.join("backup");
+    for words in [vec!["backup", to.to_str().unwrap()], vec!["backup", "--into", parent.to_str().unwrap()]] {
+        let mut seen = Vec::new();
+        let done = backup_on(&root, &files, &args(&words), None, &|| Some(HERE.into()), &mut |ask| {
+            seen.push(ask.clone());
+            Asked::NotRunning
+        });
+        assert!(done.as_ref().is_err_and(|e| e.contains("--password-stdin")), "{words:?}: {done:?}");
+        assert!(matches!(&seen[..], [BackupAsk::NewFolder { .. } | BackupAsk::Into { .. }]), "the window is asked first: {seen:?}");
+        assert!(!to.exists(), "{words:?}");
+        assert_eq!(std::fs::read_dir(&parent).unwrap().count(), 0, "{words:?}");
+    }
+    // Given one: made here, locked with it.
+    let pw = Password::new("studio pass");
+    backup_on(&root, &files, &args(&["backup", to.to_str().unwrap()]), Some(&pw), &|| Some(HERE.into()), &mut |_| Asked::NotRunning).unwrap();
+    assert!(backup_locked(&to));
     let _ = std::fs::remove_dir_all(&top);
 }

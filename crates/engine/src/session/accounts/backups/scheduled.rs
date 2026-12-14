@@ -102,8 +102,10 @@ impl Session {
     /// window's socket): a dated backup inside a folder, of the schedule's set and keeping the
     /// number asked for (the schedule's when none is); or one filling a new folder. The schedule
     /// never hears of either, as when the command makes it with MailCraft quit: a backup into
-    /// another folder isn't the schedule's, and holds none of its backups off. Refused when
-    /// [`Session::back_up_now`] is, so two backups are never made at once.
+    /// another folder isn't the schedule's, and holds none of its backups off. Locked with the
+    /// password handed over, or, with none, as every backup is while backups are locked: with
+    /// the one kept. Refused when [`Session::back_up_now`] is, so two backups are never made at
+    /// once.
     pub fn back_up_asked(&mut self, ask: &BackupAsk) -> CmdResult {
         let schedule = self.schedule_to_change()?;
         self.backup_may_begin()?;
@@ -111,6 +113,7 @@ impl Session {
         let lock = match password {
             Some(p) if p.0.is_empty() => return Err(CmdError::Params("a backup can't be locked with an empty password".into())),
             Some(p) => BackupLock::Given(p.clone()),
+            None if schedule.locked => BackupLock::Kept,
             None => BackupLock::Open,
         };
         match ask {

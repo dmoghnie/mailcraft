@@ -32,7 +32,9 @@ mailcraft-cli [--data DIR] <command>
                                  window makes it, each data file as it was at one moment (as
                                  Back up now does), else it's copied here; with
                                  --password-stdin, locked with the password on stdin's first
-                                 line: every file, its name and the list of them encrypted
+                                 line: every file, its name and the list of them encrypted;
+                                 while backups are locked (File › Options › Data files), the
+                                 window locks it with theirs, and one made here needs it
   backup --into PARENT [--keep N] [--password-stdin]
                                  the same, into a dated folder ("MailCraft backup 2026-12-09
                                  0300") made inside PARENT, which has to be there; then only
