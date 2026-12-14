@@ -34,6 +34,8 @@ fn socket_paths_fit_a_socket_address() {
         socket_at("handed"),
         socket_at("lost"),
         socket_at("early"),
+        socket_at("looked"),
+        socket_at("quiet"),
     ] {
         let len = p.as_os_str().len();
         assert!(len < 104, "{len} bytes: {}", p.display());
@@ -45,20 +47,20 @@ fn socket_paths_fit_a_socket_address() {
 #[test]
 fn a_second_launch_shows_the_first() {
     let path = socket("show");
-    let Claim::Primary(first) = claim_at(&path, &Handed::default()) else { panic!("the first launch listens") };
+    let Claim::Primary(first) = claim_at(&path, &Handed::default(), false) else { panic!("the first launch listens") };
     assert!(first.take().is_none());
-    assert!(matches!(claim_at(&path, &Handed::default()), Claim::Shown));
-    assert!(matches!(claim_at(&path, &Handed::default()), Claim::Shown));
+    assert!(matches!(claim_at(&path, &Handed::default(), false), Claim::Shown));
+    assert!(matches!(claim_at(&path, &Handed::default(), false), Claim::Shown));
     assert_eq!(first.take(), Some(Handed::default()), "asked");
     assert!(first.take().is_none(), "once");
     // Woken when the window exists.
     let ctx = egui::Context::default();
     first.connect(&ctx);
-    assert!(matches!(claim_at(&path, &Handed::default()), Claim::Shown));
+    assert!(matches!(claim_at(&path, &Handed::default(), false), Claim::Shown));
     assert!(first.take().is_some());
     first.close();
     assert!(std::fs::symlink_metadata(&path).is_err(), "the socket goes");
-    assert!(matches!(claim_at(&path, &Handed::default()), Claim::Primary(_)), "no one listens: this one is first");
+    assert!(matches!(claim_at(&path, &Handed::default(), false), Claim::Primary(_)), "no one listens: this one is first");
     let _ = std::fs::remove_dir_all(path.parent().unwrap());
 }
 
@@ -70,12 +72,12 @@ fn a_second_launch_shows_the_first() {
 #[test]
 fn a_launch_that_loses_the_socket_leaves_the_key() {
     let path = socket("lost");
-    let Claim::Primary(first) = claim_at(&path, &Handed::default()) else { panic!("the first launch listens") };
+    let Claim::Primary(first) = claim_at(&path, &Handed::default(), false) else { panic!("the first launch listens") };
     let key = read_key(&path).unwrap();
     // The other launch's step after its connect failed, while the first listens.
     assert!(matches!(listen(&path), Ok(None)), "the socket is the first's");
     assert_eq!(read_key(&path).unwrap(), key, "the first's key stays");
-    assert!(matches!(claim_at(&path, &Handed::default()), Claim::Shown), "later launches still reach it");
+    assert!(matches!(claim_at(&path, &Handed::default(), false), Claim::Shown), "later launches still reach it");
     assert_eq!(first.take(), Some(Handed::default()));
     // Nothing of the other launch's is left beside the socket: the socket, its lock, its key.
     let dir = path.parent().unwrap();
@@ -136,7 +138,7 @@ fn launches_started_together_open_one_window() {
             let (path, barrier) = (path.clone(), Arc::clone(&barrier));
             std::thread::spawn(move || {
                 barrier.wait();
-                claim_at(&path, &Handed::default())
+                claim_at(&path, &Handed::default(), false)
             })
         })
         .collect();
@@ -154,7 +156,7 @@ fn a_stale_socket_is_replaced_and_junk_is_refused() {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     drop(UnixListener::bind(&path).unwrap());
     assert!(std::fs::symlink_metadata(&path).is_ok(), "left behind");
-    let Claim::Primary(first) = claim_at(&path, &Handed::default()) else { panic!("replaced") };
+    let Claim::Primary(first) = claim_at(&path, &Handed::default(), false) else { panic!("replaced") };
     {
         use std::io::{Read, Write};
         let mut s = UnixStream::connect(&path).unwrap();
@@ -172,7 +174,7 @@ fn a_stale_socket_is_replaced_and_junk_is_refused() {
     let silent = socket("silent");
     std::fs::create_dir_all(silent.parent().unwrap()).unwrap();
     let _listener = UnixListener::bind(&silent).unwrap();
-    assert!(matches!(claim_at(&silent, &Handed::default()), Claim::Alone));
+    assert!(matches!(claim_at(&silent, &Handed::default(), false), Claim::Alone));
     let _ = std::fs::remove_dir_all(path.parent().unwrap());
     let _ = std::fs::remove_dir_all(silent.parent().unwrap());
 }
@@ -187,20 +189,20 @@ fn abs(p: &str) -> String {
 #[test]
 fn a_launch_hands_over_its_links_and_files() {
     let path = socket("handed");
-    let Claim::Primary(first) = claim_at(&path, &Handed::default()) else { panic!("the first launch listens") };
+    let Claim::Primary(first) = claim_at(&path, &Handed::default(), false) else { panic!("the first launch listens") };
     let key = read_key(&path).unwrap();
     assert_eq!(key, first.key);
     assert!(key.len() >= 40, "{key}");
     let open = vec!["mailto:ana@x.example?subject=Hi".to_string(), abs("/Users/zoe/Downloads/Invite.ics")];
-    assert!(matches!(claim_at(&path, &Handed::opening(open.clone())), Claim::Shown));
-    assert!(matches!(claim_at(&path, &Handed::opening(vec![abs("/home/zoe/x.eml")])), Claim::Shown));
+    assert!(matches!(claim_at(&path, &Handed::opening(open.clone()), false), Claim::Shown));
+    assert!(matches!(claim_at(&path, &Handed::opening(vec![abs("/home/zoe/x.eml")]), false), Claim::Shown));
     let mut all = open.clone();
     all.push(abs("/home/zoe/x.eml"));
     assert_eq!(first.take(), Some(Handed::opening(all)));
     assert!(first.take().is_none());
     first.close();
     assert!(std::fs::symlink_metadata(path.with_extension("key")).is_err(), "the key goes with the socket");
-    let Claim::Primary(second) = claim_at(&path, &Handed::default()) else { panic!("first again") };
+    let Claim::Primary(second) = claim_at(&path, &Handed::default(), false) else { panic!("first again") };
     assert_ne!(second.key, key, "a new key each run");
     second.close();
     let _ = std::fs::remove_dir_all(path.parent().unwrap());
@@ -212,7 +214,7 @@ fn a_launch_hands_over_its_links_and_files() {
 fn requests_without_the_key_are_refused() {
     use std::io::{Read, Write};
     let path = socket("keyed");
-    let Claim::Primary(first) = claim_at(&path, &Handed::default()) else { panic!("the first launch listens") };
+    let Claim::Primary(first) = claim_at(&path, &Handed::default(), false) else { panic!("the first launch listens") };
     let guesses = [
         "show\n".to_string(),
         "{\"open\":[\"mailto:a@x.example\"]}\n".into(),
@@ -279,13 +281,13 @@ fn requests_are_read_strictly() {
 #[test]
 fn a_launch_hands_over_its_files_to_send() {
     let path = socket("attach");
-    let Claim::Primary(first) = claim_at(&path, &Handed::default()) else { panic!("the first launch listens") };
+    let Claim::Primary(first) = claim_at(&path, &Handed::default(), false) else { panic!("the first launch listens") };
     let files = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
     let paths = |a: &[&str]| a.iter().map(|s| abs(s)).collect::<Vec<_>>();
     let one = Handed { open: Vec::new(), attach: vec![paths(&["/u/report.pdf", "/u/photo.jpg"])] };
     let two = Handed { open: files(&["mailto:a@x.example"]), attach: vec![paths(&["/u/notes.txt"])] };
-    assert!(matches!(claim_at(&path, &one), Claim::Shown));
-    assert!(matches!(claim_at(&path, &two), Claim::Shown));
+    assert!(matches!(claim_at(&path, &one, false), Claim::Shown));
+    assert!(matches!(claim_at(&path, &two, false), Claim::Shown));
     let got = first.take().unwrap();
     assert_eq!(got.open, files(&["mailto:a@x.example"]));
     assert_eq!(got.attach, [paths(&["/u/report.pdf", "/u/photo.jpg"]), paths(&["/u/notes.txt"])], "a message each, in order");
@@ -313,4 +315,37 @@ fn a_launch_hands_over_its_files_to_send() {
     ] {
         assert_eq!(parse_request(junk, "k"), None, "{junk:?}");
     }
+}
+
+/// Gap 16: a program looking whether MailCraft runs (`mailcraft-cli mcp`, before it starts it for
+/// an agent) connects and sends nothing: told it runs, and the window isn't brought forward. Once
+/// it's closed, nothing answers.
+#[test]
+fn looking_whether_it_runs_asks_nothing() {
+    let path = socket("looked");
+    assert!(!mailcraft_net::instance::answers_at(&path), "nothing listens yet");
+    let Claim::Primary(first) = claim_at(&path, &Handed::default(), false) else { panic!("the first launch listens") };
+    for _ in 0..3 {
+        assert!(mailcraft_net::instance::answers_at(&path));
+    }
+    // A launch after the looks is answered as ever.
+    assert!(matches!(claim_at(&path, &Handed::default(), false), Claim::Shown));
+    assert_eq!(first.take(), Some(Handed::default()), "only the launch asked");
+    first.close();
+    assert!(!mailcraft_net::instance::answers_at(&path));
+}
+
+/// Gap 16: a launch started minimised with nothing to hand over (as two agents' MCP servers may
+/// both start MailCraft at once) leaves a running MailCraft's window where it is, rather than
+/// bringing it over the window the person is using; one with something to open still shows it.
+#[test]
+fn a_minimised_launch_leaves_the_running_window_alone() {
+    let path = socket("quiet");
+    let Claim::Primary(first) = claim_at(&path, &Handed::default(), true) else { panic!("the first launch listens") };
+    assert!(matches!(claim_at(&path, &Handed::default(), true), Claim::Shown), "no second window");
+    assert_eq!(first.take(), None, "nothing asked of the window");
+    let link = Handed::opening(vec!["mailto:ana@studio.example".into()]);
+    assert!(matches!(claim_at(&path, &link, true), Claim::Shown));
+    assert_eq!(first.take(), Some(link), "something to open shows it");
+    first.close();
 }

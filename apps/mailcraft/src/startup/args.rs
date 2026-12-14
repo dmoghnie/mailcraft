@@ -77,6 +77,8 @@ Usage: mailcraft [options] [mailto:LINK | FILE]…
                     system starts MailCraft for a link or a file)
   --attach FILE…    a new message with these files attached; everything after
                     it is a file (how Send to › MailCraft starts it)
+  --minimised       start with the window minimised, not brought to the front
+                    (how an AI agent's MCP server starts MailCraft)
   --log             also write the log to the terminal
   --version, -V     print the version
   --help, -h        print this
@@ -127,6 +129,11 @@ pub fn attaching(mut args: Vec<String>) -> (Vec<String>, Vec<String>) {
     let files = rejoin_split_paths(files, |p| Path::new(p).is_file());
     (args, files.iter().filter_map(|f| local_path(f)).take(MAX_ATTACHED).collect())
 }
+
+/// Started minimised and left behind the window in front (`desktop/launch.rs`): how
+/// `mailcraft-cli mcp` starts MailCraft for an agent's command, which the window asks the person
+/// about (gap 16).
+pub const MINIMISED: &str = "--minimised";
 
 /// Options followed by a value of their own.
 const WITH_VALUE: [&str; 2] = ["--data", "--cmd"];

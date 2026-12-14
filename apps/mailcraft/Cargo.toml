@@ -107,6 +107,9 @@ objc2 = { version = "0.6.4", default-features = false, features = ["std"] }
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSDockTile", "NSWorkspace", "NSAccessibility", "NSScreen", "objc2-core-foundation"] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSArray", "NSEnumerator", "NSGeometry"] }
 muda = { version = "0.22", default-features = false }
+# Started for an AI agent (`--minimised`), the app isn't made the active one as it starts
+# (`desktop/launch.rs`): eframe's winit, named for its macOS event loop option.
+winit = { version = "0.30", default-features = false }
 # OpenGL, for a Mac whose graphics have no Metal (issue #373; `window/graphics.rs`): eframe's glow
 # renderer draws the window there. wgpu stays the renderer everywhere else.
 eframe = { workspace = true, features = ["glow"] }

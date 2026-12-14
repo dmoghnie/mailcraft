@@ -107,6 +107,9 @@ pub(crate) struct Booting {
     pub(crate) frame_guard: Option<super::window_frame::FrameGuard>,
     /// To start with the window put away (issue #116), done in the first frame.
     pub(crate) put_away: bool,
+    /// Put away by being minimised, never hidden (`--minimised`, gap 16, without being set to
+    /// start in the notification area): a hidden window would have no icon there to come back by.
+    pub(crate) minimise_only: bool,
     /// Put away as it started: hidden (true) or minimized; none once it's been brought up.
     pub(crate) away: Option<bool>,
 }
@@ -148,7 +151,7 @@ impl Booting {
         // it has drawn, and this comes after), or minimized where a hidden window couldn't be
         // brought back.
         if std::mem::take(&mut self.put_away) {
-            let hidden = super::tray::hides_at_start(self.native_wayland);
+            let hidden = !self.minimise_only && super::tray::hides_at_start(self.native_wayland);
             ctx.send_viewport_cmd(if hidden { egui::ViewportCommand::Visible(false) } else { egui::ViewportCommand::Minimized(true) });
             self.away = Some(hidden);
         }

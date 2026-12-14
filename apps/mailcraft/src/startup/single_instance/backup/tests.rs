@@ -73,7 +73,7 @@ fn frames(server: &Server, fake: &mut Fake, mut frame: impl FnMut(&mut Fake), do
 #[test]
 fn a_backup_asked_over_the_socket_is_made_by_the_window_and_reported() {
     let path = socket("round");
-    let Claim::Primary(server) = claim_at(&path, &Handed::default()) else { panic!("the first launch listens") };
+    let Claim::Primary(server) = claim_at(&path, &Handed::default(), false) else { panic!("the first launch listens") };
     let report = BackupReport {
         path: Some("/Volumes/Backups/MailCraft backup 2026-12-14 0900".into()),
         files: 12,
@@ -113,7 +113,7 @@ fn a_backup_asked_over_the_socket_is_made_by_the_window_and_reported() {
 #[test]
 fn a_window_that_cant_make_it_now_says_why() {
     let path = socket("refused");
-    let Claim::Primary(server) = claim_at(&path, &Handed::default()) else { panic!("the first launch listens") };
+    let Claim::Primary(server) = claim_at(&path, &Handed::default(), false) else { panic!("the first launch listens") };
     let asker = {
         let path = path.clone();
         std::thread::spawn(move || ask_at(&path, &ask(), waits(), &mut || panic!("not begun")))

@@ -37,6 +37,18 @@ pub fn socket_path(data: &Path) -> Option<PathBuf> {
     Some(dir.join(socket_name(data, &screen())))
 }
 
+/// Whether a MailCraft has the data folder `data` open in a window on this screen: its socket
+/// answers. Nothing is asked of it (it reads no request, so its window doesn't come forward).
+pub fn running(data: &Path) -> bool {
+    socket_path(data).is_some_and(|p| answers_at(&p))
+}
+
+/// Whether something listens at the socket `socket`: one left by a MailCraft that didn't close
+/// cleanly answers nothing.
+pub fn answers_at(socket: &Path) -> bool {
+    UnixStream::connect(socket).is_ok()
+}
+
 /// The Windows session, or the display on Linux and the BSDs (`WAYLAND_DISPLAY`, else
 /// `DISPLAY`): a launch reaches only a window on its own screen.
 pub fn screen() -> String {

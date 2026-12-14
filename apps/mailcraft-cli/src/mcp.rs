@@ -8,10 +8,11 @@
 //! people as the window has them, runs a command once the user allowed it in the window, and sees
 //! the window. With no such MailCraft, and agents let in by its settings, it reads the data
 //! folder itself for that one call, as `mailcraft-cli` does, with the user's settings (the
-//! accounts kept from agents among them), and lets go of it after: an assistant stays connected
-//! all day, and MailCraft opening meanwhile finds its mail free and takes the next call. It runs
-//! nothing there: MailCraft isn't started for an agent, and only the window asks the user about a
-//! change. Logs go to stderr; stdout carries the protocol alone.
+//! accounts kept from agents among them), its search reading each account's whole search index,
+//! and lets go of it after: an assistant stays connected all day, and MailCraft opening meanwhile
+//! finds its mail free and takes the next call. It runs nothing there: only the window asks the
+//! user about a change, so a tool only the window has starts MailCraft, minimised, and waits for
+//! its window (`start.rs`, gap 16). Logs go to stderr; stdout carries the protocol alone.
 
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod deals;
@@ -19,6 +20,8 @@ mod deals;
 mod scripts;
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod sessions;
+mod start;
+pub(crate) use start::data_option;
 mod stdio;
 mod tasks;
 
@@ -47,6 +50,9 @@ const SETTINGS_MAX: u64 = 64 << 20;
 /// How long the data folder is waited for when it looks open elsewhere, and how often it's tried.
 const OPEN_WAIT: Duration = Duration::from_secs(2);
 const OPEN_POLL: Duration = Duration::from_millis(100);
+
+/// The app's option that starts it minimised, behind the window in front (its `args::MINIMISED`).
+pub(crate) const MINIMISED: &str = "--minimised";
 
 /// Said when MailCraft's settings don't let agents in.
 const NOT_LET_IN: &str =
@@ -165,6 +171,86 @@ fn table_tool_changes(name: &str) -> bool {
     TABLES && tables::changes(name)
 }
 
+/// Whether the window's `method` only reads: anything else may change something, so it's sent
+/// once, and the window lets an agent ask for it only where agents may ask to run commands.
+fn reads_only(method: &str) -> bool {
+    matches!(
+        method,
+        "agents.conversations"
+            | "agents.messages"
+            | "agents.channelRead"
+            | "agents.read"
+            | "agents.sessions"
+            | "agents.events"
+            | "agents.scratchRead"
+            | "agents.memorySearch"
+            | "agents.tasks"
+            | "agents.task"
+            | "agents.scripts"
+            | "agents.script"
+            | "agents.sqlQuery"
+            | "agents.deals"
+            | "engine.commands"
+            | "ui.inspect"
+            | "ui.screenshot"
+    )
+}
+
+/// Said when MailCraft's settings let agents read but not ask to run commands, as its window says.
+const READS_ONLY: &str =
+    "MailCraft lets AI agents read only: the user lets them ask to run commands in File › Options › AI agents › Let AI agents ask to run commands";
+
+/// The open window's tools: the window's method the tool `name` asks, with what it sends.
+fn window_request(name: &str, args: &Value) -> (&'static str, Value) {
+    let text = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
+    if let Some(method) = channel_tool(name).or_else(|| table_tool(name)) {
+        return (method, args.clone());
+    }
+    match name {
+        "execute_command" => {
+            let params = args.get("params").cloned().unwrap_or_else(|| json!({}));
+            ("engine.execute", json!({"command": text("command"), "params": params}))
+        }
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "set_agent_conversation_member" => ("agents.memberSet", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "acknowledge_agent_message" => ("agents.messageAcknowledge", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "send_agent_message" => ("agents.messageSend", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "create_agent_conversation" => ("agents.conversationCreate", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "create_agent_session" => ("agents.sessionCreate", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "end_agent_session" => (sessions::END.1, args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "read_agent_scratch" => ("agents.scratchRead", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "write_agent_scratch" => ("agents.scratchWrite", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "search_session_memory" => ("agents.memorySearch", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "list_agent_conversations" => ("agents.conversations", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "read_agent_messages" => ("agents.messages", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "list_agent_sessions" => ("agents.sessions", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "list_session_events" => ("agents.events", args.clone()),
+        "list_commands" => ("engine.commands", json!({"search": text("search")})),
+        "inspect" => ("ui.inspect", json!({})),
+        "screenshot" => ("ui.screenshot", json!({})),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tool if scripts::method(tool).is_some() => (scripts::method(tool).unwrap_or_default(), args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tool if deals::method(tool).is_some() => (deals::method(tool).unwrap_or_default(), args.clone()),
+        tool => match tasks::method(tool) {
+            Some(method) => (method, args.clone()),
+            None => ("agents.read", json!({"tool": tool, "args": args})),
+        },
+    }
+}
+
 /// The open window's control channel, kept while it's the same window: port, token, process.
 struct WindowLink {
     key: (u16, String, u32),
@@ -179,11 +265,21 @@ struct MailTools {
     /// The organisation's profile (issue #245), read once: its locks hold here too.
     organisation: mailcraft_engine::policy::Organisation,
     cancelled: Arc<AtomicBool>,
+    /// How MailCraft is started for a tool only its window has (`None`: it isn't, and the call
+    /// says to open it).
+    starting: Option<start::Starting>,
 }
 
 impl MailTools {
     fn new(root: PathBuf, files: PathBuf) -> MailTools {
-        MailTools { root, files, window: None, cancelled: Arc::default(), organisation: mailcraft_engine::policy::Organisation::default() }
+        MailTools {
+            root,
+            files,
+            window: None,
+            cancelled: Arc::default(),
+            organisation: mailcraft_engine::policy::Organisation::default(),
+            starting: None,
+        }
     }
 
     /// The MailCraft that has this data folder open and lets agents in now, if one does: its
@@ -205,26 +301,7 @@ impl MailTools {
     /// Ask the open window `method` with `params`.
     fn ask_window(c: &mut Connection, cancelled: &AtomicBool, method: &str, params: Value) -> Result<Value, String> {
         // Retry only known reads. A new method may already have changed state when the connection drops.
-        let changes = !matches!(
-            method,
-            "agents.conversations"
-                | "agents.messages"
-                | "agents.channelRead"
-                | "agents.read"
-                | "agents.sessions"
-                | "agents.events"
-                | "agents.scratchRead"
-                | "agents.memorySearch"
-                | "agents.tasks"
-                | "agents.task"
-                | "agents.scripts"
-                | "agents.script"
-                | "agents.sqlQuery"
-                | "agents.deals"
-                | "engine.commands"
-                | "ui.inspect"
-                | "ui.screenshot"
-        );
+        let changes = !reads_only(method);
         let what = match params.get("command").and_then(Value::as_str) {
             Some(cmd) if changes => format!("`{method}` ({cmd})"),
             _ => format!("`{method}`"),
@@ -275,18 +352,28 @@ impl MailTools {
         // AI agents turned off by the organisation stay off, whatever the person's setting. Only
         // that is looked at: its profile put into the session would put in its signatures, and
         // write the accounts' settings, in a call that only reads.
-        let domains: Vec<String> = s.accounts.iter().map(|a| mailcraft_engine::policy::domain_of(&a.config.email)).collect();
-        let locked_off = self.organisation.effective(&domains).settings.get("agents").is_some_and(|g| g.locked && g.value == Value::Bool(false));
-        if !s.prefs.agents || locked_off {
+        if !s.prefs.agents || self.agents_locked_off(&s) {
             return Err(NOT_LET_IN.into());
         }
         // The accounts it keeps from agents are kept from them here too (gap 16): only the
         // profile as read, nothing of it applied.
         s.organisation = Arc::new(self.organisation.clone());
-        let read = s.agent_read(tool, args);
+        let read = s.agent_read_here(tool, args);
         // The session and the store close here: the files are MailCraft's again.
         drop((s, store));
         read
+    }
+
+    /// Whether the organisation's profile turns AI agents off for the accounts `s` has: its
+    /// window's own lock, or that of a profile of one of their domains.
+    fn agents_locked_off(&self, s: &Session) -> bool {
+        let domains: Vec<String> = s.accounts.iter().map(|a| mailcraft_engine::policy::domain_of(&a.config.email)).collect();
+        self.agents_locked_off_for(&domains)
+    }
+
+    /// Whether the organisation's profile turns AI agents off with accounts of `domains`.
+    fn agents_locked_off_for(&self, domains: &[String]) -> bool {
+        self.organisation.effective(domains).settings.get("agents").is_some_and(|g| g.locked && g.value == Value::Bool(false))
     }
 
     /// The data folder opened here, every account's mail with it: an account whose mail can't be
@@ -324,61 +411,80 @@ impl MailTools {
         }
     }
 
+    /// Whether the tool `name` is only the open window's.
+    fn needs_window(name: &str) -> bool {
+        WINDOW_TOOLS.contains(&name) || channel_tool(name).is_some() || table_tool(name).is_some() || tasks::method(name).is_some()
+    }
+
+    /// MailCraft's window letting agents in, for the tool `name` that needs it (one that
+    /// `changes` something, if it does): started minimised when MailCraft is closed, and waited
+    /// for (`start.rs`). Only for an agent its settings let in, and let ask for a change where
+    /// it's one, and never where nothing may start it.
+    fn start_window(&mut self, name: &str, changes: bool) -> Result<(), String> {
+        let open_it = "open MailCraft and let AI agents in there (File › Options › AI agents)";
+        let Some(starting) = &self.starting else { return Err(format!("{name} needs MailCraft's window: {open_it}")) };
+        let prefs = agents_prefs(&self.root)?;
+        // Its window would refuse the change (`Session::agent_may_run`): nothing is started for it.
+        if changes && !prefs.agents_run {
+            return Err(READS_ONLY.into());
+        }
+        // A window on this data folder that doesn't let agents in yet may be opening still: it's
+        // waited for, never started again (that would bring it to the front).
+        let open = mailcraft_net::instance::running(&self.root);
+        // The open window's data file isn't read here: only the window's own lock is looked at.
+        if open && self.agents_locked_off_for(&[]) {
+            return Err(NOT_LET_IN.into());
+        }
+        if !open {
+            // A profile of one of the accounts' domains may lock agents out, and MailCraft's
+            // window would never let them in: the accounts are read here, and let go of, first.
+            let (store, s) = self.open_here()?;
+            let locked_off = self.agents_locked_off(&s);
+            drop((s, store));
+            if locked_off {
+                return Err(NOT_LET_IN.into());
+            }
+            starting.launcher.start().map_err(|e| format!("{name} needs MailCraft's window, and MailCraft couldn't be started ({e}): {open_it}"))?;
+        }
+        let deadline = std::time::Instant::now() + starting.wait;
+        loop {
+            // A connection file being written, or its token, is looked at again.
+            if let Ok(Some(_)) = find_window(&self.root, "MailCraft") {
+                return Ok(());
+            }
+            if self.cancelled.load(Ordering::Acquire) {
+                return Err("the client cancelled this request".into());
+            }
+            if std::time::Instant::now() >= deadline {
+                let secs = starting.wait.as_secs();
+                return Err(if open {
+                    format!(
+                        "{name} needs MailCraft's window: MailCraft is open but didn't let AI agents in within {secs} s, so nothing ran. Look at MailCraft's window, then try again"
+                    )
+                } else {
+                    format!(
+                        "{name} needs MailCraft's window: MailCraft was started for it, minimised, but didn't let AI agents in within {secs} s, so nothing ran. It may still be opening the mail: look at its window, then try again"
+                    )
+                });
+            }
+            std::thread::sleep(starting.poll);
+        }
+    }
+
     fn run(&mut self, name: &str, args: &Value) -> Result<Value, String> {
-        let text = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
         let cancelled = self.cancelled.clone();
-        let Some(w) = self.find_window()? else {
-            if WINDOW_TOOLS.contains(&name) || channel_tool(name).is_some() || table_tool(name).is_some() || tasks::method(name).is_some() {
-                return Err(format!("{name} needs MailCraft's window: open MailCraft and let AI agents in there (File › Options › AI agents)"));
-            }
+        let window = self.find_window()?.is_some();
+        if !window && !Self::needs_window(name) {
             return self.here(name, args);
+        }
+        let (method, params) = window_request(name, args);
+        if !window {
+            self.start_window(name, !reads_only(method))?;
+        }
+        let Some(w) = self.find_window()? else {
+            return Err(format!("{name} needs MailCraft's window: MailCraft stopped letting AI agents in before this call, so nothing ran"));
         };
-        if let Some(method) = channel_tool(name).or_else(|| table_tool(name)) {
-            return Self::ask_window(w, &cancelled, method, args.clone());
-        }
-        match name {
-            "execute_command" => {
-                let params = args.get("params").cloned().unwrap_or_else(|| json!({}));
-                Self::ask_window(w, &cancelled, "engine.execute", json!({"command": text("command"), "params": params}))
-            }
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "set_agent_conversation_member" => Self::ask_window(w, &cancelled, "agents.memberSet", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "acknowledge_agent_message" => Self::ask_window(w, &cancelled, "agents.messageAcknowledge", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "send_agent_message" => Self::ask_window(w, &cancelled, "agents.messageSend", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "create_agent_conversation" => Self::ask_window(w, &cancelled, "agents.conversationCreate", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "create_agent_session" => Self::ask_window(w, &cancelled, "agents.sessionCreate", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "end_agent_session" => Self::ask_window(w, &cancelled, sessions::END.1, args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "read_agent_scratch" => Self::ask_window(w, &cancelled, "agents.scratchRead", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "write_agent_scratch" => Self::ask_window(w, &cancelled, "agents.scratchWrite", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "search_session_memory" => Self::ask_window(w, &cancelled, "agents.memorySearch", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "list_agent_conversations" => Self::ask_window(w, &cancelled, "agents.conversations", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "read_agent_messages" => Self::ask_window(w, &cancelled, "agents.messages", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "list_agent_sessions" => Self::ask_window(w, &cancelled, "agents.sessions", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "list_session_events" => Self::ask_window(w, &cancelled, "agents.events", args.clone()),
-            "list_commands" => Self::ask_window(w, &cancelled, "engine.commands", json!({"search": text("search")})),
-            "inspect" => Self::ask_window(w, &cancelled, "ui.inspect", json!({})),
-            "screenshot" => Self::ask_window(w, &cancelled, "ui.screenshot", json!({})),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            tool if scripts::method(tool).is_some() => Self::ask_window(w, &cancelled, scripts::method(tool).unwrap_or_default(), args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            tool if deals::method(tool).is_some() => Self::ask_window(w, &cancelled, deals::method(tool).unwrap_or_default(), args.clone()),
-            tool => match tasks::method(tool) {
-                Some(method) => Self::ask_window(w, &cancelled, method, args.clone()),
-                None => Self::ask_window(w, &cancelled, "agents.read", json!({"tool": tool, "args": args})),
-            },
-        }
+        Self::ask_window(w, &cancelled, method, params)
     }
 }
 
@@ -553,10 +659,12 @@ impl Tools for MailTools {
     }
 }
 
-/// Serve MCP on stdin and stdout until the client closes them.
-pub(crate) fn serve(root: PathBuf, files: PathBuf) -> Result<(), String> {
+/// Serve MCP on stdin and stdout until the client closes them. `data`: [`data_option`]'s, for
+/// MailCraft started on the same data folder.
+pub(crate) fn serve(root: PathBuf, files: PathBuf, data: &[std::ffi::OsString]) -> Result<(), String> {
     let mut tools = MailTools::new(root, files);
     tools.organisation = crate::organisation();
+    tools.starting = start::SystemLauncher::here(data).map(|l| start::Starting::new(Box::new(l)));
     stdio::serve(Server::new(INFO, tools))
 }
 

@@ -90,7 +90,7 @@ impl Session {
     /// `words` and `phrases` looked up in `account`'s index, opened if it isn't: `None` when it
     /// has none, or it couldn't be read, or they took too long to look up (the messages' text
     /// then settles them, as far as it's downloaded).
-    fn looked_up_aside(
+    pub(super) fn looked_up_aside(
         &mut self,
         account: &str,
         words: &[(mailcraft_store::search::Field, String)],

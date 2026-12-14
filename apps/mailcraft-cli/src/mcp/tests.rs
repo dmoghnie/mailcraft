@@ -292,3 +292,160 @@ fn ending_a_session_asks_its_window_method_and_needs_the_window() {
     assert!(error && said.contains("needs MailCraft's window"), "{said}");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A MailCraft started for an agent, as a test has it (no app is started): once started, and
+/// `after` that, it lets agents in on `root` and runs each command asked of it, as if the person
+/// allowed it; or, `comes` false, never lets them in. How many times it was started is counted.
+struct FakeWindow {
+    root: PathBuf,
+    after: Duration,
+    comes: bool,
+    started: Arc<std::sync::atomic::AtomicUsize>,
+}
+
+/// The fake window's requests, as MailCraft's channel names them.
+struct FakeMail;
+
+impl craft_control::server::Protocol for FakeMail {
+    fn summary(&self, method: &str, _: &Value) -> craft_control::server::Summary {
+        let effect = if method == "engine.execute" { Effect::Changes } else { Effect::ReadsOnly };
+        craft_control::server::Summary { what: format!("`{method}`"), effect, command: None, steps: None, long: false }
+    }
+    fn document(&self) -> &'static str {
+        "mailbox"
+    }
+    fn change_event(&self) -> &'static str {
+        "mailbox.changed"
+    }
+    fn revision_method(&self) -> &'static str {
+        "mailbox.revision"
+    }
+    fn docs(&self) -> &'static str {
+        "docs/mcp.md"
+    }
+    fn capabilities(&self) -> Value {
+        json!({"methods": ["engine.execute"]})
+    }
+}
+
+impl start::Launcher for FakeWindow {
+    fn start(&self) -> Result<(), String> {
+        self.started.fetch_add(1, Ordering::SeqCst);
+        if !self.comes {
+            return Ok(());
+        }
+        let (root, after) = (self.root.clone(), self.after);
+        std::thread::spawn(move || {
+            std::thread::sleep(after);
+            let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let token = craft_control::server::new_token().unwrap();
+            let token_file = root.join(craft_control::agents::TOKEN_FILE);
+            app().write_token_file(&token_file, &token).unwrap();
+            let hub = Arc::new(craft_control::server::Hub::new(FakeMail, || {}, 1 << 20));
+            let (tx, requests) = std::sync::mpsc::channel::<craft_control::ControlRequest>();
+            let _stop = hub.listen_stoppable(listener, token, tx, false).unwrap();
+            craft_control::agents::write_connection(&root, &craft_control::agents::Connection::new(port, token_file, "MailCraft (test)")).unwrap();
+            for req in requests {
+                let _ = req.reply.send(json!({"ok": true, "result": {"ran": req.params["command"]}}));
+            }
+        });
+        Ok(())
+    }
+}
+
+/// MailTools on `root` that start `window` for a tool only the window has, waiting `wait` for it.
+fn starting(root: &Path, files: PathBuf, window: FakeWindow, wait: Duration) -> MailTools {
+    let mut tools = MailTools::new(root.to_path_buf(), files);
+    tools.starting = Some(start::Starting { launcher: Box::new(window), wait, poll: Duration::from_millis(20) });
+    tools
+}
+
+/// Gap 16: with MailCraft closed, an agent's command starts MailCraft (minimised, `start.rs`) and
+/// waits for its window, then goes through it as with MailCraft open; the next goes straight
+/// there. Never for an agent MailCraft's settings don't let in, nor for what's read here.
+#[test]
+fn a_command_with_mailcraft_closed_starts_it_and_goes_through_its_window() {
+    let (root, files) = sample("start");
+    let started = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let window = FakeWindow { root: root.clone(), after: Duration::from_millis(300), comes: true, started: started.clone() };
+    let mut tools = starting(&root, files, window, Duration::from_secs(20));
+    let flag = json!({"command": "mail.flag", "params": {}});
+    assert_eq!(tools.run("execute_command", &flag).unwrap_err(), NOT_LET_IN, "not let in: nothing started");
+    settings(&root, json!({"agents": true, "agentsRun": true}));
+    assert!(tools.run("list_accounts", &json!({})).is_ok(), "read here");
+    assert_eq!(started.load(Ordering::SeqCst), 0);
+    let ran = tools.run("execute_command", &flag).unwrap();
+    assert_eq!(ran["ran"], "mail.flag", "{ran}");
+    assert_eq!(started.load(Ordering::SeqCst), 1);
+    let again = tools.run("execute_command", &json!({"command": "mail.read"})).unwrap();
+    assert_eq!((again["ran"].as_str(), started.load(Ordering::SeqCst)), (Some("mail.read"), 1), "its window found: {again}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Gap 16: a MailCraft started for a command whose window doesn't let agents in within the wait
+/// fails the call, nothing run, and says so; what's read here still is.
+#[test]
+fn a_mailcraft_started_that_never_answers_fails_the_call_in_time() {
+    let (root, files) = sample("start-late");
+    settings(&root, json!({"agents": true, "agentsRun": true}));
+    let started = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let window = FakeWindow { root: root.clone(), after: Duration::ZERO, comes: false, started: started.clone() };
+    let mut tools = starting(&root, files, window, Duration::from_millis(400));
+    let t = std::time::Instant::now();
+    let said = tools.run("execute_command", &json!({"command": "mail.flag"})).unwrap_err();
+    assert!(said.contains("started for it, minimised, but didn't let AI agents in") && said.contains("nothing ran"), "{said}");
+    assert!(t.elapsed() < Duration::from_secs(10), "waited {:?}", t.elapsed());
+    assert_eq!(started.load(Ordering::SeqCst), 1);
+    assert!(tools.run("search_mail", &json!({"query": "ambience"})).is_ok());
+    assert_eq!(started.load(Ordering::SeqCst), 1, "reading starts nothing");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Gap 16: MailCraft isn't started for an agent that a profile of the accounts' own domain locks
+/// out (its window would never let it in, and every call would wait for it); one of another
+/// domain's leaves it started as before.
+#[test]
+fn a_domain_profile_locking_agents_out_starts_nothing() {
+    let (root, files) = sample("start-domain-lock");
+    settings(&root, json!({"agents": true, "agentsRun": true}));
+    let started = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let window = FakeWindow { root: root.clone(), after: Duration::ZERO, comes: true, started: started.clone() };
+    let mut tools = starting(&root, files, window, Duration::from_secs(20));
+    let locked = |d: &str| {
+        let profile = json!({"profiles": [{"domains": [d], "settings": {"agents": {"value": false, "locked": true}}}]});
+        mailcraft_engine::policy::Organisation::from_sources(vec![("test".into(), profile, true)])
+    };
+    tools.organisation = locked("studio.example");
+    assert_eq!(tools.run("execute_command", &json!({"command": "mail.flag"})).unwrap_err(), NOT_LET_IN);
+    assert_eq!(started.load(Ordering::SeqCst), 0, "nothing started");
+    tools.organisation = locked("other.example");
+    assert_eq!(tools.run("execute_command", &json!({"command": "mail.flag"})).unwrap()["ran"], "mail.flag");
+    assert_eq!(started.load(Ordering::SeqCst), 1);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Gap 16: with agents let read but not ask to run commands, MailCraft isn't started for a change
+/// its window would refuse; it is for what its window reads.
+#[test]
+fn a_change_agents_may_not_ask_for_starts_nothing() {
+    let (root, files) = sample("start-read-only");
+    settings(&root, json!({"agents": true}));
+    let started = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let window = FakeWindow { root: root.clone(), after: Duration::ZERO, comes: true, started: started.clone() };
+    let mut tools = starting(&root, files, window, Duration::from_secs(20));
+    assert_eq!(tools.run("execute_command", &json!({"command": "mail.flag"})).unwrap_err(), READS_ONLY);
+    assert_eq!(started.load(Ordering::SeqCst), 0, "nothing started");
+    assert!(tools.run("list_commands", &json!({})).is_ok());
+    assert_eq!(started.load(Ordering::SeqCst), 1, "started to read");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The window's tools that change something are those it lets agents ask for only where they
+/// may ask to run commands; what it reads isn't.
+#[test]
+fn the_window_tools_that_change_something() {
+    for (tool, changes) in [("execute_command", true), ("list_commands", false), ("inspect", false), ("screenshot", false)] {
+        assert_eq!(!reads_only(window_request(tool, &json!({})).0), changes, "{tool}");
+    }
+}
