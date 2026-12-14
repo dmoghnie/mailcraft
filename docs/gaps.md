@@ -175,15 +175,24 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 12. People's photos: what isn't shown yet
 
-- **Impact:** On Exchange Online (Microsoft 365) and Gmail, colleagues show their initials, not
-  the photos their organisation has. Your own photo isn't shown for your account, and a
-  contact's picture can't be added or changed in an Exchange account's contacts (it can on
-  this computer and in CardDAV address books).
-- **Workaround:** Save the photo in the person's contact elsewhere (Outlook, a phone, the
-  address book's website): it shows here once the address book syncs.
-- **Cause:** Only on-premises Exchange is asked for photos (`GetUserPhoto`); Microsoft Graph's
-  own photo request isn't made yet. Exchange contacts are sent field by field, and a picture
-  isn't one of them (Graph's contact photo and EWS's contact-photo attachment aren't sent).
+- **Impact:**
+  - On Gmail (Google Workspace), colleagues show their initials, not the photos their
+    organisation has, and your account shows its initials too.
+  - On Exchange Online (Microsoft 365), colleagues' photos and your own show only once
+    **Allow searching the directory…** has been given in the address book, unless your
+    organisation lets MailCraft's mail sign-in read photos. Until then, initials.
+  - A contact's picture can't be taken away in an Exchange Online account's contacts.
+  - The phone apps show initials everywhere: they show no photos yet.
+- **Workaround:** Save the photo in the person's contact (here, or in Outlook or on a phone):
+  a contact's own picture is shown wherever the person is. On Exchange Online, take a
+  contact's picture away in Outlook.
+- **Cause:** Google gives an organisation's people and their photos through its People API's
+  directory permission (`directory.readonly`). MailCraft asks Google only for mail, calendars
+  and CardDAV contacts, and none of those covers the directory. Microsoft lets an app read
+  people's photos with `User.Read` or `User.ReadBasic.All`. MailCraft's mail sign-in doesn't
+  ask for either (asking would make every account sign in again); the directory's own sign-in
+  has `User.ReadBasic.All`. Microsoft's API deletes users' and groups' photos, but not a
+  contact's. The phone apps' view of the session carries initials and colours, not photos.
 
 ### 13. Meetings: what isn't done yet
 

@@ -385,17 +385,13 @@ impl Session {
         Ok(serde_json::json!({"uid": uid, "account": account}))
     }
 
-    /// Whether a contact's picture is kept with its card (issue #307): one on this computer, or
-    /// in a CardDAV address book, which takes the whole card; not in an Exchange account's
-    /// contacts, sent to Graph and EWS field by field without one, where a picture set here would
-    /// be gone at the next sync. `uid`: the contact's; `None`, a new one in `account` (or the
-    /// account shown).
-    pub fn keeps_contact_picture(&self, account: Option<&str>, uid: Option<&str>) -> bool {
-        let (account, here) = match uid.and_then(|u| self.find_person(u)) {
-            Some(p) => (Some(p.account.to_string()), p.book == LOCAL),
-            None => (self.account_or_shown(account).ok(), false),
-        };
-        here || account.and_then(|a| self.pim.get(&a)).is_none_or(|p| !matches!(p.carddav_home.as_deref(), Some("graph" | "ews")))
+    /// Whether a contact's picture can be taken away here (issue #307): everywhere but in an
+    /// Exchange Online account's contacts, where Microsoft 365 has no way to take one away
+    /// (gap 12; it can be added and changed there, as on this computer, in a CardDAV address
+    /// book and on on-premises Exchange). `uid`: the contact's; `None`, a new one, which has none.
+    pub fn removes_contact_picture(&self, uid: Option<&str>) -> bool {
+        let Some(p) = uid.and_then(|u| self.find_person(u)) else { return true };
+        p.book == LOCAL || self.pim.get(p.account).is_none_or(|x| x.carddav_home.as_deref() != Some("graph"))
     }
 
     /// Whether a person is in an address book that can't be changed here (an organisation's

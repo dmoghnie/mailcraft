@@ -1,7 +1,9 @@
 //! People's photos (issue #223), shown where their initials were: a contact's own, as its card
-//! has it (vCard's `PHOTO`, inline), else the one the organisation has, asked of an on-premises
-//! Exchange account's own server as the person is shown ([`Job::FetchPhoto`]). A photo at a web
-//! address isn't fetched: only the user's own servers are asked anything.
+//! has it (vCard's `PHOTO`, inline), else the one the organisation has, asked of an Exchange
+//! account's own server (on premises, or online through Graph: gap 12) as the person is shown
+//! ([`Job::FetchPhoto`]). An account's own photo is asked of that account, so it shows wherever
+//! its address has an avatar. A photo at a web address isn't fetched: only the user's own
+//! servers are asked anything.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -16,7 +18,7 @@ const MAX_ASKING: usize = 8;
 const NONE_FOR: i64 = 6 * 3600;
 /// How long a question unanswered stands (a worker gone) before it's asked again.
 const ASKING_FOR: i64 = 120;
-/// The largest photo kept, and the longest `PHOTO` value read.
+/// The largest photo kept.
 const MAX_BYTES: usize = 512 * 1024;
 
 /// What's known of each person's photo, by address in lower case.
@@ -42,40 +44,12 @@ fn key(email: &str) -> String {
     email.trim().to_lowercase()
 }
 
-/// A card's own photo, when its `PHOTO` is in it (vCard 3's `ENCODING=b`, vCard 4's `data:`
-/// URI); `None` for one at a web address, or none.
-pub fn card_photo(card: &mailcraft_model::vcard::Card) -> Option<Vec<u8>> {
-    for line in &card.extra {
-        let Some((head, value)) = line.split_once(':') else { continue };
-        let mut parts = head.split(';');
-        let name = parts.next().unwrap_or_default();
-        // A group before the name (`item1.PHOTO`).
-        let name = name.rsplit('.').next().unwrap_or(name);
-        if !name.eq_ignore_ascii_case("PHOTO") || value.len() > MAX_BYTES * 2 {
-            continue;
-        }
-        let base64 = parts.any(|p| {
-            let p = p.trim().to_ascii_lowercase();
-            p == "encoding=b" || p == "encoding=base64"
-        });
-        let data = if base64 {
-            value.to_string()
-        } else {
-            // A 4.0 value's escapes undone (`base64\,`, as RFC 6350 erratum 3845 writes it, and
-            // `\;`, as Radicale writes it back).
-            let value = value.trim().replace("\\,", ",").replace("\\;", ";");
-            match value.split_once(',') {
-                Some((kind, data)) if kind.to_ascii_lowercase().starts_with("data:image/") && kind.to_ascii_lowercase().ends_with(";base64") => {
-                    data.to_string()
-                }
-                _ => continue,
-            }
-        };
-        if let Some(bytes) = mailcraft_mime::decode_base64(&data).filter(|b| !b.is_empty() && b.len() <= MAX_BYTES) {
-            return Some(bytes);
-        }
-    }
-    None
+pub use mailcraft_mime::card_photo;
+
+/// Whether the organisation's photos are asked of `a`'s server: Exchange's, on premises (EWS)
+/// or online (Graph).
+fn asks_photos(a: &AccountState) -> bool {
+    (a.config.ews.is_some() || a.config.graph.is_some()) && !a.is_local()
 }
 
 impl Session {
@@ -98,7 +72,9 @@ impl Session {
         if self.photos.cards_at != Some(self.pim_revision) {
             self.read_card_photos();
         }
-        let Some(account) = self.photo_account() else { return };
+        if !self.accounts.iter().any(asks_photos) {
+            return;
+        }
         let now = self.clock.now;
         let mut asking = self.photos.known.values().filter(|k| matches!(k, Known::Asking { since } if now - since < ASKING_FOR)).count();
         for email in emails {
@@ -112,6 +88,7 @@ impl Session {
                 Some(Known::Asking { since }) => now - since >= ASKING_FOR,
                 Some(Known::None { at }) => now - at >= NONE_FOR,
             };
+            let Some(account) = self.photo_account(&k) else { continue };
             if !stale {
                 continue;
             }
@@ -124,7 +101,7 @@ impl Session {
                 }
             }
             self.photos.known.insert(k.clone(), Known::Asking { since: now });
-            self.jobs.push(Job::FetchPhoto { account: account.clone(), email: k });
+            self.jobs.push(Job::FetchPhoto { account, email: k });
             asking += 1;
         }
     }
@@ -148,9 +125,17 @@ impl Session {
         self.photos.rev = self.photos.rev.wrapping_add(1);
     }
 
-    /// The account the organisation's photos are asked of: an on-premises Exchange one.
-    fn photo_account(&self) -> Option<String> {
-        self.accounts.iter().find(|a| a.config.ews.is_some() && !a.is_local()).map(|a| a.config.id.clone())
+    /// The account `email`'s photo is asked of: the account it's the address of, when that's an
+    /// Exchange one (its own photo); else an Exchange account of the same domain (its
+    /// organisation's), else the first.
+    fn photo_account(&self, email: &str) -> Option<String> {
+        let exchange = || self.accounts.iter().filter(|a| asks_photos(a));
+        let domain = |a: &str| a.rsplit_once('@').map(|(_, d)| d.trim().to_ascii_lowercase()).unwrap_or_default();
+        exchange()
+            .find(|a| a.config.email.trim().eq_ignore_ascii_case(email))
+            .or_else(|| exchange().find(|a| domain(&a.config.email) == domain(email)))
+            .or_else(|| exchange().next())
+            .map(|a| a.config.id.clone())
     }
 
     /// Every contact's photo, by each of its addresses (the first card with one wins).

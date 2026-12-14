@@ -1,5 +1,5 @@
 //! Issue #223: people's photos, a contact's own (its card's `PHOTO`) and their organisation's,
-//! asked of an on-premises Exchange account's server as they're shown.
+//! asked of an Exchange account's server (on premises, or online: gap 12) as they're shown.
 
 use mailcraft_model::pim::StoredCard;
 use mailcraft_model::vcard::{Card, Typed};
@@ -92,6 +92,34 @@ fn the_organisations_photo_is_asked_of_exchange_once() {
     assert_eq!(s.photo("zoe@contoso.example").as_deref(), Some(PNG));
 }
 
+/// Gap 12: an Exchange Online account (Graph) is asked for its organisation's photos as an
+/// on-premises one is; an account's own photo is asked of that account (its address is its own
+/// there), a colleague's of the account of their domain, anyone else's of the first.
+#[test]
+fn photos_are_asked_of_the_account_they_belong_to() {
+    let mut s = sample_session("photos-accounts");
+    s.oauth_available = vec!["microsoft".into()];
+    let ews = json!({"email": "riley@contoso.example", "password": "pw", "username": "CONTOSO\\riley", "ews": "mail.contoso.example"});
+    let ews = s.run("account.add", &ews).unwrap()["account"].as_str().unwrap().to_string();
+    let online = s.run("account.add", &json!({"email": "Sam@Fabrikam.example", "graph": true})).unwrap()["account"].as_str().unwrap().to_string();
+    s.take_jobs();
+    s.want_photos(&["sam@fabrikam.example".into(), "riley@contoso.example".into(), "kim@fabrikam.example".into(), "lee@else.example".into()]);
+    let asked: Vec<(String, String)> =
+        s.take_jobs().into_iter().filter_map(|j| if let Job::FetchPhoto { account, email } = j { Some((email, account)) } else { None }).collect();
+    assert_eq!(
+        asked,
+        [
+            ("sam@fabrikam.example".to_string(), online.clone()),
+            ("riley@contoso.example".to_string(), ews.clone()),
+            ("kim@fabrikam.example".to_string(), online.clone()),
+            ("lee@else.example".to_string(), ews.clone()),
+        ]
+    );
+    // The account's own photo, once it came, is shown for it.
+    s.apply(Event::Photo { account: online, email: "sam@fabrikam.example".into(), photo: Some(PNG.to_vec()), error: None });
+    assert_eq!(s.photo("Sam@Fabrikam.example").as_deref(), Some(PNG));
+}
+
 /// Issue #307: a contact's picture added, changed and taken away in MailCraft, as `contact.create`
 /// and `contact.update` take it (a picture as a `data:` URI; nothing, to take it away), and shown
 /// as the person's photo. One `PHOTO` at a time, in the card's own vCard form (3.0's
@@ -143,19 +171,25 @@ fn a_contacts_picture_is_added_changed_and_taken_away() {
     }
     assert_eq!(lines(&s), [format!("PHOTO;ENCODING=b;TYPE=PNG:{PNG_B64}")]);
 
-    // An Exchange account's contacts (sent to Graph and EWS field by field) don't keep one:
-    // refused, rather than shown until the next sync takes it away; taking one away still works.
-    assert!(s.keeps_contact_picture(None, Some(&uid)) && s.keeps_contact_picture(Some("sample"), None));
+    // An Exchange account's contacts keep one (gap 12): added and changed on premises and
+    // online, taken away on premises; Exchange Online has no way to take one away, so that's
+    // refused there, the card as it was.
     let p = s.pim_mut("sample");
-    p.carddav_home = Some("graph".into());
+    p.carddav_home = Some("ews".into());
     if let Some(c) = p.cards.iter_mut().find(|c| c.card.uid == uid) {
         c.book = "contacts".into();
     }
-    assert!(!s.keeps_contact_picture(None, Some(&uid)) && !s.keeps_contact_picture(Some("sample"), None));
-    let e = s.run("contact.update", &json!({"uid": uid, "photo": uri("png", PNG_B64)})).unwrap_err().to_string();
-    assert!(e.contains("Exchange"), "{e}");
-    let e = s.run("contact.create", &json!({"name": "Sam", "photo": uri("png", PNG_B64)})).unwrap_err().to_string();
-    assert!(e.contains("Exchange"), "{e}");
+    s.run("contact.update", &json!({"uid": uid, "photo": uri("png", PNG_B64)})).unwrap();
+    assert!(s.removes_contact_picture(Some(&uid)) && s.removes_contact_picture(None));
     s.run("contact.update", &json!({"uid": uid, "photo": ""})).unwrap();
     assert!(lines(&s).is_empty());
+    s.pim_mut("sample").carddav_home = Some("graph".into());
+    assert!(!s.removes_contact_picture(Some(&uid)) && s.removes_contact_picture(None));
+    s.run("contact.update", &json!({"uid": uid, "photo": "", "name": "Pat Lee"})).unwrap();
+    s.run("contact.update", &json!({"uid": uid, "photo": uri("png", PNG_B64)})).unwrap();
+    assert_eq!(lines(&s).len(), 1);
+    s.run("contact.create", &json!({"name": "Sam", "photo": uri("png", PNG_B64)})).unwrap();
+    let e = s.run("contact.update", &json!({"uid": uid, "photo": ""})).unwrap_err().to_string();
+    assert!(e.contains("Outlook"), "{e}");
+    assert_eq!(lines(&s).len(), 1, "kept");
 }

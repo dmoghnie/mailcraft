@@ -857,8 +857,11 @@ pub fn send(c: &Client, raw: &[u8], from: Option<&str>, recipients: &[String]) -
 mod availability;
 mod directory;
 mod flags;
+mod photo;
 pub use directory::{needs_consent, search_directory, search_directory_full};
+pub(crate) use flags::extended;
 use flags::{flag_patch, flags, reminder_expand};
+pub use photo::user_photo;
 mod replies;
 mod shared;
 mod sync;

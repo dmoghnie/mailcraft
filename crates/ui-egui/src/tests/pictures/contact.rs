@@ -29,8 +29,8 @@ fn picture_file(path: &std::path::Path, w: u32, h: u32, see_through: bool) {
 /// Issue #307: a large photo chosen for a contact is shrunk to what a card keeps (256 pixels
 /// across at most, a JPEG), shown in the form's header and saved in the card, so the person's
 /// photo is shown wherever they are; Remove picture takes it away again. One with see-through
-/// parts stays a PNG; a file that isn't a picture is refused with why, the form as it was. None
-/// is offered for an Exchange account's contacts, which don't keep one.
+/// parts stays a PNG; a file that isn't a picture is refused with why, the form as it was. An
+/// Exchange account's contacts have one too (gap 12), which Exchange Online's can't take away.
 #[test]
 fn a_contacts_picture_is_chosen_shrunk_and_taken_away() {
     let dir = scratch("contact-picture");
@@ -79,17 +79,21 @@ fn a_contacts_picture_is_chosen_shrunk_and_taken_away() {
     a.session.pim_revision += 1;
     a.session.want_photos(&[]);
     assert!(a.session.photo("mira@colour.example").is_none(), "taken away");
-    // In an Exchange account's contacts, which don't keep one, none is offered.
+    // In an Exchange account's contacts: changed, and taken away on premises; on Exchange Online,
+    // which has no way to take one away, changed only.
     let account = a.session.find_person(&uid).unwrap().account.to_string();
-    let p = a.session.pim_mut(&account);
-    p.carddav_home = Some("ews".into());
-    if let Some(c) = p.cards.iter_mut().find(|c| c.card.uid == uid) {
-        c.book = "contacts".into();
+    for (home, removable) in [("ews", true), ("graph", false)] {
+        let p = a.session.pim_mut(&account);
+        p.carddav_home = Some(home.into());
+        if let Some(c) = p.cards.iter_mut().find(|c| c.card.uid == uid) {
+            c.book = "contacts".into();
+            c.card.set_photo(Some(("jpeg", &kept)));
+        }
+        let f = crate::pim_dialogs::ContactForm::edit(a.session.find_person(&uid).unwrap().card);
+        a.ui.dialog = Some(Dialog::Contact(Box::new(f)));
+        let texts = drawn(&ctx, &mut a);
+        assert!(has(&texts, "Change picture…") && has(&texts, "Remove picture") == removable, "{home}: {texts:?}");
     }
-    let f = crate::pim_dialogs::ContactForm::edit(a.session.find_person(&uid).unwrap().card);
-    a.ui.dialog = Some(Dialog::Contact(Box::new(f)));
-    let texts = drawn(&ctx, &mut a);
-    assert!(has(&texts, "Full name") && !has(&texts, "Add picture…"), "{texts:?}");
 
     // See-through parts: kept as a PNG.
     picture_file(&photo, 40, 40, true);

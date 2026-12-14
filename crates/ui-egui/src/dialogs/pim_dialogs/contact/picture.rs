@@ -53,14 +53,15 @@ pub(super) fn texture(ui: &Ui, photo: Option<&Arc<[u8]>>) -> Option<egui::Textur
     crate::look::photos::texture_of(ui, "contact-form", photo?)
 }
 
-/// The row that adds the picture, or changes or takes away the one there is.
-pub(super) fn row(ui: &mut Ui, t: &Tokens, f: &mut ContactForm, acts: &mut Vec<Action>) {
+/// The row that adds the picture, or changes or takes away (where it can: `removable`) the one
+/// there is.
+pub(super) fn row(ui: &mut Ui, t: &Tokens, f: &mut ContactForm, removable: bool, acts: &mut Vec<Action>) {
     form_row(ui, t, false, None, "Picture", |ui| {
         let had = f.photo.is_some();
         if widgets::secondary(ui, if had { "Change picture…" } else { "Add picture…" }).clicked() {
             acts.push(Action::ContactPicture);
         }
-        if had && widgets::secondary(ui, "Remove picture").clicked() {
+        if had && removable && widgets::secondary(ui, "Remove picture").clicked() {
             f.photo = None;
             f.photo_changed = true;
         }

@@ -69,7 +69,7 @@ impl Pass {
             }
             Step::Shared(..) => {
                 // None left: on to the contacts, now.
-                self.books.push(read_contacts(c, out)?);
+                self.books.push(read_contacts(c, pim, out)?);
                 Step::Contacts
             }
             Step::Contacts => {

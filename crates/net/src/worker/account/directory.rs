@@ -1,6 +1,6 @@
 //! An account's worker: searching the organisation's directory (issue #9) on
 //! on-premises Exchange (EWS) and Exchange Online (Graph, with a sign-in of its own), and
-//! people's photos from on-premises Exchange (issue #223).
+//! people's photos from Exchange, on premises (issue #223) and online (gap 12).
 
 use super::*;
 
@@ -77,7 +77,8 @@ impl Worker {
     }
 
     /// Ask the organisation's server for `email`'s photo (issue #223), and say what came of it.
-    /// Only on-premises Exchange is asked; other accounts have none to give.
+    /// Only Exchange is asked, on premises and online (gap 12); other accounts have none to
+    /// give. The account's own address asks for its own photo.
     pub(crate) fn fetch_photo(&mut self, email: String) {
         // Asked as people are shown, perhaps before the account's connection is made: it said
         // "not connected", taken for no photo for hours.
@@ -88,6 +89,7 @@ impl Worker {
         }
         let r = match &self.conn {
             Some(Conn::Ews(c)) => c.user_photo(&email),
+            Some(Conn::Graph(_)) => self.graph_photo(&email),
             Some(_) => Ok(None),
             None => Err(NetError::Closed("not connected".into())),
         };
@@ -99,6 +101,28 @@ impl Worker {
             }
         };
         self.sink.emit(Event::Photo { account: self.id(), email, photo, error });
+    }
+
+    /// A photo from Exchange Online: the account's own (`/me`), or a colleague's. Asked with the
+    /// directory's sign-in when the user gave it (its `User.ReadBasic.All` reads everyone's),
+    /// else with the mail's, which Microsoft lets read photos only where the tenant gave it
+    /// `User.Read`: a refusal there is no photo, and never asks for a permission.
+    fn graph_photo(&mut self, email: &str) -> Result<Option<Vec<u8>>> {
+        let own = email.trim().eq_ignore_ascii_case(self.acc.email.trim());
+        let who = (!own).then_some(email);
+        // The keychain asked only while no directory token is held.
+        let given = self.directory_token.is_some() || self.creds.as_ref().is_some_and(|c| c.get_secret(&self.acc, DIRECTORY_SECRET).is_some());
+        if self.acc.oauth.is_some()
+            && given
+            && let Ok(token) = self.directory_token()
+        {
+            let base = self.acc.graph.clone().unwrap_or_default();
+            return crate::graph::user_photo(&base, &token, who);
+        }
+        match &self.conn {
+            Some(Conn::Graph(c)) => c.user_photo(who),
+            _ => Err(NetError::Closed("not connected".into())),
+        }
     }
 
     /// The token to search an Exchange Online directory with: from the directory's own sign-in

@@ -17,9 +17,12 @@ const ROOT: &str = "root";
 /// this followed by its number ([`SharedMailBox::root`]).
 const SHARED_ROOT: &str = "shared-root";
 
-/// The account these tests sign in with (`id`, `me@contoso.example`), on the fake at `base`.
+/// The address of the account these tests sign in with.
+pub const ME: &str = "me@contoso.example";
+
+/// The account these tests sign in with (`id`, [`ME`]), on the fake at `base`.
 pub fn account(id: &str, base: &str) -> mailcraft_model::AccountConfig {
-    mailcraft_model::AccountConfig { id: id.into(), email: "me@contoso.example".into(), graph: Some(base.into()), ..Default::default() }
+    mailcraft_model::AccountConfig { id: id.into(), email: ME.into(), graph: Some(base.into()), ..Default::default() }
 }
 
 #[derive(Clone, Debug)]
@@ -119,6 +122,8 @@ pub struct Data {
     pub colors: Vec<(String, String)>,
     pub events: Vec<Value>,
     pub contacts: Vec<Value>,
+    /// Contacts' pictures (gap 12): (the contact's id, the picture's bytes).
+    pub contact_photos: Vec<(String, Vec<u8>)>,
     /// The Inbox's rules, as Graph gives them (gap 26), and how many changes were made to them.
     pub rules: Vec<Value>,
     pub rule_updates: u32,
@@ -172,6 +177,14 @@ pub struct Data {
     pub directory_token: Option<String>,
     /// `/users` refuses the search (a guest, a tenant hiding its users): `/me/people` is asked.
     pub users_forbidden: bool,
+    /// People's photos (gap 12): (address, the picture's bytes), the account's own as [`ME`]'s.
+    pub photos: Vec<(String, Vec<u8>)>,
+    /// The photos are kept at one size only, not the 96-pixel one asked for first (one kept in
+    /// Entra ID): `/photos/96x96` has none, `/photo` has it.
+    pub photos_unsized: bool,
+    /// The mail's token isn't allowed to read photos (the tenant didn't give it `User.Read`):
+    /// only the directory's is.
+    pub photos_need_directory: bool,
     /// A series' occurrences, as `/me/events/{id}/instances` lists them: (series id, its
     /// occurrences' `{id, start}`, and `originalStart` when given). One of `"type": "exception"`
     /// (changed on its own) is among its master's `exceptionOccurrences` too.
@@ -328,6 +341,10 @@ impl Data {
         if self.no_mailbox && matches!(parts.as_slice(), ["me", "mailFolders" | "messages" | "sendMail" | "mailboxSettings", ..]) {
             return error(404, "MailboxNotEnabledForRESTAPI", "The mailbox is either inactive, soft-deleted, or is hosted on-premise.");
         }
+        // People's photos: either token, as far as each is allowed.
+        if let Some((who, sized)) = directory::photo_asked(&parts) {
+            return self.photo_answer(&who, sized);
+        }
         let directory = matches!(parts.as_slice(), ["users"] | ["me", "people"]);
         if let Some(dt) = self.directory_token.clone() {
             // Each token is good for its own permissions only.
@@ -354,6 +371,7 @@ impl Data {
             ("POST", ["users", who, "sendMail"]) => self.as_mailbox(who, &parts, |d, _| d.send_mail(body)),
             ("GET" | "POST" | "PATCH" | "DELETE", ["users", who, ..]) => self.on_others(method, who, &parts, &input),
             ("POST", ["me", "calendar", "getSchedule"]) => self.schedule(&input),
+            (_, ["me", "contacts", id, "photo", "$value"]) => self.contact_photo(method, id, body),
             (_, ["me", "calendars" | "events" | "contacts", ..]) => self.on_pim(method, &parts, &input, query),
             _ => not_found(),
         }

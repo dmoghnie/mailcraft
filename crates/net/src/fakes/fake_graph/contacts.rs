@@ -1,8 +1,12 @@
 //! The fake's contacts, as Graph's `contact` resource has them: made, changed and read with the
 //! properties the resource has (one it hasn't is refused, as Graph refuses a body naming one),
-//! and listed with those `$select` asks for alone.
+//! and listed with those `$select` asks for alone; their pictures (gap 12) kept apart, each
+//! contact saying whether it has one by `PidLidHasPicture` when that's asked for.
 
 use super::*;
+
+/// `PidLidHasPicture`, as Graph names it back (its own case).
+const HAS_PICTURE: &str = "Boolean {00062004-0000-0000-c000-000000000046} Id 0x8015";
 
 /// The `contact` resource's properties (Microsoft's `contact` page, v1.0).
 const PROPERTIES: &[&str] = &[
@@ -69,8 +73,41 @@ impl Data {
                 }
                 None => c.clone(),
             })
+            .map(|mut v| {
+                let id = v["id"].as_str().unwrap_or_default().to_string();
+                if self.asked_props && self.contact_photos.iter().any(|(c, _)| *c == id) {
+                    v["singleValueExtendedProperties"] = json!([{"id": HAS_PICTURE, "value": "true"}]);
+                }
+                v
+            })
             .collect();
         ok(json!({ "value": list }))
+    }
+
+    /// `/me/contacts/{id}/photo/$value`: the contact's picture read (404 when it has none) or
+    /// given (`PUT` or `PATCH`, a picture of at most 4 MB, as Microsoft's reference has it), its
+    /// version new. It can't be deleted: Microsoft's delete is for users' and groups' photos.
+    pub(super) fn contact_photo(&mut self, method: &str, id: &str, body: &[u8]) -> Answer {
+        let Some(at) = self.contacts.iter().position(|c| c["id"] == id) else { return not_found() };
+        match method {
+            "GET" => match self.contact_photos.iter().find(|(c, _)| c == id) {
+                Some((_, p)) => (200, p.clone(), "image/jpeg"),
+                None => error(404, "ErrorItemNotFound", "The photo wasn't found."),
+            },
+            "PUT" | "PATCH" => {
+                let kind = self.headers.iter().find(|(n, _)| n.eq_ignore_ascii_case("Content-Type")).map(|(_, v)| v.clone()).unwrap_or_default();
+                if !kind.starts_with("image/") || body.is_empty() || body.len() > 4 << 20 {
+                    return self.refuse(format!("a contact's picture sent as {kind:?}, {} bytes", body.len()));
+                }
+                self.contact_photos.retain(|(c, _)| c != id);
+                self.contact_photos.push((id.to_string(), body.to_vec()));
+                if let Some(c) = self.contacts.get_mut(at) {
+                    c["changeKey"] = json!(format!("{}+", c["changeKey"].as_str().unwrap_or("ck")));
+                }
+                (200, Vec::new(), "text/plain")
+            }
+            _ => self.refuse(format!("{method} on a contact's picture")),
+        }
     }
 
     /// `POST /me/contacts`: made, with an id and version of its own.

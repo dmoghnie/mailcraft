@@ -7,6 +7,7 @@ use super::*;
 use crate::tnef::{TnefBody, is_tnef, read_tnef};
 use mailcraft_model::{file_name, work};
 
+pub(super) mod card_picture;
 pub(crate) mod fields;
 pub(super) mod files;
 mod index_text;

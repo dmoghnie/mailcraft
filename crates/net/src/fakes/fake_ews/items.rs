@@ -110,6 +110,10 @@ impl Data {
                     0,
                     El { name: "ItemId".into(), attrs: vec![("Id".into(), id.clone()), ("ChangeKey".into(), "ck".into())], ..Default::default() },
                 );
+                // A contact's picture: listed as its attachment (gap 12).
+                if el.name == "Contact" {
+                    self.with_picture(&id, &mut el);
+                }
                 // Each item's own rights (`item:EffectiveRights`), when asked for.
                 let mut fields = Vec::new();
                 op.all("FieldURI", &mut fields);
@@ -336,6 +340,7 @@ impl Data {
             }
             self.items.retain(|i| i.id != id);
             self.pim.retain(|p| p.id != id);
+            self.contact_pictures.retain(|(c, _)| *c != id);
             out.push(ok(String::new()));
         }
         out
