@@ -500,7 +500,6 @@ fn signature(v: &Value, at: &str, ignored: &mut Vec<String>) -> Option<Signature
     })
 }
 
-/// A signature's name: short text.
 /// The domains whose accounts AI agents may reach: `{"domains": [...], "subdomains": bool}`.
 /// Without a list of domains it's left out, said (it would keep agents from nothing it means
 /// to); a list naming none keeps every account from them.
@@ -522,6 +521,7 @@ fn agents(v: &Value, at: &str, ignored: &mut Vec<String>) -> Option<AgentDomains
     Some(AgentDomains { domains, subdomains })
 }
 
+/// A signature's name: short text.
 fn text_or(v: Option<&Value>, at: &str, ignored: &mut Vec<String>) -> Option<String> {
     text(v, at, 64, ignored)
 }
