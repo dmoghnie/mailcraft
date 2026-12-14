@@ -41,8 +41,8 @@ fn how_long_deep_copies_take() {
 /// elements deep, and a megabyte took twenty seconds to read; ghost tables left open each in a
 /// comment of its own, every one in the last one's cell, six. Then, read as blocks past a few
 /// tables, they flattened the tables of messages that nest no deeper than a browser shows. A
-/// copy nested past what's read, or nesting more than two dozen tables, is read as the message
-/// came, without Outlook's copy.
+/// copy nested past what's read is read as the message came, without Outlook's copy; one
+/// nesting more than two dozen tables is read.
 #[test]
 fn tables_left_open_are_read_in_time() {
     // The work counted: the bytes looked through, held in proportion to the message.
@@ -54,15 +54,15 @@ fn tables_left_open_are_read_in_time() {
         assert!(shown.ends_with(last) && text.trim_end().ends_with(last), "{}: {:?}", &html[..60], &text[text.len().saturating_sub(40)..]);
         assert!(!shown.contains("Deep"), "{shown:?}");
     }
-    // Nested more than two dozen tables deep: as the message came, its tables read as tables
-    // (found in review: written two dozen tables deep, a long copy took a second and a half to
-    // show).
+    // Nested more than two dozen tables deep: Outlook's copy, its tables read as tables (found in
+    // review: written two dozen tables deep, a long copy took a second and a half to show; gap 4:
+    // one nesting more was read as the message came, without its copy).
     let html = format!(
         "<!--[if mso]><table><tr><td><![endif]-->{}<p>One</p><b>Two</td><td>Three<div>Four</td></tr><tr><td>Five",
         "<table><tr><td>".repeat(30)
     );
     let ready = crate::layout::ready(&html, &outlook_copy(&html));
-    assert!(!ready.copy, "{}", ready.shown);
+    assert!(ready.copy, "{}", ready.shown);
     let p = work::linear(html.len(), || message(&html));
     assert!(shown(&p).split('|').any(|l| l.contains("One") && l.contains("Three")), "{:?}", shown(&p));
     assert!(p.text.lines().any(|l| l.contains("One") && l.contains("Three")), "{:?}", p.text);
@@ -136,8 +136,9 @@ fn tables_nested_as_newsletters_nest_them_stay_tables() {
         assert!(text.lines().any(|l| l.contains(row[0]) && l.contains(row[1])), "{text:?}");
         assert_eq!(message(&format!("{ghost}{values}{ghost_end}")).text, text, "{values}");
     }
-    // A table of columns, or of values, around one nested deeper than Outlook's copy is read
-    // keeps its columns.
+    // A table of columns, or of values, around one nested two dozen deep keeps its columns where
+    // it's shown; in its text, the columns of one that lays the message out are read one after
+    // the other, as in any copy of Outlook's.
     let deep = |inner: &str| format!("{}{inner}{}", "<table><tr><td>".repeat(25), "</td></tr></table>".repeat(25));
     let beside = format!(
         r#"<table role="presentation"><tr><td width="300">{}</td><td width="300"><table><tr><td><p>Right column words</p></td></tr></table></td></tr></table>"#,
@@ -147,10 +148,13 @@ fn tables_nested_as_newsletters_nest_them_stay_tables() {
         "<table><tr><th>Item</th><th>Note</th></tr><tr><td>Mug</td><td>Blue</td></tr><tr><td>Tea</td><td>{}</td></tr></table>",
         deep("Green")
     );
-    for (html, row) in [(beside, ["Left column words", "Right column words"]), (around, ["Mug", "Blue"])] {
+    for (html, row, text) in [
+        (beside, ["Left column words", "Right column words"], "Left column words\n\nRight column words".to_string()),
+        (around.clone(), ["Mug", "Blue"], message(&around).text),
+    ] {
         let p = message(&format!("{ghost}{html}{ghost_end}"));
         assert!(shown(&p).split('|').any(|l| l.contains(row[0]) && l.contains(row[1])), "{:?}", shown(&p));
-        assert_eq!(p.text, message(&html).text);
+        assert_eq!(p.text, text);
     }
 }
 
@@ -173,4 +177,49 @@ fn boxes_left_open_are_read_in_time() {
         assert!(!outlook_copy(html).nests, "{html}");
     }
     assert!(outlook_copy(&format!("<!--[if mso]>{}{}<![endif]-->", "<div>".repeat(40), "</div>".repeat(40))).nests);
+}
+
+/// A newsletter as the programs that write them nest one, `sections` deep: each section a box
+/// of the column's width with a table of one cell in it, Outlook given a ghost table around it
+/// all, and its two columns, in the innermost, as a ghost table of two cells (boxes side by side
+/// for the others), a button under them; and a line only the others are given.
+fn newsletter(sections: usize) -> String {
+    let ghost = r#"<!--[if mso | IE]><table align="center" border="0" cellpadding="0" cellspacing="0" class="" style="width:600px;" width="600"><tr><td style="line-height:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->"#;
+    let ghost_end = "<!--[if mso | IE]></td></tr></table><![endif]-->";
+    let section = r#"<div style="margin:0px auto;max-width:600px;"><table align="center" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;"><tbody><tr><td style="direction:ltr;font-size:0px;padding:4px 0;text-align:center;">"#;
+    let section_end = "</td></tr></tbody></table></div>";
+    let columns = r#"<!--[if mso | IE]><table role="presentation" border="0" cellpadding="0" cellspacing="0"><tr><td style="vertical-align:top;width:300px;"><![endif]--><div class="column" style="display:inline-block;width:300px"><p>Left column words</p></div><!--[if mso | IE]></td><td style="vertical-align:top;width:300px;"><![endif]--><div class="column" style="display:inline-block;width:300px"><p>Right column words</p></div><!--[if mso | IE]></td></tr></table><![endif]-->"#;
+    let mut html = String::from(r#"<html><head><style>.column p { margin: 0; font-family: Arial }</style></head><body><div class="body">"#);
+    html.push_str(ghost);
+    for i in 0..sections {
+        html.push_str(section);
+        html.push_str(&format!("<p>Section {i}</p>"));
+    }
+    html.push_str(columns);
+    html.push_str(
+        r#"<p>The deepest words</p><a href="https://shop.studio.example/sale" style="background:#d6336c;padding:8px 16px">Shop the sale</a>"#,
+    );
+    html.push_str(&section_end.repeat(sections));
+    html.push_str(ghost_end);
+    html.push_str("<!--[if !mso]><!--><p>For browsers only</p><!--<![endif]--></div></body></html>");
+    html
+}
+
+/// Gap 4: a newsletter whose copy for Outlook nested more than two dozen tables was read as it
+/// gives other programs, not as Outlook. Thirty tables deep, its copy for Outlook is read: its
+/// two columns side by side where it's shown, all its words in its text, the line only the
+/// others are given left out.
+#[test]
+fn a_newsletter_thirty_tables_deep_is_read_as_outlook_reads_it() {
+    let html = newsletter(28);
+    let copy = outlook_copy(&html);
+    assert!(copy.tables);
+    assert!(crate::layout::ready(&html, &copy).copy);
+    let p = message(&html);
+    let shown = shown(&p);
+    assert!(shown.split('|').any(|l| l.contains("Left column words") && l.contains("Right column words")), "{shown:?}");
+    for words in ["Section 0", "Section 27", "Left column words", "Right column words", "The deepest words", "Shop the sale"] {
+        assert!(p.text.contains(words), "{words}: {:?}", p.text);
+    }
+    assert!(!p.text.contains("For browsers only") && !shown.contains("For browsers only"), "{:?}", p.text);
 }

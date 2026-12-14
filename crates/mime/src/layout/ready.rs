@@ -5,10 +5,9 @@
 //! newsletter's columns came out side by side in its text, lines of spaces between them).
 //!
 //! Outlook's copy is read from the tree only when the tree reshapes it, and the tree is written
-//! out only when all of the message is in it: one that reaches a cap, or a copy of Outlook's
-//! nesting more than two dozen tables ([`MAX_COPY_TABLES`]), is read as it came, as it was
-//! before Outlook's copy was read (found in review: written from a tree that left elements out,
-//! paragraphs ran together, and tables past those nested deep were read a cell to a line).
+//! out only when all of the message is in it: one that reaches a cap is read as it came, as it
+//! was before Outlook's copy was read (found in review: written from a tree that left elements
+//! out, paragraphs ran together, and tables past those nested deep were read a cell to a line).
 //! What's hidden from Outlook is marked where it is in the HTML as it came
 //! ([`crate::html::marked_hidden`]), so that a message isn't written out again just to leave it
 //! out (found in review: a megabyte table with it anywhere took twice as long to read).
@@ -75,15 +74,10 @@ fn read(html: &str, outlook: Option<&OutlookCopy>, hide: bool) -> Option<Ready> 
         return None;
     }
     let done = std::panic::catch_unwind(|| {
+        // However many tables it nests: the text converter is given few of them one in another
+        // ([`crate::html::deep`]; found in review: a copy of tables left open, two dozen deep, took
+        // a second and a half to read, and one nesting more was read as the message came).
         let tree = parse_as(html, copy)?;
-        // Outlook's copy nesting more than two dozen tables is read as the message came, without
-        // it: each table nested in another costs the text converter more, and none of them
-        // is made blocks to spare it (found in review: a copy of tables left open, two dozen deep,
-        // took a second and a half to read; then, its outermost tables made blocks, a table of
-        // columns or of values around a deep one lost its columns).
-        if copy && tables_nested(&tree.root) > MAX_COPY_TABLES {
-            return None;
-        }
         let mut root = tree.root;
         let mut sheet_hides = false;
         if styles {
@@ -411,11 +405,4 @@ fn raw(t: &str, tag: &str, out: &mut String) {
 /// picture and name in a table of their own read a cell to a line).
 fn layout_table(n: &Node) -> bool {
     n.attr(crate::html::OUTLOOK_TABLE).is_some() || n.attr("role").is_some_and(|r| r.trim().eq_ignore_ascii_case("presentation"))
-}
-
-/// How many tables are nested one in another in `n`, itself counted. It goes no deeper than the
-/// tree ([`MAX_OPEN`]).
-fn tables_nested(n: &Node) -> usize {
-    let most = n.kids.iter().map(|k| if let Kid::El(e) = k { tables_nested(e) } else { 0 }).max().unwrap_or(0);
-    most.saturating_add(usize::from(n.tag == "table"))
 }

@@ -36,9 +36,6 @@ pub use write::to_html;
 const MAX_DEPTH: usize = 12;
 /// Boxes on the way to a part taken for wrappers, at most: past it they count for depth.
 const MAX_UNWRAPPED: usize = 24;
-/// Tables nested one in another in Outlook's copy of a message, at most: past that, the message
-/// is read as it came, without it (each table nested deeper makes its text slower to read).
-const MAX_COPY_TABLES: usize = 24;
 /// More cells than this in a message: no layout (it flows as text).
 pub(crate) const MAX_CELLS: usize = 1_500;
 /// Elements kept open at once while reading.
