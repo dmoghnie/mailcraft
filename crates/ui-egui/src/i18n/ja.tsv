@@ -3173,7 +3173,6 @@ count	occurrences	回
 	Lost	失注
 	The deals couldn't be saved: {why}. MailCraft tries again shortly.	商談を保存できませんでした: {why}。MailCraft はまもなく再試行します。
 	A change to the deals wasn't saved: {why}.	商談への変更は保存されませんでした: {why}。
-	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	進行中の商談はありません。依頼すると、MailCraft の AI が会話から商談を追加します。
 	Next step {day}	次のステップ {day}
 	With {name}	相手: {name}
 	Someone no longer in your contacts	連絡先にもういない人
@@ -3438,3 +3437,28 @@ count	occurrences	回
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft ではディレクトリのこれらの名前のアドレスがわからないため、メールが組織の外に送られる可能性があります: {names}
 	Your organisation keeps it from AI agents	組織により AI エージェントから除外されています
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	スクリプト {name} 用に保存されたエージェントのセッションは使えなくなりました。新しいセッションを始めるため、確認を求められます。
+	A conversation no longer there	もう存在しないスレッド
+	Choose the person	担当者を選択
+	Closed deals	終了した商談
+	Currency	通貨
+	Deal	商談
+	Deal added	商談を追加しました
+	Deal changed	商談を変更しました
+	Deal closed as lost	商談を失注として終了しました
+	Deal closed as won	商談を成約として終了しました
+	Find a contact	連絡先を検索
+	Find a message	メッセージを検索
+	Find a task	タスクを検索
+	Link a conversation	スレッドをリンク
+	Link a task	タスクをリンク
+	Next step	次のステップ
+	No closed deals. A deal won or lost is kept here.	終了した商談はありません。成約または失注した商談はここに保管されます。
+	No messages to link	リンクできるメッセージはありません
+	No open deals. Add one with New deal, or ask MailCraft's AI to add one from a conversation.	進行中の商談はありません。「新しい商談」で追加するか、MailCraft の AI にスレッドから追加するよう頼んでください。
+	No tasks to link	リンクできるタスクはありません
+	Open the deal	商談を開く
+	Organisation	組織
+	Stage	段階
+	Value	金額
+	Won or lost, the deal is closed: it's kept, under Closed deals.	成約または失注すると商談は終了し、「終了した商談」に保管されます。
+	{name} – Deal	{name} – 商談

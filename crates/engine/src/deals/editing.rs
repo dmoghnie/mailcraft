@@ -95,7 +95,8 @@ impl Session {
             back.reverse();
             self.remember(Undo::Deal { writes: back });
         }
-        Ok(json!({"deal": deal.uid, "made": was.is_none(), "changed": changed, "undo": undo, "stage": deal.stage.code()}))
+        let closed = was.as_ref().is_some_and(|w| w.stage.open()) && !deal.stage.open();
+        Ok(json!({"deal": deal.uid, "made": was.is_none(), "changed": changed, "undo": undo, "closed": closed, "stage": deal.stage.code()}))
     }
 
     /// `base` with the fields `v` gives, checked as the store checks them.

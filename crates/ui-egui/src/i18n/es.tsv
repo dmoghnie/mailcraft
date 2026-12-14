@@ -3177,7 +3177,6 @@ count	occurrences	repeticiones
 	Lost	Perdido
 	The deals couldn't be saved: {why}. MailCraft tries again shortly.	No se pudieron guardar los negocios: {why}. MailCraft lo intentará de nuevo en breve.
 	A change to the deals wasn't saved: {why}.	Un cambio en los negocios no se guardó: {why}.
-	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	No hay negocios abiertos. La IA de MailCraft añade uno a partir de una conversación cuando se lo pide.
 	Next step {day}	Siguiente paso {day}
 	With {name}	Con {name}
 	Someone no longer in your contacts	Alguien que ya no está en sus contactos
@@ -3442,3 +3441,28 @@ count	occurrences	repeticiones
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft no ve las direcciones de estos nombres de su directorio, así que el correo puede salir de su organización: {names}
 	Your organisation keeps it from AI agents	Tu organización lo mantiene fuera del alcance de los agentes de IA
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	La sesión de agente guardada del script {name} ya no funciona: empieza una nueva, sobre la que se le pregunta.
+	A conversation no longer there	Una conversación que ya no existe
+	Choose the person	Elegir la persona
+	Closed deals	Negocios cerrados
+	Currency	Moneda
+	Deal	Negocio
+	Deal added	Negocio añadido
+	Deal changed	Negocio cambiado
+	Deal closed as lost	Negocio cerrado como perdido
+	Deal closed as won	Negocio cerrado como ganado
+	Find a contact	Buscar un contacto
+	Find a message	Buscar un mensaje
+	Find a task	Buscar una tarea
+	Link a conversation	Vincular una conversación
+	Link a task	Vincular una tarea
+	Next step	Próximo paso
+	No closed deals. A deal won or lost is kept here.	No hay negocios cerrados. Un negocio ganado o perdido se guarda aquí.
+	No messages to link	No hay mensajes para vincular
+	No open deals. Add one with New deal, or ask MailCraft's AI to add one from a conversation.	No hay negocios abiertos. Añade uno con Nuevo negocio, o pide a la IA de MailCraft que añada uno a partir de una conversación.
+	No tasks to link	No hay tareas para vincular
+	Open the deal	Abrir el negocio
+	Organisation	Organización
+	Stage	Etapa
+	Value	Valor
+	Won or lost, the deal is closed: it's kept, under Closed deals.	Ganado o perdido, el negocio queda cerrado: se guarda en Negocios cerrados.
+	{name} – Deal	{name} – Negocio

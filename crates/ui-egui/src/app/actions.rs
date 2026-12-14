@@ -459,6 +459,10 @@ impl MailApp {
                 {
                     a.rule.path = dir.join("archive.pst").display().to_string();
                 }
+                // A deal's form offers the newest messages to link it to.
+                if let Dialog::Deal(f) = &mut d {
+                    f.offer(self.session.deal_messages_offered());
+                }
                 self.ui.dialog = Some(d);
                 // For the main window's message, not one in a window of its own (a window's
                 // action says so once it's open, `ForCompose`).
@@ -717,6 +721,9 @@ impl MailApp {
             Ok(v) => {
                 if id == "contact.create" {
                     self.ui.person = v.get("uid").and_then(Value::as_str).map(str::to_string);
+                }
+                if id == "hub.save" {
+                    self.deal_saved(&v);
                 }
                 // A task made is the one picked in the list.
                 if id == "task.create" {

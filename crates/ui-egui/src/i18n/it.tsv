@@ -3176,7 +3176,6 @@ count	occurrences	ripetizioni
 	Lost	Persa
 	The deals couldn't be saved: {why}. MailCraft tries again shortly.	Non è stato possibile salvare le trattative: {why}. MailCraft riproverà a breve.
 	A change to the deals wasn't saved: {why}.	Una modifica alle trattative non è stata salvata: {why}.
-	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	Nessuna trattativa aperta. L’IA di MailCraft ne aggiunge una da una conversazione quando glielo chiedi.
 	Next step {day}	Prossimo passo {day}
 	With {name}	Con {name}
 	Someone no longer in your contacts	Qualcuno che non è più nei tuoi contatti
@@ -3441,3 +3440,28 @@ count	occurrences	ripetizioni
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft non vede gli indirizzi di questi nomi della tua rubrica aziendale, quindi la posta potrebbe uscire dalla tua organizzazione: {names}
 	Your organisation keeps it from AI agents	La tua organizzazione lo tiene lontano dagli agenti IA
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	La sessione agente conservata per lo script {name} non funziona più: ne avvia una nuova, che le viene chiesta.
+	A conversation no longer there	Una conversazione che non c’è più
+	Choose the person	Scegli la persona
+	Closed deals	Trattative chiuse
+	Currency	Valuta
+	Deal	Trattativa
+	Deal added	Trattativa aggiunta
+	Deal changed	Trattativa modificata
+	Deal closed as lost	Trattativa chiusa come persa
+	Deal closed as won	Trattativa chiusa come vinta
+	Find a contact	Cerca un contatto
+	Find a message	Cerca un messaggio
+	Find a task	Cerca un’attività
+	Link a conversation	Collega una conversazione
+	Link a task	Collega un’attività
+	Next step	Prossimo passo
+	No closed deals. A deal won or lost is kept here.	Nessuna trattativa chiusa. Una trattativa vinta o persa viene conservata qui.
+	No messages to link	Nessun messaggio da collegare
+	No open deals. Add one with New deal, or ask MailCraft's AI to add one from a conversation.	Nessuna trattativa aperta. Aggiungine una con Nuova trattativa, o chiedi all’IA di MailCraft di aggiungerne una da una conversazione.
+	No tasks to link	Nessuna attività da collegare
+	Open the deal	Apri la trattativa
+	Organisation	Organizzazione
+	Stage	Fase
+	Value	Valore
+	Won or lost, the deal is closed: it's kept, under Closed deals.	Vinta o persa, la trattativa è chiusa: viene conservata in Trattative chiuse.
+	{name} – Deal	{name} – Trattativa

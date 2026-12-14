@@ -78,8 +78,8 @@ fn a_deal_is_made_changed_and_closed_by_hand_and_a_change_is_undone() {
     assert!(sent.iter().any(|w| matches!(w, HubWrite::Unlink { .. })) && sent.iter().any(|w| matches!(w, HubWrite::Link { .. })), "{sent:?}");
 
     // Closed as won: still kept, and Undo opens it again.
-    s.run("hub.save", &json!({"deal": uid, "stage": "won"})).unwrap();
-    assert_eq!(deal(&s, &uid).stage, Stage::Won);
+    let won = s.run("hub.save", &json!({"deal": uid, "stage": "won"})).unwrap();
+    assert_eq!((deal(&s, &uid).stage, won["closed"].as_bool(), won["undo"].as_bool()), (Stage::Won, Some(true), Some(true)));
     s.run("edit.undo", &json!({})).unwrap();
     assert_eq!(deal(&s, &uid).stage, Stage::Proposal);
     s.run("hub.save", &json!({"deal": uid, "stage": "lost"})).unwrap();

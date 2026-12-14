@@ -3177,7 +3177,6 @@ count	occurrences	occurrences
 	Lost	Perdue
 	The deals couldn't be saved: {why}. MailCraft tries again shortly.	Les affaires n’ont pas pu être enregistrées : {why}. MailCraft réessaiera bientôt.
 	A change to the deals wasn't saved: {why}.	Une modification des affaires n’a pas été enregistrée : {why}.
-	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	Aucune affaire en cours. L’IA de MailCraft en ajoute une à partir d’une conversation quand vous le lui demandez.
 	Next step {day}	Prochaine étape {day}
 	With {name}	Avec {name}
 	Someone no longer in your contacts	Une personne qui n’est plus dans vos contacts
@@ -3442,3 +3441,28 @@ count	occurrences	occurrences
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft ne voit pas les adresses de ces noms de votre annuaire : le courrier peut donc partir hors de votre organisation : {names}
 	Your organisation keeps it from AI agents	Votre organisation le tient à l'écart des agents IA
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	La session d’agent conservée pour le script {name} ne fonctionne plus : il en commence une nouvelle, qui vous est demandée.
+	A conversation no longer there	Une conversation qui n’existe plus
+	Choose the person	Choisir la personne
+	Closed deals	Affaires closes
+	Currency	Devise
+	Deal	Affaire
+	Deal added	Affaire ajoutée
+	Deal changed	Affaire modifiée
+	Deal closed as lost	Affaire close comme perdue
+	Deal closed as won	Affaire close comme gagnée
+	Find a contact	Rechercher un contact
+	Find a message	Rechercher un message
+	Find a task	Rechercher une tâche
+	Link a conversation	Lier une conversation
+	Link a task	Lier une tâche
+	Next step	Prochaine étape
+	No closed deals. A deal won or lost is kept here.	Aucune affaire close. Une affaire gagnée ou perdue est conservée ici.
+	No messages to link	Aucun message à lier
+	No open deals. Add one with New deal, or ask MailCraft's AI to add one from a conversation.	Aucune affaire en cours. Ajoutez-en une avec Nouvelle affaire, ou demandez à l’IA de MailCraft d’en ajouter une à partir d’une conversation.
+	No tasks to link	Aucune tâche à lier
+	Open the deal	Ouvrir l’affaire
+	Organisation	Organisation
+	Stage	Étape
+	Value	Valeur
+	Won or lost, the deal is closed: it's kept, under Closed deals.	Gagnée ou perdue, l’affaire est close : elle est conservée sous Affaires closes.
+	{name} – Deal	{name} – Affaire

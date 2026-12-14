@@ -104,6 +104,7 @@ impl Dialog {
         match self {
             Dialog::Event(_) => Some("event"),
             Dialog::Task(_) => Some("task"),
+            Dialog::Deal(_) => Some("deal"),
             Dialog::Contact(_) => Some("contact"),
             Dialog::Person(_) => Some("person"),
             _ => None,
@@ -117,6 +118,7 @@ impl Dialog {
         match (self, other) {
             (Dialog::Event(a), Dialog::Event(b)) => same(&a.uid, &b.uid),
             (Dialog::Task(a), Dialog::Task(b)) => same(&a.uid, &b.uid),
+            (Dialog::Deal(a), Dialog::Deal(b)) => same(&a.uid, &b.uid),
             (Dialog::Contact(a), Dialog::Contact(b)) => same(&a.uid, &b.uid),
             (Dialog::Person(a), Dialog::Person(b)) => a.all.email.eq_ignore_ascii_case(&b.all.email),
             _ => false,
@@ -133,6 +135,7 @@ impl Dialog {
         match self {
             Dialog::Event(f) => named(&f.summary, |n| tf!("{name} – Event", name = n), if f.uid.is_some() { "Event" } else { "New event" }),
             Dialog::Task(f) => named(&f.title, |n| tf!("{name} – Task", name = n), if f.uid.is_some() { "Task" } else { "New task" }),
+            Dialog::Deal(f) => named(&f.title, |n| tf!("{name} – Deal", name = n), if f.uid.is_some() { "Deal" } else { "New deal" }),
             Dialog::Contact(f) => named(&f.name, |n| tf!("{name} – Contact", name = n), if f.uid.is_some() { "Edit contact" } else { "New contact" }),
             Dialog::Person(f) => {
                 if f.all.name.trim().is_empty() {
@@ -143,6 +146,16 @@ impl Dialog {
             }
             _ => String::new(),
         }
+    }
+
+    /// A new deal of the business hub (Tasks › Deals).
+    pub fn new_deal(s: &Session) -> Dialog {
+        Dialog::Deal(Box::new(crate::pim_dialogs::DealForm::new(s)))
+    }
+
+    /// Deal `uid`'s form, while the hub has it.
+    pub fn open_deal(s: &Session, uid: &str) -> Option<Dialog> {
+        crate::pim_dialogs::DealForm::open(s, uid).map(|f| Dialog::Deal(Box::new(f)))
     }
 
     pub fn move_to() -> Dialog {
@@ -400,6 +413,7 @@ impl Dialog {
             }
             Dialog::Event(f) => f.error = Some(e),
             Dialog::Task(f) => f.error = Some(e),
+            Dialog::Deal(f) => f.error = Some(e),
             Dialog::Contact(f) => f.error = Some(e),
             Dialog::Vacation(f) => f.error = Some(e),
             Dialog::Archive(f) => f.error = Some(e),

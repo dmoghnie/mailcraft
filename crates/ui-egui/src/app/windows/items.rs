@@ -140,7 +140,7 @@ impl UiState {
 /// What the form of item `d` would save, as the item is stored now: `None` for a form of nothing
 /// stored (a new one, a person's card); `Some(None)` when it's gone.
 fn as_stored(d: &Dialog, s: &Session) -> Option<Option<String>> {
-    use crate::pim_dialogs::{ContactForm, EventForm, TaskForm};
+    use crate::pim_dialogs::{ContactForm, DealForm, EventForm, TaskForm};
     let form = match d {
         Dialog::Event(f) => {
             let (uid, at) = (f.uid.as_deref()?, f.occurrence.unwrap_or(0));
@@ -148,6 +148,7 @@ fn as_stored(d: &Dialog, s: &Session) -> Option<Option<String>> {
             now.map(|f| f.params())
         }
         Dialog::Task(f) => TaskForm::open(s, f.uid.as_deref()?).map(|f| f.params()),
+        Dialog::Deal(f) => DealForm::open(s, f.uid.as_deref()?).map(|f| f.params()),
         Dialog::Contact(f) => s.find_person(f.uid.as_deref()?).map(|p| ContactForm::edit(p.card).params()),
         _ => return None,
     };
