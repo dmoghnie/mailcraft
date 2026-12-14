@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use mailcraft_model::dates::Civil;
 
-use super::super::restore::{Point, Then, apply_with};
+use super::super::restore::{MARK, Point, Then, apply_with};
 use super::*;
 
 const AT: Civil = Civil { year: 2026, month: 12, day: 14, hour: 10, minute: 30, weekday: 0 };
@@ -134,6 +134,38 @@ fn a_restore_stopped_at_any_step_is_put_back_at_the_next_start() {
             assert!(apply_pending_restore(&s.root, &AT).is_none());
             let _ = std::fs::remove_dir_all(&s.top);
         }
+    }
+}
+
+/// A start that stops once the restore is done, its record not yet removed, leaves the restore
+/// as it is: the next start never takes the restored folders for ones to remove.
+#[test]
+fn a_restore_done_but_for_its_record_is_left_done() {
+    for apart in [true, false] {
+        let s = setup(&format!("done-record-{apart}"), apart);
+        ask(&s);
+        let path = restore_file(&s.root).unwrap();
+        let mut record = Vec::new();
+        let done = apply_with(&s.root, &AT, &mut |p| {
+            if p == Point::Carried {
+                record = read(&path);
+            }
+            Then::Go
+        });
+        let done = done.unwrap().unwrap();
+        assert!(!record.is_empty());
+        for folder in [&s.root, &s.files] {
+            assert!(!folder.join(MARK).exists(), "{}: no longer the restore's", folder.display());
+        }
+        std::fs::write(&path, &record).unwrap();
+        assert!(apply_pending_restore(&s.root, &AT).is_none(), "nothing to undo or say");
+        assert!(!path.exists());
+        assert_eq!(read(&s.root.join("accounts.json")), b"new");
+        assert_eq!(read(&s.files.join("zoe@studio.example.mailcraft")), b"new");
+        for aside in &done.aside {
+            assert!(aside.is_dir(), "{}", aside.display());
+        }
+        let _ = std::fs::remove_dir_all(&s.top);
     }
 }
 

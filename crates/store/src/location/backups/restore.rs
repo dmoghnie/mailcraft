@@ -5,8 +5,8 @@
 //! ([`apply_pending_restore`]). Until then it can be called off ([`cancel_restore`]).
 //!
 //! At the start, the backup is checked again and brought into new folders beside the data folder
-//! and the data files' folder (`MailCraft restoring`), with the same code as the command's
-//! restore ([`super::bring_in`]); only then are the two folders in use renamed aside with the date
+//! and the data files' folder (`MailCraft restoring`, each marked as the restore's own until it's
+//! done), with the same code as the command's restore ([`super::bring_in`]); only then are the two folders in use renamed aside with the date
 //! (`MailCraft before restore 2026-12-14 1030`, never removed by MailCraft) and the new ones
 //! renamed into their places. What a backup never holds, being this computer's (where the data
 //! files were moved to, a move asked for, the backup schedule), is carried over from the folder
@@ -16,7 +16,7 @@
 //! data folder. Should one not go back, the file stays, the next start tries again, and the
 //! window is told where they are. Every path in the file is checked before anything is done with
 //! it: only folders beside the data folder and the data files' folder, under the names a restore
-//! gives them, are ever renamed or removed.
+//! gives them, are ever renamed, and only those holding the restore's mark are ever removed.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 use mailcraft_model::dates::Civil;
 use serde::{Deserialize, Serialize};
 
-use super::manifest::{bring_in, check_backup};
+use super::manifest::{check_backup, copy_in};
 use super::*;
 
 /// What the file beside the data folder says it is.
@@ -42,6 +42,10 @@ const NUMBER_MAX: u32 = 99;
 /// This computer's own files in the data folder, which a backup never holds: carried over from
 /// the one set aside (where the data files were moved to, a move asked for, the schedule).
 const CARRIED: [&str; 3] = [super::super::LOCATION, super::super::PENDING, SCHEDULE];
+/// In each new folder a backup is brought into, from the moment it's made until the restore is
+/// done: what says a folder is a restore's own, to remove when it's put back. A folder without
+/// it (the one in use, never moved, or one a restore finished) is never removed.
+pub(super) const MARK: &str = ".mailcraft-restoring";
 
 /// How far a restore has come, as the file beside the data folder says.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -236,6 +240,12 @@ pub(super) fn apply_with(root: &Path, at: &Civil, hook: &mut dyn FnMut(Point) ->
     };
     Some(match journal.step {
         Step::Asked => restore(&path, journal, at, hook),
+        // Finished, but for its record: nothing to undo or say.
+        Step::Swapping if finished(&journal) => {
+            log::warn!("{}: a restore finished at an earlier start left its record; removed", path.display());
+            let _ = std::fs::remove_file(&path);
+            return None;
+        }
         Step::Copying | Step::Swapping => {
             log::warn!("a restore from {} stopped part way at the last start: put back", journal.from.display());
             Err(put_back(&path, &journal, "MailCraft stopped while it was restoring the backup".into()))
@@ -279,7 +289,10 @@ fn restore(path: &Path, mut journal: Journal, at: &Civil, hook: &mut dyn FnMut(P
         Some(Err(why)) => return failed(&journal, why),
         None => return Err(not(&journal, crashed())),
     }
-    match step(hook, Point::Copied, bring_in(&checked, &staged_root, &staged_files).map(|_| ())) {
+    let copied = marked_new(&staged_root)
+        .and_then(|()| if inside { Ok(()) } else { marked_new(&staged_files) })
+        .and_then(|()| copy_in(&checked, &staged_root, &staged_files).map(|_| ()).map_err(|e| e.to_string()));
+    match step(hook, Point::Copied, copied) {
         Some(Ok(())) => {}
         Some(Err(why)) => return failed(&journal, why),
         None => return Err(not(&journal, crashed())),
@@ -322,11 +335,23 @@ fn restore(path: &Path, mut journal: Journal, at: &Civil, hook: &mut dyn FnMut(P
         Some(Err(why)) => return failed(&journal, why),
         None => return Err(not(&journal, crashed())),
     }
+    // Done: the new folders are no longer the restore's to remove, and the renames are on the
+    // disk before the record that they're to be undone goes.
+    for folder in [&root, &files] {
+        let mark = folder.join(MARK);
+        if let Err(e) = std::fs::remove_file(&mark)
+            && e.kind() != std::io::ErrorKind::NotFound
+        {
+            log::warn!("{}: not removed: {e}", mark.display());
+        }
+    }
+    for parent in [root.parent(), files.parent()].into_iter().flatten() {
+        super::durable::flush_folder(parent);
+    }
     if let Err(e) = std::fs::remove_file(path) {
         // Done all the same: at the next start it's put back, and nothing is lost.
         log::warn!("{}: not removed: {e}", path.display());
     }
-    super::durable::flush_folder(root.parent().unwrap_or(&root));
     let aside: Vec<PathBuf> = journal.aside_root.iter().chain(journal.aside_files.iter()).cloned().collect();
     log::info!("restored {} files from {}; the folders before are set aside", checked.files(), journal.from.display());
     Ok(Restored { from: journal.from.clone(), files: checked.files(), aside, outside: checked.outside().to_vec() })
@@ -366,42 +391,63 @@ fn carry_over(aside: Option<&Path>, root: &Path) -> std::result::Result<(), Stri
     Ok(())
 }
 
-/// Everything a restore did undone, as `journal` says it got: the new folders removed, the ones
-/// set aside renamed back. The file is removed once they're back; kept, with the folders that
-/// didn't go back, when one couldn't, so the next start tries again. `why`: why it's put back.
+/// A new folder at `dir` for a backup to be brought into, marked as the restore's own.
+fn marked_new(dir: &Path) -> std::result::Result<(), String> {
+    let failed = |e: std::io::Error| format!("{}: {e}", dir.display());
+    std::fs::create_dir(dir).map_err(failed)?;
+    let mark = dir.join(MARK);
+    std::fs::File::create(&mark).and_then(|f| f.sync_all()).map_err(failed)
+}
+
+/// Whether `dir` is a folder a restore made (it holds [`MARK`]), or one it made that's still
+/// empty.
+fn restores_own(dir: &Path) -> bool {
+    dir.join(MARK).is_file() || std::fs::read_dir(dir).is_ok_and(|mut d| d.next().is_none())
+}
+
+/// Whether the restore `journal` records was finished, only its record left: the folders set
+/// aside are there, and nothing in place of the ones in use, nor any new folder, is the
+/// restore's own.
+fn finished(journal: &Journal) -> bool {
+    let staged_gone = journal.staged_root.iter().chain(journal.staged_files.iter()).all(|s| !s.exists());
+    let aside_there = journal.aside_root.iter().chain(journal.aside_files.iter()).all(|a| a.exists());
+    journal.step == Step::Swapping
+        && staged_gone
+        && aside_there
+        && [&journal.root, &journal.files].iter().all(|c| c.exists() && !c.join(MARK).exists())
+}
+
+/// Everything a restore did undone, as `journal` says it got: the folders it made removed (only
+/// those holding its [`MARK`]), the ones set aside renamed back where nothing is in their place.
+/// The file is removed once they're back; kept, with the folders that didn't go back, when one
+/// couldn't, so the next start tries again. `why`: why it's put back.
 fn put_back(path: &Path, journal: &Journal, why: String) -> NotRestored {
     let mut stuck = Vec::new();
+    let inside = journal.files.starts_with(&journal.root);
     if journal.step == Step::Swapping {
-        for (current, aside) in [(&journal.root, &journal.aside_root), (&journal.files, &journal.aside_files)] {
-            match aside {
-                // Set aside (or about to be): back, once what took its place is gone.
-                Some(aside) if aside.exists() => {
-                    if current.exists()
-                        && let Err(e) = std::fs::remove_dir_all(current)
-                    {
-                        log::warn!("{}: the restored folder couldn't be removed: {e}", current.display());
-                    }
-                    if let Err(e) = std::fs::rename(aside, current) {
-                        log::warn!("{}: couldn't be put back: {e}", aside.display());
-                        stuck.push(aside.clone());
-                    }
-                }
-                Some(_) => {}
-                // Nothing was there: what's there now is the backup's.
-                None if journal.staged_root.is_some()
-                    && current.exists()
-                    && !(current == &journal.files && journal.files.starts_with(&journal.root)) =>
-                {
-                    if let Err(e) = std::fs::remove_dir_all(current) {
-                        log::warn!("{}: the restored folder couldn't be removed: {e}", current.display());
-                    }
-                }
-                None => {}
+        let pairs = [(&journal.root, &journal.aside_root), (&journal.files, &journal.aside_files)];
+        for (current, aside) in pairs.into_iter().take(if inside { 1 } else { 2 }) {
+            // In its place, the folder the backup was brought into: removed.
+            if current.exists()
+                && current.join(MARK).is_file()
+                && let Err(e) = std::fs::remove_dir_all(current)
+            {
+                log::warn!("{}: the restored folder couldn't be removed: {e}", current.display());
+            }
+            let Some(aside) = aside.as_ref().filter(|a| a.exists()) else { continue };
+            if current.exists() {
+                // Never moved, or the restore's couldn't go: the one set aside stays where it is.
+                log::warn!("{}: left set aside, as {} is there", aside.display(), current.display());
+                stuck.push(aside.clone());
+            } else if let Err(e) = std::fs::rename(aside, current) {
+                log::warn!("{}: couldn't be put back: {e}", aside.display());
+                stuck.push(aside.clone());
             }
         }
     }
     for staged in journal.staged_root.iter().chain(journal.staged_files.iter()) {
         if staged.exists()
+            && restores_own(staged)
             && let Err(e) = std::fs::remove_dir_all(staged)
         {
             log::warn!("{}: the folder the backup was brought into couldn't be removed: {e}", staged.display());

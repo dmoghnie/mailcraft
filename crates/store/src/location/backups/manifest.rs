@@ -147,6 +147,12 @@ pub(super) fn bring_in(checked: &Checked, root: &Path, files: &Path) -> Result<u
             return Err(BackupFailure::RestoreNotEmpty { folder: folder.to_path_buf(), data_files });
         }
     }
+    copy_in(checked, root, files)
+}
+
+/// The files of the backup `checked` copied into `root` and `files` (made when they aren't
+/// there), each flushed to the disk; how many. What's there already of another name is left.
+pub(super) fn copy_in(checked: &Checked, root: &Path, files: &Path) -> Result<usize, BackupFailure> {
     make_private_dir(root)?;
     std::fs::create_dir_all(files).map_err(io(files))?;
     for (source, tree, rel) in &checked.plan {
