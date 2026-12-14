@@ -20,6 +20,10 @@
 //! are. Every path in the file is checked before anything is done with it: only folders beside
 //! the data folder and the data files' folder, under the names a restore gives them, are ever
 //! renamed, and only those holding the restore's mark are ever removed.
+//!
+//! A backup locked with a password is opened with it as it's asked for, and the file beside the
+//! data folder says it's locked, never the password: the window keeps that in the system's
+//! keychain until the start, which hands it to [`apply_pending_restore`].
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -90,6 +94,9 @@ struct Journal {
     aside_root: Option<PathBuf>,
     #[serde(default)]
     aside_files: Option<PathBuf>,
+    /// The backup is locked with a password.
+    #[serde(default)]
+    locked: bool,
 }
 
 /// A restore asked for, waiting for the next start.
@@ -99,6 +106,8 @@ pub struct PendingRestore {
     pub from: PathBuf,
     /// When it was asked for (Unix seconds).
     pub asked: i64,
+    /// The backup is locked with a password: the start needs it.
+    pub locked: bool,
 }
 
 /// A restore done at this start.
@@ -169,9 +178,10 @@ pub fn restore_file(root: &Path) -> Option<PathBuf> {
 }
 
 /// Ask for the backup in `from` to be brought back into `root` and `files` at the next start:
-/// it's checked as `mailcraft-cli restore` checks it, and never one inside either folder (they
-/// go aside). One asked for before is replaced. Asked at `now` (Unix seconds).
-pub fn ask_restore(from: &Path, root: &Path, files: &Path, now: i64) -> Result<PendingRestore, BackupFailure> {
+/// it's checked as `mailcraft-cli restore` checks it (a locked one opened with `password`), and
+/// never one inside either folder (they go aside). One asked for before is replaced. Asked at
+/// `now` (Unix seconds).
+pub fn ask_restore(from: &Path, root: &Path, files: &Path, now: i64, password: Option<&Password>) -> Result<PendingRestore, BackupFailure> {
     let (root, files) = (&absolute(root), &absolute(files));
     if !from.is_absolute() || from.to_str().is_none() {
         return Err(BackupFailure::NotABackup { folder: from.to_path_buf(), error: std::io::ErrorKind::InvalidInput.into() });
@@ -182,7 +192,7 @@ pub fn ask_restore(from: &Path, root: &Path, files: &Path, now: i64) -> Result<P
     if within(from, root) || within(from, files) {
         return Err(BackupFailure::RestoreFromInside);
     }
-    check_backup(from)?;
+    let locked = check_backup(from, password)?.locked();
     let journal_path = restore_file(root).filter(|_| root.to_str().is_some() && files.to_str().is_some() && files.file_name().is_some());
     let journal_path = journal_path.ok_or_else(|| BackupFailure::NotDataFolder(root.to_path_buf()))?;
     let journal = Journal {
@@ -196,9 +206,10 @@ pub fn ask_restore(from: &Path, root: &Path, files: &Path, now: i64) -> Result<P
         staged_files: None,
         aside_root: None,
         aside_files: None,
+        locked,
     };
     save(&journal_path, &journal)?;
-    Ok(PendingRestore { from: journal.from, asked: now })
+    Ok(PendingRestore { from: journal.from, asked: now, locked })
 }
 
 /// The restore asked for, waiting for the next start of `root`'s MailCraft: none when there's
@@ -206,7 +217,7 @@ pub fn ask_restore(from: &Path, root: &Path, files: &Path, now: i64) -> Result<P
 pub fn pending_restore(root: &Path) -> Option<PendingRestore> {
     let root = absolute(root);
     let journal = read_journal(&restore_file(&root)?, &root).ok()??;
-    (journal.step == Step::Asked).then_some(PendingRestore { from: journal.from, asked: journal.asked })
+    (journal.step == Step::Asked).then_some(PendingRestore { from: journal.from, asked: journal.asked, locked: journal.locked })
 }
 
 /// Call off the restore asked for: whether one was waiting. One begun (only ever at a start) is
@@ -224,13 +235,15 @@ pub fn cancel_restore(root: &Path) -> Result<bool, BackupFailure> {
 
 /// Carry out the restore asked for, as MailCraft starts on `root` (at local time `at`), before
 /// anything opens it, its data files or the agents' store: what it came to, none when none was
-/// asked for. One a start before stopped part way is put back.
-pub fn apply_pending_restore(root: &Path, at: &Civil) -> RestoreOutcome {
-    apply_with(root, at, &mut |_| Then::Go)
+/// asked for. One a start before stopped part way is put back. A locked backup is opened with
+/// `password` (the one kept as it was asked for): without it, or with another, it isn't
+/// restored, and everything stays as it is.
+pub fn apply_pending_restore(root: &Path, at: &Civil, password: Option<&Password>) -> RestoreOutcome {
+    apply_with(root, at, password, &mut |_| Then::Go)
 }
 
 /// [`apply_pending_restore`], `hook` saying what happens at each [`Point`].
-pub(super) fn apply_with(root: &Path, at: &Civil, hook: &mut dyn FnMut(Point) -> Then) -> RestoreOutcome {
+pub(super) fn apply_with(root: &Path, at: &Civil, password: Option<&Password>, hook: &mut dyn FnMut(Point) -> Then) -> RestoreOutcome {
     let root = absolute(root);
     let path = restore_file(&root)?;
     let journal = match read_journal(&path, &root) {
@@ -244,7 +257,7 @@ pub(super) fn apply_with(root: &Path, at: &Civil, hook: &mut dyn FnMut(Point) ->
         }
     };
     Some(match journal.step {
-        Step::Asked => restore(&path, journal, at, hook),
+        Step::Asked => restore(&path, journal, at, password, hook),
         // Finished, but for its record (and perhaps a mark): nothing to undo or say.
         Step::Swapping if finished(&journal) => {
             log::warn!("{}: a restore finished at an earlier start left its record; removed", path.display());
@@ -261,10 +274,16 @@ pub(super) fn apply_with(root: &Path, at: &Civil, hook: &mut dyn FnMut(Point) ->
 
 /// The restore `journal` asks for, done: checked, copied into new folders, and those swapped
 /// with the ones in use. Put back on any failure.
-fn restore(path: &Path, mut journal: Journal, at: &Civil, hook: &mut dyn FnMut(Point) -> Then) -> std::result::Result<Restored, NotRestored> {
+fn restore(
+    path: &Path,
+    mut journal: Journal,
+    at: &Civil,
+    password: Option<&Password>,
+    hook: &mut dyn FnMut(Point) -> Then,
+) -> std::result::Result<Restored, NotRestored> {
     let not = |journal: &Journal, why: String| NotRestored { from: journal.from.clone(), why, stuck: Vec::new() };
     // Checked again: the drive may have gone, or the backup changed, since it was asked for.
-    let checked = match check_backup(&journal.from) {
+    let checked = match check_backup(&journal.from, password) {
         Ok(c) => c,
         Err(e) => {
             let _ = std::fs::remove_file(path);
@@ -579,10 +598,11 @@ pub fn fuzz_restore_record(input: &[u8]) -> bool {
 
 impl crate::Store {
     /// Ask for the backup in `from` to be brought back over this data folder and its data files
-    /// at the next start ([`ask_restore`]); refused for a cache with no data files' folder.
-    pub fn ask_restore(&self, from: &Path, now: i64) -> Result<PendingRestore, BackupFailure> {
+    /// at the next start ([`ask_restore`]), a locked one opened with `password`; refused for a
+    /// cache with no data files' folder.
+    pub fn ask_restore(&self, from: &Path, now: i64, password: Option<&Password>) -> Result<PendingRestore, BackupFailure> {
         let files = self.data_files_dir().ok_or_else(|| BackupFailure::NotDataFolder(self.root().to_path_buf()))?;
-        ask_restore(from, self.root(), &files, now)
+        ask_restore(from, self.root(), &files, now, password)
     }
 
     /// The restore asked for, waiting for the next start ([`pending_restore`]).

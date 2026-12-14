@@ -22,7 +22,7 @@ fn data(top: &Path) -> (PathBuf, PathBuf) {
 }
 
 fn dated<'a>(root: &'a Path, files: &'a Path, parent: &'a Path, name: &'a str, keep: usize) -> Dated<'a> {
-    Dated { root, files, parent, name, keep, set: SET, scheduled: true, leave_out: &[] }
+    Dated { root, files, parent, name, keep, set: SET, scheduled: true, leave_out: &[], password: None }
 }
 
 /// A backup of `top`'s data made in `parent` under `name`, keeping `keep`.
@@ -76,7 +76,7 @@ fn a_dated_backup_appears_whole_under_its_name_and_restores() {
     assert_eq!(second.path, parent.join("MailCraft backup 2026-12-09 0300 (2)"));
     assert_eq!(names(&parent), ["MailCraft backup 2026-12-09 0300", "MailCraft backup 2026-12-09 0300 (2)"]);
     let (root2, files2) = (top.join("restored"), top.join("restored files"));
-    assert_eq!(bring_back(&second.path, &root2, &files2).unwrap().files, 2);
+    assert_eq!(bring_back(&second.path, &root2, &files2, None).unwrap().files, 2);
     assert_eq!(std::fs::read(files2.join("zoe@studio.example.mailcraft")).unwrap(), b"data file");
 }
 
@@ -161,7 +161,7 @@ fn pruning_never_removes_what_a_backup_of_the_set_didnt_make() {
     let old = |day: u32| parent.join(format!("MailCraft backup 2026-11-{day:02} 0300"));
     fake(&old(1), json!({"format": FORMAT, "made": 1, "set": "another-computer"}));
     fake(&old(2), json!({"format": FORMAT, "made": 2}));
-    back_up(&root, &files, &old(3), &[]).unwrap();
+    back_up(&root, &files, &old(3), &[], None).unwrap();
     fake(&old(4), json!({"format": "mailcraft-folder-backup-v2", "made": 4, "set": SET}));
     std::fs::create_dir_all(old(5)).unwrap();
     std::fs::write(old(5).join(MANIFEST), b"{\"format\": \"mailcraft-folder-backup-v1\", \"set\": \"4f1c2a\", \"files\": [{\"path\": \"../x\"")
@@ -340,6 +340,7 @@ fn a_store_s_open_data_files_are_copied_at_one_moment_and_restore() {
         set: SET,
         scheduled: false,
         leave_out: &[],
+        password: None,
     };
     let mut go_on = |_: Progress| true;
     let run = super::super::copy::Run::new(&mut go_on, Some(&store), &files);
@@ -360,7 +361,7 @@ fn a_store_s_open_data_files_are_copied_at_one_moment_and_restore() {
     store.write_body(&MessageKey { uid: 8, ..key.clone() }, b"Subject: later\r\n\r\n").unwrap();
     drop(store);
     let (root2, files2) = (top.join("restored"), top.join("Restored Files"));
-    bring_back(&made.path, &root2, &files2).unwrap();
+    bring_back(&made.path, &root2, &files2, None).unwrap();
     let restored = crate::Store::open_packed(&root2, &files2).unwrap();
     assert_eq!(restored.read_body(&key).as_deref(), Some(&b"Subject: hi\r\n\r\nhello"[..]));
     assert_eq!(restored.read_body(&MessageKey { uid: 8, ..key }), None);
@@ -388,6 +389,6 @@ fn a_v1_backup_without_the_new_fields_still_restores() {
     let to = top.join("backup");
     fake(&to, json!({"format": FORMAT, "made": 1}));
     let (root, files) = (top.join("data"), top.join("files"));
-    assert_eq!(bring_back(&to, &root, &files).unwrap().files, 1);
+    assert_eq!(bring_back(&to, &root, &files, None).unwrap().files, 1);
     assert_eq!(std::fs::read(root.join("accounts.json")).unwrap(), b"[]");
 }

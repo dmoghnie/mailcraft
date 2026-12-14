@@ -30,8 +30,12 @@ mailcraft-cli [--data DIR] <command>
                                  data files kept outside the data files' folder are left out,
                                  and named; with MailCraft open on the same data folder, its
                                  window makes it, each data file as it was at one moment (as
-                                 Back up now does), else it's copied here
-  backup --into PARENT [--keep N]
+                                 Back up now does), else it's copied here; with
+                                 --password-stdin, locked with the password on stdin's first
+                                 line: every file, its name and the list of them encrypted;
+                                 while backups are locked (File › Options › Data files), the
+                                 window locks it with theirs, and one made here needs it
+  backup --into PARENT [--keep N] [--password-stdin]
                                  the same, into a dated folder ("MailCraft backup 2026-12-09
                                  0300") made inside PARENT, which has to be there; then only
                                  the newest N (1 to 30; else the schedule's, 7 if none) of this
@@ -40,11 +44,15 @@ mailcraft-cli [--data DIR] <command>
   restore FOLDER                 bring a backup into a data folder that has nothing yet (quit
                                  MailCraft and move the old one aside, or use --data); the
                                  window restores one over its own folders (File › Options ›
-                                 Data files › Restore a backup…)
+                                 Data files › Restore a backup…); a locked backup's password
+                                 is asked for at the terminal, not shown as it's typed, or
+                                 read from stdin with --password-stdin
   commands                       every engine command, as JSON
   run ID [JSON]                  run an engine command against the cache (its changes
                                  to mail go to the server with the next `sync`;
-                                 `dataFile.compact` runs here, its progress on stderr)
+                                 `dataFile.compact` runs here, its progress on stderr;
+                                 `backup.lock`, and `backup.restore` with a password, keep
+                                 it in the keychain, so only the window runs them)
   --version                      print the version
   --help                         print this
 

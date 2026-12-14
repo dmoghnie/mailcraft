@@ -1,4 +1,5 @@
-//! Making a backup: what of the data folder goes, and each file copied as it was at one moment.
+//! Making a backup: what of the data folder goes, and each file copied as it was at one moment;
+//! into a locked backup, each sealed as it's copied (`locked.rs`).
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -6,6 +7,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use super::durable::flush_file;
+use super::locked::{LIST, LOCKED, Lock, Sealed, Sealer};
 use super::manifest::{Marks, manifest_text};
 use super::*;
 use crate::{Snapshot, Store};
@@ -45,24 +47,30 @@ pub(super) fn store_copy(store: &AgentStore) -> (bool, Option<BackupNote>) {
 }
 
 /// Copy `root` and `files` into the new folder `to`, leaving out the data folder's top-level
-/// files named in `leave_out` as well as those it never copies; what was copied, and anything
-/// to say about it. Each data file is copied a file at a time: this process doesn't have them
-/// open.
-pub fn back_up(root: &Path, files: &Path, to: &Path, leave_out: &[&str]) -> Result<Backed, BackupFailure> {
-    back_up_with(root, files, to, leave_out, None, &mut |_| true)
+/// files named in `leave_out` as well as those it never copies, locked with `password` when
+/// one is given; what was copied, and anything to say about it. Each data file is copied a file
+/// at a time: this process doesn't have them open.
+pub fn back_up(root: &Path, files: &Path, to: &Path, leave_out: &[&str], password: Option<&Password>) -> Result<Backed, BackupFailure> {
+    back_up_with(root, files, to, leave_out, None, password, &mut |_| true)
+}
+
+/// Seconds since 1970, as `backup.json` says when a backup was made.
+pub(super) fn now_s() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
 /// [`back_up`], the data files `store` has open copied as each was at one moment while it goes
 /// on writing them (none, in a process without the store open). `go_on` hears how far it has
 /// come, and stops it by saying no. Whatever way it fails, what it put in `to` is taken away
 /// again, and `to` too when it made it, with the folders above it that it made: a stopped
-/// backup leaves nothing, as a dated one leaves nothing.
+/// backup leaves nothing, as a dated one leaves nothing. With `password`, it's locked.
 pub fn back_up_with(
     root: &Path,
     files: &Path,
     to: &Path,
     leave_out: &[&str],
     store: Option<&Store>,
+    password: Option<&Password>,
     go_on: &mut dyn FnMut(Progress) -> bool,
 ) -> Result<Backed, BackupFailure> {
     if !root.is_dir() {
@@ -76,11 +84,12 @@ pub fn back_up_with(
     if has_entries(to) {
         return Err(BackupFailure::NotEmpty(to.to_path_buf()));
     }
+    let lock = password.map(|p| Lock::new(p, now_s(), None)).transpose()?;
     // `to` and the folders above it that aren't there yet, nearest first: made with it.
     let missing: Vec<&Path> = to.ancestors().take_while(|p| !p.as_os_str().is_empty() && std::fs::symlink_metadata(p).is_err()).collect();
     let made = make_private_dir(to)
-        .and_then(|()| fill(root, files, to, leave_out, &mut Run::new(go_on, store, files)))
-        .and_then(|backed| write_manifest(to, &backed, None).map(|()| backed));
+        .and_then(|()| fill(root, files, to, leave_out, &mut Run::new(go_on, store, files).locked(lock.as_ref(), to)))
+        .and_then(|backed| write_manifest(to, &backed, None, lock.as_ref()).map(|()| backed));
     if made.is_err() {
         take_away(to, &missing);
     }
@@ -90,7 +99,7 @@ pub fn back_up_with(
 /// What a backup that failed put in `to` taken away: its two folders and `backup.json`, then
 /// the folders it made (`made`, `to` first and upward), each only while nothing else is in it.
 fn take_away(to: &Path, made: &[&Path]) {
-    for folder in [SETTINGS, FILES] {
+    for folder in [SETTINGS, FILES, LOCKED] {
         let _ = std::fs::remove_dir_all(to.join(folder));
     }
     let _ = std::fs::remove_file(to.join(MANIFEST));
@@ -102,12 +111,25 @@ fn take_away(to: &Path, made: &[&Path]) {
 }
 
 /// `backup.json` written into `to`, listing what `backed` copied: written last, so a backup
-/// without it was never finished.
-pub(super) fn write_manifest(to: &Path, backed: &Backed, marks: Option<Marks<'_>>) -> Result<(), BackupFailure> {
-    let made = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+/// without it was never finished. Locked with `lock`, the list is sealed into `locked/list`
+/// first, and `backup.json` is the one the lock is bound to.
+pub(super) fn write_manifest(to: &Path, backed: &Backed, marks: Option<Marks<'_>>, lock: Option<&Lock>) -> Result<(), BackupFailure> {
+    let text = manifest_text(&backed.entries, &backed.outside, now_s(), marks);
     let manifest_path = to.join(MANIFEST);
+    let header = match lock {
+        None => text.into_bytes(),
+        Some(lock) => {
+            let list = to.join(LOCKED).join(LIST);
+            let file = std::fs::File::create(&list).map_err(io(&list))?;
+            let mut sealer = Sealer::new(lock, Sealed::List, file).map_err(io(&list))?;
+            sealer.write_all(text.as_bytes()).map_err(io(&list))?;
+            let file = sealer.finish().map_err(io(&list))?;
+            flush_file(&file, &list).map_err(io(&list))?;
+            lock.header().to_vec()
+        }
+    };
     let mut file = std::fs::File::create(&manifest_path).map_err(io(&manifest_path))?;
-    file.write_all(manifest_text(&backed.entries, &backed.outside, made, marks).as_bytes()).map_err(io(&manifest_path))?;
+    file.write_all(&header).map_err(io(&manifest_path))?;
     flush_file(&file, &manifest_path).map_err(io(&manifest_path))
 }
 
@@ -120,6 +142,8 @@ pub(super) struct Run<'a> {
     store: Option<&'a Store>,
     /// Its data files in the data files' folder, by name, with their accounts.
     kept: HashMap<String, String>,
+    /// A locked backup's lock, and the folder its files are sealed into.
+    lock: Option<(&'a Lock, PathBuf)>,
 }
 
 impl<'a> Run<'a> {
@@ -137,7 +161,13 @@ impl<'a> Run<'a> {
         } else {
             HashMap::new()
         };
-        Run { go_on, phase: Phase::Measuring, work: Work::default(), store: store.filter(|_| same), kept }
+        Run { go_on, phase: Phase::Measuring, work: Work::default(), store: store.filter(|_| same), kept, lock: None }
+    }
+
+    /// The run sealing what it copies into the backup in `to` with `lock`, when there's one.
+    pub(super) fn locked(mut self, lock: Option<&'a Lock>, to: &Path) -> Run<'a> {
+        self.lock = lock.map(|lock| (lock, to.join(LOCKED)));
+        self
     }
 
     /// Whoever asked told how far it has come; whether to go on.
@@ -197,6 +227,9 @@ pub(super) fn fill(root: &Path, files: &Path, to: &Path, leave_out: &[&str], run
     }
     run.work = work;
     run.phase = Phase::Copying;
+    if let Some((_, dir)) = &run.lock {
+        make_private_dir(dir)?;
+    }
     let mut backed = Backed { notes: note.into_iter().collect(), ..Backed::default() };
     backed.outside = kept_outside(root, files);
     backed.notes.extend(backed.outside.iter().map(|name| BackupNote::KeptElsewhere(name.clone())));
@@ -285,18 +318,23 @@ fn copy_tree(tree: &Tree<'_>, dir: &Path, backed: &mut Backed, run: &mut Run<'_>
             continue;
         };
         let kind = entry.file_type().map_err(io(&path))?;
-        let target = tree.to.join(rel);
         if kind.is_dir() {
             copy_tree(tree, &path, backed, run)?;
         } else if kind.is_file() {
             run.go_on()?;
+            // Locked, a file is sealed under its place in the list, and its name is only there.
+            let place = u64::try_from(backed.entries.len()).unwrap_or(u64::MAX);
+            let (target, seal) = match &run.lock {
+                Some((_, dir)) => (dir.join(place.to_string()), Some(Sealed::File(place))),
+                None => (tree.to.join(rel), None),
+            };
             if let Some(parent) = target.parent() {
                 std::fs::create_dir_all(parent).map_err(io(parent))?;
             }
             let account = if tree.data_files && rel.components().count() == 1 { run.kept.get(text).cloned() } else { None };
             let copied = match account {
-                Some(account) => copy_data_file(&account, &path, &target, text, backed, run)?,
-                None => copy_counted(&path, &target, run)?,
+                Some(account) => copy_data_file(&account, &path, &target, text, backed, run, seal)?,
+                None => copy_counted(&path, &target, run, seal)?,
             };
             if let Some(size) = copied {
                 backed.entries.push(Entry { path: format!("{}/{}", tree.named, text.replace('\\', "/")), size });
@@ -308,11 +346,14 @@ fn copy_tree(tree: &Tree<'_>, dir: &Path, backed: &mut Backed, run: &mut Run<'_>
     Ok(())
 }
 
-/// `from` copied to `to` a file at a time ([`copy_whole`]), told to `run` as it goes; its size,
-/// or `None` when it's gone since its folder was read (a file MailCraft replaced or removed).
-fn copy_counted(from: &Path, to: &Path, run: &mut Run<'_>) -> Result<Option<u64>, BackupFailure> {
+/// `from` copied to `to` a file at a time ([`copy_whole`]), told to `run` as it goes, and sealed
+/// as `seal` says in a locked backup; its size, or `None` when it's gone since its folder was
+/// read (a file MailCraft replaced or removed).
+fn copy_counted(from: &Path, to: &Path, run: &mut Run<'_>, seal: Option<Sealed>) -> Result<Option<u64>, BackupFailure> {
     let base = run.work.bytes_done;
-    let result = copy_whole(from, to, &mut |copied| {
+    let lock = run.lock.as_ref().map(|(lock, _)| *lock);
+    let seal = lock.zip(seal);
+    let result = copy_whole(from, to, seal, &mut |copied| {
         run.work.bytes_done = base.saturating_add(copied);
         run.tell()
     });
@@ -333,9 +374,31 @@ fn copy_counted(from: &Path, to: &Path, run: &mut Run<'_>) -> Result<Option<u64>
 /// `account`'s data file `from` (named `name`) copied to `to` as it was at one moment, while the
 /// store goes on writing it ([`Store::snapshot_data_file`]); byte for byte instead when files in
 /// it are damaged, or when the store no longer has it but it's there. Its size, or `None` when
-/// it's gone.
-fn copy_data_file(account: &str, from: &Path, to: &Path, name: &str, backed: &mut Backed, run: &mut Run<'_>) -> Result<Option<u64>, BackupFailure> {
-    let Some(store) = run.store else { return copy_counted(from, to, run) };
+/// it's gone. Into a locked backup, the copy is made beside the data file first (on the drive
+/// that holds it as it is: none of it goes unsealed to the backup's), then sealed into `to`.
+fn copy_data_file(
+    account: &str,
+    from: &Path,
+    to: &Path,
+    name: &str,
+    backed: &mut Backed,
+    run: &mut Run<'_>,
+    seal: Option<Sealed>,
+) -> Result<Option<u64>, BackupFailure> {
+    let Some(store) = run.store else { return copy_counted(from, to, run, seal) };
+    let lock = run.lock.as_ref().map(|(lock, _)| *lock);
+    if let Some((lock, seal)) = lock.zip(seal) {
+        let beside = crate::packed::sealing_copy_path(from);
+        // Left by a backup that stopped part way (a crash): made new.
+        let _ = std::fs::remove_file(&beside);
+        let copied = copy_data_file(account, from, &beside, name, backed, run, None);
+        let sealed = match copied {
+            Ok(Some(size)) => seal_copy(lock, seal, &beside, to, run).map(|()| Some(size)),
+            other => other,
+        };
+        let _ = std::fs::remove_file(&beside);
+        return sealed;
+    }
     let base = run.work.bytes_done;
     let size = std::fs::metadata(from).map_or(0, |m| m.len());
     let made = store.snapshot_data_file(account, to, &mut |work| {
@@ -355,18 +418,37 @@ fn copy_data_file(account: &str, from: &Path, to: &Path, name: &str, backed: &mu
         Snapshot::Busy => Err(BackupFailure::Busy(name.to_string())),
         Snapshot::TooMuchWritten => Err(BackupFailure::TooMuchWritten(name.to_string())),
         Snapshot::Damaged(_) => {
-            let copied = copy_counted(from, to, run)?;
+            let copied = copy_counted(from, to, run, None)?;
             if copied.is_some() {
                 backed.notes.push(BackupNote::DamagedCopiedWhole(name.to_string()));
             }
             Ok(copied)
         }
         Snapshot::Gone => {
-            let copied = copy_counted(from, to, run)?;
+            let copied = copy_counted(from, to, run, None)?;
             if copied.is_none() {
                 backed.notes.push(BackupNote::AccountGone(name.to_string()));
             }
             Ok(copied)
+        }
+    }
+}
+
+/// The copy of a data file made at `copy` sealed into `to` with `lock`, as `seal` says: stopped
+/// when `run` says, a stop heard every [`STOP_EVERY`].
+fn seal_copy(lock: &Lock, seal: Sealed, copy: &Path, to: &Path, run: &mut Run<'_>) -> Result<(), BackupFailure> {
+    let partial = to.with_extension("partial");
+    let mut source = std::fs::File::open(copy).map_err(io(copy))?;
+    let sealed = copy_open(&mut source, copy, &partial, Some((lock, seal)), &mut |_| run.tell());
+    match sealed {
+        Ok(_) => std::fs::rename(&partial, to).map_err(io(to)),
+        Err(e) => {
+            let _ = std::fs::remove_file(&partial);
+            Err(match e {
+                Stopped => BackupFailure::Stopped,
+                Failed(e) => e,
+                Missing => BackupFailure::Io { path: copy.to_path_buf(), error: std::io::ErrorKind::NotFound.into() },
+            })
         }
     }
 }
@@ -402,11 +484,45 @@ fn stamp(file: &std::fs::File, path: &Path) -> Result<(u64, Option<std::time::Sy
     Ok((m.len(), m.modified().ok()))
 }
 
-/// Copy the open file `source` into a new file at `partial`, readable as `from` is; its size.
-/// `go_on` hears how much is copied every [`STOP_EVERY`], and stops it by saying no.
-fn copy_open(source: &mut std::fs::File, from: &Path, partial: &Path, go_on: &mut dyn FnMut(u64) -> bool) -> Result<u64, CopyError> {
+/// Where a copy is written: a file, or a file it's sealed into.
+enum Out<'a> {
+    Plain(std::fs::File),
+    Sealed(Sealer<'a, std::fs::File>),
+}
+
+impl Out<'_> {
+    fn write_all(&mut self, data: &[u8]) -> std::io::Result<()> {
+        match self {
+            Out::Plain(f) => f.write_all(data),
+            Out::Sealed(s) => s.write_all(data),
+        }
+    }
+
+    /// The file written, its last chunk sealed.
+    fn finish(self) -> std::io::Result<std::fs::File> {
+        match self {
+            Out::Plain(f) => Ok(f),
+            Out::Sealed(s) => s.finish(),
+        }
+    }
+}
+
+/// Copy the open file `source` into a new file at `partial`, readable as `from` is, sealed as
+/// `seal` says into a locked backup; its size. `go_on` hears how much is copied every
+/// [`STOP_EVERY`], and stops it by saying no.
+fn copy_open(
+    source: &mut std::fs::File,
+    from: &Path,
+    partial: &Path,
+    seal: Option<(&Lock, Sealed)>,
+    go_on: &mut dyn FnMut(u64) -> bool,
+) -> Result<u64, CopyError> {
     let failed = |e: std::io::Error| Failed(io(from)(e));
-    let mut out = std::fs::File::create(partial).map_err(failed)?;
+    let file = std::fs::File::create(partial).map_err(failed)?;
+    let mut out = match seal {
+        None => Out::Plain(file),
+        Some((lock, what)) => Out::Sealed(Sealer::new(lock, what, file).map_err(|e| Failed(io(partial)(e)))?),
+    };
     let mut buffer = vec![0u8; 1 << 20];
     let (mut copied, mut next) = (0u64, STOP_EVERY);
     loop {
@@ -425,6 +541,7 @@ fn copy_open(source: &mut std::fs::File, from: &Path, partial: &Path, go_on: &mu
             }
         }
     }
+    let out = out.finish().map_err(|e| Failed(io(partial)(e)))?;
     out.set_permissions(source.metadata().map_err(failed)?.permissions()).map_err(failed)?;
     flush_file(&out, partial).map_err(|e| Failed(io(partial)(e)))?;
     Ok(copied)
@@ -433,8 +550,9 @@ fn copy_open(source: &mut std::fs::File, from: &Path, partial: &Path, go_on: &mu
 /// Copy `from` to `to` as it is at one moment. The file is copied as it's open: one replaced
 /// while it's copied (written whole beside it and renamed over it, as MailCraft writes its
 /// settings) is still the one opened, whole; one written in place is copied again while it
-/// changes as it's copied. `go_on` hears how much of it is copied, and stops it by saying no.
-fn copy_whole(from: &Path, to: &Path, go_on: &mut dyn FnMut(u64) -> bool) -> Result<u64, CopyError> {
+/// changes as it's copied. Sealed as `seal` says into a locked backup. `go_on` hears how much of
+/// it is copied, and stops it by saying no.
+fn copy_whole(from: &Path, to: &Path, seal: Option<(&Lock, Sealed)>, go_on: &mut dyn FnMut(u64) -> bool) -> Result<u64, CopyError> {
     let partial = to.with_extension(format!("{}partial", to.extension().map(|e| format!("{}.", e.to_string_lossy())).unwrap_or_default()));
     for attempt in 0..TRIES {
         let mut source = match std::fs::File::open(from) {
@@ -443,7 +561,7 @@ fn copy_whole(from: &Path, to: &Path, go_on: &mut dyn FnMut(u64) -> bool) -> Res
             Err(e) => return Err(Failed(io(from)(e))),
         };
         let before = stamp(&source, from)?;
-        let copied = match copy_open(&mut source, from, &partial, go_on) {
+        let copied = match copy_open(&mut source, from, &partial, seal, go_on) {
             Ok(copied) => copied,
             Err(e) => {
                 let _ = std::fs::remove_file(&partial);

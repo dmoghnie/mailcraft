@@ -21,6 +21,7 @@ fn on() -> Schedule {
         last_ok: Some(LastBackup { at: 1_765_250_000, name: "MailCraft backup 2026-12-09 0300 (2)".into(), files: 12, bytes: 4096 }),
         last_try: Some(1_765_250_000),
         last_failure: None,
+        locked: true,
     }
 }
 
@@ -101,7 +102,7 @@ fn the_schedule_is_never_in_a_backup() {
     std::fs::write(root.join("accounts.json"), b"[]").unwrap();
     write_schedule(&root, &on()).unwrap();
     let to = top.join("backup");
-    back_up(&root, &files, &to, &[]).unwrap();
+    back_up(&root, &files, &to, &[], None).unwrap();
     let paths = listed(&to);
     assert!(paths.contains(&"settings/accounts.json".to_string()), "{paths:?}");
     assert!(!paths.iter().any(|p| p.ends_with(SCHEDULE)), "{paths:?}");
@@ -128,8 +129,8 @@ fn only_a_cache_on_disk_has_a_schedule() {
 }
 
 /// A data folder from another computer: a schedule there is turned off, with a new set of this
-/// computer's, and forgets that computer's folder and how its backups went; how many to keep
-/// stays. Said once. One `mailcraft-cli` already made this computer's is kept.
+/// computer's, and forgets that computer's folder, how its backups went and that they were
+/// locked; how many to keep stays. Said once. One `mailcraft-cli` already made this computer's is kept.
 #[test]
 fn a_schedule_from_another_computer_is_turned_off_once() {
     let root = scratch("schedule-moved");
@@ -140,6 +141,7 @@ fn a_schedule_from_another_computer_is_turned_off_once() {
     assert!(turn_off_moved_in(&root, HERE));
     let now = read_schedule(&root).unwrap();
     assert_eq!((now.every, now.keep, now.folder.as_deref(), now.last_ok.as_ref(), now.last_try), (Every::Off, was.keep, None, None, None));
+    assert!(!now.locked, "this keychain hasn't that computer's password");
     assert_ne!(now.set, was.set, "never this computer's backups taken for that one's");
     assert_eq!(now.computer.as_deref(), Some(HERE));
     assert!(!turn_off_moved_in(&root, HERE), "off already: nothing to say");

@@ -139,6 +139,15 @@ pub enum Action {
         data: std::sync::Arc<Vec<u8>>,
         password: String,
     },
+    /// The data folder's backups locked with `password` from now on (gap 20).
+    LockBackups {
+        password: String,
+    },
+    /// The locked backup in `folder` restored at the next start, opened with `password`.
+    RestoreLocked {
+        folder: String,
+        password: String,
+    },
     /// Pick a `.p12` / `.pfx` file for an account's certificate, then ask its password.
     ImportCertificate(String),
     /// Pick a certificate file (`.pem`, `.crt`, `.cer`) for an account's mail servers to trust:
@@ -539,6 +548,8 @@ impl MailApp {
             Action::OpenFolder(path) => self.open_folder(&path),
             Action::MoveDataFolder => self.move_data_folder(),
             Action::FolderBackup(what) => self.backup_action(what),
+            Action::LockBackups { password } => self.lock_backups(&password),
+            Action::RestoreLocked { folder, password } => self.restore_locked(&folder, &password),
             Action::CancelDataMove => self.cancel_data_move(),
             // Rules, categories and the browser's backup, to files and from them.
             Action::ExportPlugin(id) => self.export_plugin(&id),

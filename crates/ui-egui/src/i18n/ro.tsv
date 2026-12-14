@@ -3317,7 +3317,7 @@ count	occurrences	apariții
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Ce răspunde la {address} nu este adresa de depanare a unui browser. Verifică adresa sau alege alt browser.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Nimic nu răspunde la {address}. Pornește browserul cu depanarea la distanță pe acel port sau alege alt browser.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Spațiul de stocare al agenților nu și-a putut deschide fișierele și nu avea un backup din care să continue, așa că a început din nou, gol. Vechiul său dosar este păstrat în {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Un backup este o copie a conturilor, setărilor și mailurilor tale într-un folder ales de tine, de exemplu pe o unitate rezervată pentru asta. Nu este criptat, iar parolele și cheile nu sunt în el.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them.	Un backup este o copie a conturilor, setărilor și mailurilor dvs. într-un folder ales de dvs., de exemplu pe o unitate păstrată pentru asta. Parolele și cheile nu sunt incluse. Blocați backupurile cu o parolă, ca nimeni altcineva să nu le poată citi.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Se face un backup pornit de tine. Dacă îl oprești acum, nu rămâne nimic din el, iar celelalte backupuri rămân cum sunt.
 	Back up now	Fă backup acum
 	Back up now…	Fă backup acum…
@@ -3473,3 +3473,14 @@ count	occurrences	apariții
 	Locked chats: {n}	Conversații blocate: {n}
 	AI chats	Conversații cu AI
 	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Sunt criptate cu cheia acelui computer, așa că se deschid doar acolo. Șterge-le din lista de conversații a asistentului.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	Parola cu care sunt blocate backupurile nu mai este păstrată pe acest computer. Setați-o din nou în Opțiuni › Fișiere de date.
+	Anyone with the drive can read what's in a backup.	Oricine are unitatea poate citi ce conține un backup.
+	Backups made from now on are encrypted. Without the password they can't be restored.	Backupurile făcute de acum înainte sunt criptate. Fără parolă nu pot fi restaurate.
+	Every backup made from now on is encrypted with this password, the names of its files too. It's kept in this computer's keychain, so backups on the schedule don't ask for it.	Fiecare backup făcut de acum înainte este criptat cu această parolă, inclusiv numele fișierelor sale. Parola este păstrată în keychain-ul acestui computer, astfel că backupurile programate nu o cer.
+	Lock backups	Blocați backupurile
+	Lock backups with a password	Blocați backupurile cu o parolă
+	Restore a locked backup	Restaurați un backup blocat
+	That isn't the backup's password.	Aceasta nu este parola backupului.
+	The password couldn't be kept in this computer's keychain: {error}	Parola nu a putut fi păstrată în keychain-ul acestui computer: {error}
+	This backup is locked with a password. Type it to restore the backup.	Acest backup este blocat cu o parolă. Tastați-o pentru a restaura backupul.
+	Without it a backup can't be restored, and MailCraft can't recover it.	Fără ea, un backup nu poate fi restaurat, iar MailCraft nu o poate recupera.

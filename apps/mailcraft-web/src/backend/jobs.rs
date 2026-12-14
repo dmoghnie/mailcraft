@@ -188,6 +188,7 @@ pub(super) async fn job(sh: &Rcs, id: &str, j: Job) {
         | Job::CancelCompact { .. }
         | Job::BackUp { .. }
         | Job::StopBackup
+        | Job::SaveBackupPassword { .. }
         | Job::WorkOffline { .. }
         | Job::SetSync { .. }
         | Job::KeepHeaders { .. }

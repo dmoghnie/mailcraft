@@ -388,7 +388,10 @@ fn main() -> eframe::Result {
     // anything opens the data folder, its data files or the agents' store: the folders in use go
     // aside first, once no other program (`mailcraft-cli`, an agent's) has them open. Before a
     // move asked for, which it carries over.
-    let restored = launch.root.as_deref().and_then(startup::restore::at_start);
+    // A locked backup's password is in the installed copy's keychain; a portable copy keeps none.
+    let restore_keys: Box<dyn Credentials> =
+        if launch.portable.dir.is_some() { Box::new(mailcraft_net::worker::MemoryCredentials::default()) } else { Box::new(Keychain::INSTALLED) };
+    let restored = launch.root.as_deref().and_then(|root| startup::restore::at_start(root, restore_keys.as_ref()));
     // A move of the data files' folder asked for (File › Options) is carried out now, before
     // anything opens them.
     let mut moved = match launch.base.as_deref().map(location::apply_pending_move) {

@@ -3315,7 +3315,7 @@ count	occurrences	ocorrências
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	O que responde em {address} não é o endereço de depuração de um navegador. Verifique o endereço ou escolha outro navegador.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Nada responde em {address}. Inicie o navegador com a depuração remota nessa porta ou escolha outro navegador.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	O armazenamento dos agentes não conseguiu abrir seus arquivos e não tinha um backup a partir do qual continuar, então recomeçou vazio. A pasta antiga foi mantida em {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Um backup é uma cópia das suas contas, configurações e emails em uma pasta que você escolhe, por exemplo em um disco reservado para isso. Ele não é criptografado, e senhas e chaves não estão nele.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them.	Um backup é uma cópia das suas contas, configurações e emails em uma pasta que você escolhe, como uma em um disco reservado para isso. Senhas e chaves não ficam nele. Bloqueie os backups com uma senha para que ninguém mais possa lê-los.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Um backup que você iniciou está sendo feito. Se for parado agora, nada dele fica, e seus outros backups continuam como estão.
 	Back up now	Fazer backup agora
 	Back up now…	Fazer backup agora…
@@ -3471,3 +3471,14 @@ count	occurrences	ocorrências
 	Locked chats: {n}	Conversas bloqueadas: {n}
 	AI chats	Conversas com IA
 	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Elas estão criptografadas com a chave daquele computador, então só abrem lá. Exclua-as na lista de conversas do assistente.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	A senha que bloqueia os backups não está mais guardada neste computador. Defina-a novamente em Opções › Arquivos de dados.
+	Anyone with the drive can read what's in a backup.	Qualquer pessoa com o disco pode ler o que há em um backup.
+	Backups made from now on are encrypted. Without the password they can't be restored.	Os backups feitos a partir de agora são criptografados. Sem a senha, eles não podem ser restaurados.
+	Every backup made from now on is encrypted with this password, the names of its files too. It's kept in this computer's keychain, so backups on the schedule don't ask for it.	Todo backup feito a partir de agora é criptografado com esta senha, inclusive os nomes dos arquivos. Ela fica guardada no chaveiro deste computador, então os backups agendados não a pedem.
+	Lock backups	Bloquear backups
+	Lock backups with a password	Bloquear backups com uma senha
+	Restore a locked backup	Restaurar um backup bloqueado
+	That isn't the backup's password.	Essa não é a senha do backup.
+	The password couldn't be kept in this computer's keychain: {error}	Não foi possível guardar a senha no chaveiro deste computador: {error}
+	This backup is locked with a password. Type it to restore the backup.	Este backup está bloqueado com uma senha. Digite-a para restaurar o backup.
+	Without it a backup can't be restored, and MailCraft can't recover it.	Sem ela, um backup não pode ser restaurado, e o MailCraft não consegue recuperá-la.

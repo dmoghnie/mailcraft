@@ -387,12 +387,31 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   data file again after a restore on another computer.
 - **Cause:** A backup copies the data folder and the data files' folder. A file elsewhere is
   named by its own path, which another computer doesn't have.
-- **Impact:** Backups are plain copies, not encrypted or locked with a password: anyone who can
-  read the folder they're in can read every account's mail in them.
-- **Workaround:** Keep them on an encrypted drive (FileVault, BitLocker, LUKS) or in a folder
-  only you can read.
-- **Cause:** A plain copy is brought back with nothing more than the folder; a locked one needs
-  a key kept apart from it, which MailCraft doesn't keep for backups yet.
+- **Impact:** Backups locked with a password (**Lock backups with a password** in **File ›
+  Options › Data files › Backups**, or `mailcraft-cli backup --password-stdin`) can't be
+  restored without it: MailCraft can't recover a forgotten one. Backups made before locking was
+  turned on stay plain, and each locked one keeps the password it was made with. A locked
+  backup still shows when it was made, how many files it holds and about how big each is.
+- **Workaround:** Keep the password somewhere of your own, such as a password manager. Delete
+  plain backups made before, or keep them on an encrypted drive (FileVault, BitLocker, LUKS).
+- **Cause:** The key is made from the password alone (Argon2id) and kept nowhere. Locking
+  encrypts what a backup holds, its files' names and its list of them, not the folder's own
+  record of the backup or the size of each file.
+- **Impact:** A portable copy can't lock its scheduled backups nor restore a locked backup from
+  the window: the card says the password couldn't be kept.
+- **Workaround:** Use `mailcraft-cli backup --password-stdin` and `mailcraft-cli restore` with
+  the portable copy's `--data`.
+- **Cause:** The password of locked backups is kept in the system keychain, and a portable copy
+  keeps nothing of its own there.
+- **Impact:** A locked backup of a data file MailCraft has open needs room for one more copy of
+  that data file on its own drive while it's made: the copy is taken there first, then
+  encrypted into the backup and removed. Should MailCraft end while it encrypts, that
+  unencrypted copy stays beside the data file, hidden, until MailCraft next starts.
+- **Workaround:** Keep free space on the data files' drive at least as large as the largest data
+  file.
+- **Cause:** The store copies an open data file as it is at one moment into a file it writes
+  whole; the backup is encrypted from that copy, which never goes to the backup drive
+  unencrypted.
 - **Impact:** `mailcraft-cli backup` copies each data file itself, whole and byte for byte,
   when it can't reach MailCraft's window: one on another screen (another Linux display, another
   Windows session), one of a MailCraft older than 0.46, or one that doesn't take the request

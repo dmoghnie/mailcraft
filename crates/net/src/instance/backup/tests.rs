@@ -179,6 +179,20 @@ fn only_an_ask_with_a_full_path_is_one() {
         Some(BackupAsk::NewFolder { folder: "/b/today".into() })
     );
     assert_eq!(ask_in(&request(serde_json::json!({"ask": "into", "folder": "/b"}))), Some(BackupAsk::Into { folder: "/b".into(), keep: None }));
+    // `--password-stdin`'s: the backup asked for, with the password it's locked with.
+    let locked = |backup: serde_json::Value| serde_json::json!({"ask": "locked", "backup": backup, "password": "studio pass"});
+    let plain = serde_json::json!({"ask": "into", "folder": "/b"});
+    assert!(matches!(
+        ask_in(&request(locked(plain.clone()))),
+        Some(BackupAsk::Locked { backup, password }) if *backup == BackupAsk::Into { folder: "/b".into(), keep: None } && password.0 == "studio pass"
+    ));
+    for bad in [
+        locked(serde_json::json!({"ask": "into", "folder": "b"})),
+        locked(locked(plain.clone())),
+        serde_json::json!({"ask": "locked", "backup": plain}),
+    ] {
+        assert_eq!(ask_in(&request(bad.clone())), None, "{bad}");
+    }
     for bad in [
         serde_json::json!({"ask": "into", "folder": "Backups"}),
         serde_json::json!({"ask": "into", "folder": format!("/{}", "x".repeat(MAX_TEXT))}),

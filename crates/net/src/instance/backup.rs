@@ -74,11 +74,12 @@ pub fn request_line(key: &str, ask: &BackupAsk) -> String {
 }
 
 /// The ask in a request (`request`, its `"backup"`), or `None` when it isn't one MailCraft
-/// makes: a folder that isn't a full path, or longer than any path.
+/// makes: a folder that isn't a full path, or longer than any path, or a locked one in a locked
+/// one.
 pub fn ask_in(request: &serde_json::Value) -> Option<BackupAsk> {
     let ask: BackupAsk = serde_json::from_value(request.get("backup")?.clone()).ok()?;
-    let (BackupAsk::Into { folder, .. } | BackupAsk::NewFolder { folder }) = &ask;
-    (folder.len() <= MAX_TEXT && Path::new(folder).is_absolute()).then_some(ask)
+    let usable = ask.unlocked().map(|(plain, _)| plain.folder()).is_some_and(|f| f.len() <= MAX_TEXT && Path::new(f).is_absolute());
+    usable.then_some(ask)
 }
 
 /// An answer line read, its texts and lists capped: `None` when it isn't one.
@@ -240,8 +241,8 @@ pub fn fuzz_answer(data: &[u8]) -> bool {
     let ask_ok = match serde_json::from_str::<serde_json::Value>(&text).ok().as_ref().and_then(ask_in) {
         None => true,
         Some(ask) => {
-            let (BackupAsk::Into { folder, .. } | BackupAsk::NewFolder { folder }) = &ask;
-            Path::new(folder).is_absolute() && folder.len() <= MAX_TEXT
+            let folder = ask.folder();
+            ask.unlocked().is_some() && Path::new(folder).is_absolute() && folder.len() <= MAX_TEXT
         }
     };
     let mut reader = std::io::Cursor::new(data);

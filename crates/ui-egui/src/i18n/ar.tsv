@@ -3319,7 +3319,7 @@ count	occurrences	مرات
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	ما يجيب على {address} ليس نقطة اتصال تنقيح لمتصفح. تحقق من العنوان، أو اختر متصفحاً آخر.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	لا شيء يجيب على {address}. شغّل المتصفح مع التنقيح عن بُعد على هذا المنفذ، أو اختر متصفحاً آخر.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	تعذّر على مخزن الوكلاء فتح ملفاته ولم تكن لديه نسخة احتياطية يستأنف منها، لذا بدأ من جديد فارغًا. مجلده القديم محفوظ في {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	النسخة الاحتياطية نسخة من حساباتك وإعداداتك وبريدك في مجلد تختاره، مثل مجلد على قرص مخصص لذلك. وهي غير مشفرة، ولا تحتوي على كلمات المرور والمفاتيح.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them.	النسخة الاحتياطية هي نسخة من حساباتك وإعداداتك وبريدك في مجلد تختاره، مثل مجلد على محرك أقراص مخصص لها. لا تتضمن كلمات المرور والمفاتيح. اقفل النسخ الاحتياطية بكلمة مرور حتى لا يتمكن أحد غيرك من قراءتها.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	يجري إنشاء نسخة احتياطية بدأتها. إذا أوقفتها الآن فلن يبقى منها شيء، وتبقى نسخك الأخرى كما هي.
 	Back up now	نسخ احتياطي الآن
 	Back up now…	نسخ احتياطي الآن…
@@ -3475,3 +3475,14 @@ count	occurrences	مرات
 	Locked chats: {n}	محادثات مقفلة: {n}
 	AI chats	محادثات الذكاء الاصطناعي
 	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	إنها مشفرة بمفتاح ذلك الكمبيوتر، فلا تُفتح إلا هناك. احذفها من قائمة محادثات المساعد.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	لم تعد كلمة المرور التي تُقفل بها النسخ الاحتياطية محفوظة على هذا الكمبيوتر. عيّنها مرة أخرى في خيارات › ملفات البيانات.
+	Anyone with the drive can read what's in a backup.	يمكن لأي شخص لديه محرك الأقراص قراءة محتوى النسخة الاحتياطية.
+	Backups made from now on are encrypted. Without the password they can't be restored.	تُشفَّر النسخ الاحتياطية التي تُنشأ من الآن فصاعدًا. لا يمكن استعادتها دون كلمة المرور.
+	Every backup made from now on is encrypted with this password, the names of its files too. It's kept in this computer's keychain, so backups on the schedule don't ask for it.	تُشفَّر كل نسخة احتياطية تُنشأ من الآن فصاعدًا بكلمة المرور هذه، وأسماء ملفاتها أيضًا. تُحفظ في سلسلة مفاتيح هذا الكمبيوتر، فلا تطلبها النسخ الاحتياطية المجدولة.
+	Lock backups	اقفل النسخ الاحتياطية
+	Lock backups with a password	قفل النسخ الاحتياطية بكلمة مرور
+	Restore a locked backup	استعادة نسخة احتياطية مقفلة
+	That isn't the backup's password.	هذه ليست كلمة مرور النسخة الاحتياطية.
+	The password couldn't be kept in this computer's keychain: {error}	تعذّر حفظ كلمة المرور في سلسلة مفاتيح هذا الكمبيوتر: {error}
+	This backup is locked with a password. Type it to restore the backup.	هذه النسخة الاحتياطية مقفلة بكلمة مرور. اكتبها لاستعادة النسخة.
+	Without it a backup can't be restored, and MailCraft can't recover it.	بدونها لا يمكن استعادة النسخة الاحتياطية، ولا يمكن لـ MailCraft استرجاعها.

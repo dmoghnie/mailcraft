@@ -25,6 +25,8 @@ craft-mcp-server = { workspace = true }
 craft-control = { workspace = true, features = ["agents"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 iana-time-zone = "0.1"
+# A locked backup's password asked for at the terminal without showing it as it's typed.
+rpassword = "7.5"
 
 [target.'cfg(unix)'.dependencies]
 subtle = "2.6"

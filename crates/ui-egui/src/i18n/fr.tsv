@@ -3315,7 +3315,7 @@ count	occurrences	occurrences
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Ce qui répond à l'adresse {address} n'est pas l'adresse de débogage d'un navigateur. Vérifiez l'adresse ou choisissez un autre navigateur.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Rien ne répond à l'adresse {address}. Démarrez le navigateur avec le débogage à distance sur ce port ou choisissez un autre navigateur.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Le stockage des agents n’a pas pu ouvrir ses fichiers et n’avait aucune sauvegarde depuis laquelle reprendre : il a donc recommencé, vide. Son ancien dossier est conservé dans {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Une sauvegarde est une copie de vos comptes, réglages et courriers dans un dossier que vous choisissez, par exemple sur un disque réservé à cet usage. Elle n’est pas chiffrée, et ne contient ni mots de passe ni clés.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them.	Une sauvegarde est une copie de vos comptes, réglages et courriers dans un dossier que vous choisissez, par exemple sur un disque réservé à cet usage. Les mots de passe et les clés n’y sont pas. Verrouillez les sauvegardes avec un mot de passe pour que personne d’autre ne puisse les lire.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Une sauvegarde que vous avez lancée est en cours. Si elle est arrêtée maintenant, il n’en reste rien, et vos autres sauvegardes restent telles quelles.
 	Back up now	Sauvegarder maintenant
 	Back up now…	Sauvegarder maintenant…
@@ -3471,3 +3471,14 @@ count	occurrences	occurrences
 	Locked chats: {n}	Discussions verrouillées : {n}
 	AI chats	Discussions avec l’IA
 	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Elles sont chiffrées avec la clé de cet ordinateur-là et ne s’ouvrent que là-bas. Supprimez-les dans la liste des discussions de l’assistant.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	Le mot de passe qui verrouille les sauvegardes n’est plus conservé sur cet ordinateur. Définissez-le à nouveau dans Options › Fichiers de données.
+	Anyone with the drive can read what's in a backup.	Toute personne qui a le disque peut lire le contenu d’une sauvegarde.
+	Backups made from now on are encrypted. Without the password they can't be restored.	Les sauvegardes faites à partir de maintenant sont chiffrées. Sans le mot de passe, elles ne peuvent pas être restaurées.
+	Every backup made from now on is encrypted with this password, the names of its files too. It's kept in this computer's keychain, so backups on the schedule don't ask for it.	Chaque sauvegarde faite à partir de maintenant est chiffrée avec ce mot de passe, les noms de ses fichiers aussi. Il est conservé dans le trousseau de cet ordinateur, si bien que les sauvegardes planifiées ne le demandent pas.
+	Lock backups	Verrouiller les sauvegardes
+	Lock backups with a password	Verrouiller les sauvegardes avec un mot de passe
+	Restore a locked backup	Restaurer une sauvegarde verrouillée
+	That isn't the backup's password.	Ce n’est pas le mot de passe de la sauvegarde.
+	The password couldn't be kept in this computer's keychain: {error}	Le mot de passe n’a pas pu être conservé dans le trousseau de cet ordinateur : {error}
+	This backup is locked with a password. Type it to restore the backup.	Cette sauvegarde est verrouillée par un mot de passe. Saisissez-le pour restaurer la sauvegarde.
+	Without it a backup can't be restored, and MailCraft can't recover it.	Sans lui, une sauvegarde ne peut pas être restaurée, et MailCraft ne peut pas le retrouver.

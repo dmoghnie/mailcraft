@@ -3328,7 +3328,7 @@ count	occurrences	wystąpieniach
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	To, co odpowiada pod adresem {address}, nie jest adresem debugowania przeglądarki. Sprawdź adres lub wybierz inną przeglądarkę.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Nic nie odpowiada pod adresem {address}. Uruchom przeglądarkę z debugowaniem zdalnym na tym porcie lub wybierz inną przeglądarkę.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Magazyn agentów nie mógł otworzyć swoich plików i nie miał kopii zapasowej, z której mógłby działać dalej, więc zaczął od nowa, pusty. Jego dawny folder jest zachowany w {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Kopia zapasowa to kopia Twoich kont, ustawień i poczty w wybranym przez Ciebie folderze, np. na dysku przeznaczonym do tego celu. Nie jest szyfrowana i nie zawiera haseł ani kluczy.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them.	Kopia zapasowa to kopia Twoich kont, ustawień i poczty w wybranym folderze, na przykład na dysku przeznaczonym do tego celu. Nie zawiera haseł ani kluczy. Zablokuj kopie zapasowe hasłem, aby nikt inny nie mógł ich odczytać.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Trwa tworzenie kopii zapasowej uruchomionej przez Ciebie. Jeśli ją teraz zatrzymasz, nic z niej nie zostanie, a pozostałe kopie pozostaną bez zmian.
 	Back up now	Utwórz kopię teraz
 	Back up now…	Utwórz kopię teraz…
@@ -3484,3 +3484,14 @@ count	occurrences	wystąpieniach
 	Locked chats: {n}	Zablokowane czaty: {n}
 	AI chats	Czaty z AI
 	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Są zaszyfrowane kluczem tamtego komputera, więc otwierają się tylko tam. Usuń je z listy czatów asystenta.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	Hasło, którym blokowane są kopie zapasowe, nie jest już przechowywane na tym komputerze. Ustaw je ponownie w Opcje › Pliki danych.
+	Anyone with the drive can read what's in a backup.	Każdy, kto ma dysk, może odczytać zawartość kopii zapasowej.
+	Backups made from now on are encrypted. Without the password they can't be restored.	Kopie zapasowe tworzone od teraz są szyfrowane. Bez hasła nie można ich przywrócić.
+	Every backup made from now on is encrypted with this password, the names of its files too. It's kept in this computer's keychain, so backups on the schedule don't ask for it.	Każda kopia zapasowa tworzona od teraz jest szyfrowana tym hasłem, łącznie z nazwami jej plików. Hasło jest przechowywane w magazynie kluczy tego komputera, więc zaplanowane kopie o nie nie pytają.
+	Lock backups	Zablokuj kopie
+	Lock backups with a password	Blokuj kopie zapasowe hasłem
+	Restore a locked backup	Przywróć zablokowaną kopię
+	That isn't the backup's password.	To nie jest hasło kopii zapasowej.
+	The password couldn't be kept in this computer's keychain: {error}	Nie udało się zapisać hasła w magazynie kluczy tego komputera: {error}
+	This backup is locked with a password. Type it to restore the backup.	Ta kopia zapasowa jest zablokowana hasłem. Wpisz je, aby przywrócić kopię.
+	Without it a backup can't be restored, and MailCraft can't recover it.	Bez niego kopii nie można przywrócić, a MailCraft nie może go odzyskać.

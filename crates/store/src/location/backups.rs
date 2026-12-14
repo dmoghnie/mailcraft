@@ -16,7 +16,9 @@
 //! MailCraft makes the store again from it at its next start. Its database's own files go too
 //! only when nothing has them open and that backup isn't up to date (see `store_copy` in
 //! `backups/copy.rs`); on Windows, which keeps no such backup yet, the store isn't in it.
-//! `backup.json` lists every file and its size, checked before anything is restored.
+//! `backup.json` lists every file and its size, checked before anything is restored. A backup
+//! can be locked with a password (`backups/locked.rs`): then every file, their names and that
+//! list are sealed, and only what keeping the newest few needs is said in `backup.json`.
 //!
 //! Never copied: where the data files were moved to (`location.json`, this computer's own path:
 //! a restore puts them where this computer keeps them), a move asked for, which computer the
@@ -43,6 +45,7 @@ pub use mailcraft_model::job::{BackupNote, BackupPhase as Phase};
 mod copy;
 mod dated;
 mod durable;
+mod locked;
 mod manifest;
 mod restore;
 mod retention;
@@ -50,7 +53,8 @@ mod schedule;
 
 pub use copy::{back_up, back_up_with};
 pub use dated::{Dated, Made, back_up_into};
-pub use manifest::{Brought, Checked, bring_back, check_backup, fuzz_manifest};
+pub use locked::{Password, fuzz_locked};
+pub use manifest::{Brought, Checked, backup_locked, bring_back, check_backup, fuzz_manifest};
 pub use restore::{
     NotRestored, PendingRestore, RestoreOutcome, Restored, apply_pending_restore, ask_restore, cancel_restore, fuzz_restore_record, pending_restore,
     restore_file,
@@ -170,6 +174,12 @@ pub enum BackupFailure {
     RestoreNotEmpty { folder: PathBuf, data_files: bool },
     /// The backup to restore is inside one of the folders it would replace.
     RestoreFromInside,
+    /// The backup is locked with a password, and none was given.
+    Locked,
+    /// The password given isn't the one the backup was locked with.
+    WrongPassword,
+    /// A backup to lock was given an empty password.
+    NoPassword,
 }
 
 impl std::fmt::Display for BackupFailure {
@@ -203,6 +213,9 @@ impl std::fmt::Display for BackupFailure {
             Self::RestoreFromInside => {
                 f.write_str("the backup is inside MailCraft's data folders, which are set aside as it's restored: move it elsewhere first")
             }
+            Self::Locked => f.write_str("the backup is locked with a password: give its password to restore it"),
+            Self::WrongPassword => f.write_str("that isn't the backup's password"),
+            Self::NoPassword => f.write_str("a backup can't be locked with an empty password"),
         }
     }
 }

@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicI64, Ordering};
 
 use mailcraft_engine::BackingUp;
 use mailcraft_engine::model::Job;
-use mailcraft_engine::model::job::{BackupFailure, BackupNote, BackupPhase, BackupReport, Work};
+use mailcraft_engine::model::job::{BackupFailure, BackupKey, BackupNote, BackupPhase, BackupReport, Secret, Work};
 
 use super::*;
 use crate::app::activity::Do;
@@ -136,7 +136,7 @@ fn the_cards_show_where_the_data_folder_is_on_disk_and_nowhere_else() {
     for said in ["Backups", "Back up on a schedule", "How often", "Keep", "No folder chosen yet", "No backup made yet", "Back up now…"] {
         assert!(has(&texts, said), "{said}: {texts:?}");
     }
-    assert!(has(&texts, "It isn't encrypted, and passwords and keys aren't in it"), "said once, on the card: {texts:?}");
+    assert!(has(&texts, "Passwords and keys aren't in it. Lock backups with a password"), "said once, on the card: {texts:?}");
     show_open(&mut a);
     let texts = drawn(&ctx, &mut a);
     for said in ["On a schedule", "Restore a backup…", "No backup made yet"] {
@@ -482,7 +482,7 @@ pub(crate) fn tour(ctx: &egui::Context, dark: Option<bool>, language: &str) {
 fn a_backup_of(a: &MailApp, folder: &std::path::Path) -> PathBuf {
     let store = a.session.store.clone().unwrap();
     let to = folder.join("MailCraft backup 2026-10-01 0300");
-    mailcraft_engine::store::location::backups::back_up(store.root(), &store.data_files_dir().unwrap(), &to, &[]).unwrap();
+    mailcraft_engine::store::location::backups::back_up(store.root(), &store.data_files_dir().unwrap(), &to, &[], None).unwrap();
     to
 }
 
@@ -567,4 +567,80 @@ fn the_window_says_how_a_restore_at_the_start_went() {
     assert_eq!(not_done, [("The backup from /Volumes/Backups/b wasn't restored, and everything is as it was: it isn't there".to_string(), true)]);
     let damaged = said(RestoredAtStart::NotDone { from: String::new(), why: "a restore's record is damaged".into() });
     assert_eq!(damaged, [("A restore wasn't done, and everything is as it was: a restore's record is damaged".to_string(), true)]);
+}
+
+/// The backup password the window handed on to be kept or forgotten since, as the next frame
+/// hands its jobs to the backend.
+fn password_handed_on(ctx: &egui::Context, a: &mut MailApp, jobs: &Jobs) -> Option<(BackupKey, Option<Secret>)> {
+    frame(ctx, a, vec![]);
+    jobs.take().into_iter().find_map(|j| if let Job::SaveBackupPassword { key, password } = j { Some((key, password)) } else { None })
+}
+
+/// Lock backups with a password: turned on, the password is asked for, typed twice, then kept
+/// in the keychain (the job the window hands on) and the card says backups are locked; one the
+/// keychain couldn't keep is said there, and they're unlocked again; turned off, it's forgotten.
+#[test]
+fn backups_are_locked_with_a_password_asked_for_as_the_switch_is_turned_on() {
+    let (mut a, jobs, _, folder) = with_data_folder("lock");
+    let ctx = egui::Context::default();
+    daily(&mut a, &folder);
+    show_options(&mut a);
+    let texts = drawn(&ctx, &mut a);
+    assert!(has(&texts, "Lock backups with a password") && has(&texts, "Anyone with the drive can read"), "{texts:?}");
+    a.act(Action::FolderBackup(BackupAction::Lock(true)));
+    assert!(matches!(a.ui.dialog, Some(Dialog::LockBackups(_))));
+    assert!(has(&drawn(&ctx, &mut a), "the names of its files too"));
+    a.ui.dialog = None;
+    a.act(Action::LockBackups { password: "studio pass".into() });
+    let saved = password_handed_on(&ctx, &mut a, &jobs);
+    assert_eq!(saved, Some((BackupKey::Backups, Some(Secret("studio pass".into())))));
+    assert!(has(&drawn(&ctx, &mut a), "Backups made from now on are encrypted"));
+
+    // The keychain couldn't keep it: said, and unlocked again.
+    a.session.apply(MailEvent::BackupPasswordSaved { key: BackupKey::Backups, error: Some("the keychain is locked".into()) });
+    let texts = drawn(&ctx, &mut a);
+    assert!(has(&texts, "couldn't be kept in this computer's keychain: the keychain is locked"), "{texts:?}");
+    assert!(has(&texts, "Anyone with the drive can read"), "{texts:?}");
+
+    a.act(Action::LockBackups { password: "studio pass".into() });
+    password_handed_on(&ctx, &mut a, &jobs);
+    a.act(Action::FolderBackup(BackupAction::Lock(false)));
+    let saved = password_handed_on(&ctx, &mut a, &jobs);
+    assert_eq!(saved, Some((BackupKey::Backups, None)));
+    assert!(a.ui.dialog.is_none());
+}
+
+/// A locked backup picked to restore asks for its password first: a wrong one is said under it
+/// and nothing is asked for; the right one leaves it for the next start (its password handed on
+/// to be kept in the keychain), and the question to quit follows.
+#[test]
+fn a_locked_backup_restored_from_the_window_asks_for_its_password() {
+    let (mut a, jobs, desk, folder) = with_data_folder("restore-locked");
+    let ctx = egui::Context::default();
+    let store = a.session.store.clone().unwrap();
+    let backup = folder.join("Locked");
+    let password = mailcraft_engine::store::location::backups::Password::new("studio pass");
+    mailcraft_engine::store::location::backups::back_up(store.root(), &store.data_files_dir().unwrap(), &backup, &[], Some(&password)).unwrap();
+    // The store's words for a wrong one are the ones the window translates.
+    assert_eq!(mailcraft_engine::store::location::backups::BackupFailure::WrongPassword.to_string(), crate::app::folder_backups::WRONG_PASSWORD);
+    show_options(&mut a);
+    *desk.restore_from.borrow_mut() = Some(backup.clone());
+    a.act(Action::FolderBackup(BackupAction::Restore));
+    assert!(matches!(&a.ui.dialog, Some(Dialog::RestoreLocked(f)) if f.folder == backup.to_string_lossy()));
+    assert!(a.session.backup_status()["restore"].is_null());
+    let texts = drawn(&ctx, &mut a);
+    assert!(has(&texts, "Restore a locked backup") && has(&texts, "The backup's password"), "{texts:?}");
+
+    let from = backup.to_string_lossy().into_owned();
+    a.act(Action::RestoreLocked { folder: from.clone(), password: "studio".into() });
+    assert!(matches!(&a.ui.dialog, Some(Dialog::RestoreLocked(f)) if f.error.as_deref() == Some("That isn't the backup's password.")));
+    assert!(has(&drawn(&ctx, &mut a), "That isn't the backup's password."));
+    assert!(a.session.backup_status()["restore"].is_null());
+    password_handed_on(&ctx, &mut a, &jobs);
+
+    a.act(Action::RestoreLocked { folder: from.clone(), password: "studio pass".into() });
+    assert!(matches!(a.ui.dialog, Some(Dialog::RestoreAsked)));
+    assert_eq!(a.session.backup_status()["restore"]["from"], from.as_str());
+    let kept = password_handed_on(&ctx, &mut a, &jobs);
+    assert_eq!(kept, Some((BackupKey::Restore, Some(Secret("studio pass".into())))));
 }

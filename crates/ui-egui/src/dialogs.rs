@@ -15,7 +15,7 @@ mod ai;
 mod categories;
 mod closing;
 mod data_files;
-use data_files::{archiving, backup, importing, moved_in};
+use data_files::{archiving, backup, importing, locked_backups, moved_in};
 mod commands;
 use commands::ribbon;
 mod deleted;
@@ -41,9 +41,9 @@ use accounts::{addresses, dav, trust};
 pub use addresses::AddressForm;
 pub(crate) use ai::{A_MONDAY, skill_said, suggestion_said, time_shown};
 pub use ai::{AiModelForm, AutomationForm, ScriptForm, ServerForm, SkillForm, SpamCheckForm, SpamFoundForm, SuggestionsForm};
-pub use data_files::RestoreForm;
 pub(crate) use data_files::skip_line;
 pub use data_files::{ArchiveForm, AutoArchiveForm, FolderArchiveForm, FolderMode};
+pub use data_files::{LockForm, RestoreForm, RestoreLockedForm};
 pub use dav::DavForm;
 pub use mailbox::*;
 pub use organize::*;
@@ -248,6 +248,10 @@ pub enum Dialog {
     /// be brought back.
     Backup(backup::BackupForm),
     Restore(backup::RestoreForm),
+    /// The password the data folder's backups are locked with from now on (gap 20).
+    LockBackups(locked_backups::LockForm),
+    /// A locked backup's password, asked for as it's restored.
+    RestoreLocked(locked_backups::RestoreLockedForm),
     /// The password of a certificate file being imported (S/MIME): from `path`, or `data` as the
     /// browser's picker gives it; neither, the one the browser keeps, unlocked.
     Certificate {
@@ -500,6 +504,7 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         Dialog::Server(f) => ai::draw_server(ui, f, t, acts),
         Dialog::Address(f) => addresses::draw(ui, f, s, t, acts),
         Dialog::Backup(..) | Dialog::Restore(..) => backup::draw(ui, d, t, acts),
+        Dialog::LockBackups(..) | Dialog::RestoreLocked(..) => locked_backups::draw(ui, d, t, acts),
         Dialog::Archive(..) | Dialog::AutoArchive(..) | Dialog::AutoArchiveDue => archiving::draw(ui, d, s, t, acts),
         Dialog::AgentStoreBackup { .. } | Dialog::SignInAgain { .. } => moved_in::draw(ui, d, s, t, acts),
         Dialog::ConfirmDelete { .. }

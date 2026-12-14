@@ -233,6 +233,25 @@ pub(crate) fn search(s: &mut Session, args: &Args) -> Result<(), String> {
     Ok(())
 }
 
+/// Why `id` with `params` isn't run here: it keeps a backup's password in the system's keychain
+/// (or forgets it), which only MailCraft's window reaches. Run here, what it changes would be
+/// kept (backups said to be locked, a locked restore waiting) and the password never would.
+fn keychain_only(id: &str, params: &Value) -> Option<String> {
+    let password = params.get("password").is_some_and(|p| !p.is_null());
+    match id {
+        "backup.lock" => Some(format!(
+            "{id} keeps the password backups are locked with in the system's keychain, which only MailCraft's window reaches: \
+             lock them there (File › Options › Data files › Backups), or lock one backup with `mailcraft-cli backup --password-stdin`"
+        )),
+        "backup.restore" if password => Some(format!(
+            "{id} keeps a locked backup's password in the system's keychain until the next start, which only MailCraft's window \
+             reaches: ask for it there (File › Options › Data files › Restore a backup…), or quit MailCraft and use \
+             `mailcraft-cli restore --password-stdin`"
+        )),
+        _ => None,
+    }
+}
+
 /// `run ID [JSON]`: an engine command against the cache; calendars subscribed to by their
 /// links are read now, and changes to mail are kept for `sync`.
 pub(crate) fn run_command(s: &mut Session, store: &Store, args: &Args) -> Result<(), String> {
@@ -241,6 +260,9 @@ pub(crate) fn run_command(s: &mut Session, store: &Store, args: &Args) -> Result
         Some(p) => serde_json::from_str(&p).map_err(|e| format!("params: {e}"))?,
         None => json!({}),
     };
+    if let Some(why) = keychain_only(&id, &params) {
+        return Err(why);
+    }
     print(&call(s, &id, &params)?);
     // Calendars subscribed to by their links (issue #7) are read now, needing no account's
     // sign-in: what came of each is said.

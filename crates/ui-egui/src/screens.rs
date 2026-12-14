@@ -68,6 +68,14 @@ fn later() -> Vec<Dialog> {
             next_step: "2026-12-20".into(),
             ..Default::default()
         })),
+        // Backups of the data folder locked with a password (gap 20): the password they're
+        // locked with, and a locked one's, asked for as it's restored.
+        Dialog::LockBackups(crate::dialogs::LockForm::default()),
+        Dialog::RestoreLocked(crate::dialogs::RestoreLockedForm {
+            folder: "/Volumes/Backups/MailCraft backup 2026-12-09 0300".into(),
+            error: Some("That isn't the backup's password.".into()),
+            ..Default::default()
+        }),
     ]
 }
 

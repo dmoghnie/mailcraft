@@ -2722,9 +2722,12 @@ dependencies = [
 name = "mailcraft-store"
 version = "0.46.0"
 dependencies = [
+ "aes-gcm 0.11.1",
+ "argon2",
  "craft-atomic",
  "dirs",
  "flate2",
+ "getrandom 0.4.4",
  "log",
  "mailcraft-model",
  "miniz_oxide 0.9.1",
@@ -2732,6 +2735,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+ "zeroize",
 ]
 
 [[package]]

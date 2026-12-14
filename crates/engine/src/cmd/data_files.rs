@@ -201,7 +201,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.back_up_now(folder.as_deref())
         })
         .leaves_body()
-        .params(r#"{"folder"?: string (the full path of a folder there already; default: the schedule's, which it becomes when there's none)} (a dated backup of the data folder and every data file, made inside the folder while MailCraft goes on working; older ones MailCraft made there past those kept are removed once it's made; passwords and keys aren't in it; it isn't encrypted)"#)
+        .params(r#"{"folder"?: string (the full path of a folder there already; default: the schedule's, which it becomes when there's none)} (a dated backup of the data folder and every data file, made inside the folder while MailCraft goes on working; older ones MailCraft made there past those kept are removed once it's made; passwords and keys aren't in it; locked with the password backup.lock keeps when backups are locked, else a plain copy)"#)
         .when(backup_free),
         CommandSpec::new("backup.stop", "Stop the backup", "Status bar", |s, _| s.stop_backup())
             .leaves_body()
@@ -214,15 +214,24 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .leaves_body()
         .params(r#"{"every"?: "off" | "day" | "week", "keep"?: number (how many backups are kept, 1 to 30), "folder"?: string (the full path of the folder they go in; needed to turn them on)} (made when MailCraft is left alone, or anyway once a whole period late; this computer's own: a data folder brought from another has them off)"#)
         .when(backs_up),
+        CommandSpec::new("backup.lock", "Lock backups with a password", "File › Options › Data files", |s, v| {
+            let password = text_param(v, "password")?;
+            s.lock_backups(password.as_deref())
+        })
+        .leaves_body()
+        .params(r#"{"password"?: string (the password backups are locked with from now on, kept in the system's keychain; none: backups are made unlocked again, and the one kept is forgotten)} (every file of a locked backup, its names and its list are encrypted; restoring it asks for the password, which can't be recovered; backups made before stay as they were)"#)
+        .when(backs_up)
+        .asks(),
         CommandSpec::new("backup.status", "Backup status", "File › Open & Export", |s, _| Ok(s.backup_status()))
             .leaves_body()
             .params(r#"{} (whether backups are made here, the schedule, whether one is due or overdue, the one being made, how the last ended and the restore waiting for the next start)"#),
         CommandSpec::new("backup.restore", "Restore a backup", "File › Options › Data files", |s, v| {
             let folder = text_param(v, "folder")?.ok_or_else(|| CmdError::Params("`folder` (the backup's folder) is required".into()))?;
-            s.ask_restore(&folder)
+            let password = text_param(v, "password")?;
+            s.ask_restore(&folder, password.as_deref())
         })
         .leaves_body()
-        .params(r#"{"folder": string (the full path of a backup's folder, the one with backup.json)} (checked now, as mailcraft-cli restore checks it, and brought back the next time MailCraft starts, before anything opens: the data folder and data files' folder in use are set aside beside them, renamed with the date, never removed; put back if it fails; one asked for before is replaced)"#)
+        .params(r#"{"folder": string (the full path of a backup's folder, the one with backup.json), "password"?: string (a locked backup's: kept in the system's keychain until it's restored)} (checked now, as mailcraft-cli restore checks it, and brought back the next time MailCraft starts, before anything opens: the data folder and data files' folder in use are set aside beside them, renamed with the date, never removed; put back if it fails; one asked for before is replaced)"#)
         .when(backs_up),
         CommandSpec::new("backup.cancelRestore", "Cancel the restore", "File › Options › Data files", |s, _| s.cancel_restore())
             .leaves_body()

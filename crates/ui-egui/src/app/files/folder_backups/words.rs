@@ -26,6 +26,9 @@ pub(crate) fn failure_words(f: &BackupFailure) -> String {
         }
         BackupFailure::Disk { path, error } => tf!("Couldn't write {path}: {error}", path = path, error = i18n::error(error)),
         BackupFailure::Unsupported => tl!("Backups of a data folder aren't made here.").into(),
+        BackupFailure::NoPassword => {
+            tl!("The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.").into()
+        }
         BackupFailure::Other { error } => tf!("The backup wasn't made: {error}", error = i18n::error(error)),
     }
 }

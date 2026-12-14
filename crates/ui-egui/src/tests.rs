@@ -607,6 +607,12 @@ pub(crate) fn tour() {
             Dialog::SignInAgain { accounts: vec!["riley@studio.example".into(), "zoe@studio.example".into()], models: Vec::new(), chats: 0 },
             Dialog::SignInAgain { accounts: Vec::new(), models: vec!["Cloud model".into()], chats: 2 },
             Dialog::Restore(crate::dialogs::RestoreForm { name: "MailCraft backup 2026-11-13.mailcraft-backup".into(), ..Default::default() }),
+            Dialog::LockBackups(crate::dialogs::LockForm { error: Some("The two passwords aren't the same.".into()), ..Default::default() }),
+            Dialog::RestoreLocked(crate::dialogs::RestoreLockedForm {
+                folder: "/Volumes/Backups/MailCraft backup 2026-12-09 0300".into(),
+                error: Some("That isn't the backup's password.".into()),
+                ..Default::default()
+            }),
             Dialog::PgpKey { account: "sample".into(), path: "ana-secret.asc".into(), data: None, passphrase: String::new() },
             Dialog::PgpKey { account: "sample".into(), path: String::new(), data: None, passphrase: String::new() },
             Dialog::SmartCard { account: "sample".into(), module: "/usr/lib/opensc-pkcs11.so".into(), pin: "1234".into(), system: false },

@@ -12,12 +12,17 @@
 //! Stopping ([`Job::StopBackup`], or MailCraft closing) is heard between files, every 8 MiB of a
 //! file and before each batch of a data file; nothing of a stopped backup is left. Whatever way
 //! the thread ends, [`Event::BackedUp`] is sent: the engine never waits on a backup that died.
+//!
+//! A backup locked with the password kept for backups ([`BackupLock::Kept`]) has it from the
+//! keychain, on its own thread, as it begins; one asked for with its own password
+//! (`mailcraft-cli backup --password-stdin`) brings it. Either is wiped as the backup ends.
+//! [`Job::SaveBackupPassword`] keeps one in the keychain, or forgets it.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::job::{BackupFailure as Failure, BackupPhase, BackupReport};
-use mailcraft_store::location::backups::{BackupFailure, Dated, Made, Progress, back_up_into, back_up_with};
+use mailcraft_model::job::{BackupFailure as Failure, BackupKey, BackupLock, BackupPhase, BackupReport, Secret};
+use mailcraft_store::location::backups::{BackupFailure, Dated, Made, Password, Progress, back_up_into, back_up_with};
 
 use super::*;
 use crate::space::{LOW_SPACE, Space};
@@ -70,6 +75,8 @@ pub(crate) struct Asked {
     pub(crate) scheduled: bool,
     /// Fill `folder`, new or empty, instead of making a dated backup inside it.
     pub(crate) new_folder: bool,
+    /// Locked with a password, or a plain copy.
+    pub(crate) lock: BackupLock,
 }
 
 /// What a backup's thread works with.
@@ -80,6 +87,8 @@ struct Run {
     stop: Arc<AtomicBool>,
     space: Arc<dyn Space>,
     leave_out: Vec<String>,
+    /// Where the password kept for backups is.
+    creds: Arc<dyn Credentials>,
 }
 
 impl Pool {
@@ -109,6 +118,7 @@ impl Pool {
             stop: stop.clone(),
             space: self.backups.space.clone(),
             leave_out: self.backups.leave_out.clone(),
+            creds: self.creds.clone(),
         };
         let spawned = std::thread::Builder::new().name("mail-backup".into()).spawn(move || {
             // A panic is logged by where it happened, as on every thread; what's left of the
@@ -130,6 +140,23 @@ impl Pool {
                 self.sink.emit(Event::BackedUp { report: Box::new(report) });
             }
         }
+    }
+
+    /// Keep a backup's password in the keychain as `key` says, or forget it: answered by
+    /// [`Event::BackupPasswordSaved`].
+    pub(crate) fn save_backup_password(&mut self, key: BackupKey, password: Option<Secret>) {
+        let password = password.map(|p| Password::new(p.0)).filter(|p| !p.is_empty());
+        let error = match password {
+            Some(p) => self.creds.set_key(key.name(), p.text()).err(),
+            None => {
+                self.creds.delete_key(key.name());
+                None
+            }
+        };
+        if let Some(e) = &error {
+            log::warn!("a backup's password couldn't be kept in the keychain: {e}");
+        }
+        self.sink.emit(Event::BackupPasswordSaved { key, error });
     }
 
     /// Stop the backup being made, if one is: it says so as it ends.
@@ -173,6 +200,7 @@ fn failure(e: BackupFailure, room: impl FnOnce() -> (u64, u64)) -> Failure {
         BackupFailure::Busy(file) => Failure::Busy { file },
         BackupFailure::TooMuchWritten(file) => Failure::TooMuchWritten { file },
         BackupFailure::KeptChanging(path) => Failure::KeptChanging { path: text(&path) },
+        BackupFailure::NoPassword => Failure::NoPassword,
         BackupFailure::Io { path, error } => match error.kind() {
             std::io::ErrorKind::PermissionDenied => Failure::NotPermitted { path: text(&path) },
             std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded => {
@@ -190,6 +218,14 @@ impl Run {
     fn run(&self) -> BackupReport {
         // A store whose data files aren't kept in files (the browser's, a test's in memory).
         let Some(files) = self.store.data_files_dir() else { return failed(Failure::Unsupported) };
+        let password = match &self.asked.lock {
+            BackupLock::Open => None,
+            BackupLock::Kept => match self.creds.get_key(BackupKey::Backups.name()).map(Password::new) {
+                Some(p) if !p.is_empty() => Some(p),
+                _ => return failed(Failure::NoPassword),
+            },
+            BackupLock::Given(p) => Some(Password::new(p.0.clone())),
+        };
         let root = self.store.root().to_path_buf();
         let parent = PathBuf::from(&self.asked.folder);
         let leave_out: Vec<&str> = self.leave_out.iter().map(String::as_str).collect();
@@ -202,6 +238,7 @@ impl Run {
             set: &self.asked.set,
             scheduled: self.asked.scheduled,
             leave_out: &leave_out,
+            password: password.as_ref(),
         };
         // A new folder isn't there yet: its drive is asked through the nearest folder that is.
         let on_drive = parent.ancestors().find(|p| p.is_dir()).unwrap_or(&parent).to_path_buf();
@@ -224,7 +261,7 @@ impl Run {
             true
         };
         let made = if self.asked.new_folder {
-            back_up_with(&root, &files, &parent, &leave_out, Some(&self.store), &mut go_on).map(|backed| Made {
+            back_up_with(&root, &files, &parent, &leave_out, Some(&self.store), password.as_ref(), &mut go_on).map(|backed| Made {
                 path: parent.clone(),
                 backed,
                 pruned: Vec::new(),

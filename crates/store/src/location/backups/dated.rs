@@ -9,8 +9,9 @@ use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use super::copy::{Run, fill, write_manifest};
+use super::copy::{Run, fill, now_s, write_manifest};
 use super::durable::{flush_folder, flush_folders};
+use super::locked::Lock;
 use super::manifest::Marks;
 use super::retention::{BackupName, clear_partials, free_name, partial_name, prune, remove_partial};
 use super::*;
@@ -37,6 +38,8 @@ pub struct Dated<'a> {
     pub scheduled: bool,
     /// The data folder's top-level files never copied besides those it never copies.
     pub leave_out: &'a [&'a str],
+    /// The password it's locked with, when it's locked (`locked.rs`).
+    pub password: Option<&'a Password>,
 }
 
 /// A dated backup made: where it is, what's in it, and which older ones of its set were removed
@@ -116,13 +119,15 @@ pub fn back_up_into(dated: &Dated<'_>, store: Option<&Store>, go_on: &mut dyn Fn
 fn make(dated: &Dated<'_>, partial: &Path, store: Option<&Store>, go_on: &mut dyn FnMut(Progress) -> bool) -> Result<(Backed, Work), BackupFailure> {
     make_private_dir(partial)?;
     let mark = mark(partial, dated.set)?;
-    let mut run = Run::new(go_on, store, dated.files);
+    let marks = || Marks { set: dated.set, scheduled: dated.scheduled };
+    let lock = dated.password.map(|p| Lock::new(p, now_s(), Some(marks()))).transpose()?;
+    let mut run = Run::new(go_on, store, dated.files).locked(lock.as_ref(), partial);
     let backed = fill(dated.root, dated.files, partial, dated.leave_out, &mut run)?;
     run.phase = Phase::Finishing;
     if !run.tell() {
         return Err(BackupFailure::Stopped);
     }
-    write_manifest(partial, &backed, Some(Marks { set: dated.set, scheduled: dated.scheduled }))?;
+    write_manifest(partial, &backed, Some(marks()), lock.as_ref())?;
     // Removed while it's still locked, so another backup of the set never finds it there and
     // not locked, and takes this one for one left unfinished (one that locked it a moment before
     // finds it gone: `retention.rs`). Then let go of: a file open in the folder may keep it from

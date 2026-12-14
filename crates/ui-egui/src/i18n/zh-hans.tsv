@@ -3320,7 +3320,7 @@ count	occurrences	次
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	在 {address} 应答的不是浏览器调试端点。请检查地址，或选择其他浏览器。
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} 上没有任何应答。请在该端口启用远程调试并启动浏览器，或选择其他浏览器。
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	代理存储无法打开其文件，也没有可用于继续的备份，因此已重新开始，内容为空。其旧文件夹保存在 {path}。
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	备份是你的帐户、设置和邮件在你所选文件夹中的副本，例如专门用于备份的驱动器上的文件夹。备份未加密，其中不含密码和密钥。
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them.	备份是你的账户、设置和邮件在你所选文件夹中的副本，例如放在专用驱动器上的文件夹。其中不包含密码和密钥。用密码锁定备份，别人就无法读取。
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	正在制作你启动的备份。如果现在停止，不会留下任何内容，其他备份保持不变。
 	Back up now	立即备份
 	Back up now…	立即备份…
@@ -3476,3 +3476,14 @@ count	occurrences	次
 	Locked chats: {n}	已锁定的对话：{n}
 	AI chats	AI 对话
 	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	它们使用那台电脑的密钥加密，只能在那里打开。请在助手的对话列表中删除它们。
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	用于锁定备份的密码已不再保存在这台电脑上。请在“选项 › 数据文件”中重新设置。
+	Anyone with the drive can read what's in a backup.	拿到驱动器的任何人都能读取备份中的内容。
+	Backups made from now on are encrypted. Without the password they can't be restored.	从现在起创建的备份都会加密。没有密码就无法还原。
+	Every backup made from now on is encrypted with this password, the names of its files too. It's kept in this computer's keychain, so backups on the schedule don't ask for it.	从现在起创建的每个备份都会用此密码加密，文件名也会加密。密码保存在这台电脑的钥匙串中，因此按计划进行的备份不会询问密码。
+	Lock backups	锁定备份
+	Lock backups with a password	用密码锁定备份
+	Restore a locked backup	还原已锁定的备份
+	That isn't the backup's password.	这不是备份的密码。
+	The password couldn't be kept in this computer's keychain: {error}	无法将密码保存在这台电脑的钥匙串中: {error}
+	This backup is locked with a password. Type it to restore the backup.	此备份已用密码锁定。输入密码以还原备份。
+	Without it a backup can't be restored, and MailCraft can't recover it.	没有密码就无法还原备份，MailCraft 也无法找回密码。

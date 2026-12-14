@@ -3328,7 +3328,7 @@ count	occurrences	повторений
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	По адресу {address} отвечает не адрес для отладки браузера. Проверьте адрес или выберите другой браузер.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	По адресу {address} ничего не отвечает. Запустите браузер с удалённой отладкой на этом порту или выберите другой браузер.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Хранилищу агентов не удалось открыть свои файлы, а резервной копии, из которой можно продолжить, не было, поэтому оно начато заново, пустым. Его прежняя папка сохранена здесь: {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Резервная копия — это копия ваших учётных записей, настроек и почты в выбранной вами папке, например на отдельном диске для этого. Она не зашифрована, и в ней нет паролей и ключей.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them.	Резервная копия — это копия ваших учётных записей, настроек и почты в выбранной вами папке, например на отдельном диске для копий. Пароли и ключи в неё не входят. Защитите резервные копии паролем, чтобы никто другой не смог их прочитать.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Создаётся резервная копия, запущенная вами. Если остановить её сейчас, от неё ничего не останется, а другие копии останутся как есть.
 	Back up now	Создать копию сейчас
 	Back up now…	Создать копию сейчас…
@@ -3484,3 +3484,14 @@ count	occurrences	повторений
 	Locked chats: {n}	Заблокированные чаты: {n}
 	AI chats	Чаты с ИИ
 	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Они зашифрованы ключом того компьютера и открываются только там. Удалите их в списке чатов помощника.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	Пароль, которым защищаются резервные копии, больше не хранится на этом компьютере. Задайте его снова в разделе «Параметры › Файлы данных».
+	Anyone with the drive can read what's in a backup.	Любой, у кого есть диск, может прочитать содержимое резервной копии.
+	Backups made from now on are encrypted. Without the password they can't be restored.	Резервные копии, созданные с этого момента, шифруются. Без пароля их нельзя восстановить.
+	Every backup made from now on is encrypted with this password, the names of its files too. It's kept in this computer's keychain, so backups on the schedule don't ask for it.	Каждая резервная копия, созданная с этого момента, шифруется этим паролем, включая имена её файлов. Пароль хранится в связке ключей этого компьютера, поэтому копии по расписанию его не спрашивают.
+	Lock backups	Защитить копии
+	Lock backups with a password	Защищать резервные копии паролем
+	Restore a locked backup	Восстановление защищённой копии
+	That isn't the backup's password.	Это не пароль резервной копии.
+	The password couldn't be kept in this computer's keychain: {error}	Не удалось сохранить пароль в связке ключей этого компьютера: {error}
+	This backup is locked with a password. Type it to restore the backup.	Эта резервная копия защищена паролем. Введите его, чтобы восстановить копию.
+	Without it a backup can't be restored, and MailCraft can't recover it.	Без него резервную копию нельзя восстановить, и MailCraft не сможет его вернуть.

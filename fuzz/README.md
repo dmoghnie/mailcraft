@@ -72,7 +72,8 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `ai_script` | A script MailCraft's AI wrote, its calls answered by made-up data: it ends, bounded, without a crash |
 | `ai_chat_file` | A chat with MailCraft's AI as it's kept, sealed or plain: read with its key, another or none, without a crash; a sealed one opens only with its key, and anything sealed reads back the same |
 | `backup` | A backup file of what the browser keeps: read, written and read back |
-| `backup_manifest` | A folder backup's `backup.json` read, written and read back, every file it lists inside the backup; dated backups' folder names read back; a restore's record beside a data folder naming only the folders a restore makes |
+| `backup_locked` | A file of a backup locked with a password: read in chunks without a panic, sealed and read back the same, and refused cut short, changed, made longer or read as another file |
+| `backup_manifest` | A folder backup's `backup.json` read, written and read back, every file it lists inside the backup, and a locked one's header (its key's costs capped); dated backups' folder names read back; a restore's record beside a data folder naming only the folders a restore makes |
 | `backup_schedule` | A data folder's backup schedule (`backups.json`): read, written and read back |
 | `agent_open_marker` | What the agents' store reads beside its folder as it opens: the open marker (which path, computer and folder had it open) and this computer's id file |
 | `http` | HTTP answers, whole and streamed; `Content-Range`; release data and `SHA256SUMS.txt`; a language model's reply, whole or streamed as events with its tool calls, whose errors never show its key; a model's embeddings |

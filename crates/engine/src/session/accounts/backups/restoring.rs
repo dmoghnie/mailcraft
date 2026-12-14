@@ -3,32 +3,52 @@
 //! data folder and data files' folder in use, which are set aside beside them
 //! (`mailcraft_store::location::backups::restore`). Until then it can be called off
 //! (`backup.cancelRestore`), and `backup.status` says it's waiting.
+//!
+//! A backup locked with a password is opened with it now; the password is kept in the system's
+//! keychain until the start that restores it ([`Job::SaveBackupPassword`], as
+//! [`BackupKey::Restore`]), and forgotten when the restore is called off.
 
 use std::path::Path;
+
+use mailcraft_model::job::Secret;
+use mailcraft_store::location::backups::Password;
 
 use super::*;
 
 impl Session {
-    /// Ask for the backup in `folder` (an absolute path) to be brought back at the next start:
-    /// refused where there are no backups, or when it isn't a backup MailCraft can restore. One
-    /// asked for before is replaced. What `backup.status` says then.
-    pub fn ask_restore(&mut self, folder: &str) -> CmdResult {
+    /// Ask for the backup in `folder` (an absolute path) to be brought back at the next start,
+    /// a locked one opened with `password`: refused where there are no backups, when it isn't a
+    /// backup MailCraft can restore, or when a locked one's password isn't given or isn't its
+    /// own. One asked for before is replaced. What `backup.status` says then.
+    pub fn ask_restore(&mut self, folder: &str, password: Option<&str>) -> CmdResult {
         let store = self.store.as_ref().filter(|_| self.backs_up_folder());
         let store = store.ok_or_else(|| CmdError::Failed("backups of a data folder aren't made here".into()))?;
         let from = Path::new(folder);
         if !from.is_absolute() {
             return Err(CmdError::Params("`folder` must be the full path of a backup's folder".into()));
         }
-        store.ask_restore(from, self.clock.now).map_err(|e| CmdError::Failed(e.to_string()))?;
+        let given = password.map(Password::new);
+        let pending = store.ask_restore(from, self.clock.now, given.as_ref()).map_err(|e| CmdError::Failed(e.to_string()))?;
+        // Kept for the start (or a password kept for one asked before, forgotten).
+        let kept = given.filter(|_| pending.locked).map(|p| Secret(p.text().to_string()));
+        self.jobs.push(Job::SaveBackupPassword { key: BackupKey::Restore, password: kept });
         log::info!("a restore from a backup is asked for at the next start");
         Ok(self.backup_status())
+    }
+
+    /// Whether the backup in `folder` is locked with a password: the window asks for it before
+    /// [`Session::ask_restore`].
+    pub fn backup_is_locked(&self, folder: &str) -> bool {
+        mailcraft_store::location::backups::backup_locked(Path::new(folder))
     }
 
     /// Call off the restore asked for, if one is waiting. What `backup.status` says then.
     pub fn cancel_restore(&mut self) -> CmdResult {
         let store = self.store.as_ref().filter(|_| self.backs_up_folder());
         let store = store.ok_or_else(|| CmdError::Failed("backups of a data folder aren't made here".into()))?;
-        store.cancel_restore().map_err(|e| CmdError::Failed(e.to_string()))?;
+        if store.cancel_restore().map_err(|e| CmdError::Failed(e.to_string()))? {
+            self.jobs.push(Job::SaveBackupPassword { key: BackupKey::Restore, password: None });
+        }
         Ok(self.backup_status())
     }
 

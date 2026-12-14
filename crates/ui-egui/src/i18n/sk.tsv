@@ -3329,7 +3329,7 @@ count	occurrences	opakovaní
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	To, čo odpovedá na adrese {address}, nie je adresa na ladenie prehliadača. Skontrolujte adresu alebo vyberte iný prehliadač.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Na adrese {address} nič neodpovedá. Spustite prehliadač so vzdialeným ladením na tomto porte alebo vyberte iný prehliadač.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Úložisko agentov nedokázalo otvoriť svoje súbory a nemalo zálohu, z ktorej by pokračovalo, preto začalo znova, prázdne. Jeho pôvodný priečinok je uchovaný v {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Záloha je kópia vašich účtov, nastavení a pošty v priečinku, ktorý si vyberiete, napríklad na disku vyhradenom na tento účel. Nie je šifrovaná a heslá ani kľúče v nej nie sú.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them.	Záloha je kópia vašich účtov, nastavení a pošty v priečinku, ktorý si vyberiete, napríklad na disku určenom na zálohy. Heslá a kľúče v nej nie sú. Zamknite zálohy heslom, aby ich nikto iný nemohol čítať.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Vytvára sa záloha, ktorú ste spustili. Ak ju teraz zastavíte, nezostane z nej nič a vaše ostatné zálohy zostanú, ako sú.
 	Back up now	Zálohovať teraz
 	Back up now…	Zálohovať teraz…
@@ -3485,3 +3485,14 @@ count	occurrences	opakovaní
 	Locked chats: {n}	Zamknuté konverzácie: {n}
 	AI chats	Konverzácie s AI
 	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Sú zašifrované kľúčom toho počítača, takže sa otvoria len tam. Odstráňte ich v zozname konverzácií asistenta.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	Heslo, ktorým sa zamykajú zálohy, už nie je uložené v tomto počítači. Nastavte ho znova v časti Možnosti › Údajové súbory.
+	Anyone with the drive can read what's in a backup.	Ktokoľvek, kto má disk, si môže prečítať obsah zálohy.
+	Backups made from now on are encrypted. Without the password they can't be restored.	Zálohy vytvorené odteraz sú šifrované. Bez hesla ich nemožno obnoviť.
+	Every backup made from now on is encrypted with this password, the names of its files too. It's kept in this computer's keychain, so backups on the schedule don't ask for it.	Každá záloha vytvorená odteraz sa zašifruje týmto heslom, aj názvy jej súborov. Heslo sa uloží v kľúčenke tohto počítača, takže naplánované zálohy si ho nepýtajú.
+	Lock backups	Zamknúť zálohy
+	Lock backups with a password	Zamykať zálohy heslom
+	Restore a locked backup	Obnoviť zamknutú zálohu
+	That isn't the backup's password.	Toto nie je heslo zálohy.
+	The password couldn't be kept in this computer's keychain: {error}	Heslo sa nepodarilo uložiť v kľúčenke tohto počítača: {error}
+	This backup is locked with a password. Type it to restore the backup.	Táto záloha je zamknutá heslom. Zadajte ho, aby ste zálohu obnovili.
+	Without it a backup can't be restored, and MailCraft can't recover it.	Bez neho zálohu nemožno obnoviť a MailCraft ho nedokáže získať späť.

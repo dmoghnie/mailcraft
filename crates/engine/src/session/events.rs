@@ -127,6 +127,7 @@ impl Session {
             Event::Compacted { account, report } => self.compacted(&account, *report),
             Event::BackingUp { phase, work } => self.backing_up(phase, work),
             Event::BackedUp { report } => self.backed_up(*report),
+            Event::BackupPasswordSaved { key, error } => self.backup_password_saved(key, error),
             Event::Indexed { account, work, generation, failed, finished } => {
                 self.indexed(&account, IndexPass { work, generation, failed, finished })
             }

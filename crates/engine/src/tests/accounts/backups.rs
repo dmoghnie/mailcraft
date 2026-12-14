@@ -2,7 +2,7 @@
 //! whole period late), never from `tick()` alone, never beside an import or a compaction, never
 //! where there's no data folder; and by hand, which only the person does.
 
-use mailcraft_model::job::{BackupFailure, BackupPhase, BackupReport, CompactReport, DataFileHealth, Work};
+use mailcraft_model::job::{BackupFailure, BackupKey, BackupLock, BackupPhase, BackupReport, CompactReport, DataFileHealth, Secret, Work};
 
 use super::*;
 use crate::{BACKUP_RETRY_AFTER_S, BACKUP_START_AFTER_S, CmdResult, IDLE_AFTER_S};
@@ -360,7 +360,7 @@ fn the_schedule_is_checked_before_it_is_kept() {
 fn agents_never_back_up_but_can_see_how_backups_go() {
     let (mut s, _, _) = with_data_file("agents");
     s.prefs.agents_run = true;
-    for id in ["backup.now", "backup.stop", "backup.schedule", "backup.restore", "backup.cancelRestore"] {
+    for id in ["backup.now", "backup.stop", "backup.schedule", "backup.lock", "backup.restore", "backup.cancelRestore"] {
         let refused = s.agent_may_run(id, &json!({})).unwrap_err();
         assert!(refused.contains("backs up its data folder"), "{id}: {refused}");
     }
@@ -385,7 +385,7 @@ fn the_backup_commands_survive_junk_params_where_backups_are_made() {
         json!({"folder": "\u{0}/x", "every": 7, "keep": "7"}),
         json!({"folder": "x".repeat(10_000), "keep": 2.5}),
     ];
-    for id in ["backup.schedule", "backup.now", "backup.status", "backup.stop", "backup.restore", "backup.cancelRestore"] {
+    for id in ["backup.schedule", "backup.now", "backup.status", "backup.stop", "backup.lock", "backup.restore", "backup.cancelRestore"] {
         for p in &junk {
             let _ = s.run(id, p);
         }
@@ -405,7 +405,7 @@ fn a_restore_is_asked_for_checked_and_called_off_and_waits_for_the_next_start() 
     let store = s.store.clone().unwrap();
     let (root, files) = (store.root().to_path_buf(), store.data_files_dir().unwrap());
     let backup = std::path::Path::new(&folder).join("MailCraft backup 2026-12-01 0300");
-    mailcraft_store::location::backups::back_up(&root, &files, &backup, &[]).unwrap();
+    mailcraft_store::location::backups::back_up(&root, &files, &backup, &[], None).unwrap();
     assert!(s.backup_status()["restore"].is_null());
     assert!(matches!(s.run("backup.restore", &json!({})), Err(CmdError::Params(_))));
     assert!(matches!(s.run("backup.restore", &json!({"folder": "Backups/b"})), Err(CmdError::Params(_))));
@@ -418,7 +418,9 @@ fn a_restore_is_asked_for_checked_and_called_off_and_waits_for_the_next_start() 
     let status = s.run("backup.restore", &json!({"folder": backup.display().to_string()})).unwrap();
     assert_eq!(status["restore"]["from"], backup.display().to_string(), "{status}");
     assert_eq!(status["restore"]["asked"], NOW);
-    assert!(s.take_jobs().is_empty(), "nothing is done until the next start");
+    // Nothing is done until the next start (a password kept for one asked before is forgotten).
+    let jobs = s.take_jobs();
+    assert!(matches!(&jobs[..], [Job::SaveBackupPassword { key: BackupKey::Restore, password: None }]), "{jobs:?}");
     assert!(store.load_folders(&s.accounts[0].config.id).is_ok(), "the data folder goes on as it was");
     let status = s.run("backup.cancelRestore", &json!({})).unwrap();
     assert!(status["restore"].is_null(), "{status}");
@@ -466,6 +468,40 @@ fn a_backup_another_program_asks_for_is_made_one_at_a_time() {
     // Ended, the next may begin.
     s.back_up_asked(&ask).unwrap();
     assert!(asked(&mut s).is_some());
+    made(&mut s, &folder, "next");
+
+    // `--password-stdin`: made locked with the password handed over; never an empty one, nor a
+    // locked ask inside another.
+    let password = Secret("studio pass".into());
+    let locked = |backup: BackupAsk, password: &Secret| BackupAsk::Locked { backup: Box::new(backup), password: password.clone() };
+    assert!(s.back_up_asked(&locked(ask.clone(), &Secret(String::new()))).is_err(), "an empty password");
+    assert!(s.back_up_asked(&locked(locked(ask.clone(), &password), &password)).is_err(), "locked twice");
+    assert!(s.take_jobs().is_empty());
+    s.back_up_asked(&locked(ask.clone(), &password)).unwrap();
+    let lock = s.take_jobs().into_iter().find_map(|j| if let Job::BackUp { lock, scheduled: false, .. } = j { Some(lock) } else { None });
+    assert_eq!(lock, Some(BackupLock::Given(password)));
+}
+
+/// While backups are locked, one another program asks for without a password (a system
+/// scheduler's `mailcraft-cli backup --into`) is locked with the kept one, as every backup is;
+/// one handed a password is locked with that.
+#[test]
+fn a_backup_another_program_asks_for_is_locked_while_backups_are() {
+    use mailcraft_model::job::BackupAsk;
+    let (mut s, _, folder) = with_data_file("asked-locked");
+    s.run("backup.lock", &json!({"password": "studio pass"})).unwrap();
+    s.apply(Event::BackupPasswordSaved { key: BackupKey::Backups, error: None });
+    s.take_jobs();
+    let lock_asked = |s: &mut Session| s.take_jobs().into_iter().find_map(|j| if let Job::BackUp { lock, .. } = j { Some(lock) } else { None });
+    for ask in [BackupAsk::Into { folder: folder.clone(), keep: None }, BackupAsk::NewFolder { folder: format!("{folder}/today") }] {
+        s.back_up_asked(&ask).unwrap();
+        assert_eq!(lock_asked(&mut s), Some(BackupLock::Kept), "{ask:?}");
+        s.run("backup.stop", &json!({})).unwrap();
+        s.apply(Event::BackedUp { report: Box::new(BackupReport { cancelled: true, ..BackupReport::default() }) });
+    }
+    let given = Secret("another pass".into());
+    s.back_up_asked(&BackupAsk::Locked { backup: Box::new(BackupAsk::Into { folder, keep: None }), password: given.clone() }).unwrap();
+    assert_eq!(lock_asked(&mut s), Some(BackupLock::Given(given)));
 }
 
 /// A dated backup `mailcraft-cli backup` asks the open window for is never the schedule's, as
@@ -502,4 +538,77 @@ fn a_backup_another_program_asks_for_leaves_the_schedule_as_it_was() {
     idle(&mut s, IDLE_AFTER_S);
     let (to, _, _, scheduled) = asked(&mut s).expect("the schedule's backup, not held off");
     assert_eq!((to.as_str(), scheduled), (folder.as_str(), true));
+}
+
+/// Backups locked with a password: `backup.lock` keeps it in the keychain (never in the
+/// schedule) and the schedule's backups are made with it from then on; turned off, it's
+/// forgotten. A password the keychain couldn't keep leaves backups unlocked, and says why.
+#[test]
+fn backups_locked_with_a_password_are_made_with_the_kept_one() {
+    let (mut s, _, folder) = with_data_file("locked");
+    s.run("backup.schedule", &json!({"every": "day", "folder": folder})).unwrap();
+    assert!(s.run("backup.lock", &json!({"password": ""})).is_err(), "an empty one");
+    let saved = |s: &mut Session| {
+        s.take_jobs().into_iter().find_map(|j| if let Job::SaveBackupPassword { key, password } = j { Some((key, password)) } else { None })
+    };
+    assert_eq!(saved(&mut s), None);
+
+    let status = s.run("backup.lock", &json!({"password": "studio pass"})).unwrap();
+    assert_eq!(status["schedule"]["locked"], true, "{status}");
+    assert_eq!(saved(&mut s), Some((BackupKey::Backups, Some(Secret("studio pass".into())))));
+    let kept = std::fs::read_to_string(s.store.as_ref().unwrap().root().join(mailcraft_store::location::backups::SCHEDULE)).unwrap();
+    assert!(!kept.contains("studio pass"), "never in the schedule: {kept}");
+    s.apply(Event::BackupPasswordSaved { key: BackupKey::Backups, error: None });
+    at(&mut s, NOW + BACKUP_START_AFTER_S);
+    idle(&mut s, IDLE_AFTER_S);
+    let lock = s.take_jobs().into_iter().find_map(|j| if let Job::BackUp { lock, .. } = j { Some(lock) } else { None });
+    assert_eq!(lock, Some(BackupLock::Kept));
+    s.run("backup.stop", &json!({})).unwrap();
+    failed(&mut s, BackupFailure::NoPassword);
+
+    // Off: forgotten.
+    let status = s.run("backup.lock", &json!({})).unwrap();
+    assert_eq!(status["schedule"]["locked"], false, "{status}");
+    assert_eq!(saved(&mut s), Some((BackupKey::Backups, None)));
+
+    // On again, but the keychain couldn't keep it: unlocked, and said.
+    s.run("backup.lock", &json!({"password": "studio pass"})).unwrap();
+    s.take_jobs();
+    s.apply(Event::BackupPasswordSaved { key: BackupKey::Backups, error: Some("the keychain is locked".into()) });
+    let status = s.backup_status();
+    assert_eq!(status["schedule"]["locked"], false, "{status}");
+    assert_eq!(status["passwordError"], "the keychain is locked", "{status}");
+}
+
+/// A locked backup asked to be restored from the window: refused without its password or with
+/// another, kept for the start in the keychain with it, and forgotten there when it's called
+/// off or the keychain couldn't keep it (then nothing waits, as the start couldn't open it).
+#[test]
+fn a_locked_backup_restored_from_the_window_keeps_its_password_until_the_start() {
+    let (mut s, _, folder) = with_data_file("restore-locked");
+    let store = s.store.clone().unwrap();
+    let (root, files) = (store.root().to_path_buf(), store.data_files_dir().unwrap());
+    let backup = std::path::Path::new(&folder).join("Locked");
+    let password = mailcraft_store::location::backups::Password::new("studio pass");
+    mailcraft_store::location::backups::back_up(&root, &files, &backup, &[], Some(&password)).unwrap();
+    let from = backup.display().to_string();
+    let none = s.run("backup.restore", &json!({"folder": from}));
+    assert!(matches!(&none, Err(CmdError::Failed(e)) if e.contains("locked with a password")), "{none:?}");
+    let wrong = s.run("backup.restore", &json!({"folder": from, "password": "studio"}));
+    assert!(matches!(&wrong, Err(CmdError::Failed(e)) if e.contains("isn't the backup's password")), "{wrong:?}");
+    assert!(s.backup_status()["restore"].is_null() && s.take_jobs().is_empty());
+
+    let status = s.run("backup.restore", &json!({"folder": from, "password": "studio pass"})).unwrap();
+    assert_eq!(status["restore"]["from"], from.as_str());
+    let jobs = s.take_jobs();
+    assert!(matches!(&jobs[..], [Job::SaveBackupPassword { key: BackupKey::Restore, password: Some(p) }] if p.0 == "studio pass"), "{jobs:?}");
+    s.run("backup.cancelRestore", &json!({})).unwrap();
+    let jobs = s.take_jobs();
+    assert!(matches!(&jobs[..], [Job::SaveBackupPassword { key: BackupKey::Restore, password: None }]), "{jobs:?}");
+
+    s.run("backup.restore", &json!({"folder": from, "password": "studio pass"})).unwrap();
+    s.take_jobs();
+    s.apply(Event::BackupPasswordSaved { key: BackupKey::Restore, error: Some("the keychain is locked".into()) });
+    assert!(s.backup_status()["restore"].is_null(), "not waiting for a start that couldn't open it");
+    assert!(s.take_jobs().iter().all(|j| matches!(j, Job::SaveBackupPassword { password: None, .. })));
 }

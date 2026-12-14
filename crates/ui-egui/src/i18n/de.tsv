@@ -3315,7 +3315,7 @@ count	occurrences	Terminen
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Was unter {address} antwortet, ist keine Adresse für Browser-Debugging. Prüfen Sie die Adresse oder wählen Sie einen anderen Browser.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Unter {address} antwortet nichts. Starten Sie den Browser mit Remote-Debugging an diesem Port oder wählen Sie einen anderen Browser.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Der Agentenspeicher konnte seine Dateien nicht öffnen und hatte keine Sicherung zum Fortsetzen, daher wurde er leer neu begonnen. Sein alter Ordner ist unter {path} aufbewahrt.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Eine Sicherung ist eine Kopie Ihrer Konten, Einstellungen und E-Mails in einem Ordner Ihrer Wahl, etwa auf einem eigens dafür genutzten Laufwerk. Sie ist nicht verschlüsselt, und Passwörter und Schlüssel sind nicht darin enthalten.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them.	Eine Sicherung ist eine Kopie Ihrer Konten, Einstellungen und E-Mails in einem Ordner Ihrer Wahl, etwa auf einem eigens dafür genutzten Laufwerk. Kennwörter und Schlüssel sind nicht darin enthalten. Sperren Sie Sicherungen mit einem Kennwort, damit niemand sonst sie lesen kann.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Eine von Ihnen gestartete Sicherung wird erstellt. Wird sie jetzt beendet, bleibt nichts von ihr übrig, und Ihre anderen Sicherungen bleiben, wie sie sind.
 	Back up now	Jetzt sichern
 	Back up now…	Jetzt sichern…
@@ -3471,3 +3471,14 @@ count	occurrences	Terminen
 	Locked chats: {n}	Gesperrte Chats: {n}
 	AI chats	KI-Chats
 	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Sie sind mit dem Schlüssel jenes Computers verschlüsselt und lassen sich nur dort öffnen. Löschen Sie sie in der Chatliste des Assistenten.
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	Das Kennwort, mit dem Sicherungen gesperrt werden, ist auf diesem Computer nicht mehr gespeichert. Legen Sie es unter Optionen › Datendateien erneut fest.
+	Anyone with the drive can read what's in a backup.	Wer das Laufwerk hat, kann lesen, was in einer Sicherung steht.
+	Backups made from now on are encrypted. Without the password they can't be restored.	Ab jetzt erstellte Sicherungen werden verschlüsselt. Ohne das Kennwort lassen sie sich nicht wiederherstellen.
+	Every backup made from now on is encrypted with this password, the names of its files too. It's kept in this computer's keychain, so backups on the schedule don't ask for it.	Jede ab jetzt erstellte Sicherung wird mit diesem Kennwort verschlüsselt, auch die Namen ihrer Dateien. Es wird im Schlüsselbund dieses Computers gespeichert, sodass geplante Sicherungen nicht danach fragen.
+	Lock backups	Sicherungen sperren
+	Lock backups with a password	Sicherungen mit einem Kennwort sperren
+	Restore a locked backup	Gesperrte Sicherung wiederherstellen
+	That isn't the backup's password.	Das ist nicht das Kennwort der Sicherung.
+	The password couldn't be kept in this computer's keychain: {error}	Das Kennwort konnte nicht im Schlüsselbund dieses Computers gespeichert werden: {error}
+	This backup is locked with a password. Type it to restore the backup.	Diese Sicherung ist mit einem Kennwort gesperrt. Geben Sie es ein, um die Sicherung wiederherzustellen.
+	Without it a backup can't be restored, and MailCraft can't recover it.	Ohne das Kennwort lässt sich eine Sicherung nicht wiederherstellen, und MailCraft kann es nicht wiederbeschaffen.

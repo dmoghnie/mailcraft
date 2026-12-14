@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 
 use mailcraft_model::dates::{Civil, month_len};
 
+use super::locked::LOCKED;
 use super::manifest::{Listed, listed_path, read_manifest};
 use super::*;
 
@@ -165,6 +166,11 @@ pub(super) fn prune(parent: &Path, set: &str, keep: usize, current: &Path) -> Pr
 /// empty and `dir` itself removed, never through a link; whether `dir` is gone.
 fn remove_listed(dir: &Path, listed: &Listed) -> bool {
     let mut folders = BTreeSet::new();
+    // A locked backup's files are named only in its sealed list: those of the names it gives
+    // them go (`locked/list` and a place in it), never another.
+    if listed.locked.is_some() {
+        remove_sealed(&dir.join(LOCKED), &mut folders);
+    }
     for (path, _) in &listed.files {
         let Some((tree, rel)) = listed_path(path) else { continue };
         let target = dir.join(tree).join(rel);
@@ -179,6 +185,23 @@ fn remove_listed(dir: &Path, listed: &Listed) -> bool {
         let _ = std::fs::remove_file(dir.join(MANIFEST));
     }
     remove_empty(folders, dir)
+}
+
+/// The files a locked backup seals into `dir` removed, and `dir` noted in `folders`: its list,
+/// and each file named by its place in it. Links, and anything else, are left.
+fn remove_sealed(dir: &Path, folders: &mut BTreeSet<PathBuf>) {
+    if !real_dir(dir) {
+        return;
+    }
+    folders.insert(dir.to_path_buf());
+    let Ok(read) = std::fs::read_dir(dir) else { return };
+    for entry in read.flatten() {
+        let name = entry.file_name();
+        let sealed = name.to_str().is_some_and(|n| n == super::locked::LIST || (!n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())));
+        if sealed && real_file(&entry.path()) {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
 }
 
 /// `folders` inside `dir`, deepest first, then `dir`, each removed when it's empty; whether
@@ -264,7 +287,7 @@ fn partial_state(dir: &Path, set: &str) -> Partial {
 /// that leaves empty; whether it's gone.
 pub(super) fn remove_partial(dir: &Path) -> bool {
     let mut folders = BTreeSet::new();
-    for tree in [SETTINGS, FILES] {
+    for tree in [SETTINGS, FILES, LOCKED] {
         remove_copied(&dir.join(tree), &mut folders);
     }
     for made in [PARTIAL_MARK, MANIFEST] {

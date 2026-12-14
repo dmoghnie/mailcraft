@@ -14,8 +14,12 @@
 //!
 //! Only a cache kept on disk with its data files' folder has backups: the browser's, a phone's
 //! and one in memory have no schedule, and their `backup.*` commands are off.
+//!
+//! Backups can be locked with a password (`backup.lock`): the schedule says they are, and the
+//! password goes to the system's keychain ([`Job::SaveBackupPassword`]), never to the
+//! settings; the network layer's thread takes it from there as each backup begins.
 
-use mailcraft_model::job::{BackupPhase, BackupReport, Work};
+use mailcraft_model::job::{BackupKey, BackupLock, BackupPhase, BackupReport, Work};
 
 use super::*;
 
@@ -44,6 +48,8 @@ pub struct Backups {
     /// No scheduled backup before then: one was stopped by hand, or how one ended couldn't be
     /// kept in the schedule (so its wait after a failure would be lost).
     held_until: i64,
+    /// Why a backup's password couldn't be kept in the keychain, or forgotten there, last time.
+    pub password_error: Option<String>,
 }
 
 impl Backups {
@@ -125,13 +131,30 @@ impl Session {
     }
 
     /// Ask for a backup into `folder`, named `name`, of the set `set`, keeping `keep` of it; or,
-    /// with `new_folder`, one filling `folder`.
+    /// with `new_folder`, one filling `folder`. Locked as `lock` says.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-    fn start_backup(&mut self, folder: String, name: String, keep: u32, set: String, scheduled: bool, new_folder: bool) {
+    #[allow(clippy::too_many_arguments)]
+    fn start_backup(&mut self, folder: String, name: String, keep: u32, set: String, scheduled: bool, new_folder: bool, lock: BackupLock) {
         let (phase, work) = (BackupPhase::Measuring, Work::default());
         let running = BackingUp { phase, work, scheduled, folder: folder.clone(), name: name.clone(), stopping: false, new_folder, asked: false };
         self.backups.running = Some(running);
-        self.jobs.push(Job::BackUp { folder, name, keep, set, scheduled, new_folder });
+        self.jobs.push(Job::BackUp { folder, name, keep, set, scheduled, new_folder, lock });
+    }
+
+    /// A backup's password kept in the keychain, or forgotten ([`Event::BackupPasswordSaved`]).
+    /// Not kept, backups are no longer locked (they'd fail for want of it) and a restore waiting
+    /// for it is called off: said under the Backups card, as `backup.status`'s `passwordError`.
+    pub(crate) fn backup_password_saved(&mut self, key: BackupKey, error: Option<String>) {
+        let Some(e) = error else {
+            self.backups.password_error = None;
+            return;
+        };
+        log::warn!("a backup's password couldn't be kept: {e}");
+        self.backups.password_error = Some(e);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.password_not_kept(key);
+        #[cfg(target_arch = "wasm32")]
+        let _ = key;
     }
 
     /// How the backup being made is going ([`Event::BackingUp`]).
@@ -174,6 +197,7 @@ impl Session {
             o.insert("running".into(), running.unwrap_or_default());
             o.insert("last".into(), last.unwrap_or_default());
             o.insert("restore".into(), self.restore_json());
+            o.insert("passwordError".into(), self.backups.password_error.clone().into());
         }
         status
     }
@@ -200,7 +224,15 @@ impl Session {
         false
     }
 
-    pub fn ask_restore(&mut self, _folder: &str) -> CmdResult {
+    pub fn lock_backups(&mut self, _password: Option<&str>) -> CmdResult {
+        Err(CmdError::Failed("backups of a data folder aren't made here".into()))
+    }
+
+    pub fn backup_is_locked(&self, _folder: &str) -> bool {
+        false
+    }
+
+    pub fn ask_restore(&mut self, _folder: &str, _password: Option<&str>) -> CmdResult {
         Err(CmdError::Failed("backups of a data folder aren't made here".into()))
     }
 
