@@ -239,3 +239,25 @@ fn a_link_is_taken_off_and_a_conversation_follows_its_message() -> Outcome {
         Ok(())
     })
 }
+
+/// An agent's link keeps no Message-ID it sent: the person was asked about the message's key
+/// alone, and one the agent chose would have the link follow another message when this one moves.
+#[test]
+fn an_agents_link_keeps_no_message_id_it_sent() -> Outcome {
+    pollster::block_on(async {
+        let folder = tempfile::tempdir()?;
+        let db = open(&folder.path().join("agents")).await?;
+        let (session, credential) = external::create_named(&db, "Planner", "Pipeline").await?;
+        let uid = hub::agent_save(&db, session, &credential, None, &rebrand(), &[]).await?;
+        let params = serde_json::json!({
+            "session": session, "credential": credential, "deal": uid, "kind": "message", "account": "sample",
+            "item": "sample:1:4:INBOX", "messageId": "<other@studio.example>",
+        });
+        let answer = mailcraft_agent_store::desktop_queries::call(&db, "agents.dealLink", &params).await?;
+        assert_eq!(answer["linked"], true);
+        let deals = hub::local_apply(&db, &[]).await?;
+        assert_eq!(deals[0].links, [link("message", "sample", "sample:1:4:INBOX")]);
+        db.close().await?;
+        Ok(())
+    })
+}

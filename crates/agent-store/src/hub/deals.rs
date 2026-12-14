@@ -411,8 +411,12 @@ pub async fn agent_save(db: &PGlite, session: i64, credential: &str, uid: Option
 }
 
 /// An agent's link of deal `uid` to `l`, made once the person allowed it; whether it's new. Neither
-/// the deal nor the link names an account in `hidden`, those kept from agents.
+/// the deal nor the link names an account in `hidden`, those kept from agents. A Message-ID the
+/// agent sent is dropped: the person was asked about the message's key alone, and the window
+/// learns its Message-ID from the message itself (one an agent chose would have the link follow
+/// another message when this one moves).
 pub async fn agent_link(db: &PGlite, session: i64, credential: &str, uid: &str, l: &Link, hidden: &[String]) -> Result<bool, Error> {
+    let l = &Link { message_id: None, ..l.clone() };
     check_link(l)?;
     if hidden.contains(&l.account) {
         return Err(unavailable());
