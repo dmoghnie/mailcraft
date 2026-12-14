@@ -3190,7 +3190,6 @@ count	occurrences	wystąpieniach
 	Lost	Przegrana
 	The deals couldn't be saved: {why}. MailCraft tries again shortly.	Nie udało się zapisać transakcji: {why}. MailCraft wkrótce spróbuje ponownie.
 	A change to the deals wasn't saved: {why}.	Zmiana w transakcjach nie została zapisana: {why}.
-	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	Brak otwartych transakcji. AI MailCraft doda ją na podstawie rozmowy, gdy o to poprosisz.
 	Next step {day}	Następny krok {day}
 	With {name}	Z: {name}
 	Someone no longer in your contacts	Ktoś, kogo nie ma już w kontaktach
@@ -3455,3 +3454,28 @@ count	occurrences	wystąpieniach
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft nie widzi adresów tych nazw z katalogu, więc poczta może trafić poza Twoją organizację: {names}
 	Your organisation keeps it from AI agents	Twoja organizacja nie udostępnia go agentom AI
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	Zachowana sesja agenta skryptu {name} już nie działa: skrypt zaczyna nową, o którą zostaniesz zapytany.
+	A conversation no longer there	Rozmowa, której już nie ma
+	Choose the person	Wybierz osobę
+	Closed deals	Zamknięte transakcje
+	Currency	Waluta
+	Deal	Transakcja
+	Deal added	Dodano transakcję
+	Deal changed	Zmieniono transakcję
+	Deal closed as lost	Transakcja zamknięta jako przegrana
+	Deal closed as won	Transakcja zamknięta jako wygrana
+	Find a contact	Znajdź kontakt
+	Find a message	Znajdź wiadomość
+	Find a task	Znajdź zadanie
+	Link a conversation	Połącz rozmowę
+	Link a task	Połącz zadanie
+	Next step	Następny krok
+	No closed deals. A deal won or lost is kept here.	Brak zamkniętych transakcji. Wygrana lub przegrana transakcja jest przechowywana tutaj.
+	No messages to link	Brak wiadomości do połączenia
+	No open deals. Add one with New deal, or ask MailCraft's AI to add one from a conversation.	Brak otwartych transakcji. Dodaj jedną przyciskiem Nowa transakcja lub poproś AI MailCrafta o dodanie jej z rozmowy.
+	No tasks to link	Brak zadań do połączenia
+	Open the deal	Otwórz transakcję
+	Organisation	Organizacja
+	Stage	Etap
+	Value	Wartość
+	Won or lost, the deal is closed: it's kept, under Closed deals.	Wygrana lub przegrana transakcja jest zamknięta: jest przechowywana w Zamkniętych transakcjach.
+	{name} – Deal	{name} – Transakcja

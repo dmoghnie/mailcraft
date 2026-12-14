@@ -48,10 +48,11 @@ impl MailApp {
 
     /// Why the item's form, in its window, isn't saved now (`id` its command): the item was
     /// deleted, or changed, since it was opened there, as the main window beside it can do (a
-    /// time dragged in the calendar, a contact edited): saved, the form would put back what was
-    /// there before. Changed, it's said once: Save again keeps what the form has.
+    /// time dragged in the calendar, a contact edited, a change to a deal approved): saved, the
+    /// form would put back what was there before (a deal's form sends every link it should have).
+    /// Changed, it's said once: Save again keeps what the form has.
     pub(crate) fn item_changed_since(&mut self, id: &str) -> Option<String> {
-        if !matches!(id, "event.update" | "task.update" | "contact.update") {
+        if !matches!(id, "event.update" | "task.update" | "contact.update" | "hub.save") {
             return None;
         }
         let now = as_stored(self.ui.item.as_ref()?, &self.session)?;
@@ -140,7 +141,8 @@ impl UiState {
 /// What the form of item `d` would save, as the item is stored now: `None` for a form of nothing
 /// stored (a new one, a person's card); `Some(None)` when it's gone.
 fn as_stored(d: &Dialog, s: &Session) -> Option<Option<String>> {
-    use crate::pim_dialogs::{ContactForm, EventForm, TaskForm};
+    use crate::pim_dialogs::{ContactForm, DealForm, EventForm, TaskForm};
+    use mailcraft_engine::hub::{Link, LinkKind};
     let form = match d {
         Dialog::Event(f) => {
             let (uid, at) = (f.uid.as_deref()?, f.occurrence.unwrap_or(0));
@@ -148,6 +150,12 @@ fn as_stored(d: &Dialog, s: &Session) -> Option<Option<String>> {
             now.map(|f| f.params())
         }
         Dialog::Task(f) => TaskForm::open(s, f.uid.as_deref()?).map(|f| f.params()),
+        // A conversation followed to its message's new key isn't a change to the deal: each is
+        // named by the key it was first linked under (`hub.save` takes an old one for the new).
+        Dialog::Deal(f) => DealForm::open(s, f.uid.as_deref()?).map(|f| {
+            let first = |l: Link| if l.kind == LinkKind::Message { Link { item: s.hub.first_key(&l.item), ..l } } else { l };
+            DealForm { links: f.links.into_iter().map(first).collect(), ..f }.params()
+        }),
         Dialog::Contact(f) => s.find_person(f.uid.as_deref()?).map(|p| ContactForm::edit(p.card).params()),
         _ => return None,
     };

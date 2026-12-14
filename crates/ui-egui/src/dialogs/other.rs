@@ -257,6 +257,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
         }
         Dialog::Event(f) => crate::pim_dialogs::event(ui, f, s, t, acts),
         Dialog::Task(f) => crate::pim_dialogs::task(ui, f, t, acts),
+        Dialog::Deal(f) => crate::pim_dialogs::deal(ui, f, s, t, acts),
         Dialog::TaskListName { rename, name, error } => {
             ui.set_width(crate::sizes::DIALOG_S);
             title(ui, t, if rename.is_some() { "Rename task list" } else { "New task list" });

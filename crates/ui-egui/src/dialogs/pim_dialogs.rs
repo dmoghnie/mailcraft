@@ -12,6 +12,8 @@ use crate::{Action, widgets};
 
 mod contact;
 mod date_pick;
+mod deal;
+pub use deal::{DealForm, deal, stage_label};
 pub(crate) mod follow_up;
 mod form;
 mod guests;

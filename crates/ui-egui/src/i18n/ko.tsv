@@ -3176,7 +3176,6 @@ count	occurrences	회
 	Lost	무산
 	The deals couldn't be saved: {why}. MailCraft tries again shortly.	거래를 저장하지 못했습니다: {why}. MailCraft가 곧 다시 시도합니다.
 	A change to the deals wasn't saved: {why}.	거래 변경 사항이 저장되지 않았습니다: {why}.
-	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	진행 중인 거래가 없습니다. 요청하면 MailCraft AI가 대화에서 거래를 추가합니다.
 	Next step {day}	다음 단계 {day}
 	With {name}	상대: {name}
 	Someone no longer in your contacts	더 이상 연락처에 없는 사람
@@ -3441,3 +3440,28 @@ count	occurrences	회
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft에서 디렉터리의 이 이름들의 주소를 볼 수 없으므로 메일이 조직 외부로 나갈 수 있습니다: {names}
 	Your organisation keeps it from AI agents	조직에서 AI 에이전트가 접근하지 못하게 함
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	스크립트 {name}에 보관된 에이전트 세션이 더 이상 작동하지 않습니다. 새 세션을 시작하며, 이에 대해 확인을 요청합니다.
+	A conversation no longer there	더 이상 없는 대화
+	Choose the person	사람 선택
+	Closed deals	종료된 거래
+	Currency	통화
+	Deal	거래
+	Deal added	거래를 추가했습니다
+	Deal changed	거래를 변경했습니다
+	Deal closed as lost	거래를 실패로 종료했습니다
+	Deal closed as won	거래를 성사로 종료했습니다
+	Find a contact	연락처 찾기
+	Find a message	메시지 찾기
+	Find a task	작업 찾기
+	Link a conversation	대화 연결
+	Link a task	작업 연결
+	Next step	다음 단계
+	No closed deals. A deal won or lost is kept here.	종료된 거래가 없습니다. 성사되거나 실패한 거래는 여기에 보관됩니다.
+	No messages to link	연결할 메시지가 없습니다
+	No open deals. Add one with New deal, or ask MailCraft's AI to add one from a conversation.	진행 중인 거래가 없습니다. 새 거래로 추가하거나 MailCraft AI에게 대화에서 추가해 달라고 요청하세요.
+	No tasks to link	연결할 작업이 없습니다
+	Open the deal	거래 열기
+	Organisation	조직
+	Stage	단계
+	Value	금액
+	Won or lost, the deal is closed: it's kept, under Closed deals.	성사되거나 실패하면 거래가 종료되며, 종료된 거래에 보관됩니다.
+	{name} – Deal	{name} – 거래

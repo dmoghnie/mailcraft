@@ -3177,7 +3177,6 @@ count	occurrences	Terminen
 	Lost	Verloren
 	The deals couldn't be saved: {why}. MailCraft tries again shortly.	Die Geschäfte konnten nicht gespeichert werden: {why}. MailCraft versucht es gleich noch einmal.
 	A change to the deals wasn't saved: {why}.	Eine Änderung an den Geschäften wurde nicht gespeichert: {why}.
-	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	Keine offenen Geschäfte. MailCraft-KI legt eines aus einer Unterhaltung an, wenn Sie darum bitten.
 	Next step {day}	Nächster Schritt {day}
 	With {name}	Mit {name}
 	Someone no longer in your contacts	Jemand, der nicht mehr in Ihren Kontakten ist
@@ -3442,3 +3441,28 @@ count	occurrences	Terminen
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft sieht die Adressen dieser Namen aus Ihrem Verzeichnis nicht, daher können E-Mails nach außerhalb Ihrer Organisation gehen: {names}
 	Your organisation keeps it from AI agents	Ihre Organisation hält es von KI-Agenten fern
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	Die für das Skript {name} behaltene Agentensitzung funktioniert nicht mehr: Es beginnt eine neue, nach der Sie gefragt werden.
+	A conversation no longer there	Eine Unterhaltung, die es nicht mehr gibt
+	Choose the person	Person auswählen
+	Closed deals	Abgeschlossene Geschäfte
+	Currency	Währung
+	Deal	Geschäft
+	Deal added	Geschäft hinzugefügt
+	Deal changed	Geschäft geändert
+	Deal closed as lost	Geschäft als verloren abgeschlossen
+	Deal closed as won	Geschäft als gewonnen abgeschlossen
+	Find a contact	Kontakt suchen
+	Find a message	Nachricht suchen
+	Find a task	Aufgabe suchen
+	Link a conversation	Unterhaltung verknüpfen
+	Link a task	Aufgabe verknüpfen
+	Next step	Nächster Schritt
+	No closed deals. A deal won or lost is kept here.	Keine abgeschlossenen Geschäfte. Ein gewonnenes oder verlorenes Geschäft wird hier aufbewahrt.
+	No messages to link	Keine Nachrichten zum Verknüpfen
+	No open deals. Add one with New deal, or ask MailCraft's AI to add one from a conversation.	Keine offenen Geschäfte. Fügen Sie eines mit „Neues Geschäft“ hinzu, oder bitten Sie die KI von MailCraft, eines aus einer Unterhaltung hinzuzufügen.
+	No tasks to link	Keine Aufgaben zum Verknüpfen
+	Open the deal	Geschäft öffnen
+	Organisation	Organisation
+	Stage	Phase
+	Value	Wert
+	Won or lost, the deal is closed: it's kept, under Closed deals.	Gewonnen oder verloren ist das Geschäft abgeschlossen: Es wird unter „Abgeschlossene Geschäfte“ aufbewahrt.
+	{name} – Deal	{name} – Geschäft

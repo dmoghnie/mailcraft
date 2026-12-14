@@ -3181,7 +3181,6 @@ count	occurrences	مرات
 	Lost	خاسرة
 	The deals couldn't be saved: {why}. MailCraft tries again shortly.	تعذّر حفظ الصفقات: {why}. سيحاول MailCraft مرة أخرى قريبًا.
 	A change to the deals wasn't saved: {why}.	لم يُحفظ تغيير على الصفقات: {why}.
-	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	لا توجد صفقات مفتوحة. يضيف ذكاء MailCraft الاصطناعي صفقة من محادثة عندما تطلب ذلك.
 	Next step {day}	الخطوة التالية {day}
 	With {name}	مع {name}
 	Someone no longer in your contacts	شخص لم يعد في جهات اتصالك
@@ -3446,3 +3445,28 @@ count	occurrences	مرات
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	لا يرى MailCraft عناوين هذه الأسماء من دليلك، لذا قد يخرج البريد إلى خارج مؤسستك: {names}
 	Your organisation keeps it from AI agents	مؤسستك تُبقي هذا الحساب بعيدًا عن وكلاء الذكاء الاصطناعي
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	جلسة الوكيل المحفوظة للنص البرمجي {name} لم تعد تعمل: سيبدأ جلسة جديدة، وسيُطلب إذنك لها.
+	A conversation no longer there	محادثة لم تعد موجودة
+	Choose the person	اختر الشخص
+	Closed deals	الصفقات المغلقة
+	Currency	العملة
+	Deal	صفقة
+	Deal added	أُضيفت الصفقة
+	Deal changed	تغيّرت الصفقة
+	Deal closed as lost	أُغلقت الصفقة خاسرةً
+	Deal closed as won	أُغلقت الصفقة رابحةً
+	Find a contact	ابحث عن جهة اتصال
+	Find a message	ابحث عن رسالة
+	Find a task	ابحث عن مهمة
+	Link a conversation	اربط محادثة
+	Link a task	اربط مهمة
+	Next step	الخطوة التالية
+	No closed deals. A deal won or lost is kept here.	لا توجد صفقات مغلقة. تُحفظ هنا الصفقة الرابحة أو الخاسرة.
+	No messages to link	لا توجد رسائل لربطها
+	No open deals. Add one with New deal, or ask MailCraft's AI to add one from a conversation.	لا توجد صفقات مفتوحة. أضف واحدة بزر صفقة جديدة، أو اطلب من ذكاء MailCraft الاصطناعي إضافتها من محادثة.
+	No tasks to link	لا توجد مهام لربطها
+	Open the deal	افتح الصفقة
+	Organisation	المؤسسة
+	Stage	المرحلة
+	Value	القيمة
+	Won or lost, the deal is closed: it's kept, under Closed deals.	رابحةً أو خاسرةً، تُغلق الصفقة: وتُحفظ ضمن الصفقات المغلقة.
+	{name} – Deal	{name} – صفقة

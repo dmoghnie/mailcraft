@@ -51,7 +51,9 @@ fn a_deal_and_its_task_are_proposed_from_a_conversation_and_made_once_approved()
         ("Storyboard revisions", Stage::Proposal, Some("4800"), Some("EUR"))
     );
     assert_eq!(made.next_step.as_deref(), Some(day.as_str()));
-    assert_eq!(made.links, [Link { kind: LinkKind::Message, account: "sample".into(), item: story.clone() }], "the conversation, by its key");
+    let message_id = s.list.iter().find(|m| m.subject == STORYBOARD).map(|m| m.message_id.trim().to_string());
+    let conversation = Link { kind: LinkKind::Message, account: "sample".into(), item: story.clone(), message_id };
+    assert_eq!(made.links, [conversation], "the conversation, by its key and its Message-ID");
 
     // The task for it is one of MailCraft's tasks, added as the window adds one, and linked.
     calls(&mut s, q, "", &[("add_task", json!({"title": "Send the revised frames", "due": day, "deal": named}))]);
@@ -60,7 +62,7 @@ fn a_deal_and_its_task_are_proposed_from_a_conversation_and_made_once_approved()
     let (q, done) = approve(&mut s, &c);
     assert!(done.contains("Done: added to the tasks, as t") && done.ends_with(&format!("It's linked to the deal {named}.")), "{done}");
     let task = s.tasks("Send the revised frames").first().map(|t| (t.account.to_string(), t.task.uid.clone())).expect("a task as any");
-    assert_eq!(s.hub.deals()[0].links[1], Link { kind: LinkKind::Task, account: task.0, item: task.1 });
+    assert_eq!(s.hub.deals()[0].links[1], Link::task(&task.0, &task.1));
 
     // On their way to the store, in order: the deal, its conversation, its task.
     let kept = s.hub.deals().to_vec();
@@ -94,7 +96,7 @@ fn a_deal_naming_an_account_the_model_may_not_read_is_left_out_whole() {
     let elsewhere = Deal {
         uid: "deal-elsewhere".into(),
         title: "Gallery opening".into(),
-        links: vec![Link { kind: LinkKind::Message, account: "gallery".into(), item: "gallery:1:2:INBOX".into() }],
+        links: vec![Link { kind: LinkKind::Message, account: "gallery".into(), item: "gallery:1:2:INBOX".into(), message_id: None }],
         ..Deal::default()
     };
     let ours = Deal { uid: "deal-ours".into(), title: "Poster print run".into(), ..Deal::default() };

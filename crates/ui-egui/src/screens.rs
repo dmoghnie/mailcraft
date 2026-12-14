@@ -57,6 +57,17 @@ fn later() -> Vec<Dialog> {
         // backup, and what to sign in to again.
         Dialog::AgentStoreBackup { refusal: Some(crate::AgentStoreRefusal::OtherMachine), made: 1_765_180_800 },
         Dialog::SignInAgain { accounts: vec!["riley@studio.example".into()], models: vec!["Cloud model".into(), "files".into()] },
+        // A deal of the business hub, by hand (gap 43).
+        Dialog::Deal(Box::new(crate::pim_dialogs::DealForm {
+            uid: Some("deal-1".into()),
+            title: "Storyboard revisions".into(),
+            organisation: "Northwind Films".into(),
+            stage: mailcraft_engine::hub::Stage::Proposal,
+            value: "4800".into(),
+            currency: "EUR".into(),
+            next_step: "2026-12-20".into(),
+            ..Default::default()
+        })),
     ]
 }
 

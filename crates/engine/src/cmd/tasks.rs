@@ -177,6 +177,11 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("hub.open", "Open what a deal links to", "Tasks › Deals", open_deal_link)
             .params(r#"{"deal": string (its uid), "link"?: number (its task or conversation, from 0), "contact"?: true (the person it's with)} → {"key"} a message, {"task"} or {"person"} for the window to open"#)
             .when(|s| if s.hub.deals().is_empty() { Some("there are no deals") } else { None }),
+        // A deal made, changed or closed by hand (the form in Tasks › Deals), as MailCraft's AI
+        // and agents change deals: a change to one there is can be undone; none is deleted.
+        CommandSpec::new("hub.save", "Save a deal", "Tasks › Deals", |s, v| s.save_deal(v))
+            .params(r#"{"deal"?: string (its uid; none: a new deal), "title"?: string (a new deal's is required), "organisation"?: string, "contact"?: {"account": string, "uid": string} | null (the person it's with, one of the contacts), "stage"?: "lead"|"proposal"|"won"|"lost" (won or lost closes it), "value"?: string (an amount, such as 12500.00; "" for none), "currency"?: string (its three-letter code), "nextStep"?: "YYYY-MM-DD" | "", "links"?: [{"kind": "task"|"message", "account": string, "item": string (a task's uid or a message's key)}] (every link it should have; none given: they stay)} (what's given changes, the rest stays) → {"deal", "made", "changed", "undo", "closed" (won or lost now, open before), "stage"}"#)
+            .when(|s| if s.hub.available() { None } else { Some("the business hub is MailCraft's on a computer") }),
     ]
 }
 

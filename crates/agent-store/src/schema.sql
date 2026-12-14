@@ -266,6 +266,12 @@ CREATE TABLE IF NOT EXISTS agent_hub_links (
 );
 CREATE INDEX IF NOT EXISTS agent_hub_links_by_deal ON agent_hub_links (deal, id);
 
+-- A linked message's Message-ID, once the window knows it: a move gives the message a new key
+-- (`item`), and the window finds it again by this and changes the link. Null in a backup from
+-- before it, and for a task.
+ALTER TABLE agent_hub_links ADD COLUMN IF NOT EXISTS message_id text
+    CHECK (message_id IS NULL OR (kind = 'message' AND char_length(message_id) BETWEEN 1 AND 998 AND message_id !~ '\s'));
+
 -- Search by meaning's vectors, one set an account (`mail/meanings.rs`). Mail-derived, so kept
 -- in a schema of their own that grants nothing to PUBLIC: a scratch role, or anything else run
 -- as one, can't read them. Never in the store's own backup, `agent-store-backup.json`

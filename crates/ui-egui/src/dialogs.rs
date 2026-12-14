@@ -290,6 +290,8 @@ pub enum Dialog {
     },
     Event(Box<crate::pim_dialogs::EventForm>),
     Task(Box<crate::pim_dialogs::TaskForm>),
+    /// A deal of the business hub, made, changed or closed by hand (Tasks › Deals).
+    Deal(Box<crate::pim_dialogs::DealForm>),
     /// Follow Up › Custom… on a flagged message of the To-Do Bar (issue #160).
     FollowUp(Box<crate::pim_dialogs::FollowUpForm>),
     /// Snooze › Choose a date… (issue #274).
@@ -533,6 +535,7 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         | Dialog::SmartCard { .. }
         | Dialog::Event(..)
         | Dialog::Task(..)
+        | Dialog::Deal(..)
         | Dialog::TaskListName { .. }
         | Dialog::DeleteTaskList { .. }
         | Dialog::FollowUp(..)

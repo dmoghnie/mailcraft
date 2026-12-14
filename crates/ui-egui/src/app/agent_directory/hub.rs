@@ -1,6 +1,8 @@
 //! The window's requests to the agents' store for the business hub's deals: the changes the
-//! person approved, sent one batch at a time, answered with every deal as the store keeps them.
-//! Only the desktop app has the store: it takes a request each frame and sends the answer back.
+//! person made or approved, sent one batch at a time, answered with every deal as the store keeps
+//! them. Only the desktop app has the store: it takes a request each frame and sends the answer
+//! back. The deals' conversations are followed to where their messages are as the deals come,
+//! and every minute.
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 
 use mailcraft_engine::hub::{Deal, HubWrite, LinkKind, NotKept};
@@ -28,6 +30,9 @@ impl MailApp {
             }
             self.ui.agents.directory.hub = None;
             self.read_deals_folders();
+            self.session.follow_deal_links();
+        } else if self.session.hub.loaded() && self.session.deal_links_followed_at().is_none_or(|at| now.saturating_sub(at) >= FOLLOW_EVERY) {
+            self.session.follow_deal_links();
         }
         let writes = self.session.hub.take(now)?;
         let (reply, rx) = channel();
@@ -53,6 +58,30 @@ impl MailApp {
         }
     }
 }
+
+impl MailApp {
+    /// A deal saved from its form: said, with Undo where the change can be undone (a deal made
+    /// can't be: none is deleted).
+    pub(crate) fn deal_saved(&mut self, v: &serde_json::Value) {
+        if v["changed"] != true {
+            return;
+        }
+        let said = match (v["made"] == true, v["closed"] == true, v["stage"].as_str()) {
+            (true, ..) => tl!("Deal added"),
+            (false, true, Some("won")) => tl!("Deal closed as won"),
+            (false, true, _) => tl!("Deal closed as lost"),
+            _ => tl!("Deal changed"),
+        };
+        if v["undo"] == true {
+            self.said_with_undo(said.to_string());
+        } else {
+            self.session.notice(said, false);
+        }
+    }
+}
+
+/// How often the deals' conversations are followed, in seconds.
+const FOLLOW_EVERY: i64 = 60;
 
 /// The most folders read for Deals at once.
 const FOLDERS_READ: usize = 32;

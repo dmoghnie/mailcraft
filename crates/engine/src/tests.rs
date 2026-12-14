@@ -246,6 +246,7 @@ mod accounts;
 mod agents;
 mod ai;
 mod calendar;
+mod deals;
 mod directory;
 mod mail;
 mod opening;

@@ -20,7 +20,7 @@ fn rebrand() -> Fields {
 }
 
 fn link(kind: &str, account: &str, item: &str) -> Link {
-    Link { kind: kind.into(), account: account.into(), item: item.into() }
+    Link { kind: kind.into(), account: account.into(), item: item.into(), message_id: None }
 }
 
 #[test]
@@ -179,6 +179,84 @@ fn a_backup_from_before_the_hub_restores_with_no_deals() -> Outcome {
         saved["schema"] = serde_json::json!(4);
         backup::restore(&db, &serde_json::to_vec(&saved)?).await?;
         assert!(hub::local_apply(&db, &[]).await?.is_empty());
+        db.close().await?;
+        Ok(())
+    })
+}
+
+/// The window takes a link off, and a conversation's link follows its message to its new key
+/// with its Message-ID, merged into a link the deal has there already; neither is an agent's
+/// change. A backup from before links kept Message-IDs restores with none.
+#[test]
+fn a_link_is_taken_off_and_a_conversation_follows_its_message() -> Outcome {
+    pollster::block_on(async {
+        let folder = tempfile::tempdir()?;
+        let db = open(&folder.path().join("agents")).await?;
+        let (session, credential) = external::create_named(&db, "Planner", "Pipeline").await?;
+        let uid = hub::agent_save(&db, session, &credential, None, &rebrand(), &[]).await?;
+        let task = link("task", "sample", "task-call@mailcraft");
+        hub::agent_link(&db, session, &credential, &uid, &link("message", "sample", "sample:1:4:INBOX"), &[]).await?;
+        hub::agent_link(&db, session, &credential, &uid, &task, &[]).await?;
+        let follow =
+            |from: &str, to: &str| Write::Follow { deal: uid.clone(), from: from.into(), to: to.into(), message_id: "<a@studio.example>".into() };
+
+        // Its Message-ID learnt, then moved: who last changed the deal stays the agent's session.
+        let deals =
+            hub::local_apply(&db, &[follow("sample:1:4:INBOX", "sample:1:4:INBOX"), follow("sample:1:4:INBOX", "sample:1:12:Archive")]).await?;
+        let moved = Link { message_id: Some("<a@studio.example>".into()), ..link("message", "sample", "sample:1:12:Archive") };
+        assert_eq!((&deals[0].links[0], deals[0].changed_by), (&moved, Some(session)));
+        // A link changed meanwhile is left be; one to another account's key is refused, all of it.
+        hub::local_apply(&db, &[follow("sample:1:4:INBOX", "sample:1:20:INBOX")]).await?;
+        assert!(hub::local_apply(&db, &[follow("sample:1:12:Archive", "work:1:2:INBOX")]).await.is_err());
+        let bad = Write::Follow { deal: uid.clone(), from: "sample:1:12:Archive".into(), to: "sample:1:2:INBOX".into(), message_id: "a b".into() };
+        assert!(hub::local_apply(&db, &[bad]).await.is_err());
+        // Moved where the deal links already: one link.
+        hub::local_apply(&db, &[Write::Link { deal: uid.clone(), link: link("message", "sample", "sample:1:30:Projects") }]).await?;
+        let deals = hub::local_apply(&db, &[follow("sample:1:12:Archive", "sample:1:30:Projects")]).await?;
+        let messages: Vec<&Link> = deals[0].links.iter().filter(|l| l.kind == "message").collect();
+        assert_eq!(messages, [&Link { message_id: Some("<a@studio.example>".into()), ..link("message", "sample", "sample:1:30:Projects") }]);
+
+        // Taken off by the person: their change.
+        let deals = hub::local_apply(&db, &[Write::Unlink { deal: uid.clone(), link: task.clone() }]).await?;
+        assert!(deals[0].links.iter().all(|l| l.kind == "message") && deals[0].changed_by.is_none());
+        assert!(hub::local_apply(&db, &[Write::Unlink { deal: "deal-none".into(), link: task }]).await.is_err());
+        // An agent reads the Message-ID with the link.
+        let read = hub::read(&db, session, &credential, &[]).await?;
+        assert_eq!(read[0].links[0].message_id.as_deref(), Some("<a@studio.example>"));
+
+        // A backup whose links have no Message-ID (as before they were kept) restores with none.
+        let mut saved: serde_json::Value = serde_json::from_slice(&backup::save(&db).await?)?;
+        for row in saved["tables"]["agent_hub_links"].as_array_mut().ok_or("links")? {
+            row.as_object_mut().ok_or("row")?.remove("message_id");
+        }
+        let bytes = serde_json::to_vec(&saved["tables"])?;
+        let rows = db.query("SELECT encode(sha256($1::bytea),'hex')", &[&bytes]).await?;
+        saved["sha256"] = serde_json::json!(rows.first().ok_or("digest")?.get::<String>(0)?);
+        backup::restore(&db, &serde_json::to_vec(&saved)?).await?;
+        let deals = hub::local_apply(&db, &[]).await?;
+        assert_eq!((deals[0].links.len(), deals[0].links[0].message_id.as_deref()), (1, None));
+        db.close().await?;
+        Ok(())
+    })
+}
+
+/// An agent's link keeps no Message-ID it sent: the person was asked about the message's key
+/// alone, and one the agent chose would have the link follow another message when this one moves.
+#[test]
+fn an_agents_link_keeps_no_message_id_it_sent() -> Outcome {
+    pollster::block_on(async {
+        let folder = tempfile::tempdir()?;
+        let db = open(&folder.path().join("agents")).await?;
+        let (session, credential) = external::create_named(&db, "Planner", "Pipeline").await?;
+        let uid = hub::agent_save(&db, session, &credential, None, &rebrand(), &[]).await?;
+        let params = serde_json::json!({
+            "session": session, "credential": credential, "deal": uid, "kind": "message", "account": "sample",
+            "item": "sample:1:4:INBOX", "messageId": "<other@studio.example>",
+        });
+        let answer = mailcraft_agent_store::desktop_queries::call(&db, "agents.dealLink", &params).await?;
+        assert_eq!(answer["linked"], true);
+        let deals = hub::local_apply(&db, &[]).await?;
+        assert_eq!(deals[0].links, [link("message", "sample", "sample:1:4:INBOX")]);
         db.close().await?;
         Ok(())
     })

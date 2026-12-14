@@ -3172,7 +3172,6 @@ count	occurrences	keer
 	Lost	Verloren
 	The deals couldn't be saved: {why}. MailCraft tries again shortly.	De deals konden niet worden opgeslagen: {why}. MailCraft probeert het zo opnieuw.
 	A change to the deals wasn't saved: {why}.	Een wijziging in de deals is niet opgeslagen: {why}.
-	No open deals. MailCraft's AI adds one from a conversation when you ask it to.	Geen open deals. De AI van MailCraft maakt er een van een gesprek als je daarom vraagt.
 	Next step {day}	Volgende stap {day}
 	With {name}	Met {name}
 	Someone no longer in your contacts	Iemand die niet meer in je contacten staat
@@ -3437,3 +3436,28 @@ count	occurrences	keer
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft ziet de adressen van deze namen uit uw adreslijst niet, dus e-mail kan buiten uw organisatie gaan: {names}
 	Your organisation keeps it from AI agents	Je organisatie houdt het weg van AI-agents
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	De bewaarde agentsessie van het script {name} werkt niet meer: het begint een nieuwe, waarover u wordt gevraagd.
+	A conversation no longer there	Een gesprek dat er niet meer is
+	Choose the person	Kies de persoon
+	Closed deals	Gesloten deals
+	Currency	Valuta
+	Deal	Deal
+	Deal added	Deal toegevoegd
+	Deal changed	Deal gewijzigd
+	Deal closed as lost	Deal gesloten als verloren
+	Deal closed as won	Deal gesloten als gewonnen
+	Find a contact	Zoek een contact
+	Find a message	Zoek een bericht
+	Find a task	Zoek een taak
+	Link a conversation	Koppel een gesprek
+	Link a task	Koppel een taak
+	Next step	Volgende stap
+	No closed deals. A deal won or lost is kept here.	Geen gesloten deals. Een gewonnen of verloren deal wordt hier bewaard.
+	No messages to link	Geen berichten om te koppelen
+	No open deals. Add one with New deal, or ask MailCraft's AI to add one from a conversation.	Geen open deals. Voeg er een toe met Nieuwe deal, of vraag de AI van MailCraft er een toe te voegen vanuit een gesprek.
+	No tasks to link	Geen taken om te koppelen
+	Open the deal	Open de deal
+	Organisation	Organisatie
+	Stage	Fase
+	Value	Waarde
+	Won or lost, the deal is closed: it's kept, under Closed deals.	Gewonnen of verloren is de deal gesloten: hij wordt bewaard onder Gesloten deals.
+	{name} – Deal	{name} – Deal

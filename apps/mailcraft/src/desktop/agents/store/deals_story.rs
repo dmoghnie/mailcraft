@@ -2,7 +2,8 @@
 //! proposes a deal from a conversation and a task for it, the person approves each, the task is
 //! one of MailCraft's own and linked to the deal, both reach the store, the deal is listed and
 //! opens its conversation, and it is all there again after a restart and after a backup and its
-//! restore.
+//! restore; then it's changed by hand, and its conversation follows its message to another
+//! folder, both kept by the store.
 // This test's helpers treat a failed step as a failed assertion.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 use super::*;
@@ -141,6 +142,29 @@ fn a_deal_and_its_task_proposed_from_a_conversation_outlast_a_restart_and_a_rest
         store.follow(&mut app);
     }
     check(&mut app);
+
+    // Changed by hand, as its form saves it: kept by the store, and read back from it.
+    let d = open_deals(&app)[0].clone();
+    let saved = app.session.run("hub.save", &json!({"deal": d.uid, "organisation": "Northwind Pictures"})).unwrap();
+    assert_eq!(saved["undo"], true);
+    settle(&store, &mut app);
+    app.session.hub.reload();
+    settle(&store, &mut app);
+    assert_eq!(open_deals(&app)[0].organisation, "Northwind Pictures");
+
+    // Its conversation's message moved to Archive: the link follows it there, in the store too.
+    app.session.run("list.select", &json!({"key": story})).unwrap();
+    app.session.run("mail.move", &json!({"folder": "role:archive"})).unwrap();
+    app.session.follow_deal_links();
+    settle(&store, &mut app);
+    app.session.hub.reload();
+    settle(&store, &mut app);
+    let link = open_deals(&app)[0].links[0].clone();
+    assert_ne!(link.item, story, "followed");
+    assert!(link.message_id.is_some(), "kept with its Message-ID");
+    let opened = app.session.run("hub.open", &json!({"deal": d.uid, "link": 0})).unwrap();
+    assert_eq!(opened["key"], link.item.as_str(), "{opened}");
+    assert!(app.session.reading.as_ref().is_some_and(|r| r.key.to_id() == link.item), "the conversation opens where it is now");
     drop(store);
     std::fs::remove_dir_all(&dir).unwrap();
 }
@@ -164,7 +188,7 @@ fn a_batch_the_store_refuses_holds_back_nothing_after_it() {
     };
     let rebrand = Deal { uid: "deal-1".into(), title: "Rebrand".into(), ..Deal::default() };
     assert_eq!(hub(vec![HubWrite::Save { deal: rebrand.clone() }]).unwrap().len(), 1);
-    let task = mailcraft_engine::hub::Link { kind: LinkKind::Task, account: "sample".into(), item: "task-1".into() };
+    let task = mailcraft_engine::hub::Link::task("sample", "task-1");
     let gone = HubWrite::Link { deal: "deal-gone".into(), link: task.clone() };
     match hub(vec![gone]) {
         Err(NotKept::Refused { deals, .. }) => assert_eq!(deals.iter().map(|d| d.uid.as_str()).collect::<Vec<_>>(), ["deal-1"]),

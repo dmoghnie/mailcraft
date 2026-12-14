@@ -12,6 +12,8 @@ pub const TITLE_MOST: usize = 200;
 /// The most tasks and messages one deal links to, and deals kept: the store's bounds.
 pub const LINKS_MOST: usize = 64;
 pub const DEALS_MOST: usize = 2000;
+/// The most moves of linked messages the window remembers ([`Hub::followed`]).
+const FOLLOWED_KEPT: usize = 1024;
 /// How long a batch the store couldn't take waits before it's sent again, in seconds.
 const RETRY_SECS: i64 = 30;
 
@@ -68,10 +70,34 @@ pub enum LinkKind {
 
 /// A task or a message a deal links to, of an account.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Link {
     pub kind: LinkKind,
     pub account: String,
     pub item: String,
+    /// A message's Message-ID, once known: a move gives a message a new key, and the link finds
+    /// it again by this ([`crate::Session::follow_deal_links`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message_id: Option<String>,
+}
+
+impl Link {
+    /// Task `uid` of `account`.
+    pub fn task(account: &str, uid: &str) -> Link {
+        Link { kind: LinkKind::Task, account: account.to_string(), item: uid.to_string(), message_id: None }
+    }
+
+    /// The message `key` names, with its Message-ID when it has one.
+    pub fn message(key: &mailcraft_model::MessageKey, message_id: &str) -> Link {
+        let message_id = Some(message_id.trim()).filter(|id| message_id_ok(id)).map(str::to_string);
+        Link { kind: LinkKind::Message, account: key.account.clone(), item: key.to_id(), message_id }
+    }
+
+    /// Whether it's to the same task or message as `other`, whatever each knows of its
+    /// Message-ID.
+    pub fn same(&self, other: &Link) -> bool {
+        self.kind == other.kind && self.account == other.account && self.item == other.item
+    }
 }
 
 /// A deal.
@@ -115,6 +141,17 @@ pub enum HubWrite {
     Save { deal: Deal },
     /// Deal `deal` (its uid) linked to `link`.
     Link { deal: String, link: Link },
+    /// Deal `deal`'s link to `link` taken off: by hand, or as Undo of a link.
+    Unlink { deal: String, link: Link },
+    /// Deal `deal`'s link to the message keyed `from` now to `to`, the message's key now, with its
+    /// Message-ID: the message moved, or (`from` and `to` the same) its Message-ID was learnt.
+    Follow {
+        deal: String,
+        from: String,
+        to: String,
+        #[serde(rename = "messageId")]
+        message_id: String,
+    },
 }
 
 fn plain(text: &str, most: usize) -> bool {
@@ -178,14 +215,53 @@ pub fn check(deal: &Deal) -> Result<(), String> {
     Ok(())
 }
 
-/// `link` checked: a message's key starts with its account.
+/// The most characters of a Message-ID a link keeps: the longest line a message may have.
+pub const MESSAGE_ID_MOST: usize = 998;
+
+/// Whether `id` can be kept as a message's Message-ID.
+pub fn message_id_ok(id: &str) -> bool {
+    !id.is_empty() && plain(id, MESSAGE_ID_MOST) && !id.contains(char::is_whitespace)
+}
+
+/// `link` checked: a message's key starts with its account; a Message-ID is a message's.
 pub fn check_link(link: &Link) -> Result<(), String> {
     let keyed = match link.kind {
-        LinkKind::Task => true,
-        LinkKind::Message => link.item.strip_prefix(link.account.as_str()).is_some_and(|rest| rest.starts_with(':')),
+        LinkKind::Task => link.message_id.is_none(),
+        LinkKind::Message => {
+            link.item.strip_prefix(link.account.as_str()).is_some_and(|rest| rest.starts_with(':'))
+                && link.message_id.as_deref().is_none_or(message_id_ok)
+        }
     };
     if !keyed || link.account.is_empty() || link.item.is_empty() || !plain(&link.account, 256) || !plain(&link.item, 2048) {
         return Err("a link is a task or a message, by its account and key".into());
+    }
+    Ok(())
+}
+
+/// The deal `uid` names in `deals`, to change.
+fn kept<'a>(deals: &'a mut [Deal], uid: &str) -> Result<&'a mut Deal, String> {
+    deals.iter_mut().find(|d| d.uid == uid).ok_or_else(|| "that deal isn't in the hub".into())
+}
+
+/// The message link `from` of `deal` made `to`, with `message_id`: merged into a link to `to`
+/// the deal has already. A link the deal no longer has is left be: it changed meanwhile.
+fn follow(deal: &mut Deal, from: &str, to: &str, message_id: &str) -> Result<(), String> {
+    let Some(at) = deal.links.iter().position(|l| l.kind == LinkKind::Message && l.item == from) else { return Ok(()) };
+    let account = deal.links.get(at).map(|l| l.account.clone()).unwrap_or_default();
+    let moved = Link { kind: LinkKind::Message, account, item: to.to_string(), message_id: Some(message_id.to_string()) };
+    check_link(&moved)?;
+    match deal.links.iter().position(|l| l.same(&moved)) {
+        Some(there) if there != at => {
+            if let Some(l) = deal.links.get_mut(there) {
+                l.message_id.get_or_insert(message_id.to_string());
+            }
+            deal.links.remove(at);
+        }
+        _ => {
+            if let Some(l) = deal.links.get_mut(at) {
+                *l = moved;
+            }
+        }
     }
     Ok(())
 }
@@ -204,14 +280,16 @@ fn apply(deals: &mut Vec<Deal>, write: &HubWrite) -> Result<(), String> {
         }
         HubWrite::Link { deal, link } => {
             check_link(link)?;
-            let kept = deals.iter_mut().find(|d| d.uid == *deal).ok_or("that deal isn't in the hub")?;
-            if !kept.links.contains(link) {
+            let kept = kept(deals, deal)?;
+            if !kept.links.iter().any(|l| l.same(link)) {
                 if kept.links.len() >= LINKS_MOST {
                     return Err(format!("a deal links to at most {LINKS_MOST} tasks and messages"));
                 }
                 kept.links.push(link.clone());
             }
         }
+        HubWrite::Unlink { deal, link } => kept(deals, deal)?.links.retain(|l| !l.same(link)),
+        HubWrite::Follow { deal, from, to, message_id } => follow(kept(deals, deal)?, from, to, message_id)?,
     }
     Ok(())
 }
@@ -250,6 +328,17 @@ pub struct Hub {
     /// Why a change approved wasn't kept and was let go: the store refused it, or the deal it
     /// changes is no longer there.
     refused: Option<String>,
+    /// The messages (their keys) open deals link to that are gone: not where they were, and
+    /// nowhere else in their account by their Message-ID ([`crate::Session::follow_deal_links`]).
+    gone: Vec<String>,
+    /// When their links were last followed.
+    pub(crate) followed_at: Option<i64>,
+    /// How many times the store was restored from a backup: a change undone is put back only
+    /// over the deals it was made to.
+    restores: u32,
+    /// The keys linked messages moved from and to, oldest first: a deal's form opened before a
+    /// move still names the message by its old key.
+    moves: Vec<(String, String)>,
 }
 
 impl Hub {
@@ -289,6 +378,45 @@ impl Hub {
         self.refused.as_deref()
     }
 
+    /// Whether the message keyed `item` that a deal links to is gone: found neither where it was
+    /// nor anywhere else in its account. One not found yet, its folder not read, isn't.
+    pub fn gone(&self, item: &str) -> bool {
+        self.gone.iter().any(|g| g == item)
+    }
+
+    /// How many times the store was restored from a backup ([`Hub::restored`]).
+    pub(crate) fn restores(&self) -> u32 {
+        self.restores
+    }
+
+    /// The key a linked message once keyed `item` has now: where its moves since took it.
+    pub fn followed(&self, item: &str) -> String {
+        let mut key = item;
+        for (from, to) in &self.moves {
+            if from == key {
+                key = to;
+            }
+        }
+        key.to_string()
+    }
+
+    /// The key the linked message keyed `item` now had when it was first linked (as far as the
+    /// moves remembered go): the same for every key it has had, so a deal's form opened before
+    /// a move is seen to name the same message.
+    pub fn first_key(&self, item: &str) -> String {
+        let mut key = item;
+        for (from, to) in self.moves.iter().rev() {
+            if to == key {
+                key = from;
+            }
+        }
+        key.to_string()
+    }
+
+    pub(crate) fn set_gone(&mut self, gone: Vec<String>) {
+        self.gone = gone;
+    }
+
     /// A change the person approved: made in the window's copy at once, kept by the store with
     /// the next batch.
     pub fn write(&mut self, write: HubWrite) -> Result<(), String> {
@@ -296,7 +424,27 @@ impl Hub {
             return Err("there's no store for deals here: they're kept by MailCraft on a computer".into());
         }
         apply(&mut self.deals, &write)?;
+        if let HubWrite::Follow { from, to, .. } = &write
+            && from != to
+        {
+            if self.moves.len() >= FOLLOWED_KEPT {
+                self.moves.remove(0);
+            }
+            self.moves.push((from.clone(), to.clone()));
+        }
         self.outbox.push(write);
+        Ok(())
+    }
+
+    /// Changes the person made by hand, all of them or, when one can't be made, none.
+    pub fn write_all(&mut self, writes: Vec<HubWrite>) -> Result<(), String> {
+        let mut trial = self.deals.clone();
+        for write in &writes {
+            apply(&mut trial, write)?;
+        }
+        for write in writes {
+            self.write(write)?;
+        }
         Ok(())
     }
 
@@ -320,6 +468,10 @@ impl Hub {
         self.error = None;
         self.retry_at = 0;
         self.refused = None;
+        self.gone.clear();
+        self.followed_at = None;
+        self.restores = self.restores.wrapping_add(1);
+        self.moves.clear();
     }
 
     /// The batch to send the store now, at `now`: the store is there. None while one is on its
@@ -381,108 +533,4 @@ impl Hub {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn deal(uid: &str, title: &str) -> Deal {
-        Deal { uid: uid.into(), title: title.into(), ..Deal::default() }
-    }
-
-    fn task(uid: &str) -> Link {
-        Link { kind: LinkKind::Task, account: "sample".into(), item: uid.into() }
-    }
-
-    /// What's approved shows at once, goes to the store in one batch at a time, and what's
-    /// approved while one is on its way stays over the store's answer. A batch the store couldn't
-    /// keep is sent again later, before what came after it.
-    #[test]
-    fn approved_changes_show_at_once_and_reach_the_store_in_order() {
-        let mut hub = Hub::default();
-        assert!(hub.write(HubWrite::Save { deal: deal("d1", "Rebrand") }).is_err(), "no store, no hub");
-        assert_eq!(hub.take(0), Some(Vec::new()), "the deals are read first");
-        assert_eq!(hub.take(0), None, "one batch at a time");
-        hub.stored(Ok(Vec::new()), 0);
-        assert!(hub.loaded() && hub.take(0).is_none(), "nothing to send");
-        hub.write(HubWrite::Save { deal: deal("d1", "Rebrand") }).unwrap();
-        hub.write(HubWrite::Link { deal: "d1".into(), link: task("t1") }).unwrap();
-        assert!(hub.write(HubWrite::Link { deal: "d9".into(), link: task("t1") }).is_err());
-        assert_eq!(hub.deals()[0].links, [task("t1")]);
-        let sent = hub.take(0).unwrap();
-        assert_eq!(sent.len(), 2);
-        hub.write(HubWrite::Link { deal: "d1".into(), link: task("t2") }).unwrap();
-        hub.stored(Err(NotKept::Unavailable("the store stopped".into())), 100);
-        assert_eq!(hub.error(), Some("the store stopped"));
-        assert!(hub.take(110).is_none(), "tried again a little later");
-        let again = hub.take(130).unwrap();
-        assert_eq!(again.len(), 3);
-        assert_eq!(again[..2], sent[..]);
-        hub.write(HubWrite::Save { deal: Deal { stage: Stage::Won, ..deal("d1", "Rebrand") } }).unwrap();
-        let kept = Deal { links: vec![task("t1"), task("t2")], ..deal("d1", "Rebrand") };
-        hub.stored(Ok(vec![kept]), 130);
-        assert_eq!(hub.deals()[0].stage, Stage::Won, "approved since, over the store's answer");
-        assert_eq!(hub.deals()[0].links.len(), 2, "a save keeps the links");
-        assert!(hub.error().is_none());
-    }
-
-    /// A batch the store refused is let go with the deals it gave, so what's approved after it
-    /// still reaches the store; one approved since that can't be made on them is let go too.
-    #[test]
-    fn a_refused_batch_holds_back_nothing_approved_after_it() {
-        let mut hub = Hub::default();
-        assert!(hub.take(0).is_some());
-        hub.stored(Ok(vec![deal("d1", "Rebrand"), deal("d2", "Tidy")]), 0);
-        hub.write(HubWrite::Link { deal: "d2".into(), link: task("t1") }).unwrap();
-        let refused = hub.take(0).unwrap();
-        // Approved while it's on its way: one for a deal the store no longer has, one it has.
-        hub.write(HubWrite::Link { deal: "d2".into(), link: task("t2") }).unwrap();
-        hub.write(HubWrite::Link { deal: "d1".into(), link: task("t3") }).unwrap();
-        hub.stored(Err(NotKept::Refused { why: "deal unavailable".into(), deals: vec![deal("d1", "Rebrand")] }), 0);
-        assert_eq!(hub.error(), None, "not sent again");
-        assert!(hub.refused().is_some());
-        assert_eq!(hub.deals().len(), 1);
-        let next = hub.take(0).unwrap();
-        assert_ne!(next, refused);
-        assert_eq!(next, [HubWrite::Link { deal: "d1".into(), link: task("t3") }]);
-        hub.stored(Ok(vec![Deal { links: vec![task("t3")], ..deal("d1", "Rebrand") }]), 0);
-        assert!(hub.settled() && hub.refused().is_none());
-    }
-
-    /// After a restore, the window's copy and what's approved but not kept are of the store before
-    /// it: let go, with the answer on its way, and the deals read again before any is offered.
-    #[test]
-    fn a_restore_reads_the_deals_again_and_lets_go_of_what_was_before_it() {
-        let mut hub = Hub::default();
-        assert!(hub.take(0).is_some());
-        hub.stored(Ok(vec![Deal { stage: Stage::Won, ..deal("d1", "Rebrand") }, deal("d2", "Later")]), 0);
-        hub.write(HubWrite::Link { deal: "d2".into(), link: task("t1") }).unwrap();
-        assert!(hub.take(0).is_some());
-        hub.write(HubWrite::Save { deal: deal("d2", "Later still") }).unwrap();
-        hub.restored();
-        assert!(!hub.loaded() && hub.deals().is_empty() && !hub.settled());
-        assert!(hub.write(HubWrite::Link { deal: "d2".into(), link: task("t2") }).is_err(), "no deal is offered meanwhile");
-        // The answer to the batch sent before the restore is let go unread.
-        hub.stored(Ok(vec![deal("d2", "Later")]), 0);
-        assert!(!hub.loaded());
-        assert_eq!(hub.take(0), Some(Vec::new()), "only read");
-        hub.stored(Ok(vec![Deal { stage: Stage::Proposal, ..deal("d1", "Rebrand") }]), 0);
-        assert!(hub.settled());
-        assert_eq!((hub.deals().len(), hub.deals()[0].stage), (1, Stage::Proposal));
-    }
-
-    #[test]
-    fn a_deal_is_checked_as_the_store_checks_it() {
-        let ok = Deal { value: Some("12500.50".into()), currency: Some("EUR".into()), next_step: Some("2024-02-29".into()), ..deal("d1", "Rebrand") };
-        assert!(check(&ok).is_ok());
-        for bad in [
-            deal("d 1", "Rebrand"),
-            deal("d1", " "),
-            Deal { value: Some("12,500".into()), currency: Some("EUR".into()), ..ok.clone() },
-            Deal { value: Some("12500".into()), currency: None, ..ok.clone() },
-            Deal { next_step: Some("2026-02-29".into()), ..ok.clone() },
-        ] {
-            assert!(check(&bad).is_err(), "{bad:?}");
-        }
-        let message = |item: &str| Link { kind: LinkKind::Message, account: "sample".into(), item: item.into() };
-        assert!(check_link(&message("sample:1:4:INBOX")).is_ok() && check_link(&message("work:1:4:INBOX")).is_err());
-    }
-}
+mod tests;

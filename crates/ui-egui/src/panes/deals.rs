@@ -1,8 +1,10 @@
-//! The business hub's open deals, in Tasks (Deals, in its side pane): each with where it stands,
-//! what it's worth, its next step and the person it's with, and the tasks and conversations it
-//! links to, each opening with a click (`hub.open`, as an answer's link opens it). Deals are kept
-//! in the agents' store, so they're here only where it is (MailCraft on a computer); MailCraft's
-//! AI and agents add and change them as the person approves each change.
+//! The business hub's deals, in Tasks (Deals, in its side pane): the open ones, or the closed
+//! ones, each with where it stands, what it's worth, its next step and the person it's with, and
+//! the tasks and conversations it links to, each opening with a click (`hub.open`, as an answer's
+//! link opens it). New deal and a deal's title open its form, to make, change or close it by hand
+//! (`hub.save`). Deals are kept in the agents' store, so they're here only where it is (MailCraft
+//! on a computer); MailCraft's AI and agents add and change them as the person approves each
+//! change.
 
 use egui::{Margin, RichText, Ui};
 use mailcraft_engine::Session;
@@ -16,20 +18,26 @@ use crate::{Action, UiState, widgets};
 
 /// A stage as Deals says it.
 fn stage_said(stage: Stage) -> &'static str {
-    match stage {
-        Stage::Lead => tl!("Lead"),
-        Stage::Proposal => tl!("Proposal"),
-        Stage::Won => tl!("Won"),
-        Stage::Lost => tl!("Lost"),
-    }
+    tl!(crate::pim_dialogs::stage_label(stage))
 }
 
-/// The main pane: the open deals, the newest last, as they were made.
+/// The main pane: the open deals (or the closed ones), the newest last, as they were made.
 pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     let t = st.tokens;
-    let open: Vec<&Deal> = s.hub.deals().iter().filter(|d| d.stage.open()).collect();
+    let closed = st.deals_closed;
+    let shown: Vec<&Deal> = s.hub.deals().iter().filter(|d| d.stage.open() != closed).collect();
     egui::Frame::new().inner_margin(Margin::symmetric(14, 8)).show(ui, |ui| {
-        ui.label(RichText::new(tl!("Open deals")).font(theme::semibold(crate::sizes::SUBTITLE)).color(t.text));
+        // Which deals, and a new one.
+        ui.horizontal(|ui| {
+            if let Some(i) = widgets::segmented(ui, &t, "deals-shown", &[tl!("Open deals"), tl!("Closed deals")], usize::from(closed)) {
+                st.deals_closed = i == 1;
+            }
+            ui.with_layout(crate::bidi::row_from_end(egui::Align::Center), |ui| {
+                if s.hub.loaded() && widgets::tool_button(ui, Icon::Plus, tl!("New deal"), &t, true).clicked() {
+                    acts.push(Action::Dialog(crate::Dialog::new_deal(s)));
+                }
+            });
+        });
         if let Some(why) = s.hub.error() {
             ui.label(RichText::new(tf!("The deals couldn't be saved: {why}. MailCraft tries again shortly.", why = why)).color(t.danger));
         }
@@ -41,13 +49,18 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
         ui.spinner();
         return;
     }
-    if open.is_empty() {
-        widgets::empty_state(ui, &t, Icon::Task, tl!("No open deals. MailCraft's AI adds one from a conversation when you ask it to."));
+    if shown.is_empty() {
+        let said = if closed {
+            tl!("No closed deals. A deal won or lost is kept here.")
+        } else {
+            tl!("No open deals. Add one with New deal, or ask MailCraft's AI to add one from a conversation.")
+        };
+        widgets::empty_state(ui, &t, Icon::Task, said);
         return;
     }
     egui::ScrollArea::vertical().auto_shrink(false).id_salt("deals").show(ui, |ui| {
         egui::Frame::new().inner_margin(Margin::symmetric(14, 0)).show(ui, |ui| {
-            for deal in open {
+            for deal in shown {
                 card(s, &t, deal, ui, acts);
                 ui.add_space(crate::sizes::GAP_S);
             }
@@ -64,7 +77,13 @@ fn card(s: &Session, t: &Tokens, d: &Deal, ui: &mut Ui, acts: &mut Vec<Action>) 
         .inner_margin(Margin::same(16))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(RichText::new(&d.title).font(theme::semibold(crate::sizes::BODY)).color(t.text));
+            // Its title opens its form, to change or close it.
+            let title = egui::Link::new(RichText::new(&d.title).font(theme::semibold(crate::sizes::BODY)).color(t.text));
+            if ui.add(title).on_hover_text(tl!("Open the deal")).clicked()
+                && let Some(form) = crate::Dialog::open_deal(s, &d.uid)
+            {
+                acts.push(Action::Dialog(form));
+            }
             let mut facts = Vec::new();
             if !d.organisation.is_empty() {
                 facts.push(d.organisation.clone());
@@ -100,6 +119,9 @@ fn card(s: &Session, t: &Tokens, d: &Deal, ui: &mut Ui, acts: &mut Vec<Action>) 
                         let subject = MessageKey::from_id(&link.item).and_then(|k| s.known_summary(&k).map(|m| m.subject.trim().to_string()));
                         match subject {
                             Some(subject) => (tf!("Conversation: {subject}", subject = subject), true),
+                            // Found nowhere in its account: gone. Else not read here yet, or on
+                            // its way to where it moved.
+                            None if s.hub.gone(&link.item) => (tl!("A conversation no longer there").to_string(), false),
                             None => (tl!("Conversation").to_string(), true),
                         }
                     }
