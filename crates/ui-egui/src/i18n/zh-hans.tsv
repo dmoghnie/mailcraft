@@ -3167,6 +3167,8 @@ count	occurrences	次
 	Run tables	运行的数据表
 	Drop this run's tables…	删除此运行的数据表…
 	This run's tables and what they hold will be dropped, and can't be brought back.	此运行的数据表及其内容将被删除，且无法恢复。
+	This run has ended: its tables are dropped 30 days after it ended, unless they're kept.	此运行已结束：除非保留，其数据表将在结束 30 天后删除。
+	Keep this run's tables	保留此运行的数据表
 	Drop tables	删除数据表
 	Backups leave out agents' scratch tables, and restoring one drops them.	备份不包含智能体的工作数据表，恢复备份会删除这些数据表。
 	Change an agent's scratch tables	更改智能体的工作数据表
@@ -3211,7 +3213,7 @@ count	occurrences	次
 	Ended	已结束
 	End session…	结束会话…
 	End session	结束会话
-	This session will end: the tasks it holds are given back, and its agent can't use it any more.	此会话将结束：它认领的任务将被交还，其代理将无法再使用它。
+	This session will end: the tasks it holds are given back, those it offered that no one claimed are withdrawn, it leaves its conversations and channels, and its agent can't use it any more.	此会话将结束：它认领的任务将被交还，它提供但无人认领的任务将被撤回，它将离开其对话和频道，其代理将无法再使用它。
 	End an agent session	结束代理会话
 	Driven by a script	由脚本操控
 	Secure connection	安全连接

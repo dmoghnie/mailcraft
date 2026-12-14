@@ -156,7 +156,8 @@ Scratch tables are working data: a backup leaves them out (it keeps whom they we
 and restoring one drops every session's tables, since the restored sessions may reuse their IDs.
 **File › Info › Agent sessions › Agent storage** shows a run's tables' size and drops them, asked
 first. A session's tables are dropped 30 days after it ended, as MailCraft starts or every few
-minutes while it runs, and never while it's at work. Windows and the phones have no scratch
+minutes while it runs, and never while it's at work; **Keep this run's tables** there keeps an
+ended run's. Windows and the phones have no scratch
 tables yet, and kept scripts can't reach them.
 
 ## You decide

@@ -245,7 +245,11 @@ fn the_stores_sessions_are_listed_with_their_details_and_one_is_ended() {
     assert_eq!(asked.len(), 5, "{asked:?}");
     let storage = a.take_local_storage_request().expect("its storage use asked");
     assert!(matches!(storage.work, StorageWork::Usage(7)));
-    storage.reply.send(Ok(Some(StorageReply { run: 2048, agent: 4096, run_limit: 1 << 20, agent_limit: 1 << 21, tables: 0 }))).ok().unwrap();
+    storage
+        .reply
+        .send(Ok(Some(StorageReply { run: 2048, agent: 4096, run_limit: 1 << 20, agent_limit: 1 << 21, tables: 0, kept: false })))
+        .ok()
+        .unwrap();
     settle(&ctx, &mut a);
     let t = drawn_strings(&ctx, &mut a, size());
     for what in [

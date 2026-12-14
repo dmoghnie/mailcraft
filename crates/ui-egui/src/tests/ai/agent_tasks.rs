@@ -262,7 +262,7 @@ fn the_board_follows_the_selected_session_and_the_person_ends_one() {
     settle(&mut a);
     click_named(&ctx, &mut a, "End session…");
     frame(&ctx, &mut a, vec![]);
-    let asked = "This session will end: the tasks it holds are given back, and its agent can't use it any more.";
+    let asked = "This session will end: the tasks it holds are given back, those it offered that no one claimed are withdrawn, it leaves its conversations and channels, and its agent can't use it any more.";
     assert!(has(&drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1200.0)), asked));
     click_named(&ctx, &mut a, "Cancel");
     frame(&ctx, &mut a, vec![]);

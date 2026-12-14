@@ -5,6 +5,7 @@ use crate::app::agent_directory::Directory;
 
 pub(super) fn show(d: &mut Directory, ui: &mut Ui) {
     let section = ui.collapsing(tl!("Agent storage"), |ui| {
+        let ended = d.selected_ended;
         let st = &mut d.storage;
         st.poll();
         if st.busy() {
@@ -24,6 +25,9 @@ pub(super) fn show(d: &mut Directory, ui: &mut Ui) {
                 ui.label(format!("{}: {} / {} B", tl!("Agent scratch"), u.agent, u.agent_limit));
                 if u.tables > 0 {
                     tables(ui, &mut st.confirm_drop, &mut st.pending, *id, u.tables);
+                    if ended {
+                        keep(ui, &mut st.pending, *id, u.kept);
+                    }
                 }
                 ui.label(tl!("Scratch limits for all runs and agents (bytes)"));
                 ui.horizontal_wrapped(|ui| {
@@ -103,4 +107,14 @@ fn tables(ui: &mut Ui, confirm: &mut Option<i64>, pending: &mut Option<StorageWo
             *pending = Some(StorageWork::DropTables(run));
         }
     });
+}
+
+/// An ended run's tables are dropped 30 days after it ended, unless the person keeps them. Not
+/// asked first: unticking it undoes it.
+fn keep(ui: &mut Ui, pending: &mut Option<StorageWork>, run: i64, kept: bool) {
+    ui.label(tl!("This run has ended: its tables are dropped 30 days after it ended, unless they're kept."));
+    let mut keep = kept;
+    if ui.checkbox(&mut keep, tl!("Keep this run's tables")).changed() {
+        *pending = Some(StorageWork::KeepTables { session: run, keep });
+    }
 }
