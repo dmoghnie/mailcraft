@@ -107,5 +107,9 @@ fn real_caldav_calendar_colours() {
     assert_eq!(chosen, Some(mailcraft_engine::CalColor::Palette(6)));
     app.sync_dav(&id);
     assert_eq!(said(&second).as_deref().and_then(server_color), Some([0x00, 0x82, 0xC9]), "not written to the server");
-    assert_eq!(ours(&app, &second).and_then(|c| app.s.pim[&id].chosen_colors.get(&c.id).copied()), Some(6), "kept through a sync");
+    assert_eq!(
+        ours(&app, &second).and_then(|c| app.s.pim[&id].chosen_colors.get(&c.id).copied()),
+        Some(mailcraft_engine::model::pim::ChosenColor::Palette(6)),
+        "kept through a sync"
+    );
 }

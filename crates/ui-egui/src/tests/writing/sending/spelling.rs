@@ -21,6 +21,14 @@ fn writing(name: &str, subject: &str, body: &str) -> (MailApp, egui::Context) {
     (a, ctx)
 }
 
+/// Click the last control named `label`: of two of that name, the one in the window drawn over
+/// the other.
+fn click_last_named(ctx: &egui::Context, a: &mut MailApp, label: &str) {
+    let all = named(ctx, a, SIZE);
+    let at = all.iter().rev().filter(|n| n.label.as_deref() == Some(label) && !n.disabled).find_map(Named::centre);
+    click(ctx, a, at.unwrap_or_else(|| panic!("no {label} to click")));
+}
+
 /// Where the red wavy lines under misspelled words start.
 fn wavy_lines(ctx: &egui::Context, a: &mut MailApp) -> Vec<egui::Pos2> {
     let red = a.ui.tokens.danger;
@@ -134,7 +142,8 @@ fn send_shows_the_misspelled_words_first_when_asked_to() {
     click_named(&ctx, &mut a, "Change");
     frame(&ctx, &mut a, vec![]);
     assert_eq!(shown_word(&a), None);
-    click_named(&ctx, &mut a, "Send");
+    // The Spelling window's Send, drawn over the message's own.
+    click_last_named(&ctx, &mut a, "Send");
     assert!(a.session.compose.is_none(), "sent");
 
     // Nothing misspelled, or the option off: sent at once.
