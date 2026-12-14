@@ -122,6 +122,7 @@ fn scheduled_running(folder: &std::path::Path) -> BackingUp {
         folder: folder.to_string_lossy().into_owned(),
         name: "MailCraft backup 2026-10-14 0300".into(),
         stopping: false,
+        new_folder: false,
     }
 }
 

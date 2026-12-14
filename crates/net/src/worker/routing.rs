@@ -56,7 +56,9 @@ impl Pool {
             Job::DataFileHealth { account } => self.data_file_health(account),
             Job::CompactDataFile { account, mode } => self.compact_data_file(account, mode),
             Job::CancelCompact { account } => self.cancel_compact(&account),
-            Job::BackUp { folder, name, keep, set, scheduled } => self.back_up(super::backups::Asked { folder, name, keep, set, scheduled }),
+            Job::BackUp { folder, name, keep, set, scheduled, new_folder } => {
+                self.back_up(super::backups::Asked { folder, name, keep, set, scheduled, new_folder })
+            }
             Job::StopBackup => self.stop_backup(),
             // The desktop keeps keys in the system's keychain: nothing to keep unlocked.
             Job::KeepUnlocked { .. } => {}

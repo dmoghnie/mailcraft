@@ -116,6 +116,7 @@ fn back_up(folder: &Path, day: u32, keep: u32) -> Job {
         keep,
         set: "s1".into(),
         scheduled: true,
+        new_folder: false,
     }
 }
 
@@ -350,4 +351,44 @@ fn the_stores_failures_are_worded_for_the_window() {
     assert_eq!(failure(BackupFailure::Busy("a.mailcraft".into()), room), Failure::Busy { file: "a.mailcraft".into() });
     assert_eq!(failure(BackupFailure::TooMuchWritten("a.mailcraft".into()), room), Failure::TooMuchWritten { file: "a.mailcraft".into() });
     assert!(matches!(failure(BackupFailure::BadSet, room), Failure::Other { .. }));
+}
+
+/// `mailcraft-cli backup FOLDER` asked of the window: the backup fills that new folder, its
+/// data files copied by the store as each was at one moment, nothing pruned; stopped, it leaves
+/// nothing there, not even the folder it made.
+#[test]
+fn a_backup_into_a_new_folder_fills_it_and_a_stopped_one_leaves_nothing() {
+    let (dir, _store, mut p) = setup("new-folder");
+    let to = dir.join("Backups").join("Friday");
+    let new_folder = |to: &Path| Job::BackUp {
+        folder: to.display().to_string(),
+        name: String::new(),
+        keep: 1,
+        set: "s1".into(),
+        scheduled: false,
+        new_folder: true,
+    };
+    p.submit(new_folder(&to));
+    let (_, report) = until_backed_up(&p);
+    assert_eq!(report.error, None, "{report:?}");
+    assert_eq!(report.path.as_deref(), Some(to.display().to_string().as_str()));
+    assert!(report.files > 0 && report.pruned.is_empty() && report.left.is_empty(), "{report:?}");
+    assert!(to.join("backup.json").is_file() && to.join("files").join("zoe@studio.example.mailcraft").is_file());
+
+    // A folder with something in it already is refused, and kept as it was.
+    p.submit(new_folder(&to));
+    let (_, report) = until_backed_up(&p);
+    assert!(matches!(report.error, Some(Failure::Other { .. })), "{report:?}");
+    assert!(to.join("backup.json").is_file());
+
+    let stopped = dir.join("Backups").join("Saturday");
+    let (gate, asked, go) = Gate::new();
+    p.backups.space = gate;
+    p.submit(new_folder(&stopped));
+    asked.recv().unwrap();
+    p.submit(Job::StopBackup);
+    go.send(()).unwrap();
+    let (_, report) = until_backed_up(&p);
+    assert!(report.cancelled && report.error.is_none() && report.path.is_none(), "{report:?}");
+    assert!(!stopped.exists(), "nothing of it left");
 }

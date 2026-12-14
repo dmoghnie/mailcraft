@@ -302,3 +302,39 @@ fn a_compactions_copy_of_a_data_file_named_in_another_case_is_left_out() {
     assert!(!to.join(FILES).join("Archive.MailCraft.compacting").exists());
     let _ = std::fs::remove_dir_all(&top);
 }
+
+/// Made by the process that has the data files open (`mailcraft-cli backup FOLDER` asking the
+/// open window), each data file is copied by the store as it was at one moment; stopped, or
+/// failed, at any point, it leaves nothing in the folder, and the folder goes when it made it.
+#[test]
+fn a_backup_into_a_new_folder_with_the_store_copies_its_data_files_and_a_stopped_one_leaves_nothing() {
+    use mailcraft_model::{AccountConfig, MessageKey};
+    let top = scratch("folder-backup-with-store");
+    let (root, files) = (top.join("app"), top.join("Files"));
+    let store = crate::Store::open_packed(&root, &files).unwrap();
+    store.save_accounts(&[AccountConfig { id: "a1".into(), email: "zoe@studio.example".into(), ..Default::default() }]).unwrap();
+    let key = MessageKey { account: "a1".into(), folder: "INBOX".into(), validity: 1, uid: 7 };
+    store.write_body(&key, b"Subject: hi\r\n\r\nhello").unwrap();
+
+    let empty = top.join("empty");
+    std::fs::create_dir_all(&empty).unwrap();
+    for to in [top.join("new").join("backup"), empty.clone()] {
+        for stop_at in [Phase::Measuring, Phase::Copying] {
+            let failure = back_up_with(&root, &files, &to, &[], Some(&store), &mut |p| p.phase != stop_at).unwrap_err();
+            assert!(matches!(failure, BackupFailure::Stopped), "{stop_at:?}: {failure}");
+            assert!(!has_entries(&to), "{stop_at:?}: nothing left in {}", to.display());
+            assert_eq!(to.exists(), to == empty, "{stop_at:?}: only a folder it made goes");
+        }
+    }
+
+    let snapshots = super::copy::SNAPSHOTS.get();
+    let to = top.join("backup");
+    let backed = back_up_with(&root, &files, &to, &[], Some(&store), &mut |_| true).unwrap();
+    assert_eq!(super::copy::SNAPSHOTS.get() - snapshots, 1, "copied by the store");
+    assert!(backed.entries.iter().any(|e| e.path == "files/zoe@studio.example.mailcraft"), "{:?}", backed.entries);
+    drop(store);
+    let (root2, files2) = (top.join("restored"), top.join("Restored Files"));
+    bring_back(&to, &root2, &files2).unwrap();
+    let restored = crate::Store::open_packed(&root2, &files2).unwrap();
+    assert_eq!(restored.read_body(&key).as_deref(), Some(&b"Subject: hi\r\n\r\nhello"[..]));
+}

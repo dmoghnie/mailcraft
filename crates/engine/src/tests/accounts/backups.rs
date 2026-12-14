@@ -430,3 +430,39 @@ fn a_restore_is_asked_for_checked_and_called_off_and_waits_for_the_next_start() 
     assert!(disabled(s.run("backup.restore", &json!({"folder": backup.display().to_string()}))));
     assert!(disabled(s.run("backup.cancelRestore", &json!({}))));
 }
+
+/// `mailcraft-cli backup` asking the open window: a dated backup keeps the number asked for and
+/// leaves the schedule's folder unset; one filling a new folder is followed like any other but
+/// never kept in the schedule; either is refused while a backup is made, so two never run.
+#[test]
+fn a_backup_another_program_asks_for_is_made_one_at_a_time() {
+    use mailcraft_model::job::BackupAsk;
+    let (mut s, _, folder) = with_data_file("asked");
+    let ask = BackupAsk::Into { folder: folder.clone(), keep: Some(3) };
+    s.back_up_asked(&ask).unwrap();
+    let (to, name, keep, scheduled) = asked(&mut s).expect("a dated backup");
+    assert_eq!((to.as_str(), keep, scheduled), (folder.as_str(), 3, false));
+    assert!(s.back_up_asked(&ask).is_err() && s.back_up_now(Some(&folder)).is_err(), "one at a time");
+    made(&mut s, &folder, &name);
+    let status = s.run("backup.status", &json!({})).unwrap();
+    assert_eq!(status["schedule"]["lastOk"]["name"], name.as_str(), "{status}");
+    assert_eq!(status["schedule"]["folder"], Value::Null, "the schedule's folder isn't chosen for it");
+    assert!(s.back_up_asked(&BackupAsk::Into { folder: folder.clone(), keep: Some(0) }).is_err(), "kept: 1 or more");
+    assert!(s.back_up_asked(&BackupAsk::Into { folder: "Backups".into(), keep: None }).is_err(), "a full path");
+    assert_eq!(asked(&mut s), None);
+
+    let new = format!("{folder}/today");
+    s.back_up_asked(&BackupAsk::NewFolder { folder: new.clone() }).unwrap();
+    let job = s.take_jobs().into_iter().find(|j| matches!(j, Job::BackUp { .. }));
+    assert!(matches!(&job, Some(Job::BackUp { folder, new_folder: true, scheduled: false, .. }) if *folder == new), "{job:?}");
+    assert!(s.backups.running.as_ref().is_some_and(|r| r.new_folder && r.folder == new));
+    assert!(s.back_up_asked(&ask).is_err(), "one at a time");
+    failed(&mut s, BackupFailure::Other { error: "the folder has files in it".into() });
+    let status = s.run("backup.status", &json!({})).unwrap();
+    assert_eq!(status["schedule"]["lastOk"]["name"], name.as_str(), "the schedule's last backup stays: {status}");
+    assert_eq!(status["schedule"]["lastFailure"], Value::Null, "{status}");
+    assert!(status["last"]["report"]["error"].is_object(), "said as the last backup: {status}");
+    // Ended, the next may begin.
+    s.back_up_asked(&ask).unwrap();
+    assert!(asked(&mut s).is_some());
+}

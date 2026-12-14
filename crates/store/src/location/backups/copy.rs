@@ -46,8 +46,25 @@ pub(super) fn store_copy(store: &AgentStore) -> (bool, Option<BackupNote>) {
 
 /// Copy `root` and `files` into the new folder `to`, leaving out the data folder's top-level
 /// files named in `leave_out` as well as those it never copies; what was copied, and anything
-/// to say about it.
+/// to say about it. Each data file is copied a file at a time: this process doesn't have them
+/// open.
 pub fn back_up(root: &Path, files: &Path, to: &Path, leave_out: &[&str]) -> Result<Backed, BackupFailure> {
+    back_up_with(root, files, to, leave_out, None, &mut |_| true)
+}
+
+/// [`back_up`], the data files `store` has open copied as each was at one moment while it goes
+/// on writing them (none, in a process without the store open). `go_on` hears how far it has
+/// come, and stops it by saying no. Whatever way it fails, what it put in `to` is taken away
+/// again, and `to` too when it made it (`to` had nothing in it): a stopped backup leaves
+/// nothing, as a dated one leaves nothing.
+pub fn back_up_with(
+    root: &Path,
+    files: &Path,
+    to: &Path,
+    leave_out: &[&str],
+    store: Option<&Store>,
+    go_on: &mut dyn FnMut(Progress) -> bool,
+) -> Result<Backed, BackupFailure> {
     if !root.is_dir() {
         return Err(BackupFailure::NotDataFolder(root.to_path_buf()));
     }
@@ -59,11 +76,26 @@ pub fn back_up(root: &Path, files: &Path, to: &Path, leave_out: &[&str]) -> Resu
     if has_entries(to) {
         return Err(BackupFailure::NotEmpty(to.to_path_buf()));
     }
-    make_private_dir(to)?;
-    let mut go_on = |_: Progress| true;
-    let backed = fill(root, files, to, leave_out, &mut Run::new(&mut go_on, None, files))?;
-    write_manifest(to, &backed, None)?;
-    Ok(backed)
+    let was_there = std::fs::symlink_metadata(to).is_ok();
+    let made = make_private_dir(to)
+        .and_then(|()| fill(root, files, to, leave_out, &mut Run::new(go_on, store, files)))
+        .and_then(|backed| write_manifest(to, &backed, None).map(|()| backed));
+    if made.is_err() {
+        take_away(to, was_there);
+    }
+    made
+}
+
+/// What a backup that failed put in `to` taken away: its two folders and `backup.json`, then
+/// `to` itself when the backup made it (and only while nothing else is in it).
+fn take_away(to: &Path, was_there: bool) {
+    for folder in [SETTINGS, FILES] {
+        let _ = std::fs::remove_dir_all(to.join(folder));
+    }
+    let _ = std::fs::remove_file(to.join(MANIFEST));
+    if !was_there {
+        let _ = std::fs::remove_dir(to);
+    }
 }
 
 /// `backup.json` written into `to`, listing what `backed` copied: written last, so a backup
