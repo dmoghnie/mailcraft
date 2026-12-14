@@ -485,10 +485,5 @@ impl Hub {
     }
 }
 
-mod editing;
-mod following;
-
-pub use editing::OFFERED_EACH;
-
 #[cfg(test)]
 mod tests;

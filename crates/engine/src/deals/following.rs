@@ -7,8 +7,8 @@
 
 use mailcraft_model::{MessageKey, Summary};
 
-use super::{HubWrite, LinkKind, message_id_ok};
 use crate::Session;
+use crate::hub::{HubWrite, Link, LinkKind, message_id_ok};
 
 /// The most links followed at once, and folders of an account looked through.
 const LINKS_FOLLOWED: usize = 512;
@@ -37,14 +37,14 @@ impl Session {
     /// Each open deal's conversations followed to where their messages are: a message moved to
     /// another folder of its account is found by its Message-ID and its link changed to it; a
     /// link that doesn't know its message's Message-ID yet learns it; one whose message is
-    /// nowhere in its account is said to be gone ([`super::Hub::gone`]). Changed links go to the
+    /// nowhere in its account is said to be gone ([`crate::hub::Hub::gone`]). Changed links go to the
     /// store with the next batch, as the person's own. The changes made.
     pub fn follow_deal_links(&mut self) -> usize {
         if !self.hub.available() || !self.hub.loaded() {
             return 0;
         }
         self.hub.followed_at = Some(self.clock.now);
-        let links: Vec<(String, super::Link)> = self
+        let links: Vec<(String, Link)> = self
             .hub
             .deals()
             .iter()

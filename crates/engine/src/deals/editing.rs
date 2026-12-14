@@ -6,12 +6,12 @@
 use mailcraft_model::{FolderRole, MessageKey};
 use serde_json::{Value, json};
 
-use super::{Contact, Deal, HubWrite, LINKS_MOST, Link, LinkKind, Stage};
+use crate::hub::{Contact, Deal, HubWrite, LINKS_MOST, Link, LinkKind, Stage};
 use crate::session::Undo;
 use crate::{CmdError, CmdResult, Session, p};
 
 /// The newest messages of each Inbox and Sent Items a form offers to link to.
-pub const OFFERED_EACH: usize = 200;
+const OFFERED_EACH: usize = 200;
 
 /// A text param: `None` not given, `Some("")` given as null or empty (none), trimmed.
 fn text<'a>(v: &'a Value, k: &str) -> Result<Option<&'a str>, CmdError> {
@@ -140,7 +140,7 @@ impl Session {
             Some(day) => d.next_step = Some(day.to_string()),
             None => {}
         }
-        super::check(&d).map_err(CmdError::Params)?;
+        crate::hub::check(&d).map_err(CmdError::Params)?;
         Ok(d)
     }
 
