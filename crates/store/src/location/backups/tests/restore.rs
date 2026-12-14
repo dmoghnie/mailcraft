@@ -195,6 +195,37 @@ fn a_restore_done_but_for_its_record_is_left_done() {
     }
 }
 
+/// A start that stops as the restore's marks are being removed, one folder's gone and the
+/// other's not (a crash, or a power cut that took only the first to the disk), leaves the restore
+/// done: the next start removes the mark that's left and starts, rather than put back one folder
+/// and leave the other, and stop at every start after.
+#[test]
+fn a_restore_stopped_as_its_marks_go_is_left_done() {
+    for apart in [true, false] {
+        let s = setup(&format!("unmarking-{apart}"), apart);
+        ask(&s);
+        let stopped = apply_with(&s.root, &AT, &mut |p| if p == Point::Carried { Then::Crash } else { Then::Go });
+        assert!(matches!(stopped, Some(Err(_))));
+        assert!(s.root.join(MARK).is_file());
+        std::fs::remove_file(s.root.join(MARK)).unwrap();
+        assert!(apply_pending_restore(&s.root, &AT).is_none(), "{apart}: nothing to undo or say");
+        assert!(!restore_file(&s.root).unwrap().exists());
+        assert_eq!(read(&s.root.join("accounts.json")), b"new");
+        assert_eq!(read(&s.files.join("zoe@studio.example.mailcraft")), b"new");
+        for folder in [&s.root, &s.files] {
+            assert!(!folder.join(MARK).exists(), "{}: no longer the restore's", folder.display());
+        }
+        let aside_root = s.root.with_file_name("MailCraft before restore 2026-12-14 1030");
+        assert_eq!(read(&aside_root.join("accounts.json")), b"old");
+        if apart {
+            let aside_files = s.files.with_file_name("MailCraft Files before restore 2026-12-14 1030");
+            assert_eq!(read(&aside_files.join("zoe@studio.example.mailcraft")), b"old");
+        }
+        assert!(apply_pending_restore(&s.root, &AT).is_none());
+        let _ = std::fs::remove_dir_all(&s.top);
+    }
+}
+
 /// A restore that fails at any step (a full disk, a folder that can't be renamed) is put back at
 /// once, and says why.
 #[test]

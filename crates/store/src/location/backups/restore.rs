@@ -243,9 +243,10 @@ pub(super) fn apply_with(root: &Path, at: &Civil, hook: &mut dyn FnMut(Point) ->
     };
     Some(match journal.step {
         Step::Asked => restore(&path, journal, at, hook),
-        // Finished, but for its record: nothing to undo or say.
+        // Finished, but for its record (and perhaps a mark): nothing to undo or say.
         Step::Swapping if finished(&journal) => {
             log::warn!("{}: a restore finished at an earlier start left its record; removed", path.display());
+            unmark(&journal.root, &journal.files);
             let _ = std::fs::remove_file(&path);
             return None;
         }
@@ -340,14 +341,7 @@ fn restore(path: &Path, mut journal: Journal, at: &Civil, hook: &mut dyn FnMut(P
     }
     // Done: the new folders are no longer the restore's to remove, and the renames are on the
     // disk before the record that they're to be undone goes.
-    for folder in [&root, &files] {
-        let mark = folder.join(MARK);
-        if let Err(e) = std::fs::remove_file(&mark)
-            && e.kind() != std::io::ErrorKind::NotFound
-        {
-            log::warn!("{}: not removed: {e}", mark.display());
-        }
-    }
+    unmark(&root, &files);
     for parent in [root.parent(), files.parent()].into_iter().flatten() {
         super::durable::flush_folder(parent);
     }
@@ -394,6 +388,19 @@ fn carry_over(aside: Option<&Path>, root: &Path) -> std::result::Result<(), Stri
     Ok(())
 }
 
+/// The restore's marks removed from the folders it brought in, now `root` and `files`: no
+/// longer its own to remove.
+fn unmark(root: &Path, files: &Path) {
+    for folder in [root, files] {
+        let mark = folder.join(MARK);
+        if let Err(e) = std::fs::remove_file(&mark)
+            && e.kind() != std::io::ErrorKind::NotFound
+        {
+            log::warn!("{}: not removed: {e}", mark.display());
+        }
+    }
+}
+
 /// A new folder at `dir` for a backup to be brought into, marked as the restore's own.
 fn marked_new(dir: &Path) -> std::result::Result<(), String> {
     let failed = |e: std::io::Error| format!("{}: {e}", dir.display());
@@ -408,16 +415,22 @@ fn restores_own(dir: &Path) -> bool {
     dir.join(MARK).is_file() || std::fs::read_dir(dir).is_ok_and(|mut d| d.next().is_none())
 }
 
-/// Whether the restore `journal` records was finished, only its record left: the folders set
-/// aside are there, and nothing in place of the ones in use, nor any new folder, is the
-/// restore's own.
+/// Whether the restore `journal` records was finished, only its record left: the new folders
+/// are in place of the ones in use (none left where they were made), the folders set aside are
+/// there, and the restore had begun to remove its marks. Those go only once everything else is
+/// done, one folder at a time: a start that stopped between the two left one folder marked and
+/// the other not, and putting that back would leave the unmarked one where it is and the folder
+/// set aside beside it, at every start.
 fn finished(journal: &Journal) -> bool {
     let staged_gone = journal.staged_root.iter().chain(journal.staged_files.iter()).all(|s| !s.exists());
     let aside_there = journal.aside_root.iter().chain(journal.aside_files.iter()).all(|a| a.exists());
+    // The folders a restore marks: the data files' only when it's apart from the data folder.
+    let marked: &[&PathBuf] = if journal.staged_files.is_some() { &[&journal.root, &journal.files] } else { &[&journal.root] };
     journal.step == Step::Swapping
         && staged_gone
         && aside_there
-        && [&journal.root, &journal.files].iter().all(|c| c.exists() && !c.join(MARK).exists())
+        && [&journal.root, &journal.files].iter().all(|c| c.exists())
+        && marked.iter().any(|c| !c.join(MARK).exists())
 }
 
 /// Everything a restore did undone, as `journal` says it got: the folders it made removed (only
