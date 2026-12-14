@@ -3454,3 +3454,4 @@ count	occurrences	wystąpieniach
 	For every message, except if it {exception}: {action}	Dla każdej wiadomości, z wyjątkiem gdy {exception}: {action}
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft nie widzi adresów tych nazw z katalogu, więc poczta może trafić poza Twoją organizację: {names}
 	Your organisation keeps it from AI agents	Twoja organizacja nie udostępnia go agentom AI
+	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	Zachowana sesja agenta skryptu {name} już nie działa: skrypt zaczyna nową, o którą zostaniesz zapytany.

@@ -117,7 +117,18 @@ impl Resources {
 
     /// Migrate only once. Preserve the old document as recovery material when disk writes fail.
     pub fn load<T: DeserializeOwned + Serialize>(self, store: &Store, defaults: impl FnOnce() -> Vec<T>) -> Result<Option<Vec<T>>> {
-        let mut base = if let Some(state) = store.plugin_state(self.id())? {
+        Ok(self.load_owned(store, defaults)?.map(|rows| rows.into_iter().map(|(_, row)| row).collect()))
+    }
+
+    /// As [`Resources::load`], each row with the id of the plugin it comes from, or `None` for
+    /// one of the person's own library (or the defaults): what's the plugin's alone, such as a
+    /// kept script's agent session, is told apart by it rather than by what its file says.
+    pub fn load_owned<T: DeserializeOwned + Serialize>(
+        self,
+        store: &Store,
+        defaults: impl FnOnce() -> Vec<T>,
+    ) -> Result<Option<Vec<(Option<String>, T)>>> {
+        let base = if let Some(state) = store.plugin_state(self.id())? {
             if state.enabled { Some(self.decode(store.plugin_revision(self.id(), state.revision)?)?) } else { Some(Vec::new()) }
         } else {
             let old: Option<Vec<T>> = if self == Self::Servers { None } else { store.load_doc(self.legacy())? };
@@ -128,11 +139,13 @@ impl Resources {
             }
             old
         };
+        let mut base = base.map(|rows| rows.into_iter().map(|row| (None, row)).collect::<Vec<_>>());
         let extra = self.extra(store)?;
         if !extra.is_empty() {
-            let rows = base.get_or_insert_with(defaults);
+            let rows = base.get_or_insert_with(|| defaults().into_iter().map(|row| (None, row)).collect());
             for bundle in extra {
-                rows.extend(self.decode(bundle)?);
+                let id = bundle.id.clone();
+                rows.extend(self.decode(bundle)?.into_iter().map(|row| (Some(id.clone()), row)));
             }
         }
         Ok(base)
@@ -189,7 +202,9 @@ impl Resources {
             let metadata = projection.files.get_mut("resources.json").ok_or_else(|| invalid("missing resource metadata"))?;
             let mut rows: Vec<Value> = serde_json::from_str(metadata).map_err(|_| invalid("invalid resource metadata"))?;
             let fields: &[&str] = match self {
-                Self::Scripts => &["lastDirectUse", "lastNestedUse", "directRuns", "nestedRuns", "observedHelpers"],
+                // A script's id isn't what it does: a plugin's is made, never written, whatever
+                // its file said (the agent session it's kept under is the plugin's own).
+                Self::Scripts => &["id", "lastDirectUse", "lastNestedUse", "directRuns", "nestedRuns", "observedHelpers"],
                 Self::Automations => &["after", "last", "pendingReports"],
                 Self::Skills | Self::Servers => &[],
             };

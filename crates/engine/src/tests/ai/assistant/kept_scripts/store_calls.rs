@@ -190,3 +190,74 @@ fn the_wait_for_a_store_change_does_not_count_against_the_http_time() {
     let r = &results(&back)[0];
     assert!(!r.error && r.content.contains("task 7"), "{}", r.content);
 }
+
+/// The id its call carries, which its agent session is kept under: the same through an edit, a
+/// rename and a new session on the data folder; a script deleted is told to the window by it,
+/// and one kept again under its name has another, never the deleted one's session.
+#[test]
+fn a_kept_scripts_own_id_lasts_and_its_deletion_is_told() {
+    let (mut s, _) = called_board("script-store-id", true);
+    let key = one_call(&mut s).key;
+    let keys = s.kept_script_keys();
+    assert!(keys.contains(&("board".to_string(), key.clone())), "{keys:?}");
+    // MailCraft's own have their names' ids, the same at each start.
+    assert!(keys.contains(&("tidy".to_string(), "named-tidy".to_string())), "{keys:?}");
+    let edit = |s: &mut Session, was: &str, name: &str| {
+        s.run(
+            "script.save",
+            &json!({"name": name, "was": was, "about": "Tells the team", "params": [{"name": "about", "about": "what"}], "code": BOARD}),
+        )
+        .unwrap();
+    };
+    edit(&mut s, "board", "board");
+    edit(&mut s, "board", "news_board");
+    let mut again = Session::open(s.store.clone(), mailcraft_model::dates::Clock::new(NOW, 0));
+    again.set_agent_store(true);
+    assert!(again.kept_script_keys().contains(&("news_board".to_string(), key.clone())), "kept through edits, renames and restarts");
+    assert!(again.take_scripts_gone().is_empty(), "nothing deleted yet");
+    again.run("script.delete", &json!({"name": "news_board"})).unwrap();
+    assert_eq!(again.take_scripts_gone(), vec![key.clone()]);
+    save(&mut again, "news_board", BOARD).unwrap();
+    let now = again.kept_script_keys();
+    let new = now.iter().find(|(name, _)| name == "news_board").map(|(_, id)| id.clone());
+    assert!(new.is_some_and(|id| id != key && id.starts_with("s-")), "{now:?}");
+}
+
+/// The id of the kept script named `name` in `s`.
+fn key_of(s: &mut Session, name: &str) -> String {
+    s.kept_script_keys().into_iter().find(|(n, _)| n == name).map(|(_, id)| id).unwrap()
+}
+
+/// Scripts that leave with a plugin turned off, or with an earlier revision of the person's own
+/// library restored, are told to the window by their ids, as a deleted one is: their agent
+/// sessions are forgotten, never left for another script to be given.
+#[test]
+fn scripts_gone_with_a_plugin_or_a_restored_revision_are_told() {
+    let mut s = ready("script-store-gone-plugin");
+    s.set_agent_store(true);
+    let library = json!([{"name":"daily_report","about":"Report","code":"42"}]);
+    let mut source = ready("script-store-gone-source");
+    source.store.as_ref().unwrap().save_doc("ai-scripts.json", &library).unwrap();
+    source.run("plugin.list", &json!({})).unwrap();
+    let mut package = source.run("plugin.export", &json!({"id":"kept-scripts"})).unwrap();
+    package["bundle"]["id"] = json!("pack-a");
+    s.run("plugin.import", &package).unwrap();
+    s.run("plugin.turn", &json!({"id":"pack-a","revision":1,"on":true})).unwrap();
+    let theirs = key_of(&mut s, "daily_report");
+    assert!(s.take_scripts_gone().is_empty(), "nothing gone as it's turned on");
+    // A fresh session that never read its scripts: they're read before it's turned off.
+    let mut s = Session::open(s.store.clone(), mailcraft_model::dates::Clock::new(NOW, 0));
+    s.set_agent_store(true);
+    s.run("plugin.turn", &json!({"id":"pack-a","revision":1,"on":false})).unwrap();
+    assert_eq!(s.take_scripts_gone(), vec![theirs]);
+    // The person's own library, back to a revision before a script was kept.
+    save(&mut s, "first", "1").unwrap();
+    let revision = |s: &Session| s.store.as_ref().unwrap().plugin_state("kept-scripts").unwrap().unwrap().revision;
+    let before = revision(&s);
+    save(&mut s, "second", "2").unwrap();
+    let second = key_of(&mut s, "second");
+    s.take_scripts_gone();
+    s.run("plugin.restore", &json!({"id":"kept-scripts","revision":revision(&s),"from":before})).unwrap();
+    assert_eq!(s.take_scripts_gone(), vec![second]);
+    assert!(s.kept_script_keys().iter().any(|(name, _)| name == "first"));
+}

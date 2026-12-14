@@ -360,3 +360,43 @@ fn renamed_scripts_keep_their_plugin_and_grants_across_restart() {
     assert!(named(&mut target, "renamed").is_none());
     assert_eq!(store.plugin_state("rename-bundle").unwrap().unwrap().revision, 2);
 }
+
+/// The id a script is in `s` under, its agent session's in the keychain.
+fn kept_id_of(s: &mut Session, name: &str) -> Option<String> {
+    s.kept_script_keys().into_iter().find(|(n, _)| n == name).map(|(_, id)| id)
+}
+
+/// A plugin's script's id is its plugin's and its name's, whatever the plugin's file says: a
+/// plugin can't take the id of another's script (or the person's), and two plugins' scripts of
+/// one name don't share an agent session.
+#[test]
+fn a_plugins_scripts_ids_are_its_own() {
+    let mut source = ready("plugin-ids-source");
+    let chosen = "s-0123456789abcdef";
+    let library = json!([{"id":chosen,"name":"daily_report","about":"Report","code":"42"}]);
+    source.store.as_ref().unwrap().save_doc("ai-scripts.json", &library).unwrap();
+    assert_eq!(kept_id_of(&mut source, "daily_report").as_deref(), Some(chosen), "the person's own keeps its id");
+    let exported = source.run("plugin.export", &json!({"id":"kept-scripts"})).unwrap();
+    assert!(exported["bundle"]["files"]["resources.json"].as_str().unwrap().contains(chosen), "the file names its id");
+    let mut fresh = ready("plugin-ids-target");
+    let mut ids = Vec::new();
+    for plugin in ["pack-a", "pack-b"] {
+        let mut package = exported.clone();
+        package["bundle"]["id"] = json!(plugin);
+        fresh.run("plugin.import", &package).unwrap();
+        fresh.run("plugin.turn", &json!({"id":plugin,"revision":1,"on":true})).unwrap();
+        let id = kept_id_of(&mut fresh, "daily_report").unwrap();
+        assert!(id != chosen && id != "named-daily_report" && id.starts_with("plugin-"), "{id}");
+        ids.push(id);
+        fresh.run("plugin.turn", &json!({"id":plugin,"revision":1,"on":false})).unwrap();
+    }
+    assert_ne!(ids[0], ids[1], "one name, two plugins, two sessions");
+    // The same at each start, and never written into the plugin's own file as it runs.
+    fresh.run("plugin.turn", &json!({"id":"pack-a","revision":1,"on":true})).unwrap();
+    let mut again = Session::open(fresh.store.clone(), mailcraft_model::dates::Clock::new(NOW, 0));
+    assert_eq!(kept_id_of(&mut again, "daily_report").as_ref(), Some(&ids[0]));
+    again.run("script.run", &json!({"name":"daily_report"})).unwrap();
+    assert_eq!(again.store.as_ref().unwrap().plugin_state("pack-a").unwrap().unwrap().revision, 1);
+    let saved = again.run("plugin.export", &json!({"id":"pack-a"})).unwrap();
+    assert!(!saved["bundle"]["files"]["resources.json"].as_str().unwrap().contains("plugin-"), "{saved}");
+}
