@@ -727,17 +727,20 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 - **Impact:** Deals (a title, an organisation, the person they're with, a stage, a value, a next
   step) link to MailCraft's own tasks and conversations; they are not a CRM. There are no
   pipelines, forecasts, reports, companies or people records of their own, and no deal is
-  deleted: one is closed as won or lost. Deals are kept in the agents' store, so only on
-  macOS, Linux and Windows on x86-64, not in the browser or on the phones, and they don't sync
-  between computers or with any server; a backup of the agents' store carries them. A deal is
-  made and changed through MailCraft's AI or an agent, each change approved by you, not by hand
-  in **Tasks › Deals**. A conversation is linked by its message's key, so one whose message
-  has moved to another folder opens nothing; a task or contact that's gone is said to be gone.
-- **Workaround:** Ask MailCraft's AI to change or close a deal, or to link the moved message
-  again.
+  deleted: one is closed as won or lost, and a deal made by hand can't be undone. Deals are kept
+  in the agents' store, so only on macOS, Linux and Windows on x86-64, not in the browser or on
+  the phones, and they don't sync between computers or with any server; a backup of the agents'
+  store carries them. An open deal's conversation follows its message to another folder of the
+  same account, but not to another account, and not when the message moved before MailCraft
+  learnt its Message-ID (an agent's link to a message that had already moved when MailCraft
+  first saw the deal): that conversation is said to be gone. A closed deal's conversations are
+  followed again once it's open again.
+- **Workaround:** Close a deal made by mistake as lost. Link a conversation that's said to be gone
+  again in the deal's form (**Link a conversation**), or ask MailCraft's AI to.
 - **Cause:** The hub links to what MailCraft already has rather than copying it (tasks stay in
-  the accounts' data and keep syncing). A message's key names its folder, as everywhere in
-  MailCraft. The window's own form for a deal isn't written yet.
+  the accounts' data and keep syncing). A message's key names its folder, so a moved message is
+  found again by its Message-ID, which the link keeps once MailCraft has seen the message, in
+  its own account's folders only: another account may hold a copy of the same message.
 
 ### 44. A data folder on another computer: passwords and keys
 
