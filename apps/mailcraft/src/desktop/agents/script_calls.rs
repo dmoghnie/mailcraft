@@ -27,6 +27,8 @@ use keychain::{Held, Keychain};
 
 /// The agent name a kept script's session goes by; its run is the script's name.
 const SCRIPT_AGENT: &str = "script";
+/// What a call of a script deleted as it waited for its session is answered.
+const SCRIPT_GONE: &str = "the script was deleted";
 /// The most sessions ended waiting for the keychain to be read.
 const ENDED_MOST: usize = 64;
 
@@ -159,12 +161,19 @@ impl Channel {
     fn scripts_gone(&mut self, app: &mut MailApp) {
         for key in app.session.take_scripts_gone() {
             self.scripts.forget(&key);
-            // One being made for it is taken back: it would be kept for no script.
+            // One being made or checked for it is taken back: it would be kept for no script.
             let (theirs, others): (Vec<_>, Vec<_>) = std::mem::take(&mut self.scripts.creating).into_iter().partition(|c| c.key == key);
             self.scripts.creating = others;
             for c in theirs {
                 c.ticket.cancel();
             }
+            let (theirs, others): (Vec<_>, Vec<_>) = std::mem::take(&mut self.scripts.checking).into_iter().partition(|c| c.key == key);
+            self.scripts.checking = others;
+            for c in theirs {
+                c.ticket.cancel();
+            }
+            // And the calls waiting for it end, or the next would make it again, for no script.
+            self.fail_waiting(app, &key, SCRIPT_GONE);
         }
         let ended = app.take_ended_agent_sessions();
         let room = ENDED_MOST.saturating_sub(self.scripts.ended.len());

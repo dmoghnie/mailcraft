@@ -423,3 +423,53 @@ fn a_kept_session_the_store_no_longer_takes_is_made_again() {
     drop(store);
     let _ = std::fs::remove_dir_all(root);
 }
+
+/// The script deleted while the person is asked about its session: no other ask comes for it,
+/// its call fails, and no session is made or kept in the keychain for a script that no longer is.
+#[test]
+fn deleting_a_script_as_its_session_is_asked_about_makes_none() {
+    let root = std::env::temp_dir().join(format!("mailcraft-script-store-deleted-{}", std::process::id()));
+    let store = store_at(&root);
+    let keys = Arc::new(MemoryCredentials::default());
+    let ctx = egui::Context::default();
+    let (mut app, mut channel) = keeper_window(&root, &keys);
+    let entry = keeper_entry(&mut app);
+    channel.follow(&mut app, &ctx, Some(&store));
+    app.session.run("assistant.send", &json!({"text": "Keep the team's news"})).unwrap();
+    let (q, _) = asked(&mut app).expect("the model is asked");
+    let call = AiToolCall { id: "call_0".into(), name: "keeper".into(), input: json!({}) };
+    app.session
+        .apply(Event::Ai { done: AiDone::Answered { id: q, answer: Some(AiAnswer { calls: vec![call], ..AiAnswer::default() }), error: None } });
+    let start = Instant::now();
+    while !channel.asking.iter().any(|(_, req, _)| req.method == "agents.sessionCreate") {
+        assert!(start.elapsed() < Duration::from_secs(60), "its session wasn't asked about");
+        channel.follow(&mut app, &ctx, Some(&store));
+        store.follow(&mut app);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let first: Vec<u64> = channel.asking.iter().map(|(ticket, ..)| *ticket).collect();
+    app.session.run("script.delete", &json!({"name": "keeper"})).unwrap();
+    // Whatever is asked from now on is allowed: nothing should be.
+    let (mut later, start) = (Vec::new(), Instant::now());
+    let said = loop {
+        assert!(start.elapsed() < Duration::from_secs(60), "the script timed out after {later:?}");
+        channel.follow(&mut app, &ctx, Some(&store));
+        for (ticket, req, _) in &channel.asking {
+            if !first.contains(ticket) && !later.iter().any(|(t, _)| t == ticket) {
+                app.agent_decide(*ticket, true, false);
+                later.push((*ticket, req.method.clone()));
+            }
+        }
+        store.follow(&mut app);
+        if let Some((_, said)) = asked(&mut app) {
+            break said;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    assert!(later.is_empty(), "{later:?}");
+    assert!(said.contains("deleted") || said.contains("disabled"), "{said}");
+    drop(store);
+    assert_eq!(keys.get_key(&entry), None);
+    assert_eq!(sessions_in(&root), 0, "no session made");
+    let _ = std::fs::remove_dir_all(root);
+}
