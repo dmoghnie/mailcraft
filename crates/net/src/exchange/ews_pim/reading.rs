@@ -141,15 +141,20 @@ fn found_group(c: &Client, email: &str, why: &NetError) -> Option<FoundGroup> {
     Some(FoundGroup { address: email.to_string(), name: c.directory_name_of(email).unwrap_or_default(), members })
 }
 
-/// The account's contacts, read again: its people, and how the folder's named.
-pub(super) fn read_contacts(c: &Client, out: &mut DavSync) -> Result<BookInfo> {
+/// The account's contacts, read again: its people with their pictures (gap 12; those `pim` has,
+/// and those just sent, kept), and how the folder's named.
+pub(super) fn read_contacts(c: &Client, pim: &Pim, out: &mut DavSync) -> Result<BookInfo> {
     match items(c, "contacts") {
         Ok(read) => {
             read.say(out, "Contacts");
+            let mut kept = crate::exchange::pictures::Pictures::new(pim, &out.pushed_cards);
             for it in read.items {
-                if let Some(card) = card_of(&it) {
+                if let Some(mut card) = card_of(&it) {
                     let etag = it.child("ItemId").and_then(|i| i.attr("ChangeKey")).unwrap_or("").to_string();
-                    out.cards.push(StoredCard { book: CONTACTS.into(), href: format!("contact:{}", card.uid), etag, card, dirty: false });
+                    let href = format!("contact:{}", card.uid);
+                    let picture = super::pictures::picture_id(&it);
+                    kept.give(&mut card, &href, &etag, picture.is_some(), || super::pictures::read(c, picture.as_deref().unwrap_or_default()));
+                    out.cards.push(StoredCard { book: CONTACTS.into(), href, etag, card, dirty: false });
                 }
             }
             out.synced_books.push(CONTACTS.into());

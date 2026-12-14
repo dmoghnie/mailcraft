@@ -155,6 +155,9 @@ pub struct Data {
     pub room_lists: Vec<(String, String, Vec<(String, String)>)>,
     /// People's photos (issue #223): (address, the picture's bytes).
     pub photos: Vec<(String, Vec<u8>)>,
+    /// Contacts' pictures (gap 12): (the contact's id, the picture's bytes), each listed as its
+    /// contact's attachment marked `IsContactPhoto`.
+    pub contact_pictures: Vec<(String, Vec<u8>)>,
     /// The `User-Agent` of each request.
     pub agents: Vec<String>,
     /// Refuse (HTTP 403) every request naming another `User-Agent` (issue #9: a server that lets
@@ -271,6 +274,7 @@ impl Default for Data {
             directory_aliases: false,
             room_lists: Vec::new(),
             photos: Vec::new(),
+            contact_pictures: Vec::new(),
             agents: Vec::new(),
             only_agent: None,
             open: false,
@@ -579,6 +583,8 @@ impl Data {
             "UpdateItem" => self.update_item(op),
             "MoveItem" => self.move_item(op),
             "DeleteItem" => self.delete_item(op),
+            "CreateAttachment" => self.create_attachment(op),
+            "GetAttachment" => self.get_attachment(op),
             "CreateFolder" => vec![self.create_folder(op)],
             "MoveFolder" => self.move_folder(op),
             "UpdateFolder" => self.update_folder(op),

@@ -267,7 +267,14 @@ pub(super) fn push_cards(c: &Client, pim: &Pim, out: &mut DavSync) {
         ));
         match r {
             Ok(m) => {
-                let (id, etag) = id_and_key(m.find("ItemId"));
+                let (id, mut etag) = id_and_key(m.find("ItemId"));
+                // Its picture, an attachment of its own (gap 12): a failure is said, the contact
+                // made all the same.
+                match super::pictures::send(c, &id, &etag, &k.card) {
+                    Ok(Some(newer)) => etag = newer,
+                    Ok(None) => {}
+                    Err(x) => out.errors.push(format!("{}: its picture: {x}", k.card.display())),
+                }
                 out.pushed_cards.push(StoredCard { book: CONTACTS.into(), href: format!("contact:{id}"), etag, card: k.card.clone(), dirty: false });
             }
             Err(x) => out.errors.push(format!("{}: {x}", k.card.display())),
