@@ -97,7 +97,17 @@ pub struct UiState {
     pub keeps_running: Option<KeptOnClose>,
     /// Whether MailCraft starts as the user signs in, as the system has it (issue #87); none:
     /// it can't be set from here.
-    pub(crate) at_sign_in: Option<bool>,
+    pub(crate) at_sign_in: Option<crate::AtSignIn>,
+    /// The window lost the focus since starting at sign-in was last read (`frame/sign_in.rs`).
+    pub(crate) sign_in_away: bool,
+    /// The system was asked again about starting at sign-in, and hasn't said yet: what it said
+    /// before stays shown till it has (`frame/sign_in.rs`).
+    pub(crate) sign_in_asked: bool,
+    /// The window came back while the system was being asked: it's asked again once it has
+    /// said, as its answer may be from before the person changed its settings.
+    pub(crate) sign_in_again: bool,
+    /// File › Options showed at the last frame: opened, it asks the system again.
+    pub(crate) sign_in_in_options: bool,
     /// The window was closed to the notification area and is hidden.
     pub(crate) in_tray: bool,
     /// A notification's `mailcraft:` link handed over (issue #273): shown, as a click on it is,

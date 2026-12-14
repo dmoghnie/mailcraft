@@ -99,3 +99,113 @@ fn a_mac_starts_it_from_a_launch_agent() {
     system::set_in(&agents, me, false).unwrap();
     let _ = std::fs::remove_dir_all(&agents);
 }
+
+/// `sfltool dumpbtm` as macOS 26 prints it, cut down: another user's MailCraft, an app, this
+/// user's MailCraft turned off in Login Items, and a launch agent in a folder with a space.
+const DUMPBTM: &str = "========================
+ Records for UID 501 : A5758096-B3E2-4BD7-A04D-925E01504EE0
+========================
+
+ ServiceManagement migrated: true
+ SharedFileList migrated: true
+
+ Items:
+
+ #1:
+                 UUID: 22591BFD-8750-47D6-BEC7-B51915A5A078
+                 Name: Notes
+       Developer Name: Studio
+                 Type: app (0x2)
+                Flags: [  ] (0)
+          Disposition: [enabled, allowed, visible, notified] (0xb)
+           Identifier: 2.example.studio.Notes
+                  URL: file:///Applications/Notes.app/
+           Generation: 0
+
+ #2:
+                 UUID: 49AF0001-C9A5-4456-9B43-DE0B1FD66A1C
+                 Name: mailcraft
+       Developer Name: (null)
+                 Type: legacy agent (0x10008)
+                Flags: [ legacy ] (0x1)
+          Disposition: [enabled, disallowed, notified] (0x9)
+           Identifier: 8.io.github.zidan44.MailCraft
+                  URL: file:///Users/ann/Library/LaunchAgents/io.github.zidan44.MailCraft.plist
+      Executable Path: /Applications/MailCraft.app/Contents/MacOS/mailcraft
+           Generation: 2
+    Parent Identifier: Unknown Developer
+
+ #3:
+                 UUID: AAAF4254-6174-4359-86D0-2F6164B628A0
+                 Name: mailcraft
+                 Type: legacy agent (0x10008)
+                Flags: [ legacy ] (0x1)
+          Disposition: [enabled, allowed, not notified] (0x3)
+           Identifier: 8.io.github.zidan44.MailCraft
+                  URL: file:///Users/Ann%20Lee/Library/LaunchAgents/io.github.zidan44.MailCraft.plist
+
+========================
+ Records for UID 502 : 26E07BF8-8A90-424D-8A4D-8FFE765EFE08
+========================
+
+ #1:
+                 Name: mailcraft
+          Disposition: [enabled, allowed, notified] (0xb)
+           Identifier: 8.io.github.zidan44.MailCraft
+                  URL: file:///Users/bo/Library/LaunchAgents/io.github.zidan44.MailCraft.plist
+";
+
+/// Gap 19: a Mac's Login Items switch is read from the record that names this user's launch
+/// agent: "disallowed" is off there, "allowed" on, and no record (or one that doesn't say)
+/// tells nothing. Another user's record, or a URL's escapes, don't confuse it.
+#[test]
+fn login_items_say_whether_the_launch_agent_is_allowed() {
+    let agent = |home: &str| format!("{home}/Library/LaunchAgents/io.github.zidan44.MailCraft.plist");
+    assert_eq!(login_items::allowed(DUMPBTM, &agent("/Users/ann")), Some(false), "turned off there");
+    assert_eq!(login_items::allowed(DUMPBTM, &agent("/Users/Ann Lee")), Some(true), "its URL's space escaped");
+    assert_eq!(login_items::allowed(DUMPBTM, &agent("/Users/bo")), Some(true), "the last record");
+    assert_eq!(login_items::allowed(DUMPBTM, &agent("/Users/cy")), None, "no record of it");
+    // A record of it allowed again after one that isn't: the one that isn't counts.
+    let twice = DUMPBTM.replace("Ann%20Lee", "ann");
+    assert_eq!(login_items::allowed(&twice, &agent("/Users/ann")), Some(false));
+    // What doesn't say, or isn't the tool's at all.
+    let unsaid = DUMPBTM.replace("[enabled, disallowed, notified]", "[enabled]");
+    assert_eq!(login_items::allowed(&unsaid, &agent("/Users/ann")), None);
+    for junk in ["", "#", "#:\nURL: file://%", "URL: file:///x%2\nDisposition: [disallowed", "Disposition: ]\n #1:\nURL: file://%ff%zz"] {
+        assert_eq!(login_items::allowed(junk, &agent("/Users/ann")), None, "{junk:?}");
+    }
+}
+
+/// Gap 19: what the system's settings say is asked once, off the UI thread, and read as on
+/// while it's asked; asked again once forgotten, when an answer to the earlier asking is dropped.
+#[test]
+fn login_items_are_asked_once_off_the_ui_thread() {
+    let looked = Looked::default();
+    let settled = |answer: Option<bool>| {
+        let mut at = looked.with_entry(move || answer);
+        for _ in 0..500 {
+            if at != AtSignIn::Checking {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            at = looked.with_entry(|| panic!("asked twice"));
+        }
+        at
+    };
+    assert_eq!(settled(Some(false)), AtSignIn::NotAllowed);
+    assert_eq!(looked.with_entry(|| panic!("asked again")), AtSignIn::NotAllowed, "kept");
+    looked.again();
+    assert_eq!(settled(Some(true)), AtSignIn::On);
+    looked.again();
+    assert_eq!(settled(None), AtSignIn::On, "can't be told: as MailCraft's entry says");
+
+    // A slow answer to an asking forgotten meanwhile isn't taken.
+    looked.again();
+    let (go, wait) = std::sync::mpsc::channel::<()>();
+    assert_eq!(looked.with_entry(move || wait.recv().map(|_| false).ok()), AtSignIn::Checking);
+    looked.again();
+    assert_eq!(settled(Some(true)), AtSignIn::On);
+    let _ = go.send(());
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    assert_eq!(looked.with_entry(|| panic!("asked again")), AtSignIn::On);
+}

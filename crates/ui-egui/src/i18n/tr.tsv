@@ -286,6 +286,9 @@
 	Start MailCraft when you sign in	Oturum açıldığında MailCraft'ı başlat
 	It starts as you sign in to this computer and checks for mail. Its window comes up too, unless it's kept running when closed and started put away (below).	Bu bilgisayarda oturum açtığınızda başlar ve postaları denetler. Kapatıldıktan sonra çalışmaya devam edip gizli başlamadıkça (aşağıda) penceresi de açılır.
 	Starting MailCraft at sign-in couldn't be changed: {error}	MailCraft'ın oturum açılışında başlaması değiştirilemedi: {error}
+	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS, MailCraft'ı arka planda çalışmasına izin verilen uygulamalar arasında kapattı: Sistem Ayarları › Genel. Oturum açılışında başlaması için orada açın.
+	Open System Settings	Sistem Ayarları'nı aç
+	System Settings couldn't be opened: {error}	Sistem Ayarları açılamadı: {error}
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	Penceresi kapatıldığındaki gibi kaldırılmışken postayı denetler ve duyurur. Bir bağlantıyı veya dosyayı açmak için başlatıldığında pencereyi açar.
 	Show the unread mail on its icon	Okunmamış postayı simgesinde göster
 	How many unread messages the Inboxes have, in the corner of MailCraft's icon in the notification area	Gelen Kutularındaki okunmamış ileti sayısı, bildirim alanındaki MailCraft simgesinin köşesinde

@@ -336,6 +336,13 @@ fn the_tray_icon_counts_unread_mail_and_mailcraft_can_start_there() {
 struct System {
     at_sign_in: bool,
     refuses: Option<String>,
+    /// Its own settings have MailCraft's entry turned off (a Mac's Login Items).
+    not_allowed: bool,
+    /// Its settings are still being asked.
+    asking: bool,
+    /// How often those settings were looked at again, and opened.
+    looked_again: usize,
+    opened: usize,
 }
 
 /// Services where starting at sign-in can be set.
@@ -343,8 +350,21 @@ struct SignsIn(crate::tests::Shared<System>);
 
 impl crate::Services for SignsIn {
     stub_services!();
-    fn starts_at_sign_in(&self) -> Option<bool> {
-        Some(self.0.borrow().at_sign_in)
+    fn starts_at_sign_in(&self) -> Option<crate::AtSignIn> {
+        let s = self.0.borrow();
+        Some(match (s.at_sign_in, s.asking, s.not_allowed) {
+            (false, ..) => crate::AtSignIn::Off,
+            (true, true, _) => crate::AtSignIn::Checking,
+            (true, false, true) => crate::AtSignIn::NotAllowed,
+            (true, false, false) => crate::AtSignIn::On,
+        })
+    }
+    fn look_at_sign_in_again(&mut self) {
+        self.0.borrow_mut().looked_again += 1;
+    }
+    fn open_sign_in_settings(&mut self) -> Result<(), String> {
+        self.0.borrow_mut().opened += 1;
+        Ok(())
     }
     fn set_start_at_sign_in(&mut self, on: bool) -> Result<(), String> {
         let mut s = self.0.borrow_mut();
@@ -377,24 +397,157 @@ fn mailcraft_can_start_as_you_sign_in() {
     a.act(Action::Backstage(crate::backstage::Page::Options));
     assert_eq!(switch(&mut a), None, "not where it can't be set");
 
-    let system = crate::tests::Shared::new(System { at_sign_in: true, refuses: None });
+    let system = crate::tests::Shared::new(System { at_sign_in: true, ..Default::default() });
     let mut a = MailApp::new(Session::open(None, Clock::new(NOW, 0)), Box::new(NullBackend), Box::new(SignsIn(system.clone())));
-    assert_eq!(a.ui.at_sign_in, Some(true), "read as it starts");
+    assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::On), "read as it starts");
     a.act(Action::Backstage(crate::backstage::Page::Options));
     let at = switch(&mut a).expect("the switch");
     click(&ctx, &mut a, at);
     assert!(!system.borrow().at_sign_in, "turned off");
-    assert_eq!(a.ui.at_sign_in, Some(false));
+    assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::Off));
     let at = switch(&mut a).expect("the switch");
     click(&ctx, &mut a, at);
     assert!(system.borrow().at_sign_in, "on again");
-    assert_eq!(a.ui.at_sign_in, Some(true));
+    assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::On));
 
     system.borrow_mut().refuses = Some("access is denied".into());
     a.act(Action::StartAtSignIn(false));
-    assert_eq!(a.ui.at_sign_in, Some(true), "as the system has it");
+    assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::On), "as the system has it");
     let said = a.session.notices.last().filter(|n| n.error).map(|n| n.text.clone()).unwrap_or_default();
     assert!(said.contains("access is denied"), "{said:?}");
+}
+
+/// Gap 19: MailCraft's entry turned off in a Mac's Login Items reads as off, and says that only
+/// the person can allow it there, with a button that opens them; turned on again here, it
+/// still says so rather than claiming it's on. The window coming back to Options (from Login
+/// Items) asks again, and what was said stays shown till the system says again.
+#[test]
+fn login_items_turned_off_are_said_and_opened() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let tall = egui::vec2(1280.0, 2400.0);
+    let _tall = super::windows::layout::Dressed::new(tall, "");
+    let label = "Start MailCraft when you sign in";
+    let said = "macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.";
+    let page = |a: &mut MailApp| (0..3).map(|_| named(&ctx, a, tall)).last().unwrap_or_default();
+    let switch_on =
+        |nodes: &[Named]| nodes.iter().find(|n| n.label.as_deref() == Some(label) && n.role == egui::accesskit::Role::CheckBox).map(|n| n.selected);
+    let button = |nodes: &[Named]| {
+        nodes.iter().find(|n| n.name() == Some("Open System Settings") && n.role == egui::accesskit::Role::Button).and_then(Named::centre)
+    };
+    let says = |nodes: &[Named]| nodes.iter().any(|n| n.name() == Some(said));
+
+    let system = crate::tests::Shared::new(System { at_sign_in: true, not_allowed: true, ..Default::default() });
+    let mut a = MailApp::new(Session::open(None, Clock::new(NOW, 0)), Box::new(NullBackend), Box::new(SignsIn(system.clone())));
+    assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::NotAllowed));
+    a.act(Action::Backstage(crate::backstage::Page::Options));
+    let nodes = page(&mut a);
+    assert_eq!(switch_on(&nodes), Some(false), "off, as Login Items have it");
+    assert!(says(&nodes), "said where it's allowed");
+    click(&ctx, &mut a, button(&nodes).expect("Open System Settings"));
+    assert_eq!(system.borrow().opened, 1);
+
+    // Turned on here: still turned off there, and said.
+    a.act(Action::StartAtSignIn(true));
+    assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::NotAllowed), "not claimed on");
+    let nodes = page(&mut a);
+    assert_eq!(switch_on(&nodes), Some(false));
+    assert!(says(&nodes) && button(&nodes).is_some());
+
+    let mut t = 100.0;
+    let mut focus = |a: &mut MailApp, focused: bool| focused_frame(&ctx, a, &mut t, focused);
+    focus(&mut a, true);
+    assert_eq!(system.borrow().looked_again, 1, "asked as Options opened, not again before it went away");
+    // Allowed there, the window comes back: asked again, on (and read again while it's asked).
+    system.borrow_mut().not_allowed = false;
+    system.borrow_mut().asking = true;
+    focus(&mut a, false);
+    focus(&mut a, true);
+    assert_eq!(system.borrow().looked_again, 2);
+    // While it's asked again, what it said stays: off, and where to allow it, not on.
+    assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::NotAllowed));
+    let nodes = page(&mut a);
+    assert_eq!(switch_on(&nodes), Some(false), "not claimed on while it's asked");
+    assert!(says(&nodes) && button(&nodes).is_some(), "still said while it's asked");
+    system.borrow_mut().asking = false;
+    focus(&mut a, true);
+    assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::On));
+    let nodes = page(&mut a);
+    assert!(!says(&nodes) && button(&nodes).is_none(), "nothing to say");
+
+    // Turned off there again, back to Options: asked again, and said.
+    system.borrow_mut().not_allowed = true;
+    focus(&mut a, false);
+    focus(&mut a, true);
+    assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (3, Some(crate::AtSignIn::NotAllowed)));
+    // Elsewhere than Options, coming back asks nothing, turned off there or not: Options ask
+    // as they open.
+    a.ui.backstage = None;
+    focus(&mut a, false);
+    focus(&mut a, true);
+    assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (3, Some(crate::AtSignIn::NotAllowed)));
+    system.borrow_mut().not_allowed = false;
+    a.act(Action::StartAtSignIn(true));
+    focus(&mut a, false);
+    focus(&mut a, true);
+    assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (3, Some(crate::AtSignIn::On)));
+}
+
+/// A frame of the window, focused or not.
+fn focused_frame(ctx: &egui::Context, a: &mut MailApp, t: &mut f64, focused: bool) {
+    *t += 1.0;
+    let mut input = RawInput { time: Some(*t), ..Default::default() };
+    input.viewports.entry(egui::ViewportId::ROOT).or_default().focused = Some(focused);
+    let _ = ctx.run_logic(&input, |ctx| a.logic(ctx));
+}
+
+/// Gap 19: the window coming back to Options while Login Items are still being asked (sfltool
+/// takes a Mac seconds) asks again once the answer comes, as the person may have changed them
+/// meanwhile: the return isn't lost, nor a second asking started over the first.
+#[test]
+fn a_return_while_login_items_are_asked_asks_again() {
+    let ctx = egui::Context::default();
+    let system = crate::tests::Shared::new(System { at_sign_in: true, asking: true, ..Default::default() });
+    let mut a = MailApp::new(Session::open(None, Clock::new(NOW, 0)), Box::new(NullBackend), Box::new(SignsIn(system.clone())));
+    assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::Checking));
+    a.act(Action::Backstage(crate::backstage::Page::Options));
+    let mut t = 100.0;
+    focused_frame(&ctx, &mut a, &mut t, true);
+    // To Login Items and back while it's asked.
+    focused_frame(&ctx, &mut a, &mut t, false);
+    focused_frame(&ctx, &mut a, &mut t, true);
+    assert_eq!(system.borrow().looked_again, 0, "not while the first asking runs");
+
+    // The first answer comes, from before the person turned it off there: asked again.
+    system.borrow_mut().asking = false;
+    focused_frame(&ctx, &mut a, &mut t, true);
+    assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (1, Some(crate::AtSignIn::On)));
+    system.borrow_mut().not_allowed = true;
+    focused_frame(&ctx, &mut a, &mut t, true);
+    assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::NotAllowed), "as Login Items have it now");
+    focused_frame(&ctx, &mut a, &mut t, true);
+    assert_eq!(system.borrow().looked_again, 1, "asked once more, not at every frame");
+}
+
+/// Gap 19: Login Items changed while MailCraft shows something else are asked again as Options
+/// open, where the switch is: it doesn't go on showing what they said before.
+#[test]
+fn options_opened_ask_login_items_again() {
+    let ctx = egui::Context::default();
+    let system = crate::tests::Shared::new(System { at_sign_in: true, ..Default::default() });
+    let mut a = MailApp::new(Session::open(None, Clock::new(NOW, 0)), Box::new(NullBackend), Box::new(SignsIn(system.clone())));
+    let mut t = 100.0;
+    focused_frame(&ctx, &mut a, &mut t, true);
+    // Turned off in Login Items, back to MailCraft's inbox, then to Options.
+    system.borrow_mut().not_allowed = true;
+    focused_frame(&ctx, &mut a, &mut t, false);
+    focused_frame(&ctx, &mut a, &mut t, true);
+    assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (0, Some(crate::AtSignIn::On)), "nothing asked away from Options");
+    a.act(Action::Backstage(crate::backstage::Page::Options));
+    focused_frame(&ctx, &mut a, &mut t, true);
+    assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (1, Some(crate::AtSignIn::NotAllowed)));
+    focused_frame(&ctx, &mut a, &mut t, true);
+    assert_eq!(system.borrow().looked_again, 1, "as they open, not at every frame");
 }
 
 /// Issue #169: a window MailCraft minimized itself (closed to the Dock, or started put away) is

@@ -285,6 +285,9 @@
 	Start MailCraft when you sign in	Pornește MailCraft când te autentifici
 	It starts as you sign in to this computer and checks for mail. Its window comes up too, unless it's kept running when closed and started put away (below).	Pornește când te autentifici pe acest computer și verifică mailurile. Fereastra lui se deschide și ea, cu excepția cazului în care rămâne în execuție după închidere și pornește ascuns (mai jos).
 	Starting MailCraft at sign-in couldn't be changed: {error}	Pornirea MailCraft la autentificare nu a putut fi modificată: {error}
+	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS a dezactivat MailCraft printre aplicațiile permise în fundal, în Configurări sistem › General. Activează-l acolo ca să pornească la autentificare.
+	Open System Settings	Deschide Configurări sistem
+	System Settings couldn't be opened: {error}	Configurări sistem nu a putut fi deschis: {error}
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	Verifică mailurile și le anunță cu fereastra ascunsă, ca atunci când este închis. Dacă este pornit pentru a deschide un link sau un fișier, deschide fereastra.
 	Show the unread mail on its icon	Afișează numărul de mailuri necitite pe pictogramă
 	How many unread messages the Inboxes have, in the corner of MailCraft's icon in the notification area	Câte mesaje necitite au Inboxurile, în colțul pictogramei MailCraft din zona de notificare

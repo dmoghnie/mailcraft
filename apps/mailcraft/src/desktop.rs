@@ -78,6 +78,8 @@ pub(crate) struct Desktop {
     /// The data folder this MailCraft runs on, which a launch hands what it opens to: a
     /// notification's link reaches this one when it starts on it (issue #273).
     pub(crate) root: Option<PathBuf>,
+    /// What the system's own settings say of starting at sign-in (a Mac's Login Items).
+    pub(crate) sign_in: crate::platform::sign_in::Looked,
 }
 
 impl Desktop {
@@ -319,11 +321,20 @@ impl Services for Desktop {
     fn kept_on_close(&self) -> Option<mailcraft_ui_egui::KeptOnClose> {
         tray::kept_on_close()
     }
-    fn starts_at_sign_in(&self) -> Option<bool> {
-        crate::platform::sign_in::offered(self.portable).then(crate::platform::sign_in::on)
+    fn starts_at_sign_in(&self) -> Option<mailcraft_ui_egui::AtSignIn> {
+        crate::platform::sign_in::offered(self.portable).then(|| self.sign_in.at_sign_in())
     }
     fn set_start_at_sign_in(&mut self, on: bool) -> Result<(), String> {
-        crate::platform::sign_in::set(on)
+        let set = crate::platform::sign_in::set(on);
+        self.sign_in.again();
+        set
+    }
+    fn look_at_sign_in_again(&mut self) {
+        self.sign_in.again();
+    }
+    fn open_sign_in_settings(&mut self) -> Result<(), String> {
+        let settings = crate::platform::sign_in::SETTINGS.ok_or_else(|| "this system has no Login Items".to_string())?;
+        shell_open(std::ffi::OsStr::new(settings))
     }
     fn can_drag_out(&self) -> bool {
         // Elsewhere, from a window on X11 only (a Wayland window isn't an X window). That's the

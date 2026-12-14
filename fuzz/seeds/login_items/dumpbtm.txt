@@ -1,0 +1,51 @@
+========================
+ Records for UID 501 : A5758096-B3E2-4BD7-A04D-925E01504EE0
+========================
+
+ ServiceManagement migrated: true
+ SharedFileList migrated: true
+
+ Items:
+
+ #1:
+                 UUID: 22591BFD-8750-47D6-BEC7-B51915A5A078
+                 Name: Notes
+       Developer Name: Studio
+                 Type: app (0x2)
+                Flags: [  ] (0)
+          Disposition: [enabled, allowed, visible, notified] (0xb)
+           Identifier: 2.example.studio.Notes
+                  URL: file:///Applications/Notes.app/
+           Generation: 0
+
+ #2:
+                 UUID: 49AF0001-C9A5-4456-9B43-DE0B1FD66A1C
+                 Name: mailcraft
+       Developer Name: (null)
+                 Type: legacy agent (0x10008)
+                Flags: [ legacy ] (0x1)
+          Disposition: [enabled, disallowed, notified] (0x9)
+           Identifier: 8.io.github.zidan44.MailCraft
+                  URL: file:///Users/ann/Library/LaunchAgents/io.github.zidan44.MailCraft.plist
+      Executable Path: /Applications/MailCraft.app/Contents/MacOS/mailcraft
+           Generation: 2
+    Parent Identifier: Unknown Developer
+
+ #3:
+                 UUID: AAAF4254-6174-4359-86D0-2F6164B628A0
+                 Name: mailcraft
+                 Type: legacy agent (0x10008)
+                Flags: [ legacy ] (0x1)
+          Disposition: [enabled, allowed, not notified] (0x3)
+           Identifier: 8.io.github.zidan44.MailCraft
+                  URL: file:///Users/Ann%20Lee/Library/LaunchAgents/io.github.zidan44.MailCraft.plist
+
+========================
+ Records for UID 502 : 26E07BF8-8A90-424D-8A4D-8FFE765EFE08
+========================
+
+ #1:
+                 Name: mailcraft
+          Disposition: [enabled, allowed, notified] (0xb)
+           Identifier: 8.io.github.zidan44.MailCraft
+                  URL: file:///Users/bo/Library/LaunchAgents/io.github.zidan44.MailCraft.plist

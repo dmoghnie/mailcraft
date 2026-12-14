@@ -6,6 +6,7 @@ use super::ribbon::{RIBBON_H, RIBBON_H_CLASSIC, module_switch, module_switch_ver
 
 mod guard;
 mod reminding;
+mod sign_in;
 pub use guard::FramePart;
 pub(crate) use guard::{FrameGuard, guarded_window};
 
@@ -81,6 +82,7 @@ impl MailApp {
         }
         // An organisation's theme and language (issue #245), as accounts come and go.
         self.follow_organisation();
+        self.follow_sign_in(ctx);
         // Calendar reminders, the window minimized or covered too (issue #299).
         let mut acts = Vec::new();
         self.remind(ctx, true, &mut acts);
