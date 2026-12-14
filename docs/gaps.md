@@ -700,16 +700,25 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   words are written by the engine, as the CLI and agents read them. The desktop app has no
   service of its own that runs while it's closed.
 
-### 41. Chats with MailCraft's AI: kept as plain files
+### 41. Chats with MailCraft's AI: where they're kept plain, and locked ones
 
-- **Impact:** A chat with MailCraft's AI keeps what the model was given and said, which can be
-  mail, contacts' details and summaries, in a file in the data folder (`assistant-<id>.json`),
-  not encrypted. A chat stays when its account's mail is later kept from models (**AI settings › Accounts**), until it's deleted.
-- **Workaround:** Delete chats one by one or all at once in the assistant's pane, or choose
-  **Keep chats** in **AI settings › Assistant** to delete chats older than 7, 30, 90 or 365 days.
-  Removing an account deletes the chats that hold its mail.
-- **Cause:** Chats are written as JSON, as MailCraft's other settings files are; encrypting them
-  needs a key kept in the system keychain for them, which isn't done yet.
+- **Impact:** The installed app keeps each chat with MailCraft's AI (`assistant-<id>.json`) and
+  their list (`assistant.json`) encrypted, with a key in the system keychain. These copies keep
+  chats as plain files, as before: a portable copy, the command line (`mailcraft-cli`), the
+  browser and the phones. The installed app also writes them plain for the rest of a run when
+  the keychain won't keep the chats' key; at its next start with a keychain, it encrypts them.
+  A copy of a chat set aside as damaged (`.bad`) stays as it was. A chat encrypted with a key
+  this computer's keychain doesn't have is listed as **Locked chat** and can't be opened here;
+  removing an account doesn't delete such a chat, nor does **Keep chats**, as their dates and
+  accounts are encrypted in it. A data folder from another computer, or a keychain reset, makes
+  its chats locked. A chat stays when its account's mail is later kept from models (**AI
+  settings › Accounts**), until it's deleted.
+- **Workaround:** Delete chats one by one or all at once in the assistant's chat list, locked
+  ones too, or choose **Keep chats** in **AI settings › Assistant** to delete chats older than
+  7, 30, 90 or 365 days. Open a locked chat on the computer it was kept on.
+- **Cause:** A copy with no keychain has nowhere to keep the key but a file beside the chats,
+  which would protect nothing. The key never leaves the keychain it was made in, so it can't be
+  given again on another computer.
 
 ### 42. Windows: no buttons on new-mail notifications
 
@@ -742,12 +751,14 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 ### 44. A data folder on another computer: passwords and keys
 
 - **Impact:** A data folder copied to another computer, or restored from a backup there, has no
-  passwords and no model or MCP server keys: they're in the first computer's system keychain,
-  which doesn't travel. On its first start there, MailCraft lists the accounts, models and MCP
-  servers that need theirs again.
+  passwords, no model or MCP server keys and no key for the chats with MailCraft's AI: they're
+  in the first computer's system keychain, which doesn't travel. On its first start there,
+  MailCraft lists the accounts, models and MCP servers that need theirs again, and says how many
+  chats are locked: those open only on the first computer ([gap 41](#41-chats-with-mailcrafts-ai-where-theyre-kept-plain-and-locked-ones)).
 - **Workaround:** Give each account's password when MailCraft asks as it connects, and each key
-  again in AI settings. An agent's session credential needs nothing: it goes on working, as the
-  agents' store keeps only its digest, and that travels with the store.
+  again in AI settings. Open locked chats on the first computer, or delete them. An agent's
+  session credential needs nothing: it goes on working, as the agents' store keeps only its
+  digest, and that travels with the store.
 - **Cause:** MailCraft never keeps a password or key in its files, so a copied folder can't give
   one away.
 
