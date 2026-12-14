@@ -53,6 +53,7 @@ bin = [
     { name = "smime", bench = false, test = false, doc = false, path = "fuzz_targets/crypto/smime.rs" }, # signatures, encrypted mail, certificates, .p12
     { name = "tls_hello", bench = false, test = false, doc = false, path = "fuzz_targets/tls_hello.rs" }, # what a server that refused the secure connection takes instead
     { name = "login_items", bench = false, test = false, doc = false, path = "fuzz_targets/system/login_items.rs" }, # what a Mac's sfltool says of the items that start at sign-in
+    { name = "window_backup", bench = false, test = false, doc = false, path = "fuzz_targets/system/window_backup.rs" }, # what MailCraft's window answers mailcraft-cli backup, and the backup a request asks for
     { name = "tnef", bench = false, test = false, doc = false, path = "fuzz_targets/tnef.rs" }, # Outlook's winmail.dat and compressed RTF
     { name = "uuencode", bench = false, test = false, doc = false, path = "fuzz_targets/uuencode.rs" }, # files written into a message's text with uuencode
     { name = "vcard", bench = false, test = false, doc = false, path = "fuzz_targets/pim/vcard.rs" }, # contact cards

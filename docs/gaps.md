@@ -383,15 +383,19 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   only you can read.
 - **Cause:** A plain copy is brought back with nothing more than the folder; a locked one needs
   a key kept apart from it, which MailCraft doesn't keep for backups yet.
-- **Impact:** `mailcraft-cli backup` copies each data file whole, byte for byte, even while
-  MailCraft runs: a data file MailCraft writes all the while (a large account syncing) is copied
-  again each time it changes, and after eight tries the backup fails, saying the file kept
-  changing.
-- **Workaround:** Back up from the window (**Back up now** in **File › Options › Data files ›
-  Backups**, or the schedule there), which copies each data file as it was at one moment while
-  MailCraft goes on writing it; or run the command with MailCraft quit.
-- **Cause:** The command is a second process. Only the MailCraft that has the data files open
-  can copy them as they were at one moment while it writes them.
+- **Impact:** `mailcraft-cli backup` copies each data file itself, whole and byte for byte,
+  when it can't reach MailCraft's window: one on another screen (another Linux display, another
+  Windows session), one of a MailCraft older than 0.46, or one that doesn't take the request
+  within ten seconds (as it starts). It does the same with MailCraft quit while another program
+  writes the data files (`mailcraft-cli sync`, an agent's MCP server). A data file written all
+  the while is then copied again each time it changes, and after eight tries the backup fails,
+  saying the file kept changing.
+- **Workaround:** Run the command on the screen MailCraft's window is on, or back up from the
+  window (**Back up now** in **File › Options › Data files › Backups**, or the schedule there);
+  or run it with MailCraft and other `mailcraft-cli` commands quit.
+- **Cause:** The command reaches the window through the socket a second launch uses, named for
+  the data folder and the screen, so it finds only a window on its own screen. Only the process
+  that has the data files open can copy them as they were at one moment while it writes them.
 - **Impact:** The agents' store goes into a backup, and into a copy of the data folder, as
   MailCraft last saved it: every five minutes while something changes, and as it quits. What
   agents wrote since is in the store, not in the copy; carried on from, the window says when that

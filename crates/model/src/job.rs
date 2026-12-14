@@ -29,7 +29,7 @@ pub use ai::{
     BROWSER_CHECK_SECONDS, BROWSER_RUNS_MOST, BrowserAction, BrowserNetworkPolicy, BrowserPaneAction, BrowserReadiness, BrowserResult, BrowserTarget,
     ModelLimits, NearestIn, ScriptHttp, ScriptHttpResponse, browser_key_code,
 };
-pub use backup::{BackupFailure, BackupNote, BackupPhase, BackupReport};
+pub use backup::{BackupAsk, BackupFailure, BackupNote, BackupPhase, BackupReport};
 pub use check::{Checked, CheckedAt};
 pub use compact::*;
 pub use eta::Eta;
@@ -311,9 +311,19 @@ pub enum Job {
     /// Back up the data folder and every data file into a new dated folder `name` (as the store's
     /// `backup_name` makes it) inside `folder`, which has to be there already; then keep the
     /// newest `keep` backups of `set` there (this data folder's), removing older ones of it.
-    /// `scheduled`: made on the schedule, not asked for. One at a time, on a thread of its own:
-    /// progress comes as [`Event::BackingUp`], the end as [`Event::BackedUp`].
-    BackUp { folder: String, name: String, keep: u32, set: String, scheduled: bool },
+    /// `scheduled`: made on the schedule, not asked for. `new_folder`: instead, fill `folder`,
+    /// which has to be new or empty, as `mailcraft-cli backup FOLDER` asks (`name` and `keep`
+    /// unused). One at a time, on a thread of its own: progress comes as [`Event::BackingUp`],
+    /// the end as [`Event::BackedUp`].
+    BackUp {
+        folder: String,
+        name: String,
+        keep: u32,
+        set: String,
+        scheduled: bool,
+        #[serde(default)]
+        new_folder: bool,
+    },
     /// Stop the backup being made: nothing of it is left. Answered by [`Event::BackedUp`].
     StopBackup,
     /// Keep the certificate and private key in a `.p12` / `.pfx` file (opened with `password`)

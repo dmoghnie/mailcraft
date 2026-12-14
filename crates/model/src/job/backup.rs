@@ -107,6 +107,19 @@ pub struct BackupReport {
     pub error: Option<BackupFailure>,
 }
 
+/// A backup another program on this computer asks the open window to make (`mailcraft-cli
+/// backup`, which can't copy the data files as each was at one moment while the window writes
+/// them). Folders are full paths.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "ask", rename_all = "camelCase")]
+pub enum BackupAsk {
+    /// A dated backup inside `folder`, there already, keeping the newest `keep` of the data
+    /// folder's set there (the schedule's number when none is given).
+    Into { folder: String, keep: Option<u32> },
+    /// A backup filling `folder`, which has to be new or empty.
+    NewFolder { folder: String },
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -125,8 +138,21 @@ mod tests {
             keep: 7,
             set: "3f2a-91".into(),
             scheduled: true,
+            new_folder: false,
         };
         round_trip(&j);
+        // A job from before `new_folder` reads as a dated backup.
+        let mut before = serde_json::to_value(&j).unwrap();
+        before.as_object_mut().unwrap().remove("new_folder");
+        assert_eq!(serde_json::from_value::<Job>(before).unwrap(), j);
+        round_trip(&Job::BackUp {
+            folder: "/Volumes/Backups/today".into(),
+            name: String::new(),
+            keep: 1,
+            set: "3f2a-91".into(),
+            scheduled: false,
+            new_folder: true,
+        });
         assert_eq!(serde_json::to_value(&j).unwrap()["job"], "backUp");
         assert_eq!(j.account(), "", "not an account's: one runs for every account");
         round_trip(&Job::StopBackup);
@@ -174,6 +200,17 @@ mod tests {
         };
         round_trip(&Event::BackedUp { report: Box::new(report) });
         round_trip(&Event::BackedUp { report: Box::new(BackupReport { cancelled: true, ..BackupReport::default() }) });
+    }
+
+    #[test]
+    fn backup_asks_round_trip() {
+        let into = BackupAsk::Into { folder: "/Volumes/Backups".into(), keep: Some(7) };
+        round_trip(&into);
+        assert_eq!(serde_json::to_value(&into).unwrap()["ask"], "into");
+        round_trip(&BackupAsk::Into { folder: "/Volumes/Backups".into(), keep: None });
+        let new = BackupAsk::NewFolder { folder: "/Volumes/Backups/today".into() };
+        round_trip(&new);
+        assert_eq!(serde_json::to_value(&new).unwrap()["ask"], "newFolder");
     }
 
     #[test]

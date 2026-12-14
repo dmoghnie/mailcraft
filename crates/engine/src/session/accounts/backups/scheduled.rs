@@ -6,6 +6,7 @@
 use std::path::Path;
 
 use mailcraft_model::dates;
+use mailcraft_model::job::BackupAsk;
 use mailcraft_store::location::backups::{BackupName, Every, KEEP_MAX, LastBackup, Schedule, backup_name, usable_folder};
 
 use super::*;
@@ -84,6 +85,53 @@ impl Session {
     /// import's writes would outgrow what the backup notes of the files it copies).
     pub fn back_up_now(&mut self, folder: Option<&str>) -> CmdResult {
         let mut schedule = self.schedule_to_change()?;
+        self.backup_may_begin()?;
+        let folder = match folder {
+            Some(f) => checked_folder(f)?,
+            None => schedule.folder.clone().ok_or_else(|| CmdError::Params("choose the folder to back up to (`folder`)".into()))?,
+        };
+        if schedule.folder.is_none() {
+            schedule.folder = Some(folder.clone());
+        }
+        let keep = schedule.keep;
+        self.begin_backup(schedule, folder, keep, false)?;
+        Ok(self.backup_status())
+    }
+
+    /// Back up as another program on this computer asked (`mailcraft-cli backup`, through the
+    /// window's socket): a dated backup inside a folder, of the schedule's set and keeping the
+    /// number asked for (the schedule's when none is); or one filling a new folder. The schedule
+    /// never hears of either, as when the command makes it with MailCraft quit: a backup into
+    /// another folder isn't the schedule's, and holds none of its backups off. Refused when
+    /// [`Session::back_up_now`] is, so two backups are never made at once.
+    pub fn back_up_asked(&mut self, ask: &BackupAsk) -> CmdResult {
+        let schedule = self.schedule_to_change()?;
+        self.backup_may_begin()?;
+        match ask {
+            BackupAsk::Into { folder, keep } => {
+                let folder = checked_folder(folder)?;
+                let keep = match keep {
+                    None => schedule.keep,
+                    Some(k) if (1..=KEEP_MAX).contains(k) => *k,
+                    Some(k) => return Err(CmdError::Params(format!("`keep` is a number from 1 to {KEEP_MAX}, not {k}"))),
+                };
+                let name = backup_name(&dates::civil(self.clock.now, &self.clock));
+                self.start_backup(folder, name, keep, schedule.set, false, false);
+            }
+            BackupAsk::NewFolder { folder } => {
+                let folder = checked_folder(folder)?;
+                self.start_backup(folder, String::new(), 1, schedule.set, false, true);
+            }
+        }
+        if let Some(r) = self.backups.running.as_mut() {
+            r.asked = true;
+        }
+        Ok(self.backup_status())
+    }
+
+    /// Why a backup can't begin now: one is being made, a data file compacted, or one imported
+    /// (an import's writes would outgrow what the backup notes of the files it copies).
+    fn backup_may_begin(&self) -> Result<(), CmdError> {
         if self.backups.running.is_some() {
             return Err(CmdError::Failed("a backup is being made already".into()));
         }
@@ -93,15 +141,7 @@ impl Session {
         if self.import_running() {
             return Err(CmdError::Failed("a data file is being imported; back up once that's done".into()));
         }
-        let folder = match folder {
-            Some(f) => checked_folder(f)?,
-            None => schedule.folder.clone().ok_or_else(|| CmdError::Params("choose the folder to back up to (`folder`)".into()))?,
-        };
-        if schedule.folder.is_none() {
-            schedule.folder = Some(folder.clone());
-        }
-        self.begin_backup(schedule, folder, false)?;
-        Ok(self.backup_status())
+        Ok(())
     }
 
     /// Change the schedule: how often, how many are kept, the folder. Turned on, it needs a
@@ -156,20 +196,22 @@ impl Session {
         if waiting_after_failure(&schedule, now) || (idle_s < IDLE_AFTER_S && !made_anyway(&schedule, now)) {
             return;
         }
-        if let Err(e) = self.begin_backup(schedule, folder, true) {
+        let keep = schedule.keep;
+        if let Err(e) = self.begin_backup(schedule, folder, keep, true) {
             log::warn!("the scheduled backup couldn't be begun: {e}");
             self.backups.held_until = now.saturating_add(BACKUP_RETRY_AFTER_S);
         }
     }
 
-    /// Begin a backup of `schedule`'s set into `folder`: the schedule is kept first, with when it
-    /// was tried (and its set, when it was new), then the backup is asked for, named for now.
-    fn begin_backup(&mut self, mut schedule: Schedule, folder: String, scheduled: bool) -> Result<(), CmdError> {
+    /// Begin a backup of `schedule`'s set into `folder`, keeping `keep` of it: the schedule is
+    /// kept first, with when it was tried (and its set, when it was new), then the backup is
+    /// asked for, named for now.
+    fn begin_backup(&mut self, mut schedule: Schedule, folder: String, keep: u32, scheduled: bool) -> Result<(), CmdError> {
         let store = self.store.as_ref().ok_or_else(|| CmdError::Failed("backups of a data folder aren't made here".into()))?;
         schedule.last_try = Some(self.clock.now);
         store.save_backup_schedule(&schedule)?;
         let name = backup_name(&dates::civil(self.clock.now, &self.clock));
-        self.start_backup(folder, name, schedule.keep, schedule.set, scheduled);
+        self.start_backup(folder, name, keep, schedule.set, scheduled, false);
         Ok(())
     }
 

@@ -1,7 +1,9 @@
 //! Dated backups of the data folder and its data files ([`Job::BackUp`]), made on a thread of
 //! their own ("mail-backup"), one at a time, by the store (`location::backups::back_up_into`):
 //! each data file the store has open is copied as it was at one moment while its account goes
-//! on syncing. The pool only runs it, tells how it goes, and stops it.
+//! on syncing. The pool only runs it, tells how it goes, and stops it. One `mailcraft-cli backup
+//! FOLDER` asked the window for fills a new folder instead (`location::backups::back_up_with`),
+//! the same way.
 //!
 //! Before anything is copied, the drive the backup goes to is asked for room: what's to be
 //! copied and [`LOW_SPACE`] more, so the drive isn't left full. Too little fails the backup with
@@ -15,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
 use mailcraft_model::job::{BackupFailure as Failure, BackupPhase, BackupReport};
-use mailcraft_store::location::backups::{BackupFailure, Dated, Made, Progress, back_up_into};
+use mailcraft_store::location::backups::{BackupFailure, Dated, Made, Progress, back_up_into, back_up_with};
 
 use super::*;
 use crate::space::{LOW_SPACE, Space};
@@ -66,6 +68,8 @@ pub(crate) struct Asked {
     pub(crate) keep: u32,
     pub(crate) set: String,
     pub(crate) scheduled: bool,
+    /// Fill `folder`, new or empty, instead of making a dated backup inside it.
+    pub(crate) new_folder: bool,
 }
 
 /// What a backup's thread works with.
@@ -199,6 +203,8 @@ impl Run {
             scheduled: self.asked.scheduled,
             leave_out: &leave_out,
         };
+        // A new folder isn't there yet: its drive is asked through the nearest folder that is.
+        let on_drive = parent.ancestors().find(|p| p.is_dir()).unwrap_or(&parent).to_path_buf();
         let mut room = Room::default();
         let mut told: Option<(Instant, BackupPhase)> = None;
         let mut go_on = |p: Progress| {
@@ -206,7 +212,7 @@ impl Run {
                 return false;
             }
             if p.phase == BackupPhase::Copying && !room.asked {
-                room.ask(self.space.as_ref(), &parent, p.work.bytes_total);
+                room.ask(self.space.as_ref(), &on_drive, p.work.bytes_total);
                 if room.short {
                     return false;
                 }
@@ -217,12 +223,21 @@ impl Run {
             }
             true
         };
-        let made = back_up_into(&dated, Some(&self.store), &mut go_on);
+        let made = if self.asked.new_folder {
+            back_up_with(&root, &files, &parent, &leave_out, Some(&self.store), &mut go_on).map(|backed| Made {
+                path: parent.clone(),
+                backed,
+                pruned: Vec::new(),
+                left: Vec::new(),
+            })
+        } else {
+            back_up_into(&dated, Some(&self.store), &mut go_on)
+        };
         match made {
             Ok(made) => report(made),
             Err(BackupFailure::Stopped) if room.short => failed(Failure::NoRoom { needs: room.needs, free: room.free }),
             Err(BackupFailure::Stopped) => BackupReport { cancelled: true, ..BackupReport::default() },
-            Err(e) => failed(failure(e, || (room.needs, self.space.free(&parent).unwrap_or(0)))),
+            Err(e) => failed(failure(e, || (room.needs, self.space.free(&on_drive).unwrap_or(0)))),
         }
     }
 }

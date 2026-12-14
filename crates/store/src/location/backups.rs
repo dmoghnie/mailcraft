@@ -48,7 +48,7 @@ mod restore;
 mod retention;
 mod schedule;
 
-pub use copy::back_up;
+pub use copy::{back_up, back_up_with};
 pub use dated::{Dated, Made, back_up_into};
 pub use manifest::{Brought, Checked, bring_back, check_backup, fuzz_manifest};
 pub use restore::{
