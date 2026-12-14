@@ -7,6 +7,7 @@ use super::*;
 
 mod dated;
 mod names;
+mod restore;
 mod schedule;
 
 fn scratch(name: &str) -> PathBuf {

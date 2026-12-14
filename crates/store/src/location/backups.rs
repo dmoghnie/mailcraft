@@ -29,8 +29,10 @@
 //! [`back_up`] makes a backup in a folder named for it (`backups/copy.rs`); [`back_up_into`]
 //! makes a dated one inside a folder chosen to keep them in, appearing whole or not at all, and
 //! keeps the newest few of its set (`backups/dated.rs`, `backups/retention.rs`); [`bring_back`]
-//! checks `backup.json` and restores one (`backups/manifest.rs`); [`read_schedule`] and
-//! [`write_schedule`] keep when the data folder is backed up on its own (`backups/schedule.rs`).
+//! checks `backup.json` and restores one (`backups/manifest.rs`); [`ask_restore`] and
+//! [`apply_pending_restore`] restore one from the window over the folders in use, set aside at
+//! the next start (`backups/restore.rs`); [`read_schedule`] and [`write_schedule`] keep when the
+//! data folder is backed up on its own (`backups/schedule.rs`).
 
 use std::path::{Component, Path, PathBuf};
 
@@ -42,12 +44,17 @@ mod copy;
 mod dated;
 mod durable;
 mod manifest;
+mod restore;
 mod retention;
 mod schedule;
 
 pub use copy::back_up;
 pub use dated::{Dated, Made, back_up_into};
 pub use manifest::{Brought, Checked, bring_back, check_backup, fuzz_manifest};
+pub use restore::{
+    NotRestored, PendingRestore, RestoreOutcome, Restored, apply_pending_restore, ask_restore, cancel_restore, fuzz_restore_record, pending_restore,
+    restore_file,
+};
 pub use retention::{BackupName, backup_name};
 pub use schedule::{
     Every, KEEP_DEFAULT, KEEP_MAX, LastBackup, SCHEDULE, Schedule, fuzz_schedule, kept_set, read_schedule, turn_off_moved_in, usable_folder,
@@ -161,6 +168,8 @@ pub enum BackupFailure {
     Changed(String),
     /// A folder to restore into already has files in it (the data files' folder, or the data folder).
     RestoreNotEmpty { folder: PathBuf, data_files: bool },
+    /// The backup to restore is inside one of the folders it would replace.
+    RestoreFromInside,
 }
 
 impl std::fmt::Display for BackupFailure {
@@ -191,6 +200,9 @@ impl std::fmt::Display for BackupFailure {
                 if *data_files { "data files' folder" } else { "data folder" },
                 folder.display()
             ),
+            Self::RestoreFromInside => {
+                f.write_str("the backup is inside MailCraft's data folders, which are set aside as it's restored: move it elsewhere first")
+            }
         }
     }
 }
