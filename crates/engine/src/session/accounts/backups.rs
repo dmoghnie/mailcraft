@@ -64,8 +64,12 @@ pub struct BackingUp {
     pub name: String,
     /// Asked to stop: it says so as it ends.
     pub stopping: bool,
-    /// Fills a new folder, as `mailcraft-cli backup FOLDER` asked: not one of the schedule's.
+    /// Fills a new folder, as `mailcraft-cli backup FOLDER` asked.
     pub new_folder: bool,
+    /// Asked for by another program (`mailcraft-cli backup`, through the window's socket): never
+    /// the schedule's, which stays as it was however it ends, as when the command makes it with
+    /// MailCraft quit.
+    pub asked: bool,
 }
 
 /// How the last backup ended, and when (Unix seconds).
@@ -125,7 +129,7 @@ impl Session {
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     fn start_backup(&mut self, folder: String, name: String, keep: u32, set: String, scheduled: bool, new_folder: bool) {
         let (phase, work) = (BackupPhase::Measuring, Work::default());
-        let running = BackingUp { phase, work, scheduled, folder: folder.clone(), name: name.clone(), stopping: false, new_folder };
+        let running = BackingUp { phase, work, scheduled, folder: folder.clone(), name: name.clone(), stopping: false, new_folder, asked: false };
         self.backups.running = Some(running);
         self.jobs.push(Job::BackUp { folder, name, keep, set, scheduled, new_folder });
     }
@@ -141,10 +145,10 @@ impl Session {
     pub(crate) fn backed_up(&mut self, report: BackupReport) {
         let running = self.backups.running.take();
         let scheduled = running.as_ref().is_some_and(|r| r.scheduled);
-        let stopped_by_hand = report.cancelled && running.as_ref().is_some_and(|r| r.stopping);
-        // One filling a new folder isn't the schedule's: the schedule stays as it was.
-        let new_folder = running.as_ref().is_some_and(|r| r.new_folder);
-        let kept = new_folder || self.backup_kept(&report, running.as_ref().map(|r| r.name.as_str()));
+        // One another program asked for isn't the schedule's: the schedule stays as it was.
+        let asked = running.as_ref().is_some_and(|r| r.asked);
+        let stopped_by_hand = report.cancelled && running.as_ref().is_some_and(|r| r.stopping) && !asked;
+        let kept = asked || self.backup_kept(&report, running.as_ref().map(|r| r.name.as_str()));
         if stopped_by_hand || (report.error.is_some() && !kept) {
             self.backups.held_until = self.clock.now.saturating_add(BACKUP_RETRY_AFTER_S);
         }

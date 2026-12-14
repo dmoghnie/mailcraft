@@ -99,9 +99,10 @@ impl Session {
     }
 
     /// Back up as another program on this computer asked (`mailcraft-cli backup`, through the
-    /// window's socket): a dated backup inside a folder, as [`Session::back_up_now`] makes one
-    /// but keeping the number asked for (the schedule's when none is), the schedule's folder left
-    /// as it is; or one filling a new folder, which the schedule never hears of. Refused when
+    /// window's socket): a dated backup inside a folder, of the schedule's set and keeping the
+    /// number asked for (the schedule's when none is); or one filling a new folder. The schedule
+    /// never hears of either, as when the command makes it with MailCraft quit: a backup into
+    /// another folder isn't the schedule's, and holds none of its backups off. Refused when
     /// [`Session::back_up_now`] is, so two backups are never made at once.
     pub fn back_up_asked(&mut self, ask: &BackupAsk) -> CmdResult {
         let schedule = self.schedule_to_change()?;
@@ -114,12 +115,16 @@ impl Session {
                     Some(k) if (1..=KEEP_MAX).contains(k) => *k,
                     Some(k) => return Err(CmdError::Params(format!("`keep` is a number from 1 to {KEEP_MAX}, not {k}"))),
                 };
-                self.begin_backup(schedule, folder, keep, false)?;
+                let name = backup_name(&dates::civil(self.clock.now, &self.clock));
+                self.start_backup(folder, name, keep, schedule.set, false, false);
             }
             BackupAsk::NewFolder { folder } => {
                 let folder = checked_folder(folder)?;
                 self.start_backup(folder, String::new(), 1, schedule.set, false, true);
             }
+        }
+        if let Some(r) = self.backups.running.as_mut() {
+            r.asked = true;
         }
         Ok(self.backup_status())
     }

@@ -123,6 +123,7 @@ fn scheduled_running(folder: &std::path::Path) -> BackingUp {
         name: "MailCraft backup 2026-10-14 0300".into(),
         stopping: false,
         new_folder: false,
+        asked: false,
     }
 }
 
