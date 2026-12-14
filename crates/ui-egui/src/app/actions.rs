@@ -96,6 +96,8 @@ pub enum Action {
     SetDark(Option<bool>),
     /// MailCraft made to start as the user signs in, or not (issue #87).
     StartAtSignIn(bool),
+    /// The system's settings where only the person can allow MailCraft to start at sign-in.
+    OpenSignInSettings,
     /// Print the open message: through the system's print dialog where it has one, else as a
     /// PDF opened in the system's viewer.
     Print,
@@ -488,10 +490,8 @@ impl MailApp {
                 }
             }
             // The switch then says what the system has, read back.
-            Action::StartAtSignIn(on) => match self.services.set_start_at_sign_in(on) {
-                Ok(()) => self.ui.at_sign_in = self.services.starts_at_sign_in(),
-                Err(e) => self.session.notice(tf!("Starting MailCraft at sign-in couldn't be changed: {error}", error = e), true),
-            },
+            Action::StartAtSignIn(on) => self.start_at_sign_in(on),
+            Action::OpenSignInSettings => self.open_sign_in_settings(),
             Action::ShowFormatted(key, on) => self.ui.shown_as.set(&key, on, self.session.prefs.show_html),
             Action::SetLanguage(l) => {
                 if !self.session.org.language.as_ref().is_some_and(|g| g.locked) {

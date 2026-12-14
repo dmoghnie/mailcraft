@@ -12,8 +12,18 @@
 //!
 //! With "Start MailCraft in the notification area" on, a start at sign-in keeps its window put
 //! away, as every start does (`desktop/launch.rs`).
+//!
+//! A Mac can turn the launch agent off in its own settings (System Settings › General › Login
+//! Items: Allow in the Background, App Background Activity in macOS 26), where only the person
+//! can turn it on again: MailCraft then says so, and doesn't claim it's on (`login_items.rs`,
+//! asked off the UI thread by [`Looked`]).
 
+use mailcraft_ui_egui::AtSignIn;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
+
+#[cfg(any(target_os = "macos", test))]
+mod login_items;
 
 /// Whether starting at sign-in is offered: not in a portable copy, nor in a sandbox.
 pub(crate) fn offered(portable: bool) -> bool {
@@ -29,6 +39,76 @@ pub(crate) fn on() -> bool {
 pub(crate) fn set(on: bool) -> Result<(), String> {
     let p = program().ok_or_else(|| "MailCraft's own program file can't be found".to_string())?;
     system::set(&p, on)
+}
+
+/// Where the system's settings for starting at sign-in open: a Mac's Login Items.
+pub(crate) const SETTINGS: Option<&str> =
+    if cfg!(target_os = "macos") { Some("x-apple.systempreferences:com.apple.LoginItems-Settings.extension") } else { None };
+
+/// What the system's own settings say of MailCraft's entry, asked off the UI thread (a Mac takes
+/// seconds to answer), once for each time the entry is written or looked at again.
+#[derive(Clone, Default)]
+pub(crate) struct Looked(Arc<Mutex<Look>>);
+
+/// How far the asking is, and the how manyth asking it is (an answer to an earlier one is dropped).
+#[derive(Default)]
+struct Look {
+    asked: u32,
+    state: Asked,
+}
+
+#[derive(Clone, Copy, Default)]
+enum Asked {
+    #[default]
+    NotYet,
+    Asking,
+    /// Whether the system's settings allow the entry: none, they can't be read.
+    Said(Option<bool>),
+}
+
+impl Looked {
+    /// Starting at sign-in as the system has it: off without MailCraft's entry; with it, on
+    /// unless the system's settings turn it off (on while they're asked).
+    pub(crate) fn at_sign_in(&self) -> AtSignIn {
+        if !on() {
+            return AtSignIn::Off;
+        }
+        if SETTINGS.is_none() {
+            return AtSignIn::On;
+        }
+        self.with_entry(|| program().and_then(|p| system::allowed(&p)))
+    }
+
+    /// The entry there: on, as `ask` says of it (asked once, on a thread of its own).
+    fn with_entry(&self, ask: impl FnOnce() -> Option<bool> + Send + 'static) -> AtSignIn {
+        let mut look = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        match look.state {
+            Asked::Said(Some(false)) => AtSignIn::NotAllowed,
+            Asked::Said(_) => AtSignIn::On,
+            Asked::Asking => AtSignIn::Checking,
+            Asked::NotYet => {
+                let (asked, looked) = (look.asked, self.0.clone());
+                let told = move || {
+                    let said = ask();
+                    let mut look = looked.lock().unwrap_or_else(PoisonError::into_inner);
+                    if look.asked == asked {
+                        look.state = Asked::Said(said);
+                    }
+                };
+                let thread = std::thread::Builder::new().name("login items".into()).spawn(told);
+                look.state = if thread.is_ok() { Asked::Asking } else { Asked::Said(None) };
+                if thread.is_ok() { AtSignIn::Checking } else { AtSignIn::On }
+            }
+        }
+    }
+
+    /// Asked again at the next look: the entry was written, or the person may have changed the
+    /// system's settings.
+    pub(crate) fn again(&self) {
+        let mut look = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        look.asked = look.asked.wrapping_add(1);
+        look.state = Asked::NotYet;
+    }
 }
 
 /// Flatpak's or Snap's sandbox, where an app is started at sign-in by the sandbox's portal.
@@ -73,6 +153,11 @@ mod system {
 
     pub(super) fn set(program: &Path, on: bool) -> Result<(), String> {
         set_as(NAME, program, on)
+    }
+
+    /// Settings › Apps › Startup's switch is read with the value itself (`on_as`).
+    pub(super) fn allowed(_program: &Path) -> Option<bool> {
+        Some(true)
     }
 
     /// The command the value holds: the program, quoted (a path with spaces is otherwise read
@@ -137,6 +222,11 @@ mod system {
         set_in(&config, program, on)
     }
 
+    /// The desktop's own switches are read with the entry itself (`on_in`).
+    pub(super) fn allowed(_program: &Path) -> Option<bool> {
+        Some(true)
+    }
+
     /// Whether the autostart entry in the settings folder `config` starts this program (and
     /// isn't switched off there: `Hidden=true`, or GNOME's own switch).
     pub(super) fn on_in(config: &Path, program: &Path) -> bool {
@@ -193,10 +283,20 @@ mod system {
 
 #[cfg(target_os = "macos")]
 mod system {
+    use std::io::Read;
     use std::path::{Path, PathBuf};
+    use std::time::Duration;
 
     /// The launch agent's label and file name: MailCraft's bundle id.
     const LABEL: &str = "io.github.zidan44.MailCraft";
+    /// The system's tool that lists Background Task Management's records, which Login Items
+    /// show: `dumpbtm` prints them, for any user, no administrator needed.
+    const SFLTOOL: &str = "/usr/bin/sfltool";
+    /// The most of its output read: a Mac with every user's items lists some hundred kilobytes.
+    const MOST: u64 = 8 << 20;
+    /// How long it's waited for: it took from 1 to 41 seconds on one Mac (meanwhile the switch
+    /// shows what MailCraft's entry says).
+    const WAIT: Duration = Duration::from_secs(120);
 
     /// The user's own launch agents' folder.
     fn agents() -> Option<PathBuf> {
@@ -210,6 +310,32 @@ mod system {
     pub(super) fn set(program: &Path, on: bool) -> Result<(), String> {
         let agents = agents().ok_or_else(|| "there's no home folder (HOME isn't set)".to_string())?;
         set_in(&agents, program, on)
+    }
+
+    /// Whether Login Items allow MailCraft's launch agent: none when that can't be told. Slow:
+    /// the records list every user's items, read here and kept nowhere (nor logged).
+    pub(super) fn allowed(_program: &Path) -> Option<bool> {
+        let plist = agents()?.join(format!("{LABEL}.plist"));
+        let dump = dumpbtm()?;
+        super::login_items::allowed(&String::from_utf8_lossy(&dump), plist.to_str()?)
+    }
+
+    /// `sfltool dumpbtm`'s output, at most [`MOST`] of it, waited for [`WAIT`] at most.
+    fn dumpbtm() -> Option<Vec<u8>> {
+        use std::process::{Command, Stdio};
+        let mut child = Command::new(SFLTOOL).arg("dumpbtm").stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+        let out = child.stdout.take();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let read = std::thread::Builder::new().name("sfltool".into()).spawn(move || {
+            let mut got = Vec::new();
+            let read = out.map(|o| o.take(MOST).read_to_end(&mut got));
+            let _ = tx.send(read.is_some_and(|r| r.is_ok()).then_some(got));
+        });
+        let got = read.ok().and_then(|_| rx.recv_timeout(WAIT).ok()).flatten();
+        // Done with, or taking too long: either way it's ended, and its pipe with it.
+        let _ = child.kill();
+        let _ = child.wait();
+        got
     }
 
     /// Whether the launch agent in the folder `agents` starts this program.

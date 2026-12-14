@@ -166,6 +166,7 @@ on GitHub.
 
 ### Fixed
 
+- On a Mac, **File › Options › General › Start MailCraft when you sign in** shows off when MailCraft is turned off under **System Settings › General › Login Items**, and says it must be turned on there, with **Open Login Items**; it showed on, and turning it on in MailCraft didn't start it ([gap 19](docs/gaps.md#19-starting-at-sign-in-a-portable-copy-flatpak-and-snap-a-macs-login-items)).
 - **File › Options**' picker of any accent colour is MailCraft's own, in the language shown: it had egui's English tooltips, a **U8** button and a clipboard emoji button no translation covered.
 - A new time proposed for an all-day meeting names the day proposed, and the occurrence's day for one occurrence of a series, where the mail to the organizer named the day before, or after, with a time of day, west or east of UTC.
 - On Windows, **Stop** in MailCraft's AI ends a question, or a kept script's web request, within a moment once its connection is open and encrypted, as on a Mac or Linux, where it went on waiting for the model for up to five minutes and kept its place among the questions asked at once. While it's still connecting, or setting up encryption, it ends when that step's own time limit runs out.

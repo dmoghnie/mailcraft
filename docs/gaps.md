@@ -317,16 +317,21 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 ### 19. Starting at sign-in: a portable copy, Flatpak and Snap, a Mac's Login Items
 
 - **Impact:** **File › Options › General › Start MailCraft when you sign in** isn't offered in a
-  portable copy, nor in the Flatpak or a Snap. On a Mac, MailCraft turned off under **System
-  Settings › General › Login Items › Allow in the Background** still shows the option on.
+  portable copy, nor in the Flatpak or a Snap.
 - **Workaround:** A portable copy on Windows: a shortcut to `mailcraft.exe` in the Startup folder
   (type `shell:startup` in Explorer's address bar). The Flatpak: the desktop's own list of apps
-  started at sign-in (GNOME Tweaks' Startup Applications, KDE's Autostart). On a Mac, turn it
-  on again there.
+  started at sign-in (GNOME Tweaks' Startup Applications, KDE's Autostart).
 - **Cause:** A portable copy leaves nothing on the computer, and the path it would name changes
   with the USB stick's drive letter. A sandbox starts an app at sign-in only through its Background
-  portal, which MailCraft doesn't ask yet. macOS keeps Login Items' switches where apps can't read
-  them.
+  portal, which MailCraft doesn't ask yet.
+- **Impact:** On a Mac, the option shows MailCraft turned off under **System Settings › General ›
+  Login Items** only some seconds after MailCraft starts, the option is turned on, or the window
+  comes back to Options (from 1 to 41 seconds were seen); it shows on meanwhile. Turned off there
+  while MailCraft is elsewhere than Options, it shows on until then.
+- **Workaround:** Give it a moment: the option turns off by itself, and says where to allow it.
+- **Cause:** An app reads its own Login Items switch through Apple's ServiceManagement framework,
+  which Rust reaches only with `unsafe` code, kept out of the app. MailCraft reads the list
+  `sfltool dumpbtm` prints instead: every user's items, slow to come.
 
 ### 20. Backups: what isn't done yet
 

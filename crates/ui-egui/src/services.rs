@@ -152,6 +152,20 @@ pub enum Picked {
     ContactPicture,
 }
 
+/// Whether MailCraft starts as the user signs in, as the system has it (issue #87).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AtSignIn {
+    /// It doesn't.
+    Off,
+    /// It does.
+    On,
+    /// MailCraft's entry is there, and the system's own settings are being asked about it.
+    Checking,
+    /// MailCraft's entry is there, but the system's own settings have it turned off, where only
+    /// the person can allow it (a Mac's Login Items).
+    NotAllowed,
+}
+
 /// What becomes of the window when it's closed and MailCraft is kept running.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeptOnClose {
@@ -414,12 +428,20 @@ pub trait Services: Sendable {
     }
     /// Whether MailCraft starts as the user signs in to the computer (issue #87), as the system
     /// has it; none: it can't be set from here (the browser, a portable copy, a sandbox).
-    fn starts_at_sign_in(&self) -> Option<bool> {
+    fn starts_at_sign_in(&self) -> Option<AtSignIn> {
         None
     }
     /// MailCraft made to start as the user signs in, or not.
     fn set_start_at_sign_in(&mut self, _on: bool) -> Result<(), String> {
         Err("MailCraft can't start at sign-in from here".into())
+    }
+    /// The system's own settings for starting at sign-in looked at again by the next
+    /// [`Services::starts_at_sign_in`]: the person may have changed them.
+    fn look_at_sign_in_again(&mut self) {}
+    /// The system's own settings for starting at sign-in opened (a Mac's Login Items), where
+    /// only the person can allow MailCraft to start.
+    fn open_sign_in_settings(&mut self) -> Result<(), String> {
+        Err("there are no settings for it to open".into())
     }
     /// Whether files can be dragged out of the window to other apps (see
     /// [`MailApp::take_drag_out`](crate::MailApp::take_drag_out)).

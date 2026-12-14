@@ -119,15 +119,25 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
             }
         });
         // Issue #87: as the system has it, read back after each change (not a setting of MailCraft's).
-        if let Some(on) = st.at_sign_in {
+        if let Some(at) = st.at_sign_in {
             let label = tl!("Start MailCraft when you sign in");
-            let about = tl!(
-                "It starts as you sign in to this computer and checks for mail. Its window comes up too, unless it's kept running when closed and started put away (below)."
-            );
+            // Turned off in a Mac's Login Items, it's off whatever MailCraft writes: only the
+            // person can allow it, there.
+            let held = at == crate::AtSignIn::NotAllowed;
+            let about = if held {
+                tl!("macOS has MailCraft turned off in System Settings › General › Login Items. Turn it on there to have it start as you sign in.")
+            } else {
+                tl!(
+                    "It starts as you sign in to this computer and checks for mail. Its window comes up too, unless it's kept running when closed and started put away (below)."
+                )
+            };
             setting(ui, &t, false, label, Some(about), |ui| {
-                let mut v = on;
+                let mut v = matches!(at, crate::AtSignIn::On | crate::AtSignIn::Checking);
                 if widgets::switch(ui, &t, &mut v, label).changed() {
                     acts.push(Action::StartAtSignIn(v));
+                }
+                if held && ui.button(tl!("Open Login Items")).clicked() {
+                    acts.push(Action::OpenSignInSettings);
                 }
             });
         }
