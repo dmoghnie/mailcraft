@@ -305,7 +305,8 @@ fn a_compactions_copy_of_a_data_file_named_in_another_case_is_left_out() {
 
 /// Made by the process that has the data files open (`mailcraft-cli backup FOLDER` asking the
 /// open window), each data file is copied by the store as it was at one moment; stopped, or
-/// failed, at any point, it leaves nothing in the folder, and the folder goes when it made it.
+/// failed, at any point, it leaves nothing in the folder, and the folder goes when it made it,
+/// with the folders above it that it made.
 #[test]
 fn a_backup_into_a_new_folder_with_the_store_copies_its_data_files_and_a_stopped_one_leaves_nothing() {
     use mailcraft_model::{AccountConfig, MessageKey};
@@ -324,6 +325,7 @@ fn a_backup_into_a_new_folder_with_the_store_copies_its_data_files_and_a_stopped
             assert!(matches!(failure, BackupFailure::Stopped), "{stop_at:?}: {failure}");
             assert!(!has_entries(&to), "{stop_at:?}: nothing left in {}", to.display());
             assert_eq!(to.exists(), to == empty, "{stop_at:?}: only a folder it made goes");
+            assert!(!top.join("new").exists(), "{stop_at:?}: the folders it made above it go too");
         }
     }
 

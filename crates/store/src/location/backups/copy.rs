@@ -55,8 +55,8 @@ pub fn back_up(root: &Path, files: &Path, to: &Path, leave_out: &[&str]) -> Resu
 /// [`back_up`], the data files `store` has open copied as each was at one moment while it goes
 /// on writing them (none, in a process without the store open). `go_on` hears how far it has
 /// come, and stops it by saying no. Whatever way it fails, what it put in `to` is taken away
-/// again, and `to` too when it made it (`to` had nothing in it): a stopped backup leaves
-/// nothing, as a dated one leaves nothing.
+/// again, and `to` too when it made it, with the folders above it that it made: a stopped
+/// backup leaves nothing, as a dated one leaves nothing.
 pub fn back_up_with(
     root: &Path,
     files: &Path,
@@ -76,25 +76,28 @@ pub fn back_up_with(
     if has_entries(to) {
         return Err(BackupFailure::NotEmpty(to.to_path_buf()));
     }
-    let was_there = std::fs::symlink_metadata(to).is_ok();
+    // `to` and the folders above it that aren't there yet, nearest first: made with it.
+    let missing: Vec<&Path> = to.ancestors().take_while(|p| !p.as_os_str().is_empty() && std::fs::symlink_metadata(p).is_err()).collect();
     let made = make_private_dir(to)
         .and_then(|()| fill(root, files, to, leave_out, &mut Run::new(go_on, store, files)))
         .and_then(|backed| write_manifest(to, &backed, None).map(|()| backed));
     if made.is_err() {
-        take_away(to, was_there);
+        take_away(to, &missing);
     }
     made
 }
 
 /// What a backup that failed put in `to` taken away: its two folders and `backup.json`, then
-/// `to` itself when the backup made it (and only while nothing else is in it).
-fn take_away(to: &Path, was_there: bool) {
+/// the folders it made (`made`, `to` first and upward), each only while nothing else is in it.
+fn take_away(to: &Path, made: &[&Path]) {
     for folder in [SETTINGS, FILES] {
         let _ = std::fs::remove_dir_all(to.join(folder));
     }
     let _ = std::fs::remove_file(to.join(MANIFEST));
-    if !was_there {
-        let _ = std::fs::remove_dir(to);
+    for dir in made {
+        if std::fs::remove_dir(dir).is_err() {
+            break;
+        }
     }
 }
 
