@@ -435,10 +435,12 @@ pub enum Dialog {
         made: i64,
     },
     /// A data folder from another computer: the accounts, and the models and MCP servers, whose
-    /// password or key this computer's keychain doesn't have (issue 128).
+    /// password or key this computer's keychain doesn't have (issue 128); and how many chats with
+    /// MailCraft's AI are sealed with a key it hasn't (gap 41).
     SignInAgain {
         accounts: Vec<String>,
         models: Vec<String>,
+        chats: usize,
     },
 }
 

@@ -5,6 +5,7 @@ use mailcraft_ui_egui::backstage::{Backstage, Page};
 
 use super::*;
 
+pub(crate) mod chat_keys;
 pub(crate) mod moved_in;
 
 /// What a session is made with, besides its store.

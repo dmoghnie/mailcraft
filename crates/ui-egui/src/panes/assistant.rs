@@ -468,22 +468,28 @@ fn chats_menu(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Act
     egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
         for h in &heads {
             ui.horizontal_wrapped(|ui| {
-                if widgets::tiny_icon_button_named(ui, Icon::Delete, &tf!("Delete {name}", name = &h.title), &st.tokens).clicked() {
+                let name = switcher::chat_name(h);
+                if widgets::tiny_icon_button_named(ui, Icon::Delete, &tf!("Delete {name}", name = &name), &st.tokens).clicked() {
                     acts.push(Action::Run("assistant.delete", json!({"chat": h.id})));
                     st.assistant.dismiss_history();
                 }
                 let on = st.assistant.chat.as_deref() == Some(h.id.as_str());
-                let row = ui.add(egui::Button::selectable(on, &h.title).truncate()).on_hover_text(&h.title);
-                ui.ctx().accesskit_node_builder(row.id, |node| node.set_label(&h.title));
+                // A locked chat can't be read here: listed to be deleted, not opened.
+                let row = ui.add(egui::Button::selectable(on, &name).truncate()).on_hover_text(if h.locked { switcher::locked_why() } else { &name });
+                ui.ctx().accesskit_node_builder(row.id, |node| node.set_label(&name));
                 if on && opening {
                     row.request_focus();
                 }
-                if row.clicked() {
+                if row.clicked() && !h.locked {
                     st.assistant.show_chat(Some(h.id.clone()));
                     st.assistant.history_open = false;
                     st.assistant.focus_chats = true;
                 }
-                ui.small(crate::i18n::date(&mailcraft_engine::model::dates::when_text(h.updated, &s.clock)));
+                if h.locked {
+                    ui.small(tl!("Locked"));
+                } else {
+                    ui.small(crate::i18n::date(&mailcraft_engine::model::dates::when_text(h.updated, &s.clock)));
+                }
                 if let Some(origin) = h.automation_origin {
                     use mailcraft_engine::AutomationOrigin;
                     ui.small(match origin {

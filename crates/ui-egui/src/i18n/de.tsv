@@ -3442,3 +3442,8 @@ count	occurrences	Terminen
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft sieht die Adressen dieser Namen aus Ihrem Verzeichnis nicht, daher können E-Mails nach außerhalb Ihrer Organisation gehen: {names}
 	Your organisation keeps it from AI agents	Ihre Organisation hält es von KI-Agenten fern
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	Die für das Skript {name} behaltene Agentensitzung funktioniert nicht mehr: Es beginnt eine neue, nach der Sie gefragt werden.
+	Locked chat	Gesperrter Chat
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	Dieser Chat ist mit einem Schlüssel verschlüsselt, den der Schlüsselbund dieses Computers nicht hat. Er lässt sich nur auf dem Computer öffnen, auf dem er gespeichert wurde. Sie können ihn löschen.
+	Locked chats: {n}	Gesperrte Chats: {n}
+	AI chats	KI-Chats
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Sie sind mit dem Schlüssel jenes Computers verschlüsselt und lassen sich nur dort öffnen. Löschen Sie sie in der Chatliste des Assistenten.

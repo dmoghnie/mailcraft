@@ -3447,3 +3447,8 @@ count	occurrences	次
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft 无法看到目录中这些名称的地址，因此邮件可能会发送到组织外部: {names}
 	Your organisation keeps it from AI agents	你的组织不让 AI 代理访问它
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	为脚本 {name} 保留的代理会话已不再可用：它将开始新的会话，并会征求你的同意。
+	Locked chat	已锁定的对话
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	此对话使用的密钥不在这台电脑的钥匙串中，已加密。它只能在保存它的电脑上打开。你可以删除它。
+	Locked chats: {n}	已锁定的对话：{n}
+	AI chats	AI 对话
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	它们使用那台电脑的密钥加密，只能在那里打开。请在助手的对话列表中删除它们。

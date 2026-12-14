@@ -3446,3 +3446,8 @@ count	occurrences	مرات
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	لا يرى MailCraft عناوين هذه الأسماء من دليلك، لذا قد يخرج البريد إلى خارج مؤسستك: {names}
 	Your organisation keeps it from AI agents	مؤسستك تُبقي هذا الحساب بعيدًا عن وكلاء الذكاء الاصطناعي
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	جلسة الوكيل المحفوظة للنص البرمجي {name} لم تعد تعمل: سيبدأ جلسة جديدة، وسيُطلب إذنك لها.
+	Locked chat	محادثة مقفلة
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	هذه المحادثة مشفرة بمفتاح ليس في سلسلة مفاتيح هذا الكمبيوتر. لا تُفتح إلا على الكمبيوتر الذي حُفظت عليه. يمكنك حذفها.
+	Locked chats: {n}	محادثات مقفلة: {n}
+	AI chats	محادثات الذكاء الاصطناعي
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	إنها مشفرة بمفتاح ذلك الكمبيوتر، فلا تُفتح إلا هناك. احذفها من قائمة محادثات المساعد.

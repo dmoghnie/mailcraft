@@ -3442,3 +3442,8 @@ count	occurrences	occurrences
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft ne voit pas les adresses de ces noms de votre annuaire : le courrier peut donc partir hors de votre organisation : {names}
 	Your organisation keeps it from AI agents	Votre organisation le tient à l'écart des agents IA
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	La session d’agent conservée pour le script {name} ne fonctionne plus : il en commence une nouvelle, qui vous est demandée.
+	Locked chat	Discussion verrouillée
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	Cette discussion est chiffrée avec une clé que le trousseau de cet ordinateur n’a pas. Elle ne s’ouvre que sur l’ordinateur où elle a été conservée. Vous pouvez la supprimer.
+	Locked chats: {n}	Discussions verrouillées : {n}
+	AI chats	Discussions avec l’IA
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Elles sont chiffrées avec la clé de cet ordinateur-là et ne s’ouvrent que là-bas. Supprimez-les dans la liste des discussions de l’assistant.

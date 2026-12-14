@@ -3437,3 +3437,8 @@ count	occurrences	keer
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft ziet de adressen van deze namen uit uw adreslijst niet, dus e-mail kan buiten uw organisatie gaan: {names}
 	Your organisation keeps it from AI agents	Je organisatie houdt het weg van AI-agents
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	De bewaarde agentsessie van het script {name} werkt niet meer: het begint een nieuwe, waarover u wordt gevraagd.
+	Locked chat	Vergrendelde chat
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	Deze chat is versleuteld met een sleutel die niet in de sleutelhanger van deze computer zit. Hij opent alleen op de computer waarop hij is bewaard. Je kunt hem verwijderen.
+	Locked chats: {n}	Vergrendelde chats: {n}
+	AI chats	AI-chats
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	Ze zijn versleuteld met de sleutel van die computer en openen alleen daar. Verwijder ze in de chatlijst van de assistent.

@@ -658,8 +658,8 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                 // into data files, none if opening failed altogether.
                 let desktop_data = store.as_ref().and_then(Store::data_files_dir);
                 let app_portable = made.portable;
-                let session = made_session.unwrap_or_else(|| desktop::start::session(None, made));
-                let mut kept_elsewhere = (Vec::new(), Vec::new());
+                let mut session = made_session.unwrap_or_else(|| desktop::start::session(None, made));
+                let mut kept_elsewhere = (Vec::new(), Vec::new(), 0);
                 // The agents' store, started before the pool so search by meaning's vectors are
                 // kept there from the first pass (the pool keeps them in files where it isn't).
                 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
@@ -675,8 +675,13 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                         } else {
                             Arc::new(Keychain::INSTALLED)
                         };
+                        // The assistant's chats sealed with a key in the keychain (gap 41); a
+                        // portable copy keeps no keys, so its chats stay plain.
+                        if !app_portable {
+                            session.lock_chats_with(Arc::new(desktop::start::chat_keys::ChatKeys(Arc::clone(&creds))));
+                        }
                         // A data folder from another computer: what this keychain lacks (issue 128).
-                        kept_elsewhere = desktop::start::moved_in::kept_elsewhere(&session, creds.as_ref(), root.as_deref());
+                        kept_elsewhere = desktop::start::moved_in::kept_elsewhere(&mut session, creds.as_ref(), root.as_deref());
                         script_keys = Some(Arc::clone(&creds));
                         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
                         let meanings = agent_events.as_ref().map(|events| {
@@ -740,7 +745,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                 }
                 // The organisation's profile over the settings, before any start-up command.
                 app.set_organisation(organisation.clone(), org_logo.clone());
-                app.kept_elsewhere(kept_elsewhere.0, kept_elsewhere.1);
+                app.kept_elsewhere(kept_elsewhere.0, kept_elsewhere.1, kept_elsewhere.2);
                 desktop::start::commands(&mut app, &args);
                 handed.give(&mut app);
                 // From here the open message's body is read and parsed on a thread of its own (the

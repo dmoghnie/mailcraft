@@ -3441,3 +3441,8 @@ count	occurrences	회
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft에서 디렉터리의 이 이름들의 주소를 볼 수 없으므로 메일이 조직 외부로 나갈 수 있습니다: {names}
 	Your organisation keeps it from AI agents	조직에서 AI 에이전트가 접근하지 못하게 함
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	스크립트 {name}에 보관된 에이전트 세션이 더 이상 작동하지 않습니다. 새 세션을 시작하며, 이에 대해 확인을 요청합니다.
+	Locked chat	잠긴 채팅
+	This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.	이 채팅은 이 컴퓨터의 키체인에 없는 키로 암호화되어 있습니다. 저장된 컴퓨터에서만 열 수 있습니다. 삭제할 수는 있습니다.
+	Locked chats: {n}	잠긴 채팅: {n}
+	AI chats	AI 채팅
+	They're encrypted with that computer's key, so they open only there. Delete them in the assistant's chat list.	그 컴퓨터의 키로 암호화되어 있어 그곳에서만 열 수 있습니다. 도우미의 채팅 목록에서 삭제하세요.

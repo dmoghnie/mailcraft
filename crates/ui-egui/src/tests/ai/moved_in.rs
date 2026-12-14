@@ -76,12 +76,12 @@ fn the_window_names_what_needs_signing_in_again_once_nothing_else_is_open() {
     ctx.enable_accesskit();
     ctx.global_style_mut(|style| style.animation_time = 0.0);
     // Nothing missing: nothing said.
-    a.kept_elsewhere(Vec::new(), Vec::new());
+    a.kept_elsewhere(Vec::new(), Vec::new(), 0);
     frame(&ctx, &mut a, vec![]);
     assert!(a.ui.dialog.is_none());
     // Another dialog open first: the list waits for it.
     a.ui.dialog = Some(Dialog::AutoArchiveDue);
-    a.kept_elsewhere(vec!["riley@studio.example".into()], vec!["Cloud model".into()]);
+    a.kept_elsewhere(vec!["riley@studio.example".into()], vec!["Cloud model".into()], 0);
     frame(&ctx, &mut a, vec![]);
     assert!(matches!(a.ui.dialog, Some(Dialog::AutoArchiveDue)));
     a.ui.dialog = None;
@@ -91,9 +91,29 @@ fn the_window_names_what_needs_signing_in_again_once_nothing_else_is_open() {
     for line in ["Sign in again on this computer", "riley@studio.example", "Cloud model", "Accounts", "AI models and MCP servers"] {
         assert!(has(&text, line), "{line} isn't shown: {text:?}");
     }
+    assert!(!has(&text, "AI chats"), "no chat locked: {text:?}");
     click_named(&ctx, &mut a, "Close");
     frame(&ctx, &mut a, vec![]);
     assert!(a.ui.dialog.is_none(), "said once");
+}
+
+/// Chats sealed with the other computer's key (gap 41) are said, with what's to be done: nothing
+/// to give again, they open only there or are deleted. Said even when nothing else is missing.
+#[test]
+fn the_window_says_how_many_chats_are_locked_by_another_computers_key() {
+    let (mut a, _) = app("moved-in-chats");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    ctx.global_style_mut(|style| style.animation_time = 0.0);
+    frame(&ctx, &mut a, vec![]);
+    a.kept_elsewhere(Vec::new(), Vec::new(), 2);
+    frame(&ctx, &mut a, vec![]);
+    assert!(matches!(a.ui.dialog, Some(Dialog::SignInAgain { chats: 2, .. })));
+    let text = drawn_strings(&ctx, &mut a, SIZE);
+    for line in ["AI chats", "Locked chats: 2", "They're encrypted with that computer's key"] {
+        assert!(has(&text, line), "{line} isn't shown: {text:?}");
+    }
+    assert!(!has(&text, "AI models and MCP servers"), "{text:?}");
 }
 
 fn afresh_text(aside: &str) -> String {

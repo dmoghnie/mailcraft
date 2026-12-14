@@ -145,7 +145,7 @@ pub(super) fn failed_chats(s: &Session) -> Vec<String> {
 
 fn chat_row(s: &Session, head: &ChatHead, handoffs: &HashSet<&str>) -> Row {
     let standing = standing(s, head, handoffs);
-    let name = if head.title.trim().is_empty() { tl!("New chat").to_string() } else { head.title.clone() };
+    let name = switcher::chat_name(head);
     let doing = doing(s, head, standing);
     Row { key: Key::Chat(head.id.clone()), name, doing, kind: Kind::Chat, state: State::of(standing), when: head.updated }
 }

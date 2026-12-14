@@ -31,6 +31,20 @@ impl Group {
     }
 }
 
+/// What a chat is called in its lists: a locked one's name is sealed in it (gap 41).
+pub(super) fn chat_name(head: &ChatHead) -> String {
+    match head.title.trim() {
+        "" if head.locked => tl!("Locked chat").to_string(),
+        "" => tl!("New chat").to_string(),
+        _ => head.title.clone(),
+    }
+}
+
+/// Why a locked chat doesn't open.
+pub(super) fn locked_why() -> &'static str {
+    tl!("This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it.")
+}
+
 fn waits(s: &Session, head: &ChatHead) -> bool {
     head.waits_on_you.unwrap_or_else(|| s.ai.assistant.chat(&head.id).is_some_and(Chat::waits_on_person))
 }
@@ -209,7 +223,10 @@ pub(super) fn show(s: &mut Session, a: &mut AssistantUi, ui: &mut Ui) {
             let said = ui.label(RichText::new(group.heading()).small().strong().color(t.dim));
             ui.ctx().accesskit_node_builder(said.id, |node| node.set_role(egui::accesskit::Role::Heading));
         }
-        let mut label = head.title.clone();
+        let mut label = chat_name(head);
+        if head.locked {
+            label.push_str(&format!(" · {}", tl!("Locked")));
+        }
         if head.automation_origin == Some(AutomationOrigin::Schedule) {
             label.push_str(&format!(" · {}", tl!("Schedule")));
         }
@@ -225,7 +242,8 @@ pub(super) fn show(s: &mut Session, a: &mut AssistantUi, ui: &mut Ui) {
             ui.ctx().accesskit_node_builder(row.id, |node| node.set_description(said.as_str()));
             ui.add(egui::Label::new(RichText::new(said).small().color(if failed { t.danger } else { t.dim })).wrap());
         }
-        if row.on_hover_text(&label).clicked() {
+        let hover = if head.locked { locked_why().to_string() } else { label };
+        if row.on_hover_text(hover).clicked() && !head.locked {
             picked = Some(head.id.clone());
         }
     }
