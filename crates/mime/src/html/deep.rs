@@ -148,59 +148,64 @@ fn boxes_too_deep(html: &str) -> bool {
     deep
 }
 
-/// Elements that end with no closing tag (void ones, and those the next of their kind or what's
-/// around them ends): not counted open ([`elements_too_deep`]).
+/// Elements that may end with no closing tag (the next of their kind or what's around them
+/// ends them): not counted open, though their closing tag ends what's open in them
+/// ([`elements_too_deep`]).
 fn ends_itself(name: &str) -> bool {
-    super::void(name)
-        || matches!(
-            name,
-            "p" | "li"
-                | "dt"
-                | "dd"
-                | "tr"
-                | "td"
-                | "th"
-                | "tbody"
-                | "thead"
-                | "tfoot"
-                | "caption"
-                | "colgroup"
-                | "option"
-                | "optgroup"
-                | "rb"
-                | "rt"
-                | "rp"
-                | "rtc"
-        )
+    matches!(
+        name,
+        "p" | "li"
+            | "dt"
+            | "dd"
+            | "tr"
+            | "td"
+            | "th"
+            | "tbody"
+            | "thead"
+            | "tfoot"
+            | "caption"
+            | "colgroup"
+            | "option"
+            | "optgroup"
+            | "rb"
+            | "rt"
+            | "rp"
+            | "rtc"
+    )
 }
 
 /// Whether elements nest past [`MAX_ELEMENTS`] in `html`, as a browser nests them, about: a
 /// closing tag ends the innermost element of its name open and those inside it, and does nothing
 /// when none is (each found without looking down those open); a link, never in another, ends
-/// the one open.
+/// the one open. Void elements hold nothing; those that may end themselves ([`ends_itself`])
+/// aren't counted, but their closing tag ends what's left open in them (a `<font>` in each cell).
 fn elements_too_deep(html: &str) -> bool {
     // The elements open, by name, and each name's places among them.
     let mut open: Vec<String> = Vec::new();
     let mut places: std::collections::HashMap<String, Vec<usize>> = std::collections::HashMap::new();
+    // Of those open, the ones that may end themselves: not counted.
+    let mut uncounted = 0usize;
     let mut deep = false;
     tags(html, |name, end, _| {
-        if ends_itself(name) {
+        if super::void(name) {
             return true;
         }
         let ends = end || matches!(name, "a" | "nobr");
         if ends && let Some(&at) = places.get(name).and_then(|p| p.last()) {
             while open.len() > at {
-                if let Some(inner) = open.pop()
-                    && let Some(p) = places.get_mut(&inner)
-                {
-                    p.pop();
+                if let Some(inner) = open.pop() {
+                    uncounted = uncounted.saturating_sub(usize::from(ends_itself(&inner)));
+                    if let Some(p) = places.get_mut(&inner) {
+                        p.pop();
+                    }
                 }
             }
         }
         if !end {
             places.entry(name.to_string()).or_default().push(open.len());
+            uncounted += usize::from(ends_itself(name));
             open.push(name.to_string());
-            deep = open.len() > MAX_ELEMENTS;
+            deep = open.len().saturating_sub(uncounted) > MAX_ELEMENTS;
         }
         !deep
     });
@@ -476,6 +481,27 @@ mod tests {
         // Lines ended one after another are one.
         let given = for_converter(&one_after_another);
         assert!(!given.contains(&LINE_BREAK.repeat(2)), "{given}");
+    }
+
+    /// Found in review: a cell's or a paragraph's closing tag didn't end what was left open in
+    /// it, as a browser's does, so that a long report with a `<font>` left open in each cell, or
+    /// paragraphs each leaving a `<span>` open, counted as nested by the thousand and were read
+    /// flat, their headings and lists gone.
+    #[test]
+    fn a_cells_or_paragraphs_end_ends_what_it_left_open() {
+        let report = format!(
+            "<h1>Report</h1><ul><li>One</li><li>Two</li></ul><table>{}</table>",
+            "<tr><td><font face=Arial>Item</td><td><font face=Arial>2</td></tr>".repeat(1_100)
+        );
+        assert!(!elements_too_deep(&report));
+        let text = crate::html::html_to_text(&report);
+        assert!(text.starts_with("# Report\n* One\n* Two\n\nItem 2\nItem 2\n"), "{:?}", &text[..60]);
+        let paragraphs = format!("<h1>Report</h1>{}", r#"<p><span style="color:red">Para</p>"#.repeat(2_100));
+        assert!(!elements_too_deep(&paragraphs));
+        assert!(crate::html::html_to_text(&paragraphs).starts_with("# Report\n\nPara\n\nPara\n\n"));
+        // What a cell never closed leaves open still counts, and what may end itself doesn't.
+        assert!(elements_too_deep(&"<td><font>".repeat(MAX_ELEMENTS + 1)));
+        assert!(!elements_too_deep(&"<td><font>".repeat(MAX_ELEMENTS)));
     }
 
     /// Elements of any kind one in another by the thousand are read flat (gap 4: a hundred
