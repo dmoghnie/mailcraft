@@ -252,13 +252,18 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 16. AI agents: what isn't done yet
 
-- **Impact:** With MailCraft closed, agents read its data folder but run no command and see no
-  window: MailCraft isn't started for them. What they read is what's on this computer: a message
-  not downloaded yet is listed without its text, and a search reads the text of 1,000 messages
-  at most, saying how many it left.
-- **Workaround:** Open MailCraft for an agent to run commands; open a folder to download its
-  mail.
-- **Cause:** Only the open window asks you about a command, so nothing runs while it's closed.
+- **Impact:** With MailCraft closed, what agents read is what's on this computer: a message not
+  downloaded yet is listed without its text. A search finds words through the search index
+  MailCraft keeps while it's open, so mail that came after it last ran, and every message of an
+  account it hasn't indexed yet, is searched by its text, 1,000 messages at most, as the answer
+  says. A command starts MailCraft only where the CLI can: not from inside a Flatpak, nor on
+  Windows or Linux from a `mailcraft-cli` with no MailCraft beside it; and a MailCraft that takes
+  more than a minute to open (a big data file being checked) fails the call, nothing run.
+- **Workaround:** Open MailCraft for the agent, and a folder to download its mail; try a call
+  that timed out again once MailCraft is open.
+- **Cause:** Only the open window asks you about a command and keeps the index up to date. The
+  Flatpak sandbox can't start another program, the CLI looks for MailCraft beside itself (on a
+  Mac, through macOS too), and an MCP client gives a call about a minute.
 - **Impact:** An organisation's profile that lets agents reach only its own domains' accounts
   (`agents`) knows an account by its own address alone: one whose address is of another domain
   is kept from agents even when its server is the organisation's, and one of its domains

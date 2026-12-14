@@ -57,7 +57,7 @@ it, as the MailCraft beside it does: give its full path as the command.
 |---|---|
 | Open, agents let in | Everything below, on the mail as the window has it. A command waits for your answer in the window. |
 | Open, agents not let in | Nothing: the data folder is MailCraft's, and the tools say to let agents in. |
-| Closed, agents let in | The reading tools read the data folder here, with your settings (the accounts kept from agents), each call on its own: the folder is let go of between calls, so MailCraft opens as usual and takes the next one. Nothing runs: MailCraft isn't started for an agent. |
+| Closed, agents let in | The reading tools read the data folder here, with your settings (the accounts kept from agents), each call on its own: the folder is let go of between calls, so MailCraft opens as usual and takes the next one. `search_mail` finds words through the search index MailCraft keeps while it's open, and its answer says when an index was missing or out of date (`searchIndex`, `note`). A command, or any tool only the window has, starts MailCraft minimised, behind the window you're using (`mailcraft --minimised`), and waits up to a minute for it to let agents in; then it goes as with MailCraft open, and the window asks you. Nothing runs without the window. |
 | Closed, agents not let in | Nothing. |
 
 ## Tools
