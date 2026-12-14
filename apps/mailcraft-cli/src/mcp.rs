@@ -290,9 +290,7 @@ impl MailTools {
         // AI agents turned off by the organisation stay off, whatever the person's setting. Only
         // that is looked at: its profile put into the session would put in its signatures, and
         // write the accounts' settings, in a call that only reads.
-        let domains: Vec<String> = s.accounts.iter().map(|a| mailcraft_engine::policy::domain_of(&a.config.email)).collect();
-        let locked_off = self.organisation.effective(&domains).settings.get("agents").is_some_and(|g| g.locked && g.value == Value::Bool(false));
-        if !s.prefs.agents || locked_off {
+        if !s.prefs.agents || self.agents_locked_off(&s) {
             return Err(NOT_LET_IN.into());
         }
         // The accounts it keeps from agents are kept from them here too (gap 16): only the
@@ -302,6 +300,18 @@ impl MailTools {
         // The session and the store close here: the files are MailCraft's again.
         drop((s, store));
         read
+    }
+
+    /// Whether the organisation's profile turns AI agents off for the accounts `s` has: its
+    /// window's own lock, or that of a profile of one of their domains.
+    fn agents_locked_off(&self, s: &Session) -> bool {
+        let domains: Vec<String> = s.accounts.iter().map(|a| mailcraft_engine::policy::domain_of(&a.config.email)).collect();
+        self.agents_locked_off_for(&domains)
+    }
+
+    /// Whether the organisation's profile turns AI agents off with accounts of `domains`.
+    fn agents_locked_off_for(&self, domains: &[String]) -> bool {
+        self.organisation.effective(domains).settings.get("agents").is_some_and(|g| g.locked && g.value == Value::Bool(false))
     }
 
     /// The data folder opened here, every account's mail with it: an account whose mail can't be
@@ -351,14 +361,22 @@ impl MailTools {
         let open_it = "open MailCraft and let AI agents in there (File › Options › AI agents)";
         let Some(starting) = &self.starting else { return Err(format!("{name} needs MailCraft's window: {open_it}")) };
         agents_prefs(&self.root)?;
-        let locked_off = self.organisation.effective(&[]).settings.get("agents").is_some_and(|g| g.locked && g.value == Value::Bool(false));
-        if locked_off {
-            return Err(NOT_LET_IN.into());
-        }
         // A window on this data folder that doesn't let agents in yet may be opening still: it's
         // waited for, never started again (that would bring it to the front).
         let open = mailcraft_net::instance::running(&self.root);
+        // The open window's data file isn't read here: only the window's own lock is looked at.
+        if open && self.agents_locked_off_for(&[]) {
+            return Err(NOT_LET_IN.into());
+        }
         if !open {
+            // A profile of one of the accounts' domains may lock agents out, and MailCraft's
+            // window would never let them in: the accounts are read here, and let go of, first.
+            let (store, s) = self.open_here()?;
+            let locked_off = self.agents_locked_off(&s);
+            drop((s, store));
+            if locked_off {
+                return Err(NOT_LET_IN.into());
+            }
             starting.launcher.start().map_err(|e| format!("{name} needs MailCraft's window, and MailCraft couldn't be started ({e}): {open_it}"))?;
         }
         let deadline = std::time::Instant::now() + starting.wait;

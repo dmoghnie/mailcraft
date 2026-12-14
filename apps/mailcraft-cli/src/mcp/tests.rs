@@ -401,3 +401,26 @@ fn a_mailcraft_started_that_never_answers_fails_the_call_in_time() {
     assert_eq!(started.load(Ordering::SeqCst), 1, "reading starts nothing");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// Gap 16: MailCraft isn't started for an agent that a profile of the accounts' own domain locks
+/// out (its window would never let it in, and every call would wait for it); one of another
+/// domain's leaves it started as before.
+#[test]
+fn a_domain_profile_locking_agents_out_starts_nothing() {
+    let (root, files) = sample("start-domain-lock");
+    settings(&root, json!({"agents": true, "agentsRun": true}));
+    let started = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let window = FakeWindow { root: root.clone(), after: Duration::ZERO, comes: true, started: started.clone() };
+    let mut tools = starting(&root, files, window, Duration::from_secs(20));
+    let locked = |d: &str| {
+        let profile = json!({"profiles": [{"domains": [d], "settings": {"agents": {"value": false, "locked": true}}}]});
+        mailcraft_engine::policy::Organisation::from_sources(vec![("test".into(), profile, true)])
+    };
+    tools.organisation = locked("studio.example");
+    assert_eq!(tools.run("execute_command", &json!({"command": "mail.flag"})).unwrap_err(), NOT_LET_IN);
+    assert_eq!(started.load(Ordering::SeqCst), 0, "nothing started");
+    tools.organisation = locked("other.example");
+    assert_eq!(tools.run("execute_command", &json!({"command": "mail.flag"})).unwrap()["ran"], "mail.flag");
+    assert_eq!(started.load(Ordering::SeqCst), 1);
+    let _ = std::fs::remove_dir_all(&root);
+}
