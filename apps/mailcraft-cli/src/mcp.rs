@@ -8,10 +8,11 @@
 //! people as the window has them, runs a command once the user allowed it in the window, and sees
 //! the window. With no such MailCraft, and agents let in by its settings, it reads the data
 //! folder itself for that one call, as `mailcraft-cli` does, with the user's settings (the
-//! accounts kept from agents among them), and lets go of it after: an assistant stays connected
-//! all day, and MailCraft opening meanwhile finds its mail free and takes the next call. It runs
-//! nothing there: MailCraft isn't started for an agent, and only the window asks the user about a
-//! change. Logs go to stderr; stdout carries the protocol alone.
+//! accounts kept from agents among them), its search reading each account's whole search index,
+//! and lets go of it after: an assistant stays connected all day, and MailCraft opening meanwhile
+//! finds its mail free and takes the next call. It runs nothing there: only the window asks the
+//! user about a change, so a tool only the window has starts MailCraft, minimised, and waits for
+//! its window (`start.rs`, gap 16). Logs go to stderr; stdout carries the protocol alone.
 
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod deals;
@@ -19,6 +20,7 @@ mod deals;
 mod scripts;
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod sessions;
+mod start;
 mod stdio;
 mod tasks;
 
@@ -47,6 +49,9 @@ const SETTINGS_MAX: u64 = 64 << 20;
 /// How long the data folder is waited for when it looks open elsewhere, and how often it's tried.
 const OPEN_WAIT: Duration = Duration::from_secs(2);
 const OPEN_POLL: Duration = Duration::from_millis(100);
+
+/// The app's option that starts it minimised, behind the window in front (its `args::MINIMISED`).
+pub(crate) const MINIMISED: &str = "--minimised";
 
 /// Said when MailCraft's settings don't let agents in.
 const NOT_LET_IN: &str =
@@ -179,11 +184,21 @@ struct MailTools {
     /// The organisation's profile (issue #245), read once: its locks hold here too.
     organisation: mailcraft_engine::policy::Organisation,
     cancelled: Arc<AtomicBool>,
+    /// How MailCraft is started for a tool only its window has (`None`: it isn't, and the call
+    /// says to open it).
+    starting: Option<start::Starting>,
 }
 
 impl MailTools {
     fn new(root: PathBuf, files: PathBuf) -> MailTools {
-        MailTools { root, files, window: None, cancelled: Arc::default(), organisation: mailcraft_engine::policy::Organisation::default() }
+        MailTools {
+            root,
+            files,
+            window: None,
+            cancelled: Arc::default(),
+            organisation: mailcraft_engine::policy::Organisation::default(),
+            starting: None,
+        }
     }
 
     /// The MailCraft that has this data folder open and lets agents in now, if one does: its
@@ -324,14 +339,64 @@ impl MailTools {
         }
     }
 
+    /// Whether the tool `name` is only the open window's.
+    fn needs_window(name: &str) -> bool {
+        WINDOW_TOOLS.contains(&name) || channel_tool(name).is_some() || table_tool(name).is_some() || tasks::method(name).is_some()
+    }
+
+    /// MailCraft's window letting agents in, for the tool `name` that needs it: started minimised
+    /// when MailCraft is closed, and waited for (`start.rs`). Only for an agent its settings let
+    /// in, and never where nothing may start it.
+    fn start_window(&mut self, name: &str) -> Result<(), String> {
+        let open_it = "open MailCraft and let AI agents in there (File › Options › AI agents)";
+        let Some(starting) = &self.starting else { return Err(format!("{name} needs MailCraft's window: {open_it}")) };
+        agents_prefs(&self.root)?;
+        let locked_off = self.organisation.effective(&[]).settings.get("agents").is_some_and(|g| g.locked && g.value == Value::Bool(false));
+        if locked_off {
+            return Err(NOT_LET_IN.into());
+        }
+        // A window on this data folder that doesn't let agents in yet may be opening still: it's
+        // waited for, never started again (that would bring it to the front).
+        let open = mailcraft_net::instance::running(&self.root);
+        if !open {
+            starting.launcher.start().map_err(|e| format!("{name} needs MailCraft's window, and MailCraft couldn't be started ({e}): {open_it}"))?;
+        }
+        let deadline = std::time::Instant::now() + starting.wait;
+        loop {
+            // A connection file being written, or its token, is looked at again.
+            if let Ok(Some(_)) = find_window(&self.root, "MailCraft") {
+                return Ok(());
+            }
+            if self.cancelled.load(Ordering::Acquire) {
+                return Err("the client cancelled this request".into());
+            }
+            if std::time::Instant::now() >= deadline {
+                let secs = starting.wait.as_secs();
+                return Err(if open {
+                    format!(
+                        "{name} needs MailCraft's window: MailCraft is open but didn't let AI agents in within {secs} s, so nothing ran. Look at MailCraft's window, then try again"
+                    )
+                } else {
+                    format!(
+                        "{name} needs MailCraft's window: MailCraft was started for it, minimised, but didn't let AI agents in within {secs} s, so nothing ran. It may still be opening the mail: look at its window, then try again"
+                    )
+                });
+            }
+            std::thread::sleep(starting.poll);
+        }
+    }
+
     fn run(&mut self, name: &str, args: &Value) -> Result<Value, String> {
         let text = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
         let cancelled = self.cancelled.clone();
-        let Some(w) = self.find_window()? else {
-            if WINDOW_TOOLS.contains(&name) || channel_tool(name).is_some() || table_tool(name).is_some() || tasks::method(name).is_some() {
-                return Err(format!("{name} needs MailCraft's window: open MailCraft and let AI agents in there (File › Options › AI agents)"));
+        if self.find_window()?.is_none() {
+            if !Self::needs_window(name) {
+                return self.here(name, args);
             }
-            return self.here(name, args);
+            self.start_window(name)?;
+        }
+        let Some(w) = self.find_window()? else {
+            return Err(format!("{name} needs MailCraft's window: MailCraft stopped letting AI agents in before this call, so nothing ran"));
         };
         if let Some(method) = channel_tool(name).or_else(|| table_tool(name)) {
             return Self::ask_window(w, &cancelled, method, args.clone());
@@ -553,10 +618,12 @@ impl Tools for MailTools {
     }
 }
 
-/// Serve MCP on stdin and stdout until the client closes them.
-pub(crate) fn serve(root: PathBuf, files: PathBuf) -> Result<(), String> {
+/// Serve MCP on stdin and stdout until the client closes them. `data`: the CLI's own `--data`,
+/// for MailCraft started on the same data folder.
+pub(crate) fn serve(root: PathBuf, files: PathBuf, data: &[std::ffi::OsString]) -> Result<(), String> {
     let mut tools = MailTools::new(root, files);
     tools.organisation = crate::organisation();
+    tools.starting = start::SystemLauncher::here(data).map(|l| start::Starting::new(Box::new(l)));
     stdio::serve(Server::new(INFO, tools))
 }
 
