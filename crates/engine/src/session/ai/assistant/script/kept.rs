@@ -419,11 +419,12 @@ impl Session {
             "lastNestedUse":script.last_nested_use,"observedParents":parents,"revision":revision,"assessment":script.assessment}))
     }
 
-    /// A new script's id: from its name, the time and this run's count, so one deleted and
-    /// kept again under the same name never has the agent session of the one before.
+    /// A new script's id: from its name, the time and how many this run made, so one deleted
+    /// and kept again under the same name never has the agent session of the one before. Its
+    /// own count: one shared with the assistant's jobs would number them differently.
     fn kept_id(&mut self, name: &str) -> String {
         use sha2::{Digest, Sha256};
-        let n = self.ai.next_id();
+        let n = self.store_ids_made();
         let digest = Sha256::digest(format!("{name}\n{}\n{n}", self.clock.now).as_bytes());
         let hex: String = digest.iter().take(8).map(|byte| format!("{byte:02x}")).collect();
         format!("s-{hex}")

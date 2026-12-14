@@ -42,6 +42,8 @@ pub(in crate::session::ai::assistant) struct StoreCalls {
     queued: Vec<ScriptStoreCall>,
     /// The ids of kept scripts deleted while a window answers: it forgets their sessions.
     gone: Vec<String>,
+    /// How many ids of new kept scripts this run made.
+    ids_made: u64,
 }
 
 /// What the model is told of `agents()`, where a window answers it.
@@ -71,6 +73,13 @@ impl Session {
     /// agent session each had.
     pub fn take_scripts_gone(&mut self) -> Vec<String> {
         std::mem::take(&mut self.ai.assistant.store.gone)
+    }
+
+    /// One more id of a new kept script made this run: how many, for it to be like no other.
+    pub(super) fn store_ids_made(&mut self) -> u64 {
+        let store = &mut self.ai.assistant.store;
+        store.ids_made = store.ids_made.saturating_add(1);
+        store.ids_made
     }
 
     /// `gone`, kept scripts no longer kept, told to the window, where one answers.
