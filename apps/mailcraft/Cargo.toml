@@ -84,7 +84,6 @@ windows-registry = "0.101"
 windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "System", "UI_Notifications", "UI_ViewManagement"] }
 # One MailCraft per data folder (`startup/single_instance.rs`): Unix sockets on Windows, which std lacks.
 # The version zbus brings, so it's built once.
-uds_windows = "1.2"
 # The Windows session the single-instance socket is named by (the process token's session id):
 # safe wrappers over Win32, only the `advapi` feature (as PdfCraft has it). `shell`: the app id it
 # runs under, so a click on its notification comes back to it (`platform/toast.rs`, issue #273).

@@ -4612,7 +4612,6 @@ dependencies = [
  "serde_json",
  "skrifa 0.44.0",
  "tray-icon",
- "uds_windows",
  "windows 0.62.2",
  "windows-registry 0.101.0",
  "winit",
@@ -4824,7 +4823,9 @@ dependencies = [
  "sspi",
  "thiserror 2.0.21",
  "tungstenite",
+ "uds_windows",
  "webpki-roots",
+ "winsafe",
 ]
 
 [[package]]

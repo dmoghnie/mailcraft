@@ -76,6 +76,10 @@ rustls-platform-verifier = "0.7"
 ipconfig = "0.3"
 # The certificates Windows distrusts (`Disallowed`), refused even when among the roots.
 schannel = "0.1"
+# The running window's socket (`instance.rs`): std has no Unix sockets on Windows (MIT).
+uds_windows = "1.2"
+# The session the process runs in, which names that socket (MIT).
+winsafe = { version = "0.0.29", default-features = false, features = ["advapi"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Check the user on the connected Unix socket before exchanging any pairing data (MIT).
