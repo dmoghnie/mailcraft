@@ -17,19 +17,24 @@ impl MailApp {
         if let Some(focused) = focused {
             self.ui.sign_in_away = !focused;
         }
-        match self.ui.at_sign_in {
-            Some(AtSignIn::Checking) => {
-                self.ui.at_sign_in = self.services.starts_at_sign_in();
-                ctx.request_repaint_after(CHECK_EVERY);
+        let Some(shown) = self.ui.at_sign_in else { return };
+        // Back from elsewhere: the person may have allowed it there, or (looking at it in
+        // Options) turned it off. Not at every return: asking takes a Mac seconds.
+        if back && (shown == AtSignIn::NotAllowed || (shown == AtSignIn::On && self.in_options())) {
+            self.services.look_at_sign_in_again();
+            self.ui.sign_in_asked = true;
+        }
+        if shown != AtSignIn::Checking && !self.ui.sign_in_asked {
+            return;
+        }
+        match self.services.starts_at_sign_in() {
+            // Asked again, what it said before stays till it says again: that the switch is on
+            // while it's asked holds only before it has ever said (#87, gap 19).
+            Some(AtSignIn::Checking) => ctx.request_repaint_after(CHECK_EVERY),
+            read => {
+                self.ui.at_sign_in = read;
+                self.ui.sign_in_asked = false;
             }
-            // Back from elsewhere: the person may have allowed it there, or (looking at it in
-            // Options) turned it off. Not at every return: asking takes a Mac seconds.
-            Some(at @ (AtSignIn::NotAllowed | AtSignIn::On)) if back && (at == AtSignIn::NotAllowed || self.in_options()) => {
-                self.services.look_at_sign_in_again();
-                self.ui.at_sign_in = self.services.starts_at_sign_in();
-                ctx.request_repaint_after(CHECK_EVERY);
-            }
-            _ => {}
         }
     }
 
@@ -41,7 +46,10 @@ impl MailApp {
     /// The switch turned on or off: the system's entry written or taken away, then read back.
     pub(in crate::app) fn start_at_sign_in(&mut self, on: bool) {
         match self.services.set_start_at_sign_in(on) {
-            Ok(()) => self.ui.at_sign_in = self.services.starts_at_sign_in(),
+            Ok(()) => {
+                self.ui.at_sign_in = self.services.starts_at_sign_in();
+                self.ui.sign_in_asked = false;
+            }
             Err(e) => self.session.notice(tf!("Starting MailCraft at sign-in couldn't be changed: {error}", error = e), true),
         }
     }

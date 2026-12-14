@@ -419,9 +419,9 @@ fn mailcraft_can_start_as_you_sign_in() {
 
 /// Gap 19: MailCraft's entry turned off in a Mac's Login Items reads as off, and says that only
 /// the person can allow it there, with a button that opens Login Items; turned on again here, it
-/// still says so rather than claiming it's on. While the system is asked the switch reads as on
-/// and is read again until it has said; the window coming back (from Login Items) asks again
-/// while it's turned off there, or Options shows it.
+/// still says so rather than claiming it's on. The window coming back (from Login Items) asks
+/// again while it's turned off there, or Options shows it, and what was said stays shown till
+/// the system says again.
 #[test]
 fn login_items_turned_off_are_said_and_opened() {
     let ctx = egui::Context::default();
@@ -470,8 +470,11 @@ fn login_items_turned_off_are_said_and_opened() {
     focus(&mut a, false);
     focus(&mut a, true);
     assert_eq!(system.borrow().looked_again, 1);
-    assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::Checking));
-    assert_eq!(switch_on(&page(&mut a)), Some(true), "on while it's asked");
+    // While it's asked again, what it said stays: off, and where to allow it, not on.
+    assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::NotAllowed));
+    let nodes = page(&mut a);
+    assert_eq!(switch_on(&nodes), Some(false), "not claimed on while it's asked");
+    assert!(says(&nodes) && button(&nodes).is_some(), "still said while it's asked");
     system.borrow_mut().asking = false;
     focus(&mut a, true);
     assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::On));
