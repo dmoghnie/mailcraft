@@ -190,7 +190,7 @@ fn a_data_file_backed_up_while_it_syncs_restores_and_opens() {
     assert!(!Path::new(&made).join("settings").join("agents-connection.json").exists(), "the app's own file left out");
 
     let (root, files) = (dir.join("restored-app"), dir.join("restored-Files"));
-    assert!(bring_back(Path::new(&made), &root, &files).unwrap().files > 0);
+    assert!(bring_back(Path::new(&made), &root, &files, None).unwrap().files > 0);
     let restored = Store::open_packed(&root, &files).unwrap();
     assert!(restored.data_file("i1").is_some_and(|f| f.starts_with(&files)), "its data file is there");
     let restored_inbox = restored.load_folder("i1", "INBOX").unwrap().messages;

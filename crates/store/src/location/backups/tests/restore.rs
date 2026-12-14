@@ -40,7 +40,7 @@ fn setup(name: &str, apart: bool) -> Setup {
     let (other_root, other_files) = (top.join("other").join("data"), top.join("other").join("files"));
     data_folder(&other_root, &other_files, b"new");
     let backup = top.join("Backups").join("MailCraft backup 2026-12-01 0300");
-    back_up(&other_root, &other_files, &backup, &[]).unwrap();
+    back_up(&other_root, &other_files, &backup, &[], None).unwrap();
     Setup { top, root, files, backup }
 }
 
@@ -68,7 +68,7 @@ fn as_it_was(s: &Setup, before: &BTreeSet<String>) {
 }
 
 fn ask(s: &Setup) {
-    ask_restore(&s.backup, &s.root, &s.files, 1_797_000_000).unwrap();
+    ask_restore(&s.backup, &s.root, &s.files, 1_797_000_000, None).unwrap();
 }
 
 #[test]
@@ -82,7 +82,7 @@ fn a_restore_asked_for_is_done_at_the_next_start_and_the_folders_in_use_kept_asi
         // Nothing happens until the next start.
         assert_eq!(read(&s.root.join("accounts.json")), b"old");
 
-        let done = apply_pending_restore(&s.root, &AT).unwrap().unwrap();
+        let done = apply_pending_restore(&s.root, &AT, None).unwrap().unwrap();
         assert_eq!(read(&s.root.join("accounts.json")), b"new");
         assert_eq!(read(&s.files.join("zoe@studio.example.mailcraft")), b"new");
         let aside_root = s.root.with_file_name("MailCraft before restore 2026-12-14 1030");
@@ -102,7 +102,7 @@ fn a_restore_asked_for_is_done_at_the_next_start_and_the_folders_in_use_kept_asi
         assert_eq!(pending_restore(&s.root), None);
         let names = beside(&s);
         assert_eq!(names.len(), before.len() + done.aside.len(), "only the folders set aside are new: {names:?}");
-        assert!(apply_pending_restore(&s.root, &AT).is_none(), "done once");
+        assert!(apply_pending_restore(&s.root, &AT, None).is_none(), "done once");
         let _ = std::fs::remove_dir_all(&s.top);
     }
 }
@@ -121,7 +121,7 @@ fn a_restored_folder_stays_this_computers_and_its_backup_schedule_stays_on() {
         let schedule = Schedule { every: Every::Day, folder: Some(folder), ..Schedule::new(&s.root) };
         write_schedule(&s.root, &schedule).unwrap();
         ask(&s);
-        apply_pending_restore(&s.root, &AT).unwrap().unwrap();
+        apply_pending_restore(&s.root, &AT, None).unwrap().unwrap();
         // What the start does next (`moved_in.rs`): a folder that came here has its schedule off.
         let came = crate::location::computer::arrived(&s.root, HERE);
         if came {
@@ -144,7 +144,7 @@ fn a_restore_stopped_at_any_step_is_put_back_at_the_next_start() {
             let s = setup(&format!("crash-{apart}-{point:?}"), apart);
             let before = beside(&s);
             ask(&s);
-            let stopped = apply_with(&s.root, &AT, &mut |p| if p == point { Then::Crash } else { Then::Go });
+            let stopped = apply_with(&s.root, &AT, None, &mut |p| if p == point { Then::Crash } else { Then::Go });
             assert!(matches!(stopped, Some(Err(_))), "{point:?}");
             // The data folder that was in use is still somewhere: in its place, or set aside.
             let aside_root = s.root.with_file_name("MailCraft before restore 2026-12-14 1030");
@@ -153,11 +153,11 @@ fn a_restore_stopped_at_any_step_is_put_back_at_the_next_start() {
                 "{apart} {point:?}: the data folder is gone"
             );
             assert!(restore_file(&s.root).unwrap().is_file(), "{point:?}: the record stays for the next start");
-            let next = apply_pending_restore(&s.root, &AT).unwrap().unwrap_err();
+            let next = apply_pending_restore(&s.root, &AT, None).unwrap().unwrap_err();
             assert!(next.stuck.is_empty(), "{point:?}: {next:?}");
             assert!(next.why.contains("stopped while it was restoring"), "{}", next.why);
             as_it_was(&s, &before);
-            assert!(apply_pending_restore(&s.root, &AT).is_none());
+            assert!(apply_pending_restore(&s.root, &AT, None).is_none());
             let _ = std::fs::remove_dir_all(&s.top);
         }
     }
@@ -172,7 +172,7 @@ fn a_restore_done_but_for_its_record_is_left_done() {
         ask(&s);
         let path = restore_file(&s.root).unwrap();
         let mut record = Vec::new();
-        let done = apply_with(&s.root, &AT, &mut |p| {
+        let done = apply_with(&s.root, &AT, None, &mut |p| {
             if p == Point::Carried {
                 record = read(&path);
             }
@@ -184,7 +184,7 @@ fn a_restore_done_but_for_its_record_is_left_done() {
             assert!(!folder.join(MARK).exists(), "{}: no longer the restore's", folder.display());
         }
         std::fs::write(&path, &record).unwrap();
-        assert!(apply_pending_restore(&s.root, &AT).is_none(), "nothing to undo or say");
+        assert!(apply_pending_restore(&s.root, &AT, None).is_none(), "nothing to undo or say");
         assert!(!path.exists());
         assert_eq!(read(&s.root.join("accounts.json")), b"new");
         assert_eq!(read(&s.files.join("zoe@studio.example.mailcraft")), b"new");
@@ -204,11 +204,11 @@ fn a_restore_stopped_as_its_marks_go_is_left_done() {
     for apart in [true, false] {
         let s = setup(&format!("unmarking-{apart}"), apart);
         ask(&s);
-        let stopped = apply_with(&s.root, &AT, &mut |p| if p == Point::Carried { Then::Crash } else { Then::Go });
+        let stopped = apply_with(&s.root, &AT, None, &mut |p| if p == Point::Carried { Then::Crash } else { Then::Go });
         assert!(matches!(stopped, Some(Err(_))));
         assert!(s.root.join(MARK).is_file());
         std::fs::remove_file(s.root.join(MARK)).unwrap();
-        assert!(apply_pending_restore(&s.root, &AT).is_none(), "{apart}: nothing to undo or say");
+        assert!(apply_pending_restore(&s.root, &AT, None).is_none(), "{apart}: nothing to undo or say");
         assert!(!restore_file(&s.root).unwrap().exists());
         assert_eq!(read(&s.root.join("accounts.json")), b"new");
         assert_eq!(read(&s.files.join("zoe@studio.example.mailcraft")), b"new");
@@ -221,7 +221,7 @@ fn a_restore_stopped_as_its_marks_go_is_left_done() {
             let aside_files = s.files.with_file_name("MailCraft Files before restore 2026-12-14 1030");
             assert_eq!(read(&aside_files.join("zoe@studio.example.mailcraft")), b"old");
         }
-        assert!(apply_pending_restore(&s.root, &AT).is_none());
+        assert!(apply_pending_restore(&s.root, &AT, None).is_none());
         let _ = std::fs::remove_dir_all(&s.top);
     }
 }
@@ -236,11 +236,11 @@ fn a_restore_that_fails_at_any_step_is_put_back_at_once() {
             let s = setup(&format!("fail-{apart}-{point:?}"), apart);
             let before = beside(&s);
             ask(&s);
-            let failed = apply_with(&s.root, &AT, &mut |p| if p == point { Then::Fail } else { Then::Go }).unwrap().unwrap_err();
+            let failed = apply_with(&s.root, &AT, None, &mut |p| if p == point { Then::Fail } else { Then::Go }).unwrap().unwrap_err();
             assert!(failed.stuck.is_empty(), "{point:?}: {failed:?}");
             assert_eq!(failed.from, s.backup);
             as_it_was(&s, &before);
-            assert!(apply_pending_restore(&s.root, &AT).is_none());
+            assert!(apply_pending_restore(&s.root, &AT, None).is_none());
             let _ = std::fs::remove_dir_all(&s.top);
         }
     }
@@ -254,26 +254,26 @@ fn a_restore_is_checked_when_asked_for_and_again_at_the_start() {
     let s = setup("checked", true);
     let before = beside(&s);
     let not_one = s.top.join("Documents");
-    assert!(matches!(ask_restore(&not_one, &s.root, &s.files, 0), Err(BackupFailure::NotABackup { .. })));
+    assert!(matches!(ask_restore(&not_one, &s.root, &s.files, 0, None), Err(BackupFailure::NotABackup { .. })));
     let inside = s.root.join("old backup");
     std::fs::rename(&s.backup, &inside).unwrap();
-    assert!(matches!(ask_restore(&inside, &s.root, &s.files, 0), Err(BackupFailure::RestoreFromInside)));
+    assert!(matches!(ask_restore(&inside, &s.root, &s.files, 0, None), Err(BackupFailure::RestoreFromInside)));
     std::fs::rename(&inside, &s.backup).unwrap();
-    assert!(ask_restore(Path::new("relative/backup"), &s.root, &s.files, 0).is_err());
+    assert!(ask_restore(Path::new("relative/backup"), &s.root, &s.files, 0, None).is_err());
     assert_eq!(pending_restore(&s.root), None);
     assert_eq!(beside(&s), before, "nothing recorded");
 
     // Changed since it was asked for (a file of it cut short): nothing is changed at the start.
     ask(&s);
     std::fs::write(s.backup.join("settings").join("accounts.json"), b"n").unwrap();
-    let refused = apply_pending_restore(&s.root, &AT).unwrap().unwrap_err();
+    let refused = apply_pending_restore(&s.root, &AT, None).unwrap().unwrap_err();
     assert!(refused.why.contains("isn't as it was saved"), "{}", refused.why);
     as_it_was(&s, &before);
     // Its drive not there at the start: the same.
     std::fs::write(s.backup.join("settings").join("accounts.json"), b"new").unwrap();
     ask(&s);
     std::fs::remove_dir_all(&s.backup).unwrap();
-    assert!(apply_pending_restore(&s.root, &AT).unwrap().is_err());
+    assert!(apply_pending_restore(&s.root, &AT, None).unwrap().is_err());
     as_it_was(&s, &before);
     let _ = std::fs::remove_dir_all(&s.top);
 }
@@ -288,7 +288,7 @@ fn a_restore_waits_while_another_program_has_the_folders_open() {
     ask(&s);
     let busy = s.files.join("busy@studio.example.mailcraft");
     let db = redb::Database::create(&busy).unwrap();
-    let waits = apply_pending_restore(&s.root, &AT).unwrap().unwrap_err();
+    let waits = apply_pending_restore(&s.root, &AT, None).unwrap().unwrap_err();
     assert!(waits.why.contains("open in another program") && waits.stuck.is_empty(), "{waits:?}");
     assert_eq!(read(&s.root.join("accounts.json")), b"old");
     assert_eq!(pending_restore(&s.root).map(|p| p.from), Some(s.backup.clone()), "still asked for");
@@ -298,12 +298,12 @@ fn a_restore_waits_while_another_program_has_the_folders_open() {
     std::fs::create_dir_all(lease.parent().unwrap()).unwrap();
     let held = std::fs::File::create(&lease).unwrap();
     held.lock_shared().unwrap();
-    let waits = apply_pending_restore(&s.root, &AT).unwrap().unwrap_err();
+    let waits = apply_pending_restore(&s.root, &AT, None).unwrap().unwrap_err();
     assert!(waits.why.contains("open in another program"), "{waits:?}");
     assert_eq!(read(&s.root.join("accounts.json")), b"old");
     drop(held);
 
-    apply_pending_restore(&s.root, &AT).unwrap().unwrap();
+    apply_pending_restore(&s.root, &AT, None).unwrap().unwrap();
     assert_eq!(read(&s.root.join("accounts.json")), b"new");
     assert_eq!(beside(&s).len(), before.len() + 2, "only the folders set aside are new");
     let _ = std::fs::remove_dir_all(&s.top);
@@ -317,7 +317,7 @@ fn a_restore_asked_for_can_be_called_off_before_the_start() {
     ask(&s);
     assert!(cancel_restore(&s.root).unwrap());
     assert_eq!(pending_restore(&s.root), None);
-    assert!(apply_pending_restore(&s.root, &AT).is_none());
+    assert!(apply_pending_restore(&s.root, &AT, None).is_none());
     as_it_was(&s, &before);
     let _ = std::fs::remove_dir_all(&s.top);
 }
@@ -348,7 +348,7 @@ fn a_restores_record_never_leads_anything_else_to_be_removed() {
         "{not json".to_string(),
     ] {
         std::fs::write(&path, &text).unwrap();
-        let refused = apply_pending_restore(&s.root, &AT).unwrap().unwrap_err();
+        let refused = apply_pending_restore(&s.root, &AT, None).unwrap().unwrap_err();
         assert!(refused.why.contains("record"), "{}", refused.why);
         assert_eq!(read(&precious.join("keep.txt")), b"mine", "{text}");
         assert_eq!(read(&s.root.join("accounts.json")), b"old", "{text}");

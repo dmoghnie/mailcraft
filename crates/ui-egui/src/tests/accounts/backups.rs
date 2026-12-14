@@ -482,7 +482,7 @@ pub(crate) fn tour(ctx: &egui::Context, dark: Option<bool>, language: &str) {
 fn a_backup_of(a: &MailApp, folder: &std::path::Path) -> PathBuf {
     let store = a.session.store.clone().unwrap();
     let to = folder.join("MailCraft backup 2026-10-01 0300");
-    mailcraft_engine::store::location::backups::back_up(store.root(), &store.data_files_dir().unwrap(), &to, &[]).unwrap();
+    mailcraft_engine::store::location::backups::back_up(store.root(), &store.data_files_dir().unwrap(), &to, &[], None).unwrap();
     to
 }
 

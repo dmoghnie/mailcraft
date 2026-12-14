@@ -101,7 +101,7 @@ fn the_schedule_is_never_in_a_backup() {
     std::fs::write(root.join("accounts.json"), b"[]").unwrap();
     write_schedule(&root, &on()).unwrap();
     let to = top.join("backup");
-    back_up(&root, &files, &to, &[]).unwrap();
+    back_up(&root, &files, &to, &[], None).unwrap();
     let paths = listed(&to);
     assert!(paths.contains(&"settings/accounts.json".to_string()), "{paths:?}");
     assert!(!paths.iter().any(|p| p.ends_with(SCHEDULE)), "{paths:?}");

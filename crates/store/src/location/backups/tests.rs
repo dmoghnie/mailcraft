@@ -35,7 +35,7 @@ fn a_backup_says_only_so_many_data_files_left_outside_it() {
     names.extend((0..100_000).map(|i| format!("{i:012}")));
     let manifest = json!({"format": FORMAT, "files": [{"path": "settings/accounts.json", "size": 2}], "outside": names});
     std::fs::write(to.join(MANIFEST), manifest.to_string()).unwrap();
-    let checked = check_backup(&to).unwrap();
+    let checked = check_backup(&to, None).unwrap();
     let outside = checked.outside();
     assert_eq!(outside.len(), 100, "only so many");
     assert_eq!(outside.first().map(String::as_str), Some("archive.pst.mailcraft"), "a name no file has is passed over");
@@ -54,15 +54,15 @@ fn a_backup_that_names_a_file_outside_it_or_a_changed_file_is_refused_before_any
     for path in ["settings/../escape", "files//x", "other/accounts.json", "/settings/accounts.json", "settings"] {
         let manifest = json!({"format": FORMAT, "files": [{"path": path, "size": 1}]});
         std::fs::write(to.join(MANIFEST), manifest.to_string()).unwrap();
-        assert!(bring_back(&to, &root, &files).is_err(), "{path}");
+        assert!(bring_back(&to, &root, &files, None).is_err(), "{path}");
     }
     let manifest = json!({"format": FORMAT, "files": [{"path": "settings/accounts.json", "size": 3}]});
     std::fs::write(to.join(MANIFEST), manifest.to_string()).unwrap();
-    assert!(bring_back(&to, &root, &files).unwrap_err().to_string().contains("isn't as it was saved"));
+    assert!(bring_back(&to, &root, &files, None).unwrap_err().to_string().contains("isn't as it was saved"));
     assert!(!root.exists() && !files.exists(), "nothing was written");
     let manifest = json!({"format": FORMAT, "files": [{"path": "settings/accounts.json", "size": 2}]});
     std::fs::write(to.join(MANIFEST), manifest.to_string()).unwrap();
-    assert_eq!(bring_back(&to, &root, &files).unwrap().files, 1);
+    assert_eq!(bring_back(&to, &root, &files, None).unwrap().files, 1);
     assert_eq!(std::fs::read(root.join("accounts.json")).unwrap(), b"[]");
     let _ = std::fs::remove_dir_all(&top);
 }
@@ -90,26 +90,26 @@ fn a_data_file_kept_outside_is_left_out_and_named() {
     });
     std::fs::write(root.join("datafiles.json"), names.to_string()).unwrap();
     let to = top.join("backup");
-    let backed = back_up(&root, &files, &to, &[]).unwrap();
+    let backed = back_up(&root, &files, &to, &[], None).unwrap();
     assert_eq!(backed.outside, ["archive.mailcraft"]);
     assert!(backed.notes.contains(&BackupNote::KeptElsewhere("archive.mailcraft".into())), "{:?}", backed.notes);
     let copied = listed(&to);
     assert!(copied.contains(&"files/in place.mailcraft".to_string()) && !copied.iter().any(|p| p.contains("archive")), "{copied:?}");
     let manifest: Value = serde_json::from_slice(&std::fs::read(to.join(MANIFEST)).unwrap()).unwrap();
     assert_eq!(manifest["outside"], json!(["archive.mailcraft"]));
-    assert_eq!(check_backup(&to).unwrap().outside(), ["archive.mailcraft"]);
-    let brought = bring_back(&to, &top.join("data2"), &top.join("files2")).unwrap();
+    assert_eq!(check_backup(&to, None).unwrap().outside(), ["archive.mailcraft"]);
+    let brought = bring_back(&to, &top.join("data2"), &top.join("files2"), None).unwrap();
     assert_eq!(brought.outside, ["archive.mailcraft"]);
 
     // Nothing kept outside: `backup.json` says nothing of it.
     std::fs::write(root.join("datafiles.json"), json!({"a1": "zoe@studio.example.mailcraft"}).to_string()).unwrap();
     let plain = top.join("plain");
-    assert!(back_up(&root, &files, &plain, &[]).unwrap().outside.is_empty());
+    assert!(back_up(&root, &files, &plain, &[], None).unwrap().outside.is_empty());
     let manifest: Value = serde_json::from_slice(&std::fs::read(plain.join(MANIFEST)).unwrap()).unwrap();
     assert!(manifest.get("outside").is_none());
     // A list that can't be read names none (and the backup is made all the same).
     std::fs::write(root.join("datafiles.json"), b"not json").unwrap();
-    assert!(back_up(&root, &files, &top.join("damaged"), &[]).unwrap().outside.is_empty());
+    assert!(back_up(&root, &files, &top.join("damaged"), &[], None).unwrap().outside.is_empty());
     let _ = std::fs::remove_dir_all(&top);
 }
 
@@ -154,7 +154,7 @@ fn a_closed_store_whose_backup_fell_behind_is_copied_as_its_files() {
     std::fs::create_dir_all(root.join("agent-store-restoring")).unwrap();
     std::fs::write(root.join("agent-store-restoring").join("PG_VERSION"), "17\n").unwrap();
     let to = top.join("backup");
-    let Backed { notes, .. } = back_up(&root, &files, &to, &[]).unwrap();
+    let Backed { notes, .. } = back_up(&root, &files, &to, &[], None).unwrap();
     assert_eq!(notes, [BackupNote::StoreAsFiles]);
     assert!(notes[0].to_string().contains("database files"));
     let paths = listed(&to);
@@ -177,7 +177,7 @@ fn a_name_that_isnt_unicode_is_left_out_and_said_to_be() {
     let odd = root.join(std::ffi::OsStr::from_bytes(b"odd-\xff"));
     std::fs::write(&odd, b"x").unwrap();
     let to = top.join("backup");
-    let backed = back_up(&root, &files, &to, &[]).unwrap();
+    let backed = back_up(&root, &files, &to, &[], None).unwrap();
     assert_eq!(backed.skipped, [odd]);
     assert_eq!(listed(&to), ["settings/accounts.json"]);
     let _ = std::fs::remove_dir_all(&top);
@@ -197,7 +197,7 @@ fn a_backup_inside_a_data_folder_named_through_a_link_is_refused() {
     std::os::unix::fs::symlink(&root, top.join("data-link")).unwrap();
     std::os::unix::fs::symlink(&files, top.join("files-link")).unwrap();
     let refused = |root: &Path, files: &Path, to: &Path| {
-        let failure = back_up(root, files, to, &[]).unwrap_err();
+        let failure = back_up(root, files, to, &[], None).unwrap_err();
         assert!(matches!(failure, BackupFailure::InsideDataFolder), "{}: {failure}", to.display());
     };
     refused(&top.join("data-link"), &files, &root.join("backup"));
@@ -206,7 +206,7 @@ fn a_backup_inside_a_data_folder_named_through_a_link_is_refused() {
     refused(&root, &files, &top.join("files-link").join("backup"));
     refused(&root, &files, &top.join("new").join("..").join("data-link").join("backup"));
     assert!(!root.join("backup").exists() && !files.join("backup").exists(), "written inside a data folder");
-    assert!(back_up(&top.join("data-link"), &top.join("files-link"), &top.join("backup"), &[]).is_ok(), "beside them");
+    assert!(back_up(&top.join("data-link"), &top.join("files-link"), &top.join("backup"), &[], None).is_ok(), "beside them");
     let _ = std::fs::remove_dir_all(&top);
 }
 
@@ -223,7 +223,7 @@ fn a_backup_inside_a_data_folder_named_in_another_case_is_refused() {
         let _ = std::fs::remove_dir_all(&top);
         return;
     }
-    let failure = back_up(&root, &files, &top.join("DATA").join("backup"), &[]).unwrap_err();
+    let failure = back_up(&root, &files, &top.join("DATA").join("backup"), &[], None).unwrap_err();
     assert!(matches!(failure, BackupFailure::InsideDataFolder), "{failure}");
     assert!(!root.join("backup").exists(), "written inside the data folder");
     let _ = std::fs::remove_dir_all(&top);
@@ -247,7 +247,7 @@ fn a_backup_inside_a_data_folder_named_through_a_firmlink_is_refused() {
     std::fs::create_dir_all(&files).unwrap();
     std::fs::write(root.join("accounts.json"), b"[]").unwrap();
     let refused = |root: &Path, files: &Path, to: &Path| {
-        let failure = back_up(root, files, to, &[]).unwrap_err();
+        let failure = back_up(root, files, to, &[], None).unwrap_err();
         assert!(matches!(failure, BackupFailure::InsideDataFolder), "{}: {failure}", to.display());
     };
     refused(&root, &files, &other.join("data").join("backup"));
@@ -255,7 +255,7 @@ fn a_backup_inside_a_data_folder_named_through_a_firmlink_is_refused() {
     refused(&other.join("data"), &files, &root.join("backup"));
     refused(&root, &other.join("files"), &files.join("backup"));
     assert!(!root.join("backup").exists() && !files.join("backup").exists(), "written inside a data folder");
-    assert!(back_up(&root, &files, &other.join("backup"), &[]).is_ok(), "beside them");
+    assert!(back_up(&root, &files, &other.join("backup"), &[], None).is_ok(), "beside them");
     let _ = std::fs::remove_dir_all(&top);
 }
 
@@ -274,7 +274,7 @@ fn a_compactions_half_made_copy_is_left_out() {
     std::fs::write(files.join("notes.compacting"), b"not a copy").unwrap();
     std::fs::write(files.join("sub").join("a.mailcraft.compacting"), b"not where copies are made").unwrap();
     let to = top.join("backup");
-    back_up(&root, &files, &to, &[]).unwrap();
+    back_up(&root, &files, &to, &[], None).unwrap();
     let mut paths = listed(&to);
     paths.sort();
     assert_eq!(paths, ["files/notes.compacting", "files/sub/a.mailcraft.compacting", "files/zoe@studio.example.mailcraft", "settings/accounts.json"]);
@@ -295,7 +295,7 @@ fn a_compactions_copy_of_a_data_file_named_in_another_case_is_left_out() {
     std::fs::write(files.join("Archive.MailCraft"), b"data file").unwrap();
     std::fs::write(files.join("Archive.MailCraft.compacting"), b"half made").unwrap();
     let to = top.join("backup");
-    back_up(&root, &files, &to, &[]).unwrap();
+    back_up(&root, &files, &to, &[], None).unwrap();
     let mut paths = listed(&to);
     paths.sort();
     assert_eq!(paths, ["files/Archive.MailCraft", "settings/accounts.json"]);
@@ -321,7 +321,7 @@ fn a_backup_into_a_new_folder_with_the_store_copies_its_data_files_and_a_stopped
     std::fs::create_dir_all(&empty).unwrap();
     for to in [top.join("new").join("backup"), empty.clone()] {
         for stop_at in [Phase::Measuring, Phase::Copying] {
-            let failure = back_up_with(&root, &files, &to, &[], Some(&store), &mut |p| p.phase != stop_at).unwrap_err();
+            let failure = back_up_with(&root, &files, &to, &[], Some(&store), None, &mut |p| p.phase != stop_at).unwrap_err();
             assert!(matches!(failure, BackupFailure::Stopped), "{stop_at:?}: {failure}");
             assert!(!has_entries(&to), "{stop_at:?}: nothing left in {}", to.display());
             assert_eq!(to.exists(), to == empty, "{stop_at:?}: only a folder it made goes");
@@ -331,12 +331,12 @@ fn a_backup_into_a_new_folder_with_the_store_copies_its_data_files_and_a_stopped
 
     let snapshots = super::copy::SNAPSHOTS.get();
     let to = top.join("backup");
-    let backed = back_up_with(&root, &files, &to, &[], Some(&store), &mut |_| true).unwrap();
+    let backed = back_up_with(&root, &files, &to, &[], Some(&store), None, &mut |_| true).unwrap();
     assert_eq!(super::copy::SNAPSHOTS.get() - snapshots, 1, "copied by the store");
     assert!(backed.entries.iter().any(|e| e.path == "files/zoe@studio.example.mailcraft"), "{:?}", backed.entries);
     drop(store);
     let (root2, files2) = (top.join("restored"), top.join("Restored Files"));
-    bring_back(&to, &root2, &files2).unwrap();
+    bring_back(&to, &root2, &files2, None).unwrap();
     let restored = crate::Store::open_packed(&root2, &files2).unwrap();
     assert_eq!(restored.read_body(&key).as_deref(), Some(&b"Subject: hi\r\n\r\nhello"[..]));
 }

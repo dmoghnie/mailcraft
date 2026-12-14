@@ -202,6 +202,7 @@ impl Run {
             set: &self.asked.set,
             scheduled: self.asked.scheduled,
             leave_out: &leave_out,
+            password: None,
         };
         // A new folder isn't there yet: its drive is asked through the nearest folder that is.
         let on_drive = parent.ancestors().find(|p| p.is_dir()).unwrap_or(&parent).to_path_buf();
@@ -224,7 +225,7 @@ impl Run {
             true
         };
         let made = if self.asked.new_folder {
-            back_up_with(&root, &files, &parent, &leave_out, Some(&self.store), &mut go_on).map(|backed| Made {
+            back_up_with(&root, &files, &parent, &leave_out, Some(&self.store), None, &mut go_on).map(|backed| Made {
                 path: parent.clone(),
                 backed,
                 pruned: Vec::new(),

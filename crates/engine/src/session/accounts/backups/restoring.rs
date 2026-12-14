@@ -19,7 +19,7 @@ impl Session {
         if !from.is_absolute() {
             return Err(CmdError::Params("`folder` must be the full path of a backup's folder".into()));
         }
-        store.ask_restore(from, self.clock.now).map_err(|e| CmdError::Failed(e.to_string()))?;
+        store.ask_restore(from, self.clock.now, None).map_err(|e| CmdError::Failed(e.to_string()))?;
         log::info!("a restore from a backup is asked for at the next start");
         Ok(self.backup_status())
     }

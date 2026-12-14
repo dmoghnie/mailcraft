@@ -405,7 +405,7 @@ fn a_restore_is_asked_for_checked_and_called_off_and_waits_for_the_next_start() 
     let store = s.store.clone().unwrap();
     let (root, files) = (store.root().to_path_buf(), store.data_files_dir().unwrap());
     let backup = std::path::Path::new(&folder).join("MailCraft backup 2026-12-01 0300");
-    mailcraft_store::location::backups::back_up(&root, &files, &backup, &[]).unwrap();
+    mailcraft_store::location::backups::back_up(&root, &files, &backup, &[], None).unwrap();
     assert!(s.backup_status()["restore"].is_null());
     assert!(matches!(s.run("backup.restore", &json!({})), Err(CmdError::Params(_))));
     assert!(matches!(s.run("backup.restore", &json!({"folder": "Backups/b"})), Err(CmdError::Params(_))));

@@ -16,7 +16,7 @@ use mailcraft_ui_egui::RestoredAtStart;
 pub(crate) fn at_start(root: &Path) -> Option<RestoredAtStart> {
     let now = chrono::Local::now();
     let clock = Clock::new(now.timestamp(), now.offset().local_minus_utc());
-    let outcome = apply_pending_restore(root, &civil(clock.now, &clock))?;
+    let outcome = apply_pending_restore(root, &civil(clock.now, &clock), None)?;
     Some(match outcome {
         Ok(done) => RestoredAtStart::Done { from: shown(&done.from), aside: done.aside.iter().map(|p| shown(p)).collect(), outside: done.outside },
         Err(NotRestored { stuck, why, .. }) if !stuck.is_empty() => stop(&why, &stuck),
@@ -65,8 +65,8 @@ mod tests {
             std::fs::write(dir.join(what), b"kept").unwrap();
         }
         assert_eq!(at_start(&root), None, "none asked for");
-        back_up(&root, &files, &backup, &[]).unwrap();
-        ask_restore(&backup, &root, &files, 0).unwrap();
+        back_up(&root, &files, &backup, &[], None).unwrap();
+        ask_restore(&backup, &root, &files, 0, None).unwrap();
         match at_start(&root) {
             Some(RestoredAtStart::Done { from, aside, outside }) => {
                 assert_eq!(from, backup.display().to_string());
@@ -77,7 +77,7 @@ mod tests {
         }
         assert_eq!(std::fs::read(root.join("accounts.json")).unwrap(), b"kept");
         assert!(!restore_file(&root).unwrap().exists());
-        ask_restore(&backup, &root, &files, 0).unwrap();
+        ask_restore(&backup, &root, &files, 0, None).unwrap();
         std::fs::remove_dir_all(&backup).unwrap();
         assert!(matches!(at_start(&root), Some(RestoredAtStart::NotDone { from, .. }) if from == backup.display().to_string()));
         let _ = std::fs::remove_dir_all(&top);

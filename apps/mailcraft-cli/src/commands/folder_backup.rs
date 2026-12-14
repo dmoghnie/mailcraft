@@ -95,7 +95,7 @@ fn backup_on(
 
 /// `backup FOLDER` made here, a file at a time.
 fn backup_to(root: &Path, files: &Path, to: &Path) -> Result<(), String> {
-    let backed = back_up(root, files, to, &LEAVE_OUT).map_err(|e| e.to_string())?;
+    let backed = back_up(root, files, to, &LEAVE_OUT, None).map_err(|e| e.to_string())?;
     for path in &backed.skipped {
         errln!("left out, as its name isn't Unicode: {}", path.display());
     }
@@ -135,6 +135,7 @@ fn backup_into(root: &Path, files: &Path, parent: &Path, keep: Option<u32>, here
         set: &set,
         scheduled: false,
         leave_out: &LEAVE_OUT,
+        password: None,
     };
     let Made { path, backed, pruned, left } = back_up_into(&dated, None, &mut |_| true).map_err(|e| e.to_string())?;
     for path in &backed.skipped {
@@ -203,7 +204,7 @@ fn failed(failure: &Failed) -> String {
 /// nothing in them yet.
 pub(crate) fn restore(root: &Path, files: &Path, args: &Args) -> Result<(), String> {
     let from = absolute(&args.positional(1).ok_or("restore FOLDER: say which backup folder to restore")?)?;
-    let brought = bring_back(&from, root, files).map_err(|e| e.to_string())?;
+    let brought = bring_back(&from, root, files, None).map_err(|e| e.to_string())?;
     outln!("restored {} files into {} and {}", brought.files, root.display(), files.display());
     for name in &brought.outside {
         outln!("{name} wasn't in the backup: it was kept outside the data files' folder; open it again if it isn't where it was");

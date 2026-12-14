@@ -62,7 +62,7 @@ fn a_running_folder_is_backed_up_whole_and_restores_into_a_new_one() {
         std::thread::yield_now();
     }
     let to = top.join("backup");
-    let Backed { entries, notes, .. } = back_up(&root, &files, &to, &LEAVE_OUT).unwrap();
+    let Backed { entries, notes, .. } = back_up(&root, &files, &to, &LEAVE_OUT, None).unwrap();
     stop.store(true, Ordering::Release);
     writer.join().unwrap();
     // Where MailCraft can't yet tell whether the agents' store is being written (Windows), the
@@ -94,7 +94,7 @@ fn a_running_folder_is_backed_up_whole_and_restores_into_a_new_one() {
 
     // Another computer: nothing there yet.
     let (root2, files2) = (top.join("data2"), top.join("files2"));
-    assert_eq!(bring_back(&to, &root2, &files2).unwrap().files, paths.len());
+    assert_eq!(bring_back(&to, &root2, &files2, None).unwrap().files, paths.len());
     let rewritten: Value = serde_json::from_slice(&std::fs::read(root2.join("ui-fixture.json")).unwrap()).unwrap();
     assert!(rewritten["written"].is_u64(), "the settings file is one whole version of it");
     assert!(!root2.join("agent-store").exists() && root2.join("agent-store-backup.json").is_file(), "the store comes back as its backup");
@@ -106,11 +106,11 @@ fn a_running_folder_is_backed_up_whole_and_restores_into_a_new_one() {
     drop(s);
     drop(restored);
     // Never over what's there.
-    let e = bring_back(&to, &root2, &files2).unwrap_err().to_string();
+    let e = bring_back(&to, &root2, &files2, None).unwrap_err().to_string();
     assert!(e.contains("already has files in it"), "{e}");
     // Nor a backup into itself, nor into one that has files.
-    assert!(back_up(&root2, &files2, &root2.join("inside"), &LEAVE_OUT).is_err());
-    assert!(back_up(&root2, &files2, &to, &LEAVE_OUT).unwrap_err().to_string().contains("already has files in it"));
+    assert!(back_up(&root2, &files2, &root2.join("inside"), &LEAVE_OUT, None).is_err());
+    assert!(back_up(&root2, &files2, &to, &LEAVE_OUT, None).unwrap_err().to_string().contains("already has files in it"));
     let _ = std::fs::remove_dir_all(&top);
 }
 
@@ -127,7 +127,7 @@ fn the_windows_files_for_agents_are_left_out_by_craft_controls_names() {
         std::fs::write(root.join(name), b"{}").unwrap();
     }
     let to = top.join("backup");
-    let backed = back_up(&root, &files, &to, &LEAVE_OUT).unwrap();
+    let backed = back_up(&root, &files, &to, &LEAVE_OUT, None).unwrap();
     assert_eq!(listed(&to), ["settings/accounts.json"]);
     assert_eq!((backed.entries.len(), backed.bytes), (1, 2));
     let _ = std::fs::remove_dir_all(&top);

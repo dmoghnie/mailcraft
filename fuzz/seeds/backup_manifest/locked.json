@@ -1,0 +1,1 @@
+{"format":"mailcraft-folder-backup-locked-v1","lock":{"check":"00112233445566778899aabbccddeeff","kdf":"argon2id","lanes":1,"memory":65536,"passes":3,"salt":"0102030405060708090a0b0c0d0e0f10"},"made":1797000000,"scheduled":true,"set":"4f1c2a","version":"0.60.0"}
