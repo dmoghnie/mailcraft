@@ -200,6 +200,24 @@ fn an_organisation_turning_agents_off_is_followed_here() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// Gap 16: an organisation that lets agents reach only its own domains' accounts keeps the others
+/// from them with MailCraft closed too, as if the person had turned them off.
+#[test]
+fn an_organisations_agent_domains_are_followed_here() {
+    let (root, files) = sample("org-domains");
+    settings(&root, json!({"agents": true}));
+    let mut tools = MailTools::new(root.clone(), files);
+    let only = |d: &str| mailcraft_engine::policy::Organisation::from_sources(vec![("test".into(), json!({"agents": {"domains": [d]}}), true)]);
+    tools.organisation = only("other.example");
+    assert_eq!(tools.run("list_accounts", &json!({})).unwrap(), json!([]));
+    assert_eq!(tools.run("search_mail", &json!({"query": "from:ana"})).unwrap()["found"], 0);
+    assert!(tools.run("list_messages", &json!({"account": "sample"})).is_err());
+    // The sample's own domain: read as before.
+    tools.organisation = only("studio.example");
+    assert!(tools.run("search_mail", &json!({"query": "from:ana"})).unwrap()["found"].as_u64().unwrap() > 0);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// Each channel tool asks its window method, and only reading it is retried or left unasked.
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 #[test]
