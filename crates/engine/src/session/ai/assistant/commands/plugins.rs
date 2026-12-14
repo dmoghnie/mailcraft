@@ -20,7 +20,8 @@ fn revision(v: &Value) -> Result<u64, CmdError> {
 }
 fn reload(s: &mut Session, k: Resources) {
     match k {
-        Resources::Scripts => s.ai.assistant.kept = None,
+        // Those gone with it told to the window, which forgets their agent sessions.
+        Resources::Scripts => s.kept_reload(),
         Resources::Skills => s.ai.assistant.skills = None,
         Resources::Automations => s.ai.assistant.automations.reload_list(),
         Resources::Servers => {
@@ -316,6 +317,10 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                         return Err(CmdError::Params("a resource has the same name in another enabled plugin".into()));
                     }
                 }
+            }
+            if kinds.contains(&Resources::Scripts) {
+                // Read as they are before, for those turned off to be told gone.
+                s.kept_load();
             }
             let state = store(s)?.plugin_enable(id, rev, on).map_err(failure)?;
             if !on && kinds.contains(&Resources::Scripts) {

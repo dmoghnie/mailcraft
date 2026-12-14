@@ -82,6 +82,19 @@ impl Session {
         store.ids_made
     }
 
+    /// The kept scripts read again, a plugin's turned on or off, or an earlier revision of a
+    /// library restored: those no longer among them told to the window, whose agent session each
+    /// had is forgotten ([`Session::take_scripts_gone`]). Not when they couldn't be read: that
+    /// isn't their deletion. Those never read before can't be told: they're read first
+    /// ([`Session::kept_load`]).
+    pub(in crate::session::ai::assistant) fn kept_reload(&mut self) {
+        let before = self.ai.assistant.kept.take().unwrap_or_default();
+        if self.kept_read() {
+            let gone = before.into_iter().filter(|was| !self.kept_loaded().iter().any(|k| k.id == was.id)).map(|k| k.id).collect();
+            self.store_scripts_gone(gone);
+        }
+    }
+
     /// `gone`, kept scripts no longer kept, told to the window, where one answers.
     pub(super) fn store_scripts_gone(&mut self, gone: Vec<String>) {
         let store = &mut self.ai.assistant.store;

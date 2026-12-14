@@ -378,11 +378,17 @@ impl Session {
     /// The kept scripts read from the data folder, the first time they're wanted (MailCraft's
     /// own when none were ever kept, or the file was damaged).
     pub(in crate::session::ai::assistant) fn kept_load(&mut self) {
-        if self.ai.assistant.kept.is_some() {
-            return;
+        if self.ai.assistant.kept.is_none() {
+            self.kept_read();
         }
+    }
+
+    /// The kept scripts read from the data folder ([`Session::kept_load`]); whether they were
+    /// read as they are there, not MailCraft's own or none in place of what couldn't be read.
+    pub(super) fn kept_read(&mut self) -> bool {
         let read = self.store.as_ref().map(|s| mailcraft_store::plugins::Resources::Scripts.load_owned::<KeptScript>(s, shipped));
         let own = || shipped().into_iter().map(|k| (None, k)).collect();
+        let whole = !matches!(read, Some(Err(_)));
         let read = match read {
             Some(Ok(Some(kept))) => kept,
             Some(Err(e)) => {
@@ -415,11 +421,12 @@ impl Session {
                 Err(e) => {
                     log::warn!("script permissions could not be loaded: {e}");
                     self.ai.assistant.kept = Some(Vec::new());
-                    return;
+                    return false;
                 }
             }
         }
         self.ai.assistant.kept = Some(kept);
+        whole
     }
 
     /// The kept scripts, as read so far.
