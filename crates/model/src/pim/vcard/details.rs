@@ -267,6 +267,8 @@ const PICTURE_THERE: &str = "X-MAILCRAFT-PICTURE-THERE";
 /// A picture a card's server has for it that isn't in the card ([`Card::picture_there`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PictureThere {
+    /// It hasn't been read yet (a sync reads a few).
+    Later,
     /// It couldn't be read (refused, not a picture, too big): not asked for again while the
     /// contact there is as it was.
     Unreadable,
@@ -275,6 +277,7 @@ pub enum PictureThere {
 impl PictureThere {
     fn word(self) -> &'static str {
         match self {
+            PictureThere::Later => "later",
             PictureThere::Unreadable => "unreadable",
         }
     }
@@ -283,7 +286,8 @@ impl PictureThere {
 impl Card {
     /// The picture the card's server has for it that the card hasn't, as noted when it was read.
     pub fn picture_there(&self) -> Option<PictureThere> {
-        kept(&self.extra, &[PICTURE_THERE]).find_map(|(_, _, v)| (v.trim() == PictureThere::Unreadable.word()).then_some(PictureThere::Unreadable))
+        kept(&self.extra, &[PICTURE_THERE])
+            .find_map(|(_, _, v)| [PictureThere::Later, PictureThere::Unreadable].into_iter().find(|t| v.trim() == t.word()))
     }
 
     /// Note the picture the card's server has for it that the card hasn't (`None`: none).

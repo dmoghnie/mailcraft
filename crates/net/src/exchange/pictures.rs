@@ -34,7 +34,7 @@ enum Known {
     /// One that couldn't be read ([`PictureThere::Unreadable`]): not asked for again while the
     /// contact there is as it was.
     Unreadable,
-    /// Nothing: to be read.
+    /// Nothing, or one not read yet ([`PictureThere::Later`]): to be read.
     Nothing,
 }
 
@@ -43,7 +43,7 @@ impl Known {
         match (mailcraft_mime::card_photo(card), card.picture_there()) {
             (Some(p), _) => Known::Picture(p),
             (None, Some(PictureThere::Unreadable)) => Known::Unreadable,
-            (None, None) => Known::Nothing,
+            (None, Some(PictureThere::Later) | None) => Known::Nothing,
         }
     }
 }
@@ -64,7 +64,8 @@ impl Pictures {
     /// Give `card`, the contact at `href` read at version `etag`, its picture: none when the
     /// server says it has none (`has`); else the one sent this sync, or the one here while the
     /// version is the same; else (a contact sent without one, or kept here from before pictures
-    /// were read) the one `read` gets, while this sync may still read one. One that couldn't be
+    /// were read) the one `read` gets, while this sync may still read one; past those, it's
+    /// noted as one to read later ([`PictureThere::Later`]). One that couldn't be
     /// read (refused, not a picture, too big, or none given after all) is noted on the card as
     /// that ([`PictureThere::Unreadable`]), and isn't asked for again while the contact there is
     /// as it was: asked at every sync, the same few would take every sync's reads, and the
@@ -91,7 +92,11 @@ impl Pictures {
                     Err(e) => return Err(e),
                 }
             }
-            Known::Nothing => return Ok(()),
+            // Read at a later sync; noted meanwhile, so a change here keeps it there.
+            Known::Nothing => {
+                card.set_picture_there(Some(PictureThere::Later));
+                return Ok(());
+            }
         };
         match picture.filter(|p| !p.is_empty() && p.len() <= crate::ews::MAX_PHOTO) {
             Some(p) => card.set_photo(Some((mailcraft_mime::picture_kind(&p), &p))),

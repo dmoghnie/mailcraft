@@ -109,3 +109,50 @@ fn the_fake_refuses_a_picture_out_of_order() {
     let out = d.create_attachment(&op("<t:Name>p.jpg</t:Name><t:IsContactPhoto>true</t:IsContactPhoto><t:Content>aGk=</t:Content>"));
     assert!(out[0].contains("NoError") && d.contact_pictures.len() == 1, "{out:?}");
 }
+
+/// Gap 12: a contact changed here is made again on Exchange; a picture it has there that the
+/// card hasn't (one not read yet, past a sync's reads, or one too big to be shown) goes to the
+/// contact made in its place, rather than the change here taking it away there. One read on
+/// the way is the card's too.
+#[test]
+fn a_contact_changed_here_keeps_the_picture_it_has_there() {
+    use crate::exchange::pictures::MAX_READ;
+    use mailcraft_model::pim::Pim;
+    use mailcraft_model::vcard::PictureThere;
+    let big = vec![0xFF; crate::ews::MAX_PHOTO + 1];
+    let small = b"\xff\xd8\xff\xe0small".to_vec();
+    let mut d = Data::default();
+    d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+    d.folder("Calendar", None, Some("calendar"), "IPF.Appointment");
+    let contacts = d.folder("Contacts", None, Some("contacts"), "IPF.Contact");
+    for i in 0..=MAX_READ + 1 {
+        let el = parse(&format!("<t:Contact><t:DisplayName>Person {i}</t:DisplayName></t:Contact>")).kids.remove(0);
+        d.pim.push(PimItem::new(format!("K{i}"), contacts.clone(), el));
+        d.contact_pictures.push((format!("K{i}"), if i == 0 { big.clone() } else { small.clone() }));
+    }
+    let server = serve(d);
+    let c = crate::ews::Client::connect(&server.url, &format!("{DOMAIN}\\{USER}"), PASSWORD, "riley@contoso.example").unwrap();
+    let first = crate::ews_pim::sync(&c, &Pim::default(), 1_792_000_000).unwrap();
+    let last = format!("Person {}", MAX_READ + 1);
+    let there = |name: &str| first.cards.iter().find(|k| k.card.display() == name).map(|k| k.card.picture_there());
+    assert_eq!(there("Person 0"), Some(Some(PictureThere::Unreadable)), "too big to show");
+    assert_eq!(there(&last), Some(Some(PictureThere::Later)), "past this sync's reads");
+
+    // Both changed here before the next sync.
+    let mut cards = first.cards.clone();
+    for k in cards.iter_mut().filter(|k| k.card.display() == "Person 0" || k.card.display() == last) {
+        k.card.org = "Studio".into();
+        k.dirty = true;
+    }
+    let second = crate::ews_pim::sync(&c, &Pim { cards, ..Default::default() }, 1_792_000_000).unwrap();
+    assert!(second.errors.is_empty(), "{:?}", second.errors);
+    let data = server.data.lock().unwrap();
+    for (name, picture) in [("Person 0", &big), (last.as_str(), &small)] {
+        let k = second.pushed_cards.iter().find(|k| k.card.display() == name).unwrap();
+        let id = k.href.trim_start_matches("contact:");
+        assert!(!id.starts_with('K'), "{name} made again");
+        assert_eq!(data.contact_pictures.iter().find(|(c, _)| c == id).map(|(_, p)| p), Some(picture), "{name} keeps its picture there");
+    }
+    let shown = second.cards.iter().find(|k| k.card.display() == last).and_then(|k| mailcraft_mime::card_photo(&k.card));
+    assert_eq!(shown, Some(small.clone()), "read on the way");
+}

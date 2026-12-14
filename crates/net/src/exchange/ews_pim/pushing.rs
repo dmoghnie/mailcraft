@@ -251,9 +251,22 @@ pub(super) fn event_updates(e: &CalEvent, fields: &[(&'static str, String)], the
 }
 
 /// The contacts made or changed here, made again: a contact's addresses and numbers are
-/// simplest replaced whole.
+/// simplest replaced whole. A picture there that the card hasn't (not read yet, or one that
+/// couldn't be: gap 12) is taken from the contact before it's deleted, for the one made in its
+/// place; one that can't be taken keeps the change waiting, said, for the next sync.
 pub(super) fn push_cards(c: &Client, pim: &Pim, out: &mut DavSync) {
     for k in pim.cards.iter().filter(|k| k.dirty) {
+        let own = mailcraft_mime::card_photo(&k.card);
+        let carried = match k.href.strip_prefix("contact:") {
+            Some(old) if own.is_none() && k.card.picture_there().is_some() => match super::pictures::carried(c, old) {
+                Ok(p) => p,
+                Err(e) => {
+                    out.errors.push(format!("{}: its picture there couldn't be kept, so the change waits: {e}", k.card.display()));
+                    continue;
+                }
+            },
+            _ => None,
+        };
         if let Some(old) = k.href.strip_prefix("contact:")
             && let Err(e) = delete(c, old)
             && !crate::ews::gone(&e)
@@ -268,14 +281,21 @@ pub(super) fn push_cards(c: &Client, pim: &Pim, out: &mut DavSync) {
         match r {
             Ok(m) => {
                 let (id, mut etag) = id_and_key(m.find("ItemId"));
+                let mut card = k.card.clone();
                 // Its picture, an attachment of its own (gap 12): a failure is said, the contact
-                // made all the same.
-                match super::pictures::send(c, &id, &etag, &k.card) {
-                    Ok(Some(newer)) => etag = newer,
-                    Ok(None) => {}
-                    Err(x) => out.errors.push(format!("{}: its picture: {x}", k.card.display())),
+                // made all the same. One kept from there is the card's too, when it can be shown.
+                if let Some(picture) = own.or(carried) {
+                    match super::pictures::send(c, &id, &etag, &picture) {
+                        Ok(newer) => {
+                            etag = newer.unwrap_or(etag);
+                            if mailcraft_mime::card_photo(&card).is_none() && picture.len() <= crate::ews::MAX_PHOTO {
+                                card.set_photo(Some((mailcraft_mime::picture_kind(&picture), &picture)));
+                            }
+                        }
+                        Err(x) => out.errors.push(format!("{}: its picture: {x}", k.card.display())),
+                    }
                 }
-                out.pushed_cards.push(StoredCard { book: CONTACTS.into(), href: format!("contact:{id}"), etag, card: k.card.clone(), dirty: false });
+                out.pushed_cards.push(StoredCard { book: CONTACTS.into(), href: format!("contact:{id}"), etag, card, dirty: false });
             }
             Err(x) => out.errors.push(format!("{}: {x}", k.card.display())),
         }
