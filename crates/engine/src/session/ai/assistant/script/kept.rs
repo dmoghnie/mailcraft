@@ -47,6 +47,12 @@ pub enum ScriptCreator {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct KeptScript {
+    /// Its own name for good, through edits and renames: what its agent session is kept under
+    /// in the keychain ([`id_ok`]). Given as it's first kept; one kept before ids, MailCraft's
+    /// own and a plugin's have their names' ([`named_id`]), never written: a plugin's scripts
+    /// written with one would no longer be the plugin's own.
+    #[serde(skip_serializing_if = "is_named")]
+    pub id: String,
     /// What it's called, by other scripts and as a tool (`waiting_on_me`).
     pub name: String,
     /// What it does and gives, for the model and the person.
@@ -134,6 +140,29 @@ fn name_ok(name: &str) -> bool {
     name.chars().count() <= NAME_MOST
         && name.chars().next().is_some_and(|c| c.is_ascii_lowercase())
         && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+}
+
+/// The longest id, in characters.
+const ID_MOST: usize = 64;
+
+/// Whether `id` is one a kept script may have: at most [`ID_MOST`] ASCII letters, digits, `-`
+/// and `_`, as a keychain entry's name takes it. One read from the file that isn't is replaced.
+fn id_ok(id: &str) -> bool {
+    !id.is_empty() && id.len() <= ID_MOST && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
+/// The id of a script kept before ids, or of MailCraft's own: its name's, the same at every
+/// start until it's saved with it. A new script's is never one of these ([`Session::kept_id`]).
+fn named_id(name: &str) -> String {
+    format!("{NAMED}{name}")
+}
+
+/// What starts a name's id.
+const NAMED: &str = "named-";
+
+/// Whether `id` is a name's ([`named_id`]), or none: not written, made again from the name.
+fn is_named(id: &str) -> bool {
+    id.is_empty() || id.starts_with(NAMED)
 }
 
 /// `s` as it's kept (trimmed), or why it can't be.
@@ -344,10 +373,17 @@ impl Session {
             _ => shipped(),
         };
         // Earlier versions recorded approved assistant proposals with this flag alone.
+        let mut ids = std::collections::HashSet::new();
         for script in &mut kept {
             if script.creator == ScriptCreator::Unknown && script.agent_created {
                 script.creator = ScriptCreator::Assistant;
             }
+            // Kept before ids (MailCraft's own too), or damaged or taken: its name's. Two
+            // sharing one would share an agent session.
+            if !id_ok(&script.id) || is_named(&script.id) || ids.contains(&script.id) {
+                script.id = named_id(&script.name);
+            }
+            ids.insert(script.id.clone());
         }
         if let Some(store) = self.store.as_ref() {
             match mailcraft_store::plugins::Resources::Scripts.restricted(store) {
@@ -383,13 +419,26 @@ impl Session {
             "lastNestedUse":script.last_nested_use,"observedParents":parents,"revision":revision,"assessment":script.assessment}))
     }
 
-    /// The kept scripts as they are now, kept in the data folder.
+    /// A new script's id: from its name, the time and this run's count, so one deleted and
+    /// kept again under the same name never has the agent session of the one before.
+    fn kept_id(&mut self, name: &str) -> String {
+        use sha2::{Digest, Sha256};
+        let n = self.ai.next_id();
+        let digest = Sha256::digest(format!("{name}\n{}\n{n}", self.clock.now).as_bytes());
+        let hex: String = digest.iter().take(8).map(|byte| format!("{byte:02x}")).collect();
+        format!("s-{hex}")
+    }
+
+    /// The kept scripts as they are now, kept in the data folder. Those no longer among them
+    /// are told to the window, whose agent session each had is forgotten ([`Session::take_scripts_gone`]).
     fn kept_put(&mut self, kept: Vec<KeptScript>) -> Result<(), CmdError> {
         if let Some(store) = &self.store {
             mailcraft_store::plugins::Resources::Scripts
                 .save(store, &kept)
                 .map_err(|e| CmdError::Failed(format!("the scripts couldn't be kept: {e}")))?;
         }
+        let gone: Vec<String> = self.kept_loaded().iter().filter(|was| !kept.iter().any(|k| k.id == was.id)).map(|k| k.id.clone()).collect();
+        self.store_scripts_gone(gone);
         let removed = self
             .ai
             .assistant
@@ -411,6 +460,8 @@ impl Session {
         let editing = was.is_some();
         let was = was.unwrap_or(&s.name);
         if let Some(previous) = self.kept_loaded().iter().find(|k| k.name == was) {
+            // A name's id follows the name: renamed, such a script has a new session.
+            s.id = if is_named(&previous.id) { named_id(&s.name) } else { previous.id.clone() };
             if s.code == previous.code {
                 s.observed_helpers = previous.observed_helpers.clone();
             }
@@ -433,6 +484,8 @@ impl Session {
             }
         } else if editing {
             return Err(CmdError::Params("the original script is no longer available".into()));
+        } else {
+            s.id = self.kept_id(&s.name);
         }
         let others: Vec<KeptScript> = self.kept_loaded().iter().filter(|k| k.name != was).cloned().collect();
         if others.iter().any(|k| k.name == s.name) {
@@ -455,9 +508,13 @@ impl Session {
             && let Some(store) = &self.store
         {
             let renamed = mailcraft_store::plugins::Resources::rename_script(store, was, &s, shipped);
+            let before = self.kept_loaded().iter().find(|k| k.name == was).map(|k| k.id.clone());
             // Reload both the renamed entry and its grants before it can run.
             self.ai.assistant.kept = None;
             self.kept_load();
+            // A name's id went with the name: the session kept under it with it.
+            let gone = before.into_iter().filter(|id| !self.kept_loaded().iter().any(|k| &k.id == id)).collect();
+            self.store_scripts_gone(gone);
             renamed.map_err(|why| CmdError::Failed(format!("the script could not be renamed: {why}")))?;
             return Ok(s);
         }
