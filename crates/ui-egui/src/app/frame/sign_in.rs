@@ -1,7 +1,7 @@
 //! Starting at sign-in as the system has it (issue #87), followed frame by frame: a Mac takes
 //! seconds to say whether its Login Items allow MailCraft, so the switch is read again until it
-//! has said, and again when the window comes back from elsewhere while they don't, or while
-//! Options shows it (the person may have gone to change it there).
+//! has said, and asked again when Options opens or the window comes back to them from elsewhere
+//! (the person may have gone to change it there).
 
 use super::*;
 use crate::AtSignIn;
@@ -17,12 +17,16 @@ impl MailApp {
         if let Some(focused) = focused {
             self.ui.sign_in_away = !focused;
         }
+        let in_options = self.in_options();
+        let opened = in_options && !self.ui.sign_in_in_options;
+        self.ui.sign_in_in_options = in_options;
         let Some(shown) = self.ui.at_sign_in else { return };
         let asking = shown == AtSignIn::Checking || self.ui.sign_in_asked;
-        // Back from elsewhere: the person may have allowed it there, or (looking at it in
-        // Options) turned it off. Not at every return: asking takes a Mac seconds. Back while
-        // it's being asked, the answer coming may be from before: asked again once it's come.
-        if back && (shown == AtSignIn::NotAllowed || self.in_options()) {
+        // Options opened, or the window back to them from elsewhere: the person may have
+        // changed the system's settings meanwhile. Only there, where the switch shows: asking
+        // takes a Mac seconds. Back while it's being asked, the answer coming may be from
+        // before: asked again once it's come.
+        if in_options && (opened || back) {
             if asking {
                 self.ui.sign_in_again = true;
             } else {

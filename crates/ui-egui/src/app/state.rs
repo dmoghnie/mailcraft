@@ -106,6 +106,8 @@ pub struct UiState {
     /// The window came back while the system was being asked: it's asked again once it has
     /// said, as its answer may be from before the person changed its settings.
     pub(crate) sign_in_again: bool,
+    /// File › Options showed at the last frame: opened, it asks the system again.
+    pub(crate) sign_in_in_options: bool,
     /// The window was closed to the notification area and is hidden.
     pub(crate) in_tray: bool,
     /// A notification's `mailcraft:` link handed over (issue #273): shown, as a click on it is,

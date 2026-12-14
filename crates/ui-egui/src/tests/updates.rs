@@ -419,9 +419,8 @@ fn mailcraft_can_start_as_you_sign_in() {
 
 /// Gap 19: MailCraft's entry turned off in a Mac's Login Items reads as off, and says that only
 /// the person can allow it there, with a button that opens Login Items; turned on again here, it
-/// still says so rather than claiming it's on. The window coming back (from Login Items) asks
-/// again while it's turned off there, or Options shows it, and what was said stays shown till
-/// the system says again.
+/// still says so rather than claiming it's on. The window coming back to Options (from Login
+/// Items) asks again, and what was said stays shown till the system says again.
 #[test]
 fn login_items_turned_off_are_said_and_opened() {
     let ctx = egui::Context::default();
@@ -455,21 +454,16 @@ fn login_items_turned_off_are_said_and_opened() {
     assert_eq!(switch_on(&nodes), Some(false));
     assert!(says(&nodes) && button(&nodes).is_some());
 
+    let mut t = 100.0;
+    let mut focus = |a: &mut MailApp, focused: bool| focused_frame(&ctx, a, &mut t, focused);
+    focus(&mut a, true);
+    assert_eq!(system.borrow().looked_again, 1, "asked as Options opened, not again before it went away");
     // Allowed there, the window comes back: asked again, on (and read again while it's asked).
     system.borrow_mut().not_allowed = false;
     system.borrow_mut().asking = true;
-    let mut t = 100.0;
-    let mut focus = |a: &mut MailApp, focused: bool| {
-        t += 1.0;
-        let mut input = RawInput { time: Some(t), ..Default::default() };
-        input.viewports.entry(egui::ViewportId::ROOT).or_default().focused = Some(focused);
-        let _ = ctx.run_logic(&input, |ctx| a.logic(ctx));
-    };
-    focus(&mut a, true);
-    assert_eq!(system.borrow().looked_again, 0, "not before it went away");
     focus(&mut a, false);
     focus(&mut a, true);
-    assert_eq!(system.borrow().looked_again, 1);
+    assert_eq!(system.borrow().looked_again, 2);
     // While it's asked again, what it said stays: off, and where to allow it, not on.
     assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::NotAllowed));
     let nodes = page(&mut a);
@@ -485,14 +479,18 @@ fn login_items_turned_off_are_said_and_opened() {
     system.borrow_mut().not_allowed = true;
     focus(&mut a, false);
     focus(&mut a, true);
-    assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (2, Some(crate::AtSignIn::NotAllowed)));
-    // Elsewhere than Options, coming back while it's on asks nothing.
-    system.borrow_mut().not_allowed = false;
-    a.act(Action::StartAtSignIn(true));
+    assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (3, Some(crate::AtSignIn::NotAllowed)));
+    // Elsewhere than Options, coming back asks nothing, turned off there or not: Options ask
+    // as they open.
     a.ui.backstage = None;
     focus(&mut a, false);
     focus(&mut a, true);
-    assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (2, Some(crate::AtSignIn::On)));
+    assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (3, Some(crate::AtSignIn::NotAllowed)));
+    system.borrow_mut().not_allowed = false;
+    a.act(Action::StartAtSignIn(true));
+    focus(&mut a, false);
+    focus(&mut a, true);
+    assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (3, Some(crate::AtSignIn::On)));
 }
 
 /// A frame of the window, focused or not.
@@ -529,6 +527,27 @@ fn a_return_while_login_items_are_asked_asks_again() {
     assert_eq!(a.ui.at_sign_in, Some(crate::AtSignIn::NotAllowed), "as Login Items have it now");
     focused_frame(&ctx, &mut a, &mut t, true);
     assert_eq!(system.borrow().looked_again, 1, "asked once more, not at every frame");
+}
+
+/// Gap 19: Login Items changed while MailCraft shows something else are asked again as Options
+/// open, where the switch is: it doesn't go on showing what they said before.
+#[test]
+fn options_opened_ask_login_items_again() {
+    let ctx = egui::Context::default();
+    let system = crate::tests::Shared::new(System { at_sign_in: true, ..Default::default() });
+    let mut a = MailApp::new(Session::open(None, Clock::new(NOW, 0)), Box::new(NullBackend), Box::new(SignsIn(system.clone())));
+    let mut t = 100.0;
+    focused_frame(&ctx, &mut a, &mut t, true);
+    // Turned off in Login Items, back to MailCraft's inbox, then to Options.
+    system.borrow_mut().not_allowed = true;
+    focused_frame(&ctx, &mut a, &mut t, false);
+    focused_frame(&ctx, &mut a, &mut t, true);
+    assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (0, Some(crate::AtSignIn::On)), "nothing asked away from Options");
+    a.act(Action::Backstage(crate::backstage::Page::Options));
+    focused_frame(&ctx, &mut a, &mut t, true);
+    assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (1, Some(crate::AtSignIn::NotAllowed)));
+    focused_frame(&ctx, &mut a, &mut t, true);
+    assert_eq!(system.borrow().looked_again, 1, "as they open, not at every frame");
 }
 
 /// Issue #169: a window MailCraft minimized itself (closed to the Dock, or started put away) is

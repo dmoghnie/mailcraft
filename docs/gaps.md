@@ -325,10 +325,11 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   with the USB stick's drive letter. A sandbox starts an app at sign-in only through its Background
   portal, which MailCraft doesn't ask yet.
 - **Impact:** On a Mac, the option shows MailCraft turned off under **System Settings › General ›
-  Login Items** only some seconds after MailCraft starts, the option is turned on, or the window
-  comes back to Options (from 1 to 41 seconds were seen); it shows on meanwhile. Turned off there
-  while MailCraft is elsewhere than Options, it shows on until then.
-- **Workaround:** Give it a moment: the option turns off by itself, and says where to allow it.
+  Login Items** only some seconds after MailCraft starts or the option is turned on (from 1 to 41
+  seconds were seen); it shows on meanwhile. A change made there shows as long after Options
+  open, or the window comes back to them.
+- **Workaround:** Give it a moment: the option follows Login Items by itself, and says where to
+  allow MailCraft.
 - **Cause:** An app reads its own Login Items switch through Apple's ServiceManagement framework,
   which Rust reaches only with `unsafe` code, kept out of the app. MailCraft reads the list
   `sfltool dumpbtm` prints instead: every user's items, slow to come.
