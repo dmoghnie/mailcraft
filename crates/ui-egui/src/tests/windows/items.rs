@@ -344,6 +344,36 @@ fn saving_an_item_changed_meanwhile_says_so() {
     assert!(MailApp::lock(&app).session.find_task(&uid).is_none(), "not made again");
 }
 
+/// A deal changed in the main window while its form is open in its window (a change the person
+/// approved there: its stage, a task linked): Save says so, rather than put back the stage and
+/// take the task off; Save again keeps what the form has.
+#[test]
+fn saving_a_deal_changed_meanwhile_says_so() {
+    let (app, _ctx, _) = opened("item-window-deal-changed", |a| {
+        // The agents' store there, its deals read.
+        if let Some(request) = a.take_hub_request() {
+            request.reply.send(Ok(Vec::new())).ok();
+        }
+        a.take_hub_request();
+        let made = a.session.run("hub.save", &json!({"title": "Rebrand", "stage": "lead"})).unwrap();
+        Dialog::open_deal(&a.session, made["deal"].as_str().unwrap()).unwrap()
+    });
+    let (uid, p) = match &MailApp::lock(&app).ui.item {
+        Some(Dialog::Deal(f)) => (f.uid.clone().unwrap(), f.params()),
+        _ => panic!("the deal isn't open in its window"),
+    };
+    let task = json!({"kind": "task", "account": "sample", "item": "task-stage@sample.mailcraft"});
+    MailApp::lock(&app).session.run("hub.save", &json!({"deal": uid, "stage": "proposal", "links": [task]})).unwrap();
+    let stored = |app: &SharedApp| MailApp::lock(app).session.hub.deal(&uid).map(|d| (d.stage, d.links.len()));
+    MailApp::lock(&app).act(Action::ForItem(Box::new(Action::Submit("hub.save", p.clone()))));
+    assert!(matches!(&MailApp::lock(&app).ui.item, Some(Dialog::Deal(f)) if f.error.as_ref().is_some_and(|e| e.contains("changed"))));
+    assert_eq!(stored(&app), Some((mailcraft_engine::hub::Stage::Proposal, 1)), "the stage and the task stay");
+    // Save again: what the form has is kept, as asked.
+    MailApp::lock(&app).act(Action::ForItem(Box::new(Action::Submit("hub.save", p))));
+    assert!(MailApp::lock(&app).ui.item.is_none(), "saved and closed");
+    assert_eq!(stored(&app), Some((mailcraft_engine::hub::Stage::Lead, 0)));
+}
+
 /// One item is open at a time: another opened meanwhile brings the open one's window forward and
 /// says it's still open, rather than putting away what's typed there; a person's card, with nothing
 /// typed in it, gives way. A form the item's window opens (a contact from a person's card) takes

@@ -48,10 +48,11 @@ impl MailApp {
 
     /// Why the item's form, in its window, isn't saved now (`id` its command): the item was
     /// deleted, or changed, since it was opened there, as the main window beside it can do (a
-    /// time dragged in the calendar, a contact edited): saved, the form would put back what was
-    /// there before. Changed, it's said once: Save again keeps what the form has.
+    /// time dragged in the calendar, a contact edited, a change to a deal approved): saved, the
+    /// form would put back what was there before (a deal's form sends every link it should have).
+    /// Changed, it's said once: Save again keeps what the form has.
     pub(crate) fn item_changed_since(&mut self, id: &str) -> Option<String> {
-        if !matches!(id, "event.update" | "task.update" | "contact.update") {
+        if !matches!(id, "event.update" | "task.update" | "contact.update" | "hub.save") {
             return None;
         }
         let now = as_stored(self.ui.item.as_ref()?, &self.session)?;
