@@ -68,10 +68,34 @@ pub enum LinkKind {
 
 /// A task or a message a deal links to, of an account.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Link {
     pub kind: LinkKind,
     pub account: String,
     pub item: String,
+    /// A message's Message-ID, once known: a move gives a message a new key, and the link finds
+    /// it again by this ([`crate::Session::follow_deal_links`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message_id: Option<String>,
+}
+
+impl Link {
+    /// Task `uid` of `account`.
+    pub fn task(account: &str, uid: &str) -> Link {
+        Link { kind: LinkKind::Task, account: account.to_string(), item: uid.to_string(), message_id: None }
+    }
+
+    /// The message `key` names, with its Message-ID when it has one.
+    pub fn message(key: &mailcraft_model::MessageKey, message_id: &str) -> Link {
+        let message_id = Some(message_id.trim()).filter(|id| message_id_ok(id)).map(str::to_string);
+        Link { kind: LinkKind::Message, account: key.account.clone(), item: key.to_id(), message_id }
+    }
+
+    /// Whether it's to the same task or message as `other`, whatever each knows of its
+    /// Message-ID.
+    pub fn same(&self, other: &Link) -> bool {
+        self.kind == other.kind && self.account == other.account && self.item == other.item
+    }
 }
 
 /// A deal.
@@ -115,6 +139,17 @@ pub enum HubWrite {
     Save { deal: Deal },
     /// Deal `deal` (its uid) linked to `link`.
     Link { deal: String, link: Link },
+    /// Deal `deal`'s link to `link` taken off: by hand, or as Undo of a link.
+    Unlink { deal: String, link: Link },
+    /// Deal `deal`'s link to the message keyed `from` now to `to`, the message's key now, with its
+    /// Message-ID: the message moved, or (`from` and `to` the same) its Message-ID was learnt.
+    Follow {
+        deal: String,
+        from: String,
+        to: String,
+        #[serde(rename = "messageId")]
+        message_id: String,
+    },
 }
 
 fn plain(text: &str, most: usize) -> bool {
@@ -178,14 +213,53 @@ pub fn check(deal: &Deal) -> Result<(), String> {
     Ok(())
 }
 
-/// `link` checked: a message's key starts with its account.
+/// The most characters of a Message-ID a link keeps: the longest line a message may have.
+pub const MESSAGE_ID_MOST: usize = 998;
+
+/// Whether `id` can be kept as a message's Message-ID.
+pub fn message_id_ok(id: &str) -> bool {
+    !id.is_empty() && plain(id, MESSAGE_ID_MOST) && !id.contains(char::is_whitespace)
+}
+
+/// `link` checked: a message's key starts with its account; a Message-ID is a message's.
 pub fn check_link(link: &Link) -> Result<(), String> {
     let keyed = match link.kind {
-        LinkKind::Task => true,
-        LinkKind::Message => link.item.strip_prefix(link.account.as_str()).is_some_and(|rest| rest.starts_with(':')),
+        LinkKind::Task => link.message_id.is_none(),
+        LinkKind::Message => {
+            link.item.strip_prefix(link.account.as_str()).is_some_and(|rest| rest.starts_with(':'))
+                && link.message_id.as_deref().is_none_or(message_id_ok)
+        }
     };
     if !keyed || link.account.is_empty() || link.item.is_empty() || !plain(&link.account, 256) || !plain(&link.item, 2048) {
         return Err("a link is a task or a message, by its account and key".into());
+    }
+    Ok(())
+}
+
+/// The deal `uid` names in `deals`, to change.
+fn kept<'a>(deals: &'a mut [Deal], uid: &str) -> Result<&'a mut Deal, String> {
+    deals.iter_mut().find(|d| d.uid == uid).ok_or_else(|| "that deal isn't in the hub".into())
+}
+
+/// The message link `from` of `deal` made `to`, with `message_id`: merged into a link to `to`
+/// the deal has already. A link the deal no longer has is left be: it changed meanwhile.
+fn follow(deal: &mut Deal, from: &str, to: &str, message_id: &str) -> Result<(), String> {
+    let Some(at) = deal.links.iter().position(|l| l.kind == LinkKind::Message && l.item == from) else { return Ok(()) };
+    let account = deal.links.get(at).map(|l| l.account.clone()).unwrap_or_default();
+    let moved = Link { kind: LinkKind::Message, account, item: to.to_string(), message_id: Some(message_id.to_string()) };
+    check_link(&moved)?;
+    match deal.links.iter().position(|l| l.same(&moved)) {
+        Some(there) if there != at => {
+            if let Some(l) = deal.links.get_mut(there) {
+                l.message_id.get_or_insert(message_id.to_string());
+            }
+            deal.links.remove(at);
+        }
+        _ => {
+            if let Some(l) = deal.links.get_mut(at) {
+                *l = moved;
+            }
+        }
     }
     Ok(())
 }
@@ -204,14 +278,16 @@ fn apply(deals: &mut Vec<Deal>, write: &HubWrite) -> Result<(), String> {
         }
         HubWrite::Link { deal, link } => {
             check_link(link)?;
-            let kept = deals.iter_mut().find(|d| d.uid == *deal).ok_or("that deal isn't in the hub")?;
-            if !kept.links.contains(link) {
+            let kept = kept(deals, deal)?;
+            if !kept.links.iter().any(|l| l.same(link)) {
                 if kept.links.len() >= LINKS_MOST {
                     return Err(format!("a deal links to at most {LINKS_MOST} tasks and messages"));
                 }
                 kept.links.push(link.clone());
             }
         }
+        HubWrite::Unlink { deal, link } => kept(deals, deal)?.links.retain(|l| !l.same(link)),
+        HubWrite::Follow { deal, from, to, message_id } => follow(kept(deals, deal)?, from, to, message_id)?,
     }
     Ok(())
 }
@@ -250,6 +326,11 @@ pub struct Hub {
     /// Why a change approved wasn't kept and was let go: the store refused it, or the deal it
     /// changes is no longer there.
     refused: Option<String>,
+    /// The messages (their keys) open deals link to that are gone: not where they were, and
+    /// nowhere else in their account by their Message-ID ([`crate::Session::follow_deal_links`]).
+    gone: Vec<String>,
+    /// When their links were last followed.
+    pub(crate) followed_at: Option<i64>,
 }
 
 impl Hub {
@@ -289,6 +370,16 @@ impl Hub {
         self.refused.as_deref()
     }
 
+    /// Whether the message keyed `item` that a deal links to is gone: found neither where it was
+    /// nor anywhere else in its account. One not found yet, its folder not read, isn't.
+    pub fn gone(&self, item: &str) -> bool {
+        self.gone.iter().any(|g| g == item)
+    }
+
+    pub(crate) fn set_gone(&mut self, gone: Vec<String>) {
+        self.gone = gone;
+    }
+
     /// A change the person approved: made in the window's copy at once, kept by the store with
     /// the next batch.
     pub fn write(&mut self, write: HubWrite) -> Result<(), String> {
@@ -297,6 +388,18 @@ impl Hub {
         }
         apply(&mut self.deals, &write)?;
         self.outbox.push(write);
+        Ok(())
+    }
+
+    /// Changes the person made by hand, all of them or, when one can't be made, none.
+    pub fn write_all(&mut self, writes: Vec<HubWrite>) -> Result<(), String> {
+        let mut trial = self.deals.clone();
+        for write in &writes {
+            apply(&mut trial, write)?;
+        }
+        for write in writes {
+            self.write(write)?;
+        }
         Ok(())
     }
 
@@ -320,6 +423,8 @@ impl Hub {
         self.error = None;
         self.retry_at = 0;
         self.refused = None;
+        self.gone.clear();
+        self.followed_at = None;
     }
 
     /// The batch to send the store now, at `now`: the store is there. None while one is on its
@@ -379,6 +484,11 @@ impl Hub {
         }
     }
 }
+
+mod editing;
+mod following;
+
+pub use editing::OFFERED_EACH;
 
 #[cfg(test)]
 mod tests;

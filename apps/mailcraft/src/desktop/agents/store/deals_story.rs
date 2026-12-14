@@ -164,7 +164,7 @@ fn a_batch_the_store_refuses_holds_back_nothing_after_it() {
     };
     let rebrand = Deal { uid: "deal-1".into(), title: "Rebrand".into(), ..Deal::default() };
     assert_eq!(hub(vec![HubWrite::Save { deal: rebrand.clone() }]).unwrap().len(), 1);
-    let task = mailcraft_engine::hub::Link { kind: LinkKind::Task, account: "sample".into(), item: "task-1".into() };
+    let task = mailcraft_engine::hub::Link::task("sample", "task-1");
     let gone = HubWrite::Link { deal: "deal-gone".into(), link: task.clone() };
     match hub(vec![gone]) {
         Err(NotKept::Refused { deals, .. }) => assert_eq!(deals.iter().map(|d| d.uid.as_str()).collect::<Vec<_>>(), ["deal-1"]),

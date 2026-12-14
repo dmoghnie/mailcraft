@@ -16,7 +16,13 @@ fn deal_json(d: &Deal) -> Value {
         "stage": f.stage,
         "value": f.value.as_ref().map(|(value, _)| value), "currency": f.value.as_ref().map(|(_, currency)| currency),
         "nextStep": f.next_step, "by": d.changed_by,
-        "links": d.links.iter().map(|l| json!({"kind": l.kind, "account": l.account, "item": l.item})).collect::<Vec<_>>(),
+        "links": d.links.iter().map(|l| {
+            let mut link = json!({"kind": l.kind, "account": l.account, "item": l.item});
+            if let Some(id) = &l.message_id {
+                link["messageId"] = json!(id);
+            }
+            link
+        }).collect::<Vec<_>>(),
     })
 }
 
@@ -52,7 +58,12 @@ fn fields(v: &Value) -> Result<Fields, &'static str> {
 
 fn link(v: &Value) -> Result<Link, &'static str> {
     let text = |k: &str| v[k].as_str().map(str::to_owned).ok_or("Invalid link");
-    Ok(Link { kind: text("kind")?, account: text("account")?, item: text("item")? })
+    let message_id = match v.get("messageId") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(id)) => Some(id.clone()),
+        Some(_) => return Err("Invalid link"),
+    };
+    Ok(Link { kind: text("kind")?, account: text("account")?, item: text("item")?, message_id })
 }
 
 /// `local.hub`: the window's writes saved, all or none, and every deal read back.
@@ -63,6 +74,11 @@ pub(super) async fn local(db: &PGlite, p: &Value) -> Result<Value, &'static str>
         .map(|w| match w["op"].as_str() {
             Some("save") => Ok(Write::Save { uid: w["deal"]["uid"].as_str().ok_or("Invalid deal")?.to_owned(), fields: fields(&w["deal"])? }),
             Some("link") => Ok(Write::Link { deal: w["deal"].as_str().ok_or("Invalid deal")?.to_owned(), link: link(&w["link"])? }),
+            Some("unlink") => Ok(Write::Unlink { deal: w["deal"].as_str().ok_or("Invalid deal")?.to_owned(), link: link(&w["link"])? }),
+            Some("follow") => {
+                let text = |k: &str| w[k].as_str().map(str::to_owned).ok_or("Invalid hub write");
+                Ok(Write::Follow { deal: text("deal")?, from: text("from")?, to: text("to")?, message_id: text("messageId")? })
+            }
             _ => Err("Invalid hub write"),
         })
         .collect::<Result<Vec<_>, _>>()?;

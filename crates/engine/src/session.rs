@@ -233,6 +233,8 @@ pub enum Undo {
     /// A rule MailCraft's AI deleted (`now` none: put back at its place `at`) or changed (to
     /// `now`: put back as it `was`).
     Rule { at: usize, was: Box<mailcraft_model::organize::Rule>, now: Option<Box<mailcraft_model::organize::Rule>> },
+    /// A deal changed by hand (`hub.save`): the changes that put its fields and links back.
+    Deal { writes: Vec<crate::hub::HubWrite> },
 }
 
 /// A message's follow-up as MailCraft kept it, for Undo: by its follow-up id, its due and done

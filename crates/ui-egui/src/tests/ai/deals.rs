@@ -38,8 +38,8 @@ fn open_deals_are_listed_in_tasks_and_open_their_conversation_and_task() {
         value: Some("4800".into()),
         currency: Some("EUR".into()),
         links: vec![
-            Link { kind: LinkKind::Message, account: "sample".into(), item: story.clone() },
-            Link { kind: LinkKind::Task, account: "sample".into(), item: "task-stage@sample.mailcraft".into() },
+            Link { kind: LinkKind::Message, account: "sample".into(), item: story.clone(), message_id: None },
+            Link::task("sample", "task-stage@sample.mailcraft"),
         ],
         ..Deal::default()
     };
@@ -124,7 +124,7 @@ fn an_agents_change_to_a_deal_naming_a_kept_account_is_refused_by_its_uid() {
     let linked = Deal {
         uid: "deal-linked".into(),
         title: "Catalogue".into(),
-        links: vec![Link { kind: LinkKind::Message, account: "gallery".into(), item: "gallery:1:2:INBOX".into() }],
+        links: vec![Link { kind: LinkKind::Message, account: "gallery".into(), item: "gallery:1:2:INBOX".into(), message_id: None }],
         ..Deal::default()
     };
     store_has(&mut a, vec![gallery, linked]);

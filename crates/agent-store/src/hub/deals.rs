@@ -23,6 +23,9 @@ pub struct Link {
     pub account: String,
     /// The task's uid, or the message's key.
     pub item: String,
+    /// A message's Message-ID, once the window knows it: a move gives the message a new key, and
+    /// the window finds it again by this.
+    pub message_id: Option<String>,
 }
 
 /// A deal as it's written: every field as it should be (what's left out is none).
@@ -52,8 +55,27 @@ pub struct Deal {
 /// A change the window saves.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Write {
-    Save { uid: String, fields: Fields },
-    Link { deal: String, link: Link },
+    Save {
+        uid: String,
+        fields: Fields,
+    },
+    Link {
+        deal: String,
+        link: Link,
+    },
+    /// A link taken off, by its kind and item.
+    Unlink {
+        deal: String,
+        link: Link,
+    },
+    /// The deal's link to the message keyed `from` now to `to`, with its Message-ID: the message
+    /// moved, or (the same key) its Message-ID was learnt.
+    Follow {
+        deal: String,
+        from: String,
+        to: String,
+        message_id: String,
+    },
 }
 
 fn invalid(what: &str) -> Error {
@@ -130,11 +152,20 @@ pub fn check(fields: &Fields) -> Result<(), Error> {
     Ok(())
 }
 
-/// `link` checked: a task or a message, of an account; a message's key starts with its account.
+/// Whether `id` is a Message-ID a link keeps: at most a message's longest line, in one word.
+fn message_id_ok(id: &str) -> bool {
+    !id.is_empty() && plain(id, 998) && !id.contains(char::is_whitespace)
+}
+
+/// `link` checked: a task or a message, of an account; a message's key starts with its account,
+/// and a Message-ID is only a message's.
 pub fn check_link(link: &Link) -> Result<(), Error> {
     let kind_ok = match link.kind.as_str() {
-        "task" => true,
-        "message" => link.item.strip_prefix(link.account.as_str()).is_some_and(|rest| rest.starts_with(':')),
+        "task" => link.message_id.is_none(),
+        "message" => {
+            link.item.strip_prefix(link.account.as_str()).is_some_and(|rest| rest.starts_with(':'))
+                && link.message_id.as_deref().is_none_or(message_id_ok)
+        }
         _ => false,
     };
     if !kind_ok || link.account.is_empty() || link.item.is_empty() || !plain(&link.account, 256) || !plain(&link.item, 2048) {
@@ -198,14 +229,54 @@ async fn link(tx: &Transaction<'_>, uid: &str, link: &Link, by: Option<i64>) -> 
     }
     let added = tx
         .query(
-            "INSERT INTO agent_hub_links(deal,kind,account,item) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id",
-            &[&deal, &link.kind, &link.account, &link.item],
+            "INSERT INTO agent_hub_links(deal,kind,account,item,message_id) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING id",
+            &[&deal, &link.kind, &link.account, &link.item, &link.message_id],
         )
         .await?;
     if !added.is_empty() {
         tx.query("UPDATE agent_hub_deals SET changed_by=$2, updated_at=CURRENT_TIMESTAMP WHERE id=$1", &[&deal, &by]).await?;
     }
     Ok(!added.is_empty())
+}
+
+/// The id of deal `uid`, held for the transaction.
+async fn deal_id(tx: &Transaction<'_>, uid: &str) -> Result<i64, Error> {
+    let rows = tx.query("SELECT id FROM agent_hub_deals WHERE uid=$1 FOR UPDATE", &[&uid]).await?;
+    rows.first().ok_or_else(unavailable)?.get::<i64>(0)
+}
+
+/// Deal `uid`'s link to `l` taken off, by the person.
+async fn unlink(tx: &Transaction<'_>, uid: &str, l: &Link) -> Result<(), Error> {
+    let deal = deal_id(tx, uid).await?;
+    let gone = tx.query("DELETE FROM agent_hub_links WHERE deal=$1 AND kind=$2 AND item=$3 RETURNING id", &[&deal, &l.kind, &l.item]).await?;
+    if !gone.is_empty() {
+        tx.query("UPDATE agent_hub_deals SET changed_by=NULL, updated_at=CURRENT_TIMESTAMP WHERE id=$1", &[&deal]).await?;
+    }
+    Ok(())
+}
+
+/// Deal `uid`'s link to the message keyed `from` made one to `to`, with `message_id`; merged
+/// into a link to `to` the deal has already. A link it no longer has is left be. Where the
+/// message is isn't a change to the deal: who last changed it stays.
+async fn follow(tx: &Transaction<'_>, uid: &str, from: &str, to: &str, message_id: &str) -> Result<(), Error> {
+    let deal = deal_id(tx, uid).await?;
+    let rows = tx.query("SELECT account FROM agent_hub_links WHERE deal=$1 AND kind='message' AND item=$2", &[&deal, &from]).await?;
+    let Some(row) = rows.first() else { return Ok(()) };
+    let moved = Link { kind: "message".into(), account: row.get(0)?, item: to.to_owned(), message_id: Some(message_id.to_owned()) };
+    check_link(&moved)?;
+    let there = !tx.query("SELECT 1 FROM agent_hub_links WHERE deal=$1 AND kind='message' AND item=$2", &[&deal, &to]).await?.is_empty();
+    if there && from != to {
+        tx.query(
+            "UPDATE agent_hub_links SET message_id=coalesce(message_id,$3) WHERE deal=$1 AND kind='message' AND item=$2",
+            &[&deal, &to, &message_id],
+        )
+        .await?;
+        tx.query("DELETE FROM agent_hub_links WHERE deal=$1 AND kind='message' AND item=$2", &[&deal, &from]).await?;
+    } else {
+        tx.query("UPDATE agent_hub_links SET item=$3, message_id=$4 WHERE deal=$1 AND kind='message' AND item=$2", &[&deal, &from, &to, &message_id])
+            .await?;
+    }
+    Ok(())
 }
 
 /// The condition that deal `d` names no account in `$1` (those kept from agents): its contact's,
@@ -231,7 +302,10 @@ async fn all(tx: &Transaction<'_>, hidden: &[String]) -> Result<Vec<Deal>, Error
         )
         .await?;
     let links = tx
-        .query("SELECT l.deal,l.kind,l.account,l.item FROM agent_hub_links l JOIN agent_hub_deals d ON d.id=l.deal ORDER BY l.deal,l.id", &[])
+        .query(
+            "SELECT l.deal,l.kind,l.account,l.item,l.message_id FROM agent_hub_links l JOIN agent_hub_deals d ON d.id=l.deal ORDER BY l.deal,l.id",
+            &[],
+        )
         .await?;
     let mut deals = Vec::with_capacity(rows.len());
     for r in &rows {
@@ -247,7 +321,7 @@ async fn all(tx: &Transaction<'_>, hidden: &[String]) -> Result<Vec<Deal>, Error
         let mut own = Vec::new();
         for l in &links {
             if l.get::<i64>(0)? == id {
-                own.push(Link { kind: l.get(1)?, account: l.get(2)?, item: l.get(3)? });
+                own.push(Link { kind: l.get(1)?, account: l.get(2)?, item: l.get(3)?, message_id: l.get(4)? });
             }
         }
         deals.push(Deal {
@@ -273,6 +347,8 @@ pub async fn local_apply(db: &PGlite, writes: &[Write]) -> Result<Vec<Deal>, Err
             Write::Link { deal, link: l } => {
                 link(&tx, deal, l, None).await?;
             }
+            Write::Unlink { deal, link: l } => unlink(&tx, deal, l).await?,
+            Write::Follow { deal, from, to, message_id } => follow(&tx, deal, from, to, message_id).await?,
         }
     }
     let deals = all(&tx, &[]).await?;
@@ -361,8 +437,12 @@ mod tests {
         assert!(amount_ok("1200") && amount_ok("1200.5") && amount_ok("0.0001") && !amount_ok("1.") && !amount_ok("-1") && !amount_ok("1,200"));
         let fields = |stage: &str| Fields { title: "Rebrand".into(), stage: stage.into(), ..Fields::default() };
         assert!(check(&fields("lead")).is_ok() && check(&fields("maybe")).is_err());
-        let message = |item: &str| Link { kind: "message".into(), account: "sample".into(), item: item.into() };
+        let message = |item: &str| Link { kind: "message".into(), account: "sample".into(), item: item.into(), message_id: None };
         assert!(check_link(&message("sample:1:2:INBOX")).is_ok());
+        let known = |id: &str| Link { message_id: Some(id.into()), ..message("sample:1:2:INBOX") };
+        assert!(check_link(&known("<a@studio.example>")).is_ok() && check_link(&known("a b")).is_err() && check_link(&known("")).is_err());
+        let task = Link { kind: "task".into(), account: "sample".into(), item: "t".into(), message_id: Some("<a@studio.example>".into()) };
+        assert!(check_link(&task).is_err(), "a Message-ID is a message's");
         assert!(check_link(&message("work:1:2:INBOX")).is_err(), "a message's key names its account");
     }
 }

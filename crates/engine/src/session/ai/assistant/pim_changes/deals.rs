@@ -184,7 +184,8 @@ impl Session {
             let name = super::super::links::message_name(&l.item);
             talks.push(match self.shared_of(&key) {
                 Some(m) => format!("“{}” [{name}]", quoted(&m.subject)),
-                None => format!("a message no longer where it was [{name}]"),
+                None if self.hub.gone(&l.item) => format!("a message no longer in its account [{name}]"),
+                None => format!("a message not found where it was yet [{name}]"),
             });
             messages.push(l.item.clone());
         }
@@ -270,13 +271,14 @@ impl Session {
         if how.is_empty() { String::new() } else { format!(": {}", how.join("; ")) }
     }
 
-    /// The message `id` names, of an account the chat's model may read, still there.
-    fn deal_message(&mut self, chat: &Chat, id: &str) -> Result<(MessageKey, String), String> {
+    /// The message `id` names, of an account the chat's model may read, still there: a link to
+    /// it (with its Message-ID, which it's found by once it moves), and its subject.
+    fn deal_message(&mut self, chat: &Chat, id: &str) -> Result<(Link, String), String> {
         let key =
             chat.message_named(id).ok_or_else(|| format!("`{}` isn't a message's id the tools gave", id.chars().take(80).collect::<String>()))?;
         self.readable_by(chat, &key.account)?;
         let m = self.shared_of(&key).ok_or_else(|| format!("there's no message {id} (any more)"))?;
-        Ok((key, m.subject.clone()))
+        Ok((Link::message(&key, &m.message_id), m.subject.clone()))
     }
 
     /// The deal `add_deal` asks for with `input`, checked, and its card's line.
@@ -291,10 +293,9 @@ impl Session {
         let mut what = format!("Add the deal “{}”{}", quoted(&deal.title), self.deal_said(&Deal::default(), &deal));
         let mut writes = vec![HubWrite::Save { deal }];
         if let Some(id) = text(input, "conversation") {
-            let (key, subject) = self.deal_message(chat, id)?;
+            let (link, subject) = self.deal_message(chat, id)?;
             what.push_str(&format!("; from “{}”", quoted(&subject)));
-            writes
-                .push(HubWrite::Link { deal: uid.clone(), link: Link { kind: LinkKind::Message, account: key.account.clone(), item: key.to_id() } });
+            writes.push(HubWrite::Link { deal: uid.clone(), link });
         }
         let done = format!("Done: added to the deals, as {}.", deal_name(&uid));
         Ok((what, PimChange::Hub { writes, done }))
@@ -333,15 +334,15 @@ impl Session {
                     let (account, uid) = (account.clone(), uid.clone());
                     self.readable_by(chat, &account)?;
                     let task = self.find_task_in(Some(&account), &uid).ok_or("that task isn't in the tasks any more")?;
-                    (Link { kind: LinkKind::Task, account, item: uid }, format!("the task “{}”", quoted(&task.task.title)))
+                    (Link::task(&account, &uid), format!("the task “{}”", quoted(&task.task.title)))
                 }
                 Some(other) => return Err(format!("{id} is {}: a deal links to tasks and messages", a(other.kind()))),
                 None => {
-                    let (key, subject) = self.deal_message(chat, id)?;
-                    (Link { kind: LinkKind::Message, account: key.account.clone(), item: key.to_id() }, format!("“{}”", quoted(&subject)))
+                    let (link, subject) = self.deal_message(chat, id)?;
+                    (link, format!("“{}”", quoted(&subject)))
                 }
             };
-            if deal.links.contains(&link) || writes.iter().any(|w| matches!(w, HubWrite::Link { link: l, .. } if *l == link)) {
+            if deal.links.iter().any(|l| l.same(&link)) || writes.iter().any(|w| matches!(w, HubWrite::Link { link: l, .. } if l.same(&link))) {
                 continue;
             }
             named.push(said);
@@ -377,7 +378,7 @@ impl Session {
 
     /// Task `uid` of `account`, just added, linked to deal `deal`: said after what was done.
     pub(in crate::session::ai::assistant) fn link_new_task(&mut self, deal: &str, account: &str, uid: &str) -> String {
-        let link = Link { kind: LinkKind::Task, account: account.to_string(), item: uid.to_string() };
+        let link = Link::task(account, uid);
         match self.hub.write(HubWrite::Link { deal: deal.to_string(), link }) {
             Ok(()) => format!(" It's linked to the deal {}.", deal_name(deal)),
             Err(why) => format!(" It couldn't be linked to the deal: {why}."),

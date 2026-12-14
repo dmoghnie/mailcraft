@@ -5,7 +5,7 @@ fn deal(uid: &str, title: &str) -> Deal {
 }
 
 fn task(uid: &str) -> Link {
-    Link { kind: LinkKind::Task, account: "sample".into(), item: uid.into() }
+    Link::task("sample", uid)
 }
 
 /// What's approved shows at once, goes to the store in one batch at a time, and what's
@@ -98,6 +98,49 @@ fn a_deal_is_checked_as_the_store_checks_it() {
     ] {
         assert!(check(&bad).is_err(), "{bad:?}");
     }
-    let message = |item: &str| Link { kind: LinkKind::Message, account: "sample".into(), item: item.into() };
+    let message = |item: &str| Link { kind: LinkKind::Message, account: "sample".into(), item: item.into(), message_id: None };
     assert!(check_link(&message("sample:1:4:INBOX")).is_ok() && check_link(&message("work:1:4:INBOX")).is_err());
+}
+
+/// A link taken off goes; a message's link follows it to its new key, merged into a link to
+/// that key the deal has already, and one changed meanwhile is left be.
+#[test]
+fn links_are_taken_off_and_follow_their_messages() {
+    let mut hub = Hub::default();
+    assert!(hub.take(0).is_some());
+    let message = |item: &str, id: Option<&str>| Link {
+        kind: LinkKind::Message,
+        account: "sample".into(),
+        item: item.into(),
+        message_id: id.map(str::to_string),
+    };
+    let had = vec![task("t1"), message("sample:1:4:INBOX", None), message("sample:1:9:Archive", None)];
+    hub.stored(Ok(vec![Deal { links: had, ..deal("d1", "Rebrand") }]), 0);
+    // Known by its key alone, a link is the same whatever it knows of its Message-ID.
+    hub.write(HubWrite::Link { deal: "d1".into(), link: message("sample:1:4:INBOX", Some("<a@studio.example>")) }).unwrap();
+    assert_eq!(hub.deals()[0].links.len(), 3);
+    hub.write(HubWrite::Unlink { deal: "d1".into(), link: task("t1") }).unwrap();
+    assert!(hub.deals()[0].linked(LinkKind::Task).next().is_none());
+    let follow =
+        |from: &str, to: &str| HubWrite::Follow { deal: "d1".into(), from: from.into(), to: to.into(), message_id: "<a@studio.example>".into() };
+    hub.write(follow("sample:1:4:INBOX", "sample:1:12:Projects")).unwrap();
+    assert_eq!(hub.deals()[0].links[0], message("sample:1:12:Projects", Some("<a@studio.example>")));
+    // Moved to where another link already is: one link, knowing its Message-ID.
+    hub.write(follow("sample:1:12:Projects", "sample:1:9:Archive")).unwrap();
+    assert_eq!(hub.deals()[0].links, [message("sample:1:9:Archive", Some("<a@studio.example>"))]);
+    // Changed meanwhile: nothing to follow.
+    hub.write(follow("sample:1:4:INBOX", "sample:1:20:INBOX")).unwrap();
+    assert_eq!(hub.deals()[0].links.len(), 1);
+    // Never to another account, nor with a Message-ID that isn't one.
+    assert!(hub.write(follow("sample:1:9:Archive", "work:1:2:INBOX")).is_err());
+    let bad = HubWrite::Follow { deal: "d1".into(), from: "sample:1:9:Archive".into(), to: "sample:1:2:INBOX".into(), message_id: "a b".into() };
+    assert!(hub.write(bad).is_err());
+    assert!(hub.write(HubWrite::Unlink { deal: "d9".into(), link: task("t1") }).is_err(), "no such deal");
+    // All or none.
+    let writes = vec![
+        HubWrite::Unlink { deal: "d1".into(), link: message("sample:1:9:Archive", None) },
+        HubWrite::Unlink { deal: "d9".into(), link: task("t1") },
+    ];
+    assert!(hub.write_all(writes).is_err());
+    assert_eq!(hub.deals()[0].links.len(), 1, "none of it made");
 }

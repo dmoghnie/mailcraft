@@ -557,6 +557,16 @@ impl Session {
                 Ok(serde_json::json!({ "undone": "event", "uid": uid, "calendar": calendar }))
             }
             Undo::Rule { at, was, now } => self.rule_back(at, *was, now.map(|n| *n)),
+            Undo::Deal { writes } => {
+                let deal = writes.first().map(|w| match w {
+                    crate::hub::HubWrite::Save { deal } => deal.uid.clone(),
+                    crate::hub::HubWrite::Link { deal, .. }
+                    | crate::hub::HubWrite::Unlink { deal, .. }
+                    | crate::hub::HubWrite::Follow { deal, .. } => deal.clone(),
+                });
+                self.hub.write_all(writes).map_err(|why| CmdError::Failed(format!("the deal can't be put back: {why}")))?;
+                Ok(serde_json::json!({ "undone": "deal", "deal": deal }))
+            }
         }
     }
 
