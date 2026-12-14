@@ -382,6 +382,10 @@ pub struct ChatHead {
     pub updated: i64,
     /// Older headers omit this and recover the state from the saved chat.
     pub waits_on_you: Option<bool>,
+    /// Its file is sealed with a key this computer's keychain hasn't (gap 41): it can't be
+    /// read here, only deleted. Found as it's read, never kept.
+    #[serde(skip)]
+    pub locked: bool,
 }
 
 /// The assistant as it runs: the chats kept, those read so far, and the questions they wait on.
@@ -440,6 +444,8 @@ pub struct Assistant {
     automations: automations::Automations,
     /// How each reply went ([`trace`]).
     traces: trace::Traces,
+    /// The key the chats are sealed with, and the keychain it's kept in ([`kept::Lock`]).
+    lock: kept::Lock,
 }
 
 impl Assistant {

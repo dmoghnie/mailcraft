@@ -27,7 +27,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
 fn list_chats(s: &mut Session, v: &Value) -> CmdResult {
     s.assistant_load();
     let assistant = &s.ai.assistant;
-    let row = |h: &ChatHead| json!({"id": h.id, "title": h.title, "created": h.created, "updated": h.updated, "unread": h.unread, "asking": assistant.asking(&h.id).is_some(), "waitsOnYou": h.waits_on_you, "automationOrigin": h.automation_origin});
+    let row = |h: &ChatHead| json!({"id": h.id, "title": h.title, "created": h.created, "updated": h.updated, "unread": h.unread, "asking": assistant.asking(&h.id).is_some(), "waitsOnYou": h.waits_on_you, "automationOrigin": h.automation_origin, "locked": h.locked});
     if ["limit", "cursor", "query"].iter().all(|key| v.get(key).is_none()) {
         return Ok(json!({"chats": assistant.heads().map(row).collect::<Vec<_>>()}));
     }

@@ -1,16 +1,25 @@
 //! The assistant's chats kept on this computer: a list of them (`assistant.json`), and each
 //! chat in a file of its own (`assistant-<id>.json`), read when it's first wanted. A deleted
-//! chat's file goes. Without a cache (the browser's), they last as long as the session.
+//! chat's file goes. Without a cache (the browser's), they last as long as the session. Where
+//! the session has the system keychain, they're kept sealed ([`lock`]).
 
 use super::*;
 use crate::{CmdError, Session};
+use lock::Kept;
 use mailcraft_store::{Store, StoreError};
+
+mod lock;
+
+pub(super) use lock::Lock;
 
 /// The list of chats kept.
 const HEADS_DOC: &str = "assistant.json";
 
 /// How each chat's file is named: this, its id, `.json`.
 const CHAT_DOC: &str = "assistant-";
+
+/// Why a locked chat can't be read.
+const LOCKED: &str = "this chat is locked: its key isn't in this computer's keychain";
 
 /// What a chat says, read again, when MailCraft closed before the answer it waited for came.
 const CUT_SHORT: &str = "MailCraft closed before the answer came: send again to go on";
@@ -86,25 +95,37 @@ impl Session {
             return;
         }
         let Some(store) = self.store.clone() else { return };
-        let mut listed = match store.load_doc::<Vec<ChatHead>>(HEADS_DOC) {
-            Ok(heads) => heads,
+        let mut listed = match self.chat_file::<Vec<ChatHead>>(HEADS_DOC) {
+            Ok(Kept::Read(heads)) => heads,
+            // Made again from the chats' files, each listed as locked if it is.
+            Ok(Kept::Locked) => {
+                log::warn!("the list of MailCraft's AI chats is locked: its key isn't in this computer's keychain");
+                Vec::new()
+            }
             Err(e) => {
                 log::warn!("the list of MailCraft's AI chats couldn't be read: {e}");
                 Vec::new()
             }
         };
-        for head in listed.iter_mut().filter(|h| h.waits_on_you.is_none()) {
-            if let Ok(chat) = store.load_doc::<Chat>(&chat_doc(&head.id)) {
-                head.waits_on_you = Some(chat.waits_on_person());
-                head.automation_origin = chat.automation_origin.or(chat.started_by_mail.then_some(super::AutomationOrigin::MailArrival));
-                self.ai.assistant.heads_changed = true;
+        let locked = self.locked_ids();
+        for head in &mut listed {
+            head.locked = locked.contains(&head.id);
+        }
+        for head in listed.iter_mut().filter(|h| h.waits_on_you.is_none() && !h.locked) {
+            match self.chat_file::<Chat>(&chat_doc(&head.id)) {
+                Ok(Kept::Read(chat)) => {
+                    head.waits_on_you = Some(chat.waits_on_person());
+                    head.automation_origin = chat.automation_origin.or(chat.started_by_mail.then_some(super::AutomationOrigin::MailArrival));
+                    self.ai.assistant.heads_changed = true;
+                }
+                Ok(Kept::Locked) => head.locked = true,
+                Err(_) => {}
             }
         }
-        let unlisted: Vec<ChatHead> = kept_ids(&store)
-            .into_iter()
-            .filter(|id| !listed.iter().any(|h| h.id == *id))
-            .filter_map(|id| match store.load_doc::<Chat>(&chat_doc(&id)) {
-                Ok(c) if !c.turns.is_empty() => Some(ChatHead {
+        let mut unlisted = Vec::new();
+        for id in kept_ids(&store).into_iter().filter(|id| !listed.iter().any(|h| h.id == *id)) {
+            match self.chat_file::<Chat>(&chat_doc(&id)) {
+                Ok(Kept::Read(c)) if !c.turns.is_empty() => unlisted.push(ChatHead {
                     unread: false,
                     automation_origin: c.automation_origin.or(c.started_by_mail.then_some(super::AutomationOrigin::MailArrival)),
                     waits_on_you: Some(c.waits_on_person()),
@@ -112,10 +133,13 @@ impl Session {
                     title: c.title,
                     created: c.created,
                     updated: c.updated,
+                    locked: false,
                 }),
-                _ => None,
-            })
-            .collect();
+                // Listed, to be deleted: its name and dates are sealed in it.
+                Ok(Kept::Locked) => unlisted.push(ChatHead { id, locked: true, waits_on_you: Some(false), ..ChatHead::default() }),
+                _ => {}
+            }
+        }
         if unlisted.is_empty() {
             self.ai.assistant.heads = listed;
             return;
@@ -134,9 +158,16 @@ impl Session {
             if !a.heads.iter().any(|h| h.id == id) {
                 return Err(CmdError::Params(format!("no chat {id}")));
             }
-            let chat = match &self.store {
-                Some(store) => store.load_doc::<Chat>(&chat_doc(id)).map_err(|e| CmdError::Failed(format!("the chat couldn't be read: {e}")))?,
-                None => Chat::default(),
+            // A locked chat is never read as empty: written, it would replace what's sealed.
+            let chat = match self.chat_file::<Chat>(&chat_doc(id)) {
+                Ok(Kept::Read(chat)) => chat,
+                Ok(Kept::Locked) => {
+                    if let Some(head) = self.ai.assistant.heads.iter_mut().find(|h| h.id == id) {
+                        head.locked = true;
+                    }
+                    return Err(CmdError::Failed(LOCKED.into()));
+                }
+                Err(e) => return Err(CmdError::Failed(format!("the chat couldn't be read: {e}"))),
             };
             let head = self.ai.assistant.heads.iter().find(|h| h.id == id).cloned().unwrap_or_default();
             // One whose file was lost is begun again, empty.
@@ -165,6 +196,7 @@ impl Session {
             created: now,
             updated: now,
             waits_on_you: Some(false),
+            locked: false,
         });
         let chat = Chat { id: id.clone(), title, created: now, updated: now, profile, ..Chat::default() };
         self.ai.assistant.chats.insert(id.clone(), chat);
@@ -199,16 +231,17 @@ impl Session {
         let changed = std::mem::take(&mut a.changed);
         let heads = std::mem::take(&mut a.heads_changed);
         let Some(store) = self.store.clone() else { return };
+        let key = self.chat_key_to_write();
         // On the store's thread: written whole and flushed to the disk, a long chat held the
         // window's frame at every step.
         for id in changed {
             if let Some(chat) = self.ai.assistant.chats.get(&id)
-                && let Err(e) = store.save_doc_later(&chat_doc(&id), chat)
+                && let Err(e) = lock::write(&store, &chat_doc(&id), chat, key.as_ref())
             {
                 log::warn!("a chat with MailCraft's AI couldn't be kept: {e}");
             }
         }
-        if heads && let Err(e) = store.save_doc_later(HEADS_DOC, &self.ai.assistant.heads) {
+        if heads && let Err(e) = lock::write(&store, HEADS_DOC, &self.ai.assistant.heads, key.as_ref()) {
             log::warn!("the list of MailCraft's AI chats couldn't be kept: {e}");
         }
     }
@@ -253,7 +286,8 @@ impl Session {
         self.assistant_load();
         let before = at.saturating_sub(i64::from(days).saturating_mul(86_400));
         let a = &self.ai.assistant;
-        let old: Vec<String> = a.heads().filter(|h| h.updated < before && a.asking(&h.id).is_none()).map(|h| h.id.clone()).collect();
+        // Not a locked one: its dates are sealed in it, and its key may come back.
+        let old: Vec<String> = a.heads().filter(|h| !h.locked && h.updated < before && a.asking(&h.id).is_none()).map(|h| h.id.clone()).collect();
         old.iter().filter(|id| self.assistant_delete(id).inspect_err(|e| log::warn!("an old chat couldn't be deleted: {e}")).is_ok()).count()
     }
 

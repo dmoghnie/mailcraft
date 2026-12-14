@@ -86,9 +86,10 @@ impl ChatKey {
             return None;
         }
         let mut key = Zeroizing::new([0; KEY_LEN]);
-        for (to, pair) in key.iter_mut().zip(text.chunks_exact(2)) {
+        let (pairs, _) = text.as_chunks::<2>();
+        for (to, [high, low]) in key.iter_mut().zip(pairs) {
             let digit = |b: u8| char::from(b).to_digit(16).and_then(|d| u8::try_from(d).ok());
-            *to = digit(*pair.first()?)?.checked_mul(16)?.checked_add(digit(*pair.get(1)?)?)?;
+            *to = digit(*high)?.checked_mul(16)?.checked_add(digit(*low)?)?;
         }
         Some(ChatKey::from_bytes(key))
     }
