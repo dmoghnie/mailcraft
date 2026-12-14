@@ -341,6 +341,14 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   it to close (as updates have), which restores don't have yet. The folders set aside are kept as
   they were, in case the backup wasn't the one wanted. The command is a second process: it can't
   tell that MailCraft has its folders open, so it never replaces what's there.
+- **Impact:** A restore at the start waits while another program has the mail open, but sees
+  only a data file or the folder layout held open: a program that starts on the same mail during
+  the few seconds the restore takes, or one that has only read the settings, isn't seen, and its
+  writes can go into the folder set aside or over the restored settings.
+- **Workaround:** Quit `mailcraft-cli` and agents' MCP servers before opening MailCraft to
+  restore.
+- **Cause:** No lock is held on the data folder as a whole by every program that uses it; the
+  restore asks the data files' and the folder layout's own.
 - **Impact:** A data file kept outside MailCraft's data files' folder isn't in a backup:
   MailCraft's copy of an Outlook data file opened as a mailbox, kept beside that file, and a POP
   account's data file taken where it was. The backup names each one it left out (in its

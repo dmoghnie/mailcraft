@@ -380,7 +380,8 @@ fn main() -> eframe::Result {
     };
     // A backup asked to be restored (File › Options › Data files) is brought back now, before
     // anything opens the data folder, its data files or the agents' store: the folders in use go
-    // aside first. Before a move asked for, which it carries over.
+    // aside first, once no other program (`mailcraft-cli`, an agent's) has them open. Before a
+    // move asked for, which it carries over.
     let restored = launch.root.as_deref().and_then(startup::restore::at_start);
     // A move of the data files' folder asked for (File › Options) is carried out now, before
     // anything opens them.

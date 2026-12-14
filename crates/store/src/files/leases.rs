@@ -72,6 +72,15 @@ pub(crate) fn folders(root: &Path) -> PathBuf {
     root.join(search::LOCKS).join("folders.lock")
 }
 
+/// Whether a store on the folder layout at `root` holds its folders lease (another copy of
+/// MailCraft, or the CLI, has its folders open): asked by taking it alone through a handle of its
+/// own, let go at once. Never made: when it isn't there, nothing holds it.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn folders_held(root: &Path) -> bool {
+    let Ok(file) = fs::File::open(folders(root)) else { return false };
+    matches!(file.try_lock(), Err(fs::TryLockError::WouldBlock))
+}
+
 /// What a store on the folder layout at `root` holds for its life, shared by its clones and let
 /// go with the last of them: the folders lease, shared with any other such store, or held
 /// `alone` (the app's: no other copy of MailCraft writes its folder states and `ops.json`

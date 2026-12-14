@@ -2,7 +2,9 @@
 //! ([`ask_restore`]), which checks it as `mailcraft-cli restore` does and records it in a small
 //! file beside the data folder (`<data folder's name> restore.json`); carried out as MailCraft
 //! next starts, before anything opens the data folder, its data files or the agents' store
-//! ([`apply_pending_restore`]). Until then it can be called off ([`cancel_restore`]).
+//! ([`apply_pending_restore`]), and only once no other program (`mailcraft-cli`, an agent's MCP
+//! server) has them open: until then it waits for a later start. It can be called off until it's
+//! carried out ([`cancel_restore`]).
 //!
 //! At the start, the backup is checked again and brought into new folders beside the data folder
 //! and the data files' folder (`MailCraft restoring`, each marked as the restore's own until it's
@@ -270,6 +272,18 @@ fn restore(path: &Path, mut journal: Journal, at: &Civil, hook: &mut dyn FnMut(P
         }
     };
     let (root, files) = (journal.root.clone(), journal.files.clone());
+    // Set aside under another program that has them open, its writes would go on into the folder
+    // set aside, and those it makes by name into the restored one: left for the next start.
+    if let Some(open) = open_elsewhere(&root, &files) {
+        log::warn!("{}: open in another program; the restore waits for the next start", open.display());
+        return Err(not(
+            &journal,
+            format!(
+                "{} is open in another program (mailcraft-cli, or an agent's): close it, and the backup is restored the next time MailCraft starts",
+                open.display()
+            ),
+        ));
+    }
     let inside = files.starts_with(&root);
     journal.staged_root = free_sibling(&root, STAGED);
     journal.staged_files = if inside { None } else { free_sibling(&files, STAGED) };
@@ -352,6 +366,17 @@ fn restore(path: &Path, mut journal: Journal, at: &Civil, hook: &mut dyn FnMut(P
     let aside: Vec<PathBuf> = journal.aside_root.iter().chain(journal.aside_files.iter()).cloned().collect();
     log::info!("restored {} files from {}; the folders before are set aside", checked.files(), journal.from.display());
     Ok(Restored { from: journal.from.clone(), files: checked.files(), aside, outside: checked.outside().to_vec() })
+}
+
+/// What another program has open in the folders a restore would set aside, the data folder
+/// `root` and the data files' folder `files`: the folder layout's folders (a store on it holds
+/// their lease), or a data file. The first found; none when nothing is. The window's own start
+/// has opened none of them yet.
+fn open_elsewhere(root: &Path, files: &Path) -> Option<PathBuf> {
+    if crate::leases::folders_held(root) {
+        return Some(root.to_path_buf());
+    }
+    crate::packed::data_file_in_use(files)
 }
 
 /// What `hook` makes of `point`, after `done`: `None` for a crash there, else how it went (a

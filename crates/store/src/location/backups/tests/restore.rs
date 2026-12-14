@@ -278,6 +278,37 @@ fn a_restore_is_checked_when_asked_for_and_again_at_the_start() {
     let _ = std::fs::remove_dir_all(&s.top);
 }
 
+/// Another program with the folders open (`mailcraft-cli` syncing, an agent's MCP server, a
+/// store on the folder layout) would go on writing into the folder set aside: the restore waits,
+/// nothing is changed, and it's done at a start once they're closed.
+#[test]
+fn a_restore_waits_while_another_program_has_the_folders_open() {
+    let s = setup("open-elsewhere", true);
+    let before = beside(&s);
+    ask(&s);
+    let busy = s.files.join("busy@studio.example.mailcraft");
+    let db = redb::Database::create(&busy).unwrap();
+    let waits = apply_pending_restore(&s.root, &AT).unwrap().unwrap_err();
+    assert!(waits.why.contains("open in another program") && waits.stuck.is_empty(), "{waits:?}");
+    assert_eq!(read(&s.root.join("accounts.json")), b"old");
+    assert_eq!(pending_restore(&s.root).map(|p| p.from), Some(s.backup.clone()), "still asked for");
+    drop(db);
+
+    let lease = crate::leases::folders(&s.root);
+    std::fs::create_dir_all(lease.parent().unwrap()).unwrap();
+    let held = std::fs::File::create(&lease).unwrap();
+    held.lock_shared().unwrap();
+    let waits = apply_pending_restore(&s.root, &AT).unwrap().unwrap_err();
+    assert!(waits.why.contains("open in another program"), "{waits:?}");
+    assert_eq!(read(&s.root.join("accounts.json")), b"old");
+    drop(held);
+
+    apply_pending_restore(&s.root, &AT).unwrap().unwrap();
+    assert_eq!(read(&s.root.join("accounts.json")), b"new");
+    assert_eq!(beside(&s).len(), before.len() + 2, "only the folders set aside are new");
+    let _ = std::fs::remove_dir_all(&s.top);
+}
+
 #[test]
 fn a_restore_asked_for_can_be_called_off_before_the_start() {
     let s = setup("cancel", true);
