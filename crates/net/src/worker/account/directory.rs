@@ -110,8 +110,10 @@ impl Worker {
     fn graph_photo(&mut self, email: &str) -> Result<Option<Vec<u8>>> {
         let own = email.trim().eq_ignore_ascii_case(self.acc.email.trim());
         let who = (!own).then_some(email);
+        // The keychain asked only while no directory token is held.
+        let given = self.directory_token.is_some() || self.creds.as_ref().is_some_and(|c| c.get_secret(&self.acc, DIRECTORY_SECRET).is_some());
         if self.acc.oauth.is_some()
-            && self.creds.as_ref().is_some_and(|c| c.get_secret(&self.acc, DIRECTORY_SECRET).is_some())
+            && given
             && let Ok(token) = self.directory_token()
         {
             let base = self.acc.graph.clone().unwrap_or_default();

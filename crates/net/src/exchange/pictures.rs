@@ -42,26 +42,68 @@ impl Pictures {
 
     /// Give `card`, the contact at `href` read at version `etag`, its picture: none when the
     /// server says it has none (`has`); else the one sent this sync, or the one here while the
-    /// version is the same; else the one `read` gets, while this sync may still read one. One
-    /// that couldn't be read is none, and read at the next sync.
+    /// version is the same; else (a contact sent without one, or kept here from before pictures
+    /// were read) the one `read` gets, while this sync may still read one. One that couldn't be
+    /// read is none, and read at the next sync.
     pub(crate) fn give(&mut self, card: &mut Card, href: &str, etag: &str, has: bool, read: impl FnOnce() -> Result<Option<Vec<u8>>>) {
         if !has {
             return;
         }
-        let kept = match (self.sent.get(href), self.here.get(href)) {
-            (Some(sent), _) => sent.clone(),
-            (None, Some((was, picture))) if was == etag && picture.is_some() => picture.clone(),
-            _ if self.read < MAX_READ => {
+        let sent = self.sent.get(href).cloned().flatten();
+        let here = self.here.get(href).filter(|(was, _)| was == etag).and_then(|(_, picture)| picture.clone());
+        let kept = match sent.or(here) {
+            Some(p) => Some(p),
+            None if self.read < MAX_READ => {
                 self.read += 1;
                 read().unwrap_or_else(|e| {
                     log::info!("a contact's picture: {e}");
                     None
                 })
             }
-            _ => None,
+            None => None,
         };
         if let Some(p) = kept.filter(|p| !p.is_empty() && p.len() <= crate::ews::MAX_PHOTO) {
             card.set_photo(Some((mailcraft_mime::picture_kind(&p), &p)));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn card_with(picture: Option<&[u8]>) -> Card {
+        let mut c = Card { uid: "u".into(), name: "Ana".into(), ..Default::default() };
+        c.set_photo(picture.map(|p| ("jpeg", p)));
+        c
+    }
+
+    /// A few read each sync, the rest at the next; one sent without a picture, though the
+    /// server has one, is read; one with none there has none, whatever is here.
+    #[test]
+    fn pictures_are_kept_or_read_a_few_at_a_time() {
+        let pic: &[u8] = b"\xff\xd8\xff\xe0pic";
+        let here = StoredCard { book: "b".into(), href: "contact:1".into(), etag: "v1".into(), card: card_with(Some(pic)), dirty: false };
+        let sent = StoredCard { href: "contact:2".into(), card: card_with(None), ..here.clone() };
+        let mut p = Pictures::new(&Pim { cards: vec![here], ..Default::default() }, &[sent]);
+        let read = |n: &std::cell::Cell<usize>| {
+            n.set(n.get() + 1);
+            Ok(Some(pic.to_vec()))
+        };
+        let n = std::cell::Cell::new(0);
+        let given = |p: &mut Pictures, href: &str, etag: &str, has: bool| {
+            let mut c = card_with(None);
+            p.give(&mut c, href, etag, has, || read(&n));
+            mailcraft_mime::card_photo(&c)
+        };
+        assert_eq!(given(&mut p, "contact:1", "v1", true).as_deref(), Some(pic), "kept");
+        assert_eq!(n.get(), 0);
+        assert_eq!(given(&mut p, "contact:1", "v1", false), None, "none there");
+        assert_eq!(given(&mut p, "contact:2", "v9", true).as_deref(), Some(pic), "sent without one: read");
+        assert_eq!(n.get(), 1);
+        for i in 0..MAX_READ + 5 {
+            given(&mut p, &format!("contact:new{i}"), "v1", true);
+        }
+        assert_eq!(n.get(), MAX_READ, "the rest at the next sync");
     }
 }
