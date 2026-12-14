@@ -3316,7 +3316,7 @@ count	occurrences	előfordulás
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Ami a(z) {address} címen válaszol, az nem egy böngésző hibakeresési végpontja. Ellenőrizze a címet, vagy válasszon másik böngészőt.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	A(z) {address} címen semmi sem válaszol. Indítsa el a böngészőt távoli hibakereséssel ezen a porton, vagy válasszon másik böngészőt.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Az ügynökök tárhelye nem tudta megnyitni a fájljait, és nem volt biztonsági mentése, amelyből folytathatta volna, ezért üresen újrakezdődött. A régi mappáját itt őrizzük: {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	A biztonsági mentés a fiókjaid, beállításaid és leveleid másolata egy általad választott mappában, például egy erre szánt meghajtón. Nincs titkosítva, és nincsenek benne jelszavak és kulcsok.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them.	A biztonsági mentés a fiókjai, beállításai és levelei másolata egy Ön által választott mappában, például egy erre szánt meghajtón. Jelszavak és kulcsok nincsenek benne. Zárolja a mentéseket jelszóval, hogy más ne olvashassa őket.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Folyamatban van egy általad indított biztonsági mentés. Ha most leállítod, semmi sem marad belőle, a többi mentésed pedig változatlan marad.
 	Back up now	Mentés most
 	Back up now…	Mentés most…
@@ -3443,3 +3443,13 @@ count	occurrences	előfordulás
 	Your organisation keeps it from AI agents	A szervezete elzárja az MI-ügynökök elől
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	A(z) {name} szkripthez megtartott ügynökmunkamenet már nem működik: újat indít, amelyről megkérdezzük.
 	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	A biztonsági mentéseket záró jelszó már nincs tárolva ezen a számítógépen. Állítsa be újra a Beállítások › Adatfájlok helyen.
+	Anyone with the drive can read what's in a backup.	Bárki, akinél a meghajtó van, elolvashatja a mentés tartalmát.
+	Backups made from now on are encrypted. Without the password they can't be restored.	A mostantól készülő mentések titkosítva lesznek. A jelszó nélkül nem állíthatók vissza.
+	Every backup made from now on is encrypted with this password, the names of its files too. It's kept in this computer's keychain, so backups on the schedule don't ask for it.	Minden mostantól készülő mentés ezzel a jelszóval lesz titkosítva, a fájljainak nevei is. A jelszót a számítógép jelszótárolója őrzi, így az ütemezett mentések nem kérik.
+	Lock backups	Mentések zárolása
+	Lock backups with a password	Mentések zárolása jelszóval
+	Restore a locked backup	Zárolt mentés visszaállítása
+	That isn't the backup's password.	Ez nem a biztonsági mentés jelszava.
+	The password couldn't be kept in this computer's keychain: {error}	A jelszót nem sikerült a számítógép jelszótárolójában megőrizni: {error}
+	This backup is locked with a password. Type it to restore the backup.	Ez a mentés jelszóval van zárolva. Írja be a jelszót a mentés visszaállításához.
+	Without it a backup can't be restored, and MailCraft can't recover it.	Nélküle a mentés nem állítható vissza, és a MailCraft sem tudja előkeresni.

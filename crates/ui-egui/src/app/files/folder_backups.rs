@@ -15,6 +15,8 @@ use crate::*;
 
 mod restoring;
 mod words;
+#[cfg(test)]
+pub(crate) use restoring::WRONG_PASSWORD;
 pub(crate) use restoring::tell_restored;
 pub(crate) use words::{failed_words, failure_words, last_words, note_words, schedule_words};
 
@@ -49,6 +51,8 @@ pub enum BackupAction {
     /// Quit now, so the restore waiting is done as MailCraft is opened again (MailCraft closes
     /// as it does from Exit, asking what it asks).
     QuitToRestore,
+    /// Backups locked with a password from now on (which is asked for), or made unlocked again.
+    Lock(bool),
 }
 
 /// What `backup.status` says of the schedule, as the window uses it.
@@ -62,6 +66,9 @@ pub(crate) struct Status {
     pub(crate) overdue: bool,
     /// The restore waiting for the next start.
     pub(crate) restore: Option<restoring::Waiting>,
+    /// Why the password backups are locked with, or a backup restored is, couldn't be kept in
+    /// the keychain.
+    pub(crate) password_error: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
@@ -74,6 +81,8 @@ pub(crate) struct Schedule {
     pub(crate) last_ok: Option<LastOk>,
     /// When the last one failed, unless one was made since (Unix seconds).
     pub(crate) last_failure: Option<i64>,
+    /// Backups are locked with the password kept in the keychain.
+    pub(crate) locked: bool,
 }
 
 impl Schedule {
@@ -124,7 +133,7 @@ pub(crate) struct BackupsUi {
 
 impl MailApp {
     /// Every frame: what the schedule says read again when a backup begins or ends, it changed
-    /// here, or a while has gone by; a backup started by hand that ended said in a notice; and
+    /// here, a backup's password couldn't be kept (which unlocks them), or a while has gone by; a backup started by hand that ended said in a notice; and
     /// the window drawn again while one is made, as it goes on.
     pub(crate) fn follow_backups(&mut self, ctx: &egui::Context) {
         let now = self.session.clock.now;
@@ -132,7 +141,8 @@ impl MailApp {
         let b = &mut self.ui.backups;
         let ended = self.session.backups.last != b.seen;
         let due = b.read_at.is_none_or(|at| !(0..READ_EVERY_S).contains(&now.saturating_sub(at)));
-        if b.stale || due || ended || b.read_running != running {
+        let not_kept = self.session.backups.password_error != b.status.password_error;
+        if b.stale || due || ended || not_kept || b.read_running != running {
             b.status = Status::of(&self.session);
             (b.read_at, b.read_running, b.stale) = (Some(now), running, false);
         }
@@ -200,6 +210,11 @@ impl MailApp {
                 self.act(Action::CloseAnyway);
             }
             BackupAction::Restore => self.ask_restore(),
+            BackupAction::Lock(true) => {
+                self.ui.dialog = Some(Dialog::LockBackups(crate::dialogs::LockForm::default()));
+                self.ui.dialog_for = None;
+            }
+            BackupAction::Lock(false) => self.run("backup.lock", json!({})),
             BackupAction::CancelRestore => self.run("backup.cancelRestore", json!({})),
             BackupAction::QuitToRestore => {
                 self.ui.dialog = None;
@@ -207,6 +222,13 @@ impl MailApp {
                 self.ui.exit_wanted = true;
             }
         }
+        self.ui.backups.stale = true;
+    }
+
+    /// Backups locked with `password` from now on, kept in the keychain (said on the card when
+    /// it can't be).
+    pub(crate) fn lock_backups(&mut self, password: &str) {
+        self.run("backup.lock", json!({ "password": password }));
         self.ui.backups.stale = true;
     }
 

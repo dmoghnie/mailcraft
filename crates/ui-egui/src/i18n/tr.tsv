@@ -3316,7 +3316,7 @@ count	occurrences	kez
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	{address} adresinde yanıt veren, bir tarayıcının hata ayıklama adresi değil. Adresi denetleyin veya başka bir tarayıcı seçin.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} adresinde hiçbir şey yanıt vermiyor. Tarayıcıyı o bağlantı noktasında uzaktan hata ayıklamayla başlatın veya başka bir tarayıcı seçin.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Aracı depolama alanı dosyalarını açamadı ve devam edebileceği bir yedeği yoktu, bu yüzden boş olarak yeniden başladı. Eski klasörü şurada saklanıyor: {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Yedek, hesaplarınızın, ayarlarınızın ve postanızın seçtiğiniz bir klasördeki kopyasıdır; örneğin bu iş için ayrılmış bir sürücüde. Şifrelenmez ve parolalar ile anahtarlar içinde yer almaz.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them.	Yedek; hesaplarınızın, ayarlarınızın ve postanızın, seçtiğiniz bir klasördeki (örneğin bu işe ayrılmış bir sürücüdeki) kopyasıdır. Parolalar ve anahtarlar içinde yer almaz. Başkasının okuyamaması için yedekleri bir parolayla kilitleyin.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Başlattığınız bir yedek oluşturuluyor. Şimdi durdurulursa ondan hiçbir şey kalmaz ve diğer yedekleriniz olduğu gibi kalır.
 	Back up now	Şimdi yedekle
 	Back up now…	Şimdi yedekle…
@@ -3443,3 +3443,13 @@ count	occurrences	kez
 	Your organisation keeps it from AI agents	Kuruluşunuz bunu yapay zekâ aracılarından uzak tutuyor
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	{name} betiği için saklanan aracı oturumu artık çalışmıyor: yeni bir oturum başlatıyor, bunun için size sorulacak.
 	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	Yedeklerin kilitlendiği parola artık bu bilgisayarda saklanmıyor. Seçenekler › Veri dosyaları bölümünde yeniden ayarlayın.
+	Anyone with the drive can read what's in a backup.	Sürücüye sahip olan herkes bir yedekteki içeriği okuyabilir.
+	Backups made from now on are encrypted. Without the password they can't be restored.	Bundan sonra alınan yedekler şifrelenir. Parola olmadan geri yüklenemezler.
+	Every backup made from now on is encrypted with this password, the names of its files too. It's kept in this computer's keychain, so backups on the schedule don't ask for it.	Bundan sonra alınan her yedek, dosya adları da dahil olmak üzere bu parolayla şifrelenir. Parola bu bilgisayarın anahtarlığında saklanır, bu yüzden zamanlanmış yedekler onu sormaz.
+	Lock backups	Yedekleri kilitle
+	Lock backups with a password	Yedekleri parolayla kilitle
+	Restore a locked backup	Kilitli bir yedeği geri yükle
+	That isn't the backup's password.	Bu, yedeğin parolası değil.
+	The password couldn't be kept in this computer's keychain: {error}	Parola bu bilgisayarın anahtarlığında saklanamadı: {error}
+	This backup is locked with a password. Type it to restore the backup.	Bu yedek bir parolayla kilitli. Yedeği geri yüklemek için parolayı yazın.
+	Without it a backup can't be restored, and MailCraft can't recover it.	Parola olmadan bir yedek geri yüklenemez ve MailCraft parolayı kurtaramaz.

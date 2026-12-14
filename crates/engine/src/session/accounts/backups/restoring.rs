@@ -36,6 +36,12 @@ impl Session {
         Ok(self.backup_status())
     }
 
+    /// Whether the backup in `folder` is locked with a password: the window asks for it before
+    /// [`Session::ask_restore`].
+    pub fn backup_is_locked(&self, folder: &str) -> bool {
+        mailcraft_store::location::backups::backup_locked(Path::new(folder))
+    }
+
     /// Call off the restore asked for, if one is waiting. What `backup.status` says then.
     pub fn cancel_restore(&mut self) -> CmdResult {
         let store = self.store.as_ref().filter(|_| self.backs_up_folder());

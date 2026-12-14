@@ -1,6 +1,7 @@
 //! Options › Data files: the Backups card (fork issue 147). Dated backups of the data folder,
-//! made on a schedule into a folder the person chose, how many are kept, the last one made,
-//! Back up now, and Restore a backup (gap 20), with the one waiting for the next start. Where the cache isn't kept on disk with its data files (the browser, the sample
+//! made on a schedule into a folder the person chose, how many are kept, whether they're locked
+//! with a password, the last one made, Back up now, and Restore a backup (gap 20), with the one
+//! waiting for the next start. Where the cache isn't kept on disk with its data files (the browser, the sample
 //! mailbox's), there's no card. The window's side of it is `app/files/folder_backups.rs`.
 
 use crate::app::folder_backups::{self, BackupAction};
@@ -10,10 +11,10 @@ use super::*;
 /// How many backups can be chosen to keep (the schedule's own, when it's another, is offered too).
 const KEEP_CHOICES: [u32; 5] = [3, 5, 7, 10, 14];
 
-/// What the cards say of every backup: what's in it, and that it isn't encrypted.
+/// What the cards say of every backup: what's in it, and that it can be locked.
 pub(in crate::panes::backstage) fn about() -> &'static str {
     tl!(
-        "A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it."
+        "A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them."
     )
 }
 
@@ -83,6 +84,7 @@ pub(super) fn backups(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
                 acts.push(backup(BackupAction::ChooseFolder));
             }
         });
+        lock_row(status, schedule.locked, &t, ui, acts);
         let last = folder_backups::last_words(s, status);
         setting(ui, &t, false, tl!("Last backup"), Some(&last), |ui| now_button(s, status, ui, acts));
         said_under(s, status, &t, ui);
@@ -96,6 +98,26 @@ pub(super) fn backups(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
         ui.add(egui::Label::new(RichText::new(agents).color(t.faint).small()).wrap());
         ui.add_space(8.0);
     });
+}
+
+/// Lock backups with a password: a switch (turned on, the password is asked for), what it means
+/// either way, and why the password couldn't be kept when it couldn't.
+fn lock_row(status: &folder_backups::Status, locked: bool, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let about = if locked {
+        tl!("Backups made from now on are encrypted. Without the password they can't be restored.")
+    } else {
+        tl!("Anyone with the drive can read what's in a backup.")
+    };
+    setting(ui, t, false, tl!("Lock backups with a password"), Some(about), |ui| {
+        let mut v = locked;
+        if widgets::switch(ui, t, &mut v, tl!("Lock backups with a password")).changed() {
+            acts.push(Action::FolderBackup(BackupAction::Lock(v)));
+        }
+    });
+    if let Some(e) = &status.password_error {
+        let said = tf!("The password couldn't be kept in this computer's keychain: {error}", error = crate::i18n::error(e));
+        crate::dialogs::field_error(ui, t, &said);
+    }
 }
 
 /// Back up now, or Stop while one is made ("Back up now…" while there's no folder: it's asked for).

@@ -57,6 +57,14 @@ fn later() -> Vec<Dialog> {
         // backup, and what to sign in to again.
         Dialog::AgentStoreBackup { refusal: Some(crate::AgentStoreRefusal::OtherMachine), made: 1_765_180_800 },
         Dialog::SignInAgain { accounts: vec!["riley@studio.example".into()], models: vec!["Cloud model".into(), "files".into()] },
+        // Backups of the data folder locked with a password (gap 20): the password they're
+        // locked with, and a locked one's, asked for as it's restored.
+        Dialog::LockBackups(crate::dialogs::LockForm::default()),
+        Dialog::RestoreLocked(crate::dialogs::RestoreLockedForm {
+            folder: "/Volumes/Backups/MailCraft backup 2026-12-09 0300".into(),
+            error: Some("That isn't the backup's password.".into()),
+            ..Default::default()
+        }),
     ]
 }
 

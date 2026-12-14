@@ -3324,7 +3324,7 @@ count	occurrences	次
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	在 {address} 回應的不是瀏覽器偵錯端點。請檢查位址，或選擇其他瀏覽器。
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} 上沒有任何回應。請在該連接埠啟用遠端偵錯並啟動瀏覽器，或選擇其他瀏覽器。
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	代理程式儲存空間無法開啟其檔案，也沒有可繼續使用的備份，因此已重新開始，內容為空。其舊資料夾保存在 {path}。
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	備份是你的帳戶、設定和郵件在你所選資料夾中的副本，例如專門用於備份的磁碟機上的資料夾。備份未加密，其中不含密碼和金鑰。
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them.	備份是你的帳戶、設定和郵件在你所選資料夾中的副本，例如放在專用磁碟機上的資料夾。其中不包含密碼和金鑰。用密碼鎖定備份，別人就無法讀取。
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	正在製作你啟動的備份。如果現在停止，不會留下任何內容，其他備份保持不變。
 	Back up now	立即備份
 	Back up now…	立即備份…
@@ -3450,4 +3450,14 @@ count	occurrences	次
 	MailCraft can't see the addresses of these names from your directory, so mail may go outside your organisation: {names}	MailCraft 無法看到目錄中這些名稱的地址，因此郵件可能會寄到組織外部: {names}
 	Your organisation keeps it from AI agents	你的組織不讓 AI 代理存取它
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	為指令碼 {name} 保留的代理程式工作階段已無法使用：它將開始新的工作階段，並會徵求你的同意。
-	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	用來鎖定備份的密碼已不再儲存在這台電腦上。請在「選項 › 資料檔案」中重新設定。
+	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	用來鎖定備份的密碼已不再儲存在這台電腦上。請在「選項 › 資料檔」中重新設定。
+	Anyone with the drive can read what's in a backup.	拿到磁碟機的任何人都能讀取備份中的內容。
+	Backups made from now on are encrypted. Without the password they can't be restored.	從現在起建立的備份都會加密。沒有密碼就無法還原。
+	Every backup made from now on is encrypted with this password, the names of its files too. It's kept in this computer's keychain, so backups on the schedule don't ask for it.	從現在起建立的每個備份都會用此密碼加密，檔案名稱也會加密。密碼保存在這台電腦的鑰匙圈中，因此依排程進行的備份不會詢問密碼。
+	Lock backups	鎖定備份
+	Lock backups with a password	用密碼鎖定備份
+	Restore a locked backup	還原已鎖定的備份
+	That isn't the backup's password.	這不是備份的密碼。
+	The password couldn't be kept in this computer's keychain: {error}	無法將密碼保存在這台電腦的鑰匙圈中: {error}
+	This backup is locked with a password. Type it to restore the backup.	此備份已用密碼鎖定。輸入密碼以還原備份。
+	Without it a backup can't be restored, and MailCraft can't recover it.	沒有密碼就無法還原備份，MailCraft 也無法找回密碼。

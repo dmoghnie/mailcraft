@@ -3316,7 +3316,7 @@ count	occurrences	repeticiones
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Lo que responde en {address} no es la dirección de depuración de un navegador. Compruebe la dirección o elija otro navegador.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Nada responde en {address}. Inicie el navegador con la depuración remota en ese puerto o elija otro navegador.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	El almacenamiento de los agentes no pudo abrir sus archivos y no tenía una copia de seguridad desde la que continuar, así que empezó de nuevo, vacío. Su carpeta anterior se conserva en {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Una copia de seguridad es una copia de tus cuentas, ajustes y correo en una carpeta que eliges, por ejemplo en una unidad dedicada a ello. No está cifrada, y no incluye contraseñas ni claves.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them.	Una copia de seguridad es una copia de sus cuentas, ajustes y correo en una carpeta que usted elige, por ejemplo en una unidad reservada para ello. No incluye contraseñas ni claves. Bloquee las copias con una contraseña para que nadie más pueda leerlas.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Se está haciendo una copia de seguridad que iniciaste. Si se detiene ahora, no queda nada de ella, y tus otras copias siguen como están.
 	Back up now	Hacer copia ahora
 	Back up now…	Hacer copia ahora…
@@ -3443,3 +3443,13 @@ count	occurrences	repeticiones
 	Your organisation keeps it from AI agents	Tu organización lo mantiene fuera del alcance de los agentes de IA
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	La sesión de agente guardada del script {name} ya no funciona: empieza una nueva, sobre la que se le pregunta.
 	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	La contraseña con la que se bloquean las copias de seguridad ya no se guarda en este equipo. Vuelva a establecerla en Opciones › Archivos de datos.
+	Anyone with the drive can read what's in a backup.	Cualquiera que tenga la unidad puede leer lo que hay en una copia de seguridad.
+	Backups made from now on are encrypted. Without the password they can't be restored.	Las copias que se hagan a partir de ahora se cifran. Sin la contraseña no se pueden restaurar.
+	Every backup made from now on is encrypted with this password, the names of its files too. It's kept in this computer's keychain, so backups on the schedule don't ask for it.	Cada copia de seguridad que se haga a partir de ahora se cifra con esta contraseña, también los nombres de sus archivos. Se guarda en el llavero de este equipo, así que las copias programadas no la piden.
+	Lock backups	Bloquear copias
+	Lock backups with a password	Bloquear las copias con una contraseña
+	Restore a locked backup	Restaurar una copia bloqueada
+	That isn't the backup's password.	Esa no es la contraseña de la copia.
+	The password couldn't be kept in this computer's keychain: {error}	No se pudo guardar la contraseña en el llavero de este equipo: {error}
+	This backup is locked with a password. Type it to restore the backup.	Esta copia está bloqueada con una contraseña. Escríbala para restaurar la copia.
+	Without it a backup can't be restored, and MailCraft can't recover it.	Sin ella, una copia no se puede restaurar, y MailCraft no puede recuperarla.

@@ -3315,7 +3315,7 @@ count	occurrences	회
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	{address}에서 응답하는 것은 브라우저 디버깅 엔드포인트가 아닙니다. 주소를 확인하거나 다른 브라우저를 선택하세요.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address}에서 응답이 없습니다. 해당 포트에서 원격 디버깅을 켜고 브라우저를 시작하거나 다른 브라우저를 선택하세요.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	에이전트 저장소가 파일을 열 수 없고 이어서 사용할 백업도 없어 비어 있는 상태로 새로 시작했습니다. 이전 폴더는 {path}에 보관되어 있습니다.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	백업은 계정, 설정, 메일을 전용 드라이브처럼 선택한 폴더에 복사한 것입니다. 암호화되지 않으며 암호와 키는 포함되지 않습니다.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them.	백업은 계정, 설정, 메일을 선택한 폴더(예: 백업 전용 드라이브)에 복사한 것입니다. 암호와 키는 들어 있지 않습니다. 다른 사람이 읽을 수 없도록 백업을 암호로 잠그세요.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	직접 시작한 백업을 만드는 중입니다. 지금 중지하면 아무것도 남지 않으며 다른 백업은 그대로 유지됩니다.
 	Back up now	지금 백업
 	Back up now…	지금 백업…
@@ -3442,3 +3442,13 @@ count	occurrences	회
 	Your organisation keeps it from AI agents	조직에서 AI 에이전트가 접근하지 못하게 함
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	스크립트 {name}에 보관된 에이전트 세션이 더 이상 작동하지 않습니다. 새 세션을 시작하며, 이에 대해 확인을 요청합니다.
 	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	백업을 잠그는 암호가 이 컴퓨터에 더 이상 저장되어 있지 않습니다. 옵션 › 데이터 파일에서 다시 설정하세요.
+	Anyone with the drive can read what's in a backup.	드라이브를 가진 사람은 누구나 백업 내용을 읽을 수 있습니다.
+	Backups made from now on are encrypted. Without the password they can't be restored.	지금부터 만드는 백업은 암호화됩니다. 암호가 없으면 복원할 수 없습니다.
+	Every backup made from now on is encrypted with this password, the names of its files too. It's kept in this computer's keychain, so backups on the schedule don't ask for it.	지금부터 만드는 모든 백업은 파일 이름까지 이 암호로 암호화됩니다. 암호는 이 컴퓨터의 키체인에 보관되므로 예약된 백업에서는 묻지 않습니다.
+	Lock backups	백업 잠그기
+	Lock backups with a password	백업을 암호로 잠그기
+	Restore a locked backup	잠긴 백업 복원
+	That isn't the backup's password.	백업의 암호가 아닙니다.
+	The password couldn't be kept in this computer's keychain: {error}	암호를 이 컴퓨터의 키체인에 보관할 수 없습니다: {error}
+	This backup is locked with a password. Type it to restore the backup.	이 백업은 암호로 잠겨 있습니다. 백업을 복원하려면 암호를 입력하세요.
+	Without it a backup can't be restored, and MailCraft can't recover it.	암호가 없으면 백업을 복원할 수 없으며 MailCraft도 암호를 되찾을 수 없습니다.

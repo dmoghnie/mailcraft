@@ -228,6 +228,10 @@ impl Session {
         Err(CmdError::Failed("backups of a data folder aren't made here".into()))
     }
 
+    pub fn backup_is_locked(&self, _folder: &str) -> bool {
+        false
+    }
+
     pub fn ask_restore(&mut self, _folder: &str, _password: Option<&str>) -> CmdResult {
         Err(CmdError::Failed("backups of a data folder aren't made here".into()))
     }

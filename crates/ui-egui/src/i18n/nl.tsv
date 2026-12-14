@@ -3311,7 +3311,7 @@ count	occurrences	keer
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Wat op {address} antwoordt, is geen adres voor browserfoutopsporing. Controleer het adres of kies een andere browser.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Niets antwoordt op {address}. Start de browser met foutopsporing op afstand op die poort of kies een andere browser.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	De agentopslag kon zijn bestanden niet openen en had geen back-up om vanaf verder te gaan, dus is hij leeg opnieuw begonnen. De oude map is bewaard in {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Een back-up is een kopie van je accounts, instellingen en mail in een map die je kiest, bijvoorbeeld op een schijf die je ervoor gebruikt. Hij is niet versleuteld, en wachtwoorden en sleutels zitten er niet in.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. Passwords and keys aren't in it. Lock backups with a password so no one else can read them.	Een back-up is een kopie van uw accounts, instellingen en mail in een map die u kiest, bijvoorbeeld op een schijf die u daarvoor gebruikt. Wachtwoorden en sleutels staan er niet in. Vergrendel back-ups met een wachtwoord, zodat niemand anders ze kan lezen.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Er wordt een back-up gemaakt die je zelf hebt gestart. Stop je die nu, dan blijft er niets van over, en je andere back-ups blijven zoals ze zijn.
 	Back up now	Nu back-up maken
 	Back up now…	Nu back-up maken…
@@ -3438,3 +3438,13 @@ count	occurrences	keer
 	Your organisation keeps it from AI agents	Je organisatie houdt het weg van AI-agents
 	The agent session kept for the script {name} no longer works: it starts a new one, which you're asked about.	De bewaarde agentsessie van het script {name} werkt niet meer: het begint een nieuwe, waarover u wordt gevraagd.
 	The password backups are locked with isn't kept on this computer any more. Set it again in Options › Data files.	Het wachtwoord waarmee back-ups worden vergrendeld, wordt niet meer op deze computer bewaard. Stel het opnieuw in bij Opties › Gegevensbestanden.
+	Anyone with the drive can read what's in a backup.	Iedereen met de schijf kan lezen wat er in een back-up staat.
+	Backups made from now on are encrypted. Without the password they can't be restored.	Back-ups die vanaf nu worden gemaakt, zijn versleuteld. Zonder het wachtwoord kunnen ze niet worden teruggezet.
+	Every backup made from now on is encrypted with this password, the names of its files too. It's kept in this computer's keychain, so backups on the schedule don't ask for it.	Elke back-up die vanaf nu wordt gemaakt, wordt met dit wachtwoord versleuteld, ook de namen van de bestanden. Het wordt bewaard in de sleutelhanger van deze computer, zodat geplande back-ups er niet om vragen.
+	Lock backups	Back-ups vergrendelen
+	Lock backups with a password	Back-ups vergrendelen met een wachtwoord
+	Restore a locked backup	Vergrendelde back-up terugzetten
+	That isn't the backup's password.	Dat is niet het wachtwoord van de back-up.
+	The password couldn't be kept in this computer's keychain: {error}	Het wachtwoord kon niet in de sleutelhanger van deze computer worden bewaard: {error}
+	This backup is locked with a password. Type it to restore the backup.	Deze back-up is vergrendeld met een wachtwoord. Typ het om de back-up terug te zetten.
+	Without it a backup can't be restored, and MailCraft can't recover it.	Zonder het wachtwoord kan een back-up niet worden teruggezet, en MailCraft kan het niet achterhalen.
