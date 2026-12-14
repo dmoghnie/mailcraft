@@ -143,9 +143,9 @@ impl Session {
         let lock = &mut self.ai.assistant.lock;
         if matches!(lock.key, Key::NotAsked) {
             let kept = lock.keychain.as_ref().and_then(|k| k.get()).map(zeroize::Zeroizing::new);
-            lock.key = match kept.as_deref().map(|text| (text, ChatKey::from_hex(text))) {
-                Some((_, Some(key))) => Key::Have(key),
-                Some((_, None)) => {
+            lock.key = match kept.as_deref().map(|text| ChatKey::from_hex(text)) {
+                Some(Some(key)) => Key::Have(key),
+                Some(None) => {
                     log::warn!("the keychain's key for chats with MailCraft's AI isn't one: a new one is made when a chat is kept");
                     Key::Missing
                 }
