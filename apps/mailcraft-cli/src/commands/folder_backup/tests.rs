@@ -143,7 +143,7 @@ const THERE: &str = "fedcba9876543210fedcba9876543210";
 
 /// `backup` on the computer `here`.
 fn backup_at(here: &'static str, root: &Path, files: &Path, args: &Args) -> Result<(), String> {
-    backup_on(root, files, args, &|| Some(here.to_string()))
+    backup_on(root, files, args, &|| Some(here.to_string()), &mut |_| Asked::NotRunning)
 }
 
 /// `backup --into PARENT --keep 1`, twice: the second backup takes the first's place, as a dated
@@ -281,4 +281,62 @@ fn a_copied_data_folder_never_prunes_the_other_computers_backups() {
 #[test]
 fn the_help_gives_the_range_kept() {
     assert!(include_str!("../../help.txt").contains(&format!("1 to {KEEP_MAX}")));
+}
+
+/// `backup` on this computer, MailCraft's window answering with `asked`; what it was asked.
+fn backup_with_window(root: &Path, files: &Path, args: &Args, asked: impl Fn() -> Asked) -> (Result<(), String>, Vec<BackupAsk>) {
+    let mut seen = Vec::new();
+    let done = backup_on(root, files, args, &|| Some(HERE.to_string()), &mut |ask| {
+        seen.push(ask.clone());
+        asked()
+    });
+    (done, seen)
+}
+
+/// With MailCraft's window open on the data folder, the window makes the backup and nothing is
+/// copied here; the arguments are checked before it's asked. Refused, or lost once begun,
+/// nothing is copied here either (never two backups at once into one folder); only when
+/// nothing was begun there (not taken in time, or no window) are the files copied here.
+#[test]
+fn the_open_window_makes_the_backup_and_the_files_are_copied_here_only_when_it_began_nothing() {
+    let top = scratch("folder-backup-window");
+    let (root, files) = (top.join("data"), top.join("files"));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("accounts.json"), b"[]").unwrap();
+    let to = top.join("backup");
+    let new_folder = BackupAsk::NewFolder { folder: to.display().to_string() };
+    let report = BackupReport { path: Some(to.display().to_string()), files: 4, bytes: 5 << 20, ..BackupReport::default() };
+
+    let (done, seen) = backup_with_window(&root, &files, &args(&["backup", to.to_str().unwrap()]), || Asked::Ended(report.clone()));
+    assert_eq!((done, seen), (Ok(()), vec![new_folder.clone()]));
+    assert!(!to.exists(), "made by the window, not here");
+
+    let parent = top.join("backups");
+    let (done, seen) =
+        backup_with_window(&root, &files, &args(&["backup", "--into", parent.to_str().unwrap(), "--keep", "2"]), || Asked::Ended(report.clone()));
+    assert_eq!((done, seen), (Ok(()), vec![BackupAsk::Into { folder: parent.display().to_string(), keep: Some(2) }]));
+    let (done, seen) =
+        backup_with_window(&root, &files, &args(&["backup", "--into", parent.to_str().unwrap(), "--keep", "0"]), || panic!("not asked"));
+    assert!(done.unwrap_err().contains("--keep takes a number from 1 to"));
+    assert!(seen.is_empty());
+
+    for (asked, says) in [
+        (Asked::Refused("a backup is being made already".into()), "a backup is being made already"),
+        (Asked::Lost("it closed before the backup ended".into()), "how the backup ended"),
+        (Asked::Ended(BackupReport { cancelled: true, ..BackupReport::default() }), "stopped"),
+        (Asked::Ended(BackupReport { error: Some(Failed::NoRoom { needs: 5 << 30, free: 1 << 30 }), ..BackupReport::default() }), "hasn't room"),
+    ] {
+        let (done, seen) = backup_with_window(&root, &files, &args(&["backup", to.to_str().unwrap()]), || asked.clone());
+        assert!(done.as_ref().is_err_and(|e| e.contains(says)), "{asked:?}: {done:?}");
+        assert_eq!(seen.len(), 1);
+        assert!(!to.exists(), "{asked:?}: nothing copied here");
+    }
+
+    for nothing_begun in [Asked::NotRunning, Asked::NotTaken("its window didn't take the request in time".into())] {
+        let _ = std::fs::remove_dir_all(&to);
+        let (done, _) = backup_with_window(&root, &files, &args(&["backup", to.to_str().unwrap()]), || nothing_begun.clone());
+        assert_eq!(done, Ok(()), "{nothing_begun:?}");
+        assert_eq!(listed(&to), ["settings/accounts.json"], "{nothing_begun:?}: copied here");
+    }
+    let _ = std::fs::remove_dir_all(&top);
 }

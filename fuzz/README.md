@@ -83,6 +83,7 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `ews` | Exchange Web Services answers: an Exchange mailbox's Inbox rules (their exceptions and forwards too), read, written and read back, what MailCraft doesn't show of them kept; colleagues' free/busy times; which folders changed |
 | `graph_rules` | Microsoft Graph's Inbox rules: read, written and read back, their exceptions and forwards too, what MailCraft doesn't show of them kept |
 | `login_items` | What a Mac's `sfltool dumpbtm` prints of the items that start at sign-in, read for whether Login Items allow MailCraft's launch agent |
+| `window_backup` | What MailCraft's window answers `mailcraft-cli backup` over its socket, and the backup a request asks for: no crash, an answer's texts and lists capped and read back the same, an ask only for a full path |
 | `search` | The query language, dates, the **Advanced** form, JMAP filters, modified UTF-7 |
 | `data_file` | A damaged account data file |
 | `data_folder` | A damaged data folder's own files |

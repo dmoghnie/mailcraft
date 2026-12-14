@@ -194,6 +194,10 @@ impl App {
             single_instance::show(ctx, self.native_wayland);
             handed.give(app);
         }
+        // A backup `mailcraft-cli backup` asked for: begun as Back up now is, and followed to its end.
+        if let Some(instance) = &self.instance {
+            instance.follow_backups(&mut app.session);
+        }
         #[cfg(target_os = "macos")]
         {
             apple_events::deliver(&self.finder, app, ctx);

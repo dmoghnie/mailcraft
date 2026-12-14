@@ -8,6 +8,8 @@
 //! a window on another screen. On Windows the socket comes from `uds_windows` (std has no Unix
 //! sockets there, and Winsock directly would need `unsafe`).
 
+pub mod backup;
+
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 

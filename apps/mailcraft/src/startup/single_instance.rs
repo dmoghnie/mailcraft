@@ -22,6 +22,7 @@
 //! MailCraft being the system's mail app or Open with, which the running window opens, and files
 //! to send (`--attach`, `args.rs`), which it attaches to a new message. The exchange is one line
 //! each way: a JSON request, `{"key": …, "open": […], "attach": […]}`, and `ok`.
+//! `mailcraft-cli backup` asks the window to make a backup through it too (`backup.rs`).
 //! The key is drawn afresh by each first MailCraft from the system's secure random source and
 //! kept beside the socket in a file only the user can read (`.key`); a request without it is
 //! refused, so another program can't start messages or add events through the socket (one that
@@ -35,6 +36,9 @@ use std::time::Duration;
 use mailcraft_net::instance::{Patient, TIMEOUT, UnixListener, UnixStream, read_key, socket_path};
 
 use super::args::{Handed, MAX_ATTACHED};
+
+// A backup mailcraft-cli asks the window for.
+mod backup;
 
 /// What the running MailCraft answers.
 const OK: &str = "ok\n";
@@ -61,12 +65,22 @@ pub enum Claim {
     Alone,
 }
 
-/// Later launches' asks, and how to wake the window for them.
+/// Later launches' asks, backups asked for, and how to wake the window for them.
 #[derive(Default)]
 struct Asks {
     show: AtomicBool,
     handed: Mutex<Handed>,
+    backup: backup::Desk,
     wake: Mutex<Option<egui::Context>>,
+}
+
+impl Asks {
+    /// Wake the window, once it's there, to see what was asked.
+    fn wake_window(&self) {
+        if let Some(ctx) = self.wake.lock().unwrap_or_else(PoisonError::into_inner).as_ref() {
+            mailcraft_ui_egui::wake(ctx);
+        }
+    }
 }
 
 /// The first MailCraft's end of the socket: a thread answers launches as long as it runs.
@@ -75,6 +89,8 @@ pub struct Server {
     path: PathBuf,
     /// What every request must carry.
     key: String,
+    /// The backup the window is making for `mailcraft-cli`.
+    following: Mutex<backup::Following>,
 }
 
 impl Server {
@@ -101,9 +117,7 @@ impl Server {
             waiting.attach.extend(handed.attach.into_iter().take(room));
         }
         self.asks.show.store(true, Ordering::Release);
-        if let Some(ctx) = self.asks.wake.lock().unwrap_or_else(PoisonError::into_inner).as_ref() {
-            mailcraft_ui_egui::wake(ctx);
-        }
+        self.asks.wake_window();
     }
 
     /// Stop answering as MailCraft closes: the socket goes (a portable copy leaves no trace).
@@ -371,11 +385,11 @@ fn hand_over_once(stream: &UnixStream, socket: &Path, handed: &Handed) -> std::i
 
 /// Answer launches on a thread of its own for as long as the process runs.
 fn serve(listener: UnixListener, path: &Path, key: String) -> Claim {
-    let server = Server { asks: Arc::default(), path: path.to_path_buf(), key: key.clone() };
-    let answering = Server { asks: Arc::clone(&server.asks), path: path.to_path_buf(), key };
+    let server = Server { asks: Arc::default(), path: path.to_path_buf(), key: key.clone(), following: Mutex::default() };
+    let answering = Server { asks: Arc::clone(&server.asks), path: path.to_path_buf(), key, following: Mutex::default() };
     let started = std::thread::Builder::new().name("single-instance".into()).spawn(move || {
         for stream in listener.incoming() {
-            if let Err(e) = stream.and_then(|s| answer(&s, &answering)) {
+            if let Err(e) = stream.and_then(|s| answer(s, &answering)) {
                 log::warn!("single instance: a launch's ask failed ({e})");
                 std::thread::sleep(Duration::from_millis(100));
             }
@@ -390,16 +404,20 @@ fn serve(listener: UnixListener, path: &Path, key: String) -> Claim {
     }
 }
 
-/// Read one launch's request (anything without the key is refused), note it and confirm.
-fn answer(stream: &UnixStream, server: &Server) -> std::io::Result<()> {
+/// Read one launch's request (anything without the key is refused), note it and confirm; or
+/// hand a backup asked for to the window, answered on a thread of its own.
+fn answer(stream: UnixStream, server: &Server) -> std::io::Result<()> {
     use std::io::{BufRead, Read, Write};
     stream.set_write_timeout(Some(TIMEOUT))?;
     let mut line = String::new();
-    std::io::BufReader::new(Patient::new(stream).take(MAX_REQUEST)).read_line(&mut line)?;
+    std::io::BufReader::new(Patient::new(&stream).take(MAX_REQUEST)).read_line(&mut line)?;
+    if let Some(ask) = backup::asked(&line, &server.key) {
+        return backup::hand_over(stream, &server.asks, ask, backup::Times::default());
+    }
     let handed =
         parse_request(&line, &server.key).ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidData, "not a request with the key"))?;
     server.ask(handed);
-    let mut writer = stream;
+    let mut writer = &stream;
     writer.write_all(OK.as_bytes())
 }
 
