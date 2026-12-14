@@ -56,6 +56,11 @@ fn contains(hay: &[u8], needle: &[u8]) -> bool {
 
 /// The locked file holding the data file, as its place in the list.
 fn data_file_in(backup: &Path) -> PathBuf {
+    locked_file_of(backup, "files/zoe@studio.example.mailcraft")
+}
+
+/// The locked file holding `listed` (its path in the list), as its place in the list.
+fn locked_file_of(backup: &Path, listed: &str) -> PathBuf {
     let lock_of = |to: &Path| {
         let listed = read_manifest(to).unwrap();
         let (params, header) = listed.locked.unwrap();
@@ -65,7 +70,7 @@ fn data_file_in(backup: &Path) -> PathBuf {
     let mut list = Vec::new();
     open_all(&lock, Sealed::List, CHUNK, &std::fs::read(backup.join(LOCKED).join(LIST)).unwrap(), &mut list).unwrap();
     let list: Value = serde_json::from_slice(&list).unwrap();
-    let place = list["files"].as_array().unwrap().iter().position(|f| f["path"] == "files/zoe@studio.example.mailcraft").unwrap();
+    let place = list["files"].as_array().unwrap().iter().position(|f| f["path"] == listed).unwrap();
     backup.join(LOCKED).join(place.to_string())
 }
 
@@ -140,13 +145,31 @@ fn a_locked_file_cut_short_or_changed_is_refused_and_nothing_is_left_restored() 
             assert!(std::fs::read_dir(dir).map_or(true, |mut d| d.next().is_none()), "{} left empty", dir.display());
         }
     }
-    // Another file of the backup put in its place: bound to its own place, so refused.
-    std::fs::write(&file, &whole).unwrap();
-    let other = (0..3).map(|i| to.join(LOCKED).join(i.to_string())).find(|p| *p != file && std::fs::metadata(p).unwrap().len() > 30).unwrap();
-    let other_bytes = std::fs::read(&other).unwrap();
-    std::fs::write(&other, &whole).unwrap();
-    std::fs::write(&file, &other_bytes).unwrap();
-    assert!(bring_back(&to, &root2, &files2, Some(&password())).is_err());
+    let _ = std::fs::remove_dir_all(&top);
+}
+
+/// Two locked files of one size swapped: each passes the size check, and each is bound to its
+/// own place in the list, so the first opened is refused and nothing is left restored.
+#[test]
+fn two_locked_files_of_one_size_swapped_are_refused() {
+    let top = scratch("swapped");
+    let (root, files) = data(&top, 64);
+    std::fs::write(root.join("first.json"), b"{\"said\":\"one\"}").unwrap();
+    std::fs::write(root.join("second.json"), b"{\"said\":\"two\"}").unwrap();
+    let to = top.join("backup");
+    back_up(&root, &files, &to, &[], Some(&password())).unwrap();
+    let (first, second) = (locked_file_of(&to, "settings/first.json"), locked_file_of(&to, "settings/second.json"));
+    let (first_bytes, second_bytes) = (std::fs::read(&first).unwrap(), std::fs::read(&second).unwrap());
+    assert_eq!(first_bytes.len(), second_bytes.len());
+    std::fs::write(&first, &second_bytes).unwrap();
+    std::fs::write(&second, &first_bytes).unwrap();
+    assert!(check_backup(&to, Some(&password())).is_ok(), "the same sizes");
+    let (root2, files2) = (top.join("restored"), top.join("restored files"));
+    let swapped = bring_back(&to, &root2, &files2, Some(&password()));
+    assert!(matches!(&swapped, Err(BackupFailure::Changed(p)) if p.starts_with("settings/")), "{swapped:?}");
+    for dir in [&root2, &files2] {
+        assert!(std::fs::read_dir(dir).map_or(true, |mut d| d.next().is_none()), "{} left empty", dir.display());
+    }
     let _ = std::fs::remove_dir_all(&top);
 }
 
