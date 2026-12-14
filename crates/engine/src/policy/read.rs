@@ -18,7 +18,7 @@ const NAME_MAX: usize = 2048;
 const IGNORED_MAX: usize = 100;
 
 /// The keys a profile has: anything else is said as not read.
-const KEYS: [&str; 17] = [
+const KEYS: [&str; 18] = [
     "organisation",
     "logo",
     "contact",
@@ -33,6 +33,7 @@ const KEYS: [&str; 17] = [
     "signature",
     "disclaimer",
     "templates",
+    "agents",
     "profiles",
     "domains",
     "default",
@@ -133,7 +134,7 @@ fn merge(a: &mut Value, b: Value, depth: usize) {
 /// as defaults, and the policies, which are nothing but locks, go.
 pub fn without_locks(v: &mut Value) {
     let Some(obj) = v.as_object_mut() else { return };
-    for k in ["requireEncryption", "certificateExceptions", "disclaimer"] {
+    for k in ["requireEncryption", "certificateExceptions", "disclaimer", "agents"] {
         obj.remove(k);
     }
     if let Some(a) = obj.get_mut("accounts").and_then(Value::as_object_mut) {
@@ -413,6 +414,9 @@ fn profile(o: &serde_json::Map<String, Value>, at: &str, ignored: &mut Vec<Strin
             None => note(ignored, format!("{at}accounts: not an object")),
         }
     }
+    if let Some(a) = o.get("agents") {
+        p.agents = agents(a, &format!("{at}agents"), ignored);
+    }
     if let Some(s) = o.get("signature") {
         p.signature = signature(s, &format!("{at}signature"), ignored);
     }
@@ -497,6 +501,27 @@ fn signature(v: &Value, at: &str, ignored: &mut Vec<String>) -> Option<Signature
 }
 
 /// A signature's name: short text.
+/// The domains whose accounts AI agents may reach: `{"domains": [...], "subdomains": bool}`.
+/// Without a list of domains it's left out, said (it would keep agents from nothing it means
+/// to); a list naming none keeps every account from them.
+fn agents(v: &Value, at: &str, ignored: &mut Vec<String>) -> Option<AgentDomains> {
+    let Some(o) = v.as_object() else {
+        note(ignored, format!("{at}: not an object"));
+        return None;
+    };
+    for k in o.keys().filter(|k| !["domains", "subdomains"].contains(&k.as_str())) {
+        note(ignored, format!("{at}.{k}: not an agents setting"));
+    }
+    let here = format!("{at}.domains");
+    if !o.get("domains").is_some_and(Value::is_array) {
+        note(ignored, format!("{here}: no list of domains; agents reach every account"));
+        return None;
+    }
+    let domains = domains(o.get("domains"), &here, ignored);
+    let subdomains = flag(o.get("subdomains"), &format!("{at}.subdomains"), ignored).unwrap_or(false);
+    Some(AgentDomains { domains, subdomains })
+}
+
 fn text_or(v: Option<&Value>, at: &str, ignored: &mut Vec<String>) -> Option<String> {
     text(v, at, 64, ignored)
 }

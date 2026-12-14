@@ -303,6 +303,10 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                 return Err(CmdError::Params(format!("no account `{id}`")));
             }
             let on = v.get("on").and_then(serde_json::Value::as_bool).unwrap_or(true);
+            // The person keeps more from agents than the organisation does, never fewer.
+            if on && s.org_keeps_from_agents(id) {
+                return Err(CmdError::Disabled(crate::KEPT_BY_ORGANISATION.into()));
+            }
             s.prefs.agents_hidden.retain(|x| x != id);
             if !on {
                 s.prefs.agents_hidden.push(id.to_string());

@@ -229,3 +229,69 @@ fn deleting_without_telling_is_asked_when_the_server_tells() {
     s.accounts.iter_mut().filter(|a| a.config.id == id).for_each(|a| a.config.graph = Some("https://graph.microsoft.com/v1.0".into()));
     assert!(asks(&s, quietly), "Exchange tells them itself");
 }
+
+/// Gap 16: an organisation's profile that names the domains agents may reach keeps every other
+/// account from them, everywhere the person's own setting is checked, as if they'd turned it off;
+/// the person can't turn it on, and can still keep their other accounts from agents.
+#[test]
+fn an_organisation_keeps_accounts_outside_its_domains_from_agents() {
+    let mut s = sample_session("agents-org-domains");
+    let other =
+        s.run("account.add", &json!({"email": "riley@mail.other.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+    s.take_jobs();
+    let key = s.agent_read("list_messages", &json!({"account": "sample"})).unwrap()["messages"][0]["key"].as_str().unwrap().to_string();
+    let org = |v: Value| crate::policy::Organisation::from_sources(vec![("test".into(), v, true)]);
+
+    // A profile without a list changes nothing.
+    s.set_organisation(org(json!({"organisation": "Other"})));
+    assert!(!s.agent_read("list_tasks", &json!({"done": true})).unwrap().as_array().unwrap().is_empty());
+    assert!(s.agents_kept().is_empty() && s.agent_sees("sample") && s.agent_sees(&other));
+
+    // Its domain exactly: the subdomain's account is kept too, the sample's (studio.example) is.
+    s.set_organisation(org(json!({"agents": {"domains": ["OTHER.example"]}})));
+    assert_eq!(s.agents_kept(), ["sample".to_string(), other.clone()]);
+    s.set_organisation(org(json!({"agents": {"domains": ["other.example"], "subdomains": true}})));
+    assert!(s.org_keeps_from_agents("sample") && !s.org_keeps_from_agents(&other));
+    assert_eq!(s.agents_kept(), ["sample"]);
+    assert!(s.prefs.agents_hidden.is_empty(), "the person's own setting isn't changed");
+
+    // Left out of all agents read, as an account the person turned off is.
+    let ids: Vec<String> = s
+        .agent_read("list_accounts", &json!({}))
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|a| a["account"].as_str().map(String::from))
+        .collect();
+    assert_eq!(ids, [other.as_str()]);
+    assert!(s.agent_read("list_messages", &json!({"account": "sample"})).unwrap_err().contains("no account"));
+    assert!(s.agent_read("read_message", &json!({"key": key})).is_err());
+    assert_eq!(s.agent_read("search_mail", &json!({"query": "from:ana"})).unwrap()["found"], 0);
+    assert!(s.agent_read("list_tasks", &json!({"done": true})).unwrap().as_array().unwrap().is_empty());
+    let (y, m, d) = mailcraft_model::dates::civil_from_days(s.clock.local_day(NOW));
+    let (y2, m2, d2) = mailcraft_model::dates::civil_from_days(s.clock.local_day(NOW + 6 * 86_400));
+    let week = json!({"from": format!("{y:04}-{m:02}-{d:02}"), "to": format!("{y2:04}-{m2:02}-{d2:02}")});
+    assert!(s.agent_read("list_events", &week).unwrap()["events"].as_array().unwrap().is_empty());
+    let people = s.agent_read("find_people", &json!({"query": "zo"})).unwrap();
+    assert!(!people.to_string().contains("studio.example"), "{people}");
+    assert_eq!(s.agent_read("everything_with", &json!({"email": "zoe@studio.example"})).unwrap()["messages"], 0);
+
+    // No command naming it, nor the activity record that could; not turned on by the person.
+    s.run("options.agentsRun", &json!({"on": true})).unwrap();
+    assert!(s.agent_may_run("mail.flag", &json!({"keys": [key]})).unwrap_err().contains("kept from AI agents"));
+    assert!(s.agent_command("ai.log").is_err());
+    let refused = s.run("options.agentsAccount", &json!({"account": "sample", "on": true})).unwrap_err().to_string();
+    assert!(refused.contains(crate::KEPT_BY_ORGANISATION), "{refused}");
+    assert!(s.prefs.agents_hidden.is_empty());
+
+    // Within what it allows, the person keeps their own accounts from agents as before.
+    s.run("options.agentsAccount", &json!({"account": other, "on": false})).unwrap();
+    assert!(!s.agent_sees(&other) && s.agent_read("list_accounts", &json!({})).unwrap().as_array().unwrap().is_empty());
+    s.run("options.agentsAccount", &json!({"account": other, "on": true})).unwrap();
+    assert!(s.agent_sees(&other));
+
+    // Without the profile, the account is the agents' again.
+    s.set_organisation(crate::policy::Organisation::default());
+    assert!(s.agent_sees("sample") && s.agent_read("list_messages", &json!({"account": "sample"})).is_ok());
+}

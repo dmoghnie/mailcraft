@@ -11,9 +11,11 @@ use super::*;
 use crate::policy::{Organisation, domain_of};
 
 mod accounts;
+mod agents;
 mod signature;
 
 pub use accounts::{ENCRYPTION_REQUIRED, NO_EXCEPTIONS};
+pub use agents::KEPT_BY_ORGANISATION;
 pub use signature::DETAILS;
 
 /// Said of a setting the organisation locked.

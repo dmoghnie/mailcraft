@@ -237,3 +237,41 @@ fn an_update_mirror_is_https_alone() {
     assert_eq!(o.update_mirror(), Some("https://fabrikam.example/mc/"), "the window's");
     assert_eq!(o.effective(&["other.example".into()]).update_mirror.as_deref(), Some("https://fabrikam.example/mc/"));
 }
+
+/// Gap 16: a profile may name the domains whose accounts AI agents reach. Compared without case
+/// on the address's domain, exactly, or with its subdomains when the profile says so.
+#[test]
+fn agents_reach_only_the_domains_a_profile_names() {
+    let o = org(json!({"agents": {"domains": ["Studio.Example."]}}));
+    assert!(o.ignored.is_empty(), "{:?}", o.ignored);
+    assert!(o.agents_reach("me@studio.example") && o.agents_reach("Me@STUDIO.example"));
+    assert!(!o.agents_reach("me@mail.studio.example"), "a subdomain only when the profile says so");
+    assert!(!o.agents_reach("me@notstudio.example") && !o.agents_reach("me@home.example") && !o.agents_reach("no-domain"));
+
+    let sub = org(json!({"agents": {"domains": ["studio.example"], "subdomains": true}}));
+    assert!(sub.agents_reach("me@mail.studio.example") && sub.agents_reach("me@studio.example"));
+    assert!(!sub.agents_reach("me@notstudio.example"), "a subdomain is a whole label");
+
+    // A list naming none keeps every account from them; a profile with no list changes nothing.
+    assert!(!org(json!({"agents": {"domains": []}})).agents_reach("me@studio.example"));
+    assert!(org(json!({"organisation": "Studio"})).agents_reach("me@home.example"));
+    assert!(Organisation::default().agents_reach("me@home.example"));
+
+    // What can't be read is said; without a list, it changes nothing.
+    let bad = org(json!({"agents": {"subdomains": "yes", "accounts": 1}}));
+    assert!(bad.top.agents.is_none() && bad.agents_reach("me@home.example"));
+    assert_eq!(bad.ignored.len(), 2, "{:?}", bad.ignored);
+}
+
+#[test]
+fn a_domains_profile_names_its_own_agents_domains_and_a_portable_copy_none() {
+    let o = org(json!({
+        "agents": {"domains": ["city.example"]},
+        "profiles": [{"domains": ["school.example"], "agents": {"domains": ["school.example"]}}, {"domains": ["clinic.example"]}]
+    }));
+    assert!(o.agents_reach("a@school.example") && o.agents_reach("a@city.example"));
+    assert!(!o.agents_reach("a@clinic.example"), "a profile without a list follows the top's");
+    // A copy its user can change: its list is a lock, and doesn't count.
+    let portable = Organisation::from_sources(vec![("portable".into(), json!({"agents": {"domains": ["city.example"]}}), false)]);
+    assert!(portable.top.agents.is_none() && portable.agents_reach("a@home.example"));
+}
