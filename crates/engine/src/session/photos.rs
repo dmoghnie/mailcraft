@@ -1,7 +1,9 @@
 //! People's photos (issue #223), shown where their initials were: a contact's own, as its card
-//! has it (vCard's `PHOTO`, inline), else the one the organisation has, asked of an on-premises
-//! Exchange account's own server as the person is shown ([`Job::FetchPhoto`]). A photo at a web
-//! address isn't fetched: only the user's own servers are asked anything.
+//! has it (vCard's `PHOTO`, inline), else the one the organisation has, asked of an Exchange
+//! account's own server (on premises, or online through Graph: gap 12) as the person is shown
+//! ([`Job::FetchPhoto`]). An account's own photo is asked of that account, so it shows wherever
+//! its address has an avatar. A photo at a web address isn't fetched: only the user's own
+//! servers are asked anything.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -44,6 +46,12 @@ fn key(email: &str) -> String {
 
 pub use mailcraft_mime::card_photo;
 
+/// Whether the organisation's photos are asked of `a`'s server: Exchange's, on premises (EWS)
+/// or online (Graph).
+fn asks_photos(a: &AccountState) -> bool {
+    (a.config.ews.is_some() || a.config.graph.is_some()) && !a.is_local()
+}
+
 impl Session {
     /// The photo of the person at `email`, when one's known: their contact's, else their
     /// organisation's.
@@ -64,7 +72,9 @@ impl Session {
         if self.photos.cards_at != Some(self.pim_revision) {
             self.read_card_photos();
         }
-        let Some(account) = self.photo_account() else { return };
+        if !self.accounts.iter().any(asks_photos) {
+            return;
+        }
         let now = self.clock.now;
         let mut asking = self.photos.known.values().filter(|k| matches!(k, Known::Asking { since } if now - since < ASKING_FOR)).count();
         for email in emails {
@@ -78,6 +88,7 @@ impl Session {
                 Some(Known::Asking { since }) => now - since >= ASKING_FOR,
                 Some(Known::None { at }) => now - at >= NONE_FOR,
             };
+            let Some(account) = self.photo_account(&k) else { continue };
             if !stale {
                 continue;
             }
@@ -90,7 +101,7 @@ impl Session {
                 }
             }
             self.photos.known.insert(k.clone(), Known::Asking { since: now });
-            self.jobs.push(Job::FetchPhoto { account: account.clone(), email: k });
+            self.jobs.push(Job::FetchPhoto { account, email: k });
             asking += 1;
         }
     }
@@ -114,9 +125,17 @@ impl Session {
         self.photos.rev = self.photos.rev.wrapping_add(1);
     }
 
-    /// The account the organisation's photos are asked of: an on-premises Exchange one.
-    fn photo_account(&self) -> Option<String> {
-        self.accounts.iter().find(|a| a.config.ews.is_some() && !a.is_local()).map(|a| a.config.id.clone())
+    /// The account `email`'s photo is asked of: the account it's the address of, when that's an
+    /// Exchange one (its own photo); else an Exchange account of the same domain (its
+    /// organisation's), else the first.
+    fn photo_account(&self, email: &str) -> Option<String> {
+        let exchange = || self.accounts.iter().filter(|a| asks_photos(a));
+        let domain = |a: &str| a.rsplit_once('@').map(|(_, d)| d.trim().to_ascii_lowercase()).unwrap_or_default();
+        exchange()
+            .find(|a| a.config.email.trim().eq_ignore_ascii_case(email))
+            .or_else(|| exchange().find(|a| domain(&a.config.email) == domain(email)))
+            .or_else(|| exchange().next())
+            .map(|a| a.config.id.clone())
     }
 
     /// Every contact's photo, by each of its addresses (the first card with one wins).

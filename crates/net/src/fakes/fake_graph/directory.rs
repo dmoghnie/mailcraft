@@ -1,4 +1,5 @@
-//! The fake's organisation directory (issue #9): `/users` and `/me/people`, searched.
+//! The fake's organisation directory (issue #9): `/users` and `/me/people`, searched; and its
+//! people's photos (gap 12), `/users/{address}/photo` and the account's own `/me/photo`.
 
 use super::*;
 
@@ -44,5 +45,34 @@ impl Data {
             .map(|(n, a)| json!({"displayName": n, "scoredEmailAddresses": [{"address": a, "relevanceScore": 8}], "personType": {"class": "Person", "subclass": "OrganizationUser"}}))
             .collect();
         ok(json!({"value": value}))
+    }
+}
+
+/// Whose photo a request asks for (the account's own as [`ME`]), and whether at the fixed size
+/// (`photos/96x96/$value`) or the one there is (`photo/$value`).
+pub(super) fn photo_asked(parts: &[&str]) -> Option<(String, bool)> {
+    let (who, rest) = match parts {
+        ["me", rest @ ..] => (ME.to_string(), rest),
+        ["users", who, rest @ ..] => (crate::oauth::unpct(who), rest),
+        _ => return None,
+    };
+    match rest {
+        ["photo", "$value"] => Some((who, false)),
+        ["photos", "96x96", "$value"] => Some((who, true)),
+        _ => None,
+    }
+}
+
+impl Data {
+    /// A person's photo, as Graph gives it: the picture, or 404 when there's none (at that size).
+    pub(super) fn photo_answer(&self, who: &str, sized: bool) -> Answer {
+        let directory = self.directory_token.as_deref().is_some_and(|t| t == self.bearer);
+        if self.photos_need_directory && !directory {
+            return forbidden();
+        }
+        match self.photos.iter().find(|(a, _)| a.eq_ignore_ascii_case(who)) {
+            Some((_, p)) if !(sized && self.photos_unsized) => (200, p.clone(), "image/jpeg"),
+            _ => error(404, "ImageNotFound", "The photo wasn't found."),
+        }
     }
 }
