@@ -605,8 +605,8 @@ pub fn table_layout(html: &str) -> Vec<Block> {
 
 /// [`html_layout_within`]; with `tables`, kept whenever it has a table.
 fn laid_out(html: &str, max: usize, tables: bool) -> Vec<Block> {
-    // Nested deeper than any mail is: no layout, its words read flat (the layout's time grows
-    // with each table nested, as the text converter's does).
+    // Nested deeper than any mail is: no layout, its text read instead (the layout's time grows
+    // with each table nested).
     if crate::html::too_deep(crate::capped(html, max)) {
         return Vec::new();
     }

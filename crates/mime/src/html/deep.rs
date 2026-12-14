@@ -1,18 +1,40 @@
-//! HTML nested deeper than any mail is (tables left open one in another by the thousand, say):
-//! read as its words and links, flat, rather than through the text converter and the layout,
-//! whose time grows with each table nested (a megabyte took over ten minutes). Mail as written,
-//! newsletters with a dozen tables one in another included, is nowhere near the limits.
+//! HTML nested deeper than any mail is (tables left open one in another by the thousand, say),
+//! made quick for the text converter. Its time grows with each table around a line: it copies
+//! each line of a cell into the table's, once for each table around it, padded out to the
+//! cell's width (a megabyte of paragraphs in forty tables left open took nearly two minutes in a
+//! test build). So the tables it reads stay few: past [`MAX_KEPT`] one in another, or more of the message inside
+//! them than [`TABLE_WORK`] times its size all told, the tables that only wrap what they hold
+//! (one cell) are read as blocks, and of those with columns, the innermost past the first
+//! [`MAX_KEPT`] or past [`KEPT_WORK`] times the message are too ([`for_converter`]). Boxes
+//! (`div`, `blockquote`) by the thousand are read as words and links, flat ([`flattened`]).
+//! The layout, whose time grows with each table nested as well, isn't drawn past
+//! [`MAX_TABLES`] ([`too_deep`]). Mail as written, newsletters with a dozen tables one in
+//! another included, is read as it came.
+
+use std::borrow::Cow;
 
 use mailcraft_model::work::scanned;
 
-/// Tables open one in another past which HTML is read flat.
+/// Tables open one in another past which a message isn't laid out ([`too_deep`]).
 const MAX_TABLES: usize = 48;
 /// Boxes (`div`, `blockquote`) open one in another past which HTML is read flat.
 const MAX_BOXES: usize = 2048;
+/// Tables the text converter is given one in another, at most ([`for_converter`]): as deep as a
+/// layout draws them ([`crate::layout`]'s own), and more than mail nests tables with columns.
+const MAX_KEPT: usize = 12;
+/// The text converter's work for tables, as the sizes of all of them (each line is copied once
+/// for each table around it), past which they're read as [`for_converter`] says: so many times
+/// the message's size. A newsletter nests its text four to eight tables deep.
+const TABLE_WORK: usize = 8;
+/// Of the message's size, how many times the tables with columns that are kept may hold in all
+/// ([`for_converter`]): a message's columns, and the columns in those, hold it about once each.
+const KEPT_WORK: usize = 2;
+/// The parts of a table that hold nothing (`<col>`, which never closes): left out with it.
+const TABLE_COLUMNS: &[&str] = &["col", "colgroup"];
 
 /// The tags of `html` in order, outside comments and the text of `script`, `style`, `textarea`
 /// and `title`, each as (its name, lowercase; whether it ends an element; where it is): the one
-/// pass both [`too_deep`] and [`flattened`] make, linear in `html`.
+/// pass each reading here makes, linear in `html`.
 fn tags(html: &str, mut each: impl FnMut(&str, bool, std::ops::Range<usize>) -> bool) {
     let bytes = html.as_bytes();
     let mut at = 0;
@@ -49,7 +71,7 @@ fn tags(html: &str, mut each: impl FnMut(&str, bool, std::ops::Range<usize>) -> 
     }
 }
 
-/// Whether `html` nests tables, or boxes, past what any mail does.
+/// Whether `html` nests tables, or boxes, past what any mail does: it isn't laid out.
 pub(crate) fn too_deep(html: &str) -> bool {
     // Too few to nest that deep: looked at no further.
     let lower = html.as_bytes();
@@ -69,6 +91,230 @@ pub(crate) fn too_deep(html: &str) -> bool {
         !deep
     });
     deep
+}
+
+/// `html` as the text converter is given it, its work in proportion to `html` however deep its
+/// tables nest: as it is, when its tables are few and shallow; with the tables that only wrap
+/// what they hold, and those with columns nested past what's kept ([`MAX_KEPT`], [`KEPT_WORK`]),
+/// read as blocks, when they nest deep or hold much of it ([`TABLE_WORK`]); flat when its boxes
+/// nest past [`MAX_BOXES`], before or after.
+pub(crate) fn for_converter(html: &str) -> Cow<'_, str> {
+    let lower = html.as_bytes();
+    let count = |needle: &[u8]| lower.windows(needle.len()).filter(|w| w.eq_ignore_ascii_case(needle)).count();
+    // Too few to nest deep or hold the message many times over: looked at no further.
+    let few = count(b"<table") <= TABLE_WORK;
+    if few && count(b"<div") + count(b"<blockquote") <= MAX_BOXES {
+        return Cow::Borrowed(html);
+    }
+    if boxes_too_deep(html) {
+        return Cow::Owned(flattened(html));
+    }
+    let tables = tables(html);
+    let work = tables.iter().fold(0usize, |sum, t| sum.saturating_add(t.size));
+    let deepest = tables.iter().map(|t| t.depth + 1).max().unwrap_or(0);
+    if deepest <= MAX_KEPT && work <= html.len().saturating_mul(TABLE_WORK) {
+        return Cow::Borrowed(html);
+    }
+    let unnested = as_blocks(html, &kept(&tables, html.len()));
+    // Its parts made boxes, they may nest them deep (cells never closed, each in the last).
+    match boxes_too_deep(&unnested) {
+        true => Cow::Owned(flattened(&unnested)),
+        false => Cow::Owned(unnested),
+    }
+}
+
+/// Whether boxes nest past [`MAX_BOXES`] in `html`.
+fn boxes_too_deep(html: &str) -> bool {
+    let (mut boxes, mut deep) = (0usize, false);
+    tags(html, |name, end, _| {
+        if matches!(name, "div" | "blockquote") {
+            boxes = if end { boxes.saturating_sub(1) } else { boxes.saturating_add(1) };
+            deep = boxes > MAX_BOXES;
+        }
+        !deep
+    });
+    deep
+}
+
+/// A table in `html`, in the order they open ([`tables`]).
+struct Table {
+    /// The table it's in, by its place in the list.
+    parent: Option<usize>,
+    /// Tables around it.
+    depth: usize,
+    /// Cells straight in it (not in a table in one).
+    cells: usize,
+    /// Bytes from its start to its end (to the message's end when it's left open).
+    size: usize,
+}
+
+/// The tables of `html` as its tags nest them, in one pass ([`tags`]).
+fn tables(html: &str) -> Vec<Table> {
+    let mut tables: Vec<Table> = Vec::new();
+    // The tables open, by their place in `tables`, and where each starts.
+    let mut open: Vec<(usize, usize)> = Vec::new();
+    tags(html, |name, end, range| {
+        match (name, end) {
+            ("table", false) => {
+                tables.push(Table { parent: open.last().map(|o| o.0), depth: open.len(), cells: 0, size: 0 });
+                open.push((tables.len() - 1, range.start));
+            }
+            ("table", true) => {
+                if let Some((i, start)) = open.pop()
+                    && let Some(t) = tables.get_mut(i)
+                {
+                    t.size = range.end.saturating_sub(start);
+                }
+            }
+            ("td" | "th", false) => {
+                if let Some(t) = open.last().and_then(|o| tables.get_mut(o.0)) {
+                    t.cells = t.cells.saturating_add(1);
+                }
+            }
+            _ => {}
+        }
+        true
+    });
+    for (i, start) in open {
+        if let Some(t) = tables.get_mut(i) {
+            t.size = html.len().saturating_sub(start);
+        }
+    }
+    tables
+}
+
+/// Which of `tables` stay tables for the text converter, for a message of `len` bytes: those
+/// with columns (more than one cell), the outermost first, while fewer than [`MAX_KEPT`] of them
+/// are around one and they hold no more than [`KEPT_WORK`] times the message in all.
+fn kept(tables: &[Table], len: usize) -> Vec<bool> {
+    let mut order: Vec<usize> = (0..tables.len()).collect();
+    // The outermost first, in the order they come; a table's own before those in it.
+    order.sort_by_key(|&i| tables.get(i).map_or(0, |t| t.depth));
+    let mut keep = vec![false; tables.len()];
+    // Tables kept around each, itself counted.
+    let mut around = vec![0usize; tables.len()];
+    let mut room = len.saturating_mul(KEPT_WORK);
+    for i in order {
+        let Some(t) = tables.get(i) else { continue };
+        let outside = t.parent.and_then(|p| around.get(p).copied()).unwrap_or(0);
+        let k = t.cells > 1 && outside < MAX_KEPT && t.size <= room;
+        if k {
+            room -= t.size;
+        }
+        if let (Some(slot), Some(depth)) = (keep.get_mut(i), around.get_mut(i)) {
+            *slot = k;
+            *depth = outside + usize::from(k);
+        }
+    }
+    keep
+}
+
+/// Where a part of a table is in it: a row group (or its caption) holds rows, a row cells.
+fn level(part: &str) -> Option<u8> {
+    match part {
+        "caption" | "tbody" | "thead" | "tfoot" => Some(1),
+        "tr" => Some(2),
+        "td" | "th" => Some(3),
+        _ => None,
+    }
+}
+
+/// Whether a table's tag (`<td …>`) carries what a style may hide it by, or what MailCraft marks
+/// hidden with (`data-mailcraft-hidden`): kept as a box when the table is read as blocks. One
+/// that only sizes or lines up the table goes, and nests nothing (each box open is looked
+/// through by the converter for each paragraph that starts in it).
+fn styled(tag: &str) -> bool {
+    super::tags::attributes(tag).1.iter().any(|a| matches!(a.name.as_str(), "style" | "class" | "id" | "hidden") || a.name.starts_with("data-"))
+}
+
+/// A table open as [`as_blocks`] reads it.
+struct Open {
+    /// It stays a table.
+    kept: bool,
+    /// Read as blocks: its own tag written as a box ([`styled`]).
+    boxed: bool,
+    /// Its parts open, read as blocks: where each is in it ([`level`]), and whether it's a box.
+    parts: Vec<(u8, bool)>,
+}
+
+/// `html` with the tables not `kept` read as blocks: each, and its parts, a `div` with its
+/// attributes when they may hide it ([`styled`]), or gone; its `<col>`s gone. A part ends at the
+/// next of its kind or one around it, as a browser ends it, so that a box hiding a cell never
+/// hides what follows.
+fn as_blocks(html: &str, kept: &[bool]) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut at = 0;
+    let mut next = 0;
+    // The tables open, in the same order as [`tables`] reads them.
+    let mut open: Vec<Open> = Vec::new();
+    tags(html, |name, end, range| {
+        let tag = html.get(range.clone()).unwrap_or_default();
+        // `<td …>` as `<div …>`: past its `<`, its `/` and its name.
+        let boxed = |out: &mut String| {
+            out.push_str(if end { "</div" } else { "<div" });
+            out.push_str(tag.get(1 + usize::from(end) + name.len()..).unwrap_or(">"));
+        };
+        let close = |parts: &mut Vec<(u8, bool)>, from: u8, out: &mut String| {
+            while let Some(&(l, b)) = parts.last()
+                && l >= from
+            {
+                parts.pop();
+                if b {
+                    out.push_str("</div>");
+                }
+            }
+        };
+        match (name, end) {
+            ("table", false) => {
+                let k = kept.get(next).copied().unwrap_or(true);
+                next += 1;
+                let b = !k && styled(tag);
+                if !k {
+                    out.push_str(html.get(at..range.start).unwrap_or_default());
+                    if b {
+                        boxed(&mut out);
+                    }
+                    at = range.end;
+                }
+                open.push(Open { kept: k, boxed: b, parts: Vec::new() });
+            }
+            ("table", true) => {
+                if let Some(mut t) = open.pop_if(|t| !t.kept) {
+                    out.push_str(html.get(at..range.start).unwrap_or_default());
+                    close(&mut t.parts, 0, &mut out);
+                    if t.boxed {
+                        out.push_str("</div>");
+                    }
+                    at = range.end;
+                } else {
+                    open.pop();
+                }
+            }
+            (part, _) => {
+                if let Some(t) = open.last_mut().filter(|t| !t.kept) {
+                    let columns = TABLE_COLUMNS.contains(&part);
+                    if let Some(l) = level(part).filter(|_| !columns) {
+                        out.push_str(html.get(at..range.start).unwrap_or_default());
+                        close(&mut t.parts, l, &mut out);
+                        let b = !end && styled(tag);
+                        if b {
+                            boxed(&mut out);
+                        }
+                        if !end {
+                            t.parts.push((l, b));
+                        }
+                        at = range.end;
+                    } else if columns {
+                        out.push_str(html.get(at..range.start).unwrap_or_default());
+                        at = range.end;
+                    }
+                }
+            }
+        }
+        true
+    });
+    out.push_str(html.get(at..).unwrap_or_default());
+    out
 }
 
 /// The widest the prefixes the text converter writes before each line of a box one in another
@@ -221,5 +467,79 @@ mod tests {
         let flat =
             flattened(r#"<table><tr><td>One<td><b>Two</b></tr><tr><td><a href="h">Three</a></table><!-- <p>no --><script>if (a<b) x()</script>"#);
         assert_eq!(flat, r#"<br><br> One <b>Two</b><br><br> <a href="h">Three</a><br><!-- <p>no --><script>if (a<b) x()</script>"#);
+    }
+
+    /// The deepest tables nest one in another in `html`, as [`tables`] reads them.
+    fn deepest(html: &str) -> usize {
+        tables(html).iter().map(|t| t.depth + 1).max().unwrap_or(0)
+    }
+
+    /// A megabyte of paragraphs in tables left open one in another, forty or three hundred deep,
+    /// of one cell each (as a newsletter's copy for Outlook leaves its wrappers open), and the
+    /// same paragraphs with no table around them.
+    fn paragraphs_in_tables(deep: usize) -> (String, String) {
+        let flat = "<p>c</p>".repeat(1_000_000 / 8);
+        (format!("{}{flat}", "<table><tr><td>".repeat(deep)), flat)
+    }
+
+    /// Gap 4: a megabyte of paragraphs in forty tables left open took nearly two minutes to read
+    /// as text in a test build (a hundred times the paragraphs alone), the text converter copying
+    /// each line once for each table around it, padded out to the cell's width; past four dozen,
+    /// the message was read flat, its headings and lists gone. The tables that only wrap what they hold are read as blocks: its
+    /// time is that of the paragraphs alone, about, however deep they nest. Timed against the
+    /// same paragraphs read in the same test, so that a busy machine slows both.
+    #[test]
+    fn paragraphs_deep_in_tables_read_as_quick_as_paragraphs() {
+        let time = |html: &str| {
+            let started = std::time::Instant::now();
+            let text = crate::html::html_to_text(html);
+            (started.elapsed(), text)
+        };
+        for deep in [40, 300] {
+            let (nested, flat) = paragraphs_in_tables(deep);
+            let (flat_time, flat_text) = time(&flat);
+            let (nested_time, nested_text) = time(&nested);
+            assert_eq!(nested_text, flat_text, "{deep}");
+            assert!(nested_time < flat_time * 4 + std::time::Duration::from_millis(200), "{deep}: {nested_time:?} for {flat_time:?}");
+        }
+    }
+
+    /// What the text converter is given: a message whose tables are few and shallow as it came;
+    /// one nesting them deep with the tables that only wrap made blocks, what hides a cell kept,
+    /// and of those with columns, at most [`MAX_KEPT`] one in another, the outermost, holding at
+    /// most [`KEPT_WORK`] times the message.
+    #[test]
+    fn the_converter_is_given_few_tables_one_in_another() {
+        let row = "<table><tr><td>Mug</td><td>2</td></tr></table>";
+        let newsletter = format!("{}{row}{}", "<table><tr><td>".repeat(6), "</td></tr></table>".repeat(6));
+        assert!(matches!(for_converter(&newsletter), Cow::Borrowed(_)));
+        // Thirty wrappers around it: only its own table is left, a row to a line.
+        let wrapped = format!("{}<h1>Order</h1>{row}{}", "<table><tr><td>".repeat(30), "</td></tr></table>".repeat(30));
+        let given = for_converter(&wrapped);
+        assert_eq!(deepest(&given), 1, "{given}");
+        assert!(given.contains("<h1>Order</h1>"));
+        assert_eq!(crate::html::html_to_text(&wrapped), "# Order\n\nMug 2");
+        // What hides a cell, or a table, hides it as a block; its columns' sizes go.
+        let hidden = format!(
+            r#"{}<table style="display:none"><tr><td>Hidden table</td></tr></table><table><colgroup><col width="5"></colgroup><tr><td hidden>Hidden cell</td></tr></table>Shown"#,
+            "<table><tr><td>".repeat(20)
+        );
+        let given = for_converter(&hidden);
+        assert!(given.ends_with(r#"<div style="display:none">Hidden table</div><div hidden>Hidden cell</div>Shown"#), "{given}");
+        assert!(crate::html::html_to_rich(&hidden).iter().flatten().all(|s| !s.text.contains("Hidden table")));
+        // Columns in columns, three hundred deep, in a long message: the outermost dozen stay
+        // tables.
+        let column = "<table><tr><td>Side</td><td>";
+        let columns = format!("{}deep{}{}", column.repeat(300), "</td></tr></table>".repeat(300), "<p>Words</p>".repeat(10_000));
+        let given = for_converter(&columns);
+        assert_eq!(deepest(&given), MAX_KEPT, "{}", &given[..200]);
+        assert!(given.starts_with(&format!("{}Side", column.repeat(MAX_KEPT))), "{}", &given[..400]);
+        // Columns that hold the whole message, again and again: as many as it holds twice.
+        let (nested, _) = paragraphs_in_tables(0);
+        let held = format!("{}{nested}", "<table><tr><td>x</td><td>".repeat(10));
+        assert_eq!(deepest(&for_converter(&held)), KEPT_WORK);
+        // Cells never closed, each made a box in the last, by the thousand: flat.
+        let cells = format!("{}<table><tr>{}", "<table><tr><td>".repeat(20), "<td>c".repeat(5_000));
+        assert!(!for_converter(&cells).contains("<div"));
     }
 }
