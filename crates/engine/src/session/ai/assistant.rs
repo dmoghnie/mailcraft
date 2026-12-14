@@ -386,6 +386,11 @@ pub struct ChatHead {
     /// read here, only deleted. Found as it's read, never kept.
     #[serde(skip)]
     pub locked: bool,
+    /// Listed from a locked chat's file alone: its name and dates, sealed in it, are blanks
+    /// here. Kept with the list, unlike `locked`, so a run that has the key reads them from the
+    /// chat again rather than taking the blanks for them (a chat dated 1970 is deleted as old).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub blank: bool,
 }
 
 /// The assistant as it runs: the chats kept, those read so far, and the questions they wait on.

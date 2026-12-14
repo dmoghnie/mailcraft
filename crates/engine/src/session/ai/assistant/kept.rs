@@ -76,6 +76,27 @@ fn left_off(chat: Chat) -> Chat {
     Chat { runs, error, answer_due: false, ..chat }
 }
 
+/// Chat `id`'s row in the list, from what it holds; none for one with nothing said (a file
+/// lost, or set aside as damaged).
+fn head_of(id: &str, chat: &Chat) -> Option<ChatHead> {
+    (!chat.turns.is_empty()).then(|| ChatHead {
+        unread: false,
+        automation_origin: origin_of(chat),
+        waits_on_you: Some(chat.waits_on_person()),
+        id: id.to_string(),
+        title: chat.title.clone(),
+        created: chat.created,
+        updated: chat.updated,
+        locked: false,
+        blank: false,
+    })
+}
+
+/// What began `chat`, where it's an automation.
+fn origin_of(chat: &Chat) -> Option<super::AutomationOrigin> {
+    chat.automation_origin.or(chat.started_by_mail.then_some(super::AutomationOrigin::MailArrival))
+}
+
 /// A chat's file.
 fn chat_doc(id: &str) -> String {
     format!("{CHAT_DOC}{id}.json")
@@ -111,33 +132,36 @@ impl Session {
         for head in &mut listed {
             head.locked = locked.contains(&head.id);
         }
-        for head in listed.iter_mut().filter(|h| h.waits_on_you.is_none() && !h.locked) {
+        // A blank one (listed while it was locked) has its name and dates read from it now.
+        let mut filled = false;
+        for head in listed.iter_mut().filter(|h| (h.waits_on_you.is_none() || h.blank) && !h.locked) {
             match self.chat_file::<Chat>(&chat_doc(&head.id)) {
+                Ok(Kept::Read(chat)) if head.blank => {
+                    if let Some(read) = head_of(&head.id, &chat) {
+                        *head = ChatHead { unread: head.unread, ..read };
+                        filled = true;
+                        self.ai.assistant.heads_changed = true;
+                    }
+                }
                 Ok(Kept::Read(chat)) => {
                     head.waits_on_you = Some(chat.waits_on_person());
-                    head.automation_origin = chat.automation_origin.or(chat.started_by_mail.then_some(super::AutomationOrigin::MailArrival));
+                    head.automation_origin = origin_of(&chat);
                     self.ai.assistant.heads_changed = true;
                 }
                 Ok(Kept::Locked) => head.locked = true,
                 Err(_) => {}
             }
         }
+        if filled {
+            listed.sort_by_key(|h| h.created);
+        }
         let mut unlisted = Vec::new();
         for id in kept_ids(&store).into_iter().filter(|id| !listed.iter().any(|h| h.id == *id)) {
             match self.chat_file::<Chat>(&chat_doc(&id)) {
-                Ok(Kept::Read(c)) if !c.turns.is_empty() => unlisted.push(ChatHead {
-                    unread: false,
-                    automation_origin: c.automation_origin.or(c.started_by_mail.then_some(super::AutomationOrigin::MailArrival)),
-                    waits_on_you: Some(c.waits_on_person()),
-                    id,
-                    title: c.title,
-                    created: c.created,
-                    updated: c.updated,
-                    locked: false,
-                }),
-                // Listed, to be deleted: its name and dates are sealed in it.
-                Ok(Kept::Locked) => unlisted.push(ChatHead { id, locked: true, waits_on_you: Some(false), ..ChatHead::default() }),
-                _ => {}
+                Ok(Kept::Read(c)) => unlisted.extend(head_of(&id, &c)),
+                // Listed, to be deleted: its name and dates are sealed in it, blanks here.
+                Ok(Kept::Locked) => unlisted.push(ChatHead { id, locked: true, blank: true, waits_on_you: Some(false), ..ChatHead::default() }),
+                Err(_) => {}
             }
         }
         if unlisted.is_empty() {
@@ -170,8 +194,21 @@ impl Session {
                 Err(e) => return Err(CmdError::Failed(format!("the chat couldn't be read: {e}"))),
             };
             let head = self.ai.assistant.heads.iter().find(|h| h.id == id).cloned().unwrap_or_default();
-            // One whose file was lost is begun again, empty.
-            let chat = left_off(Chat { id: head.id, title: head.title, created: head.created, ..chat });
+            // One whose file was lost is begun again, empty. A blank one (listed while it was
+            // locked, its key come since) keeps its own name, and lists it.
+            let chat = if head.blank {
+                left_off(Chat { id: head.id, ..chat })
+            } else {
+                left_off(Chat { id: head.id, title: head.title, created: head.created, ..chat })
+            };
+            let read = head_of(id, &chat);
+            if let Some(h) = self.ai.assistant.heads.iter_mut().find(|h| h.id == id) {
+                h.locked = false;
+                if let Some(read) = read.filter(|_| h.blank) {
+                    *h = ChatHead { unread: h.unread, ..read };
+                    self.ai.assistant.heads_changed = true;
+                }
+            }
             self.ai.assistant.chats.insert(id.to_string(), chat);
         }
         self.ai.assistant.chats.get_mut(id).ok_or_else(|| CmdError::Params(format!("no chat {id}")))
@@ -197,6 +234,7 @@ impl Session {
             updated: now,
             waits_on_you: Some(false),
             locked: false,
+            blank: false,
         });
         let chat = Chat { id: id.clone(), title, created: now, updated: now, profile, ..Chat::default() };
         self.ai.assistant.chats.insert(id.clone(), chat);
@@ -215,7 +253,10 @@ impl Session {
                 h.updated = now;
                 h.title.clone_from(&c.title);
                 h.waits_on_you = Some(c.waits_on_person());
-                h.automation_origin = c.automation_origin.or(c.started_by_mail.then_some(super::AutomationOrigin::MailArrival));
+                h.automation_origin = origin_of(c);
+                if std::mem::take(&mut h.blank) {
+                    h.created = c.created;
+                }
             }
         }
         a.changed.insert(id.to_string());
@@ -286,8 +327,10 @@ impl Session {
         self.assistant_load();
         let before = at.saturating_sub(i64::from(days).saturating_mul(86_400));
         let a = &self.ai.assistant;
-        // Not a locked one: its dates are sealed in it, and its key may come back.
-        let old: Vec<String> = a.heads().filter(|h| !h.locked && h.updated < before && a.asking(&h.id).is_none()).map(|h| h.id.clone()).collect();
+        // Not a locked one, nor one listed blank while it was: its dates are sealed in it, and
+        // its key may come back.
+        let old: Vec<String> =
+            a.heads().filter(|h| !h.locked && !h.blank && h.updated < before && a.asking(&h.id).is_none()).map(|h| h.id.clone()).collect();
         old.iter().filter(|id| self.assistant_delete(id).inspect_err(|e| log::warn!("an old chat couldn't be deleted: {e}")).is_ok()).count()
     }
 

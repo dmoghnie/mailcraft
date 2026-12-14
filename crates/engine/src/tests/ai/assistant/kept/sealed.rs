@@ -221,3 +221,57 @@ fn a_key_the_keychain_failed_to_give_once_is_never_replaced() {
     assert_eq!(chat(&mut later, &first)["chat"]["turns"][1]["text"], "Kept.");
     assert_eq!(chat(&mut later, &second)["chat"]["turns"][1]["text"], "Also kept.");
 }
+
+/// What chat `id`'s row in the list says: its title and when it was last changed.
+fn row_of(s: &mut Session, id: &str) -> (Value, Value) {
+    let list = listed(s);
+    let row = list.iter().find(|r| r["id"] == id).unwrap_or_else(|| panic!("{id} not listed: {list:?}"));
+    (row["title"].clone(), row["updated"].clone())
+}
+
+/// A copy with no keychain (the CLI) lists the app's sealed chats as locked, and keeps that list
+/// plain: a later run with the key reads each one's name and dates from it again, never the
+/// blanks it was listed with, and none is taken for old and deleted for them.
+#[test]
+fn chats_listed_locked_by_a_copy_without_the_key_keep_their_names_and_dates() {
+    let mut s = ready("assistant-sealed-cli");
+    let keychain = Keychain::new();
+    s.lock_chats_with(keychain.clone());
+    let c = kept_chat(&mut s, "Sealed by the app", "Kept.");
+    let store = s.store.clone().unwrap();
+    let mut cli = open(&store, None);
+    assert_eq!(listed(&mut cli)[0]["locked"], true);
+    cli.take_jobs();
+    store.flush_docs();
+    let mut app = open(&store, Some(&keychain));
+    assert_eq!(row_of(&mut app, &c), (json!("Sealed by the app"), json!(NOW)));
+    assert_eq!(app.run("ai.keepChats", &json!({"days": 7})).unwrap()["deleted"], 0, "not taken for old");
+    assert_eq!(chat(&mut app, &c)["chat"]["title"], "Sealed by the app");
+    app.take_jobs();
+    store.flush_docs();
+    assert_eq!(row_of(&mut open(&store, Some(&keychain)), &c), (json!("Sealed by the app"), json!(NOW)));
+}
+
+/// A keychain that failed to give the key at the start, and gave it when a chat was kept: the
+/// chats listed as locked meanwhile keep their names and dates, that run and the next.
+#[test]
+fn chats_listed_locked_through_a_keychain_miss_keep_their_names_and_dates() {
+    let mut s = ready("assistant-sealed-miss-names");
+    let keychain = Keychain::new();
+    s.lock_chats_with(keychain.clone());
+    let first = kept_chat(&mut s, "Before the miss", "Kept.");
+    let store = s.store.clone().unwrap();
+    *keychain.misses.lock().unwrap() = 1;
+    let mut again = open(&store, Some(&keychain));
+    assert_eq!(again.locked_chats(), 1);
+    again.run("ai.allow", &json!({"account": "sample", "reach": "local"})).unwrap();
+    local(&mut again, "Local");
+    kept_chat(&mut again, "After the miss", "Also kept.");
+    assert_eq!(chat(&mut again, &first)["chat"]["title"], "Before the miss", "read once the key came");
+    again.take_jobs();
+    store.flush_docs();
+    let mut later = open(&store, Some(&keychain));
+    assert_eq!(row_of(&mut later, &first), (json!("Before the miss"), json!(NOW)));
+    assert_eq!(later.run("ai.keepChats", &json!({"days": 7})).unwrap()["deleted"], 0);
+    assert_eq!(chat(&mut later, &first)["chat"]["title"], "Before the miss");
+}
