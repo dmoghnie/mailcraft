@@ -1,0 +1,44 @@
+//! A backup restored from the window (`backup.restore`): checked now, as `mailcraft-cli restore`
+//! checks it, and brought back the next time MailCraft starts, before anything opens, over the
+//! data folder and data files' folder in use, which are set aside beside them
+//! (`mailcraft_store::location::backups::restore`). Until then it can be called off
+//! (`backup.cancelRestore`), and `backup.status` says it's waiting.
+
+use std::path::Path;
+
+use super::*;
+
+impl Session {
+    /// Ask for the backup in `folder` (an absolute path) to be brought back at the next start:
+    /// refused where there are no backups, or when it isn't a backup MailCraft can restore. One
+    /// asked for before is replaced. What `backup.status` says then.
+    pub fn ask_restore(&mut self, folder: &str) -> CmdResult {
+        let store = self.store.as_ref().filter(|_| self.backs_up_folder());
+        let store = store.ok_or_else(|| CmdError::Failed("backups of a data folder aren't made here".into()))?;
+        let from = Path::new(folder);
+        if !from.is_absolute() {
+            return Err(CmdError::Params("`folder` must be the full path of a backup's folder".into()));
+        }
+        store.ask_restore(from, self.clock.now).map_err(|e| CmdError::Failed(e.to_string()))?;
+        log::info!("a restore from a backup is asked for at the next start");
+        Ok(self.backup_status())
+    }
+
+    /// Call off the restore asked for, if one is waiting. What `backup.status` says then.
+    pub fn cancel_restore(&mut self) -> CmdResult {
+        let store = self.store.as_ref().filter(|_| self.backs_up_folder());
+        let store = store.ok_or_else(|| CmdError::Failed("backups of a data folder aren't made here".into()))?;
+        store.cancel_restore().map_err(|e| CmdError::Failed(e.to_string()))?;
+        Ok(self.backup_status())
+    }
+
+    /// The restore waiting for the next start, for [`Session::backup_status`]: its backup's folder
+    /// and when it was asked for; null when none is.
+    pub(super) fn restore_json(&self) -> serde_json::Value {
+        let pending = self.store.as_ref().filter(|_| self.backs_up_folder()).and_then(mailcraft_store::Store::pending_restore);
+        match pending {
+            Some(p) => serde_json::json!({ "from": p.from.to_string_lossy(), "asked": p.asked }),
+            None => serde_json::Value::Null,
+        }
+    }
+}

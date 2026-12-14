@@ -216,6 +216,17 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .when(backs_up),
         CommandSpec::new("backup.status", "Backup status", "File › Open & Export", |s, _| Ok(s.backup_status()))
             .leaves_body()
-            .params(r#"{} (whether backups are made here, the schedule, whether one is due or overdue, the one being made and how the last ended)"#),
+            .params(r#"{} (whether backups are made here, the schedule, whether one is due or overdue, the one being made, how the last ended and the restore waiting for the next start)"#),
+        CommandSpec::new("backup.restore", "Restore a backup", "File › Options › Data files", |s, v| {
+            let folder = text_param(v, "folder")?.ok_or_else(|| CmdError::Params("`folder` (the backup's folder) is required".into()))?;
+            s.ask_restore(&folder)
+        })
+        .leaves_body()
+        .params(r#"{"folder": string (the full path of a backup's folder, the one with backup.json)} (checked now, as mailcraft-cli restore checks it, and brought back the next time MailCraft starts, before anything opens: the data folder and data files' folder in use are set aside beside them, renamed with the date, never removed; put back if it fails; one asked for before is replaced)"#)
+        .when(backs_up),
+        CommandSpec::new("backup.cancelRestore", "Cancel the restore", "File › Options › Data files", |s, _| s.cancel_restore())
+            .leaves_body()
+            .params(r#"{} (the restore asked for isn't done at the next start)"#)
+            .when(backs_up),
     ]
 }
