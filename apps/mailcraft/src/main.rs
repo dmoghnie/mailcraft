@@ -368,9 +368,11 @@ fn main() -> eframe::Result {
     }
     // One MailCraft per data folder: started again, it brings the running one forward and leaves,
     // before it moves, logs or opens anything there (`single_instance.rs`).
-    let instance = match launch.root.as_deref().map(|r| single_instance::claim(r, &launch.handed)) {
+    let instance = match launch.root.as_deref().map(|r| single_instance::claim(r, &launch.handed, launch.starts_minimised())) {
         Some(single_instance::Claim::Shown) => {
-            say(if !launch.handed.is_empty() {
+            say(if launch.starts_minimised() {
+                "MailCraft is already running: its window is left as it is"
+            } else if !launch.handed.is_empty() {
                 "MailCraft is already running: what it was started with opens there"
             } else if launch.has("--cmd") {
                 "MailCraft is already running: its window is brought forward (--cmd is run only by the first)"

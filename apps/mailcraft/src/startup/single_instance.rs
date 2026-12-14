@@ -59,7 +59,8 @@ const KEY_WAIT: Duration = Duration::from_millis(40);
 
 /// What this launch does.
 pub enum Claim {
-    /// The running MailCraft is showing its window: exit without one.
+    /// The running MailCraft is showing its window (or, for a launch started minimised with
+    /// nothing to hand over, is left as it is): exit without one.
     Shown,
     /// The first MailCraft on this data: open the window and answer later launches.
     Primary(Server),
@@ -142,10 +143,11 @@ pub fn show(ctx: &egui::Context, native_wayland: bool) {
 }
 
 /// Decide what a launch on the data folder `data` does; `handed` is what it hands over to a
-/// running MailCraft (links, and files with absolute paths).
-pub fn claim(data: &Path, handed: &Handed) -> Claim {
+/// running MailCraft (links, and files with absolute paths). A launch started `minimised` with
+/// nothing to hand over (`Launch::starts_minimised`) asks a running MailCraft nothing.
+pub fn claim(data: &Path, handed: &Handed, minimised: bool) -> Claim {
     match socket_path(data) {
-        Some(path) => claim_at(&path, handed),
+        Some(path) => claim_at(&path, handed, minimised),
         None => Claim::Alone,
     }
 }
@@ -284,7 +286,7 @@ fn election(socket: &Path) -> Option<std::fs::File> {
 }
 
 /// [`claim`] with the socket at `path`.
-fn claim_at(path: &Path, handed: &Handed) -> Claim {
+fn claim_at(path: &Path, handed: &Handed, minimised: bool) -> Claim {
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
@@ -293,6 +295,13 @@ fn claim_at(path: &Path, handed: &Handed) -> Claim {
     // A third round for a socket that goes in between.
     for _ in 0..3 {
         match UnixStream::connect(path) {
+            // Started for an AI agent (gap 16), as another agent's MCP server may have started
+            // MailCraft a moment before: the running window is the one wanted, and asking it to
+            // show itself would bring it forward over the window the person is using.
+            Ok(stream) if minimised && handed.is_empty() => {
+                drop(stream);
+                return Claim::Shown;
+            }
             Ok(stream) => {
                 // The running window may come to the front: Windows lets a program do so only
                 // when the one in front (this launch, from a click) says it may. Without it, a
