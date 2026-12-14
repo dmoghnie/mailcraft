@@ -12,6 +12,12 @@ pub enum StorageWork {
     },
     /// Drop a run's scratch tables, then show its usage again.
     DropTables(i64),
+    /// Keep an ended run's scratch tables past the days they're kept, or stop keeping them, then
+    /// show its usage again.
+    KeepTables {
+        session: i64,
+        keep: bool,
+    },
     Save(PathBuf),
     Restore(PathBuf),
 }
@@ -25,6 +31,9 @@ pub struct StorageReply {
     /// catalogue, above zero whenever it has a schema (none where the store has no tables).
     #[cfg_attr(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")), serde(default))]
     pub tables: i64,
+    /// The person keeps the run's tables once it has ended: they aren't dropped by themselves.
+    #[cfg_attr(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")), serde(default))]
+    pub kept: bool,
 }
 pub struct StorageRequest {
     pub work: StorageWork,

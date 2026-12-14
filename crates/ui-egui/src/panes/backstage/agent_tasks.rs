@@ -97,7 +97,7 @@ pub(super) fn row(d: &mut Directory, state: TaskState, task: &DirectoryRow, ui: 
 /// Ending a session, asked first in red: it can't be undone. Cancel leaves it as it was.
 pub(super) fn confirm_end(d: &mut Directory, session: i64, ui: &mut Ui) {
     let t = Tokens::of(ui);
-    ui.label(tl!("This session will end: the tasks it holds are given back, and its agent can't use it any more."));
+    ui.label(tl!("This session will end: the tasks it holds are given back, those it offered that no one claimed are withdrawn, it leaves its conversations and channels, and its agent can't use it any more."));
     ui.horizontal(|ui| {
         if ui.button(tl!("Cancel")).clicked() {
             d.acting = Acting::Nothing;

@@ -185,7 +185,7 @@ fn ask_to_end(st: &mut UiState, ui: &mut Ui, id: i64) {
     let t = st.tokens;
     ui.add(
         egui::Label::new(
-            RichText::new(tl!("This session will end: the tasks it holds are given back, and its agent can't use it any more.")).color(t.text),
+            RichText::new(tl!("This session will end: the tasks it holds are given back, those it offered that no one claimed are withdrawn, it leaves its conversations and channels, and its agent can't use it any more.")).color(t.text),
         )
         .wrap(),
     );

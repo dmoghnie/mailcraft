@@ -3158,6 +3158,8 @@ count	occurrences	回
 	Run tables	実行のテーブル
 	Drop this run's tables…	この実行のテーブルを削除…
 	This run's tables and what they hold will be dropped, and can't be brought back.	この実行のテーブルとその内容は削除され、元に戻せません。
+	This run has ended: its tables are dropped 30 days after it ended, unless they're kept.	この実行は終了しました。テーブルは、保持しない限り、終了から 30 日後に削除されます。
+	Keep this run's tables	この実行のテーブルを保持
 	Drop tables	テーブルを削除
 	Backups leave out agents' scratch tables, and restoring one drops them.	バックアップにはエージェントの作業テーブルは含まれず、復元するとそれらは削除されます。
 	Change an agent's scratch tables	エージェントの作業テーブルを変更
@@ -3202,7 +3204,7 @@ count	occurrences	回
 	Ended	終了済み
 	End session…	セッションを終了…
 	End session	セッションを終了
-	This session will end: the tasks it holds are given back, and its agent can't use it any more.	このセッションは終了します。引き受けているタスクは返却され、そのエージェントは今後このセッションを使えなくなります。
+	This session will end: the tasks it holds are given back, those it offered that no one claimed are withdrawn, it leaves its conversations and channels, and its agent can't use it any more.	このセッションは終了します。引き受けているタスクは返却され、提示して誰も引き受けていないタスクは取り下げられ、スレッドとチャンネルから退出し、そのエージェントは今後このセッションを使えなくなります。
 	End an agent session	エージェントのセッションを終了
 	Driven by a script	スクリプトが操作中
 	Secure connection	安全な接続

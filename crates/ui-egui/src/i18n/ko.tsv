@@ -3161,6 +3161,8 @@ count	occurrences	회
 	Run tables	실행 테이블
 	Drop this run's tables…	이 실행의 테이블 삭제…
 	This run's tables and what they hold will be dropped, and can't be brought back.	이 실행의 테이블과 그 내용이 삭제되며 되돌릴 수 없습니다.
+	This run has ended: its tables are dropped 30 days after it ended, unless they're kept.	이 실행은 종료되었습니다. 보관하지 않으면 테이블은 종료 30일 후에 삭제됩니다.
+	Keep this run's tables	이 실행의 테이블 보관
 	Drop tables	테이블 삭제
 	Backups leave out agents' scratch tables, and restoring one drops them.	백업에는 에이전트의 작업 테이블이 포함되지 않으며, 백업을 복원하면 작업 테이블이 삭제됩니다.
 	Change an agent's scratch tables	에이전트의 작업 테이블 변경
@@ -3205,7 +3207,7 @@ count	occurrences	회
 	Ended	종료됨
 	End session…	세션 종료…
 	End session	세션 종료
-	This session will end: the tasks it holds are given back, and its agent can't use it any more.	이 세션이 종료됩니다. 맡고 있는 작업은 반환되며, 해당 에이전트는 더 이상 이 세션을 사용할 수 없습니다.
+	This session will end: the tasks it holds are given back, those it offered that no one claimed are withdrawn, it leaves its conversations and channels, and its agent can't use it any more.	이 세션이 종료됩니다. 맡고 있는 작업은 반환되고, 제안했지만 아무도 맡지 않은 작업은 철회되며, 대화와 채널에서 나가고, 해당 에이전트는 더 이상 이 세션을 사용할 수 없습니다.
 	End an agent session	에이전트 세션 종료
 	Driven by a script	스크립트가 조작 중
 	Secure connection	보안 연결

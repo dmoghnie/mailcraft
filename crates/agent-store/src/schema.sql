@@ -12,6 +12,10 @@ ALTER TABLE agent_sessions
 -- tasks it held were given back as it ended. A session never starts again.
 ALTER TABLE agent_sessions ADD COLUMN IF NOT EXISTS ended_at timestamptz;
 
+-- The person keeps an ended session's scratch tables (its schema, `mc_agent_<id>`): left null or
+-- false, they are dropped 30 days after it ended. Null in a backup from before it.
+ALTER TABLE agent_sessions ADD COLUMN IF NOT EXISTS tables_kept boolean;
+
 CREATE TABLE IF NOT EXISTS agent_events (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     session_id bigint NOT NULL REFERENCES agent_sessions(id) ON DELETE CASCADE,
@@ -76,6 +80,10 @@ ALTER TABLE agent_conversation_members
 
 ALTER TABLE agent_conversation_members
     ADD COLUMN IF NOT EXISTS active boolean NOT NULL DEFAULT true;
+
+-- The member left as its session ended: the person still finds the conversation on that
+-- session's page. Null in a backup from before it, and for every other member.
+ALTER TABLE agent_conversation_members ADD COLUMN IF NOT EXISTS left_on_end boolean;
 
 -- Scratch values are replaceable working data. Durable agent memories and mailboxes have their own tables.
 CREATE TABLE IF NOT EXISTS agent_scratch_limits (
@@ -149,7 +157,8 @@ CREATE INDEX IF NOT EXISTS agent_tasks_claimed ON agent_tasks (lease_until) WHER
 CREATE TABLE IF NOT EXISTS agent_task_events (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     task bigint NOT NULL REFERENCES agent_tasks(id) ON DELETE CASCADE,
-    -- 'ended': given back because its claimer's session ended (version 7).
+    -- 'ended': given back because its claimer's session ended (version 7), or because the session
+    -- it was offered to alone ended before claiming it.
     kind text NOT NULL CHECK (kind IN ('offered','claimed','released','lapsed','done','failed','withdrawn','reassigned','ended')),
     session_id bigint REFERENCES agent_sessions(id),
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP

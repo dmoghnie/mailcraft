@@ -76,7 +76,7 @@ fn the_storage_page_shows_a_runs_tables_and_drops_them_once_confirmed() {
     let req = a.take_local_storage_request().unwrap();
     assert!(matches!(req.work, crate::StorageWork::Usage(7)));
     req.reply
-        .send(Ok(Some(crate::StorageReply { run: 40_960, agent: 40_960, run_limit: 100_000, agent_limit: 300_000, tables: 32_768 })))
+        .send(Ok(Some(crate::StorageReply { run: 40_960, agent: 40_960, run_limit: 100_000, agent_limit: 300_000, tables: 32_768, kept: false })))
         .ok()
         .unwrap();
     for _ in 0..4 {
@@ -101,6 +101,50 @@ fn the_storage_page_shows_a_runs_tables_and_drops_them_once_confirmed() {
     // The store's queue was full: the request isn't lost, it is given again.
     a.local_storage_request_later(drop);
     assert!(matches!(a.take_local_storage_request().unwrap().work, crate::StorageWork::DropTables(7)));
+}
+
+/// The storage page of a run with tables, its usage answered with `kept`; drawn, its strings.
+fn storage_page(a: &mut MailApp, ctx: &egui::Context, ended: bool, kept: bool) -> Vec<String> {
+    a.take_local_directory_request();
+    a.ui.agents.directory.selected = Some((7, "Planner".into()));
+    a.ui.agents.directory.selected_ended = ended;
+    a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Info));
+    ctx.enable_accesskit();
+    ctx.global_style_mut(|style| style.animation_time = 0.0);
+    frame(ctx, a, vec![]);
+    click_named(ctx, a, "Agent storage");
+    frame(ctx, a, vec![]);
+    let req = a.take_local_storage_request().unwrap();
+    let reply = crate::StorageReply { run: 40_960, agent: 40_960, run_limit: 100_000, agent_limit: 300_000, tables: 32_768, kept };
+    req.reply.send(Ok(Some(reply))).ok().unwrap();
+    for _ in 0..4 {
+        frame(ctx, a, vec![]);
+    }
+    drawn_strings(ctx, a, egui::vec2(1280., 1200.))
+}
+
+#[test]
+fn an_ended_runs_tables_are_kept_with_one_tick_and_a_running_ones_arent_offered_it() {
+    let said = "This run has ended: its tables are dropped 30 days after it ended, unless they're kept.";
+    let (mut a, _) = app("local-agent-keep-running");
+    let text = storage_page(&mut a, &egui::Context::default(), false, false);
+    assert!(has(&text, "Run tables: 32768 B") && !has(&text, said) && !has(&text, "Keep this run's tables"), "{text:?}");
+
+    let (mut a, _) = app("local-agent-keep");
+    let ctx = egui::Context::default();
+    let text = storage_page(&mut a, &ctx, true, false);
+    assert!(has(&text, said) && has(&text, "Keep this run's tables"), "{text:?}");
+    // Not asked first: it's undone as easily.
+    click_named(&ctx, &mut a, "Keep this run's tables");
+    let keep = a.take_local_storage_request().unwrap();
+    assert!(matches!(keep.work, crate::StorageWork::KeepTables { session: 7, keep: true }));
+
+    // Kept, the tick takes it back.
+    let (mut a, _) = app("local-agent-kept");
+    let ctx = egui::Context::default();
+    storage_page(&mut a, &ctx, true, true);
+    click_named(&ctx, &mut a, "Keep this run's tables");
+    assert!(matches!(a.take_local_storage_request().unwrap().work, crate::StorageWork::KeepTables { session: 7, keep: false }));
 }
 
 #[test]

@@ -3176,6 +3176,8 @@ count	occurrences	opakovaní
 	Run tables	Tabuľky behu
 	Drop this run's tables…	Odstrániť tabuľky tohto behu…
 	This run's tables and what they hold will be dropped, and can't be brought back.	Tabuľky tohto behu a ich obsah budú odstránené a nebude ich možné obnoviť.
+	This run has ended: its tables are dropped 30 days after it ended, unless they're kept.	Tento beh sa skončil: jeho tabuľky sa odstránia 30 dní po skončení, ak sa neponechajú.
+	Keep this run's tables	Ponechať tabuľky tohto behu
 	Drop tables	Odstrániť tabuľky
 	Backups leave out agents' scratch tables, and restoring one drops them.	Zálohy neobsahujú pracovné tabuľky agentov a obnovenie zálohy ich odstráni.
 	Change an agent's scratch tables	Zmeniť pracovné tabuľky agenta
@@ -3220,7 +3222,7 @@ count	occurrences	opakovaní
 	Ended	Ukončená
 	End session…	Ukončiť reláciu…
 	End session	Ukončiť reláciu
-	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Táto relácia sa ukončí: úlohy, ktoré prevzala, sa vrátia a jej agent ju už nebude môcť používať.
+	This session will end: the tasks it holds are given back, those it offered that no one claimed are withdrawn, it leaves its conversations and channels, and its agent can't use it any more.	Táto relácia sa ukončí: úlohy, ktoré prevzala, sa vrátia, tie, ktoré ponúkla a nikto ich neprevzal, sa stiahnu, opustí svoje konverzácie a kanály a jej agent ju už nebude môcť používať.
 	End an agent session	Ukončiť reláciu agenta
 	Driven by a script	Ovláda ju skript
 	Secure connection	Zabezpečené pripojenie

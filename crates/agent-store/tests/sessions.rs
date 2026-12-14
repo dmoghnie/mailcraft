@@ -42,6 +42,7 @@ fn an_ended_session_frees_its_claims_at_once_and_its_credential_stops_working() 
 
         let ended = sessions::end(&db, worker, &auth_w).await?;
         assert_eq!(ended.freed, [first, second]);
+        assert_eq!(ended.withdrawn, [own], "no one had claimed its own offer");
 
         // Another worker takes the tasks over at once, with no lease to wait out.
         for task in [first, second] {
@@ -66,13 +67,14 @@ fn an_ended_session_frees_its_claims_at_once_and_its_credential_stops_working() 
         assert!(sessions::end(&db, offerer, &auth_x).await.is_err());
         assert!(tasks::list(&db, other, &auth_x, None, None, 10).await.is_ok());
 
-        // The person still sees it, ended, and what it made stays: the task it offered too.
+        // The person still sees it, ended, and what it made stays: the task it offered too,
+        // withdrawn by it.
         let runs = directory::local_page(&db, "", None, 10).await?;
         let ended_at = runs.iter().find(|r| r.id == worker).and_then(|r| r.ended);
         assert!(ended_at.is_some_and(|at| at > 0), "{runs:?}");
         assert!(runs.iter().filter(|r| r.id != worker).all(|r| r.ended.is_none()));
-        let offered = local_page(&db, State::Offered, None, 20).await?;
-        assert!(offered.iter().any(|t| t.id == own));
+        assert_eq!(board_ids(local_page(&db, State::Withdrawn, None, 20).await?), [own]);
+        assert_eq!(history(&db, offerer, &auth_o, own).await?.last(), Some(&("withdrawn".to_owned(), Some(worker))));
         let kinds = directory::local_events(&db, worker, None, 10).await?.into_iter().map(|e| e.kind).collect::<Vec<_>>();
         assert_eq!(kinds.first().map(String::as_str), Some("session.ended"));
         db.close().await?;
@@ -138,7 +140,10 @@ fn an_end_survives_a_backup_and_one_from_before_sessions_ended_restores() -> Out
         // A backup taken at version 6, when sessions had no end, restores with none ended.
         let mut older: serde_json::Value = serde_json::from_slice(&before_end)?;
         for row in older["tables"]["agent_sessions"].as_array_mut().ok_or("no sessions")? {
-            row.as_object_mut().ok_or("no row")?.remove("ended_at");
+            let row = row.as_object_mut().ok_or("no row")?;
+            for later in ["ended_at", "tables_kept"] {
+                row.remove(later);
+            }
         }
         let bytes = serde_json::to_vec(&older["tables"])?;
         let rows = db.query("SELECT encode(sha256($1::bytea),'hex')", &[&bytes]).await?;
@@ -252,6 +257,95 @@ fn the_persons_end_of_a_session_its_agent_ended_shows_it_ended() -> Outcome {
         assert_eq!(kinds.iter().filter(|kind| **kind == "session.ended").count(), 1, "{page}");
         // One that never was still can't be ended.
         assert!(call(&db, "local.directory", &json!({"view":{"Events":9999},"end":9999})).await.is_err());
+        db.close().await?;
+        Ok(())
+    })
+}
+
+#[test]
+fn an_end_withdraws_its_unclaimed_offers_and_gives_back_what_was_offered_to_it_alone() -> Outcome {
+    pollster::block_on(async {
+        let folder = tempfile::tempdir()?;
+        let db = open(&folder.path().join("agents")).await?;
+        let (offerer, auth_o) = external::create_named(&db, "Planner", "Week").await?;
+        let (worker, auth_w) = external::create_named(&db, "Worker", "One").await?;
+        let (other, auth_x) = external::create_named(&db, "Worker", "Two").await?;
+        let (gone, auth_g) = external::create_named(&db, "Planner", "Gone").await?;
+        // What the worker offered: one no one claimed, one another holds.
+        let open_offer = tasks::offer(&db, worker, &auth_w, &anyone("Nobody took it")).await?;
+        let taken = tasks::offer(&db, worker, &auth_w, &anyone("Taken")).await?;
+        assert!(matches!(tasks::claim(&db, other, &auth_x, taken, 3600).await?, Claim::Claimed { .. }));
+        // Offered to the worker alone and not claimed: by a planner at work, and by one that ended
+        // while the worker held it, given back unfinished.
+        let to_worker = tasks::offer(&db, offerer, &auth_o, &Offer { for_whom: For::Session(worker), ..anyone("For the worker") }).await?;
+        let orphan = tasks::offer(&db, gone, &auth_g, &Offer { for_whom: For::Session(worker), ..anyone("From the gone") }).await?;
+        assert!(matches!(tasks::claim(&db, worker, &auth_w, orphan, 3600).await?, Claim::Claimed { .. }));
+        assert!(sessions::end(&db, gone, &auth_g).await?.withdrawn.is_empty(), "the worker held it");
+        tasks::release(&db, worker, &auth_w, orphan).await?;
+
+        let ended = sessions::local_end(&db, worker).await?;
+        assert_eq!((ended.freed, ended.withdrawn, ended.returned), (vec![], vec![open_offer], vec![to_worker, orphan]));
+
+        // Its open offer is withdrawn, by it; the one another holds stays theirs.
+        let withdrawn = tasks::claim(&db, other, &auth_x, open_offer, 60).await?;
+        assert_eq!(withdrawn, Claim::Closed(State::Withdrawn));
+        assert_eq!(history(&db, other, &auth_x, open_offer).await?.last(), Some(&("withdrawn".to_owned(), Some(worker))));
+        assert!(matches!(tasks::claim(&db, other, &auth_x, taken, 60).await?, Claim::Claimed { .. }));
+        // Its offerer has the task back, offered to it alone, and is told why.
+        let back = tasks::read(&db, offerer, &auth_o, to_worker).await?;
+        assert_eq!((back.task.state, back.task.for_whom), (State::Offered, For::Session(offerer)));
+        assert_eq!(back.history.last().map(|h| (h.kind.as_str(), h.session)), Some(("ended", Some(worker))));
+        assert!(events(&db, offerer, &auth_o).await?.contains(&format!("task.ended.{to_worker}")));
+        assert!(tasks::claim(&db, other, &auth_x, to_worker, 60).await.is_err(), "not offered to another");
+        assert!(matches!(tasks::claim(&db, offerer, &auth_o, to_worker, 60).await?, Claim::Claimed { .. }));
+        // With its offerer ended too, it is open to anyone.
+        assert_eq!(tasks::read(&db, other, &auth_x, orphan).await?.task.for_whom, For::Anyone);
+        assert!(matches!(tasks::claim(&db, other, &auth_x, orphan, 60).await?, Claim::Claimed { .. }));
+        db.close().await?;
+        Ok(())
+    })
+}
+
+#[test]
+fn an_ended_session_leaves_its_conversations_and_channels_and_what_it_posted_stays() -> Outcome {
+    use mailcraft_agent_store::channel::{self, Access};
+    use mailcraft_agent_store::mailbox;
+    pollster::block_on(async {
+        let folder = tempfile::tempdir()?;
+        let db = open(&folder.path().join("agents")).await?;
+        let (worker, auth_w) = external::create_named(&db, "Worker", "One").await?;
+        let (other, auth_x) = external::create_named(&db, "Worker", "Two").await?;
+        let (third, auth_t) = external::create_named(&db, "Worker", "Three").await?;
+        let direct = mailbox::create(&db, worker, &auth_w, &[other]).await?;
+        let group = mailbox::create(&db, other, &auth_x, &[worker, third]).await?;
+        let said = mailbox::send(&db, worker, &auth_w, group, "r1", "Notes are in the table", None).await?;
+        channel::create(&db, other, &auth_x, "status", &Access::Everyone, &Access::Everyone).await?;
+        let (news, _) = channel::subscribe(&db, worker, &auth_w, "status").await?;
+        channel::publish(&db, worker, &auth_w, "status", "p1", "Halfway").await?;
+
+        // Its agent ends it over the control channel, which says what the end did.
+        let ended =
+            mailcraft_agent_store::desktop_queries::call(&db, "agents.sessionEnd", &serde_json::json!({"session":worker,"credential":auth_w}))
+                .await?;
+        assert_eq!(ended, serde_json::json!({"ended":true,"freed":[],"withdrawn":[],"returned":[],"left":[direct, group, news]}));
+        let active = db.query("SELECT count(*) FROM agent_conversation_members WHERE session_id=$1 AND active", &[&worker]).await?;
+        assert_eq!(active.first().map(|row| row.get::<i64>(0)).transpose()?, Some(0));
+        // What it posted stays, with it as the sender.
+        let read = mailbox::read(&db, third, &auth_t, group, Some(0), 10).await?;
+        assert_eq!(read.iter().map(|m| (m.id, m.sender)).collect::<Vec<_>>(), [(said, worker)]);
+        let page = channel::read(&db, other, &auth_x, "status", Some(0), 10).await?;
+        assert_eq!(page.messages.iter().map(|m| (m.sender, m.body.as_str())).collect::<Vec<_>>(), [(worker, "Halfway")]);
+        // The others carry on there; it joins none again.
+        mailbox::send(&db, other, &auth_x, group, "r2", "Thanks", None).await?;
+        assert!(mailbox::set_member(&db, other, &auth_x, group, worker, true).await.is_err());
+        assert!(mailbox::create(&db, other, &auth_x, &[worker]).await.is_err());
+        assert!(mailbox::create(&db, other, &auth_x, &[third, worker]).await.is_err());
+        // The person still finds them on its page, with what was said there.
+        let conversations = directory::local_conversations(&db, worker, None, 10).await?;
+        assert_eq!(conversations.iter().map(|c| c.0).collect::<Vec<_>>(), [news, group, direct]);
+        let transcript = directory::local_transcript(&db, worker, group, None, 10).await?;
+        assert_eq!(transcript.iter().map(|m| m.sender).collect::<Vec<_>>(), [other, worker]);
+        assert!(directory::local_channels(&db, worker, None, 10).await?.is_empty(), "no longer subscribed");
         db.close().await?;
         Ok(())
     })

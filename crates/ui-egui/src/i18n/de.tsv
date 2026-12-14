@@ -3162,6 +3162,8 @@ count	occurrences	Terminen
 	Run tables	Tabellen des Laufs
 	Drop this run's tables…	Tabellen dieses Laufs löschen…
 	This run's tables and what they hold will be dropped, and can't be brought back.	Die Tabellen dieses Laufs und ihr Inhalt werden gelöscht und können nicht wiederhergestellt werden.
+	This run has ended: its tables are dropped 30 days after it ended, unless they're kept.	Dieser Lauf ist beendet: Seine Tabellen werden 30 Tage nach dem Ende gelöscht, sofern sie nicht behalten werden.
+	Keep this run's tables	Tabellen dieses Laufs behalten
 	Drop tables	Tabellen löschen
 	Backups leave out agents' scratch tables, and restoring one drops them.	Sicherungen enthalten keine Arbeitstabellen der Agenten, und eine Wiederherstellung löscht sie.
 	Change an agent's scratch tables	Arbeitstabellen eines Agenten ändern
@@ -3206,7 +3208,7 @@ count	occurrences	Terminen
 	Ended	Beendet
 	End session…	Sitzung beenden…
 	End session	Sitzung beenden
-	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Diese Sitzung wird beendet: Die Aufgaben, die sie übernommen hat, werden zurückgegeben, und ihr Agent kann sie nicht mehr verwenden.
+	This session will end: the tasks it holds are given back, those it offered that no one claimed are withdrawn, it leaves its conversations and channels, and its agent can't use it any more.	Diese Sitzung wird beendet: Die Aufgaben, die sie übernommen hat, werden zurückgegeben, die von ihr angebotenen, die niemand übernommen hat, werden zurückgezogen, sie verlässt ihre Unterhaltungen und Kanäle, und ihr Agent kann sie nicht mehr verwenden.
 	End an agent session	Agentensitzung beenden
 	Driven by a script	Von einem Skript gesteuert
 	Secure connection	Sichere Verbindung

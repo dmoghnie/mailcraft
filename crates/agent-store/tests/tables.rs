@@ -417,6 +417,66 @@ fn dropping_a_runs_tables_removes_them_and_a_restore_drops_every_runs() -> Outco
     })
 }
 
+/// Whether a session still has its schema, its scratch tables.
+async fn has_schema(db: &PGlite, session: i64) -> Result<bool, mailcraft_agent_store::StoreError> {
+    let rows = db.query("SELECT count(*) FROM pg_namespace WHERE nspname=$1", &[&format!("mc_agent_{session}")]).await?;
+    Ok(rows.first().map(|row| row.get::<i64>(0)).transpose()? == Some(1))
+}
+
+#[test]
+fn an_ended_sessions_tables_are_dropped_thirty_days_on_unless_the_person_keeps_them() -> Outcome {
+    use mailcraft_agent_store::{desktop_queries::call, sessions};
+    use serde_json::json;
+    use std::time::SystemTime;
+    pollster::block_on(async {
+        let dir = tempfile::tempdir()?;
+        let db = open(dir.path()).await?;
+        let (live, auth_l) = external::create_named(&db, "Worker", "live").await?;
+        let (gone, auth_g) = external::create_named(&db, "Worker", "gone").await?;
+        let (kept, auth_k) = external::create_named(&db, "Worker", "kept").await?;
+        for (session, auth) in [(live, &auth_l), (gone, &auth_g), (kept, &auth_k)] {
+            change(&db, session, auth, "CREATE TABLE notes (body text)").await?;
+        }
+        tables::share(&db, gone, &auth_g, "notes", Grantee::Session(live)).await?;
+        let before_end = SystemTime::now();
+        sessions::end(&db, gone, &auth_g).await?;
+        sessions::local_end(&db, kept).await?;
+        // Ending drops nothing: the person has 30 days to look, and keeps one session's.
+        assert!(has_schema(&db, gone).await? && has_schema(&db, kept).await?);
+        let keep = |session: i64, keep: bool| json!({"KeepTables":{"session":session,"keep":keep}});
+        assert_eq!(call(&db, "local.storage", &keep(kept, true)).await?["kept"], true);
+        assert_eq!(call(&db, "local.storage", &json!({"Usage":gone})).await?["kept"], false);
+        assert!(call(&db, "local.storage", &keep(9999, true)).await.is_err());
+        let expiry = tables::local_expiry(&db, gone).await?;
+        let thirty = i64::from(tables::KEPT_DAYS) * 86_400;
+        let ended_at = before_end.duration_since(SystemTime::UNIX_EPOCH)?.as_secs().cast_signed();
+        assert!(expiry.drops_at.is_some_and(|at| (ended_at + thirty - 1..=ended_at + thirty + 60).contains(&at)), "{expiry:?}");
+        assert_eq!(tables::local_expiry(&db, kept).await?, tables::Expiry { kept: true, drops_at: None });
+        assert_eq!(tables::local_expiry(&db, live).await?.drops_at, None);
+
+        // The clock, as the store's maintenance pass reads it: 29 days on, nothing goes.
+        let day = Duration::from_secs(86_400);
+        let now = SystemTime::now();
+        assert_eq!(tables::drop_expired(&db, now + day * 29).await?, 0);
+        assert!(has_schema(&db, gone).await?);
+        // 30 days on, the ended session's tables and its shares go, and only those.
+        assert_eq!(tables::drop_expired(&db, now + day * 30 + Duration::from_secs(60)).await?, 1);
+        assert!(!has_schema(&db, gone).await?);
+        let shares = db.query("SELECT count(*) FROM agent_table_shares WHERE session_id=$1", &[&gone]).await?;
+        assert_eq!(shares.first().map(|row| row.get::<i64>(0)).transpose()?, Some(0));
+        assert!(has_schema(&db, kept).await?, "kept by the person");
+        // A session at work keeps its tables however long it runs.
+        assert_eq!(tables::drop_expired(&db, now + day * 10_000).await?, 0);
+        assert_eq!(first(&read(&db, live, &auth_l, "SELECT count(*) FROM notes").await?), Some("0"));
+        // No longer kept, they go with the next pass.
+        assert_eq!(call(&db, "local.storage", &keep(kept, false)).await?["kept"], false);
+        assert_eq!(tables::drop_expired(&db, now + day * 31).await?, 1);
+        assert!(!has_schema(&db, kept).await? && has_schema(&db, live).await?);
+        db.close().await?;
+        Ok(())
+    })
+}
+
 #[test]
 fn a_sessions_role_reaches_no_search_by_meaning_vectors() -> Outcome {
     pollster::block_on(async {

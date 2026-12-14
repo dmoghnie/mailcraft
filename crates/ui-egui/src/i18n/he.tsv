@@ -3157,6 +3157,8 @@ count	occurrences	פעמים
 	Run tables	טבלאות הריצה
 	Drop this run's tables…	מחיקת הטבלאות של ריצה זו…
 	This run's tables and what they hold will be dropped, and can't be brought back.	הטבלאות של ריצה זו ותוכנן יימחקו ולא ניתן יהיה לשחזר אותן.
+	This run has ended: its tables are dropped 30 days after it ended, unless they're kept.	ריצה זו הסתיימה: הטבלאות שלה יימחקו 30 יום לאחר סיומה, אלא אם הן נשמרות.
+	Keep this run's tables	שמירת הטבלאות של ריצה זו
 	Drop tables	מחיקת טבלאות
 	Backups leave out agents' scratch tables, and restoring one drops them.	הגיבויים אינם כוללים את טבלאות העבודה של הסוכנים, ושחזור גיבוי מוחק אותן.
 	Change an agent's scratch tables	שינוי טבלאות העבודה של סוכן
@@ -3201,7 +3203,7 @@ count	occurrences	פעמים
 	Ended	הסתיימה
 	End session…	סיום ההפעלה…
 	End session	סיום ההפעלה
-	This session will end: the tasks it holds are given back, and its agent can't use it any more.	ההפעלה תסתיים: המשימות שהיא לקחה יוחזרו, והסוכן שלה לא יוכל להשתמש בה עוד.
+	This session will end: the tasks it holds are given back, those it offered that no one claimed are withdrawn, it leaves its conversations and channels, and its agent can't use it any more.	ההפעלה תסתיים: המשימות שהיא לקחה יוחזרו, המשימות שהציעה ואף אחד לא לקח יוסרו, היא תעזוב את השיחות והערוצים שלה, והסוכן שלה לא יוכל להשתמש בה עוד.
 	End an agent session	סיום הפעלה של סוכן
 	Driven by a script	בשליטת סקריפט
 	Secure connection	חיבור מאובטח

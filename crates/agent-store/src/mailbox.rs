@@ -17,10 +17,21 @@ pub async fn create(db: &PGlite, creator: i64, credential: &str, recipients: &[i
         tx.query("INSERT INTO agent_conversations(creator,is_group) VALUES ($1,$2) RETURNING id", &[&creator, &(recipients.len() > 1)]).await?;
     let conversation = rows.first().ok_or_else(|| Error::Protocol("could not create conversation".into()))?.get::<i64>(0)?;
     for member in std::iter::once(creator).chain(unique) {
+        if !live(&tx, member).await? {
+            tx.rollback().await?;
+            return Err(Error::Protocol("agent session unavailable".into()));
+        }
         tx.query("INSERT INTO agent_conversation_members(conversation,session_id) VALUES ($1,$2)", &[&conversation, &member]).await?;
     }
     tx.commit().await?;
     Ok(conversation)
+}
+
+/// Whether `session` hasn't ended, its row held until commit: an end waits for the membership
+/// being made, then leaves it, and one made after an end is refused. A session that ended has
+/// left its conversations and joins none again.
+async fn live(tx: &pglite::Transaction<'_>, session: i64) -> Result<bool, Error> {
+    Ok(!tx.query("SELECT 1 FROM agent_sessions WHERE id=$1 AND ended_at IS NULL FOR SHARE", &[&session]).await?.is_empty())
 }
 
 /// Page through the caller's conversations by descending conversation ID.
@@ -177,6 +188,9 @@ pub async fn set_member(db: &PGlite, creator: i64, credential: &str, conversatio
         return Err(Error::Protocol("group unavailable".into()));
     }
     if active {
+        if !live(&tx, member).await? {
+            return Err(Error::Protocol("agent session unavailable".into()));
+        }
         let count = tx
             .query("SELECT count(*) FROM agent_conversation_members WHERE conversation=$1 AND session_id<>$2 AND active", &[&conversation, &member])
             .await?;

@@ -3164,6 +3164,8 @@ count	occurrences	apariții
 	Run tables	Tabelele rulării
 	Drop this run's tables…	Șterge tabelele acestei rulări…
 	This run's tables and what they hold will be dropped, and can't be brought back.	Tabelele acestei rulări și conținutul lor vor fi șterse și nu vor mai putea fi recuperate.
+	This run has ended: its tables are dropped 30 days after it ended, unless they're kept.	Această rulare s-a încheiat: tabelele ei sunt șterse la 30 de zile după încheiere, dacă nu sunt păstrate.
+	Keep this run's tables	Păstrează tabelele acestei rulări
 	Drop tables	Șterge tabelele
 	Backups leave out agents' scratch tables, and restoring one drops them.	Copiile nu includ tabelele de lucru ale agenților, iar o restaurare le șterge.
 	Change an agent's scratch tables	Modifică tabelele de lucru ale unui agent
@@ -3208,7 +3210,7 @@ count	occurrences	apariții
 	Ended	Încheiată
 	End session…	Încheie sesiunea…
 	End session	Încheie sesiunea
-	This session will end: the tasks it holds are given back, and its agent can't use it any more.	Această sesiune se va încheia: sarcinile preluate de ea sunt returnate, iar agentul ei nu o va mai putea folosi.
+	This session will end: the tasks it holds are given back, those it offered that no one claimed are withdrawn, it leaves its conversations and channels, and its agent can't use it any more.	Această sesiune se va încheia: sarcinile preluate de ea sunt returnate, cele oferite de ea și nepreluate de nimeni sunt retrase, iese din conversațiile și canalele ei, iar agentul ei nu o va mai putea folosi.
 	End an agent session	Încheie o sesiune de agent
 	Driven by a script	Controlată de un script
 	Secure connection	Conexiune securizată

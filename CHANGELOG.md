@@ -61,6 +61,7 @@ on GitHub.
 - A data folder copied to another computer carries on, or says plainly why it can't: `mailcraft-cli backup` and `restore` copy and bring back everything while MailCraft runs, the agents' store carries on from the backup MailCraft keeps beside it (offered when the store was made on another kind of processor), and the first start lists the accounts and models that need their password or key again.
 - The macOS release, on Apple silicon and Intel, can back up the agents' store while MailCraft runs: `MailCraft.app/Contents/Resources/backup/backup-agent-store`, as the README describes.
 - An agent session can end, by its agent once you allow it or by you with End session in File › Info › Agent sessions: the tasks it held go straight back to the board for another agent, and it can't change anything again. A session's Agent tasks shows its tasks alone.
+- Ending an agent session also withdraws the tasks it offered that no one has claimed, gives a task offered to it alone that it hadn't claimed back to whoever offered it (to anyone, if they've ended too), and takes it out of its conversations and channels, where what it posted stays and its page in File › Info still shows them. Its scratch tables are dropped 30 days after it ended, unless you tick **Keep this run's tables** for it in File › Info › Agent storage.
 
 - On macOS, share an HTTPS tab from the MailCraft Chrome extension with one chat. Saved scripts can read visible text and click a control. Take control or disconnect in Chrome.
 
