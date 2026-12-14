@@ -49,7 +49,9 @@ mailcraft-cli [--data DIR] <command>
   commands                       every engine command, as JSON
   run ID [JSON]                  run an engine command against the cache (its changes
                                  to mail go to the server with the next `sync`;
-                                 `dataFile.compact` runs here, its progress on stderr)
+                                 `dataFile.compact` runs here, its progress on stderr;
+                                 `backup.lock`, and `backup.restore` with a password, keep
+                                 it in the keychain, so only the window runs them)
   --version                      print the version
   --help                         print this
 

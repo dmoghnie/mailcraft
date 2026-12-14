@@ -572,6 +572,34 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// `run` refuses what keeps a backup's password in the keychain, which only the window
+    /// reaches, before anything changes: backups never said to be locked, nor a locked restore
+    /// left waiting, with no password kept for them. The rest of backups' commands run.
+    #[test]
+    fn backup_passwords_are_kept_only_from_the_window() {
+        use mailcraft_engine::store::location::backups::{back_up, pending_restore, read_schedule};
+        let dir = std::env::temp_dir().join(format!("mailcraft-cli-backup-keys-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (root, files) = (dir.join("data"), dir.join("Files"));
+        let store = open_store(&root, &files).unwrap();
+        let mut s = Session::open(Some(store.clone()), Clock::new(1_765_180_800, 0));
+        assert!(s.backs_up_folder());
+        let backup = dir.join("backup");
+        let password = mailcraft_engine::store::location::backups::Password::new("studio pass");
+        back_up(&root, &files, &backup, &[], Some(&password)).unwrap();
+        let restore = json!({"folder": backup.to_string_lossy(), "password": "studio pass"}).to_string();
+        for run in [vec!["run", "backup.lock", r#"{"password":"P2"}"#], vec!["run", "backup.lock"], vec!["run", "backup.restore", &restore]] {
+            let refused = commands::run_command(&mut s, &store, &args(&run)).unwrap_err();
+            assert!(refused.contains("keychain") && refused.contains("window"), "{run:?}: {refused}");
+        }
+        assert!(!read_schedule(&root).unwrap().locked, "never said to be locked");
+        assert_eq!(pending_restore(&root), None, "no restore waits");
+        assert!(s.take_jobs().is_empty());
+        commands::run_command(&mut s, &store, &args(&["run", "backup.status"])).unwrap();
+        drop((s, store));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// The app on the folder layout of the data folder: the CLI brings none of its folders into
     /// data files, and says to close MailCraft.
     #[test]
