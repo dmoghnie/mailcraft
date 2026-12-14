@@ -89,3 +89,20 @@ fn an_anniversary_in_an_older_property() {
     c.set_anniversary("not a day");
     assert!(c.extra.is_empty());
 }
+
+/// Gap 12: a picture the card's server has that couldn't be read is noted on the card, kept as
+/// it travels (written and read back), and gone once a picture is given or taken away here.
+#[test]
+fn a_picture_there_is_noted_until_one_is_chosen_here() {
+    let mut c = Card { uid: "u".into(), name: "Ana".into(), ..Default::default() };
+    c.set_picture_there(Some(PictureThere::Unreadable));
+    c.set_picture_there(Some(PictureThere::Unreadable));
+    assert_eq!(c.extra.len(), 1, "once");
+    let back = parse(&write(&c)).into_iter().next().unwrap();
+    assert_eq!(back.picture_there(), Some(PictureThere::Unreadable));
+    for photo in [Some(("png", &b"\x89PNG"[..])), None] {
+        let mut c = back.clone();
+        c.set_photo(photo);
+        assert_eq!(c.picture_there(), None, "{photo:?}");
+    }
+}

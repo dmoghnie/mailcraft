@@ -11,7 +11,7 @@
 use std::collections::HashMap;
 
 use mailcraft_model::pim::{Pim, StoredCard};
-use mailcraft_model::vcard::Card;
+use mailcraft_model::vcard::{Card, PictureThere};
 
 use crate::{NetError, Result};
 
@@ -21,10 +21,31 @@ pub(crate) const MAX_READ: usize = 25;
 /// What's known here of the account's contacts' pictures, as a sync reads them back.
 pub(crate) struct Pictures {
     /// The pictures of the contacts here, by their item (`href`): their version, and the picture.
-    here: HashMap<String, (String, Option<Vec<u8>>)>,
+    here: HashMap<String, (String, Known)>,
     /// The contacts sent this sync, by their item: the picture each was sent with.
-    sent: HashMap<String, Option<Vec<u8>>>,
+    sent: HashMap<String, Known>,
     read: usize,
+}
+
+/// What a card here knows of its contact's picture there.
+#[derive(Clone)]
+enum Known {
+    Picture(Vec<u8>),
+    /// One that couldn't be read ([`PictureThere::Unreadable`]): not asked for again while the
+    /// contact there is as it was.
+    Unreadable,
+    /// Nothing: to be read.
+    Nothing,
+}
+
+impl Known {
+    fn of(card: &Card) -> Known {
+        match (mailcraft_mime::card_photo(card), card.picture_there()) {
+            (Some(p), _) => Known::Picture(p),
+            (None, Some(PictureThere::Unreadable)) => Known::Unreadable,
+            (None, None) => Known::Nothing,
+        }
+    }
 }
 
 impl Pictures {
@@ -34,9 +55,9 @@ impl Pictures {
             .cards
             .iter()
             .filter(|k| !k.href.is_empty() && !k.etag.is_empty())
-            .map(|k| (k.href.clone(), (k.etag.clone(), mailcraft_mime::card_photo(&k.card))))
+            .map(|k| (k.href.clone(), (k.etag.clone(), Known::of(&k.card))))
             .collect();
-        let sent = pushed.iter().map(|k| (k.href.clone(), mailcraft_mime::card_photo(&k.card))).collect();
+        let sent = pushed.iter().map(|k| (k.href.clone(), Known::of(&k.card))).collect();
         Pictures { here, sent, read: 0 }
     }
 
@@ -44,18 +65,22 @@ impl Pictures {
     /// server says it has none (`has`); else the one sent this sync, or the one here while the
     /// version is the same; else (a contact sent without one, or kept here from before pictures
     /// were read) the one `read` gets, while this sync may still read one. One that couldn't be
-    /// read is none, and read at the next sync. A server that can't be reached, or that refuses
-    /// the sign-in, is an error: it stops the sync, as the contacts' listing failing would,
-    /// rather than each picture left waiting for it in turn.
+    /// read (refused, not a picture, too big, or none given after all) is noted on the card as
+    /// that ([`PictureThere::Unreadable`]), and isn't asked for again while the contact there is
+    /// as it was: asked at every sync, the same few would take every sync's reads, and the
+    /// contacts after them would never have theirs read. A server that can't be reached, or
+    /// that refuses the sign-in, is an error: it stops the sync, as the contacts' listing failing
+    /// would, rather than each picture left waiting for it in turn.
     pub(crate) fn give(&mut self, card: &mut Card, href: &str, etag: &str, has: bool, read: impl FnOnce() -> Result<Option<Vec<u8>>>) -> Result<()> {
         if !has {
             return Ok(());
         }
-        let sent = self.sent.get(href).cloned().flatten();
-        let here = self.here.get(href).filter(|(was, _)| was == etag).and_then(|(_, picture)| picture.clone());
-        let kept = match sent.or(here) {
-            Some(p) => Some(p),
-            None if self.read < MAX_READ => {
+        let sent = self.sent.get(href).filter(|k| !matches!(k, Known::Nothing));
+        let here = self.here.get(href).filter(|(was, _)| was == etag).map(|(_, known)| known);
+        let picture = match sent.or(here).cloned().unwrap_or(Known::Nothing) {
+            Known::Picture(p) => Some(p),
+            Known::Unreadable => None,
+            Known::Nothing if self.read < MAX_READ => {
                 self.read += 1;
                 match read() {
                     Ok(p) => p,
@@ -66,10 +91,11 @@ impl Pictures {
                     Err(e) => return Err(e),
                 }
             }
-            None => None,
+            Known::Nothing => return Ok(()),
         };
-        if let Some(p) = kept.filter(|p| !p.is_empty() && p.len() <= crate::ews::MAX_PHOTO) {
-            card.set_photo(Some((mailcraft_mime::picture_kind(&p), &p)));
+        match picture.filter(|p| !p.is_empty() && p.len() <= crate::ews::MAX_PHOTO) {
+            Some(p) => card.set_photo(Some((mailcraft_mime::picture_kind(&p), &p))),
+            None => card.set_picture_there(Some(PictureThere::Unreadable)),
         }
         Ok(())
     }
@@ -134,5 +160,34 @@ mod tests {
         assert!(matches!(closed, Err(NetError::Closed(_))), "{closed:?}");
         let bad = p.give(&mut c, "contact:3", "v1", true, || Err(NetError::Protocol("the photo isn't a picture".into())));
         assert!(bad.is_ok() && mailcraft_mime::card_photo(&c).is_none(), "{bad:?}");
+    }
+
+    /// A picture that couldn't be read is noted as that, and not read again while the contact
+    /// there is as it was: read again at every sync, the same few took every sync's reads, and
+    /// the contacts after them never had theirs. Changed there, it's read again.
+    #[test]
+    fn a_picture_that_couldnt_be_read_isnt_read_again() {
+        let n = std::cell::Cell::new(0);
+        let failing = || {
+            n.set(n.get() + 1);
+            Err(NetError::Protocol("the response is larger than 512 KB".into()))
+        };
+        let mut p = Pictures::new(&Pim::default(), &[]);
+        let (mut big, mut none) = (card_with(None), card_with(None));
+        p.give(&mut big, "contact:1", "v1", true, failing).unwrap();
+        p.give(&mut none, "contact:2", "v1", true, || Ok(None)).unwrap();
+        assert_eq!(n.get(), 1);
+        let stored = |href: &str, card: Card| StoredCard { book: "b".into(), href: href.into(), etag: "v1".into(), card, dirty: false };
+        let pim = Pim { cards: vec![stored("contact:1", big), stored("contact:2", none)], ..Default::default() };
+        let mut p = Pictures::new(&pim, &[]);
+        for href in ["contact:1", "contact:2"] {
+            let mut c = card_with(None);
+            p.give(&mut c, href, "v1", true, failing).unwrap();
+            assert_eq!(c.picture_there(), Some(PictureThere::Unreadable), "{href} still noted");
+        }
+        assert_eq!(n.get(), 1, "not read again");
+        let mut c = card_with(None);
+        p.give(&mut c, "contact:1", "v2", true, failing).unwrap();
+        assert_eq!(n.get(), 2, "changed there: read again");
     }
 }
