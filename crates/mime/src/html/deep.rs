@@ -6,7 +6,8 @@
 //! them than [`TABLE_WORK`] times its size all told, the tables that only wrap what they hold
 //! (one cell) are read as blocks, and of those with columns, the innermost past the first
 //! [`MAX_KEPT`] or past [`KEPT_WORK`] times the message are too ([`for_converter`]). Boxes
-//! (`div`, `blockquote`) by the thousand are read as words and links, flat ([`flattened`]).
+//! (`div`, `blockquote`), or elements of any kind, one in another by the thousand are read as
+//! words and links, flat ([`flattened`]).
 //! The layout, whose time grows with each table nested as well, isn't drawn past
 //! [`MAX_TABLES`] ([`too_deep`]). Mail as written, newsletters with a dozen tables one in
 //! another included, is read as it came.
@@ -19,6 +20,14 @@ use mailcraft_model::work::scanned;
 const MAX_TABLES: usize = 48;
 /// Boxes (`div`, `blockquote`) open one in another past which HTML is read flat.
 const MAX_BOXES: usize = 2048;
+/// Elements of any kind open one in another past which HTML is read flat
+/// ([`elements_too_deep`]): the converter looks down those open for what a closing tag ends, or
+/// for a paragraph to end before one starts, and a hundred thousand spans left open, each
+/// closing tag after them closing nothing, took minutes.
+const MAX_ELEMENTS: usize = 2048;
+/// Words' marks (`<b>`, `<i>`…) kept one in another in HTML read flat, at most ([`flattened`]):
+/// the converter looks down them too.
+const MAX_MARKS: usize = 64;
 /// Tables the text converter is given one in another, at most ([`for_converter`]): as deep as a
 /// layout draws them ([`crate::layout`]'s own), and more than mail nests tables with columns.
 const MAX_KEPT: usize = 12;
@@ -97,16 +106,16 @@ pub(crate) fn too_deep(html: &str) -> bool {
 /// tables nest: as it is, when its tables are few and shallow; with the tables that only wrap
 /// what they hold, and those with columns nested past what's kept ([`MAX_KEPT`], [`KEPT_WORK`]),
 /// read as blocks, when they nest deep or hold much of it ([`TABLE_WORK`]); flat when its boxes
-/// nest past [`MAX_BOXES`], before or after.
+/// nest past [`MAX_BOXES`], before or after, or its elements past [`MAX_ELEMENTS`].
 pub(crate) fn for_converter(html: &str) -> Cow<'_, str> {
-    let lower = html.as_bytes();
-    let count = |needle: &[u8]| lower.windows(needle.len()).filter(|w| w.eq_ignore_ascii_case(needle)).count();
+    let bytes = html.as_bytes();
+    let count = |needle: &[u8]| bytes.windows(needle.len()).filter(|w| w.eq_ignore_ascii_case(needle)).count();
     // Too few to nest deep or hold the message many times over: looked at no further.
-    let few = count(b"<table") <= TABLE_WORK;
-    if few && count(b"<div") + count(b"<blockquote") <= MAX_BOXES {
+    let starts = bytes.windows(2).filter(|w| w.first() == Some(&b'<') && w.get(1).is_some_and(u8::is_ascii_alphabetic)).count();
+    if starts <= MAX_ELEMENTS && count(b"<table") <= TABLE_WORK {
         return Cow::Borrowed(html);
     }
-    if boxes_too_deep(html) {
+    if boxes_too_deep(html) || elements_too_deep(html) {
         return Cow::Owned(flattened(html));
     }
     let tables = tables(html);
@@ -130,6 +139,62 @@ fn boxes_too_deep(html: &str) -> bool {
         if matches!(name, "div" | "blockquote") {
             boxes = if end { boxes.saturating_sub(1) } else { boxes.saturating_add(1) };
             deep = boxes > MAX_BOXES;
+        }
+        !deep
+    });
+    deep
+}
+
+/// Elements that end with no closing tag (void ones, and those the next of their kind or what's
+/// around them ends): not counted open ([`elements_too_deep`]).
+fn ends_itself(name: &str) -> bool {
+    super::void(name)
+        || matches!(
+            name,
+            "p" | "li"
+                | "dt"
+                | "dd"
+                | "tr"
+                | "td"
+                | "th"
+                | "tbody"
+                | "thead"
+                | "tfoot"
+                | "caption"
+                | "colgroup"
+                | "option"
+                | "optgroup"
+                | "rb"
+                | "rt"
+                | "rp"
+                | "rtc"
+        )
+}
+
+/// Whether elements nest past [`MAX_ELEMENTS`] in `html`, as a browser nests them, about: a
+/// closing tag ends the innermost element of its name open and those inside it, and does nothing
+/// when none is (each found without looking down those open).
+fn elements_too_deep(html: &str) -> bool {
+    // The elements open, by name, and each name's places among them.
+    let mut open: Vec<String> = Vec::new();
+    let mut places: std::collections::HashMap<String, Vec<usize>> = std::collections::HashMap::new();
+    let mut deep = false;
+    tags(html, |name, end, _| {
+        if ends_itself(name) {
+            return true;
+        }
+        if !end {
+            places.entry(name.to_string()).or_default().push(open.len());
+            open.push(name.to_string());
+            deep = open.len() > MAX_ELEMENTS;
+        } else if let Some(&at) = places.get(name).and_then(|p| p.last()) {
+            while open.len() > at {
+                if let Some(inner) = open.pop()
+                    && let Some(p) = places.get_mut(&inner)
+                {
+                    p.pop();
+                }
+            }
         }
         !deep
     });
@@ -361,20 +426,40 @@ fn prefix_of(node: &html2text::Handle) -> usize {
     }
 }
 
-/// `html` with nothing nested: each block's tags a line break, links, pictures and what marks
-/// words (bold, italic…) as they were, everything else left out but its text.
+/// `html` with nothing nested: each block's tags a line break (one where several come together,
+/// with nothing between them: a table's every tag one, its words were past the lines read),
+/// links, pictures and what marks words (bold, italic…, [`MAX_MARKS`] one in another) as they
+/// were, everything else left out but its text.
 pub(crate) fn flattened(html: &str) -> String {
-    const KEPT: &[&str] = &["a", "b", "strong", "i", "em", "u", "s", "strike", "code", "img", "br", "head", "style", "script", "title"];
+    const KEPT: &[&str] = &["a", "img", "br", "head", "style", "script", "title"];
+    const MARKS: &[&str] = &["b", "strong", "i", "em", "u", "s", "strike", "code"];
     const BLOCKS: &[&str] =
         &["p", "div", "table", "tr", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre", "hr", "dl", "dt", "dd", "center"];
     let mut out = String::with_capacity(html.len() / 2);
     let mut at = 0;
-    tags(html, |name, _, range| {
-        out.push_str(html.get(at..range.start).unwrap_or_default());
-        if KEPT.contains(&name) {
+    // The marks kept open, of each of [`MARKS`]: no more than [`MAX_MARKS`] one in another, a
+    // closing one kept only when one of its kind is.
+    let mut marks = [0usize; MARKS.len()];
+    // Nothing shown since the last line break written.
+    let mut broken = false;
+    tags(html, |name, end, range| {
+        let before = html.get(at..range.start).unwrap_or_default();
+        broken &= before.trim().is_empty();
+        out.push_str(before);
+        let mark = MARKS.iter().position(|m| *m == name).and_then(|i| marks.get(i).copied().map(|n| (i, n)));
+        let kept_mark = match mark {
+            Some((i, n)) if end && n > 0 => marks.get_mut(i).map(|n| *n -= 1).is_some(),
+            Some((i, _)) if !end && marks.iter().sum::<usize>() < MAX_MARKS => marks.get_mut(i).map(|n| *n += 1).is_some(),
+            _ => false,
+        };
+        if KEPT.contains(&name) || kept_mark {
             out.push_str(html.get(range.clone()).unwrap_or_default());
+            broken &= !matches!(name, "a" | "img");
         } else if BLOCKS.contains(&name) {
-            out.push_str("<br>");
+            if !broken {
+                out.push_str("<br>");
+            }
+            broken = true;
         } else if matches!(name, "td" | "th") {
             out.push(' ');
         }
@@ -466,7 +551,7 @@ mod tests {
     fn flat_html_keeps_words_links_and_lines() {
         let flat =
             flattened(r#"<table><tr><td>One<td><b>Two</b></tr><tr><td><a href="h">Three</a></table><!-- <p>no --><script>if (a<b) x()</script>"#);
-        assert_eq!(flat, r#"<br><br> One <b>Two</b><br><br> <a href="h">Three</a><br><!-- <p>no --><script>if (a<b) x()</script>"#);
+        assert_eq!(flat, r#"<br> One <b>Two</b><br> <a href="h">Three</a><br><!-- <p>no --><script>if (a<b) x()</script>"#);
     }
 
     /// The deepest tables nest one in another in `html`, as [`tables`] reads them.
@@ -541,5 +626,28 @@ mod tests {
         // Cells never closed, each made a box in the last, by the thousand: flat.
         let cells = format!("{}<table><tr>{}", "<table><tr><td>".repeat(20), "<td>c".repeat(5_000));
         assert!(!for_converter(&cells).contains("<div"));
+    }
+
+    /// Elements of any kind one in another by the thousand are read flat (gap 4: a hundred
+    /// thousand spans left open in Outlook's copy, each closing tag after them closing nothing,
+    /// took minutes to read once the copy was read as deep as it goes); elements a closing tag
+    /// around them ends, or that end themselves, nest nothing. Read flat, words' marks nest no
+    /// more than [`MAX_MARKS`] deep, and a closing one with none of its kind open goes; the line
+    /// breaks of tags with nothing between them are one.
+    #[test]
+    fn elements_by_the_thousand_are_read_flat() {
+        let spans = format!("{}{}Words", "<span>".repeat(100_000), "</b>".repeat(100_000));
+        assert!(elements_too_deep(&spans));
+        let flat = for_converter(&spans);
+        assert_eq!(flat, "Words");
+        for sloppy in ["<div><font>x</div>", "<p>x", "<li>x", "<td>x", "<br>x", "<span>x</span>"] {
+            assert!(!elements_too_deep(&sloppy.repeat(5_000)), "{sloppy}");
+        }
+        assert!(elements_too_deep(&"<font>".repeat(MAX_ELEMENTS + 1)));
+        assert!(!elements_too_deep(&"<font>".repeat(MAX_ELEMENTS)));
+        let marks = flattened(&format!("{}x{}", "<b>".repeat(100), "</i></b>".repeat(100)));
+        assert_eq!(marks, format!("{}x{}", "<b>".repeat(MAX_MARKS), "</b>".repeat(MAX_MARKS)));
+        let tables = flattened(&format!("{}Deep{}", "<table><tr><td>".repeat(1_000), "</td></tr></table>".repeat(1_000)));
+        assert_eq!(tables.split_whitespace().collect::<Vec<_>>(), ["<br>", "Deep", "<br>"]);
     }
 }

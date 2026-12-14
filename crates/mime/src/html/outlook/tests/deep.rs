@@ -40,19 +40,20 @@ fn how_long_deep_copies_take() {
 /// gave each new cell in place of the deepest one open, thousands of cells two hundred
 /// elements deep, and a megabyte took twenty seconds to read; ghost tables left open each in a
 /// comment of its own, every one in the last one's cell, six. Then, read as blocks past a few
-/// tables, they flattened the tables of messages that nest no deeper than a browser shows. A
-/// copy nested past what's read is read as the message came, without Outlook's copy; one
-/// nesting more than two dozen tables is read.
+/// tables, they flattened the tables of messages that nest no deeper than a browser shows. Then
+/// a copy nested past 256 elements, or more than two dozen tables, was read as the message came,
+/// without Outlook's copy (gap 4). It's read, as deep as it goes, in time.
 #[test]
 fn tables_left_open_are_read_in_time() {
     // The work counted: the bytes looked through, held in proportion to the message.
     for html in &tables_left_open() {
         let (ready, p) = work::linear(html.len(), || (crate::layout::ready(html, &outlook_copy(html)).copy, message(html)));
-        assert!(!ready, "{}", &html[..60]);
+        assert!(ready, "{}", &html[..60]);
         let last = if html.ends_with("Tail") { "Tail" } else { "c" };
         let (shown, text) = (shown(&p), p.text);
         assert!(shown.ends_with(last) && text.trim_end().ends_with(last), "{}: {:?}", &html[..60], &text[text.len().saturating_sub(40)..]);
-        assert!(!shown.contains("Deep"), "{shown:?}");
+        // What only Outlook is given, in the innermost cell, as Outlook shows it.
+        assert_eq!(shown.contains("Deep"), html.ends_with("Tail"), "{shown:?}");
     }
     // Nested more than two dozen tables deep: Outlook's copy, its tables read as tables (found in
     // review: written two dozen tables deep, a long copy took a second and a half to show; gap 4:
@@ -161,14 +162,15 @@ fn tables_nested_as_newsletters_nest_them_stay_tables() {
 /// Found in review: boxes each left open in a comment only Outlook reads were each in the last,
 /// a hundred thousand deep, and a megabyte of them took six seconds to read, four two minutes, as
 /// long as a message nested that deep (which a browser shows): twice the time Outlook's copy
-/// was read as it came, once for what's shown and once for its text. A copy whose comments leave
-/// elements open past what's read is read as the message came, without Outlook's copy.
+/// was read as it came, once for what's shown and once for its text. Then a copy whose comments
+/// left elements open past 256 was read as the message came, without Outlook's copy (gap 4).
+/// It's read, as deep as it goes, in time.
 #[test]
 fn boxes_left_open_are_read_in_time() {
     let html = boxes_left_open();
     let copy = outlook_copy(&html);
     assert!(copy.nests && !copy.tables);
-    assert!(!crate::layout::ready(&html, &copy).copy);
+    assert!(crate::layout::ready(&html, &copy).copy);
     // The work counted: the bytes looked through, held in proportion to the message.
     let p = work::linear(html.len(), || message(&html));
     assert_eq!(p.text.lines().filter(|l| *l == "c").count(), html.len() / BOX_LEFT_OPEN.len(), "{:?}", &p.text[..40]);
@@ -205,21 +207,68 @@ fn newsletter(sections: usize) -> String {
     html
 }
 
-/// Gap 4: a newsletter whose copy for Outlook nested more than two dozen tables was read as it
-/// gives other programs, not as Outlook. Thirty tables deep, its copy for Outlook is read: its
-/// two columns side by side where it's shown, all its words in its text, the line only the
-/// others are given left out.
+/// Gap 4: a newsletter whose copy for Outlook nested more than two dozen tables, or its elements
+/// more than 256 deep, was read as it gives other programs, not as Outlook. Thirty tables deep,
+/// or sixty (three hundred elements), its copy for Outlook is read: its two columns side by side
+/// where it's shown, all its words in its text, the line only the others are given left out.
 #[test]
 fn a_newsletter_thirty_tables_deep_is_read_as_outlook_reads_it() {
-    let html = newsletter(28);
-    let copy = outlook_copy(&html);
-    assert!(copy.tables);
-    assert!(crate::layout::ready(&html, &copy).copy);
-    let p = message(&html);
-    let shown = shown(&p);
-    assert!(shown.split('|').any(|l| l.contains("Left column words") && l.contains("Right column words")), "{shown:?}");
-    for words in ["Section 0", "Section 27", "Left column words", "Right column words", "The deepest words", "Shop the sale"] {
-        assert!(p.text.contains(words), "{words}: {:?}", p.text);
+    for sections in [28, 60] {
+        let html = newsletter(sections);
+        let copy = outlook_copy(&html);
+        assert!(copy.tables);
+        assert!(crate::layout::ready(&html, &copy).copy, "{sections}");
+        let p = message(&html);
+        let shown = shown(&p);
+        let beside = shown.split('|').any(|l| l.contains("Left column words") && l.contains("Right column words"));
+        assert!(beside, "{sections}: {shown:?}");
+        let last = format!("Section {}", sections - 1);
+        for words in ["Section 0", &last, "Left column words", "Right column words", "The deepest words", "Shop the sale"] {
+            assert!(p.text.contains(words) && shown.contains(words), "{sections} {words}: {:?}", p.text);
+        }
+        assert!(!p.text.contains("For browsers only") && !shown.contains("For browsers only"), "{:?}", p.text);
     }
-    assert!(!p.text.contains("For browsers only") && !shown.contains("For browsers only"), "{:?}", p.text);
+}
+
+/// A megabyte of hostile nesting in Outlook's copy: tables three hundred deep, again and again;
+/// tables left open three hundred deep around paragraphs; and a hundred thousand elements left
+/// open in a cell, each closing tag after them closing nothing.
+fn hostile_nesting() -> [String; 3] {
+    let sized = |unit: &str| unit.repeat(1_000_000 / unit.len());
+    let nest = format!("{}w{}", "<table><tr><td>".repeat(300), "</td></tr></table>".repeat(300));
+    [
+        format!("<!--[if mso]>{}<![endif]-->Tail", sized(&nest)),
+        format!("<!--[if mso]>{}<![endif]-->{}Tail", "<table><tr><td>".repeat(300), sized("<p>w</p>")),
+        format!("<!--[if mso]><table><tr><td>{}{}<![endif]-->Tail", "<span>".repeat(100_000), "</b>".repeat(100_000)),
+    ]
+}
+
+/// Gap 4: Outlook's copy was read into a tree no more than 256 elements deep, nor two dozen
+/// tables, so that hostile mail stayed quick; past those, the message was read as it came. The
+/// tree goes as deep as the message now, with nothing done once for each element around another
+/// (its elements written out and let go of one after another, a closing tag's element found
+/// without looking down those open), and the text converter is given few tables one in another:
+/// a megabyte of hostile nesting reads Outlook's copy in well under a second in a test build,
+/// and the whole message in a few times what the same megabyte without tables takes, timed in the
+/// same test so that a busy machine slows both. The cap that's left bounds time and memory: the
+/// 200,000 elements read ([`crate::layout`]'s).
+#[test]
+fn a_megabyte_of_hostile_nesting_reads_outlooks_copy_in_time() {
+    let time = |f: &dyn Fn()| {
+        let started = std::time::Instant::now();
+        f();
+        started.elapsed()
+    };
+    let flat = format!("<!--[if mso]><p>x</p><![endif]-->{}Tail", "<p>w</p>".repeat(1_000_000 / 8));
+    let flat_time = time(&|| {
+        let _ = message(&flat);
+    });
+    for html in hostile_nesting() {
+        let copy = outlook_copy(&html);
+        let read = time(&|| assert!(crate::layout::ready(&html, &copy).copy, "{}", &html[..60]));
+        assert!(read < std::time::Duration::from_millis(1_000), "{}: {read:?}", &html[..60]);
+        let whole = time(&|| assert!(message(&html).text.trim_end().ends_with("Tail"), "{}", &html[..60]));
+        println!("MEASURE {}: copy {read:?}, message {whole:?}, flat {flat_time:?}", &html[..40]);
+        assert!(whole < flat_time * 5, "{}: {whole:?} for {flat_time:?}", &html[..60]);
+    }
 }

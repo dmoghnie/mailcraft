@@ -27,10 +27,9 @@ fn what_is_written_from_a_long_message_keeps_its_end() {
     }
 }
 
-/// Found in review: a newsletter whose copy for Outlook is too deep, or too long, to read was
-/// read as it came, but what it hides from Outlook was still hidden: its button, drawn for
-/// Outlook in VML and for the others in a link hidden from Outlook, was in neither what's shown
-/// nor its text, nor was a paragraph only Outlook shows, or the others' copy of it. It's read as
+/// Found in review: a newsletter whose copy for Outlook is too long to read was read as it
+/// came, but what it hides from Outlook was still hidden: its button, drawn for Outlook in VML
+/// and for the others in a link hidden from Outlook, was in neither what's shown nor its text, nor was a paragraph only Outlook shows, or the others' copy of it. It's read as
 /// it was before Outlook's copy was read: the others' copy shown, and counted as hidden, as then.
 #[test]
 fn a_copy_for_outlook_too_big_to_read_keeps_the_others_copy() {
@@ -38,8 +37,8 @@ fn a_copy_for_outlook_too_big_to_read_keeps_the_others_copy() {
     let vml = r##"<!--[if mso]><v:roundrect href="https://shop.example/buy" fillcolor="#1a73e8"><center>Buy now</center></v:roundrect><![endif]-->"##;
     let twin = r##"<a href="https://shop.example/buy" style="background:#1a73e8;color:#fff;mso-hide:all">Buy now</a>"##;
     let end = "<!--[if mso]></td></tr></table><![endif]-->";
-    // Nested deeper than the tree reads (256).
-    let deep = |body: &str| format!("{ghost}{vml}{twin}{}{body}{}{end}", "<div>".repeat(300), "</div>".repeat(300));
+    // More elements than the tree reads (200,000), with nothing to show.
+    let deep = |body: &str| format!("{ghost}{vml}{twin}{}{body}{end}", "<i></i>".repeat(200_001));
     let p = message(&deep("<p>Body</p>"));
     assert_eq!(shown(&p), "Buy now||Body");
     assert!(p.text.contains("Buy now") && p.text.contains("Body"), "{:?}", p.text);

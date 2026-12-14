@@ -38,7 +38,10 @@ const MAX_DEPTH: usize = 12;
 const MAX_UNWRAPPED: usize = 24;
 /// More cells than this in a message: no layout (it flows as text).
 pub(crate) const MAX_CELLS: usize = 1_500;
-/// Elements kept open at once while reading.
+/// Elements kept open at once while reading a layout ([`parse`]), and as deep as a style sheet's
+/// rules are written in ([`apply_css`]): its calls go one in another as deep as the tree, and
+/// each element's rules are matched against all those around it. The tree written out again
+/// goes as deep as the message ([`parse_as`]).
 const MAX_OPEN: usize = 256;
 /// Elements read at most.
 const MAX_NODES: usize = 200_000;
@@ -205,6 +208,27 @@ struct StyleDecl {
     prop: String,
     value: String,
     important: bool,
+}
+
+impl Node {
+    /// An element of `tag` with nothing in it.
+    fn new(tag: &str) -> Node {
+        Node { tag: tag.to_string(), attrs: Vec::new(), kids: Vec::new(), styles: Default::default() }
+    }
+}
+
+/// What's in it let go of one element at a time, not each inside the last: a tree read as deep
+/// as it goes ([`parse::parse_as`]) let go of its elements each in its own call, and a hundred
+/// thousand one in another ran out of stack.
+impl Drop for Node {
+    fn drop(&mut self) {
+        let mut todo = std::mem::take(&mut self.kids);
+        while let Some(k) = todo.pop() {
+            if let Kid::El(mut n) = k {
+                todo.append(&mut n.kids);
+            }
+        }
+    }
 }
 
 enum Kid {
@@ -447,9 +471,9 @@ fn style_text(n: &Node, out: &mut String, depth: usize) {
 /// The style sheet's rules written into each element under `n`, `chain` the elements around it
 /// (each pushed as it's gone into, popped after: not built again for every element).
 fn apply_css(n: &mut Node, sheet: &crate::css::Sheet, chain: &mut Vec<crate::css::El>, depth: usize) {
-    // As deep as the tree goes ([`MAX_OPEN`]): a template nests its boxes deep, and past four
-    // dozen levels none of its style sheets' rules reached them (a product's picture kept the size
-    // its style sets for a phone, a title its plain weight).
+    // As deep as a layout's tree goes ([`MAX_OPEN`]): a template nests its boxes deep, and past
+    // four dozen levels none of its style sheets' rules reached them (a product's picture kept the
+    // size its style sets for a phone, a title its plain weight).
     if depth > MAX_OPEN || matches!(n.tag.as_str(), "head" | "style" | "script" | "title" | "template") {
         return;
     }

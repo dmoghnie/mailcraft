@@ -234,9 +234,53 @@ fn table_part(tag: &str) -> bool {
     matches!(tag, "tbody" | "thead" | "tfoot" | "tr" | "td" | "th" | "caption")
 }
 
-/// Markup for a part of the tree, as `how` says. It goes no deeper than the tree, whose depth is
-/// capped ([`MAX_OPEN`]).
+/// Markup for a part of the tree, as `how` says. One element after another, with a list of its
+/// own of what's left to write, not each inside the last: the tree goes as deep as the message
+/// nests ([`parse::parse_as`]), and written in calls one in another, a hundred thousand elements
+/// deep ran out of stack.
 pub(super) fn write_as<'a>(k: &'a Kid, out: &mut String, how: How<'a>) {
+    /// What's left to write.
+    enum Step<'a> {
+        Kid(&'a Kid, How<'a>),
+        /// A style sheet's, script's or text box's text, of its tag ([`raw`]).
+        Raw(&'a str, &'a str),
+        /// An element's end, of its tag as written.
+        End(&'a str),
+    }
+    let mut todo = vec![Step::Kid(k, how)];
+    while let Some(step) = todo.pop() {
+        match step {
+            Step::Raw(t, tag) => raw(t, tag, out),
+            Step::End(tag) => {
+                out.push_str("</");
+                out.push_str(tag);
+                out.push('>');
+            }
+            Step::Kid(k, how) => {
+                let Some((n, tag, how)) = write_start(k, out, how) else { continue };
+                // Its content, then its end, the first of it on top.
+                match tag {
+                    Some(_) if void(&n.tag) => continue,
+                    Some(tag) => todo.push(Step::End(tag)),
+                    None => {}
+                }
+                for k in n.kids.iter().rev() {
+                    todo.push(match k {
+                        // A style sheet, script or text box goes back as it was (escaping would
+                        // break it), only never closed early.
+                        Kid::Text(t) if tag.is_some() && raw_text(&n.tag) => Step::Raw(t, &n.tag),
+                        k => Step::Kid(k, how),
+                    });
+                }
+            }
+        }
+    }
+}
+
+/// [`write_as`] for `k` up to what's in it: text whole, an element's start tag. The element, the
+/// tag its end is written with (none for the tree's own root, `#…`, which writes none), and how
+/// what's in it is written; `None` when nothing in it is.
+fn write_start<'a>(k: &'a Kid, out: &mut String, how: How<'a>) -> Option<(&'a Node, Option<&'a str>, How<'a>)> {
     // Counted with the passes over hostile input ([`mailcraft_model::work`]): what's in a box is
     // written again for each box around it that's read on its own.
     mailcraft_model::work::steps(match k {
@@ -284,13 +328,10 @@ pub(super) fn write_as<'a>(k: &'a Kid, out: &mut String, how: How<'a>) {
         Kid::Text(t) => escaped(t, out, false),
         Kid::El(n) => {
             if n.tag.starts_with('#') {
-                for k in &n.kids {
-                    write_as(k, out, how);
-                }
-                return;
+                return Some((n, None, how));
             }
             if how.leave_hidden && n.attr("style").is_some_and(crate::html::mso_hidden) {
-                return;
+                return None;
             }
             let how = if how.sizing {
                 How { size: n.text_size(how.size), bold: n.bold(how.bold), italic: n.italic(how.italic), face: n.typefaces().or(how.face), ..how }
@@ -325,21 +366,10 @@ pub(super) fn write_as<'a>(k: &'a Kid, out: &mut String, how: How<'a>) {
                 out.push('"');
             }
             out.push('>');
-            if !void(&n.tag) {
-                for k in &n.kids {
-                    match k {
-                        // A style sheet, script or text box goes back as it was (escaping would
-                        // break it), only never closed early.
-                        Kid::Text(t) if raw_text(&n.tag) => raw(t, &n.tag, out),
-                        k => write_as(k, out, how),
-                    }
-                }
-                out.push_str("</");
-                out.push_str(tag);
-                out.push('>');
-            }
+            return Some((n, Some(tag), how));
         }
     }
+    None
 }
 
 /// Text, or an attribute's value (`value`), written as markup: escaped only where it must be, so

@@ -617,8 +617,9 @@ fn a_closing_tag_and_the_marks_push_nothing_past_the_cap() {
 /// Found in review: a copy of hostile markup took half as long again to read as before Outlook's
 /// copy was read for the text too. Templates left open, each closed, made the copy twice as
 /// long, though nothing in them is shown: what's in them is left out. And tables each in the
-/// last one's cell, read as they came, took seconds to show: nested past what's read, the
-/// message is read as it came, without Outlook's copy.
+/// last one's cell, read as they came, took seconds to show: they're read as deep as they go,
+/// in time, flat, what's in the innermost shown (gap 4: past 256 elements, the message was read
+/// as it came, without Outlook's copy).
 #[test]
 fn hostile_copies_read_no_more_than_they_show() {
     let html = format!("<!--[if mso]><p>Shown</p>{}<![endif]-->Tail<p>More</p>", "<template><p>x</p>".repeat(10_000));
@@ -631,9 +632,10 @@ fn hostile_copies_read_no_more_than_they_show() {
     assert!(shown(&p).contains("Shown") && shown(&p).contains("Tail") && !shown(&p).contains('x'), "{:?}", shown(&p));
     let html = format!("<!--[if mso]>{}Deep<![endif]-->Tail", "<table><tr><td>".repeat(20_000));
     let copy = outlook_copy(&html);
-    assert!(!crate::layout::ready(&html, &copy).copy);
-    let p = message(&html);
-    assert_eq!(shown(&p), "Tail");
+    assert!(crate::layout::ready(&html, &copy).copy);
+    // The work counted: the bytes looked through, held in proportion to the message.
+    let p = work::linear(html.len(), || message(&html));
+    assert_eq!(shown(&p), "Deep|Tail");
 }
 
 /// Found in review: reading through Outlook's copy looked for a comment's `--!>`, a
