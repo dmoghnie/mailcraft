@@ -17,6 +17,8 @@ use std::borrow::Cow;
 use mailcraft_model::work::scanned;
 
 mod tables;
+#[cfg(test)]
+use tables::LINE_BREAK;
 use tables::{as_blocks, kept, tables};
 
 /// Tables open one in another past which a message isn't laid out ([`too_deep`]).
@@ -433,7 +435,10 @@ mod tests {
             "<table><tr><td>".repeat(20)
         );
         let given = for_converter(&hidden);
-        assert!(given.ends_with(r#"<div style="display:none">Hidden table</div><div hidden>Hidden cell</div>Shown"#), "{given}");
+        assert!(
+            given.ends_with(&format!(r#"<div style="display:none"> Hidden table{LINE_BREAK}</div><div hidden>Hidden cell</div>Shown"#)),
+            "{given}"
+        );
         assert!(crate::html::html_to_rich(&hidden).iter().flatten().all(|s| !s.text.contains("Hidden table")));
         // Columns in columns, three hundred deep, in a long message: the outermost dozen stay
         // tables.
@@ -441,14 +446,36 @@ mod tests {
         let columns = format!("{}deep{}{}", column.repeat(300), "</td></tr></table>".repeat(300), "<p>Words</p>".repeat(10_000));
         let given = for_converter(&columns);
         assert_eq!(deepest(&given), MAX_KEPT, "{}", &given[..200]);
-        assert!(given.starts_with(&format!("{}Side", column.repeat(MAX_KEPT))), "{}", &given[..400]);
+        assert!(given.starts_with(&format!("{}{LINE_BREAK} Side", column.repeat(MAX_KEPT))), "{}", &given[..400]);
         // Columns that hold the whole message, again and again: as many as it holds twice.
         let (nested, _) = paragraphs_in_tables(0);
         let held = format!("{}{nested}", "<table><tr><td>x</td><td>".repeat(10));
         assert_eq!(deepest(&for_converter(&held)), KEPT_WORK);
-        // Cells never closed, each made a box in the last, by the thousand: flat.
-        let cells = format!("{}<table><tr>{}", "<table><tr><td>".repeat(20), "<td>c".repeat(5_000));
-        assert!(!for_converter(&cells).contains("<div"));
+        // Boxes, and tables that may hide what they hold made boxes in them, past
+        // [`MAX_BOXES`] one in another once read as blocks: flat.
+        let boxed = format!("{}{}", "<div>".repeat(1_000), r#"<table class="x"><tr><td hidden>c"#.repeat(600));
+        assert!(!boxes_too_deep(&boxed) && !elements_too_deep(&boxed));
+        assert!(!for_converter(&boxed).contains("<div"));
+    }
+
+    /// Found in review: the tables read as blocks, and their rows and cells, left nothing where
+    /// they were, so that the words of tables one after another, and of cells side by side, ran
+    /// together ("PriceFive dollars"). Each ends a line, and each cell is a space from the last.
+    #[test]
+    fn tables_read_as_blocks_keep_their_words_apart() {
+        let wrappers = "<table><tr><td>".repeat(MAX_KEPT + 2);
+        let one_after_another = format!("{wrappers}<table><tr><td>Price</td></tr></table><table><tr><td>Five dollars</td></tr></table>");
+        assert_eq!(crate::html::html_to_text(&one_after_another), "Price\nFive dollars");
+        let rows = format!("{wrappers}<table><tr><td>Mug</td></tr><tr><td>Two</td></tr></table>");
+        assert_eq!(crate::html::html_to_text(&rows), "Mug\nTwo");
+        let columns = format!("{}<table><tr><td>Mug</td><td>Two</td></tr></table>", "<table><tr><td>Side</td><td>".repeat(MAX_KEPT + 2));
+        let text = crate::html::html_to_text(&columns);
+        let words: Vec<&str> = text.split_whitespace().collect();
+        assert_eq!(words.len(), MAX_KEPT + 4, "{text:?}");
+        assert!(words.iter().take(MAX_KEPT + 2).all(|w| *w == "Side") && words.ends_with(&["Mug", "Two"]), "{text:?}");
+        // Lines ended one after another are one.
+        let given = for_converter(&one_after_another);
+        assert!(!given.contains(&LINE_BREAK.repeat(2)), "{given}");
     }
 
     /// Elements of any kind one in another by the thousand are read flat (gap 4: a hundred

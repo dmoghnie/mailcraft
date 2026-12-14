@@ -79,12 +79,15 @@ pub(super) fn kept(tables: &[Table], len: usize) -> Vec<bool> {
     keep
 }
 
+/// A cell's [`level`].
+const CELL: u8 = 3;
+
 /// Where a part of a table is in it: a row group (or its caption) holds rows, a row cells.
 fn level(part: &str) -> Option<u8> {
     match part {
         "caption" | "tbody" | "thead" | "tfoot" => Some(1),
         "tr" => Some(2),
-        "td" | "th" => Some(3),
+        "td" | "th" => Some(CELL),
         _ => None,
     }
 }
@@ -97,6 +100,12 @@ fn styled(tag: &str) -> bool {
     crate::html::tags::attributes(tag).1.iter().any(|a| matches!(a.name.as_str(), "style" | "class" | "id" | "hidden") || a.name.starts_with("data-"))
 }
 
+/// What a table's tag read as blocks leaves where it was when no box does ([`styled`]), for
+/// the table, a row group or a row: a line ended, so that the words of rows and of tables one
+/// after another don't run together. An empty box ends a line, once however many come
+/// together, and nests nothing. A cell leaves a space.
+pub(super) const LINE_BREAK: &str = "<div> </div>";
+
 /// A table open as [`as_blocks`] reads it.
 struct Open {
     /// It stays a table.
@@ -107,32 +116,62 @@ struct Open {
     parts: Vec<(u8, bool)>,
 }
 
+/// What [`as_blocks`] writes.
+struct Written {
+    out: String,
+    /// A line ended ([`LINE_BREAK`], or a box's tag) with nothing but spaces after it: another
+    /// goes.
+    broken: bool,
+}
+
+impl Written {
+    /// `text` of the message, as it came.
+    fn copy(&mut self, text: &str) {
+        self.broken &= text.trim().is_empty();
+        self.out.push_str(text);
+    }
+
+    /// A line ended where one hasn't just been.
+    fn line(&mut self) {
+        if !self.broken {
+            self.out.push_str(LINE_BREAK);
+            self.broken = true;
+        }
+    }
+
+    /// The boxes open of a table's `parts` from `from` in ([`level`]) closed.
+    fn close(&mut self, parts: &mut Vec<(u8, bool)>, from: u8) {
+        while let Some(&(l, b)) = parts.last()
+            && l >= from
+        {
+            parts.pop();
+            if b {
+                self.out.push_str("</div>");
+                self.broken = true;
+            }
+        }
+    }
+}
+
 /// `html` with the tables not `kept` read as blocks: each, and its parts, a `div` with its
-/// attributes when they may hide it ([`styled`]), or gone; its `<col>`s gone. A part ends at the
+/// attributes when they may hide it ([`styled`]), or else a line ended for it, its rows and its
+/// row groups ([`LINE_BREAK`]) and a space for each cell; its `<col>`s gone. A part ends at the
 /// next of its kind or one around it, as a browser ends it, so that a box hiding a cell never
 /// hides what follows.
 pub(super) fn as_blocks(html: &str, kept: &[bool]) -> String {
-    let mut out = String::with_capacity(html.len());
+    let mut w = Written { out: String::with_capacity(html.len()), broken: false };
     let mut at = 0;
     let mut next = 0;
     // The tables open, in the same order as [`tables`] reads them.
     let mut open: Vec<Open> = Vec::new();
     tags(html, |name, end, range| {
         let tag = html.get(range.clone()).unwrap_or_default();
-        // `<td …>` as `<div …>`: past its `<`, its `/` and its name.
-        let boxed = |out: &mut String| {
-            out.push_str(if end { "</div" } else { "<div" });
-            out.push_str(tag.get(1 + usize::from(end) + name.len()..).unwrap_or(">"));
-        };
-        let close = |parts: &mut Vec<(u8, bool)>, from: u8, out: &mut String| {
-            while let Some(&(l, b)) = parts.last()
-                && l >= from
-            {
-                parts.pop();
-                if b {
-                    out.push_str("</div>");
-                }
-            }
+        let before = html.get(at..range.start).unwrap_or_default();
+        // `<td …>` as `<div …>`: past its `<`, its `/` and its name. A box ends a line.
+        let boxed = |w: &mut Written| {
+            w.out.push_str(if end { "</div" } else { "<div" });
+            w.out.push_str(tag.get(1 + usize::from(end) + name.len()..).unwrap_or(">"));
+            w.broken = true;
         };
         match (name, end) {
             ("table", false) => {
@@ -140,9 +179,10 @@ pub(super) fn as_blocks(html: &str, kept: &[bool]) -> String {
                 next += 1;
                 let b = !k && styled(tag);
                 if !k {
-                    out.push_str(html.get(at..range.start).unwrap_or_default());
-                    if b {
-                        boxed(&mut out);
+                    w.copy(before);
+                    match b {
+                        true => boxed(&mut w),
+                        false => w.line(),
                     }
                     at = range.end;
                 }
@@ -150,10 +190,14 @@ pub(super) fn as_blocks(html: &str, kept: &[bool]) -> String {
             }
             ("table", true) => {
                 if let Some(mut t) = open.pop_if(|t| !t.kept) {
-                    out.push_str(html.get(at..range.start).unwrap_or_default());
-                    close(&mut t.parts, 0, &mut out);
-                    if t.boxed {
-                        out.push_str("</div>");
+                    w.copy(before);
+                    w.close(&mut t.parts, 0);
+                    match t.boxed {
+                        true => {
+                            w.out.push_str("</div>");
+                            w.broken = true;
+                        }
+                        false => w.line(),
                     }
                     at = range.end;
                 } else {
@@ -164,18 +208,22 @@ pub(super) fn as_blocks(html: &str, kept: &[bool]) -> String {
                 if let Some(t) = open.last_mut().filter(|t| !t.kept) {
                     let columns = TABLE_COLUMNS.contains(&part);
                     if let Some(l) = level(part).filter(|_| !columns) {
-                        out.push_str(html.get(at..range.start).unwrap_or_default());
-                        close(&mut t.parts, l, &mut out);
+                        w.copy(before);
+                        w.close(&mut t.parts, l);
                         let b = !end && styled(tag);
                         if b {
-                            boxed(&mut out);
+                            boxed(&mut w);
+                        } else if l < CELL {
+                            w.line();
+                        } else if !end {
+                            w.out.push(' ');
                         }
                         if !end {
                             t.parts.push((l, b));
                         }
                         at = range.end;
                     } else if columns {
-                        out.push_str(html.get(at..range.start).unwrap_or_default());
+                        w.copy(before);
                         at = range.end;
                     }
                 }
@@ -183,6 +231,6 @@ pub(super) fn as_blocks(html: &str, kept: &[bool]) -> String {
         }
         true
     });
-    out.push_str(html.get(at..).unwrap_or_default());
-    out
+    w.copy(html.get(at..).unwrap_or_default());
+    w.out
 }
