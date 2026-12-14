@@ -34,6 +34,7 @@ fn socket_paths_fit_a_socket_address() {
         socket_at("handed"),
         socket_at("lost"),
         socket_at("early"),
+        socket_at("looked"),
     ] {
         let len = p.as_os_str().len();
         assert!(len < 104, "{len} bytes: {}", p.display());
@@ -313,4 +314,22 @@ fn a_launch_hands_over_its_files_to_send() {
     ] {
         assert_eq!(parse_request(junk, "k"), None, "{junk:?}");
     }
+}
+
+/// Gap 16: a program looking whether MailCraft runs (`mailcraft-cli mcp`, before it starts it for
+/// an agent) connects and sends nothing: told it runs, and the window isn't brought forward. Once
+/// it's closed, nothing answers.
+#[test]
+fn looking_whether_it_runs_asks_nothing() {
+    let path = socket("looked");
+    assert!(!mailcraft_net::instance::answers_at(&path), "nothing listens yet");
+    let Claim::Primary(first) = claim_at(&path, &Handed::default()) else { panic!("the first launch listens") };
+    for _ in 0..3 {
+        assert!(mailcraft_net::instance::answers_at(&path));
+    }
+    // A launch after the looks is answered as ever.
+    assert!(matches!(claim_at(&path, &Handed::default()), Claim::Shown));
+    assert_eq!(first.take(), Some(Handed::default()), "only the launch asked");
+    first.close();
+    assert!(!mailcraft_net::instance::answers_at(&path));
 }

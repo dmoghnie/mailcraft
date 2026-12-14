@@ -22,7 +22,9 @@
 //! MailCraft being the system's mail app or Open with, which the running window opens, and files
 //! to send (`--attach`, `args.rs`), which it attaches to a new message. The exchange is one line
 //! each way: a JSON request, `{"key": …, "open": […], "attach": […]}`, and `ok`.
-//! `mailcraft-cli backup` asks the window to make a backup through it too (`backup.rs`).
+//! `mailcraft-cli backup` asks the window to make a backup through it too (`backup.rs`), and
+//! `mailcraft-cli mcp` connects and sends nothing to learn whether MailCraft runs before it starts
+//! it for an AI agent.
 //! The key is drawn afresh by each first MailCraft from the system's secure random source and
 //! kept beside the socket in a file only the user can read (`.key`); a request without it is
 //! refused, so another program can't start messages or add events through the socket (one that
@@ -411,6 +413,12 @@ fn answer(stream: UnixStream, server: &Server) -> std::io::Result<()> {
     stream.set_write_timeout(Some(TIMEOUT))?;
     let mut line = String::new();
     std::io::BufReader::new(Patient::new(&stream).take(MAX_REQUEST)).read_line(&mut line)?;
+    // Closed with nothing sent: a program looking whether MailCraft runs
+    // (`mailcraft_net::instance::running`, as `mailcraft-cli mcp` does before it starts it for an
+    // agent), no failed ask to log and wait after.
+    if line.is_empty() {
+        return Ok(());
+    }
     if let Some(ask) = backup::asked(&line, &server.key) {
         return backup::hand_over(stream, &server.asks, ask, backup::Times::default());
     }

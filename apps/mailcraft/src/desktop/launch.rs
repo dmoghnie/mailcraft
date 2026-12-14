@@ -67,6 +67,13 @@ impl Launch {
         pref("closeToTray") && pref("startInTray") && self.handed.is_empty()
     }
 
+    /// Whether MailCraft starts minimised, not brought to the front ([`args::MINIMISED`]): as an
+    /// AI agent's MCP server starts it, to ask the person about a command (gap 16). Started with
+    /// something to open, it comes up as any start does.
+    pub(crate) fn starts_minimised(&self) -> bool {
+        self.has(args::MINIMISED) && self.handed.is_empty()
+    }
+
     /// Whether `option` was given.
     pub(crate) fn has(&self, option: &str) -> bool {
         self.args.iter().any(|a| a == option)
@@ -172,6 +179,20 @@ pub(crate) fn window(
     (options, card)
 }
 
+/// The window opens without coming in front of the one the person is using, or taking the
+/// keyboard from it ([`Launch::starts_minimised`]): not focused, where the system lets a window
+/// say so (Windows, macOS), and on a Mac the app isn't made the active one as it starts.
+pub(crate) fn not_in_front(options: &mut eframe::NativeOptions) {
+    options.viewport = options.viewport.clone().with_active(false);
+    #[cfg(target_os = "macos")]
+    {
+        options.event_loop_builder = Some(Box::new(|b| {
+            use winit::platform::macos::EventLoopBuilderExtMacOS;
+            b.with_activate_ignoring_other_apps(false);
+        }));
+    }
+}
+
 /// Whether MailCraft's top bar is the window's title bar, in its colour, as Outlook's (issue #22):
 /// on Windows, and on Linux and the BSDs (as GridCraft's), where the desktop's title bar sat above
 /// it; unless File › Options asked for the system's. A Mac keeps its own.
@@ -248,6 +269,22 @@ mod tests {
         assert!(!launch(&[], None, false).starts_away(None), "no settings yet");
         assert!(!launch(&["mailto:a@x.example"], None, false).starts_away(Some(&ui(true, true))), "a link to open");
         assert!(!launch(&["--attach", "/u/a.pdf"], None, false).starts_away(Some(&ui(true, true))), "files to send");
+    }
+
+    /// Gap 16: started for an AI agent (`--minimised`), MailCraft starts minimised, unless it was
+    /// started with something to open; the option is no file to open.
+    #[test]
+    fn a_launch_starts_minimised_when_asked() {
+        let started = launch(&["--minimised"], None, false);
+        assert!(started.starts_minimised());
+        assert!(started.handed.is_empty(), "no file: {:?}", started.handed);
+        assert!(!launch(&[], None, false).starts_minimised());
+        assert!(!launch(&["--minimised", "mailto:a@x.example"], None, false).starts_minimised(), "a link to open");
+        // Neither focused nor, on a Mac, made the active app.
+        let mut options = eframe::NativeOptions::default();
+        not_in_front(&mut options);
+        assert_eq!(options.viewport.active, Some(false));
+        assert_eq!(options.event_loop_builder.is_some(), cfg!(target_os = "macos"));
     }
 
     /// What's handed over comes from `--open` when MailCraft was started by the system,

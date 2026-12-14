@@ -447,7 +447,11 @@ fn main() -> eframe::Result {
     // Linux and the BSDs: whether the window opens on X11 (`display.rs`), chosen once (a stale
     // `DISPLAY` is logged as it's chosen).
     let x11 = cfg!(all(unix, not(target_os = "macos"))) && display::choose_from_env() == display::Choice::X11;
-    let (options, card) = launch::window(launch.sample, saved_ui.as_ref(), theme, x11);
+    let (mut options, card) = launch::window(launch.sample, saved_ui.as_ref(), theme, x11);
+    // Started for an AI agent (gap 16): behind the window the person is using.
+    if launch.starts_minimised() {
+        launch::not_in_front(&mut options);
+    }
     let started = Started {
         launch,
         opening: Opening { progress, opened, card, made },
@@ -584,7 +588,9 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
         organisation: (organisation, org_logo),
         restored,
     } = started;
-    let put_away = launch.starts_away(saved_ui.as_ref());
+    let set_away = launch.starts_away(saved_ui.as_ref());
+    let minimised = launch.starts_minimised();
+    let (put_away, minimise_only) = (set_away || minimised, minimised && !set_away);
     let Launch { args: cmd_args, handed, sample, base, root, .. } = launch;
     // The guard stays here, outside the closure, so the handlers live as long as the loop.
     #[cfg(target_os = "macos")]
@@ -768,6 +774,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                 native_wayland,
                 frame_guard: booting_guard,
                 put_away,
+                minimise_only,
                 away: None,
             }))))
         }),

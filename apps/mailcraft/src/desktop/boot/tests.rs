@@ -22,6 +22,7 @@ fn booting(problem: bool) -> Booting {
         native_wayland: false,
         frame_guard: None,
         put_away: true,
+        minimise_only: false,
         away: None,
     }
 }
@@ -53,4 +54,18 @@ fn a_card_that_asks_brings_the_window_up() {
     let first = pass(&mut b, &ctx);
     assert!(!first.contains(&egui::ViewportCommand::Visible(true)), "nothing to ask: put away still, {first:?}");
     assert!(b.away.is_some());
+}
+
+/// Gap 16: started for an AI agent (`--minimised`) without being set to start in the notification
+/// area, the window is minimised, never hidden, whatever the system: hidden, it would have no
+/// icon there to come back by, and the person couldn't answer what the agent asks.
+#[test]
+fn started_for_an_agent_the_window_is_minimised() {
+    let ctx = egui::Context::default();
+    let mut b = Booting { minimise_only: true, ..booting(false) };
+    let first = pass(&mut b, &ctx);
+    assert!(first.contains(&egui::ViewportCommand::Minimized(true)), "{first:?}");
+    assert!(!first.contains(&egui::ViewportCommand::Visible(false)), "never hidden: {first:?}");
+    assert!(!first.contains(&egui::ViewportCommand::Focus), "not brought forward: {first:?}");
+    assert_eq!(b.away, Some(false));
 }
