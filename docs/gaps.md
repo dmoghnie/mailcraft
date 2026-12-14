@@ -270,16 +270,15 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 - **Impact:** Agents' scratch tables are on macOS and Linux only, and kept scripts can't reach
   them. Every session can read, in the catalogue, other sessions' table, column, index and view
   names, their views' queries, columns' defaults, constraints and indexes' expressions, and their
-  tables' size and estimated row count (never the rows). A run's tables stay until the person
-  drops them in File › Info, or restores a backup.
+  tables' size and estimated row count (never the rows). An ended run's tables stay 30 days,
+  unless the person keeps them, drops them sooner in File › Info, or restores a backup.
 - **Workaround:** Agents on Windows keep working data as scratch values. Name tables for what
   they are, not for what's in them, and keep what's private in rows, not in a view's query or a
   default.
 - **Cause:** An agent's statements run on a connection that logs in as its session's own role,
   which needs the desktop store's PostgreSQL server; Windows' and the phones' stores run inside a
   helper with no such socket. PostgreSQL
-  lets every role read the catalogue. Sessions are never deleted, so nothing drops a finished
-  run's schema by itself.
+  lets every role read the catalogue.
 - **Impact:** An agent's session can read, in the catalogue, the size and estimated row count
   of search by meaning's tables in the agents' store, and so about how many messages and
   accounts are embedded; never a vector, a message's identity, an account or a model.
