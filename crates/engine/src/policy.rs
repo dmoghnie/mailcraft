@@ -280,6 +280,10 @@ impl Organisation {
     /// Whether AI agents may reach the account of `email`: its profile's `agents` (else the
     /// top's) names its domain, or neither names any.
     pub fn agents_reach(&self, email: &str) -> bool {
+        // Asked for every message agents might see: nothing to look up without a list.
+        if self.top.agents.is_none() && self.profiles.iter().all(|p| p.agents.is_none()) {
+            return true;
+        }
         self.profile_for(email).agents.as_ref().or(self.top.agents.as_ref()).is_none_or(|a| a.allows(email))
     }
 
