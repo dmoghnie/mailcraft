@@ -114,7 +114,7 @@ impl Session {
         let undo = was.is_some() && !back.is_empty();
         if undo {
             back.reverse();
-            self.remember(Undo::Deal { writes: back });
+            self.remember(Undo::Deal { writes: back, restores: self.hub.restores() });
         }
         let closed = was.as_ref().is_some_and(|w| w.stage.open()) && !deal.stage.open();
         Ok(json!({"deal": deal.uid, "made": was.is_none(), "changed": changed, "undo": undo, "closed": closed, "stage": deal.stage.code()}))

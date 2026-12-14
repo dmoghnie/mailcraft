@@ -557,7 +557,12 @@ impl Session {
                 Ok(serde_json::json!({ "undone": "event", "uid": uid, "calendar": calendar }))
             }
             Undo::Rule { at, was, now } => self.rule_back(at, *was, now.map(|n| *n)),
-            Undo::Deal { writes } => {
+            Undo::Deal { writes, restores } => {
+                // The store restored from a backup since: its old fields would be saved over the
+                // backup's deal, or make again one the backup hasn't (`Hub::restored`).
+                if restores != self.hub.restores() {
+                    return Err(CmdError::Failed("the deals were restored from a backup since: that change can't be put back".into()));
+                }
                 let deal = writes.first().map(|w| match w {
                     crate::hub::HubWrite::Save { deal } => deal.uid.clone(),
                     crate::hub::HubWrite::Link { deal, .. }

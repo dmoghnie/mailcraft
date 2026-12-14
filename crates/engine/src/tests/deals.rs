@@ -206,3 +206,27 @@ fn a_conversation_follows_the_newest_message_of_an_api_accounts_folder() {
     assert_eq!(s.follow_deal_links(), 1);
     assert_eq!(deal(&s, &uid).links[0].item, moved, "the link follows it");
 }
+
+/// A change to a deal isn't put back over a store restored from a backup since: the deals are
+/// the backup's now, and its old fields would be saved over them (or make again a deal the
+/// backup hasn't).
+#[test]
+fn a_change_to_a_deal_isnt_undone_over_a_restored_store() {
+    let mut s = with_hub("deals-undo-restored");
+    let made = s.run("hub.save", &json!({"title": "Storyboard revisions", "stage": "lead"})).unwrap();
+    let uid = made["deal"].as_str().unwrap().to_string();
+    store_keeps(&mut s);
+    s.run("hub.save", &json!({"deal": uid, "stage": "proposal"})).unwrap();
+    store_keeps(&mut s);
+    // Restored from a backup in which the deal was won.
+    let backup = Deal { stage: Stage::Won, by: None, ..deal(&s, &uid) };
+    s.hub.restored();
+    let now = s.clock.now;
+    assert!(s.hub.take(now).is_some(), "read again");
+    s.hub.stored(Ok(vec![backup]), now);
+
+    let e = s.run("edit.undo", &json!({})).expect_err("not put back").to_string();
+    assert!(e.contains("restored"), "{e}");
+    assert_eq!(deal(&s, &uid).stage, Stage::Won, "the backup's");
+    assert!(s.hub.take(now).is_none(), "nothing sent");
+}

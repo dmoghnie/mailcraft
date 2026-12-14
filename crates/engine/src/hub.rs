@@ -331,6 +331,9 @@ pub struct Hub {
     gone: Vec<String>,
     /// When their links were last followed.
     pub(crate) followed_at: Option<i64>,
+    /// How many times the store was restored from a backup: a change undone is put back only
+    /// over the deals it was made to.
+    restores: u32,
 }
 
 impl Hub {
@@ -374,6 +377,11 @@ impl Hub {
     /// nor anywhere else in its account. One not found yet, its folder not read, isn't.
     pub fn gone(&self, item: &str) -> bool {
         self.gone.iter().any(|g| g == item)
+    }
+
+    /// How many times the store was restored from a backup ([`Hub::restored`]).
+    pub(crate) fn restores(&self) -> u32 {
+        self.restores
     }
 
     pub(crate) fn set_gone(&mut self, gone: Vec<String>) {
@@ -425,6 +433,7 @@ impl Hub {
         self.refused = None;
         self.gone.clear();
         self.followed_at = None;
+        self.restores = self.restores.wrapping_add(1);
     }
 
     /// The batch to send the store now, at `now`: the store is there. None while one is on its
