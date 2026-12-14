@@ -230,3 +230,27 @@ fn a_change_to_a_deal_isnt_undone_over_a_restored_store() {
     assert_eq!(deal(&s, &uid).stage, Stage::Won, "the backup's");
     assert!(s.hub.take(now).is_none(), "nothing sent");
 }
+
+/// A deal's form opened before its conversation followed its message to another folder still
+/// saves: the key it sends, the message's old one, is taken for the one its link has now, not
+/// refused as a message that isn't there.
+#[test]
+fn a_form_opened_before_its_conversation_moved_still_saves() {
+    let mut s = with_hub("deals-follow-form");
+    let story = story_key(&s);
+    let link = json!([{"kind": "message", "account": "sample", "item": story}]);
+    let made = s.run("hub.save", &json!({"title": "Storyboard revisions", "links": link})).unwrap();
+    let uid = made["deal"].as_str().unwrap().to_string();
+    store_keeps(&mut s);
+    s.run("list.select", &json!({"key": story})).unwrap();
+    s.run("mail.move", &json!({"folder": "role:archive"})).unwrap();
+    assert_eq!(s.follow_deal_links(), 1);
+    let moved = deal(&s, &uid).links[0].item.clone();
+    assert_ne!(moved, story);
+
+    let saved = s.run("hub.save", &json!({"deal": uid, "nextStep": "2026-12-20", "links": link})).unwrap();
+    assert_eq!(saved["changed"], true);
+    let d = deal(&s, &uid);
+    assert_eq!((d.next_step.as_deref(), d.links.len(), d.links[0].item.as_str()), (Some("2026-12-20"), 1, moved.as_str()), "{:?}", d.links);
+    assert_eq!(s.hub.first_key(&moved), story, "known by the key it was linked under");
+}

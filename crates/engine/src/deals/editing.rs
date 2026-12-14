@@ -82,7 +82,13 @@ impl Session {
         let deal = self.deal_fields(v, base)?;
         let links = match v.get("links") {
             None => None,
-            Some(Value::Array(list)) if list.len() <= LINKS_MOST => Some(list.iter().map(link_param).collect::<Result<Vec<_>, _>>()?),
+            // A message named by a key it had before it moved (the form was opened then) is
+            // named by its key now.
+            Some(Value::Array(list)) if list.len() <= LINKS_MOST => Some(
+                list.iter()
+                    .map(|l| link_param(l).map(|l| if l.kind == LinkKind::Message { Link { item: self.hub.followed(&l.item), ..l } } else { l }))
+                    .collect::<Result<Vec<_>, _>>()?,
+            ),
             Some(_) => return Err(CmdError::Params(format!("`links` is a list of at most {LINKS_MOST}"))),
         };
         let had = was.as_ref().map(|d| d.links.clone()).unwrap_or_default();

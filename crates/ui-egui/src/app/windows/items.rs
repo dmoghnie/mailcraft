@@ -142,6 +142,7 @@ impl UiState {
 /// stored (a new one, a person's card); `Some(None)` when it's gone.
 fn as_stored(d: &Dialog, s: &Session) -> Option<Option<String>> {
     use crate::pim_dialogs::{ContactForm, DealForm, EventForm, TaskForm};
+    use mailcraft_engine::hub::{Link, LinkKind};
     let form = match d {
         Dialog::Event(f) => {
             let (uid, at) = (f.uid.as_deref()?, f.occurrence.unwrap_or(0));
@@ -149,7 +150,12 @@ fn as_stored(d: &Dialog, s: &Session) -> Option<Option<String>> {
             now.map(|f| f.params())
         }
         Dialog::Task(f) => TaskForm::open(s, f.uid.as_deref()?).map(|f| f.params()),
-        Dialog::Deal(f) => DealForm::open(s, f.uid.as_deref()?).map(|f| f.params()),
+        // A conversation followed to its message's new key isn't a change to the deal: each is
+        // named by the key it was first linked under (`hub.save` takes an old one for the new).
+        Dialog::Deal(f) => DealForm::open(s, f.uid.as_deref()?).map(|f| {
+            let first = |l: Link| if l.kind == LinkKind::Message { Link { item: s.hub.first_key(&l.item), ..l } } else { l };
+            DealForm { links: f.links.into_iter().map(first).collect(), ..f }.params()
+        }),
         Dialog::Contact(f) => s.find_person(f.uid.as_deref()?).map(|p| ContactForm::edit(p.card).params()),
         _ => return None,
     };

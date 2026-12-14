@@ -144,3 +144,29 @@ fn links_are_taken_off_and_follow_their_messages() {
     assert!(hub.write_all(writes).is_err());
     assert_eq!(hub.deals()[0].links.len(), 1, "none of it made");
 }
+
+/// A linked message's moves are remembered: a key it once had is taken to where it is now, and
+/// every key it has had to the one it was first linked under, a move back included.
+#[test]
+fn a_linked_messages_moves_are_remembered() {
+    let mut hub = Hub::default();
+    hub.take(0);
+    hub.stored(Ok(Vec::new()), 0);
+    let message = Link { kind: LinkKind::Message, account: "sample".into(), item: "sample:1:4:INBOX".into(), message_id: None };
+    hub.write(HubWrite::Save { deal: deal("d1", "Rebrand") }).unwrap();
+    hub.write(HubWrite::Link { deal: "d1".into(), link: message }).unwrap();
+    let follow =
+        |from: &str, to: &str| HubWrite::Follow { deal: "d1".into(), from: from.into(), to: to.into(), message_id: "<a@studio.example>".into() };
+    hub.write(follow("sample:1:4:INBOX", "sample:1:4:INBOX")).unwrap();
+    assert_eq!(hub.followed("sample:1:4:INBOX"), "sample:1:4:INBOX", "learning its Message-ID isn't a move");
+    hub.write(follow("sample:1:4:INBOX", "sample:1:4:Archive")).unwrap();
+    hub.write(follow("sample:1:4:Archive", "sample:1:4:INBOX")).unwrap();
+    hub.write(follow("sample:1:4:INBOX", "sample:1:4:Projects")).unwrap();
+    for key in ["sample:1:4:INBOX", "sample:1:4:Archive", "sample:1:4:Projects"] {
+        assert_eq!(hub.first_key(key), "sample:1:4:INBOX", "{key}");
+    }
+    assert_eq!(hub.followed("sample:1:4:Archive"), "sample:1:4:Projects");
+    assert_eq!(hub.followed("sample:1:9:INBOX"), "sample:1:9:INBOX", "another message");
+    hub.restored();
+    assert_eq!(hub.followed("sample:1:4:INBOX"), "sample:1:4:INBOX", "forgotten with the deals");
+}

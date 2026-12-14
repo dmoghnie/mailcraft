@@ -12,6 +12,8 @@ pub const TITLE_MOST: usize = 200;
 /// The most tasks and messages one deal links to, and deals kept: the store's bounds.
 pub const LINKS_MOST: usize = 64;
 pub const DEALS_MOST: usize = 2000;
+/// The most moves of linked messages the window remembers ([`Hub::followed`]).
+const FOLLOWED_KEPT: usize = 1024;
 /// How long a batch the store couldn't take waits before it's sent again, in seconds.
 const RETRY_SECS: i64 = 30;
 
@@ -334,6 +336,9 @@ pub struct Hub {
     /// How many times the store was restored from a backup: a change undone is put back only
     /// over the deals it was made to.
     restores: u32,
+    /// The keys linked messages moved from and to, oldest first: a deal's form opened before a
+    /// move still names the message by its old key.
+    moves: Vec<(String, String)>,
 }
 
 impl Hub {
@@ -384,6 +389,30 @@ impl Hub {
         self.restores
     }
 
+    /// The key a linked message once keyed `item` has now: where its moves since took it.
+    pub fn followed(&self, item: &str) -> String {
+        let mut key = item;
+        for (from, to) in &self.moves {
+            if from == key {
+                key = to;
+            }
+        }
+        key.to_string()
+    }
+
+    /// The key the linked message keyed `item` now had when it was first linked (as far as the
+    /// moves remembered go): the same for every key it has had, so a deal's form opened before
+    /// a move is seen to name the same message.
+    pub fn first_key(&self, item: &str) -> String {
+        let mut key = item;
+        for (from, to) in self.moves.iter().rev() {
+            if to == key {
+                key = from;
+            }
+        }
+        key.to_string()
+    }
+
     pub(crate) fn set_gone(&mut self, gone: Vec<String>) {
         self.gone = gone;
     }
@@ -395,6 +424,14 @@ impl Hub {
             return Err("there's no store for deals here: they're kept by MailCraft on a computer".into());
         }
         apply(&mut self.deals, &write)?;
+        if let HubWrite::Follow { from, to, .. } = &write
+            && from != to
+        {
+            if self.moves.len() >= FOLLOWED_KEPT {
+                self.moves.remove(0);
+            }
+            self.moves.push((from.clone(), to.clone()));
+        }
         self.outbox.push(write);
         Ok(())
     }
@@ -434,6 +471,7 @@ impl Hub {
         self.gone.clear();
         self.followed_at = None;
         self.restores = self.restores.wrapping_add(1);
+        self.moves.clear();
     }
 
     /// The batch to send the store now, at `now`: the store is there. None while one is on its
