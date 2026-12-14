@@ -96,6 +96,9 @@ pub(crate) struct Row {
     pub state: State,
     /// When it last did something (Unix seconds).
     pub when: i64,
+    /// A chat sealed with a key this computer's keychain hasn't (gap 41): its name and dates
+    /// can't be read here, and it doesn't open.
+    pub locked: bool,
 }
 
 /// Every agent, those needing the person first, then those running, the newest first in each.
@@ -146,8 +149,9 @@ pub(super) fn failed_chats(s: &Session) -> Vec<String> {
 fn chat_row(s: &Session, head: &ChatHead, handoffs: &HashSet<&str>) -> Row {
     let standing = standing(s, head, handoffs);
     let name = switcher::chat_name(head);
-    let doing = doing(s, head, standing);
-    Row { key: Key::Chat(head.id.clone()), name, doing, kind: Kind::Chat, state: State::of(standing), when: head.updated }
+    // A locked one: why it can't be read, in place of what it's doing.
+    let doing = if head.locked { switcher::locked_why().to_string() } else { doing(s, head, standing) };
+    Row { key: Key::Chat(head.id.clone()), name, doing, kind: Kind::Chat, state: State::of(standing), when: head.updated, locked: head.locked }
 }
 
 /// The first line of `text`, as a row shows it.
@@ -179,7 +183,7 @@ fn automation_row(s: &Session, a: &Automation, handoffs: &HashSet<&str>) -> Row 
         State::Idle | State::Done => crate::backstage::when_said(s, &a.when),
     };
     let when = last.map_or(a.after, |r| r.at);
-    Row { key: Key::Automation(a.name.clone()), name: a.name.clone(), doing, kind: Kind::Automation, state, when }
+    Row { key: Key::Automation(a.name.clone()), name: a.name.clone(), doing, kind: Kind::Automation, state, when, locked: false }
 }
 
 fn session_row(s: &Session, x: &StoreSession, asking: &[i64]) -> Row {
@@ -206,5 +210,5 @@ fn session_row(s: &Session, x: &StoreSession, asking: &[i64]) -> Row {
     } else {
         (crate::app::agent_who(x.id, &x.agent), if script { Kind::Script } else { Kind::Connected })
     };
-    Row { key: Key::Session(x.id), name, doing, kind, state, when: x.ended.unwrap_or(x.at) }
+    Row { key: Key::Session(x.id), name, doing, kind, state, when: x.ended.unwrap_or(x.at), locked: false }
 }

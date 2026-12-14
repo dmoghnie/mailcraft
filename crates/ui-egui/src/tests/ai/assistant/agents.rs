@@ -15,7 +15,13 @@ use crate::{DirectoryRequest, DirectoryRow, DirectoryView, StorageReply, Storage
 /// The sample app with a model on this computer, a chat answered and an automation kept, the
 /// assistant's pane open.
 fn ready_agents(name: &str) -> (MailApp, egui::Context) {
+    ready_agents_with(name, |_| {})
+}
+
+/// [`ready_agents`], with `before` done to the app before any chat is begun.
+fn ready_agents_with(name: &str, before: impl FnOnce(&mut MailApp)) -> (MailApp, egui::Context) {
     let (mut a, ctx) = ready(name);
+    before(&mut a);
     ctx.global_style_mut(|style| style.animation_time = 0.0);
     a.run("assistant.send", json!({"text": "Sort the newsletters"}));
     let chat = a.ui.assistant.chat.clone().expect("the chat begun");
@@ -203,6 +209,31 @@ fn a_chat_opens_in_the_chat_view_and_stays_unread_until_then() {
     frame(&ctx, &mut a, vec![]);
     assert_eq!(a.ui.assistant.chat.as_deref(), Some(chat.as_str()), "the pane shows it");
     assert!(!a.ui.assistant.agents_open, "in the Chat view");
+}
+
+/// A locked chat (gap 41: sealed with a key this computer's keychain hasn't) is listed as
+/// locked, with no date, says why, and doesn't open, as in the conversations' switcher.
+#[test]
+fn a_locked_chat_says_why_and_doesnt_open() {
+    use mailcraft_engine::chat_seal::{self, ChatKey};
+    let (mut a, ctx) = ready_agents_with("agents-view-locked", |a| {
+        let store = a.session.store.clone().unwrap();
+        let name = "assistant-c9.json";
+        let sealed = chat_seal::seal_fresh(br#"{"title": "Sealed elsewhere"}"#, name, &ChatKey::random().unwrap()).unwrap();
+        std::fs::write(store.root().join(name), sealed).unwrap();
+    });
+    open_view(&ctx, &mut a);
+    assert_eq!(first_named(&ctx, &mut a, "Locked chat, ").as_deref(), Some("Locked chat, Chat, Idle, Locked"));
+    pick(&ctx, &mut a, "Locked chat, ");
+    let t = drawn_strings(&ctx, &mut a, size());
+    assert!(
+        has(
+            &t,
+            "This chat is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on. You can delete it."
+        ),
+        "{t:?}"
+    );
+    assert!(!named(&ctx, &mut a, size()).iter().any(|n| n.role == Role::Button && n.name() == Some("Open")), "no Open");
 }
 
 #[test]

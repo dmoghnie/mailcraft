@@ -109,7 +109,8 @@ fn row(s: &Session, st: &mut UiState, ui: &mut Ui, r: &Row, acts: &mut Vec<Actio
     let t = st.tokens;
     let on = st.assistant.agents.picked.as_ref() == Some(&r.key);
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click());
-    let when = crate::i18n::date(&dates::list_time(r.when, &s.clock));
+    // A locked chat's dates are sealed in it: said to be locked instead.
+    let when = if r.locked { tl!("Locked").to_string() } else { crate::i18n::date(&dates::list_time(r.when, &s.clock)) };
     let (kind, state) = (r.kind.one(), r.state.label());
     let name = format!("{}, {kind}, {state}, {when}", r.name);
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &name));
