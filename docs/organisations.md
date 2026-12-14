@@ -90,6 +90,7 @@ reason to refuse the rest.
     "replies": true
   },
   "disclaimer": {"text": "This message may be confidential.", "html": "<p><small>This message may be confidential.</small></p>"},
+  "agents": {"domains": ["contoso.example"], "subdomains": false},
   "templates": [
     {"title": "Directions", "text": "Reception is on the ground floor, by the main entrance."},
     {"title": "Data protection", "html": "<p>How we keep your data: <a href=\"https://contoso.example/privacy\">contoso.example/privacy</a></p>"}
@@ -118,6 +119,7 @@ reason to refuse the rest.
 | `signature` | A template: `{name}`, `{title}`, `{department}`, `{phone}`, `{mobile}`, `{office}`, `{company}`, `{email}`. People give their details in File › Info (Exchange and Microsoft 365 fill in name, title and department from the directory, those not given, once the account is online; on Microsoft 365, once the person has allowed searching the directory, which the Address Book offers); in text, a line whose details are missing goes. `text` and `html` (either), `name`, `locked` (it can't be changed or removed, nor another made the default), `newMessages` and `replies` (it's the default for them; `true` unless said). Unlocked, it's put in once, and again only when the profile's changes. |
 | `disclaimer` | A notice under every message sent from the domain's accounts, meeting invitations and answers included (`text`, and `html` for formatted mail), added as it's sent: before it's signed or encrypted, and never in the message being written, where it could be taken out. A reaction, which is its emoji alone, goes without it. |
 | `templates` | Templates for everyone (`title`, and `text` or `html` or both; at most 200), listed first under **My templates** on a message's ribbon and put into a message as the person's own are, but not changed or deleted there; one of the person's can't take a title of theirs. A domain's profile's come after the top's, each title once. |
+| `agents` | The accounts AI agents may reach: those whose address is of one of `domains` (compared without case; with `subdomains: true`, `mail.contoso.example`'s too). Every other account is kept from them as if the person had turned it off under **File › Options › AI agents**, where it shows off and locked: left out of all they read, named in no command of theirs, and in the MCP server's reading with MailCraft closed. The person can keep more accounts from them, never fewer. An empty list keeps every account from them; without `agents`, nothing changes. Turning agents off, read only, or asked about each command are `settings` (`agents`, `agentsRun`). |
 | `profiles` | More institutions in one file, each with `domains` (and one `default`), and any key above but `profiles`. |
 
 For the script browser, the policy keys are `ai.scriptBrowserOn`, `ai.scriptBrowserEndpoint`
@@ -214,8 +216,8 @@ Locking any of these keys locks the browser switch and provider settings togethe
 
 ### Several institutions
 
-An account follows its domain's profile (else the top of the file): its servers, signature and
-disclaimer. What is the window's alone follows the top, then the profile marked `default`. A
+An account follows its domain's profile (else the top of the file): its servers, signature,
+disclaimer and whether AI agents reach it (`agents`). What is the window's alone follows the top, then the profile marked `default`. A
 setting locked in the profile of any of the person's domains stays locked; of the policies
 (`updates`, `requireEncryption`, `certificateExceptions`, `onlyOrganisationDomains`, `lookups`)
 the strictest wins.
