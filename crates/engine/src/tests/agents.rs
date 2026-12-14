@@ -295,3 +295,65 @@ fn an_organisation_keeps_accounts_outside_its_domains_from_agents() {
     s.set_organisation(crate::policy::Organisation::default());
     assert!(s.agent_sees("sample") && s.agent_read("list_messages", &json!({"account": "sample"})).is_ok());
 }
+
+/// A data folder of one account whose Inbox holds `count` downloaded messages, the oldest first
+/// (`uid` 1 the oldest); the oldest alone says "zeppelin" in its text.
+fn many_messages(count: u32) -> (Store, mailcraft_store::FolderState) {
+    let store = Store::memory();
+    store.save_accounts(&[mailcraft_model::AccountConfig { id: "a1".into(), email: "me@studio.example".into(), ..Default::default() }]).unwrap();
+    let inbox =
+        mailcraft_model::Folder { account: "a1".into(), path: "INBOX".into(), role: FolderRole::Inbox, selectable: true, ..Default::default() };
+    store.save_folders("a1", &[inbox]).unwrap();
+    let mut st = store.load_folder("a1", "INBOX").unwrap();
+    st.validity = 1;
+    for uid in 1..=count {
+        let key = mailcraft_model::MessageKey { account: "a1".into(), folder: "INBOX".into(), validity: 1, uid };
+        let word = if uid == 1 { "zeppelin" } else { "storyboard" };
+        let raw = format!("From: ana@studio.example\r\nSubject: Report {uid}\r\n\r\nThe {word} is ready.\r\n");
+        store.write_body(&key, raw.as_bytes()).unwrap();
+        let date = NOW - i64::from(count - uid) * 60;
+        st.messages.push(mailcraft_model::Summary { key, subject: format!("Report {uid}"), date, ..Default::default() }.into());
+    }
+    store.save_folder("a1", "INBOX", &st).unwrap();
+    (store, st)
+}
+
+/// Gap 16: with MailCraft closed, an agent's search reads the account's whole search index, not
+/// the text of the newest thousand messages: a word only the oldest of 1,500 has is found, and
+/// no message's text is read. An index that's out of date, or missing, is said, and what it
+/// doesn't have is read from its text as before.
+#[test]
+fn a_search_with_mailcraft_closed_reads_the_whole_index() {
+    let (store, mut st) = many_messages(1_500);
+    let mut s = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    // No index yet: the newest thousand's text, and that said.
+    let without = s.agent_read_here("search_mail", &json!({"query": "zeppelin"})).unwrap();
+    assert_eq!((without["found"].as_u64(), without["textsNotRead"].as_u64()), (Some(0), Some(500)), "{without}");
+    assert_eq!(without["searchIndex"]["accountsWithout"], json!(["a1"]), "{without}");
+    assert!(without["note"].as_str().is_some_and(|n| n.contains("No search index")), "{without}");
+
+    crate::sample::big::index(&store, "a1").unwrap();
+    let mut s = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    // In the open window, as before: the thousand newest messages' text only.
+    let window = s.agent_read("search_mail", &json!({"query": "zeppelin"})).unwrap();
+    assert_eq!((window["found"].as_u64(), window["textsRead"].as_u64()), (Some(0), Some(1_000)), "{window}");
+    assert!(window.get("searchIndex").is_none());
+    let found = s.agent_read_here("search_mail", &json!({"query": "zeppelin"})).unwrap();
+    assert_eq!(found["messages"][0]["subject"], "Report 1", "{found}");
+    assert_eq!((found["found"].as_u64(), found["textsRead"].as_u64(), found["textsNotRead"].as_u64()), (Some(1), Some(0), Some(0)), "{found}");
+    assert_eq!(found["searchIndex"], json!({"read": true, "accountsWithout": [], "notIndexed": 0}));
+    assert!(found.get("note").is_none(), "{found}");
+    let every = s.agent_read_here("search_mail", &json!({"query": "storyboard", "limit": 1})).unwrap();
+    assert_eq!(every["found"], 1_499, "every message the index has: {every}");
+
+    // A message that came after the index was last brought up to date.
+    let key = mailcraft_model::MessageKey { account: "a1".into(), folder: "INBOX".into(), validity: 1, uid: 1_501 };
+    store.write_body(&key, b"From: ana@studio.example\r\nSubject: Late\r\n\r\nAnother zeppelin.\r\n").unwrap();
+    st.messages.push(mailcraft_model::Summary { key, subject: "Late".into(), date: NOW + 60, ..Default::default() }.into());
+    store.save_folder("a1", "INBOX", &st).unwrap();
+    let mut s = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    let behind = s.agent_read_here("search_mail", &json!({"query": "zeppelin"})).unwrap();
+    assert_eq!((behind["found"].as_u64(), behind["textsRead"].as_u64()), (Some(2), Some(1)), "{behind}");
+    assert_eq!(behind["searchIndex"]["notIndexed"], 1, "{behind}");
+    assert!(behind["note"].as_str().is_some_and(|n| n.contains("out of date")), "{behind}");
+}

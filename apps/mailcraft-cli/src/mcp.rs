@@ -283,7 +283,7 @@ impl MailTools {
         // The accounts it keeps from agents are kept from them here too (gap 16): only the
         // profile as read, nothing of it applied.
         s.organisation = Arc::new(self.organisation.clone());
-        let read = s.agent_read(tool, args);
+        let read = s.agent_read_here(tool, args);
         // The session and the store close here: the files are MailCraft's again.
         drop((s, store));
         read

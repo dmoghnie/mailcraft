@@ -164,7 +164,7 @@ impl Session {
                 Ok(v)
             }
             "list_messages" => self.agent_messages(args),
-            "search_mail" => self.agent_search(args),
+            "search_mail" => self.agent_search(args, false),
             "read_message" => self.agent_message(args),
             "list_events" => self.agent_events(args),
             "list_tasks" => Ok(self.agent_tasks(args)),
@@ -185,6 +185,30 @@ impl Session {
             }
             "everything_with" => self.agent_person(args),
             other => Err(format!("no tool `{other}`")),
+        }
+    }
+
+    /// [`Session::agent_read`] in a session opened for this one call, with MailCraft closed
+    /// (`mailcraft-cli mcp`): a search reads each account's whole search index, which the window
+    /// keeps, rather than the text of the newest thousand messages, and says when an index was
+    /// missing or out of date. Nothing here waits on a window's thread.
+    pub fn agent_read_here(&mut self, tool: &str, args: &Value) -> Result<Value, String> {
+        if tool != "search_mail" {
+            return self.agent_read(tool, args);
+        }
+        // An index is a file like any other: one a search can't get through is left for the
+        // messages' text, as the window's search leaves it.
+        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.agent_search(args, true))) {
+            Ok(found) => found,
+            Err(_) => {
+                log::error!("an agent's search stopped: a search index couldn't be searched");
+                crate::PANICS_CAUGHT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                let mut v = self.agent_search(args, false)?;
+                v["note"] = json!(
+                    "The search index couldn't be searched: the newest messages' text was searched instead (textsNotRead says how many weren't)."
+                );
+                Ok(v)
+            }
         }
     }
 
@@ -374,7 +398,9 @@ impl Session {
         json!(tasks)
     }
 
-    fn agent_search(&mut self, args: &Value) -> Result<Value, String> {
+    /// `search_mail`: `indexed`, each account's search index read whole
+    /// ([`Session::agent_read_here`]).
+    fn agent_search(&mut self, args: &Value, indexed: bool) -> Result<Value, String> {
         let query = text(args, "query").ok_or("say what to search for")?;
         let folders: Vec<(String, String)> = match (text(args, "account"), text(args, "folder")) {
             (Some(a), Some(f)) => {
@@ -393,16 +419,28 @@ impl Session {
                 all
             }
         };
-        let found = self.agent_search_in(query, &folders);
+        let (found, index) = if indexed {
+            let (found, used) = self.agent_search_indexed(query, &folders);
+            (found, Some(used))
+        } else {
+            (self.agent_search_in(query, &folders), None)
+        };
         let limit = count(args, "limit", 50, MESSAGES_MAX);
         let messages: Vec<Value> = found.hits.iter().take(limit).map(|m| self.agent_summary(m)).collect();
-        Ok(json!({
+        let mut v = json!({
             "query": query,
             "found": found.hits.len(),
             "messages": messages,
             "textsRead": found.texts_read,
             "textsNotRead": found.texts_left,
-        }))
+        });
+        if let Some(used) = index {
+            v["searchIndex"] = json!({"read": true, "accountsWithout": used.without, "notIndexed": used.not_indexed});
+            if let Some(note) = used.note() {
+                v["note"] = json!(note);
+            }
+        }
+        Ok(v)
     }
 
     fn agent_person(&mut self, args: &Value) -> Result<Value, String> {
