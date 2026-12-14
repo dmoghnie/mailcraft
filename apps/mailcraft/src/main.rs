@@ -378,6 +378,10 @@ fn main() -> eframe::Result {
         Some(single_instance::Claim::Primary(server)) => Some(server),
         _ => None,
     };
+    // A backup asked to be restored (File › Options › Data files) is brought back now, before
+    // anything opens the data folder, its data files or the agents' store: the folders in use go
+    // aside first. Before a move asked for, which it carries over.
+    let restored = launch.root.as_deref().and_then(startup::restore::at_start);
     // A move of the data files' folder asked for (File › Options) is carried out now, before
     // anything opens them.
     let mut moved = match launch.base.as_deref().map(location::apply_pending_move) {
@@ -387,6 +391,11 @@ fn main() -> eframe::Result {
     };
     let files = launch.files();
     start_logging(&launch);
+    match &restored {
+        Some(mailcraft_ui_egui::RestoredAtStart::Done { from, .. }) => log::info!("restored the backup from {from}"),
+        Some(mailcraft_ui_egui::RestoredAtStart::NotDone { why, .. }) => log::warn!("a backup wasn't restored: {why}"),
+        None => {}
+    }
     // What's left from before in the folders files are handed to other apps in (a crash, a file
     // held at the last close) goes once it's a day old (issue #336), on a thread of its own. Not
     // by a launch that handed over to the running window (it left above), nor by the CLI.
@@ -442,6 +451,7 @@ fn main() -> eframe::Result {
         updater,
         looks: Looks { saved_ui, theme, x11 },
         organisation: (organisation, org_logo),
+        restored,
     };
     // A window that can't open says why, rather than the app leaving without a word (or
     // staying in the background); a panic on the way is caught for that too.
@@ -552,6 +562,8 @@ struct Started {
     looks: Looks,
     /// The organisation's profile, and its logo's bytes (issue #245).
     organisation: (mailcraft_engine::policy::Organisation, Option<Vec<u8>>),
+    /// How a backup restored at this start went, for the window to say.
+    restored: Option<mailcraft_ui_egui::RestoredAtStart>,
 }
 
 /// Open the window and run the app until it closes: the boot card while the data files open,
@@ -565,6 +577,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
         updater,
         looks: Looks { saved_ui, theme, x11 },
         organisation: (organisation, org_logo),
+        restored,
     } = started;
     let put_away = launch.starts_away(saved_ui.as_ref());
     let Launch { args: cmd_args, handed, sample, base, root, .. } = launch;
@@ -681,6 +694,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                         data: desktop_data,
                         base,
                         moved,
+                        restored,
                         portable: app_portable,
                         updater: updater.clone(),
                         own_title_bar,

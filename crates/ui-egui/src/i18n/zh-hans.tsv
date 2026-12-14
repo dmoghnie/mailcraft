@@ -3316,7 +3316,7 @@ count	occurrences	次
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	在 {address} 应答的不是浏览器调试端点。请检查地址，或选择其他浏览器。
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} 上没有任何应答。请在该端口启用远程调试并启动浏览器，或选择其他浏览器。
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	代理存储无法打开其文件，也没有可用于继续的备份，因此已重新开始，内容为空。其旧文件夹保存在 {path}。
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	备份是你的帐户、设置和邮件在你所选文件夹中的副本，例如专门用于备份的驱动器上的文件夹。备份未加密，其中不含密码和密钥。要还原备份，请退出 MailCraft 并运行 mailcraft-cli restore。
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	备份是你的帐户、设置和邮件在你所选文件夹中的副本，例如专门用于备份的驱动器上的文件夹。备份未加密，其中不含密码和密钥。
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	正在制作你启动的备份。如果现在停止，不会留下任何内容，其他备份保持不变。
 	Back up now	立即备份
 	Back up now…	立即备份…
@@ -3342,7 +3342,16 @@ count	occurrences	次
 	Older backups MailCraft made here are removed once a new one is made.	新备份完成后，MailCraft 在此处制作的较旧备份会被删除。
 	On Windows, the agents' store isn't in backups yet.	在 Windows 上，代理存储尚未包含在备份中。
 	On a schedule	计划
-	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	退出 MailCraft，然后用备份的文件夹运行 mailcraft-cli restore。
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	备份会在 MailCraft 下次启动时还原。MailCraft 现有的内容会移到旁边保留，绝不删除。
+	Restore a backup…	还原备份…
+	The backup in {folder} is restored the next time MailCraft starts.	{folder} 中的备份会在 MailCraft 下次启动时还原。
+	Restore from	还原自
+	Quit to restore the backup?	退出以还原备份？
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	备份会在 MailCraft 下次启动时还原。MailCraft 现有的内容会移到旁边保留，以日期重命名，绝不删除。请现在退出，然后再次打开 MailCraft。
+	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	已还原来自 {folder} 的备份。MailCraft 之前保存的内容已移到 {aside} 保留。
+	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	以下文件保存在数据文件文件夹之外，因此不在备份中：{files}。如果它们不在原处，请重新打开。
+	A restore wasn't done, and everything is as it was: {error}	未执行还原，一切保持原样：{error}
+	The backup from {folder} wasn't restored, and everything is as it was: {error}	来自 {folder} 的备份未还原，一切保持原样：{error}
 	Removing older backups…	正在删除较旧的备份…
 	Stop the backup and exit	停止备份并退出
 	Stop the backup?	停止备份?

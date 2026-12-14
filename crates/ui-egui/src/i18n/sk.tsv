@@ -3325,7 +3325,7 @@ count	occurrences	opakovaní
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	To, čo odpovedá na adrese {address}, nie je adresa na ladenie prehliadača. Skontrolujte adresu alebo vyberte iný prehliadač.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Na adrese {address} nič neodpovedá. Spustite prehliadač so vzdialeným ladením na tomto porte alebo vyberte iný prehliadač.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Úložisko agentov nedokázalo otvoriť svoje súbory a nemalo zálohu, z ktorej by pokračovalo, preto začalo znova, prázdne. Jeho pôvodný priečinok je uchovaný v {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	Záloha je kópia vašich účtov, nastavení a pošty v priečinku, ktorý si vyberiete, napríklad na disku vyhradenom na tento účel. Nie je šifrovaná a heslá ani kľúče v nej nie sú. Ak ju chcete obnoviť, ukončite MailCraft a spustite mailcraft-cli restore.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Záloha je kópia vašich účtov, nastavení a pošty v priečinku, ktorý si vyberiete, napríklad na disku vyhradenom na tento účel. Nie je šifrovaná a heslá ani kľúče v nej nie sú.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Vytvára sa záloha, ktorú ste spustili. Ak ju teraz zastavíte, nezostane z nej nič a vaše ostatné zálohy zostanú, ako sú.
 	Back up now	Zálohovať teraz
 	Back up now…	Zálohovať teraz…
@@ -3351,7 +3351,16 @@ count	occurrences	opakovaní
 	Older backups MailCraft made here are removed once a new one is made.	Staršie zálohy, ktoré tu MailCraft vytvoril, sa odstránia hneď, ako sa vytvorí nová.
 	On Windows, the agents' store isn't in backups yet.	Vo Windows úložisko agentov zatiaľ nie je v zálohách.
 	On a schedule	Podľa plánu
-	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	Ukončite MailCraft a potom spustite mailcraft-cli restore s priečinkom zálohy.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	Záloha sa obnoví pri ďalšom spustení MailCraft. To, čo MailCraft uchováva teraz, sa odloží vedľa a nikdy sa neodstráni.
+	Restore a backup…	Obnoviť zálohu…
+	The backup in {folder} is restored the next time MailCraft starts.	Záloha v {folder} sa obnoví pri ďalšom spustení MailCraft.
+	Restore from	Obnoviť z
+	Quit to restore the backup?	Ukončiť a obnoviť zálohu?
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	Záloha sa obnoví pri ďalšom spustení MailCraft. To, čo MailCraft uchováva teraz, sa odloží vedľa, premenuje sa s dátumom a nikdy sa neodstráni. Ukončite ho teraz a potom MailCraft znova otvorte.
+	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	Záloha z {folder} je obnovená. To, čo MailCraft uchovával predtým, je odložené v {aside}.
+	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	Nie sú v zálohe, lebo boli uložené mimo priečinka dátových súborov: {files}. Ak nie sú tam, kde boli, otvorte ich znova.
+	A restore wasn't done, and everything is as it was: {error}	Obnovenie sa nevykonalo a všetko je tak, ako bolo: {error}
+	The backup from {folder} wasn't restored, and everything is as it was: {error}	Záloha z {folder} sa neobnovila a všetko je tak, ako bolo: {error}
 	Removing older backups…	Odstraňujú sa staršie zálohy…
 	Stop the backup and exit	Zastaviť zálohu a ukončiť
 	Stop the backup?	Zastaviť zálohu?

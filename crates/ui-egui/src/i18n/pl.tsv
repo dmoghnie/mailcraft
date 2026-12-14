@@ -3324,7 +3324,7 @@ count	occurrences	wystąpieniach
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	To, co odpowiada pod adresem {address}, nie jest adresem debugowania przeglądarki. Sprawdź adres lub wybierz inną przeglądarkę.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Nic nie odpowiada pod adresem {address}. Uruchom przeglądarkę z debugowaniem zdalnym na tym porcie lub wybierz inną przeglądarkę.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Magazyn agentów nie mógł otworzyć swoich plików i nie miał kopii zapasowej, z której mógłby działać dalej, więc zaczął od nowa, pusty. Jego dawny folder jest zachowany w {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	Kopia zapasowa to kopia Twoich kont, ustawień i poczty w wybranym przez Ciebie folderze, np. na dysku przeznaczonym do tego celu. Nie jest szyfrowana i nie zawiera haseł ani kluczy. Aby ją przywrócić, zamknij MailCraft i uruchom mailcraft-cli restore.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Kopia zapasowa to kopia Twoich kont, ustawień i poczty w wybranym przez Ciebie folderze, np. na dysku przeznaczonym do tego celu. Nie jest szyfrowana i nie zawiera haseł ani kluczy.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Trwa tworzenie kopii zapasowej uruchomionej przez Ciebie. Jeśli ją teraz zatrzymasz, nic z niej nie zostanie, a pozostałe kopie pozostaną bez zmian.
 	Back up now	Utwórz kopię teraz
 	Back up now…	Utwórz kopię teraz…
@@ -3350,7 +3350,16 @@ count	occurrences	wystąpieniach
 	Older backups MailCraft made here are removed once a new one is made.	Starsze kopie utworzone tu przez MailCraft są usuwane, gdy powstanie nowa.
 	On Windows, the agents' store isn't in backups yet.	W systemie Windows magazyn agentów nie trafia jeszcze do kopii zapasowych.
 	On a schedule	Według harmonogramu
-	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	Zamknij MailCraft, a potem uruchom mailcraft-cli restore z folderem kopii.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	Kopia zostanie przywrócona przy następnym uruchomieniu MailCraft. To, co MailCraft przechowuje teraz, zostanie odłożone obok i nigdy nie zostanie usunięte.
+	Restore a backup…	Przywróć kopię…
+	The backup in {folder} is restored the next time MailCraft starts.	Kopia z {folder} zostanie przywrócona przy następnym uruchomieniu MailCraft.
+	Restore from	Przywróć z
+	Quit to restore the backup?	Zamknąć, aby przywrócić kopię?
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	Kopia zostanie przywrócona przy następnym uruchomieniu MailCraft. To, co MailCraft przechowuje teraz, zostanie odłożone obok, z datą w nazwie, i nigdy nie zostanie usunięte. Zamknij teraz, a potem otwórz MailCraft ponownie.
+	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	Kopia z {folder} została przywrócona. To, co MailCraft przechowywał wcześniej, odłożono w {aside}.
+	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	Nie ma ich w kopii, bo były przechowywane poza folderem plików danych: {files}. Otwórz je ponownie, jeśli nie ma ich tam, gdzie były.
+	A restore wasn't done, and everything is as it was: {error}	Przywracanie nie zostało wykonane i wszystko jest tak jak było: {error}
+	The backup from {folder} wasn't restored, and everything is as it was: {error}	Kopia z {folder} nie została przywrócona i wszystko jest tak jak było: {error}
 	Removing older backups…	Usuwanie starszych kopii…
 	Stop the backup and exit	Zatrzymaj kopię i zakończ
 	Stop the backup?	Zatrzymać kopię zapasową?

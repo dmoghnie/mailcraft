@@ -3311,7 +3311,7 @@ count	occurrences	kez
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	{address} adresinde yanıt veren, bir tarayıcının hata ayıklama adresi değil. Adresi denetleyin veya başka bir tarayıcı seçin.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} adresinde hiçbir şey yanıt vermiyor. Tarayıcıyı o bağlantı noktasında uzaktan hata ayıklamayla başlatın veya başka bir tarayıcı seçin.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	Aracı depolama alanı dosyalarını açamadı ve devam edebileceği bir yedeği yoktu, bu yüzden boş olarak yeniden başladı. Eski klasörü şurada saklanıyor: {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	Yedek, hesaplarınızın, ayarlarınızın ve postanızın seçtiğiniz bir klasördeki kopyasıdır; örneğin bu iş için ayrılmış bir sürücüde. Şifrelenmez ve parolalar ile anahtarlar içinde yer almaz. Geri yüklemek için MailCraft'tan çıkın ve mailcraft-cli restore komutunu çalıştırın.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Yedek, hesaplarınızın, ayarlarınızın ve postanızın seçtiğiniz bir klasördeki kopyasıdır; örneğin bu iş için ayrılmış bir sürücüde. Şifrelenmez ve parolalar ile anahtarlar içinde yer almaz.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	Başlattığınız bir yedek oluşturuluyor. Şimdi durdurulursa ondan hiçbir şey kalmaz ve diğer yedekleriniz olduğu gibi kalır.
 	Back up now	Şimdi yedekle
 	Back up now…	Şimdi yedekle…
@@ -3337,7 +3337,16 @@ count	occurrences	kez
 	Older backups MailCraft made here are removed once a new one is made.	MailCraft'ın burada aldığı eski yedekler, yenisi alınınca kaldırılır.
 	On Windows, the agents' store isn't in backups yet.	Windows'ta aracı depolama alanı henüz yedeklere dahil değil.
 	On a schedule	Zamanlama
-	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	MailCraft'tan çıkın, ardından yedeğin klasörüyle mailcraft-cli restore komutunu çalıştırın.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	Yedek, MailCraft bir sonraki açılışında geri yüklenir. MailCraft'ın şu an tuttukları yanına ayrılır, asla silinmez.
+	Restore a backup…	Yedeği geri yükle…
+	The backup in {folder} is restored the next time MailCraft starts.	{folder} içindeki yedek, MailCraft bir sonraki açılışında geri yüklenir.
+	Restore from	Şuradan geri yükle
+	Quit to restore the backup?	Yedeği geri yüklemek için çıkılsın mı?
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	Yedek, MailCraft bir sonraki açılışında geri yüklenir. MailCraft'ın şu an tuttukları yanına ayrılır, tarihle yeniden adlandırılır ve asla silinmez. Şimdi çıkın, sonra MailCraft'ı yeniden açın.
+	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	{folder} içindeki yedek geri yüklendi. MailCraft'ın önceden tuttukları {aside} içinde ayrı duruyor.
+	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	Veri dosyaları klasörünün dışında tutuldukları için yedekte yoklar: {files}. Eski yerlerinde değillerse yeniden açın.
+	A restore wasn't done, and everything is as it was: {error}	Bir geri yükleme yapılmadı ve her şey olduğu gibi: {error}
+	The backup from {folder} wasn't restored, and everything is as it was: {error}	{folder} içindeki yedek geri yüklenmedi ve her şey olduğu gibi: {error}
 	Removing older backups…	Eski yedekler kaldırılıyor…
 	Stop the backup and exit	Yedeği durdur ve çık
 	Stop the backup?	Yedekleme durdurulsun mu?

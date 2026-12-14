@@ -83,6 +83,9 @@ impl MailApp {
             Some(Err(e)) => session.notice(tf!("Your mail couldn't be moved, so it stays where it was: {error}", error = e), true),
             None => {}
         }
+        if let Some(restored) = services.take_restored() {
+            files::folder_backups::tell_restored(&mut session, &restored);
+        }
         // The user's own keyboard shortcuts, beside the account list and settings (not in the data
         // files' folder). A cache kept in memory, the browser's, has no folder ("memory").
         let folder = session.store.as_ref().map(|s| s.root().to_path_buf()).filter(|r| r.is_absolute());

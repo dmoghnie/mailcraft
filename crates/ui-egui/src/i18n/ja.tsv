@@ -3307,7 +3307,7 @@ count	occurrences	回
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	{address} で応答しているのはブラウザーのデバッグ用エンドポイントではありません。アドレスを確認するか、別のブラウザーを選んでください。
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	{address} で何も応答しません。そのポートでリモート デバッグを有効にしてブラウザーを起動するか、別のブラウザーを選んでください。
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	エージェントのストレージはファイルを開けず、引き継げるバックアップもなかったため、空の状態で新しく始めました。以前のフォルダーは {path} に保管されています。
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	バックアップは、アカウント、設定、メールのコピーを、専用のドライブなど選んだフォルダーに置いたものです。暗号化されず、パスワードとキーは含まれません。復元するには、MailCraft を終了して mailcraft-cli restore を実行してください。
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	バックアップは、アカウント、設定、メールのコピーを、専用のドライブなど選んだフォルダーに置いたものです。暗号化されず、パスワードとキーは含まれません。
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	開始したバックアップを作成しています。今停止すると何も残らず、ほかのバックアップはそのままです。
 	Back up now	今すぐバックアップ
 	Back up now…	今すぐバックアップ…
@@ -3333,7 +3333,16 @@ count	occurrences	回
 	Older backups MailCraft made here are removed once a new one is made.	MailCraft がここに作成した古いバックアップは、新しいバックアップができると削除されます。
 	On Windows, the agents' store isn't in backups yet.	Windows では、エージェントのストレージはまだバックアップに含まれません。
 	On a schedule	スケジュール
-	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	MailCraft を終了してから、バックアップのフォルダーを指定して mailcraft-cli restore を実行してください。
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	バックアップは MailCraft の次回起動時に復元されます。MailCraft が現在保存しているものはその横に退避され、削除されることはありません。
+	Restore a backup…	バックアップを復元…
+	The backup in {folder} is restored the next time MailCraft starts.	{folder} のバックアップは MailCraft の次回起動時に復元されます。
+	Restore from	復元元
+	Quit to restore the backup?	終了してバックアップを復元しますか?
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	バックアップは MailCraft の次回起動時に復元されます。MailCraft が現在保存しているものはその横に退避され、日付付きの名前に変更されて、削除されることはありません。今すぐ終了してから、MailCraft をもう一度開いてください。
+	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	{folder} のバックアップを復元しました。以前 MailCraft が保存していたものは {aside} に退避されています。
+	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	データ ファイル フォルダーの外に保存されていたため、バックアップに含まれていません: {files}。元の場所にない場合は、もう一度開いてください。
+	A restore wasn't done, and everything is as it was: {error}	復元は行われず、すべて元のままです: {error}
+	The backup from {folder} wasn't restored, and everything is as it was: {error}	{folder} のバックアップは復元されず、すべて元のままです: {error}
 	Removing older backups…	古いバックアップを削除しています…
 	Stop the backup and exit	バックアップを停止して終了
 	Stop the backup?	バックアップを停止しますか?

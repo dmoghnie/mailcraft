@@ -2,8 +2,10 @@
 //! Data files and the Backup card in Open & Export, where the cache is on disk and nowhere else;
 //! the schedule turned on asking for a folder first; Back up now and Stop; the Activity row; one
 //! notice as a backup started by hand ends; the needs-you item when the schedule's fail or are
-//! overdue; the question as MailCraft quits; and a scheduled backup begun with the window put
-//! away. Every state drawn in light, dark and every language by the tour.
+//! overdue; the question as MailCraft quits; a scheduled backup begun with the window put away;
+//! and a backup restored: asked for, waiting with Cancel, the question to quit, and what the
+//! window says at the start after. Every state drawn in light, dark and every language by the
+//! tour.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -17,7 +19,7 @@ use super::*;
 use crate::app::activity::Do;
 use crate::app::folder_backups::{self, BackupAction};
 use crate::backstage::{Backstage, Page, Section};
-use crate::{Action, UpdateState};
+use crate::{Action, RestoredAtStart, UpdateState};
 
 /// A window tall enough for the whole File page.
 const TALL: egui::Vec2 = egui::vec2(1280.0, 2400.0);
@@ -29,6 +31,9 @@ struct Desk {
     now: Arc<AtomicI64>,
     folder: Shared<Option<PathBuf>>,
     update: Shared<UpdateState>,
+    /// The backup's folder its picker answers with, and how a restore went at the start.
+    restore_from: Shared<Option<PathBuf>>,
+    restored: Shared<Option<RestoredAtStart>>,
 }
 
 impl crate::Services for Desk {
@@ -41,6 +46,12 @@ impl crate::Services for Desk {
     }
     fn update_state(&mut self) -> UpdateState {
         self.update.borrow().clone()
+    }
+    fn pick_backup_to_restore(&mut self) -> Option<PathBuf> {
+        self.restore_from.borrow().clone()
+    }
+    fn take_restored(&mut self) -> Option<RestoredAtStart> {
+        self.restored.borrow_mut().take()
     }
 }
 
@@ -58,7 +69,13 @@ fn with_data_folder(name: &str) -> (MailApp, Jobs, Desk, PathBuf) {
     let s = Session::open(Some(store), Clock::new(NOW, 0));
     let backups = dir.join("Backups");
     std::fs::create_dir_all(&backups).unwrap();
-    let desk = Desk { now: Arc::new(AtomicI64::new(NOW)), folder: Shared::new(None), update: Shared::new(UpdateState::None) };
+    let desk = Desk {
+        now: Arc::new(AtomicI64::new(NOW)),
+        folder: Shared::new(None),
+        update: Shared::new(UpdateState::None),
+        restore_from: Shared::new(None),
+        restored: Shared::new(None),
+    };
     let jobs = Jobs::default();
     (MailApp::new(s, Box::new(jobs.clone()), Box::new(desk.clone())), jobs, desk, backups)
 }
@@ -120,7 +137,7 @@ fn the_cards_show_where_the_data_folder_is_on_disk_and_nowhere_else() {
     assert!(has(&texts, "It isn't encrypted, and passwords and keys aren't in it"), "said once, on the card: {texts:?}");
     show_open(&mut a);
     let texts = drawn(&ctx, &mut a);
-    for said in ["On a schedule", "Quit MailCraft, then run mailcraft-cli restore", "No backup made yet"] {
+    for said in ["On a schedule", "Restore a backup…", "No backup made yet"] {
         assert!(has(&texts, said), "{said}: {texts:?}");
     }
 
@@ -405,7 +422,16 @@ pub(crate) fn tour(ctx: &egui::Context, dark: Option<bool>, language: &str) {
     }
     a.ui.dialog = Some(Dialog::BackupOnClose);
     frame(ctx, &mut a, vec![]);
+    a.ui.dialog = Some(Dialog::RestoreAsked);
+    frame(ctx, &mut a, vec![]);
     a.ui.dialog = None;
+    // A restore waiting for the next start, on both cards.
+    let backup = a_backup_of(&a, &folder);
+    a.run("backup.restore", json!({ "folder": backup.to_string_lossy() }));
+    a.ui.backups.stale = true;
+    draw(&mut a);
+    a.run("backup.cancelRestore", json!({}));
+    a.ui.backups.stale = true;
     a.act(Action::FolderBackup(BackupAction::Stop));
     draw(&mut a);
     let notes = vec![
@@ -417,6 +443,13 @@ pub(crate) fn tour(ctx: &egui::Context, dark: Option<bool>, language: &str) {
         BackupNote::AccountGone("a2.mailcraft".into()),
         BackupNote::KeptElsewhere("archive.mailcraft".into()),
     ];
+    for restored in [
+        RestoredAtStart::Done { from: "/Volumes/Backups/b".into(), aside: vec!["/a".into(), "/b".into()], outside: vec!["archive.mailcraft".into()] },
+        RestoredAtStart::NotDone { from: "/Volumes/Backups/b".into(), why: "it isn't there".into() },
+        RestoredAtStart::NotDone { from: String::new(), why: "a restore's record is damaged".into() },
+    ] {
+        folder_backups::tell_restored(&mut a.session, &restored);
+    }
     let path = folder.join(&name).to_string_lossy().into_owned();
     ended(&mut a, BackupReport { path: Some(path), files: 12, bytes: 3 << 30, notes, ..BackupReport::default() });
     draw(&mut a);
@@ -441,4 +474,95 @@ pub(crate) fn tour(ctx: &egui::Context, dark: Option<bool>, language: &str) {
     draw(&mut a);
     a.ui.backstage = None;
     frame(ctx, &mut a, vec![]);
+}
+
+/// A backup folder on disk, made of the window's own data folder: what Restore a backup… is given.
+fn a_backup_of(a: &MailApp, folder: &std::path::Path) -> PathBuf {
+    let store = a.session.store.clone().unwrap();
+    let to = folder.join("MailCraft backup 2026-10-01 0300");
+    mailcraft_engine::store::location::backups::back_up(store.root(), &store.data_files_dir().unwrap(), &to, &[]).unwrap();
+    to
+}
+
+#[test]
+fn a_backup_restored_is_asked_for_waits_for_the_next_start_and_can_be_called_off() {
+    let (mut a, jobs, desk, folder) = with_data_folder("restore");
+    let ctx = egui::Context::default();
+    show_options(&mut a);
+    let texts = drawn(&ctx, &mut a);
+    assert!(has(&texts, "Restore a backup…") && has(&texts, "set aside beside it, never deleted"), "{texts:?}");
+    // The picker cancelled: nothing.
+    a.act(Action::FolderBackup(BackupAction::Restore));
+    assert!(a.ui.dialog.is_none() && a.session.backup_status()["restore"].is_null());
+    // A folder that isn't a backup: said why, nothing asked for, no question.
+    *desk.restore_from.borrow_mut() = Some(folder.clone());
+    a.act(Action::FolderBackup(BackupAction::Restore));
+    let last = a.session.notices.last().unwrap();
+    assert!(last.error && last.text.contains("isn't a MailCraft backup"), "{}", last.text);
+    assert!(a.ui.dialog.is_none() && a.session.backup_status()["restore"].is_null());
+
+    // A backup: checked, left for the next start, and the question to quit now.
+    let backup = a_backup_of(&a, &folder);
+    *desk.restore_from.borrow_mut() = Some(backup.clone());
+    a.act(Action::FolderBackup(BackupAction::Restore));
+    assert!(matches!(a.ui.dialog, Some(Dialog::RestoreAsked)));
+    assert!(jobs.take().is_empty(), "nothing is done until the next start");
+    let texts = drawn(&ctx, &mut a);
+    assert!(has(&texts, "Quit to restore the backup?") && has(&texts, "Later") && has(&texts, "Quit MailCraft"), "{texts:?}");
+    // Later: it waits, said on the card with Cancel; on Open & Export's card too.
+    a.ui.dialog = None;
+    let waiting = format!("The backup in {} is restored the next time MailCraft starts.", backup.display());
+    assert!(has(&drawn(&ctx, &mut a), &waiting));
+    show_open(&mut a);
+    assert!(has(&drawn(&ctx, &mut a), &waiting));
+    a.act(Action::FolderBackup(BackupAction::CancelRestore));
+    assert!(!has(&drawn(&ctx, &mut a), &waiting), "called off");
+    assert!(a.session.backup_status()["restore"].is_null());
+
+    // Asked again, and Quit MailCraft: MailCraft closes as Exit closes it.
+    a.act(Action::FolderBackup(BackupAction::Restore));
+    a.act(Action::FolderBackup(BackupAction::QuitToRestore));
+    assert!(a.ui.dialog.is_none());
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.ui.quit_wanted, "the window's close ends MailCraft");
+    assert!(!a.session.backup_status()["restore"].is_null(), "still waiting for the start");
+}
+
+#[test]
+fn the_window_says_how_a_restore_at_the_start_went() {
+    let dir = scratch("backups-restored");
+    let said = |restored: RestoredAtStart| {
+        let store = scratch_store(Store::open_packed(dir.join("app"), dir.join("MailCraft Files")).unwrap());
+        let desk = Desk {
+            now: Arc::new(AtomicI64::new(NOW)),
+            folder: Shared::new(None),
+            update: Shared::new(UpdateState::None),
+            restore_from: Shared::new(None),
+            restored: Shared::new(Some(restored)),
+        };
+        let a = MailApp::new(Session::open(Some(store), Clock::new(NOW, 0)), Box::new(Jobs::default()), Box::new(desk));
+        a.session.notices.iter().map(|n| (n.text.clone(), n.error)).collect::<Vec<_>>()
+    };
+    let done = said(RestoredAtStart::Done {
+        from: "/Volumes/Backups/b".into(),
+        aside: vec!["/data/MailCraft before restore 2026-12-14 1030".into()],
+        outside: vec!["archive.mailcraft".into()],
+    });
+    assert_eq!(
+        done,
+        [
+            (
+                "The backup from /Volumes/Backups/b is restored. What MailCraft kept before is set aside in /data/MailCraft before restore 2026-12-14 1030.".to_string(),
+                false
+            ),
+            (
+                "Not in the backup, as they were kept outside the data files' folder: archive.mailcraft. Open them again if they aren't where they were.".to_string(),
+                true
+            ),
+        ]
+    );
+    let not_done = said(RestoredAtStart::NotDone { from: "/Volumes/Backups/b".into(), why: "it isn't there".into() });
+    assert_eq!(not_done, [("The backup from /Volumes/Backups/b wasn't restored, and everything is as it was: it isn't there".to_string(), true)]);
+    let damaged = said(RestoredAtStart::NotDone { from: String::new(), why: "a restore's record is damaged".into() });
+    assert_eq!(damaged, [("A restore wasn't done, and everything is as it was: a restore's record is damaged".to_string(), true)]);
 }

@@ -3310,7 +3310,7 @@ count	occurrences	ripetizioni
 	What answers at {address} isn't a browser's debugging endpoint. Check the address, or choose another browser.	Ciò che risponde a {address} non è l'indirizzo di debug di un browser. Controlla l'indirizzo o scegli un altro browser.
 	Nothing answers at {address}. Start the browser with remote debugging on that port, or choose another browser.	Non risponde nulla a {address}. Avvia il browser con il debug remoto su quella porta o scegli un altro browser.
 	Agent storage couldn't open its files and had no backup to carry on from, so it started again, empty. Its old folder is kept at {path}.	L’archivio degli agenti non è riuscito ad aprire i suoi file e non aveva un backup da cui ripartire, quindi è ricominciato vuoto. La sua vecchia cartella è conservata in {path}.
-	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore.	Un backup è una copia dei tuoi account, delle impostazioni e della posta in una cartella che scegli, ad esempio su un disco dedicato. Non è cifrato, e non contiene password né chiavi. Per ripristinarne uno, esci da MailCraft ed esegui mailcraft-cli restore.
+	A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it.	Un backup è una copia dei tuoi account, delle impostazioni e della posta in una cartella che scegli, ad esempio su un disco dedicato. Non è cifrato, e non contiene password né chiavi.
 	A backup you started is being made. Stopped now, nothing of it is left, and your other backups stay as they are.	È in corso un backup che hai avviato. Se lo interrompi ora non ne resta nulla, e gli altri backup restano come sono.
 	Back up now	Esegui backup ora
 	Back up now…	Esegui backup ora…
@@ -3336,7 +3336,16 @@ count	occurrences	ripetizioni
 	Older backups MailCraft made here are removed once a new one is made.	I backup più vecchi che MailCraft ha creato qui vengono rimossi appena ne viene creato uno nuovo.
 	On Windows, the agents' store isn't in backups yet.	Su Windows, l’archivio degli agenti non è ancora nei backup.
 	On a schedule	Pianificazione
-	Quit MailCraft, then run mailcraft-cli restore with the backup's folder.	Esci da MailCraft, poi esegui mailcraft-cli restore con la cartella del backup.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	Un backup viene ripristinato al prossimo avvio di MailCraft. Ciò che MailCraft conserva ora viene messo da parte accanto, mai eliminato.
+	Restore a backup…	Ripristina un backup…
+	The backup in {folder} is restored the next time MailCraft starts.	Il backup in {folder} viene ripristinato al prossimo avvio di MailCraft.
+	Restore from	Ripristina da
+	Quit to restore the backup?	Uscire per ripristinare il backup?
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	Il backup viene ripristinato al prossimo avvio di MailCraft. Ciò che MailCraft conserva ora viene messo da parte accanto, rinominato con la data, e mai eliminato. Esci ora, poi riapri MailCraft.
+	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	Il backup da {folder} è ripristinato. Ciò che MailCraft conservava prima è messo da parte in {aside}.
+	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	Non sono nel backup, perché erano conservati fuori dalla cartella dei file di dati: {files}. Riaprili se non sono dov’erano.
+	A restore wasn't done, and everything is as it was: {error}	Un ripristino non è stato fatto, e tutto è com’era: {error}
+	The backup from {folder} wasn't restored, and everything is as it was: {error}	Il backup da {folder} non è stato ripristinato, e tutto è com’era: {error}
 	Removing older backups…	Rimozione dei backup più vecchi…
 	Stop the backup and exit	Interrompi il backup ed esci
 	Stop the backup?	Interrompere il backup?

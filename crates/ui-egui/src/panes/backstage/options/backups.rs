@@ -1,6 +1,6 @@
 //! Options › Data files: the Backups card (fork issue 147). Dated backups of the data folder,
-//! made on a schedule into a folder the person chose, how many are kept, the last one made and
-//! Back up now. Where the cache isn't kept on disk with its data files (the browser, the sample
+//! made on a schedule into a folder the person chose, how many are kept, the last one made,
+//! Back up now, and Restore a backup (gap 20), with the one waiting for the next start. Where the cache isn't kept on disk with its data files (the browser, the sample
 //! mailbox's), there's no card. The window's side of it is `app/files/folder_backups.rs`.
 
 use crate::app::folder_backups::{self, BackupAction};
@@ -10,12 +10,37 @@ use super::*;
 /// How many backups can be chosen to keep (the schedule's own, when it's another, is offered too).
 const KEEP_CHOICES: [u32; 5] = [3, 5, 7, 10, 14];
 
-/// What the cards say of every backup: what's in it, that it isn't encrypted, and how one is
-/// restored.
+/// What the cards say of every backup: what's in it, and that it isn't encrypted.
 pub(in crate::panes::backstage) fn about() -> &'static str {
     tl!(
-        "A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it. To restore one, quit MailCraft and run mailcraft-cli restore."
+        "A backup is a copy of your accounts, settings and mail in a folder you choose, such as one on a drive kept for it. It isn't encrypted, and passwords and keys aren't in it."
     )
+}
+
+/// What the cards say of restoring one.
+pub(in crate::panes::backstage) fn restore_about() -> &'static str {
+    tl!("A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.")
+}
+
+/// Restore a backup… (its folder asked for, then left for the next start).
+pub(in crate::panes::backstage) fn restore_button(ui: &mut Ui, acts: &mut Vec<Action>) {
+    if ui.button(tl!("Restore a backup…")).clicked() {
+        acts.push(Action::FolderBackup(BackupAction::Restore));
+    }
+}
+
+/// The restore waiting for the next start, with Cancel; nothing when none is.
+pub(in crate::panes::backstage) fn restore_waiting(status: &folder_backups::Status, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let Some(waiting) = &status.restore else { return };
+    ui.add_space(6.0);
+    ui.horizontal_wrapped(|ui| {
+        ui.label(
+            RichText::new(tf!("The backup in {folder} is restored the next time MailCraft starts.", folder = waiting.from)).color(t.warn).small(),
+        );
+        if ui.small_button(tl!("Cancel")).clicked() {
+            acts.push(Action::FolderBackup(BackupAction::CancelRestore));
+        }
+    });
 }
 
 pub(super) fn backups(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
@@ -61,6 +86,8 @@ pub(super) fn backups(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
         let last = folder_backups::last_words(s, status);
         setting(ui, &t, false, tl!("Last backup"), Some(&last), |ui| now_button(s, status, ui, acts));
         said_under(s, status, &t, ui);
+        setting(ui, &t, false, tl!("Restore"), Some(restore_about()), |ui| restore_button(ui, acts));
+        restore_waiting(status, &t, ui, acts);
         let agents = if cfg!(windows) {
             tl!("On Windows, the agents' store isn't in backups yet.")
         } else {

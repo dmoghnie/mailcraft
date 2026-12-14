@@ -330,14 +330,17 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 20. Backups: what isn't done yet
 
-- **Impact:** A backup is brought back only with `mailcraft-cli restore FOLDER`, not from the
-  window, and only into a data folder that has nothing in it yet: MailCraft's folders already
-  there have to be quit and moved aside first.
-- **Workaround:** Quit MailCraft (**File › Exit**), rename its two folders, then run
-  `mailcraft-cli restore` with the backup's folder.
-- **Cause:** A restore replaces folders MailCraft has open, so from the window it would have to
-  set them aside and bring the backup in at the next start, which isn't built. The command can't
-  tell that MailCraft has its folders open, and never replaces or deletes what's there.
+- **Impact:** A backup restored from the window (**Restore a backup…**) is brought back only when
+  MailCraft is next opened: MailCraft offers to quit, but doesn't open itself again. The folders
+  it sets aside stay beside the new ones until you delete them, taking as much room again.
+  `mailcraft-cli restore` still restores only into a data folder that has nothing in it yet.
+- **Workaround:** Open MailCraft again after quitting; delete a `… before restore …` folder once
+  the restored mail is as you want it. For the command, quit MailCraft and rename its two
+  folders first, or restore from the window.
+- **Cause:** Opening MailCraft again after it ends needs a helper of each system's that waits for
+  it to close (as updates have), which restores don't have yet. The folders set aside are kept as
+  they were, in case the backup wasn't the one wanted. The command is a second process: it can't
+  tell that MailCraft has its folders open, so it never replaces what's there.
 - **Impact:** A data file kept outside MailCraft's data files' folder isn't in a backup:
   MailCraft's copy of an Outlook data file opened as a mailbox, kept beside that file, and a POP
   account's data file taken where it was. The backup names each one it left out (in its

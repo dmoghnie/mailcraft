@@ -72,6 +72,18 @@ pub enum UpdateOutcome {
     NotInstalled { version: String },
 }
 
+/// How a backup restored at this start went (asked for in File › Options › Data files, done
+/// before anything opened): said once, as the window opens.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RestoredAtStart {
+    /// Brought back from `from`; what MailCraft kept before is set `aside` (the data folder's,
+    /// and the data files' when they're apart); `outside`: data files the backup left out as
+    /// they were kept outside the data files' folder, by name.
+    Done { from: String, aside: Vec<String>, outside: Vec<String> },
+    /// Not brought back, and everything is as it was, for `why` (in English).
+    NotDone { from: String, why: String },
+}
+
 /// What the system asks as an update installs, for the window to say so first.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum InstallAsks {
@@ -313,6 +325,14 @@ pub trait Services: Sendable {
     /// The folder dated backups of the data folder go in (`None` when cancelled, or where
     /// there's no data folder to back up: the browser).
     fn pick_backup_folder(&mut self) -> Option<PathBuf> {
+        None
+    }
+    /// The folder of a backup to restore, asked for (`None` when cancelled).
+    fn pick_backup_to_restore(&mut self) -> Option<PathBuf> {
+        None
+    }
+    /// How a backup restored at this start went, the first time it's asked (once).
+    fn take_restored(&mut self) -> Option<RestoredAtStart> {
         None
     }
     /// An installed font for a Chinese, Japanese or Korean interface language (`ja`, `ko`,
