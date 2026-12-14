@@ -170,6 +170,86 @@ fn table_tool_changes(name: &str) -> bool {
     TABLES && tables::changes(name)
 }
 
+/// Whether the window's `method` only reads: anything else may change something, so it's sent
+/// once, and the window lets an agent ask for it only where agents may ask to run commands.
+fn reads_only(method: &str) -> bool {
+    matches!(
+        method,
+        "agents.conversations"
+            | "agents.messages"
+            | "agents.channelRead"
+            | "agents.read"
+            | "agents.sessions"
+            | "agents.events"
+            | "agents.scratchRead"
+            | "agents.memorySearch"
+            | "agents.tasks"
+            | "agents.task"
+            | "agents.scripts"
+            | "agents.script"
+            | "agents.sqlQuery"
+            | "agents.deals"
+            | "engine.commands"
+            | "ui.inspect"
+            | "ui.screenshot"
+    )
+}
+
+/// Said when MailCraft's settings let agents read but not ask to run commands, as its window says.
+const READS_ONLY: &str =
+    "MailCraft lets AI agents read only: the user lets them ask to run commands in File › Options › AI agents › Let AI agents ask to run commands";
+
+/// The open window's tools: the window's method the tool `name` asks, with what it sends.
+fn window_request(name: &str, args: &Value) -> (&'static str, Value) {
+    let text = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
+    if let Some(method) = channel_tool(name).or_else(|| table_tool(name)) {
+        return (method, args.clone());
+    }
+    match name {
+        "execute_command" => {
+            let params = args.get("params").cloned().unwrap_or_else(|| json!({}));
+            ("engine.execute", json!({"command": text("command"), "params": params}))
+        }
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "set_agent_conversation_member" => ("agents.memberSet", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "acknowledge_agent_message" => ("agents.messageAcknowledge", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "send_agent_message" => ("agents.messageSend", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "create_agent_conversation" => ("agents.conversationCreate", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "create_agent_session" => ("agents.sessionCreate", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "end_agent_session" => (sessions::END.1, args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "read_agent_scratch" => ("agents.scratchRead", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "write_agent_scratch" => ("agents.scratchWrite", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "search_session_memory" => ("agents.memorySearch", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "list_agent_conversations" => ("agents.conversations", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "read_agent_messages" => ("agents.messages", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "list_agent_sessions" => ("agents.sessions", args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        "list_session_events" => ("agents.events", args.clone()),
+        "list_commands" => ("engine.commands", json!({"search": text("search")})),
+        "inspect" => ("ui.inspect", json!({})),
+        "screenshot" => ("ui.screenshot", json!({})),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tool if scripts::method(tool).is_some() => (scripts::method(tool).unwrap_or_default(), args.clone()),
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        tool if deals::method(tool).is_some() => (deals::method(tool).unwrap_or_default(), args.clone()),
+        tool => match tasks::method(tool) {
+            Some(method) => (method, args.clone()),
+            None => ("agents.read", json!({"tool": tool, "args": args})),
+        },
+    }
+}
+
 /// The open window's control channel, kept while it's the same window: port, token, process.
 struct WindowLink {
     key: (u16, String, u32),
@@ -220,26 +300,7 @@ impl MailTools {
     /// Ask the open window `method` with `params`.
     fn ask_window(c: &mut Connection, cancelled: &AtomicBool, method: &str, params: Value) -> Result<Value, String> {
         // Retry only known reads. A new method may already have changed state when the connection drops.
-        let changes = !matches!(
-            method,
-            "agents.conversations"
-                | "agents.messages"
-                | "agents.channelRead"
-                | "agents.read"
-                | "agents.sessions"
-                | "agents.events"
-                | "agents.scratchRead"
-                | "agents.memorySearch"
-                | "agents.tasks"
-                | "agents.task"
-                | "agents.scripts"
-                | "agents.script"
-                | "agents.sqlQuery"
-                | "agents.deals"
-                | "engine.commands"
-                | "ui.inspect"
-                | "ui.screenshot"
-        );
+        let changes = !reads_only(method);
         let what = match params.get("command").and_then(Value::as_str) {
             Some(cmd) if changes => format!("`{method}` ({cmd})"),
             _ => format!("`{method}`"),
@@ -354,13 +415,18 @@ impl MailTools {
         WINDOW_TOOLS.contains(&name) || channel_tool(name).is_some() || table_tool(name).is_some() || tasks::method(name).is_some()
     }
 
-    /// MailCraft's window letting agents in, for the tool `name` that needs it: started minimised
-    /// when MailCraft is closed, and waited for (`start.rs`). Only for an agent its settings let
-    /// in, and never where nothing may start it.
-    fn start_window(&mut self, name: &str) -> Result<(), String> {
+    /// MailCraft's window letting agents in, for the tool `name` that needs it (one that
+    /// `changes` something, if it does): started minimised when MailCraft is closed, and waited
+    /// for (`start.rs`). Only for an agent its settings let in, and let ask for a change where
+    /// it's one, and never where nothing may start it.
+    fn start_window(&mut self, name: &str, changes: bool) -> Result<(), String> {
         let open_it = "open MailCraft and let AI agents in there (File › Options › AI agents)";
         let Some(starting) = &self.starting else { return Err(format!("{name} needs MailCraft's window: {open_it}")) };
-        agents_prefs(&self.root)?;
+        let prefs = agents_prefs(&self.root)?;
+        // Its window would refuse the change (`Session::agent_may_run`): nothing is started for it.
+        if changes && !prefs.agents_run {
+            return Err(READS_ONLY.into());
+        }
         // A window on this data folder that doesn't let agents in yet may be opening still: it's
         // waited for, never started again (that would bring it to the front).
         let open = mailcraft_net::instance::running(&self.root);
@@ -405,63 +471,19 @@ impl MailTools {
     }
 
     fn run(&mut self, name: &str, args: &Value) -> Result<Value, String> {
-        let text = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
         let cancelled = self.cancelled.clone();
-        if self.find_window()?.is_none() {
-            if !Self::needs_window(name) {
-                return self.here(name, args);
-            }
-            self.start_window(name)?;
+        let window = self.find_window()?.is_some();
+        if !window && !Self::needs_window(name) {
+            return self.here(name, args);
+        }
+        let (method, params) = window_request(name, args);
+        if !window {
+            self.start_window(name, !reads_only(method))?;
         }
         let Some(w) = self.find_window()? else {
             return Err(format!("{name} needs MailCraft's window: MailCraft stopped letting AI agents in before this call, so nothing ran"));
         };
-        if let Some(method) = channel_tool(name).or_else(|| table_tool(name)) {
-            return Self::ask_window(w, &cancelled, method, args.clone());
-        }
-        match name {
-            "execute_command" => {
-                let params = args.get("params").cloned().unwrap_or_else(|| json!({}));
-                Self::ask_window(w, &cancelled, "engine.execute", json!({"command": text("command"), "params": params}))
-            }
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "set_agent_conversation_member" => Self::ask_window(w, &cancelled, "agents.memberSet", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "acknowledge_agent_message" => Self::ask_window(w, &cancelled, "agents.messageAcknowledge", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "send_agent_message" => Self::ask_window(w, &cancelled, "agents.messageSend", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "create_agent_conversation" => Self::ask_window(w, &cancelled, "agents.conversationCreate", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "create_agent_session" => Self::ask_window(w, &cancelled, "agents.sessionCreate", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "end_agent_session" => Self::ask_window(w, &cancelled, sessions::END.1, args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "read_agent_scratch" => Self::ask_window(w, &cancelled, "agents.scratchRead", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "write_agent_scratch" => Self::ask_window(w, &cancelled, "agents.scratchWrite", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "search_session_memory" => Self::ask_window(w, &cancelled, "agents.memorySearch", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "list_agent_conversations" => Self::ask_window(w, &cancelled, "agents.conversations", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "read_agent_messages" => Self::ask_window(w, &cancelled, "agents.messages", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "list_agent_sessions" => Self::ask_window(w, &cancelled, "agents.sessions", args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            "list_session_events" => Self::ask_window(w, &cancelled, "agents.events", args.clone()),
-            "list_commands" => Self::ask_window(w, &cancelled, "engine.commands", json!({"search": text("search")})),
-            "inspect" => Self::ask_window(w, &cancelled, "ui.inspect", json!({})),
-            "screenshot" => Self::ask_window(w, &cancelled, "ui.screenshot", json!({})),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            tool if scripts::method(tool).is_some() => Self::ask_window(w, &cancelled, scripts::method(tool).unwrap_or_default(), args.clone()),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            tool if deals::method(tool).is_some() => Self::ask_window(w, &cancelled, deals::method(tool).unwrap_or_default(), args.clone()),
-            tool => match tasks::method(tool) {
-                Some(method) => Self::ask_window(w, &cancelled, method, args.clone()),
-                None => Self::ask_window(w, &cancelled, "agents.read", json!({"tool": tool, "args": args})),
-            },
-        }
+        Self::ask_window(w, &cancelled, method, params)
     }
 }
 

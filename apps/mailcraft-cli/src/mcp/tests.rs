@@ -372,7 +372,7 @@ fn a_command_with_mailcraft_closed_starts_it_and_goes_through_its_window() {
     let mut tools = starting(&root, files, window, Duration::from_secs(20));
     let flag = json!({"command": "mail.flag", "params": {}});
     assert_eq!(tools.run("execute_command", &flag).unwrap_err(), NOT_LET_IN, "not let in: nothing started");
-    settings(&root, json!({"agents": true}));
+    settings(&root, json!({"agents": true, "agentsRun": true}));
     assert!(tools.run("list_accounts", &json!({})).is_ok(), "read here");
     assert_eq!(started.load(Ordering::SeqCst), 0);
     let ran = tools.run("execute_command", &flag).unwrap();
@@ -388,7 +388,7 @@ fn a_command_with_mailcraft_closed_starts_it_and_goes_through_its_window() {
 #[test]
 fn a_mailcraft_started_that_never_answers_fails_the_call_in_time() {
     let (root, files) = sample("start-late");
-    settings(&root, json!({"agents": true}));
+    settings(&root, json!({"agents": true, "agentsRun": true}));
     let started = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let window = FakeWindow { root: root.clone(), after: Duration::ZERO, comes: false, started: started.clone() };
     let mut tools = starting(&root, files, window, Duration::from_millis(400));
@@ -423,4 +423,29 @@ fn a_domain_profile_locking_agents_out_starts_nothing() {
     assert_eq!(tools.run("execute_command", &json!({"command": "mail.flag"})).unwrap()["ran"], "mail.flag");
     assert_eq!(started.load(Ordering::SeqCst), 1);
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Gap 16: with agents let read but not ask to run commands, MailCraft isn't started for a change
+/// its window would refuse; it is for what its window reads.
+#[test]
+fn a_change_agents_may_not_ask_for_starts_nothing() {
+    let (root, files) = sample("start-read-only");
+    settings(&root, json!({"agents": true}));
+    let started = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let window = FakeWindow { root: root.clone(), after: Duration::ZERO, comes: true, started: started.clone() };
+    let mut tools = starting(&root, files, window, Duration::from_secs(20));
+    assert_eq!(tools.run("execute_command", &json!({"command": "mail.flag"})).unwrap_err(), READS_ONLY);
+    assert_eq!(started.load(Ordering::SeqCst), 0, "nothing started");
+    assert!(tools.run("list_commands", &json!({})).is_ok());
+    assert_eq!(started.load(Ordering::SeqCst), 1, "started to read");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The window's tools that change something are those it lets agents ask for only where they
+/// may ask to run commands; what it reads isn't.
+#[test]
+fn the_window_tools_that_change_something() {
+    for (tool, changes) in [("execute_command", true), ("list_commands", false), ("inspect", false), ("screenshot", false)] {
+        assert_eq!(!reads_only(window_request(tool, &json!({})).0), changes, "{tool}");
+    }
 }
