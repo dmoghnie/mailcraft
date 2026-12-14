@@ -286,9 +286,9 @@
 	Start MailCraft when you sign in	הפעלת MailCraft בעת הכניסה למחשב
 	It starts as you sign in to this computer and checks for mail. Its window comes up too, unless it's kept running when closed and started put away (below).	הוא מופעל כשנכנסים למחשב הזה ובודק דואר. גם החלון שלו נפתח, אלא אם הוא נשאר פועל אחרי הסגירה ומופעל כשהוא מוסתר (למטה).
 	Starting MailCraft at sign-in couldn't be changed: {error}	לא ניתן היה לשנות את הפעלת MailCraft בעת הכניסה: {error}
-	macOS has MailCraft turned off in System Settings › General › Login Items. Turn it on there to have it start as you sign in.	macOS כיבתה את MailCraft בהגדרות המערכת › כללי › פריטי התחברות. הפעילו אותו שם כדי שיופעל בעת הכניסה.
-	Open Login Items	פתיחת פריטי התחברות
-	Login Items couldn't be opened: {error}	לא ניתן היה לפתוח את פריטי ההתחברות: {error}
+	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS כיבתה את MailCraft בין היישומים שמורשים לפעול ברקע, בהגדרות המערכת › כללי. הפעילו אותו שם כדי שיופעל בעת הכניסה.
+	Open System Settings	פתיחת הגדרות המערכת
+	System Settings couldn't be opened: {error}	לא ניתן היה לפתוח את הגדרות המערכת: {error}
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	הוא בודק דואר ומודיע עליו כשהחלון שלו מוסתר, כמו כשהוא סגור. כשהוא מופעל כדי לפתוח קישור או קובץ, הוא פותח את החלון.
 	Show the unread mail on its icon	הצגת הדואר שלא נקרא על הסמל שלו
 	How many unread messages the Inboxes have, in the corner of MailCraft's icon in the notification area	כמה הודעות שלא נקראו יש בתיבות הדואר הנכנס, בפינת הסמל של MailCraft באזור ההודעות

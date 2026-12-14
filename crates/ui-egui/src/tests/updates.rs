@@ -418,7 +418,7 @@ fn mailcraft_can_start_as_you_sign_in() {
 }
 
 /// Gap 19: MailCraft's entry turned off in a Mac's Login Items reads as off, and says that only
-/// the person can allow it there, with a button that opens Login Items; turned on again here, it
+/// the person can allow it there, with a button that opens them; turned on again here, it
 /// still says so rather than claiming it's on. The window coming back to Options (from Login
 /// Items) asks again, and what was said stays shown till the system says again.
 #[test]
@@ -428,12 +428,12 @@ fn login_items_turned_off_are_said_and_opened() {
     let tall = egui::vec2(1280.0, 2400.0);
     let _tall = super::windows::layout::Dressed::new(tall, "");
     let label = "Start MailCraft when you sign in";
-    let said = "macOS has MailCraft turned off in System Settings › General › Login Items. Turn it on there to have it start as you sign in.";
+    let said = "macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.";
     let page = |a: &mut MailApp| (0..3).map(|_| named(&ctx, a, tall)).last().unwrap_or_default();
     let switch_on =
         |nodes: &[Named]| nodes.iter().find(|n| n.label.as_deref() == Some(label) && n.role == egui::accesskit::Role::CheckBox).map(|n| n.selected);
     let button = |nodes: &[Named]| {
-        nodes.iter().find(|n| n.name() == Some("Open Login Items") && n.role == egui::accesskit::Role::Button).and_then(Named::centre)
+        nodes.iter().find(|n| n.name() == Some("Open System Settings") && n.role == egui::accesskit::Role::Button).and_then(Named::centre)
     };
     let says = |nodes: &[Named]| nodes.iter().any(|n| n.name() == Some(said));
 
@@ -444,7 +444,7 @@ fn login_items_turned_off_are_said_and_opened() {
     let nodes = page(&mut a);
     assert_eq!(switch_on(&nodes), Some(false), "off, as Login Items have it");
     assert!(says(&nodes), "said where it's allowed");
-    click(&ctx, &mut a, button(&nodes).expect("Open Login Items"));
+    click(&ctx, &mut a, button(&nodes).expect("Open System Settings"));
     assert_eq!(system.borrow().opened, 1);
 
     // Turned on here: still turned off there, and said.

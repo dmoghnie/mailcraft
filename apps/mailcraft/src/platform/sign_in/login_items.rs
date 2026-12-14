@@ -11,7 +11,8 @@
 //! ```
 //!
 //! "allowed" or "disallowed" there is the item's switch under System Settings › General › Login
-//! Items (Allow in the Background; App Background Activity in macOS 26). `launchctl print-disabled` doesn't follow that switch, nor
+//! Items (Login Items & Extensions from macOS 15), in its list Allow in the Background (App
+//! Background Activity in macOS 26). `launchctl print-disabled` doesn't follow that switch, nor
 //! does whether launchd has the agent loaded (one just written is loaded at the next sign-in):
 //! macOS 26 had an agent turned off there still "enabled" in the one and unloaded in both cases.
 //!

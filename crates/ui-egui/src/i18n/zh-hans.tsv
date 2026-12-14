@@ -286,9 +286,9 @@
 	Start MailCraft when you sign in	登录时启动 MailCraft
 	It starts as you sign in to this computer and checks for mail. Its window comes up too, unless it's kept running when closed and started put away (below).	登录这台电脑时启动并检查邮件。除非设为关闭后继续运行并以收起方式启动（见下方），否则窗口也会打开。
 	Starting MailCraft at sign-in couldn't be changed: {error}	无法更改登录时启动 MailCraft：{error}
-	macOS has MailCraft turned off in System Settings › General › Login Items. Turn it on there to have it start as you sign in.	macOS 已在“系统设置 › 通用 › 登录项”中关闭 MailCraft。请在那里将其打开，以便登录时启动。
-	Open Login Items	打开登录项
-	Login Items couldn't be opened: {error}	无法打开登录项：{error}
+	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS 已在“系统设置 › 通用”中允许在后台运行的 App 里关闭 MailCraft。请在那里将其打开，以便登录时启动。
+	Open System Settings	打开系统设置
+	System Settings couldn't be opened: {error}	无法打开系统设置：{error}
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	它会像关闭窗口时一样，在窗口收起的情况下检查并提示新邮件。为打开链接或文件而启动时，它会打开窗口。
 	Show the unread mail on its icon	在图标上显示未读邮件
 	How many unread messages the Inboxes have, in the corner of MailCraft's icon in the notification area	收件箱中未读邮件的数量，显示在通知区域中 MailCraft 图标的角上

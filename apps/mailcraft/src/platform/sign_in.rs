@@ -14,9 +14,9 @@
 //! away, as every start does (`desktop/launch.rs`).
 //!
 //! A Mac can turn the launch agent off in its own settings (System Settings › General › Login
-//! Items: Allow in the Background, App Background Activity in macOS 26), where only the person
-//! can turn it on again: MailCraft then says so, and doesn't claim it's on (`login_items.rs`,
-//! asked off the UI thread by [`Looked`]).
+//! Items, Login Items & Extensions from macOS 15: Allow in the Background, App Background
+//! Activity in macOS 26), where only the person can turn it on again: MailCraft then says so,
+//! and doesn't claim it's on (`login_items.rs`, asked off the UI thread by [`Looked`]).
 
 use mailcraft_ui_egui::AtSignIn;
 use std::path::{Path, PathBuf};

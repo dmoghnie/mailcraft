@@ -77,7 +77,7 @@ impl MailApp {
     /// The system's settings where only the person can allow MailCraft to start (a Mac's Login Items).
     pub(in crate::app) fn open_sign_in_settings(&mut self) {
         if let Err(e) = self.services.open_sign_in_settings() {
-            self.session.notice(tf!("Login Items couldn't be opened: {error}", error = e), true);
+            self.session.notice(tf!("System Settings couldn't be opened: {error}", error = e), true);
         }
     }
 }

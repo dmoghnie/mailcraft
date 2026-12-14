@@ -474,8 +474,8 @@ fn labels_are_in_sentence_case() {
         "Outlook data file",
         "Sample mailbox",
         "Open & Export",
-        // macOS's settings for what starts at sign-in.
-        "Login Items",
+        // macOS's settings app.
+        "System Settings",
     ];
     const WORDS: [&str; 17] = [
         "MailCraft",
