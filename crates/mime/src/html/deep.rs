@@ -174,7 +174,8 @@ fn ends_itself(name: &str) -> bool {
 
 /// Whether elements nest past [`MAX_ELEMENTS`] in `html`, as a browser nests them, about: a
 /// closing tag ends the innermost element of its name open and those inside it, and does nothing
-/// when none is (each found without looking down those open).
+/// when none is (each found without looking down those open); a link, never in another, ends
+/// the one open.
 fn elements_too_deep(html: &str) -> bool {
     // The elements open, by name, and each name's places among them.
     let mut open: Vec<String> = Vec::new();
@@ -184,11 +185,8 @@ fn elements_too_deep(html: &str) -> bool {
         if ends_itself(name) {
             return true;
         }
-        if !end {
-            places.entry(name.to_string()).or_default().push(open.len());
-            open.push(name.to_string());
-            deep = open.len() > MAX_ELEMENTS;
-        } else if let Some(&at) = places.get(name).and_then(|p| p.last()) {
+        let ends = end || matches!(name, "a" | "nobr");
+        if ends && let Some(&at) = places.get(name).and_then(|p| p.last()) {
             while open.len() > at {
                 if let Some(inner) = open.pop()
                     && let Some(p) = places.get_mut(&inner)
@@ -196,6 +194,11 @@ fn elements_too_deep(html: &str) -> bool {
                     p.pop();
                 }
             }
+        }
+        if !end {
+            places.entry(name.to_string()).or_default().push(open.len());
+            open.push(name.to_string());
+            deep = open.len() > MAX_ELEMENTS;
         }
         !deep
     });
@@ -460,7 +463,7 @@ mod tests {
         assert!(elements_too_deep(&spans));
         let flat = for_converter(&spans);
         assert_eq!(flat, "Words");
-        for sloppy in ["<div><font>x</div>", "<p>x", "<li>x", "<td>x", "<br>x", "<span>x</span>"] {
+        for sloppy in ["<div><font>x</div>", "<p>x", "<li>x", "<td>x", "<br>x", "<span>x</span>", "<a href=x>x"] {
             assert!(!elements_too_deep(&sloppy.repeat(5_000)), "{sloppy}");
         }
         assert!(elements_too_deep(&"<font>".repeat(MAX_ELEMENTS + 1)));
