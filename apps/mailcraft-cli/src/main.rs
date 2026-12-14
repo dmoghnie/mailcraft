@@ -304,6 +304,7 @@ fn run() -> Result<(), String> {
         return Ok(());
     }
     let env_data = std::env::var_os("MAILCRAFT_DATA").filter(|d| !d.is_empty());
+    let env_chosen = env_data.is_some();
     // A portable copy's own folder, beside it, as the app beside it keeps (issue #255: its MCP
     // server looked in the user's folder, and found no window); a folder chosen comes first.
     let portable = (args.opt("--data").is_none() && env_data.is_none())
@@ -325,10 +326,7 @@ fn run() -> Result<(), String> {
     // MailCraft's MCP server (issue #255): the open window's, else this data folder read here;
     // the data files open only when it reads them itself.
     if args.positional(0).as_deref() == Some("mcp") {
-        // MailCraft started for an agent opens the same data folder (gap 16): the one given (whole:
-        // a Mac's `open` starts it elsewhere than here), or where both look by themselves.
-        let given = args.opt("--data").map(|_| std::path::absolute(&root).unwrap_or_else(|_| root.clone()));
-        let data: Vec<std::ffi::OsString> = given.map(|d| vec!["--data".into(), d.into_os_string()]).unwrap_or_default();
+        let data = mcp::data_option(&root, args.opt("--data").is_some(), env_chosen);
         return mcp::serve(root, files, &data);
     }
     // Everything MailCraft keeps, copied out or brought back (issue 128): before any data file

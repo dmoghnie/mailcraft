@@ -39,6 +39,19 @@ impl Starting {
     }
 }
 
+/// The `--data` MailCraft is started with for an agent, so that it opens the CLI's data folder
+/// `root`: given whole wherever the CLI was told it, by `--data` (`given`) or `MAILCRAFT_DATA`
+/// (`env`), as a Mac's `open` starts MailCraft elsewhere than here and without this environment;
+/// none where both find it by themselves (the usual place, or a portable copy's marker beside
+/// them).
+pub(crate) fn data_option(root: &Path, given: bool, env: bool) -> Vec<OsString> {
+    if !given && !env {
+        return Vec::new();
+    }
+    let whole = std::path::absolute(root).unwrap_or_else(|_| root.to_path_buf());
+    vec![OsString::from("--data"), whole.into_os_string()]
+}
+
 /// MailCraft as this install has it: the program, its arguments, and whether the program is a
 /// helper that ends once MailCraft is on its way (macOS's `open`), whose answer says whether it
 /// could be.
@@ -50,8 +63,8 @@ pub(crate) struct SystemLauncher {
 }
 
 impl SystemLauncher {
-    /// MailCraft beside this `mailcraft-cli`, started with `data` (the CLI's own `--data`, if
-    /// any): `None` where this install can't start it (inside a Flatpak, or no MailCraft found).
+    /// MailCraft beside this `mailcraft-cli`, started with `data` ([`data_option`]'s): `None`
+    /// where this install can't start it (inside a Flatpak, or no MailCraft found).
     pub(crate) fn here(data: &[OsString]) -> Option<SystemLauncher> {
         let env = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());
         let cli = std::env::current_exe().ok()?;
@@ -148,6 +161,20 @@ mod tests {
 
     fn data() -> Vec<OsString> {
         vec![OsString::from("--data"), OsString::from("/home/a/Mail")]
+    }
+
+    /// MailCraft is started on the CLI's data folder wherever the CLI was told it: by `--data`,
+    /// or by `MAILCRAFT_DATA` (which a Mac's `open` doesn't pass on); left to find it where both
+    /// look by themselves.
+    #[test]
+    fn mailcraft_is_started_on_the_data_folder_the_cli_was_told() {
+        let root = std::env::temp_dir().join("Work");
+        let told = vec![OsString::from("--data"), root.clone().into_os_string()];
+        assert_eq!(data_option(&root, true, false), told);
+        assert_eq!(data_option(&root, false, true), told, "MAILCRAFT_DATA");
+        assert_eq!(data_option(&root, false, false), Vec::<OsString>::new());
+        let relative = data_option(Path::new("Mail"), true, false);
+        assert!(relative.get(1).is_some_and(|d| Path::new(d).is_absolute()), "{relative:?}");
     }
 
     /// MailCraft is started minimised, on the CLI's data folder: the app beside the CLI, an

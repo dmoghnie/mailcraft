@@ -21,6 +21,7 @@ mod scripts;
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod sessions;
 mod start;
+pub(crate) use start::data_option;
 mod stdio;
 mod tasks;
 
@@ -658,8 +659,8 @@ impl Tools for MailTools {
     }
 }
 
-/// Serve MCP on stdin and stdout until the client closes them. `data`: the CLI's own `--data`,
-/// for MailCraft started on the same data folder.
+/// Serve MCP on stdin and stdout until the client closes them. `data`: [`data_option`]'s, for
+/// MailCraft started on the same data folder.
 pub(crate) fn serve(root: PathBuf, files: PathBuf, data: &[std::ffi::OsString]) -> Result<(), String> {
     let mut tools = MailTools::new(root, files);
     tools.organisation = crate::organisation();
