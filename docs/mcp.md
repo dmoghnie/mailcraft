@@ -22,7 +22,8 @@ tasks, the people only it knows, its part of everything with someone), `inspect`
 the window shows of it, and no `screenshot` is taken while one is kept (the window could show
 it). No command of theirs runs that names it, or while the window shows its mail (its folder, All
 Inboxes, a message of it open), and while one is kept they aren't given what a command returns
-(a command can read too), only that it ran. An organisation's profile can keep accounts from
+(a command can read too), only that it ran, nor why it failed (a script's error says what it
+printed), only that it did: File › Info says why. An organisation's profile can keep accounts from
 agents too, all but those of the domains it names ([`agents`](organisations.md#the-profile)):
 each is off there and locked, as one turned off is.
 

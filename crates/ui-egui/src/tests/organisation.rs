@@ -184,3 +184,22 @@ fn an_account_the_organisation_keeps_from_agents_is_off_and_locked() {
     let crate::AgentAnswer::Now(Ok(ran)) = answer else { panic!("ran at once: {answer:?}") };
     assert!(ran["result"].as_str().is_some_and(|r| r.contains("kept from AI agents")) && ran.get("value").is_none(), "{ran}");
 }
+
+/// Gap 16: a command an agent runs that fails, with an account the organisation keeps from
+/// them, says no more than one that ran: a script's error carries what it printed, which can
+/// be that account's mail.
+#[test]
+fn a_failing_command_tells_agents_nothing_of_a_kept_account() {
+    let (mut a, _) = app("org-agents-failed");
+    a.run("options.agents", json!({"on": true}));
+    a.run("options.agentsRun", json!({"on": true}));
+    a.session.run("account.add", &json!({"email": "riley@other.example", "password": "pw"})).unwrap();
+    a.set_organisation(org(json!({"agents": {"domains": ["other.example"]}})), None);
+    let other = a.session.accounts[1].config.id.clone();
+    a.session.open_view(mailcraft_engine::View::Folder { account: other, folder: "INBOX".into() });
+    a.run("options.agentsAlways", json!({"allow": "script.run"}));
+    let code = "let r = find_messages(#{query: \"\", limit: 5}); print(r); throw \"stopped\"";
+    let answer = a.agent_request("engine.execute", &json!({"command": "script.run", "params": {"code": code}}));
+    let crate::AgentAnswer::Now(Err(e)) = answer else { panic!("failed at once: {answer:?}") };
+    assert!(e.contains("kept from AI agents") && !e.contains("Storyboard") && !e.contains("stopped"), "{e}");
+}
