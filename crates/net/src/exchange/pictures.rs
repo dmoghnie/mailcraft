@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use mailcraft_model::pim::{Pim, StoredCard};
 use mailcraft_model::vcard::Card;
 
-use crate::Result;
+use crate::{NetError, Result};
 
 /// The most contacts' pictures read in one sync.
 pub(crate) const MAX_READ: usize = 25;
@@ -44,10 +44,12 @@ impl Pictures {
     /// server says it has none (`has`); else the one sent this sync, or the one here while the
     /// version is the same; else (a contact sent without one, or kept here from before pictures
     /// were read) the one `read` gets, while this sync may still read one. One that couldn't be
-    /// read is none, and read at the next sync.
-    pub(crate) fn give(&mut self, card: &mut Card, href: &str, etag: &str, has: bool, read: impl FnOnce() -> Result<Option<Vec<u8>>>) {
+    /// read is none, and read at the next sync. A server that can't be reached, or that refuses
+    /// the sign-in, is an error: it stops the sync, as the contacts' listing failing would,
+    /// rather than each picture left waiting for it in turn.
+    pub(crate) fn give(&mut self, card: &mut Card, href: &str, etag: &str, has: bool, read: impl FnOnce() -> Result<Option<Vec<u8>>>) -> Result<()> {
         if !has {
-            return;
+            return Ok(());
         }
         let sent = self.sent.get(href).cloned().flatten();
         let here = self.here.get(href).filter(|(was, _)| was == etag).and_then(|(_, picture)| picture.clone());
@@ -55,17 +57,29 @@ impl Pictures {
             Some(p) => Some(p),
             None if self.read < MAX_READ => {
                 self.read += 1;
-                read().unwrap_or_else(|e| {
-                    log::info!("a contact's picture: {e}");
-                    None
-                })
+                match read() {
+                    Ok(p) => p,
+                    Err(e) if of_the_picture(&e) => {
+                        log::info!("a contact's picture: {e}");
+                        None
+                    }
+                    Err(e) => return Err(e),
+                }
             }
             None => None,
         };
         if let Some(p) = kept.filter(|p| !p.is_empty() && p.len() <= crate::ews::MAX_PHOTO) {
             card.set_photo(Some((mailcraft_mime::picture_kind(&p), &p)));
         }
+        Ok(())
     }
+}
+
+/// Whether reading a picture failed for that picture alone (the server refused it, or what came
+/// back isn't one, or is too big), the server still there for the others: not when it couldn't
+/// be reached or the sign-in was refused, which every request after would meet too.
+fn of_the_picture(e: &NetError) -> bool {
+    matches!(e, NetError::Protocol(_) | NetError::No(_) | NetError::NoFolder(_) | NetError::Bad(_))
 }
 
 #[cfg(test)]
@@ -93,7 +107,7 @@ mod tests {
         let n = std::cell::Cell::new(0);
         let given = |p: &mut Pictures, href: &str, etag: &str, has: bool| {
             let mut c = card_with(None);
-            p.give(&mut c, href, etag, has, || read(&n));
+            p.give(&mut c, href, etag, has, || read(&n)).unwrap();
             mailcraft_mime::card_photo(&c)
         };
         assert_eq!(given(&mut p, "contact:1", "v1", true).as_deref(), Some(pic), "kept");
@@ -105,5 +119,20 @@ mod tests {
             given(&mut p, &format!("contact:new{i}"), "v1", true);
         }
         assert_eq!(n.get(), MAX_READ, "the rest at the next sync");
+    }
+
+    /// A server that can't be reached stops the sync at the first picture, rather than each of
+    /// the others waiting out its own timeout; a picture the server refuses, or that isn't one,
+    /// is that contact's alone, and the others are still read.
+    #[test]
+    fn a_server_gone_stops_the_sync_a_bad_picture_doesnt() {
+        let mut p = Pictures::new(&Pim::default(), &[]);
+        let mut c = card_with(None);
+        let gone = p.give(&mut c, "contact:1", "v1", true, || Err(NetError::Io(std::io::Error::from(std::io::ErrorKind::TimedOut))));
+        assert!(matches!(gone, Err(NetError::Io(_))), "{gone:?}");
+        let closed = p.give(&mut c, "contact:2", "v1", true, || Err(NetError::Closed("HTTP 503".into())));
+        assert!(matches!(closed, Err(NetError::Closed(_))), "{closed:?}");
+        let bad = p.give(&mut c, "contact:3", "v1", true, || Err(NetError::Protocol("the photo isn't a picture".into())));
+        assert!(bad.is_ok() && mailcraft_mime::card_photo(&c).is_none(), "{bad:?}");
     }
 }

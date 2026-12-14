@@ -708,7 +708,7 @@ pub fn sync(c: &Client, pim: &Pim, now: i64) -> Result<DavSync> {
     for v in &contacts {
         if let Some(mut card) = card_of(v) {
             let (href, etag, id) = (format!("contact:{}", card.uid), s(v, "changeKey"), card.uid.clone());
-            kept.give(&mut card, &href, &etag, pictures::has_picture(v), || c.contact_photo(&id));
+            kept.give(&mut card, &href, &etag, pictures::has_picture(v), || c.contact_photo(&id))?;
             out.cards.push(StoredCard { book: CONTACTS.into(), href, etag, card, dirty: false });
         }
     }

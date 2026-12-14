@@ -153,7 +153,7 @@ pub(super) fn read_contacts(c: &Client, pim: &Pim, out: &mut DavSync) -> Result<
                     let etag = it.child("ItemId").and_then(|i| i.attr("ChangeKey")).unwrap_or("").to_string();
                     let href = format!("contact:{}", card.uid);
                     let picture = super::pictures::picture_id(&it);
-                    kept.give(&mut card, &href, &etag, picture.is_some(), || super::pictures::read(c, picture.as_deref().unwrap_or_default()));
+                    kept.give(&mut card, &href, &etag, picture.is_some(), || super::pictures::read(c, picture.as_deref().unwrap_or_default()))?;
                     out.cards.push(StoredCard { book: CONTACTS.into(), href, etag, card, dirty: false });
                 }
             }
