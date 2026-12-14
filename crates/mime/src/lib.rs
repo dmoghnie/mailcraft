@@ -34,7 +34,7 @@ use mailcraft_model::{EmailAddress, Flags, MessageKey, Summary};
 use serde::{Deserialize, Serialize};
 
 mod attachments;
-use attachments::{files, photos, tnef};
+use attachments::{card_picture, files, photos, tnef};
 mod html;
 mod outgoing;
 mod parts;
@@ -63,6 +63,7 @@ pub use attachments::{
 pub use attachments::{IndexStats, index_doc_stats};
 pub use attachments::{REACTIONS, is_reaction_text, reaction};
 use attachments::{attached, fields, files_of, has_real_attachments, header_raw, reaction_of};
+pub use card_picture::{card_photo, picture_kind};
 use files::attachment_name;
 pub use files::{harmless_to_open, mime_from_name, runs_code, sanitize_filename};
 use html::hidden_text_where;

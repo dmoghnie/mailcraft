@@ -16,7 +16,7 @@ const MAX_ASKING: usize = 8;
 const NONE_FOR: i64 = 6 * 3600;
 /// How long a question unanswered stands (a worker gone) before it's asked again.
 const ASKING_FOR: i64 = 120;
-/// The largest photo kept, and the longest `PHOTO` value read.
+/// The largest photo kept.
 const MAX_BYTES: usize = 512 * 1024;
 
 /// What's known of each person's photo, by address in lower case.
@@ -42,41 +42,7 @@ fn key(email: &str) -> String {
     email.trim().to_lowercase()
 }
 
-/// A card's own photo, when its `PHOTO` is in it (vCard 3's `ENCODING=b`, vCard 4's `data:`
-/// URI); `None` for one at a web address, or none.
-pub fn card_photo(card: &mailcraft_model::vcard::Card) -> Option<Vec<u8>> {
-    for line in &card.extra {
-        let Some((head, value)) = line.split_once(':') else { continue };
-        let mut parts = head.split(';');
-        let name = parts.next().unwrap_or_default();
-        // A group before the name (`item1.PHOTO`).
-        let name = name.rsplit('.').next().unwrap_or(name);
-        if !name.eq_ignore_ascii_case("PHOTO") || value.len() > MAX_BYTES * 2 {
-            continue;
-        }
-        let base64 = parts.any(|p| {
-            let p = p.trim().to_ascii_lowercase();
-            p == "encoding=b" || p == "encoding=base64"
-        });
-        let data = if base64 {
-            value.to_string()
-        } else {
-            // A 4.0 value's escapes undone (`base64\,`, as RFC 6350 erratum 3845 writes it, and
-            // `\;`, as Radicale writes it back).
-            let value = value.trim().replace("\\,", ",").replace("\\;", ";");
-            match value.split_once(',') {
-                Some((kind, data)) if kind.to_ascii_lowercase().starts_with("data:image/") && kind.to_ascii_lowercase().ends_with(";base64") => {
-                    data.to_string()
-                }
-                _ => continue,
-            }
-        };
-        if let Some(bytes) = mailcraft_mime::decode_base64(&data).filter(|b| !b.is_empty() && b.len() <= MAX_BYTES) {
-            return Some(bytes);
-        }
-    }
-    None
-}
+pub use mailcraft_mime::card_photo;
 
 impl Session {
     /// The photo of the person at `email`, when one's known: their contact's, else their
