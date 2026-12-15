@@ -523,19 +523,23 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 ### 25. Groups in a message's To: what isn't done yet
 
 - **Impact:** An Exchange Online account's distribution groups can't be expanded in To, Cc and
-  Bcc, as an on-premises Exchange (EWS) account's are (#321). A contact group can't be made or
-  changed in MailCraft's address book, only imported from an Outlook data file or synced from a
-  server; one imported keeps only its members that carry an address (one-off members), not
-  those that are contacts of the file. A group of more than 500 people (the groups inside it
-  counted in), or with groups more than 8 deep inside it, isn't sent to; a server's group keeps
-  about 200 members.
-- **Workaround:** Put the group's people in by hand, write from an on-premises Exchange account,
-  or make and change a contact group where it comes from (Outlook, or a server's address book
-  that keeps groups as cards, as iCloud's does; Nextcloud's groups are categories, not cards).
+  Bcc, as an on-premises Exchange (EWS) account's are (#321). An Exchange account's own contact
+  groups don't come in, and a contact group made in MailCraft for an Exchange account stays in
+  an address book on this computer (**Contacts on this computer**), not in Outlook. A group made
+  in MailCraft on Nextcloud shows there as a single contact, not as a group. A group holds at
+  most 500 people, and one of more than 500 (the groups inside it counted in), or with groups
+  more than 8 deep inside it, isn't sent to.
+- **Workaround:** Put the group's people in by hand, or write from an on-premises Exchange
+  account. For an Exchange account, make the group in Outlook and import it from an Outlook data
+  file, or keep it in MailCraft on this computer. On Nextcloud, use its contact groups
+  (categories) there.
 - **Cause:** Graph lists a group's members only with directory permissions MailCraft doesn't ask
-  for. The contact form has no list of members; a data file's member that is a contact is named
-  by an entry id that isn't followed to that contact; a card keeps at most 200 lines MailCraft
-  doesn't show.
+  for, and has no contact groups of a mailbox's own; MailCraft doesn't read or write EWS's
+  contact groups. Nextcloud keeps its groups as categories of contacts, not as cards of their
+  own. What syncs: a group on a CardDAV server is a card of its own (vCard 4's `KIND:group` and
+  `MEMBER`, or Apple's `X-ADDRESSBOOKSERVER-KIND` and `X-ADDRESSBOOKSERVER-MEMBER` in a book of
+  vCard 3.0 cards, as iCloud's), read and written both ways; one imported from an Outlook data
+  file stays on this computer.
 
 ### 26. Exchange rules that do more than MailCraft's
 
