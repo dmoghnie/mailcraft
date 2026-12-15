@@ -25,12 +25,17 @@ impl MessageRow<'_> {
     }
 
     /// What the columns Outlook has besides the list's first ones say of the message, each
-    /// shown and saying something, named by its column ("To: Bram Visser"), for a screen
+    /// shown (in either list) and saying something, named by its column ("To: Bram Visser"), for a screen
     /// reader: the row is read as one item, and these say what no other part of it does.
     pub(super) fn spoken_columns(&self) -> Vec<String> {
         let (s, m) = (self.s, self.m);
         let part = |c: ListColumn| {
-            self.span(c)?;
+            // Those the list shows: the single-line list's in their columns, the two-line's own.
+            if self.single {
+                self.span(c)?;
+            } else if !self.two_line_shows(c) {
+                return None;
+            }
             let text = match c {
                 ListColumn::To => Some(addr::display_list(&m.to)).filter(|t| !t.is_empty()),
                 ListColumn::Sent => (m.date > 0).then(|| crate::i18n::date(&dates::list_time(m.date, &s.clock))),

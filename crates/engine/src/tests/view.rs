@@ -349,3 +349,41 @@ fn a_modules_toolbar_is_the_users_own() {
         }
     }
 }
+
+/// Gap 32: the two-line list chooses its own columns, of those its lines can show: what it
+/// showed before at first (the time, the importance, the clip, the categories, the flag), the
+/// others once chosen; never the sender, the subject, the recipients or the checkboxes, and
+/// never a width or an order. Kept with the preferences, apart from the single-line list's.
+#[test]
+fn the_two_line_list_chooses_its_own_columns() {
+    use crate::ListColumn;
+    let mut s = Session::blank();
+    let at_first: Vec<ListColumn> = ListColumn::ALL.into_iter().filter(|c| s.prefs.list_columns.two_line_shown(*c)).collect();
+    assert_eq!(at_first, [ListColumn::Importance, ListColumn::Attachment, ListColumn::Received, ListColumn::Categories, ListColumn::Flag]);
+    s.run("view.listColumns", &json!({"column": "size", "shown": true, "twoLine": true})).unwrap();
+    s.run("view.listColumns", &json!({"column": "mailbox", "shown": true, "twoLine": true})).unwrap();
+    let r = s.run("view.listColumns", &json!({"column": "received", "shown": false, "twoLine": true})).unwrap();
+    assert_eq!(r["twoLine"], json!(["importance", "attachment", "size", "categories", "flag", "mailbox"]));
+    assert_eq!(r["hidden"], json!([]), "the single-line list's as they were");
+    assert!(s.prefs.list_columns.shown(ListColumn::Received) && !s.prefs.list_columns.shown(ListColumn::Mailbox));
+    for (column, why) in [("from", "its first line"), ("subject", "its second"), ("to", "no room"), ("select", "no checkboxes")] {
+        let refused = s.run("view.listColumns", &json!({"column": column, "shown": false, "twoLine": true})).unwrap_err().to_string();
+        assert!(refused.contains("doesn't show"), "{column} ({why}): {refused}");
+    }
+    for bad in [
+        json!({"column": "size", "width": 80, "twoLine": true}),
+        json!({"order": ["size"], "twoLine": true}),
+        json!({"column": "size", "twoLine": true}),
+    ] {
+        assert!(s.run("view.listColumns", &bad).is_err(), "{bad}");
+    }
+    let saved = serde_json::to_value(&s.prefs).unwrap();
+    assert_eq!(saved["listColumns"], json!({"twoLineHidden": ["received"], "twoLineAdded": ["size", "mailbox"]}));
+    let (back, _) = crate::Prefs::from_saved(&saved).unwrap();
+    assert_eq!(back.list_columns, s.prefs.list_columns, "read back as kept");
+    // Hand-edited: columns it can't show, or said the wrong way round, change nothing shown.
+    let edited = json!({"listColumns": {"twoLineHidden": ["from", "sent", "flag"], "twoLineAdded": ["select", "received", "dueDate", "later"]}});
+    let (back, _) = crate::Prefs::from_saved(&edited).unwrap();
+    let c = &back.list_columns;
+    assert_eq!((c.two_line_hidden.clone(), c.two_line_added.clone()), ([ListColumn::Flag].into(), [ListColumn::DueDate].into()));
+}

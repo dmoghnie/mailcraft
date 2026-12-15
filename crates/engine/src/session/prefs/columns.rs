@@ -1,7 +1,8 @@
 //! The single-line message list's columns (issue #345): which are shown, how wide each was
 //! dragged and the order they were moved into (#358), kept from one start to the next as Outlook
 //! keeps them. Some of Outlook's are there only once they're chosen (gap 32): who it went to,
-//! when it was sent, a follow-up's due date and the mailbox it's in.
+//! when it was sent, a follow-up's due date and the mailbox it's in. The two-line list chooses
+//! its own, of those its lines can show (gap 32).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -65,6 +66,18 @@ impl ListColumn {
     /// at first) are hidden until they're chosen, so no one's list changes unasked.
     pub fn at_first(self) -> bool {
         !matches!(self, ListColumn::Select | ListColumn::To | ListColumn::Sent | ListColumn::DueDate | ListColumn::Mailbox)
+    }
+
+    /// Whether the two-line list can show it: the sender and the subject are its two lines,
+    /// always there; it has no checkboxes, and no room for the recipients beside the sender.
+    pub fn in_two_line(self) -> bool {
+        !matches!(self, ListColumn::Select | ListColumn::From | ListColumn::Subject | ListColumn::To)
+    }
+
+    /// Shown in the two-line list until it's hidden: what that list showed before it had
+    /// columns (the time, and the marks at the subject's end). The others are there once chosen.
+    pub fn two_line_at_first(self) -> bool {
+        matches!(self, ListColumn::Importance | ListColumn::Attachment | ListColumn::Received | ListColumn::Categories | ListColumn::Flag)
     }
 
     /// Every column's code, for a message saying what `view.listColumns` takes.
@@ -157,6 +170,12 @@ pub struct ListColumns {
     /// it until it's chosen, so no one's list changes unasked.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub checkboxes: bool,
+    /// The two-line list's own (gap 32): those it shows at first that were hidden there, and
+    /// those it doesn't that were chosen ([`ListColumn::two_line_at_first`]).
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub two_line_hidden: BTreeSet<ListColumn>,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub two_line_added: BTreeSet<ListColumn>,
 }
 
 impl ListColumns {
@@ -185,6 +204,30 @@ impl ListColumns {
                 self.hidden.insert(c);
             }
         }
+    }
+
+    /// Whether the two-line list shows column `c`: never one its lines can't.
+    pub fn two_line_shown(&self, c: ListColumn) -> bool {
+        match c {
+            c if !c.in_two_line() => false,
+            c if c.two_line_at_first() => !self.two_line_hidden.contains(&c),
+            c => self.two_line_added.contains(&c),
+        }
+    }
+
+    /// Column `c` shown in the two-line list or not; false (nothing changed) for one its lines
+    /// can't show.
+    pub fn show_two_line(&mut self, c: ListColumn, shown: bool) -> bool {
+        if !c.in_two_line() {
+            return false;
+        }
+        let (set, add) = if c.two_line_at_first() { (&mut self.two_line_hidden, !shown) } else { (&mut self.two_line_added, shown) };
+        if add {
+            set.insert(c);
+        } else {
+            set.remove(&c);
+        }
+        true
     }
 
     /// Every column, in the order they stand: as moved, and any the order doesn't name (one a
@@ -221,6 +264,8 @@ impl ListColumns {
         // Those shown at first are hidden, the others added; the checkboxes by `checkboxes` alone.
         self.hidden.retain(|c| c.at_first());
         self.added.retain(|c| !c.at_first() && *c != ListColumn::Select);
+        self.two_line_hidden.retain(|c| c.in_two_line() && c.two_line_at_first());
+        self.two_line_added.retain(|c| c.in_two_line() && !c.two_line_at_first());
         for w in self.widths.values_mut() {
             *w = (*w).clamp(*COLUMN_WIDTH.start(), *COLUMN_WIDTH.end());
         }
@@ -251,13 +296,15 @@ impl ListColumns {
 impl<'de> Deserialize<'de> for ListColumns {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         #[derive(Deserialize, Default)]
-        #[serde(default)]
+        #[serde(default, rename_all = "camelCase")]
         struct Raw {
             hidden: Vec<serde_json::Value>,
             added: Vec<serde_json::Value>,
             widths: BTreeMap<String, serde_json::Value>,
             order: Vec<serde_json::Value>,
             checkboxes: serde_json::Value,
+            two_line_hidden: Vec<serde_json::Value>,
+            two_line_added: Vec<serde_json::Value>,
         }
         let raw = Raw::deserialize(d)?;
         let column = |v: &str| ListColumn::from_code(v);
@@ -266,6 +313,8 @@ impl<'de> Deserialize<'de> for ListColumns {
         let widths = raw.widths.iter().filter_map(|(k, v)| Some((column(k)?, ListColumns::width_of(v)?))).collect();
         let order = raw.order.iter().filter_map(|v| v.as_str().and_then(column)).collect();
         let checkboxes = raw.checkboxes.as_bool().unwrap_or(false);
-        Ok(ListColumns { hidden, added, widths, order, checkboxes }.tidy())
+        let two_line_hidden = raw.two_line_hidden.iter().filter_map(|v| v.as_str().and_then(column)).collect();
+        let two_line_added = raw.two_line_added.iter().filter_map(|v| v.as_str().and_then(column)).collect();
+        Ok(ListColumns { hidden, added, widths, order, checkboxes, two_line_hidden, two_line_added }.tidy())
     }
 }
