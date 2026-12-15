@@ -112,6 +112,9 @@ pub(crate) struct Editor {
     /// The text box this tall at least, when not the room there is (a block of the quoted
     /// original, as tall as its text).
     pub(crate) min_height: Option<f32>,
+    /// Escape stays the text's (a table's cell, gap 21: Escape goes back to the message's text,
+    /// which egui would otherwise take from it first, so the message's own Escape closed it).
+    pub(crate) keeps_escape: bool,
     /// A part of the text drawn as something else, set for each frame by who draws it (a
     /// signature's HTML code, laid out), and where its room was in the last frame.
     pub(crate) cards: Vec<Card>,
@@ -148,6 +151,7 @@ impl Editor {
             placed: Vec::new(),
             refocus: None,
             min_height: None,
+            keeps_escape: false,
             cards: Vec::new(),
             tables: false,
             card_rects: Vec::new(),
@@ -168,6 +172,12 @@ impl Editor {
         self.undo.push(s);
         self.redo.clear();
     }
+}
+
+/// Whether the editor has a dialog or menu of its own open (its Link dialog, its right-click
+/// menu): the keyboard is there for a while, and its text is still the one being changed.
+pub(crate) fn busy(ed: &Editor) -> bool {
+    ed.link.is_some() || ed.menu_open
 }
 
 /// Take an undo step before a change made outside the text box: a table's cell, row or column
@@ -445,6 +455,20 @@ fn paste_formatted(ui: &mut Ui, ed: &mut Editor, c: &mut Compose, id: egui::Id) 
 
 /// The message text: the text box, then bullets and numbers, rules and pictures drawn over it.
 pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, start_at: Option<usize>, acts: &mut Vec<Action>) {
+    body_with(ui, t, ed, c, start_at, acts, None);
+}
+
+/// [`body`], `more` adding to the end of its right-click menu (a table's cell: its rows and
+/// columns, gap 21).
+pub(crate) fn body_with(
+    ui: &mut Ui,
+    t: &Tokens,
+    ed: &mut Editor,
+    c: &mut Compose,
+    start_at: Option<usize>,
+    acts: &mut Vec<Action>,
+    more: Option<&mut dyn FnMut(&mut Ui)>,
+) {
     let id = body_id(c);
     c.styles.fit(&c.body);
     // Back from the ribbon: the cursor (or selection) where it was, typing in the text again.
@@ -526,8 +550,8 @@ pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, st
         .frame(egui::Frame::NONE)
         .hint_text(hint)
         // Tab indents; Escape stays the text's while people are suggested for a mention, to
-        // put them away (it took the keyboard from the text).
-        .event_filter(egui::EventFilter { tab: true, horizontal_arrows: true, vertical_arrows: true, escape: mentioning })
+        // put them away (it took the keyboard from the text), and in a table's cell.
+        .event_filter(egui::EventFilter { tab: true, horizontal_arrows: true, vertical_arrows: true, escape: mentioning || ed.keeps_escape })
         .desired_width(f32::INFINITY)
         .min_size(vec2(ui.available_width(), height))
         .desired_rows(if ed.min_height.is_some() { 1 } else { 4 })
@@ -629,7 +653,7 @@ pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, st
     crate::app::own_menu(&out.response.ctx, out.response.id);
     // Named for a screen reader, which read it as "edit", nothing more.
     out.response.ctx.accesskit_node_builder(out.response.id, |n| n.set_label(tl!("Message")));
-    text_menu(&out.response, ed, c, acts);
+    text_menu(&out.response, ed, c, acts, more);
 }
 
 /// Bullets and numbers, rules and pictures.

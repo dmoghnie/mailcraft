@@ -110,7 +110,7 @@ fn kept_id() -> egui::Id {
 /// On a right-click on text box `target`: the selection it had before (egui moves its cursor on
 /// the right button's press too) put back, what Cut and Copy take. Whether there's something
 /// to cut or copy (a password's never is).
-pub(crate) fn selection_back(ctx: &egui::Context, target: egui::Id) -> bool {
+fn selection_back(ctx: &egui::Context, target: egui::Id) -> bool {
     use egui::text_edit::TextEditState;
     let selection =
         ctx.data(|d| d.get_temp::<(egui::Id, egui::text::CCursorRange, bool)>(kept_id())).filter(|(id, range, _)| *id == target && !range.is_empty());
@@ -122,9 +122,8 @@ pub(crate) fn selection_back(ctx: &egui::Context, target: egui::Id) -> bool {
 }
 
 /// Cut and Copy (with `copies`), Paste and Select all for text box `target`, run as their keys
-/// in the window's next input: a text box's menu's, and the first items of one with a menu of
-/// its own ([`own_menu`]: a table's cell being typed in).
-pub(crate) fn edit_items(ui: &mut egui::Ui, target: egui::Id, copies: bool) {
+/// in the window's next input: a text box's menu's.
+fn edit_items(ui: &mut egui::Ui, target: egui::Id, copies: bool) {
     let items = [
         ("Cut", "Ctrl+X", EditItem::Cut, copies),
         ("Copy", "Ctrl+C", EditItem::Copy, copies),

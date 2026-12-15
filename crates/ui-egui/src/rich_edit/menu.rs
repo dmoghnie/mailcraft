@@ -5,7 +5,8 @@ use super::*;
 /// The right-click menu on the text, as Outlook's: a misspelled word's suggestions, Ignore all
 /// and Add to dictionary; Cut, Copy, Paste and Select all; the link (insert, edit, open,
 /// remove); and clearing the formatting.
-pub(super) fn text_menu(resp: &egui::Response, ed: &mut Editor, c: &mut Compose, acts: &mut Vec<Action>) {
+/// `more` adds to its end (a table's cell: its rows and columns, gap 21).
+pub(super) fn text_menu(resp: &egui::Response, ed: &mut Editor, c: &mut Compose, acts: &mut Vec<Action>, mut more: Option<&mut dyn FnMut(&mut Ui)>) {
     let n = c.body.chars().count();
     let sel = ed.sel.start.min(n)..ed.sel.end.min(n);
     // What's selected, copied out only when it's cut or copied (not every frame).
@@ -68,6 +69,10 @@ pub(super) fn text_menu(resp: &egui::Response, ed: &mut Editor, c: &mut Compose,
                 apply(ed, c, Op::Clear);
                 ed.refocus = Some(sel.clone());
             }
+        }
+        if let Some(more) = &mut more {
+            ui.separator();
+            more(ui);
         }
     });
     // Closed without a choice (Escape, a click elsewhere in the window): the text gets the

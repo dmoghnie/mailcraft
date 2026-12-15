@@ -1,36 +1,107 @@
-//! A table's cells changed where they stand (gap 21): a click on a cell types in it (its text as
-//! plain text, Tab to the next cell, Escape back to the text); its right-click menu puts rows and
-//! columns in and takes them out. Each change is the table written again
+//! A table's cells changed where they stand (gap 21): a click on a cell types in it, a message
+//! editor of its own (its text formatted from the ribbon, with the editor's shortcuts and
+//! right-click menu; Tab to the next cell, Escape back to the text); its right-click menu puts
+//! rows and columns in and takes them out. Each change is the table written again
 //! ([`mailcraft_engine::Compose::edit_table`]), undone with Undo in the text. A cell holding a
 //! table of its own (one merged down several rows) isn't typed in; its row's menu still works.
 
 use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
 
 use mailcraft_engine::Compose;
 use mime::TableEdit;
 use mime::layout::{Block, Cell};
+use mime::rich::Styles;
 
 use super::*;
 
 /// The cell being typed in: its message, its table (its place in [`Compose::tables`]), its row
-/// and place in the row, and its text as typed.
+/// and place in the row, and its text as typed, with its formatting.
 pub(crate) struct TableCell {
     compose: u64,
     table: usize,
     at: (usize, usize),
     text: String,
-    /// The formatting of the text as it was last kept ([`TableCell::kept`]), which the text's
-    /// changes are followed with.
-    styles: mime::rich::Styles,
-    kept: String,
-    /// Give it the keyboard when it's next drawn.
-    focus: bool,
-    /// It had the keyboard: a frame without it ends it.
+    styles: Styles,
+    /// Its own editor: the ribbon, the shortcuts and the right-click menu work on it.
+    ed: rich_edit::Editor,
+    /// It had the keyboard: the keyboard gone to something else ends it.
     had_focus: bool,
     /// An undo step was taken for what's typed in it.
     stepped: bool,
-    /// Its right-click menu cuts and copies: something was selected in it.
-    copies: bool,
+}
+
+impl TableCell {
+    /// Cell `at` of table `table` of message `compose`, holding `text` with `styles`, the cursor
+    /// at its end once it's drawn.
+    fn open(compose: u64, table: usize, at: (usize, usize), text: String, mut styles: Styles) -> TableCell {
+        styles.fit(&text);
+        let mut ed = rich_edit::Editor::new(editor_id(compose, table, at));
+        // As tall as its text, with no hint in it.
+        ed.min_height = Some(0.0);
+        ed.keeps_escape = true;
+        let end = text.chars().count();
+        ed.refocus = Some(end..end);
+        TableCell { compose, table, at, text, styles, ed, had_focus: false, stepped: false }
+    }
+
+    /// A message of its own standing in for the cell while its editor is drawn or its ribbon
+    /// works on it: its text, in the look a table's cell is written in (no font of the
+    /// message's).
+    fn scratch(&self, sending: bool) -> Compose {
+        Compose { id: self.ed.id, body: self.text.clone(), styles: self.styles.clone(), sending, ..Default::default() }
+    }
+
+    /// Its text box's id.
+    fn text_id(&self) -> egui::Id {
+        rich_edit::text_id(self.ed.id)
+    }
+
+    /// Keep what `scratch` holds now: whether it changed.
+    fn took(&mut self, scratch: Compose) -> bool {
+        let mut styles = scratch.styles;
+        styles.fit(&scratch.body);
+        if scratch.body == self.text && styles == self.styles {
+            return false;
+        }
+        (self.text, self.styles) = (scratch.body, styles);
+        true
+    }
+}
+
+/// The id of a cell's editor: never a message's own, a block of a reply's original
+/// ([`super::super::quote::cell_id`], bit 62) or one of the editors' in dialogs (the top ids).
+fn editor_id(compose: u64, table: usize, at: (usize, usize)) -> u64 {
+    let mut h = std::hash::DefaultHasher::new();
+    ("table-cell", compose, table, at).hash(&mut h);
+    (h.finish() >> 3) | 1 << 61
+}
+
+/// Do `f` with the cell being typed in of `c` standing in for its text, and its own editor (the
+/// ribbon, while a cell is typed in): what `f` changed is kept in the table, an undo step taken
+/// in `ed`, the message's editor, first. `None` with no cell being typed in.
+pub(super) fn with_cell<R>(
+    cell: &mut Option<TableCell>,
+    c: &mut Compose,
+    ed: &mut rich_edit::Editor,
+    f: impl FnOnce(&mut Compose, &mut rich_edit::Editor) -> R,
+) -> Option<R> {
+    let a = cell.as_mut().filter(|a| a.compose == c.id)?;
+    let mut scratch = a.scratch(c.sending);
+    let r = f(&mut scratch, &mut a.ed);
+    if a.took(scratch) {
+        keep(a, c, ed);
+    }
+    Some(r)
+}
+
+/// What's typed in cell `a` written into its table, an undo step taken first in `ed`.
+fn keep(a: &mut TableCell, c: &mut Compose, ed: &mut rich_edit::Editor) {
+    if !a.stepped {
+        rich_edit::step(ed, c);
+        a.stepped = true;
+    }
+    c.edit_table(a.table, &TableEdit::Cell { row: a.at.0, cell: a.at.1, text: a.text.clone(), styles: a.styles.clone() });
 }
 
 /// What's chosen from a cell's right-click menu.
@@ -48,17 +119,12 @@ enum Choice {
 /// What one table's drawing was asked, and its cells' text (`None` for one not typed in).
 #[derive(Default)]
 pub(super) struct Asked {
-    grid: Vec<Vec<Option<(String, mime::rich::Styles)>>>,
+    grid: Vec<Vec<Option<(String, Styles)>>>,
     clicked: Option<(usize, usize)>,
     typed: bool,
     /// The cell being typed in was drawn.
     drawn: bool,
     menu: Option<((usize, usize), Choice)>,
-}
-
-/// The id of the text box of a table's cell.
-fn cell_id(compose: u64, table: usize, at: (usize, usize)) -> egui::Id {
-    egui::Id::unique(("table-cell-text", compose, table, at))
 }
 
 /// Where a cell is while it's drawn: the cell's own (the drawing walks the same layout).
@@ -77,11 +143,13 @@ pub(super) struct Cells<'a> {
     /// The cell being typed in, when it's this table's.
     active: Option<&'a mut TableCell>,
     enabled: bool,
+    /// The colours of the page the table is on.
+    tokens: Tokens,
     pub(super) asked: Asked,
 }
 
 impl<'a> Cells<'a> {
-    pub(super) fn new(blocks: &[Block], compose: u64, table: usize, active: Option<&'a mut TableCell>, enabled: bool) -> Self {
+    pub(super) fn new(blocks: &[Block], compose: u64, table: usize, active: Option<&'a mut TableCell>, enabled: bool, tokens: Tokens) -> Self {
         let (mut places, mut texts, mut grid) = (HashMap::new(), HashMap::new(), Vec::new());
         if let Some(Block::Table(t)) = blocks.first() {
             for (r, row) in t.rows.iter().enumerate() {
@@ -98,7 +166,7 @@ impl<'a> Cells<'a> {
             }
         }
         let active = active.filter(|a| a.compose == compose && a.table == table);
-        Cells { compose, table, places, texts, active, enabled, asked: Asked { grid, ..Asked::default() } }
+        Cells { compose, table, places, texts, active, enabled, tokens, asked: Asked { grid, ..Asked::default() } }
     }
 
     fn typed_in(&self, at: (usize, usize)) -> bool {
@@ -107,45 +175,23 @@ impl<'a> Cells<'a> {
 }
 
 impl CellEdit for Cells<'_> {
-    fn edit(&mut self, ui: &mut Ui, lines: &mime::RichText, _page: [u8; 3], _acts: &mut Vec<Action>) -> bool {
+    fn edit(&mut self, ui: &mut Ui, lines: &mime::RichText, page: [u8; 3], acts: &mut Vec<Action>) -> bool {
         let Some(&at) = self.texts.get(&super::super::quote::block_at(lines)) else { return false };
         let Some(a) = self.active.as_deref_mut().filter(|a| a.at == at) else { return false };
-        let id = cell_id(self.compose, self.table, at);
-        let edit = egui::TextEdit::multiline(&mut a.text)
-            .id(id)
-            .font(theme::regular(crate::sizes::BODY))
-            .frame(egui::Frame::NONE)
-            .margin(egui::Margin::ZERO)
-            .desired_rows(1)
-            .desired_width(ui.available_width())
-            // Tab goes to the next cell and Escape back to the text ([`keys`]): kept from egui,
-            // which otherwise moves the keyboard to the next control on Tab and lets go of it on
-            // Escape before anything is drawn, so the message's own Escape closed it.
-            .event_filter(egui::EventFilter { tab: true, escape: true, horizontal_arrows: true, vertical_arrows: true })
-            .interactive(self.enabled);
-        let resp = ui.add(edit);
-        // Named as the cell was before it was typed in: a text box with no hint has no name.
-        ui.ctx().accesskit_node_builder(resp.id, |n| n.set_label(tl!("Table cell")));
-        if std::mem::take(&mut a.focus) {
-            resp.request_focus();
-        }
-        a.had_focus |= resp.has_focus();
-        self.asked.typed |= resp.changed();
+        let mut scratch = a.scratch(!self.enabled);
+        // Its colours read against its cell, as the reading pane draws them.
+        let tokens = Tokens { surface: egui::Color32::from_rgb(page[0], page[1], page[2]), ..self.tokens };
+        let menu = &mut self.asked.menu;
+        // Its right-click menu: the editor's, then the cell's rows and columns.
+        let mut rows_and_columns = |ui: &mut Ui| cell_menu(ui, at, menu);
+        let more: Option<&mut dyn FnMut(&mut Ui)> = if self.enabled { Some(&mut rows_and_columns) } else { None };
+        rich_edit::body_with(ui, &tokens, &mut a.ed, &mut scratch, None, acts, more);
+        let id = a.text_id();
+        // Named as the cell was before it was typed in.
+        ui.ctx().accesskit_node_builder(id, |n| n.set_label(tl!("Table cell")));
+        a.had_focus |= ui.memory(|m| m.has_focus(id));
+        self.asked.typed |= a.took(scratch);
         self.asked.drawn = true;
-        if self.enabled {
-            // One menu: the text box's Cut, Copy and Paste, then the cell's rows and columns (the
-            // text boxes' own menu opened over it too, under the same id).
-            crate::app::own_menu(ui.ctx(), id);
-            if resp.secondary_clicked() {
-                a.copies = crate::app::selection_back(ui.ctx(), id);
-            }
-            let (menu, copies) = (&mut self.asked.menu, a.copies);
-            crate::menus::right_click(&resp, |ui| {
-                crate::app::edit_items(ui, id, copies);
-                ui.separator();
-                cell_menu(ui, at, menu);
-            });
-        }
         true
     }
 
@@ -194,7 +240,7 @@ fn cell_menu(ui: &mut Ui, at: (usize, usize), out: &mut Option<((usize, usize), 
 /// cell before; `Some(false)`: the one after.
 pub(super) fn keys(st: &mut UiState, ui: &mut Ui, c: &Compose, ed: &mut rich_edit::Editor) -> Option<bool> {
     let a = st.table_cell.as_ref().filter(|a| a.compose == c.id)?;
-    if !ui.memory(|m| m.has_focus(cell_id(a.compose, a.table, a.at))) {
+    if !ui.memory(|m| m.has_focus(a.text_id())) {
         return None;
     }
     let (back, next, escape) = ui.input_mut(|i| {
@@ -238,14 +284,7 @@ pub(super) fn apply(
     if asked.typed
         && let Some(a) = st.table_cell.as_mut().filter(|a| ours(a))
     {
-        if !a.stepped {
-            rich_edit::step(ed, c);
-            a.stepped = true;
-        }
-        let typing = a.styles.style(a.kept.chars().count().saturating_sub(1)).for_typing();
-        a.styles.edit(&a.kept, &a.text, &typing);
-        a.kept.clone_from(&a.text);
-        c.edit_table(table, &TableEdit::Cell { row: a.at.0, cell: a.at.1, text: a.text.clone(), styles: a.styles.clone() });
+        keep(a, c, ed);
     }
     if let Some((at, choice)) = asked.menu {
         rich_edit::step(ed, c);
@@ -266,20 +305,7 @@ pub(super) fn apply(
         c.edit_table(table, &e);
         return;
     }
-    let open = |at: (usize, usize)| {
-        text_of(at).map(|(text, styles)| TableCell {
-            compose: id,
-            table,
-            at,
-            kept: text.clone(),
-            text,
-            styles,
-            focus: true,
-            had_focus: false,
-            stepped: false,
-            copies: false,
-        })
-    };
+    let open = |at: (usize, usize)| text_of(at).map(|(text, styles)| TableCell::open(id, table, at, text, styles));
     if let Some(at) = asked.clicked {
         st.table_cell = open(at);
         return;
@@ -296,18 +322,7 @@ pub(super) fn apply(
                 }
                 rich_edit::step(ed, c);
                 if c.edit_table(table, &TableEdit::InsertRow { row: rows.len().saturating_sub(1), below: true }) {
-                    st.table_cell = Some(TableCell {
-                        compose: c.id,
-                        table,
-                        at: (rows.len(), 0),
-                        text: String::new(),
-                        styles: mime::rich::Styles::plain(""),
-                        kept: String::new(),
-                        focus: true,
-                        had_focus: false,
-                        stepped: false,
-                        copies: false,
-                    });
+                    st.table_cell = Some(TableCell::open(c.id, table, (rows.len(), 0), String::new(), Styles::plain("")));
                 }
                 return;
             };
@@ -318,9 +333,11 @@ pub(super) fn apply(
             }
         }
     }
-    // The cell let go of: the keyboard went elsewhere, or it isn't there any more.
+    // The cell let go of: the keyboard went to something else (not to its own Link dialog or
+    // menu; a click on the ribbon leaves it with nothing), or it isn't there any more.
     if let Some(a) = st.table_cell.as_ref().filter(|a| ours(a)) {
-        let gone = !asked.drawn || (a.had_focus && !a.focus && focused != Some(cell_id(a.compose, a.table, a.at)));
+        let elsewhere = focused.is_some_and(|f| f != a.text_id());
+        let gone = !asked.drawn || (a.had_focus && a.ed.refocus.is_none() && elsewhere && !rich_edit::busy(&a.ed));
         if gone {
             st.table_cell = None;
         }
