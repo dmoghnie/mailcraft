@@ -705,6 +705,9 @@ impl Out<'_> {
         // failed as it finished, too) are added as they stand: what the window changed meanwhile
         // stays.
         let mut last_save = self.publish(true);
+        // The contact groups' members linked to the file's contacts read (cancelled part-way,
+        // one not read keeps its address): no card keeps the nodes it was marked with.
+        crate::pst_pim::settle_groups(&mut self.pim.cards);
         if !self.writes_stopped() && self.pim.has_items() {
             self.pim.ensure_defaults();
             if let Err(e) = self.tally.time(Phase::Commit, || self.store.save_account_doc(self.account, PIM_DOC, &self.pim)) {

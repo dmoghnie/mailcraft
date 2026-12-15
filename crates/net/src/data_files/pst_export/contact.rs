@@ -7,7 +7,7 @@
 //! the card's other properties) stays in the item's text as a card of its own (`pst_pim::rest`),
 //! which the import reads back.
 
-use mailcraft_model::vcard::{Card, PostalAddress, Typed};
+use mailcraft_model::vcard::{Card, Member, PostalAddress, Typed};
 
 use super::item::filetime;
 use super::pim::{File, Item, PSETID_ADDRESS, Value, crlf, lid, tag};
@@ -28,6 +28,36 @@ pub(super) fn item(card: &Card, now: i64) -> Item {
         name == "KIND" && value.trim().eq_ignore_ascii_case("group")
     });
     if group { group_item(card, now) } else { contact(card, now) }
+}
+
+/// A contact group as Outlook keeps one, its members each a one-off address: one whose members
+/// are cards (contacts, groups inside it) has everyone in it instead, as sending to it reaches
+/// them, each by their address, and its note listing them with their names (gap 25). Any other
+/// card as it is.
+pub(super) fn people_of(card: &Card, cards: &[mailcraft_model::pim::StoredCard]) -> Card {
+    let members = card.members();
+    if !members.iter().any(|m| matches!(m, Member::Card(_))) {
+        return card.clone();
+    }
+    let addresses: Vec<String> = members
+        .iter()
+        .filter_map(|m| match m {
+            Member::Address(a) => Some(a.clone()),
+            Member::Card(_) => None,
+        })
+        .collect();
+    let (names, rest) = listed(&card.note, &addresses);
+    let find = |uid: &str| cards.iter().map(|c| &c.card).find(|c| mailcraft_model::vcard::same_uid(&c.uid, uid));
+    let everyone = mailcraft_model::vcard::everyone(card, &find);
+    let named = |p: &mailcraft_model::EmailAddress| {
+        let listed = addresses.iter().zip(&names).find(|(a, _)| a.eq_ignore_ascii_case(&p.email)).map(|(_, n)| n.clone());
+        if p.name.is_empty() { listed.unwrap_or_default() } else { p.name.clone() }
+    };
+    let people: Vec<(String, String)> = everyone.people.iter().map(|p| (named(p), p.email.clone())).collect();
+    let mut out = card.clone();
+    out.set_members(&people.iter().map(|(_, a)| Member::Address(a.clone())).collect::<Vec<_>>(), &[]);
+    out.note = mailcraft_model::vcard::with_listed(&people, &rest);
+    out
 }
 
 /// A content line's name (upper case, without its group), its parameters and its value.
@@ -301,24 +331,6 @@ fn group_item(card: &Card, now: i64) -> Item {
 /// each, `Name <address>` or the address), and the note after it; no names, and the whole
 /// note, when it doesn't.
 fn listed(note: &str, addresses: &[String]) -> (Vec<String>, String) {
-    let note = note.replace("\r\n", "\n");
-    let (head, tail) = note.split_once("\n\n").unwrap_or((&note, ""));
-    let lines: Vec<&str> = head.lines().collect();
-    let names: Option<Vec<String>> = (!addresses.is_empty() && lines.len() == addresses.len())
-        .then(|| {
-            lines
-                .iter()
-                .zip(addresses)
-                .map(|(l, a)| match l.strip_suffix(&format!("<{a}>")) {
-                    _ if *l == a => Some(String::new()),
-                    Some(n) if !n.trim().is_empty() => Some(n.trim_end().to_string()),
-                    _ => None,
-                })
-                .collect()
-        })
-        .flatten();
-    match names {
-        Some(n) => (n, tail.trim().to_string()),
-        None => (vec![String::new(); addresses.len()], note.trim().to_string()),
-    }
+    mailcraft_model::vcard::listed_names(note, addresses)
+        .unwrap_or_else(|| (vec![String::new(); addresses.len()], note.replace("\r\n", "\n").trim().to_string()))
 }

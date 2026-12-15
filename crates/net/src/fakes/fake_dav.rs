@@ -171,3 +171,6 @@ mod tasks;
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod contact_groups;

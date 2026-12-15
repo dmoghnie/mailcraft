@@ -21,6 +21,12 @@ pub(in crate::data_files::pst) const MAX_PIM_FILE: usize = MAX_FILE / 4 * 3 - 40
 /// address book file is read to, leaving the rest to their text and the folding of their lines.
 const MAX_FILES: usize = 8 << 20;
 
+/// The line a contact's or group's card names its node in the file with, while the import goes
+/// on (`pst_pim::settle_groups`).
+fn node_line(node: u32) -> Option<String> {
+    (node != 0).then(|| format!("{}:{node}", crate::pst_pim::NODE))
+}
+
 impl Out<'_> {
     /// A contact, contact group, calendar item, task, note or journal entry (anything else in
     /// their folders is left out).
@@ -43,6 +49,7 @@ impl Out<'_> {
         } else if class == Class::ContactGroup {
             let mut card = crate::pst_pim::group_of(&x, &it.subject, &it.body, uid.clone());
             card.extra.extend(self.card_files(files, None, &uid));
+            card.extra.extend(node_line(it.node));
             self.pim.cards.push(StoredCard { book: LOCAL.into(), card, ..Default::default() });
         } else if class == Class::StickyNote {
             // A note's text is its body (its subject is the first line of it).
@@ -72,6 +79,7 @@ impl Out<'_> {
         } else if class == Class::Contact {
             let mut card = crate::pst_pim::card_of(&x, &it.body, uid.clone());
             card.extra.extend(self.card_files(files, it.photo.take(), &uid));
+            card.extra.extend(node_line(it.node));
             self.pim.cards.push(StoredCard { book: LOCAL.into(), card, ..Default::default() });
         } else {
             let people: Vec<EmailAddress> = it.to.iter().chain(&it.cc).cloned().collect();

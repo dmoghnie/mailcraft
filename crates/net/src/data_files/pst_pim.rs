@@ -11,7 +11,8 @@ use std::collections::HashMap;
 use mailcraft_model::EmailAddress;
 use mailcraft_model::dates::civil_from_days;
 use mailcraft_model::ical::{self, Attendee, CalEvent, Privacy, ShowAs};
-use mailcraft_model::vcard::{Card, PostalAddress, Typed};
+use mailcraft_model::pim::StoredCard;
+use mailcraft_model::vcard::{Card, Member, PostalAddress, Typed};
 use mailcraft_pst::{GuidValue, NamedPropertyGuid, NamedPropertyId, PS_MAPI, PS_PUBLIC_STRINGS, PstStore};
 
 use crate::pst::Val;
@@ -252,8 +253,8 @@ pub(crate) struct Extra {
     pub reminder: Option<i64>,
     /// When a task's reminder is (PidLidReminderTime), when it reminds at all.
     pub reminder_at: Option<i64>,
-    /// A contact group's members that carry their address: (name, address).
-    pub members: Vec<(String, String)>,
+    /// A contact group's members.
+    pub members: Vec<ListMember>,
     /// A journal entry's start and end.
     pub log_start: Option<i64>,
     pub log_end: Option<i64>,
@@ -424,30 +425,75 @@ pub(crate) fn extract<'a>(p: &dyn Fn(u16) -> Option<Val<'a>>, named: &Named) -> 
     x
 }
 
-/// A contact group's members that carry their address: each of its one-off members
-/// (PidLidDistributionListOneOffMembers), and those of its members (PidLidDistributionListMembers)
-/// whose wrapped entry id holds one; once each. A member that is only a contact of the file is
-/// left out (its address is in that contact).
-fn members(one_offs: Option<Val<'_>>, wrapped: Option<Val<'_>>) -> Vec<(String, String)> {
-    let mut out: Vec<(String, String)> = Vec::new();
-    let mut add = |found: Option<(String, String)>| {
-        if let Some((name, address)) = found
-            && out.len() < MAX_MEMBERS
-            && !out.iter().any(|(_, a)| a.eq_ignore_ascii_case(&address))
-        {
-            out.push((name, address));
+/// A contact group's member, as the data file names it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ListMember {
+    pub name: String,
+    /// Its address; empty when the file gives none (a contact group inside it).
+    pub address: String,
+    /// The contact (by its first address) or contact group of the file it is, by its node: the
+    /// import links it to that one once it has read every item ([`settle_groups`]).
+    pub node: Option<u32>,
+}
+
+/// The node of the item a wrapped entry id of a contact (by its first address: an Email1 one,
+/// MS-OXOCNTC 2.2.2.2.1) or a contact group names, when it names one in a data file's own form
+/// (MS-PST 2.2.2.3: flags, the store's key, the node). `None` for anything else.
+fn member_node(kind: u8, embedded: &[u8]) -> Option<u32> {
+    let first = match kind & 0x0F {
+        3 => (kind >> 4) & 0x07 == 4,
+        4 => true,
+        _ => false,
+    };
+    let node = embedded.get(20..24).filter(|_| first && embedded.len() == 24)?;
+    Some(u32::from_le_bytes([*node.first()?, *node.get(1)?, *node.get(2)?, *node.get(3)?]))
+}
+
+/// A contact group's members: each of its one-off members (PidLidDistributionListOneOffMembers),
+/// and its members (PidLidDistributionListMembers) whose wrapped entry id holds a one-off, or
+/// names a contact or contact group of the file (by its node, the one-off at the same place
+/// giving its name and address meanwhile, as Outlook writes both lists alike); once each. A
+/// member of another kind (the directory's) comes in by the one-off at its place, else not.
+fn members(one_offs: Option<Val<'_>>, wrapped: Option<Val<'_>>) -> Vec<ListMember> {
+    let one: Vec<&[u8]> = match one_offs {
+        Some(Val::Bins(list)) => list,
+        _ => Vec::new(),
+    };
+    let wrapped: Vec<&[u8]> = match wrapped {
+        Some(Val::Bins(list)) => list,
+        _ => Vec::new(),
+    };
+    let parallel = !one.is_empty() && one.len() == wrapped.len();
+    let mut out: Vec<ListMember> = Vec::new();
+    let mut add = |m: ListMember| {
+        let same = |o: &ListMember| (!m.address.is_empty() && o.address.eq_ignore_ascii_case(&m.address)) || (m.node.is_some() && o.node == m.node);
+        if out.len() < MAX_MEMBERS && !out.iter().any(same) {
+            out.push(m);
         }
     };
-    if let Some(Val::Bins(list)) = one_offs {
-        list.iter().for_each(|b| add(crate::pst::one_off_address(b)));
+    let one_off = |b: &[u8]| crate::pst::one_off_address(b).map(|(name, address)| ListMember { name, address, node: None });
+    if !parallel {
+        one.iter().filter_map(|b| one_off(b)).for_each(&mut add);
     }
-    if let Some(Val::Bins(list)) = wrapped {
+    for (i, b) in wrapped.iter().enumerate() {
         // Flags, the provider, then a type whose low bits say what's wrapped (0: a one-off).
-        for b in list {
-            if b.get(4..20) == Some(&WRAPPED[..]) && b.get(20).is_some_and(|t| t & 0x0F == 0) {
-                add(b.get(21..).and_then(crate::pst::one_off_address));
+        let (Some(&kind), true) = (b.get(20), b.get(4..20) == Some(&WRAPPED[..])) else { continue };
+        let embedded = b.get(21..).unwrap_or_default();
+        let at_place = || one.get(i).filter(|_| parallel).and_then(|o| one_off(o));
+        if kind & 0x0F == 0 {
+            if let Some(m) = one_off(embedded) {
+                add(m);
             }
+            continue;
         }
+        match (member_node(kind, embedded), at_place()) {
+            (Some(node), found) => add(ListMember { node: Some(node), ..found.unwrap_or_default() }),
+            (None, Some(m)) => add(m),
+            (None, None) => {}
+        }
+    }
+    if parallel {
+        one.iter().filter_map(|b| one_off(b)).for_each(&mut add);
     }
     out
 }
@@ -459,18 +505,67 @@ pub(crate) fn wrapped_entry_id(one_off: &[u8]) -> Vec<u8> {
     [&[0u8; 4][..], &WRAPPED, &[0], one_off].concat()
 }
 
+/// The parameter of a contact group's member line that names the item of the data file it is,
+/// and the line a contact's or group's card names its own with, while the import reads the file
+/// ([`settle_groups`] links them, and takes both away).
+pub(crate) const NODE: &str = "X-MAILCRAFT-PST-NODE";
+
 /// The contact group as a card (vCard 4's `KIND:group`, a `MEMBER` for each member) whose note
-/// lists its members, above its own text.
+/// lists its members that have an address, above its own text. A member that's an item of the
+/// file has its node on its line, its address (or none) meanwhile.
 pub(crate) fn group_of(x: &Extra, subject: &str, body: &str, uid: String) -> Card {
     let mut card = card_of(x, body, uid);
     if card.name.is_empty() {
         card.name = subject.trim().to_string();
     }
-    let list: Vec<String> = x.members.iter().map(|(n, a)| if n.is_empty() { a.clone() } else { format!("{n} <{a}>") }).collect();
-    card.note = [list.join("\n"), card.note].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n\n");
+    let listed: Vec<(String, String)> = x.members.iter().filter(|m| !m.address.is_empty()).map(|m| (m.name.clone(), m.address.clone())).collect();
+    card.note = mailcraft_model::vcard::with_listed(&listed, &card.note);
     card.extra.push("KIND:group".into());
-    card.extra.extend(x.members.iter().map(|(_, a)| format!("MEMBER:mailto:{a}")));
+    card.extra.extend(x.members.iter().map(|m| match (m.node, m.address.is_empty()) {
+        (Some(n), false) => format!("MEMBER;{NODE}={n}:mailto:{}", m.address),
+        (Some(n), true) => format!("MEMBER;{NODE}={n}:urn:uuid:pst-node-{n}"),
+        (None, _) => format!("MEMBER:mailto:{}", m.address),
+    }));
     card
+}
+
+/// A member line's property (upper case, without its group), the node its [`NODE`] parameter
+/// names, and its value.
+fn member_line(line: &str) -> Option<(String, Option<u32>, &str)> {
+    let (head, value) = line.split_once(':')?;
+    let mut parts = head.split(';');
+    let name = parts.next()?.rsplit('.').next()?.trim().to_ascii_uppercase();
+    let node = parts.find_map(|p| p.split_once('=').filter(|(k, _)| k.trim().eq_ignore_ascii_case(NODE)).and_then(|(_, v)| v.trim().parse().ok()));
+    Some((name, node, value))
+}
+
+/// The contact groups read from a data file, linked to the contacts and groups of the file they
+/// name, now that every one is read: a member that's one becomes a link to its card (it has its
+/// address, and changes with it), one not read keeps the address the group gave it (or, with
+/// none, is left out). The nodes the cards were marked with go.
+pub(crate) fn settle_groups(cards: &mut [StoredCard]) {
+    let own_node = |c: &Card| {
+        c.extra.iter().find_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case(NODE)).and_then(|(_, v)| v.trim().parse::<u32>().ok()))
+    };
+    let nodes: HashMap<u32, String> = cards.iter().filter_map(|c| own_node(&c.card).map(|n| (n, c.card.uid.clone()))).collect();
+    for c in cards.iter_mut() {
+        let card = &mut c.card;
+        let pending = card.extra.iter().any(|l| member_line(l).is_some_and(|(_, n, _)| n.is_some()));
+        if pending && card.is_group() {
+            let members: Vec<Member> = card
+                .extra
+                .iter()
+                .filter_map(|l| member_line(l))
+                .filter(|(name, _, _)| matches!(name.as_str(), "MEMBER" | "X-ADDRESSBOOKSERVER-MEMBER"))
+                .filter_map(|(_, node, value)| match node.and_then(|n| nodes.get(&n)).filter(|u| **u != card.uid) {
+                    Some(uid) => Some(Member::Card(uid.clone())),
+                    None => Member::of_value(value).filter(|m| matches!(m, Member::Address(_))),
+                })
+                .collect();
+            card.set_members(&members, &[]);
+        }
+        card.extra.retain(|l| !l.split_once(':').is_some_and(|(k, _)| k.eq_ignore_ascii_case(NODE)));
+    }
 }
 
 /// A journal entry as a note's text: its subject, when it was (in UTC), then its own text.

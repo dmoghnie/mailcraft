@@ -345,3 +345,33 @@ fn a_file_added_to_takes_the_account_s_items_by_what_they_are() {
     let folders = back.load_folders("b1").unwrap();
     assert!(folders.iter().any(|f| f.path == "Notes" && f.total == 1), "{folders:?}");
 }
+
+/// Gap 25: a group whose members are contacts (and a group inside it) goes to Outlook with
+/// everyone in it by address, named, as its import reads it back; one of addresses alone as it is.
+#[test]
+fn a_groups_contacts_go_as_their_addresses() {
+    let person =
+        |uid: &str, name: &str, email: &str| Card { uid: uid.into(), name: name.into(), emails: vec![typed(email, "")], ..Default::default() };
+    let group = |uid: &str, name: &str, members: &[&str]| {
+        let mut extra = vec!["KIND:group".to_string()];
+        extra.extend(members.iter().map(|m| format!("MEMBER:{m}")));
+        Card { uid: uid.into(), name: name.into(), extra, ..Default::default() }
+    };
+    let mut crew = group("crew", "Crew", &["urn:uuid:ana", "mailto:dee@studio.example", "urn:uuid:kids"]);
+    crew.note = "Dee Ruiz <dee@studio.example>\n\nSundays.".into();
+    let cards: Vec<StoredCard> = [
+        person("ana", "Ana Lima", "ana@studio.example"),
+        person("cy", "Cy", "cy@studio.example"),
+        group("kids", "Kids", &["urn:uuid:cy"]),
+        crew.clone(),
+    ]
+    .into_iter()
+    .map(|card| StoredCard { card, ..Default::default() })
+    .collect();
+    let out = super::super::contact::people_of(&crew, &cards);
+    let emails: Vec<String> = out.members().into_iter().map(|m| format!("{m:?}")).collect();
+    assert_eq!(emails, [r#"Address("ana@studio.example")"#, r#"Address("dee@studio.example")"#, r#"Address("cy@studio.example")"#]);
+    assert_eq!(out.note, "Ana Lima <ana@studio.example>\nDee Ruiz <dee@studio.example>\nCy <cy@studio.example>\n\nSundays.");
+    let plain = group("pair", "Pair", &["mailto:cleo@example.com"]);
+    assert_eq!(super::super::contact::people_of(&plain, &cards), plain);
+}
