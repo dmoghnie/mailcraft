@@ -181,11 +181,32 @@ fn password(prompt_for: &str) -> Result<String, String> {
     {
         return Ok(p);
     }
-    let _ = write!(std::io::stderr(), "Password for {prompt_for}: ");
-    let _ = std::io::stderr().flush();
-    let mut line = String::new();
-    std::io::stdin().lock().read_line(&mut line).map_err(|e| e.to_string())?;
-    let p = line.trim_end_matches(['\r', '\n']).to_string();
+    use std::io::IsTerminal;
+    let at_terminal = std::io::stdin().is_terminal();
+    account_password(&format!("Password for {prompt_for}: "), at_terminal, &mut std::io::stdin().lock(), &mut |prompt| {
+        rpassword::prompt_password(prompt)
+    })
+}
+
+/// An account's password: asked for at the terminal through `terminal`, which shows nothing as
+/// it's typed (read from stdin as typed, the terminal would show it and keep it in its
+/// scrollback); read as a line from `stdin` when that isn't a terminal (piped from a script).
+fn account_password(
+    prompt: &str,
+    at_terminal: bool,
+    stdin: &mut dyn BufRead,
+    terminal: &mut dyn FnMut(&str) -> std::io::Result<String>,
+) -> Result<String, String> {
+    let typed = if at_terminal {
+        terminal(prompt).map_err(|e| format!("the password couldn't be asked for at the terminal: {e}"))?
+    } else {
+        let _ = write!(std::io::stderr(), "{prompt}");
+        let _ = std::io::stderr().flush();
+        let mut line = String::new();
+        stdin.read_line(&mut line).map_err(|e| e.to_string())?;
+        line
+    };
+    let p = typed.trim_end_matches(['\r', '\n']).to_string();
     if p.is_empty() { Err("no password given".into()) } else { Ok(p) }
 }
 
@@ -485,6 +506,24 @@ mod tests {
 
     fn args(a: &[&str]) -> Args {
         Args { rest: a.iter().map(|s| s.to_string()).collect() }
+    }
+
+    /// At a terminal an account's password is asked for where it isn't shown as it's typed, never
+    /// read from stdin (which the terminal echoes); piped in, it's read as a line.
+    #[test]
+    fn an_accounts_password_at_a_terminal_isnt_shown_as_its_typed() {
+        let mut asked = Vec::new();
+        let mut terminal = |prompt: &str| {
+            asked.push(prompt.to_string());
+            Ok("studio pass".to_string())
+        };
+        let pw = account_password("Password for riley@studio.example: ", true, &mut &b"typed where it shows\n"[..], &mut terminal);
+        assert_eq!(pw.as_deref(), Ok("studio pass"));
+        assert_eq!(asked, ["Password for riley@studio.example: "]);
+        let piped = account_password("Password: ", false, &mut &b"from a script\r\n"[..], &mut |_| panic!("not asked at the terminal"));
+        assert_eq!(piped.as_deref(), Ok("from a script"));
+        assert!(account_password("Password: ", true, &mut &b""[..], &mut |_| Ok("\n".into())).is_err(), "an empty one");
+        assert!(account_password("Password: ", true, &mut &b""[..], &mut |_| Err(std::io::ErrorKind::NotFound.into())).is_err());
     }
 
     /// What's printed can't drive the terminal: an escape (colours, the window's title, clearing
