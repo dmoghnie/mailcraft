@@ -368,8 +368,11 @@ pub(crate) fn html_to_rich_within(html: &str, max: usize, hidden: bool, faces: &
     // Wide enough that paragraphs stay one line each (the UI wraps them to the pane).
     let marked = close_css_rules(&mark_pictures(&mark_scripts(&mark_headings(&no_page_background(&footers_last(html))))));
     // The message's own CSS is read for colours and hidden parts (`display: none`), nothing else.
-    let result =
-        std::panic::catch_unwind(|| with_hidden(|| html2text::config::rich().use_doc_css(), hidden).lines_from_read(marked.as_bytes(), 2000));
+    // Struck text is marked struck, its letters as they are (the converter's own way, a
+    // strikethrough character after each letter, came back in a draft opened again).
+    let result = std::panic::catch_unwind(|| {
+        with_hidden(|| html2text::config::rich().use_doc_css().unicode_strikeout(false), hidden).lines_from_read(marked.as_bytes(), 2000)
+    });
     let Ok(Ok(lines)) = result else { return Vec::new() };
     let mut out: RichText = Vec::new();
     let mut blank = 0;

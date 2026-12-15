@@ -14,7 +14,13 @@ fn edited(t: &PastedTable, e: TableEdit) -> PastedTable {
 }
 
 fn cell(row: usize, cell: usize, text: &str) -> TableEdit {
-    TableEdit::Cell { row, cell, text: text.into() }
+    TableEdit::Cell { row, cell, text: text.into(), styles: Styles::plain(text) }
+}
+
+/// Cell `at`'s text with its formatting, as the table lays out to.
+fn rich_at(t: &PastedTable, at: (usize, usize)) -> (String, Styles) {
+    let Some(Block::Table(table)) = table_blocks(&t.code).into_iter().next() else { panic!("a table: {}", t.code) };
+    table_cell_rich(&table.rows[at.0][at.1]).unwrap_or_else(|| panic!("text in {at:?}"))
 }
 
 /// A table made from nothing has its empty cells, lines around them and its columns alike, is
@@ -55,21 +61,77 @@ fn a_cells_text_is_changed_in_place() {
     assert_eq!(t.text, "\u{a0}\t\u{a0}\t\u{a0}\n\u{a0}\t\u{a0}\t\u{a0}");
 }
 
-/// A pasted cell's look (a heading's bold) stays with the words typed in its place; the cells
-/// not changed keep theirs.
+/// A pasted cell's look (a heading's bold) comes with its text, as the editor is given it: words
+/// typed in its place keep it; the cells not changed keep theirs.
 #[test]
 fn a_cell_keeps_its_look() {
     let parts =
         crate::pasted_tables("<table border=1><tr><th>Item</th><td><i>Cost</i></td></tr><tr><td>Ink</td><td>8</td></tr></table>").expect("a table");
     let Some(crate::Pasted::Table(t)) = parts.into_iter().next() else { panic!("a table") };
-    let t = edited(&t, cell(0, 0, "Thing"));
+    let (mut text, mut styles) = rich_at(&t, (0, 0));
+    assert!(styles.style(0).bold, "{styles:?}");
+    let typed = Styles { chars: vec![styles.chars[0]; 5], ..styles.clone() };
+    rich::splice(&mut text, &mut styles, 0..4, "Thing", &typed);
+    let t = edited(&t, TableEdit::Cell { row: 0, cell: 0, text, styles });
     let Some(Block::Table(table)) = table_blocks(&t.code).into_iter().next() else { panic!("a table") };
     let first = |r: usize, c: usize| match table.rows[r][c].blocks.first() {
         Some(Block::Text(lines)) => lines[0][0].clone(),
         other => panic!("{other:?}"),
     };
-    assert!(first(0, 0).bold && first(0, 0).text == "Thing");
+    assert!(first(0, 0).bold && first(0, 0).text == "Thing", "{:?}", first(0, 0));
     assert!(first(0, 1).italic, "the cell not changed keeps its look");
+}
+
+/// A cell typed in with formatting (gap 21): bold, italic, underline, struck, a link, a colour,
+/// a highlight, a size and a typeface go out in the table's code and come back from it, a draft
+/// opened again too; its first paragraph lines the cell up; the same again is no change.
+#[test]
+fn a_cells_formatting_goes_out_and_comes_back() {
+    let text = "Bold italic under struck link red big Georgia\nNext line";
+    let mut styles = Styles::plain(text);
+    let set = |styles: &mut Styles, range: std::ops::Range<usize>, f: &dyn Fn(&mut rich::Style)| {
+        styles.restyle(text, range, |s| {
+            let mut s = s.clone();
+            f(&mut s);
+            s
+        })
+    };
+    set(&mut styles, 0..4, &|s| s.bold = true);
+    set(&mut styles, 5..11, &|s| s.italic = true);
+    set(&mut styles, 12..17, &|s| s.underline = true);
+    set(&mut styles, 18..24, &|s| s.strike = true);
+    set(&mut styles, 25..29, &|s| s.link = Some("https://studio.example/price".into()));
+    set(&mut styles, 30..33, &|s| (s.color, s.highlight) = (Some([0xC0, 0, 0]), Some([0xFF, 0xFF, 0])));
+    set(&mut styles, 34..37, &|s| s.size = Some(18));
+    set(&mut styles, 38..45, &|s| s.font = Some("Georgia".into()));
+    styles.relayout(text, 0..1, |p| p.align = rich::Align::Center);
+    let t = edited(&new_table(2, 2).expect("a table"), TableEdit::Cell { row: 0, cell: 1, text: text.into(), styles: styles.clone() });
+    for tag in ["<b>Bold</b>", "<i>italic</i>", "<u>under</u>", "<s>struck</s>", "href=\"https://studio.example/price\"", "font-size:18pt"] {
+        assert!(t.code.contains(tag), "{tag}: {}", t.code);
+    }
+    let check = |t: &PastedTable| {
+        let (back, back_styles) = rich_at(t, (0, 1));
+        assert_eq!(back, text);
+        assert_eq!(rich::to_spans(&back, &back_styles), rich::to_spans(text, &styles), "{}", t.code);
+        assert_eq!(back_styles.para(0).align, rich::Align::Center);
+        let Some(Block::Table(table)) = table_blocks(&t.code).into_iter().next() else { panic!("a table") };
+        assert_eq!(table.rows[0][1].align, Align::Center);
+    };
+    check(&t);
+    // A draft opened again: the same.
+    let again = own_table(&t.code).expect("a table");
+    check(&again);
+    assert_eq!(edit_table(&again, &TableEdit::Cell { row: 0, cell: 1, text: text.into(), styles: styles.clone() }), None, "as it was");
+    // Only the look changed is a change.
+    let mut plainer = styles.clone();
+    plainer.restyle(text, 0..4, |s| rich::Style { bold: false, ..s.clone() });
+    assert!(edit_table(&again, &TableEdit::Cell { row: 0, cell: 1, text: text.into(), styles: plainer }).is_some());
+    // A picture typed in a cell isn't kept: a cell holds none.
+    let pic = "A\u{FFFC}B";
+    let mut pic_styles = Styles::plain(pic);
+    pic_styles.restyle(pic, 1..2, |s| rich::Style { picture: Some("logo@studio.example".into()), ..s.clone() });
+    let t = edited(&t, TableEdit::Cell { row: 1, cell: 0, text: pic.into(), styles: pic_styles });
+    assert!(!t.code.contains("<img") && rich_at(&t, (1, 0)).0 == "AB", "{}", t.code);
 }
 
 /// Rows put in above and below, like the row they're by, and taken out; the last one taken out

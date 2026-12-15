@@ -1,5 +1,7 @@
 //! Commands: tables in the message being written (gap 21), made from nothing and changed.
 
+use mailcraft_mime::rich::Styles;
+
 use super::*;
 
 pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
@@ -9,7 +11,7 @@ pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
             .params(r#"{"rows": number, "columns": number (at most 63, and 1500 cells), "at"?: number (the character it goes in at; default the end)} (answers {"at": where the cursor goes, "tables": the message's tables})"#)
             .when(has_compose),
         CommandSpec::new("compose.editTable", "Change table", "Message › Table", edit_table)
-            .params(r#"{"table": number (the message's tables in order, 0 the first), "do": "text"|"rowAbove"|"rowBelow"|"columnLeft"|"columnRight"|"deleteRow"|"deleteColumn"|"deleteTable", "row"?: number, "cell"?: number (in its row; both from 0, default 0), "text"?: string (the cell's, for "text")} (answers {"changed": bool, "tables": the message's tables})"#)
+            .params(r#"{"table": number (the message's tables in order, 0 the first), "do": "text"|"rowAbove"|"rowBelow"|"columnLeft"|"columnRight"|"deleteRow"|"deleteColumn"|"deleteTable", "row"?: number, "cell"?: number (in its row; both from 0, default 0), "text"?: string (the cell's, for "text"), "marks"?: bool (the text written with light marks: **bold**, *italic*, ~~struck~~, `code`, [text](url))} (answers {"changed": bool, "tables": the message's tables})"#)
             .when(has_compose),
     ]
 }
@@ -48,7 +50,13 @@ fn edit_table(s: &mut Session, v: &Value) -> Result<Value, CmdError> {
         return Err(CmdError::Params(format!("the message has {} tables", places.len())));
     };
     let e = match what {
-        "text" => E::Cell { row, cell, text: p::req_str(v, "text")?.to_string() },
+        "text" => {
+            // No longer than a table's code can be: past it, no table is written anyway.
+            let text: String = p::req_str(v, "text")?.chars().take(mailcraft_mime::TABLE_CODE_MAX).collect();
+            let (text, styles) =
+                if p::bool(v, "marks") == Some(true) { mailcraft_mime::rich::from_markup(&text) } else { (text.clone(), Styles::plain(&text)) };
+            E::Cell { row, cell, text, styles }
+        }
         "rowAbove" => E::InsertRow { row, below: false },
         "rowBelow" => E::InsertRow { row, below: true },
         "columnLeft" => E::InsertColumn { row, cell, right: false },

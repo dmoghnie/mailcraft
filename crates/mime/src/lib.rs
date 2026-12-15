@@ -50,7 +50,7 @@ pub use tnef::fixtures as tnef_fixtures;
 mod tables;
 pub use tables::{
     Edited, Pasted, PastedTable, TABLE_CELLS_MAX, TABLE_CLASS, TABLE_CODE_MAX, TABLE_COLUMNS_MAX, TABLE_EDIT_CELLS_MAX, TableEdit, edit_table,
-    new_table, own_table, pasted_tables, table_blocks, table_cell_text,
+    new_table, own_table, pasted_tables, table_blocks, table_cell_rich, table_cell_text,
 };
 mod trackers;
 mod uuencode;

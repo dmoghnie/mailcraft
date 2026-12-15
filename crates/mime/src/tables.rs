@@ -12,7 +12,9 @@ use crate::layout::{self, Block, Table};
 use crate::rich::{self, Styles};
 
 mod edit;
-pub use edit::{Edited, TABLE_COLUMNS_MAX, TABLE_EDIT_CELLS_MAX, TableEdit, edit_table, new_table, own_table, table_blocks, table_cell_text};
+pub use edit::{
+    Edited, TABLE_COLUMNS_MAX, TABLE_EDIT_CELLS_MAX, TableEdit, edit_table, new_table, own_table, table_blocks, table_cell_rich, table_cell_text,
+};
 
 /// The class of the `<div>` a table goes out in: a draft opened again has its tables back.
 pub const TABLE_CLASS: &str = "mailcraft-table";
@@ -87,16 +89,38 @@ fn table_of(mut t: Table) -> Result<PastedTable, String> {
     Ok(PastedTable { code, text })
 }
 
-/// `blocks` (a table) as MailCraft writes a table: its cells' text with its formatting.
+/// `blocks` (a table) as MailCraft writes a table: its cells' text with its formatting, sizes
+/// and typefaces too (gap 21: a cell's own, set as it was typed in).
 fn code_of(blocks: &[Block]) -> String {
     let texts: Vec<String> = layout::text_blocks(blocks)
         .into_iter()
         .map(|(lines, align)| {
-            let (text, styles) = layout::cell_text(lines, align);
+            let (text, styles) = cell_rich(lines, align);
             rich::to_html(&text, &styles)
         })
         .collect();
     layout::to_html(blocks, &mut |n| texts.get(n).cloned().unwrap_or_default())
+}
+
+/// A block of a cell's text as text and styles, in its sizes and typefaces, its paragraphs lined
+/// up as `align`.
+fn cell_rich(lines: &crate::RichText, align: layout::Align) -> (String, Styles) {
+    let (text, mut styles) = rich::from_written(lines);
+    let a = match align {
+        layout::Align::Left => rich::Align::Left,
+        layout::Align::Center => rich::Align::Center,
+        layout::Align::Right => rich::Align::Right,
+    };
+    for p in &mut styles.paras {
+        p.align = a;
+    }
+    // The size of a message's text is no size of its own (each cell is written in it).
+    for s in &mut styles.palette {
+        if s.size == Some(rich::DEFAULT_SIZE) {
+            s.size = None;
+        }
+    }
+    (text, styles)
 }
 
 /// No pictures behind the table or its cells: they're on the web, or nowhere.

@@ -13,6 +13,9 @@ use crate::html::escaped;
 use crate::{RichText, Span};
 
 pub mod markup;
+mod spans;
+
+pub use spans::to_spans;
 
 /// Where a picture sits in the text.
 pub const PICTURE: char = '\u{FFFC}';

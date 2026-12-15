@@ -181,6 +181,7 @@ on GitHub.
 
 ### Fixed
 
+- Struck-through text in a message read, and in a draft opened again, is its own letters struck through: a strikethrough character came after each letter.
 - Underlined text is underlined in a message read and in a draft opened again: the underline set with **Underline** was lost once the message was sent or saved.
 - `mailcraft-cli` asks for an account's password without showing it as it's typed, as it does a locked backup's: it was read from the terminal as typed, so the terminal showed it and kept it in its scrollback. A password piped in from a script is read as before.
 - While an account is kept from AI agents, a command of theirs that fails tells them only that it failed, as one that ran tells them only that it ran: a script's error said what it printed, which could be that account's mail. File › Info still says why.

@@ -19,6 +19,10 @@ pub(crate) struct TableCell {
     table: usize,
     at: (usize, usize),
     text: String,
+    /// The formatting of the text as it was last kept ([`TableCell::kept`]), which the text's
+    /// changes are followed with.
+    styles: mime::rich::Styles,
+    kept: String,
     /// Give it the keyboard when it's next drawn.
     focus: bool,
     /// It had the keyboard: a frame without it ends it.
@@ -44,7 +48,7 @@ enum Choice {
 /// What one table's drawing was asked, and its cells' text (`None` for one not typed in).
 #[derive(Default)]
 pub(super) struct Asked {
-    grid: Vec<Vec<Option<String>>>,
+    grid: Vec<Vec<Option<(String, mime::rich::Styles)>>>,
     clicked: Option<(usize, usize)>,
     typed: bool,
     /// The cell being typed in was drawn.
@@ -84,7 +88,7 @@ impl<'a> Cells<'a> {
                 let mut line = Vec::with_capacity(row.len());
                 for (k, cell) in row.iter().enumerate() {
                     places.insert(cell_at(cell), (r, k));
-                    let text = mime::table_cell_text(cell);
+                    let text = mime::table_cell_rich(cell);
                     if let (Some(_), [Block::Text(lines)]) = (&text, cell.blocks.as_slice()) {
                         texts.insert(super::super::quote::block_at(lines), (r, k));
                     }
@@ -238,7 +242,10 @@ pub(super) fn apply(
             rich_edit::step(ed, c);
             a.stepped = true;
         }
-        c.edit_table(table, &TableEdit::Cell { row: a.at.0, cell: a.at.1, text: a.text.clone() });
+        let typing = a.styles.style(a.kept.chars().count().saturating_sub(1)).for_typing();
+        a.styles.edit(&a.kept, &a.text, &typing);
+        a.kept.clone_from(&a.text);
+        c.edit_table(table, &TableEdit::Cell { row: a.at.0, cell: a.at.1, text: a.text.clone(), styles: a.styles.clone() });
     }
     if let Some((at, choice)) = asked.menu {
         rich_edit::step(ed, c);
@@ -260,7 +267,18 @@ pub(super) fn apply(
         return;
     }
     let open = |at: (usize, usize)| {
-        text_of(at).map(|text| TableCell { compose: id, table, at, text, focus: true, had_focus: false, stepped: false, copies: false })
+        text_of(at).map(|(text, styles)| TableCell {
+            compose: id,
+            table,
+            at,
+            kept: text.clone(),
+            text,
+            styles,
+            focus: true,
+            had_focus: false,
+            stepped: false,
+            copies: false,
+        })
     };
     if let Some(at) = asked.clicked {
         st.table_cell = open(at);
@@ -283,6 +301,8 @@ pub(super) fn apply(
                         table,
                         at: (rows.len(), 0),
                         text: String::new(),
+                        styles: mime::rich::Styles::plain(""),
+                        kept: String::new(),
                         focus: true,
                         had_focus: false,
                         stepped: false,

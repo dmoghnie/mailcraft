@@ -1,12 +1,12 @@
 //! Tables made and changed in a message being written (gap 21): a table made from nothing
-//! (Insert › Table), a cell's text changed where it stands, rows and columns put in and taken
-//! out. Each is the table laid out ([`layout::table_layout`]), changed, and written again as
+//! (Insert › Table), a cell's text and its formatting changed where it stands, rows and columns
+//! put in and taken out. Each is the table laid out ([`layout::table_layout`]), changed, and written again as
 //! MailCraft writes a pasted one ([`PastedTable`]): a plain table, its looks inline, nothing of
 //! a script or a style sheet. A cell holding a table of its own (a cell merged down several
 //! rows is read as one) keeps what it holds: only its row can be put in or taken out.
 
-use crate::layout::{self, Block, Cell, Line, Table, VAlign, Width};
-use crate::{RichText, Span};
+use crate::layout::{self, Align, Block, Cell, Line, Table, VAlign, Width};
+use crate::rich::{self, Styles};
 
 use super::{PastedTable, TABLE_CODE_MAX};
 
@@ -26,11 +26,14 @@ const BLANK_CELL: &str = "\u{a0}";
 /// A change to a table, its rows and its cells counted from 0, a cell by its place in its row.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TableEdit {
-    /// The cell's text, as plain text (its lines apart by `\n`).
+    /// The cell's text with its formatting (its lines apart by `\n`): bold, italic, underline,
+    /// strikethrough, code, sizes, typefaces, colours and links; its first paragraph's alignment
+    /// is the cell's. Pictures, lists and indents aren't kept in a cell.
     Cell {
         row: usize,
         cell: usize,
         text: String,
+        styles: Styles,
     },
     /// An empty row like this one, above it or below.
     InsertRow {
@@ -106,15 +109,32 @@ pub fn table_blocks(code: &str) -> Vec<Block> {
     }
 }
 
-/// A cell's text, as plain text to change (its lines apart by `\n`; nothing when it's all
-/// spaces); `None` when it holds more than text (a table of its own, boxes over it).
+/// A cell's text, as plain text (its lines apart by `\n`; nothing when it's all spaces);
+/// `None` when it holds more than text (a table of its own, boxes over it).
 pub fn table_cell_text(cell: &Cell) -> Option<String> {
+    table_cell_rich(cell).map(|(text, _)| text)
+}
+
+/// A cell's text with its formatting, to change ([`TableEdit::Cell`]): its blocks of text a
+/// paragraph after another, each lined up as the cell; nothing when it's all spaces. `None` when
+/// it holds more than text (a table of its own, boxes over it).
+pub fn table_cell_rich(cell: &Cell) -> Option<(String, Styles)> {
     if !cell.overlays.is_empty() || cell.blocks.iter().any(|b| matches!(b, Block::Table(_))) {
         return None;
     }
-    let lines: Vec<String> = layout::text_blocks(&cell.blocks).into_iter().map(|(lines, _)| crate::rich::from_rich(lines).0).collect();
-    let text = lines.join("\n");
-    Some(if text.trim().is_empty() { String::new() } else { text })
+    let (mut text, mut styles) = (String::new(), Styles::plain(""));
+    for (n, (lines, _)) in layout::text_blocks(&cell.blocks).into_iter().enumerate() {
+        let (t, st) = super::cell_rich(lines, cell.align);
+        if n > 0 {
+            rich::append(&mut text, &mut styles, "\n", &Styles::plain("\n"));
+        }
+        rich::append(&mut text, &mut styles, &t, &st);
+    }
+    if text.trim().is_empty() {
+        return Some((String::new(), Styles::plain("")));
+    }
+    styles.fit(&text);
+    Some((text, styles))
 }
 
 /// `t` changed by `e`; `None` when it's no change (a cell that isn't there, text as it was) or
@@ -123,12 +143,17 @@ pub fn edit_table(t: &PastedTable, e: &TableEdit) -> Option<Edited> {
     let mut table = first_table(layout::table_layout(&t.code))?;
     editable(&mut table);
     match e {
-        TableEdit::Cell { row, cell, text } => {
+        TableEdit::Cell { row, cell, text, styles } => {
             let c = table.rows.get_mut(*row)?.get_mut(*cell)?;
-            if table_cell_text(c)? == *text {
+            let (was, was_styles) = table_cell_rich(c)?;
+            let align = first_align(text, styles);
+            if rich::to_spans(&was, &was_styles) == rich::to_spans(text, styles) && (text.trim().is_empty() || align == c.align) {
                 return None;
             }
-            c.blocks = vec![Block::Text(lines_of(text, first_look(&c.blocks)))];
+            c.blocks = vec![Block::Text(rich::to_spans(text, styles))];
+            if !text.trim().is_empty() {
+                c.align = align;
+            }
         }
         TableEdit::InsertRow { row, below } => {
             let like: Vec<Cell> = table.rows.get(*row)?.iter().map(blank_like).collect();
@@ -202,20 +227,15 @@ fn own_text(t: &Table) -> String {
     t.rows.iter().map(|row| vec![BLANK_CELL; row.len()].join("\t")).collect::<Vec<_>>().join("\n")
 }
 
-/// The look of a cell's first words (a heading row's bold), for the text typed in its place.
-fn first_look(blocks: &[Block]) -> Span {
-    let first = layout::text_blocks(blocks).into_iter().flat_map(|(lines, _)| lines.iter().flatten()).find(|sp| !sp.text.trim().is_empty());
-    first.map_or_else(Span::default, |sp| Span { text: String::new(), link: None, image: None, image_size: None, ..sp.clone() })
-}
-
-/// `text` as lines of one run each, in `look`.
-fn lines_of(text: &str, look: Span) -> RichText {
-    text.split('\n')
-        .map(|line| {
-            let line = line.trim_end_matches('\r');
-            if line.is_empty() { Vec::new() } else { vec![Span { text: line.to_string(), ..look.clone() }] }
-        })
-        .collect()
+/// How a cell's text lines up: as its first paragraph.
+fn first_align(text: &str, styles: &Styles) -> Align {
+    let mut st = styles.clone();
+    st.fit(text);
+    match st.para(0).align {
+        rich::Align::Left => Align::Left,
+        rich::Align::Center => Align::Center,
+        rich::Align::Right => Align::Right,
+    }
 }
 
 /// An empty cell in the place of `c`: its looks (lines, colour, width, alignment), no content.

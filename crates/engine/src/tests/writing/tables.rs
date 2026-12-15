@@ -38,11 +38,20 @@ fn a_table_is_made_and_changed_by_its_commands() {
     s.run("compose.editTable", &json!({"table": 0, "do": "text", "row": 2, "cell": 2, "text": "Wed"})).unwrap();
     let c = s.compose.clone().unwrap();
     assert_eq!(c.body, "Plan\n\tMon\t\n\t\tWed\nThanks");
+    // With light marks: formatted in the cell.
+    s.run(
+        "compose.editTable",
+        &json!({"table": 0, "do": "text", "row": 1, "cell": 0, "text": "**Due** [here](https://studio.example/)", "marks": true}),
+    )
+    .unwrap();
+    let c = s.compose.clone().unwrap();
+    assert_eq!(c.body, "Plan\n\tMon\t\nDue here\t\t\n\t\tWed\nThanks");
     let html = c.bodies().1.expect("HTML");
     let table = html.split_once("<table").map(|(_, t)| t).unwrap_or_default();
     assert_eq!(table.matches("<tr>").count(), 3, "{html}");
     assert_eq!(table.matches("<td ").count(), 9, "{html}");
     assert!(table.find("Mon").zip(table.find("Wed")).is_some_and(|(m, w)| m < w), "{html}");
+    assert!(table.contains("<b>Due</b>") && table.contains("href=\"https://studio.example/\""), "{html}");
     // Taken out with its lines; nonsense asked is an error, nothing changed.
     assert!(s.run("compose.editTable", &json!({"table": 3, "do": "deleteRow"})).is_err());
     assert!(s.run("compose.editTable", &json!({"table": 0, "do": "explode"})).is_err());
