@@ -8,6 +8,10 @@
 use super::Card;
 use crate::addr::{EmailAddress, is_valid_email};
 
+mod editing;
+
+pub use editing::{MEMBERS_MAX, listed_names, with_listed};
+
 /// The most people a group is expanded into (a message to more is refused, not cut short).
 pub const PEOPLE_MAX: usize = 500;
 

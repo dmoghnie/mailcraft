@@ -15,7 +15,7 @@ mod tests;
 mod writing;
 
 pub use details::PictureThere;
-pub use groups::{Cut, DEPTH_MAX, Everyone, Member, PEOPLE_MAX, everyone, same_uid};
+pub use groups::{Cut, DEPTH_MAX, Everyone, MEMBERS_MAX, Member, PEOPLE_MAX, everyone, listed_names, same_uid, with_listed};
 pub use reading::parse;
 pub use writing::{property_lines, write};
 
