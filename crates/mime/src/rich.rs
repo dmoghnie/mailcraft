@@ -616,6 +616,7 @@ fn span_style(sp: &Span, fonts: bool) -> Style {
     Style {
         bold: sp.bold || sp.heading > 0,
         italic: sp.italic,
+        underline: sp.underline,
         strike: sp.strike,
         mono: sp.code,
         color: sp.color,

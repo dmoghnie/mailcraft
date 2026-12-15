@@ -375,6 +375,7 @@ pub(crate) fn html_to_rich_within(html: &str, max: usize, hidden: bool, faces: &
     let mut blank = 0;
     let mut size = 0u16;
     let mut face: Option<String> = None;
+    let mut underline = false;
     // The heading the line before is a line of (0: none).
     let mut heading = 0u8;
     for line in lines.into_iter().take(RICH_MAX_LINES) {
@@ -386,7 +387,7 @@ pub(crate) fn html_to_rich_within(html: &str, max: usize, hidden: bool, faces: &
         for sp in &mut spans {
             sp.text = sp.text.replace([HEADING_MARK, PICTURE_MARK], "");
         }
-        let mut spans = scripts_split(spans, &mut size, &mut face, faces);
+        let mut spans = scripts_split(spans, &mut size, &mut face, &mut underline, faces);
         bullet(&mut spans);
         table_rules(&mut spans);
         spans.retain(|s| !s.text.is_empty() || s.image.is_some());

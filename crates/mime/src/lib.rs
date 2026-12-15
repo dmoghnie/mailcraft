@@ -360,6 +360,10 @@ pub struct Span {
     pub bold: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub italic: bool,
+    /// Underlined (`<u>`, `<ins>`): what the message editor's Underline writes (gap 21: a
+    /// table's cell, or a draft opened again, kept it).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub underline: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub strike: bool,
     /// Code or preformatted text (shown in a monospace font).

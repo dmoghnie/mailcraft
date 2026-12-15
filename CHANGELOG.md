@@ -181,6 +181,7 @@ on GitHub.
 
 ### Fixed
 
+- Underlined text is underlined in a message read and in a draft opened again: the underline set with **Underline** was lost once the message was sent or saved.
 - `mailcraft-cli` asks for an account's password without showing it as it's typed, as it does a locked backup's: it was read from the terminal as typed, so the terminal showed it and kept it in its scrollback. A password piped in from a script is read as before.
 - While an account is kept from AI agents, a command of theirs that fails tells them only that it failed, as one that ran tells them only that it ran: a script's error said what it printed, which could be that account's mail. File › Info still says why.
 - On a Mac, **File › Options › General › Start MailCraft when you sign in** shows off when MailCraft is turned off among the apps allowed in the background (**System Settings › General › Login Items**, **Login Items & Extensions** from macOS 15), and says it must be turned on there, with **Open System Settings**; it showed on, and turning it on in MailCraft didn't start it ([gap 19](docs/gaps.md#19-starting-at-sign-in-a-portable-copy-flatpak-and-snap-a-macs-login-items)).

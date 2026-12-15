@@ -317,7 +317,7 @@ impl Body<'_> {
                         background: bg.unwrap_or(Color32::TRANSPARENT),
                         italics: sp.italic,
                         strikethrough: if sp.strike { egui::Stroke::new(1.0, fg) } else { egui::Stroke::NONE },
-                        underline: if sp.link.is_some() { egui::Stroke::new(1.0, fg) } else { egui::Stroke::NONE },
+                        underline: if sp.link.is_some() || sp.underline { egui::Stroke::new(1.0, fg) } else { egui::Stroke::NONE },
                         valign: if sp.rise == mime::Rise::Sup { Align::TOP } else { Align::BOTTOM },
                         ..Default::default()
                     };
@@ -405,6 +405,9 @@ impl Body<'_> {
         }
         if sp.strike {
             rt = rt.strikethrough();
+        }
+        if sp.underline {
+            rt = rt.underline();
         }
         let (fg, bg) = theme::mail_colors_on(sp.color, sp.background, page, &t, if sp.link.is_some() { t.accent } else { t.text });
         if let Some(bg) = bg {

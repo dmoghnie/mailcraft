@@ -1,11 +1,14 @@
 //! Raised and lowered text (`<sup>`, `<sub>`): marked for the rich text, which sets it above and
-//! below its line, and written plainly in plain text.
+//! below its line, and written plainly in plain text. Underlined text (`<u>`, `<ins>`, gap 21)
+//! is marked the same way: the text converter has no underline of its own.
 
 use super::*;
 
 // Where raised and lowered text start and end, and where text of a size starts (the first plus
 // its size in pixels) and ends ([`super::marks`]).
-use super::marks::{SCRIPT_END, SIZES as SIZE_MARKS, SUB as SUB_MARK, SUP as SUP_MARK, TYPEFACES, TYPEFACES_MAX, typeface_index};
+use super::marks::{
+    SCRIPT_END, SIZES as SIZE_MARKS, SUB as SUB_MARK, SUP as SUP_MARK, TYPEFACES, TYPEFACES_MAX, UNDERLINE, UNDERLINE_END, typeface_index,
+};
 pub(crate) use super::marks::{SIZE_END, TYPEFACE_END};
 /// The sizes marked, in pixels.
 const SMALLEST: u16 = 9;
@@ -39,13 +42,14 @@ fn marked_size(c: char) -> Option<u16> {
     u32::from(c).checked_sub(SIZE_MARKS).filter(|n| *n < 256).and_then(|n| u16::try_from(n).ok()).map(|px| px.clamp(SMALLEST, LARGEST))
 }
 
-/// `html` with `<sup>` and `<sub>` made spans, a mark at each end of what's in them, and any mark
-/// already in it removed: the text converter writes `^{$}`, and digits alone in characters of
-/// their own (issue #47: a price's `$` and cents), which were shown as they came.
+/// `html` with `<sup>`, `<sub>`, `<u>` and `<ins>` made spans, a mark at each end of what's in
+/// them, and any mark already in it removed: the text converter writes `^{$}`, and digits alone
+/// in characters of their own (issue #47: a price's `$` and cents), which were shown as they
+/// came; and it writes no underline at all.
 pub(crate) fn mark_scripts(html: &str) -> String {
-    let html = html.replace([SUP_MARK, SUB_MARK, SCRIPT_END], "");
+    let html = html.replace([SUP_MARK, SUB_MARK, SCRIPT_END, UNDERLINE, UNDERLINE_END], "");
     let lower = html.to_ascii_lowercase();
-    if !lower.contains("<sup") && !lower.contains("<sub") {
+    if !lower.contains("<sup") && !lower.contains("<sub") && !lower.contains("<u") && !lower.contains("<ins") {
         return html;
     }
     let mut out = String::with_capacity(html.len() + 64);
@@ -53,18 +57,18 @@ pub(crate) fn mark_scripts(html: &str) -> String {
     let mut from = 0;
     while let Some(i) = lower.get(from..).and_then(|r| work::scanned(r, r.find('<'))) {
         let start = from + i;
-        let Some((closing, mark)) = script_tag(lower.get(start..).unwrap_or("")) else {
+        let Some((closing, mark, name)) = script_tag(lower.get(start..).unwrap_or("")) else {
             from = start + 1;
             continue;
         };
         let Some(end) = crate::html::tag_end(lower.as_bytes(), start + 1) else { break };
         out.push_str(html.get(last..start).unwrap_or(""));
         if closing {
-            out.push(SCRIPT_END);
+            out.push(if mark == UNDERLINE { UNDERLINE_END } else { SCRIPT_END });
             out.push_str("</span>");
         } else {
             out.push_str("<span");
-            out.push_str(html.get(start + 4..=end).unwrap_or(">"));
+            out.push_str(html.get(start + 1 + name..=end).unwrap_or(">"));
             out.push(mark);
         }
         last = end + 1;
@@ -74,48 +78,59 @@ pub(crate) fn mark_scripts(html: &str) -> String {
     out
 }
 
-/// Whether `lower` starts with a `<sup>` or `<sub>` tag: a closing one, and the mark for what's in it.
-fn script_tag(lower: &str) -> Option<(bool, char)> {
+/// Whether `lower` starts with a `<sup>`, `<sub>`, `<u>` or `<ins>` tag: a closing one, the mark
+/// for what's in it, and how long the tag's name is.
+fn script_tag(lower: &str) -> Option<(bool, char, usize)> {
     let (closing, rest) = match lower.strip_prefix("</") {
         Some(r) => (true, r),
         None => (false, lower.strip_prefix('<')?),
     };
-    let mark = match rest.get(..3)? {
-        "sup" => SUP_MARK,
-        "sub" => SUB_MARK,
-        _ => return None,
-    };
-    rest.as_bytes().get(3).is_some_and(|b| *b == b'>' || *b == b'/' || b.is_ascii_whitespace()).then_some((closing, mark))
+    let (mark, name) = [("sup", SUP_MARK), ("sub", SUB_MARK), ("ins", UNDERLINE), ("u", UNDERLINE)]
+        .into_iter()
+        .find(|(name, _)| rest.starts_with(name))
+        .map(|(name, mark)| (mark, name.len()))?;
+    rest.as_bytes().get(name).is_some_and(|b| *b == b'>' || *b == b'/' || b.is_ascii_whitespace()).then_some((closing, mark, name))
 }
 
 /// The spans of a line split where what's raised or lowered, of a size or in a typeface, starts
 /// and ends ([`mark_scripts`], [`size_mark`], [`typeface_marks`]), without the marks. What's
-/// raised and left open ends with its line; a size and a typeface go on to the next (`size`, 0
-/// for none, and `face`: a long paragraph is several lines). A typeface's mark is its place among
-/// `faces`.
-pub(super) fn scripts_split(spans: Vec<Span>, size: &mut u16, face: &mut Option<String>, faces: &[String]) -> Vec<Span> {
-    let marks =
-        |c: char| matches!(c, SUP_MARK | SUB_MARK | SCRIPT_END | SIZE_END | TYPEFACE_END) || marked_size(c).is_some() || typeface_index(c).is_some();
-    if *size == 0 && face.is_none() && !spans.iter().any(|s| s.text.contains(marks)) {
+/// raised and left open ends with its line; a size, a typeface and an underline go on to the
+/// next (`size`, 0 for none, `face` and `underline`: a long paragraph is several lines). A
+/// typeface's mark is its place among `faces`.
+pub(super) fn scripts_split(spans: Vec<Span>, size: &mut u16, face: &mut Option<String>, underline: &mut bool, faces: &[String]) -> Vec<Span> {
+    let marks = |c: char| {
+        matches!(c, SUP_MARK | SUB_MARK | SCRIPT_END | SIZE_END | TYPEFACE_END | UNDERLINE | UNDERLINE_END)
+            || marked_size(c).is_some()
+            || typeface_index(c).is_some()
+    };
+    if *size == 0 && face.is_none() && !*underline && !spans.iter().any(|s| s.text.contains(marks)) {
         return spans;
     }
     let mut out: Vec<Span> = Vec::with_capacity(spans.len() + 4);
     let mut rise = Rise::Normal;
     for sp in spans {
         let mut part = String::new();
-        let stamped = |text: String, rise: Rise, size: u16, face: &Option<String>| Span {
+        let stamped = |text: String, rise: Rise, size: u16, face: &Option<String>, under: bool| Span {
             text,
             rise,
             size: (size > 0).then_some(size),
             font: face.clone(),
+            underline: sp.underline || under,
             ..sp.clone()
         };
         for c in sp.text.chars() {
             if let Some(i) = typeface_index(c) {
                 if !part.is_empty() {
-                    out.push(stamped(std::mem::take(&mut part), rise, *size, face));
+                    out.push(stamped(std::mem::take(&mut part), rise, *size, face, *underline));
                 }
                 *face = faces.get(i).cloned();
+                continue;
+            }
+            if matches!(c, UNDERLINE | UNDERLINE_END) {
+                if !part.is_empty() {
+                    out.push(stamped(std::mem::take(&mut part), rise, *size, face, *underline));
+                }
+                *underline = c == UNDERLINE;
                 continue;
             }
             let (next_rise, next_size) = match c {
@@ -125,7 +140,7 @@ pub(super) fn scripts_split(spans: Vec<Span>, size: &mut u16, face: &mut Option<
                 SIZE_END => (rise, 0),
                 TYPEFACE_END => {
                     if !part.is_empty() {
-                        out.push(stamped(std::mem::take(&mut part), rise, *size, face));
+                        out.push(stamped(std::mem::take(&mut part), rise, *size, face, *underline));
                     }
                     *face = None;
                     continue;
@@ -139,13 +154,13 @@ pub(super) fn scripts_split(spans: Vec<Span>, size: &mut u16, face: &mut Option<
                 },
             };
             if !part.is_empty() {
-                out.push(stamped(std::mem::take(&mut part), rise, *size, face));
+                out.push(stamped(std::mem::take(&mut part), rise, *size, face, *underline));
             }
             rise = next_rise;
             *size = next_size;
         }
         if !part.is_empty() || sp.image.is_some() {
-            out.push(stamped(part, rise, *size, face));
+            out.push(stamped(part, rise, *size, face, *underline));
         }
     }
     out
@@ -165,7 +180,7 @@ pub(crate) fn plain_scripts(html: &str) -> std::borrow::Cow<'_, str> {
     let mut from = 0;
     while let Some(i) = lower.get(from..).and_then(|r| work::scanned(r, r.find("<sup"))) {
         let start = from + i;
-        let Some((false, _)) = script_tag(lower.get(start..).unwrap_or("")) else {
+        let Some((false, SUP_MARK, _)) = script_tag(lower.get(start..).unwrap_or("")) else {
             from = start + 4;
             continue;
         };
