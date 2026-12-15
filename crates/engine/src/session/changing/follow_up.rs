@@ -142,6 +142,9 @@ impl Session {
         if ops.iter().any(|(_, o)| !o.is_empty()) || days_changed {
             self.remember(Undo::FollowUp { ops, days: was });
         }
+        if days_changed {
+            self.due_days_changed();
+        }
     }
 
     /// Undo: the days and reminders MailCraft keeps put back as they were.
@@ -152,6 +155,7 @@ impl Session {
             put_day(&mut self.prefs.mail_reminders, w.id, w.reminder);
         }
         self.pim_revision = self.pim_revision.wrapping_add(1);
+        self.due_days_changed();
     }
 
     /// Flag the selection for follow-up by a day (`None`: no date), or (`complete`) mark it

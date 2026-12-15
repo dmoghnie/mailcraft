@@ -18,7 +18,7 @@ pub(crate) use echo::{Echo, Echoes};
 pub(crate) use folding::FolderFolds;
 pub(crate) use nav::{ListNav, NO_ROW, folder_hash, key_hash, key_hash_in};
 pub use row_buttons::{ROW_ACTIONS_MAX, RowAction};
-pub use rows::{ARRANGE_HEADINGS, Arrange, PINNED_HEADING, Row, arrange_list};
+pub use rows::{ARRANGE_HEADINGS, Arrange, ListKeys, PINNED_HEADING, Row, arrange_list};
 pub use send_receive::{SendReceive, TransferRow};
 pub(crate) use sent_aside::SentIndex;
 
@@ -637,7 +637,7 @@ impl Session {
             v
         };
         let mut list = self.filtered(list);
-        arrange_list(&mut list, self.prefs.arrange, self.prefs.reverse_sort);
+        arrange_list(&mut list, self.prefs.arrange, self.prefs.reverse_sort, self);
         self.take_list(list);
     }
 

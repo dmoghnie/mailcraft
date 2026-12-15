@@ -115,13 +115,13 @@ impl ListColumn {
     }
 
     /// What a click on its name arranges the list by (the list's own arrangements, View ›
-    /// Arrange by); none for those the list isn't arranged by (by date it's by when a message
-    /// arrived, not when it was sent).
+    /// Arrange by); none for those the list isn't arranged by.
     pub fn arrange(self) -> Option<Arrange> {
         match self {
-            ListColumn::Select | ListColumn::Importance | ListColumn::Categories | ListColumn::Sent | ListColumn::DueDate | ListColumn::Mailbox => {
-                None
-            }
+            ListColumn::Select | ListColumn::Importance | ListColumn::Categories => None,
+            ListColumn::Sent => Some(Arrange::Sent),
+            ListColumn::DueDate => Some(Arrange::DueDate),
+            ListColumn::Mailbox => Some(Arrange::Mailbox),
             ListColumn::Attachment => Some(Arrange::Attachments),
             ListColumn::From => Some(Arrange::From),
             ListColumn::To => Some(Arrange::To),

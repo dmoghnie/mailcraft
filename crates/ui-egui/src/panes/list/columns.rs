@@ -236,10 +236,10 @@ pub(super) const ICON_COLUMN: f32 = 20.0;
 /// How far apart a category's dots are.
 pub(super) const CATEGORY_DOT: f32 = 13.0;
 
-/// Whether arranging the list by `a` puts the smallest first (A to Z): by date, size, flag and
-/// attachments it's the most first.
+/// Whether arranging the list by `a` puts the smallest first (A to Z, the soonest due): by
+/// date, when sent, size, flag and attachments it's the most first.
 fn rising(a: Arrange) -> bool {
-    matches!(a, Arrange::From | Arrange::To | Arrange::Subject)
+    matches!(a, Arrange::From | Arrange::To | Arrange::Subject | Arrange::DueDate | Arrange::Mailbox)
 }
 
 /// How the header names the columns in the folder shown.

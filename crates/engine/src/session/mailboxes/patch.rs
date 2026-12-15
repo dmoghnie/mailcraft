@@ -29,7 +29,7 @@ impl Session {
             Op::SetFlag { keys, flag, .. } => (
                 keys,
                 matches!((flag, filter), (Flag::Seen, ListFilter::Unread) | (Flag::Flagged, ListFilter::Flagged)),
-                *flag == Flag::Flagged && self.prefs.arrange == Arrange::Flag,
+                *flag == Flag::Flagged && matches!(self.prefs.arrange, Arrange::Flag | Arrange::DueDate),
                 false,
                 *flag == Flag::Seen,
             ),
@@ -41,8 +41,8 @@ impl Session {
                 keyword.eq_ignore_ascii_case(PINNED),
                 false,
             ),
-            // A follow-up's day: arranged by flag, the list is arranged again.
-            Op::SetFollowUp { keys, .. } => (keys, false, self.prefs.arrange == Arrange::Flag, false, false),
+            // A follow-up's day: arranged by flag or by the day, the list is arranged again.
+            Op::SetFollowUp { keys, .. } => (keys, false, matches!(self.prefs.arrange, Arrange::Flag | Arrange::DueDate), false, false),
             // A flag's reminder: nothing the list shows or is arranged by.
             Op::SetReminder { keys, .. } => (keys, false, false, false, false),
             _ => return false,
@@ -97,7 +97,7 @@ impl Session {
                 });
             }
             if rearranged {
-                arrange_list(&mut list, self.prefs.arrange, self.prefs.reverse_sort);
+                arrange_list(&mut list, self.prefs.arrange, self.prefs.reverse_sort, self);
             }
             self.take_list(list);
             return true;

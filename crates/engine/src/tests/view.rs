@@ -203,9 +203,9 @@ fn columns_not_shown_at_first_are_added_and_kept() {
     // An order kept before they were there: they stand after it.
     let (back, _) = crate::Prefs::from_saved(&json!({"listColumns": {"order": ["received", "from"]}})).unwrap();
     assert_eq!(back.list_columns.ordered().last(), Some(&ListColumn::Mailbox));
-    // Sorted by where the list can be.
+    // Sorted by each (gap 32).
     assert_eq!(ListColumn::To.arrange(), Some(Arrange::To));
-    assert!([ListColumn::Sent, ListColumn::DueDate, ListColumn::Mailbox].iter().all(|c| c.arrange().is_none()));
+    assert!([ListColumn::Sent, ListColumn::DueDate, ListColumn::Mailbox].iter().all(|c| c.arrange().is_some()));
     // Each code read back, and every one named where one is refused.
     assert!(ListColumn::ALL.iter().all(|c| ListColumn::from_code(c.code()) == Some(*c)));
     let refused = s.run("view.listColumns", &json!({"column": "cc", "shown": true})).unwrap_err().to_string();

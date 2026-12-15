@@ -282,8 +282,9 @@ impl Session {
             Row::Header(super::rows::PINNED_HEADING)
         } else {
             let date = thread.map_or(m.when(), |t| t.latest);
-            let label = DateGroup::of_day(self.clock.local_day(date), self.clock.local_day(self.clock.now)).label();
-            super::rows::heading_of(self.prefs.arrange, Some(m), || label)
+            let today = self.clock.local_day(self.clock.now);
+            let label = |date: i64| DateGroup::of_day(self.clock.local_day(date), today).label();
+            super::rows::heading_of(self.prefs.arrange, Some(m), self, date, label)
         };
         self.nav.rows.iter().position(|row| *row == heading)
     }
