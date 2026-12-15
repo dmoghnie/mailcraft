@@ -287,4 +287,25 @@ mod tests {
         assert!(!same_uid("", "urn:uuid:"));
         assert!(!same_uid("abc", "abd"));
     }
+
+    /// A server's group of more than 200 people comes back whole (up to what a group holds),
+    /// with what comes after its members: it was cut to about 200, and saving it took the rest
+    /// off the server.
+    #[test]
+    fn a_large_groups_members_are_all_read() {
+        let mut text = String::from("BEGIN:VCARD\r\nVERSION:4.0\r\nUID:big\r\nFN:Everyone\r\n");
+        for i in 0..MEMBERS_MAX + 20 {
+            text.push_str(&format!("MEMBER:mailto:p{i}@studio.example\r\n"));
+        }
+        text.push_str("KIND:group\r\n");
+        for i in 0..250 {
+            text.push_str(&format!("X-OTHER-{i}:x\r\n"));
+        }
+        text.push_str("END:VCARD\r\n");
+        let cards = super::super::parse(&text);
+        let [big] = cards.as_slice() else { panic!("one card: {cards:?}") };
+        assert!(big.is_group(), "its kind, after its members, is read");
+        assert_eq!(big.members().len(), MEMBERS_MAX);
+        assert_eq!(big.extra.len(), MEMBERS_MAX + 200, "the other lines keep their own cap");
+    }
 }
