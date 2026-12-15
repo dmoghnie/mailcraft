@@ -3482,3 +3482,15 @@ count	occurrences	kez
 	The password couldn't be kept in this computer's keychain: {error}	Parola bu bilgisayarın anahtarlığında saklanamadı: {error}
 	This backup is locked with a password. Type it to restore the backup.	Bu yedek bir parolayla kilitli. Yedeği geri yüklemek için parolayı yazın.
 	Without it a backup can't be restored, and MailCraft can't recover it.	Parola olmadan bir yedek geri yüklenemez ve MailCraft parolayı kurtaramaz.
+	New contact group	Yeni kişi grubu
+	Rename contact group	Kişi grubunu yeniden adlandır
+	1 member	1 üye
+	{n} members	{n} üye
+	Members	Üyeler
+	No one is in this group yet.	Bu grupta henüz kimse yok.
+	No longer in the address book	Artık adres defterinde değil
+	Remove {name} from the group	{name} kişisini gruptan çıkar
+	Add members	Üye ekle
+	A name or an email address	Bir ad veya e-posta adresi
+	Add {name} to the group	{name} kişisini gruba ekle
+	Contacts on this computer	Bu bilgisayardaki kişiler

@@ -448,6 +448,12 @@ pub enum Dialog {
         models: Vec<String>,
         chats: usize,
     },
+    /// A contact group to make (gap 25), or one to rename (`rename`: its UID): its name.
+    ContactGroupName {
+        rename: Option<String>,
+        name: String,
+        error: Option<String>,
+    },
 }
 
 /// Whether deleting `f` deletes it for good (it's in Deleted Items, or its account has none),
@@ -545,6 +551,7 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         | Dialog::Deal(..)
         | Dialog::TaskListName { .. }
         | Dialog::DeleteTaskList { .. }
+        | Dialog::ContactGroupName { .. }
         | Dialog::FollowUp(..)
         | Dialog::Snooze(..)
         | Dialog::Propose(..)

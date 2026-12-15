@@ -3478,3 +3478,15 @@ count	occurrences	回
 	The password couldn't be kept in this computer's keychain: {error}	パスワードをこのコンピューターのキーチェーンに保管できませんでした: {error}
 	This backup is locked with a password. Type it to restore the backup.	このバックアップはパスワードでロックされています。復元するにはパスワードを入力してください。
 	Without it a backup can't be restored, and MailCraft can't recover it.	パスワードがないとバックアップは復元できず、MailCraft でもパスワードを取り戻すことはできません。
+	New contact group	新しい連絡先グループ
+	Rename contact group	連絡先グループの名前を変更
+	1 member	メンバー 1 人
+	{n} members	メンバー {n} 人
+	Members	メンバー
+	No one is in this group yet.	このグループにはまだ誰もいません。
+	No longer in the address book	アドレス帳にもうありません
+	Remove {name} from the group	{name} をグループから削除
+	Add members	メンバーを追加
+	A name or an email address	名前またはメール アドレス
+	Add {name} to the group	{name} をグループに追加
+	Contacts on this computer	このコンピューターの連絡先

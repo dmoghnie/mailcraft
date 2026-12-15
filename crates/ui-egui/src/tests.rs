@@ -443,6 +443,7 @@ pub(crate) fn tour() {
             Dialog::ConfirmDeleteContact { uid: "zoe".into(), name: "Zoe Park".into() },
             Dialog::TaskListName { rename: Some("https://dav.example.org/cal/zoe/errands/".into()), name: "Errands".into(), error: None },
             Dialog::DeleteTaskList { list: "https://dav.example.org/cal/zoe/errands/".into(), name: "Errands".into(), error: None },
+            Dialog::ContactGroupName { rename: Some("crew".into()), name: "Film crew".into(), error: Some("give the contact group a name".into()) },
             Dialog::EmptySubject,
             Dialog::SendCheck(vec![
                 mailcraft_engine::SendCheck::Lookalike { address: "orders@printsh0p.example".into(), like: "printshop.example".into() },

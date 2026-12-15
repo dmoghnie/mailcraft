@@ -3477,3 +3477,15 @@ count	occurrences	keer
 	The password couldn't be kept in this computer's keychain: {error}	Het wachtwoord kon niet in de sleutelhanger van deze computer worden bewaard: {error}
 	This backup is locked with a password. Type it to restore the backup.	Deze back-up is vergrendeld met een wachtwoord. Typ het om de back-up terug te zetten.
 	Without it a backup can't be restored, and MailCraft can't recover it.	Zonder het wachtwoord kan een back-up niet worden teruggezet, en MailCraft kan het niet achterhalen.
+	New contact group	Nieuwe contactgroep
+	Rename contact group	Naam van contactgroep wijzigen
+	1 member	1 lid
+	{n} members	{n} leden
+	Members	Leden
+	No one is in this group yet.	Deze groep heeft nog geen leden.
+	No longer in the address book	Niet meer in het adresboek
+	Remove {name} from the group	{name} uit de groep verwijderen
+	Add members	Leden toevoegen
+	A name or an email address	Een naam of een e-mailadres
+	Add {name} to the group	{name} aan de groep toevoegen
+	Contacts on this computer	Contactpersonen op deze computer

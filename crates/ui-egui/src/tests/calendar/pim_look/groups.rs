@@ -1,0 +1,79 @@
+//! Gap 25: a contact group in People: made from the toolbar, its members listed with Remove
+//! beside each, people added from the address book as their name is typed, and deleted with
+//! Undo; drawn light, dark and in German.
+
+use super::*;
+
+/// The sample's People with a group of Zoe and an address typed in it, picked: its UID.
+fn with_group(a: &mut MailApp, ctx: &egui::Context) -> String {
+    let made = a.session.run(
+        "contactGroup.create",
+        &json!({"name": "Film crew", "account": "sample", "contacts": ["zoe@sample.mailcraft"], "addresses": "dee@studio.example"}),
+    );
+    let uid = made.unwrap()["uid"].as_str().unwrap().to_string();
+    a.ui.person = Some(uid.clone());
+    frame(ctx, a, vec![]);
+    uid
+}
+
+fn members(a: &MailApp, uid: &str) -> Vec<String> {
+    a.session.contact_group_members(uid).unwrap().into_iter().map(|m| if m.name.is_empty() { m.email } else { m.name }).collect()
+}
+
+#[test]
+fn a_contact_group_shows_its_members_and_changes_them() {
+    let (mut a, ctx) = settled("people-group", "people");
+    let uid = with_group(&mut a, &ctx);
+    let texts = drawn_strings(&ctx, &mut a, SIZE);
+    for said in ["Film crew", "Contact group · 2 members", "Members", "Zoe Park", "dee@studio.example", "Add members"] {
+        assert!(texts.iter().any(|t| t == said), "{said}: {texts:?}");
+    }
+    // Light and dark, and in German.
+    for dark in [Some(false), Some(true)] {
+        a.ui.dark = dark;
+        frame(&ctx, &mut a, vec![]);
+    }
+    a.ui.dark = None;
+    let english = a.ui.language.clone();
+    a.ui.language = "de".into();
+    let _ = drawn_text(&ctx, &mut a, SIZE);
+    let german = drawn_strings(&ctx, &mut a, SIZE);
+    a.ui.language = english;
+    crate::i18n::set_current(crate::i18n::Lang::EN);
+    frame(&ctx, &mut a, vec![]);
+    assert!(german.iter().any(|t| t == "Kontaktgruppe · 2 Mitglieder"), "{german:?}");
+
+    // Remove, beside each member.
+    click_named(&ctx, &mut a, "Remove Zoe Park from the group");
+    assert_eq!(members(&a, &uid), ["dee@studio.example"]);
+    // A name typed suggests people of the address book; a click adds one.
+    a.ui.group_adding = (uid.clone(), "zoe".into());
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Add Zoe Park <zoe@studio.example> to the group");
+    assert_eq!(members(&a, &uid), ["dee@studio.example", "Zoe Park"]);
+    assert!(a.ui.group_adding.1.is_empty(), "the box emptied");
+
+    // Deleted from the toolbar, with nothing asked; Undo puts it back.
+    click_named(&ctx, &mut a, "Delete");
+    assert!(a.ui.dialog.is_none(), "nothing asked");
+    assert!(a.session.contact_group_members(&uid).is_none());
+    a.run("edit.undo", json!({}));
+    assert_eq!(members(&a, &uid), ["dee@studio.example", "Zoe Park"]);
+}
+
+#[test]
+fn a_contact_group_is_made_from_the_toolbar_and_picked() {
+    let (mut a, ctx) = settled("people-group-new", "people");
+    click_named(&ctx, &mut a, "New contact group");
+    let Some(Dialog::ContactGroupName { rename: None, name, .. }) = a.ui.dialog.as_mut() else { panic!("its dialog") };
+    *name = "Neighbours".into();
+    a.act(crate::Action::Submit("contactGroup.create", json!({"name": "Neighbours"})));
+    assert!(a.ui.dialog.is_none());
+    let uid = a.ui.person.clone().expect("the group made is picked");
+    assert!(a.session.find_person(&uid).is_some_and(|p| p.card.is_group() && p.card.name == "Neighbours"));
+    let texts = drawn_strings(&ctx, &mut a, SIZE);
+    assert!(texts.iter().any(|t| t == "No one is in this group yet."), "{texts:?}");
+    // Rename, from the group's own button.
+    click_named(&ctx, &mut a, "Rename");
+    assert!(matches!(a.ui.dialog, Some(Dialog::ContactGroupName { rename: Some(_), .. })));
+}

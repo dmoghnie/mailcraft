@@ -3482,3 +3482,15 @@ count	occurrences	occurrences
 	The password couldn't be kept in this computer's keychain: {error}	Le mot de passe n’a pas pu être conservé dans le trousseau de cet ordinateur : {error}
 	This backup is locked with a password. Type it to restore the backup.	Cette sauvegarde est verrouillée par un mot de passe. Saisissez-le pour restaurer la sauvegarde.
 	Without it a backup can't be restored, and MailCraft can't recover it.	Sans lui, une sauvegarde ne peut pas être restaurée, et MailCraft ne peut pas le retrouver.
+	New contact group	Nouveau groupe de contacts
+	Rename contact group	Renommer le groupe de contacts
+	1 member	1 membre
+	{n} members	{n} membres
+	Members	Membres
+	No one is in this group yet.	Ce groupe n’a pas encore de membres.
+	No longer in the address book	N’est plus dans le carnet d’adresses
+	Remove {name} from the group	Retirer {name} du groupe
+	Add members	Ajouter des membres
+	A name or an email address	Un nom ou une adresse e-mail
+	Add {name} to the group	Ajouter {name} au groupe
+	Contacts on this computer	Contacts sur cet ordinateur

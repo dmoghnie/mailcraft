@@ -3482,3 +3482,15 @@ count	occurrences	előfordulás
 	The password couldn't be kept in this computer's keychain: {error}	A jelszót nem sikerült a számítógép jelszótárolójában megőrizni: {error}
 	This backup is locked with a password. Type it to restore the backup.	Ez a mentés jelszóval van zárolva. Írja be a jelszót a mentés visszaállításához.
 	Without it a backup can't be restored, and MailCraft can't recover it.	Nélküle a mentés nem állítható vissza, és a MailCraft sem tudja előkeresni.
+	New contact group	Új névjegycsoport
+	Rename contact group	Névjegycsoport átnevezése
+	1 member	1 tag
+	{n} members	{n} tag
+	Members	Tagok
+	No one is in this group yet.	Ebben a csoportban még nincs senki.
+	No longer in the address book	Már nincs a címjegyzékben
+	Remove {name} from the group	{name} eltávolítása a csoportból
+	Add members	Tagok hozzáadása
+	A name or an email address	Név vagy e-mail-cím
+	Add {name} to the group	{name} hozzáadása a csoporthoz
+	Contacts on this computer	Névjegyek ezen a számítógépen

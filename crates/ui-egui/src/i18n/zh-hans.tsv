@@ -3487,3 +3487,15 @@ count	occurrences	次
 	The password couldn't be kept in this computer's keychain: {error}	无法将密码保存在这台电脑的钥匙串中: {error}
 	This backup is locked with a password. Type it to restore the backup.	此备份已用密码锁定。输入密码以还原备份。
 	Without it a backup can't be restored, and MailCraft can't recover it.	没有密码就无法还原备份，MailCraft 也无法找回密码。
+	New contact group	新建联系人组
+	Rename contact group	重命名联系人组
+	1 member	1 位成员
+	{n} members	{n} 位成员
+	Members	成员
+	No one is in this group yet.	此组中还没有成员。
+	No longer in the address book	已不在通讯簿中
+	Remove {name} from the group	从组中删除 {name}
+	Add members	添加成员
+	A name or an email address	姓名或电子邮件地址
+	Add {name} to the group	将 {name} 添加到组
+	Contacts on this computer	此电脑上的联系人

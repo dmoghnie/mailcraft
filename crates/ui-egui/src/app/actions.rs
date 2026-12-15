@@ -730,7 +730,7 @@ impl MailApp {
             // answer comes (and adds it).
             Ok(_) if id == "account.check" => {}
             Ok(v) => {
-                if id == "contact.create" {
+                if id == "contact.create" || id == "contactGroup.create" {
                     self.ui.person = v.get("uid").and_then(Value::as_str).map(str::to_string);
                 }
                 if id == "hub.save" {

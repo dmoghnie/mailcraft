@@ -3495,3 +3495,15 @@ count	occurrences	wystąpieniach
 	The password couldn't be kept in this computer's keychain: {error}	Nie udało się zapisać hasła w magazynie kluczy tego komputera: {error}
 	This backup is locked with a password. Type it to restore the backup.	Ta kopia zapasowa jest zablokowana hasłem. Wpisz je, aby przywrócić kopię.
 	Without it a backup can't be restored, and MailCraft can't recover it.	Bez niego kopii nie można przywrócić, a MailCraft nie może go odzyskać.
+	New contact group	Nowa grupa kontaktów
+	Rename contact group	Zmień nazwę grupy kontaktów
+	1 member	1 członek
+	{n} members	Członkowie: {n}
+	Members	Członkowie
+	No one is in this group yet.	Ta grupa nie ma jeszcze członków.
+	No longer in the address book	Nie ma już w książce adresowej
+	Remove {name} from the group	Usuń z grupy: {name}
+	Add members	Dodaj członków
+	A name or an email address	Imię i nazwisko lub adres e-mail
+	Add {name} to the group	Dodaj do grupy: {name}
+	Contacts on this computer	Kontakty na tym komputerze

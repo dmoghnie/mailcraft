@@ -3486,3 +3486,15 @@ count	occurrences	مرات
 	The password couldn't be kept in this computer's keychain: {error}	تعذّر حفظ كلمة المرور في سلسلة مفاتيح هذا الكمبيوتر: {error}
 	This backup is locked with a password. Type it to restore the backup.	هذه النسخة الاحتياطية مقفلة بكلمة مرور. اكتبها لاستعادة النسخة.
 	Without it a backup can't be restored, and MailCraft can't recover it.	بدونها لا يمكن استعادة النسخة الاحتياطية، ولا يمكن لـ MailCraft استرجاعها.
+	New contact group	مجموعة جهات اتصال جديدة
+	Rename contact group	إعادة تسمية مجموعة جهات الاتصال
+	1 member	عضو واحد
+	{n} members	الأعضاء: {n}
+	Members	الأعضاء
+	No one is in this group yet.	لا يوجد أحد في هذه المجموعة بعد.
+	No longer in the address book	لم يعد في دفتر العناوين
+	Remove {name} from the group	إزالة {name} من المجموعة
+	Add members	إضافة أعضاء
+	A name or an email address	اسم أو عنوان بريد إلكتروني
+	Add {name} to the group	إضافة {name} إلى المجموعة
+	Contacts on this computer	جهات الاتصال على هذا الكمبيوتر

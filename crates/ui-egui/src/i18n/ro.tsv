@@ -3484,3 +3484,15 @@ count	occurrences	apariții
 	The password couldn't be kept in this computer's keychain: {error}	Parola nu a putut fi păstrată în keychain-ul acestui computer: {error}
 	This backup is locked with a password. Type it to restore the backup.	Acest backup este blocat cu o parolă. Tastați-o pentru a restaura backupul.
 	Without it a backup can't be restored, and MailCraft can't recover it.	Fără ea, un backup nu poate fi restaurat, iar MailCraft nu o poate recupera.
+	New contact group	Grup de contacte nou
+	Rename contact group	Redenumește grupul de contacte
+	1 member	1 membru
+	{n} members	{n} membri
+	Members	Membri
+	No one is in this group yet.	Acest grup nu are încă membri.
+	No longer in the address book	Nu mai este în agendă
+	Remove {name} from the group	Elimină {name} din grup
+	Add members	Adaugă membri
+	A name or an email address	Un nume sau o adresă de e-mail
+	Add {name} to the group	Adaugă {name} în grup
+	Contacts on this computer	Contacte pe acest computer

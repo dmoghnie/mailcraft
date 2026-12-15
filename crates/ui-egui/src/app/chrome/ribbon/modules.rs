@@ -201,18 +201,32 @@ impl MailApp {
                         acts.push(Action::Dialog(Dialog::new_contact()));
                     }
                 }
+                "contactGroup.create" => {
+                    if widgets::tool_button(ui, Icon::People, "New contact group", &t, !s.accounts.is_empty()).clicked() {
+                        acts.push(Action::Dialog(Dialog::new_contact_group()));
+                    }
+                }
+                // A contact group picked (gap 25): renamed, and deleted with Undo, nothing asked.
                 "contact.update" => {
                     if widgets::tool_button(ui, Icon::Edit, "Edit", &t, picked.is_some()).clicked()
                         && let Some(p) = &picked
                     {
-                        acts.push(Action::Dialog(Dialog::edit_contact(p.card)));
+                        acts.push(Action::Dialog(if p.card.is_group() {
+                            Dialog::rename_contact_group(p.card)
+                        } else {
+                            Dialog::edit_contact(p.card)
+                        }));
                     }
                 }
                 "contact.delete" => {
                     if widgets::tool_button(ui, Icon::Delete, "Delete", &t, picked.is_some()).clicked()
                         && let Some(p) = &picked
                     {
-                        acts.push(Action::Dialog(Dialog::ConfirmDeleteContact { uid: p.card.uid.clone(), name: p.card.display() }));
+                        acts.push(if p.card.is_group() {
+                            Action::Run("contactGroup.delete", json!({"uid": p.card.uid}))
+                        } else {
+                            Action::Dialog(Dialog::ConfirmDeleteContact { uid: p.card.uid.clone(), name: p.card.display() })
+                        });
                     }
                 }
                 // Everyone listed, on paper (issue #329); one alone from their details.

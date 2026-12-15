@@ -3481,3 +3481,15 @@ count	occurrences	회
 	The password couldn't be kept in this computer's keychain: {error}	암호를 이 컴퓨터의 키체인에 보관할 수 없습니다: {error}
 	This backup is locked with a password. Type it to restore the backup.	이 백업은 암호로 잠겨 있습니다. 백업을 복원하려면 암호를 입력하세요.
 	Without it a backup can't be restored, and MailCraft can't recover it.	암호가 없으면 백업을 복원할 수 없으며 MailCraft도 암호를 되찾을 수 없습니다.
+	New contact group	새 연락처 그룹
+	Rename contact group	연락처 그룹 이름 바꾸기
+	1 member	구성원 1명
+	{n} members	구성원 {n}명
+	Members	구성원
+	No one is in this group yet.	이 그룹에는 아직 아무도 없습니다.
+	No longer in the address book	더 이상 주소록에 없음
+	Remove {name} from the group	그룹에서 {name} 제거
+	Add members	구성원 추가
+	A name or an email address	이름 또는 이메일 주소
+	Add {name} to the group	그룹에 {name} 추가
+	Contacts on this computer	이 컴퓨터의 연락처
