@@ -189,7 +189,7 @@ impl Session {
             .find_map(|(a, p)| p.events.iter().find(|e| e.event.uid == uid && e.event.recurrence_id.is_none()).map(|e| (a.as_str(), e)))
     }
 
-    fn new_uid(&mut self) -> String {
+    pub(crate) fn new_uid(&mut self) -> String {
         let n = self.fresh_id();
         format!("{:016x}-{n}@mailcraft", self.seed)
     }

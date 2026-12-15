@@ -24,7 +24,7 @@ pub use autosave::{AutoSave, SAVE_DRAFTS_MAX};
 pub use drafts::Drafted;
 pub(crate) use drafts::DraftedMemo;
 pub(crate) use forgotten::own_text;
-pub use groups::RecipientGroups;
+pub use groups::{ContactGroupMember, RecipientGroups};
 pub(crate) use groups::{DRAFT_GROUPS, DraftGroups, sound_draft_groups};
 pub use quote::Quote;
 pub use reactions::Reactions;

@@ -15,7 +15,7 @@ use super::*;
 const SUGGESTED_MAX: usize = 3;
 
 /// A box's entries, what's still being typed after them as one too (a message is sent with it).
-fn all_entries(text: &str) -> Vec<String> {
+pub(super) fn all_entries(text: &str) -> Vec<String> {
     let (ranges, at) = addr::split_entries(text);
     let mut v: Vec<String> = ranges.into_iter().filter_map(|r| text.get(r)).map(str::to_string).collect();
     let rest = text.get(at..).unwrap_or_default().trim();
@@ -54,7 +54,7 @@ impl Session {
 
     /// The contact group whose card's UID is `uid` (as written, else alike: [`vcard::same_uid`]),
     /// and the account whose address book it's in.
-    fn contact_group(&self, uid: &str) -> Option<(&str, &StoredCard)> {
+    pub(super) fn contact_group(&self, uid: &str) -> Option<(&str, &StoredCard)> {
         let all = || {
             self.accounts
                 .iter()

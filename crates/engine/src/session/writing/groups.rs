@@ -13,8 +13,10 @@ use super::*;
 
 mod contacts;
 mod drafts;
+mod editing;
 
 pub(crate) use drafts::{DRAFT_GROUPS, DraftGroups, sound_draft_groups};
+pub use editing::ContactGroupMember;
 
 /// Addresses asked about in one request at most.
 const ASK_MAX: usize = 20;
