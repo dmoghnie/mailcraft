@@ -90,8 +90,8 @@ impl Arrange {
 }
 
 /// What a list is arranged by that a message's summary doesn't hold: the day its follow-up is
-/// due, the name of the mailbox it's in, and today (the due days' headings are from it). The
-/// session gives them; a test, its own.
+/// due, the name of the mailbox it's in, and today and the first day of the week (the due days'
+/// headings are from them). The session gives them; a test, its own.
 pub trait ListKeys {
     /// The local day a flagged message's follow-up is due, if one was given.
     fn due_day(&self, m: &Summary) -> Option<i64>;
@@ -99,6 +99,8 @@ pub trait ListKeys {
     fn mailbox(&self, account: &str) -> String;
     /// Today's local day.
     fn today(&self) -> i64;
+    /// The day weeks start on (`dates::week`'s numbering), for This week and Next week.
+    fn first_day(&self) -> u32;
 }
 
 impl ListKeys for Session {
@@ -112,6 +114,10 @@ impl ListKeys for Session {
 
     fn today(&self) -> i64 {
         mailcraft_model::dates::today(&self.clock)
+    }
+
+    fn first_day(&self) -> u32 {
+        Session::first_day(self)
     }
 }
 
@@ -248,7 +254,7 @@ pub(super) fn heading_of(
     let heading = match arrange {
         Arrange::Date => Row::Header(date_heading(date)),
         Arrange::Sent => Row::Header(date_heading(m.map_or(date, sent_at))),
-        Arrange::DueDate => Row::Header(TodoGroup::of(m.and_then(|m| keys.due_day(m)), keys.today()).label()),
+        Arrange::DueDate => Row::Header(TodoGroup::of(m.and_then(|m| keys.due_day(m)), keys.today(), keys.first_day()).label()),
         Arrange::Mailbox => Row::Group(m.map(|m| keys.mailbox(&m.key.account)).unwrap_or_default()),
         Arrange::From => Row::Group(m.map(|m| person(Some(&m.from))).unwrap_or_default()),
         Arrange::To => Row::Group(m.map(|m| person(m.to.first())).unwrap_or_default()),

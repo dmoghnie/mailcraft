@@ -111,6 +111,28 @@ fn arranged_by_due_date() {
     assert_eq!(uids(&s), [1, 3, 2, 4, 5, 6]);
 }
 
+/// By due date, This week and Next week start on the first day of the week chosen, as To Do's
+/// do: a day that's next week from Monday is this week from Sunday, or the other way round.
+#[test]
+fn due_date_headings_follow_the_first_day_of_the_week() {
+    use mailcraft_model::dates::week::{MONDAY, SUNDAY};
+    let mut m = came(1, NOW - 600, NOW - 600);
+    m.flags = Flags { flagged: true, ..Default::default() };
+    let mut s = inbox_of(vec![m]);
+    let today = mailcraft_model::dates::today(&s.clock);
+    let label = |day: i64, first: u32| crate::TodoGroup::of(Some(day), today, first).label();
+    let day = (today + 2..today + 14).find(|d| label(*d, MONDAY) != label(*d, SUNDAY)).unwrap();
+    let id = s.list[0].follow_up_id();
+    s.prefs.follow_up.insert(id, day);
+    s.run("calendar.firstDay", &json!({"day": MONDAY})).unwrap();
+    s.run("view.arrange", &json!({"by": "dueDate"})).unwrap();
+    assert_eq!(headings(&s), [label(day, MONDAY)]);
+    s.run("calendar.firstDay", &json!({"day": SUNDAY})).unwrap();
+    s.run("view.arrange", &json!({"by": "date"})).unwrap();
+    s.run("view.arrange", &json!({"by": "dueDate"})).unwrap();
+    assert_eq!(headings(&s), [label(day, SUNDAY)]);
+}
+
 /// By the mailbox it's in, in All Inboxes: each account's mail together under its address,
 /// A to Z whatever its case, newest first within it; reversed, Z to A, still newest first.
 #[test]

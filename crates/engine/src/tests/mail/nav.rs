@@ -333,6 +333,10 @@ impl ListKeys for MadeUp {
     fn today(&self) -> i64 {
         1
     }
+
+    fn first_day(&self) -> u32 {
+        mailcraft_model::dates::week::MONDAY
+    }
 }
 
 /// The comparator `arrange_list` used before names were lower-cased once each: the oracle (and,
