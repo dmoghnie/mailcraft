@@ -373,6 +373,10 @@ pub struct Prefs {
     /// language.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty", deserialize_with = "checked_words")]
     pub dictionary: BTreeSet<String>,
+    /// The words ignored everywhere (Ignore all), kept until cleared: taken as spelled right
+    /// in every language, never listed as the dictionary's.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty", deserialize_with = "checked_words")]
+    pub spelling_ignored: BTreeSet<String>,
     /// Send opens the Spelling window first when the message has misspelled words, as Outlook's
     /// "Always check spelling before sending" (the person can send anyway). Off unless turned on.
     pub spelling_before_send: bool,
@@ -793,6 +797,7 @@ impl Default for Prefs {
             notify_sound: true,
             spelling: true,
             dictionary: BTreeSet::new(),
+            spelling_ignored: BTreeSet::new(),
             spelling_before_send: false,
             compose_font: None,
             interface_font: None,

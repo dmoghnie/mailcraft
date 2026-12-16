@@ -218,6 +218,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({ "added": s.prefs.dictionary.insert(w) }))
         }).setting("dictionary")
         .params(r#"{"word": string (taken as spelled right in every language), "remove"?: true (taken out of the dictionary)}"#),
+        CommandSpec::new("spelling.ignoreAll", "Ignore all", "Message editor › Spelling", |s, v| s.ignore_all(v))
+            .params(r#"{"word": string (ignored everywhere, kept until cleared)} | {"clear": true (every word ignored is marked again; Undo puts them back)}"#),
         CommandSpec::new("options.interfaceFont", "Interface font", "File › Options › General", |s, v| {
             s.prefs.interface_font = font_param(v)?;
             Ok(json!({ "font": s.prefs.interface_font }))

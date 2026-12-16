@@ -105,7 +105,8 @@ objc2 = { version = "0.6.4", default-features = false, features = ["std"] }
 # The Dock's count of unread mail (issue #93), as the window's title has it; whether Reduce motion
 # is on (`desktop/motion.rs`); the part of each screen windows may use (`window/work_areas.rs`).
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSDockTile", "NSWorkspace", "NSAccessibility", "NSScreen", "objc2-core-foundation"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSArray", "NSEnumerator", "NSGeometry"] }
+# The first day of the week the Mac is set to (`platform/week.rs`).
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSArray", "NSEnumerator", "NSGeometry", "NSCalendar"] }
 muda = { version = "0.22", default-features = false }
 # Started for an AI agent (`--minimised`), the app isn't made the active one as it starts
 # (`desktop/launch.rs`): eframe's winit, named for its macOS event loop option.

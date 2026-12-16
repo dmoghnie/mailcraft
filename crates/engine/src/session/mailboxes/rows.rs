@@ -193,13 +193,14 @@ impl Session {
         // The date heading of the last day asked: the list's messages come a day after another
         // (working each one's out was most of laying out tens of thousands).
         let today = self.clock.local_day(self.clock.now);
+        let first_day = self.first_day();
         let mut by_day: Option<(i64, &'static str)> = None;
         let mut date_heading = |date: i64| {
             let day = self.clock.local_day(date);
             match by_day {
                 Some((d, label)) if d == day => label,
                 _ => {
-                    let label = DateGroup::of_day(day, today).label();
+                    let label = DateGroup::of_day(day, today, first_day).label();
                     by_day = Some((day, label));
                     label
                 }

@@ -27,10 +27,11 @@ const PEOPLE_MAX: usize = 50;
 /// an MCP server, or turning one on, starts a program on the person's computer, and signing in
 /// to one uses their own account; a backup copies every account's mail into a folder, so where
 /// and when one is made, and the password it's locked with, are the person's alone, and a restore replaces
-/// everything MailCraft keeps at the next start. Saying MailCraft is left alone
+/// everything MailCraft keeps at the next start; deleting a folder a restore set aside loses what
+/// MailCraft kept before it for good. Saying MailCraft is left alone
 /// (`dataFile.idle`) begins the schedule's backup, so only the window says it, from what the
 /// person does.
-pub const PERSON_ONLY: [&str; 10] = [
+pub const PERSON_ONLY: [&str; 11] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",
@@ -40,6 +41,7 @@ pub const PERSON_ONLY: [&str; 10] = [
     "backup.lock",
     "backup.restore",
     "backup.cancelRestore",
+    "backup.deleteSetAside",
     "dataFile.idle",
 ];
 

@@ -360,7 +360,7 @@ fn the_schedule_is_checked_before_it_is_kept() {
 fn agents_never_back_up_but_can_see_how_backups_go() {
     let (mut s, _, _) = with_data_file("agents");
     s.prefs.agents_run = true;
-    for id in ["backup.now", "backup.stop", "backup.schedule", "backup.lock", "backup.restore", "backup.cancelRestore"] {
+    for id in ["backup.now", "backup.stop", "backup.schedule", "backup.lock", "backup.restore", "backup.cancelRestore", "backup.deleteSetAside"] {
         let refused = s.agent_may_run(id, &json!({})).unwrap_err();
         assert!(refused.contains("backs up its data folder"), "{id}: {refused}");
     }
@@ -385,7 +385,16 @@ fn the_backup_commands_survive_junk_params_where_backups_are_made() {
         json!({"folder": "\u{0}/x", "every": 7, "keep": "7"}),
         json!({"folder": "x".repeat(10_000), "keep": 2.5}),
     ];
-    for id in ["backup.schedule", "backup.now", "backup.status", "backup.stop", "backup.lock", "backup.restore", "backup.cancelRestore"] {
+    for id in [
+        "backup.schedule",
+        "backup.now",
+        "backup.status",
+        "backup.stop",
+        "backup.lock",
+        "backup.restore",
+        "backup.cancelRestore",
+        "backup.deleteSetAside",
+    ] {
         for p in &junk {
             let _ = s.run(id, p);
         }
@@ -431,6 +440,38 @@ fn a_restore_is_asked_for_checked_and_called_off_and_waits_for_the_next_start() 
     let disabled = |r: CmdResult| matches!(r, Err(CmdError::Disabled(e)) if e.contains("aren't made here"));
     assert!(disabled(s.run("backup.restore", &json!({"folder": backup.display().to_string()}))));
     assert!(disabled(s.run("backup.cancelRestore", &json!({}))));
+}
+
+/// Gap 20: the folders restores set aside are listed by `backup.status`, and
+/// `backup.deleteSetAside` deletes one; never a folder MailCraft didn't set aside, nor the data
+/// folder or the data files' folder in use.
+#[test]
+fn a_folder_a_restore_set_aside_is_listed_and_deleted_when_asked() {
+    let (mut s, _, _) = with_data_file("set-aside");
+    let store = s.store.clone().unwrap();
+    let (root, files) = (store.root().to_path_buf(), store.data_files_dir().unwrap());
+    assert_eq!(s.backup_status()["setAside"], json!([]));
+    // As a restore that's done leaves it, and one named so by hand.
+    let aside = root.with_file_name("app before restore 2026-12-14 1030");
+    std::fs::create_dir_all(&aside).unwrap();
+    std::fs::write(aside.join(mailcraft_store::location::backups::ASIDE_MARK), b"").unwrap();
+    std::fs::write(aside.join("accounts.json"), b"[]").unwrap();
+    let by_hand = root.with_file_name("app before restore 2020-01-01 0000");
+    std::fs::create_dir_all(&by_hand).unwrap();
+    let aside_text = aside.display().to_string();
+    assert_eq!(s.backup_status()["setAside"], json!([aside_text]));
+
+    assert!(matches!(s.run("backup.deleteSetAside", &json!({})), Err(CmdError::Params(_))));
+    assert!(matches!(s.run("backup.deleteSetAside", &json!({"folder": "app before restore 2026-12-14 1030"})), Err(CmdError::Params(_))));
+    for not_one in [&root, &files, &by_hand] {
+        let r = s.run("backup.deleteSetAside", &json!({"folder": not_one.display().to_string()}));
+        assert!(matches!(&r, Err(CmdError::Failed(e)) if e.contains("isn't a folder a restore set aside")), "{r:?}");
+        assert!(not_one.is_dir());
+    }
+    let status = s.run("backup.deleteSetAside", &json!({"folder": aside_text})).unwrap();
+    assert_eq!(status["setAside"], json!([]), "{status}");
+    assert!(!aside.exists() && by_hand.is_dir());
+    assert!(store.load_folders(&s.accounts[0].config.id).is_ok(), "the data folder goes on as it was");
 }
 
 /// `mailcraft-cli backup` asking the open window: a dated backup keeps the number asked for; it

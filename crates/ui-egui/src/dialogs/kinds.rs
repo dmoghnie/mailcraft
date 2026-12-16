@@ -34,6 +34,7 @@ impl Dialog {
                 self,
                 Dialog::ConfirmDelete { .. }
                     | Dialog::ConfirmDeleteContact { .. }
+                    | Dialog::DeleteSetAside { .. }
                     | Dialog::RevokeBrowser { .. }
                     | Dialog::ConfirmEmpty { .. }
                     | Dialog::DeleteFolder { .. }

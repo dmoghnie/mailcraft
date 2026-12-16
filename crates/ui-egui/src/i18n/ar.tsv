@@ -3345,12 +3345,12 @@ count	occurrences	مرات
 	Older backups MailCraft made here are removed once a new one is made.	تُزال النسخ الأقدم التي أنشأها MailCraft هنا بمجرد إنشاء نسخة جديدة.
 	On Windows, the agents' store isn't in backups yet.	على Windows، لا يدخل مخزن الوكلاء في النسخ الاحتياطية بعد.
 	On a schedule	وفق جدول
-	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	تُستعاد النسخة الاحتياطية في المرة القادمة التي يبدأ فيها MailCraft. وما يحفظه MailCraft الآن يُنحّى جانبًا بجواره، ولا يُحذف أبدًا.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it until you delete it.	تُستعاد النسخة الاحتياطية في المرة القادمة التي يبدأ فيها MailCraft. وما يحفظه MailCraft الآن يُنحّى جانبًا بجواره، حتى تحذفه.
 	Restore a backup…	استعادة نسخة احتياطية…
 	The backup in {folder} is restored the next time MailCraft starts.	تُستعاد النسخة الاحتياطية في {folder} في المرة القادمة التي يبدأ فيها MailCraft.
 	Restore from	الاستعادة من
 	Quit to restore the backup?	هل تريد الإنهاء لاستعادة النسخة الاحتياطية؟
-	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	تُستعاد النسخة الاحتياطية في المرة القادمة التي يبدأ فيها MailCraft. وما يحفظه MailCraft الآن يُنحّى جانبًا بجواره، ويُعاد تسميته بالتاريخ، ولا يُحذف أبدًا. أنهِ الآن، ثم افتح MailCraft مرة أخرى.
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, until you delete it. Quit now, then open MailCraft again.	تُستعاد النسخة الاحتياطية في المرة القادمة التي يبدأ فيها MailCraft. وما يحفظه MailCraft الآن يُنحّى جانبًا بجواره، ويُعاد تسميته بالتاريخ، حتى تحذفه. أنهِ الآن، ثم افتح MailCraft مرة أخرى.
 	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	استُعيدت النسخة الاحتياطية من {folder}. وما كان يحفظه MailCraft قبلها مُنحّى جانبًا في {aside}.
 	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	ليست في النسخة الاحتياطية، لأنها كانت تُحفظ خارج مجلد ملفات البيانات: {files}. افتحها مرة أخرى إن لم تكن في مكانها.
 	A restore wasn't done, and everything is as it was: {error}	لم تتم الاستعادة، وكل شيء كما كان: {error}
@@ -3486,3 +3486,12 @@ count	occurrences	مرات
 	The password couldn't be kept in this computer's keychain: {error}	تعذّر حفظ كلمة المرور في سلسلة مفاتيح هذا الكمبيوتر: {error}
 	This backup is locked with a password. Type it to restore the backup.	هذه النسخة الاحتياطية مقفلة بكلمة مرور. اكتبها لاستعادة النسخة.
 	Without it a backup can't be restored, and MailCraft can't recover it.	بدونها لا يمكن استعادة النسخة الاحتياطية، ولا يمكن لـ MailCraft استرجاعها.
+	Ignored words	الكلمات المتجاهَلة
+	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	الكلمات المتجاهَلة بـ«تجاهل الكل»: {n}. لا تُعلَّم بأنها خاطئة الإملاء.
+	Ignored words cleared	مُسحت الكلمات المتجاهَلة
+	Set aside by a restore	نُحّي جانبًا عند الاستعادة
+	Delete…	حذف…
+	Delete the folder set aside?	حذف المجلد المُنحّى جانبًا؟
+	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	يُحذف ما كان MailCraft يحفظه قبل الاستعادة من هذا الحاسوب، بكل ما فيه. لا يمكن التراجع عن ذلك.
+	Delete folder	حذف المجلد
+	The folder set aside is deleted	حُذف المجلد المُنحّى جانبًا

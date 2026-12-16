@@ -21,11 +21,12 @@ fn writing(name: &str, subject: &str, body: &str) -> (MailApp, egui::Context) {
     (a, ctx)
 }
 
-/// Click the last control named `label`: of two of that name, the one in the window drawn over
-/// the other.
-fn click_last_named(ctx: &egui::Context, a: &mut MailApp, label: &str) {
+/// Click the lowest control named `label`: of two of that name, the dialog's, under the message
+/// window's toolbar. By where it is, as the screen reader's nodes come in no set order (a
+/// dialog's are placed by its kind's id).
+fn click_lowest_named(ctx: &egui::Context, a: &mut MailApp, label: &str) {
     let all = named(ctx, a, SIZE);
-    let at = all.iter().rev().filter(|n| n.label.as_deref() == Some(label) && !n.disabled).find_map(Named::centre);
+    let at = all.iter().filter(|n| n.label.as_deref() == Some(label) && !n.disabled).filter_map(Named::centre).max_by(|p, q| p.y.total_cmp(&q.y));
     click(ctx, a, at.unwrap_or_else(|| panic!("no {label} to click")));
 }
 
@@ -143,7 +144,7 @@ fn send_shows_the_misspelled_words_first_when_asked_to() {
     frame(&ctx, &mut a, vec![]);
     assert_eq!(shown_word(&a), None);
     // The Spelling window's Send, drawn over the message's own.
-    click_last_named(&ctx, &mut a, "Send");
+    click_lowest_named(&ctx, &mut a, "Send");
     assert!(a.session.compose.is_none(), "sent");
 
     // Nothing misspelled, or the option off: sent at once.
@@ -269,4 +270,47 @@ Can you send the framess? Thanks, Ngozi Okafor\r\n";
     a.run("options.spellingBeforeSend", json!({"on": true}));
     click_named(&ctx, &mut a, "Send");
     assert!(a.ui.dialog.is_none() && a.session.compose.is_none(), "sent");
+}
+
+/// Gap 6: Ignore all in the subject's menu takes the line off its word and keeps it with the
+/// preferences; clearing the words ignored marks it again, and Undo ignores it again. (A word no
+/// other test uses: the checker's words are the process's.)
+#[test]
+fn ignore_all_lasts_until_the_words_ignored_are_cleared() {
+    let (mut a, ctx) = writing("spelling-ignored", "Ask Vrexquillon", "Hello there");
+    let lines = wavy_lines(&ctx, &mut a);
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    click_at(&ctx, &mut a, lines[0] + egui::vec2(8.0, -6.0), egui::PointerButton::Secondary, Modifiers::NONE);
+    let ignore = drawn_text(&ctx, &mut a, SIZE).into_iter().find(|d| d.text == "Ignore all").expect("Ignore all in the menu").rect.center();
+    click(&ctx, &mut a, ignore);
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.session.prefs.spelling_ignored.contains("Vrexquillon"), "kept with the preferences");
+    // Out of the box, so the word isn't taken for one being typed (the test's clock is at 0).
+    ctx.memory_mut(|m| m.stop_text_input());
+    assert!(wavy_lines(&ctx, &mut a).is_empty(), "ignored");
+
+    a.run("spelling.ignoreAll", json!({"clear": true}));
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(wavy_lines(&ctx, &mut a).len(), 1, "marked again once cleared");
+    a.run("edit.undo", json!({}));
+    frame(&ctx, &mut a, vec![]);
+    assert!(wavy_lines(&ctx, &mut a).is_empty(), "ignored again with Undo");
+    a.run("spelling.ignoreAll", json!({"clear": true}));
+    frame(&ctx, &mut a, vec![]);
+}
+
+/// Gap 6: the Spelling window's Ignore all keeps the word with the preferences and goes on to
+/// the next misspelled word, the word ignored left out of it from then on.
+#[test]
+fn the_spelling_windows_ignore_all_keeps_the_word() {
+    let (mut a, ctx) = writing("spelling-window-ignored", "Plans", "Ask Plorvendax. Then Plorvendax again, tomorow.");
+    frame(&ctx, &mut a, vec![key(Key::F7, Modifiers::NONE)]);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(shown_word(&a).as_deref(), Some("Plorvendax"));
+    click_named(&ctx, &mut a, "Ignore all");
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.session.prefs.spelling_ignored.contains("Plorvendax"), "kept with the preferences");
+    assert_eq!(shown_word(&a).as_deref(), Some("tomorow"), "on past each place it's written");
+    a.run("spelling.ignoreAll", json!({"clear": true}));
+    frame(&ctx, &mut a, vec![]);
 }

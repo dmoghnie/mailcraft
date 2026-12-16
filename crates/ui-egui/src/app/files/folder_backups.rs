@@ -66,6 +66,8 @@ pub(crate) struct Status {
     pub(crate) overdue: bool,
     /// The restore waiting for the next start.
     pub(crate) restore: Option<restoring::Waiting>,
+    /// The folders restores set aside (their full paths), which can be deleted.
+    pub(crate) set_aside: Vec<String>,
     /// Why the password backups are locked with, or a backup restored is, couldn't be kept in
     /// the keychain.
     pub(crate) password_error: Option<String>,

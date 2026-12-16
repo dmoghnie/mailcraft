@@ -128,7 +128,7 @@ impl Headings {
         match self.last {
             Some((d, label)) if d == day => label,
             _ => {
-                let label = DateGroup::of_day(day, self.today).label();
+                let label = DateGroup::of_day(day, self.today, self.clock.first_day).label();
                 self.last = Some((day, label));
                 label
             }
@@ -172,7 +172,7 @@ impl Session {
         let headed = old_rows.as_ref().map_or(0, |r| r.rows.len()).saturating_add(fresh.len().saturating_mul(2));
         let mut rows =
             NewRows { rows: reuse(std::mem::take(&mut spare.rows), headed), msg_rows: reuse(std::mem::take(&mut spare.msg_rows), n), last: None };
-        let mut headings = Headings { clock: self.clock, today: mailcraft_model::dates::today(&self.clock), last: None };
+        let mut headings = Headings { clock: self.clock.weeks_from(self.first_day()), today: mailcraft_model::dates::today(&self.clock), last: None };
         let mut fresh = fresh.into_iter().peekable();
         for (i, m) in old.drain(..).enumerate() {
             let h = kept.get(i).copied().filter(|_| known).unwrap_or_else(|| key_hash(&m.key));

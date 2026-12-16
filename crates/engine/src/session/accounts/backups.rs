@@ -197,6 +197,7 @@ impl Session {
             o.insert("running".into(), running.unwrap_or_default());
             o.insert("last".into(), last.unwrap_or_default());
             o.insert("restore".into(), self.restore_json());
+            o.insert("setAside".into(), self.set_aside_json());
             o.insert("passwordError".into(), self.backups.password_error.clone().into());
         }
         status
@@ -242,5 +243,13 @@ impl Session {
 
     fn restore_json(&self) -> serde_json::Value {
         serde_json::Value::Null
+    }
+
+    pub fn delete_set_aside(&mut self, _folder: &str) -> CmdResult {
+        Err(CmdError::Failed("backups of a data folder aren't made here".into()))
+    }
+
+    fn set_aside_json(&self) -> serde_json::Value {
+        serde_json::Value::Array(Vec::new())
     }
 }

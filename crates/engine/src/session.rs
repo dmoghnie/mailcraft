@@ -236,6 +236,8 @@ pub enum Undo {
     /// A deal changed by hand (`hub.save`): the changes that put its fields and links back, and
     /// how many times the store had been restored then ([`crate::hub::Hub::restores`]).
     Deal { writes: Vec<crate::hub::HubWrite>, restores: u32 },
+    /// The words ignored everywhere, cleared (`spelling.ignoreAll`'s `clear`): ignored again.
+    IgnoredWords { words: BTreeSet<String> },
 }
 
 /// A message's follow-up as MailCraft kept it, for Undo: by its follow-up id, its due and done
@@ -738,7 +740,7 @@ impl Session {
     }
 
     pub fn set_clock(&mut self, now: i64, offset: i32) {
-        self.clock = Clock::new(now, offset).in_zone(self.clock.zone).styled(self.prefs.date_style);
+        self.clock = Clock::new(now, offset).in_zone(self.clock.zone).styled(self.prefs.date_style).weeks_from(self.first_day());
     }
 
     /// The local time zone, by the name the system gives (`Europe/Berlin`): times then show

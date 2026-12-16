@@ -56,8 +56,8 @@ pub use dated::{Dated, Made, back_up_into};
 pub use locked::{Password, fuzz_locked};
 pub use manifest::{Brought, Checked, backup_locked, bring_back, check_backup, fuzz_manifest};
 pub use restore::{
-    NotRestored, PendingRestore, RestoreOutcome, Restored, apply_pending_restore, ask_restore, cancel_restore, fuzz_restore_record, pending_restore,
-    restore_file,
+    ASIDE_MARK, NotRestored, PendingRestore, RestoreOutcome, Restored, apply_pending_restore, ask_restore, cancel_restore, delete_set_aside,
+    fuzz_restore_record, pending_restore, restore_file, set_aside_folders,
 };
 pub use retention::{BackupName, backup_name};
 pub use schedule::{
@@ -180,6 +180,8 @@ pub enum BackupFailure {
     WrongPassword,
     /// A backup to lock was given an empty password.
     NoPassword,
+    /// A folder asked to be deleted that isn't one a restore set aside.
+    NotSetAside(PathBuf),
 }
 
 impl std::fmt::Display for BackupFailure {
@@ -216,6 +218,7 @@ impl std::fmt::Display for BackupFailure {
             Self::Locked => f.write_str("the backup is locked with a password: give its password to restore it"),
             Self::WrongPassword => f.write_str("that isn't the backup's password"),
             Self::NoPassword => f.write_str("a backup can't be locked with an empty password"),
+            Self::NotSetAside(folder) => write!(f, "{} isn't a folder a restore set aside", folder.display()),
         }
     }
 }

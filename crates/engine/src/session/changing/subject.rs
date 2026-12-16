@@ -331,7 +331,8 @@ impl Session {
                 | Undo::EventMove { .. }
                 | Undo::EventCalendar { .. }
                 | Undo::Rule { .. }
-                | Undo::Deal { .. } => {}
+                | Undo::Deal { .. }
+                | Undo::IgnoredWords { .. } => {}
             }
         }
         // In the list kept in memory until its folder is read again.

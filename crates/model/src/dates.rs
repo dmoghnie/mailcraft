@@ -27,6 +27,10 @@ pub struct Clock {
     /// How dates and times are written (issue #46).
     #[serde(skip)]
     pub style: DateStyle,
+    /// The day weeks start on (0 Monday … 6 Sunday): the message list's headings by week and
+    /// search's `this week` and `last week` count from it.
+    #[serde(skip)]
+    pub first_day: u32,
 }
 
 /// How dates are written (issue #46): the order of a date's day, month and year, the clock, and
@@ -103,7 +107,13 @@ impl DateOrder {
 
 impl Clock {
     pub fn new(now: i64, offset: i32) -> Clock {
-        Clock { now, offset: offset.clamp(-14 * 3600, 14 * 3600), zone: None, style: DateStyle::default() }
+        Clock { now, offset: offset.clamp(-14 * 3600, 14 * 3600), zone: None, style: DateStyle::default(), first_day: week::MONDAY }
+    }
+
+    /// The same clock, its weeks starting on `first_day` (0 Monday … 6 Sunday; a larger number
+    /// is taken as its weekday).
+    pub fn weeks_from(self, first_day: u32) -> Clock {
+        Clock { first_day: first_day % 7, ..self }
     }
 
     /// The same clock in a time zone.
@@ -251,7 +261,7 @@ pub enum DateGroup {
     Future,
     Today,
     Yesterday,
-    /// Earlier this week (Monday-based); the weekday 0–6.
+    /// Earlier this week (from the first day of the week); the weekday 0 Monday … 6 Sunday.
     ThisWeek(u32),
     LastWeek,
     TwoWeeksAgo,
@@ -264,11 +274,12 @@ pub enum DateGroup {
 
 impl DateGroup {
     pub fn of(t: i64, clock: &Clock) -> DateGroup {
-        DateGroup::of_day(clock.local_day(t), today(clock))
+        DateGroup::of_day(clock.local_day(t), today(clock), clock.first_day)
     }
 
-    /// The group of the local day `day` ([`Clock::local_day`]), `today` being today's.
-    pub fn of_day(day: i64, today: i64) -> DateGroup {
+    /// The group of the local day `day` ([`Clock::local_day`]), `today` being today's, weeks
+    /// starting on `first_day` (0 Monday … 6 Sunday).
+    pub fn of_day(day: i64, today: i64, first_day: u32) -> DateGroup {
         let diff = today - day;
         if diff < 0 {
             return DateGroup::Future;
@@ -279,17 +290,17 @@ impl DateGroup {
         if diff == 1 {
             return DateGroup::Yesterday;
         }
-        let week_start = today - i64::from(weekday_index(today));
-        if day >= week_start {
+        let start = week_start(today, first_day);
+        if day >= start {
             return DateGroup::ThisWeek(weekday_index(day));
         }
-        if day >= week_start - 7 {
+        if day >= start.saturating_sub(7) {
             return DateGroup::LastWeek;
         }
-        if day >= week_start - 14 {
+        if day >= start.saturating_sub(14) {
             return DateGroup::TwoWeeksAgo;
         }
-        if day >= week_start - 21 {
+        if day >= start.saturating_sub(21) {
             return DateGroup::ThreeWeeksAgo;
         }
         let (ty, tm, _) = civil_from_days(today);
@@ -572,10 +583,31 @@ mod tests {
         assert_eq!(DateGroup::of(NOW - 400 * day, &clock), DateGroup::Older);
         // From Friday 30 October 2026: the 2nd is this month, not last; 28 September is.
         let (today, second, september) = (20756, 20728, 20724);
-        assert_eq!(DateGroup::of_day(second, today), DateGroup::ThisMonth);
-        assert_eq!(DateGroup::of_day(today - 22, today), DateGroup::ThreeWeeksAgo);
-        assert_eq!(DateGroup::of_day(september, today), DateGroup::LastMonth);
-        assert_eq!(DateGroup::of_day(september - 40, today), DateGroup::Older);
+        assert_eq!(DateGroup::of_day(second, today, week::MONDAY), DateGroup::ThisMonth);
+        assert_eq!(DateGroup::of_day(today - 22, today, week::MONDAY), DateGroup::ThreeWeeksAgo);
+        assert_eq!(DateGroup::of_day(september, today, week::MONDAY), DateGroup::LastMonth);
+        assert_eq!(DateGroup::of_day(september - 40, today, week::MONDAY), DateGroup::Older);
+    }
+
+    #[test]
+    fn the_weeks_headings_start_on_the_first_day_set() {
+        // Wednesday 14 October 2026: Sunday the 11th is this week when weeks start on Sunday,
+        // last week when they start on Monday; Saturday the 10th this week from Saturday.
+        let day = 86_400;
+        let sunday = NOW - 3 * day;
+        let saturday = NOW - 4 * day;
+        let clock = Clock::new(NOW, 0);
+        assert_eq!(DateGroup::of(sunday, &clock), DateGroup::LastWeek);
+        assert_eq!(DateGroup::of(sunday, &clock.weeks_from(week::SUNDAY)), DateGroup::ThisWeek(6));
+        assert_eq!(DateGroup::of(saturday, &clock.weeks_from(week::SUNDAY)), DateGroup::LastWeek);
+        assert_eq!(DateGroup::of(saturday, &clock.weeks_from(week::SATURDAY)), DateGroup::ThisWeek(5));
+        // Two weeks back from a Sunday start: Saturday 3 October is two weeks ago, not three.
+        assert_eq!(DateGroup::of(NOW - 11 * day, &clock.weeks_from(week::SUNDAY)), DateGroup::TwoWeeksAgo);
+        assert_eq!(DateGroup::of(NOW - 11 * day, &clock), DateGroup::TwoWeeksAgo);
+        assert_eq!(DateGroup::of(NOW - 10 * day, &clock.weeks_from(week::SUNDAY)), DateGroup::LastWeek);
+        assert_eq!(DateGroup::of(NOW - 10 * day, &clock), DateGroup::TwoWeeksAgo);
+        // A first day out of range is taken as its weekday.
+        assert_eq!(clock.weeks_from(13).first_day, week::SUNDAY);
     }
 
     /// Issue #46: dates written day first, month first or with dots, on a 12-hour clock, and the

@@ -120,3 +120,34 @@ fn a_long_misspelled_word_is_changed() {
     let too_long = "q".repeat(20_001);
     assert!(s.run("compose.spelling", &json!({"word": too_long, "to": "it", "body": [4]})).is_err());
 }
+
+/// Ignore all (gap 6): the word kept with the preferences, so it's ignored after MailCraft
+/// restarts too; cleared all at once, Undo putting them back; read from disk only as words.
+#[test]
+fn words_ignored_are_kept_until_cleared() {
+    let mut s = sample_session("spelling-ignored");
+    assert_eq!(s.run("spelling.ignoreAll", &json!({"word": " Qwzorbix "})).unwrap()["ignored"], true);
+    assert_eq!(s.run("spelling.ignoreAll", &json!({"word": "Qwzorbix"})).unwrap()["ignored"], false);
+    s.run("spelling.ignoreAll", &json!({"word": "Zxqvintor"})).unwrap();
+    assert!(s.prefs.dictionary.is_empty(), "not the dictionary's");
+    for bad in [json!({"word": ""}), json!({"word": "two words"}), json!({"word": "x".repeat(101)}), json!({}), json!({"clear": "yes"})] {
+        assert!(s.run("spelling.ignoreAll", &bad).is_err(), "{bad}");
+    }
+
+    // Kept with the preferences, and read back from disk only as words.
+    let saved = serde_json::to_value(&s.prefs).unwrap();
+    assert_eq!(saved["spellingIgnored"], json!(["Qwzorbix", "Zxqvintor"]));
+    let mut read = saved.clone();
+    read["spellingIgnored"] = json!(["ok", "", "two words", "x".repeat(500)]);
+    assert_eq!(serde_json::from_value::<crate::Prefs>(read).unwrap().spelling_ignored.iter().collect::<Vec<_>>(), ["ok"]);
+    let restarted: crate::Prefs = serde_json::from_value(saved).unwrap();
+    assert_eq!(restarted.spelling_ignored, s.prefs.spelling_ignored);
+
+    // Cleared: none left, and Undo puts them back.
+    assert_eq!(s.run("spelling.ignoreAll", &json!({"clear": true})).unwrap()["cleared"], 2);
+    assert!(s.prefs.spelling_ignored.is_empty());
+    assert!(serde_json::to_value(&s.prefs).unwrap().get("spellingIgnored").is_none());
+    assert_eq!(s.run("spelling.ignoreAll", &json!({"clear": true})).unwrap()["cleared"], 0, "none to clear");
+    s.run("edit.undo", &json!({})).unwrap();
+    assert_eq!(s.prefs.spelling_ignored.iter().collect::<Vec<_>>(), ["Qwzorbix", "Zxqvintor"]);
+}

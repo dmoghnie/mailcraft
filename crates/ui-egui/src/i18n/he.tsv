@@ -3336,12 +3336,12 @@ count	occurrences	פעמים
 	Older backups MailCraft made here are removed once a new one is made.	גיבויים ישנים יותר ש-MailCraft יצר כאן מוסרים ברגע שנוצר גיבוי חדש.
 	On Windows, the agents' store isn't in backups yet.	ב-Windows, אחסון הסוכנים עדיין לא נכלל בגיבויים.
 	On a schedule	לפי לוח זמנים
-	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	גיבוי משוחזר בפעם הבאה ש-MailCraft מופעל. מה ש-MailCraft שומר עכשיו מועבר הצידה לידו, ולעולם לא נמחק.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it until you delete it.	גיבוי משוחזר בפעם הבאה ש-MailCraft מופעל. מה ש-MailCraft שומר עכשיו מועבר הצידה לידו, עד שתמחקו אותו.
 	Restore a backup…	שחזור גיבוי…
 	The backup in {folder} is restored the next time MailCraft starts.	הגיבוי ב-{folder} ישוחזר בפעם הבאה ש-MailCraft מופעל.
 	Restore from	שחזור מתוך
 	Quit to restore the backup?	לצאת כדי לשחזר את הגיבוי?
-	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	הגיבוי ישוחזר בפעם הבאה ש-MailCraft מופעל. מה ש-MailCraft שומר עכשיו מועבר הצידה לידו, שמו משתנה עם התאריך, ולעולם לא נמחק. צאו עכשיו, ואז פתחו שוב את MailCraft.
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, until you delete it. Quit now, then open MailCraft again.	הגיבוי ישוחזר בפעם הבאה ש-MailCraft מופעל. מה ש-MailCraft שומר עכשיו מועבר הצידה לידו, שמו משתנה עם התאריך, עד שתמחקו אותו. צאו עכשיו, ואז פתחו שוב את MailCraft.
 	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	הגיבוי מ-{folder} שוחזר. מה ש-MailCraft שמר קודם הועבר הצידה אל {aside}.
 	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	לא נכללו בגיבוי, כי נשמרו מחוץ לתיקיית קובצי הנתונים: {files}. פתחו אותם שוב אם הם לא נמצאים במקומם.
 	A restore wasn't done, and everything is as it was: {error}	שחזור לא בוצע, והכול נשאר כפי שהיה: {error}
@@ -3477,3 +3477,12 @@ count	occurrences	פעמים
 	The password couldn't be kept in this computer's keychain: {error}	לא ניתן היה לשמור את הסיסמה במחזיק המפתחות של המחשב הזה: {error}
 	This backup is locked with a password. Type it to restore the backup.	הגיבוי הזה נעול בסיסמה. הקלידו אותה כדי לשחזר את הגיבוי.
 	Without it a backup can't be restored, and MailCraft can't recover it.	בלעדיה אי אפשר לשחזר גיבוי, ו-MailCraft לא יכול לשחזר אותה.
+	Ignored words	מילים שמתעלמים מהן
+	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	מילים שמתעלמים מהן עם „התעלם מהכול”: {n}. הן לא מסומנות כשגיאות כתיב.
+	Ignored words cleared	רשימת המילים שמתעלמים מהן נוקתה
+	Set aside by a restore	הועבר הצידה בשחזור
+	Delete…	מחק…
+	Delete the folder set aside?	למחוק את התיקייה שהועברה הצידה?
+	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	מה ש-MailCraft שמר לפני השחזור יימחק מהמחשב הזה, עם כל מה שבו. אי אפשר לבטל את זה.
+	Delete folder	מחק תיקייה
+	The folder set aside is deleted	התיקייה שהועברה הצידה נמחקה

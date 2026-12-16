@@ -3337,12 +3337,12 @@ count	occurrences	回
 	Older backups MailCraft made here are removed once a new one is made.	MailCraft がここに作成した古いバックアップは、新しいバックアップができると削除されます。
 	On Windows, the agents' store isn't in backups yet.	Windows では、エージェントのストレージはまだバックアップに含まれません。
 	On a schedule	スケジュール
-	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	バックアップは MailCraft の次回起動時に復元されます。MailCraft が現在保存しているものはその横に退避され、削除されることはありません。
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it until you delete it.	バックアップは MailCraft の次回起動時に復元されます。MailCraft が現在保存しているものは削除するまでその横に退避されます。
 	Restore a backup…	バックアップを復元…
 	The backup in {folder} is restored the next time MailCraft starts.	{folder} のバックアップは MailCraft の次回起動時に復元されます。
 	Restore from	復元元
 	Quit to restore the backup?	終了してバックアップを復元しますか?
-	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	バックアップは MailCraft の次回起動時に復元されます。MailCraft が現在保存しているものはその横に退避され、日付付きの名前に変更されて、削除されることはありません。今すぐ終了してから、MailCraft をもう一度開いてください。
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, until you delete it. Quit now, then open MailCraft again.	バックアップは MailCraft の次回起動時に復元されます。MailCraft が現在保存しているものはその横に退避され、日付付きの名前に変更されて、削除するまで残ります。今すぐ終了してから、MailCraft をもう一度開いてください。
 	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	{folder} のバックアップを復元しました。以前 MailCraft が保存していたものは {aside} に退避されています。
 	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	データ ファイル フォルダーの外に保存されていたため、バックアップに含まれていません: {files}。元の場所にない場合は、もう一度開いてください。
 	A restore wasn't done, and everything is as it was: {error}	復元は行われず、すべて元のままです: {error}
@@ -3478,3 +3478,12 @@ count	occurrences	回
 	The password couldn't be kept in this computer's keychain: {error}	パスワードをこのコンピューターのキーチェーンに保管できませんでした: {error}
 	This backup is locked with a password. Type it to restore the backup.	このバックアップはパスワードでロックされています。復元するにはパスワードを入力してください。
 	Without it a backup can't be restored, and MailCraft can't recover it.	パスワードがないとバックアップは復元できず、MailCraft でもパスワードを取り戻すことはできません。
+	Ignored words	無視する単語
+	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	「すべて無視」で無視した単語: {n} 語。スペルミスとして示されません。
+	Ignored words cleared	無視する単語をクリアしました
+	Set aside by a restore	復元時に退避
+	Delete…	削除…
+	Delete the folder set aside?	退避したフォルダーを削除しますか?
+	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	復元の前に MailCraft が保存していたものが、中身ごとこのコンピューターから削除されます。元に戻すことはできません。
+	Delete folder	フォルダーを削除
+	The folder set aside is deleted	退避したフォルダーを削除しました

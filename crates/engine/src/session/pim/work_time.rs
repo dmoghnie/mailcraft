@@ -88,6 +88,7 @@ impl Session {
     pub fn set_first_day(&mut self, day: u32) -> CmdResult {
         let d = u8::try_from(day).ok().filter(|d| *d < 7).ok_or_else(|| CmdError::Params(format!("a day is 0 (Monday) to 6 (Sunday), not {day}")))?;
         self.prefs.first_day = Some(d);
+        self.clock = self.clock.weeks_from(u32::from(d));
         Ok(serde_json::json!({"day": d}))
     }
 

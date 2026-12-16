@@ -3349,12 +3349,12 @@ count	occurrences	次
 	Older backups MailCraft made here are removed once a new one is made.	新備份完成後，MailCraft 在此處製作的較舊備份會被刪除。
 	On Windows, the agents' store isn't in backups yet.	在 Windows 上，代理程式儲存空間尚未包含在備份中。
 	On a schedule	排程
-	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	備份會在 MailCraft 下次啟動時還原。MailCraft 現有的內容會移到旁邊保留，絕不刪除。
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it until you delete it.	備份會在 MailCraft 下次啟動時還原。MailCraft 現有的內容會移到旁邊保留，直到你刪除它。
 	Restore a backup…	還原備份…
 	The backup in {folder} is restored the next time MailCraft starts.	{folder} 中的備份會在 MailCraft 下次啟動時還原。
 	Restore from	還原自
 	Quit to restore the backup?	結束以還原備份？
-	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	備份會在 MailCraft 下次啟動時還原。MailCraft 現有的內容會移到旁邊保留，以日期重新命名，絕不刪除。請現在結束，然後再次開啟 MailCraft。
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, until you delete it. Quit now, then open MailCraft again.	備份會在 MailCraft 下次啟動時還原。MailCraft 現有的內容會移到旁邊保留，以日期重新命名，直到你刪除它。請現在結束，然後再次開啟 MailCraft。
 	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	已還原來自 {folder} 的備份。MailCraft 之前保存的內容已移到 {aside} 保留。
 	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	以下檔案保存在資料檔案資料夾之外，因此不在備份中：{files}。如果它們不在原處，請重新開啟。
 	A restore wasn't done, and everything is as it was: {error}	未執行還原，一切保持原樣：{error}
@@ -3490,3 +3490,12 @@ count	occurrences	次
 	The password couldn't be kept in this computer's keychain: {error}	無法將密碼保存在這台電腦的鑰匙圈中: {error}
 	This backup is locked with a password. Type it to restore the backup.	此備份已用密碼鎖定。輸入密碼以還原備份。
 	Without it a backup can't be restored, and MailCraft can't recover it.	沒有密碼就無法還原備份，MailCraft 也無法找回密碼。
+	Ignored words	已略過的單字
+	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	以「全部略過」略過的單字：{n} 個。它們不會被標為拼字錯誤。
+	Ignored words cleared	已清除略過的單字
+	Set aside by a restore	還原時移到旁邊保留
+	Delete…	刪除…
+	Delete the folder set aside?	刪除移到旁邊保留的資料夾？
+	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	MailCraft 在還原前保存的內容會連同其中的一切從這台電腦上刪除。此動作無法復原。
+	Delete folder	刪除資料夾
+	The folder set aside is deleted	已刪除移到旁邊保留的資料夾

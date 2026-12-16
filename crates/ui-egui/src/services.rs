@@ -229,6 +229,11 @@ pub trait Services: Sendable {
     fn zone(&self) -> Option<String> {
         None
     }
+    /// The day the system itself starts weeks on (0 Monday … 6 Sunday), where it keeps one
+    /// apart from its region (a Mac's First day of week); `None` leaves the region's.
+    fn first_weekday(&self) -> Option<u32> {
+        None
+    }
     /// Files to attach (an empty list when cancelled).
     fn pick_files(&mut self) -> Vec<PathBuf>;
     /// Where to save a file (`None` when cancelled).

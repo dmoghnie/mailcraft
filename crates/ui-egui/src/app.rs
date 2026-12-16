@@ -68,8 +68,9 @@ impl MailApp {
         let mut session = session;
         session.watch_browser_chat(None);
         session.set_zone(services.zone().as_deref());
-        // The calendar's weeks start where the system's region starts them, till one's chosen.
-        session.system_first_day = i18n::system_first_day();
+        // Weeks start where the system starts them (a Mac's own First day of week), else where
+        // its region does, till one's chosen.
+        session.system_first_day = services.first_weekday().unwrap_or_else(i18n::system_first_day);
         // The window's network side keeps each account's search index up, and the window steps
         // searches a little each frame rather than waiting for them: none of a search in the
         // command that starts it, after the frame was drawn, but in the next frame's share.
@@ -362,6 +363,15 @@ impl MailApp {
                 let name = self.session.folder(account, at).map(crate::i18n::folder).unwrap_or_default();
                 self.said_with_undo(tf!("“{folder}” moved to Deleted Items", folder = name));
             }
+            // The words ignored cleared (File › Options › Mail): Undo ignores them again.
+            Ok(v) if id == "spelling.ignoreAll" && v["cleared"].as_u64().is_some_and(|n| n > 0) => {
+                self.said_with_undo(tl!("Ignored words cleared").to_string());
+            }
+            // A folder a restore set aside, deleted (File › Options › Data files).
+            Ok(_) if id == "backup.deleteSetAside" => {
+                self.ui.backups.stale = true;
+                self.session.notice(tl!("The folder set aside is deleted").to_string(), false);
+            }
             Ok(_) => {}
             // Not from an account that can't send: said over the message, as why it didn't go.
             Err(CmdError::Disabled(_))
@@ -529,17 +539,19 @@ impl MailApp {
         }
         // Snoozed mail that is due comes back.
         self.session.tick();
-        // Spelling as you type, and the words added to the dictionary (issue #174), with the
-        // user's own names and their contacts' (their name was underlined in their signature):
-        // made again when one of those changes.
+        // Spelling as you type, and the words added to the dictionary (issue #174) and ignored
+        // (gap 6), with the user's own names and their contacts' (their name was underlined in
+        // their signature): made again when one of those changes.
         let key = (
             self.session.pim_revision,
             self.session.accounts.iter().map(|a| a.config.name.len() + 1).sum::<usize>(),
             self.session.prefs.dictionary.len(),
+            self.session.prefs.spelling_ignored.len(),
         );
         if self.ui.spelling_words.0 != Some(key) {
             let mut words = self.session.name_words();
             words.extend(self.session.prefs.dictionary.iter().cloned());
+            words.extend(self.session.prefs.spelling_ignored.iter().cloned());
             self.ui.spelling_words = (Some(key), words);
         }
         rich_edit::spelling::follow(self.session.prefs.spelling, &self.ui.spelling_words.1);

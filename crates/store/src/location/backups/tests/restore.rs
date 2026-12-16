@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use mailcraft_model::dates::Civil;
 
-use super::super::restore::{MARK, Point, Then, apply_with};
+use super::super::restore::{ASIDE_MARK, MARK, Point, Then, apply_with};
 use super::*;
 
 const AT: Civil = Civil { year: 2026, month: 12, day: 14, hour: 10, minute: 30, weekday: 0 };
@@ -65,6 +65,7 @@ fn as_it_was(s: &Setup, before: &BTreeSet<String>) {
     assert_eq!(read(&s.files.join("zoe@studio.example.mailcraft")), b"old");
     assert_eq!(&beside(s), before, "nothing left beside them");
     assert_eq!(pending_restore(&s.root), None);
+    assert!(!s.root.join(ASIDE_MARK).exists() && !s.files.join(ASIDE_MARK).exists(), "never one to delete");
 }
 
 fn ask(s: &Setup) {
@@ -103,6 +104,48 @@ fn a_restore_asked_for_is_done_at_the_next_start_and_the_folders_in_use_kept_asi
         let names = beside(&s);
         assert_eq!(names.len(), before.len() + done.aside.len(), "only the folders set aside are new: {names:?}");
         assert!(apply_pending_restore(&s.root, &AT, None).is_none(), "done once");
+        let _ = std::fs::remove_dir_all(&s.top);
+    }
+}
+
+/// Gap 20: the folders a restore set aside are offered to be deleted, and deleted when asked.
+/// Nothing else is: not the folders in use, one named as one by hand, a marked folder elsewhere
+/// or a link to it under such a name, nor a path that goes up.
+#[test]
+fn the_folders_a_restore_set_aside_can_be_deleted() {
+    for apart in [true, false] {
+        let s = setup(&format!("set-aside-{apart}"), apart);
+        assert!(set_aside_folders(&s.root, &s.files).is_empty());
+        ask(&s);
+        let done = apply_pending_restore(&s.root, &AT, None).unwrap().unwrap();
+        assert_eq!(set_aside_folders(&s.root, &s.files), done.aside);
+
+        let by_hand = s.root.with_file_name("MailCraft before restore 2020-01-01 0000");
+        std::fs::create_dir_all(&by_hand).unwrap();
+        let elsewhere = s.top.join("elsewhere");
+        std::fs::create_dir_all(&elsewhere).unwrap();
+        std::fs::write(elsewhere.join(ASIDE_MARK), b"").unwrap();
+        let mut bad = vec![s.root.clone(), s.files.clone(), by_hand.clone(), elsewhere.clone(), PathBuf::from("MailCraft before restore")];
+        bad.push(done.aside[0].join("..").join(done.aside[0].file_name().unwrap()));
+        #[cfg(unix)]
+        {
+            let link = s.root.with_file_name("MailCraft before restore link");
+            std::os::unix::fs::symlink(&elsewhere, &link).unwrap();
+            bad.push(link);
+        }
+        assert_eq!(set_aside_folders(&s.root, &s.files), done.aside, "only those");
+        for b in &bad {
+            assert!(matches!(delete_set_aside(&s.root, &s.files, b), Err(BackupFailure::NotSetAside(_))), "{b:?}");
+        }
+        assert!(by_hand.is_dir() && elsewhere.join(ASIDE_MARK).is_file());
+
+        for a in &done.aside {
+            delete_set_aside(&s.root, &s.files, a).unwrap();
+            assert!(!a.exists(), "{a:?}");
+        }
+        assert!(set_aside_folders(&s.root, &s.files).is_empty());
+        assert_eq!(read(&s.root.join("accounts.json")), b"new");
+        assert_eq!(read(&s.files.join("zoe@studio.example.mailcraft")), b"new");
         let _ = std::fs::remove_dir_all(&s.top);
     }
 }

@@ -1,7 +1,7 @@
 //! What each system has of its own that MailCraft uses: the desktop's dark or light preference
 //! (Linux and the BSDs), documents and quitting the Mac way (macOS), notifications under
 //! MailCraft's name (Windows and macOS), the system keychain for passwords, starting as the user
-//! signs in, and printing.
+//! signs in, printing, and the day weeks start on (macOS).
 
 pub(super) mod appearance;
 #[cfg(target_os = "macos")]
@@ -15,6 +15,7 @@ pub(super) mod sign_in;
 pub(super) mod text_size;
 #[cfg(windows)]
 pub(super) mod toast;
+pub(super) mod week;
 
 /// The sound a notification makes: none, the system's new mail sound (issue #308), or its
 /// reminder sound (each reminder sounds, as Outlook's do: issue #239). Here, where the systems'

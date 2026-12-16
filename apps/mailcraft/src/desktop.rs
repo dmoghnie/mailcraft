@@ -151,6 +151,9 @@ impl Services for Desktop {
     fn zone(&self) -> Option<String> {
         iana_time_zone::get_timezone().ok()
     }
+    fn first_weekday(&self) -> Option<u32> {
+        crate::platform::week::first_weekday()
+    }
     fn system_dark(&self) -> Option<bool> {
         self.look.dark()
     }

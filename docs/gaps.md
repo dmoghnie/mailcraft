@@ -95,7 +95,7 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 - **Impact:** Spelling (as you type, in the Spelling window and before sending) is checked in
   the interface's language only: a message written in another language has its words marked as
   misspelled, and nothing is checked when there's no dictionary for the interface's language
-  here. Ignore all lasts only until MailCraft closes. In the browser, only English is checked.
+  here. In the browser, only English is checked.
 - **Workaround:** Install a Hunspell dictionary for your language (Linux: the `hunspell-xx`
   package; macOS: `.aff` and `.dic` files in `~/Library/Spelling`; any system: LibreOffice and its
   language's dictionary), and use MailCraft in that language. Add to dictionary keeps a word for
@@ -136,21 +136,18 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 - **Impact:** Your work time and first day of the week are kept on this computer alone: those set
   in Outlook for an Exchange or Microsoft 365 mailbox aren't read, and colleagues see the work
-  time Outlook set, not MailCraft's. Until a first day of the week is chosen, it's the one the
-  system's region starts weeks on, not the first day the system itself may be set to (macOS and
-  Windows keep that apart). The message list's headings by week (**Last week**, **Two weeks
-  ago**), To Do's **This week** and **Next week**, and search's `this week` and `last week`
-  (`received:"this week"`) still count weeks from Monday. **File ›
-  Options › Calendar** offers Sunday, Monday and Saturday, where Outlook offers every day.
-  MailCraft shows no week numbers; any it shows will be ISO 8601's, which start on Monday
-  whatever the first day of the week.
+  time Outlook set, not MailCraft's. Until a first day of the week is chosen, it's the one a Mac
+  is set to, and elsewhere the one the system's region starts weeks on, not the first day Windows
+  or a Linux desktop may be set to apart from it. **File › Options › Calendar** offers Sunday,
+  Monday and Saturday, where Outlook offers every day. MailCraft shows no week numbers; any it
+  shows will be ISO 8601's, which start on Monday whatever the first day of the week.
 - **Workaround:** Set the same work time and first day of the week in **File › Options ›
-  Calendar** as in Outlook.
+  Calendar** as in Outlook, and on Windows or Linux as the system's.
 - **Cause:** MailCraft doesn't read or write a mailbox's own settings (Exchange's
-  `GetUserConfiguration`, Microsoft Graph's `mailboxSettings`) yet. A system's own first day is
-  kept in each system's own settings, which MailCraft doesn't read: it takes the region from the
-  system's language and region (the `sys-locale` crate) alone. The message list and To Do group
-  by week, and search reads a week, without the calendar's setting.
+  `GetUserConfiguration`, Microsoft Graph's `mailboxSettings`) yet. Off a Mac, a system's own
+  first day is kept in its own settings (Windows' region settings, a desktop's locale), which
+  MailCraft doesn't read: it takes the region from the system's language and region (the
+  `sys-locale` crate) alone.
 
 ### 10. Finding a time: what isn't done yet
 
@@ -362,15 +359,18 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 - **Impact:** A backup restored from the window (**Restore a backup…**) is brought back only when
   MailCraft is next opened: MailCraft offers to quit, but doesn't open itself again. The folders
-  it sets aside stay beside the new ones until you delete them, taking as much room again.
-  `mailcraft-cli restore` still restores only into a data folder that has nothing in it yet.
-- **Workaround:** Open MailCraft again after quitting; delete a `… before restore …` folder once
-  the restored mail is as you want it. For the command, quit MailCraft and rename its two
-  folders first, or restore from the window.
+  it sets aside stay beside the new ones, taking as much room again, until you delete them
+  (**Delete…** beside each in **File › Options › Data files › Backups**); one set aside by a
+  test build before that was offered isn't listed there. `mailcraft-cli restore` still restores
+  only into a data folder that has nothing in it yet.
+- **Workaround:** Open MailCraft again after quitting; delete a `… before restore …` folder that
+  isn't listed yourself once the restored mail is as you want it. For the command, quit
+  MailCraft and rename its two folders first, or restore from the window.
 - **Cause:** Opening MailCraft again after it ends needs a helper of each system's that waits for
   it to close (as updates have), which restores don't have yet. The folders set aside are kept as
-  they were, in case the backup wasn't the one wanted. The command is a second process: it can't
-  tell that MailCraft has its folders open, so it never replaces what's there.
+  they were, in case the backup wasn't the one wanted; only those a restore marked as it finished
+  are offered to be deleted, so a folder named like one by hand never is. The command is a second
+  process: it can't tell that MailCraft has its folders open, so it never replaces what's there.
 - **Impact:** A restore at the start waits while another program has the mail open, but sees
   only a data file or the folder layout held open: a program that starts on the same mail during
   the few seconds the restore takes, or one that has only read the settings, isn't seen, and its

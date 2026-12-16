@@ -15,7 +15,7 @@ mod ai;
 mod categories;
 mod closing;
 mod data_files;
-use data_files::{archiving, backup, importing, locked_backups, moved_in};
+use data_files::{archiving, backup, importing, locked_backups, moved_in, set_aside};
 mod commands;
 use commands::ribbon;
 mod deleted;
@@ -115,6 +115,10 @@ pub enum Dialog {
     /// A restore of a backup was asked for: quit now, so it's done as MailCraft is opened again,
     /// or later.
     RestoreAsked,
+    /// Deleting a folder a restore set aside (its full path), which can't be undone.
+    DeleteSetAside {
+        folder: String,
+    },
     /// A data file chosen to open: what it holds and where its copy goes, before it's imported.
     OpenDataFile {
         path: String,
@@ -505,6 +509,7 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         Dialog::Address(f) => addresses::draw(ui, f, s, t, acts),
         Dialog::Backup(..) | Dialog::Restore(..) => backup::draw(ui, d, t, acts),
         Dialog::LockBackups(..) | Dialog::RestoreLocked(..) => locked_backups::draw(ui, d, t, acts),
+        Dialog::DeleteSetAside { .. } => set_aside::draw(ui, d, t, acts),
         Dialog::Archive(..) | Dialog::AutoArchive(..) | Dialog::AutoArchiveDue => archiving::draw(ui, d, s, t, acts),
         Dialog::AgentStoreBackup { .. } | Dialog::SignInAgain { .. } => moved_in::draw(ui, d, s, t, acts),
         Dialog::ConfirmDelete { .. }

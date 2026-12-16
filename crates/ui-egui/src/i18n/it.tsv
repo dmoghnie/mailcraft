@@ -3340,12 +3340,12 @@ count	occurrences	ripetizioni
 	Older backups MailCraft made here are removed once a new one is made.	I backup più vecchi che MailCraft ha creato qui vengono rimossi appena ne viene creato uno nuovo.
 	On Windows, the agents' store isn't in backups yet.	Su Windows, l’archivio degli agenti non è ancora nei backup.
 	On a schedule	Pianificazione
-	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	Un backup viene ripristinato al prossimo avvio di MailCraft. Ciò che MailCraft conserva ora viene messo da parte accanto, mai eliminato.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it until you delete it.	Un backup viene ripristinato al prossimo avvio di MailCraft. Ciò che MailCraft conserva ora viene messo da parte accanto finché non lo elimini.
 	Restore a backup…	Ripristina un backup…
 	The backup in {folder} is restored the next time MailCraft starts.	Il backup in {folder} viene ripristinato al prossimo avvio di MailCraft.
 	Restore from	Ripristina da
 	Quit to restore the backup?	Uscire per ripristinare il backup?
-	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	Il backup viene ripristinato al prossimo avvio di MailCraft. Ciò che MailCraft conserva ora viene messo da parte accanto, rinominato con la data, e mai eliminato. Esci ora, poi riapri MailCraft.
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, until you delete it. Quit now, then open MailCraft again.	Il backup viene ripristinato al prossimo avvio di MailCraft. Ciò che MailCraft conserva ora viene messo da parte accanto, rinominato con la data, finché non lo elimini. Esci ora, poi riapri MailCraft.
 	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	Il backup da {folder} è ripristinato. Ciò che MailCraft conservava prima è messo da parte in {aside}.
 	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	Non sono nel backup, perché erano conservati fuori dalla cartella dei file di dati: {files}. Riaprili se non sono dov’erano.
 	A restore wasn't done, and everything is as it was: {error}	Un ripristino non è stato fatto, e tutto è com’era: {error}
@@ -3481,3 +3481,12 @@ count	occurrences	ripetizioni
 	The password couldn't be kept in this computer's keychain: {error}	Non è stato possibile conservare la password nel portachiavi di questo computer: {error}
 	This backup is locked with a password. Type it to restore the backup.	Questo backup è bloccato con una password. Digitala per ripristinare il backup.
 	Without it a backup can't be restored, and MailCraft can't recover it.	Senza di essa un backup non può essere ripristinato, e MailCraft non può recuperarla.
+	Ignored words	Parole ignorate
+	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	Parole ignorate con «Ignora tutto»: {n}. Non sono segnate come errori di ortografia.
+	Ignored words cleared	Parole ignorate cancellate
+	Set aside by a restore	Messo da parte da un ripristino
+	Delete…	Elimina…
+	Delete the folder set aside?	Eliminare la cartella messa da parte?
+	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	Ciò che MailCraft conservava prima del ripristino viene eliminato da questo computer, con tutto il contenuto. Non si può annullare.
+	Delete folder	Elimina cartella
+	The folder set aside is deleted	La cartella messa da parte è stata eliminata

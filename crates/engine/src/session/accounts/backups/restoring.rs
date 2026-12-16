@@ -2,7 +2,9 @@
 //! checks it, and brought back the next time MailCraft starts, before anything opens, over the
 //! data folder and data files' folder in use, which are set aside beside them
 //! (`mailcraft_store::location::backups::restore`). Until then it can be called off
-//! (`backup.cancelRestore`), and `backup.status` says it's waiting.
+//! (`backup.cancelRestore`), and `backup.status` says it's waiting. Once it's done,
+//! `backup.status` lists the folders restores set aside, and `backup.deleteSetAside` deletes one
+//! (gap 20): only one MailCraft set aside itself.
 //!
 //! A backup locked with a password is opened with it now; the password is kept in the system's
 //! keychain until the start that restores it ([`Job::SaveBackupPassword`], as
@@ -50,6 +52,26 @@ impl Session {
             self.jobs.push(Job::SaveBackupPassword { key: BackupKey::Restore, password: None });
         }
         Ok(self.backup_status())
+    }
+
+    /// Delete `folder` (an absolute path), one a restore set aside beside the data folder or the
+    /// data files' folder: refused for any other. What `backup.status` says then.
+    pub fn delete_set_aside(&mut self, folder: &str) -> CmdResult {
+        let store = self.store.as_ref().filter(|_| self.backs_up_folder());
+        let store = store.ok_or_else(|| CmdError::Failed("backups of a data folder aren't made here".into()))?;
+        let folder = Path::new(folder);
+        if !folder.is_absolute() {
+            return Err(CmdError::Params("`folder` must be the full path of a folder a restore set aside".into()));
+        }
+        store.delete_set_aside(folder).map_err(|e| CmdError::Failed(e.to_string()))?;
+        Ok(self.backup_status())
+    }
+
+    /// The folders restores set aside, for [`Session::backup_status`]: their full paths.
+    pub(super) fn set_aside_json(&self) -> serde_json::Value {
+        let store = self.store.as_ref().filter(|_| self.backs_up_folder());
+        let folders = store.map(mailcraft_store::Store::set_aside_folders).unwrap_or_default();
+        folders.iter().map(|f| serde_json::Value::from(f.to_string_lossy())).collect()
     }
 
     /// The restore waiting for the next start, for [`Session::backup_status`]: its backup's folder
