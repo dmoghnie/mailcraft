@@ -251,8 +251,8 @@ fn hostile_nesting() -> [String; 3] {
 /// a megabyte of hostile nesting reads Outlook's copy in well under a second in a test build,
 /// and the whole message in a few times what the same megabyte without tables takes, timed in the
 /// same test so that a busy machine slows both. The cap that's left bounds time and memory: the
-/// 200,000 elements read ([`crate::layout`]'s): that many, each in the last, read in about half
-/// a second in a test build.
+/// 200,000 elements read ([`crate::layout`]'s): that many, each in the last, read in less time
+/// than as many side by side (about half a second in a test build), timed in the same test too.
 #[test]
 fn a_megabyte_of_hostile_nesting_reads_outlooks_copy_in_time() {
     let time = |f: &dyn Fn()| {
@@ -271,9 +271,13 @@ fn a_megabyte_of_hostile_nesting_reads_outlooks_copy_in_time() {
         let whole = time(&|| assert!(message(&html).text.trim_end().ends_with("Tail"), "{}", &html[..60]));
         assert!(whole < flat_time * 5, "{}: {whole:?} for {flat_time:?}", &html[..60]);
     }
-    // As many elements as are read, each in the last: the cap bounds the tree's time too.
+    // As many elements as are read, each in the last: the cap bounds the tree's time too, to a
+    // few times what as many side by side take (unhurried, less than them), timed here so that
+    // a busy machine slows both.
     let most = format!("<!--[if mso]><table><tr><td>{}<![endif]-->Tail", "<span>x".repeat(199_990));
-    let copy = outlook_copy(&most);
+    let side_by_side = format!("<!--[if mso]><table><tr><td>{}<![endif]-->Tail", "<span>x</span>".repeat(199_990));
+    let (copy, flat_copy) = (outlook_copy(&most), outlook_copy(&side_by_side));
+    let flat_read = time(&|| assert!(crate::layout::ready(&side_by_side, &flat_copy).copy));
     let read = time(&|| assert!(crate::layout::ready(&most, &copy).copy));
-    assert!(read < std::time::Duration::from_millis(1_000), "{read:?}");
+    assert!(read < flat_read * 3, "{read:?} for {flat_read:?}");
 }
