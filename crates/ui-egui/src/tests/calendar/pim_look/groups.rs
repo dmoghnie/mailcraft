@@ -77,3 +77,22 @@ fn a_contact_group_is_made_from_the_toolbar_and_picked() {
     click_named(&ctx, &mut a, "Rename");
     assert!(matches!(a.ui.dialog, Some(Dialog::ContactGroupName { rename: Some(_), .. })));
 }
+
+/// What's typed in the box stays when it can't be added (an address mistyped among several),
+/// to be put right; what's added leaves the box empty.
+#[test]
+fn what_cant_be_added_stays_in_the_box() {
+    let (mut a, ctx) = settled("people-group-typed", "people");
+    let uid = with_group(&mut a, &ctx);
+    let typed = "Ana <ana@studio.example>; ben at studio";
+    a.ui.group_adding = (uid.clone(), typed.into());
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Add");
+    assert_eq!(a.ui.group_adding.1, typed, "kept, to be put right");
+    assert_eq!(members(&a, &uid), ["Zoe Park", "dee@studio.example"]);
+    a.ui.group_adding.1 = "Ana <ana@studio.example>; ben@studio.example".into();
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Add");
+    assert!(a.ui.group_adding.1.is_empty(), "the box emptied");
+    assert_eq!(members(&a, &uid), ["Zoe Park", "dee@studio.example", "ana@studio.example", "ben@studio.example"]);
+}

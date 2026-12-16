@@ -315,6 +315,11 @@ impl MailApp {
             // A message opened by a command (a script's, a conversation's row in the reading
             // pane) is brought into view in the list: it could be opened out of sight.
             Ok(_) if id == "list.open" => self.ui.scroll_to_focus = true,
+            // What's typed in a contact group's box goes once it's added: what can't be is
+            // kept, to be put right (gap 25).
+            Ok(_) if id == "contactGroup.add" && params.get("uid").and_then(Value::as_str) == Some(self.ui.group_adding.0.as_str()) => {
+                self.ui.group_adding.1.clear();
+            }
             // What an answer of MailCraft's AI links to: an event opens (the calendar on its
             // day), a person's card shows (People's card view: in the others they could be out
             // of sight), a message is brought into view in its folder.

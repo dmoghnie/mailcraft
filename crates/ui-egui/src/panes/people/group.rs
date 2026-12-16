@@ -175,8 +175,8 @@ fn add_box(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>, p
     });
     let typed = st.group_adding.1.trim().to_string();
     if add && !typed.is_empty() {
+        // The box empties once it's added (`MailApp::ran`): what can't be stays to be put right.
         acts.push(Action::Run("contactGroup.add", json!({"uid": uid, "addresses": typed})));
-        st.group_adding.1.clear();
         return;
     }
     // People of the group's account whose name or address has what's typed, not in it yet.
@@ -199,7 +199,6 @@ fn add_box(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>, p
         row.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &said));
         if row.on_hover_text(said).clicked() {
             acts.push(Action::Run("contactGroup.add", json!({"uid": uid, "contacts": [contact]})));
-            st.group_adding.1.clear();
         }
     }
 }
