@@ -543,12 +543,29 @@ fn a_folder_a_restore_set_aside_is_deleted_when_asked() {
     std::fs::write(aside.join(mailcraft_engine::store::location::backups::ASIDE_MARK), b"").unwrap();
     let by_hand = root.with_file_name("app before restore 2020-01-01 0000");
     std::fs::create_dir_all(&by_hand).unwrap();
+    // The data files' folder set aside by the same restore, beside its own.
+    let files = a.session.store.clone().unwrap().data_files_dir().unwrap();
+    let files_aside = files.with_file_name("MailCraft Files before restore 2026-12-14 1030");
+    std::fs::create_dir_all(&files_aside).unwrap();
+    std::fs::write(files_aside.join(mailcraft_engine::store::location::backups::ASIDE_MARK), b"").unwrap();
     show_options(&mut a);
     a.ui.backups.stale = true;
     let texts = drawn(&ctx, &mut a);
     let folder = aside.display().to_string();
     assert!(has(&texts, "Set aside by a restore") && has(&texts, &folder) && has(&texts, "Delete…"), "{texts:?}");
     assert!(!has(&texts, &by_hand.display().to_string()), "not MailCraft's: {texts:?}");
+    // Each folder's buttons are told apart by a screen reader, by the folder's name.
+    let names: Vec<String> = named(&ctx, &mut a, egui::vec2(1280.0, 800.0)).iter().filter_map(|n| n.label.clone()).collect();
+    for name in ["app before restore 2026-12-14 1030", "MailCraft Files before restore 2026-12-14 1030"] {
+        for button in ["Open folder", "Delete…"] {
+            assert!(names.iter().any(|n| *n == format!("{name}: {button}")), "{name}: {button} in {names:?}");
+        }
+    }
+    a.act(Action::Dialog(Dialog::DeleteSetAside { folder: files_aside.display().to_string() }));
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Delete folder");
+    frame(&ctx, &mut a, vec![]);
+    assert!(!files_aside.exists());
 
     a.act(Action::Dialog(Dialog::DeleteSetAside { folder: folder.clone() }));
     let texts = drawn(&ctx, &mut a);

@@ -106,14 +106,24 @@ pub(super) fn backups(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
 fn set_aside(status: &folder_backups::Status, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
     for folder in &status.set_aside {
         setting(ui, t, false, tl!("Set aside by a restore"), Some(folder), |ui| {
-            if ui.button(tl!("Open folder")).clicked() {
+            if folder_button(ui, folder, tl!("Open folder")).clicked() {
                 acts.push(Action::OpenFolder(folder.into()));
             }
-            if ui.button(tl!("Delete…")).clicked() {
+            if folder_button(ui, folder, tl!("Delete…")).clicked() {
                 acts.push(Action::Dialog(Dialog::DeleteSetAside { folder: folder.clone() }));
             }
         });
     }
+}
+
+/// One of a folder set aside's buttons, named to a screen reader with the folder's name first
+/// (`MailCraft before restore 2026-12-14 1030: Delete…`): a restore sets two aside, each row
+/// with the same buttons, beside the backups' own Open folder.
+fn folder_button(ui: &mut Ui, folder: &str, label: &str) -> egui::Response {
+    let name = std::path::Path::new(folder).file_name().map_or_else(|| folder.into(), |n| n.to_string_lossy());
+    let resp = ui.button(label);
+    widgets::named(ui, &resp, &format!("{name}: {label}"), true, None);
+    resp
 }
 
 /// Lock backups with a password: a switch (turned on, the password is asked for), what it means
