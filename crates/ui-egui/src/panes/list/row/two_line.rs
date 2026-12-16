@@ -13,12 +13,22 @@ impl MessageRow<'_> {
 
     /// The columns of text chosen beyond the time, before it on the first line in the order
     /// the columns stand, each as long as `fits` leaves the sender its room (the nearest the
-    /// time first). `tw`: how far from the row's end what's drawn there reaches; how far now.
-    pub(super) fn two_line_texts(&self, p: &egui::Painter, mut tw: f32, fits: impl Fn(f32, f32) -> bool) -> f32 {
+    /// time first). `tw`: how far from the row's end what's drawn there reaches. How far now,
+    /// and whether the mailbox was drawn (one with no room leaves the row's shorter whereabouts
+    /// to say the account).
+    pub(super) fn two_line_texts(&self, p: &egui::Painter, mut tw: f32, fits: impl Fn(f32, f32) -> bool) -> (f32, bool) {
         let (t, mr) = (self.t, self.mr);
-        let texts: Vec<String> =
-            self.s.prefs.list_columns.ordered().into_iter().filter(|c| self.two_line_shows(*c)).filter_map(|c| self.two_line_text(c)).collect();
-        for text in texts.into_iter().rev() {
+        let texts: Vec<(ListColumn, String)> = self
+            .s
+            .prefs
+            .list_columns
+            .ordered()
+            .into_iter()
+            .filter(|c| self.two_line_shows(*c))
+            .filter_map(|c| Some((c, self.two_line_text(c)?)))
+            .collect();
+        let mut mailbox = false;
+        for (c, text) in texts.into_iter().rev() {
             let g = p.layout_no_wrap(text, theme::regular(crate::sizes::CAPTION), t.dim);
             let w = g.size().x;
             if !fits(tw, w) {
@@ -26,8 +36,9 @@ impl MessageRow<'_> {
             }
             p.galley(egui::pos2(mr.start(self.right - tw - 10.0 - w, w), self.line1 + 1.0), g, t.dim);
             tw += w + 10.0;
+            mailbox |= c == ListColumn::Mailbox;
         }
-        tw
+        (tw, mailbox)
     }
 
     /// What column `c` says on the first line, where it says something: with no name over it,

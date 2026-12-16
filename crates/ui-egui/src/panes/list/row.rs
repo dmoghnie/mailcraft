@@ -291,10 +291,11 @@ impl MessageRow<'_> {
         let who_least = if marks.address { 150.0 } else { 90.0 };
         let fits = |tw: f32, w: f32| right - tw - 10.0 - w - 10.0 - x >= who_least;
         // The other columns chosen for the two-line list (gap 32), before the time.
-        tw = self.two_line_texts(p, tw, fits);
+        let (after_texts, mailbox_drawn) = self.two_line_texts(p, tw, fits);
+        tw = after_texts;
         // A list of several folders' mail: each row says where it is, before its time (but for
-        // the account, where the Mailbox column says it).
-        let said = self.two_line_shows(ListColumn::Mailbox) && self.by_account();
+        // the account, where the Mailbox column said it).
+        let said = mailbox_drawn && self.by_account();
         if let Some(name) = self.whereabouts().filter(|_| !said) {
             let quiet = if self.selected { t.dim } else { t.faint };
             let fg = p.layout_no_wrap(name, theme::regular(crate::sizes::CAPTION), quiet);
