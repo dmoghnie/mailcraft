@@ -298,3 +298,19 @@ fn ignore_all_lasts_until_the_words_ignored_are_cleared() {
     a.run("spelling.ignoreAll", json!({"clear": true}));
     frame(&ctx, &mut a, vec![]);
 }
+
+/// Gap 6: the Spelling window's Ignore all keeps the word with the preferences and goes on to
+/// the next misspelled word, the word ignored left out of it from then on.
+#[test]
+fn the_spelling_windows_ignore_all_keeps_the_word() {
+    let (mut a, ctx) = writing("spelling-window-ignored", "Plans", "Ask Plorvendax. Then Plorvendax again, tomorow.");
+    frame(&ctx, &mut a, vec![key(Key::F7, Modifiers::NONE)]);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(shown_word(&a).as_deref(), Some("Plorvendax"));
+    click_named(&ctx, &mut a, "Ignore all");
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.session.prefs.spelling_ignored.contains("Plorvendax"), "kept with the preferences");
+    assert_eq!(shown_word(&a).as_deref(), Some("tomorow"), "on past each place it's written");
+    a.run("spelling.ignoreAll", json!({"clear": true}));
+    frame(&ctx, &mut a, vec![]);
+}
