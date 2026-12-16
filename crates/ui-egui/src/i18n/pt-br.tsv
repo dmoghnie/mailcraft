@@ -3482,3 +3482,6 @@ count	occurrences	ocorrências
 	The password couldn't be kept in this computer's keychain: {error}	Não foi possível guardar a senha no chaveiro deste computador: {error}
 	This backup is locked with a password. Type it to restore the backup.	Este backup está bloqueado com uma senha. Digite-a para restaurar o backup.
 	Without it a backup can't be restored, and MailCraft can't recover it.	Sem ela, um backup não pode ser restaurado, e o MailCraft não consegue recuperá-la.
+	Ignored words	Palavras ignoradas
+	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	Palavras ignoradas com Ignorar tudo: {n}. Elas não são marcadas como erros de ortografia.
+	Ignored words cleared	Palavras ignoradas limpas

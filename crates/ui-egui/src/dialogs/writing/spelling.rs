@@ -96,12 +96,12 @@ fn mistake(ui: &mut Ui, f: &mut SpellingForm, c: &Compose, (m, suggestions): (&M
     in_its_sentence(ui, t, text_of(c, m.field), m);
     ui.add_space(crate::sizes::GAP_S);
     ui.horizontal_wrapped(|ui| {
-        // Left as it is here; everywhere until MailCraft closes; for good.
+        // Left as it is here; everywhere until the words ignored are cleared; for good.
         if widgets::secondary_button(ui, "Ignore", t, live).clicked() {
             f.from = (m.field, m.range.end);
         }
         if widgets::secondary_button(ui, "Ignore all", t, live).clicked() {
-            spelling::ignore(&m.word);
+            acts.push(spelling::ignore_all(&m.word));
         }
         if widgets::secondary_button(ui, "Add to dictionary", t, live).clicked() {
             acts.push(Action::Run("spelling.addWord", json!({ "word": m.word })));

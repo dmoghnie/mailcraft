@@ -3482,3 +3482,6 @@ count	occurrences	kez
 	The password couldn't be kept in this computer's keychain: {error}	Parola bu bilgisayarın anahtarlığında saklanamadı: {error}
 	This backup is locked with a password. Type it to restore the backup.	Bu yedek bir parolayla kilitli. Yedeği geri yüklemek için parolayı yazın.
 	Without it a backup can't be restored, and MailCraft can't recover it.	Parola olmadan bir yedek geri yüklenemez ve MailCraft parolayı kurtaramaz.
+	Ignored words	Yoksayılan sözcükler
+	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	Tümünü yoksay ile yoksayılan sözcükler: {n}. Yazım hatası olarak işaretlenmezler.
+	Ignored words cleared	Yoksayılan sözcükler temizlendi

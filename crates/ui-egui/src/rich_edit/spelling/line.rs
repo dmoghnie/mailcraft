@@ -5,7 +5,7 @@
 
 use egui::{RichText, Ui};
 
-use super::{Marks, Offer, TYPING_SECS, ignore, underline};
+use super::{Marks, Offer, TYPING_SECS, ignore_all, underline};
 use crate::Action;
 use crate::theme::Tokens;
 
@@ -24,6 +24,8 @@ enum Pick {
     Change { range: std::ops::Range<usize>, word: String, to: String },
     /// Add to dictionary.
     Add(String),
+    /// Ignore all.
+    Ignore(String),
 }
 
 fn line_id(id: egui::Id) -> egui::Id {
@@ -58,6 +60,7 @@ pub(crate) fn line_marked(ui: &Ui, t: &Tokens, out: &egui::text_edit::TextEditOu
                 }
             }
             Pick::Add(word) => acts.push(Action::Run("spelling.addWord", serde_json::json!({ "word": word }))),
+            Pick::Ignore(word) => acts.push(ignore_all(&word)),
         }
     }
     let now = ui.input(|i| i.time);
@@ -106,8 +109,7 @@ pub(crate) fn line_menu_items(ui: &mut Ui, target: egui::Id) {
         }
     }
     if ui.button(tl!("Ignore all")).clicked() {
-        ignore(&offer.word);
-        picked = Some(None);
+        picked = Some(Some(Pick::Ignore(offer.word.clone())));
     }
     if ui.button(tl!("Add to dictionary")).clicked() {
         picked = Some(Some(Pick::Add(offer.word.clone())));

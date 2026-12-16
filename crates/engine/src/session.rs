@@ -236,6 +236,8 @@ pub enum Undo {
     /// A deal changed by hand (`hub.save`): the changes that put its fields and links back, and
     /// how many times the store had been restored then ([`crate::hub::Hub::restores`]).
     Deal { writes: Vec<crate::hub::HubWrite>, restores: u32 },
+    /// The words ignored everywhere, cleared (`spelling.ignoreAll`'s `clear`): ignored again.
+    IgnoredWords { words: BTreeSet<String> },
 }
 
 /// A message's follow-up as MailCraft kept it, for Undo: by its follow-up id, its due and done

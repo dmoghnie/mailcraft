@@ -3486,3 +3486,6 @@ count	occurrences	مرات
 	The password couldn't be kept in this computer's keychain: {error}	تعذّر حفظ كلمة المرور في سلسلة مفاتيح هذا الكمبيوتر: {error}
 	This backup is locked with a password. Type it to restore the backup.	هذه النسخة الاحتياطية مقفلة بكلمة مرور. اكتبها لاستعادة النسخة.
 	Without it a backup can't be restored, and MailCraft can't recover it.	بدونها لا يمكن استعادة النسخة الاحتياطية، ولا يمكن لـ MailCraft استرجاعها.
+	Ignored words	الكلمات المتجاهَلة
+	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	الكلمات المتجاهَلة بـ«تجاهل الكل»: {n}. لا تُعلَّم بأنها خاطئة الإملاء.
+	Ignored words cleared	مُسحت الكلمات المتجاهَلة

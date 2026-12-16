@@ -1,7 +1,8 @@
 //! A misspelled word changed in the message being written (the Spelling window's Change and
 //! Change all): another put in its place at each place given, in the subject or the text, the
 //! text's look kept. Which words are misspelled is the window's to find: the spelling checker
-//! is the interface's (`craft-proof`), not the engine's.
+//! is the interface's (`craft-proof`), not the engine's. The words ignored everywhere (Ignore
+//! all) are kept with the preferences until cleared (gap 6).
 
 use super::*;
 
@@ -13,6 +14,37 @@ pub const CHANGE_PLACES_MAX: usize = 1_000;
 const CHANGED_WORD_MAX: usize = 20_000;
 /// The longest word put in its place.
 const CHANGED_TO_MAX: usize = 100;
+
+impl Session {
+    /// Ignore all (`spelling.ignoreAll`): `word` ignored everywhere, kept with the preferences
+    /// (at most as many as the dictionary holds); or, with `clear`, every word ignored marked
+    /// again, Undo putting them back.
+    pub fn ignore_all(&mut self, v: &serde_json::Value) -> CmdResult {
+        if crate::p::bool(v, "clear") == Some(true) {
+            let words = std::mem::take(&mut self.prefs.spelling_ignored);
+            let n = words.len();
+            if n > 0 {
+                self.remember(Undo::IgnoredWords { words });
+            }
+            return Ok(serde_json::json!({ "cleared": n }));
+        }
+        let word = crate::p::req_str(v, "word")?;
+        let w = crate::session::dictionary_word(word).ok_or_else(|| CmdError::Params(format!("`{word}` isn't a word")))?;
+        let ignored = &mut self.prefs.spelling_ignored;
+        if ignored.len() >= crate::session::DICTIONARY_MAX && !ignored.contains(&w) {
+            return Err(CmdError::Failed("too many words are ignored: clear them in File › Options › Mail".into()));
+        }
+        Ok(serde_json::json!({ "ignored": ignored.insert(w) }))
+    }
+
+    /// The words ignored that were cleared, ignored again (Undo), as many as are kept.
+    pub(crate) fn ignored_back(&mut self, words: BTreeSet<String>) -> CmdResult {
+        let ignored = &mut self.prefs.spelling_ignored;
+        let room = crate::session::DICTIONARY_MAX.saturating_sub(ignored.len());
+        ignored.extend(words.into_iter().take(room));
+        Ok(serde_json::json!({ "undone": "ignored", "count": ignored.len() }))
+    }
+}
 
 /// Where a character of the changed text comes from: one kept from the text, or one put in for
 /// the word at a place (which gives it its look).

@@ -203,6 +203,7 @@ fn writing(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
             },
             acts,
         );
+        ignored_words(s, t, ui, acts);
         compose_font(s, t, ui, acts);
         compose_size(s, t, ui, acts);
         // Issue #305: HTML with nothing formatted too, for a signature the server adds as HTML.
@@ -578,6 +579,22 @@ fn compose_font(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
         crate::drop_down::keys(ui, &r, &mut at, &choices);
         if at != now {
             acts.push(Action::Run("options.composeFont", json!({"font": at})));
+        }
+    });
+}
+
+/// The words ignored everywhere (Ignore all, gap 6), kept until cleared here: Clear, with Undo.
+/// Nothing while none is.
+fn ignored_words(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let n = s.prefs.spelling_ignored.len();
+    if n == 0 {
+        return;
+    }
+    let n = crate::i18n::number(u64::try_from(n).unwrap_or(u64::MAX));
+    let about = tf!("Words ignored with Ignore all: {n}. They aren't marked as misspelled.", n = n);
+    setting(ui, t, false, tl!("Ignored words"), Some(&about), |ui| {
+        if ui.button(tl!("Clear")).clicked() {
+            acts.push(Action::Run("spelling.ignoreAll", json!({ "clear": true })));
         }
     });
 }

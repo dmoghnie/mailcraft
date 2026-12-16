@@ -3482,3 +3482,6 @@ count	occurrences	előfordulás
 	The password couldn't be kept in this computer's keychain: {error}	A jelszót nem sikerült a számítógép jelszótárolójában megőrizni: {error}
 	This backup is locked with a password. Type it to restore the backup.	Ez a mentés jelszóval van zárolva. Írja be a jelszót a mentés visszaállításához.
 	Without it a backup can't be restored, and MailCraft can't recover it.	Nélküle a mentés nem állítható vissza, és a MailCraft sem tudja előkeresni.
+	Ignored words	Mellőzött szavak
+	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	A „Mindegyik mellőzése” paranccsal mellőzött szavak: {n}. Ezeket nem jelöli hibásnak.
+	Ignored words cleared	Mellőzött szavak törölve

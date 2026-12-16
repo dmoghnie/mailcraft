@@ -1,10 +1,10 @@
 //! Spelling as you type (issue #174), as Outlook checks it: a word the dictionary doesn't know
 //! is underlined with a red wavy line, and its right-click menu offers the dictionary's
-//! suggestions, Ignore all (until MailCraft closes) and Add to dictionary (kept with the
-//! preferences). The text is checked in the interface's language, when there's a dictionary for
-//! it (English always: SCOWL's, embedded from craft-i18n, or in a build without it the Craft
-//! apps' own word list; others from the Hunspell dictionaries the system has); a word being
-//! typed isn't marked until it's left.
+//! suggestions, Ignore all and Add to dictionary (both kept with the preferences: the words
+//! ignored until they're cleared in File › Options › Mail). The text is checked in the
+//! interface's language, when there's a dictionary for it (English always: SCOWL's, embedded
+//! from craft-i18n, or in a build without it the Craft apps' own word list; others from the
+//! Hunspell dictionaries the system has); a word being typed isn't marked until it's left.
 //!
 //! The subject is checked as the text is (`line`), and the Spelling window (F7) goes through the
 //! message's misspelled words one by one (`review`).
@@ -45,8 +45,9 @@ thread_local! {
     static WORDS: RefCell<BTreeSet<String>> = const { RefCell::new(BTreeSet::new()) };
 }
 
-/// Each frame, from the preferences: whether to check as you type, and the words added to the
-/// dictionary (given to the checker when they change).
+/// Each frame, from the preferences: whether to check as you type, and the words taken as
+/// spelled right, those added to the dictionary and those ignored (given to the checker when
+/// they change: the checker's own Ignore all can't be taken back once cleared).
 pub(crate) fn follow(on: bool, words: &BTreeSet<String>) {
     ON.set(on);
     WORDS.with_borrow_mut(|had| {
@@ -179,9 +180,10 @@ impl Offer {
     }
 }
 
-/// Ignore a word until MailCraft closes (Ignore all).
-pub(crate) fn ignore(word: &str) {
-    craft_proof::ignore_word(word);
+/// Ignore all: the word kept with the preferences, ignored everywhere from the next frame
+/// ([`follow`]) until the words ignored are cleared.
+pub(crate) fn ignore_all(word: &str) -> Action {
+    Action::Run("spelling.ignoreAll", serde_json::json!({ "word": word }))
 }
 
 /// The editor's misspelled words, once its text is laid out: worked out, underlined, and the one
@@ -224,7 +226,7 @@ pub(super) fn menu_items(ui: &mut Ui, ed: &mut Editor, c: &mut Compose, offer: &
         }
     }
     if ui.button(tl!("Ignore all")).clicked() {
-        ignore(&offer.word);
+        acts.push(ignore_all(&offer.word));
         ed.refocus = Some(ed.sel.clone());
         ed.spelling.offer = None;
         ui.close();
@@ -325,15 +327,12 @@ Can you send the framess?";
         assert_eq!(marks("Ask Qwzorbit about it", None), ["Qwzorbit"], "taken out again");
     }
 
-    /// Ignore all: the word is taken as spelled right until MailCraft closes (a word no other
-    /// test uses: the checker's list is the process's).
+    /// Ignore all: the word asked to be kept with the preferences, which give it to the
+    /// checker as the dictionary's are.
     #[test]
-    fn a_word_ignored_is_marked_no_more() {
-        crate::i18n::set_current(crate::i18n::Lang::EN);
-        follow(true, &BTreeSet::new());
-        assert_eq!(marks("Zxqvintor again", None), ["Zxqvintor"]);
-        ignore("Zxqvintor");
-        assert!(marks("Zxqvintor again", None).is_empty());
+    fn ignore_all_keeps_the_word() {
+        let Action::Run(id, params) = ignore_all("Zxqvintor") else { panic!("a command") };
+        assert_eq!((id, params), ("spelling.ignoreAll", serde_json::json!({"word": "Zxqvintor"})));
     }
 
     #[test]
@@ -403,8 +402,7 @@ Can you send the framess?";
     }
 
     /// Issue #174, in the editor: a misspelled word is underlined; its right-click menu's first
-    /// suggestion takes its place; Add to dictionary asks for the command, Ignore all takes the
-    /// line off until MailCraft closes.
+    /// suggestion takes its place; Add to dictionary asks for the command.
     #[test]
     fn the_editor_underlines_and_corrects_a_misspelled_word() {
         crate::i18n::set_current(crate::i18n::Lang::EN);

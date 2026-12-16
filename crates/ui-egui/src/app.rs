@@ -363,6 +363,10 @@ impl MailApp {
                 let name = self.session.folder(account, at).map(crate::i18n::folder).unwrap_or_default();
                 self.said_with_undo(tf!("“{folder}” moved to Deleted Items", folder = name));
             }
+            // The words ignored cleared (File › Options › Mail): Undo ignores them again.
+            Ok(v) if id == "spelling.ignoreAll" && v["cleared"].as_u64().is_some_and(|n| n > 0) => {
+                self.said_with_undo(tl!("Ignored words cleared").to_string());
+            }
             Ok(_) => {}
             // Not from an account that can't send: said over the message, as why it didn't go.
             Err(CmdError::Disabled(_))
@@ -530,17 +534,19 @@ impl MailApp {
         }
         // Snoozed mail that is due comes back.
         self.session.tick();
-        // Spelling as you type, and the words added to the dictionary (issue #174), with the
-        // user's own names and their contacts' (their name was underlined in their signature):
-        // made again when one of those changes.
+        // Spelling as you type, and the words added to the dictionary (issue #174) and ignored
+        // (gap 6), with the user's own names and their contacts' (their name was underlined in
+        // their signature): made again when one of those changes.
         let key = (
             self.session.pim_revision,
             self.session.accounts.iter().map(|a| a.config.name.len() + 1).sum::<usize>(),
             self.session.prefs.dictionary.len(),
+            self.session.prefs.spelling_ignored.len(),
         );
         if self.ui.spelling_words.0 != Some(key) {
             let mut words = self.session.name_words();
             words.extend(self.session.prefs.dictionary.iter().cloned());
+            words.extend(self.session.prefs.spelling_ignored.iter().cloned());
             self.ui.spelling_words = (Some(key), words);
         }
         rich_edit::spelling::follow(self.session.prefs.spelling, &self.ui.spelling_words.1);

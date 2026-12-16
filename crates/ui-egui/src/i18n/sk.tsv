@@ -3496,3 +3496,6 @@ count	occurrences	opakovaní
 	The password couldn't be kept in this computer's keychain: {error}	Heslo sa nepodarilo uložiť v kľúčenke tohto počítača: {error}
 	This backup is locked with a password. Type it to restore the backup.	Táto záloha je zamknutá heslom. Zadajte ho, aby ste zálohu obnovili.
 	Without it a backup can't be restored, and MailCraft can't recover it.	Bez neho zálohu nemožno obnoviť a MailCraft ho nedokáže získať späť.
+	Ignored words	Ignorované slová
+	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	Slová ignorované príkazom Ignorovať všetko: {n}. Neoznačujú sa ako chybné.
+	Ignored words cleared	Ignorované slová boli vymazané

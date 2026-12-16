@@ -95,7 +95,7 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 - **Impact:** Spelling (as you type, in the Spelling window and before sending) is checked in
   the interface's language only: a message written in another language has its words marked as
   misspelled, and nothing is checked when there's no dictionary for the interface's language
-  here. Ignore all lasts only until MailCraft closes. In the browser, only English is checked.
+  here. In the browser, only English is checked.
 - **Workaround:** Install a Hunspell dictionary for your language (Linux: the `hunspell-xx`
   package; macOS: `.aff` and `.dic` files in `~/Library/Spelling`; any system: LibreOffice and its
   language's dictionary), and use MailCraft in that language. Add to dictionary keeps a word for

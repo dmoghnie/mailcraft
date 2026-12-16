@@ -3478,3 +3478,6 @@ count	occurrences	回
 	The password couldn't be kept in this computer's keychain: {error}	パスワードをこのコンピューターのキーチェーンに保管できませんでした: {error}
 	This backup is locked with a password. Type it to restore the backup.	このバックアップはパスワードでロックされています。復元するにはパスワードを入力してください。
 	Without it a backup can't be restored, and MailCraft can't recover it.	パスワードがないとバックアップは復元できず、MailCraft でもパスワードを取り戻すことはできません。
+	Ignored words	無視する単語
+	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	「すべて無視」で無視した単語: {n} 語。スペルミスとして示されません。
+	Ignored words cleared	無視する単語をクリアしました

@@ -3477,3 +3477,6 @@ count	occurrences	keer
 	The password couldn't be kept in this computer's keychain: {error}	Het wachtwoord kon niet in de sleutelhanger van deze computer worden bewaard: {error}
 	This backup is locked with a password. Type it to restore the backup.	Deze back-up is vergrendeld met een wachtwoord. Typ het om de back-up terug te zetten.
 	Without it a backup can't be restored, and MailCraft can't recover it.	Zonder het wachtwoord kan een back-up niet worden teruggezet, en MailCraft kan het niet achterhalen.
+	Ignored words	Genegeerde woorden
+	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	Woorden genegeerd met Alles negeren: {n}. Ze worden niet als spelfout gemarkeerd.
+	Ignored words cleared	Genegeerde woorden gewist

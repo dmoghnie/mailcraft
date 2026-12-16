@@ -3482,3 +3482,6 @@ count	occurrences	Terminen
 	The password couldn't be kept in this computer's keychain: {error}	Das Kennwort konnte nicht im Schlüsselbund dieses Computers gespeichert werden: {error}
 	This backup is locked with a password. Type it to restore the backup.	Diese Sicherung ist mit einem Kennwort gesperrt. Geben Sie es ein, um die Sicherung wiederherzustellen.
 	Without it a backup can't be restored, and MailCraft can't recover it.	Ohne das Kennwort lässt sich eine Sicherung nicht wiederherstellen, und MailCraft kann es nicht wiederbeschaffen.
+	Ignored words	Ignorierte Wörter
+	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	Mit „Alle ignorieren“ ignorierte Wörter: {n}. Sie werden nicht als falsch geschrieben markiert.
+	Ignored words cleared	Ignorierte Wörter entfernt

@@ -3495,3 +3495,6 @@ count	occurrences	повторений
 	The password couldn't be kept in this computer's keychain: {error}	Не удалось сохранить пароль в связке ключей этого компьютера: {error}
 	This backup is locked with a password. Type it to restore the backup.	Эта резервная копия защищена паролем. Введите его, чтобы восстановить копию.
 	Without it a backup can't be restored, and MailCraft can't recover it.	Без него резервную копию нельзя восстановить, и MailCraft не сможет его вернуть.
+	Ignored words	Пропускаемые слова
+	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	Слова, пропущенные командой «Пропустить все»: {n}. Они не отмечаются как ошибки.
+	Ignored words cleared	Пропускаемые слова очищены
