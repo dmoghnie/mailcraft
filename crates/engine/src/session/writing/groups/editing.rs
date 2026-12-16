@@ -76,9 +76,13 @@ impl Session {
     }
 
     /// What `contacts` (UIDs) and `addresses` (as typed in a recipient box; a contact group's
-    /// entry among them names that group) add to the group `own` of `account`: a contact of
-    /// another account goes in by its address.
-    fn adding(&self, account: &str, own: &str, contacts: &[String], addresses: &str) -> Result<Adding, CmdError> {
+    /// entry among them names that group) add to the group `own` in `book` of `account`. It
+    /// names cards of its own address book (any of its account's, for a group on this
+    /// computer): a server and its other apps follow no other. A contact of another goes in by
+    /// its address; a group of another isn't put in it.
+    fn adding(&self, account: &str, book: &str, own: &str, contacts: &[String], addresses: &str) -> Result<Adding, CmdError> {
+        let named = |b: &str| book == LOCAL || b == book;
+        let elsewhere = |name: &str| CmdError::Params(format!("{name} isn't a contact group of this address book"));
         let mut out = Adding { members: Vec::new(), names: Vec::new() };
         for uid in contacts.iter().map(|u| u.trim()).filter(|u| !u.is_empty()) {
             if out.members.len() >= MEMBERS_MAX {
@@ -87,22 +91,25 @@ impl Session {
             if mailcraft_model::vcard::same_uid(uid, own) {
                 return Err(CmdError::Params("a contact group can't be in itself".into()));
             }
-            if let Some(p) = self.find_person_in(Some(account), uid) {
+            let mine = self.find_person_in(Some(account), uid);
+            if let Some(p) = mine.as_ref().filter(|p| named(p.book)) {
                 out.members.push(Member::Card(p.card.uid.clone()));
                 continue;
             }
-            let p = self.find_person(uid).ok_or_else(|| CmdError::Params(format!("no contact `{uid}`")))?;
+            let p = mine.or_else(|| self.find_person(uid)).ok_or_else(|| CmdError::Params(format!("no contact `{uid}`")))?;
+            if p.card.is_group() {
+                return Err(elsewhere(&p.card.display()));
+            }
             let email = p.card.emails.iter().map(|e| e.value.trim()).find(|e| addr::is_valid_email(e));
-            let email = email
-                .ok_or_else(|| CmdError::Params(format!("{} is in another account's address book and has no email address", p.card.display())))?;
+            let email = email.ok_or_else(|| CmdError::Params(format!("{} is in another address book and has no email address", p.card.display())))?;
             out.names.push((email.to_string(), p.card.display()));
             out.members.push(Member::Address(email.to_string()));
         }
         for entry in all_entries(addresses).iter().take(MEMBERS_MAX) {
             if let Some(g) = addr::parse_group(entry) {
                 let uid = addr::group_uid(&g.email).unwrap_or_default();
-                let found = self.contact_group(&uid).filter(|(a, _)| *a == account).map(|(_, c)| c.card.uid.clone());
-                let uid = found.ok_or_else(|| CmdError::Params(format!("{} isn't a contact group of this address book", g.display())))?;
+                let found = self.contact_group(&uid).filter(|(a, c)| *a == account && named(&c.book)).map(|(_, c)| c.card.uid.clone());
+                let uid = found.ok_or_else(|| elsewhere(g.display()))?;
                 if mailcraft_model::vcard::same_uid(&uid, own) {
                     return Err(CmdError::Params("a contact group can't be in itself".into()));
                 }
@@ -127,7 +134,7 @@ impl Session {
     /// the group's members. A group of more than it holds ([`Card::members_over`]) isn't cut to
     /// that by a change: its members aren't changed, and one cut as it was read (in an address
     /// book of a server) isn't changed at all.
-    fn change_group(&mut self, uid: &str, members: bool, change: impl FnOnce(&Session, &str, &mut Card) -> Result<(), CmdError>) -> CmdResult {
+    fn change_group(&mut self, uid: &str, members: bool, change: impl FnOnce(&Session, &str, &str, &mut Card) -> Result<(), CmdError>) -> CmdResult {
         let (account, was) = self.editable_group(uid)?;
         if was.card.members_over() && (members || was.book != LOCAL) {
             return Err(CmdError::Disabled(format!(
@@ -135,7 +142,7 @@ impl Session {
             )));
         }
         let mut card = was.card.clone();
-        change(self, &account, &mut card)?;
+        change(self, &account, &was.book, &mut card)?;
         if card == was.card {
             return Ok(serde_json::json!({"uid": uid, "changed": false}));
         }
@@ -152,7 +159,7 @@ impl Session {
         let account = self.account_or_shown(account)?;
         let (book, apple) = self.group_book(&account);
         let uid = self.new_uid();
-        let adding = self.adding(&account, &uid, contacts, addresses)?;
+        let adding = self.adding(&account, &book, &uid, contacts, addresses)?;
         let mut card = Card::new_group(&uid, &name, apple);
         card.set_members(&adding.members, &adding.names);
         let remote = book != LOCAL;
@@ -169,7 +176,7 @@ impl Session {
     /// Rename the contact group `uid`.
     pub fn rename_contact_group(&mut self, uid: &str, name: &str) -> CmdResult {
         let name = group_name(name)?;
-        self.change_group(uid, false, |_, _, c| {
+        self.change_group(uid, false, |_, _, _, c| {
             c.name = name;
             Ok(())
         })
@@ -182,8 +189,8 @@ impl Session {
         if contacts.iter().all(|c| c.trim().is_empty()) && addresses.trim().is_empty() {
             return Err(CmdError::Params("name the contacts or type the addresses to add".into()));
         }
-        self.change_group(uid, true, |s, account, c| {
-            let adding = s.adding(account, uid, contacts, addresses)?;
+        self.change_group(uid, true, |s, account, book, c| {
+            let adding = s.adding(account, book, uid, contacts, addresses)?;
             let mut members = c.members();
             if members.len().saturating_add(adding.members.len()) > MEMBERS_MAX {
                 return Err(CmdError::Params(format!("a contact group holds at most {MEMBERS_MAX} members")));
@@ -196,7 +203,7 @@ impl Session {
 
     /// Take `contacts` (by UID) and `addresses` out of the contact group `uid`.
     pub fn remove_from_contact_group(&mut self, uid: &str, contacts: &[String], addresses: &[String]) -> CmdResult {
-        self.change_group(uid, true, |_, _, c| {
+        self.change_group(uid, true, |_, _, _, c| {
             let before = c.members();
             let gone = |m: &Member| match m {
                 Member::Card(u) => contacts.iter().any(|x| mailcraft_model::vcard::same_uid(x, u)),

@@ -237,3 +237,49 @@ fn a_group_of_more_than_it_holds_isnt_cut_short() {
     s.run("contactGroup.delete", &json!({"uid": "big"})).unwrap();
     assert!(card(&s, "big").is_none());
 }
+
+/// A server's group names only cards of its own address book: a contact on this computer (one
+/// imported) goes in by its address, which the server and its other apps can follow, and a
+/// group on this computer isn't put in it. A group on this computer names any of its account's.
+#[test]
+fn a_servers_group_names_only_cards_of_its_own_book() {
+    let mut s = Session::open(Some(temp("contact-group-books")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let id = s.run("account.add", &json!({"email": "zoe@example.org", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+    let home = "https://dav.example.org/card/zoe/";
+    let book = format!("{home}main/");
+    let mut ana = person("ana", "Ana Lima", "ana@x.example", &book);
+    ana.href = format!("{book}ana.vcf");
+    let sync = DavSync {
+        carddav_home: Some(home.into()),
+        books: Some(vec![BookInfo { id: book.clone(), name: "Contacts".into(), ..Default::default() }]),
+        synced_books: vec![book.clone()],
+        cards: vec![ana],
+        checked: NOW,
+        ..Default::default()
+    };
+    s.apply(Event::DavSynced { account: id.clone(), sync: Box::new(sync) });
+    let p = s.pim_mut(&id);
+    p.books.push(BookInfo::local());
+    p.cards.push(person("lo", "Lou Imported", "lou@x.example", LOCAL));
+    let mut here = Card::new_group("here", "Kept here", false);
+    here.set_members(&[Member::Card("ana".into()), Member::Card("lo".into())], &[]);
+    p.cards.push(StoredCard { book: LOCAL.into(), card: here, ..Default::default() });
+    s.take_jobs();
+
+    let uid = s.run("contactGroup.create", &json!({"name": "Crew", "account": id, "contacts": ["ana", "lo"]})).unwrap()["uid"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let g = card(&s, &uid).unwrap();
+    assert_eq!(g.book, book);
+    assert_eq!(g.card.members(), [Member::Card("urn:uuid:ana".into()), Member::Address("lou@x.example".into())]);
+    assert_eq!(names(&mut s, &uid), ["Ana Lima", "Lou Imported"]);
+    let entry = s.contact_groups_named("kept", 1).first().map(|(a, _)| a.to_string()).unwrap();
+    let e = s.run("contactGroup.add", &json!({"uid": uid, "addresses": entry})).unwrap_err().to_string();
+    assert!(e.contains("isn't a contact group of this address book"), "{e}");
+    let e = s.run("contactGroup.add", &json!({"uid": uid, "contacts": ["here"]})).unwrap_err().to_string();
+    assert!(e.contains("isn't a contact group of this address book"), "{e}");
+    // The group on this computer takes the server's group by its card.
+    s.run("contactGroup.add", &json!({"uid": "here", "contacts": [uid]})).unwrap();
+    assert_eq!(card(&s, "here").unwrap().card.members().last(), Some(&Member::Card(format!("urn:uuid:{uid}"))));
+}

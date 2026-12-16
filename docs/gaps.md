@@ -540,7 +540,8 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   contact groups. Nextcloud keeps its groups as categories of contacts, not as cards of their
   own. What syncs: a group on a CardDAV server is a card of its own (vCard 4's `KIND:group` and
   `MEMBER`, or Apple's `X-ADDRESSBOOKSERVER-KIND` and `X-ADDRESSBOOKSERVER-MEMBER` in a book of
-  vCard 3.0 cards, as iCloud's), read and written both ways; one imported from an Outlook data
+  vCard 3.0 cards, as iCloud's), read and written both ways, its members cards of that address
+  book (a contact from elsewhere goes in by its address); one imported from an Outlook data
   file stays on this computer.
 
 ### 26. Exchange rules that do more than MailCraft's
