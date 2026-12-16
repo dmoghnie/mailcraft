@@ -315,6 +315,11 @@ impl MailApp {
             // A message opened by a command (a script's, a conversation's row in the reading
             // pane) is brought into view in the list: it could be opened out of sight.
             Ok(_) if id == "list.open" => self.ui.scroll_to_focus = true,
+            // A contact group deleted at once, nothing asked: said, with Undo (gap 25).
+            Ok(v) if id == "contactGroup.delete" => {
+                let name = v.get("name").and_then(Value::as_str).unwrap_or_default();
+                self.said_with_undo(tf!("“{name}” deleted.", name = name));
+            }
             // What's typed in a contact group's box goes once it's added: what can't be is
             // kept, to be put right (gap 25).
             Ok(_) if id == "contactGroup.add" && params.get("uid").and_then(Value::as_str) == Some(self.ui.group_adding.0.as_str()) => {

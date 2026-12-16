@@ -38,7 +38,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
         })
         .params(r#"{"uid": string, "contacts"?: [uid] (as contactGroup.members names them), "addresses"?: [string]} (with Undo)"#),
         CommandSpec::new("contactGroup.delete", "Delete contact group", "People › Contact group", |s, v| s.delete_contact_group(p::req_str(v, "uid")?))
-            .params(r#"{"uid": string} (its people stay; with Undo)"#),
+            .params(r#"{"uid": string} (its people stay; with Undo; answers {"deleted": uid, "name"})"#),
         CommandSpec::new("contactGroup.members", "Contact group members", "People › Contact group", |s, v| {
             let uid = p::req_str(v, "uid")?;
             let members = s.contact_group_members(uid).ok_or_else(|| CmdError::Params(format!("no contact group `{uid}`")))?;

@@ -220,12 +220,13 @@ impl Session {
         })
     }
 
-    /// Delete the contact group `uid` (its people stay), with Undo.
+    /// Delete the contact group `uid` (its people stay), with Undo: its UID and name, to say so.
     pub fn delete_contact_group(&mut self, uid: &str) -> CmdResult {
         let (account, was) = self.editable_group(uid)?;
         self.delete_card(Some(&account), uid)?;
+        let name = was.card.display();
         self.remember(Undo::ContactGroup { account, uid: uid.to_string(), was: Some(Box::new(was)) });
-        Ok(serde_json::json!({"deleted": uid}))
+        Ok(serde_json::json!({"deleted": uid, "name": name}))
     }
 
     /// Undo of a contact group's change: `was`, its card as it was, put back (made again when it

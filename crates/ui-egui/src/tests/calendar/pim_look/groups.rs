@@ -57,6 +57,10 @@ fn a_contact_group_shows_its_members_and_changes_them() {
     click_named(&ctx, &mut a, "Delete");
     assert!(a.ui.dialog.is_none(), "nothing asked");
     assert!(a.session.contact_group_members(&uid).is_none());
+    // Said, with Undo in the notice (docs/interface.md, "Ask or undo").
+    let said = a.session.notices.last().map(|n| n.text.clone()).unwrap_or_default();
+    assert_eq!(said, "“Film crew” deleted.");
+    assert!(a.ui.toast_undo.is_some(), "Undo in the notice");
     a.run("edit.undo", json!({}));
     assert_eq!(members(&a, &uid), ["dee@studio.example", "Zoe Park"]);
 }
