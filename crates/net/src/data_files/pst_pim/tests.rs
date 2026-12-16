@@ -2,6 +2,7 @@ use super::recur::pattern;
 use super::*;
 use mailcraft_model::dates::days_from_civil;
 use mailcraft_model::pim::{TaskPriority, TaskStatus};
+use mailcraft_model::vcard::Member;
 
 /// Names in the string stream are found by their offset; a damaged offset or length is no name.
 #[test]
@@ -270,6 +271,31 @@ fn contact_groups_are_linked_to_the_files_contacts() {
     );
     assert_eq!(crew.note, "Gone <gone@posteo.example>\ndee@posteo.example\n\nSundays.", "the list kept to its addresses");
     assert!(cards.iter().all(|c| !c.card.extra.iter().any(|l| l.contains("X-MAILCRAFT-PST-NODE"))), "{cards:?}");
+}
+
+/// Linking a group's members to the file's contacts takes none of its others away: a group of
+/// more than a group made here holds keeps them all (it was cut to 500), and an address the file
+/// has that isn't one MailCraft writes to keeps its line (it went).
+#[test]
+fn linking_a_large_groups_contacts_keeps_its_other_members() {
+    let stored = |card: Card| StoredCard { card, ..Default::default() };
+    let mut ana = Card { uid: "c-ana".into(), name: "Ana Lima".into(), ..Default::default() };
+    ana.extra.push("X-MAILCRAFT-PST-NODE:8228".into());
+    let many = mailcraft_model::vcard::MEMBERS_MAX + 100;
+    let mut people: Vec<ListMember> =
+        (0..many).map(|i| ListMember { name: String::new(), address: format!("p{i}@studio.example"), node: None }).collect();
+    people.push(ListMember { name: String::new(), address: "odd one@studio.example".into(), node: None });
+    people.push(ListMember { name: "Ana Lima".into(), address: "ana@posteo.example".into(), node: Some(8228) });
+    let crew = group_of(&Extra { members: people, ..Default::default() }, "Crew", "Sundays.", "c-crew".into());
+    let mut cards = vec![stored(crew), stored(ana)];
+    settle_groups(&mut cards);
+    let crew = &cards[0].card;
+    let lines = crew.extra.iter().filter(|l| l.starts_with("MEMBER")).count();
+    assert_eq!(lines, many + 2, "every member kept");
+    assert!(crew.extra.iter().any(|l| l == "MEMBER:mailto:odd one@studio.example"));
+    assert_eq!(crew.members().last(), Some(&Member::Card("urn:uuid:c-ana".into())));
+    assert!(crew.note.ends_with("odd one@studio.example\n\nSundays.") && !crew.note.contains("Ana Lima"), "the list kept to its addresses");
+    assert!(!crew.extra.iter().any(|l| l.contains("X-MAILCRAFT-PST-NODE")));
 }
 
 /// An appointment keeps its categories, how it shows its time, its privacy and its reminder.

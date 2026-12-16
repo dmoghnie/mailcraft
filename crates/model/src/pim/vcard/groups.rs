@@ -31,14 +31,6 @@ pub enum Member {
     Card(String),
 }
 
-impl Member {
-    /// What a member's line's value says (`mailto:` and an address, or a card's UID): `None`
-    /// when it says neither.
-    pub fn of_value(value: &str) -> Option<Member> {
-        member_of(value)
-    }
-}
-
 /// Why a group's people weren't all found.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cut {

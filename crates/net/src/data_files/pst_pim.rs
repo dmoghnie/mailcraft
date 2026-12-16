@@ -12,7 +12,7 @@ use mailcraft_model::EmailAddress;
 use mailcraft_model::dates::civil_from_days;
 use mailcraft_model::ical::{self, Attendee, CalEvent, Privacy, ShowAs};
 use mailcraft_model::pim::StoredCard;
-use mailcraft_model::vcard::{Card, Member, PostalAddress, Typed};
+use mailcraft_model::vcard::{Card, PostalAddress, Typed};
 use mailcraft_pst::{GuidValue, NamedPropertyGuid, NamedPropertyId, PS_MAPI, PS_PUBLIC_STRINGS, PstStore};
 
 use crate::pst::Val;
@@ -552,19 +552,52 @@ pub(crate) fn settle_groups(cards: &mut [StoredCard]) {
         let card = &mut c.card;
         let pending = card.extra.iter().any(|l| member_line(l).is_some_and(|(_, n, _)| n.is_some()));
         if pending && card.is_group() {
-            let members: Vec<Member> = card
-                .extra
-                .iter()
-                .filter_map(|l| member_line(l))
-                .filter(|(name, _, _)| matches!(name.as_str(), "MEMBER" | "X-ADDRESSBOOKSERVER-MEMBER"))
-                .filter_map(|(_, node, value)| match node.and_then(|n| nodes.get(&n)).filter(|u| **u != card.uid) {
-                    Some(uid) => Some(Member::Card(uid.clone())),
-                    None => Member::of_value(value).filter(|m| matches!(m, Member::Address(_))),
-                })
-                .collect();
-            card.set_members(&members, &[]);
+            link_members(card, &nodes);
         }
         card.extra.retain(|l| !l.split_once(':').is_some_and(|(k, _)| k.eq_ignore_ascii_case(NODE)));
+    }
+}
+
+/// A group's member lines that name an item of the file, by `nodes` (node to card UID): a link
+/// to that card, or the address the line has. Its other lines stay as they are, every one of
+/// them (a group of more than a group made here holds, an address the file has that isn't one
+/// MailCraft writes to), and the list of its members its note starts with loses those linked.
+fn link_members(card: &mut Card, nodes: &HashMap<u32, String>) {
+    let mailto = |v: &str| v.get(..7).filter(|p| p.eq_ignore_ascii_case("mailto:")).and_then(|_| v.get(7..)).map(str::to_string);
+    let link = |uid: &str| {
+        let uid = uid.trim();
+        (!uid.is_empty() && uid != card.uid && !uid.chars().any(char::is_control))
+            .then(|| if uid.contains(':') { uid.to_string() } else { format!("urn:uuid:{uid}") })
+    };
+    // The members' addresses as the lines (and the note's list) have them, and those linked.
+    let (mut addresses, mut linked) = (Vec::new(), Vec::new());
+    let mut lines = Vec::with_capacity(card.extra.len());
+    for line in &card.extra {
+        let Some((name, node, value)) = member_line(line).filter(|(n, _, _)| matches!(n.as_str(), "MEMBER" | "X-ADDRESSBOOKSERVER-MEMBER")) else {
+            lines.push(line.clone());
+            continue;
+        };
+        let address = mailto(value);
+        addresses.extend(address.clone());
+        let Some(node) = node else {
+            lines.push(line.clone());
+            continue;
+        };
+        match (nodes.get(&node).and_then(|u| link(u)), address) {
+            (Some(to), address) => {
+                linked.extend(address);
+                lines.push(format!("{name}:{to}"));
+            }
+            (None, Some(_)) => lines.push(format!("{name}:{value}")),
+            (None, None) => {}
+        }
+    }
+    card.extra = lines;
+    if !linked.is_empty()
+        && let Some((names, rest)) = mailcraft_model::vcard::listed_names(&card.note, &addresses)
+    {
+        let people: Vec<(String, String)> = addresses.into_iter().zip(names).filter(|(a, _)| !linked.contains(a)).map(|(a, n)| (n, a)).collect();
+        card.note = mailcraft_model::vcard::with_listed(&people, &rest);
     }
 }
 
