@@ -69,3 +69,30 @@ fn a_table_is_made_and_changed_by_its_commands() {
     assert_eq!(answer["tables"], 0);
     assert_eq!(s.compose.as_ref().unwrap().body, "Plan\nThanks");
 }
+
+/// A table written in a reply (gap 21), its cells merged and formatted, saved as a draft and
+/// opened again: the same table, the original still under the reply, and it's changed as before.
+#[test]
+fn a_table_in_a_reply_is_changed_again_in_its_draft() {
+    let mut s = sample_session("reply-table");
+    let k = key_of(&s, "Your proof for the festival poster is ready");
+    s.run("list.open", &k).unwrap();
+    s.run("mail.reply", &json!({})).unwrap();
+    s.run("compose.insertTable", &json!({"rows": 2, "columns": 2, "at": 0})).unwrap();
+    s.run("compose.editTable", &json!({"table": 0, "do": "text", "row": 0, "cell": 0, "text": "**Size**", "marks": true})).unwrap();
+    s.run("compose.editTable", &json!({"table": 0, "do": "mergeRight", "row": 0, "cell": 0})).unwrap();
+    let before = s.compose.clone().unwrap();
+    assert!(before.tables[0].code.contains("colspan=\"2\""), "{}", before.tables[0].code);
+    s.run("compose.saveDraft", &json!({})).unwrap();
+    s.run("compose.close", &json!({})).unwrap();
+    s.run("folder.open", &json!({"account": "sample", "folder": "Drafts"})).unwrap();
+    let draft = s.list.first().map(|m| m.key.to_id()).expect("the draft");
+    s.run("draft.edit", &json!({"key": draft})).unwrap();
+    let c = s.compose.clone().unwrap();
+    assert_eq!(c.tables, before.tables, "the same table");
+    assert!(c.body.contains("The proof for order 4471"), "the original still under it");
+    let answer = s.run("compose.editTable", &json!({"table": 0, "do": "split", "row": 0, "cell": 0})).unwrap();
+    assert_eq!(answer["changed"], true);
+    let code = &s.compose.as_ref().unwrap().tables[0].code;
+    assert!(!code.contains("colspan") && code.contains("<b>Size</b>"), "{code}");
+}
