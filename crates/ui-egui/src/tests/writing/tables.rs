@@ -373,23 +373,33 @@ fn a_merged_table_is_drawn_in_german_light_and_dark() {
     }
 }
 
-/// The line between a table's first two columns dragged 60 points to the right (gap 21): the
-/// first column wider and the second narrower, the third as it was, kept as shares of the table;
-/// Undo puts them back.
+/// The line between a table's first two columns dragged 60 points to the right (gap 21), in
+/// light and dark: the first column wider and the second narrower, the third as it was, kept as
+/// shares of the table; Undo puts them back.
 #[test]
 fn a_columns_line_is_dragged() {
-    let (mut a, ctx) = a_table("table-column-drag", false);
-    let at = cells(&ctx, &mut a);
+    for dark in [false, true] {
+        let (mut a, ctx) = a_table(if dark { "table-column-drag-dark" } else { "table-column-drag" }, false);
+        a.ui.dark = Some(dark);
+        for _ in 0..2 {
+            frame(&ctx, &mut a, vec![]);
+        }
+        drag_first_line(&ctx, &mut a);
+    }
+}
+
+fn drag_first_line(ctx: &egui::Context, a: &mut MailApp) {
+    let at = cells(ctx, a);
     let line = egui::pos2((at[0].x + at[1].x) / 2.0, at[0].y);
     let press = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
-    frame(&ctx, &mut a, vec![Event::PointerMoved(line)]);
-    frame(&ctx, &mut a, vec![press(line, true)]);
+    frame(ctx, a, vec![Event::PointerMoved(line)]);
+    frame(ctx, a, vec![press(line, true)]);
     for k in 1..=6 {
-        frame(&ctx, &mut a, vec![Event::PointerMoved(line + egui::vec2(10.0 * k as f32, 0.0))]);
+        frame(ctx, a, vec![Event::PointerMoved(line + egui::vec2(10.0 * k as f32, 0.0))]);
     }
-    frame(&ctx, &mut a, vec![press(line + egui::vec2(60.0, 0.0), false)]);
+    frame(ctx, a, vec![press(line + egui::vec2(60.0, 0.0), false)]);
     for _ in 0..2 {
-        frame(&ctx, &mut a, vec![]);
+        frame(ctx, a, vec![]);
     }
     let code = a.session.compose.as_ref().map(|c| c.tables[0].code.clone()).unwrap_or_default();
     let shares: Vec<u32> = code.split("width=\"").skip(2).take(3).filter_map(|w| w.split('%').next()?.parse().ok()).collect();
@@ -399,8 +409,8 @@ fn a_columns_line_is_dragged() {
     // Undone from the message's text.
     let body = crate::rich_edit::body_id(a.session.compose.as_ref().expect("a message is written"));
     ctx.memory_mut(|m| m.request_focus(body));
-    frame(&ctx, &mut a, vec![key(Key::Z, Modifiers::COMMAND)]);
-    frame(&ctx, &mut a, vec![]);
+    frame(ctx, a, vec![key(Key::Z, Modifiers::COMMAND)]);
+    frame(ctx, a, vec![]);
     let code = a.session.compose.as_ref().map(|c| c.tables[0].code.clone()).unwrap_or_default();
     assert_eq!(code.matches("width=\"33%\"").count(), 6, "{code}");
 }

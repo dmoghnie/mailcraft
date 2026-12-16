@@ -123,7 +123,7 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, c: &mut Compose, 
         if let Some(lines) = lines.filter(|_| !c.sending) {
             let ys = egui::Rangef::new(rect.top(), rect.top() + drawn.y);
             let id = egui::Id::unique(("table-columns", c.id, key));
-            if let Some(widths) = super::column_lines::grips(ui, id, &lines, ys, t.text) {
+            if let Some(widths) = super::column_lines::grips(ui, id, &lines, ys, page.text) {
                 resized.push((i, widths));
             }
         }
