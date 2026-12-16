@@ -2,7 +2,8 @@
 //!
 //! - `received:2024`, `received:2024-03`, `received:2024-03-15` (or `/` between, or `20240315`)
 //!   are that whole year, month or day; so are `today`, `yesterday`, `"this week"`, `"last week"`
-//!   (also `lastweek`, `last-week`), and the same for months and years. Weeks start on Monday.
+//!   (also `lastweek`, `last-week`), and the same for months and years. Weeks start on the
+//!   clock's first day of the week ([`Clock::first_day`]).
 //! - `received:2024-01-01..2024-03-31` runs from the first day's start to the last one's end (one
 //!   side may be left out); `received:>=2024-03-01`, `>`, `<` and `<=` compare with a period's
 //!   start (`>=`, `<`) or end (`>`, `<=`).
@@ -210,13 +211,13 @@ impl DatePoint {
             DatePoint::Year { y } => year(y),
             DatePoint::Rel(r) => {
                 let today = clock.local(clock.now).div_euclid(DAY);
-                let monday = today.saturating_sub(i64::from(crate::dates::weekday_index(today)));
+                let week = crate::dates::week_start(today, clock.first_day);
                 let (y, m, _) = civil_from_days(today);
                 match r {
                     Relative::Today => (today, today.saturating_add(1)),
                     Relative::Yesterday => (today.saturating_sub(1), today),
-                    Relative::ThisWeek => (monday, monday.saturating_add(7)),
-                    Relative::LastWeek => (monday.saturating_sub(7), monday),
+                    Relative::ThisWeek => (week, week.saturating_add(7)),
+                    Relative::LastWeek => (week.saturating_sub(7), week),
                     Relative::ThisMonth => month(y, m),
                     Relative::LastMonth => {
                         let (py, pm) = previous_month(y, m);
@@ -266,14 +267,18 @@ impl Query {
     /// The period a server is asked for (issue #179): from (on) and to (before) in Unix seconds,
     /// either open, where every date the query names (not left out with `-`) holds; `None` when
     /// it names none. A day wider each side than the clock's zone gives: a server reads days in
-    /// its own zone, and what it finds is checked here as any search is.
+    /// its own zone, and what it finds is checked here as any search is. A week (`this week`)
+    /// is taken whichever day it starts on, so the server is asked for every day the person's
+    /// week may hold, whatever the clock's first day.
     pub fn server_period(&self, clock: &Clock) -> Option<(Option<i64>, Option<i64>)> {
         let mut found = None;
         for c in self.clauses.iter().filter(|c| !c.negated) {
             let Term::Date(spec) = &c.term else { continue };
-            let mut spec = spec.clone();
-            spec.resolve(clock);
-            let Some((from, to)) = spec.range else { continue };
+            let Some((from, to)) =
+                (0..7u32).filter_map(|first| range_on(spec, clock.weeks_from(first))).reduce(|(f, t), (a, b)| (f.min(a), t.max(b)))
+            else {
+                continue;
+            };
             let (f, t): &mut (Option<i64>, Option<i64>) = found.get_or_insert((None, None));
             if from != i64::MIN {
                 *f = Some(f.map_or(from, |x| x.max(from)));
@@ -284,4 +289,11 @@ impl Query {
         }
         found.map(|(f, t)| (f.map(|f| f.saturating_sub(DAY)), t.map(|t| t.saturating_add(DAY))))
     }
+}
+
+/// The period `spec` is on `clock`, its weeks starting on the clock's first day.
+fn range_on(spec: &DateSpec, clock: Clock) -> Option<(i64, i64)> {
+    let mut spec = spec.clone();
+    spec.resolve(&clock);
+    spec.range
 }

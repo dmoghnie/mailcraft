@@ -315,8 +315,8 @@ pub fn system_lang() -> Lang {
 
 /// The day the system's region starts its weeks on (0 Monday … 6 Sunday: Sunday in the US,
 /// Saturday in Egypt), from the region of its first locale that names one; Monday when none does
-/// (and in tests). The system's own First day of week, where it keeps one apart from the region
-/// (macOS, Windows), isn't read.
+/// (and in tests). The system's own First day of week, where it keeps one apart from the region,
+/// is the front end's to ask ([`crate::Services::first_weekday`]).
 pub fn system_first_day() -> u32 {
     if cfg!(test) {
         return mailcraft_engine::model::dates::week::MONDAY;

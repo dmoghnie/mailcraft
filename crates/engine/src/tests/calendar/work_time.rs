@@ -190,3 +190,44 @@ fn every_days_hours_are_refused_while_each_day_has_its_own() {
     s.run("calendar.workDayHours", &json!({"eachDay": false})).unwrap();
     assert_eq!(s.run("calendar.workTime", &json!({"start": "09:00"})).unwrap()["start"], "09:00");
 }
+
+/// The message list's headings by week, search's `this week` and `last week`, and To Do's
+/// weeks start on the first day of the week chosen, or the system's, not on Monday.
+#[test]
+fn the_lists_weeks_start_on_the_first_day_of_the_week() {
+    let store = temp("work-time-list-weeks");
+    sample::seed_if_empty(&store, NOW).unwrap();
+    let mut st = store.load_folder("sample", "Projects").unwrap();
+    // NOW is Wednesday 14 October 2026: Tuesday the 13th, Sunday the 11th, Saturday the 10th.
+    let at = |d: &str| day(d) * 86_400 + 10 * 3600;
+    let m = |uid: u32, subject: &str, date: i64| mailcraft_model::Summary {
+        key: mailcraft_model::MessageKey { account: "sample".into(), folder: "Projects".into(), validity: st.validity, uid },
+        message_id: format!("m{uid}@studio.example"),
+        subject: subject.into(),
+        date,
+        ..Default::default()
+    };
+    st.messages =
+        vec![m(1, "Tuesday's", at("2026-10-13")).into(), m(2, "Sunday's", at("2026-10-11")).into(), m(3, "Saturday's", at("2026-10-10")).into()];
+    store.save_folder("sample", "Projects", &st).unwrap();
+    let mut s = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
+    s.run("folder.open", &json!({"account": "sample", "folder": "Projects"})).unwrap();
+    let headings = |s: &Session| s.rows().iter().filter_map(|r| if let Row::Header(h) = r { Some(h.to_string()) } else { None }).collect::<Vec<_>>();
+    let found = |s: &mut Session, q: &str| s.run("search.run", &json!({"query": q, "scope": "current"})).unwrap()["results"].as_u64().unwrap();
+    assert_eq!(headings(&s), ["Yesterday", "Last week"], "weeks from Monday");
+    assert_eq!((found(&mut s, "received:thisweek"), found(&mut s, "received:lastweek")), (1, 2));
+    s.run("search.clear", &json!({})).unwrap();
+
+    // The system's weeks start on Sunday: Sunday is this week.
+    s.system_first_day = 6;
+    s.open_view(View::Folder { account: "sample".into(), folder: "Projects".into() });
+    assert_eq!(headings(&s), ["Yesterday", "Sunday", "Last week"]);
+    assert_eq!((found(&mut s, "received:thisweek"), found(&mut s, "received:lastweek")), (2, 1));
+    s.run("search.clear", &json!({})).unwrap();
+
+    // Saturday chosen: Saturday is too, at once.
+    s.run("calendar.firstDay", &json!({"day": 5})).unwrap();
+    s.open_view(View::Folder { account: "sample".into(), folder: "Projects".into() });
+    assert_eq!(headings(&s), ["Yesterday", "Sunday", "Saturday"]);
+    assert_eq!(found(&mut s, "received:thisweek"), 3);
+}

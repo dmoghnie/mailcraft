@@ -439,8 +439,9 @@ impl Session {
                 *ks = self.prefs.categories.iter().map(|c| c.keyword.clone()).collect();
             }
         });
-        // `received:2024` is the year where the user is.
-        query.resolve(&self.clock);
+        // `received:2024` is the year where the user is; `this week` starts on the first day of
+        // the week set.
+        query.resolve(&self.clock.weeks_from(self.first_day()));
         query
     }
 

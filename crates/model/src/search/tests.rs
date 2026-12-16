@@ -481,6 +481,27 @@ fn weeks_months_and_days_from_today() {
     assert_eq!(range("received:lastmonth", &january), range("received:2023-12", &january));
 }
 
+/// `this week` and `last week` start on the clock's first day of the week, not on Monday.
+#[test]
+fn weeks_start_on_the_first_day_set() {
+    use crate::dates::week::{SATURDAY, SUNDAY};
+    let monday = berlin(1_718_013_600); // Monday 2024-06-10 12:00 CEST
+    let sunday = monday.weeks_from(SUNDAY);
+    assert_eq!(range("received:thisweek", &sunday), Some((local(2024, 6, 9, &sunday), local(2024, 6, 16, &sunday))));
+    assert_eq!(range("received:lastweek", &sunday), Some((local(2024, 6, 2, &sunday), local(2024, 6, 9, &sunday))));
+    let saturday = monday.weeks_from(SATURDAY);
+    assert_eq!(range("received:thisweek", &saturday), Some((local(2024, 6, 8, &saturday), local(2024, 6, 15, &saturday))));
+    // What a server is asked for holds the week whichever day it starts on, the clock's or not
+    // (a worker asks with a clock of its own).
+    const DAY: i64 = 86_400;
+    for c in [monday, sunday, saturday] {
+        let Some((Some(from), Some(to))) = Query::parse("received:thisweek").server_period(&c) else {
+            panic!("this week has a period");
+        };
+        assert!(from <= local(2024, 6, 8, &c) - DAY && to >= local(2024, 6, 17, &c) + DAY, "{from}..{to}");
+    }
+}
+
 /// A date that isn't one is left out and said, never searched as words.
 #[test]
 fn junk_dates_are_problems() {
