@@ -21,11 +21,12 @@ fn writing(name: &str, subject: &str, body: &str) -> (MailApp, egui::Context) {
     (a, ctx)
 }
 
-/// Click the last control named `label`: of two of that name, the one in the window drawn over
-/// the other.
-fn click_last_named(ctx: &egui::Context, a: &mut MailApp, label: &str) {
+/// Click the lowest control named `label`: of two of that name, the dialog's, under the message
+/// window's toolbar. By where it is, as the screen reader's nodes come in no set order (a
+/// dialog's are placed by its kind's id).
+fn click_lowest_named(ctx: &egui::Context, a: &mut MailApp, label: &str) {
     let all = named(ctx, a, SIZE);
-    let at = all.iter().rev().filter(|n| n.label.as_deref() == Some(label) && !n.disabled).find_map(Named::centre);
+    let at = all.iter().filter(|n| n.label.as_deref() == Some(label) && !n.disabled).filter_map(Named::centre).max_by(|p, q| p.y.total_cmp(&q.y));
     click(ctx, a, at.unwrap_or_else(|| panic!("no {label} to click")));
 }
 
@@ -143,7 +144,7 @@ fn send_shows_the_misspelled_words_first_when_asked_to() {
     frame(&ctx, &mut a, vec![]);
     assert_eq!(shown_word(&a), None);
     // The Spelling window's Send, drawn over the message's own.
-    click_last_named(&ctx, &mut a, "Send");
+    click_lowest_named(&ctx, &mut a, "Send");
     assert!(a.session.compose.is_none(), "sent");
 
     // Nothing misspelled, or the option off: sent at once.

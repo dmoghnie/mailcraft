@@ -359,15 +359,18 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 - **Impact:** A backup restored from the window (**Restore a backup…**) is brought back only when
   MailCraft is next opened: MailCraft offers to quit, but doesn't open itself again. The folders
-  it sets aside stay beside the new ones until you delete them, taking as much room again.
-  `mailcraft-cli restore` still restores only into a data folder that has nothing in it yet.
-- **Workaround:** Open MailCraft again after quitting; delete a `… before restore …` folder once
-  the restored mail is as you want it. For the command, quit MailCraft and rename its two
-  folders first, or restore from the window.
+  it sets aside stay beside the new ones, taking as much room again, until you delete them
+  (**Delete…** beside each in **File › Options › Data files › Backups**); one set aside by a
+  test build before that was offered isn't listed there. `mailcraft-cli restore` still restores
+  only into a data folder that has nothing in it yet.
+- **Workaround:** Open MailCraft again after quitting; delete a `… before restore …` folder that
+  isn't listed yourself once the restored mail is as you want it. For the command, quit
+  MailCraft and rename its two folders first, or restore from the window.
 - **Cause:** Opening MailCraft again after it ends needs a helper of each system's that waits for
   it to close (as updates have), which restores don't have yet. The folders set aside are kept as
-  they were, in case the backup wasn't the one wanted. The command is a second process: it can't
-  tell that MailCraft has its folders open, so it never replaces what's there.
+  they were, in case the backup wasn't the one wanted; only those a restore marked as it finished
+  are offered to be deleted, so a folder named like one by hand never is. The command is a second
+  process: it can't tell that MailCraft has its folders open, so it never replaces what's there.
 - **Impact:** A restore at the start waits while another program has the mail open, but sees
   only a data file or the folder layout held open: a program that starts on the same mail during
   the few seconds the restore takes, or one that has only read the settings, isn't seen, and its

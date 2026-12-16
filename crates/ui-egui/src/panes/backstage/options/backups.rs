@@ -1,7 +1,7 @@
 //! Options › Data files: the Backups card (fork issue 147). Dated backups of the data folder,
 //! made on a schedule into a folder the person chose, how many are kept, whether they're locked
 //! with a password, the last one made, Back up now, and Restore a backup (gap 20), with the one
-//! waiting for the next start. Where the cache isn't kept on disk with its data files (the browser, the sample
+//! waiting for the next start and the folders restores set aside, each of which can be deleted. Where the cache isn't kept on disk with its data files (the browser, the sample
 //! mailbox's), there's no card. The window's side of it is `app/files/folder_backups.rs`.
 
 use crate::app::folder_backups::{self, BackupAction};
@@ -20,7 +20,7 @@ pub(in crate::panes::backstage) fn about() -> &'static str {
 
 /// What the cards say of restoring one.
 pub(in crate::panes::backstage) fn restore_about() -> &'static str {
-    tl!("A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.")
+    tl!("A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it until you delete it.")
 }
 
 /// Restore a backup… (its folder asked for, then left for the next start).
@@ -90,6 +90,7 @@ pub(super) fn backups(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
         said_under(s, status, &t, ui);
         setting(ui, &t, false, tl!("Restore"), Some(restore_about()), |ui| restore_button(ui, acts));
         restore_waiting(status, &t, ui, acts);
+        set_aside(status, &t, ui, acts);
         let agents = if cfg!(windows) {
             tl!("On Windows, the agents' store isn't in backups yet.")
         } else {
@@ -98,6 +99,21 @@ pub(super) fn backups(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
         ui.add(egui::Label::new(RichText::new(agents).color(t.faint).small()).wrap());
         ui.add_space(8.0);
     });
+}
+
+/// Each folder a restore set aside, with Open folder and Delete… (asked first); nothing when
+/// there are none.
+fn set_aside(status: &folder_backups::Status, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    for folder in &status.set_aside {
+        setting(ui, t, false, tl!("Set aside by a restore"), Some(folder), |ui| {
+            if ui.button(tl!("Open folder")).clicked() {
+                acts.push(Action::OpenFolder(folder.into()));
+            }
+            if ui.button(tl!("Delete…")).clicked() {
+                acts.push(Action::Dialog(Dialog::DeleteSetAside { folder: folder.clone() }));
+            }
+        });
+    }
 }
 
 /// Lock backups with a password: a switch (turned on, the password is asked for), what it means

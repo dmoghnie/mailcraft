@@ -3336,12 +3336,12 @@ count	occurrences	keer
 	Older backups MailCraft made here are removed once a new one is made.	Oudere back-ups die MailCraft hier maakte, worden verwijderd zodra er een nieuwe is gemaakt.
 	On Windows, the agents' store isn't in backups yet.	Op Windows zit de agentopslag nog niet in back-ups.
 	On a schedule	Volgens schema
-	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	Een back-up wordt teruggezet als MailCraft de volgende keer start. Wat MailCraft nu bewaart, wordt ernaast apart gezet en nooit verwijderd.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it until you delete it.	Een back-up wordt teruggezet als MailCraft de volgende keer start. Wat MailCraft nu bewaart, wordt ernaast apart gezet tot je het verwijdert.
 	Restore a backup…	Back-up terugzetten…
 	The backup in {folder} is restored the next time MailCraft starts.	De back-up in {folder} wordt teruggezet als MailCraft de volgende keer start.
 	Restore from	Terugzetten uit
 	Quit to restore the backup?	Afsluiten om de back-up terug te zetten?
-	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	De back-up wordt teruggezet als MailCraft de volgende keer start. Wat MailCraft nu bewaart, wordt ernaast apart gezet, hernoemd met de datum en nooit verwijderd. Sluit nu af en open MailCraft daarna opnieuw.
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, until you delete it. Quit now, then open MailCraft again.	De back-up wordt teruggezet als MailCraft de volgende keer start. Wat MailCraft nu bewaart, wordt ernaast apart gezet en hernoemd met de datum, tot je het verwijdert. Sluit nu af en open MailCraft daarna opnieuw.
 	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	De back-up uit {folder} is teruggezet. Wat MailCraft eerder bewaarde, staat apart in {aside}.
 	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	Niet in de back-up, omdat ze buiten de map met gegevensbestanden stonden: {files}. Open ze opnieuw als ze niet meer staan waar ze stonden.
 	A restore wasn't done, and everything is as it was: {error}	Een terugzetting is niet gedaan, en alles is zoals het was: {error}
@@ -3480,3 +3480,9 @@ count	occurrences	keer
 	Ignored words	Genegeerde woorden
 	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	Woorden genegeerd met Alles negeren: {n}. Ze worden niet als spelfout gemarkeerd.
 	Ignored words cleared	Genegeerde woorden gewist
+	Set aside by a restore	Apart gezet bij het terugzetten
+	Delete…	Verwijderen…
+	Delete the folder set aside?	De apart gezette map verwijderen?
+	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	Wat MailCraft vóór het terugzetten bewaarde, wordt met alles erin van deze computer verwijderd. Dit kan niet ongedaan worden gemaakt.
+	Delete folder	Map verwijderen
+	The folder set aside is deleted	De apart gezette map is verwijderd

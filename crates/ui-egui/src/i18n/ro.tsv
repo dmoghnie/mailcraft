@@ -3343,12 +3343,12 @@ count	occurrences	apariții
 	Older backups MailCraft made here are removed once a new one is made.	Backupurile mai vechi făcute aici de MailCraft sunt eliminate după ce se face unul nou.
 	On Windows, the agents' store isn't in backups yet.	Pe Windows, spațiul de stocare al agenților nu este încă în backupuri.
 	On a schedule	Programare
-	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	Un backup este restaurat la următoarea pornire a MailCraft. Ce păstrează MailCraft acum este pus deoparte alături, niciodată șters.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it until you delete it.	Un backup este restaurat la următoarea pornire a MailCraft. Ce păstrează MailCraft acum este pus deoparte alături până îl ștergi.
 	Restore a backup…	Restaurează un backup…
 	The backup in {folder} is restored the next time MailCraft starts.	Backupul din {folder} este restaurat la următoarea pornire a MailCraft.
 	Restore from	Restaurează din
 	Quit to restore the backup?	Ieși ca să restaurezi backupul?
-	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	Backupul este restaurat la următoarea pornire a MailCraft. Ce păstrează MailCraft acum este pus deoparte alături, redenumit cu data, și niciodată șters. Ieși acum, apoi deschide din nou MailCraft.
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, until you delete it. Quit now, then open MailCraft again.	Backupul este restaurat la următoarea pornire a MailCraft. Ce păstrează MailCraft acum este pus deoparte alături, redenumit cu data, până îl ștergi. Ieși acum, apoi deschide din nou MailCraft.
 	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	Backupul din {folder} este restaurat. Ce păstra MailCraft înainte este pus deoparte în {aside}.
 	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	Nu sunt în backup, fiindcă erau păstrate în afara folderului cu fișiere de date: {files}. Deschide-le din nou dacă nu sunt unde erau.
 	A restore wasn't done, and everything is as it was: {error}	O restaurare nu a fost făcută, iar totul este ca înainte: {error}
@@ -3487,3 +3487,9 @@ count	occurrences	apariții
 	Ignored words	Cuvinte ignorate
 	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	Cuvinte ignorate cu Ignoră tot: {n}. Nu sunt marcate ca greșite.
 	Ignored words cleared	Cuvintele ignorate au fost șterse
+	Set aside by a restore	Pus deoparte la o restaurare
+	Delete…	Șterge…
+	Delete the folder set aside?	Ștergi folderul pus deoparte?
+	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	Ce păstra MailCraft înainte de restaurare este șters de pe acest computer, cu tot ce conține. Acțiunea nu poate fi anulată.
+	Delete folder	Șterge folderul
+	The folder set aside is deleted	Folderul pus deoparte a fost șters

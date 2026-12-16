@@ -3355,12 +3355,12 @@ count	occurrences	opakovaní
 	Older backups MailCraft made here are removed once a new one is made.	Staršie zálohy, ktoré tu MailCraft vytvoril, sa odstránia hneď, ako sa vytvorí nová.
 	On Windows, the agents' store isn't in backups yet.	Vo Windows úložisko agentov zatiaľ nie je v zálohách.
 	On a schedule	Podľa plánu
-	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	Záloha sa obnoví pri ďalšom spustení MailCraft. To, čo MailCraft uchováva teraz, sa odloží vedľa a nikdy sa neodstráni.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it until you delete it.	Záloha sa obnoví pri ďalšom spustení MailCraft. To, čo MailCraft uchováva teraz, sa odloží vedľa, kým ho neodstránite.
 	Restore a backup…	Obnoviť zálohu…
 	The backup in {folder} is restored the next time MailCraft starts.	Záloha v {folder} sa obnoví pri ďalšom spustení MailCraft.
 	Restore from	Obnoviť z
 	Quit to restore the backup?	Ukončiť a obnoviť zálohu?
-	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	Záloha sa obnoví pri ďalšom spustení MailCraft. To, čo MailCraft uchováva teraz, sa odloží vedľa, premenuje sa s dátumom a nikdy sa neodstráni. Ukončite ho teraz a potom MailCraft znova otvorte.
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, until you delete it. Quit now, then open MailCraft again.	Záloha sa obnoví pri ďalšom spustení MailCraft. To, čo MailCraft uchováva teraz, sa odloží vedľa, premenuje sa s dátumom a zostane tam, kým ho neodstránite. Ukončite ho teraz a potom MailCraft znova otvorte.
 	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	Záloha z {folder} je obnovená. To, čo MailCraft uchovával predtým, je odložené v {aside}.
 	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	Nie sú v zálohe, lebo boli uložené mimo priečinka dátových súborov: {files}. Ak nie sú tam, kde boli, otvorte ich znova.
 	A restore wasn't done, and everything is as it was: {error}	Obnovenie sa nevykonalo a všetko je tak, ako bolo: {error}
@@ -3499,3 +3499,9 @@ count	occurrences	opakovaní
 	Ignored words	Ignorované slová
 	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	Slová ignorované príkazom Ignorovať všetko: {n}. Neoznačujú sa ako chybné.
 	Ignored words cleared	Ignorované slová boli vymazané
+	Set aside by a restore	Odložené pri obnovení
+	Delete…	Odstrániť…
+	Delete the folder set aside?	Odstrániť odložený priečinok?
+	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	To, čo MailCraft uchovával pred obnovením, sa odstráni z tohto počítača so všetkým, čo obsahuje. Túto akciu nemožno vrátiť späť.
+	Delete folder	Odstrániť priečinok
+	The folder set aside is deleted	Odložený priečinok bol odstránený

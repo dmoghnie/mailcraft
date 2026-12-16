@@ -3341,12 +3341,12 @@ count	occurrences	kez
 	Older backups MailCraft made here are removed once a new one is made.	MailCraft'ın burada aldığı eski yedekler, yenisi alınınca kaldırılır.
 	On Windows, the agents' store isn't in backups yet.	Windows'ta aracı depolama alanı henüz yedeklere dahil değil.
 	On a schedule	Zamanlama
-	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	Yedek, MailCraft bir sonraki açılışında geri yüklenir. MailCraft'ın şu an tuttukları yanına ayrılır, asla silinmez.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it until you delete it.	Yedek, MailCraft bir sonraki açılışında geri yüklenir. MailCraft'ın şu an tuttukları siz silene kadar yanına ayrılır.
 	Restore a backup…	Yedeği geri yükle…
 	The backup in {folder} is restored the next time MailCraft starts.	{folder} içindeki yedek, MailCraft bir sonraki açılışında geri yüklenir.
 	Restore from	Şuradan geri yükle
 	Quit to restore the backup?	Yedeği geri yüklemek için çıkılsın mı?
-	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	Yedek, MailCraft bir sonraki açılışında geri yüklenir. MailCraft'ın şu an tuttukları yanına ayrılır, tarihle yeniden adlandırılır ve asla silinmez. Şimdi çıkın, sonra MailCraft'ı yeniden açın.
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, until you delete it. Quit now, then open MailCraft again.	Yedek, MailCraft bir sonraki açılışında geri yüklenir. MailCraft'ın şu an tuttukları yanına ayrılır, tarihle yeniden adlandırılır ve siz silene kadar kalır. Şimdi çıkın, sonra MailCraft'ı yeniden açın.
 	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	{folder} içindeki yedek geri yüklendi. MailCraft'ın önceden tuttukları {aside} içinde ayrı duruyor.
 	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	Veri dosyaları klasörünün dışında tutuldukları için yedekte yoklar: {files}. Eski yerlerinde değillerse yeniden açın.
 	A restore wasn't done, and everything is as it was: {error}	Bir geri yükleme yapılmadı ve her şey olduğu gibi: {error}
@@ -3485,3 +3485,9 @@ count	occurrences	kez
 	Ignored words	Yoksayılan sözcükler
 	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	Tümünü yoksay ile yoksayılan sözcükler: {n}. Yazım hatası olarak işaretlenmezler.
 	Ignored words cleared	Yoksayılan sözcükler temizlendi
+	Set aside by a restore	Geri yüklemede ayrıldı
+	Delete…	Sil…
+	Delete the folder set aside?	Ayrılan klasör silinsin mi?
+	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	MailCraft'ın geri yüklemeden önce tuttukları, içindeki her şeyle birlikte bu bilgisayardan silinir. Bu geri alınamaz.
+	Delete folder	Klasörü sil
+	The folder set aside is deleted	Ayrılan klasör silindi

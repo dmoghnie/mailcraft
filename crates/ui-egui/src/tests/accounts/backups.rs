@@ -3,8 +3,8 @@
 //! the schedule turned on asking for a folder first; Back up now and Stop; the Activity row; one
 //! notice as a backup started by hand ends; the needs-you item when the schedule's fail or are
 //! overdue; the question as MailCraft quits; a scheduled backup begun with the window put away;
-//! and a backup restored: asked for, waiting with Cancel, the question to quit, and what the
-//! window says at the start after. Every state drawn in light, dark and every language by the
+//! and a backup restored: asked for, waiting with Cancel, the question to quit, what the window
+//! says at the start after, and the folders it set aside deleted when asked. Every state drawn in light, dark and every language by the
 //! tour.
 
 use std::path::PathBuf;
@@ -492,7 +492,7 @@ fn a_backup_restored_is_asked_for_waits_for_the_next_start_and_can_be_called_off
     let ctx = egui::Context::default();
     show_options(&mut a);
     let texts = drawn(&ctx, &mut a);
-    assert!(has(&texts, "Restore a backup…") && has(&texts, "set aside beside it, never deleted"), "{texts:?}");
+    assert!(has(&texts, "Restore a backup…") && has(&texts, "set aside beside it until you delete it"), "{texts:?}");
     // The picker cancelled: nothing.
     a.act(Action::FolderBackup(BackupAction::Restore));
     assert!(a.ui.dialog.is_none() && a.session.backup_status()["restore"].is_null());
@@ -528,6 +528,38 @@ fn a_backup_restored_is_asked_for_waits_for_the_next_start_and_can_be_called_off
     frame(&ctx, &mut a, vec![]);
     assert!(a.ui.quit_wanted, "the window's close ends MailCraft");
     assert!(!a.session.backup_status()["restore"].is_null(), "still waiting for the start");
+}
+
+/// Gap 20: a folder a restore set aside is on the Backups card, with Open folder and Delete…,
+/// which asks first and deletes it; one MailCraft didn't set aside isn't offered.
+#[test]
+fn a_folder_a_restore_set_aside_is_deleted_when_asked() {
+    let (mut a, _, _, _) = with_data_folder("set-aside");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let root = a.session.store.clone().unwrap().root().to_path_buf();
+    let aside = root.with_file_name("app before restore 2026-12-14 1030");
+    std::fs::create_dir_all(&aside).unwrap();
+    std::fs::write(aside.join(mailcraft_engine::store::location::backups::ASIDE_MARK), b"").unwrap();
+    let by_hand = root.with_file_name("app before restore 2020-01-01 0000");
+    std::fs::create_dir_all(&by_hand).unwrap();
+    show_options(&mut a);
+    a.ui.backups.stale = true;
+    let texts = drawn(&ctx, &mut a);
+    let folder = aside.display().to_string();
+    assert!(has(&texts, "Set aside by a restore") && has(&texts, &folder) && has(&texts, "Delete…"), "{texts:?}");
+    assert!(!has(&texts, &by_hand.display().to_string()), "not MailCraft's: {texts:?}");
+
+    a.act(Action::Dialog(Dialog::DeleteSetAside { folder: folder.clone() }));
+    let texts = drawn(&ctx, &mut a);
+    assert!(has(&texts, "Delete the folder set aside?") && has(&texts, "This can't be undone."), "{texts:?}");
+    assert!(aside.is_dir(), "nothing deleted before it's asked");
+    click_named(&ctx, &mut a, "Delete folder");
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.ui.dialog.is_none());
+    assert!(!aside.exists() && by_hand.is_dir());
+    assert_eq!(a.session.notices.last().map(|n| n.text.as_str()), Some("The folder set aside is deleted"));
+    assert!(!has(&drawn(&ctx, &mut a), "Set aside by a restore"), "no longer offered");
 }
 
 #[test]

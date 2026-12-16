@@ -3354,12 +3354,12 @@ count	occurrences	повторений
 	Older backups MailCraft made here are removed once a new one is made.	Более старые копии, созданные здесь MailCraft, удаляются, как только создана новая.
 	On Windows, the agents' store isn't in backups yet.	В Windows хранилище агентов пока не входит в резервные копии.
 	On a schedule	По расписанию
-	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	Резервная копия восстанавливается при следующем запуске MailCraft. То, что MailCraft хранит сейчас, откладывается рядом и никогда не удаляется.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it until you delete it.	Резервная копия восстанавливается при следующем запуске MailCraft. То, что MailCraft хранит сейчас, откладывается рядом, пока вы его не удалите.
 	Restore a backup…	Восстановить из копии…
 	The backup in {folder} is restored the next time MailCraft starts.	Копия из {folder} будет восстановлена при следующем запуске MailCraft.
 	Restore from	Восстановить из
 	Quit to restore the backup?	Выйти, чтобы восстановить копию?
-	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	Копия восстанавливается при следующем запуске MailCraft. То, что MailCraft хранит сейчас, откладывается рядом, переименовывается с датой и никогда не удаляется. Выйдите сейчас, затем снова откройте MailCraft.
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, until you delete it. Quit now, then open MailCraft again.	Копия восстанавливается при следующем запуске MailCraft. То, что MailCraft хранит сейчас, откладывается рядом, переименовывается с датой и хранится, пока вы его не удалите. Выйдите сейчас, затем снова откройте MailCraft.
 	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	Копия из {folder} восстановлена. То, что MailCraft хранил раньше, отложено в {aside}.
 	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	Не вошли в копию, так как хранились вне папки файлов данных: {files}. Откройте их снова, если их нет на прежнем месте.
 	A restore wasn't done, and everything is as it was: {error}	Восстановление не выполнено, всё осталось как было: {error}
@@ -3498,3 +3498,9 @@ count	occurrences	повторений
 	Ignored words	Пропускаемые слова
 	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	Слова, пропущенные командой «Пропустить все»: {n}. Они не отмечаются как ошибки.
 	Ignored words cleared	Пропускаемые слова очищены
+	Set aside by a restore	Отложено при восстановлении
+	Delete…	Удалить…
+	Delete the folder set aside?	Удалить отложенную папку?
+	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	То, что MailCraft хранил до восстановления, удаляется с этого компьютера со всем содержимым. Это нельзя отменить.
+	Delete folder	Удалить папку
+	The folder set aside is deleted	Отложенная папка удалена

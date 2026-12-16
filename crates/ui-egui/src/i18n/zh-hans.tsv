@@ -3346,12 +3346,12 @@ count	occurrences	次
 	Older backups MailCraft made here are removed once a new one is made.	新备份完成后，MailCraft 在此处制作的较旧备份会被删除。
 	On Windows, the agents' store isn't in backups yet.	在 Windows 上，代理存储尚未包含在备份中。
 	On a schedule	计划
-	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	备份会在 MailCraft 下次启动时还原。MailCraft 现有的内容会移到旁边保留，绝不删除。
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it until you delete it.	备份会在 MailCraft 下次启动时还原。MailCraft 现有的内容会移到旁边保留，直到你删除它。
 	Restore a backup…	还原备份…
 	The backup in {folder} is restored the next time MailCraft starts.	{folder} 中的备份会在 MailCraft 下次启动时还原。
 	Restore from	还原自
 	Quit to restore the backup?	退出以还原备份？
-	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	备份会在 MailCraft 下次启动时还原。MailCraft 现有的内容会移到旁边保留，以日期重命名，绝不删除。请现在退出，然后再次打开 MailCraft。
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, until you delete it. Quit now, then open MailCraft again.	备份会在 MailCraft 下次启动时还原。MailCraft 现有的内容会移到旁边保留，以日期重命名，直到你删除它。请现在退出，然后再次打开 MailCraft。
 	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	已还原来自 {folder} 的备份。MailCraft 之前保存的内容已移到 {aside} 保留。
 	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	以下文件保存在数据文件文件夹之外，因此不在备份中：{files}。如果它们不在原处，请重新打开。
 	A restore wasn't done, and everything is as it was: {error}	未执行还原，一切保持原样：{error}
@@ -3490,3 +3490,9 @@ count	occurrences	次
 	Ignored words	已忽略的单词
 	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	用“全部忽略”忽略的单词：{n} 个。它们不会被标为拼写错误。
 	Ignored words cleared	已清除忽略的单词
+	Set aside by a restore	还原时移到旁边保留
+	Delete…	删除…
+	Delete the folder set aside?	删除移到旁边保留的文件夹？
+	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	MailCraft 在还原前保存的内容会连同其中的一切从这台电脑上删除。此操作无法撤消。
+	Delete folder	删除文件夹
+	The folder set aside is deleted	已删除移到旁边保留的文件夹

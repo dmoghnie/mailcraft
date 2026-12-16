@@ -3341,12 +3341,12 @@ count	occurrences	előfordulás
 	Older backups MailCraft made here are removed once a new one is made.	A MailCraft által itt készített régebbi mentések törlődnek, amint új készül.
 	On Windows, the agents' store isn't in backups yet.	Windowson az ügynökök tárhelye még nem kerül bele a mentésekbe.
 	On a schedule	Ütemezés
-	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it, never deleted.	A mentés a MailCraft következő indításakor kerül vissza. Amit a MailCraft most őriz, az mellé kerül félre, és sosem törlődik.
+	A backup is brought back the next time MailCraft starts. What MailCraft keeps now is set aside beside it until you delete it.	A mentés a MailCraft következő indításakor kerül vissza. Amit a MailCraft most őriz, az mellé kerül félre, amíg nem törlöd.
 	Restore a backup…	Mentés visszaállítása…
 	The backup in {folder} is restored the next time MailCraft starts.	A(z) {folder} mappában lévő mentés a MailCraft következő indításakor áll vissza.
 	Restore from	Visszaállítás innen
 	Quit to restore the backup?	Kilépsz a mentés visszaállításához?
-	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, and never deleted. Quit now, then open MailCraft again.	A mentés a MailCraft következő indításakor áll vissza. Amit a MailCraft most őriz, az mellé kerül félre, a dátummal átnevezve, és sosem törlődik. Lépj ki most, majd nyisd meg újra a MailCraftot.
+	The backup is restored the next time MailCraft starts. What MailCraft keeps now is set aside beside it, renamed with the date, until you delete it. Quit now, then open MailCraft again.	A mentés a MailCraft következő indításakor áll vissza. Amit a MailCraft most őriz, az mellé kerül félre, a dátummal átnevezve, amíg nem törlöd. Lépj ki most, majd nyisd meg újra a MailCraftot.
 	The backup from {folder} is restored. What MailCraft kept before is set aside in {aside}.	A(z) {folder} mentése visszaállt. Amit a MailCraft korábban őrzött, az félre van téve itt: {aside}.
 	Not in the backup, as they were kept outside the data files' folder: {files}. Open them again if they aren't where they were.	Nincsenek a mentésben, mert az adatfájlok mappáján kívül voltak: {files}. Nyisd meg őket újra, ha nincsenek ott, ahol voltak.
 	A restore wasn't done, and everything is as it was: {error}	Egy visszaállítás nem történt meg, és minden úgy maradt, ahogy volt: {error}
@@ -3485,3 +3485,9 @@ count	occurrences	előfordulás
 	Ignored words	Mellőzött szavak
 	Words ignored with Ignore all: {n}. They aren't marked as misspelled.	A „Mindegyik mellőzése” paranccsal mellőzött szavak: {n}. Ezeket nem jelöli hibásnak.
 	Ignored words cleared	Mellőzött szavak törölve
+	Set aside by a restore	Visszaállításkor félretéve
+	Delete…	Törlés…
+	Delete the folder set aside?	Törlöd a félretett mappát?
+	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	Amit a MailCraft a visszaállítás előtt őrzött, minden tartalmával együtt törlődik erről a számítógépről. Ez nem vonható vissza.
+	Delete folder	Mappa törlése
+	The folder set aside is deleted	A félretett mappa törölve

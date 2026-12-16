@@ -10,7 +10,8 @@
 //! and the data files' folder (`MailCraft restoring`, each marked as the restore's own until it's
 //! done), with the same code as the command's restore ([`super::bring_in`]); only then are the
 //! two folders in use renamed aside with the date (`MailCraft before restore 2026-12-14 1030`,
-//! never removed by MailCraft) and the new ones renamed into their places. What a backup never
+//! never removed by MailCraft unless the person deletes them: `restore/set_aside.rs`) and the
+//! new ones renamed into their places. What a backup never
 //! holds, being this computer's (where the data files were moved to, a move asked for, the backup
 //! schedule, the computer it last started on), is carried over from the folder set aside. The file
 //! beside the data folder says at each step what has been done, before it's done: a restore that
@@ -33,6 +34,9 @@ use serde::{Deserialize, Serialize};
 
 use super::manifest::{check_backup, copy_in};
 use super::*;
+
+mod set_aside;
+pub use set_aside::{ASIDE_MARK, delete_set_aside, set_aside_folders};
 
 /// What the file beside the data folder says it is.
 const JOURNAL_FORMAT: &str = "mailcraft-restore-v1";
@@ -375,6 +379,10 @@ fn restore(
     // Done: the new folders are no longer the restore's to remove, and the renames are on the
     // disk before the record that they're to be undone goes.
     unmark(&root, &files);
+    // The folders set aside are now MailCraft's to delete, when the person asks.
+    for aside in journal.aside_root.iter().chain(journal.aside_files.iter()) {
+        set_aside::mark(aside);
+    }
     for parent in [root.parent(), files.parent()].into_iter().flatten() {
         super::durable::flush_folder(parent);
     }
@@ -502,6 +510,9 @@ fn put_back(path: &Path, journal: &Journal, why: String) -> NotRestored {
             } else if let Err(e) = std::fs::rename(aside, current) {
                 log::warn!("{}: couldn't be put back: {e}", aside.display());
                 stuck.push(aside.clone());
+            } else {
+                // In use again: never one to delete.
+                set_aside::unmark(current);
             }
         }
     }
@@ -613,5 +624,17 @@ impl crate::Store {
     /// Call off the restore asked for ([`cancel_restore`]).
     pub fn cancel_restore(&self) -> Result<bool, BackupFailure> {
         cancel_restore(self.root())
+    }
+
+    /// The folders restores set aside beside this data folder and its data files' folder
+    /// ([`set_aside_folders`]): none for a cache with no data files' folder.
+    pub fn set_aside_folders(&self) -> Vec<PathBuf> {
+        self.data_files_dir().map(|files| set_aside_folders(self.root(), &files)).unwrap_or_default()
+    }
+
+    /// Delete `folder`, one a restore set aside ([`delete_set_aside`]).
+    pub fn delete_set_aside(&self, folder: &Path) -> Result<(), BackupFailure> {
+        let files = self.data_files_dir().ok_or_else(|| BackupFailure::NotSetAside(folder.to_path_buf()))?;
+        delete_set_aside(self.root(), &files, folder)
     }
 }

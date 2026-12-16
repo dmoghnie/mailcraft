@@ -364,6 +364,7 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         Some(Dialog::CompactOnClose { account: "sample".into(), seconds: 40 }),
         Some(Dialog::BackupOnClose),
         Some(Dialog::RestoreAsked),
+        Some(Dialog::DeleteSetAside { folder: "/Users/riley/Library/Application Support/MailCraft before restore 2026-12-14 1030".into() }),
         Some(Dialog::OpenDataFile { path: r"C:\Users\riley\Documents\Outlook Files\riley.pst".into() }),
         Some(Dialog::StopImport { account: "sample".into(), file: "riley.pst".into() }),
         Some(Dialog::ImportDone {

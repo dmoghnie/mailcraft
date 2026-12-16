@@ -367,6 +367,11 @@ impl MailApp {
             Ok(v) if id == "spelling.ignoreAll" && v["cleared"].as_u64().is_some_and(|n| n > 0) => {
                 self.said_with_undo(tl!("Ignored words cleared").to_string());
             }
+            // A folder a restore set aside, deleted (File › Options › Data files).
+            Ok(_) if id == "backup.deleteSetAside" => {
+                self.ui.backups.stale = true;
+                self.session.notice(tl!("The folder set aside is deleted").to_string(), false);
+            }
             Ok(_) => {}
             // Not from an account that can't send: said over the message, as why it didn't go.
             Err(CmdError::Disabled(_))
