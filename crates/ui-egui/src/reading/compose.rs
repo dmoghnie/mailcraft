@@ -10,6 +10,7 @@ use super::*;
 mod addresses;
 mod alert;
 mod chips;
+mod column_lines;
 pub(crate) mod dragged;
 mod options;
 pub(crate) mod recipients;

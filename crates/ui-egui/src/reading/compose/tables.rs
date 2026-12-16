@@ -13,9 +13,11 @@ use rich_edit::CardFor;
 
 use super::*;
 
-/// A table laid out, and how big it was drawn, in how wide a text.
+/// A table laid out, each cell's columns (as [`mime::table_columns`] has them), and how big it
+/// was drawn, in how wide a text.
 pub(crate) struct TableView {
     blocks: Vec<mime::layout::Block>,
+    columns: Vec<Vec<(usize, usize)>>,
     size: Option<(f32, egui::Vec2)>,
 }
 
@@ -46,7 +48,11 @@ pub(super) fn place(st: &mut UiState, c: &Compose, ed: &mut rich_edit::Editor) {
         let Some(table) = c.tables.get(i) else { continue };
         let key = stamp(&table.code);
         used.push(key);
-        let view = views.entry(key).or_insert_with(|| TableView { blocks: mime::table_blocks(&table.code), size: None });
+        let view = views.entry(key).or_insert_with(|| TableView {
+            blocks: mime::table_blocks(&table.code),
+            columns: mime::table_columns(table).unwrap_or_default(),
+            size: None,
+        });
         if view.blocks.is_empty() {
             continue;
         }
@@ -70,6 +76,7 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, c: &mut Compose, 
         .collect();
     let t = st.tokens;
     let mut asked = Vec::new();
+    let mut resized = Vec::new();
     for (i, rect) in rects {
         let (Some(table), Some(card)) = (c.tables.get(i), ed.cards.iter().find(|k| k.what == CardFor::Table(i)).cloned()) else { continue };
         let key = stamp(&table.code);
@@ -111,6 +118,15 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, c: &mut Compose, 
         // What it is, named over it (its cells take the clicks).
         ui.interact(Rect::from_min_size(rect.min, drawn), egui::Id::unique(("table-card", c.id, i)), Sense::hover())
             .on_hover_text(tl!("A table, as it will be sent. Click a cell to type in it; right-click it for rows and columns."));
+        // Its columns' lines, to be dragged (over the cells and what names it).
+        let lines = asked.last().and_then(|(_, a)| super::column_lines::lines(&view.columns, &a.rects));
+        if let Some(lines) = lines.filter(|_| !c.sending) {
+            let ys = egui::Rangef::new(rect.top(), rect.top() + drawn.y);
+            let id = egui::Id::unique(("table-columns", c.id, key));
+            if let Some(widths) = super::column_lines::grips(ui, id, &lines, ys, t.text) {
+                resized.push((i, widths));
+            }
+        }
         let size = vec2(drawn.x.clamp(1.0, rect.width().max(1.0)), drawn.y.clamp(1.0, 8000.0));
         // Its room is its size from the next frame on.
         if (size - card.size).length() > 0.5 {
@@ -118,6 +134,11 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, c: &mut Compose, 
         }
         view.size = Some((rect.width(), size));
         st.table_cards.entry(c.id).or_default().insert(key, view);
+    }
+    // Columns made wider or narrower first: no table is taken out by it.
+    for (i, widths) in resized {
+        rich_edit::step(ed, c);
+        c.edit_table(i, &mime::TableEdit::Widths(widths));
     }
     let focused = ui.memory(|m| m.focused());
     // The last first: a table taken out leaves those before it where they were.

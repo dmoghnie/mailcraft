@@ -14,6 +14,7 @@ use crate::rich::{self, Styles};
 mod edit;
 pub use edit::{
     Edited, TABLE_COLUMNS_MAX, TABLE_EDIT_CELLS_MAX, TableEdit, edit_table, new_table, own_table, table_blocks, table_cell_rich, table_cell_text,
+    table_columns,
 };
 
 /// The class of the `<div>` a table goes out in: a draft opened again has its tables back.

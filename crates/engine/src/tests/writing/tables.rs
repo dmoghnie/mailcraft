@@ -61,6 +61,14 @@ fn a_table_is_made_and_changed_by_its_commands() {
     assert_eq!(answer["changed"], false, "nothing below the last row");
     s.run("compose.editTable", &json!({"table": 0, "do": "split", "row": 0, "cell": 1})).unwrap();
     assert!(!s.compose.as_ref().unwrap().bodies().1.expect("HTML").contains("colspan"));
+    // Its columns' widths as drawn: shares of the table, as it was made.
+    let answer = s.run("compose.editTable", &json!({"table": 0, "do": "widths", "widths": [100, 100, 200]})).unwrap();
+    assert_eq!(answer["changed"], true);
+    assert!(s.compose.as_ref().unwrap().bodies().1.expect("HTML").contains("width=\"50%\""));
+    let answer = s.run("compose.editTable", &json!({"table": 0, "do": "widths", "widths": [100, 100]})).unwrap();
+    assert_eq!(answer["changed"], false, "one for each column");
+    assert!(s.run("compose.editTable", &json!({"table": 0, "do": "widths", "widths": [100, -1, 5]})).is_err());
+    assert!(s.run("compose.editTable", &json!({"table": 0, "do": "widths"})).is_err());
     // Taken out with its lines; nonsense asked is an error, nothing changed.
     assert!(s.run("compose.editTable", &json!({"table": 3, "do": "deleteRow"})).is_err());
     assert!(s.run("compose.editTable", &json!({"table": 0, "do": "explode"})).is_err());

@@ -71,6 +71,9 @@ pub enum TableEdit {
         row: usize,
         cell: usize,
     },
+    /// Each column as wide as these, left to right, in pixels as drawn (a column's line
+    /// dragged): a table whose cells are shares of it keeps them shares.
+    Widths(Vec<u32>),
 }
 
 /// A table changed: what it is now, or gone (its last row or column taken out).
@@ -154,12 +157,23 @@ pub fn table_cell_rich(cell: &Cell) -> Option<(String, Styles)> {
     Some((text, styles))
 }
 
+/// Each cell of `t`'s columns, row by row as written (a cell spanning rows in its first): from
+/// the first it covers to past its last, on its grid of columns. `None` without a table, or
+/// one too big to be changed.
+pub fn table_columns(t: &PastedTable) -> Option<Vec<Vec<(usize, usize)>>> {
+    let table = first_table(layout::grid_layout(&t.code, true))?;
+    Some(Grid::of(table)?.columns_by_row())
+}
+
 /// `t` changed by `e`; `None` when it's no change (a cell that isn't there, text as it was) or
 /// the table would be too big.
 pub fn edit_table(t: &PastedTable, e: &TableEdit) -> Option<Edited> {
     let mut table = first_table(layout::grid_layout(&t.code, true))?;
     editable(&mut table);
-    let TableEdit::Cell { row, cell, text, styles } = e else { return changed(table, e) };
+    let TableEdit::Cell { row, cell, text, styles } = e else {
+        // Written again as it was (widths as they were): no change.
+        return changed(table, e).filter(|out| !matches!(out, Edited::Table(new) if new.code == t.code));
+    };
     let c = table.rows.get_mut(*row)?.get_mut(*cell)?;
     let (was, was_styles) = table_cell_rich(c)?;
     let align = first_align(text, styles);
@@ -175,7 +189,7 @@ pub fn edit_table(t: &PastedTable, e: &TableEdit) -> Option<Edited> {
 
 /// `table` changed by `e`, one of its rows, columns or cells spanning them, on its grid.
 fn changed(table: Table, e: &TableEdit) -> Option<Edited> {
-    let shape = Table { rows: Vec::new(), ..table.clone() };
+    let mut shape = Table { rows: Vec::new(), ..table.clone() };
     let mut g = Grid::of(table)?;
     match e {
         TableEdit::Cell { .. } => return None,
@@ -215,6 +229,13 @@ fn changed(table: Table, e: &TableEdit) -> Option<Edited> {
                 return None;
             }
             g.even_widths();
+        }
+        TableEdit::Widths(drawn) => {
+            let total = g.set_widths(drawn, matches!(shape.width, Some(Width::Percent(_))))?;
+            // A table as wide as so many pixels is as wide as its columns now.
+            if matches!(shape.width, Some(Width::Px(_))) {
+                shape.width = Some(Width::Px(total));
+            }
         }
     }
     let mut table = g.into_table(shape);

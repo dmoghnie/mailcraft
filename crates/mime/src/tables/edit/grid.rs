@@ -9,6 +9,9 @@ use super::*;
 /// table's spans (a column span of 50 in each of 1,500 cells) aren't laid out as a grid.
 const GRID_MAX: usize = 100_000;
 
+/// The widest a column is set to by dragging its line, in pixels (wider than any screen).
+pub(super) const COLUMN_PX_MAX: u32 = 10_000;
+
 /// A table's rows, each cell with the column it starts in.
 pub(super) struct Grid {
     rows: Vec<Vec<(usize, Cell)>>,
@@ -353,14 +356,46 @@ impl Grid {
     /// once one is put in, taken out, merged or split; one whose cells are measured in pixels
     /// keeps them.
     pub(super) fn even_widths(&mut self) {
-        let mut all = self.rows.iter().flatten().map(|(_, c)| c);
-        let shares = all.clone().any(|c| matches!(c.width, Some(Width::Percent(_)))) && !all.any(|c| matches!(c.width, Some(Width::Px(_))));
-        if !shares {
+        if !self.in_shares() {
             return;
         }
         let n = self.columns.max(1);
         for (_, c) in self.rows.iter_mut().flatten() {
             c.width = Some(Width::Percent(share(span(c), n)));
         }
+    }
+
+    /// Whether its cells' widths are shares of the table: some are, and none is in pixels.
+    fn in_shares(&self) -> bool {
+        let mut all = self.rows.iter().flatten().map(|(_, c)| c);
+        all.clone().any(|c| matches!(c.width, Some(Width::Percent(_)))) && !all.any(|c| matches!(c.width, Some(Width::Px(_))))
+    }
+
+    /// Each column as wide as `drawn` says, left to right, in pixels (a column's line dragged,
+    /// gap 21): each cell as wide as the columns it spans, a share of the table where its cells
+    /// are shares (or, with `table_in_shares`, have no widths), else in pixels. Their total, in
+    /// pixels; `None` unless `drawn` has a width for each column, each in
+    /// `1..=`[`COLUMN_PX_MAX`].
+    pub(super) fn set_widths(&mut self, drawn: &[u32], table_in_shares: bool) -> Option<u32> {
+        if drawn.len() != self.columns || drawn.iter().any(|w| !(1..=COLUMN_PX_MAX).contains(w)) {
+            return None;
+        }
+        let total: u64 = drawn.iter().map(|w| u64::from(*w)).sum();
+        let no_widths = self.rows.iter().flatten().all(|(_, c)| c.width.is_none());
+        let shares = self.in_shares() || (no_widths && table_in_shares);
+        for (col, c) in self.rows.iter_mut().flatten() {
+            let px: u64 = drawn.get(*col..*col + span(c))?.iter().map(|w| u64::from(*w)).sum();
+            c.width = Some(if shares {
+                Width::Percent(u8::try_from((px.saturating_mul(100) / total.max(1)).clamp(1, 100)).unwrap_or(100))
+            } else {
+                Width::Px(u32::try_from(px).unwrap_or(u32::MAX))
+            });
+        }
+        u32::try_from(total).ok()
+    }
+
+    /// Each cell's columns, row by row as written: from the first it covers to past its last.
+    pub(super) fn columns_by_row(&self) -> Vec<Vec<(usize, usize)>> {
+        self.rows.iter().map(|row| row.iter().map(|(col, c)| (*col, col + span(c))).collect()).collect()
     }
 }

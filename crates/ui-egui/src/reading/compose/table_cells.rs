@@ -3,7 +3,8 @@
 //! right-click menu; Tab to the next cell, Escape back to the text); its right-click menu puts
 //! rows and columns in and takes them out, and merges cells and splits them again. Each change
 //! is the table written again ([`mailcraft_engine::Compose::edit_table`]), undone with Undo in
-//! the text. A cell merged down several rows is drawn beside a table of the rows it spans; it
+//! the text. Its columns are made wider or narrower by dragging their lines
+//! ([`super::column_lines`]). A cell merged down several rows is drawn beside a table of the rows it spans; it
 //! and the cells there are known by their places in the table as written ([`Cell::place`]). A
 //! cell holding a table of its own isn't typed in; its menu still works.
 
@@ -149,6 +150,8 @@ pub(super) struct Asked {
     /// The cell being typed in was drawn.
     drawn: bool,
     menu: Option<((usize, usize), Choice)>,
+    /// Where each cell was drawn, by its row and place in it: where its columns' lines are.
+    pub(super) rects: Vec<((usize, usize), Rect)>,
 }
 
 /// Where a cell is while it's drawn: the cell's own (the drawing walks the same layout).
@@ -256,6 +259,7 @@ impl CellEdit for Cells<'_> {
 
     fn cell(&mut self, ui: &mut Ui, cell: &Cell, rect: Rect) {
         let Some(&at) = self.places.get(&cell_at(cell)) else { return };
+        self.asked.rects.push((at, rect));
         if self.typed_in(at) {
             return;
         }

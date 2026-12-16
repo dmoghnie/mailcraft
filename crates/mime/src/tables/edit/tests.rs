@@ -1,6 +1,7 @@
 use super::*;
 
 mod spans;
+mod widths;
 
 /// The table a code is, its cells' text row by row as written (a cell spanning rows in its
 /// first).
