@@ -186,6 +186,18 @@ pub(crate) fn step(ed: &mut Editor, c: &Compose) {
     ed.remember(c, ed.sel.end);
 }
 
+/// [`step`] for `change`, made outside the text box, only when it changes something (it says
+/// so): a column's line dragged where its widths come to what they were, a row too many asked
+/// for, left no step that Undo would take back without anything changing.
+pub(crate) fn step_for(ed: &mut Editor, c: &mut Compose, change: impl FnOnce(&mut Compose) -> bool) -> bool {
+    let before = Snap::of(c, ed.sel.end, ed.tables);
+    let changed = change(c);
+    if changed {
+        ed.remember_snap(before);
+    }
+    changed
+}
+
 /// The id of the signature being edited (the signature editor is a message editor of its own).
 pub(crate) const SIGNATURE_ID: u64 = u64::MAX;
 /// The id of the template being edited (issue #327), as the signature's.

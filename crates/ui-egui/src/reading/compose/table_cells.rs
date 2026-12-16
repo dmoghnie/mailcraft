@@ -358,12 +358,11 @@ pub(super) fn apply(
         keep(a, c, ed);
     }
     if let Some((at, choice)) = asked.menu {
-        rich_edit::step(ed, c);
         st.table_cell = None;
-        match choice.edit(at) {
+        rich_edit::step_for(ed, c, |c| match choice.edit(at) {
             Some(e) => c.edit_table(table, &e),
             None => c.delete_table(table),
-        };
+        });
         return;
     }
     let open = |at: (usize, usize)| text_of(at).map(|(text, styles)| TableCell::open(id, table, at, text, styles));
@@ -381,8 +380,7 @@ pub(super) fn apply(
                 if back {
                     return;
                 }
-                rich_edit::step(ed, c);
-                if c.edit_table(table, &TableEdit::InsertRow { row: rows.len().saturating_sub(1), below: true }) {
+                if rich_edit::step_for(ed, c, |c| c.edit_table(table, &TableEdit::InsertRow { row: rows.len().saturating_sub(1), below: true })) {
                     st.table_cell = Some(TableCell::open(c.id, table, (rows.len(), 0), String::new(), Styles::plain("")));
                 }
                 return;

@@ -433,19 +433,60 @@ fn a_wide_tables_line_is_dragged_as_it_was_written() {
     }
     let at = cells(&ctx, &mut a);
     assert!(at[2].x - at[0].x < 1200.0, "drawn narrower than written: {at:?}");
-    let line = egui::pos2((at[0].x + at[1].x) / 2.0, at[0].y);
-    let press = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
-    frame(&ctx, &mut a, vec![Event::PointerMoved(line)]);
-    frame(&ctx, &mut a, vec![press(line, true)]);
-    for k in 1..=6 {
-        frame(&ctx, &mut a, vec![Event::PointerMoved(line + egui::vec2(10.0 * k as f32, 0.0))]);
-    }
-    frame(&ctx, &mut a, vec![press(line + egui::vec2(60.0, 0.0), false)]);
-    frame(&ctx, &mut a, vec![]);
+    drag(&ctx, &mut a, egui::pos2((at[0].x + at[1].x) / 2.0, at[0].y), 60.0);
     let code = a.session.compose.as_ref().map(|c| c.tables[0].code.clone()).unwrap_or_default();
     let widths: Vec<u32> = code.split("width=\"").skip(1).filter_map(|w| w.split('"').next()?.parse().ok()).collect();
     assert_eq!(widths.len(), 7, "{code}");
     assert_eq!(widths[0], 1800, "the table as wide as it was: {code}");
     assert!(widths[1] > 600 && widths[2] < 600 && (599..=601).contains(&widths[3]), "{widths:?}: {code}");
     assert_eq!(widths[1] + widths[2] + widths[3], 1800, "{widths:?}");
+}
+
+/// The pointer pressed at `from`, moved `by` points right in six steps, and let go.
+fn drag(ctx: &egui::Context, a: &mut MailApp, from: egui::Pos2, by: f32) {
+    drag_via(ctx, a, from, by, by);
+}
+
+/// The pointer pressed at `from`, moved `via` points right in six steps, and let go `by` points
+/// right of it.
+fn drag_via(ctx: &egui::Context, a: &mut MailApp, from: egui::Pos2, via: f32, by: f32) {
+    let press = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+    frame(ctx, a, vec![Event::PointerMoved(from)]);
+    frame(ctx, a, vec![press(from, true)]);
+    for k in 1..=6 {
+        frame(ctx, a, vec![Event::PointerMoved(from + egui::vec2(via * k as f32 / 6.0, 0.0))]);
+    }
+    frame(ctx, a, vec![Event::PointerMoved(from + egui::vec2(by, 0.0))]);
+    frame(ctx, a, vec![press(from + egui::vec2(by, 0.0), false)]);
+    frame(ctx, a, vec![]);
+}
+
+/// A column's line dragged a point, its widths as they were (shares of the table, rounded),
+/// takes no undo step: Undo then takes back the drag before it. One Undo did nothing.
+#[test]
+fn a_line_dragged_to_no_change_takes_no_undo_step() {
+    let (mut a, ctx) = a_table("table-column-drag-none", false);
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let code = |a: &MailApp| a.session.compose.as_ref().map(|c| c.tables[0].code.clone()).unwrap_or_default();
+    let at = cells(&ctx, &mut a);
+    drag(&ctx, &mut a, egui::pos2((at[0].x + at[1].x) / 2.0, at[0].y), 60.0);
+    let dragged = code(&a);
+    assert_eq!(dragged.matches("width=\"33%\"").count(), 2, "only the third column as it was: {dragged}");
+    // The line where the first cell (now wider) ends.
+    let first = named(&ctx, &mut a, SIZE)
+        .into_iter()
+        .filter(|n| n.label.as_deref() == Some("Table cell"))
+        .filter_map(|n| n.rect)
+        .min_by(|p, q| (p.min.y, p.min.x).partial_cmp(&(q.min.y, q.min.x)).unwrap_or(std::cmp::Ordering::Equal))
+        .expect("the first cell");
+    // Dragged away and back, let go a point and a little left of where it was.
+    drag_via(&ctx, &mut a, egui::pos2(first.right(), first.center().y), 30.0, -1.2);
+    assert_eq!(code(&a), dragged, "a point is no change");
+    let body = crate::rich_edit::body_id(a.session.compose.as_ref().expect("a message is written"));
+    ctx.memory_mut(|m| m.request_focus(body));
+    frame(&ctx, &mut a, vec![key(Key::Z, Modifiers::COMMAND)]);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(code(&a).matches("width=\"33%\"").count(), 6, "the drag before undone: {}", code(&a));
 }

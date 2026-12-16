@@ -137,8 +137,7 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, c: &mut Compose, 
     }
     // Columns made wider or narrower first: no table is taken out by it.
     for (i, widths) in resized {
-        rich_edit::step(ed, c);
-        c.edit_table(i, &mime::TableEdit::Widths(widths));
+        rich_edit::step_for(ed, c, |c| c.edit_table(i, &mime::TableEdit::Widths(widths)));
     }
     let focused = ui.memory(|m| m.focused());
     // The last first: a table taken out leaves those before it where they were.
