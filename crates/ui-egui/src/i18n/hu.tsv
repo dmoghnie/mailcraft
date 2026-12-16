@@ -2515,6 +2515,9 @@ count	occurrences	előfordulás
 	Delete row	Sor törlése
 	Delete column	Oszlop törlése
 	Delete table	Táblázat törlése
+	Merge with the cell to the right	Egyesítés a jobb oldali cellával
+	Merge with the cell below	Egyesítés az alatta lévő cellával
+	Split cell	Cella felosztása
 	Attach messages	Üzenetek csatolása
 	Attach 1 message	1 üzenet csatolása
 	Attach {n} messages	{n} üzenet csatolása

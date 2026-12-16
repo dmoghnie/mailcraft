@@ -52,6 +52,15 @@ fn a_table_is_made_and_changed_by_its_commands() {
     assert_eq!(table.matches("<td ").count(), 9, "{html}");
     assert!(table.find("Mon").zip(table.find("Wed")).is_some_and(|(m, w)| m < w), "{html}");
     assert!(table.contains("<b>Due</b>") && table.contains("href=\"https://studio.example/\""), "{html}");
+    // Merged and split again.
+    let answer = s.run("compose.editTable", &json!({"table": 0, "do": "mergeRight", "row": 0, "cell": 1})).unwrap();
+    assert_eq!(answer["changed"], true);
+    let html = s.compose.as_ref().unwrap().bodies().1.expect("HTML");
+    assert!(html.contains("colspan=\"2\""), "{html}");
+    let answer = s.run("compose.editTable", &json!({"table": 0, "do": "mergeDown", "row": 2, "cell": 0})).unwrap();
+    assert_eq!(answer["changed"], false, "nothing below the last row");
+    s.run("compose.editTable", &json!({"table": 0, "do": "split", "row": 0, "cell": 1})).unwrap();
+    assert!(!s.compose.as_ref().unwrap().bodies().1.expect("HTML").contains("colspan"));
     // Taken out with its lines; nonsense asked is an error, nothing changed.
     assert!(s.run("compose.editTable", &json!({"table": 3, "do": "deleteRow"})).is_err());
     assert!(s.run("compose.editTable", &json!({"table": 0, "do": "explode"})).is_err());

@@ -154,3 +154,25 @@ fn a_cells_formatting_goes_out_and_comes_back_in_a_draft() {
     let (cell, cell_styles) = mime::table_cell_rich(&t.rows[0][1]).expect("text");
     assert_eq!(rich::to_spans(&cell, &cell_styles), rich::to_spans(text, &styles));
 }
+
+/// Cells merged (gap 21) go out spanning their columns and rows, and a draft opened again has
+/// the same table, the merged cell split again there.
+#[test]
+fn merged_cells_go_out_and_come_back_in_a_draft() {
+    let mut c = written("Hello");
+    c.insert_table(5..5, 3, 3).expect("a table");
+    let plain = |t: &str| rich::Styles::plain(t);
+    assert!(c.edit_table(0, &mime::TableEdit::Cell { row: 0, cell: 0, text: "Week".into(), styles: plain("Week") }));
+    assert!(c.edit_table(0, &mime::TableEdit::Merge { row: 0, cell: 0, down: false }));
+    assert!(c.edit_table(0, &mime::TableEdit::Merge { row: 0, cell: 0, down: true }));
+    assert_eq!(c.body, "Hello\nWeek\t", "its text: the rows with words in them");
+    let html = c.bodies().1.expect("HTML");
+    assert!(html.contains("colspan=\"2\" rowspan=\"2\""), "{html}");
+    let mut tables = Vec::new();
+    let (back, _) = text_with_tables(&html, &mut tables);
+    assert_eq!((back.as_str(), tables.first()), (c.body.as_str(), c.tables.first()));
+    let mut again = written(&back);
+    again.tables = tables;
+    assert!(again.edit_table(0, &mime::TableEdit::Split { row: 0, cell: 0 }));
+    assert!(!again.tables[0].code.contains("colspan"), "{}", again.tables[0].code);
+}

@@ -41,7 +41,8 @@ pub enum Pasted {
 /// What's pasted as HTML, in parts, when it holds a table (outside any other); `None` when it
 /// holds none, and it's pasted as before.
 pub fn pasted_tables(html: &str) -> Option<Vec<Pasted>> {
-    let mut blocks = layout::html_layout(&layout::inline_css(html));
+    // Cells spanning rows as they're written (`rowspan`), to be merged and split (gap 21).
+    let mut blocks = layout::grid_layout(&layout::inline_css(html), false);
     if !blocks.iter().any(|b| matches!(b, Block::Table(_))) {
         return None;
     }

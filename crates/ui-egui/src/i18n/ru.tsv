@@ -2527,6 +2527,9 @@ count	occurrences	повторений
 	Delete row	Удалить строку
 	Delete column	Удалить столбец
 	Delete table	Удалить таблицу
+	Merge with the cell to the right	Объединить с ячейкой справа
+	Merge with the cell below	Объединить с ячейкой ниже
+	Split cell	Разделить ячейку
 	Attach messages	Вложить письма
 	Attach 1 message	Вложить 1 письмо
 	Attach {n} messages	Вложить письма: {n}

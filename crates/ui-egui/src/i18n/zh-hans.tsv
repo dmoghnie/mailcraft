@@ -2520,6 +2520,9 @@ count	occurrences	次
 	Delete row	删除行
 	Delete column	删除列
 	Delete table	删除表格
+	Merge with the cell to the right	与右侧单元格合并
+	Merge with the cell below	与下方单元格合并
+	Split cell	拆分单元格
 	Attach messages	附加邮件
 	Attach 1 message	附加 1 封邮件
 	Attach {n} messages	附加 {n} 封邮件

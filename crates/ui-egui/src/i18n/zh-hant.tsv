@@ -2523,6 +2523,9 @@ count	occurrences	次
 	Delete row	刪除列
 	Delete column	刪除欄
 	Delete table	刪除表格
+	Merge with the cell to the right	與右側儲存格合併
+	Merge with the cell below	與下方儲存格合併
+	Split cell	分割儲存格
 	Attach messages	附加郵件
 	Attach 1 message	附加 1 封郵件
 	Attach {n} messages	附加 {n} 封郵件

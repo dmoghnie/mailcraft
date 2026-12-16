@@ -1,17 +1,19 @@
 //! A table's cells changed where they stand (gap 21): a click on a cell types in it, a message
 //! editor of its own (its text formatted from the ribbon, with the editor's shortcuts and
 //! right-click menu; Tab to the next cell, Escape back to the text); its right-click menu puts
-//! rows and columns in and takes them out. Each change is the table written again
-//! ([`mailcraft_engine::Compose::edit_table`]), undone with Undo in the text. A cell holding a
-//! table of its own (one merged down several rows) isn't typed in; its row's menu still works.
+//! rows and columns in and takes them out, and merges cells and splits them again. Each change
+//! is the table written again ([`mailcraft_engine::Compose::edit_table`]), undone with Undo in
+//! the text. A cell merged down several rows is drawn beside a table of the rows it spans; it
+//! and the cells there are known by their places in the table as written ([`Cell::place`]). A
+//! cell holding a table of its own isn't typed in; its menu still works.
 
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
 use mailcraft_engine::Compose;
-use mime::TableEdit;
 use mime::layout::{Block, Cell};
 use mime::rich::Styles;
+use mime::{PastedTable, TableEdit};
 
 use super::*;
 
@@ -113,7 +115,29 @@ enum Choice {
     ColumnRight,
     DeleteRow,
     DeleteColumn,
+    MergeRight,
+    MergeDown,
+    Split,
     DeleteTable,
+}
+
+impl Choice {
+    /// The change it makes to cell `at`; `None` for the table taken out.
+    fn edit(self, at: (usize, usize)) -> Option<TableEdit> {
+        let (row, cell) = at;
+        Some(match self {
+            Choice::RowAbove => TableEdit::InsertRow { row, below: false },
+            Choice::RowBelow => TableEdit::InsertRow { row, below: true },
+            Choice::ColumnLeft => TableEdit::InsertColumn { row, cell, right: false },
+            Choice::ColumnRight => TableEdit::InsertColumn { row, cell, right: true },
+            Choice::DeleteRow => TableEdit::DeleteRow { row },
+            Choice::DeleteColumn => TableEdit::DeleteColumn { row, cell },
+            Choice::MergeRight => TableEdit::Merge { row, cell, down: false },
+            Choice::MergeDown => TableEdit::Merge { row, cell, down: true },
+            Choice::Split => TableEdit::Split { row, cell },
+            Choice::DeleteTable => return None,
+        })
+    }
 }
 
 /// What one table's drawing was asked, and its cells' text (`None` for one not typed in).
@@ -132,10 +156,29 @@ fn cell_at(c: &Cell) -> usize {
     std::ptr::from_ref(c).addr()
 }
 
+/// How deep the tables standing in for rows a cell spans are looked in (as deep as the layout
+/// folds them, and one more).
+const MOST_FOLDED: usize = 6;
+
+/// The cells of table `t` known by their places, with them: those of the tables standing in for
+/// the rows a cell spans (a cell with no place holding one) too, never those of a table a cell
+/// holds of its own.
+fn known<'t>(t: &'t mime::layout::Table, out: &mut Vec<(&'t Cell, [u32; 2])>, depth: usize) {
+    for cell in t.rows.iter().flatten() {
+        match (cell.place, cell.blocks.as_slice()) {
+            (Some(place), _) => out.push((cell, place)),
+            (None, [Block::Table(inner)]) if depth < MOST_FOLDED => known(inner, out, depth + 1),
+            _ => {}
+        }
+    }
+}
+
 /// The cells of one table, as its drawing comes to them.
 pub(super) struct Cells<'a> {
     compose: u64,
     table: usize,
+    /// The table as it goes out: what its menu can do is asked of it.
+    code: &'a PastedTable,
     /// Each top-level cell by where it is, to its row and place.
     places: HashMap<usize, (usize, usize)>,
     /// The block of text that's all a cell holds, by where it is, to the cell's row and place.
@@ -149,24 +192,40 @@ pub(super) struct Cells<'a> {
 }
 
 impl<'a> Cells<'a> {
-    pub(super) fn new(blocks: &[Block], compose: u64, table: usize, active: Option<&'a mut TableCell>, enabled: bool, tokens: Tokens) -> Self {
-        let (mut places, mut texts, mut grid) = (HashMap::new(), HashMap::new(), Vec::new());
+    pub(super) fn new(
+        blocks: &[Block],
+        (compose, table, code): (u64, usize, &'a PastedTable),
+        active: Option<&'a mut TableCell>,
+        enabled: bool,
+        tokens: Tokens,
+    ) -> Self {
+        let (mut places, mut texts, mut grid) = (HashMap::new(), HashMap::new(), Vec::<Vec<Option<(String, Styles)>>>::new());
+        let mut found = Vec::new();
         if let Some(Block::Table(t)) = blocks.first() {
-            for (r, row) in t.rows.iter().enumerate() {
-                let mut line = Vec::with_capacity(row.len());
-                for (k, cell) in row.iter().enumerate() {
-                    places.insert(cell_at(cell), (r, k));
-                    let text = mime::table_cell_rich(cell);
-                    if let (Some(_), [Block::Text(lines)]) = (&text, cell.blocks.as_slice()) {
-                        texts.insert(super::super::quote::block_at(lines), (r, k));
-                    }
-                    line.push(text);
+            known(t, &mut found, 0);
+        }
+        for (cell, [r, k]) in found {
+            let (Ok(r), Ok(k)) = (usize::try_from(r), usize::try_from(k)) else { continue };
+            places.insert(cell_at(cell), (r, k));
+            let text = mime::table_cell_rich(cell);
+            if let (Some(_), [Block::Text(lines)]) = (&text, cell.blocks.as_slice()) {
+                texts.insert(super::super::quote::block_at(lines), (r, k));
+            }
+            // As many rows and places as the cells found say (at most the table's cells).
+            if grid.len() <= r {
+                grid.resize_with(r + 1, Vec::new);
+            }
+            if let Some(line) = grid.get_mut(r) {
+                if line.len() <= k {
+                    line.resize(k + 1, None);
                 }
-                grid.push(line);
+                if let Some(slot) = line.get_mut(k) {
+                    *slot = text;
+                }
             }
         }
         let active = active.filter(|a| a.compose == compose && a.table == table);
-        Cells { compose, table, places, texts, active, enabled, tokens, asked: Asked { grid, ..Asked::default() } }
+        Cells { compose, table, code, places, texts, active, enabled, tokens, asked: Asked { grid, ..Asked::default() } }
     }
 
     fn typed_in(&self, at: (usize, usize)) -> bool {
@@ -181,9 +240,9 @@ impl CellEdit for Cells<'_> {
         let mut scratch = a.scratch(!self.enabled);
         // Its colours read against its cell, as the reading pane draws them.
         let tokens = Tokens { surface: egui::Color32::from_rgb(page[0], page[1], page[2]), ..self.tokens };
-        let menu = &mut self.asked.menu;
+        let (menu, code) = (&mut self.asked.menu, self.code);
         // Its right-click menu: the editor's, then the cell's rows and columns.
-        let mut rows_and_columns = |ui: &mut Ui| cell_menu(ui, at, menu);
+        let mut rows_and_columns = |ui: &mut Ui| cell_menu(ui, at, code, menu);
         let more: Option<&mut dyn FnMut(&mut Ui)> = if self.enabled { Some(&mut rows_and_columns) } else { None };
         rich_edit::body_with(ui, &tokens, &mut a.ed, &mut scratch, None, acts, more);
         let id = a.text_id();
@@ -208,8 +267,8 @@ impl CellEdit for Cells<'_> {
             self.asked.clicked = Some(at);
         }
         if self.enabled {
-            let menu = &mut self.asked.menu;
-            crate::menus::right_click(&resp, |ui| cell_menu(ui, at, menu));
+            let (menu, code) = (&mut self.asked.menu, self.code);
+            crate::menus::right_click(&resp, |ui| cell_menu(ui, at, code, menu));
             if typed {
                 resp.on_hover_cursor(egui::CursorIcon::Text);
             }
@@ -217,10 +276,14 @@ impl CellEdit for Cells<'_> {
     }
 }
 
-/// A cell's right-click menu: rows and columns put in beside it, and taken out.
-fn cell_menu(ui: &mut Ui, at: (usize, usize), out: &mut Option<((usize, usize), Choice)>) {
+/// A cell's right-click menu: rows and columns put in beside it, and taken out; the cell merged
+/// with the one after it or below it, or split again, where `code` can be.
+fn cell_menu(ui: &mut Ui, at: (usize, usize), code: &PastedTable, out: &mut Option<((usize, usize), Choice)>) {
+    // Merging and splitting can be picked only where they'd change the table.
+    let can = |choice: Choice| choice.edit(at).is_some_and(|e| mime::edit_table(code, &e).is_some());
     let mut pick = |ui: &mut Ui, label: &str, choice: Choice| {
-        if ui.button(label).clicked() {
+        let enabled = !matches!(choice, Choice::MergeRight | Choice::MergeDown | Choice::Split) || can(choice);
+        if ui.add_enabled(enabled, egui::Button::new(label)).clicked() {
             *out = Some((at, choice));
             ui.close();
         }
@@ -229,6 +292,10 @@ fn cell_menu(ui: &mut Ui, at: (usize, usize), out: &mut Option<((usize, usize), 
     pick(ui, tl!("Insert row below"), Choice::RowBelow);
     pick(ui, tl!("Insert column to the left"), Choice::ColumnLeft);
     pick(ui, tl!("Insert column to the right"), Choice::ColumnRight);
+    ui.separator();
+    pick(ui, tl!("Merge with the cell to the right"), Choice::MergeRight);
+    pick(ui, tl!("Merge with the cell below"), Choice::MergeDown);
+    pick(ui, tl!("Split cell"), Choice::Split);
     ui.separator();
     pick(ui, tl!("Delete row"), Choice::DeleteRow);
     pick(ui, tl!("Delete column"), Choice::DeleteColumn);
@@ -289,20 +356,10 @@ pub(super) fn apply(
     if let Some((at, choice)) = asked.menu {
         rich_edit::step(ed, c);
         st.table_cell = None;
-        let (row, cell) = at;
-        let e = match choice {
-            Choice::RowAbove => TableEdit::InsertRow { row, below: false },
-            Choice::RowBelow => TableEdit::InsertRow { row, below: true },
-            Choice::ColumnLeft => TableEdit::InsertColumn { row, cell, right: false },
-            Choice::ColumnRight => TableEdit::InsertColumn { row, cell, right: true },
-            Choice::DeleteRow => TableEdit::DeleteRow { row },
-            Choice::DeleteColumn => TableEdit::DeleteColumn { row, cell },
-            Choice::DeleteTable => {
-                c.delete_table(table);
-                return;
-            }
+        match choice.edit(at) {
+            Some(e) => c.edit_table(table, &e),
+            None => c.delete_table(table),
         };
-        c.edit_table(table, &e);
         return;
     }
     let open = |at: (usize, usize)| text_of(at).map(|(text, styles)| TableCell::open(id, table, at, text, styles));

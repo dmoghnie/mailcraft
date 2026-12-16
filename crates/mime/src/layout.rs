@@ -166,6 +166,20 @@ pub struct Cell {
     /// The lines along its sides: top, right, bottom, left.
     #[serde(default, skip_serializing_if = "no_lines")]
     pub borders: [Option<Line>; 4],
+    /// Rows it spans (`rowspan`) in a table of MailCraft's own (gap 21), as far as the table
+    /// goes; `0` in a message's layout, where a cell spanning rows is laid out as a browser lays it
+    /// out (a table beside it in its place, [`row_spans`]). Written as `rowspan` past one.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub rows: u16,
+    /// Where it is in a table of MailCraft's own (gap 21), as written: its row and its place in
+    /// the row. A cell spanning rows drawn beside a table standing in for the rows it spans is
+    /// still known as itself, and so are the cells of that table.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<[u32; 2]>,
+}
+
+fn is_zero(n: &u16) -> bool {
+    *n == 0
 }
 
 fn is_top(v: &VAlign) -> bool {
@@ -614,18 +628,38 @@ pub fn html_layout(html: &str) -> Vec<Block> {
 
 /// [`html_layout`], up to `max` characters of `html` (as [`crate::html::html_to_rich_within`]).
 pub(crate) fn html_layout_within(html: &str, max: usize) -> Vec<Block> {
-    laid_out(html, max, false)
+    laid_out(html, max, false, RowSpans::Folded)
 }
 
-/// The layout of a table of MailCraft's own writing (one in a message being written, gap 21):
-/// its tables kept as tables even when nothing in them is side by side (one column, or no
-/// text in its cells yet), which a message's layout would let flow as text.
+/// The layout of a table of MailCraft's own writing (one in a message being written, gap 21),
+/// to be drawn: its tables kept as tables even when nothing in them is side by side (one column,
+/// or no text in its cells yet), which a message's layout would let flow as text; each cell
+/// with its place and the rows it spans ([`Cell::place`], [`Cell::rows`]).
 pub fn table_layout(html: &str) -> Vec<Block> {
-    laid_out(html, crate::HTML_MAX, true)
+    laid_out(html, crate::HTML_MAX, true, RowSpans::Noted)
 }
 
-/// [`html_layout_within`]; with `tables`, kept whenever it has a table.
-fn laid_out(html: &str, max: usize, tables: bool) -> Vec<Block> {
+/// The layout of a table to be changed and written again (gap 21): each row's cells as they're
+/// written, a cell spanning rows in its first ([`Cell::rows`]), never laid out beside a table of
+/// the rows it spans. With `tables`, as [`table_layout`]; else as [`html_layout`] (what's pasted).
+pub(crate) fn grid_layout(html: &str, tables: bool) -> Vec<Block> {
+    laid_out(html, crate::HTML_MAX, tables, RowSpans::Kept)
+}
+
+/// What becomes of a cell spanning rows.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum RowSpans {
+    /// Laid out as a browser lays it out ([`row_spans`]): a message read.
+    Folded,
+    /// Laid out so, and each cell's place and rows noted: a table of MailCraft's own drawn.
+    Noted,
+    /// Kept in its row, spanning those after it: a table to change and write again.
+    Kept,
+}
+
+/// [`html_layout_within`]; with `tables`, kept whenever it has a table; cells spanning rows as
+/// `row_spans` says.
+fn laid_out(html: &str, max: usize, tables: bool, row_spans: RowSpans) -> Vec<Block> {
     // Nested deeper than any mail is: no layout, its text read instead (the layout's time grows
     // with each table nested).
     if crate::html::too_deep(crate::capped(html, max)) {
@@ -663,6 +697,7 @@ fn laid_out(html: &str, max: usize, tables: bool) -> Vec<Block> {
             italic: false,
             face: None,
             faces: Default::default(),
+            row_spans,
         };
         let body = find(&root, "body", 0).unwrap_or(&root);
         let out = if body.tag == "body" && strays(&root, body, 0) {

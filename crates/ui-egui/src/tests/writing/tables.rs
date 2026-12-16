@@ -77,10 +77,10 @@ fn a_table_pasted_into_a_signature_is_its_text() {
     assert!(c.tables.is_empty(), "no table kept");
 }
 
-/// The table's cells a screen reader is told of, row by row.
+/// The table's cells a screen reader is told of, row by row (in English or German).
 fn cells(ctx: &egui::Context, a: &mut MailApp) -> Vec<egui::Pos2> {
-    let mut found: Vec<egui::Pos2> =
-        named(ctx, a, SIZE).into_iter().filter(|n| n.label.as_deref() == Some("Table cell")).filter_map(|n| n.centre()).collect();
+    let cell = |n: &Named| matches!(n.label.as_deref(), Some("Table cell" | "Tabellenzelle"));
+    let mut found: Vec<egui::Pos2> = named(ctx, a, SIZE).into_iter().filter(cell).filter_map(|n| n.centre()).collect();
     found.sort_by(|p, q| (p.y, p.x).partial_cmp(&(q.y, q.x)).unwrap_or(std::cmp::Ordering::Equal));
     found
 }
@@ -290,4 +290,85 @@ fn a_cell_typed_in_has_one_menu() {
         }
     }
     assert!(a.ui.table_cell.is_some(), "still typed in");
+}
+
+/// Whether the item `label` of the menu shown can be picked.
+fn can_pick(ctx: &egui::Context, a: &mut MailApp, label: &str) -> Option<bool> {
+    named(ctx, a, SIZE).into_iter().find(|n| n.label.as_deref() == Some(label)).map(|n| !n.disabled)
+}
+
+/// The cell drawn between the first row's top and the last's: one merged down both.
+fn merged(at: &[egui::Pos2]) -> egui::Pos2 {
+    let (first, last) = (at.first().map_or(0.0, |p| p.y), at.last().map_or(0.0, |p| p.y));
+    at.iter().copied().find(|p| p.y > first + 1.0 && p.y < last - 1.0).unwrap_or_else(|| panic!("the merged cell: {at:?}"))
+}
+
+/// A cell merged with the one below it from its right-click menu (gap 21) is one cell drawn as
+/// tall as both, typed in where it stands; Split cell makes them two again, its text in the
+/// first. Split cell can't be picked on a cell spanning nothing, nor a merge past the table.
+#[test]
+fn cells_are_merged_and_split_from_the_menu() {
+    let (mut a, ctx) = a_table("table-cell-merge", false);
+    let at = cells(&ctx, &mut a);
+    click_at(&ctx, &mut a, at[1], egui::PointerButton::Secondary, Modifiers::NONE);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(can_pick(&ctx, &mut a, "Split cell"), Some(false));
+    assert_eq!(can_pick(&ctx, &mut a, "Merge with the cell to the right"), Some(true));
+    click_named(&ctx, &mut a, "Merge with the cell below");
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let c = a.session.compose.clone().expect("a message is written");
+    assert!(c.tables[0].code.contains("rowspan=\"2\""), "{}", c.tables[0].code);
+    // Drawn beside the rows it spans: five cells, the merged one between the rows' tops.
+    let at = cells(&ctx, &mut a);
+    assert_eq!(at.len(), 5, "{at:?}");
+    let tall = merged(&at);
+    click(&ctx, &mut a, tall);
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![Event::Text("Both".into())]);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.session.compose.as_ref().map(|c| c.body.as_str()), Some("Rota\n\tBoth\t"), "typed in the merged cell");
+    // The last row's cells have nothing below them.
+    let at = cells(&ctx, &mut a);
+    click_at(&ctx, &mut a, at[4], egui::PointerButton::Secondary, Modifiers::NONE);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(can_pick(&ctx, &mut a, "Merge with the cell below"), Some(false));
+    frame(&ctx, &mut a, vec![key(Key::Escape, Modifiers::NONE)]);
+    frame(&ctx, &mut a, vec![]);
+    // Split again.
+    let tall = merged(&cells(&ctx, &mut a));
+    click_at(&ctx, &mut a, tall, egui::PointerButton::Secondary, Modifiers::NONE);
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Split cell");
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert_eq!(cells(&ctx, &mut a).len(), 6, "two cells again");
+    let c = a.session.compose.clone().expect("a message is written");
+    assert_eq!(c.body, "Rota\n\tBoth\t");
+    assert!(!c.tables[0].code.contains("rowspan"), "{}", c.tables[0].code);
+}
+
+/// A table with a merged cell, its menu open, drawn in German in light and dark: the menu's
+/// merge and split items in German, the cells all there.
+#[test]
+fn a_merged_table_is_drawn_in_german_light_and_dark() {
+    for dark in [false, true] {
+        let _german = crate::tests::windows::layout::Dressed::new(SIZE, "de");
+        let (mut a, ctx) = a_table(if dark { "table-merge-de-dark" } else { "table-merge-de-light" }, false);
+        a.ui.dark = Some(dark);
+        a.run("compose.editTable", json!({"table": 0, "do": "mergeRight", "row": 0, "cell": 0}));
+        for _ in 0..3 {
+            frame(&ctx, &mut a, vec![]);
+        }
+        let at = cells(&ctx, &mut a);
+        assert_eq!(at.len(), 5, "{at:?}");
+        click_at(&ctx, &mut a, at[0], egui::PointerButton::Secondary, Modifiers::NONE);
+        frame(&ctx, &mut a, vec![]);
+        let texts = drawn_strings(&ctx, &mut a, SIZE);
+        for said in ["Mit der Zelle rechts verbinden", "Mit der Zelle darunter verbinden", "Zelle teilen"] {
+            assert!(has(&texts, said), "{said} (dark: {dark}): {texts:?}");
+        }
+    }
 }

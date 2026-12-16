@@ -2529,6 +2529,9 @@ count	occurrences	opakovaní
 	Delete row	Odstrániť riadok
 	Delete column	Odstrániť stĺpec
 	Delete table	Odstrániť tabuľku
+	Merge with the cell to the right	Zlúčiť s bunkou vpravo
+	Merge with the cell below	Zlúčiť s bunkou pod ňou
+	Split cell	Rozdeliť bunku
 	Attach messages	Priložiť správy
 	Attach 1 message	Priložiť 1 správu
 	Attach {n} messages	Priložiť správy ({n})

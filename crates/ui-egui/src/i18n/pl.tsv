@@ -2528,6 +2528,9 @@ count	occurrences	wystąpieniach
 	Delete row	Usuń wiersz
 	Delete column	Usuń kolumnę
 	Delete table	Usuń tabelę
+	Merge with the cell to the right	Scal z komórką po prawej
+	Merge with the cell below	Scal z komórką poniżej
+	Split cell	Podziel komórkę
 	Attach messages	Załącz wiadomości
 	Attach 1 message	Załącz 1 wiadomość
 	Attach {n} messages	Załącz wiadomości: {n}

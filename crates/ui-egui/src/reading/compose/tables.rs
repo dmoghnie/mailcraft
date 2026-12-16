@@ -98,7 +98,7 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, c: &mut Compose, 
         // The cell being typed in, out of the way of the drawing while it's drawn.
         let mut typing = st.table_cell.take();
         {
-            let mut cells = super::table_cells::Cells::new(&view.blocks, c.id, i, typing.as_mut(), !c.sending, page);
+            let mut cells = super::table_cells::Cells::new(&view.blocks, (c.id, i, table), typing.as_mut(), !c.sending, page);
             {
                 let mut body = Body { s, key: &msg, p: &parsed, allowed: false, shown: &mut shown, acts, cells: Some(&mut cells), held: None };
                 body.blocks(st, &mut child, &view.blocks, rect.width(), theme::surface_rgb(&page), mime::layout::Align::Left, 0);

@@ -1,8 +1,11 @@
 use super::*;
 
-/// The table a code lays out to, its cells' text row by row.
+mod spans;
+
+/// The table a code is, its cells' text row by row as written (a cell spanning rows in its
+/// first).
 fn grid(t: &PastedTable) -> Vec<Vec<String>> {
-    let Some(Block::Table(table)) = table_blocks(&t.code).into_iter().next() else { panic!("a table: {}", t.code) };
+    let Some(Block::Table(table)) = layout::grid_layout(&t.code, true).into_iter().next() else { panic!("a table: {}", t.code) };
     table.rows.iter().map(|r| r.iter().map(|c| table_cell_text(c).unwrap_or_else(|| "?".into())).collect()).collect()
 }
 
@@ -189,14 +192,20 @@ fn a_merged_cell_spans_the_columns_it_covers() {
     assert_eq!(grid(&narrower), [["Head"], ["a"]]);
 }
 
-/// A cell merged down two rows is read as a table in a cell: its text isn't changed here (its
-/// rows still are).
+/// A cell merged down two rows is pasted as it was written, spanning them: it and the cells
+/// beside it are typed in. A cell holding a table of its own keeps it, its text not changed here.
 #[test]
-fn a_cell_holding_a_table_keeps_it() {
+fn a_cell_merged_down_is_typed_in() {
     let parts = crate::pasted_tables("<table border=1><tr><td rowspan=2>Tall</td><td>b</td></tr><tr><td>c</td></tr></table>").expect("a table");
     let Some(crate::Pasted::Table(t)) = parts.into_iter().next() else { panic!("a table") };
-    assert_eq!(grid(&t), [["Tall", "?"]]);
-    assert_eq!(edit_table(&t, &cell(0, 1, "x")), None);
+    assert_eq!(grid(&t), [vec!["Tall", "b"], vec!["c"]]);
+    assert!(t.code.contains("rowspan=\"2\""), "{}", t.code);
+    let t = edited(&edited(&t, cell(0, 0, "Taller")), cell(1, 0, "x"));
+    assert_eq!(grid(&t), [vec!["Taller", "b"], vec!["x"]]);
+    let inner = crate::pasted_tables("<table border=1><tr><td><table><tr><td>in</td><td>side</td></tr></table></td><td>b</td></tr></table>")
+        .expect("a table");
+    let Some(crate::Pasted::Table(t)) = inner.into_iter().next() else { panic!("a table") };
+    assert_eq!(edit_table(&t, &cell(0, 0, "x")), None);
     assert!(matches!(edit_table(&t, &TableEdit::InsertRow { row: 0, below: true }), Some(Edited::Table(_))));
 }
 

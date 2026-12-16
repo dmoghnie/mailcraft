@@ -2511,6 +2511,9 @@ count	occurrences	פעמים
 	Delete row	מחיקת שורה
 	Delete column	מחיקת עמודה
 	Delete table	מחיקת טבלה
+	Merge with the cell to the right	מיזוג עם התא שמימין
+	Merge with the cell below	מיזוג עם התא שמתחת
+	Split cell	פיצול תא
 	Attach messages	צירוף הודעות
 	Attach 1 message	צרף הודעה אחת
 	Attach {n} messages	צרף {n} הודעות

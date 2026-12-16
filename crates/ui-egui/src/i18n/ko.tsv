@@ -2514,6 +2514,9 @@ count	occurrences	회
 	Delete row	행 삭제
 	Delete column	열 삭제
 	Delete table	표 삭제
+	Merge with the cell to the right	오른쪽 셀과 병합
+	Merge with the cell below	아래 셀과 병합
+	Split cell	셀 분할
 	Attach messages	메시지 첨부
 	Attach 1 message	메시지 1개 첨부
 	Attach {n} messages	메시지 {n}개 첨부

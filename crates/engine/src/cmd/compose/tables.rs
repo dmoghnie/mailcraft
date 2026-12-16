@@ -11,7 +11,7 @@ pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
             .params(r#"{"rows": number, "columns": number (at most 63, and 1500 cells), "at"?: number (the character it goes in at; default the end)} (answers {"at": where the cursor goes, "tables": the message's tables})"#)
             .when(has_compose),
         CommandSpec::new("compose.editTable", "Change table", "Message › Table", edit_table)
-            .params(r#"{"table": number (the message's tables in order, 0 the first), "do": "text"|"rowAbove"|"rowBelow"|"columnLeft"|"columnRight"|"deleteRow"|"deleteColumn"|"deleteTable", "row"?: number, "cell"?: number (in its row; both from 0, default 0), "text"?: string (the cell's, for "text"), "marks"?: bool (the text written with light marks: **bold**, *italic*, ~~struck~~, `code`, [text](url))} (answers {"changed": bool, "tables": the message's tables})"#)
+            .params(r#"{"table": number (the message's tables in order, 0 the first), "do": "text"|"rowAbove"|"rowBelow"|"columnLeft"|"columnRight"|"deleteRow"|"deleteColumn"|"mergeRight"|"mergeDown"|"split"|"deleteTable", "row"?: number, "cell"?: number (in its row as written, a cell merged down in its first; both from 0, default 0), "text"?: string (the cell's, for "text"), "marks"?: bool (the text written with light marks: **bold**, *italic*, ~~struck~~, `code`, [text](url))} (answers {"changed": bool, "tables": the message's tables})"#)
             .when(has_compose),
     ]
 }
@@ -37,7 +37,7 @@ fn insert_table(s: &mut Session, v: &Value) -> Result<Value, CmdError> {
 }
 
 /// A table in the message changed (gap 21): a cell's text, a row or column put in or taken out,
-/// or the table taken out.
+/// a cell merged with the one after it or below it or split again, or the table taken out.
 fn edit_table(s: &mut Session, v: &Value) -> Result<Value, CmdError> {
     use mailcraft_mime::TableEdit as E;
     let number = |k: &str| p::u64(v, k).map_or(0, |n| usize::try_from(n).unwrap_or(usize::MAX));
@@ -63,6 +63,9 @@ fn edit_table(s: &mut Session, v: &Value) -> Result<Value, CmdError> {
         "columnRight" => E::InsertColumn { row, cell, right: true },
         "deleteRow" => E::DeleteRow { row },
         "deleteColumn" => E::DeleteColumn { row, cell },
+        "mergeRight" => E::Merge { row, cell, down: false },
+        "mergeDown" => E::Merge { row, cell, down: true },
+        "split" => E::Split { row, cell },
         "deleteTable" => {
             let changed = c.delete_table(i);
             return Ok(json!({ "changed": changed, "tables": c.table_places().len() }));

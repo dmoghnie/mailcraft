@@ -2511,6 +2511,9 @@ count	occurrences	keer
 	Delete row	Rij verwijderen
 	Delete column	Kolom verwijderen
 	Delete table	Tabel verwijderen
+	Merge with the cell to the right	Samenvoegen met de cel rechts
+	Merge with the cell below	Samenvoegen met de cel eronder
+	Split cell	Cel splitsen
 	Attach messages	Berichten bijvoegen
 	Attach 1 message	1 bericht bijvoegen
 	Attach {n} messages	{n} berichten bijvoegen
