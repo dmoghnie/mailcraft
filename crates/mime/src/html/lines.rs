@@ -7,9 +7,10 @@ impl Span {
     /// Whether `other` is formatted as this is: everything but the text the same (each field
     /// named, so that one added is compared too).
     fn same_format(&self, other: &Span) -> bool {
-        let Span { text: _, bold, italic, strike, code, link, image, heading, color, background, image_size, size, font, rise } = self;
+        let Span { text: _, bold, italic, underline, strike, code, link, image, heading, color, background, image_size, size, font, rise } = self;
         *bold == other.bold
             && *italic == other.italic
+            && *underline == other.underline
             && *strike == other.strike
             && *code == other.code
             && *link == other.link
@@ -149,6 +150,7 @@ mod tests {
             Span { text: "other".into(), ..base.clone() },
             Span { bold: true, ..base.clone() },
             Span { italic: true, ..base.clone() },
+            Span { underline: true, ..base.clone() },
             Span { strike: true, ..base.clone() },
             Span { code: true, ..base.clone() },
             Span { link: None, ..base.clone() },

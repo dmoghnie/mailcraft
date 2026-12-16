@@ -2515,6 +2515,9 @@ count	occurrences	ripetizioni
 	Delete row	Elimina riga
 	Delete column	Elimina colonna
 	Delete table	Elimina tabella
+	Merge with the cell to the right	Unisci con la cella a destra
+	Merge with the cell below	Unisci con la cella sotto
+	Split cell	Dividi cella
 	Attach messages	Allega messaggi
 	Attach 1 message	Allega 1 messaggio
 	Attach {n} messages	Allega {n} messaggi

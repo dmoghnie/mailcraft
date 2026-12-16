@@ -14,6 +14,9 @@ pub(crate) const PICTURE: char = '\u{E001}';
 pub(crate) const SUP: char = '\u{E002}';
 pub(crate) const SUB: char = '\u{E003}';
 pub(crate) const SCRIPT_END: char = '\u{E004}';
+/// Where underlined text starts, and where it ends ([`super::mark_scripts`], gap 21).
+pub(crate) const UNDERLINE: char = '\u{E006}';
+pub(crate) const UNDERLINE_END: char = '\u{E007}';
 /// Where a signature's picture stands while its HTML becomes text ([`super::signature_html`]).
 pub(crate) const SIGNATURE: char = '\u{E005}';
 /// Where an element with a size or typeface starts (the next character, from [`FONT_INDEX`],
@@ -56,7 +59,7 @@ mod tests {
     /// both U+E002), nor in another's range.
     #[test]
     fn every_mark_is_its_own() {
-        let one = [HEADING, PICTURE, SUP, SUB, SCRIPT_END, SIGNATURE, FONT_START, FONT_END];
+        let one = [HEADING, PICTURE, SUP, SUB, SCRIPT_END, UNDERLINE, UNDERLINE_END, SIGNATURE, FONT_START, FONT_END];
         for (i, a) in one.iter().enumerate() {
             assert!(one.iter().skip(i + 1).all(|b| a != b), "{a:?}");
             assert!(!is_size(*a));

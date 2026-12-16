@@ -24,6 +24,7 @@ mod carets;
 mod layout;
 mod links;
 mod mention;
+mod menu;
 mod ops;
 mod pictures;
 pub(crate) mod spelling;
@@ -41,6 +42,7 @@ use links::*;
 pub(crate) use mention::refresh as refresh_mentions;
 #[cfg(test)]
 pub(crate) use mention::{put as mention, query as mention_at};
+use menu::text_menu;
 pub(crate) use ops::{Op, apply};
 #[cfg(test)]
 pub(crate) use pictures::FIT_WIDTH;
@@ -110,6 +112,9 @@ pub(crate) struct Editor {
     /// The text box this tall at least, when not the room there is (a block of the quoted
     /// original, as tall as its text).
     pub(crate) min_height: Option<f32>,
+    /// Escape stays the text's (a table's cell, gap 21: Escape goes back to the message's text,
+    /// which egui would otherwise take from it first, so the message's own Escape closed it).
+    pub(crate) keeps_escape: bool,
     /// A part of the text drawn as something else, set for each frame by who draws it (a
     /// signature's HTML code, laid out), and where its room was in the last frame.
     pub(crate) cards: Vec<Card>,
@@ -146,6 +151,7 @@ impl Editor {
             placed: Vec::new(),
             refocus: None,
             min_height: None,
+            keeps_escape: false,
             cards: Vec::new(),
             tables: false,
             card_rects: Vec::new(),
@@ -168,10 +174,28 @@ impl Editor {
     }
 }
 
+/// Whether the editor has a dialog or menu of its own open (its Link dialog, its right-click
+/// menu): the keyboard is there for a while, and its text is still the one being changed.
+pub(crate) fn busy(ed: &Editor) -> bool {
+    ed.link.is_some() || ed.menu_open
+}
+
 /// Take an undo step before a change made outside the text box: a table's cell, row or column
 /// changed (gap 21), undone with Undo in the text.
 pub(crate) fn step(ed: &mut Editor, c: &Compose) {
     ed.remember(c, ed.sel.end);
+}
+
+/// [`step`] for `change`, made outside the text box, only when it changes something (it says
+/// so): a column's line dragged where its widths come to what they were, a row too many asked
+/// for, left no step that Undo would take back without anything changing.
+pub(crate) fn step_for(ed: &mut Editor, c: &mut Compose, change: impl FnOnce(&mut Compose) -> bool) -> bool {
+    let before = Snap::of(c, ed.sel.end, ed.tables);
+    let changed = change(c);
+    if changed {
+        ed.remember_snap(before);
+    }
+    changed
 }
 
 /// The id of the signature being edited (the signature editor is a message editor of its own).
@@ -443,6 +467,20 @@ fn paste_formatted(ui: &mut Ui, ed: &mut Editor, c: &mut Compose, id: egui::Id) 
 
 /// The message text: the text box, then bullets and numbers, rules and pictures drawn over it.
 pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, start_at: Option<usize>, acts: &mut Vec<Action>) {
+    body_with(ui, t, ed, c, start_at, acts, None);
+}
+
+/// [`body`], `more` adding to the end of its right-click menu (a table's cell: its rows and
+/// columns, gap 21).
+pub(crate) fn body_with(
+    ui: &mut Ui,
+    t: &Tokens,
+    ed: &mut Editor,
+    c: &mut Compose,
+    start_at: Option<usize>,
+    acts: &mut Vec<Action>,
+    more: Option<&mut dyn FnMut(&mut Ui)>,
+) {
     let id = body_id(c);
     c.styles.fit(&c.body);
     // Back from the ribbon: the cursor (or selection) where it was, typing in the text again.
@@ -524,8 +562,8 @@ pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, st
         .frame(egui::Frame::NONE)
         .hint_text(hint)
         // Tab indents; Escape stays the text's while people are suggested for a mention, to
-        // put them away (it took the keyboard from the text).
-        .event_filter(egui::EventFilter { tab: true, horizontal_arrows: true, vertical_arrows: true, escape: mentioning })
+        // put them away (it took the keyboard from the text), and in a table's cell.
+        .event_filter(egui::EventFilter { tab: true, horizontal_arrows: true, vertical_arrows: true, escape: mentioning || ed.keeps_escape })
         .desired_width(f32::INFINITY)
         .min_size(vec2(ui.available_width(), height))
         .desired_rows(if ed.min_height.is_some() { 1 } else { 4 })
@@ -627,84 +665,7 @@ pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, st
     crate::app::own_menu(&out.response.ctx, out.response.id);
     // Named for a screen reader, which read it as "edit", nothing more.
     out.response.ctx.accesskit_node_builder(out.response.id, |n| n.set_label(tl!("Message")));
-    text_menu(&out.response, ed, c, acts);
-}
-
-/// The right-click menu on the text, as Outlook's: a misspelled word's suggestions, Ignore all
-/// and Add to dictionary; Cut, Copy, Paste and Select all; the link (insert, edit, open,
-/// remove); and clearing the formatting.
-fn text_menu(resp: &egui::Response, ed: &mut Editor, c: &mut Compose, acts: &mut Vec<Action>) {
-    let n = c.body.chars().count();
-    let sel = ed.sel.start.min(n)..ed.sel.end.min(n);
-    // What's selected, copied out only when it's cut or copied (not every frame).
-    let chosen = |text: &str| -> String { chars_in(text, sel.clone()).collect() };
-    let link = c.styles.style(sel.start).link.filter(|_| n > 0);
-    let shown = crate::menus::right_click(resp, |ui| {
-        ui.set_min_width(190.0);
-        let item = |ui: &mut Ui, label: &str, keys: &str, enabled: bool| -> bool {
-            // The keys in the interface's language too (Strg+X in German), as PdfCraft writes them.
-            let b = egui::Button::new(tl!(label)).shortcut_text(tl!(keys));
-            let clicked = ui.add_enabled(enabled, b).clicked();
-            if clicked {
-                ui.close();
-            }
-            clicked
-        };
-        let some = !sel.is_empty();
-        if let Some(offer) = ed.spelling.offer.clone() {
-            spelling::menu_items(ui, ed, c, &offer, acts);
-        }
-        if item(ui, "Cut", "Ctrl+X", some && !c.sending) {
-            ui.ctx().copy_text(chosen(&c.body));
-            let style = typing_style(&c.body, &c.styles, sel.start);
-            replace(ed, c, sel.clone(), "", style);
-            ed.refocus = Some(ed.sel.clone());
-        }
-        if item(ui, "Copy", "Ctrl+C", some) {
-            ui.ctx().copy_text(chosen(&c.body));
-            ed.refocus = Some(sel.clone());
-        }
-        if item(ui, "Paste", "Ctrl+V", !c.sending) {
-            ed.paste = true;
-            ed.refocus = Some(sel.clone());
-            // Files copied in a file manager are attached instead (Explorer's: egui sends no
-            // paste for them on Ctrl+V).
-            if a_message(c) {
-                acts.push(Action::PasteFiles);
-            }
-        }
-        ui.separator();
-        if item(ui, "Select all", "Ctrl+A", n > 0) {
-            ed.refocus = Some(0..n);
-        }
-        if !c.plain {
-            ui.separator();
-            if item(ui, if link.is_some() { "Edit link…" } else { "Link…" }, "Ctrl+K", !c.sending) {
-                ed.link = Some(LinkForm::open(c, sel.clone()));
-            }
-            if let Some(url) = &link {
-                if item(ui, "Open link", "", true) {
-                    acts.push(Action::OpenUrl(url.clone()));
-                }
-                if item(ui, "Remove link", "", !c.sending) {
-                    apply(ed, c, Op::Unlink);
-                    ed.refocus = Some(sel.clone());
-                }
-            }
-            ui.separator();
-            if item(ui, "Clear formatting", "Ctrl+Space", some && !c.sending) {
-                apply(ed, c, Op::Clear);
-                ed.refocus = Some(sel.clone());
-            }
-        }
-    });
-    // Closed without a choice (Escape, a click elsewhere in the window): the text gets the
-    // keyboard back, with what was selected.
-    let open = shown.is_some();
-    if ed.menu_open && !open && ed.refocus.is_none() && ed.link.is_none() && !resp.ctx.input(|i| i.pointer.any_pressed() && !resp.hovered()) {
-        ed.refocus = Some(sel.clone());
-    }
-    ed.menu_open = open;
+    text_menu(&out.response, ed, c, acts, more);
 }
 
 /// Bullets and numbers, rules and pictures.

@@ -2516,6 +2516,9 @@ count	occurrences	ocorrências
 	Delete row	Excluir linha
 	Delete column	Excluir coluna
 	Delete table	Excluir tabela
+	Merge with the cell to the right	Mesclar com a célula à direita
+	Merge with the cell below	Mesclar com a célula abaixo
+	Split cell	Dividir célula
 	Attach messages	Anexar mensagens
 	Attach 1 message	Anexar 1 mensagem
 	Attach {n} messages	Anexar {n} mensagens

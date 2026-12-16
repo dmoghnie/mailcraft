@@ -77,10 +77,10 @@ fn a_table_pasted_into_a_signature_is_its_text() {
     assert!(c.tables.is_empty(), "no table kept");
 }
 
-/// The table's cells a screen reader is told of, row by row.
+/// The table's cells a screen reader is told of, row by row (in English or German).
 fn cells(ctx: &egui::Context, a: &mut MailApp) -> Vec<egui::Pos2> {
-    let mut found: Vec<egui::Pos2> =
-        named(ctx, a, SIZE).into_iter().filter(|n| n.label.as_deref() == Some("Table cell")).filter_map(|n| n.centre()).collect();
+    let cell = |n: &Named| matches!(n.label.as_deref(), Some("Table cell" | "Tabellenzelle"));
+    let mut found: Vec<egui::Pos2> = named(ctx, a, SIZE).into_iter().filter(cell).filter_map(|n| n.centre()).collect();
     found.sort_by(|p, q| (p.y, p.x).partial_cmp(&(q.y, q.x)).unwrap_or(std::cmp::Ordering::Equal));
     found
 }
@@ -290,4 +290,203 @@ fn a_cell_typed_in_has_one_menu() {
         }
     }
     assert!(a.ui.table_cell.is_some(), "still typed in");
+}
+
+/// Whether the item `label` of the menu shown can be picked.
+fn can_pick(ctx: &egui::Context, a: &mut MailApp, label: &str) -> Option<bool> {
+    named(ctx, a, SIZE).into_iter().find(|n| n.label.as_deref() == Some(label)).map(|n| !n.disabled)
+}
+
+/// The cell drawn between the first row's top and the last's: one merged down both.
+fn merged(at: &[egui::Pos2]) -> egui::Pos2 {
+    let (first, last) = (at.first().map_or(0.0, |p| p.y), at.last().map_or(0.0, |p| p.y));
+    at.iter().copied().find(|p| p.y > first + 1.0 && p.y < last - 1.0).unwrap_or_else(|| panic!("the merged cell: {at:?}"))
+}
+
+/// A cell merged with the one below it from its right-click menu (gap 21) is one cell drawn as
+/// tall as both, typed in where it stands; Split cell makes them two again, its text in the
+/// first. Split cell can't be picked on a cell spanning nothing, nor a merge past the table.
+#[test]
+fn cells_are_merged_and_split_from_the_menu() {
+    let (mut a, ctx) = a_table("table-cell-merge", false);
+    let at = cells(&ctx, &mut a);
+    click_at(&ctx, &mut a, at[1], egui::PointerButton::Secondary, Modifiers::NONE);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(can_pick(&ctx, &mut a, "Split cell"), Some(false));
+    assert_eq!(can_pick(&ctx, &mut a, "Merge with the cell to the right"), Some(true));
+    click_named(&ctx, &mut a, "Merge with the cell below");
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let c = a.session.compose.clone().expect("a message is written");
+    assert!(c.tables[0].code.contains("rowspan=\"2\""), "{}", c.tables[0].code);
+    // Drawn beside the rows it spans: five cells, the merged one between the rows' tops.
+    let at = cells(&ctx, &mut a);
+    assert_eq!(at.len(), 5, "{at:?}");
+    let tall = merged(&at);
+    click(&ctx, &mut a, tall);
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![Event::Text("Both".into())]);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.session.compose.as_ref().map(|c| c.body.as_str()), Some("Rota\n\tBoth\t"), "typed in the merged cell");
+    // The last row's cells have nothing below them.
+    let at = cells(&ctx, &mut a);
+    click_at(&ctx, &mut a, at[4], egui::PointerButton::Secondary, Modifiers::NONE);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(can_pick(&ctx, &mut a, "Merge with the cell below"), Some(false));
+    frame(&ctx, &mut a, vec![key(Key::Escape, Modifiers::NONE)]);
+    frame(&ctx, &mut a, vec![]);
+    // Split again.
+    let tall = merged(&cells(&ctx, &mut a));
+    click_at(&ctx, &mut a, tall, egui::PointerButton::Secondary, Modifiers::NONE);
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Split cell");
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert_eq!(cells(&ctx, &mut a).len(), 6, "two cells again");
+    let c = a.session.compose.clone().expect("a message is written");
+    assert_eq!(c.body, "Rota\n\tBoth\t");
+    assert!(!c.tables[0].code.contains("rowspan"), "{}", c.tables[0].code);
+}
+
+/// A table with a merged cell, its menu open, drawn in German in light and dark: the menu's
+/// merge and split items in German, the cells all there.
+#[test]
+fn a_merged_table_is_drawn_in_german_light_and_dark() {
+    for dark in [false, true] {
+        let _german = crate::tests::windows::layout::Dressed::new(SIZE, "de");
+        let (mut a, ctx) = a_table(if dark { "table-merge-de-dark" } else { "table-merge-de-light" }, false);
+        a.ui.dark = Some(dark);
+        a.run("compose.editTable", json!({"table": 0, "do": "mergeRight", "row": 0, "cell": 0}));
+        for _ in 0..3 {
+            frame(&ctx, &mut a, vec![]);
+        }
+        let at = cells(&ctx, &mut a);
+        assert_eq!(at.len(), 5, "{at:?}");
+        click_at(&ctx, &mut a, at[0], egui::PointerButton::Secondary, Modifiers::NONE);
+        frame(&ctx, &mut a, vec![]);
+        let texts = drawn_strings(&ctx, &mut a, SIZE);
+        for said in ["Mit der Zelle rechts verbinden", "Mit der Zelle darunter verbinden", "Zelle teilen"] {
+            assert!(has(&texts, said), "{said} (dark: {dark}): {texts:?}");
+        }
+    }
+}
+
+/// The line between a table's first two columns dragged 60 points to the right (gap 21), in
+/// light and dark: the first column wider and the second narrower, the third as it was, kept as
+/// shares of the table; Undo puts them back.
+#[test]
+fn a_columns_line_is_dragged() {
+    for dark in [false, true] {
+        let (mut a, ctx) = a_table(if dark { "table-column-drag-dark" } else { "table-column-drag" }, false);
+        a.ui.dark = Some(dark);
+        for _ in 0..2 {
+            frame(&ctx, &mut a, vec![]);
+        }
+        drag_first_line(&ctx, &mut a);
+    }
+}
+
+fn drag_first_line(ctx: &egui::Context, a: &mut MailApp) {
+    let at = cells(ctx, a);
+    let line = egui::pos2((at[0].x + at[1].x) / 2.0, at[0].y);
+    let press = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+    frame(ctx, a, vec![Event::PointerMoved(line)]);
+    frame(ctx, a, vec![press(line, true)]);
+    for k in 1..=6 {
+        frame(ctx, a, vec![Event::PointerMoved(line + egui::vec2(10.0 * k as f32, 0.0))]);
+    }
+    frame(ctx, a, vec![press(line + egui::vec2(60.0, 0.0), false)]);
+    for _ in 0..2 {
+        frame(ctx, a, vec![]);
+    }
+    let code = a.session.compose.as_ref().map(|c| c.tables[0].code.clone()).unwrap_or_default();
+    let shares: Vec<u32> = code.split("width=\"").skip(2).take(3).filter_map(|w| w.split('%').next()?.parse().ok()).collect();
+    assert_eq!(shares.len(), 3, "{code}");
+    assert!(shares[0] > 33 && shares[1] < 33 && (32..=34).contains(&shares[2]), "{shares:?}: {code}");
+    assert!(a.ui.table_cell.is_none(), "no cell typed in by the drag");
+    // Undone from the message's text.
+    let body = crate::rich_edit::body_id(a.session.compose.as_ref().expect("a message is written"));
+    ctx.memory_mut(|m| m.request_focus(body));
+    frame(ctx, a, vec![key(Key::Z, Modifiers::COMMAND)]);
+    frame(ctx, a, vec![]);
+    let code = a.session.compose.as_ref().map(|c| c.tables[0].code.clone()).unwrap_or_default();
+    assert_eq!(code.matches("width=\"33%\"").count(), 6, "{code}");
+}
+
+/// A table pasted 1,800 pixels wide, its columns 600 each, drawn narrower in the message: its
+/// first line dragged right makes the first column wider and the second narrower, the third and
+/// the table as wide as they were written (each column was written as narrow as it was drawn).
+#[test]
+fn a_wide_tables_line_is_dragged_as_it_was_written() {
+    let (mut a, ctx) = a_table("table-column-drag-wide", false);
+    let code = "<table width=\"1800\" border=\"1\"><tr><td width=\"600\"></td><td width=\"600\"></td><td width=\"600\"></td></tr>\
+        <tr><td width=\"600\"></td><td width=\"600\"></td><td width=\"600\"></td></tr></table>";
+    let wide = mailcraft_engine::mime::own_table(code).expect("a table");
+    if let Some(c) = a.session.compose.as_mut() {
+        assert_eq!(c.tables[0].text, wide.text, "in the same place in the text");
+        c.tables[0] = wide;
+    }
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let at = cells(&ctx, &mut a);
+    assert!(at[2].x - at[0].x < 1200.0, "drawn narrower than written: {at:?}");
+    drag(&ctx, &mut a, egui::pos2((at[0].x + at[1].x) / 2.0, at[0].y), 60.0);
+    let code = a.session.compose.as_ref().map(|c| c.tables[0].code.clone()).unwrap_or_default();
+    let widths: Vec<u32> = code.split("width=\"").skip(1).filter_map(|w| w.split('"').next()?.parse().ok()).collect();
+    assert_eq!(widths.len(), 7, "{code}");
+    assert_eq!(widths[0], 1800, "the table as wide as it was: {code}");
+    assert!(widths[1] > 600 && widths[2] < 600 && (599..=601).contains(&widths[3]), "{widths:?}: {code}");
+    assert_eq!(widths[1] + widths[2] + widths[3], 1800, "{widths:?}");
+}
+
+/// The pointer pressed at `from`, moved `by` points right in six steps, and let go.
+fn drag(ctx: &egui::Context, a: &mut MailApp, from: egui::Pos2, by: f32) {
+    drag_via(ctx, a, from, by, by);
+}
+
+/// The pointer pressed at `from`, moved `via` points right in six steps, and let go `by` points
+/// right of it.
+fn drag_via(ctx: &egui::Context, a: &mut MailApp, from: egui::Pos2, via: f32, by: f32) {
+    let press = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+    frame(ctx, a, vec![Event::PointerMoved(from)]);
+    frame(ctx, a, vec![press(from, true)]);
+    for k in 1..=6 {
+        frame(ctx, a, vec![Event::PointerMoved(from + egui::vec2(via * k as f32 / 6.0, 0.0))]);
+    }
+    frame(ctx, a, vec![Event::PointerMoved(from + egui::vec2(by, 0.0))]);
+    frame(ctx, a, vec![press(from + egui::vec2(by, 0.0), false)]);
+    frame(ctx, a, vec![]);
+}
+
+/// A column's line dragged a point, its widths as they were (shares of the table, rounded),
+/// takes no undo step: Undo then takes back the drag before it. One Undo did nothing.
+#[test]
+fn a_line_dragged_to_no_change_takes_no_undo_step() {
+    let (mut a, ctx) = a_table("table-column-drag-none", false);
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let code = |a: &MailApp| a.session.compose.as_ref().map(|c| c.tables[0].code.clone()).unwrap_or_default();
+    let at = cells(&ctx, &mut a);
+    drag(&ctx, &mut a, egui::pos2((at[0].x + at[1].x) / 2.0, at[0].y), 60.0);
+    let dragged = code(&a);
+    assert_eq!(dragged.matches("width=\"33%\"").count(), 2, "only the third column as it was: {dragged}");
+    // The line where the first cell (now wider) ends.
+    let first = named(&ctx, &mut a, SIZE)
+        .into_iter()
+        .filter(|n| n.label.as_deref() == Some("Table cell"))
+        .filter_map(|n| n.rect)
+        .min_by(|p, q| (p.min.y, p.min.x).partial_cmp(&(q.min.y, q.min.x)).unwrap_or(std::cmp::Ordering::Equal))
+        .expect("the first cell");
+    // Dragged away and back, let go a point and a little left of where it was.
+    drag_via(&ctx, &mut a, egui::pos2(first.right(), first.center().y), 30.0, -1.2);
+    assert_eq!(code(&a), dragged, "a point is no change");
+    let body = crate::rich_edit::body_id(a.session.compose.as_ref().expect("a message is written"));
+    ctx.memory_mut(|m| m.request_focus(body));
+    frame(&ctx, &mut a, vec![key(Key::Z, Modifiers::COMMAND)]);
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(code(&a).matches("width=\"33%\"").count(), 6, "the drag before undone: {}", code(&a));
 }

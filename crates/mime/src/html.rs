@@ -368,13 +368,17 @@ pub(crate) fn html_to_rich_within(html: &str, max: usize, hidden: bool, faces: &
     // Wide enough that paragraphs stay one line each (the UI wraps them to the pane).
     let marked = close_css_rules(&mark_pictures(&mark_scripts(&mark_headings(&no_page_background(&footers_last(html))))));
     // The message's own CSS is read for colours and hidden parts (`display: none`), nothing else.
-    let result =
-        std::panic::catch_unwind(|| with_hidden(|| html2text::config::rich().use_doc_css(), hidden).lines_from_read(marked.as_bytes(), 2000));
+    // Struck text is marked struck, its letters as they are (the converter's own way, a
+    // strikethrough character after each letter, came back in a draft opened again).
+    let result = std::panic::catch_unwind(|| {
+        with_hidden(|| html2text::config::rich().use_doc_css().unicode_strikeout(false), hidden).lines_from_read(marked.as_bytes(), 2000)
+    });
     let Ok(Ok(lines)) = result else { return Vec::new() };
     let mut out: RichText = Vec::new();
     let mut blank = 0;
     let mut size = 0u16;
     let mut face: Option<String> = None;
+    let mut underline = false;
     // The heading the line before is a line of (0: none).
     let mut heading = 0u8;
     for line in lines.into_iter().take(RICH_MAX_LINES) {
@@ -386,7 +390,7 @@ pub(crate) fn html_to_rich_within(html: &str, max: usize, hidden: bool, faces: &
         for sp in &mut spans {
             sp.text = sp.text.replace([HEADING_MARK, PICTURE_MARK], "");
         }
-        let mut spans = scripts_split(spans, &mut size, &mut face, faces);
+        let mut spans = scripts_split(spans, &mut size, &mut face, &mut underline, faces);
         bullet(&mut spans);
         table_rules(&mut spans);
         spans.retain(|s| !s.text.is_empty() || s.image.is_some());

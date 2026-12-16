@@ -76,6 +76,28 @@ fn raised_text_is_raised_and_not_written_out() {
     assert!(r.last().unwrap().iter().all(|s| s.rise == Rise::Normal));
 }
 
+/// Underlined text (`<u>`, `<ins>`) is underlined, as the message editor's Underline writes it
+/// (gap 21: a table's cell, or a draft opened again, lost it); a list (`<ul>`) isn't, a line it
+/// goes on to is, and the sender's own marks are no marks.
+#[test]
+fn underlined_text_is_underlined() {
+    let r = html_to_rich("<p>One <u class=x>two</u> <ins>three</ins> four</p><ul><li>five</li></ul>");
+    let parts: Vec<(&str, bool)> = r[0].iter().map(|s| (s.text.as_str(), s.underline)).collect();
+    assert_eq!(parts, [("One ", false), ("two", true), (" ", false), ("three", true), (" four", false)], "{r:?}");
+    assert!(r.iter().skip(1).flatten().all(|s| !s.underline), "{r:?}");
+    let r = html_to_rich("<p><u>Over<br>two lines</u> then not</p>");
+    let under: Vec<(&str, bool)> = r.iter().flatten().map(|s| (s.text.as_str(), s.underline)).collect();
+    assert_eq!(under, [("Over", true), ("two lines", true), (" then not", false)], "{r:?}");
+    let r = html_to_rich("<p>A\u{E006}B\u{E007}C</p>");
+    assert_eq!((r[0].len(), r[0][0].text.as_str(), r[0][0].underline), (1, "ABC", false), "{r:?}");
+    // Written by the editor and read again: underlined still.
+    let (text, mut styles) = (String::from("Plain under"), crate::rich::Styles::plain("Plain under"));
+    styles.restyle(&text, 6..11, |s| crate::rich::Style { underline: true, ..s.clone() });
+    let (back, back_styles) = crate::rich::from_written(&crate::written_rich(&crate::rich::to_html(&text, &styles)));
+    assert_eq!(back, text);
+    assert!(back_styles.style(6).underline && !back_styles.style(0).underline, "{back_styles:?}");
+}
+
 /// A megabyte of each of the marks the scans look for, none of them ended.
 fn hostile_scans() -> impl Iterator<Item = String> {
     ["<h ", "<h1 ", "<h1>", "<sup ", "<sup>", "</sup", "<sub>x"].into_iter().map(|unit| format!("{}>", unit.repeat(1_000_000 / unit.len())))

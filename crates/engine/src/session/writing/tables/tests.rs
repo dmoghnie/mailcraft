@@ -121,9 +121,9 @@ fn a_table_made_here_goes_with_its_last_row() {
     let at = c.insert_table(5..5, 2, 2).expect("a table");
     assert_eq!(c.body, "Hello\n\u{a0}\t\u{a0}\n\u{a0}\t\u{a0}");
     assert_eq!(at, c.body.chars().count());
-    assert!(c.edit_table(0, &mime::TableEdit::Cell { row: 1, cell: 0, text: "x".into() }));
+    assert!(c.edit_table(0, &mime::TableEdit::Cell { row: 1, cell: 0, text: "x".into(), styles: rich::Styles::plain("x") }));
     assert_eq!(c.body, "Hello\nx\t");
-    assert!(!c.edit_table(0, &mime::TableEdit::Cell { row: 1, cell: 0, text: "x".into() }), "as it was");
+    assert!(!c.edit_table(0, &mime::TableEdit::Cell { row: 1, cell: 0, text: "x".into(), styles: rich::Styles::plain("x") }), "as it was");
     assert!(c.edit_table(0, &mime::TableEdit::DeleteRow { row: 0 }));
     assert_eq!(c.table_places().len(), 1);
     assert!(c.edit_table(0, &mime::TableEdit::DeleteRow { row: 0 }));
@@ -131,4 +131,48 @@ fn a_table_made_here_goes_with_its_last_row() {
     // None in a message sent as plain text.
     c.plain = true;
     assert_eq!(c.insert_table(0..0, 2, 2), None);
+}
+
+/// A cell typed in with formatting (gap 21) goes out with it, and a draft opened again has it
+/// back in the same table: bold, underline and a link, the text standing where it was.
+#[test]
+fn a_cells_formatting_goes_out_and_comes_back_in_a_draft() {
+    let mut c = written("Hello");
+    c.insert_table(5..5, 1, 2).expect("a table");
+    let text = "Due here";
+    let mut styles = rich::Styles::plain(text);
+    styles.restyle(text, 0..3, |s| rich::Style { bold: true, underline: true, ..s.clone() });
+    styles.restyle(text, 4..8, |s| rich::Style { link: Some("https://studio.example/".into()), ..s.clone() });
+    assert!(c.edit_table(0, &mime::TableEdit::Cell { row: 0, cell: 1, text: text.into(), styles: styles.clone() }));
+    assert_eq!(c.body, "Hello\n\tDue here");
+    let html = c.bodies().1.expect("HTML");
+    assert!(html.contains("<b><u>Due</u></b>") && html.contains("href=\"https://studio.example/\""), "{html}");
+    let mut tables = Vec::new();
+    let (back, _) = text_with_tables(&html, &mut tables);
+    assert_eq!((back.as_str(), tables.len()), (c.body.as_str(), 1));
+    let Some(mime::layout::Block::Table(t)) = mime::table_blocks(&tables[0].code).into_iter().next() else { panic!("a table") };
+    let (cell, cell_styles) = mime::table_cell_rich(&t.rows[0][1]).expect("text");
+    assert_eq!(rich::to_spans(&cell, &cell_styles), rich::to_spans(text, &styles));
+}
+
+/// Cells merged (gap 21) go out spanning their columns and rows, and a draft opened again has
+/// the same table, the merged cell split again there.
+#[test]
+fn merged_cells_go_out_and_come_back_in_a_draft() {
+    let mut c = written("Hello");
+    c.insert_table(5..5, 3, 3).expect("a table");
+    let plain = |t: &str| rich::Styles::plain(t);
+    assert!(c.edit_table(0, &mime::TableEdit::Cell { row: 0, cell: 0, text: "Week".into(), styles: plain("Week") }));
+    assert!(c.edit_table(0, &mime::TableEdit::Merge { row: 0, cell: 0, down: false }));
+    assert!(c.edit_table(0, &mime::TableEdit::Merge { row: 0, cell: 0, down: true }));
+    assert_eq!(c.body, "Hello\nWeek\t\t", "its text: the rows with words in them, the merged cell's second column empty");
+    let html = c.bodies().1.expect("HTML");
+    assert!(html.contains("colspan=\"2\" rowspan=\"2\""), "{html}");
+    let mut tables = Vec::new();
+    let (back, _) = text_with_tables(&html, &mut tables);
+    assert_eq!((back.as_str(), tables.first()), (c.body.as_str(), c.tables.first()));
+    let mut again = written(&back);
+    again.tables = tables;
+    assert!(again.edit_table(0, &mime::TableEdit::Split { row: 0, cell: 0 }));
+    assert!(!again.tables[0].code.contains("colspan"), "{}", again.tables[0].code);
 }

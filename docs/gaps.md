@@ -457,19 +457,24 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 21. Tables in a message being written: what isn't done yet
 
-- **Impact:** A cell of a table made with **Table** or pasted (#268) is typed in as plain text:
-  what's typed takes the look of the cell's first words, and bold, colours or links can't be
-  set inside a cell. A cell merged down several rows can't be typed in, nor can the cells beside
-  it (their row can still be inserted or deleted), and a picture in a pasted cell is left out.
-  Cells can't be merged or split, columns can't be widened by dragging, and a table's lines and
-  shading can't be changed.
-- **Workaround:** Format the table where it was made (Excel, a web page) and paste it again;
-  Backspace after a table, or **Delete table** on a cell's right-click menu, takes it out.
-- **Cause:** The message editor holds text and its formatting; a table is kept beside the text
-  as the HTML it goes out as, drawn where its text stands. A change to a cell lays the table
-  out, changes it and writes it again, so a cell holds plain text; a cell merged down several
-  rows is laid out as a browser lays it out, as a table inside a cell, and that inner table
-  isn't changed.
+- **Impact:** Cells are merged only with the cell to their right or below, one at a time: a
+  block of cells can't be picked and merged at once. A column's width is set only by dragging
+  its line (not typed, nor by keyboard), and in a table whose columns are shares of it (one
+  made with **Table**, or pasted so), a column inserted or deleted makes its columns alike
+  again. Rows' heights, a table's lines and its cells' shading can't be changed. A picture in a
+  pasted cell, or put in a cell, is left out, and so are bullets, numbering and indents set in a
+  cell (shown while it's typed in, gone once it's left); its paragraphs all line up as its first
+  does. A cell holding a table of its own isn't typed in (its row and column can still be
+  inserted or deleted).
+- **Workaround:** Merge again to take in more cells; drag the lines again after changing the
+  columns. Format the table where it was made (Excel, a web page) and paste it again for lines,
+  shading or pictures.
+- **Cause:** A table is kept beside the message's text as the HTML it goes out as, and each
+  change lays it out, changes it on its grid of rows and columns, and writes it again. The
+  editor picks one cell at a time, so a block of cells has no selection to merge; widths are
+  shares of the table (or pixels, as a pasted table has them), shared out evenly again when
+  the columns change. A cell's text is written as lines of formatted text, lined up as the
+  cell is: pictures, tables, lists and indents inside a cell aren't written into it.
 
 ### 22. A portable copy's notifications in the notification centre
 

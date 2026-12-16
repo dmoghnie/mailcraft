@@ -2515,6 +2515,9 @@ count	occurrences	occurrences
 	Delete row	Supprimer la ligne
 	Delete column	Supprimer la colonne
 	Delete table	Supprimer le tableau
+	Merge with the cell to the right	Fusionner avec la cellule de droite
+	Merge with the cell below	Fusionner avec la cellule du dessous
+	Split cell	Fractionner la cellule
 	Attach messages	Joindre des messages
 	Attach 1 message	Joindre 1 message
 	Attach {n} messages	Joindre {n} messages

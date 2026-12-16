@@ -38,11 +38,37 @@ fn a_table_is_made_and_changed_by_its_commands() {
     s.run("compose.editTable", &json!({"table": 0, "do": "text", "row": 2, "cell": 2, "text": "Wed"})).unwrap();
     let c = s.compose.clone().unwrap();
     assert_eq!(c.body, "Plan\n\tMon\t\n\t\tWed\nThanks");
+    // With light marks: formatted in the cell.
+    s.run(
+        "compose.editTable",
+        &json!({"table": 0, "do": "text", "row": 1, "cell": 0, "text": "**Due** [here](https://studio.example/)", "marks": true}),
+    )
+    .unwrap();
+    let c = s.compose.clone().unwrap();
+    assert_eq!(c.body, "Plan\n\tMon\t\nDue here\t\t\n\t\tWed\nThanks");
     let html = c.bodies().1.expect("HTML");
     let table = html.split_once("<table").map(|(_, t)| t).unwrap_or_default();
     assert_eq!(table.matches("<tr>").count(), 3, "{html}");
     assert_eq!(table.matches("<td ").count(), 9, "{html}");
     assert!(table.find("Mon").zip(table.find("Wed")).is_some_and(|(m, w)| m < w), "{html}");
+    assert!(table.contains("<b>Due</b>") && table.contains("href=\"https://studio.example/\""), "{html}");
+    // Merged and split again.
+    let answer = s.run("compose.editTable", &json!({"table": 0, "do": "mergeRight", "row": 0, "cell": 1})).unwrap();
+    assert_eq!(answer["changed"], true);
+    let html = s.compose.as_ref().unwrap().bodies().1.expect("HTML");
+    assert!(html.contains("colspan=\"2\""), "{html}");
+    let answer = s.run("compose.editTable", &json!({"table": 0, "do": "mergeDown", "row": 2, "cell": 0})).unwrap();
+    assert_eq!(answer["changed"], false, "nothing below the last row");
+    s.run("compose.editTable", &json!({"table": 0, "do": "split", "row": 0, "cell": 1})).unwrap();
+    assert!(!s.compose.as_ref().unwrap().bodies().1.expect("HTML").contains("colspan"));
+    // Its columns' widths as drawn: shares of the table, as it was made.
+    let answer = s.run("compose.editTable", &json!({"table": 0, "do": "widths", "widths": [100, 100, 200]})).unwrap();
+    assert_eq!(answer["changed"], true);
+    assert!(s.compose.as_ref().unwrap().bodies().1.expect("HTML").contains("width=\"50%\""));
+    let answer = s.run("compose.editTable", &json!({"table": 0, "do": "widths", "widths": [100, 100]})).unwrap();
+    assert_eq!(answer["changed"], false, "one for each column");
+    assert!(s.run("compose.editTable", &json!({"table": 0, "do": "widths", "widths": [100, -1, 5]})).is_err());
+    assert!(s.run("compose.editTable", &json!({"table": 0, "do": "widths"})).is_err());
     // Taken out with its lines; nonsense asked is an error, nothing changed.
     assert!(s.run("compose.editTable", &json!({"table": 3, "do": "deleteRow"})).is_err());
     assert!(s.run("compose.editTable", &json!({"table": 0, "do": "explode"})).is_err());
@@ -50,4 +76,31 @@ fn a_table_is_made_and_changed_by_its_commands() {
     let answer = s.run("compose.editTable", &json!({"table": 0, "do": "deleteTable"})).unwrap();
     assert_eq!(answer["tables"], 0);
     assert_eq!(s.compose.as_ref().unwrap().body, "Plan\nThanks");
+}
+
+/// A table written in a reply (gap 21), its cells merged and formatted, saved as a draft and
+/// opened again: the same table, the original still under the reply, and it's changed as before.
+#[test]
+fn a_table_in_a_reply_is_changed_again_in_its_draft() {
+    let mut s = sample_session("reply-table");
+    let k = key_of(&s, "Your proof for the festival poster is ready");
+    s.run("list.open", &k).unwrap();
+    s.run("mail.reply", &json!({})).unwrap();
+    s.run("compose.insertTable", &json!({"rows": 2, "columns": 2, "at": 0})).unwrap();
+    s.run("compose.editTable", &json!({"table": 0, "do": "text", "row": 0, "cell": 0, "text": "**Size**", "marks": true})).unwrap();
+    s.run("compose.editTable", &json!({"table": 0, "do": "mergeRight", "row": 0, "cell": 0})).unwrap();
+    let before = s.compose.clone().unwrap();
+    assert!(before.tables[0].code.contains("colspan=\"2\""), "{}", before.tables[0].code);
+    s.run("compose.saveDraft", &json!({})).unwrap();
+    s.run("compose.close", &json!({})).unwrap();
+    s.run("folder.open", &json!({"account": "sample", "folder": "Drafts"})).unwrap();
+    let draft = s.list.first().map(|m| m.key.to_id()).expect("the draft");
+    s.run("draft.edit", &json!({"key": draft})).unwrap();
+    let c = s.compose.clone().unwrap();
+    assert_eq!(c.tables, before.tables, "the same table");
+    assert!(c.body.contains("The proof for order 4471"), "the original still under it");
+    let answer = s.run("compose.editTable", &json!({"table": 0, "do": "split", "row": 0, "cell": 0})).unwrap();
+    assert_eq!(answer["changed"], true);
+    let code = &s.compose.as_ref().unwrap().tables[0].code;
+    assert!(!code.contains("colspan") && code.contains("<b>Size</b>"), "{code}");
 }

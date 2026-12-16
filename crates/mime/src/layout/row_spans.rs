@@ -15,6 +15,19 @@ pub(super) fn rows_spanned(rowspan: Option<&str>) -> usize {
     rowspan.and_then(|s| s.trim().parse::<usize>().ok()).filter(|n| *n >= 1).unwrap_or(1).min(MOST_ROWS)
 }
 
+/// Each cell's place in its table and the rows it spans, as far as the table goes, noted on it
+/// ([`Cell::place`], [`Cell::rows`]): a table of MailCraft's own (gap 21).
+pub(super) fn note(rows: &mut [Vec<(Cell, usize)>]) {
+    let total = rows.len();
+    for (r, row) in rows.iter_mut().enumerate() {
+        for (k, (c, spans)) in row.iter_mut().enumerate() {
+            c.place = Some([u32::try_from(r).unwrap_or(u32::MAX), u32::try_from(k).unwrap_or(u32::MAX)]);
+            // `spans` is at most `MOST_ROWS`.
+            c.rows = u16::try_from((*spans).min(total - r)).unwrap_or(1);
+        }
+    }
+}
+
 /// A table's rows, each cell with the rows it spans, as rows of cells: the rows a cell spans made
 /// one, with what stands beside it in tables of their own (with the table's `spacing` and
 /// `padding`).

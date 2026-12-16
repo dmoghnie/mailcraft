@@ -10,6 +10,7 @@ use super::*;
 mod addresses;
 mod alert;
 mod chips;
+mod column_lines;
 pub(crate) mod dragged;
 mod options;
 pub(crate) mod recipients;
@@ -253,13 +254,19 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
             // The Message ribbon.
             egui::Frame::new().fill(t.chrome).corner_radius(crate::sizes::SURFACE_RADIUS).inner_margin(Margin::symmetric(8, 4)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                let on_quote = quote_cell.and_then(|n| {
+                // A table's cell being typed in (gap 21), else the block of the original with the
+                // cursor, else the text.
+                let on_cell = table_cells::with_cell(&mut st.table_cell, c, &mut ed, |c, ed| {
+                    ed.page_ink = page_ink;
+                    rich_edit::ribbon(ui, &t, ed, c, (&f.signatures, &f.templates), &f.clock, acts)
+                });
+                let on_quote = on_cell.is_none().then_some(quote_cell).flatten().and_then(|n| {
                     super::quote::with_cell(c, &mut quote_eds, n, |c, ed| {
                         ed.page_ink = page_ink;
                         rich_edit::ribbon(ui, &t, ed, c, (&f.signatures, &f.templates), &f.clock, acts)
                     })
                 });
-                if on_quote.is_none() {
+                if on_cell.is_none() && on_quote.is_none() {
                     rich_edit::ribbon(ui, &t, &mut ed, c, (&f.signatures, &f.templates), &f.clock, acts);
                 }
             });

@@ -12,7 +12,10 @@ use crate::layout::{self, Block, Table};
 use crate::rich::{self, Styles};
 
 mod edit;
-pub use edit::{Edited, TABLE_COLUMNS_MAX, TABLE_EDIT_CELLS_MAX, TableEdit, edit_table, new_table, own_table, table_blocks, table_cell_text};
+pub use edit::{
+    Edited, TABLE_COLUMNS_MAX, TABLE_EDIT_CELLS_MAX, TableEdit, edit_table, new_table, own_table, table_blocks, table_cell_rich, table_cell_text,
+    table_columns,
+};
 
 /// The class of the `<div>` a table goes out in: a draft opened again has its tables back.
 pub const TABLE_CLASS: &str = "mailcraft-table";
@@ -39,7 +42,8 @@ pub enum Pasted {
 /// What's pasted as HTML, in parts, when it holds a table (outside any other); `None` when it
 /// holds none, and it's pasted as before.
 pub fn pasted_tables(html: &str) -> Option<Vec<Pasted>> {
-    let mut blocks = layout::html_layout(&layout::inline_css(html));
+    // Cells spanning rows as they're written (`rowspan`), to be merged and split (gap 21).
+    let mut blocks = layout::grid_layout(&layout::inline_css(html), false);
     if !blocks.iter().any(|b| matches!(b, Block::Table(_))) {
         return None;
     }
@@ -87,16 +91,38 @@ fn table_of(mut t: Table) -> Result<PastedTable, String> {
     Ok(PastedTable { code, text })
 }
 
-/// `blocks` (a table) as MailCraft writes a table: its cells' text with its formatting.
+/// `blocks` (a table) as MailCraft writes a table: its cells' text with its formatting, sizes
+/// and typefaces too (gap 21: a cell's own, set as it was typed in).
 fn code_of(blocks: &[Block]) -> String {
     let texts: Vec<String> = layout::text_blocks(blocks)
         .into_iter()
         .map(|(lines, align)| {
-            let (text, styles) = layout::cell_text(lines, align);
+            let (text, styles) = cell_rich(lines, align);
             rich::to_html(&text, &styles)
         })
         .collect();
     layout::to_html(blocks, &mut |n| texts.get(n).cloned().unwrap_or_default())
+}
+
+/// A block of a cell's text as text and styles, in its sizes and typefaces, its paragraphs lined
+/// up as `align`.
+fn cell_rich(lines: &crate::RichText, align: layout::Align) -> (String, Styles) {
+    let (text, mut styles) = rich::from_written(lines);
+    let a = match align {
+        layout::Align::Left => rich::Align::Left,
+        layout::Align::Center => rich::Align::Center,
+        layout::Align::Right => rich::Align::Right,
+    };
+    for p in &mut styles.paras {
+        p.align = a;
+    }
+    // The size of a message's text is no size of its own (each cell is written in it).
+    for s in &mut styles.palette {
+        if s.size == Some(rich::DEFAULT_SIZE) {
+            s.size = None;
+        }
+    }
+    (text, styles)
 }
 
 /// No pictures behind the table or its cells: they're on the web, or nowhere.
@@ -120,7 +146,28 @@ fn text_of(t: &Table) -> String {
         let lines: Vec<String> = layout::text_blocks(&cell.blocks).into_iter().map(|(lines, _)| rich::from_rich(lines).0).collect();
         lines.join(" ").replace(['\n', '\t', '\r'], " ").trim().to_string()
     };
-    t.rows.iter().map(|row| row.iter().map(cell_text).collect::<Vec<_>>().join("\t")).filter(|r| !r.trim().is_empty()).collect::<Vec<_>>().join("\n")
+    // Each cell under its column, an empty field for each other column it spans or a cell from
+    // a row above takes (gap 21); its row's cells one after another where it has no grid.
+    let grid = edit::grid_columns(t);
+    t.rows
+        .iter()
+        .enumerate()
+        .map(|(r, row)| match grid.as_ref().and_then(|g| g.get(r)).filter(|columns| columns.len() == row.len()) {
+            Some(columns) => {
+                let mut fields: Vec<String> = Vec::with_capacity(row.len());
+                for (cell, &(left, _)) in row.iter().zip(columns) {
+                    if fields.len() < left {
+                        fields.resize(left, String::new());
+                    }
+                    fields.push(cell_text(cell));
+                }
+                fields.join("\t")
+            }
+            None => row.iter().map(cell_text).collect::<Vec<_>>().join("\t"),
+        })
+        .filter(|r| !r.trim().is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 #[cfg(test)]

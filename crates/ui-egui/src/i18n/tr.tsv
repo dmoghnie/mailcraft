@@ -2516,6 +2516,9 @@ count	occurrences	kez
 	Delete row	Satırı sil
 	Delete column	Sütunu sil
 	Delete table	Tabloyu sil
+	Merge with the cell to the right	Sağdaki hücreyle birleştir
+	Merge with the cell below	Alttaki hücreyle birleştir
+	Split cell	Hücreyi böl
 	Attach messages	İletileri ekle
 	Attach 1 message	1 iletiyi ekle
 	Attach {n} messages	{n} iletiyi ekle

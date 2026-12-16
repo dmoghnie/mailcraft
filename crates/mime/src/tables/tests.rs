@@ -175,7 +175,8 @@ fn cells_from_a_real_excel_are_the_table_they_were() {
     let found = tables(&parts);
     assert_eq!(found.len(), 1, "{parts:?}");
     let t = found[0];
-    assert_eq!(t.text, "Item\tQty\tPrice\nPaper\t4\t12.50\nInk\t2\t8.00\nTotal\t20.50");
+    // The total under the price: the merged cell's second column an empty field.
+    assert_eq!(t.text, "Item\tQty\tPrice\nPaper\t4\t12.50\nInk\t2\t8.00\nTotal\t\t20.50");
     let code = &t.code;
     assert_eq!(code.matches("<td ").count(), 11, "{code}");
     assert!(code.contains("colspan=\"2\""), "the total's two cells one: {code}");

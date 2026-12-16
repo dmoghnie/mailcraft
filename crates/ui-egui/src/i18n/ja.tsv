@@ -2511,6 +2511,9 @@ count	occurrences	回
 	Delete row	行の削除
 	Delete column	列の削除
 	Delete table	表の削除
+	Merge with the cell to the right	右のセルと結合
+	Merge with the cell below	下のセルと結合
+	Split cell	セルの分割
 	Attach messages	メッセージを添付
 	Attach 1 message	1 件のメッセージを添付
 	Attach {n} messages	{n} 件のメッセージを添付

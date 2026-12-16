@@ -2115,6 +2115,9 @@ count	occurrences	apariții
 	Delete row	Ștergere rând
 	Delete column	Ștergere coloană
 	Delete table	Ștergere tabel
+	Merge with the cell to the right	Îmbinare cu celula din dreapta
+	Merge with the cell below	Îmbinare cu celula de dedesubt
+	Split cell	Scindare celulă
 	Attach messages	Atașează mesaje
 	Attach 1 message	Atașează 1 mesaj
 	Attach {n} messages	Atașează mesajele ({n})

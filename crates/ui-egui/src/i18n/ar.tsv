@@ -2520,6 +2520,9 @@ count	occurrences	مرات
 	Delete row	حذف الصف
 	Delete column	حذف العمود
 	Delete table	حذف الجدول
+	Merge with the cell to the right	دمج مع الخلية اليمنى
+	Merge with the cell below	دمج مع الخلية أدناه
+	Split cell	تقسيم الخلية
 	Attach messages	إرفاق رسائل
 	Attach 1 message	إرفاق رسالة واحدة
 	Attach {n} messages	إرفاق {n} رسائل

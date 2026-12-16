@@ -24,6 +24,8 @@ pub(super) struct Ctx {
     pub(super) face: Option<String>,
     /// The typefaces the text's marks are of, as they came ([`crate::html::typeface_mark`]).
     pub(super) faces: std::cell::RefCell<Vec<String>>,
+    /// What becomes of a cell spanning rows.
+    pub(super) row_spans: super::RowSpans,
 }
 
 /// What's known of the box a part is in.
@@ -302,6 +304,8 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                                         valign: c.valign().or(row_valign).unwrap_or(VAlign::Middle),
                                         height: c.min_height().max(row_height),
                                         radius: c.radius(),
+                                        rows: 0,
+                                        place: None,
                                     };
                                     (cell, super::row_spans::rows_spanned(c.attr("rowspan")))
                                 })
@@ -328,8 +332,16 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                         at = at.saturating_add(span);
                     }
                 }
-                // A cell spanning rows beside them (discussion #275), as a browser lays it out.
-                let mut rows = super::row_spans::fold(rows, Some(n.cell_spacing()), Some(n.cell_padding()));
+                // A cell spanning rows beside them (discussion #275), as a browser lays it out; in
+                // a table of MailCraft's own, each cell's place and rows noted first (gap 21).
+                if ctx.row_spans != super::RowSpans::Folded {
+                    super::row_spans::note(&mut rows);
+                }
+                let mut rows = if ctx.row_spans == super::RowSpans::Kept {
+                    rows.into_iter().map(|r| r.into_iter().map(|(c, _)| c).collect()).collect()
+                } else {
+                    super::row_spans::fold(rows, Some(n.cell_spacing()), Some(n.cell_padding()))
+                };
                 if n.collapses() {
                     super::collapse::share_lines(&mut rows);
                 }
@@ -450,6 +462,8 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                                         valign: c.valign().unwrap_or_default(),
                                         height: c.min_height(),
                                         radius: c.radius(),
+                                        rows: 0,
+                                        place: None,
                                     }
                                 })
                                 .filter(held)

@@ -2514,6 +2514,9 @@ count	occurrences	Terminen
 	Delete row	Zeile löschen
 	Delete column	Spalte löschen
 	Delete table	Tabelle löschen
+	Merge with the cell to the right	Mit der Zelle rechts verbinden
+	Merge with the cell below	Mit der Zelle darunter verbinden
+	Split cell	Zelle teilen
 	Attach messages	Nachrichten anhängen
 	Attach 1 message	1 Nachricht anhängen
 	Attach {n} messages	{n} Nachrichten anhängen

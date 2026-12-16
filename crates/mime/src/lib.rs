@@ -50,7 +50,7 @@ pub use tnef::fixtures as tnef_fixtures;
 mod tables;
 pub use tables::{
     Edited, Pasted, PastedTable, TABLE_CELLS_MAX, TABLE_CLASS, TABLE_CODE_MAX, TABLE_COLUMNS_MAX, TABLE_EDIT_CELLS_MAX, TableEdit, edit_table,
-    new_table, own_table, pasted_tables, table_blocks, table_cell_text,
+    new_table, own_table, pasted_tables, table_blocks, table_cell_rich, table_cell_text, table_columns,
 };
 mod trackers;
 mod uuencode;
@@ -360,6 +360,10 @@ pub struct Span {
     pub bold: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub italic: bool,
+    /// Underlined (`<u>`, `<ins>`): what the message editor's Underline writes (gap 21: a
+    /// table's cell, or a draft opened again, kept it).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub underline: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub strike: bool,
     /// Code or preformatted text (shown in a monospace font).
