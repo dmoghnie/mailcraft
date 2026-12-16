@@ -136,8 +136,10 @@ impl Session {
     /// book of a server) isn't changed at all.
     fn change_group(&mut self, uid: &str, members: bool, change: impl FnOnce(&Session, &str, &str, &mut Card) -> Result<(), CmdError>) -> CmdResult {
         let (account, was) = self.editable_group(uid)?;
+        // Said, not a command turned off (the window says nothing of those): its People pane
+        // offers the change as for any group.
         if was.card.members_over() && (members || was.book != LOCAL) {
-            return Err(CmdError::Disabled(format!(
+            return Err(CmdError::Params(format!(
                 "this contact group has more than {MEMBERS_MAX} members, more than MailCraft changes: change it where it was made"
             )));
         }

@@ -96,3 +96,18 @@ fn what_cant_be_added_stays_in_the_box() {
     assert!(a.ui.group_adding.1.is_empty(), "the box emptied");
     assert_eq!(members(&a, &uid), ["Zoe Park", "dee@studio.example", "ana@studio.example", "ben@studio.example"]);
 }
+
+/// A group of more members than one changed here holds says why one isn't taken out, rather
+/// than nothing happening.
+#[test]
+fn a_group_too_large_to_change_says_so() {
+    let (mut a, ctx) = settled("people-group-large", "people");
+    let uid = with_group(&mut a, &ctx);
+    let many = (0..=mailcraft_engine::model::vcard::MEMBERS_MAX).map(|i| format!("MEMBER:mailto:p{i}@studio.example"));
+    for p in a.session.pim.values_mut() {
+        p.cards.iter_mut().filter(|c| c.card.uid == uid).for_each(|c| c.card.extra.extend(many.clone()));
+    }
+    a.act(crate::Action::Run("contactGroup.remove", json!({"uid": uid, "addresses": ["dee@studio.example"]})));
+    let said = a.session.notices.last().filter(|n| n.error).map(|n| n.text.clone()).unwrap_or_default();
+    assert!(said.contains("more than"), "{said:?}");
+}
