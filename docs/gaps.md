@@ -459,11 +459,11 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 - **Impact:** Cells are merged only with the cell to their right or below, one at a time: a
   block of cells can't be picked and merged at once. A column's width is set only by dragging
-  its line (not typed, nor by keyboard), and in a table made with **Table**, a column inserted
-  or deleted or cells merged or split make its columns alike again. Rows' heights, a table's
-  lines and its cells' shading can't be changed. A picture in a pasted cell, or put in a cell,
-  is left out, and a cell holding a table of its own isn't typed in (its row and column can
-  still be inserted or deleted).
+  its line (not typed, nor by keyboard), and in a table whose columns are shares of it (one
+  made with **Table**, or pasted so), a column inserted or deleted makes its columns alike
+  again. Rows' heights, a table's lines and its cells' shading can't be changed. A picture in a
+  pasted cell, or put in a cell, is left out, and a cell holding a table of its own isn't typed
+  in (its row and column can still be inserted or deleted).
 - **Workaround:** Merge again to take in more cells; drag the lines again after changing the
   columns. Format the table where it was made (Excel, a web page) and paste it again for lines,
   shading or pictures.

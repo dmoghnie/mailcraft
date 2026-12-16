@@ -136,3 +136,27 @@ fn hostile_spans_are_capped() {
     assert_eq!(edit_table(&big, &TableEdit::Merge { row: 0, cell: 0, down: false }), None);
     assert!(edit_table(&big, &cell(1, 0, "x")).is_some(), "its text still");
 }
+
+/// A pasted table whose columns are shares of it, 70% and 30% (a web page's): cells merged keep
+/// those shares, the merged one the share of both, and split again each is its column's share,
+/// as the other rows have it. They were made alike, 50% each.
+#[test]
+fn a_merge_keeps_the_columns_widths() {
+    let parts = crate::pasted_tables(
+        "<table width=\"100%\" border=1><tr><td width=\"70%\">a</td><td width=\"30%\">b</td></tr>\
+         <tr><td width=\"70%\">c</td><td width=\"30%\">d</td></tr></table>",
+    )
+    .expect("a table");
+    let Some(crate::Pasted::Table(t)) = parts.into_iter().next() else { panic!("a table") };
+    let merged = edited(&t, TableEdit::Merge { row: 1, cell: 0, down: false });
+    assert!(merged.code.contains("width=\"70%\"") && merged.code.contains("width=\"30%\""), "{}", merged.code);
+    assert!(merged.code.contains("width=\"100%\" colspan=\"2\""), "{}", merged.code);
+    assert!(!merged.code.contains("width=\"50%\""), "{}", merged.code);
+    let split = edited(&merged, TableEdit::Split { row: 1, cell: 0 });
+    assert_eq!(split.code.matches("width=\"70%\"").count(), 2, "{}", split.code);
+    assert_eq!(split.code.matches("width=\"30%\"").count(), 2, "{}", split.code);
+    // Merged down, a cell keeps its column's share.
+    let down = edited(&t, TableEdit::Merge { row: 0, cell: 1, down: true });
+    assert_eq!(down.code.matches("width=\"70%\"").count(), 2, "{}", down.code);
+    assert_eq!(down.code.matches("width=\"30%\"").count(), 1, "{}", down.code);
+}

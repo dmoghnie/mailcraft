@@ -311,19 +311,28 @@ impl Grid {
         Some(())
     }
 
-    /// A merged cell's width: its first row's cells' pixels together, a share of the table
-    /// for one whose cells are shares ([`even_widths`]), else none.
+    /// A merged cell's width: its first row's cells' widths together, in pixels or as a share
+    /// of the table (at most all of it), as they are; none where they're neither or both.
     fn merged_width(&self, inside: &[(usize, usize)], top: usize) -> Option<Width> {
         let firsts: Vec<&Cell> = inside.iter().filter(|(r, _)| *r == top).filter_map(|&(r, k)| self.at(r, k).map(|(_, c)| c)).collect();
-        let mut px = 0u32;
+        let (mut px, mut pc) = (0u32, 0u32);
         for c in &firsts {
             match c.width {
                 Some(Width::Px(w)) => px = px.saturating_add(w),
-                Some(Width::Percent(p)) => return Some(Width::Percent(p)),
+                Some(Width::Percent(p)) => pc = pc.saturating_add(u32::from(p)),
                 None => return None,
             }
         }
-        Some(Width::Px(px))
+        match (px, pc) {
+            (_, 0) => Some(Width::Px(px)),
+            (0, _) => Some(Width::Percent(u8::try_from(pc.min(100)).unwrap_or(100))),
+            _ => None,
+        }
+    }
+
+    /// Column `col`'s width, as a cell spanning it alone (and one row of it, or more) has it.
+    fn column_width(&self, col: usize) -> Option<Width> {
+        self.rows.iter().flatten().filter(|(at, c)| *at == col && span(c) == 1).find_map(|(_, c)| c.width)
     }
 
     /// Cell `k` of row `r`, spanning several rows or columns, as many cells, its text in the
@@ -333,18 +342,26 @@ impl Grid {
         if a.bottom - a.top == 1 && a.right - a.left == 1 {
             return None;
         }
+        // Each cell as wide as its column is in the other rows; else the merged cell's width
+        // shared out.
+        let columns = a.right - a.left;
+        let parts = u32::try_from(columns).unwrap_or(1).max(1);
+        let shared = match self.at(r, k)?.1.width {
+            Some(Width::Px(w)) => Some(Width::Px(w / parts)),
+            Some(Width::Percent(p)) => Some(Width::Percent(u8::try_from((u32::from(p) / parts).max(1)).unwrap_or(1))),
+            None => None,
+        };
+        let widths: Vec<Option<Width>> = (a.left..a.right)
+            .map(|col| if columns > 1 { self.column_width(col).or(shared) } else { self.at(r, k).and_then(|(_, c)| c.width) })
+            .collect();
+        let width_of = |col: usize| widths.get(col - a.left).copied().flatten();
         let (_, c) = self.rows.get_mut(r)?.get_mut(k)?;
         let like = Cell { span: 1, rows: 0, ..blank_like(c) };
-        let columns = a.right - a.left;
-        let width = match c.width {
-            Some(Width::Px(w)) => Some(Width::Px(w / u32::try_from(columns).unwrap_or(1).max(1))),
-            other => other,
-        };
-        (c.span, c.rows, c.width) = (1, 0, width);
+        (c.span, c.rows, c.width) = (1, 0, width_of(a.left));
         for (row, line) in self.rows.iter_mut().enumerate().take(a.bottom).skip(a.top) {
             for col in a.left..a.right {
                 if (row, col) != (a.top, a.left) {
-                    line.push((col, Cell { width, ..like.clone() }));
+                    line.push((col, Cell { width: width_of(col), ..like.clone() }));
                 }
             }
             line.sort_by_key(|(col, _)| *col);
@@ -352,8 +369,8 @@ impl Grid {
         Some(())
     }
 
-    /// A table whose cells' widths are shares of it (a table made here) has its columns alike
-    /// once one is put in, taken out, merged or split; one whose cells are measured in pixels
+    /// A table whose cells' widths are shares of it (a table made here, or one pasted so) has
+    /// its columns alike once one is put in or taken out; one whose cells are measured in pixels
     /// keeps them.
     pub(super) fn even_widths(&mut self) {
         if !self.in_shares() {

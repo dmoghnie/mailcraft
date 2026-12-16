@@ -219,16 +219,14 @@ fn changed(table: Table, e: &TableEdit) -> Option<Edited> {
             g.delete_columns(left, end);
             g.even_widths();
         }
-        TableEdit::Merge { row, cell, down } => {
-            g.merge(*row, *cell, *down)?;
-            g.even_widths();
-        }
+        // The columns stay as wide as they were: the merged cell as wide as those it takes in,
+        // the cells split from it as their columns.
+        TableEdit::Merge { row, cell, down } => g.merge(*row, *cell, *down)?,
         TableEdit::Split { row, cell } => {
             g.split(*row, *cell)?;
             if g.cells() > TABLE_EDIT_CELLS_MAX {
                 return None;
             }
-            g.even_widths();
         }
         TableEdit::Widths(drawn) => {
             let total = g.set_widths(drawn, matches!(shape.width, Some(Width::Percent(_))))?;
