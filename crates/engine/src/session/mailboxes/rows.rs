@@ -2,6 +2,7 @@
 
 use super::nav::NO_ROW;
 use super::*;
+use crate::TodoGroup;
 
 /// What the message list is sorted and grouped by.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,10 +23,30 @@ pub enum Arrange {
     Flag,
     /// With attachments first.
     Attachments,
+    /// Newest first by when it was sent (its Date line, whatever folder it's in), under Today,
+    /// Yesterday… (gap 32).
+    Sent,
+    /// A flagged message's follow-up, the soonest due first, under Overdue, Today, Tomorrow…;
+    /// mail with no day last.
+    DueDate,
+    /// By the mailbox (the account) it's in, A to Z: in a list of several, as All Inboxes or a
+    /// search over every account.
+    Mailbox,
 }
 
 impl Arrange {
-    pub const ALL: [Arrange; 7] = [Arrange::Date, Arrange::From, Arrange::To, Arrange::Subject, Arrange::Size, Arrange::Flag, Arrange::Attachments];
+    pub const ALL: [Arrange; 10] = [
+        Arrange::Date,
+        Arrange::From,
+        Arrange::To,
+        Arrange::Subject,
+        Arrange::Size,
+        Arrange::Flag,
+        Arrange::Attachments,
+        Arrange::Sent,
+        Arrange::DueDate,
+        Arrange::Mailbox,
+    ];
 
     pub fn code(self) -> &'static str {
         match self {
@@ -36,6 +57,9 @@ impl Arrange {
             Arrange::Size => "size",
             Arrange::Flag => "flag",
             Arrange::Attachments => "attachments",
+            Arrange::Sent => "sent",
+            Arrange::DueDate => "dueDate",
+            Arrange::Mailbox => "mailbox",
         }
     }
 
@@ -53,8 +77,47 @@ impl Arrange {
             Arrange::Size => "Size",
             Arrange::Flag => "Flag status",
             Arrange::Attachments => "Attachments",
+            Arrange::Sent => "Sent",
+            Arrange::DueDate => "Due date",
+            Arrange::Mailbox => "Mailbox",
         }
     }
+
+    /// Every arrangement's code, for a message saying what `view.arrange` takes.
+    pub fn codes() -> String {
+        Arrange::ALL.map(Arrange::code).join(", ")
+    }
+}
+
+/// What a list is arranged by that a message's summary doesn't hold: the day its follow-up is
+/// due, the name of the mailbox it's in, and today (the due days' headings are from it). The
+/// session gives them; a test, its own.
+pub trait ListKeys {
+    /// The local day a flagged message's follow-up is due, if one was given.
+    fn due_day(&self, m: &Summary) -> Option<i64>;
+    /// The mailbox account `account` is: its address.
+    fn mailbox(&self, account: &str) -> String;
+    /// Today's local day.
+    fn today(&self) -> i64;
+}
+
+impl ListKeys for Session {
+    fn due_day(&self, m: &Summary) -> Option<i64> {
+        self.follow_up_due(m)
+    }
+
+    fn mailbox(&self, account: &str) -> String {
+        self.account(account).map_or_else(|| account.to_string(), |a| a.mailbox_name().to_string())
+    }
+
+    fn today(&self) -> i64 {
+        mailcraft_model::dates::today(&self.clock)
+    }
+}
+
+/// When a message was sent: its Date line, else (none given) when it came.
+fn sent_at(m: &Summary) -> i64 {
+    if m.date > 0 { m.date } else { m.when() }
 }
 
 /// Who a message is shown under: a name, else the address, else nothing.
@@ -65,8 +128,9 @@ pub(super) fn person(a: Option<&mailcraft_model::EmailAddress>) -> String {
 /// The heading pinned mail is under, above the rest of the list (translated where it's drawn).
 pub const PINNED_HEADING: &str = "Pinned";
 
-/// The fixed headings an arranged list shows (for translations).
-pub const ARRANGE_HEADINGS: [&str; 14] = [
+/// The fixed headings an arranged list shows (for translations): those of a list by the due
+/// date are the task list's ([`TodoGroup`]).
+pub const ARRANGE_HEADINGS: [&str; 21] = [
     "Under 10 KB",
     "10 to 25 KB",
     "25 to 100 KB",
@@ -81,6 +145,13 @@ pub const ARRANGE_HEADINGS: [&str; 14] = [
     "Without attachments",
     "(no subject)",
     "(nobody)",
+    "Overdue",
+    "Today",
+    "Tomorrow",
+    "This week",
+    "Next week",
+    "Later",
+    "No date",
 ];
 
 /// Where a list arranged by the flag puts a message: flagged first, then those marked complete.
@@ -101,29 +172,29 @@ pub(super) fn size_group(size: u32) -> &'static str {
     }
 }
 
+/// Newest first, then the key's: the order among messages equal by what a list is arranged by.
+fn newest(a: &Summary, b: &Summary) -> std::cmp::Ordering {
+    b.when().cmp(&a.when()).then_with(|| b.key.cmp(&a.key))
+}
+
 /// Sort a list as `arrange` says (each one's natural order; `reverse` the other way), newest
 /// first among equals. (The list's own summaries are shared; a list of plain ones sorts alike.)
-pub fn arrange_list<S: std::borrow::Borrow<Summary>>(list: &mut [S], arrange: Arrange, reverse: bool) {
-    let newest = |a: &S, b: &S| {
-        let (a, b): (&Summary, &Summary) = (a.borrow(), b.borrow());
-        b.when().cmp(&a.when()).then_with(|| b.key.cmp(&a.key))
-    };
-    // By a name: each one's name lower-cased once (it was in every comparison, twice), over
-    // the list already newest first, which the sort keeps among equal names.
-    let text: Option<fn(&Summary) -> String> = match arrange {
-        Arrange::From => Some(|m| person(Some(&m.from)).to_lowercase()),
-        Arrange::To => Some(|m| person(m.to.first()).to_lowercase()),
-        Arrange::Subject => Some(|m| m.base_subject().to_lowercase()),
-        _ => None,
-    };
-    if let Some(text) = text {
-        list.sort_by(newest);
-        if reverse {
-            list.sort_by_cached_key(|m| std::cmp::Reverse(text(m.borrow())));
-        } else {
-            list.sort_by_cached_key(|m| text(m.borrow()));
+pub fn arrange_list<S: std::borrow::Borrow<Summary>>(list: &mut [S], arrange: Arrange, reverse: bool, keys: &impl ListKeys) {
+    // By a name or a day: each one's worked out once (a name lower-cased was in every
+    // comparison, twice), over the list already newest first, which the sort keeps among equals.
+    match arrange {
+        Arrange::From => return by_key(list, reverse, |m| person(Some(&m.from)).to_lowercase()),
+        Arrange::To => return by_key(list, reverse, |m| person(m.to.first()).to_lowercase()),
+        Arrange::Subject => return by_key(list, reverse, |m| m.base_subject().to_lowercase()),
+        Arrange::Mailbox => return by_key(list, reverse, |m| keys.mailbox(&m.key.account).to_lowercase()),
+        // The soonest first, those with no day after them.
+        Arrange::DueDate => {
+            return by_key(list, reverse, |m| {
+                let due = keys.due_day(m);
+                (due.is_none(), due.unwrap_or_default())
+            });
         }
-        return;
+        Arrange::Date | Arrange::Size | Arrange::Flag | Arrange::Attachments | Arrange::Sent => {}
     }
     list.sort_by(|a, b| {
         let (x, y): (&Summary, &Summary) = (a.borrow(), b.borrow());
@@ -131,11 +202,23 @@ pub fn arrange_list<S: std::borrow::Borrow<Summary>>(list: &mut [S], arrange: Ar
             Arrange::Size => y.size.cmp(&x.size),
             Arrange::Flag => flag_rank(y).cmp(&flag_rank(x)),
             Arrange::Attachments => y.has_attachments.cmp(&x.has_attachments),
-            Arrange::Date | Arrange::From | Arrange::To | Arrange::Subject => y.when().cmp(&x.when()),
+            Arrange::Sent => sent_at(y).cmp(&sent_at(x)),
+            Arrange::Date | Arrange::From | Arrange::To | Arrange::Subject | Arrange::DueDate | Arrange::Mailbox => y.when().cmp(&x.when()),
         };
         let primary = if reverse { primary.reverse() } else { primary };
-        primary.then_with(|| newest(a, b))
+        primary.then_with(|| newest(x, y))
     });
+}
+
+/// `list` newest first, then by `key` (each message's worked out once), the smallest first
+/// (`reverse`: the largest); the sort is stable, so equals stay newest first.
+fn by_key<S: std::borrow::Borrow<Summary>, K: Ord>(list: &mut [S], reverse: bool, key: impl Fn(&Summary) -> K) {
+    list.sort_by(|a, b| newest(a.borrow(), b.borrow()));
+    if reverse {
+        list.sort_by_cached_key(|m| std::cmp::Reverse(key(m.borrow())));
+    } else {
+        list.sort_by_cached_key(|m| key(m.borrow()));
+    }
 }
 
 /// A line in the message list.
@@ -153,10 +236,20 @@ pub enum Row {
     Folded { count: usize, unread: usize },
 }
 
-/// The heading a message goes under as the list is arranged (`date_heading` for a date's).
-pub(super) fn heading_of(arrange: Arrange, m: Option<&Summary>, date_heading: impl FnOnce() -> &'static str) -> Row {
+/// The heading a message goes under as the list is arranged: `date_heading` gives a day's, for
+/// `date` (when it came, or its conversation's newest) or when it was sent.
+pub(super) fn heading_of(
+    arrange: Arrange,
+    m: Option<&Summary>,
+    keys: &impl ListKeys,
+    date: i64,
+    date_heading: impl FnOnce(i64) -> &'static str,
+) -> Row {
     let heading = match arrange {
-        Arrange::Date => Row::Header(date_heading()),
+        Arrange::Date => Row::Header(date_heading(date)),
+        Arrange::Sent => Row::Header(date_heading(m.map_or(date, sent_at))),
+        Arrange::DueDate => Row::Header(TodoGroup::of(m.and_then(|m| keys.due_day(m)), keys.today()).label()),
+        Arrange::Mailbox => Row::Group(m.map(|m| keys.mailbox(&m.key.account)).unwrap_or_default()),
         Arrange::From => Row::Group(m.map(|m| person(Some(&m.from))).unwrap_or_default()),
         Arrange::To => Row::Group(m.map(|m| person(m.to.first())).unwrap_or_default()),
         Arrange::Subject => Row::Group(m.map(|m| m.base_subject()).unwrap_or_default()),
@@ -182,6 +275,22 @@ enum Stands {
 }
 
 impl Session {
+    /// The days follow-ups are due changed where MailCraft keeps them (not a change to a
+    /// message): a list arranged by them is arranged again as it stands.
+    pub(crate) fn due_days_changed(&mut self) {
+        if self.prefs.arrange != Arrange::DueDate {
+            return;
+        }
+        if self.view == View::Outbox || !self.nav_fresh() {
+            self.refresh_list();
+            return;
+        }
+        let mut list = std::mem::take(&mut self.list);
+        arrange_list(&mut list, Arrange::DueDate, self.prefs.reverse_sort, self);
+        self.take_list(list);
+        self.revision = self.revision.wrapping_add(1);
+    }
+
     /// The list as rows with date headings (and conversations, when on); where each message row
     /// is among them; and each message's row, by its place in the list (its place among the
     /// message rows, [`NO_ROW`] for none).
@@ -212,7 +321,7 @@ impl Session {
         let mut folded_at: Option<usize> = None;
         // A message's row under its heading; false when its heading is folded away.
         let mut push = |out: &mut Vec<Row>, index: usize, count: usize, unread: usize, date: i64| {
-            let heading = heading_of(arrange, self.list.get(index).map(|m| &**m), || date_heading(date));
+            let heading = heading_of(arrange, self.list.get(index).map(|m| &**m), self, date, &mut date_heading);
             if last.as_ref() != Some(&heading) {
                 folded_at = is_folded(&heading).then_some(out.len() + 1);
                 out.push(heading.clone());

@@ -631,16 +631,17 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 32. The message list's columns: what isn't done yet
 
-- **Impact:** The two-line list has no columns, as in Outlook (#345). Mail of a Microsoft 365
-  account through Graph shows no size. Columns Outlook has beyond MailCraft's thirteen (Cc,
-  In Folder, Modified, Reminder and more) aren't there, and the list can't be arranged by when a
-  message was sent, its due date or its mailbox (those columns don't sort).
-- **Workaround:** Use the single-line list (**View › Single line**) for columns. Sort by
-  **Received** for the time and by **Flag status** for flagged mail first; open one account's
-  Inbox to see its mail alone.
-- **Cause:** The list is arranged by its own seven arrangements (**By Date ⏷**), which have no
-  Sent, Due date or Mailbox. Graph's messages don't say their size unless asked for an extended
-  property for each one, which hasn't been tried on a tenant.
+- **Impact:** The two-line list can't show **To** or the checkboxes, and its columns can't be
+  widened or moved there (#345). Mail of a Microsoft 365 account through Graph shows no size.
+  Columns Outlook has beyond MailCraft's thirteen (Cc, In Folder, Modified, Reminder and more)
+  aren't there. Arranged by **Mailbox**, a search's mail is grouped by account, not by folder.
+- **Workaround:** Use the single-line list (**View › Single line**) for **To** and the
+  checkboxes; move the columns there, and the two-line list shows them in that order. Search one
+  folder to see its mail alone.
+- **Cause:** The two-line list's first line is the sender's, with room beside the time for short
+  texts, not a list of recipients or a checkbox, and it has no header whose names could be
+  dragged. The other columns haven't been built. Graph's messages don't say their size unless
+  asked for an extended property for each one, which hasn't been tried on a tenant.
 
 ### 33. A contact's details: what isn't done yet
 

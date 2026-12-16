@@ -9,6 +9,7 @@ use mailcraft_engine::ListColumn;
 
 mod added;
 mod keys;
+mod two_line;
 
 const SIZE: egui::Vec2 = egui::vec2(1280.0, 800.0);
 const NAME: &str = "Alexandra Whitfield";

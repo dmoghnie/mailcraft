@@ -108,3 +108,38 @@ fn long_addresses_alike_stay_apart() {
     assert!(asia.contains('…') && asia.chars().count() <= 25, "{asia:?}");
     assert!(europe.ends_with("europe.example") && asia.ends_with("asia.example"), "{europe:?} {asia:?}");
 }
+
+/// Gap 32: with the two-line list's Mailbox column chosen, a row of All Inboxes too narrow for
+/// the whole address still says its account, by the shorter name it had without the column: at
+/// every width where it said the account without the column, it says it with it.
+#[test]
+fn a_mailbox_with_no_room_leaves_the_account_said() {
+    let (mut a, _) = app("all-inboxes-mailbox-narrow");
+    another_account(&mut a, "zoe@example.org", "Gallery opening");
+    let ctx = egui::Context::default();
+    a.run("folder.unified", json!({"role": "inbox"}));
+    a.session.prefs.reading_pane = ReadingPane::Off;
+    // What the row of the other account's message says of where it is, at a window this wide.
+    let said = |a: &mut MailApp, width: f32| {
+        let mut drawn = Vec::new();
+        for _ in 0..3 {
+            drawn = drawn_text(&ctx, a, egui::vec2(width, 900.0));
+        }
+        let theirs = place_of(&drawn, "Gallery opening", false);
+        (theirs.iter().any(|t| t == "zoe"), theirs.iter().any(|t| t == "zoe@example.org"))
+    };
+    let (mut checked, mut short) = (0, false);
+    for width in (420u16..=1000).step_by(10) {
+        let width = f32::from(width);
+        a.run("view.listColumns", json!({"column": "mailbox", "shown": false, "twoLine": true}));
+        if !said(&mut a, width).0 {
+            continue;
+        }
+        a.run("view.listColumns", json!({"column": "mailbox", "shown": true, "twoLine": true}));
+        let (name, mailbox) = said(&mut a, width);
+        assert!(name || mailbox, "at {width}: the account said");
+        short |= name && !mailbox;
+        checked += 1;
+    }
+    assert!(checked > 0 && short, "some width with no room for the whole address ({checked} checked)");
+}

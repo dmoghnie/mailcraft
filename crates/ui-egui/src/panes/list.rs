@@ -681,10 +681,8 @@ pub(crate) fn arrange_menu(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
         ui.close();
     }
     // The single-line list's columns (issue #345), as its header's right-click has them: here
-    // too, for the keyboard.
-    if s.prefs.single_line {
-        crate::menus::submenu(ui, tl!("Columns"), |ui| columns::columns_menu(ui, s, acts));
-    }
+    // too, for the keyboard; the two-line list's own (gap 32), here alone.
+    crate::menus::submenu(ui, tl!("Columns"), |ui| columns::columns_menu(ui, s, acts));
     // Every heading folded away, or shown (issue #189): a folder's list in groups.
     let foldable = s.prefs.groups && s.search.is_none();
     for (label, cmd) in [("Collapse all groups", "list.collapseAll"), ("Expand all groups", "list.expandAll")] {

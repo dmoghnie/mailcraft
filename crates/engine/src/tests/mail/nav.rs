@@ -5,8 +5,9 @@ use proptest::prelude::*;
 
 use super::*;
 use crate::model::{EmailAddress, MessageKey, Summary};
-use crate::session::{Arrange, arrange_list};
+use crate::session::{Arrange, ListKeys, arrange_list};
 
+mod arranged;
 mod folding;
 mod patch;
 
@@ -315,8 +316,32 @@ fn rows_follow_the_day() {
     assert_eq!(s.nav_structure(), built, "once a day");
 }
 
-/// The comparator `arrange_list` used before names were lower-cased once each: the oracle.
+/// What a list is arranged by beyond its summaries, made up from them: a flagged message's
+/// follow-up is due on its size's day (so many share one), its account's mailbox is its name
+/// upper-cased.
+struct MadeUp;
+
+impl ListKeys for MadeUp {
+    fn due_day(&self, m: &Summary) -> Option<i64> {
+        m.flags.flagged.then(|| i64::from(m.size % 3))
+    }
+
+    fn mailbox(&self, account: &str) -> String {
+        account.to_uppercase()
+    }
+
+    fn today(&self) -> i64 {
+        1
+    }
+}
+
+/// The comparator `arrange_list` used before names were lower-cased once each: the oracle (and,
+/// for those that came later, a comparator alike).
 fn arranged_before(list: &mut [Summary], arrange: Arrange, reverse: bool) {
+    let due = |m: &Summary| {
+        let d = MadeUp.due_day(m);
+        (d.is_none(), d.unwrap_or_default())
+    };
     let person = |a: Option<&EmailAddress>| {
         a.map(|a| if a.name.trim().is_empty() { a.email.trim().to_string() } else { a.name.trim().to_string() }).unwrap_or_default()
     };
@@ -330,6 +355,9 @@ fn arranged_before(list: &mut [Summary], arrange: Arrange, reverse: bool) {
             Arrange::Size => b.size.cmp(&a.size),
             Arrange::Flag => b.flags.flagged.cmp(&a.flags.flagged),
             Arrange::Attachments => b.has_attachments.cmp(&a.has_attachments),
+            Arrange::Sent => b.date.cmp(&a.date),
+            Arrange::DueDate => due(a).cmp(&due(b)),
+            Arrange::Mailbox => text(MadeUp.mailbox(&a.key.account)).cmp(&text(MadeUp.mailbox(&b.key.account))),
         };
         let primary = if reverse { primary.reverse() } else { primary };
         primary.then_with(|| b.date.cmp(&a.date)).then_with(|| b.key.cmp(&a.key))
@@ -349,12 +377,14 @@ fn arrangeable() -> impl Strategy<Value = Vec<Summary>> {
         0i64..4,
         prop::sample::select(vec![0u32, 9_000, 30_000, 2_000_000]),
         any::<(bool, bool)>(),
+        prop::sample::select(vec!["a", "b", "Ä", "ä"]),
     );
     prop::collection::vec(one, 0..40).prop_map(|v| {
         v.into_iter()
             .enumerate()
-            .map(|(i, (from, to, subject, date, size, (flagged, files)))| {
+            .map(|(i, (from, to, subject, date, size, (flagged, files), account))| {
                 let mut m = message(u32::try_from(i).unwrap_or(0));
+                m.key.account = account.to_string();
                 m.from = from;
                 m.to = to;
                 m.subject = subject.to_string();
@@ -375,7 +405,7 @@ proptest! {
         for arrange in Arrange::ALL {
             for reverse in [false, true] {
                 let (mut now, mut before) = (list.clone(), list.clone());
-                arrange_list(&mut now, arrange, reverse);
+                arrange_list(&mut now, arrange, reverse, &MadeUp);
                 arranged_before(&mut before, arrange, reverse);
                 let keys = |l: &[Summary]| l.iter().map(|m| m.key.clone()).collect::<Vec<_>>();
                 prop_assert_eq!(keys(&now), keys(&before), "{:?} reversed {}", arrange, reverse);

@@ -8,6 +8,7 @@ use super::*;
 
 mod labels;
 mod single;
+mod two_line;
 
 /// The message a row shows, and where.
 pub(super) struct RowOf<'a> {
@@ -242,9 +243,7 @@ impl MessageRow<'_> {
             return None;
         }
         let (s, k) = (self.s, &self.m.key);
-        let by_account =
-            matches!(s.view, mailcraft_engine::View::Unified { .. }) && s.search.as_ref().is_none_or(|(_, scope)| *scope == SearchScope::Current);
-        if by_account {
+        if self.by_account() {
             return account_short(s, &k.account).map(|name| cut_middle(&name, PLACE_MOST));
         }
         let name = crate::i18n::folder(s.folder(&k.account, &k.folder)?);
@@ -252,6 +251,13 @@ impl MessageRow<'_> {
             Some((at, _)) => format!("{}…", name.get(..at).unwrap_or_default().trim_end()),
             None => name,
         })
+    }
+
+    /// Whether a row of a list of several folders' mail says its account rather than its folder:
+    /// in All Inboxes (or All Sent…), where every row's folder is its Inbox.
+    fn by_account(&self) -> bool {
+        let s = self.s;
+        matches!(s.view, mailcraft_engine::View::Unified { .. }) && s.search.as_ref().is_none_or(|(_, scope)| *scope == SearchScope::Current)
     }
 
     /// The avatar, then the first line: the sender (or recipients in Sent) and the time, with
@@ -268,20 +274,29 @@ impl MessageRow<'_> {
             let c = mr.pos(egui::pos2(r.min.x + 14.0 + 17.0, line1 + 17.0));
             crate::photos::avatar(ui, s, c, 16.0, &who_addr.email, &who_addr.initials(), theme::avatar_color(&who_addr.email, t.dark));
         }
-        // Sender (or recipients in Sent) and time.
-        let time = crate::i18n::date(&dates::list_time(m.when(), &s.clock));
-        // Quiet, read or not (the bar and the sender say unread; the time in the app colour, and
-        // the subject, made it four marks).
-        let time_g = p.layout_no_wrap(time, theme::regular(crate::sizes::CAPTION), t.dim);
-        let time_w = time_g.size().x;
-        p.galley(egui::pos2(mr.start(right - time_w, time_w), line1 + 1.0), time_g, t.dim);
-        let mut tw = time_w;
+        // Sender (or recipients in Sent) and time; `tw` how far from the row's end what's drawn
+        // at it reaches, less the gap after it (none drawn: nothing, and no gap).
+        let mut tw = -10.0;
+        if self.two_line_shows(ListColumn::Received) {
+            let time = crate::i18n::date(&dates::list_time(m.when(), &s.clock));
+            // Quiet, read or not (the bar and the sender say unread; the time in the app colour,
+            // and the subject, made it four marks).
+            let time_g = p.layout_no_wrap(time, theme::regular(crate::sizes::CAPTION), t.dim);
+            let time_w = time_g.size().x;
+            p.galley(egui::pos2(mr.start(right - time_w, time_w), line1 + 1.0), time_g, t.dim);
+            tw = time_w;
+        }
         // In a narrow list the sender comes first: where a tag before the time would leave the name
         // (and the address beside it) no room to be read, the tag isn't drawn.
         let who_least = if marks.address { 150.0 } else { 90.0 };
         let fits = |tw: f32, w: f32| right - tw - 10.0 - w - 10.0 - x >= who_least;
-        // A list of several folders' mail: each row says where it is, before its time.
-        if let Some(name) = self.whereabouts() {
+        // The other columns chosen for the two-line list (gap 32), before the time.
+        let (after_texts, mailbox_drawn) = self.two_line_texts(p, tw, fits);
+        tw = after_texts;
+        // A list of several folders' mail: each row says where it is, before its time (but for
+        // the account, where the Mailbox column said it).
+        let said = mailbox_drawn && self.by_account();
+        if let Some(name) = self.whereabouts().filter(|_| !said) {
             let quiet = if self.selected { t.dim } else { t.faint };
             let fg = p.layout_no_wrap(name, theme::regular(crate::sizes::CAPTION), quiet);
             let fw = fg.size().x;
@@ -406,10 +421,10 @@ impl MessageRow<'_> {
             if m.flags.pinned() {
                 marker(Icon::Pin, t.accent, &mut icons_w);
             }
-            if let Some((icon, color)) = self.flag_mark().filter(|_| own) {
+            if let Some((icon, color)) = self.flag_mark().filter(|_| own && self.two_line_shows(ListColumn::Flag)) {
                 marker(icon, color, &mut icons_w);
             }
-            if m.has_attachments && own {
+            if m.has_attachments && own && self.two_line_shows(ListColumn::Attachment) {
                 marker(Icon::Attach, t.dim, &mut icons_w);
             }
             // S/MIME, as the header says (checked once it's opened).
@@ -418,7 +433,7 @@ impl MessageRow<'_> {
                 mailcraft_engine::model::Smime::Signed => marker(Icon::Seal, t.dim, &mut icons_w),
                 mailcraft_engine::model::Smime::None => {}
             }
-            if m.importance != 0 && own {
+            if m.importance != 0 && own && self.two_line_shows(ListColumn::Importance) {
                 icons_w += 12.0;
                 self.importance_mark(p, right - icons_w + 6.0);
             }
@@ -430,6 +445,7 @@ impl MessageRow<'_> {
         }
         // Categories, before the markers: by name when asked, in at most four tenths of the line;
         // else a coloured dot each.
+        let own = own && self.two_line_shows(ListColumn::Categories);
         if !self.hovered && own && self.s.prefs.category_names {
             let end = right - icons_w;
             let w = self.category_labels(p, (end - (end - self.x) * 0.4, end), line2, true);

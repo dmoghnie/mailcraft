@@ -45,8 +45,7 @@ fn header_names(shown: &[Drawn]) -> Vec<String> {
 
 /// None at first; chosen in the header's menu, each is named over the rows and says its part of
 /// the message under its name: the recipients, the time it was sent (not when it came), the day
-/// its follow-up is due, its account. The To column sorts by who it went to; the others, which
-/// the list can't be arranged by, are names alone.
+/// its follow-up is due, its account. Each sorts the list by what it says.
 #[test]
 fn outlooks_other_columns_say_their_part() {
     let (mut a, ctx) = sent_earlier("columns-added");
@@ -98,18 +97,29 @@ fn outlooks_other_columns_say_their_part() {
         assert!(row.contains(&format!(", {part}")), "{part} in {row:?}");
     }
 
-    // The To column sorts, by who it went to; Sent, Due date and Mailbox are names alone.
+    // Each sorts, by what it says (gap 32): a button saying so to a screen reader.
     let spoken = named(&ctx, &mut a, WIDE);
     let role = |name: &str| spoken.iter().find(|n| n.name() == Some(name)).map(|n| n.role);
-    assert_eq!(role("To"), Some(egui::accesskit::Role::Button));
-    for name in ["Sent", "Due date", "Mailbox"] {
-        assert_eq!(role(name), Some(egui::accesskit::Role::Label), "{name}");
+    for name in ["To", "Sent", "Due date", "Mailbox"] {
+        assert_eq!(role(name), Some(egui::accesskit::Role::Button), "{name}");
     }
-    click(&ctx, &mut a, at(&shown, "To").center());
-    assert_eq!(a.session.prefs.arrange, mailcraft_engine::Arrange::To);
-    let shown = drawn(&ctx, &mut a, WIDE);
-    click(&ctx, &mut a, at(&shown, "Sent").center());
-    assert_eq!(a.session.prefs.arrange, mailcraft_engine::Arrange::To, "Sent doesn't sort");
+    use mailcraft_engine::Arrange;
+    for (name, by, arrow) in
+        [("To", Arrange::To, "↑"), ("Sent", Arrange::Sent, "↓"), ("Due date", Arrange::DueDate, "↑"), ("Mailbox", Arrange::Mailbox, "↑")]
+    {
+        // The name on the header's line (the folder pane has a Sent too).
+        let shown = drawn(&ctx, &mut a, WIDE);
+        let line = at(&shown, "Subject").center().y;
+        let over = shown.iter().find(|d| d.seen() && d.text == name && (d.rect.center().y - line).abs() < 1.0).map(|d| d.rect.center());
+        let over = over.unwrap_or_else(|| panic!("{name} over the list"));
+        // Clicked in the wide window (the columns stand elsewhere in a narrower one).
+        for event in [Event::PointerMoved(over), press(over, true), press(over, false)] {
+            sized_frame(&ctx, &mut a, WIDE, vec![event]);
+        }
+        assert_eq!((a.session.prefs.arrange, a.session.prefs.reverse_sort), (by, false), "{name}");
+        let names = header_names(&drawn(&ctx, &mut a, WIDE));
+        assert!(names.contains(&format!("{name} {arrow}")), "{name} sorted its own way first: {names:?}");
+    }
 
     // Kept as chosen, to the next start.
     let (mut b, _) = app("columns-added-again");

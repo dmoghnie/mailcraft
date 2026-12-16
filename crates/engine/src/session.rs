@@ -99,9 +99,9 @@ pub use writing::{
 #[cfg(test)]
 pub(crate) use writing::{TEMPLATE_TEXT_MAX, TEMPLATES_MAX};
 // The message list's arrangement and rows, named here as before.
-#[cfg(test)]
-pub(crate) use mailboxes::arrange_list;
 pub use mailboxes::{ARRANGE_HEADINGS, Arrange, ListFilter, PINNED_HEADING, ROW_ACTIONS_MAX, Row, RowAction};
+#[cfg(test)]
+pub(crate) use mailboxes::{ListKeys, arrange_list};
 // Organizing mail's own parts, named here as before.
 pub use opening::SenderMarks;
 pub use organize::{attached, cleanup, junk, quick_steps, search_folders, server_rules, sweep, vips};

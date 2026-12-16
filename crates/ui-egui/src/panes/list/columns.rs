@@ -236,10 +236,10 @@ pub(super) const ICON_COLUMN: f32 = 20.0;
 /// How far apart a category's dots are.
 pub(super) const CATEGORY_DOT: f32 = 13.0;
 
-/// Whether arranging the list by `a` puts the smallest first (A to Z): by date, size, flag and
-/// attachments it's the most first.
+/// Whether arranging the list by `a` puts the smallest first (A to Z, the soonest due): by
+/// date, when sent, size, flag and attachments it's the most first.
 fn rising(a: Arrange) -> bool {
-    matches!(a, Arrange::From | Arrange::To | Arrange::Subject)
+    matches!(a, Arrange::From | Arrange::To | Arrange::Subject | Arrange::DueDate | Arrange::Mailbox)
 }
 
 /// How the header names the columns in the folder shown.
@@ -561,10 +561,14 @@ pub(super) const ROW_INSET: f32 = 14.0;
 
 /// The columns to choose (Outlook's View settings › Columns, in its smallest form), for the
 /// header's right-click and the list's arrangement menu: each shown or not (the sender and the
-/// subject never both hidden), and every width back to its own.
+/// subject never both hidden), and every width back to its own. In the two-line list, its own.
 pub(crate) fn columns_menu(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
     let chosen = &s.prefs.list_columns;
     let open = s.command_locked("view.listColumns").is_none();
+    if !s.prefs.single_line {
+        two_line_menu(ui, s, open, acts);
+        return;
+    }
     // In the order they stand (moved, issue #358).
     for c in chosen.ordered() {
         let shown = chosen.shown(c);
@@ -588,6 +592,18 @@ pub(crate) fn columns_menu(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
     if ui.add_enabled(open && !chosen.order.is_empty(), egui::Button::new(tl!("Reset column order")).frame(false)).clicked() {
         acts.push(Action::Run("view.listColumns", json!({"resetOrder": true})));
         ui.close();
+    }
+}
+
+/// The two-line list's columns to choose (gap 32): those its lines can show, each shown or not.
+/// Its sender and subject are its lines, always there; it has no widths or order to put back.
+fn two_line_menu(ui: &mut Ui, s: &Session, open: bool, acts: &mut Vec<Action>) {
+    let chosen = &s.prefs.list_columns;
+    for c in chosen.ordered().into_iter().filter(|c| c.in_two_line()) {
+        let mut on = chosen.two_line_shown(c);
+        if ui.add_enabled(open, egui::Checkbox::new(&mut on, tl!(c.label()))).changed() {
+            acts.push(Action::Run("view.listColumns", json!({"column": c.code(), "shown": on, "twoLine": true})));
+        }
     }
 }
 

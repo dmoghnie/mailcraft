@@ -2,6 +2,9 @@
 
 use super::*;
 
+mod columns;
+use columns::list_columns;
+
 pub(super) fn commands() -> Vec<CommandSpec> {
     vec![
         // View
@@ -41,7 +44,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         toggle!("view.categoryTint", "Tint messages in their category's colour", "View › Layout", category_tint),
         toggle!("view.stripedList", "Shade every other message", "View › Layout", striped_list),
         CommandSpec::new("view.listColumns", "Columns", "View › Arrangement", list_columns).setting("list_columns").params(
-            r#"{"column"?: "select" (the checkboxes, hidden at first)|"importance"|"attachment"|"from"|"to" (hidden at first)|"subject"|"received"|"sent" (its Date line, hidden at first)|"size"|"categories"|"flag"|"dueDate" (a follow-up's, hidden at first)|"mailbox" (its account, hidden at first), "shown"?: bool (with "column"; From and Subject can't both be hidden), "width"?: number (points, with "column") | null (its own width), "resetWidths"?: true (every column its own width), "order"?: [column, …] (these first, in this order, then the rest as they stand), "resetOrder"?: true (their own order)} (the single-line list's)"#,
+            r#"{"column"?: "select" (the checkboxes, hidden at first)|"importance"|"attachment"|"from"|"to" (hidden at first)|"subject"|"received"|"sent" (its Date line, hidden at first)|"size"|"categories"|"flag"|"dueDate" (a follow-up's, hidden at first)|"mailbox" (its account, hidden at first), "shown"?: bool (with "column"; From and Subject can't both be hidden), "width"?: number (points, with "column") | null (its own width), "resetWidths"?: true (every column its own width), "order"?: [column, …] (these first, in this order, then the rest as they stand), "resetOrder"?: true (their own order), "twoLine"?: true (with "column" and "shown": the two-line list's own, of importance, attachment, received, sent, size, categories, flag, dueDate and mailbox; it shows received, importance, attachment, categories and flag at first)} (the single-line list's, unless "twoLine")"#,
         ),
         toggle!("view.classicRibbon", "Classic ribbon", "View › Layout", classic_ribbon),
         CommandSpec::new("view.toolbar", "Customize toolbar", "Home › Toolbar", toolbar).params(
@@ -82,13 +85,13 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("view.arrange", "Arrange by", "View › Arrangement", |s, v| {
             let by = p::req_str(v, "by")?;
             s.prefs.arrange =
-                crate::session::Arrange::from_code(by).ok_or_else(|| CmdError::Params(format!("`{by}` isn't date, from, to, subject, size, flag or attachments")))?;
+                crate::session::Arrange::from_code(by).ok_or_else(|| CmdError::Params(format!("`{by}` isn't one of {}", crate::session::Arrange::codes())))?;
             // A new arrangement starts in its natural order.
             s.prefs.reverse_sort = p::bool(v, "reverse").unwrap_or(false);
             s.refresh_list();
             Ok(json!({"by": s.prefs.arrange.code(), "reverse": s.prefs.reverse_sort}))
         }).setting("arrange,reverse_sort").leaves_body()
-        .params(r#"{"by": "date"|"from"|"to"|"subject"|"size"|"flag"|"attachments", "reverse"?: bool}"#),
+        .params(r#"{"by": "date"|"from"|"to"|"subject"|"size"|"flag"|"attachments"|"sent" (its Date line)|"dueDate" (a follow-up's, soonest first)|"mailbox" (its account, A to Z), "reverse"?: bool}"#),
         CommandSpec::new("view.reverseSort", "Reverse sort", "View › Arrangement", |s, v| {
             s.prefs.reverse_sort = p::bool(v, "on").unwrap_or(!s.prefs.reverse_sort);
             s.refresh_list();
@@ -617,66 +620,6 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .params(r#"{"address": string, "on"?: bool}"#)
         .asks(),
     ]
-}
-
-/// The single-line list's columns (issue #345): one shown or hidden, one's width as dragged (or
-/// back to its own), or every width back.
-fn list_columns(s: &mut Session, v: &Value) -> CmdResult {
-    let mut cols = s.prefs.list_columns.clone();
-    if p::bool(v, "resetWidths") == Some(true) {
-        cols.widths.clear();
-    }
-    if p::bool(v, "resetOrder") == Some(true) {
-        cols.order.clear();
-    }
-    // Moved (issue #358): those named first, the rest after them as they stand.
-    if let Some(order) = v.get("order") {
-        let codes = order.as_array().ok_or_else(|| CmdError::Params("`order` is a list of columns".into()))?;
-        let mut first = Vec::with_capacity(codes.len());
-        for code in codes {
-            let c = code
-                .as_str()
-                .and_then(crate::ListColumn::from_code)
-                .ok_or_else(|| CmdError::Params(format!("`{code}` in `order` isn't one of {}", crate::ListColumn::codes())))?;
-            first.push(c);
-        }
-        cols.reorder(&first);
-    }
-    let column = match p::str(v, "column") {
-        Some(code) => Some(
-            crate::ListColumn::from_code(code).ok_or_else(|| CmdError::Params(format!("`{code}` isn't one of {}", crate::ListColumn::codes())))?,
-        ),
-        None => None,
-    };
-    if column.is_none() && (v.get("shown").is_some() || v.get("width").is_some()) {
-        return Err(CmdError::Params("say which `column`".into()));
-    }
-    if let Some(c) = column {
-        if let Some(shown) = v.get("shown") {
-            let shown = shown.as_bool().ok_or_else(|| CmdError::Params("`shown` is true or false".into()))?;
-            cols.show(c, shown);
-            if cols.hidden.contains(&crate::ListColumn::From) && cols.hidden.contains(&crate::ListColumn::Subject) {
-                return Err(CmdError::Params("From and Subject can't both be hidden".into()));
-            }
-        }
-        match v.get("width") {
-            None => {}
-            Some(Value::Null) => {
-                cols.widths.remove(&c);
-            }
-            Some(w) => {
-                let w = crate::ListColumns::width_of(w).ok_or_else(|| CmdError::Params("`width` is a number of points, or null".into()))?;
-                cols.widths.insert(c, w);
-            }
-        }
-    }
-    s.prefs.list_columns = cols.tidy();
-    let c = &s.prefs.list_columns;
-    let hidden: Vec<&str> = c.hidden.iter().map(|c| c.code()).collect();
-    let added: Vec<&str> = c.added.iter().map(|c| c.code()).collect();
-    let widths: serde_json::Map<String, Value> = c.widths.iter().map(|(c, w)| (c.code().to_string(), json!(w))).collect();
-    let order: Vec<&str> = c.ordered().into_iter().map(|c| c.code()).collect();
-    Ok(json!({"hidden": hidden, "added": added, "widths": widths, "order": order, "checkboxes": c.checkboxes}))
 }
 
 /// The External tag (issue #29): on or off, and the organisation's domains.
