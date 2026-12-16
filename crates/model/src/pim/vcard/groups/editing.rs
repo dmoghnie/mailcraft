@@ -86,9 +86,11 @@ pub fn listed_names(note: &str, addresses: &[String]) -> Option<(Vec<String>, St
 }
 
 /// A group's note that starts with the list of `people` (their names and addresses), as
-/// [`listed_names`] reads it, `rest` after it.
+/// [`listed_names`] reads it, `rest` after it. A name is written on one line: on more, the list
+/// would no longer be read as one.
 pub fn with_listed(people: &[(String, String)], rest: &str) -> String {
-    let list: Vec<String> = people.iter().map(|(n, a)| if n.trim().is_empty() { a.clone() } else { format!("{} <{a}>", n.trim()) }).collect();
+    let one_line = |n: &str| n.split_whitespace().collect::<Vec<_>>().join(" ");
+    let list: Vec<String> = people.iter().map(|(n, a)| if n.trim().is_empty() { a.clone() } else { format!("{} <{a}>", one_line(n)) }).collect();
     [list.join("\n"), rest.trim().to_string()].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n\n")
 }
 
@@ -217,6 +219,19 @@ mod tests {
         assert_eq!(g.note, "Just a note");
         assert_eq!(listed_names("Ana <ana@x.example>", &["ana@x.example".into()]), Some((vec!["Ana".into()], String::new())));
         assert_eq!(listed_names("Someone else", &["ana@x.example".into()]), None);
+    }
+
+    /// A name given on more than one line is written on one: the list stays one the next change
+    /// reads (it was taken for the note's own text, and kept the people taken out).
+    #[test]
+    fn a_name_on_several_lines_keeps_the_list_readable() {
+        let mut g = Card::new_group("g", "Crew", false);
+        g.set_members(&[addr("ana@x.example")], &[]);
+        g.note = with_listed(&[(String::new(), "ana@x.example".into())], "Sundays.");
+        g.set_members(&[addr("ana@x.example"), addr("ben@x.example")], &[("ben@x.example".into(), "Ben\n\nOde".into())]);
+        assert_eq!(g.note, "ana@x.example\nBen Ode <ben@x.example>\n\nSundays.");
+        g.set_members(&[addr("ben@x.example")], &[]);
+        assert_eq!(g.note, "Ben Ode <ben@x.example>\n\nSundays.");
     }
 
     #[test]
