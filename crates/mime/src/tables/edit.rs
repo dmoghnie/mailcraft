@@ -165,6 +165,11 @@ pub fn table_columns(t: &PastedTable) -> Option<Vec<Vec<(usize, usize)>>> {
     Some(Grid::of(table)?.columns_by_row())
 }
 
+/// Each cell of `t`'s columns, row by row as written ([`table_columns`]); `None` for a grid too big.
+pub(super) fn grid_columns(t: &Table) -> Option<Vec<Vec<(usize, usize)>>> {
+    Some(Grid::of(t.clone())?.columns_by_row())
+}
+
 /// `t` changed by `e`; `None` when it's no change (a cell that isn't there, text as it was) or
 /// the table would be too big.
 pub fn edit_table(t: &PastedTable, e: &TableEdit) -> Option<Edited> {

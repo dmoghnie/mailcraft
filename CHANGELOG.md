@@ -181,6 +181,7 @@ on GitHub.
 
 ### Fixed
 
+- In a message's plain text, sent beside its HTML, a table's cells after a merged cell (one pasted from Excel, or merged in the message) stay under their own columns: each moved a column to the left for each other column the merged cell spanned, or for a cell merged down from the row above.
 - Struck-through text in a message read, and in a draft opened again, is its own letters struck through: a strikethrough character came after each letter.
 - Underlined text is underlined in a message read and in a draft opened again: the underline set with **Underline** was lost once the message was sent or saved.
 - `mailcraft-cli` asks for an account's password without showing it as it's typed, as it does a locked backup's: it was read from the terminal as typed, so the terminal showed it and kept it in its scrollback. A password piped in from a script is read as before.

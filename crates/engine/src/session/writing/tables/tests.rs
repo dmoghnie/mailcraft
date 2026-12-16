@@ -165,7 +165,7 @@ fn merged_cells_go_out_and_come_back_in_a_draft() {
     assert!(c.edit_table(0, &mime::TableEdit::Cell { row: 0, cell: 0, text: "Week".into(), styles: plain("Week") }));
     assert!(c.edit_table(0, &mime::TableEdit::Merge { row: 0, cell: 0, down: false }));
     assert!(c.edit_table(0, &mime::TableEdit::Merge { row: 0, cell: 0, down: true }));
-    assert_eq!(c.body, "Hello\nWeek\t", "its text: the rows with words in them");
+    assert_eq!(c.body, "Hello\nWeek\t\t", "its text: the rows with words in them, the merged cell's second column empty");
     let html = c.bodies().1.expect("HTML");
     assert!(html.contains("colspan=\"2\" rowspan=\"2\""), "{html}");
     let mut tables = Vec::new();

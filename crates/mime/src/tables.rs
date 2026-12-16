@@ -146,7 +146,28 @@ fn text_of(t: &Table) -> String {
         let lines: Vec<String> = layout::text_blocks(&cell.blocks).into_iter().map(|(lines, _)| rich::from_rich(lines).0).collect();
         lines.join(" ").replace(['\n', '\t', '\r'], " ").trim().to_string()
     };
-    t.rows.iter().map(|row| row.iter().map(cell_text).collect::<Vec<_>>().join("\t")).filter(|r| !r.trim().is_empty()).collect::<Vec<_>>().join("\n")
+    // Each cell under its column, an empty field for each other column it spans or a cell from
+    // a row above takes (gap 21); its row's cells one after another where it has no grid.
+    let grid = edit::grid_columns(t);
+    t.rows
+        .iter()
+        .enumerate()
+        .map(|(r, row)| match grid.as_ref().and_then(|g| g.get(r)).filter(|columns| columns.len() == row.len()) {
+            Some(columns) => {
+                let mut fields: Vec<String> = Vec::with_capacity(row.len());
+                for (cell, &(left, _)) in row.iter().zip(columns) {
+                    if fields.len() < left {
+                        fields.resize(left, String::new());
+                    }
+                    fields.push(cell_text(cell));
+                }
+                fields.join("\t")
+            }
+            None => row.iter().map(cell_text).collect::<Vec<_>>().join("\t"),
+        })
+        .filter(|r| !r.trim().is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 #[cfg(test)]

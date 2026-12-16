@@ -160,3 +160,16 @@ fn a_merge_keeps_the_columns_widths() {
     assert_eq!(down.code.matches("width=\"70%\"").count(), 2, "{}", down.code);
     assert_eq!(down.code.matches("width=\"30%\"").count(), 1, "{}", down.code);
 }
+
+/// A table's text (the message's plain text, sent beside its HTML) keeps each cell under its
+/// column: a merged cell's text stands for all its columns, and a row beside a cell merged down
+/// leaves its column empty. They were each moved a column to the left.
+#[test]
+fn a_merged_tables_text_keeps_its_columns() {
+    let down = edited(&lettered(2, 3), TableEdit::Merge { row: 0, cell: 1, down: true });
+    assert_eq!(down.text, "A\tB E\tC\nD\t\tF");
+    let right = edited(&lettered(2, 3), TableEdit::Merge { row: 0, cell: 0, down: false });
+    assert_eq!(right.text, "A B\t\tC\nD\tE\tF");
+    // A draft opened again has the same text, so the table is found in it again.
+    assert_eq!(own_table(&down.code).map(|t| t.text), Some(down.text.clone()));
+}
