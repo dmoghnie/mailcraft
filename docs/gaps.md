@@ -462,8 +462,10 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   its line (not typed, nor by keyboard), and in a table whose columns are shares of it (one
   made with **Table**, or pasted so), a column inserted or deleted makes its columns alike
   again. Rows' heights, a table's lines and its cells' shading can't be changed. A picture in a
-  pasted cell, or put in a cell, is left out, and a cell holding a table of its own isn't typed
-  in (its row and column can still be inserted or deleted).
+  pasted cell, or put in a cell, is left out, and so are bullets, numbering and indents set in a
+  cell (shown while it's typed in, gone once it's left); its paragraphs all line up as its first
+  does. A cell holding a table of its own isn't typed in (its row and column can still be
+  inserted or deleted).
 - **Workaround:** Merge again to take in more cells; drag the lines again after changing the
   columns. Format the table where it was made (Excel, a web page) and paste it again for lines,
   shading or pictures.
@@ -471,7 +473,8 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   change lays it out, changes it on its grid of rows and columns, and writes it again. The
   editor picks one cell at a time, so a block of cells has no selection to merge; widths are
   shares of the table (or pixels, as a pasted table has them), shared out evenly again when
-  the columns change. Pictures and tables inside a cell aren't written into a cell's text.
+  the columns change. A cell's text is written as lines of formatted text, lined up as the
+  cell is: pictures, tables, lists and indents inside a cell aren't written into it.
 
 ### 22. A portable copy's notifications in the notification centre
 
