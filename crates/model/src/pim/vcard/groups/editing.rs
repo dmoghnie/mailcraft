@@ -101,6 +101,15 @@ impl Card {
         Card { uid: uid.into(), name: name.trim().into(), extra: vec![kind.into()], version: version.into(), ..Default::default() }
     }
 
+    /// Whether a group has more member lines than a group changed here holds ([`MEMBERS_MAX`]):
+    /// one read from a card was cut to one more than that, and one imported keeps them all.
+    /// Writing its members again, or a cut one at all, would take the rest away.
+    pub fn members_over(&self) -> bool {
+        let lines =
+            self.extra.iter().filter_map(|l| property(l)).filter(|(name, _)| matches!(name.as_str(), "MEMBER" | "X-ADDRESSBOOKSERVER-MEMBER"));
+        self.is_group() && lines.count() > MEMBERS_MAX
+    }
+
     /// Whether its card is a group's in Apple's form (its kind `X-ADDRESSBOOKSERVER-KIND`).
     fn apple_group(&self) -> bool {
         self.extra.iter().filter_map(|l| property(l)).any(|(name, _)| name == "X-ADDRESSBOOKSERVER-KIND")
@@ -216,5 +225,6 @@ mod tests {
         let mut g = Card::new_group("g", "Big", false);
         g.set_members(&many, &[]);
         assert_eq!(g.members().len(), MEMBERS_MAX);
+        assert!(!g.members_over(), "as many as it holds isn't more");
     }
 }

@@ -363,12 +363,13 @@ pub fn parse(text: &str) -> Vec<Card> {
                     }
                     "BDAY" if first && birthday_of(value).is_some() => c.birthday = birthday_of(value).unwrap_or_default(),
                     // And those past what the fields hold (a 51st number, a second title).
-                    // A group's members have room of their own, as many as a group holds: under
-                    // the other lines' cap, a server's group came back cut to about 200 people,
-                    // and saving it took the rest off the server.
+                    // A group's members have room of their own, one more than a group holds:
+                    // under the other lines' cap, a server's group came back cut to about 200
+                    // people, and saving it took the rest off the server. The one more says a
+                    // group was cut ([`Card::members_over`]), so it isn't changed here.
                     _ => {
                         let (count, cap) = if matches!(name.as_str(), "MEMBER" | "X-ADDRESSBOOKSERVER-MEMBER") {
-                            (&mut members, super::MEMBERS_MAX)
+                            (&mut members, super::MEMBERS_MAX.saturating_add(1))
                         } else {
                             (&mut others, EXTRA_MAX)
                         };

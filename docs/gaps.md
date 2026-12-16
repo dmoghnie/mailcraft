@@ -527,12 +527,14 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   groups don't come in, and a contact group made in MailCraft for an Exchange account stays in
   an address book on this computer (**Contacts on this computer**), not in Outlook. A group made
   in MailCraft on Nextcloud shows there as a single contact, not as a group. A group holds at
-  most 500 people, and one of more than 500 (the groups inside it counted in), or with groups
+  most 500 members: one of more (on a server, or imported) can't have its members changed in
+  MailCraft, and a server's can only be deleted. One of more than 500 people (the groups inside it counted in), or with groups
   more than 8 deep inside it, isn't sent to.
 - **Workaround:** Put the group's people in by hand, or write from an on-premises Exchange
   account. For an Exchange account, make the group in Outlook and import it from an Outlook data
   file, or keep it in MailCraft on this computer. On Nextcloud, use its contact groups
-  (categories) there.
+  (categories) there. Change a group of more than 500 where it was made, or split it into
+  groups inside one.
 - **Cause:** Graph lists a group's members only with directory permissions MailCraft doesn't ask
   for, and has no contact groups of a mailbox's own; MailCraft doesn't read or write EWS's
   contact groups. Nextcloud keeps its groups as categories of contacts, not as cards of their

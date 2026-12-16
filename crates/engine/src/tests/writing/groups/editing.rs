@@ -188,3 +188,52 @@ fn an_exchange_accounts_group_stays_on_this_computer() {
     assert!(s.pim[&id].books.iter().any(|b| b.id == LOCAL));
     assert!(!s.take_jobs().iter().any(|j| matches!(j, Job::SyncDav { .. })));
 }
+
+/// A group of more members than one changed here holds isn't cut to that by a change: a
+/// server's (read to one past it) isn't changed at all, and one imported (kept whole on this
+/// computer) is renamed, but its members aren't changed. Both are deleted as any group is.
+#[test]
+fn a_group_of_more_than_it_holds_isnt_cut_short() {
+    let mut s = Session::open(Some(temp("contact-group-large")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let id = s.run("account.add", &json!({"email": "zoe@example.org", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+    let home = "https://dav.example.org/card/zoe/";
+    let book = format!("{home}main/");
+    let many = mailcraft_model::vcard::MEMBERS_MAX + 100;
+    let mut text = String::from("BEGIN:VCARD\r\nVERSION:4.0\r\nUID:big\r\nFN:Everyone\r\nKIND:group\r\n");
+    for i in 0..many {
+        text.push_str(&format!("MEMBER:mailto:p{i}@studio.example\r\n"));
+    }
+    text.push_str("END:VCARD\r\n");
+    let [big] = mailcraft_model::vcard::parse(&text).try_into().unwrap();
+    let theirs = StoredCard { book: book.clone(), href: format!("{book}big.vcf"), etag: "\"1\"".into(), card: big, ..Default::default() };
+    let mut imported = Card::new_group("local-big", "Imported", false);
+    imported.extra.extend((0..many).map(|i| format!("MEMBER:mailto:q{i}@studio.example")));
+    let sync = DavSync {
+        carddav_home: Some(home.into()),
+        books: Some(vec![BookInfo { id: book.clone(), name: "Contacts".into(), ..Default::default() }]),
+        synced_books: vec![book.clone()],
+        cards: vec![theirs],
+        checked: NOW,
+        ..Default::default()
+    };
+    s.apply(Event::DavSynced { account: id.clone(), sync: Box::new(sync) });
+    s.pim_mut(&id).cards.push(StoredCard { book: LOCAL.into(), card: imported, ..Default::default() });
+    s.take_jobs();
+    let before = card(&s, "big").unwrap().clone();
+    for (cmd, p) in [
+        ("contactGroup.rename", json!({"uid": "big", "name": "All"})),
+        ("contactGroup.remove", json!({"uid": "big", "addresses": ["p0@studio.example"]})),
+        ("contactGroup.add", json!({"uid": "big", "addresses": "new@studio.example"})),
+    ] {
+        let e = s.run(cmd, &p).unwrap_err().to_string();
+        assert!(e.contains("more than"), "{cmd}: {e}");
+        assert_eq!(card(&s, "big"), Some(&before), "{cmd}: unchanged");
+    }
+    let e = s.run("contactGroup.remove", &json!({"uid": "local-big", "addresses": ["q0@studio.example"]})).unwrap_err().to_string();
+    assert!(e.contains("more than"), "{e}");
+    s.run("contactGroup.rename", &json!({"uid": "local-big", "name": "All of them"})).unwrap();
+    let kept = card(&s, "local-big").unwrap();
+    assert_eq!((kept.card.name.as_str(), kept.card.members().len()), ("All of them", many));
+    s.run("contactGroup.delete", &json!({"uid": "big"})).unwrap();
+    assert!(card(&s, "big").is_none());
+}

@@ -297,7 +297,8 @@ mod tests {
         let cards = super::super::parse(&text);
         let [big] = cards.as_slice() else { panic!("one card: {cards:?}") };
         assert!(big.is_group(), "its kind, after its members, is read");
-        assert_eq!(big.members().len(), MEMBERS_MAX);
-        assert_eq!(big.extra.len(), MEMBERS_MAX + 200, "the other lines keep their own cap");
+        assert_eq!(big.members().len(), MEMBERS_MAX + 1, "one past what a group holds, to say it's cut");
+        assert!(big.members_over());
+        assert_eq!(big.extra.len(), MEMBERS_MAX + 1 + 200, "the other lines keep their own cap");
     }
 }

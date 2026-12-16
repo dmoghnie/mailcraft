@@ -123,9 +123,17 @@ impl Session {
     }
 
     /// The group `uid`'s card changed by `change`, with Undo: refused (and nothing changed) when
-    /// `change` refuses; a change that changes nothing isn't one.
-    fn change_group(&mut self, uid: &str, change: impl FnOnce(&Session, &str, &mut Card) -> Result<(), CmdError>) -> CmdResult {
+    /// `change` refuses; a change that changes nothing isn't one. `members`: whether it changes
+    /// the group's members. A group of more than it holds ([`Card::members_over`]) isn't cut to
+    /// that by a change: its members aren't changed, and one cut as it was read (in an address
+    /// book of a server) isn't changed at all.
+    fn change_group(&mut self, uid: &str, members: bool, change: impl FnOnce(&Session, &str, &mut Card) -> Result<(), CmdError>) -> CmdResult {
         let (account, was) = self.editable_group(uid)?;
+        if was.card.members_over() && (members || was.book != LOCAL) {
+            return Err(CmdError::Disabled(format!(
+                "this contact group has more than {MEMBERS_MAX} members, more than MailCraft changes: change it where it was made"
+            )));
+        }
         let mut card = was.card.clone();
         change(self, &account, &mut card)?;
         if card == was.card {
@@ -161,7 +169,7 @@ impl Session {
     /// Rename the contact group `uid`.
     pub fn rename_contact_group(&mut self, uid: &str, name: &str) -> CmdResult {
         let name = group_name(name)?;
-        self.change_group(uid, |_, _, c| {
+        self.change_group(uid, false, |_, _, c| {
             c.name = name;
             Ok(())
         })
@@ -174,7 +182,7 @@ impl Session {
         if contacts.iter().all(|c| c.trim().is_empty()) && addresses.trim().is_empty() {
             return Err(CmdError::Params("name the contacts or type the addresses to add".into()));
         }
-        self.change_group(uid, |s, account, c| {
+        self.change_group(uid, true, |s, account, c| {
             let adding = s.adding(account, uid, contacts, addresses)?;
             let mut members = c.members();
             if members.len().saturating_add(adding.members.len()) > MEMBERS_MAX {
@@ -188,7 +196,7 @@ impl Session {
 
     /// Take `contacts` (by UID) and `addresses` out of the contact group `uid`.
     pub fn remove_from_contact_group(&mut self, uid: &str, contacts: &[String], addresses: &[String]) -> CmdResult {
-        self.change_group(uid, |_, _, c| {
+        self.change_group(uid, true, |_, _, c| {
             let before = c.members();
             let gone = |m: &Member| match m {
                 Member::Card(u) => contacts.iter().any(|x| mailcraft_model::vcard::same_uid(x, u)),
