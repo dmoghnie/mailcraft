@@ -3487,3 +3487,15 @@ count	occurrences	回
 	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	復元の前に MailCraft が保存していたものが、中身ごとこのコンピューターから削除されます。元に戻すことはできません。
 	Delete folder	フォルダーを削除
 	The folder set aside is deleted	退避したフォルダーを削除しました
+	New contact group	新しい連絡先グループ
+	Rename contact group	連絡先グループの名前を変更
+	1 member	メンバー 1 人
+	{n} members	メンバー {n} 人
+	Members	メンバー
+	No one is in this group yet.	このグループにはまだ誰もいません。
+	No longer in the address book	アドレス帳にもうありません
+	Remove {name} from the group	{name} をグループから削除
+	Add members	メンバーを追加
+	A name or an email address	名前またはメール アドレス
+	Add {name} to the group	{name} をグループに追加
+	Contacts on this computer	このコンピューターの連絡先

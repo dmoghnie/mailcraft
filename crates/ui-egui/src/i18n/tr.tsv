@@ -3491,3 +3491,15 @@ count	occurrences	kez
 	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	MailCraft'ın geri yüklemeden önce tuttukları, içindeki her şeyle birlikte bu bilgisayardan silinir. Bu geri alınamaz.
 	Delete folder	Klasörü sil
 	The folder set aside is deleted	Ayrılan klasör silindi
+	New contact group	Yeni kişi grubu
+	Rename contact group	Kişi grubunu yeniden adlandır
+	1 member	1 üye
+	{n} members	{n} üye
+	Members	Üyeler
+	No one is in this group yet.	Bu grupta henüz kimse yok.
+	No longer in the address book	Artık adres defterinde değil
+	Remove {name} from the group	{name} kişisini gruptan çıkar
+	Add members	Üye ekle
+	A name or an email address	Bir ad veya e-posta adresi
+	Add {name} to the group	{name} kişisini gruba ekle
+	Contacts on this computer	Bu bilgisayardaki kişiler

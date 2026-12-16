@@ -2,6 +2,7 @@ use super::recur::pattern;
 use super::*;
 use mailcraft_model::dates::days_from_civil;
 use mailcraft_model::pim::{TaskPriority, TaskStatus};
+use mailcraft_model::vcard::Member;
 
 /// Names in the string stream are found by their offset; a damaged offset or length is no name.
 #[test]
@@ -189,13 +190,112 @@ fn a_contact_group_s_members() {
         (0x8002, Val::Bins(vec![&wrapped_ana[..], &wrapped_ben[..], &contact[..], &[][..]])),
     ]);
     let x = extract(&|id| props.get(&id).cloned(), &named);
-    assert_eq!(x.members, [("Ana".to_string(), "ana@posteo.example".to_string()), (String::new(), "ben@studio.example".to_string())]);
+    let got: Vec<(&str, &str, Option<u32>)> = x.members.iter().map(|m| (m.name.as_str(), m.address.as_str(), m.node)).collect();
+    assert_eq!(got, [("Ana", "ana@posteo.example", None), ("", "ben@studio.example", None)]);
     // Cut anywhere, no crash: before its one-off's address, no member.
     for n in 0..wrapped_ben.len() {
         let got = members(None, Some(Val::Bins(vec![&wrapped_ben[..n]])));
         assert!(n >= 21 + 24 || got.is_empty());
     }
     assert!(members(Some(Val::Bin(&ana)), Some(Val::Other)).is_empty(), "single values aren't lists");
+}
+
+/// Gap 25: a member that's a contact of the file (by its first address) or a contact group of
+/// it is named by its node, with the one-off at its place giving its name and address meanwhile;
+/// a contact by another of its addresses, or one named in another form, comes in by that one-off.
+#[test]
+fn a_contact_group_s_members_that_are_the_files_contacts() {
+    let wrap = |kind: u8, inner: &[u8]| [&[0, 0, 0, 0][..], &WRAPPED, &[kind], inner].concat();
+    // A data file's own entry id: flags, the store's key, the node.
+    let entry = |node: u32| [&[0u8; 4][..], &[7u8; 16], &node.to_le_bytes()].concat();
+    let ana = one_off("Ana Lima", "ana@posteo.example");
+    let ben = one_off("Ben", "ben.home@studio.example");
+    let kids = one_off("Kids", "");
+    let cy = one_off("Cy", "cy@studio.example");
+    let wrapped = [wrap(0xC3, &entry(0x2024)), wrap(0xD3, &entry(0x2044)), wrap(0xB4, &entry(0x2064)), wrap(0xC3, &[1u8; 70])];
+    let got = members(Some(Val::Bins(vec![&ana, &ben, &kids, &cy])), Some(Val::Bins(wrapped.iter().map(Vec::as_slice).collect())));
+    let got: Vec<(&str, &str, Option<u32>)> = got.iter().map(|m| (m.name.as_str(), m.address.as_str(), m.node)).collect();
+    assert_eq!(
+        got,
+        [
+            ("Ana Lima", "ana@posteo.example", Some(0x2024)),
+            ("Ben", "ben.home@studio.example", None),
+            ("", "", Some(0x2064)),
+            ("Cy", "cy@studio.example", None),
+        ]
+    );
+    // The card: a line for each, the node on those that are the file's, the list in its note of
+    // those with an address.
+    let card = group_of(
+        &Extra { members: members(Some(Val::Bins(vec![&ana, &kids])), Some(Val::Bins(vec![&wrapped[0], &wrapped[2]]))), ..Default::default() },
+        "Crew",
+        "",
+        "g".into(),
+    );
+    assert_eq!(
+        card.extra,
+        ["KIND:group", "MEMBER;X-MAILCRAFT-PST-NODE=8228:mailto:ana@posteo.example", "MEMBER;X-MAILCRAFT-PST-NODE=8292:urn:uuid:pst-node-8292"]
+    );
+    assert_eq!(card.note, "Ana Lima <ana@posteo.example>");
+}
+
+/// Gap 25: once the file is read, a group's members that are its contacts and groups link to
+/// their cards, one not read keeps its address or goes, and the nodes go.
+#[test]
+fn contact_groups_are_linked_to_the_files_contacts() {
+    let stored = |card: Card| StoredCard { card, ..Default::default() };
+    let mut ana = Card { uid: "c-ana".into(), name: "Ana Lima".into(), ..Default::default() };
+    ana.extra.push("X-MAILCRAFT-PST-NODE:8228".into());
+    let mut kids = Card::new_group("c-kids", "Kids", false);
+    kids.extra.push("X-MAILCRAFT-PST-NODE:8292".into());
+    let mut crew = group_of(&Extra::default(), "Crew", "", "c-crew".into());
+    crew.extra.extend([
+        "MEMBER;X-MAILCRAFT-PST-NODE=8228:mailto:ana@posteo.example".to_string(),
+        "MEMBER;X-MAILCRAFT-PST-NODE=8292:urn:uuid:pst-node-8292".into(),
+        "MEMBER;X-MAILCRAFT-PST-NODE=9999:mailto:gone@posteo.example".into(),
+        "MEMBER;X-MAILCRAFT-PST-NODE=9998:urn:uuid:pst-node-9998".into(),
+        "MEMBER:mailto:dee@posteo.example".into(),
+    ]);
+    crew.note = "Ana Lima <ana@posteo.example>\nGone <gone@posteo.example>\ndee@posteo.example\n\nSundays.".into();
+    let mut cards = vec![stored(crew), stored(ana), stored(kids)];
+    settle_groups(&mut cards);
+    let crew = &cards[0].card;
+    assert_eq!(
+        crew.members(),
+        [
+            Member::Card("urn:uuid:c-ana".into()),
+            Member::Card("urn:uuid:c-kids".into()),
+            Member::Address("gone@posteo.example".into()),
+            Member::Address("dee@posteo.example".into())
+        ]
+    );
+    assert_eq!(crew.note, "Gone <gone@posteo.example>\ndee@posteo.example\n\nSundays.", "the list kept to its addresses");
+    assert!(cards.iter().all(|c| !c.card.extra.iter().any(|l| l.contains("X-MAILCRAFT-PST-NODE"))), "{cards:?}");
+}
+
+/// Linking a group's members to the file's contacts takes none of its others away: a group of
+/// more than a group made here holds keeps them all (it was cut to 500), and an address the file
+/// has that isn't one MailCraft writes to keeps its line (it went).
+#[test]
+fn linking_a_large_groups_contacts_keeps_its_other_members() {
+    let stored = |card: Card| StoredCard { card, ..Default::default() };
+    let mut ana = Card { uid: "c-ana".into(), name: "Ana Lima".into(), ..Default::default() };
+    ana.extra.push("X-MAILCRAFT-PST-NODE:8228".into());
+    let many = mailcraft_model::vcard::MEMBERS_MAX + 100;
+    let mut people: Vec<ListMember> =
+        (0..many).map(|i| ListMember { name: String::new(), address: format!("p{i}@studio.example"), node: None }).collect();
+    people.push(ListMember { name: String::new(), address: "odd one@studio.example".into(), node: None });
+    people.push(ListMember { name: "Ana Lima".into(), address: "ana@posteo.example".into(), node: Some(8228) });
+    let crew = group_of(&Extra { members: people, ..Default::default() }, "Crew", "Sundays.", "c-crew".into());
+    let mut cards = vec![stored(crew), stored(ana)];
+    settle_groups(&mut cards);
+    let crew = &cards[0].card;
+    let lines = crew.extra.iter().filter(|l| l.starts_with("MEMBER")).count();
+    assert_eq!(lines, many + 2, "every member kept");
+    assert!(crew.extra.iter().any(|l| l == "MEMBER:mailto:odd one@studio.example"));
+    assert_eq!(crew.members().last(), Some(&Member::Card("urn:uuid:c-ana".into())));
+    assert!(crew.note.ends_with("odd one@studio.example\n\nSundays.") && !crew.note.contains("Ana Lima"), "the list kept to its addresses");
+    assert!(!crew.extra.iter().any(|l| l.contains("X-MAILCRAFT-PST-NODE")));
 }
 
 /// An appointment keeps its categories, how it shows its time, its privacy and its reminder.

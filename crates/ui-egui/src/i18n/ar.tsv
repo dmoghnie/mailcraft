@@ -3495,3 +3495,15 @@ count	occurrences	مرات
 	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	يُحذف ما كان MailCraft يحفظه قبل الاستعادة من هذا الحاسوب، بكل ما فيه. لا يمكن التراجع عن ذلك.
 	Delete folder	حذف المجلد
 	The folder set aside is deleted	حُذف المجلد المُنحّى جانبًا
+	New contact group	مجموعة جهات اتصال جديدة
+	Rename contact group	إعادة تسمية مجموعة جهات الاتصال
+	1 member	عضو واحد
+	{n} members	الأعضاء: {n}
+	Members	الأعضاء
+	No one is in this group yet.	لا يوجد أحد في هذه المجموعة بعد.
+	No longer in the address book	لم يعد في دفتر العناوين
+	Remove {name} from the group	إزالة {name} من المجموعة
+	Add members	إضافة أعضاء
+	A name or an email address	اسم أو عنوان بريد إلكتروني
+	Add {name} to the group	إضافة {name} إلى المجموعة
+	Contacts on this computer	جهات الاتصال على هذا الكمبيوتر

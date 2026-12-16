@@ -404,7 +404,8 @@ impl Dialog {
             | Dialog::DeleteFolder { error, .. }
             | Dialog::NewCategory { error, .. }
             | Dialog::TaskListName { error, .. }
-            | Dialog::DeleteTaskList { error, .. } => *error = Some(e),
+            | Dialog::DeleteTaskList { error, .. }
+            | Dialog::ContactGroupName { error, .. } => *error = Some(e),
             Dialog::EditRule(f) => f.error = Some(e),
             Dialog::SearchFolder(f) => f.error = Some(e),
             Dialog::QuickStep(f) => f.error = Some(e),
@@ -492,6 +493,16 @@ impl Dialog {
         let title = if get("kind") == "message" && !get("subject").is_empty() { get("subject") } else { get("name") };
         let warning = v.get("warning").and_then(|w| serde_json::from_value(w.clone()).ok());
         Dialog::Preview { title, header, text, warning, open: None }
+    }
+
+    /// A new contact group, its name asked for (gap 25).
+    pub fn new_contact_group() -> Dialog {
+        Dialog::ContactGroupName { rename: None, name: String::new(), error: None }
+    }
+
+    /// The contact group `c`, renamed.
+    pub fn rename_contact_group(c: &mailcraft_engine::model::vcard::Card) -> Dialog {
+        Dialog::ContactGroupName { rename: Some(c.uid.clone()), name: c.display(), error: None }
     }
 
     pub fn new_folder(account: &str, parent: Option<&str>) -> Dialog {

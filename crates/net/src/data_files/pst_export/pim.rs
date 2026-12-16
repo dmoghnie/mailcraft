@@ -261,7 +261,8 @@ fn items(pim: &Pim, now: i64, owner: &super::calendar::Owner, account: &str) -> 
     let key = owner_key(account);
     let events: Vec<&mailcraft_model::ical::CalEvent> = pim.events.iter().map(|e| &e.event).collect();
     let calendar = super::calendar::items(&events, now, owner).into_iter().map(|(uid, item)| item.marked(&uid, &key)).collect();
-    let contacts: Vec<Item> = pim.cards.iter().map(|c| super::contact::item(&c.card, now).marked(&c.card.uid, &key)).collect();
+    let contacts: Vec<Item> =
+        pim.cards.iter().map(|c| super::contact::item(&super::contact::people_of(&c.card, &pim.cards), now).marked(&c.card.uid, &key)).collect();
     let notes = pim.notes.iter().map(|n| note(&n.note, now).marked(&n.note.uid, &key)).collect();
     let tasks = pim.tasks.iter().map(|t| super::task::item(&t.task, now).marked(&t.task.uid, &key)).collect();
     let all = [(Special::Calendar, calendar), (Special::Contacts, contacts), (Special::Notes, notes), (Special::Tasks, tasks)];

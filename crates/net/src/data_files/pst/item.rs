@@ -53,6 +53,9 @@ pub(super) struct Item {
     pub(super) body_not_converted: bool,
     /// The item's attachments that didn't come in, by reason (a link has no file to bring).
     pub(super) left_out: BTreeMap<SkipReason, usize>,
+    /// Its node in the file, for a contact or contact group (0: not known): a group's members
+    /// name the file's contacts by theirs.
+    pub(super) node: u32,
 }
 
 pub(super) enum File {

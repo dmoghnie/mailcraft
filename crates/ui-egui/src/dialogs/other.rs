@@ -282,6 +282,30 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
             }
             !cancel
         }
+        Dialog::ContactGroupName { rename, name, error } => {
+            ui.set_width(crate::sizes::DIALOG_S);
+            title(ui, t, if rename.is_some() { "Rename contact group" } else { "New contact group" });
+            label_over(ui, t, "Group name");
+            let r = ui.add(crate::widgets::line_edit(name).desired_width(f32::INFINITY));
+            if ui.memory(|m| m.focused().is_none()) {
+                r.request_focus();
+            }
+            // One field: Enter means OK wherever the focus is.
+            let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
+            if let Some(e) = error {
+                field_error(ui, t, e);
+            }
+            let ready = !name.trim().is_empty();
+            let (ok, cancel) = buttons(ui, t, if rename.is_some() { "Rename" } else { "Create" }, ready);
+            if (ok || enter) && ready {
+                *error = None;
+                acts.push(match rename {
+                    Some(uid) => Action::Submit("contactGroup.rename", json!({"uid": uid, "name": name.trim()})),
+                    None => Action::Submit("contactGroup.create", json!({"name": name.trim()})),
+                });
+            }
+            !cancel
+        }
         Dialog::DeleteTaskList { list, name, error } => {
             ui.set_width(crate::sizes::DIALOG_S);
             title(ui, t, &tf!("Delete “{name}”?", name = name));

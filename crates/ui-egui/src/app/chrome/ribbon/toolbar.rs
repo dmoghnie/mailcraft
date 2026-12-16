@@ -129,6 +129,7 @@ pub(crate) fn icon(id: &str) -> Icon {
         "event.create" | "calendar.sideBySide" => Icon::Calendar,
         "task.create" | "task.complete" => Icon::Task,
         "contact.create" => Icon::PersonAdd,
+        "contactGroup.create" => Icon::People,
         "note.create" => Icon::Note,
         "calendar.findFree" => Icon::Timer,
         "calendar.exportPdf" | "people.exportPdf" | "tasks.exportPdf" => Icon::Print,

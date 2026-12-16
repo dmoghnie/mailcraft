@@ -3505,3 +3505,15 @@ count	occurrences	opakovaní
 	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	To, čo MailCraft uchovával pred obnovením, sa odstráni z tohto počítača so všetkým, čo obsahuje. Túto akciu nemožno vrátiť späť.
 	Delete folder	Odstrániť priečinok
 	The folder set aside is deleted	Odložený priečinok bol odstránený
+	New contact group	Nová skupina kontaktov
+	Rename contact group	Premenovať skupinu kontaktov
+	1 member	1 člen
+	{n} members	Počet členov: {n}
+	Members	Členovia
+	No one is in this group yet.	Táto skupina zatiaľ nemá členov.
+	No longer in the address book	Už nie je v adresári
+	Remove {name} from the group	Odstrániť zo skupiny: {name}
+	Add members	Pridať členov
+	A name or an email address	Meno alebo e-mailová adresa
+	Add {name} to the group	Pridať do skupiny: {name}
+	Contacts on this computer	Kontakty v tomto počítači

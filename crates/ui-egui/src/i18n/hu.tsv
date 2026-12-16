@@ -3491,3 +3491,15 @@ count	occurrences	előfordulás
 	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	Amit a MailCraft a visszaállítás előtt őrzött, minden tartalmával együtt törlődik erről a számítógépről. Ez nem vonható vissza.
 	Delete folder	Mappa törlése
 	The folder set aside is deleted	A félretett mappa törölve
+	New contact group	Új névjegycsoport
+	Rename contact group	Névjegycsoport átnevezése
+	1 member	1 tag
+	{n} members	{n} tag
+	Members	Tagok
+	No one is in this group yet.	Ebben a csoportban még nincs senki.
+	No longer in the address book	Már nincs a címjegyzékben
+	Remove {name} from the group	{name} eltávolítása a csoportból
+	Add members	Tagok hozzáadása
+	A name or an email address	Név vagy e-mail-cím
+	Add {name} to the group	{name} hozzáadása a csoporthoz
+	Contacts on this computer	Névjegyek ezen a számítógépen

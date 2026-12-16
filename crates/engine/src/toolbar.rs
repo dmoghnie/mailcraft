@@ -72,6 +72,7 @@ const CALENDAR: &[ToolbarItem] = &[
 
 const PEOPLE: &[ToolbarItem] = &[
     on("contact.create", "New contact", "New"),
+    on("contactGroup.create", "New contact group", "New"),
     on("contact.update", "Edit", "Contact"),
     on("contact.delete", "Delete", "Contact"),
     on("people.exportPdf", "Print", "Print"),

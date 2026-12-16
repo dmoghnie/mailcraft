@@ -3491,3 +3491,15 @@ count	occurrences	repeticiones
 	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	Lo que MailCraft guardaba antes de la restauración se elimina de este equipo, con todo su contenido. No se puede deshacer.
 	Delete folder	Eliminar carpeta
 	The folder set aside is deleted	Se eliminó la carpeta apartada
+	New contact group	Nuevo grupo de contactos
+	Rename contact group	Cambiar nombre del grupo de contactos
+	1 member	1 miembro
+	{n} members	{n} miembros
+	Members	Miembros
+	No one is in this group yet.	Este grupo aún no tiene miembros.
+	No longer in the address book	Ya no está en la libreta de direcciones
+	Remove {name} from the group	Quitar a {name} del grupo
+	Add members	Agregar miembros
+	A name or an email address	Un nombre o una dirección de correo electrónico
+	Add {name} to the group	Agregar a {name} al grupo
+	Contacts on this computer	Contactos en este equipo

@@ -3504,3 +3504,15 @@ count	occurrences	повторений
 	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	То, что MailCraft хранил до восстановления, удаляется с этого компьютера со всем содержимым. Это нельзя отменить.
 	Delete folder	Удалить папку
 	The folder set aside is deleted	Отложенная папка удалена
+	New contact group	Новая группа контактов
+	Rename contact group	Переименовать группу контактов
+	1 member	1 участник
+	{n} members	Участников: {n}
+	Members	Участники
+	No one is in this group yet.	В этой группе пока никого нет.
+	No longer in the address book	Больше нет в адресной книге
+	Remove {name} from the group	Удалить из группы: {name}
+	Add members	Добавить участников
+	A name or an email address	Имя или адрес электронной почты
+	Add {name} to the group	Добавить в группу: {name}
+	Contacts on this computer	Контакты на этом компьютере

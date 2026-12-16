@@ -132,6 +132,10 @@ pub(super) fn address_of(value: &str) -> PostalAddress {
     PostalAddress { kind: String::new(), street, city: part(3), region: part(4), postcode: part(5), country: part(6) }
 }
 
+/// The lines a card keeps as they are, past what its fields hold (a 51st number, a second
+/// title), a group's members apart.
+const EXTRA_MAX: usize = 200;
+
 /// The properties read into one field each: the first of each; another (a title in a second
 /// language) is kept as written, with the rest.
 const ONE_EACH: [&str; 6] = ["FN", "N", "ORG", "TITLE", "NOTE", "BDAY"];
@@ -289,6 +293,8 @@ pub fn parse(text: &str) -> Vec<Card> {
     let mut cur: Option<Card> = None;
     // Those of [`ONE_EACH`] read into the card's fields.
     let mut read: Vec<&str> = Vec::new();
+    // The card's lines kept as they are: a group's members, and the rest.
+    let (mut members, mut others) = (0usize, 0usize);
     for raw in unfolded {
         let Some((head, value)) = split_line(&raw) else { continue };
         let decoded;
@@ -305,6 +311,7 @@ pub fn parse(text: &str) -> Vec<Card> {
             "BEGIN" if value.trim().eq_ignore_ascii_case("VCARD") => {
                 cur = Some(Card::default());
                 read.clear();
+                (members, others) = (0, 0);
             }
             "END" if value.trim().eq_ignore_ascii_case("VCARD") => {
                 if let Some(c) = cur.take()
@@ -356,8 +363,18 @@ pub fn parse(text: &str) -> Vec<Card> {
                     }
                     "BDAY" if first && birthday_of(value).is_some() => c.birthday = birthday_of(value).unwrap_or_default(),
                     // And those past what the fields hold (a 51st number, a second title).
+                    // A group's members have room of their own, one more than a group holds:
+                    // under the other lines' cap, a server's group came back cut to about 200
+                    // people, and saving it took the rest off the server. The one more says a
+                    // group was cut ([`Card::members_over`]), so it isn't changed here.
                     _ => {
-                        if c.extra.len() < 200 {
+                        let (count, cap) = if matches!(name.as_str(), "MEMBER" | "X-ADDRESSBOOKSERVER-MEMBER") {
+                            (&mut members, super::MEMBERS_MAX.saturating_add(1))
+                        } else {
+                            (&mut others, EXTRA_MAX)
+                        };
+                        if *count < cap {
+                            *count += 1;
                             c.extra.push(raw.clone());
                         }
                         continue;

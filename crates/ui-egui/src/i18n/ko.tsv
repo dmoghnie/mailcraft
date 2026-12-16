@@ -3490,3 +3490,15 @@ count	occurrences	회
 	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	복원 전에 MailCraft가 보관하던 것이 그 안의 모든 것과 함께 이 컴퓨터에서 삭제됩니다. 되돌릴 수 없습니다.
 	Delete folder	폴더 삭제
 	The folder set aside is deleted	따로 보관한 폴더를 삭제했습니다
+	New contact group	새 연락처 그룹
+	Rename contact group	연락처 그룹 이름 바꾸기
+	1 member	구성원 1명
+	{n} members	구성원 {n}명
+	Members	구성원
+	No one is in this group yet.	이 그룹에는 아직 아무도 없습니다.
+	No longer in the address book	더 이상 주소록에 없음
+	Remove {name} from the group	그룹에서 {name} 제거
+	Add members	구성원 추가
+	A name or an email address	이름 또는 이메일 주소
+	Add {name} to the group	그룹에 {name} 추가
+	Contacts on this computer	이 컴퓨터의 연락처

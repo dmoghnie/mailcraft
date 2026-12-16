@@ -6,6 +6,8 @@ use mailcraft_model::pim::GroupMember;
 
 use super::*;
 
+mod editing;
+
 /// The sample session with an Exchange account writing a message to `to`; the account's id.
 fn writing(name: &str, to: &str) -> (Session, String) {
     let mut s = sample_session(name);

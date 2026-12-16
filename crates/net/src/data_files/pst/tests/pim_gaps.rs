@@ -136,7 +136,8 @@ fn contact_groups_and_journal_entries_come_in() {
     let s = scratch_store("groups");
     let mut progress = |_| {};
     let mut out = Out::new(&s, "d1", &ImportOptions::default(), &mut progress);
-    let members = vec![("Ana".to_string(), "ana@posteo.example".to_string()), (String::new(), "ben@studio.example".to_string())];
+    let member = |name: &str, address: &str| crate::pst_pim::ListMember { name: name.into(), address: address.into(), node: None };
+    let members = vec![member("Ana", "ana@posteo.example"), member("", "ben@studio.example")];
     out.add_pim(Item {
         class: "IPM.DistList".into(),
         subject: "Crew".into(),
@@ -163,6 +164,45 @@ fn contact_groups_and_journal_entries_come_in() {
     let text = mailcraft_model::vcard::write(card);
     assert!(text.contains("KIND:group\r\n") && text.contains("MEMBER:mailto:ben@studio.example\r\n"), "{text}");
     assert_eq!(pim.notes[0].note.text, "Call with the printer\n2023-11-14 22:13–22:58 UTC\nProofs on Monday.\nPaper: matte.");
+}
+
+/// Gap 25: a contact group's members that are contacts of the file come in as links to their
+/// cards, whichever comes first; one the file doesn't hold keeps its address.
+#[test]
+fn a_contact_groups_members_that_are_contacts_link_to_them() {
+    let s = scratch_store("group-contacts");
+    let mut progress = |_| {};
+    let mut out = Out::new(&s, "d1", &ImportOptions::default(), &mut progress);
+    let member = |name: &str, address: &str, node: Option<u32>| crate::pst_pim::ListMember { name: name.into(), address: address.into(), node };
+    let members = vec![
+        member("Ana Lima", "ana@posteo.example", Some(0x2024)),
+        member("Old", "old@posteo.example", Some(0x9990)),
+        member("", "ben@studio.example", None),
+    ];
+    out.add_pim(Item {
+        class: "IPM.DistList".into(),
+        subject: "Crew".into(),
+        node: 0x2044,
+        extra: Some(Extra { members, ..Default::default() }),
+        ..Default::default()
+    });
+    let contact = Extra { emails: vec!["ana@posteo.example".into()], ..Default::default() };
+    out.add_pim(Item { class: "IPM.Contact".into(), subject: "Ana Lima".into(), node: 0x2024, extra: Some(contact), ..Default::default() });
+    out.finish();
+    let pim: Pim = s.load_account_doc("d1", PIM_DOC).unwrap();
+    let ana = pim.cards.iter().find(|c| !c.card.is_group()).expect("Ana");
+    let crew = pim.cards.iter().find(|c| c.card.is_group()).expect("Crew");
+    use mailcraft_model::vcard::Member;
+    assert_eq!(
+        crew.card.members(),
+        [
+            Member::Card(format!("urn:uuid:{}", ana.card.uid)),
+            Member::Address("old@posteo.example".into()),
+            Member::Address("ben@studio.example".into())
+        ]
+    );
+    assert_eq!(crew.card.note, "Old <old@posteo.example>\nben@studio.example");
+    assert!(pim.cards.iter().all(|c| !c.card.extra.iter().any(|l| l.contains("PST-NODE"))));
 }
 
 /// A note's and a journal entry's files come in on the note, each as an event keeps one (its

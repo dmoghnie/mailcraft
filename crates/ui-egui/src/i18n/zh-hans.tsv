@@ -3496,3 +3496,15 @@ count	occurrences	次
 	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	MailCraft 在还原前保存的内容会连同其中的一切从这台电脑上删除。此操作无法撤消。
 	Delete folder	删除文件夹
 	The folder set aside is deleted	已删除移到旁边保留的文件夹
+	New contact group	新建联系人组
+	Rename contact group	重命名联系人组
+	1 member	1 位成员
+	{n} members	{n} 位成员
+	Members	成员
+	No one is in this group yet.	此组中还没有成员。
+	No longer in the address book	已不在通讯簿中
+	Remove {name} from the group	从组中删除 {name}
+	Add members	添加成员
+	A name or an email address	姓名或电子邮件地址
+	Add {name} to the group	将 {name} 添加到组
+	Contacts on this computer	此电脑上的联系人

@@ -11,6 +11,7 @@ use crate::shown::{self, At, PeopleKey};
 use crate::theme::{self, Tokens};
 use crate::{Action, Dialog, UiState, widgets};
 
+mod group;
 mod list_view;
 
 use list_view::phone_list;
@@ -179,7 +180,9 @@ fn books(s: &Session, st: &mut UiState, ui: &mut Ui) {
     }
     for (account, b, email) in &all {
         let on = st.people_book.as_ref().is_some_and(|(a, x)| a == account && *x == b.id);
-        let name = book_name(&b.id, &b.name);
+        let local = b.id == mailcraft_engine::model::pim::LOCAL;
+        let beside_server = all.iter().any(|(a, x, _)| a == account && x.id != b.id && !x.read_only);
+        let name = if local && beside_server { tl!("Contacts on this computer").to_string() } else { book_name(&b.id, &b.name) };
         let label = if accounts > 1 && !b.read_only { format!("{name} ({email})") } else { name };
         let tip = if b.read_only { tf!("Shared with you through {account}: read-only", account = email) } else { email.clone() };
         if row(ui, on, &label, Some(tip), b.read_only) {
@@ -310,7 +313,11 @@ fn side_row(s: &Session, st: &mut UiState, ui: &mut Ui, p: &mailcraft_engine::Pe
     let line = widgets::one_line(ui, &name, theme::regular(crate::sizes::BODY), t.text, room);
     let at = egui::pos2(mirror.start(r.left() + 50.0, line.size().x), r.center().y - 9.0 - line.size().y / 2.0);
     ui.painter().galley(at, line, t.text);
-    let sub = p.card.emails.first().map(|e| e.value.clone()).unwrap_or_else(|| p.card.org.clone());
+    let sub = if p.card.is_group() {
+        tl!("Contact group").to_string()
+    } else {
+        p.card.emails.first().map(|e| e.value.clone()).unwrap_or_else(|| p.card.org.clone())
+    };
     let line = widgets::one_line(ui, &sub, theme::regular(crate::sizes::CAPTION), t.dim, room);
     let at = egui::pos2(mirror.start(r.left() + 50.0, line.size().x), r.center().y + 10.0 - line.size().y / 2.0);
     ui.painter().galley(at, line, t.dim);
@@ -318,8 +325,13 @@ fn side_row(s: &Session, st: &mut UiState, ui: &mut Ui, p: &mailcraft_engine::Pe
         st.person = Some(p.card.uid.clone());
     }
     if resp.double_clicked() && !s.person_read_only(&p.card.uid) {
-        acts.push(Action::Dialog(Dialog::edit_contact(p.card)));
+        acts.push(Action::Dialog(edit_dialog(p.card)));
     }
+}
+
+/// What a double click on someone opens: the contact form, or a contact group's name.
+fn edit_dialog(c: &mailcraft_engine::model::vcard::Card) -> Dialog {
+    if c.is_group() { Dialog::rename_contact_group(c) } else { Dialog::edit_contact(c) }
 }
 
 /// The main pane: the person picked, or everyone as cards or a phone list.
@@ -334,6 +346,9 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
         widgets::empty_state(ui, &t, Icon::People, tl!("Pick someone to see their details"));
         return;
     };
+    if p.card.is_group() {
+        return group::show(s, st, ui, acts, &p);
+    }
     let c = &p.card;
     let name = c.display();
     egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
@@ -566,7 +581,7 @@ fn cards(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
                                 st.person = Some(c.uid.clone());
                             }
                             if resp.double_clicked() && !s.person_read_only(&c.uid) {
-                                acts.push(Action::Dialog(Dialog::edit_contact(c)));
+                                acts.push(Action::Dialog(edit_dialog(c)));
                             }
                         }
                     });

@@ -3491,3 +3491,15 @@ count	occurrences	Terminen
 	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	Was MailCraft vor der Wiederherstellung aufbewahrt hat, wird mit allem darin von diesem Computer gelöscht. Das lässt sich nicht rückgängig machen.
 	Delete folder	Ordner löschen
 	The folder set aside is deleted	Der beiseitegelegte Ordner ist gelöscht
+	New contact group	Neue Kontaktgruppe
+	Rename contact group	Kontaktgruppe umbenennen
+	1 member	1 Mitglied
+	{n} members	{n} Mitglieder
+	Members	Mitglieder
+	No one is in this group yet.	Diese Gruppe hat noch keine Mitglieder.
+	No longer in the address book	Nicht mehr im Adressbuch
+	Remove {name} from the group	{name} aus der Gruppe entfernen
+	Add members	Mitglieder hinzufügen
+	A name or an email address	Ein Name oder eine E-Mail-Adresse
+	Add {name} to the group	{name} zur Gruppe hinzufügen
+	Contacts on this computer	Kontakte auf diesem Computer

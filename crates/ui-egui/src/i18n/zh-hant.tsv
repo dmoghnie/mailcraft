@@ -3499,3 +3499,15 @@ count	occurrences	次
 	What MailCraft kept before the restore is deleted from this computer, with everything in it. This can't be undone.	MailCraft 在還原前保存的內容會連同其中的一切從這台電腦上刪除。此動作無法復原。
 	Delete folder	刪除資料夾
 	The folder set aside is deleted	已刪除移到旁邊保留的資料夾
+	New contact group	新增連絡人群組
+	Rename contact group	重新命名連絡人群組
+	1 member	1 位成員
+	{n} members	{n} 位成員
+	Members	成員
+	No one is in this group yet.	此群組中還沒有成員。
+	No longer in the address book	已不在通訊錄中
+	Remove {name} from the group	從群組中移除 {name}
+	Add members	新增成員
+	A name or an email address	姓名或電子郵件地址
+	Add {name} to the group	將 {name} 新增到群組
+	Contacts on this computer	此電腦上的連絡人

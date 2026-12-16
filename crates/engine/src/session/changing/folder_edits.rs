@@ -558,6 +558,7 @@ impl Session {
             }
             Undo::Rule { at, was, now } => self.rule_back(at, *was, now.map(|n| *n)),
             Undo::IgnoredWords { words } => self.ignored_back(words),
+            Undo::ContactGroup { account, uid, was } => self.contact_group_back(&account, &uid, was),
             Undo::Deal { writes, restores } => {
                 // The store restored from a backup since: its old fields would be saved over the
                 // backup's deal, or make again one the backup hasn't (`Hub::restored`).

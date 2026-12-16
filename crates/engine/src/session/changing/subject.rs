@@ -332,7 +332,8 @@ impl Session {
                 | Undo::EventCalendar { .. }
                 | Undo::Rule { .. }
                 | Undo::Deal { .. }
-                | Undo::IgnoredWords { .. } => {}
+                | Undo::IgnoredWords { .. }
+                | Undo::ContactGroup { .. } => {}
             }
         }
         // In the list kept in memory until its folder is read again.

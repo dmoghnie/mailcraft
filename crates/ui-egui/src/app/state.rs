@@ -351,6 +351,9 @@ pub struct UiState {
     /// (each has its own scroll).
     pub(crate) cal_scrolled: [bool; 3],
     pub(crate) people_query: String,
+    /// What's typed in the box adding members to the contact group shown (gap 25), and the
+    /// group's UID.
+    pub(crate) group_adding: (String, String),
     /// The address book People shows (account, book id); `None`: all of them.
     pub(crate) people_book: Option<(String, String)>,
     /// The message list's rows and where each starts, kept while the list stays the same.

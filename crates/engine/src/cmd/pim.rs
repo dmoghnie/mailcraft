@@ -6,9 +6,11 @@ use crate::session::pim::{Edge, MAX_SECONDS};
 
 mod card;
 mod event;
+mod groups;
 pub(crate) use card::card_from;
 use card::picture_kept;
 pub(crate) use event::event_from;
+pub(super) use groups::commands as group_commands;
 
 pub(super) fn commands() -> Vec<CommandSpec> {
     vec![

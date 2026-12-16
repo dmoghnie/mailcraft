@@ -93,8 +93,8 @@ pub use security::{
 };
 pub use updates::{UpdateCheck, newer_release};
 pub use writing::{
-    AutoSave, CHANGE_PLACES_MAX, Compose, Drafted, Leaving, Quote, Reactions, SAVE_DRAFTS_MAX, SendBlock, SendCheck, TEMPLATE_TITLE_MAX, Template,
-    UNDO_SEND_MAX, UndoHold, leaving_way, signature_parts,
+    AutoSave, CHANGE_PLACES_MAX, Compose, ContactGroupMember, Drafted, Leaving, Quote, Reactions, SAVE_DRAFTS_MAX, SendBlock, SendCheck,
+    TEMPLATE_TITLE_MAX, Template, UNDO_SEND_MAX, UndoHold, leaving_way, signature_parts,
 };
 #[cfg(test)]
 pub(crate) use writing::{TEMPLATE_TEXT_MAX, TEMPLATES_MAX};
@@ -238,6 +238,9 @@ pub enum Undo {
     Deal { writes: Vec<crate::hub::HubWrite>, restores: u32 },
     /// The words ignored everywhere, cleared (`spelling.ignoreAll`'s `clear`): ignored again.
     IgnoredWords { words: BTreeSet<String> },
+    /// A contact group made, changed or deleted (gap 25): its account and UID, and its card as
+    /// it was (`None`: it was made, and goes again).
+    ContactGroup { account: String, uid: String, was: Option<Box<mailcraft_model::pim::StoredCard>> },
 }
 
 /// A message's follow-up as MailCraft kept it, for Undo: by its follow-up id, its due and done

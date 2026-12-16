@@ -348,6 +348,7 @@ fn one(ctx: &Ctx<'_>, job: &Job, read: &ReadItem<'_>, charge: &mut u64) -> Outco
         tests::hold_first_more(ctx);
     }
     if pim {
+        it.node = job.node;
         return Outcome::Pim(Box::new(it));
     }
     let fallback = format!("pst.{}.{}.{:x}@mailcraft.invalid", ctx.account, ctx.filetag, job.node);
