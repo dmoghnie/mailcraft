@@ -3,6 +3,7 @@
 //! are as wide as it left them ([`mime::TableEdit::Widths`]), which Undo takes back.
 
 use egui::{Rangef, Rect, Sense, Ui};
+use mailcraft_engine::mime;
 
 /// Narrowest a column is left by a line dragged, in points.
 const NARROWEST: f32 = 24.0;
@@ -85,6 +86,43 @@ fn widths(xs: &[f32], at: usize, to: f32) -> Vec<u32> {
             width.round().max(1.0) as u32
         })
         .collect()
+}
+
+/// The widths `drawn` (in the points it was drawn in) as the table `blocks` has them written, for
+/// a table in pixels wider than its `room`: drawn narrower than it is, its columns shared out,
+/// and each of them, not just the two beside the line, would have been written as narrow as
+/// drawn. Their total is then the table's own, each in proportion to how it was drawn.
+pub(super) fn as_written(drawn: Vec<u32>, blocks: &[mime::layout::Block], room: f32) -> Vec<u32> {
+    let Some(mime::layout::Block::Table(t)) = blocks.first() else { return drawn };
+    let total: u64 = drawn.iter().map(|w| u64::from(*w)).sum();
+    let Some(written) = written_px(t).filter(|w| *w as f32 > room && *w > total && total > 0) else { return drawn };
+    // Each line where it was drawn, in proportion, so the widths come to the table's.
+    let (mut so_far, mut before) = (0u64, 0u64);
+    drawn
+        .into_iter()
+        .map(|w| {
+            so_far = so_far.saturating_add(u64::from(w));
+            let line = so_far.saturating_mul(written) / total;
+            let width = line.saturating_sub(before).max(1);
+            before = line;
+            u32::try_from(width).unwrap_or(u32::MAX)
+        })
+        .collect()
+}
+
+/// How wide a table is written, in pixels: its own width, or its widest row of cells each in
+/// pixels; `None` for one that's a share of its room, or whose cells say nothing.
+fn written_px(t: &mime::layout::Table) -> Option<u64> {
+    use mime::layout::Width;
+    match t.width {
+        Some(Width::Px(w)) => Some(u64::from(w)),
+        Some(Width::Percent(_)) => None,
+        None => t
+            .rows
+            .iter()
+            .filter_map(|row| row.iter().map(|c| if let Some(Width::Px(w)) = c.width { Some(u64::from(w)) } else { None }).sum::<Option<u64>>())
+            .max(),
+    }
 }
 
 #[cfg(test)]

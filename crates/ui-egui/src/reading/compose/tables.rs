@@ -124,7 +124,7 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, c: &mut Compose, 
             let ys = egui::Rangef::new(rect.top(), rect.top() + drawn.y);
             let id = egui::Id::unique(("table-columns", c.id, key));
             if let Some(widths) = super::column_lines::grips(ui, id, &lines, ys, page.text) {
-                resized.push((i, widths));
+                resized.push((i, super::column_lines::as_written(widths, &view.blocks, rect.width())));
             }
         }
         let size = vec2(drawn.x.clamp(1.0, rect.width().max(1.0)), drawn.y.clamp(1.0, 8000.0));

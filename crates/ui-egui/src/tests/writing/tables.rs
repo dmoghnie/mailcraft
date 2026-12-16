@@ -414,3 +414,38 @@ fn drag_first_line(ctx: &egui::Context, a: &mut MailApp) {
     let code = a.session.compose.as_ref().map(|c| c.tables[0].code.clone()).unwrap_or_default();
     assert_eq!(code.matches("width=\"33%\"").count(), 6, "{code}");
 }
+
+/// A table pasted 1,800 pixels wide, its columns 600 each, drawn narrower in the message: its
+/// first line dragged right makes the first column wider and the second narrower, the third and
+/// the table as wide as they were written (each column was written as narrow as it was drawn).
+#[test]
+fn a_wide_tables_line_is_dragged_as_it_was_written() {
+    let (mut a, ctx) = a_table("table-column-drag-wide", false);
+    let code = "<table width=\"1800\" border=\"1\"><tr><td width=\"600\"></td><td width=\"600\"></td><td width=\"600\"></td></tr>\
+        <tr><td width=\"600\"></td><td width=\"600\"></td><td width=\"600\"></td></tr></table>";
+    let wide = mailcraft_engine::mime::own_table(code).expect("a table");
+    if let Some(c) = a.session.compose.as_mut() {
+        assert_eq!(c.tables[0].text, wide.text, "in the same place in the text");
+        c.tables[0] = wide;
+    }
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let at = cells(&ctx, &mut a);
+    assert!(at[2].x - at[0].x < 1200.0, "drawn narrower than written: {at:?}");
+    let line = egui::pos2((at[0].x + at[1].x) / 2.0, at[0].y);
+    let press = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+    frame(&ctx, &mut a, vec![Event::PointerMoved(line)]);
+    frame(&ctx, &mut a, vec![press(line, true)]);
+    for k in 1..=6 {
+        frame(&ctx, &mut a, vec![Event::PointerMoved(line + egui::vec2(10.0 * k as f32, 0.0))]);
+    }
+    frame(&ctx, &mut a, vec![press(line + egui::vec2(60.0, 0.0), false)]);
+    frame(&ctx, &mut a, vec![]);
+    let code = a.session.compose.as_ref().map(|c| c.tables[0].code.clone()).unwrap_or_default();
+    let widths: Vec<u32> = code.split("width=\"").skip(1).filter_map(|w| w.split('"').next()?.parse().ok()).collect();
+    assert_eq!(widths.len(), 7, "{code}");
+    assert_eq!(widths[0], 1800, "the table as wide as it was: {code}");
+    assert!(widths[1] > 600 && widths[2] < 600 && (599..=601).contains(&widths[3]), "{widths:?}: {code}");
+    assert_eq!(widths[1] + widths[2] + widths[3], 1800, "{widths:?}");
+}
