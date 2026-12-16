@@ -271,3 +271,30 @@ Can you send the framess? Thanks, Ngozi Okafor\r\n";
     click_named(&ctx, &mut a, "Send");
     assert!(a.ui.dialog.is_none() && a.session.compose.is_none(), "sent");
 }
+
+/// Gap 6: Ignore all in the subject's menu takes the line off its word and keeps it with the
+/// preferences; clearing the words ignored marks it again, and Undo ignores it again. (A word no
+/// other test uses: the checker's words are the process's.)
+#[test]
+fn ignore_all_lasts_until_the_words_ignored_are_cleared() {
+    let (mut a, ctx) = writing("spelling-ignored", "Ask Vrexquillon", "Hello there");
+    let lines = wavy_lines(&ctx, &mut a);
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    click_at(&ctx, &mut a, lines[0] + egui::vec2(8.0, -6.0), egui::PointerButton::Secondary, Modifiers::NONE);
+    let ignore = drawn_text(&ctx, &mut a, SIZE).into_iter().find(|d| d.text == "Ignore all").expect("Ignore all in the menu").rect.center();
+    click(&ctx, &mut a, ignore);
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.session.prefs.spelling_ignored.contains("Vrexquillon"), "kept with the preferences");
+    // Out of the box, so the word isn't taken for one being typed (the test's clock is at 0).
+    ctx.memory_mut(|m| m.stop_text_input());
+    assert!(wavy_lines(&ctx, &mut a).is_empty(), "ignored");
+
+    a.run("spelling.ignoreAll", json!({"clear": true}));
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(wavy_lines(&ctx, &mut a).len(), 1, "marked again once cleared");
+    a.run("edit.undo", json!({}));
+    frame(&ctx, &mut a, vec![]);
+    assert!(wavy_lines(&ctx, &mut a).is_empty(), "ignored again with Undo");
+    a.run("spelling.ignoreAll", json!({"clear": true}));
+    frame(&ctx, &mut a, vec![]);
+}
