@@ -256,6 +256,8 @@ impl Session {
         self.standing_load();
         self.memory_load();
         let asked = self.assistant_profile(&chat).map_err(|e| (e, TraceEnd::Failed)).and_then(|p| {
+            // What it's told of memory is taken once, and kept while it holds: the same each step.
+            self.memory_tell(&chat.id, &p);
             let (system, tools) = self.asked_with(&chat, &p);
             self.fitted(&chat, &p, system, tools).map(|f| (p, f)).map_err(|e| (e, TraceEnd::ContextFull))
         });
@@ -311,6 +313,9 @@ impl Session {
     /// Replace the first model's estimate when a different fitted request is actually dispatched,
     /// and keep what its compaction left out for that model's next request.
     pub(crate) fn assistant_fallback_sent(&mut self, q: u64, profile: &AiProfile, request: &AiChat) {
+        if let Some(id) = self.ai.assistant.asking.get(&q).cloned() {
+            self.memory_tell(&id, profile);
+        }
         if let Some(Ok(f)) = self.assistant_refit(q, profile)
             && let Some(chat) = self.ai.assistant.asking.get(&q).cloned().and_then(|id| self.ai.assistant.chats.get_mut(&id))
         {
@@ -341,7 +346,8 @@ impl Session {
     fn asked_with(&self, chat: &Chat, profile: &AiProfile) -> (String, Vec<AiTool>) {
         let skill = chat.skill.as_deref().and_then(|name| self.skill_on(name));
         let told = skill.map(|s| skills::told(s, chat.skill_switched)).unwrap_or_default();
-        let mut system = format!("{}{told}", self.assistant_system(profile));
+        let memory = self.memory_said(&chat.id, profile);
+        let mut system = format!("{}{memory}{told}", self.assistant_system(profile));
         if let Some(mailcraft_model::job::BrowserTarget::Mcp(name)) = chat.browser_override.clone().or_else(|| self.prefs.ai.browser_for_chat(chat)) {
             if self.prefs.ai.script_browser_on && self.browser_mcp_error(&name).is_none() && self.mcp_server_names(profile).contains(&name) {
                 system.push_str(&format!("\nFor browser tasks the person selected the MCP server {name}. Discover its tools with find_tools and call them on this server with call_mcp_tool (in a script, mcp()). Its tools use their own browser session. It does not provide a private MailCraft pane or browser() actions."));

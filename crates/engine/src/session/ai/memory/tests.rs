@@ -7,6 +7,7 @@ mod kept;
 mod merging;
 mod privacy;
 mod reading;
+mod summary;
 mod tools;
 mod writing;
 

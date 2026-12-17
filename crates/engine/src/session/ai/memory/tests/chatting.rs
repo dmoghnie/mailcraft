@@ -72,6 +72,11 @@ pub(super) fn calls(s: &mut Session, id: u64, text: &str, tools: &[(&str, Value)
     s.apply(Event::Ai { done: AiDone::Answered { id, answer: Some(a), error: None } });
 }
 
+/// Question `id` fails at its server.
+pub(super) fn fails(s: &mut Session, id: u64) {
+    s.apply(Event::Ai { done: AiDone::Answered { id, answer: None, error: Some("the server is down".into()) } });
+}
+
 /// What the tools gave back in the last turn of `asked`, in order.
 pub(super) fn results(asked: &AiChat) -> Vec<String> {
     asked.turns.last().map(|t| t.results.iter().map(|r| r.content.clone()).collect()).unwrap_or_default()

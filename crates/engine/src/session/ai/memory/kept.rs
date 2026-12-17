@@ -23,6 +23,8 @@ pub(crate) struct MemoryState {
     read: bool,
     /// Sealed with a key this keychain hasn't, or a newer MailCraft's: left as it is.
     locked: bool,
+    /// What each chat's model was told of it (`summary.rs`).
+    pub(super) tell: super::summary::TellState,
 }
 
 impl MemoryState {
