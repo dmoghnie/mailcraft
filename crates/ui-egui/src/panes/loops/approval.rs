@@ -87,7 +87,7 @@ pub(crate) fn card(t: &Tokens, ui: &mut Ui, l: &LoopItem, call: &str, asked: &As
             let why = tf!("Asked because {why}", why = super::words::reason(&asked.why));
             ui.add(egui::Label::new(RichText::new(why).font(theme::regular(CAPTION)).color(t.dim)).wrap());
             ui.add_space(GAP_S);
-            message(t, ui, l, asked);
+            message(t, ui, &l.id, &asked.subject, &asked.body);
             ui.add_space(GAP_S);
             recipients(t, ui, &mut c);
             ui.add_space(GAP_S);
@@ -111,14 +111,15 @@ pub(crate) fn card(t: &Tokens, ui: &mut Ui, l: &LoopItem, call: &str, asked: &As
     ui.data_mut(|d| d.insert_temp(id, c));
 }
 
-/// Its subject and its text, all of it (scrolled when long): what's approved is what was read.
-fn message(t: &Tokens, ui: &mut Ui, l: &LoopItem, asked: &Asked) {
-    let subject = if asked.subject.trim().is_empty() { tl!("(no subject)").to_string() } else { asked.subject.clone() };
+/// A message's subject and its text, all of it (scrolled when long; `salt` tells one card's from
+/// another's): what's approved is what was read.
+pub(super) fn message(t: &Tokens, ui: &mut Ui, salt: &str, subject: &str, body: &str) {
+    let subject = if subject.trim().is_empty() { tl!("(no subject)").to_string() } else { subject.to_string() };
     ui.label(RichText::new(tf!("Subject: {subject}", subject = subject)).font(theme::semibold(CAPTION)).color(t.text));
     egui::Frame::new().fill(t.surface).corner_radius(crate::sizes::CONTROL_RADIUS).inner_margin(Margin::same(8)).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        egui::ScrollArea::vertical().id_salt(("loop-approval-text", &l.id)).max_height(BODY_HEIGHT).auto_shrink([false, true]).show(ui, |ui| {
-            ui.add(egui::Label::new(RichText::new(&asked.body).font(theme::regular(CAPTION)).color(t.text)).wrap());
+        egui::ScrollArea::vertical().id_salt(("loop-approval-text", salt)).max_height(BODY_HEIGHT).auto_shrink([false, true]).show(ui, |ui| {
+            ui.add(egui::Label::new(RichText::new(body).font(theme::regular(CAPTION)).color(t.text)).wrap());
         });
     });
 }

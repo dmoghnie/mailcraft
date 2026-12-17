@@ -1,5 +1,5 @@
 //! An open loop MailCraft's AI proposes starting (`start_loop`), as a card in its chat: its goal,
-//! whom its first message goes to, and what approving it allows after (owner decision 1): how
+//! its first message (whom to, its subject and all its text), and what approving it allows after (owner decision 1): how
 //! many follow-ups without asking, for how many days, which the person may change before they
 //! approve. Approve runs `loop.approveStart` with them, Decline `assistant.decide`.
 
@@ -59,12 +59,26 @@ pub(crate) fn card(ui: &mut Ui, t: &Tokens, chat: &Chat, run: &ToolRun, input: &
             ui.label(RichText::new(tl!("Start an open loop")).font(theme::semibold(BODY)).color(t.text));
             let goal = input.get("goal").and_then(Value::as_str).unwrap_or_default();
             ui.add(egui::Label::new(RichText::new(goal).font(theme::regular(BODY)).color(t.text)).wrap());
-            if !run.what.is_empty() {
-                ui.add(egui::Label::new(RichText::new(&run.what).font(theme::regular(CAPTION)).color(t.dim)).wrap());
+            let people = people(input);
+            match input.get("body").and_then(Value::as_str).filter(|b| !b.trim().is_empty()) {
+                // The first message, all of it, and whom it goes to: what's approved is what was
+                // read (owner decision 1).
+                Some(body) => {
+                    ui.add_space(GAP_S);
+                    // An answer naming no one goes to whom its line says (the conversation's).
+                    let to = if people.is_empty() { run.what.clone() } else { tf!("To: {names}", names = people) };
+                    ui.add(egui::Label::new(RichText::new(to).font(theme::regular(CAPTION)).color(t.text)).wrap());
+                    let subject = input.get("subject").and_then(Value::as_str).unwrap_or_default();
+                    super::approval::message(t, ui, &format!("{}-{}", chat.id, run.call), subject, body);
+                }
+                // None: it follows a conversation already there, as its line says.
+                None if !run.what.is_empty() => {
+                    ui.add(egui::Label::new(RichText::new(&run.what).font(theme::regular(CAPTION)).color(t.dim)).wrap());
+                }
+                None => {}
             }
             ui.add_space(GAP_S);
             terms(t, ui, &mut c.follow_ups, &mut c.days);
-            let people = people(input);
             if !people.is_empty() {
                 ui.add(
                     egui::Label::new(RichText::new(allowed_said(&people, c.follow_ups, c.days)).font(theme::regular(CAPTION)).color(t.text)).wrap(),
