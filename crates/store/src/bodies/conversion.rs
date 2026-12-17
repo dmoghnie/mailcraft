@@ -31,6 +31,14 @@ impl Store {
         Ok(OutboxUse { account: account.to_owned(), users: self.outbox_users.clone() })
     }
 
+    /// Whether any account's Outbox is in use now: a message being sent (from the Outbox, or
+    /// kept there as it fails), or the Outbox being converted. A process handing the data folder
+    /// to another waits for it to go ([`OutboxUse`] let go): stopped mid-send, a message the
+    /// server took stays in the Outbox, and the next process sends it again.
+    pub fn outbox_in_use(&self) -> bool {
+        !self.outbox_users.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_empty()
+    }
+
     /// A delivery succeeded or was permanently refused, but its Outbox files could not
     /// record the outcome. A different transport must not treat that entry as unsent.
     pub fn outbox_outcome_unwritten(&self, account: &str, id: u64) {

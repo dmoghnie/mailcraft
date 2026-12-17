@@ -5,6 +5,7 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
 use std::sync::Mutex as StdMutex;
+use std::sync::mpsc;
 
 use mailcraft_model::{Security, ServerConfig};
 use mailcraft_store::OutboxItem;
@@ -21,6 +22,12 @@ struct Took {
 /// An SMTP server on localhost taking any number of messages, refusing for good (550) the
 /// recipients whose address starts with `refused@`.
 fn smtp_server() -> (u16, Arc<StdMutex<Took>>) {
+    smtp_server_holding(None)
+}
+
+/// [`smtp_server`], which with `hold` says when it has a whole message (its first sender) and
+/// takes it only when told (its receiver): a send in flight, for as long as a test wants.
+fn smtp_server_holding(hold: Option<(mpsc::Sender<()>, mpsc::Receiver<()>)>) -> (u16, Arc<StdMutex<Took>>) {
     let l = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = l.local_addr().unwrap().port();
     let took = Arc::new(StdMutex::new(Took::default()));
@@ -40,6 +47,10 @@ fn smtp_server() -> (u16, Arc<StdMutex<Took>>) {
                         subject = s.to_string();
                     }
                     if cmd == "." {
+                        if let Some((whole, told)) = &hold {
+                            let _ = whole.send(());
+                            let _ = told.recv_timeout(Duration::from_secs(10));
+                        }
                         data = false;
                         t.lock().unwrap().messages.push(std::mem::take(&mut subject));
                         b"250 queued\r\n"
@@ -267,4 +278,36 @@ fn a_held_message_keeps_its_ask_for_delivery_reports() {
     let sent = said.iter().position(|e| matches!(e, Event::Sent { id: 8, .. }));
     let reported = said.iter().position(|e| matches!(e, Event::DeliveryReports { .. }));
     assert!(sent.is_some() && sent < reported, "{said:?}");
+}
+
+/// Work in the background lets the data folder go to the window (or the window to it) with a
+/// message being sent from the Outbox: the server has it, and hasn't said it took it. The process
+/// letting go waits for that send ([`crate::worker::wait_for_sends`]) before it ends, so the one
+/// taking over finds the message sent, and doesn't send it again.
+#[test]
+fn a_send_in_flight_as_the_data_folder_is_handed_over_isnt_sent_again() {
+    let st = crate::fake::State::new();
+    let imap = crate::fake::serve_tcp(&st);
+    let (whole_tx, whole) = mpsc::channel();
+    let (take, take_rx) = mpsc::channel();
+    let (smtp, took) = smtp_server_holding(Some((whole_tx, take_rx)));
+    let store = Store::memory();
+    let pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
+    queue(&store, 7, "ana@example.com", "Handed over");
+    let mut letting_go = worker(&pool, &store, imap, smtp);
+    let sending = std::thread::spawn(move || letting_go.flush_outbox());
+    whole.recv_timeout(Duration::from_secs(10)).unwrap();
+    assert!(store.outbox_in_use(), "a message is being sent");
+    assert!(!crate::worker::wait_for_sends(&store, Duration::from_millis(100)), "not sent yet");
+    let taken = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(200));
+        let _ = take.send(());
+    });
+    assert!(crate::worker::wait_for_sends(&store, Duration::from_secs(10)), "the send ended");
+    // The process taking over sends what the Outbox has.
+    worker(&pool, &store, imap, smtp).flush_outbox();
+    sending.join().unwrap();
+    taken.join().unwrap();
+    assert_eq!(subjects(&took), ["Handed over"], "sent once");
+    assert!(store.outbox("a1").is_empty());
 }

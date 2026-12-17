@@ -238,6 +238,27 @@ pub(crate) fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX)).unwrap_or(0)
 }
 
+/// How often [`wait_for_sends`] looks again.
+const SENDS_POLL: Duration = Duration::from_millis(50);
+
+/// Wait at most `wait` for the messages being sent on `store`'s data files to be sent (or kept
+/// in the Outbox): whether nothing is being sent any more. A process letting the data folder go
+/// to another (the window, or work in the background) waits for this once its accounts are
+/// stopped, before it ends: a message the server took but the Outbox still had would be sent
+/// again by the next process.
+pub fn wait_for_sends(store: &Store, wait: Duration) -> bool {
+    let until = Instant::now() + wait;
+    loop {
+        if !store.outbox_in_use() {
+            return true;
+        }
+        if Instant::now() >= until {
+            return false;
+        }
+        std::thread::sleep(SENDS_POLL);
+    }
+}
+
 /// `m` locked, even when a thread panicked holding it: what it guards is still read.
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
