@@ -68,6 +68,7 @@ impl Pool {
                 let (sink, creds, stops) = (self.sink.clone(), self.creds.clone(), self.stops.clone());
                 let spawned = spawn("mail-ai", move || {
                     let _slot = slot;
+                    let began = std::time::Instant::now();
                     let kept = key.as_deref().map(|name| creds.get_key(name));
                     let done = match kept {
                         Some(None) => AiDone::Answered { id, answer: None, error: Some("no key is kept for this model".into()) },
@@ -77,6 +78,7 @@ impl Pool {
                         None => answered(id, crate::ai::ask_stoppable(&endpoint, None, &chat, &stop)),
                     };
                     lock(&stops).remove(&id);
+                    let done = timed(done, began.elapsed());
                     sink.emit(Event::Ai { done });
                 });
                 if let Err(e) = spawned {
@@ -208,6 +210,17 @@ fn streamed(
         }
     };
     crate::ai::ask_streamed_stoppable(endpoint, key, chat, stop, &mut on)
+}
+
+/// An answer that came, said how long it took (the trace's steps, `assistant/trace.rs`).
+fn timed(done: AiDone, took: std::time::Duration) -> AiDone {
+    match done {
+        AiDone::Answered { id, answer: Some(a), error } => {
+            let millis = Some(u64::try_from(took.as_millis()).unwrap_or(u64::MAX));
+            AiDone::Answered { id, answer: Some(mailcraft_model::AiAnswer { millis, ..a }), error }
+        }
+        other => other,
+    }
 }
 
 fn answered(id: u64, r: Result<mailcraft_model::AiAnswer>) -> AiDone {

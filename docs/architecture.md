@@ -188,7 +188,16 @@ and `cargo xtask sizes` enforces them.
   profile that has used any is passed over in routing (`AiPrefs::route` takes the ones spent, and
   which limit each used) for its fallback, and the assistant's chat that names it is refused. A
   reply of the assistant also stops at what its model's profile allows one reply to cost, as at
-  its steps (`assistant/trace.rs`).
+  its steps (`assistant/trace.rs`). Each answer is also kept in a history by day, profile and
+  feature (what its question was for: chat, automations, triage, spam check, rules, writing…),
+  with its tokens, those its server read from its cache, and its cost, for 13 months
+  (`budget/history.rs`, `ai.spending`, AI settings › Spending).
+- **Standing instructions** (`settings/instructions.rs`): what the person writes once, for every
+  account and for one account's mail, goes first in what the assistant (its automations too),
+  drafted replies and rewriting are told, the same each time so a server's cache of what it
+  read keeps it; an account's own go only to a model allowed its mail. Kept in
+  `ai-instructions.json`, sealed with the chats' key; the assistant proposes a change with
+  `change_instructions` (`assistant/changes/instructions.rs`).
 - **Needs me** (`session/ai/triage/needs_me.rs`): once turned on, mail arriving in an Inbox
   (`note_new_mail`, past blocking and rules; never bulk mail) waits its turn for the decision
   model, four questions at a time, and is marked by its YES or NO (`ai-needs-me.json`, the
@@ -269,7 +278,9 @@ and `cargo xtask sizes` enforces them.
   sum up what it found and did and what's left; that answer ends the reply (a tool it calls then
   isn't made). At its cost it stops at once, as summing up would cost more. The model is told to go through many
   messages with one script, or without scripts to say that one could; how each went (its questions, steps, tools by name and outcome, tokens, how it
-  ended), never what was said, is kept 30 days in `ai-trace.json` (`trace.rs`,
+  ended), and each step (its question's model, time, tokens read, cached and written, cost and
+  outcome; each tool's arguments by name, kind and size and the size of what it gave back,
+  `trace/steps.rs`), never what was said, is kept 30 days in `ai-trace.json` (`trace.rs`,
   `assistant.trace`). Stopped as it's written, what came of an answer is kept
   (`ChatTurn::stopped`) until it's asked again. The model keeps a plan of a task of several
   steps with `update_plan` (`exchange/plan.rs`): a checklist of at most 12 items, each pending,

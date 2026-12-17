@@ -1,10 +1,12 @@
 //! How the replies of MailCraft's AI went (the assistant's chats menu): each reply of the chat
 //! shown, or of every chat, newest first: when, the model, its questions, steps, tokens and
-//! time, the tools it called and how each went, and how it ended. Never what was said: the
-//! engine keeps none of it ([`mailcraft_engine::ReplyTrace`]).
+//! time, the tools it called and how each went, and how it ended; then step by step: each
+//! question's model, time, tokens and cost, and the shape and size of what each tool was given
+//! and gave back. Never what was said: the engine keeps none of it
+//! ([`mailcraft_engine::ReplyTrace`]). AI settings › Record shows the newest the same way.
 
 use mailcraft_engine::model::dates;
-use mailcraft_engine::{ReplyLimit, ReplyTrace, RunState, TRACE_DAYS, TraceEnd};
+use mailcraft_engine::{ArgShape, ReplyLimit, ReplyTrace, RunState, StepOutcome, TRACE_DAYS, TraceEnd, TraceStep};
 
 use super::*;
 
@@ -70,8 +72,8 @@ pub(crate) fn draw(ui: &mut Ui, chat: Option<&str>, s: &Session, t: &Tokens) -> 
     open
 }
 
-/// One reply: when and how it ended, its model, its counts and its tools.
-fn reply(ui: &mut Ui, r: &ReplyTrace, s: &Session, t: &Tokens) {
+/// One reply: when and how it ended, its model, its counts and its tools, then its steps.
+pub(crate) fn reply(ui: &mut Ui, r: &ReplyTrace, s: &Session, t: &Tokens) {
     let when = crate::i18n::date(&dates::list_time(r.began, &s.clock));
     let short = matches!(r.end, TraceEnd::Failed | TraceEnd::ContextFull | TraceEnd::ProviderContextFull | TraceEnd::Limit);
     ui.horizontal_wrapped(|ui| {
@@ -129,5 +131,70 @@ fn reply(ui: &mut Ui, r: &ReplyTrace, s: &Session, t: &Tokens) {
             tools.push(tf!("and {n} more", n = r.tools_more));
         }
         ui.add(egui::Label::new(RichText::new(tools.join(" · ")).color(t.faint).small()).wrap());
+    }
+    if !r.step_records.is_empty() {
+        let id = ui.make_persistent_id(("reply-steps", &r.chat, r.began));
+        egui::CollapsingHeader::new(RichText::new(tf!("Steps: {n}", n = r.step_records.len())).small()).id_salt(id).show(ui, |ui| {
+            for (n, step) in r.step_records.iter().enumerate() {
+                step_shown(ui, n + 1, step, t);
+            }
+            if r.step_records_more > 0 {
+                ui.label(RichText::new(tf!("and {n} more", n = r.step_records_more)).color(t.faint).small());
+            }
+        });
+    }
+}
+
+/// How a step's question went, in a few words.
+fn outcome_said(o: StepOutcome) -> &'static str {
+    match o {
+        StepOutcome::Asked => tl!("Waiting for the answer"),
+        StepOutcome::Called => tl!("Called tools"),
+        StepOutcome::Answered => tl!("Answered"),
+        StepOutcome::Failed => tl!("Failed"),
+    }
+}
+
+/// What a tool was given, by its shape: each argument's name, kind and size.
+fn shape_said(args: &[ArgShape]) -> String {
+    let one = |a: &ArgShape| {
+        let size = crate::widgets::human_size(usize::try_from(a.size).unwrap_or(usize::MAX));
+        match a.items {
+            Some(n) => format!("{}: {} ({n}, {size})", a.name, a.kind),
+            None => format!("{}: {} ({size})", a.name, a.kind),
+        }
+    };
+    args.iter().map(one).collect::<Vec<_>>().join(", ")
+}
+
+/// Step `n`: its question, then its tools, each on a line.
+fn step_shown(ui: &mut Ui, n: usize, step: &TraceStep, t: &Tokens) {
+    let mut line = vec![format!("{n} · {} · {}", step.model, outcome_said(step.outcome))];
+    if let Some(ms) = step.millis {
+        line.push(tf!("Model: {seconds} s", seconds = format!("{:.1}", ms as f64 / 1000.0)));
+    }
+    line.push(tf!("Tokens read: {n}", n = step.read));
+    if step.cached > 0 {
+        line.push(tf!("From the server's cache: {n}", n = step.cached));
+    }
+    line.push(tf!("Tokens written: {n}", n = step.written));
+    if let Some(c) = step.cost {
+        line.push(tf!("Cost: {cost}", cost = mailcraft_engine::money_said(c)));
+    }
+    let color = if step.outcome == StepOutcome::Failed { t.danger } else { t.dim };
+    ui.add(egui::Label::new(RichText::new(line.join(" · ")).color(color).small()).wrap());
+    for tool in &step.tools {
+        let mut said = format!("    {}: {}", tool.tool, state_said(tool.state));
+        if !tool.args.is_empty() {
+            said.push_str(&format!(" · {}", tf!("Given: {shape}", shape = shape_said(&tool.args))));
+        }
+        if tool.result > 0 {
+            let size = crate::widgets::human_size(usize::try_from(tool.result).unwrap_or(usize::MAX));
+            said.push_str(&format!(" · {}", tf!("Gave back: {size}", size = size)));
+        }
+        ui.add(egui::Label::new(RichText::new(said).color(t.faint).small()).wrap());
+    }
+    if let Some(secs) = step.tools_seconds.filter(|_| !step.tools.is_empty()) {
+        ui.label(RichText::new(tf!("Tools and your decisions: {n} s", n = secs)).color(t.faint).small());
     }
 }

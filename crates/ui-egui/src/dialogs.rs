@@ -39,7 +39,7 @@ mod writing;
 pub use accounts::*;
 use accounts::{addresses, dav, trust};
 pub use addresses::AddressForm;
-pub(crate) use ai::{A_MONDAY, skill_said, suggestion_said, time_shown};
+pub(crate) use ai::{A_MONDAY, reply_shown, skill_said, suggestion_said, time_shown};
 pub use ai::{AiModelForm, AutomationForm, ScriptForm, ServerForm, SkillForm, SpamCheckForm, SpamFoundForm, SuggestionsForm};
 pub(crate) use data_files::skip_line;
 pub use data_files::{ArchiveForm, AutoArchiveForm, FolderArchiveForm, FolderMode};

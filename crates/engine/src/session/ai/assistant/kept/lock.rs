@@ -34,20 +34,23 @@ enum Key {
 }
 
 /// A chat's file read: what it holds, or that it's locked.
-pub(super) enum Kept<T> {
+pub(in crate::session::ai) enum Kept<T> {
     Read(T),
     /// Sealed with a key this keychain hasn't (or kept by a newer MailCraft): left as it is.
     Locked,
 }
 
-/// The chat files kept (their names), and the list's.
+/// The standing instructions' file (`settings/instructions.rs`), sealed as the chats are.
+pub(in crate::session::ai) const INSTRUCTIONS_DOC: &str = "ai-instructions.json";
+
+/// The chat files kept (their names), the list's, and the standing instructions'.
 fn chat_files(store: &Store) -> Vec<String> {
-    store.doc_names(CHAT_DOC).into_iter().filter(|n| n.ends_with(".json")).chain(std::iter::once(HEADS_DOC.to_string())).collect()
+    store.doc_names(CHAT_DOC).into_iter().filter(|n| n.ends_with(".json")).chain([HEADS_DOC.to_string(), INSTRUCTIONS_DOC.to_string()]).collect()
 }
 
 /// `value` kept as file `name`: sealed with `key`, or plain without one (or when it couldn't be
 /// sealed, which the log says: a chat isn't lost for it).
-pub(super) fn write<T: Serialize + ?Sized>(store: &Store, name: &str, value: &T, key: Option<&ChatKey>) -> Result<(), StoreError> {
+pub(in crate::session::ai) fn write<T: Serialize + ?Sized>(store: &Store, name: &str, value: &T, key: Option<&ChatKey>) -> Result<(), StoreError> {
     let plain = serde_json::to_vec(value).map_err(|source| StoreError::Json { path: name.to_string(), source })?;
     let bytes = match key.map(|k| chat_seal::seal_fresh(&plain, name, k)) {
         Some(Ok(sealed)) => sealed,
@@ -120,7 +123,7 @@ impl Session {
 
     /// File `name` (a chat's, or the list's) read and opened: empty when there's none, and when
     /// it's damaged (set aside as `.bad`, as damaged files are); locked when its key isn't here.
-    pub(super) fn chat_file<T: DeserializeOwned + Default>(&mut self, name: &str) -> Result<Kept<T>, StoreError> {
+    pub(in crate::session::ai) fn chat_file<T: DeserializeOwned + Default>(&mut self, name: &str) -> Result<Kept<T>, StoreError> {
         let Some(store) = self.store.clone() else { return Ok(Kept::Read(T::default())) };
         let Some(bytes) = store.load_doc_bytes(name)? else { return Ok(Kept::Read(T::default())) };
         // The keychain is asked only for a sealed file: never where chats are plain.
@@ -160,7 +163,7 @@ impl Session {
 
     /// The key to seal a file with: the keychain's, or one made now and kept there. `None`
     /// where there's no keychain, or it wouldn't keep the one made: chats are written plain.
-    pub(super) fn chat_key_to_write(&mut self) -> Option<ChatKey> {
+    pub(in crate::session::ai) fn chat_key_to_write(&mut self) -> Option<ChatKey> {
         self.ai.assistant.lock.keychain.as_ref()?;
         if let Some(key) = self.chat_key_to_read() {
             return Some(key);

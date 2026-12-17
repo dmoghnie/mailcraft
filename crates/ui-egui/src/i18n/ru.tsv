@@ -3531,3 +3531,31 @@ count	occurrences	повторений
 	Read a conversation	Прочитал переписку
 	Looked at everything with someone	Просмотрел всё, что связано с человеком
 	Follow a skill	Следовать навыку
+	Told first to MailCraft's AI in every chat, automation and message it writes for you. An account's own go only to models allowed its mail	Передаются ИИ MailCraft первыми в каждом чате, автоматизации и письме, которое он пишет за вас. Инструкции учётной записи получают только модели, которым разрешена её почта
+	Standing instructions	Постоянные инструкции
+	Locked: their key isn't in this computer's keychain	Заблокированы: их ключа нет в связке ключей этого компьютера
+	For every account	Для всех учётных записей
+	Last 13 months	Последние 13 месяцев
+	Scripts' questions	Вопросы сценариев
+	Arriving mail	Входящая почта
+	Spam check	Проверка на спам
+	Summaries and translations	Сводки и переводы
+	Search by meaning	Поиск по смыслу
+	Tokens: {n}	Токены: {n}
+	From the server's cache: {n}	Из кэша сервера: {n}
+	What MailCraft's AI used and cost, by model, by what it was for and over time. Costs are counted only for models whose prices you gave	Сколько использовал и стоил ИИ MailCraft: по моделям, по назначению и по времени. Стоимость считается только для моделей, цены которых вы указали
+	What was used	Использование
+	Nothing used yet.	Пока ничего не использовано.
+	In all	Всего
+	By model	По моделям
+	A model taken off	Удалённая модель
+	By what it was for	По назначению
+	By month	По месяцам
+	By day	По дням
+	All replies…	Все ответы…
+	Waiting for the answer	Ожидает ответа
+	Called tools	Вызваны инструменты
+	Model: {seconds} s	Модель: {seconds} с
+	Given: {shape}	Получено: {shape}
+	Gave back: {size}	Возвращено: {size}
+	Tools and your decisions: {n} s	Инструменты и ваши решения: {n} с

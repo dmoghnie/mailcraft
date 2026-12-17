@@ -117,6 +117,8 @@ pub struct AiState {
     pub(super) rewrite_dropped: HashSet<u64>,
     /// What each profile used this month (`budget.rs`), and whether it changed since saved.
     pub(super) usage: super::budget::AiUsage,
+    /// The standing instructions (`settings/instructions.rs`).
+    pub(super) standing: super::settings::Standing,
     pub(super) usage_changed: bool,
     /// Which mail arriving needs the person (`needs_me.rs`).
     pub(super) needs_me: super::triage::NeedsMe,
@@ -299,7 +301,7 @@ impl Session {
         };
         let received = result.as_ref().map_or(0, |a| a.received);
         self.ai_settle(w.logged, if result.is_ok() { "answered" } else { "failed" }, received);
-        let cost = result.as_ref().ok().and_then(|a| self.ai_count(&w.profile, w.chat.size(), a));
+        let cost = result.as_ref().ok().and_then(|a| self.ai_count(&w.profile, &w.purpose, w.chat.size(), a));
         let bounds = AnswerBounds::of(self.prefs.ai.profile(&w.profile), cost);
         // A chat stopped or deleted is let go: its mail goes to no other model.
         if result.is_err()

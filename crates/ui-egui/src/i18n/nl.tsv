@@ -3513,3 +3513,31 @@ count	occurrences	keer
 	Read a conversation	Een gesprek gelezen
 	Looked at everything with someone	Alles met iemand bekeken
 	Follow a skill	Een vaardigheid volgen
+	Told first to MailCraft's AI in every chat, automation and message it writes for you. An account's own go only to models allowed its mail	Als eerste aan de AI van MailCraft gegeven in elke chat, automatisering en elk bericht dat ze voor u schrijft. Die van een account gaan alleen naar modellen die de mail ervan mogen krijgen
+	Standing instructions	Vaste instructies
+	Locked: their key isn't in this computer's keychain	Vergrendeld: hun sleutel staat niet in de sleutelhanger van deze computer
+	For every account	Voor alle accounts
+	Last 13 months	Afgelopen 13 maanden
+	Scripts' questions	Vragen van scripts
+	Arriving mail	Binnenkomende mail
+	Spam check	Spamcontrole
+	Summaries and translations	Samenvattingen en vertalingen
+	Search by meaning	Zoeken op betekenis
+	Tokens: {n}	Tokens: {n}
+	From the server's cache: {n}	Uit de cache van de server: {n}
+	What MailCraft's AI used and cost, by model, by what it was for and over time. Costs are counted only for models whose prices you gave	Wat de AI van MailCraft gebruikte en kostte, per model, per doel en in de tijd. Kosten worden alleen geteld voor modellen waarvan u de prijzen hebt opgegeven
+	What was used	Gebruik
+	Nothing used yet.	Nog niets gebruikt.
+	In all	In totaal
+	By model	Per model
+	A model taken off	Een verwijderd model
+	By what it was for	Per doel
+	By month	Per maand
+	By day	Per dag
+	All replies…	Alle antwoorden…
+	Waiting for the answer	Wacht op het antwoord
+	Called tools	Hulpmiddelen aangeroepen
+	Model: {seconds} s	Model: {seconds} s
+	Given: {shape}	Kreeg: {shape}
+	Gave back: {size}	Gaf terug: {size}
+	Tools and your decisions: {n} s	Hulpmiddelen en uw beslissingen: {n} s

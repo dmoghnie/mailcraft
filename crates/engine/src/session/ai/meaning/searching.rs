@@ -152,7 +152,7 @@ impl Session {
         };
         self.ai_settle(a.line, if result.is_ok() { "answered" } else { "failed" }, 0);
         if result.is_ok() {
-            self.ai_count(&a.profile, a.sent, &AiAnswer::default());
+            self.ai_count(&a.profile, PURPOSE, a.sent, &AiAnswer::default());
         }
         self.ai.meaning.search.keep(a.model, a.query, result);
         self.assistant_meaning_came(id);

@@ -147,7 +147,7 @@ fn summing_up_that_fails_or_is_stopped_leaves_the_ledger() {
 fn what_summing_up_reads_and_costs_is_the_replys() {
     let priced = |s: &mut Session| {
         if let Some(p) = s.prefs.ai.profiles.iter_mut().find(|p| p.id == "p1") {
-            p.prices = Some(crate::AiPrices { read: 1_000_000, written: 0 });
+            p.prices = Some(crate::AiPrices { read: 1_000_000, written: 0, cache_read: None, cache_written: None });
             p.spend_reply = Some(1_000);
         }
     };

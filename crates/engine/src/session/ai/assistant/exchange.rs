@@ -98,9 +98,15 @@ impl Session {
             self.readable_accounts(profile).iter().map(|a| format!("- {}: {} <{}>", a.config.id, a.config.name, a.config.email)).collect();
         let accounts = if accounts.is_empty() { "none".to_string() } else { accounts.join("\n") };
         let many = if profile.scripts && profile.plugin_accounts.is_none() { MANY_SCRIPTED } else { MANY_UNSCRIPTED };
+        // First, and the same each time, so a server that reuses what it read before keeps them.
+        let ids: Vec<&str> = self.readable_accounts(profile).iter().map(|a| a.config.id.as_str()).collect();
+        let standing = self.standing_said(profile, &ids);
+        // A message it writes (write_message) is written as the person writes, as a draft is.
+        let style = self.style_said();
+        let style = if style.is_empty() { String::new() } else { format!("\n\nWhen you write a message for them:{style}") };
         let limits = limits::told(profile);
         format!(
-            "{SYSTEM}\n\n{many}\n\n{limits}\n\nWhat the person says begins with when they sent it: the latest is about now.\n\nThe accounts whose mail you may read:\n{accounts}"
+            "{standing}{SYSTEM}\n\n{many}{style}\n\n{limits}\n\nWhat the person says begins with when they sent it: the latest is about now.\n\nThe accounts whose mail you may read:\n{accounts}"
         )
     }
 
@@ -247,11 +253,13 @@ impl Session {
         }
         self.kept_load();
         self.skills_load();
+        self.standing_load();
         let asked = self.assistant_profile(&chat).map_err(|e| (e, TraceEnd::Failed)).and_then(|p| {
             let (system, tools) = self.asked_with(&chat, &p);
             self.fitted(&chat, &p, system, tools).map(|f| (p, f)).map_err(|e| (e, TraceEnd::ContextFull))
         });
         let accounts = chat.accounts.clone();
+        let chat_origin = chat.automation_origin.is_some();
         let turns = chat.turns.len();
         let shortened = asked.as_ref().map_or(0, |(_, f)| shortened_count(&chat, &f.request));
         let mut chat = chat;
@@ -272,8 +280,11 @@ impl Session {
         match asked {
             Ok((p, Fitted { request: c, .. })) => {
                 let estimated = estimate(&c);
-                self.ai.assistant.traces.ask(id, &p, estimated, c.max_tokens, turns.saturating_sub(c.turns.len()), shortened);
-                let q = self.ai_ask_profile(&p, accounts, PURPOSE, c, true);
+                let now = self.clock.now;
+                self.ai.assistant.traces.ask(id, &p, estimated, c.max_tokens, turns.saturating_sub(c.turns.len()), shortened, now);
+                // An automation's chat is counted apart from the person's own (AI settings › Spending).
+                let purpose = if chat_origin { crate::session::ai::budget::AUTOMATION_PURPOSE } else { PURPOSE };
+                let q = self.ai_ask_profile(&p, accounts, purpose, c, true);
                 self.ai.assistant.asking.insert(q, id.to_string());
                 self.ai.assistant.estimates.insert(q, estimated);
                 Ok(())
@@ -309,7 +320,8 @@ impl Session {
             self.ai.assistant.estimates.insert(q, estimated);
             let omitted = self.ai.assistant.chats.get(id).map_or(0, |c| c.turns.len().saturating_sub(request.turns.len()));
             let shortened = self.ai.assistant.chats.get(id).map_or(0, |chat| shortened_count(chat, request));
-            self.ai.assistant.traces.ask(id, profile, estimated, request.max_tokens, omitted, shortened);
+            let now = self.clock.now;
+            self.ai.assistant.traces.ask(id, profile, estimated, request.max_tokens, omitted, shortened, now);
         }
     }
 
@@ -379,7 +391,7 @@ impl Session {
                 let end = if provider_context_full { TraceEnd::ProviderContextFull } else { TraceEnd::Failed };
                 self.ai.assistant.traces.end(&chat, end, None, now);
             }
-            Ok(a) => {
+            Ok(mut a) => {
                 if let (Some(estimated), Some(read)) = (estimated, a.input_tokens) {
                     // A count below the estimate is a server that reused what it read before
                     // (Ollama): it leaves a higher count, from when it read all, as it was.
@@ -388,9 +400,9 @@ impl Session {
                         chat.counted = Some(Counted { estimated, read });
                     }
                 }
-                let reached = self.ai.assistant.traces.answered(&id, estimated, &a, bounds, now);
                 let calling = !a.calls.is_empty();
-                let calls = own_ids(&chat, a.calls);
+                let calls = own_ids(&chat, std::mem::take(&mut a.calls));
+                let reached = self.ai.assistant.traces.answered(&id, estimated, &a, &calls, bounds, now);
                 let sources = chat.sources_of(&a.text);
                 // Its thinking goes back with it, unchanged, as the server asks.
                 let turn = AiTurn { role: AiRole::Assistant, text: a.text, calls, results: Vec::new(), images: Vec::new(), thoughts: a.thoughts };

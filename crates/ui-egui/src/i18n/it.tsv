@@ -3517,3 +3517,31 @@ count	occurrences	ripetizioni
 	Read a conversation	Ha letto una conversazione
 	Looked at everything with someone	Ha esaminato tutto con una persona
 	Follow a skill	Seguire una competenza
+	Told first to MailCraft's AI in every chat, automation and message it writes for you. An account's own go only to models allowed its mail	Comunicate per prime all'IA di MailCraft in ogni chat, automazione e messaggio che scrive per te. Quelle di un account vanno solo ai modelli autorizzati a ricevere la sua posta
+	Standing instructions	Istruzioni permanenti
+	Locked: their key isn't in this computer's keychain	Bloccate: la loro chiave non è nel portachiavi di questo computer
+	For every account	Per tutti gli account
+	Last 13 months	Ultimi 13 mesi
+	Scripts' questions	Domande degli script
+	Arriving mail	Posta in arrivo
+	Spam check	Controllo spam
+	Summaries and translations	Riepiloghi e traduzioni
+	Search by meaning	Ricerca per significato
+	Tokens: {n}	Token: {n}
+	From the server's cache: {n}	Dalla cache del server: {n}
+	What MailCraft's AI used and cost, by model, by what it was for and over time. Costs are counted only for models whose prices you gave	Ciò che l'IA di MailCraft ha usato e speso, per modello, per scopo e nel tempo. I costi sono conteggiati solo per i modelli di cui hai indicato i prezzi
+	What was used	Utilizzo
+	Nothing used yet.	Ancora nulla di utilizzato.
+	In all	In totale
+	By model	Per modello
+	A model taken off	Un modello rimosso
+	By what it was for	Per scopo
+	By month	Per mese
+	By day	Per giorno
+	All replies…	Tutte le risposte…
+	Waiting for the answer	In attesa della risposta
+	Called tools	Strumenti chiamati
+	Model: {seconds} s	Modello: {seconds} s
+	Given: {shape}	Ricevuto: {shape}
+	Gave back: {size}	Restituito: {size}
+	Tools and your decisions: {n} s	Strumenti e tue decisioni: {n} s

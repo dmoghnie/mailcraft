@@ -24,6 +24,8 @@ pub(crate) use about::commands as about_commands;
 pub use about::{AboutKind, AboutMessage, FactAmount, FactEvent, FactTask, FactTracking, Facts, ai_reads_file, facts_from};
 pub use asking::{AI_LOG_KEPT, AiLogEntry, AiState, AiTest, server_of as ai_server};
 pub(crate) use assistant::assistant_commands;
+#[cfg(test)]
+pub(crate) use assistant::shape_of;
 pub use assistant::{
     ASSISTANT_LINK, ASSISTANT_WIDTH, Assistant, AssistantPane, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen,
     Automations, BrowserPane, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST,
@@ -32,9 +34,10 @@ pub use assistant::{
     ReportSaid, RunState, SKILLS_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, Skill,
     SkillTools, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, assistant_message_link, browser_internals,
 };
+pub use assistant::{ArgShape, StepOutcome, TraceStep};
 #[doc(hidden)]
 pub use assistant::{run_script_against, script_answer_against};
-pub use budget::{AiPrices, AiTokens, MONEY_MOST, money_of_text, money_said};
+pub use budget::{AiFeature, AiPrices, AiTokens, HISTORY_MONTHS, MONEY_MOST, UsageDay, UsageRange, UsageReport, Used, money_of_text, money_said};
 pub(crate) use commands::commands as ai_commands;
 pub(crate) use digest::commands as digest_commands;
 pub use digest::{Digest, DigestWhen};
@@ -48,7 +51,10 @@ pub use rule_words::RuleProposal;
 pub(crate) use rule_words::commands as rule_words_commands;
 pub(crate) use servers::commands as mcp_server_commands;
 pub use servers::{McpServer, ServerTools};
-pub use settings::{AiPrefs, AiProfile, AiReach, AiSection, AiTask, REPLY_MINUTES_MOST, local_url as ai_url_is_local};
+pub(crate) use settings::standing_commands;
+pub use settings::{
+    AiPrefs, AiProfile, AiReach, AiSection, AiTask, REPLY_MINUTES_MOST, STANDING_MOST, StandingInstructions, local_url as ai_url_is_local,
+};
 pub use style::STYLE_MOST;
 pub(crate) use style::commands as style_commands;
 pub use triage::{SPAM_FOUND_MOST, SpamCheck, SpamCheckState, SpamFound, TriageSuggestion};

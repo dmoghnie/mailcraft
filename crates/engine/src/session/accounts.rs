@@ -418,6 +418,7 @@ impl Session {
         let removed = self.drop_account(id, Leaves::DataFile)?;
         // Not when an account is set up again under its id (signing in again), only removed.
         self.assistant_forget_account(id);
+        self.standing_forget(id);
         Ok(removed)
     }
 

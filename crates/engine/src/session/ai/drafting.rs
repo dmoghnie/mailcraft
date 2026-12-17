@@ -85,7 +85,8 @@ impl Session {
             return;
         }
         let Some(given) = self.message_given(&key) else { return };
-        let system = format!("{WRITE} Write in the language the message it answers is written in.{}", self.style_said());
+        let standing = self.standing_for(AiTask::Chat, &key.account);
+        let system = format!("{standing}{WRITE} Write in the language the message it answers is written in.{}", self.style_said());
         let question = format!("What it should say: {ANSWER_IT}\nTo: {}\nSubject: {}\n\nThe message it answers:\n{given}", m.from, m.subject);
         let chat = AiChat::ask(&system, &question, ANSWER_TOKENS);
         if let Ok(id) = self.ai_ask(AiTask::Chat, Some(&key.account), PURPOSE, chat, false) {

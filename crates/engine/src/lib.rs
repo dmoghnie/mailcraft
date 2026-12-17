@@ -51,13 +51,13 @@ pub use session::{
     PersonPeer, PersonSearch, PersonThread, PgpSettings, Picture, Plan, PlanItem, PlanState, Prefs, PreparedBody, PrintTypeface, ProviderServers,
     Quote, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW,
     ROW_ACTIONS_MAX, Reach, Reactions, ReadInPane, Reading, ReadingPane, ReplyLimit, ReplyTrace, ReportSaid, RevocationCheck, Rewrite, RewriteHow,
-    Row, RowAction, RuleProposal, RunState, SAVE_DRAFTS_MAX, SKILLS_MOST, SMIME_DOC, SOURCE_SHOWN, SPAM_FOUND_MOST, STEPS_MOST, Scheme, ScriptAgent,
-    ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, Seal, SearchProgress, SearchScope, SearchStats, SearchWork,
-    Security, SendBlock, SendCheck, SendReceive, SenderAddresses, SenderMarks, SentFollowUp, ServerSearch, ServerTools, Session, SignInCheck,
-    SignedBy, Skill, SkillTools, SmimeSettings, SourceView, SpamCheck, SpamCheckState, SpamFound, StartIn, SwipeAction, TEMPLATE_TITLE_MAX,
-    TEXT_SIZE_RANGE, TEXT_SIZES, TRACE_DAYS, TRACES_MOST, Tail, Template, ToolRun, TraceEnd, TraceTool, TransferRow, TriageSuggestion,
-    TrustedCertificate, UNDO_SEND_MAX, UndoHold, UpdateCheck, VacationState, View, accent_code, accent_rgb, ai_server, ai_url_is_local,
-    assistant_message_link,
+    Row, RowAction, RuleProposal, RunState, SAVE_DRAFTS_MAX, SKILLS_MOST, SMIME_DOC, SOURCE_SHOWN, SPAM_FOUND_MOST, STANDING_MOST, STEPS_MOST,
+    Scheme, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, Seal, SearchProgress, SearchScope, SearchStats,
+    SearchWork, Security, SendBlock, SendCheck, SendReceive, SenderAddresses, SenderMarks, SentFollowUp, ServerSearch, ServerTools, Session,
+    SignInCheck, SignedBy, Skill, SkillTools, SmimeSettings, SourceView, SpamCheck, SpamCheckState, SpamFound, StandingInstructions, StartIn,
+    SwipeAction, TEMPLATE_TITLE_MAX, TEXT_SIZE_RANGE, TEXT_SIZES, TRACE_DAYS, TRACES_MOST, Tail, Template, ToolRun, TraceEnd, TraceTool, TransferRow,
+    TriageSuggestion, TrustedCertificate, UNDO_SEND_MAX, UndoHold, UpdateCheck, VacationState, View, accent_code, accent_rgb, ai_server,
+    ai_url_is_local, assistant_message_link,
     attached::{AttachedFile, FILES_MESSAGES_MOST, FILES_MOST, FileKind, FilesFilter},
     browser_internals, card_photo,
     cleanup::{Cleanup, OLD_DAYS, OldMail, SenderCleanup},
@@ -82,6 +82,7 @@ pub use session::{
     sweep::{SWEEP_DAYS, StandingSweep, SweepChoice, SweepOf},
     vips::{VIP_FOLDER, VIPS_MAX},
 };
+pub use session::{AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
 pub use session::{FactAmount, FactEvent, FactTask, FactTracking, Facts, STYLE_MOST, ai_reads_file, facts_from};
 #[doc(hidden)]
 pub use session::{run_script_against, script_answer_against};

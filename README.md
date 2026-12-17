@@ -107,6 +107,7 @@ apps/mailcraft-mobile/android/build.sh         # Android: the APK (see apps/mail
 - [How test builds update themselves](docs/updates.md)
 - [Microsoft and Google sign-in](docs/oauth.md)
 - [AI assistants: MailCraft's MCP server](docs/mcp.md)
+- [Evals: grading MailCraft's AI assistant](docs/evals.md)
 - [MailCraft in an organisation: its profile](docs/organisations.md)
 - [Hosting the web build](packaging/web/README.md)
 

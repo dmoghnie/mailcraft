@@ -8,6 +8,11 @@ use std::net::IpAddr;
 use mailcraft_model::{AiEffort, AiEndpoint};
 use serde::{Deserialize, Serialize};
 
+mod instructions;
+
+pub use instructions::{STANDING_MOST, StandingInstructions};
+pub(crate) use instructions::{Standing, commands as standing_commands};
+
 /// Sections on the standalone AI settings rail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

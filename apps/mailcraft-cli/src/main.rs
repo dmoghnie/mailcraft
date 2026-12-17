@@ -484,6 +484,9 @@ fn sender_warning_text(w: &serde_json::Value) -> String {
 }
 
 #[cfg(test)]
+mod evals;
+
+#[cfg(test)]
 mod real_code_mode;
 
 #[cfg(test)]

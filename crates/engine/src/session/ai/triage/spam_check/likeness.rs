@@ -137,7 +137,7 @@ impl Session {
         if error.is_some() {
             log::info!("the spam check goes newest first: Junk's vectors couldn't be made");
         } else {
-            self.ai_count(&profile, sent, &AiAnswer::default());
+            self.ai_count(&profile, PURPOSE, sent, &AiAnswer::default());
             if let Some(junk) = mean(vectors) {
                 let next = self.spam_likest_ask(&account, &profile, junk);
                 self.ai.spam.likeness.accounts.insert(account, next);

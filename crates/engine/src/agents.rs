@@ -111,6 +111,10 @@ impl Session {
         if id == "ai.log" && !self.agents_kept().is_empty() {
             return Err("the AI activity record can include accounts kept from agents".into());
         }
+        // Changing them shows them all too, as they're left.
+        if matches!(id, "ai.instructions" | "ai.setInstructions") && !self.agents_kept().is_empty() {
+            return Err("the standing instructions can include those of accounts kept from agents".into());
+        }
         if id == "assistant.browserPane" {
             return Err("the browser pane controls are for the person using MailCraft".into());
         }

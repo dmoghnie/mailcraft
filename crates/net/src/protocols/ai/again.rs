@@ -24,6 +24,7 @@ pub(super) use wait::{Asked, asked};
 const SECOND_MS: u64 = 1_000;
 #[cfg(test)]
 const SECOND_MS: u64 = 20;
+#[cfg(test)]
 const SECOND: Duration = Duration::from_millis(SECOND_MS);
 /// The most times a question is asked.
 const TRIES: u32 = 4;

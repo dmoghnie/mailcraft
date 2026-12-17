@@ -135,6 +135,7 @@ impl Session {
         let own = own_text(&c.body, &c.styles).trim().to_string();
         let (to, subject, source, forward) = (c.to.clone(), c.subject.clone(), c.source.clone(), c.mode == Some(mailcraft_mime::ReplyMode::Forward));
         let profile = self.ai_route(AiTask::Chat, Some(&account)).map_err(CmdError::Disabled)?.id.clone();
+        let standing = self.standing_for(AiTask::Chat, &account);
         let follow_up = how == RewriteHow::FollowUp;
         let words = match how {
             RewriteHow::FollowUp => FOLLOW_UP,
@@ -162,12 +163,12 @@ impl Session {
                 };
                 q.push_str(&format!("\n\n{what}:\n{a}"));
             }
-            (format!("{WRITE} Write in {language}.{}", self.style_said()), q)
+            (format!("{standing}{WRITE} Write in {language}.{}", self.style_said()), q)
         } else {
             if own.is_empty() {
                 return Err(CmdError::Failed("there's no text to rewrite yet".into()));
             }
-            (format!("{REWRITE} {}", how.asked()), format!("The text:\n<draft>\n{own}\n</draft>"))
+            (format!("{standing}{REWRITE} {}", how.asked()), format!("The text:\n<draft>\n{own}\n</draft>"))
         };
         let ask = self.ai_ask(AiTask::Chat, Some(&account), PURPOSE, AiChat::ask(&system, &question, ANSWER_TOKENS), true)?;
         // One asked for before, still on its way, is dropped as it comes.

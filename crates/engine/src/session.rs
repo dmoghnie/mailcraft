@@ -58,16 +58,17 @@ pub use ai::{
     CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatSummary, ChatTurn, ContextItem, Digest, DigestWhen, FactAmount, FactEvent, FactTask, FactTracking, Facts,
     Fork, INSTRUCTIONS_MOST, KeptScript, MONEY_MOST, McpServer, MeaningProgress, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending, Plan, PlanItem,
     PlanState, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportSaid, Rewrite,
-    RewriteHow, RuleProposal, RunState, SKILLS_MOST, SPAM_FOUND_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam,
-    ScriptReview, ScriptStoreCall, ServerTools, Skill, SkillTools, SpamCheck, SpamCheckState, SpamFound, TRACE_DAYS, TRACES_MOST, Tail, ToolRun,
-    TraceEnd, TraceTool, TriageSuggestion, ai_reads_file, ai_server, ai_url_is_local, assistant_message_link, browser_internals, facts_from,
-    money_of_text, money_said,
+    RewriteHow, RuleProposal, RunState, SKILLS_MOST, SPAM_FOUND_MOST, STANDING_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator,
+    ScriptParam, ScriptReview, ScriptStoreCall, ServerTools, Skill, SkillTools, SpamCheck, SpamCheckState, SpamFound, StandingInstructions,
+    TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file, ai_server, ai_url_is_local, assistant_message_link,
+    browser_internals, facts_from, money_of_text, money_said,
 };
+pub use ai::{AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
 #[cfg(test)]
-pub(crate) use ai::{NearestFound, QueryVector};
+pub(crate) use ai::{NearestFound, QueryVector, shape_of};
 pub(crate) use ai::{
     about_commands, ai_commands, assistant_commands, digest_commands, drafting_commands, mcp_server_commands, needs_me_commands, rewriting_commands,
-    rule_words_commands, spam_check_commands, style_commands, triage_commands,
+    rule_words_commands, spam_check_commands, standing_commands, style_commands, triage_commands,
 };
 #[doc(hidden)]
 pub use ai::{run_script_against, script_answer_against};

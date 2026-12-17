@@ -36,6 +36,7 @@ pub(super) use spam_start::draw as draw_spam_start;
 
 mod replies;
 pub(super) use replies::draw as draw_replies;
+pub(crate) use replies::reply as reply_shown;
 
 mod revoke_browser;
 pub(super) use revoke_browser::draw as draw_revoke_browser;

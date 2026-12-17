@@ -256,3 +256,26 @@ fn provider_context_rejection_requires_a_specific_error_on_a_client_request() {
     assert!(!rejected(413, json!({"message":"request body too large"})));
     assert!(!rejected(400, json!({"type":"invalid_request_error","message":"token field invalid"})));
 }
+
+/// What a server read from its cache is counted apart, among the tokens read: OpenAI's and
+/// DeepSeek's are in their `prompt_tokens` already; Anthropic's are added to its `input_tokens`.
+#[test]
+fn tokens_read_from_a_servers_cache_are_counted() {
+    let server = ModelServer::start();
+    let usage = json!({"prompt_tokens": 1200, "completion_tokens": 5, "prompt_tokens_details": {"cached_tokens": 1024}});
+    server.then("200 OK", &json!({"choices": [{"message": {"content": "A"}, "finish_reason": "stop"}], "usage": usage}).to_string());
+    let a = ask(&endpoint(&server, AiApi::OpenAi), None, &chat()).unwrap();
+    assert_eq!((a.input_tokens, a.cache_read_tokens), (Some(1200), Some(1024)));
+    let usage = json!({"prompt_tokens": 900, "completion_tokens": 5, "prompt_cache_hit_tokens": 640});
+    server.then("200 OK", &json!({"choices": [{"message": {"content": "A"}, "finish_reason": "stop"}], "usage": usage}).to_string());
+    let a = ask(&endpoint(&server, AiApi::OpenAi), None, &chat()).unwrap();
+    assert_eq!((a.input_tokens, a.cache_read_tokens), (Some(900), Some(640)));
+    let usage = json!({"input_tokens": 30, "output_tokens": 5, "cache_read_input_tokens": 2000, "cache_creation_input_tokens": 100});
+    let body = json!({"content": [{"type": "text", "text": "A"}], "stop_reason": "end_turn", "usage": usage});
+    server.then("200 OK", &body.to_string());
+    let a = ask(&endpoint(&server, AiApi::Anthropic), Some(KEY), &chat()).unwrap();
+    assert_eq!((a.input_tokens, a.cache_read_tokens), (Some(2130), Some(2000)));
+    server.then("200 OK", &json!({"choices": [{"message": {"content": "A"}, "finish_reason": "stop"}]}).to_string());
+    let a = ask(&endpoint(&server, AiApi::OpenAi), None, &chat()).unwrap();
+    assert_eq!(a.cache_read_tokens, None, "not said");
+}

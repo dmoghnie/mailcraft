@@ -3,7 +3,14 @@
 //! account's mail let go to it.
 
 mod browser;
+mod instructions;
 mod library;
+mod replies;
+mod spending;
+
+pub(super) use instructions::instructions;
+pub(super) use replies::replies;
+pub(super) use spending::report as spending_report;
 
 use super::*;
 use crate::dialogs::{AiModelForm, ScriptForm, ServerForm, SkillForm, skill_said};

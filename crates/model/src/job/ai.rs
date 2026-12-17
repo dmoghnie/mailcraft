@@ -315,6 +315,9 @@ pub struct AiAnswer {
     /// Its thinking as the server gave it, to go back with the turn ([`AiTurn::thoughts`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub thoughts: Vec<AiThought>,
+    /// How long the question took, from sending it to its answer's end, in milliseconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub millis: Option<u64>,
 }
 
 impl fmt::Debug for AiAnswer {

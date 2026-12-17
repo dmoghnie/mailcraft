@@ -3518,3 +3518,31 @@ count	occurrences	kez
 	Read a conversation	Bir konuşmayı okudu
 	Looked at everything with someone	Bir kişiyle ilgili her şeye baktı
 	Follow a skill	Bir beceriyi izle
+	Told first to MailCraft's AI in every chat, automation and message it writes for you. An account's own go only to models allowed its mail	Sizin için yazdığı her sohbette, otomasyonda ve iletide MailCraft yapay zekâsına ilk olarak verilir. Bir hesabınkiler yalnızca o hesabın postasını alabilen modellere gider
+	Standing instructions	Kalıcı talimatlar
+	Locked: their key isn't in this computer's keychain	Kilitli: anahtarları bu bilgisayarın anahtar zincirinde yok
+	For every account	Tüm hesaplar için
+	Last 13 months	Son 13 ay
+	Scripts' questions	Betiklerin soruları
+	Arriving mail	Gelen posta
+	Spam check	İstenmeyen posta denetimi
+	Summaries and translations	Özetler ve çeviriler
+	Search by meaning	Anlama göre arama
+	Tokens: {n}	Belirteçler: {n}
+	From the server's cache: {n}	Sunucunun önbelleğinden: {n}
+	What MailCraft's AI used and cost, by model, by what it was for and over time. Costs are counted only for models whose prices you gave	MailCraft yapay zekâsının ne kullandığı ve neye mal olduğu; modele, amaca ve zamana göre. Maliyet yalnızca fiyatlarını verdiğiniz modeller için sayılır
+	What was used	Kullanım
+	Nothing used yet.	Henüz bir şey kullanılmadı.
+	In all	Toplam
+	By model	Modele göre
+	A model taken off	Kaldırılmış bir model
+	By what it was for	Amaca göre
+	By month	Aya göre
+	By day	Güne göre
+	All replies…	Tüm yanıtlar…
+	Waiting for the answer	Yanıt bekleniyor
+	Called tools	Araçlar çağrıldı
+	Model: {seconds} s	Model: {seconds} sn
+	Given: {shape}	Aldı: {shape}
+	Gave back: {size}	Döndürdü: {size}
+	Tools and your decisions: {n} s	Araçlar ve kararlarınız: {n} sn

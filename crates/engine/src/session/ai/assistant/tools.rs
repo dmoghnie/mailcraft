@@ -277,6 +277,7 @@ pub(super) fn tools() -> Vec<AiTool> {
                 "ids": {"type": "array", "items": {"type": "string"}, "maxItems": 50},
                 "series": {"type": "boolean", "description": "For an event that repeats: every time, not only the one named"}}, "required": ["ids"]}),
         ),
+        changes::instructions_tool(),
     ]
 }
 

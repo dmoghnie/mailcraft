@@ -3518,3 +3518,31 @@ count	occurrences	előfordulás
 	Read a conversation	Elolvasott egy beszélgetést
 	Looked at everything with someone	Átnézett mindent egy személlyel kapcsolatban
 	Follow a skill	Készség követése
+	Told first to MailCraft's AI in every chat, automation and message it writes for you. An account's own go only to models allowed its mail	Elsőként kapja meg a MailCraft MI-je minden csevegésben, automatizálásban és az Ön helyett írt üzenetben. Egy fiók saját utasításai csak olyan modellekhez jutnak, amelyek megkaphatják a levelezését
+	Standing instructions	Állandó utasítások
+	Locked: their key isn't in this computer's keychain	Zárolva: a kulcsuk nincs a számítógép kulcskarikájában
+	For every account	Minden fiókhoz
+	Last 13 months	Elmúlt 13 hónap
+	Scripts' questions	Szkriptek kérdései
+	Arriving mail	Beérkező levelek
+	Spam check	Levélszemét-ellenőrzés
+	Summaries and translations	Összefoglalók és fordítások
+	Search by meaning	Keresés jelentés szerint
+	Tokens: {n}	Tokenek: {n}
+	From the server's cache: {n}	A kiszolgáló gyorsítótárából: {n}
+	What MailCraft's AI used and cost, by model, by what it was for and over time. Costs are counted only for models whose prices you gave	Mit használt és mennyibe került a MailCraft MI-je, modell, cél és idő szerint. A költség csak azoknál a modelleknél számít, amelyek árát megadta
+	What was used	Felhasználás
+	Nothing used yet.	Még nincs felhasználás.
+	In all	Összesen
+	By model	Modell szerint
+	A model taken off	Eltávolított modell
+	By what it was for	Cél szerint
+	By month	Havonta
+	By day	Naponta
+	All replies…	Minden válasz…
+	Waiting for the answer	Válaszra vár
+	Called tools	Eszközöket hívott
+	Model: {seconds} s	Modell: {seconds} mp
+	Given: {shape}	Kapott: {shape}
+	Gave back: {size}	Visszaadott: {size}
+	Tools and your decisions: {n} s	Eszközök és az Ön döntései: {n} mp

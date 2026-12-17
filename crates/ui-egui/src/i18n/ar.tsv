@@ -3522,3 +3522,31 @@ count	occurrences	مرات
 	Read a conversation	قرأ محادثة
 	Looked at everything with someone	اطلع على كل ما يخص شخصًا
 	Follow a skill	اتباع مهارة
+	Told first to MailCraft's AI in every chat, automation and message it writes for you. An account's own go only to models allowed its mail	تُعطى أولاً لذكاء MailCraft الاصطناعي في كل محادثة وأتمتة ورسالة يكتبها لك. تعليمات الحساب لا تذهب إلا إلى النماذج المسموح لها ببريده
+	Standing instructions	تعليمات دائمة
+	Locked: their key isn't in this computer's keychain	مقفلة: مفتاحها ليس في سلسلة مفاتيح هذا الحاسوب
+	For every account	لكل الحسابات
+	Last 13 months	آخر 13 شهرًا
+	Scripts' questions	أسئلة البرامج النصية
+	Arriving mail	البريد الوارد
+	Spam check	فحص البريد العشوائي
+	Summaries and translations	الملخصات والترجمات
+	Search by meaning	البحث حسب المعنى
+	Tokens: {n}	الرموز: {n}
+	From the server's cache: {n}	من ذاكرة الخادم المؤقتة: {n}
+	What MailCraft's AI used and cost, by model, by what it was for and over time. Costs are counted only for models whose prices you gave	ما استخدمه ذكاء MailCraft الاصطناعي وكلفته، حسب النموذج والغرض وعبر الزمن. لا تُحسب التكلفة إلا للنماذج التي أدخلت أسعارها
+	What was used	الاستخدام
+	Nothing used yet.	لم يُستخدم شيء بعد.
+	In all	الإجمالي
+	By model	حسب النموذج
+	A model taken off	نموذج محذوف
+	By what it was for	حسب الغرض
+	By month	حسب الشهر
+	By day	حسب اليوم
+	All replies…	كل الردود…
+	Waiting for the answer	في انتظار الرد
+	Called tools	استدعى أدوات
+	Model: {seconds} s	النموذج: {seconds} ث
+	Given: {shape}	تلقّى: {shape}
+	Gave back: {size}	أعاد: {size}
+	Tools and your decisions: {n} s	الأدوات وقراراتك: {n} ث
