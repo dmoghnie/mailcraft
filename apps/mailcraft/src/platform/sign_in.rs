@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 #[cfg(any(target_os = "macos", test))]
-mod login_items;
+pub(super) mod login_items;
 
 /// Whether starting at sign-in is offered: not in a portable copy, nor in a sandbox.
 pub(crate) fn offered(portable: bool) -> bool {
@@ -112,13 +112,13 @@ impl Looked {
 }
 
 /// Flatpak's or Snap's sandbox, where an app is started at sign-in by the sandbox's portal.
-fn sandboxed() -> bool {
+pub(crate) fn sandboxed() -> bool {
     cfg!(all(unix, not(target_os = "macos")))
         && (std::env::var_os("FLATPAK_ID").is_some() || Path::new("/.flatpak-info").exists() || std::env::var_os("SNAP").is_some())
 }
 
 /// The program the entry starts: this one, or the AppImage it runs from.
-fn program() -> Option<PathBuf> {
+pub(crate) fn program() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let var = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
     Some(program_of(exe, var("APPIMAGE").filter(|i| i.is_file()), var("APPDIR")))
@@ -136,7 +136,7 @@ fn program_of(exe: PathBuf, appimage: Option<PathBuf>, appdir: Option<PathBuf>) 
 }
 
 #[cfg(windows)]
-mod system {
+pub(crate) mod system {
     use std::path::Path;
 
     /// Where Windows keeps what starts as the user signs in, per user.
@@ -169,7 +169,13 @@ mod system {
     /// Whether the value `name` starts this program, and Windows' own startup settings haven't
     /// turned it off.
     pub(super) fn on_as(name: &str, program: &Path) -> bool {
-        windows_registry::CURRENT_USER.open(RUN).and_then(|k| k.get_string(name)).is_ok_and(|v| v.trim().eq_ignore_ascii_case(&command(program)))
+        on_command(name, &command(program))
+    }
+
+    /// Whether the value `name` holds `command`, and Windows' own startup settings haven't
+    /// turned it off (work in the background's value too, `background_agent.rs`).
+    pub(crate) fn on_command(name: &str, command: &str) -> bool {
+        windows_registry::CURRENT_USER.open(RUN).and_then(|k| k.get_string(name)).is_ok_and(|v| v.trim().eq_ignore_ascii_case(command))
             && !turned_off(name)
     }
 
@@ -181,9 +187,14 @@ mod system {
     /// The value `name` written to start this program, or taken away (none there is fine). Turned
     /// on here, it's on in Windows' startup settings too: what they had for it is taken away.
     pub(super) fn set_as(name: &str, program: &Path, on: bool) -> Result<(), String> {
+        set_command(name, &command(program), on)
+    }
+
+    /// The value `name` written to run `command`, or taken away, as [`set_as`] does.
+    pub(crate) fn set_command(name: &str, command: &str, on: bool) -> Result<(), String> {
         let key = windows_registry::CURRENT_USER.create(RUN).map_err(|e| e.to_string())?;
         if on {
-            key.set_string(name, command(program)).map_err(|e| e.to_string())?;
+            key.set_string(name, command).map_err(|e| e.to_string())?;
             return remove(APPROVED, name);
         }
         remove(RUN, name)?;
@@ -282,7 +293,7 @@ mod system {
 }
 
 #[cfg(target_os = "macos")]
-mod system {
+pub(crate) mod system {
     use std::io::Read;
     use std::path::{Path, PathBuf};
     use std::time::Duration;
@@ -312,10 +323,15 @@ mod system {
         set_in(&agents, program, on)
     }
 
-    /// Whether Login Items allow MailCraft's launch agent: none when that can't be told. Slow:
-    /// the records list every user's items, read here and kept nowhere (nor logged).
+    /// Whether Login Items allow MailCraft's launch agent: none when that can't be told.
     pub(super) fn allowed(_program: &Path) -> Option<bool> {
-        let plist = agents()?.join(format!("{LABEL}.plist"));
+        login_items_allow(&agents()?.join(format!("{LABEL}.plist")))
+    }
+
+    /// Whether Login Items allow the launch agent whose file is `plist` (work in the
+    /// background's too, `background_agent.rs`): none when that can't be told. Slow: the records
+    /// list every user's items, read here and kept nowhere (nor logged).
+    pub(crate) fn login_items_allow(plist: &Path) -> Option<bool> {
         let dump = dumpbtm()?;
         super::login_items::allowed(&String::from_utf8_lossy(&dump), plist.to_str()?)
     }
@@ -340,7 +356,7 @@ mod system {
 
     /// Whether the launch agent in the folder `agents` starts this program.
     pub(super) fn on_in(agents: &Path, program: &Path) -> bool {
-        std::fs::read_to_string(agents.join(format!("{LABEL}.plist"))).is_ok_and(|p| p.contains(&format!("<string>{}</string>", xml(program))))
+        std::fs::read_to_string(agents.join(format!("{LABEL}.plist"))).is_ok_and(|p| p.contains(&format!("<string>{}</string>", super::xml(program))))
     }
 
     /// The launch agent written in `agents`, or taken away (none there is fine). macOS loads it
@@ -361,14 +377,15 @@ mod system {
     pub(super) fn agent(program: &Path) -> String {
         format!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>Label</key>\n\t<string>{LABEL}</string>\n\t<key>ProgramArguments</key>\n\t<array>\n\t\t<string>{}</string>\n\t</array>\n\t<key>RunAtLoad</key>\n\t<true/>\n\t<key>ProcessType</key>\n\t<string>Interactive</string>\n</dict>\n</plist>\n",
-            xml(program)
+            super::xml(program)
         )
     }
+}
 
-    /// A path as XML text.
-    fn xml(program: &Path) -> String {
-        program.to_string_lossy().replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
-    }
+/// A path as XML text (a launch agent's).
+#[cfg(any(target_os = "macos", test))]
+pub(crate) fn xml(path: &Path) -> String {
+    path.to_string_lossy().replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
 #[cfg(test)]

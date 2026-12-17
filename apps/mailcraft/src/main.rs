@@ -333,6 +333,19 @@ fn main() -> eframe::Result {
     // A logo copied with it from older Word or Outlook, a file of Office's own, comes along too.
     mailcraft_ui_egui::set_clipboard_html(|| clipboard_html().map(desktop::office_pictures));
     let launch = Launch::resolve(args, opened);
+    // `mailcraft --background on|off|status` from a terminal (design H): said there, and no window
+    // opens. The system's own start for work in the background ends here too, for now.
+    if let Some(word) = platform::background_agent::asked(&launch.args) {
+        let place = platform::background_agent::Place {
+            portable: launch.portable.dir.is_some(),
+            sample: launch.sample,
+            root: launch.root.as_deref(),
+            chosen: launch.chosen,
+        };
+        let (said, done) = platform::background_agent::terminal(word, &place);
+        say_out(&said);
+        std::process::exit(if done { 0 } else { 1 });
+    }
     // MailCraft's Flatpak under its id before 0.36 kept its mail in that id's sandbox: brought
     // across before anything is made in this one's.
     if !launch.chosen
