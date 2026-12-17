@@ -21,6 +21,8 @@ impl Session {
     /// Mail new in Sent (`arrived`, past its mark) and the copies there of mail sent from here:
     /// the rules for mail sent run on them, and nothing is announced.
     pub(in crate::session) fn sent_arrived(&mut self, account: &str, folder: &str, arrived: Vec<Summary>) {
+        // What the person promised or asked for in it, where they asked for that.
+        self.commitments_sent(&arrived);
         // No rule for mail sent: nothing to look for (a Sent of 50,000 was read through at each
         // of its changes).
         if !self.rules.iter().any(|r| r.sent && r.enabled) {

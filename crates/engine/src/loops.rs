@@ -9,11 +9,13 @@
 //! the person's approving, declining and cancelling them (`approving.rs`), what the agent's tools
 //! that act at once do to them (`tools.rs`), a loop the agent proposed started once the person
 //! approves it, with its thread approval (`starting.rs`), and what the window is told of those
-//! that need the person (`attention.rs`).
+//! that need the person (`attention.rs`). Beside them, the commitments the model finds in mail
+//! (`commitments.rs`).
 
 mod approving;
 mod attention;
 mod commands;
+mod commitments;
 mod keeping;
 mod open;
 mod reports;

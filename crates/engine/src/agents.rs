@@ -32,7 +32,7 @@ const PEOPLE_MAX: usize = 50;
 /// (`dataFile.idle`) begins the schedule's backup, so only the window says it, from what the
 /// person does. What MailCraft's own AI may do without asking (Always allow) is the person's
 /// to say alone, too: an agent, a script or the assistant granting it would ask no one.
-pub const PERSON_ONLY: [&str; 19] = [
+pub const PERSON_ONLY: [&str; 20] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",
@@ -52,6 +52,7 @@ pub const PERSON_ONLY: [&str; 19] = [
     "loop.resume",
     "options.agentSendHold",
     "options.agentSendingPaused",
+    "options.commitments",
 ];
 
 /// Why an agent can't run one of [`PERSON_ONLY`]: an MCP server's, a backup's, and saying
@@ -61,6 +62,9 @@ const BACKUP_PERSON_ONLY_SAID: &str =
     "Only the person using MailCraft backs up its data folder (File › Options › Data files): a backup copies every account's mail into a folder";
 const ALWAYS_PERSON_ONLY_SAID: &str =
     "Only the person using MailCraft says what its AI may do without asking (AI settings): nothing else may grant it";
+/// Why an agent can't turn on reading an account's mail for commitments: it sends that mail to
+/// a model, which only the person allows.
+const COMMITMENTS_PERSON_ONLY_SAID: &str = "Only the person using MailCraft says whose mail its AI reads for commitments (AI settings)";
 /// Why an agent can't approve or decline what MailCraft's AI sends, reopen a loop or resume one the
 /// person paused (each wakes it, and a paused loop sends nothing without asking) or change how
 /// it sends: an agent mustn't approve its own messages, nor lift the person's stops.
@@ -136,6 +140,10 @@ impl Session {
         if matches!(id, "ai.instructions" | "ai.setInstructions") && !self.agents_kept().is_empty() {
             return Err("the standing instructions can include those of accounts kept from agents".into());
         }
+        // Both list the commitments found in every account's mail, a kept one's too.
+        if matches!(id, "commitment.list" | "loops.open") && !self.agents_kept().is_empty() {
+            return Err("the commitments can include those of accounts kept from agents".into());
+        }
         if id == "assistant.browserPane" {
             return Err("the browser pane controls are for the person using MailCraft".into());
         }
@@ -148,6 +156,7 @@ impl Session {
         if PERSON_ONLY.contains(&id) {
             let said = match id {
                 "dataFile.idle" => IDLE_PERSON_ONLY_SAID,
+                "options.commitments" => COMMITMENTS_PERSON_ONLY_SAID,
                 "assistant.allow" | "assistant.allowPause" => ALWAYS_PERSON_ONLY_SAID,
                 "loop.approve" | "loop.decline" | "loop.reopen" | "loop.resume" | "options.agentSendHold" | "options.agentSendingPaused" => {
                     LOOPS_PERSON_ONLY_SAID

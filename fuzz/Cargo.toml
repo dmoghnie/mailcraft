@@ -9,6 +9,7 @@ workspace = { members = ["."] }
 # One binary per target, each kept out of `cargo test`, `cargo doc` and `cargo bench`.
 bin = [
     { name = "ai_facts", bench = false, test = false, doc = false, path = "fuzz_targets/ai/facts.rs" }, # what a language model found to act on in a message
+    { name = "ai_commitments", bench = false, test = false, doc = false, path = "fuzz_targets/ai/commitments.rs" }, # the commitments a language model found in a message, and whether later mail fulfils one
     { name = "file_text", bench = false, test = false, doc = false, path = "fuzz_targets/attachments/file_text.rs" }, # a PDF or an Office file read as text for MailCraft's AI
     { name = "pdf_pages", bench = false, test = false, doc = false, path = "fuzz_targets/attachments/pdf_pages.rs" }, # a scanned PDF's pages drawn for MailCraft's AI
     { name = "ai_script", bench = false, test = false, doc = false, path = "fuzz_targets/ai/script.rs" }, # the scripts MailCraft's AI writes, run against made-up answers

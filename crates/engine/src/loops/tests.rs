@@ -10,6 +10,7 @@ use crate::Session;
 mod approving;
 mod commands;
 mod held;
+mod commitments;
 mod keeping;
 mod reports;
 mod sending;

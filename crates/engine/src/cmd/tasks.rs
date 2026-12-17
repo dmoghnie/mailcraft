@@ -5,7 +5,9 @@ use mailcraft_model::pim::{Task, TaskPriority, TaskStatus};
 use super::*;
 use crate::session::pim::{TaskHeading, TaskLine, TasksOrder, set_parent};
 
+mod commitments;
 mod loops;
+pub(super) use commitments::commands as commitment_commands;
 pub(super) use loops::commands as loop_commands;
 
 /// What a task's params look like (create and update; update also takes its `uid`).

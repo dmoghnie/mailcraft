@@ -298,6 +298,10 @@ pub struct AiPrefs {
     /// The agent sends nothing without asking, whatever a conversation's approval allows.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub agent_sending_paused: bool,
+    /// The accounts whose new mail the model for quick decisions reads for commitments
+    /// (`loops/commitments.rs`), where their mail may go to it: none until the person turns one on.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub commitments: BTreeSet<String>,
 }
 
 impl AiPrefs {

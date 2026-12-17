@@ -639,6 +639,8 @@ pub(crate) struct LoopsKept {
     /// The loops that came to need the person, by id, for the window to tell of
     /// (`loops/attention.rs`).
     pub(crate) attention: Vec<String>,
+    /// The commitments found in mail, and the questions about them (`loops/commitments.rs`).
+    pub(crate) commitments: mailcraft_model::loops::Ledger,
 }
 
 const NOTICE_MAX: usize = 50;

@@ -68,6 +68,7 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `ical` | iCalendar, written and read back; WebDAV `multistatus` replies, a `PROPPATCH`'s among them |
 | `vcard` | vCard, written and read back |
 | `ai_facts` | What a language model answered when asked what's to act on in a message: read without a crash, its lists capped |
+| `ai_commitments` | What the model for quick decisions answered when asked for the commitments in a message, or whether later mail fulfils one: read without a crash, at most five kept, each text capped |
 | `file_text` | A PDF, or a Word, Excel or PowerPoint file, read as text for MailCraft's AI: no crash, its text capped |
 | `pdf_pages` | A scanned PDF's first pages drawn as JPEG pictures for MailCraft's AI: no crash, no more pages than asked |
 | `ai_script` | A script MailCraft's AI wrote, its calls answered by made-up data: it ends, bounded, without a crash |

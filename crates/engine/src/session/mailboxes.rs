@@ -367,6 +367,8 @@ impl Session {
             self.automations_arrived(&left);
             // What MailCraft's AI suggests for it, kept for the person to apply.
             self.triage_arrived(&left);
+            // Who promised what to whom in it, where the person asked for that.
+            self.commitments_arrived(&left);
             self.needs_me_arrived(left);
         }
         // With the Focused Inbox on, Other's mail comes in quietly unless asked for (issue #199):
