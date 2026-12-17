@@ -10,7 +10,7 @@ use mailcraft_model::{FolderRole, MessageKey};
 
 use super::changeset::MadeBy;
 use super::*;
-use crate::allowing::{AllowSource, Allowable, Asked, Verdict, Why};
+use crate::allowing::{AllowSource, Allowable, Asked, Offer, Verdict, Why};
 use crate::session::MoveTarget;
 
 /// Tools whose proposals are never made unasked, whatever they'd change: they're approved on
@@ -168,11 +168,7 @@ impl Session {
     /// Whether `chat`'s proposal `call` could be always allowed from now on (the card's "Always
     /// allow this"): one Undo puts back, not from a run arriving mail started; the rule it would
     /// add, or why not.
-    pub(in crate::session::ai::assistant) fn always_offer(
-        &mut self,
-        chat: &Chat,
-        call: &AiToolCall,
-    ) -> Result<(Allowable, BTreeSet<String>, AllowSource), Why> {
+    pub(in crate::session::ai::assistant) fn always_offer(&mut self, chat: &Chat, call: &AiToolCall) -> Result<Offer, Why> {
         if chat.started_by_mail {
             return Err(Why::StartedByMail);
         }
@@ -181,13 +177,30 @@ impl Session {
         }
         let planned = self.folders_proposed(chat);
         let change = self.change_to_make(chat, &call.name, &call.input, &planned).map_err(|_| Why::NotReversible)?;
-        let (actions, accounts) = self.allowable(&change)?;
-        let source = Self::allow_source(chat).ok_or(Why::NoRule)?;
-        // A mark of both read and flagged would need two rules: offered for one kind alone.
-        match actions.as_slice() {
-            [one] => Ok((one.clone(), accounts, source)),
-            _ => Err(Why::NotReversible),
-        }
+        offer_of(chat, &call.name, self.allowable(&change))
+    }
+}
+
+/// The rule `chat`'s proposal by tool `tool` could add, from what Always allow knows of its
+/// change (`allowable`): none from a run arriving mail started, from a tool approved on a path of
+/// its own, or for a change Undo can't put back.
+pub(in crate::session::ai::assistant) fn offer_of(
+    chat: &Chat,
+    tool: &str,
+    allowable: Result<(Vec<Allowable>, BTreeSet<String>), Why>,
+) -> Result<Offer, Why> {
+    if chat.started_by_mail {
+        return Err(Why::StartedByMail);
+    }
+    if NEVER.contains(&tool) {
+        return Err(Why::NotReversible);
+    }
+    let (actions, accounts) = allowable?;
+    let source = Session::allow_source(chat).ok_or(Why::NoRule)?;
+    // A mark of both read and flagged would need two rules: offered for one kind alone.
+    match actions.as_slice() {
+        [one] => Ok(Offer { action: one.clone(), accounts, source }),
+        _ => Err(Why::NotReversible),
     }
 }
 

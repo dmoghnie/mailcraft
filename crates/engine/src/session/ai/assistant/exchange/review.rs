@@ -3,9 +3,11 @@
 //! (`review.list`), and the person's decision on any of them (`review.decide`), made chat by chat
 //! as each card's own Approve and Decline make it. Only what Undo puts back may be approved
 //! together with others ("bulk"): a message sent, something deleted for good, and anything Undo
-//! can't put back from a run arriving mail started are approved one at a time, on their own.
-//! Deciding is the person's alone (`review.decide` is in `crate::agents::PERSON_ONLY`).
+//! can't put back from a run arriving mail started are approved one at a time, on their own; so
+//! is a loop's message, its first (starting the loop) too. Deciding is the person's alone
+//! (`review.decide` is in `crate::agents::PERSON_ONLY`).
 
+use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::*;
@@ -16,29 +18,86 @@ const WHERE: &str = "AI assistant";
 const LISTED_MOST: usize = 500;
 /// Tools whose change is gone for good once made: never approved with others.
 const GONE_FOR_GOOD: [&str; 1] = ["delete_items"];
+/// Tools whose approval sends a message: a loop's first (starting it) and the next ones. Each is
+/// approved on its own card, read in full, never with others (owner decision 1).
+const SENDS: [&str; 2] = [mailcraft_model::loops::SEND_IN_LOOP, mailcraft_model::loops::START_LOOP];
+
+/// What a proposal's chat was started by.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ReviewOrigin {
+    /// The person's own chat.
+    Chat,
+    /// An automation, at its time, as mail arrived, or run now.
+    Schedule,
+    MailArrival,
+    RunNow,
+    /// An open loop.
+    Loop,
+}
+
+/// A proposal waiting for the person, as the review inbox lists it (`review.list`).
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewItem {
+    pub chat: String,
+    pub title: String,
+    pub origin: ReviewOrigin,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub automation: Option<String>,
+    #[serde(rename = "loop", skip_serializing_if = "Option::is_none")]
+    pub loop_id: Option<String>,
+    pub call: String,
+    pub tool: String,
+    /// Its card's line.
+    pub what: String,
+    pub accounts: Vec<String>,
+    /// When its chat last changed (Unix seconds).
+    pub at: i64,
+    /// Undo puts it back.
+    pub reversible: bool,
+    /// It may be approved with others.
+    pub bulk: bool,
+    /// Who sent the mail that started its run, when arriving mail did.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from_mail: Option<String>,
+    /// From such a run: a message to people not on that mail.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to_outsiders: Option<bool>,
+    /// The rule approving it with "Always allow this" would add; none where it can't be offered
+    /// (a send, a loop's message, a delete, Junk Email, rules, settings, a run mail started).
+    #[serde(skip)]
+    pub offer: Option<crate::allowing::Offer>,
+}
 
 /// What a proposal's chat was started by, as the list says it.
-fn origin(chat: &Chat) -> &'static str {
+fn origin(chat: &Chat) -> ReviewOrigin {
     if chat.loop_id.is_some() {
-        return "loop";
+        return ReviewOrigin::Loop;
     }
     match chat.automation_origin {
-        Some(AutomationOrigin::Schedule) => "schedule",
-        Some(AutomationOrigin::MailArrival) => "mailArrival",
-        Some(AutomationOrigin::RunNow) => "runNow",
-        Some(AutomationOrigin::Loop) => "loop",
-        None if chat.started_by_mail => "mailArrival",
-        None => "chat",
+        Some(AutomationOrigin::Schedule) => ReviewOrigin::Schedule,
+        Some(AutomationOrigin::MailArrival) => ReviewOrigin::MailArrival,
+        Some(AutomationOrigin::RunNow) => ReviewOrigin::RunNow,
+        Some(AutomationOrigin::Loop) => ReviewOrigin::Loop,
+        None if chat.started_by_mail => ReviewOrigin::MailArrival,
+        None => ReviewOrigin::Chat,
     }
 }
 
 impl Session {
+    /// Every proposal waiting for the person, newest first, for the window's review inbox and
+    /// the cards' "Always allow this": the chats that wait are read for it, never marked read.
+    pub fn review_waiting(&mut self) -> Vec<ReviewItem> {
+        self.review_items()
+    }
+
     /// Every proposal waiting for the person, newest first (`review.list`): its chat and call,
     /// what it does, where it came from, and whether it may be approved with others.
-    pub(crate) fn review_items(&mut self) -> Vec<Value> {
+    pub(crate) fn review_items(&mut self) -> Vec<ReviewItem> {
         self.assistant_load();
         let ids: Vec<String> = self.ai.assistant.heads.iter().filter(|h| !h.locked && h.waits_on_you != Some(false)).map(|h| h.id.clone()).collect();
-        let mut items: Vec<(i64, Value)> = Vec::new();
+        let mut items: Vec<ReviewItem> = Vec::new();
         for id in ids {
             let Ok(chat) = self.assistant_chat(&id).map(|c| c.clone()) else { continue };
             let at = chat.turns.last().map_or(chat.updated, |t| t.at);
@@ -47,50 +106,43 @@ impl Session {
                 if items.len() >= LISTED_MOST {
                     break;
                 }
-                let item = self.review_item(&chat, &call, &planned, at);
-                items.push((at, item));
+                items.push(self.review_item(&chat, &call, &planned, at));
             }
         }
-        items.sort_by_key(|i| std::cmp::Reverse(i.0));
-        items.into_iter().map(|(_, v)| v).collect()
+        items.sort_by_key(|i| std::cmp::Reverse(i.at));
+        items
     }
 
     /// Proposal `call` of `chat` (the folders proposed with it `planned`), as the list has it.
-    fn review_item(&mut self, chat: &Chat, call: &AiToolCall, planned: &[changes::NewFolder], at: i64) -> Value {
+    fn review_item(&mut self, chat: &Chat, call: &AiToolCall, planned: &[changes::NewFolder], at: i64) -> ReviewItem {
         let what = chat.run(&call.id).map(|r| r.what.clone()).unwrap_or_default();
         let allowable = self.change_to_make(chat, &call.name, &call.input, planned).ok().map(|change| self.allowable(&change));
+        let offer = allowable.clone().and_then(|a| changes::offer_of(chat, &call.name, a).ok());
         let (reversible, accounts) = match allowable {
             Some(Ok((_, accounts))) => (true, accounts.into_iter().collect()),
             _ => (false, chat.accounts.clone()),
         };
-        let sends = call.name == mailcraft_model::loops::SEND_IN_LOOP;
+        let sends = SENDS.contains(&call.name.as_str());
         let gone = GONE_FOR_GOOD.contains(&call.name.as_str());
         let bulk = !sends && !gone && (reversible || !chat.started_by_mail);
-        let mut v = json!({
-            "chat": chat.id,
-            "title": chat.title,
-            "origin": origin(chat),
-            "call": call.id,
-            "tool": call.name,
-            "what": what,
-            "accounts": accounts,
-            "at": at,
-            "reversible": reversible,
-            "bulk": bulk,
-        });
-        if let Some(name) = &chat.automation {
-            v["automation"] = json!(name);
+        let arrival = chat.arrived.as_ref().filter(|_| chat.started_by_mail);
+        ReviewItem {
+            chat: chat.id.clone(),
+            title: chat.title.clone(),
+            origin: origin(chat),
+            automation: chat.automation.clone(),
+            loop_id: chat.loop_id.clone(),
+            call: call.id.clone(),
+            tool: call.name.clone(),
+            what,
+            accounts,
+            at,
+            reversible,
+            bulk,
+            from_mail: arrival.map(|a| a.from.join(", ")),
+            to_outsiders: arrival.map(|_| self.writes_to_outsiders(chat, call)),
+            offer,
         }
-        if let Some(l) = &chat.loop_id {
-            v["loop"] = json!(l);
-        }
-        if chat.started_by_mail
-            && let Some(arrival) = &chat.arrived
-        {
-            v["fromMail"] = json!(arrival.from.join(", "));
-            v["toOutsiders"] = json!(self.writes_to_outsiders(chat, call));
-        }
-        v
     }
 
     /// What proposal `call` of chat `chat` does, when it's approved on its own only (not "bulk");
@@ -100,7 +152,7 @@ impl Session {
         let proposed = chat.proposals().into_iter().find(|c| c.id == call)?;
         let planned = self.folders_proposed(&chat);
         let item = self.review_item(&chat, &proposed, &planned, chat.updated);
-        (item["bulk"] == false).then(|| item["what"].as_str().unwrap_or_default().to_string())
+        (!item.bulk).then_some(item.what)
     }
 
     /// `review.decide`: `items` approved (`approve`) or declined, chat by chat. Several are

@@ -46,7 +46,7 @@ pub use context::{
     ITEMS_MOST as CONTEXT_ITEMS_MOST, LeftOut,
 };
 pub(super) use context::{MESSAGE_CHARS, cut};
-pub use exchange::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState};
+pub use exchange::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState, ReviewItem, ReviewOrigin};
 pub(super) use kept::{INSTRUCTIONS_DOC, Kept, MEMORY_DOC, write_sealed};
 pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as assistant_message_link};
 pub use script::{KeptScript, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall};

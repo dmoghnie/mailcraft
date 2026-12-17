@@ -140,6 +140,15 @@ impl AllowRule {
     }
 }
 
+/// The rule a proposal waiting for the person could add, were it approved with "Always allow
+/// this": its one kind of change, the accounts it touches, and where it comes from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Offer {
+    pub action: Allowable,
+    pub accounts: BTreeSet<String>,
+    pub source: AllowSource,
+}
+
 /// Whether a change is made or asked, and why it's asked.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Verdict {

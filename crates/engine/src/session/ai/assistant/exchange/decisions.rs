@@ -18,9 +18,11 @@ impl Session {
             self.skills_load();
         }
         self.ai.assistant.traces.decided(id, self.clock.now);
-        // A loop's message is approved on its own card, with whom it goes to and what more may go
-        // after it (owner decision 1): never among all approved at once. Declined with them, it is.
-        let one_by_one = |c: &AiToolCall| approve && call.is_none() && c.name == mailcraft_model::loops::SEND_IN_LOOP;
+        // A loop's message, its first (starting the loop) too, is approved on its own card, with
+        // whom it goes to and what more may go after it (owner decision 1): never among all
+        // approved at once. Declined with them, it is.
+        let loops = [mailcraft_model::loops::SEND_IN_LOOP, mailcraft_model::loops::START_LOOP];
+        let one_by_one = |c: &AiToolCall| approve && call.is_none() && loops.contains(&c.name.as_str());
         let mut open: Vec<AiToolCall> = chat.proposals().into_iter().filter(|c| call.is_none_or(|x| x == c.id) && !one_by_one(c)).collect();
         // New folders first, moves and deletes last: `changes::made_order`.
         open.sort_by_key(|c| super::changes::made_order(&c.name));
@@ -88,10 +90,9 @@ impl Session {
         let chat = self.assistant_chat(id)?.clone();
         let proposed =
             chat.proposals().into_iter().find(|c| c.id == call).ok_or_else(|| CmdError::Disabled("nothing proposed waits for that".into()))?;
-        let (action, accounts, source) =
-            self.always_offer(&chat, &proposed).map_err(|why| CmdError::Disabled(format!("it can't be always allowed: {}", why.said())))?;
-        self.prefs.ai.always =
-            crate::allowing::with_allowed(&self.prefs.ai.always, &action, &accounts, &source, self.clock.now).map_err(CmdError::Params)?;
+        let offer = self.always_offer(&chat, &proposed).map_err(|why| CmdError::Disabled(format!("it can't be always allowed: {}", why.said())))?;
+        self.prefs.ai.always = crate::allowing::with_allowed(&self.prefs.ai.always, &offer.action, &offer.accounts, &offer.source, self.clock.now)
+            .map_err(CmdError::Params)?;
         Ok(())
     }
 
