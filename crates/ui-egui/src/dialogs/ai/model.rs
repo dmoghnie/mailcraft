@@ -397,6 +397,8 @@ fn thinking(e: Option<AiEffort>) -> &'static str {
         Some(AiEffort::Low) => tl!("Low"),
         Some(AiEffort::Medium) => tl!("Medium"),
         Some(AiEffort::High) => tl!("High"),
+        Some(AiEffort::XHigh) => tl!("Extra high"),
+        Some(AiEffort::Max) => tl!("Maximum"),
     }
 }
 

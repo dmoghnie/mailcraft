@@ -213,7 +213,8 @@ impl Session {
                 t.at = at;
             }
             _ => {
-                let turn = AiTurn { role: AiRole::User, text: text.to_string(), calls: Vec::new(), results, images: Vec::new() };
+                let turn =
+                    AiTurn { role: AiRole::User, text: text.to_string(), calls: Vec::new(), results, images: Vec::new(), thoughts: Vec::new() };
                 chat.turns.push(ChatTurn {
                     turn,
                     thinking: String::new(),
@@ -365,7 +366,8 @@ impl Session {
                 let calling = !a.calls.is_empty();
                 let calls = own_ids(&chat, a.calls);
                 let sources = chat.sources_of(&a.text);
-                let turn = AiTurn { role: AiRole::Assistant, text: a.text, calls, results: Vec::new(), images: Vec::new() };
+                // Its thinking goes back with it, unchanged, as the server asks.
+                let turn = AiTurn { role: AiRole::Assistant, text: a.text, calls, results: Vec::new(), images: Vec::new(), thoughts: a.thoughts };
                 let at = self.clock.now;
                 chat.turns.push(ChatTurn {
                     turn,
@@ -463,7 +465,7 @@ impl Session {
         let results = self.settle_open(&mut chat, "");
         // What the person said meanwhile to steer it goes with what the tools gave.
         let (text, context, context_text) = if stopped { Default::default() } else { self.steer_take(&mut chat) };
-        let turn = AiTurn { role: AiRole::User, text, calls: Vec::new(), results, images: Vec::new() };
+        let turn = AiTurn { role: AiRole::User, text, calls: Vec::new(), results, images: Vec::new(), thoughts: Vec::new() };
         let at = self.clock.now;
         chat.turns.push(ChatTurn { turn, thinking: String::new(), context, context_text, cut: false, stopped: false, at, sources: Vec::new() });
         self.put_chat(chat);
@@ -678,7 +680,7 @@ impl Session {
         let open = !chat.open_calls().is_empty();
         if open {
             let results = self.settle_open(&mut chat, "Stopped: nothing changed.");
-            let turn = AiTurn { role: AiRole::User, text: String::new(), calls: Vec::new(), results, images: Vec::new() };
+            let turn = AiTurn { role: AiRole::User, text: String::new(), calls: Vec::new(), results, images: Vec::new(), thoughts: Vec::new() };
             let at = self.clock.now;
             chat.turns.push(ChatTurn {
                 turn,

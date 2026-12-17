@@ -3523,3 +3523,5 @@ count	occurrences	wystąpieniach
 	Price of a million tokens written to the cache	Cena miliona tokenów zapisanych w pamięci podręcznej
 	As tokens read	Jak przeczytane tokeny
 	{read} of them read from the provider's cache, {written} written to it	W tym {read} przeczytanych z pamięci podręcznej dostawcy, {written} zapisanych w niej
+	Extra high	Bardzo wysoki
+	Maximum	Maksymalny

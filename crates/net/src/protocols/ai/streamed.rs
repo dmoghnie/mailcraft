@@ -6,7 +6,7 @@
 
 use std::io::{self, Write};
 
-use mailcraft_model::{AiAnswer, AiApi, AiToolCall};
+use mailcraft_model::{AiAnswer, AiApi, AiThought, AiToolCall};
 use serde_json::{Value, json};
 
 use super::*;
@@ -44,6 +44,8 @@ pub(super) struct Building {
     pub cache_write_tokens: Option<u64>,
     /// What it read past the cache's mark, for a server that counts that alone (Anthropic's).
     pub uncached_tokens: Option<u64>,
+    /// Its thinking as the server gave it, to be sent back (Anthropic's), at most a few dozen.
+    pub thoughts: Vec<AiThought>,
     /// The server said the answer is whole (`[DONE]`, a finish reason, `message_stop`).
     pub done: bool,
 }
@@ -87,6 +89,7 @@ impl Building {
             output_tokens: self.output_tokens,
             cache_read_tokens: self.cache_read_tokens,
             cache_write_tokens: self.cache_write_tokens,
+            thoughts: self.thoughts,
             ..AiAnswer::default()
         })
     }

@@ -2,18 +2,21 @@
 
 use super::streamed::Building;
 use super::*;
-use mailcraft_model::{AiRole, AiToolCall, AiTurn};
+use mailcraft_model::{AiRole, AiThought, AiToolCall, AiTurn};
 use serde_json::json;
 
 mod caching;
+mod thinking;
 #[cfg(test)]
 pub(crate) use caching::unmarked;
 
-/// The API version asked for. Since this one, no model takes `temperature`, which MailCraft
-/// doesn't send.
+/// The API version asked for. Since this one, no model takes `temperature` (a 400 on every
+/// model, even at its default), so a profile's isn't sent here.
 const VERSION: &str = "2026-10-21";
 /// What a turn that said nothing is sent as: the API takes no empty content but the last.
 const NO_TEXT: &str = "(no answer)";
+/// The most blocks of thinking one answer keeps.
+const MAX_THOUGHTS: usize = 64;
 
 pub(super) fn request(base: &str, endpoint: &AiEndpoint, key: Option<&str>, chat: &AiChat, stream: bool) -> Request {
     let messages: Vec<Value> = chat.turns.iter().map(message).collect();
@@ -29,16 +32,7 @@ pub(super) fn request(base: &str, endpoint: &AiEndpoint, key: Option<&str>, chat
         body["tools"] = Value::Array(tools);
     }
     caching::mark(&mut body, chat);
-    // Its current models take no temperature: one set is for an older model that does.
-    if let Some(t) = temperature(chat) {
-        body["temperature"] = t;
-    }
-    // Off turns thinking off; a level is the effort the model puts into its answer.
-    match chat.effort {
-        Some(AiEffort::Off) => body["thinking"] = json!({"type": "disabled"}),
-        Some(e) => body["output_config"] = json!({"effort": e.code()}),
-        None => {}
-    }
+    thinking::tell(&mut body, &endpoint.model, chat.effort);
     // An answer kept to a schema, beside the effort.
     if let Some(schema) = &chat.answer_schema {
         body["output_config"]["format"] = json!({"type": "json_schema", "schema": schema});
@@ -48,8 +42,9 @@ pub(super) fn request(base: &str, endpoint: &AiEndpoint, key: Option<&str>, chat
 }
 
 /// A turn as a message of blocks: a user's tool results and pictures before what they said, an
-/// assistant's words before the tools it called. Always blocks, never a bare string, so a turn is
-/// sent the same whether or not it carries the cache's mark ([`caching`]).
+/// assistant's words before the tools it called, its thinking where it came among them. Always
+/// blocks, never a bare string, so a turn is sent the same whether or not it carries the cache's
+/// mark ([`caching`]).
 fn message(t: &AiTurn) -> Value {
     let role = match t.role {
         AiRole::User => "user",
@@ -59,7 +54,9 @@ fn message(t: &AiTurn) -> Value {
     // end of turn, thinking cut at the longest answer) is said to have been so.
     if t.calls.is_empty() && t.results.is_empty() && t.images.is_empty() {
         let text = if t.text.trim().is_empty() { NO_TEXT } else { t.text.as_str() };
-        return json!({"role": role, "content": [{"type": "text", "text": text}]});
+        let said = vec![json!({"type": "text", "text": text})];
+        let blocks = if t.role == AiRole::Assistant { with_thoughts(&t.thoughts, said) } else { said };
+        return json!({"role": role, "content": blocks});
     }
     let text = (!t.text.trim().is_empty()).then(|| json!({"type": "text", "text": t.text}));
     let blocks: Vec<Value> = match t.role {
@@ -76,9 +73,30 @@ fn message(t: &AiTurn) -> Value {
             .chain(t.images.iter().map(|i| json!({"type": "image", "source": {"type": "base64", "media_type": i.media_type, "data": i.base64}})))
             .chain(text)
             .collect(),
-        AiRole::Assistant => text.into_iter().chain(t.calls.iter().map(tool_use)).collect(),
+        AiRole::Assistant => with_thoughts(&t.thoughts, text.into_iter().chain(t.calls.iter().map(tool_use)).collect()),
     };
     json!({"role": role, "content": blocks})
+}
+
+/// An assistant's `said` blocks with its thinking put back where it came (a thought at its
+/// place, what was said filling the places between), as the API asks: unchanged, so the model
+/// goes on from it between its tool calls. A thought that wasn't signed (cut short) can't be
+/// sent back, and isn't.
+fn with_thoughts(thoughts: &[AiThought], said: Vec<Value>) -> Vec<Value> {
+    let mut thoughts: Vec<&AiThought> = thoughts.iter().filter(|t| !t.signature.is_empty() || !t.redacted.is_empty()).collect();
+    thoughts.sort_by_key(|t| t.at);
+    let mut thoughts = thoughts.into_iter().peekable();
+    let mut said = said.into_iter().peekable();
+    let mut blocks = Vec::new();
+    while thoughts.peek().is_some() || said.peek().is_some() {
+        let thought_here = thoughts.peek().is_some_and(|t| usize::try_from(t.at).unwrap_or(usize::MAX) <= blocks.len());
+        match (thought_here || said.peek().is_none()).then(|| thoughts.next()).flatten() {
+            Some(t) if !t.redacted.is_empty() => blocks.push(json!({"type": "redacted_thinking", "data": t.redacted})),
+            Some(t) => blocks.push(json!({"type": "thinking", "thinking": t.thinking, "signature": t.signature})),
+            None => blocks.extend(said.next()),
+        }
+    }
+    blocks
 }
 
 /// A call as the model made it: its input an object (one that wasn't JSON goes back empty).
@@ -111,7 +129,17 @@ pub(super) fn answer(body: &Value) -> Result<AiAnswer> {
     let mut b = Building::default();
     let usage = body.get("usage").unwrap_or(&Value::Null);
     used(&mut b, usage);
+    let thoughts = blocks.iter().enumerate().filter_map(|(at, block)| {
+        let field = |f: &str| block.get(f).and_then(Value::as_str).unwrap_or_default().to_string();
+        let at = u32::try_from(at).ok()?;
+        match block.get("type").and_then(Value::as_str) {
+            Some("thinking") => Some(AiThought { at, thinking: field("thinking"), signature: field("signature"), ..AiThought::default() }),
+            Some("redacted_thinking") => Some(AiThought { at, redacted: field("data"), ..AiThought::default() }),
+            _ => None,
+        }
+    });
     Ok(AiAnswer {
+        thoughts: thoughts.take(MAX_THOUGHTS).collect(),
         text: of("text", "text"),
         calls: calls.collect(),
         thinking: of("thinking", "thinking"),
@@ -154,6 +182,15 @@ pub(super) fn event(b: &mut Building, name: &str, v: &Value, key: Option<&str>) 
                     }
                 }
                 Some("text") => b.text.push_str(block.get("text").and_then(Value::as_str).unwrap_or_default()),
+                Some(kind @ ("thinking" | "redacted_thinking")) if b.thoughts.len() < MAX_THOUGHTS => {
+                    let field = |f: &str| block.get(f).and_then(Value::as_str).unwrap_or_default().to_string();
+                    let at = u32::try_from(index).unwrap_or(u32::MAX);
+                    b.thoughts.push(if kind == "thinking" {
+                        AiThought { at, thinking: field("thinking"), signature: field("signature"), ..AiThought::default() }
+                    } else {
+                        AiThought { at, redacted: field("data"), ..AiThought::default() }
+                    });
+                }
                 _ => {}
             }
         }
@@ -162,7 +199,18 @@ pub(super) fn event(b: &mut Building, name: &str, v: &Value, key: Option<&str>) 
             let piece = |field: &str| delta.get(field).and_then(Value::as_str).unwrap_or_default();
             match delta.get("type").and_then(Value::as_str) {
                 Some("text_delta") => b.text.push_str(piece("text")),
-                Some("thinking_delta") => b.thinking.push_str(piece("thinking")),
+                Some("thinking_delta") => {
+                    b.thinking.push_str(piece("thinking"));
+                    if let Some(t) = thought(b, index) {
+                        t.thinking.push_str(piece("thinking"));
+                    }
+                }
+                // The signature comes last, whole, before the block ends.
+                Some("signature_delta") => {
+                    if let Some(t) = thought(b, index) {
+                        t.signature.push_str(piece("signature"));
+                    }
+                }
                 Some("input_json_delta") => {
                     // A call's input, for a block started as one alone.
                     if b.calls.iter().any(|c| c.index == index)
@@ -192,4 +240,9 @@ pub(super) fn event(b: &mut Building, name: &str, v: &Value, key: Option<&str>) 
         }
         _ => {}
     }
+}
+
+/// The block of thinking at `index` of a streamed answer, once begun.
+fn thought(b: &mut Building, index: u64) -> Option<&mut AiThought> {
+    b.thoughts.iter_mut().find(|t| u64::from(t.at) == index && t.redacted.is_empty())
 }

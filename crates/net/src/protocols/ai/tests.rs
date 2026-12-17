@@ -9,6 +9,7 @@ mod ollama;
 mod pictures;
 mod scans;
 mod streaming;
+mod thinking;
 mod tools;
 mod tuning;
 use mailcraft_model::AiTurn;

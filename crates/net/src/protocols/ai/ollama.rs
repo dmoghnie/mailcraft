@@ -35,10 +35,11 @@ pub(super) fn request(base: &str, endpoint: &AiEndpoint, key: Option<&str>, chat
             .collect();
         body["tools"] = Value::Array(tools);
     }
-    // Off is `false`; a level, for a model that has levels (one that hasn't thinks as it does).
+    // Off is `false`; a level, for a model that has levels (one that hasn't thinks as it does),
+    // high the most it takes.
     match chat.effort {
         Some(AiEffort::Off) => body["think"] = Value::Bool(false),
-        Some(e) => body["think"] = json!(e.code()),
+        Some(e) => body["think"] = json!(e.at_most_high().code()),
         None => {}
     }
     // An answer kept to a schema: Ollama takes the schema itself.

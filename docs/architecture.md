@@ -157,7 +157,13 @@ and `cargo xtask sizes` enforces them.
   taken): when, what for, which profile and server, whose mail, and its sizes; never what it
   said. The newest 500 are kept.
 - **A model's settings and budget.** A profile's temperature and how much it thinks go with each
-  question, told each server in its own words (`net/src/protocols/ai/`). Its budgets, for a
+  question, told each server in its own words (`net/src/protocols/ai/`): a Claude model as its
+  generation takes it, read from its name (`ai/anthropic/thinking.rs`: the newest refuse to be
+  told not to think, and are asked for a summary of their thinking, which they'd send empty),
+  and never a temperature, which no model takes in Anthropic's API since version 2026-10-21. A
+  Claude model's thinking comes signed; it's kept with its turn (`AiTurn::thoughts`) and sent
+  back unchanged where it came among what was said, as the API asks of a model that thinks
+  between its tool calls. Its budgets, for a
   calendar month and for a day, are in tokens, as its server counts them, or a token for every
   three bytes where it doesn't (`session/ai/budget.rs`, `ai-usage.json`); what it read from its
   provider's cache and wrote to it is kept apart, and counted at the cache's prices beside the

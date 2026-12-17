@@ -3,7 +3,7 @@
 use super::*;
 
 fn turn(role: AiRole, text: &str) -> AiTurn {
-    AiTurn { role, text: text.into(), calls: Vec::new(), results: Vec::new(), images: Vec::new() }
+    AiTurn { role, text: text.into(), calls: Vec::new(), results: Vec::new(), images: Vec::new(), thoughts: Vec::new() }
 }
 
 /// The person, the model, the person, the model, the person, and a turn carrying only what tools

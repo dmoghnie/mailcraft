@@ -41,19 +41,35 @@ pub enum AiEffort {
     Low,
     Medium,
     High,
+    /// Above high, below the most: for long work of many steps, where a model has it.
+    #[serde(rename = "xhigh")]
+    XHigh,
+    /// The most it can.
+    Max,
 }
 
 impl AiEffort {
     /// Every one, least first.
-    pub const ALL: [AiEffort; 4] = [AiEffort::Off, AiEffort::Low, AiEffort::Medium, AiEffort::High];
+    pub const ALL: [AiEffort; 6] = [AiEffort::Off, AiEffort::Low, AiEffort::Medium, AiEffort::High, AiEffort::XHigh, AiEffort::Max];
 
-    /// Its name in the settings and the commands: `off`, `low`, `medium`, `high`.
+    /// Its name in the settings and the commands: `off`, `low`, `medium`, `high`, `xhigh`,
+    /// `max`, as the servers name them.
     pub fn code(self) -> &'static str {
         match self {
             AiEffort::Off => "off",
             AiEffort::Low => "low",
             AiEffort::Medium => "medium",
             AiEffort::High => "high",
+            AiEffort::XHigh => "xhigh",
+            AiEffort::Max => "max",
+        }
+    }
+
+    /// The level for a server that goes no higher than high (Ollama's `think`, an older model).
+    pub fn at_most_high(self) -> AiEffort {
+        match self {
+            AiEffort::XHigh | AiEffort::Max => AiEffort::High,
+            e => e,
         }
     }
 
@@ -115,15 +131,19 @@ pub struct AiTurn {
     pub results: Vec<AiToolResult>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub images: Vec<AiImage>,
+    /// What the model thought in it, as its server gave it, to be sent back unchanged (an
+    /// assistant's, from a server that asks for that: Anthropic's).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub thoughts: Vec<AiThought>,
 }
 
 impl AiTurn {
     pub fn user(text: &str) -> AiTurn {
-        AiTurn { role: AiRole::User, text: text.into(), calls: Vec::new(), results: Vec::new(), images: Vec::new() }
+        AiTurn { role: AiRole::User, text: text.into(), calls: Vec::new(), results: Vec::new(), images: Vec::new(), thoughts: Vec::new() }
     }
 
     pub fn assistant(text: &str) -> AiTurn {
-        AiTurn { role: AiRole::Assistant, text: text.into(), calls: Vec::new(), results: Vec::new(), images: Vec::new() }
+        AiTurn { role: AiRole::Assistant, text: text.into(), calls: Vec::new(), results: Vec::new(), images: Vec::new(), thoughts: Vec::new() }
     }
 
     /// Its bytes, as the record counts them.
@@ -131,7 +151,39 @@ impl AiTurn {
         let calls = self.calls.iter().map(AiToolCall::size).sum::<usize>();
         let results = self.results.iter().map(|r| r.content.len()).sum::<usize>();
         let images = self.images.iter().map(|i| i.base64.len()).sum::<usize>();
-        self.text.len().saturating_add(calls).saturating_add(results).saturating_add(images)
+        let thoughts = self.thoughts.iter().map(AiThought::size).sum::<usize>();
+        self.text.len().saturating_add(calls).saturating_add(results).saturating_add(images).saturating_add(thoughts)
+    }
+}
+
+/// A block of a model's thinking as its server gave it (Anthropic's `thinking`, signed, or
+/// `redacted_thinking`), kept with the turn to be sent back unchanged: a model that thinks
+/// between its tool calls goes on from it, and the server checks it wasn't changed. Its `Debug`
+/// form gives only its size: what a model thinks holds mail.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AiThought {
+    /// Its place among the blocks of the answer it came in.
+    #[serde(default)]
+    pub at: u32,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub thinking: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub signature: String,
+    /// A redacted block's data, its thinking then empty.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub redacted: String,
+}
+
+impl AiThought {
+    pub fn size(&self) -> usize {
+        self.thinking.len().saturating_add(self.signature.len()).saturating_add(self.redacted.len())
+    }
+}
+
+impl fmt::Debug for AiThought {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "AiThought({}, <{} bytes>)", self.at, self.size())
     }
 }
 
@@ -260,6 +312,9 @@ pub struct AiAnswer {
     pub cache_read_tokens: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cache_write_tokens: Option<u64>,
+    /// Its thinking as the server gave it, to go back with the turn ([`AiTurn::thoughts`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub thoughts: Vec<AiThought>,
 }
 
 impl fmt::Debug for AiAnswer {
