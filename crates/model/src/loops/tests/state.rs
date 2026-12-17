@@ -281,3 +281,26 @@ fn the_state_machine_takes_what_the_gate_decides() {
         }
     }
 }
+
+/// Once a loop asks the person for another reason (someone else wrote in the conversation, a
+/// report said it wasn't delivered, the agent asked, the server refused the send), a failed
+/// wake's retry stops: neither its time nor a reply wakes the agent past what the person was
+/// asked.
+#[test]
+fn another_escalation_stops_a_failed_wakes_retry() {
+    let failed = next(&LoopItem { state: LoopState::Replied, ..agent_loop() }, Trigger::WakeFailed { why: "budget spent".into() }, NOW).unwrap().item;
+    assert_eq!(failed.wake.map(|w| w.why), Some(WakeWhy::Retry));
+    let stranger = next(&failed, Trigger::Stranger { message: "<x1@elsewhere.example>".into() }, NOW + 60).unwrap().item;
+    let undelivered = next(&failed, Trigger::DeliveryFailed { why: "5.1.1".into() }, NOW + 60).unwrap().item;
+    for (what, escalated) in [("someone else wrote", stranger), ("not delivered", undelivered)] {
+        assert!(matches!(&escalated.state, LoopState::Escalated { why } if why.starts_with(what)), "{what}");
+        assert_eq!((escalated.wake, escalated.failed_wakes), (None, 0), "{what}: no retry");
+        assert_eq!(next(&escalated, Trigger::WakeDue, NOW + 2 * 3_600), Err(Refused::NotWhile("escalated")), "{what}: its time");
+        let reply = next(&escalated, Trigger::Reply { message: "<r1@client.example>".into() }, NOW + 120).unwrap();
+        assert_eq!((reply.item.state.name(), reply.wake_agent), ("escalated", false), "{what}: a reply");
+    }
+    // A date the agent chose stays: only a retry goes.
+    let dated = LoopItem { state: LoopState::Waiting, wake: Some(Wake { at: NOW + DAY, why: WakeWhy::Date }), ..agent_loop() };
+    let asked = next(&dated, Trigger::Stranger { message: "<x2@elsewhere.example>".into() }, NOW).unwrap().item;
+    assert_eq!(asked.wake.map(|w| w.why), Some(WakeWhy::Date));
+}

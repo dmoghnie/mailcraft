@@ -152,8 +152,15 @@ fn running(item: &LoopItem) -> Result<(), Refused> {
     if item.paused { Err(Refused::Paused) } else { Ok(()) }
 }
 
+/// It asks the person. Whatever was retrying a failed wake stops: a reply or the retry time
+/// mustn't take the loop past what it now asks (someone else writing in the conversation is an
+/// injection guard). A failed wake sets its retry again after this ([`woke`]).
 fn escalate(item: &mut LoopItem, why: &str, now: i64) {
     item.state = LoopState::Escalated { why: cut(why, REASON_MOST) };
+    item.failed_wakes = 0;
+    if item.wake.is_some_and(|w| w.why == WakeWhy::Retry) {
+        item.wake = None;
+    }
     item.noted(event(EventKind::Escalated, why, now));
 }
 
@@ -340,16 +347,17 @@ fn woke(to: &mut LoopItem, trigger: Trigger, now: i64) -> Result<bool, Refused> 
             }
         }
         Trigger::WakeFailed { why } => {
-            to.failed_wakes = to.failed_wakes.saturating_add(1).min(FAILED_WAKES_MOST);
+            let failed = to.failed_wakes.saturating_add(1).min(FAILED_WAKES_MOST);
             to.noted(event(EventKind::WakeFailed, &why, now));
-            if to.failed_wakes < FAILED_WAKES_MOST {
-                let after = RETRY_AFTER.saturating_mul(i64::from(to.failed_wakes));
-                to.wake = Some(Wake { at: now.saturating_add(after), why: WakeWhy::Retry });
+            if failed < FAILED_WAKES_MOST {
                 escalate(to, &why, now);
+                let after = RETRY_AFTER.saturating_mul(i64::from(failed));
+                to.wake = Some(Wake { at: now.saturating_add(after), why: WakeWhy::Retry });
             } else {
-                to.wake = None;
                 escalate(to, &format!("{FAILED_WAKES_MOST} wakes failed in a row: {why}"), now);
+                to.wake = None;
             }
+            to.failed_wakes = failed;
         }
         _ => return Err(Refused::NotWhile(to.state.name())),
     }
