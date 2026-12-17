@@ -20,8 +20,8 @@ mod limits;
 mod pending;
 mod plan;
 mod scope;
-pub use plan::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState};
 pub(super) use limits::cut_keeping_note;
+pub use plan::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState};
 pub(super) use plan::{PLAN_TOOL, plan_tool};
 pub(super) use scope::PluginScope;
 

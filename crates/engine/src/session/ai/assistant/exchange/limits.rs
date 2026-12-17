@@ -80,12 +80,8 @@ impl Session {
                 left.push("little of what its model may cost for one reply".into());
             }
         }
-        (!left.is_empty()).then(|| {
-            format!(
-                "{NOTE_HEAD}nears its limits. Left: {}. Finish what's in hand and answer, saying what's left to do.]",
-                left.join("; ")
-            )
-        })
+        (!left.is_empty())
+            .then(|| format!("{NOTE_HEAD}nears its limits. Left: {}. Finish what's in hand and answer, saying what's left to do.]", left.join("; ")))
     }
 
     /// Chat `chat`'s reply reached `limit`, short of what it may cost: its calls aren't made,
