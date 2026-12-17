@@ -152,3 +152,26 @@ fn open_loops_reads_in_dark_and_in_german() {
         assert!(bad.is_empty(), "{dark} {lang}: {bad:?}");
     }
 }
+
+/// Searched from Open loops, what's found shows in its place, as a search from any view does;
+/// the search cleared, the loops are back.
+#[test]
+fn a_search_from_open_loops_shows_what_it_found() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, _) = app("open-loops-search");
+    let ctx = egui::Context::default();
+    ctx.global_style_mut(|style| style.animation_time = 0.0);
+    four_loops(&mut a);
+    a.run("folder.loops", json!({}));
+    frame(&ctx, &mut a, vec![]);
+    assert!(has(&drawn_strings(&ctx, &mut a, TALL), "Needs you (1)"));
+    a.run("search.run", json!({"query": "storyboard", "scope": "all", "background": false}));
+    let found: Vec<String> = a.session.list.iter().map(|m| m.subject.clone()).collect();
+    assert!(!found.is_empty(), "the sample has storyboard mail");
+    frame(&ctx, &mut a, vec![]);
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(!has(&texts, "Needs you (1)") && has(&texts, &found[0]), "{found:?}: {texts:?}");
+    a.run("search.clear", json!({}));
+    frame(&ctx, &mut a, vec![]);
+    assert!(has(&drawn_strings(&ctx, &mut a, TALL), "Needs you (1)"));
+}
