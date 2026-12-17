@@ -1,12 +1,13 @@
 //! Waking the agent for an open loop: each wake begins a chat of its own, linked to the loop
 //! and told where the loop stands ([`wake_text`]), its `started_by_mail` set when a reply or a
-//! report woke it. Its model must be allowed the loop's account's mail, as for any chat holding
+//! report woke it, or the wake carries on such mail's work (a retry or a restart of a wake mail
+//! began, or a reply not yet worked on). Its model must be allowed the loop's account's mail, as for any chat holding
 //! it, so a local-only account's loops only ever wake a model on this computer or its network.
 //! Two wakes run at once, one a loop, twelve a loop and a hundred in all a day ([`Wakes`]); a
 //! wake that can't begin, or whose run stops on an error, asks the person
 //! ([`Trigger::WakeFailed`]).
 
-use super::{Trigger, WakeAsk, WakeCause, wake_text};
+use super::{LoopState, Trigger, WakeAsk, WakeCause, wake_text};
 use crate::{ContextItem, Session};
 
 impl Session {
@@ -23,9 +24,9 @@ impl Session {
         for (l, chat) in running {
             let Some(ended) = self.assistant_run_over(&chat) else { continue };
             self.loops.wakes.running.retain(|(_, c)| *c != chat);
-            if let Err(why) = ended
-                && let Err(e) = self.loop_step(&l, Trigger::WakeFailed { why })
-            {
+            let Err(why) = ended else { continue };
+            let by_mail = self.assistant_by_mail(&chat);
+            if let Err(e) = self.loop_step(&l, Trigger::WakeFailed { why, by_mail }) {
                 log::warn!("an open loop couldn't take that its wake failed: {e}");
             }
         }
@@ -42,17 +43,19 @@ impl Session {
         if item.state.closed() || item.paused || !item.agent_works() {
             return;
         }
+        // Replied to, what it works on is the reply, whoever woke it (the person resuming it).
+        let by_mail = ask.cause.by_mail() || item.state == LoopState::Replied;
         let trigger = match over {
-            Some(o) => Trigger::WakeFailed { why: o.said() },
+            Some(o) => Trigger::WakeFailed { why: o.said(), by_mail },
             None => {
                 let text = wake_text(&item, ask.cause, self.clock.now);
                 let context: Vec<ContextItem> = ask.messages.iter().map(|id| ContextItem::Message { id: id.clone() }).collect();
-                match self.assistant_begin(&text, &context, &item.id, &item.account, ask.cause.by_mail()) {
+                match self.assistant_begin(&text, &context, &item.id, &item.account, by_mail) {
                     Ok(chat) => {
                         self.loops.wakes.started(&item.id, &chat);
                         Trigger::WakeRan { chat }
                     }
-                    Err(e) => Trigger::WakeFailed { why: e.to_string() },
+                    Err(e) => Trigger::WakeFailed { why: e.to_string(), by_mail },
                 }
             }
         };

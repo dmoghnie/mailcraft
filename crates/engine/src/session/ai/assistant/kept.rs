@@ -285,6 +285,12 @@ impl Session {
         }
     }
 
+    /// Whether chat `id` was started by arriving mail (one that can't be read: taken as so, the
+    /// safer).
+    pub(crate) fn assistant_by_mail(&mut self, id: &str) -> bool {
+        self.assistant_chat(id).map_or(true, |c| c.started_by_mail)
+    }
+
     /// Whether chat `id` waited for an answer when MailCraft last closed.
     pub(crate) fn assistant_cut_short(&mut self, id: &str) -> bool {
         self.assistant_chat(id).is_ok_and(|c| c.answer_due || c.error.as_deref() == Some(CUT_SHORT))

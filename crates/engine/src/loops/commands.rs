@@ -60,7 +60,7 @@ fn track(s: &mut Session, v: &Value) -> CmdResult {
     if let Some(l) = s.loop_items().iter().find(|l| !l.state.closed() && l.follows(&id)) {
         return Ok(json!({"loop": brief(l), "already": true}));
     }
-    let wake = p::str(v, "deadline").map(|d| deadline(s, d)).transpose()?.map(|at| Wake { at, why: WakeWhy::NoReplyBy });
+    let wake = p::str(v, "deadline").map(|d| deadline(s, d)).transpose()?.map(|at| Wake { at, why: WakeWhy::NoReplyBy, by_mail: false });
     let given = p::str(v, "goal").map(str::trim).filter(|g| !g.is_empty());
     if given.is_some_and(|g| g.chars().count() > GOAL_MOST) {
         return Err(CmdError::Params(format!("`goal`: at most {GOAL_MOST} characters")));

@@ -104,5 +104,7 @@ fn a_wake_is_told_the_loops_state() {
     item.state = LoopState::Escalated { why: "someone else wrote".into() };
     let text = wake_text(&item, WakeCause::Report, NOW);
     assert!(text.contains("none: anything sent is asked first") && text.contains("waiting for the person: someone else wrote"), "{text}");
-    assert!(WakeCause::Reply.by_mail() && WakeCause::Report.by_mail() && !WakeCause::Date.by_mail() && !WakeCause::Restarted.by_mail());
+    assert!(
+        WakeCause::Reply.by_mail() && WakeCause::Report.by_mail() && !WakeCause::Date.by_mail() && !WakeCause::Restarted { by_mail: false }.by_mail()
+    );
 }

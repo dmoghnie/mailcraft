@@ -351,7 +351,7 @@ impl Session {
         let cause = match wake.why {
             WakeWhy::Date => WakeCause::Date,
             WakeWhy::NoReplyBy => WakeCause::NoReplyBy,
-            WakeWhy::Retry => WakeCause::Retry,
+            WakeWhy::Retry => WakeCause::Retry { by_mail: wake.by_mail },
         };
         self.loop_trigger(&item.id, Trigger::WakeDue, cause, Vec::new()).map(drop)
     }
@@ -406,7 +406,8 @@ impl Session {
             .collect();
         for (l, chat) in drafting {
             if self.assistant_cut_short(&chat) {
-                self.loop_wake_ask(&l, WakeCause::Restarted, Vec::new());
+                let by_mail = self.assistant_by_mail(&chat);
+                self.loop_wake_ask(&l, WakeCause::Restarted { by_mail }, Vec::new());
             }
         }
     }

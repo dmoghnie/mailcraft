@@ -39,22 +39,22 @@ pub enum WakeCause {
     Date,
     /// No reply came by its deadline.
     NoReplyBy,
-    /// A wake that failed is tried again.
-    Retry,
+    /// A wake that failed is tried again: `by_mail`, incoming mail began the one that failed.
+    Retry { by_mail: bool },
     /// The person declined what it would send.
     Declined,
     /// The person resumed it.
     Resumed,
     /// The person reopened it.
     Reopened,
-    /// MailCraft closed while a wake was answering.
-    Restarted,
+    /// MailCraft closed while a wake was answering: `by_mail`, incoming mail began it.
+    Restarted { by_mail: bool },
 }
 
 impl WakeCause {
-    /// Incoming mail woke it: the chat is started by mail.
+    /// Incoming mail woke it, or the wake it carries on: the chat is started by mail.
     pub fn by_mail(self) -> bool {
-        matches!(self, WakeCause::Reply | WakeCause::Report)
+        matches!(self, WakeCause::Reply | WakeCause::Report | WakeCause::Retry { by_mail: true } | WakeCause::Restarted { by_mail: true })
     }
 
     fn said(self) -> &'static str {
@@ -63,11 +63,11 @@ impl WakeCause {
             WakeCause::Report => "a delivery report said a message didn't arrive (pointed at)",
             WakeCause::Date => "the date it waited for came",
             WakeCause::NoReplyBy => "no reply came by its deadline",
-            WakeCause::Retry => "a wake before failed, and it's tried again",
+            WakeCause::Retry { .. } => "a wake before failed, and it's tried again",
             WakeCause::Declined => "the person declined the message it would send",
             WakeCause::Resumed => "the person resumed it",
             WakeCause::Reopened => "the person reopened it",
-            WakeCause::Restarted => "MailCraft closed while it was being worked on",
+            WakeCause::Restarted { .. } => "MailCraft closed while it was being worked on",
         }
     }
 }

@@ -112,7 +112,7 @@ fn a_reply_while_the_agent_works_is_worked_on_after() {
     local_model(&mut s, &account);
     let id = contract_loop(&mut s, &account, LoopState::Waiting);
     let mut item = kept(&mut s, &id);
-    item.wake = Some(Wake { at: TODAY - 2 * DAY, why: WakeWhy::Date });
+    item.wake = Some(Wake { at: TODAY - 2 * DAY, why: WakeWhy::Date, by_mail: false });
     item.sends[0].at = TODAY - 2 * DAY;
     s.loop_put(item).unwrap();
     s.tick();
@@ -131,6 +131,67 @@ fn a_reply_while_the_agent_works_is_worked_on_after() {
     let shown = chat(&mut s, &c)["chat"].clone();
     assert_eq!(shown["startedByMail"], json!(true));
     assert!(shown["turns"][0]["context"].to_string().contains(&reply.to_id()), "pointed at the reply: {shown}");
+}
+
+/// The chat of loop `id`'s latest wake: whether it's started by mail.
+fn latest_by_mail(s: &mut Session, id: &str) -> bool {
+    let c = kept(s, id).chats.last().cloned().expect("woken");
+    chat(s, &c)["chat"]["startedByMail"] == json!(true)
+}
+
+/// Wakes that carry on incoming mail's work are started by mail too, so Always allow and the
+/// scripts' web stay off for them: a retry of a reply's wake that failed, a reply's wake
+/// MailCraft closed on, and the wake for a reply that came while the loop was paused.
+#[test]
+fn wakes_that_carry_on_a_replys_work_are_started_by_mail() {
+    let (mut s, account) = studio("loops-wake-by-mail");
+    local_model(&mut s, &account);
+    let dana = |uid: u32, id: &str| mail(&account, "INBOX", uid, "dana@client.example", id, "<m2@studio.example>", TODAY + 300);
+
+    // A retry.
+    let retried = contract_loop(&mut s, &account, LoopState::Waiting);
+    s.clock.now = TODAY + 600;
+    file_in(&mut s, dana(1, "<r1@client.example>"), None);
+    s.tick();
+    let q = asked(&mut s).unwrap();
+    s.apply(Event::Ai { done: mailcraft_model::AiDone::Answered { id: q, answer: None, error: Some("the server is down".into()) } });
+    s.tick();
+    let wake = kept(&mut s, &retried).wake.unwrap();
+    assert_eq!((wake.why, wake.by_mail), (WakeWhy::Retry, true));
+    s.clock.now = wake.at;
+    s.tick();
+    assert!(asked(&mut s).is_some(), "tried again");
+    assert!(latest_by_mail(&mut s, &retried), "the retry is the reply's");
+
+    // Closed on: a reply's wake while drafting, cut short, begun again as a new run would.
+    let closed = contract_loop(&mut s, &account, LoopState::Drafting);
+    let mut item = kept(&mut s, &closed);
+    item.threads[0].ids.push("<m5@studio.example>".into());
+    s.loop_put(item).unwrap();
+    let now = s.clock.now;
+    file_in(&mut s, mail(&account, "INBOX", 2, "dana@client.example", "<r2@client.example>", "<m5@studio.example>", now), None);
+    s.tick();
+    assert!(latest_by_mail(&mut s, &closed));
+    s.take_jobs();
+    s.loops.wakes = Wakes::default();
+    s.loops.restarted = false;
+    let before = kept(&mut s, &closed).chats.len();
+    s.tick();
+    assert_eq!(kept(&mut s, &closed).chats.len(), before + 1, "begun again");
+    assert!(latest_by_mail(&mut s, &closed), "the reply's run begun again");
+
+    // Paused when the reply came: resumed, the wake works on it.
+    let paused = contract_loop(&mut s, &account, LoopState::Waiting);
+    let mut item = kept(&mut s, &paused);
+    item.threads[0].ids.push("<m6@studio.example>".into());
+    s.loop_put(item).unwrap();
+    s.run("loop.pause", &json!({"loop": paused})).unwrap();
+    file_in(&mut s, mail(&account, "INBOX", 3, "dana@client.example", "<r3@client.example>", "<m6@studio.example>", now), None);
+    assert_eq!(kept(&mut s, &paused).state, LoopState::Replied);
+    s.run("loop.resume", &json!({"loop": paused})).unwrap();
+    s.loops.wakes.running.clear();
+    s.tick();
+    assert!(latest_by_mail(&mut s, &paused), "resumed to work on Dana's reply");
 }
 
 /// A wake whose model may not have the account's mail (a cloud model for a local-only account)
@@ -186,7 +247,7 @@ fn a_chaser_waits_for_working_hours_and_a_day_after_the_last_send() {
     local_model(&mut s, &account);
     let id = contract_loop(&mut s, &account, LoopState::Waiting);
     let mut item = kept(&mut s, &id);
-    item.wake = Some(Wake { at: TODAY, why: WakeWhy::Date });
+    item.wake = Some(Wake { at: TODAY, why: WakeWhy::Date, by_mail: false });
     s.loop_put(item).unwrap();
     // Sent an hour ago (11:00 on a Wednesday): Thursday 11:00, in working hours.
     s.tick();
