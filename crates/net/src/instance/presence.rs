@@ -350,12 +350,14 @@ fn no_socket() -> std::io::Error {
 }
 
 /// [`ask_to_yield`] or [`ask_to_quit`] at the socket `socket`: asked again a few times while its
-/// key isn't in place (a process listens before its key has its name).
+/// key isn't in place (a process listens before its key has its name). One that doesn't answer
+/// in time isn't asked again, as a launch's hand-over isn't: each ask waits out [`TIMEOUT`].
 pub fn ask_at(socket: &Path, ask: Ask) -> std::io::Result<Answer> {
     let mut last = std::io::Error::other("not asked");
     for _ in 0..KEY_TRIES {
         match ask_once(socket, ask) {
             Ok(answer) => return Ok(answer),
+            Err(e) if matches!(e.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock) => return Err(e),
             Err(e) if matches!(e.kind(), std::io::ErrorKind::ConnectionRefused | std::io::ErrorKind::NotFound) && !socket.exists() => return Err(e),
             Err(e) => last = e,
         }

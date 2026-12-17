@@ -225,3 +225,43 @@ fn the_ask_reaches_the_running_mailcraft() {
     let gone = std::env::temp_dir().join(format!("mcp-{:x}-none", std::process::id())).join("s.sock");
     assert!(ask_at(&gone, Ask::Yield).is_err());
 }
+
+/// A MailCraft that takes the ask but never answers is asked once: each ask waits out
+/// [`TIMEOUT`], and asking it again would hold a starting window that much longer each time,
+/// before its own wait for the background lock even begins.
+#[test]
+fn a_running_mailcraft_that_doesnt_answer_is_asked_once() {
+    let path = std::env::temp_dir().join(format!("mcp-{:x}-mute", std::process::id())).join("s.sock");
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::remove_dir_all(dir);
+        std::fs::create_dir_all(dir).unwrap();
+    }
+    std::fs::write(path.with_extension("key"), "the-key").unwrap();
+    let listener = super::super::UnixListener::bind(&path).unwrap();
+    let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
+    let mute = std::thread::spawn(move || {
+        // Every connection taken and held, nothing said.
+        listener.set_nonblocking(true).unwrap();
+        let mut held = Vec::new();
+        let mut accepted = 0;
+        while done_rx.try_recv().is_err() {
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    accepted += 1;
+                    held.push(stream);
+                }
+                Err(_) => std::thread::sleep(Duration::from_millis(10)),
+            }
+        }
+        accepted
+    });
+    let started = Instant::now();
+    let asked = ask_at(&path, Ask::Yield);
+    let took = started.elapsed();
+    let _ = done_tx.send(());
+    let accepted = mute.join().unwrap();
+    assert!(asked.is_err());
+    assert_eq!(accepted, 1, "asked once, after {took:?}");
+    assert!(took < TIMEOUT * 2, "{took:?}");
+    let _ = std::fs::remove_dir_all(path.parent().unwrap());
+}
