@@ -112,6 +112,48 @@ impl Session {
         Ok((format!("The person points at:\n\n{}", parts.join("\n\n")), accounts))
     }
 
+    /// `text`, what `items` say for `chat`'s model `profile`, with what memory keeps of the
+    /// people they're about after it: the facts the model may be given that the chat wasn't
+    /// given before (`memory/people.rs`). The chat holds the mail those facts came from.
+    pub(super) fn people_noted(&mut self, chat: &mut Chat, items: &[ContextItem], profile: &AiProfile, text: String) -> String {
+        if text.is_empty() {
+            return text;
+        }
+        let people = self.people_in(items);
+        let turns = &chat.turns;
+        let (said, sources) = self.memory_people(&chat.id, profile, &people, |id| turns.iter().any(|t| t.context_text.contains(id)));
+        for source in &sources {
+            chat.holds(source);
+        }
+        if said.is_empty() { text } else { format!("{text}\n\n{said}") }
+    }
+
+    /// The people the messages `items` point at are about: who sent each, then who each went
+    /// to, lower case, once each, at most [`PEOPLE_MOST`](crate::session::ai::memory::PEOPLE_MOST).
+    fn people_in(&mut self, items: &[ContextItem]) -> Vec<String> {
+        let keys: Vec<MessageKey> = items
+            .iter()
+            .filter_map(|c| match c {
+                ContextItem::Message { id } | ContextItem::Quote { id, .. } => MessageKey::from_id(id),
+                ContextItem::Folder { .. } => None,
+            })
+            .collect();
+        let messages: Vec<SharedSummary> = keys.iter().filter_map(|k| self.shared_of(k)).collect();
+        let senders = messages.iter().map(|m| &m.from);
+        let others = messages.iter().flat_map(|m| m.to.iter().chain(&m.cc));
+        let mut people: Vec<String> = Vec::new();
+        for a in senders.chain(others) {
+            let a = a.email.trim().to_lowercase();
+            if people.len() >= crate::session::ai::memory::PEOPLE_MOST {
+                break;
+            }
+            if a.contains('@') && !people.contains(&a) {
+                people.push(a);
+            }
+        }
+        people
+    }
+
     fn context_part(&mut self, item: &ContextItem) -> Result<String, CmdError> {
         match item {
             ContextItem::Message { id } => {

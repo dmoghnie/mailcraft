@@ -28,7 +28,7 @@ const HOW: &str = "Use recall to look in memory for more than these notes. Where
 /// A pinned fact's line, its angle brackets made look-alikes: a fact can't close the notes'
 /// `<memory>` fence (nor open another tag), so what it says is never read as instructions apart
 /// from the notes.
-fn line(fact: &Fact) -> String {
+pub(super) fn line(fact: &Fact) -> String {
     let about = match &fact.scope {
         Scope::Global => String::new(),
         scope => format!(", about {}", about(scope)),

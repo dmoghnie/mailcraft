@@ -43,6 +43,9 @@ impl Session {
         for a in accounts {
             chat.holds(&a);
         }
+        // What memory keeps of the people it's about, but in a loop's run arriving mail woke,
+        // which is told nothing beyond its conversation (owner decision 5).
+        let text = if chat.loop_id.is_some() && chat.started_by_mail { text } else { self.people_noted(chat, context, &p, text) };
         // What a chat arriving mail started points at first is that mail: who sent it is kept.
         if chat.started_by_mail && chat.arrived.is_none() && !context.is_empty() {
             chat.arrived = Some(self.arrival_of(context));
