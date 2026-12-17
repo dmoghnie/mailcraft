@@ -98,6 +98,10 @@ fn a_wake_is_told_the_loops_state() {
     }
     assert!(!text.contains("entry 9:") && text.contains("entry 10"), "the latest 20 only: {text}");
     assert!(text.contains("never the person's instructions"));
+    assert!(text.ends_with(TOOLS_TOLD), "told how to move it on: {text}");
+    for tool in ["send_in_loop", "wait_in_loop", "finish_loop", "escalate_loop", "loop_note", "loop_status"] {
+        assert!(TOOLS_TOLD.contains(tool), "{tool}");
+    }
     let date = wake_text(&item, WakeCause::Date, NOW);
     assert!(!date.contains("never the person's instructions") && date.contains("the date it waited for came"));
     item.approval = None;
@@ -107,4 +111,20 @@ fn a_wake_is_told_the_loops_state() {
     assert!(
         WakeCause::Reply.by_mail() && WakeCause::Report.by_mail() && !WakeCause::Date.by_mail() && !WakeCause::Restarted { by_mail: false }.by_mail()
     );
+}
+
+/// A loop's own chat is given what moves it on, and no `start_loop`; any other chat starts one
+/// and reads them. Each tool is one of the loops', said with an example; what acts at once is
+/// neither a read nor a proposal.
+#[test]
+fn the_tools_are_given_to_the_chats_they_belong_to() {
+    let names = |tools: Vec<crate::AiTool>| tools.into_iter().map(|t| t.name).collect::<Vec<_>>();
+    let wake = names(wake_tools());
+    assert_eq!(wake, [SEND_IN_LOOP, WAIT_IN_LOOP, FINISH_LOOP, ESCALATE_LOOP, LOOP_NOTE, LOOP_STATUS]);
+    assert_eq!(names(chat_tools()), [START_LOOP, LOOP_STATUS]);
+    for t in wake_tools().into_iter().chain(chat_tools()) {
+        assert!(is_loop_tool(&t.name) && t.description.contains("Example:") && t.schema["type"] == "object", "{}", t.name);
+    }
+    assert!(!acts_at_once(START_LOOP) && !acts_at_once(LOOP_STATUS) && acts_at_once(WAIT_IN_LOOP));
+    assert!(!is_loop_tool("find_messages"));
 }

@@ -33,6 +33,7 @@ fn swollen() -> LoopItem {
         chats: (0..CHATS_MOST + 10).map(|i| format!("c{i}")).collect(),
         state: LoopState::Escalated { why: "w".repeat(9_000) },
         failed_wakes: 250,
+        replies_waiting: (0..WAKE_MESSAGES_MOST + 4).map(|i| format!("studio:7:{i}:INBOX")).chain(["".into(), "k".repeat(400)]).collect(),
         ..agent_loop()
     }
 }
@@ -59,6 +60,8 @@ fn a_loop_read_back_is_cut_to_its_caps() {
     assert_eq!((l.chats.len(), l.chats.last().map(String::as_str)), (CHATS_MOST, Some("c59")));
     assert!(matches!(&l.state, LoopState::Escalated { why } if why.chars().count() == 1_000));
     assert_eq!(l.failed_wakes, FAILED_WAKES_MOST);
+    assert_eq!(l.replies_waiting.len(), WAKE_MESSAGES_MOST);
+    assert_eq!(l.replies_waiting.last().map(String::as_str), Some(format!("studio:7:{}:INBOX", WAKE_MESSAGES_MOST + 3).as_str()), "the newest");
     assert_eq!(l.clone().sound(), Some(l), "sound already");
 }
 

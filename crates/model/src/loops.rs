@@ -17,13 +17,15 @@ use serde::{Deserialize, Serialize};
 
 mod gate;
 mod state;
+mod tools;
 mod wake;
 
 pub use gate::{Context, Limits, Outgoing, Run, Used, Verdict, Why, gate, read_outside, used};
-pub use state::{PersonAct, Refused, Step, Trigger, next};
+pub use state::{PersonAct, Refused, Step, Trigger, WITHDRAWN, next};
+pub use tools::{ESCALATE_LOOP, FINISH_LOOP, LOOP_NOTE, LOOP_STATUS, START_LOOP, WAIT_IN_LOOP, acts_at_once, chat_tools, is_loop_tool, wake_tools};
 pub use wake::{
-    Over, WAKE_MESSAGES_MOST, WAKES_A_DAY, WAKES_A_DAY_PER_LOOP, WAKES_AT_ONCE, WAKES_WAITING_MOST, WORK_LOOKED_AHEAD, WakeAsk, WakeCause, Wakes,
-    chaser_at, wake_text,
+    Over, TOOLS_TOLD, WAKE_MESSAGES_MOST, WAKES_A_DAY, WAKES_A_DAY_PER_LOOP, WAKES_AT_ONCE, WAKES_WAITING_MOST, WORK_LOOKED_AHEAD, WakeAsk,
+    WakeCause, Wakes, chaser_at, wake_text,
 };
 
 /// The document open loops are kept in.
@@ -113,6 +115,11 @@ pub struct LoopItem {
     pub paused: bool,
     /// Wakes that failed in a row ([`FAILED_WAKES_MOST`]).
     pub failed_wakes: u8,
+    /// Replies from someone it waits on that came while its message was held in the Outbox, or
+    /// waited for the person's approval: their keys' ids (or Message-IDs), worked on once that's
+    /// settled (at most [`WAKE_MESSAGES_MOST`]).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub replies_waiting: Vec<String>,
     /// When it was made and last changed (Unix seconds).
     pub created: i64,
     pub updated: i64,
@@ -198,6 +205,11 @@ impl LoopState {
     /// It waits for the person: a send to approve, or something it can't go on without them.
     pub fn needs_person(&self) -> bool {
         matches!(self, LoopState::AwaitingApproval { .. } | LoopState::Escalated { .. })
+    }
+
+    /// It waits for a reply: its message gone, or the agent waiting; a wake time wakes it.
+    pub fn waits_for_reply(&self) -> bool {
+        matches!(self, LoopState::Sent | LoopState::Delivered | LoopState::Read | LoopState::Waiting)
     }
 }
 
@@ -297,6 +309,26 @@ pub struct LoopOutgoing {
     pub subject: Option<String>,
     /// The message it answers, by its key's id (`account:validity:uid:folder`).
     pub reply_to: Option<String>,
+}
+
+/// A loop the agent proposed to start (`start_loop`), as the person approves it: approving it is
+/// the thread approval (owner decision 1).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LoopStart {
+    /// The chat it was proposed in, and whether arriving mail began that chat.
+    pub chat: String,
+    pub started_by_mail: bool,
+    pub goal: String,
+    pub account: String,
+    /// Its first message (the loop's id left empty: it has none yet).
+    pub first: Option<LoopOutgoing>,
+    /// With no first message, the message whose conversation it follows (its key's id).
+    pub follows: Option<String>,
+    /// Messages it may send after the first without asking again, and for how many days.
+    pub follow_ups: u8,
+    pub days: i64,
+    /// No reply by then: it chases.
+    pub reply_by: Option<i64>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -442,6 +474,8 @@ impl LoopItem {
         sends.drain(..newest(sends.len(), SENDS_MOST));
         let mut chats: Vec<String> = self.chats.into_iter().filter(|c| !c.is_empty() && c.len() <= ID_MOST).collect();
         chats.drain(..newest(chats.len(), CHATS_MOST));
+        let mut replies_waiting: Vec<String> = self.replies_waiting.into_iter().filter(|r| !r.trim().is_empty() && r.len() <= ID_MOST).collect();
+        replies_waiting.drain(..newest(replies_waiting.len(), WAKE_MESSAGES_MOST));
         let mut timeline = self.timeline;
         timeline.drain(..newest(timeline.len(), TIMELINE_MOST));
         Some(LoopItem {
@@ -457,6 +491,7 @@ impl LoopItem {
             chats,
             created_by: self.created_by.sound(),
             failed_wakes: self.failed_wakes.min(FAILED_WAKES_MOST),
+            replies_waiting,
             task: self.task.filter(|t| !t.is_empty() && t.len() <= ID_MOST),
             ..self
         })

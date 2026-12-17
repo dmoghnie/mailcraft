@@ -5,10 +5,19 @@
 //! it, so a local-only account's loops only ever wake a model on this computer or its network.
 //! Two wakes run at once, one a loop, twelve a loop and a hundred in all a day ([`Wakes`]); a
 //! wake that can't begin, or whose run stops on an error, asks the person
-//! ([`Trigger::WakeFailed`]).
+//! ([`Trigger::WakeFailed`]). So does one whose run ends leaving its loop unsettled (drafting or
+//! replied to, nothing else woken for it): nothing else would move it on.
 
-use super::{LoopState, Trigger, WakeAsk, WakeCause, wake_text};
+use super::{LoopItem, LoopState, Trigger, WakeAsk, WakeCause, wake_text};
 use crate::{ContextItem, Session};
+
+/// What the person is told of a loop a wake left unsettled.
+pub(super) const LEFT_UNSETTLED: &str = "the agent stopped without saying what's next";
+
+/// Whether the agent's work on `item` isn't settled: drafting, or replied to, and not paused.
+pub(super) fn unsettled(item: &LoopItem) -> bool {
+    matches!(item.state, LoopState::Drafting | LoopState::Replied) && item.agent_works() && !item.paused
+}
 
 impl Session {
     /// The agent to be woken for loop `id`, for `cause`, pointed at `messages` (their keys' ids):
@@ -24,7 +33,10 @@ impl Session {
         for (l, chat) in running {
             let Some(ended) = self.assistant_run_over(&chat) else { continue };
             self.loops.wakes.running.retain(|(_, c)| *c != chat);
-            let Err(why) = ended else { continue };
+            let Err(why) = ended else {
+                self.loop_wake_ended(&l);
+                continue;
+            };
             let by_mail = self.assistant_by_mail(&chat);
             if let Err(e) = self.loop_step(&l, Trigger::WakeFailed { why, by_mail }) {
                 log::warn!("an open loop couldn't take that its wake failed: {e}");
@@ -33,6 +45,27 @@ impl Session {
         let day = self.clock.local_day(self.clock.now);
         while let Some((ask, over)) = self.loops.wakes.next(day) {
             self.loop_wake_begin(ask, over);
+        }
+    }
+
+    /// Loop `id`'s wake ended well: left unsettled, with nothing else woken for it, it asks the
+    /// person.
+    fn loop_wake_ended(&mut self, id: &str) {
+        let Ok(item) = self.loop_item(id) else { return };
+        if !unsettled(&item) || self.loops.wakes.busy(id) {
+            return;
+        }
+        if let Err(e) = self.loop_step(id, Trigger::Escalate { why: LEFT_UNSETTLED.into() }) {
+            log::warn!("an open loop its wake left unsettled couldn't ask the person: {e}");
+        }
+    }
+
+    /// Chat `chat`, a wake of loop `id`, goes on (the person declined what it proposed): its end
+    /// is watched as a wake's.
+    pub(crate) fn loop_wake_goes_on(&mut self, id: &str, chat: &str) {
+        let wakes = &mut self.loops.wakes;
+        if !wakes.running.iter().any(|(_, c)| c == chat) {
+            wakes.started(id, chat);
         }
     }
 

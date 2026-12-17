@@ -9,7 +9,7 @@ use super::*;
 use crate::CmdError;
 
 /// Addresses given as a list, or written in one string (`,` or `;` between them).
-fn addresses_in(input: &Value, name: &str) -> Result<Vec<String>, String> {
+pub(super) fn addresses_in(input: &Value, name: &str) -> Result<Vec<String>, String> {
     let list: Vec<String> = match input.get(name) {
         None | Some(Value::Null) => Vec::new(),
         Some(Value::String(s)) => s.split([',', ';']).map(str::trim).filter(|a| !a.is_empty()).map(str::to_string).collect(),
@@ -28,8 +28,24 @@ fn addresses_in(input: &Value, name: &str) -> Result<Vec<String>, String> {
     Ok(list)
 }
 
+/// A loop's message's text and its subject (`body`, `subject`), checked.
+pub(super) fn loop_message_of(input: &Value) -> Result<(String, Option<String>), String> {
+    let body = input.get("body").and_then(Value::as_str).unwrap_or_default();
+    if body.trim().is_empty() {
+        return Err("`body` is required".into());
+    }
+    if body.len() > LOOP_BODY_MOST {
+        return Err("that's too long for a message".into());
+    }
+    let subject = input.get("subject").and_then(Value::as_str).map(str::trim).filter(|v| !v.is_empty()).map(str::to_string);
+    if subject.as_ref().is_some_and(|t| t.chars().count() > LOOP_SUBJECT_MOST) {
+        return Err(format!("`subject`: at most {LOOP_SUBJECT_MOST} characters"));
+    }
+    Ok((body.to_string(), subject))
+}
+
 /// The line on the card of a loop's message.
-pub(super) fn card_line(out: &LoopOutgoing) -> String {
+pub(in crate::session::ai::assistant) fn card_line(out: &LoopOutgoing) -> String {
     let to = out.to.iter().chain(&out.cc).map(String::as_str).collect::<Vec<_>>().join(", ");
     let to = if to.is_empty() { String::new() } else { format!(" to {to}") };
     let about = out.subject.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(|s| format!(": {s}")).unwrap_or_default();
@@ -38,23 +54,14 @@ pub(super) fn card_line(out: &LoopOutgoing) -> String {
 
 impl Session {
     /// `send_in_loop`'s `input`, in chat `chat`, checked as the message it asks for: its loop
-    /// one whose account the chat's model may read, the message it answers one the chat saw.
+    /// (the chat's own when not said) one whose account the chat's model may read, the message
+    /// it answers one the chat saw.
     pub(super) fn loop_send_of(&mut self, chat: &Chat, input: &Value) -> Result<Change, String> {
         let s = |k: &str| input.get(k).and_then(Value::as_str).map(str::trim).filter(|v| !v.is_empty());
-        let loop_id = s("loop").ok_or("`loop` (the loop's id) is required")?.to_string();
+        let loop_id = s("loop").map(str::to_string).or_else(|| chat.loop_id.clone()).ok_or("`loop` (the loop's id) is required")?;
         let account = self.loop_item(&loop_id).map_err(|e| said(&e))?.account;
         self.readable_by(chat, &account)?;
-        let body = input.get("body").and_then(Value::as_str).unwrap_or_default();
-        if body.trim().is_empty() {
-            return Err("`body` is required".into());
-        }
-        if body.len() > LOOP_BODY_MOST {
-            return Err("that's too long for a message".into());
-        }
-        let subject = s("subject").map(str::to_string);
-        if subject.as_ref().is_some_and(|t| t.chars().count() > LOOP_SUBJECT_MOST) {
-            return Err(format!("`subject`: at most {LOOP_SUBJECT_MOST} characters"));
-        }
+        let (body, subject) = loop_message_of(input)?;
         let reply_to = match s("reply_to") {
             Some(id) => {
                 let k = chat.message_named(id).ok_or("`reply_to` must be a message's id, as the tools give it")?;
@@ -64,7 +71,7 @@ impl Session {
             None => None,
         };
         let (to, cc) = (addresses_in(input, "to")?, addresses_in(input, "cc")?);
-        Ok(Change::LoopSend(Box::new(LoopOutgoing { loop_id, body: body.to_string(), to, cc, subject, reply_to })))
+        Ok(Change::LoopSend(Box::new(LoopOutgoing { loop_id, body, to, cc, subject, reply_to })))
     }
 
     /// The loop's message proposed as call `call` of chat `chat`, still waiting for the person,
@@ -88,13 +95,17 @@ impl Session {
     /// What chat `chat`'s run did, for the gate to weigh a message of loop `item` by: whether
     /// incoming mail began it, and whether it read anything outside the loop's approved
     /// conversation (owner decision 5). What it found counts as read, as what the person pointed
-    /// at does; a message no longer here counts as outside.
+    /// at does; a message no longer here counts as outside. So does what an MCP server or a
+    /// script gave it: what's in it can't be told apart from other mail, or from elsewhere.
     pub fn loop_run_of(&mut self, chat: &Chat, item: &LoopItem) -> Run {
         let seen: Vec<String> = chat.seen().map(str::to_string).collect();
         let read: Vec<String> =
             seen.iter().map(|k| MessageKey::from_id(k).and_then(|k| self.shared_of(&k)).map(|m| m.message_id.clone()).unwrap_or_default()).collect();
         let outside = item.approval.as_ref().is_some_and(|a| read_outside(read.iter().map(String::as_str), a));
-        Run { started_by_mail: chat.started_by_mail, read_outside_thread: outside }
+        let given: Vec<String> = chat.runs.iter().filter(|r| matches!(r.state, RunState::Ran | RunState::Done)).map(|r| r.tool.clone()).collect();
+        let elsewhere =
+            given.iter().any(|t| matches!(t.as_str(), script::MCP | script::CALL_MCP_TOOL | script::RUN_SCRIPT) || self.kept_on(t).is_some());
+        Run { started_by_mail: chat.started_by_mail, read_outside_thread: outside || elsewhere }
     }
 }
 

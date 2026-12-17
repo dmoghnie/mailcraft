@@ -6,7 +6,9 @@
 //! table is `cmd/tasks/loops.rs`), what `loops.open` answers (`open.rs`), what sets them moving
 //! (`triggers.rs`), the agent woken for them (`waking.rs`), the delivery and read reports
 //! attached to them (`reports.rs`), the agent's messages sent through the gate (`sending.rs`),
-//! and the person's approving, declining and cancelling them (`approving.rs`).
+//! the person's approving, declining and cancelling them (`approving.rs`), what the agent's tools
+//! that act at once do to them (`tools.rs`), and a loop the agent proposed started once the
+//! person approves it, with its thread approval (`starting.rs`).
 
 mod approving;
 mod commands;
@@ -14,6 +16,8 @@ mod keeping;
 mod open;
 mod reports;
 mod sending;
+mod starting;
+mod tools;
 mod triggers;
 mod waking;
 

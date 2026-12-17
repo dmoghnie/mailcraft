@@ -81,13 +81,16 @@ const MEANING_WAITS_MOST: u8 = 2;
 /// Why a call that would wait for search by meaning even by its words alone failed: none does.
 const MEANING_UNUSED: &str = "search by meaning's answer came, but couldn't be used: search again";
 
-/// The action that launched an automation chat.
+/// The action that launched an automation chat: its spending is counted as automations', not
+/// the person's chats (AI settings › Spending).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AutomationOrigin {
     Schedule,
     MailArrival,
     RunNow,
+    /// An open loop woke the agent (`loops/waking.rs`).
+    Loop,
 }
 
 /// A chat with MailCraft's AI, kept on this computer. Its `Debug` form gives only its size: it

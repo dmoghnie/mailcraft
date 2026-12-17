@@ -22,6 +22,7 @@ mod draft;
 mod follow_up;
 mod instructions;
 mod loop_send;
+mod loop_start;
 mod new_folder;
 mod new_rule;
 mod rule_changes;
@@ -31,6 +32,7 @@ pub use changeset::{Changeset, MadeBy};
 pub(super) use draft::SAVE_DRAFTS;
 pub(super) use follow_up::{FOLLOW_UP, FollowUpHow};
 pub(super) use instructions::{CHANGE_INSTRUCTIONS, tool as instructions_tool};
+pub(super) use loop_send::card_line as loop_card_line;
 use new_folder::Checked;
 pub(super) use new_folder::{CREATE_FOLDER, NewFolder, folders_first, made_order};
 pub(super) use new_rule::{ADD_RULE, add_rule_schema};
@@ -106,6 +108,9 @@ pub(super) enum Change {
     },
     /// An open loop's message, sent (held in the Outbox) once approved.
     LoopSend(Box<mailcraft_model::loops::LoopOutgoing>),
+    /// An open loop started once approved, with what it may send after without asking (owner
+    /// decision 1), and whom that's to, as its card says.
+    StartLoop(Box<mailcraft_model::loops::LoopStart>, Vec<String>),
 }
 
 impl Change {
@@ -119,6 +124,7 @@ impl Change {
             | Change::FollowUp { keys, .. } => keys.iter().map(MessageKey::to_id).collect(),
             Change::Write { reply_to, .. } => reply_to.iter().map(MessageKey::to_id).collect(),
             Change::LoopSend(out) => out.reply_to.iter().cloned().collect(),
+            Change::StartLoop(start, _) => start.first.iter().filter_map(|f| f.reply_to.clone()).chain(start.follows.clone()).collect(),
             Change::Pim { .. }
             | Change::Keep(..)
             | Change::Retire { .. }
@@ -180,6 +186,7 @@ impl Change {
             }
             Change::Pim { what, .. } => what.clone(),
             Change::LoopSend(out) => loop_send::card_line(out),
+            Change::StartLoop(start, recipients) => loop_start::card_line(start, recipients),
             Change::Instructions { account, text } => s.instructions_line(account.as_deref(), text),
             Change::Folder(f) => f.what(s),
             Change::Rule(r) => new_rule::card_line(s, r),
@@ -254,6 +261,7 @@ impl Session {
             }
             "write_message" => self.write_of(chat, input),
             mailcraft_model::loops::SEND_IN_LOOP => self.loop_send_of(chat, input),
+            mailcraft_model::loops::START_LOOP => self.loop_start_of(chat, input),
             FOLLOW_UP => self.follow_up_of(chat, input),
             "retire-script" => {
                 if !self.assistant_profile(chat).map_err(|e| said(&e))?.scripts {
@@ -383,6 +391,7 @@ impl Session {
             Change::Pim { change, .. } => return self.apply_pim(*change),
             Change::Instructions { account, text } => self.instructions_changed(account.as_deref(), &text),
             Change::LoopSend(out) => self.loop_send_approved(&out).map_err(|e| said(&e)),
+            Change::StartLoop(start, _) => self.loop_start_approved(&start).map_err(|e| said(&e)),
             Change::Folder(f) => self.make_folder(f),
             Change::Rule(r) => self.add_rule_made(*r),
             Change::RuleChanged { was, now } => self.change_rule_made(*was, *now),

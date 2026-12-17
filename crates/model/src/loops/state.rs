@@ -14,6 +14,8 @@ use super::{CreatedBy, EventKind, FAILED_WAKES_MOST, LoopEvent, LoopItem, LoopSt
 
 /// How long after a failed wake it's tried again, times the failures so far.
 const RETRY_AFTER: i64 = 3_600;
+/// What the timeline says of a held message MailCraft took back for a reply.
+pub const WITHDRAWN: &str = "taken back before it went: a reply came while it was held";
 
 /// What happened to a loop.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,6 +33,9 @@ pub enum Trigger {
     SendFailed { why: String },
     /// The person cancelled it while it was held.
     SendCancelled,
+    /// MailCraft took the agent's held message back before it went, because a reply came that
+    /// it was written without: the agent works on the reply instead.
+    Withdrawn,
     /// Delivery reports: delivered (or relayed) to `every_recipient` or only some.
     Delivered { every_recipient: bool },
     /// A delivery report said it failed for a recipient.
@@ -40,8 +45,9 @@ pub enum Trigger {
     /// A read receipt: `displayed`, or another disposition (deleted, dispatched, processed).
     Disposition { displayed: bool },
     /// A reply in the conversation from someone it waits on (an approved recipient, or one of
-    /// the people in it).
-    Reply { message: String },
+    /// the people in it): its Message-ID, and its key's id where it's known (what the agent is
+    /// pointed at when it's woken for it).
+    Reply { message: String, key: Option<String> },
     /// A message in the conversation from anyone else.
     Stranger { message: String },
     /// Its wake time came.
@@ -114,9 +120,13 @@ pub fn next(item: &LoopItem, trigger: Trigger, now: i64) -> Result<Step, Refused
     to.updated = now;
     let wake = match trigger {
         Trigger::Person(act) => person(&mut to, act, now)?,
-        Trigger::Asked { .. } | Trigger::Queued { .. } | Trigger::Declined | Trigger::Sent | Trigger::SendFailed { .. } | Trigger::SendCancelled => {
-            sending(&mut to, trigger, now)?
-        }
+        Trigger::Asked { .. }
+        | Trigger::Queued { .. }
+        | Trigger::Declined
+        | Trigger::Sent
+        | Trigger::SendFailed { .. }
+        | Trigger::SendCancelled
+        | Trigger::Withdrawn => sending(&mut to, trigger, now)?,
         Trigger::Delivered { .. }
         | Trigger::DeliveryFailed { .. }
         | Trigger::DeliveryDelayed
@@ -165,12 +175,24 @@ fn escalate(item: &mut LoopItem, why: &str, now: i64) {
     item.noted(event(EventKind::Escalated, why, now));
 }
 
+/// The replies that came while its message was held or waited for approval, taken to be worked
+/// on now: the loop is replied to, and the agent woken for them. Whether there were any.
+fn replies_taken(to: &mut LoopItem) -> bool {
+    if to.replies_waiting.is_empty() {
+        return false;
+    }
+    to.replies_waiting.clear();
+    to.state = LoopState::Replied;
+    true
+}
+
 /// The send's way: asked, held, sent, refused, cancelled. Pausing doesn't stop a message
 /// already held in the Outbox: what became of it is recorded paused or not, or the loop would
 /// stay sending for good. Nor does it stop the person declining one: its proposal is gone, so
-/// the loop mustn't wait on it.
+/// the loop mustn't wait on it. Replies that came meanwhile are worked on once the message has
+/// gone, been declined or been taken back ([`replies_taken`]).
 fn sending(to: &mut LoopItem, trigger: Trigger, now: i64) -> Result<bool, Refused> {
-    if matches!(trigger, Trigger::Sent | Trigger::SendFailed { .. } | Trigger::SendCancelled | Trigger::Declined) {
+    if matches!(trigger, Trigger::Sent | Trigger::SendFailed { .. } | Trigger::SendCancelled | Trigger::Declined | Trigger::Withdrawn) {
         open(to)?;
     } else {
         running(to)?;
@@ -197,12 +219,19 @@ fn sending(to: &mut LoopItem, trigger: Trigger, now: i64) -> Result<bool, Refuse
         (LoopState::AwaitingApproval { .. }, Trigger::Declined) => {
             to.state = LoopState::Drafting;
             to.noted(event(EventKind::Declined, "", now));
+            replies_taken(to);
             Ok(true)
         }
         (LoopState::Sending { .. }, Trigger::Sent) => {
             to.state = LoopState::Sent;
             to.noted(event(EventKind::Sent, "", now));
-            Ok(false)
+            Ok(replies_taken(to))
+        }
+        (LoopState::Sending { .. }, Trigger::Withdrawn) => {
+            to.noted(event(EventKind::Cancelled, WITHDRAWN, now));
+            to.state = LoopState::Replied;
+            to.replies_waiting.clear();
+            Ok(true)
         }
         (LoopState::Sending { .. }, Trigger::SendFailed { why }) => {
             to.noted(event(EventKind::SendFailed, &why, now));
@@ -249,12 +278,22 @@ fn mail(to: &mut LoopItem, trigger: Trigger, now: i64) -> bool {
             }
             false
         }
-        Trigger::Reply { message } => {
+        Trigger::Reply { message, key } => {
             to.noted(about(EventKind::Reply, &message, now));
             if after_send || to.state == LoopState::Waiting || retrying(to) {
                 to.state = LoopState::Replied;
                 to.wake = None;
                 return true;
+            }
+            // Its message held, or waiting for the person: the reply is worked on once that's
+            // settled, never left to the next deadline.
+            if matches!(to.state, LoopState::Sending { .. } | LoopState::AwaitingApproval { .. }) {
+                let waiting = key.filter(|k| !k.trim().is_empty()).unwrap_or(message);
+                if !to.replies_waiting.contains(&waiting) {
+                    to.replies_waiting.push(waiting);
+                }
+                let over = to.replies_waiting.len().saturating_sub(super::WAKE_MESSAGES_MOST);
+                to.replies_waiting.drain(..over);
             }
             false
         }
@@ -275,11 +314,12 @@ fn retrying(item: &LoopItem) -> bool {
     matches!(item.state, LoopState::Escalated { .. }) && (1..FAILED_WAKES_MOST).contains(&item.failed_wakes)
 }
 
-/// Its wake time came: waiting, the agent writes a chaser (one the person tracks alone asks
-/// them: nobody replied by the deadline); a failed wake is tried again.
+/// Its wake time came: waiting (or its message sent, and no reply yet), the agent writes a
+/// chaser (one the person tracks alone asks them: nobody replied by the deadline); a failed
+/// wake is tried again.
 fn wake_due(to: &mut LoopItem, now: i64) -> Result<bool, Refused> {
     running(to)?;
-    if to.state != LoopState::Waiting && !retrying(to) {
+    if !to.state.waits_for_reply() && !retrying(to) {
         return Err(Refused::NotWhile(to.state.name()));
     }
     let wake = to.wake.ok_or(Refused::NotDue)?;
@@ -297,12 +337,24 @@ fn wake_due(to: &mut LoopItem, now: i64) -> Result<bool, Refused> {
     Ok(true)
 }
 
-/// What the agent does: wait, finish, ask the person.
+/// What the agent does: wait, finish, ask the person. With its message held, it may say when
+/// to wake if no reply comes (the loop stays sending until it goes), or ask the person.
 fn agent(to: &mut LoopItem, trigger: Trigger, now: i64) -> Result<bool, Refused> {
     running(to)?;
     let state = to.state.name();
-    if matches!(to.state, LoopState::Sending { .. }) && !matches!(trigger, Trigger::Escalate { .. }) {
-        return Err(Refused::Held);
+    if matches!(to.state, LoopState::Sending { .. }) {
+        return match trigger {
+            Trigger::Wait { wake, note } => {
+                to.wake = wake;
+                to.noted(event(EventKind::Waiting, &note, now));
+                Ok(false)
+            }
+            Trigger::Escalate { why } => {
+                escalate(to, &why, now);
+                Ok(false)
+            }
+            _ => Err(Refused::Held),
+        };
     }
     // What waits for the person stays theirs to settle.
     if to.state.needs_person() && !matches!(trigger, Trigger::Escalate { .. }) {
@@ -393,9 +445,13 @@ fn person(to: &mut LoopItem, act: PersonAct, now: i64) -> Result<bool, Refused> 
             to.failed_wakes = 0;
             to.wake = None;
             to.noted(event(EventKind::Reopened, "", now));
-            // One the person tracks alone waits again; the agent drafts again on its own.
+            // One the person tracks alone waits again; the agent drafts again on its own, or
+            // works on the replies that came while its message was held.
             let agent = to.created_by != CreatedBy::Person;
             to.state = if agent { LoopState::Drafting } else { LoopState::Waiting };
+            if agent {
+                replies_taken(to);
+            }
             Ok(agent)
         }
         PersonAct::Pause => {

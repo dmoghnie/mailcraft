@@ -3551,3 +3551,4 @@ count	occurrences	回
 	Given: {shape}	受け取った内容: {shape}
 	Gave back: {size}	返した量: {size}
 	Tools and your decisions: {n} s	ツールとあなたの判断: {n} 秒
+	Open loop	進行中のフォローアップ

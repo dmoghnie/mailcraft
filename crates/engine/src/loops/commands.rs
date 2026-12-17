@@ -7,6 +7,8 @@ use serde_json::{Value, json};
 
 use super::open::brief;
 use super::{CreatedBy, GOAL_MOST, LoopEvent, LoopItem, PersonAct, ThreadRef, Trigger, Wake, WakeCause, WakeWhy, addresses, message_id, subject_key};
+use mailcraft_model::Summary;
+
 use crate::{CmdError, CmdResult, Session, p};
 
 const DAY: i64 = 86_400;
@@ -68,16 +70,8 @@ fn track(s: &mut Session, v: &Value) -> CmdResult {
     // A subject longer than a goal may be (it's the sender's) is cut to one.
     let goal = given.unwrap_or(&m.subject);
     let account = key.account.clone();
-    let own = |a: &str| s.is_own_address(&account, a);
-    let people = if own(&m.from.email) {
-        addresses(m.to.iter().chain(&m.cc).map(|a| a.email.as_str()).filter(|a| !own(a)), super::PEOPLE_MOST)
-    } else {
-        addresses([m.from.email.as_str()].into_iter(), super::PEOPLE_MOST)
-    };
+    let (thread, people) = followed(s, &m, &id);
     let from = s.account(&account).map(|a| a.config.email.clone()).unwrap_or_default();
-    let root = m.references.first().filter(|r| !r.trim().is_empty()).or(Some(&m.in_reply_to).filter(|r| !r.trim().is_empty()));
-    let ids = m.references.iter().chain([&m.in_reply_to, &id]).cloned().collect();
-    let thread = ThreadRef { root_id: root.cloned().unwrap_or_else(|| id.clone()), subject_key: subject_key(&m.subject), ids }.sound();
     let now = s.clock.now;
     let new = LoopItem::new(s.loop_id()?, goal, &account, &from, CreatedBy::Person, now);
     let created = LoopEvent { message: Some(id), ..new.timeline.first().cloned().unwrap_or_default() };
@@ -85,6 +79,21 @@ fn track(s: &mut Session, v: &Value) -> CmdResult {
     let shown = brief(&item);
     s.loop_add(item)?;
     Ok(json!({"loop": shown}))
+}
+
+/// The conversation message `m` (Message-ID `id`) is in, followed, and whom it waits on: one
+/// of the person's own waits on its recipients, one they got on its sender.
+pub(super) fn followed(s: &Session, m: &Summary, id: &str) -> (ThreadRef, Vec<String>) {
+    let own = |a: &str| s.is_own_address(&m.key.account, a);
+    let people = if own(&m.from.email) {
+        addresses(m.to.iter().chain(&m.cc).map(|a| a.email.as_str()).filter(|a| !own(a)), super::PEOPLE_MOST)
+    } else {
+        addresses([m.from.email.as_str()].into_iter(), super::PEOPLE_MOST)
+    };
+    let root = m.references.first().filter(|r| !r.trim().is_empty()).or(Some(&m.in_reply_to).filter(|r| !r.trim().is_empty()));
+    let ids = m.references.iter().chain([&m.in_reply_to]).cloned().chain([id.to_string()]).collect();
+    let thread = ThreadRef { root_id: root.cloned().unwrap_or_else(|| id.to_string()), subject_key: subject_key(&m.subject), ids }.sound();
+    (thread, people)
 }
 
 /// Loop `loop` deleted: only one done or failed.

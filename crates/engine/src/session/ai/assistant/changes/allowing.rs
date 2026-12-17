@@ -61,7 +61,9 @@ impl Session {
             | Change::Instructions { .. }
             // A message in an open loop goes out through its thread approval (`loops/sending.rs`),
             // never through Always allow: sending is always asked otherwise.
-            | Change::LoopSend(_) => Err(Why::NotReversible),
+            | Change::LoopSend(_)
+            // Starting one sends its first message, and approves what it sends after.
+            | Change::StartLoop(..) => Err(Why::NotReversible),
         }
     }
 

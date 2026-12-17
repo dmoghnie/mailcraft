@@ -30,13 +30,14 @@ fn triggers() -> Vec<(&'static str, Trigger)> {
         ("sent", Trigger::Sent),
         ("sendFailed", Trigger::SendFailed { why: "550 no such user".into() }),
         ("sendCancelled", Trigger::SendCancelled),
+        ("withdrawn", Trigger::Withdrawn),
         ("delivered", Trigger::Delivered { every_recipient: true }),
         ("deliveredSome", Trigger::Delivered { every_recipient: false }),
         ("deliveryFailed", Trigger::DeliveryFailed { why: "5.1.1".into() }),
         ("delayed", Trigger::DeliveryDelayed),
         ("displayed", Trigger::Disposition { displayed: true }),
         ("deleted", Trigger::Disposition { displayed: false }),
-        ("reply", Trigger::Reply { message: "<r1@client.example>".into() }),
+        ("reply", Trigger::Reply { message: "<r1@client.example>".into(), key: None }),
         ("stranger", Trigger::Stranger { message: "<x1@elsewhere.example>".into() }),
         ("wakeDue", Trigger::WakeDue),
         ("wait", Trigger::Wait { wake, note: "chase on Monday".into() }),
@@ -67,12 +68,14 @@ fn table(from: &str, trigger: &str) -> Option<(&'static str, bool)> {
         ("awaitingApproval", "declined") => ("drafting", true),
         ("sending", "sent") => ("sent", false),
         ("sending", "sendFailed" | "sendCancelled") => ("escalated", false),
+        ("sending", "withdrawn") => ("replied", true),
         ("sent", "delivered") => ("delivered", false),
         (_, "deliveryFailed") if open => ("escalated", true),
         ("sent" | "delivered", "displayed") => ("read", false),
         ("sent" | "delivered" | "read" | "waiting", "reply") => ("replied", true),
         (_, "stranger") if open => ("escalated", false),
-        ("waiting", "wakeDue") => ("drafting", true),
+        ("sent" | "delivered" | "read" | "waiting", "wakeDue") => ("drafting", true),
+        ("sending", "wait") => ("sending", false),
         ("drafting" | "sent" | "delivered" | "read" | "replied" | "waiting", "wait") => ("waiting", false),
         ("drafting" | "sent" | "delivered" | "read" | "replied" | "waiting", "finish") => ("done", false),
         ("drafting" | "sent" | "delivered" | "read" | "replied" | "waiting", "fail") => ("failed", false),
@@ -125,7 +128,7 @@ fn refusals_say_why() {
     assert_eq!(next(&done, Trigger::Sent, NOW), Err(Refused::Closed));
     assert_eq!(next(&done, Trigger::Person(PersonAct::Pause), NOW), Err(Refused::Closed));
     let sending = at(LoopState::Sending { outbox: None, until: NOW });
-    assert_eq!(next(&sending, Trigger::Wait { wake: None, note: String::new() }, NOW), Err(Refused::Held));
+    assert_eq!(next(&sending, Trigger::Finish { done: true, summary: String::new() }, NOW), Err(Refused::Held));
     assert_eq!(next(&sending, Trigger::Person(PersonAct::Done { summary: String::new() }), NOW), Err(Refused::Held));
     assert_eq!(next(&at(LoopState::Sent), Trigger::Sent, NOW), Err(Refused::NotWhile("sent")));
     let waiting = at(LoopState::Waiting);
@@ -146,7 +149,7 @@ fn refusals_say_why() {
 #[test]
 fn a_paused_loop_never_wakes_the_agent() {
     let paused = LoopItem { state: LoopState::Waiting, paused: true, ..agent_loop() };
-    let replied = next(&paused, Trigger::Reply { message: "<r1@client.example>".into() }, NOW).unwrap();
+    let replied = next(&paused, Trigger::Reply { message: "<r1@client.example>".into(), key: None }, NOW).unwrap();
     assert_eq!((replied.item.state.clone(), replied.wake_agent), (LoopState::Replied, false));
     let failed = next(&paused, Trigger::DeliveryFailed { why: "5.1.1".into() }, NOW).unwrap();
     assert!(!failed.wake_agent && failed.item.state.name() == "escalated");
@@ -166,7 +169,7 @@ fn a_loop_the_person_tracks_never_wakes_the_agent() {
     let late = next(&tracked, Trigger::WakeDue, NOW).unwrap();
     assert_eq!(late.item.state, LoopState::Escalated { why: "no reply by the deadline".into() });
     assert!(!late.wake_agent && late.item.wake.is_none());
-    let replied = next(&tracked, Trigger::Reply { message: "<r1@client.example>".into() }, NOW).unwrap();
+    let replied = next(&tracked, Trigger::Reply { message: "<r1@client.example>".into(), key: None }, NOW).unwrap();
     assert_eq!((replied.item.state, replied.wake_agent), (LoopState::Replied, false));
     let reopened = next(&late.item, Trigger::Person(PersonAct::Reopen), NOW).unwrap();
     assert_eq!((reopened.item.state, reopened.wake_agent), (LoopState::Waiting, false));
@@ -185,12 +188,12 @@ fn failed_wakes_retry_twice_then_wait_for_the_person() {
     assert_eq!((retried.item.state.clone(), retried.wake_agent), (LoopState::Drafting, true));
     let second = next(&retried.item, fail(), NOW + 3_700).unwrap().item;
     assert_eq!((second.failed_wakes, second.wake.map(|w| w.at)), (2, Some(NOW + 3_700 + 7_200)));
-    let by_reply = next(&second, Trigger::Reply { message: "<r2@client.example>".into() }, NOW + 3_800).unwrap();
+    let by_reply = next(&second, Trigger::Reply { message: "<r2@client.example>".into(), key: None }, NOW + 3_800).unwrap();
     assert_eq!((by_reply.item.state.clone(), by_reply.wake_agent), (LoopState::Replied, true), "a reply tries again too");
     let third = next(&by_reply.item, fail(), NOW + 3_900).unwrap().item;
     assert_eq!((third.failed_wakes, third.wake), (3, None));
     assert!(matches!(&third.state, LoopState::Escalated { why } if why.starts_with("3 wakes failed in a row")));
-    let stays = next(&third, Trigger::Reply { message: "<r3@client.example>".into() }, NOW + 4_000).unwrap();
+    let stays = next(&third, Trigger::Reply { message: "<r3@client.example>".into(), key: None }, NOW + 4_000).unwrap();
     assert_eq!((stays.item.state.name(), stays.wake_agent), ("escalated", false), "the person acts now");
     let reopened = next(&third, Trigger::Person(PersonAct::Reopen), NOW + 4_100).unwrap().item;
     assert_eq!((reopened.failed_wakes, reopened.state), (0, LoopState::Drafting));
@@ -318,7 +321,7 @@ fn another_escalation_stops_a_failed_wakes_retry() {
         assert!(matches!(&escalated.state, LoopState::Escalated { why } if why.starts_with(what)), "{what}");
         assert_eq!((escalated.wake, escalated.failed_wakes), (None, 0), "{what}: no retry");
         assert_eq!(next(&escalated, Trigger::WakeDue, NOW + 2 * 3_600), Err(Refused::NotWhile("escalated")), "{what}: its time");
-        let reply = next(&escalated, Trigger::Reply { message: "<r1@client.example>".into() }, NOW + 120).unwrap();
+        let reply = next(&escalated, Trigger::Reply { message: "<r1@client.example>".into(), key: None }, NOW + 120).unwrap();
         assert_eq!((reply.item.state.name(), reply.wake_agent), ("escalated", false), "{what}: a reply");
     }
     // A date the agent chose stays: only a retry goes.
@@ -342,4 +345,57 @@ fn a_wake_failing_after_its_send_was_held_keeps_the_send() {
     let failed = next(&asked, Trigger::WakeFailed { why: "budget spent".into(), by_mail: false }, NOW).unwrap().item;
     assert_eq!((&failed.state, failed.wake), (&asked.state, None));
     assert!(next(&failed, Trigger::Queued { outbox: Some(5), until: NOW + 300 }, NOW + 60).is_ok(), "the person can still approve it");
+}
+
+/// A reply from someone it waits on, come while its message is held in the Outbox or waits for
+/// the person, isn't left until the next deadline: it's kept, and once the message has gone,
+/// been declined or been taken back, the loop is replied to and the agent woken for it.
+#[test]
+fn a_reply_while_its_message_is_held_is_worked_on_once_settled() {
+    let reply = |n: u32| Trigger::Reply { message: format!("<r{n}@client.example>"), key: Some(format!("studio:7:{n}:INBOX")) };
+    let held = LoopItem { state: LoopState::Sending { outbox: Some(4), until: NOW + 300 }, ..agent_loop() };
+    let noted = next(&held, reply(1), NOW + 60).unwrap();
+    assert_eq!((&noted.item.state, noted.wake_agent), (&held.state, false), "the held message stays held");
+    assert_eq!(noted.item.replies_waiting, ["studio:7:1:INBOX"]);
+    let again = next(&noted.item, reply(1), NOW + 61).unwrap().item;
+    assert_eq!(again.replies_waiting.len(), 1, "the same reply once");
+
+    let went = next(&noted.item, Trigger::Sent, NOW + 300).unwrap();
+    assert_eq!((went.item.state.clone(), went.wake_agent), (LoopState::Replied, true), "woken right after it went");
+    assert!(went.item.replies_waiting.is_empty());
+    let back = next(&noted.item, Trigger::Withdrawn, NOW + 120).unwrap();
+    assert_eq!((back.item.state.clone(), back.wake_agent), (LoopState::Replied, true));
+    assert_eq!(back.item.timeline.last().map(|e| (e.kind, e.text.as_str())), Some((EventKind::Cancelled, WITHDRAWN)));
+    // Cancelled by the person, it waits for them; reopened, the reply is worked on.
+    let cancelled = next(&noted.item, Trigger::SendCancelled, NOW + 120).unwrap().item;
+    assert_eq!(cancelled.replies_waiting.len(), 1);
+    let reopened = next(&cancelled, Trigger::Person(PersonAct::Reopen), NOW + 180).unwrap();
+    assert_eq!((reopened.item.state, reopened.wake_agent), (LoopState::Replied, true));
+
+    let asked = LoopItem { state: LoopState::AwaitingApproval { chat: "c1".into(), call: "t1".into() }, ..agent_loop() };
+    let noted = next(&asked, reply(2), NOW).unwrap().item;
+    assert_eq!(noted.state, asked.state, "the person still decides");
+    let declined = next(&noted, Trigger::Declined, NOW + 60).unwrap();
+    assert_eq!((declined.item.state, declined.wake_agent), (LoopState::Replied, true));
+    let approved = next(&noted, Trigger::Queued { outbox: Some(5), until: NOW + 300 }, NOW + 60).unwrap().item;
+    let went = next(&approved, Trigger::Sent, NOW + 300).unwrap();
+    assert_eq!((went.item.state, went.wake_agent), (LoopState::Replied, true));
+    // Kept with no key, its Message-ID is.
+    let bare = next(&held, Trigger::Reply { message: "<r3@client.example>".into(), key: None }, NOW).unwrap().item;
+    assert_eq!(bare.replies_waiting, ["<r3@client.example>"]);
+}
+
+/// With its message held, the agent may say when to wake if no reply comes: the loop stays
+/// sending, and the wake waits through the send; once it went, the time coming wakes it.
+#[test]
+fn the_agent_waits_with_its_message_held() {
+    let held = LoopItem { state: LoopState::Sending { outbox: Some(4), until: NOW + 300 }, ..agent_loop() };
+    let wake = Some(Wake { at: NOW + 3 * DAY, why: WakeWhy::NoReplyBy, by_mail: false });
+    let waits = next(&held, Trigger::Wait { wake, note: "chase on Friday".into() }, NOW).unwrap().item;
+    assert_eq!((&waits.state, waits.wake), (&held.state, wake));
+    let sent = next(&waits, Trigger::Sent, NOW + 300).unwrap().item;
+    assert_eq!((sent.state.clone(), sent.wake), (LoopState::Sent, wake));
+    assert_eq!(next(&sent, Trigger::WakeDue, NOW + DAY), Err(Refused::NotDue));
+    let due = next(&sent, Trigger::WakeDue, NOW + 3 * DAY).unwrap();
+    assert_eq!((due.item.state, due.wake_agent), (LoopState::Drafting, true));
 }
