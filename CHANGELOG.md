@@ -193,6 +193,7 @@ on GitHub.
 
 ### Fixed
 
+- An AI agent asking MailCraft's MCP server for everything with someone is told their name from a contact in an account it may read, never from one in an account kept from agents.
 - In a message's plain text, sent beside its HTML, a table's cells after a merged cell (one pasted from Excel, or merged in the message) stay under their own columns: each moved a column to the left for each other column the merged cell spanned, or for a cell merged down from the row above.
 - Struck-through text in a message read, and in a draft opened again, is its own letters struck through: a strikethrough character came after each letter.
 - Underlined text is underlined in a message read and in a draft opened again: the underline set with **Underline** was lost once the message was sent or saved.
