@@ -36,6 +36,8 @@ fn socket_paths_fit_a_socket_address() {
         socket_at("early"),
         socket_at("looked"),
         socket_at("quiet"),
+        socket_at("yields"),
+        socket_at("stays"),
     ] {
         let len = p.as_os_str().len();
         assert!(len < 104, "{len} bytes: {}", p.display());
@@ -348,4 +350,54 @@ fn a_minimised_launch_leaves_the_running_window_alone() {
     assert!(matches!(claim_at(&path, &link, true), Claim::Shown));
     assert_eq!(first.take(), Some(link), "something to open shows it");
     first.close();
+}
+
+/// A process working in the background answers on the socket as a window does, but yields:
+/// a launch handing over a link is told to wait for the data folder and keeps the link (its own
+/// window opens it); a yield or quit ask is noted for the process's owner.
+#[test]
+fn a_background_process_yields_to_a_launch() {
+    use mailcraft_net::instance::presence::{Answer, Ask, ask_at};
+    use std::io::{Read, Write};
+    let path = socket("yields");
+    let Claim::Primary(background) = claim_at(&path, &Handed::default(), false) else { panic!("the first listens") };
+    background.answer_as_background();
+    let link = Handed::opening(vec!["mailto:ana@studio.example".into()]);
+    assert!(matches!(claim_at(&path, &link, false), Claim::Yielded));
+    assert!(background.take().is_none(), "nothing handed to the background process");
+    assert!(background.asked_to_yield() && !background.asked_to_quit());
+    // Without the key: refused, nothing noted.
+    let mut s = UnixStream::connect(&path).unwrap();
+    s.set_read_timeout(Some(TIMEOUT * 2)).unwrap();
+    s.write_all(b"{\"key\":\"a-guess\",\"quit\":true}\n").unwrap();
+    let mut reply = Vec::new();
+    let _ = s.read_to_end(&mut reply);
+    assert!(reply.is_empty(), "no answer without the key");
+    assert!(!background.asked_to_quit(), "a quit without the key isn't noted");
+    // Asked over the socket, from another thread as a window's launch or the CLI would.
+    let asker = {
+        let path = path.clone();
+        std::thread::spawn(move || ask_at(&path, Ask::Quit))
+    };
+    assert_eq!(asker.join().unwrap().unwrap(), Answer::Quitting);
+    assert!(background.asked_to_quit());
+    assert_eq!(ask_at(&path, Ask::Yield).unwrap(), Answer::Yielding);
+    background.close();
+    let _ = std::fs::remove_dir_all(path.parent().unwrap());
+}
+
+/// A window asked to yield or quit stays as it is: it says `ok`, notes nothing and doesn't come
+/// forward.
+#[test]
+fn a_window_asked_to_yield_stays() {
+    use mailcraft_net::instance::presence::{Answer, Ask, ask_at};
+    let path = socket("stays");
+    let Claim::Primary(window) = claim_at(&path, &Handed::default(), false) else { panic!("the first listens") };
+    assert_eq!(ask_at(&path, Ask::Yield).unwrap(), Answer::Stays);
+    assert_eq!(ask_at(&path, Ask::Quit).unwrap(), Answer::Stays);
+    assert!(!window.asked_to_yield() && !window.asked_to_quit());
+    assert!(window.take().is_none(), "not brought forward");
+    assert!(matches!(claim_at(&path, &Handed::default(), false), Claim::Shown), "a launch is still shown");
+    window.close();
+    let _ = std::fs::remove_dir_all(path.parent().unwrap());
 }

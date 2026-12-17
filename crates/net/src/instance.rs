@@ -9,6 +9,7 @@
 //! sockets there, and Winsock directly would need `unsafe`).
 
 pub mod backup;
+pub mod presence;
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;

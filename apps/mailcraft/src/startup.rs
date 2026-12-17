@@ -3,6 +3,7 @@
 //! the log (`mailcraft_net::logfile`, shared with the phones).
 
 pub(super) mod args;
+pub(super) mod assemble;
 pub(super) use mailcraft_net::logfile;
 pub(super) mod portable;
 pub(super) mod restore;
