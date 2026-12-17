@@ -234,3 +234,17 @@ fn the_timeline_keeps_its_newest_entries() {
     let long = next(&item, Trigger::Escalate { why: "x".repeat(5_000) }, NOW).unwrap().item;
     assert_eq!(long.timeline.last().map(|e| e.text.chars().count()), Some(EVENT_TEXT_MOST));
 }
+
+/// Paused while its message is held, a loop still records what became of the message: it
+/// went, the server refused it, or the person cancelled it. Otherwise it would stay sending,
+/// which nothing but the send's outcome moves on.
+#[test]
+fn a_paused_loop_records_what_became_of_its_held_message() {
+    let held = LoopItem { state: LoopState::Sending { outbox: Some(4), until: NOW + 300 }, paused: true, ..agent_loop() };
+    let sent = next(&held, Trigger::Sent, NOW + 300).unwrap();
+    assert_eq!((sent.item.state.clone(), sent.wake_agent, sent.item.paused), (LoopState::Sent, false, true));
+    let refused = next(&held, Trigger::SendFailed { why: "550 no such user".into() }, NOW + 300).unwrap();
+    assert_eq!((refused.item.state.name(), refused.wake_agent), ("escalated", false));
+    let cancelled = next(&held, Trigger::SendCancelled, NOW + 10).unwrap();
+    assert_eq!((cancelled.item.state.name(), cancelled.wake_agent), ("escalated", false));
+}

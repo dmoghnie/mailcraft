@@ -157,9 +157,15 @@ fn escalate(item: &mut LoopItem, why: &str, now: i64) {
     item.noted(event(EventKind::Escalated, why, now));
 }
 
-/// The send's way: asked, held, sent, refused, cancelled.
+/// The send's way: asked, held, sent, refused, cancelled. Pausing doesn't stop a message
+/// already held in the Outbox: what became of it is recorded paused or not, or the loop would
+/// stay sending for good.
 fn sending(to: &mut LoopItem, trigger: Trigger, now: i64) -> Result<bool, Refused> {
-    running(to)?;
+    if matches!(trigger, Trigger::Sent | Trigger::SendFailed { .. } | Trigger::SendCancelled) {
+        open(to)?;
+    } else {
+        running(to)?;
+    }
     let state = to.state.name();
     match (&to.state, trigger) {
         (LoopState::Drafting | LoopState::Replied, Trigger::Asked { chat, call }) => {
