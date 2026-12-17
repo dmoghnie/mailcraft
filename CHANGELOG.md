@@ -14,6 +14,7 @@ on GitHub.
 
 ### Added
 
+- MailCraft's AI uses the tools of the MCP servers you added directly in a chat, not only from a script, so models that can't run scripts can use them too; it finds the right one by the words of what it needs, and one that may change something still waits for your approval.
 - MailCraft's AI picks one of your skills by itself when what you ask fits it; from a skill that only reads, switching to one that may propose changes waits for your approval.
 - MailCraft's AI pages through what a mail search or a pattern search finds past its first 50, rather than searching again.
 - MailCraft's AI reads a whole conversation in order, the person's own replies too, and gathers everything with one person (the conversations, files, links and meetings with them, and the others on that mail), as MailCraft's MCP server does for agents, from the mail it may read.

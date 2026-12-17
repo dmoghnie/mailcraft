@@ -17,7 +17,8 @@ pub(super) enum Outcome {
     Failed { what: String, result: String },
     /// It reads a message still to download.
     Waiting { what: String, key: MessageKey },
-    /// A script, waiting for a message one of its calls reads.
+    /// A script, waiting for a message one of its calls reads; or a call to an MCP server's
+    /// tool, waiting for its answer.
     Scripting { what: String },
     /// A search waiting for its question's vector, search by meaning's question `id`.
     Meaning { what: String, id: u64 },
@@ -325,6 +326,8 @@ impl Session {
             "find_notes" => self.tool_find_notes(chat, profile, &input),
             "selected_messages" => self.tool_selected(chat, profile),
             super::skills::USE_SKILL => self.tool_use_skill(chat, &input),
+            script::FIND_TOOLS => self.script_find_tools(profile, &input),
+            script::CALL_MCP_TOOL => self.tool_call_mcp(chat, profile, call),
             changes::LIST_RULES => self.tool_list_rules(chat, profile, &input),
             pim_changes::FIND_DEALS => self.tool_find_deals(chat, profile, &input),
             name if pim_changes::DEAL_CHANGES.contains(&name) => match self.change_of(chat, name, &input) {

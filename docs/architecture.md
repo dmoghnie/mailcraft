@@ -137,14 +137,19 @@ and `cargo xtask sizes` enforces them.
   starts a program, and signing in uses the person's own account: the person's to do alone,
   never an AI agent's, even one let to ask to run commands (`agents::PERSON_ONLY`).
   A script calls them
-  (`script/mcp.rs`): `find_tools` searches what was listed, and `mcp(server, tool, args)` calls a
+  (`script/mcp.rs`): `find_tools` ranks what was listed for a query's words by BM25F, as the
+  mail search ranks messages (`mcp/found.rs`: a tool's name and title weigh more than what it
+  does), and `mcp(server, tool, args)` calls a
   tool that says it changes nothing (`readOnlyHint`), the script waiting for its answer as for
   a message (`Wait::Mcp`); any other is proposed, as a script's changes are, and called once
   approved (`mcp_approve`). A kept script waits at the proposed MCP call, then resumes with the server’s answer. It
   calls only a server every account the model reads lets its mail go to
   (`AiPrefs::allows_server`: one elsewhere than this computer or its network only where mail
   may go to any model). Each call is recorded as a question is: `MCP tool`, the server, the
-  tool and the sizes.
+  tool and the sizes. A model that may not run scripts reaches them too (`mcp/direct.rs`):
+  `find_tools` and `call_mcp_tool` are tools of the chat wherever a server may be called, under
+  the same rules; a call that changes nothing waits for its server's answer (`mcp_reads`), and
+  one that may change something is proposed, never under a skill that only reads.
 - **The record.** Each question is recorded before it goes (`ai-log.json`, saved as the jobs are
   taken): when, what for, which profile and server, whose mail, and its sizes; never what it
   said. The newest 500 are kept.

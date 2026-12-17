@@ -312,8 +312,8 @@ impl Session {
         let told = skill.map(|s| skills::told(s, chat.skill_switched)).unwrap_or_default();
         let mut system = format!("{}{told}", self.assistant_system(profile));
         if let Some(mailcraft_model::job::BrowserTarget::Mcp(name)) = chat.browser_override.clone().or_else(|| self.prefs.ai.browser_for_chat(chat)) {
-            if self.prefs.ai.script_browser_on && self.browser_mcp_error(&name).is_none() && self.mcp_names(profile).contains(&name) {
-                system.push_str(&format!("\nFor browser tasks the person selected the MCP server {name}. Discover its tools with find_tools() and call mcp with this server. Its tools use their own browser session. It does not provide a private MailCraft pane or browser() actions."));
+            if self.prefs.ai.script_browser_on && self.browser_mcp_error(&name).is_none() && self.mcp_server_names(profile).contains(&name) {
+                system.push_str(&format!("\nFor browser tasks the person selected the MCP server {name}. Discover its tools with find_tools and call them on this server with call_mcp_tool (in a script, mcp()). Its tools use their own browser session. It does not provide a private MailCraft pane or browser() actions."));
             } else {
                 system.push_str("\nThe selected browser MCP server is unavailable under this chat’s permissions. Tell the person and ask them to choose another route.");
             }
@@ -325,6 +325,8 @@ impl Session {
         if chat.plugin_scope.is_none() {
             tools.extend(skills::use_tool(self.skills(), chat.skill.as_deref()));
         }
+        // Kept under a skill that only reads: a call that may change something is refused there.
+        tools.extend(script::direct_tools(&self.mcp_server_names(profile)));
         tools.retain(|tool| self.plugin_chat_tool(chat, &tool.name));
         self.store_told(&mut tools);
         (system, tools)
@@ -508,7 +510,8 @@ impl Session {
                 }
                 RunState::Waiting => {
                     run.state = RunState::Failed;
-                    run.result = "stopped before the message came".into();
+                    let server = run.tool == script::CALL_MCP_TOOL;
+                    run.result = if server { "stopped before the server answered" } else { "stopped before the message came" }.into();
                 }
                 RunState::Ran | RunState::Failed | RunState::Done | RunState::Declined | RunState::PutOff => {}
             }
@@ -612,7 +615,7 @@ impl Session {
         for c in &open {
             let (state, result, found) = if approve && !self.proposal_permitted(&chat, c) {
                 (RunState::Failed, "The plugin no longer permits this action.".into(), Vec::new())
-            } else if approve && c.name == script::MCP {
+            } else if approve && (c.name == script::MCP || c.name == script::CALL_MCP_TOOL) {
                 let (state, result) = self.mcp_approve(&chat, c);
                 (state, result, Vec::new())
             } else if approve && c.name == skills::USE_SKILL {

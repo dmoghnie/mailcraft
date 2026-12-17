@@ -437,6 +437,9 @@ pub struct Assistant {
     script_http_lines: HashMap<u64, u64>,
     /// The calls to MCP servers the person approved, by call: the chat and run of each.
     mcp_approved: HashMap<u64, (String, String)>,
+    /// The chat's own calls to MCP servers' tools that change nothing (`call_mcp_tool`), by
+    /// call: the chat and run of each.
+    mcp_reads: HashMap<u64, (String, String)>,
     /// The searches waiting for search by meaning (their question's vector, or the messages
     /// likest it), by what they wait for: the chat and call of each, and how many times it
     /// waited so far ([`MEANING_WAITS_MOST`]).

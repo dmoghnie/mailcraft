@@ -32,8 +32,7 @@ pub use self::drafts::{ScriptAgent, ScriptAuthorship, ScriptReview};
 pub(crate) use self::kept::commands as script_commands;
 pub(super) use self::kept::{KEEP_SCRIPT, checked as check_import, keep_tool, kept_tools};
 pub use self::kept::{KeptScript, ScriptCreator, ScriptParam};
-use self::mcp::FIND_TOOLS;
-pub(super) use self::mcp::MCP;
+pub(super) use self::mcp::{CALL_MCP_TOOL, FIND_TOOLS, MCP, direct_tools};
 use self::run::{Answer, CALLS_MOST, Call, OPS_ALL, RHAI, Ran, Runner, With};
 use self::store_calls::AGENTS;
 pub use self::store_calls::ScriptStoreCall;
@@ -610,6 +609,7 @@ impl Session {
         let waits: Vec<Wait> = self.ai.assistant.scripts.iter().filter(|(at, _)| mine(at)).map(|(_, p)| p.on.clone()).collect();
         self.ai.assistant.scripts.retain(|at, _| !mine(at));
         self.ai.assistant.mcp_approved.retain(|_, at| !mine(at));
+        self.ai.assistant.mcp_reads.retain(|_, at| !mine(at));
         for on in waits {
             match on {
                 Wait::Answer(q) => {

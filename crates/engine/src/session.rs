@@ -82,7 +82,7 @@ pub use mailboxes::{SendReceive, TransferRow};
 pub(crate) use opening::source_lines;
 pub use opening::{BodyWork, PreparedBody, SOURCE_SHOWN, SourceView, Toward};
 pub use photos::card_photo;
-pub(crate) use searching::{FoundAside, GrepHit, Grepped};
+pub(crate) use searching::{FoundAside, GrepHit, Grepped, length_norm, rarity, saturated};
 pub use searching::{
     IndexPass, PersonActivity, PersonFile, PersonLink, PersonMeeting, PersonPeer, PersonSearch, PersonThread, SearchProgress, SearchScope,
     SearchStats, SearchWork, ServerSearch, no_answer, suggest,

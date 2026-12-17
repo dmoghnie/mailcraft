@@ -118,7 +118,7 @@ impl Session {
                 }
             }
         }
-        let idf: Vec<f64> = df.iter().map(|df| (1.0 + (considered as f64 - *df as f64 + 0.5) / (*df as f64 + 0.5)).ln()).collect();
+        let idf: Vec<f64> = df.iter().map(|df| rarity(considered, *df)).collect();
         for r in &mut ranked {
             r.score = score(&r.seen, &idf, &vec![None; checks.len()], 1.0);
         }
@@ -220,7 +220,7 @@ fn counts(text: &str, checks: &[WordChecks]) -> (Vec<Option<u32>>, u32) {
 /// (its parts weighed, and its text: `tf` times when counted, else once, against the text's
 /// length, `length` times the average), more of it counting less and less.
 fn score(seen: &[Option<Seen>], idf: &[f64], tf: &[Option<u32>], length: f64) -> f64 {
-    let norm = 1.0 - B + B * length;
+    let norm = length_norm(length, 1.0);
     seen.iter()
         .zip(idf)
         .zip(tf)
@@ -230,10 +230,26 @@ fn score(seen: &[Option<Seen>], idf: &[f64], tf: &[Option<u32>], length: f64) ->
             let parts = SUBJECT_WEIGHT * f64::from(u8::from(s.subject))
                 + PEOPLE_WEIGHT * f64::from(u8::from(s.people))
                 + NAMES_WEIGHT * f64::from(u8::from(s.names));
-            let weighed = parts + text;
-            idf * weighed * (K1 + 1.0) / (weighed + K1)
+            saturated(*idf, parts + text)
         })
         .sum()
+}
+
+/// How rare a word is (BM25's idf): in `df` of `n` documents.
+pub(crate) fn rarity(n: usize, df: usize) -> f64 {
+    (1.0 + (n as f64 - df as f64 + 0.5) / (df as f64 + 0.5)).ln()
+}
+
+/// What a word of rarity `idf`, there `weighed` times (its parts weighed), counts for a
+/// document: more of it counting less and less.
+pub(crate) fn saturated(idf: f64, weighed: f64) -> f64 {
+    idf * weighed * (K1 + 1.0) / (weighed + K1)
+}
+
+/// How a text of `length` words, against `average`, counts against what it holds (BM25's
+/// length normalisation): a word in it counts `tf` / this.
+pub(crate) fn length_norm(length: f64, average: f64) -> f64 {
+    1.0 - B + B * if average > 0.0 { length / average } else { 1.0 }
 }
 
 /// The best first; of those as good, the newest.
