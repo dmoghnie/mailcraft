@@ -221,7 +221,7 @@ fn starting_a_loop_is_a_proposal_that_carries_the_thread_approval() {
     assert!(runs.iter().any(|r| r["state"] == "failed"), "nothing to write: {shown}");
     assert!(s.loop_items().is_empty(), "nothing started yet");
     let always = s.run("assistant.decide", &json!({"chat": c, "call": "call_0", "approve": true, "always": true}));
-    assert!(always.is_err(), "never always allowed: {always:?}");
+    assert!(always.as_ref().is_err_and(|e| e.to_string().contains("can't be always allowed")), "never always allowed: {always:?}");
 
     s.run("assistant.decide", &json!({"chat": c, "call": "call_0", "approve": true})).unwrap();
     // Told, the chat goes on.
@@ -277,7 +277,8 @@ fn a_wake_that_leaves_its_loop_unsettled_asks_the_person() {
     let (_, _, (q, _)) = woken_by_reply(&mut s, &account, &id);
     says(&mut s, q, "Dana replied.");
     s.tick();
-    assert!(matches!(kept(&mut s, &id).state, LoopState::Escalated { .. }), "{:?}", kept(&mut s, &id).state);
+    let state = kept(&mut s, &id).state;
+    assert!(matches!(&state, LoopState::Escalated { why } if why == "the agent stopped without saying what's next"), "{state:?}");
 }
 
 /// What an MCP server or a script gave a mail-woken run counts as read outside the conversation
