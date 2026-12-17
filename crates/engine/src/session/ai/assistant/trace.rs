@@ -327,7 +327,7 @@ impl Traces {
         r.tools = mine
             .iter()
             .take(TOOLS_KEPT)
-            .map(|run| TraceTool { tool: run.tool.clone(), state: run.state, call: String::new(), args: Vec::new(), result: 0 })
+            .map(|run| TraceTool { tool: steps::tool_named(&run.tool), state: run.state, call: String::new(), args: Vec::new(), result: 0 })
             .collect();
         r.tools_more = mine.len().saturating_sub(TOOLS_KEPT);
         r.steps_ended(chat, mine, now);

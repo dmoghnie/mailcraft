@@ -258,3 +258,22 @@ fn an_arguments_name_that_isnt_plain_is_not_kept() {
     let names: Vec<&str> = shape.iter().map(|a| a.name.as_str()).collect();
     assert_eq!(names, ["?", "query"]);
 }
+
+/// A tool the model made up is kept by its name only when it's a plain name: one that isn't
+/// may be words of the mail it read, which the record never keeps.
+#[test]
+fn a_made_up_tool_name_that_isnt_plain_is_not_kept() {
+    let mut s = ready("assistant-trace-made-up");
+    let c = send(&mut s, None, "What does Zoe want?");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("reply to Zoe about the storyboard frames", json!({})), ("find_messages", json!({"query": "x"}))]);
+    let (q, _) = question(&mut s);
+    answer(&mut s, q, "Done.");
+    let r = &replies(&mut s, Some(&c))[0];
+    let names = |tools: &Value| tools.as_array().unwrap().iter().map(|t| t["tool"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert_eq!(names(&r["tools"]), ["?", "find_messages"], "{r}");
+    assert_eq!(names(&r["stepRecords"][0]["tools"]), ["?", "find_messages"], "{r}");
+    s.take_jobs();
+    let kept = std::fs::read_to_string(s.store.as_ref().unwrap().root().join("ai-trace.json")).unwrap();
+    assert!(!kept.contains("storyboard"), "{kept}");
+}

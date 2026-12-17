@@ -16,6 +16,8 @@ const ARGS_KEPT: usize = 16;
 const ARG_NAME_MOST: usize = 40;
 /// The most tools a step names.
 const STEP_TOOLS_KEPT: usize = 32;
+/// The longest tool name kept.
+const TOOL_NAME_MOST: usize = 64;
 
 /// How a step's question went.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -89,19 +91,29 @@ fn kind(v: &Value) -> &'static str {
     }
 }
 
+/// `name` as the record keeps it: a plain name (letters, digits, `_`, `-`, `.`, as tools and
+/// their arguments are named) of at most `most` bytes, else `?`. What a model calls is its own
+/// to say, and a name it made up may be words of the mail it read.
+fn plain(name: &str, most: usize) -> String {
+    let ok = !name.is_empty() && name.len() <= most && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'));
+    if ok { name.to_string() } else { "?".into() }
+}
+
+/// A tool's name, as the record keeps it ([`plain`]).
+pub(super) fn tool_named(name: &str) -> String {
+    plain(name, TOOL_NAME_MOST)
+}
+
 /// The shape of what a tool was given: its arguments' names, kinds and sizes.
 pub(crate) fn shape(input: &Value) -> Vec<ArgShape> {
     let Value::Object(map) = input else { return Vec::new() };
     map.iter()
         .take(ARGS_KEPT)
-        .map(|(k, v)| {
-            let plain = !k.is_empty() && k.len() <= ARG_NAME_MOST && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
-            ArgShape {
-                name: if plain { k.clone() } else { "?".into() },
-                kind: kind(v).into(),
-                size: u64::try_from(v.to_string().len()).unwrap_or(u64::MAX),
-                items: v.as_array().map(|a| u64::try_from(a.len()).unwrap_or(u64::MAX)),
-            }
+        .map(|(k, v)| ArgShape {
+            name: plain(k, ARG_NAME_MOST),
+            kind: kind(v).into(),
+            size: u64::try_from(v.to_string().len()).unwrap_or(u64::MAX),
+            items: v.as_array().map(|a| u64::try_from(a.len()).unwrap_or(u64::MAX)),
         })
         .collect()
 }
@@ -139,7 +151,7 @@ impl ReplyTrace {
         step.tools = calls
             .iter()
             .take(STEP_TOOLS_KEPT)
-            .map(|c| TraceTool { tool: c.name.clone(), state: RunState::Waiting, call: c.id.clone(), args: shape(&c.input), result: 0 })
+            .map(|c| TraceTool { tool: tool_named(&c.name), state: RunState::Waiting, call: c.id.clone(), args: shape(&c.input), result: 0 })
             .collect();
     }
 
@@ -160,9 +172,13 @@ impl ReplyTrace {
                     t.state = run.state;
                     t.result = result;
                 }
-                None if !full => {
-                    step.tools.push(TraceTool { tool: run.tool.clone(), state: run.state, call: run.call.clone(), args: shape(&run.input), result })
-                }
+                None if !full => step.tools.push(TraceTool {
+                    tool: tool_named(&run.tool),
+                    state: run.state,
+                    call: run.call.clone(),
+                    args: shape(&run.input),
+                    result,
+                }),
                 None => {}
             }
         }
