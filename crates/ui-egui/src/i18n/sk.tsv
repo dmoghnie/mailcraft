@@ -3520,3 +3520,9 @@ count	occurrences	opakovaní
 	A name or an email address	Meno alebo e-mailová adresa
 	Add {name} to the group	Pridať do skupiny: {name}
 	Contacts on this computer	Kontakty v tomto počítači
+	Price of a million tokens read from the cache	Cena milióna tokenov prečítaných z vyrovnávacej pamäte
+	Price of a million tokens written to the cache	Cena milióna tokenov zapísaných do vyrovnávacej pamäte
+	As tokens read	Ako prečítané tokeny
+	{read} tokens read from the provider's cache this month, {written} written to it	Tento mesiac prečítaných {read} tokenov z vyrovnávacej pamäte poskytovateľa, {written} zapísaných do nej
+	Extra high	Veľmi vysoká
+	Maximum	Maximálna

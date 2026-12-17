@@ -3501,3 +3501,9 @@ count	occurrences	פעמים
 	A name or an email address	שם או כתובת דוא״ל
 	Add {name} to the group	הוספת {name} לקבוצה
 	Contacts on this computer	אנשי קשר במחשב זה
+	Price of a million tokens read from the cache	מחיר של מיליון אסימונים שנקראו מהמטמון
+	Price of a million tokens written to the cache	מחיר של מיליון אסימונים שנכתבו למטמון
+	As tokens read	כמו אסימונים שנקראו
+	{read} tokens read from the provider's cache this month, {written} written to it	החודש נקראו {read} טוקנים מהמטמון של הספק, {written} נכתבו אליו
+	Extra high	גבוהה מאוד
+	Maximum	מרבית

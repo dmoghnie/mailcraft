@@ -3501,3 +3501,9 @@ count	occurrences	keer
 	A name or an email address	Een naam of een e-mailadres
 	Add {name} to the group	{name} aan de groep toevoegen
 	Contacts on this computer	Contactpersonen op deze computer
+	Price of a million tokens read from the cache	Prijs van een miljoen uit de cache gelezen tokens
+	Price of a million tokens written to the cache	Prijs van een miljoen naar de cache geschreven tokens
+	As tokens read	Als gelezen tokens
+	{read} tokens read from the provider's cache this month, {written} written to it	{read} tokens gelezen uit de cache van de aanbieder deze maand, {written} ernaar geschreven
+	Extra high	Zeer hoog
+	Maximum	Maximaal

@@ -6,7 +6,7 @@
 
 use std::io::{self, Write};
 
-use mailcraft_model::{AiAnswer, AiApi, AiToolCall};
+use mailcraft_model::{AiAnswer, AiApi, AiThought, AiToolCall};
 use serde_json::{Value, json};
 
 use super::*;
@@ -36,8 +36,19 @@ pub(super) struct Building {
     pub context_rejected: bool,
     /// The model declined, or the server stopped with an error: its words, [`quoted`].
     pub refused: Option<String>,
+    /// That error was the server busy or failing on its side (Anthropic's `overloaded_error`
+    /// in the stream after its head said yes), which may pass, as a 529 does.
+    pub busy: bool,
+    /// What it read in all, as [`AiAnswer::input_tokens`] counts it.
     pub input_tokens: Option<u64>,
     pub output_tokens: Option<u64>,
+    /// Of what it read, that from the cache and into it ([`AiAnswer::cache_read_tokens`]).
+    pub cache_read_tokens: Option<u64>,
+    pub cache_write_tokens: Option<u64>,
+    /// What it read past the cache's mark, for a server that counts that alone (Anthropic's).
+    pub uncached_tokens: Option<u64>,
+    /// Its thinking as the server gave it, to be sent back (Anthropic's), at most a few dozen.
+    pub thoughts: Vec<AiThought>,
     /// The server said the answer is whole (`[DONE]`, a finish reason, `message_stop`).
     pub done: bool,
 }
@@ -62,7 +73,7 @@ impl Building {
             return Err(NetError::ModelContextFull);
         }
         if let Some(no) = self.refused {
-            return Err(NetError::No(no));
+            return Err(if self.busy { NetError::Later(no) } else { NetError::No(no) });
         }
         if !self.done {
             return Err(NetError::Closed("the model's answer stopped before its end".into()));
@@ -79,6 +90,9 @@ impl Building {
             cut: self.cut,
             input_tokens: self.input_tokens,
             output_tokens: self.output_tokens,
+            cache_read_tokens: self.cache_read_tokens,
+            cache_write_tokens: self.cache_write_tokens,
+            thoughts: self.thoughts,
             ..AiAnswer::default()
         })
     }

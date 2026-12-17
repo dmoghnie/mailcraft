@@ -41,7 +41,7 @@ pub use session::camel as setting_key;
 pub use session::run_script_against;
 pub use session::{
     ACCENTS, AI_LOG_KEPT, ARRANGE_HEADINGS, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AccountCheck, AccountState, AgeUnit,
-    AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState, AiTask, AiTest, ArchiveRule, Arrange, Assistant, AssistantPane,
+    AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState, AiTask, AiTest, AiTokens, ArchiveRule, Arrange, Assistant, AssistantPane,
     AutoArchive, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen, Automations, BACKUP_RETRY_AFTER_S,
     BACKUP_START_AFTER_S, BY_ORGANISATION, BackingUp, BackupChange, BackupEnded, Backups, BodyWork, BrowserPane, COLUMN_WIDTH, COMPACT_AT_FIRST,
     COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, CardSearch,

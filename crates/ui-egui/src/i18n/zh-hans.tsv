@@ -3511,3 +3511,9 @@ count	occurrences	次
 	A name or an email address	姓名或电子邮件地址
 	Add {name} to the group	将 {name} 添加到组
 	Contacts on this computer	此电脑上的联系人
+	Price of a million tokens read from the cache	从缓存读取一百万个令牌的价格
+	Price of a million tokens written to the cache	写入缓存一百万个令牌的价格
+	As tokens read	同读取的令牌
+	{read} tokens read from the provider's cache this month, {written} written to it	本月从提供商的缓存读取 {read} 个令牌，写入缓存 {written} 个
+	Extra high	很高
+	Maximum	最高

@@ -278,6 +278,14 @@ pub(super) fn budgets(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Actio
                     tf!("{used} of {budget} tokens used today", used = today, budget = b)
                 });
             }
+            let (cache_read, cache_written) = s.ai_cached(&p.id);
+            if cache_read > 0 || cache_written > 0 {
+                lines.push(tf!(
+                    "{read} tokens read from the provider's cache this month, {written} written to it",
+                    read = cache_read,
+                    written = cache_written
+                ));
+            }
             if p.prices.is_some() {
                 lines.extend(spending(s, p));
             }

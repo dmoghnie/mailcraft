@@ -54,6 +54,10 @@ pub struct AiModelForm {
     /// What a million tokens read and written cost, as typed (both empty: not known).
     pub price_read: String,
     pub price_written: String,
+    /// What a million read from the provider's cache, and written to it, cost, as typed (empty:
+    /// as a million read).
+    pub price_cache_read: String,
+    pub price_cache_written: String,
     /// The most it may cost in a month, a day and one reply, as typed (empty: no limit).
     pub spend_month: String,
     pub spend_day: String,
@@ -87,6 +91,8 @@ impl AiModelForm {
             daily: p.daily.map(|b| b.to_string()).unwrap_or_default(),
             price_read: p.prices.map(|pr| money_said(pr.read)).unwrap_or_default(),
             price_written: p.prices.map(|pr| money_said(pr.written)).unwrap_or_default(),
+            price_cache_read: p.prices.and_then(|pr| pr.cache_read).map(money_said).unwrap_or_default(),
+            price_cache_written: p.prices.and_then(|pr| pr.cache_written).map(money_said).unwrap_or_default(),
             spend_month: p.spend_month.map(money_said).unwrap_or_default(),
             spend_day: p.spend_day.map(money_said).unwrap_or_default(),
             spend_reply: p.spend_reply.map(money_said).unwrap_or_default(),
@@ -151,7 +157,8 @@ impl AiModelForm {
 
 impl AiModelForm {
     /// Its prices and spending limits into `p`, in millionths: an amount that isn't one is sent
-    /// as typed, for the engine to refuse; one price left empty while the other is given is 0.
+    /// as typed, for the engine to refuse; one price left empty while the other is given is 0,
+    /// and a cache's price left empty is the price read.
     fn money_params(&self, p: &mut serde_json::Value) {
         let money = |typed: &str| match typed.trim() {
             "" => serde_json::Value::Null,
@@ -160,7 +167,8 @@ impl AiModelForm {
         let price = |typed: &str| if typed.trim().is_empty() { json!(0) } else { money(typed) };
         p["prices"] = match (self.price_read.trim(), self.price_written.trim()) {
             ("", "") => serde_json::Value::Null,
-            (read, written) => json!({"read": price(read), "written": price(written)}),
+            (read, written) => json!({"read": price(read), "written": price(written),
+                "cacheRead": money(&self.price_cache_read), "cacheWritten": money(&self.price_cache_written)}),
         };
         p["spendMonth"] = money(&self.spend_month);
         p["spendDay"] = money(&self.spend_day);
@@ -362,6 +370,8 @@ fn spending(ui: &mut Ui, f: &mut AiModelForm, t: &Tokens) {
     let rows = [
         (tl!("Price of a million tokens read"), tl!("Not known"), &mut f.price_read),
         (tl!("Price of a million tokens written"), tl!("Not known"), &mut f.price_written),
+        (tl!("Price of a million tokens read from the cache"), tl!("As tokens read"), &mut f.price_cache_read),
+        (tl!("Price of a million tokens written to the cache"), tl!("As tokens read"), &mut f.price_cache_written),
         (tl!("Cost a month, at most"), tl!("No limit"), &mut f.spend_month),
         (tl!("Cost a day, at most"), tl!("No limit"), &mut f.spend_day),
         (tl!("Cost a reply, at most"), tl!("No limit"), &mut f.spend_reply),
@@ -387,6 +397,8 @@ fn thinking(e: Option<AiEffort>) -> &'static str {
         Some(AiEffort::Low) => tl!("Low"),
         Some(AiEffort::Medium) => tl!("Medium"),
         Some(AiEffort::High) => tl!("High"),
+        Some(AiEffort::XHigh) => tl!("Extra high"),
+        Some(AiEffort::Max) => tl!("Maximum"),
     }
 }
 

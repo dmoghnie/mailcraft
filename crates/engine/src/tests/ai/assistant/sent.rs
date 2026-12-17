@@ -24,3 +24,19 @@ fn the_system_prompt_stays_the_same_as_time_passes() {
     assert_eq!(second.turns[0].text, first.turns[0].text, "a turn is sent as it was");
     assert_eq!(second.turns[2].text, format!("{}And now?", when(s.clock.now)));
 }
+
+/// The model's thinking, as its server gave it with a call, goes back with that turn at the
+/// next step unchanged: a model that thinks between its tool calls goes on from it.
+#[test]
+fn the_models_thinking_goes_back_with_its_turn() {
+    let mut s = ready("assistant-thoughts");
+    send(&mut s, None, "Which folders are there?");
+    let (q, _) = question(&mut s);
+    let thought = mailcraft_model::AiThought { at: 0, thinking: "List them.".into(), signature: "sig".into(), ..Default::default() };
+    let call = AiToolCall { id: "call_0".into(), name: "list_folders".into(), input: json!({}) };
+    let a = AiAnswer { calls: vec![call], thinking: "List them.".into(), thoughts: vec![thought.clone()], ..AiAnswer::default() };
+    s.apply(Event::Ai { done: AiDone::Answered { id: q, answer: Some(a), error: None } });
+    let (_, next) = question(&mut s);
+    let said = next.turns.iter().find(|t| !t.calls.is_empty()).expect("the turn that called");
+    assert_eq!(said.thoughts, [thought]);
+}

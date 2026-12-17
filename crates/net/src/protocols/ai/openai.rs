@@ -12,8 +12,14 @@ const OPENAI: &str = "api.openai.com";
 pub(super) fn request(base: &str, endpoint: &AiEndpoint, key: Option<&str>, chat: &AiChat, stream: bool) -> Request {
     let system = (!chat.system.is_empty()).then(|| json!({"role": "system", "content": chat.system}));
     let messages: Vec<Value> = system.into_iter().chain(chat.turns.iter().flat_map(messages)).collect();
-    let limit = if Url::parse(base).is_ok_and(|u| u.host == OPENAI) { "max_completion_tokens" } else { "max_tokens" };
+    let openais = Url::parse(base).is_ok_and(|u| u.host == OPENAI);
+    let limit = if openais { "max_completion_tokens" } else { "max_tokens" };
     let mut body = json!({"model": endpoint.model, "messages": messages, limit: chat.max_tokens, "stream": stream});
+    // OpenAI caches a question's start by itself; questions of a kind given one key go to the
+    // same cache. Other servers may refuse a field they don't know.
+    if openais {
+        body["prompt_cache_key"] = json!(cache_key(chat));
+    }
     if stream {
         // The tokens counted, in a last event of their own.
         body["stream_options"] = json!({"include_usage": true});
@@ -97,16 +103,38 @@ pub(super) fn answer(body: &Value, key: Option<&str>) -> Result<AiAnswer> {
         };
         AiToolCall { id, name: function.get("name").and_then(Value::as_str).unwrap_or_default().to_string(), input }
     });
-    let usage = body.get("usage").unwrap_or(&Value::Null);
+    let mut b = Building::default();
+    used(&mut b, body.get("usage").unwrap_or(&Value::Null));
     Ok(AiAnswer {
         text,
         calls: calls.collect(),
         thinking: thinking(message).unwrap_or_default().to_string(),
         cut: choice.get("finish_reason").and_then(Value::as_str) == Some("length"),
-        input_tokens: count(usage, "prompt_tokens"),
-        output_tokens: count(usage, "completion_tokens"),
+        input_tokens: b.input_tokens,
+        output_tokens: b.output_tokens,
+        cache_read_tokens: b.cache_read_tokens,
+        cache_write_tokens: b.cache_write_tokens,
         ..AiAnswer::default()
     })
+}
+
+/// The tokens `usage` counts, built into `b`: `prompt_tokens` is all it read, the cached ones
+/// among them (`prompt_tokens_details`, or DeepSeek's `prompt_cache_hit_tokens`).
+fn used(b: &mut Building, usage: &Value) {
+    let details = usage.get("prompt_tokens_details").unwrap_or(&Value::Null);
+    b.input_tokens = count(usage, "prompt_tokens").or(b.input_tokens);
+    b.output_tokens = count(usage, "completion_tokens").or(b.output_tokens);
+    b.cache_read_tokens = count(details, "cached_tokens").or_else(|| count(usage, "prompt_cache_hit_tokens")).or(b.cache_read_tokens);
+    b.cache_write_tokens = count(details, "cache_write_tokens").or(b.cache_write_tokens);
+}
+
+/// The key OpenAI's cache is asked by: the same for every question with the same instructions and
+/// tools, so a chat's steps, and questions of a kind, meet the cache their start was kept in.
+/// Made of no more than a hash of what the server is sent anyway.
+fn cache_key(chat: &AiChat) -> String {
+    let tools: Vec<&str> = chat.tools.iter().map(|t| t.name.as_str()).collect();
+    let shared = format!("{}\u{0}{}", chat.system, tools.join("\u{0}"));
+    format!("mailcraft-{:016x}", mailcraft_model::hash::fnv1a(shared.as_bytes()))
 }
 
 /// What a model thought, as the servers that send it apart name it: Ollama's `reasoning`, and
@@ -124,8 +152,7 @@ pub(super) fn event(b: &mut Building, v: &Value, key: Option<&str>) {
         return;
     }
     if let Some(usage) = v.get("usage").filter(|u| u.is_object()) {
-        b.input_tokens = count(usage, "prompt_tokens").or(b.input_tokens);
-        b.output_tokens = count(usage, "completion_tokens").or(b.output_tokens);
+        used(b, usage);
     }
     let Some(choice) = v.get("choices").and_then(Value::as_array).and_then(|c| c.first()) else { return };
     let delta = choice.get("delta").unwrap_or(&Value::Null);

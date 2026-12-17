@@ -112,10 +112,14 @@ fn anthropics_streamed_calls_and_thinking_are_built_from_their_pieces() {
 #[test]
 fn a_stream_that_goes_wrong_says_why_without_the_key() {
     let server = ModelServer::start();
-    // An error in the stream, quoting the key.
+    // An error in the stream, quoting the key; overloaded, it's asked again as often as a
+    // question is.
     let error = json!({"type": "error", "error": {"type": "overloaded_error", "message": format!("overloaded for {KEY}")}});
-    server.then_events(&["event: message_start\ndata: {\"type\":\"message_start\"}\n\n", &format!("event: error\ndata: {error}\n\n")]);
+    for _ in 0..4 {
+        server.then_events(&["event: message_start\ndata: {\"type\":\"message_start\"}\n\n", &format!("event: error\ndata: {error}\n\n")]);
+    }
     let e = streamed(&server, AiApi::Anthropic, Some(KEY)).0.unwrap_err().to_string();
+    assert_eq!(server.seen().len(), 4);
     assert!(e.contains("stopped") && e.contains("overloaded") && !e.contains(KEY), "{e}");
     server.then_events(&["data: {\"error\": {\"message\": \"out of memory\"}}\n\n"]);
     let e = streamed(&server, AiApi::OpenAi, None).0.unwrap_err().to_string();

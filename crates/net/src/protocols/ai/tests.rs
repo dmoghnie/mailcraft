@@ -2,12 +2,15 @@ use super::*;
 use crate::fakes::fake_ai::ModelServer;
 
 mod answer_schema;
+mod caching;
 mod embedding;
 mod limits;
 mod ollama;
 mod pictures;
+mod retries;
 mod scans;
 mod streaming;
+mod thinking;
 mod tools;
 mod tuning;
 use mailcraft_model::AiTurn;
@@ -79,7 +82,7 @@ fn anthropics_format_is_asked_with_its_headers_and_answered() {
     assert_eq!(r.header("x-api-key"), Some(KEY));
     assert_eq!(r.header("anthropic-version"), Some("2026-10-21"));
     assert!(r.header("Authorization").is_none());
-    assert_eq!(r.body["system"], "Answer briefly.");
+    assert_eq!(r.body["system"], json!([{"type": "text", "text": "Answer briefly.", "cache_control": {"type": "ephemeral"}}]));
     assert_eq!(r.body["max_tokens"], 256);
     assert!(r.body.get("temperature").is_none(), "no model takes it since 2026-10-21");
     let roles: Vec<&str> = r.body["messages"].as_array().unwrap().iter().map(|m| m["role"].as_str().unwrap()).collect();
@@ -134,22 +137,22 @@ fn a_refusal_says_why_without_the_key() {
     let e = ask(&endpoint(&server, AiApi::OpenAi), None, &chat()).unwrap_err().to_string();
     assert!(e.contains("no such model or address") && e.contains("try pulling it first"), "{e}");
     // Anthropic's, and one with nothing to say.
-    // Busy or failing, it's asked once more: still so, it says why.
-    for _ in 0..2 {
+    // Busy or failing, it's asked again a few times: still so, it says why.
+    for _ in 0..4 {
         server.then("429 Too Many Requests", &json!({"type": "error", "error": {"type": "rate_limit_error", "message": "slow down"}}).to_string());
     }
     let e = ask(&endpoint(&server, AiApi::Anthropic), Some(KEY), &chat()).unwrap_err().to_string();
     assert!(e.contains("too many requests") && e.contains("slow down"), "{e}");
-    for _ in 0..2 {
+    for _ in 0..4 {
         server.then("500 Internal Server Error", "<html>oops</html>");
     }
     let e = ask(&endpoint(&server, AiApi::Anthropic), Some(KEY), &chat()).unwrap_err().to_string();
     assert!(e.contains("HTTP 500") && !e.contains("html"), "{e}");
 }
 
-/// A server busy for a moment answers when asked once more; one that refused is asked once.
+/// A server busy for a moment answers when asked again; one that refused is asked once.
 #[test]
-fn a_busy_server_is_asked_once_more_and_answers() {
+fn a_busy_server_is_asked_again_and_answers() {
     let server = ModelServer::start();
     server.then("503 Service Unavailable", r#"{"error":"overloaded"}"#);
     let a = ask(&endpoint(&server, AiApi::OpenAi), None, &chat()).unwrap();

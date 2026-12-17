@@ -25,7 +25,7 @@ mod transfer;
 mod vacation;
 pub mod work;
 pub use ai::{
-    AI_PDF, AiAnswer, AiApi, AiChat, AiDone, AiEffort, AiEndpoint, AiImage, AiRole, AiTool, AiToolCall, AiToolResult, AiTurn, AiWork,
+    AI_PDF, AiAnswer, AiApi, AiChat, AiDone, AiEffort, AiEndpoint, AiImage, AiRole, AiThought, AiTool, AiToolCall, AiToolResult, AiTurn, AiWork,
     BROWSER_CHECK_SECONDS, BROWSER_RUNS_MOST, BrowserAction, BrowserNetworkPolicy, BrowserPaneAction, BrowserReadiness, BrowserResult, BrowserTarget,
     ModelLimits, NearestIn, ScriptHttp, ScriptHttpResponse, browser_key_code,
 };

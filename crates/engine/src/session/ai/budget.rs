@@ -14,7 +14,7 @@ use crate::Session;
 
 mod money;
 
-pub use money::{AiPrices, MONEY_MOST, money_of_text, money_said};
+pub use money::{AiPrices, AiTokens, MONEY_MOST, money_of_text, money_said};
 
 pub(crate) const AI_USAGE_DOC: &str = "ai-usage.json";
 
@@ -34,6 +34,10 @@ pub(crate) struct AiUsage {
     /// are in: only those with prices.
     cost: BTreeMap<String, u64>,
     cost_today: BTreeMap<String, u64>,
+    /// Of what each profile read this month, the tokens read from its provider's cache and
+    /// written into it, as its server counted them.
+    cache_read: BTreeMap<String, u64>,
+    cache_written: BTreeMap<String, u64>,
 }
 
 /// The profiles that have used a budget or a spending limit, by id: which one, as an error says
@@ -74,6 +78,17 @@ impl Session {
         if u.day == self.this_day() { u.today.get(profile).copied().unwrap_or(0) } else { 0 }
     }
 
+    /// Of what `profile` read this month, the tokens read from its provider's cache, and those
+    /// written into it.
+    pub fn ai_cached(&self, profile: &str) -> (u64, u64) {
+        let u = &self.ai.usage;
+        if u.month != self.this_month() {
+            return (0, 0);
+        }
+        let of = |m: &BTreeMap<String, u64>| m.get(profile).copied().unwrap_or(0);
+        (of(&u.cache_read), of(&u.cache_written))
+    }
+
     /// The budget or spending limit `profile` has used, this month's or today's, as an error
     /// says it.
     pub(crate) fn ai_budget_used(&self, profile: &AiProfile) -> Option<&'static str> {
@@ -109,28 +124,37 @@ impl Session {
     }
 
     /// An answer `profile` gave counted against its budget: its tokens as its server said, the
-    /// question's (`asked`, in bytes) and the answer's, each estimated where it didn't; and what
-    /// they cost, where its prices are known, which is given back (in millionths).
+    /// question's (`asked`, in bytes) and the answer's, each estimated where it didn't, those
+    /// of its provider's cache at the cache's prices ([`AiPrices::counted`]); and what they
+    /// cost, where its prices are known, which is given back (in millionths).
     pub(super) fn ai_count(&mut self, profile: &str, asked: usize, a: &AiAnswer) -> Option<u64> {
-        let bytes = |n: usize| u64::try_from(n).unwrap_or(u64::MAX).div_ceil(BYTES_A_TOKEN);
-        let answered = a.text.len().saturating_add(a.thinking.len());
-        let (read, written) = (a.input_tokens.unwrap_or_else(|| bytes(asked)), a.output_tokens.unwrap_or_else(|| bytes(answered)));
-        let cost = self.prefs.ai.profile(profile).and_then(|p| p.prices).map(|p| p.cost(read, written));
+        let t = tokens_of(asked, a);
+        let prices = self.prefs.ai.profile(profile).and_then(|p| p.prices);
+        let cost = prices.map(|p| p.cost(t));
+        let counted = prices.map_or(t.read.saturating_add(t.written), |p| p.counted(t));
         let (month, day) = (self.this_month(), self.this_day());
         let u = &mut self.ai.usage;
         if u.month != month {
             u.month = month;
             u.tokens.clear();
             u.cost.clear();
+            u.cache_read.clear();
+            u.cache_written.clear();
         }
         if u.day != day {
             u.day = day;
             u.today.clear();
             u.cost_today.clear();
         }
-        add(&mut [&mut u.tokens, &mut u.today], profile, read.saturating_add(written));
+        add(&mut [&mut u.tokens, &mut u.today], profile, counted);
         if let Some(c) = cost {
             add(&mut [&mut u.cost, &mut u.cost_today], profile, c);
+        }
+        if t.cache_read > 0 {
+            add(&mut [&mut u.cache_read], profile, t.cache_read);
+        }
+        if t.cache_written > 0 {
+            add(&mut [&mut u.cache_written], profile, t.cache_written);
         }
         self.ai.usage_changed = true;
         cost
@@ -157,6 +181,18 @@ impl Session {
             log::warn!("what MailCraft's AI used this month couldn't be saved: {e}");
         }
     }
+}
+
+/// The tokens of answer `a` to a question of `asked` bytes: as its server counted them, or a
+/// token for every [`BYTES_A_TOKEN`] where it didn't; what came from the cache and went into
+/// it never more than it read.
+fn tokens_of(asked: usize, a: &AiAnswer) -> AiTokens {
+    let bytes = |n: usize| u64::try_from(n).unwrap_or(u64::MAX).div_ceil(BYTES_A_TOKEN);
+    let answered = a.text.len().saturating_add(a.thinking.len());
+    let read = a.input_tokens.unwrap_or_else(|| bytes(asked));
+    let cache_read = a.cache_read_tokens.unwrap_or(0).min(read);
+    let cache_written = a.cache_write_tokens.unwrap_or(0).min(read.saturating_sub(cache_read));
+    AiTokens { read, cache_read, cache_written, written: a.output_tokens.unwrap_or_else(|| bytes(answered)) }
 }
 
 /// `n` added to `profile`'s count in each of `maps`.

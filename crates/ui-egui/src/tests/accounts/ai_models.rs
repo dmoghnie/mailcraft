@@ -168,7 +168,13 @@ fn a_models_prices_and_spending_limits_are_set_and_what_it_spent_shown() {
     click_named(&ctx, &mut a, "Add…");
     frame(&ctx, &mut a, vec![]);
     let texts = drawn_strings(&ctx, &mut a, TALL);
-    for line in ["Price of a million tokens read", "Price of a million tokens written", "Cost a reply, at most"] {
+    for line in [
+        "Price of a million tokens read",
+        "Price of a million tokens written",
+        "Price of a million tokens read from the cache",
+        "Price of a million tokens written to the cache",
+        "Cost a reply, at most",
+    ] {
         assert!(has(&texts, line), "{line}: {texts:?}");
     }
     let Some(Dialog::AiModel(f)) = a.ui.dialog.as_mut() else { panic!("the model's dialog: {:?}", a.ui.dialog) };
@@ -179,16 +185,17 @@ fn a_models_prices_and_spending_limits_are_set_and_what_it_spent_shown() {
     frame(&ctx, &mut a, vec![]);
     let Some(Dialog::AiModel(f)) = a.ui.dialog.as_mut() else { panic!("still open: {:?}", a.ui.dialog) };
     assert!(f.error.as_deref().is_some_and(|e| e.contains("prices")), "{:?}", f.error);
-    f.price_written = "10".into();
+    (f.price_written, f.price_cache_read) = ("10".into(), "0,25".into());
     (f.spend_month, f.spend_day, f.spend_reply) = ("0.01".into(), "0.002".into(), "0.5".into());
     frame(&ctx, &mut a, vec![]);
     click_named(&ctx, &mut a, "Save");
     assert!(a.ui.dialog.is_none(), "saved: {:?}", a.ui.dialog);
     let p = &a.session.prefs.ai.profiles[0];
-    let set = (p.prices.map(|x| (x.read, x.written)), p.spend_month, p.spend_day, p.spend_reply);
-    assert_eq!(set, (Some((2_500_000, 10_000_000)), Some(10_000), Some(2_000), Some(500_000)));
+    let set = (p.prices.map(|x| (x.read, x.written, x.cache_read, x.cache_written)), p.spend_month, p.spend_day, p.spend_reply);
+    assert_eq!(set, (Some((2_500_000, 10_000_000, Some(250_000), None)), Some(10_000), Some(2_000), Some(500_000)));
     let again = crate::dialogs::AiModelForm::of(p);
     assert_eq!((again.price_read.as_str(), again.price_written.as_str(), again.spend_day.as_str()), ("2.50", "10.00", "0.002"));
+    assert_eq!((again.price_cache_read.as_str(), again.price_cache_written.as_str()), ("0.25", ""), "a cache's price left empty is the price read");
     a.run("ui.aiSettings", json!({"section": "spending"}));
     let texts = drawn_strings(&ctx, &mut a, TALL);
     for line in ["0.00 of 0.01 spent this month", "0.00 of 0.002 spent today"] {
@@ -201,6 +208,32 @@ fn a_models_prices_and_spending_limits_are_set_and_what_it_spent_shown() {
     a.session.apply(MailEvent::Ai { done: AiDone::Answered { id, answer: Some(answer), error: None } });
     let texts = drawn_strings(&ctx, &mut a, TALL);
     for line in ["0.0025 of 0.01 spent this month", "It has spent its 0.002 for today: questions go to the model it falls back to"] {
+        assert!(has(&texts, line), "{line}: {texts:?}");
+    }
+}
+
+/// Tokens read from a provider's cache count less against a budget where they cost less, so
+/// the month's cache reads are said for themselves, not as a part of the tokens used, which
+/// they may be more than.
+#[test]
+fn a_months_cache_reads_are_said_beside_the_tokens_used() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = options("ai-options-cached", "models");
+    let prices = json!({"read": 2_500_000, "written": 10_000_000, "cacheRead": 250_000});
+    a.run(
+        "ai.saveProfile",
+        json!({"name": "Local", "api": "ollama", "url": "http://localhost:11434", "model": "qwen3", "budget": 100_000, "prices": prices}),
+    );
+    a.run("ai.allow", json!({"account": "sample", "reach": "local"}));
+    a.run("ai.test", json!({"profile": a.session.prefs.ai.profiles[0].id}));
+    let id = waiting(&a);
+    let answer =
+        AiAnswer { text: "Hello".into(), input_tokens: Some(1000), cache_read_tokens: Some(800), output_tokens: Some(0), ..AiAnswer::default() };
+    a.session.apply(MailEvent::Ai { done: AiDone::Answered { id, answer: Some(answer), error: None } });
+    a.run("ui.aiSettings", json!({"section": "spending"}));
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    // 200 read past the cache, and 800 from it at a tenth of the price read.
+    for line in ["280 of 100000 tokens used this month", "800 tokens read from the provider's cache this month, 0 written to it"] {
         assert!(has(&texts, line), "{line}: {texts:?}");
     }
 }

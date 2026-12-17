@@ -3514,3 +3514,9 @@ count	occurrences	次
 	A name or an email address	姓名或電子郵件地址
 	Add {name} to the group	將 {name} 新增到群組
 	Contacts on this computer	此電腦上的連絡人
+	Price of a million tokens read from the cache	從快取讀取一百萬個權杖的價格
+	Price of a million tokens written to the cache	寫入快取一百萬個權杖的價格
+	As tokens read	同讀取的權杖
+	{read} tokens read from the provider's cache this month, {written} written to it	本月從供應商的快取讀取 {read} 個權杖，寫入快取 {written} 個
+	Extra high	很高
+	Maximum	最高

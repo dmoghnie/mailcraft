@@ -62,7 +62,7 @@ fn anthropics_format_offers_tools_and_sends_their_calls_and_results() {
     assert_eq!(m[2]["role"], "user");
     assert_eq!(m[2]["content"][0], json!({"type": "tool_result", "tool_use_id": "c1", "content": "2 found"}));
     assert_eq!(m[2]["content"][1]["is_error"], true);
-    assert_eq!(m[2]["content"][2], json!({"type": "text", "text": "And the dates?"}), "what was said after the results");
+    assert_eq!(anthropic::unmarked(&m[2]["content"][2]), json!({"type": "text", "text": "And the dates?"}), "what was said after the results");
 }
 
 /// A call whose input wasn't an object (its text cut short or broken, an array) goes back as an

@@ -25,14 +25,57 @@ pub struct AiPrices {
     pub read: u64,
     /// For a million it writes: its answers, and its thinking.
     pub written: u64,
+    /// For a million it reads from its provider's cache, a question's start it read before;
+    /// none: as `read`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cache_read: Option<u64>,
+    /// For a million it writes to that cache; none: as `read`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cache_written: Option<u64>,
+}
+
+/// The tokens an answer took, as its server counted them: `read` all it read, of which
+/// `cache_read` from its provider's cache and `cache_written` into it; and `written`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AiTokens {
+    pub read: u64,
+    pub cache_read: u64,
+    pub cache_written: u64,
+    pub written: u64,
+}
+
+impl AiTokens {
+    /// What it read past the cache, at the full price.
+    fn uncached(self) -> u64 {
+        self.read.saturating_sub(self.cache_read).saturating_sub(self.cache_written)
+    }
 }
 
 impl AiPrices {
-    /// What `read` tokens read and `written` written cost, in millionths, rounded up.
-    pub fn cost(self, read: u64, written: u64) -> u64 {
-        let read = u128::from(read).saturating_mul(u128::from(self.read));
-        let written = u128::from(written).saturating_mul(u128::from(self.written));
-        u64::try_from(read.saturating_add(written).div_ceil(PRICED_TOKENS)).unwrap_or(u64::MAX)
+    /// What `t` cost, in millionths, rounded up: the cache's tokens at its prices.
+    pub fn cost(self, t: AiTokens) -> u64 {
+        let at = |n: u64, price: u64| u128::from(n).saturating_mul(u128::from(price));
+        let sum = at(t.uncached(), self.read)
+            .saturating_add(at(t.cache_read, self.cache_read.unwrap_or(self.read)))
+            .saturating_add(at(t.cache_written, self.cache_written.unwrap_or(self.read)))
+            .saturating_add(at(t.written, self.written));
+        u64::try_from(sum.div_ceil(PRICED_TOKENS)).unwrap_or(u64::MAX)
+    }
+
+    /// The tokens `t` counts against a budget: a cache's at what they cost beside a token read
+    /// (a tenth of one where reading from the cache costs a tenth), rounded up; every one whole
+    /// where the price read is 0 or the cache's isn't given.
+    pub fn counted(self, t: AiTokens) -> u64 {
+        let weighed = |n: u64, price: Option<u64>| match price {
+            Some(p) if self.read > 0 => {
+                u64::try_from(u128::from(n).saturating_mul(u128::from(p)).div_ceil(u128::from(self.read))).unwrap_or(u64::MAX)
+            }
+            _ => n,
+        };
+        t.uncached()
+            .saturating_add(weighed(t.cache_read, self.cache_read))
+            .saturating_add(weighed(t.cache_written, self.cache_written))
+            .saturating_add(t.written)
     }
 }
 

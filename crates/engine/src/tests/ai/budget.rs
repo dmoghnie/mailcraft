@@ -131,7 +131,7 @@ fn a_profile_past_its_budget_for_today_waits_for_tomorrow() {
 /// refused. A price is for a million tokens, and an answer's cost is rounded up.
 #[test]
 fn amounts_are_read_and_said_exactly_and_costs_rounded_up() {
-    use crate::{AiPrices, MONEY_MOST, money_of_text, money_said};
+    use crate::{AiPrices, AiTokens, MONEY_MOST, money_of_text, money_said};
     for (typed, millionths) in [("2.5", 2_500_000), ("2,50", 2_500_000), (".075", 75_000), ("5.", 5_000_000), (" 0.000001 ", 1), ("0", 0)] {
         assert_eq!(money_of_text(typed), Some(millionths), "{typed}");
     }
@@ -143,11 +143,61 @@ fn amounts_are_read_and_said_exactly_and_costs_rounded_up() {
         assert_eq!(money_said(millionths), said);
         assert_eq!(money_of_text(said), Some(millionths), "read back");
     }
-    let prices = AiPrices { read: 3_000_000, written: 15_000_000 };
-    assert_eq!(prices.cost(1_000_000, 0), 3_000_000);
-    assert_eq!(prices.cost(300, 100), 900 + 1500);
-    assert_eq!(AiPrices { read: 150_000, written: 0 }.cost(1, 0), 1, "a part of a millionth is counted whole");
-    assert_eq!(AiPrices { read: MONEY_MOST, written: MONEY_MOST }.cost(u64::MAX, u64::MAX), u64::MAX, "never wraps");
+    let t = |read: u64, written: u64| AiTokens { read, written, ..AiTokens::default() };
+    let prices = AiPrices { read: 3_000_000, written: 15_000_000, ..AiPrices::default() };
+    assert_eq!(prices.cost(t(1_000_000, 0)), 3_000_000);
+    assert_eq!(prices.cost(t(300, 100)), 900 + 1500);
+    assert_eq!(AiPrices { read: 150_000, ..AiPrices::default() }.cost(t(1, 0)), 1, "a part of a millionth is counted whole");
+    let most = AiPrices { read: MONEY_MOST, written: MONEY_MOST, cache_read: Some(MONEY_MOST), cache_written: Some(MONEY_MOST) };
+    let all = AiTokens { read: u64::MAX, cache_read: u64::MAX / 2, cache_written: u64::MAX / 2, written: u64::MAX };
+    assert_eq!((most.cost(all), most.counted(all)), (u64::MAX, u64::MAX), "never wraps");
+}
+
+/// A cache's tokens are priced at the cache's prices, or the price read where none is given;
+/// and a budget counts them at what they cost beside a token read.
+#[test]
+fn a_caches_tokens_cost_and_count_at_its_prices() {
+    use crate::{AiPrices, AiTokens};
+    // 1,000 read in all: 800 from the cache, 100 into it, 100 past it; 50 written.
+    let t = AiTokens { read: 1_000, cache_read: 800, cache_written: 100, written: 50 };
+    let cached = AiPrices { read: 4_000_000, written: 20_000_000, cache_read: Some(400_000), cache_written: Some(5_000_000) };
+    assert_eq!(cached.cost(t), 100 * 4 + 800 * 4 / 10 + 100 * 5 + 50 * 20);
+    assert_eq!(cached.counted(t), 100 + 80 + 125 + 50, "a token from the cache counts a tenth, one into it a quarter more");
+    let plain = AiPrices { cache_read: None, cache_written: None, ..cached };
+    assert_eq!((plain.cost(t), plain.counted(t)), (1_000 * 4 + 50 * 20, 1_050), "none given: as a token read");
+    let free = AiPrices { read: 0, ..cached };
+    assert_eq!(free.counted(t), 1_050, "nothing to weigh them against: whole");
+}
+
+/// What a model read from its provider's cache is counted apart, and its price set; a budget
+/// counts it at that price, the money at it too.
+#[test]
+fn cached_tokens_are_kept_apart_and_counted_at_their_price() {
+    let mut s = sample_session("ai-cached");
+    s.run("ai.allow", &json!({"account": "sample", "reach": "any"})).unwrap();
+    let claude = json!({"name": "Claude", "api": "anthropic", "url": "https://models.example/v1", "model": "large",
+        "prices": {"read": 4_000_000, "written": 20_000_000, "cacheRead": 400_000, "cacheWritten": null}});
+    let claude = s.run("ai.saveProfile", &claude).unwrap()["id"].as_str().unwrap().to_string();
+    s.take_jobs();
+    ask(&mut s, "What's new?").unwrap();
+    let (id, ..) = asked(&mut s).pop().unwrap();
+    let answer = AiAnswer {
+        text: "Nothing.".into(),
+        input_tokens: Some(10_000),
+        cache_read_tokens: Some(9_000),
+        cache_write_tokens: Some(500),
+        output_tokens: Some(100),
+        ..AiAnswer::default()
+    };
+    s.apply(Event::Ai { done: AiDone::Answered { id, answer: Some(answer), error: None } });
+    assert_eq!(s.ai_used(&claude), 500 + 900 + 500 + 100);
+    assert_eq!(s.ai_cost(&claude), 500 * 4 + 9_000 * 4 / 10 + 500 * 4 + 100 * 20);
+    let p = &s.run("ai.settings", &json!({})).unwrap()["profiles"][0];
+    assert_eq!((&p["cacheRead"], &p["cacheWritten"], &p["prices"]["cacheRead"]), (&json!(9_000), &json!(500), &json!(400_000)));
+    assert!(p["prices"].get("cacheWritten").is_none(), "{p}");
+    let bad = json!({"id": claude, "name": "Claude", "api": "anthropic", "url": "https://models.example/v1", "model": "large",
+        "prices": {"read": 1, "written": 1, "cacheRead": "cheap"}});
+    assert!(s.run("ai.saveProfile", &bad).unwrap_err().to_string().contains("cacheRead"));
 }
 
 /// What a priced model's answers cost, counted against its limits for a month and a day: past

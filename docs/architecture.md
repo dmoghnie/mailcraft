@@ -101,9 +101,15 @@ and `cargo xtask sizes` enforces them.
   formats, with the tools a model may call, and reads an answer whole or streamed as it's
   written (`ai/streamed.rs`: the server-sent events OpenAI's and Anthropic's formats stream, or
   Ollama's JSON lines, its growth sent on as `AiDone::Part` every 80 ms at most). A question
-  whose server was busy (429), failed on its side (5xx), or timed out or cut the connection is
-  asked once more after five seconds (`ai/again.rs`), unless some of its answer came; still
-  failing, it goes to the profile's fallback, then to the person (`assistant.retry`, Try again).
+  whose server was busy (429, Anthropic's 529 or its `overloaded_error` in the stream), failed
+  on its side (5xx), or timed out or cut
+  the connection is asked again, up to three times (`ai/again.rs`), unless some of its answer
+  came: after as long as the server asked (`retry-after`, OpenAI's `retry-after-ms`, or when the
+  rate limit it ran out of fills again: `ai/again/wait.rs`), or else 2, 4 and 8 seconds, each a
+  quarter more or less by a hash of the question (no clock), never past a minute of waiting in
+  all; a server that says not to (`x-should-retry`), or a 429 for credit or a spending limit
+  used up, isn't asked again. Still failing, it goes to the profile's fallback, then to the
+  person (`assistant.retry`, Try again).
 - **Three formats cover the servers.** OpenAI's Chat Completions is spoken by OpenAI, xAI, Mistral,
   OpenRouter, Groq, DeepSeek, Gemini's compatible address and the local servers (Ollama, LM
   Studio, llama.cpp); Anthropic's Messages is the second. Ollama's own (`/api/chat`) is the
@@ -111,6 +117,14 @@ and `cargo xtask sizes` enforces them.
   profile's context): through its OpenAI-compatible address Ollama keeps to the server's own
   (4096 tokens in some versions, unless set) and can drop the start of a longer question without
   a word. It's asked to refuse one still too long (`truncate` and `shift` off) rather than cut it.
+- **Prompt caching.** Each step of an assistant's reply sends the whole chat again. Anthropic's
+  format marks the instructions, and a chat that goes on at its last turn (`cache_control`, two
+  of the four marks the API takes; `ai/anthropic/caching.rs`), so a step reads the last one's
+  question from the provider's cache; OpenAI caches a question's start by itself, and its own
+  server is given a key for it. The chat's start is sent byte for byte the same from a step to
+  the next (no clock in the instructions, what compaction left out kept out), or nothing is
+  read back. What each answer read from the cache and wrote to it is counted apart
+  (`AiAnswer::cache_read_tokens`, `cache_write_tokens`), for the budgets and prices.
 - **Why not the `genai` crate.** It is async on tokio and reqwest, with TLS of its own: it would
   bring a second HTTP stack that bypasses MailCraft's certificate rules (`net/src/stream`), and a
   runtime the worker threads don't need. The three formats, tools and streaming are under a
@@ -149,10 +163,22 @@ and `cargo xtask sizes` enforces them.
   taken): when, what for, which profile and server, whose mail, and its sizes; never what it
   said. The newest 500 are kept.
 - **A model's settings and budget.** A profile's temperature and how much it thinks go with each
-  question, told each server in its own words (`net/src/protocols/ai/`). Its budgets, for a
+  question, told each server in its own words (`net/src/protocols/ai/`): a Claude model as its
+  generation takes it, read from its name (`ai/anthropic/thinking.rs`: the newest refuse to be
+  told not to think, and are asked for a summary of their thinking, which they'd send empty),
+  and never a temperature, which no model takes in Anthropic's API since version 2026-10-21. A
+  Claude model's thinking comes signed; it's kept with its turn (`AiTurn::thoughts`) and sent
+  back unchanged where it came among what was said, as the API asks of a model that thinks
+  between its tool calls. It's bound to the chat's start as it was sent then: once a compaction
+  sends that start otherwise, the thinking from before is forgotten (`exchange.rs`, `compacted`),
+  as the newest models refuse it; thinking a server refuses all the same (a 400 naming a
+  thinking block) is left out and the question asked once more (`net/src/protocols/ai.rs`).
+  Its budgets, for a
   calendar month and for a day, are in tokens, as its server counts them, or a token for every
-  three bytes where it doesn't (`session/ai/budget.rs`, `ai-usage.json`). Where the person gave
-  its prices (never looked up), what its answers cost is kept beside its tokens, in millionths of
+  three bytes where it doesn't (`session/ai/budget.rs`, `ai-usage.json`); what it read from its
+  provider's cache and wrote to it is kept apart, and counted at the cache's prices beside the
+  price read (a token from a cache that costs a tenth counts a tenth). Where the person gave
+  its prices (never looked up; a cache's left out is the price read), what its answers cost is kept beside its tokens, in millionths of
   their currency so sums don't drift (`budget/money.rs`), against limits for a month and a day; a
   profile that has used any is passed over in routing (`AiPrefs::route` takes the ones spent, and
   which limit each used) for its fallback, and the assistant's chat that names it is refused. A

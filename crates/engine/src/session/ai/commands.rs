@@ -35,7 +35,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("ai.settings", "Show MailCraft's AI settings", WHERE, |s, _| Ok(settings(s))),
         CommandSpec::new("ai.saveProfile", "Add or change a model MailCraft's AI may ask", WHERE, save_profile).params(
-            r#"{"id"?: string (none: a new profile), "name": string, "api": "openAi"|"anthropic"|"ollama" (Ollama's own, told what the model takes in), "url": string (the API address, up to its version: https://api.openai.com/v1; Ollama's own: http://localhost:11434), "model": string, "maxTokens"?: number, "context"?: number (what the model takes in at once, in tokens, never past what its server says it takes; 0: as its server says, its own setting or what the model was made for up to 131072, else 32768), "compactAt"?: number|null (the share of a chat's room, what the model takes in less its longest answer and what every question carries, in percent from 50 to 95, at which an assistant chat is compacted: its start left out, down to 30 points below, and kept out until it fills that share again; null: 80), "fallback"?: string (a profile asked instead when this one fails; "": none), "scripts"?: boolean (the assistant may run scripts it writes: code mode), "temperature"?: number|null (0 to 2; null: the model's own; not every model takes one), "effort"?: "default"|"off"|"low"|"medium"|"high" (how much it thinks before it answers; default: as the model does), "budget"?: number|null (the most tokens it may use in a calendar month; past it, its fallback is asked; null: no limit), "daily"?: number|null (the most it may use in a day, as the budget), "prices"?: {"read": number, "written": number}|null (what a million tokens read and written cost, as its provider lists them, in millionths of the currency you pay in: 2.50 is 2500000; null: not known, and only tokens are counted), "spendMonth"?: number|null (the most it may cost in a calendar month, in millionths, counted where its prices are known; past it, as past its budget), "spendDay"?: number|null (the most in a day, as spendMonth), "spendReply"?: number|null (the most one reply of the assistant may cost; past it, the reply stops and says so), "replyMinutes"?: number|null (the longest one reply of the assistant goes on by itself, in minutes, up to 1440; null: 30 for a model on this computer or its network, 15 for a cloud provider's), "key"?: string (kept in the keychain; "": forgotten)}"#,
+            r#"{"id"?: string (none: a new profile), "name": string, "api": "openAi"|"anthropic"|"ollama" (Ollama's own, told what the model takes in), "url": string (the API address, up to its version: https://api.openai.com/v1; Ollama's own: http://localhost:11434), "model": string, "maxTokens"?: number, "context"?: number (what the model takes in at once, in tokens, never past what its server says it takes; 0: as its server says, its own setting or what the model was made for up to 131072, else 32768), "compactAt"?: number|null (the share of a chat's room, what the model takes in less its longest answer and what every question carries, in percent from 50 to 95, at which an assistant chat is compacted: its start left out, down to 30 points below, and kept out until it fills that share again; null: 80), "fallback"?: string (a profile asked instead when this one fails; "": none), "scripts"?: boolean (the assistant may run scripts it writes: code mode), "temperature"?: number|null (0 to 2; null: the model's own; not every model takes one, and none in Anthropic's format, which isn't sent it), "effort"?: "default"|"off"|"low"|"medium"|"high"|"xhigh"|"max" (how much it thinks before it answers; default: as the model does; a model that goes no higher than high is asked high), "budget"?: number|null (the most tokens it may use in a calendar month; past it, its fallback is asked; null: no limit), "daily"?: number|null (the most it may use in a day, as the budget), "prices"?: {"read": number, "written": number, "cacheRead"?: number|null, "cacheWritten"?: number|null}|null (what a million tokens read and written cost, as its provider lists them, in millionths of the currency you pay in: 2.50 is 2500000; cacheRead and cacheWritten, a million read from the provider's cache and written to it, none: as read, and budgets count those tokens at those prices; null: not known, and only tokens are counted), "spendMonth"?: number|null (the most it may cost in a calendar month, in millionths, counted where its prices are known; past it, as past its budget), "spendDay"?: number|null (the most in a day, as spendMonth), "spendReply"?: number|null (the most one reply of the assistant may cost; past it, the reply stops and says so), "replyMinutes"?: number|null (the longest one reply of the assistant goes on by itself, in minutes, up to 1440; null: 30 for a model on this computer or its network, 15 for a cloud provider's), "key"?: string (kept in the keychain; "": forgotten)}"#,
         ),
         CommandSpec::new("ai.removeProfile", "Remove a model and forget its key", WHERE, |s, v| {
             let id = p::req_str(v, "id")?.to_string();
@@ -191,6 +191,9 @@ fn settings(s: &Session) -> Value {
             // What it cost this month and today, in millionths, where its prices are known.
             v["cost"] = json!(s.ai_cost(&pr.id));
             v["costToday"] = json!(s.ai_cost_today(&pr.id));
+            // Of what it read this month, the tokens from its provider's cache and into it.
+            let (cache_read, cache_written) = s.ai_cached(&pr.id);
+            (v["cacheRead"], v["cacheWritten"]) = (json!(cache_read), json!(cache_written));
             v
         })
         .collect();
@@ -343,12 +346,19 @@ fn limits(v: &Value, old: Option<&AiProfile>) -> Result<Limits, CmdError> {
         Some(Value::Null) => None,
         Some(pr) => {
             let price = |k: &str| pr.get(k).and_then(Value::as_u64).filter(|n| *n <= MONEY_MOST);
-            let (Some(read), Some(written)) = (price("read"), price("written")) else {
+            // A cache's price may be left out (or null): it's then the price read.
+            let cache = |k: &str| match pr.get(k) {
+                None | Some(Value::Null) => Some(None),
+                Some(_) => price(k).map(Some),
+            };
+            let (Some(read), Some(written), Some(cache_read), Some(cache_written)) =
+                (price("read"), price("written"), cache("cacheRead"), cache("cacheWritten"))
+            else {
                 return Err(CmdError::Params(format!(
-                    "`prices` is {{\"read\": number, \"written\": number}}: each a million tokens' price in millionths of the currency, from 0 to {MONEY_MOST}; or null"
+                    "`prices` is {{\"read\": number, \"written\": number, \"cacheRead\"?: number|null, \"cacheWritten\"?: number|null}}: each a million tokens' price in millionths of the currency, from 0 to {MONEY_MOST}; or null"
                 )));
             };
-            Some(AiPrices { read, written })
+            Some(AiPrices { read, written, cache_read, cache_written })
         }
     };
     Ok(Limits {
@@ -411,7 +421,7 @@ fn tuning(v: &Value, old: Option<&AiProfile>) -> Result<(Option<u16>, Option<AiE
     let effort = match p::str(v, "effort") {
         None => old.and_then(|o| o.effort),
         Some("default") => None,
-        Some(e) => Some(AiEffort::from_code(e).ok_or_else(|| CmdError::Params("`effort` is default, off, low, medium or high".into()))?),
+        Some(e) => Some(AiEffort::from_code(e).ok_or_else(|| CmdError::Params("`effort` is default, off, low, medium, high, xhigh or max".into()))?),
     };
     Ok((temperature, effort))
 }

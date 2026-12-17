@@ -3506,3 +3506,9 @@ count	occurrences	előfordulás
 	A name or an email address	Név vagy e-mail-cím
 	Add {name} to the group	{name} hozzáadása a csoporthoz
 	Contacts on this computer	Névjegyek ezen a számítógépen
+	Price of a million tokens read from the cache	Egymillió gyorsítótárból olvasott token ára
+	Price of a million tokens written to the cache	Egymillió gyorsítótárba írt token ára
+	As tokens read	Mint az olvasott tokenek
+	{read} tokens read from the provider's cache this month, {written} written to it	Ebben a hónapban {read} token a szolgáltató gyorsítótárából olvasva, {written} oda írva
+	Extra high	Nagyon magas
+	Maximum	Maximális
