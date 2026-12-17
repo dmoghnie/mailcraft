@@ -2,8 +2,8 @@
 //! themselves are in their chats, sealed, and show under Waiting for you in MailCraft's AI; this
 //! is only the note that they came (`background-proposals.json`: each chat's id, how many
 //! changes, and when; no name or content), which the background process adds to as its
-//! automations end, and the window takes as it opens, to tell the person once. Approving them
-//! from a notification is design H's next step.
+//! automations end, and the window takes as it opens, to tell the person once of those that
+//! still wait (some may have been approved from their notifications meanwhile).
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
