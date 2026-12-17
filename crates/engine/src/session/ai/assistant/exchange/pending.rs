@@ -16,7 +16,7 @@ impl Session {
     /// Whether chat `id`'s model is answering: asked, or its tools' results not all back (a
     /// change waiting on the person isn't: what they say then goes on from it).
     pub fn assistant_busy(&self, id: &str) -> bool {
-        if self.ai.assistant.asking(id).is_some() {
+        if self.ai.assistant.asking(id).is_some() || self.ai.assistant.summarising(id).is_some() {
             return true;
         }
         self.ai.assistant.chats.get(id).is_some_and(|c| !c.open_calls().is_empty() && !c.waits_on_person() && c.error.is_none())

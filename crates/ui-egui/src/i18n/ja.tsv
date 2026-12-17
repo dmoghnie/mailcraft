@@ -3508,3 +3508,6 @@ count	occurrences	回
 	{read} tokens read from the provider's cache this month, {written} written to it	今月は {read} トークンをプロバイダーのキャッシュから読み取り、{written} トークンをキャッシュに書き込み
 	Extra high	非常に高
 	Maximum	最大
+	Plan	計画
+	Updated the plan	計画を更新しました
+	Summing up the start of the chat…	チャットの冒頭を要約しています…

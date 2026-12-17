@@ -13,14 +13,17 @@ use std::fmt;
 
 use mailcraft_model::{AiChat, AiTool, AiToolResult, AiTurn, MessageKey};
 
+use super::exchange::cut_keeping_note;
 use super::ledger::found_names;
 use super::links::message_name;
 use super::*;
 use crate::{CmdError, Session};
 
 mod compaction;
+mod summary;
 use compaction::Shares;
 pub use compaction::{COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, LeftOut};
+pub use summary::ChatSummary;
 
 /// The most items pointed at in a turn.
 pub const ITEMS_MOST: usize = 20;
@@ -220,7 +223,8 @@ fn shortened(turns: Vec<AiTurn>, room: usize) -> Vec<AiTurn> {
     let chars = share.saturating_sub(24).saturating_mul(3) / 4;
     turns
         .into_iter()
-        .map(|t| AiTurn { results: t.results.into_iter().map(|r| AiToolResult { content: cut(&r.content, chars), ..r }).collect(), ..t })
+        // A note on the reply's limits after what a tool gave stays (`exchange/limits.rs`).
+        .map(|t| AiTurn { results: t.results.into_iter().map(|r| AiToolResult { content: cut_keeping_note(&r.content, chars), ..r }).collect(), ..t })
         .collect()
 }
 

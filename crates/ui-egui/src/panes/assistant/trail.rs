@@ -2,13 +2,14 @@
 //! card for each tool it called) under one line saying how long it worked, how many steps and
 //! which model. Open while it works, folded once it stops (it answered, waits on the person,
 //! was stopped or failed). What it proposes stays out of the fold, to be decided on, and a
-//! message it wrote shows as a draft card.
+//! message it wrote shows as a draft card. The model's plan, where the reply wrote it, is over
+//! it all (`plan`).
 
 use egui::{RichText, Ui};
 use mailcraft_engine::model::{AiRole, AiToolCall};
 use mailcraft_engine::{AiProfile, Chat, ReplyTrace, RunState, Session, ToolRun};
 
-use super::{AssistantUi, draft_card, reasoning, turns};
+use super::{AssistantUi, draft_card, plan, reasoning, turns};
 use crate::Action;
 use crate::theme::Tokens;
 
@@ -98,6 +99,10 @@ pub(super) fn show(
     acts: &mut Vec<Action>,
 ) {
     let runs = reply.runs(chat);
+    // The model's plan, where this reply wrote it last: above it, as it changes.
+    if let Some(p) = reply.turns.iter().find_map(|i| chat.plan_of(*i)) {
+        plan::show(ui, t, p);
+    }
     // Working as the engine counts it: not once it waits on the person, stopped or failed.
     let live = last && s.assistant_busy(&chat.id);
     let steps: Vec<_> = runs.iter().filter(|(_, r)| r.state != RunState::Proposed).collect();

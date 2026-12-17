@@ -120,7 +120,7 @@ impl Session {
         }
     }
 
-    pub(super) fn scoped_profile(&self, chat: &Chat, mut profile: AiProfile) -> Result<AiProfile, CmdError> {
+    pub(in crate::session::ai::assistant) fn scoped_profile(&self, chat: &Chat, mut profile: AiProfile) -> Result<AiProfile, CmdError> {
         let denied = || CmdError::Disabled("the plugin grant for this chat changed or was disabled".into());
         let Some(scope) = &chat.plugin_scope else {
             if let Some(name) = &chat.skill
@@ -154,7 +154,7 @@ impl Session {
             return tools::reads(name) || chat.skill.as_deref().is_none_or(|name| self.skill_on(name).is_some_and(|s| s.tools == SkillTools::All));
         }
         match name {
-            "list_folders" | "find_messages" | "grep_messages" | "read_message" | changes::LIST_RULES => true,
+            "list_folders" | "find_messages" | "grep_messages" | "read_message" | changes::LIST_RULES | super::PLAN_TOOL => true,
             "move_messages"
             | "delete_messages"
             | "mark_messages"

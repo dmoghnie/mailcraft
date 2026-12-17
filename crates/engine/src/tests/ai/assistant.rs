@@ -413,7 +413,8 @@ fn what_the_person_points_at_goes_with_what_they_say() {
     assert!(e.contains("not a message"), "{e}");
 }
 
-/// Past [`STEPS_MOST`] steps for one thing said, it stops and says so; said again, it goes on.
+/// Past [`STEPS_MOST`] steps for one thing said, it sums up and stops, saying so; said again,
+/// it goes on.
 #[test]
 fn it_stops_after_its_steps_and_goes_on_when_told() {
     let mut s = ready("assistant-steps");
@@ -424,6 +425,7 @@ fn it_stops_after_its_steps_and_goes_on_when_told() {
     }
     let (q, _) = question(&mut s);
     calls(&mut s, q, "", &[("list_folders", json!({}))]);
+    trace::sums_up(&mut s);
     assert!(questions(&mut s).is_empty(), "stopped");
     let v = chat(&mut s, &c);
     assert!(v["chat"]["error"].as_str().unwrap().contains("stopped after"), "{v}");
@@ -431,7 +433,8 @@ fn it_stops_after_its_steps_and_goes_on_when_told() {
     let (_, asked) = question(&mut s);
     let last = asked.turns.last().unwrap();
     assert_eq!((last.role, last.text.ends_with(")\n\nGo on")), (AiRole::User, true), "{}", last.text);
-    assert_eq!(last.results.len(), 1, "said with what the last call gave");
+    let summed = &asked.turns[asked.turns.len() - 2];
+    assert_eq!((summed.role, summed.text.as_str()), (AiRole::Assistant, "Summed up: what's left is said."), "said after its summing up");
 }
 
 /// Stopped, the answer it waited for is let go as it comes, and its question is stopped: the
@@ -472,8 +475,9 @@ fn a_fallback_gets_the_chat_fitted_for_its_own_context() {
     let takes = usize::try_from(takes).unwrap();
     s.run("ai.use", &json!({"task": "chat", "profile": big})).unwrap();
     send(&mut s, None, "Read everything");
-    // Each a search of its own (the same one twice in a reply isn't run again), all listing much.
-    for n in 0..10 {
+    // Each a search of its own (the same one twice in a reply isn't run again), all listing much:
+    // more than the small one holds besides its system prompt and tools, however long those are.
+    for n in 0..14 {
         let (q, _) = question(&mut s);
         calls(&mut s, q, "", &[("find_messages", json!({"limit": 50 - n}))]);
     }
@@ -511,10 +515,10 @@ fn a_long_chat_is_fitted_into_its_models_context() {
     // Every message listed, again and again: more than it takes in all.
     // Each a search of its own (the same one twice in a reply isn't run again), all listing much.
     for n in 0..6 {
-        let (q, _) = question(&mut s);
+        let (q, _) = ledger::chat_question(&mut s);
         calls(&mut s, q, "", &[("find_messages", json!({"limit": 50 - n}))]);
     }
-    let (listed, asked) = question(&mut s);
+    let (listed, asked) = ledger::chat_question(&mut s);
     let size: usize = asked.turns.iter().map(|t| t.size() / 3 + 1).sum();
     assert!(size < takes - 512, "{size}");
     let cut = asked.turns.iter().any(|t| t.results.iter().any(|r| r.content.starts_with("[Left out for room")));
@@ -528,19 +532,19 @@ fn a_long_chat_is_fitted_into_its_models_context() {
     // A long thing said, answered: the next goes without it, the chat beginning with the person.
     answer(&mut s, listed, "Listed.");
     let c = send(&mut s, None, &format!("{}first", "word ".repeat(1200)));
-    let (q, _) = question(&mut s);
+    let (q, _) = ledger::chat_question(&mut s);
     answer(&mut s, q, "Long.");
     send(&mut s, Some(&c), &format!("{}second", "word ".repeat(1200)));
-    let (_, asked) = question(&mut s);
+    let (_, asked) = ledger::chat_question(&mut s);
     assert!(asked.system.contains("left out for room"));
     assert_eq!(asked.turns.len(), 1);
     assert!(asked.turns[0].text.ends_with("second"));
     // What the person said, and what its calls gave, too long together: what the calls gave is
     // cut to fit, never left out (their call and the words would go with it).
     send(&mut s, None, &"word ".repeat(1200));
-    let (q, _) = question(&mut s);
+    let (q, _) = ledger::chat_question(&mut s);
     calls(&mut s, q, "", &[("find_messages", json!({"limit": 50}))]);
-    let (_, asked) = question(&mut s);
+    let (_, asked) = ledger::chat_question(&mut s);
     let size: usize = asked.turns.iter().map(|t| t.size() / 3 + 1).sum();
     assert!(size < takes - 512, "{size}");
     let given = &asked.turns.last().unwrap().results[0].content;

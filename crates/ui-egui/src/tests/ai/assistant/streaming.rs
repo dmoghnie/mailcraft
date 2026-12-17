@@ -71,3 +71,33 @@ fn a_streamed_answers_thinking_shows_until_its_text_comes() {
     assert!(has(&t, "Reasoning"), "its thinking, folded: {t:?}");
     assert!(!has(&t, "Count the meetings first.") && !has(&t, "Thinking…") && !has(&t, "Answering…"), "{t:?}");
 }
+
+/// While a model sums up the start of a chat left out for room, the chat says so, with no Try
+/// again; the summary in, the chat's own question goes.
+#[test]
+fn summing_up_a_chats_start_shows_until_its_question_goes() {
+    let (mut a, ctx) = ready("assistant-summing");
+    let id = a.session.prefs.ai.profiles[0].id.clone();
+    let small =
+        json!({"id": id, "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small", "context": 16384, "maxTokens": 512});
+    a.run("ai.saveProfile", small);
+    a.run("assistant.pane", json!({"on": true}));
+    let story = a.session.list.first().map(|m| m.key.to_id()).unwrap();
+    a.run("assistant.send", json!({"text": "What's this about?", "context": [{"kind": "message", "id": story}]}));
+    let chat = a.ui.assistant.chat.clone().expect("a chat begun");
+    answers(&mut a, &chat, "A review on Thursday.", &[]);
+    for n in 0..10 {
+        a.run("assistant.send", json!({"chat": chat, "text": format!("{}{n}", "word ".repeat(1500))}));
+        if a.session.ai.assistant.summarising(&chat).is_some() {
+            break;
+        }
+        answers(&mut a, &chat, "Noted.", &[]);
+    }
+    let q = a.session.ai.assistant.summarising(&chat).expect("its start summed up");
+    let t = settle(&ctx, &mut a);
+    assert!(has(&t, "Summing up the start of the chat…") && !has(&t, "Try again"), "{t:?}");
+    let summary = mailcraft_engine::model::AiAnswer { text: "Asked about a review on Thursday.".into(), ..Default::default() };
+    a.session.apply(MailEvent::Ai { done: AiDone::Answered { id: q, answer: Some(summary), error: None } });
+    let t = settle(&ctx, &mut a);
+    assert!(!has(&t, "Summing up the start of the chat…") && has(&t, "Answering…"), "{t:?}");
+}

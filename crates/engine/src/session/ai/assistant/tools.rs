@@ -25,11 +25,13 @@ pub(super) enum Outcome {
     Proposed { what: String, messages: Vec<String> },
 }
 
-/// The tools `profile` is told of: [`tools`]; the business hub's, where there's one (`hub`);
+/// The tools `profile` is told of: [`tools`] and `update_plan`; the business hub's, where there's one (`hub`);
 /// and, when it may run scripts, `run_script` (its scripts calling the MCP servers `servers`),
 /// `keep_script` and the scripts `kept` that are on.
 pub(super) fn tools_for(profile: &AiProfile, kept: &[script::KeptScript], servers: &[String], hub: bool) -> Vec<AiTool> {
     let mut all = tools();
+    // The model's own checklist: not a script's (it plans the reply, not a script's run).
+    all.push(exchange::plan_tool());
     if hub {
         if let Some(add) = all.iter_mut().find(|t| t.name == "add_task") {
             pim_changes::task_for_deal(&mut add.schema);
@@ -258,11 +260,13 @@ pub(super) fn tools() -> Vec<AiTool> {
     ]
 }
 
-/// Whether `tool` only reads.
+/// Whether `tool` only reads (or, `update_plan`, changes nothing of the person's: it's never a
+/// proposal, and a skill or a plugin that may only read may plan).
 pub(super) fn reads(tool: &str) -> bool {
     matches!(
         tool,
-        "list_folders"
+        exchange::PLAN_TOOL
+            | "list_folders"
             | "find_messages"
             | "grep_messages"
             | "read_message"
@@ -304,6 +308,7 @@ impl Session {
             "find_tasks" => self.tool_find_tasks(chat, profile, &input),
             "find_notes" => self.tool_find_notes(chat, profile, &input),
             "selected_messages" => self.tool_selected(chat, profile),
+            exchange::PLAN_TOOL => self.tool_plan(chat, &input),
             changes::LIST_RULES => self.tool_list_rules(chat, profile, &input),
             pim_changes::FIND_DEALS => self.tool_find_deals(chat, profile, &input),
             name if pim_changes::DEAL_CHANGES.contains(&name) => match self.change_of(chat, name, &input) {

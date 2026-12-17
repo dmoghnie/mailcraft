@@ -3517,3 +3517,6 @@ count	occurrences	次
 	{read} tokens read from the provider's cache this month, {written} written to it	本月从提供商的缓存读取 {read} 个令牌，写入缓存 {written} 个
 	Extra high	很高
 	Maximum	最高
+	Plan	计划
+	Updated the plan	更新了计划
+	Summing up the start of the chat…	正在总结聊天的开头…

@@ -17,6 +17,8 @@ use crate::{Action, UiState, widgets};
 pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts: &mut Vec<Action>) {
     let t = st.tokens;
     let asking = s.ai.assistant.asking(&chat.id);
+    // Summing up the chat's start left out for room, before it asks its model.
+    let summing = s.ai.assistant.summarising(&chat.id).is_some();
     // The chat's model, whose settings an answer that is all thinking points to.
     let ai = &s.prefs.ai;
     let model = chat.profile.as_ref().or_else(|| ai.uses.get(&AiTask::Chat)).and_then(|id| ai.profile(id)).or_else(|| ai.profiles.first());
@@ -63,10 +65,18 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts
             // The answer comes in a few times a second.
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(120));
         }
+        if summing {
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label(RichText::new(tl!("Summing up the start of the chat…")).small().color(t.dim));
+            });
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(120));
+        }
         if let Some(e) = &chat.error {
             trouble(ui, &t, e);
         }
-        if asking.is_none() && chat.can_ask_again() && ui.button(tl!("Try again")).clicked() {
+        if asking.is_none() && !summing && chat.can_ask_again() && ui.button(tl!("Try again")).clicked() {
             acts.push(Action::Run("assistant.retry", json!({"chat": chat.id})));
         }
         // An answer that ended, asked for again: the one there kept as a version.
@@ -342,6 +352,7 @@ pub(super) fn tool_title(tool: &str) -> &str {
         "add_note" => tl!("New note"),
         "change_event" | "change_person" | "change_task" | "change_note" => tl!("Edit"),
         "delete_items" => tl!("Delete"),
+        "update_plan" => tl!("Updated the plan"),
         SCRIPT => tl!("Ran a script"),
         KEEP => tl!("Keep a script"),
         ASK => tl!("Asked the model"),

@@ -3520,3 +3520,6 @@ count	occurrences	次
 	{read} tokens read from the provider's cache this month, {written} written to it	本月從供應商的快取讀取 {read} 個權杖，寫入快取 {written} 個
 	Extra high	很高
 	Maximum	最高
+	Plan	計畫
+	Updated the plan	更新了計畫
+	Summing up the start of the chat…	正在摘要聊天的開頭…

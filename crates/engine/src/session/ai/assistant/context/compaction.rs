@@ -8,6 +8,7 @@
 use mailcraft_model::{AiRole, AiTurn};
 
 use super::super::ledger::ledger;
+use super::summary::told;
 use super::{Chat, left_out, turn_tokens};
 
 /// The share of the room a chat is compacted at, in percent, unless its profile says.
@@ -22,7 +23,7 @@ pub const COMPACT_FALL: u8 = 30;
 /// The room kept for the ledger of a chat's start left out, in tokens.
 pub(super) const LEDGER_ROOM: usize = 1000;
 /// The most bytes the ledger is: a fixed size, so it doesn't change with the room left.
-const LEDGER_BYTES: usize = LEDGER_ROOM * 3;
+pub(super) const LEDGER_BYTES: usize = LEDGER_ROOM * 3;
 
 /// What a chat's compaction left out of what its model is sent: kept with the chat.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -72,7 +73,8 @@ pub(super) fn apply(chat: &Chat, sent: &[AiTurn], left: LeftOut) -> (Vec<AiTurn>
     if let Some(t) = turns.first_mut() {
         t.results.clear();
     }
-    (turns, ledger(chat, left.dropped, LEDGER_BYTES))
+    // A model's summary of them, where the chat keeps one (`summary.rs`); else the ledger.
+    (turns, told(chat, left.dropped).unwrap_or_else(|| ledger(chat, left.dropped, LEDGER_BYTES)))
 }
 
 /// What to leave out of `sent` (`chat`'s turns as sent) so that it's `to` tokens or fewer, as

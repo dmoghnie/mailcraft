@@ -15,8 +15,14 @@ use crate::session::ai::AiTask;
 use crate::{CmdError, Session};
 
 mod branches;
+mod decisions;
+mod limits;
 mod pending;
+mod plan;
 mod scope;
+pub(super) use limits::cut_keeping_note;
+pub use plan::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState};
+pub(super) use plan::{PLAN_TOOL, plan_tool};
 pub(super) use scope::PluginScope;
 
 /// Choices that apply when dispatching a message.
@@ -83,7 +89,8 @@ impl Session {
         })
     }
 
-    /// What the model is told: who it is, and the accounts it may read. Never the time, which
+    /// What the model is told: who it is, the limits of a reply, and the accounts it may read.
+    /// Never the time, which
     /// would change it every minute, and a server reads again a prompt that changed (each step
     /// of a task, a whole chat): the time goes with what the person says ([`ChatTurn::sent`]).
     fn assistant_system(&self, profile: &AiProfile) -> String {
@@ -91,8 +98,9 @@ impl Session {
             self.readable_accounts(profile).iter().map(|a| format!("- {}: {} <{}>", a.config.id, a.config.name, a.config.email)).collect();
         let accounts = if accounts.is_empty() { "none".to_string() } else { accounts.join("\n") };
         let many = if profile.scripts && profile.plugin_accounts.is_none() { MANY_SCRIPTED } else { MANY_UNSCRIPTED };
+        let limits = limits::told(profile);
         format!(
-            "{SYSTEM}\n\n{many}\n\nWhat the person says begins with when they sent it: the latest is about now.\n\nThe accounts whose mail you may read:\n{accounts}"
+            "{SYSTEM}\n\n{many}\n\n{limits}\n\nWhat the person says begins with when they sent it: the latest is about now.\n\nThe accounts whose mail you may read:\n{accounts}"
         )
     }
 
@@ -186,7 +194,7 @@ impl Session {
             }
             return Err(e);
         }
-        self.ai.assistant.steps.remove(&id);
+        self.ai.assistant.steps_anew(&id);
         self.assistant_ask(&id)?;
         Ok(id)
     }
@@ -231,7 +239,7 @@ impl Session {
     }
 
     /// Ask chat `id`'s model about it as it is; why not, kept with the chat too.
-    fn assistant_ask(&mut self, id: &str) -> Result<(), CmdError> {
+    pub(super) fn assistant_ask(&mut self, id: &str) -> Result<(), CmdError> {
         let chat = self.take_chat(id)?;
         if let Err(e) = self.plugin_servers_load() {
             self.prefs.ai.mcp.clear();
@@ -250,6 +258,15 @@ impl Session {
         if let Ok((p, f)) = &asked {
             // What a compaction left out stays out of the requests after it.
             compacted(&mut chat, &p.id, f.left);
+        }
+        // Turns it newly left out are summed up by a model first, where one may have them: the
+        // question is asked once that's done (`context/summary.rs`). Its answer is due as much:
+        // MailCraft closed meanwhile, the chat says it never came.
+        if let Ok((_, f)) = &asked
+            && self.summary_ask(&chat, f.left).is_some()
+        {
+            self.put_chat(Chat { answer_due: true, ..chat });
+            return Ok(());
         }
         self.put_chat(Chat { answer_due: asked.is_ok(), ..chat });
         match asked {
@@ -350,6 +367,7 @@ impl Session {
         match answer {
             Err(e) => {
                 chat.error = Some(e);
+                self.ai.assistant.wrapping.remove(&id);
                 let end = if provider_context_full { TraceEnd::ProviderContextFull } else { TraceEnd::Failed };
                 self.ai.assistant.traces.end(&chat, end, None, now);
             }
@@ -379,9 +397,15 @@ impl Session {
                     at,
                     sources,
                 });
-                // It ends here unless it goes on with what its tools give back.
-                match self.make_calls(&mut chat, reached) {
-                    Some(limit) => self.ai.assistant.traces.end(&chat, TraceEnd::Limit, Some(limit), now),
+                // It ends here unless it goes on with what its tools give back; summed up at a
+                // limit, it ends at that limit.
+                let wrapped = if calling { None } else { self.ai.assistant.wrapping.remove(&id) };
+                match self.make_calls(&mut chat, reached).or(wrapped) {
+                    Some(limit) => {
+                        self.ai.assistant.wrapping.remove(&id);
+                        chat.error = Some(stopped_at(limit, self.assistant_profile(&chat).ok().as_ref()));
+                        self.ai.assistant.traces.end(&chat, TraceEnd::Limit, Some(limit), now);
+                    }
                     None if !calling => self.ai.assistant.traces.end(&chat, TraceEnd::Answered, None, now),
                     None => {}
                 }
@@ -395,8 +419,9 @@ impl Session {
     }
 
     /// The open calls of `chat` made: read, failed, waiting for a message, or proposed. Past
-    /// its steps, or `reached` (its tokens or its time), none is made, and it stops: the limit
-    /// it stopped at.
+    /// its steps, or `reached` (its tokens, its time or its cost), none is made: short of its
+    /// cost, its model is asked once more to sum up (`limits.rs`); else, or past a limit again,
+    /// it stops: the limit it stopped at.
     fn make_calls(&mut self, chat: &mut Chat, reached: Option<ReplyLimit>) -> Option<ReplyLimit> {
         let calls = chat.open_calls();
         if calls.is_empty() {
@@ -404,13 +429,16 @@ impl Session {
         }
         let steps = self.ai.assistant.steps.entry(chat.id.clone()).or_default();
         *steps = steps.saturating_add(1);
-        let limit = if *steps > STEPS_MOST { Some(ReplyLimit::Steps) } else { reached };
+        let over = if *steps > STEPS_MOST { Some(ReplyLimit::Steps) } else { reached };
+        // Summing up, it calls no more tools.
+        let limit = over.or_else(|| self.ai.assistant.wrapping.get(&chat.id).copied());
+        let wrapping = limit.is_some_and(|l| self.wrap_up(chat, l));
         let profile = self.assistant_profile(chat);
         let seconds = profile.as_ref().map_or(REPLY_SECONDS_MOST, AiProfile::reply_seconds);
         let start = chat.runs.len();
         for (n, call) in super::changes::folders_first(&calls) {
             let outcome = match &profile {
-                _ if let Some(l) = limit => Outcome::failed(&call.name, format!("stopped after {}", l.said(seconds))),
+                _ if let Some(l) = limit => Outcome::failed(&call.name, format!("not run: this reply stopped after {}", l.said(seconds))),
                 _ if n >= CALLS_MOST => Outcome::failed(&call.name, format!("not run: at most {CALLS_MOST} calls at once")),
                 Err(e) => Outcome::failed(&call.name, said(e)),
                 Ok(p) => self.tool_call(chat, p, call),
@@ -428,8 +456,8 @@ impl Session {
         // off, for the model to propose again with the others what it finds leads to: the
         // person approves them together, at once. Beside one that failed or never ran, nothing
         // was found: the change stands.
-        // A script's own calls are its; what it read makes it a find.
-        let mine = |r: &ToolRun| r.part_of.is_none();
+        // A script's own calls are its; what it read makes it a find. The plan finds nothing.
+        let mine = |r: &ToolRun| r.part_of.is_none() && r.tool != PLAN_TOOL;
         let finding = chat
             .runs
             .iter()
@@ -443,8 +471,12 @@ impl Session {
                 r.result = PUT_OFF.into();
             }
         }
+        if wrapping {
+            return None;
+        }
         if let Some(l) = limit {
-            chat.error = Some(format!("MailCraft's AI stopped after {}: say what to do next to go on", l.said(seconds)));
+            self.ai.assistant.wrapping.remove(&chat.id);
+            chat.error = Some(stopped_at(l, profile.as_ref().ok()));
         }
         limit
     }
@@ -462,7 +494,12 @@ impl Session {
         }
         let stopped = chat.error.is_some();
         let Ok(mut chat) = self.take_chat(id) else { return };
-        let results = self.settle_open(&mut chat, "");
+        let mut results = self.settle_open(&mut chat, "");
+        // How much of its limits is left, once one nears, or that it's to sum up, goes after
+        // what its tools gave.
+        if let (false, Some(note), Some(last)) = (stopped, self.limits_note(&chat), results.last_mut()) {
+            last.content = limits::with_note(&last.content, &note);
+        }
         // What the person said meanwhile to steer it goes with what the tools gave.
         let (text, context, context_text) = if stopped { Default::default() } else { self.steer_take(&mut chat) };
         let turn = AiTurn { role: AiRole::User, text, calls: Vec::new(), results, images: Vec::new(), thoughts: Vec::new() };
@@ -594,136 +631,6 @@ impl Session {
         }
     }
 
-    /// Approve or decline what chat `id` proposed: `call`'s, or all of it. What was decided.
-    pub(crate) fn assistant_decide(&mut self, id: &str, call: Option<&str>, approve: bool) -> Result<usize, CmdError> {
-        let mut chat = self.take_chat(id)?;
-        if approve && chat.plugin_scope.is_some() && chat.skill.is_some() {
-            self.skills_load();
-        }
-        self.ai.assistant.traces.decided(id, self.clock.now);
-        let mut open: Vec<AiToolCall> = chat.proposals().into_iter().filter(|c| call.is_none_or(|x| x == c.id)).collect();
-        // New folders first, moves and deletes last: `changes::made_order`.
-        open.sort_by_key(|c| super::changes::made_order(&c.name));
-        // Before any is made: what folder a move names by its name is the one proposed with it.
-        let planned = self.folders_proposed(&chat);
-        let mut refused = Vec::new();
-        for c in &open {
-            let (state, result, found) = if approve && !self.proposal_permitted(&chat, c) {
-                (RunState::Failed, "The plugin no longer permits this action.".into(), Vec::new())
-            } else if approve && c.name == script::MCP {
-                let (state, result) = self.mcp_approve(&chat, c);
-                (state, result, Vec::new())
-            } else if approve
-                && c.name == script::KEEP_SCRIPT
-                && c.input["replace"] == true
-                && chat.run(&c.id).and_then(|r| r.script_base.as_ref()).is_none_or(|base| self.script_base(&c.input).as_ref() != Some(base))
-            {
-                (RunState::Failed, "The script has changed or its original definition is unavailable. Propose the edit again.".into(), Vec::new())
-            } else if approve {
-                match self.change_to_make(&chat, &c.name, &c.input, &planned).and_then(|ch| self.apply_change(ch)) {
-                    Ok((done, found)) => (RunState::Done, done, found),
-                    Err(why) => (RunState::Failed, why, Vec::new()),
-                }
-            } else {
-                (RunState::Declined, String::new(), Vec::new())
-            };
-            if c.name == script::MCP && matches!(state, RunState::Declined | RunState::Failed) {
-                refused.push((c.id.clone(), if state == RunState::Declined { "The person declined the MCP call.".into() } else { result.clone() }));
-            }
-            if let Some(r) = chat.run_mut(&c.id) {
-                r.state = state;
-                r.result = result;
-                r.found = found;
-            }
-        }
-        self.put_chat(chat);
-        for (child, why) in refused {
-            self.refused_mcp_approval(id, &child, why);
-        }
-        if open.is_empty() {
-            return Err(CmdError::Disabled("nothing proposed waits for that".into()));
-        }
-        self.assistant_go_on(id);
-        Ok(open.len())
-    }
-
-    /// Chat `id` stops: the answer it waits for is let go as it comes, and what it proposed is
-    /// declined.
-    pub(crate) fn assistant_stop(&mut self, id: &str) -> Result<bool, CmdError> {
-        let mut chat = self.take_chat(id)?;
-        chat.answer_due = false;
-        let asked = self.ai.assistant.asking(id);
-        if let Some(q) = asked {
-            // What came of the answer stays, to read; the next answer takes its place.
-            let came = self
-                .ai
-                .part(q)
-                .filter(|(text, _)| !text.trim().is_empty())
-                .map(|(text, thinking)| (text.trim_end().to_string(), thinking.to_string()));
-            self.assistant_let_go(q);
-            if let Some((text, thinking)) = came {
-                let at = self.clock.now;
-                let sources = chat.sources_of(&text);
-                let turn = AiTurn::assistant(&text);
-                chat.turns.push(ChatTurn {
-                    turn,
-                    thinking,
-                    context: Vec::new(),
-                    context_text: String::new(),
-                    cut: false,
-                    stopped: true,
-                    at,
-                    sources,
-                });
-            }
-        }
-        let open = !chat.open_calls().is_empty();
-        if open {
-            let results = self.settle_open(&mut chat, "Stopped: nothing changed.");
-            let turn = AiTurn { role: AiRole::User, text: String::new(), calls: Vec::new(), results, images: Vec::new(), thoughts: Vec::new() };
-            let at = self.clock.now;
-            chat.turns.push(ChatTurn {
-                turn,
-                thinking: String::new(),
-                context: Vec::new(),
-                context_text: String::new(),
-                cut: false,
-                stopped: false,
-                at,
-                sources: Vec::new(),
-            });
-        }
-        self.close_browser_pane(id);
-        self.ai.assistant.traces.end(&chat, TraceEnd::Stopped, None, self.clock.now);
-        self.put_chat(chat);
-        Ok(asked.is_some() || open)
-    }
-
-    /// Ask chat `id`'s model again, as the chat is, without the person writing (Try again): after
-    /// its question failed, it was stopped, or its steps ran out. An answer stopped as it came
-    /// gives way to the new one.
-    pub(crate) fn assistant_retry(&mut self, id: &str) -> Result<(), CmdError> {
-        if self.ai.assistant.asking(id).is_some() {
-            return Err(CmdError::Disabled("MailCraft's AI is still answering in this chat: wait for it, or stop it".into()));
-        }
-        let chat = self.assistant_chat(id)?;
-        if !chat.can_ask_again() {
-            return Err(CmdError::Disabled("there's nothing to ask again here: decide what it proposed, or write what you want next".into()));
-        }
-        if chat.turns.last().is_some_and(|t| t.stopped) {
-            chat.turns.pop();
-        }
-        chat.error = None;
-        self.assistant_changed(id);
-        self.ai.assistant.steps.remove(id);
-        let now = self.clock.now;
-        let a = &mut self.ai.assistant;
-        if let Some(c) = a.chats.get(id) {
-            a.traces.begin(c, now);
-        }
-        self.assistant_ask(id)
-    }
-
     /// Question `q` let go: its answer dropped as it comes, and the question stopped, so the
     /// model answers no more (its time, or its tokens) and its place is free at once.
     pub(super) fn assistant_let_go(&mut self, q: u64) {
@@ -816,4 +723,11 @@ fn kept_out(compacted: &BTreeMap<String, LeftOut>, profile: &str, left: Option<L
         None => kept.remove(profile),
     };
     kept
+}
+
+/// What the person is told of a reply that stopped at `limit` (with `profile`, whose time it
+/// is).
+fn stopped_at(limit: ReplyLimit, profile: Option<&AiProfile>) -> String {
+    let seconds = profile.map_or(REPLY_SECONDS_MOST, AiProfile::reply_seconds);
+    format!("MailCraft's AI stopped after {}: say what to do next to go on", limit.said(seconds))
 }

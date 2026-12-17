@@ -40,11 +40,13 @@ mod window;
 pub use automations::{Automation, AutomationReport, AutomationRun, AutomationWhen, Automations, ReportSaid};
 pub use commands::QUOTE_MOST as CONTEXT_QUOTE_MOST;
 pub(crate) use commands::commands as assistant_commands;
+pub use context::ChatSummary;
 pub use context::{
     COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST, ContextItem,
     ITEMS_MOST as CONTEXT_ITEMS_MOST, LeftOut,
 };
 pub(super) use context::{MESSAGE_CHARS, cut};
+pub use exchange::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState};
 pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as assistant_message_link};
 #[doc(hidden)]
 pub use script::run_script_against;
@@ -145,6 +147,14 @@ pub struct Chat {
     /// switch back to. Only the version shown is sent to its model.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub forks: Vec<Fork>,
+    /// The model's plan for what the person asked, as it last wrote it (`update_plan`): shown
+    /// above the reply that wrote it ([`Chat::plan_of`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plan: Option<Plan>,
+    /// A model's summary of its first turns, told its model in the ledger's place while they're
+    /// left out for room (`context/summary.rs`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub summary: Option<ChatSummary>,
 }
 
 /// A chat's versions from turn `at` on.
@@ -157,8 +167,8 @@ pub struct Fork {
     pub shown: usize,
 }
 
-/// A version of a chat from a turn on: its turns, the tools they ran, and its own versions
-/// further on.
+/// A version of a chat from a turn on: its turns, the tools they ran, its own versions further
+/// on, and the plan its model wrote last, where one of its turns wrote it.
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Tail {
@@ -168,6 +178,8 @@ pub struct Tail {
     pub runs: Vec<ToolRun>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub forks: Vec<Fork>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plan: Option<Plan>,
 }
 
 /// Something the person said while the chat's model answered, not yet in the chat.
@@ -420,6 +432,13 @@ pub struct Assistant {
     /// said something.
     asking: HashMap<u64, String>,
     steps: HashMap<String, u32>,
+    /// The chats whose reply reached a limit, by id: its model is asked once more, to sum up,
+    /// with no more tools run ([`exchange`]'s `limits.rs`).
+    wrapping: HashMap<String, ReplyLimit>,
+    /// The questions summing up chats' first turns, by question: the chat, and how many turns;
+    /// and the chats' turns asked about this run, by chat and how many, not asked about again.
+    summarising: HashMap<u64, (String, usize)>,
+    summary_tried: HashSet<(String, usize)>,
     /// Questions whose chat stopped waiting: their answers are let go as they come.
     dropped: HashSet<u64>,
     /// The scripts waiting for a message to download or an answer, by chat and call.
@@ -501,6 +520,13 @@ impl Assistant {
     /// Whether question `q` is a chat's or its script's (asked or let go).
     pub(crate) fn owns(&self, q: u64) -> bool {
         self.asking.contains_key(&q) || self.dropped.contains(&q) || self.script_asks.contains_key(&q)
+    }
+
+    /// Chat `id`'s reply begins again (the person said something, or asked again): its steps
+    /// are counted anew.
+    fn steps_anew(&mut self, id: &str) {
+        self.steps.remove(id);
+        self.wrapping.remove(id);
     }
 
     /// Whether question `q` was let go: its chat stopped or deleted.

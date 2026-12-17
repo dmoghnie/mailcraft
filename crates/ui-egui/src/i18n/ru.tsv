@@ -3525,3 +3525,6 @@ count	occurrences	повторений
 	{read} tokens read from the provider's cache this month, {written} written to it	В этом месяце прочитано {read} токенов из кэша поставщика, записано в него {written}
 	Extra high	Очень высокий
 	Maximum	Максимальный
+	Plan	План
+	Updated the plan	Обновил план
+	Summing up the start of the chat…	Подводится итог начала чата…

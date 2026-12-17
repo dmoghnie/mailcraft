@@ -287,7 +287,8 @@ impl Session {
         }
     }
 
-    /// Chat `id` gone, from this computer too; its question's answer is let go as it comes.
+    /// Chat `id` gone, from this computer too; its question's answer (or its summary's) is let go
+    /// as it comes.
     pub(super) fn assistant_delete(&mut self, id: &str) -> Result<(), CmdError> {
         self.assistant_load();
         let a = &mut self.ai.assistant;
@@ -297,8 +298,11 @@ impl Session {
         a.heads.retain(|h| h.id != id);
         a.chats.remove(id);
         a.changed.remove(id);
-        a.steps.remove(id);
-        let asked: Vec<u64> = a.asking.iter().filter(|(_, c)| *c == id).map(|(q, _)| *q).collect();
+        a.steps_anew(id);
+        let mut asked: Vec<u64> = a.asking.iter().filter(|(_, c)| *c == id).map(|(q, _)| *q).collect();
+        // Summing up its start, too: its mail goes no further.
+        asked.extend(a.summarising.iter().filter(|(_, (c, _))| c == id).map(|(q, _)| *q));
+        a.summarising.retain(|_, (c, _)| c != id);
         a.heads_changed = true;
         for q in asked {
             self.assistant_let_go(q);
