@@ -61,7 +61,7 @@ impl Session {
                 if name == SEND_IN_LOOP {
                     return self.tool_send_in_loop(chat, call);
                 }
-                match self.loop_tool_on(&own, name, &call.input) {
+                match self.loop_tool_on(&own, name, &call.input, chat.started_by_mail) {
                     Ok(result) => Outcome::ran(done_line(name), Vec::new(), result, Value::Null),
                     Err(e) => Outcome::failed(name, said(&e)),
                 }
@@ -78,7 +78,7 @@ impl Session {
         if let Err(why) = self.readable_by(chat, &account) {
             return Outcome::failed(LOOP_STATUS, why);
         }
-        match self.loop_tool_on(id, LOOP_STATUS, &json!({})) {
+        match self.loop_tool_on(id, LOOP_STATUS, &json!({}), false) {
             Ok(result) => Outcome::ran(done_line(LOOP_STATUS), Vec::new(), result, Value::Null),
             Err(e) => Outcome::failed(LOOP_STATUS, said(&e)),
         }

@@ -109,7 +109,9 @@ pub struct LoopItem {
     /// The chats it woke the agent in, oldest first.
     pub chats: Vec<String>,
     pub created_by: CreatedBy,
-    /// Started by a run that incoming mail began (owner decision 5's care applies to it).
+    /// Started by a run that incoming mail began, or written into by one (its notes, what it
+    /// waits for, why it was handed on or closed): every wake of it is taken as begun by mail,
+    /// since what it's told may be mail's (owner decisions 2, 5, 6 and 11's care applies).
     pub started_by_mail: bool,
     /// The person paused it: the agent isn't woken, and sends nothing without asking.
     pub paused: bool,

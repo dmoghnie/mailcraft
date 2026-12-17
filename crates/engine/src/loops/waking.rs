@@ -77,7 +77,8 @@ impl Session {
             return;
         }
         // Replied to, what it works on is the reply, whoever woke it (the person resuming it).
-        let by_mail = ask.cause.by_mail() || item.state == LoopState::Replied;
+        // Started, or written into, by a run arriving mail began, what it's told may be mail's.
+        let by_mail = ask.cause.by_mail() || item.state == LoopState::Replied || item.started_by_mail;
         let trigger = match over {
             Some(o) => Trigger::WakeFailed { why: o.said(), by_mail },
             None => {

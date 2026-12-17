@@ -65,8 +65,12 @@ fn status(item: &LoopItem) -> Value {
 
 impl Session {
     /// Tool `name` (one that acts at once, or `loop_status`) on loop `id`, as the agent gave
-    /// `input`: what it's told it came to.
-    pub(crate) fn loop_tool_on(&mut self, id: &str, name: &str, input: &Value) -> Result<String, CmdError> {
+    /// `input` in a run arriving mail began or not (`by_mail`): what it's told it came to. What
+    /// such a run writes into the loop (its notes, what it waits for, why it hands the loop on or
+    /// closes it) has the loop's later wakes taken as mail's ([`LoopItem::started_by_mail`]):
+    /// they're told it, and mail could have written it.
+    pub(crate) fn loop_tool_on(&mut self, id: &str, name: &str, input: &Value, by_mail: bool) -> Result<String, CmdError> {
+        let mailed = |l: &mut LoopItem| l.started_by_mail |= by_mail;
         match name {
             WAIT_IN_LOOP => {
                 let reply_by = time_param(self, input, "reply_by", true)?;
@@ -78,7 +82,12 @@ impl Session {
                     (None, None) => None,
                 };
                 let note = cut(input.get("note").and_then(Value::as_str).unwrap_or_default().trim(), EVENT_TEXT_MOST);
-                self.loop_trigger(id, Trigger::Wait { wake, note }, WakeCause::Date, Vec::new())?;
+                let wrote = !note.is_empty();
+                self.loop_trigger_then(id, Trigger::Wait { wake, note }, WakeCause::Date, Vec::new(), |l| {
+                    if wrote {
+                        mailed(l);
+                    }
+                })?;
                 Ok(match wake {
                     Some(w) => format!("Waiting: woken {} unless a reply comes first.", mailcraft_model::dates::full_time(w.at, &self.clock)),
                     None => "Waiting for a reply: woken when one comes.".into(),
@@ -91,12 +100,12 @@ impl Session {
                     _ => return Err(CmdError::Params("`outcome`: done or failed".into())),
                 };
                 let summary = text_param(input, "summary", REASON_MOST)?.to_string();
-                self.loop_trigger(id, Trigger::Finish { done, summary }, WakeCause::Date, Vec::new())?;
+                self.loop_trigger_then(id, Trigger::Finish { done, summary }, WakeCause::Date, Vec::new(), mailed)?;
                 Ok(if done { "Closed: done." } else { "Closed: failed." }.into())
             }
             ESCALATE_LOOP => {
                 let why = text_param(input, "why", REASON_MOST)?.to_string();
-                self.loop_trigger(id, Trigger::Escalate { why }, WakeCause::Date, Vec::new())?;
+                self.loop_trigger_then(id, Trigger::Escalate { why }, WakeCause::Date, Vec::new(), mailed)?;
                 Ok("Handed to the person: the loop waits for them.".into())
             }
             LOOP_NOTE => {
@@ -107,7 +116,10 @@ impl Session {
                 if self.loop_item(id)?.state.closed() {
                     return Err(CmdError::Disabled("the loop is closed".into()));
                 }
-                self.loop_update(id, |l| l.notes = text)?;
+                self.loop_update(id, |l| {
+                    l.notes = text;
+                    mailed(l);
+                })?;
                 Ok("Notes kept.".into())
             }
             LOOP_STATUS => Ok(status(&self.loop_item(id)?).to_string()),
