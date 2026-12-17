@@ -30,6 +30,9 @@ pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("loop.approve", "Approve and send a loop's message", WHERE, |s, v| s.loop_approve(v)).params(
             r#"{"loop": string (waiting for approval), "to"?: [string] | "a, b" (whom it goes to, changed), "cc"?: [string] | "a, b" (who's copied, changed), "followUps"?: 0-10 (3 unless given: how many more it may send in the conversation without asking), "days"?: 1-90 (30 unless given), "receipts"?: bool (ask for read receipts; false unless given)}"#,
         ),
+        CommandSpec::new("loop.approveStart", "Approve an open loop MailCraft's AI proposed", WHERE, |s, v| s.loop_approve_start(v)).params(
+            r#"{"chat": string, "call": string (its start_loop waiting for approval), "followUps"?: 0-10 (how many it may send after its first message without asking; as proposed unless given), "days"?: 1-90 (for how long; as proposed unless given)}"#,
+        ),
         CommandSpec::new("loop.decline", "Decline a loop's message", WHERE, |s, v| s.loop_decline(v)).params(r#"{"loop": string (waiting for approval)}"#),
         CommandSpec::new("loop.cancelSend", "Cancel a loop's held message", WHERE, |s, v| s.loop_cancel_send(v))
             .params(r#"{"loop": string (its message still held in the Outbox)}"#),

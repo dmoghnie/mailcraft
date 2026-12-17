@@ -318,3 +318,32 @@ pub(super) fn layout_findings(ctx: &egui::Context, a: &mut MailApp) -> Vec<Strin
         .collect();
     windows::layout::findings(&out.shapes).into_iter().filter(|f| ours.iter().any(|t| f.contains(t.as_str()))).collect()
 }
+
+/// An open loop the model proposes has a card of its own: its goal, the follow-ups and days it
+/// proposed (changeable), what approving allows after; approved there, the loop is started with
+/// them (`loop.approveStart`).
+#[test]
+fn a_proposed_open_loop_is_approved_on_its_card_with_its_follow_ups_and_days() {
+    let (mut a, ctx) = ready("assistant-start-loop");
+    click_named(&ctx, &mut a, "Ask AI");
+    click_named(&ctx, &mut a, "What needs my attention today?");
+    let chat = a.ui.assistant.chat.clone().expect("a chat begun");
+    let start = json!({"goal": "Get the storyboard signed off", "account": "sample", "to": ["dana@client.example"], "subject": "Storyboard",
+        "body": "Could you sign it off by Friday?", "follow_ups": 2, "days": 14});
+    answers(&mut a, &chat, "", &[("start_loop", start)]);
+    let t = texts(&ctx, &mut a);
+    for line in [
+        "Start an open loop",
+        "Get the storyboard signed off",
+        "Follow-ups without asking",
+        "14 days",
+        "Then up to 2 follow-ups to dana@client.example in this conversation go without asking, for 14 days",
+    ] {
+        assert!(has(&t, line), "{line}: {t:?}");
+    }
+    assert!(a.session.loop_items().is_empty(), "nothing started yet");
+    click_named(&ctx, &mut a, "Approve");
+    let l = a.session.loop_items().first().cloned().expect("started");
+    let approval = l.approval.expect("approved");
+    assert_eq!((approval.sends_left, approval.expires_at - approval.approved_at), (2, 14 * 86_400));
+}

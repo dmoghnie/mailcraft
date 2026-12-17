@@ -15,7 +15,7 @@ use crate::theme::{self, Tokens};
 use crate::{Action, widgets};
 
 /// The days an approval may last, to choose from.
-const DAYS: [i64; 5] = [7, 14, 30, 60, 90];
+pub(super) const DAYS: [i64; 5] = [7, 14, 30, 60, 90];
 /// The tallest the message's text grows on the card before it scrolls, in points.
 const BODY_HEIGHT: f32 = 240.0;
 
@@ -57,14 +57,19 @@ fn approved(l: &LoopItem, asked: &Asked, c: &Choices) -> Value {
 /// What will be allowed, said: how many follow-ups to whom, for how long.
 fn allowed(c: &Choices) -> String {
     let people = typed(&c.to).into_iter().chain(typed(&c.cc)).collect::<Vec<_>>().join(", ");
-    match c.follow_ups {
+    allowed_said(&people, c.follow_ups, c.days)
+}
+
+/// What will be allowed, said: up to `follow_ups` to `people` in this conversation, for `days`.
+pub(super) fn allowed_said(people: &str, follow_ups: u8, days: i64) -> String {
+    match follow_ups {
         0 => tl!("Nothing more goes without asking: each later message is asked").to_string(),
-        1 => tf!("Then one follow-up to {people} in this conversation goes without asking, for {days} days", people = people, days = c.days),
+        1 => tf!("Then one follow-up to {people} in this conversation goes without asking, for {days} days", people = people, days = days),
         n => tf!(
             "Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days",
             count = n,
             people = people,
-            days = c.days
+            days = days
         ),
     }
 }
@@ -128,22 +133,27 @@ fn recipients(t: &Tokens, ui: &mut Ui, c: &mut Choices) {
 
 /// How many follow-ups go without asking, for how long, and read receipts.
 fn limits(t: &Tokens, ui: &mut Ui, c: &mut Choices) {
+    terms(t, ui, &mut c.follow_ups, &mut c.days);
+    ui.checkbox(&mut c.receipts, tl!("Ask for read receipts"));
+}
+
+/// How many follow-ups go without asking, and for how many days: a stepper and a drop-down.
+pub(super) fn terms(t: &Tokens, ui: &mut Ui, follow_ups: &mut u8, days: &mut i64) {
     ui.horizontal_wrapped(|ui| {
         let named = ui.label(RichText::new(tl!("Follow-ups without asking")).font(theme::regular(CAPTION)).color(t.text));
-        ui.add(egui::DragValue::new(&mut c.follow_ups).range(0..=FOLLOW_UPS_MOST)).labelled_by(named.id);
+        ui.add(egui::DragValue::new(follow_ups).range(0..=FOLLOW_UPS_MOST)).labelled_by(named.id);
         ui.add_space(GAP_S);
         ui.label(RichText::new(tl!("For")).font(theme::regular(CAPTION)).color(t.text));
-        let r = widgets::dropdown_label(ui, &tf!("{n} days", n = c.days), t);
+        let r = widgets::dropdown_label(ui, &tf!("{n} days", n = *days), t);
         crate::menus::drop_down(&r).show(|ui| {
             for d in DAYS {
-                if ui.selectable_label(c.days == d, tf!("{n} days", n = d)).clicked() {
-                    c.days = d;
+                if ui.selectable_label(*days == d, tf!("{n} days", n = d)).clicked() {
+                    *days = d;
                     ui.close();
                 }
             }
         });
     });
-    ui.checkbox(&mut c.receipts, tl!("Ask for read receipts"));
 }
 
 #[cfg(test)]

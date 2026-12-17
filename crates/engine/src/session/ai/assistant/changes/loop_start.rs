@@ -2,10 +2,13 @@
 //! approves with it (owner decision 1): the first message and its recipients, then how many
 //! follow-ups to them in that conversation, for how many days.
 
-use mailcraft_model::loops::{APPROVAL_DAYS, APPROVAL_DAYS_DEFAULT, FOLLOW_UPS_DEFAULT, FOLLOW_UPS_MOST, GOAL_MOST, LoopOutgoing, LoopStart};
+use mailcraft_model::loops::{
+    APPROVAL_DAYS, APPROVAL_DAYS_DEFAULT, FOLLOW_UPS_DEFAULT, FOLLOW_UPS_MOST, GOAL_MOST, LoopOutgoing, LoopStart, START_LOOP,
+};
 
 use super::loop_send::{addresses_in, loop_message_of};
 use super::*;
+use crate::CmdError;
 
 /// How far ahead its deadline may be.
 const REPLY_BY_MOST: i64 = 365 * DAY;
@@ -34,6 +37,55 @@ pub(super) fn card_line(start: &LoopStart, recipients: &[String]) -> String {
 }
 
 impl Session {
+    /// `start_loop`'s call `call` in chat `chat`, waiting for the person, changed by them before
+    /// they approve it: up to `follow_ups` (0 to 10) after its first message, for `days` (1 to
+    /// 90), each as it was where it's `None`. What it's made from once approved says them from
+    /// now (the model's call, or a script's run), and so does its card.
+    pub(crate) fn loop_start_terms(&mut self, chat: &str, call: &str, follow_ups: Option<i64>, days: Option<i64>) -> Result<(), CmdError> {
+        let set = |input: &mut Value| -> bool {
+            let Some(o) = input.as_object_mut() else { return false };
+            if let Some(n) = follow_ups {
+                o.insert("follow_ups".into(), json!(n));
+            }
+            if let Some(n) = days {
+                o.insert("days".into(), json!(n));
+            }
+            true
+        };
+        let mut c = self.take_chat(chat)?;
+        let waits = c.runs.iter().any(|r| r.call == call && r.tool == START_LOOP && r.state == RunState::Proposed);
+        let mut found = false;
+        if waits && let Some(t) = c.turns.last_mut() {
+            for k in t.turn.calls.iter_mut().filter(|k| k.id == call && k.name == START_LOOP) {
+                found |= set(&mut k.input);
+            }
+        }
+        let model_input = c.turns.last().and_then(|t| t.turn.calls.iter().find(|k| k.id == call)).map(|k| k.input.clone());
+        let mut inputs = Vec::new();
+        for r in c.runs.iter_mut().filter(|r| r.call == call && r.tool == START_LOOP && r.state == RunState::Proposed) {
+            // A script's: what it's made from is the run's own.
+            if !r.input.is_null() {
+                found |= set(&mut r.input);
+            }
+            inputs.push(if r.input.is_null() { model_input.clone() } else { Some(r.input.clone()) });
+        }
+        // Its card says what's approved now, as it was checked when proposed.
+        let lines: Vec<Option<String>> = inputs
+            .iter()
+            .map(|input| match input.as_ref().map(|i| self.loop_start_of(&c, i)) {
+                Some(Ok(Change::StartLoop(start, recipients))) => Some(card_line(&start, &recipients)),
+                _ => None,
+            })
+            .collect();
+        for (r, line) in c.runs.iter_mut().filter(|r| r.call == call && r.tool == START_LOOP && r.state == RunState::Proposed).zip(lines) {
+            if let Some(line) = line {
+                r.what = line;
+            }
+        }
+        self.put_chat(c);
+        if found { Ok(()) } else { Err(CmdError::Disabled("that open loop doesn't wait for approval any more".into())) }
+    }
+
     /// `start_loop`'s `input`, in chat `chat`, checked as the loop it asks for: its account one
     /// the chat's model may read, its messages ones the chat saw.
     pub(super) fn loop_start_of(&mut self, chat: &Chat, input: &Value) -> Result<Change, String> {

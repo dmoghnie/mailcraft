@@ -5,7 +5,8 @@
 //! long, and whether read receipts are asked for (`approval.rs`, which the assistant's card for
 //! the same message is too); and the mail the person waits on without a loop: No answer yet and
 //! the reply watches (`waiting_on.rs`). Every account's, in one view. What each says of a loop is
-//! `words.rs`'s.
+//! `words.rs`'s. An open loop the AI proposes starting has its card in its chat, where the
+//! follow-ups and days it would be approved for can be changed first (`start.rs`).
 
 use egui::{Margin, RichText, Ui};
 use mailcraft_engine::Session;
@@ -19,6 +20,7 @@ use crate::{Action, widgets};
 
 pub(crate) mod approval;
 mod card;
+pub(crate) mod start;
 mod waiting_on;
 mod words;
 

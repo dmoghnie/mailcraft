@@ -251,6 +251,34 @@ fn starting_a_loop_is_a_proposal_that_carries_the_thread_approval() {
     assert!(results(&asked)[0].1, "refused in {wake}");
 }
 
+/// The person changes the follow-ups and the days a proposed loop would have before approving it
+/// (`loop.approveStart`): the card says them, and the loop gets them; out of range, nothing
+/// changes. Only the person approves it.
+#[test]
+fn the_person_changes_a_proposed_loops_follow_ups_and_days_as_they_approve_it() {
+    let (mut s, account) = studio("loops-tools-start-terms");
+    local_model(&mut s, &account);
+    let c = s.run("assistant.send", &json!({"text": "Get the contract back from Dana"})).unwrap()["chat"].as_str().unwrap().to_string();
+    let (q, _) = question(&mut s);
+    let start = json!({
+        "goal": "Get the signed contract back from Dana", "account": account, "to": ["dana@client.example"], "subject": "Contract",
+        "body": "Hi Dana, could you sign and return the contract?", "follow_ups": 5, "days": 60});
+    calls(&mut s, q, &[(START_LOOP, start)]);
+    let approve = |n: Value, days: Value| json!({"chat": c, "call": "call_0", "followUps": n, "days": days});
+    assert!(s.run("loop.approveStart", &approve(json!(11), json!(7))).is_err());
+    assert!(s.run("loop.approveStart", &approve(json!(1), json!(0))).is_err());
+    assert!(s.loop_items().is_empty(), "nothing started");
+    assert!(s.agent_command("loop.approveStart").is_err(), "the person's alone");
+    s.loop_start_terms(&c, "call_0", Some(1), None).unwrap();
+    let card = chat(&mut s, &c)["chat"]["runs"][0]["what"].as_str().unwrap_or_default().to_string();
+    assert!(card.contains("up to 1 follow-ups") && card.contains("for 60 days"), "{card}");
+    let done = s.run("loop.approveStart", &approve(json!(0), json!(7))).unwrap();
+    assert!(done["said"].as_str().is_some_and(|x| x.contains("Open loop")), "{done}");
+    let a = s.loop_items().first().and_then(|l| l.approval.clone()).expect("started, approved");
+    assert_eq!((a.sends_left, a.expires_at - a.approved_at), (0, 7 * DAY));
+    assert!(s.run("loop.approveStart", &approve(json!(2), json!(7))).is_err(), "approved already");
+}
+
 /// With no first message, a loop follows the conversation of a message already there: approved,
 /// it waits for its sender's reply, and may chase them as approved.
 #[test]

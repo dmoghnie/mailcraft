@@ -3716,3 +3716,4 @@ count	occurrences	회
 	{address} looks like {like} but isn't it	{address}은(는) {like}처럼 보이지만 아닙니다
 	{count} people who may not know each other see each other's addresses	서로 모를 수 있는 {count}명이 서로의 주소를 보게 됩니다
 	it says “{word}” but nothing is attached	“{word}”라고 하지만 첨부된 것이 없습니다
+	Start an open loop	루프 시작

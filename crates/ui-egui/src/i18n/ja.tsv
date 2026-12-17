@@ -3713,3 +3713,4 @@ count	occurrences	回
 	{address} looks like {like} but isn't it	{address} は {like} に似ていますが別物です
 	{count} people who may not know each other see each other's addresses	互いに知らない可能性のある {count} 人が、互いのアドレスを見ることになります
 	it says “{word}” but nothing is attached	「{word}」とありますが、何も添付されていません
+	Start an open loop	ループを開始

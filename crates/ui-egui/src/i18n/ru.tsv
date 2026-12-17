@@ -3730,3 +3730,4 @@ count	occurrences	повторений
 	{address} looks like {like} but isn't it	{address} похож на {like}, но это не он
 	{count} people who may not know each other see each other's addresses	{count} человек, которые могут не знать друг друга, видят адреса друг друга
 	it says “{word}” but nothing is attached	в нём сказано «{word}», но ничего не вложено
+	Start an open loop	Начать открытый цикл
