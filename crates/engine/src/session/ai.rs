@@ -11,7 +11,7 @@ mod commands;
 mod digest;
 mod drafting;
 mod meaning;
-mod memory;
+pub mod memory;
 mod rewriting;
 mod rule_questions;
 mod rule_words;

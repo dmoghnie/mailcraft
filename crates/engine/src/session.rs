@@ -51,6 +51,7 @@ pub use accounts::{
     Compacting, Compaction, FolderArchive, IDLE_AFTER_S, ReplyTime,
 };
 pub use ai::STYLE_MOST;
+pub use ai::memory;
 pub use ai::{
     AI_LOG_KEPT, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState,
     AiTask, AiTest, AiTokens, Assistant, AssistantPane, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen, Automations,
