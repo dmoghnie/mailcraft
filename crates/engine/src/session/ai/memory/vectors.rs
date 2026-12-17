@@ -320,11 +320,16 @@ impl Session {
             return true;
         }
         let (book, Some(kept)) = (self.ai.memory.book(), self.ai.memory.vectors.kept.as_ref()) else { return true };
-        // Another model's now, or vectors of another length: these are let go.
-        if kept.model != a.model || kept.by_id.values().next().is_some_and(|v| Some(v.parts.len()) != dims) {
+        // Another model's now: these are let go (the next look makes them again).
+        if kept.model != a.model {
             return true;
         }
-        let mut next = kept.clone();
+        // Vectors of another length than those kept: the model behind the name changed (a server
+        // that answers with whatever model it has loaded). Those kept are no use with its
+        // questions, so they go and these are kept: were these let go instead, the same facts
+        // would be asked for again each second, for ever.
+        let other_length = kept.by_id.values().next().is_some_and(|v| Some(v.parts.len()) != dims);
+        let mut next = if other_length { Vectors { model: kept.model.clone(), by_id: BTreeMap::new() } } else { kept.clone() };
         for ((id, mark), parts) in a.facts.into_iter().zip(vectors) {
             // Deleted or changed meanwhile: the vector is of what it no longer says.
             if book.facts.get(&id).is_some_and(|f| mark_of(embedded_text(f)) == mark) {

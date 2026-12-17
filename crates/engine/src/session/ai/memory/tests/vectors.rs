@@ -241,6 +241,28 @@ fn a_changed_fact_is_embedded_again_and_deleted_ones_lose_their_vectors() {
     assert!(kept(&s).by_id.is_empty(), "no vector outlives its fact");
 }
 
+/// The model behind the same name answers with vectors of another length (a server answering
+/// with whatever model it has loaded): those kept go and the new ones are kept, so the others
+/// are made again, and the same batch isn't asked for again each second.
+#[test]
+fn vectors_of_another_length_replace_those_kept() {
+    let (mut s, _) = ready("memory-vectors-length");
+    local_embedder(&mut s);
+    said_by_person(&mut s, "Ships on Tuesdays", false);
+    let asked = tick(&mut s);
+    embedded(&mut s, asked[0].0, &asked[0].1);
+    said_by_person(&mut s, "Invoices go out on the first of the month", false);
+    let asked = tick(&mut s);
+    assert_eq!(asked[0].1, ["search_document: Invoices go out on the first of the month"]);
+    s.apply(Event::Ai { done: AiDone::Embedded { id: asked[0].0, vectors: vec![vec![0, 127, 0, 0]], error: None } });
+    let v = kept(&s);
+    assert_eq!(v.by_id.len(), 1, "the new one alone: {v:?}");
+    assert!(v.by_id.values().all(|f| f.parts.len() == 4));
+    let asked = tick(&mut s);
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].1, ["search_document: Ships on Tuesdays"], "the other made again, not the same asked for again");
+}
+
 /// A vector that comes for a fact deleted or changed meanwhile isn't kept.
 #[test]
 fn a_vector_for_a_fact_changed_meanwhile_isnt_kept() {
