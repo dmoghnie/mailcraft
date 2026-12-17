@@ -43,10 +43,24 @@ fn it_is_offered_only_where_one_writer_can_be_kept() {
     fn place(portable: bool, sample: bool, root: Option<&Path>) -> Place<'_> {
         Place { portable, sample, root, chosen: false }
     }
-    assert!(place(true, false, Some(&root)).not_offered().is_some());
-    assert!(place(false, true, Some(&root)).not_offered().is_some());
-    assert!(place(false, false, None).not_offered().is_some());
-    assert_eq!(place(false, false, Some(&root)).not_offered().is_none(), cfg!(target_os = "macos"));
+    assert!(place(true, false, Some(&root)).not_offered_here().is_some());
+    assert!(place(false, true, Some(&root)).not_offered_here().is_some());
+    assert!(place(false, false, None).not_offered_here().is_some());
+    assert_eq!(place(false, false, Some(&root)).not_offered_here().is_none(), cfg!(target_os = "macos"));
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// Not offered anywhere while this build has no background process: turned on, the entry's
+/// start would end at once, and `--background on` said "working in the background now".
+#[test]
+fn it_is_offered_only_once_the_background_process_is_built() {
+    let root = folder("built");
+    let usual = Place { portable: false, sample: false, root: Some(&root), chosen: false };
+    if RUNNER_BUILT {
+        assert_eq!(usual.not_offered(), usual.not_offered_here());
+    } else {
+        assert_eq!(usual.not_offered(), Some("work in the background isn't part of this build yet"));
+    }
     let _ = std::fs::remove_dir_all(root);
 }
 
