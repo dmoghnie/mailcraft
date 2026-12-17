@@ -54,6 +54,33 @@ pub fn ask(endpoint: &AiEndpoint, key: Option<&str>, chat: &AiChat) -> Result<Ai
 
 /// Ask as [`ask`] does; `stop` stops it.
 pub fn ask_stoppable(endpoint: &AiEndpoint, key: Option<&str>, chat: &AiChat, stop: &Stop) -> Result<AiAnswer> {
+    without_thoughts_if_refused(endpoint, chat, |chat| asked_whole(endpoint, key, chat, stop))
+}
+
+/// `ask` of `chat`, and once more of it without the model's thinking its turns kept when its
+/// server refused that thinking (Anthropic's 400 for a block bound to a start sent otherwise
+/// since: a turn rebuilt, the tools changed). The refusal comes before any answer, and the API
+/// asks for just this: the thinking left out, the rest sent again.
+fn without_thoughts_if_refused(endpoint: &AiEndpoint, chat: &AiChat, mut ask: impl FnMut(&AiChat) -> Result<AiAnswer>) -> Result<AiAnswer> {
+    match ask(chat) {
+        Err(e) if endpoint.api == AiApi::Anthropic && thoughts_refused(&e) && chat.turns.iter().any(|t| !t.thoughts.is_empty()) => {
+            log::info!("a model's server refused the thinking sent back: asked again without it");
+            let turns = chat.turns.iter().map(|t| mailcraft_model::AiTurn { thoughts: Vec::new(), ..t.clone() }).collect();
+            ask(&AiChat { turns, ..chat.clone() })
+        }
+        r => r,
+    }
+}
+
+/// Whether `e` is a server refusing the thinking sent back to it: a 400 naming a thinking
+/// block in its words ("Invalid `signature` in `thinking` block", for one bound to another
+/// conversation).
+fn thoughts_refused(e: &NetError) -> bool {
+    matches!(e, NetError::No(why) if why.contains("HTTP 400") && why.contains("thinking` block"))
+}
+
+/// Ask as [`ask_stoppable`] does, without asking again for thinking refused.
+fn asked_whole(endpoint: &AiEndpoint, key: Option<&str>, chat: &AiChat, stop: &Stop) -> Result<AiAnswer> {
     let key = key.filter(|k| !k.trim().is_empty()).map(str::trim);
     let req = request(endpoint, key, chat, false)?;
     let url = Url::parse(&req.url)?;
@@ -82,6 +109,11 @@ pub fn ask_streamed_stoppable(
     stop: &Stop,
     on: &mut dyn FnMut(&str, &str),
 ) -> Result<AiAnswer> {
+    without_thoughts_if_refused(endpoint, chat, |chat| asked_streamed(endpoint, key, chat, stop, on))
+}
+
+/// Ask as [`ask_streamed_stoppable`] does, without asking again for thinking refused.
+fn asked_streamed(endpoint: &AiEndpoint, key: Option<&str>, chat: &AiChat, stop: &Stop, on: &mut dyn FnMut(&str, &str)) -> Result<AiAnswer> {
     let key = key.filter(|k| !k.trim().is_empty()).map(str::trim);
     let req = request(endpoint, key, chat, true)?;
     let url = Url::parse(&req.url)?;

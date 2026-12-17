@@ -170,7 +170,9 @@ and `cargo xtask sizes` enforces them.
   back unchanged where it came among what was said, as the API asks of a model that thinks
   between its tool calls. It's bound to the chat's start as it was sent then: once a compaction
   sends that start otherwise, the thinking from before is forgotten (`exchange.rs`, `compacted`),
-  as the newest models refuse it. Its budgets, for a
+  as the newest models refuse it; thinking a server refuses all the same (a 400 naming a
+  thinking block) is left out and the question asked once more (`net/src/protocols/ai.rs`).
+  Its budgets, for a
   calendar month and for a day, are in tokens, as its server counts them, or a token for every
   three bytes where it doesn't (`session/ai/budget.rs`, `ai-usage.json`); what it read from its
   provider's cache and wrote to it is kept apart, and counted at the cache's prices beside the

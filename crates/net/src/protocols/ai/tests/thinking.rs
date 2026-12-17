@@ -87,3 +87,31 @@ fn unsigned_thinking_isnt_sent_back_and_other_formats_send_none() {
     let openai = sent(AiApi::OpenAi, &c).to_string();
     assert!(!openai.contains("sig") && !openai.contains("whole"), "{openai}");
 }
+
+/// Thinking its server refuses (bound to a start since sent otherwise) costs the question
+/// nothing: asked once more without the thinking, whole or streamed. Another 400 isn't asked
+/// again, nor one in a question that sent no thinking.
+#[test]
+fn thinking_refused_is_left_out_and_the_question_asked_again() {
+    const REFUSED: &str = r#"{"type": "error", "error": {"type": "invalid_request_error", "message": "messages.1.content.0: Invalid `signature` in `thinking` block. The block is bound to a different conversation."}}"#;
+    let mut said = AiTurn::assistant("Done.");
+    said.thoughts = vec![AiThought { at: 0, thinking: "whole".into(), signature: "sig".into(), ..AiThought::default() }];
+    let c = AiChat { turns: vec![AiTurn::user("Hi"), said, AiTurn::user("Thanks")], ..chat() };
+    let server = ModelServer::start();
+    let thought = |n: usize| server.seen()[n].body["messages"][1]["content"].to_string().contains("\"thinking\"");
+    server.then("400 Bad Request", REFUSED);
+    let a = ask(&endpoint(&server, AiApi::Anthropic), None, &c).unwrap();
+    assert_eq!(a.text, "You said: Thanks");
+    assert_eq!(server.seen().len(), 2);
+    assert!(thought(0) && !thought(1), "the second without it");
+    server.then("400 Bad Request", REFUSED);
+    let a = ask_streamed(&endpoint(&server, AiApi::Anthropic), None, &c, &mut |_, _| {}).unwrap();
+    assert_eq!((a.text.as_str(), server.seen().len()), ("You said: Thanks", 4));
+    assert!(thought(2) && !thought(3));
+    // Refused for another reason, or with no thinking sent: said, not asked again.
+    server.then("400 Bad Request", r#"{"type": "error", "error": {"type": "invalid_request_error", "message": "max_tokens: too large"}}"#);
+    assert!(ask(&endpoint(&server, AiApi::Anthropic), None, &c).is_err());
+    server.then("400 Bad Request", REFUSED);
+    assert!(ask(&endpoint(&server, AiApi::Anthropic), None, &chat()).is_err());
+    assert_eq!(server.seen().len(), 6);
+}
