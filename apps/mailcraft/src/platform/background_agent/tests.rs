@@ -178,3 +178,17 @@ fn the_windows_command_reads_as_written() {
     );
     assert_eq!(windows::command(&Entry::new(program, Some(PathBuf::from("D:\\a\"b")))), None);
 }
+
+/// A data folder chosen with a relative path (`--data mail`) is named as the folder it is: the
+/// system starts the entry elsewhere than the terminal, where `mail` would be another folder.
+#[test]
+fn a_chosen_data_folder_is_named_in_full() {
+    let here = std::env::current_dir().unwrap();
+    let data = |root: &str, chosen: bool| {
+        let line = Place { portable: false, sample: false, root: Some(Path::new(root)), chosen }.entry().unwrap().command_line().unwrap();
+        line.get(3).cloned()
+    };
+    assert_eq!(data("mail", true), Some(here.join("mail").to_str().unwrap().to_string()));
+    assert_eq!(data("/Users/ann/mail", true).as_deref(), Some("/Users/ann/mail"));
+    assert_eq!(data("mail", false), None, "the usual folder isn't named");
+}

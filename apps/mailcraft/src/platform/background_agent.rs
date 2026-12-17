@@ -127,7 +127,17 @@ impl Place<'_> {
 
     /// The entry for this copy and data folder.
     pub(crate) fn entry(&self) -> Option<Entry> {
-        Some(Entry::new(sign_in::program()?, self.chosen.then(|| self.root.map(Path::to_path_buf)).flatten()))
+        Some(Entry::new(sign_in::program()?, self.chosen_data()?))
+    }
+
+    /// The data folder the entry names: the one chosen at start, made absolute (the system
+    /// starts the entry in another folder than the terminal's, where `--data mail` is another
+    /// folder); `None` within when none was chosen, and `None` when it can't be made absolute.
+    fn chosen_data(&self) -> Option<Option<PathBuf>> {
+        match self.root.filter(|_| self.chosen) {
+            Some(root) => std::path::absolute(root).ok().map(Some),
+            None => Some(None),
+        }
     }
 }
 
