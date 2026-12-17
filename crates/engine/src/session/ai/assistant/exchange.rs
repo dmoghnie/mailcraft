@@ -21,6 +21,7 @@ mod pending;
 mod plan;
 mod scope;
 pub use plan::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState};
+pub(super) use limits::cut_keeping_note;
 pub(super) use plan::{PLAN_TOOL, plan_tool};
 pub(super) use scope::PluginScope;
 
@@ -494,7 +495,7 @@ impl Session {
         // How much of its limits is left, once one nears, or that it's to sum up, goes after
         // what its tools gave.
         if let (false, Some(note), Some(last)) = (stopped, self.limits_note(&chat), results.last_mut()) {
-            last.content = format!("{}\n\n{note}", last.content);
+            last.content = limits::with_note(&last.content, &note);
         }
         // What the person said meanwhile to steer it goes with what the tools gave.
         let (text, context, context_text) = if stopped { Default::default() } else { self.steer_take(&mut chat) };

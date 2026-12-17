@@ -144,3 +144,22 @@ fn past_its_steps_and_its_cost_at_once_it_doesnt_sum_up() {
     assert!(questions(&mut s).is_empty(), "stopped at once, not asked to sum up");
     assert_eq!(replies(&mut s, Some(&c))[0]["end"], "limit");
 }
+
+/// As a limit nears, what's left is said even when what the tools gave is cut to fit a small
+/// model's context: what they gave is cut before the note, never the note.
+#[test]
+fn the_note_of_whats_left_outlasts_a_result_cut_to_fit() {
+    use super::super::ledger::{chat_question, context_with_room};
+    let mut s = ready("assistant-limits-cut");
+    context_with_room(&mut s, 2500);
+    send(&mut s, None, "Read everything");
+    // Most of its time taken: what it reads next is more than the room.
+    let (q, _) = chat_question(&mut s);
+    s.set_clock(s.clock.now + REPLY_SECONDS_LOCAL * 4 / 5, 0);
+    calls(&mut s, q, "", &[("find_messages", json!({"limit": 50})), ("find_messages", json!({"limit": 49}))]);
+    let (_, asked) = chat_question(&mut s);
+    let said = last_result(&asked);
+    assert!(said.contains("[… cut here"), "cut to fit: {said}");
+    assert!(said.ends_with("Finish what's in hand and answer, saying what's left to do.]"), "the note kept: {said}");
+    assert!(said.contains(" minutes"), "{said}");
+}

@@ -11,6 +11,10 @@ use super::*;
 const STEPS_NEAR: u32 = 4;
 /// From what share of its tokens, time or cost used the model is told, in percent.
 const NEAR_PERCENT: u64 = 75;
+/// What a note to the model on its limits begins with, after what its tools gave.
+const NOTE_HEAD: &str = "[MailCraft: this reply ";
+/// The longest such note, in bytes: a longer tail is what a tool gave, never a note.
+const NOTE_MOST: usize = 1024;
 /// What the model is told as its reply reaches a limit, after what its calls came to.
 const WRAP_UP: &str = "No more tools run in this reply. Answer now, without calling any: say what you found and did, and what's left to do, so the person can go on from there.";
 
@@ -21,6 +25,23 @@ pub(super) fn told(profile: &AiProfile) -> String {
     format!(
         "Each reply to what the person says takes at most {STEPS_MOST} steps (answers that call tools, at most {CALLS_MOST} calls each), {REPLY_TOKENS_MOST} tokens read and written, and {minutes} minutes{cost}: plan to finish within them, and keep a task of several steps in update_plan. As a limit nears, what the tools give back says how much is left: then finish what's in hand and answer. At a limit no more tools run, and you're asked to sum up."
     )
+}
+
+/// `content`, what a tool gave with a note on the reply's limits after it ([`with_note`]), cut
+/// to `chars` characters before the note: a result cut to fit a model's context keeps what the
+/// model is told of its limits.
+pub(in crate::session::ai::assistant) fn cut_keeping_note(content: &str, chars: usize) -> String {
+    let head = format!("\n\n{NOTE_HEAD}");
+    let at = content.rfind(&head).filter(|at| content.len().saturating_sub(*at) <= NOTE_MOST);
+    match at.and_then(|at| Some((content.get(..at)?, content.get(at..)?))) {
+        Some((given, note)) => format!("{}{note}", cut(given, chars.saturating_sub(note.chars().count()))),
+        None => cut(content, chars),
+    }
+}
+
+/// What a tool gave (`content`), with `note` on the reply's limits after it.
+pub(super) fn with_note(content: &str, note: &str) -> String {
+    format!("{content}\n\n{note}")
 }
 
 /// `n` of `most` used, in percent (none: no most).
@@ -61,7 +82,7 @@ impl Session {
         }
         (!left.is_empty()).then(|| {
             format!(
-                "[MailCraft: this reply nears its limits. Left: {}. Finish what's in hand and answer, saying what's left to do.]",
+                "{NOTE_HEAD}nears its limits. Left: {}. Finish what's in hand and answer, saying what's left to do.]",
                 left.join("; ")
             )
         })
@@ -108,7 +129,7 @@ impl Session {
     pub(super) fn limits_note(&self, chat: &Chat) -> Option<String> {
         let profile = self.assistant_profile(chat).ok()?;
         if let Some(l) = self.ai.assistant.wrapping.get(&chat.id) {
-            return Some(format!("[MailCraft: this reply stopped after {}. {WRAP_UP}]", l.said(profile.reply_seconds())));
+            return Some(format!("{NOTE_HEAD}stopped after {}. {WRAP_UP}]", l.said(profile.reply_seconds())));
         }
         self.nearing(chat, &profile)
     }

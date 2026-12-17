@@ -13,6 +13,7 @@ use std::fmt;
 
 use mailcraft_model::{AiChat, AiTool, AiToolResult, AiTurn, MessageKey};
 
+use super::exchange::cut_keeping_note;
 use super::ledger::found_names;
 use super::links::message_name;
 use super::*;
@@ -204,7 +205,8 @@ fn shortened(turns: Vec<AiTurn>, room: usize) -> Vec<AiTurn> {
     let chars = share.saturating_sub(24).saturating_mul(3) / 4;
     turns
         .into_iter()
-        .map(|t| AiTurn { results: t.results.into_iter().map(|r| AiToolResult { content: cut(&r.content, chars), ..r }).collect(), ..t })
+        // A note on the reply's limits after what a tool gave stays (`exchange/limits.rs`).
+        .map(|t| AiTurn { results: t.results.into_iter().map(|r| AiToolResult { content: cut_keeping_note(&r.content, chars), ..r }).collect(), ..t })
         .collect()
 }
 
