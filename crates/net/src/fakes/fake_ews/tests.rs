@@ -393,7 +393,7 @@ fn a_proxy_that_always_splits_the_sign_in_is_said_to() {
     // A message sent meanwhile stays in the Outbox for the next sign-in: it isn't refused for good.
     let raw = b"From: riley@contoso.example\r\nTo: zoe@contoso.example\r\nSubject: Rota\r\nMessage-ID: <r1@x>\r\n\r\nx\r\n".to_vec();
     let recipients = vec!["zoe@contoso.example".into()];
-    pool.submit(Job::Send { account: "a1".into(), id: 7, raw, from: "riley@contoso.example".into(), recipients, sent_folder: None });
+    pool.submit(Job::Send { account: "a1".into(), id: 7, raw, from: "riley@contoso.example".into(), recipients, sent_folder: None, dsn: None });
     let seen = events_until(&pool, "the message's fate", |seen| {
         seen.iter().any(|e| matches!(e, Event::Queued { id: 7, .. } | Event::SendFailed { id: 7, .. }))
     });
@@ -587,6 +587,7 @@ fn sending_and_automatic_replies_dont_wait_for_a_long_sync() {
         from: "riley@contoso.example".into(),
         recipients: vec!["zoe@contoso.example".into()],
         sent_folder: Some("Sent Items".into()),
+        dsn: None,
     });
     pool.submit(Job::GetVacation { account: "a1".into() });
     let sent = |e: &Event| matches!(e, Event::Sent { id: 7, .. });
@@ -608,6 +609,7 @@ fn sending_and_automatic_replies_dont_wait_for_a_long_sync() {
             from: "riley@contoso.example".into(),
             recipients: vec!["zoe@contoso.example".into()],
             sent_folder: Some("Sent Items".into()),
+            dsn: None,
         });
     }
     let away = mailcraft_model::job::Vacation { enabled: true, text: "Away".into(), ..Default::default() };

@@ -191,6 +191,7 @@ pub(super) fn an_exchange_account_end_to_end<S: Exchange>(
         from: me.clone(),
         recipients: to,
         sent_folder: Some("Sent Items".into()),
+        dsn: None,
     };
     pool.submit(send(7, vec!["zoe@contoso.example".into(), "boss@contoso.example".into()]));
     until(&pool, "sent", |e| matches!(e, Event::Sent { id: 7, .. }));

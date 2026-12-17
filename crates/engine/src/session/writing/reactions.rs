@@ -105,7 +105,15 @@ impl Session {
             }
         } else {
             let id = self.fresh_id();
-            self.jobs.push(Job::Send { account: account.clone(), id, raw, from: from.email.clone(), recipients: recipients.clone(), sent_folder });
+            self.jobs.push(Job::Send {
+                account: account.clone(),
+                id,
+                raw,
+                from: from.email.clone(),
+                recipients: recipients.clone(),
+                sent_folder,
+                dsn: None,
+            });
         }
         Ok(serde_json::json!({"emoji": emoji, "to": recipients}))
     }

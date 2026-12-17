@@ -283,6 +283,9 @@ impl Session {
                 let who = self.account(&account).map(|a| a.config.email.clone()).unwrap_or(account);
                 self.notice(format!("{who}: {error}"), true);
             }
+            // Only an agent's sends ask for delivery reports; what comes of the ask is theirs
+            // to note (open loops), and nothing for the person to be told.
+            Event::DeliveryReports { account, id, offered } => log::info!("{account}: message {id}: delivery reports asked for: {offered}"),
         }
     }
 

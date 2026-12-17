@@ -66,7 +66,7 @@ fn server_as(auth: &'static str, ntlm_verdict: &'static str, one_hello: bool) ->
 fn send_with(port: u16, method: SignInMethod) -> Result<()> {
     let server = ServerConfig { security: Security::None, port, host: "127.0.0.1".into() };
     let sign_in = SignIn { user: "CORP\\riley", password: "my pw!", oauth: false, method };
-    send_trusting(&server, sign_in, "riley@corp.test", &["ana@corp.test".into()], b"Subject: s\r\n\r\nhi\r\n", Trusted::default())
+    send_trusting(&server, sign_in, "riley@corp.test", &["ana@corp.test".into()], b"Subject: s\r\n\r\nhi\r\n", Trusted::default(), None).map(|_| ())
 }
 
 fn sent(lines: &Arc<Mutex<Vec<String>>>) -> Vec<String> {

@@ -124,6 +124,7 @@ fn the_worker_sends_from_the_shared_mailbox() {
         from: "help@contoso.example".into(),
         recipients: vec!["zoe@studio.example".to_string()],
         sent_folder: None,
+        dsn: None,
     });
     until(&pool, "sent", |e| matches!(e, Event::Sent { .. } | Event::SendFailed { .. }));
     let d = server.data.lock().unwrap();
@@ -216,6 +217,7 @@ fn the_copies_of_mail_sent_from_the_shared_mailbox_come_in_from_its_sent_items()
         from: "help@contoso.example".into(),
         recipients: vec!["zoe@studio.example".to_string()],
         sent_folder: None,
+        dsn: None,
     });
     until(&pool, "sent", |e| matches!(e, Event::Sent { .. } | Event::SendFailed { .. }));
     // The copy filed in the shared mailbox's Sent Items, not the account's own.

@@ -6,6 +6,7 @@ use crate::SendBlock;
 
 use super::*;
 
+mod delivery_reports;
 mod send_again;
 mod undo_send;
 

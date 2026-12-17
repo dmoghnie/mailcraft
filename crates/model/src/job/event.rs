@@ -39,6 +39,15 @@ pub enum Event {
         account: String,
         id: u64,
     },
+    /// What came of a [`Job::Send`]'s ask for delivery reports ([`DsnAsk`]), said after its
+    /// [`Event::Sent`] and only when it asked: `offered`, the outgoing server offers DSN and was
+    /// asked for them; otherwise none will come (a server without DSN, or an account that
+    /// doesn't send over SMTP).
+    DeliveryReports {
+        account: String,
+        id: u64,
+        offered: bool,
+    },
     /// A message went out, but no copy of it could be kept in Sent Items: why (said as a
     /// notice). An event of its own, so what waits for the copy knows it won't come.
     SentCopyNotKept {

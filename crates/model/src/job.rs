@@ -97,6 +97,26 @@ pub struct Release {
     pub sums_sig: String,
 }
 
+/// Delivery status notifications (RFC 3461) asked for on a message sent over SMTP: what the
+/// servers on its way report of it, each recipient's (a bounce, a delay, a delivery receipt).
+/// Asked for only where the outgoing server offers DSN; other ways of sending (JMAP, Graph,
+/// Exchange) don't ask yet.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DsnAsk {
+    /// The envelope id (`ENVID`) reports carry back, to tell which message they're about:
+    /// MailCraft's own, never anything personal. Empty: none given.
+    #[serde(default)]
+    pub envid: String,
+    /// Reported when it's delivered too (`NOTIFY=SUCCESS`), not only when it fails or is delayed.
+    #[serde(default)]
+    pub success: bool,
+    /// A report returns the message's header alone (`RET=HDRS`), not all of it; otherwise the
+    /// server chooses.
+    #[serde(default)]
+    pub ret_headers: bool,
+}
+
 /// Work for the network layer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "job", rename_all = "camelCase")]
@@ -143,7 +163,18 @@ pub enum Job {
     Apply { account: String, op: Op },
     /// Submit a message over SMTP, then file a copy in the Sent folder (when the server doesn't
     /// already, which the worker can't know: so always when a Sent folder exists).
-    Send { account: String, id: u64, raw: Vec<u8>, from: String, recipients: Vec<String>, sent_folder: Option<String> },
+    /// `dsn`: delivery reports asked for (RFC 3461), when the server offers them; answered by
+    /// [`Event::DeliveryReports`] after [`Event::Sent`].
+    Send {
+        account: String,
+        id: u64,
+        raw: Vec<u8>,
+        from: String,
+        recipients: Vec<String>,
+        sent_folder: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        dsn: Option<DsnAsk>,
+    },
     /// Store a draft (`APPEND` with `\Draft`), replacing an earlier copy.
     SaveDraft { account: String, raw: Vec<u8>, folder: String, replaces: Option<MessageKey> },
     /// A draft kept on this computer at once, filed in Drafts on the server at the next

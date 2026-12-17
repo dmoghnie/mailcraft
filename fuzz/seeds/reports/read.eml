@@ -1,0 +1,18 @@
+From: ana@example.org
+To: riley@studio.example
+Subject: Read: Plan
+MIME-Version: 1.0
+Content-Type: multipart/report; report-type=disposition-notification; boundary="R"
+
+--R
+Content-Type: text/plain
+
+Your message was displayed.
+--R
+Content-Type: message/disposition-notification
+
+Reporting-UA: mail.example.org; Mail
+Final-Recipient: rfc822;ana@example.org
+Original-Message-ID: <plan-7@studio.example>
+Disposition: manual-action/MDN-sent-manually; displayed
+--R--

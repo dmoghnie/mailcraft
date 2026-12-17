@@ -127,10 +127,10 @@ fn send_trusting_to(
     let (port, server) = serve(identity, security == Security::StartTls);
     let trust = Trust { verifier: check(store, distrusted), trusted: crate::stream::Trusted::pinned(trusted) };
     let config = ServerConfig { host: "127.0.0.1".into(), port, security };
-    let envelope = Envelope::new("ana@corp.test", &["ben@corp.test".into()]).unwrap();
+    let envelope = Envelope::new("ana@corp.test", &["ben@corp.test".into()], None).unwrap();
     let message = b"Subject: hi\r\n\r\nhello\r\n";
     let sign_in = SignIn { user: "ana@corp.test", password: "made-up", oauth: false, method: SignInMethod::Automatic };
-    let result = submit(&config, sign_in, &envelope, message, &["ben@corp.test".into()], &trust);
+    let result = submit(&config, sign_in, &envelope, message, &["ben@corp.test".into()], &trust).map(|_| ());
     (result, server.join().unwrap())
 }
 

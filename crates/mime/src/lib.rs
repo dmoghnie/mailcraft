@@ -40,6 +40,8 @@ mod outgoing;
 mod parts;
 mod quoted;
 pub use quoted::{QUOTE_LINES, quoted_line, quoted_start};
+pub mod reports;
+pub use reports::{Report, report_of};
 pub mod smime;
 /// Outlook's RTF bodies for tests (`test-support`).
 #[cfg(any(test, feature = "test-support"))]
@@ -217,6 +219,13 @@ fn summary_from_message(m: &Message<'_>, key: MessageKey, flags: Flags, size: u3
         },
         forward_of: forward_of(m),
         expires: fields::expires(m).unwrap_or(0),
+        report: m
+            .root_part()
+            .content_type()
+            .filter(|c| c.ctype().eq_ignore_ascii_case("multipart") && c.subtype().is_some_and(|s| s.eq_ignore_ascii_case("report")))
+            .map_or(mailcraft_model::ReportKind::None, |c| {
+                mailcraft_model::ReportKind::of_report_type(c.attribute("report-type").unwrap_or_default())
+            }),
         ..Default::default()
     };
     if let Some(index) = thread_index(m) {

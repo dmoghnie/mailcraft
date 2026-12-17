@@ -1,13 +1,14 @@
 //! An SMTP server's side of a submission: the input is everything the server sends, read by the
 //! client through the greeting, `EHLO`, a sign-in (a password, NTLM, an OAuth token), `MAIL`,
-//! `RCPT`, `DATA` and `QUIT`, as MailCraft sends a message. Each sign-in reads the same bytes.
+//! `RCPT`, `DATA` and `QUIT`, as MailCraft sends a message. Each sign-in reads the same bytes,
+//! and the last asks for delivery reports (DSN) as it hands the message over.
 #![no_main]
 
 use std::io::{self, Read, Write};
 use std::time::Duration;
 
 use libfuzzer_sys::fuzz_target;
-use mailcraft_model::SignInMethod;
+use mailcraft_model::{DsnAsk, SignInMethod};
 use mailcraft_net::smtp::{self, SignIn};
 use mailcraft_net::stream::Timeouts;
 
@@ -45,8 +46,10 @@ impl Timeouts for Server<'_> {
 fuzz_target!(|data: &[u8]| {
     let to = ["ana@studio.example".to_string(), "jürgen@studio.example".to_string()];
     let message = "Subject: Plan\r\n\r\n.a line starting with a dot\r\nGrüße\r\n".as_bytes();
-    for (oauth, method) in [(false, SignInMethod::Automatic), (false, SignInMethod::Ntlm), (true, SignInMethod::Automatic)] {
+    let reports = DsnAsk { envid: "mc.l0a1b2c3d4e.1".into(), success: true, ret_headers: true };
+    let ways = [(false, SignInMethod::Automatic, None), (false, SignInMethod::Ntlm, None), (true, SignInMethod::Automatic, Some(&reports))];
+    for (oauth, method, dsn) in ways {
         let sign_in = SignIn { user: "riley@studio.example", password: "pw", oauth, method };
-        let _ = smtp::session_over(Server { data }, "[127.0.0.1]", sign_in, "riley@studio.example", &to, message);
+        let _ = smtp::session_over(Server { data }, "[127.0.0.1]", sign_in, "riley@studio.example", &to, message, dsn);
     }
 });

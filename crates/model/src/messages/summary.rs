@@ -316,6 +316,12 @@ pub struct Summary {
     /// Deleted Items.
     #[serde(default, skip_serializing_if = "is_zero_i64")]
     pub expires: i64,
+    /// A report about another message (RFC 6522's `multipart/report`), as its header's
+    /// `report-type` says: a delivery status (RFC 3464, a bounce or a delivery receipt), a read
+    /// receipt (RFC 8098), another kind; [`ReportKind::None`] for other mail, and for mail cached
+    /// before this was read.
+    #[serde(default, skip_serializing_if = "ReportKind::is_none")]
+    pub report: ReportKind,
 }
 
 /// [`Summary::reaction`] of a message whose header says it's a reaction, its emoji (in its
@@ -360,6 +366,38 @@ impl Smime {
             return if lower(smime_type) == "signed-data" { Smime::Signed } else { Smime::Encrypted };
         }
         Smime::None
+    }
+}
+
+/// What kind of report a message is ([`Summary::report`]), by its `multipart/report`'s
+/// `report-type` (RFC 6522).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ReportKind {
+    /// Not a report.
+    #[default]
+    None,
+    /// A delivery status notification (RFC 3464; RFC 6533's for addresses outside ASCII).
+    Delivery,
+    /// A message disposition notification: a read receipt (RFC 8098; RFC 6533's too).
+    Disposition,
+    /// A report of another kind (an abuse feedback report, a TLS report) or of none said.
+    Other,
+}
+
+impl ReportKind {
+    pub fn is_none(&self) -> bool {
+        *self == ReportKind::None
+    }
+
+    /// The kind a `multipart/report`'s `report-type` names, in any case: one MailCraft doesn't
+    /// read, or none, is [`ReportKind::Other`].
+    pub fn of_report_type(report_type: &str) -> ReportKind {
+        match report_type.trim().trim_matches('"').trim().to_ascii_lowercase().as_str() {
+            "delivery-status" | "global-delivery-status" => ReportKind::Delivery,
+            "disposition-notification" | "global-disposition-notification" => ReportKind::Disposition,
+            _ => ReportKind::Other,
+        }
     }
 }
 
@@ -526,11 +564,29 @@ mod tests {
         assert_eq!(m.heap_bytes(), 32 + 32 + 112 + to + refs + keywords);
     }
 
+    /// A report's kind from its `report-type`, in any case and quoted; unset, it isn't written
+    /// and reads back as none.
+    #[test]
+    fn a_reports_kind_comes_from_its_report_type() {
+        assert_eq!(ReportKind::of_report_type("delivery-status"), ReportKind::Delivery);
+        assert_eq!(ReportKind::of_report_type(" \"Global-Delivery-Status\" "), ReportKind::Delivery);
+        assert_eq!(ReportKind::of_report_type("disposition-notification"), ReportKind::Disposition);
+        assert_eq!(ReportKind::of_report_type("global-disposition-notification"), ReportKind::Disposition);
+        assert_eq!(ReportKind::of_report_type("feedback-report"), ReportKind::Other);
+        assert_eq!(ReportKind::of_report_type(""), ReportKind::Other);
+        assert!(!serde_json::to_string(&Summary::default()).unwrap().contains("report"));
+        let m = Summary { report: ReportKind::Disposition, ..Default::default() };
+        let json = serde_json::to_string(&m).unwrap();
+        assert!(json.contains(r#""report":"disposition""#), "{json}");
+        assert_eq!(serde_json::from_str::<Summary>(&json).unwrap(), m);
+    }
+
     #[test]
     fn lists_from_before_the_new_fields_read() {
         let old = r#"{"key":{"account":"a","folder":"INBOX","validity":1,"uid":2},"subject":"s","date":7}"#;
         let m: Summary = serde_json::from_str(old).unwrap();
         assert_eq!((m.received, m.thread_own, m.thread_parent, m.thread_conversation, m.when()), (0, 0, 0, 0, 7));
+        assert_eq!(m.report, ReportKind::None);
         // Unset, they aren't written; set, they come back.
         let json = serde_json::to_string(&m).unwrap();
         assert!(!json.contains("received") && !json.contains("thread_"), "{json}");

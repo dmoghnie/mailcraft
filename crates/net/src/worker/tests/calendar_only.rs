@@ -126,6 +126,7 @@ fn mail_jobs_are_answered_without_a_mail_server() {
         from: USER.into(),
         recipients: vec!["you@example.org".into()],
         sent_folder: None,
+        dsn: None,
     });
     let e = until(&pool, "the send refused", |e| matches!(e, Event::SendFailed { .. } | Event::Queued { .. } | Event::Sent { .. })).pop().unwrap();
     assert!(matches!(e, Event::SendFailed { id: 7, .. }), "{e:?}");

@@ -305,6 +305,7 @@ fn a_jmap_account_syncs_changes_and_sends() {
         from: USER.into(),
         recipients: vec![to.into()],
         sent_folder: Some("Sent".into()),
+        dsn: None,
     };
     pool.submit(send(7, "zoe@studio.example"));
     until(&pool, "sent", |e| matches!(e, Event::Sent { id: 7, .. }));
@@ -365,6 +366,7 @@ fn an_account_with_no_identity_gets_one_and_sends() {
             from: USER.into(),
             recipients: vec!["zoe@studio.example".into()],
             sent_folder: Some("Sent".into()),
+            dsn: None,
         });
         until(&pool, "sent", |e| matches!(e, Event::Sent { id: i, .. } if *i == id));
     }

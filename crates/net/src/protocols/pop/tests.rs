@@ -245,6 +245,7 @@ fn a_pop_account_works_through_the_pool() {
         from: "me@pop.example".into(),
         recipients: vec!["ana@pop.example".into()],
         sent_folder: Some("Sent Items".into()),
+        dsn: None,
     });
     until(&pool, "sent", |e| matches!(e, Event::Sent { id: 1, .. }));
     assert!(smtp.join().unwrap().contains("RCPT TO:<ana@pop.example>"));

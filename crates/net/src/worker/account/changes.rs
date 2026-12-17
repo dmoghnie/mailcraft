@@ -118,7 +118,7 @@ impl Worker {
                     self.replay();
                 }
             }
-            Job::Send { id, raw, from, recipients, sent_folder, .. } => self.send(id, &raw, &from, &recipients, sent_folder),
+            Job::Send { id, raw, from, recipients, sent_folder, dsn, .. } => self.send(id, &raw, &from, &recipients, sent_folder, dsn),
             // The pool keeps these itself; one reaching a worker is kept the same way.
             Job::KeepDraft { raw, folder, replaces, .. } => {
                 if let Err(e) = keep_draft(&self.store, &self.acc.id, &folder, replaces, raw, true, &self.order) {

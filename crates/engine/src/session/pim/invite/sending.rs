@@ -158,7 +158,15 @@ impl Session {
             return Ok(());
         }
         let id = self.fresh_id();
-        self.jobs.push(Job::Send { account: account.to_string(), id, raw, from: from.email.clone(), recipients: d.recipients(), sent_folder });
+        self.jobs.push(Job::Send {
+            account: account.to_string(),
+            id,
+            raw,
+            from: from.email.clone(),
+            recipients: d.recipients(),
+            sent_folder,
+            dsn: None,
+        });
         Ok(())
     }
 }

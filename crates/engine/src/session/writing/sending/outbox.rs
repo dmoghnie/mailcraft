@@ -211,6 +211,8 @@ impl Session {
         c.sign = signed;
         c.encrypt = encrypted;
         c.send_after = Some(item.not_before).filter(|at| *at > self.clock.now);
+        // The delivery reports it asked for (an agent's send): asked for again as it goes.
+        c.dsn = item.dsn.clone();
         // Out of the Outbox before it opens: left there, it would go as well as the changed one.
         store.outbox_remove(&account, item.id).map_err(|e| CmdError::Failed(format!("it couldn't be taken out of the Outbox: {e}")))?;
         let id = c.id;
