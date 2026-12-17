@@ -58,10 +58,16 @@ fn each_claude_is_told_how_much_to_think_as_it_takes_it() {
     assert!(opus48(None).get("thinking").is_none());
     assert_eq!(opus48(Some(AiEffort::Off))["thinking"], json!({"type": "disabled"}));
     assert_eq!((&opus48(Some(AiEffort::Max))["thinking"], &opus48(Some(AiEffort::Max))["output_config"]), (&summed, &json!({"effort": "max"})));
-    // 4.6 has no xhigh; Haiku 4.5 no adaptive thinking, and nothing past high.
+    // 4.6 has no xhigh; Opus 4.5 no adaptive thinking, and nothing past high; Haiku 4.5 and
+    // Sonnet 4.5 refuse any effort (a 400), so a level isn't said to them.
     assert_eq!(claude("claude-sonnet-4-6", Some(AiEffort::XHigh))["output_config"], json!({"effort": "high"}));
-    let haiku = claude("claude-haiku-4-5", Some(AiEffort::Max));
-    assert_eq!((haiku.get("thinking"), &haiku["output_config"]), (None, &json!({"effort": "high"})));
+    let opus45 = claude("claude-opus-4-5", Some(AiEffort::Max));
+    assert_eq!((opus45.get("thinking"), &opus45["output_config"]), (None, &json!({"effort": "high"})));
+    for model in ["claude-haiku-4-5", "claude-sonnet-4-5-20250929"] {
+        let older = claude(model, Some(AiEffort::Max));
+        assert!(older.get("thinking").is_none() && older.get("output_config").is_none(), "{model}: {older}");
+        assert_eq!(claude(model, Some(AiEffort::Off))["thinking"], json!({"type": "disabled"}));
+    }
     for model in ["claude-opus-5-5", "claude-opus-4-8", "claude-haiku-4-5", "small-model"] {
         assert!(claude(model, Some(AiEffort::Low)).get("temperature").is_none(), "{model}");
     }

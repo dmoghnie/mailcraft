@@ -25,6 +25,9 @@ pub(super) struct Takes {
     between_tools: bool,
     /// The `xhigh` effort (Claude 4.7 and later; 4.6 goes from high to max).
     xhigh: bool,
+    /// `output_config.effort` at all (Claude Opus 4.5, and every model from 4.6): Sonnet 4.5,
+    /// Haiku 4.5 and older ones refuse it, a 400.
+    effort: bool,
 }
 
 /// What `model` takes, read from its name wherever the name is (`claude-opus-5-5`,
@@ -42,7 +45,7 @@ pub(super) fn takes(model: &str) -> Takes {
     let at_least = |v: (u32, u32)| version.is_some_and(|have| have >= v);
     let claude = Takes { claude: true, ..Takes::default() };
     match family {
-        "fable" | "mythos" => Takes { adaptive: true, thinks_unasked: true, xhigh: true, ..claude },
+        "fable" | "mythos" => Takes { adaptive: true, thinks_unasked: true, xhigh: true, effort: true, ..claude },
         "opus" | "sonnet" | "haiku" if version.is_some() => {
             let haiku = family == "haiku";
             // Haiku's first that thinks so is 5.5; Opus and Sonnet think so from 5.
@@ -54,6 +57,7 @@ pub(super) fn takes(model: &str) -> Takes {
                 disabled: haiku || !at_least((5, 5)),
                 between_tools: family == "sonnet" && at_least((5, 5)),
                 xhigh: at_least((4, 7)),
+                effort: at_least((4, 6)) || (family == "opus" && at_least((4, 5))),
                 ..claude
             }
         }
@@ -80,8 +84,10 @@ pub(super) fn tell(body: &mut Value, model: &str, effort: Option<AiEffort>) {
             body["thinking"] = thinking;
             body["output_config"] = json!({"effort": e.code()});
         }
-        // An older Claude goes no higher than high; another server's model is told as asked.
-        Some(e) if t.claude => body["output_config"] = json!({"effort": e.at_most_high().code()}),
+        // An older Claude goes no higher than high, and one before Opus 4.5 takes no effort
+        // (it thinks only given a budget of its own); another server's model is told as asked.
+        Some(e) if t.claude && t.effort => body["output_config"] = json!({"effort": e.at_most_high().code()}),
+        Some(_) if t.claude => {}
         Some(e) => body["output_config"] = json!({"effort": e.code()}),
     }
 }
@@ -105,7 +111,9 @@ mod tests {
         let haiku55 = takes("claude-haiku-5-5");
         assert!(haiku55.thinks_unasked && haiku55.disabled && haiku55.adaptive);
         let haiku45 = takes("claude-haiku-4-5@20251001");
-        assert!(haiku45.claude && !haiku45.adaptive && haiku45.disabled);
+        assert!(haiku45.claude && !haiku45.adaptive && haiku45.disabled && !haiku45.effort);
+        assert!(takes("claude-opus-4-5").effort && !takes("claude-sonnet-4-5").effort);
+        assert!(opus55.effort && sonnet46.effort && takes("claude-fable-5-2").effort);
         assert!(takes("claude-fable-5-2").thinks_unasked && !takes("claude-mythos-5-1").disabled);
         assert!(takes("claude-3-5-sonnet-20241022").claude && !takes("claude-3-5-sonnet-20241022").adaptive);
         assert_eq!(takes("small-model"), Takes::default());

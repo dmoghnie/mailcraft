@@ -191,7 +191,7 @@ on GitHub.
 
 ### Fixed
 
-- A Claude model whose thinking is set to **Off** (Claude Opus 5.5, Sonnet 5.5, Fable), or that has a temperature, no longer fails every question: the newest Claude models can't be told not to think, so Off asks them to think least (Sonnet 5.5 between its tools alone), and no temperature is sent in Anthropic's format, where no model takes one any more. Claude 4.6 to 4.8 think when a level is chosen, as they didn't, and a level a model doesn't have is the nearest it has.
+- A Claude model whose thinking is set to **Off** (Claude Opus 5.5, Sonnet 5.5, Fable), or that has a temperature, no longer fails every question: the newest Claude models can't be told not to think, so Off asks them to think least (Sonnet 5.5 between its tools alone), and no temperature is sent in Anthropic's format, where no model takes one any more. Claude 4.6 to 4.8 think when a level is chosen, as they didn't, and a level a model doesn't have is the nearest it has; Claude Haiku 4.5 and Sonnet 4.5, which refuse any level, aren't sent one.
 - In a message's plain text, sent beside its HTML, a table's cells after a merged cell (one pasted from Excel, or merged in the message) stay under their own columns: each moved a column to the left for each other column the merged cell spanned, or for a cell merged down from the row above.
 - Struck-through text in a message read, and in a draft opened again, is its own letters struck through: a strikethrough character came after each letter.
 - Underlined text is underlined in a message read and in a draft opened again: the underline set with **Underline** was lost once the message was sent or saved.
