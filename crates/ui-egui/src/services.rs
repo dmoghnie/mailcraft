@@ -223,6 +223,8 @@ pub enum Opens {
     Window,
     /// This message, shown in its folder.
     Message(mailcraft_engine::model::MessageKey),
+    /// This message opened, and its answer written once it has come (a notification's Reply).
+    Reply(mailcraft_engine::model::MessageKey),
     /// This chat with MailCraft's AI, in its pane (what it proposed, to approve).
     Chat(String),
 }

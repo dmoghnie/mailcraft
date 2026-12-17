@@ -38,6 +38,7 @@ fn command_for(opens: &Opens) -> Option<String> {
     match opens {
         Opens::Window => None,
         Opens::Message(key) => Some(format!("message.reveal={}", serde_json::json!({"key": MessageKey::to_id(key)}))),
+        Opens::Reply(key) => Some(format!("ui.reply={}", serde_json::json!({"key": MessageKey::to_id(key)}))),
         Opens::Chat(chat) => Some(format!("ui.openChat={}", serde_json::json!({"chat": chat}))),
     }
 }
@@ -114,7 +115,7 @@ mod tests {
     }
 
     /// The window started from inside the app by a new copy of it, at each place a notification
-    /// opens: the message, the chat, or the window as it is; on the chosen data folder.
+    /// opens: the message, its answer, the chat, or the window as it is; on the chosen data folder.
     #[test]
     fn the_window_starts_at_what_the_notification_was_about() {
         let o = Opening { exe: PathBuf::from("/Applications/MailCraft.app/Contents/MacOS/mailcraft"), data: Some(PathBuf::from("/Users/a/Mail")) };
@@ -125,6 +126,13 @@ mod tests {
         assert_eq!(got, args(&["-n", "/Applications/MailCraft.app", "--args", "--data", "/Users/a/Mail", "--cmd", &reveal]));
         let (_, got) = shown(&o.command(&Opens::Chat("c\"1".into()), true));
         assert_eq!(got, args(&["-n", "/Applications/MailCraft.app", "--args", "--data", "/Users/a/Mail", "--cmd", r#"ui.openChat={"chat":"c\"1"}"#]));
+        let (_, got) = shown(&o.command(&Opens::Reply(key.clone()), true));
+        let reply = format!("ui.reply={{\"key\":\"{}\"}}", key.to_id());
+        assert_eq!(
+            got,
+            args(&["-n", "/Applications/MailCraft.app", "--args", "--data", "/Users/a/Mail", "--cmd", &reply]),
+            "Reply: its answer written"
+        );
         let mine = Opening { data: None, ..o.clone() };
         assert_eq!(shown(&mine.command(&Opens::Window, true)).1, args(&["-n", "/Applications/MailCraft.app"]), "nothing more");
     }

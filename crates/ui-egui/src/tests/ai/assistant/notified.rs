@@ -170,3 +170,19 @@ fn with_no_window_a_dialog_is_told_once_and_a_click_starts_the_window() {
     let _ = ctx.run_logic(&egui::RawInput::default(), |ctx| a.logic(ctx));
     assert_eq!(needs(&seen), 0);
 }
+
+/// With no window here, a new-mail notification's Reply starts the window to write the answer
+/// (`--cmd ui.reply`), not only to show the message; nothing is written here.
+#[test]
+fn with_no_window_reply_starts_the_window_to_answer() {
+    let (mut a, ctx, seen) = notified("notified-reply-windowless", true);
+    let m = a.session.list.first().map(|m| (**m).clone()).expect("the sample's mail");
+    a.session.new_mail = vec![m.clone()];
+    frame(&ctx, &mut a, vec![]);
+    let (id, buttons, _) = seen.lock().unwrap().shown.last().cloned().expect("its notification");
+    assert!(buttons.iter().any(|b| b == "reply"), "{buttons:?}");
+    seen.lock().unwrap().pressed.push((id, "reply".into()));
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(seen.lock().unwrap().opened, [Opens::Reply(m.key)]);
+    assert!(a.session.compose.is_none());
+}

@@ -152,15 +152,11 @@ impl MailApp {
             match about {
                 NoticeFor::Messages(keys) => {
                     let Some((id, params)) = command(&button, &keys) else { continue };
-                    if self.answer(id, params).is_some()
-                        && button == "reply"
-                        && let Some(key) = keys.first()
-                    {
-                        if self.services.open_window(&Opens::Message(key.clone())) {
-                            continue;
+                    match (button.as_str(), &keys[..]) {
+                        ("reply", [key]) => self.bring_forward(ctx, Opens::Reply(key.clone())),
+                        _ => {
+                            let _ = self.answer(id, params);
                         }
-                        self.ui.reply_due = Some(key.clone());
-                        self.show_window(ctx);
                     }
                 }
                 NoticeFor::Proposals { chat, calls } => match button.as_str() {
@@ -203,7 +199,17 @@ impl MailApp {
         match opens {
             Opens::Window => {}
             Opens::Message(key) => self.run("message.reveal", json!({"key": key.to_id()})),
+            Opens::Reply(key) => self.reply_when_opened(&key),
             Opens::Chat(chat) => self.open_chat(chat),
+        }
+    }
+
+    /// A notification's Reply to `key`: the message opened (`notice.open`), its answer written
+    /// once it has come (none when it couldn't be opened). The window started from work in the
+    /// background does this at start (`--cmd ui.reply`).
+    pub fn reply_when_opened(&mut self, key: &MessageKey) {
+        if self.answer("notice.open", json!({"key": key.to_id()})).is_some() {
+            self.ui.reply_due = Some(key.clone());
         }
     }
 
