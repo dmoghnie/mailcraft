@@ -204,6 +204,37 @@ impl Session {
         Ok(json!({"undone": undone, "failed": failed}))
     }
 
+    /// Undo in the window put back `u`, an entry of its list (`again`: what of it is left to
+    /// try again): a change the person approved keeps it in its chat too, which keeps it no
+    /// more, so Undo all doesn't put it back a second time over what was done since.
+    pub(crate) fn assistant_window_undid(&mut self, u: &Undo, again: Option<&Undo>) {
+        let Ok(record) = serde_json::to_value(u) else { return };
+        let again = again.and_then(|a| serde_json::to_value(a).ok());
+        let a = &mut self.ai.assistant;
+        for (id, chat) in a.chats.iter_mut() {
+            let found = chat.changesets.iter_mut().rev().flat_map(|set| set.made.iter_mut().rev()).find_map(|m| {
+                let at = if m.undone || m.by != MadeBy::Approved { None } else { m.undo.iter().rposition(|r| *r == record) };
+                at.map(|at| (m, at))
+            });
+            let Some((made, at)) = found else { continue };
+            match (&again, made.undo.get_mut(at)) {
+                (Some(again), Some(slot)) => *slot = again.clone(),
+                _ => {
+                    made.undo.remove(at);
+                }
+            }
+            let call = (made.undo.is_empty()).then(|| {
+                made.undone = true;
+                made.call.clone()
+            });
+            if let Some(r) = call.and_then(|c| chat.run_mut(&c)) {
+                r.undone = true;
+            }
+            a.changed.insert(id.clone());
+            return;
+        }
+    }
+
     /// Whether `u` puts back marks on messages none of which is where it was any more (a sync,
     /// or the person, moved them on): put back, it would change nothing, and say it had.
     fn marks_gone(&self, u: &Undo) -> bool {

@@ -319,3 +319,26 @@ fn a_move_into_a_folder_inside_deleted_items_is_asked() {
     assert_eq!(states(&mut s, &c), ["proposed"], "{}", chat(&mut s, &c));
     assert_eq!(message(&mut s, "INBOX", STORYBOARD).key.folder, "INBOX", "nothing moved");
 }
+
+/// A change the person approved is on the window's Undo list too: undone there with Ctrl+Z, it's
+/// undone in its chat as well, so Undo all doesn't put it back again over what the person did
+/// since.
+#[test]
+fn an_approved_change_undone_with_ctrl_z_is_not_undone_again() {
+    let mut s = ready("allow-undone-in-window");
+    let story = id_of(&mut s, STORYBOARD);
+    s.run("list.select", &json!({"key": story})).unwrap();
+    s.run("mail.flag", &json!({"on": false})).unwrap();
+    let c = proposing(&mut s, &[("mark_messages", json!({"ids": [story], "flagged": true}))]);
+    s.run("assistant.decide", &json!({"chat": c, "call": "call_0", "approve": true})).unwrap();
+    assert!(message(&mut s, "INBOX", STORYBOARD).flags.flagged);
+    // Ctrl+Z puts it back; the person then flags it themselves.
+    s.run("edit.undo", &json!({})).unwrap();
+    assert!(!message(&mut s, "INBOX", STORYBOARD).flags.flagged);
+    s.run("list.select", &json!({"key": story})).unwrap();
+    s.run("mail.flag", &json!({"on": true})).unwrap();
+    let runs = chat(&mut s, &c)["chat"]["runs"].clone();
+    assert_eq!(runs[0]["undone"], true, "{runs}");
+    assert!(s.run("assistant.undoRun", &json!({"chat": c})).is_err(), "nothing left to undo");
+    assert!(message(&mut s, "INBOX", STORYBOARD).flags.flagged, "the person's own flag stays");
+}
