@@ -109,3 +109,18 @@ fn a_style_goes_with_its_account_and_with_all_memory() {
     s.run("memory.clear", &json!({})).unwrap();
     assert_eq!(s.run("ai.style", &json!({})).unwrap()["style"], "", "deleted with everything remembered");
 }
+
+/// The style is kept in memory, which outside agents don't read: one learned from an account
+/// kept from them isn't read, nor changed, through the style's commands either.
+#[test]
+fn outside_agents_neither_read_nor_change_the_style() {
+    let mut s = ready("ai-style-agents");
+    learned(&mut s);
+    s.run("options.agentsRun", &json!({"on": true})).unwrap();
+    s.run("options.agentsAccount", &json!({"account": "sample", "on": false})).unwrap();
+    for id in ["ai.style", "ai.setStyle", "ai.learnStyle"] {
+        let refused = s.agent_may_run(id, &json!({"text": ""})).unwrap_err();
+        assert!(refused.contains("outside AI agents don't read it"), "{id}: {refused}");
+    }
+    assert_eq!(s.run("ai.style", &json!({})).unwrap()["style"], STYLE, "the person still reads it");
+}
