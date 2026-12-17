@@ -49,7 +49,8 @@ pub use job::{
 pub use path::file_name;
 pub use signature::Signature;
 pub use summary::{
-    FOLLOW_UP_COMPLETE, Flag, Flags, MessageKey, NO_AUTO_ARCHIVE, PINNED, SharedSummary, Smime, Summary, is_keyword, keyword_for, sort_newest_first,
+    FOLLOW_UP_COMPLETE, Flag, Flags, MessageKey, NO_AUTO_ARCHIVE, PINNED, ReportKind, SharedSummary, Smime, Summary, is_keyword, keyword_for,
+    sort_newest_first,
 };
 // Clean Up is a part of conversations, kept under its old path.
 pub use thread::cleanup;

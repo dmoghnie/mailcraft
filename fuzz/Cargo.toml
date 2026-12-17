@@ -35,6 +35,7 @@ bin = [
     { name = "mcp", bench = false, test = false, doc = false, path = "fuzz_targets/mcp/messages.rs" }, # what MCP servers send MailCraft's AI: messages, tools, answers
     { name = "mcp_sign_in", bench = false, test = false, doc = false, path = "fuzz_targets/mcp/sign_in.rs" }, # what MCP servers and their sign-in servers say of signing in
     { name = "mime_parse", bench = false, test = false, doc = false, path = "fuzz_targets/mime_parse.rs" }, # raw message sources
+    { name = "reports", bench = false, test = false, doc = false, path = "fuzz_targets/mail/reports.rs" }, # delivery reports and read receipts
     { name = "msg", bench = false, test = false, doc = false, path = "fuzz_targets/pst/msg.rs" }, # Outlook message files (.msg)
     { name = "office", bench = false, test = false, doc = false, path = "fuzz_targets/office.rs" }, # Word, Excel, PowerPoint and OpenDocument attachments read for their preview
     { name = "pdf", bench = false, test = false, doc = false, path = "fuzz_targets/print/pdf.rs" }, # a message printed: pictures embedded, tables laid out on pages
