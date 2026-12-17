@@ -16,11 +16,15 @@ use super::*;
 use crate::Session;
 use crate::session::MoveTarget;
 
+mod draft;
+mod follow_up;
 mod instructions;
 mod new_folder;
 mod new_rule;
 mod rule_changes;
 
+pub(super) use draft::SAVE_DRAFTS;
+pub(super) use follow_up::{FOLLOW_UP, FollowUpHow};
 pub(super) use instructions::{CHANGE_INSTRUCTIONS, tool as instructions_tool};
 use new_folder::Checked;
 pub(super) use new_folder::{CREATE_FOLDER, NewFolder, folders_first, made_order};
@@ -53,6 +57,11 @@ pub(super) enum Change {
         keyword: String,
         on: bool,
     },
+    /// Follow-up flags and reminders given, or the follow-up marked complete.
+    FollowUp {
+        keys: Vec<MessageKey>,
+        how: FollowUpHow,
+    },
     Write {
         to: String,
         cc: String,
@@ -60,6 +69,8 @@ pub(super) enum Change {
         body: String,
         reply_to: Option<MessageKey>,
         account: Option<String>,
+        /// Saved in Drafts, never opened, rather than opened for the person to send.
+        draft: bool,
     },
     Pim {
         what: String,
@@ -94,9 +105,11 @@ impl Change {
     /// The messages it changes, by id.
     pub(super) fn ids(&self) -> Vec<String> {
         match self {
-            Change::Move { keys, .. } | Change::Delete { keys } | Change::Mark { keys, .. } | Change::Categorize { keys, .. } => {
-                keys.iter().map(MessageKey::to_id).collect()
-            }
+            Change::Move { keys, .. }
+            | Change::Delete { keys }
+            | Change::Mark { keys, .. }
+            | Change::Categorize { keys, .. }
+            | Change::FollowUp { keys, .. } => keys.iter().map(MessageKey::to_id).collect(),
             Change::Write { reply_to, .. } => reply_to.iter().map(MessageKey::to_id).collect(),
             Change::Pim { .. }
             | Change::Keep(..)
@@ -136,12 +149,19 @@ impl Change {
             }
             Change::Categorize { keys, name, on: true, .. } => format!("Put {} in category {name}", which(s, keys)),
             Change::Categorize { keys, name, on: false, .. } => format!("Take {} out of category {name}", which(s, keys)),
-            Change::Write { reply_to: Some(k), .. } => format!("Answer {}", which(s, std::slice::from_ref(k))),
-            Change::Write { to, subject, .. } => {
+            Change::FollowUp { keys, how } => {
+                let which = which(s, keys);
+                follow_up::follow_up_line(s, &which, *how)
+            }
+            Change::Write { reply_to: Some(k), draft, .. } => {
+                let which = which(s, std::slice::from_ref(k));
+                if *draft { format!("Save an answer to {which} in Drafts") } else { format!("Answer {which}") }
+            }
+            Change::Write { to, subject, draft, .. } => {
                 let to = to.trim().trim_end_matches(';');
                 let to = if to.is_empty() { String::new() } else { format!(" to {to}") };
                 let about = if subject.trim().is_empty() { String::new() } else { format!(": {}", subject.trim()) };
-                format!("Write a message{to}{about}")
+                if *draft { format!("Save a message{to} in Drafts{about}") } else { format!("Write a message{to}{about}") }
             }
             Change::Retire { name, parents, .. } => {
                 if parents.is_empty() {
@@ -224,6 +244,7 @@ impl Session {
                 Ok(Change::Categorize { keys, name: c.name.clone(), keyword: c.keyword.clone(), on: b("on").unwrap_or(true) })
             }
             "write_message" => self.write_of(chat, input),
+            FOLLOW_UP => self.follow_up_of(chat, input),
             "retire-script" => {
                 if !self.assistant_profile(chat).map_err(|e| said(&e))?.scripts {
                     return Err("scripts are turned off for this model".into());
@@ -274,7 +295,12 @@ impl Session {
         if let Some(a) = &account {
             self.readable_by(chat, a)?;
         }
-        Ok(Change::Write { to: s("to"), cc: s("cc"), subject: s("subject"), body, reply_to, account })
+        let draft = match input.get("save").and_then(Value::as_str).map(str::trim) {
+            None | Some("" | "open") => false,
+            Some(SAVE_DRAFTS) => true,
+            Some(_) => return Err("`save` is \"open\" or \"drafts\"".into()),
+        };
+        Ok(Change::Write { to: s("to"), cc: s("cc"), subject: s("subject"), body, reply_to, account, draft })
     }
 
     /// The messages a change names (`ids`), each there.
@@ -337,7 +363,9 @@ impl Session {
                 self.mark_selection(&sel, on, move |m| m.flags.has(&kw), move |keys, on| Op::SetKeyword { keys, keyword: keyword.clone(), on });
                 Ok(format!("Done: {} {} category {name}.", sel.len(), if on { "put in" } else { "taken out of" }))
             }
-            Change::Write { to, cc, subject, body, reply_to, account } => self.write_named(to, cc, subject, body, reply_to, account),
+            Change::FollowUp { keys, how } => self.follow_up_made(&keys, how),
+            Change::Write { to, cc, subject, body, reply_to, account, draft: true } => self.draft_named(to, cc, subject, body, reply_to, account),
+            Change::Write { to, cc, subject, body, reply_to, account, draft: false } => self.write_named(to, cc, subject, body, reply_to, account),
             Change::Retire { name, revision, .. } => {
                 self.run("script.retire", &json!({"name":name,"revision":revision})).map_err(|e| said(&e))?;
                 Ok(format!("Retired {name}. Its code and history are saved."))

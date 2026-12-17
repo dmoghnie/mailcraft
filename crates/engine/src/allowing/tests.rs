@@ -269,3 +269,6 @@ fn what_is_said() {
     // Moving into Junk Email is no delete, but stays asked all the same (owner's decision).
     assert!(ALWAYS_ASKED.contains("moving to Junk Email"), "{ALWAYS_ASKED}");
 }
+
+mod chats;
+mod reversible;

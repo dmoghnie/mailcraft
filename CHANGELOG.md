@@ -14,6 +14,7 @@ on GitHub.
 
 ### Added
 
+- MailCraft's AI can propose flagging messages for follow-up by a day, with a reminder, or marking their follow-up complete, and can save a message it writes in Drafts instead of opening it. Once approved, Undo puts either back.
 - `mailcraft-cli commands` (and the agents' command list) says of each command whether it only reads, changes only what Undo puts back, or changes something for good (`reach`).
 - A model can be asked to think **Extra high** or **Maximum** (OpenAI's and Anthropic's `xhigh` and `max`; Ollama's highest is high). A Claude model's thinking shows as it works, summed up, where the newest sent it empty, and it's sent back unchanged with each step of a reply, so the model goes on from its reasoning between tool calls instead of losing it.
 - A model's prices (**AI settings › Models**, a model's **Change…**) can say what a million tokens read from the provider's cache, and written to it, cost; left empty, they cost what a token read does. A model's budgets and spending limits count those tokens at those prices, so a long reply on a model that caches isn't stopped early, and **Spending** says how many tokens were read from the cache this month, and written to it.

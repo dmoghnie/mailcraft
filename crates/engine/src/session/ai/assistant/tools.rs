@@ -189,20 +189,30 @@ pub(super) fn tools() -> Vec<AiTool> {
             json!({"type": "object", "properties": {"ids": ids, "read": {"type": "boolean"}, "flagged": {"type": "boolean"}}, "required": ["ids"]}),
         ),
         tool(
+            changes::FOLLOW_UP,
+            "Propose flagging messages for follow-up by a day, with a reminder, or marking their follow-up complete. The person approves it or not; Undo puts it back.",
+            json!({"type": "object", "properties": {
+                "ids": ids,
+                "due": {"type": "string", "description": "The day it's due: today, tomorrow, thisWeek, nextWeek, YYYY-MM-DD, or none (flagged with no day); when not said, each keeps its own"},
+                "reminder": {"type": "string", "description": "When the person is reminded: YYYY-MM-DDTHH:MM in their time (a day alone: 9:00), or none"},
+                "done": {"type": "boolean", "description": "true: marked complete, the flag taken off (no due or reminder with it)"}}, "required": ["ids"]}),
+        ),
+        tool(
             "categorize_messages",
             "Propose putting messages in one of the person's categories, or taking them out of it. The person approves it or not.",
             json!({"type": "object", "properties": {"ids": ids, "category": {"type": "string", "description": "The category's name"}, "on": {"type": "boolean", "description": "false: taken out of it"}}, "required": ["ids", "category"]}),
         ),
         tool(
             "write_message",
-            "Propose writing a message: approved, it opens for the person to check and send. You never send it. To answer a message, give its id as reply_to.",
+            "Propose writing a message: approved, it opens for the person to check and send, or with save \"drafts\" it's saved in the account's Drafts without opening. You never send it. To answer a message, give its id as reply_to.",
             json!({"type": "object", "properties": {
                 "to": {"type": "string", "description": "Who it's to: addresses, `Name <address>`, separated by commas"},
                 "cc": {"type": "string"},
                 "subject": {"type": "string"},
                 "body": {"type": "string", "description": "Its text, as plain text"},
                 "reply_to": {"type": "string", "description": "The id of the message it answers"},
-                "account": {"type": "string", "description": "The account it's sent from (its id)"}}, "required": ["body"]}),
+                "account": {"type": "string", "description": "The account it's sent from (its id)"},
+                "save": {"type": "string", "enum": ["open", "drafts"], "description": "open (when not said): opened for the person; drafts: saved in Drafts, not opened"}}, "required": ["body"]}),
         ),
         tool(
             "add_event",

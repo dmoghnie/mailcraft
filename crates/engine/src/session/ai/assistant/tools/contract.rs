@@ -27,6 +27,7 @@ fn example(tool: &str) -> Option<&'static str> {
         "delete_messages" => r#"{"ids": ["m0123456789", "m9876543210"]}"#,
         "mark_messages" => r#"{"ids": ["m0123456789"], "read": true, "flagged": false}"#,
         "categorize_messages" => r#"{"ids": ["m0123456789"], "category": "Clients", "on": true}"#,
+        "follow_up_messages" => r#"{"ids": ["m0123456789"], "due": "tomorrow", "reminder": "2026-03-12T09:00"}"#,
         "write_message" => r#"{"reply_to": "m0123456789", "body": "Thursday at 2 works for me."}"#,
         "add_event" => r#"{"summary": "Storyboard review", "start": "2026-03-12T14:00", "end": "2026-03-12T15:00", "reminder": 15}"#,
         "change_event" => r#"{"id": "e0123456789", "start": "2026-03-13T10:00"}"#,
