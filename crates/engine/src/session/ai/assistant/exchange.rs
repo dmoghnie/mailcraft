@@ -259,11 +259,12 @@ impl Session {
             chat.compacted = kept_out(&chat.compacted, &p.id, f.left);
         }
         // Turns it newly left out are summed up by a model first, where one may have them: the
-        // question is asked once that's done (`context/summary.rs`).
+        // question is asked once that's done (`context/summary.rs`). Its answer is due as much:
+        // MailCraft closed meanwhile, the chat says it never came.
         if let Ok((_, f)) = &asked
             && self.summary_ask(&chat, f.left).is_some()
         {
-            self.put_chat(chat);
+            self.put_chat(Chat { answer_due: true, ..chat });
             return Ok(());
         }
         self.put_chat(Chat { answer_due: asked.is_ok(), ..chat });

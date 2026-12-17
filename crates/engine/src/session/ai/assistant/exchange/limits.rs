@@ -119,6 +119,7 @@ impl Session {
         a.wrapping.remove(id);
         if let Some(c) = a.chats.get_mut(id) {
             c.error = Some(error);
+            c.answer_due = false;
             a.traces.end(c, TraceEnd::Limit, Some(ReplyLimit::Money), now);
         }
         self.assistant_changed(id);

@@ -173,3 +173,18 @@ fn what_summing_up_reads_and_costs_is_the_replys() {
     assert!(v["chat"]["error"].as_str().is_some_and(|e| e.contains("what its model may cost for one reply")), "{v}");
     assert_eq!(v["chat"]["summary"]["text"], SUMMED, "the summary kept, for when it goes on");
 }
+
+/// Read again after MailCraft closed while a chat's start was summed up, the chat says its
+/// answer never came, as one closed while its own question went.
+#[test]
+fn closed_while_its_start_is_summed_up_a_chat_says_so() {
+    let mut s = ready("summary-closed");
+    let (c, summing) = until_left_out(&mut s);
+    summing.expect("summed up");
+    s.take_jobs();
+    let store = s.store.clone().unwrap();
+    store.flush_docs();
+    let mut again = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
+    let v = chat(&mut again, &c);
+    assert_eq!(v["chat"]["error"], "MailCraft closed before the answer came: send again to go on", "{v}");
+}
