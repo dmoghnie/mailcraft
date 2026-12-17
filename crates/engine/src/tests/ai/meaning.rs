@@ -225,6 +225,31 @@ fn a_pass_stops_once_its_model_used_its_budget() {
     assert!(passes(&mut s).is_empty(), "not again this month");
 }
 
+/// On battery or in Low Power Mode (work in the background), no pass starts, and one running
+/// goes on; once power comes back the next starts.
+#[test]
+fn on_low_power_no_pass_starts() {
+    let mut s = sample_session("meaning-low-power");
+    s.run("ai.allow", &json!({"account": "sample", "reach": "local"})).unwrap();
+    embedding(&mut s, "nomic-embed-text");
+    s.take_jobs();
+    s.set_low_power(true);
+    tick(&mut s);
+    s.clock.now += 3_600;
+    tick(&mut s);
+    assert!(passes(&mut s).is_empty(), "it waits for power");
+    s.set_low_power(false);
+    tick(&mut s);
+    let (id, ..) = passes(&mut s).remove(0);
+    s.set_low_power(true);
+    tick(&mut s);
+    assert!(stops(&mut s).is_empty(), "one running goes on");
+    report(&mut s, id, 40, 1_500, true, None);
+    s.clock.now += 3_600;
+    tick(&mut s);
+    assert!(passes(&mut s).is_empty(), "the next waits");
+}
+
 /// The model chosen for search by meaning answers no question: none chosen for questions, the
 /// first other model does.
 #[test]

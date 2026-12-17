@@ -192,7 +192,8 @@ impl Session {
     /// again at what the index then finds.
     pub(crate) fn open_indexes_ahead(&mut self) {
         let run = self.search_state.run.as_ref();
-        if !self.search_state.background || self.store.is_none() || run.is_some_and(|r| !r.done()) {
+        // On low power ([`Session::set_low_power`]) it waits: a search opens what it reads.
+        if !self.search_state.background || self.low_power || self.store.is_none() || run.is_some_and(|r| !r.done()) {
             return;
         }
         let searched = |id: &String| run.is_some_and(|r| r.folders.iter().any(|(a, _)| a == id));

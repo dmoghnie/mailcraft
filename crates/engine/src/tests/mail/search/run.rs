@@ -676,8 +676,9 @@ fn a_step_tells_its_work_and_never_waits_for_marks() {
 
 /// Searching in the background, a tick opens the account's index ahead of any search: the
 /// search then opens nothing (its first step read it). An account without an index yet has it
-/// opened once one is written; not in the background (the CLI), nothing is opened ahead; and an
-/// index a search stopped on stays unread, ticked or not, until its writer writes it again.
+/// opened once one is written; not in the background (the CLI), nothing is opened ahead, nor on
+/// low power (work in the background on battery); and an index a search stopped on stays
+/// unread, ticked or not, until its writer writes it again.
 #[test]
 fn a_tick_opens_the_index_ahead() {
     let opens = |s: &mut Session, q: &str| {
@@ -690,6 +691,10 @@ fn a_tick_opens_the_index_ahead() {
     s.tick();
     assert!(!s.search_index_open("a1"), "not searching in the background");
     s.set_background_search(true);
+    s.set_low_power(true);
+    s.tick();
+    assert!(!s.search_index_open("a1"), "not on low power");
+    s.set_low_power(false);
     s.tick();
     assert!(s.search_index_open("a1"), "opened ahead");
     assert_eq!(s.search_stats().reader_pages, 0, "nothing of it read yet");

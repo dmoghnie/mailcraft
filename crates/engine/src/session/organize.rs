@@ -165,6 +165,21 @@ impl Session {
         self.apply_op(&s.account, Op::Move { keys: vec![key], to: back });
     }
 
+    /// On battery or in Low Power Mode (`on`), what [`Session::tick`] does only ahead of need
+    /// waits until power comes back: summaries' texts made and search indexes opened before any
+    /// search, and search by meaning's passes (a model embedding mail, on this computer's
+    /// processor or graphics card when it's a local one). A pass already running goes on. What
+    /// comes due by the clock (snoozes, the Outbox, automations, open loops, follow-ups) doesn't
+    /// wait. Work in the background sets it; the window never does.
+    pub fn set_low_power(&mut self, on: bool) {
+        self.low_power = on;
+    }
+
+    /// Whether what's done ahead of need waits ([`Session::set_low_power`]).
+    pub fn low_power(&self) -> bool {
+        self.low_power
+    }
+
     /// Bring back snoozed mail that is due (and what else waits for its time: the list's date
     /// headings on a new day). Called often (each frame, each CLI run): cheap when nothing is due.
     pub fn tick(&mut self) {

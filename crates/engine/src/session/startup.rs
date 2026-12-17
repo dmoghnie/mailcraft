@@ -140,6 +140,7 @@ impl Session {
             cal_day: None,
             free_slot: None,
             search_state: Default::default(),
+            low_power: false,
             shown: 0,
             body: Default::default(),
             importing: Imports::default(),

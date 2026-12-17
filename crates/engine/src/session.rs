@@ -574,6 +574,9 @@ pub struct Session {
     pub(crate) free_slot: Option<(i64, i64)>,
     /// Search: the one running (or done and shown), and what it keeps between searches.
     search_state: searching::SearchState,
+    /// On battery or in Low Power Mode (set by work in the background): what [`Session::tick`]
+    /// does ahead of need waits ([`Session::set_low_power`]).
+    low_power: bool,
     /// How many times a message was shown in the reading pane ([`Session::messages_shown`]).
     shown: u64,
     /// The open message's body, when it's got ready on another thread.

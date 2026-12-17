@@ -281,9 +281,10 @@ impl Session {
         }
     }
 
-    /// Whether texts may be made ahead now: searching in the background, and room.
+    /// Whether texts may be made ahead now: searching in the background, not on low power
+    /// ([`Session::set_low_power`]), and room.
     fn texts_ahead_allowed(&self) -> bool {
-        self.search_state.background && self.search_state.texts.room_ahead()
+        self.search_state.background && !self.low_power && self.search_state.texts.room_ahead()
     }
 
     /// The threads texts are made aside on, started the first time they're asked for (`None`:
