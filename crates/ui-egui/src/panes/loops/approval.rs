@@ -16,8 +16,8 @@ use crate::{Action, widgets};
 
 /// The days an approval may last, to choose from.
 const DAYS: [i64; 5] = [7, 14, 30, 60, 90];
-/// The most of the message's text the card shows, in characters.
-const BODY_SHOWN: usize = 600;
+/// The tallest the message's text grows on the card before it scrolls, in points.
+const BODY_HEIGHT: f32 = 240.0;
 
 /// What the person chose on the card, kept between frames.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -82,7 +82,7 @@ pub(crate) fn card(t: &Tokens, ui: &mut Ui, l: &LoopItem, call: &str, asked: &As
             let why = tf!("Asked because {why}", why = crate::i18n::error(&asked.why));
             ui.add(egui::Label::new(RichText::new(why).font(theme::regular(CAPTION)).color(t.dim)).wrap());
             ui.add_space(GAP_S);
-            message(t, ui, asked);
+            message(t, ui, l, asked);
             ui.add_space(GAP_S);
             recipients(t, ui, &mut c);
             ui.add_space(GAP_S);
@@ -106,13 +106,15 @@ pub(crate) fn card(t: &Tokens, ui: &mut Ui, l: &LoopItem, call: &str, asked: &As
     ui.data_mut(|d| d.insert_temp(id, c));
 }
 
-/// Its subject and the start of its text.
-fn message(t: &Tokens, ui: &mut Ui, asked: &Asked) {
+/// Its subject and its text, all of it (scrolled when long): what's approved is what was read.
+fn message(t: &Tokens, ui: &mut Ui, l: &LoopItem, asked: &Asked) {
     let subject = if asked.subject.trim().is_empty() { tl!("(no subject)").to_string() } else { asked.subject.clone() };
     ui.label(RichText::new(tf!("Subject: {subject}", subject = subject)).font(theme::semibold(CAPTION)).color(t.text));
     egui::Frame::new().fill(t.surface).corner_radius(crate::sizes::CONTROL_RADIUS).inner_margin(Margin::same(8)).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.add(egui::Label::new(RichText::new(widgets::shorten(&asked.body, BODY_SHOWN)).font(theme::regular(CAPTION)).color(t.text)).wrap());
+        egui::ScrollArea::vertical().id_salt(("loop-approval-text", &l.id)).max_height(BODY_HEIGHT).auto_shrink([false, true]).show(ui, |ui| {
+            ui.add(egui::Label::new(RichText::new(&asked.body).font(theme::regular(CAPTION)).color(t.text)).wrap());
+        });
     });
 }
 

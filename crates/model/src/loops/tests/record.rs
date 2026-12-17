@@ -142,3 +142,12 @@ fn a_message_asked_about_is_read_back_within_its_caps() {
     assert_eq!(a.body.chars().count(), ASKED_BODY_MOST);
     assert_eq!(a.why.chars().count(), 1_000);
 }
+
+/// A message asked about is kept whole, however long a loop's message may be: the person
+/// approves all of what goes.
+#[test]
+fn a_message_asked_about_is_kept_whole() {
+    let body = format!("{}And the rest.", "b".repeat(LOOP_BODY_MOST - 20));
+    let l = LoopItem { asked: Some(Asked { body: body.clone(), ..Asked::default() }), ..agent_loop() }.sound().expect("a loop");
+    assert_eq!(l.asked.map(|a| a.body), Some(body));
+}

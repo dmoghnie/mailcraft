@@ -64,8 +64,9 @@ pub const HOLD_MINS_DEFAULT: u32 = 5;
 pub const LOOP_BODY_MOST: usize = 64 << 10;
 /// The longest subject it gives one, in characters.
 pub const LOOP_SUBJECT_MOST: usize = 500;
-/// The most of a message waiting for approval a loop keeps to show, in characters.
-pub const ASKED_BODY_MOST: usize = 2_000;
+/// The most of a message waiting for approval a loop keeps to show, in characters: all a
+/// message may hold, since the person approves what they've read, all of it.
+pub const ASKED_BODY_MOST: usize = LOOP_BODY_MOST;
 
 /// An address as long as one may be (RFC 5321's path).
 const ADDRESS_MOST: usize = 256;
@@ -136,7 +137,7 @@ pub struct Asked {
     pub to: Vec<String>,
     pub cc: Vec<String>,
     pub subject: String,
-    /// Its text, the first [`ASKED_BODY_MOST`] characters.
+    /// Its text, all of it (the first [`ASKED_BODY_MOST`] characters).
     pub body: String,
     /// Why the person is asked ([`Why::said`]).
     pub why: String,
