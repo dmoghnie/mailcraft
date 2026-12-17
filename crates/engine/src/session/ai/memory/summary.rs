@@ -38,10 +38,17 @@ fn line(fact: &Fact) -> String {
 /// pinned, kept facts by kind and age, to [`SUMMARY_MOST`] characters, how many more recall
 /// finds, and how to use the tools.
 pub fn summary_of(book: &Book, may: impl Fn(&Fact) -> bool) -> String {
+    summary_held(book, may).0
+}
+
+/// [`summary_of`], and the accounts the facts it names come from: a chat told it holds their
+/// mail, as one that recalled them does.
+fn summary_held(book: &Book, may: impl Fn(&Fact) -> bool) -> (String, Vec<String>) {
     let given: Vec<&Fact> = book.facts.values().filter(|f| may(f)).collect();
     let mut pinned: Vec<&Fact> = given.iter().copied().filter(|f| f.in_summary()).collect();
     pinned.sort_by(|a, b| (a.kind, a.created, &a.id).cmp(&(b.kind, b.created, &b.id)));
     let mut lines = Vec::new();
+    let mut sources: Vec<String> = Vec::new();
     let mut size = 0usize;
     for fact in pinned {
         let l = line(fact);
@@ -51,6 +58,11 @@ pub fn summary_of(book: &Book, may: impl Fn(&Fact) -> bool) -> String {
         }
         size = size.saturating_add(n);
         lines.push(l);
+        for source in &fact.sources {
+            if !sources.contains(source) {
+                sources.push(source.clone());
+            }
+        }
     }
     let more = given.len().saturating_sub(lines.len());
     let notes = if lines.is_empty() { "(none pinned)".to_string() } else { lines.join("\n") };
@@ -59,7 +71,7 @@ pub fn summary_of(book: &Book, may: impl Fn(&Fact) -> bool) -> String {
         1 => "\n1 more: use recall.".into(),
         n => format!("\n{n} more: use recall."),
     };
-    format!("{FRAMING}\n<memory>\n{notes}\n</memory>{more}\n{HOW}")
+    (format!("{FRAMING}\n<memory>\n{notes}\n</memory>{more}\n{HOW}"), sources)
 }
 
 /// A chat's summary for one model, as it was told it.
@@ -71,6 +83,8 @@ pub(crate) struct Told {
     reach: Vec<bool>,
     /// What it was told: empty while memory was off or locked.
     text: String,
+    /// The accounts the facts it was told come from.
+    sources: Vec<String>,
     /// When it was told, in summaries taken: the oldest goes first past [`TOLD_MOST`].
     order: u64,
 }
@@ -91,34 +105,36 @@ impl Session {
 
     /// The summary `profile` is given now: empty where memory is off, locked or not read yet,
     /// and for an outside agent.
-    fn memory_summary_now(&self, profile: &AiProfile) -> String {
+    fn memory_summary_now(&self, profile: &AiProfile) -> (String, Vec<String>) {
         let m = &self.ai.memory;
         if self.prefs.ai.memory_off || profile.agent || !m.readable() {
-            return String::new();
+            return (String::new(), Vec::new());
         }
         let prefs = &self.prefs.ai;
-        summary_of(m.book(), |f| visible(f, profile, prefs))
+        summary_held(m.book(), |f| visible(f, profile, prefs))
     }
 
     /// Chat `chat`'s summary for `profile` kept as it was told, or taken now when there's none
     /// or the person changed memory, what the model may read changed, or memory was turned off
-    /// or on since.
-    pub(in crate::session::ai) fn memory_tell(&mut self, chat: &str, profile: &AiProfile) {
+    /// or on since. The accounts the facts it tells come from: the chat holds their mail now
+    /// (what the model writes with them may go only where that mail may).
+    pub(in crate::session::ai) fn memory_tell(&mut self, chat: &str, profile: &AiProfile) -> Vec<String> {
         self.memory_load();
         let key = (chat.to_string(), profile.id.clone());
-        if self.memory_told(&key, profile).is_some() {
-            return;
+        if let Some(told) = self.memory_told(&key, profile) {
+            return told.sources.clone();
         }
-        let text = self.memory_summary_now(profile);
+        let (text, sources) = self.memory_summary_now(profile);
         let (epoch, reach) = (self.ai.memory.book().epoch, self.memory_reach(profile));
         let tell = &mut self.ai.memory.tell;
         tell.taken = tell.taken.saturating_add(1);
-        tell.told.insert(key, Told { epoch, reach, text, order: tell.taken });
+        tell.told.insert(key, Told { epoch, reach, text, sources: sources.clone(), order: tell.taken });
         if tell.told.len() > TOLD_MOST
             && let Some(oldest) = tell.told.iter().min_by_key(|(_, t)| t.order).map(|(k, _)| k.clone())
         {
             tell.told.remove(&oldest);
         }
+        sources
     }
 
     /// What `key`'s chat was told for `profile`, while it still holds.
@@ -137,7 +153,7 @@ impl Session {
         let key = (chat.to_string(), profile.id.clone());
         let text = match self.memory_told(&key, profile) {
             Some(told) => told.text.clone(),
-            None => self.memory_summary_now(profile),
+            None => self.memory_summary_now(profile).0,
         };
         if text.is_empty() { text } else { format!("\n\n{text}") }
     }

@@ -310,8 +310,10 @@ impl Session {
             && !self.ai.assistant.let_go(id)
             && let Some((next, chat)) = self.ai_fallback(id, &w)
         {
-            self.assistant_fallback_sent(id, &next, &chat);
-            return self.ai_send(id, Waiting { chat, ..w }, &next);
+            // What the fallback is told of memory came from these accounts too: recorded so.
+            let held = self.assistant_fallback_sent(id, &next, &chat);
+            let accounts = w.accounts.iter().chain(held.iter().filter(|a| !w.accounts.contains(a))).cloned().collect();
+            return self.ai_send(id, Waiting { chat, accounts, ..w }, &next);
         }
         if w.purpose == TEST_PURPOSE {
             let test = match &result {

@@ -7,7 +7,7 @@ use serde_json::json;
 
 use super::super::summary_of;
 use super::super::{Book, Fact, Kind};
-use super::chatting::{calls, fails, from_sample, question, ready, said_by_person, send};
+use super::chatting::{calls, chat, fails, from_sample, question, questions, ready, said_by_person, send};
 
 /// What a request starts with, as the server keeps it: its instructions and its tools.
 fn start(asked: &mailcraft_model::AiChat) -> (String, String) {
@@ -49,44 +49,54 @@ fn the_start_of_each_question_stays_the_same_while_the_assistant_writes() {
 }
 
 /// A pinned fact from the sample account, whose mail may go only to a model on this computer,
-/// is in that model's summary and never in a cloud model's; once the account's mail may no
-/// longer go to any model, a chat told it before is told without it at its next question.
+/// is in that model's summary and never in a cloud model's. Once the account's mail may go to any
+/// model, a cloud chat told without it is told it at its next question; and once it may go only
+/// to a model on this computer again, that chat, which holds the account's mail now, asks the
+/// cloud no more.
 #[test]
 fn a_local_only_accounts_fact_is_in_a_local_models_summary_alone() {
     let (mut s, m) = ready("memory-summary-privacy");
     from_sample(&mut s, "Pricing: 40 an hour", true);
     said_by_person(&mut s, "Closed in August", true);
-    let local = send(&mut s, None, "Hello", Some(&m.local));
+    send(&mut s, None, "Hello", Some(&m.local));
     let (q, asked) = question(&mut s);
     assert!(asked.system.contains("Pricing: 40 an hour") && asked.system.contains("Closed in August"), "{}", asked.system);
     calls(&mut s, q, "Hi.", &[]);
-    send(&mut s, None, "Hello", Some(&m.cloud));
+    let cloud = send(&mut s, None, "Hello", Some(&m.cloud));
     let (q, asked) = question(&mut s);
     assert!(!asked.system.contains("Pricing") && asked.system.contains("Closed in August"), "{}", asked.system);
     calls(&mut s, q, "Hi.", &[]);
 
-    s.run("ai.allow", &json!({"account": "sample", "reach": "off"})).unwrap();
-    send(&mut s, Some(&local), "Again", None);
-    let (_, asked) = question(&mut s);
-    assert!(!asked.system.contains("Pricing") && asked.system.contains("Closed in August"), "privacy wins over the cache: {}", asked.system);
+    s.run("ai.allow", &json!({"account": "sample", "reach": "any"})).unwrap();
+    send(&mut s, Some(&cloud), "Again", None);
+    let (q, asked) = question(&mut s);
+    assert!(asked.system.contains("Pricing: 40 an hour"), "what it may read is read again, not kept: {}", asked.system);
+    calls(&mut s, q, "Hi.", &[]);
+
+    s.run("ai.allow", &json!({"account": "sample", "reach": "local"})).unwrap();
+    let again = s.run("assistant.send", &json!({"chat": cloud, "text": "Once more"}));
+    let sent = questions(&mut s);
+    assert!(again.is_err() || sent.is_empty(), "privacy wins over the cache: {sent:?}");
 }
 
-/// A chat's model failing, the one it falls back to (in the cloud) is sent a summary made for
-/// it: without the local-only account's fact.
+/// A chat's model failing, the one it falls back to is sent a summary made for it: a model on
+/// this computer, falling back from one in the cloud, is told the local-only account's fact the
+/// cloud model wasn't, and the chat holds that account's mail from then on.
 #[test]
 fn a_model_fallen_back_to_gets_its_own_summary() {
     let (mut s, m) = ready("memory-summary-fallback");
-    let p = json!({"id": m.local, "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1/", "model": "llama3.2", "fallback": m.cloud});
+    let p = json!({"id": m.cloud, "name": "Cloud", "api": "anthropic", "url": "https://api.anthropic.com/v1", "model": "claude-opus-5-5", "fallback": m.local});
     s.run("ai.saveProfile", &p).unwrap();
     s.take_jobs();
     from_sample(&mut s, "Pricing: 40 an hour", true);
-    send(&mut s, None, "Hello", None);
+    let c = send(&mut s, None, "Hello", Some(&m.cloud));
     let (q, asked) = question(&mut s);
-    assert!(asked.system.contains("Pricing: 40 an hour"));
+    assert!(!asked.system.contains("Pricing"), "{}", asked.system);
+    assert_eq!(chat(&mut s, &c)["accounts"], json!([]));
     fails(&mut s, q);
     let (_, fallen) = question(&mut s);
-    assert!(!fallen.system.contains("Pricing"), "{}", fallen.system);
-    assert!(fallen.system.contains("<memory>"), "a summary all the same");
+    assert!(fallen.system.contains("Pricing: 40 an hour"), "{}", fallen.system);
+    assert_eq!(chat(&mut s, &c)["accounts"], json!(["sample"]), "told the sample account's fact");
 }
 
 /// Turned off, memory is neither in the instructions nor among the tools.
@@ -121,4 +131,36 @@ fn the_summary_keeps_to_its_most() {
     assert!(notes.contains("Fact 0 ") && !notes.contains("Fact 1 "), "pinned alone, the oldest first");
     let shown = notes.lines().filter(|l| l.starts_with("- ")).count();
     assert!(said.contains(&format!("{} more: use recall.", 40 - shown)), "{said}");
+}
+
+/// A chat whose model was told a pinned fact from the sample account (whose mail may go only to
+/// a model on this computer) holds that account's mail from then on, as if it had recalled it:
+/// what the model wrote with the fact never goes to a cloud model it falls back to or is switched
+/// to, and what it remembers comes from that account too.
+#[test]
+fn a_chat_told_a_local_only_accounts_fact_holds_its_mail() {
+    let (mut s, m) = ready("memory-summary-holds");
+    let p = json!({"id": m.local, "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1/", "model": "llama3.2", "fallback": m.cloud});
+    s.run("ai.saveProfile", &p).unwrap();
+    s.take_jobs();
+    from_sample(&mut s, "Pricing: 40 an hour", true);
+    let c = send(&mut s, None, "What do we charge?", None);
+    let (q, asked) = question(&mut s);
+    assert!(asked.system.contains("Pricing: 40 an hour"), "{}", asked.system);
+    calls(&mut s, q, "", &[("remember", json!({"text": "Quotes new clients 40 an hour", "kind": "business"}))]);
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "We charge 40 an hour.", &[]);
+    assert_eq!(chat(&mut s, &c)["accounts"], json!(["sample"]), "told the sample account's fact");
+    let book = s.memory_book().unwrap();
+    let derived = book.facts.values().find(|f| f.text.starts_with("Quotes")).unwrap();
+    assert_eq!(derived.sources, vec!["sample".to_string()], "written from what came from the sample account");
+
+    send(&mut s, Some(&c), "And for a weekend?", None);
+    let (q, _) = question(&mut s);
+    fails(&mut s, q);
+    let sent = questions(&mut s);
+    assert!(sent.iter().all(|(_, a)| !serde_json::to_string(a).unwrap().contains("40 an hour")), "no fallback to the cloud: {sent:?}");
+    let switched = s.run("assistant.send", &json!({"chat": c, "text": "Ask the cloud", "profile": m.cloud}));
+    let sent = questions(&mut s);
+    assert!(switched.is_err() || sent.is_empty(), "nor switched to it: {sent:?}");
 }

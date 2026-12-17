@@ -246,7 +246,7 @@ impl Session {
 
     /// Ask chat `id`'s model about it as it is; why not, kept with the chat too.
     pub(super) fn assistant_ask(&mut self, id: &str) -> Result<(), CmdError> {
-        let chat = self.take_chat(id)?;
+        let mut chat = self.take_chat(id)?;
         if let Err(e) = self.plugin_servers_load() {
             self.prefs.ai.mcp.clear();
             log::warn!("MCP plugin library could not be read: {e}");
@@ -257,7 +257,10 @@ impl Session {
         self.memory_load();
         let asked = self.assistant_profile(&chat).map_err(|e| (e, TraceEnd::Failed)).and_then(|p| {
             // What it's told of memory is taken once, and kept while it holds: the same each step.
-            self.memory_tell(&chat.id, &p);
+            // The mail its facts came from is in the chat now, as a recalled fact's is.
+            for source in self.memory_tell(&chat.id, &p) {
+                chat.holds(&source);
+            }
             let (system, tools) = self.asked_with(&chat, &p);
             self.fitted(&chat, &p, system, tools).map(|f| (p, f)).map_err(|e| (e, TraceEnd::ContextFull))
         });
@@ -265,7 +268,6 @@ impl Session {
         let chat_origin = chat.automation_origin.is_some();
         let turns = chat.turns.len();
         let shortened = asked.as_ref().map_or(0, |(_, f)| shortened_count(&chat, &f.request));
-        let mut chat = chat;
         if let Ok((p, f)) = &asked {
             // What a compaction left out stays out of the requests after it.
             compacted(&mut chat, &p.id, f.left);
@@ -312,9 +314,17 @@ impl Session {
 
     /// Replace the first model's estimate when a different fitted request is actually dispatched,
     /// and keep what its compaction left out for that model's next request.
-    pub(crate) fn assistant_fallback_sent(&mut self, q: u64, profile: &AiProfile, request: &AiChat) {
+    /// The accounts the facts it's told of memory come from: the question holds their mail too.
+    pub(crate) fn assistant_fallback_sent(&mut self, q: u64, profile: &AiProfile, request: &AiChat) -> Vec<String> {
+        let mut held = Vec::new();
         if let Some(id) = self.ai.assistant.asking.get(&q).cloned() {
-            self.memory_tell(&id, profile);
+            let scoped = self.ai.assistant.chats.get(&id).and_then(|chat| self.scoped_profile(chat, profile.clone()).ok());
+            held = scoped.map(|p| self.memory_tell(&id, &p)).unwrap_or_default();
+            if let Some(chat) = self.ai.assistant.chats.get_mut(&id) {
+                for source in &held {
+                    chat.holds(source);
+                }
+            }
         }
         if let Some(Ok(f)) = self.assistant_refit(q, profile)
             && let Some(chat) = self.ai.assistant.asking.get(&q).cloned().and_then(|id| self.ai.assistant.chats.get_mut(&id))
@@ -329,6 +339,7 @@ impl Session {
             let now = self.clock.now;
             self.ai.assistant.traces.ask(id, profile, estimated, request.max_tokens, omitted, shortened, now);
         }
+        held
     }
 
     /// Question `q`'s chat fitted again for `profile`, a fallback that may take in less than the
