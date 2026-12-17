@@ -17,6 +17,8 @@ pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("loop.pause", "Pause a loop", WHERE, |s, v| s.loop_pause(v, true)).params(r#"{"loop": string}"#),
         CommandSpec::new("loop.resume", "Resume a loop", WHERE, |s, v| s.loop_pause(v, false)).params(r#"{"loop": string}"#),
         CommandSpec::new("loop.revokeApproval", "Take back a loop's approval to send", WHERE, |s, v| s.loop_revoke(v)).params(r#"{"loop": string}"#),
+        CommandSpec::new("loop.reportToInbox", "Show a loop's report in the Inbox", WHERE, |s, v| s.loop_report_to_inbox(v))
+            .params(r#"{"loop": string, "message": string (the Message-ID of a delivery or read report attached to it)}"#),
         // Deleting for good: agents are asked first.
         CommandSpec::new("loop.delete", "Delete a loop", WHERE, |s, v| s.loop_delete(v)).params(r#"{"loop": string (done or failed)}"#).asks(),
     ]

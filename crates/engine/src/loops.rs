@@ -3,11 +3,16 @@
 //! and whether the agent may send without asking are the model's (`mailcraft_model::loops`,
 //! pure); this is the part that needs the session: the loops kept in `loops.json`, sealed with
 //! the chats' key (`keeping.rs`), what the person's `loop.*` commands do (`commands.rs`; their
-//! table is `cmd/tasks/loops.rs`), and what `loops.open` answers (`open.rs`).
+//! table is `cmd/tasks/loops.rs`), what `loops.open` answers (`open.rs`), what sets them moving
+//! (`triggers.rs`), the agent woken for them (`waking.rs`), and the delivery and read reports
+//! attached to them (`reports.rs`).
 
 mod commands;
 mod keeping;
 mod open;
+mod reports;
+mod triggers;
+mod waking;
 
 pub use keeping::{CLOSED_KEPT_DAYS, KEPT_MOST, OPEN_MOST};
 pub use mailcraft_model::loops::*;

@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 
 use super::open::brief;
-use super::{CreatedBy, GOAL_MOST, LoopEvent, LoopItem, PersonAct, ThreadRef, Trigger, Wake, WakeWhy, addresses, message_id, subject_key};
+use super::{CreatedBy, GOAL_MOST, LoopEvent, LoopItem, PersonAct, ThreadRef, Trigger, Wake, WakeCause, WakeWhy, addresses, message_id, subject_key};
 use crate::{CmdError, CmdResult, Session, p};
 
 const DAY: i64 = 86_400;
@@ -18,7 +18,9 @@ fn loop_param(v: &Value) -> Result<&str, CmdError> {
 
 /// `act` done to the loop named: the loop as it is after it.
 fn act(s: &mut Session, v: &Value, act: PersonAct) -> CmdResult {
-    let step = s.loop_step(loop_param(v)?, Trigger::Person(act))?;
+    // Reopened or resumed, the agent works on it again.
+    let cause = if act == PersonAct::Reopen { WakeCause::Reopened } else { WakeCause::Resumed };
+    let step = s.loop_trigger(loop_param(v)?, Trigger::Person(act), cause, Vec::new())?;
     Ok(json!({"loop": brief(&step.item)}))
 }
 
@@ -58,7 +60,7 @@ fn track(s: &mut Session, v: &Value) -> CmdResult {
     if let Some(l) = s.loop_items().iter().find(|l| !l.state.closed() && l.follows(&id)) {
         return Ok(json!({"loop": brief(l), "already": true}));
     }
-    let wake = p::str(v, "deadline").map(|d| deadline(s, d)).transpose()?.map(|at| Wake { at, why: WakeWhy::NoReplyBy });
+    let wake = p::str(v, "deadline").map(|d| deadline(s, d)).transpose()?.map(|at| Wake { at, why: WakeWhy::NoReplyBy, by_mail: false });
     let given = p::str(v, "goal").map(str::trim).filter(|g| !g.is_empty());
     if given.is_some_and(|g| g.chars().count() > GOAL_MOST) {
         return Err(CmdError::Params(format!("`goal`: at most {GOAL_MOST} characters")));

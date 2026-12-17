@@ -17,9 +17,14 @@ use serde::{Deserialize, Serialize};
 
 mod gate;
 mod state;
+mod wake;
 
 pub use gate::{Context, Limits, Outgoing, Run, Used, Verdict, Why, gate, read_outside, used};
 pub use state::{PersonAct, Refused, Step, Trigger, next};
+pub use wake::{
+    Over, WAKE_MESSAGES_MOST, WAKES_A_DAY, WAKES_A_DAY_PER_LOOP, WAKES_AT_ONCE, WAKES_WAITING_MOST, WORK_LOOKED_AHEAD, WakeAsk, WakeCause, Wakes,
+    chaser_at, wake_text,
+};
 
 /// The document open loops are kept in.
 pub const LOOPS_DOC: &str = "loops.json";
@@ -187,12 +192,16 @@ impl LoopState {
 }
 
 /// When a loop wakes, and why.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Wake {
     /// Unix seconds.
     pub at: i64,
     pub why: WakeWhy,
+    /// A retry's: incoming mail began the wake that failed, so the one tried again is started by
+    /// mail too (Always allow and the scripts' web stay off; owner decisions 2 and 5).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_mail: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -321,6 +330,8 @@ pub enum EventKind {
     Delivered,
     Delayed,
     DeliveryFailed,
+    /// The outgoing server doesn't send delivery reports: none will come.
+    NoReports,
     Read,
     Disposition,
     Reply,

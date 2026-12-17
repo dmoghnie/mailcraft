@@ -79,7 +79,7 @@ fn a_loop_without_its_id_or_account_is_none() {
 fn a_loop_reads_back_as_it_was_kept() {
     let l = LoopItem {
         approval: Some(approval()),
-        wake: Some(Wake { at: NOW + DAY, why: WakeWhy::NoReplyBy }),
+        wake: Some(Wake { at: NOW + DAY, why: WakeWhy::NoReplyBy, by_mail: false }),
         sends: vec![LoopSend {
             compose_id: 4,
             outbox: Some(2),

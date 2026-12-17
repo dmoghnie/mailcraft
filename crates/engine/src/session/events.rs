@@ -167,6 +167,7 @@ impl Session {
                 self.invitation_body(&key);
                 self.assistant_body(&key, None);
                 self.drafting_body(&key, false);
+                self.loops_body(&key, &raw);
                 // Downloaded now, or read from the cache: a pass finds which. A local account's
                 // (a data file's) is always read from it, nothing new to index.
                 if !self.account(&key.account).is_none_or(AccountState::is_local) {
@@ -177,6 +178,7 @@ impl Session {
             Event::BodyFailed { key, error } => {
                 self.assistant_body(&key, Some(&error));
                 self.drafting_body(&key, true);
+                self.loops_body_failed(&key);
                 self.source_failed(&key, &error);
                 self.transfer_failed(&key, &error);
                 self.archive_source(&key, true);
@@ -189,7 +191,8 @@ impl Session {
                     r.error = Some(error);
                 }
             }
-            Event::Sent { id, .. } => {
+            Event::Sent { account, id } => {
+                self.loops_sent(&account, id);
                 if let Some(c) = self.compose_by_id(id) {
                     self.finish_sent(&c, true, "Message sent".into());
                 } else {
@@ -205,6 +208,7 @@ impl Session {
             Event::Queued { account, id, error, kind } => {
                 self.note_untrusted_certificate(&account, &kind);
                 self.offer_graph(&account, &error);
+                self.loops_queued(&account, id, &error);
                 if let Some(c) = self.compose_by_id(id) {
                     // It's safe in the Outbox: as far as the user is concerned, the message is done
                     // (a Replied/Forwarded flag stays owed until delivery).
@@ -214,7 +218,10 @@ impl Session {
                 }
                 self.after_outbox_change();
             }
-            Event::SendFailed { account, id, error } => self.send_failed(&account, id, error),
+            Event::SendFailed { account, id, error } => {
+                self.loops_send_failed(&account, id, &error);
+                self.send_failed(&account, id, error)
+            }
             Event::OpFailed { account, op, error } => self.op_failed(account, &op, &error),
             Event::Replaced { from, to } => self.replaced(from, to),
             Event::OpenUrl { url } => {
@@ -285,7 +292,7 @@ impl Session {
             }
             // Only an agent's sends ask for delivery reports; what comes of the ask is theirs
             // to note (open loops), and nothing for the person to be told.
-            Event::DeliveryReports { account, id, offered } => log::info!("{account}: message {id}: delivery reports asked for: {offered}"),
+            Event::DeliveryReports { account, id, offered } => self.loops_delivery_reports(&account, id, offered),
         }
     }
 

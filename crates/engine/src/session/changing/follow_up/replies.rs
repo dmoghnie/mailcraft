@@ -125,25 +125,25 @@ fn is_zero(n: &i64) -> bool {
     *n == 0
 }
 
-/// A message that may answer watched mail.
-struct Reply {
+/// A message that may answer watched mail (open loops' replies are found by it too).
+pub(crate) struct Reply {
     /// Its own Message-ID (empty: none).
-    id: String,
+    pub(crate) id: String,
     /// When it came ([`Summary::when`]).
-    when: i64,
+    pub(crate) when: i64,
     /// The watched mail it names.
-    names: Vec<String>,
+    pub(crate) names: Vec<String>,
     /// Naming no message: its subject ([`subject_key`]) and who it's from (in lower case), when
     /// it's a reply's from one watched mail went to.
-    subject_from: Option<(String, String)>,
+    pub(crate) subject_from: Option<(String, String)>,
 }
 
 /// What's watched for, as a message is looked at for whether it answers it.
-struct Watched {
-    ids: HashSet<String>,
-    subjects: HashSet<String>,
-    sent_to: HashSet<String>,
-    mine: HashSet<String>,
+pub(crate) struct Watched {
+    pub(crate) ids: HashSet<String>,
+    pub(crate) subjects: HashSet<String>,
+    pub(crate) sent_to: HashSet<String>,
+    pub(crate) mine: HashSet<String>,
 }
 
 impl Watched {
@@ -152,7 +152,7 @@ impl Watched {
     /// to.
     ///
     /// [`is_answer_subject`]: mailcraft_model::thread::is_answer_subject
-    fn reply(&self, m: &Summary) -> Option<Reply> {
+    pub(crate) fn reply(&self, m: &Summary) -> Option<Reply> {
         let from = m.from.email.trim().to_ascii_lowercase();
         if m.bulk || self.mine.contains(&from) {
             return None;

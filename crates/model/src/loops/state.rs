@@ -54,8 +54,9 @@ pub enum Trigger {
     Escalate { why: String },
     /// A wake of the agent ran.
     WakeRan { chat: String },
-    /// A wake of the agent failed (the model, the budget, privacy).
-    WakeFailed { why: String },
+    /// A wake of the agent failed (the model, the budget, privacy): `by_mail`, incoming mail
+    /// began it, and so does the wake that tries it again.
+    WakeFailed { why: String, by_mail: bool },
     /// What the person did.
     Person(PersonAct),
 }
@@ -346,7 +347,7 @@ fn woke(to: &mut LoopItem, trigger: Trigger, now: i64) -> Result<bool, Refused> 
                 to.chats.drain(..over);
             }
         }
-        Trigger::WakeFailed { why } => {
+        Trigger::WakeFailed { why, by_mail } => {
             let failed = to.failed_wakes.saturating_add(1).min(FAILED_WAKES_MOST);
             to.noted(event(EventKind::WakeFailed, &why, now));
             if matches!(to.state, LoopState::Sending { .. } | LoopState::AwaitingApproval { .. }) {
@@ -358,7 +359,7 @@ fn woke(to: &mut LoopItem, trigger: Trigger, now: i64) -> Result<bool, Refused> 
             } else if failed < FAILED_WAKES_MOST {
                 escalate(to, &why, now);
                 let after = RETRY_AFTER.saturating_mul(i64::from(failed));
-                to.wake = Some(Wake { at: now.saturating_add(after), why: WakeWhy::Retry });
+                to.wake = Some(Wake { at: now.saturating_add(after), why: WakeWhy::Retry, by_mail });
                 to.failed_wakes = failed;
             } else {
                 escalate(to, &format!("{FAILED_WAKES_MOST} wakes failed in a row: {why}"), now);
