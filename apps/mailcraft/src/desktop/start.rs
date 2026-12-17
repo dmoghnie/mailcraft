@@ -108,6 +108,13 @@ pub(crate) fn commands(app: &mut MailApp, args: &[String]) {
                     app.open_chat(chat.to_string());
                 }
             }
+            // An open loop in Open loops (`{"loop": …}`): one that needs the person, from its
+            // notification, from work in the background.
+            "ui.openLoop" => {
+                if let Some(id) = p.get("loop").and_then(|v| v.as_str()) {
+                    app.open_loop(id.to_string());
+                }
+            }
             // A message opened and answered (`{"key": …}`), its reply written once it has come:
             // a new-mail notification's Reply, from work in the background.
             "ui.reply" => {
@@ -226,5 +233,16 @@ mod tests {
         assert!(!a.session.prefs.assistant_pane.shown);
         cmd(&mut a, r#"ui.openChat={"chat":"c1"}"#);
         assert!(a.session.prefs.assistant_pane.shown);
+    }
+
+    /// The window work in the background starts at an open loop (from its notification) shows
+    /// Open loops; one named without a loop leaves the view be.
+    #[test]
+    fn ui_open_loop_shows_open_loops() {
+        let mut a = app();
+        cmd(&mut a, "ui.openLoop={}");
+        assert_ne!(a.session.view, mailcraft_engine::View::Loops);
+        cmd(&mut a, r#"ui.openLoop={"loop":"l0000000001"}"#);
+        assert_eq!(a.session.view, mailcraft_engine::View::Loops);
     }
 }

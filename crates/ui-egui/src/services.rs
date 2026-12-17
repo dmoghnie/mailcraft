@@ -227,6 +227,8 @@ pub enum Opens {
     Reply(mailcraft_engine::model::MessageKey),
     /// This chat with MailCraft's AI, in its pane (what it proposed, to approve).
     Chat(String),
+    /// This open loop, in Open loops (it needs the person).
+    Loop(String),
 }
 
 /// Platform services the UI needs.
