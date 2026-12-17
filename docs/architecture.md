@@ -225,7 +225,12 @@ and `cargo xtask sizes` enforces them.
   messages with one script, or without scripts to say that one could; how each went (its questions, steps, tools by name and outcome, tokens, how it
   ended), never what was said, is kept 30 days in `ai-trace.json` (`trace.rs`,
   `assistant.trace`). Stopped as it's written, what came of an answer is kept
-  (`ChatTurn::stopped`) until it's asked again.
+  (`ChatTurn::stopped`) until it's asked again. The model keeps a plan of a task of several
+  steps with `update_plan` (`exchange/plan.rs`): a checklist of at most 12 items, each pending,
+  in progress or done, each update in place of the last. It changes nothing of the person's, so
+  it's never a proposal, nor a find that puts a change beside it off; it's kept on the chat
+  (`Chat::plan`, with the turn that wrote it), shown above that reply, and never in the record
+  or the log.
 - **Scripts** (code mode, `session/ai/assistant/script/`): a model the person lets
   (`AiProfile::scripts`) gets `run_script`, a script in Rhai (MIT or Apache-2.0, through a fork
   pinned in `[patch.crates-io]`: `compact_str` in place of `smartstring`, and a limit on how deep

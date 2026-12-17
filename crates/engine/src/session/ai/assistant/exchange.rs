@@ -17,7 +17,10 @@ use crate::{CmdError, Session};
 mod branches;
 mod decisions;
 mod pending;
+mod plan;
 mod scope;
+pub use plan::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState};
+pub(super) use plan::{PLAN_TOOL, plan_tool};
 pub(super) use scope::PluginScope;
 
 /// Choices that apply when dispatching a message.
@@ -427,8 +430,8 @@ impl Session {
         // off, for the model to propose again with the others what it finds leads to: the
         // person approves them together, at once. Beside one that failed or never ran, nothing
         // was found: the change stands.
-        // A script's own calls are its; what it read makes it a find.
-        let mine = |r: &ToolRun| r.part_of.is_none();
+        // A script's own calls are its; what it read makes it a find. The plan finds nothing.
+        let mine = |r: &ToolRun| r.part_of.is_none() && r.tool != PLAN_TOOL;
         let finding = chat
             .runs
             .iter()

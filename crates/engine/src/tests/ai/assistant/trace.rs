@@ -6,6 +6,8 @@
 use super::*;
 use crate::{AiProfile, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST};
 
+mod plan;
+
 fn replies(s: &mut Session, chat: Option<&str>) -> Vec<Value> {
     let v = match chat {
         Some(c) => json!({"chat": c}),

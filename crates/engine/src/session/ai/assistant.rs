@@ -45,6 +45,7 @@ pub use context::{
     ITEMS_MOST as CONTEXT_ITEMS_MOST, LeftOut,
 };
 pub(super) use context::{MESSAGE_CHARS, cut};
+pub use exchange::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState};
 pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as assistant_message_link};
 #[doc(hidden)]
 pub use script::run_script_against;
@@ -145,6 +146,10 @@ pub struct Chat {
     /// switch back to. Only the version shown is sent to its model.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub forks: Vec<Fork>,
+    /// The model's plan for what the person asked, as it last wrote it (`update_plan`): shown
+    /// above the reply that wrote it ([`Chat::plan_of`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plan: Option<Plan>,
 }
 
 /// A chat's versions from turn `at` on.

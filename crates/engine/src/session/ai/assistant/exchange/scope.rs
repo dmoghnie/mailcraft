@@ -154,7 +154,7 @@ impl Session {
             return tools::reads(name) || chat.skill.as_deref().is_none_or(|name| self.skill_on(name).is_some_and(|s| s.tools == SkillTools::All));
         }
         match name {
-            "list_folders" | "find_messages" | "grep_messages" | "read_message" | changes::LIST_RULES => true,
+            "list_folders" | "find_messages" | "grep_messages" | "read_message" | changes::LIST_RULES | super::PLAN_TOOL => true,
             "move_messages"
             | "delete_messages"
             | "mark_messages"
