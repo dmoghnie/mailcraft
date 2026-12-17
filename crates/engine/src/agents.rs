@@ -72,7 +72,7 @@ const COMMITMENTS_PERSON_ONLY_SAID: &str = "Only the person using MailCraft says
 /// Why an agent can't approve or decline what MailCraft's AI sends, reopen a loop or resume one the
 /// person paused (each wakes it, and a paused loop sends nothing without asking) or change how
 /// it sends: an agent mustn't approve its own messages, nor lift the person's stops.
-const LOOPS_PERSON_ONLY_SAID: &str =
+pub(crate) const LOOPS_PERSON_ONLY_SAID: &str =
     "Only the person using MailCraft approves what its AI sends in an open loop, reopens or resumes one, and says how it sends (AI settings)";
 /// Why an agent can't decide what MailCraft's AI proposed from the review inbox: many at once,
 /// from chats, automations and loops alike, is the person's to do.
@@ -185,6 +185,13 @@ impl Session {
         // Approving with Always allow makes a rule: the person's alone, as `assistant.allow` is.
         if id == "assistant.decide" && params.get("always").and_then(Value::as_bool) == Some(true) {
             return Err(ALWAYS_PERSON_ONLY_SAID.into());
+        }
+        // Approving a loop's message, or a proposed loop, one by one is `loop.approve`'s and
+        // `loop.approveStart`'s, the person's alone: not through the command for every proposal.
+        if id == "assistant.decide"
+            && let Some(why) = self.agent_decides_loop_send(params)
+        {
+            return Err(why);
         }
         if (id == "rules.serverSave" && self.server_save_sends_more(params)) || (id == "rules.serverSwitch" && self.server_switch_sends_more(params))
         {

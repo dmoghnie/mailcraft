@@ -95,7 +95,7 @@ AI agents connected over MCP read the loops, the mail waited on and the commitme
 `open_loops`, only for the accounts they may read ([MCP](mcp.md)). A command they ask to run is
 asked about in the window first; approving a loop's message (`loop.approve`), starting a proposed
 loop (`loop.approveStart`), declining, reopening or resuming one, and changing how the AI sends
-are refused to them.
+are refused to them, and so is approving either through `assistant.decide`.
 
 ## Commands
 

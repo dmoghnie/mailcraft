@@ -827,18 +827,14 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   unknown. Reading mail for commitments, and how long the AI's messages wait in the Outbox, have
   no switch in the window yet. On Windows, a loop's notification brings MailCraft forward but
   doesn't open the loop. The daily counts of the agent's wakes and of commitment questions start
-  again when MailCraft restarts. An AI agent connected over MCP may ask to run
-  `assistant.decide`, which approves whatever a chat proposed, a loop's message too; it's asked
-  about in the window first, as every command of theirs is.
+  again when MailCraft restarts.
 - **Workaround:** Treat a delivery state of "No report yet" as unknown, not failed. Use
   `options.commitments` and `options.agentSendHold` from `mailcraft-cli run`. Open Open loops
-  from the folder pane after a notification on Windows. Deny an agent's `assistant.decide` for a
-  loop's chat, and approve its message on the loop's own card.
+  from the folder pane after a notification on Windows.
 - **Cause:** RFC 3461's parameters are SMTP's; JMAP's `EmailSubmission` delivery status, and
   Graph's and EWS's receipt flags, aren't wired in yet. Windows' toasts carry a link that names a
   message, not a loop, and no buttons ([gap 42](#42-windows-no-buttons-on-new-mail-notifications)).
-  The counts are kept in memory. `assistant.decide` is one command for every proposal, and which
-  chat's proposal it approves is only known once the chat is read.
+  The counts are kept in memory.
 
 ## Not planned
 

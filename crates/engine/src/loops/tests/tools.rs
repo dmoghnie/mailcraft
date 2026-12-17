@@ -298,6 +298,11 @@ fn a_proposed_loop_is_never_approved_with_others() {
     assert!(s.run("review.decide", &both).is_err());
     assert!(s.loop_items().is_empty(), "nothing started from Waiting for you");
     assert!(s.store.as_ref().unwrap().outbox(&account).is_empty(), "nothing went");
+    // Nor by an outside agent, one by one: that's loop.approveStart's, the person's.
+    s.prefs.agents = true;
+    s.prefs.agents_run = true;
+    let refused = s.agent_may_run("assistant.decide", &json!({"chat": c, "call": "call_0", "approve": true})).unwrap_err();
+    assert!(refused.contains("Only the person"), "{refused}");
     s.run("assistant.decide", &json!({"chat": c, "approve": false})).unwrap();
     let declined = chat(&mut s, &c)["chat"]["runs"].as_array().cloned().unwrap_or_default();
     assert!(declined.iter().all(|r| r["state"] == "declined"), "{declined:?}");
