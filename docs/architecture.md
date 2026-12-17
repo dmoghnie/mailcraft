@@ -513,6 +513,70 @@ How it works:
 - **Sending:** `Session::send_block` says why an account can't send. `Session::deliver`, which
   every way of sending goes through, refuses to send from such an account.
 
+## Work in the background
+
+On a Mac, **File › Options › General › Work in the background when MailCraft is closed** (off
+at first) has MailCraft check mail, run automations and wake waiting work (snoozes, mail sent
+later, open loops' chasers, follow-ups) with its window closed. Nothing of it runs anywhere but
+this Mac, and it talks only to your own mail servers and the models you added.
+
+- **The login agent.** Turning it on writes a launch agent,
+  `~/Library/LaunchAgents/io.github.zidan44.MailCraft.background.plist`, and loads it at once
+  (`launchctl bootstrap`); macOS then says MailCraft added a background item, and starts it again
+  at each sign-in (`apps/mailcraft/src/platform/background_agent.rs`). It starts the app's own
+  program with `--background` (and `--data` when the data folder was chosen): the same signed
+  program, so it reads the keychain as the window does, without asking. It has no window, Dock
+  icon or menu bar and draws nothing. The agent runs as a background process (macOS may slow its
+  timers and disk use), only in your own graphical session, and is started again only when it
+  crashed, at most once a minute.
+- **Turning it off:** the same switch; `mailcraft --background off` in a terminal
+  (`--background on` and `status` too); or **System Settings › General › Login Items**, where
+  MailCraft can be turned off among the apps allowed in the background (Options then says so).
+  Turning it off asks the running process to end, lets the agent go (`launchctl bootout`) and
+  deletes its file. An app moved or deleted leaves the file naming a program that's gone: macOS
+  then fails to start it once at each sign-in, until `mailcraft --background off`, from the app
+  where it is now, takes it away (or the switch there turns it on again, for that copy).
+- **What runs with the window closed:** the window's own logic, pass after pass, with nothing
+  drawn (`apps/mailcraft/src/background/run.rs` calls `MailApp::logic` on a bare egui context):
+  mail taken in and announced, `Session::tick`'s timers, automations, open loops, backups and
+  compaction while left alone, and the agents' store. AI agents' reads are answered there too,
+  while agents are let in (`mailcraft-cli mcp` reads through it); what needs you starts the
+  window ([docs/mcp.md](mcp.md#where-a-call-goes)). What it's doing is in `background.json` in
+  the data folder (mode, since when, the last pass and the last automation's time, never what
+  they were about), which Options shows under the switch; its log is
+  `mailcraft-background.log` there.
+- **Where approvals go:** to notifications (owner decision 7). An automation's run that proposed
+  only low-risk changes (what Undo puts back, and an open loop's reply inside the conversation
+  you approved, within its count and date) is told with **Approve** and **Open**; anything else
+  (a first message, anyone new, deleting, rules, settings, more than five changes) and an open
+  loop that came to need you with **Open** alone. Open, and a click on a notification, start the
+  window there (`open -n` on the app, `background_agent/opening.rs`), which takes over. Something
+  only the window can ask (a password, a certificate, signing in again) is said once a kind in a
+  notification, **MailCraft needs you**. What was proposed meanwhile waits in its chat and is
+  said once as the window opens (`background-proposals.json`: chats and counts only).
+- **One writer at a time.** The window and the background process never both have the data
+  folder (`crates/net/src/instance/presence.rs`): each takes a system file lock in
+  `<data folder>/.locks` (`foreground.lock` for the window and any `mailcraft-cli` command that
+  opens the data files, `background.lock` for the background process). A window starting asks
+  the background process over the single-instance socket to let go, and waits up to 30 s. It
+  lets go within that: the agents' store stopped (10 s at most), an import paused and a backup
+  stopped, messages being sent waited for (until 20 s after it began), its data files sealed;
+  then it replaces itself (`exec`, which keeps the process launchd started and closes every
+  file it had) with a waiting process that holds nothing (`--standby`). That one waits on the
+  window's lock; once it's free and stays free for 15 s, it becomes the working process again.
+  Signing out (`SIGTERM`) ends it the same way, within launchd's 30 s.
+- **Energy:** between passes it sleeps on a condition variable: woken by mail coming, its socket
+  or a signal, at most once a second however often it's asked, and otherwise every 20 s for what
+  comes due by the clock (`background/waking.rs`); a test measures at most one pass in five
+  seconds left alone. On battery or in Low Power Mode (`pmset`, looked at every five minutes,
+  `background/power.rs`), what's done only ahead of need waits (`Session::set_low_power`):
+  summaries' texts and search indexes made ready before any search, and search by meaning's
+  passes.
+- **Not offered:** on Linux, the BSDs and Windows yet (their entries, a systemd user unit and a
+  `Run` value, are written and checked as text only), in a portable copy, with the sample
+  mailbox, in the Flatpak or a Snap, or on a data folder whose file system can't lock files
+  ([gap 45](gaps.md#45-work-in-the-background-what-isnt-done-yet)).
+
 ## Storage
 
 `crates/store` keeps the local cache.

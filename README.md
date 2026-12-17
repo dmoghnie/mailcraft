@@ -33,6 +33,7 @@ of your mail on your computer, so it works offline.
 - **Familiar:** three panes, a ribbon and the usual Outlook shortcuts. Drag messages onto folders.
 - **Accounts:** IMAP or POP with SMTP, JMAP, and Exchange Online (Graph) or on-premises (EWS). Sign in with Gmail or Microsoft 365, see *All Inboxes*, open `.pst` and `.ost` files, and export `.pst` ones.
 - **Works offline:** every folder is kept on disk and synced in the background. Changes you make offline go to the server when you reconnect.
+- **Works with the window closed (Mac):** turned on in File › Options › General, a login agent checks mail, runs automations and wakes waiting work, on this Mac alone; what needs your approval arrives as a notification. See [Work in the background](docs/architecture.md#work-in-the-background).
 - **Reading and writing:** conversations, formatted HTML, picture thumbnails, rich-text replies, signatures, drafts, an Outbox, **Print** and **Save as PDF**.
 - **Organising:** archive, flag, pin, snooze, categories, Focused and Other, rules, and Undo.
 - **Search:** works offline, with `from:`, `subject:`, `has:attachment`, `is:unread` and more.
