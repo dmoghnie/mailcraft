@@ -20,7 +20,8 @@ const PEOPLE_SHOWN: usize = 3;
 /// What happened, at most, newest first, in its details.
 const TIMELINE_SHOWN: usize = 20;
 
-pub(super) fn show(s: &Session, t: &Tokens, ui: &mut Ui, l: &LoopItem, acts: &mut Vec<Action>) {
+/// The card, drawn: what it takes up.
+pub(super) fn show(s: &Session, t: &Tokens, ui: &mut Ui, l: &LoopItem, acts: &mut Vec<Action>) -> egui::Response {
     let needs = !l.state.closed() && l.state.needs_person();
     egui::Frame::new()
         .fill(t.surface)
@@ -47,7 +48,8 @@ pub(super) fn show(s: &Session, t: &Tokens, ui: &mut Ui, l: &LoopItem, acts: &mu
             ui.add_space(GAP_S);
             actions(ui, l, acts);
             details(s, t, ui, l);
-        });
+        })
+        .response
 }
 
 /// Its goal, and where it stands at the row's end.
@@ -151,7 +153,7 @@ fn details(s: &Session, t: &Tokens, ui: &mut Ui, l: &LoopItem) {
         for e in l.timeline.iter().rev().take(TIMELINE_SHOWN) {
             let mut line = format!("{} · {}", words::when(e.at, &s.clock), words::event(e.kind));
             if !e.text.trim().is_empty() {
-                line = format!("{line}: {}", crate::i18n::error(&e.text));
+                line = format!("{line}: {}", words::reason(&e.text));
             }
             ui.add(egui::Label::new(RichText::new(line).font(theme::regular(CAPTION)).color(t.dim)).wrap());
         }

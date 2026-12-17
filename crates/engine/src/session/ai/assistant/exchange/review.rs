@@ -18,10 +18,6 @@ const WHERE: &str = "AI assistant";
 const LISTED_MOST: usize = 500;
 /// Tools whose change is gone for good once made: never approved with others.
 const GONE_FOR_GOOD: [&str; 1] = ["delete_items"];
-/// Tools whose approval sends a message: a loop's first (starting it) and the next ones. Each is
-/// approved on its own card, read in full, never with others (owner decision 1).
-const SENDS: [&str; 2] = [mailcraft_model::loops::SEND_IN_LOOP, mailcraft_model::loops::START_LOOP];
-
 /// What a proposal's chat was started by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -140,7 +136,7 @@ impl Session {
             Some(Ok((_, accounts))) => (true, accounts.into_iter().collect()),
             _ => (false, chat.accounts.clone()),
         };
-        let sends = SENDS.contains(&call.name.as_str());
+        let sends = mailcraft_model::loops::APPROVED_ALONE.contains(&call.name.as_str());
         let gone = GONE_FOR_GOOD.contains(&call.name.as_str());
         let bulk = !sends && !gone && (reversible || !chat.started_by_mail);
         let arrival = chat.arrived.as_ref().filter(|_| chat.started_by_mail);

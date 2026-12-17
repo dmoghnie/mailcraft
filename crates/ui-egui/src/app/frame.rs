@@ -717,7 +717,11 @@ impl MailApp {
                 _ if module == Module::Mail && self.session.view == mailcraft_engine::View::Loops && self.session.search.is_none() => {
                     let writing = self.session.compose.is_some();
                     let main = egui::CentralPanel::default().frame(list_frame).show(ui, |ui| {
-                        if writing { reading::show(&mut self.session, &mut self.ui, ui, acts) } else { loops::show(&mut self.session, &t, ui, acts) }
+                        if writing {
+                            reading::show(&mut self.session, &mut self.ui, ui, acts)
+                        } else {
+                            loops::show(&mut self.session, &t, &mut self.ui.loop_shown, ui, acts)
+                        }
                     });
                     self.ui.panes.push((if writing { Pane::Reading } else { Pane::List }, main.response.rect));
                 }

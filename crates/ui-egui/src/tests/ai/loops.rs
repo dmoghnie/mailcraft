@@ -3,8 +3,9 @@
 //! stands, its next step, whom it writes to and the last report, and a message waiting for
 //! approval as a card with whom it goes to, how many follow-ups may go after it, for how long,
 //! and read receipts (off); declined there, the loop drafts again. A loop that comes to need the
-//! person is told of once in a notification, and in the Activity panel. Light, dark and German,
-//! with nothing cut or drawn over.
+//! person is told of once in a notification, and in the Activity panel. The commitments found in
+//! mail are listed under them, each acted on from its row. Light, dark and German, with nothing
+//! cut or drawn over.
 
 use super::*;
 use mailcraft_engine::loops::{Asked, CreatedBy, Delivery, EventKind, LoopEvent, LoopItem, LoopSend, LoopState, RcptState, Wake, WakeWhy};
@@ -178,4 +179,65 @@ fn a_search_from_open_loops_shows_what_it_found() {
     a.run("search.clear", json!({}));
     frame(&ctx, &mut a, vec![]);
     assert!(has(&drawn_strings(&ctx, &mut a, TALL), "Needs you (1)"));
+}
+
+/// The commitments found in mail are in Open loops: the person's and those owed them, each with
+/// whom and when it's due; kept, marked done, said not to be one, or chased with an open loop
+/// from its row. Light, dark and German, nothing cut or drawn over.
+#[test]
+fn open_loops_lists_the_commitments() {
+    use mailcraft_engine::loops::{Commitment, Owes};
+    let commitment = |id: &str, who: Owes, what: &str, due: Option<&str>| Commitment {
+        id: id.into(),
+        account: "sample".into(),
+        who,
+        what: what.into(),
+        due: due.map(str::to_string),
+        person: Some("Dana".into()),
+        people: vec![DANA.into()],
+        message_id: format!("<{id}@client.example>"),
+        root_id: format!("<{id}@client.example>"),
+        key: "sample:1:1:INBOX".into(),
+        subject: "Storyboard".into(),
+        found: NOW - 600,
+        changed: NOW - 600,
+        ..Commitment::default()
+    };
+    for (dark, lang) in [(false, ""), (true, ""), (false, "de")] {
+        let _tall = crate::tests::windows::layout::Dressed::new(TALL, lang);
+        let (mut a, _) = app(&format!("open-loops-commitments-{dark}-{lang}"));
+        a.ui.dark = Some(dark);
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        ctx.global_style_mut(|style| style.animation_time = 0.0);
+        a.session.commitment_keep_for_tests(commitment("k0000000001", Owes::Me, "Send the final cut", Some("2027-01-15"))).unwrap();
+        a.session.commitment_keep_for_tests(commitment("k0000000002", Owes::Them, "Return the signed contract", None)).unwrap();
+        a.run("folder.loops", json!({}));
+        for _ in 0..3 {
+            frame(&ctx, &mut a, vec![]);
+        }
+        let out = sized_frame(&ctx, &mut a, TALL, vec![]);
+        let texts: Vec<String> = texts_in(&out.shapes).into_iter().map(|d| d.text).collect();
+        let (mine, theirs, chase) = if lang == "de" {
+            ("Ihre Zusagen (1)", "Ihnen zugesagt (1)", "Mit offenem Vorgang nachfassen")
+        } else {
+            ("Your commitments (1)", "Owed to you (1)", "Chase with an open loop")
+        };
+        for said in [mine, theirs, "Send the final cut", "Return the signed contract", chase] {
+            assert!(has(&texts, said), "{dark} {lang}: {said}: {texts:?}");
+        }
+        let ours = ["Send the final cut", "Return the signed", "Dana"];
+        let bad: Vec<String> = windows::layout::findings(&out.shapes).into_iter().filter(|f| ours.iter().any(|t| f.contains(t))).collect();
+        assert!(bad.is_empty(), "{dark} {lang}: {bad:?}");
+        if lang.is_empty() && !dark {
+            click_named(&ctx, &mut a, "Keep");
+            click_named(&ctx, &mut a, "Mark done");
+            let mine = a.session.commitment_items().iter().find(|c| c.who == Owes::Me).cloned().unwrap();
+            assert!(mine.confirmed && mine.state.closed(), "kept, then done: {mine:?}");
+            click_named(&ctx, &mut a, "Chase with an open loop");
+            assert!(a.session.loop_items().iter().any(|l| l.goal == "Return the signed contract"), "chased with a loop");
+            frame(&ctx, &mut a, vec![]);
+            assert!(has(&drawn_strings(&ctx, &mut a, TALL), "Chased in an open loop"));
+        }
+    }
 }

@@ -17,6 +17,11 @@ pub const ESCALATE_LOOP: &str = "escalate_loop";
 pub const LOOP_NOTE: &str = "loop_note";
 pub const LOOP_STATUS: &str = "loop_status";
 
+/// The tools whose proposal sends a loop's message, a proposed loop's first one too, and with
+/// it says what more may go without asking (owner decision 1): each is approved on its own card,
+/// never with others (Approve all, Waiting for you).
+pub const APPROVED_ALONE: [&str; 2] = [SEND_IN_LOOP, START_LOOP];
+
 /// Whether `name` is one of the loops' tools.
 pub fn is_loop_tool(name: &str) -> bool {
     matches!(name, SEND_IN_LOOP | START_LOOP | WAIT_IN_LOOP | FINISH_LOOP | ESCALATE_LOOP | LOOP_NOTE | LOOP_STATUS)

@@ -3747,3 +3747,30 @@ count	occurrences	occurrences
 	All accounts	Tous les comptes
 	Where	Où
 	Always allowed: {changes}	Toujours autorisé : {changes}
+	the loop is closed	le suivi est clos
+	the loop waits for the person, or a message of it is held	le suivi vous attend, ou l’un de ses messages est retenu
+	send cancelled	envoi annulé
+	someone else wrote	quelqu’un d’autre a écrit
+	no reply by the deadline	pas de réponse avant l’échéance
+	its date came	sa date est arrivée
+	taken back before it went: a reply came while it was held	repris avant son envoi : une réponse est arrivée pendant qu’il était retenu
+	woken 12 times today already, as often as a loop may be	déjà réveillé 12 fois aujourd’hui, autant qu’un suivi le peut
+	loops woke the agent 100 times today already, as often as they may	les suivis ont déjà réveillé l’agent 100 fois aujourd’hui, autant qu’ils le peuvent
+	not known whether its message went: look in Sent	on ne sait pas si son message est parti : regardez dans Éléments envoyés
+	the agent stopped without saying what's next	l’agent s’est arrêté sans dire la suite
+	not delivered: {why}	non distribué : {why}
+	{n} wakes failed in a row: {why}	{n} réveils ont échoué d’affilée : {why}
+	it goes to people not approved: {people}	il va à des personnes non approuvées : {people}
+	the checks before sending found: {found}	les vérifications avant l’envoi ont trouvé : {found}
+	too many sent to {to} today	trop de messages envoyés à {to} aujourd’hui
+	{address} looks like {like} but isn't it	{address} ressemble à {like}, mais n’en est pas
+	{count} people who may not know each other see each other's addresses	{count} personnes qui ne se connaissent peut-être pas voient les adresses des autres
+	it says “{word}” but nothing is attached	il dit « {word} », mais rien n’est joint
+	Start an open loop	Lancer un suivi
+	Your commitments	Vos engagements
+	Owed to you	Ce qu’on vous doit
+	Not a commitment	Pas un engagement
+	Chase with an open loop	Relancer avec un suivi
+	Chased in an open loop	Relancé dans un suivi
+	sent by the person	envoyé par vous
+	the outgoing server doesn't send delivery reports	le serveur sortant n’envoie pas d’accusés de remise

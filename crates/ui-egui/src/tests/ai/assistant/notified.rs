@@ -186,3 +186,31 @@ fn with_no_window_reply_starts_the_window_to_answer() {
     assert_eq!(seen.lock().unwrap().opened, [Opens::Reply(m.key)]);
     assert!(a.session.compose.is_none());
 }
+
+/// An open loop that comes to need the person is told of with Open alone (its message is never
+/// approved from a notification, decision 7); Open, and a click, show it in Open loops, its card
+/// brought into view. With no window here, they start the window at the loop.
+#[test]
+fn an_open_loops_notification_opens_it_in_open_loops() {
+    use mailcraft_engine::loops::{Asked, CreatedBy, LoopItem, LoopState};
+    let waiting = |n: u32| {
+        let new = LoopItem::new(format!("l{n:010x}"), "Get the storyboard signed off", "sample", "me@sample.example", CreatedBy::Person, 1);
+        let asked = Asked { to: vec!["dana@client.example".into()], subject: "Storyboard".into(), ..Asked::default() };
+        LoopItem { state: LoopState::AwaitingApproval { chat: "c1".into(), call: "k1".into() }, asked: Some(asked), ..new }
+    };
+    for windowless in [false, true] {
+        let (mut a, ctx, seen) = notified(&format!("notified-loop-{windowless}"), windowless);
+        a.session.loop_keep_for_tests(waiting(1)).unwrap();
+        frame(&ctx, &mut a, vec![]);
+        let (id, buttons, body) = seen.lock().unwrap().shown.last().cloned().expect("told of");
+        assert_eq!((buttons, body.as_str()), (vec!["open".to_string()], "Get the storyboard signed off"));
+        seen.lock().unwrap().pressed.push((id, "open".into()));
+        frame(&ctx, &mut a, vec![]);
+        if windowless {
+            assert_eq!(seen.lock().unwrap().opened, [Opens::Loop("l0000000001".into())]);
+        } else {
+            assert_eq!(a.session.view, mailcraft_engine::View::Loops);
+            assert_eq!(a.ui.loop_shown, None, "brought into view once");
+        }
+    }
+}

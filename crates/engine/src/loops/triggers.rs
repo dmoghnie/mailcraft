@@ -27,8 +27,10 @@ pub(super) const LEEWAY: i64 = 600;
 /// How long past its time a held message may be missing from the Outbox, with no word of it,
 /// before the loop asks the person whether it went.
 const UNKNOWN_AFTER: i64 = 3_600;
+/// What a loop's history says of a message the person sent in its conversation themselves.
+pub(super) const SENT_BY_PERSON: &str = "sent by the person";
 /// What the person is told of such a message.
-const UNKNOWN: &str = "not known whether its message went: look in Sent";
+pub(super) const UNKNOWN: &str = "not known whether its message went: look in Sent";
 /// What, in a loop's timeline, asked the agent to work on it: a reply, its wake time, the
 /// person reopening or resuming it, or declining what it would send.
 const WAKE_ASKED: [EventKind; 5] = [EventKind::Reply, EventKind::Woke, EventKind::Reopened, EventKind::Resumed, EventKind::Declined];
@@ -312,13 +314,7 @@ impl Session {
         let over = item.sends.len().saturating_sub(super::SENDS_MOST);
         item.sends.drain(..over);
         add_to_thread(&mut item, id);
-        item.noted(LoopEvent {
-            at: self.clock.now,
-            kind: EventKind::Sent,
-            text: "sent by the person".into(),
-            message: Some(id.to_string()),
-            chat: None,
-        });
+        item.noted(LoopEvent { at: self.clock.now, kind: EventKind::Sent, text: SENT_BY_PERSON.into(), message: Some(id.to_string()), chat: None });
         item.updated = self.clock.now;
         self.loop_put(item)
     }

@@ -119,6 +119,21 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
             )
         },
     },
+    AgentTool {
+        name: "open_loops",
+        title: "Open loops",
+        description: "The work MailCraft's AI does by mail (open loops): each loop's goal, where it stands (writing, waiting for the person's approval, held in the Outbox, sent, delivered, read, replied, waiting, needs the person, done, failed), its account, the people it writes to, what's left of the person's approval to send without asking, and what happened to it last. With them the sent mail the person waits on an answer to, and the open commitments found in mail (the person's and others'). Or one loop by its id, with more of what happened to it. Reading them changes nothing; approving what the AI sends is the person's alone.",
+        schema: || {
+            object(
+                json!({
+                    "state": {"type": "string", "enum": ["open", "needsYou", "closed", "all"], "description": "Which loops (default open): those that need the person, those done or failed, or every one."},
+                    "account": {"type": "string", "description": "Only this account's (its id)."},
+                    "loop": {"type": "string", "description": "One loop, by its id: it alone, with more of what happened to it."}
+                }),
+                &[],
+            )
+        },
+    },
 ];
 
 /// The agents' task board's control methods that change it in a way the person decides: each is

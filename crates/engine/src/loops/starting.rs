@@ -3,8 +3,10 @@
 //! that message, its recipients, and a count of follow-ups to them in its conversation for some
 //! days; with none, the conversation it follows, and the same count to whom it waits on. The
 //! first message is held in the Outbox as the agent's others are, and uses none of the count.
+//! The person may change the count and the days before approving (`loop.approveStart`).
 
 use mailcraft_model::{MessageKey, SharedSummary};
+use serde_json::{Value, json};
 
 use super::commands::followed;
 use super::triggers::names;
@@ -12,11 +14,42 @@ use super::{
     CreatedBy, LoopItem, LoopOutgoing, LoopStart, LoopState, PEOPLE_MOST, ThreadApproval, Trigger, Wake, WakeCause, WakeWhy, address, addresses,
     message_id,
 };
-use crate::{CmdError, Session};
+use crate::{CmdError, CmdResult, Session, p};
 
 const DAY: i64 = 86_400;
 
+/// Param `name`, a whole number in `range`, if given.
+fn number(v: &Value, name: &str, range: std::ops::RangeInclusive<i64>) -> Result<Option<i64>, CmdError> {
+    match v.get(name) {
+        None | Some(Value::Null) => Ok(None),
+        Some(n) => n
+            .as_i64()
+            .filter(|n| range.contains(n))
+            .map(Some)
+            .ok_or_else(|| CmdError::Params(format!("`{name}`: {} to {}", range.start(), range.end()))),
+    }
+}
+
 impl Session {
+    /// `loop.approveStart`: the open loop proposed as call `call` of chat `chat` approved, with up
+    /// to `followUps` after its first message for `days` where the person changed them (as the
+    /// agent proposed where not). Every param checked before anything changes, and the call one
+    /// proposing a loop: it approves nothing else.
+    pub(crate) fn loop_approve_start(&mut self, v: &Value) -> CmdResult {
+        let chat = p::req_str(v, "chat")?.to_string();
+        let call = p::req_str(v, "call")?.to_string();
+        let follow_ups = number(v, "followUps", 0..=super::FOLLOW_UPS_MOST.into())?;
+        let days = number(v, "days", super::APPROVAL_DAYS)?;
+        self.loop_start_terms(&chat, &call, follow_ups, days)?;
+        self.assistant_decide(&chat, Some(&call), true, false)?;
+        let said = self.assistant_call_said(&chat, &call);
+        let done = self.ai.assistant.chat(&chat).and_then(|c| c.run(&call)).is_some_and(|r| r.state == crate::RunState::Done);
+        if !done {
+            return Err(CmdError::Failed(said.unwrap_or_else(|| "the open loop couldn't be started".into())));
+        }
+        Ok(json!({"chat": chat, "call": call, "said": said}))
+    }
+
     /// The message key `id` names, of `account`, still here.
     fn loop_start_message(&mut self, id: &str, account: &str) -> Result<SharedSummary, CmdError> {
         let key =

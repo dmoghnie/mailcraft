@@ -31,7 +31,7 @@ fn list_chats(s: &mut Session, v: &Value) -> CmdResult {
     let assistant = &s.ai.assistant;
     let row = |h: &ChatHead| json!({"id": h.id, "title": h.title, "created": h.created, "updated": h.updated, "unread": h.unread, "asking": assistant.asking(&h.id).is_some(), "waitsOnYou": h.waits_on_you, "automationOrigin": h.automation_origin, "locked": h.locked});
     if ["limit", "cursor", "query"].iter().all(|key| v.get(key).is_none()) {
-        return Ok(json!({"chats": assistant.heads().map(row).collect::<Vec<_>>()}));
+        return Ok(json!({"chats": assistant.listed().map(row).collect::<Vec<_>>()}));
     }
     let query = v
         .get("query")
@@ -57,7 +57,7 @@ fn list_chats(s: &mut Session, v: &Value) -> CmdResult {
 fn chats() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("assistant.chats", "List the chats with MailCraft's AI", WHERE, list_chats)
-            .params(r#"{"query"?: title substring, "limit"?: 1..100 (default 25), "cursor"?: nextCursor from the previous page}"#),
+            .params(r#"{"query"?: title substring, "limit"?: 1..100 (default 25), "cursor"?: nextCursor from the previous page} (an open loop's chats aren't listed: loop.get names them)"#),
         CommandSpec::new("ui.aiSettings", "AI settings", "Home", |s, v| {
             let section = match v.get("section") {
                 None => crate::AiSection::Models,

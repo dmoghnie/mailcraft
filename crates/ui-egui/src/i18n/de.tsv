@@ -3747,3 +3747,30 @@ count	occurrences	Terminen
 	All accounts	Alle Konten
 	Where	Wo
 	Always allowed: {changes}	Immer zugelassen: {changes}
+	the loop is closed	der Vorgang ist abgeschlossen
+	the loop waits for the person, or a message of it is held	der Vorgang wartet auf Sie, oder eine seiner Nachrichten wird zurückgehalten
+	send cancelled	Senden abgebrochen
+	someone else wrote	jemand anderes hat geschrieben
+	no reply by the deadline	keine Antwort bis zur Frist
+	its date came	sein Datum ist gekommen
+	taken back before it went: a reply came while it was held	zurückgenommen, bevor sie ging: Während sie zurückgehalten wurde, kam eine Antwort
+	woken 12 times today already, as often as a loop may be	heute schon 12-mal geweckt, so oft wie ein Vorgang darf
+	loops woke the agent 100 times today already, as often as they may	Vorgänge haben den Agenten heute schon 100-mal geweckt, so oft wie sie dürfen
+	not known whether its message went: look in Sent	unbekannt, ob seine Nachricht ging: Sehen Sie in Gesendete Elemente nach
+	the agent stopped without saying what's next	der Agent hat aufgehört, ohne zu sagen, wie es weitergeht
+	not delivered: {why}	nicht zugestellt: {why}
+	{n} wakes failed in a row: {why}	{n} Weckversuche hintereinander gescheitert: {why}
+	it goes to people not approved: {people}	sie geht an nicht genehmigte Personen: {people}
+	the checks before sending found: {found}	die Prüfungen vor dem Senden fanden: {found}
+	too many sent to {to} today	heute zu viele Nachrichten an {to} gesendet
+	{address} looks like {like} but isn't it	{address} sieht aus wie {like}, ist es aber nicht
+	{count} people who may not know each other see each other's addresses	{count} Personen, die sich vielleicht nicht kennen, sehen gegenseitig ihre Adressen
+	it says “{word}” but nothing is attached	sie sagt „{word}“, aber nichts ist angehängt
+	Start an open loop	Offenen Vorgang beginnen
+	Your commitments	Ihre Zusagen
+	Owed to you	Ihnen zugesagt
+	Not a commitment	Keine Zusage
+	Chase with an open loop	Mit offenem Vorgang nachfassen
+	Chased in an open loop	Wird in einem offenen Vorgang nachgefasst
+	sent by the person	von Ihnen gesendet
+	the outgoing server doesn't send delivery reports	der Postausgangsserver sendet keine Zustellberichte

@@ -20,6 +20,7 @@ use super::{
     RcptState, Refused, Run, SentBy, ThreadRef, Trigger, Verdict, Why, addresses, gate, next, subject_key, used,
 };
 use crate::{CmdError, Compose, SendCheck, Session};
+use mailcraft_model::loops::reasons::{CHECK_EXPOSED, CHECK_LOOKALIKE, CHECK_NO_ATTACHMENT, fill};
 
 /// How far ahead a chaser looks for the next work hours: past a week's.
 const WORK_AHEAD: i64 = 8 * 86_400;
@@ -60,9 +61,9 @@ pub(crate) struct Prepared {
 /// What a check before sending found, as the gate says it to the person and the agent.
 fn check_said(c: &SendCheck) -> String {
     match c {
-        SendCheck::Lookalike { address, like } => format!("{address} looks like {like} but isn't it"),
-        SendCheck::Exposed { count } => format!("{count} people who may not know each other see each other's addresses"),
-        SendCheck::NoAttachment { word } => format!("it says \u{201c}{word}\u{201d} but nothing is attached"),
+        SendCheck::Lookalike { address, like } => fill(CHECK_LOOKALIKE, &[("address", address), ("like", like)]),
+        SendCheck::Exposed { count } => fill(CHECK_EXPOSED, &[("count", &count.to_string())]),
+        SendCheck::NoAttachment { word } => fill(CHECK_NO_ATTACHMENT, &[("word", word)]),
     }
 }
 

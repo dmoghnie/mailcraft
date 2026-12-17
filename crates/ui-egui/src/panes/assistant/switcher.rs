@@ -1,6 +1,7 @@
 //! Switch conversations without leaving the composer, grouped by how each stands: those that
 //! need the person (with what they ask), those running (with what they're doing now), then the
-//! earlier ones (a failed one in red, with why). Older conversations remain in history.
+//! earlier ones (a failed one in red, with why). Older conversations remain in history. The
+//! chats of open loops aren't among them: Open loops opens each from its loop.
 use super::*;
 use mailcraft_engine::{AutomationOrigin, ChatHead, RunState, TraceEnd};
 
@@ -161,7 +162,7 @@ fn doing(s: &Session, chat: &Chat) -> Option<String> {
 
 pub(super) fn show(s: &mut Session, a: &mut AssistantUi, ui: &mut Ui) {
     // Keep the toolbar height when another chat starts so the transcript retains its scroll anchor.
-    let count = s.assistant_history().heads().count();
+    let count = s.assistant_history().listed().count();
     let multiple = count > 1;
     let was_open = a.switcher.open;
     let handoffs: std::collections::HashSet<_> = s.browser_handoff_chats().collect();
@@ -197,7 +198,7 @@ pub(super) fn show(s: &mut Session, a: &mut AssistantUi, ui: &mut Ui) {
     // the ordering. The engine exposes a reverse slice iterator, so nth reads one header directly.
     if !was_open || a.switcher.order.len() != count {
         let mut groups: [Vec<(usize, Group)>; 3] = Default::default();
-        for (index, head) in s.ai.assistant.heads().enumerate() {
+        for (index, head) in s.ai.assistant.listed().enumerate() {
             let group = Standing::of(s, head, handoffs.contains(head.id.as_str())).group();
             let slot = match group {
                 Group::NeedsYou => 0,
@@ -216,7 +217,7 @@ pub(super) fn show(s: &mut Session, a: &mut AssistantUi, ui: &mut Ui) {
     let mut picked = None;
     let mut heading = None;
     for (index, group) in a.switcher.order.iter().skip(a.switcher.page * PAGE).take(PAGE) {
-        let Some(head) = s.ai.assistant.heads().nth(*index) else { continue };
+        let Some(head) = s.ai.assistant.listed().nth(*index) else { continue };
         if heading != Some(*group) {
             heading = Some(*group);
             ui.add_space(2.0);

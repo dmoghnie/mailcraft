@@ -68,7 +68,13 @@ fn pruned(items: Vec<Commitment>, now: i64) -> Vec<Commitment> {
 
 /// Open commitments as `loops.open` lists them: due first, the soonest first, then the newest
 /// found.
-fn opened<'a>(items: impl Iterator<Item = &'a Commitment>) -> Vec<Value> {
+pub(super) fn opened<'a>(items: impl Iterator<Item = &'a Commitment>) -> Vec<Value> {
+    open_ones(items).into_iter().map(shown).collect()
+}
+
+/// The open ones of `items`, due first, the soonest first, then the newest found; at most
+/// [`OPENED_MOST`] of each side.
+pub(super) fn open_ones<'a>(items: impl Iterator<Item = &'a Commitment>) -> Vec<&'a Commitment> {
     let mut open: Vec<&Commitment> = items.filter(|c| !c.state.closed()).collect();
     open.sort_by(|a, b| match (&a.due, &b.due) {
         (Some(x), Some(y)) => x.cmp(y).then(b.found.cmp(&a.found)),
@@ -76,7 +82,13 @@ fn opened<'a>(items: impl Iterator<Item = &'a Commitment>) -> Vec<Value> {
         (None, Some(_)) => std::cmp::Ordering::Greater,
         (None, None) => b.found.cmp(&a.found),
     });
-    open.into_iter().take(OPENED_MOST).map(shown).collect()
+    let (mut mine, mut theirs) = (0usize, 0usize);
+    open.retain(|c| {
+        let n = if c.who == Owes::Me { &mut mine } else { &mut theirs };
+        *n = n.saturating_add(1);
+        *n <= OPENED_MOST
+    });
+    open
 }
 
 /// A commitment as commands show it: as kept, its state named.
@@ -217,5 +229,16 @@ impl Session {
     pub(crate) fn commitments_asked_today(&mut self, n: u32) {
         self.loops.commitments.day = self.clock.local_day(self.clock.now);
         self.loops.commitments.asked = n;
+    }
+}
+
+#[cfg(any(test, feature = "test-fixtures"))]
+impl Session {
+    /// `c` kept in the ledger, as it is: for the tests of the crates over the engine (the
+    /// window's), which have no model to find one with.
+    pub fn commitment_keep_for_tests(&mut self, c: Commitment) -> Result<(), CmdError> {
+        self.commitments_load();
+        let items = self.loops.commitments.items.iter().cloned().chain([c]).collect();
+        self.commitments_keep(items)
     }
 }

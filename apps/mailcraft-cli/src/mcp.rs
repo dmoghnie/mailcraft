@@ -514,11 +514,12 @@ impl MailTools {
 impl Tools for MailTools {
     fn instructions(&self) -> String {
         "MailCraft is the user's mail, calendar, tasks and people. Read with list_accounts, list_messages, search_mail, \
-         read_message, list_events, list_tasks, find_people and everything_with: they change nothing (a message read isn't \
-         marked read). With MailCraft open and AI agents let in (File › Options › AI agents), list_commands lists what it \
-         can do, and execute_command runs one where the user lets agents ask to run commands: MailCraft asks the user in \
-         its window first, so a command may wait for their answer, and Deny is an answer to respect. inspect says what its \
-         window shows, screenshot shows it. Accounts the user keeps from agents are left out of everything."
+         read_message, list_events, list_tasks, find_people, everything_with and open_loops (the work MailCraft's AI does \
+         by mail): they change nothing (a message read isn't marked read). With MailCraft open and AI agents let in \
+         (File › Options › AI agents), list_commands lists what it can do, and execute_command runs one where the user \
+         lets agents ask to run commands: MailCraft asks the user in its window first, so a command may wait for their \
+         answer, and Deny is an answer to respect. inspect says what its window shows, screenshot shows it. Accounts the \
+         user keeps from agents are left out of everything."
             .into()
     }
 

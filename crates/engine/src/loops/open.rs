@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 
 use mailcraft_model::SharedSummary;
 
-use super::{LoopItem, LoopState};
+use super::{Commitment, LoopItem, LoopState};
 use crate::Session;
 
 /// How far back `recentlyDone` goes, and how many it lists at most.
@@ -74,6 +74,9 @@ pub struct LoopsView {
     /// Sent, delivered, read, or waiting for a reply or a date: newest change first.
     pub waiting: Vec<LoopItem>,
     pub waiting_on: Vec<WaitingOn>,
+    /// The open commitments, the person's and others': due first, the soonest first, then the
+    /// newest found.
+    pub commitments: Vec<Commitment>,
     /// Done or failed in the last week, newest first.
     pub recently_done: Vec<LoopItem>,
     /// Their file is sealed with a key this keychain hasn't.
@@ -99,7 +102,7 @@ pub enum WaitingOn {
 }
 
 impl WaitingOn {
-    fn json(&self) -> Value {
+    pub(super) fn json(&self) -> Value {
         match self {
             WaitingOn::NoAnswer(m) => json!({
                 "kind": "noAnswer",
@@ -145,7 +148,7 @@ impl Session {
 
     /// The loops by what they wait for, and the mail waited on: `no_answer` and the reply
     /// watches that no open loop follows.
-    fn loops_grouped(&mut self, no_answer: Vec<SharedSummary>) -> LoopsView {
+    pub(super) fn loops_grouped(&mut self, no_answer: Vec<SharedSummary>) -> LoopsView {
         let now = self.clock.now;
         let locked = self.loops_locked();
         let items = self.loop_items().to_vec();
@@ -158,7 +161,8 @@ impl Session {
         let mut recently_done = newest_first(items.iter().filter(|l| l.state.closed() && l.updated >= since).cloned().collect());
         recently_done.truncate(RECENT_MOST);
         let waiting_on = self.waiting_on(&items, no_answer);
-        LoopsView { needs_you, working, waiting, waiting_on, recently_done, locked }
+        let commitments = super::commitments::open_ones(self.commitment_items().iter()).into_iter().cloned().collect();
+        LoopsView { needs_you, working, waiting, waiting_on, commitments, recently_done, locked }
     }
 
     /// `no_answer` (No answer yet), and sent mail watched for a reply (a follow-up flag), that

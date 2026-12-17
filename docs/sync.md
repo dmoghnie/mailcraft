@@ -97,6 +97,10 @@ Mail that can't go right away waits in the **Outbox** (`<account>/outbox/`) and 
   **Send now**.
 - If SMTP refuses a message for good (5xx), it stays in the Outbox with the error. Edit or delete
   it to clear it.
+- A message MailCraft's AI sends in an [open loop](open-loops.md) asks for delivery reports
+  (RFC 3461) where the SMTP server offers `DSN`: `RET=HDRS` and an `ENVID` on `MAIL FROM`,
+  `NOTIFY=SUCCESS,FAILURE,DELAY` and `ORCPT` on each `RCPT TO`. A server that doesn't offer it
+  gets none of them, and the loop says so. Other messages ask for none.
 
 ## Other account types
 

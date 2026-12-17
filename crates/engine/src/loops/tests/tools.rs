@@ -83,9 +83,9 @@ fn a_wake_is_given_its_loops_tools_and_counted_as_an_automation() {
     assert!(q.turns[0].text.contains(TOOLS_TOLD), "the wake says how to move it on");
     let log = s.run("ai.log", &json!({})).unwrap();
     assert_eq!(log["entries"][0]["purpose"], "automation", "{log}");
-    let listed = s.run("assistant.chats", &json!({})).unwrap();
-    let row = listed["chats"].as_array().unwrap().iter().find(|r| r["id"] == c.as_str()).cloned().unwrap_or_default();
-    assert_eq!(row["automationOrigin"], "loop", "{listed}");
+    // Kept as a loop's (the chat list leaves it out: Open loops opens it).
+    let origin = s.ai.assistant.heads().find(|h| h.id == c).and_then(|h| h.automation_origin);
+    assert_eq!(origin, Some(crate::AutomationOrigin::Loop));
 
     let mine = s.run("assistant.send", &json!({"text": "Anything waiting on Dana?"})).unwrap();
     let (_, q) = question(&mut s);
@@ -249,6 +249,63 @@ fn starting_a_loop_is_a_proposal_that_carries_the_thread_approval() {
     calls(&mut s, q, &[(START_LOOP, json!({"goal": "Another", "account": account, "to": ["lee@client.example"], "subject": "x", "body": "y"}))]);
     let (_, asked) = question(&mut s);
     assert!(results(&asked)[0].1, "refused in {wake}");
+}
+
+/// The person changes the follow-ups and the days a proposed loop would have before approving it
+/// (`loop.approveStart`): the card says them, and the loop gets them; out of range, nothing
+/// changes. Only the person approves it.
+#[test]
+fn the_person_changes_a_proposed_loops_follow_ups_and_days_as_they_approve_it() {
+    let (mut s, account) = studio("loops-tools-start-terms");
+    local_model(&mut s, &account);
+    let c = s.run("assistant.send", &json!({"text": "Get the contract back from Dana"})).unwrap()["chat"].as_str().unwrap().to_string();
+    let (q, _) = question(&mut s);
+    let start = json!({
+        "goal": "Get the signed contract back from Dana", "account": account, "to": ["dana@client.example"], "subject": "Contract",
+        "body": "Hi Dana, could you sign and return the contract?", "follow_ups": 5, "days": 60});
+    calls(&mut s, q, &[(START_LOOP, start)]);
+    let approve = |n: Value, days: Value| json!({"chat": c, "call": "call_0", "followUps": n, "days": days});
+    assert!(s.run("loop.approveStart", &approve(json!(11), json!(7))).is_err());
+    assert!(s.run("loop.approveStart", &approve(json!(1), json!(0))).is_err());
+    assert!(s.loop_items().is_empty(), "nothing started");
+    assert!(s.agent_command("loop.approveStart").is_err(), "the person's alone");
+    s.loop_start_terms(&c, "call_0", Some(1), None).unwrap();
+    let card = chat(&mut s, &c)["chat"]["runs"][0]["what"].as_str().unwrap_or_default().to_string();
+    assert!(card.contains("up to 1 follow-ups") && card.contains("for 60 days"), "{card}");
+    let done = s.run("loop.approveStart", &approve(json!(0), json!(7))).unwrap();
+    assert!(done["said"].as_str().is_some_and(|x| x.contains("Open loop")), "{done}");
+    let a = s.loop_items().first().and_then(|l| l.approval.clone()).expect("started, approved");
+    assert_eq!((a.sends_left, a.expires_at - a.approved_at), (0, 7 * DAY));
+    assert!(s.run("loop.approveStart", &approve(json!(2), json!(7))).is_err(), "approved already");
+}
+
+/// A proposed loop sends its first message and approves the conversation (owner decision 1), so
+/// it's approved on its own card alone: never with Approve all, nor with others from Waiting for
+/// you. Declined with them, it is.
+#[test]
+fn a_proposed_loop_is_never_approved_with_others() {
+    let (mut s, account) = studio("loops-tools-start-alone");
+    local_model(&mut s, &account);
+    let c = s.run("assistant.send", &json!({"text": "Chase Dana and Lee"})).unwrap()["chat"].as_str().unwrap().to_string();
+    let (q, _) = question(&mut s);
+    let start = |who: &str| json!({"goal": format!("Hear back from {who}"), "account": account, "to": [format!("{who}@client.example")], "subject": "Contract", "body": "Could you sign it?"});
+    calls(&mut s, q, &[(START_LOOP, start("dana")), (START_LOOP, start("lee"))]);
+    let _ = s.run("assistant.decide", &json!({"chat": c, "approve": true}));
+    assert!(s.loop_items().is_empty(), "nothing started with Approve all");
+    let items = s.run("review.list", &json!({})).unwrap()["items"].clone();
+    assert!(items.as_array().is_some_and(|l| l.len() == 2 && l.iter().all(|i| i["bulk"] == false)), "{items}");
+    let both = json!({"items": [{"chat": c, "call": "call_0"}, {"chat": c, "call": "call_1"}], "approve": true});
+    assert!(s.run("review.decide", &both).is_err());
+    assert!(s.loop_items().is_empty(), "nothing started from Waiting for you");
+    assert!(s.store.as_ref().unwrap().outbox(&account).is_empty(), "nothing went");
+    // Nor by an outside agent, one by one: that's loop.approveStart's, the person's.
+    s.prefs.agents = true;
+    s.prefs.agents_run = true;
+    let refused = s.agent_may_run("assistant.decide", &json!({"chat": c, "call": "call_0", "approve": true})).unwrap_err();
+    assert!(refused.contains("Only the person"), "{refused}");
+    s.run("assistant.decide", &json!({"chat": c, "approve": false})).unwrap();
+    let declined = chat(&mut s, &c)["chat"]["runs"].as_array().cloned().unwrap_or_default();
+    assert!(declined.iter().all(|r| r["state"] == "declined"), "{declined:?}");
 }
 
 /// With no first message, a loop follows the conversation of a message already there: approved,

@@ -41,6 +41,7 @@ fn the_mcp_server_reads_the_data_folder_without_mailcraft_open() {
         "read_message",
         "list_events",
         "everything_with",
+        "open_loops",
         "execute_command",
         "list_commands",
         "inspect",

@@ -3746,3 +3746,30 @@ count	occurrences	회
 	All accounts	모든 계정
 	Where	위치
 	Always allowed: {changes}	항상 허용: {changes}
+	the loop is closed	루프가 닫혔습니다
+	the loop waits for the person, or a message of it is held	루프가 사용자를 기다리고 있거나 메시지가 보류 중입니다
+	send cancelled	보내기가 취소되었습니다
+	someone else wrote	다른 사람이 썼습니다
+	no reply by the deadline	기한까지 답장이 없습니다
+	its date came	날짜가 되었습니다
+	taken back before it went: a reply came while it was held	보내기 전에 회수했습니다: 보류 중에 답장이 왔습니다
+	woken 12 times today already, as often as a loop may be	오늘 이미 12번 깨웠습니다. 루프 하나의 한도입니다
+	loops woke the agent 100 times today already, as often as they may	루프가 오늘 이미 에이전트를 100번 깨웠습니다. 한도입니다
+	not known whether its message went: look in Sent	메시지를 보냈는지 알 수 없습니다: 보낸 편지함을 확인하세요
+	the agent stopped without saying what's next	에이전트가 다음 할 일을 말하지 않고 멈췄습니다
+	not delivered: {why}	배달되지 않았습니다: {why}
+	{n} wakes failed in a row: {why}	{n}번 연속으로 깨우지 못했습니다: {why}
+	it goes to people not approved: {people}	승인되지 않은 사람에게 갑니다: {people}
+	the checks before sending found: {found}	보내기 전 확인에서 발견했습니다: {found}
+	too many sent to {to} today	오늘 {to}에게 너무 많이 보냈습니다
+	{address} looks like {like} but isn't it	{address}은(는) {like}처럼 보이지만 아닙니다
+	{count} people who may not know each other see each other's addresses	서로 모를 수 있는 {count}명이 서로의 주소를 보게 됩니다
+	it says “{word}” but nothing is attached	“{word}”라고 하지만 첨부된 것이 없습니다
+	Start an open loop	루프 시작
+	Your commitments	내 약속
+	Owed to you	나에게 한 약속
+	Not a commitment	약속 아님
+	Chase with an open loop	루프로 독촉
+	Chased in an open loop	루프로 독촉 중
+	sent by the person	사용자가 보냄
+	the outgoing server doesn't send delivery reports	보내는 서버가 배달 보고서를 보내지 않습니다

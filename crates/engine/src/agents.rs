@@ -1,6 +1,6 @@
 //! What AI agents read here (issue #255): the accounts and their folders, a folder's mail, a
-//! search of it, one message, the calendar, the tasks and the people, and everything with one
-//! person (issue #178), each a tool of MailCraft's MCP server. Nothing of it changes anything:
+//! search of it, one message, the calendar, the tasks and the people, everything with one
+//! person (issue #178), and the open loops (`loops/agents.rs`), each a tool of MailCraft's MCP server. Nothing of it changes anything:
 //! no message is marked read, the window's folder, search and reading pane stay as they are,
 //! and nothing is asked of a server. Changes go through the commands, which the window asks the
 //! user about first.
@@ -34,7 +34,7 @@ const PEOPLE_MAX: usize = 50;
 /// person does. What MailCraft's own AI may do without asking (Always allow) is the person's
 /// to say alone, too: an agent, a script or the assistant granting it would ask no one; and so is
 /// deciding from the review inbox, many proposals at once.
-pub const PERSON_ONLY: [&str; 21] = [
+pub const PERSON_ONLY: [&str; 22] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",
@@ -49,6 +49,7 @@ pub const PERSON_ONLY: [&str; 21] = [
     "assistant.allow",
     "assistant.allowPause",
     "loop.approve",
+    "loop.approveStart",
     "loop.decline",
     "loop.reopen",
     "loop.resume",
@@ -133,9 +134,10 @@ impl Session {
         if matches!(id, "ai.instructions" | "ai.setInstructions") && !self.agents_kept().is_empty() {
             return Err("the standing instructions can include those of accounts kept from agents".into());
         }
-        // Both list the commitments found in every account's mail, a kept one's too.
-        if matches!(id, "commitment.list" | "loops.open") && !self.agents_kept().is_empty() {
-            return Err("the commitments can include those of accounts kept from agents".into());
+        // Each lists the loops or the commitments of every account, a kept one's too: the
+        // open_loops tool reads those of the others.
+        if matches!(id, "commitment.list" | "loops.open" | "loop.list") && !self.agents_kept().is_empty() {
+            return Err("the open loops and commitments can include those of accounts kept from agents: the open_loops tool reads the others".into());
         }
         if id == "assistant.browserPane" {
             return Err("the browser pane controls are for the person using MailCraft".into());
@@ -154,9 +156,13 @@ impl Session {
                 "options.commitments" => COMMITMENTS_PERSON_ONLY_SAID,
                 "assistant.allow" | "assistant.allowPause" => ALWAYS_PERSON_ONLY_SAID,
                 "review.decide" => REVIEW_PERSON_ONLY_SAID,
-                "loop.approve" | "loop.decline" | "loop.reopen" | "loop.resume" | "options.agentSendHold" | "options.agentSendingPaused" => {
-                    LOOPS_PERSON_ONLY_SAID
-                }
+                "loop.approve"
+                | "loop.approveStart"
+                | "loop.decline"
+                | "loop.reopen"
+                | "loop.resume"
+                | "options.agentSendHold"
+                | "options.agentSendingPaused" => LOOPS_PERSON_ONLY_SAID,
                 _ if id.starts_with("backup.") => BACKUP_PERSON_ONLY_SAID,
                 _ => PERSON_ONLY_SAID,
             };
@@ -180,6 +186,13 @@ impl Session {
         if id == "assistant.decide" && params.get("always").and_then(Value::as_bool) == Some(true) {
             return Err(ALWAYS_PERSON_ONLY_SAID.into());
         }
+        // Approving a loop's message, or a proposed loop, one by one is `loop.approve`'s and
+        // `loop.approveStart`'s, the person's alone: not through the command for every proposal.
+        if id == "assistant.decide"
+            && let Some(why) = self.agent_decides_loop_send(params)
+        {
+            return Err(why);
+        }
         if (id == "rules.serverSave" && self.server_save_sends_more(params)) || (id == "rules.serverSwitch" && self.server_switch_sends_more(params))
         {
             return Err(crate::session::server_rules::FORWARD_PERSON_ONLY.into());
@@ -187,7 +200,28 @@ impl Session {
         if let Some(a) = hidden_in(&self.agents_kept(), params, 0) {
             return Err(format!("the account `{a}` is kept from AI agents"));
         }
+        // A loop or a commitment of such an account, named by its id, is as if there were none.
+        if let Some(why) = self.agent_names_hidden(id, params) {
+            return Err(why);
+        }
         Ok(label)
+    }
+
+    /// Why an outside agent can't have `assistant.decide` approve with `params`: the call it
+    /// names sends a loop's message or starts a proposed loop ([`mailcraft_model::loops::APPROVED_ALONE`]), which
+    /// only the person approves, on its card; or the chat isn't read yet to tell. None when it
+    /// declines, approves all (the loops' are left out of that), or names another proposal.
+    fn agent_decides_loop_send(&self, params: &Value) -> Option<String> {
+        let named = |k: &str| params.get(k).and_then(Value::as_str).map(str::trim);
+        if params.get("approve").and_then(Value::as_bool) != Some(true) {
+            return None;
+        }
+        let (Some(chat), Some(call)) = (named("chat"), named("call")) else { return None };
+        let Some(c) = self.ai.assistant.chat(chat) else {
+            return Some("that chat isn't read yet: assistant.chat reads it, then ask again".into());
+        };
+        let alone = |tool: &str| mailcraft_model::loops::APPROVED_ALONE.contains(&tool);
+        c.runs.iter().any(|r| r.call == call && alone(&r.tool)).then(|| LOOPS_PERSON_ONLY_SAID.to_string())
     }
 
     /// Whether MailCraft's own AI may be offered command `id` with `params` (design C): one Undo
@@ -244,6 +278,7 @@ impl Session {
                 Ok(json!(people.iter().map(|c| json!({"name": c.address.name, "email": c.address.email})).collect::<Vec<_>>()))
             }
             "everything_with" => self.agent_person(args),
+            "open_loops" => self.agent_loops(args),
             other => Err(format!("no tool `{other}`")),
         }
     }

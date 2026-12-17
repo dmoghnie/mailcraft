@@ -6,7 +6,6 @@
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use mailcraft_engine::loops::{SEND_IN_LOOP, START_LOOP};
 use mailcraft_engine::{ReviewItem, ReviewOrigin, RunState, Session};
 
 /// What waits, as last listed.
@@ -45,7 +44,7 @@ impl Review {
 /// Whether `item` is a loop's message (its first, starting it, too): read in full on its own
 /// card, never approved from a list.
 pub(crate) fn sends(item: &ReviewItem) -> bool {
-    item.tool == SEND_IN_LOOP || item.tool == START_LOOP
+    mailcraft_engine::loops::APPROVED_ALONE.contains(&item.tool.as_str())
 }
 
 /// Whether any chat may wait on the person: one that says so, or an older one that doesn't say.

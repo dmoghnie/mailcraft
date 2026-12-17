@@ -1,6 +1,8 @@
 //! What Open loops says of a loop: where it stands and what comes next, what happened to it,
-//! and what the delivery reports said of its mail, in the window's language.
+//! why it's asked or needs the person, and what the delivery reports said of its mail, in the
+//! window's language.
 
+use mailcraft_engine::loops::reasons::{CHECKS, TEMPLATES, filled_by};
 use mailcraft_engine::loops::{Delivery, EventKind, LoopItem, LoopState, RcptState, WakeWhy};
 use mailcraft_engine::model::dates::{self, Clock};
 
@@ -36,9 +38,9 @@ pub(super) fn next_step(l: &LoopItem, clock: &Clock) -> String {
         LoopState::AwaitingApproval { .. } => tl!("Its message goes once you approve it").to_string(),
         LoopState::Sending { until, .. } => tf!("Goes {when} unless you cancel it", when = when(*until, clock)),
         LoopState::Replied => tl!("MailCraft's AI is reading the reply").to_string(),
-        LoopState::Escalated { why } => crate::i18n::error(why),
+        LoopState::Escalated { why } => reason(why),
         LoopState::Done { summary } if !summary.trim().is_empty() => summary.clone(),
-        LoopState::Failed { why } => crate::i18n::error(why),
+        LoopState::Failed { why } => reason(why),
         LoopState::Done { .. } => String::new(),
         _ => match l.wake {
             Some(w) if w.why == WakeWhy::NoReplyBy => tf!("Waits for a reply until {when}", when = when(w.at, clock)),
@@ -47,6 +49,28 @@ pub(super) fn next_step(l: &LoopItem, clock: &Clock) -> String {
             None => tl!("Waits for a reply").to_string(),
         },
     }
+}
+
+/// A loop's reason in the window's language: MailCraft's own words translated, those naming
+/// people, numbers or another reason by their template (another reason in it translated too,
+/// each check of the checks before sending); a server's or the model's words as they came.
+pub(super) fn reason(text: &str) -> String {
+    let Some((template, values)) = TEMPLATES.iter().find_map(|t| filled_by(t, text).map(|v| (*t, v))) else {
+        return crate::i18n::error(text);
+    };
+    let values: Vec<(&str, String)> = values
+        .into_iter()
+        .map(|(name, value)| {
+            let shown = match name {
+                "why" => reason(value),
+                "found" if template == CHECKS => value.split("; ").map(reason).collect::<Vec<_>>().join("; "),
+                _ => value.to_string(),
+            };
+            (name, shown)
+        })
+        .collect();
+    let args: Vec<(&str, &str)> = values.iter().map(|(n, v)| (*n, v.as_str())).collect();
+    crate::i18n::tfmt(template, &args)
 }
 
 /// What happened, as its timeline says it.
@@ -106,4 +130,33 @@ pub(super) fn recipient(r: &RcptState, clock: &Clock) -> String {
         said.push(tf!("answered {when}", when = when(at, clock)));
     }
     said.join(" · ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::i18n::{Lang, set_current};
+    use mailcraft_engine::loops::Why;
+    use mailcraft_engine::loops::reasons::{STRANGER, WAKES_FAILED, fill};
+
+    /// A loop's reasons naming people, numbers or another reason are said in the window's
+    /// language, what they name kept (they came out in English); words not MailCraft's stay as
+    /// they came.
+    #[test]
+    fn a_loops_reasons_are_said_in_the_windows_language() {
+        set_current(Lang::from_code("de").unwrap_or(Lang::EN));
+        let new = Why::NewRecipients(vec!["boss@client.example".into()]).said();
+        assert_eq!(reason(&new), "sie geht an nicht genehmigte Personen: boss@client.example");
+        let failed = fill(WAKES_FAILED, &[("n", "3"), ("why", STRANGER)]);
+        assert_eq!(reason(&failed), "3 Weckversuche hintereinander gescheitert: jemand anderes hat geschrieben");
+        let checks = Why::Checks(vec!["dana@c1ient.example looks like client.example but isn't it".into(), "the server said no".into()]).said();
+        assert_eq!(
+            reason(&checks),
+            "die Prüfungen vor dem Senden fanden: dana@c1ient.example sieht aus wie client.example, ist es aber nicht; the server said no"
+        );
+        assert_eq!(reason(&Why::RecipientDaily("dana@client.example".into()).said()), "heute zu viele Nachrichten an dana@client.example gesendet");
+        assert_eq!(reason("550 mailbox unavailable"), "550 mailbox unavailable");
+        set_current(Lang::EN);
+        assert_eq!(reason(&new), new);
+    }
 }

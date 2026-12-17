@@ -3751,3 +3751,30 @@ count	occurrences	مرات
 	All accounts	كل الحسابات
 	Where	أين
 	Always allowed: {changes}	مسموح به دائمًا: {changes}
+	the loop is closed	الحلقة مغلقة
+	the loop waits for the person, or a message of it is held	الحلقة تنتظرك، أو أن رسالة منها محتجزة
+	send cancelled	أُلغي الإرسال
+	someone else wrote	كتب شخص آخر
+	no reply by the deadline	لا رد حتى الموعد النهائي
+	its date came	حان موعدها
+	taken back before it went: a reply came while it was held	سُحبت قبل إرسالها: وصل رد أثناء احتجازها
+	woken 12 times today already, as often as a loop may be	أُوقظ 12 مرة اليوم بالفعل، وهو الحد الأقصى لحلقة واحدة
+	loops woke the agent 100 times today already, as often as they may	أيقظت الحلقات الوكيل 100 مرة اليوم بالفعل، وهو الحد الأقصى
+	not known whether its message went: look in Sent	لا يُعرف إن كانت رسالته قد أُرسلت: انظر في العناصر المرسلة
+	the agent stopped without saying what's next	توقف الوكيل دون أن يقول ما التالي
+	not delivered: {why}	لم تُسلَّم: {why}
+	{n} wakes failed in a row: {why}	فشل الإيقاظ {n} مرات متتالية: {why}
+	it goes to people not approved: {people}	تذهب إلى أشخاص غير موافَق عليهم: {people}
+	the checks before sending found: {found}	وجدت فحوص ما قبل الإرسال: {found}
+	too many sent to {to} today	أُرسل عدد كبير جدًا إلى {to} اليوم
+	{address} looks like {like} but isn't it	يبدو {address} مثل {like} لكنه ليس هو
+	{count} people who may not know each other see each other's addresses	{count} أشخاص قد لا يعرف بعضهم بعضًا يرون عناوين بعضهم
+	it says “{word}” but nothing is attached	تقول «{word}» لكن لا شيء مرفق
+	Start an open loop	بدء حلقة مفتوحة
+	Your commitments	التزاماتك
+	Owed to you	مستحق لك
+	Not a commitment	ليس التزامًا
+	Chase with an open loop	المتابعة بحلقة مفتوحة
+	Chased in an open loop	تُتابَع في حلقة مفتوحة
+	sent by the person	أرسلتها أنت
+	the outgoing server doesn't send delivery reports	خادم البريد الصادر لا يرسل تقارير التسليم

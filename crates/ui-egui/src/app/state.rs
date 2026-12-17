@@ -407,6 +407,8 @@ pub struct UiState {
     pub(crate) notice_next: u64,
     /// The message a notification's Reply answers, once it has come.
     pub(crate) reply_due: Option<mailcraft_engine::model::MessageKey>,
+    /// The open loop a notification opened: Open loops brings its card into view, once.
+    pub(crate) loop_shown: Option<String>,
     /// The month the To-Do Bar's date navigator shows (months since year 0), moved by its
     /// arrows; `None`: this month.
     pub(crate) todo_month: Option<i64>,

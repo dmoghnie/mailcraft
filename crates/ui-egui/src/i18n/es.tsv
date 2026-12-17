@@ -3747,3 +3747,30 @@ count	occurrences	repeticiones
 	All accounts	Todas las cuentas
 	Where	Dónde
 	Always allowed: {changes}	Permitido siempre: {changes}
+	the loop is closed	el seguimiento está cerrado
+	the loop waits for the person, or a message of it is held	el seguimiento espera por usted, o un mensaje suyo está retenido
+	send cancelled	envío cancelado
+	someone else wrote	escribió otra persona
+	no reply by the deadline	sin respuesta en el plazo
+	its date came	llegó su fecha
+	taken back before it went: a reply came while it was held	retirado antes de enviarse: llegó una respuesta mientras estaba retenido
+	woken 12 times today already, as often as a loop may be	ya se despertó 12 veces hoy, tantas como puede un seguimiento
+	loops woke the agent 100 times today already, as often as they may	los seguimientos ya despertaron al agente 100 veces hoy, tantas como pueden
+	not known whether its message went: look in Sent	no se sabe si su mensaje se envió: mire en Elementos enviados
+	the agent stopped without saying what's next	el agente se detuvo sin decir qué sigue
+	not delivered: {why}	no entregado: {why}
+	{n} wakes failed in a row: {why}	{n} activaciones fallaron seguidas: {why}
+	it goes to people not approved: {people}	va a personas no aprobadas: {people}
+	the checks before sending found: {found}	las comprobaciones antes de enviar encontraron: {found}
+	too many sent to {to} today	se enviaron demasiados mensajes a {to} hoy
+	{address} looks like {like} but isn't it	{address} parece {like}, pero no lo es
+	{count} people who may not know each other see each other's addresses	{count} personas que quizá no se conocen ven las direcciones de las demás
+	it says “{word}” but nothing is attached	dice «{word}», pero no hay nada adjunto
+	Start an open loop	Iniciar un seguimiento
+	Your commitments	Sus compromisos
+	Owed to you	Le deben a usted
+	Not a commitment	No es un compromiso
+	Chase with an open loop	Hacer un seguimiento
+	Chased in an open loop	En seguimiento
+	sent by the person	enviado por usted
+	the outgoing server doesn't send delivery reports	el servidor de salida no envía informes de entrega

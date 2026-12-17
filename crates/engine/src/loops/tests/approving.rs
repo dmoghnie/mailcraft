@@ -143,6 +143,43 @@ fn approved_on_the_card_only_that_message_goes() {
     assert_eq!(s.store.as_ref().unwrap().outbox(&account).len(), 1);
 }
 
+/// An outside agent can't approve a loop's message through the command for every proposal
+/// (`assistant.decide`, which agents may be let run without asking): that's `loop.approve`'s,
+/// the person's. It may decline it, or approve all (which leaves it out); a chat not read yet
+/// can't be told, so it's refused till it is.
+#[test]
+fn an_outside_agent_doesnt_approve_a_loops_message_with_assistant_decide() {
+    let (mut s, _, _) = proposed("loops-agent-decide");
+    s.prefs.agents = true;
+    s.prefs.agents_run = true;
+    let decide = |call: Option<&str>, approve: bool| {
+        let mut v = json!({"chat": "c1", "approve": approve});
+        if let Some(k) = call {
+            v["call"] = json!(k);
+        }
+        v
+    };
+    let refused = s.agent_may_run("assistant.decide", &decide(Some("k1"), true)).unwrap_err();
+    assert!(refused.contains("Only the person"), "{refused}");
+    assert!(s.agent_may_run("assistant.decide", &decide(Some("k1"), false)).is_ok());
+    assert!(s.agent_may_run("assistant.decide", &decide(None, true)).is_ok());
+    let unread = json!({"chat": "c99", "call": "k1", "approve": true});
+    assert!(s.agent_may_run("assistant.decide", &unread).unwrap_err().contains("isn't read yet"));
+}
+
+/// `loop.approveStart` approves a proposed loop alone: named another proposal (a loop's message
+/// here), it approves nothing, with its terms or without.
+#[test]
+fn approving_a_proposed_loop_approves_nothing_else() {
+    let (mut s, account, l) = proposed("loops-approve-start-other");
+    for v in [json!({"chat": "c1", "call": "k1"}), json!({"chat": "c1", "call": "k1", "followUps": 2})] {
+        assert!(matches!(s.run("loop.approveStart", &v), Err(CmdError::Disabled(_))), "{v}");
+    }
+    assert_eq!(card(&mut s), json!("proposed"));
+    assert!(matches!(s.loop_item(&l.id).unwrap().state, LoopState::AwaitingApproval { .. }));
+    assert!(s.store.as_ref().unwrap().outbox(&account).is_empty(), "nothing went");
+}
+
 /// Only the person approves, declines, reopens and sets how the agent sends; the settings keep
 /// to their ranges.
 #[test]
