@@ -39,9 +39,11 @@ impl Session {
         Ok(Change::Instructions { account, text })
     }
 
-    /// What the card says of it.
+    /// What the card says of it: the whole text, as it'll be told first to every model from
+    /// then on, so what's approved is all seen (a model led by a message it read could hide
+    /// more past a line's worth).
     pub(super) fn instructions_line(&self, account: Option<&str>, text: &str) -> String {
-        let to = if text.is_empty() { "none".to_string() } else { format!("“{}”", text.chars().take(80).collect::<String>()) };
+        let to = if text.is_empty() { "none".to_string() } else { format!("“{text}”") };
         match account.and_then(|a| self.account(a)) {
             Some(a) => format!("Change your standing instructions for {} to {to}", a.config.email),
             None => format!("Change your standing instructions to {to}"),
