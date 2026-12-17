@@ -27,6 +27,8 @@ use super::sign_in;
 mod linux;
 #[cfg(any(target_os = "macos", test))]
 mod macos;
+pub(crate) mod proposals;
+pub(crate) mod status;
 #[cfg(test)]
 mod tests;
 #[cfg(any(windows, test))]
@@ -45,10 +47,10 @@ pub(crate) const ARGUMENT: &str = "--background";
 pub(crate) const LABEL: &str = "io.github.zidan44.MailCraft.background";
 /// Where it's offered yet: a Mac.
 const SYSTEM_READY: bool = cfg!(target_os = "macos");
-/// Whether this build has the background process itself (design H's next step). Until it does,
-/// turning it on would install an entry whose start ends at once, and say it works when it
-/// doesn't: it isn't offered.
-const RUNNER_BUILT: bool = false;
+/// Whether this build has the background process itself (`background.rs`). Without it, turning
+/// it on would install an entry whose start ends at once, and say it works when it doesn't: it
+/// wasn't offered.
+const RUNNER_BUILT: bool = true;
 
 /// What the system starts: this program with [`ARGUMENT`], and the data folder when it was
 /// chosen at start (`--data`, `MAILCRAFT_DATA`: the system's start has neither).
@@ -141,6 +143,60 @@ impl Place<'_> {
     }
 }
 
+/// What the window knows of work in the background where it runs, and what the system's own
+/// settings say of the entry, asked off the UI thread as starting at sign-in's are. Not offered
+/// by default: only the window offers the switch (the background process, and tests, don't).
+#[derive(Clone, Default)]
+pub(crate) struct Here {
+    pub(crate) offered: bool,
+    pub(crate) sample: bool,
+    /// The data folder was chosen at start.
+    pub(crate) chosen: bool,
+    pub(crate) looked: sign_in::Looked,
+}
+
+impl Here {
+    fn place<'a>(&self, portable: bool, root: Option<&'a Path>) -> Place<'a> {
+        Place { portable, sample: self.sample, root, chosen: self.chosen }
+    }
+
+    /// Whether this copy works in the background on `root`, as the system has it: none where
+    /// it isn't offered.
+    pub(crate) fn work(&self, portable: bool, root: Option<&Path>) -> Option<mailcraft_ui_egui::AtSignIn> {
+        let place = self.place(portable, root);
+        if !self.offered || place.not_offered().is_some() {
+            return None;
+        }
+        let entry = place.entry()?;
+        Some(self.looked.entry(on(&entry), allowed))
+    }
+
+    /// Work in the background on `root` turned on or off, then asked about again.
+    pub(crate) fn set(&self, portable: bool, root: Option<&Path>, on: bool) -> Result<(), String> {
+        let place = self.place(portable, root);
+        if on && let Some(why) = place.not_offered() {
+            return Err(why.to_string());
+        }
+        let (Some(entry), Some(root)) = (place.entry(), root) else { return Err("MailCraft's own program file can't be found".into()) };
+        let done = set(&entry, root, on);
+        self.looked.again();
+        match done? {
+            Started::AtNextSignIn(why) => log::info!("background work: on from the next sign-in ({why})"),
+            started => log::info!("background work: {started:?}"),
+        }
+        Ok(())
+    }
+
+    /// What work in the background on `root` said it's doing.
+    pub(crate) fn shown(&self, root: Option<&Path>) -> Option<mailcraft_ui_egui::BackgroundShown> {
+        let status = status::read(root.filter(|_| self.offered)?)?;
+        Some(match status.mode {
+            status::Mode::Waiting => mailcraft_ui_egui::BackgroundShown::Waiting { last: status.last_pass },
+            status::Mode::Working => mailcraft_ui_egui::BackgroundShown::Working { since: status.since },
+        })
+    }
+}
+
 /// Whether the system's entry starts this copy on this data folder.
 pub(crate) fn on(entry: &Entry) -> bool {
     system::on(entry)
@@ -191,9 +247,8 @@ pub(crate) fn terminal(word: Word, place: &Place) -> (String, bool) {
     let not_offered = place.not_offered();
     let entry = place.entry();
     match (word, place.root, entry) {
-        // The background process comes with the next step of design H; until then the system's
-        // start ends at once (and a launch agent's exit 0 isn't started again).
-        (Word::Run, _, _) => ("work in the background isn't part of this build yet".to_string(), true),
+        // The system's start works (`background::main`), and isn't answered here.
+        (Word::Run, _, _) => ("work in the background is started by the system".to_string(), true),
         (_, None, _) => ("there's no data folder (the system names no place for it)".to_string(), false),
         (_, _, None) => ("MailCraft's own program file can't be found".to_string(), false),
         (Word::Status, Some(root), Some(entry)) => (status(&entry, root, not_offered), true),

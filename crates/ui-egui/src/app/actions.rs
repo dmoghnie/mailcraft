@@ -10,6 +10,7 @@ mod printing;
 mod saving;
 mod security;
 mod spelling;
+mod while_closed;
 
 use crate::*;
 
@@ -96,8 +97,12 @@ pub enum Action {
     SetDark(Option<bool>),
     /// MailCraft made to start as the user signs in, or not (issue #87).
     StartAtSignIn(bool),
-    /// The system's settings where only the person can allow MailCraft to start at sign-in.
+    /// The system's settings where only the person can allow MailCraft to start at sign-in (or
+    /// to work in the background).
     OpenSignInSettings,
+    /// MailCraft made to work in the background with its window closed, or not (design H): the
+    /// person's alone, never an engine command an agent could run.
+    BackgroundWork(bool),
     /// Print the open message: through the system's print dialog where it has one, else as a
     /// PDF opened in the system's viewer.
     Print,
@@ -275,6 +280,9 @@ pub enum Action {
     },
 }
 
+/// The most automations' runs kept for the background process between its passes.
+const KEPT_REPORTS_MOST: usize = 64;
+
 impl MailApp {
     /// New mail: a desktop notification and the unread count in the window title.
     pub(crate) fn announce(&mut self, ctx: &egui::Context) {
@@ -348,6 +356,9 @@ impl MailApp {
         }
         // The runs of automations that ended (AI settings, Automations).
         for r in self.session.take_automation_reports() {
+            if let Some(kept) = self.ui.kept_reports.as_mut().filter(|k| k.len() < KEPT_REPORTS_MOST) {
+                kept.push(r.clone());
+            }
             let body = self.automation_said(&r);
             self.notify_mail(ctx, &tf!("{name} ran", name = r.name), &body, Vec::new(), None, false, false);
         }
@@ -505,6 +516,7 @@ impl MailApp {
             // The switch then says what the system has, read back.
             Action::StartAtSignIn(on) => self.start_at_sign_in(on),
             Action::OpenSignInSettings => self.open_sign_in_settings(),
+            Action::BackgroundWork(on) => self.set_background_work(on),
             Action::ShowFormatted(key, on) => self.ui.shown_as.set(&key, on, self.session.prefs.show_html),
             Action::SetLanguage(l) => {
                 if !self.session.org.language.as_ref().is_some_and(|g| g.locked) {

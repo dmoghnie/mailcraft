@@ -2,6 +2,51 @@
 
 use super::*;
 
+/// Work in the background with the window closed (design H), as the system has it, read back
+/// after each change; what it said it's doing after what it does. The person's alone: an action,
+/// never a command.
+fn background_work(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let Some(at) = st.background_work else { return };
+    let t = st.tokens;
+    let label = tl!("Work in the background when MailCraft is closed");
+    let held = at == crate::AtSignIn::NotAllowed;
+    let about = if held {
+        tl!(
+            "macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it work with its window closed."
+        )
+        .to_string()
+    } else {
+        let what = tl!(
+            "With MailCraft closed, it checks for mail and runs your automations and waiting work. What needs your approval waits for you here. It connects only to your own mail servers and AI models."
+        );
+        match background_said(s, st, at) {
+            Some(said) => format!("{what} · {said}"),
+            None => what.to_string(),
+        }
+    };
+    setting(ui, &t, false, label, Some(&about), |ui| {
+        let mut v = matches!(at, crate::AtSignIn::On | crate::AtSignIn::Checking);
+        if widgets::switch(ui, &t, &mut v, label).changed() {
+            acts.push(Action::BackgroundWork(v));
+        }
+        if held && ui.button(tl!("Open System Settings")).clicked() {
+            acts.push(Action::OpenSignInSettings);
+        }
+    });
+}
+
+/// What work in the background said it's doing, while it's on.
+fn background_said(s: &Session, st: &UiState, at: crate::AtSignIn) -> Option<String> {
+    let when = |t: i64| crate::i18n::date(&mailcraft_engine::model::dates::when_text(t, &s.clock));
+    match st.background_shown.filter(|_| at == crate::AtSignIn::On)? {
+        crate::BackgroundShown::Waiting { last: Some(last) } => {
+            Some(tf!("Waiting while MailCraft is open; it last worked {when}", when = when(last)))
+        }
+        crate::BackgroundShown::Waiting { last: None } => Some(tl!("Waiting while MailCraft is open").to_string()),
+        crate::BackgroundShown::Working { since } => Some(tf!("Working since {when}", when = when(since))),
+    }
+}
+
 /// The theme, the accent colour and top bar, dates and the clock, closing the window, the
 /// language.
 pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
@@ -145,6 +190,7 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
                 }
             });
         }
+        background_work(s, st, ui, acts);
         if let Some(kept) = st.keeps_running {
             let about = match kept {
                 crate::KeptOnClose::Hidden => {

@@ -8,3 +8,4 @@ pub(super) use mailcraft_net::logfile;
 pub(super) mod portable;
 pub(super) mod restore;
 pub(super) mod single_instance;
+pub(super) mod taking_over;

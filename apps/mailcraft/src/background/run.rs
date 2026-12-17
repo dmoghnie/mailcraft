@@ -1,0 +1,292 @@
+//! The background process working: MailCraft put together as the window is (`startup/assemble.rs`)
+//! over a bare egui context, with no window, fonts or GPU; then pass after pass of the window's
+//! own logic (`MailApp::logic`: mail taken in, `Session::tick`'s timers, automations, waiting
+//! work, backups when away), with the agents' store followed and the settings kept, until it's
+//! asked to let the data folder go (a window or the CLI starting), to end (turned off, or the
+//! system's signal), or its passes keep failing.
+//!
+//! The AI agents' control channel isn't opened here: what an agent asks that needs the person
+//! needs the window (`mailcraft-cli mcp` starts it, and it takes over).
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+use mailcraft_net::instance::presence;
+use mailcraft_ui_egui::{MailApp, Services};
+
+use super::waking::Waker;
+use crate::desktop::launch::Launch;
+use crate::desktop::{self, Desktop, start::Made};
+use crate::platform::background_agent::status::{self, Mode, Status};
+use crate::startup::{self, args::Handed, single_instance};
+
+/// How many failed passes within [`PANICS_WITHIN`] end the process, to start again a minute
+/// later (`Ended::Restart`).
+const PANICS_MOST: usize = 3;
+const PANICS_WITHIN: Duration = Duration::from_secs(600);
+/// How often the settings are written while it works, when they've changed (the window's own).
+const KEEP_STATE_EVERY: Duration = Duration::from_secs(5);
+/// How long it waits for the data files to open (a big one not closed properly is checked).
+const OPEN_WAIT: Duration = Duration::from_secs(3600);
+
+/// How a start went.
+pub(super) enum Begun {
+    /// It works on the data folder.
+    Working(Box<Working>),
+    /// A window has the data folder (one answers on its socket, or holds its lock): it waits.
+    Window,
+}
+
+/// Why working ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Ended {
+    /// The window (or the CLI) wants the data folder: it waits on standby.
+    Yield,
+    /// Turned off, or the system ends it (signed out): it ends.
+    Quit,
+    /// Its passes keep failing: it lets everything go and starts again later.
+    Restart,
+}
+
+/// MailCraft working with no window.
+pub(super) struct Working {
+    root: PathBuf,
+    ctx: egui::Context,
+    app: MailApp,
+    agents: desktop::agents::Channel,
+    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+    agent_events: Option<desktop::agents::store::Events>,
+    /// Answering the window, the CLI and `--background off` (none: the socket couldn't be had;
+    /// the window's lock, looked at each pass, still tells it to let go).
+    server: Option<single_instance::Server>,
+    settings: Option<desktop::state_writer::StateWriter>,
+    waker: Arc<Waker>,
+    /// The system asked it to end (a signal).
+    stop: Arc<AtomicBool>,
+    status: Status,
+    written: Instant,
+    kept: Instant,
+    panics: Vec<Instant>,
+    /// Its lock on the data folder, held for as long as this is: last, so it's let go after
+    /// everything else (a test's process goes on; the real one lets it go only by ending or
+    /// being replaced). Never read but by a test.
+    #[cfg_attr(not(test), allow(dead_code))]
+    lease: presence::Lease,
+}
+
+/// Begin working on `root`, holding its background lock (`lease`); `agents`: with the agents'
+/// store (tests start none).
+pub(super) fn begin(launch: &Launch, root: &Path, lease: presence::Lease, agents: bool) -> Result<Begun, String> {
+    let server = match single_instance::claim(root, &Handed::default(), true) {
+        single_instance::Claim::Primary(server) => {
+            server.answer_as_background();
+            Some(server)
+        }
+        single_instance::Claim::Shown => return Ok(Begun::Window),
+        _ => {
+            log::warn!("background work: no socket to be asked on; the window's lock is looked at instead");
+            None
+        }
+    };
+    // A window that started between this process's look at its lock and its socket asked
+    // nobody: looked at again now that the socket answers.
+    if presence::foreground_held(root) {
+        if let Some(s) = &server {
+            s.close();
+        }
+        return Ok(Begun::Window);
+    }
+    let files = launch.files();
+    let mut moved = None;
+    let store = launch.open_store(files.as_deref(), &mut moved);
+    let ctx = egui::Context::default();
+    let waker = Arc::new(Waker::default());
+    {
+        let waker = Arc::clone(&waker);
+        ctx.set_request_repaint_callback(move |info| waker.ask(info.delay));
+    }
+    let (now, offset) = Desktop::default().clock();
+    let build_sha = option_env!("MAILCRAFT_BUILD_SHA").filter(|s| !s.trim().is_empty()).map(str::to_string);
+    let made = Made { clock: mailcraft_engine::model::dates::Clock::new(now, offset), portable: false, build_sha };
+    let (_progress, opened) = {
+        let made = made.clone();
+        desktop::boot::open(store, Some(root.to_path_buf()), moved, move |store| desktop::start::session(store, made))
+    };
+    let opened = opened.recv_timeout(OPEN_WAIT).map_err(|e| format!("the data files didn't open ({e})"))?;
+    let state_path = launch.state_path();
+    let saved_ui = state_path.as_ref().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
+    let organisation = desktop::organisation::read(None);
+    let org_logo = organisation.effective(&[]).logo.as_deref().and_then(desktop::organisation::logo);
+    let parts = startup::assemble::Parts {
+        made,
+        root: agents.then(|| root.to_path_buf()),
+        desktop: Desktop { base: launch.base.clone(), clicks: desktop::notified::Clicks::waking(&ctx), ..Default::default() },
+        saved_ui,
+        theme: None,
+        organisation: (organisation, org_logo),
+    };
+    let startup::assemble::Assembled {
+        app,
+        agents,
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        agent_events,
+    } = startup::assemble::assemble(&ctx, opened, parts, |_| {});
+    let mut app = app;
+    if let Some(s) = &server {
+        s.connect(&ctx);
+    }
+    // What automations propose is noted for the window (`background_agent/proposals.rs`).
+    app.keep_automation_reports();
+    log::info!("background work: working on the data folder");
+    Ok(Begun::Working(Box::new(Working {
+        root: root.to_path_buf(),
+        ctx,
+        app,
+        agents,
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        agent_events,
+        server,
+        settings: state_path.map(desktop::state_writer::StateWriter::new),
+        waker,
+        stop: Arc::default(),
+        status: status::begin(root, Mode::Working),
+        written: Instant::now(),
+        kept: Instant::now(),
+        panics: Vec::new(),
+        lease,
+    })))
+}
+
+impl Working {
+    /// Work until asked to stop: why it stopped.
+    pub(super) fn work(&mut self) -> Ended {
+        loop {
+            let began = Instant::now();
+            if let Some(ended) = self.asked() {
+                return ended;
+            }
+            self.pass();
+            if let Some(ended) = self.asked() {
+                return ended;
+            }
+            self.waker.wait(began);
+        }
+    }
+
+    /// What it's been asked: to end (a signal, or turned off), to let the data folder go (the
+    /// window or the CLI asked, or holds its lock), or nothing; a run of failed passes restarts
+    /// it.
+    pub(super) fn asked(&mut self) -> Option<Ended> {
+        let server = self.server.as_ref();
+        if self.stop.load(Ordering::Acquire) || server.is_some_and(single_instance::Server::asked_to_quit) {
+            return Some(Ended::Quit);
+        }
+        if server.is_some_and(single_instance::Server::asked_to_yield) || presence::foreground_held(&self.root) {
+            return Some(Ended::Yield);
+        }
+        let now = Instant::now();
+        self.panics.retain(|at| now.saturating_duration_since(*at) < PANICS_WITHIN);
+        (self.panics.len() >= PANICS_MOST).then_some(Ended::Restart)
+    }
+
+    /// One pass of the window's logic, with nothing drawn; a panic in it is logged by where it
+    /// happened (`logfile::log_panics`) and counted.
+    pub(super) fn pass(&mut self) {
+        let Working { ctx, app, server, .. } = self;
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        let events = self.agent_events.as_ref();
+        let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _ = ctx.run_logic(&egui::RawInput::default(), |ctx| {
+                // A backup `mailcraft-cli backup` asked for, as the window takes it.
+                if let Some(s) = server.as_ref() {
+                    s.follow_backups(&mut app.session);
+                }
+                #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+                if let Some(events) = events {
+                    events.follow(app);
+                }
+                app.logic(ctx);
+            });
+        }));
+        if ran.is_err() {
+            log::error!("background work: a pass stopped unexpectedly (the log says where)");
+            self.panics.push(Instant::now());
+        }
+        self.keep_state(false);
+        self.note_pass();
+    }
+
+    /// The settings written when they've changed (agents and automations change them too).
+    fn keep_state(&mut self, force: bool) {
+        if !force && self.kept.elapsed() < KEEP_STATE_EVERY {
+            return;
+        }
+        self.kept = Instant::now();
+        if let Some(w) = &mut self.settings {
+            w.keep(self.app.saved_state());
+        }
+    }
+
+    /// The pass noted in the status file, at most every [`status::WRITE_EVERY`]; what automations
+    /// proposed, for the window.
+    fn note_pass(&mut self) {
+        let now = status::now();
+        let reports = self.app.take_kept_automation_reports();
+        if !reports.is_empty() {
+            self.status.last_automation = Some(now);
+            crate::platform::background_agent::proposals::note(&self.root, &reports, now);
+        }
+        self.status.last_pass = Some(now);
+        if self.written.elapsed() >= status::WRITE_EVERY {
+            self.written = Instant::now();
+            status::write(&self.root, &self.status);
+        }
+    }
+
+    /// Let everything go but the lock, in the window's order as it closes: the agents' store
+    /// (its PostgreSQL ended), the settings written, the accounts stopped and the messages being
+    /// sent waited for, the data files sealed, the socket closed, the log written. The lock goes
+    /// as the process ends or is replaced, after everything it guards.
+    pub(super) fn shut_down(&mut self, ended: Ended) {
+        log::info!("background work: {ended:?}");
+        startup::assemble::let_agents_go(
+            &mut self.agents,
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            &mut self.agent_events,
+        );
+        self.keep_state(true);
+        if let Some(w) = &mut self.settings {
+            w.close();
+        }
+        status::write(&self.root, &self.status);
+        startup::assemble::seal(&mut self.app, false);
+        if let Some(s) = &self.server {
+            s.close();
+        }
+        log::logger().flush();
+    }
+
+    /// The system's signal to end (signing out, launchd letting the agent go) stops it as being
+    /// turned off does; `ctx` wakes it.
+    pub(super) fn stop_on_signals(&self) {
+        let (stop, waker) = (Arc::clone(&self.stop), Arc::clone(&self.waker));
+        super::signals::on_end(move || {
+            stop.store(true, Ordering::Release);
+            waker.ask(Duration::ZERO);
+        });
+    }
+
+    /// Whether it still holds its lock (a test's look).
+    #[cfg(test)]
+    pub(super) fn holds(&self) -> bool {
+        self.lease.holds()
+    }
+
+    /// The app it works with (a test's look).
+    #[cfg(test)]
+    pub(super) fn app(&mut self) -> &mut MailApp {
+        &mut self.app
+    }
+}

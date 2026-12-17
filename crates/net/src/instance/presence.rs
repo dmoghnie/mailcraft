@@ -191,6 +191,14 @@ pub fn wait_background_free(root: &Path, wait: Duration) -> bool {
     }
 }
 
+/// The window's lock on `root`, waited for with no time limit while another (the CLI, an
+/// agent's read) holds it. An error where the file system has no locks.
+pub fn take_foreground_waiting(root: &Path) -> std::io::Result<Lease> {
+    let file = open(root, FOREGROUND)?;
+    file.lock()?;
+    Ok(Lease { file: Some(file) })
+}
+
 /// Wait, with no time limit, until `root`'s window lock is free: taken, then let go at once.
 pub fn wait_foreground_free(root: &Path) -> std::io::Result<()> {
     let file = open(root, FOREGROUND)?;
@@ -270,6 +278,25 @@ pub fn window_start(root: &Path, ask: impl FnMut() -> std::io::Result<Answer>, w
         log::warn!("background work still has the data folder after {}s", wait.as_secs());
     }
     Ok(WindowStart::Ours(lease, gone))
+}
+
+/// How far apart [`take_over`] looks at a window's lock twice.
+const MOMENT: Duration = Duration::from_millis(30);
+
+/// A window (or the CLI) starting on `root`, as [`window_start`] does it with the background
+/// process asked over its socket ([`ask_to_yield`]) and waited for [`YIELD_WAIT`]; but at once
+/// [`WindowStart::Elsewhere`] when another window (or the CLI) holds the window lock: a launch
+/// handing a link to the running window doesn't wait [`TAKE_WAIT`] for it. Held only while it's
+/// looked at twice, a moment apart: a background process on standby takes it for a moment to
+/// learn it's free, and a window that took that for another would go on without the lock.
+pub fn take_over(root: &Path) -> std::io::Result<WindowStart> {
+    if foreground_held(root) && {
+        std::thread::sleep(MOMENT);
+        foreground_held(root)
+    } {
+        return Ok(WindowStart::Elsewhere);
+    }
+    window_start(root, || ask_to_yield(root), YIELD_WAIT)
 }
 
 /// Ask the background process on `root` to yield, again while it isn't reached, and wait at most

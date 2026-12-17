@@ -289,6 +289,15 @@
 	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS heeft MailCraft uitgeschakeld bij de apps die op de achtergrond mogen werken, in Systeeminstellingen › Algemeen. Schakel het daar in om het bij aanmelden te laten starten.
 	Open System Settings	Systeeminstellingen openen
 	System Settings couldn't be opened: {error}	Systeeminstellingen kon niet worden geopend: {error}
+	Work in the background when MailCraft is closed	Op de achtergrond werken als MailCraft gesloten is
+	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it work with its window closed.	macOS heeft MailCraft uitgeschakeld bij de apps die op de achtergrond mogen werken, in Systeeminstellingen › Algemeen. Schakel het daar in om het met gesloten venster te laten werken.
+	With MailCraft closed, it checks for mail and runs your automations and waiting work. What needs your approval waits for you here. It connects only to your own mail servers and AI models.	Met MailCraft gesloten haalt het e-mail op en voert het uw automatiseringen en wachtend werk uit. Wat uw goedkeuring nodig heeft, wacht hier op u. Het maakt alleen verbinding met uw eigen mailservers en AI-modellen.
+	Waiting while MailCraft is open; it last worked {when}	Wacht zolang MailCraft open is; laatst gewerkt {when}
+	Waiting while MailCraft is open	Wacht zolang MailCraft open is
+	Working since {when}	Werkt sinds {when}
+	Work in the background couldn't be changed: {error}	Op de achtergrond werken kon niet worden gewijzigd: {error}
+	While MailCraft was closed, an automation proposed a change for you to approve, in MailCraft's AI.	Terwijl MailCraft gesloten was, heeft een automatisering een wijziging voorgesteld die op uw goedkeuring wacht, in de AI van MailCraft.
+	While MailCraft was closed, automations proposed {n} changes for you to approve, in MailCraft's AI.	Terwijl MailCraft gesloten was, hebben automatiseringen {n} wijzigingen voorgesteld die op uw goedkeuring wachten, in de AI van MailCraft.
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	Het controleert op e-mail en meldt die met het venster weggezet, zoals wanneer het gesloten is. Gestart om een link of bestand te openen, opent het het venster.
 	Show the unread mail on its icon	Ongelezen e-mail op het pictogram tonen
 	How many unread messages the Inboxes have, in the corner of MailCraft's icon in the notification area	Hoeveel ongelezen berichten de Postvakken IN hebben, in de hoek van het MailCraft-pictogram in het systeemvak

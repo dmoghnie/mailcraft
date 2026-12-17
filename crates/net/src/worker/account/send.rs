@@ -7,6 +7,8 @@ use mailcraft_model::DsnAsk;
 const NO_SENT: &str = "sent, but no copy was saved: the server has no Sent Items folder, and one couldn't be made";
 /// Said, with why, when a sent message's copy couldn't be saved.
 const NOT_SAVED: &str = "sent, but no copy was saved in Sent Items";
+/// Said when a message can't be sent while the account's connection is being converted.
+const CHANGING: &str = "the account is changing connection; send again once it finishes";
 
 impl Worker {
     /// Say message `id` went out, and, when it asked for delivery reports (`reports`), whether
@@ -86,6 +88,13 @@ impl Worker {
     /// main connection, which keeps it in the Outbox; refused: said.
     pub(crate) fn send_quick(&mut self, job: Job) {
         let Job::Send { id, raw, from, recipients, sent_folder, dsn, .. } = &job else { return };
+        // In use while it's sent and its copy filed, as the Outbox's own sends are: a process
+        // handing the data folder over waits for it (`worker::wait_for_sends`), and a conversion
+        // of the account's connection waits its turn.
+        let Ok(_using) = self.store.use_outbox(&self.acc.id, false) else {
+            self.sink.emit(Event::SendFailed { account: self.id(), id: *id, error: CHANGING.into() });
+            return;
+        };
         let going = self.sending_one();
         match self.deliver(raw, from, recipients, sent_folder.as_deref(), dsn.as_ref()) {
             Ok(offered) => {
@@ -357,11 +366,7 @@ impl Worker {
 
     pub(crate) fn send(&mut self, id: u64, raw: &[u8], from: &str, recipients: &[String], sent_folder: Option<String>, dsn: Option<DsnAsk>) {
         let Ok(_using) = self.store.use_outbox(&self.acc.id, false) else {
-            self.sink.emit(Event::SendFailed {
-                account: self.id(),
-                id,
-                error: "the account is changing connection; send again once it finishes".into(),
-            });
+            self.sink.emit(Event::SendFailed { account: self.id(), id, error: CHANGING.into() });
             return;
         };
         if self.removals != self.store.removals(&self.acc.id) {

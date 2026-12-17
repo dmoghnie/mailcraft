@@ -289,6 +289,15 @@
 	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	A macOS kikapcsolta a MailCraftot a háttérben futni engedett appok között, itt: Rendszerbeállítások › Általános. Kapcsold be ott, hogy bejelentkezéskor elinduljon.
 	Open System Settings	Rendszerbeállítások megnyitása
 	System Settings couldn't be opened: {error}	A Rendszerbeállításokat nem sikerült megnyitni. Hiba: {error}
+	Work in the background when MailCraft is closed	Munka a háttérben, amikor a MailCraft be van zárva
+	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it work with its window closed.	A macOS kikapcsolta a MailCraftot a háttérben futni engedett appok között, a Rendszerbeállítások › Általános részben. Kapcsolja be ott, hogy zárt ablakkal is dolgozzon.
+	With MailCraft closed, it checks for mail and runs your automations and waiting work. What needs your approval waits for you here. It connects only to your own mail servers and AI models.	Bezárt MailCraft mellett leveleket keres, és futtatja az automatizálásait és a várakozó munkákat. Ami jóváhagyásra vár, itt várja Önt. Csak a saját levelezőszervereihez és MI-modelljeihez kapcsolódik.
+	Waiting while MailCraft is open; it last worked {when}	Vár, amíg a MailCraft nyitva van; utoljára dolgozott: {when}
+	Waiting while MailCraft is open	Vár, amíg a MailCraft nyitva van
+	Working since {when}	Dolgozik ekkor óta: {when}
+	Work in the background couldn't be changed: {error}	A háttérben végzett munka nem módosítható: {error}
+	While MailCraft was closed, an automation proposed a change for you to approve, in MailCraft's AI.	Amíg a MailCraft be volt zárva, egy automatizálás jóváhagyásra váró módosítást javasolt a MailCraft MI-jében.
+	While MailCraft was closed, automations proposed {n} changes for you to approve, in MailCraft's AI.	Amíg a MailCraft be volt zárva, az automatizálások {n} jóváhagyásra váró módosítást javasoltak a MailCraft MI-jében.
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	A MailCraft rejtett ablakkal is ellenőrzi a leveleket, és értesít az új üzenetekről, akárcsak az ablak bezárása után. Ha hivatkozás vagy fájl megnyitásával indul, megjelenik az ablaka.
 	Show the unread mail on its icon	Az olvasatlan üzenetek számának megjelenítése az ikonon
 	How many unread messages the Inboxes have, in the corner of MailCraft's icon in the notification area	Az értesítési területen lévő MailCraft ikon sarkában a beérkezett olvasatlan üzenetek száma látható.

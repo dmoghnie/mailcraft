@@ -383,6 +383,113 @@ fn a_command_with_mailcraft_closed_starts_it_and_goes_through_its_window() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// MailCraft working in the background on `root`, as a test has it (design H): its lock held, its
+/// socket answering a yield by letting the data folder go (and, `channel`, with a control channel
+/// that answers every request that only the window can, as the background process does). How
+/// often it was asked to yield is counted.
+struct FakeBackground {
+    yields: Arc<std::sync::atomic::AtomicUsize>,
+    socket: PathBuf,
+}
+
+impl FakeBackground {
+    fn start(root: &Path, channel: bool) -> FakeBackground {
+        let presence::BackgroundStart::Active(lease) = presence::background_start(root).unwrap() else { panic!("nobody else works there") };
+        let socket = mailcraft_net::instance::socket_path(root).unwrap();
+        let _ = std::fs::remove_file(&socket);
+        let listener = mailcraft_net::instance::UnixListener::bind(&socket).unwrap();
+        std::fs::write(socket.with_extension("key"), "test-key").unwrap();
+        if channel {
+            let root = root.to_path_buf();
+            let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let token = craft_control::server::new_token().unwrap();
+            let token_file = root.join(craft_control::agents::TOKEN_FILE);
+            app().write_token_file(&token_file, &token).unwrap();
+            let hub = Arc::new(craft_control::server::Hub::new(FakeMail, || {}, 1 << 20));
+            let (tx, requests) = std::sync::mpsc::channel::<craft_control::ControlRequest>();
+            let stop = hub.listen_stoppable(listener, token, tx, false).unwrap();
+            craft_control::agents::write_connection(&root, &craft_control::agents::Connection::new(port, token_file, "MailCraft (test)")).unwrap();
+            std::thread::spawn(move || {
+                let _stop = stop;
+                for req in requests {
+                    let _ = req.reply.send(json!({"ok": false, "error": presence::WINDOW_NEEDED}));
+                }
+            });
+        }
+        let yields = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let (counted, root) = (yields.clone(), root.to_path_buf());
+        std::thread::spawn(move || {
+            let mut lease = Some(lease);
+            for stream in listener.incoming() {
+                let Ok(stream) = stream else { return };
+                let mut line = String::new();
+                let _ = std::io::BufRead::read_line(&mut std::io::BufReader::new(&stream), &mut line);
+                if line.contains("\"yield\":true") && line.contains("test-key") {
+                    let _ = std::io::Write::write_all(&mut &stream, b"yielding\n");
+                    counted.fetch_add(1, Ordering::SeqCst);
+                    // As it shuts down: its channel goes, then its lock, last.
+                    let _ = std::fs::remove_file(root.join(craft_control::agents::CONNECTION_FILE));
+                    drop(lease.take());
+                }
+            }
+        });
+        FakeBackground { yields, socket }
+    }
+
+    fn yields(&self) -> usize {
+        self.yields.load(Ordering::SeqCst)
+    }
+}
+
+impl Drop for FakeBackground {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.socket);
+        let _ = std::fs::remove_file(self.socket.with_extension("key"));
+    }
+}
+
+/// Design H: with MailCraft working in the background on the data folder, a read here has it let
+/// the data folder go (the data files are its till then), and a command only the window runs
+/// starts the window, never waiting on the background process as if it were one.
+#[test]
+fn mailcraft_working_in_the_background_lets_the_cli_in() {
+    let (root, files) = sample("background-read");
+    settings(&root, json!({"agents": true, "agentsRun": true}));
+    let background = FakeBackground::start(&root, false);
+    let started = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let window = FakeWindow { root: root.clone(), after: Duration::from_millis(100), comes: true, started: started.clone() };
+    let mut tools = starting(&root, files, window, Duration::from_secs(20));
+    let read = tools.run("list_accounts", &json!({}));
+    assert!(read.is_ok(), "{read:?}");
+    assert_eq!((background.yields(), started.load(Ordering::SeqCst)), (1, 0), "asked to let go for the read");
+    assert!(!presence::foreground_held(&root), "let go again after the call");
+    drop(background);
+    let background = FakeBackground::start(&root, false);
+    let ran = tools.run("execute_command", &json!({"command": "mail.flag"})).unwrap();
+    assert_eq!(ran["ran"], "mail.flag", "{ran}");
+    assert_eq!((background.yields(), started.load(Ordering::SeqCst)), (1, 1), "the window started, the background asked to let go");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Design H: MailCraft working in the background answers a command that needs the person with
+/// "window needed", having run nothing: the window is started, the background lets it in, and the
+/// command goes to the window.
+#[test]
+fn a_command_the_background_cant_ask_about_goes_to_the_window() {
+    let (root, files) = sample("background-needs-window");
+    settings(&root, json!({"agents": true, "agentsRun": true}));
+    let background = FakeBackground::start(&root, true);
+    let started = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let window = FakeWindow { root: root.clone(), after: Duration::from_millis(100), comes: true, started: started.clone() };
+    let mut tools = starting(&root, files, window, Duration::from_secs(20));
+    let ran = tools.run("execute_command", &json!({"command": "mail.flag"})).unwrap();
+    assert_eq!(ran["ran"], "mail.flag", "{ran}");
+    assert_eq!((background.yields(), started.load(Ordering::SeqCst)), (1, 1));
+    drop(background);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// Gap 16: a MailCraft started for a command whose window doesn't let agents in within the wait
 /// fails the call, nothing run, and says so; what's read here still is.
 #[test]

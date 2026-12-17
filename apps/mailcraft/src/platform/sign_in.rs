@@ -79,6 +79,18 @@ impl Looked {
         self.with_entry(|| program().and_then(|p| system::allowed(&p)))
     }
 
+    /// [`Looked::at_sign_in`] for another entry of MailCraft's (work in the background's): off
+    /// unless it's there (`on`); with it, on unless the system's settings (`ask`) turn it off.
+    pub(crate) fn entry(&self, on: bool, ask: impl FnOnce() -> Option<bool> + Send + 'static) -> AtSignIn {
+        if !on {
+            return AtSignIn::Off;
+        }
+        if SETTINGS.is_none() {
+            return AtSignIn::On;
+        }
+        self.with_entry(ask)
+    }
+
     /// The entry there: on, as `ask` says of it (asked once, on a thread of its own).
     fn with_entry(&self, ask: impl FnOnce() -> Option<bool> + Send + 'static) -> AtSignIn {
         let mut look = self.0.lock().unwrap_or_else(PoisonError::into_inner);

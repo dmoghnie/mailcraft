@@ -354,9 +354,18 @@ fn run() -> Result<(), String> {
     // opens here, as the app may have them open.
     match args.positional(0).as_deref() {
         Some("backup") => return commands::folder_backup::backup(&root, &files, &args),
-        Some("restore") => return commands::folder_backup::restore(&root, &files, &args),
+        Some("restore") => {
+            // Taken from MailCraft working in the background, which would hold the folders
+            // being brought back (design H), and kept while they're set aside: Unix renames a
+            // folder with a file held open in it; Windows doesn't, and has no background work.
+            let _taken = cfg!(unix).then(|| take_over(&root)).flatten();
+            return commands::folder_backup::restore(&root, &files, &args);
+        }
         _ => {}
     }
+    // The data folder taken from MailCraft working in the background for as long as the command
+    // runs (design H); it works again once the command has ended. Dropped last, after the store.
+    let _taken = take_over(&root);
     let store = open_store(&root, &files)?;
     tell_checks(&store);
     // Last out, however the command ends: the sync threads that hold the store are let go.
@@ -461,6 +470,26 @@ fn main() -> ExitCode {
         Err(e) => {
             errln!("error: {e}");
             ExitCode::FAILURE
+        }
+    }
+}
+
+/// The data folder `root` taken over, as the window takes it (design H,
+/// `mailcraft_net::instance::presence`): MailCraft working in the background there is asked to
+/// let it go, and waited for. Held until it's dropped; none where the window (or another
+/// command) holds it, whose data files then say they're open elsewhere, as before.
+fn take_over(root: &std::path::Path) -> Option<mailcraft_net::instance::presence::Lease> {
+    use mailcraft_net::instance::presence::{Background, WindowStart};
+    match mailcraft_net::instance::presence::take_over(root) {
+        Ok(WindowStart::Ours(lease, Background::StillThere)) => {
+            errln!("MailCraft working in the background didn't let the data folder go in time");
+            Some(lease)
+        }
+        Ok(WindowStart::Ours(lease, _)) => Some(lease),
+        Ok(WindowStart::Elsewhere) => None,
+        Err(e) => {
+            errln!("the data folder's lock can't be had ({e})");
+            None
         }
     }
 }

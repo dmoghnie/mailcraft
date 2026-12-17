@@ -493,6 +493,125 @@ fn login_items_turned_off_are_said_and_opened() {
     assert_eq!((system.borrow().looked_again, a.ui.at_sign_in), (3, Some(crate::AtSignIn::On)));
 }
 
+/// Work in the background as a test's system has it (design H).
+#[derive(Default)]
+struct Background {
+    on: bool,
+    /// Its Login Items have MailCraft turned off.
+    not_allowed: bool,
+    refuses: Option<String>,
+    looked_again: usize,
+    shown: Option<crate::BackgroundShown>,
+}
+
+/// Services where work in the background can be set.
+struct WorksInBackground(crate::tests::Shared<Background>);
+
+impl crate::Services for WorksInBackground {
+    stub_services!();
+    fn background_work(&self) -> Option<crate::AtSignIn> {
+        let s = self.0.borrow();
+        Some(match (s.on, s.not_allowed) {
+            (false, _) => crate::AtSignIn::Off,
+            (true, true) => crate::AtSignIn::NotAllowed,
+            (true, false) => crate::AtSignIn::On,
+        })
+    }
+    fn set_background_work(&mut self, on: bool) -> Result<(), String> {
+        let mut s = self.0.borrow_mut();
+        match s.refuses.clone() {
+            Some(e) => Err(e),
+            None => {
+                s.on = on;
+                Ok(())
+            }
+        }
+    }
+    fn look_at_background_again(&mut self) {
+        self.0.borrow_mut().looked_again += 1;
+    }
+    fn background_shown(&self) -> Option<crate::BackgroundShown> {
+        self.0.borrow().shown
+    }
+}
+
+/// Design H: File › Options › General offers work in the background with the window closed where
+/// it can be set (not in the browser, a portable copy or the sample mailbox: the services offer
+/// none). Its switch says what the system has, read back after each change; on, it says what the
+/// background process said it's doing; turned off in Login Items, it says where to allow it; a
+/// change the system refuses is said. Options opening asks the system again.
+#[test]
+fn mailcraft_can_work_in_the_background() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let tall = egui::vec2(1280.0, 2400.0);
+    let _tall = super::windows::layout::Dressed::new(tall, "");
+    let label = "Work in the background when MailCraft is closed";
+    let page = |a: &mut MailApp| (0..3).map(|_| named(&ctx, a, tall)).last().unwrap_or_default();
+    let switch = |nodes: &[Named]| nodes.iter().find(|n| n.label.as_deref() == Some(label) && n.role == egui::accesskit::Role::CheckBox).cloned();
+    let says = |nodes: &[Named], what: &str| nodes.iter().any(|n| n.name().is_some_and(|t| t.contains(what)));
+    let mut a = MailApp::new(Session::open(None, Clock::new(NOW, 0)), Box::new(NullBackend), Box::new(NullServices(NOW)));
+    a.act(Action::Backstage(crate::backstage::Page::Options));
+    assert!(switch(&page(&mut a)).is_none(), "not where it can't be set");
+
+    let system =
+        crate::tests::Shared::new(Background { shown: Some(crate::BackgroundShown::Waiting { last: Some(NOW - 60) }), ..Default::default() });
+    let mut a = MailApp::new(Session::open(None, Clock::new(NOW, 0)), Box::new(NullBackend), Box::new(WorksInBackground(system.clone())));
+    assert_eq!(a.ui.background_work, Some(crate::AtSignIn::Off), "read as it starts");
+    a.act(Action::Backstage(crate::backstage::Page::Options));
+    focused_frame(&ctx, &mut a, &mut 100.0, true);
+    assert_eq!(system.borrow().looked_again, 1, "asked again as Options opened");
+    let nodes = page(&mut a);
+    let off = switch(&nodes).expect("the switch");
+    assert!(!off.selected);
+    assert!(
+        says(&nodes, "it checks for mail and runs your automations") && !says(&nodes, "Waiting while MailCraft is open"),
+        "nothing said while off"
+    );
+    click(&ctx, &mut a, off.centre().expect("drawn"));
+    assert!(system.borrow().on, "turned on");
+    assert_eq!(a.ui.background_work, Some(crate::AtSignIn::On));
+    let nodes = page(&mut a);
+    assert!(switch(&nodes).is_some_and(|n| n.selected));
+    assert!(says(&nodes, "Waiting while MailCraft is open; it last worked"), "what it's doing, once on");
+
+    // Turned off in Login Items: off, and where to allow it.
+    system.borrow_mut().not_allowed = true;
+    a.act(Action::BackgroundWork(true));
+    assert_eq!(a.ui.background_work, Some(crate::AtSignIn::NotAllowed), "not claimed on");
+    let nodes = page(&mut a);
+    assert!(switch(&nodes).is_some_and(|n| !n.selected));
+    assert!(says(&nodes, "Turn it on there to have it work with its window closed."));
+    assert!(nodes.iter().any(|n| n.name() == Some("Open System Settings") && n.role == egui::accesskit::Role::Button));
+
+    system.borrow_mut().refuses = Some("launchctl said no".into());
+    a.act(Action::BackgroundWork(false));
+    assert_eq!(a.ui.background_work, Some(crate::AtSignIn::NotAllowed), "as the system has it");
+    let said = a.session.notices.last().filter(|n| n.error).map(|n| n.text.clone()).unwrap_or_default();
+    assert!(said.contains("launchctl said no"), "{said:?}");
+}
+
+/// Design H: what automations proposed while MailCraft was closed is told once the window
+/// opens, in a line (the changes wait in MailCraft's AI); nothing proposed says nothing. Runs are
+/// kept for the background process only once it asks.
+#[test]
+fn what_was_proposed_while_closed_is_told() {
+    let mut a = MailApp::new(Session::open(None, Clock::new(NOW, 0)), Box::new(NullBackend), Box::new(NullServices(NOW)));
+    let told = |a: &MailApp| a.session.notices.iter().map(|n| n.text.clone()).collect::<Vec<_>>();
+    a.proposed_while_closed(&[]);
+    assert!(told(&a).is_empty());
+    a.proposed_while_closed(&[("c1".into(), 1)]);
+    assert_eq!(told(&a), ["While MailCraft was closed, an automation proposed a change for you to approve, in MailCraft's AI."]);
+    a.proposed_while_closed(&[("c1".into(), 2), ("c2".into(), 3)]);
+    assert_eq!(
+        told(&a).last().map(String::as_str),
+        Some("While MailCraft was closed, automations proposed 5 changes for you to approve, in MailCraft's AI.")
+    );
+    assert!(a.ui.kept_reports.is_none(), "the window keeps none");
+    a.keep_automation_reports();
+    assert!(a.take_kept_automation_reports().is_empty() && a.ui.kept_reports.is_some());
+}
+
 /// A frame of the window, focused or not.
 fn focused_frame(ctx: &egui::Context, a: &mut MailApp, t: &mut f64, focused: bool) {
     *t += 1.0;

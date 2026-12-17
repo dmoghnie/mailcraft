@@ -37,6 +37,7 @@ use window::start_again;
 use window::{ClipboardKeys, app_icon, clipboard_files, clipboard_html, drag_out, read_clipboard};
 use window::{display, graphics};
 
+mod background;
 mod desktop;
 mod platform;
 mod self_update;
@@ -273,7 +274,7 @@ impl App {
         if let Some(w) = &mut self.settings {
             w.close();
         }
-        startup::assemble::seal(app);
+        startup::assemble::seal(app, true);
         // Every way of quitting comes here, and nothing after it is needed: the window's state is
         // saved, the log written and the data files keep what they committed.
         if ends_before_teardown(cfg!(target_os = "macos"), self.lost.as_ref().is_some_and(graphics::LostWatch::lost)) {
@@ -334,8 +335,11 @@ fn main() -> eframe::Result {
     mailcraft_ui_egui::set_clipboard_html(|| clipboard_html().map(desktop::office_pictures));
     let launch = Launch::resolve(args, opened);
     // `mailcraft --background on|off|status` from a terminal (design H): said there, and no window
-    // opens. The system's own start for work in the background ends here too, for now.
+    // opens. The system's own start (`--background` alone) works with no window (`background.rs`).
     if let Some(word) = platform::background_agent::asked(&launch.args) {
+        if word == platform::background_agent::Word::Run {
+            std::process::exit(background::main(&launch));
+        }
         let place = platform::background_agent::Place {
             portable: launch.portable.dir.is_some(),
             sample: launch.sample,
@@ -354,9 +358,12 @@ fn main() -> eframe::Result {
     {
         self_update::renamed::carry_over_flatpak(r);
     }
+    // The data folder the window's alone (design H): work in the background on it is asked to let
+    // it go, and waited for, before anything here opens it.
+    let window_lock = launch.root.as_deref().and_then(startup::taking_over::take);
     // One MailCraft per data folder: started again, it brings the running one forward and leaves,
     // before it moves, logs or opens anything there (`single_instance.rs`).
-    let instance = match launch.root.as_deref().map(|r| single_instance::claim(r, &launch.handed, launch.starts_minimised())) {
+    let instance = match launch.root.as_deref().map(|r| startup::taking_over::claim(r, &launch.handed, launch.starts_minimised())) {
         Some(single_instance::Claim::Shown) => {
             say(if launch.starts_minimised() {
                 "MailCraft is already running: its window is left as it is"
@@ -379,7 +386,14 @@ fn main() -> eframe::Result {
     // A locked backup's password is in the installed copy's keychain; a portable copy keeps none.
     let restore_keys: Box<dyn Credentials> =
         if launch.portable.dir.is_some() { Box::new(mailcraft_net::worker::MemoryCredentials::default()) } else { Box::new(Keychain::INSTALLED) };
+    // A restore sets the data folder aside, the window's lock in it (Windows renames no folder
+    // with a file held open in it): the lock is let go for it, and taken again in the folder
+    // restored, where work in the background would otherwise find it free.
+    let restoring = launch.root.as_deref().is_some_and(|r| mailcraft_engine::store::location::backups::pending_restore(r).is_some());
+    let window_lock = window_lock.filter(|_| !restoring);
     let restored = launch.root.as_deref().and_then(|root| startup::restore::at_start(root, restore_keys.as_ref()));
+    // Held until MailCraft ends.
+    let _window_lock = if restoring { launch.root.as_deref().and_then(startup::taking_over::take) } else { window_lock };
     // A move of the data files' folder asked for (File › Options) is carried out now, before
     // anything opens them.
     let mut moved = match launch.base.as_deref().map(location::apply_pending_move) {
@@ -584,7 +598,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
     let set_away = launch.starts_away(saved_ui.as_ref());
     let minimised = launch.starts_minimised();
     let (put_away, minimise_only) = (set_away || minimised, minimised && !set_away);
-    let Launch { args: cmd_args, handed, sample, base, root, .. } = launch;
+    let Launch { args: cmd_args, handed, sample, chosen, base, root, .. } = launch;
     // The guard stays here, outside the closure, so the handlers live as long as the loop.
     #[cfg(target_os = "macos")]
     let (_finder_guard, finder) = apple_events::listen();
@@ -657,6 +671,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                         frame_guard,
                         x11,
                         clicks: desktop::notified::Clicks::waking(ctx),
+                        background: platform::background_agent::Here { offered: true, sample, chosen, ..Default::default() },
                         ..Default::default()
                     },
                     saved_ui,
@@ -680,6 +695,10 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                     app.session.print_typeface = Some(std::sync::Arc::new(desktop::fonts::print_face));
                     app.install_fonts(ctx, ui_font);
                 });
+                // What automations proposed while MailCraft was closed, told once (design H).
+                if let Some(r) = &root {
+                    app.proposed_while_closed(&platform::background_agent::proposals::take(r));
+                }
                 desktop::start::commands(&mut app, &args);
                 handed.give(&mut app);
                 // From here the open message's body is read and parsed on a thread of its own (the

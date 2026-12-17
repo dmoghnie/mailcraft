@@ -289,6 +289,15 @@
 	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS má MailCraft vypnutý medzi apkami povolenými na pozadí, v Systémových nastaveniach › Všeobecné. Zapnite ho tam, aby sa spúšťal pri prihlásení.
 	Open System Settings	Otvoriť Systémové nastavenia
 	System Settings couldn't be opened: {error}	Systémové nastavenia sa nepodarilo otvoriť: {error}
+	Work in the background when MailCraft is closed	Pracovať na pozadí, keď je MailCraft zatvorený
+	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it work with its window closed.	macOS má MailCraft vypnutý medzi aplikáciami povolenými na pozadí, v Nastaveniach systému › Všeobecné. Zapnite ho tam, aby pracoval so zatvoreným oknom.
+	With MailCraft closed, it checks for mail and runs your automations and waiting work. What needs your approval waits for you here. It connects only to your own mail servers and AI models.	So zatvoreným MailCraftom kontroluje poštu a spúšťa vaše automatizácie a čakajúcu prácu. Čo potrebuje vaše schválenie, čaká na vás tu. Pripája sa len k vašim vlastným poštovým serverom a modelom AI.
+	Waiting while MailCraft is open; it last worked {when}	Čaká, kým je MailCraft otvorený; naposledy pracoval {when}
+	Waiting while MailCraft is open	Čaká, kým je MailCraft otvorený
+	Working since {when}	Pracuje od {when}
+	Work in the background couldn't be changed: {error}	Prácu na pozadí sa nepodarilo zmeniť: {error}
+	While MailCraft was closed, an automation proposed a change for you to approve, in MailCraft's AI.	Kým bol MailCraft zatvorený, automatizácia navrhla zmenu na schválenie v AI MailCraftu.
+	While MailCraft was closed, automations proposed {n} changes for you to approve, in MailCraft's AI.	Kým bol MailCraft zatvorený, automatizácie navrhli zmeny na schválenie ({n}) v AI MailCraftu.
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	Kontroluje poštu a oznamuje ju so skrytým oknom, ako keď je zatvorený. Ak sa spustí na otvorenie odkazu alebo súboru, otvorí okno.
 	Show the unread mail on its icon	Zobrazovať neprečítanú poštu na ikone
 	How many unread messages the Inboxes have, in the corner of MailCraft's icon in the notification area	Počet neprečítaných správ v priečinkoch Doručená pošta, v rohu ikony MailCraftu v oblasti oznámení

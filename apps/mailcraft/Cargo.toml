@@ -38,6 +38,7 @@ craft-font-catalog = { workspace = true }
 # A newer one reads files egui's doesn't, so this one moves only with the fork's; a test in
 # `desktop/fonts.rs` fails when the two differ.
 skrifa = { version = "0.44", default-features = false, features = ["std"] }
+serde = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }
 # The user's cache folder, where this computer's id is kept apart from every data folder: a copied
@@ -72,6 +73,11 @@ open = "5"
 # Desktop notifications for new mail (Notification Center, freedesktop notifications); Windows'
 # toasts are MailCraft's own (`platform/toast.rs`).
 notify-rust = { version = "4", default-features = false, features = ["z"] }
+
+[target.'cfg(unix)'.dependencies]
+# The system's signal to end (signing out, `launchctl bootout`), taken by work in the background
+# so it seals its data files first (`background/signals.rs`); a safe interface, MIT OR Apache-2.0.
+signal-hook = { version = "0.3", default-features = false, features = ["iterator"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 # Notifications under MailCraft's name: its app id's name and icon, per user (`platform/toast.rs`).
