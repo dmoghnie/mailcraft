@@ -3505,3 +3505,7 @@ count	occurrences	ripetizioni
 	A name or an email address	Un nome o un indirizzo email
 	Add {name} to the group	Aggiungi {name} al gruppo
 	Contacts on this computer	Contatti su questo computer
+	Price of a million tokens read from the cache	Prezzo di un milione di token letti dalla cache
+	Price of a million tokens written to the cache	Prezzo di un milione di token scritti nella cache
+	As tokens read	Come i token letti
+	{read} of them read from the provider's cache, {written} written to it	Di cui {read} letti dalla cache del fornitore, {written} scritti in essa

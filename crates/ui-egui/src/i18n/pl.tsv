@@ -3519,3 +3519,7 @@ count	occurrences	wystąpieniach
 	A name or an email address	Imię i nazwisko lub adres e-mail
 	Add {name} to the group	Dodaj do grupy: {name}
 	Contacts on this computer	Kontakty na tym komputerze
+	Price of a million tokens read from the cache	Cena miliona tokenów przeczytanych z pamięci podręcznej
+	Price of a million tokens written to the cache	Cena miliona tokenów zapisanych w pamięci podręcznej
+	As tokens read	Jak przeczytane tokeny
+	{read} of them read from the provider's cache, {written} written to it	W tym {read} przeczytanych z pamięci podręcznej dostawcy, {written} zapisanych w niej

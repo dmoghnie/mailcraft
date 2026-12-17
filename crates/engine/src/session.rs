@@ -55,7 +55,7 @@ pub use ai::STYLE_MOST;
 pub use ai::run_script_against;
 pub use ai::{
     AI_LOG_KEPT, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState,
-    AiTask, AiTest, Assistant, AssistantPane, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen, Automations,
+    AiTask, AiTest, AiTokens, Assistant, AssistantPane, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen, Automations,
     BrowserPane, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST,
     CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatTurn, ContextItem, Digest, DigestWhen, FactAmount, FactEvent, FactTask, FactTracking, Facts, Fork,
     INSTRUCTIONS_MOST, KeptScript, MONEY_MOST, McpServer, MeaningProgress, Pending, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST,

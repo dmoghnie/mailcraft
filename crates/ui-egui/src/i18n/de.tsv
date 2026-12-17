@@ -3506,3 +3506,7 @@ count	occurrences	Terminen
 	A name or an email address	Ein Name oder eine E-Mail-Adresse
 	Add {name} to the group	{name} zur Gruppe hinzufügen
 	Contacts on this computer	Kontakte auf diesem Computer
+	Price of a million tokens read from the cache	Preis für eine Million aus dem Cache gelesene Tokens
+	Price of a million tokens written to the cache	Preis für eine Million in den Cache geschriebene Tokens
+	As tokens read	Wie gelesene Tokens
+	{read} of them read from the provider's cache, {written} written to it	Davon {read} aus dem Cache des Anbieters gelesen, {written} hineingeschrieben

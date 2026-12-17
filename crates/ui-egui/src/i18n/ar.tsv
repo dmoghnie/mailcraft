@@ -3510,3 +3510,7 @@ count	occurrences	مرات
 	A name or an email address	اسم أو عنوان بريد إلكتروني
 	Add {name} to the group	إضافة {name} إلى المجموعة
 	Contacts on this computer	جهات الاتصال على هذا الكمبيوتر
+	Price of a million tokens read from the cache	سعر مليون رمز مقروء من ذاكرة التخزين المؤقت
+	Price of a million tokens written to the cache	سعر مليون رمز مكتوب في ذاكرة التخزين المؤقت
+	As tokens read	كسعر الرموز المقروءة
+	{read} of them read from the provider's cache, {written} written to it	منها {read} قُرئ من ذاكرة التخزين المؤقت لدى المزوّد، و{written} كُتب فيها

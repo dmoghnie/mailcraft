@@ -168,7 +168,13 @@ fn a_models_prices_and_spending_limits_are_set_and_what_it_spent_shown() {
     click_named(&ctx, &mut a, "Add…");
     frame(&ctx, &mut a, vec![]);
     let texts = drawn_strings(&ctx, &mut a, TALL);
-    for line in ["Price of a million tokens read", "Price of a million tokens written", "Cost a reply, at most"] {
+    for line in [
+        "Price of a million tokens read",
+        "Price of a million tokens written",
+        "Price of a million tokens read from the cache",
+        "Price of a million tokens written to the cache",
+        "Cost a reply, at most",
+    ] {
         assert!(has(&texts, line), "{line}: {texts:?}");
     }
     let Some(Dialog::AiModel(f)) = a.ui.dialog.as_mut() else { panic!("the model's dialog: {:?}", a.ui.dialog) };
@@ -179,16 +185,17 @@ fn a_models_prices_and_spending_limits_are_set_and_what_it_spent_shown() {
     frame(&ctx, &mut a, vec![]);
     let Some(Dialog::AiModel(f)) = a.ui.dialog.as_mut() else { panic!("still open: {:?}", a.ui.dialog) };
     assert!(f.error.as_deref().is_some_and(|e| e.contains("prices")), "{:?}", f.error);
-    f.price_written = "10".into();
+    (f.price_written, f.price_cache_read) = ("10".into(), "0,25".into());
     (f.spend_month, f.spend_day, f.spend_reply) = ("0.01".into(), "0.002".into(), "0.5".into());
     frame(&ctx, &mut a, vec![]);
     click_named(&ctx, &mut a, "Save");
     assert!(a.ui.dialog.is_none(), "saved: {:?}", a.ui.dialog);
     let p = &a.session.prefs.ai.profiles[0];
-    let set = (p.prices.map(|x| (x.read, x.written)), p.spend_month, p.spend_day, p.spend_reply);
-    assert_eq!(set, (Some((2_500_000, 10_000_000)), Some(10_000), Some(2_000), Some(500_000)));
+    let set = (p.prices.map(|x| (x.read, x.written, x.cache_read, x.cache_written)), p.spend_month, p.spend_day, p.spend_reply);
+    assert_eq!(set, (Some((2_500_000, 10_000_000, Some(250_000), None)), Some(10_000), Some(2_000), Some(500_000)));
     let again = crate::dialogs::AiModelForm::of(p);
     assert_eq!((again.price_read.as_str(), again.price_written.as_str(), again.spend_day.as_str()), ("2.50", "10.00", "0.002"));
+    assert_eq!((again.price_cache_read.as_str(), again.price_cache_written.as_str()), ("0.25", ""), "a cache's price left empty is the price read");
     a.run("ui.aiSettings", json!({"section": "spending"}));
     let texts = drawn_strings(&ctx, &mut a, TALL);
     for line in ["0.00 of 0.01 spent this month", "0.00 of 0.002 spent today"] {

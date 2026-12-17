@@ -3508,3 +3508,7 @@ count	occurrences	apariții
 	A name or an email address	Un nume sau o adresă de e-mail
 	Add {name} to the group	Adaugă {name} în grup
 	Contacts on this computer	Contacte pe acest computer
+	Price of a million tokens read from the cache	Prețul unui milion de tokeni citiți din cache
+	Price of a million tokens written to the cache	Prețul unui milion de tokeni scriși în cache
+	As tokens read	Ca tokenii citiți
+	{read} of them read from the provider's cache, {written} written to it	Dintre aceștia, {read} citiți din cache-ul furnizorului, {written} scriși în el

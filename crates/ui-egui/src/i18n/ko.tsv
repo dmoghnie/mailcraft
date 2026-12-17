@@ -3505,3 +3505,7 @@ count	occurrences	회
 	A name or an email address	이름 또는 이메일 주소
 	Add {name} to the group	그룹에 {name} 추가
 	Contacts on this computer	이 컴퓨터의 연락처
+	Price of a million tokens read from the cache	캐시에서 읽은 토큰 100만 개의 가격
+	Price of a million tokens written to the cache	캐시에 쓴 토큰 100만 개의 가격
+	As tokens read	읽은 토큰과 같음
+	{read} of them read from the provider's cache, {written} written to it	그중 {read}개는 제공업체의 캐시에서 읽고, {written}개는 캐시에 씀

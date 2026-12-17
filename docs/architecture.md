@@ -159,8 +159,10 @@ and `cargo xtask sizes` enforces them.
 - **A model's settings and budget.** A profile's temperature and how much it thinks go with each
   question, told each server in its own words (`net/src/protocols/ai/`). Its budgets, for a
   calendar month and for a day, are in tokens, as its server counts them, or a token for every
-  three bytes where it doesn't (`session/ai/budget.rs`, `ai-usage.json`). Where the person gave
-  its prices (never looked up), what its answers cost is kept beside its tokens, in millionths of
+  three bytes where it doesn't (`session/ai/budget.rs`, `ai-usage.json`); what it read from its
+  provider's cache and wrote to it is kept apart, and counted at the cache's prices beside the
+  price read (a token from a cache that costs a tenth counts a tenth). Where the person gave
+  its prices (never looked up; a cache's left out is the price read), what its answers cost is kept beside its tokens, in millionths of
   their currency so sums don't drift (`budget/money.rs`), against limits for a month and a day; a
   profile that has used any is passed over in routing (`AiPrefs::route` takes the ones spent, and
   which limit each used) for its fallback, and the assistant's chat that names it is refused. A
