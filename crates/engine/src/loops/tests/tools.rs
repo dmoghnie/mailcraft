@@ -310,6 +310,14 @@ fn what_an_mcp_server_or_a_script_gave_counts_as_outside() {
     let declined = s.loop_run_of(&woken(vec![run("call_mcp_tool", crate::RunState::Declined)]), &item);
     assert!(!declined.read_outside_thread, "nothing came of it");
     assert!(!s.loop_run_of(&woken(vec![run(WAIT_IN_LOOP, crate::RunState::Ran)]), &item).read_outside_thread);
+    // The person's calendar, people, tasks, notes, rules and memories aren't the conversation.
+    for tool in ["find_events", "find_people", "find_tasks", "find_notes", "everything_with", "list_rules", "recall"] {
+        assert!(s.loop_run_of(&woken(vec![run(tool, crate::RunState::Ran)]), &item).read_outside_thread, "{tool}");
+    }
+    // Mail's tools are weighed by what they found; the plan and a memory written read nothing.
+    for tool in ["read_thread", "list_folders", "update_plan", "remember"] {
+        assert!(!s.loop_run_of(&woken(vec![run(tool, crate::RunState::Ran)]), &item).read_outside_thread, "{tool}");
+    }
 }
 
 /// A loop's own chat reads its loop alone: another loop's notes and timeline are from other

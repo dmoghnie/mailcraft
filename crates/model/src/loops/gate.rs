@@ -62,8 +62,9 @@ pub struct Used {
 pub struct Run {
     /// Incoming mail began it (a reply, a report, someone else writing).
     pub started_by_mail: bool,
-    /// It read a message outside the loop's approved conversation ([`read_outside`]), or what
-    /// came from elsewhere (an MCP server's answer, a script's run), which can't be told apart.
+    /// It read a message outside the loop's approved conversation ([`read_outside`]), or
+    /// anything else that isn't the conversation: the person's calendar, people, tasks, notes or
+    /// memories, an MCP server's answer, a script's run.
     pub read_outside_thread: bool,
 }
 
@@ -109,8 +110,7 @@ pub enum Why {
     NewRecipients(Vec<String>),
     Bcc,
     Attachments,
-    /// Woken by mail, it read mail outside the conversation, or what came from elsewhere (owner
-    /// decision 5).
+    /// Woken by mail, it read what's outside the conversation (owner decision 5).
     ReadOutsideThread,
     /// The checks before sending found something.
     Checks(Vec<String>),
@@ -138,7 +138,7 @@ impl Why {
             Why::NewRecipients(new) => format!("it goes to people not approved: {}", new.join(", ")),
             Why::Bcc => "it has Bcc recipients".into(),
             Why::Attachments => "it has attachments".into(),
-            Why::ReadOutsideThread => "woken by mail, it read mail outside this conversation, or what an MCP server or a script gave".into(),
+            Why::ReadOutsideThread => "woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave".into(),
             Why::Checks(found) => format!("the checks before sending found: {}", found.join("; ")),
             Why::AccountHourly => "too many sent from this account in the last hour".into(),
             Why::AccountDaily => "too many sent from this account today".into(),

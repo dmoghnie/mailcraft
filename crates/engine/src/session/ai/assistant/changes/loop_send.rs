@@ -52,6 +52,22 @@ pub(in crate::session::ai::assistant) fn card_line(out: &LoopOutgoing) -> String
     format!("Send the open loop's message{to}{about}")
 }
 
+/// Whether tool `tool`, having run, gave a run something from outside a loop's conversation,
+/// whatever it found. Mail's tools are weighed by the messages they found instead (folders give
+/// only names and counts); the plan, proposals, writes to memory and what moves the loop on read
+/// nothing. Every other read does: the person's events, people, tasks, notes, rules, deals and
+/// memories (`everything_with` among them), and what an MCP server or a script gave, which can't
+/// be told apart from other mail, or from elsewhere.
+fn gave_outside(s: &Session, tool: &str) -> bool {
+    match tool {
+        "find_messages" | "grep_messages" | "read_message" | "read_thread" | "selected_messages" | "list_folders" => false,
+        super::super::exchange::PLAN_TOOL => false,
+        script::MCP | script::CALL_MCP_TOOL | script::RUN_SCRIPT | script::FIND_TOOLS => true,
+        t if super::super::tools::reads(t) => true,
+        t => s.kept_on(t).is_some(),
+    }
+}
+
 impl Session {
     /// `send_in_loop`'s `input`, in chat `chat`, checked as the message it asks for: its loop
     /// (the chat's own when not said) one whose account the chat's model may read, the message
@@ -95,16 +111,16 @@ impl Session {
     /// What chat `chat`'s run did, for the gate to weigh a message of loop `item` by: whether
     /// incoming mail began it, and whether it read anything outside the loop's approved
     /// conversation (owner decision 5). What it found counts as read, as what the person pointed
-    /// at does; a message no longer here counts as outside. So does what an MCP server or a
-    /// script gave it: what's in it can't be told apart from other mail, or from elsewhere.
+    /// at does; a message no longer here counts as outside. So does whatever else it read
+    /// ([`gave_outside`]): the person's events, people, tasks, notes, rules, deals and memories, an
+    /// MCP server's or a script's answer, none of them the conversation.
     pub fn loop_run_of(&mut self, chat: &Chat, item: &LoopItem) -> Run {
         let seen: Vec<String> = chat.seen().map(str::to_string).collect();
         let read: Vec<String> =
             seen.iter().map(|k| MessageKey::from_id(k).and_then(|k| self.shared_of(&k)).map(|m| m.message_id.clone()).unwrap_or_default()).collect();
         let outside = item.approval.as_ref().is_some_and(|a| read_outside(read.iter().map(String::as_str), a));
         let given: Vec<String> = chat.runs.iter().filter(|r| matches!(r.state, RunState::Ran | RunState::Done)).map(|r| r.tool.clone()).collect();
-        let elsewhere =
-            given.iter().any(|t| matches!(t.as_str(), script::MCP | script::CALL_MCP_TOOL | script::RUN_SCRIPT) || self.kept_on(t).is_some());
+        let elsewhere = given.iter().any(|t| gave_outside(self, t));
         Run { started_by_mail: chat.started_by_mail, read_outside_thread: outside || elsewhere }
     }
 }
