@@ -122,6 +122,20 @@ fn a_file_that_cant_be_read_isnt_written_over() {
     assert!(s.loop_items().is_empty());
 }
 
+/// A removed account's loops go with it, as its chats do; another account's stay.
+#[test]
+fn a_removed_accounts_loops_go() {
+    let mut s = sample_session("loops-removed");
+    let home = LoopItem { id: id_from(2), account: "home".into(), ..quarterly() };
+    s.loop_add(quarterly()).unwrap();
+    s.loop_add(home.clone()).unwrap();
+    s.remove_account("sample").unwrap();
+    assert_eq!(s.loop_items(), std::slice::from_ref(&home));
+    let store = s.store.clone().unwrap();
+    store.flush_docs();
+    assert_eq!(reopened(&store, None).loop_items(), [home], "kept so");
+}
+
 /// No more than [`OPEN_MOST`] open; a second of one id is refused.
 #[test]
 fn open_loops_are_capped() {

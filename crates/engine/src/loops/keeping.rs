@@ -146,6 +146,19 @@ impl Session {
         self.loops_keep(items)
     }
 
+    /// A removed account's loops deleted: what its mail said goes with it, as its chats and
+    /// standing instructions do.
+    pub(crate) fn loops_forget_account(&mut self, account: &str) {
+        self.loops_load();
+        if !self.loops.items.iter().any(|l| l.account == account) {
+            return;
+        }
+        let items = self.loops.items.iter().filter(|l| l.account != account).cloned().collect();
+        if let Err(e) = self.loops_keep(items) {
+            log::warn!("a removed account's open loops couldn't be deleted: {e}");
+        }
+    }
+
     /// A fresh loop id: none kept has it (40 random bits against at most [`KEPT_MOST`] kept: a
     /// second try is already rare).
     pub(crate) fn loop_id(&mut self) -> Result<String, CmdError> {
