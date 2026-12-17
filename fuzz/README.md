@@ -70,6 +70,7 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `file_text` | A PDF, or a Word, Excel or PowerPoint file, read as text for MailCraft's AI: no crash, its text capped |
 | `pdf_pages` | A scanned PDF's first pages drawn as JPEG pictures for MailCraft's AI: no crash, no more pages than asked |
 | `ai_script` | A script MailCraft's AI wrote, its calls answered by made-up data: it ends, bounded, without a crash |
+| `ai_script_answer` | A language model's answer to a script's question asked with a JSON Schema, and the schema: read and checked against it without a crash |
 | `ai_chat_file` | A chat with MailCraft's AI as it's kept, sealed or plain: read with its key, another or none, without a crash; a sealed one opens only with its key, and anything sealed reads back the same |
 | `backup` | A backup file of what the browser keeps: read, written and read back |
 | `backup_locked` | A file of a backup locked with a password: read in chunks without a panic, sealed and read back the same, and refused cut short, changed, made longer or read as another file |

@@ -199,16 +199,21 @@ impl Session {
         if !email.contains('@') {
             return out;
         }
-        // Their contact: their name and their other addresses.
-        let contact = self.contact_by_address(&email).cloned();
+        // Their contact: their name and their other addresses, from the accounts kept alone (one
+        // whose mail may not be read has its address book kept as close).
+        let contact = self.contact_by_address_in(&email, keep).cloned();
         let mut theirs: Vec<String> =
             contact.iter().flat_map(|c| c.emails.iter().map(|e| e.value.trim().to_lowercase())).filter(|e| e.contains('@')).collect();
         if !theirs.contains(&email) {
             theirs.insert(0, email.clone());
         }
-        out.contact = contact
-            .as_ref()
-            .and_then(|c| self.pim.iter().find(|(_, p)| p.cards.iter().any(|x| x.card.uid == c.uid)).map(|(a, _)| (a.clone(), c.uid.clone())));
+        out.contact = contact.as_ref().and_then(|c| {
+            self.pim
+                .iter()
+                .filter(|(a, _)| keep(a))
+                .find(|(_, p)| p.cards.iter().any(|x| x.card.uid == c.uid))
+                .map(|(a, _)| (a.clone(), c.uid.clone()))
+        });
         let theirs_set: HashSet<&str> = theirs.iter().map(String::as_str).collect();
         let mine: HashSet<String> = self
             .accounts
@@ -398,6 +403,19 @@ impl Session {
 }
 
 impl Session {
+    /// The contact at `email` in the accounts `keep` keeps, as [`Session::contact_by_address`]
+    /// finds one in them all.
+    fn contact_by_address_in(&self, email: &str, keep: &dyn Fn(&str) -> bool) -> Option<&mailcraft_model::vcard::Card> {
+        let email = email.trim();
+        if email.is_empty() {
+            return None;
+        }
+        let has = |c: &&mailcraft_model::vcard::Card| c.emails.iter().any(|e| e.value.eq_ignore_ascii_case(email));
+        let mut found = self.pim.iter().filter(|(a, _)| keep(a)).flat_map(|(_, p)| p.cards.iter().map(|c| &c.card)).filter(has);
+        let first = found.next()?;
+        Some(found.fold(first, |best, c| if c.display().to_lowercase() < best.display().to_lowercase() { c } else { best }))
+    }
+
     /// The one contact named `name`, as people's names are compared (its words in any order, any
     /// case or accents), in an account `keep` keeps, when it's in an address book it can be
     /// changed in: (account, uid). None when no one is, or several are (in any book: one that

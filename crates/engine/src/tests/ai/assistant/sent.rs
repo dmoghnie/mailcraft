@@ -3,6 +3,7 @@
 
 use super::*;
 
+mod contracts;
 mod held;
 mod versions;
 

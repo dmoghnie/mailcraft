@@ -388,6 +388,7 @@ mod agent_drafts;
 mod browser_internals;
 mod browser_readiness;
 mod browser_recovery;
+mod contracts;
 mod page_handles;
 mod store_calls;
 

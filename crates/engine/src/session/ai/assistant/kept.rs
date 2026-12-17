@@ -62,7 +62,7 @@ fn left_off(chat: Chat) -> Chat {
                 let result = match r.tool.as_str() {
                     script::RUN_SCRIPT => NOT_ENDED,
                     script::ASK => NOT_ANSWERED,
-                    script::MCP => NOT_SERVED,
+                    script::MCP | script::CALL_MCP_TOOL => NOT_SERVED,
                     _ if scripts.contains(&r.call) => NOT_ENDED,
                     _ => NOT_READ,
                 };

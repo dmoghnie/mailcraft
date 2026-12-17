@@ -7,11 +7,18 @@
 //! once the person approves it, its card waiting for the server's answer. Each call is recorded
 //! with what MailCraft's AI sent: its server, tool and sizes, never its content.
 
+use mailcraft_model::McpTool;
+
 use super::*;
 use crate::session::ai::McpServer;
 
+mod direct;
+mod found;
+
+pub(in crate::session::ai::assistant) use direct::{CALL_MCP_TOOL, direct_tools};
+
 /// The functions' names, as a script calls them.
-pub(super) const FIND_TOOLS: &str = "find_tools";
+pub(in crate::session::ai::assistant) const FIND_TOOLS: &str = "find_tools";
 pub(in crate::session::ai::assistant) const MCP: &str = "mcp";
 /// The most calls a script makes to MCP servers: each takes a server's time.
 const MCP_CALLS_MOST: usize = 20;
@@ -21,6 +28,11 @@ const FOUND_MOST: usize = 10;
 const ARGS_MOST: usize = 64 * 1024;
 /// The most of a proposed call's args its card shows, in characters.
 const ARGS_SHOWN: usize = 400;
+/// The longest query `find_tools` takes, and the most of a tool's description and of its args'
+/// schema it gives the model, in characters.
+const QUERY_MOST: usize = 200;
+const ABOUT_SHOWN: usize = 400;
+const ARGS_SCHEMA_SHOWN: usize = 1_500;
 
 /// What the model is told of the servers' tools, when its scripts may call some.
 pub(super) fn told(servers: &[String]) -> String {
@@ -54,6 +66,8 @@ impl Session {
             self.script_resume(&at, Came::Mcp(came));
         } else if let Some((chat, call)) = self.ai.assistant.mcp_approved.remove(&id) {
             self.approved_mcp_came(&chat, &call, came);
+        } else if let Some((chat, call)) = self.ai.assistant.mcp_reads.remove(&id) {
+            self.read_mcp_came(&chat, &call, came);
         }
     }
 
@@ -66,11 +80,11 @@ impl Session {
         ai.mcp.iter().filter(|m| m.on && lets(m)).collect()
     }
 
-    /// `find_tools(query)`: the tools of the servers `profile`'s scripts may call that have
-    /// the query's words in their name or description, those with most first; every one for
-    /// no query.
-    pub(super) fn script_find_tools(&mut self, profile: &AiProfile, input: &Value) -> Outcome {
-        let query = input.get("query").and_then(Value::as_str).unwrap_or_default().trim().to_lowercase();
+    /// `find_tools(query)`: the tools of the servers `profile` may call, ranked for the query's
+    /// words ([`found`]), the best [`FOUND_MOST`]; every one, as listed, for no query. A script
+    /// gets them as data; the model, called directly, as lines with each one's args.
+    pub(in crate::session::ai::assistant) fn script_find_tools(&mut self, profile: &AiProfile, input: &Value) -> Outcome {
+        let query = input.get("query").and_then(Value::as_str).unwrap_or_default().trim().chars().take(QUERY_MOST).collect::<String>();
         let what =
             if query.is_empty() { "Find MCP tools".to_string() } else { format!("Find MCP tools: {}", query.chars().take(80).collect::<String>()) };
         let usable: Vec<(String, String)> = self.mcp_usable(profile).iter().map(|m| (m.id.clone(), m.name.clone())).collect();
@@ -80,25 +94,38 @@ impl Session {
                 "no MCP server is on for this chat's mail: the person adds them, and says where mail may go, in AI settings".into(),
             );
         }
-        let words: Vec<&str> = query.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
         let known = self.mcp_tools();
-        let mut found: Vec<(usize, Value)> = Vec::new();
-        for (id, server) in &usable {
-            for t in known.get(id).map(|k| k.tools.as_slice()).unwrap_or_default() {
-                let said = format!("{} {} {}", t.name, t.title, t.about).to_lowercase();
-                let hits = words.iter().filter(|w| said.contains(**w)).count();
-                if words.is_empty() || hits > 0 {
-                    let tool =
-                        json!({"server": server, "tool": t.name, "title": t.title, "about": t.about, "args": t.schema, "changes": !t.read_only});
-                    found.push((hits, tool));
-                }
-            }
+        let listed: Vec<(&str, &McpTool)> = usable
+            .iter()
+            .flat_map(|(id, server)| known.get(id).map(|k| k.tools.as_slice()).unwrap_or_default().iter().map(move |t| (server.as_str(), t)))
+            .collect();
+        let only: Vec<&McpTool> = listed.iter().map(|(_, t)| *t).collect();
+        let ranked = found::ranked(&query, &only);
+        // Found past the best given: the model is told, so it needn't think a tool isn't there.
+        let more = ranked.len().saturating_sub(FOUND_MOST);
+        let tools: Vec<Value> = ranked
+            .into_iter()
+            .filter_map(|i| listed.get(i))
+            .take(FOUND_MOST)
+            .map(|(server, t)| json!({"server": server, "tool": t.name, "title": t.title, "about": t.about, "args": t.schema, "changes": !t.read_only}))
+            .collect();
+        let lines: Vec<String> = tools
+            .iter()
+            .map(|t| {
+                let changes = if t["changes"] == true { "may change something: proposed first" } else { "changes nothing" };
+                format!(
+                    "- server {}, tool {} ({changes}): {}\n  args: {}",
+                    t["server"].as_str().unwrap_or_default(),
+                    t["tool"].as_str().unwrap_or_default(),
+                    cut(t["about"].as_str().unwrap_or_default(), ABOUT_SHOWN),
+                    cut(&t["args"].to_string(), ARGS_SCHEMA_SHOWN)
+                )
+            })
+            .collect();
+        let mut result = if lines.is_empty() { "No tool found: try other words, or none for every tool.".to_string() } else { lines.join("\n") };
+        if more > 0 {
+            result.push_str(&format!("\n{more} more found: these are the best {FOUND_MOST}. Say more of what you need to find the others."));
         }
-        found.sort_by_key(|(hits, _)| std::cmp::Reverse(*hits));
-        let tools: Vec<Value> = found.into_iter().take(FOUND_MOST).map(|(_, t)| t).collect();
-        let names: Vec<String> =
-            tools.iter().map(|t| format!("{}: {}", t["server"].as_str().unwrap_or_default(), t["tool"].as_str().unwrap_or_default())).collect();
-        let result = if names.is_empty() { "No tool found".to_string() } else { format!("Found {}", names.join(", ")) };
         Outcome::Ran { what, messages: Vec::new(), found: Vec::new(), result, data: Value::Array(tools) }
     }
 

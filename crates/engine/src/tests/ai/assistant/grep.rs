@@ -7,6 +7,8 @@
 use super::script::{results, scripts_on};
 use super::*;
 
+mod paging;
+
 /// A message filed in the sample's Inbox: `subject`, received at `date`, its text `text`, and a
 /// file named `file`; downloaded when `raw`.
 fn filed(s: &mut Session, subject: &str, date: i64, text: &str, file: Option<&str>, raw: bool) -> MessageKey {
@@ -99,7 +101,7 @@ fn grep_stops_at_its_limit_and_says_where_to_go_on_from() {
     // A grep that reads at most a byte of text looks through one message.
     let folders = s.scope_folders(SearchScope::All);
     let re = regex::Regex::new(r"ZX-\d").unwrap();
-    let g = s.grep_aside(&re, "zx", &folders, 50, 1);
+    let g = s.grep_aside(&re, "zx", &folders, 0, 50, 1);
     assert_eq!((g.looked, g.found.len(), g.total), (1, 1, 3));
     assert_eq!(g.found[0].lines, ["code ZX-3"]);
 }

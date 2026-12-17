@@ -15,6 +15,7 @@ mod grep;
 mod ranked;
 
 pub(crate) use grep::{GrepHit, Grepped};
+pub(crate) use ranked::{length_norm, rarity, saturated};
 
 /// The most of messages' sources read to settle what the index can't (not indexed yet, or a
 /// phrase only their text settles), the newest first.

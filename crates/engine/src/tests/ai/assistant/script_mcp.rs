@@ -246,3 +246,4 @@ fn selected_mcp_browser_is_present_in_the_first_prompt_and_uses_its_server_tools
 }
 
 mod continuation;
+mod direct;

@@ -75,6 +75,12 @@ fn each_reply_is_kept_as_it_went_without_what_was_said() {
 #[test]
 fn a_reply_stops_at_its_tokens_or_its_time_and_the_person_waiting_doesnt_count() {
     let mut s = ready("assistant-limits");
+    // A server counting millions of tokens read makes every estimate after it three times
+    // larger: room for that, so the reply stops at its tokens, not at its model's context.
+    let id = s.prefs.ai.profiles[0].id.clone();
+    let v = json!({"id": id, "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1/", "model": "llama3.2", "context": 131_072});
+    s.run("ai.saveProfile", &v).unwrap();
+    s.take_jobs();
     let c = send(&mut s, None, "Look around");
     let (q, _) = question(&mut s);
     calls_reading(&mut s, q, ("list_folders", json!({})), REPLY_TOKENS_MOST - 20);

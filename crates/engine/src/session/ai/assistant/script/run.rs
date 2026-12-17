@@ -222,6 +222,17 @@ impl Runner {
             r.borrow_mut().call(Call { name: "ask".into(), input: json!({"question": q, "text": text}) })
         });
         let r = replay.clone();
+        // With a JSON Schema: the answer as data kept to it.
+        engine.register_fn("ask", move |q: &str, about: Dynamic, schema: Map| {
+            let text = match about.clone().into_string() {
+                Ok(s) => s,
+                Err(_) if about.is_unit() => String::new(),
+                Err(_) => to_json(&about).to_string(),
+            };
+            let schema = to_json(&Dynamic::from_map(schema));
+            r.borrow_mut().call(Call { name: "ask".into(), input: json!({"question": q, "text": text, "schema": schema}) })
+        });
+        let r = replay.clone();
         engine.register_fn("find_tools", move |q: &str| r.borrow_mut().call(Call { name: "find_tools".into(), input: json!({"query": q}) }));
         let r = replay.clone();
         engine.register_fn("find_tools", move || r.borrow_mut().call(Call { name: "find_tools".into(), input: json!({"query": ""}) }));
@@ -254,7 +265,8 @@ impl Runner {
         let mut library = "\n".repeat(prefix_lines);
         let mut sites = BTreeMap::new();
         let mut line = prefix_lines + 1;
-        for k in with.library.iter().filter(|k| !k.off) {
+        // Not one named as a tool (kept before the tool came): it would take the tool's place.
+        for k in super::kept::told_kept(with.library) {
             sites.insert(line + 1, k.name.clone());
             let definition = format!("fn {}(params) {{\n__mailcraft_entry();\n{}\n}}\n", k.name, k.code);
             line += definition.bytes().filter(|c| *c == b'\n').count();

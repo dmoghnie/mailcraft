@@ -223,9 +223,10 @@ fn sources(ui: &mut Ui, t: &Tokens, chat: &Chat, turn: &ChatTurn, acts: &mut Vec
 
 /// The tool that runs a script the model wrote.
 pub(super) const SCRIPT: &str = "run_script";
-/// A script's search of the MCP servers' tools, and its call to one.
+/// The search of the MCP servers' tools, a script's call to one, and the chat's own.
 const FIND_TOOLS: &str = "find_tools";
 const MCP: &str = "mcp";
+const CALL_MCP: &str = "call_mcp_tool";
 /// A script's question to the model.
 const ASK: &str = "ask";
 /// The tool that proposes keeping a script.
@@ -287,8 +288,8 @@ pub(super) fn card(ui: &mut Ui, t: &Tokens, chat: &Chat, run: &ToolRun, acts: &m
         if run.state == RunState::Failed && !run.result.is_empty() {
             ui.add(egui::Label::new(RichText::new(widgets::shorten(&run.result, 200)).small().color(t.faint)).wrap());
         }
-        // What the model, or an MCP server's tool, answered a script.
-        if (run.tool == ASK || run.tool == MCP) && matches!(run.state, RunState::Ran | RunState::Done) && !run.result.is_empty() {
+        // What the model, or an MCP server's tool, answered a script or the chat.
+        if [ASK, MCP, CALL_MCP].contains(&run.tool.as_str()) && matches!(run.state, RunState::Ran | RunState::Done) && !run.result.is_empty() {
             ui.add(egui::Label::new(RichText::new(widgets::shorten(&run.result, 200)).small().color(t.dim)).wrap());
         }
         if proposed {
@@ -313,7 +314,7 @@ pub(super) fn waiting_for(chat: &Chat, run: &ToolRun) -> &'static str {
     };
     if its(ASK) {
         tl!("Waiting for the answer…")
-    } else if its(MCP) {
+    } else if its(MCP) || its(CALL_MCP) {
         tl!("Waiting for the server…")
     } else {
         tl!("Downloading the message…")
@@ -327,6 +328,9 @@ pub(super) fn tool_title(tool: &str) -> &str {
         "find_messages" => tl!("Searched the mail"),
         "grep_messages" => tl!("Searched the mail's text"),
         "read_message" => tl!("Read a message"),
+        "read_thread" => tl!("Read a conversation"),
+        "everything_with" => tl!("Looked at everything with someone"),
+        "use_skill" => tl!("Follow a skill"),
         "find_events" => tl!("Searched the calendar"),
         "find_people" => tl!("Searched the contacts"),
         "find_tasks" => tl!("Searched the tasks"),
@@ -357,7 +361,7 @@ pub(super) fn tool_title(tool: &str) -> &str {
         KEEP => tl!("Keep a script"),
         ASK => tl!("Asked the model"),
         FIND_TOOLS => tl!("Looked for tools"),
-        MCP => tl!("MCP tool"),
+        MCP | CALL_MCP => tl!("MCP tool"),
         other => other,
     }
 }
@@ -366,7 +370,8 @@ fn tool_icon(tool: &str) -> Icon {
     match tool {
         "list_folders" | "create_folder" => Icon::Folder,
         "find_messages" | "grep_messages" | FIND_TOOLS => Icon::Search,
-        "read_message" | "selected_messages" => Icon::Read,
+        "read_message" | "read_thread" | "selected_messages" => Icon::Read,
+        "everything_with" => Icon::People,
         "find_events" | "add_event" | "change_event" => Icon::Calendar,
         "find_people" | "add_person" | "change_person" => Icon::People,
         "find_tasks" | "add_task" | "change_task" | "find_deals" | "add_deal" | "change_deal" | "link_deal" => Icon::Task,

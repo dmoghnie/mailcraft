@@ -4,6 +4,8 @@
 
 use super::*;
 
+mod switch;
+
 fn skills(s: &mut Session) -> Vec<Value> {
     s.run("skill.list", &json!({})).unwrap()["skills"].as_array().cloned().unwrap_or_default()
 }

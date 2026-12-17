@@ -427,3 +427,25 @@ fn a_browser_check_ends_at_its_deadline_when_an_endpoint_answers_a_byte_at_a_tim
     assert_eq!(states[0], (BrowserTarget::Endpoint(address), BrowserReadiness::NotAnswering), "{states:?}");
     server.join().unwrap();
 }
+
+/// A question kept to a JSON Schema, as a script's `ask(question, text, schema)` asks one: the
+/// server is sent the schema as its structured output takes it, and its JSON comes back whole,
+/// for the engine to read and check.
+#[test]
+fn a_question_kept_to_a_schema_sends_it_and_gets_its_json() {
+    let server = ModelServer::start();
+    let mut p = Pool::new(crate::fake::store("ai-answer-schema"), Arc::new(MemoryCredentials::default()));
+    let schema =
+        serde_json::json!({"type": "object", "properties": {"answer": {"type": "boolean"}}, "required": ["answer"], "additionalProperties": false});
+    let said =
+        serde_json::json!({"choices": [{"index": 0, "message": {"role": "assistant", "content": "{\"answer\": true}"}, "finish_reason": "stop"}]});
+    server.then("200 OK", &said.to_string());
+    let endpoint = AiEndpoint { api: AiApi::OpenAi, url: server.base.clone(), model: "m".into() };
+    let chat = AiChat { answer_schema: Some(schema.clone()), ..AiChat::ask("Answer with JSON", "Is it urgent?", 64) };
+    p.submit(Job::Ai { work: AiWork::Ask { id: 1, endpoint, key: None, chat, stream: false } });
+    let seen = events_until(&p, "the answer", |s| answer_to(s, 1).is_some());
+    assert_eq!(answer_to(&seen, 1), Some(Ok("{\"answer\": true}".into())));
+    let sent = server.seen();
+    assert_eq!(sent[0].body["response_format"]["json_schema"]["schema"], schema, "{:?}", sent[0].body);
+    assert_eq!(sent[0].body["response_format"]["json_schema"]["strict"], true);
+}

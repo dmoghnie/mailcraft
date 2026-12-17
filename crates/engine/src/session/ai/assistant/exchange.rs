@@ -41,7 +41,7 @@ const PUT_OFF: &str = "Not proposed yet: changes are proposed in a reply of thei
 /// What the model is told.
 const SYSTEM: &str = "You are MailCraft's assistant, in the person's own email program. You help with their mail, calendar, contacts, tasks and notes: finding, reading, summarising, answering and organising.
 
-Look with the tools: find_messages searches the mail, the best first (search again in other words when it finds too little), grep_messages looks for a pattern in the mail's text as grep does, read_message reads a message whole, find_events looks in the calendar, find_people in the contacts, find_tasks and find_notes in the tasks and notes. The tools give each message, event, person, task and note an id (like m0123456789, e0123456789, p0123456789, t0123456789, n0123456789).
+Look with the tools: find_messages searches the mail, the best first (search again in other words when it finds too little), grep_messages looks for a pattern in the mail's text as grep does, read_message reads a message whole, read_thread a whole conversation in order, everything_with gathers everything with one person (their conversations, files, links and meetings), find_events looks in the calendar, find_people in the contacts, find_tasks and find_notes in the tasks and notes. The tools give each message, event, person, task and note an id (like m0123456789, e0123456789, p0123456789, t0123456789, n0123456789).
 
 Changes (to messages, folders, rules, events, contacts, tasks and notes: adding, changing, moving, deleting, marking; making a folder; adding, changing or deleting a rule; writing a message) are proposals: the person approves or declines each one, and nothing changes until they do. Propose only what they asked for. Asked for a change, propose it: don't ask first whether to, since approving it is how they say yes. To change or delete something, find it first and give its id. Asked for several changes, find all you need first; then, in a reply of its own, propose every one at once, as several tool calls, so the person approves them together (a change proposed beside a find or a read is put off until then). Only one that needs another's result (the id of something added) waits for it; a move into a folder that isn't there yet doesn't: propose create_folder and the move together, and the folder is made first. A rule (add_rule) acts on mail as it arrives, from then on: to file the mail that's there already, propose moving it too; a folder it files mail in that isn't there yet is proposed with create_folder beside it, as for a move. To change or delete a rule, list_rules gives its id. A message you write opens for them to check and send: you never send it, and no one is invited or told of a change.
 
@@ -327,10 +327,11 @@ impl Session {
     /// instructions with the rest, and only the skill's tools.
     fn asked_with(&self, chat: &Chat, profile: &AiProfile) -> (String, Vec<AiTool>) {
         let skill = chat.skill.as_deref().and_then(|name| self.skill_on(name));
-        let mut system = format!("{}{}", self.assistant_system(profile), skill.map(skills::told).unwrap_or_default());
+        let told = skill.map(|s| skills::told(s, chat.skill_switched)).unwrap_or_default();
+        let mut system = format!("{}{told}", self.assistant_system(profile));
         if let Some(mailcraft_model::job::BrowserTarget::Mcp(name)) = chat.browser_override.clone().or_else(|| self.prefs.ai.browser_for_chat(chat)) {
-            if self.prefs.ai.script_browser_on && self.browser_mcp_error(&name).is_none() && self.mcp_names(profile).contains(&name) {
-                system.push_str(&format!("\nFor browser tasks the person selected the MCP server {name}. Discover its tools with find_tools() and call mcp with this server. Its tools use their own browser session. It does not provide a private MailCraft pane or browser() actions."));
+            if self.prefs.ai.script_browser_on && self.browser_mcp_error(&name).is_none() && self.mcp_server_names(profile).contains(&name) {
+                system.push_str(&format!("\nFor browser tasks the person selected the MCP server {name}. Discover its tools with find_tools and call them on this server with call_mcp_tool (in a script, mcp()). Its tools use their own browser session. It does not provide a private MailCraft pane or browser() actions."));
             } else {
                 system.push_str("\nThe selected browser MCP server is unavailable under this chat’s permissions. Tell the person and ask them to choose another route.");
             }
@@ -338,7 +339,14 @@ impl Session {
         if self.prefs.ai.browser_for_chat(chat) == Some(mailcraft_model::job::BrowserTarget::ChromeTab) {
             system.push_str("\nThe person selected a shared Chrome tab. Only named saved scripts can use browser() on it. Actions available: read_title, read_url, read_text with selector, click with selector, and navigate on the shared origin. The person can pause or disconnect in Chrome. If a connection is missing, ask them to connect their tab in this chat.");
         }
-        let mut tools = skills::tools_of(skill, tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available()));
+        let reach = script::Reach { http: self.prefs.ai.script_web_enabled, browser: self.prefs.ai.script_browser_on };
+        let all = tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available(), reach);
+        let mut tools = skills::tools_of(skill, all);
+        if chat.plugin_scope.is_none() {
+            tools.extend(skills::use_tool(self.skills(), chat.skill.as_deref()));
+        }
+        // Kept under a skill that only reads: a call that may change something is refused there.
+        tools.extend(script::direct_tools(&self.mcp_server_names(profile)));
         tools.retain(|tool| self.plugin_chat_tool(chat, &tool.name));
         self.store_told(&mut tools);
         (system, tools)
@@ -543,7 +551,8 @@ impl Session {
                 }
                 RunState::Waiting => {
                     run.state = RunState::Failed;
-                    run.result = "stopped before the message came".into();
+                    let server = run.tool == script::CALL_MCP_TOOL;
+                    run.result = if server { "stopped before the server answered" } else { "stopped before the message came" }.into();
                 }
                 RunState::Ran | RunState::Failed | RunState::Done | RunState::Declined | RunState::PutOff => {}
             }

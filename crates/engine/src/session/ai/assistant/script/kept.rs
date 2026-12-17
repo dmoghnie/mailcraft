@@ -7,7 +7,7 @@
 
 use mailcraft_model::{AiTool, AiToolCall};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use super::run::{Runner, With};
 use super::*;
@@ -23,9 +23,26 @@ const NAME_MOST: usize = 40;
 const ABOUT_MOST: usize = 500;
 /// The most parameters a script takes.
 const PARAMS_MOST: usize = 8;
-/// The names a kept script can't take: the functions every script has besides the tools.
-const TAKEN: &[&str] =
-    &["script_review_facts", "http", "browser", "agents", "ask", "now", "print", "debug", "params", "trim", "replace", RUN_SCRIPT, KEEP_SCRIPT];
+/// The names a kept script can't take: the functions every script has besides the tools, and
+/// the chat's own tools that aren't a script's (two tools of one name are refused by a server).
+const TAKEN: &[&str] = &[
+    "script_review_facts",
+    "http",
+    "browser",
+    "agents",
+    "ask",
+    "now",
+    "print",
+    "debug",
+    "params",
+    "trim",
+    "replace",
+    RUN_SCRIPT,
+    KEEP_SCRIPT,
+    FIND_TOOLS,
+    CALL_MCP_TOOL,
+    super::super::skills::USE_SKILL,
+];
 /// Where the commands are.
 const WHERE: &str = "AI assistant";
 
@@ -133,6 +150,12 @@ impl KeptScript {
 pub struct ScriptParam {
     pub name: String,
     pub about: String,
+    /// Its JSON type, one of `contracts::PARAM_KINDS`; none: any.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// The script needs it: a call without it fails before the script runs.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub required: bool,
 }
 
 /// Whether `name` is one a script or what it takes may be called: lower-case letters, digits
@@ -205,7 +228,11 @@ pub(in crate::session::ai::assistant) fn checked(s: KeptScript) -> Result<KeptSc
         if !name_ok(&name) || params.iter().any(|q| q.name == name) {
             return Err(format!("what a script takes is named once each, as a script is (`{}`)", name.chars().take(NAME_MOST).collect::<String>()));
         }
-        params.push(ScriptParam { name, about });
+        let kind = p.kind.map(|k| k.trim().to_lowercase()).filter(|k| !k.is_empty());
+        if kind.as_deref().is_some_and(|k| !contracts::kind_ok(k)) {
+            return Err(format!("what `{name}` takes is one of {}", contracts::PARAM_KINDS.join(", ")));
+        }
+        params.push(ScriptParam { name, about, kind, required: p.required });
     }
     let code = s.code.trim().to_string();
     if code.is_empty() || code.chars().count() > SOURCE_MOST {
@@ -229,17 +256,22 @@ pub(in crate::session::ai::assistant) fn checked(s: KeptScript) -> Result<KeptSc
     Ok(kept)
 }
 
+/// The kept scripts the model is told of, as tools and functions: those on, but one with a
+/// name a tool or a function has (kept before that tool came: `read_thread`, `use_skill`),
+/// which would be a second tool of that name, and is never run, the tool's own run in its place.
+pub(super) fn told_kept(kept: &[KeptScript]) -> Vec<&KeptScript> {
+    let tools = script_tools();
+    kept.iter().filter(|k| !k.off && !TAKEN.contains(&k.name.as_str()) && !tools.contains(&k.name)).collect()
+}
+
 /// The kept scripts that are on, as tools a model that may run scripts is told of.
 pub(in crate::session::ai::assistant) fn kept_tools(kept: &[KeptScript]) -> Vec<AiTool> {
-    kept.iter()
-        .filter(|k| !k.off)
-        .map(|k| {
-            let properties: Map<String, Value> = k.params.iter().map(|p| (p.name.clone(), json!({"description": p.about}))).collect();
-            AiTool {
-                name: k.name.clone(),
-                description: format!("{} (A script kept for this: it runs as run_script does, its changes proposed.)", k.about),
-                schema: json!({"type": "object", "properties": properties}),
-            }
+    told_kept(kept)
+        .into_iter()
+        .map(|k| AiTool {
+            name: k.name.clone(),
+            description: format!("{} (A script kept for this: it runs as run_script does, its changes proposed.)", k.about),
+            schema: contracts::params_schema(&k.params),
         })
         .collect()
 }
@@ -254,15 +286,23 @@ pub(in crate::session::ai::assistant) fn keep_tool() -> AiTool {
             "revision": {"type":"string","description":"Revision returned by inspect-script"},
             "replace": {"type":"boolean","description":"Update an existing script in place after approval"},
             "about": {"type": "string", "description": "What it does and gives, for whoever calls it"},
-            "params": {"type": "array", "description": "What it takes", "items": {"type": "object", "properties": {"name": {"type": "string"}, "about": {"type": "string"}}, "required": ["name"]}},
+            "params": {"type": "array", "description": "What it takes: each thing's name, what it is, its JSON type and whether it's needed, e.g. [{\"name\": \"days\", \"about\": \"How many days old at least\", \"kind\": \"integer\"}]", "items": {"type": "object", "properties": {
+                "name": {"type": "string"}, "about": {"type": "string"},
+                "kind": {"type": "string", "enum": contracts::PARAM_KINDS, "description": "Its JSON type (any when not said)"},
+                "required": {"type": "boolean", "description": "The script needs it (false when not said)"}}, "required": ["name", "about"], "additionalProperties": false}},
             "script": {"type": "string", "description": "Its code, in Rhai"}}, "required": ["name", "about", "script"]}),
     }
 }
 
 /// The scripts MailCraft starts with, copies the person can change, turn off or delete.
 pub(super) fn shipped() -> Vec<KeptScript> {
-    let param = |name: &str, about: &str| ScriptParam { name: name.into(), about: about.into() };
-    let days = |at_first: u32| param("days", &format!("How many days old at least ({at_first} when not said)"));
+    let param = |name: &str, about: &str, kind: &str, required: bool| ScriptParam {
+        name: name.into(),
+        about: about.into(),
+        kind: Some(kind.into()),
+        required,
+    };
+    let days = |at_first: u32| param("days", &format!("How many days old at least ({at_first} when not said)"), "integer", false);
     let script = |name: &str, about: &str, params: Vec<ScriptParam>, code: &str| KeptScript {
         name: name.into(),
         about: about.into(),
@@ -290,7 +330,10 @@ pub(super) fn shipped() -> Vec<KeptScript> {
         script(
             "person_history",
             "A person's recent mail both ways, their contact card and the events they're in.",
-            vec![param("who", "Their address, or a name"), param("days", "How far back, in days (90 when not said)")],
+            vec![
+                param("who", "Their address, or a name", "string", true),
+                param("days", "How far back, in days (90 when not said)", "integer", false),
+            ],
             PERSON_HISTORY,
         ),
         script("today", "The day ahead: events in the next day, tasks late or due, flagged mail, and important mail unread.", Vec::new(), TODAY),
@@ -671,6 +714,9 @@ impl Session {
             return Outcome::failed(&what, format!("{} may not run scripts: the person decides that in AI settings", profile.name));
         }
         let params = if call.input.is_object() { call.input.clone() } else { json!({}) };
+        if let Some(why) = self.kept_on(&call.name).and_then(|k| contracts::breaks(&k.params, &params)) {
+            return Outcome::failed(&what, why);
+        }
         self.record_direct_use(&call.name);
         let source = format!("{}(params)", call.name);
         let owner = match self.script_owner(&call.name) {
@@ -754,7 +800,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("script.list", "List the scripts MailCraft's AI keeps", WHERE, list)
             .params(r#"{"query"?: string (name or description), "pinned"?: bool, "retired"?: bool, "enabled"?: bool, "usesHelper"?: string (helper observed in a named run, including indirect calls), "hasUse"?: bool (any recorded call), "lastUsedBefore"?: integer (exclusive Unix timestamp for any recorded call), "hasDirectUse"?: bool, "usedBefore"?: integer (exclusive Unix timestamp, observed direct calls only), "sort"?: "name", "lastUse" or "lastDirectUse" (newest first, unknown last)}"#),
         CommandSpec::new("script.save", "Keep a script for MailCraft's AI", WHERE, save).params(
-            r#"{"name": string (lower-case letters, digits and _), "about": string (what it does and gives), "code": string (Rhai: a function's body, taking the map `params`), "params"?: [{"name": string, "about": string}], "off"?: bool, "was"?: string (the name it had, to rename it)}"#,
+            r#"{"name": string (lower-case letters, digits and _), "about": string (what it does and gives), "code": string (Rhai: a function's body, taking the map `params`), "params"?: [{"name": string, "about": string, "kind"?: "string"|"integer"|"number"|"boolean"|"array"|"object", "required"?: bool}], "off"?: bool, "was"?: string (the name it had, to rename it)}"#,
         ),
         CommandSpec::new("script.turn", "Turn a kept script on or off", WHERE, |s, v| {
             let name = p::req_str(v, "name")?.to_string();
@@ -770,7 +816,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
                 return Err(CmdError::Params("a script named review_saved_script is already saved".into()));
             }
             let reviewer=KeptScript { name:name.into(),about:"Review whether another saved script should be kept or retired, using its observed use and lessons.".into(),
-                params:vec![ScriptParam{name:"name".into(),about:"Saved script to review".into()}],
+                params:vec![ScriptParam{name:"name".into(),about:"Saved script to review".into(),kind:Some("string".into()),required:true}],
                 code:r#"let facts = script_review_facts(params.name);
 if facts.pinned { return "Keep: this script is pinned."; }
 if facts.retired { return "This script is already retired."; }
@@ -839,7 +885,7 @@ fn save(s: &mut Session, v: &Value) -> CmdResult {
     let params = match v.get("params") {
         None | Some(Value::Null) => Vec::new(),
         Some(ps) => serde_json::from_value::<Vec<ScriptParam>>(ps.clone())
-            .map_err(|_| CmdError::Params("`params` is a list of {\"name\", \"about\"}".into()))?,
+            .map_err(|_| CmdError::Params("`params` is a list of {\"name\", \"about\", \"kind\"?, \"required\"?}".into()))?,
     };
     let script = KeptScript {
         name: str_of("name"),

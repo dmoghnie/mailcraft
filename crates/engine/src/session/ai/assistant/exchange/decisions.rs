@@ -20,8 +20,11 @@ impl Session {
         for c in &open {
             let (state, result, found) = if approve && !self.proposal_permitted(&chat, c) {
                 (RunState::Failed, "The plugin no longer permits this action.".into(), Vec::new())
-            } else if approve && c.name == script::MCP {
+            } else if approve && (c.name == script::MCP || c.name == script::CALL_MCP_TOOL) {
                 let (state, result) = self.mcp_approve(&chat, c);
+                (state, result, Vec::new())
+            } else if approve && c.name == skills::USE_SKILL {
+                let (state, result) = self.skill_switch_approved(&mut chat, c);
                 (state, result, Vec::new())
             } else if approve
                 && c.name == script::KEEP_SCRIPT

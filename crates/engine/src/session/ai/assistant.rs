@@ -48,9 +48,9 @@ pub use context::{
 pub(super) use context::{MESSAGE_CHARS, cut};
 pub use exchange::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState};
 pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as assistant_message_link};
-#[doc(hidden)]
-pub use script::run_script_against;
 pub use script::{KeptScript, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall};
+#[doc(hidden)]
+pub use script::{run_script_against, script_answer_against};
 pub use skills::{INSTRUCTIONS_MOST, SKILLS_MOST, Skill, SkillTools};
 pub(crate) use trace::Bounds as AnswerBounds;
 pub use trace::{
@@ -115,9 +115,12 @@ pub struct Chat {
     /// The profile it asks; none: the one chat work goes to (AI settings).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub profile: Option<String>,
-    /// The skill it was begun with, by name: its instructions told the model, and its tools.
+    /// The skill it follows, by name: its instructions told the model, and its tools.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub skill: Option<String>,
+    /// Its skill is one the model switched to (`use_skill`), not the one it was begun with.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub skill_switched: bool,
     pub turns: Vec<ChatTurn>,
     /// The tools it called, as each went, in the order called.
     pub runs: Vec<ToolRun>,
@@ -453,6 +456,9 @@ pub struct Assistant {
     script_http_lines: HashMap<u64, u64>,
     /// The calls to MCP servers the person approved, by call: the chat and run of each.
     mcp_approved: HashMap<u64, (String, String)>,
+    /// The chat's own calls to MCP servers' tools that change nothing (`call_mcp_tool`), by
+    /// call: the chat and run of each.
+    mcp_reads: HashMap<u64, (String, String)>,
     /// The searches waiting for search by meaning (their question's vector, or the messages
     /// likest it), by what they wait for: the chat and call of each, and how many times it
     /// waited so far ([`MEANING_WAITS_MOST`]).

@@ -151,14 +151,19 @@ and `cargo xtask sizes` enforces them.
   starts a program, and signing in uses the person's own account: the person's to do alone,
   never an AI agent's, even one let to ask to run commands (`agents::PERSON_ONLY`).
   A script calls them
-  (`script/mcp.rs`): `find_tools` searches what was listed, and `mcp(server, tool, args)` calls a
+  (`script/mcp.rs`): `find_tools` ranks what was listed for a query's words by BM25F, as the
+  mail search ranks messages (`mcp/found.rs`: a tool's name and title weigh more than what it
+  does), and `mcp(server, tool, args)` calls a
   tool that says it changes nothing (`readOnlyHint`), the script waiting for its answer as for
   a message (`Wait::Mcp`); any other is proposed, as a script's changes are, and called once
   approved (`mcp_approve`). A kept script waits at the proposed MCP call, then resumes with the server’s answer. It
   calls only a server every account the model reads lets its mail go to
   (`AiPrefs::allows_server`: one elsewhere than this computer or its network only where mail
   may go to any model). Each call is recorded as a question is: `MCP tool`, the server, the
-  tool and the sizes.
+  tool and the sizes. A model that may not run scripts reaches them too (`mcp/direct.rs`):
+  `find_tools` and `call_mcp_tool` are tools of the chat wherever a server may be called, under
+  the same rules; a call that changes nothing waits for its server's answer (`mcp_reads`), and
+  one that may change something is proposed, never under a skill that only reads.
 - **The record.** Each question is recorded before it goes (`ai-log.json`, saved as the jobs are
   taken): when, what for, which profile and server, whose mail, and its sizes; never what it
   said. The newest 500 are kept.
@@ -222,7 +227,7 @@ and `cargo xtask sizes` enforces them.
   `grep_aside` (`aside/grep.rs`): a regular expression (the `regex` crate, whose time grows only
   with the text, its compiled size capped) over each message's subject, people, kept text and
   files' names (the source, read as the index reads it, for one not indexed yet), the newest
-  first, at most 64 MB of text a call, saying where the next goes on from (`before:`). A change is a proposal: made only once the person approves it, checked
+  first, at most 64 MB of text a call, saying where the next goes on from (a `cursor`, how many it looked through, or `before:`). `find_messages` pages the same way, its `cursor` how many it gave before, up to the thousandth (by words and meaning together, only as far as the two are ranked), past which it says to narrow the search. `read_thread` (`looking/thread.rs`) reads the conversation a message is in, oldest first, worked out as the list works one out over its account's mail that could be in it (not Junk or Deleted Items, so the person's replies in Sent Items are in it), the newest messages while 40,000 characters hold them; `everything_with` (`looking/person.rs`) gives what MailCraft's MCP server's tool of that name gives agents (`Session::person_activity_in`), from the accounts the chat's model may read, as capped text. A change is a proposal: made only once the person approves it, checked
   again then, on the messages it names (never the selection), and undone with Undo; a message it
   writes opens to be sent. One proposed beside a find or a read is put off (`RunState::PutOff`,
   no card), for the model to propose again with the rest, so a request's changes are approved
@@ -271,7 +276,9 @@ and `cargo xtask sizes` enforces them.
   in progress or done, each update in place of the last. It changes nothing of the person's, so
   it's never a proposal, nor a find that puts a change beside it off; it's kept on the chat
   (`Chat::plan`, with the turn that wrote it), shown above that reply, and never in the record
-  or the log.
+  or the log. Each tool's contract is tight as the model is told it (`tools/contract.rs`): no
+  field past those its schema names, and a call as an example; `run_script` tells of a kept
+  script's HTTPS requests and its browser only where the person turned them on.
 - **Scripts** (code mode, `session/ai/assistant/script/`): a model the person lets
   (`AiProfile::scripts`) gets `run_script`, a script in Rhai (MIT or Apache-2.0, through a fork
   pinned in `[patch.crates-io]`: `compact_str` in place of `smartstring`, and a limit on how deep
@@ -288,11 +295,14 @@ and `cargo xtask sizes` enforces them.
   ended (a script that fails withdraws them), and the model is told what became of each with
   what the script came to. `ask(question, text)` (`script/asking.rs`) asks the chat's model a
   question of its own, without tools or the rest of the chat, its text cut to what the model
-  takes in, recorded as `assistant script`; at most 20 a script. The script waits for the
+  takes in, recorded as `assistant script`; at most 20 a script. `ask(question, text, schema)` asks with a
+  JSON Schema (`asking/schema.rs`): made one each server's structured output takes (every object
+  closed and each property required, no `$ref`; one that isn't an object's asked as its `answer`),
+  and the answer read as JSON and checked against it before the script gets it as data. The script waits for the
   answer as for a download, and a chat stopped or deleted lets the question go. The model's
   call ids never hold a `#`; the script's calls are `{script}#{n}`. Kept scripts
   (`script/kept.rs`, `ai-scripts.json`, starting with MailCraft's own) are each a function's
-  body taking the map `params`: every script gets them as functions (compiled apart, their
+  body taking the map `params` (each thing it takes with its JSON type and whether it's needed, `script/contracts.rs`: its tool's schema, checked as it's called): every script gets them as functions (compiled apart, their
   functions alone merged in, so nothing outside one runs), and a model that may run scripts as
   tools of their own, run as `run_script` is. The assistant proposes a new script with `keep_script` and a free name.
   In a new chat, `inspect-script` reads one saved definition and its revision by name. The assistant
@@ -306,8 +316,12 @@ and `cargo xtask sizes` enforces them.
   English and shown in the window's language): a name, what it does, instructions, its tools
   (every one, or those that read) and its model. `assistant.send {"skill"}` begins a chat with
   one (`Chat::skill`); each question about that chat, its fallback's too, is told the skill's
-  instructions after the rest and given only its tools. `skill.*` lists, changes, turns off and
-  deletes them, as Options' Skills card does.
+  instructions after the rest and given only its tools. The model finds them itself too
+  (`skills/switch.rs`): `use_skill` names each skill that's on, with what it does in a line, and
+  a skill's instructions are told only once the chat switches to it (`Chat::skill_switched`),
+  keeping the chat's model. From a skill that only reads, a switch to one that may propose
+  changes is proposed, for the person to approve as a change is; a plugin's chat keeps its own.
+  `skill.*` lists, changes, turns off and deletes them, as Options' Skills card does.
 - **Chats stay on this computer**: `assistant.json` lists them, each in `assistant-<id>.json`
   (read when first wanted, its file removed when it's deleted); never in the record or the log.
   Where the app gives the session the system keychain (`Session::lock_chats_with`), each file is

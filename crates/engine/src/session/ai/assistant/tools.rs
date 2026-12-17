@@ -8,6 +8,8 @@ use serde_json::{Value, json};
 use super::*;
 use crate::Session;
 
+mod contract;
+
 /// How a call went, as soon as it's made.
 pub(super) enum Outcome {
     /// Read: what it gave (the text, for the model; the data, for a script), and the
@@ -17,7 +19,8 @@ pub(super) enum Outcome {
     Failed { what: String, result: String },
     /// It reads a message still to download.
     Waiting { what: String, key: MessageKey },
-    /// A script, waiting for a message one of its calls reads.
+    /// A script, waiting for a message one of its calls reads; or a call to an MCP server's
+    /// tool, waiting for its answer.
     Scripting { what: String },
     /// A search waiting for its question's vector, search by meaning's question `id`.
     Meaning { what: String, id: u64 },
@@ -26,9 +29,10 @@ pub(super) enum Outcome {
 }
 
 /// The tools `profile` is told of: [`tools`] and `update_plan`; the business hub's, where there's one (`hub`);
-/// and, when it may run scripts, `run_script` (its scripts calling the MCP servers `servers`),
-/// `keep_script` and the scripts `kept` that are on.
-pub(super) fn tools_for(profile: &AiProfile, kept: &[script::KeptScript], servers: &[String], hub: bool) -> Vec<AiTool> {
+/// and, when it may run scripts, `run_script` (its scripts calling the MCP servers `servers`,
+/// told of what else kept scripts `reach`), `keep_script` and the scripts `kept` that are on.
+/// Each with its contract tightened ([`contract`]).
+pub(super) fn tools_for(profile: &AiProfile, kept: &[script::KeptScript], servers: &[String], hub: bool, reach: script::Reach) -> Vec<AiTool> {
     let mut all = tools();
     // The model's own checklist: not a script's (it plans the reply, not a script's run).
     all.push(exchange::plan_tool());
@@ -39,7 +43,7 @@ pub(super) fn tools_for(profile: &AiProfile, kept: &[script::KeptScript], server
         all.extend(pim_changes::deal_tools());
     }
     if profile.scripts {
-        all.push(script::tool(kept, servers));
+        all.push(script::tool(kept, servers, reach));
         all.push(script::keep_tool());
         // Saved script names cannot contain hyphens, including scripts from older installations.
         all.push(AiTool {
@@ -54,7 +58,7 @@ pub(super) fn tools_for(profile: &AiProfile, kept: &[script::KeptScript], server
         });
         all.extend(script::kept_tools(kept));
     }
-    all
+    all.into_iter().map(contract::tightened).collect()
 }
 
 /// The tools, as the model is told them.
@@ -76,7 +80,8 @@ pub(super) fn tools() -> Vec<AiTool> {
                 "query": {"type": "string", "description": "Words, and what narrows them, e.g. `invoice march from:anna received:this year`"},
                 "account": {"type": "string", "description": "Only this account's mail (its id)"},
                 "folder": {"type": "string", "description": "Only this folder: its path, its name, or its role (inbox, sent, drafts, archive, junk, trash)"},
-                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "How many to give at most, the best first (the newest first with no plain words; 20 when not said)"}}}),
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "How many to give at most, the best first (the newest first with no plain words; 20 when not said)"},
+                "cursor": {"type": "string", "description": "For the next page: the cursor the last call of this search gave (\"20\"), with everything else as it was"}}}),
         ),
         tool(
             "grep_messages",
@@ -87,12 +92,27 @@ pub(super) fn tools() -> Vec<AiTool> {
                 "account": {"type": "string", "description": "Only this account's mail (its id)"},
                 "folder": {"type": "string", "description": "Only this folder: its path, its name, or its role (inbox, sent, drafts, archive, junk, trash)"},
                 "case_sensitive": {"type": "boolean"},
-                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "How many messages to give at most, the newest first (20 when not said)"}}, "required": ["pattern"]}),
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "How many messages to give at most, the newest first (20 when not said)"},
+                "cursor": {"type": "string", "description": "To go on where the last grep of this pattern stopped: the cursor it gave, with everything else as it was"}}, "required": ["pattern"]}),
         ),
         tool(
             "read_message",
             "Read a message whole: who wrote it to whom and when, its text, and its files' names.",
             json!({"type": "object", "properties": {"id": {"type": "string"}, "max_chars": {"type": "integer", "minimum": 500, "maximum": 40000}}, "required": ["id"]}),
+        ),
+        tool(
+            "read_thread",
+            "Read the whole conversation a message is in, oldest first: each message's sender, recipients, date and text, the person's own replies too. For a back-and-forth, rather than read_message on each. Example: {\"id\": \"m0123456789\"}.",
+            json!({"type": "object", "properties": {
+                "id": id("message"),
+                "max_chars": {"type": "integer", "minimum": 4000, "maximum": 80000, "description": "The most of its text to give (40000 when not said): the newest messages while there's room"}}, "required": ["id"]}),
+        ),
+        tool(
+            "everything_with",
+            "Everything with one person, from the mail you may read: the conversations with them (each message's id, date, sender, subject and start, the newest first), the files and links in that mail, the meetings with them, and the others on it. Example: {\"email\": \"zoe@studio.example\", \"query\": \"storyboard\"}.",
+            json!({"type": "object", "properties": {
+                "email": {"type": "string", "description": "Their address"},
+                "query": {"type": "string", "description": "Only what has these words, as in MailCraft's search box"}}, "required": ["email"]}),
         ),
         tool(
             "find_events",
@@ -270,6 +290,8 @@ pub(super) fn reads(tool: &str) -> bool {
             | "find_messages"
             | "grep_messages"
             | "read_message"
+            | "read_thread"
+            | "everything_with"
             | "find_events"
             | "find_people"
             | "find_tasks"
@@ -303,12 +325,17 @@ impl Session {
             "find_messages" => self.tool_find_messages(chat, profile, &input),
             "grep_messages" => self.tool_grep_messages(chat, profile, &input),
             "read_message" => self.tool_read_message(chat, profile, &input),
+            "read_thread" => self.tool_read_thread(chat, profile, &input),
+            "everything_with" => self.tool_everything_with(chat, profile, &input),
             "find_events" => self.tool_find_events(chat, profile, &input),
             "find_people" => self.tool_find_people(chat, profile, &input),
             "find_tasks" => self.tool_find_tasks(chat, profile, &input),
             "find_notes" => self.tool_find_notes(chat, profile, &input),
             "selected_messages" => self.tool_selected(chat, profile),
             exchange::PLAN_TOOL => self.tool_plan(chat, &input),
+            super::skills::USE_SKILL => self.tool_use_skill(chat, &input),
+            script::FIND_TOOLS => self.script_find_tools(profile, &input),
+            script::CALL_MCP_TOOL => self.tool_call_mcp(chat, profile, call),
             changes::LIST_RULES => self.tool_list_rules(chat, profile, &input),
             pim_changes::FIND_DEALS => self.tool_find_deals(chat, profile, &input),
             name if pim_changes::DEAL_CHANGES.contains(&name) => match self.change_of(chat, name, &input) {
