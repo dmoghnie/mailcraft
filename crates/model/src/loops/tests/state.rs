@@ -1,0 +1,236 @@
+//! The state machine: every state against every trigger, as the table says; what isn't in it
+//! is refused (what the agent, the person and the sending do) or only noted (what mail says).
+
+use super::*;
+
+/// Every state a loop can be in.
+pub(super) fn states() -> Vec<LoopState> {
+    vec![
+        LoopState::Drafting,
+        LoopState::AwaitingApproval { chat: "c1".into(), call: "t1".into() },
+        LoopState::Sending { outbox: Some(4), until: NOW + 300 },
+        LoopState::Sent,
+        LoopState::Delivered,
+        LoopState::Read,
+        LoopState::Replied,
+        LoopState::Waiting,
+        LoopState::Escalated { why: "someone else wrote".into() },
+        LoopState::Done { summary: "signed".into() },
+        LoopState::Failed { why: "no answer".into() },
+    ]
+}
+
+/// Every trigger, by the name the table uses.
+fn triggers() -> Vec<(&'static str, Trigger)> {
+    let wake = Some(Wake { at: NOW + DAY, why: WakeWhy::Date });
+    vec![
+        ("asked", Trigger::Asked { chat: "c2".into(), call: "t2".into() }),
+        ("queued", Trigger::Queued { outbox: Some(9), until: NOW + 300 }),
+        ("declined", Trigger::Declined),
+        ("sent", Trigger::Sent),
+        ("sendFailed", Trigger::SendFailed { why: "550 no such user".into() }),
+        ("sendCancelled", Trigger::SendCancelled),
+        ("delivered", Trigger::Delivered { every_recipient: true }),
+        ("deliveredSome", Trigger::Delivered { every_recipient: false }),
+        ("deliveryFailed", Trigger::DeliveryFailed { why: "5.1.1".into() }),
+        ("delayed", Trigger::DeliveryDelayed),
+        ("displayed", Trigger::Disposition { displayed: true }),
+        ("deleted", Trigger::Disposition { displayed: false }),
+        ("reply", Trigger::Reply { message: "<r1@client.example>".into() }),
+        ("stranger", Trigger::Stranger { message: "<x1@elsewhere.example>".into() }),
+        ("wakeDue", Trigger::WakeDue),
+        ("wait", Trigger::Wait { wake, note: "chase on Monday".into() }),
+        ("finish", Trigger::Finish { done: true, summary: "signed".into() }),
+        ("fail", Trigger::Finish { done: false, summary: "they declined".into() }),
+        ("escalate", Trigger::Escalate { why: "they asked for a call".into() }),
+        ("wakeRan", Trigger::WakeRan { chat: "c3".into() }),
+        ("wakeFailed", Trigger::WakeFailed { why: "the model didn't answer".into() }),
+        ("done", Trigger::Person(PersonAct::Done { summary: String::new() })),
+        ("reopen", Trigger::Person(PersonAct::Reopen)),
+        ("pause", Trigger::Person(PersonAct::Pause)),
+        ("resume", Trigger::Person(PersonAct::Resume)),
+        ("revoke", Trigger::Person(PersonAct::RevokeApproval)),
+    ]
+}
+
+/// What mail says: never refused.
+const MAIL: [&str; 8] = ["delivered", "deliveredSome", "deliveryFailed", "delayed", "displayed", "deleted", "reply", "stranger"];
+
+/// What each trigger does to an agent's loop (running, its wake due, no approval) in each state
+/// that it changes: the state after it and whether the agent wakes. Mail that isn't listed only
+/// adds to the timeline; anything else that isn't listed is refused.
+fn table(from: &str, trigger: &str) -> Option<(&'static str, bool)> {
+    let open = !matches!(from, "done" | "failed");
+    Some(match (from, trigger) {
+        ("drafting" | "replied", "asked") => ("awaitingApproval", false),
+        ("drafting" | "replied" | "awaitingApproval", "queued") => ("sending", false),
+        ("awaitingApproval", "declined") => ("drafting", true),
+        ("sending", "sent") => ("sent", false),
+        ("sending", "sendFailed" | "sendCancelled") => ("escalated", false),
+        ("sent", "delivered") => ("delivered", false),
+        (_, "deliveryFailed") if open => ("escalated", true),
+        ("sent" | "delivered", "displayed") => ("read", false),
+        ("sent" | "delivered" | "read" | "waiting", "reply") => ("replied", true),
+        (_, "stranger") if open => ("escalated", false),
+        ("waiting", "wakeDue") => ("drafting", true),
+        ("drafting" | "sent" | "delivered" | "read" | "replied" | "waiting", "wait") => ("waiting", false),
+        ("drafting" | "sent" | "delivered" | "read" | "replied" | "waiting", "finish") => ("done", false),
+        ("drafting" | "sent" | "delivered" | "read" | "replied" | "waiting", "fail") => ("failed", false),
+        (_, "escalate") if open && from != "awaitingApproval" => ("escalated", false),
+        (_, "wakeRan") if open => (state_name(from), false),
+        (_, "wakeFailed") if open => ("escalated", false),
+        (_, "done") if open && from != "sending" => ("done", false),
+        ("done" | "failed" | "escalated", "reopen") => ("drafting", true),
+        (_, "pause") if open => (state_name(from), false),
+        _ => return None,
+    })
+}
+
+fn state_name(name: &str) -> &'static str {
+    states().iter().map(LoopState::name).find(|n| *n == name).unwrap_or("?")
+}
+
+#[test]
+fn every_state_meets_every_trigger_as_the_table_says() {
+    for from in states() {
+        for (name, trigger) in triggers() {
+            let item = LoopItem { state: from.clone(), wake: Some(Wake { at: NOW - 1, why: WakeWhy::Date }), ..agent_loop() };
+            let got = next(&item, trigger, NOW);
+            let what = format!("{} + {name}", from.name());
+            match (table(from.name(), name), got) {
+                (Some((to, wake)), Ok(step)) => {
+                    assert_eq!(step.item.state.name(), to, "{what}");
+                    assert_eq!(step.wake_agent, wake, "{what}: wakes");
+                    assert_eq!(step.item.updated, NOW, "{what}: changed now");
+                }
+                (None, Ok(step)) => {
+                    assert!(MAIL.contains(&name), "{what} should be refused, went to {}", step.item.state.name());
+                    assert_eq!(step.item.state, from, "{what}: only noted");
+                    assert!(!step.wake_agent, "{what}: no wake");
+                    assert_eq!(step.item.timeline.len(), item.timeline.len() + 1, "{what}: noted");
+                }
+                (Some(_), Err(e)) => panic!("{what} refused: {e}"),
+                (None, Err(_)) => assert!(!MAIL.contains(&name), "{what}: mail is never refused"),
+            }
+        }
+    }
+}
+
+/// What's refused says why: closed, held, paused, not due, already so.
+#[test]
+fn refusals_say_why() {
+    let at = |state: LoopState| LoopItem { state, ..agent_loop() };
+    let done = at(LoopState::Done { summary: String::new() });
+    assert_eq!(next(&done, Trigger::Sent, NOW), Err(Refused::Closed));
+    assert_eq!(next(&done, Trigger::Person(PersonAct::Pause), NOW), Err(Refused::Closed));
+    let sending = at(LoopState::Sending { outbox: None, until: NOW });
+    assert_eq!(next(&sending, Trigger::Wait { wake: None, note: String::new() }, NOW), Err(Refused::Held));
+    assert_eq!(next(&sending, Trigger::Person(PersonAct::Done { summary: String::new() }), NOW), Err(Refused::Held));
+    assert_eq!(next(&at(LoopState::Sent), Trigger::Sent, NOW), Err(Refused::NotWhile("sent")));
+    let waiting = at(LoopState::Waiting);
+    assert_eq!(next(&waiting, Trigger::WakeDue, NOW), Err(Refused::NotDue), "no wake time");
+    let later = LoopItem { wake: Some(Wake { at: NOW + 1, why: WakeWhy::Date }), ..waiting.clone() };
+    assert_eq!(next(&later, Trigger::WakeDue, NOW), Err(Refused::NotDue));
+    assert_eq!(next(&waiting, Trigger::Person(PersonAct::Resume), NOW), Err(Refused::Already("running")));
+    assert_eq!(next(&waiting, Trigger::Person(PersonAct::RevokeApproval), NOW), Err(Refused::Already("without an approval")));
+    let paused = LoopItem { paused: true, ..at(LoopState::Drafting) };
+    assert_eq!(next(&paused, Trigger::Person(PersonAct::Pause), NOW), Err(Refused::Already("paused")));
+    for t in [Trigger::Asked { chat: "c".into(), call: "t".into() }, Trigger::Queued { outbox: None, until: NOW }, Trigger::WakeDue] {
+        assert_eq!(next(&paused, t, NOW), Err(Refused::Paused));
+    }
+}
+
+/// Paused, a loop still records what mail says but never wakes the agent; resumed with
+/// something to do, it does.
+#[test]
+fn a_paused_loop_never_wakes_the_agent() {
+    let paused = LoopItem { state: LoopState::Waiting, paused: true, ..agent_loop() };
+    let replied = next(&paused, Trigger::Reply { message: "<r1@client.example>".into() }, NOW).unwrap();
+    assert_eq!((replied.item.state.clone(), replied.wake_agent), (LoopState::Replied, false));
+    let failed = next(&paused, Trigger::DeliveryFailed { why: "5.1.1".into() }, NOW).unwrap();
+    assert!(!failed.wake_agent && failed.item.state.name() == "escalated");
+    let resumed = next(&replied.item, Trigger::Person(PersonAct::Resume), NOW + 5).unwrap();
+    assert!(resumed.wake_agent && !resumed.item.paused, "the reply is worked on now");
+    let quiet = next(&paused, Trigger::Person(PersonAct::Resume), NOW).unwrap();
+    assert!(!quiet.wake_agent, "waiting, there's nothing to do");
+}
+
+/// One the person tracks alone never wakes the agent: its deadline passing asks them, and
+/// reopened it waits again.
+#[test]
+fn a_loop_the_person_tracks_never_wakes_the_agent() {
+    let due = Some(Wake { at: NOW - 1, why: WakeWhy::NoReplyBy });
+    let tracked = LoopItem { wake: due, ..person_loop() };
+    assert_eq!(tracked.state, LoopState::Waiting, "it starts waiting");
+    let late = next(&tracked, Trigger::WakeDue, NOW).unwrap();
+    assert_eq!(late.item.state, LoopState::Escalated { why: "no reply by the deadline".into() });
+    assert!(!late.wake_agent && late.item.wake.is_none());
+    let replied = next(&tracked, Trigger::Reply { message: "<r1@client.example>".into() }, NOW).unwrap();
+    assert_eq!((replied.item.state, replied.wake_agent), (LoopState::Replied, false));
+    let reopened = next(&late.item, Trigger::Person(PersonAct::Reopen), NOW).unwrap();
+    assert_eq!((reopened.item.state, reopened.wake_agent), (LoopState::Waiting, false));
+}
+
+/// A failed wake asks the person and is tried again an hour later, then two; the third in a
+/// row leaves it with the person whatever comes, until they reopen it.
+#[test]
+fn failed_wakes_retry_twice_then_wait_for_the_person() {
+    let fail = || Trigger::WakeFailed { why: "budget spent".into() };
+    let first = next(&LoopItem { state: LoopState::Replied, ..agent_loop() }, fail(), NOW).unwrap().item;
+    assert_eq!((first.failed_wakes, first.wake), (1, Some(Wake { at: NOW + 3_600, why: WakeWhy::Retry })));
+    assert_eq!(first.state.name(), "escalated");
+    assert_eq!(next(&first, Trigger::WakeDue, NOW + 60), Err(Refused::NotDue));
+    let retried = next(&first, Trigger::WakeDue, NOW + 3_600).unwrap();
+    assert_eq!((retried.item.state.clone(), retried.wake_agent), (LoopState::Drafting, true));
+    let second = next(&retried.item, fail(), NOW + 3_700).unwrap().item;
+    assert_eq!((second.failed_wakes, second.wake.map(|w| w.at)), (2, Some(NOW + 3_700 + 7_200)));
+    let by_reply = next(&second, Trigger::Reply { message: "<r2@client.example>".into() }, NOW + 3_800).unwrap();
+    assert_eq!((by_reply.item.state.clone(), by_reply.wake_agent), (LoopState::Replied, true), "a reply tries again too");
+    let third = next(&by_reply.item, fail(), NOW + 3_900).unwrap().item;
+    assert_eq!((third.failed_wakes, third.wake), (3, None));
+    assert!(matches!(&third.state, LoopState::Escalated { why } if why.starts_with("3 wakes failed in a row")));
+    let stays = next(&third, Trigger::Reply { message: "<r3@client.example>".into() }, NOW + 4_000).unwrap();
+    assert_eq!((stays.item.state.name(), stays.wake_agent), ("escalated", false), "the person acts now");
+    let reopened = next(&third, Trigger::Person(PersonAct::Reopen), NOW + 4_100).unwrap().item;
+    assert_eq!((reopened.failed_wakes, reopened.state), (0, LoopState::Drafting));
+    let ran = next(&second, Trigger::WakeRan { chat: "c9".into() }, NOW).unwrap().item;
+    assert_eq!((ran.failed_wakes, ran.chats.last().map(String::as_str)), (0, Some("c9")));
+}
+
+/// Held, approved or not, a send clears the wake; approved, the timeline says so; the agent's
+/// wait sets it.
+#[test]
+fn sending_and_waiting_keep_the_wake_and_timeline_right() {
+    let asked = LoopItem { state: LoopState::AwaitingApproval { chat: "c1".into(), call: "t1".into() }, ..agent_loop() };
+    let held =
+        next(&LoopItem { wake: Some(Wake { at: NOW, why: WakeWhy::Date }), ..asked }, Trigger::Queued { outbox: Some(7), until: NOW + 300 }, NOW)
+            .unwrap()
+            .item;
+    assert_eq!(held.state, LoopState::Sending { outbox: Some(7), until: NOW + 300 });
+    assert!(held.wake.is_none());
+    let kinds: Vec<EventKind> = held.timeline.iter().map(|e| e.kind).collect();
+    assert_eq!(kinds, [EventKind::Created, EventKind::Approved, EventKind::Queued]);
+    let wake = Some(Wake { at: NOW + 3 * DAY, why: WakeWhy::NoReplyBy });
+    let waits = next(&LoopItem { state: LoopState::Sent, ..agent_loop() }, Trigger::Wait { wake, note: "chase Thursday".into() }, NOW).unwrap().item;
+    assert_eq!((waits.state.clone(), waits.wake), (LoopState::Waiting, wake));
+    assert_eq!(waits.timeline.last().map(|e| e.text.as_str()), Some("chase Thursday"));
+    let revoked = next(&LoopItem { approval: Some(approval()), ..waits }, Trigger::Person(PersonAct::RevokeApproval), NOW).unwrap().item;
+    assert!(revoked.approval.is_none());
+}
+
+/// The timeline keeps the newest [`TIMELINE_MOST`], each cut to its length; the loop given is
+/// never changed.
+#[test]
+fn the_timeline_keeps_its_newest_entries() {
+    let mut item = LoopItem { state: LoopState::Sent, ..agent_loop() };
+    let before = item.clone();
+    next(&item, Trigger::DeliveryDelayed, NOW).unwrap();
+    assert_eq!(item, before, "pure");
+    for i in 0..TIMELINE_MOST + 50 {
+        item = next(&item, Trigger::DeliveryDelayed, NOW + i as i64).unwrap().item;
+    }
+    assert_eq!(item.timeline.len(), TIMELINE_MOST);
+    assert_eq!(item.timeline.last().map(|e| e.at), Some(NOW + (TIMELINE_MOST + 49) as i64));
+    let long = next(&item, Trigger::Escalate { why: "x".repeat(5_000) }, NOW).unwrap().item;
+    assert_eq!(long.timeline.last().map(|e| e.text.chars().count()), Some(EVENT_TEXT_MOST));
+}
