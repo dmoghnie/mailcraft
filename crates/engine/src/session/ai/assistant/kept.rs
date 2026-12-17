@@ -258,6 +258,7 @@ impl Session {
         let chat = self.assistant_new(&format!("Open loop {loop_id}"), None);
         let c = self.assistant_chat(&chat)?;
         c.loop_id = Some(loop_id.to_string());
+        c.automation_origin = Some(super::AutomationOrigin::Loop);
         c.started_by_mail = started_by_mail;
         c.accounts = vec![account.to_string()];
         let sent = self.assistant_send(Some(&chat), text, context, None, None, Default::default());

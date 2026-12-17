@@ -3555,3 +3555,4 @@ count	occurrences	előfordulás
 	Given: {shape}	Kapott: {shape}
 	Gave back: {size}	Visszaadott: {size}
 	Tools and your decisions: {n} s	Eszközök és az Ön döntései: {n} mp
+	Open loop	Nyitott követés

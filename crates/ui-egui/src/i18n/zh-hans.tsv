@@ -3560,3 +3560,4 @@ count	occurrences	次
 	Given: {shape}	收到：{shape}
 	Gave back: {size}	返回：{size}
 	Tools and your decisions: {n} s	工具和你的决定：{n} 秒
+	Open loop	进行中的跟进

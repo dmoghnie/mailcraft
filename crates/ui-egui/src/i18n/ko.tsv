@@ -3554,3 +3554,4 @@ count	occurrences	회
 	Given: {shape}	받은 내용: {shape}
 	Gave back: {size}	돌려준 양: {size}
 	Tools and your decisions: {n} s	도구와 내 결정: {n}초
+	Open loop	진행 중인 후속 조치

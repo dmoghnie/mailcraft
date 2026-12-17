@@ -3555,3 +3555,4 @@ count	occurrences	repeticiones
 	Given: {shape}	Recibió: {shape}
 	Gave back: {size}	Devolvió: {size}
 	Tools and your decisions: {n} s	Herramientas y sus decisiones: {n} s
+	Open loop	Seguimiento abierto

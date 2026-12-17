@@ -322,19 +322,42 @@ impl Session {
         Ok(format!("Held in the Outbox until {}: it goes then unless the person cancels it.", mailcraft_model::dates::full_time(until, &self.clock)))
     }
 
+    /// The agent asks, in chat `chat`'s call `call`, by a run that did `run`, to send `out`: held
+    /// until the time it's given, or proposed for the reason given ([`Session::loop_send`]).
+    pub(crate) fn loop_send_in_chat(&mut self, out: &LoopOutgoing, chat: &str, call: &str, run: Run) -> Result<Result<i64, Why>, CmdError> {
+        let asker = Asker { chat: chat.to_string(), call: call.to_string(), run };
+        Ok(match self.loop_send(out, &asker)? {
+            LoopSent::Held { until, .. } => Ok(until),
+            LoopSent::Asked(why) => Err(why),
+        })
+    }
+
     /// The person declined what chat `chat`'s call `call` proposed: a loop that waited for it
     /// drafts again.
     pub(crate) fn loop_send_declined(&mut self, chat: &str, call: &str) {
         let waiting = |l: &LoopItem| matches!(&l.state, LoopState::AwaitingApproval { chat: c, call: k } if c == chat && k == call);
         let Some(id) = self.loop_items().iter().find(|l| waiting(l)).map(|l| l.id.clone()) else { return };
-        if let Err(e) = self.loop_step(&id, Trigger::Declined) {
+        // A wake's chat goes on, told: its end is watched as the wake's was.
+        if self.loop_item(&id).is_ok_and(|l| l.chats.iter().any(|c| c == chat)) {
+            self.loop_wake_goes_on(&id, chat);
+        }
+        if let Err(e) = self.loop_declined(&id, true) {
             log::warn!("a declined loop message couldn't be noted: {e}");
         }
     }
 
+    /// Loop `id`'s message, which waited for approval, declined: the chat that proposed it goes on,
+    /// told (`goes_on`), else the agent is woken; replies that came meanwhile wake it for them.
+    pub(crate) fn loop_declined(&mut self, id: &str, goes_on: bool) -> Result<super::Step, CmdError> {
+        if goes_on && self.loop_item(id)?.replies_waiting.is_empty() {
+            return self.loop_step(id, Trigger::Declined);
+        }
+        self.loop_trigger(id, Trigger::Declined, super::WakeCause::Declined, Vec::new())
+    }
+
     /// `p`, a message of `item`, sent (held), and the loop sending it: recorded with what it
     /// used of the approval (`counted`: it went without asking). Its Message-ID, and when it goes.
-    fn loop_go(&mut self, item: &LoopItem, p: Prepared, counted: bool) -> Result<(String, i64), CmdError> {
+    pub(super) fn loop_go(&mut self, item: &LoopItem, p: Prepared, counted: bool) -> Result<(String, i64), CmdError> {
         let now = self.clock.now;
         let until = p.compose.send_after.unwrap_or(now);
         // The loop must take it before it goes: a message it couldn't record would go untracked.

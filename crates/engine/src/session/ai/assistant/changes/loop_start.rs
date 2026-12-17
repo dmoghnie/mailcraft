@@ -1,0 +1,111 @@
+//! `start_loop`, checked as the loop it asks for, and said on its card as what the person
+//! approves with it (owner decision 1): the first message and its recipients, then how many
+//! follow-ups to them in that conversation, for how many days.
+
+use mailcraft_model::loops::{APPROVAL_DAYS, APPROVAL_DAYS_DEFAULT, FOLLOW_UPS_DEFAULT, FOLLOW_UPS_MOST, GOAL_MOST, LoopOutgoing, LoopStart};
+
+use super::loop_send::{addresses_in, loop_message_of};
+use super::*;
+
+/// How far ahead its deadline may be.
+const REPLY_BY_MOST: i64 = 365 * DAY;
+const DAY: i64 = 86_400;
+
+/// Param `name`, a whole number in `range`; `default` when it isn't given.
+fn number(input: &Value, name: &str, default: i64, range: std::ops::RangeInclusive<i64>) -> Result<i64, String> {
+    match input.get(name) {
+        None | Some(Value::Null) => Ok(default),
+        Some(n) => n.as_i64().filter(|n| range.contains(n)).ok_or_else(|| format!("`{name}`: {} to {}", range.start(), range.end())),
+    }
+}
+
+/// `start`'s line on its card: what the person approves.
+pub(super) fn card_line(start: &LoopStart, recipients: &[String]) -> String {
+    let people = if recipients.is_empty() { "them".to_string() } else { recipients.join(", ") };
+    let then = format!("then up to {} follow-ups to {people} in this conversation for {} days without asking again", start.follow_ups, start.days);
+    match &start.first {
+        Some(first) => {
+            let about =
+                first.subject.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(|s| format!(" \u{201c}{s}\u{201d}")).unwrap_or_default();
+            format!("Start an open loop: {}. Send {people}{about} now, {then}", start.goal)
+        }
+        None => format!("Start an open loop: {}. Follow the conversation, {then}", start.goal),
+    }
+}
+
+impl Session {
+    /// `start_loop`'s `input`, in chat `chat`, checked as the loop it asks for: its account one
+    /// the chat's model may read, its messages ones the chat saw.
+    pub(super) fn loop_start_of(&mut self, chat: &Chat, input: &Value) -> Result<Change, String> {
+        let s = |k: &str| input.get(k).and_then(Value::as_str).map(str::trim).filter(|v| !v.is_empty());
+        let goal = s("goal").ok_or("`goal` is required")?;
+        if goal.chars().count() > GOAL_MOST {
+            return Err(format!("`goal`: at most {GOAL_MOST} characters"));
+        }
+        let reply_to = match s("reply_to") {
+            Some(id) => Some(chat.message_named(id).ok_or("`reply_to` must be a message's id, as the tools give it")?),
+            None => None,
+        };
+        let account = match (s("account"), &reply_to) {
+            (Some(a), Some(k)) if a != k.account => return Err("`account`: the account of the message it answers".into()),
+            (_, Some(k)) => k.account.clone(),
+            (Some(a), None) => a.to_string(),
+            (None, None) => match chat.accounts.as_slice() {
+                [one] => one.clone(),
+                _ => return Err("`account` is required: the account it writes from".into()),
+            },
+        };
+        if self.account(&account).is_none() {
+            return Err(format!("there's no account `{}`", account.chars().take(64).collect::<String>()));
+        }
+        self.readable_by(chat, &account)?;
+        let follow_ups = number(input, "follow_ups", FOLLOW_UPS_DEFAULT.into(), 0..=FOLLOW_UPS_MOST.into())?;
+        let days = number(input, "days", APPROVAL_DAYS_DEFAULT, APPROVAL_DAYS)?;
+        let reply_by = match s("reply_by") {
+            Some(text) => Some(self.reply_by_of(text)?),
+            None => None,
+        };
+        let first = match input.get("body").and_then(Value::as_str).filter(|b| !b.trim().is_empty()) {
+            Some(_) => {
+                let (to, cc) = (addresses_in(input, "to")?, addresses_in(input, "cc")?);
+                let (body, subject) = loop_message_of(input)?;
+                if reply_to.is_none() && (to.is_empty() || subject.is_none()) {
+                    return Err("a first message needs `to` and `subject`, or `reply_to` to answer a message".into());
+                }
+                Some(LoopOutgoing { loop_id: String::new(), body, to, cc, subject, reply_to: reply_to.as_ref().map(MessageKey::to_id) })
+            }
+            None if reply_to.is_some() => None,
+            None => return Err("give its first message (`body`), or `reply_to`: the conversation it follows".into()),
+        };
+        let follows = if first.is_none() { reply_to.as_ref().map(MessageKey::to_id) } else { None };
+        let start = LoopStart {
+            chat: chat.id.clone(),
+            started_by_mail: chat.started_by_mail,
+            goal: goal.to_string(),
+            account,
+            first,
+            follows,
+            follow_ups: u8::try_from(follow_ups).unwrap_or(FOLLOW_UPS_DEFAULT),
+            days,
+            reply_by,
+        };
+        let recipients = self.loop_start_recipients(&start).map_err(|e| said(&e))?;
+        if recipients.is_empty() {
+            return Err("nobody to write to: give `to`".into());
+        }
+        Ok(Change::StartLoop(Box::new(start), recipients))
+    }
+
+    /// A deadline the agent gave: a day (its end) or a day and a time, to come, within a year.
+    fn reply_by_of(&self, text: &str) -> Result<i64, String> {
+        let (at, all_day) = crate::parse_local(text, &self.clock).ok_or("`reply_by`: a day (YYYY-MM-DD) or a day and a time (YYYY-MM-DDTHH:MM)")?;
+        let at = if all_day { self.clock.utc(at.saturating_add(DAY - 1)) } else { at };
+        if at <= self.clock.now {
+            return Err("`reply_by` has passed".into());
+        }
+        if at > self.clock.now.saturating_add(REPLY_BY_MOST) {
+            return Err("`reply_by`: within a year".into());
+        }
+        Ok(at)
+    }
+}

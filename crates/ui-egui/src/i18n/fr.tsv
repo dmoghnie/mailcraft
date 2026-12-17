@@ -3555,3 +3555,4 @@ count	occurrences	occurrences
 	Given: {shape}	Reçu : {shape}
 	Gave back: {size}	Renvoyé : {size}
 	Tools and your decisions: {n} s	Outils et vos décisions : {n} s
+	Open loop	Suivi en cours

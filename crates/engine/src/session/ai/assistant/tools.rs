@@ -10,6 +10,7 @@ use crate::Session;
 use crate::session::ai::memory;
 
 mod contract;
+mod loops;
 
 /// How a call went, as soon as it's made.
 pub(super) enum Outcome {
@@ -30,7 +31,8 @@ pub(super) enum Outcome {
 }
 
 /// The tools `profile` is told of: [`tools`] and `update_plan`; the business hub's, where there's one (`hub`);
-/// memory's, where it's on (`memory`); and, when it may run scripts, `run_script` (its scripts calling the MCP servers `servers`,
+/// memory's, where it's on (`memory`); the open loops' (a loop's own chat, `in_loop`, those that
+/// move it on; any other, starting one); and, when it may run scripts, `run_script` (its scripts calling the MCP servers `servers`,
 /// told of what else kept scripts `reach`), `keep_script` and the scripts `kept` that are on.
 /// Each with its contract tightened ([`contract`]).
 pub(super) fn tools_for(
@@ -40,11 +42,13 @@ pub(super) fn tools_for(
     hub: bool,
     reach: script::Reach,
     memory: bool,
+    in_loop: bool,
 ) -> Vec<AiTool> {
     let mut all = tools();
     if memory {
         all.extend(memory::memory_tools(true));
     }
+    all.extend(if in_loop { mailcraft_model::loops::wake_tools() } else { mailcraft_model::loops::chat_tools() });
     // The model's own checklist: not a script's (it plans the reply, not a script's run).
     all.push(exchange::plan_tool());
     if hub {
@@ -380,6 +384,7 @@ impl Session {
                 Err(why) => Outcome::failed(name, why),
             },
             name if self.kept_on(name).is_some() => self.tool_run_kept(chat, profile, call),
+            name if mailcraft_model::loops::is_loop_tool(name) => self.tool_loop(chat, call),
             // Memory's writes are made at once, unasked (owner decision 3), with Undo.
             name if memory::is_memory_tool(name) => {
                 let reads_only = chat.skill.as_deref().and_then(|s| self.skill_on(s)).is_some_and(|s| s.tools == SkillTools::Reads);

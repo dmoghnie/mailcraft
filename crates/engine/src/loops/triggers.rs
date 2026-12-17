@@ -13,6 +13,7 @@ use std::collections::HashSet;
 use mailcraft_model::thread::norm_id;
 use mailcraft_model::{FolderRole, MessageKey, SharedSummary, Summary};
 
+use super::waking::unsettled;
 use super::{
     EventKind, LoopEvent, LoopItem, LoopSend, LoopState, RcptState, SentBy, Step, THREAD_IDS_MOST, Trigger, WORK_LOOKED_AHEAD, WakeCause, WakeWhy,
     address, addresses, chaser_at, message_id, next,
@@ -68,23 +69,43 @@ fn named_by(m: &Summary) -> impl Iterator<Item = &str> {
     std::iter::once(m.in_reply_to.as_str()).chain(m.references.iter().map(String::as_str)).map(str::trim).filter(|id| !id.is_empty())
 }
 
-/// Whether the agent's work on `item` isn't settled: drafting, or replied to, and not paused.
-fn unsettled(item: &LoopItem) -> bool {
-    matches!(item.state, LoopState::Drafting | LoopState::Replied) && item.agent_works() && !item.paused
-}
-
 /// The open loops of `account`, as they are now.
 fn open_of(s: &mut Session, account: &str) -> Vec<LoopItem> {
     s.loop_items().iter().filter(|l| l.account == account && !l.state.closed()).cloned().collect()
+}
+
+/// Whether message `id` names a message of the conversation `item`'s approval covers.
+fn in_approved(item: &LoopItem, id: &str) -> bool {
+    item.approval.as_ref().is_some_and(|a| a.thread_ids.iter().any(|t| same_id(t, id)))
 }
 
 impl Session {
     /// `trigger` happened to loop `id`: kept, and the agent woken for `cause` (pointed at
     /// `messages`, their keys' ids) when the state machine says.
     pub(crate) fn loop_trigger(&mut self, id: &str, trigger: Trigger, cause: WakeCause, messages: Vec<String>) -> Result<Step, CmdError> {
-        let step = self.loop_step(id, trigger)?;
+        self.loop_trigger_then(id, trigger, cause, messages, |_| {})
+    }
+
+    /// [`Session::loop_trigger`], `then` changing the loop after it further, kept as one change.
+    /// Replies that came while its message was held, taken now ([`LoopItem::replies_waiting`]):
+    /// the agent is woken for them, as a reply's wake, pointed at them.
+    pub(crate) fn loop_trigger_then(
+        &mut self,
+        id: &str,
+        trigger: Trigger,
+        cause: WakeCause,
+        messages: Vec<String>,
+        then: impl FnOnce(&mut LoopItem),
+    ) -> Result<Step, CmdError> {
+        let waiting = self.loop_item(id)?.replies_waiting;
+        let step = self.loop_step_then(id, trigger, then)?;
         if step.wake_agent {
-            self.loop_wake_ask(id, cause, messages);
+            if !waiting.is_empty() && step.item.replies_waiting.is_empty() {
+                let keys = waiting.into_iter().filter(|k| MessageKey::from_id(k).is_some()).collect();
+                self.loop_wake_ask(id, WakeCause::Reply, keys);
+            } else {
+                self.loop_wake_ask(id, cause, messages);
+            }
         }
         Ok(step)
     }
@@ -172,26 +193,47 @@ impl Session {
                 if item.state.closed() || when < item.created.saturating_sub(LEEWAY) || !(by_name || by_subject) || names(&item, &id) {
                     continue;
                 }
-                if let Err(e) = self.loop_reply(item, &key, &id, &from) {
+                let approved = named.iter().any(|n| in_approved(&item, n));
+                if let Err(e) = self.loop_reply(item, &key, &id, &from, approved) {
                     log::warn!("an open loop couldn't take a reply: {e}");
                 }
             }
         }
     }
 
-    /// Message `id` (`key`) from `from` in `item`'s conversation.
-    fn loop_reply(&mut self, mut item: LoopItem, key: &MessageKey, id: &str, from: &str) -> Result<(), CmdError> {
+    /// Message `id` (`key`) from `from` in `item`'s conversation; `approved`, it answers a
+    /// message of the conversation the person approved.
+    fn loop_reply(&mut self, mut item: LoopItem, key: &MessageKey, id: &str, from: &str, approved: bool) -> Result<(), CmdError> {
         let waited_on = waits_on(&item).contains(from);
         add_to_thread(&mut item, id);
+        // An approved recipient's answer in the approved conversation is in it: the agent may
+        // answer it, and read it, within the approval (owner decisions 1 and 5).
+        if let Some(a) = item.approval.as_mut().filter(|a| approved && a.recipients.contains(from))
+            && let Some(id) = message_id(id)
+        {
+            a.thread_ids.insert(id);
+            *a = std::mem::take(a).sound();
+        }
         if waited_on {
             let now = self.clock.now;
             for r in item.sends.iter_mut().flat_map(|s| s.recipients.iter_mut()).filter(|r| r.addr == from) {
                 r.replied_at.get_or_insert(now);
             }
         }
-        let trigger = if waited_on { Trigger::Reply { message: id.to_string() } } else { Trigger::Stranger { message: id.to_string() } };
+        let trigger = if waited_on {
+            Trigger::Reply { message: id.to_string(), key: Some(key.to_id()) }
+        } else {
+            Trigger::Stranger { message: id.to_string() }
+        };
         let loop_id = item.id.clone();
         let step = self.loop_apply(item, trigger, WakeCause::Reply, None)?;
+        // Its message held: one the agent wrote under the approval, without this reply, is taken
+        // back, and the agent works on the reply instead. One the person approved goes as they
+        // approved it (as does one on its way already), and the reply is worked on once it has.
+        if waited_on && matches!(step.item.state, LoopState::Sending { .. }) {
+            self.loop_withdraw(&loop_id);
+            return Ok(());
+        }
         // Woken, it's pointed at the reply (its wake asked for already takes it). Drafting or
         // replied, the agent's work on the loop isn't settled, and nothing else would work on
         // this reply: woken for it too. A wake waiting its turn takes it along; one running was
@@ -206,6 +248,26 @@ impl Session {
             self.loops.wakes.waiting.retain(|w| w.loop_id != loop_id);
         }
         Ok(())
+    }
+
+    /// Loop `id`'s held message taken back for a reply that came, when it's the agent's own
+    /// (sent under the approval, unasked) and still waits in the Outbox: what it used of the
+    /// approval and the limits given back, and the agent woken for the reply.
+    fn loop_withdraw(&mut self, id: &str) {
+        let Ok(item) = self.loop_item(id) else { return };
+        let Some(send) = item.sends.last().filter(|x| x.by == SentBy::Agent && x.counted).cloned() else { return };
+        let Some(outbox) = send.outbox else { return };
+        if !self.loop_holds_one(&item) {
+            return;
+        }
+        if let Err(e) = self.unsend_tracked(&item.account, outbox) {
+            log::debug!("an open loop's held message couldn't be taken back for a reply: {e}");
+            return;
+        }
+        let result = self.loop_trigger_then(id, Trigger::Withdrawn, WakeCause::Reply, Vec::new(), |l| super::approving::forget_send(l, &send));
+        if let Err(e) = result {
+            log::warn!("an open loop couldn't take that its message was taken back: {e}");
+        }
     }
 
     /// `account`'s Sent `folder` changed: the copy of a loop's held message there says it went;
@@ -327,8 +389,7 @@ impl Session {
             .iter()
             .filter(|l| !l.state.closed() && !l.paused && l.wake.is_some_and(|w| w.at <= now))
             .filter(|l| {
-                l.state == LoopState::Waiting
-                    || matches!(l.state, LoopState::Escalated { .. }) && (1..super::FAILED_WAKES_MOST).contains(&l.failed_wakes)
+                l.state.waits_for_reply() || matches!(l.state, LoopState::Escalated { .. }) && (1..super::FAILED_WAKES_MOST).contains(&l.failed_wakes)
             })
             .cloned()
             .collect();
@@ -345,7 +406,7 @@ impl Session {
     fn loop_wake_due(&mut self, mut item: LoopItem) -> Result<(), CmdError> {
         let Some(wake) = item.wake else { return Ok(()) };
         let now = self.clock.now;
-        if item.agent_works() && item.state == LoopState::Waiting && wake.why != WakeWhy::Retry {
+        if item.agent_works() && item.state.waits_for_reply() && wake.why != WakeWhy::Retry {
             let last = item.sends.iter().map(|s| s.at).max();
             let periods = self.work_periods();
             let clock = self.clock;

@@ -497,6 +497,7 @@ fn chats_menu(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Act
                         AutomationOrigin::Schedule => tl!("Schedule"),
                         AutomationOrigin::MailArrival => tl!("As mail arrives in the Inbox"),
                         AutomationOrigin::RunNow => tl!("Run now"),
+                        AutomationOrigin::Loop => tl!("Open loop"),
                     });
                 }
                 if h.unread && !on {

@@ -101,7 +101,7 @@ fn decline(s: &mut Session, v: &Value) -> CmdResult {
         log::debug!("a loop's proposal couldn't be declined in its chat: {e}");
     }
     if waiting(&s.loop_item(id)?).is_ok_and(|w| w == (chat, call)) {
-        s.loop_step(id, Trigger::Declined)?;
+        s.loop_declined(id, false)?;
     }
     Ok(json!({"loop": brief(&s.loop_item(id)?)}))
 }
@@ -117,12 +117,7 @@ fn cancel_send(s: &mut Session, v: &Value) -> CmdResult {
     let send = send.ok_or_else(|| CmdError::Disabled("no message of the loop waits in the Outbox".into()))?;
     let Some(outbox) = send.outbox else { return Err(CmdError::Disabled("no message of the loop waits in the Outbox".into())) };
     s.unsend_tracked(&item.account, outbox)?;
-    let forget = |l: &mut LoopItem| {
-        l.sends.retain(|x| x.message_id != send.message_id);
-        if let Some(a) = l.approval.as_mut().filter(|_| send.counted) {
-            a.sends_left = a.sends_left.saturating_add(1).min(FOLLOW_UPS_MOST);
-        }
-    };
+    let forget = |l: &mut LoopItem| forget_send(l, &send);
     let now = s.clock.now;
     if matches!(item.state, LoopState::Sending { .. }) {
         s.loop_step_then(id, Trigger::SendCancelled, forget)?;
@@ -133,6 +128,15 @@ fn cancel_send(s: &mut Session, v: &Value) -> CmdResult {
         })?;
     }
     Ok(json!({"loop": brief(&s.loop_item(id)?), "cancelled": send.message_id}))
+}
+
+/// `send`, taken back before it went, forgotten by `l`: it counts against no limit, and the
+/// follow-up it used of the approval is given back.
+pub(super) fn forget_send(l: &mut LoopItem, send: &super::LoopSend) {
+    l.sends.retain(|x| x.message_id != send.message_id);
+    if let Some(a) = l.approval.as_mut().filter(|_| send.counted) {
+        a.sends_left = a.sends_left.saturating_add(1).min(FOLLOW_UPS_MOST);
+    }
 }
 
 impl Session {
