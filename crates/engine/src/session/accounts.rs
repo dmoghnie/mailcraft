@@ -465,9 +465,10 @@ impl Session {
         }
         if leaves != Leaves::Replaced {
             self.save_accounts();
-            // Never covered by Always allow again, even as one added later under its id.
-            self.always_forget_account(id);
         }
+        // Never covered by Always allow again, even as one added later under its id: replaced
+        // too (moved to Graph), it starts again under a new id and its own is given again.
+        self.always_forget_account(id);
         self.jobs.push(Job::Remove { account: id.to_string() });
         // What's being written from it isn't thrown away with it: it goes From an account that
         // can send (now, or once one is added), as a message written in a data file's folders.

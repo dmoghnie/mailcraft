@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use serde_json::json;
 
-use crate::allowing::{AllowSource, Allowable};
+use crate::allowing::{AllowSource, Allowable, covering};
 use crate::tests::sample_session;
 use crate::{CmdError, Session};
 
@@ -45,7 +45,7 @@ fn all_accounts_are_those_there_now() {
     let later = add_local(&mut s, "later@studio.example");
     let rule = &s.prefs.ai.always[0];
     assert!(!rule.accounts.contains(&later), "an account added later isn't covered");
-    assert_eq!(crate::allowing::covering(&s.prefs.ai.always, &Allowable::MarkRead, &accounts(&[&later]), &AllowSource::Chats), None);
+    assert_eq!(covering(&s.prefs.ai.always, &Allowable::MarkRead, &accounts(&[&later]), &AllowSource::Chats), None);
 }
 
 #[test]
@@ -94,6 +94,25 @@ fn a_removed_account_leaves_the_rules() {
     s.run("account.remove", &json!({"account": work})).unwrap();
     assert_eq!(s.prefs.ai.always.len(), 1, "the rule for it alone went");
     assert_eq!(s.prefs.ai.always[0].accounts, accounts(&["sample"]));
+}
+
+/// A Microsoft account moved to Graph starts again as a new account under a new id: the id it
+/// leaves is freed, and an account added later can be given it. Its rules go with the old id,
+/// so that later account isn't covered by them.
+#[test]
+fn an_account_moved_to_graph_leaves_the_rules_and_its_id_given_again_is_not_covered() {
+    let mut s = sample_session("always-graph");
+    s.oauth_available = vec!["microsoft".into()];
+    let zoe = s.run("account.add", &json!({"email": "zoe@hotmail.com", "oauth": "microsoft"})).unwrap()["account"].as_str().unwrap().to_string();
+    s.run("assistant.allow", &json!({"action": "moveMessages", "accounts": [zoe]})).unwrap();
+    let graph = s.run("account.useGraph", &json!({"account": zoe})).unwrap()["account"].as_str().unwrap().to_string();
+    assert_ne!(graph, zoe);
+    assert!(s.prefs.ai.always.iter().all(|r| !r.accounts.contains(&zoe)), "{:?}", s.prefs.ai.always);
+    // The id given again, to someone else's account.
+    s.run("account.remove", &json!({"account": graph})).unwrap();
+    let later = add_local(&mut s, "later@studio.example");
+    assert_eq!(later, zoe, "the freed id is given again");
+    assert_eq!(covering(&s.prefs.ai.always, &Allowable::MoveMessages, &accounts(&[&later]), &AllowSource::Chats), None);
 }
 
 #[test]
