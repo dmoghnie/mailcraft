@@ -8,7 +8,6 @@
 //! notification), which a click does too, at the loop in Open loops. The system says which was
 //! pressed ([`crate::Services::notices_pressed`]).
 
-use mailcraft_engine::loops::LoopAttention;
 use mailcraft_engine::model::MessageKey;
 use mailcraft_engine::{AutomationReport, NOTICE_APPROVE_MOST, ReportSaid};
 use serde_json::{Value, json};

@@ -140,8 +140,13 @@ mod tests {
             args(&["-n", "/Applications/MailCraft.app", "--args", "--data", "/Users/a/Mail", "--cmd", &reply]),
             "Reply: its answer written"
         );
-        let (_, got) = shown(&o.command(&Opens::Loops, true));
-        assert_eq!(got, args(&["-n", "/Applications/MailCraft.app", "--args", "--data", "/Users/a/Mail", "--cmd", "folder.loops"]), "Open loops");
+        let (_, got) = shown(&o.command(&Opens::Loop("l0000000001".into()), true));
+        let at_loop = r#"ui.openLoop={"loop":"l0000000001"}"#;
+        assert_eq!(
+            got,
+            args(&["-n", "/Applications/MailCraft.app", "--args", "--data", "/Users/a/Mail", "--cmd", at_loop]),
+            "Open loops, at the loop"
+        );
         let mine = Opening { data: None, ..o.clone() };
         assert_eq!(shown(&mine.command(&Opens::Window, true)).1, args(&["-n", "/Applications/MailCraft.app"]), "nothing more");
     }
