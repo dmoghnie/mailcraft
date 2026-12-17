@@ -3722,3 +3722,5 @@ count	occurrences	회
 	Not a commitment	약속 아님
 	Chase with an open loop	루프로 독촉
 	Chased in an open loop	루프로 독촉 중
+	sent by the person	사용자가 보냄
+	the outgoing server doesn't send delivery reports	보내는 서버가 배달 보고서를 보내지 않습니다

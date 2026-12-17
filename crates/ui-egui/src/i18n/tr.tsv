@@ -3723,3 +3723,5 @@ count	occurrences	kez
 	Not a commitment	Taahhüt değil
 	Chase with an open loop	Açık döngüyle takip et
 	Chased in an open loop	Açık döngüyle takip ediliyor
+	sent by the person	sizin tarafınızdan gönderildi
+	the outgoing server doesn't send delivery reports	giden sunucu teslim raporu göndermiyor

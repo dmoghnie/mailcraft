@@ -35,7 +35,7 @@ pub use sending::{Asker, LoopSent};
 /// Every reason a loop gives in MailCraft's own words that's always the same, for the window to
 /// translate: the model's ([`reasons::fixed`]) and the session's own.
 pub fn fixed_reasons() -> Vec<String> {
-    let own = [triggers::UNKNOWN, waking::LEFT_UNSETTLED].map(str::to_string);
+    let own = [triggers::UNKNOWN, triggers::SENT_BY_PERSON, reports::NO_REPORTS, waking::LEFT_UNSETTLED].map(str::to_string);
     reasons::fixed().into_iter().chain(own).collect()
 }
 

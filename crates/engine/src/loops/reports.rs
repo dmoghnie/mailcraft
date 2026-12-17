@@ -25,7 +25,7 @@ const SEEN_MOST: usize = 5_000;
 /// A delivery status kept, at most, in characters.
 const STATUS_MOST: usize = 300;
 /// What a loop notes when its server sends no delivery reports.
-const NO_REPORTS: &str = "the outgoing server doesn't send delivery reports";
+pub(super) const NO_REPORTS: &str = "the outgoing server doesn't send delivery reports";
 
 /// What `d` says of `send`, recorded in it: the trigger for its loop, if it says anything.
 pub(super) fn delivery_seen(send: &mut LoopSend, d: &DeliveryReport) -> Option<Trigger> {

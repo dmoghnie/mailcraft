@@ -3736,3 +3736,5 @@ count	occurrences	повторений
 	Not a commitment	Не обязательство
 	Chase with an open loop	Напоминать открытым циклом
 	Chased in an open loop	Напоминается открытым циклом
+	sent by the person	отправлено вами
+	the outgoing server doesn't send delivery reports	сервер исходящей почты не присылает отчёты о доставке
