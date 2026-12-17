@@ -75,6 +75,7 @@ pub use ai::{run_script_against, script_answer_against};
 use changing::Batch;
 pub(crate) use changing::NoticeAct;
 pub use changing::SentFollowUp;
+pub use changing::Undo;
 use changing::follow_up_in;
 use changing::keys_by_account;
 #[cfg(test)]
@@ -205,58 +206,6 @@ pub struct PaneSection {
     /// A shared mailbox: its top folder's path.
     pub mailbox: Option<String>,
 }
-
-/// A change the user made that Undo can put back.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Undo {
-    /// Messages moved (deleted to Deleted Items, archived, moved), by account: where they went,
-    /// and each one's Message-ID (a move gives them new keys, so they're found again in that
-    /// folder by it) with the folder it's moved back to. One action over several accounts (All
-    /// Inboxes) is one entry.
-    Move { moves: Vec<(String, String, Vec<(String, String)>)> },
-    /// Flags or keywords changed: the changes that put them back, by account.
-    Ops { ops: Vec<(String, Vec<Op>)> },
-    /// Follow-ups changed (flagged, cleared, marked complete, a reminder given): the flag,
-    /// keyword and reminder changes that put them back, by account, and each message's due and
-    /// done days and reminder as MailCraft kept them.
-    FollowUp { ops: Vec<(String, Vec<Op>)>, days: Vec<FollowUpWas> },
-    /// A folder deleted into Deleted Items: its account, where it went (`from`) and where it was
-    /// (`to`).
-    Folder { account: String, from: String, to: String },
-    /// A message's subject changed (issue #392): the message, and the subject it had.
-    Subject { key: MessageKey, subject: String },
-    /// An event dragged to another time, or its edge to another start or end (`event.move`): it
-    /// (that occurrence alone, when given) moved back as far.
-    EventMove { uid: String, by: i64, occurrence: Option<i64>, edge: Option<crate::session::pim::Edge> },
-    /// An event moved to another calendar of its account alone (`event.update`'s `calendar`,
-    /// issue #279): its account (a meeting can be in two under one uid), it, and the calendar it
-    /// was in, to move it back to.
-    EventCalendar { account: String, uid: String, calendar: String },
-    /// A rule MailCraft's AI deleted (`now` none: put back at its place `at`) or changed (to
-    /// `now`: put back as it `was`).
-    Rule { at: usize, was: Box<mailcraft_model::organize::Rule>, now: Option<Box<mailcraft_model::organize::Rule>> },
-    /// A deal changed by hand (`hub.save`): the changes that put its fields and links back, and
-    /// how many times the store had been restored then ([`crate::hub::Hub::restores`]).
-    Deal { writes: Vec<crate::hub::HubWrite>, restores: u32 },
-    /// The words ignored everywhere, cleared (`spelling.ignoreAll`'s `clear`): ignored again.
-    IgnoredWords { words: BTreeSet<String> },
-    /// A contact group made, changed or deleted (gap 25): its account and UID, and its card as
-    /// it was (`None`: it was made, and goes again).
-    ContactGroup { account: String, uid: String, was: Option<Box<mailcraft_model::pim::StoredCard>> },
-}
-
-/// A message's follow-up as MailCraft kept it, for Undo: by its follow-up id, its due and done
-/// days and when it reminded.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FollowUpWas {
-    pub id: String,
-    pub due: Option<i64>,
-    pub done: Option<i64>,
-    pub reminder: Option<i64>,
-}
-
-/// Changes Undo remembers.
-const UNDO_DEPTH: usize = 20;
 
 /// A folder of an account, by path.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
