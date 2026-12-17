@@ -265,7 +265,8 @@ impl Runner {
         let mut library = "\n".repeat(prefix_lines);
         let mut sites = BTreeMap::new();
         let mut line = prefix_lines + 1;
-        for k in with.library.iter().filter(|k| !k.off) {
+        // Not one named as a tool (kept before the tool came): it would take the tool's place.
+        for k in super::kept::told_kept(with.library) {
             sites.insert(line + 1, k.name.clone());
             let definition = format!("fn {}(params) {{\n__mailcraft_entry();\n{}\n}}\n", k.name, k.code);
             line += definition.bytes().filter(|c| *c == b'\n').count();

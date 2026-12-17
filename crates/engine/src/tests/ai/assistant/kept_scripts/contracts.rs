@@ -50,13 +50,18 @@ fn a_script_named_as_a_tool_is_not_told_twice() {
     let listed = s.run("script.list", &json!({})).unwrap().to_string();
     assert!(listed.contains("use_skill") && listed.contains("read_thread"), "kept as they were: {listed}");
     send(&mut s, None, "What waits on me?");
-    let (_, asked) = question(&mut s);
+    let (q, asked) = question(&mut s);
     let names: Vec<&str> = asked.tools.iter().map(|t| t.name.as_str()).collect();
     let mut seen = std::collections::HashSet::new();
     assert!(names.iter().all(|n| seen.insert(*n)), "each tool once: {names:?}");
     assert!(names.contains(&"use_skill") && names.contains(&"read_thread") && names.contains(&"waiting_long"), "{names:?}");
     let script = asked.tools.iter().find(|t| t.name == "run_script").unwrap();
     assert!(!script.description.contains("use_skill") && script.description.contains("waiting_long"), "{}", script.description);
+    // In a script, the tool's own function runs, not the kept script of its name.
+    let script = r#"let r = "kept"; try { read_thread(#{id: "nothing"}); } catch (e) { r = "the tool's"; } r"#;
+    calls(&mut s, q, "", &[("run_script", json!({"script": script}))]);
+    let (_, asked) = question(&mut s);
+    assert!(results(&asked)[0].content.contains("It came to: the tool's"), "{}", results(&asked)[0].content);
     for name in ["use_skill", "call_mcp_tool", "find_tools"] {
         let v = json!({"name": name, "about": "A tool's name", "code": "1"});
         let refused = s.run("script.save", &v).unwrap_err().to_string();
