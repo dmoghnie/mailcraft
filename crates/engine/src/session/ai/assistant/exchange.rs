@@ -17,6 +17,7 @@ use crate::{CmdError, Session};
 mod branches;
 mod decisions;
 mod limits;
+pub(super) mod mail_started;
 mod pending;
 mod plan;
 mod scope;
@@ -217,8 +218,10 @@ impl Session {
         let mut context_text = self.context_in(chat, context)?;
         // What they undid of its changes goes first, so it doesn't make them again.
         if let Some(note) = chat.undone_note.take() {
+            // Its lines quote mail (subjects): fenced off as data.
+            let note = super::looking::fence::fenced(&chat.fence_nonce(), &note);
             context_text =
-                [format!("(The person undid: {note}.)"), context_text].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n\n");
+                [format!("(The person undid: {note})"), context_text].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n\n");
         }
         let results = self.settle_open(chat, "The person went on without deciding: nothing changed.");
         chat.error = None;
@@ -363,7 +366,8 @@ impl Session {
         let skill = chat.skill.as_deref().and_then(|name| self.skill_on(name));
         let told = skill.map(|s| skills::told(s, chat.skill_switched)).unwrap_or_default();
         let memory = self.memory_said(&chat.id, profile);
-        let mut system = format!("{}{memory}{told}", self.assistant_system(profile));
+        let fence = super::looking::fence::TOLD;
+        let mut system = format!("{}{fence}{memory}{told}", self.assistant_system(profile));
         if let Some(mailcraft_model::job::BrowserTarget::Mcp(name)) = chat.browser_override.clone().or_else(|| self.prefs.ai.browser_for_chat(chat)) {
             if self.prefs.ai.script_browser_on && self.browser_mcp_error(&name).is_none() && self.mcp_server_names(profile).contains(&name) {
                 system.push_str(&format!("\nFor browser tasks the person selected the MCP server {name}. Discover its tools with find_tools and call them on this server with call_mcp_tool (in a script, mcp()). Its tools use their own browser session. It does not provide a private MailCraft pane or browser() actions."));
@@ -382,7 +386,7 @@ impl Session {
         }
         // Kept under a skill that only reads: a call that may change something is refused there.
         tools.extend(script::direct_tools(&self.mcp_server_names(profile)));
-        tools.retain(|tool| self.plugin_chat_tool(chat, &tool.name));
+        tools.retain(|tool| self.plugin_chat_tool(chat, &tool.name) && (!chat.started_by_mail || mail_started::offered(&tool.name)));
         self.store_told(&mut tools);
         (system, tools)
     }
@@ -571,6 +575,7 @@ impl Session {
         }
         let mut results = Vec::new();
         let mut loops_declined = Vec::new();
+        let fence = chat.fence_nonce();
         for c in &calls {
             // What became of the changes a script proposed comes after what it came to.
             let proposed = script::decided(chat, &c.id);
@@ -602,6 +607,8 @@ impl Session {
                 RunState::Done if run.by_always => format!("{} {}", super::changes::MADE_BY_ALWAYS, run.result),
                 RunState::Done => format!("Approved. {}", run.result),
                 RunState::Declined => format!("The person declined: nothing changed. {}", run.result),
+                // What carries messages is mail: fenced off as data.
+                RunState::Ran if !run.messages.is_empty() => format!("{}{proposed}", super::looking::fence::fenced(&fence, &run.result)),
                 _ => format!("{}{proposed}", run.result),
             };
             results.push(AiToolResult { id: c.id.clone(), content, error: run.state == RunState::Failed });

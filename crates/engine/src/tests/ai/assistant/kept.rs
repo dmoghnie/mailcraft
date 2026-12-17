@@ -178,7 +178,7 @@ fn what_a_read_gave_is_kept_once() {
     let (q, _) = question(&mut s);
     calls(&mut s, q, "", &[("find_messages", json!({"query": "", "limit": 50}))]);
     let (_, asked) = question(&mut s);
-    let whole = &asked.turns.last().unwrap().results[0].content;
+    let whole = unfenced(&asked.turns.last().unwrap().results[0].content);
     assert!(whole.chars().count() > 1_000, "a long result: {}", whole.len());
     let v = chat(&mut s, &c);
     let card = v["chat"]["runs"][0]["result"].as_str().unwrap();

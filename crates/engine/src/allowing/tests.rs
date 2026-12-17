@@ -272,5 +272,6 @@ fn what_is_said() {
 
 mod applying;
 mod chats;
+mod mail_started;
 mod reversible;
 mod run_command;

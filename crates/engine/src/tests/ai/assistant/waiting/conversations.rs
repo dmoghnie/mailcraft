@@ -18,7 +18,7 @@ fn read_thread_gives_the_conversation_in_order() {
     let (_, asked) = question(&mut s);
     let r = &asked.turns.last().unwrap().results[0];
     assert!(!r.error, "{}", r.content);
-    assert!(r.content.starts_with("2 messages in this conversation, oldest first:"), "{}", r.content);
+    assert!(unfenced(&r.content).starts_with("2 messages in this conversation, oldest first:"), "{}", r.content);
     let zoe = r.content.find("revised frames for scenes 4 to 7").unwrap();
     let sam = r.content.find("small screening room").unwrap();
     assert!(zoe < sam, "oldest first: {}", r.content);
@@ -54,7 +54,7 @@ fn everything_with_gathers_what_was_exchanged_with_someone() {
     let results = &asked.turns.last().unwrap().results;
     let r = &results[0].content;
     assert!(!results[0].error, "{r}");
-    assert!(r.starts_with("Everything with Zoe Park <zoe@studio.example>"), "{r}");
+    assert!(unfenced(r).starts_with("Everything with Zoe Park <zoe@studio.example>"), "{r}");
     for part in ["Conversation “Storyboard review on Thursday”", "Kick-off notes", "colour-key.png", "Storyboard review,", "sam@studio.example"] {
         assert!(r.contains(part), "{part}: {r}");
     }
@@ -86,5 +86,5 @@ fn everything_with_names_no_one_from_an_account_the_model_may_not_read() {
     calls(&mut s, q, "", &[("everything_with", json!({"email": "zoe@studio.example"}))]);
     let (_, asked) = question(&mut s);
     let r = &asked.turns.last().unwrap().results[0].content;
-    assert!(r.starts_with("Everything with Zoe Park <zoe@studio.example>") && !r.contains("Aunt Zed"), "{r}");
+    assert!(unfenced(r).starts_with("Everything with Zoe Park <zoe@studio.example>") && !r.contains("Aunt Zed"), "{r}");
 }

@@ -336,6 +336,16 @@ impl Session {
         if !self.plugin_chat_tool(chat, &call.name) {
             return Outcome::failed(&call.name, "this tool is outside the plugin permissions".into());
         }
+        // A run arriving mail started gets less (`exchange/mail_started.rs`): its scripts' calls too.
+        if let Some(why) = self.mail_started_refuses(chat, &call.name) {
+            return Outcome::failed(&call.name, why);
+        }
+        let outcome = self.tool_made(chat, profile, call);
+        exchange::mail_started::mail_started_capped(chat, outcome)
+    }
+
+    /// `call` made for chat `chat`, asked of `profile`, once it may be called.
+    fn tool_made(&mut self, chat: &mut Chat, profile: &AiProfile, call: &AiToolCall) -> Outcome {
         let input = if call.input.is_object() { call.input.clone() } else { json!({}) };
         if !call.input.is_object() {
             return Outcome::failed(&call.name, "what was given isn't a JSON object".into());

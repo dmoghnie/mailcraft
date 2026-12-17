@@ -143,6 +143,12 @@ impl Session {
         let args = made.input.get("args").cloned().unwrap_or_else(|| json!({}));
         let (state, result, input, wait) = match self.mcp_refused(profile, called, &server, &tool, &args) {
             Err(why) => (RunState::Failed, why, Value::Null, None),
+            Ok((_, false)) if chat.started_by_mail => (
+                RunState::Failed,
+                format!("{tool} may change something, and a run arriving mail started only reads from MCP servers"),
+                Value::Null,
+                None,
+            ),
             Ok((_, false)) if proposed >= PROPOSALS_MOST => {
                 (RunState::Failed, format!("a script proposes at most {PROPOSALS_MOST} changes: propose the rest after it"), Value::Null, None)
             }

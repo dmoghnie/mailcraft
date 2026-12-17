@@ -72,7 +72,7 @@ fn a_deal_and_its_task_are_proposed_from_a_conversation_and_made_once_approved()
     // Found, with what it links to, each named for the chat.
     calls(&mut s, q, "", &[("find_deals", json!({}))]);
     let (q, asked) = question(&mut s);
-    let found = &asked.turns.last().unwrap().results[0].content;
+    let found = unfenced(&asked.turns.last().unwrap().results[0].content);
     assert!(found.starts_with(&format!("[{named}] Storyboard revisions | Northwind Films | proposal | 4800 EUR | Next step: ")), "{found}");
     assert!(found.contains("| Tasks: “Send the revised frames” [t") && found.contains(&format!("| Conversations: “{STORYBOARD}” [m")), "{found}");
     assert!(found.ends_with("1 found."), "{found}");

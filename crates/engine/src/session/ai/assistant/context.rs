@@ -82,9 +82,10 @@ impl ContextItem {
 }
 
 impl Session {
-    /// What `items` say, written for the model; the accounts whose mail they are. Each is
-    /// checked: there, and its account's mail allowed to go to `profile`.
-    pub(super) fn context_text(&mut self, items: &[ContextItem], profile: &AiProfile) -> Result<(String, Vec<String>), CmdError> {
+    /// What `items` say, written for the model, each message fenced off with `fence`'s marks;
+    /// the accounts whose mail they are. Each is checked: there, and its account's mail allowed
+    /// to go to `profile`.
+    pub(super) fn context_text(&mut self, items: &[ContextItem], profile: &AiProfile, fence: &str) -> Result<(String, Vec<String>), CmdError> {
         if items.len() > ITEMS_MOST {
             return Err(CmdError::Params(format!("at most {ITEMS_MOST} things can be pointed at")));
         }
@@ -98,7 +99,9 @@ impl Session {
                     profile.name
                 )));
             }
-            parts.push(self.context_part(item)?);
+            let part = self.context_part(item)?;
+            // A message, or part of one, is fenced off as data; a folder's name and counts aren't mail.
+            parts.push(if matches!(item, ContextItem::Folder { .. }) { part } else { super::looking::fence::fenced(fence, &part) });
             if !accounts.contains(&account) {
                 accounts.push(account);
             }

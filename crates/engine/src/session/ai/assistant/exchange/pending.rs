@@ -38,9 +38,14 @@ impl Session {
             }
         }
         let p = self.assistant_profile(&with)?;
-        let (text, accounts) = self.context_text(context, &p)?;
+        let fence = chat.fence_nonce();
+        let (text, accounts) = self.context_text(context, &p, &fence)?;
         for a in accounts {
             chat.holds(&a);
+        }
+        // What a chat arriving mail started points at first is that mail: who sent it is kept.
+        if chat.started_by_mail && chat.arrived.is_none() && !context.is_empty() {
+            chat.arrived = Some(self.arrival_of(context));
         }
         Ok(text)
     }

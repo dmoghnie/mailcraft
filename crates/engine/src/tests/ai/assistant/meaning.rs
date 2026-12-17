@@ -65,7 +65,7 @@ fn a_search_finds_by_words_and_meaning_together() {
     assert_eq!(answer_nearest(&mut s), 1);
     let (q, sent) = question(&mut s);
     let found = &sent.turns.last().unwrap().results[0];
-    let first = found.content.lines().next().unwrap_or_default();
+    let first = unfenced(&found.content).lines().next().unwrap_or_default();
     assert!(first.contains("Storyboard review on Thursday") && !first.contains("[by meaning]"), "{}", found.content);
     // Asked again: the vector and the likest are kept, and nothing waits.
     calls(&mut s, q, "", &[("find_messages", json!({"query": "storyboard"}))]);

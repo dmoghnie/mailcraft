@@ -726,7 +726,9 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   `always`): AI settings and the cards don't offer it yet, nor show a run's **Undo all**. It
   covers only changes Undo puts back; a run started by arriving mail is always asked, and so
   are changes a script proposes after it waited for a message. Undo all doesn't put back mail
-  a sync or the person moved on since, nor its marks: it says which.
+  a sync or the person moved on since, nor its marks: it says which. A card's line and the
+  summary of decisions made earlier quote a message's subject (80 characters at most) outside
+  the marks that fence mail off as data.
 - **Workaround:** Ask it to write a message to the guests, and make the other changes by hand
   (rules in Home › Rules).
   **Run now** runs an automation that was missed.
