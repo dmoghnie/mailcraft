@@ -63,7 +63,7 @@ impl Session {
             Some(Ok((_, accounts))) => (true, accounts.into_iter().collect()),
             _ => (false, chat.accounts.clone()),
         };
-        let sends = call.name == mailcraft_model::loops::SEND_IN_LOOP;
+        let sends = crate::loops::APPROVED_ALONE.contains(&call.name.as_str());
         let gone = GONE_FOR_GOOD.contains(&call.name.as_str());
         let bulk = !sends && !gone && (reversible || !chat.started_by_mail);
         let mut v = json!({

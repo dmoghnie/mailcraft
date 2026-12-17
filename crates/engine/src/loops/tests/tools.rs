@@ -279,6 +279,30 @@ fn the_person_changes_a_proposed_loops_follow_ups_and_days_as_they_approve_it() 
     assert!(s.run("loop.approveStart", &approve(json!(2), json!(7))).is_err(), "approved already");
 }
 
+/// A proposed loop sends its first message and approves the conversation (owner decision 1), so
+/// it's approved on its own card alone: never with Approve all, nor with others from Waiting for
+/// you. Declined with them, it is.
+#[test]
+fn a_proposed_loop_is_never_approved_with_others() {
+    let (mut s, account) = studio("loops-tools-start-alone");
+    local_model(&mut s, &account);
+    let c = s.run("assistant.send", &json!({"text": "Chase Dana and Lee"})).unwrap()["chat"].as_str().unwrap().to_string();
+    let (q, _) = question(&mut s);
+    let start = |who: &str| json!({"goal": format!("Hear back from {who}"), "account": account, "to": [format!("{who}@client.example")], "subject": "Contract", "body": "Could you sign it?"});
+    calls(&mut s, q, &[(START_LOOP, start("dana")), (START_LOOP, start("lee"))]);
+    let _ = s.run("assistant.decide", &json!({"chat": c, "approve": true}));
+    assert!(s.loop_items().is_empty(), "nothing started with Approve all");
+    let items = s.run("review.list", &json!({})).unwrap()["items"].clone();
+    assert!(items.as_array().is_some_and(|l| l.len() == 2 && l.iter().all(|i| i["bulk"] == false)), "{items}");
+    let both = json!({"items": [{"chat": c, "call": "call_0"}, {"chat": c, "call": "call_1"}], "approve": true});
+    assert!(s.run("review.decide", &both).is_err());
+    assert!(s.loop_items().is_empty(), "nothing started from Waiting for you");
+    assert!(s.store.as_ref().unwrap().outbox(&account).is_empty(), "nothing went");
+    s.run("assistant.decide", &json!({"chat": c, "approve": false})).unwrap();
+    let declined = chat(&mut s, &c)["chat"]["runs"].as_array().cloned().unwrap_or_default();
+    assert!(declined.iter().all(|r| r["state"] == "declined"), "{declined:?}");
+}
+
 /// With no first message, a loop follows the conversation of a message already there: approved,
 /// it waits for its sender's reply, and may chase them as approved.
 #[test]
