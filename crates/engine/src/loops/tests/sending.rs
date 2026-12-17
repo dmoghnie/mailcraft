@@ -326,3 +326,23 @@ fn held_chasers_count_against_the_limits_when_they_go() {
     let sent = s.loop_send(&LoopOutgoing { subject: Some("Contract".into()), ..says(&l, "Just checking in") }, &asker()).unwrap();
     assert_eq!(sent, LoopSent::Asked(Why::RecipientDaily(DANA.into())));
 }
+
+/// A loop escalated while its message is held, then reopened, drafts again, but sends nothing
+/// more until the held one has gone or been cancelled: the Outbox says it's still there, whatever
+/// the loop's state says.
+#[test]
+fn a_reopened_loop_sends_nothing_while_its_message_is_held() {
+    let (mut s, account) = studio("loops-send-reopened");
+    let l = dana_loop(1, &account, true);
+    s.loop_add(l.clone()).unwrap();
+    s.loop_send(&says(&l, "Any news?"), &asker()).unwrap();
+    s.loop_step(&l.id, Trigger::Stranger { message: "x1@elsewhere.example".into() }).unwrap();
+    s.run("loop.reopen", &json!({"loop": l.id})).unwrap();
+    assert_eq!(s.loop_item(&l.id).unwrap().state, LoopState::Drafting);
+    let again = s.loop_send(&says(&l, "Any news at all?"), &asker());
+    assert_eq!(again, Err(CmdError::Disabled(Refused::Held.to_string())));
+    assert_eq!(s.store.as_ref().unwrap().outbox(&account).len(), 1, "one held");
+    // Cancelled, the next may go.
+    s.run("loop.cancelSend", &json!({"loop": l.id})).unwrap();
+    assert!(matches!(s.loop_send(&says(&l, "Any news at all?"), &asker()).unwrap(), LoopSent::Held { .. }));
+}
