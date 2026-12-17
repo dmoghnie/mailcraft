@@ -32,7 +32,7 @@ const PEOPLE_MAX: usize = 50;
 /// (`dataFile.idle`) begins the schedule's backup, so only the window says it, from what the
 /// person does. What MailCraft's own AI may do without asking (Always allow) is the person's
 /// to say alone, too: an agent, a script or the assistant granting it would ask no one.
-pub const PERSON_ONLY: [&str; 18] = [
+pub const PERSON_ONLY: [&str; 19] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",
@@ -49,6 +49,7 @@ pub const PERSON_ONLY: [&str; 18] = [
     "loop.approve",
     "loop.decline",
     "loop.reopen",
+    "loop.resume",
     "options.agentSendHold",
     "options.agentSendingPaused",
 ];
@@ -60,10 +61,11 @@ const BACKUP_PERSON_ONLY_SAID: &str =
     "Only the person using MailCraft backs up its data folder (File › Options › Data files): a backup copies every account's mail into a folder";
 const ALWAYS_PERSON_ONLY_SAID: &str =
     "Only the person using MailCraft says what its AI may do without asking (AI settings): nothing else may grant it";
-/// Why an agent can't approve or decline what MailCraft's AI sends, reopen a loop (which wakes it)
-/// or change how it sends: an agent mustn't approve its own messages.
+/// Why an agent can't approve or decline what MailCraft's AI sends, reopen a loop or resume one the
+/// person paused (each wakes it, and a paused loop sends nothing without asking) or change how
+/// it sends: an agent mustn't approve its own messages, nor lift the person's stops.
 const LOOPS_PERSON_ONLY_SAID: &str =
-    "Only the person using MailCraft approves what its AI sends in an open loop, reopens one, and says how it sends (AI settings)";
+    "Only the person using MailCraft approves what its AI sends in an open loop, reopens or resumes one, and says how it sends (AI settings)";
 const IDLE_PERSON_ONLY_SAID: &str =
     "Only MailCraft's window says when the person has left it alone: the data folder's scheduled backup and data files' compacting begin then";
 /// Why an agent can't run a memory command: what MailCraft's own AI remembers holds facts from
@@ -147,7 +149,9 @@ impl Session {
             let said = match id {
                 "dataFile.idle" => IDLE_PERSON_ONLY_SAID,
                 "assistant.allow" | "assistant.allowPause" => ALWAYS_PERSON_ONLY_SAID,
-                "loop.approve" | "loop.decline" | "loop.reopen" | "options.agentSendHold" | "options.agentSendingPaused" => LOOPS_PERSON_ONLY_SAID,
+                "loop.approve" | "loop.decline" | "loop.reopen" | "loop.resume" | "options.agentSendHold" | "options.agentSendingPaused" => {
+                    LOOPS_PERSON_ONLY_SAID
+                }
                 _ if id.starts_with("backup.") => BACKUP_PERSON_ONLY_SAID,
                 _ => PERSON_ONLY_SAID,
             };

@@ -146,7 +146,7 @@ fn approved_on_the_card_only_that_message_goes() {
 #[test]
 fn only_the_person_approves_and_sets_how_the_agent_sends() {
     let (mut s, _, l) = proposed("loops-person-only");
-    for id in ["loop.approve", "loop.decline", "loop.reopen", "options.agentSendHold", "options.agentSendingPaused"] {
+    for id in ["loop.approve", "loop.decline", "loop.reopen", "loop.resume", "options.agentSendHold", "options.agentSendingPaused"] {
         assert!(s.agent_command(id).is_err(), "{id}");
     }
     for bad in [json!({"loop": l.id, "followUps": 11}), json!({"loop": l.id, "days": 0}), json!({"loop": l.id, "days": "soon"})] {
