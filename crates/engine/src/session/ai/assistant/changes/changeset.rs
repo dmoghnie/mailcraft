@@ -220,6 +220,21 @@ impl Session {
         Ok(json!({"undone": undone, "failed": failed}))
     }
 
+    /// Chat `id`'s call `call`, a write to memory its card undid (`memory.undoCall`): its card
+    /// says so, and the model is told with what the person says next, as of a change undone. A
+    /// chat deleted since has nothing to say it in.
+    pub(in crate::session::ai) fn assistant_memory_undone(&mut self, id: &str, call: &str) {
+        let Ok(mut chat) = self.take_chat(id) else { return };
+        if let Some(run) = chat.run_mut(call).filter(|r| !r.undone) {
+            run.undone = true;
+            let what = run.what.clone();
+            let mut note = chat.undone_note.take().map(|n| format!("{n}; ")).unwrap_or_default();
+            note.push_str(&what);
+            chat.undone_note = Some(note);
+        }
+        self.put_chat(chat);
+    }
+
     /// Undo in the window put back `u`, an entry of its list (`again`: what of it is left to
     /// try again): a change the person approved keeps it in its chat too, which keeps it no
     /// more, so Undo all doesn't put it back a second time over what was done since.

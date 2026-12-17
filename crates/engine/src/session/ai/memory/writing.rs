@@ -273,15 +273,10 @@ impl Book {
     /// the change left it. The change leaves the journal.
     pub fn undo(&self, seq: u64, at: i64) -> Result<Wrote, MemoryError> {
         let change = self.change(seq).ok_or(MemoryError::NoChange(seq))?.clone();
-        let now = self.facts.get(&change.fact);
-        let unchanged = match (now, &change.after) {
-            (Some(now), Some(after)) => now.same_as(after),
-            (None, None) => true,
-            _ => false,
-        };
-        if !unchanged {
+        if !self.undoable(&change) {
             return Err(MemoryError::ChangedSince);
         }
+        let now = self.facts.get(&change.fact);
         let mut book = self.clone();
         book.changes.retain(|c| c.seq != seq);
         let gone_rev = book.gone.get(&change.fact).map_or(0, |g| g.rev);
@@ -299,6 +294,16 @@ impl Book {
         }
         book.epoch = book.epoch.saturating_add(1);
         Ok(Wrote { book: book.pruned(at), change })
+    }
+
+    /// Whether `change` can still be undone: its fact is as the change left it (deleted, when
+    /// it deleted it).
+    pub fn undoable(&self, change: &Change) -> bool {
+        match (self.facts.get(&change.fact), &change.after) {
+            (Some(now), Some(after)) => now.same_as(after),
+            (None, None) => true,
+            _ => false,
+        }
     }
 
     /// Everything deleted at `at`: facts, journal and counts. It can't be undone; each fact's id

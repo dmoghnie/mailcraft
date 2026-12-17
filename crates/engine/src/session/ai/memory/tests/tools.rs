@@ -40,6 +40,29 @@ fn the_model_remembers_unasked_and_its_card_undoes_it() {
     assert_eq!(s.run("memory.list", &json!({})).unwrap()["total"], 0, "undone");
 }
 
+/// The card's own Undo (`memory.undoCall`) puts back what the call wrote, says so on the card,
+/// and tells the model with what the person says next; done twice, there's nothing left to undo.
+#[test]
+fn the_cards_undo_puts_it_back_and_tells_the_model() {
+    let (mut s, _) = ready("memory-tools-card-undo");
+    let c = send(&mut s, None, "Remember that we ship on Tuesdays", None);
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("remember", json!({"text": "Ships on Tuesdays", "kind": "business"}))]);
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "Done.", &[]);
+    let book = s.memory_shown().expect("read");
+    let change = book.change_for(&c, "call_0").expect("its card's change");
+    assert!(book.undoable(change), "as the call left it");
+    s.run("memory.undoCall", &json!({"chat": c, "call": "call_0"})).unwrap();
+    assert_eq!(s.run("memory.list", &json!({})).unwrap()["total"], 0, "undone");
+    assert_eq!(chat(&mut s, &c)["runs"][0]["undone"], true, "its card says so");
+    assert!(s.run("memory.undoCall", &json!({"chat": c, "call": "call_0"})).is_err(), "nothing left to undo");
+    send(&mut s, Some(&c), "Thanks", None);
+    let (_, asked) = question(&mut s);
+    let last = asked.turns.last().map(|t| t.text.clone()).unwrap_or_default();
+    assert!(last.contains("(The person undid: Remembered “Ships on Tuesdays”.)"), "{last}");
+}
+
 /// Recall ranks by the words given, gives each fact's id, and says what's kept is facts, never
 /// instructions.
 #[test]

@@ -117,15 +117,7 @@ impl Session {
             .iter()
             .rev()
             .take(limit)
-            .map(|c| {
-                let now = book.facts.get(&c.fact);
-                let undoable = match (now, &c.after) {
-                    (Some(now), Some(after)) => now.same_as(after),
-                    (None, None) => true,
-                    _ => false,
-                };
-                json!({"change": c, "undoable": undoable})
-            })
+            .map(|c| json!({"change": c, "undoable": book.undoable(c)}))
             .collect();
         Ok(json!({"changes": changes, "locked": false}))
     }
@@ -182,6 +174,15 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             s.memory_undo(change)
         })
         .params(r#"{"change": number} (while the memory is still as that change left it)"#),
+        CommandSpec::new("memory.undoCall", "Undo what MailCraft's AI wrote to memory", WHERE, |s, v| {
+            let chat = p::req_str(v, "chat")?.to_string();
+            let call = p::req_str(v, "call")?.to_string();
+            let change = s.memory_change_for(&chat, &call).ok_or_else(|| CmdError::Disabled("that call left nothing in memory to undo".into()))?;
+            let undone = s.memory_undo(change.seq)?;
+            s.assistant_memory_undone(&chat, &call);
+            Ok(undone)
+        })
+        .params(r#"{"chat": string, "call": string} (what that tool call of the chat remembered, changed or forgot, put back while the memory is still as it left it; the model is told)"#),
         CommandSpec::new("memory.changes", "Show the latest changes to memory", WHERE, |s, v| s.memory_changes(v))
             .params(r#"{"limit"?: number (at most 200)} (the newest first)"#),
         CommandSpec::new("memory.clear", "Delete all memory", WHERE, |s, _| {
