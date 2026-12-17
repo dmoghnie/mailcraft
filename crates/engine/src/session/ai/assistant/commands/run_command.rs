@@ -105,7 +105,7 @@ impl Session {
         let (params, accounts, messages) = self.command_target(chat, target, params)?;
         let profile = self.assistant_profile(chat).map_err(|e| said(&e))?;
         let kept: Vec<String> = self.accounts.iter().map(|a| a.config.id.clone()).filter(|a| self.unreadable(a, &profile).is_some()).collect();
-        if let Some(a) = crate::agents::hidden_in(&kept, &params, 0) {
+        if let Some(a) = crate::allowing::reach::hidden_in(&kept, &params, 0) {
             return Err(format!("account {a}'s mail may not go to this chat's model, so a command can't name it"));
         }
         for a in &accounts {

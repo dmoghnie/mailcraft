@@ -3,7 +3,11 @@
 //! offered to the in-app assistant, and only one of those that isn't a delete or a move to Junk
 //! Email may be covered by an Always allow rule (the owner's choice: deletes and Junk stay
 //! asked). The session adds what only it knows (`Session::assistant_exposed`): whether the
-//! command asks with these params, and the agents' own refusals.
+//! command asks with these params, and the agents' own refusals. Each such command names what it
+//! acts on ([`TARGETS`]), and [`hidden_in`] finds an account a command's params name, for the
+//! assistant and outside agents alike.
+
+use serde_json::Value;
 
 use crate::{CommandReach, CommandSpec};
 
@@ -80,6 +84,20 @@ pub const TARGETS: [(&str, Target); 11] = [
 /// What command `id` acts on, if MailCraft's AI may be offered it.
 pub fn target_of(id: &str) -> Option<Target> {
     TARGETS.iter().find(|(c, _)| *c == id).map(|(_, t)| *t)
+}
+
+/// An account of `kept` that `v` names: its id, or a key of one of its messages, folders or
+/// items (`work:…`), anywhere in it.
+pub fn hidden_in(kept: &[String], v: &Value, depth: usize) -> Option<String> {
+    if depth > 32 {
+        return kept.first().cloned();
+    }
+    match v {
+        Value::String(s) => kept.iter().find(|a| s == *a || s.strip_prefix(a.as_str()).is_some_and(|r| r.starts_with([':', '|']))).cloned(),
+        Value::Array(a) => a.iter().find_map(|x| hidden_in(kept, x, depth + 1)),
+        Value::Object(o) => o.values().find_map(|x| hidden_in(kept, x, depth + 1)),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

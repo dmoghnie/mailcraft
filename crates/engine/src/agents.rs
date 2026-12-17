@@ -12,6 +12,7 @@ use mailcraft_model::summary::{MessageKey, Summary};
 use serde_json::{Value, json};
 
 use crate::Session;
+use crate::allowing::reach::hidden_in;
 
 /// The most messages one answer lists.
 pub const MESSAGES_MAX: usize = 200;
@@ -111,20 +112,6 @@ fn by_path<'a>(folders: &'a [mailcraft_model::Folder], path: &str) -> Option<&'a
 
 fn text<'a>(args: &'a Value, name: &str) -> Option<&'a str> {
     args.get(name).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty())
-}
-
-/// An account of `kept` that `v` names: its id, or a key of one of its messages, folders or
-/// items (`work:…`), anywhere in it.
-pub(crate) fn hidden_in(kept: &[String], v: &Value, depth: usize) -> Option<String> {
-    if depth > 32 {
-        return kept.first().cloned();
-    }
-    match v {
-        Value::String(s) => kept.iter().find(|a| s == *a || s.strip_prefix(a.as_str()).is_some_and(|r| r.starts_with([':', '|']))).cloned(),
-        Value::Array(a) => a.iter().find_map(|x| hidden_in(kept, x, depth + 1)),
-        Value::Object(o) => o.values().find_map(|x| hidden_in(kept, x, depth + 1)),
-        _ => None,
-    }
 }
 
 impl Session {
