@@ -116,3 +116,49 @@ fn a_backup_that_cannot_be_kept_is_marked_behind() -> Result {
         Ok(())
     })
 }
+
+/// A store another MailCraft still has open as this one starts (work in the background,
+/// letting the data folder go to the window, leaves its store to close by itself after 10 s) is
+/// waited for: it opens once that server has ended, rather than being refused, which offered
+/// to carry on from its backup.
+#[test]
+fn a_store_still_closing_elsewhere_is_waited_for() -> Result {
+    // Longer than a store here takes to start (and find the other's lock), within the wait.
+    const CLOSING: Duration = Duration::from_secs(8);
+    const { assert!(CLOSING.as_secs() * 2 < SERVER_END_WAIT.as_secs()) };
+    let data = tempfile::tempdir()?;
+    let cluster = data.path().join("agent-store");
+    let exe = std::env::current_exe()?;
+    let other = pollster::block_on(crate::open(&cluster))?;
+    let closing = std::thread::spawn(move || {
+        std::thread::sleep(CLOSING);
+        pollster::block_on(other.close())
+    });
+    let opened = pollster::block_on(open_on(&cluster, &exe, Some(HERE)));
+    closing.join().map_err(|_| "the other store's close panicked")??;
+    let (db, opened) = opened?;
+    assert_eq!(opened, Opened::AsItWas);
+    pollster::block_on(db.close())?;
+    Ok(())
+}
+
+/// A store a server still has open is never set aside from under it to carry on from its
+/// backup: carrying on waits for it, then gives up, leaving the folder as it was.
+#[test]
+fn a_store_still_open_elsewhere_is_never_carried_on_from_under_it() -> Result {
+    pollster::block_on(async {
+        let data = tempfile::tempdir()?;
+        let cluster = data.path().join("agent-store");
+        let exe = std::env::current_exe()?;
+        let other = crate::open(&cluster).await?;
+        Keeper::new(&cluster).keep(&other).await?;
+        assert!(carry_on(&cluster, &exe).await.is_err(), "it's still open");
+        assert!(cluster.join("PG_VERSION").is_file(), "the folder as it was");
+        assert!(!data.path().join("agent-store-set-aside-1").exists(), "nothing set aside");
+        other.close().await?;
+        let (db, opened) = carry_on(&cluster, &exe).await?;
+        assert!(matches!(opened, Opened::FromBackup { aside: Some(_), .. }), "{opened:?}");
+        db.close().await?;
+        Ok(())
+    })
+}

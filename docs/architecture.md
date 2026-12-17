@@ -559,8 +559,9 @@ this Mac, and it talks only to your own mail servers and the models you added.
   `<data folder>/.locks` (`foreground.lock` for the window and any `mailcraft-cli` command that
   opens the data files, `background.lock` for the background process). A window starting asks
   the background process over the single-instance socket to let go, and waits up to 30 s. It
-  lets go within that: the agents' store stopped (10 s at most), an import paused and a backup
-  stopped, messages being sent waited for (until 20 s after it began), its data files sealed;
+  lets go within that: the agents' store stopped (10 s at most; one still closing past that is
+  waited for as the window opens it), an import paused and a backup stopped, messages being
+  sent waited for (until 20 s after it began), its data files sealed;
   then it replaces itself (`exec`, which keeps the process launchd started and closes every
   file it had) with a waiting process that holds nothing (`--standby`). That one waits on the
   window's lock; once it's free and stays free for 15 s, it becomes the working process again.
