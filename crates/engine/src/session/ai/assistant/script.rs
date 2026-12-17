@@ -89,7 +89,7 @@ const MAIL_TRIGGERED_TOLD: &str = r#" Mail-triggered runs cannot use http() or b
 /// The tool, as the model is told it, with the kept scripts named as functions and the MCP
 /// servers `servers` its scripts may call.
 fn description(kept: &[KeptScript], servers: &[String], reach: Reach) -> String {
-    let names: Vec<&str> = kept.iter().filter(|k| !k.off).map(|k| k.name.as_str()).collect();
+    let names: Vec<&str> = kept::told_kept(kept).into_iter().map(|k| k.name.as_str()).collect();
     let mut said = described();
     // Only what the person turned on is told: a model needn't read of what it can't use.
     if reach.http {

@@ -23,9 +23,26 @@ const NAME_MOST: usize = 40;
 const ABOUT_MOST: usize = 500;
 /// The most parameters a script takes.
 const PARAMS_MOST: usize = 8;
-/// The names a kept script can't take: the functions every script has besides the tools.
-const TAKEN: &[&str] =
-    &["script_review_facts", "http", "browser", "agents", "ask", "now", "print", "debug", "params", "trim", "replace", RUN_SCRIPT, KEEP_SCRIPT];
+/// The names a kept script can't take: the functions every script has besides the tools, and
+/// the chat's own tools that aren't a script's (two tools of one name are refused by a server).
+const TAKEN: &[&str] = &[
+    "script_review_facts",
+    "http",
+    "browser",
+    "agents",
+    "ask",
+    "now",
+    "print",
+    "debug",
+    "params",
+    "trim",
+    "replace",
+    RUN_SCRIPT,
+    KEEP_SCRIPT,
+    FIND_TOOLS,
+    CALL_MCP_TOOL,
+    super::super::skills::USE_SKILL,
+];
 /// Where the commands are.
 const WHERE: &str = "AI assistant";
 
@@ -239,10 +256,18 @@ pub(in crate::session::ai::assistant) fn checked(s: KeptScript) -> Result<KeptSc
     Ok(kept)
 }
 
+/// The kept scripts the model is told of, as tools and functions: those on, but one with a
+/// name a tool or a function has (kept before that tool came: `read_thread`, `use_skill`),
+/// which would be a second tool of that name, and is never run, the tool's own run in its place.
+pub(super) fn told_kept(kept: &[KeptScript]) -> Vec<&KeptScript> {
+    let tools = script_tools();
+    kept.iter().filter(|k| !k.off && !TAKEN.contains(&k.name.as_str()) && !tools.contains(&k.name)).collect()
+}
+
 /// The kept scripts that are on, as tools a model that may run scripts is told of.
 pub(in crate::session::ai::assistant) fn kept_tools(kept: &[KeptScript]) -> Vec<AiTool> {
-    kept.iter()
-        .filter(|k| !k.off)
+    told_kept(kept)
+        .into_iter()
         .map(|k| AiTool {
             name: k.name.clone(),
             description: format!("{} (A script kept for this: it runs as run_script does, its changes proposed.)", k.about),

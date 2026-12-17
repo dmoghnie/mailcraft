@@ -36,3 +36,30 @@ fn a_kept_scripts_params_are_typed_and_checked() {
     let (_, asked) = question(&mut s);
     assert!(results(&asked)[0].content.contains("It came to: 6"), "{}", results(&asked)[0].content);
 }
+
+/// A script kept before a tool of the chat's took its name (`use_skill`, `read_thread`) isn't
+/// told the model as a second tool of that name, which a server refuses (the whole question
+/// failing); and no script can be kept under such a name now.
+#[test]
+fn a_script_named_as_a_tool_is_not_told_twice() {
+    let mut s = ready("kept-tool-names");
+    scripts_on(&mut s);
+    let old = |name: &str| json!({"name": name, "about": "Kept before the tool came", "code": "1"});
+    let store = s.store.clone().unwrap();
+    mailcraft_store::plugins::Resources::Scripts.save(&store, &[old("use_skill"), old("read_thread"), old("waiting_long")]).unwrap();
+    let listed = s.run("script.list", &json!({})).unwrap().to_string();
+    assert!(listed.contains("use_skill") && listed.contains("read_thread"), "kept as they were: {listed}");
+    send(&mut s, None, "What waits on me?");
+    let (_, asked) = question(&mut s);
+    let names: Vec<&str> = asked.tools.iter().map(|t| t.name.as_str()).collect();
+    let mut seen = std::collections::HashSet::new();
+    assert!(names.iter().all(|n| seen.insert(*n)), "each tool once: {names:?}");
+    assert!(names.contains(&"use_skill") && names.contains(&"read_thread") && names.contains(&"waiting_long"), "{names:?}");
+    let script = asked.tools.iter().find(|t| t.name == "run_script").unwrap();
+    assert!(!script.description.contains("use_skill") && script.description.contains("waiting_long"), "{}", script.description);
+    for name in ["use_skill", "call_mcp_tool", "find_tools"] {
+        let v = json!({"name": name, "about": "A tool's name", "code": "1"});
+        let refused = s.run("script.save", &v).unwrap_err().to_string();
+        assert!(refused.contains("is a tool's or a function's name already"), "{name}: {refused}");
+    }
+}
