@@ -3,9 +3,11 @@
 //! on the messages that notification told of (`notice.act`; for Reply, `notice.open`, then the
 //! ribbon's `mail.reply` once the message has come). On what an automation's run proposed (owner
 //! decision 7): Approve, only when everything it tells of is low risk (`notice_proposals`, asked
-//! again as it's pressed), and Open, which a click on it does too, at its chat. The system says
-//! which was pressed ([`crate::Services::notices_pressed`]).
+//! again as it's pressed), and Open, which a click on it does too, at its chat. On an open loop
+//! that came to need the person: Open alone (a loop's message is approved on its card), at Open
+//! loops. The system says which was pressed ([`crate::Services::notices_pressed`]).
 
+use mailcraft_engine::loops::LoopAttention;
 use mailcraft_engine::model::MessageKey;
 use mailcraft_engine::{AutomationReport, NOTICE_APPROVE_MOST, ReportSaid};
 use serde_json::{Value, json};
@@ -22,6 +24,8 @@ pub(crate) enum NoticeFor {
     Messages(Vec<MessageKey>),
     /// What a run in chat `chat` proposed: these calls.
     Proposals { chat: String, calls: Vec<String> },
+    /// Open loops that came to need the person.
+    Loops,
 }
 
 /// A notification's buttons, each an id and its label. One for mail of an account kept online
@@ -103,6 +107,18 @@ impl MailApp {
         self.notify_with(ctx, &title, &body, NoticeFor::Proposals { chat, calls }, &buttons, None, false);
     }
 
+    /// A notification of an open loop that came to need the person: a message of its waiting for
+    /// approval, or escalated to them. Open, which a click on it does too, shows Open loops,
+    /// where its message is approved on its card (never from a notification: owner decision 7
+    /// keeps a thread's first message, and any to someone new, to its card). One of an account
+    /// kept online only doesn't say its goal (issue #4), as its new mail names no one.
+    pub(crate) fn notify_loop(&mut self, ctx: &egui::Context, l: LoopAttention) {
+        let title = if l.approve { tl!("A message waits for your approval") } else { tl!("An open loop needs you") };
+        let private = self.session.account(&l.account).is_some_and(|a| a.config.keeps_online());
+        let body = if private { tl!("Open MailCraft to see it.").to_string() } else { l.goal };
+        self.notify_with(ctx, title, &body, NoticeFor::Loops, &proposal_buttons(false), None, false);
+    }
+
     /// Whether a run's chat holds mail of an account kept online only (issue #4).
     fn automation_private(&self, r: &AutomationReport) -> bool {
         let s = &self.session;
@@ -164,6 +180,8 @@ impl MailApp {
                     "open" => self.bring_forward(ctx, Opens::Chat(chat)),
                     _ => continue,
                 },
+                NoticeFor::Loops if button == "open" => self.bring_forward(ctx, Opens::Loops),
+                NoticeFor::Loops => continue,
             }
             ctx.request_repaint();
         }
@@ -201,6 +219,7 @@ impl MailApp {
             Opens::Message(key) => self.run("message.reveal", json!({"key": key.to_id()})),
             Opens::Reply(key) => self.reply_when_opened(&key),
             Opens::Chat(chat) => self.open_chat(chat),
+            Opens::Loops => self.run("folder.loops", json!({})),
         }
     }
 

@@ -1,8 +1,8 @@
 //! Approvals from notifications (design H, owner decision 7): an automation's run that proposed
 //! only low-risk changes is told of with Approve and Open, the rest with Open alone; Approve makes
-//! them, Open (and a click on it) shows the chat. With no window here (work in the background),
-//! Open, a click and a dialog only the window answers start the window instead, the dialog told
-//! of once.
+//! them, Open (and a click on it) shows the chat. An open loop that came to need the person is
+//! told of with Open alone, at Open loops. With no window here (work in the background), Open, a
+//! click and a dialog only the window answers start the window instead, the dialog told of once.
 
 use std::sync::{Arc, Mutex};
 
@@ -185,4 +185,40 @@ fn with_no_window_reply_starts_the_window_to_answer() {
     frame(&ctx, &mut a, vec![]);
     assert_eq!(seen.lock().unwrap().opened, [Opens::Reply(m.key)]);
     assert!(a.session.compose.is_none());
+}
+
+/// An open loop whose message waits for approval is told of with Open alone (its message is
+/// approved on its card, never from a notification); Open shows Open loops. With no window here,
+/// Open starts the window there (it brought nothing forward but the window as it was).
+#[test]
+fn a_loop_that_needs_you_is_opened_at_open_loops() {
+    use mailcraft_engine::loops::{Asked, CreatedBy, LoopItem, LoopState};
+    let a_loop = |a: &mut MailApp| {
+        let new = LoopItem::new(
+            "l0000000001".into(),
+            "Get the storyboard signed off",
+            "sample",
+            "me@sample.example",
+            CreatedBy::Chat { id: "c1".into() },
+            0,
+        );
+        let asked = Asked { to: vec!["dana@client.example".into()], subject: "Sign-off".into(), ..Default::default() };
+        let state = LoopState::AwaitingApproval { chat: "c1".into(), call: "k1".into() };
+        a.session.loop_keep_for_tests(LoopItem { state, asked: Some(asked), ..new }).unwrap();
+    };
+    for windowless in [false, true] {
+        let (mut a, ctx, seen) = notified(&format!("notified-loop-{windowless}"), windowless);
+        a_loop(&mut a);
+        frame(&ctx, &mut a, vec![]);
+        let (id, buttons, body) = seen.lock().unwrap().shown.last().cloned().expect("its notification");
+        assert_eq!((buttons.as_slice(), body.as_str()), (&["open".to_string()][..], "Get the storyboard signed off"));
+        seen.lock().unwrap().pressed.push((id, "open".into()));
+        frame(&ctx, &mut a, vec![]);
+        if windowless {
+            assert_eq!(seen.lock().unwrap().opened, [Opens::Loops]);
+            assert_ne!(a.session.view, mailcraft_engine::View::Loops, "nothing shown here");
+        } else {
+            assert_eq!(a.session.view, mailcraft_engine::View::Loops);
+        }
+    }
 }
