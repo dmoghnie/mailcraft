@@ -43,9 +43,17 @@ pub(in crate::session::ai) enum Kept<T> {
 /// The standing instructions' file (`settings/instructions.rs`), sealed as the chats are.
 pub(in crate::session::ai) const INSTRUCTIONS_DOC: &str = "ai-instructions.json";
 
-/// The chat files kept (their names), the list's, and the standing instructions'.
+/// What MailCraft's AI remembers (`memory/kept.rs`), sealed as the chats are.
+pub(in crate::session::ai) const MEMORY_DOC: &str = "memory.json";
+
+/// The chat files kept (their names), the list's, the standing instructions' and memory's.
 fn chat_files(store: &Store) -> Vec<String> {
-    store.doc_names(CHAT_DOC).into_iter().filter(|n| n.ends_with(".json")).chain([HEADS_DOC.to_string(), INSTRUCTIONS_DOC.to_string()]).collect()
+    store
+        .doc_names(CHAT_DOC)
+        .into_iter()
+        .filter(|n| n.ends_with(".json"))
+        .chain([HEADS_DOC, INSTRUCTIONS_DOC, MEMORY_DOC].map(String::from))
+        .collect()
 }
 
 /// `value` kept as file `name`: sealed with `key`, or plain without one (or when it couldn't be

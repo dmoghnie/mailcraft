@@ -250,3 +250,19 @@ fn outside_agents_neither_read_nor_change_memory() {
         assert!(refused.contains("outside AI agents don't read it"), "{id}: {refused}");
     }
 }
+
+#[test]
+fn memory_kept_plain_is_sealed_once_there_is_a_keychain() {
+    // Written where there was none (the CLI, or a keychain that wouldn't keep a key).
+    let mut s = sample_session("memory-seal-later");
+    add(&mut s, "Ships on Tuesdays");
+    let store = flushed(&s);
+    assert!(!chat_seal::is_sealed(&file(&store)));
+    let keychain: Arc<Keychain> = Arc::default();
+    let mut again = reopen(&store, Some(&keychain));
+    store.flush_docs();
+    let bytes = file(&store);
+    assert!(chat_seal::is_sealed(&bytes), "sealed with the chats");
+    assert!(!holds(&bytes, "Ships on"));
+    assert_eq!(texts(&mut again), ["Ships on Tuesdays"]);
+}

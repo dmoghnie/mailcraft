@@ -7,11 +7,9 @@
 
 use super::book::{Book, Change};
 use super::writing::{MemoryError, Wrote};
+pub(in crate::session::ai) use crate::session::ai::assistant::MEMORY_DOC;
 use crate::session::ai::assistant::{Kept, write_sealed};
 use crate::{CmdError, Session};
-
-/// The book's file.
-pub(in crate::session::ai) const MEMORY_DOC: &str = "memory.json";
 
 /// What a write is refused with while the book is locked.
 const LOCKED: &str = "memory is locked: its key isn't in this computer's keychain";
