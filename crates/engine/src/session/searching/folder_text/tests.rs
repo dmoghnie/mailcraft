@@ -1,6 +1,7 @@
 //! Tests: the texts made ahead of any search push out none a search made, and those made aside
 //! are taken in only where they still fit the folder's list; what's handed to the threads stays
-//! within the room, and a batch they fail to make isn't handed out again.
+//! within the room, and a batch they fail to make isn't handed out again; on low power none is
+//! made ahead.
 
 use super::*;
 
@@ -161,4 +162,32 @@ fn a_batch_that_fails_isnt_handed_out_again() {
     assert_eq!(s.texts_handed_out(), 2, "each batch handed out once");
     assert_eq!(s.search_state.texts.made_of(&key("F")), aside::BATCH, "those before it taken in");
     assert_eq!(s.texts_pending(), 0);
+}
+
+/// On battery or in Low Power Mode (work in the background), no text is made ahead and no
+/// thread started for it, however many ticks; once power comes back they're made.
+#[test]
+fn on_low_power_no_text_is_made_ahead() {
+    let messages: Vec<SharedSummary> = (1..=600)
+        .map(|uid| {
+            Summary {
+                key: MessageKey { account: "a".into(), folder: "F".into(), validity: 1, uid },
+                subject: format!("s{uid}"),
+                ..Default::default()
+            }
+            .into()
+        })
+        .collect();
+    let mut s = session_with(messages);
+    s.set_low_power(true);
+    for _ in 0..50 {
+        s.tick();
+    }
+    assert!(!s.texts_ahead_due(), "nothing asks for frames for it");
+    assert_eq!(s.search_state.texts.made_of(&key("F")), 0);
+    assert!(matches!(s.search_state.text_threads, TextThreads::NotYet), "no thread started");
+    s.set_low_power(false);
+    assert!(s.texts_ahead_due());
+    s.tick_until_texts_made(|_| {});
+    assert_eq!(s.search_state.texts.made_of(&key("F")), 600, "made once power came back");
 }

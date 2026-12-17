@@ -1,8 +1,8 @@
 //! Approvals from notifications (design H, owner decision 7): an automation's run that proposed
 //! only low-risk changes is told of with Approve and Open, the rest with Open alone; Approve makes
-//! them, Open (and a click on it) shows the chat. With no window here (work in the background),
-//! Open, a click and a dialog only the window answers start the window instead, the dialog told
-//! of once.
+//! them, Open (and a click on it) shows the chat. An open loop that came to need the person is
+//! told of with Open alone, at Open loops. With no window here (work in the background), Open, a
+//! click and a dialog only the window answers start the window instead, the dialog told of once.
 
 use std::sync::{Arc, Mutex};
 

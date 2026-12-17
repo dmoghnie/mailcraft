@@ -275,6 +275,20 @@ fn overlapping_approval_and_answer_are_reported_after_reopening() {
     assert!(told(&mut reopened).is_empty());
 }
 
+/// On battery or in Low Power Mode (work in the background), an automation still runs at its
+/// time: only what's done ahead of need waits.
+#[test]
+fn on_low_power_an_automation_runs_at_its_time() {
+    let mut s = ready("automation-low-power");
+    let slot = monday_at(&s, 8 * 60);
+    s.clock.now = slot - 60;
+    s.run("automation.save", &json!({"name":"Morning","job":"List pending tasks","when":{"kind":"daily","at":"08:00","days":[0]}})).unwrap();
+    s.set_low_power(true);
+    s.clock.now = slot + 1;
+    s.tick();
+    assert_eq!(questions(&mut s).len(), 1, "run at its time");
+}
+
 #[test]
 fn waking_after_midnight_honours_the_scheduled_days_four_hour_boundary() {
     for (case, late, expected) in [("boundary", 4 * 3600, 1), ("expired", 4 * 3600 + 1, 0)] {

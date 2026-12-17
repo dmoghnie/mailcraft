@@ -125,19 +125,30 @@ pub(crate) fn assemble(ctx: &egui::Context, opened: desktop::boot::Opened, parts
 }
 
 /// The AI agents let go as MailCraft ends, first: its control channel's connection file and
-/// token, and the agents' store's worker (its PostgreSQL child joined).
+/// token, and the agents' store's worker (its PostgreSQL child joined), waited for `within` at
+/// most when given (work in the background, which the window waits for only so long).
 pub(crate) fn let_agents_go(
     agents: &mut desktop::agents::Channel,
     #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))] agent_events: &mut Option<
         desktop::agents::store::Events,
     >,
+    within: Option<std::time::Duration>,
 ) {
     // Agents' connection file and token go: nothing listens any more.
     agents.stop();
     // macOS exits before dropping App. Join the worker here so its PostgreSQL child
     // releases this profile before a replacement desktop tries to open it.
     #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-    drop(agent_events.take());
+    match (agent_events.take(), within) {
+        (Some(events), Some(wait)) => {
+            if !events.stop_within(wait) {
+                log::warn!("closing: the agents' store didn't stop within {} s; left to end by itself", wait.as_secs());
+            }
+        }
+        (events, _) => drop(events),
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64"))))]
+    let _ = within;
 }
 
 /// How long MailCraft waits, as it ends, for messages being sent to be sent.

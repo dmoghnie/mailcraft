@@ -108,7 +108,8 @@ impl Session {
                 (Some(p), Some(_)) if model_name(&p) != pass.model => self.meaning_stop(&account),
                 (Some(p), None) => {
                     let wait = if pass.failed { RETRY_AFTER } else { PASS_EVERY };
-                    if pass.ended.is_none_or(|e| now >= e.saturating_add(wait)) && !self.importing.held(&account) {
+                    // On low power ([`Session::set_low_power`]) the next pass waits.
+                    if pass.ended.is_none_or(|e| now >= e.saturating_add(wait)) && !self.importing.held(&account) && !self.low_power {
                         self.meaning_start(&account, &p);
                     }
                 }

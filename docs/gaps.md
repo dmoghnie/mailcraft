@@ -249,11 +249,14 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 16. AI agents: what isn't done yet
 
-- **Impact:** With MailCraft closed, what agents read is what's on this computer: a message not
+- **Impact:** With MailCraft closed, and not working in the background (on a Mac,
+  [gap 45](#45-work-in-the-background-what-isnt-done-yet), which keeps the mail and the index
+  current and answers agents' reads), what agents read is what's on this computer: a message not
   downloaded yet is listed without its text. A search finds words through the search index
   MailCraft keeps while it's open, so mail that came after it last ran, and every message of an
   account it hasn't indexed yet, is searched by its text, 1,000 messages at most, as the answer
-  says. A command starts MailCraft only where the CLI can: not from inside a Flatpak, nor on
+  says. Working in the background or not, a command, a change to the agents' store or renewing a
+  claim on a task starts the window. A command starts MailCraft only where the CLI can: not from inside a Flatpak, nor on
   Windows or Linux from a `mailcraft-cli` with no MailCraft beside it; and a MailCraft that takes
   more than a minute to open (a big data file being checked) fails the call, nothing run.
 - **Workaround:** Open MailCraft for the agent, and a folder to download its mail; try a call
@@ -804,6 +807,32 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   digest, and that travels with the store.
 - **Cause:** MailCraft never keeps a password or key in its files, so a copied folder can't give
   one away.
+
+### 45. Work in the background: what isn't done yet
+
+- **Impact:** Work in the background with the window closed (**File › Options › General**) is
+  offered on a Mac only: not on Linux, the BSDs or Windows, nor in a portable copy, with the
+  sample mailbox, in the Flatpak or a Snap, or on a data folder on a file system that can't lock
+  files (a network share). On Windows a notification would have no buttons
+  ([gap 42](#42-windows-no-buttons-on-new-mail-notifications)). A notification's **Approve**
+  can be pressed with the Mac locked, as its other buttons can. **Approve** on a notification
+  the background process showed before it let the data folder go does nothing: a click opens
+  MailCraft, where the chat or Open loops show what still waits. With no window, a keychain the
+  system won't read (locked) isn't told in a notification; only what the window would ask in a
+  dialog is. A window waits 30 s at most for the background process to let go; should it still
+  be sealing its data files then, the window says they're open in another copy.
+- **Workaround:** Keep MailCraft open (or minimised, or in the notification area) on other
+  systems. Lock the Mac's notifications away from the lock screen (**System Settings ›
+  Notifications › MailCraft**) when Approve there shouldn't be within reach. Close and open the
+  window again if it opened too soon.
+- **Cause:** The background process, its hand-over and its notifications with buttons were
+  built and tried on a Mac first; the systemd unit and the Windows `Run` value are written and
+  checked as text only. A portable copy leaves nothing on the computer; a sandbox starts apps at
+  sign-in only through its own portal. The window and the background process take turns through
+  system file locks, which a network share may not keep. macOS's notification API that
+  MailCraft uses (`NSUserNotification`, through notify-rust) can't require unlocking for a
+  button. A notification's buttons are answered by the process that posted it, and that process
+  is replaced as it hands over.
 
 ### 35. A server that offers only older encryption
 

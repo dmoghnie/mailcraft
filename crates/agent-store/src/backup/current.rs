@@ -38,6 +38,13 @@ pub const RESTORING: &str = "-restoring";
 const SET_ASIDE_MOST: u32 = 999;
 /// How often the backup is brought up to date while the store is open (when something changed).
 pub const EVERY: Duration = Duration::from_secs(5 * 60);
+/// How long a server that still has the store's folder open (another MailCraft's, closing) is
+/// waited for to end before the store is opened or carried on from its backup. Its last backup
+/// and its close may take a while; the window's request waits 120 s for an answer.
+#[cfg(not(test))]
+const SERVER_END_WAIT: Duration = Duration::from_secs(60);
+#[cfg(test)]
+const SERVER_END_WAIT: Duration = Duration::from_secs(30);
 /// In the user's cache folder, outside every data folder: this computer's id. MailCraft makes it
 /// as it starts (`crates/store/src/location/computer.rs`, which keeps it at the same
 /// place); the store only reads it.
@@ -226,6 +233,10 @@ pub async fn open(cluster: &Path, executable: &Path) -> Result<(PGlite, Opened),
 
 /// [`open`] on the computer `here`.
 pub async fn open_on(cluster: &Path, executable: &Path, here: Option<&str>) -> Result<(PGlite, Opened), Error> {
+    // Guard: a store another MailCraft is still closing is waited for, not refused (and then
+    // offered to be carried on from its backup) nor moved from under its server. Work in the
+    // background leaves its store to end by itself past a while, as the window opens.
+    afresh::wait_for_server_to_end(cluster, SERVER_END_WAIT);
     // A start afresh that stopped part way is finished, or undone, first, as its record says:
     // the backup beside a missing folder may be the one that doesn't restore.
     if let Some(finished) = afresh::finish_unfinished(cluster, executable).await {
@@ -289,6 +300,10 @@ async fn carry_on_until(cluster: &Path, executable: &Path, stop: Option<Step>) -
     // Its folders are named in the record of a start afresh under way: none is moved from under it.
     if afresh::under_way(cluster) {
         return Err(Error::Protocol("an agent store started afresh before isn't finished".into()));
+    }
+    // Guard: nor is it set aside from under a server that still has it open.
+    if !afresh::wait_for_server_to_end(cluster, SERVER_END_WAIT) {
+        return Err(Error::Protocol("the agent store is still open in another process".into()));
     }
     let backup = path(cluster).ok_or_else(invalid)?;
     let mut bytes = Vec::new();

@@ -580,3 +580,27 @@ fn a_refused_store_carries_on_from_its_backup_when_the_person_chooses_to() {
 }
 
 mod meanings;
+
+/// Work in the background stops the agents' store within the window's wait: a worker slow to
+/// end (its helper's PostgreSQL shutting down) is waited for only so long, and goes on by itself;
+/// one that ends is waited for, and the store's own stop says it ended.
+#[test]
+fn a_store_slow_to_stop_is_waited_for_only_so_long() {
+    let (go, slow) = std::sync::mpsc::channel::<()>();
+    let worker = std::thread::spawn(move || {
+        let _ = slow.recv_timeout(Duration::from_secs(30));
+    });
+    let began = Instant::now();
+    assert!(!join_within(worker, Duration::from_millis(200)), "not ended");
+    assert!(began.elapsed() < Duration::from_secs(5), "{:?}", began.elapsed());
+    drop(go);
+    assert!(join_within(std::thread::spawn(|| {}), Duration::from_secs(10)), "ended");
+
+    let root = std::env::temp_dir().join(format!("mailcraft-agent-stop-within-{}", std::process::id()));
+    let data = root.join("agent-store");
+    std::fs::create_dir_all(&data).unwrap();
+    std::fs::write(data.join("PG_VERSION"), "unsupported").unwrap();
+    let store = Events::start(&root, egui::Context::default()).unwrap();
+    assert!(store.stop_within(Duration::from_secs(30)), "a store that couldn't open stops at once");
+    std::fs::remove_dir_all(root).unwrap();
+}

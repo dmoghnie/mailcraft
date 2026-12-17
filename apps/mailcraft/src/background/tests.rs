@@ -12,6 +12,8 @@ use crate::desktop::launch::Launch;
 use crate::platform::background_agent::proposals;
 use crate::platform::background_agent::status::{self, Mode, Status};
 
+mod energy;
+
 /// A data folder of the test's own, emptied.
 fn folder(test: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("mailcraft-bg-{}-{test}", std::process::id()));
@@ -55,7 +57,7 @@ fn window_opens(root: &Path, wait: Duration) -> bool {
 /// Work begun on `root`, as `background::main` begins it (with no agents' store).
 fn working(root: &Path) -> Box<run::Working> {
     let Ok(BackgroundStart::Active(lease)) = presence::background_start(root) else { panic!("the background lock was free") };
-    match run::begin(&launch(root), root, lease, false) {
+    match run::begin(&launch(root), root, lease, run::Asking::default(), false) {
         Ok(Begun::Working(w)) => w,
         Ok(Begun::Window) => panic!("no window was there"),
         Err(e) => panic!("{e}"),
@@ -139,6 +141,28 @@ fn turned_off_it_ends() {
     let _ = std::fs::remove_dir_all(root);
 }
 
+/// The system's signal to end, come while the data files opened (it's listened for from the
+/// start), ends the process once they're open, before any pass, sealed: a window then opens
+/// them at once. It was listened for only once they'd opened, and a signal meanwhile ended the
+/// process with them unsealed (wave 2's reviewer).
+#[test]
+fn asked_to_end_as_it_opened_it_ends_once_open() {
+    let root = folder("signal");
+    with_mail(&root);
+    let Ok(BackgroundStart::Active(lease)) = presence::background_start(&root) else { panic!("the background lock was free") };
+    let asking = run::Asking::default();
+    // As the signal's listener does.
+    asking.stop.store(true, std::sync::atomic::Ordering::Release);
+    let Ok(Begun::Working(mut w)) = run::begin(&launch(&root), &root, lease, asking, false) else { panic!("it began") };
+    let passes = w.passes();
+    assert_eq!(w.work(), Ended::Quit);
+    assert_eq!(passes.load(std::sync::atomic::Ordering::Relaxed), 0, "no pass");
+    w.shut_down(Ended::Quit);
+    drop(w);
+    assert!(window_opens(&root, Duration::from_secs(10)));
+    let _ = std::fs::remove_dir_all(root);
+}
+
 /// A window that holds its lock before the background process listens is seen all the same: the
 /// background doesn't begin (the window's lock is looked at again once its socket answers).
 #[test]
@@ -146,7 +170,7 @@ fn a_window_there_first_keeps_the_background_waiting() {
     let root = folder("first");
     let Ok(BackgroundStart::Active(lease)) = presence::background_start(&root) else { panic!() };
     let window = presence::take_foreground(&root).unwrap().unwrap();
-    assert!(matches!(run::begin(&launch(&root), &root, lease, false), Ok(Begun::Window)));
+    assert!(matches!(run::begin(&launch(&root), &root, lease, run::Asking::default(), false), Ok(Begun::Window)));
     drop(window);
     let _ = std::fs::remove_dir_all(root);
 }
@@ -350,4 +374,9 @@ fn a_slow_send_is_waited_for_only_while_the_window_waits() {
     assert!(run::LET_GO_BY + room <= presence::YIELD_WAIT, "within the window's wait");
     let exit = Duration::from_secs(crate::platform::background_agent::EXIT_TIME_OUT);
     assert!(run::LET_GO_BY + room <= exit, "within launchd's ExitTimeOut");
+    // The agents' store stopped first, then an import paused and a backup stopped (10 and 5 s at
+    // most, the pool's own), leave that room too: the store had no limit (wave 3's reviewer).
+    let paused = Duration::from_secs(10 + 5);
+    assert!(run::AGENTS_STOP_MOST + paused + room <= presence::YIELD_WAIT, "within the window's wait");
+    assert!(run::AGENTS_STOP_MOST + paused + room <= exit, "within launchd's ExitTimeOut");
 }

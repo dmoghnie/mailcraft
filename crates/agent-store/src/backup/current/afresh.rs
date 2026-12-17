@@ -18,6 +18,7 @@ use journal::{Journal, Step, Swap};
 use pglite::{Error, PGlite};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 use swap::Outcome;
 
 mod journal;
@@ -28,6 +29,8 @@ mod swap;
 const SERVER_LOCK: &str = "postmaster.pid";
 /// The most of the lock file read.
 const SERVER_LOCK_MAX: u64 = 1024;
+/// How often a server still running in the store's folder is looked at, waiting for it to end.
+const SERVER_LOOK_EVERY: Duration = Duration::from_millis(100);
 
 /// Whether a PostgreSQL server may still have the store in `cluster` open: its lock file names a
 /// process that is running. PostgreSQL itself refuses such a folder, which must never be moved
@@ -48,6 +51,21 @@ fn server_running(cluster: &Path) -> bool {
             }
         }
     }
+}
+
+/// Wait, `within` at most, for a PostgreSQL server that still has the store in `cluster` open to
+/// end: whether none has it open now. Another MailCraft's store may still be closing (taking its
+/// last backup): work in the background, letting the data folder go to the window, waits for its
+/// store only so long and leaves it to end by itself.
+pub(crate) fn wait_for_server_to_end(cluster: &Path, within: Duration) -> bool {
+    let until = Instant::now().checked_add(within);
+    while server_running(cluster) {
+        if until.is_none_or(|until| Instant::now() >= until) {
+            return false;
+        }
+        std::thread::sleep(SERVER_LOOK_EVERY);
+    }
+    true
 }
 
 /// The process a lock file names, from its first line. A standalone backend (initdb's) writes
