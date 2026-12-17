@@ -100,7 +100,10 @@ impl Session {
             .flat_map(|(id, server)| known.get(id).map(|k| k.tools.as_slice()).unwrap_or_default().iter().map(move |t| (server.as_str(), t)))
             .collect();
         let only: Vec<&McpTool> = listed.iter().map(|(_, t)| *t).collect();
-        let tools: Vec<Value> = found::ranked(&query, &only)
+        let ranked = found::ranked(&query, &only);
+        // Found past the best given: the model is told, so it needn't think a tool isn't there.
+        let more = ranked.len().saturating_sub(FOUND_MOST);
+        let tools: Vec<Value> = ranked
             .into_iter()
             .filter_map(|i| listed.get(i))
             .take(FOUND_MOST)
@@ -119,7 +122,10 @@ impl Session {
                 )
             })
             .collect();
-        let result = if lines.is_empty() { "No tool found: try other words, or none for every tool.".to_string() } else { lines.join("\n") };
+        let mut result = if lines.is_empty() { "No tool found: try other words, or none for every tool.".to_string() } else { lines.join("\n") };
+        if more > 0 {
+            result.push_str(&format!("\n{more} more found: these are the best {FOUND_MOST}. Say more of what you need to find the others."));
+        }
         Outcome::Ran { what, messages: Vec::new(), found: Vec::new(), result, data: Value::Array(tools) }
     }
 

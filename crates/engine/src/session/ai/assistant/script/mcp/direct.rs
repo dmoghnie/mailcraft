@@ -23,7 +23,7 @@ pub(in crate::session::ai::assistant) fn direct_tools(servers: &[String]) -> Vec
         AiTool {
             name: FIND_TOOLS.into(),
             description: format!(
-                "Find tools of the MCP servers the person added ({}), by words of what you need, the best first: each one's server, name, what it does, whether it may change something, and its args (a JSON Schema). With no query, every tool. Example: {{\"query\": \"search the web\"}}.",
+                "Find tools of the MCP servers the person added ({}), by words of what you need, the best first: each one's server, name, what it does, whether it may change something, and its args (a JSON Schema). With no query, the tools as listed, at most {FOUND_MOST} (say what you need to find the others). Example: {{\"query\": \"search the web\"}}.",
                 servers.join(", ")
             ),
             schema: json!({"type": "object", "properties": {

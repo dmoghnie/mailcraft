@@ -132,3 +132,23 @@ fn a_call_waiting_when_the_chat_stops_is_let_go() {
     assert!(questions(&mut s).is_empty(), "nothing asked once stopped");
     assert_eq!(run_of(&mut s, &c, "call_mcp_tool")["state"], "failed");
 }
+
+/// More tools found than are given: the model is told how many more, and to say what it needs
+/// to find them, rather than thinking the rest aren't there.
+#[test]
+fn find_tools_says_how_many_more_it_found() {
+    let mut s = ready("mcp-direct-more");
+    let id = s.run("mcpServer.save", &json!({"name": "desk", "command": "desk-mcp", "on": true})).unwrap()["id"].as_str().unwrap().to_string();
+    let tools = (0..13).map(|n| McpTool { name: format!("tool_{n}"), about: "Does a thing".into(), read_only: true, ..McpTool::default() }).collect();
+    s.apply(Event::Mcp { done: McpDone::Listed { server: id, tools, error: None } });
+    s.take_jobs();
+    send(&mut s, None, "What can the desk do?");
+    let (q, asked) = question(&mut s);
+    let find = asked.tools.iter().find(|t| t.name == "find_tools").unwrap();
+    assert!(find.description.contains("at most 10"), "{}", find.description);
+    calls(&mut s, q, "", &[("find_tools", json!({}))]);
+    let (_, asked) = question(&mut s);
+    let found = &results(&asked)[0].content;
+    assert_eq!(found.lines().filter(|l| l.starts_with("- server desk")).count(), 10, "{found}");
+    assert!(found.ends_with("3 more found: these are the best 10. Say more of what you need to find the others."), "{found}");
+}
