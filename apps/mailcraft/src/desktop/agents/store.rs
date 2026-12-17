@@ -566,8 +566,19 @@ impl Events {
         }
     }
 }
-impl Drop for Events {
-    fn drop(&mut self) {
+impl Events {
+    /// These events stopped, as dropping them stops them, but the store's worker (and with it
+    /// the helper's PostgreSQL, as it shuts down) waited for `wait` at most: whether it ended
+    /// within it. Work in the background lets the data folder go within the window's wait: a
+    /// helper slow to end is left to end by itself (its connection is closed, and closes with
+    /// the process), rather than the window stopping waiting first.
+    pub(crate) fn stop_within(mut self, wait: Duration) -> bool {
+        self.stop_asking();
+        self.worker.take().is_none_or(|worker| join_within(worker, wait))
+    }
+
+    /// Nothing more asked of the store, and its worker told to end.
+    fn stop_asking(&mut self) {
         self.notices.take();
         self.stopping.store(true, Ordering::Release);
         if let Ok(guard) = self.socket.lock()
@@ -578,11 +589,38 @@ impl Drop for Events {
         self.requests.take();
         // Guard: the pool holds search by meaning's handle on the queue past these events (the
         // window drops them as it quits, before the pool). The worker waits for work until
-        // every sender is gone, so the one that handle reaches goes here; otherwise this join
+        // every sender is gone, so the one that handle reaches goes here; otherwise its join
         // would never return.
         self.meanings.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
+    }
+}
+
+impl Drop for Events {
+    fn drop(&mut self) {
+        self.stop_asking();
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
+        }
+    }
+}
+
+/// `worker` waited for, `wait` at most: whether it ended within it. One that didn't goes on, by
+/// itself.
+pub(crate) fn join_within(worker: JoinHandle<()>, wait: Duration) -> bool {
+    if worker.is_finished() {
+        let _ = worker.join();
+        return true;
+    }
+    let (ended, ending) = sync_channel(1);
+    let joining = Builder::new().name("agent-store-end".into()).spawn(move || {
+        let _ = worker.join();
+        let _ = ended.send(());
+    });
+    match joining {
+        Ok(_) => ending.recv_timeout(wait).is_ok(),
+        Err(e) => {
+            log::warn!("agents' store: its end can't be waited for ({e})");
+            false
         }
     }
 }

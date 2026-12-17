@@ -12,7 +12,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use mailcraft_net::instance::presence;
@@ -31,6 +31,8 @@ const PANICS_MOST: usize = 3;
 const PANICS_WITHIN: Duration = Duration::from_secs(600);
 /// How often the settings are written while it works, when they've changed (the window's own).
 const KEEP_STATE_EVERY: Duration = Duration::from_secs(5);
+/// A pass that took longer than this is logged (how long, never what it did).
+const PASS_SLOW: Duration = Duration::from_secs(1);
 /// How long it waits for the data files to open (a big one not closed properly is checked).
 const OPEN_WAIT: Duration = Duration::from_secs(3600);
 /// From the moment it begins to let the data folder go, how long its waits may take before it
@@ -41,6 +43,38 @@ const OPEN_WAIT: Duration = Duration::from_secs(3600);
 /// still being sent past it is left in the Outbox, as a window closing after its own wait leaves
 /// one.
 pub(super) const LET_GO_BY: Duration = Duration::from_secs(20);
+/// The longest the agents' store is waited for as it stops (its helper's PostgreSQL shutting
+/// down), first: with an import paused and a backup stopped after it (10 and 5 s at most), what's
+/// left of [`presence::YIELD_WAIT`] seals the data files. A helper slower than that is left to end
+/// by itself; the window opens the agents' store again once it has.
+pub(super) const AGENTS_STOP_MOST: Duration = Duration::from_secs(10);
+
+/// What asks the working process for its next pass, and to end: made before it begins, so the
+/// system's signal to end is heard while its data files open too (wave 2's reviewer: it was
+/// listened for only once they had, and a signal meanwhile ended it with them unsealed).
+#[derive(Clone, Default)]
+pub(super) struct Asking {
+    pub(super) waker: Arc<Waker>,
+    /// The system asked it to end (a signal).
+    pub(super) stop: Arc<AtomicBool>,
+}
+
+impl Asking {
+    /// The system's signal to end (signing out, launchd letting the agent go) stops it as being
+    /// turned off does, and wakes it.
+    pub(super) fn stop_on_signals(&self) {
+        let (stop, waker) = (Arc::clone(&self.stop), Arc::clone(&self.waker));
+        super::signals::on_end(move || {
+            stop.store(true, Ordering::Release);
+            waker.ask(Duration::ZERO);
+        });
+    }
+
+    /// Whether the system asked it to end.
+    pub(super) fn stopped(&self) -> bool {
+        self.stop.load(Ordering::Acquire)
+    }
+}
 
 /// How a start went.
 pub(super) enum Begun {
@@ -76,6 +110,11 @@ pub(super) struct Working {
     waker: Arc<Waker>,
     /// The system asked it to end (a signal).
     stop: Arc<AtomicBool>,
+    /// Whether the computer is on battery or in Low Power Mode, as followed by `power.rs` (none:
+    /// not followed, as in tests).
+    power: Option<Arc<AtomicBool>>,
+    /// The passes made, counted.
+    passes: Arc<AtomicU64>,
     status: Status,
     written: Instant,
     kept: Instant,
@@ -87,9 +126,9 @@ pub(super) struct Working {
     lease: presence::Lease,
 }
 
-/// Begin working on `root`, holding its background lock (`lease`); `agents`: with the agents'
-/// store (tests start none).
-pub(super) fn begin(launch: &Launch, root: &Path, lease: presence::Lease, agents: bool) -> Result<Begun, String> {
+/// Begin working on `root`, holding its background lock (`lease`), woken and stopped through
+/// `asking`; `agents`: with the agents' store (tests start none).
+pub(super) fn begin(launch: &Launch, root: &Path, lease: presence::Lease, asking: Asking, agents: bool) -> Result<Begun, String> {
     let server = match single_instance::claim(root, &Handed::default(), true) {
         single_instance::Claim::Primary(server) => {
             server.answer_as_background();
@@ -113,7 +152,7 @@ pub(super) fn begin(launch: &Launch, root: &Path, lease: presence::Lease, agents
     let mut moved = None;
     let store = launch.open_store(files.as_deref(), &mut moved);
     let ctx = egui::Context::default();
-    let waker = Arc::new(Waker::default());
+    let Asking { waker, stop } = asking;
     {
         let waker = Arc::clone(&waker);
         ctx.set_request_repaint_callback(move |info| waker.ask(info.delay));
@@ -169,7 +208,9 @@ pub(super) fn begin(launch: &Launch, root: &Path, lease: presence::Lease, agents
         server,
         settings: state_path.map(desktop::state_writer::StateWriter::new),
         waker,
-        stop: Arc::default(),
+        stop,
+        power: None,
+        passes: Arc::default(),
         status: status::begin(root, Mode::Working),
         written: Instant::now(),
         kept: Instant::now(),
@@ -213,6 +254,9 @@ impl Working {
     /// One pass of the window's logic, with nothing drawn; a panic in it is logged by where it
     /// happened (`logfile::log_panics`) and counted.
     pub(super) fn pass(&mut self) {
+        let began = Instant::now();
+        self.passes.fetch_add(1, Ordering::Relaxed);
+        self.follow_low_power();
         let Working { ctx, app, server, agents, .. } = self;
         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
         let events = self.agent_events.as_ref();
@@ -242,6 +286,25 @@ impl Working {
         }
         self.keep_state(false);
         self.note_pass();
+        let took = began.elapsed();
+        if took > PASS_SLOW {
+            log::info!("background work: a pass took {} ms", took.as_millis());
+        }
+    }
+
+    /// On battery or in Low Power Mode, what's done ahead of need waits (`power.rs`).
+    fn follow_low_power(&mut self) {
+        let Some(low) = self.power.as_ref().map(|p| p.load(Ordering::Acquire)) else { return };
+        if self.app.session.low_power() != low {
+            log::info!("background work: {}", if low { "on battery or low power: what's done ahead of need waits" } else { "plugged in" });
+            self.app.session.set_low_power(low);
+        }
+    }
+
+    /// Where the power comes from followed, a pass asked for as it changes.
+    pub(super) fn follow_power(&mut self) {
+        let waker = Arc::clone(&self.waker);
+        self.power = super::power::follow(move || waker.ask(Duration::ZERO));
     }
 
     /// The settings written when they've changed (agents and automations change them too).
@@ -272,10 +335,10 @@ impl Working {
     }
 
     /// Let everything go but the lock, in the window's order as it closes: the agents' store
-    /// (its PostgreSQL ended), the settings written, the accounts stopped and the messages being
-    /// sent waited for (within [`LET_GO_BY`] of beginning), the data files sealed, the socket
-    /// closed, the log written. The lock goes as the process ends or is replaced, after
-    /// everything it guards.
+    /// (its PostgreSQL ended, waited for [`AGENTS_STOP_MOST`] at most), the settings written,
+    /// the accounts stopped and the messages being sent waited for (within [`LET_GO_BY`] of
+    /// beginning), the data files sealed, the socket closed, the log written. The lock goes as
+    /// the process ends or is replaced, after everything it guards.
     pub(super) fn shut_down(&mut self, ended: Ended) {
         let sends_by = Instant::now().checked_add(LET_GO_BY);
         log::info!("background work: {ended:?}");
@@ -283,6 +346,7 @@ impl Working {
             &mut self.agents,
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             &mut self.agent_events,
+            Some(AGENTS_STOP_MOST),
         );
         self.keep_state(true);
         if let Some(w) = &mut self.settings {
@@ -296,14 +360,10 @@ impl Working {
         log::logger().flush();
     }
 
-    /// The system's signal to end (signing out, launchd letting the agent go) stops it as being
-    /// turned off does; `ctx` wakes it.
-    pub(super) fn stop_on_signals(&self) {
-        let (stop, waker) = (Arc::clone(&self.stop), Arc::clone(&self.waker));
-        super::signals::on_end(move || {
-            stop.store(true, Ordering::Release);
-            waker.ask(Duration::ZERO);
-        });
+    /// The passes it has made, counted as it makes them (a test's look).
+    #[cfg(test)]
+    pub(super) fn passes(&self) -> Arc<AtomicU64> {
+        Arc::clone(&self.passes)
     }
 
     /// Whether it still holds its lock (a test's look).

@@ -20,6 +20,7 @@ use mailcraft_net::instance::presence::{self, BackgroundStart};
 use crate::desktop::launch::Launch;
 use crate::platform::background_agent;
 
+mod power;
 mod run;
 mod signals;
 mod standby;
@@ -72,15 +73,21 @@ pub(crate) fn main(launch: &Launch) -> i32 {
     start_logging(root, launch.has("--log"));
     #[cfg(target_os = "macos")]
     crate::platform::notifications::claim();
-    let mut working = match run::begin(launch, root, lease, true) {
+    // The system's signal to end is listened for before the data files open: heard meanwhile, it
+    // ends the process once they have, sealed.
+    let asking = run::Asking::default();
+    asking.stop_on_signals();
+    let mut working = match run::begin(launch, root, lease, asking.clone(), true) {
         Ok(run::Begun::Working(w)) => w,
+        // Asked to end meanwhile: it ends, rather than waiting on.
+        Ok(run::Begun::Window) if asking.stopped() => return 0,
         Ok(run::Begun::Window) => return standby::go_on_as(standby::Next::Standby { backoff: false }),
         Err(e) => {
             crate::say(&format!("background work: {e}"));
             return 1;
         }
     };
-    working.stop_on_signals();
+    working.follow_power();
     let ended = working.work();
     working.shut_down(ended);
     // `working` stays until the process ends or is replaced: its lock goes with it, last.

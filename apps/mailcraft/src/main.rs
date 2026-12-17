@@ -264,6 +264,7 @@ impl App {
             &mut self.agents,
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             &mut self.agent_events,
+            None,
         );
         // A test build downloaded and checked: installed now that MailCraft closes (unless it was
         // kept for later); a download still going stops, to carry on next time.
