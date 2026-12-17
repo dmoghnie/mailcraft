@@ -29,7 +29,7 @@ fn a_folder_is_made_only_once_approved() {
     let mut s = ready("new-folder-approved");
     let c = send(&mut s, None, "Make a folder for workflow alerts");
     let (q, asked) = question(&mut s);
-    let tool = asked.tools.iter().find(|t| t.name == "create_folder").expect("offered");
+    let tool = s.assistant_tool(&c, "create_folder").expect("offered");
     assert!(tool.description.contains("nothing is made until they do"), "{}", tool.description);
     assert!(asked.system.contains("making a folder") && asked.system.contains("create_folder"), "{}", asked.system);
     calls(&mut s, q, "", &[("create_folder", json!({"name": format!("  {ALERTS} ")}))]);

@@ -17,15 +17,15 @@ fn a_kept_scripts_params_are_typed_and_checked() {
     s.run("script.save", &v).unwrap();
     let bad = json!({"name": "odd", "about": "Odd", "params": [{"name": "x", "about": "x", "kind": "date"}], "code": "1"});
     assert!(s.run("script.save", &bad).unwrap_err().to_string().contains("is one of string, integer"));
-    send(&mut s, None, "How much went to Zoe?");
-    let (q, asked) = question(&mut s);
-    let tool = asked.tools.iter().find(|t| t.name == "sent_to").unwrap();
+    let c = send(&mut s, None, "How much went to Zoe?");
+    let (q, _) = question(&mut s);
+    let tool = s.assistant_tool(&c, "sent_to").unwrap();
     assert_eq!(tool.schema["properties"]["who"]["type"], "string");
     assert_eq!(tool.schema["properties"]["days"]["type"], "integer");
     assert_eq!(tool.schema["required"], json!(["who"]));
     assert_eq!(tool.schema["additionalProperties"], json!(false));
     // MailCraft's own say what they take too.
-    let shipped = asked.tools.iter().find(|t| t.name == "waiting_on_me").unwrap();
+    let shipped = s.assistant_tool(&c, "waiting_on_me").unwrap();
     assert_eq!(shipped.schema["properties"]["days"]["type"], "integer");
     calls(&mut s, q, "", &[("sent_to", json!({"days": 3})), ("sent_to", json!({"who": "zoe@studio.example", "days": "three"}))]);
     let (q, asked) = question(&mut s);
@@ -49,12 +49,15 @@ fn a_script_named_as_a_tool_is_not_told_twice() {
     mailcraft_store::plugins::Resources::Scripts.save(&store, &[old("use_skill"), old("read_thread"), old("waiting_long")]).unwrap();
     let listed = s.run("script.list", &json!({})).unwrap().to_string();
     assert!(listed.contains("use_skill") && listed.contains("read_thread"), "kept as they were: {listed}");
-    send(&mut s, None, "What waits on me?");
+    let c = send(&mut s, None, "What waits on me?");
     let (q, asked) = question(&mut s);
     let names: Vec<&str> = asked.tools.iter().map(|t| t.name.as_str()).collect();
     let mut seen = std::collections::HashSet::new();
     assert!(names.iter().all(|n| seen.insert(*n)), "each tool once: {names:?}");
-    assert!(names.contains(&"use_skill") && names.contains(&"read_thread") && names.contains(&"waiting_long"), "{names:?}");
+    let every = s.assistant_tools(&c);
+    let mut seen = std::collections::HashSet::new();
+    assert!(every.iter().all(|t| seen.insert(t.name.as_str())), "each tool once, loaded too");
+    assert!(names.contains(&"use_skill") && names.contains(&"read_thread") && every.iter().any(|t| t.name == "waiting_long"), "{names:?}");
     let script = asked.tools.iter().find(|t| t.name == "run_script").unwrap();
     assert!(!script.description.contains("use_skill") && script.description.contains("waiting_long"), "{}", script.description);
     // In a script, the tool's own function runs, not the kept script of its name.

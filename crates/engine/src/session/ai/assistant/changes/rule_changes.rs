@@ -41,11 +41,17 @@ pub(in crate::session::ai::assistant) fn rule_name(r: &Rule) -> String {
 }
 
 /// What `change_rule` takes: a rule as `add_rule` does, all of it but its id optional, and
-/// whether it's on; never its account.
+/// whether it's on; never its account. Its conditions and actions are said as `add_rule`'s
+/// schema has them, which is loaded with it ([`super::super::tools`]), not said twice.
 pub(in crate::session::ai::assistant) fn change_rule_schema() -> Value {
     let mut schema = add_rule_schema();
+    if let Some(o) = schema.as_object_mut() {
+        o.remove("$defs");
+    }
     if let Some(p) = schema.get_mut("properties").and_then(Value::as_object_mut) {
         p.remove("account");
+        p.insert("where".into(), json!({"type": "object", "description": "All of what it looks at, as add_rule's `where`"}));
+        p.insert("actions".into(), json!({"type": "array", "items": {"type": "object"}, "description": "All it does, as add_rule's `actions`"}));
         p.insert("id".into(), json!({"type": "string", "description": "The rule's id, as list_rules gives it"}));
         p.insert("on".into(), json!({"type": "boolean", "description": "false: turned off (kept, but not run); true: turned on"}));
     }

@@ -16,9 +16,9 @@ fn the_model_remembers_unasked_and_its_card_undoes_it() {
     let (mut s, _) = ready("memory-tools-remember");
     let c = send(&mut s, None, "Remember that we ship on Tuesdays", None);
     let (q, asked) = question(&mut s);
-    let names: Vec<&str> = asked.tools.iter().map(|t| t.name.as_str()).collect();
+    assert!(asked.tools.iter().any(|t| t.name == "recall"), "recall is always told");
     for tool in ["recall", "remember", "update_memory", "forget_memory"] {
-        assert!(names.contains(&tool), "{tool}: {names:?}");
+        assert!(s.assistant_tool(&c, tool).is_some(), "{tool}");
     }
     calls(&mut s, q, "", &[("remember", json!({"text": "Ships on Tuesdays", "kind": "business"}))]);
     let (q, asked) = question(&mut s);

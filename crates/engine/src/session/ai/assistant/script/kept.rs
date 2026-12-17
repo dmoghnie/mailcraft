@@ -42,6 +42,7 @@ const TAKEN: &[&str] = &[
     FIND_TOOLS,
     CALL_MCP_TOOL,
     super::super::skills::USE_SKILL,
+    super::super::tools::LOAD_TOOLS,
 ];
 /// Where the commands are.
 const WHERE: &str = "AI assistant";

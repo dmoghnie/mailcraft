@@ -36,5 +36,5 @@ pub use reading::{book_from_bytes, book_from_value};
 pub use recall::{RECALL_FIRST, RECALL_MOST, Recall, recalled};
 pub use summary::{SUMMARY_MOST, summary_of};
 pub use tools::WRITES_MOST;
-pub(super) use tools::{MemoryOutcome, is_tool as is_memory_tool, tools as memory_tools, writes as writes_memory};
+pub(super) use tools::{MemoryOutcome, RECALL, is_tool as is_memory_tool, tools as memory_tools, writes as writes_memory};
 pub use writing::{Edit, MemoryError, NewFact, Writer, Wrote, clean_text, tidy};

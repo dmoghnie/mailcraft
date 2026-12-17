@@ -197,8 +197,8 @@ fn mixed_plugin_chats_enforce_accounts_tool_permissions_and_revocation() {
     let (q, prompt) = question(&mut s);
     assert!(prompt.system.contains("may read:\nnone"));
     assert!(prompt.tools.iter().any(|t| t.name == "find_messages"));
-    assert!(!prompt.tools.iter().any(|t| t.name == "delete_messages" || t.name == "run_script"));
-    assert!(prompt.tools.iter().any(|t| t.name == "compute_answer"));
+    assert!(s.assistant_tool(&c, "delete_messages").is_none() && s.assistant_tool(&c, "run_script").is_none());
+    assert!(s.assistant_tool(&c, "compute_answer").is_some());
     calls(&mut s, q, "", &[("compute_answer", json!({}))]);
     let (q, computed) = question(&mut s);
     assert!(super::super::script::results(&computed).iter().any(|r| !r.error && r.content.contains("42")));
@@ -244,7 +244,8 @@ fn plugin_arrival_checks_its_grant_before_matching_or_starting_a_chat() {
     s.automations_arrived(&[message]);
     let (_, prompt) = question(&mut s);
     assert!(prompt.system.contains("- sample:"));
-    assert!(prompt.tools.iter().any(|t| t.name == "mark_messages"));
+    let load = prompt.tools.iter().find(|t| t.name == "load_tools").unwrap();
+    assert!(load.description.contains("\n- mark_messages: "), "{}", load.description);
     let all = s.run("automation.list", &json!({})).unwrap();
     let rows = all["automations"].as_array().unwrap();
     assert!(rows.iter().find(|a| a["name"] == "No inbox").unwrap()["last"].is_null());
@@ -315,7 +316,7 @@ fn disabling_a_session_permission_plugin_stops_its_open_skill_chat() {
     let id = s.run("assistant.send", &json!({"skill":"Session review","text":"Review"})).unwrap()["chat"].as_str().unwrap().to_owned();
     let (q, prompt) = question(&mut s);
     assert!(prompt.system.contains("- sample:"));
-    assert!(prompt.tools.iter().any(|t| t.name == "find_events"));
+    assert!(s.assistant_tool(&id, "find_events").is_some());
     s.run("plugin.turn", &json!({"id":"session-skill","revision":1,"on":false})).unwrap();
     calls(&mut s, q, "", &[("find_messages", json!({"query":"storyboard"}))]);
     assert!(questions(&mut s).is_empty());

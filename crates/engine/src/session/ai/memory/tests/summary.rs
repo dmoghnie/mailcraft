@@ -9,9 +9,10 @@ use super::super::summary_of;
 use super::super::{Book, Fact, Kind};
 use super::chatting::{calls, chat, fails, from_sample, question, questions, ready, said_by_person, send};
 
-/// What a request starts with, as the server keeps it: its instructions and its tools.
-fn start(asked: &mailcraft_model::AiChat) -> (String, String) {
-    (asked.system.clone(), serde_json::to_string(&asked.tools).unwrap())
+/// What a request starts with, as the server keeps it: its instructions and its tools, as
+/// many of them as `first` had (tools loaded since come after them).
+fn start(asked: &mailcraft_model::AiChat, first: &mailcraft_model::AiChat) -> (String, String) {
+    (asked.system.clone(), serde_json::to_string(asked.tools.get(..first.tools.len()).unwrap_or_default()).unwrap())
 }
 
 /// The assistant pinning a fact, or changing one, mid-reply leaves the instructions as they
@@ -34,11 +35,11 @@ fn the_start_of_each_question_stays_the_same_while_the_assistant_writes() {
         ],
     );
     let (q, second) = question(&mut s);
-    assert_eq!(start(&second), start(&first), "the same start, step after step");
+    assert_eq!(start(&second, &first), start(&first, &first), "the same start, step after step");
     calls(&mut s, q, "Noted.", &[]);
     send(&mut s, Some(&c), "Thanks", None);
     let (q, third) = question(&mut s);
-    assert_eq!(start(&third), start(&first), "and in the next question");
+    assert_eq!(start(&third, &first), start(&first, &first), "and in the next question");
     calls(&mut s, q, "You're welcome.", &[]);
 
     s.run("memory.delete", &json!({"id": pinned})).unwrap();

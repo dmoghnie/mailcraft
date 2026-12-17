@@ -14,8 +14,8 @@ fn a_follow_up_is_proposed_made_and_undone() {
     let mut s = ready("allow-follow-up");
     let story = id_of(&mut s, STORYBOARD);
     let c = send(&mut s, None, "Remind me about Zoe's storyboard tomorrow morning");
-    let (q, asked) = question(&mut s);
-    assert!(asked.tools.iter().any(|t| t.name == "follow_up_messages"), "offered");
+    let (q, _) = question(&mut s);
+    assert!(s.assistant_tool(&c, "follow_up_messages").is_some(), "offered");
     let tomorrow = mailcraft_model::dates::today(&s.clock) + 1;
     let at = mailcraft_model::dates::day_string(tomorrow);
     calls(&mut s, q, "", &[("follow_up_messages", json!({"ids": [story], "due": "tomorrow", "reminder": format!("{at}T09:00")}))]);

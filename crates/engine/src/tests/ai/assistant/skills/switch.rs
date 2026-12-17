@@ -26,7 +26,7 @@ fn the_model_finds_a_skill_and_follows_it() {
     let r = &asked.turns.last().unwrap().results[0];
     assert!(!r.error && r.content.contains("follows the skill “Catch up” now"), "{}", r.content);
     assert!(asked.system.contains("This chat follows the skill “Catch up”") && asked.system.contains("Change nothing."), "{}", asked.system);
-    assert!(!asked.tools.iter().any(|t| t.name == "move_messages"), "its tools only read");
+    assert!(s.assistant_tool(&c, "move_messages").is_none(), "its tools only read");
     assert!(!use_skill(&asked).unwrap().description.contains("- Catch up"), "not offered the one it follows");
     let v = chat(&mut s, &c);
     assert_eq!((v["chat"]["skill"].as_str(), v["chat"]["skillSwitched"].as_bool()), (Some("Catch up"), Some(true)));
@@ -54,14 +54,14 @@ fn a_switch_out_of_a_skill_that_only_reads_is_a_proposal() {
     s.run("assistant.decide", &json!({"chat": c, "approve": false})).unwrap();
     let (q, asked) = question(&mut s);
     assert!(asked.turns.last().unwrap().results[0].content.contains("declined"));
-    assert!(!asked.tools.iter().any(|t| t.name == "move_messages"), "declined: it still only reads");
+    assert!(s.assistant_tool(&c, "move_messages").is_none(), "declined: it still only reads");
     assert_eq!(chat(&mut s, &c)["chat"]["skill"], "Catch up");
     calls(&mut s, q, "", &[("use_skill", json!({"name": "Tidy my Inbox"}))]);
     s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
     let (_, asked) = question(&mut s);
     let r = &asked.turns.last().unwrap().results[0].content;
     assert!(r.starts_with("Approved. This chat follows the skill “Tidy my Inbox” now"), "{r}");
-    assert!(asked.tools.iter().any(|t| t.name == "move_messages"), "its tools");
+    assert!(s.assistant_tool(&c, "move_messages").is_some(), "its tools");
     assert!(asked.system.contains("This chat follows the skill “Tidy my Inbox”"), "{}", asked.system);
     assert_eq!(chat(&mut s, &c)["chat"]["skill"], "Tidy my Inbox");
 }

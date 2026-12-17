@@ -4,6 +4,7 @@
 
 use super::super::script::scripts_on;
 use super::*;
+use mailcraft_model::AiTool;
 
 /// The example in `description`: the JSON value after its last `Example: `.
 fn example_of(description: &str) -> Option<Value> {
@@ -18,10 +19,12 @@ fn example_of(description: &str) -> Option<Value> {
 fn every_tool_is_told_with_a_tight_contract_and_an_example() {
     let mut s = ready("assistant-contracts");
     scripts_on(&mut s);
-    send(&mut s, None, "Hi");
+    let c = send(&mut s, None, "Hi");
     let (_, asked) = question(&mut s);
-    assert!(asked.tools.len() > 30, "{}", asked.tools.len());
-    for t in &asked.tools {
+    // Those told now, and those it may load.
+    let every: Vec<AiTool> = asked.tools.iter().cloned().chain(s.assistant_tools(&c)).collect();
+    assert!(every.len() > 30, "{}", every.len());
+    for t in &every {
         assert_eq!(t.schema["type"], "object", "{}", t.name);
         assert_eq!(t.schema["additionalProperties"], json!(false), "{} takes only what it names", t.name);
         let props = t.schema["properties"].as_object().cloned().unwrap_or_default();
