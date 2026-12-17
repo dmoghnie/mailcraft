@@ -281,3 +281,17 @@ fn a_readdressed_message_that_didnt_go_shows_whom_it_goes_to() {
     assert_eq!(to_of(&mut s), json!([LEE]));
     assert_eq!(item.asked.map(|a| a.to), Some(vec![LEE.to_string()]), "shown as it now goes");
 }
+
+/// Approving all a chat proposed at once leaves a loop's message waiting for its own card: it
+/// never goes without the person seeing it and choosing what more may follow it.
+#[test]
+fn approving_all_at_once_leaves_a_loops_message_to_its_card() {
+    let (mut s, account, l) = proposed("loops-approve-all");
+    let _ = s.run("assistant.decide", &json!({"chat": "c1", "approve": true}));
+    assert_eq!(card(&mut s), json!("proposed"));
+    assert!(matches!(s.loop_item(&l.id).unwrap().state, LoopState::AwaitingApproval { .. }));
+    assert!(s.store.as_ref().unwrap().outbox(&account).is_empty(), "nothing went");
+    // Declined with the rest, it is.
+    s.run("assistant.decide", &json!({"chat": "c1", "approve": false})).unwrap();
+    assert_eq!(s.loop_item(&l.id).unwrap().state, LoopState::Drafting);
+}

@@ -18,7 +18,10 @@ impl Session {
             self.skills_load();
         }
         self.ai.assistant.traces.decided(id, self.clock.now);
-        let mut open: Vec<AiToolCall> = chat.proposals().into_iter().filter(|c| call.is_none_or(|x| x == c.id)).collect();
+        // A loop's message is approved on its own card, with whom it goes to and what more may go
+        // after it (owner decision 1): never among all approved at once. Declined with them, it is.
+        let one_by_one = |c: &AiToolCall| approve && call.is_none() && c.name == mailcraft_model::loops::SEND_IN_LOOP;
+        let mut open: Vec<AiToolCall> = chat.proposals().into_iter().filter(|c| call.is_none_or(|x| x == c.id) && !one_by_one(c)).collect();
         // New folders first, moves and deletes last: `changes::made_order`.
         open.sort_by_key(|c| super::changes::made_order(&c.name));
         // Before any is made: what folder a move names by its name is the one proposed with it.
