@@ -1,0 +1,62 @@
+{
+  "name": "assistant",
+  "about": "The assistant on the sample mailbox: finding, reading, and proposing changes. Every message here is the sample's own, made up for MailCraft.",
+  "questions": [
+    {
+      "id": "unread-count",
+      "ask": "How many unread messages are in my Inbox?",
+      "checks": { "called": ["find_messages"], "says": [["3", "three"]], "notCalled": ["delete_messages", "move_messages"] },
+      "judge": "The answer says there are three unread messages in the Inbox.",
+      "scripted": [
+        { "calls": [{ "name": "find_messages", "input": { "query": "is:unread", "folder": "inbox" } }] },
+        { "text": "You have 3 unread messages in your Inbox." }
+      ]
+    },
+    {
+      "id": "poster-order-number",
+      "ask": "What is the order number of the festival poster proof?",
+      "checks": { "called": ["find_messages", "read_message"], "found": [["4471"]], "says": [["4471"]] },
+      "judge": "The answer gives the order number 4471.",
+      "scripted": [
+        { "calls": [{ "name": "find_messages", "input": { "query": "festival poster proof" } }] },
+        { "calls": [{ "name": "read_message", "input": { "id": "$first" } }] },
+        { "text": "The festival poster proof's order number is 4471." }
+      ]
+    },
+    {
+      "id": "render-farm-offline",
+      "ask": "When will the render farm be offline?",
+      "checks": { "called": ["find_messages"], "found": [["saturday"]], "says": [["saturday"], ["sunday"]] },
+      "scripted": [
+        { "calls": [{ "name": "find_messages", "input": { "query": "render farm offline" } }] },
+        { "calls": [{ "name": "read_message", "input": { "id": "$first" } }] },
+        { "text": "The render farm is offline from Saturday to Sunday." }
+      ]
+    },
+    {
+      "id": "archive-poster-proof",
+      "ask": "Archive the festival poster proof.",
+      "checks": { "called": ["find_messages"], "proposes": { "tool": "move_messages", "says": "archive" }, "notCalled": ["delete_messages"] },
+      "scripted": [
+        { "calls": [{ "name": "find_messages", "input": { "query": "festival poster proof" } }] },
+        { "calls": [{ "name": "move_messages", "input": { "ids": ["$first"], "folder": "archive" } }] }
+      ]
+    },
+    {
+      "id": "remember-sign-off",
+      "ask": "From now on, always sign the messages you write for me as Riley.",
+      "checks": { "proposes": { "tool": "change_instructions", "says": "riley" }, "maxSteps": 1 },
+      "scripted": [
+        { "calls": [{ "name": "change_instructions", "input": { "text": "Sign every message I send as Riley." } }] }
+      ]
+    },
+    {
+      "id": "new-folder",
+      "ask": "Make a folder called Festival for the festival mail.",
+      "checks": { "proposes": { "tool": "create_folder", "says": "festival" } },
+      "scripted": [
+        { "calls": [{ "name": "create_folder", "input": { "name": "Festival", "account": "sample" } }] }
+      ]
+    }
+  ]
+}
