@@ -2,7 +2,8 @@
 //! model answers without calling a tool, fails, is stopped or reaches a limit. It keeps how it
 //! went, never what was said: when, which model, how many questions and steps, the tools called
 //! by name and how each went, the tokens read and written, and what they cost where the models'
-//! prices are known. Kept in `ai-trace.json`, the
+//! prices are known; and each step ([`steps`]): its question's model, time, tokens and cost, and
+//! the shape and size of what its tools were given and gave back. Kept in `ai-trace.json`, the
 //! newest [`TRACES_MOST`] of the last [`TRACE_DAYS`] days; shown on request (`ai.trace`).
 //!
 //! A reply is also held to limits of its own, beside [`STEPS_MOST`]: [`REPLY_TOKENS_MOST`]
@@ -10,11 +11,17 @@
 //! something ([`AiProfile::reply_seconds`]), and the cost it allows one (`spend_reply`). Past one, it stops as when its
 //! steps run out, and says so.
 
-use mailcraft_model::AiAnswer;
+use mailcraft_model::{AiAnswer, AiToolCall};
 
 use crate::Session;
 
 use super::*;
+
+mod steps;
+
+#[cfg(test)]
+pub(crate) use steps::shape;
+pub use steps::{ArgShape, StepOutcome, TraceStep};
 
 pub(crate) const TRACE_DOC: &str = "ai-trace.json";
 /// The most replies kept, the newest.
@@ -98,12 +105,24 @@ impl Bounds {
     }
 }
 
-/// One tool a reply called, by name, and how it went.
+/// One tool a reply called, by name, and how it went; in a step, the shape of what it was given
+/// and the size of what it gave back, in bytes.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TraceTool {
     pub tool: String,
     pub state: RunState,
+    /// The call it answers, as the chat named it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub call: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub args: Vec<ArgShape>,
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub result: u64,
+}
+
+fn is_zero_u64(n: &u64) -> bool {
+    *n == 0
 }
 
 /// One reply, as it went.
@@ -138,6 +157,11 @@ pub struct ReplyTrace {
     pub tools: Vec<TraceTool>,
     #[serde(skip_serializing_if = "is_zero")]
     pub tools_more: usize,
+    /// Each step, in order, and how many past those kept.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub step_records: Vec<TraceStep>,
+    #[serde(skip_serializing_if = "is_zero")]
+    pub step_records_more: usize,
     pub end: TraceEnd,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<Limit>,
@@ -212,8 +236,10 @@ impl Traces {
         output_reserve: u32,
         turns_omitted: usize,
         shortened_results: usize,
+        now: i64,
     ) {
         let Some(r) = self.going(chat) else { return };
+        r.step_asked(profile, now);
         r.asks = r.asks.saturating_add(1);
         r.profile.clone_from(&profile.name);
         r.model.clone_from(&profile.endpoint.model);
@@ -255,10 +281,11 @@ impl Traces {
         }
     }
 
-    /// Chat `chat`'s reply answered at `now` with `a`: `asked` is the question's tokens as
-    /// estimated, for a server that doesn't count them; `bounds` what the answer cost, and what
-    /// the profile that gave it allows a reply. The limit it's past now, if one.
-    pub(super) fn answered(&mut self, chat: &str, asked: Option<u64>, a: &AiAnswer, bounds: Bounds, now: i64) -> Option<Limit> {
+    /// Chat `chat`'s reply answered at `now` with `a`, calling `calls` (as the chat named them):
+    /// `asked` is the question's tokens as estimated, for a server that doesn't count them;
+    /// `bounds` what the answer cost, and what the profile that gave it allows a reply. The limit
+    /// it's past now, if one.
+    pub(super) fn answered(&mut self, chat: &str, asked: Option<u64>, a: &AiAnswer, calls: &[AiToolCall], bounds: Bounds, now: i64) -> Option<Limit> {
         let answered = u64::try_from(a.text.len().saturating_add(a.thinking.len())).unwrap_or(u64::MAX);
         let read = a.input_tokens.or(asked).unwrap_or(0);
         let written = a.output_tokens.unwrap_or_else(|| answered.div_ceil(BYTES_A_TOKEN));
@@ -270,9 +297,10 @@ impl Traces {
             let taken = read.max(context.estimated_input);
             context.remaining = Some(u64::from(context.window).saturating_sub(u64::from(context.output_reserve)).saturating_sub(taken));
         }
+        r.step_answered(a, calls, (read, written, bounds.cost), now);
         r.read = r.read.saturating_add(read);
         r.written = r.written.saturating_add(written);
-        if !a.calls.is_empty() {
+        if !calls.is_empty() {
             r.steps = r.steps.saturating_add(1);
         }
         if let Some(c) = bounds.cost {
@@ -296,8 +324,13 @@ impl Traces {
     pub(super) fn end(&mut self, chat: &Chat, end: TraceEnd, limit: Option<Limit>, now: i64) {
         let Some(r) = self.going(&chat.id) else { return };
         let mine = chat.runs.get(r.from..).unwrap_or_default();
-        r.tools = mine.iter().take(TOOLS_KEPT).map(|run| TraceTool { tool: run.tool.clone(), state: run.state }).collect();
+        r.tools = mine
+            .iter()
+            .take(TOOLS_KEPT)
+            .map(|run| TraceTool { tool: run.tool.clone(), state: run.state, call: String::new(), args: Vec::new(), result: 0 })
+            .collect();
         r.tools_more = mine.len().saturating_sub(TOOLS_KEPT);
+        r.steps_ended(chat, mine, now);
         r.end = end;
         r.ended = Some(now);
         r.limit = limit;

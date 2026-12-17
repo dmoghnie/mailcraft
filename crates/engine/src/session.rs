@@ -64,9 +64,9 @@ pub use ai::{
     SpamCheckState, SpamFound, StandingInstructions, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file,
     ai_server, ai_url_is_local, assistant_message_link, browser_internals, facts_from, money_of_text, money_said,
 };
-pub use ai::{AiFeature, HISTORY_MONTHS, UsageDay, UsageRange, UsageReport, Used};
+pub use ai::{AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
 #[cfg(test)]
-pub(crate) use ai::{NearestFound, QueryVector};
+pub(crate) use ai::{NearestFound, QueryVector, shape_of};
 pub(crate) use ai::{
     about_commands, ai_commands, assistant_commands, digest_commands, drafting_commands, mcp_server_commands, needs_me_commands, rewriting_commands,
     rule_words_commands, spam_check_commands, standing_commands, style_commands, triage_commands,

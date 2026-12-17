@@ -83,7 +83,7 @@ pub use session::{
     sweep::{SWEEP_DAYS, StandingSweep, SweepChoice, SweepOf},
     vips::{VIP_FOLDER, VIPS_MAX},
 };
-pub use session::{AiFeature, HISTORY_MONTHS, UsageDay, UsageRange, UsageReport, Used};
+pub use session::{AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
 pub use session::{FactAmount, FactEvent, FactTask, FactTracking, Facts, STYLE_MOST, ai_reads_file, facts_from};
 
 /// What `--version` prints for the program `name` (`mailcraft`, `mailcraft-cli`): its version,

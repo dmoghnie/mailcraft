@@ -52,6 +52,9 @@ pub use script::run_script_against;
 pub use script::{KeptScript, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall};
 pub use skills::{INSTRUCTIONS_MOST, SKILLS_MOST, Skill, SkillTools};
 pub(crate) use trace::Bounds as AnswerBounds;
+#[cfg(test)]
+pub(crate) use trace::shape as shape_of;
+pub use trace::{ArgShape, StepOutcome, TraceStep};
 pub use trace::{
     Limit as ReplyLimit, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyTrace, TRACE_DAYS, TRACES_MOST, TraceEnd, TraceTool,
 };

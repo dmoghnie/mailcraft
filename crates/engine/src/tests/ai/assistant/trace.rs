@@ -174,3 +174,87 @@ fn a_reply_stops_at_what_its_model_may_cost_for_one() {
     assert_eq!((replies(&mut s, Some(&c))[0]["end"].as_str(), replies(&mut s, Some(&c))[0]["cost"].as_u64()), (Some("going"), Some(600)));
     assert_eq!(s.ai_cost(&id), 1_600, "the month's count goes on");
 }
+
+/// Each step is kept: its model, how long its question took, its tokens (from the server's
+/// cache too) and cost, and its tools, each with the shape of what it was given and the size
+/// of what it gave back, never their content; then how long the tools took.
+#[test]
+fn each_step_is_kept_with_its_tools_shapes_and_sizes_never_their_content() {
+    let mut s = ready("assistant-trace-steps");
+    let c = send(&mut s, None, "What does Zoe want for Thursday?");
+    let (q, _) = question(&mut s);
+    let call = AiToolCall {
+        id: "call_0".into(),
+        name: "find_messages".into(),
+        input: json!({"query": "from:zoe storyboard", "limit": 5, "ids": ["a", "b"]}),
+    };
+    let a = AiAnswer {
+        calls: vec![call],
+        input_tokens: Some(1_000),
+        output_tokens: Some(20),
+        cached_tokens: Some(800),
+        millis: Some(1_500),
+        ..AiAnswer::default()
+    };
+    s.apply(Event::Ai { done: AiDone::Answered { id: q, answer: Some(a), error: None } });
+    // Read at once, it's asked again at once; a change waits for the person.
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("change_instructions", json!({"text": "Be brief."}))]);
+    s.clock.now += 3;
+    s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
+    let (q, _) = question(&mut s);
+    let a = AiAnswer {
+        text: "She wants the revised frames.".into(),
+        input_tokens: Some(1_200),
+        output_tokens: Some(30),
+        millis: Some(900),
+        ..AiAnswer::default()
+    };
+    s.apply(Event::Ai { done: AiDone::Answered { id: q, answer: Some(a), error: None } });
+    let r = &replies(&mut s, Some(&c))[0];
+    let steps = r["stepRecords"].as_array().expect("steps");
+    assert_eq!(steps.len(), 3, "{r}");
+    let first = &steps[0];
+    assert_eq!(
+        (first["outcome"].as_str(), first["read"].as_u64(), first["cached"].as_u64(), first["written"].as_u64(), first["millis"].as_u64()),
+        (Some("called"), Some(1_000), Some(800), Some(20), Some(1_500)),
+        "{first}"
+    );
+    assert_eq!((first["profile"].as_str(), first["model"].as_str()), (Some("Local"), Some("llama3.2")));
+    let tool = &first["tools"][0];
+    assert_eq!((tool["tool"].as_str(), tool["state"].as_str()), (Some("find_messages"), Some("ran")), "{tool}");
+    let args = tool["args"].as_array().unwrap();
+    let shape: Vec<(&str, &str)> = args.iter().map(|a| (a["name"].as_str().unwrap(), a["kind"].as_str().unwrap())).collect();
+    assert_eq!(shape, [("ids", "list"), ("limit", "number"), ("query", "text")]);
+    assert_eq!(args[0]["items"], 2);
+    assert_eq!(args[2]["size"], "\"from:zoe storyboard\"".len());
+    assert!(tool["result"].as_u64() > Some(0), "what it gave back, sized: {tool}");
+    assert_eq!(first["toolsSeconds"], 0, "{first}");
+    assert_eq!((steps[1]["tools"][0]["state"].as_str(), steps[1]["toolsSeconds"].as_i64()), (Some("done"), Some(3)), "{}", steps[1]);
+    assert_eq!((steps[2]["outcome"].as_str(), steps[2]["millis"].as_u64()), (Some("answered"), Some(900)));
+    s.take_jobs();
+    let kept = std::fs::read_to_string(s.store.as_ref().unwrap().root().join("ai-trace.json")).unwrap();
+    for said in ["zoe", "storyboard", "frames", "brief"] {
+        assert!(!kept.contains(said), "{said} kept: {kept}");
+    }
+}
+
+/// A question that failed, and another model asked instead, is its own step, failed.
+#[test]
+fn a_question_that_failed_is_a_failed_step() {
+    let mut s = ready("assistant-trace-failed-step");
+    let c = send(&mut s, None, "Hello");
+    let (q, _) = question(&mut s);
+    fail(&mut s, q, "the server went away");
+    let r = &replies(&mut s, Some(&c))[0];
+    assert_eq!(r["stepRecords"][0]["outcome"], "failed", "{r}");
+}
+
+/// What a tool was given is shaped by its names alone: one that isn't a plain name is said as
+/// `?`, so nothing written in it is kept.
+#[test]
+fn an_arguments_name_that_isnt_plain_is_not_kept() {
+    let shape = crate::session::shape_of(&json!({"query": "x", "Zoe wants frames": 1}));
+    let names: Vec<&str> = shape.iter().map(|a| a.name.as_str()).collect();
+    assert_eq!(names, ["?", "query"]);
+}

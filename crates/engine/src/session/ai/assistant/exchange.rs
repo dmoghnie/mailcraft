@@ -262,7 +262,8 @@ impl Session {
         match asked {
             Ok((p, Fitted { request: c, .. })) => {
                 let estimated = estimate(&c);
-                self.ai.assistant.traces.ask(id, &p, estimated, c.max_tokens, turns.saturating_sub(c.turns.len()), shortened);
+                let now = self.clock.now;
+                self.ai.assistant.traces.ask(id, &p, estimated, c.max_tokens, turns.saturating_sub(c.turns.len()), shortened, now);
                 // An automation's chat is counted apart from the person's own (AI settings › Spending).
                 let purpose = if chat_origin { crate::session::ai::budget::AUTOMATION_PURPOSE } else { PURPOSE };
                 let q = self.ai_ask_profile(&p, accounts, purpose, c, true);
@@ -301,7 +302,8 @@ impl Session {
             self.ai.assistant.estimates.insert(q, estimated);
             let omitted = self.ai.assistant.chats.get(id).map_or(0, |c| c.turns.len().saturating_sub(request.turns.len()));
             let shortened = self.ai.assistant.chats.get(id).map_or(0, |chat| shortened_count(chat, request));
-            self.ai.assistant.traces.ask(id, profile, estimated, request.max_tokens, omitted, shortened);
+            let now = self.clock.now;
+            self.ai.assistant.traces.ask(id, profile, estimated, request.max_tokens, omitted, shortened, now);
         }
     }
 
@@ -362,7 +364,7 @@ impl Session {
                 let end = if provider_context_full { TraceEnd::ProviderContextFull } else { TraceEnd::Failed };
                 self.ai.assistant.traces.end(&chat, end, None, now);
             }
-            Ok(a) => {
+            Ok(mut a) => {
                 if let (Some(estimated), Some(read)) = (estimated, a.input_tokens) {
                     // A count below the estimate is a server that reused what it read before
                     // (Ollama): it leaves a higher count, from when it read all, as it was.
@@ -371,9 +373,9 @@ impl Session {
                         chat.counted = Some(Counted { estimated, read });
                     }
                 }
-                let reached = self.ai.assistant.traces.answered(&id, estimated, &a, bounds, now);
                 let calling = !a.calls.is_empty();
-                let calls = own_ids(&chat, a.calls);
+                let calls = own_ids(&chat, std::mem::take(&mut a.calls));
+                let reached = self.ai.assistant.traces.answered(&id, estimated, &a, &calls, bounds, now);
                 let sources = chat.sources_of(&a.text);
                 let turn = AiTurn { role: AiRole::Assistant, text: a.text, calls, results: Vec::new(), images: Vec::new() };
                 let at = self.clock.now;
