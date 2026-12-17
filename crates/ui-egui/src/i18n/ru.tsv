@@ -3568,3 +3568,73 @@ count	occurrences	повторений
 	Given: {shape}	Получено: {shape}
 	Gave back: {size}	Возвращено: {size}
 	Tools and your decisions: {n} s	Инструменты и ваши решения: {n} с
+	A message waits for your approval	Сообщение ждёт вашего одобрения
+	Add at least one address to send it to	Добавьте хотя бы один адрес получателя
+	An open loop needs you	Открытый цикл требует вашего внимания
+	Approval taken back	Одобрение отозвано
+	Approve and send	Одобрить и отправить
+	Approve the first message	Одобрить первое сообщение
+	Approve this message	Одобрить это сообщение
+	Ask before every message the AI sends	Спрашивать перед каждым сообщением ИИ
+	Ask for read receipts	Запрашивать уведомления о прочтении
+	Asked because {why}	Запрошено, потому что {why}
+	Asked for your approval	Запрошено ваше одобрение
+	Cancel send	Отменить отправку
+	Couldn't be sent	Не удалось отправить
+	Delivered	Доставлено
+	Delivery delayed	Доставка задерживается
+	Delivery failed	Доставка не удалась
+	Delivery failed: {why}	Доставка не удалась: {why}
+	Due {day}	Срок: {day}
+	Flagged to follow up, sent {when}	Помечено к исполнению, отправлено {when}
+	Follow-ups left without asking: {count}, until {when}	Осталось напоминаний без вопроса: {count}, до {when}
+	Follow-ups without asking	Напоминания без вопроса
+	For	В течение
+	Goes {when} unless you cancel it	Уйдёт {when}, если вы не отмените
+	Held in the Outbox	Удерживается в исходящих
+	Its approval is used up: its next message is asked	Одобрение исчерпано: о следующем сообщении спросят
+	Its message goes once you approve it	Сообщение уйдёт, как только вы его одобрите
+	Last message, {when}	Последнее сообщение, {when}
+	Last report: {what}, {when}	Последний отчёт: {what}, {when}
+	MailCraft's AI couldn't work on it	ИИ MailCraft не смог над этим поработать
+	MailCraft's AI is reading the reply	ИИ MailCraft читает ответ
+	MailCraft's AI is writing the next message	ИИ MailCraft пишет следующее сообщение
+	MailCraft's AI looks at it again {when}	ИИ MailCraft вернётся к этому {when}
+	MailCraft's AI tries again {when}	ИИ MailCraft попробует снова {when}
+	MailCraft's AI worked on it	ИИ MailCraft поработал над этим
+	Mark done	Отметить как выполненное
+	No answer yet, sent {when}	Ответа пока нет, отправлено {when}
+	No report yet	Отчёта пока нет
+	Nothing more goes without asking: each later message is asked	Больше ничего не уходит без вопроса: о каждом следующем сообщении спросят
+	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Никто ничего не ждёт. Здесь появляется работа, которую ИИ MailCraft ведёт по почте, и отправленные письма, ждущие ответа.
+	Open MailCraft to see it.	Откройте MailCraft, чтобы увидеть.
+	Open loops	Открытые циклы
+	Passed on: no report comes	Передано дальше: отчёта не будет
+	Paused: nothing is sent and MailCraft's AI doesn't work on it	Приостановлено: ничего не отправляется, ИИ MailCraft над этим не работает
+	Read by them	Прочитано получателем
+	Read receipt came back	Пришло уведомление о прочтении
+	Recently done	Недавно завершённые
+	Reopen	Открыть снова
+	Reopened	Открыто снова
+	Reply came	Пришёл ответ
+	Resumed	Возобновлено
+	Show in Inbox	Показать во входящих
+	Someone else wrote	Написал кто-то другой
+	Started	Начато
+	The open loops are locked: their key isn't in this computer's keychain.	Открытые циклы заблокированы: их ключа нет в связке ключей этого компьютера.
+	The server sends no delivery reports	Сервер не присылает отчёты о доставке
+	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Затем одно напоминание для {people} в этой переписке уйдёт без вопроса, в течение {days} дн.
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Затем до {count} напоминаний для {people} в этой переписке уйдут без вопроса, в течение {days} дн.
+	Track as an open loop	Отслеживать как открытый цикл
+	Waiting on others	Ожидание других
+	Waits for a reply	Ждёт ответа
+	Waits for a reply until {when}	Ждёт ответа до {when}
+	With {names}	С: {names}
+	Work MailCraft's AI does by mail, and mail you wait on	Работа, которую ИИ MailCraft ведёт по почте, и письма, ответа на которые вы ждёте
+	Working	В работе
+	You approved it	Вы одобрили
+	You cancelled it	Вы отменили
+	You declined it	Вы отклонили
+	answered {when}	ответ {when}
+	read {when}	прочитано {when}
+	{names} and {n} more	{names} и ещё {n}

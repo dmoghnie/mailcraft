@@ -3555,3 +3555,73 @@ count	occurrences	kez
 	Given: {shape}	Aldı: {shape}
 	Gave back: {size}	Döndürdü: {size}
 	Tools and your decisions: {n} s	Araçlar ve kararlarınız: {n} sn
+	A message waits for your approval	Bir ileti onayınızı bekliyor
+	Add at least one address to send it to	Göndermek için en az bir adres ekleyin
+	An open loop needs you	Açık bir döngü sizi bekliyor
+	Approval taken back	Onay geri alındı
+	Approve and send	Onayla ve gönder
+	Approve the first message	İlk iletiyi onayla
+	Approve this message	Bu iletiyi onayla
+	Ask before every message the AI sends	Yapay zekânın gönderdiği her iletiden önce sor
+	Ask for read receipts	Okundu bilgisi iste
+	Asked because {why}	Sorulma nedeni: {why}
+	Asked for your approval	Onayınız istendi
+	Cancel send	Gönderimi iptal et
+	Couldn't be sent	Gönderilemedi
+	Delivered	Teslim edildi
+	Delivery delayed	Teslim gecikti
+	Delivery failed	Teslim başarısız
+	Delivery failed: {why}	Teslim başarısız: {why}
+	Due {day}	Son tarih {day}
+	Flagged to follow up, sent {when}	Takip için işaretlendi, gönderildi: {when}
+	Follow-ups left without asking: {count}, until {when}	Sormadan kalan takip iletileri: {count}, şu tarihe kadar: {when}
+	Follow-ups without asking	Sormadan takip iletileri
+	For	Süre
+	Goes {when} unless you cancel it	İptal etmezseniz gönderim: {when}
+	Held in the Outbox	Giden Kutusunda bekletiliyor
+	Its approval is used up: its next message is asked	Onay tükendi: sonraki ileti için sorulacak
+	Its message goes once you approve it	Onayladığınızda ileti gönderilir
+	Last message, {when}	Son ileti, {when}
+	Last report: {what}, {when}	Son rapor: {what}, {when}
+	MailCraft's AI couldn't work on it	MailCraft yapay zekâsı bunun üzerinde çalışamadı
+	MailCraft's AI is reading the reply	MailCraft yapay zekâsı yanıtı okuyor
+	MailCraft's AI is writing the next message	MailCraft yapay zekâsı sonraki iletiyi yazıyor
+	MailCraft's AI looks at it again {when}	MailCraft yapay zekâsı tekrar bakacak: {when}
+	MailCraft's AI tries again {when}	MailCraft yapay zekâsı yeniden deneyecek: {when}
+	MailCraft's AI worked on it	MailCraft yapay zekâsı üzerinde çalıştı
+	Mark done	Bitti olarak işaretle
+	No answer yet, sent {when}	Henüz yanıt yok, gönderildi: {when}
+	No report yet	Henüz rapor yok
+	Nothing more goes without asking: each later message is asked	Başka hiçbir şey sormadan gitmez: sonraki her ileti için sorulur
+	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Bekleyen bir şey yok. MailCraft yapay zekâsının e-postayla yaptığı işler ve yanıt bekleyen gönderilmiş postalar burada görünür.
+	Open MailCraft to see it.	Görmek için MailCraft’ı açın.
+	Open loops	Açık döngüler
+	Passed on: no report comes	İletildi: rapor gelmeyecek
+	Paused: nothing is sent and MailCraft's AI doesn't work on it	Duraklatıldı: hiçbir şey gönderilmez ve MailCraft yapay zekâsı üzerinde çalışmaz
+	Read by them	Alıcı okudu
+	Read receipt came back	Okundu bilgisi geldi
+	Recently done	Son tamamlananlar
+	Reopen	Yeniden aç
+	Reopened	Yeniden açıldı
+	Reply came	Yanıt geldi
+	Resumed	Sürdürüldü
+	Show in Inbox	Gelen Kutusunda göster
+	Someone else wrote	Başka biri yazdı
+	Started	Başlatıldı
+	The open loops are locked: their key isn't in this computer's keychain.	Açık döngüler kilitli: anahtarları bu bilgisayarın anahtar zincirinde yok.
+	The server sends no delivery reports	Sunucu teslim raporu göndermiyor
+	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Sonra {days} gün boyunca bu yazışmada {people} kişisine bir takip iletisi sormadan gider
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Sonra {days} gün boyunca bu yazışmada {people} kişisine en çok {count} takip iletisi sormadan gider
+	Track as an open loop	Açık döngü olarak izle
+	Waiting on others	Başkalarını bekliyor
+	Waits for a reply	Yanıt bekliyor
+	Waits for a reply until {when}	Şu tarihe kadar yanıt bekliyor: {when}
+	With {names}	Kişiler: {names}
+	Work MailCraft's AI does by mail, and mail you wait on	MailCraft yapay zekâsının e-postayla yaptığı işler ve beklediğiniz postalar
+	Working	Üzerinde çalışılıyor
+	You approved it	Onayladınız
+	You cancelled it	İptal ettiniz
+	You declined it	Reddettiniz
+	answered {when}	yanıtladı: {when}
+	read {when}	okudu: {when}
+	{names} and {n} more	{names} ve {n} kişi daha

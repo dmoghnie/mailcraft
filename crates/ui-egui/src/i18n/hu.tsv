@@ -3555,3 +3555,73 @@ count	occurrences	előfordulás
 	Given: {shape}	Kapott: {shape}
 	Gave back: {size}	Visszaadott: {size}
 	Tools and your decisions: {n} s	Eszközök és az Ön döntései: {n} mp
+	A message waits for your approval	Egy üzenet jóváhagyásra vár
+	Add at least one address to send it to	Adj meg legalább egy címzettet
+	An open loop needs you	Egy nyitott ügy rád vár
+	Approval taken back	Jóváhagyás visszavonva
+	Approve and send	Jóváhagyás és küldés
+	Approve the first message	Az első üzenet jóváhagyása
+	Approve this message	Az üzenet jóváhagyása
+	Ask before every message the AI sends	Kérdezzen meg minden MI által küldött üzenet előtt
+	Ask for read receipts	Olvasási visszaigazolás kérése
+	Asked because {why}	Megkérdezve, mert {why}
+	Asked for your approval	Jóváhagyás kérve
+	Cancel send	Küldés visszavonása
+	Couldn't be sent	Nem sikerült elküldeni
+	Delivered	Kézbesítve
+	Delivery delayed	Kézbesítés késik
+	Delivery failed	Sikertelen kézbesítés
+	Delivery failed: {why}	Sikertelen kézbesítés: {why}
+	Due {day}	Esedékes: {day}
+	Flagged to follow up, sent {when}	Követésre megjelölve, elküldve: {when}
+	Follow-ups left without asking: {count}, until {when}	Kérdés nélkül hátralévő emlékeztetők: {count}, eddig: {when}
+	Follow-ups without asking	Emlékeztetők kérdés nélkül
+	For	Időtartam
+	Goes {when} unless you cancel it	Elküldés: {when}, hacsak nem vonod vissza
+	Held in the Outbox	Visszatartva a kimenő üzenetek között
+	Its approval is used up: its next message is asked	A jóváhagyás elfogyott: a következő üzenetről kérdezünk
+	Its message goes once you approve it	Az üzenet a jóváhagyás után megy el
+	Last message, {when}	Utolsó üzenet: {when}
+	Last report: {what}, {when}	Utolsó jelentés: {what}, {when}
+	MailCraft's AI couldn't work on it	A MailCraft MI-je nem tudott dolgozni rajta
+	MailCraft's AI is reading the reply	A MailCraft MI-je olvassa a választ
+	MailCraft's AI is writing the next message	A MailCraft MI-je írja a következő üzenetet
+	MailCraft's AI looks at it again {when}	A MailCraft MI-je újra megnézi: {when}
+	MailCraft's AI tries again {when}	A MailCraft MI-je újra próbálkozik: {when}
+	MailCraft's AI worked on it	A MailCraft MI-je dolgozott rajta
+	Mark done	Megjelölés késznek
+	No answer yet, sent {when}	Még nincs válasz, elküldve: {when}
+	No report yet	Még nincs jelentés
+	Nothing more goes without asking: each later message is asked	Kérdés nélkül semmi más nem megy: minden további üzenetről kérdezünk
+	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Semmi sem vár senkire. Itt jelenik meg a MailCraft MI-jének levélben végzett munkája és a választ váró elküldött levelek.
+	Open MailCraft to see it.	Nyisd meg a MailCraftot a megtekintéshez.
+	Open loops	Nyitott ügyek
+	Passed on: no report comes	Továbbítva: jelentés nem érkezik
+	Paused: nothing is sent and MailCraft's AI doesn't work on it	Szüneteltetve: semmi sem megy el, és a MailCraft MI-je nem dolgozik rajta
+	Read by them	A címzett elolvasta
+	Read receipt came back	Olvasási visszaigazolás érkezett
+	Recently done	Nemrég lezárva
+	Reopen	Újranyitás
+	Reopened	Újranyitva
+	Reply came	Válasz érkezett
+	Resumed	Folytatva
+	Show in Inbox	Megjelenítés a beérkezett üzenetek között
+	Someone else wrote	Valaki más írt
+	Started	Elindítva
+	The open loops are locked: their key isn't in this computer's keychain.	A nyitott ügyek zárolva vannak: a kulcsuk nincs a számítógép kulcskarikáján.
+	The server sends no delivery reports	A kiszolgáló nem küld kézbesítési jelentést
+	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Ezután egy emlékeztető megy {people} részére ebben a beszélgetésben kérdés nélkül, {days} napig
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Ezután legfeljebb {count} emlékeztető megy {people} részére ebben a beszélgetésben kérdés nélkül, {days} napig
+	Track as an open loop	Követés nyitott ügyként
+	Waiting on others	Másokra vár
+	Waits for a reply	Válaszra vár
+	Waits for a reply until {when}	Válaszra vár eddig: {when}
+	With {names}	Résztvevők: {names}
+	Work MailCraft's AI does by mail, and mail you wait on	A MailCraft MI-jének levélben végzett munkája és a levelek, amelyekre vársz
+	Working	Folyamatban
+	You approved it	Jóváhagytad
+	You cancelled it	Visszavontad
+	You declined it	Elutasítottad
+	answered {when}	válaszolt: {when}
+	read {when}	olvasta: {when}
+	{names} and {n} more	{names} és még {n}

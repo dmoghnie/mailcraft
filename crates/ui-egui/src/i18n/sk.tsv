@@ -3569,3 +3569,73 @@ count	occurrences	opakovaní
 	Given: {shape}	Dostal: {shape}
 	Gave back: {size}	Vrátil: {size}
 	Tools and your decisions: {n} s	Nástroje a vaše rozhodnutia: {n} s
+	A message waits for your approval	Správa čaká na vaše schválenie
+	Add at least one address to send it to	Pridajte aspoň jednu adresu príjemcu
+	An open loop needs you	Otvorená slučka potrebuje vašu pozornosť
+	Approval taken back	Schválenie odvolané
+	Approve and send	Schváliť a odoslať
+	Approve the first message	Schváliť prvú správu
+	Approve this message	Schváliť túto správu
+	Ask before every message the AI sends	Pýtať sa pred každou správou, ktorú AI pošle
+	Ask for read receipts	Žiadať potvrdenia o prečítaní
+	Asked because {why}	Opýtané, pretože {why}
+	Asked for your approval	Požiadané o vaše schválenie
+	Cancel send	Zrušiť odoslanie
+	Couldn't be sent	Nepodarilo sa odoslať
+	Delivered	Doručené
+	Delivery delayed	Doručenie meškané
+	Delivery failed	Doručenie zlyhalo
+	Delivery failed: {why}	Doručenie zlyhalo: {why}
+	Due {day}	Termín {day}
+	Flagged to follow up, sent {when}	Označené na spracovanie, odoslané {when}
+	Follow-ups left without asking: {count}, until {when}	Zostávajúce pripomenutia bez pýtania: {count}, do {when}
+	Follow-ups without asking	Pripomenutia bez pýtania
+	For	Počas
+	Goes {when} unless you cancel it	Odíde {when}, ak to nezrušíte
+	Held in the Outbox	Zadržané v pošte na odoslanie
+	Its approval is used up: its next message is asked	Schválenie je vyčerpané: na ďalšiu správu sa opýtame
+	Its message goes once you approve it	Správa odíde, keď ju schválite
+	Last message, {when}	Posledná správa, {when}
+	Last report: {what}, {when}	Posledná správa o doručení: {what}, {when}
+	MailCraft's AI couldn't work on it	AI v MailCraft na tom nemohla pracovať
+	MailCraft's AI is reading the reply	AI v MailCraft číta odpoveď
+	MailCraft's AI is writing the next message	AI v MailCraft píše ďalšiu správu
+	MailCraft's AI looks at it again {when}	AI v MailCraft sa k tomu vráti {when}
+	MailCraft's AI tries again {when}	AI v MailCraft to skúsi znova {when}
+	MailCraft's AI worked on it	AI v MailCraft na tom pracovala
+	Mark done	Označiť ako hotové
+	No answer yet, sent {when}	Zatiaľ bez odpovede, odoslané {when}
+	No report yet	Zatiaľ bez správy
+	Nothing more goes without asking: each later message is asked	Nič ďalšie neodíde bez pýtania: na každú ďalšiu správu sa opýtame
+	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Nič na nikoho nečaká. Tu sa zobrazí práca, ktorú AI v MailCraft robí cez poštu, a odoslaná pošta čakajúca na odpoveď.
+	Open MailCraft to see it.	Otvorte MailCraft a pozrite si to.
+	Open loops	Otvorené slučky
+	Passed on: no report comes	Odovzdané ďalej: správa nepríde
+	Paused: nothing is sent and MailCraft's AI doesn't work on it	Pozastavené: nič sa neodosiela a AI v MailCraft na tom nepracuje
+	Read by them	Prečítané príjemcom
+	Read receipt came back	Prišlo potvrdenie o prečítaní
+	Recently done	Nedávno dokončené
+	Reopen	Znova otvoriť
+	Reopened	Znova otvorené
+	Reply came	Prišla odpoveď
+	Resumed	Obnovené
+	Show in Inbox	Zobraziť v doručenej pošte
+	Someone else wrote	Napísal niekto iný
+	Started	Začaté
+	The open loops are locked: their key isn't in this computer's keychain.	Otvorené slučky sú zamknuté: ich kľúč nie je v kľúčenke tohto počítača.
+	The server sends no delivery reports	Server neposiela správy o doručení
+	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Potom jedno pripomenutie pre {people} v tejto konverzácii odíde bez pýtania, počas {days} dní
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Potom až {count} pripomenutí pre {people} v tejto konverzácii odíde bez pýtania, počas {days} dní
+	Track as an open loop	Sledovať ako otvorenú slučku
+	Waiting on others	Čaká sa na iných
+	Waits for a reply	Čaká na odpoveď
+	Waits for a reply until {when}	Čaká na odpoveď do {when}
+	With {names}	S: {names}
+	Work MailCraft's AI does by mail, and mail you wait on	Práca, ktorú AI v MailCraft robí cez poštu, a pošta, na ktorú čakáte
+	Working	Rozpracované
+	You approved it	Schválili ste
+	You cancelled it	Zrušili ste
+	You declined it	Odmietli ste
+	answered {when}	odpovedané {when}
+	read {when}	prečítané {when}
+	{names} and {n} more	{names} a ďalší {n}

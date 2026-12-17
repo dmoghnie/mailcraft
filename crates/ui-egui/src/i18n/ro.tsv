@@ -3557,3 +3557,73 @@ count	occurrences	apariții
 	Given: {shape}	A primit: {shape}
 	Gave back: {size}	A returnat: {size}
 	Tools and your decisions: {n} s	Instrumente și deciziile dvs.: {n} s
+	A message waits for your approval	Un mesaj așteaptă aprobarea ta
+	Add at least one address to send it to	Adaugă cel puțin o adresă căreia să-i fie trimis
+	An open loop needs you	O buclă deschisă are nevoie de tine
+	Approval taken back	Aprobare retrasă
+	Approve and send	Aprobă și trimite
+	Approve the first message	Aprobă primul mesaj
+	Approve this message	Aprobă acest mesaj
+	Ask before every message the AI sends	Întreabă înainte de fiecare mesaj trimis de AI
+	Ask for read receipts	Cere confirmări de citire
+	Asked because {why}	Întrebat pentru că {why}
+	Asked for your approval	S-a cerut aprobarea ta
+	Cancel send	Anulează trimiterea
+	Couldn't be sent	Nu a putut fi trimis
+	Delivered	Livrat
+	Delivery delayed	Livrare întârziată
+	Delivery failed	Livrare eșuată
+	Delivery failed: {why}	Livrare eșuată: {why}
+	Due {day}	Scadent {day}
+	Flagged to follow up, sent {when}	Marcat pentru urmărire, trimis {when}
+	Follow-ups left without asking: {count}, until {when}	Reveniri rămase fără întrebare: {count}, până la {when}
+	Follow-ups without asking	Reveniri fără întrebare
+	For	Timp de
+	Goes {when} unless you cancel it	Pleacă {when}, dacă nu îl anulezi
+	Held in the Outbox	Reținut în Outbox
+	Its approval is used up: its next message is asked	Aprobarea s-a epuizat: următorul mesaj va fi întrebat
+	Its message goes once you approve it	Mesajul pleacă după ce îl aprobi
+	Last message, {when}	Ultimul mesaj, {when}
+	Last report: {what}, {when}	Ultimul raport: {what}, {when}
+	MailCraft's AI couldn't work on it	AI-ul MailCraft nu a putut lucra la asta
+	MailCraft's AI is reading the reply	AI-ul MailCraft citește răspunsul
+	MailCraft's AI is writing the next message	AI-ul MailCraft scrie următorul mesaj
+	MailCraft's AI looks at it again {when}	AI-ul MailCraft revine asupra lui {when}
+	MailCraft's AI tries again {when}	AI-ul MailCraft încearcă din nou {when}
+	MailCraft's AI worked on it	AI-ul MailCraft a lucrat la asta
+	Mark done	Marchează ca terminat
+	No answer yet, sent {when}	Niciun răspuns încă, trimis {when}
+	No report yet	Niciun raport încă
+	Nothing more goes without asking: each later message is asked	Nimic altceva nu pleacă fără întrebare: fiecare mesaj ulterior va fi întrebat
+	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Nimic nu așteaptă pe nimeni. Aici apar munca pe care AI-ul MailCraft o face prin e-mail și mesajele trimise care așteaptă un răspuns.
+	Open MailCraft to see it.	Deschide MailCraft ca să vezi.
+	Open loops	Bucle deschise
+	Passed on: no report comes	Transmis mai departe: nu vine niciun raport
+	Paused: nothing is sent and MailCraft's AI doesn't work on it	În pauză: nu se trimite nimic și AI-ul MailCraft nu lucrează la asta
+	Read by them	Citit de destinatar
+	Read receipt came back	A sosit confirmarea de citire
+	Recently done	Terminate recent
+	Reopen	Redeschide
+	Reopened	Redeschis
+	Reply came	A sosit un răspuns
+	Resumed	Reluat
+	Show in Inbox	Arată în Inbox
+	Someone else wrote	A scris altcineva
+	Started	Început
+	The open loops are locked: their key isn't in this computer's keychain.	Buclele deschise sunt blocate: cheia lor nu se află în breloc pe acest computer.
+	The server sends no delivery reports	Serverul nu trimite rapoarte de livrare
+	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Apoi o revenire către {people} în această conversație pleacă fără întrebare, timp de {days} zile
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Apoi până la {count} reveniri către {people} în această conversație pleacă fără întrebare, timp de {days} zile
+	Track as an open loop	Urmărește ca buclă deschisă
+	Waiting on others	Se așteaptă alții
+	Waits for a reply	Așteaptă un răspuns
+	Waits for a reply until {when}	Așteaptă un răspuns până la {when}
+	With {names}	Cu {names}
+	Work MailCraft's AI does by mail, and mail you wait on	Munca pe care AI-ul MailCraft o face prin e-mail și mesajele pe care le aștepți
+	Working	În lucru
+	You approved it	L-ai aprobat
+	You cancelled it	L-ai anulat
+	You declined it	L-ai refuzat
+	answered {when}	a răspuns {when}
+	read {when}	citit {when}
+	{names} and {n} more	{names} și încă {n}

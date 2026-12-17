@@ -2,10 +2,11 @@
 //! card for each tool it called) under one line saying how long it worked, how many steps and
 //! which model. Open while it works, folded once it stops (it answered, waits on the person,
 //! was stopped or failed). What it proposes stays out of the fold, to be decided on, and a
-//! message it wrote shows as a draft card. The model's plan, where the reply wrote it, is over
-//! it all (`plan`).
+//! message it wrote shows as a draft card, and a loop's message to approve as the loop's approval
+//! card. The model's plan, where the reply wrote it, is over it all (`plan`).
 
 use egui::{RichText, Ui};
+use mailcraft_engine::loops::SEND_IN_LOOP;
 use mailcraft_engine::model::{AiRole, AiToolCall};
 use mailcraft_engine::{AiProfile, Chat, ReplyTrace, RunState, Session, ToolRun};
 
@@ -175,10 +176,26 @@ fn trail(
     });
 }
 
+/// A loop's message waiting for approval, `run`: the loop's approval card, as Open loops shows
+/// it (how many follow-ups may go after it, for how long). Whether it was shown.
+fn loop_card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, run: &ToolRun, acts: &mut Vec<Action>) -> bool {
+    if run.tool != SEND_IN_LOOP || run.state != RunState::Proposed {
+        return false;
+    }
+    let Some(l) = s.loop_awaiting(&chat.id, &run.call) else { return false };
+    let Some(asked) = &l.asked else { return false };
+    ui.add_space(4.0);
+    crate::panes::loops::approval::card(t, ui, l, &run.call, asked, acts);
+    true
+}
+
 /// What waits for the person's decision (the model's own changes and its scripts'), and the
 /// messages it wrote: out of the fold.
 fn decided(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, chat: &Chat, runs: &[(&AiToolCall, &ToolRun)], acts: &mut Vec<Action>) {
     for (call, run) in runs {
+        if loop_card(ui, s, t, chat, run, acts) {
+            continue;
+        }
         if run.tool == WRITE && matches!(run.state, RunState::Proposed | RunState::Done) {
             draft_card::show(ui, s, t, a, chat, run, &call.input, acts);
         } else if run.state == RunState::Proposed {
@@ -188,6 +205,9 @@ fn decided(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, chat: &Cha
             }
         }
         for part in chat.runs.iter().filter(|r| r.part_of.as_deref() == Some(call.id.as_str()) && !r.input.is_null()) {
+            if loop_card(ui, s, t, chat, part, acts) {
+                continue;
+            }
             if part.tool == WRITE && matches!(part.state, RunState::Proposed | RunState::Done) {
                 draft_card::show(ui, s, t, a, chat, part, &part.input, acts);
             } else if part.state == RunState::Proposed {

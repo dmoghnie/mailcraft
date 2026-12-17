@@ -3559,3 +3559,73 @@ count	occurrences	مرات
 	Given: {shape}	تلقّى: {shape}
 	Gave back: {size}	أعاد: {size}
 	Tools and your decisions: {n} s	الأدوات وقراراتك: {n} ث
+	A message waits for your approval	رسالة بانتظار موافقتك
+	Add at least one address to send it to	أضف عنوانًا واحدًا على الأقل لإرسالها إليه
+	An open loop needs you	حلقة مفتوحة تحتاج إليك
+	Approval taken back	تم سحب الموافقة
+	Approve and send	الموافقة والإرسال
+	Approve the first message	الموافقة على الرسالة الأولى
+	Approve this message	الموافقة على هذه الرسالة
+	Ask before every message the AI sends	اسأل قبل كل رسالة يرسلها الذكاء الاصطناعي
+	Ask for read receipts	طلب إيصالات القراءة
+	Asked because {why}	طُلب ذلك لأن {why}
+	Asked for your approval	طُلبت موافقتك
+	Cancel send	إلغاء الإرسال
+	Couldn't be sent	تعذّر الإرسال
+	Delivered	تم التسليم
+	Delivery delayed	تأخّر التسليم
+	Delivery failed	فشل التسليم
+	Delivery failed: {why}	فشل التسليم: {why}
+	Due {day}	الاستحقاق {day}
+	Flagged to follow up, sent {when}	مُعلَّمة للمتابعة، أُرسلت {when}
+	Follow-ups left without asking: {count}, until {when}	المتابعات المتبقية دون سؤال: {count}، حتى {when}
+	Follow-ups without asking	متابعات دون سؤال
+	For	لمدة
+	Goes {when} unless you cancel it	تُرسل {when} ما لم تلغها
+	Held in the Outbox	محجوزة في علبة الصادر
+	Its approval is used up: its next message is asked	استُنفدت موافقته: ستُطلب موافقتك على رسالته التالية
+	Its message goes once you approve it	تُرسل رسالته بعد موافقتك
+	Last message, {when}	آخر رسالة، {when}
+	Last report: {what}, {when}	آخر تقرير: {what}، {when}
+	MailCraft's AI couldn't work on it	لم يتمكن الذكاء الاصطناعي في MailCraft من العمل عليها
+	MailCraft's AI is reading the reply	يقرأ الذكاء الاصطناعي في MailCraft الرد
+	MailCraft's AI is writing the next message	يكتب الذكاء الاصطناعي في MailCraft الرسالة التالية
+	MailCraft's AI looks at it again {when}	يعود إليها الذكاء الاصطناعي في MailCraft {when}
+	MailCraft's AI tries again {when}	يحاول الذكاء الاصطناعي في MailCraft مجددًا {when}
+	MailCraft's AI worked on it	عمل عليها الذكاء الاصطناعي في MailCraft
+	Mark done	وضع علامة منجز
+	No answer yet, sent {when}	لا رد بعد، أُرسلت {when}
+	No report yet	لا تقرير بعد
+	Nothing more goes without asking: each later message is asked	لا يُرسل شيء آخر دون سؤال: ستُسأل عن كل رسالة لاحقة
+	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	لا شيء ينتظر أحدًا. يظهر هنا العمل الذي يؤديه الذكاء الاصطناعي في MailCraft عبر البريد، والبريد المرسل الذي ينتظر ردًا.
+	Open MailCraft to see it.	افتح MailCraft لرؤيتها.
+	Open loops	الحلقات المفتوحة
+	Passed on: no report comes	تم التمرير: لن يصل تقرير
+	Paused: nothing is sent and MailCraft's AI doesn't work on it	متوقفة مؤقتًا: لا يُرسل شيء ولا يعمل عليها الذكاء الاصطناعي في MailCraft
+	Read by them	قرأها المستلم
+	Read receipt came back	وصل إيصال القراءة
+	Recently done	أُنجزت مؤخرًا
+	Reopen	إعادة فتح
+	Reopened	أُعيد فتحها
+	Reply came	وصل رد
+	Resumed	استُؤنفت
+	Show in Inbox	إظهار في علبة الوارد
+	Someone else wrote	كتب شخص آخر
+	Started	بدأت
+	The open loops are locked: their key isn't in this computer's keychain.	الحلقات المفتوحة مقفلة: مفتاحها غير موجود في سلسلة مفاتيح هذا الحاسوب.
+	The server sends no delivery reports	الخادم لا يرسل تقارير التسليم
+	Then one follow-up to {people} in this conversation goes without asking, for {days} days	ثم تُرسل متابعة واحدة إلى {people} في هذه المحادثة دون سؤال، لمدة {days} يومًا
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	ثم تُرسل حتى {count} متابعات إلى {people} في هذه المحادثة دون سؤال، لمدة {days} يومًا
+	Track as an open loop	تتبّع كحلقة مفتوحة
+	Waiting on others	بانتظار الآخرين
+	Waits for a reply	بانتظار رد
+	Waits for a reply until {when}	بانتظار رد حتى {when}
+	With {names}	مع {names}
+	Work MailCraft's AI does by mail, and mail you wait on	العمل الذي يؤديه الذكاء الاصطناعي في MailCraft عبر البريد، والبريد الذي تنتظره
+	Working	قيد العمل
+	You approved it	وافقت عليها
+	You cancelled it	ألغيتها
+	You declined it	رفضتها
+	answered {when}	رد {when}
+	read {when}	قُرئت {when}
+	{names} and {n} more	{names} و{n} آخرون

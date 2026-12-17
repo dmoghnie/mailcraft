@@ -362,6 +362,14 @@ impl MailApp {
             let body = self.automation_said(&r);
             self.notify_mail(ctx, &tf!("{name} ran", name = r.name), &body, Vec::new(), None, false, false);
         }
+        // Open loops that came to need the person: a message to approve, or one escalated. One
+        // of an account kept online only doesn't say its goal, as its new mail names no one.
+        for l in self.session.take_loop_attention() {
+            let title = if l.approve { tl!("A message waits for your approval") } else { tl!("An open loop needs you") };
+            let private = self.session.account(&l.account).is_some_and(|a| a.config.keeps_online());
+            let body = if private { tl!("Open MailCraft to see it.").to_string() } else { l.goal };
+            self.notify_mail(ctx, title, &body, Vec::new(), None, private, false);
+        }
         let unread = self.session.inbox_unread();
         let view = match self.session.module {
             Module::Mail => view_title(&self.session),

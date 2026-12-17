@@ -152,6 +152,8 @@ pub(crate) enum Do {
     StopBackup,
     BackupNow,
     BackupOptions,
+    /// Open loops shown: some wait for the person.
+    OpenLoops,
 }
 
 impl Do {
@@ -168,6 +170,7 @@ impl Do {
             Do::StopBackup => Action::FolderBackup(BackupAction::Stop),
             Do::BackupNow => Action::FolderBackup(BackupAction::Now),
             Do::BackupOptions => Action::FolderBackup(BackupAction::Options),
+            Do::OpenLoops => Action::Run("folder.loops", json!({})),
         }
     }
 }
@@ -284,6 +287,19 @@ impl Activity {
             {
                 self.needs.push(replies::problem(a, v, &s.clock));
             }
+        }
+        // Open loops waiting for the person (a message to approve, one escalated): the button's
+        // dot, not the bar over the panes; a notification told of each as it came.
+        let loops = s.loops_need_you();
+        if loops > 0 {
+            self.needs.push(Problem {
+                key: "loops".into(),
+                icon: Icon::Task,
+                title: tl!("Open loops").into(),
+                detail: tf!("Waiting for you: {n}", n = loops),
+                severity: Severity::Info,
+                action: Some(("Show", Do::OpenLoops)),
+            });
         }
         if s.send_receive.unseen_error {
             let first = s.send_receive.open().find(|r| r.transfer.state == TransferState::Failed);

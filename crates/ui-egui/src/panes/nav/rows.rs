@@ -87,11 +87,13 @@ pub(super) fn section_header(ui: &mut Ui, t: &Tokens, label: &str, open: bool) -
 }
 
 /// What a folder row counts: its unread mail, bold in the accent colour, or (Drafts) the items
-/// it holds, in brackets so they don't read as unread, as Outlook shows Drafts (issue #52).
+/// it holds, in brackets so they don't read as unread, as Outlook shows Drafts (issue #52); or
+/// (Open loops) what waits for the person, shown as unread mail is.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Count {
     Unread(u32),
     Items(u32),
+    Waiting(u32),
 }
 
 /// What a row is and takes: the one shown, one mail and folders are dropped on, one dragged.
@@ -114,12 +116,13 @@ pub(super) fn row(ui: &mut Ui, t: &Tokens, icon: Icon, label: &str, count: Count
     let RowIs { selected, drop_ok, draggable } = is;
     let size = sizes(ui);
     let h = size.row;
-    let unread = if let Count::Unread(n) = count { n } else { 0 };
+    let unread = if let Count::Unread(n) | Count::Waiting(n) = count { n } else { 0 };
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), h), if draggable { Sense::click_and_drag() } else { Sense::click() });
     // To a screen reader, a folder is one choice among the folders: its name, and its unread count.
     let spoken = match count {
         Count::Unread(n) if n > 0 => format!("{label}, {}", tf!("Unread: {n}", n = n)),
         Count::Items(n) if n > 0 => format!("{label}, {}", tf!("Items: {n}", n = n)),
+        Count::Waiting(n) if n > 0 => format!("{label}, {}", tf!("Waiting for you: {n}", n = n)),
         _ => label.to_string(),
     };
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::TreeItem, ui.is_enabled(), selected, &spoken));
@@ -143,7 +146,7 @@ pub(super) fn row(ui: &mut Ui, t: &Tokens, icon: Icon, label: &str, count: Count
     let ir = m.rect(egui::Rect::from_min_size(egui::pos2(x, rect.center().y - 8.0), vec2(16.0, 16.0)));
     icons::paint(ui.painter(), ir, icon, if selected { t.accent } else { t.dim });
     let font = if unread > 0 || selected { theme::semibold(size.text) } else { theme::regular(size.text) };
-    let counted = matches!(count, Count::Unread(n) | Count::Items(n) if n > 0);
+    let counted = matches!(count, Count::Unread(n) | Count::Items(n) | Count::Waiting(n) if n > 0);
     let inset = corner_inset(ui, rect);
     let text_right = rect.max.x - inset - if counted { 40.0 } else { 8.0 };
     // One line, cut to "…" in a narrow pane (it wrapped, two or three lines in a row of one), the
@@ -155,7 +158,7 @@ pub(super) fn row(ui: &mut Ui, t: &Tokens, icon: Icon, label: &str, count: Count
     // Unread: a small badge, the soft accent with the number in the accent (a bare number);
     // Drafts' count of items as it was.
     match count {
-        Count::Unread(n) if n > 0 => {
+        Count::Unread(n) | Count::Waiting(n) if n > 0 => {
             let g = ui.painter().layout_no_wrap(n.to_string(), theme::semibold(crate::sizes::CAPTION), t.accent);
             let w = (g.size().x + 12.0).max(20.0);
             let badge = m.rect(egui::Rect::from_min_size(egui::pos2(rect.max.x - 8.0 - inset - w, rect.center().y - 9.0), vec2(w, 18.0)));

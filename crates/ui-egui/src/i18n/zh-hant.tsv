@@ -3563,3 +3563,73 @@ count	occurrences	次
 	Given: {shape}	收到：{shape}
 	Gave back: {size}	傳回：{size}
 	Tools and your decisions: {n} s	工具與你的決定：{n} 秒
+	A message waits for your approval	有一封郵件等待你的核准
+	Add at least one address to send it to	請至少新增一個收件地址
+	An open loop needs you	有一個進行中的跟進需要你處理
+	Approval taken back	已撤回核准
+	Approve and send	核准並傳送
+	Approve the first message	核准第一封郵件
+	Approve this message	核准這封郵件
+	Ask before every message the AI sends	AI 傳送每封郵件前先詢問
+	Ask for read receipts	要求讀取回條
+	Asked because {why}	詢問原因：{why}
+	Asked for your approval	已請求你的核准
+	Cancel send	取消傳送
+	Couldn't be sent	無法傳送
+	Delivered	已送達
+	Delivery delayed	送達延遲
+	Delivery failed	送達失敗
+	Delivery failed: {why}	送達失敗：{why}
+	Due {day}	截止 {day}
+	Flagged to follow up, sent {when}	已標示待跟進，傳送於 {when}
+	Follow-ups left without asking: {count}, until {when}	無需詢問的剩餘跟進：{count}，截至 {when}
+	Follow-ups without asking	無需詢問的跟進
+	For	期限
+	Goes {when} unless you cancel it	將於 {when} 送出，除非你取消
+	Held in the Outbox	暫存在寄件匣
+	Its approval is used up: its next message is asked	核准已用完：下一封郵件將先詢問你
+	Its message goes once you approve it	你核准後郵件即送出
+	Last message, {when}	最後一封郵件，{when}
+	Last report: {what}, {when}	最新報告：{what}，{when}
+	MailCraft's AI couldn't work on it	MailCraft 的 AI 無法處理
+	MailCraft's AI is reading the reply	MailCraft 的 AI 正在閱讀回覆
+	MailCraft's AI is writing the next message	MailCraft 的 AI 正在撰寫下一封郵件
+	MailCraft's AI looks at it again {when}	MailCraft 的 AI 將於 {when} 再次查看
+	MailCraft's AI tries again {when}	MailCraft 的 AI 將於 {when} 重試
+	MailCraft's AI worked on it	MailCraft 的 AI 已處理
+	Mark done	標示為完成
+	No answer yet, sent {when}	尚未回覆，傳送於 {when}
+	No report yet	尚無報告
+	Nothing more goes without asking: each later message is asked	此後不會未經詢問就傳送：之後每封郵件都會先詢問
+	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	沒有待處理的事項。MailCraft 的 AI 透過郵件進行的工作，以及等待回覆的已傳送郵件，會顯示在這裡。
+	Open MailCraft to see it.	開啟 MailCraft 查看。
+	Open loops	進行中的跟進
+	Passed on: no report comes	已轉交：不會收到報告
+	Paused: nothing is sent and MailCraft's AI doesn't work on it	已暫停：不會傳送任何郵件，MailCraft 的 AI 也不會處理
+	Read by them	對方已讀
+	Read receipt came back	已收到讀取回條
+	Recently done	最近完成
+	Reopen	重新開啟
+	Reopened	已重新開啟
+	Reply came	收到回覆
+	Resumed	已恢復
+	Show in Inbox	在收件匣中顯示
+	Someone else wrote	其他人寫了郵件
+	Started	已開始
+	The open loops are locked: their key isn't in this computer's keychain.	進行中的跟進已鎖定：此電腦的鑰匙圈中沒有它們的金鑰。
+	The server sends no delivery reports	伺服器不傳送送達報告
+	Then one follow-up to {people} in this conversation goes without asking, for {days} days	之後 {days} 天內，此對話中寄給 {people} 的一封跟進郵件無需詢問即可傳送
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	之後 {days} 天內，此對話中寄給 {people} 的跟進郵件最多 {count} 封無需詢問即可傳送
+	Track as an open loop	作為進行中的跟進來追蹤
+	Waiting on others	等待他人
+	Waits for a reply	等待回覆
+	Waits for a reply until {when}	等待回覆，截至 {when}
+	With {names}	對方：{names}
+	Work MailCraft's AI does by mail, and mail you wait on	MailCraft 的 AI 透過郵件進行的工作，以及你在等的郵件
+	Working	處理中
+	You approved it	你已核准
+	You cancelled it	你已取消
+	You declined it	你已拒絕
+	answered {when}	{when} 已回覆
+	read {when}	{when} 已讀
+	{names} and {n} more	{names} 等另外 {n} 人

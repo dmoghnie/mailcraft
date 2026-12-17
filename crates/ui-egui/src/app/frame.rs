@@ -704,6 +704,14 @@ impl MailApp {
             };
             match (other, pane) {
                 _ if module == Module::Files => self.files_panes(ui, list_frame, acts),
+                // Open loops in place of the list and the message (one being written shows).
+                _ if module == Module::Mail && self.session.view == mailcraft_engine::View::Loops => {
+                    let writing = self.session.compose.is_some();
+                    let main = egui::CentralPanel::default().frame(list_frame).show(ui, |ui| {
+                        if writing { reading::show(&mut self.session, &mut self.ui, ui, acts) } else { loops::show(&mut self.session, &t, ui, acts) }
+                    });
+                    self.ui.panes.push((if writing { Pane::Reading } else { Pane::List }, main.response.rect));
+                }
                 (Some(show), _) => {
                     let main = egui::CentralPanel::default().frame(egui::Frame::new().fill(t.surface)).show(ui, |ui| {
                         show(&self.session, &mut self.ui, ui, acts);

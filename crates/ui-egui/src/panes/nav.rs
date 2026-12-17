@@ -182,6 +182,18 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
                 acts.push(Action::Run("folder.outbox", json!({})));
             }
         }
+        // Open loops: once there are any, or MailCraft's AI is set up to work on some; what
+        // waits for the person counted.
+        if s.loops_kept() || !s.prefs.ai.profiles.is_empty() || s.view == View::Loops {
+            let sel = s.view == View::Loops && s.search.is_none();
+            let n = u32::try_from(s.loops_need_you()).unwrap_or(u32::MAX);
+            if row(ui, t, Icon::Task, tl!("Open loops"), Count::Waiting(n), 0, RowIs::selected(sel))
+                .on_hover_text(tl!("Work MailCraft's AI does by mail, and mail you wait on"))
+                .clicked()
+            {
+                acts.push(Action::Run("folder.loops", json!({})));
+            }
+        }
         // Apart from what's above, when there's anything (issue #188: room above the first
         // account too).
         if ui.cursor().min.y > top {
