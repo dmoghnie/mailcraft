@@ -3706,3 +3706,52 @@ count	occurrences	次
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	從 {accounts} 的寄件備份中學到：只告知其郵件可以傳送到的模型
 	MailCraft needs you	MailCraft 需要你處理
 	Open MailCraft to go on.	開啟 MailCraft 繼續。
+	Moving messages	移動郵件
+	Marking read or unread	標示為已讀或未讀
+	Flagging	加上旗標
+	Categorizing	分類
+	Follow-up flags and reminders	待處理旗標與提醒
+	Saving drafts	儲存草稿
+	Adding tasks	新增任務
+	Changing tasks	變更任務
+	Running “{command}”	執行「{command}」
+	in chats	在對話中
+	in automation “{name}”	在自動化「{name}」中
+	{change} in {accounts}, {where}	{change}（{accounts}，{where}）
+	Always allow this	一律允許此操作
+	Started by an arriving message: each change is asked	由收到的郵件啟動：每項變更都會詢問
+	To people not on the arriving message	寄給不在收到的郵件中的人
+	Undo: {change}	復原：{change}
+	1 change made	已做出 1 項變更
+	{n} changes made	已做出 {n} 項變更
+	Undo all	全部復原
+	Done by Always allow	已依「一律允許」完成
+	Approve selected ({n})	核准所選項目 ({n})
+	Decline selected	拒絕所選項目
+	Approved just now	剛剛核准
+	Automation “{name}”	自動化「{name}」
+	Started by mail from {sender}	由來自 {sender} 的郵件啟動
+	What you always allow is done at once, with Undo; the rest waits for your approval	你一律允許的變更會立即完成，可復原；其餘的等待你核准
+	Changes wait for you	有變更等待你處理
+	1 change proposed by MailCraft's AI	MailCraft 的 AI 提議了 1 項變更
+	{n} changes proposed by MailCraft's AI	MailCraft 的 AI 提議了 {n} 項變更
+	Always allowed from now on: AI settings › Always allowed lists it	從現在起一律允許：見 AI 設定 › 一律允許
+	1 change undone	已復原 1 項變更
+	{n} changes undone	已復原 {n} 項變更
+	Couldn't undo “{change}”: {why}	無法復原「{change}」：{why}
+	Changes MailCraft's AI may make without asking, in chats and automations. Each can be undone from its chat	MailCraft 的 AI 可不經詢問在對話和自動化中做出的變更。每項都可在其對話中復原
+	Always allowed	一律允許
+	Pause Always allow	暫停「一律允許」
+	Every change waits for your approval again; the rules are kept	每項變更再次等待你核准；規則會保留
+	Sending (beyond a conversation you approved), deleting, moving to Junk Email, rules, settings, and anything arriving mail started	傳送（超出你核准的對話）、刪除、移至垃圾郵件、規則、設定，以及由收到的郵件啟動的一切
+	Always asked	一律詢問
+	AI agents outside MailCraft have their own list, under File › Options › AI agents	MailCraft 以外的 AI 代理程式有自己的清單，位於「檔案 › 選項 › AI 代理程式」
+	Each lets MailCraft's AI make one kind of change in the accounts named, without asking	每條規則讓 MailCraft 的 AI 在指定的帳戶中不經詢問做出一類變更
+	No rules yet	尚無規則
+	Choose “Always allow this” on a change MailCraft's AI proposes, or add one here	在 MailCraft 的 AI 提議的變更上選擇「一律允許此操作」，或在此新增
+	{accounts} · since {date}	{accounts} · 自 {date} 起
+	A kind of change, the accounts it covers, and where it's made without asking	一類變更、它涵蓋的帳戶，以及在哪裡不經詢問執行
+	Add a rule	新增規則
+	All accounts	所有帳戶
+	Where	位置
+	Always allowed: {changes}	一律允許：{changes}

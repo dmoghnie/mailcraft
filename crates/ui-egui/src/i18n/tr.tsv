@@ -3698,3 +3698,52 @@ count	occurrences	kez
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	{accounts} gönderilmiş postalarından öğrenildi: yalnızca postalarının gidebileceği bir modele söylenir
 	MailCraft needs you	MailCraft sizi bekliyor
 	Open MailCraft to go on.	Devam etmek için MailCraft'ı açın.
+	Moving messages	İletileri taşıma
+	Marking read or unread	Okundu veya okunmadı olarak işaretleme
+	Flagging	Bayrak koyma
+	Categorizing	Kategori atama
+	Follow-up flags and reminders	Takip bayrakları ve anımsatıcılar
+	Saving drafts	Taslakları kaydetme
+	Adding tasks	Görev ekleme
+	Changing tasks	Görev değiştirme
+	Running “{command}”	“{command}” çalıştırma
+	in chats	sohbetlerde
+	in automation “{name}”	“{name}” otomasyonunda
+	{change} in {accounts}, {where}	{change}: {accounts}, {where}
+	Always allow this	Buna her zaman izin ver
+	Started by an arriving message: each change is asked	Gelen bir ileti başlattı: her değişiklik sorulur
+	To people not on the arriving message	Gelen iletide olmayan kişilere
+	Undo: {change}	Geri al: {change}
+	1 change made	1 değişiklik yapıldı
+	{n} changes made	{n} değişiklik yapıldı
+	Undo all	Tümünü geri al
+	Done by Always allow	Her zaman izin ver ile yapıldı
+	Approve selected ({n})	Seçilenleri onayla ({n})
+	Decline selected	Seçilenleri reddet
+	Approved just now	Az önce onaylandı
+	Automation “{name}”	“{name}” otomasyonu
+	Started by mail from {sender}	{sender} adresinden gelen ileti başlattı
+	What you always allow is done at once, with Undo; the rest waits for your approval	Her zaman izin verdikleriniz hemen yapılır, geri alınabilir; gerisi onayınızı bekler
+	Changes wait for you	Değişiklikler sizi bekliyor
+	1 change proposed by MailCraft's AI	MailCraft'ın yapay zekâsının önerdiği 1 değişiklik
+	{n} changes proposed by MailCraft's AI	MailCraft'ın yapay zekâsının önerdiği {n} değişiklik
+	Always allowed from now on: AI settings › Always allowed lists it	Bundan sonra her zaman izinli: Yapay zekâ ayarları › Her zaman izinli bölümünde listelenir
+	1 change undone	1 değişiklik geri alındı
+	{n} changes undone	{n} değişiklik geri alındı
+	Couldn't undo “{change}”: {why}	“{change}” geri alınamadı: {why}
+	Changes MailCraft's AI may make without asking, in chats and automations. Each can be undone from its chat	MailCraft'ın yapay zekâsının sormadan yapabileceği değişiklikler, sohbetlerde ve otomasyonlarda. Her biri kendi sohbetinden geri alınabilir
+	Always allowed	Her zaman izinli
+	Pause Always allow	Her zaman izin ver'i duraklat
+	Every change waits for your approval again; the rules are kept	Her değişiklik yeniden onayınızı bekler; kurallar korunur
+	Sending (beyond a conversation you approved), deleting, moving to Junk Email, rules, settings, and anything arriving mail started	Gönderme (onayladığınız bir konuşmanın dışında), silme, Gereksiz E-posta'ya taşıma, kurallar, ayarlar ve gelen postanın başlattığı her şey
+	Always asked	Her zaman sorulur
+	AI agents outside MailCraft have their own list, under File › Options › AI agents	MailCraft dışındaki yapay zekâ aracılarının kendi listesi vardır: Dosya › Seçenekler › Yapay zekâ aracıları
+	Each lets MailCraft's AI make one kind of change in the accounts named, without asking	Her biri, MailCraft'ın yapay zekâsının adı geçen hesaplarda bir tür değişikliği sormadan yapmasına izin verir
+	No rules yet	Henüz kural yok
+	Choose “Always allow this” on a change MailCraft's AI proposes, or add one here	MailCraft'ın yapay zekâsının önerdiği bir değişiklikte “Buna her zaman izin ver”i seçin veya buradan ekleyin
+	{accounts} · since {date}	{accounts} · {date} tarihinden beri
+	A kind of change, the accounts it covers, and where it's made without asking	Bir değişiklik türü, kapsadığı hesaplar ve sormadan nerede yapıldığı
+	Add a rule	Kural ekle
+	All accounts	Tüm hesaplar
+	Where	Nerede
+	Always allowed: {changes}	Her zaman izinli: {changes}

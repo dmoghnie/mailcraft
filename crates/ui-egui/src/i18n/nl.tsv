@@ -3693,3 +3693,52 @@ count	occurrences	keer
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Geleerd uit de verzonden e-mail van {accounts}: alleen verteld aan een model waar hun e-mail heen mag
 	MailCraft needs you	MailCraft heeft je nodig
 	Open MailCraft to go on.	Open MailCraft om verder te gaan.
+	Moving messages	Berichten verplaatsen
+	Marking read or unread	Als gelezen of ongelezen markeren
+	Flagging	Markeren met vlag
+	Categorizing	Categoriseren
+	Follow-up flags and reminders	Opvolgvlaggen en herinneringen
+	Saving drafts	Concepten opslaan
+	Adding tasks	Taken toevoegen
+	Changing tasks	Taken wijzigen
+	Running “{command}”	‘{command}’ uitvoeren
+	in chats	in chats
+	in automation “{name}”	in automatisering ‘{name}’
+	{change} in {accounts}, {where}	{change} in {accounts}, {where}
+	Always allow this	Dit altijd toestaan
+	Started by an arriving message: each change is asked	Gestart door een binnenkomend bericht: elke wijziging wordt gevraagd
+	To people not on the arriving message	Aan mensen die niet op het binnenkomende bericht staan
+	Undo: {change}	Ongedaan maken: {change}
+	1 change made	1 wijziging gedaan
+	{n} changes made	{n} wijzigingen gedaan
+	Undo all	Alles ongedaan maken
+	Done by Always allow	Gedaan via Altijd toestaan
+	Approve selected ({n})	Selectie goedkeuren ({n})
+	Decline selected	Selectie weigeren
+	Approved just now	Zojuist goedgekeurd
+	Automation “{name}”	Automatisering ‘{name}’
+	Started by mail from {sender}	Gestart door een bericht van {sender}
+	What you always allow is done at once, with Undo; the rest waits for your approval	Wat je altijd toestaat, gebeurt meteen, met Ongedaan maken; de rest wacht op je goedkeuring
+	Changes wait for you	Wijzigingen wachten op je
+	1 change proposed by MailCraft's AI	1 wijziging voorgesteld door de AI van MailCraft
+	{n} changes proposed by MailCraft's AI	{n} wijzigingen voorgesteld door de AI van MailCraft
+	Always allowed from now on: AI settings › Always allowed lists it	Vanaf nu altijd toegestaan: AI-instellingen › Altijd toegestaan toont het
+	1 change undone	1 wijziging ongedaan gemaakt
+	{n} changes undone	{n} wijzigingen ongedaan gemaakt
+	Couldn't undo “{change}”: {why}	‘{change}’ kon niet ongedaan worden gemaakt: {why}
+	Changes MailCraft's AI may make without asking, in chats and automations. Each can be undone from its chat	Wijzigingen die de AI van MailCraft zonder te vragen mag doen, in chats en automatiseringen. Elke wijziging is ongedaan te maken vanuit haar chat
+	Always allowed	Altijd toegestaan
+	Pause Always allow	Altijd toestaan pauzeren
+	Every change waits for your approval again; the rules are kept	Elke wijziging wacht weer op je goedkeuring; de regels blijven bewaard
+	Sending (beyond a conversation you approved), deleting, moving to Junk Email, rules, settings, and anything arriving mail started	Verzenden (buiten een goedgekeurd gesprek), verwijderen, verplaatsen naar Ongewenste e-mail, regels, instellingen, en alles wat binnenkomende e-mail startte
+	Always asked	Altijd gevraagd
+	AI agents outside MailCraft have their own list, under File › Options › AI agents	AI-agents buiten MailCraft hebben een eigen lijst, onder Bestand › Opties › AI-agents
+	Each lets MailCraft's AI make one kind of change in the accounts named, without asking	Elke regel laat de AI van MailCraft één soort wijziging doen in de genoemde accounts, zonder te vragen
+	No rules yet	Nog geen regels
+	Choose “Always allow this” on a change MailCraft's AI proposes, or add one here	Kies ‘Dit altijd toestaan’ bij een wijziging die de AI van MailCraft voorstelt, of voeg er hier een toe
+	{accounts} · since {date}	{accounts} · sinds {date}
+	A kind of change, the accounts it covers, and where it's made without asking	Een soort wijziging, de accounts waarvoor die geldt, en waar die zonder te vragen gebeurt
+	Add a rule	Regel toevoegen
+	All accounts	Alle accounts
+	Where	Waar
+	Always allowed: {changes}	Altijd toegestaan: {changes}

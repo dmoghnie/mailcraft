@@ -5,10 +5,12 @@
 
 use egui::{Margin, RichText, Stroke, Ui};
 use mailcraft_engine::model::AiRole;
-use mailcraft_engine::{ASSISTANT_LINK, AiProfile, AiTask, Chat, ChatTurn, ContextItem, RunState, Session, ToolRun};
+use mailcraft_engine::{ASSISTANT_LINK, AiProfile, AiTask, Chat, ChatTurn, ContextItem, ReviewItem, RunState, Session, ToolRun};
 use serde_json::json;
 
 use super::{AssistantUi, markdown, reasoning, trail};
+
+pub(super) mod always;
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
 use crate::{Action, UiState, widgets};
@@ -239,7 +241,7 @@ pub(super) fn script_parts(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, ca
     let parts: Vec<&ToolRun> = chat.runs.iter().filter(|r| r.part_of.as_deref() == Some(call)).collect();
     ui.indent(("assistant-script", &chat.id, call), |ui| {
         for change in parts.iter().filter(|r| !r.input.is_null() && r.state != RunState::Proposed) {
-            card(ui, s, t, chat, change, acts);
+            card(ui, s, t, chat, (change, None), acts);
         }
         egui::CollapsingHeader::new(RichText::new(tl!("The script")).small().color(t.dim)).id_salt(("assistant-script-code", &chat.id, call)).show(
             ui,
@@ -248,19 +250,22 @@ pub(super) fn script_parts(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, ca
                     ui.add(egui::Label::new(RichText::new(code).monospace().small().color(t.dim)).wrap().selectable(true));
                 }
                 for read in parts.iter().filter(|r| r.input.is_null()) {
-                    card(ui, s, t, chat, read, acts);
+                    card(ui, s, t, chat, (read, None), acts);
                 }
             },
         );
     });
 }
 
-/// A tool the model called: what it did, or the change it proposes and whether it's made.
-pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, run: &ToolRun, acts: &mut Vec<Action>) {
+/// A tool the model called: what it did, or the change it proposes and whether it's made; `item`,
+/// a proposal as the review inbox lists it (what "Always allow this" would allow).
+pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item): (&ToolRun, Option<&ReviewItem>), acts: &mut Vec<Action>) {
     let proposed = run.state == RunState::Proposed;
     let memory = MEMORY_WRITES.contains(&run.tool.as_str()) && run.state == RunState::Ran;
     let (icon, color, state) = match run.state {
         RunState::Ran if memory && run.undone => (tool_icon(&run.tool), t.faint, Some(tl!("Undone"))),
+        RunState::Done if run.by_always && run.undone => (tool_icon(&run.tool), t.faint, Some(tl!("Undone"))),
+        RunState::Done if run.by_always => (Icon::Done, t.ok, Some(tl!("Done by Always allow"))),
         RunState::Ran | RunState::PutOff => (tool_icon(&run.tool), t.dim, None),
         RunState::Failed => (Icon::Warning, t.warn, Some(tl!("Couldn't be done"))),
         RunState::Waiting => (Icon::Clock, t.dim, Some(waiting_for(chat, run))),
@@ -298,14 +303,17 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, run: &Tool
         if memory && !run.undone && memory_undoable(s, chat, run) && ui.button(tl!("Undo")).clicked() {
             acts.push(Action::Run("memory.undoCall", json!({"chat": chat.id, "call": run.call})));
         }
+        always::asked_why(ui, t, chat, run, item);
+        always::made_unasked(ui, chat, run, acts);
         if proposed {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if widgets::primary_button(ui, tl!("Approve"), t, true).clicked() {
                     acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "call": run.call, "approve": true})));
                 }
                 if ui.button(tl!("Decline")).clicked() {
                     acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "call": run.call, "approve": false})));
                 }
+                always::offer_button(ui, s, chat, run, item, acts);
             });
         }
     });
@@ -436,10 +444,12 @@ fn trouble(ui: &mut Ui, t: &Tokens, error: &str) {
     });
 }
 
-/// Several changes wait: all of them approved, or declined, at once. A loop's message isn't
-/// among them: it's approved on its own card (the engine leaves it out of approving all too).
+/// Several changes wait: all of them approved, or declined, at once. A loop's message (its first,
+/// starting it, too) isn't among them: it's approved on its own card (the engine leaves it out of
+/// approving all too).
 fn decide_all(ui: &mut Ui, t: &Tokens, chat: &Chat, acts: &mut Vec<Action>) {
-    let waiting = chat.runs.iter().filter(|r| r.state == RunState::Proposed && r.tool != mailcraft_engine::loops::SEND_IN_LOOP).count();
+    use mailcraft_engine::loops::{SEND_IN_LOOP, START_LOOP};
+    let waiting = chat.runs.iter().filter(|r| r.state == RunState::Proposed && r.tool != SEND_IN_LOOP && r.tool != START_LOOP).count();
     if waiting < 2 {
         return;
     }

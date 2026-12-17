@@ -381,6 +381,19 @@ impl MailApp {
                 self.said_with_undo(tl!("Memory deleted").to_string());
             }
             Ok(_) if id == "memory.clear" => self.session.notice(tl!("All memory deleted").to_string(), false),
+            // Undone from a chat (a card's Undo, a reply's Undo all, the review inbox): what was
+            // put back, and what couldn't be, with why.
+            Ok(v) if id == "assistant.undoMade" || id == "assistant.undoRun" => self.said_undone(v),
+            // Approved, and always allowed from now on: said where that's changed.
+            Ok(_) if id == "assistant.decide" && params.get("always").and_then(Value::as_bool) == Some(true) => {
+                self.session.notice(tl!("Always allowed from now on: AI settings › Always allowed lists it").to_string(), false);
+            }
+            // Decided together from the review inbox: what couldn't be, said.
+            Ok(v) if id == "review.decide" => {
+                if let Some(why) = v["failed"].as_array().and_then(|f| f.first()).and_then(|f| f["why"].as_str()) {
+                    self.session.notice(crate::i18n::error(why), true);
+                }
+            }
             // The words ignored cleared (File › Options › Mail): Undo ignores them again.
             Ok(v) if id == "spelling.ignoreAll" && v["cleared"].as_u64().is_some_and(|n| n > 0) => {
                 self.said_with_undo(tl!("Ignored words cleared").to_string());
@@ -412,6 +425,20 @@ impl MailApp {
             Err(e) => self.session.notice(e.to_string(), true),
         }
         ran
+    }
+
+    /// What undoing changes MailCraft's AI made came to (`assistant.undoMade`'s answer): how many
+    /// were put back, and the first that couldn't be, with why.
+    fn said_undone(&mut self, v: &Value) {
+        let n = v["undone"].as_array().map_or(0, Vec::len);
+        if n > 0 {
+            let said = if n == 1 { tl!("1 change undone").to_string() } else { tf!("{n} changes undone", n = n) };
+            self.session.notice(said, false);
+        }
+        if let Some(f) = v["failed"].as_array().and_then(|f| f.first()) {
+            let (what, why) = (f["what"].as_str().unwrap_or_default(), f["why"].as_str().unwrap_or_default());
+            self.session.notice(tf!("Couldn't undo “{change}”: {why}", change = what, why = crate::i18n::error(why)), true);
+        }
     }
 
     /// `text` said in the corner with Undo, which undoes what was just done.

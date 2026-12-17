@@ -154,6 +154,8 @@ pub(crate) enum Do {
     BackupOptions,
     /// Open loops shown: some wait for the person.
     OpenLoops,
+    /// What MailCraft's AI proposed, waiting for the person: the review inbox shown.
+    Review,
 }
 
 impl Do {
@@ -171,6 +173,7 @@ impl Do {
             Do::BackupNow => Action::FolderBackup(BackupAction::Now),
             Do::BackupOptions => Action::FolderBackup(BackupAction::Options),
             Do::OpenLoops => Action::Run("folder.loops", json!({})),
+            Do::Review => Action::Review,
         }
     }
 }
@@ -486,6 +489,19 @@ pub(crate) fn account_words(s: &Session, a: &mailcraft_engine::AccountState) -> 
     }
 }
 
+/// Changes MailCraft's AI proposed, `n` of them, waiting for the person (an open loop's own aside:
+/// Open loops says those): the button's dot, not the bar over the panes, as the loops'.
+fn changes_waiting(n: usize) -> Option<Problem> {
+    (n > 0).then(|| Problem {
+        key: "review".into(),
+        icon: Icon::Sparkle,
+        title: tl!("Changes wait for you").into(),
+        detail: if n == 1 { tl!("1 change proposed by MailCraft's AI").to_string() } else { tf!("{n} changes proposed by MailCraft's AI", n = n) },
+        severity: Severity::Info,
+        action: Some(("Show", Do::Review)),
+    })
+}
+
 impl MailApp {
     /// Open the Activity panel, as its button does (`--cmd ui.activity` at start-up).
     pub fn open_activity(&mut self) {
@@ -497,6 +513,10 @@ impl MailApp {
     pub(crate) fn note_activity(&mut self, ctx: &egui::Context) {
         let now = ctx.input(|i| i.time);
         let mut a = Activity::of(&self.session, &self.ui.update, &self.ui.compact, &self.ui.backups, now);
+        // What MailCraft's AI proposed that waits: listed again when a chat that waits changed.
+        self.ui.assistant.review.refresh(&mut self.session);
+        a.needs.extend(changes_waiting(self.ui.assistant.review.changes()));
+        a.needs.sort_by_key(|p| p.severity);
         a.work = self.ui.activity.settle(now, a.work);
         // Drawn again when work comes to show, or as it fades once done.
         if let Some(wake) = self.ui.activity.rows.values().filter_map(|r| r.held.wake(now)).reduce(f64::min) {

@@ -211,12 +211,16 @@ pub enum Action {
     TryScript(Value),
     /// Show a chat with MailCraft's AI in its pane (an automation's), the File page put away.
     OpenChat(String),
+    /// Show what waits for the person, the review inbox, in the assistant (`ui.review`).
+    Review,
     ConnectChromeTab(String, mailcraft_engine::model::job::Secret),
     DisconnectChromeTab(String),
     /// Bring the main window to the front (after acting from a message window).
     FocusMain,
     /// Open the File page at a page.
     Backstage(backstage::Page),
+    /// Open File › Options at a part of it.
+    OptionsAt(backstage::Section),
     /// Open AI settings at the MCP servers card (a chat's MCP browser is unavailable).
     McpServers,
     /// Attachments are being dragged out of the window: hand them to the system as files.
@@ -471,6 +475,7 @@ impl MailApp {
             Action::Submit(id, p) => self.submit(id, p, false),
             Action::TryScript(p) => self.try_script(&p),
             Action::OpenChat(chat) => self.open_chat(chat),
+            Action::Review => self.open_review(),
             Action::ConnectChromeTab(chat, code) => {
                 if let Err(e) = self.session.connect_chrome_tab(&chat, code) {
                     self.session.notice(e.to_string(), true);
@@ -499,6 +504,11 @@ impl MailApp {
             Action::FocusSearch => self.ui.focus_search = true,
             Action::FocusMain => self.ui.focus_main = true,
             Action::Backstage(p) => self.ui.backstage = Some(backstage::Backstage::new(p)),
+            Action::OptionsAt(section) => {
+                let mut page = backstage::Backstage::new(backstage::Page::Options);
+                page.section = section;
+                self.ui.backstage = Some(page);
+            }
             Action::McpServers => self.ui.backstage = Some(backstage::Backstage::mcp_servers()),
             Action::NewNote => self.new_note(),
             Action::Search(q) => self.search_everywhere(q),
@@ -714,6 +724,20 @@ impl MailApp {
         if !self.session.prefs.assistant_pane.shown {
             self.run("assistant.pane", json!({"on": true}));
         }
+    }
+
+    /// What waits for the person, shown (`--cmd ui.review`, Activity's Changes wait for you): the
+    /// assistant expanded, with its rail of it beside the chat where the window has room (else
+    /// its banner over the chat), every kind of item shown.
+    pub fn open_review(&mut self) {
+        self.ui.backstage = None;
+        if !self.session.prefs.assistant_pane.shown {
+            self.run("assistant.pane", json!({"on": true}));
+        }
+        self.ui.assistant.dismiss_history();
+        self.ui.assistant.expanded = true;
+        self.ui.assistant.agents_open = false;
+        self.ui.assistant.picked.segment = crate::panes::assistant::Segment::All;
     }
 
     /// The script being written, run as it is now, and what it gave shown in its dialog.

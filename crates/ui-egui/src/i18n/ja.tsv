@@ -3694,3 +3694,52 @@ count	occurrences	回
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	{accounts} の送信済みメールから学習: そのメールが送られてよいモデルにだけ伝えます
 	MailCraft needs you	MailCraft の操作が必要です
 	Open MailCraft to go on.	続けるには MailCraft を開いてください。
+	Moving messages	メッセージの移動
+	Marking read or unread	既読・未読にする
+	Flagging	フラグの設定
+	Categorizing	分類
+	Follow-up flags and reminders	フォローアップ フラグとアラーム
+	Saving drafts	下書きの保存
+	Adding tasks	タスクの追加
+	Changing tasks	タスクの変更
+	Running “{command}”	「{command}」の実行
+	in chats	チャットで
+	in automation “{name}”	自動化「{name}」で
+	{change} in {accounts}, {where}	{change}（{accounts}、{where}）
+	Always allow this	これを常に許可
+	Started by an arriving message: each change is asked	受信したメッセージで開始: 変更はすべて確認されます
+	To people not on the arriving message	受信したメッセージに含まれない相手宛て
+	Undo: {change}	取り消す: {change}
+	1 change made	1 件の変更を実行
+	{n} changes made	{n} 件の変更を実行
+	Undo all	すべて取り消す
+	Done by Always allow	常に許可で実行済み
+	Approve selected ({n})	選択項目を承認 ({n})
+	Decline selected	選択項目を拒否
+	Approved just now	今承認した項目
+	Automation “{name}”	自動化「{name}」
+	Started by mail from {sender}	{sender} からのメールで開始
+	What you always allow is done at once, with Undo; the rest waits for your approval	常に許可したものはすぐに実行され、取り消せます。それ以外は承認を待ちます
+	Changes wait for you	変更が対応を待っています
+	1 change proposed by MailCraft's AI	MailCraft の AI が提案した変更 1 件
+	{n} changes proposed by MailCraft's AI	MailCraft の AI が提案した変更 {n} 件
+	Always allowed from now on: AI settings › Always allowed lists it	今後は常に許可: AI 設定 › 常に許可 に表示されます
+	1 change undone	1 件の変更を取り消しました
+	{n} changes undone	{n} 件の変更を取り消しました
+	Couldn't undo “{change}”: {why}	「{change}」を取り消せませんでした: {why}
+	Changes MailCraft's AI may make without asking, in chats and automations. Each can be undone from its chat	MailCraft の AI が確認なしで行える変更 (チャットと自動化)。どれもそのチャットから取り消せます
+	Always allowed	常に許可
+	Pause Always allow	常に許可を一時停止
+	Every change waits for your approval again; the rules are kept	変更はすべて再び承認を待ちます。ルールは保持されます
+	Sending (beyond a conversation you approved), deleting, moving to Junk Email, rules, settings, and anything arriving mail started	送信 (承認した会話以外)、削除、迷惑メールへの移動、ルール、設定、および受信メールで開始されたもの
+	Always asked	常に確認
+	AI agents outside MailCraft have their own list, under File › Options › AI agents	MailCraft の外部の AI エージェントには専用の一覧があります ([ファイル] › [オプション] › [AI エージェント])
+	Each lets MailCraft's AI make one kind of change in the accounts named, without asking	それぞれ、指定したアカウントで MailCraft の AI が 1 種類の変更を確認なしで行えるようにします
+	No rules yet	まだルールはありません
+	Choose “Always allow this” on a change MailCraft's AI proposes, or add one here	MailCraft の AI が提案した変更で「これを常に許可」を選ぶか、ここで追加します
+	{accounts} · since {date}	{accounts} · {date} から
+	A kind of change, the accounts it covers, and where it's made without asking	変更の種類、対象のアカウント、確認なしで行う場所
+	Add a rule	ルールを追加
+	All accounts	すべてのアカウント
+	Where	場所
+	Always allowed: {changes}	常に許可: {changes}

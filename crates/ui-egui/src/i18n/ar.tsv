@@ -3702,3 +3702,52 @@ count	occurrences	مرات
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	تُعلِّم من البريد المرسل لـ {accounts}: لا يُقال إلا لنموذج يجوز أن يذهب إليه بريدها
 	MailCraft needs you	يحتاج MailCraft إليك
 	Open MailCraft to go on.	افتح MailCraft للمتابعة.
+	Moving messages	نقل الرسائل
+	Marking read or unread	التعليم كمقروء أو غير مقروء
+	Flagging	وضع علامة
+	Categorizing	التصنيف
+	Follow-up flags and reminders	علامات المتابعة والتذكيرات
+	Saving drafts	حفظ المسودات
+	Adding tasks	إضافة المهام
+	Changing tasks	تغيير المهام
+	Running “{command}”	تشغيل „{command}“
+	in chats	في المحادثات
+	in automation “{name}”	في الأتمتة „{name}“
+	{change} in {accounts}, {where}	{change} في {accounts}، {where}
+	Always allow this	السماح بهذا دائمًا
+	Started by an arriving message: each change is asked	بدأته رسالة واردة: يُسأل عن كل تغيير
+	To people not on the arriving message	إلى أشخاص ليسوا في الرسالة الواردة
+	Undo: {change}	تراجع: {change}
+	1 change made	تم إجراء تغيير واحد
+	{n} changes made	تم إجراء {n} من التغييرات
+	Undo all	التراجع عن الكل
+	Done by Always allow	تم بواسطة السماح دائمًا
+	Approve selected ({n})	الموافقة على المحدد ({n})
+	Decline selected	رفض المحدد
+	Approved just now	تمت الموافقة للتو
+	Automation “{name}”	الأتمتة „{name}“
+	Started by mail from {sender}	بدأته رسالة من {sender}
+	What you always allow is done at once, with Undo; the rest waits for your approval	ما تسمح به دائمًا يُنفَّذ فورًا مع إمكانية التراجع؛ والباقي ينتظر موافقتك
+	Changes wait for you	تغييرات تنتظرك
+	1 change proposed by MailCraft's AI	تغيير واحد اقترحه الذكاء الاصطناعي لـ MailCraft
+	{n} changes proposed by MailCraft's AI	{n} من التغييرات اقترحها الذكاء الاصطناعي لـ MailCraft
+	Always allowed from now on: AI settings › Always allowed lists it	مسموح به دائمًا من الآن: تجده في إعدادات الذكاء الاصطناعي › مسموح به دائمًا
+	1 change undone	تم التراجع عن تغيير واحد
+	{n} changes undone	تم التراجع عن {n} من التغييرات
+	Couldn't undo “{change}”: {why}	تعذر التراجع عن „{change}“: {why}
+	Changes MailCraft's AI may make without asking, in chats and automations. Each can be undone from its chat	تغييرات يمكن للذكاء الاصطناعي لـ MailCraft إجراؤها دون سؤال، في المحادثات والأتمتة. يمكن التراجع عن كل منها من محادثته
+	Always allowed	مسموح به دائمًا
+	Pause Always allow	إيقاف السماح دائمًا مؤقتًا
+	Every change waits for your approval again; the rules are kept	كل تغيير ينتظر موافقتك مجددًا؛ وتبقى القواعد محفوظة
+	Sending (beyond a conversation you approved), deleting, moving to Junk Email, rules, settings, and anything arriving mail started	الإرسال (خارج محادثة وافقت عليها)، والحذف، والنقل إلى البريد العشوائي، والقواعد، والإعدادات، وكل ما بدأه بريد وارد
+	Always asked	يُسأل عنه دائمًا
+	AI agents outside MailCraft have their own list, under File › Options › AI agents	لوكلاء الذكاء الاصطناعي خارج MailCraft قائمتهم الخاصة، في ملف › خيارات › وكلاء الذكاء الاصطناعي
+	Each lets MailCraft's AI make one kind of change in the accounts named, without asking	كل قاعدة تتيح للذكاء الاصطناعي لـ MailCraft إجراء نوع واحد من التغييرات في الحسابات المذكورة، دون سؤال
+	No rules yet	لا توجد قواعد بعد
+	Choose “Always allow this” on a change MailCraft's AI proposes, or add one here	اختر „السماح بهذا دائمًا“ على تغيير يقترحه الذكاء الاصطناعي لـ MailCraft، أو أضف قاعدة هنا
+	{accounts} · since {date}	{accounts} · منذ {date}
+	A kind of change, the accounts it covers, and where it's made without asking	نوع من التغيير، والحسابات التي يشملها، وأين يُجرى دون سؤال
+	Add a rule	إضافة قاعدة
+	All accounts	كل الحسابات
+	Where	أين
+	Always allowed: {changes}	مسموح به دائمًا: {changes}

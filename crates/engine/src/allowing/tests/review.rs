@@ -155,3 +155,27 @@ fn one_past_the_list_is_still_never_approved_in_bulk() {
     assert_eq!(state(&mut s, &c, "call_0"), "proposed", "nothing decided");
     assert_eq!(message(&mut s, "INBOX", STORYBOARD).key.folder, "INBOX", "nothing deleted");
 }
+
+/// What deletes is said so, a command's too (a sender's pile swept, a notification's messages
+/// deleted, a contact group): the window never ticks it with others. A notification's messages
+/// marked read, a flag and a new folder don't delete.
+#[test]
+fn what_deletes_is_said_so_a_commands_too() {
+    let mut s = ready("review-deletes");
+    let story = id_of(&mut s, STORYBOARD);
+    let c = proposing(
+        &mut s,
+        &[
+            ("mark_messages", json!({"ids": [story], "flagged": true})),
+            ("delete_messages", json!({"ids": [story]})),
+            ("run_command", json!({"command": "mail.sweepPile", "params": {"key": story}})),
+            ("run_command", json!({"command": "notice.act", "params": {"action": "delete", "keys": [story]}})),
+            ("run_command", json!({"command": "notice.act", "params": {"action": "read", "keys": [story]}})),
+            ("create_folder", json!({"name": "Workflow Alerts"})),
+        ],
+    );
+    let items = s.review_waiting();
+    let deletes = |call: &str| items.iter().find(|i| i.chat == c && i.call == call).map(|i| i.deletes).unwrap_or_else(|| panic!("{call}: {items:?}"));
+    let said: Vec<bool> = (0..6).map(|n| deletes(&format!("call_{n}"))).collect();
+    assert_eq!(said, [false, true, true, true, false, false], "{items:?}");
+}

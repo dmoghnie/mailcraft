@@ -270,6 +270,35 @@ fn a_loop_started_on_a_conversation_waits_for_its_reply() {
     assert!(s.store.as_ref().unwrap().outbox(&account).is_empty(), "nothing sent");
 }
 
+/// A loop's first message, proposed by starting it, is approved on its own card: never with the
+/// others the chat proposed (Approve all, or several at once in the review inbox), nor offered
+/// "Always allow this". Declined with them, it is.
+#[test]
+fn starting_a_loop_is_never_approved_with_others() {
+    let (mut s, account) = studio("loops-tools-start-alone");
+    local_model(&mut s, &account);
+    let dana = file_in(&mut s, mail(&account, "INBOX", 1, "dana@client.example", "<m1@client.example>", "", TODAY - HOUR), None);
+    let c = s.run("assistant.send", &json!({"text": "Chase Dana"})).unwrap()["chat"].as_str().unwrap().to_string();
+    let (q, _) = question(&mut s);
+    let start = json!({"goal": "Hear back from Dana", "account": account, "to": ["dana@client.example"], "subject": "Contract", "body": "Hi Dana"});
+    calls(&mut s, q, &[(START_LOOP, start), ("mark_messages", json!({"ids": [dana.to_id()], "flagged": true}))]);
+    let listed = s.review_waiting();
+    let item = |call: &str| listed.iter().find(|i| i.call == call).cloned().unwrap_or_else(|| panic!("{call}: {listed:?}"));
+    assert!(!item("call_0").bulk && item("call_0").offer.is_none(), "the loop's first message: {:?}", item("call_0"));
+    assert!(item("call_1").bulk && item("call_1").offer.is_some(), "the flag: {:?}", item("call_1"));
+    let both = json!([{"chat": c, "call": "call_0"}, {"chat": c, "call": "call_1"}]);
+    let refused = s.run("review.decide", &json!({"items": both, "approve": true})).unwrap_err();
+    assert!(refused.to_string().contains("on its own"), "{refused}");
+    // Approve all makes the flag alone.
+    s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
+    let shown = chat(&mut s, &c);
+    let state = |call: &str| shown["chat"]["runs"].as_array().and_then(|r| r.iter().find(|r| r["call"] == call)).map(|r| r["state"].clone());
+    assert_eq!((state("call_0"), state("call_1")), (Some(json!("proposed")), Some(json!("done"))), "{shown}");
+    assert!(s.loop_items().is_empty(), "nothing started");
+    s.run("assistant.decide", &json!({"chat": c, "approve": false})).unwrap();
+    assert!(s.review_waiting().is_empty(), "declined");
+}
+
 /// A wake that ends with its loop unsettled (drafting or replied to, nothing woken after) asks the
 /// person: nothing else would move it on.
 #[test]

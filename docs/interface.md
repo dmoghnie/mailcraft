@@ -90,6 +90,12 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   (`date_field`).
 - **Ask or undo:** what can be undone happens at once, with Undo in the notice
   (`said_with_undo`). Only what can't be undone asks first, in a red button that isn't the default.
+- **MailCraft's AI's changes** wait on a card: Approve (the accent), Decline, and, where Undo puts
+  the change back, a plain **Always allow this** whose tooltip names what it would allow. A change
+  made under Always allow says so on its card, with Undo; a reply's changes are undone together
+  (**Undo all**, under it). Waiting for you, the review inbox, ticks only what may go with others:
+  a message sent, a loop's message and a delete are decided one by one, on their own cards
+  (`panes/assistant/turns/always.rs`, `panes/assistant/waiting/`).
 - Nothing found or nothing yet is said plainly, with what to do about it ("No rules yet" and New
   rule), never a blank.
 

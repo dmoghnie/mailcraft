@@ -21,7 +21,13 @@ pub(super) fn show(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, ch
     let field = |k: &str| input.get(k).and_then(Value::as_str).map(str::trim).unwrap_or_default().to_string();
     let (to, cc, subject, body) = (field("to"), field("cc"), field("subject"), field("body"));
     let proposed = run.state == RunState::Proposed;
-    let (state, color) = if proposed { (tl!("Needs your approval"), t.accent) } else { (tl!("Opened"), t.ok) };
+    let (state, color) = match (proposed, run.by_always, run.undone) {
+        (true, ..) => (tl!("Needs your approval"), t.accent),
+        // Saved to Drafts under Always allow, never opened.
+        (false, true, false) => (tl!("Done by Always allow"), t.ok),
+        (false, true, true) => (tl!("Undone"), t.faint),
+        (false, false, _) => (tl!("Opened"), t.ok),
+    };
     ui.add_space(4.0);
     let frame = egui::Frame::new()
         .fill(if proposed { t.accent_soft } else { t.chrome })
@@ -49,6 +55,7 @@ pub(super) fn show(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, ch
         let more = if body.chars().count() > BODY_SHOWN { "…" } else { "" };
         ui.add(egui::Label::new(RichText::new(format!("{shown}{more}")).color(t.text)).wrap().selectable(true));
         ui.add_space(4.0);
+        super::turns::always::asked_why(ui, t, chat, run, a.review.item(&chat.id, &run.call));
         ui.horizontal_wrapped(|ui| buttons(ui, s, t, a, chat, run, (&subject, &body), acts));
     });
 }
@@ -87,6 +94,9 @@ fn buttons(
     if run.state == RunState::Proposed && ui.button(tl!("Decline")).clicked() {
         acts.push(decide(false));
     }
+    // Saved to Drafts, not opened: Always allow may cover it.
+    super::turns::always::offer_button(ui, s, chat, run, a.review.item(&chat.id, &run.call), acts);
+    super::turns::always::made_unasked(ui, chat, run, acts);
 }
 
 /// The box asking what to change in the draft: what was typed in it kept, after the ask.

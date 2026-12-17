@@ -3698,3 +3698,52 @@ count	occurrences	előfordulás
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	{accounts} elküldött leveleiből tanulva: csak olyan modell kapja meg, ahová a leveleik mehetnek
 	MailCraft needs you	A MailCraftnak szüksége van rád
 	Open MailCraft to go on.	A folytatáshoz nyisd meg a MailCraftot.
+	Moving messages	Üzenetek áthelyezése
+	Marking read or unread	Olvasottnak vagy olvasatlannak jelölés
+	Flagging	Megjelölés
+	Categorizing	Kategorizálás
+	Follow-up flags and reminders	Követési jelölők és emlékeztetők
+	Saving drafts	Piszkozatok mentése
+	Adding tasks	Feladatok hozzáadása
+	Changing tasks	Feladatok módosítása
+	Running “{command}”	„{command}” futtatása
+	in chats	csevegésekben
+	in automation “{name}”	a(z) „{name}” automatizálásban
+	{change} in {accounts}, {where}	{change}: {accounts}, {where}
+	Always allow this	Ennek mindig engedélyezése
+	Started by an arriving message: each change is asked	Beérkező üzenet indította: minden módosításra rákérdez
+	To people not on the arriving message	Olyanoknak, akik nem szerepelnek a beérkező üzenetben
+	Undo: {change}	Visszavonás: {change}
+	1 change made	1 módosítás történt
+	{n} changes made	{n} módosítás történt
+	Undo all	Az összes visszavonása
+	Done by Always allow	A Mindig engedélyez végezte
+	Approve selected ({n})	Kijelöltek jóváhagyása ({n})
+	Decline selected	Kijelöltek elutasítása
+	Approved just now	Az imént jóváhagyva
+	Automation “{name}”	„{name}” automatizálás
+	Started by mail from {sender}	{sender} levele indította
+	What you always allow is done at once, with Undo; the rest waits for your approval	Amit mindig engedélyez, azonnal megtörténik, visszavonhatóan; a többi az Ön jóváhagyására vár
+	Changes wait for you	Módosítások várnak Önre
+	1 change proposed by MailCraft's AI	1 módosítás, amelyet a MailCraft MI-je javasolt
+	{n} changes proposed by MailCraft's AI	{n} módosítás, amelyet a MailCraft MI-je javasolt
+	Always allowed from now on: AI settings › Always allowed lists it	Mostantól mindig engedélyezett: az MI-beállítások › Mindig engedélyezett listázza
+	1 change undone	1 módosítás visszavonva
+	{n} changes undone	{n} módosítás visszavonva
+	Couldn't undo “{change}”: {why}	„{change}” nem vonható vissza: {why}
+	Changes MailCraft's AI may make without asking, in chats and automations. Each can be undone from its chat	Módosítások, amelyeket a MailCraft MI-je kérdezés nélkül elvégezhet csevegésekben és automatizálásokban. Mindegyik visszavonható a saját csevegéséből
+	Always allowed	Mindig engedélyezett
+	Pause Always allow	Mindig engedélyez szüneteltetése
+	Every change waits for your approval again; the rules are kept	Minden módosítás ismét az Ön jóváhagyására vár; a szabályok megmaradnak
+	Sending (beyond a conversation you approved), deleting, moving to Junk Email, rules, settings, and anything arriving mail started	Küldés (egy jóváhagyott beszélgetésen túl), törlés, áthelyezés a Levélszemét mappába, szabályok, beállítások és bármi, amit beérkező levél indított
+	Always asked	Mindig rákérdez
+	AI agents outside MailCraft have their own list, under File › Options › AI agents	A MailCraften kívüli MI-ügynököknek saját listájuk van: Fájl › Beállítások › MI-ügynökök
+	Each lets MailCraft's AI make one kind of change in the accounts named, without asking	Mindegyik egyféle módosítást enged a MailCraft MI-jének a megnevezett fiókokban, kérdezés nélkül
+	No rules yet	Még nincsenek szabályok
+	Choose “Always allow this” on a change MailCraft's AI proposes, or add one here	Válassza az „Ennek mindig engedélyezése” lehetőséget a MailCraft MI-je által javasolt módosításon, vagy adjon hozzá egyet itt
+	{accounts} · since {date}	{accounts} · {date} óta
+	A kind of change, the accounts it covers, and where it's made without asking	Egy módosítástípus, az érintett fiókok, és hogy hol történik kérdezés nélkül
+	Add a rule	Szabály hozzáadása
+	All accounts	Minden fiók
+	Where	Hol
+	Always allowed: {changes}	Mindig engedélyezett: {changes}

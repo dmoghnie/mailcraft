@@ -722,15 +722,14 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   When MailCraft wakes or reopens, a scheduled automation can start up to four hours after its
   scheduled time, including across midnight. After four hours it waits for the next scheduled
   day. An occurrence already started is skipped when MailCraft reopens.
-  Always allow is set from the command line (`assistant.allow`, or `assistant.decide` with
-  `always`): AI settings and the cards don't offer it yet, nor show a run's **Undo all**. It
-  covers only changes Undo puts back; a run started by arriving mail is always asked, and so
-  are changes a script proposes after it waited for a message. Undo all doesn't put back mail
-  a sync or the person moved on since, nor its marks: it says which. What waits for the person
-  across chats, automations and loops is listed and decided from the command line
-  (`review.list`, `review.decide`): the window's Waiting for you doesn't show it yet. A card's
-  line and the summary of decisions made earlier quote a message's subject (80 characters at
-  most) outside the marks that fence mail off as data.
+  Always allow covers only changes Undo puts back; a run started by arriving mail is always
+  asked, and so are changes a script proposes after it waited for a message. Undo all doesn't
+  put back mail a sync or the person moved on since, nor its marks: it says which. A rule
+  naming a command (`run_command`) is made from a card's **Always allow this** or the command
+  line, not from AI settings' drop-downs. A delete to Deleted Items is approved on its own in
+  the window's review inbox, though `review.decide` takes it with others. A card's line and the
+  summary of decisions made earlier quote a message's subject (80 characters at most) outside
+  the marks that fence mail off as data.
 - **Workaround:** Ask it to write a message to the guests, and make the other changes by hand
   (rules in Home › Rules).
   **Run now** runs an automation that was missed.

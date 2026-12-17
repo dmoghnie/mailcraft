@@ -3698,3 +3698,52 @@ count	occurrences	Terminen
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Aus der gesendeten E-Mail von {accounts} gelernt: nur einem Modell mitgeteilt, an das deren E-Mail gehen darf
 	MailCraft needs you	MailCraft braucht Sie
 	Open MailCraft to go on.	Öffnen Sie MailCraft, um fortzufahren.
+	Moving messages	Nachrichten verschieben
+	Marking read or unread	Als gelesen oder ungelesen markieren
+	Flagging	Kennzeichnen
+	Categorizing	Kategorisieren
+	Follow-up flags and reminders	Nachverfolgungskennzeichen und Erinnerungen
+	Saving drafts	Entwürfe speichern
+	Adding tasks	Aufgaben hinzufügen
+	Changing tasks	Aufgaben ändern
+	Running “{command}”	„{command}“ ausführen
+	in chats	in Chats
+	in automation “{name}”	in der Automatisierung „{name}“
+	{change} in {accounts}, {where}	{change} in {accounts}, {where}
+	Always allow this	Dies immer zulassen
+	Started by an arriving message: each change is asked	Von einer eingehenden Nachricht gestartet: jede Änderung wird erfragt
+	To people not on the arriving message	An Personen, die nicht auf der eingehenden Nachricht stehen
+	Undo: {change}	Rückgängig: {change}
+	1 change made	1 Änderung vorgenommen
+	{n} changes made	{n} Änderungen vorgenommen
+	Undo all	Alle rückgängig machen
+	Done by Always allow	Durch Immer zulassen erledigt
+	Approve selected ({n})	Auswahl genehmigen ({n})
+	Decline selected	Auswahl ablehnen
+	Approved just now	Gerade genehmigt
+	Automation “{name}”	Automatisierung „{name}“
+	Started by mail from {sender}	Von einer Nachricht von {sender} gestartet
+	What you always allow is done at once, with Undo; the rest waits for your approval	Was Sie immer zulassen, geschieht sofort, mit Rückgängig; der Rest wartet auf Ihre Genehmigung
+	Changes wait for you	Änderungen warten auf Sie
+	1 change proposed by MailCraft's AI	1 Änderung, von der KI von MailCraft vorgeschlagen
+	{n} changes proposed by MailCraft's AI	{n} Änderungen, von der KI von MailCraft vorgeschlagen
+	Always allowed from now on: AI settings › Always allowed lists it	Ab jetzt immer zugelassen: KI-Einstellungen › Immer zugelassen führt es auf
+	1 change undone	1 Änderung rückgängig gemacht
+	{n} changes undone	{n} Änderungen rückgängig gemacht
+	Couldn't undo “{change}”: {why}	„{change}“ konnte nicht rückgängig gemacht werden: {why}
+	Changes MailCraft's AI may make without asking, in chats and automations. Each can be undone from its chat	Änderungen, die die KI von MailCraft ohne Nachfrage vornehmen darf, in Chats und Automatisierungen. Jede lässt sich in ihrem Chat rückgängig machen
+	Always allowed	Immer zugelassen
+	Pause Always allow	Immer zulassen pausieren
+	Every change waits for your approval again; the rules are kept	Jede Änderung wartet wieder auf Ihre Genehmigung; die Regeln bleiben erhalten
+	Sending (beyond a conversation you approved), deleting, moving to Junk Email, rules, settings, and anything arriving mail started	Senden (über eine genehmigte Unterhaltung hinaus), Löschen, Verschieben nach Junk-E-Mail, Regeln, Einstellungen und alles, was eingehende E-Mail gestartet hat
+	Always asked	Immer erfragt
+	AI agents outside MailCraft have their own list, under File › Options › AI agents	KI-Agenten außerhalb von MailCraft haben eine eigene Liste, unter Datei › Optionen › KI-Agenten
+	Each lets MailCraft's AI make one kind of change in the accounts named, without asking	Jede lässt die KI von MailCraft eine Art von Änderung in den genannten Konten ohne Nachfrage vornehmen
+	No rules yet	Noch keine Regeln
+	Choose “Always allow this” on a change MailCraft's AI proposes, or add one here	Wählen Sie „Dies immer zulassen“ bei einer Änderung, die die KI von MailCraft vorschlägt, oder fügen Sie hier eine hinzu
+	{accounts} · since {date}	{accounts} · seit {date}
+	A kind of change, the accounts it covers, and where it's made without asking	Eine Art von Änderung, die Konten, die sie abdeckt, und wo sie ohne Nachfrage vorgenommen wird
+	Add a rule	Regel hinzufügen
+	All accounts	Alle Konten
+	Where	Wo
+	Always allowed: {changes}	Immer zugelassen: {changes}

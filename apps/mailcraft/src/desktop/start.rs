@@ -117,6 +117,8 @@ pub(crate) fn commands(app: &mut MailApp, args: &[String]) {
             }
             // The Activity panel open, as its button opens it.
             "ui.activity" => app.open_activity(),
+            // What MailCraft's AI proposed that waits for the person: the review inbox.
+            "ui.review" => app.open_review(),
             "ui.nameKeyword" => {
                 let k = p.get("keyword").and_then(|v| v.as_str()).unwrap_or_default();
                 app.ui.dialog = Some(mailcraft_ui_egui::Dialog::name_keyword(k));
