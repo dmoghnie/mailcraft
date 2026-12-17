@@ -167,13 +167,16 @@ fn sending(to: &mut LoopItem, trigger: Trigger, now: i64) -> Result<bool, Refuse
         running(to)?;
     }
     let state = to.state.name();
+    // The agent sends, or proposes, in the states the gate lets a send through ([`super::gate`]).
+    let free =
+        matches!(to.state, LoopState::Drafting | LoopState::Replied | LoopState::Sent | LoopState::Delivered | LoopState::Read | LoopState::Waiting);
     match (&to.state, trigger) {
-        (LoopState::Drafting | LoopState::Replied, Trigger::Asked { chat, call }) => {
+        (_, Trigger::Asked { chat, call }) if free => {
             to.noted(LoopEvent { chat: Some(chat.clone()), ..event(EventKind::Asked, "", now) });
             to.state = LoopState::AwaitingApproval { chat, call };
             Ok(false)
         }
-        (LoopState::Drafting | LoopState::Replied | LoopState::AwaitingApproval { .. }, Trigger::Queued { outbox, until }) => {
+        (_, Trigger::Queued { outbox, until }) if free || matches!(to.state, LoopState::AwaitingApproval { .. }) => {
             if matches!(to.state, LoopState::AwaitingApproval { .. }) {
                 to.noted(event(EventKind::Approved, "", now));
             }

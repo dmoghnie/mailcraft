@@ -62,8 +62,8 @@ const MAIL: [&str; 8] = ["delivered", "deliveredSome", "deliveryFailed", "delaye
 fn table(from: &str, trigger: &str) -> Option<(&'static str, bool)> {
     let open = !matches!(from, "done" | "failed");
     Some(match (from, trigger) {
-        ("drafting" | "replied", "asked") => ("awaitingApproval", false),
-        ("drafting" | "replied" | "awaitingApproval", "queued") => ("sending", false),
+        ("drafting" | "replied" | "sent" | "delivered" | "read" | "waiting", "asked") => ("awaitingApproval", false),
+        ("drafting" | "replied" | "sent" | "delivered" | "read" | "waiting" | "awaitingApproval", "queued") => ("sending", false),
         ("awaitingApproval", "declined") => ("drafting", true),
         ("sending", "sent") => ("sent", false),
         ("sending", "sendFailed" | "sendCancelled") => ("escalated", false),
@@ -247,4 +247,37 @@ fn a_paused_loop_records_what_became_of_its_held_message() {
     assert_eq!((refused.item.state.name(), refused.wake_agent), ("escalated", false));
     let cancelled = next(&held, Trigger::SendCancelled, NOW + 10).unwrap();
     assert_eq!((cancelled.item.state.name(), cancelled.wake_agent), ("escalated", false));
+}
+
+/// Wherever the gate lets the agent's message go without asking, the loop takes it as held; and
+/// wherever the gate asks the person for a reason other than the loop's state, the loop takes
+/// the question. A send the gate allowed can't then leave the loop behind.
+#[test]
+fn the_state_machine_takes_what_the_gate_decides() {
+    let out = Outgoing {
+        account: "studio".into(),
+        from: "sam@studio.example".into(),
+        to: vec!["dana@client.example".into()],
+        in_reply_to: Some("<m1@client.example>".into()),
+        ..Outgoing::default()
+    };
+    let used = Used::default();
+    let cx = Context { now: NOW, limits: Limits::default(), used: &used, sending_paused: false, send_checks: &[], run: Run::default() };
+    for state in states() {
+        for approval in [Some(approval()), None] {
+            let item = LoopItem { state: state.clone(), approval, ..agent_loop() };
+            let what = format!("{} (approved: {})", state.name(), item.approval.is_some());
+            match gate(&item, &out, &cx) {
+                Verdict::Send => {
+                    let held = next(&item, Trigger::Queued { outbox: Some(1), until: NOW + 300 }, NOW);
+                    assert!(held.is_ok_and(|s| s.item.state.name() == "sending"), "{what}: held");
+                }
+                Verdict::Ask(Why::Closed | Why::Busy) => {}
+                Verdict::Ask(why) => {
+                    let asked = next(&item, Trigger::Asked { chat: "c2".into(), call: "t2".into() }, NOW);
+                    assert!(asked.is_ok_and(|s| s.item.state.name() == "awaitingApproval"), "{what}: asked ({why:?})");
+                }
+            }
+        }
+    }
 }
