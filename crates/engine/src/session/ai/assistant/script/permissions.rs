@@ -42,6 +42,7 @@ pub(super) fn allows(grant: Option<&Permissions>, call: &Call) -> Result<(), &'s
         | "delete_messages"
         | "mark_messages"
         | "categorize_messages"
+        | "follow_up_messages"
         | "create_folder"
         | "add_rule"
         | "change_rule"

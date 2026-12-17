@@ -1,0 +1,81 @@
+//! A message the assistant writes saved to Drafts rather than opened (`write_message` with
+//! `save: "drafts"`): filed in its account's Drafts, never sent, and nothing opens in the window.
+//! Undo deletes it again while it's there as it was saved ([`crate::session::Undo::DraftSaved`]),
+//! so Always allow may cover it; opening one for the person stays a proposal.
+
+use mailcraft_mime::ReplyMode;
+use mailcraft_model::{MessageKey, addr};
+
+use super::*;
+use crate::session::{Compose, Undo};
+
+/// What `write_message` says of a message to keep in Drafts.
+pub(in crate::session::ai::assistant) const SAVE_DRAFTS: &str = "drafts";
+
+impl Session {
+    /// The account a message written is saved in: the one it names, else the one that answers
+    /// the message it answers, else the one shown.
+    pub(in crate::session::ai::assistant) fn draft_account(&self, reply_to: Option<&MessageKey>, account: Option<&str>) -> Option<String> {
+        account
+            .map(str::to_string)
+            .or_else(|| reply_to.map(|k| self.sending_account(k.account.clone())))
+            .or_else(|| self.current_account().map(|a| self.sending_account(a.config.id.clone())))
+    }
+
+    /// The message written, filed in its account's Drafts, with Undo deleting it again.
+    pub(super) fn draft_named(
+        &mut self,
+        to: String,
+        cc: String,
+        subject: String,
+        body: String,
+        reply_to: Option<MessageKey>,
+        account: Option<String>,
+    ) -> Result<String, String> {
+        let answered = match &reply_to {
+            Some(k) => Some(self.shared_of(k).ok_or("the message it answers isn't there any more")?),
+            None => None,
+        };
+        let account = self.draft_account(reply_to.as_ref(), account.as_deref()).ok_or("there's no account to save it in")?;
+        let from = self.account(&account).map(|a| a.config.new_mail_from().to_string()).ok_or("there's no such account")?;
+        let mut c = Compose {
+            id: self.fresh_id(),
+            account: account.clone(),
+            from: from.clone(),
+            html: self.prefs.compose_html,
+            font: self.prefs.compose_font.clone(),
+            size: self.prefs.compose_size,
+            ..Default::default()
+        };
+        let to = match (&answered, to.is_empty()) {
+            (Some(m), true) => m.from.to_string(),
+            _ => to,
+        };
+        if let Ok(list) = addr::parse_list(&to) {
+            c.to = addr::format_field(&list);
+        }
+        if let Ok(list) = addr::parse_list(&cc) {
+            c.cc = addr::format_field(&list);
+        }
+        c.subject = match &answered {
+            Some(m) if subject.is_empty() && m.subject.to_ascii_lowercase().starts_with("re:") => m.subject.clone(),
+            Some(m) if subject.is_empty() => format!("Re: {}", m.subject),
+            _ => subject,
+        };
+        if let Some(m) = &answered {
+            c.in_reply_to.clone_from(&m.message_id);
+            c.references = m.references.iter().cloned().chain(std::iter::once(m.message_id.clone()).filter(|id| !id.is_empty())).collect();
+            c.source = Some(m.key.clone());
+            c.mode = Some(ReplyMode::Reply);
+        }
+        let signature = self.signature_for(&account, &from, answered.is_some());
+        self.style_signature_in(&mut c, signature.as_ref());
+        let text = format!("{}\n", body.trim_end());
+        let styles = mailcraft_mime::rich::Styles::plain(&text);
+        mailcraft_mime::rich::splice(&mut c.body, &mut c.styles, 0..0, &text, &styles);
+        let message_id = self.file_draft(&c).map_err(|e| said(&e))?;
+        let at = self.clock.now;
+        self.remember(Undo::DraftSaved { account, message_id, at });
+        Ok("Saved in Drafts, not sent: the person opens it there to check and send it.".into())
+    }
+}

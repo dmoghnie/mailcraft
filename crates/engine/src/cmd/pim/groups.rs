@@ -23,22 +23,27 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("contactGroup.create", "New contact group", "People › New contact group", |s, v| {
             s.create_contact_group(p::str(v, "account"), p::req_str(v, "name")?, &strings(v, "contacts"), &typed(v))
         })
-        .params(r#"{"name": string, "contacts"?: [uid] (people or groups of its address book), "addresses"?: string (as in a recipient box) | [string], "account"?: string} (answers {"uid", "account"}; with Undo)"#),
+        .params(r#"{"name": string, "contacts"?: [uid] (people or groups of its address book), "addresses"?: string (as in a recipient box) | [string], "account"?: string} (answers {"uid", "account"}; with Undo)"#)
+        .undoable(),
         CommandSpec::new("contactGroup.rename", "Rename contact group", "People › Contact group", |s, v| {
             s.rename_contact_group(p::req_str(v, "uid")?, p::req_str(v, "name")?)
         })
-        .params(r#"{"uid": string, "name": string} (with Undo)"#),
+        .params(r#"{"uid": string, "name": string} (with Undo)"#)
+        .undoable(),
         CommandSpec::new("contactGroup.add", "Add to contact group", "People › Contact group", |s, v| {
             s.add_to_contact_group(p::req_str(v, "uid")?, &strings(v, "contacts"), &typed(v))
         })
-        .params(r#"{"uid": string, "contacts"?: [uid], "addresses"?: string (as in a recipient box) | [string]} (with Undo)"#),
+        .params(r#"{"uid": string, "contacts"?: [uid], "addresses"?: string (as in a recipient box) | [string]} (with Undo)"#)
+        .undoable(),
         CommandSpec::new("contactGroup.remove", "Remove from contact group", "People › Contact group", |s, v| {
             let addresses: Vec<String> = strings(v, "addresses").iter().flat_map(|a| a.split([';', ','])).map(|a| a.trim().to_string()).collect();
             s.remove_from_contact_group(p::req_str(v, "uid")?, &strings(v, "contacts"), &addresses)
         })
-        .params(r#"{"uid": string, "contacts"?: [uid] (as contactGroup.members names them), "addresses"?: [string]} (with Undo)"#),
+        .params(r#"{"uid": string, "contacts"?: [uid] (as contactGroup.members names them), "addresses"?: [string]} (with Undo)"#)
+        .undoable(),
         CommandSpec::new("contactGroup.delete", "Delete contact group", "People › Contact group", |s, v| s.delete_contact_group(p::req_str(v, "uid")?))
-            .params(r#"{"uid": string} (its people stay; with Undo; answers {"deleted": uid, "name"})"#),
+            .params(r#"{"uid": string} (its people stay; with Undo; answers {"deleted": uid, "name"})"#)
+            .undoable(),
         CommandSpec::new("contactGroup.members", "Contact group members", "People › Contact group", |s, v| {
             let uid = p::req_str(v, "uid")?;
             let members = s.contact_group_members(uid).ok_or_else(|| CmdError::Params(format!("no contact group `{uid}`")))?;
@@ -49,6 +54,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
                     .collect::<Vec<_>>()
             ))
         })
-        .params(r#"{"uid": string} (answers [{"contact": uid or "" for an address, "name", "email", "group": bool, "missing": bool (a contact no longer in the address book)}])"#),
+        .params(r#"{"uid": string} (answers [{"contact": uid or "" for an address, "name", "email", "group": bool, "missing": bool (a contact no longer in the address book)}])"#)
+        .reads(),
     ]
 }

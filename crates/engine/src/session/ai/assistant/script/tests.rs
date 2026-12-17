@@ -309,3 +309,14 @@ fn browser_script_types_a_query_then_presses_enter_once() {
     }
     assert_eq!(run(source, &log), Ran::Done { printed: String::new(), value: Value::Null });
 }
+
+/// A plugin granted changes may propose follow-up flags and reminders, as it may marks; one
+/// granted none may not.
+#[test]
+fn a_plugin_granted_changes_proposes_follow_ups() {
+    let follow_up = call("follow_up_messages", json!({"ids": ["m0123456789"], "due": "tomorrow"}));
+    let granted = mailcraft_store::plugins::Permissions { propose_changes: true, ..Default::default() };
+    assert_eq!(super::permissions::allows(Some(&granted), &follow_up), Ok(()));
+    let reads_only = mailcraft_store::plugins::Permissions::default();
+    assert!(super::permissions::allows(Some(&reads_only), &follow_up).is_err());
+}

@@ -33,6 +33,10 @@ pub struct AutomationReport {
     /// The chat it ran in.
     pub chat: Option<String>,
     pub said: ReportSaid,
+    /// How many changes it made under the person's Always allow.
+    pub made: usize,
+    /// How many changes it proposed wait for the person.
+    pub waiting: usize,
 }
 
 /// How a run ended.
@@ -177,6 +181,7 @@ impl Session {
             let chat = self.assistant_new(&a.name, None);
             let c = self.assistant_chat(&chat)?;
             c.plugin_scope = scope;
+            c.automation = Some(a.name.clone());
             c.started_by_mail = !arrived.is_empty();
             c.automation_origin = Some(if c.started_by_mail {
                 crate::AutomationOrigin::MailArrival
@@ -232,11 +237,11 @@ impl Session {
             let mut collect = |run: &AutomationRun| {
                 let outcome = match &run.chat {
                     Some(id) => self.run_ended(id),
-                    None => Some(Some(ReportSaid::Failed(run.error.clone().unwrap_or_default()))),
+                    None => Some(Some((ReportSaid::Failed(run.error.clone().unwrap_or_default()), 0, 0))),
                 };
                 let Some(outcome) = outcome else { return false };
-                if let Some(said) = outcome {
-                    reports.push(AutomationReport { name: name.clone(), chat: run.chat.clone(), said });
+                if let Some((said, made, waiting)) = outcome {
+                    reports.push(AutomationReport { name: name.clone(), chat: run.chat.clone(), said, made, waiting });
                 }
                 changed = true;
                 true
@@ -265,9 +270,10 @@ impl Session {
         }
     }
 
-    /// How the run in chat `id` ended: none while it goes on; `Some(None)` when its chat was
+    /// How the run in chat `id` ended, with how many changes it made under Always allow and
+    /// how many wait for the person: none while it goes on; `Some(None)` when its chat was
     /// deleted.
-    fn run_ended(&mut self, id: &str) -> Option<Option<ReportSaid>> {
+    fn run_ended(&mut self, id: &str) -> Option<Option<(ReportSaid, usize, usize)>> {
         if self.ai.assistant.asking(id).is_some() {
             return None;
         }
@@ -277,7 +283,7 @@ impl Session {
         }
         let chat = match self.assistant_chat(id) {
             Ok(c) => c,
-            Err(e) => return Some(Some(ReportSaid::Failed(said(&e)))),
+            Err(e) => return Some(Some((ReportSaid::Failed(said(&e)), 0, 0))),
         };
         if chat.runs.iter().any(|r| r.state == RunState::Waiting) {
             return None;
@@ -291,7 +297,8 @@ impl Session {
             let answer = chat.turns.iter().rev().find(|t| t.turn.role == AiRole::Assistant).map(|t| first_line(&t.turn.text));
             ReportSaid::Answered(answer.unwrap_or_default())
         };
-        Some(Some(said))
+        let made = chat.runs.iter().filter(|r| r.by_always && r.state == RunState::Done).count();
+        Some(Some((said, made, proposed)))
     }
 
     /// The runs that ended since last asked, for the window to tell of.

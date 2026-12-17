@@ -87,7 +87,11 @@ impl Session {
     /// Put the last change back (Undo).
     pub fn undo_last(&mut self) -> CmdResult {
         let u = self.undo.pop().ok_or_else(|| CmdError::Disabled("nothing to undo".into()))?;
-        let (done, again) = self.undo_apply(u);
+        let (done, again) = self.undo_apply(u.clone());
+        // An approved change of MailCraft's AI keeps it in its chat too: undone there no more.
+        if done.is_ok() || again.is_some() {
+            self.assistant_window_undid(&u, again.as_ref());
+        }
         // What can't be put back yet is tried again at the next Undo.
         if let Some(again) = again {
             self.undo.push(again);

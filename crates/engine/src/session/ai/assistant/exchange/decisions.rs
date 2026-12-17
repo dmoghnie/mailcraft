@@ -2,10 +2,17 @@
 //! or asks its model again (Try again).
 
 use super::*;
+use crate::session::ai::assistant::changes::MadeBy;
 
 impl Session {
     /// Approve or decline what chat `id` proposed: `call`'s, or all of it. What was decided.
-    pub(crate) fn assistant_decide(&mut self, id: &str, call: Option<&str>, approve: bool) -> Result<usize, CmdError> {
+    /// With `always`, approving `call` also lets MailCraft's AI make that kind of change in those
+    /// accounts, from there, without asking from now on (an Always allow rule): refused, and
+    /// nothing decided, when Undo couldn't put it back.
+    pub(crate) fn assistant_decide(&mut self, id: &str, call: Option<&str>, approve: bool, always: bool) -> Result<usize, CmdError> {
+        if always {
+            self.always_from_decision(id, call, approve)?;
+        }
         let mut chat = self.take_chat(id)?;
         if approve && chat.plugin_scope.is_some() && chat.skill.is_some() {
             self.skills_load();
@@ -33,7 +40,12 @@ impl Session {
             {
                 (RunState::Failed, "The script has changed or its original definition is unavailable. Propose the edit again.".into(), Vec::new())
             } else if approve {
-                match self.change_to_make(&chat, &c.name, &c.input, &planned).and_then(|ch| self.apply_change(ch)) {
+                let what = chat.run(&c.id).map(|r| r.what.clone()).unwrap_or_default();
+                let made = self.change_to_make(&chat, &c.name, &c.input, &planned).and_then(|ch| {
+                    let messages = ch.ids().len();
+                    self.make_recorded(&mut chat, &c.id, &what, messages, MadeBy::Approved, ch)
+                });
+                match made {
                     Ok((done, found)) => (RunState::Done, done, found),
                     Err(why) => (RunState::Failed, why, Vec::new()),
                 }
@@ -62,6 +74,22 @@ impl Session {
         }
         self.assistant_go_on(id);
         Ok(open.len())
+    }
+
+    /// The Always allow rule approving chat `id`'s `call` with `always` adds, added: refused
+    /// unless it's one call, approved, that Undo could put back.
+    fn always_from_decision(&mut self, id: &str, call: Option<&str>, approve: bool) -> Result<(), CmdError> {
+        let (Some(call), true) = (call, approve) else {
+            return Err(CmdError::Params("`always` goes with approving one `call`".into()));
+        };
+        let chat = self.assistant_chat(id)?.clone();
+        let proposed =
+            chat.proposals().into_iter().find(|c| c.id == call).ok_or_else(|| CmdError::Disabled("nothing proposed waits for that".into()))?;
+        let (action, accounts, source) =
+            self.always_offer(&chat, &proposed).map_err(|why| CmdError::Disabled(format!("it can't be always allowed: {}", why.said())))?;
+        self.prefs.ai.always =
+            crate::allowing::with_allowed(&self.prefs.ai.always, &action, &accounts, &source, self.clock.now).map_err(CmdError::Params)?;
+        Ok(())
     }
 
     /// Chat `id` stops: the answer it waits for is let go as it comes, and what it proposed is

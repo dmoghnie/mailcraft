@@ -722,6 +722,11 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   When MailCraft wakes or reopens, a scheduled automation can start up to four hours after its
   scheduled time, including across midnight. After four hours it waits for the next scheduled
   day. An occurrence already started is skipped when MailCraft reopens.
+  Always allow is set from the command line (`assistant.allow`, or `assistant.decide` with
+  `always`): AI settings and the cards don't offer it yet, nor show a run's **Undo all**. It
+  covers only changes Undo puts back; a run started by arriving mail is always asked, and so
+  are changes a script proposes after it waited for a message. Undo all doesn't put back mail
+  a sync or the person moved on since, nor its marks: it says which.
 - **Workaround:** Ask it to write a message to the guests, and make the other changes by hand
   (rules in Home › Rules).
   **Run now** runs an automation that was missed.

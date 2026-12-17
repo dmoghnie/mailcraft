@@ -171,6 +171,10 @@ impl Session {
             );
         }
         let label = self.agent_command(id)?;
+        // Approving with Always allow makes a rule: the person's alone, as `assistant.allow` is.
+        if id == "assistant.decide" && params.get("always").and_then(Value::as_bool) == Some(true) {
+            return Err(ALWAYS_PERSON_ONLY_SAID.into());
+        }
         if (id == "rules.serverSave" && self.server_save_sends_more(params)) || (id == "rules.serverSwitch" && self.server_switch_sends_more(params))
         {
             return Err(crate::session::server_rules::FORWARD_PERSON_ONLY.into());
@@ -179,6 +183,22 @@ impl Session {
             return Err(format!("the account `{a}` is kept from AI agents"));
         }
         Ok(label)
+    }
+
+    /// Whether MailCraft's own AI may be offered command `id` with `params` (design C): one Undo
+    /// puts back, not on the window's selection nor a setting
+    /// ([`crate::allowing::reach::unreachable_why`]), that doesn't ask with these params, and that
+    /// an agent may ask to run at all ([`Session::agent_command`]). Its label, or why not.
+    pub fn assistant_exposed(&self, id: &str, params: &Value) -> Result<&'static str, String> {
+        let registry = self.registry();
+        let spec = registry.get(id).ok_or_else(|| format!("no command `{id}`"))?;
+        if let Some(why) = crate::allowing::reach::unreachable_why(spec) {
+            return Err(format!("{id} isn't for MailCraft's AI: {why}"));
+        }
+        if spec.asks.is_some_and(|asks| asks(self, params)) {
+            return Err(format!("{id} is always asked with these params"));
+        }
+        self.agent_command(id)
     }
 
     /// Whether agents read the account `id`: not one the person kept from them, nor one the

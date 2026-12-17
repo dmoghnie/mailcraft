@@ -109,6 +109,7 @@ mod files;
 pub(crate) use files::message_preview;
 pub use files::{is_mail_file, is_message_file};
 mod home;
+pub(crate) use home::{follow_up_day, follow_up_reminder};
 mod meetings;
 mod navigation;
 pub(crate) use navigation::go_to_message;

@@ -84,6 +84,8 @@ impl Session {
             result: result.clone(),
             part_of: Some(parent),
             input: Value::Null,
+            by_always: false,
+            undone: false,
         };
         match chat.run_mut(&run.call) {
             Some(r) => *r = run,

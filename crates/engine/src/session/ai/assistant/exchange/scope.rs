@@ -53,9 +53,11 @@ impl PluginScope {
             return false;
         }
         match call.name.as_str() {
-            "move_messages" | "delete_messages" | "mark_messages" | "categorize_messages" => call.input["ids"].as_array().is_some_and(|ids| {
-                ids.iter().all(|id| id.as_str().and_then(|id| chat.message_named(id)).is_some_and(|key| self.permits_account(&key.account)))
-            }),
+            "move_messages" | "delete_messages" | "mark_messages" | "categorize_messages" | changes::FOLLOW_UP => {
+                call.input["ids"].as_array().is_some_and(|ids| {
+                    ids.iter().all(|id| id.as_str().and_then(|id| chat.message_named(id)).is_some_and(|key| self.permits_account(&key.account)))
+                })
+            }
             // Its account named, and one the grant lets: never the one there is, unsaid, which
             // the grant may not.
             changes::CREATE_FOLDER | changes::ADD_RULE => call.input["account"].as_str().is_some_and(|a| self.permits_account(a.trim())),
@@ -102,7 +104,7 @@ impl Session {
         self.plugin_scope(Resources::Scripts, name)
     }
 
-    pub(super) fn proposal_permitted(&self, chat: &Chat, call: &AiToolCall) -> bool {
+    pub(in crate::session::ai::assistant) fn proposal_permitted(&self, chat: &Chat, call: &AiToolCall) -> bool {
         if chat.plugin_scope.is_some() && (self.assistant_profile(chat).is_err() || !self.plugin_chat_tool(chat, &call.name)) {
             return false;
         }
@@ -159,6 +161,7 @@ impl Session {
             | "delete_messages"
             | "mark_messages"
             | "categorize_messages"
+            | changes::FOLLOW_UP
             | changes::CREATE_FOLDER
             | changes::ADD_RULE
             | changes::CHANGE_RULE

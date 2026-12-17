@@ -160,6 +160,36 @@ pub struct CommandSpec {
     /// it saves a file, or attaches one from disk; or it deletes for good. `None`: none of these.
     /// A command that does any of these is marked where it's written.
     pub asks: Option<fn(&Session, &Value) -> bool>,
+    /// What it does to the person's things, for MailCraft's own AI: reads only, changes Undo
+    /// puts back, or changes that last (the default). `asks` wins over it.
+    pub reach: CommandReach,
+}
+
+/// What a command does to the person's things ([`CommandSpec::reach`]): whether MailCraft's own
+/// AI could ever run it unasked. Only an [`CommandReach::Undoable`] one can, and only under a
+/// rule the person made (`crate::allowing`); the guard tests in `allowing/reach/tests.rs` keep
+/// the mark honest.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CommandReach {
+    /// It changes nothing kept: it reads, or moves about the window.
+    Reads,
+    /// Each change it makes leaves an entry Undo puts back.
+    Undoable,
+    /// What it changes stays changed (sending, deleting for good, settings…), or it's not known
+    /// to be put back: never run unasked.
+    #[default]
+    Lasting,
+}
+
+impl CommandReach {
+    /// How [`Registry::describe`] says it.
+    pub fn code(self) -> &'static str {
+        match self {
+            CommandReach::Reads => "reads",
+            CommandReach::Undoable => "undoable",
+            CommandReach::Lasting => "lasting",
+        }
+    }
 }
 
 fn always(_: &Session) -> Option<&'static str> {
@@ -180,6 +210,7 @@ impl CommandSpec {
             setting: "",
             on_selection: false,
             asks: None,
+            reach: CommandReach::Lasting,
         }
     }
     pub const fn key(mut self, s: &'static str) -> Self {
@@ -214,6 +245,17 @@ impl CommandSpec {
         self.on_selection = true;
         self
     }
+    /// It only reads ([`CommandReach::Reads`]).
+    pub const fn reads(mut self) -> Self {
+        self.reach = CommandReach::Reads;
+        self
+    }
+    /// Each change it makes leaves an entry Undo puts back ([`CommandReach::Undoable`]): a guard
+    /// test runs it to check.
+    pub const fn undoable(mut self) -> Self {
+        self.reach = CommandReach::Undoable;
+        self
+    }
     /// The setting it changes ([`CommandSpec::setting`]).
     pub const fn setting(mut self, key: &'static str) -> Self {
         self.setting = key;
@@ -244,7 +286,7 @@ impl Registry {
             self.specs
                 .iter()
                 .map(|s| {
-                    let mut d = serde_json::json!({"id": s.id, "label": s.label, "location": s.location, "shortcut": s.shortcut, "params": s.params});
+                    let mut d = serde_json::json!({"id": s.id, "label": s.label, "location": s.location, "shortcut": s.shortcut, "params": s.params, "reach": s.reach.code()});
                     if s.on_selection {
                         d["keys"] = serde_json::json!("the messages it acts on, in the list shown: [key]; else those selected");
                     }
