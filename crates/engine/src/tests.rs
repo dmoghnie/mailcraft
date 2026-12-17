@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::session::{ListFilter, Row, SearchScope, View};
 use crate::{CmdError, Session, sample};
 
-const NOW: i64 = 1_791_979_200;
+pub(crate) const NOW: i64 = 1_791_979_200;
 
 /// What a test made in the temporary folder ([`scratch`], [`temp`]): removed when the test's
 /// thread ends, whether the test passed or failed (its sessions have gone by then).

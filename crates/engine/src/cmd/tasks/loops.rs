@@ -3,6 +3,7 @@
 use super::*;
 
 const WHERE: &str = "Mail › Open loops";
+const OPTIONS: &str = "AI settings";
 
 pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
     vec![
@@ -19,6 +20,16 @@ pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("loop.revokeApproval", "Take back a loop's approval to send", WHERE, |s, v| s.loop_revoke(v)).params(r#"{"loop": string}"#),
         CommandSpec::new("loop.reportToInbox", "Show a loop's report in the Inbox", WHERE, |s, v| s.loop_report_to_inbox(v))
             .params(r#"{"loop": string, "message": string (the Message-ID of a delivery or read report attached to it)}"#),
+        CommandSpec::new("loop.approve", "Approve and send a loop's message", WHERE, |s, v| s.loop_approve(v)).params(
+            r#"{"loop": string (waiting for approval), "followUps"?: 0-10 (3 unless given: how many more it may send in the conversation without asking), "days"?: 1-90 (30 unless given), "receipts"?: bool (ask for read receipts; false unless given)}"#,
+        ),
+        CommandSpec::new("loop.decline", "Decline a loop's message", WHERE, |s, v| s.loop_decline(v)).params(r#"{"loop": string (waiting for approval)}"#),
+        CommandSpec::new("loop.cancelSend", "Cancel a loop's held message", WHERE, |s, v| s.loop_cancel_send(v))
+            .params(r#"{"loop": string (its message still held in the Outbox)}"#),
+        CommandSpec::new("options.agentSendHold", "Hold the AI's messages before they go", OPTIONS, |s, v| s.agent_send_hold_set(v))
+            .params(r#"{"minutes"?: 1-60 (5 unless chosen; none: as it is)}"#),
+        CommandSpec::new("options.agentSendingPaused", "Pause sending by MailCraft's AI", OPTIONS, |s, v| s.agent_sending_pause(v))
+            .params(r#"{"on"?: bool (true: every message it writes is asked; none: switch)}"#),
         // Deleting for good: agents are asked first.
         CommandSpec::new("loop.delete", "Delete a loop", WHERE, |s, v| s.loop_delete(v)).params(r#"{"loop": string (done or failed)}"#).asks(),
     ]

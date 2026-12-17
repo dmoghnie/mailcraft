@@ -7,10 +7,12 @@ use serde_json::json;
 use super::*;
 use crate::Session;
 
+mod approving;
 mod commands;
 mod keeping;
 mod reports;
 mod triggers;
+mod sending;
 
 const NOW: i64 = 1_800_000_000;
 const DAY: i64 = 86_400;

@@ -4,18 +4,22 @@
 //! pure); this is the part that needs the session: the loops kept in `loops.json`, sealed with
 //! the chats' key (`keeping.rs`), what the person's `loop.*` commands do (`commands.rs`; their
 //! table is `cmd/tasks/loops.rs`), what `loops.open` answers (`open.rs`), what sets them moving
-//! (`triggers.rs`), the agent woken for them (`waking.rs`), and the delivery and read reports
-//! attached to them (`reports.rs`).
+//! (`triggers.rs`), the agent woken for them (`waking.rs`), the delivery and read reports
+//! attached to them (`reports.rs`), the agent's messages sent through the gate (`sending.rs`),
+//! and the person's approving, declining and cancelling them (`approving.rs`).
 
+mod approving;
 mod commands;
 mod keeping;
 mod open;
 mod reports;
 mod triggers;
 mod waking;
+mod sending;
 
 pub use keeping::{CLOSED_KEPT_DAYS, KEPT_MOST, OPEN_MOST};
 pub use mailcraft_model::loops::*;
+pub use sending::{Asker, LoopSent};
 
 #[cfg(test)]
 mod tests;

@@ -291,9 +291,24 @@ pub struct AiPrefs {
     /// person's to see, change and undo. What's remembered is kept either way.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub memory_off: bool,
+    /// Minutes the agent's messages in an open loop wait in the Outbox, to be cancelled, before
+    /// they go ([`AiPrefs::agent_send_hold`]); 0: as it starts.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub agent_send_hold_mins: u32,
+    /// The agent sends nothing without asking, whatever a conversation's approval allows.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub agent_sending_paused: bool,
 }
 
 impl AiPrefs {
+    /// Seconds the agent's messages in an open loop wait in the Outbox before they go: 5
+    /// minutes unless the person chose 1 to 60.
+    pub fn agent_send_hold(&self) -> i64 {
+        use mailcraft_model::loops::{HOLD_MINS, HOLD_MINS_DEFAULT};
+        let mins = if self.agent_send_hold_mins == 0 { HOLD_MINS_DEFAULT } else { self.agent_send_hold_mins };
+        i64::from(mins.clamp(*HOLD_MINS.start(), *HOLD_MINS.end())).saturating_mul(60)
+    }
+
     /// Address shown in settings, also when the browser is turned off.
     pub fn browser_endpoint(&self) -> mailcraft_model::job::BrowserTarget {
         self.script_browser_endpoint.clone().unwrap_or(mailcraft_model::job::BrowserTarget::Cef)

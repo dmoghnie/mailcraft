@@ -167,9 +167,10 @@ fn escalate(item: &mut LoopItem, why: &str, now: i64) {
 
 /// The send's way: asked, held, sent, refused, cancelled. Pausing doesn't stop a message
 /// already held in the Outbox: what became of it is recorded paused or not, or the loop would
-/// stay sending for good.
+/// stay sending for good. Nor does it stop the person declining one: its proposal is gone, so
+/// the loop mustn't wait on it.
 fn sending(to: &mut LoopItem, trigger: Trigger, now: i64) -> Result<bool, Refused> {
-    if matches!(trigger, Trigger::Sent | Trigger::SendFailed { .. } | Trigger::SendCancelled) {
+    if matches!(trigger, Trigger::Sent | Trigger::SendFailed { .. } | Trigger::SendCancelled | Trigger::Declined) {
         open(to)?;
     } else {
         running(to)?;
