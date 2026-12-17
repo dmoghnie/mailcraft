@@ -190,3 +190,24 @@ fn a_meeting_with_others_is_never_moved_through_a_command() {
     assert_eq!(s.find_event(&meeting).unwrap().1.event.start, start, "the meeting stays");
     assert_eq!(sent(&s), before, "no guest was mailed");
 }
+
+/// A command on a whole folder counts every message in it against Always allow's cap on a run
+/// (500 messages): one past it is asked, though the rule covers it; one within it is made.
+#[test]
+fn a_command_on_a_whole_folder_counts_its_messages_against_the_cap() {
+    let mut s = ready("run-command-folder-cap");
+    for id in ["mail.markAllRead", "mail.archiveOld"] {
+        s.run("assistant.allow", &json!({"action": {"kind": "command", "id": id}, "accounts": ["sample"]})).unwrap();
+    }
+    let c = running(&mut s, &[("mail.markAllRead", json!({"account": "sample", "folder": "Archive"}))]);
+    assert_eq!(runs(&mut s, &c)[0].0, "done", "a small folder: {}", chat(&mut s, &c));
+    questions(&mut s);
+    if let Some(f) = s.accounts.iter_mut().find(|a| a.config.id == "sample").and_then(|a| a.folders.iter_mut().find(|f| f.path == "INBOX")) {
+        f.total = 3_000;
+    }
+    let c =
+        running(&mut s, &[("mail.markAllRead", json!({"account": "sample", "folder": "INBOX"})), ("mail.archiveOld", json!({"account": "sample"}))]);
+    let r = runs(&mut s, &c);
+    assert_eq!((r[0].0.as_str(), r[1].0.as_str()), ("proposed", "proposed"), "{}", chat(&mut s, &c));
+    assert!(s.folder_state("sample", "INBOX").messages.iter().any(|m| !m.flags.seen), "the Inbox's unread mail stays unread");
+}

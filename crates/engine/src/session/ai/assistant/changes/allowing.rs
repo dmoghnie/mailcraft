@@ -117,7 +117,7 @@ impl Session {
             plugin_permits: self.proposal_permitted(chat, call),
             model_reads: accounts.iter().all(|a| self.readable_by(chat, a).is_ok()),
             run: chat.made_unasked(),
-            messages: change.ids().len(),
+            messages: change.touches(),
         };
         crate::allowing::verdict(&self.prefs.ai.always, &asked)
     }
@@ -147,7 +147,7 @@ impl Session {
                 break;
             }
             let what = chat.run(&c.id).map(|r| r.what.clone()).unwrap_or_default();
-            let messages = change.ids().len();
+            let messages = change.touches();
             let (state, result, found) = match self.make_recorded(chat, &c.id, &what, messages, MadeBy::Always, change) {
                 Ok((done, found)) => (RunState::Done, done, found),
                 Err(why) => (RunState::Failed, why, Vec::new()),

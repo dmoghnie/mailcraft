@@ -103,6 +103,7 @@ impl Session {
             return Err(why);
         };
         let (params, accounts, messages) = self.command_target(chat, target, params)?;
+        let touches = self.command_touches(target, &params, messages.len());
         let profile = self.assistant_profile(chat).map_err(|e| said(&e))?;
         let kept: Vec<String> = self.accounts.iter().map(|a| a.config.id.clone()).filter(|a| self.unreadable(a, &profile).is_some()).collect();
         if let Some(a) = crate::allowing::reach::hidden_in(&kept, &params, 0) {
@@ -112,7 +113,7 @@ impl Session {
             self.readable_by(chat, a)?;
         }
         let label = self.assistant_exposed(id, &params)?;
-        Ok(Change::Command { id: id.to_string(), label, params, accounts, messages })
+        Ok(Change::Command { id: id.to_string(), label, params, accounts, messages, touches })
     }
 
     /// `params` with what `target` names checked and, for messages, their ids given as keys:
@@ -120,7 +121,7 @@ impl Session {
     fn command_target(&mut self, chat: &Chat, target: Target, params: Value) -> Result<(Value, BTreeSet<String>, Vec<String>), String> {
         let one = |a: &str| BTreeSet::from([a.to_string()]);
         match target {
-            Target::Account(name) => {
+            Target::Account(name) | Target::Inbox(name) => {
                 let a = given(&params, name)?;
                 self.account(a).ok_or_else(|| format!("there's no account {a}"))?;
                 let accounts = one(a);
@@ -178,6 +179,27 @@ impl Session {
                 Ok((params, one(&account), Vec::new()))
             }
         }
+    }
+
+    /// How many messages a command aimed at `target` with `params` (naming `named`) may change,
+    /// for Always allow's cap on a run: a folder's or an Inbox's, every one in it (as the server
+    /// counts them, or as kept here, the more); the messages named, else; none of an event or a
+    /// contact group.
+    fn command_touches(&mut self, target: Target, params: &Value, named: usize) -> usize {
+        let folder = match target {
+            Target::Folder => params
+                .get("account")
+                .and_then(Value::as_str)
+                .zip(params.get("folder").and_then(Value::as_str))
+                .map(|(a, f)| (a.to_string(), f.to_string())),
+            Target::Inbox(name) => params.get(name).and_then(Value::as_str).and_then(|a| {
+                self.account(a).and_then(|acc| acc.folder(mailcraft_model::FolderRole::Inbox)).map(|f| (a.to_string(), f.path.clone()))
+            }),
+            Target::Account(_) | Target::Message(_) | Target::Messages(_) | Target::Event | Target::ContactGroup => return named,
+        };
+        let Some((account, path)) = folder else { return named };
+        let counted = self.folder(&account, &path).map_or(0, |f| f.total as usize);
+        counted.max(self.folder_state(&account, &path).messages.len())
     }
 
     /// Command `id` (`label`) run with `params`, approved: that it ran, or the first line of why

@@ -52,6 +52,8 @@ pub fn coverable(spec: &CommandSpec) -> bool {
 pub enum Target {
     /// An account, by its id in this param.
     Account(&'static str),
+    /// An account's Inbox, all of it, by the account's id in this param.
+    Inbox(&'static str),
     /// A folder: its account (`account`) and path (`folder`).
     Folder,
     /// A message, by its key in this param (the model names it by its id, as the tools gave it).
@@ -70,7 +72,7 @@ pub enum Target {
 pub const TARGETS: [(&str, Target); 11] = [
     ("notice.act", Target::Messages("keys")),
     ("mail.sweepPile", Target::Message("key")),
-    ("mail.archiveOld", Target::Account("account")),
+    ("mail.archiveOld", Target::Inbox("account")),
     ("mail.editSubject", Target::Message("key")),
     ("mail.markAllRead", Target::Folder),
     ("event.move", Target::Event),

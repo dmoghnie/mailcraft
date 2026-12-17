@@ -107,17 +107,28 @@ pub(super) enum Change {
     /// An open loop's message, sent (held in the Outbox) once approved.
     LoopSend(Box<mailcraft_model::loops::LoopOutgoing>),
     /// A command of the registry run (`run_command`): its id and label, its params (messages
-    /// given by their keys), the accounts it touches, and the messages it names.
+    /// given by their keys), the accounts it touches, the messages it names, and how many
+    /// messages it may touch (a folder's or an Inbox's, all of them, though it names none).
     Command {
         id: String,
         label: &'static str,
         params: Value,
         accounts: std::collections::BTreeSet<String>,
         messages: Vec<String>,
+        touches: usize,
     },
 }
 
 impl Change {
+    /// How many messages it may change, for Always allow's cap on a run: those it names, or a
+    /// command's, however many its folder holds.
+    pub(super) fn touches(&self) -> usize {
+        match self {
+            Change::Command { touches, .. } => *touches,
+            c => c.ids().len(),
+        }
+    }
+
     /// The messages it changes, by id.
     pub(super) fn ids(&self) -> Vec<String> {
         match self {
