@@ -83,9 +83,9 @@ fn a_wake_is_given_its_loops_tools_and_counted_as_an_automation() {
     assert!(q.turns[0].text.contains(TOOLS_TOLD), "the wake says how to move it on");
     let log = s.run("ai.log", &json!({})).unwrap();
     assert_eq!(log["entries"][0]["purpose"], "automation", "{log}");
-    let listed = s.run("assistant.chats", &json!({})).unwrap();
-    let row = listed["chats"].as_array().unwrap().iter().find(|r| r["id"] == c.as_str()).cloned().unwrap_or_default();
-    assert_eq!(row["automationOrigin"], "loop", "{listed}");
+    // Kept as a loop's (the chat list leaves it out: Open loops opens it).
+    let origin = s.ai.assistant.heads().find(|h| h.id == c).and_then(|h| h.automation_origin);
+    assert_eq!(origin, Some(crate::AutomationOrigin::Loop));
 
     let mine = s.run("assistant.send", &json!({"text": "Anything waiting on Dana?"})).unwrap();
     let (_, q) = question(&mut s);
