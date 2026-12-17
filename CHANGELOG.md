@@ -14,6 +14,7 @@ on GitHub.
 
 ### Added
 
+- A script of MailCraft's AI can ask its model a question with a JSON Schema and get the answer back as data kept to it, through the model's structured output.
 - MailCraft's AI uses the tools of the MCP servers you added directly in a chat, not only from a script, so models that can't run scripts can use them too; it finds the right one by the words of what it needs, and one that may change something still waits for your approval.
 - MailCraft's AI picks one of your skills by itself when what you ask fits it; from a skill that only reads, switching to one that may propose changes waits for your approval.
 - MailCraft's AI pages through what a mail search or a pattern search finds past its first 50, rather than searching again.

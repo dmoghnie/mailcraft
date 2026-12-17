@@ -249,7 +249,10 @@ and `cargo xtask sizes` enforces them.
   ended (a script that fails withdraws them), and the model is told what became of each with
   what the script came to. `ask(question, text)` (`script/asking.rs`) asks the chat's model a
   question of its own, without tools or the rest of the chat, its text cut to what the model
-  takes in, recorded as `assistant script`; at most 20 a script. The script waits for the
+  takes in, recorded as `assistant script`; at most 20 a script. `ask(question, text, schema)` asks with a
+  JSON Schema (`asking/schema.rs`): made one each server's structured output takes (every object
+  closed and each property required, no `$ref`; one that isn't an object's asked as its `answer`),
+  and the answer read as JSON and checked against it before the script gets it as data. The script waits for the
   answer as for a download, and a chat stopped or deleted lets the question go. The model's
   call ids never hold a `#`; the script's calls are `{script}#{n}`. Kept scripts
   (`script/kept.rs`, `ai-scripts.json`, starting with MailCraft's own) are each a function's

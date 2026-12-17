@@ -111,7 +111,7 @@ fn description(kept: &[KeptScript], servers: &[String], reach: Reach) -> String 
 /// The tool, as the model is told it.
 fn described() -> String {
     format!(
-        "Run a script, in Rhai, that calls the tools as functions, to do in one step what would take many calls. Each tool takes ONE map, written #{{key: value}}, or nothing: find_messages(#{{query: \"is:unread\", limit: 50}}), move_messages(#{{ids: ids, folder: \"archive\"}}); read_message(id) takes an id. {RHAI} The tools give data (maps and arrays) rather than text, for example:\n{EXAMPLE}\nA message has id, account, folder, date, when, from, to, cc, subject, unread, flagged, answered, bulk, files, categories and preview: from is #{{name, email}}, to and cc are arrays of those, bulk says it came from a list or a mass sender, and files says whether it has any (read_message's lists their names, and adds its text). Messages, events, people, tasks and notes have the ids the tools take; dates are Unix seconds, with `when` as the person reads them; now() is the time now. What it prints, and the value it ends with, come back to you. ask(question) or ask(question, text) asks the language model a question, about the text when given, and gives its answer as a string: for what code can't judge (does this message ask for a quote?); at most 20, each taking the model's time. A tool that fails throws an error (try/catch). A tool that changes (move_messages, create_folder, add_task…) proposes the change and gives #{{proposed: what it does}}: nothing changes until the person approves it, after the script ended, and you're told what they decided. create_folder(#{{name: \"Receipts\", account: id}}) proposes a new folder (parent: the folder it goes in); a move_messages to it (its name) after it in the script is proposed with it, and made after it. add_rule(#{{name: \"Receipts\", account: id, where: #{{\"if\": \"from\", value: \"shop.example\", op: \"endsWith\"}}, actions: [#{{\"do\": \"moveTo\", value: \"Receipts\"}}]}}) proposes a rule, as the add_rule tool takes it (\"if\" and \"do\" in quotes: Rhai keeps those words); it acts on mail as it arrives, so propose moving the mail that's there too. list_rules() gives the rules with their ids, which change_rule and delete_rule take. At most 100 calls and 20 changes; no files or modules."
+        "Run a script, in Rhai, that calls the tools as functions, to do in one step what would take many calls. Each tool takes ONE map, written #{{key: value}}, or nothing: find_messages(#{{query: \"is:unread\", limit: 50}}), move_messages(#{{ids: ids, folder: \"archive\"}}); read_message(id) takes an id. {RHAI} The tools give data (maps and arrays) rather than text, for example:\n{EXAMPLE}\nA message has id, account, folder, date, when, from, to, cc, subject, unread, flagged, answered, bulk, files, categories and preview: from is #{{name, email}}, to and cc are arrays of those, bulk says it came from a list or a mass sender, and files says whether it has any (read_message's lists their names, and adds its text). Messages, events, people, tasks and notes have the ids the tools take; dates are Unix seconds, with `when` as the person reads them; now() is the time now. What it prints, and the value it ends with, come back to you. ask(question) or ask(question, text) asks the language model a question, about the text when given, and gives its answer as a string: for what code can't judge (does this message ask for a quote?); ask(question, text, schema) with a JSON Schema map gives its answer as data kept to it, e.g. ask(\"Who asks what, by when?\", r.text, #{{type: \"object\", properties: #{{who: #{{type: \"string\"}}, by: #{{type: \"string\"}}}}}}).who, or #{{type: \"boolean\"}} for a yes or no; at most 20, each taking the model's time. A tool that fails throws an error (try/catch). A tool that changes (move_messages, create_folder, add_task…) proposes the change and gives #{{proposed: what it does}}: nothing changes until the person approves it, after the script ended, and you're told what they decided. create_folder(#{{name: \"Receipts\", account: id}}) proposes a new folder (parent: the folder it goes in); a move_messages to it (its name) after it in the script is proposed with it, and made after it. add_rule(#{{name: \"Receipts\", account: id, where: #{{\"if\": \"from\", value: \"shop.example\", op: \"endsWith\"}}, actions: [#{{\"do\": \"moveTo\", value: \"Receipts\"}}]}}) proposes a rule, as the add_rule tool takes it (\"if\" and \"do\" in quotes: Rhai keeps those words); it acts on mail as it arrives, so propose moving the mail that's there too. list_rules() gives the rules with their ids, which change_rule and delete_rule take. At most 100 calls and 20 changes; no files or modules."
     )
 }
 
@@ -437,13 +437,16 @@ impl Session {
                     Came::Body { failed: None } => self
                         .script_call(&mut chat, &profile, &mut script, &waits)
                         .unwrap_or_else(|_| Answer::Failed("the message came, but couldn't be read".into())),
-                    Came::Answer(Ok(text)) => {
-                        if let Some(r) = chat.run_mut(&part) {
-                            r.state = RunState::Ran;
-                            r.result = cut(text.trim(), VALUE_MOST);
+                    Came::Answer(Ok(text)) => match asking::answer_value(&waits.input, &text) {
+                        Ok((value, shown)) => {
+                            if let Some(r) = chat.run_mut(&part) {
+                                r.state = RunState::Ran;
+                                r.result = cut(&shown, VALUE_MOST);
+                            }
+                            Answer::Gave(value)
                         }
-                        Answer::Gave(Value::String(text.trim().to_string()))
-                    }
+                        Err(why) => Answer::Failed(why),
+                    },
                     Came::Answer(Err(e)) => Answer::Failed(format!("the model couldn't answer: {e}")),
                     Came::McpRefused(why) => Answer::Stopped(why),
                     Came::Mcp(Ok(value)) => {

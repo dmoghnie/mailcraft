@@ -116,3 +116,66 @@ fn a_question_waiting_when_mailcraft_closed_says_no_answer_came() {
     let ask = run_of(&mut again, &id, "ask");
     assert_eq!((ask["state"].as_str(), ask["result"].as_str()), (Some("failed"), Some("MailCraft closed before the answer came")));
 }
+
+/// The question a script's `ask(question, text, schema)` queued, answered with `said`: what the
+/// script came to.
+fn asked_with_schema(name: &str, script: &str, said: &str) -> (mailcraft_model::AiChat, String) {
+    let mut s = ready(name);
+    scripts_on(&mut s);
+    send(&mut s, None, "Ask it");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("run_script", json!({"script": script}))]);
+    let (asked, put) = question(&mut s);
+    answer(&mut s, asked, said);
+    let (_, back) = question(&mut s);
+    (put, results(&back)[0].content.clone())
+}
+
+/// Asked with a JSON Schema, the model answers through structured output, the schema made one
+/// each server takes (every object closed, each property required), and the script gets data;
+/// a schema that isn't an object's is asked as one's `answer`, and given back as it.
+#[test]
+fn a_script_asks_with_a_schema_and_gets_data() {
+    let script = r#"
+        let m = find_messages(#{query: "storyboard"}).messages[0];
+        let r = read_message(m.id);
+        let got = ask("Who asks what, by when?", r.text, #{type: "object", properties: #{who: #{type: "string"}, by: #{type: "string"}, items: #{type: "array", items: #{type: "object", properties: #{what: #{type: "string"}}}}}});
+        `${got.who} by ${got.by}: ${got.items[0].what}`
+    "#;
+    let (put, came) = asked_with_schema("script-asks-data", script, r#"{"who": "Zoe", "by": "Thursday", "items": [{"what": "frames"}]}"#);
+    let schema = put.answer_schema.unwrap();
+    assert_eq!(schema["additionalProperties"], json!(false));
+    assert_eq!(schema["required"], json!(["by", "items", "who"]), "{schema}");
+    assert_eq!(schema["properties"]["items"]["items"]["additionalProperties"], json!(false));
+    assert!(put.system.contains("JSON that keeps to the schema"), "{}", put.system);
+    assert!(came.contains("It came to: Zoe by Thursday: frames"), "{came}");
+
+    let (put, came) = asked_with_schema(
+        "script-asks-yes-no",
+        r#"if ask("Is it urgent?", (), #{type: "boolean"}) { "urgent" } else { "not" }"#,
+        "```json\n{\"answer\": true}\n```",
+    );
+    assert_eq!(put.answer_schema.unwrap()["properties"]["answer"], json!({"type": "boolean"}));
+    assert!(came.contains("It came to: urgent"), "{came}");
+}
+
+/// An answer that isn't JSON, or doesn't keep to the schema, is an error the script catches; a
+/// schema that refers to itself isn't asked at all.
+#[test]
+fn an_answer_off_its_schema_or_a_schema_that_cant_be_asked_is_an_error() {
+    let script = r#"let r = ""; try { r = ask("Who?", (), #{type: "object", properties: #{who: #{type: "string"}}}).who; } catch (e) { r = `caught: ${e}`; } r"#;
+    let (_, came) = asked_with_schema("script-asks-off", script, r#"{"who": 7}"#);
+    assert!(came.contains("caught: the model's answer didn't keep to the schema: `who` isn't a string"), "{came}");
+    let (_, came) = asked_with_schema("script-asks-prose", script, "Zoe, I think");
+    assert!(came.contains("caught: the model's answer wasn't JSON"), "{came}");
+    let mut s = ready("script-asks-ref");
+    scripts_on(&mut s);
+    send(&mut s, None, "Who?");
+    let (q, _) = question(&mut s);
+    let script =
+        r##"let r = ""; try { r = ask("Who?", (), #{type: "object", properties: #{next: #{"$ref": "#"}}}); } catch (e) { r = `caught: ${e}`; } r"##;
+    calls(&mut s, q, "", &[("run_script", json!({"script": script}))]);
+    let (_, back) = question(&mut s);
+    assert!(back.tools.len() > 1, "no question of its own was asked");
+    assert!(results(&back)[0].content.contains("caught: a schema can't refer to itself"), "{}", results(&back)[0].content);
+}
