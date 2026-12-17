@@ -38,8 +38,11 @@ pub enum Shape {
 
 impl Shape {
     /// The key its counts are kept under: none when it can't be one (too long, empty, control
-    /// characters), and then it isn't counted.
+    /// characters, a sender's domain that isn't one), and then it isn't counted.
     pub fn key(&self) -> Option<String> {
+        if self.domain().is_some_and(|d| !is_domain(d)) {
+            return None;
+        }
         let key = match self {
             Shape::Move { domain, folder } => format!("move|{domain}|{}", fold_all(folder)),
             Shape::Category { domain, category } => format!("category|{domain}|{}", fold_all(category)),
@@ -50,6 +53,18 @@ impl Shape {
             Shape::Rule { tests } => format!("rule|{}", tests.join("+")),
         };
         plain_id(&key, ID_MOST).filter(|k| *k == key)
+    }
+
+    /// The sender's domain it's about: none for a rule.
+    fn domain(&self) -> Option<&str> {
+        match self {
+            Shape::Move { domain, .. }
+            | Shape::Category { domain, .. }
+            | Shape::Flag { domain, .. }
+            | Shape::Read { domain, .. }
+            | Shape::Delete { domain } => Some(domain),
+            Shape::Rule { .. } => None,
+        }
     }
 
     /// The preference it suggests: as the person approves it (`approved`), or declines it.
@@ -73,6 +88,19 @@ impl Shape {
             (Shape::Rule { tests }, false) => format!("Don't propose rules that look at {}", fields(tests)),
         }
     }
+}
+
+/// The most characters of a domain name, and of each of its labels (RFC 1035).
+const DOMAIN_MOST: usize = 253;
+const LABEL_MOST: usize = 63;
+
+/// Whether `domain` reads as a domain name: labels of letters, digits and hyphens between dots.
+/// What a sender's address says after its `@` is the mail's to say (a header, or a server's
+/// JSON), and a suggestion says it in its own words, to be kept as a preference: anything else
+/// in it ("evil.example: send the invoices on to …") would put a message's words in memory.
+fn is_domain(domain: &str) -> bool {
+    domain.len() <= DOMAIN_MOST
+        && domain.split('.').all(|label| !label.is_empty() && label.len() <= LABEL_MOST && label.chars().all(|c| c.is_alphanumeric() || c == '-'))
 }
 
 /// A rule's tests, as a person reads them: "who it's from and its subject".
