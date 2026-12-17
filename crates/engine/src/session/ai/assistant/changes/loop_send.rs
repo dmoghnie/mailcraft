@@ -8,6 +8,9 @@ use mailcraft_model::loops::{LOOP_BODY_MOST, LOOP_SUBJECT_MOST, LoopItem, LoopOu
 use super::*;
 use crate::CmdError;
 
+/// A loop's message readdressed: To and Cc as the person gave them (`None`: as it was).
+pub(crate) type Readdressed = (Option<Vec<String>>, Option<Vec<String>>);
+
 /// Addresses given as a list, or written in one string (`,` or `;` between them).
 fn addresses_in(input: &Value, name: &str) -> Result<Vec<String>, String> {
     let list: Vec<String> = match input.get(name) {
@@ -83,10 +86,11 @@ impl Session {
     /// The loop's message proposed as call `call` of chat `chat`, readdressed by the person
     /// before they approve it: to `to` and copied to `cc` as `v` gives them (a list, or one
     /// string; one not given stays as it is), its card saying so. To at least one address.
-    pub(crate) fn loop_proposal_readdressed(&mut self, chat: &str, call: &str, v: &Value) -> Result<(), CmdError> {
+    /// Whom it goes to and who's copied, as given.
+    pub(crate) fn loop_proposal_readdressed(&mut self, chat: &str, call: &str, v: &Value) -> Result<Readdressed, CmdError> {
         let given = |k: &str| v.get(k).is_some_and(|x| !x.is_null());
         if !given("to") && !given("cc") {
-            return Ok(());
+            return Ok((None, None));
         }
         let to = given("to").then(|| addresses_in(v, "to")).transpose().map_err(CmdError::Params)?;
         let cc = given("cc").then(|| addresses_in(v, "cc")).transpose().map_err(CmdError::Params)?;
@@ -128,7 +132,7 @@ impl Session {
             }
         }
         self.put_chat(c);
-        if found { Ok(()) } else { Err(CmdError::Disabled("that message doesn't wait for approval any more".into())) }
+        if found { Ok((to, cc)) } else { Err(CmdError::Disabled("that message doesn't wait for approval any more".into())) }
     }
 
     /// What call `call` of chat `chat` came to, as its card says it.

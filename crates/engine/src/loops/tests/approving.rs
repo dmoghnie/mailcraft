@@ -261,3 +261,23 @@ fn readdressed_as_its_approved_it_goes_to_whom_the_person_chose() {
     assert_eq!(shown["chat"]["turns"][1]["calls"][0]["input"]["to"], json!([LEE]), "{shown}");
     assert!(shown["chat"]["runs"][0]["what"].as_str().is_some_and(|w| w.contains(LEE)), "{shown}");
 }
+
+/// A refused approval changes nothing of the message; one readdressed that couldn't go then
+/// shows whom it now goes to, so approving it unchanged later sends it where it says.
+#[test]
+fn a_readdressed_message_that_didnt_go_shows_whom_it_goes_to() {
+    const LEE: &str = "lee@client.example";
+    let (mut s, account, l) = proposed("loops-readdress-unsent");
+    let to_of = |s: &mut Session| s.run("assistant.chat", &json!({"chat": "c1"})).unwrap()["chat"]["turns"][1]["calls"][0]["input"]["to"].clone();
+    let refused = json!({"loop": l.id, "to": [LEE], "followUps": 50});
+    assert!(matches!(s.run("loop.approve", &refused), Err(CmdError::Params(_))));
+    assert_eq!(to_of(&mut s), json!([DANA]), "refused: to Dana still");
+    // No server to send it with: it can't go now.
+    let a = s.accounts.iter_mut().find(|a| a.config.id == account).unwrap();
+    a.config.smtp.host.clear();
+    assert!(s.run("loop.approve", &json!({"loop": l.id, "to": [LEE]})).is_err());
+    let item = s.loop_item(&l.id).unwrap();
+    assert!(matches!(item.state, LoopState::AwaitingApproval { .. }), "{:?}", item.state);
+    assert_eq!(to_of(&mut s), json!([LEE]));
+    assert_eq!(item.asked.map(|a| a.to), Some(vec![LEE.to_string()]), "shown as it now goes");
+}
