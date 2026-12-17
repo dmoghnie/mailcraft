@@ -368,3 +368,22 @@ fn a_removed_account_takes_its_commitments() {
     assert!(s.commitment_items().is_empty());
     assert!(!s.prefs.ai.commitments.contains(&account));
 }
+
+#[test]
+fn agents_list_no_commitments_while_an_account_is_kept_from_them() {
+    let (mut s, account) = ready("commitments-kept");
+    turn_on(&mut s, &account);
+    danas(&mut s, &account);
+    let q = questions(&mut s);
+    answer(&mut s, q[0].0, ASKS);
+    s.run("options.agentsRun", &json!({"on": true})).unwrap();
+    for id in ["commitment.list", "loops.open"] {
+        assert!(s.agent_may_run(id, &json!({})).is_ok(), "{id}: no account kept yet");
+    }
+    // Kept from agents, what its mail said isn't listed to them by either.
+    s.run("options.agentsAccount", &json!({"account": account, "on": false})).unwrap();
+    for id in ["commitment.list", "loops.open"] {
+        let why = s.agent_may_run(id, &json!({})).unwrap_err();
+        assert!(why.contains("kept from agents"), "{id}: {why}");
+    }
+}
