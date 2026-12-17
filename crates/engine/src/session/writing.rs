@@ -801,6 +801,7 @@ impl Session {
             if let Some(folder) = &sent_folder {
                 self.file_locally(&c.account, folder, &raw, true)?;
                 self.follow_up_folder_changed(&c.account, folder);
+                self.loops_folder_changed(&c.account, folder);
             }
             self.finish_sent(c, true, "Message sent".into());
             return Ok(serde_json::json!({ "sent": c.id, "local": true }));

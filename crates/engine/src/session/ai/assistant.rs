@@ -111,6 +111,9 @@ pub struct Chat {
     /// An arriving message started this chat. Its scripts cannot open web connections.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub started_by_mail: bool,
+    /// The open loop it woke the agent for (`loops/waking.rs`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub loop_id: Option<String>,
     pub id: String,
     pub title: String,
     /// When it was begun, and last changed (Unix seconds).

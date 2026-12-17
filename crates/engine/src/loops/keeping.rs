@@ -139,11 +139,21 @@ impl Session {
         Ok(step)
     }
 
-    /// Loop `id` deleted.
+    /// `item` kept in place of the loop of its id, as it is (no state moved: [`Session::loop_step`]
+    /// moves it).
+    pub(crate) fn loop_put(&mut self, item: LoopItem) -> Result<(), CmdError> {
+        self.loop_item(&item.id)?;
+        let items = self.loops.items.iter().map(|l| if l.id == item.id { item.clone() } else { l.clone() }).collect();
+        self.loops_keep(items)
+    }
+
+    /// Loop `id` deleted, and its wakes let go.
     pub(crate) fn loop_remove(&mut self, id: &str) -> Result<(), CmdError> {
         self.loop_item(id)?;
         let items = self.loops.items.iter().filter(|l| l.id != id).cloned().collect();
-        self.loops_keep(items)
+        self.loops_keep(items)?;
+        self.loops.wakes.forget(id);
+        Ok(())
     }
 
     /// A removed account's loops deleted: what its mail said goes with it, as its chats and
@@ -152,6 +162,10 @@ impl Session {
         self.loops_load();
         if !self.loops.items.iter().any(|l| l.account == account) {
             return;
+        }
+        let gone: Vec<String> = self.loops.items.iter().filter(|l| l.account == account).map(|l| l.id.clone()).collect();
+        for id in &gone {
+            self.loops.wakes.forget(id);
         }
         let items = self.loops.items.iter().filter(|l| l.account != account).cloned().collect();
         if let Err(e) = self.loops_keep(items) {

@@ -77,6 +77,7 @@ use changing::Batch;
 pub(crate) use changing::NoticeAct;
 pub use changing::SentFollowUp;
 pub use changing::Undo;
+pub(crate) use changing::Watched;
 use changing::follow_up_in;
 use changing::keys_by_account;
 #[cfg(test)]
@@ -623,6 +624,15 @@ pub(crate) struct LoopsKept {
     pub(crate) locked: bool,
     /// Their file couldn't be read (the disk, its permissions): not written over this run.
     pub(crate) unread: bool,
+    /// The agent's wakes: waiting their turn, running, and counted today (`loops/waking.rs`).
+    pub(crate) wakes: mailcraft_model::loops::Wakes,
+    /// Delivery and read reports whose source was asked for, to be matched with a loop's sends
+    /// as it comes (`loops/reports.rs`).
+    pub(crate) reports_wanted: HashSet<MessageKey>,
+    /// Reports looked at this run, matched or not: not asked for again.
+    pub(crate) reports_seen: HashSet<MessageKey>,
+    /// This run's first look at the loops was taken: wakes MailCraft closed on are tried again.
+    pub(crate) restarted: bool,
 }
 
 const NOTICE_MAX: usize = 50;

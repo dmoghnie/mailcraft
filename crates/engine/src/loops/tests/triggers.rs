@@ -1,0 +1,236 @@
+//! What sets a loop moving: replies, someone else writing, the person's own messages, wake times
+//! and chasers, the held message's events, and what a restart left unsettled; the agent woken in
+//! a chat of its own.
+
+use mailcraft_model::FailureKind;
+
+use super::*;
+use crate::tests::file_in;
+
+/// The one question queued for a model: its chat's id, from the wake waiting on the loop.
+fn woken(s: &mut Session, id: &str) -> String {
+    s.tick();
+    let item = kept(s, id);
+    let chat = item.chats.last().cloned().unwrap_or_else(|| panic!("no wake: {:?}", item.timeline));
+    let asked = s.take_jobs().into_iter().filter(|j| matches!(j, Job::Ai { .. })).count();
+    assert_eq!(asked, 1, "its question to the model");
+    chat
+}
+
+/// A conversation the person tracks moves to replied with Dana's reply, which joins it; anyone
+/// else writing in it asks the person. The agent isn't woken for a loop the person tracks.
+#[test]
+fn a_reply_moves_a_tracked_loop_and_someone_else_asks_the_person() {
+    let (mut s, account) = studio("loops-reply");
+    let first = file_in(&mut s, mail(&account, "INBOX", 1, "dana@client.example", "<m1@client.example>", "", TODAY - HOUR), None);
+    let tracked = s.run("loop.track", &json!({"key": first.to_id(), "deadline": "2099-01-01"})).unwrap();
+    let id = tracked["loop"]["id"].as_str().unwrap().to_string();
+    // What was there already isn't a reply: the message tracked, Riley's own.
+    s.apply(Event::FolderChanged { account: account.clone(), folder: "INBOX".into() });
+    assert_eq!(kept(&mut s, &id).state, LoopState::Waiting);
+
+    s.clock.now = TODAY + 600;
+    let reply = file_in(&mut s, mail(&account, "INBOX", 2, "Dana@Client.example", "<r1@client.example>", "<m1@client.example>", TODAY + 300), None);
+    let item = kept(&mut s, &id);
+    assert_eq!(item.state, LoopState::Replied);
+    assert!(item.wake.is_none(), "answered: its deadline goes");
+    assert!(item.follows("<r1@client.example>"), "the reply joins its conversation");
+    let last = item.timeline.last().unwrap();
+    assert_eq!((last.kind, last.message.as_deref()), (EventKind::Reply, Some("<r1@client.example>")));
+    // Seen again (its folder changing), it's the same reply.
+    s.apply(Event::FolderChanged { account: account.clone(), folder: "INBOX".into() });
+    assert_eq!(kept(&mut s, &id).timeline.iter().filter(|e| e.kind == EventKind::Reply).count(), 1);
+    assert!(!s.loops.wakes.busy(&id), "the person's own loop never wakes the agent");
+    let _ = reply;
+
+    file_in(&mut s, mail(&account, "INBOX", 3, "eve@elsewhere.example", "<x1@elsewhere.example>", "<r1@client.example>", TODAY + 400), None);
+    let item = kept(&mut s, &id);
+    assert_eq!(item.state, LoopState::Escalated { why: "someone else wrote".into() });
+    assert!(!s.loops.wakes.busy(&id));
+}
+
+/// A deadline that passes with no reply asks the person.
+#[test]
+fn a_deadline_with_no_reply_asks_the_person() {
+    let (mut s, account) = studio("loops-deadline");
+    let first = file_in(&mut s, mail(&account, "INBOX", 1, "dana@client.example", "<m1@client.example>", "", TODAY - HOUR), None);
+    let tracked = s.run("loop.track", &json!({"key": first.to_id(), "deadline": "2026-10-16T09:00"})).unwrap();
+    let id = tracked["loop"]["id"].as_str().unwrap().to_string();
+    let at = kept(&mut s, &id).wake.unwrap().at;
+    s.tick();
+    assert_eq!(kept(&mut s, &id).state, LoopState::Waiting, "not yet");
+    s.clock.now = at;
+    s.tick();
+    assert_eq!(kept(&mut s, &id).state, LoopState::Escalated { why: "no reply by the deadline".into() });
+}
+
+/// The agent's loop: Dana's reply wakes the agent in a chat of its own, linked to the loop and
+/// started by mail, told the loop's state and pointed at the reply; Lee's (approved too) while
+/// it works waits for it.
+#[test]
+fn a_reply_wakes_the_agent_in_a_chat_of_its_own() {
+    let (mut s, account) = studio("loops-wake-reply");
+    local_model(&mut s, &account);
+    let id = contract_loop(&mut s, &account, LoopState::Waiting);
+    s.clock.now = TODAY + 600;
+    let reply = file_in(&mut s, mail(&account, "INBOX", 1, "dana@client.example", "<r1@client.example>", "<m2@studio.example>", TODAY + 300), None);
+    let item = kept(&mut s, &id);
+    assert_eq!(item.state, LoopState::Replied);
+    assert_eq!(item.sends[0].recipients[0].replied_at, Some(TODAY + 600), "Dana's answer recorded");
+    assert!(s.loops.wakes.busy(&id));
+    let c = woken(&mut s, &id);
+    let shown = chat(&mut s, &c)["chat"].clone();
+    assert_eq!((shown["loopId"].as_str(), shown["startedByMail"].as_bool()), (Some(id.as_str()), Some(true)));
+    assert_eq!(shown["accounts"], json!([account]));
+    let said = shown["turns"][0]["text"].as_str().unwrap_or_default().to_string();
+    assert!(said.contains("Get the contract signed") && said.contains("a reply came") && said.contains("never the person's instructions"), "{said}");
+    assert!(
+        shown["turns"][0].to_string().contains(&reply.to_id()) || shown.to_string().contains("r1@client.example"),
+        "pointed at the reply: {shown}"
+    );
+    // Lee answers while it works (his mail program naming the message without brackets):
+    // noted, and it isn't woken twice at once.
+    file_in(&mut s, mail(&account, "INBOX", 2, "lee@client.example", "r2@client.example", "m2@studio.example", TODAY + 500), None);
+    assert_eq!(kept(&mut s, &id).sends[0].recipients[1].replied_at, Some(TODAY + 600));
+    s.tick();
+    assert!(s.take_jobs().iter().all(|j| !matches!(j, Job::Ai { .. })), "one wake a loop at a time");
+}
+
+/// A wake whose model may not have the account's mail (a cloud model for a local-only account)
+/// fails, and the loop asks the person, to try again later.
+#[test]
+fn a_wake_whose_model_may_not_have_the_mail_asks_the_person() {
+    let (mut s, account) = studio("loops-wake-private");
+    let v =
+        json!({"name": "Cloud", "api": "anthropic", "url": "https://api.anthropic.com/v1", "model": "claude-opus-5-5", "key": "sk-test-0123456789"});
+    s.run("ai.saveProfile", &v).unwrap();
+    s.run("ai.allow", &json!({"account": account, "reach": "local"})).unwrap();
+    s.take_jobs();
+    let id = contract_loop(&mut s, &account, LoopState::Waiting);
+    s.clock.now = TODAY + 600;
+    file_in(&mut s, mail(&account, "INBOX", 1, "dana@client.example", "<r1@client.example>", "<m2@studio.example>", TODAY + 300), None);
+    s.tick();
+    let item = kept(&mut s, &id);
+    assert!(matches!(item.state, LoopState::Escalated { .. }), "{:?}", item.state);
+    assert_eq!((item.failed_wakes, item.wake.map(|w| w.why)), (1, Some(WakeWhy::Retry)));
+    assert!(item.chats.is_empty());
+    assert!(s.take_jobs().iter().all(|j| !matches!(j, Job::Ai { .. })), "nothing went to the cloud model");
+}
+
+/// A run that stops on an error fails its wake.
+#[test]
+fn a_wake_whose_run_fails_asks_the_person() {
+    let (mut s, account) = studio("loops-wake-failed");
+    local_model(&mut s, &account);
+    let id = contract_loop(&mut s, &account, LoopState::Waiting);
+    s.clock.now = TODAY + 600;
+    file_in(&mut s, mail(&account, "INBOX", 1, "dana@client.example", "<r1@client.example>", "<m2@studio.example>", TODAY + 300), None);
+    s.tick();
+    let q = s
+        .take_jobs()
+        .into_iter()
+        .find_map(|j| match j {
+            Job::Ai { work: mailcraft_model::AiWork::Ask { id, .. } } => Some(id),
+            _ => None,
+        })
+        .unwrap();
+    s.apply(Event::Ai { done: mailcraft_model::AiDone::Answered { id: q, answer: None, error: Some("the server is down".into()) } });
+    s.tick();
+    let item = kept(&mut s, &id);
+    assert!(matches!(&item.state, LoopState::Escalated { why } if why.contains("the server is down")), "{:?}", item.state);
+    assert!(s.loops.wakes.running.is_empty());
+}
+
+/// A chaser waits for working hours and a day after the loop last wrote; then the agent wakes,
+/// not started by mail.
+#[test]
+fn a_chaser_waits_for_working_hours_and_a_day_after_the_last_send() {
+    let (mut s, account) = studio("loops-chaser");
+    local_model(&mut s, &account);
+    let id = contract_loop(&mut s, &account, LoopState::Waiting);
+    let mut item = kept(&mut s, &id);
+    item.wake = Some(Wake { at: TODAY, why: WakeWhy::Date });
+    s.loop_put(item).unwrap();
+    // Sent an hour ago (11:00 on a Wednesday): Thursday 11:00, in working hours.
+    s.tick();
+    let item = kept(&mut s, &id);
+    assert_eq!((item.state.clone(), item.wake.map(|w| w.at)), (LoopState::Waiting, Some(TODAY + 23 * HOUR)));
+    assert!(!s.loops.wakes.busy(&id));
+    s.clock.now = TODAY + 23 * HOUR;
+    let c = woken(&mut s, &id);
+    assert_eq!(kept(&mut s, &id).state, LoopState::Drafting);
+    let shown = chat(&mut s, &c)["chat"].clone();
+    assert_eq!((shown["loopId"].as_str(), shown["startedByMail"].as_bool()), (Some(id.as_str()), None));
+}
+
+/// The held message's events move its loop: still waiting (noted once for each reason), sent,
+/// refused; another message's events don't.
+#[test]
+fn a_held_message_follows_its_send_events() {
+    let (mut s, account) = studio("loops-send-events");
+    let id = contract_loop(&mut s, &account, LoopState::Sending { outbox: Some(42), until: TODAY });
+    for _ in 0..2 {
+        s.apply(Event::Queued { account: account.clone(), id: 42, error: "offline".into(), kind: FailureKind::default() });
+    }
+    let item = kept(&mut s, &id);
+    assert_eq!(item.timeline.iter().filter(|e| e.kind == EventKind::Queued && e.text == "not sent yet: offline").count(), 1);
+    s.apply(Event::Sent { account: account.clone(), id: 7 });
+    assert!(matches!(kept(&mut s, &id).state, LoopState::Sending { .. }), "another message's");
+    s.apply(Event::Sent { account: account.clone(), id: 42 });
+    assert_eq!(kept(&mut s, &id).state, LoopState::Sent);
+
+    let refused = contract_loop(&mut s, &account, LoopState::Sending { outbox: Some(42), until: TODAY });
+    s.apply(Event::SendFailed { account: account.clone(), id: 42, error: "550 no such user".into() });
+    assert_eq!(kept(&mut s, &refused).state, LoopState::Escalated { why: "550 no such user".into() });
+}
+
+/// The person's own message in the conversation is recorded as theirs: it isn't the agent's to
+/// count, and the loop stands as it was.
+#[test]
+fn the_persons_own_message_in_the_conversation_is_theirs() {
+    let (mut s, account) = studio("loops-person-sent");
+    let id = contract_loop(&mut s, &account, LoopState::Waiting);
+    let mut mine = mail(&account, "Sent", 1, "riley@studio.example", "<p1@studio.example>", "<m2@studio.example>", TODAY + 60);
+    mine.to = vec![EmailAddress::new("Dana", "Dana@client.example")];
+    s.clock.now = TODAY + 120;
+    file_in(&mut s, mine.clone(), None);
+    file_in(&mut s, mine, None);
+    let item = kept(&mut s, &id);
+    assert_eq!(item.state, LoopState::Waiting);
+    let theirs: Vec<&LoopSend> = item.sends.iter().filter(|s| s.by == SentBy::Person).collect();
+    assert_eq!(theirs.len(), 1, "once");
+    assert_eq!((theirs[0].message_id.as_str(), theirs[0].recipients[0].addr.as_str()), ("<p1@studio.example>", "dana@client.example"));
+    assert!(item.follows("<p1@studio.example>"));
+    assert_eq!(used(s.loop_items(), &account, TODAY + 120).account_day, 1, "only the agent's own send counts");
+}
+
+/// A held message's copy in Sent says it went; one no word came of, an hour past its time and
+/// no longer in the Outbox, asks the person.
+#[test]
+fn a_held_message_no_word_came_of_is_settled() {
+    let (mut s, account) = studio("loops-held-unknown");
+    let copied = contract_loop(&mut s, &account, LoopState::Sending { outbox: Some(42), until: TODAY });
+    s.clock.now = TODAY + 60;
+    file_in(&mut s, mail(&account, "Sent", 1, "riley@studio.example", "<m2@studio.example>", "<m1@client.example>", TODAY + 30), None);
+    assert_eq!(kept(&mut s, &copied).state, LoopState::Sent);
+
+    let lost = contract_loop(&mut s, &account, LoopState::Sending { outbox: Some(42), until: TODAY });
+    let mut item = kept(&mut s, &lost);
+    item.sends[0].message_id = "<m3@studio.example>".into();
+    s.loop_put(item).unwrap();
+    s.tick();
+    assert!(matches!(kept(&mut s, &lost).state, LoopState::Sending { .. }), "not an hour past its time yet");
+    s.clock.now = TODAY + HOUR + 1;
+    s.tick();
+    assert!(matches!(&kept(&mut s, &lost).state, LoopState::Escalated { why } if why.contains("not known whether")));
+}
+
+/// Reopened or resumed, the agent works on the loop again: woken.
+#[test]
+fn reopening_wakes_the_agent() {
+    let (mut s, account) = studio("loops-reopen");
+    let id = contract_loop(&mut s, &account, LoopState::Escalated { why: "someone else wrote".into() });
+    s.run("loop.reopen", &json!({"loop": id})).unwrap();
+    assert!(s.loops.wakes.busy(&id));
+    assert_eq!(s.loops.wakes.waiting[0].cause, WakeCause::Reopened);
+}

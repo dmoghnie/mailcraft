@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 
 use super::open::brief;
-use super::{CreatedBy, GOAL_MOST, LoopEvent, LoopItem, PersonAct, ThreadRef, Trigger, Wake, WakeWhy, addresses, message_id, subject_key};
+use super::{CreatedBy, GOAL_MOST, LoopEvent, LoopItem, PersonAct, ThreadRef, Trigger, Wake, WakeCause, WakeWhy, addresses, message_id, subject_key};
 use crate::{CmdError, CmdResult, Session, p};
 
 const DAY: i64 = 86_400;
@@ -18,7 +18,9 @@ fn loop_param(v: &Value) -> Result<&str, CmdError> {
 
 /// `act` done to the loop named: the loop as it is after it.
 fn act(s: &mut Session, v: &Value, act: PersonAct) -> CmdResult {
-    let step = s.loop_step(loop_param(v)?, Trigger::Person(act))?;
+    // Reopened or resumed, the agent works on it again.
+    let cause = if act == PersonAct::Reopen { WakeCause::Reopened } else { WakeCause::Resumed };
+    let step = s.loop_trigger(loop_param(v)?, Trigger::Person(act), cause, Vec::new())?;
     Ok(json!({"loop": brief(&step.item)}))
 }
 

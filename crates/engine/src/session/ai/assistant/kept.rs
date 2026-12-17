@@ -243,6 +243,53 @@ impl Session {
         id
     }
 
+    /// A chat of its own begun for open loop `loop_id` of `account` (`loops/waking.rs`), saying
+    /// `text` and pointing at `context`: its id. Its model must be allowed `account`'s mail, as
+    /// for any chat holding it; `started_by_mail`, incoming mail woke it. One that couldn't be
+    /// begun isn't kept: it would be empty.
+    pub(crate) fn assistant_begin(
+        &mut self,
+        text: &str,
+        context: &[ContextItem],
+        loop_id: &str,
+        account: &str,
+        started_by_mail: bool,
+    ) -> Result<String, CmdError> {
+        let chat = self.assistant_new(&format!("Open loop {loop_id}"), None);
+        let c = self.assistant_chat(&chat)?;
+        c.loop_id = Some(loop_id.to_string());
+        c.started_by_mail = started_by_mail;
+        c.accounts = vec![account.to_string()];
+        let sent = self.assistant_send(Some(&chat), text, context, None, None, Default::default());
+        let begun = self.ai.assistant.chats.get(&chat).is_some_and(|c| !c.turns.is_empty());
+        if !begun && let Err(e) = self.assistant_delete(&chat) {
+            log::warn!("an open loop's empty chat couldn't be deleted: {e}");
+        }
+        sent.map(|_| chat)
+    }
+
+    /// How chat `id`'s run ended: `None` while it's still at work; else its error, if it
+    /// stopped on one. A chat deleted meanwhile ended with none.
+    pub(crate) fn assistant_run_over(&mut self, id: &str) -> Option<Result<(), String>> {
+        if self.assistant_busy(id) {
+            return None;
+        }
+        self.assistant_load();
+        if !self.ai.assistant.heads.iter().any(|h| h.id == id) {
+            return Some(Ok(()));
+        }
+        match self.assistant_chat(id) {
+            Ok(c) if c.runs.iter().any(|r| r.state == RunState::Waiting) => None,
+            Ok(c) => Some(c.error.clone().map_or(Ok(()), Err)),
+            Err(e) => Some(Err(e.to_string())),
+        }
+    }
+
+    /// Whether chat `id` waited for an answer when MailCraft last closed.
+    pub(crate) fn assistant_cut_short(&mut self, id: &str) -> bool {
+        self.assistant_chat(id).is_ok_and(|c| c.answer_due || c.error.as_deref() == Some(CUT_SHORT))
+    }
+
     /// Chat `id` changed: kept as the jobs are next taken.
     pub(super) fn assistant_changed(&mut self, id: &str) {
         let now = self.clock.now;

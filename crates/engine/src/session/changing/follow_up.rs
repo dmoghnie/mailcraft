@@ -10,7 +10,7 @@ mod drafts;
 mod replies;
 pub(crate) use drafts::{DRAFT_FOLLOW_UPS, DraftFollowUp, follow_up_in, sound_drafts};
 pub use replies::SentFollowUp;
-pub(crate) use replies::{REPLY_WATCHES, ReplyWatch, sound_watches};
+pub(crate) use replies::{REPLY_WATCHES, ReplyWatch, Watched, sound_watches};
 
 impl Session {
     /// Flag `sel` (or clear the flag): one marked complete no longer is, a fresh flag has no due
