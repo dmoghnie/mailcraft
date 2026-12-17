@@ -35,6 +35,9 @@ pub(super) const MESSAGE_ID_MOST: usize = 1_000;
 pub(super) const ADDRESS_MOST: usize = 320;
 /// The furthest a due day may be from 1970, in days (past the year 9999).
 pub(super) const DUE_MOST: i64 = 3_000_000;
+/// The highest change number a book's file may give: far past any a book reaches, so a number a
+/// file gives can't leave the next changes none of their own.
+pub(super) const SEQ_MOST: u64 = 1 << 53;
 /// A day in seconds.
 pub(super) const DAY: i64 = 86_400;
 

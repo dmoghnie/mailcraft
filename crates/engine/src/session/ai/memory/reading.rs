@@ -4,14 +4,14 @@
 //! damaged (the caller sets it aside); one a newer MailCraft wrote is read as far as this one
 //! understands and marked so it's never written over.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use serde::de::{Deserialize, Deserializer, Error as _};
 use serde_json::{Map, Value};
 
 use super::book::{
-    Book, By, CHANGES_MOST, Change, FACTS_MOST, Fact, Gone, ID_MOST, LINKS_MOST, Link, SOURCES_MOST, TALLIES_MOST, TEXT_MOST, Tally, VERSION,
-    is_fact_id, plain_id, sorted_ids,
+    Book, By, CHANGES_MOST, Change, FACTS_MOST, Fact, Gone, ID_MOST, LINKS_MOST, Link, SEQ_MOST, SOURCES_MOST, TALLIES_MOST, TEXT_MOST, Tally,
+    VERSION, is_fact_id, plain_id, sorted_ids,
 };
 use super::writing::tidy;
 
@@ -31,7 +31,10 @@ pub fn book_from_value(value: &Value) -> Option<Book> {
         .filter_map(|(id, g)| Some((id.clone(), serde_json::from_value::<Gone>(g.clone()).ok()?)))
         .take(FACTS_MOST)
         .collect();
-    let changes: VecDeque<Change> = array(v, "changes").filter_map(change_of).take(CHANGES_MOST).collect();
+    // Each change number once, as undo finds a change by it.
+    let mut seqs = BTreeSet::new();
+    let changes: VecDeque<Change> =
+        array(v, "changes").filter_map(change_of).filter(|c| c.seq <= SEQ_MOST && seqs.insert(c.seq)).take(CHANGES_MOST).collect();
     let tallies = object(v, "tallies")
         .filter(|(shape, _)| plain_id(shape, ID_MOST).is_some_and(|s| s == **shape))
         .filter_map(|(shape, t)| Some((shape.clone(), tally_of(t)?)))
@@ -46,7 +49,7 @@ pub fn book_from_value(value: &Value) -> Option<Book> {
         changes,
         tallies,
         epoch: number("epoch"),
-        seq: number("seq").max(last),
+        seq: number("seq").min(SEQ_MOST).max(last),
         newer: version > u64::from(VERSION),
     })
 }

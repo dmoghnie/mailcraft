@@ -76,7 +76,25 @@ fn the_file_sizes_nothing() {
     let facts: serde_json::Map<String, Value> = (0..FACTS_MOST + 10).map(|n| (format!("k{n:010}"), fact(&format!("k{n:010}"), "x"))).collect();
     assert_eq!(read(json!({"facts": facts})).facts.len(), FACTS_MOST);
     let book = read(json!({"seq": u64::MAX, "epoch": -1, "facts": [1, 2, 3], "changes": {"a": 1}}));
-    assert_eq!((book.seq, book.epoch, book.facts.len()), (u64::MAX, 0, 0));
+    assert_eq!((book.epoch, book.facts.len()), (0, 0));
+}
+
+#[test]
+fn each_change_number_reads_once_and_leaves_room_for_more() {
+    let change = |seq: u64, id: &str| json!({"seq": seq, "at": AT, "by": {"who": "person"}, "fact": id, "after": fact(id, "Kept")});
+    let mut facts = serde_json::Map::new();
+    for id in ["k0000000001", "k0000000002"] {
+        facts.insert(id.into(), fact(id, "Kept"));
+    }
+    let book = read(json!({"facts": facts, "changes": [change(5, "k0000000001"), change(5, "k0000000002"), change(u64::MAX, "k0000000002")]}));
+    assert_eq!(book.changes.iter().map(|c| (c.seq, c.fact.as_str())).collect::<Vec<_>>(), [(5, "k0000000001")]);
+    // A number at the end of what a file can say: the next changes still have their own.
+    let book = read(json!({"seq": u64::MAX}));
+    let one = book.add(super::new("Ships on Tuesdays"), &assistant(), AT).unwrap();
+    let two = one.book.add(super::new("Closed in August"), &assistant(), AT).unwrap();
+    assert_ne!(one.change.seq, two.change.seq);
+    let undone = two.book.undo(two.change.seq, AT).unwrap().book;
+    assert_eq!(undone.facts.values().map(|f| f.text.as_str()).collect::<Vec<_>>(), ["Ships on Tuesdays"], "the latest undone");
 }
 
 /// A book written by a run of writes: adds by the person, the assistant and a run mail
