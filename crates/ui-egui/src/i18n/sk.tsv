@@ -3523,6 +3523,6 @@ count	occurrences	opakovaní
 	Price of a million tokens read from the cache	Cena milióna tokenov prečítaných z vyrovnávacej pamäte
 	Price of a million tokens written to the cache	Cena milióna tokenov zapísaných do vyrovnávacej pamäte
 	As tokens read	Ako prečítané tokeny
-	{read} of them read from the provider's cache, {written} written to it	Z toho {read} prečítaných z vyrovnávacej pamäte poskytovateľa, {written} zapísaných do nej
+	{read} tokens read from the provider's cache this month, {written} written to it	Tento mesiac prečítaných {read} tokenov z vyrovnávacej pamäte poskytovateľa, {written} zapísaných do nej
 	Extra high	Veľmi vysoká
 	Maximum	Maximálna

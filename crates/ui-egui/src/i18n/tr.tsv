@@ -3509,6 +3509,6 @@ count	occurrences	kez
 	Price of a million tokens read from the cache	Önbellekten okunan bir milyon tokenin fiyatı
 	Price of a million tokens written to the cache	Önbelleğe yazılan bir milyon tokenin fiyatı
 	As tokens read	Okunan tokenler gibi
-	{read} of them read from the provider's cache, {written} written to it	Bunların {read} tanesi sağlayıcının önbelleğinden okundu, {written} tanesi ona yazıldı
+	{read} tokens read from the provider's cache this month, {written} written to it	Bu ay sağlayıcının önbelleğinden {read} token okundu, {written} token ona yazıldı
 	Extra high	Çok yüksek
 	Maximum	En yüksek

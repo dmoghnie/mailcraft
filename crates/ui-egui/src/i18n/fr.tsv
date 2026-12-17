@@ -3509,6 +3509,6 @@ count	occurrences	occurrences
 	Price of a million tokens read from the cache	Prix d’un million de jetons lus depuis le cache
 	Price of a million tokens written to the cache	Prix d’un million de jetons écrits dans le cache
 	As tokens read	Comme les jetons lus
-	{read} of them read from the provider's cache, {written} written to it	Dont {read} lus depuis le cache du fournisseur, {written} écrits dans celui-ci
+	{read} tokens read from the provider's cache this month, {written} written to it	{read} jetons lus depuis le cache du fournisseur ce mois-ci, {written} écrits dans celui-ci
 	Extra high	Très haute
 	Maximum	Maximale

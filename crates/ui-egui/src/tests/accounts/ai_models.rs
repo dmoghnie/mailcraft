@@ -212,6 +212,32 @@ fn a_models_prices_and_spending_limits_are_set_and_what_it_spent_shown() {
     }
 }
 
+/// Tokens read from a provider's cache count less against a budget where they cost less, so
+/// the month's cache reads are said for themselves, not as a part of the tokens used, which
+/// they may be more than.
+#[test]
+fn a_months_cache_reads_are_said_beside_the_tokens_used() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = options("ai-options-cached", "models");
+    let prices = json!({"read": 2_500_000, "written": 10_000_000, "cacheRead": 250_000});
+    a.run(
+        "ai.saveProfile",
+        json!({"name": "Local", "api": "ollama", "url": "http://localhost:11434", "model": "qwen3", "budget": 100_000, "prices": prices}),
+    );
+    a.run("ai.allow", json!({"account": "sample", "reach": "local"}));
+    a.run("ai.test", json!({"profile": a.session.prefs.ai.profiles[0].id}));
+    let id = waiting(&a);
+    let answer =
+        AiAnswer { text: "Hello".into(), input_tokens: Some(1000), cache_read_tokens: Some(800), output_tokens: Some(0), ..AiAnswer::default() };
+    a.session.apply(MailEvent::Ai { done: AiDone::Answered { id, answer: Some(answer), error: None } });
+    a.run("ui.aiSettings", json!({"section": "spending"}));
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    // 200 read past the cache, and 800 from it at a tenth of the price read.
+    for line in ["280 of 100000 tokens used this month", "800 tokens read from the provider's cache this month, 0 written to it"] {
+        assert!(has(&texts, line), "{line}: {texts:?}");
+    }
+}
+
 #[test]
 fn an_account_is_let_a_model_tested_and_the_record_shown() {
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");

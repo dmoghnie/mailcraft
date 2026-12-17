@@ -3522,6 +3522,6 @@ count	occurrences	повторений
 	Price of a million tokens read from the cache	Цена миллиона токенов, прочитанных из кэша
 	Price of a million tokens written to the cache	Цена миллиона токенов, записанных в кэш
 	As tokens read	Как прочитанные токены
-	{read} of them read from the provider's cache, {written} written to it	Из них {read} прочитано из кэша поставщика, {written} записано в него
+	{read} tokens read from the provider's cache this month, {written} written to it	В этом месяце прочитано {read} токенов из кэша поставщика, записано в него {written}
 	Extra high	Очень высокий
 	Maximum	Максимальный

@@ -3505,6 +3505,6 @@ count	occurrences	回
 	Price of a million tokens read from the cache	キャッシュから読み取る 100 万トークンの価格
 	Price of a million tokens written to the cache	キャッシュに書き込む 100 万トークンの価格
 	As tokens read	読み取りと同じ
-	{read} of them read from the provider's cache, {written} written to it	うち {read} はプロバイダーのキャッシュから読み取り、{written} はキャッシュに書き込み
+	{read} tokens read from the provider's cache this month, {written} written to it	今月は {read} トークンをプロバイダーのキャッシュから読み取り、{written} トークンをキャッシュに書き込み
 	Extra high	非常に高
 	Maximum	最大

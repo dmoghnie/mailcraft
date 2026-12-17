@@ -3514,6 +3514,6 @@ count	occurrences	次
 	Price of a million tokens read from the cache	从缓存读取一百万个令牌的价格
 	Price of a million tokens written to the cache	写入缓存一百万个令牌的价格
 	As tokens read	同读取的令牌
-	{read} of them read from the provider's cache, {written} written to it	其中 {read} 个从提供商的缓存读取，{written} 个写入缓存
+	{read} tokens read from the provider's cache this month, {written} written to it	本月从提供商的缓存读取 {read} 个令牌，写入缓存 {written} 个
 	Extra high	很高
 	Maximum	最高

@@ -3509,6 +3509,6 @@ count	occurrences	ocorrências
 	Price of a million tokens read from the cache	Preço de um milhão de tokens lidos do cache
 	Price of a million tokens written to the cache	Preço de um milhão de tokens escritos no cache
 	As tokens read	Como os tokens lidos
-	{read} of them read from the provider's cache, {written} written to it	Destes, {read} lidos do cache do provedor e {written} escritos nele
+	{read} tokens read from the provider's cache this month, {written} written to it	{read} tokens lidos do cache do provedor este mês e {written} escritos nele
 	Extra high	Muito alta
 	Maximum	Máxima

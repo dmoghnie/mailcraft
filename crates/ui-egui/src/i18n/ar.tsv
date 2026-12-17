@@ -3513,6 +3513,6 @@ count	occurrences	مرات
 	Price of a million tokens read from the cache	سعر مليون رمز مقروء من ذاكرة التخزين المؤقت
 	Price of a million tokens written to the cache	سعر مليون رمز مكتوب في ذاكرة التخزين المؤقت
 	As tokens read	كسعر الرموز المقروءة
-	{read} of them read from the provider's cache, {written} written to it	منها {read} قُرئ من ذاكرة التخزين المؤقت لدى المزوّد، و{written} كُتب فيها
+	{read} tokens read from the provider's cache this month, {written} written to it	قُرئ {read} رمز هذا الشهر من ذاكرة التخزين المؤقت لدى المزوّد، و{written} كُتب فيها
 	Extra high	عالية جدًا
 	Maximum	قصوى
