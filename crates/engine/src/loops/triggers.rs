@@ -28,6 +28,9 @@ pub(super) const LEEWAY: i64 = 600;
 const UNKNOWN_AFTER: i64 = 3_600;
 /// What the person is told of such a message.
 const UNKNOWN: &str = "not known whether its message went: look in Sent";
+/// What, in a loop's timeline, asked the agent to work on it: a reply, its wake time, the
+/// person reopening or resuming it, or declining what it would send.
+const WAKE_ASKED: [EventKind; 5] = [EventKind::Reply, EventKind::Woke, EventKind::Reopened, EventKind::Resumed, EventKind::Declined];
 
 /// Whether `a` and `b` are one Message-ID, brackets or not.
 pub(super) fn same_id(a: &str, b: &str) -> bool {
@@ -391,24 +394,27 @@ impl Session {
         sent.iter().any(|f| self.folder_state(account, f).messages.iter().any(|m| !m.flags.deleted && same_id(&m.message_id, id)))
     }
 
-    /// Once a run: loops the agent was drafting for when MailCraft closed mid-answer are woken
-    /// again.
+    /// Once a run: loops the agent was to work on when MailCraft closed (drafting, or replied
+    /// to) are woken again: their last wake was cut short mid-answer, or one was asked for since
+    /// it began and never began (wakes wait their turn in memory, and a reply's would be lost).
     fn loops_restarted(&mut self) {
         if self.loops.restarted {
             return;
         }
         self.loops.restarted = true;
-        let drafting: Vec<(String, String)> = self
-            .loop_items()
-            .iter()
-            .filter(|l| l.state == LoopState::Drafting && l.agent_works() && !l.paused)
-            .filter_map(|l| l.chats.last().map(|c| (l.id.clone(), c.clone())))
-            .collect();
-        for (l, chat) in drafting {
-            if self.assistant_cut_short(&chat) {
-                let by_mail = self.assistant_by_mail(&chat);
-                self.loop_wake_ask(&l, WakeCause::Restarted { by_mail }, Vec::new());
+        // One this run asked a wake for already (mail come before the first tick) has it.
+        let wakes = &self.loops.wakes;
+        let open: Vec<LoopItem> = self.loops.items.iter().filter(|l| unsettled(l) && !wakes.busy(&l.id)).cloned().collect();
+        for item in open {
+            let last = item.chats.last();
+            let cut = last.is_some_and(|c| self.assistant_cut_short(c));
+            let begun = last.and_then(|c| self.assistant_begun_at(c));
+            let asked = item.timeline.iter().filter(|e| WAKE_ASKED.contains(&e.kind)).map(|e| e.at).max();
+            if !cut && !asked.is_some_and(|at| begun.is_none_or(|b| at > b)) {
+                continue;
             }
+            let by_mail = item.state == LoopState::Replied || (cut && last.is_some_and(|c| self.assistant_by_mail(c)));
+            self.loop_wake_ask(&item.id, WakeCause::Restarted { by_mail }, Vec::new());
         }
     }
 }

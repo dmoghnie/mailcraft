@@ -194,6 +194,41 @@ fn wakes_that_carry_on_a_replys_work_are_started_by_mail() {
     assert!(latest_by_mail(&mut s, &paused), "resumed to work on Dana's reply");
 }
 
+/// Wakes MailCraft closed on are begun again in the next run: a reply's, waiting its turn,
+/// and one cut short mid-answer. A loop whose last wake ran to its end isn't.
+#[test]
+fn a_replys_wake_mailcraft_closed_on_is_begun_again() {
+    let (mut s, account) = studio("loops-reply-restart");
+    local_model(&mut s, &account);
+    let restart = |s: &mut Session| {
+        s.take_jobs();
+        s.loops.wakes = Wakes::default();
+        s.loops.restarted = false;
+        s.tick();
+    };
+
+    // Waiting its turn.
+    let waited = contract_loop(&mut s, &account, LoopState::Waiting);
+    s.clock.now = TODAY + 600;
+    file_in(&mut s, mail(&account, "INBOX", 1, "dana@client.example", "<r1@client.example>", "<m2@studio.example>", TODAY + 300), None);
+    assert!(s.loops.wakes.busy(&waited) && kept(&mut s, &waited).chats.is_empty());
+    restart(&mut s);
+    assert_eq!(kept(&mut s, &waited).chats.len(), 1, "begun");
+    assert!(latest_by_mail(&mut s, &waited));
+
+    // Cut short (the wake just begun), and begun again.
+    restart(&mut s);
+    assert_eq!(kept(&mut s, &waited).chats.len(), 2, "begun again");
+
+    // Run to its end: not again.
+    let q = asked(&mut s).unwrap();
+    let answer = mailcraft_model::AiAnswer { text: "Noted.".into(), ..Default::default() };
+    s.apply(Event::Ai { done: mailcraft_model::AiDone::Answered { id: q, answer: Some(answer), error: None } });
+    s.tick();
+    restart(&mut s);
+    assert_eq!(kept(&mut s, &waited).chats.len(), 2);
+}
+
 /// A wake whose model may not have the account's mail (a cloud model for a local-only account)
 /// fails, and the loop asks the person, to try again later.
 #[test]

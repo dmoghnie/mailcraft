@@ -291,6 +291,12 @@ impl Session {
         self.assistant_chat(id).map_or(true, |c| c.started_by_mail)
     }
 
+    /// When chat `id` was begun: none for one not listed.
+    pub(crate) fn assistant_begun_at(&mut self, id: &str) -> Option<i64> {
+        self.assistant_load();
+        self.ai.assistant.heads.iter().find(|h| h.id == id).map(|h| h.created)
+    }
+
     /// Whether chat `id` waited for an answer when MailCraft last closed.
     pub(crate) fn assistant_cut_short(&mut self, id: &str) -> bool {
         self.assistant_chat(id).is_ok_and(|c| c.answer_due || c.error.as_deref() == Some(CUT_SHORT))
