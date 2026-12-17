@@ -3556,3 +3556,87 @@ count	occurrences	ocorrências
 	Gave back: {size}	Devolveu: {size}
 	Tools and your decisions: {n} s	Ferramentas e suas decisões: {n} s
 	Open loop	Acompanhamento aberto
+	A message waits for your approval	Uma mensagem aguarda sua aprovação
+	Add at least one address to send it to	Adicione pelo menos um endereço para enviá-la
+	An open loop needs you	Um acompanhamento aberto precisa de você
+	Approval taken back	Aprovação retirada
+	Approve and send	Aprovar e enviar
+	Approve the first message	Aprovar a primeira mensagem
+	Approve this message	Aprovar esta mensagem
+	Ask before every message the AI sends	Perguntar antes de cada mensagem que a IA enviar
+	Ask for read receipts	Pedir confirmações de leitura
+	Asked because {why}	Perguntado porque {why}
+	Asked for your approval	Sua aprovação foi pedida
+	Cancel send	Cancelar envio
+	Couldn't be sent	Não foi possível enviar
+	Delivered	Entregue
+	Delivery delayed	Entrega atrasada
+	Delivery failed	Falha na entrega
+	Delivery failed: {why}	Falha na entrega: {why}
+	Due {day}	Vence {day}
+	Flagged to follow up, sent {when}	Sinalizado para acompanhamento, enviado {when}
+	Follow-ups left without asking: {count}, until {when}	Acompanhamentos restantes sem perguntar: {count}, até {when}
+	Follow-ups without asking	Acompanhamentos sem perguntar
+	For	Por
+	Goes {when} unless you cancel it	Sai {when}, a menos que você cancele
+	Held in the Outbox	Retida na caixa de saída
+	Its approval is used up: its next message is asked	A aprovação acabou: a próxima mensagem será perguntada
+	Its message goes once you approve it	A mensagem sai assim que você aprovar
+	Last message, {when}	Última mensagem, {when}
+	Last report: {what}, {when}	Último relatório: {what}, {when}
+	MailCraft's AI couldn't work on it	A IA do MailCraft não conseguiu trabalhar nisso
+	MailCraft's AI is reading the reply	A IA do MailCraft está lendo a resposta
+	MailCraft's AI is writing the next message	A IA do MailCraft está escrevendo a próxima mensagem
+	MailCraft's AI looks at it again {when}	A IA do MailCraft volta a isso {when}
+	MailCraft's AI tries again {when}	A IA do MailCraft tenta de novo {when}
+	MailCraft's AI worked on it	A IA do MailCraft trabalhou nisso
+	Mark done	Marcar como concluído
+	No answer yet, sent {when}	Sem resposta, enviado {when}
+	No report yet	Nenhum relatório ainda
+	Nothing more goes without asking: each later message is asked	Nada mais sai sem perguntar: cada mensagem seguinte será perguntada
+	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Nada espera por ninguém. O trabalho que a IA do MailCraft faz por e-mail e os e-mails enviados aguardando resposta aparecem aqui.
+	Open MailCraft to see it.	Abra o MailCraft para ver.
+	Open loops	Acompanhamentos abertos
+	Passed on: no report comes	Repassado: nenhum relatório virá
+	Paused: nothing is sent and MailCraft's AI doesn't work on it	Pausado: nada é enviado e a IA do MailCraft não trabalha nisso
+	Read by them	Lida pelo destinatário
+	Read receipt came back	Chegou a confirmação de leitura
+	Recently done	Concluídos recentemente
+	Reopen	Reabrir
+	Reopened	Reaberto
+	Reply came	Chegou uma resposta
+	Resumed	Retomado
+	Show in Inbox	Mostrar na caixa de entrada
+	Someone else wrote	Outra pessoa escreveu
+	Started	Iniciado
+	The open loops are locked: their key isn't in this computer's keychain.	Os acompanhamentos abertos estão bloqueados: a chave deles não está no chaveiro deste computador.
+	The server sends no delivery reports	O servidor não envia relatórios de entrega
+	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Depois, um acompanhamento para {people} nesta conversa sai sem perguntar, por {days} dias
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Depois, até {count} acompanhamentos para {people} nesta conversa saem sem perguntar, por {days} dias
+	Track as an open loop	Acompanhar como acompanhamento aberto
+	Waiting on others	Aguardando outras pessoas
+	Waits for a reply	Aguarda uma resposta
+	Waits for a reply until {when}	Aguarda uma resposta até {when}
+	With {names}	Com {names}
+	Work MailCraft's AI does by mail, and mail you wait on	O trabalho que a IA do MailCraft faz por e-mail e os e-mails que você aguarda
+	Working	Em andamento
+	You approved it	Você aprovou
+	You cancelled it	Você cancelou
+	You declined it	Você recusou
+	answered {when}	respondido {when}
+	read {when}	lida {when}
+	{names} and {n} more	{names} e mais {n}
+	the first message of a conversation is always approved by the person	a primeira mensagem de uma conversa é sempre aprovada por você
+	the loop is paused	o acompanhamento está pausado
+	sending by MailCraft's AI is paused	o envio pela IA do MailCraft está pausado
+	it's from another account than the one approved	é de uma conta diferente da aprovada
+	it's from another address than the one approved	é de um endereço diferente do aprovado
+	the approval for this conversation expired	a aprovação desta conversa expirou
+	the follow-ups approved for this conversation are used up	os acompanhamentos aprovados para esta conversa se esgotaram
+	it isn't a reply in the approved conversation	não é uma resposta na conversa aprovada
+	it has no recipients	não tem destinatários
+	it has Bcc recipients	tem destinatários em Cco
+	it has attachments	tem anexos
+	woken by mail, it read mail outside this conversation	acordada por uma mensagem, a IA leu e-mails fora desta conversa
+	too many sent from this account in the last hour	mensagens demais enviadas desta conta na última hora
+	too many sent from this account today	mensagens demais enviadas desta conta hoje

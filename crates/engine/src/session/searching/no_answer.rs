@@ -81,6 +81,15 @@ impl Session {
         na.found.clone()
     }
 
+    /// All the sent mail nobody answered, newest first, as found so far (Open loops'): none when
+    /// it's turned off.
+    pub(crate) fn no_answer_found(&self) -> Vec<SharedSummary> {
+        if !self.prefs.no_answer {
+            return Vec::new();
+        }
+        self.search_state.no_answer.found.clone()
+    }
+
     /// Worked out again now, to the end (an agent's or the CLI's `mail.noAnswer`).
     pub fn no_answer_now(&mut self) -> Vec<SharedSummary> {
         self.start_no_answer();
@@ -90,8 +99,8 @@ impl Session {
         self.search_state.no_answer.found.clone()
     }
 
-    /// From [`Session::tick`]: with an Inbox on view, worked out again when it never was, or is
-    /// out of date, a few units a tick.
+    /// From [`Session::tick`]: with an Inbox or Open loops on view, worked out again when it
+    /// never was, or is out of date, a few units a tick.
     pub(in crate::session) fn no_answer_due(&mut self) {
         if !self.prefs.no_answer {
             let na = &mut self.search_state.no_answer;
@@ -101,7 +110,8 @@ impl Session {
             return;
         }
         if self.search_state.no_answer.scan.is_none() {
-            if self.view_role() != Some(FolderRole::Inbox) || !self.no_answer_stale() {
+            let shown = self.view_role() == Some(FolderRole::Inbox) || self.view == View::Loops;
+            if !shown || !self.no_answer_stale() {
                 return;
             }
             self.start_no_answer();

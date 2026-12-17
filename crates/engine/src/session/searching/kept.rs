@@ -42,7 +42,7 @@ impl Session {
 
     /// What the list on view is built from now (`None`: the Outbox's, nothing to keep).
     fn list_from(&self) -> Option<ListFrom> {
-        if matches!(self.view, View::Outbox | View::Empty) {
+        if matches!(self.view, View::Outbox | View::Empty | View::Loops) {
             return None;
         }
         Some(ListFrom {

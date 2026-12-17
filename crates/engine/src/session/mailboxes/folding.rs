@@ -52,7 +52,7 @@ impl Session {
             View::Folder { account, folder } => format!("{account}\u{1}{folder}"),
             View::Unified { role } => format!("\u{1}{role:?}"),
             View::Outbox => "\u{1}outbox".into(),
-            View::Empty => return None,
+            View::Empty | View::Loops => return None,
         })
     }
 

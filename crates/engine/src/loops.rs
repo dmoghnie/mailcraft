@@ -7,10 +7,12 @@
 //! (`triggers.rs`), the agent woken for them (`waking.rs`), the delivery and read reports
 //! attached to them (`reports.rs`), the agent's messages sent through the gate (`sending.rs`),
 //! the person's approving, declining and cancelling them (`approving.rs`), what the agent's tools
-//! that act at once do to them (`tools.rs`), and a loop the agent proposed started once the
-//! person approves it, with its thread approval (`starting.rs`).
+//! that act at once do to them (`tools.rs`), a loop the agent proposed started once the person
+//! approves it, with its thread approval (`starting.rs`), and what the window is told of those
+//! that need the person (`attention.rs`).
 
 mod approving;
+mod attention;
 mod commands;
 mod keeping;
 mod open;
@@ -21,8 +23,10 @@ mod tools;
 mod triggers;
 mod waking;
 
+pub use attention::LoopAttention;
 pub use keeping::{CLOSED_KEPT_DAYS, KEPT_MOST, OPEN_MOST};
 pub use mailcraft_model::loops::*;
+pub use open::{LoopsView, WaitingOn};
 pub use sending::{Asker, LoopSent};
 
 #[cfg(test)]

@@ -8,6 +8,7 @@
 //! view, and a change is answered in one place.
 
 use egui::{Margin, RichText, Ui};
+use mailcraft_engine::loops::SEND_IN_LOOP;
 use mailcraft_engine::{Chat, RunState, Session};
 use serde_json::json;
 
@@ -65,7 +66,10 @@ fn waiting(s: &Session, st: &UiState, shown: Option<&str>) -> Vec<Item> {
             Some(c) => {
                 for run in c.runs.iter().filter(|r| r.state == RunState::Proposed) {
                     let what = if run.what.is_empty() { turns::tool_title(&run.tool).to_string() } else { run.what.clone() };
-                    out.push(Item { chat: chat.clone(), what, about: Vec::new(), by: By::Call(run.call.clone()) });
+                    // A loop's message is approved on its card, read in full with whom it goes
+                    // to and what may follow it: opened there, never allowed from here.
+                    let by = if run.tool == SEND_IN_LOOP { By::Open } else { By::Call(run.call.clone()) };
+                    out.push(Item { chat: chat.clone(), what, about: Vec::new(), by });
                 }
             }
             None if head.waits_on_you == Some(true) => {

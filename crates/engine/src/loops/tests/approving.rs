@@ -13,7 +13,7 @@ use mailcraft_model::{AiRole, AiToolCall, AiTurn, EmailAddress, MessageKey, Summ
 /// A session whose account's mail may go to a model on this computer, and a first message for
 /// Dana proposed in loop 1 (no conversation yet, nothing approved): the session, the account,
 /// the loop.
-fn proposed(name: &str) -> (Session, String, LoopItem) {
+pub(super) fn proposed(name: &str) -> (Session, String, LoopItem) {
     let (mut s, account) = studio(name);
     s.run("ai.allow", &json!({"account": account, "reach": "local"})).unwrap();
     let profile = json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1/", "model": "llama3.2"});
@@ -223,5 +223,75 @@ fn a_paused_loops_message_is_declined() {
     let (mut s, _, l) = proposed("loops-decline-paused-card");
     s.run("loop.pause", &json!({"loop": l.id})).unwrap();
     s.run("assistant.decide", &json!({"chat": "c1", "call": "k1", "approve": false})).unwrap();
+    assert_eq!(s.loop_item(&l.id).unwrap().state, LoopState::Drafting);
+}
+
+/// Asked about, the message is kept on the loop as it would go, for the window to show without
+/// its chat; once it's decided, it isn't.
+#[test]
+fn a_message_asked_about_is_kept_to_show_until_its_decided() {
+    let (mut s, _, l) = proposed("loops-asked");
+    let asked = s.loop_item(&l.id).unwrap().asked.expect("kept to show");
+    assert_eq!((asked.to.as_slice(), asked.cc.len()), ([DANA.to_string()].as_slice(), 0));
+    assert_eq!((asked.subject.as_str(), asked.body.as_str()), ("Contract", "Could you sign the contract this week?"));
+    assert_eq!(asked.why, Why::NoApproval.said());
+    assert!(s.run("loop.get", &json!({"loop": l.id})).unwrap()["loop"]["asked"]["to"][0] == DANA);
+    s.run("loop.decline", &json!({"loop": l.id})).unwrap();
+    assert_eq!(s.loop_item(&l.id).unwrap().asked, None, "declined: nothing waits");
+}
+
+/// Readdressed by the person as they approve it, the message goes to whom they chose, the
+/// approval covers them, and the chat's card says so; addresses that aren't are refused.
+#[test]
+fn readdressed_as_its_approved_it_goes_to_whom_the_person_chose() {
+    const LEE: &str = "lee@client.example";
+    let (mut s, account, l) = proposed("loops-readdress");
+    for bad in [json!({"to": []}), json!({"to": "not an address"}), json!({"cc": [7]})] {
+        let mut v = bad.clone();
+        v["loop"] = json!(l.id);
+        assert!(matches!(s.run("loop.approve", &v), Err(CmdError::Params(_))), "{bad}");
+    }
+    assert!(s.store.as_ref().unwrap().outbox(&account).is_empty(), "refused, nothing went");
+    s.run("loop.approve", &json!({"loop": l.id, "to": [LEE], "cc": DANA})).unwrap();
+    let a = s.loop_item(&l.id).unwrap().approval.unwrap();
+    assert_eq!(a.recipients.iter().map(String::as_str).collect::<Vec<_>>(), [DANA, LEE]);
+    let raw = newest_held(&s, &account);
+    assert!(raw.contains(&format!("To: <{LEE}>")) && raw.contains(&format!("Cc: <{DANA}>")), "{raw}");
+    let shown = s.run("assistant.chat", &json!({"chat": "c1"})).unwrap();
+    assert_eq!(shown["chat"]["turns"][1]["calls"][0]["input"]["to"], json!([LEE]), "{shown}");
+    assert!(shown["chat"]["runs"][0]["what"].as_str().is_some_and(|w| w.contains(LEE)), "{shown}");
+}
+
+/// A refused approval changes nothing of the message; one readdressed that couldn't go then
+/// shows whom it now goes to, so approving it unchanged later sends it where it says.
+#[test]
+fn a_readdressed_message_that_didnt_go_shows_whom_it_goes_to() {
+    const LEE: &str = "lee@client.example";
+    let (mut s, account, l) = proposed("loops-readdress-unsent");
+    let to_of = |s: &mut Session| s.run("assistant.chat", &json!({"chat": "c1"})).unwrap()["chat"]["turns"][1]["calls"][0]["input"]["to"].clone();
+    let refused = json!({"loop": l.id, "to": [LEE], "followUps": 50});
+    assert!(matches!(s.run("loop.approve", &refused), Err(CmdError::Params(_))));
+    assert_eq!(to_of(&mut s), json!([DANA]), "refused: to Dana still");
+    // No server to send it with: it can't go now.
+    let a = s.accounts.iter_mut().find(|a| a.config.id == account).unwrap();
+    a.config.smtp.host.clear();
+    assert!(s.run("loop.approve", &json!({"loop": l.id, "to": [LEE]})).is_err());
+    let item = s.loop_item(&l.id).unwrap();
+    assert!(matches!(item.state, LoopState::AwaitingApproval { .. }), "{:?}", item.state);
+    assert_eq!(to_of(&mut s), json!([LEE]));
+    assert_eq!(item.asked.map(|a| a.to), Some(vec![LEE.to_string()]), "shown as it now goes");
+}
+
+/// Approving all a chat proposed at once leaves a loop's message waiting for its own card: it
+/// never goes without the person seeing it and choosing what more may follow it.
+#[test]
+fn approving_all_at_once_leaves_a_loops_message_to_its_card() {
+    let (mut s, account, l) = proposed("loops-approve-all");
+    let _ = s.run("assistant.decide", &json!({"chat": "c1", "approve": true}));
+    assert_eq!(card(&mut s), json!("proposed"));
+    assert!(matches!(s.loop_item(&l.id).unwrap().state, LoopState::AwaitingApproval { .. }));
+    assert!(s.store.as_ref().unwrap().outbox(&account).is_empty(), "nothing went");
+    // Declined with the rest, it is.
+    s.run("assistant.decide", &json!({"chat": "c1", "approve": false})).unwrap();
     assert_eq!(s.loop_item(&l.id).unwrap().state, LoopState::Drafting);
 }

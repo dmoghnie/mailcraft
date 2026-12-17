@@ -1,0 +1,179 @@
+//! UI tests: Open loops, in Mail in place of the message list. Its row in the folder pane counts
+//! what waits for the person; the pane lists every loop by what it waits for, with where it
+//! stands, its next step, whom it writes to and the last report, and a message waiting for
+//! approval as a card with whom it goes to, how many follow-ups may go after it, for how long,
+//! and read receipts (off); declined there, the loop drafts again. A loop that comes to need the
+//! person is told of once in a notification, and in the Activity panel. Light, dark and German,
+//! with nothing cut or drawn over.
+
+use super::*;
+use mailcraft_engine::loops::{Asked, CreatedBy, Delivery, EventKind, LoopEvent, LoopItem, LoopSend, LoopState, RcptState, Wake, WakeWhy};
+
+const TALL: egui::Vec2 = egui::vec2(1400.0, 2400.0);
+const DANA: &str = "dana@client.example";
+
+/// Services that keep the notifications shown: each one's title and text.
+#[derive(Default, Clone)]
+struct Shown(std::sync::Arc<std::sync::Mutex<Vec<(String, String)>>>);
+
+impl crate::Services for Shown {
+    stub_services!();
+    fn notify_about(&mut self, title: &str, body: &str, _opens: Option<mailcraft_engine::model::MessageKey>, _sound: bool) {
+        self.0.lock().unwrap().push((title.to_string(), body.to_string()));
+    }
+}
+
+/// A loop of the sample account's, made by the assistant in chat `c1`, in `state`.
+fn a_loop(n: u32, goal: &str, state: LoopState) -> LoopItem {
+    let new = LoopItem::new(format!("l{n:010x}"), goal, "sample", "me@sample.example", CreatedBy::Chat { id: "c1".into() }, NOW - 3_600);
+    LoopItem { state, people: vec![DANA.into()], chats: vec!["c1".into()], ..new }
+}
+
+/// Four loops: a first message to Dana waiting for approval, a chaser held in the Outbox, one
+/// waiting for a reply whose message was delivered and read, and one done.
+fn four_loops(a: &mut MailApp) -> String {
+    let asked = Asked {
+        to: vec![DANA.into()],
+        cc: Vec::new(),
+        subject: "Storyboard sign-off".into(),
+        // Long, its last words far past what a line or two holds: the card shows all of it.
+        body: format!("Could you sign off the storyboard by Friday? {}Thanks, and see you then.", "The frames are attached. ".repeat(40)),
+        why: "the first message of a conversation is always approved by the person".into(),
+    };
+    let first = LoopItem {
+        asked: Some(asked),
+        ..a_loop(1, "Get the storyboard signed off", LoopState::AwaitingApproval { chat: "c1".into(), call: "k1".into() })
+    };
+    let held = a_loop(2, "Chase the invoice", LoopState::Sending { outbox: Some(9), until: NOW + 300 });
+    let report = LoopEvent { at: NOW - 600, kind: EventKind::Delivered, message: Some("<dsn1@mx.client.example>".into()), ..LoopEvent::default() };
+    let rcpt = RcptState { addr: DANA.into(), delivery: Delivery::Delivered, read_at: Some(NOW - 300), replied_at: None };
+    let send = LoopSend { message_id: "<s1@sample.example>".into(), at: NOW - 900, recipients: vec![rcpt], ..LoopSend::default() };
+    let waiting = LoopItem {
+        wake: Some(Wake { at: NOW + 3 * 86_400, why: WakeWhy::NoReplyBy, by_mail: false }),
+        sends: vec![send],
+        timeline: vec![report],
+        ..a_loop(3, "Hear back about the venue", LoopState::Waiting)
+    };
+    let done = LoopItem { updated: NOW - 60, ..a_loop(4, "Book the studio", LoopState::Done { summary: "Booked for March".into() }) };
+    for l in [first.clone(), held, waiting, done] {
+        a.session.loop_keep_for_tests(l).unwrap();
+    }
+    first.id
+}
+
+#[test]
+fn open_loops_shows_each_loop_and_a_message_to_approve() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, _) = app("open-loops");
+    let shown = Shown::default();
+    a.services = Box::new(shown.clone());
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    ctx.global_style_mut(|style| style.animation_time = 0.0);
+    frame(&ctx, &mut a, vec![]);
+    assert!(!has(&drawn_strings(&ctx, &mut a, TALL), "Open loops"), "no loops, no model: no row");
+
+    let first = four_loops(&mut a);
+    frame(&ctx, &mut a, vec![]);
+    let told = [("A message waits for your approval".to_string(), "Get the storyboard signed off".to_string())];
+    assert_eq!(*shown.0.lock().unwrap(), told, "told of once");
+    let row = named(&ctx, &mut a, TALL).into_iter().filter_map(|n| n.label).find(|l| l.starts_with("Open loops"));
+    assert_eq!(row.as_deref(), Some("Open loops, Waiting for you: 1"), "the folder pane's row counts what waits");
+    click_named(&ctx, &mut a, "Open loops, Waiting for you: 1");
+    assert_eq!(a.session.view, mailcraft_engine::View::Loops);
+    frame(&ctx, &mut a, vec![]);
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    for said in [
+        "Needs you (1)",
+        "Get the storyboard signed off",
+        "Approve the first message",
+        "Asked because the first message of a conversation is always approved by the person",
+        "Subject: Storyboard sign-off",
+        "Thanks, and see you then.",
+        "Then up to 3 follow-ups to dana@client.example in this conversation go without asking, for 30 days",
+        "30 days",
+        "Ask for read receipts",
+        "Working (1)",
+        "Chase the invoice",
+        "Cancel send",
+        "Waiting (1)",
+        "Waits for a reply until",
+        "Last report: Delivered",
+        "Show in Inbox",
+        "Recently done (1)",
+        "Booked for March",
+        "With dana@client.example",
+    ] {
+        assert!(has(&texts, said), "{said}: {texts:?}");
+    }
+    assert!(!a.session.loop_awaiting("c1", "k1").is_some_and(|l| l.approval.is_some()), "nothing approved yet");
+    let receipts = named(&ctx, &mut a, TALL).into_iter().find(|n| n.label.as_deref() == Some("Ask for read receipts")).expect("its box");
+    assert!(!receipts.disabled, "read receipts can be asked for");
+
+    // The Activity panel says it too.
+    assert!(a.ui.activity.current.needs.iter().any(|p| p.key == "loops"), "{:?}", a.ui.activity.current.needs);
+
+    // Declined, the loop drafts again: nothing waits for the person.
+    click_named(&ctx, &mut a, "Decline");
+    let l = a.session.loop_items().iter().find(|l| l.id == first).cloned().unwrap();
+    assert_eq!((l.state, l.asked), (LoopState::Drafting, None));
+    frame(&ctx, &mut a, vec![]);
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(!has(&texts, "Approve the first message") && !has(&texts, "Needs you (1)"), "{texts:?}");
+    assert_eq!(shown.0.lock().unwrap().len(), 1, "nothing more told");
+}
+
+/// Light, dark and German: every part of the pane is drawn, nothing cut or over other text, and
+/// German says it in German.
+#[test]
+fn open_loops_reads_in_dark_and_in_german() {
+    for (dark, lang) in [(false, ""), (true, ""), (false, "de")] {
+        let _tall = crate::tests::windows::layout::Dressed::new(TALL, lang);
+        let (mut a, _) = app(&format!("open-loops-{dark}-{lang}"));
+        a.ui.dark = Some(dark);
+        let ctx = egui::Context::default();
+        ctx.global_style_mut(|style| style.animation_time = 0.0);
+        four_loops(&mut a);
+        a.run("folder.loops", json!({}));
+        for _ in 0..3 {
+            frame(&ctx, &mut a, vec![]);
+        }
+        let out = sized_frame(&ctx, &mut a, TALL, vec![]);
+        let texts: Vec<String> = texts_in(&out.shapes).into_iter().map(|d| d.text).collect();
+        let (title, approve) =
+            if lang == "de" { ("Offene Vorgänge", "Erste Nachricht genehmigen") } else { ("Open loops", "Approve the first message") };
+        assert!(has(&texts, title) && has(&texts, approve), "{dark} {lang}: {texts:?}");
+        if lang == "de" {
+            assert!(!has(&texts, "Approve the first message") && !has(&texts, "Follow-ups without asking"), "{texts:?}");
+            // Why it's asked, the engine's words, in German too.
+            assert!(has(&texts, "Gefragt, denn die erste Nachricht einer Unterhaltung wird immer von Ihnen genehmigt"), "{texts:?}");
+        }
+        let ours =
+            ["Get the storyboard", "Chase the invoice", "Hear back", "Book the studio", "Then up to", "Danach gehen", "Follow-ups", "Nachfassungen"];
+        let bad: Vec<String> = windows::layout::findings(&out.shapes).into_iter().filter(|f| ours.iter().any(|t| f.contains(t))).collect();
+        assert!(bad.is_empty(), "{dark} {lang}: {bad:?}");
+    }
+}
+
+/// Searched from Open loops, what's found shows in its place, as a search from any view does;
+/// the search cleared, the loops are back.
+#[test]
+fn a_search_from_open_loops_shows_what_it_found() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, _) = app("open-loops-search");
+    let ctx = egui::Context::default();
+    ctx.global_style_mut(|style| style.animation_time = 0.0);
+    four_loops(&mut a);
+    a.run("folder.loops", json!({}));
+    frame(&ctx, &mut a, vec![]);
+    assert!(has(&drawn_strings(&ctx, &mut a, TALL), "Needs you (1)"));
+    a.run("search.run", json!({"query": "storyboard", "scope": "all", "background": false}));
+    let found: Vec<String> = a.session.list.iter().map(|m| m.subject.clone()).collect();
+    assert!(!found.is_empty(), "the sample has storyboard mail");
+    frame(&ctx, &mut a, vec![]);
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(!has(&texts, "Needs you (1)") && has(&texts, &found[0]), "{found:?}: {texts:?}");
+    a.run("search.clear", json!({}));
+    frame(&ctx, &mut a, vec![]);
+    assert!(has(&drawn_strings(&ctx, &mut a, TALL), "Needs you (1)"));
+}

@@ -10,8 +10,8 @@ use serde_json::{Value, json};
 
 use super::open::brief;
 use super::{
-    APPROVAL_DAYS, APPROVAL_DAYS_DEFAULT, EventKind, FOLLOW_UPS_DEFAULT, FOLLOW_UPS_MOST, HOLD_MINS, LoopEvent, LoopItem, LoopState, PEOPLE_MOST,
-    ThreadApproval, Trigger, address, addresses,
+    APPROVAL_DAYS, APPROVAL_DAYS_DEFAULT, Asked, EventKind, FOLLOW_UPS_DEFAULT, FOLLOW_UPS_MOST, HOLD_MINS, LoopEvent, LoopItem, LoopState,
+    PEOPLE_MOST, ThreadApproval, Trigger, address, addresses,
 };
 use crate::{CmdError, CmdResult, Session, p};
 
@@ -38,14 +38,25 @@ fn number(v: &Value, name: &str, default: i64, range: RangeInclusive<i64>) -> Re
 /// The message loop `loop` proposed, approved and sent (held in the Outbox), and what more the
 /// loop may send in its conversation without asking: up to `followUps` (0 to 10, 3 unless
 /// said) to its recipients, for `days` (1 to 90, 30 unless said), asking for read receipts when
-/// `receipts`. Approved again, a conversation's approval takes in the new recipients.
+/// `receipts`. Readdressed first when `to` or `cc` is given (the person changed whom it goes
+/// to). Approved again, a conversation's approval takes in the new recipients.
 fn approve(s: &mut Session, v: &Value) -> CmdResult {
     let id = p::req_str(v, "loop")?;
     let item = s.loop_item(id)?;
     let (chat, call) = waiting(&item)?;
+    // Every param checked before anything changes: one refused leaves the message as it was.
     let follow_ups = number(v, "followUps", FOLLOW_UPS_DEFAULT.into(), 0..=FOLLOW_UPS_MOST.into())?;
     let days = number(v, "days", APPROVAL_DAYS_DEFAULT, APPROVAL_DAYS)?;
     let receipts = p::bool(v, "receipts").unwrap_or(false);
+    let (to, cc) = s.loop_proposal_readdressed(&chat, &call, v)?;
+    if to.is_some() || cc.is_some() {
+        // What the window shows of it is whom it now goes to, should it not go now.
+        s.loop_update(id, |l| {
+            if let Some(a) = l.asked.take() {
+                l.asked = Some(Asked { to: to.unwrap_or(a.to), cc: cc.unwrap_or(a.cc), ..a }.sound());
+            }
+        })?;
+    }
     let out = s.loop_send_proposed(&chat, &call)?;
     let prepared = s.loop_prepare(&item, &out, receipts)?;
     let now = s.clock.now;

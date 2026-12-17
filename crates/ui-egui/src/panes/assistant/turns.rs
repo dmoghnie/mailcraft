@@ -417,9 +417,10 @@ fn trouble(ui: &mut Ui, t: &Tokens, error: &str) {
     });
 }
 
-/// Several changes wait: all of them approved, or declined, at once.
+/// Several changes wait: all of them approved, or declined, at once. A loop's message isn't
+/// among them: it's approved on its own card (the engine leaves it out of approving all too).
 fn decide_all(ui: &mut Ui, t: &Tokens, chat: &Chat, acts: &mut Vec<Action>) {
-    let waiting = chat.runs.iter().filter(|r| r.state == RunState::Proposed).count();
+    let waiting = chat.runs.iter().filter(|r| r.state == RunState::Proposed && r.tool != mailcraft_engine::loops::SEND_IN_LOOP).count();
     if waiting < 2 {
         return;
     }

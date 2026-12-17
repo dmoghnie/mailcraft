@@ -3551,3 +3551,87 @@ count	occurrences	פעמים
 	Gave back: {size}	החזיר: {size}
 	Tools and your decisions: {n} s	כלים וההחלטות שלך: {n} ש׳
 	Open loop	מעקב פתוח
+	A message waits for your approval	הודעה ממתינה לאישורכם
+	Add at least one address to send it to	הוסיפו לפחות כתובת אחת לשליחה
+	An open loop needs you	מעקב פתוח זקוק לכם
+	Approval taken back	האישור בוטל
+	Approve and send	אשר ושלח
+	Approve the first message	אישור ההודעה הראשונה
+	Approve this message	אישור ההודעה הזו
+	Ask before every message the AI sends	שאל לפני כל הודעה שה-AI שולח
+	Ask for read receipts	בקש אישורי קריאה
+	Asked because {why}	נשאל כי {why}
+	Asked for your approval	התבקש אישורכם
+	Cancel send	בטל שליחה
+	Couldn't be sent	לא ניתן היה לשלוח
+	Delivered	נמסר
+	Delivery delayed	המסירה מתעכבת
+	Delivery failed	המסירה נכשלה
+	Delivery failed: {why}	המסירה נכשלה: {why}
+	Due {day}	יעד: {day}
+	Flagged to follow up, sent {when}	סומן למעקב, נשלח {when}
+	Follow-ups left without asking: {count}, until {when}	מעקבים שנותרו ללא שאלה: {count}, עד {when}
+	Follow-ups without asking	מעקבים ללא שאלה
+	For	למשך
+	Goes {when} unless you cancel it	נשלחת {when} אלא אם תבטלו
+	Held in the Outbox	מוחזקת בדואר היוצא
+	Its approval is used up: its next message is asked	האישור נוצל: על ההודעה הבאה תישאלו
+	Its message goes once you approve it	ההודעה תישלח לאחר שתאשרו
+	Last message, {when}	הודעה אחרונה, {when}
+	Last report: {what}, {when}	דוח אחרון: {what}, {when}
+	MailCraft's AI couldn't work on it	ה-AI של MailCraft לא הצליח לעבוד על זה
+	MailCraft's AI is reading the reply	ה-AI של MailCraft קורא את התשובה
+	MailCraft's AI is writing the next message	ה-AI של MailCraft כותב את ההודעה הבאה
+	MailCraft's AI looks at it again {when}	ה-AI של MailCraft יחזור לזה {when}
+	MailCraft's AI tries again {when}	ה-AI של MailCraft ינסה שוב {when}
+	MailCraft's AI worked on it	ה-AI של MailCraft עבד על זה
+	Mark done	סמן כבוצע
+	No answer yet, sent {when}	עדיין אין תשובה, נשלח {when}
+	No report yet	עדיין אין דוח
+	Nothing more goes without asking: each later message is asked	שום דבר נוסף לא יישלח בלי לשאול: כל הודעה בהמשך תישאל
+	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	שום דבר לא ממתין לאף אחד. כאן מופיעים העבודה שה-AI של MailCraft עושה בדואר, ודואר שנשלח וממתין לתשובה.
+	Open MailCraft to see it.	פתחו את MailCraft כדי לראות.
+	Open loops	מעקבים פתוחים
+	Passed on: no report comes	הועבר הלאה: לא יגיע דוח
+	Paused: nothing is sent and MailCraft's AI doesn't work on it	מושהה: שום דבר לא נשלח וה-AI של MailCraft לא עובד על זה
+	Read by them	נקרא על ידי הנמען
+	Read receipt came back	התקבל אישור קריאה
+	Recently done	הושלמו לאחרונה
+	Reopen	פתח מחדש
+	Reopened	נפתח מחדש
+	Reply came	התקבלה תשובה
+	Resumed	חודש
+	Show in Inbox	הצג בדואר הנכנס
+	Someone else wrote	מישהו אחר כתב
+	Started	התחיל
+	The open loops are locked: their key isn't in this computer's keychain.	המעקבים הפתוחים נעולים: המפתח שלהם אינו במחזיק המפתחות של המחשב הזה.
+	The server sends no delivery reports	השרת אינו שולח דוחות מסירה
+	Then one follow-up to {people} in this conversation goes without asking, for {days} days	לאחר מכן מעקב אחד אל {people} בשיחה הזו יישלח בלי לשאול, למשך {days} ימים
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	לאחר מכן עד {count} מעקבים אל {people} בשיחה הזו יישלחו בלי לשאול, למשך {days} ימים
+	Track as an open loop	עקוב כמעקב פתוח
+	Waiting on others	ממתינים לאחרים
+	Waits for a reply	ממתין לתשובה
+	Waits for a reply until {when}	ממתין לתשובה עד {when}
+	With {names}	עם {names}
+	Work MailCraft's AI does by mail, and mail you wait on	העבודה שה-AI של MailCraft עושה בדואר, ודואר שאתם ממתינים לו
+	Working	בעבודה
+	You approved it	אישרתם
+	You cancelled it	ביטלתם
+	You declined it	דחיתם
+	answered {when}	השיב {when}
+	read {when}	נקרא {when}
+	{names} and {n} more	{names} ועוד {n}
+	the first message of a conversation is always approved by the person	את ההודעה הראשונה בשיחה מאשרים תמיד בעצמך
+	the loop is paused	המעקב מושהה
+	sending by MailCraft's AI is paused	השליחה על ידי ה-AI של MailCraft מושהית
+	it's from another account than the one approved	היא נשלחת מחשבון אחר מזה שאושר
+	it's from another address than the one approved	היא נשלחת מכתובת אחרת מזו שאושרה
+	the approval for this conversation expired	האישור לשיחה זו פג
+	the follow-ups approved for this conversation are used up	המעקבים שאושרו לשיחה זו נוצלו
+	it isn't a reply in the approved conversation	היא אינה תשובה בשיחה שאושרה
+	it has no recipients	אין לה נמענים
+	it has Bcc recipients	יש לה נמעני עותק מוסתר
+	it has attachments	יש לה קבצים מצורפים
+	woken by mail, it read mail outside this conversation	ה-AI, שהתעורר בעקבות הודעה, קרא דואר מחוץ לשיחה זו
+	too many sent from this account in the last hour	נשלחו יותר מדי הודעות מחשבון זה בשעה האחרונה
+	too many sent from this account today	נשלחו יותר מדי הודעות מחשבון זה היום

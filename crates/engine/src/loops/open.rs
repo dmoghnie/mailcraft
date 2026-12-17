@@ -18,6 +18,8 @@
 
 use serde_json::{Value, json};
 
+use mailcraft_model::SharedSummary;
+
 use super::{LoopItem, LoopState};
 use crate::Session;
 
@@ -55,65 +57,123 @@ pub(crate) fn brief(l: &LoopItem) -> Value {
     v
 }
 
-/// The loops listed newest change first.
-fn listed<'a>(items: impl Iterator<Item = &'a LoopItem>) -> Vec<Value> {
-    let mut items: Vec<&LoopItem> = items.collect();
+/// The loops newest change first.
+fn newest_first(mut items: Vec<LoopItem>) -> Vec<LoopItem> {
     items.sort_by_key(|l| std::cmp::Reverse(l.updated));
-    items.into_iter().map(brief).collect()
+    items
 }
 
-impl Session {
-    /// What `loops.open` answers (this module's doc).
-    pub(crate) fn loops_opened(&mut self) -> Value {
-        let now = self.clock.now;
-        let locked = self.loops_locked();
-        let items = self.loop_items().to_vec();
-        let is = |l: &&LoopItem, f: fn(&LoopState) -> bool| !l.state.closed() && f(&l.state);
-        let mut needs: Vec<&LoopItem> = items.iter().filter(|l| is(l, LoopState::needs_person)).collect();
-        needs.sort_by_key(|l| l.updated);
-        let working = |s: &LoopState| matches!(s, LoopState::Drafting | LoopState::Sending { .. } | LoopState::Replied);
-        let waiting = |s: &LoopState| matches!(s, LoopState::Sent | LoopState::Delivered | LoopState::Read | LoopState::Waiting);
-        let since = now.saturating_sub(RECENT_DAYS.saturating_mul(DAY));
-        let mut recent = listed(items.iter().filter(|l| l.state.closed() && l.updated >= since));
-        recent.truncate(RECENT_MOST);
-        json!({
-            "needsYou": needs.into_iter().map(brief).collect::<Vec<_>>(),
-            "working": listed(items.iter().filter(|l| is(l, working))),
-            "waiting": listed(items.iter().filter(|l| is(l, waiting))),
-            "waitingOn": self.waiting_on(&items),
-            "commitments": {"mine": [], "theirs": []},
-            "recentlyDone": recent,
-            "locked": locked,
-        })
-    }
+/// The loops by what they wait for, and the mail the person waits on without a loop: what
+/// `loops.open` answers, and the window's Open loops shows.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LoopsView {
+    /// A send to approve, or escalated: oldest change first.
+    pub needs_you: Vec<LoopItem>,
+    /// The agent drafts, a send is held, or a reply came: newest change first.
+    pub working: Vec<LoopItem>,
+    /// Sent, delivered, read, or waiting for a reply or a date: newest change first.
+    pub waiting: Vec<LoopItem>,
+    pub waiting_on: Vec<WaitingOn>,
+    /// Done or failed in the last week, newest first.
+    pub recently_done: Vec<LoopItem>,
+    /// Their file is sealed with a key this keychain hasn't.
+    pub locked: bool,
+}
 
-    /// Sent mail nobody answered (No answer yet), and sent mail watched for a reply (a follow-up
-    /// flag), that no open loop follows.
-    fn waiting_on(&mut self, items: &[LoopItem]) -> Vec<Value> {
-        let followed = |id: &str| items.iter().any(|l| !l.state.closed() && l.follows(id));
-        let no_answer = self.no_answer_known().into_iter().filter(|m| !followed(&m.message_id)).take(WAITING_ON_MOST).map(|m| {
-            json!({
+/// Mail the person waits on that no open loop follows.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WaitingOn {
+    /// Sent mail nobody answered (No answer yet).
+    NoAnswer(SharedSummary),
+    /// Sent mail watched for a reply (a follow-up flag).
+    ReplyWatch {
+        account: String,
+        message_id: String,
+        /// As replies are compared: in lower case, without its `Re:`.
+        subject: String,
+        to: Vec<String>,
+        since: i64,
+        /// The local day it's due (days since the epoch).
+        due: Option<i64>,
+    },
+}
+
+impl WaitingOn {
+    fn json(&self) -> Value {
+        match self {
+            WaitingOn::NoAnswer(m) => json!({
                 "kind": "noAnswer",
                 "key": m.key.to_id(),
                 "subject": m.subject,
                 "to": m.to.iter().map(|a| a.email.as_str()).collect::<Vec<_>>(),
                 "date": m.date,
-            })
-        });
-        let watched = self.reply_watches.iter().filter(|w| !followed(&w.message_id)).take(WAITING_ON_MOST).map(|w| {
-            let mut v = json!({
-                "kind": "replyWatch",
-                "account": w.account,
-                "messageId": w.message_id,
-                "subject": w.subject,
-                "to": w.to,
-                "since": w.since,
-            });
-            if let Some(due) = w.follow_up.due {
-                v["due"] = json!(due);
+            }),
+            WaitingOn::ReplyWatch { account, message_id, subject, to, since, due } => {
+                let mut v = json!({"kind": "replyWatch", "account": account, "messageId": message_id, "subject": subject, "to": to, "since": since});
+                if let Some(due) = due {
+                    v["due"] = json!(due);
+                }
+                v
             }
-            v
+        }
+    }
+}
+
+impl Session {
+    /// What `loops.open` answers (this module's doc): No answer yet worked out to the end.
+    pub(crate) fn loops_opened(&mut self) -> Value {
+        let no_answer = self.no_answer_known();
+        let v = self.loops_grouped(no_answer);
+        let list = |l: &[LoopItem]| l.iter().map(brief).collect::<Vec<_>>();
+        json!({
+            "needsYou": list(&v.needs_you),
+            "working": list(&v.working),
+            "waiting": list(&v.waiting),
+            "waitingOn": v.waiting_on.iter().map(WaitingOn::json).collect::<Vec<_>>(),
+            "commitments": {"mine": [], "theirs": []},
+            "recentlyDone": list(&v.recently_done),
+            "locked": v.locked,
+        })
+    }
+
+    /// What the window's Open loops shows: No answer yet as found so far (it's worked out a
+    /// little each tick while the view is open, never all at once in a frame).
+    pub fn loops_view(&mut self) -> LoopsView {
+        let no_answer = self.no_answer_found();
+        self.loops_grouped(no_answer)
+    }
+
+    /// The loops by what they wait for, and the mail waited on: `no_answer` and the reply
+    /// watches that no open loop follows.
+    fn loops_grouped(&mut self, no_answer: Vec<SharedSummary>) -> LoopsView {
+        let now = self.clock.now;
+        let locked = self.loops_locked();
+        let items = self.loop_items().to_vec();
+        let open = |f: fn(&LoopState) -> bool| -> Vec<LoopItem> { items.iter().filter(|l| !l.state.closed() && f(&l.state)).cloned().collect() };
+        let mut needs_you = open(LoopState::needs_person);
+        needs_you.sort_by_key(|l| l.updated);
+        let working = newest_first(open(|s| matches!(s, LoopState::Drafting | LoopState::Sending { .. } | LoopState::Replied)));
+        let waiting = newest_first(open(|s| matches!(s, LoopState::Sent | LoopState::Delivered | LoopState::Read | LoopState::Waiting)));
+        let since = now.saturating_sub(RECENT_DAYS.saturating_mul(DAY));
+        let mut recently_done = newest_first(items.iter().filter(|l| l.state.closed() && l.updated >= since).cloned().collect());
+        recently_done.truncate(RECENT_MOST);
+        let waiting_on = self.waiting_on(&items, no_answer);
+        LoopsView { needs_you, working, waiting, waiting_on, recently_done, locked }
+    }
+
+    /// `no_answer` (No answer yet), and sent mail watched for a reply (a follow-up flag), that
+    /// no open loop follows.
+    fn waiting_on(&self, items: &[LoopItem], no_answer: Vec<SharedSummary>) -> Vec<WaitingOn> {
+        let followed = |id: &str| items.iter().any(|l| !l.state.closed() && l.follows(id));
+        let no_answer = no_answer.into_iter().filter(|m| !followed(&m.message_id)).take(WAITING_ON_MOST).map(WaitingOn::NoAnswer);
+        let watched = self.reply_watches.iter().filter(|w| !followed(&w.message_id)).take(WAITING_ON_MOST).map(|w| WaitingOn::ReplyWatch {
+            account: w.account.clone(),
+            message_id: w.message_id.clone(),
+            subject: w.subject.clone(),
+            to: w.to.clone(),
+            since: w.since,
+            due: w.follow_up.due,
         });
-        no_answer.collect::<Vec<_>>().into_iter().chain(watched).collect()
+        no_answer.chain(watched).collect()
     }
 }

@@ -8,6 +8,9 @@ use mailcraft_model::loops::{LOOP_BODY_MOST, LOOP_SUBJECT_MOST, LoopItem, LoopOu
 use super::*;
 use crate::CmdError;
 
+/// A loop's message readdressed: To and Cc as the person gave them (`None`: as it was).
+pub(crate) type Readdressed = (Option<Vec<String>>, Option<Vec<String>>);
+
 /// Addresses given as a list, or written in one string (`,` or `;` between them).
 pub(super) fn addresses_in(input: &Value, name: &str) -> Result<Vec<String>, String> {
     let list: Vec<String> = match input.get(name) {
@@ -101,6 +104,58 @@ impl Session {
             Ok(_) => Err(CmdError::Failed("that isn't a loop's message".into())),
             Err(why) => Err(CmdError::Failed(why)),
         }
+    }
+
+    /// The loop's message proposed as call `call` of chat `chat`, readdressed by the person
+    /// before they approve it: to `to` and copied to `cc` as `v` gives them (a list, or one
+    /// string; one not given stays as it is), its card saying so. To at least one address.
+    /// Whom it goes to and who's copied, as given.
+    pub(crate) fn loop_proposal_readdressed(&mut self, chat: &str, call: &str, v: &Value) -> Result<Readdressed, CmdError> {
+        let given = |k: &str| v.get(k).is_some_and(|x| !x.is_null());
+        if !given("to") && !given("cc") {
+            return Ok((None, None));
+        }
+        let to = given("to").then(|| addresses_in(v, "to")).transpose().map_err(CmdError::Params)?;
+        let cc = given("cc").then(|| addresses_in(v, "cc")).transpose().map_err(CmdError::Params)?;
+        if to.as_ref().is_some_and(Vec::is_empty) {
+            return Err(CmdError::Params("`to`: at least one address".into()));
+        }
+        let mut c = self.take_chat(chat)?;
+        let readdress = |input: &mut Value| {
+            let Some(o) = input.as_object_mut() else { return false };
+            if let Some(to) = &to {
+                o.insert("to".into(), json!(to));
+            }
+            if let Some(cc) = &cc {
+                o.insert("cc".into(), json!(cc));
+            }
+            true
+        };
+        let mut found = false;
+        // The model's own call: what it's made from once approved.
+        if let Some(t) = c.turns.last_mut() {
+            for k in t.turn.calls.iter_mut().filter(|k| k.id == call && k.name == SEND_IN_LOOP) {
+                found |= readdress(&mut k.input);
+            }
+        }
+        let card = |input: &Value| -> Option<String> {
+            let list = |k: &str| addresses_in(input, k).ok().unwrap_or_default();
+            let subject = input.get("subject").and_then(Value::as_str).map(str::to_string);
+            Some(card_line(&LoopOutgoing { to: list("to"), cc: list("cc"), subject, ..LoopOutgoing::default() }))
+        };
+        let model_input = c.turns.last().and_then(|t| t.turn.calls.iter().find(|k| k.id == call)).map(|k| k.input.clone());
+        for r in c.runs.iter_mut().filter(|r| r.call == call && r.tool == SEND_IN_LOOP && r.state == RunState::Proposed) {
+            // A script's: what it's made from is the run's own.
+            if !r.input.is_null() {
+                found |= readdress(&mut r.input);
+            }
+            let input = if r.input.is_null() { model_input.clone() } else { Some(r.input.clone()) };
+            if let Some(what) = input.as_ref().and_then(card) {
+                r.what = what;
+            }
+        }
+        self.put_chat(c);
+        if found { Ok((to, cc)) } else { Err(CmdError::Disabled("that message doesn't wait for approval any more".into())) }
     }
 
     /// What call `call` of chat `chat` came to, as its card says it.

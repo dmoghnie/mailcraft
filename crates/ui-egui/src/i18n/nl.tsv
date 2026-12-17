@@ -3551,3 +3551,87 @@ count	occurrences	keer
 	Gave back: {size}	Gaf terug: {size}
 	Tools and your decisions: {n} s	Hulpmiddelen en uw beslissingen: {n} s
 	Open loop	Lopende opvolging
+	A message waits for your approval	Een bericht wacht op je goedkeuring
+	Add at least one address to send it to	Voeg minstens één adres toe om het naar te sturen
+	An open loop needs you	Een open lus heeft je nodig
+	Approval taken back	Goedkeuring ingetrokken
+	Approve and send	Goedkeuren en verzenden
+	Approve the first message	Eerste bericht goedkeuren
+	Approve this message	Dit bericht goedkeuren
+	Ask before every message the AI sends	Vragen vóór elk bericht dat de AI verstuurt
+	Ask for read receipts	Leesbevestigingen vragen
+	Asked because {why}	Gevraagd, want {why}
+	Asked for your approval	Je goedkeuring gevraagd
+	Cancel send	Verzenden annuleren
+	Couldn't be sent	Kon niet worden verzonden
+	Delivered	Afgeleverd
+	Delivery delayed	Aflevering vertraagd
+	Delivery failed	Aflevering mislukt
+	Delivery failed: {why}	Aflevering mislukt: {why}
+	Due {day}	Vervalt {day}
+	Flagged to follow up, sent {when}	Gemarkeerd voor opvolging, verzonden {when}
+	Follow-ups left without asking: {count}, until {when}	Resterende opvolgingen zonder te vragen: {count}, tot {when}
+	Follow-ups without asking	Opvolgingen zonder te vragen
+	For	Gedurende
+	Goes {when} unless you cancel it	Gaat {when}, tenzij je het annuleert
+	Held in the Outbox	Vastgehouden in Postvak UIT
+	Its approval is used up: its next message is asked	De goedkeuring is op: het volgende bericht wordt gevraagd
+	Its message goes once you approve it	Het bericht gaat zodra je het goedkeurt
+	Last message, {when}	Laatste bericht, {when}
+	Last report: {what}, {when}	Laatste melding: {what}, {when}
+	MailCraft's AI couldn't work on it	De AI van MailCraft kon er niet aan werken
+	MailCraft's AI is reading the reply	De AI van MailCraft leest het antwoord
+	MailCraft's AI is writing the next message	De AI van MailCraft schrijft het volgende bericht
+	MailCraft's AI looks at it again {when}	De AI van MailCraft kijkt er {when} weer naar
+	MailCraft's AI tries again {when}	De AI van MailCraft probeert het {when} opnieuw
+	MailCraft's AI worked on it	De AI van MailCraft heeft eraan gewerkt
+	Mark done	Markeren als klaar
+	No answer yet, sent {when}	Nog geen antwoord, verzonden {when}
+	No report yet	Nog geen melding
+	Nothing more goes without asking: each later message is asked	Niets meer gaat zonder te vragen: elk later bericht wordt gevraagd
+	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Niets wacht op iemand. Werk dat de AI van MailCraft per mail doet, en verzonden mail die op antwoord wacht, staan hier.
+	Open MailCraft to see it.	Open MailCraft om het te zien.
+	Open loops	Open lussen
+	Passed on: no report comes	Doorgegeven: er komt geen melding
+	Paused: nothing is sent and MailCraft's AI doesn't work on it	Gepauzeerd: er wordt niets verzonden en de AI van MailCraft werkt er niet aan
+	Read by them	Gelezen door ontvanger
+	Read receipt came back	Leesbevestiging ontvangen
+	Recently done	Onlangs afgerond
+	Reopen	Heropenen
+	Reopened	Heropend
+	Reply came	Antwoord ontvangen
+	Resumed	Hervat
+	Show in Inbox	Weergeven in Postvak IN
+	Someone else wrote	Iemand anders schreef
+	Started	Gestart
+	The open loops are locked: their key isn't in this computer's keychain.	De open lussen zijn vergrendeld: hun sleutel staat niet in de sleutelhanger van deze computer.
+	The server sends no delivery reports	De server stuurt geen afleveringsmeldingen
+	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Daarna gaat één opvolging naar {people} in dit gesprek zonder te vragen, {days} dagen lang
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Daarna gaan tot {count} opvolgingen naar {people} in dit gesprek zonder te vragen, {days} dagen lang
+	Track as an open loop	Volgen als open lus
+	Waiting on others	Wachten op anderen
+	Waits for a reply	Wacht op een antwoord
+	Waits for a reply until {when}	Wacht tot {when} op een antwoord
+	With {names}	Met {names}
+	Work MailCraft's AI does by mail, and mail you wait on	Werk dat de AI van MailCraft per mail doet, en mail waarop je wacht
+	Working	Bezig
+	You approved it	Je hebt het goedgekeurd
+	You cancelled it	Je hebt het geannuleerd
+	You declined it	Je hebt het geweigerd
+	answered {when}	beantwoord {when}
+	read {when}	gelezen {when}
+	{names} and {n} more	{names} en nog {n}
+	the first message of a conversation is always approved by the person	het eerste bericht van een gesprek keurt u altijd zelf goed
+	the loop is paused	de lus is gepauzeerd
+	sending by MailCraft's AI is paused	verzenden door de AI van MailCraft is gepauzeerd
+	it's from another account than the one approved	het komt van een ander account dan het goedgekeurde
+	it's from another address than the one approved	het komt van een ander adres dan het goedgekeurde
+	the approval for this conversation expired	de goedkeuring voor dit gesprek is verlopen
+	the follow-ups approved for this conversation are used up	de goedgekeurde opvolgingen voor dit gesprek zijn op
+	it isn't a reply in the approved conversation	het is geen antwoord in het goedgekeurde gesprek
+	it has no recipients	het heeft geen geadresseerden
+	it has Bcc recipients	het heeft Bcc-geadresseerden
+	it has attachments	het heeft bijlagen
+	woken by mail, it read mail outside this conversation	gewekt door een bericht, heeft de AI mail buiten dit gesprek gelezen
+	too many sent from this account in the last hour	er zijn het afgelopen uur te veel berichten van dit account verzonden
+	too many sent from this account today	er zijn vandaag te veel berichten van dit account verzonden

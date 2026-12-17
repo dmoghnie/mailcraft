@@ -3552,3 +3552,87 @@ count	occurrences	回
 	Gave back: {size}	返した量: {size}
 	Tools and your decisions: {n} s	ツールとあなたの判断: {n} 秒
 	Open loop	進行中のフォローアップ
+	A message waits for your approval	メッセージが承認を待っています
+	Add at least one address to send it to	送信先のアドレスを 1 つ以上追加してください
+	An open loop needs you	進行中のループに対応が必要です
+	Approval taken back	承認を取り消しました
+	Approve and send	承認して送信
+	Approve the first message	最初のメッセージを承認
+	Approve this message	このメッセージを承認
+	Ask before every message the AI sends	AI が送るメッセージごとに確認する
+	Ask for read receipts	開封確認を要求する
+	Asked because {why}	確認の理由: {why}
+	Asked for your approval	承認を求めました
+	Cancel send	送信を取り消す
+	Couldn't be sent	送信できませんでした
+	Delivered	配信済み
+	Delivery delayed	配信が遅れています
+	Delivery failed	配信に失敗しました
+	Delivery failed: {why}	配信に失敗しました: {why}
+	Due {day}	期限 {day}
+	Flagged to follow up, sent {when}	フラグ付き、送信 {when}
+	Follow-ups left without asking: {count}, until {when}	確認なしで送れる残りのフォローアップ: {count}、{when} まで
+	Follow-ups without asking	確認なしのフォローアップ
+	For	期間
+	Goes {when} unless you cancel it	{when} に送信されます (取り消さない限り)
+	Held in the Outbox	送信トレイで保留中
+	Its approval is used up: its next message is asked	承認を使い切りました。次のメッセージは確認されます
+	Its message goes once you approve it	承認するとメッセージが送信されます
+	Last message, {when}	最後のメッセージ、{when}
+	Last report: {what}, {when}	最新の通知: {what}、{when}
+	MailCraft's AI couldn't work on it	MailCraft の AI は作業できませんでした
+	MailCraft's AI is reading the reply	MailCraft の AI が返信を読んでいます
+	MailCraft's AI is writing the next message	MailCraft の AI が次のメッセージを書いています
+	MailCraft's AI looks at it again {when}	MailCraft の AI が {when} に再確認します
+	MailCraft's AI tries again {when}	MailCraft の AI が {when} に再試行します
+	MailCraft's AI worked on it	MailCraft の AI が作業しました
+	Mark done	完了にする
+	No answer yet, sent {when}	未回答、送信 {when}
+	No report yet	通知はまだありません
+	Nothing more goes without asking: each later message is asked	これ以降は確認なしでは送信されません。後のメッセージはすべて確認されます
+	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	待っているものはありません。MailCraft の AI がメールで行う作業と、返信を待っている送信済みメールがここに表示されます。
+	Open MailCraft to see it.	MailCraft を開いて確認してください。
+	Open loops	進行中のループ
+	Passed on: no report comes	転送済み: 通知は届きません
+	Paused: nothing is sent and MailCraft's AI doesn't work on it	一時停止中: 何も送信されず、MailCraft の AI も作業しません
+	Read by them	相手が開封しました
+	Read receipt came back	開封確認が届きました
+	Recently done	最近完了
+	Reopen	再開する
+	Reopened	再開しました
+	Reply came	返信が届きました
+	Resumed	再開しました
+	Show in Inbox	受信トレイに表示
+	Someone else wrote	別の人が書きました
+	Started	開始しました
+	The open loops are locked: their key isn't in this computer's keychain.	進行中のループはロックされています。このコンピューターのキーチェーンに鍵がありません。
+	The server sends no delivery reports	サーバーは配信通知を送りません
+	Then one follow-up to {people} in this conversation goes without asking, for {days} days	以降 {days} 日間、この会話で {people} へのフォローアップ 1 通は確認なしで送信されます
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	以降 {days} 日間、この会話で {people} へのフォローアップを最大 {count} 通まで確認なしで送信します
+	Track as an open loop	進行中のループとして追跡
+	Waiting on others	他の人の返事待ち
+	Waits for a reply	返信を待っています
+	Waits for a reply until {when}	{when} まで返信を待ちます
+	With {names}	相手: {names}
+	Work MailCraft's AI does by mail, and mail you wait on	MailCraft の AI がメールで行う作業と、返事を待っているメール
+	Working	作業中
+	You approved it	承認しました
+	You cancelled it	取り消しました
+	You declined it	辞退しました
+	answered {when}	{when} に返信
+	read {when}	{when} に開封
+	{names} and {n} more	{names} ほか {n} 人
+	the first message of a conversation is always approved by the person	会話の最初のメッセージは常にあなたが承認します
+	the loop is paused	ループは一時停止中です
+	sending by MailCraft's AI is paused	MailCraft の AI による送信は一時停止中です
+	it's from another account than the one approved	承認されたものとは別のアカウントから送られます
+	it's from another address than the one approved	承認されたものとは別のアドレスから送られます
+	the approval for this conversation expired	この会話の承認の期限が切れました
+	the follow-ups approved for this conversation are used up	この会話で承認されたフォローアップを使い切りました
+	it isn't a reply in the approved conversation	承認された会話への返信ではありません
+	it has no recipients	宛先がありません
+	it has Bcc recipients	BCC の宛先があります
+	it has attachments	添付ファイルがあります
+	woken by mail, it read mail outside this conversation	メールで起動された AI がこの会話以外のメールを読みました
+	too many sent from this account in the last hour	このアカウントから過去 1 時間に送信した数が多すぎます
+	too many sent from this account today	このアカウントから今日送信した数が多すぎます

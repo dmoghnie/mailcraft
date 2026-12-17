@@ -16,8 +16,8 @@ use mailcraft_mime::ReplyMode;
 use mailcraft_model::{DsnAsk, EmailAddress, FolderRole, MessageKey, SharedSummary, addr};
 
 use super::{
-    Context, EventKind, LOOP_BODY_MOST, LOOP_SUBJECT_MOST, Limits, LoopItem, LoopOutgoing, LoopSend, LoopState, Outgoing, PEOPLE_MOST, RcptState,
-    Refused, Run, SentBy, ThreadRef, Trigger, Verdict, Why, addresses, gate, next, subject_key, used,
+    Asked, Context, EventKind, LOOP_BODY_MOST, LOOP_SUBJECT_MOST, Limits, LoopItem, LoopOutgoing, LoopSend, LoopState, Outgoing, PEOPLE_MOST,
+    RcptState, Refused, Run, SentBy, ThreadRef, Trigger, Verdict, Why, addresses, gate, next, subject_key, used,
 };
 use crate::{CmdError, Compose, SendCheck, Session};
 
@@ -297,11 +297,21 @@ impl Session {
             Verdict::Ask(why @ (Why::Closed | Why::Busy)) => Err(CmdError::Disabled(why.said())),
             Verdict::Ask(why) => {
                 let said = why.said();
+                // As it would go, for the window to show it without the chat it's in.
+                let shown = Asked {
+                    to: prepared.outgoing.to.clone(),
+                    cc: prepared.outgoing.cc.clone(),
+                    subject: prepared.compose.subject.clone(),
+                    body: out.body.trim().to_string(),
+                    why: said.clone(),
+                }
+                .sound();
                 let asked = Trigger::Asked { chat: asker.chat.clone(), call: asker.call.clone() };
                 self.loop_step_then(&item.id, asked, |l| {
                     if let Some(e) = l.timeline.last_mut() {
                         e.text = super::cut(&said, super::EVENT_TEXT_MOST);
                     }
+                    l.asked = Some(shown);
                 })?;
                 Ok(LoopSent::Asked(why))
             }

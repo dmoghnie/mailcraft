@@ -66,6 +66,9 @@ pub const HOLD_MINS_DEFAULT: u32 = 5;
 pub const LOOP_BODY_MOST: usize = 64 << 10;
 /// The longest subject it gives one, in characters.
 pub const LOOP_SUBJECT_MOST: usize = 500;
+/// The most of a message waiting for approval a loop keeps to show, in characters: all a
+/// message may hold, since the person approves what they've read, all of it.
+pub const ASKED_BODY_MOST: usize = LOOP_BODY_MOST;
 
 /// An address as long as one may be (RFC 5321's path).
 const ADDRESS_MOST: usize = 256;
@@ -129,6 +132,24 @@ pub struct LoopItem {
     pub deal: Option<i64>,
     /// The task it belongs to (the one task system).
     pub task: Option<String>,
+    /// The message waiting for the person's approval, as it would go: while the loop is
+    /// [`LoopState::AwaitingApproval`], for the window to show without the chat it's in.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub asked: Option<Asked>,
+}
+
+/// A loop's message waiting for the person's approval, as it would go.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Asked {
+    /// To and Cc, in lower case.
+    pub to: Vec<String>,
+    pub cc: Vec<String>,
+    pub subject: String,
+    /// Its text, all of it (the first [`ASKED_BODY_MOST`] characters).
+    pub body: String,
+    /// Why the person is asked ([`Why::said`]).
+    pub why: String,
 }
 
 /// A conversation a loop follows.
@@ -495,8 +516,22 @@ impl LoopItem {
             failed_wakes: self.failed_wakes.min(FAILED_WAKES_MOST),
             replies_waiting,
             task: self.task.filter(|t| !t.is_empty() && t.len() <= ID_MOST),
+            asked: self.asked.map(Asked::sound),
             ..self
         })
+    }
+}
+
+impl Asked {
+    /// Made sound: its addresses as kept, each text within its cap.
+    pub fn sound(self) -> Asked {
+        Asked {
+            to: addresses(self.to.iter().map(String::as_str), PEOPLE_MOST),
+            cc: addresses(self.cc.iter().map(String::as_str), PEOPLE_MOST),
+            subject: cut(&self.subject, LOOP_SUBJECT_MOST),
+            body: cut(&self.body, ASKED_BODY_MOST),
+            why: cut(&self.why, REASON_MOST),
+        }
     }
 }
 
