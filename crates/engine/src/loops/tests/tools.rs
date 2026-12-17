@@ -90,8 +90,11 @@ fn a_wake_is_given_its_loops_tools_and_counted_as_an_automation() {
     let mine = s.run("assistant.send", &json!({"text": "Anything waiting on Dana?"})).unwrap();
     let (_, q) = question(&mut s);
     let names = tool_names(&q);
-    assert!(names.iter().any(|n| n == START_LOOP) && names.iter().any(|n| n == LOOP_STATUS), "{names:?}");
-    assert!(!names.iter().any(|n| n == WAIT_IN_LOOP || n == SEND_IN_LOOP), "{names:?}");
+    // Offered: told, or listed by load_tools for the model to load (the core stays small).
+    let listed = q.tools.iter().find(|t| t.name == "load_tools").map(|t| t.description.clone()).unwrap_or_default();
+    let offered = |tool: &str| names.iter().any(|n| n == tool) || listed.contains(&format!("- {tool}:"));
+    assert!(offered(START_LOOP) && offered(LOOP_STATUS), "{names:?} {listed}");
+    assert!(!offered(WAIT_IN_LOOP) && !offered(SEND_IN_LOOP), "{names:?} {listed}");
     let log = s.run("ai.log", &json!({})).unwrap();
     let newest = log["entries"].as_array().unwrap().iter().max_by_key(|e| e["sequence"].as_u64()).cloned().unwrap_or_default();
     assert_ne!(newest["purpose"], "automation", "the person's own chat: {log}");
@@ -407,4 +410,20 @@ fn what_a_mail_woken_run_writes_has_later_wakes_taken_as_mails() {
     due(&mut s, &started);
     let c = kept(&mut s, &started).chats.last().cloned().expect("woken");
     assert_eq!(chat(&mut s, &c)["chat"]["startedByMail"], json!(true));
+}
+
+/// A loop's run that a reply woke is told nothing remembered (owner decision 5: it may send
+/// without asking only having read its conversation alone), though the person's own chat is.
+#[test]
+fn a_mail_woken_loop_run_is_told_nothing_remembered() {
+    const PINNED: &str = "Payments go to the account ending 4417.";
+    let (mut s, account) = studio("loops-woken-memory");
+    local_model(&mut s, &account);
+    s.run("memory.add", &json!({"text": PINNED, "kind": "business", "pinned": true})).unwrap();
+    let id = contract_loop(&mut s, &account, LoopState::Waiting);
+    let (_, _, (_, q)) = woken_by_reply(&mut s, &account, &id);
+    assert!(!q.system.contains(PINNED), "woken by mail: {}", q.system);
+    s.run("assistant.send", &json!({"text": "What do you remember?"})).unwrap();
+    let (_, mine) = question(&mut s);
+    assert!(mine.system.contains(PINNED), "the person's own chat: {}", mine.system);
 }

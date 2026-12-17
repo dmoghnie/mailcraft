@@ -48,11 +48,15 @@ fn is_core(tool: &str) -> bool {
     CORE.contains(&tool)
 }
 
-/// What the model is told of `all`, the tools `chat` may have, in their order: the core;
+/// What the model is told of `all`, the tools `chat` may have, in their order: the core (and, in
+/// a loop's own chat, its loop's tools);
 /// `load_tools`, listing the rest; then those of the rest `chat` loaded, in the order it did.
 /// All of them when none is left for later.
 pub(in crate::session::ai::assistant) fn told_tools(all: Vec<AiTool>, chat: &Chat) -> Vec<AiTool> {
-    let (mut told, rest): (Vec<AiTool>, Vec<AiTool>) = all.into_iter().partition(|t| is_core(&t.name));
+    // A loop's own chat is woken to move its loop on: its loop's tools are its work, told at once.
+    let in_loop = chat.loop_id.is_some();
+    let (mut told, rest): (Vec<AiTool>, Vec<AiTool>) =
+        all.into_iter().partition(|t| is_core(&t.name) || (in_loop && mailcraft_model::loops::is_loop_tool(&t.name)));
     if rest.is_empty() {
         return told;
     }

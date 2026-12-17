@@ -198,9 +198,12 @@ const MAIL_READS: [&str; 9] = [
 ];
 
 /// Whether `chat` read anything but mail: the calendar, contacts, tasks, notes, deals, rules,
-/// memory, an MCP server, a kept script's own tool, the web.
+/// memory, an MCP server, a kept script's own tool, the web. What reads nothing doesn't count:
+/// writing to memory, loading tools, and what moves the loop on.
 fn read_beside_mail(chat: &Chat) -> bool {
-    chat.runs.iter().any(|r| r.state == RunState::Ran && !MAIL_READS.contains(&r.tool.as_str()))
+    let reads_nothing =
+        |t: &str| crate::session::ai::memory::writes_memory(t) || t == super::super::tools::LOAD_TOOLS || mailcraft_model::loops::acts_at_once(t);
+    chat.runs.iter().any(|r| r.state == RunState::Ran && !MAIL_READS.contains(&r.tool.as_str()) && !reads_nothing(&r.tool))
 }
 
 #[cfg(test)]

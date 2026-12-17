@@ -367,7 +367,10 @@ impl Session {
     fn asked_with(&self, chat: &Chat, profile: &AiProfile) -> (String, Vec<AiTool>) {
         let skill = chat.skill.as_deref().and_then(|name| self.skill_on(name));
         let told = skill.map(|s| skills::told(s, chat.skill_switched)).unwrap_or_default();
-        let memory = self.memory_said(&chat.id, profile);
+        // A loop's run that incoming mail woke may send in its conversation without asking, if it
+        // read nothing beyond it (owner decision 5): what's remembered is beyond it, so such a run
+        // isn't told it (it can still recall, which counts as reading outside).
+        let memory = if chat.loop_id.is_some() && chat.started_by_mail { String::new() } else { self.memory_said(&chat.id, profile) };
         let fence = super::looking::fence::TOLD;
         let mut system = format!("{}{fence}{memory}{told}", self.assistant_system(profile));
         if let Some(mailcraft_model::job::BrowserTarget::Mcp(name)) = chat.browser_override.clone().or_else(|| self.prefs.ai.browser_for_chat(chat)) {

@@ -34,7 +34,7 @@ const PEOPLE_MAX: usize = 50;
 /// person does. What MailCraft's own AI may do without asking (Always allow) is the person's
 /// to say alone, too: an agent, a script or the assistant granting it would ask no one; and so is
 /// deciding from the review inbox, many proposals at once.
-pub const PERSON_ONLY: [&str; 20] = [
+pub const PERSON_ONLY: [&str; 21] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",

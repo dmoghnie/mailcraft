@@ -11,8 +11,8 @@ use crate::Session;
 use crate::session::ai::memory;
 
 mod contract;
-mod loops;
 mod deferred;
+mod loops;
 
 pub(super) use deferred::{LOAD_TOOLS, told_tools};
 

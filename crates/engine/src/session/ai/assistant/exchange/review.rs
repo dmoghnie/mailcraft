@@ -26,6 +26,7 @@ fn origin(chat: &Chat) -> &'static str {
         Some(AutomationOrigin::Schedule) => "schedule",
         Some(AutomationOrigin::MailArrival) => "mailArrival",
         Some(AutomationOrigin::RunNow) => "runNow",
+        Some(AutomationOrigin::Loop) => "loop",
         None if chat.started_by_mail => "mailArrival",
         None => "chat",
     }
