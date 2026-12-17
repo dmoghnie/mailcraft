@@ -62,7 +62,7 @@ fn the_model_is_told_the_fields_a_message_has() {
     calls(&mut s, q, "", &[("run_script", json!({"script": script}))]);
     let (_, asked) = question(&mut s);
     let r = &results(&asked)[0];
-    let came: Vec<String> = serde_json::from_str(r.content.split("It came to: ").nth(1).unwrap()).unwrap();
+    let came: Vec<String> = serde_json::from_str(unfenced(&r.content).split("It came to: ").nth(1).unwrap()).unwrap();
     let mut has: Vec<&str> = came.iter().map(String::as_str).collect();
     has.sort_unstable();
     assert_eq!(listed, has);
@@ -166,7 +166,8 @@ fn a_models_call_named_as_a_scripts_own_keeps_its_place() {
     assert_eq!(tools.iter().filter(|(_, t)| *t == "find_messages").count(), 1, "{tools:?}");
     let (_, asked) = question(&mut s);
     let r = results(&asked);
-    assert!(r[0].content.starts_with("It came to: "), "{}", r[0].content);
+    // The script found mail: what it came to is fenced off as mail.
+    assert!(unfenced(&r[0].content).starts_with("It came to: "), "{}", r[0].content);
     assert!(r[1].content.contains("Inbox") && !r[1].content.contains(STORYBOARD), "the folders: {}", r[1].content);
 }
 

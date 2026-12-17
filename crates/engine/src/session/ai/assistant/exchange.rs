@@ -581,6 +581,8 @@ impl Session {
             // What became of the changes a script proposed comes after what it came to.
             let proposed = script::decided(chat, &c.id);
             let scripting = self.ai.assistant.scripts.contains_key(&(chat.id.clone(), c.id.clone()));
+            // It read mail, or a script it ran did (what it printed or came to may quote it).
+            let carries = chat.runs.iter().any(|r| (r.call == c.id || r.part_of.as_deref() == Some(c.id.as_str())) && !r.messages.is_empty());
             let Some(run) = chat.run_mut(&c.id) else {
                 results.push(AiToolResult { id: c.id.clone(), content: "not run".into(), error: true });
                 continue;
@@ -609,7 +611,7 @@ impl Session {
                 RunState::Done => format!("Approved. {}", run.result),
                 RunState::Declined => format!("The person declined: nothing changed. {}", run.result),
                 // What carries messages is mail: fenced off as data.
-                RunState::Ran if !run.messages.is_empty() => format!("{}{proposed}", super::looking::fence::fenced(&fence, &run.result)),
+                RunState::Ran if carries => format!("{}{proposed}", super::looking::fence::fenced(&fence, &run.result)),
                 _ => format!("{}{proposed}", run.result),
             };
             results.push(AiToolResult { id: c.id.clone(), content, error: run.state == RunState::Failed });

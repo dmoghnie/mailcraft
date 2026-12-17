@@ -131,3 +131,21 @@ fn what_a_tool_reads_of_mail_is_fenced() {
     assert!(results[0].content.ends_with(&format!("<<end-{nonce}>>")), "{}", results[0].content);
     assert!(!results[1].content.contains("<<mail-"), "a folder list isn't mail");
 }
+
+/// What a script reads of mail goes to the model fenced off too: what it printed and came to
+/// may quote it, as a read tool's result does.
+#[test]
+fn what_a_script_reads_of_mail_is_fenced() {
+    let mut s = bills("mail-started-script");
+    let c = send(&mut s, None, "Who wrote about the storyboard review?");
+    let (q, _) = question(&mut s);
+    let script = r#"let m = read_message(find_messages(#{query: "storyboard"}).messages[0].id); print(m.text); m.subject"#;
+    calls(&mut s, q, "", &[("run_script", json!({"script": script})), ("run_script", json!({"script": "1 + 1"}))]);
+    let (_, asked) = question(&mut s);
+    let nonce = chat(&mut s, &c)["chat"]["fence"].as_str().unwrap().to_string();
+    let results = &asked.turns.last().unwrap().results;
+    assert!(!results[0].error && results[0].content.contains(STORYBOARD), "{}", results[0].content);
+    assert!(results[0].content.starts_with(&format!("<<mail-{nonce}>>\n")), "{}", results[0].content);
+    assert!(results[0].content.ends_with(&format!("<<end-{nonce}>>")), "{}", results[0].content);
+    assert!(!results[1].content.contains("<<mail-"), "a script that read no mail: {}", results[1].content);
+}
