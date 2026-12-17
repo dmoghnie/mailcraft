@@ -107,6 +107,21 @@ fn a_damaged_file_is_set_aside_and_a_bad_loop_left_out() {
     assert_eq!(s.loop_items(), [quarterly()], "the good one, once");
 }
 
+/// A file that can't be read at all (here a folder where the file goes; elsewhere the disk or
+/// its permissions) isn't written over with the loops this run has: none.
+#[test]
+fn a_file_that_cant_be_read_isnt_written_over() {
+    let s = sample_session("loops-unread");
+    let store = s.store.clone().unwrap();
+    drop(s);
+    std::fs::create_dir(store.root().join(LOOPS_DOC)).unwrap();
+    let mut s = reopened(&store, None);
+    assert!(s.loop_items().is_empty());
+    let refused = s.loop_add(quarterly());
+    assert!(matches!(refused, Err(crate::CmdError::Failed(_))), "{refused:?}");
+    assert!(s.loop_items().is_empty());
+}
+
 /// No more than [`OPEN_MOST`] open; a second of one id is refused.
 #[test]
 fn open_loops_are_capped() {

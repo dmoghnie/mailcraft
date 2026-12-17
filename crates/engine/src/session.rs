@@ -671,6 +671,8 @@ pub(crate) struct LoopsKept {
     pub(crate) read: bool,
     /// Sealed with a key this keychain hasn't: neither changed nor written over.
     pub(crate) locked: bool,
+    /// Their file couldn't be read (the disk, its permissions): not written over this run.
+    pub(crate) unread: bool,
 }
 
 const NOTICE_MAX: usize = 50;

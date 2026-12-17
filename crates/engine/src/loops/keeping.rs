@@ -1,7 +1,8 @@
 //! Where open loops are kept: one document, `loops.json`, sealed with the chats' key where the
 //! session has the keychain, plain where it hasn't (the CLI, a portable copy, the browser, the
 //! phones: gap 41's rule). It's read the first time it's wanted, as hostile: a damaged file is
-//! set aside as `.bad` and never written over, one sealed with a key this keychain hasn't is
+//! set aside as `.bad` and never written over, one that can't be read at all (the disk, its
+//! permissions) isn't written over that run either, one sealed with a key this keychain hasn't is
 //! left as it is (and loops can't change while it's locked), and each loop in it is made sound
 //! or left out. Writes go through the store's later writes, as the chats' do.
 
@@ -75,7 +76,10 @@ impl Session {
         match self.sealed_doc::<Read>(LOOPS_DOC) {
             Ok(Some(read)) => self.loops.items = sound_loops(read.loops),
             Ok(None) => self.loops.locked = true,
-            Err(e) => log::warn!("the open loops couldn't be read: {e}"),
+            Err(e) => {
+                log::warn!("the open loops couldn't be read: {e}");
+                self.loops.unread = true;
+            }
         }
     }
 
@@ -102,6 +106,10 @@ impl Session {
         self.loops_load();
         if self.loops.locked {
             return Err(CmdError::Disabled("the open loops are locked: their key isn't in this computer's keychain".into()));
+        }
+        // Written now, the loops this run couldn't read would be lost.
+        if self.loops.unread {
+            return Err(CmdError::Failed("the open loops couldn't be read, so they aren't saved over: try again once MailCraft starts again".into()));
         }
         let items = pruned(items, self.clock.now);
         self.keep_sealed_doc(LOOPS_DOC, &Written { loops: &items }).map_err(|e| CmdError::Failed(e.to_string()))?;
