@@ -591,7 +591,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
     let set_away = launch.starts_away(saved_ui.as_ref());
     let minimised = launch.starts_minimised();
     let (put_away, minimise_only) = (set_away || minimised, minimised && !set_away);
-    let Launch { args: cmd_args, handed, sample, base, root, .. } = launch;
+    let Launch { args: cmd_args, handed, sample, chosen, base, root, .. } = launch;
     // The guard stays here, outside the closure, so the handlers live as long as the loop.
     #[cfg(target_os = "macos")]
     let (_finder_guard, finder) = apple_events::listen();
@@ -664,6 +664,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                         frame_guard,
                         x11,
                         clicks: desktop::notified::Clicks::waking(ctx),
+                        background: platform::background_agent::Here { offered: true, sample, chosen, ..Default::default() },
                         ..Default::default()
                     },
                     saved_ui,

@@ -289,6 +289,13 @@
 	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS のシステム設定 › 一般 で、バックグラウンドでの実行を許可するアプリの中の MailCraft がオフになっています。サインイン時に起動するには、そこでオンにしてください。
 	Open System Settings	システム設定を開く
 	System Settings couldn't be opened: {error}	システム設定を開けませんでした: {error}
+	Work in the background when MailCraft is closed	MailCraft を閉じているときにバックグラウンドで動作する
+	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it work with its window closed.	macOS で MailCraft がバックグラウンドでの動作を許可されたアプリの中でオフになっています（システム設定 › 一般）。ウインドウを閉じたまま動作させるには、そこでオンにしてください。
+	With MailCraft closed, it checks for mail and runs your automations and waiting work. What needs your approval waits for you here. It connects only to your own mail servers and AI models.	MailCraft を閉じている間、メールを確認し、自動化と待機中の作業を実行します。承認が必要なものはここで待っています。接続するのは自分のメールサーバーと AI モデルだけです。
+	Waiting while MailCraft is open; it last worked {when}	MailCraft を開いている間は待機中。最後に動作したのは {when}
+	Waiting while MailCraft is open	MailCraft を開いている間は待機中
+	Working since {when}	{when} から動作中
+	Work in the background couldn't be changed: {error}	バックグラウンドでの動作を変更できませんでした: {error}
 	While MailCraft was closed, an automation proposed a change for you to approve, in MailCraft's AI.	MailCraft を閉じている間に、自動化が承認を待つ変更を MailCraft の AI で提案しました。
 	While MailCraft was closed, automations proposed {n} changes for you to approve, in MailCraft's AI.	MailCraft を閉じている間に、自動化が承認を待つ変更を {n} 件 MailCraft の AI で提案しました。
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	ウィンドウを閉じたときと同じく、ウィンドウをしまったままメールを確認して通知します。リンクやファイルを開くために起動したときはウィンドウを開きます。

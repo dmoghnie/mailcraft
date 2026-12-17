@@ -288,6 +288,13 @@
 	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS a dezactivat MailCraft printre aplicațiile permise în fundal, în Configurări sistem › General. Activează-l acolo ca să pornească la autentificare.
 	Open System Settings	Deschide Configurări sistem
 	System Settings couldn't be opened: {error}	Configurări sistem nu a putut fi deschis: {error}
+	Work in the background when MailCraft is closed	Lucrează în fundal când MailCraft este închis
+	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it work with its window closed.	macOS a dezactivat MailCraft printre aplicațiile permise în fundal, în Configurări sistem › General. Activează-l acolo ca să lucreze cu fereastra închisă.
+	With MailCraft closed, it checks for mail and runs your automations and waiting work. What needs your approval waits for you here. It connects only to your own mail servers and AI models.	Cu MailCraft închis, verifică e-mailul și rulează automatizările și lucrul în așteptare. Ce are nevoie de aprobarea ta te așteaptă aici. Se conectează doar la propriile tale servere de e-mail și modele AI.
+	Waiting while MailCraft is open; it last worked {when}	Așteaptă cât timp MailCraft este deschis; a lucrat ultima dată {when}
+	Waiting while MailCraft is open	Așteaptă cât timp MailCraft este deschis
+	Working since {when}	Lucrează din {when}
+	Work in the background couldn't be changed: {error}	Lucrul în fundal nu a putut fi schimbat: {error}
 	While MailCraft was closed, an automation proposed a change for you to approve, in MailCraft's AI.	Cât timp MailCraft a fost închis, o automatizare a propus o modificare de aprobat, în AI-ul MailCraft.
 	While MailCraft was closed, automations proposed {n} changes for you to approve, in MailCraft's AI.	Cât timp MailCraft a fost închis, automatizările au propus modificări de aprobat ({n}), în AI-ul MailCraft.
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	Verifică mailurile și le anunță cu fereastra ascunsă, ca atunci când este închis. Dacă este pornit pentru a deschide un link sau un fișier, deschide fereastra.

@@ -178,6 +178,16 @@ pub enum AtSignIn {
     NotAllowed,
 }
 
+/// What work in the background (design H) is doing, as it said last.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BackgroundShown {
+    /// It waits while MailCraft's window is open; when it last worked (seconds since 1970, UTC),
+    /// if it has.
+    Waiting { last: Option<i64> },
+    /// It works with the window closed, since then.
+    Working { since: i64 },
+}
+
 /// What becomes of the window when it's closed and MailCraft is kept running.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeptOnClose {
@@ -467,6 +477,23 @@ pub trait Services: Sendable {
     /// only the person can allow MailCraft to start.
     fn open_sign_in_settings(&mut self) -> Result<(), String> {
         Err("there are no settings for it to open".into())
+    }
+    /// Whether MailCraft works in the background with its window closed (design H: it checks
+    /// mail, runs automations and waiting work), as the system has it; none: it isn't offered
+    /// here (the browser, a portable copy, the sample mailbox, a system without it yet).
+    fn background_work(&self) -> Option<AtSignIn> {
+        None
+    }
+    /// Work in the background turned on (it starts, and waits while the window is open) or off.
+    fn set_background_work(&mut self, _on: bool) -> Result<(), String> {
+        Err("MailCraft can't work in the background from here".into())
+    }
+    /// The system's own settings for work in the background looked at again by the next
+    /// [`Services::background_work`]: the person may have changed them.
+    fn look_at_background_again(&mut self) {}
+    /// What work in the background is doing, as it said last (none: nothing said).
+    fn background_shown(&self) -> Option<BackgroundShown> {
+        None
     }
     /// Whether files can be dragged out of the window to other apps (see
     /// [`MailApp::take_drag_out`](crate::MailApp::take_drag_out)).

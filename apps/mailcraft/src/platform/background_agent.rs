@@ -143,6 +143,60 @@ impl Place<'_> {
     }
 }
 
+/// What the window knows of work in the background where it runs, and what the system's own
+/// settings say of the entry, asked off the UI thread as starting at sign-in's are. Not offered
+/// by default: only the window offers the switch (the background process, and tests, don't).
+#[derive(Clone, Default)]
+pub(crate) struct Here {
+    pub(crate) offered: bool,
+    pub(crate) sample: bool,
+    /// The data folder was chosen at start.
+    pub(crate) chosen: bool,
+    pub(crate) looked: sign_in::Looked,
+}
+
+impl Here {
+    fn place<'a>(&self, portable: bool, root: Option<&'a Path>) -> Place<'a> {
+        Place { portable, sample: self.sample, root, chosen: self.chosen }
+    }
+
+    /// Whether this copy works in the background on `root`, as the system has it: none where
+    /// it isn't offered.
+    pub(crate) fn work(&self, portable: bool, root: Option<&Path>) -> Option<mailcraft_ui_egui::AtSignIn> {
+        let place = self.place(portable, root);
+        if !self.offered || place.not_offered().is_some() {
+            return None;
+        }
+        let entry = place.entry()?;
+        Some(self.looked.entry(on(&entry), allowed))
+    }
+
+    /// Work in the background on `root` turned on or off, then asked about again.
+    pub(crate) fn set(&self, portable: bool, root: Option<&Path>, on: bool) -> Result<(), String> {
+        let place = self.place(portable, root);
+        if on && let Some(why) = place.not_offered() {
+            return Err(why.to_string());
+        }
+        let (Some(entry), Some(root)) = (place.entry(), root) else { return Err("MailCraft's own program file can't be found".into()) };
+        let done = set(&entry, root, on);
+        self.looked.again();
+        match done? {
+            Started::AtNextSignIn(why) => log::info!("background work: on from the next sign-in ({why})"),
+            started => log::info!("background work: {started:?}"),
+        }
+        Ok(())
+    }
+
+    /// What work in the background on `root` said it's doing.
+    pub(crate) fn shown(&self, root: Option<&Path>) -> Option<mailcraft_ui_egui::BackgroundShown> {
+        let status = status::read(root.filter(|_| self.offered)?)?;
+        Some(match status.mode {
+            status::Mode::Waiting => mailcraft_ui_egui::BackgroundShown::Waiting { last: status.last_pass },
+            status::Mode::Working => mailcraft_ui_egui::BackgroundShown::Working { since: status.since },
+        })
+    }
+}
+
 /// Whether the system's entry starts this copy on this data folder.
 pub(crate) fn on(entry: &Entry) -> bool {
     system::on(entry)

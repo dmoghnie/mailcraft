@@ -20,6 +20,8 @@ impl MailApp {
         let in_options = self.in_options();
         let opened = in_options && !self.ui.sign_in_in_options;
         self.ui.sign_in_in_options = in_options;
+        // Work in the background is in the same settings of the system's, asked again with it.
+        self.follow_background_work(ctx, in_options && (opened || back));
         let Some(shown) = self.ui.at_sign_in else { return };
         let asking = shown == AtSignIn::Checking || self.ui.sign_in_asked;
         // Options opened, or the window back to them from elsewhere: the person may have

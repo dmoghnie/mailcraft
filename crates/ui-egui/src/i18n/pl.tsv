@@ -289,6 +289,13 @@
 	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS wyłączył MailCraft wśród aplikacji, które mogą działać w tle, w Ustawieniach systemowych › Ogólne. Włącz go tam, aby uruchamiał się po zalogowaniu.
 	Open System Settings	Otwórz Ustawienia systemowe
 	System Settings couldn't be opened: {error}	Nie można otworzyć Ustawień systemowych: {error}
+	Work in the background when MailCraft is closed	Pracuj w tle, gdy MailCraft jest zamknięty
+	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it work with its window closed.	macOS wyłączył MailCraft wśród aplikacji, które mogą działać w tle, w Ustawieniach systemowych › Ogólne. Włącz go tam, aby pracował przy zamkniętym oknie.
+	With MailCraft closed, it checks for mail and runs your automations and waiting work. What needs your approval waits for you here. It connects only to your own mail servers and AI models.	Gdy MailCraft jest zamknięty, sprawdza pocztę i uruchamia Twoje automatyzacje oraz oczekującą pracę. To, co wymaga Twojej zgody, czeka tutaj. Łączy się tylko z Twoimi serwerami poczty i modelami AI.
+	Waiting while MailCraft is open; it last worked {when}	Czeka, dopóki MailCraft jest otwarty; ostatnio pracował {when}
+	Waiting while MailCraft is open	Czeka, dopóki MailCraft jest otwarty
+	Working since {when}	Pracuje od {when}
+	Work in the background couldn't be changed: {error}	Nie udało się zmienić pracy w tle: {error}
 	While MailCraft was closed, an automation proposed a change for you to approve, in MailCraft's AI.	Gdy MailCraft był zamknięty, automatyzacja zaproponowała zmianę do zatwierdzenia w AI MailCraft.
 	While MailCraft was closed, automations proposed {n} changes for you to approve, in MailCraft's AI.	Gdy MailCraft był zamknięty, automatyzacje zaproponowały zmiany do zatwierdzenia ({n}) w AI MailCraft.
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	Sprawdza pocztę i powiadamia o niej przy schowanym oknie, tak jak po jego zamknięciu. Uruchomiony w celu otwarcia łącza lub pliku, otwiera okno.

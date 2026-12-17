@@ -289,6 +289,13 @@
 	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS hat MailCraft unter den Apps ausgeschaltet, die im Hintergrund laufen dürfen, in Systemeinstellungen › Allgemein. Schalten Sie es dort ein, damit es bei der Anmeldung startet.
 	Open System Settings	Systemeinstellungen öffnen
 	System Settings couldn't be opened: {error}	Die Systemeinstellungen konnten nicht geöffnet werden: {error}
+	Work in the background when MailCraft is closed	Im Hintergrund arbeiten, wenn MailCraft geschlossen ist
+	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it work with its window closed.	macOS hat MailCraft unter den Apps ausgeschaltet, die im Hintergrund laufen dürfen, in Systemeinstellungen › Allgemein. Schalten Sie es dort ein, damit es bei geschlossenem Fenster arbeitet.
+	With MailCraft closed, it checks for mail and runs your automations and waiting work. What needs your approval waits for you here. It connects only to your own mail servers and AI models.	Bei geschlossenem MailCraft ruft es E-Mails ab und führt Ihre Automatisierungen und wartenden Aufgaben aus. Was Ihre Zustimmung braucht, wartet hier auf Sie. Es verbindet sich nur mit Ihren eigenen Mailservern und KI-Modellen.
+	Waiting while MailCraft is open; it last worked {when}	Wartet, solange MailCraft geöffnet ist; zuletzt gearbeitet {when}
+	Waiting while MailCraft is open	Wartet, solange MailCraft geöffnet ist
+	Working since {when}	Arbeitet seit {when}
+	Work in the background couldn't be changed: {error}	Die Arbeit im Hintergrund konnte nicht geändert werden: {error}
 	While MailCraft was closed, an automation proposed a change for you to approve, in MailCraft's AI.	Während MailCraft geschlossen war, hat eine Automatisierung eine Änderung vorgeschlagen, die in der KI von MailCraft auf Ihre Zustimmung wartet.
 	While MailCraft was closed, automations proposed {n} changes for you to approve, in MailCraft's AI.	Während MailCraft geschlossen war, haben Automatisierungen {n} Änderungen vorgeschlagen, die in der KI von MailCraft auf Ihre Zustimmung warten.
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	Es prüft auf E-Mails und meldet sie, während sein Fenster weggelegt ist, wie nach dem Schließen. Wird es zum Öffnen eines Links oder einer Datei gestartet, öffnet es das Fenster.

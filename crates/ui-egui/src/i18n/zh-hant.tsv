@@ -289,6 +289,13 @@
 	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS 已在「系統設定 › 一般」中允許在背景執行的 App 裡關閉 MailCraft。請在那裡將其開啟，以便登入時啟動。
 	Open System Settings	打開系統設定
 	System Settings couldn't be opened: {error}	無法打開系統設定：{error}
+	Work in the background when MailCraft is closed	MailCraft 關閉時在背景工作
+	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it work with its window closed.	macOS 已在「系統設定 › 一般」中允許在背景執行的 App 裡關閉了 MailCraft。請在那裡將其開啟，以便在視窗關閉時工作。
+	With MailCraft closed, it checks for mail and runs your automations and waiting work. What needs your approval waits for you here. It connects only to your own mail servers and AI models.	MailCraft 關閉時，它會檢查郵件並執行你的自動化和等待中的工作。需要你核准的內容會在這裡等你。它只連線到你自己的郵件伺服器和 AI 模型。
+	Waiting while MailCraft is open; it last worked {when}	MailCraft 開啟時等待；上次工作於 {when}
+	Waiting while MailCraft is open	MailCraft 開啟時等待
+	Working since {when}	自 {when} 起工作
+	Work in the background couldn't be changed: {error}	無法變更背景工作：{error}
 	While MailCraft was closed, an automation proposed a change for you to approve, in MailCraft's AI.	MailCraft 關閉期間，一項自動化在 MailCraft 的 AI 中提出了一項待你核准的變更。
 	While MailCraft was closed, automations proposed {n} changes for you to approve, in MailCraft's AI.	MailCraft 關閉期間，自動化在 MailCraft 的 AI 中提出了 {n} 項待你核准的變更。
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	它會像關閉視窗時一樣，在視窗收起的情況下檢查並提示新郵件。為開啟連結或檔案而啟動時，它會開啟視窗。

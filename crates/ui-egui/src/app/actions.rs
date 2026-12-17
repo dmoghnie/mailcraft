@@ -97,8 +97,12 @@ pub enum Action {
     SetDark(Option<bool>),
     /// MailCraft made to start as the user signs in, or not (issue #87).
     StartAtSignIn(bool),
-    /// The system's settings where only the person can allow MailCraft to start at sign-in.
+    /// The system's settings where only the person can allow MailCraft to start at sign-in (or
+    /// to work in the background).
     OpenSignInSettings,
+    /// MailCraft made to work in the background with its window closed, or not (design H): the
+    /// person's alone, never an engine command an agent could run.
+    BackgroundWork(bool),
     /// Print the open message: through the system's print dialog where it has one, else as a
     /// PDF opened in the system's viewer.
     Print,
@@ -512,6 +516,7 @@ impl MailApp {
             // The switch then says what the system has, read back.
             Action::StartAtSignIn(on) => self.start_at_sign_in(on),
             Action::OpenSignInSettings => self.open_sign_in_settings(),
+            Action::BackgroundWork(on) => self.set_background_work(on),
             Action::ShowFormatted(key, on) => self.ui.shown_as.set(&key, on, self.session.prefs.show_html),
             Action::SetLanguage(l) => {
                 if !self.session.org.language.as_ref().is_some_and(|g| g.locked) {

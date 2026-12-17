@@ -4,6 +4,7 @@ use crate::*;
 
 use super::ribbon::{RIBBON_H, RIBBON_H_CLASSIC, module_switch, module_switch_vertical};
 
+mod background_work;
 mod guard;
 mod reminding;
 mod sign_in;

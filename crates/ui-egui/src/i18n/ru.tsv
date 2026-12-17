@@ -289,6 +289,13 @@
 	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS выключила MailCraft среди приложений, которым разрешена работа в фоне, в разделе «Системные настройки › Основные». Включите его там, чтобы он запускался при входе в систему.
 	Open System Settings	Открыть Системные настройки
 	System Settings couldn't be opened: {error}	Не удалось открыть Системные настройки: {error}
+	Work in the background when MailCraft is closed	Работать в фоне, когда MailCraft закрыт
+	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it work with its window closed.	macOS отключила MailCraft среди приложений, которым разрешено работать в фоне, в Системных настройках › Основные. Включите его там, чтобы он работал при закрытом окне.
+	With MailCraft closed, it checks for mail and runs your automations and waiting work. What needs your approval waits for you here. It connects only to your own mail servers and AI models.	Когда MailCraft закрыт, он проверяет почту и выполняет ваши автоматизации и ожидающую работу. То, что требует вашего одобрения, ждёт вас здесь. Он подключается только к вашим собственным почтовым серверам и моделям ИИ.
+	Waiting while MailCraft is open; it last worked {when}	Ожидает, пока MailCraft открыт; последний раз работал {when}
+	Waiting while MailCraft is open	Ожидает, пока MailCraft открыт
+	Working since {when}	Работает с {when}
+	Work in the background couldn't be changed: {error}	Не удалось изменить работу в фоне: {error}
 	While MailCraft was closed, an automation proposed a change for you to approve, in MailCraft's AI.	Пока MailCraft был закрыт, автоматизация предложила изменение на ваше одобрение в ИИ MailCraft.
 	While MailCraft was closed, automations proposed {n} changes for you to approve, in MailCraft's AI.	Пока MailCraft был закрыт, автоматизации предложили изменения на ваше одобрение ({n}) в ИИ MailCraft.
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	Он проверяет почту и сообщает о ней, пока окно убрано, как после закрытия. Запущенный, чтобы открыть ссылку или файл, он открывает окно.

@@ -82,6 +82,8 @@ pub(crate) struct Desktop {
     pub(crate) root: Option<PathBuf>,
     /// What the system's own settings say of starting at sign-in (a Mac's Login Items).
     pub(crate) sign_in: crate::platform::sign_in::Looked,
+    /// Work in the background, as the window offers it (design H).
+    pub(crate) background: crate::platform::background_agent::Here,
 }
 
 impl Desktop {
@@ -343,6 +345,18 @@ impl Services for Desktop {
     fn open_sign_in_settings(&mut self) -> Result<(), String> {
         let settings = crate::platform::sign_in::SETTINGS.ok_or_else(|| "this system has no Login Items".to_string())?;
         shell_open(std::ffi::OsStr::new(settings))
+    }
+    fn background_work(&self) -> Option<mailcraft_ui_egui::AtSignIn> {
+        self.background.work(self.portable, self.root.as_deref())
+    }
+    fn set_background_work(&mut self, on: bool) -> Result<(), String> {
+        self.background.set(self.portable, self.root.as_deref(), on)
+    }
+    fn look_at_background_again(&mut self) {
+        self.background.looked.again();
+    }
+    fn background_shown(&self) -> Option<mailcraft_ui_egui::BackgroundShown> {
+        self.background.shown(self.root.as_deref())
     }
     fn can_drag_out(&self) -> bool {
         // Elsewhere, from a window on X11 only (a Wayland window isn't an X window). That's the

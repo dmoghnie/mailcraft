@@ -108,6 +108,12 @@ pub struct UiState {
     pub(crate) sign_in_again: bool,
     /// File › Options showed at the last frame: opened, it asks the system again.
     pub(crate) sign_in_in_options: bool,
+    /// Whether MailCraft works in the background with its window closed, as the system has it
+    /// (design H), and what it said it's doing; none: not offered here (`frame/background_work.rs`).
+    pub(crate) background_work: Option<crate::AtSignIn>,
+    pub(crate) background_shown: Option<crate::BackgroundShown>,
+    /// The system was asked again about work in the background, and hasn't said yet.
+    pub(crate) background_asked: bool,
     /// The automations' runs told of, kept for the background process to note what waits for the
     /// person (none: not kept, as in the window).
     pub(crate) kept_reports: Option<Vec<mailcraft_engine::AutomationReport>>,
