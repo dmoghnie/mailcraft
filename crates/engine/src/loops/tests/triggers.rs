@@ -49,6 +49,24 @@ fn a_reply_moves_a_tracked_loop_and_someone_else_asks_the_person() {
     assert!(!s.loops.wakes.busy(&id));
 }
 
+/// Someone else writing in the conversation after Dana's reply asks the person, and the wake
+/// Dana's reply asked for, not begun yet, isn't begun: the agent doesn't work on a loop that
+/// waits for the person because a stranger wrote (an injection guard).
+#[test]
+fn someone_else_writing_stops_a_wake_not_begun() {
+    let (mut s, account) = studio("loops-stranger-wake");
+    local_model(&mut s, &account);
+    let id = contract_loop(&mut s, &account, LoopState::Waiting);
+    s.clock.now = TODAY + 600;
+    file_in(&mut s, mail(&account, "INBOX", 1, "dana@client.example", "<r1@client.example>", "<m2@studio.example>", TODAY + 300), None);
+    assert!(s.loops.wakes.busy(&id));
+    file_in(&mut s, mail(&account, "INBOX", 2, "eve@elsewhere.example", "<x1@elsewhere.example>", "<r1@client.example>", TODAY + 400), None);
+    assert_eq!(kept(&mut s, &id).state, LoopState::Escalated { why: "someone else wrote".into() });
+    s.tick();
+    assert!(asked(&mut s).is_none(), "the agent isn't woken");
+    assert!(kept(&mut s, &id).chats.is_empty());
+}
+
 /// A deadline that passes with no reply asks the person.
 #[test]
 fn a_deadline_with_no_reply_asks_the_person() {

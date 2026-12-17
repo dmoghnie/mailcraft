@@ -200,6 +200,11 @@ impl Session {
         if step.wake_agent || (waited_on && unsettled(&step.item)) {
             self.loop_wake_ask(&loop_id, WakeCause::Reply, vec![key.to_id()]);
         }
+        // Someone else wrote: the loop waits for the person, and the agent isn't woken for it (an
+        // injection guard), nor by a wake asked for before that hasn't begun.
+        if !waited_on && matches!(step.item.state, LoopState::Escalated { .. }) {
+            self.loops.wakes.waiting.retain(|w| w.loop_id != loop_id);
+        }
         Ok(())
     }
 
