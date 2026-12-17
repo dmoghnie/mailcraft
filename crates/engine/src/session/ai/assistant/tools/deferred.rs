@@ -110,12 +110,18 @@ fn names_in(input: &Value) -> Vec<String> {
     names
 }
 
-/// What a tool's line in the list says: the start of its description, to the end of its first
-/// sentence or the first colon, at most [`LINE_CHARS`].
+/// What a tool's line in the list says: the start of its description, on one line (one written
+/// over lines, a kept script's or a plugin's, can't start a line that reads as another tool's),
+/// to the end of its first sentence or the first colon, at most [`LINE_CHARS`]; cut inside
+/// brackets, it ends before them (`as it arrives (`sent`: …` is `as it arrives`).
 fn line(tool: &AiTool) -> String {
-    let d = tool.description.trim();
+    let d = tool.description.split_whitespace().collect::<Vec<_>>().join(" ");
     let end = [". ", ": ", " Example:"].iter().filter_map(|stop| d.find(stop)).min().unwrap_or(d.len());
-    let first = d.get(..end).unwrap_or(d).trim_end_matches('.');
+    let mut first = d.get(..end).unwrap_or(&d);
+    if let Some(open) = first.rfind('(').filter(|&open| !first.get(open..).is_some_and(|b| b.contains(')'))) {
+        first = first.get(..open).unwrap_or(first).trim_end();
+    }
+    let first = first.trim_end_matches(['.', ',']);
     if first.chars().count() > LINE_CHARS {
         format!("{}…", first.chars().take(LINE_CHARS).collect::<String>().trim_end())
     } else {
