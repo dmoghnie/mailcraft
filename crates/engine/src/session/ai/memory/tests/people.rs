@@ -126,16 +126,16 @@ fn a_loop_run_arriving_mail_woke_is_given_none() {
     assert!(!turn.contains("Prefers a call"), "{turn}");
 }
 
-/// The model on this computer runs scripts.
-fn scripts_on(s: &mut Session) {
-    let p = s.prefs.ai.profiles.first().unwrap().clone();
+/// Model `id` runs scripts.
+fn scripts_on(s: &mut Session, id: &str) {
+    let p = s.prefs.ai.profile(id).unwrap().clone();
     let v = json!({"id": p.id, "name": p.name, "api": "openAi", "url": p.endpoint.url, "model": p.endpoint.model, "scripts": true});
     s.run("ai.saveProfile", &v).unwrap();
 }
 
-/// What the script `code` came to, run by the chat's model.
-fn script(s: &mut Session, code: &str) -> String {
-    super::chatting::send(s, None, "Look it up", None);
+/// What the script `code` came to, run by the chat's model (`profile`, or the first).
+fn script(s: &mut Session, code: &str, profile: Option<&str>) -> String {
+    super::chatting::send(s, None, "Look it up", profile);
     let (q, _) = question(s);
     calls(s, q, "", &[("run_script", json!({"script": code}))]);
     let (q, asked) = question(s);
@@ -147,19 +147,25 @@ fn script(s: &mut Session, code: &str) -> String {
 /// memory, and with memory off it reads nothing.
 #[test]
 fn a_script_recalls_what_its_model_may_read_and_writes_nothing() {
-    let (mut s, _) = ready("memory-people-script");
-    scripts_on(&mut s);
+    let (mut s, Models { local, cloud }) = ready("memory-people-script");
+    scripts_on(&mut s, &local);
+    scripts_on(&mut s, &cloud);
     s.run("memory.add", &json!({"text": "Invoices go out on the 1st", "kind": "business"})).unwrap();
     from_sample(&mut s, "Invoices from the studio are paid late", false);
-    let said = script(&mut s, r#"let r = recall(#{query: "invoices"}); r.memories.map(|m| m.text)"#);
+    let recall = r#"let r = recall(#{query: "invoices"}); r.memories.map(|m| m.text)"#;
+    let said = script(&mut s, recall, None);
     assert!(said.contains("Invoices go out on the 1st") && said.contains("paid late"), "{said}");
+    // The sample account's mail may go to a model on this computer alone: a cloud model's
+    // script recalls the person's own words, never what was learned from that mail.
+    let said = script(&mut s, recall, Some(&cloud));
+    assert!(said.contains("Invoices go out on the 1st") && !said.contains("paid late"), "{said}");
 
-    let said = script(&mut s, r#"remember(#{text: "Ships on Tuesdays", kind: "business"})"#);
+    let said = script(&mut s, r#"remember(#{text: "Ships on Tuesdays", kind: "business"})"#, None);
     assert!(said.contains("remember") && !said.starts_with("It came to"), "not a function scripts have: {said}");
     let total = s.run("memory.list", &json!({})).unwrap()["total"].clone();
     assert_eq!(total, Value::from(2), "nothing written");
 
     s.run("ai.memory", &json!({"on": false})).unwrap();
-    let said = script(&mut s, r#"let out = "read"; try { recall(#{query: "invoices"}); } catch (e) { out = `failed: ${e}`; } out"#);
+    let said = script(&mut s, r#"let out = "read"; try { recall(#{query: "invoices"}); } catch (e) { out = `failed: ${e}`; } out"#, None);
     assert!(said.contains("failed") && said.contains("memory is off"), "{said}");
 }
