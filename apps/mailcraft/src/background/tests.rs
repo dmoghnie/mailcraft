@@ -297,3 +297,28 @@ fn a_launch_reaching_the_background_gets_the_data_folder() {
     drop(lock);
     let _ = std::fs::remove_dir_all(root);
 }
+
+/// A window started while the CLI (a command, an agent's read) has the window lock takes it once
+/// the CLI lets it go, and holds it while it runs: work in the background then keeps waiting,
+/// rather than finding the lock free and starting again and again while the window is open.
+#[test]
+fn a_window_started_while_the_cli_had_the_folder_takes_it_once_let_go() {
+    let root = folder("cli-first");
+    let cli = presence::take_foreground(&root).unwrap().unwrap();
+    let window = crate::startup::taking_over::take(&root);
+    assert!(window.is_some(), "the window's lock, to be taken");
+    drop(cli);
+    let until = Instant::now() + Duration::from_secs(10);
+    while !presence::foreground_held(&root) && Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(presence::foreground_held(&root), "the window has the lock once the CLI let it go");
+    assert!(matches!(presence::background_start(&root), Ok(BackgroundStart::Standby)), "the background waits");
+    drop(window);
+    let until = Instant::now() + Duration::from_secs(10);
+    while presence::foreground_held(&root) && Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(!presence::foreground_held(&root), "let go as the window ends");
+    let _ = std::fs::remove_dir_all(root);
+}

@@ -191,6 +191,14 @@ pub fn wait_background_free(root: &Path, wait: Duration) -> bool {
     }
 }
 
+/// The window's lock on `root`, waited for with no time limit while another (the CLI, an
+/// agent's read) holds it. An error where the file system has no locks.
+pub fn take_foreground_waiting(root: &Path) -> std::io::Result<Lease> {
+    let file = open(root, FOREGROUND)?;
+    file.lock()?;
+    Ok(Lease { file: Some(file) })
+}
+
 /// Wait, with no time limit, until `root`'s window lock is free: taken, then let go at once.
 pub fn wait_foreground_free(root: &Path) -> std::io::Result<()> {
     let file = open(root, FOREGROUND)?;
