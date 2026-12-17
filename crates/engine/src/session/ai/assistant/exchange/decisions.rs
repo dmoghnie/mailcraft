@@ -62,6 +62,12 @@ impl Session {
     pub(crate) fn assistant_stop(&mut self, id: &str) -> Result<bool, CmdError> {
         let mut chat = self.take_chat(id)?;
         chat.answer_due = false;
+        // Summing up its start: that question let go too.
+        let summarising = self.ai.assistant.summarising(id);
+        if let Some(q) = summarising {
+            self.ai.assistant.summarising.remove(&q);
+            self.assistant_let_go(q);
+        }
         let asked = self.ai.assistant.asking(id);
         if let Some(q) = asked {
             // What came of the answer stays, to read; the next answer takes its place.
@@ -106,14 +112,14 @@ impl Session {
         self.close_browser_pane(id);
         self.ai.assistant.traces.end(&chat, TraceEnd::Stopped, None, self.clock.now);
         self.put_chat(chat);
-        Ok(asked.is_some() || open)
+        Ok(asked.is_some() || open || summarising.is_some())
     }
 
     /// Ask chat `id`'s model again, as the chat is, without the person writing (Try again): after
     /// its question failed, it was stopped, or its steps ran out. An answer stopped as it came
     /// gives way to the new one.
     pub(crate) fn assistant_retry(&mut self, id: &str) -> Result<(), CmdError> {
-        if self.ai.assistant.asking(id).is_some() {
+        if self.ai.assistant.asking(id).is_some() || self.ai.assistant.summarising(id).is_some() {
             return Err(CmdError::Disabled("MailCraft's AI is still answering in this chat: wait for it, or stop it".into()));
         }
         let chat = self.assistant_chat(id)?;

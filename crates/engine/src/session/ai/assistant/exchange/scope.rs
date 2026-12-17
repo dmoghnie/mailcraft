@@ -120,7 +120,7 @@ impl Session {
         }
     }
 
-    pub(super) fn scoped_profile(&self, chat: &Chat, mut profile: AiProfile) -> Result<AiProfile, CmdError> {
+    pub(in crate::session::ai::assistant) fn scoped_profile(&self, chat: &Chat, mut profile: AiProfile) -> Result<AiProfile, CmdError> {
         let denied = || CmdError::Disabled("the plugin grant for this chat changed or was disabled".into());
         let Some(scope) = &chat.plugin_scope else {
             if let Some(name) = &chat.skill

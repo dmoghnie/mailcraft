@@ -217,7 +217,16 @@ and `cargo xtask sizes` enforces them.
   from the chat (`ledger.rs`), down to 30 points below that share. What it left out is kept
   (`Chat::compacted`) until the chat fills the share again, so the start of what its model is
   sent stays the same and a server that reuses what it read before reads only what's new
-  (`context/compaction.rs`). One reply to what the person says
+  (`context/compaction.rs`). Turns newly left out are first summed up by a model
+  (`context/summary.rs`): the decision model, or along its fallbacks the first every account
+  whose mail is in the chat lets it go to (the chat's own when no decision model is chosen), is
+  asked, recorded as `assistant summary`, with what each turn said (the model's own answers,
+  totals and plans the ledger can't keep), the summary before them and their ledger; the
+  chat's question waits for it (Stop lets it go). The summary is kept with the chat
+  (`Chat::summary`, with a fingerprint of the turns it covers, so an edit before them leaves it
+  aside) and told in the ledger's place, in the same room, the same each time. With no model
+  allowed, or when the question fails, the ledger is told, and those turns aren't asked about
+  again that run. One reply to what the person says
   takes at most 24 steps, 2,000,000 tokens, and the minutes its model's profile allows since
   they last said or decided something (`AiProfile::reply_seconds`: as set, else 30 for a model
   on this computer or its network, 15 for a cloud provider's); the same search twice in one

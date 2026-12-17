@@ -14,6 +14,7 @@ on GitHub.
 
 ### Added
 
+- When a long chat with MailCraft's AI leaves its start out for room, a model sums that start up first (the model chosen for decisions, else the chat's own, and only one your accounts' privacy settings let the chat's mail go to), so the assistant remembers what it concluded, found and planned there; the chat says **Summing up the start of the chat…** meanwhile. Without such a model, or if it fails, the short record of what was asked, found and decided is kept as before.
 - MailCraft's AI knows how many steps, tokens and minutes one reply may take, is told as they run low, and at a limit sums up what it found and did and what's left rather than stopping mid-task. At what its model may cost for one reply it still stops at once.
 - MailCraft's AI keeps a plan of a task of several steps, shown above its reply as a checklist that changes as it works (each step not started, in progress or done, and how many are done), so you can see what's left and stop or steer it. The plan is kept with the chat, and never in the record of what went where.
 - Chats with MailCraft's AI are kept encrypted in the installed app, with a key in the system keychain; chats kept before are encrypted at the next start ([gap 41](docs/gaps.md#41-chats-with-mailcrafts-ai-where-theyre-kept-plain-and-locked-ones)). A chat whose key isn't in this computer's keychain, as in a data folder from another computer, is listed as **Locked chat** and can be deleted. That folder's first start also says how many chats are locked.

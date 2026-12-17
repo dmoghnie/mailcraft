@@ -317,7 +317,8 @@ impl Session {
             self.ai.tests.insert(w.profile.clone(), test);
             return;
         }
-        if self.about_came(id, &w.profile, &result)
+        if self.assistant_summary_came(id, &result)
+            || self.about_came(id, &w.profile, &result)
             || self.rewrite_came(id, &w.profile, &result)
             || self.needs_me_came(id, &result)
             || self.triage_came(id, &result)

@@ -515,10 +515,10 @@ fn a_long_chat_is_fitted_into_its_models_context() {
     // Every message listed, again and again: more than it takes in all.
     // Each a search of its own (the same one twice in a reply isn't run again), all listing much.
     for n in 0..6 {
-        let (q, _) = question(&mut s);
+        let (q, _) = ledger::chat_question(&mut s);
         calls(&mut s, q, "", &[("find_messages", json!({"limit": 50 - n}))]);
     }
-    let (listed, asked) = question(&mut s);
+    let (listed, asked) = ledger::chat_question(&mut s);
     let size: usize = asked.turns.iter().map(|t| t.size() / 3 + 1).sum();
     assert!(size < takes - 512, "{size}");
     let cut = asked.turns.iter().any(|t| t.results.iter().any(|r| r.content.starts_with("[Left out for room")));
@@ -532,19 +532,19 @@ fn a_long_chat_is_fitted_into_its_models_context() {
     // A long thing said, answered: the next goes without it, the chat beginning with the person.
     answer(&mut s, listed, "Listed.");
     let c = send(&mut s, None, &format!("{}first", "word ".repeat(1200)));
-    let (q, _) = question(&mut s);
+    let (q, _) = ledger::chat_question(&mut s);
     answer(&mut s, q, "Long.");
     send(&mut s, Some(&c), &format!("{}second", "word ".repeat(1200)));
-    let (_, asked) = question(&mut s);
+    let (_, asked) = ledger::chat_question(&mut s);
     assert!(asked.system.contains("left out for room"));
     assert_eq!(asked.turns.len(), 1);
     assert!(asked.turns[0].text.ends_with("second"));
     // What the person said, and what its calls gave, too long together: what the calls gave is
     // cut to fit, never left out (their call and the words would go with it).
     send(&mut s, None, &"word ".repeat(1200));
-    let (q, _) = question(&mut s);
+    let (q, _) = ledger::chat_question(&mut s);
     calls(&mut s, q, "", &[("find_messages", json!({"limit": 50}))]);
-    let (_, asked) = question(&mut s);
+    let (_, asked) = ledger::chat_question(&mut s);
     let size: usize = asked.turns.iter().map(|t| t.size() / 3 + 1).sum();
     assert!(size < takes - 512, "{size}");
     let given = &asked.turns.last().unwrap().results[0].content;

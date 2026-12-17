@@ -135,6 +135,11 @@ fn the_meter_says_what_a_compaction_left_out() {
         let chat = a.ui.assistant.chat.clone();
         a.run("assistant.send", json!({"chat": chat, "text": format!("{}{n}", "word ".repeat(3000))}));
         let chat = a.ui.assistant.chat.clone().unwrap();
+        // Turns left out are summed up first; then the chat's own question goes.
+        if let Some(q) = a.session.ai.assistant.summarising(&chat) {
+            let summary = AiAnswer { text: "Long notes were said.".into(), ..Default::default() };
+            a.session.apply(MailEvent::Ai { done: AiDone::Answered { id: q, answer: Some(summary), error: None } });
+        }
         omitted = a.session.latest_chat_trace(&chat).and_then(|r| r.context.as_ref()).map_or(0, |c| c.turns_omitted);
         if omitted > 0 {
             break;

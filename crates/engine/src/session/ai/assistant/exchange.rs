@@ -237,7 +237,7 @@ impl Session {
     }
 
     /// Ask chat `id`'s model about it as it is; why not, kept with the chat too.
-    fn assistant_ask(&mut self, id: &str) -> Result<(), CmdError> {
+    pub(super) fn assistant_ask(&mut self, id: &str) -> Result<(), CmdError> {
         let chat = self.take_chat(id)?;
         if let Err(e) = self.plugin_servers_load() {
             self.prefs.ai.mcp.clear();
@@ -256,6 +256,14 @@ impl Session {
         if let Ok((p, f)) = &asked {
             // What a compaction left out stays out of the requests after it.
             chat.compacted = kept_out(&chat.compacted, &p.id, f.left);
+        }
+        // Turns it newly left out are summed up by a model first, where one may have them: the
+        // question is asked once that's done (`context/summary.rs`).
+        if let Ok((_, f)) = &asked
+            && self.summary_ask(&chat, f.left).is_some()
+        {
+            self.put_chat(chat);
+            return Ok(());
         }
         self.put_chat(Chat { answer_due: asked.is_ok(), ..chat });
         match asked {

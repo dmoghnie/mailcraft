@@ -19,8 +19,10 @@ use super::*;
 use crate::{CmdError, Session};
 
 mod compaction;
+mod summary;
 use compaction::Shares;
 pub use compaction::{COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, LeftOut};
+pub use summary::ChatSummary;
 
 /// The most items pointed at in a turn.
 pub const ITEMS_MOST: usize = 20;

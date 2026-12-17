@@ -5,6 +5,22 @@
 use super::*;
 
 mod compaction;
+mod summary;
+
+/// What a question summing up a chat's start is told first.
+pub(super) const SUMMING_UP: &str = "You sum up the start of a chat";
+
+/// The one question queued that's a chat's own: one summing up a chat's start, before it, fails
+/// (its ledger is told).
+pub(super) fn chat_question(s: &mut Session) -> (u64, AiChat) {
+    loop {
+        let (q, asked) = question(s);
+        if !asked.system.starts_with(SUMMING_UP) {
+            return (q, asked);
+        }
+        fail(s, q, "network: connection refused");
+    }
+}
 
 /// The model's answer to question `q`, its server having counted `read` tokens of it.
 fn answer_counted(s: &mut Session, q: u64, text: &str, read: u64) {
@@ -63,11 +79,11 @@ fn what_a_chats_left_out_start_held_is_kept_in_a_ledger() {
     answer(&mut s, q, "Kept it.");
     for n in 0..3 {
         send(&mut s, Some(&c), &format!("{}{n}", "word ".repeat(1500)));
-        let (q, _) = question(&mut s);
+        let (q, _) = chat_question(&mut s);
         answer(&mut s, q, "Noted.");
     }
     send(&mut s, Some(&c), "And now?");
-    let (_, asked) = question(&mut s);
+    let (_, asked) = chat_question(&mut s);
     let turns = s.ai.assistant.chat(&c).unwrap().turns.len();
     assert_eq!(s.ai_traces(Some(&c))[0].context.as_ref().unwrap().turns_omitted, turns - asked.turns.len());
     let system = &asked.system;
@@ -90,10 +106,10 @@ fn a_read_left_out_for_room_still_names_what_it_found() {
     send(&mut s, None, "Read everything");
     // Each a search of its own (the same one twice in a reply isn't run again), all listing much.
     for n in 0..6 {
-        let (q, _) = question(&mut s);
+        let (q, _) = chat_question(&mut s);
         calls(&mut s, q, "", &[("find_messages", json!({"limit": 50 - n}))]);
     }
-    let (_, asked) = question(&mut s);
+    let (_, asked) = chat_question(&mut s);
     let named = name_of(&id_of(&s, STORYBOARD));
     let left: Vec<&str> =
         asked.turns.iter().flat_map(|t| &t.results).map(|r| r.content.as_str()).filter(|c| c.starts_with("[Left out for room")).collect();

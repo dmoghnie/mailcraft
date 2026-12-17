@@ -12,7 +12,7 @@ fn size(asked: &AiChat) -> usize {
 /// request they went in.
 fn said(s: &mut Session, c: Option<&str>, tokens: usize, n: usize) -> (String, AiChat) {
     let c = send(s, c, &format!("{}{n}", "word ".repeat(tokens * 3 / 5)));
-    let (q, asked) = question(s);
+    let (q, asked) = chat_question(s);
     answer(s, q, "Noted.");
     (c, asked)
 }
@@ -148,7 +148,7 @@ fn an_edit_compacts_afresh() {
     assert!(chat(&mut s, &c)["chat"].get("compacted").is_some());
     // Two of the long turns fewer: more than a compaction brings it to, less than its share.
     s.run("assistant.edit", &json!({"chat": c, "turn": 2 * (n - 2), "text": "Shorter"})).unwrap();
-    let (_, asked) = question(&mut s);
+    let (_, asked) = chat_question(&mut s);
     assert!(!asked.system.contains("left out for room"), "sent whole");
     assert_eq!(asked.turns.len(), 2 * (n - 2) + 1);
     assert!(chat(&mut s, &c)["chat"].get("compacted").is_none());

@@ -40,6 +40,7 @@ mod window;
 pub use automations::{Automation, AutomationReport, AutomationRun, AutomationWhen, Automations, ReportSaid};
 pub use commands::QUOTE_MOST as CONTEXT_QUOTE_MOST;
 pub(crate) use commands::commands as assistant_commands;
+pub use context::ChatSummary;
 pub use context::{
     COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST, ContextItem,
     ITEMS_MOST as CONTEXT_ITEMS_MOST, LeftOut,
@@ -150,6 +151,10 @@ pub struct Chat {
     /// above the reply that wrote it ([`Chat::plan_of`]).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plan: Option<Plan>,
+    /// A model's summary of its first turns, told its model in the ledger's place while they're
+    /// left out for room (`context/summary.rs`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub summary: Option<ChatSummary>,
 }
 
 /// A chat's versions from turn `at` on.
@@ -428,6 +433,10 @@ pub struct Assistant {
     /// The chats whose reply reached a limit, by id: its model is asked once more, to sum up,
     /// with no more tools run ([`exchange`]'s `limits.rs`).
     wrapping: HashMap<String, ReplyLimit>,
+    /// The questions summing up chats' first turns, by question: the chat, and how many turns;
+    /// and the chats' turns asked about this run, by chat and how many, not asked about again.
+    summarising: HashMap<u64, (String, usize)>,
+    summary_tried: HashSet<(String, usize)>,
     /// Questions whose chat stopped waiting: their answers are let go as they come.
     dropped: HashSet<u64>,
     /// The scripts waiting for a message to download or an answer, by chat and call.
