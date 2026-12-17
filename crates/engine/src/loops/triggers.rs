@@ -414,11 +414,15 @@ impl Session {
             let last = item.chats.last();
             let cut = last.is_some_and(|c| self.assistant_cut_short(c));
             let begun = last.and_then(|c| self.assistant_begun_at(c));
-            let asked = item.timeline.iter().filter(|e| WAKE_ASKED.contains(&e.kind)).map(|e| e.at).max();
-            if !cut && !asked.is_some_and(|at| begun.is_none_or(|b| at > b)) {
+            let since = |e: &&LoopEvent| WAKE_ASKED.contains(&e.kind) && begun.is_none_or(|b| e.at > b);
+            let never_begun: Vec<&LoopEvent> = item.timeline.iter().filter(since).collect();
+            if !cut && never_begun.is_empty() {
                 continue;
             }
-            let by_mail = item.state == LoopState::Replied || (cut && last.is_some_and(|c| self.assistant_by_mail(c)));
+            // By mail when what it's to work on is a reply's, or the run cut short was mail's.
+            let by_mail = item.state == LoopState::Replied
+                || never_begun.iter().any(|e| e.kind == EventKind::Reply)
+                || (cut && last.is_some_and(|c| self.assistant_by_mail(c)));
             self.loop_wake_ask(&item.id, WakeCause::Restarted { by_mail }, Vec::new());
         }
     }

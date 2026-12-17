@@ -242,6 +242,17 @@ fn a_replys_wake_mailcraft_closed_on_is_begun_again() {
     s.tick();
     restart(&mut s);
     assert_eq!(kept(&mut s, &waited).chats.len(), 2);
+
+    // Drafting when Dana's reply came, its wake waiting its turn: begun again as the reply's.
+    let drafting = contract_loop(&mut s, &account, LoopState::Drafting);
+    let mut item = kept(&mut s, &drafting);
+    item.threads[0].ids.push("<m7@studio.example>".into());
+    s.loop_put(item).unwrap();
+    let now = s.clock.now;
+    file_in(&mut s, mail(&account, "INBOX", 2, "dana@client.example", "<r7@client.example>", "<m7@studio.example>", now), None);
+    assert!(s.loops.wakes.busy(&drafting));
+    restart(&mut s);
+    assert!(latest_by_mail(&mut s, &drafting), "the reply's");
 }
 
 /// A wake whose model may not have the account's mail (a cloud model for a local-only account)
