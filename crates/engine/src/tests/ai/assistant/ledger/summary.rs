@@ -103,7 +103,8 @@ fn the_decision_model_sums_up_where_the_chats_mail_may_go_to_it() {
 }
 
 /// Summing up that fails leaves the ledger told, and those turns aren't asked about again;
-/// stopped while it sums up, the question is let go, and Try again asks the chat's own.
+/// stopped while it sums up, the question is let go, and Try again asks the chat's own; deleted,
+/// it's let go too.
 #[test]
 fn summing_up_that_fails_or_is_stopped_leaves_the_ledger() {
     let mut s = ready("summary-failed");
@@ -129,4 +130,13 @@ fn summing_up_that_fails_or_is_stopped_leaves_the_ledger() {
     s.run("assistant.retry", &json!({"chat": c})).unwrap();
     let (_, asked) = question(&mut s);
     assert!(asked.system.contains("What it held, oldest first"), "{}", asked.system);
+
+    // Deleted while it sums up: let go too.
+    let mut s = ready("summary-deleted");
+    let (c, summing) = until_left_out(&mut s);
+    let (q, _) = summing.expect("summed up");
+    s.run("assistant.delete", &json!({"chat": c})).unwrap();
+    assert!(s.take_jobs().iter().any(|j| matches!(j, Job::Ai { work: AiWork::Cancel { id } } if *id == q)), "let go");
+    answer(&mut s, q, SUMMED);
+    assert!(questions(&mut s).is_empty());
 }
