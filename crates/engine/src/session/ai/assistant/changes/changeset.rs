@@ -60,11 +60,15 @@ pub enum MadeBy {
 /// nothing that lasts: a chat kept as a plain file (gap 41) could be changed by anything on this
 /// computer, and a record that deleted mail for good, or added a rule, would be obeyed.
 fn kept_safe(u: &Undo) -> bool {
-    use mailcraft_model::Op;
+    use mailcraft_model::{Flag, Op};
+    // Read and flagged alone: a message marked \Deleted goes for good at the next expunge.
     let marks = |ops: &[(String, Vec<Op>)]| {
-        ops.iter()
-            .flat_map(|(_, ops)| ops)
-            .all(|op| matches!(op, Op::SetFlag { .. } | Op::SetKeyword { .. } | Op::SetFollowUp { .. } | Op::SetReminder { .. }))
+        ops.iter().flat_map(|(_, ops)| ops).all(|op| {
+            matches!(
+                op,
+                Op::SetFlag { flag: Flag::Seen | Flag::Flagged, .. } | Op::SetKeyword { .. } | Op::SetFollowUp { .. } | Op::SetReminder { .. }
+            )
+        })
     };
     match u {
         Undo::Ops { ops } | Undo::FollowUp { ops, .. } => marks(ops),
