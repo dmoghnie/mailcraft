@@ -35,12 +35,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use mailcraft_net::instance::presence::Answer;
 use mailcraft_net::instance::{Patient, TIMEOUT, UnixListener, UnixStream, read_key, socket_path};
 
 use super::args::{Handed, MAX_ATTACHED};
 
 // A backup mailcraft-cli asks the window for.
 mod backup;
+// Yield and quit, for a process working in the background.
+mod yielding;
 
 /// What the running MailCraft answers.
 const OK: &str = "ok\n";
@@ -66,6 +69,9 @@ pub enum Claim {
     Primary(Server),
     /// A window of its own, answering nothing (as before).
     Alone,
+    /// A process working in the background has the data folder and is letting it go: claim
+    /// again once it has (`presence::wait_background_free`), keeping what this launch hands over.
+    Yielded,
 }
 
 /// Later launches' asks, backups asked for, and how to wake the window for them.
@@ -74,6 +80,7 @@ struct Asks {
     show: AtomicBool,
     handed: Mutex<Handed>,
     backup: backup::Desk,
+    yielding: yielding::Flags,
     wake: Mutex<Option<egui::Context>>,
 }
 
@@ -310,7 +317,8 @@ fn claim_at(path: &Path, handed: &Handed, minimised: bool) -> Claim {
                 #[cfg(windows)]
                 let _ = winsafe::AllowSetForegroundWindow(None);
                 return match hand_over(stream, path, handed, || std::thread::sleep(KEY_WAIT)) {
-                    Ok(()) => Claim::Shown,
+                    Ok(Answer::Yielding | Answer::Quitting) => Claim::Yielded,
+                    Ok(Answer::Stays) => Claim::Shown,
                     Err(e) => {
                         log::warn!("the running MailCraft didn't answer ({e}); opening a window");
                         Claim::Alone
@@ -365,8 +373,8 @@ fn new_key(key_file: &Path) -> std::io::Result<String> {
 /// (after `wait`, a few times) while its key isn't in place: it listens before its key has its
 /// name ([`listen`]), so a launch that reaches it in between, without the election lock, finds
 /// no key or the one of the run before, was refused and opened a second window. One that doesn't
-/// answer in time isn't asked again.
-fn hand_over(stream: UnixStream, socket: &Path, handed: &Handed, mut wait: impl FnMut()) -> std::io::Result<()> {
+/// answer in time isn't asked again. A background process answers that it's yielding.
+fn hand_over(stream: UnixStream, socket: &Path, handed: &Handed, mut wait: impl FnMut()) -> std::io::Result<Answer> {
     let mut stream = stream;
     for _ in 1..KEY_TRIES {
         match hand_over_once(&stream, socket, handed) {
@@ -382,8 +390,9 @@ fn hand_over(stream: UnixStream, socket: &Path, handed: &Handed, mut wait: impl 
     hand_over_once(&stream, socket, handed)
 }
 
-/// Ask once, with the key beside the socket, and wait for the `ok`.
-fn hand_over_once(stream: &UnixStream, socket: &Path, handed: &Handed) -> std::io::Result<()> {
+/// Ask once, with the key beside the socket, and wait for the `ok` (or a background process's
+/// `yielding`).
+fn hand_over_once(stream: &UnixStream, socket: &Path, handed: &Handed) -> std::io::Result<Answer> {
     use std::io::{BufRead, Read, Write};
     stream.set_write_timeout(Some(TIMEOUT))?;
     let key = read_key(socket)?;
@@ -391,7 +400,10 @@ fn hand_over_once(stream: &UnixStream, socket: &Path, handed: &Handed) -> std::i
     writer.write_all(request(&key, handed).as_bytes())?;
     let mut reply = String::new();
     std::io::BufReader::new(Patient::new(stream).take(16)).read_line(&mut reply)?;
-    if reply == OK { Ok(()) } else { Err(std::io::Error::other("no ok")) }
+    match Answer::parse(&reply) {
+        Some(answer @ (Answer::Stays | Answer::Yielding)) if reply.ends_with('\n') => Ok(answer),
+        _ => Err(std::io::Error::other("no ok")),
+    }
 }
 
 /// Answer launches on a thread of its own for as long as the process runs.
@@ -428,11 +440,19 @@ fn answer(stream: UnixStream, server: &Server) -> std::io::Result<()> {
     if line.is_empty() {
         return Ok(());
     }
+    if let Some(ask) = yielding::asked(&line, &server.key) {
+        let mut writer = &stream;
+        return writer.write_all(yielding::answer(&server.asks, ask).line().as_bytes());
+    }
     if let Some(ask) = backup::asked(&line, &server.key) {
         return backup::hand_over(stream, &server.asks, ask, backup::Times::default());
     }
     let handed =
         parse_request(&line, &server.key).ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidData, "not a request with the key"))?;
+    if let Some(yielding) = yielding::launch_reached(&server.asks) {
+        let mut writer = &stream;
+        return writer.write_all(yielding.line().as_bytes());
+    }
     server.ask(handed);
     let mut writer = &stream;
     writer.write_all(OK.as_bytes())
