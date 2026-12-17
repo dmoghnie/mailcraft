@@ -41,6 +41,9 @@ use macos as system;
 #[cfg(windows)]
 use windows as system;
 
+#[cfg(test)]
+pub(crate) use macos::EXIT_TIME_OUT;
+
 /// The argument the system starts MailCraft with for work in the background.
 pub(crate) const ARGUMENT: &str = "--background";
 /// The entry's label and file name: MailCraft's bundle id, and what it's for.

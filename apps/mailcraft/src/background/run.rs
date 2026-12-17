@@ -30,6 +30,14 @@ const PANICS_WITHIN: Duration = Duration::from_secs(600);
 const KEEP_STATE_EVERY: Duration = Duration::from_secs(5);
 /// How long it waits for the data files to open (a big one not closed properly is checked).
 const OPEN_WAIT: Duration = Duration::from_secs(3600);
+/// From the moment it begins to let the data folder go, how long its waits may take before it
+/// seals the data files: the agents' store stopped, an import paused, a backup stopped, and then
+/// messages being sent waited for as long as is left. The window starting waits
+/// [`presence::YIELD_WAIT`] for it, and the system's signal to end (signing out) gives it the
+/// login agent's `ExitTimeOut` (30 s): what's left after this seals, writes and ends. A message
+/// still being sent past it is left in the Outbox, as a window closing after its own wait leaves
+/// one.
+pub(super) const LET_GO_BY: Duration = Duration::from_secs(20);
 
 /// How a start went.
 pub(super) enum Begun {
@@ -247,9 +255,11 @@ impl Working {
 
     /// Let everything go but the lock, in the window's order as it closes: the agents' store
     /// (its PostgreSQL ended), the settings written, the accounts stopped and the messages being
-    /// sent waited for, the data files sealed, the socket closed, the log written. The lock goes
-    /// as the process ends or is replaced, after everything it guards.
+    /// sent waited for (within [`LET_GO_BY`] of beginning), the data files sealed, the socket
+    /// closed, the log written. The lock goes as the process ends or is replaced, after
+    /// everything it guards.
     pub(super) fn shut_down(&mut self, ended: Ended) {
+        let sends_by = Instant::now().checked_add(LET_GO_BY);
         log::info!("background work: {ended:?}");
         startup::assemble::let_agents_go(
             &mut self.agents,
@@ -261,7 +271,7 @@ impl Working {
             w.close();
         }
         status::write(&self.root, &self.status);
-        startup::assemble::seal(&mut self.app, false);
+        startup::assemble::seal(&mut self.app, false, sends_by);
         if let Some(s) = &self.server {
             s.close();
         }

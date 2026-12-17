@@ -274,7 +274,7 @@ impl App {
         if let Some(w) = &mut self.settings {
             w.close();
         }
-        startup::assemble::seal(app, true);
+        startup::assemble::seal(app, true, None);
         // Every way of quitting comes here, and nothing after it is needed: the window's state is
         // saved, the log written and the data files keep what they committed.
         if ends_before_teardown(cfg!(target_os = "macos"), self.lost.as_ref().is_some_and(graphics::LostWatch::lost)) {

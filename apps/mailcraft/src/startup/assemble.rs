@@ -140,26 +140,32 @@ pub(crate) fn let_agents_go(
     drop(agent_events.take());
 }
 
-/// How long MailCraft waits, as it ends, for messages being sent to be sent: less than a window
-/// starting waits for work in the background to let the data folder go
-/// (`presence::YIELD_WAIT`).
-const SENDS_WAIT: std::time::Duration = std::time::Duration::from_secs(25);
+/// How long MailCraft waits, as it ends, for messages being sent to be sent.
+pub(crate) const SENDS_WAIT: std::time::Duration = std::time::Duration::from_secs(25);
+
+/// How long to wait for messages being sent, at `now`: [`SENDS_WAIT`], but never past `by`
+/// when MailCraft must let its data folder go by then (work in the background, which a window
+/// starting waits for only so long: its stopping and pausing before this counts too).
+pub(crate) fn sends_wait(by: Option<std::time::Instant>, now: std::time::Instant) -> std::time::Duration {
+    by.map_or(SENDS_WAIT, |by| SENDS_WAIT.min(by.saturating_duration_since(now)))
+}
 
 /// MailCraft's data files sealed as it ends, once the agents are let go and the settings
-/// written: an import paused, the messages being sent waited for, what other apps were handed
-/// cleared (`handed`: work in the background hands them nothing, and leaves the window's alone),
-/// the log written.
-pub(crate) fn seal(app: &mut MailApp, handed: bool) {
+/// written: an import paused, the messages being sent waited for (until `sends_by` at the
+/// latest, when given: [`sends_wait`]), what other apps were handed cleared (`handed`: work in
+/// the background hands them nothing, and leaves the window's alone), the log written.
+pub(crate) fn seal(app: &mut MailApp, handed: bool, sends_by: Option<std::time::Instant>) {
     // An import running pauses: what it read is written before the data files are sealed
     // below (waited for 10 seconds at most; an import stuck longer is let go).
     app.backend.shutdown();
     let s = &app.session;
     // Ended mid-send, a message the server took would still be in the Outbox, and the next
     // MailCraft on this data folder (the window, or work in the background) would send it again.
+    let wait = sends_wait(sends_by, std::time::Instant::now());
     if let Some(store) = &s.store
-        && !mailcraft_net::worker::wait_for_sends(store, SENDS_WAIT)
+        && !mailcraft_net::worker::wait_for_sends(store, wait)
     {
-        log::warn!("closing: a message was still being sent after {} s", SENDS_WAIT.as_secs());
+        log::warn!("closing: a message was still being sent after {} s", wait.as_secs());
     }
     // Files handed to other apps (attachments opened, messages printed, pictures made of
     // them) go with MailCraft (issue #336); one an app still holds open stays, for later.
