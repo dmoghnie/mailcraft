@@ -14,6 +14,7 @@ on GitHub.
 
 ### Added
 
+- `mailcraft-cli commands` (and the agents' command list) says of each command whether it only reads, changes only what Undo puts back, or changes something for good (`reach`).
 - A model can be asked to think **Extra high** or **Maximum** (OpenAI's and Anthropic's `xhigh` and `max`; Ollama's highest is high). A Claude model's thinking shows as it works, summed up, where the newest sent it empty, and it's sent back unchanged with each step of a reply, so the model goes on from its reasoning between tool calls instead of losing it.
 - A model's prices (**AI settings › Models**, a model's **Change…**) can say what a million tokens read from the provider's cache, and written to it, cost; left empty, they cost what a token read does. A model's budgets and spending limits count those tokens at those prices, so a long reply on a model that caches isn't stopped early, and **Spending** says how many tokens were read from the cache this month, and written to it.
 - When a long chat with MailCraft's AI leaves its start out for room, a model sums that start up first (the model chosen for decisions, else the chat's own, and only one your accounts' privacy settings let the chat's mail go to), so the assistant remembers what it concluded, found and planned there; the chat says **Summing up the start of the chat…** meanwhile. Without such a model, or if it fails, the short record of what was asked, found and decided is kept as before.

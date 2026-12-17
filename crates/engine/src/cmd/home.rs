@@ -21,13 +21,15 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             .when(has_account),
         // Home › Delete
         CommandSpec::new("mail.delete", "Delete", "Home › Delete", delete).key("Delete").params(r#"{"permanent"?: bool}"#).on_selection(has_selection)
-            .asks_when(deletes_for_good),
+            .asks_when(deletes_for_good)
+            .undoable(),
         CommandSpec::new("list.rowAction", "A message's own button in the list", "Message list › row", row_action)
             .params(r#"{"key": string, "action": "delete"|"archive"|"flag"|"read"|"pin", "permanent"?: bool (with delete: for good)} (that message alone, what's selected and open kept)"#)
             .asks_when(row_deletes_for_good),
         // A new-mail notification's buttons, on the messages it told of wherever they are.
         CommandSpec::new("notice.act", "Mark read, archive or delete what a notification told of", "Notification", notice_act)
-            .params(r#"{"action": "read"|"archive"|"delete", "keys": [string] (the messages' keys)}"#),
+            .params(r#"{"action": "read"|"archive"|"delete", "keys": [string] (the messages' keys)}"#)
+        .undoable(),
         CommandSpec::new("notice.open", "Open what a notification told of, to answer it", "Notification", |s, v| {
             let key = parse_key(v).ok_or_else(|| CmdError::Params("`key` is required (account:validity:uid:folder)".into()))?;
             s.open_noticed(&key)
@@ -35,7 +37,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .params(r#"{"key": string}"#),
         CommandSpec::new("mail.archive", "Archive", "Home › Delete", |s, _| s.move_selection(MoveTarget::Role(FolderRole::Archive)))
             .key("Backspace")
-            .on_selection(has_selection),
+            .on_selection(has_selection)
+            .undoable(),
         CommandSpec::new("mail.ignore", "Ignore conversation", "Home › Delete", |s, _| s.ignore_selection()).on_selection(has_selection),
         CommandSpec::new("mail.cleanUp", "Clean up conversation", "Home › Delete › Clean Up", |s, _| {
             let sel = s.selected_shared();
@@ -69,7 +72,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             .params(r#"{"address"?: string (default: the sender of the first message selected)}"#),
         CommandSpec::new("people.unvip", "Remove from VIPs", "Reading pane › Sender", |s, v| s.set_vip(p::str(v, "address"), false))
             .params(r#"{"address"?: string (default: the sender of the first message selected)}"#),
-        CommandSpec::new("people.vips", "VIPs", "Folder pane › Favorites", |s, _| Ok(json!({"vips": s.vips()}))),
+        CommandSpec::new("people.vips", "VIPs", "Folder pane › Favorites", |s, _| Ok(json!({"vips": s.vips()}))).reads(),
         CommandSpec::new("folder.vip", "VIP", "Folder pane › Favorites", |s, _| s.open_vip_folder())
             .when(|s| s.prefs.vips.is_empty().then_some("no VIPs yet")),
         // Sent mail nobody answered: the Inbox's No answer yet, and a search folder of it.
@@ -121,17 +124,21 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         })
         .params(r#"{"account": string, "folder": string, "sender": string (an address)} (its mail there is no longer swept each day)"#),
         // What could leave the Inboxes, worked out here: nothing is done until the person chooses.
-        CommandSpec::new("mail.cleanupSuggestions", "Clean-up suggestions", "Home › Delete", |s, _| Ok(json!(s.cleanup_read()))),
+        CommandSpec::new("mail.cleanupSuggestions", "Clean-up suggestions", "Home › Delete", |s, _| Ok(json!(s.cleanup_read()))).reads(),
         // Sweep's keep-the-newest from a suggestion, whatever is selected (Sweep itself goes by
         // the selection, as the ribbon's button does).
         CommandSpec::new("mail.sweepPile", "Sweep all but the newest", "Home › Delete › Clean-up suggestions", |s, v| {
             let key = parse_key(v).ok_or_else(|| CmdError::Params("`key`: a message of the sender".into()))?;
             s.sweep(Some(key), crate::SweepChoice::KeepNewest)
         })
-        .params(r#"{"key": string} (its sender's mail in its folder to Deleted Items, all but their newest, as one Undo)"#),
+        .params(r#"{"key": string} (its sender's mail in its folder to Deleted Items, all but their newest, as one Undo)"#)
+        .undoable(),
         CommandSpec::new("mail.archiveOld", "Archive old read mail", "Home › Delete", |s, v| s.cleanup_archive(p::req_str(v, "account")?))
-            .params(r#"{"account": string} (its Inbox's mail older than 30 days that's been read, isn't flagged or pinned and doesn't need you, to Archive, as one Undo)"#),
-        CommandSpec::new("mail.junk", "Report junk", "Home › Delete", |s, _| s.move_selection(MoveTarget::Role(FolderRole::Junk))).on_selection(has_selection),
+            .params(r#"{"account": string} (its Inbox's mail older than 30 days that's been read, isn't flagged or pinned and doesn't need you, to Archive, as one Undo)"#)
+            .undoable(),
+        CommandSpec::new("mail.junk", "Report junk", "Home › Delete", |s, _| s.move_selection(MoveTarget::Role(FolderRole::Junk)))
+            .on_selection(has_selection)
+            .undoable(),
         CommandSpec::new("mail.notJunk", "Not junk", "Home › Delete", |s, v| {
             // "Always trust mail from this sender", as Outlook asks.
             if p::bool(v, "always").unwrap_or(false) {
@@ -153,7 +160,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .on_selection(has_selection),
         CommandSpec::new("junk.lists", "Junk Email options", "Home › Delete › Junk", |s, _| {
             Ok(json!({"blocked": s.prefs.blocked_senders, "safe": s.prefs.safe_senders}))
-        }),
+        })
+        .reads(),
         CommandSpec::new("junk.edit", "Edit a junk list", "Home › Delete › Junk › Junk Email options", |s, v| {
             let which = match p::req_str(v, "list")? {
                 "blocked" => JunkList::Blocked,
@@ -184,7 +192,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             .asks(),
         // A received message's subject changed, as Outlook's message window lets it be (issue #392).
         CommandSpec::new("mail.editSubject", "Edit subject", "Message › Actions", edit_subject)
-            .params(r#"{"subject": string, "key"?: string (a message; else the one open)}"#),
+            .params(r#"{"subject": string, "key"?: string (a message; else the one open)}"#)
+            .undoable(),
         // Home › Move
         CommandSpec::new("mail.move", "Move to", "Home › Move", move_to)
             .key("Mod+Shift+V")
@@ -194,19 +203,30 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             .params(r#"{"folder": string, "account"?: string (the folder's account; else the messages' own)}"#)
             .on_selection(has_selection),
         // Home › Tags
-        CommandSpec::new("mail.markRead", "Mark as read", "Home › Tags", |s, _| s.flag_selection(Flag::Seen, Some(true))).key("Mod+Q").on_selection(has_selection),
-        CommandSpec::new("mail.markUnread", "Mark as unread", "Home › Tags", |s, _| s.flag_selection(Flag::Seen, Some(false))).key("Mod+U").on_selection(has_selection),
-        CommandSpec::new("mail.toggleRead", "Read / Unread", "Home › Tags", |s, _| s.flag_selection(Flag::Seen, None)).on_selection(has_selection),
+        CommandSpec::new("mail.markRead", "Mark as read", "Home › Tags", |s, _| s.flag_selection(Flag::Seen, Some(true)))
+            .key("Mod+Q")
+            .on_selection(has_selection)
+            .undoable(),
+        CommandSpec::new("mail.markUnread", "Mark as unread", "Home › Tags", |s, _| s.flag_selection(Flag::Seen, Some(false)))
+            .key("Mod+U")
+            .on_selection(has_selection)
+            .undoable(),
+        CommandSpec::new("mail.toggleRead", "Read / Unread", "Home › Tags", |s, _| s.flag_selection(Flag::Seen, None))
+            .on_selection(has_selection)
+            .undoable(),
         CommandSpec::new("mail.flag", "Flag / Unflag", "Home › Tags", flag)
             .key("Insert")
             .params(r#"{"on"?: bool, "due"?: "today"|"tomorrow"|"thisWeek"|"nextWeek"|"none"|"YYYY-MM-DD" (Follow Up: flag, due then), "reminder"?: "YYYY-MM-DDTHH:MM"|"none" (Add Reminder: flag, remind then; a day alone at 09:00), "complete"?: true (Mark Complete: unflag, mark it done today; flagging again or "on": false clears that)}"#)
-            .on_selection(has_selection),
+            .on_selection(has_selection)
+            .undoable(),
         CommandSpec::new("mail.markAllRead", "Mark all as read", "Folder", mark_all_read)
             .params(r#"{"account"?: string, "folder"?: string} (that folder, all of it; none: the folder on view, or the mail another view lists)"#)
-            .when(has_account),
+            .when(has_account)
+            .undoable(),
         CommandSpec::new("mail.categorize", "Categorize", "Home › Tags", |s, v| s.categorize_selection(p::str(v, "category"), p::str(v, "keyword"), p::bool(v, "on")))
             .params(r#"{"category": string, "on"?: bool} | {"keyword": string (one not in the list, e.g. "$label6"), "on"?: bool}"#)
-            .on_selection(has_selection),
+            .on_selection(has_selection)
+            .undoable(),
         CommandSpec::new("mail.pin", "Pin / Unpin", "Home › Tags", |s, v| s.pin_selection(p::bool(v, "on"))).params(r#"{"on"?: bool}"#).on_selection(has_selection),
         CommandSpec::new("mail.noAutoArchive", "Do not AutoArchive", "A message's right-click menu", |s, v| s.keep_from_archive_selection(p::bool(v, "on")))
             .params(r#"{"on"?: bool (none: switch, following the first message)} (marked, AutoArchive and Clean up old items leave the selection where it is, and AutoArchive doesn't move it when it expires)"#)
@@ -228,7 +248,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         // Categories
         CommandSpec::new("category.list", "Categories", "Home › Tags › Categorize", |s, _| {
             Ok(json!(s.prefs.categories.iter().map(|c| json!({"name": c.name, "keyword": c.keyword, "color": c.color})).collect::<Vec<_>>()))
-        }),
+        })
+        .reads(),
         CommandSpec::new("category.unlisted", "Categories not in the list", "Home › Tags › Categorize › All Categories", |s, _| {
             Ok(json!(
                 s.unlisted_keywords()
