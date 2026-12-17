@@ -38,11 +38,13 @@ fn number(v: &Value, name: &str, default: i64, range: RangeInclusive<i64>) -> Re
 /// The message loop `loop` proposed, approved and sent (held in the Outbox), and what more the
 /// loop may send in its conversation without asking: up to `followUps` (0 to 10, 3 unless
 /// said) to its recipients, for `days` (1 to 90, 30 unless said), asking for read receipts when
-/// `receipts`. Approved again, a conversation's approval takes in the new recipients.
+/// `receipts`. Readdressed first when `to` or `cc` is given (the person changed whom it goes
+/// to). Approved again, a conversation's approval takes in the new recipients.
 fn approve(s: &mut Session, v: &Value) -> CmdResult {
     let id = p::req_str(v, "loop")?;
     let item = s.loop_item(id)?;
     let (chat, call) = waiting(&item)?;
+    s.loop_proposal_readdressed(&chat, &call, v)?;
     let follow_ups = number(v, "followUps", FOLLOW_UPS_DEFAULT.into(), 0..=FOLLOW_UPS_MOST.into())?;
     let days = number(v, "days", APPROVAL_DAYS_DEFAULT, APPROVAL_DAYS)?;
     let receipts = p::bool(v, "receipts").unwrap_or(false);

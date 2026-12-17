@@ -117,9 +117,11 @@ impl Session {
     /// `items` made the loops (pruned), and written.
     fn loops_keep(&mut self, items: Vec<LoopItem>) -> Result<(), CmdError> {
         self.loops_writable()?;
-        let items = pruned(items, self.clock.now);
+        let items: Vec<LoopItem> = pruned(items, self.clock.now).into_iter().map(super::attention::settled).collect();
         self.keep_sealed_doc(LOOPS_DOC, &Written { loops: &items }).map_err(|e| CmdError::Failed(e.to_string()))?;
+        let told = super::attention::newly_needing(&self.loops.items, &items);
         self.loops.items = items;
+        self.loops_tell(told);
         Ok(())
     }
 
@@ -205,6 +207,15 @@ impl Session {
             }
         }
         Err(CmdError::Failed("no fresh id for a loop".into()))
+    }
+}
+
+#[cfg(any(test, feature = "test-fixtures"))]
+impl Session {
+    /// `item` kept as a loop, as it is: for the tests of the crates over the engine (the
+    /// window's), which have no other way to make one the agent works on.
+    pub fn loop_keep_for_tests(&mut self, item: LoopItem) -> Result<(), CmdError> {
+        self.loop_add(item)
     }
 }
 

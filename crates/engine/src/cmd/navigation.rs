@@ -144,6 +144,12 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .params(r#"{"folder": string, "on"?: bool (none: switch; off: its mail and its subfolders' stays unread when shown in the reading pane), "account"?: string}"#)
         .when(has_account),
         CommandSpec::new("list.open", "Open message", "Message list", open_message).leaves_body().params(r#"{"key": "account:validity:uid:folder"}"#),
+        // From a view with no message list (Open loops): Mail, its folder, and it open.
+        CommandSpec::new("mail.goTo", "Go to the message", "Mail", |s, v| {
+            let k = parse_key(v).ok_or_else(|| CmdError::Params("`key` is required (account:validity:uid:folder)".into()))?;
+            go_to_message(s, &k)
+        })
+        .params(r#"{"key": "account:validity:uid:folder"}"#),
         // A new-mail notification clicked (issue #273): the message where it is.
         CommandSpec::new("message.reveal", "Show the message in its folder", "A notification", |s, v| {
             let k = parse_key(v).ok_or_else(|| CmdError::Params("`key` is required (account:validity:uid:folder)".into()))?;
@@ -377,7 +383,7 @@ pub(super) fn sync_folder(s: &mut Session, _: &Value) -> CmdResult {
     let folders: Vec<(String, String)> = match &s.view {
         View::Folder { account, folder } => vec![(account.clone(), folder.clone())],
         View::Unified { role } => s.accounts.iter().filter_map(|a| a.folder(*role).map(|f| (a.config.id.clone(), f.path.clone()))).collect(),
-        View::Empty | View::Outbox => Vec::new(),
+        View::Empty | View::Outbox | View::Loops => Vec::new(),
     };
     for (account, folder) in folders {
         if s.account(&account).is_some_and(|a| !a.is_local()) {

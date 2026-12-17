@@ -8,6 +8,13 @@ const OPTIONS: &str = "AI settings";
 pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("loops.open", "Open loops", WHERE, |s, _| Ok(s.loops_opened())),
+        // The window's view of them, in place of the message list.
+        CommandSpec::new("folder.loops", "Open loops", "Folder pane", |s, _| {
+            set_module(s, crate::Module::Mail)?;
+            s.open_view(View::Loops);
+            let open = s.loop_items().iter().filter(|l| !l.state.closed()).count();
+            Ok(json!({"open": open, "needsYou": s.loops_need_you()}))
+        }),
         CommandSpec::new("loop.list", "List open loops", WHERE, |s, v| s.loops_listed(v))
             .params(r#"{"state"?: "open" (default) | "closed" | "needsYou" | "all"}"#),
         CommandSpec::new("loop.get", "Show a loop", WHERE, |s, v| s.loop_shown(v)).params(r#"{"loop": string}"#),
@@ -21,7 +28,7 @@ pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("loop.reportToInbox", "Show a loop's report in the Inbox", WHERE, |s, v| s.loop_report_to_inbox(v))
             .params(r#"{"loop": string, "message": string (the Message-ID of a delivery or read report attached to it)}"#),
         CommandSpec::new("loop.approve", "Approve and send a loop's message", WHERE, |s, v| s.loop_approve(v)).params(
-            r#"{"loop": string (waiting for approval), "followUps"?: 0-10 (3 unless given: how many more it may send in the conversation without asking), "days"?: 1-90 (30 unless given), "receipts"?: bool (ask for read receipts; false unless given)}"#,
+            r#"{"loop": string (waiting for approval), "to"?: [string] | "a, b" (whom it goes to, changed), "cc"?: [string] | "a, b" (who's copied, changed), "followUps"?: 0-10 (3 unless given: how many more it may send in the conversation without asking), "days"?: 1-90 (30 unless given), "receipts"?: bool (ask for read receipts; false unless given)}"#,
         ),
         CommandSpec::new("loop.decline", "Decline a loop's message", WHERE, |s, v| s.loop_decline(v)).params(r#"{"loop": string (waiting for approval)}"#),
         CommandSpec::new("loop.cancelSend", "Cancel a loop's held message", WHERE, |s, v| s.loop_cancel_send(v))

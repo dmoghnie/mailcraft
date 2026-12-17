@@ -124,3 +124,21 @@ fn a_new_loop_starts_as_who_made_it_says() {
     assert!(followed.follows("<r@x.example>") && followed.follows(" <m@x.example> ") && !followed.follows("") && !followed.follows("<n@x.example>"));
     assert_eq!(subject_key("RE: Fwd: [Studio] Contract"), "contract");
 }
+
+#[test]
+fn a_message_asked_about_is_read_back_within_its_caps() {
+    let asked = Asked {
+        to: (0..PEOPLE_MOST + 9).map(|i| format!("P{i}@Client.example")).chain(["not an address".into()]).collect(),
+        cc: vec!["Lee@Client.example".into(), "lee@client.example".into()],
+        subject: "s".repeat(LOOP_SUBJECT_MOST + 10),
+        body: "b".repeat(ASKED_BODY_MOST * 3),
+        why: "w".repeat(5_000),
+    };
+    let l = LoopItem { asked: Some(asked), ..agent_loop() }.sound().expect("a loop");
+    let a = l.asked.expect("kept");
+    assert_eq!((a.to.len(), a.to[0].as_str()), (PEOPLE_MOST, "p0@client.example"));
+    assert_eq!(a.cc, ["lee@client.example"]);
+    assert_eq!(a.subject.chars().count(), LOOP_SUBJECT_MOST);
+    assert_eq!(a.body.chars().count(), ASKED_BODY_MOST);
+    assert_eq!(a.why.chars().count(), 1_000);
+}

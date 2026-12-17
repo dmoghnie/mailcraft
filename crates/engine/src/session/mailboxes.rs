@@ -137,7 +137,7 @@ impl Session {
         match &self.view {
             View::Folder { account, folder } => self.folder(account, folder).map(|f| f.role),
             View::Unified { role } => Some(*role),
-            View::Empty | View::Outbox => None,
+            View::Empty | View::Outbox | View::Loops => None,
         }
     }
 
@@ -155,6 +155,7 @@ impl Session {
                 r => format!("All {}", r.label().unwrap_or("folders")),
             },
             View::Outbox => "Outbox".to_string(),
+            View::Loops => "Open loops".to_string(),
             View::Empty => "MailCraft".to_string(),
         }
     }
@@ -598,7 +599,7 @@ impl Session {
         match &self.view {
             View::Folder { account, folder } => vec![(account.clone(), folder.clone())],
             View::Unified { role } => self.accounts.iter().filter_map(|a| a.folder(*role).map(|f| (a.config.id.clone(), f.path.clone()))).collect(),
-            View::Empty | View::Outbox => Vec::new(),
+            View::Empty | View::Outbox | View::Loops => Vec::new(),
         }
     }
 

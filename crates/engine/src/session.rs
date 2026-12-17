@@ -190,6 +190,9 @@ pub enum View {
     },
     /// Messages waiting to be sent, from every account.
     Outbox,
+    /// Open loops: the work MailCraft's AI does by mail, and the mail waited on, from every
+    /// account (`loops/open.rs`); no message list.
+    Loops,
 }
 
 /// The pseudo-folder of Outbox message keys (NUL never appears in a server's folder names).
@@ -633,6 +636,9 @@ pub(crate) struct LoopsKept {
     pub(crate) reports_seen: HashSet<MessageKey>,
     /// This run's first look at the loops was taken: wakes MailCraft closed on are tried again.
     pub(crate) restarted: bool,
+    /// The loops that came to need the person, by id, for the window to tell of
+    /// (`loops/attention.rs`).
+    pub(crate) attention: Vec<String>,
 }
 
 const NOTICE_MAX: usize = 50;

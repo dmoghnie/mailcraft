@@ -80,6 +80,57 @@ impl Session {
         }
     }
 
+    /// The loop's message proposed as call `call` of chat `chat`, readdressed by the person
+    /// before they approve it: to `to` and copied to `cc` as `v` gives them (a list, or one
+    /// string; one not given stays as it is), its card saying so. To at least one address.
+    pub(crate) fn loop_proposal_readdressed(&mut self, chat: &str, call: &str, v: &Value) -> Result<(), CmdError> {
+        let given = |k: &str| v.get(k).is_some_and(|x| !x.is_null());
+        if !given("to") && !given("cc") {
+            return Ok(());
+        }
+        let to = given("to").then(|| addresses_in(v, "to")).transpose().map_err(CmdError::Params)?;
+        let cc = given("cc").then(|| addresses_in(v, "cc")).transpose().map_err(CmdError::Params)?;
+        if to.as_ref().is_some_and(Vec::is_empty) {
+            return Err(CmdError::Params("`to`: at least one address".into()));
+        }
+        let mut c = self.take_chat(chat)?;
+        let readdress = |input: &mut Value| {
+            let Some(o) = input.as_object_mut() else { return false };
+            if let Some(to) = &to {
+                o.insert("to".into(), json!(to));
+            }
+            if let Some(cc) = &cc {
+                o.insert("cc".into(), json!(cc));
+            }
+            true
+        };
+        let mut found = false;
+        // The model's own call: what it's made from once approved.
+        if let Some(t) = c.turns.last_mut() {
+            for k in t.turn.calls.iter_mut().filter(|k| k.id == call && k.name == SEND_IN_LOOP) {
+                found |= readdress(&mut k.input);
+            }
+        }
+        let card = |input: &Value| -> Option<String> {
+            let list = |k: &str| addresses_in(input, k).ok().unwrap_or_default();
+            let subject = input.get("subject").and_then(Value::as_str).map(str::to_string);
+            Some(card_line(&LoopOutgoing { to: list("to"), cc: list("cc"), subject, ..LoopOutgoing::default() }))
+        };
+        let model_input = c.turns.last().and_then(|t| t.turn.calls.iter().find(|k| k.id == call)).map(|k| k.input.clone());
+        for r in c.runs.iter_mut().filter(|r| r.call == call && r.tool == SEND_IN_LOOP && r.state == RunState::Proposed) {
+            // A script's: what it's made from is the run's own.
+            if !r.input.is_null() {
+                found |= readdress(&mut r.input);
+            }
+            let input = if r.input.is_null() { model_input.clone() } else { Some(r.input.clone()) };
+            if let Some(what) = input.as_ref().and_then(card) {
+                r.what = what;
+            }
+        }
+        self.put_chat(c);
+        if found { Ok(()) } else { Err(CmdError::Disabled("that message doesn't wait for approval any more".into())) }
+    }
+
     /// What call `call` of chat `chat` came to, as its card says it.
     pub(crate) fn assistant_call_said(&self, chat: &str, call: &str) -> Option<String> {
         self.ai.assistant.chat(chat).and_then(|c| c.run(call)).map(|r| r.result.clone()).filter(|r| !r.is_empty())
