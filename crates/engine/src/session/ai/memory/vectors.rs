@@ -244,19 +244,24 @@ impl Session {
     }
 
     /// Embed the facts that have no vector, a batch at a time, and let go of the vectors of
-    /// facts deleted, changed or no longer allowed to the model, or another model's. Each
-    /// frame: cheap when nothing's to do.
+    /// facts deleted, changed or no longer allowed to the model, or another model's; with
+    /// nothing to embed with, still those of facts deleted. Each frame: cheap when nothing's to
+    /// do.
     pub(crate) fn memory_vectors_due(&mut self) {
         let now = self.clock.now;
         let state = &self.ai.memory.vectors;
-        if now == state.checked || state.asking.is_some() || state.failed.is_some_and(|f| now < f.saturating_add(RETRY_AFTER)) {
+        if now == state.checked || state.asking.is_some() || !self.ai.memory.readable() {
             return;
         }
-        if self.prefs.ai.memory_off || !self.ai.memory.readable() || !self.prefs.ai.uses.contains_key(&AiTask::Meaning) {
-            return;
-        }
+        let failed = state.failed.is_some_and(|f| now < f.saturating_add(RETRY_AFTER));
         self.ai.memory.vectors.checked = now;
-        let Some(p) = self.memory_embedder() else { return };
+        let embeds = !failed && !self.prefs.ai.memory_off && self.prefs.ai.uses.contains_key(&AiTask::Meaning);
+        let Some(p) = embeds.then(|| self.memory_embedder()).flatten() else {
+            // Nothing is embedded now (memory off, no model chosen, its budget used, a batch
+            // that just failed), but a deleted fact's vector still goes: none outlives its fact.
+            self.memory_vectors_forget();
+            return;
+        };
         let model = model_name(&p);
         if self.memory_vectors().is_none() {
             return;

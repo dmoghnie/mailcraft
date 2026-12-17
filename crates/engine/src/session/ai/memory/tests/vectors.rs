@@ -263,6 +263,31 @@ fn vectors_of_another_length_replace_those_kept() {
     assert_eq!(asked[0].1, ["search_document: Ships on Tuesdays"], "the other made again, not the same asked for again");
 }
 
+/// A deleted fact's vector goes even when nothing is embedded any more: with memory turned off,
+/// or no model chosen for search by meaning.
+#[test]
+fn a_deleted_facts_vector_goes_with_nothing_to_embed_with() {
+    let (mut s, _) = ready("memory-vectors-deleted");
+    local_embedder(&mut s);
+    let ship = said_by_person(&mut s, "Ships on Tuesdays", false);
+    let bill = said_by_person(&mut s, "Invoices go out on the first of the month", false);
+    said_by_person(&mut s, "The studio closes for August", false);
+    let asked = tick(&mut s);
+    embedded(&mut s, asked[0].0, &asked[0].1);
+    assert_eq!(kept(&s).by_id.len(), 3);
+
+    s.run("ai.memory", &json!({"on": false})).unwrap();
+    s.run("memory.delete", &json!({"id": ship})).unwrap();
+    assert!(tick(&mut s).is_empty(), "memory off: nothing embedded");
+    assert!(!kept(&s).by_id.contains_key(&ship), "memory off: its vector went");
+
+    s.run("ai.memory", &json!({"on": true})).unwrap();
+    s.run("ai.use", &json!({"task": "meaning", "profile": ""})).unwrap();
+    s.run("memory.delete", &json!({"id": bill})).unwrap();
+    assert!(tick(&mut s).is_empty(), "no model: nothing embedded");
+    assert_eq!(kept(&s).by_id.len(), 1, "no model: its vector went too");
+}
+
 /// A vector that comes for a fact deleted or changed meanwhile isn't kept.
 #[test]
 fn a_vector_for_a_fact_changed_meanwhile_isnt_kept() {
