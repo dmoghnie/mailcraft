@@ -225,3 +225,27 @@ fn a_paused_loops_message_is_declined() {
     s.run("assistant.decide", &json!({"chat": "c1", "call": "k1", "approve": false})).unwrap();
     assert_eq!(s.loop_item(&l.id).unwrap().state, LoopState::Drafting);
 }
+
+/// Owner decision 7: a notification may approve a loop's reply inside the approved conversation,
+/// to the people approved (its follow-ups used up too: the person approves this one), and names
+/// them in full; never the first message of a conversation, nor a reply to someone new.
+#[test]
+fn a_notification_approves_only_a_reply_inside_the_approval() {
+    let (mut s, _, _) = proposed("loops-notice-first");
+    let first = s.notice_proposals("c1");
+    assert!(matches!(&first[..], [p] if !p.here && p.what.contains(DANA)), "the first message: {first:?}");
+    let (mut s, account) = studio("loops-notice-reply");
+    s.run("ai.allow", &json!({"account": account, "reach": "local"})).unwrap();
+    let profile = json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1/", "model": "llama3.2"});
+    s.run("ai.saveProfile", &profile).unwrap();
+    let l = super::sending::dana_loop(1, &account, true);
+    let spent = LoopItem { approval: l.approval.clone().map(|a| ThreadApproval { sends_left: 0, ..a }), ..l };
+    s.loop_add(spent.clone()).unwrap();
+    assert_eq!(s.loop_send(&says(&spent, "Any news?"), &asker()).unwrap(), LoopSent::Asked(Why::CountUsed));
+    proposed_in(&mut s, &account, json!({"loop": spent.id, "body": "Any news?"}));
+    let reply = s.notice_proposals("c1");
+    assert!(matches!(&reply[..], [p] if p.here && p.what.contains(DANA)), "a reply inside it, to Dana: {reply:?}");
+    proposed_in(&mut s, &account, json!({"loop": spent.id, "body": "Any news?", "cc": ["lee@client.example"]}));
+    let new = s.notice_proposals("c1");
+    assert!(matches!(&new[..], [p] if !p.here && p.what.contains("lee@client.example")), "someone new: {new:?}");
+}

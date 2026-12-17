@@ -323,3 +323,61 @@ fn scheduled_attempts_without_chats_survive_reports_restart_and_retention() {
         assert!(run["chat"].is_null() && !run["error"].as_str().unwrap().is_empty());
     }
 }
+
+/// Owner decision 7: a run's notification may approve only what's low risk. Here a run that
+/// arriving mail started proposes a move, a task and a mark (Undo puts each back), a message to
+/// an address it read in the mail (a first message, to someone new) and a delete: the
+/// notification approves the first three, and the rest are looked at in MailCraft. A run that
+/// proposes more than five changes is a big batch: none from its notification.
+#[test]
+fn a_notification_approves_only_low_risk_changes() {
+    let mut s = ready("automation-notice");
+    let v = json!({"name": "Invoices", "job": "File it and pay it", "when": {"kind": "arrives", "query": "subject:invoice"}});
+    s.run("automation.save", &v).unwrap();
+    let invoice = arrives(&mut s, 802, "Invoice 42 for November");
+    let (q, _) = question(&mut s);
+    let id = name_of(&invoice.to_id());
+    let proposed = [
+        ("move_messages", json!({"ids": [id], "folder": "archive"})),
+        ("add_task", json!({"title": "Pay invoice 42"})),
+        ("mark_messages", json!({"ids": [id], "read": true})),
+        ("write_message", json!({"to": "payments@elsewhere.example", "subject": "Paid", "body": "Paid in full."})),
+        ("delete_messages", json!({"ids": [id]})),
+    ];
+    calls(&mut s, q, "", &proposed);
+    let r = told(&mut s);
+    let [report] = &r[..] else { panic!("{r:?}") };
+    let c = report.chat.clone().unwrap();
+    let tools: Vec<(String, String)> = chat(&mut s, &c)["chat"]["runs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| (r["call"].as_str().unwrap().to_string(), r["tool"].as_str().unwrap().to_string()))
+        .collect();
+    let tool_of = |call: &str| tools.iter().find(|(c, _)| c == call).map(|(_, t)| t.clone()).unwrap();
+    let here: Vec<(String, bool)> = report.proposals.iter().map(|p| (tool_of(&p.call), p.here)).collect();
+    let expected = [("move_messages", true), ("add_task", true), ("mark_messages", true), ("write_message", false), ("delete_messages", false)];
+    assert_eq!(here, expected.map(|(t, h)| (t.to_string(), h)), "{:?}", report.proposals);
+    assert_eq!(report.waiting, 5);
+    let written = report.proposals.iter().find(|p| tool_of(&p.call) == "write_message").unwrap();
+    assert!(written.what.contains("payments@elsewhere.example"), "every recipient in full: {}", written.what);
+    assert_eq!(s.notice_proposals(&c), report.proposals, "the same, asked again");
+    // Approved one by one (as the notification's Approve does), the rest still wait.
+    for p in report.proposals.iter().filter(|p| p.here) {
+        s.run("assistant.decide", &json!({"chat": c, "call": p.call, "approve": true})).unwrap();
+    }
+    let left: Vec<String> = s.notice_proposals(&c).iter().map(|p| tool_of(&p.call)).collect();
+    assert_eq!(left, ["write_message", "delete_messages"]);
+    assert_eq!(s.tasks("Pay invoice").len(), 1, "the task added");
+
+    // A big batch: six changes, none approved from the notification.
+    let invoice = arrives(&mut s, 803, "Invoice 43");
+    let (q, _) = question(&mut s);
+    let id = name_of(&invoice.to_id());
+    let marks: Vec<(&str, Value)> = (0..6).map(|n| ("mark_messages", json!({"ids": [id], "read": n % 2 == 0}))).collect();
+    calls(&mut s, q, "", &marks);
+    let r = told(&mut s);
+    assert_eq!(r.len(), 1, "{r:?}");
+    assert_eq!(r[0].proposals.len(), 6);
+    assert!(r[0].proposals.iter().all(|p| !p.here), "{:?}", r[0].proposals);
+}

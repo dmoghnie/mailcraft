@@ -241,6 +241,7 @@ fn what_automations_proposed_is_noted_for_the_window() {
         said,
         made: 0,
         waiting: 0,
+        proposals: Vec::new(),
     };
     proposals::note(
         &root,

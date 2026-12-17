@@ -37,6 +37,9 @@ pub struct AutomationReport {
     pub made: usize,
     /// How many changes it proposed wait for the person.
     pub waiting: usize,
+    /// The changes it proposed that wait for the person, as its notification tells of them,
+    /// each with whether the notification may approve it (`notice.rs`).
+    pub proposals: Vec<super::ReportProposal>,
 }
 
 /// How a run ended.
@@ -49,6 +52,21 @@ pub enum ReportSaid {
     Proposes(usize),
     /// It couldn't begin, or stopped: why.
     Failed(String),
+}
+
+/// How a run ended, for its report.
+struct Ended {
+    said: ReportSaid,
+    /// How many changes it made under Always allow.
+    made: usize,
+    proposals: Vec<super::ReportProposal>,
+}
+
+impl Ended {
+    /// It couldn't begin, or stopped: why.
+    fn failed(why: String) -> Ended {
+        Ended { said: ReportSaid::Failed(why), made: 0, proposals: Vec::new() }
+    }
 }
 
 /// What the model is told as a run begins: what set it off, how to go about it, and the job.
@@ -237,11 +255,12 @@ impl Session {
             let mut collect = |run: &AutomationRun| {
                 let outcome = match &run.chat {
                     Some(id) => self.run_ended(id),
-                    None => Some(Some((ReportSaid::Failed(run.error.clone().unwrap_or_default()), 0, 0))),
+                    None => Some(Some(Ended::failed(run.error.clone().unwrap_or_default()))),
                 };
                 let Some(outcome) = outcome else { return false };
-                if let Some((said, made, waiting)) = outcome {
-                    reports.push(AutomationReport { name: name.clone(), chat: run.chat.clone(), said, made, waiting });
+                if let Some(Ended { said, made, proposals }) = outcome {
+                    let waiting = proposals.len();
+                    reports.push(AutomationReport { name: name.clone(), chat: run.chat.clone(), said, made, waiting, proposals });
                 }
                 changed = true;
                 true
@@ -271,9 +290,9 @@ impl Session {
     }
 
     /// How the run in chat `id` ended, with how many changes it made under Always allow and
-    /// how many wait for the person: none while it goes on; `Some(None)` when its chat was
+    /// those that wait for the person: none while it goes on; `Some(None)` when its chat was
     /// deleted.
-    fn run_ended(&mut self, id: &str) -> Option<Option<(ReportSaid, usize, usize)>> {
+    fn run_ended(&mut self, id: &str) -> Option<Option<Ended>> {
         if self.ai.assistant.asking(id).is_some() {
             return None;
         }
@@ -283,7 +302,7 @@ impl Session {
         }
         let chat = match self.assistant_chat(id) {
             Ok(c) => c,
-            Err(e) => return Some(Some((ReportSaid::Failed(said(&e)), 0, 0))),
+            Err(e) => return Some(Some(Ended::failed(said(&e)))),
         };
         if chat.runs.iter().any(|r| r.state == RunState::Waiting) {
             return None;
@@ -298,7 +317,13 @@ impl Session {
             ReportSaid::Answered(answer.unwrap_or_default())
         };
         let made = chat.runs.iter().filter(|r| r.by_always && r.state == RunState::Done).count();
-        Some(Some((said, made, proposed)))
+        let proposals = if proposed > 0 {
+            let chat = chat.clone();
+            self.proposals_noticed(&chat)
+        } else {
+            Vec::new()
+        };
+        Some(Some(Ended { said, made, proposals }))
     }
 
     /// The runs that ended since last asked, for the window to tell of.

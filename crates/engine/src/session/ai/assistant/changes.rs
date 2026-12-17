@@ -26,11 +26,13 @@ mod new_folder;
 mod new_rule;
 mod rule_changes;
 
+pub(super) use allowing::NEVER as NEVER_UNASKED;
 pub(super) use changeset::MADE_BY_ALWAYS;
 pub use changeset::{Changeset, MadeBy};
 pub(super) use draft::SAVE_DRAFTS;
 pub(super) use follow_up::{FOLLOW_UP, FollowUpHow};
 pub(super) use instructions::{CHANGE_INSTRUCTIONS, tool as instructions_tool};
+pub(super) use loop_send::card_line as loop_card_line;
 use new_folder::Checked;
 pub(super) use new_folder::{CREATE_FOLDER, NewFolder, folders_first, made_order};
 pub(super) use new_rule::{ADD_RULE, add_rule_schema};

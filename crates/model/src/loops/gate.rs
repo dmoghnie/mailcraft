@@ -170,8 +170,24 @@ fn first_why(item: &LoopItem, out: &Outgoing, cx: &Context<'_>) -> Option<Why> {
     sender_why(item, approval, out)
         .or_else(|| approval_why(approval, out, cx.now))
         .or_else(|| recipients_why(approval, out))
-        .or_else(|| run_why(cx))
+        .or_else(|| run_why(cx.run, cx.send_checks))
         .or_else(|| limits_why(out, cx))
+}
+
+/// Whether `out`, proposed in `item` by a run like `run`, is a reply inside the loop's approved
+/// conversation, to people approved, that a notification may approve on its own (owner decision
+/// 7: low risk): [`gate`]'s checks of the sender, the conversation, the recipients and the run,
+/// but not of the approval's count and date, the switch over all sending or the limits, which
+/// the person's own approval of this one message answers. The first message of a conversation
+/// (no approval), new recipients, a paused or closed loop, and a mail-woken run that read other
+/// mail (owner decision 5) aren't: those are looked at in MailCraft.
+pub fn inside_approval(item: &LoopItem, out: &Outgoing, run: Run, send_checks: &[String]) -> bool {
+    let Some(approval) = &item.approval else { return false };
+    if item.state.closed() || item.paused {
+        return false;
+    }
+    let answers = out.in_reply_to.as_deref().is_some_and(|id| approval.holds(id));
+    answers && sender_why(item, approval, out).is_none() && recipients_why(approval, out).is_none() && run_why(run, send_checks).is_none()
 }
 
 /// The account and address it goes from are the approved ones (and the loop's).
@@ -224,12 +240,12 @@ fn recipients_why(approval: &ThreadApproval, out: &Outgoing) -> Option<Why> {
 
 /// A run woken by mail read nothing outside the conversation; the checks before sending found
 /// nothing.
-fn run_why(cx: &Context<'_>) -> Option<Why> {
-    if cx.run.started_by_mail && cx.run.read_outside_thread {
+fn run_why(run: Run, send_checks: &[String]) -> Option<Why> {
+    if run.started_by_mail && run.read_outside_thread {
         return Some(Why::ReadOutsideThread);
     }
-    if !cx.send_checks.is_empty() {
-        return Some(Why::Checks(cx.send_checks.to_vec()));
+    if !send_checks.is_empty() {
+        return Some(Why::Checks(send_checks.to_vec()));
     }
     None
 }

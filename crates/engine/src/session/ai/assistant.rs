@@ -37,7 +37,7 @@ mod tools;
 mod trace;
 mod window;
 
-pub use automations::{Automation, AutomationReport, AutomationRun, AutomationWhen, Automations, ReportSaid};
+pub use automations::{Automation, AutomationReport, AutomationRun, AutomationWhen, Automations, NOTICE_APPROVE_MOST, ReportProposal, ReportSaid};
 pub use commands::QUOTE_MOST as CONTEXT_QUOTE_MOST;
 pub(crate) use commands::commands as assistant_commands;
 pub use context::ChatSummary;

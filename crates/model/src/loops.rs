@@ -19,7 +19,7 @@ mod gate;
 mod state;
 mod wake;
 
-pub use gate::{Context, Limits, Outgoing, Run, Used, Verdict, Why, gate, read_outside, used};
+pub use gate::{Context, Limits, Outgoing, Run, Used, Verdict, Why, gate, inside_approval, read_outside, used};
 pub use state::{PersonAct, Refused, Step, Trigger, next};
 pub use wake::{
     Over, WAKE_MESSAGES_MOST, WAKES_A_DAY, WAKES_A_DAY_PER_LOOP, WAKES_AT_ONCE, WAKES_WAITING_MOST, WORK_LOOKED_AHEAD, WakeAsk, WakeCause, Wakes,

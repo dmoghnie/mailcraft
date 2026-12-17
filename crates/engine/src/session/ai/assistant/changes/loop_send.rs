@@ -29,7 +29,7 @@ fn addresses_in(input: &Value, name: &str) -> Result<Vec<String>, String> {
 }
 
 /// The line on the card of a loop's message.
-pub(super) fn card_line(out: &LoopOutgoing) -> String {
+pub(in crate::session::ai::assistant) fn card_line(out: &LoopOutgoing) -> String {
     let to = out.to.iter().chain(&out.cc).map(String::as_str).collect::<Vec<_>>().join(", ");
     let to = if to.is_empty() { String::new() } else { format!(" to {to}") };
     let about = out.subject.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(|s| format!(": {s}")).unwrap_or_default();

@@ -15,7 +15,7 @@ use crate::session::MoveTarget;
 
 /// Tools whose proposals are never made unasked, whatever they'd change: they're approved on
 /// paths of their own.
-const NEVER: [&str; 4] = [script::MCP, script::CALL_MCP_TOOL, skills::USE_SKILL, script::KEEP_SCRIPT];
+pub(in crate::session::ai::assistant) const NEVER: [&str; 4] = [script::MCP, script::CALL_MCP_TOOL, skills::USE_SKILL, script::KEEP_SCRIPT];
 
 impl Session {
     /// `change` as Always allow knows it: its kinds of change and the accounts it touches; why
