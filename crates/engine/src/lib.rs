@@ -37,8 +37,6 @@ pub use mailcraft_print::whole_words;
 pub use mailcraft_smime as smime;
 pub use mailcraft_store as store;
 pub use session::camel as setting_key;
-#[doc(hidden)]
-pub use session::run_script_against;
 pub use session::{
     ACCENTS, AI_LOG_KEPT, ARRANGE_HEADINGS, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AccountCheck, AccountState, AgeUnit,
     AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState, AiTask, AiTest, ArchiveRule, Arrange, Assistant, AssistantPane,
@@ -84,6 +82,8 @@ pub use session::{
     vips::{VIP_FOLDER, VIPS_MAX},
 };
 pub use session::{FactAmount, FactEvent, FactTask, FactTracking, Facts, STYLE_MOST, ai_reads_file, facts_from};
+#[doc(hidden)]
+pub use session::{run_script_against, script_answer_against};
 
 /// What `--version` prints for the program `name` (`mailcraft`, `mailcraft-cli`): its version,
 /// plus the commit and date of release builds (packaging/common.sh).

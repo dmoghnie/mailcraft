@@ -39,6 +39,14 @@ pub(super) fn answer_value(input: &Value, text: &str) -> Result<(Value, String),
     }
 }
 
+/// The fuzzer's: what a script asking with `schema` gets of the model's answer `text`, or why
+/// not; a schema a script can't ask with refused first.
+#[doc(hidden)]
+pub fn script_answer_against(schema: &Value, text: &str) -> Result<Value, String> {
+    schema::asked(schema)?;
+    schema::answer_of(schema, text)
+}
+
 impl Session {
     /// `ask` from `script`, as call `made`: the chat's model asked, the script waiting for its
     /// answer; or why it can't be asked. Its run shows under the script's card.

@@ -51,8 +51,6 @@ pub use accounts::{
     Compacting, Compaction, FolderArchive, IDLE_AFTER_S, ReplyTime,
 };
 pub use ai::STYLE_MOST;
-#[doc(hidden)]
-pub use ai::run_script_against;
 pub use ai::{
     AI_LOG_KEPT, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState,
     AiTask, AiTest, Assistant, AssistantPane, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen, Automations,
@@ -70,6 +68,8 @@ pub(crate) use ai::{
     about_commands, ai_commands, assistant_commands, digest_commands, drafting_commands, mcp_server_commands, needs_me_commands, rewriting_commands,
     rule_words_commands, spam_check_commands, style_commands, triage_commands,
 };
+#[doc(hidden)]
+pub use ai::{run_script_against, script_answer_against};
 use changing::Batch;
 pub(crate) use changing::NoticeAct;
 pub use changing::SentFollowUp;

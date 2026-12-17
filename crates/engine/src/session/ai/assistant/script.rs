@@ -29,6 +29,8 @@ use mailcraft_model::{AiTool, AiToolCall, MessageKey};
 use serde_json::{Value, json};
 
 pub(super) use self::asking::ASK;
+#[doc(hidden)]
+pub use self::asking::script_answer_against;
 pub use self::drafts::{ScriptAgent, ScriptAuthorship, ScriptReview};
 pub(crate) use self::kept::commands as script_commands;
 pub(super) use self::kept::{KEEP_SCRIPT, checked as check_import, keep_tool, kept_tools};

@@ -46,9 +46,9 @@ pub use context::{
 };
 pub(super) use context::{MESSAGE_CHARS, cut};
 pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as assistant_message_link};
-#[doc(hidden)]
-pub use script::run_script_against;
 pub use script::{KeptScript, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall};
+#[doc(hidden)]
+pub use script::{run_script_against, script_answer_against};
 pub use skills::{INSTRUCTIONS_MOST, SKILLS_MOST, Skill, SkillTools};
 pub(crate) use trace::Bounds as AnswerBounds;
 pub use trace::{

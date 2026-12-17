@@ -24,8 +24,6 @@ pub(crate) use about::commands as about_commands;
 pub use about::{AboutKind, AboutMessage, FactAmount, FactEvent, FactTask, FactTracking, Facts, ai_reads_file, facts_from};
 pub use asking::{AI_LOG_KEPT, AiLogEntry, AiState, AiTest, server_of as ai_server};
 pub(crate) use assistant::assistant_commands;
-#[doc(hidden)]
-pub use assistant::run_script_against;
 pub use assistant::{
     ASSISTANT_LINK, ASSISTANT_WIDTH, Assistant, AssistantPane, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen,
     Automations, BrowserPane, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST,
@@ -34,6 +32,8 @@ pub use assistant::{
     ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, Skill, SkillTools, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool,
     assistant_message_link, browser_internals,
 };
+#[doc(hidden)]
+pub use assistant::{run_script_against, script_answer_against};
 pub use budget::{AiPrices, MONEY_MOST, money_of_text, money_said};
 pub(crate) use commands::commands as ai_commands;
 pub(crate) use digest::commands as digest_commands;
