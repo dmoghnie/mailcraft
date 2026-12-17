@@ -10,7 +10,7 @@
 //!
 //! ```text
 //! MAILCRAFT_EVAL_MODEL="http://localhost:11434 gemma4:12b" \
-//!   cargo test -p mailcraft-cli --release evals::real -- --ignored --nocapture
+//!   cargo test -p mailcraft-cli --release evals::tests::real -- --ignored --nocapture
 //! ```
 
 use super::*;
