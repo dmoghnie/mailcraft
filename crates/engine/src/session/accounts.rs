@@ -420,6 +420,7 @@ impl Session {
         self.assistant_forget_account(id);
         self.standing_forget(id);
         self.loops_forget_account(id);
+        self.memory_forget_account(id);
         Ok(removed)
     }
 

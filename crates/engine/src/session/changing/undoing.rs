@@ -57,6 +57,9 @@ pub enum Undo {
     /// when it was filed. Put back by deleting it, only while a draft with that Message-ID is
     /// there: saved again since, it's the person's.
     DraftSaved { account: String, message_id: String, at: i64 },
+    /// A memory the person added, changed, kept or deleted: the change in the memory book's
+    /// journal, undone while the memory is still as it left it.
+    Memory { change: u64 },
 }
 
 /// A message's follow-up as MailCraft kept it, for Undo: by its follow-up id, its due and done
@@ -140,6 +143,7 @@ impl Session {
             Undo::Rule { at, was, now } => self.rule_back(at, *was, now.map(|n| *n)),
             Undo::IgnoredWords { words } => self.ignored_back(words),
             Undo::ContactGroup { account, uid, was } => self.contact_group_back(&account, &uid, was),
+            Undo::Memory { change } => self.memory_undo(change),
             Undo::Deal { writes, restores } => {
                 // The store restored from a backup since: its old fields would be saved over the
                 // backup's deal, or make again one the backup hasn't (`Hub::restored`).

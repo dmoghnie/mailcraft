@@ -39,6 +39,8 @@ pub use mailcraft_print::whole_words;
 pub use mailcraft_smime as smime;
 pub use mailcraft_store as store;
 pub use session::camel as setting_key;
+/// What MailCraft's AI remembers for the person: the memory book, its writes and its privacy rule.
+pub use session::memory;
 pub use session::{
     ACCENTS, AI_LOG_KEPT, ARRANGE_HEADINGS, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AccountCheck, AccountState, AgeUnit,
     AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState, AiTask, AiTest, AiTokens, ArchiveRule, Arrange, Assistant, AssistantPane,

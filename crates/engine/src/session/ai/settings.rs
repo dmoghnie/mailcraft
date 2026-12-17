@@ -287,6 +287,10 @@ pub struct AiPrefs {
     /// Always allow paused: every change is asked, the rules kept.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub always_paused: bool,
+    /// MailCraft's AI may not remember (`memory/`): on by default, what it remembers being the
+    /// person's to see, change and undo. What's remembered is kept either way.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub memory_off: bool,
 }
 
 impl AiPrefs {

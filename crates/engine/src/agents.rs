@@ -57,6 +57,11 @@ const ALWAYS_PERSON_ONLY_SAID: &str =
     "Only the person using MailCraft says what its AI may do without asking (AI settings): nothing else may grant it";
 const IDLE_PERSON_ONLY_SAID: &str =
     "Only MailCraft's window says when the person has left it alone: the data folder's scheduled backup and data files' compacting begin then";
+/// Why an agent can't run a memory command: what MailCraft's own AI remembers holds facts from
+/// accounts whose mail may go to no model, or to local ones alone, so outside agents neither
+/// read it nor change it (the owner's choice, for now).
+const MEMORY_PERSON_ONLY_SAID: &str =
+    "What MailCraft's AI remembers is the person's to see and change (AI settings › Memory): outside AI agents don't read it";
 
 pub use crate::agent_catalog::{AGENT_TOOLS, AgentTool, DEAL_CHANGES, DEAL_READS, SCRIPT_STORE, TASK_CHANGES, TASK_HOLDS, TASK_READS};
 
@@ -125,6 +130,9 @@ impl Session {
         }
         if id.starts_with("options.agents") {
             return Err("agents' own settings are the user's to change, in File › Options".into());
+        }
+        if id.starts_with("memory.") || id == "ai.memory" {
+            return Err(MEMORY_PERSON_ONLY_SAID.into());
         }
         if PERSON_ONLY.contains(&id) {
             let said = match id {

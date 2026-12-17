@@ -11,14 +11,16 @@ mod commands;
 mod digest;
 mod drafting;
 mod meaning;
+pub mod memory;
 mod rewriting;
 mod rule_questions;
 mod rule_words;
 mod scheduling;
 mod servers;
 mod settings;
-mod style;
 mod triage;
+
+use memory::style;
 
 pub(crate) use about::commands as about_commands;
 pub use about::{AboutKind, AboutMessage, FactAmount, FactEvent, FactTask, FactTracking, Facts, ai_reads_file, facts_from};
@@ -45,6 +47,7 @@ pub(crate) use drafting::commands as drafting_commands;
 pub use meaning::MeaningProgress;
 #[cfg(test)]
 pub(crate) use meaning::{NearestFound, QueryVector};
+pub(crate) use memory::commands as memory_commands;
 pub(crate) use rewriting::commands as rewriting_commands;
 pub use rewriting::{Rewrite, RewriteHow};
 pub use rule_words::RuleProposal;

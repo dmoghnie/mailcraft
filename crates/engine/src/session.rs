@@ -51,6 +51,7 @@ pub use accounts::{
     Compacting, Compaction, FolderArchive, IDLE_AFTER_S, ReplyTime,
 };
 pub use ai::STYLE_MOST;
+pub use ai::memory;
 pub use ai::{
     AI_LOG_KEPT, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState,
     AiTask, AiTest, AiTokens, Assistant, AssistantPane, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen, Automations,
@@ -67,7 +68,7 @@ pub use ai::{AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageD
 #[cfg(test)]
 pub(crate) use ai::{NearestFound, QueryVector, shape_of};
 pub(crate) use ai::{
-    about_commands, ai_commands, always_commands, assistant_commands, digest_commands, drafting_commands, mcp_server_commands, needs_me_commands,
+    about_commands, ai_commands, always_commands, assistant_commands, digest_commands, drafting_commands, mcp_server_commands, memory_commands, needs_me_commands,
     rewriting_commands, rule_words_commands, spam_check_commands, standing_commands, style_commands, triage_commands,
 };
 #[doc(hidden)]

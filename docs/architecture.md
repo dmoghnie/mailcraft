@@ -382,10 +382,19 @@ and `cargo xtask sizes` enforces them.
   and around everything in their own calendars (never a colleague's), go with what's asked,
   only when they ask. The menu and the card
   are `ui-egui/src/reading/compose/rewriting.rs`. Writing (not rewriting), the model is given
-  the person's style (`session/ai/style.rs`, `style_said`): a few lines learned by the chat
+  the person's style (`session/ai/memory/style.rs`, `style_said`): a few lines learned by the chat
   model from the newest sent mail of the accounts that may lend it (`ai.learnStyle`, what each
   message quotes left out, at most 30 of them), kept with the settings (`AiPrefs::style`, at
   most 2,000 characters) and theirs to change (`ai.setStyle`).
+- **Memory** (`session/ai/memory/`): facts kept for the person in one book, `memory.json`,
+  sealed with the chats' key where there's a keychain and plain where there's none (`kept.rs`).
+  The book is pure (`book.rs`, `writing.rs`): each write returns a new book and a journal entry
+  that undoes it while the fact is still as it left it. Each fact keeps the accounts whose mail
+  it came from, and a model is given it only where `AiPrefs::allows_all` lets it have all of
+  them (`privacy.rs`). A run an arriving message started writes "To review", never pinned. Each
+  write reads the file again and merges with it by fact revision, keeping deletions, so a copy
+  the login agent wrote meanwhile isn't lost (`merging.rs`). A locked or newer book is never
+  written over; a damaged one is set aside (`reading.rs` reads it entry by entry).
 - **Drafted replies** (`session/ai/drafting.rs`, `ai.autoDrafts`): in an account the person
   turned it on for, a message Needs me marks gets a reply written as above (the message it
   answers, the person's style, gaps in brackets for what only they know), built as Reply

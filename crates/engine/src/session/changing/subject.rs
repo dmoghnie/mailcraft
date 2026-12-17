@@ -336,7 +336,8 @@ impl Session {
                 | Undo::ContactGroup { .. }
                 | Undo::TaskMade { .. }
                 | Undo::TaskWas { .. }
-                | Undo::DraftSaved { .. } => {}
+                | Undo::DraftSaved { .. }
+                | Undo::Memory { .. } => {}
             }
         }
         // In the list kept in memory until its folder is read again.
