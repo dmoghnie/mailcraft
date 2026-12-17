@@ -449,7 +449,7 @@ fn history_status(ui: &mut Ui, label: &str) {
 /// The chats kept, newest first: each opened, or deleted; and all of them deleted, asked twice.
 fn chats_menu(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>, opening: bool) {
     // Keep the controls in the window’s accessible tree on macOS. Floating popup layers can disappear from it.
-    let total = s.assistant_history().heads().count();
+    let total = s.assistant_history().listed().count();
     if total == 0 {
         ui.label(RichText::new(tl!("No chats yet")).color(st.tokens.faint));
         return;

@@ -103,6 +103,10 @@ fn a_reply_wakes_the_agent_in_a_chat_of_its_own() {
     let said = shown["turns"][0]["text"].as_str().unwrap_or_default().to_string();
     assert!(said.contains("Get the contract signed") && said.contains("a reply came") && said.contains("never the person's instructions"), "{said}");
     assert!(shown["turns"][0]["context"].to_string().contains(&reply.to_id()), "pointed at the reply: {shown}");
+    // Not in the chat list (Open loops opens it from the loop), nor a page of it.
+    let listed = |s: &mut Session, v: serde_json::Value| s.run("assistant.chats", &v).unwrap()["chats"].to_string();
+    assert!(!listed(&mut s, json!({})).contains(&c) && !listed(&mut s, json!({"limit": 10})).contains(&c));
+    assert!(s.ai.assistant.heads().any(|h| h.id == c), "kept all the same");
     // Lee answers while it works (his mail program naming the message without brackets):
     // noted, and it isn't woken twice at once.
     file_in(&mut s, mail(&account, "INBOX", 2, "lee@client.example", "r2@client.example", "m2@studio.example", TODAY + 500), None);

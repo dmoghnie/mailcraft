@@ -514,13 +514,14 @@ pub struct Assistant {
 }
 
 impl Assistant {
-    /// A page in descending creation order. The cursor remains usable when its chat is deleted.
+    /// A page of the chats listed ([`Assistant::listed`]) in descending creation order. The cursor
+    /// remains usable when its chat is deleted.
     pub fn history_page(&self, query: &str, cursor: Option<&(i64, u64, String)>, limit: usize) -> (Vec<&ChatHead>, Option<(i64, u64, String)>) {
         let query = query.trim().to_lowercase();
         let limit = limit.clamp(1, 100);
         let boundary = cursor.map(|(created, serial, id)| (*created, *serial, id.as_str()));
         let mut rows: Vec<_> = self
-            .heads()
+            .listed()
             .filter(|h| query.is_empty() || h.title.to_lowercase().contains(&query))
             .map(|h| ((h.created, h.id.strip_prefix('c').and_then(|n| n.parse::<u64>().ok()).unwrap_or_default(), h.id.as_str()), h))
             .filter(|(key, _)| boundary.is_none_or(|end| *key < end))
@@ -536,6 +537,12 @@ impl Assistant {
     /// The chats kept, newest first.
     pub fn heads(&self) -> impl Iterator<Item = &ChatHead> {
         self.heads.iter().rev()
+    }
+
+    /// The chats the chat list shows, newest first: not those the agent was woken in for an
+    /// open loop, which Open loops opens from each loop.
+    pub fn listed(&self) -> impl Iterator<Item = &ChatHead> {
+        self.heads().filter(|h| h.automation_origin != Some(AutomationOrigin::Loop))
     }
 
     /// The scripts kept, once read ([`Session::assistant_scripts`] reads them).
