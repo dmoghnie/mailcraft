@@ -567,8 +567,8 @@ this Mac, and it talks only to your own mail servers and the models you added.
   Signing out (`SIGTERM`) ends it the same way, within launchd's 30 s.
 - **Energy:** between passes it sleeps on a condition variable: woken by mail coming, its socket
   or a signal, at most once a second however often it's asked, and otherwise every 20 s for what
-  comes due by the clock (`background/waking.rs`); a test measures at most one pass in five
-  seconds left alone. On battery or in Low Power Mode (`pmset`, looked at every five minutes,
+  comes due by the clock (`background/waking.rs`); a test finds at most one pass in five
+  seconds once it has settled, left alone. On battery or in Low Power Mode (`pmset`, looked at every five minutes,
   `background/power.rs`), what's done only ahead of need waits (`Session::set_low_power`):
   summaries' texts and search indexes made ready before any search, and search by meaning's
   passes.
