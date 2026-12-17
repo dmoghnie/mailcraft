@@ -68,8 +68,8 @@ pub use ai::{AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageD
 #[cfg(test)]
 pub(crate) use ai::{NearestFound, QueryVector, shape_of};
 pub(crate) use ai::{
-    about_commands, ai_commands, always_commands, assistant_commands, digest_commands, drafting_commands, mcp_server_commands, memory_commands, needs_me_commands,
-    rewriting_commands, rule_words_commands, spam_check_commands, standing_commands, style_commands, triage_commands,
+    about_commands, ai_commands, always_commands, assistant_commands, digest_commands, drafting_commands, mcp_server_commands, memory_commands,
+    needs_me_commands, rewriting_commands, rule_words_commands, spam_check_commands, standing_commands, style_commands, triage_commands,
 };
 #[doc(hidden)]
 pub use ai::{run_script_against, script_answer_against};
