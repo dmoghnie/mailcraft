@@ -302,3 +302,20 @@ fn undo_all_puts_a_move_back() {
     assert_eq!(message(&mut s, "INBOX", STORYBOARD).key.folder, "INBOX");
     assert_eq!(s.undo_given, given);
 }
+
+/// A folder inside Deleted Items or Junk Email (a folder deleted goes into Deleted Items whole)
+/// is emptied, or expires, with it: a move there is asked, as one to Deleted Items itself is.
+#[test]
+fn a_move_into_a_folder_inside_deleted_items_is_asked() {
+    let mut s = ready("allow-bin-folder");
+    allow(&mut s, "moveMessages");
+    let trash = s.account("sample").and_then(|a| a.folder(mailcraft_model::FolderRole::Trash)).map(|f| f.path.clone()).unwrap();
+    s.run("folder.create", &json!({"account": "sample", "parent": trash, "name": "Old projects"})).unwrap();
+    let inside = s.account("sample").and_then(|a| a.folders.iter().find(|f| f.path.ends_with("Old projects"))).map(|f| f.path.clone()).unwrap();
+    assert_ne!(inside, trash);
+    s.take_jobs();
+    let story = id_of(&mut s, STORYBOARD);
+    let c = proposing(&mut s, &[("move_messages", json!({"ids": [story], "folder": inside}))]);
+    assert_eq!(states(&mut s, &c), ["proposed"], "{}", chat(&mut s, &c));
+    assert_eq!(message(&mut s, "INBOX", STORYBOARD).key.folder, "INBOX", "nothing moved");
+}

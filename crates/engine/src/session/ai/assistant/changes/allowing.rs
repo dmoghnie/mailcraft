@@ -26,9 +26,7 @@ impl Session {
             Change::Move { keys, to } => {
                 let bin = |k: &MessageKey| match to {
                     MoveTarget::Role(r) => matches!(r, FolderRole::Trash | FolderRole::Junk),
-                    MoveTarget::Folder(f) => [FolderRole::Trash, FolderRole::Junk]
-                        .iter()
-                        .any(|r| self.account(&k.account).and_then(|a| a.folder(*r)).is_some_and(|folder| folder.path == *f)),
+                    MoveTarget::Folder(f) => self.in_bin(&k.account, f),
                 };
                 if keys.iter().any(bin) {
                     return Err(Why::NotReversible);
@@ -62,6 +60,18 @@ impl Session {
             | Change::Retire { .. }
             | Change::Instructions { .. } => Err(Why::NotReversible),
         }
+    }
+
+    /// Whether folder `path` of `account` is its Deleted Items or Junk Email, or a folder in
+    /// either (a folder deleted goes into Deleted Items whole): what's there can be emptied or
+    /// expire for good, so a move there is never made unasked.
+    fn in_bin(&self, account: &str, path: &str) -> bool {
+        let Some(a) = self.account(account) else { return false };
+        let delimiter = self.delimiter(account);
+        [FolderRole::Trash, FolderRole::Junk]
+            .iter()
+            .filter_map(|r| a.folder(*r))
+            .any(|bin| path == bin.path || delimiter.is_some_and(|d| path.strip_prefix(bin.path.as_str()).is_some_and(|rest| rest.starts_with(d))))
     }
 
     /// Where `chat`'s changes come from, for a rule: chats, or the automation it runs; none for
