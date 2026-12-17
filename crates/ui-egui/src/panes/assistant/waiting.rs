@@ -187,6 +187,8 @@ pub(super) fn rail(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Ac
             heading(ui, &t, tl!("Waiting for you"));
             if items.is_empty() {
                 ui.label(RichText::new(tl!("Nothing waits for you")).color(t.dim));
+                // What was approved from here is still undone from here once nothing waits.
+                selection::approved_lately(ui, s, &t, &mut st.assistant.picked, acts);
             } else {
                 list(ui, s, &t, st, items, acts);
             }

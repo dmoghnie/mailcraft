@@ -221,3 +221,26 @@ fn the_review_inbox_shows_by_kind_and_opens_from_activity() {
     settle(&ctx, &mut a);
     assert!(has(&texts(&ctx, &mut a), &flag));
 }
+
+/// The last change waiting, allowed from the rail: nothing waits any more, and it's still
+/// listed there as approved, with its Undo, which puts it back.
+#[test]
+fn the_last_change_approved_from_the_rail_is_undone_there() {
+    let (mut a, ctx) = ready("review-inbox-last");
+    a.run("assistant.pane", json!({"on": true}));
+    let id = a.session.list.first().map(|m| m.key.to_id()).unwrap();
+    a.run("assistant.send", json!({"text": "Flag Zoe's mail"}));
+    let chat = a.ui.assistant.chat.clone().unwrap();
+    answers(&mut a, &chat, "", &[("mark_messages", json!({"ids": [id], "flagged": true}))]);
+    a.run("assistant.send", json!({"text": "Read the agenda"}));
+    a.ui.assistant.expanded = true;
+    settle(&ctx, &mut a);
+    let flag = a.ui.assistant.review.item(&chat, "call_0").map(|i| i.what.clone()).expect("listed");
+    click_top(&ctx, &mut a, "Allow");
+    settle(&ctx, &mut a);
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Nothing waits for you") && has(&t, "Approved just now"), "{t:?}");
+    click_top(&ctx, &mut a, &format!("Undo: {flag}"));
+    settle(&ctx, &mut a);
+    assert!(a.session.ai.assistant.chat(&chat).and_then(|c| c.run("call_0")).is_some_and(|r| r.undone), "undone");
+}
