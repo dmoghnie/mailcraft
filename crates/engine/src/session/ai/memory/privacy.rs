@@ -17,9 +17,11 @@ const KEY_STARTS: [&str; 6] = ["sk-", "sk_live_", "ghp_", "github_pat_", "xoxb-"
 
 /// Whether `profile` may be given `fact`: allowed mail of every account it came from (with none,
 /// what any question with no mail may be given), and it isn't a suggestion the person hasn't
-/// kept. Reach per account, the local-only switch and a plugin's accounts all apply.
+/// kept. Reach per account, the local-only switch and a plugin's accounts all apply. An outside
+/// agent, which `allows_all` lets read every account's mail, is given none: outside agents don't
+/// read MailCraft's own memory (the owner's choice, for now).
 pub fn visible(fact: &Fact, profile: &AiProfile, prefs: &AiPrefs) -> bool {
-    fact.for_model() && prefs.allows_all(profile, &fact.sources)
+    !profile.agent && fact.for_model() && prefs.allows_all(profile, &fact.sources)
 }
 
 /// The accounts a fact written now comes from: those whose mail the chat holds, and those of

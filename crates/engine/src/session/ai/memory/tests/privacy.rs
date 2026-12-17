@@ -81,3 +81,13 @@ fn sources_are_the_chats_accounts_and_the_links() {
     assert_eq!(sources_for(&nine, &[]), None, "none dropped to fit");
     assert_eq!(sources_for(&["bad\u{0}id".into()], &[]), None);
 }
+
+#[test]
+fn an_outside_agent_is_given_no_fact() {
+    let prefs = prefs();
+    let agent = AiProfile { agent: true, ..cloud() };
+    assert!(prefs.allows_all(&agent, &["home".to_string()]), "it reads every account's mail");
+    for sources in [&[][..], &["home"], &["work"]] {
+        assert!(!visible(&from(sources), &agent, &prefs), "{sources:?}");
+    }
+}
