@@ -36,6 +36,7 @@ fn a_window_after_the_background_process_has_it_yield() {
         &root,
         move || {
             *counted.lock().unwrap() += 1;
+            let theirs = Arc::clone(&theirs);
             std::thread::spawn(move || {
                 std::thread::sleep(Duration::from_millis(100));
                 theirs.lock().unwrap().take();
@@ -264,4 +265,39 @@ fn a_running_mailcraft_that_doesnt_answer_is_asked_once() {
     assert_eq!(accepted, 1, "asked once, after {took:?}");
     assert!(took < TIMEOUT * 2, "{took:?}");
     let _ = std::fs::remove_dir_all(path.parent().unwrap());
+}
+
+/// A background process that took its lock and looked at the window's before the window took
+/// it, but doesn't listen yet: the window's first asks don't reach it. Asked again while the
+/// window waits, it's reached once it listens, and lets go; asked once, it never learned of the
+/// window and kept the data folder.
+#[test]
+fn a_background_process_not_listening_yet_is_asked_again() {
+    let root = root("not-listening");
+    let BackgroundStart::Active(working) = background_start(&root).unwrap() else { panic!("nobody else is there") };
+    let working = Arc::new(Mutex::new(Some(working)));
+    let asks = Arc::new(Mutex::new(0));
+    let (theirs, counted) = (Arc::clone(&working), Arc::clone(&asks));
+    let started = window_start(
+        &root,
+        move || {
+            let mut n = counted.lock().unwrap();
+            *n += 1;
+            if *n < 3 {
+                // Its socket isn't there yet.
+                return Err(std::io::ErrorKind::NotFound.into());
+            }
+            let theirs = Arc::clone(&theirs);
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(50));
+                theirs.lock().unwrap().take();
+            });
+            Ok(Answer::Yielding)
+        },
+        Duration::from_secs(5),
+    )
+    .unwrap();
+    assert!(matches!(started, WindowStart::Ours(_, Background::Yielded)), "{started:?}");
+    assert_eq!(*asks.lock().unwrap(), 3, "asked until reached, then no more");
+    let _ = std::fs::remove_dir_all(root);
 }

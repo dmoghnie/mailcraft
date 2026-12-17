@@ -7,8 +7,9 @@
 //! - the background process takes `background.lock`, then looks at `foreground.lock`: held, it
 //!   lets its own go and waits on standby ([`background_start`]);
 //! - the window takes `foreground.lock`, then looks at `background.lock`: held, it asks the
-//!   background process to yield over the single-instance socket and waits for its lock to go
-//!   ([`window_start`]).
+//!   background process to yield over the single-instance socket and waits for its lock to go,
+//!   asking again while the ask doesn't reach it (one just starting listens a moment after it
+//!   took its lock) ([`window_start`]).
 //!
 //! The waiting process takes `foreground.lock` to learn it's free and lets it go at once
 //! ([`standby_until_free`]); it starts work again only once it stays free for a grace period.
@@ -45,6 +46,8 @@ pub const TAKE_WAIT: Duration = Duration::from_secs(2);
 pub const YIELD_WAIT: Duration = Duration::from_secs(30);
 /// How long the window's lock must stay free before the background process works again.
 pub const GRACE: Duration = Duration::from_secs(15);
+/// How often a window asks a background process it didn't reach again.
+pub const ASK_AGAIN: Duration = Duration::from_millis(250);
 /// How often a wait looks again.
 const POLL: Duration = Duration::from_millis(25);
 /// How many times an ask is made while the socket's key isn't in place yet.
@@ -252,22 +255,57 @@ pub enum WindowStart {
 }
 
 /// A window (or the CLI) starting on `root`: the window lock first, then a look at the
-/// background's; one working there is asked to yield (`ask`, over the socket: its answer doesn't
-/// matter, a process just starting has no socket yet) and waited for, `wait` at most.
-pub fn window_start(root: &Path, ask: impl FnOnce() -> std::io::Result<Answer>, wait: Duration) -> std::io::Result<WindowStart> {
+/// background's; one working there is asked to yield (`ask`, over the socket) and waited for,
+/// `wait` at most. A background process just starting holds its lock a moment before it listens,
+/// and looks at the window's lock only once, before that: an ask that doesn't reach it is made
+/// again while waiting ([`ASK_AGAIN`]), or it would never learn of the window and keep the data
+/// folder.
+pub fn window_start(root: &Path, ask: impl FnMut() -> std::io::Result<Answer>, wait: Duration) -> std::io::Result<WindowStart> {
     let Some(lease) = take_foreground(root)? else { return Ok(WindowStart::Elsewhere) };
     if !background_held(root) {
         return Ok(WindowStart::Ours(lease, Background::None));
     }
-    match ask() {
-        Ok(answer) => log::info!("background work asked to yield: {answer:?}"),
-        Err(e) => log::info!("background work not reached ({e}): waiting for it all the same"),
-    }
-    let gone = if wait_background_free(root, wait) { Background::Yielded } else { Background::StillThere };
+    let gone = if wait_asking(root, ask, wait) { Background::Yielded } else { Background::StillThere };
     if gone == Background::StillThere {
         log::warn!("background work still has the data folder after {}s", wait.as_secs());
     }
     Ok(WindowStart::Ours(lease, gone))
+}
+
+/// Ask the background process on `root` to yield, again while it isn't reached, and wait at most
+/// `wait` for its lock to go: whether it went. Once answered (or not answered in time, which
+/// asking again would only wait out again) it isn't asked again.
+fn wait_asking(root: &Path, mut ask: impl FnMut() -> std::io::Result<Answer>, wait: Duration) -> bool {
+    let until = Instant::now() + wait;
+    let mut answered = false;
+    let mut unreached: Option<Instant> = None;
+    loop {
+        if !answered && unreached.is_none_or(|at| at.elapsed() >= ASK_AGAIN) {
+            match ask() {
+                Ok(answer) => {
+                    log::info!("background work asked to yield: {answer:?}");
+                    answered = true;
+                }
+                Err(e) if matches!(e.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock) => {
+                    log::info!("background work didn't answer ({e}): waiting for it all the same");
+                    answered = true;
+                }
+                Err(e) => {
+                    if unreached.is_none() {
+                        log::info!("background work not reached ({e}): asking again while waiting");
+                    }
+                    unreached = Some(Instant::now());
+                }
+            }
+        }
+        if !background_held(root) {
+            return true;
+        }
+        if Instant::now() >= until {
+            return false;
+        }
+        std::thread::sleep(POLL);
+    }
 }
 
 /// What a socket asks of the running MailCraft, besides a launch's hand-over.
