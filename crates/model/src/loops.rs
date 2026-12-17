@@ -262,6 +262,8 @@ pub struct LoopSend {
     pub message_id: String,
     /// The delivery reports' envelope id it was sent with (random, never personal).
     pub envid: String,
+    /// When it goes: held in the Outbox, the time it's held until, which the limits count it by
+    /// ([`used`]).
     pub at: i64,
     pub by: SentBy,
     pub recipients: Vec<RcptState>,

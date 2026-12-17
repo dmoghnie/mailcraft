@@ -277,7 +277,10 @@ impl Session {
         let receipts = item.approval.as_ref().is_some_and(|a| a.receipts);
         let prepared = self.loop_prepare(&item, out, receipts)?;
         let now = self.clock.now;
-        let counted = used(self.loop_items(), &item.account, now);
+        // Counted when it goes, among what goes about then: a chaser held over a weekend goes
+        // with every other held till Monday.
+        let goes = prepared.compose.send_after.unwrap_or(now);
+        let counted = used(self.loop_items(), &item.account, goes);
         let cx = Context {
             now,
             limits: Limits::default(),
@@ -344,8 +347,8 @@ impl Session {
             outbox: held,
             message_id: tracked.message_id.clone(),
             envid: p.compose.dsn.as_ref().map(|d| d.envid.clone()).unwrap_or_default(),
-            // When it was asked for: held, it counts against the limits from now.
-            at: now,
+            // When it goes: what the limits count it by.
+            at: tracked.held_until.unwrap_or(now),
             by: SentBy::Agent,
             subject: p.compose.subject.clone(),
             recipients: recipients.iter().map(|a| RcptState { addr: a.clone(), ..RcptState::default() }).collect(),

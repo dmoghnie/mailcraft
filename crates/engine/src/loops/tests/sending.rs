@@ -238,6 +238,24 @@ fn a_mail_woken_run_that_read_other_mail_is_asked() {
     assert!(!s.loop_run_of(&mine, &l).started_by_mail);
 }
 
+/// Loop `n` of `account`, approved, drafting a chaser: it sent Dana a message a day before NOW
+/// in the approved conversation, and no reply came.
+fn chasing(n: u32, account: &str) -> LoopItem {
+    let first = LoopSend {
+        message_id: "s1@studio.example".into(),
+        at: NOW - DAY,
+        by: SentBy::Agent,
+        recipients: vec![RcptState { addr: DANA.into(), ..RcptState::default() }],
+        ..LoopSend::default()
+    };
+    let l = dana_loop(n, account, true);
+    let approval = l.approval.clone().map(|mut a| {
+        a.thread_ids.insert("s1@studio.example".into());
+        a
+    });
+    LoopItem { state: LoopState::Drafting, sends: vec![first], approval, ..l }
+}
+
 /// A chaser (a second message with no reply since the first) waits for the person's work hours:
 /// asked on a Saturday it goes on Monday at 08:00; an answer to a reply goes after the hold.
 #[test]
@@ -247,28 +265,13 @@ fn a_chaser_waits_for_work_hours() {
     // to Friday, 08:00 to 17:00.
     let saturday = NOW + 3 * DAY - 2 * 3_600;
     let monday = NOW + 5 * DAY - 4 * 3_600;
-    let first = LoopSend {
-        message_id: "s1@studio.example".into(),
-        at: NOW - DAY,
-        by: SentBy::Agent,
-        recipients: vec![RcptState { addr: DANA.into(), ..RcptState::default() }],
-        ..LoopSend::default()
-    };
-    let chasing = |n| {
-        let l = dana_loop(n, &account, true);
-        let approval = l.approval.clone().map(|mut a| {
-            a.thread_ids.insert("s1@studio.example".into());
-            a
-        });
-        LoopItem { state: LoopState::Drafting, sends: vec![first.clone()], approval, ..l }
-    };
     s.set_clock(saturday, 0);
-    let l = chasing(1);
+    let l = chasing(1, &account);
     s.loop_add(l.clone()).unwrap();
     let sent = s.loop_send(&LoopOutgoing { subject: Some("Contract".into()), ..says(&l, "Just checking in") }, &asker()).unwrap();
     assert!(matches!(sent, LoopSent::Held { until, .. } if until == monday), "{sent:?}");
     // A reply came since: the answer goes after the hold alone.
-    let mut l = chasing(2);
+    let mut l = chasing(2, &account);
     l.noted(LoopEvent { at: NOW, kind: EventKind::Reply, ..LoopEvent::default() });
     s.loop_add(l.clone()).unwrap();
     let sent = s.loop_send(&says(&l, "Thanks"), &asker()).unwrap();
@@ -301,4 +304,25 @@ fn the_limits_hold_across_a_restart() {
     let l = dana_loop(5, &account, true);
     s.loop_add(l.clone()).unwrap();
     assert!(matches!(s.loop_send(&says(&l, "Any news?"), &asker()).unwrap(), LoopSent::Held { .. }));
+}
+
+/// A chaser held over the weekend counts against the limits when it goes, among the others held
+/// till then: Dana has three on Monday morning, and a fourth asked for on Sunday is asked.
+#[test]
+fn held_chasers_count_against_the_limits_when_they_go() {
+    let (mut s, account) = studio("loops-send-weekend");
+    let saturday = NOW + 3 * DAY - 2 * 3_600;
+    let monday = NOW + 5 * DAY - 4 * 3_600;
+    s.set_clock(saturday, 0);
+    for n in 1..=3 {
+        let l = chasing(n, &account);
+        s.loop_add(l.clone()).unwrap();
+        let sent = s.loop_send(&LoopOutgoing { subject: Some("Contract".into()), ..says(&l, "Just checking in") }, &asker()).unwrap();
+        assert!(matches!(sent, LoopSent::Held { until, .. } if until == monday), "{sent:?}");
+    }
+    s.set_clock(NOW + 4 * DAY, 0);
+    let l = chasing(4, &account);
+    s.loop_add(l.clone()).unwrap();
+    let sent = s.loop_send(&LoopOutgoing { subject: Some("Contract".into()), ..says(&l, "Just checking in") }, &asker()).unwrap();
+    assert_eq!(sent, LoopSent::Asked(Why::RecipientDaily(DANA.into())));
 }
