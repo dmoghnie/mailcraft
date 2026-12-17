@@ -35,3 +35,7 @@ ring = "0.17"
 [[test]]
 name = "chrome_host"
 path = "tests/chrome_host/native.rs"
+
+[[test]]
+name = "background"
+path = "tests/background/taking_over.rs"
