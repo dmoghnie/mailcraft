@@ -79,7 +79,7 @@ fn summing_up_a_chats_start_shows_until_its_question_goes() {
     let (mut a, ctx) = ready("assistant-summing");
     let id = a.session.prefs.ai.profiles[0].id.clone();
     let small =
-        json!({"id": id, "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small", "context": 24576, "maxTokens": 512});
+        json!({"id": id, "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small", "context": 16384, "maxTokens": 512});
     a.run("ai.saveProfile", small);
     a.run("assistant.pane", json!({"on": true}));
     let story = a.session.list.first().map(|m| m.key.to_id()).unwrap();
