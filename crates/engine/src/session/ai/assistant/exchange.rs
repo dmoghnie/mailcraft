@@ -544,6 +544,7 @@ impl Session {
             r.result = not_decided.into();
         }
         let mut results = Vec::new();
+        let mut loops_declined = Vec::new();
         for c in &calls {
             // What became of the changes a script proposed comes after what it came to.
             let proposed = script::decided(chat, &c.id);
@@ -556,6 +557,9 @@ impl Session {
                 RunState::Proposed => {
                     run.state = RunState::Declined;
                     run.result = not_decided.into();
+                    if run.tool == mailcraft_model::loops::SEND_IN_LOOP {
+                        loops_declined.push(c.id.clone());
+                    }
                 }
                 RunState::Waiting if scripting => {
                     run.state = RunState::Failed;
@@ -580,6 +584,10 @@ impl Session {
             }
         }
         self.scripts_stopped(chat);
+        // A loop that waited on a message left undecided drafts again.
+        for call in loops_declined {
+            self.loop_send_declined(&chat.id, &call);
+        }
         results
     }
 

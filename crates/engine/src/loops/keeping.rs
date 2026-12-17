@@ -101,8 +101,8 @@ impl Session {
         self.loops.items.iter().find(|l| l.id == id).cloned().ok_or_else(|| no_loop(id))
     }
 
-    /// `items` made the loops (pruned), and written.
-    fn loops_keep(&mut self, items: Vec<LoopItem>) -> Result<(), CmdError> {
+    /// Whether the loops can be changed now: read, and not sealed with a key this keychain hasn't.
+    pub(crate) fn loops_writable(&mut self) -> Result<(), CmdError> {
         self.loops_load();
         if self.loops.locked {
             return Err(CmdError::Disabled("the open loops are locked: their key isn't in this computer's keychain".into()));
@@ -111,6 +111,12 @@ impl Session {
         if self.loops.unread {
             return Err(CmdError::Failed("the open loops couldn't be read, so they aren't saved over: try again once MailCraft starts again".into()));
         }
+        Ok(())
+    }
+
+    /// `items` made the loops (pruned), and written.
+    fn loops_keep(&mut self, items: Vec<LoopItem>) -> Result<(), CmdError> {
+        self.loops_writable()?;
         let items = pruned(items, self.clock.now);
         self.keep_sealed_doc(LOOPS_DOC, &Written { loops: &items }).map_err(|e| CmdError::Failed(e.to_string()))?;
         self.loops.items = items;
@@ -132,11 +138,32 @@ impl Session {
 
     /// `trigger` happened to loop `id`: the loop after it kept, and whether the agent is woken.
     pub(crate) fn loop_step(&mut self, id: &str, trigger: Trigger) -> Result<Step, CmdError> {
+        self.loop_step_then(id, trigger, |_| {})
+    }
+
+    /// `trigger` happened to loop `id`, and `then` changed the loop after it further: kept as one
+    /// change.
+    pub(crate) fn loop_step_then(&mut self, id: &str, trigger: Trigger, then: impl FnOnce(&mut LoopItem)) -> Result<Step, CmdError> {
         let item = self.loop_item(id)?;
-        let step = next(&item, trigger, self.clock.now).map_err(|e| CmdError::Disabled(e.to_string()))?;
-        let items = self.loops.items.iter().map(|l| if l.id == id { step.item.clone() } else { l.clone() }).collect();
-        self.loops_keep(items)?;
+        let mut step = next(&item, trigger, self.clock.now).map_err(|e| CmdError::Disabled(e.to_string()))?;
+        then(&mut step.item);
+        self.loop_put(step.item.clone())?;
         Ok(step)
+    }
+
+    /// Loop `id` changed by `change` (no trigger: what the state machine doesn't say), kept.
+    pub(crate) fn loop_update(&mut self, id: &str, change: impl FnOnce(&mut LoopItem)) -> Result<LoopItem, CmdError> {
+        let mut item = self.loop_item(id)?;
+        change(&mut item);
+        item.updated = self.clock.now;
+        self.loop_put(item.clone())?;
+        Ok(item)
+    }
+
+    /// `item` kept in the place of the loop of its id.
+    fn loop_put(&mut self, item: LoopItem) -> Result<(), CmdError> {
+        let items = self.loops.items.iter().map(|l| if l.id == item.id { item.clone() } else { l.clone() }).collect();
+        self.loops_keep(items)
     }
 
     /// Loop `id` deleted.

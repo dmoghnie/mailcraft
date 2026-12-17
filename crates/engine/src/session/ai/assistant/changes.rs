@@ -17,6 +17,7 @@ use crate::Session;
 use crate::session::MoveTarget;
 
 mod instructions;
+mod loop_send;
 mod new_folder;
 mod new_rule;
 mod rule_changes;
@@ -88,6 +89,8 @@ pub(super) enum Change {
         account: Option<String>,
         text: String,
     },
+    /// An open loop's message, sent (held in the Outbox) once approved.
+    LoopSend(Box<mailcraft_model::loops::LoopOutgoing>),
 }
 
 impl Change {
@@ -98,6 +101,7 @@ impl Change {
                 keys.iter().map(MessageKey::to_id).collect()
             }
             Change::Write { reply_to, .. } => reply_to.iter().map(MessageKey::to_id).collect(),
+            Change::LoopSend(out) => out.reply_to.iter().cloned().collect(),
             Change::Pim { .. }
             | Change::Keep(..)
             | Change::Retire { .. }
@@ -151,6 +155,7 @@ impl Change {
                 }
             }
             Change::Pim { what, .. } => what.clone(),
+            Change::LoopSend(out) => loop_send::card_line(out),
             Change::Instructions { account, text } => s.instructions_line(account.as_deref(), text),
             Change::Folder(f) => f.what(s),
             Change::Rule(r) => new_rule::card_line(s, r),
@@ -224,6 +229,7 @@ impl Session {
                 Ok(Change::Categorize { keys, name: c.name.clone(), keyword: c.keyword.clone(), on: b("on").unwrap_or(true) })
             }
             "write_message" => self.write_of(chat, input),
+            mailcraft_model::loops::SEND_IN_LOOP => self.loop_send_of(chat, input),
             "retire-script" => {
                 if !self.assistant_profile(chat).map_err(|e| said(&e))?.scripts {
                     return Err("scripts are turned off for this model".into());
@@ -344,6 +350,7 @@ impl Session {
             }
             Change::Pim { change, .. } => return self.apply_pim(*change),
             Change::Instructions { account, text } => self.instructions_changed(account.as_deref(), &text),
+            Change::LoopSend(out) => self.loop_send_approved(&out).map_err(|e| said(&e)),
             Change::Folder(f) => self.make_folder(f),
             Change::Rule(r) => self.add_rule_made(*r),
             Change::RuleChanged { was, now } => self.change_rule_made(*was, *now),

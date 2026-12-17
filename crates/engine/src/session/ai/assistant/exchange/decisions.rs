@@ -53,6 +53,10 @@ impl Session {
         for (child, why) in refused {
             self.refused_mcp_approval(id, &child, why);
         }
+        // A loop that waited on a message declined drafts again.
+        for c in open.iter().filter(|c| !approve && c.name == mailcraft_model::loops::SEND_IN_LOOP) {
+            self.loop_send_declined(id, &c.id);
+        }
         if open.is_empty() {
             return Err(CmdError::Disabled("nothing proposed waits for that".into()));
         }

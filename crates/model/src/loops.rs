@@ -49,6 +49,16 @@ pub const APPROVAL_DAYS: std::ops::RangeInclusive<i64> = 1..=90;
 pub const APPROVAL_DAYS_DEFAULT: i64 = 30;
 /// Wakes that fail in a row before a loop waits for the person whatever comes.
 pub const FAILED_WAKES_MOST: u8 = 3;
+/// The tool the agent sends a loop's message with: its proposal's name when the person is asked.
+pub const SEND_IN_LOOP: &str = "send_in_loop";
+/// Minutes the agent's messages wait in the Outbox, to be cancelled, before they go: 1 to 60,
+/// and 5 unless the person chose.
+pub const HOLD_MINS: std::ops::RangeInclusive<u32> = 1..=60;
+pub const HOLD_MINS_DEFAULT: u32 = 5;
+/// The longest message the agent writes in a loop, in bytes.
+pub const LOOP_BODY_MOST: usize = 64 << 10;
+/// The longest subject it gives one, in characters.
+pub const LOOP_SUBJECT_MOST: usize = 500;
 
 /// An address as long as one may be (RFC 5321's path).
 const ADDRESS_MOST: usize = 256;
@@ -255,6 +265,27 @@ pub struct LoopSend {
     pub at: i64,
     pub by: SentBy,
     pub recipients: Vec<RcptState>,
+    /// Its subject: a follow-up to it, before it's listed in Sent, answers with it.
+    pub subject: String,
+    /// It used one of the thread approval's follow-ups (sent without asking): given back if it's
+    /// cancelled before it goes.
+    pub counted: bool,
+}
+
+/// A message the agent asks to send in a loop: what it says, and what it gives of whom it goes to,
+/// its subject and the message it answers; what it leaves out is the loop's (the message it
+/// answers is the conversation's newest, its sender answered, its subject kept).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LoopOutgoing {
+    pub loop_id: String,
+    /// What it says (at most [`LOOP_BODY_MOST`] bytes).
+    pub body: String,
+    pub to: Vec<String>,
+    pub cc: Vec<String>,
+    /// At most [`LOOP_SUBJECT_MOST`] characters.
+    pub subject: Option<String>,
+    /// The message it answers, by its key's id (`account:validity:uid:folder`).
+    pub reply_to: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -442,7 +473,9 @@ impl LoopState {
 }
 
 impl ThreadApproval {
-    fn sound(self) -> ThreadApproval {
+    /// Made sound: its addresses and Message-IDs as kept, each within its cap; its count at most
+    /// [`FOLLOW_UPS_MOST`]; expiring at most [`APPROVAL_DAYS`] after it was approved.
+    pub fn sound(self) -> ThreadApproval {
         let most = self.approved_at.saturating_add(APPROVAL_DAYS.end().saturating_mul(DAY));
         ThreadApproval {
             account: cut_bytes(&self.account, ID_MOST),
@@ -461,7 +494,13 @@ impl LoopSend {
     fn sound(self) -> LoopSend {
         let mut recipients: Vec<RcptState> = self.recipients.into_iter().filter_map(RcptState::sound).collect();
         recipients.truncate(PEOPLE_MOST);
-        LoopSend { message_id: message_id(&self.message_id).unwrap_or_default(), envid: cut_bytes(&self.envid, ID_MOST), recipients, ..self }
+        LoopSend {
+            message_id: message_id(&self.message_id).unwrap_or_default(),
+            envid: cut_bytes(&self.envid, ID_MOST),
+            subject: cut(&self.subject, LOOP_SUBJECT_MOST),
+            recipients,
+            ..self
+        }
     }
 }
 

@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::session::{ListFilter, Row, SearchScope, View};
 use crate::{CmdError, Session, sample};
 
-const NOW: i64 = 1_791_979_200;
+pub(crate) const NOW: i64 = 1_791_979_200;
 
 /// What a test made in the temporary folder ([`scratch`], [`temp`]): removed when the test's
 /// thread ends, whether the test passed or failed (its sessions have gone by then).
@@ -61,7 +61,7 @@ pub(crate) fn sample_session(name: &str) -> Session {
 
 /// A session on a [`temp`] cache with one account on a server, added with `add` (account.add's
 /// params), and its folders (each a path and its role) as its server lists them on connecting.
-fn server_account(name: &str, add: Value, folders: &[(&str, FolderRole)]) -> (Session, String) {
+pub(crate) fn server_account(name: &str, add: Value, folders: &[(&str, FolderRole)]) -> (Session, String) {
     let mut s = Session::open(Some(temp(name)), mailcraft_model::dates::Clock::new(NOW, 0));
     let id = s.run("account.add", &add).unwrap()["account"].as_str().unwrap().to_string();
     let folders = folders
@@ -120,7 +120,7 @@ fn next_key(s: &Session, account: &str, folder: &str) -> mailcraft_model::Messag
 /// top of the folder's list kept (in place of one under the same key), `raw` kept as its source
 /// (none: not downloaded yet), and the session told the folder changed. A folder with no list
 /// kept yet takes the key's validity, as its first sync would give it.
-fn file_in(s: &mut Session, summary: mailcraft_model::Summary, raw: Option<&[u8]>) -> mailcraft_model::MessageKey {
+pub(crate) fn file_in(s: &mut Session, summary: mailcraft_model::Summary, raw: Option<&[u8]>) -> mailcraft_model::MessageKey {
     let store = s.store.clone().unwrap();
     let key = summary.key.clone();
     let mut st = store.load_folder(&key.account, &key.folder).unwrap();

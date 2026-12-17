@@ -1,0 +1,164 @@
+//! The person approves a loop's proposed message, with what more the loop may send in that
+//! conversation (owner decision 1), read receipts only if they ask (decision 8); or declines it.
+//! Only the person: an agent can't approve its own messages.
+
+use serde_json::{Value, json};
+
+use super::sending::{DANA, asker, says, studio};
+use super::*;
+use crate::tests::NOW;
+use crate::{ChatTurn, CmdError, RunState, Session, ToolRun};
+use mailcraft_model::{AiRole, AiToolCall, AiTurn};
+
+/// A session whose account's mail may go to a model on this computer, and a first message for
+/// Dana proposed in loop 1 (no conversation yet, nothing approved): the session, the account,
+/// the loop.
+fn proposed(name: &str) -> (Session, String, LoopItem) {
+    let (mut s, account) = studio(name);
+    s.run("ai.allow", &json!({"account": account, "reach": "local"})).unwrap();
+    let profile = json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1/", "model": "llama3.2"});
+    s.run("ai.saveProfile", &profile).unwrap();
+    let new = LoopItem::new("l0000000001".into(), "Get the contract signed", &account, super::sending::SAM, CreatedBy::Chat { id: "c1".into() }, NOW);
+    s.loop_add(new.clone()).unwrap();
+    let input = json!({"loop": new.id, "body": "Could you sign the contract this week?", "to": [DANA], "subject": "Contract"});
+    let out = LoopOutgoing { to: vec![DANA.into()], subject: Some("Contract".into()), ..says(&new, "Could you sign the contract this week?") };
+    assert_eq!(s.loop_send(&out, &asker()).unwrap(), LoopSent::Asked(Why::NoApproval), "a first message is always asked");
+    proposed_in(&mut s, &account, input);
+    s.take_jobs();
+    (s, account, new)
+}
+
+/// A chat (`c1`) whose model proposed `input` as `send_in_loop`'s call `k1`, kept as the
+/// assistant's.
+fn proposed_in(s: &mut Session, account: &str, input: Value) {
+    let turn = |turn: AiTurn| ChatTurn {
+        turn,
+        thinking: String::new(),
+        context: Vec::new(),
+        context_text: String::new(),
+        cut: false,
+        stopped: false,
+        at: NOW,
+        sources: Vec::new(),
+    };
+    let call = AiToolCall { id: "k1".into(), name: SEND_IN_LOOP.into(), input };
+    let asked = AiTurn { role: AiRole::User, ..AiTurn::assistant("Ask Dana to sign") };
+    let answered = AiTurn { calls: vec![call], ..AiTurn::assistant("") };
+    let run = ToolRun {
+        script_owner: None,
+        script_base: None,
+        call: "k1".into(),
+        tool: SEND_IN_LOOP.into(),
+        state: RunState::Proposed,
+        what: String::new(),
+        messages: Vec::new(),
+        found: Vec::new(),
+        result: String::new(),
+        part_of: None,
+        input: Value::Null,
+    };
+    let chat = crate::Chat {
+        id: "c1".into(),
+        turns: vec![turn(asked), turn(answered)],
+        runs: vec![run],
+        accounts: vec![account.to_string()],
+        ..crate::Chat::default()
+    };
+    s.chat_put_for_tests(chat);
+}
+
+/// The proposal's card state, as the chat shows it.
+fn card(s: &mut Session) -> Value {
+    s.run("assistant.chat", &json!({"chat": "c1"})).unwrap()["chat"]["runs"][0]["state"].clone()
+}
+
+/// The source of the newest message held in `account`'s Outbox.
+fn newest_held(s: &Session, account: &str) -> String {
+    let store = s.store.as_ref().unwrap();
+    let id = store.outbox(account).iter().map(|i| i.id).max().unwrap();
+    String::from_utf8_lossy(&store.outbox_raw(account, id).unwrap()).into_owned()
+}
+
+/// Approved with two follow-ups and read receipts: the first message is held (using none of
+/// them), and once it has gone the agent's follow-up goes without asking, in that conversation,
+/// asking for a read receipt.
+#[test]
+fn an_approved_first_message_lets_its_follow_ups_go() {
+    let (mut s, account, l) = proposed("loops-approve");
+    let got = s.run("loop.approve", &json!({"loop": l.id, "followUps": 2, "days": 10, "receipts": true})).unwrap();
+    assert_eq!(got["loop"]["state"], "sending", "{got}");
+    assert_eq!(card(&mut s), "done");
+    let item = s.loop_item(&l.id).unwrap();
+    let first = item.sends.last().cloned().unwrap();
+    assert!(!first.counted, "the person approved it: no follow-up used");
+    let a = item.approval.clone().unwrap();
+    assert_eq!((a.sends_left, a.receipts, a.expires_at), (2, true, NOW + 10 * DAY));
+    assert_eq!(a.recipients.iter().map(String::as_str).collect::<Vec<_>>(), [DANA]);
+    assert!(a.holds(&first.message_id), "its own message begins the conversation");
+    let raw = newest_held(&s, &account);
+    assert!(raw.contains("Disposition-Notification-To") && raw.contains("Subject: Contract"), "{raw}");
+    // It went (as the network layer sends it, and says so).
+    s.set_clock(NOW + 6 * 60, 0);
+    s.tick();
+    s.store.as_ref().unwrap().outbox_remove(&account, first.outbox.unwrap()).unwrap();
+    s.loop_step(&l.id, Trigger::Sent).unwrap();
+    let sent = s.loop_send(&says(&l, "Any news on the contract?"), &asker()).unwrap();
+    assert!(matches!(sent, LoopSent::Held { .. }), "{sent:?}");
+    let item = s.loop_item(&l.id).unwrap();
+    assert_eq!(item.approval.map(|a| a.sends_left), Some(1));
+    let raw = newest_held(&s, &account);
+    assert!(raw.contains(&format!("In-Reply-To: <{}>", first.message_id)) && raw.contains("Disposition-Notification-To"), "{raw}");
+}
+
+/// Declined, the loop drafts again and the card says so; on the assistant's own card too. Each
+/// refuses a loop that waits for nothing.
+#[test]
+fn a_declined_message_has_the_loop_draft_again() {
+    let (mut s, account, l) = proposed("loops-decline");
+    let got = s.run("loop.decline", &json!({"loop": l.id})).unwrap();
+    assert_eq!(got["loop"]["state"], "drafting", "{got}");
+    assert_eq!(card(&mut s), "declined");
+    assert!(s.store.as_ref().unwrap().outbox(&account).is_empty());
+    let item = s.loop_item(&l.id).unwrap();
+    assert_eq!(item.timeline.last().map(|e| e.kind), Some(EventKind::Declined));
+    for id in ["loop.approve", "loop.decline"] {
+        assert!(matches!(s.run(id, &json!({"loop": l.id})), Err(CmdError::Disabled(_))), "{id}");
+    }
+    // Declined on the chat's card.
+    let (mut s, _, l) = proposed("loops-decline-card");
+    s.run("assistant.decide", &json!({"chat": "c1", "call": "k1", "approve": false})).unwrap();
+    assert_eq!(s.loop_item(&l.id).unwrap().state, LoopState::Drafting);
+}
+
+/// Approved on the chat's card alone, that message goes, and nothing more is approved.
+#[test]
+fn approved_on_the_card_only_that_message_goes() {
+    let (mut s, account, l) = proposed("loops-approve-card");
+    s.run("assistant.decide", &json!({"chat": "c1", "call": "k1", "approve": true})).unwrap();
+    let item = s.loop_item(&l.id).unwrap();
+    assert!(matches!(item.state, LoopState::Sending { .. }), "{:?}", item.state);
+    assert!(item.approval.is_none());
+    assert_eq!(s.store.as_ref().unwrap().outbox(&account).len(), 1);
+}
+
+/// Only the person approves, declines, reopens and sets how the agent sends; the settings keep
+/// to their ranges.
+#[test]
+fn only_the_person_approves_and_sets_how_the_agent_sends() {
+    let (mut s, _, l) = proposed("loops-person-only");
+    for id in ["loop.approve", "loop.decline", "loop.reopen", "options.agentSendHold", "options.agentSendingPaused"] {
+        assert!(s.agent_command(id).is_err(), "{id}");
+    }
+    for bad in [json!({"loop": l.id, "followUps": 11}), json!({"loop": l.id, "days": 0}), json!({"loop": l.id, "days": "soon"})] {
+        assert!(matches!(s.run("loop.approve", &bad), Err(CmdError::Params(_))), "{bad}");
+    }
+    assert_eq!(s.loop_item(&l.id).unwrap().approval, None, "nothing approved");
+    assert_eq!(s.run("options.agentSendHold", &json!({})).unwrap()["minutes"], 5);
+    assert_eq!(s.run("options.agentSendHold", &json!({"minutes": 60})).unwrap()["minutes"], 60);
+    for bad in [0, 61] {
+        assert!(matches!(s.run("options.agentSendHold", &json!({"minutes": bad})), Err(CmdError::Params(_))), "{bad}");
+    }
+    assert_eq!(s.prefs.ai.agent_send_hold(), 3_600);
+    assert_eq!(s.run("options.agentSendingPaused", &json!({})).unwrap()["paused"], true);
+    assert_eq!(s.run("options.agentSendingPaused", &json!({"on": false})).unwrap()["paused"], false);
+}

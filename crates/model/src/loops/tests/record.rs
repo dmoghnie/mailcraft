@@ -93,6 +93,8 @@ fn a_loop_reads_back_as_it_was_kept() {
                 read_at: Some(NOW + 5),
                 replied_at: None,
             }],
+            subject: "Contract".into(),
+            counted: true,
         }],
         state: LoopState::Sending { outbox: Some(2), until: NOW + 300 },
         ..agent_loop()

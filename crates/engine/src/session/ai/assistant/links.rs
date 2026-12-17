@@ -127,7 +127,7 @@ pub fn message_link(id: &str) -> String {
 impl Chat {
     /// The ids of the messages it has seen: what its tools found, read or changed, and what the
     /// person pointed at.
-    fn seen(&self) -> impl Iterator<Item = &str> {
+    pub(super) fn seen(&self) -> impl Iterator<Item = &str> {
         let found = self.runs.iter().flat_map(|r| r.messages.iter().map(String::as_str));
         let pointed = self.turns.iter().flat_map(|t| t.context.iter()).filter_map(|c| match c {
             ContextItem::Message { id } | ContextItem::Quote { id, .. } => Some(id.as_str()),

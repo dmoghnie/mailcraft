@@ -1,0 +1,107 @@
+//! The assistant's side of an open loop's message (the loops' sending is `crate::loops`'s): what
+//! `send_in_loop` asks for, checked as the message it is, as it's proposed and again as it's made
+//! once the person approves it; the proposal a loop waits on, for the person to approve with what
+//! more the loop may send; and what a run read, for the gate to weigh (owner decision 5).
+
+use mailcraft_model::loops::{LOOP_BODY_MOST, LOOP_SUBJECT_MOST, LoopItem, LoopOutgoing, PEOPLE_MOST, Run, SEND_IN_LOOP, read_outside};
+
+use super::*;
+use crate::CmdError;
+
+/// Addresses given as a list, or written in one string (`,` or `;` between them).
+fn addresses_in(input: &Value, name: &str) -> Result<Vec<String>, String> {
+    let list: Vec<String> = match input.get(name) {
+        None | Some(Value::Null) => Vec::new(),
+        Some(Value::String(s)) => s.split([',', ';']).map(str::trim).filter(|a| !a.is_empty()).map(str::to_string).collect(),
+        Some(Value::Array(a)) if a.len() <= PEOPLE_MOST => a
+            .iter()
+            .map(|v| v.as_str().map(|s| s.trim().to_string()).ok_or(format!("`{name}`: each address is a string")))
+            .collect::<Result<_, _>>()?,
+        Some(_) => return Err(format!("`{name}`: at most {PEOPLE_MOST} addresses")),
+    };
+    if list.len() > PEOPLE_MOST {
+        return Err(format!("`{name}`: at most {PEOPLE_MOST} addresses"));
+    }
+    for a in &list {
+        addr::parse_list(a).map_err(|bad| format!("`{name}`: not an email address: {bad}"))?;
+    }
+    Ok(list)
+}
+
+/// The line on the card of a loop's message.
+pub(super) fn card_line(out: &LoopOutgoing) -> String {
+    let to = out.to.iter().chain(&out.cc).map(String::as_str).collect::<Vec<_>>().join(", ");
+    let to = if to.is_empty() { String::new() } else { format!(" to {to}") };
+    let about = out.subject.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(|s| format!(": {s}")).unwrap_or_default();
+    format!("Send the open loop's message{to}{about}")
+}
+
+impl Session {
+    /// `send_in_loop`'s `input`, in chat `chat`, checked as the message it asks for: its loop
+    /// one whose account the chat's model may read, the message it answers one the chat saw.
+    pub(super) fn loop_send_of(&mut self, chat: &Chat, input: &Value) -> Result<Change, String> {
+        let s = |k: &str| input.get(k).and_then(Value::as_str).map(str::trim).filter(|v| !v.is_empty());
+        let loop_id = s("loop").ok_or("`loop` (the loop's id) is required")?.to_string();
+        let account = self.loop_item(&loop_id).map_err(|e| said(&e))?.account;
+        self.readable_by(chat, &account)?;
+        let body = input.get("body").and_then(Value::as_str).unwrap_or_default();
+        if body.trim().is_empty() {
+            return Err("`body` is required".into());
+        }
+        if body.len() > LOOP_BODY_MOST {
+            return Err("that's too long for a message".into());
+        }
+        let subject = s("subject").map(str::to_string);
+        if subject.as_ref().is_some_and(|t| t.chars().count() > LOOP_SUBJECT_MOST) {
+            return Err(format!("`subject`: at most {LOOP_SUBJECT_MOST} characters"));
+        }
+        let reply_to = match s("reply_to") {
+            Some(id) => {
+                let k = chat.message_named(id).ok_or("`reply_to` must be a message's id, as the tools give it")?;
+                self.readable_by(chat, &k.account)?;
+                Some(k.to_id())
+            }
+            None => None,
+        };
+        let (to, cc) = (addresses_in(input, "to")?, addresses_in(input, "cc")?);
+        Ok(Change::LoopSend(Box::new(LoopOutgoing { loop_id, body: body.to_string(), to, cc, subject, reply_to })))
+    }
+
+    /// The loop's message proposed as call `call` of chat `chat`, still waiting for the person,
+    /// checked as it would be made.
+    pub(crate) fn loop_send_proposed(&mut self, chat: &str, call: &str) -> Result<LoopOutgoing, CmdError> {
+        let c = self.assistant_chat(chat)?.clone();
+        let proposed = c.proposals().into_iter().find(|p| p.id == call && p.name == SEND_IN_LOOP);
+        let proposed = proposed.ok_or_else(|| CmdError::Disabled("that message doesn't wait for approval any more".into()))?;
+        match self.change_to_make(&c, SEND_IN_LOOP, &proposed.input, &[]) {
+            Ok(Change::LoopSend(out)) => Ok(*out),
+            Ok(_) => Err(CmdError::Failed("that isn't a loop's message".into())),
+            Err(why) => Err(CmdError::Failed(why)),
+        }
+    }
+
+    /// What call `call` of chat `chat` came to, as its card says it.
+    pub(crate) fn assistant_call_said(&self, chat: &str, call: &str) -> Option<String> {
+        self.ai.assistant.chat(chat).and_then(|c| c.run(call)).map(|r| r.result.clone()).filter(|r| !r.is_empty())
+    }
+
+    /// What chat `chat`'s run did, for the gate to weigh a message of loop `item` by: whether
+    /// incoming mail began it, and whether it read anything outside the loop's approved
+    /// conversation (owner decision 5). What it found counts as read, as what the person pointed
+    /// at does; a message no longer here counts as outside.
+    pub fn loop_run_of(&mut self, chat: &Chat, item: &LoopItem) -> Run {
+        let seen: Vec<String> = chat.seen().map(str::to_string).collect();
+        let read: Vec<String> =
+            seen.iter().map(|k| MessageKey::from_id(k).and_then(|k| self.shared_of(&k)).map(|m| m.message_id.clone()).unwrap_or_default()).collect();
+        let outside = item.approval.as_ref().is_some_and(|a| read_outside(read.iter().map(String::as_str), a));
+        Run { started_by_mail: chat.started_by_mail, read_outside_thread: outside }
+    }
+}
+
+#[cfg(test)]
+impl Session {
+    /// `chat` kept as the assistant's, for a loop's tests to propose in.
+    pub(crate) fn chat_put_for_tests(&mut self, chat: Chat) {
+        self.put_chat(chat);
+    }
+}
