@@ -248,6 +248,9 @@ impl Session {
         // By meaning, what only it found: the model is told which.
         let mut by_meaning: HashSet<MessageKey> = HashSet::new();
         let hybrid = meaning.is_some();
+        // How far a cursor goes on: by words and meaning together, as far as the two are ranked
+        // (the best of each alone); else to the last found.
+        let mut ranked_most: Option<usize> = None;
         let found = if query.is_empty() {
             let mut all: Vec<SharedSummary> = Vec::new();
             for (a, f) in &folders {
@@ -261,6 +264,7 @@ impl Session {
             let words = self.rank_aside(query, &folders, NEAREST_MOST);
             let worded: HashSet<&MessageKey> = words.found.iter().map(|m| &m.key).collect();
             let mut best = fused(&words.found, &meaning);
+            ranked_most = Some(best.len());
             best.truncate(upto);
             by_meaning = best.iter().filter(|m| !worded.contains(&m.key)).map(|m| m.key.clone()).collect();
             crate::session::FoundAside { found: best, total: words.total, unchecked: words.unchecked, ranked: true }
@@ -284,7 +288,10 @@ impl Session {
             })
             .collect();
         let shown = found.found.len();
-        let next = next_cursor(skip, shown, found.total);
+        let pageable = ranked_most.unwrap_or(found.total);
+        let next = next_cursor(skip, shown, pageable);
+        // Found, but past where a cursor goes on to: a narrower search finds them.
+        let beyond = next.is_none() && skip.saturating_add(shown) < found.total;
         let data = json!({"messages": messages, "total": found.total, "unchecked": found.unchecked, "nextCursor": next});
         let mut out: Vec<String> = found
             .found
@@ -296,7 +303,8 @@ impl Session {
         let shown = if skip > 0 { format!("{} to {}", skip.saturating_add(1), skip.saturating_add(page)) } else { page.to_string() };
         out.push(match (found.total, by_meaning.len()) {
             (0, 0) => "Nothing found.".to_string(),
-            (n, _) if page == 0 => format!("Nothing more: the {n} found were given before."),
+            (n, _) if page == 0 && !beyond => format!("Nothing more: the {n} found were given before."),
+            (n, _) if page == 0 => format!("Nothing more here: of the {n} found, the rest are past where a cursor goes on to."),
             (n, 0) if skip == 0 && n <= page => format!("{n} found."),
             (n, 0) if hybrid => format!("{n} found in all; these are the {shown} best, by their words and meaning."),
             (n, 0) if found.ranked => format!("{n} found in all, with some of the words; these are the {shown} best."),
@@ -313,6 +321,8 @@ impl Session {
         }
         if let Some(next) = next {
             out.push(format!("For the next {most}, call it again as it is with cursor \"{next}\"."));
+        } else if beyond {
+            out.push("To find the rest, narrow the search (more words, from:, a folder, or before: and after: dates).".into());
         }
         Outcome::ran(&what, ids, out.join("\n"), data)
     }

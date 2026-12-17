@@ -58,3 +58,65 @@ fn grep_messages_goes_on_from_its_cursor() {
     let (_, r) = grep(&mut s, q, json!({"pattern": r"QX-\d", "limit": 2, "cursor": cursor}));
     assert_eq!(subjects(&r.content), ["Quarry note 0"], "{}", r.content);
 }
+
+/// A search by words and meaning together ranks the best of each alone (200 by their words):
+/// its cursor goes on only as far as those, every page it gives has messages on it, and its
+/// last says the rest are found by narrowing it, never that all were given.
+#[test]
+fn a_search_by_words_and_meaning_pages_only_as_far_as_it_ranks() {
+    use super::super::super::meaning::{answer_nearest, embed_the_sample, embedding, vector_of};
+    let mut s = ready("assistant-find-pages-meaning");
+    embedding(&mut s, "nomic-embed-text");
+    embed_the_sample(&mut s, "nomic-embed-text");
+    // More than its words rank, filed at once (one by one, each rewrites the folder).
+    let store = s.store.clone().unwrap();
+    let mut inbox = store.load_folder(sample::SAMPLE_ACCOUNT, "INBOX").unwrap();
+    let first = inbox.messages.iter().map(|m| m.key.uid).max().unwrap_or(0) + 1;
+    for n in 0..230u32 {
+        let key = MessageKey { account: sample::SAMPLE_ACCOUNT.into(), folder: "INBOX".into(), validity: inbox.validity, uid: first + n };
+        let date = 20_000 * 86_400 + i64::from(n) * 60;
+        let m = mailcraft_model::Summary { key, subject: format!("Gravel note {n}"), date, preview: "gravel".into(), ..Default::default() };
+        inbox.messages.insert(0, m.into());
+    }
+    store.save_folder(sample::SAMPLE_ACCOUNT, "INBOX", &inbox).unwrap();
+    s.apply(Event::FolderChanged { account: sample::SAMPLE_ACCOUNT.into(), folder: "INBOX".into() });
+    s.take_jobs();
+    send(&mut s, None, "Gravel?");
+    let (mut q, _) = question(&mut s);
+    let (mut cursor, mut pages) = (None::<String>, 0);
+    let mut last;
+    loop {
+        let mut input = json!({"query": "gravel", "limit": 50});
+        if let Some(c) = &cursor {
+            input["cursor"] = json!(c);
+        }
+        calls(&mut s, q, "", &[("find_messages", input)]);
+        // The first asks for the question's vector, then the likest; the rest have them kept.
+        if pages == 0 {
+            let embeds: Vec<(u64, String)> = s
+                .take_jobs()
+                .into_iter()
+                .filter_map(|j| match j {
+                    Job::Ai { work: AiWork::Embed { id, texts, .. } } => texts.first().cloned().map(|t| (id, t)),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(embeds.len(), 1, "{embeds:?}");
+            for (id, text) in embeds {
+                s.apply(Event::Ai { done: AiDone::Embedded { id, vectors: vec![vector_of(&text)], error: None } });
+            }
+            assert_eq!(answer_nearest(&mut s), 1);
+        }
+        let (next_q, asked) = question(&mut s);
+        q = next_q;
+        last = asked.turns.last().unwrap().results[0].content.clone();
+        pages += 1;
+        assert!(last.contains("Gravel note"), "page {pages} gives messages: {last}");
+        cursor = last.split("cursor \"").nth(1).and_then(|c| c.split('"').next()).map(str::to_string);
+        if cursor.is_none() || pages > 6 {
+            break;
+        }
+    }
+    assert!(cursor.is_none(), "{last}");
+    assert!(!last.contains("were given before") && last.contains("To find the rest, narrow the search"), "{last}");
+}
