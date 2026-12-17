@@ -112,13 +112,7 @@ impl Session {
     fn memory_changes(&mut self, v: &Value) -> CmdResult {
         let limit = usize::try_from(p::u64(v, "limit").unwrap_or(LIST_FIRST).clamp(1, LIST_MOST)).unwrap_or(1);
         let Some(book) = self.memory_book() else { return Ok(json!({"changes": [], "locked": true})) };
-        let changes: Vec<Value> = book
-            .changes
-            .iter()
-            .rev()
-            .take(limit)
-            .map(|c| json!({"change": c, "undoable": book.undoable(c)}))
-            .collect();
+        let changes: Vec<Value> = book.changes.iter().rev().take(limit).map(|c| json!({"change": c, "undoable": book.undoable(c)})).collect();
         Ok(json!({"changes": changes, "locked": false}))
     }
 

@@ -153,7 +153,8 @@ impl Session {
         if self.memory_locked() {
             return Err(CmdError::Disabled(LOCKED.into()));
         }
-        let from = style_sources(&accounts).ok_or_else(|| CmdError::Failed(format!("a style is learned from at most {STYLE_SOURCES_MOST} accounts")))?;
+        let from =
+            style_sources(&accounts).ok_or_else(|| CmdError::Failed(format!("a style is learned from at most {STYLE_SOURCES_MOST} accounts")))?;
         let samples = self.style_samples(&accounts);
         if samples.is_empty() {
             return Err(CmdError::Failed("there's no sent mail here to learn from yet".into()));
