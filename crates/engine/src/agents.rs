@@ -72,7 +72,7 @@ const COMMITMENTS_PERSON_ONLY_SAID: &str = "Only the person using MailCraft says
 /// Why an agent can't approve or decline what MailCraft's AI sends, reopen a loop or resume one the
 /// person paused (each wakes it, and a paused loop sends nothing without asking) or change how
 /// it sends: an agent mustn't approve its own messages, nor lift the person's stops.
-pub(crate) const LOOPS_PERSON_ONLY_SAID: &str =
+const LOOPS_PERSON_ONLY_SAID: &str =
     "Only the person using MailCraft approves what its AI sends in an open loop, reopens or resumes one, and says how it sends (AI settings)";
 /// Why an agent can't decide what MailCraft's AI proposed from the review inbox: many at once,
 /// from chats, automations and loops alike, is the person's to do.
@@ -205,6 +205,23 @@ impl Session {
             return Err(why);
         }
         Ok(label)
+    }
+
+    /// Why an outside agent can't have `assistant.decide` approve with `params`: the call it
+    /// names sends a loop's message or starts a proposed loop ([`crate::loops::APPROVED_ALONE`]), which
+    /// only the person approves, on its card; or the chat isn't read yet to tell. None when it
+    /// declines, approves all (the loops' are left out of that), or names another proposal.
+    fn agent_decides_loop_send(&self, params: &Value) -> Option<String> {
+        let named = |k: &str| params.get(k).and_then(Value::as_str).map(str::trim);
+        if params.get("approve").and_then(Value::as_bool) != Some(true) {
+            return None;
+        }
+        let (Some(chat), Some(call)) = (named("chat"), named("call")) else { return None };
+        let Some(c) = self.ai.assistant.chat(chat) else {
+            return Some("that chat isn't read yet: assistant.chat reads it, then ask again".into());
+        };
+        let alone = |tool: &str| crate::loops::APPROVED_ALONE.contains(&tool);
+        c.runs.iter().any(|r| r.call == call && alone(&r.tool)).then(|| LOOPS_PERSON_ONLY_SAID.to_string())
     }
 
     /// Whether MailCraft's own AI may be offered command `id` with `params` (design C): one Undo

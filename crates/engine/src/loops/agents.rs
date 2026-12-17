@@ -88,23 +88,6 @@ impl Session {
         }))
     }
 
-    /// Why an outside agent can't have `assistant.decide` approve with `params`: the call it
-    /// names sends a loop's message or starts a proposed loop ([`super::APPROVED_ALONE`]), which
-    /// only the person approves, on its card; or the chat isn't read yet to tell. None when it
-    /// declines, approves all (the loops' are left out of that), or names another proposal.
-    pub(crate) fn agent_decides_loop_send(&self, params: &Value) -> Option<String> {
-        let named = |k: &str| params.get(k).and_then(Value::as_str).map(str::trim);
-        if params.get("approve").and_then(Value::as_bool) != Some(true) {
-            return None;
-        }
-        let (Some(chat), Some(call)) = (named("chat"), named("call")) else { return None };
-        let Some(c) = self.ai.assistant.chat(chat) else {
-            return Some("that chat isn't read yet: assistant.chat reads it, then ask again".into());
-        };
-        let alone = |tool: &str| super::APPROVED_ALONE.contains(&tool);
-        c.runs.iter().any(|r| r.call == call && alone(&r.tool)).then(|| crate::agents::LOOPS_PERSON_ONLY_SAID.to_string())
-    }
-
     /// Why an outside agent can't run command `id` with `params` now, as far as the loops go:
     /// it names a loop or a commitment of an account kept from agents (found as there being
     /// none, as the reading tools leave that account out), or, with an account kept, the loops
