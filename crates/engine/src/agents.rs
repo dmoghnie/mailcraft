@@ -31,8 +31,9 @@ const PEOPLE_MAX: usize = 50;
 /// MailCraft kept before it for good. Saying MailCraft is left alone
 /// (`dataFile.idle`) begins the schedule's backup, so only the window says it, from what the
 /// person does. What MailCraft's own AI may do without asking (Always allow) is the person's
-/// to say alone, too: an agent, a script or the assistant granting it would ask no one.
-pub const PERSON_ONLY: [&str; 19] = [
+/// to say alone, too: an agent, a script or the assistant granting it would ask no one; and so is
+/// deciding from the review inbox, many proposals at once.
+pub const PERSON_ONLY: [&str; 20] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",
@@ -52,6 +53,7 @@ pub const PERSON_ONLY: [&str; 19] = [
     "loop.resume",
     "options.agentSendHold",
     "options.agentSendingPaused",
+    "review.decide",
 ];
 
 /// Why an agent can't run one of [`PERSON_ONLY`]: an MCP server's, a backup's, and saying
@@ -66,6 +68,10 @@ const ALWAYS_PERSON_ONLY_SAID: &str =
 /// it sends: an agent mustn't approve its own messages, nor lift the person's stops.
 const LOOPS_PERSON_ONLY_SAID: &str =
     "Only the person using MailCraft approves what its AI sends in an open loop, reopens or resumes one, and says how it sends (AI settings)";
+/// Why an agent can't decide what MailCraft's AI proposed from the review inbox: many at once,
+/// from chats, automations and loops alike, is the person's to do.
+const REVIEW_PERSON_ONLY_SAID: &str =
+    "Only the person using MailCraft approves or declines what its AI proposed from the review inbox (Waiting for you)";
 const IDLE_PERSON_ONLY_SAID: &str =
     "Only MailCraft's window says when the person has left it alone: the data folder's scheduled backup and data files' compacting begin then";
 /// Why an agent can't run a memory command: what MailCraft's own AI remembers holds facts from
@@ -149,6 +155,7 @@ impl Session {
             let said = match id {
                 "dataFile.idle" => IDLE_PERSON_ONLY_SAID,
                 "assistant.allow" | "assistant.allowPause" => ALWAYS_PERSON_ONLY_SAID,
+                "review.decide" => REVIEW_PERSON_ONLY_SAID,
                 "loop.approve" | "loop.decline" | "loop.reopen" | "loop.resume" | "options.agentSendHold" | "options.agentSendingPaused" => {
                     LOOPS_PERSON_ONLY_SAID
                 }

@@ -20,6 +20,7 @@ mod limits;
 pub(super) mod mail_started;
 mod pending;
 mod plan;
+pub(super) mod review;
 mod scope;
 pub(super) use limits::cut_keeping_note;
 pub use plan::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState};

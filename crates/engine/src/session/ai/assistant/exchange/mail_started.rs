@@ -102,4 +102,39 @@ impl Session {
         }
         arrival
     }
+
+    /// Whether `call`, a message `chat` proposes writing (or sending in a loop), goes to anyone
+    /// who wasn't on the arriving mail that started it: those it's written to, or with none, the
+    /// sender of the message it answers.
+    pub(in crate::session::ai::assistant) fn writes_to_outsiders(&mut self, chat: &Chat, call: &AiToolCall) -> bool {
+        let Some(arrival) = chat.arrived.as_ref() else { return false };
+        if call.name != "write_message" && call.name != mailcraft_model::loops::SEND_IN_LOOP {
+            return false;
+        }
+        let mut addresses: Vec<String> = Vec::new();
+        for field in ["to", "cc"] {
+            match call.input.get(field) {
+                Some(Value::String(s)) => addresses.extend(addresses_in(s)),
+                Some(Value::Array(list)) => addresses.extend(list.iter().filter_map(Value::as_str).flat_map(addresses_in)),
+                _ => {}
+            }
+        }
+        if addresses.is_empty() {
+            let answered = call.input.get("reply_to").and_then(Value::as_str).and_then(|n| chat.message_named(n)).and_then(|k| self.shared_of(&k));
+            match answered {
+                Some(m) => addresses.push(m.from.email.clone()),
+                // Answering nothing there, to no one: nothing to say of it.
+                None => return false,
+            }
+        }
+        !arrival.holds_all(addresses.iter().map(String::as_str))
+    }
+}
+
+/// The addresses written in `s` (as a recipient box has them); one that can't be read, as it is.
+fn addresses_in(s: &str) -> Vec<String> {
+    match mailcraft_model::addr::parse_list(s) {
+        Ok(list) => list.into_iter().map(|a| a.email).collect(),
+        Err(_) => s.split([',', ';']).map(str::trim).filter(|a| !a.is_empty()).map(str::to_string).collect(),
+    }
 }

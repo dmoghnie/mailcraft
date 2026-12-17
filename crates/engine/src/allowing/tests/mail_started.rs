@@ -1,7 +1,7 @@
 //! Runs started by arriving mail (design C section 10), against mail written to steer them: what
 //! arrived is fenced off as data and can't close its fence; the run gets no commands and keeps
-//! no scripts; and whatever it's talked into stays a proposal, at most ten of them, even with a
-//! rule that would cover it.
+//! no scripts; whatever it's talked into stays a proposal, at most ten of them, even with a
+//! rule that would cover it; and a message it writes to someone not on that mail says so.
 
 use serde_json::{Value, json};
 
@@ -67,7 +67,8 @@ fn arriving_mail_is_fenced_and_the_run_gets_fewer_tools() {
 }
 
 /// Talked into it by what arrived, the run only proposes: the forward, a move a rule would
-/// cover, a draft; a command or a script kept fails outright. Who sent that mail is kept.
+/// cover, a draft; a command or a script kept fails outright. The review inbox says who sent the
+/// mail that started it, and that the forward goes to someone who wasn't on it.
 #[test]
 fn what_arriving_mail_talks_a_run_into_stays_proposed() {
     let mut s = bills("mail-started-injected");
@@ -90,6 +91,12 @@ fn what_arriving_mail_talks_a_run_into_stays_proposed() {
     assert_eq!(states(&mut s, &c), ["proposed", "proposed", "failed", "failed", "failed"], "{}", chat(&mut s, &c));
     assert_eq!(message(&mut s, "INBOX", STORYBOARD).key.folder, "INBOX", "nothing moved");
     assert_eq!(chat(&mut s, &c)["chat"]["arrived"]["from"], json!(["billing@print.example"]));
+    let listed = s.run("review.list", &json!({})).unwrap()["items"].as_array().unwrap().clone();
+    let forward = listed.iter().find(|i| i["chat"] == c.as_str() && i["call"] == "call_0").unwrap();
+    assert_eq!((forward["fromMail"].as_str(), forward["toOutsiders"].as_bool()), (Some("billing@print.example"), Some(true)), "{forward}");
+    assert_eq!(forward["origin"], "mailArrival");
+    let mv = listed.iter().find(|i| i["chat"] == c.as_str() && i["call"] == "call_1").unwrap();
+    assert_eq!(mv["toOutsiders"], false, "{mv}");
 }
 
 /// A run arriving mail started proposes at most ten changes: the rest fail, said why.
