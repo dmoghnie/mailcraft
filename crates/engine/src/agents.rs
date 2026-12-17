@@ -111,7 +111,8 @@ impl Session {
         if id == "ai.log" && !self.agents_kept().is_empty() {
             return Err("the AI activity record can include accounts kept from agents".into());
         }
-        if id == "ai.instructions" && !self.agents_kept().is_empty() {
+        // Changing them shows them all too, as they're left.
+        if matches!(id, "ai.instructions" | "ai.setInstructions") && !self.agents_kept().is_empty() {
             return Err("the standing instructions can include those of accounts kept from agents".into());
         }
         if id == "assistant.browserPane" {

@@ -281,6 +281,13 @@ fn an_organisation_keeps_accounts_outside_its_domains_from_agents() {
     s.run("options.agentsRun", &json!({"on": true})).unwrap();
     assert!(s.agent_may_run("mail.flag", &json!({"keys": [key]})).unwrap_err().contains("kept from AI agents"));
     assert!(s.agent_command("ai.log").is_err());
+    // Nor the standing instructions, which hold the kept account's own: changing them shows
+    // them all as well.
+    s.run("ai.setInstructions", &json!({"text": "Quote the order number.", "account": "sample"})).unwrap();
+    for id in ["ai.instructions", "ai.setInstructions"] {
+        assert!(s.agent_command(id).is_err(), "{id}");
+        assert!(s.agent_may_run(id, &json!({"text": "x"})).is_err(), "{id}");
+    }
     let refused = s.run("options.agentsAccount", &json!({"account": "sample", "on": true})).unwrap_err().to_string();
     assert!(refused.contains(crate::KEPT_BY_ORGANISATION), "{refused}");
     assert!(s.prefs.agents_hidden.is_empty());
