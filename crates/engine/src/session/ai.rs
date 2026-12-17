@@ -11,14 +11,16 @@ mod commands;
 mod digest;
 mod drafting;
 mod meaning;
+mod memory;
 mod rewriting;
 mod rule_questions;
 mod rule_words;
 mod scheduling;
 mod servers;
 mod settings;
-mod style;
 mod triage;
+
+use memory::style;
 
 pub(crate) use about::commands as about_commands;
 pub use about::{AboutKind, AboutMessage, FactAmount, FactEvent, FactTask, FactTracking, Facts, ai_reads_file, facts_from};

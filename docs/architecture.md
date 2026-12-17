@@ -382,7 +382,7 @@ and `cargo xtask sizes` enforces them.
   and around everything in their own calendars (never a colleague's), go with what's asked,
   only when they ask. The menu and the card
   are `ui-egui/src/reading/compose/rewriting.rs`. Writing (not rewriting), the model is given
-  the person's style (`session/ai/style.rs`, `style_said`): a few lines learned by the chat
+  the person's style (`session/ai/memory/style.rs`, `style_said`): a few lines learned by the chat
   model from the newest sent mail of the accounts that may lend it (`ai.learnStyle`, what each
   message quotes left out, at most 30 of them), kept with the settings (`AiPrefs::style`, at
   most 2,000 characters) and theirs to change (`ai.setStyle`).
