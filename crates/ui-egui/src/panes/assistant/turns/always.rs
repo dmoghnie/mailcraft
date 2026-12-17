@@ -1,9 +1,9 @@
 //! Always allow on a chat's cards (design C): a change Undo puts back offers "Always allow this"
 //! beside Approve, its tooltip naming what it would allow from then on (never for a message sent,
 //! a loop's message, a delete, Junk Email, rules or settings, nor in a run arriving mail started,
-//! whose cards say each change is asked). A change made under a rule says so, with Undo; and
-//! under a reply, what it changed is counted, with Undo all. The words naming a rule are shared
-//! with AI settings › Always allowed.
+//! whose cards say each change is asked, nor while Always allow is paused). A change made under a
+//! rule says so, with Undo; and under a reply, what it changed is counted, with Undo all. The
+//! words naming a rule are shared with AI settings › Always allowed.
 
 use std::collections::BTreeSet;
 
@@ -67,7 +67,8 @@ pub(crate) fn offer_said(s: &Session, offer: &Offer) -> String {
 }
 
 /// "Always allow this", beside a proposal's Approve where its change may be: approved, and that
-/// kind of change made without asking from then on, as its tooltip says.
+/// kind of change made without asking from then on, as its tooltip says. Not while Always allow
+/// is paused: every change is asked then, and a rule added would make nothing unasked.
 pub(in crate::panes::assistant) fn offer_button(
     ui: &mut Ui,
     s: &Session,
@@ -76,7 +77,8 @@ pub(in crate::panes::assistant) fn offer_button(
     item: Option<&ReviewItem>,
     acts: &mut Vec<Action>,
 ) {
-    let Some(offer) = item.and_then(|i| i.offer.as_ref()).filter(|_| run.state == RunState::Proposed && !chat.started_by_mail) else { return };
+    let offered = run.state == RunState::Proposed && !chat.started_by_mail && !s.prefs.ai.always_paused;
+    let Some(offer) = item.and_then(|i| i.offer.as_ref()).filter(|_| offered) else { return };
     let scope = offer_said(s, offer);
     let r = ui.button(tl!("Always allow this")).on_hover_text(&scope);
     ui.ctx().accesskit_node_builder(r.id, |node| node.set_description(scope.as_str()));

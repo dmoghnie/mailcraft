@@ -104,3 +104,23 @@ fn a_run_arriving_mail_started_says_each_change_is_asked_and_offers_none() {
     }
     assert!(!has(&t, "Always allow this"), "never offered: {t:?}");
 }
+
+/// While Always allow is paused, every change is asked: no card offers "Always allow this",
+/// which would add a rule that makes nothing unasked.
+#[test]
+fn nothing_offers_always_allow_this_while_its_paused() {
+    let (mut a, ctx) = ready("always-card-paused");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.allowPause", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "Flag it"}));
+    let chat = a.ui.assistant.chat.clone().unwrap();
+    let id = first_id(&a);
+    answers(&mut a, &chat, "", &[("mark_messages", json!({"ids": [id], "flagged": true}))]);
+    settle(&ctx, &mut a);
+    assert!(a.ui.assistant.review.item(&chat, "call_0").is_some_and(|i| i.offer.is_some()), "it could be offered");
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Approve") && !has(&t, "Always allow this"), "{t:?}");
+    a.run("assistant.allowPause", json!({"on": false}));
+    settle(&ctx, &mut a);
+    assert!(has(&texts(&ctx, &mut a), "Always allow this"), "offered again");
+}
