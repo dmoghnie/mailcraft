@@ -50,6 +50,12 @@ impl Session {
                 }
                 _ => Err(Why::NotReversible),
             },
+            // A command Undo puts back, but for deletes, Junk Email, events and contacts (asked
+            // each time, as the owner chose): `crate::allowing::reach::coverable`.
+            Change::Command { id, accounts, .. } => match self.registry().get(id) {
+                Some(spec) if crate::allowing::reach::coverable(spec) => Ok((vec![Allowable::Command { id: id.clone() }], accounts.clone())),
+                _ => Err(Why::NotReversible),
+            },
             Change::Write { draft: false, .. }
             | Change::Delete { .. }
             | Change::Folder(_)
@@ -113,7 +119,7 @@ impl Session {
             plugin_permits: self.proposal_permitted(chat, call),
             model_reads: accounts.iter().all(|a| self.readable_by(chat, a).is_ok()),
             run: chat.made_unasked(),
-            messages: change.ids().len(),
+            messages: change.touches(),
         };
         crate::allowing::verdict(&self.prefs.ai.always, &asked)
     }
@@ -143,7 +149,7 @@ impl Session {
                 break;
             }
             let what = chat.run(&c.id).map(|r| r.what.clone()).unwrap_or_default();
-            let messages = change.ids().len();
+            let messages = change.touches();
             let (state, result, found) = match self.make_recorded(chat, &c.id, &what, messages, MadeBy::Always, change) {
                 Ok((done, found)) => (RunState::Done, done, found),
                 Err(why) => (RunState::Failed, why, Vec::new()),

@@ -2,6 +2,7 @@
 //! proposed, stopping it, choosing its model, and deleting chats.
 
 mod plugins;
+pub(super) mod run_command;
 
 use serde_json::{Value, json};
 
@@ -21,6 +22,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
     all.extend(plugins::commands());
     all.extend(super::skills::commands());
     all.extend(super::automations::commands());
+    all.extend(super::exchange::review::commands());
     all
 }
 

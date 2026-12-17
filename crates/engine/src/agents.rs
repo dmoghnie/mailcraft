@@ -12,6 +12,7 @@ use mailcraft_model::summary::{MessageKey, Summary};
 use serde_json::{Value, json};
 
 use crate::Session;
+use crate::allowing::reach::hidden_in;
 
 /// The most messages one answer lists.
 pub const MESSAGES_MAX: usize = 200;
@@ -31,7 +32,8 @@ const PEOPLE_MAX: usize = 50;
 /// MailCraft kept before it for good. Saying MailCraft is left alone
 /// (`dataFile.idle`) begins the schedule's backup, so only the window says it, from what the
 /// person does. What MailCraft's own AI may do without asking (Always allow) is the person's
-/// to say alone, too: an agent, a script or the assistant granting it would ask no one.
+/// to say alone, too: an agent, a script or the assistant granting it would ask no one; and so is
+/// deciding from the review inbox, many proposals at once.
 pub const PERSON_ONLY: [&str; 20] = [
     "mcpServer.save",
     "mcpServer.turn",
@@ -53,6 +55,7 @@ pub const PERSON_ONLY: [&str; 20] = [
     "options.agentSendHold",
     "options.agentSendingPaused",
     "options.commitments",
+    "review.decide",
 ];
 
 /// Why an agent can't run one of [`PERSON_ONLY`]: an MCP server's, a backup's, and saying
@@ -70,6 +73,10 @@ const COMMITMENTS_PERSON_ONLY_SAID: &str = "Only the person using MailCraft says
 /// it sends: an agent mustn't approve its own messages, nor lift the person's stops.
 const LOOPS_PERSON_ONLY_SAID: &str =
     "Only the person using MailCraft approves what its AI sends in an open loop, reopens or resumes one, and says how it sends (AI settings)";
+/// Why an agent can't decide what MailCraft's AI proposed from the review inbox: many at once,
+/// from chats, automations and loops alike, is the person's to do.
+const REVIEW_PERSON_ONLY_SAID: &str =
+    "Only the person using MailCraft approves or declines what its AI proposed from the review inbox (Waiting for you)";
 const IDLE_PERSON_ONLY_SAID: &str =
     "Only MailCraft's window says when the person has left it alone: the data folder's scheduled backup and data files' compacting begin then";
 /// Why an agent can't run a memory command: what MailCraft's own AI remembers holds facts from
@@ -111,20 +118,6 @@ fn text<'a>(args: &'a Value, name: &str) -> Option<&'a str> {
     args.get(name).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty())
 }
 
-/// An account of `kept` that `v` names: its id, or a key of one of its messages, folders or
-/// items (`work:…`), anywhere in it.
-fn hidden_in(kept: &[String], v: &Value, depth: usize) -> Option<String> {
-    if depth > 32 {
-        return kept.first().cloned();
-    }
-    match v {
-        Value::String(s) => kept.iter().find(|a| s == *a || s.strip_prefix(a.as_str()).is_some_and(|r| r.starts_with([':', '|']))).cloned(),
-        Value::Array(a) => a.iter().find_map(|x| hidden_in(kept, x, depth + 1)),
-        Value::Object(o) => o.values().find_map(|x| hidden_in(kept, x, depth + 1)),
-        _ => None,
-    }
-}
-
 impl Session {
     /// Whether agents may ask to run the command `id` at all (the window asks the user about
     /// each, unless the user always allows it): one there is, not one of the agents' own
@@ -158,6 +151,7 @@ impl Session {
                 "dataFile.idle" => IDLE_PERSON_ONLY_SAID,
                 "options.commitments" => COMMITMENTS_PERSON_ONLY_SAID,
                 "assistant.allow" | "assistant.allowPause" => ALWAYS_PERSON_ONLY_SAID,
+                "review.decide" => REVIEW_PERSON_ONLY_SAID,
                 "loop.approve" | "loop.decline" | "loop.reopen" | "loop.resume" | "options.agentSendHold" | "options.agentSendingPaused" => {
                     LOOPS_PERSON_ONLY_SAID
                 }

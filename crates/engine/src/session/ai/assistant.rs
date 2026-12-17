@@ -128,6 +128,14 @@ pub struct Chat {
     /// say next, so it doesn't make them again.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub undone_note: Option<String>,
+    /// The nonce its fence's marks carry: mail is put between them for its model, as data
+    /// (`looking/fence.rs`).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub fence: String,
+    /// The arriving mail that started it (a chat `started_by_mail`): who sent it, and who was
+    /// on it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub arrived: Option<exchange::mail_started::Arrival>,
     pub id: String,
     pub title: String,
     /// When it was begun, and last changed (Unix seconds).

@@ -24,6 +24,13 @@ mod sources;
 mod trace;
 mod waiting;
 
+/// A tool's result as the model is given it, without the marks that fence mail off as data
+/// (`looking/fence.rs`).
+pub(super) fn unfenced(content: &str) -> &str {
+    let body = content.strip_prefix("<<mail-").and_then(|r| r.split_once('\n')).map_or(content, |(_, b)| b);
+    body.rsplit_once("\n<<end-").map_or(body, |(b, _)| b)
+}
+
 /// A sample session whose mail may go to a model on this computer, which is the one asked.
 fn ready(name: &str) -> Session {
     let mut s = sample_session(name);

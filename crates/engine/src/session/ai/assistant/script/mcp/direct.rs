@@ -66,6 +66,9 @@ impl Session {
         if chat.skill.as_deref().and_then(|s| self.skill_on(s)).is_some_and(|s| s.tools == SkillTools::Reads) {
             return Outcome::failed(&what, format!("{tool} may change something, and this chat's skill only reads"));
         }
+        if chat.started_by_mail {
+            return Outcome::failed(&what, format!("{tool} may change something, and a run arriving mail started only reads from MCP servers"));
+        }
         Outcome::Proposed { what: format!("{what}: {}", cut(&args.to_string(), ARGS_SHOWN)), messages: Vec::new() }
     }
 

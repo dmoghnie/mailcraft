@@ -1,0 +1,157 @@
+//! The review inbox's engine (design C, section 8): one list of what waits for the person
+//! across chats, automations and loops, decided chat by chat; what can't be undone, from a run
+//! arriving mail started, and a message sent, are never approved with others.
+
+use mailcraft_model::{AiToolCall, loops::SEND_IN_LOOP};
+use serde_json::{Value, json};
+
+use super::chats::*;
+use crate::Session;
+
+/// What `review.list` gives.
+fn listed(s: &mut Session) -> Vec<Value> {
+    s.run("review.list", &json!({})).unwrap()["items"].as_array().unwrap().clone()
+}
+
+/// The newest chat's id.
+fn newest(s: &mut Session) -> String {
+    s.run("assistant.chats", &json!({})).unwrap()["chats"][0]["id"].as_str().unwrap().to_string()
+}
+
+/// A new chat whose model calls `tools` at once: its id.
+fn proposing(s: &mut Session, tools: &[(&str, Value)]) -> String {
+    let c = send(s, None, "Tidy up");
+    let (q, _) = question(s);
+    calls(s, q, "", tools);
+    c
+}
+
+/// The run of chat `c`'s call `call`: its state.
+fn state(s: &mut Session, c: &str, call: &str) -> String {
+    let v = chat(s, c);
+    let runs = v["chat"]["runs"].as_array().unwrap();
+    runs.iter().find(|r| r["call"] == call).map(|r| r["state"].as_str().unwrap().to_string()).unwrap()
+}
+
+/// Two chats and an automation's run: every proposal is listed once, newest first, with where
+/// it came from; several are approved together, and each chat goes on once nothing of it waits.
+#[test]
+fn the_list_gathers_every_chat_and_automation_and_decides_them() {
+    let mut s = ready("review-list");
+    let story = id_of(&mut s, STORYBOARD);
+    let first = proposing(&mut s, &[("mark_messages", json!({"ids": [story], "flagged": true})), ("delete_messages", json!({"ids": [story]}))]);
+    s.clock.now += 60;
+    let second = proposing(&mut s, &[("mark_messages", json!({"ids": [story], "read": false}))]);
+    s.clock.now += 60;
+    s.run("automation.save", &json!({"name": "Morning sort", "job": "Sort it", "when": {"kind": "daily", "at": "08:00"}})).unwrap();
+    let auto = s.run("automation.run", &json!({"name": "Morning sort"})).unwrap()["chat"].as_str().unwrap().to_string();
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("move_messages", json!({"ids": [story], "folder": "archive"}))]);
+
+    let items = listed(&mut s);
+    let row =
+        |c: &str, call: &str| items.iter().find(|i| i["chat"] == c && i["call"] == call).cloned().unwrap_or_else(|| panic!("{c} {call}: {items:?}"));
+    assert_eq!(items.len(), 4, "{items:?}");
+    assert_eq!(items[0]["chat"], auto.as_str(), "newest first");
+    assert_eq!((row(&auto, "call_0")["origin"].as_str(), row(&auto, "call_0")["automation"].as_str()), (Some("runNow"), Some("Morning sort")));
+    assert_eq!(row(&first, "call_0")["origin"], "chat");
+    assert_eq!((row(&first, "call_0")["reversible"].as_bool(), row(&first, "call_0")["bulk"].as_bool()), (Some(true), Some(true)));
+    // A delete to Deleted Items isn't Always allow's, but may be approved with others outside a
+    // run arriving mail started.
+    assert_eq!((row(&first, "call_1")["reversible"].as_bool(), row(&first, "call_1")["bulk"].as_bool()), (Some(false), Some(true)));
+    assert_eq!(row(&second, "call_0")["accounts"], json!(["sample"]));
+
+    let items = json!([{"chat": first, "call": "call_0"}, {"chat": second, "call": "call_0"}, {"chat": first, "call": "call_1"}]);
+    let decided = s.run("review.decide", &json!({"items": items, "approve": false})).unwrap();
+    assert_eq!((decided["decided"].as_u64(), decided["failed"].as_array().map(Vec::len)), (Some(3), Some(0)), "{decided}");
+    assert_eq!(state(&mut s, &first, "call_1"), "declined");
+    // Both chats went on: their models are asked again.
+    assert_eq!(questions(&mut s).len(), 2);
+    let left = listed(&mut s);
+    assert_eq!(left.len(), 1, "{left:?}");
+    let done = s.run("review.decide", &json!({"items": [{"chat": auto, "call": "call_0"}], "approve": true})).unwrap();
+    assert_eq!(done["decided"], 1);
+    assert_eq!(message(&mut s, "Archive", STORYBOARD).key.folder, "Archive");
+    assert!(listed(&mut s).is_empty());
+    let gone = s.run("review.decide", &json!({"items": [{"chat": auto, "call": "call_0"}], "approve": true})).unwrap();
+    assert_eq!(gone["failed"].as_array().map(Vec::len), Some(1), "decided already: {gone}");
+}
+
+/// From a run arriving mail started, a message sent and a change Undo can't put back are
+/// approved on their own, never with others: asked together, nothing is decided. Alone, or
+/// declined together, they are.
+#[test]
+fn a_send_from_a_mail_started_run_is_never_approved_in_bulk() {
+    let mut s = ready("review-bulk");
+    let story = id_of(&mut s, STORYBOARD);
+    s.run("automation.save", &json!({"name": "Bills", "job": "File the bills", "when": {"kind": "arrives"}})).unwrap();
+    arrives(&mut s, 9_001, "Invoice 42");
+    let (q, _) = question(&mut s);
+    let c = newest(&mut s);
+    calls(&mut s, q, "", &[("mark_messages", json!({"ids": [story], "flagged": true})), ("delete_messages", json!({"ids": [story]}))]);
+    // The run proposes a message in an open loop, too (as its loop tools will).
+    let mut kept = s.ai.assistant.chat(&c).cloned().unwrap();
+    let send = AiToolCall { id: "call_9".into(), name: SEND_IN_LOOP.into(), input: json!({"loop": "l0000000001", "body": "Paid, thanks."}) };
+    let last = kept.turns.last_mut().unwrap();
+    last.turn.calls.push(send.clone());
+    let run = crate::ToolRun { call: send.id.clone(), tool: send.name.clone(), state: crate::RunState::Proposed, ..kept.runs[0].clone() };
+    kept.runs.push(run);
+    s.chat_put_for_tests(kept);
+
+    let items = listed(&mut s);
+    let bulk = |call: &str| items.iter().find(|i| i["call"] == call).and_then(|i| i["bulk"].as_bool()).unwrap();
+    assert!(bulk("call_0"), "a flag Undo puts back: {items:?}");
+    assert!(!bulk("call_1"), "a delete, from mail: {items:?}");
+    assert!(!bulk("call_9"), "a message sent: {items:?}");
+    for alone in ["call_1", "call_9"] {
+        let both = json!([{"chat": c, "call": "call_0"}, {"chat": c, "call": alone}]);
+        let refused = s.run("review.decide", &json!({"items": both, "approve": true})).unwrap_err();
+        assert!(refused.to_string().contains("on its own"), "{refused}");
+        assert_eq!(state(&mut s, &c, "call_0"), "proposed", "nothing decided");
+    }
+    let all = json!([{"chat": c, "call": "call_0"}, {"chat": c, "call": "call_1"}, {"chat": c, "call": "call_9"}]);
+    let declined = s.run("review.decide", &json!({"items": all, "approve": false})).unwrap();
+    assert_eq!(declined["decided"], 3, "{declined}");
+}
+
+/// Deciding from the review inbox is the person's alone: no outside agent may, and the
+/// assistant can't reach it.
+#[test]
+fn deciding_from_the_review_inbox_is_the_persons_alone() {
+    let mut s = ready("review-person");
+    s.prefs.agents_run = true;
+    let refused = s.agent_may_run("review.decide", &json!({"items": [], "approve": true})).unwrap_err();
+    assert!(refused.contains("review inbox"), "{refused}");
+    assert!(s.assistant_exposed("review.decide", &json!({})).is_err());
+    assert!(s.agent_may_run("review.list", &json!({})).is_ok());
+}
+
+/// What may go only on its own is checked itself, not looked up in the list: the list stops at
+/// 500, and a delete from a run arriving mail started, past it, is still refused with others.
+#[test]
+fn one_past_the_list_is_still_never_approved_in_bulk() {
+    let mut s = ready("review-past-the-list");
+    let story = id_of(&mut s, STORYBOARD);
+    let first = proposing(&mut s, &[("mark_messages", json!({"ids": [story], "flagged": true}))]);
+    // 500 more of the person's own, waiting: the list is full before the mail's run.
+    let mut kept = s.ai.assistant.chat(&first).cloned().unwrap();
+    for n in 1..=500 {
+        let mark = AiToolCall { id: format!("call_m{n}"), name: "mark_messages".into(), input: json!({"ids": [story], "read": n % 2 == 0}) };
+        kept.turns.last_mut().unwrap().turn.calls.push(mark.clone());
+        kept.runs.push(crate::ToolRun { call: mark.id.clone(), ..kept.runs[0].clone() });
+    }
+    s.chat_put_for_tests(kept);
+    questions(&mut s);
+    s.run("automation.save", &json!({"name": "Bills", "job": "File the bills", "when": {"kind": "arrives"}})).unwrap();
+    arrives(&mut s, 9_001, "Invoice 42");
+    let (q, _) = question(&mut s);
+    let c = newest(&mut s);
+    calls(&mut s, q, "", &[("delete_messages", json!({"ids": [story]}))]);
+    assert!(!listed(&mut s).iter().any(|i| i["chat"] == c.as_str()), "past the list");
+
+    let both = json!([{"chat": first, "call": "call_0"}, {"chat": c, "call": "call_0"}]);
+    let refused = s.run("review.decide", &json!({"items": both, "approve": true})).unwrap_err();
+    assert!(refused.to_string().contains("on its own"), "{refused}");
+    assert_eq!(state(&mut s, &c, "call_0"), "proposed", "nothing decided");
+    assert_eq!(message(&mut s, "INBOX", STORYBOARD).key.folder, "INBOX", "nothing deleted");
+}

@@ -33,6 +33,7 @@ const PATTERN_ERROR_CHARS: usize = 300;
 /// The furthest a search's cursor goes on to, in messages: past it, a narrower search finds more.
 const CURSOR_MOST: usize = 1_000;
 
+pub(super) mod fence;
 mod person;
 mod thread;
 

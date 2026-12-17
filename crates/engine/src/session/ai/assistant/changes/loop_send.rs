@@ -168,16 +168,39 @@ impl Session {
     /// conversation (owner decision 5). What it found counts as read, as what the person pointed
     /// at does; a message no longer here counts as outside. So does whatever else it read
     /// ([`gave_outside`]): the person's events, people, tasks, notes, rules, deals and memories, an
-    /// MCP server's or a script's answer, none of them the conversation.
+    /// MCP server's or a script's answer, none of them the conversation; and anything read that
+    /// isn't mail ([`read_beside_mail`]): a reply that asks for the person's notes, or their
+    /// calendar, mustn't have them sent without asking.
     pub fn loop_run_of(&mut self, chat: &Chat, item: &LoopItem) -> Run {
         let seen: Vec<String> = chat.seen().map(str::to_string).collect();
         let read: Vec<String> =
             seen.iter().map(|k| MessageKey::from_id(k).and_then(|k| self.shared_of(&k)).map(|m| m.message_id.clone()).unwrap_or_default()).collect();
-        let outside = item.approval.as_ref().is_some_and(|a| read_outside(read.iter().map(String::as_str), a));
+        let outside = item.approval.as_ref().is_some_and(|a| read_outside(read.iter().map(String::as_str), a)) || read_beside_mail(chat);
         let given: Vec<String> = chat.runs.iter().filter(|r| matches!(r.state, RunState::Ran | RunState::Done)).map(|r| r.tool.clone()).collect();
         let elsewhere = given.iter().any(|t| gave_outside(self, t));
         Run { started_by_mail: chat.started_by_mail, read_outside_thread: outside || elsewhere }
     }
+}
+
+/// The tools whose reads are all of mail, each message counted by its id ([`Chat::seen`]), or
+/// that read nothing of the person's: a folder's name and counts, the model's own plan, a script
+/// (each of its calls is counted apart) and a script's question to a model.
+const MAIL_READS: [&str; 9] = [
+    "find_messages",
+    "grep_messages",
+    "read_message",
+    "read_thread",
+    "selected_messages",
+    "list_folders",
+    exchange::PLAN_TOOL,
+    script::RUN_SCRIPT,
+    script::ASK,
+];
+
+/// Whether `chat` read anything but mail: the calendar, contacts, tasks, notes, deals, rules,
+/// memory, an MCP server, a kept script's own tool, the web.
+fn read_beside_mail(chat: &Chat) -> bool {
+    chat.runs.iter().any(|r| r.state == RunState::Ran && !MAIL_READS.contains(&r.tool.as_str()))
 }
 
 #[cfg(test)]

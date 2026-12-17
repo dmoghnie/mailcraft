@@ -5,6 +5,7 @@
 use mailcraft_model::{AiTool, AiToolCall, MessageKey};
 use serde_json::{Value, json};
 
+use super::commands::run_command::{self, LIST_COMMANDS, RUN_COMMAND};
 use super::*;
 use crate::Session;
 use crate::session::ai::memory;
@@ -51,6 +52,8 @@ pub(super) fn tools_for(
     all.extend(if in_loop { mailcraft_model::loops::wake_tools() } else { mailcraft_model::loops::chat_tools() });
     // The model's own checklist: not a script's (it plans the reply, not a script's run).
     all.push(exchange::plan_tool());
+    // The commands Undo puts back, proposed by id (`commands/run_command.rs`).
+    all.extend(run_command::tools());
     if hub {
         if let Some(add) = all.iter_mut().find(|t| t.name == "add_task") {
             pim_changes::task_for_deal(&mut add.schema);
@@ -324,6 +327,7 @@ pub(super) fn reads(tool: &str) -> bool {
             | "find_notes"
             | "selected_messages"
             | changes::LIST_RULES
+            | LIST_COMMANDS
             | pim_changes::FIND_DEALS
             | "recall"
     )
@@ -336,6 +340,16 @@ impl Session {
         if !self.plugin_chat_tool(chat, &call.name) {
             return Outcome::failed(&call.name, "this tool is outside the plugin permissions".into());
         }
+        // A run arriving mail started gets less (`exchange/mail_started.rs`): its scripts' calls too.
+        if let Some(why) = self.mail_started_refuses(chat, &call.name) {
+            return Outcome::failed(&call.name, why);
+        }
+        let outcome = self.tool_made(chat, profile, call);
+        exchange::mail_started::mail_started_capped(chat, outcome)
+    }
+
+    /// `call` made for chat `chat`, asked of `profile`, once it may be called.
+    fn tool_made(&mut self, chat: &mut Chat, profile: &AiProfile, call: &AiToolCall) -> Outcome {
         let input = if call.input.is_object() { call.input.clone() } else { json!({}) };
         if !call.input.is_object() {
             return Outcome::failed(&call.name, "what was given isn't a JSON object".into());
@@ -364,8 +378,9 @@ impl Session {
             script::FIND_TOOLS => self.script_find_tools(profile, &input),
             script::CALL_MCP_TOOL => self.tool_call_mcp(chat, profile, call),
             changes::LIST_RULES => self.tool_list_rules(chat, profile, &input),
+            LIST_COMMANDS => self.tool_list_commands(),
             pim_changes::FIND_DEALS => self.tool_find_deals(chat, profile, &input),
-            name if pim_changes::DEAL_CHANGES.contains(&name) => match self.change_of(chat, name, &input) {
+            name if pim_changes::DEAL_CHANGES.contains(&name) || name == RUN_COMMAND => match self.change_of(chat, name, &input) {
                 Ok(change) => Outcome::Proposed { what: change.what(self), messages: change.ids() },
                 Err(why) => Outcome::failed(name, why),
             },

@@ -111,9 +111,29 @@ pub(super) enum Change {
     /// An open loop started once approved, with what it may send after without asking (owner
     /// decision 1), and whom that's to, as its card says.
     StartLoop(Box<mailcraft_model::loops::LoopStart>, Vec<String>),
+    /// A command of the registry run (`run_command`): its id and label, its params (messages
+    /// given by their keys), the accounts it touches, the messages it names, and how many
+    /// messages it may touch (a folder's or an Inbox's, all of them, though it names none).
+    Command {
+        id: String,
+        label: &'static str,
+        params: Value,
+        accounts: std::collections::BTreeSet<String>,
+        messages: Vec<String>,
+        touches: usize,
+    },
 }
 
 impl Change {
+    /// How many messages it may change, for Always allow's cap on a run: those it names, or a
+    /// command's, however many its folder holds.
+    pub(super) fn touches(&self) -> usize {
+        match self {
+            Change::Command { touches, .. } => *touches,
+            c => c.ids().len(),
+        }
+    }
+
     /// The messages it changes, by id.
     pub(super) fn ids(&self) -> Vec<String> {
         match self {
@@ -125,6 +145,7 @@ impl Change {
             Change::Write { reply_to, .. } => reply_to.iter().map(MessageKey::to_id).collect(),
             Change::LoopSend(out) => out.reply_to.iter().cloned().collect(),
             Change::StartLoop(start, _) => start.first.iter().filter_map(|f| f.reply_to.clone()).chain(start.follows.clone()).collect(),
+            Change::Command { messages, .. } => messages.clone(),
             Change::Pim { .. }
             | Change::Keep(..)
             | Change::Retire { .. }
@@ -187,6 +208,7 @@ impl Change {
             Change::Pim { what, .. } => what.clone(),
             Change::LoopSend(out) => loop_send::card_line(out),
             Change::StartLoop(start, recipients) => loop_start::card_line(start, recipients),
+            Change::Command { label, params, .. } => super::commands::run_command::card_line(label, params),
             Change::Instructions { account, text } => s.instructions_line(account.as_deref(), text),
             Change::Folder(f) => f.what(s),
             Change::Rule(r) => new_rule::card_line(s, r),
@@ -262,6 +284,7 @@ impl Session {
             "write_message" => self.write_of(chat, input),
             mailcraft_model::loops::SEND_IN_LOOP => self.loop_send_of(chat, input),
             mailcraft_model::loops::START_LOOP => self.loop_start_of(chat, input),
+            super::commands::run_command::RUN_COMMAND => self.command_change_of(chat, input),
             FOLLOW_UP => self.follow_up_of(chat, input),
             "retire-script" => {
                 if !self.assistant_profile(chat).map_err(|e| said(&e))?.scripts {
@@ -392,6 +415,7 @@ impl Session {
             Change::Instructions { account, text } => self.instructions_changed(account.as_deref(), &text),
             Change::LoopSend(out) => self.loop_send_approved(&out).map_err(|e| said(&e)),
             Change::StartLoop(start, _) => self.loop_start_approved(&start).map_err(|e| said(&e)),
+            Change::Command { id, label, params, .. } => self.command_made(&id, label, &params),
             Change::Folder(f) => self.make_folder(f),
             Change::Rule(r) => self.add_rule_made(*r),
             Change::RuleChanged { was, now } => self.change_rule_made(*was, *now),
