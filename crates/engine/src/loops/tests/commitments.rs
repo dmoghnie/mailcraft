@@ -387,3 +387,16 @@ fn agents_list_no_commitments_while_an_account_is_kept_from_them() {
         assert!(why.contains("kept from agents"), "{id}: {why}");
     }
 }
+
+#[test]
+fn an_answer_after_the_account_is_turned_off_is_not_kept() {
+    let (mut s, account) = ready("commitments-turned-off");
+    turn_on(&mut s, &account);
+    danas(&mut s, &account);
+    let q = questions(&mut s);
+    assert_eq!(q.len(), 1);
+    // Turned off while the question was on its way: what comes back isn't kept.
+    s.run("options.commitments", &json!({"account": account, "on": false})).unwrap();
+    answer(&mut s, q[0].0, ASKS);
+    assert!(s.commitment_items().is_empty(), "{:?}", s.commitment_items());
+}

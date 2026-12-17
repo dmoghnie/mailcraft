@@ -147,7 +147,11 @@ impl Session {
     /// asked about marked done; then the next asked. Whether it was.
     pub(crate) fn commitments_came(&mut self, id: u64, result: &Result<AiAnswer, String>) -> bool {
         let Some(asked) = self.loops.commitments.asking.remove(&id) else { return false };
-        if let Ok(answer) = result {
+        // Turned off while it was on its way (or its mail may no longer go to that model): what
+        // came back isn't kept.
+        if let Ok(answer) = result
+            && self.commitments_read_in(&asked.key.account)
+        {
             let kept = match &asked.commitment {
                 None => self.commitments_found(&asked.key, found_from(&answer.text)),
                 Some(c) if fulfilled_from(&answer.text) == Some(true) => self.commitment_fulfilled(c, &asked.key),
