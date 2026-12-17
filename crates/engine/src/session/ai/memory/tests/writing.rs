@@ -148,6 +148,8 @@ fn a_secret_is_refused() {
         "The VPN password: Tr0ub4dor&3",
         "wifi pwd=hunter2",
         "My PIN is 4921",
+        "The router password is: correcthorse",
+        "door code passcode is= 0000",
         "API key sk-proj-abcdefghijklmnop1234",
         "token 9f8E7d6C5b4A3f2E1d0C9b8A7f6E5d4C",
         "Company card 4111 1111 1111 1111",
@@ -158,6 +160,7 @@ fn a_secret_is_refused() {
     for text in [
         "Remind me to change the password next week",
         "The password is expiring soon",
+        "The password isn't changing",
         "Pinned items come first",
         "Call +44 20 7946 0958 after 3",
         "Order 2026-12-17 shipped",

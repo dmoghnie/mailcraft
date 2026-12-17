@@ -39,8 +39,9 @@ pub fn looks_secret(text: &str) -> bool {
     has_password(text) || has_key(text) || has_card(text)
 }
 
-/// A password word followed by `:` or `=` and something, or by `is` and something with a
-/// digit or a sign in it (`my password is hunter2`, not `the password is expiring`).
+/// A password word followed by `:` or `=` and something, by `is:` and something, or by `is`
+/// and something with a digit or a sign in it (`my password is hunter2`, not `the password is
+/// expiring`).
 fn has_password(text: &str) -> bool {
     let lower = text.to_lowercase();
     let words: Vec<&str> = lower.split_whitespace().collect();
@@ -58,9 +59,15 @@ fn has_password(text: &str) -> bool {
         if !rest.is_empty() {
             return false;
         }
+        let said = |after: &str| !after.is_empty() || words.get(i + 2).is_some();
         match next.strip_prefix([':', '=']) {
-            Some(after) => !after.is_empty() || words.get(i + 2).is_some(),
-            None => next == "is" && words.get(i + 2).is_some_and(|a| a.chars().any(|c| !c.is_alphabetic())),
+            Some(after) => said(after),
+            None => match next.strip_prefix("is") {
+                Some("") => words.get(i + 2).is_some_and(|a| a.chars().any(|c| !c.is_alphabetic())),
+                // `password is: …`
+                Some(rest) => rest.strip_prefix([':', '=']).is_some_and(said),
+                None => false,
+            },
         }
     })
 }
