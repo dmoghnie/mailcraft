@@ -475,6 +475,83 @@ and `cargo xtask sizes` enforces them.
   tools for rules, and inviting people or telling them of a change.
   A question waits up to five minutes for its answer to start.
 
+## Open loops
+
+An open loop is a piece of work that owns one email conversation until its goal is met: the
+agent writes and chases by mail, inside what the person approved. How people use them is
+[Open loops](open-loops.md).
+
+- **Pure part** (`model/src/loops.rs`, portable): the record (`LoopItem`: goal, account, the
+  conversations it follows, the people, its state, its next wake, its thread approval, its sends
+  with each recipient's delivery and read state, a timeline of at most 200 events), every field cut
+  to its cap as it's read back (`LoopItem::sound`). How a loop moves is one function, `next`
+  (`loops/state.rs`), of the loop, what happened (`Trigger`) and the time; whether the agent may
+  send without asking is another, `gate` (`loops/gate.rs`). What a wake is told (`wake.rs`), the
+  tools and their schemas (`tools.rs`), the commitments a model finds and how its answer is read
+  (`commitments.rs`, fuzzed as `ai_commitments`), and which commitment question goes next
+  (`ledger.rs`) are there too. What a loop says in MailCraft's own words is `reasons.rs`: fixed
+  reasons, and templates filled by name, so the window translates a reason by reading it back
+  (`panes/loops/words.rs`).
+- **The session's part** (`engine/src/loops/`): the loops kept in `loops.json` and the
+  commitments in `ai-commitments.json`, sealed with the chats' key where there's a keychain and
+  plain where there isn't, read as hostile (a damaged file set aside, one sealed with another key
+  left alone and not written over); at most 200 open and 500 in all, closed ones dropped after 90
+  days. The person's commands (`commands.rs`, table in `cmd/tasks/loops.rs`), what `loops.open`
+  answers (`open.rs`), approving, declining and cancelling (`approving.rs`), a loop the agent
+  proposed started on approval with its terms (`starting.rs`, `loop.approveStart`), and what the
+  window is told of those that need the person (`attention.rs`).
+- **Thread approval** (owner decision 1): the person approves a conversation's first message, its
+  recipients, a count of follow-ups (0 to 10) and days (1 to 90). `gate` lets a later message go
+  only from the same account and address, to approved recipients, answering the approved
+  conversation, with no Bcc or attachments, within the count and the days, with nothing found by
+  the checks before sending, and within 20 an hour and 100 a day from the account and 3 a day to
+  one recipient, counted from the loops' own sends so a restart forgets nothing. A run woken by
+  mail sends unasked only if it read nothing outside the conversation (decision 5). Anything
+  else is a proposal in the loop's chat (`Change::LoopSend`). Always allow never covers sending.
+- **Sending** (`sending.rs`, `session/writing/sending/tracked.rs`): through the Outbox, never an
+  opened compose, held 5 minutes (1 to 60, `options.agentSendHold`) for **Cancel send**, with a
+  delivery status request (RFC 3461: `RET=HDRS`, an `ENVID` of the loop's id and a random
+  number, `NOTIFY` and `ORCPT` per recipient; `net/src/protocols/smtp/dsn.rs`) where the SMTP
+  server offers DSN, and a read receipt request only when the person asked (decision 8). JMAP,
+  Graph and EWS sends carry no delivery status request.
+- **What sets them moving** (`triggers.rs`): beside the follow-ups' reply watch, a reply in a
+  followed conversation from someone the loop waits on (the follow-ups' matching by
+  `In-Reply-To`, `References` and subject), anyone else writing there (asks the person, never
+  wakes the agent), the person's own message in it, the tick for wake times (chasers moved to the
+  person's work hours, a day after the last send at the soonest), the Outbox's `Sent`,
+  `SendFailed` and `Queued` events, and at start the sends a restart left unknown (looked for in
+  Sent by Message-ID).
+- **Reports** (`reports.rs`): a delivery report (RFC 3464, 6533) or read receipt (RFC 8098)
+  arriving for an account with a tracked send is downloaded, read by `mime/src/reports.rs`
+  (capped, fuzzed as `reports`), matched by `ENVID` or the reported Message-ID, recorded per
+  recipient, and filed to the account's Archive (`loop.reportToInbox` moves it back). Reports
+  and replies are unauthenticated: they only change a loop's state or ask the person.
+- **Waking the agent** (`waking.rs`): each wake begins a chat of its own (`Chat.loop_id`,
+  `AutomationOrigin::Loop`), told the loop's state and pointed at the new mail, its model one the
+  loop's account's mail may go to; `started_by_mail` follows what woke it, so Always allow and a
+  script's `http()` stay off. Two at once, one a loop, 12 a day a loop and 100 in all; a wake that
+  fails asks the person and is tried again, three in a row and it waits for them. Loop chats are
+  left out of the chat list (`Assistant::listed`); each opens from its loop.
+- **Commitments** (`commitments.rs`, `commitments/extract.rs`): for accounts the person turned it
+  on for (`options.commitments`), and only where the account's mail may go to the model for
+  quick decisions, new Inbox and Sent mail is read for promises and requests (two at a time, 200
+  a day), each linked to its message; a later message in the conversation is asked whether it
+  fulfils one. A chat reads only those of accounts its model may read
+  (`Session::commitments_for`).
+- **The window** (`ui-egui/src/panes/loops/`): Open loops in place of the message list, the
+  loops by what they wait for, the mail waited on, the commitments; a message's approval card
+  (`approval.rs`), shared with the assistant's card for it, and a proposed loop's card with its
+  count and days (`start.rs`). A loop that comes to need the person is a notification with Open
+  alone (`NoticeFor::Loop`, `Opens::Loop`), which shows it in Open loops, or starts the window
+  there (`--cmd ui.openLoop`) from work in the background.
+- **Outside agents** (`loops/agents.rs`): MCP's `open_loops` reads the loops, the mail waited on
+  and the commitments of the accounts agents read (owner decision 12); a loop or commitment of an
+  account kept from them isn't listed or found, and a command naming one by id is refused as if
+  there were none. Approving, declining, reopening and resuming, and the sending settings, are
+  `agents::PERSON_ONLY`.
+- **Not yet:** delivery status over JMAP, Graph and EWS; a window switch for commitments and the
+  hold time (commands only); a loop's notification on Windows opens the window, not the loop.
+
 ## The session
 
 `Session` (`crates/engine`) holds everything the window shows:

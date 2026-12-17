@@ -818,6 +818,28 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   keeps no forward secrecy, and a 1024-bit DHE key is too short. Using the system's TLS for such
   a server, when the user asks, would be a second TLS path through `net/src/stream.rs`.
 
+### 45. Open loops: what isn't done yet
+
+- **Impact:** Delivery reports are asked for only on mail sent over SMTP, and only where the
+  server offers them (many submission servers don't); a loop on a JMAP, Microsoft 365 or Exchange
+  account never learns that a message was delivered, and a report wrapped inside another message
+  isn't found. Read receipts are up to the recipient's mail program, so **Read** often stays
+  unknown. Reading mail for commitments, and how long the AI's messages wait in the Outbox, have
+  no switch in the window yet. On Windows, a loop's notification brings MailCraft forward but
+  doesn't open the loop. The daily counts of the agent's wakes and of commitment questions start
+  again when MailCraft restarts. An AI agent connected over MCP may ask to run
+  `assistant.decide`, which approves whatever a chat proposed, a loop's message too; it's asked
+  about in the window first, as every command of theirs is.
+- **Workaround:** Treat a delivery state of "No report yet" as unknown, not failed. Use
+  `options.commitments` and `options.agentSendHold` from `mailcraft-cli run`. Open Open loops
+  from the folder pane after a notification on Windows. Deny an agent's `assistant.decide` for a
+  loop's chat, and approve its message on the loop's own card.
+- **Cause:** RFC 3461's parameters are SMTP's; JMAP's `EmailSubmission` delivery status, and
+  Graph's and EWS's receipt flags, aren't wired in yet. Windows' toasts carry a link that names a
+  message, not a loop, and no buttons ([gap 42](#42-windows-no-buttons-on-new-mail-notifications)).
+  The counts are kept in memory. `assistant.decide` is one command for every proposal, and which
+  chat's proposal it approves is only known once the chat is read.
+
 ## Not planned
 
 These are outside MailCraft's control, or accepted as they are.
