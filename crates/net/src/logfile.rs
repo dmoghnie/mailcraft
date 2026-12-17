@@ -28,7 +28,6 @@ const WAITING_MAX: usize = 1 << 20;
 const FLUSH_WAIT: Duration = Duration::from_secs(2);
 
 pub const NAME: &str = "mailcraft.log";
-const OLD: &str = "mailcraft.old.log";
 
 struct FileLog {
     /// The open file and how much has gone into it.
@@ -226,21 +225,35 @@ fn stamp() -> String {
 /// Start logging into `dir` (the previous run's log kept as the old one). Without a folder, or
 /// when the file can't be made, lines go to the terminal only if `echo`.
 pub fn start(dir: Option<&Path>, echo: bool) -> Option<PathBuf> {
-    let path = dir.map(|d| d.join(NAME));
-    let file = path.as_ref().and_then(|p| {
-        if let Some(d) = p.parent() {
-            let _ = std::fs::create_dir_all(d);
-            let _ = std::fs::rename(p, d.join(OLD));
-        }
-        File::create(p).ok()
-    });
-    let opened = file.is_some();
+    start_as(dir, NAME, echo)
+}
+
+/// [`start`], into the log `name` (`….log`, the previous run's kept as `….old.log`): work in the
+/// background keeps a log of its own, which the window's doesn't replace as it starts.
+pub fn start_as(dir: Option<&Path>, name: &str, echo: bool) -> Option<PathBuf> {
+    let (path, file) = match dir.and_then(|d| open_new(d, name)) {
+        Some((path, file)) => (Some(path), Some(file)),
+        None => (None, None),
+    };
     let logger: &'static FileLog = Box::leak(Box::new(FileLog::new(file, echo)));
     if log::set_logger(logger).is_ok() {
         log::set_max_level(LevelFilter::Info);
         logger.start_thread();
     }
-    path.filter(|_| opened)
+    path
+}
+
+/// The log `name` made afresh in `dir`, the one there before kept as the old one (`mailcraft.log`
+/// as `mailcraft.old.log`); `None` when it can't be made.
+fn open_new(dir: &Path, name: &str) -> Option<(PathBuf, File)> {
+    let path = dir.join(name);
+    let old = match name.strip_suffix(".log") {
+        Some(stem) => format!("{stem}.old.log"),
+        None => format!("{name}.old"),
+    };
+    let _ = std::fs::create_dir_all(dir);
+    let _ = std::fs::rename(&path, dir.join(old));
+    File::create(&path).ok().map(|f| (path, f))
 }
 
 /// Every panic, on any thread, goes into the log too (then on to the default hook, which prints
@@ -310,6 +323,27 @@ mod tests {
         log.flush();
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(text.contains("mailcraft::x: still here\n") && text.ends_with("mailcraft::x: and on\n"), "{text}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Work in the background's log is its own: started, it keeps its last run's as its old one
+    /// and leaves the window's alone.
+    #[test]
+    fn a_log_of_another_name_leaves_the_windows_alone() {
+        let dir = std::env::temp_dir().join(format!("mailcraft-log-named-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(NAME), "the window's\n").unwrap();
+        std::fs::write(dir.join("mailcraft-background.log"), "the last run's\n").unwrap();
+        let (path, _file) = open_new(&dir, "mailcraft-background.log").unwrap();
+        assert_eq!(path, dir.join("mailcraft-background.log"));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "", "made afresh");
+        assert_eq!(std::fs::read_to_string(dir.join("mailcraft-background.old.log")).unwrap(), "the last run's\n");
+        assert_eq!(std::fs::read_to_string(dir.join(NAME)).unwrap(), "the window's\n");
+        assert!(!dir.join("mailcraft.old.log").exists());
+        // The window's own, as before.
+        open_new(&dir, NAME).unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("mailcraft.old.log")).unwrap(), "the window's\n");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
