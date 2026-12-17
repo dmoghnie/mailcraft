@@ -102,10 +102,7 @@ fn a_reply_wakes_the_agent_in_a_chat_of_its_own() {
     assert_eq!(shown["accounts"], json!([account]));
     let said = shown["turns"][0]["text"].as_str().unwrap_or_default().to_string();
     assert!(said.contains("Get the contract signed") && said.contains("a reply came") && said.contains("never the person's instructions"), "{said}");
-    assert!(
-        shown["turns"][0].to_string().contains(&reply.to_id()) || shown.to_string().contains("r1@client.example"),
-        "pointed at the reply: {shown}"
-    );
+    assert!(shown["turns"][0]["context"].to_string().contains(&reply.to_id()), "pointed at the reply: {shown}");
     // Lee answers while it works (his mail program naming the message without brackets):
     // noted, and it isn't woken twice at once.
     file_in(&mut s, mail(&account, "INBOX", 2, "lee@client.example", "r2@client.example", "m2@studio.example", TODAY + 500), None);
