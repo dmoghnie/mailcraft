@@ -3557,3 +3557,58 @@ count	occurrences	apariții
 	Given: {shape}	A primit: {shape}
 	Gave back: {size}	A returnat: {size}
 	Tools and your decisions: {n} s	Instrumente și deciziile dvs.: {n} s
+	Preference	Preferință
+	Commitment	Angajament
+	Change a memory	Modifică o amintire
+	Add a memory	Adaugă o amintire
+	Kind	Tip
+	What it's about	Despre ce este
+	Everything	Totul
+	An account	Un cont
+	A person	O persoană
+	A project	Un proiect
+	A deal	O afacere
+	Pinned: told to every chat	Fixată: spusă fiecărei conversații
+	Your own words: from no account's mail	Propriile tale cuvinte: din e-mailul niciunui cont
+	From the mail of {accounts}: a model is told it only where that mail may go	Din e-mailul {accounts}: spusă unui model doar unde poate ajunge acel e-mail
+	Their address	Adresa persoanei
+	The project's name	Numele proiectului
+	Delete all memory?	Ștergi toată memoria?
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	Tot ce își amintește IA MailCraft este șters, inclusiv stilul tău de scriere și istoricul modificărilor. Acțiunea nu poate fi anulată.
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	Ce păstrează IA MailCraft între conversații: fapte despre munca ta, oamenii cu care lucrezi și cum îți place să se facă lucrurile
+	Memory	Memorie
+	Let MailCraft's AI remember	Permite IA MailCraft să își amintească
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	Scrie amintiri în timp ce lucrează, fără să întrebe. Fiecare apare aici, pentru a fi modificată, anulată sau ștearsă. O amintire din e-mailul unui cont ajunge doar la un model la care poate ajunge e-mailul acelui cont
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	Tot ce își amintește, stilul tău de scriere și istoricul modificărilor. Acțiunea nu poate fi anulată
+	Delete all memory	Șterge toată memoria
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	Memoria este criptată cu o cheie pe care brelocul acestui computer nu o are. Se deschide doar pe computerul pe care a fost păstrată.
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	Scrise în timpul rulărilor pornite de e-mailuri sosite sau învățate din deciziile tale. Niciuna nu este folosită până nu o păstrezi
+	To review	De revizuit
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	Cele fixate sunt spuse fiecărei conversații; pe celelalte IA MailCraft le caută când are nevoie de ele
+	Memories	Amintiri
+	No memory matches that	Nicio amintire nu se potrivește
+	Nothing remembered yet	Nimic memorat încă
+	{n} more: narrow what's looked for	Încă {n}: restrânge căutarea
+	Something for MailCraft's AI to keep in mind, in your own words	Ceva de reținut pentru IA MailCraft, în cuvintele tale
+	Find a memory	Găsește o amintire
+	All kinds	Toate tipurile
+	From the mail of {accounts}	Din e-mailul {accounts}
+	Project “{name}”	Proiectul „{name}”
+	Written by you	Scrisă de tine
+	Written by MailCraft's AI	Scrisă de IA MailCraft
+	Written by the automation “{name}”	Scrisă de automatizarea „{name}”
+	Learned from your decisions	Învățată din deciziile tale
+	What MailCraft's AI remembered, changed or forgot lately, to undo	Ce a memorat, modificat sau uitat recent IA MailCraft, de anulat
+	Recent changes	Modificări recente
+	Changed since	Modificată între timp
+	Remembered “{text}”	A memorat „{text}”
+	Changed “{text}”	A modificat „{text}”
+	Forgot “{text}”	A uitat „{text}”
+	Memory deleted	Amintire ștearsă
+	All memory deleted	Toată memoria a fost ștearsă
+	Undone	Anulat
+	Looked in memory	A căutat în memorie
+	Remembered	A memorat
+	Changed a memory	A modificat o amintire
+	Forgot a memory	A uitat o amintire
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Învățat din e-mailurile trimise din {accounts}: spus doar unui model la care poate ajunge e-mailul lor

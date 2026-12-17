@@ -3568,3 +3568,58 @@ count	occurrences	повторений
 	Given: {shape}	Получено: {shape}
 	Gave back: {size}	Возвращено: {size}
 	Tools and your decisions: {n} s	Инструменты и ваши решения: {n} с
+	Preference	Предпочтение
+	Commitment	Обязательство
+	Change a memory	Изменить запись памяти
+	Add a memory	Добавить запись памяти
+	Kind	Тип
+	What it's about	О чём это
+	Everything	Всё
+	An account	Учётная запись
+	A person	Человек
+	A project	Проект
+	A deal	Сделка
+	Pinned: told to every chat	Закреплено: сообщается каждому чату
+	Your own words: from no account's mail	Ваши собственные слова: не из почты какой-либо учётной записи
+	From the mail of {accounts}: a model is told it only where that mail may go	Из почты {accounts}: сообщается модели, только если эта почта может к ней попасть
+	Their address	Адрес
+	The project's name	Название проекта
+	Delete all memory?	Удалить всю память?
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	Всё, что помнит ИИ MailCraft, будет удалено, а также ваш стиль письма и журнал его изменений. Это нельзя отменить.
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	Что ИИ MailCraft хранит между чатами: факты о вашей работе, о людях, с которыми вы имеете дело, и о том, как вы любите, чтобы всё делалось
+	Memory	Память
+	Let MailCraft's AI remember	Разрешить ИИ MailCraft запоминать
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	Он записывает в память по ходу работы, не спрашивая. Каждая запись видна здесь, чтобы изменить, отменить или удалить её. Запись из почты учётной записи попадает только к модели, к которой может попасть почта этой учётной записи
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	Всё, что он помнит, ваш стиль письма и журнал его изменений. Это нельзя отменить
+	Delete all memory	Удалить всю память
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	Память зашифрована ключом, которого нет в связке ключей этого компьютера. Она открывается только на компьютере, где хранилась.
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	Записано во время запусков, начатых пришедшей почтой, или выучено из ваших решений. Ничего не используется, пока вы это не сохраните
+	To review	На проверку
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	Закреплённые сообщаются каждому чату; остальные ИИ MailCraft находит, когда они ему нужны
+	Memories	Записи памяти
+	No memory matches that	Нет подходящих записей
+	Nothing remembered yet	Пока ничего не запомнено
+	{n} more: narrow what's looked for	Ещё {n}: уточните поиск
+	Something for MailCraft's AI to keep in mind, in your own words	То, что ИИ MailCraft должен помнить, вашими словами
+	Find a memory	Найти запись памяти
+	All kinds	Все типы
+	From the mail of {accounts}	Из почты {accounts}
+	Project “{name}”	Проект «{name}»
+	Written by you	Записано вами
+	Written by MailCraft's AI	Записано ИИ MailCraft
+	Written by the automation “{name}”	Записано автоматизацией «{name}»
+	Learned from your decisions	Выучено из ваших решений
+	What MailCraft's AI remembered, changed or forgot lately, to undo	Что ИИ MailCraft недавно запомнил, изменил или забыл, с возможностью отмены
+	Recent changes	Недавние изменения
+	Changed since	С тех пор изменено
+	Remembered “{text}”	Запомнено: «{text}»
+	Changed “{text}”	Изменено: «{text}»
+	Forgot “{text}”	Забыто: «{text}»
+	Memory deleted	Запись памяти удалена
+	All memory deleted	Вся память удалена
+	Undone	Отменено
+	Looked in memory	Заглянул в память
+	Remembered	Запомнено
+	Changed a memory	Изменена запись памяти
+	Forgot a memory	Забыта запись памяти
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Выучено из отправленной почты {accounts}: сообщается только модели, к которой может попасть их почта

@@ -3550,3 +3550,58 @@ count	occurrences	פעמים
 	Given: {shape}	קיבל: {shape}
 	Gave back: {size}	החזיר: {size}
 	Tools and your decisions: {n} s	כלים וההחלטות שלך: {n} ש׳
+	Preference	העדפה
+	Commitment	התחייבות
+	Change a memory	שינוי זיכרון
+	Add a memory	הוספת זיכרון
+	Kind	סוג
+	What it's about	במה מדובר
+	Everything	הכול
+	An account	חשבון
+	A person	אדם
+	A project	פרויקט
+	A deal	עסקה
+	Pinned: told to every chat	מוצמד: נמסר לכל צ'אט
+	Your own words: from no account's mail	המילים שלכם: לא מהדואר של אף חשבון
+	From the mail of {accounts}: a model is told it only where that mail may go	מהדואר של {accounts}: נמסר למודל רק היכן שהדואר הזה רשאי להגיע
+	Their address	הכתובת
+	The project's name	שם הפרויקט
+	Delete all memory?	למחוק את כל הזיכרון?
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	כל מה שהבינה המלאכותית של MailCraft זוכרת נמחק, גם סגנון הכתיבה שלכם ותיעוד השינויים שלה. לא ניתן לבטל זאת.
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	מה שהבינה המלאכותית של MailCraft שומרת בין צ'אטים: עובדות על העבודה שלכם, על האנשים שאתם עובדים איתם ועל האופן שבו אתם אוהבים שדברים ייעשו
+	Memory	זיכרון
+	Let MailCraft's AI remember	לאפשר לבינה המלאכותית של MailCraft לזכור
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	היא כותבת זיכרונות תוך כדי עבודה, בלי לשאול. כל אחד מופיע כאן, כדי לשנות, לבטל או למחוק אותו. זיכרון מהדואר של חשבון מגיע רק למודל שהדואר של אותו חשבון רשאי להגיע אליו
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	כל מה שהיא זוכרת, סגנון הכתיבה שלכם ותיעוד השינויים שלה. לא ניתן לבטל זאת
+	Delete all memory	מחיקת כל הזיכרון
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	הזיכרון מוצפן במפתח שאין במחזיק המפתחות של המחשב הזה. הוא נפתח רק במחשב שבו נשמר.
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	נכתבו בהרצות שדואר נכנס התחיל, או נלמדו מההחלטות שלכם. אף אחד מהם לא ישמש עד שתשמרו אותו
+	To review	לבדיקה
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	המוצמדים נמסרים לכל צ'אט; את האחרים הבינה המלאכותית של MailCraft מחפשת כשהיא צריכה אותם
+	Memories	זיכרונות
+	No memory matches that	אין זיכרון שמתאים לכך
+	Nothing remembered yet	עדיין לא נשמר שום זיכרון
+	{n} more: narrow what's looked for	עוד {n}: צמצמו את החיפוש
+	Something for MailCraft's AI to keep in mind, in your own words	משהו שהבינה המלאכותית של MailCraft צריכה לזכור, במילים שלכם
+	Find a memory	חיפוש זיכרון
+	All kinds	כל הסוגים
+	From the mail of {accounts}	מהדואר של {accounts}
+	Project “{name}”	הפרויקט „{name}”
+	Written by you	נכתב על ידיכם
+	Written by MailCraft's AI	נכתב על ידי הבינה המלאכותית של MailCraft
+	Written by the automation “{name}”	נכתב על ידי האוטומציה „{name}”
+	Learned from your decisions	נלמד מההחלטות שלכם
+	What MailCraft's AI remembered, changed or forgot lately, to undo	מה שהבינה המלאכותית של MailCraft זכרה, שינתה או שכחה לאחרונה, לביטול
+	Recent changes	שינויים אחרונים
+	Changed since	השתנה מאז
+	Remembered “{text}”	זכרה „{text}”
+	Changed “{text}”	שינתה „{text}”
+	Forgot “{text}”	שכחה „{text}”
+	Memory deleted	הזיכרון נמחק
+	All memory deleted	כל הזיכרון נמחק
+	Undone	בוטל
+	Looked in memory	חיפשה בזיכרון
+	Remembered	זכרה
+	Changed a memory	שינתה זיכרון
+	Forgot a memory	שכחה זיכרון
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	נלמד מהדואר שנשלח מ-{accounts}: נמסר רק למודל שהדואר שלהם רשאי להגיע אליו

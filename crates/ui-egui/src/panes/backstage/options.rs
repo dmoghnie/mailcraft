@@ -68,6 +68,12 @@ fn ai_cards(section: AiSection) -> &'static [Card] {
             |s, st, ui, acts| ai::scripts(s, &st.tokens, ui, acts),
             |s, st, ui, acts| ai::servers(s, &st.tokens, ui, acts),
         ],
+        AiSection::Memory => &[
+            |s, st, ui, acts| ai::memory(s, &st.tokens, ui, acts),
+            |s, st, ui, acts| ai::memory_to_review(s, &st.tokens, ui, acts),
+            |s, st, ui, acts| ai::memories(s, &st.tokens, ui, acts),
+            |s, st, ui, acts| ai::memory_changes(s, &st.tokens, ui, acts),
+        ],
         AiSection::Automations => {
             &[|s, st, ui, acts| ai::arriving(s, &st.tokens, ui, acts), |s, st, ui, acts| automations::automations(s, &st.tokens, ui, acts)]
         }

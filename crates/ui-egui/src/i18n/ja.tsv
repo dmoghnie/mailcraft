@@ -3551,3 +3551,58 @@ count	occurrences	回
 	Given: {shape}	受け取った内容: {shape}
 	Gave back: {size}	返した量: {size}
 	Tools and your decisions: {n} s	ツールとあなたの判断: {n} 秒
+	Preference	好み
+	Commitment	約束
+	Change a memory	記憶を変更
+	Add a memory	記憶を追加
+	Kind	種類
+	What it's about	対象
+	Everything	すべて
+	An account	アカウント
+	A person	人
+	A project	プロジェクト
+	A deal	商談
+	Pinned: told to every chat	ピン留め: すべてのチャットに伝える
+	Your own words: from no account's mail	あなた自身の言葉: どのアカウントのメールからでもありません
+	From the mail of {accounts}: a model is told it only where that mail may go	{accounts} のメールから: そのメールが送られてよいモデルにだけ伝えます
+	Their address	相手のアドレス
+	The project's name	プロジェクト名
+	Delete all memory?	すべての記憶を削除しますか?
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	MailCraft の AI が記憶しているものはすべて削除されます。あなたの文体と変更の記録も削除されます。元に戻せません。
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	MailCraft の AI がチャットをまたいで覚えておくこと: あなたの仕事、やり取りする人、物事の進め方の好み
+	Memory	記憶
+	Let MailCraft's AI remember	MailCraft の AI に記憶させる
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	作業しながら確認せずに記憶を書き込みます。それぞれここに一覧され、変更、取り消し、削除できます。アカウントのメールから得た記憶は、そのアカウントのメールが送られてよいモデルにだけ渡ります
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	記憶しているすべて、あなたの文体、変更の記録。元に戻せません
+	Delete all memory	すべての記憶を削除
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	記憶は、このコンピュータのキーチェーンにない鍵で暗号化されています。保存したコンピュータでのみ開けます。
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	受信したメールで始まった実行中に書かれたもの、またはあなたの判断から学んだもの。残すまでどれも使われません
+	To review	確認待ち
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	ピン留めしたものはすべてのチャットに伝え、それ以外は MailCraft の AI が必要なときに調べます
+	Memories	記憶一覧
+	No memory matches that	一致する記憶はありません
+	Nothing remembered yet	まだ何も記憶していません
+	{n} more: narrow what's looked for	ほかに {n} 件: 検索を絞り込んでください
+	Something for MailCraft's AI to keep in mind, in your own words	MailCraft の AI に覚えておいてほしいことを、あなたの言葉で
+	Find a memory	記憶を検索
+	All kinds	すべての種類
+	From the mail of {accounts}	{accounts} のメールから
+	Project “{name}”	プロジェクト「{name}」
+	Written by you	あなたが記入
+	Written by MailCraft's AI	MailCraft の AI が記入
+	Written by the automation “{name}”	自動化「{name}」が記入
+	Learned from your decisions	あなたの判断から学習
+	What MailCraft's AI remembered, changed or forgot lately, to undo	MailCraft の AI が最近記憶、変更、忘却したもの。取り消せます
+	Recent changes	最近の変更
+	Changed since	その後変更済み
+	Remembered “{text}”	「{text}」を記憶
+	Changed “{text}”	「{text}」を変更
+	Forgot “{text}”	「{text}」を忘却
+	Memory deleted	記憶を削除しました
+	All memory deleted	すべての記憶を削除しました
+	Undone	取り消し済み
+	Looked in memory	記憶を調べました
+	Remembered	記憶しました
+	Changed a memory	記憶を変更しました
+	Forgot a memory	記憶を忘れました
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	{accounts} の送信済みメールから学習: そのメールが送られてよいモデルにだけ伝えます

@@ -424,6 +424,7 @@ impl Dialog {
             Dialog::AiModel(f) => f.error = Some(e),
             Dialog::Script(f) => f.error = Some(e),
             Dialog::Skill(f) => f.error = Some(e),
+            Dialog::Memory(f) => f.error = Some(e),
             Dialog::Automation(f) => f.error = Some(e),
             Dialog::Server(f) => f.error = Some(e),
             Dialog::Address(f) => f.error = Some(e),

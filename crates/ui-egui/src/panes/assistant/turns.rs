@@ -235,11 +235,11 @@ pub(super) const KEEP: &str = "keep_script";
 /// A script's own, under its card: a card for each change it proposed and that was decided (one
 /// still to decide is out of its reply's fold, `trail`); and, folded, its code and a card for
 /// each read it made.
-pub(super) fn script_parts(ui: &mut Ui, t: &Tokens, chat: &Chat, call: &str, code: &str, acts: &mut Vec<Action>) {
+pub(super) fn script_parts(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, call: &str, code: &str, acts: &mut Vec<Action>) {
     let parts: Vec<&ToolRun> = chat.runs.iter().filter(|r| r.part_of.as_deref() == Some(call)).collect();
     ui.indent(("assistant-script", &chat.id, call), |ui| {
         for change in parts.iter().filter(|r| !r.input.is_null() && r.state != RunState::Proposed) {
-            card(ui, t, chat, change, acts);
+            card(ui, s, t, chat, change, acts);
         }
         egui::CollapsingHeader::new(RichText::new(tl!("The script")).small().color(t.dim)).id_salt(("assistant-script-code", &chat.id, call)).show(
             ui,
@@ -248,7 +248,7 @@ pub(super) fn script_parts(ui: &mut Ui, t: &Tokens, chat: &Chat, call: &str, cod
                     ui.add(egui::Label::new(RichText::new(code).monospace().small().color(t.dim)).wrap().selectable(true));
                 }
                 for read in parts.iter().filter(|r| r.input.is_null()) {
-                    card(ui, t, chat, read, acts);
+                    card(ui, s, t, chat, read, acts);
                 }
             },
         );
@@ -256,9 +256,11 @@ pub(super) fn script_parts(ui: &mut Ui, t: &Tokens, chat: &Chat, call: &str, cod
 }
 
 /// A tool the model called: what it did, or the change it proposes and whether it's made.
-pub(super) fn card(ui: &mut Ui, t: &Tokens, chat: &Chat, run: &ToolRun, acts: &mut Vec<Action>) {
+pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, run: &ToolRun, acts: &mut Vec<Action>) {
     let proposed = run.state == RunState::Proposed;
+    let memory = MEMORY_WRITES.contains(&run.tool.as_str()) && run.state == RunState::Ran;
     let (icon, color, state) = match run.state {
+        RunState::Ran if memory && run.undone => (tool_icon(&run.tool), t.faint, Some(tl!("Undone"))),
         RunState::Ran | RunState::PutOff => (tool_icon(&run.tool), t.dim, None),
         RunState::Failed => (Icon::Warning, t.warn, Some(tl!("Couldn't be done"))),
         RunState::Waiting => (Icon::Clock, t.dim, Some(waiting_for(chat, run))),
@@ -292,6 +294,10 @@ pub(super) fn card(ui: &mut Ui, t: &Tokens, chat: &Chat, run: &ToolRun, acts: &m
         if [ASK, MCP, CALL_MCP].contains(&run.tool.as_str()) && matches!(run.state, RunState::Ran | RunState::Done) && !run.result.is_empty() {
             ui.add(egui::Label::new(RichText::new(widgets::shorten(&run.result, 200)).small().color(t.dim)).wrap());
         }
+        // A memory it wrote, unasked: undone from here while it's still as it left it.
+        if memory && !run.undone && memory_undoable(s, chat, run) && ui.button(tl!("Undo")).clicked() {
+            acts.push(Action::Run("memory.undoCall", json!({"chat": chat.id, "call": run.call})));
+        }
         if proposed {
             ui.horizontal(|ui| {
                 if widgets::primary_button(ui, tl!("Approve"), t, true).clicked() {
@@ -303,6 +309,14 @@ pub(super) fn card(ui: &mut Ui, t: &Tokens, chat: &Chat, run: &ToolRun, acts: &m
             });
         }
     });
+}
+
+/// The tools that write memory at once, unasked: each card has its Undo.
+const MEMORY_WRITES: [&str; 3] = ["remember", "update_memory", "forget_memory"];
+
+/// Whether what `run` wrote to memory can still be undone: memory is as it left it.
+fn memory_undoable(s: &Session, chat: &Chat, run: &ToolRun) -> bool {
+    s.memory_shown().is_some_and(|book| book.change_for(&chat.id, &run.call).is_some_and(|c| book.undoable(c)))
 }
 
 /// What a run waiting waits for: the answer to a question or an MCP server's, its own or its
@@ -359,6 +373,10 @@ pub(super) fn tool_title(tool: &str) -> &str {
         "change_event" | "change_person" | "change_task" | "change_note" => tl!("Edit"),
         "delete_items" => tl!("Delete"),
         "update_plan" => tl!("Updated the plan"),
+        "recall" => tl!("Looked in memory"),
+        "remember" => tl!("Remembered"),
+        "update_memory" => tl!("Changed a memory"),
+        "forget_memory" => tl!("Forgot a memory"),
         SCRIPT => tl!("Ran a script"),
         KEEP => tl!("Keep a script"),
         ASK => tl!("Asked the model"),

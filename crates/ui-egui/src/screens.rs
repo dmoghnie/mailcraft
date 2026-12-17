@@ -433,6 +433,16 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         Some(Dialog::SpamCheck(Box::new(crate::dialogs::SpamCheckForm::of(&a.session)))),
         Some(Dialog::Replies { chat: None }),
         Some(Dialog::RevokeBrowser { chat: "chat".into(), page: 1, script: "check_proof".into() }),
+        Some(Dialog::Memory(Box::new(crate::dialogs::MemoryForm::of(&mailcraft_engine::memory::Fact {
+            id: "k0123456789".into(),
+            text: "Zoe Park signs off the storyboards; send them to her before the 1st".into(),
+            kind: mailcraft_engine::memory::Kind::Person,
+            scope: mailcraft_engine::memory::Scope::Contact { address: "zoe@studio.example".into() },
+            sources: vec!["sample".into()],
+            pinned: true,
+            ..Default::default()
+        })))),
+        Some(Dialog::ClearMemory),
         Some(Dialog::Cleanup(Box::default())),
         // Made out to other names (issue #402), the mail service's servers not found.
         Some(Dialog::TrustCertificate {

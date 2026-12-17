@@ -583,12 +583,14 @@ impl MailApp {
             self.session.watch_browser_chat(None);
         }
         if self.ui.backstage.is_some() {
-            // Options lists the skills and scripts MailCraft's AI keeps and the MCP servers'
-            // tools, read the first time.
+            // Options lists the skills and scripts MailCraft's AI keeps, the MCP servers' tools
+            // and what it remembers, read the first time.
             if self.ui.backstage.as_ref().is_some_and(|b| matches!(b.page, backstage::Page::Ai(_))) {
                 self.session.assistant_skills();
                 self.session.assistant_scripts();
                 self.session.mcp_tools();
+                // What it remembers (the Memory page), and the writing style kept with it.
+                self.session.memory_load();
                 if self.ui.backstage.as_ref().is_some_and(|b| matches!(b.page, backstage::Page::Ai(mailcraft_engine::AiSection::Library))) {
                     self.session.refresh_plugin_library();
                 }

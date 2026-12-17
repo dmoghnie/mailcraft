@@ -3560,3 +3560,58 @@ count	occurrences	次
 	Given: {shape}	收到：{shape}
 	Gave back: {size}	返回：{size}
 	Tools and your decisions: {n} s	工具和你的决定：{n} 秒
+	Preference	偏好
+	Commitment	承诺
+	Change a memory	更改记忆
+	Add a memory	添加记忆
+	Kind	类型
+	What it's about	涉及对象
+	Everything	全部
+	An account	某个账户
+	A person	某个人
+	A project	某个项目
+	A deal	某个交易
+	Pinned: told to every chat	已置顶：告知每个聊天
+	Your own words: from no account's mail	你自己的话：不来自任何账户的邮件
+	From the mail of {accounts}: a model is told it only where that mail may go	来自 {accounts} 的邮件：只告知该邮件可以发送到的模型
+	Their address	对方的地址
+	The project's name	项目名称
+	Delete all memory?	删除所有记忆？
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	MailCraft 的 AI 记住的一切都会删除，包括你的写作风格和它的更改记录。此操作无法撤消。
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	MailCraft 的 AI 在聊天之间保留的内容：关于你的工作、你打交道的人以及你喜欢的做事方式的事实
+	Memory	记忆
+	Let MailCraft's AI remember	允许 MailCraft 的 AI 记忆
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	它在工作时会直接写下记忆，不会询问。每条都列在这里，可以更改、撤消或删除。来自某个账户邮件的记忆只会发送给该账户邮件可以发送到的模型
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	它记住的一切、你的写作风格以及它的更改记录。此操作无法撤消
+	Delete all memory	删除所有记忆
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	记忆是用此电脑钥匙串中没有的密钥加密的。它只能在保存它的电脑上打开。
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	在由收到的邮件启动的运行中写下，或从你的决定中学到。在你保留之前都不会使用
+	To review	待审核
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	置顶的会告知每个聊天；其他的由 MailCraft 的 AI 在需要时查找
+	Memories	记忆列表
+	No memory matches that	没有匹配的记忆
+	Nothing remembered yet	尚未记住任何内容
+	{n} more: narrow what's looked for	还有 {n} 条：请缩小查找范围
+	Something for MailCraft's AI to keep in mind, in your own words	让 MailCraft 的 AI 记住的内容，用你自己的话
+	Find a memory	查找记忆
+	All kinds	所有类型
+	From the mail of {accounts}	来自 {accounts} 的邮件
+	Project “{name}”	项目“{name}”
+	Written by you	由你写下
+	Written by MailCraft's AI	由 MailCraft 的 AI 写下
+	Written by the automation “{name}”	由自动化“{name}”写下
+	Learned from your decisions	从你的决定中学到
+	What MailCraft's AI remembered, changed or forgot lately, to undo	MailCraft 的 AI 最近记住、更改或忘记的内容，可撤消
+	Recent changes	最近的更改
+	Changed since	之后已更改
+	Remembered “{text}”	记住了“{text}”
+	Changed “{text}”	更改了“{text}”
+	Forgot “{text}”	忘记了“{text}”
+	Memory deleted	记忆已删除
+	All memory deleted	所有记忆已删除
+	Undone	已撤消
+	Looked in memory	查看了记忆
+	Remembered	已记住
+	Changed a memory	更改了一条记忆
+	Forgot a memory	忘记了一条记忆
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	从 {accounts} 的已发送邮件中学到：只告知其邮件可以发送到的模型

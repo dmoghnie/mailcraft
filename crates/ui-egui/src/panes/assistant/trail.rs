@@ -108,7 +108,7 @@ pub(super) fn show(
     let steps: Vec<_> = runs.iter().filter(|(_, r)| r.state != RunState::Proposed).collect();
     if !steps.is_empty() {
         let head = heading(s, reply, (steps.len(), live), (model, traces), chat);
-        trail(ui, t, a, chat, (reply, live), &head, &steps, acts);
+        trail(ui, s, t, a, chat, (reply, live), &head, &steps, acts);
     }
     for i in &reply.turns {
         if let Some(turn) = chat.turns.get(*i) {
@@ -145,6 +145,7 @@ fn heading(s: &Session, reply: &Reply, (n, live): (usize, bool), (model, traces)
 #[allow(clippy::too_many_arguments)]
 fn trail(
     ui: &mut Ui,
+    s: &Session,
     t: &Tokens,
     a: &mut AssistantUi,
     chat: &Chat,
@@ -166,10 +167,10 @@ fn trail(
     ui.add_space(6.0);
     header.show(ui, |ui| {
         for (call, run) in steps {
-            turns::card(ui, t, chat, run, acts);
+            turns::card(ui, s, t, chat, run, acts);
             let parts = chat.runs.iter().any(|r| r.part_of.as_deref() == Some(call.id.as_str()));
             if run.tool == turns::SCRIPT || run.tool == turns::KEEP || parts {
-                turns::script_parts(ui, t, chat, &call.id, call.input.get("script").and_then(|v| v.as_str()).unwrap_or_default(), acts);
+                turns::script_parts(ui, s, t, chat, &call.id, call.input.get("script").and_then(|v| v.as_str()).unwrap_or_default(), acts);
             }
         }
     });
@@ -182,16 +183,16 @@ fn decided(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, chat: &Cha
         if run.tool == WRITE && matches!(run.state, RunState::Proposed | RunState::Done) {
             draft_card::show(ui, s, t, a, chat, run, &call.input, acts);
         } else if run.state == RunState::Proposed {
-            turns::card(ui, t, chat, run, acts);
+            turns::card(ui, s, t, chat, run, acts);
             if run.tool == turns::KEEP {
-                turns::script_parts(ui, t, chat, &call.id, call.input.get("script").and_then(|v| v.as_str()).unwrap_or_default(), acts);
+                turns::script_parts(ui, s, t, chat, &call.id, call.input.get("script").and_then(|v| v.as_str()).unwrap_or_default(), acts);
             }
         }
         for part in chat.runs.iter().filter(|r| r.part_of.as_deref() == Some(call.id.as_str()) && !r.input.is_null()) {
             if part.tool == WRITE && matches!(part.state, RunState::Proposed | RunState::Done) {
                 draft_card::show(ui, s, t, a, chat, part, &part.input, acts);
             } else if part.state == RunState::Proposed {
-                turns::card(ui, t, chat, part, acts);
+                turns::card(ui, s, t, chat, part, acts);
             }
         }
     }

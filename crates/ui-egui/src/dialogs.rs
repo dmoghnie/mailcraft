@@ -40,7 +40,8 @@ pub use accounts::*;
 use accounts::{addresses, dav, trust};
 pub use addresses::AddressForm;
 pub(crate) use ai::{A_MONDAY, reply_shown, skill_said, suggestion_said, time_shown};
-pub use ai::{AiModelForm, AutomationForm, ScriptForm, ServerForm, SkillForm, SpamCheckForm, SpamFoundForm, SuggestionsForm};
+pub use ai::{AiModelForm, AutomationForm, MemoryForm, ScriptForm, ServerForm, SkillForm, SpamCheckForm, SpamFoundForm, SuggestionsForm};
+pub(crate) use ai::{memory_account_said, memory_kind_said};
 pub(crate) use data_files::skip_line;
 pub use data_files::{ArchiveForm, AutoArchiveForm, FolderArchiveForm, FolderMode};
 pub use data_files::{LockForm, RestoreForm, RestoreLockedForm};
@@ -340,6 +341,10 @@ pub enum Dialog {
     Replies {
         chat: Option<String>,
     },
+    /// AI settings › Memory: a memory added or changed.
+    Memory(Box<MemoryForm>),
+    /// AI settings › Memory: asked before all memory is deleted, which can't be undone.
+    ClearMemory,
     /// Before the browser's internals panel revokes `script`'s browser access in chat `chat`,
     /// from its page `page`: that can't be undone.
     RevokeBrowser {
@@ -510,6 +515,8 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         Dialog::SpamCheck(f) => ai::draw_spam_start(ui, f, s, t, acts),
         Dialog::Replies { chat } => ai::draw_replies(ui, chat.as_deref(), s, t),
         Dialog::RevokeBrowser { chat, page, script } => ai::draw_revoke_browser(ui, chat, *page, script, t, acts),
+        Dialog::Memory(f) => ai::draw_memory(ui, f, s, t, acts),
+        Dialog::ClearMemory => ai::draw_clear_memory(ui, t, acts),
         Dialog::Cleanup(f) => organize::draw_cleanup(ui, f, s, t, acts),
         Dialog::Server(f) => ai::draw_server(ui, f, t, acts),
         Dialog::Address(f) => addresses::draw(ui, f, s, t, acts),

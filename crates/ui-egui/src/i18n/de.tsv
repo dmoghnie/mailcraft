@@ -3555,3 +3555,58 @@ count	occurrences	Terminen
 	Given: {shape}	Erhalten: {shape}
 	Gave back: {size}	Zurückgegeben: {size}
 	Tools and your decisions: {n} s	Werkzeuge und Ihre Entscheidungen: {n} s
+	Preference	Vorliebe
+	Commitment	Zusage
+	Change a memory	Erinnerung ändern
+	Add a memory	Erinnerung hinzufügen
+	Kind	Art
+	What it's about	Worum es geht
+	Everything	Alles
+	An account	Ein Konto
+	A person	Eine Person
+	A project	Ein Projekt
+	A deal	Ein Geschäft
+	Pinned: told to every chat	Angeheftet: jedem Chat mitgeteilt
+	Your own words: from no account's mail	Ihre eigenen Worte: aus der E-Mail keines Kontos
+	From the mail of {accounts}: a model is told it only where that mail may go	Aus der E-Mail von {accounts}: ein Modell erfährt es nur, wo diese E-Mail hin darf
+	Their address	Die Adresse
+	The project's name	Name des Projekts
+	Delete all memory?	Gesamten Speicher löschen?
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	Alles, was die KI von MailCraft sich merkt, wird gelöscht, auch Ihr Schreibstil und der Verlauf ihrer Änderungen. Das kann nicht rückgängig gemacht werden.
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	Was die KI von MailCraft zwischen Chats behält: Fakten über Ihre Arbeit, die Menschen, mit denen Sie zu tun haben, und wie Sie Dinge erledigt haben möchten
+	Memory	Gedächtnis
+	Let MailCraft's AI remember	Die KI von MailCraft sich Dinge merken lassen
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	Sie schreibt Erinnerungen bei der Arbeit, ohne zu fragen. Jede steht hier, um sie zu ändern, rückgängig zu machen oder zu löschen. Eine Erinnerung aus der E-Mail eines Kontos geht nur an ein Modell, an das die E-Mail dieses Kontos gehen darf
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	Alles, was sie sich merkt, Ihr Schreibstil und der Verlauf ihrer Änderungen. Das kann nicht rückgängig gemacht werden
+	Delete all memory	Gesamten Speicher löschen
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	Der Speicher ist mit einem Schlüssel verschlüsselt, den der Schlüsselbund dieses Computers nicht hat. Er öffnet sich nur auf dem Computer, auf dem er gespeichert wurde.
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	Geschrieben bei Läufen, die eintreffende E-Mail gestartet hat, oder aus Ihren Entscheidungen gelernt. Keine wird verwendet, bis Sie sie behalten
+	To review	Zu prüfen
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	Angeheftete werden jedem Chat mitgeteilt; die anderen schlägt die KI von MailCraft nach, wenn sie sie braucht
+	Memories	Erinnerungen
+	No memory matches that	Keine Erinnerung passt dazu
+	Nothing remembered yet	Noch nichts gemerkt
+	{n} more: narrow what's looked for	{n} weitere: Suche eingrenzen
+	Something for MailCraft's AI to keep in mind, in your own words	Etwas, das sich die KI von MailCraft merken soll, in Ihren eigenen Worten
+	Find a memory	Erinnerung suchen
+	All kinds	Alle Arten
+	From the mail of {accounts}	Aus der E-Mail von {accounts}
+	Project “{name}”	Projekt „{name}“
+	Written by you	Von Ihnen geschrieben
+	Written by MailCraft's AI	Von der KI von MailCraft geschrieben
+	Written by the automation “{name}”	Von der Automatisierung „{name}“ geschrieben
+	Learned from your decisions	Aus Ihren Entscheidungen gelernt
+	What MailCraft's AI remembered, changed or forgot lately, to undo	Was sich die KI von MailCraft zuletzt gemerkt, geändert oder vergessen hat, zum Rückgängigmachen
+	Recent changes	Letzte Änderungen
+	Changed since	Seitdem geändert
+	Remembered “{text}”	„{text}“ gemerkt
+	Changed “{text}”	„{text}“ geändert
+	Forgot “{text}”	„{text}“ vergessen
+	Memory deleted	Erinnerung gelöscht
+	All memory deleted	Gesamter Speicher gelöscht
+	Undone	Rückgängig gemacht
+	Looked in memory	Im Gedächtnis nachgesehen
+	Remembered	Gemerkt
+	Changed a memory	Erinnerung geändert
+	Forgot a memory	Erinnerung vergessen
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Aus der gesendeten E-Mail von {accounts} gelernt: nur einem Modell mitgeteilt, an das deren E-Mail gehen darf

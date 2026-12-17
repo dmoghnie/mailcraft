@@ -24,14 +24,15 @@ pub enum AiSection {
     Accounts,
     Spending,
     Assistant,
+    Memory,
     Automations,
     Library,
     Record,
 }
 
 impl AiSection {
-    pub const ALL: [Self; 8] =
-        [Self::Models, Self::Tasks, Self::Accounts, Self::Spending, Self::Assistant, Self::Automations, Self::Library, Self::Record];
+    pub const ALL: [Self; 9] =
+        [Self::Models, Self::Tasks, Self::Accounts, Self::Spending, Self::Assistant, Self::Memory, Self::Automations, Self::Library, Self::Record];
     pub fn label(self) -> &'static str {
         match self {
             Self::Models => "Models",
@@ -39,6 +40,7 @@ impl AiSection {
             Self::Accounts => "Accounts",
             Self::Spending => "Spending",
             Self::Assistant => "Assistant",
+            Self::Memory => "Memory",
             Self::Automations => "Automations",
             Self::Library => "Library",
             Self::Record => "Record",

@@ -3568,3 +3568,58 @@ count	occurrences	wystąpieniach
 	Given: {shape}	Otrzymało: {shape}
 	Gave back: {size}	Zwróciło: {size}
 	Tools and your decisions: {n} s	Narzędzia i Twoje decyzje: {n} s
+	Preference	Preferencja
+	Commitment	Zobowiązanie
+	Change a memory	Zmień wspomnienie
+	Add a memory	Dodaj wspomnienie
+	Kind	Rodzaj
+	What it's about	Czego dotyczy
+	Everything	Wszystko
+	An account	Konto
+	A person	Osoba
+	A project	Projekt
+	A deal	Transakcja
+	Pinned: told to every chat	Przypięte: przekazywane każdemu czatowi
+	Your own words: from no account's mail	Twoje własne słowa: nie z poczty żadnego konta
+	From the mail of {accounts}: a model is told it only where that mail may go	Z poczty {accounts}: przekazywane modelowi tylko tam, dokąd ta poczta może trafić
+	Their address	Adres tej osoby
+	The project's name	Nazwa projektu
+	Delete all memory?	Usunąć całą pamięć?
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	Wszystko, co pamięta AI MailCraft, zostanie usunięte, także Twój styl pisania i zapis jej zmian. Tego nie można cofnąć.
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	Co AI MailCraft zachowuje między czatami: fakty o Twojej pracy, osobach, z którymi masz do czynienia, i o tym, jak lubisz załatwiać sprawy
+	Memory	Pamięć
+	Let MailCraft's AI remember	Pozwól AI MailCraft zapamiętywać
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	Zapisuje wspomnienia podczas pracy, bez pytania. Każde jest tu wymienione, aby je zmienić, cofnąć lub usunąć. Wspomnienie z poczty konta trafia tylko do modelu, do którego może trafić poczta tego konta
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	Wszystko, co pamięta, Twój styl pisania i zapis jej zmian. Tego nie można cofnąć
+	Delete all memory	Usuń całą pamięć
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	Pamięć jest zaszyfrowana kluczem, którego nie ma pęk kluczy tego komputera. Otwiera się tylko na komputerze, na którym ją zapisano.
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	Zapisane podczas uruchomień rozpoczętych przez przychodzącą pocztę lub wyuczone z Twoich decyzji. Żadne nie jest używane, dopóki go nie zachowasz
+	To review	Do przejrzenia
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	Przypięte są przekazywane każdemu czatowi; pozostałe AI MailCraft sprawdza, gdy ich potrzebuje
+	Memories	Wspomnienia
+	No memory matches that	Żadne wspomnienie nie pasuje
+	Nothing remembered yet	Nic jeszcze nie zapamiętano
+	{n} more: narrow what's looked for	Jeszcze {n}: zawęź wyszukiwanie
+	Something for MailCraft's AI to keep in mind, in your own words	Coś, o czym AI MailCraft ma pamiętać, Twoimi słowami
+	Find a memory	Znajdź wspomnienie
+	All kinds	Wszystkie rodzaje
+	From the mail of {accounts}	Z poczty {accounts}
+	Project “{name}”	Projekt „{name}”
+	Written by you	Zapisane przez Ciebie
+	Written by MailCraft's AI	Zapisane przez AI MailCraft
+	Written by the automation “{name}”	Zapisane przez automatyzację „{name}”
+	Learned from your decisions	Wyuczone z Twoich decyzji
+	What MailCraft's AI remembered, changed or forgot lately, to undo	Co AI MailCraft ostatnio zapamiętała, zmieniła lub zapomniała, do cofnięcia
+	Recent changes	Ostatnie zmiany
+	Changed since	Zmienione od tego czasu
+	Remembered “{text}”	Zapamiętano „{text}”
+	Changed “{text}”	Zmieniono „{text}”
+	Forgot “{text}”	Zapomniano „{text}”
+	Memory deleted	Wspomnienie usunięte
+	All memory deleted	Cała pamięć usunięta
+	Undone	Cofnięto
+	Looked in memory	Sprawdzono pamięć
+	Remembered	Zapamiętano
+	Changed a memory	Zmieniono wspomnienie
+	Forgot a memory	Zapomniano wspomnienie
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Wyuczone z wysłanej poczty {accounts}: przekazywane tylko modelowi, do którego może trafić ich poczta

@@ -3559,3 +3559,58 @@ count	occurrences	مرات
 	Given: {shape}	تلقّى: {shape}
 	Gave back: {size}	أعاد: {size}
 	Tools and your decisions: {n} s	الأدوات وقراراتك: {n} ث
+	Preference	تفضيل
+	Commitment	التزام
+	Change a memory	تغيير ذكرى
+	Add a memory	إضافة ذكرى
+	Kind	النوع
+	What it's about	موضوعها
+	Everything	كل شيء
+	An account	حساب
+	A person	شخص
+	A project	مشروع
+	A deal	صفقة
+	Pinned: told to every chat	مثبّتة: تُقال لكل محادثة
+	Your own words: from no account's mail	كلماتك أنت: ليست من بريد أي حساب
+	From the mail of {accounts}: a model is told it only where that mail may go	من بريد {accounts}: لا يُقال لنموذج إلا حيث يجوز أن يذهب ذلك البريد
+	Their address	عنوانه
+	The project's name	اسم المشروع
+	Delete all memory?	حذف كل الذاكرة؟
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	يُحذف كل ما يتذكره الذكاء الاصطناعي لـ MailCraft، وكذلك أسلوب كتابتك وسجل تغييراته. لا يمكن التراجع عن ذلك.
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	ما يحتفظ به الذكاء الاصطناعي لـ MailCraft بين المحادثات: حقائق عن عملك والأشخاص الذين تتعامل معهم وكيف تحب أن تُنجز الأمور
+	Memory	الذاكرة
+	Let MailCraft's AI remember	السماح للذكاء الاصطناعي لـ MailCraft بالتذكر
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	يكتب الذكريات أثناء عمله دون أن يسأل. تُدرج كل واحدة هنا لتغييرها أو التراجع عنها أو حذفها. لا تذهب ذكرى من بريد حساب إلا إلى نموذج يجوز أن يذهب إليه بريد ذلك الحساب
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	كل ما يتذكره، وأسلوب كتابتك، وسجل تغييراته. لا يمكن التراجع عن ذلك
+	Delete all memory	حذف كل الذاكرة
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	الذاكرة مشفّرة بمفتاح لا تملكه سلسلة مفاتيح هذا الكمبيوتر. لا تُفتح إلا على الكمبيوتر الذي حُفظت عليه.
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	كُتبت أثناء عمليات بدأها بريد وارد، أو تعلّمها من قراراتك. لا يُستخدم أي منها حتى تحتفظ به
+	To review	للمراجعة
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	تُقال المثبّتة لكل محادثة؛ ويبحث الذكاء الاصطناعي لـ MailCraft عن الأخرى عند الحاجة
+	Memories	الذكريات
+	No memory matches that	لا توجد ذكرى تطابق ذلك
+	Nothing remembered yet	لا شيء محفوظ في الذاكرة بعد
+	{n} more: narrow what's looked for	{n} أخرى: ضيّق نطاق البحث
+	Something for MailCraft's AI to keep in mind, in your own words	شيء يتذكره الذكاء الاصطناعي لـ MailCraft، بكلماتك أنت
+	Find a memory	البحث عن ذكرى
+	All kinds	كل الأنواع
+	From the mail of {accounts}	من بريد {accounts}
+	Project “{name}”	المشروع «{name}»
+	Written by you	كتبتها أنت
+	Written by MailCraft's AI	كتبها الذكاء الاصطناعي لـ MailCraft
+	Written by the automation “{name}”	كتبها التشغيل التلقائي «{name}»
+	Learned from your decisions	تعلّمها من قراراتك
+	What MailCraft's AI remembered, changed or forgot lately, to undo	ما تذكّره الذكاء الاصطناعي لـ MailCraft أو غيّره أو نسيه مؤخرًا، للتراجع عنه
+	Recent changes	التغييرات الأخيرة
+	Changed since	تغيّرت منذ ذلك الحين
+	Remembered “{text}”	تذكّر «{text}»
+	Changed “{text}”	غيّر «{text}»
+	Forgot “{text}”	نسي «{text}»
+	Memory deleted	حُذفت الذكرى
+	All memory deleted	حُذفت كل الذاكرة
+	Undone	تم التراجع
+	Looked in memory	بحث في الذاكرة
+	Remembered	تذكّر
+	Changed a memory	غيّر ذكرى
+	Forgot a memory	نسي ذكرى
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	تُعلِّم من البريد المرسل لـ {accounts}: لا يُقال إلا لنموذج يجوز أن يذهب إليه بريدها
