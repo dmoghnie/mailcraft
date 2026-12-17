@@ -167,8 +167,8 @@ pub struct Fork {
     pub shown: usize,
 }
 
-/// A version of a chat from a turn on: its turns, the tools they ran, and its own versions
-/// further on.
+/// A version of a chat from a turn on: its turns, the tools they ran, its own versions further
+/// on, and the plan its model wrote last, where one of its turns wrote it.
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Tail {
@@ -178,6 +178,8 @@ pub struct Tail {
     pub runs: Vec<ToolRun>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub forks: Vec<Fork>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plan: Option<Plan>,
 }
 
 /// Something the person said while the chat's model answered, not yet in the chat.

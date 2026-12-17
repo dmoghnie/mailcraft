@@ -83,3 +83,27 @@ fn a_plan_is_checked_and_puts_no_change_off() {
     calls(&mut s, q, "", &[("update_plan", json!({"items": []}))]);
     assert!(s.ai.assistant.chat(&c).unwrap().plan.is_none(), "cleared");
 }
+
+/// Each version of a reply keeps its own plan: asked again, the new version's plan doesn't show
+/// above the version before it, switched back to.
+#[test]
+fn each_version_of_a_reply_keeps_its_own_plan() {
+    let mut s = ready("assistant-plan-versions");
+    let c = send(&mut s, None, "Sort out this week's invoices");
+    let plan = |text: &str| json!({"items": [{"text": text, "state": "in_progress"}]});
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("update_plan", plan("Find the invoices"))]);
+    let (q, _) = question(&mut s);
+    answer(&mut s, q, "Found them.");
+    s.run("assistant.regenerate", &json!({"chat": c})).unwrap();
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("update_plan", plan("Ask Zoe for them"))]);
+    let (q, _) = question(&mut s);
+    answer(&mut s, q, "Asked.");
+    let shown = |s: &Session| s.ai.assistant.chat(&c).unwrap().plan_of(1).map(|p| p.items[0].text.clone());
+    assert_eq!(shown(&s).as_deref(), Some("Ask Zoe for them"));
+    s.run("assistant.branch", &json!({"chat": c, "at": 1, "version": 0})).unwrap();
+    assert_eq!(shown(&s).as_deref(), Some("Find the invoices"), "the first version's own plan");
+    s.run("assistant.branch", &json!({"chat": c, "at": 1, "version": 1})).unwrap();
+    assert_eq!(shown(&s).as_deref(), Some("Ask Zoe for them"));
+}

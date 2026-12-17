@@ -20,14 +20,19 @@ fn take_tail(chat: &mut Chat, at: usize) -> Tail {
     chat.runs = kept;
     let (forks, kept): (Vec<Fork>, Vec<Fork>) = std::mem::take(&mut chat.forks).into_iter().partition(|f| f.at > at);
     chat.forks = kept;
-    Tail { turns, runs, forks }
+    // A plan one of its turns wrote is its own: another version shows its own, or none.
+    let plan = if chat.plan.as_ref().is_some_and(|p| p.at >= at) { chat.plan.take() } else { None };
+    Tail { turns, runs, forks, plan }
 }
 
-/// `tail` put back after `chat`'s turns.
+/// `tail` put back after `chat`'s turns: its plan, written after any before it, is the chat's.
 fn put_tail(chat: &mut Chat, tail: Tail) {
     chat.turns.extend(tail.turns);
     chat.runs.extend(tail.runs);
     chat.forks.extend(tail.forks);
+    if tail.plan.is_some() {
+        chat.plan = tail.plan;
+    }
 }
 
 /// A new version of `chat` from turn `at`, empty for now: what was there kept as a version.
