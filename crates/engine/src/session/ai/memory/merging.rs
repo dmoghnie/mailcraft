@@ -42,12 +42,13 @@ impl Book {
                 book.tallies.insert(shape.clone(), tally.clone());
             }
         }
-        // What either copy suggested, or the person dismissed, stays so.
-        for (shape, tally) in &theirs.tallies {
-            if let Some(ours) = book.tallies.get_mut(shape) {
-                ours.dismissed |= tally.dismissed;
-                if ours.suggested.is_none() {
-                    ours.suggested.clone_from(&tally.suggested);
+        // What either copy suggested, or the person dismissed, stays so: whichever copy's counts
+        // were kept (theirs, when counted later than this one's dismissal).
+        for (shape, kept) in &mut book.tallies {
+            for copy in [self.tallies.get(shape), theirs.tallies.get(shape)].into_iter().flatten() {
+                kept.dismissed |= copy.dismissed;
+                if kept.suggested.is_none() {
+                    kept.suggested.clone_from(&copy.suggested);
                 }
             }
         }

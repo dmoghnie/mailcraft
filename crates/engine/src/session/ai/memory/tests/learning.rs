@@ -156,6 +156,12 @@ fn copies_meeting_keep_a_dismissal_and_a_file_cant_point_a_tally_anywhere() {
     assert!(merged.tallies[&key].dismissed, "kept through the merge");
     let other = theirs.merge(&dismissed, &book, AT + 180);
     assert!(other.tallies[&key].dismissed, "either way round");
+    // Their count came after the dismissal here, so theirs are the counts kept: the dismissal
+    // still goes with them.
+    let later = decided(&book, &moved(false), 1, AT + 600);
+    let merged = dismissed.merge(&later, &book, AT + 660);
+    assert_eq!(merged.tallies[&key].declines, later.tallies[&key].declines, "their later counts");
+    assert!(merged.tallies[&key].dismissed, "kept with their later counts");
 
     let mut v = serde_json::to_value(&book).unwrap();
     v["tallies"][&key]["suggested"] = json!("not an id");
