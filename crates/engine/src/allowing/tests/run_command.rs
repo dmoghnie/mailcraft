@@ -168,3 +168,25 @@ fn a_local_only_accounts_mail_never_reaches_a_cloud_model_through_a_command() {
     let listed = &asked.turns.last().unwrap().results[0].content;
     assert!(listed.contains("mail.editSubject") && !listed.contains(STORYBOARD), "{listed}");
 }
+
+/// A meeting with others is never moved through a command: moved, its guests would be mailed an
+/// update, and MailCraft's AI tells no one (its own event changes refuse the same). One of the
+/// person's alone still may be.
+#[test]
+fn a_meeting_with_others_is_never_moved_through_a_command() {
+    let mut s = ready("run-command-meeting");
+    let made = |s: &mut Session, p: Value| s.run("event.create", &p).unwrap()["uid"].as_str().unwrap().to_string();
+    let meeting = made(&mut s, json!({"summary": "Trailer review", "start": "2026-10-21T15:00", "attendees": "Zoe Park <zoe@studio.example>"}));
+    let alone = made(&mut s, json!({"summary": "Colour grade", "start": "2026-10-21T10:00"}));
+    s.take_jobs();
+    let sent = |s: &Session| s.store.as_ref().unwrap().load_folder("sample", "Sent").unwrap().messages.len();
+    let (before, start) = (sent(&s), s.find_event(&meeting).unwrap().1.event.start);
+    let c = running(&mut s, &[("event.move", json!({"uid": meeting, "by": 3600})), ("event.move", json!({"uid": alone, "by": 3600}))]);
+    let r = runs(&mut s, &c);
+    assert_eq!(r[0].0, "failed", "{}", r[0].1);
+    assert!(r[0].1.contains("meeting with others"), "{}", r[0].1);
+    assert_eq!(r[1].0, "proposed", "{}", r[1].1);
+    s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
+    assert_eq!(s.find_event(&meeting).unwrap().1.event.start, start, "the meeting stays");
+    assert_eq!(sent(&s), before, "no guest was mailed");
+}

@@ -157,7 +157,18 @@ impl Session {
             }
             Target::Event => {
                 let uid = given(&params, "uid")?;
-                let account = self.find_event(uid).map(|(a, _)| a.to_string()).ok_or_else(|| format!("there's no event {uid}"))?;
+                let (account, guests) = self
+                    .find_event(uid)
+                    .map(|(a, e)| (a.to_string(), !e.event.attendees.is_empty()))
+                    .ok_or_else(|| format!("there's no event {uid}"))?;
+                // A meeting with others: moved, its guests would be mailed an update (and moved
+                // back, again). MailCraft's AI tells no one, as its own event changes don't.
+                let at = params.get("occurrence").and_then(Value::as_i64);
+                if guests || at.and_then(|at| self.occurrence_event(uid, at)).is_some_and(|e| !e.attendees.is_empty()) {
+                    return Err(format!(
+                        "{uid} is a meeting with others: they'd be told, and MailCraft's AI tells no one; the person moves it in the calendar"
+                    ));
+                }
                 Ok((params, one(&account), Vec::new()))
             }
             Target::ContactGroup => {
