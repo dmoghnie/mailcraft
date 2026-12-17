@@ -127,6 +127,40 @@ fn a_report_is_attached_whatever_folder_is_in_view() {
     assert_eq!(failed.message.as_deref(), Some(report_id.as_str()));
 }
 
+/// A report attached is taken once: its copy in Archive (where it was moved) and in the Inbox
+/// again (Show in Inbox) aren't read again, so the loop isn't escalated, the agent woken and the
+/// report moved a second time.
+#[test]
+fn a_report_attached_is_taken_once() {
+    let (mut s, account) = studio("loops-report-once");
+    let id = contract_loop(&mut s, &account, LoopState::Sent);
+    s.clock.now = TODAY + 120;
+    let raw = report("delivery-status", &bounce(&format!("mc.{id}.1"), "dana@client.example"), "");
+    let key = arrive(&mut s, &account, 1, &raw);
+    s.apply(Event::Body { key: key.clone(), raw: raw.clone() });
+    assert!(ops(&mut s).contains(&Op::Move { keys: vec![key.clone()], to: "Archive".into() }));
+    s.run("loop.reopen", &json!({"loop": id})).unwrap();
+    s.loops.wakes = Wakes::default();
+    // The server's echoes of the mark and the move made here.
+    for folder in ["INBOX", "INBOX", "Archive"] {
+        s.apply(Event::FolderChanged { account: account.clone(), folder: folder.into() });
+    }
+
+    for (folder, uid) in [("Archive", 5), ("INBOX", 6)] {
+        let again = MessageKey { folder: folder.into(), uid, ..key.clone() };
+        let summary = Summary { received: TODAY + 60, ..mailcraft_mime::summary_from_full(&raw, again.clone(), Default::default(), 0, TODAY + 60) };
+        file_in(&mut s, summary, None);
+        assert!(!fetched(&mut s, &again), "{folder}: not asked for again");
+        // Its source come all the same (asked for before the first was attached): not taken.
+        s.loops.reports_wanted.insert(again.clone());
+        s.apply(Event::Body { key: again, raw: raw.clone() });
+        let item = kept(&mut s, &id);
+        assert_eq!(item.timeline.iter().filter(|e| e.kind == EventKind::DeliveryFailed).count(), 1, "{folder}");
+        assert_eq!(item.state, LoopState::Drafting, "{folder}: reopened, it stays so");
+        assert!(ops(&mut s).is_empty(), "{folder}: left where it is");
+    }
+}
+
 /// Delivered to both (matched by the reported Message-ID, no envelope id): delivered; a read
 /// receipt from Dana: read, and when.
 #[test]

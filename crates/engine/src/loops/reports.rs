@@ -100,20 +100,29 @@ pub(super) fn send_reported(items: &[LoopItem], account: &str, envid: &str, orig
         .or_else(|| by(&|s: &LoopSend| same_id(&s.message_id, original)))
 }
 
+/// Whether report `id` (its own Message-ID) is attached to a loop of `account` already: taken
+/// once, wherever it's moved to after (Archive, back to the Inbox) and however often it's seen.
+fn attached(items: &[LoopItem], account: &str, id: &str) -> bool {
+    !id.trim().is_empty()
+        && items.iter().filter(|l| l.account == account).any(|l| l.timeline.iter().any(|e| e.message.as_deref().is_some_and(|m| same_id(m, id))))
+}
+
 impl Session {
-    /// The delivery and read reports in `account`'s `folder` that may be about a loop's sends:
-    /// asked for (their sources), each once a run.
+    /// The delivery and read reports in `account`'s `folder` that may be about a loop's sends,
+    /// and not attached to one already: asked for (their sources), each once a run.
     pub(super) fn loops_reports_arrived(&mut self, account: &str, folder: &str) {
         let earliest =
             self.loop_items().iter().filter(|l| l.account == account && !l.state.closed()).flat_map(|l| l.sends.iter().map(|s| s.at)).min();
         let Some(earliest) = earliest.map(|at| at.saturating_sub(LEEWAY)) else { return };
-        let mut keys: Vec<MessageKey> = self
+        let reports: Vec<(MessageKey, String)> = self
             .folder_state(account, folder)
             .messages
             .iter()
             .filter(|m| matches!(m.report, ReportKind::Delivery | ReportKind::Disposition) && !m.flags.deleted && m.when() >= earliest)
-            .map(|m| m.key.clone())
+            .map(|m| (m.key.clone(), m.message_id.clone()))
             .collect();
+        let items = self.loop_items();
+        let mut keys: Vec<MessageKey> = reports.into_iter().filter(|(_, id)| !attached(items, account, id)).map(|(k, _)| k).collect();
         keys.retain(|k| !self.loops.reports_seen.contains(k));
         for key in keys {
             if self.loops.reports_wanted.len() >= WANTED_MOST {
@@ -134,6 +143,10 @@ impl Session {
         if !self.loops.reports_wanted.remove(key) {
             return;
         }
+        let own_id = self.report_id(key);
+        if attached(self.loop_items(), &key.account, &own_id) {
+            return;
+        }
         let Some(report) = report_of(raw) else { return };
         let (envid, original) = match &report {
             Report::Delivery(d) => (d.envelope_id.as_str(), d.original_message_id.as_str()),
@@ -147,7 +160,6 @@ impl Session {
             Report::Delivery(d) => delivery_seen(send, d),
             Report::Disposition(r) => Some(disposition_seen(send, r, now)),
         };
-        let own_id = self.report_id(key);
         item.updated = now;
         let kept = match trigger {
             // A wake for a report points at nothing: the report is filed away at once, and what
