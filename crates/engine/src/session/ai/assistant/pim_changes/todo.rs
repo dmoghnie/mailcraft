@@ -6,6 +6,7 @@ use mailcraft_model::pim::{Task, task_day};
 use serde_json::{Value, json};
 
 use super::*;
+use crate::session::Undo;
 
 /// What the model may say of a task, and the field of the window's task each is. A due day or a
 /// reminder given empty (or `none`) is taken off.
@@ -101,29 +102,37 @@ impl Session {
     }
 
     /// A task, approved, added to `account`'s as the window adds one, and linked to the deal
-    /// `deal` names: what was done, and it, for the answer to link.
+    /// `deal` names: what was done, and it, for the answer to link. Undo takes one away again;
+    /// not one linked to a deal, whose link would be left to nothing.
     pub(super) fn add_new_task(&mut self, account: &str, task: Task, deal: Option<&str>) -> Result<(String, Vec<Found>), String> {
         let added = self.create_task(Some(account), task).map_err(|e| said(&e))?;
         let uid = added.get("uid").and_then(Value::as_str).ok_or("the task wasn't added")?.to_string();
+        if deal.is_none() {
+            self.remember(Undo::TaskMade { account: account.to_string(), uid: uid.clone() });
+        }
         let linked = deal.map(|d| self.link_new_task(d, account, &uid)).unwrap_or_default();
         let found = Found::Task { account: account.to_string(), uid };
         Ok((format!("Done: added to the tasks, as {}.{linked}", found.name()), vec![found]))
     }
 
     /// The task `found` names, approved, changed to `task`, and marked done (or not) when `done`
-    /// says.
+    /// says. One Undo puts it back as it was, and takes away the done copy a repeating one made.
     pub(super) fn change_found_task(&mut self, found: Found, task: Task, done: Option<bool>) -> Result<(String, Vec<Found>), String> {
         let Found::Task { account, uid } = &found else { return Err("that isn't a task".into()) };
+        let was = Box::new(self.task_kept(&found)?);
         self.update_task(Some(account), uid, |t| *t = task).map_err(|e| said(&e))?;
-        let mut said_done = String::from("Done: changed.");
-        if let Some(d) = done {
-            let marked = self.complete_task(Some(account), uid, d).map_err(|e| said(&e))?;
-            // One that repeats is due again: said, so the answer doesn't call it gone.
-            if let Some(next) = marked.get("due").and_then(Value::as_i64) {
-                said_done =
-                    format!("Done: marked done; it repeats, so it's due again {}.", dates::day_text(task_day(next).div_euclid(86_400), &self.clock));
+        let marked = done.map(|d| self.complete_task(Some(account), uid, d));
+        // Changed, whether or not it could be marked: what was changed is put back.
+        let copy = marked.as_ref().and_then(|m| m.as_ref().ok()).and_then(|m| m.get("done")).and_then(Value::as_str).map(str::to_string);
+        self.remember(Undo::TaskWas { account: account.clone(), uid: uid.clone(), was, copy });
+        let marked = marked.transpose().map_err(|e| said(&e))?;
+        // One that repeats is due again: said, so the answer doesn't call it gone.
+        let said_done = match marked.as_ref().and_then(|m| m.get("due")).and_then(Value::as_i64) {
+            Some(next) => {
+                format!("Done: marked done; it repeats, so it's due again {}.", dates::day_text(task_day(next).div_euclid(86_400), &self.clock))
             }
-        }
+            None => "Done: changed.".to_string(),
+        };
         Ok((said_done, vec![found]))
     }
 

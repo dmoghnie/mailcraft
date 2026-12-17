@@ -281,16 +281,48 @@ impl Session {
     }
 
     /// Message `c`, not being written, filed in its account's Drafts (a reply MailCraft's AI
-    /// drafted): on the server, or on this computer for a local account.
-    pub(crate) fn file_draft(&mut self, c: &Compose) -> Result<(), CmdError> {
-        let (raw, folder, _) = self.draft_bytes(c)?;
+    /// drafted): on the server, or on this computer for a local account. Its Message-ID, by
+    /// which Undo finds it ([`Undo::DraftSaved`]).
+    pub(crate) fn file_draft(&mut self, c: &Compose) -> Result<String, CmdError> {
+        let (raw, folder, mid) = self.draft_bytes(c)?;
         if self.account(&c.account).is_none_or(AccountState::is_local) {
             self.file_locally(&c.account, &folder, &raw, false)?;
         } else {
             let job = self.draft_job(c, raw, folder, None, false);
             self.jobs.push(job);
         }
-        Ok(())
+        Ok(mid)
+    }
+
+    /// A draft [`Session::file_draft`] filed in `account`'s Drafts at `at`, deleted again
+    /// (Undo): only while a draft with its Message-ID is there and isn't open (saved again, or
+    /// being written, it's the person's). Refused, with whether to try again: a server's draft
+    /// not listed yet, for a couple of minutes after it was filed.
+    pub(crate) fn draft_saved_back(&mut self, account: &str, message_id: &str, at: i64) -> Result<Value, (CmdError, bool)> {
+        let failed = |why: &str| CmdError::Failed(why.to_string());
+        let id = mailcraft_model::thread::norm_id(message_id);
+        let same = |m: &str| !id.is_empty() && mailcraft_model::thread::norm_id(m) == id;
+        if self.compose.iter().chain(self.composes.iter()).any(|c| c.account == account && same(&c.draft_id)) {
+            return Err((failed("the draft is open, so it's left as it is"), false));
+        }
+        let Some(folder) = self.account(account).and_then(|a| a.folder(FolderRole::Drafts)).map(|f| f.path.clone()) else {
+            return Err((failed("the account has no Drafts folder any more, so the draft is left as it is"), false));
+        };
+        self.import_holds(account).map_err(|e| (e, true))?;
+        self.folders_ready(&[(account.to_string(), folder.clone())]).map_err(|e| (e, true))?;
+        let keys: Vec<MessageKey> =
+            self.folder_state(account, &folder).messages.iter().filter(|m| same(&m.message_id)).map(|m| m.key.clone()).collect();
+        if keys.is_empty() {
+            let server = self.account(account).is_some_and(|a| !a.is_local());
+            if server && self.clock.now.saturating_sub(at) < 120 {
+                return Err((failed("the draft is still being saved; try Undo again in a moment"), true));
+            }
+            return Err((failed("the draft isn't in Drafts as it was saved any more, so it's left as it is"), false));
+        }
+        self.apply_op_checked(account, Op::Expunge { keys }).map_err(|e| (CmdError::Failed(e), false))?;
+        self.forget_draft_follow_up(message_id);
+        self.forget_draft_groups(message_id);
+        Ok(serde_json::json!({ "undone": "draft", "messageId": message_id }))
     }
 
     /// The job filing `c`'s draft `raw` in `folder` on the server (`keep`: kept on this computer

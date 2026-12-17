@@ -11,7 +11,8 @@ const MOVE_MOST: i64 = 10 * 366 * 86_400;
 
 /// The end of an event that a drag of its edge moves alone (issue #318): its start (a box's top,
 /// or its left in the Schedule view) or its end.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Edge {
     Start,
     End,

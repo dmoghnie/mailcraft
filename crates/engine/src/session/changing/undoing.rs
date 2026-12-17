@@ -1,12 +1,15 @@
 //! The session: Undo, what each change the user made remembers to put it back, and putting it
-//! back.
+//! back. A record can be kept as JSON (`Serialize`), so a run of MailCraft's AI can keep what
+//! it changed with its chat and put it all back later, after a restart too: every variant must
+//! stay serializable, and one a later or earlier version can't read is said so, never fatal.
 
 use std::collections::VecDeque;
 
 use super::*;
 
 /// A change the user made that Undo can put back.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "undo", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Undo {
     /// Messages moved (deleted to Deleted Items, archived, moved), by account: where they went,
     /// and each one's Message-ID (a move gives them new keys, so they're found again in that
@@ -42,11 +45,20 @@ pub enum Undo {
     /// A contact group made, changed or deleted (gap 25): its account and UID, and its card as
     /// it was (`None`: it was made, and goes again).
     ContactGroup { account: String, uid: String, was: Option<Box<mailcraft_model::pim::StoredCard>> },
+    /// A task added (an approved proposal of MailCraft's AI): its account and UID, deleted again.
+    TaskMade { account: String, uid: String },
+    /// A task changed (an approved proposal of MailCraft's AI): its account and UID, the task as
+    /// it was, and the done copy marking a repeating one done made (`copy`), which goes again.
+    TaskWas { account: String, uid: String, was: Box<mailcraft_model::pim::Task>, copy: Option<String> },
+    /// A draft filed in Drafts with nothing open (MailCraft's AI's): its account, Message-ID and
+    /// when it was filed. Put back by deleting it, only while a draft with that Message-ID is
+    /// there: saved again since, it's the person's.
+    DraftSaved { account: String, message_id: String, at: i64 },
 }
 
 /// A message's follow-up as MailCraft kept it, for Undo: by its follow-up id, its due and done
 /// days and when it reminded.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FollowUpWas {
     pub id: String,
     pub due: Option<i64>,
@@ -69,6 +81,30 @@ impl Session {
     /// Put the last change back (Undo).
     pub fn undo_last(&mut self) -> CmdResult {
         let u = self.undo.pop().ok_or_else(|| CmdError::Disabled("nothing to undo".into()))?;
+        let (done, again) = self.undo_apply(u);
+        // What can't be put back yet is tried again at the next Undo.
+        if let Some(again) = again {
+            self.undo.push(again);
+        }
+        done
+    }
+
+    /// Put back the change `u` remembers: what was done, or why not; and what of it to try again
+    /// (a move whose mail a server hasn't moved yet), which the caller keeps.
+    pub(crate) fn undo_apply(&mut self, u: Undo) -> (CmdResult, Option<Undo>) {
+        match u {
+            Undo::Move { moves } => self.moves_back(moves),
+            Undo::DraftSaved { account, message_id, at } => match self.draft_saved_back(&account, &message_id, at) {
+                Ok(done) => (Ok(done), None),
+                Err((e, keep)) => (Err(e), keep.then_some(Undo::DraftSaved { account, message_id, at })),
+            },
+            other => (self.undo_one(other), None),
+        }
+    }
+
+    /// Put back `u`, which is never tried again: moves and drafts can be, and
+    /// [`Session::undo_apply`] takes them first.
+    fn undo_one(&mut self, u: Undo) -> CmdResult {
         match u {
             Undo::Ops { ops } => {
                 for (account, ops) in ops {
@@ -87,28 +123,7 @@ impl Session {
                 self.follow_up_back(days);
                 Ok(serde_json::json!({ "undone": "changes" }))
             }
-            Undo::Move { moves } => {
-                // Each account's put back; one that can't be yet is kept to be tried again.
-                let (mut n, mut again, mut failed) = (0, Vec::new(), None);
-                for (account, to, back) in moves {
-                    match self.move_back(&account, &to, &back) {
-                        Ok(k) => n += k,
-                        Err((e, keep)) => {
-                            if keep {
-                                again.push((account, to, back));
-                            }
-                            failed.get_or_insert(e);
-                        }
-                    }
-                }
-                if !again.is_empty() {
-                    self.undo.push(Undo::Move { moves: again });
-                }
-                match failed {
-                    Some(e) if n == 0 => Err(e),
-                    _ => Ok(serde_json::json!({ "undone": "move", "count": n })),
-                }
-            }
+            Undo::Move { moves } => self.moves_back(moves).0,
             Undo::Folder { account, from, to } => self.folder_back(&account, &from, &to),
             Undo::Subject { key, subject } => self.subject_back(key, subject),
             Undo::EventMove { uid, by, occurrence, edge } => {
@@ -137,7 +152,55 @@ impl Session {
                 self.hub.write_all(writes).map_err(|why| CmdError::Failed(format!("the deal can't be put back: {why}")))?;
                 Ok(serde_json::json!({ "undone": "deal", "deal": deal }))
             }
+            Undo::TaskMade { account, uid } => self.task_made_back(&account, &uid),
+            Undo::TaskWas { account, uid, was, copy } => self.task_was_back(&account, &uid, *was, copy.as_deref()),
+            Undo::DraftSaved { account, message_id, at } => self.draft_saved_back(&account, &message_id, at).map_err(|(e, _)| e),
         }
+    }
+
+    /// A task added, deleted again: not once it's gone.
+    fn task_made_back(&mut self, account: &str, uid: &str) -> CmdResult {
+        if self.find_task_in(Some(account), uid).is_none() {
+            return Err(CmdError::Failed("the task isn't in the tasks any more, so it can't be taken away".into()));
+        }
+        self.delete_task(Some(account), uid)?;
+        Ok(serde_json::json!({ "undone": "task", "uid": uid }))
+    }
+
+    /// A task changed, given back what it had (`was`), and the done copy made of a repeating one
+    /// (`copy`) deleted: not once the task is gone.
+    fn task_was_back(&mut self, account: &str, uid: &str, was: mailcraft_model::pim::Task, copy: Option<&str>) -> CmdResult {
+        if self.find_task_in(Some(account), uid).is_none() {
+            return Err(CmdError::Failed("the task isn't in the tasks any more, so it can't be put back".into()));
+        }
+        self.update_task(Some(account), uid, |t| *t = was)?;
+        if let Some(copy) = copy.filter(|c| self.find_task_in(Some(account), c).is_some()) {
+            self.delete_task(Some(account), copy)?;
+        }
+        Ok(serde_json::json!({ "undone": "task", "uid": uid }))
+    }
+
+    /// Messages moved, put back, each account's (`moves`) on its own: how many, or why none
+    /// could be; and those that can't be yet, to try again.
+    fn moves_back(&mut self, moves: Vec<(String, String, Vec<(String, String)>)>) -> (CmdResult, Option<Undo>) {
+        let (mut n, mut again, mut failed) = (0, Vec::new(), None);
+        for (account, to, back) in moves {
+            match self.move_back(&account, &to, &back) {
+                Ok(k) => n += k,
+                Err((e, keep)) => {
+                    if keep {
+                        again.push((account, to, back));
+                    }
+                    failed.get_or_insert(e);
+                }
+            }
+        }
+        let again = (!again.is_empty()).then_some(Undo::Move { moves: again });
+        let done = match failed {
+            Some(e) if n == 0 => Err(e),
+            _ => Ok(serde_json::json!({ "undone": "move", "count": n })),
+        };
+        (done, again)
     }
 
     /// A folder deleted into Deleted Items (now at `from`) put back where it was (`to`): not once
@@ -200,3 +263,6 @@ impl Session {
         Ok(n)
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -333,7 +333,10 @@ impl Session {
                 | Undo::Rule { .. }
                 | Undo::Deal { .. }
                 | Undo::IgnoredWords { .. }
-                | Undo::ContactGroup { .. } => {}
+                | Undo::ContactGroup { .. }
+                | Undo::TaskMade { .. }
+                | Undo::TaskWas { .. }
+                | Undo::DraftSaved { .. } => {}
             }
         }
         // In the list kept in memory until its folder is read again.
