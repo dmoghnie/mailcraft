@@ -425,6 +425,9 @@ pub struct Assistant {
     /// said something.
     asking: HashMap<u64, String>,
     steps: HashMap<String, u32>,
+    /// The chats whose reply reached a limit, by id: its model is asked once more, to sum up,
+    /// with no more tools run ([`exchange`]'s `limits.rs`).
+    wrapping: HashMap<String, ReplyLimit>,
     /// Questions whose chat stopped waiting: their answers are let go as they come.
     dropped: HashSet<u64>,
     /// The scripts waiting for a message to download or an answer, by chat and call.
@@ -506,6 +509,13 @@ impl Assistant {
     /// Whether question `q` is a chat's or its script's (asked or let go).
     pub(crate) fn owns(&self, q: u64) -> bool {
         self.asking.contains_key(&q) || self.dropped.contains(&q) || self.script_asks.contains_key(&q)
+    }
+
+    /// Chat `id`'s reply begins again (the person said something, or asked again): its steps
+    /// are counted anew.
+    fn steps_anew(&mut self, id: &str) {
+        self.steps.remove(id);
+        self.wrapping.remove(id);
     }
 
     /// Whether question `q` was let go: its chat stopped or deleted.

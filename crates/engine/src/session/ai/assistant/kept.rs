@@ -297,7 +297,7 @@ impl Session {
         a.heads.retain(|h| h.id != id);
         a.chats.remove(id);
         a.changed.remove(id);
-        a.steps.remove(id);
+        a.steps_anew(id);
         let asked: Vec<u64> = a.asking.iter().filter(|(_, c)| *c == id).map(|(q, _)| *q).collect();
         a.heads_changed = true;
         for q in asked {

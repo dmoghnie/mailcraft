@@ -125,7 +125,7 @@ impl Session {
         }
         chat.error = None;
         self.assistant_changed(id);
-        self.ai.assistant.steps.remove(id);
+        self.ai.assistant.steps_anew(id);
         let now = self.clock.now;
         let a = &mut self.ai.assistant;
         if let Some(c) = a.chats.get(id) {

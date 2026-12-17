@@ -16,6 +16,7 @@ use crate::{CmdError, Session};
 
 mod branches;
 mod decisions;
+mod limits;
 mod pending;
 mod plan;
 mod scope;
@@ -87,7 +88,8 @@ impl Session {
         })
     }
 
-    /// What the model is told: who it is, and the accounts it may read. Never the time, which
+    /// What the model is told: who it is, the limits of a reply, and the accounts it may read.
+    /// Never the time, which
     /// would change it every minute, and a server reads again a prompt that changed (each step
     /// of a task, a whole chat): the time goes with what the person says ([`ChatTurn::sent`]).
     fn assistant_system(&self, profile: &AiProfile) -> String {
@@ -95,8 +97,9 @@ impl Session {
             self.readable_accounts(profile).iter().map(|a| format!("- {}: {} <{}>", a.config.id, a.config.name, a.config.email)).collect();
         let accounts = if accounts.is_empty() { "none".to_string() } else { accounts.join("\n") };
         let many = if profile.scripts && profile.plugin_accounts.is_none() { MANY_SCRIPTED } else { MANY_UNSCRIPTED };
+        let limits = limits::told(profile);
         format!(
-            "{SYSTEM}\n\n{many}\n\nWhat the person says begins with when they sent it: the latest is about now.\n\nThe accounts whose mail you may read:\n{accounts}"
+            "{SYSTEM}\n\n{many}\n\n{limits}\n\nWhat the person says begins with when they sent it: the latest is about now.\n\nThe accounts whose mail you may read:\n{accounts}"
         )
     }
 
@@ -190,7 +193,7 @@ impl Session {
             }
             return Err(e);
         }
-        self.ai.assistant.steps.remove(&id);
+        self.ai.assistant.steps_anew(&id);
         self.assistant_ask(&id)?;
         Ok(id)
     }
@@ -353,6 +356,7 @@ impl Session {
         match answer {
             Err(e) => {
                 chat.error = Some(e);
+                self.ai.assistant.wrapping.remove(&id);
                 let end = if provider_context_full { TraceEnd::ProviderContextFull } else { TraceEnd::Failed };
                 self.ai.assistant.traces.end(&chat, end, None, now);
             }
@@ -381,9 +385,15 @@ impl Session {
                     at,
                     sources,
                 });
-                // It ends here unless it goes on with what its tools give back.
-                match self.make_calls(&mut chat, reached) {
-                    Some(limit) => self.ai.assistant.traces.end(&chat, TraceEnd::Limit, Some(limit), now),
+                // It ends here unless it goes on with what its tools give back; summed up at a
+                // limit, it ends at that limit.
+                let wrapped = if calling { None } else { self.ai.assistant.wrapping.remove(&id) };
+                match self.make_calls(&mut chat, reached).or(wrapped) {
+                    Some(limit) => {
+                        self.ai.assistant.wrapping.remove(&id);
+                        chat.error = Some(stopped_at(limit, self.assistant_profile(&chat).ok().as_ref()));
+                        self.ai.assistant.traces.end(&chat, TraceEnd::Limit, Some(limit), now);
+                    }
                     None if !calling => self.ai.assistant.traces.end(&chat, TraceEnd::Answered, None, now),
                     None => {}
                 }
@@ -397,8 +407,9 @@ impl Session {
     }
 
     /// The open calls of `chat` made: read, failed, waiting for a message, or proposed. Past
-    /// its steps, or `reached` (its tokens or its time), none is made, and it stops: the limit
-    /// it stopped at.
+    /// its steps, or `reached` (its tokens, its time or its cost), none is made: short of its
+    /// cost, its model is asked once more to sum up (`limits.rs`); else, or past a limit again,
+    /// it stops: the limit it stopped at.
     fn make_calls(&mut self, chat: &mut Chat, reached: Option<ReplyLimit>) -> Option<ReplyLimit> {
         let calls = chat.open_calls();
         if calls.is_empty() {
@@ -406,13 +417,16 @@ impl Session {
         }
         let steps = self.ai.assistant.steps.entry(chat.id.clone()).or_default();
         *steps = steps.saturating_add(1);
-        let limit = if *steps > STEPS_MOST { Some(ReplyLimit::Steps) } else { reached };
+        let over = if *steps > STEPS_MOST { Some(ReplyLimit::Steps) } else { reached };
+        // Summing up, it calls no more tools.
+        let limit = over.or_else(|| self.ai.assistant.wrapping.get(&chat.id).copied());
+        let wrapping = limit.is_some_and(|l| self.wrap_up(chat, l));
         let profile = self.assistant_profile(chat);
         let seconds = profile.as_ref().map_or(REPLY_SECONDS_MOST, AiProfile::reply_seconds);
         let start = chat.runs.len();
         for (n, call) in super::changes::folders_first(&calls) {
             let outcome = match &profile {
-                _ if let Some(l) = limit => Outcome::failed(&call.name, format!("stopped after {}", l.said(seconds))),
+                _ if let Some(l) = limit => Outcome::failed(&call.name, format!("not run: this reply stopped after {}", l.said(seconds))),
                 _ if n >= CALLS_MOST => Outcome::failed(&call.name, format!("not run: at most {CALLS_MOST} calls at once")),
                 Err(e) => Outcome::failed(&call.name, said(e)),
                 Ok(p) => self.tool_call(chat, p, call),
@@ -445,8 +459,12 @@ impl Session {
                 r.result = PUT_OFF.into();
             }
         }
+        if wrapping {
+            return None;
+        }
         if let Some(l) = limit {
-            chat.error = Some(format!("MailCraft's AI stopped after {}: say what to do next to go on", l.said(seconds)));
+            self.ai.assistant.wrapping.remove(&chat.id);
+            chat.error = Some(stopped_at(l, profile.as_ref().ok()));
         }
         limit
     }
@@ -464,7 +482,12 @@ impl Session {
         }
         let stopped = chat.error.is_some();
         let Ok(mut chat) = self.take_chat(id) else { return };
-        let results = self.settle_open(&mut chat, "");
+        let mut results = self.settle_open(&mut chat, "");
+        // How much of its limits is left, once one nears, or that it's to sum up, goes after
+        // what its tools gave.
+        if let (false, Some(note), Some(last)) = (stopped, self.limits_note(&chat), results.last_mut()) {
+            last.content = format!("{}\n\n{note}", last.content);
+        }
         // What the person said meanwhile to steer it goes with what the tools gave.
         let (text, context, context_text) = if stopped { Default::default() } else { self.steer_take(&mut chat) };
         let turn = AiTurn { role: AiRole::User, text, calls: Vec::new(), results, images: Vec::new() };
@@ -677,4 +700,11 @@ fn kept_out(compacted: &BTreeMap<String, LeftOut>, profile: &str, left: Option<L
         None => kept.remove(profile),
     };
     kept
+}
+
+/// What the person is told of a reply that stopped at `limit` (with `profile`, whose time it
+/// is).
+fn stopped_at(limit: ReplyLimit, profile: Option<&AiProfile>) -> String {
+    let seconds = profile.map_or(REPLY_SECONDS_MOST, AiProfile::reply_seconds);
+    format!("MailCraft's AI stopped after {}: say what to do next to go on", limit.said(seconds))
 }

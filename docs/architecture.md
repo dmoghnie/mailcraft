@@ -221,7 +221,13 @@ and `cargo xtask sizes` enforces them.
   takes at most 24 steps, 2,000,000 tokens, and the minutes its model's profile allows since
   they last said or decided something (`AiProfile::reply_seconds`: as set, else 30 for a model
   on this computer or its network, 15 for a cloud provider's); the same search twice in one
-  reply isn't run again (`Chat::searched_before`), and the model is told to go through many
+  reply isn't run again (`Chat::searched_before`). The model is told these limits in its system
+  prompt (the same each time), and once one nears (four steps left, or three quarters of its
+  tokens, time or cost used) what its tools give back ends with how much is left
+  (`exchange/limits.rs`). At its steps, tokens or time the calls past it aren't made and it's
+  asked once more, its tools still offered so what was read before is read again as it was, to
+  sum up what it found and did and what's left; that answer ends the reply (a tool it calls then
+  isn't made). At its cost it stops at once, as summing up would cost more. The model is told to go through many
   messages with one script, or without scripts to say that one could; how each went (its questions, steps, tools by name and outcome, tokens, how it
   ended), never what was said, is kept 30 days in `ai-trace.json` (`trace.rs`,
   `assistant.trace`). Stopped as it's written, what came of an answer is kept

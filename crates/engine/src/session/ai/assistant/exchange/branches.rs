@@ -101,7 +101,7 @@ impl Session {
         let before = chat.forks.iter().find(|f| f.at == at).map_or(0, |f| f.shown);
         branch_off(chat, at)?;
         chat.error = None;
-        self.ai.assistant.steps.remove(id);
+        self.ai.assistant.steps_anew(id);
         let now = self.clock.now;
         if let Some(c) = self.ai.assistant.chats.get(id) {
             self.ai.assistant.traces.begin(c, now);
@@ -141,7 +141,7 @@ impl Session {
         chat.error = None;
         chat.counted = None;
         chat.compacted.clear();
-        self.ai.assistant.steps.remove(id);
+        self.ai.assistant.steps_anew(id);
         self.assistant_changed(id);
         Ok(())
     }

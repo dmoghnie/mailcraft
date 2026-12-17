@@ -1,0 +1,88 @@
+//! The limits of a reply, as its model knows them, so it paces itself rather than being cut off
+//! mid-thought. Its system prompt says them ([`told`]: the same each time, never the clock);
+//! once one nears, what the tools give back ends with how much is left ([`Session::nearing`]);
+//! and at one (its steps, its tokens or its time) no more tools run: the model is asked once
+//! more, to sum up what it found and did and what's left ([`WRAP_UP`]), and the reply ends with
+//! that. At what its model may cost for a reply it stops at once, as nothing more may be spent.
+
+use super::*;
+
+/// From how many steps left the model is told.
+const STEPS_NEAR: u32 = 4;
+/// From what share of its tokens, time or cost used the model is told, in percent.
+const NEAR_PERCENT: u64 = 75;
+/// What the model is told as its reply reaches a limit, after what its calls came to.
+const WRAP_UP: &str = "No more tools run in this reply. Answer now, without calling any: say what you found and did, and what's left to do, so the person can go on from there.";
+
+/// What the model's system prompt says of the limits of a reply with `profile`.
+pub(super) fn told(profile: &AiProfile) -> String {
+    let minutes = profile.reply_seconds() / 60;
+    let cost = if profile.spend_reply.is_some() { ", and at most what its model may cost for one" } else { "" };
+    format!(
+        "Each reply to what the person says takes at most {STEPS_MOST} steps (answers that call tools, at most {CALLS_MOST} calls each), {REPLY_TOKENS_MOST} tokens read and written, and {minutes} minutes{cost}: plan to finish within them, and keep a task of several steps in update_plan. As a limit nears, what the tools give back says how much is left: then finish what's in hand and answer. At a limit no more tools run, and you're asked to sum up."
+    )
+}
+
+/// `n` of `most` used, in percent (none: no most).
+fn percent(n: u64, most: u64) -> Option<u64> {
+    n.saturating_mul(100).checked_div(most)
+}
+
+impl Session {
+    /// What's left of chat `chat`'s reply, said to its model once a limit nears (none: none
+    /// does): its steps, its tokens, its time and what it may cost, as `profile` allows.
+    pub(super) fn nearing(&self, chat: &Chat, profile: &AiProfile) -> Option<String> {
+        let a = &self.ai.assistant;
+        let mut left = Vec::new();
+        let steps = STEPS_MOST.saturating_sub(a.steps.get(&chat.id).copied().unwrap_or(0));
+        if steps <= STEPS_NEAR {
+            left.push(match steps {
+                0 => "no more steps that call tools".to_string(),
+                1 => "1 more step that calls tools".to_string(),
+                n => format!("{n} more steps that call tools"),
+            });
+        }
+        if let Some(used) = a.traces.used(&chat.id) {
+            if percent(used.tokens, REPLY_TOKENS_MOST).is_some_and(|p| p >= NEAR_PERCENT) {
+                left.push(format!("about {} tokens", REPLY_TOKENS_MOST.saturating_sub(used.tokens)));
+            }
+            let most = profile.reply_seconds();
+            let taken = self.clock.now.saturating_sub(used.since).max(0);
+            let share = percent(u64::try_from(taken).unwrap_or(0), u64::try_from(most).unwrap_or(0));
+            if share.is_some_and(|p| p >= NEAR_PERCENT) {
+                let minutes = most.saturating_sub(taken).saturating_add(59) / 60;
+                left.push(if minutes == 1 { "about a minute".to_string() } else { format!("about {minutes} minutes") });
+            }
+            if let (Some(cost), Some(most)) = (used.cost, profile.spend_reply)
+                && percent(cost, most).is_some_and(|p| p >= NEAR_PERCENT)
+            {
+                left.push("little of what its model may cost for one reply".into());
+            }
+        }
+        (!left.is_empty()).then(|| {
+            format!(
+                "[MailCraft: this reply nears its limits. Left: {}. Finish what's in hand and answer, saying what's left to do.]",
+                left.join("; ")
+            )
+        })
+    }
+
+    /// Chat `chat`'s reply reached `limit`, short of what it may cost: its calls aren't made,
+    /// and its model is asked once more, to sum up. Whether it was (once a reply).
+    pub(super) fn wrap_up(&mut self, chat: &Chat, limit: ReplyLimit) -> bool {
+        if limit == ReplyLimit::Money || self.ai.assistant.wrapping.contains_key(&chat.id) {
+            return false;
+        }
+        self.ai.assistant.wrapping.insert(chat.id.clone(), limit);
+        true
+    }
+
+    /// What the model is told with what its calls came to, as a limit nears or is reached.
+    pub(super) fn limits_note(&self, chat: &Chat) -> Option<String> {
+        let profile = self.assistant_profile(chat).ok()?;
+        if let Some(l) = self.ai.assistant.wrapping.get(&chat.id) {
+            return Some(format!("[MailCraft: this reply stopped after {}. {WRAP_UP}]", l.said(profile.reply_seconds())));
+        }
+        self.nearing(chat, &profile)
+    }
+}

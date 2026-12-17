@@ -186,10 +186,24 @@ pub(crate) struct Traces {
     unread: bool,
 }
 
+/// What a reply going now has used: its tokens read and written, when its time goes from, and
+/// what it cost where its model's prices are known.
+pub(super) struct Used {
+    pub(super) tokens: u64,
+    pub(super) since: i64,
+    pub(super) cost: Option<u64>,
+}
+
 impl Traces {
     /// Chat `chat`'s reply going now, if one is.
     fn going(&mut self, chat: &str) -> Option<&mut ReplyTrace> {
         self.replies.iter_mut().rev().find(|r| r.chat == chat && r.end == TraceEnd::Going)
+    }
+
+    /// What chat `chat`'s reply going now has used, if one is going.
+    pub(super) fn used(&self, chat: &str) -> Option<Used> {
+        let r = self.replies.iter().rev().find(|r| r.chat == chat && r.end == TraceEnd::Going)?;
+        Some(Used { tokens: r.read.saturating_add(r.written), since: r.since, cost: r.cost })
     }
 
     /// A reply of `chat` begun at `now`: one still going there is left. The oldest go.
