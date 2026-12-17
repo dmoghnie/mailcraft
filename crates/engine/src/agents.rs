@@ -1,6 +1,6 @@
 //! What AI agents read here (issue #255): the accounts and their folders, a folder's mail, a
-//! search of it, one message, the calendar, the tasks and the people, and everything with one
-//! person (issue #178), each a tool of MailCraft's MCP server. Nothing of it changes anything:
+//! search of it, one message, the calendar, the tasks and the people, everything with one
+//! person (issue #178), and the open loops (`loops/agents.rs`), each a tool of MailCraft's MCP server. Nothing of it changes anything:
 //! no message is marked read, the window's folder, search and reading pane stay as they are,
 //! and nothing is asked of a server. Changes go through the commands, which the window asks the
 //! user about first.
@@ -133,9 +133,10 @@ impl Session {
         if matches!(id, "ai.instructions" | "ai.setInstructions") && !self.agents_kept().is_empty() {
             return Err("the standing instructions can include those of accounts kept from agents".into());
         }
-        // Both list the commitments found in every account's mail, a kept one's too.
-        if matches!(id, "commitment.list" | "loops.open") && !self.agents_kept().is_empty() {
-            return Err("the commitments can include those of accounts kept from agents".into());
+        // Each lists the loops or the commitments of every account, a kept one's too: the
+        // open_loops tool reads those of the others.
+        if matches!(id, "commitment.list" | "loops.open" | "loop.list") && !self.agents_kept().is_empty() {
+            return Err("the open loops and commitments can include those of accounts kept from agents: the open_loops tool reads the others".into());
         }
         if id == "assistant.browserPane" {
             return Err("the browser pane controls are for the person using MailCraft".into());
@@ -186,6 +187,10 @@ impl Session {
         }
         if let Some(a) = hidden_in(&self.agents_kept(), params, 0) {
             return Err(format!("the account `{a}` is kept from AI agents"));
+        }
+        // A loop or a commitment of such an account, named by its id, is as if there were none.
+        if let Some(why) = self.agent_names_hidden(id, params) {
+            return Err(why);
         }
         Ok(label)
     }
@@ -244,6 +249,7 @@ impl Session {
                 Ok(json!(people.iter().map(|c| json!({"name": c.address.name, "email": c.address.email})).collect::<Vec<_>>()))
             }
             "everything_with" => self.agent_person(args),
+            "open_loops" => self.agent_loops(args),
             other => Err(format!("no tool `{other}`")),
         }
     }

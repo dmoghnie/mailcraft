@@ -58,3 +58,39 @@ fn open_loops_works_out_the_mail_nobody_answered() {
         s.loops_view().waiting_on.iter().filter_map(|w| if let WaitingOn::NoAnswer(m) = w { Some(m.subject.clone()) } else { None }).collect();
     assert_eq!(waited, ["Festival poster order"]);
 }
+
+/// Outside agents read the loops of the accounts they read (`open_loops`), never those of an
+/// account kept from them: not listed, not found by id, and a command naming one finds none.
+#[test]
+fn outside_agents_read_only_the_loops_of_accounts_they_read() {
+    let (mut s, account, l) = proposed("loops-agents");
+    let kept = LoopItem::new("l00000000ff".into(), "The kept account's goal", "kept", "me@kept.example", CreatedBy::Person, NOW);
+    s.loop_add(kept).unwrap();
+    s.prefs.agents = true;
+    s.prefs.agents_run = true;
+    let ids = |v: &serde_json::Value| {
+        let mut ids = v["loops"].as_array().unwrap().iter().map(|x| x["id"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        ids.sort();
+        ids
+    };
+    let all = s.agent_read("open_loops", &json!({})).unwrap();
+    assert_eq!(ids(&all), [l.id.as_str(), "l00000000ff"], "{all}");
+    let one = s.agent_read("open_loops", &json!({"loop": l.id})).unwrap();
+    assert_eq!(one["loop"]["state"], "awaitingApproval", "{one}");
+    assert_eq!(one["loop"]["asked"]["to"], json!([super::sending::DANA]), "whom it goes to, not its text: {one}");
+    assert!(one["loop"]["events"].as_array().is_some_and(|e| !e.is_empty()), "{one}");
+    s.prefs.agents_hidden = vec!["kept".into()];
+    let seen = s.agent_read("open_loops", &json!({"state": "all"})).unwrap();
+    assert_eq!(ids(&seen), [l.id.as_str()], "{seen}");
+    assert!(!seen.to_string().contains("kept account"), "{seen}");
+    assert_eq!(s.agent_read("open_loops", &json!({"loop": "l00000000ff"})).unwrap_err(), "no loop `l00000000ff`");
+    assert_eq!(s.agent_read("open_loops", &json!({"account": "kept"})).unwrap_err(), "no account `kept`");
+    assert!(s.agent_read("open_loops", &json!({"account": account})).is_ok());
+    assert!(s.agent_read("open_loops", &json!({"state": "soon"})).is_err());
+    // Commands: the list is refused while an account is kept; one naming its loop finds none.
+    assert!(s.agent_may_run("loop.list", &json!({})).unwrap_err().contains("open_loops"));
+    assert_eq!(s.agent_may_run("loop.get", &json!({"loop": "l00000000ff"})).unwrap_err(), "no loop `l00000000ff`");
+    assert_eq!(s.agent_may_run("loop.done", &json!({"loop": "l00000000ff"})).unwrap_err(), "no loop `l00000000ff`");
+    assert!(s.agent_may_run("loop.get", &json!({"loop": l.id})).is_ok());
+    assert!(s.agent_may_run("loop.pause", &json!({"loop": l.id})).is_ok());
+}

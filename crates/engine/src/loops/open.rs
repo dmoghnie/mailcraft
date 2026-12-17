@@ -99,7 +99,7 @@ pub enum WaitingOn {
 }
 
 impl WaitingOn {
-    fn json(&self) -> Value {
+    pub(super) fn json(&self) -> Value {
         match self {
             WaitingOn::NoAnswer(m) => json!({
                 "kind": "noAnswer",
@@ -145,7 +145,7 @@ impl Session {
 
     /// The loops by what they wait for, and the mail waited on: `no_answer` and the reply
     /// watches that no open loop follows.
-    fn loops_grouped(&mut self, no_answer: Vec<SharedSummary>) -> LoopsView {
+    pub(super) fn loops_grouped(&mut self, no_answer: Vec<SharedSummary>) -> LoopsView {
         let now = self.clock.now;
         let locked = self.loops_locked();
         let items = self.loop_items().to_vec();

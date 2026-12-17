@@ -68,7 +68,7 @@ fn pruned(items: Vec<Commitment>, now: i64) -> Vec<Commitment> {
 
 /// Open commitments as `loops.open` lists them: due first, the soonest first, then the newest
 /// found.
-fn opened<'a>(items: impl Iterator<Item = &'a Commitment>) -> Vec<Value> {
+pub(super) fn opened<'a>(items: impl Iterator<Item = &'a Commitment>) -> Vec<Value> {
     let mut open: Vec<&Commitment> = items.filter(|c| !c.state.closed()).collect();
     open.sort_by(|a, b| match (&a.due, &b.due) {
         (Some(x), Some(y)) => x.cmp(y).then(b.found.cmp(&a.found)),

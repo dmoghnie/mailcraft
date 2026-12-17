@@ -10,8 +10,9 @@
 //! that act at once do to them (`tools.rs`), a loop the agent proposed started once the person
 //! approves it, with its thread approval (`starting.rs`), and what the window is told of those
 //! that need the person (`attention.rs`). Beside them, the commitments the model finds in mail
-//! (`commitments.rs`).
+//! (`commitments.rs`). What outside AI agents read of them is `agents.rs`'s.
 
+mod agents;
 mod approving;
 mod attention;
 mod commands;
