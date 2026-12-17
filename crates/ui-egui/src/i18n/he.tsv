@@ -3633,7 +3633,7 @@ count	occurrences	פעמים
 	it has no recipients	אין לה נמענים
 	it has Bcc recipients	יש לה נמעני עותק מוסתר
 	it has attachments	יש לה קבצים מצורפים
-	woken by mail, it read mail outside this conversation	ה-AI, שהתעורר בעקבות הודעה, קרא דואר מחוץ לשיחה זו
+	woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave	לאחר שהתעוררה מהודעה, ה-AI קרא מה שמחוץ לשיחה הזו: דואר אחר, היומן שלך, אנשים, משימות, הערות או זיכרונות, או מה ששרת MCP או סקריפט החזירו
 	too many sent from this account in the last hour	נשלחו יותר מדי הודעות מחשבון זה בשעה האחרונה
 	too many sent from this account today	נשלחו יותר מדי הודעות מחשבון זה היום
 	Preference	העדפה

@@ -3638,7 +3638,7 @@ count	occurrences	kez
 	it has no recipients	alıcısı yok
 	it has Bcc recipients	Bcc alıcıları var
 	it has attachments	ekleri var
-	woken by mail, it read mail outside this conversation	bir iletiyle uyanan yapay zekâ bu konuşmanın dışındaki postaları okudu
+	woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave	bir iletiyle uyanan yapay zekâ bu konuşmanın dışındakileri okudu: başka postalar, takviminiz, kişiler, görevler, notlar ya da anılar veya bir MCP sunucusunun ya da bir betiğin verdikleri
 	too many sent from this account in the last hour	son bir saatte bu hesaptan çok fazla ileti gönderildi
 	too many sent from this account today	bugün bu hesaptan çok fazla ileti gönderildi
 	Preference	Tercih

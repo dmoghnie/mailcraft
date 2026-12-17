@@ -3652,7 +3652,7 @@ count	occurrences	opakovaní
 	it has no recipients	nemá žiadnych príjemcov
 	it has Bcc recipients	má príjemcov skrytej kópie
 	it has attachments	má prílohy
-	woken by mail, it read mail outside this conversation	AI, prebudená správou, čítala poštu mimo tejto konverzácie
+	woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave	prebudená správou, AI čítala to, čo je mimo tejto konverzácie: inú poštu, váš kalendár, osoby, úlohy, poznámky alebo spomienky, alebo to, čo dal server MCP či skript
 	too many sent from this account in the last hour	z tohto účtu sa za poslednú hodinu odoslalo priveľa správ
 	too many sent from this account today	z tohto účtu sa dnes odoslalo priveľa správ
 	Preference	Preferencia

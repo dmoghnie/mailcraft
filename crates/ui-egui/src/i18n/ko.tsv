@@ -3637,7 +3637,7 @@ count	occurrences	회
 	it has no recipients	받는 사람이 없습니다
 	it has Bcc recipients	숨은 참조 받는 사람이 있습니다
 	it has attachments	첨부 파일이 있습니다
-	woken by mail, it read mail outside this conversation	메일로 깨어난 AI가 이 대화 밖의 메일을 읽었습니다
+	woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave	메일로 깨어난 AI가 이 대화 밖의 내용을 읽었습니다: 다른 메일, 일정, 사람, 작업, 메모 또는 기억, 또는 MCP 서버나 스크립트가 준 내용
 	too many sent from this account in the last hour	지난 1시간 동안 이 계정에서 너무 많이 보냈습니다
 	too many sent from this account today	오늘 이 계정에서 너무 많이 보냈습니다
 	Preference	선호

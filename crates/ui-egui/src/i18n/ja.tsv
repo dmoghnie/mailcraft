@@ -3634,7 +3634,7 @@ count	occurrences	回
 	it has no recipients	宛先がありません
 	it has Bcc recipients	BCC の宛先があります
 	it has attachments	添付ファイルがあります
-	woken by mail, it read mail outside this conversation	メールで起動された AI がこの会話以外のメールを読みました
+	woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave	メールで起動され、この会話の外にあるものを読みました：ほかのメール、カレンダー、連絡先、タスク、メモ、記憶、または MCP サーバーやスクリプトが返したもの
 	too many sent from this account in the last hour	このアカウントから過去 1 時間に送信した数が多すぎます
 	too many sent from this account today	このアカウントから今日送信した数が多すぎます
 	Preference	好み

@@ -3638,7 +3638,7 @@ count	occurrences	Terminen
 	it has no recipients	sie hat keine Empfänger
 	it has Bcc recipients	sie hat Bcc-Empfänger
 	it has attachments	sie hat Anlagen
-	woken by mail, it read mail outside this conversation	von einer Nachricht geweckt, hat die KI Mail außerhalb dieser Unterhaltung gelesen
+	woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave	von einer Nachricht geweckt, hat die KI gelesen, was außerhalb dieser Unterhaltung liegt: andere Mail, Ihren Kalender, Personen, Aufgaben, Notizen oder Erinnerungen oder was ein MCP-Server oder ein Skript lieferte
 	too many sent from this account in the last hour	von diesem Konto wurden in der letzten Stunde zu viele Nachrichten gesendet
 	too many sent from this account today	von diesem Konto wurden heute zu viele Nachrichten gesendet
 	Preference	Vorliebe

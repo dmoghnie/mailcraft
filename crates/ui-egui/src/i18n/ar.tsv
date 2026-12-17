@@ -3642,7 +3642,7 @@ count	occurrences	مرات
 	it has no recipients	ليس لها مستلمون
 	it has Bcc recipients	لها مستلمون في النسخة المخفية
 	it has attachments	لها مرفقات
-	woken by mail, it read mail outside this conversation	بعد أن أيقظته رسالة، قرأ الذكاء الاصطناعي بريدًا خارج هذه المحادثة
+	woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave	أيقظته رسالة، فقرأ ما هو خارج هذه المحادثة: بريدًا آخر أو تقويمك أو جهات الاتصال أو المهام أو الملاحظات أو الذكريات، أو ما قدّمه خادم MCP أو برنامج نصي
 	too many sent from this account in the last hour	أُرسل عدد كبير جدًا من هذا الحساب في الساعة الأخيرة
 	too many sent from this account today	أُرسل عدد كبير جدًا من هذا الحساب اليوم
 	Preference	تفضيل

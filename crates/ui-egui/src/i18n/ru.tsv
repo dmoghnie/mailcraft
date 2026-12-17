@@ -3651,7 +3651,7 @@ count	occurrences	повторений
 	it has no recipients	у него нет получателей
 	it has Bcc recipients	у него есть получатели скрытой копии
 	it has attachments	у него есть вложения
-	woken by mail, it read mail outside this conversation	запущенный письмом ИИ читал почту вне этой беседы
+	woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave	разбуженный письмом, ИИ прочитал то, что вне этой переписки: другую почту, ваш календарь, людей, задачи, заметки или воспоминания либо то, что вернул сервер MCP или скрипт
 	too many sent from this account in the last hour	с этой учётной записи за последний час отправлено слишком много
 	too many sent from this account today	с этой учётной записи сегодня отправлено слишком много
 	Preference	Предпочтение

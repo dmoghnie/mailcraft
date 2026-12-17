@@ -3633,7 +3633,7 @@ count	occurrences	keer
 	it has no recipients	het heeft geen geadresseerden
 	it has Bcc recipients	het heeft Bcc-geadresseerden
 	it has attachments	het heeft bijlagen
-	woken by mail, it read mail outside this conversation	gewekt door een bericht, heeft de AI mail buiten dit gesprek gelezen
+	woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave	gewekt door een bericht, las de AI wat buiten dit gesprek valt: andere mail, je agenda, personen, taken, notities of herinneringen, of wat een MCP-server of een script gaf
 	too many sent from this account in the last hour	er zijn het afgelopen uur te veel berichten van dit account verzonden
 	too many sent from this account today	er zijn vandaag te veel berichten van dit account verzonden
 	Preference	Voorkeur

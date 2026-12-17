@@ -3651,7 +3651,7 @@ count	occurrences	wystąpieniach
 	it has no recipients	nie ma odbiorców
 	it has Bcc recipients	ma odbiorców w polu UDW
 	it has attachments	ma załączniki
-	woken by mail, it read mail outside this conversation	obudzona przez wiadomość, AI czytała pocztę spoza tej konwersacji
+	woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave	obudzona przez wiadomość, SI przeczytała to, co jest poza tą rozmową: inną pocztę, Twój kalendarz, osoby, zadania, notatki lub wspomnienia albo to, co dał serwer MCP lub skrypt
 	too many sent from this account in the last hour	z tego konta wysłano zbyt wiele wiadomości w ostatniej godzinie
 	too many sent from this account today	z tego konta wysłano dziś zbyt wiele wiadomości
 	Preference	Preferencja

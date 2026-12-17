@@ -3638,7 +3638,7 @@ count	occurrences	occurrences
 	it has no recipients	il n’a aucun destinataire
 	it has Bcc recipients	il a des destinataires en Cci
 	it has attachments	il a des pièces jointes
-	woken by mail, it read mail outside this conversation	réveillée par un message, l’IA a lu du courrier hors de cette conversation
+	woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave	réveillée par un message, l’IA a lu ce qui est hors de cette conversation : d’autres courriers, votre calendrier, des personnes, tâches, notes ou souvenirs, ou ce qu’a donné un serveur MCP ou un script
 	too many sent from this account in the last hour	trop de messages envoyés depuis ce compte au cours de la dernière heure
 	too many sent from this account today	trop de messages envoyés depuis ce compte aujourd’hui
 	Preference	Préférence

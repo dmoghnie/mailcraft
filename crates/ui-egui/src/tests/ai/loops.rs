@@ -113,14 +113,16 @@ fn open_loops_shows_each_loop_and_a_message_to_approve() {
     // The Activity panel says it too.
     assert!(a.ui.activity.current.needs.iter().any(|p| p.key == "loops"), "{:?}", a.ui.activity.current.needs);
 
-    // Declined, the loop drafts again: nothing waits for the person.
+    // Declined, the loop drafts again and the agent is woken to: no message waits for approval.
+    // With no model set up here, the wake can't run, so the loop asks the person, saying why.
     click_named(&ctx, &mut a, "Decline");
     let l = a.session.loop_items().iter().find(|l| l.id == first).cloned().unwrap();
     assert_eq!((l.state, l.asked), (LoopState::Drafting, None));
     frame(&ctx, &mut a, vec![]);
     let texts = drawn_strings(&ctx, &mut a, TALL);
-    assert!(!has(&texts, "Approve the first message") && !has(&texts, "Needs you (1)"), "{texts:?}");
-    assert_eq!(shown.0.lock().unwrap().len(), 1, "nothing more told");
+    assert!(!has(&texts, "Approve the first message"), "{texts:?}");
+    assert!(!has(&texts, "Needs you (1)") || has(&texts, "no model is set up"), "{texts:?}");
+    assert_eq!(shown.0.lock().unwrap().len(), 2, "the loop asking the person again is told once");
 }
 
 /// Light, dark and German: every part of the pane is drawn, nothing cut or over other text, and

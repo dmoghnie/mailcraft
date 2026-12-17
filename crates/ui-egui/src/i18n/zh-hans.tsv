@@ -3643,7 +3643,7 @@ count	occurrences	次
 	it has no recipients	它没有收件人
 	it has Bcc recipients	它有密送收件人
 	it has attachments	它有附件
-	woken by mail, it read mail outside this conversation	由邮件唤醒的 AI 读取了此对话之外的邮件
+	woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave	由邮件唤醒后，AI 读取了本会话之外的内容：其他邮件、你的日历、联系人、任务、笔记或记忆，或 MCP 服务器或脚本返回的内容
 	too many sent from this account in the last hour	过去一小时从此账户发送的邮件过多
 	too many sent from this account today	今天从此账户发送的邮件过多
 	Preference	偏好

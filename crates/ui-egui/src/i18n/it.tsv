@@ -3637,7 +3637,7 @@ count	occurrences	ripetizioni
 	it has no recipients	non ha destinatari
 	it has Bcc recipients	ha destinatari in Ccn
 	it has attachments	ha allegati
-	woken by mail, it read mail outside this conversation	risvegliata da un messaggio, l’IA ha letto posta al di fuori di questa conversazione
+	woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave	risvegliata da un messaggio, l’IA ha letto ciò che è fuori da questa conversazione: altra posta, il tuo calendario, persone, attività, note o ricordi, o ciò che ha fornito un server MCP o uno script
 	too many sent from this account in the last hour	troppi messaggi inviati da questo account nell’ultima ora
 	too many sent from this account today	troppi messaggi inviati da questo account oggi
 	Preference	Preferenza

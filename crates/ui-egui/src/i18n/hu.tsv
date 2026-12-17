@@ -3638,7 +3638,7 @@ count	occurrences	előfordulás
 	it has no recipients	nincs címzettje
 	it has Bcc recipients	vannak titkos másolatot kapó címzettjei
 	it has attachments	vannak mellékletei
-	woken by mail, it read mail outside this conversation	egy üzenet ébresztette, és az MI e beszélgetésen kívüli leveleket olvasott
+	woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave	egy üzenet ébresztette fel, és az MI olyat olvasott, ami ezen a beszélgetésen kívül esik: más levelet, a naptáradat, személyeket, feladatokat, jegyzeteket vagy emlékeket, illetve amit egy MCP-kiszolgáló vagy egy szkript adott
 	too many sent from this account in the last hour	az elmúlt órában túl sok üzenet ment el erről a fiókról
 	too many sent from this account today	ma túl sok üzenet ment el erről a fiókról
 	Preference	Preferencia

@@ -3638,7 +3638,7 @@ count	occurrences	repeticiones
 	it has no recipients	no tiene destinatarios
 	it has Bcc recipients	tiene destinatarios en CCO
 	it has attachments	tiene datos adjuntos
-	woken by mail, it read mail outside this conversation	al despertarla un mensaje, la IA leyó correo fuera de esta conversación
+	woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave	despertada por un mensaje, la IA leyó lo que está fuera de esta conversación: otro correo, tu calendario, personas, tareas, notas o recuerdos, o lo que dio un servidor MCP o un script
 	too many sent from this account in the last hour	se enviaron demasiados mensajes desde esta cuenta en la última hora
 	too many sent from this account today	se enviaron demasiados mensajes desde esta cuenta hoy
 	Preference	Preferencia
