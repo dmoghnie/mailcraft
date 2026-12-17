@@ -6,7 +6,7 @@
 
 use mailcraft_model::{AiChat, AiRole, AiTool, AiToolCall, AiToolResult, AiTurn, AiWork, Job, MessageKey};
 
-use super::context::{Fitted, cut, estimate};
+use super::context::{Fitted, cut, estimate, forget_thoughts};
 use super::looking::said;
 use super::skills;
 use super::tools::{Outcome, tools_for};
@@ -249,7 +249,7 @@ impl Session {
         let mut chat = chat;
         if let Ok((p, f)) = &asked {
             // What a compaction left out stays out of the requests after it.
-            chat.compacted = kept_out(&chat.compacted, &p.id, f.left);
+            compacted(&mut chat, &p.id, f.left);
         }
         self.put_chat(Chat { answer_due: asked.is_ok(), ..chat });
         match asked {
@@ -285,7 +285,7 @@ impl Session {
         if let Some(Ok(f)) = self.assistant_refit(q, profile)
             && let Some(chat) = self.ai.assistant.asking.get(&q).cloned().and_then(|id| self.ai.assistant.chats.get_mut(&id))
         {
-            chat.compacted = kept_out(&chat.compacted, &profile.id, f.left);
+            compacted(chat, &profile.id, f.left);
         }
         if let Some(id) = self.ai.assistant.asking.get(&q) {
             let estimated = estimate(request);
@@ -794,6 +794,17 @@ fn shortened_count(chat: &Chat, request: &AiChat) -> usize {
         .zip(request.turns.iter().rev())
         .map(|(original, sent)| original.turn.results.iter().zip(&sent.results).filter(|(a, b)| a.content != b.content).count())
         .sum()
+}
+
+/// `chat` keeping what `left` says profile `profile` leaves out of its requests from now on.
+/// Left out otherwise than before, the start its model is sent changed: the thinking its turns
+/// kept was bound to the old start, and is forgotten ([`forget_thoughts`]).
+fn compacted(chat: &mut Chat, profile: &str, left: Option<LeftOut>) {
+    let kept = kept_out(&chat.compacted, profile, left);
+    if kept != chat.compacted {
+        forget_thoughts(chat.turns.iter_mut().map(|t| &mut t.turn));
+    }
+    chat.compacted = kept;
 }
 
 /// `compacted` with what `left` says profile `profile` leaves out (none: nothing, the chat sent

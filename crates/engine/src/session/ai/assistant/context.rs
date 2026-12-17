@@ -165,9 +165,18 @@ impl Session {
         }
         // What the tools gave since (several messages read at once) is cut, each to a share of
         // the room the rest leaves, rather than the chat stopping.
+        let mut cut = false;
         if size(&turns, &told) > room {
             let rest = room.saturating_sub(size(&[], &told));
             turns = shortened(turns, rest.saturating_mul(1000) / scale);
+            cut = true;
+        }
+        // A model's thinking is bound to the start it was sent when it thought (Claude's newer
+        // models refuse it, a 400 every step, sent after that start changed): a start compacted
+        // otherwise than the last question's, or cut, goes without it ([`forget_thoughts`]).
+        let before = chat.compacted.get(&profile.id).map_or_else(LeftOut::default, |l| compaction::clamped(&sent, *l));
+        if cut || left != before {
+            forget_thoughts(turns.iter_mut());
         }
         if size(&turns, &told) > room {
             return Err(CmdError::Failed(format!(
@@ -178,6 +187,15 @@ impl Session {
         let system = if told.is_empty() { system } else { format!("{system}\n\n{told}") };
         let request = AiChat { system, turns, max_tokens: profile.max_tokens.max(1), tools, ..AiChat::default() };
         Ok(Fitted { request, left: (left != LeftOut::default()).then_some(left) })
+    }
+}
+
+/// The model's thinking taken off `turns`: once what came before it is sent otherwise (a
+/// compaction left out other turns or noted other results, a ledger changed the instructions),
+/// its server can't take it back. The thinking shown in the chat is kept apart and stays.
+pub(super) fn forget_thoughts<'a>(turns: impl Iterator<Item = &'a mut AiTurn>) {
+    for t in turns {
+        t.thoughts.clear();
     }
 }
 

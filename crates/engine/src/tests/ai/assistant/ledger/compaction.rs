@@ -168,3 +168,39 @@ fn a_reused_count_leaves_the_correction_as_it_was() {
     answer_counted(&mut s, q, "Sure.", 5);
     assert_eq!(chat(&mut s, &c)["chat"]["counted"]["read"], 1_000_000);
 }
+
+/// A model's thinking is bound to the start of the chat it was sent when it thought: Claude's
+/// newer models refuse it, with a 400 at every step, once that start was compacted otherwise.
+/// The request that compacts, and those after it, go without the thinking from before; what the
+/// model thinks after the compaction goes back with its turn.
+#[test]
+fn thinking_from_before_a_compaction_isnt_sent_after_it() {
+    let mut s = ready("compaction-thoughts");
+    context_with_room(&mut s, 10_000);
+    let thought = |n: usize| mailcraft_model::AiThought { at: 0, thinking: "Noted.".into(), signature: format!("sig-{n}"), ..Default::default() };
+    let step = |s: &mut Session, c: Option<&str>, n: usize| {
+        let c = send(s, c, &format!("{}{n}", "word ".repeat(600)));
+        let (q, asked) = question(s);
+        let a = AiAnswer { text: "Noted.".into(), thoughts: vec![thought(n)], ..AiAnswer::default() };
+        s.apply(Event::Ai { done: AiDone::Answered { id: q, answer: Some(a), error: None } });
+        (c, asked)
+    };
+    let thoughts = |asked: &AiChat| asked.turns.iter().map(|t| t.thoughts.len()).sum::<usize>();
+    let (mut c, mut asked) = step(&mut s, None, 0);
+    let mut n = 1;
+    while !asked.system.contains("left out for room") && n < 30 {
+        let before = thoughts(&asked);
+        (c, asked) = step(&mut s, Some(&c), n);
+        if !asked.system.contains("left out for room") {
+            assert_eq!(thoughts(&asked), before + 1, "sent back while the start stays the same");
+        }
+        n += 1;
+    }
+    assert!(asked.system.contains("left out for room"), "compacted");
+    assert_eq!(thoughts(&asked), 0, "the compacting request sends none from before");
+    let (_, after) = step(&mut s, Some(&c), 100);
+    assert_eq!(after.system, asked.system, "the same start");
+    let kept: Vec<&str> = after.turns.iter().flat_map(|t| &t.thoughts).map(|t| t.signature.as_str()).collect();
+    let last = format!("sig-{}", n - 1);
+    assert_eq!(kept, [last.as_str()], "only what it thought since");
+}

@@ -168,7 +168,9 @@ and `cargo xtask sizes` enforces them.
   and never a temperature, which no model takes in Anthropic's API since version 2026-10-21. A
   Claude model's thinking comes signed; it's kept with its turn (`AiTurn::thoughts`) and sent
   back unchanged where it came among what was said, as the API asks of a model that thinks
-  between its tool calls. Its budgets, for a
+  between its tool calls. It's bound to the chat's start as it was sent then: once a compaction
+  sends that start otherwise, the thinking from before is forgotten (`exchange.rs`, `compacted`),
+  as the newest models refuse it. Its budgets, for a
   calendar month and for a day, are in tokens, as its server counts them, or a token for every
   three bytes where it doesn't (`session/ai/budget.rs`, `ai-usage.json`); what it read from its
   provider's cache and wrote to it is kept apart, and counted at the cache's prices beside the
