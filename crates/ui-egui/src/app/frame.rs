@@ -582,6 +582,11 @@ impl MailApp {
         if self.ui.backstage.is_some() || self.session.accounts.is_empty() || self.session.module == Module::Files {
             self.session.watch_browser_chat(None);
         }
+        // A chat's card for what MailCraft's AI remembered has Undo while memory is as it left
+        // it: memory is read once a chat shows, not only once a question is asked.
+        if self.session.prefs.assistant_pane.shown && self.ui.assistant.chat.is_some() {
+            self.session.memory_load();
+        }
         if self.ui.backstage.is_some() {
             // Options lists the skills and scripts MailCraft's AI keeps, the MCP servers' tools
             // and what it remembers, read the first time.

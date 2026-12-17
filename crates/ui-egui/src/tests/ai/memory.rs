@@ -168,3 +168,40 @@ fn a_memory_written_in_a_chat_is_undone_from_its_card() {
     assert!(has(&drawn_strings(&ctx, &mut a, size), "Undone"), "its card says so");
     assert!(named(&ctx, &mut a, size).iter().all(|n| n.label.as_deref() != Some("Undo")), "nothing left to undo");
 }
+
+/// MailCraft opened again, a chat's card still has Undo for the memory it wrote, before any
+/// question is asked or AI settings opened.
+#[test]
+fn a_memory_card_has_undo_after_mailcraft_opens_again() {
+    let (mut a, _) = app("memory-chat-card-again");
+    a.run("ai.allow", json!({"account": "sample", "reach": "local"}));
+    a.run("ai.saveProfile", json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "Remember that we ship on Tuesdays"}));
+    let chat = a.ui.assistant.chat.clone().expect("a chat begun");
+    answers(&mut a, &chat, "", &[("remember", json!({"text": SHIPS, "kind": "business"}))]);
+    answers(&mut a, &chat, "Done.", &[]);
+    // Kept as the jobs are taken.
+    a.session.take_jobs();
+    let store = a.session.store.clone().expect("a store");
+    store.flush_docs();
+    let prefs = a.session.prefs.clone();
+    let mut again = Session::open(Some(store), Clock::new(crate::tests::NOW, 0));
+    again.prefs = prefs;
+    let mut b = MailApp::new(again, Box::new(NullBackend), Box::new(NullServices(crate::tests::NOW)));
+    b.ui.assistant.chat = Some(chat);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    ctx.global_style_mut(|style| style.animation_time = 0.0);
+    let size = crate::tests::windows::layout::SIZE.with(std::cell::Cell::get);
+    for _ in 0..3 {
+        frame(&ctx, &mut b, vec![]);
+    }
+    // The reply's steps, unfolded.
+    click_named(&ctx, &mut b, "Worked for 0 s · 1 step · Local");
+    let shown = |b: &mut MailApp| has(&drawn_strings(&ctx, b, size), &format!("Remembered “{SHIPS}”"));
+    // Unfolding takes a few passes.
+    assert!((0..5).any(|_| shown(&mut b)), "its card is shown");
+    click_named(&ctx, &mut b, "Undo");
+    assert!(listed(&mut b, "kept").is_empty(), "undone from its card");
+}
