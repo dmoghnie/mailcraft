@@ -72,6 +72,15 @@ fn approve(s: &mut Session, v: &Value) -> CmdResult {
     let decided = s.assistant_decide(&chat, Some(&call), true);
     let after = s.loop_item(id)?;
     if decided.is_ok() && matches!(after.state, LoopState::Sending { .. } | LoopState::Sent) {
+        // The message approved begins (or goes on) the conversation approved: its follow-ups
+        // answer it.
+        let sent = after.sends.last().map(|x| x.message_id.clone()).filter(|m| !m.is_empty());
+        let after = s.loop_update(id, |l| {
+            if let (Some(a), Some(m)) = (l.approval.as_mut(), sent) {
+                a.thread_ids.insert(m);
+                *a = std::mem::take(a).sound();
+            }
+        })?;
         return Ok(json!({"loop": brief(&after)}));
     }
     // It didn't go: what was approved before stands.

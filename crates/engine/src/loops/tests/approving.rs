@@ -6,9 +6,9 @@ use serde_json::{Value, json};
 
 use super::sending::{DANA, asker, says, studio};
 use super::*;
-use crate::tests::NOW;
+use crate::tests::{NOW, file_in};
 use crate::{ChatTurn, CmdError, RunState, Session, ToolRun};
-use mailcraft_model::{AiRole, AiToolCall, AiTurn};
+use mailcraft_model::{AiRole, AiToolCall, AiTurn, EmailAddress, MessageKey, Summary};
 
 /// A session whose account's mail may go to a model on this computer, and a first message for
 /// Dana proposed in loop 1 (no conversation yet, nothing approved): the session, the account,
@@ -161,4 +161,49 @@ fn only_the_person_approves_and_sets_how_the_agent_sends() {
     assert_eq!(s.prefs.ai.agent_send_hold(), 3_600);
     assert_eq!(s.run("options.agentSendingPaused", &json!({})).unwrap()["paused"], true);
     assert_eq!(s.run("options.agentSendingPaused", &json!({"on": false})).unwrap()["paused"], false);
+}
+
+/// A message the person approved on its card alone, in another conversation, doesn't bring that
+/// conversation under the loop's approval: the agent's follow-up to it is asked again.
+#[test]
+fn a_message_approved_alone_elsewhere_doesnt_widen_the_approval() {
+    let (mut s, account) = studio("loops-approve-elsewhere");
+    s.run("ai.allow", &json!({"account": account, "reach": "local"})).unwrap();
+    let profile = json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1/", "model": "llama3.2"});
+    s.run("ai.saveProfile", &profile).unwrap();
+    let lunch = Summary {
+        key: MessageKey { account: account.clone(), folder: "INBOX".into(), validity: 1, uid: 2 },
+        message_id: "m9@client.example".into(),
+        subject: "Lunch".into(),
+        from: EmailAddress { name: String::new(), email: DANA.into() },
+        date: NOW - 60,
+        ..Summary::default()
+    };
+    let lunch = file_in(&mut s, lunch, None).to_id();
+    let l = super::sending::dana_loop(1, &account, true);
+    s.loop_add(l.clone()).unwrap();
+    let out = LoopOutgoing { reply_to: Some(lunch.clone()), ..says(&l, "Thursday suits me") };
+    assert_eq!(s.loop_send(&out, &asker()).unwrap(), LoopSent::Asked(Why::OtherThread));
+    proposed_in(&mut s, &account, json!({"loop": l.id, "body": "Thursday suits me", "reply_to": lunch}));
+    s.run("assistant.decide", &json!({"chat": "c1", "call": "k1", "approve": true})).unwrap();
+    let item = s.loop_item(&l.id).unwrap();
+    let sent = item.sends.last().cloned().unwrap();
+    assert!(!item.approval.clone().unwrap().holds(&sent.message_id), "approved alone, outside the approval");
+    // It went, and is listed in Sent: the agent follows it up.
+    s.set_clock(NOW + 6 * 60, 0);
+    s.tick();
+    s.store.as_ref().unwrap().outbox_remove(&account, sent.outbox.unwrap()).unwrap();
+    s.loop_step(&l.id, Trigger::Sent).unwrap();
+    let mine = Summary {
+        key: MessageKey { account: account.clone(), folder: "Sent".into(), validity: 1, uid: 1 },
+        message_id: sent.message_id.clone(),
+        subject: "Re: Lunch".into(),
+        from: EmailAddress { name: String::new(), email: super::sending::SAM.into() },
+        to: vec![EmailAddress { name: String::new(), email: DANA.into() }],
+        date: NOW + 6 * 60,
+        ..Summary::default()
+    };
+    file_in(&mut s, mine, None);
+    let again = s.loop_send(&says(&l, "Shall I book?"), &asker()).unwrap();
+    assert_eq!(again, LoopSent::Asked(Why::OtherThread));
 }

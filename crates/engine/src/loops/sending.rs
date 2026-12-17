@@ -375,7 +375,9 @@ impl Session {
 }
 
 /// `send` recorded in `l`: what it used of the approval, its Message-ID in the conversation
-/// (and in the approval's), whom it went to among the loop's people.
+/// (and in the approval's, when it answers in the approved conversation: one the person approved
+/// on its own elsewhere doesn't bring that conversation under the approval), whom it went to
+/// among the loop's people.
 fn record(l: &mut LoopItem, send: LoopSend, p: &Prepared, recipients: &[String]) {
     let mid = send.message_id.clone();
     let counted = send.counted;
@@ -386,7 +388,9 @@ fn record(l: &mut LoopItem, send: LoopSend, p: &Prepared, recipients: &[String])
         if counted {
             a.sends_left = a.sends_left.saturating_sub(1);
         }
-        a.thread_ids.insert(mid.clone());
+        if p.outgoing.in_reply_to.as_deref().is_some_and(|i| a.holds(i)) {
+            a.thread_ids.insert(mid.clone());
+        }
         *a = std::mem::take(a).sound();
     }
     let ids = p.answers.iter().cloned().chain([mid.clone()]);
