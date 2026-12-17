@@ -84,6 +84,9 @@ pub(crate) struct Desktop {
     pub(crate) sign_in: crate::platform::sign_in::Looked,
     /// Work in the background, as the window offers it (design H).
     pub(crate) background: crate::platform::background_agent::Here,
+    /// This is work in the background, with no window: how the window is started when the
+    /// person is needed (none: this is the window).
+    pub(crate) opening: Option<crate::platform::background_agent::opening::Opening>,
 }
 
 impl Desktop {
@@ -357,6 +360,16 @@ impl Services for Desktop {
     }
     fn background_shown(&self) -> Option<mailcraft_ui_egui::BackgroundShown> {
         self.background.shown(self.root.as_deref())
+    }
+    fn windowless(&self) -> bool {
+        self.opening.is_some()
+    }
+    fn open_window(&mut self, opens: &mailcraft_ui_egui::Opens) -> bool {
+        let Some(opening) = &self.opening else { return false };
+        if let Err(e) = opening.open(opens) {
+            log::warn!("background work: MailCraft's window couldn't be started ({e})");
+        }
+        true
     }
     fn can_drag_out(&self) -> bool {
         // Elsewhere, from a window on X11 only (a Wayland window isn't an X window). That's the

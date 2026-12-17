@@ -8,6 +8,7 @@ mod background_work;
 mod guard;
 mod reminding;
 mod sign_in;
+mod windowless;
 pub use guard::FramePart;
 pub(crate) use guard::{FrameGuard, guarded_window};
 
@@ -76,10 +77,7 @@ impl MailApp {
         // notification centre: MailCraft comes forward, at the message it named, minimized or in
         // the notification area too.
         if let Some(opens) = self.services.notification_clicked().or_else(|| self.ui.link_shows.take()) {
-            self.show_window(ctx);
-            if let Some(key) = opens {
-                self.run("message.reveal", json!({"key": key.to_id()}));
-            }
+            self.bring_forward(ctx, opens.map_or(Opens::Window, Opens::Message));
         }
         // An organisation's theme and language (issue #245), as accounts come and go.
         self.follow_organisation();
@@ -91,6 +89,9 @@ impl MailApp {
             self.act(a);
         }
         self.announce(ctx);
+        if self.services.windowless() {
+            self.needs_the_window();
+        }
         // Data files compacted, and the data folder backed up, when left alone with the window
         // put away too.
         self.idle_while_away();

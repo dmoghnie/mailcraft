@@ -117,6 +117,8 @@ pub struct UiState {
     /// The automations' runs told of, kept for the background process to note what waits for the
     /// person (none: not kept, as in the window).
     pub(crate) kept_reports: Option<Vec<mailcraft_engine::AutomationReport>>,
+    /// With no window here, the kinds of dialog told of in a notification (once each).
+    pub(crate) needs_told: Vec<std::mem::Discriminant<crate::Dialog>>,
     /// The window was closed to the notification area and is hidden.
     pub(crate) in_tray: bool,
     /// A notification's `mailcraft:` link handed over (issue #273): shown, as a click on it is,
@@ -399,9 +401,9 @@ pub struct UiState {
     pub(crate) deals_closed: bool,
     /// Files: the search of their names, as typed (the Files view filters by it).
     pub(crate) files_query: String,
-    /// The new-mail notifications whose buttons are still answered: each one's id and the
-    /// messages it told of (the newest `NOTICES_KEPT`); the last id given.
-    pub(crate) notices: Vec<(u64, Vec<mailcraft_engine::model::MessageKey>)>,
+    /// The notifications whose buttons are still answered: each one's id and what it told of
+    /// (the newest `NOTICES_KEPT`); the last id given.
+    pub(crate) notices: Vec<(u64, super::actions::NoticeFor)>,
     pub(crate) notice_next: u64,
     /// The message a notification's Reply answers, once it has come.
     pub(crate) reply_due: Option<mailcraft_engine::model::MessageKey>,

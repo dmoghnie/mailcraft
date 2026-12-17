@@ -212,3 +212,46 @@ fn every_why_is_said() {
         assert!(!said.is_empty() && said.chars().next().is_some_and(char::is_lowercase), "{said}");
     }
 }
+
+/// Owner decision 7: a notification may approve a reply inside the approved conversation to the
+/// people approved, while the approval has follow-ups left and is in date; never one past its
+/// count or its date, the first message, new recipients, another conversation, a paused loop,
+/// what the checks before sending found, or a mail-woken run's that read other mail.
+#[test]
+fn a_notification_approves_only_a_reply_inside_the_approval() {
+    let item = approved(LoopState::AwaitingApproval { chat: "c1".into(), call: "k1".into() });
+    let inside = |item: &LoopItem, out: &Outgoing| inside_approval(item, out, Run::default(), &[], NOW);
+    assert!(inside(&item, &reply()), "the approved reply");
+    let spent = LoopItem { approval: Some(ThreadApproval { sends_left: 0, ..approval() }), ..item.clone() };
+    assert!(!inside(&spent, &reply()), "its count used: no longer inside");
+    let expired = LoopItem { approval: Some(ThreadApproval { expires_at: NOW, ..approval() }), ..item.clone() };
+    assert!(!inside(&expired, &reply()), "its date passed: no longer inside");
+    assert!(!inside(&LoopItem { approval: None, ..item.clone() }, &reply()), "the first message of a conversation");
+    assert!(!inside(&LoopItem { paused: true, ..item.clone() }, &reply()), "paused");
+    for state in super::state::states().into_iter().filter(LoopState::closed) {
+        assert!(!inside(&LoopItem { state: state.clone(), ..item.clone() }, &reply()), "{}", state.name());
+    }
+    // No longer waiting on the person's approval: escalated (someone else wrote in the
+    // conversation, a message wasn't delivered) it asks them, and holding one it can't send.
+    for state in super::state::states().into_iter().filter(|s| !matches!(s, LoopState::AwaitingApproval { .. })) {
+        assert!(!inside(&LoopItem { state: state.clone(), ..item.clone() }, &reply()), "{}", state.name());
+    }
+    for out in [
+        Outgoing { cc: vec!["boss@client.example".into()], ..reply() },
+        Outgoing { in_reply_to: None, ..reply() },
+        Outgoing { in_reply_to: Some("<other@client.example>".into()), ..reply() },
+        Outgoing { bcc: vec!["dana@client.example".into()], ..reply() },
+        Outgoing { attachments: 1, ..reply() },
+        Outgoing { from: "riley@studio.example".into(), ..reply() },
+        Outgoing { to: Vec::new(), cc: Vec::new(), ..reply() },
+    ] {
+        assert!(!inside(&item, &out), "{out:?}");
+    }
+    assert!(!inside_approval(&item, &reply(), Run::default(), &["the subject is empty".to_string()], NOW), "a check found something");
+    let read_other = Run { started_by_mail: true, read_outside_thread: true };
+    assert!(!inside_approval(&item, &reply(), read_other, &[], NOW), "decision 5");
+    assert!(
+        inside_approval(&item, &reply(), Run { started_by_mail: true, read_outside_thread: false }, &[], NOW),
+        "woken by mail, read only the conversation"
+    );
+}

@@ -29,7 +29,7 @@ pub use commitments::{
     Found, Owes, WHAT_MOST, among, commitment_id_from, commitment_id_ok, commitment_people, due_days, found_from, found_schema, fulfilled_from,
     fulfilled_schema,
 };
-pub use gate::{Context, Limits, Outgoing, Run, Used, Verdict, Why, gate, read_outside, used};
+pub use gate::{Context, Limits, Outgoing, Run, Used, Verdict, Why, gate, inside_approval, read_outside, used};
 pub use ledger::{LEDGER_A_DAY, LEDGER_AT_ONCE, LEDGER_LOOKED_MOST, LEDGER_WAITING_MOST, Ledger, LedgerAsk};
 pub use state::{PersonAct, Refused, Step, Trigger, WITHDRAWN, next};
 pub use tools::{ESCALATE_LOOP, FINISH_LOOP, LOOP_NOTE, LOOP_STATUS, START_LOOP, WAIT_IN_LOOP, acts_at_once, chat_tools, is_loop_tool, wake_tools};

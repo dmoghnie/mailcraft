@@ -241,6 +241,7 @@ fn what_automations_proposed_is_noted_for_the_window() {
         said,
         made: 0,
         waiting: 0,
+        proposals: Vec::new(),
     };
     proposals::note(
         &root,
@@ -327,4 +328,26 @@ fn a_window_started_while_the_cli_had_the_folder_takes_it_once_let_go() {
     }
     assert!(!presence::foreground_held(&root), "let go as the window ends");
     let _ = std::fs::remove_dir_all(root);
+}
+
+/// The reviewer's case (wave 2): the agents' store stopped and an import paused took most of the
+/// window's wait, and a slow send then waited its whole 25 s: the window stopped waiting first and
+/// found its data files "open in another copy". A send is now waited for only until
+/// [`run::LET_GO_BY`] after letting go began, which leaves the data files sealed and the process
+/// gone before the window, or launchd at signing out, stops waiting. The window's own close waits
+/// as long as it did.
+#[test]
+fn a_slow_send_is_waited_for_only_while_the_window_waits() {
+    use crate::startup::assemble::{SENDS_WAIT, sends_wait};
+    let began = Instant::now();
+    let by = began.checked_add(run::LET_GO_BY);
+    assert_eq!(sends_wait(None, began + Duration::from_secs(15)), SENDS_WAIT, "the window's own close");
+    assert_eq!(sends_wait(by, began), SENDS_WAIT.min(run::LET_GO_BY));
+    assert_eq!(sends_wait(by, began + Duration::from_secs(15)), run::LET_GO_BY - Duration::from_secs(15), "what's left");
+    assert_eq!(sends_wait(by, began + Duration::from_secs(40)), Duration::ZERO, "nothing left");
+    // Room after it to seal the data files, write and end.
+    let room = Duration::from_secs(5);
+    assert!(run::LET_GO_BY + room <= presence::YIELD_WAIT, "within the window's wait");
+    let exit = Duration::from_secs(crate::platform::background_agent::EXIT_TIME_OUT);
+    assert!(run::LET_GO_BY + room <= exit, "within launchd's ExitTimeOut");
 }

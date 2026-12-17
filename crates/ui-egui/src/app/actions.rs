@@ -14,6 +14,7 @@ mod while_closed;
 
 use crate::*;
 
+pub(crate) use notices::NoticeFor;
 pub(crate) use printing::PrintTo;
 pub use printing::PrintWhat;
 
@@ -359,8 +360,7 @@ impl MailApp {
             if let Some(kept) = self.ui.kept_reports.as_mut().filter(|k| k.len() < KEPT_REPORTS_MOST) {
                 kept.push(r.clone());
             }
-            let body = self.automation_said(&r);
-            self.notify_mail(ctx, &tf!("{name} ran", name = r.name), &body, Vec::new(), None, false, false);
+            self.notify_automation(ctx, &r);
         }
         // Open loops that came to need the person: a message to approve, or one escalated. One
         // of an account kept online only doesn't say its goal, as its new mail names no one.
@@ -707,7 +707,7 @@ impl MailApp {
     }
 
     /// Chat `chat` shown in MailCraft's AI's pane, the pane shown, the File page put away.
-    pub(super) fn open_chat(&mut self, chat: String) {
+    pub fn open_chat(&mut self, chat: String) {
         self.session.watch_browser_chat(Some(&chat));
         self.ui.assistant.show_chat(Some(chat));
         self.ui.backstage = None;
@@ -721,24 +721,6 @@ impl MailApp {
         let ran = self.session.run("script.run", p).map_err(|e| e.to_string().trim_start_matches("bad parameters: ").to_string());
         if let Some(Dialog::Script(f)) = self.ui.dialog.as_mut() {
             f.take_tried(ran);
-        }
-    }
-
-    /// What a notification says of an automation's run: the start of its answer, unless its chat
-    /// holds mail of an account kept online only (issue #4: the system keeps its notifications).
-    fn automation_said(&self, r: &mailcraft_engine::AutomationReport) -> String {
-        use mailcraft_engine::ReportSaid;
-        let s = &self.session;
-        let private = r
-            .chat
-            .as_deref()
-            .and_then(|c| s.ai.assistant.chat(c))
-            .is_some_and(|c| c.accounts.iter().any(|a| s.account(a).is_some_and(|a| a.config.keeps_online())));
-        match &r.said {
-            ReportSaid::Answered(text) if !private && !text.is_empty() => text.clone(),
-            ReportSaid::Answered(_) => tl!("Open MailCraft to read it.").to_string(),
-            ReportSaid::Proposes(_) => tl!("It proposes changes for you to approve, in MailCraft's AI.").to_string(),
-            ReportSaid::Failed(why) => tf!("It couldn't run: {why}", why = why),
         }
     }
 

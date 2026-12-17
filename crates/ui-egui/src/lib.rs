@@ -88,8 +88,8 @@ pub(crate) fn lock<T>(m: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 use icons::Icon;
 pub use services::{
-    AtSignIn, Backend, BackgroundShown, InstallAsks, KeptOnClose, Lane, MailNotice, NullBackend, NullServices, Picked, Printed, RestoredAtStart,
-    Services, UpdateOutcome, UpdateState, Work,
+    AtSignIn, Backend, BackgroundShown, InstallAsks, KeptOnClose, Lane, MailNotice, NullBackend, NullServices, Opens, Picked, Printed,
+    RestoredAtStart, Services, UpdateOutcome, UpdateState, Work,
 };
 use theme::Tokens;
 

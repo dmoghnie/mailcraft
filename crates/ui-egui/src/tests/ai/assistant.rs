@@ -12,6 +12,7 @@ mod background;
 mod browser_notices;
 mod chat;
 mod navigation;
+mod notified;
 mod plan;
 mod streaming;
 mod versions;

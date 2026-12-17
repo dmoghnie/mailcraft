@@ -172,8 +172,31 @@ fn first_why(item: &LoopItem, out: &Outgoing, cx: &Context<'_>) -> Option<Why> {
     sender_why(item, approval, out)
         .or_else(|| approval_why(approval, out, cx.now))
         .or_else(|| recipients_why(approval, out))
-        .or_else(|| run_why(cx))
+        .or_else(|| run_why(cx.run, cx.send_checks))
         .or_else(|| limits_why(out, cx))
+}
+
+/// Whether `out`, proposed in `item` by a run like `run`, is a reply inside the loop's approved
+/// conversation, to people approved, that a notification may approve on its own (owner decision
+/// 7: low risk): [`gate`]'s checks of the sender, the conversation, the approval's count and
+/// date (at `now`), the recipients and the run; not the switch over all sending or the limits,
+/// which the person's own approval of this one message answers. Past its count or its date the
+/// reply is no longer inside the approval, so it's looked at in MailCraft. The first message of a conversation
+/// (no approval), new recipients, a paused loop, one no longer waiting on the person's approval
+/// (closed, escalated as someone else wrote or a message wasn't delivered, or holding one), and
+/// a mail-woken run that read other mail (owner decision 5) aren't: those are looked at in
+/// MailCraft.
+pub fn inside_approval(item: &LoopItem, out: &Outgoing, run: Run, send_checks: &[String], now: i64) -> bool {
+    let Some(approval) = &item.approval else { return false };
+    // Escalated, the loop asks the person (someone else writing is an injection guard): it
+    // can't send until they've looked, so Approve would only fail.
+    if !matches!(item.state, LoopState::AwaitingApproval { .. }) || item.paused {
+        return false;
+    }
+    approval_why(approval, out, now).is_none()
+        && sender_why(item, approval, out).is_none()
+        && recipients_why(approval, out).is_none()
+        && run_why(run, send_checks).is_none()
 }
 
 /// The account and address it goes from are the approved ones (and the loop's).
@@ -226,12 +249,12 @@ fn recipients_why(approval: &ThreadApproval, out: &Outgoing) -> Option<Why> {
 
 /// A run woken by mail read nothing outside the conversation; the checks before sending found
 /// nothing.
-fn run_why(cx: &Context<'_>) -> Option<Why> {
-    if cx.run.started_by_mail && cx.run.read_outside_thread {
+fn run_why(run: Run, send_checks: &[String]) -> Option<Why> {
+    if run.started_by_mail && run.read_outside_thread {
         return Some(Why::ReadOutsideThread);
     }
-    if !cx.send_checks.is_empty() {
-        return Some(Why::Checks(cx.send_checks.to_vec()));
+    if !send_checks.is_empty() {
+        return Some(Why::Checks(send_checks.to_vec()));
     }
     None
 }

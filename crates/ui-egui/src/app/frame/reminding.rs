@@ -26,7 +26,9 @@ impl MailApp {
             let when = if r.all_day { String::new() } else { crate::calendar::hm(r.start, &self.session) };
             self.services.notify_reminder(&r.summary, &if r.location.is_empty() { when } else { format!("{when} · {}", r.location) });
         }
-        if reminders::in_own_window(ctx, &self.session) == in_logic {
+        // With no window here (work in the background), the notification alone: snoozed or
+        // dismissed once the window opens.
+        if reminders::in_own_window(ctx, &self.session) == in_logic && !self.services.windowless() {
             let before = acts.len();
             let t = self.ui.tokens;
             reminders::show(ctx, &mut self.ui.reminders, &self.session, &t, &mut self.ui.places, acts);

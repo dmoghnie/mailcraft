@@ -17,9 +17,10 @@ impl MailApp {
     }
 
     /// What automations proposed while MailCraft was closed (by chat, how many changes), told
-    /// once: the changes wait in MailCraft's AI, under Waiting for you.
+    /// once: the changes wait in MailCraft's AI, under Waiting for you. Only what still waits is
+    /// counted: what was approved from a notification since, or decided, isn't.
     pub fn proposed_while_closed(&mut self, proposed: &[(String, usize)]) {
-        let n = proposed.iter().fold(0usize, |n, (_, changes)| n.saturating_add(*changes));
+        let n = proposed.iter().fold(0usize, |n, (chat, changes)| n.saturating_add((*changes).min(self.session.notice_proposals(chat).len())));
         match n {
             0 => {}
             1 => {

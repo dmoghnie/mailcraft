@@ -1,16 +1,28 @@
-//! The buttons on new-mail notifications: Mark as read, Archive, Delete and Reply on one that
-//! tells of a message, Mark all as read on one that tells of several. The system says which was
-//! pressed ([`crate::Services::notices_pressed`]), and each runs its command on the messages that
-//! notification told of: `notice.act`; for Reply, `notice.open`, then the ribbon's `mail.reply`
-//! once the message has come.
+//! The buttons on notifications. On new mail: Mark as read, Archive, Delete and Reply on one
+//! that tells of a message, Mark all as read on one that tells of several; each runs its command
+//! on the messages that notification told of (`notice.act`; for Reply, `notice.open`, then the
+//! ribbon's `mail.reply` once the message has come). On what an automation's run proposed (owner
+//! decision 7): Approve, only when everything it tells of is low risk (`notice_proposals`, asked
+//! again as it's pressed), and Open, which a click on it does too, at its chat. The system says
+//! which was pressed ([`crate::Services::notices_pressed`]).
 
 use mailcraft_engine::model::MessageKey;
+use mailcraft_engine::{AutomationReport, NOTICE_APPROVE_MOST, ReportSaid};
 use serde_json::{Value, json};
 
 use crate::*;
 
 /// The notifications whose buttons are still answered: the newest this many.
 pub(crate) const NOTICES_KEPT: usize = 32;
+
+/// What a notification told of, for its buttons.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum NoticeFor {
+    /// New mail: these messages (none: a notification with no buttons).
+    Messages(Vec<MessageKey>),
+    /// What a run in chat `chat` proposed: these calls.
+    Proposals { chat: String, calls: Vec<String> },
+}
 
 /// A notification's buttons, each an id and its label. One for mail of an account kept online
 /// only names neither sender nor subject: it has no button that would archive or delete it
@@ -24,6 +36,12 @@ pub(crate) fn buttons(messages: usize, private: bool) -> Vec<(&'static str, &'st
     }
 }
 
+/// The buttons of a notification of what a run proposed: Approve only when it may approve all
+/// of it (`approve`), and Open.
+pub(crate) fn proposal_buttons(approve: bool) -> Vec<(&'static str, &'static str)> {
+    if approve { vec![("approve", tl!("Approve")), ("open", tl!("Open"))] } else { vec![("open", tl!("Open"))] }
+}
+
 /// The command a button runs on its notification's messages; none for a button that
 /// notification hasn't.
 pub(crate) fn command(button: &str, keys: &[MessageKey]) -> Option<(&'static str, Value)> {
@@ -35,6 +53,17 @@ pub(crate) fn command(button: &str, keys: &[MessageKey]) -> Option<(&'static str
         ("reply", [k]) => Some(("notice.open", json!({"key": k.to_id()}))),
         _ => None,
     }
+}
+
+/// What a notification of what a run proposed says: each change's line (a message's names every
+/// recipient), the most a run may have approved from its notification, then how many more.
+fn proposals_said(r: &AutomationReport) -> String {
+    let mut lines: Vec<String> = r.proposals.iter().take(NOTICE_APPROVE_MOST).map(|p| p.what.clone()).collect();
+    let more = r.proposals.len().saturating_sub(NOTICE_APPROVE_MOST);
+    if more > 0 {
+        lines.push(tf!("and {n} more", n = more));
+    }
+    lines.join("\n")
 }
 
 impl MailApp {
@@ -51,28 +80,137 @@ impl MailApp {
         sound: bool,
     ) {
         let buttons = buttons(keys.len(), private);
+        self.notify_with(ctx, title, body, NoticeFor::Messages(keys), &buttons, opens.as_ref(), sound);
+    }
+
+    /// A notification of what an automation's run told, kept to answer its buttons. One that
+    /// proposed changes has Open, and Approve when the notification may approve all of them
+    /// (owner decision 7); its text says each, unless its chat holds mail of an account kept
+    /// online only (issue #4: the system keeps its notifications), when it says only that it
+    /// proposes changes, with Open alone.
+    pub(crate) fn notify_automation(&mut self, ctx: &egui::Context, r: &AutomationReport) {
+        let title = tf!("{name} ran", name = r.name);
+        let private = self.automation_private(r);
+        let (Some(chat), ReportSaid::Proposes(_)) = (r.chat.clone(), &r.said) else {
+            let body = self.automation_said(r, private);
+            self.notify_mail(ctx, &title, &body, Vec::new(), None, false, false);
+            return;
+        };
+        let approve = !private && !r.proposals.is_empty() && r.proposals.iter().all(|p| p.here);
+        let body = if private || r.proposals.is_empty() { self.automation_said(r, private) } else { proposals_said(r) };
+        let calls = r.proposals.iter().map(|p| p.call.clone()).collect();
+        let buttons = proposal_buttons(approve);
+        self.notify_with(ctx, &title, &body, NoticeFor::Proposals { chat, calls }, &buttons, None, false);
+    }
+
+    /// Whether a run's chat holds mail of an account kept online only (issue #4).
+    fn automation_private(&self, r: &AutomationReport) -> bool {
+        let s = &self.session;
+        r.chat
+            .as_deref()
+            .and_then(|c| s.ai.assistant.chat(c))
+            .is_some_and(|c| c.accounts.iter().any(|a| s.account(a).is_some_and(|a| a.config.keeps_online())))
+    }
+
+    /// What a notification says of an automation's run: the start of its answer, unless its chat
+    /// holds mail of an account kept online only (`private`).
+    fn automation_said(&self, r: &AutomationReport, private: bool) -> String {
+        match &r.said {
+            ReportSaid::Answered(text) if !private && !text.is_empty() => text.clone(),
+            ReportSaid::Answered(_) => tl!("Open MailCraft to read it.").to_string(),
+            ReportSaid::Proposes(_) => tl!("It proposes changes for you to approve, in MailCraft's AI.").to_string(),
+            ReportSaid::Failed(why) => tf!("It couldn't run: {why}", why = why),
+        }
+    }
+
+    /// A notification about `about` shown with `buttons`, kept to answer them.
+    fn notify_with(
+        &mut self,
+        ctx: &egui::Context,
+        title: &str,
+        body: &str,
+        about: NoticeFor,
+        buttons: &[(&str, &str)],
+        opens: Option<&MessageKey>,
+        sound: bool,
+    ) {
         self.ui.notice_next = self.ui.notice_next.wrapping_add(1);
         let notice = self.ui.notice_next;
-        self.ui.notices.push((notice, keys));
+        self.ui.notices.push((notice, about));
         let extra = self.ui.notices.len().saturating_sub(NOTICES_KEPT);
         self.ui.notices.drain(..extra);
-        let shown = MailNotice { id: notice, title, body, buttons: &buttons, opens: opens.as_ref(), more: tl!("Options"), sound };
+        let shown = MailNotice { id: notice, title, body, buttons, opens, more: tl!("Options"), sound };
         self.services.notify_mail(ctx, &shown);
     }
 
     /// The buttons pressed on notifications since the last pass, each done (the window
-    /// minimized or hidden too). Reply brings the window forward, with the answer to write.
+    /// minimized or hidden, or none here, too). Reply brings the window forward, with the answer
+    /// to write.
     pub(crate) fn notices_pressed(&mut self, ctx: &egui::Context) {
         for (notice, button) in self.services.notices_pressed() {
-            let Some(keys) = self.ui.notices.iter().find(|(n, _)| *n == notice).map(|(_, k)| k.clone()) else { continue };
-            let Some((id, params)) = command(&button, &keys) else { continue };
-            if self.answer(id, params).is_some() && button == "reply" {
-                self.ui.reply_due = keys.first().cloned();
-                self.show_window(ctx);
+            let Some(about) = self.ui.notices.iter().find(|(n, _)| *n == notice).map(|(_, a)| a.clone()) else { continue };
+            match about {
+                NoticeFor::Messages(keys) => {
+                    let Some((id, params)) = command(&button, &keys) else { continue };
+                    match (button.as_str(), &keys[..]) {
+                        ("reply", [key]) => self.bring_forward(ctx, Opens::Reply(key.clone())),
+                        _ => {
+                            let _ = self.answer(id, params);
+                        }
+                    }
+                }
+                NoticeFor::Proposals { chat, calls } => match button.as_str() {
+                    "approve" => self.approve_noticed(ctx, &chat, &calls),
+                    "open" => self.bring_forward(ctx, Opens::Chat(chat)),
+                    _ => continue,
+                },
             }
             ctx.request_repaint();
         }
         self.reply_when_ready();
+    }
+
+    /// A notification's Approve: each of `calls` that still waits in chat `chat` approved, as on
+    /// its card (`assistant.decide`, which checks it again). Asked again first: when any no
+    /// longer may be approved from a notification (the chat changed since), none is, and the
+    /// chat is opened instead.
+    fn approve_noticed(&mut self, ctx: &egui::Context, chat: &str, calls: &[String]) {
+        let now = self.session.notice_proposals(chat);
+        let waiting: Vec<String> = now.iter().filter(|p| calls.contains(&p.call)).map(|p| p.call.clone()).collect();
+        if now.iter().any(|p| calls.contains(&p.call) && !p.here) {
+            log::info!("a notification's Approve no longer applies: its chat is opened");
+            self.bring_forward(ctx, Opens::Chat(chat.to_string()));
+            return;
+        }
+        for call in waiting {
+            if self.ran("assistant.decide", &json!({"chat": chat, "call": call, "approve": true})).is_err() {
+                log::warn!("a change approved from a notification couldn't be made (its chat says why)");
+            }
+        }
+    }
+
+    /// MailCraft's window brought forward at `opens`: where there's none here (work in the
+    /// background), the window is started there instead.
+    pub(crate) fn bring_forward(&mut self, ctx: &egui::Context, opens: Opens) {
+        if self.services.open_window(&opens) {
+            return;
+        }
+        self.show_window(ctx);
+        match opens {
+            Opens::Window => {}
+            Opens::Message(key) => self.run("message.reveal", json!({"key": key.to_id()})),
+            Opens::Reply(key) => self.reply_when_opened(&key),
+            Opens::Chat(chat) => self.open_chat(chat),
+        }
+    }
+
+    /// A notification's Reply to `key`: the message opened (`notice.open`), its answer written
+    /// once it has come (none when it couldn't be opened). The window started from work in the
+    /// background does this at start (`--cmd ui.reply`).
+    pub fn reply_when_opened(&mut self, key: &MessageKey) {
+        if self.answer("notice.open", json!({"key": key.to_id()})).is_some() {
+            self.ui.reply_due = Some(key.clone());
+        }
     }
 
     /// A notification's Reply, written once its message has come (a new one may still be

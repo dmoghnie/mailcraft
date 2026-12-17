@@ -27,6 +27,7 @@ use super::sign_in;
 mod linux;
 #[cfg(any(target_os = "macos", test))]
 mod macos;
+pub(crate) mod opening;
 pub(crate) mod proposals;
 pub(crate) mod status;
 #[cfg(test)]
@@ -40,6 +41,9 @@ use linux as system;
 use macos as system;
 #[cfg(windows)]
 use windows as system;
+
+#[cfg(test)]
+pub(crate) use macos::EXIT_TIME_OUT;
 
 /// The argument the system starts MailCraft with for work in the background.
 pub(crate) const ARGUMENT: &str = "--background";

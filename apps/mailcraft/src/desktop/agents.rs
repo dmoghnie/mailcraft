@@ -35,6 +35,7 @@ use craft_control::agents::{
 };
 use craft_control::server::{Hub, Protocol, Stop, Summary, Waits};
 use craft_control::{ControlRequest, Effect};
+use mailcraft_net::instance::presence;
 use mailcraft_ui_egui::{AgentAnswer, MailApp};
 use serde_json::{Value, json};
 
@@ -77,6 +78,15 @@ struct Mail;
 /// The requests that change something, so the person may be asked before they run.
 fn may_ask(method: &str) -> bool {
     matches!(method, "engine.execute" | "agents.scriptPropose" | "agents.scriptRun") || store_write(method)
+}
+
+/// What only the window can answer, which work in the background (design H) refuses at once
+/// with [`presence::WINDOW_NEEDED`], running nothing: every request that changes something
+/// (asked about in the window, or a claim on a task kept or given back), and a look at the window
+/// or a picture of it. `mailcraft-cli mcp` then starts the window, which takes over and asks.
+/// What only reads is answered as the window answers it.
+fn needs_the_window(method: &str) -> bool {
+    may_ask(method) || mailcraft_engine::agents::TASK_HOLDS.contains(&method) || matches!(method, "ui.inspect" | "ui.screenshot")
 }
 
 /// The requests that change the agents' store, run there once the person allowed them.
@@ -275,6 +285,9 @@ pub(crate) struct Channel {
     shots: Arc<AtomicUsize>,
     /// It couldn't listen: not tried again until the setting changes.
     failed: bool,
+    /// Work in the background serves it, with no window: what needs the person is refused at
+    /// once ([`needs_the_window`]).
+    background: bool,
     /// Kept scripts' calls to the agents' store, and the sessions they act as.
     #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
     scripts: script_calls::ScriptCalls,
@@ -303,9 +316,16 @@ impl Channel {
             fetching: Vec::new(),
             shots: Arc::default(),
             failed: false,
+            background: false,
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             scripts: script_calls::ScriptCalls::default(),
         }
+    }
+
+    /// The channel as work in the background serves it (design H, gap 16): reads answered as in
+    /// the window, and what needs the person answered at once with [`presence::WINDOW_NEEDED`].
+    pub(crate) fn in_background(self) -> Channel {
+        Channel { background: true, ..self }
     }
 
     /// Kept scripts' agent sessions kept in `keys`, the system keychain, past a restart; where
@@ -362,48 +382,71 @@ impl Channel {
         let Some(l) = &self.listening else { return };
         let requests: Vec<ControlRequest> = l.requests.try_iter().take(64).collect();
         for req in requests {
-            // One the agent cancelled on its way here isn't run (the channel answered it).
-            if req.ticket.is_cancelled() {
-                continue;
-            }
-            req.started.store(true, Ordering::Release);
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            let Some(req) = to_store(app, req, store) else { continue };
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-            if SCRIPT_DRAFT_ASKS.contains(&req.method.as_str()) {
-                self.fetch_draft(app, req, store);
-                continue;
-            }
-            if req.method == "ui.screenshot" {
-                if self.shots.load(Ordering::Acquire) >= SHOTS_MAX {
-                    reply(&req, Err("too many pictures of the window are waiting".into()));
-                } else if let Err(e) = app.agent_may_picture() {
-                    reply(&req, Err(e));
-                } else {
-                    // Taken once the next frame is drawn: sent from there.
-                    self.shots.fetch_add(1, Ordering::AcqRel);
-                    let shots = Arc::clone(&self.shots);
-                    ctx.request_screenshot(move |image| {
-                        shots.fetch_sub(1, Ordering::AcqRel);
-                        reply(&req, png(&image).map(|(data, w, h)| json!({"png": base64(&data), "width": w, "height": h})));
-                    });
-                    ctx.request_repaint();
-                }
-                continue;
-            }
-            let since = Instant::now();
-            let owner = Arc::clone(&req.ticket);
-            match app.agent_request_while(&req.method, &req.params, move || since.elapsed() < ASK_WAIT && owner.take()) {
-                AgentAnswer::Now(r) => reply(&req, r),
-                // Asked about (the window brings itself forward and says so, `agents_asking_window`),
-                // or a server's answer awaited: answered once decided.
-                AgentAnswer::Asking(ticket) => self.asking.push((ticket, req, since)),
-            }
+            self.take_request(
+                app,
+                ctx,
+                req,
+                #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+                store,
+            );
         }
         if !self.asking.is_empty() || !self.fetching.is_empty() {
             ctx.request_repaint_after(std::time::Duration::from_millis(200));
         }
         keep_painting(&self.shots, ctx);
+    }
+
+    /// An agent's request: answered, sent to the agents' store, or waiting for the person or a
+    /// picture of the window. With no window ([`Channel::in_background`]), what needs one is
+    /// refused at once.
+    fn take_request(
+        &mut self,
+        app: &mut MailApp,
+        ctx: &egui::Context,
+        req: ControlRequest,
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))] store: Option<&store::Events>,
+    ) {
+        // One the agent cancelled on its way here isn't run (the channel answered it).
+        if req.ticket.is_cancelled() {
+            return;
+        }
+        req.started.store(true, Ordering::Release);
+        if self.background && needs_the_window(&req.method) {
+            reply(&req, Err(presence::WINDOW_NEEDED.into()));
+            return;
+        }
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        let Some(req) = to_store(app, req, store) else { return };
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        if SCRIPT_DRAFT_ASKS.contains(&req.method.as_str()) {
+            self.fetch_draft(app, req, store);
+            return;
+        }
+        if req.method == "ui.screenshot" {
+            if self.shots.load(Ordering::Acquire) >= SHOTS_MAX {
+                reply(&req, Err("too many pictures of the window are waiting".into()));
+            } else if let Err(e) = app.agent_may_picture() {
+                reply(&req, Err(e));
+            } else {
+                // Taken once the next frame is drawn: sent from there.
+                self.shots.fetch_add(1, Ordering::AcqRel);
+                let shots = Arc::clone(&self.shots);
+                ctx.request_screenshot(move |image| {
+                    shots.fetch_sub(1, Ordering::AcqRel);
+                    reply(&req, png(&image).map(|(data, w, h)| json!({"png": base64(&data), "width": w, "height": h})));
+                });
+                ctx.request_repaint();
+            }
+            return;
+        }
+        let since = Instant::now();
+        let owner = Arc::clone(&req.ticket);
+        match app.agent_request_while(&req.method, &req.params, move || since.elapsed() < ASK_WAIT && owner.take()) {
+            AgentAnswer::Now(r) => reply(&req, r),
+            // Asked about (the window brings itself forward and says so, `agents_asking_window`),
+            // or a server's answer awaited: answered once decided.
+            AgentAnswer::Asking(ticket) => self.asking.push((ticket, req, since)),
+        }
     }
 
     fn answer_decided(
@@ -657,6 +700,61 @@ mod tests {
         app.agent_decide(ticket, true, false);
         channel.answer_decided(&mut app, None);
         assert_eq!(answer.recv_timeout(Duration::from_secs(1)).unwrap(), json!({"ok":false,"error":STORE_MISSING}));
+    }
+
+    /// Design H, gap 16: work in the background answers an agent's reads as the window does, and
+    /// what needs the person (a command, any change to the agents' store, a claim kept or given
+    /// back, a look at the window or a picture of it) at once with "window needed", running
+    /// nothing and asking no one; the window asks.
+    #[test]
+    fn in_the_background_what_needs_the_person_needs_the_window() {
+        use mailcraft_engine::{Session, model::dates::Clock};
+        let mut app = MailApp::new(
+            Session::open(None, Clock::new(0, 0)),
+            Box::new(mailcraft_ui_egui::NullBackend),
+            Box::new(mailcraft_ui_egui::NullServices(0)),
+        );
+        app.session.prefs.agents = true;
+        app.session.prefs.agents_run = true;
+        let ctx = egui::Context::default();
+        let mut c = Channel::new(None).in_background();
+        let send = |c: &mut Channel, app: &mut MailApp, method: &str, params: Value| {
+            let (req, answer) = ControlRequest::new(method, params);
+            c.take_request(
+                app,
+                &ctx,
+                req,
+                #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+                None,
+            );
+            answer.recv_timeout(Duration::from_millis(100)).ok()
+        };
+        let mut asks: Vec<&str> = vec!["engine.execute", "agents.scriptPropose", "agents.scriptRun", "ui.inspect", "ui.screenshot"];
+        asks.extend([
+            "agents.scratchWrite",
+            "agents.sessionCreate",
+            "agents.messageSend",
+            "agents.channelPublish",
+            "agents.scriptWrite",
+            "agents.sqlExecute",
+        ]);
+        asks.extend(mailcraft_engine::agents::TASK_CHANGES);
+        asks.extend(mailcraft_engine::agents::DEAL_CHANGES);
+        asks.extend(mailcraft_engine::agents::TASK_HOLDS);
+        for method in asks {
+            let got = send(&mut c, &mut app, method, json!({"command": "view.calendar"}));
+            assert_eq!(got, Some(json!({"ok": false, "error": presence::WINDOW_NEEDED})), "{method}");
+        }
+        assert!(c.asking.is_empty() && c.fetching.is_empty(), "no one asked");
+        assert!(app.agent_decisions().is_empty());
+        let read = send(&mut c, &mut app, "engine.commands", json!({})).expect("answered");
+        assert_eq!(read["ok"], true, "{read}");
+        let read = send(&mut c, &mut app, "agents.read", json!({"what": "accounts"})).expect("answered");
+        assert_ne!(read["error"], presence::WINDOW_NEEDED, "{read}");
+        // The window asks the person.
+        let mut window = Channel::new(None);
+        assert_eq!(send(&mut window, &mut app, "engine.execute", json!({"command": "view.calendar"})), None, "waits for the person");
+        assert_eq!(window.asking.len(), 1);
     }
 
     #[test]

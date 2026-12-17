@@ -13,8 +13,10 @@ use serde_json::{Value, json};
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 
 mod due;
+mod notice;
 
 pub use due::{AutomationReport, ReportSaid};
+pub use notice::{NOTICE_APPROVE_MOST, ReportProposal};
 
 /// The most automations kept.
 const AUTOMATIONS_MOST: usize = 40;

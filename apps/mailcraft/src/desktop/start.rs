@@ -101,6 +101,20 @@ pub(crate) fn commands(app: &mut MailApp, args: &[String]) {
             "ui.rules" => app.ui.dialog = Some(mailcraft_ui_egui::Dialog::Rules),
             "ui.commands" => app.ui.dialog = Some(mailcraft_ui_egui::Dialog::commands("")),
             "ui.sweep" => app.ui.dialog = mailcraft_ui_egui::Dialog::sweep(&app.session),
+            // A chat with MailCraft's AI in its pane (`{"chat": …}`): what work in the background
+            // proposed, from its notification.
+            "ui.openChat" => {
+                if let Some(chat) = p.get("chat").and_then(|v| v.as_str()) {
+                    app.open_chat(chat.to_string());
+                }
+            }
+            // A message opened and answered (`{"key": …}`), its reply written once it has come:
+            // a new-mail notification's Reply, from work in the background.
+            "ui.reply" => {
+                if let Some(key) = p.get("key").and_then(|v| v.as_str()).and_then(mailcraft_engine::model::MessageKey::from_id) {
+                    app.reply_when_opened(&key);
+                }
+            }
             // The Activity panel open, as its button opens it.
             "ui.activity" => app.open_activity(),
             "ui.nameKeyword" => {
@@ -175,5 +189,42 @@ mod tests {
         let mut a = app();
         cmd(&mut a, "ui.rules");
         assert!(matches!(a.ui.dialog, Some(mailcraft_ui_egui::Dialog::Rules)));
+    }
+
+    /// The window work in the background starts for a new-mail notification's Reply opens the
+    /// message and writes its answer once it has come (its first pass); a key that's no message,
+    /// or none, opens nothing.
+    #[test]
+    fn ui_reply_answers_the_message() {
+        let dir = std::env::temp_dir().join(format!("mailcraft-start-reply-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let store = mailcraft_engine::store::Store::open(dir.clone()).expect("a store");
+        mailcraft_engine::sample::seed_if_empty(&store, 1_700_000_000).expect("the sample");
+        let session = Session::open(Some(store), Clock::new(1_700_000_000, 0));
+        let mut a = MailApp::new(session, Box::new(mailcraft_ui_egui::NullBackend), Box::new(mailcraft_ui_egui::NullServices(1_700_000_000)));
+        for nothing in ["ui.reply={}", r#"ui.reply={"key":"nothing"}"#, r#"ui.reply={"key":"sample:1:999:INBOX"}"#] {
+            cmd(&mut a, nothing);
+            assert!(a.session.reading.is_none(), "{nothing}");
+        }
+        cmd(&mut a, r#"ui.reply={"key":"sample:1:1:INBOX"}"#);
+        let opened = a.session.reading.as_ref().map(|r| r.key.to_id());
+        let ctx = egui::Context::default();
+        let _ = ctx.run_logic(&egui::RawInput::default(), |ctx| a.logic(ctx));
+        let subject = a.session.compose.as_ref().map(|c| c.subject.clone());
+        drop(a);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(opened.as_deref(), Some("sample:1:1:INBOX"));
+        assert!(subject.is_some_and(|s| s.starts_with("Re:")), "its answer written");
+    }
+
+    /// The window work in the background starts at a chat (what it proposed, from its
+    /// notification) shows MailCraft's AI's pane; one named without a chat leaves it be.
+    #[test]
+    fn ui_open_chat_shows_the_ais_pane() {
+        let mut a = app();
+        cmd(&mut a, "ui.openChat={}");
+        assert!(!a.session.prefs.assistant_pane.shown);
+        cmd(&mut a, r#"ui.openChat={"chat":"c1"}"#);
+        assert!(a.session.prefs.assistant_pane.shown);
     }
 }

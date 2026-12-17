@@ -14,6 +14,9 @@ use super::{Entry, LABEL};
 #[cfg(target_os = "macos")]
 use super::{Started, sign_in};
 
+/// How long, in seconds, launchd waits for the agent to end once told to (signing out) before it
+/// kills it: what the work in the background lets go within (`background/run.rs`'s `LET_GO_BY`).
+pub(crate) const EXIT_TIME_OUT: u64 = 30;
 /// MailCraft's bundle id, which Login Items name the agent by.
 const BUNDLE: &str = "io.github.zidan44.MailCraft";
 /// The system's launchd tool.
@@ -37,7 +40,7 @@ pub(super) fn arguments(entry: &Entry) -> Option<String> {
 /// The launch agent for `entry`.
 pub(super) fn agent(entry: &Entry) -> Option<String> {
     Some(format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>Label</key>\n\t<string>{LABEL}</string>\n{}\t<key>RunAtLoad</key>\n\t<true/>\n\t<key>KeepAlive</key>\n\t<dict>\n\t\t<key>Crashed</key>\n\t\t<true/>\n\t</dict>\n\t<key>ThrottleInterval</key>\n\t<integer>60</integer>\n\t<key>ProcessType</key>\n\t<string>Background</string>\n\t<key>LowPriorityBackgroundIO</key>\n\t<true/>\n\t<key>LimitLoadToSessionType</key>\n\t<string>Aqua</string>\n\t<key>ExitTimeOut</key>\n\t<integer>30</integer>\n\t<key>AssociatedBundleIdentifiers</key>\n\t<array>\n\t\t<string>{BUNDLE}</string>\n\t</array>\n</dict>\n</plist>\n",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>Label</key>\n\t<string>{LABEL}</string>\n{}\t<key>RunAtLoad</key>\n\t<true/>\n\t<key>KeepAlive</key>\n\t<dict>\n\t\t<key>Crashed</key>\n\t\t<true/>\n\t</dict>\n\t<key>ThrottleInterval</key>\n\t<integer>60</integer>\n\t<key>ProcessType</key>\n\t<string>Background</string>\n\t<key>LowPriorityBackgroundIO</key>\n\t<true/>\n\t<key>LimitLoadToSessionType</key>\n\t<string>Aqua</string>\n\t<key>ExitTimeOut</key>\n\t<integer>{EXIT_TIME_OUT}</integer>\n\t<key>AssociatedBundleIdentifiers</key>\n\t<array>\n\t\t<string>{BUNDLE}</string>\n\t</array>\n</dict>\n</plist>\n",
         arguments(entry)?
     ))
 }
