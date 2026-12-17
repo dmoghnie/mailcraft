@@ -5,7 +5,7 @@
 //! reads the file again and merges with it (`merging.rs`), so a copy the login agent wrote
 //! meanwhile isn't lost.
 
-use super::book::{Book, Change};
+use super::book::{Book, Change, FACTS_MOST};
 use super::writing::{MemoryError, Wrote};
 pub(in crate::session::ai) use crate::session::ai::assistant::MEMORY_DOC;
 use crate::session::ai::assistant::{Kept, write_sealed};
@@ -93,6 +93,11 @@ impl Session {
             return Err(CmdError::Disabled(LOCKED.into()));
         };
         let merged = then(book.merge(&file, &self.ai.memory.base, self.clock.now));
+        // Two copies that each added facts near the most hold more together than a file read
+        // keeps (the first by id): this write is refused rather than some fact lost unseen.
+        if merged.facts.len() > FACTS_MOST {
+            return Err(memory_error(MemoryError::Full));
+        }
         let key = self.chat_key_to_write();
         write_sealed(&store, MEMORY_DOC, &merged, key.as_ref())?;
         self.ai.memory.base = merged.clone();
