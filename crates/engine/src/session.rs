@@ -68,8 +68,8 @@ pub use ai::{AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageD
 #[cfg(test)]
 pub(crate) use ai::{NearestFound, QueryVector, shape_of};
 pub(crate) use ai::{
-    about_commands, ai_commands, assistant_commands, digest_commands, drafting_commands, mcp_server_commands, needs_me_commands, rewriting_commands,
-    rule_words_commands, spam_check_commands, standing_commands, style_commands, triage_commands,
+    about_commands, ai_commands, assistant_commands, digest_commands, drafting_commands, mcp_server_commands, memory_commands, needs_me_commands,
+    rewriting_commands, rule_words_commands, spam_check_commands, standing_commands, style_commands, triage_commands,
 };
 #[doc(hidden)]
 pub use ai::{run_script_against, script_answer_against};
@@ -244,6 +244,9 @@ pub enum Undo {
     /// A contact group made, changed or deleted (gap 25): its account and UID, and its card as
     /// it was (`None`: it was made, and goes again).
     ContactGroup { account: String, uid: String, was: Option<Box<mailcraft_model::pim::StoredCard>> },
+    /// A memory the person added, changed, kept or deleted: the change in the memory book's
+    /// journal, undone while the memory is still as it left it.
+    Memory { change: u64 },
 }
 
 /// A message's follow-up as MailCraft kept it, for Undo: by its follow-up id, its due and done

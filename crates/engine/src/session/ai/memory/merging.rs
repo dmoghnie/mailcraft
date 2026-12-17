@@ -1,14 +1,19 @@
 //! Two copies of the book met (the window's and the login agent's, owner decision 4), and the
 //! book kept to its limits. Each fact is the copy written more times (then later); a deleted
-//! fact stays deleted unless it was written again after; the journals and counts are joined.
-//! Two writers lose at most a change each made to the same fact at once.
+//! fact stays deleted unless it was written again after; the journals and counts are joined,
+//! less what this copy dropped since the file was last read (an undone change, a removed
+//! account's), which the other copy still has. Two writers lose at most a change each made to
+//! the same fact at once.
+
+use std::collections::VecDeque;
 
 use super::book::{Book, CHANGES_DAYS, CHANGES_MOST, Change, DAY, GONE_DAYS, TALLIES_MOST, TALLY_DAYS};
 
 impl Book {
-    /// This book and `theirs`, another copy read from the file, as one at `at`: what this one
-    /// has wins a tie.
-    pub fn merge(&self, theirs: &Book, at: i64) -> Book {
+    /// This book and `theirs`, the copy in the file now, as one at `at`; `base` is the copy this
+    /// one was written from (the file as last read or written here). What this one has wins a
+    /// tie; a change or count `base` had that this one hasn't was dropped here, and stays so.
+    pub fn merge(&self, theirs: &Book, base: &Book, at: i64) -> Book {
         let mut book = self.clone();
         for (id, gone) in &theirs.gone {
             let ours = book.gone.entry(id.clone()).or_insert(*gone);
@@ -28,11 +33,12 @@ impl Book {
         for id in facts_now {
             book.gone.remove(&id);
         }
-        book.changes = joined(&self.changes, &theirs.changes);
+        book.changes = joined(&self.changes, &theirs.changes, &base.changes);
         book.seq = self.seq.max(theirs.seq).max(book.changes.iter().map(|c| c.seq).max().unwrap_or(0));
         for (shape, tally) in &theirs.tallies {
+            let dropped_here = !book.tallies.contains_key(shape) && base.tallies.get(shape) == Some(tally);
             let newer = book.tallies.get(shape).is_none_or(|ours| tally.last > ours.last);
-            if newer {
+            if newer && !dropped_here {
                 book.tallies.insert(shape.clone(), tally.clone());
             }
         }
@@ -68,13 +74,13 @@ fn same_change(a: &Change, b: &Change) -> bool {
     Change { seq: 0, ..a.clone() } == Change { seq: 0, ..b.clone() }
 }
 
-/// Two journals as one, oldest first: a change in both once (numbered as ours); one of theirs numbered as one of
-/// ours is numbered after the last.
-fn joined(ours: &std::collections::VecDeque<Change>, theirs: &std::collections::VecDeque<Change>) -> std::collections::VecDeque<Change> {
+/// Two journals as one, oldest first: a change in both once (numbered as ours), one dropped
+/// here since `base` left out; one of theirs numbered as one of ours is numbered after the last.
+fn joined(ours: &VecDeque<Change>, theirs: &VecDeque<Change>, base: &VecDeque<Change>) -> VecDeque<Change> {
     let mut all: Vec<Change> = ours.iter().cloned().collect();
     let mut next = ours.iter().chain(theirs).map(|c| c.seq).max().unwrap_or(0);
     for change in theirs {
-        if all.iter().any(|c| same_change(c, change)) {
+        if all.iter().chain(base).any(|c| same_change(c, change)) {
             continue;
         }
         let taken = all.iter().any(|c| c.seq == change.seq);

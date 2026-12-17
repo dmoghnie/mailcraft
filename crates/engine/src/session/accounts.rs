@@ -419,6 +419,7 @@ impl Session {
         // Not when an account is set up again under its id (signing in again), only removed.
         self.assistant_forget_account(id);
         self.standing_forget(id);
+        self.memory_forget_account(id);
         Ok(removed)
     }
 

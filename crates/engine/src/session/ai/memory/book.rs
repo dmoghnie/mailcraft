@@ -246,9 +246,11 @@ impl Fact {
         self.review != Review::Suggested
     }
 
-    /// The same fact but for when it was last recalled, which isn't a change to it.
+    /// The same fact, whatever its revision and when it was last changed or recalled: what it
+    /// says, is about, links and comes from, who wrote it and whether it's kept, all the same.
     pub fn same_as(&self, other: &Fact) -> bool {
-        Fact { used: None, ..self.clone() } == Fact { used: None, ..other.clone() }
+        let bare = |f: &Fact| Fact { used: None, updated: 0, rev: 0, ..f.clone() };
+        bare(self) == bare(other)
     }
 }
 

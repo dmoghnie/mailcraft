@@ -6,6 +6,8 @@
 //! only where it may be given those accounts' mail (`privacy.rs`).
 
 mod book;
+mod commands;
+mod kept;
 mod merging;
 mod privacy;
 mod reading;
@@ -16,6 +18,9 @@ mod writing;
 mod tests;
 
 use super::{AiTask, assistant};
+
+pub(crate) use commands::commands;
+pub(crate) use kept::MemoryState;
 
 pub use book::{
     Book, By, CHANGES_DAYS, CHANGES_MOST, Change, FACTS_MOST, Fact, GONE_DAYS, Gone, Kind, LINKS_MOST, Link, PROJECT_MOST, Review, SOURCES_MOST,

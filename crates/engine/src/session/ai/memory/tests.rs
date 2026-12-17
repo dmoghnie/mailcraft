@@ -1,6 +1,7 @@
 //! The memory book's tests: its writes and undo, two copies merged, its file read as hostile
 //! input, and who may read a fact. All pure: no session, no files.
 
+mod kept;
 mod merging;
 mod privacy;
 mod reading;

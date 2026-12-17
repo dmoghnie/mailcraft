@@ -1,0 +1,129 @@
+//! The memory book as this run has it, kept in `memory.json`: sealed with the chats' key where
+//! the session has the keychain (`assistant/kept/lock.rs`), plain where it has none (the CLI,
+//! the browser, the phones), as the chats are. A book sealed with a key this keychain hasn't, or
+//! written by a newer MailCraft, is locked: neither given to a model nor written over. Each write
+//! reads the file again and merges with it (`merging.rs`), so a copy the login agent wrote
+//! meanwhile isn't lost.
+
+use super::book::{Book, Change};
+use super::writing::{MemoryError, Wrote};
+use crate::session::ai::assistant::{Kept, write_sealed};
+use crate::{CmdError, Session};
+
+/// The book's file.
+pub(in crate::session::ai) const MEMORY_DOC: &str = "memory.json";
+
+/// What a write is refused with while the book is locked.
+const LOCKED: &str = "memory is locked: its key isn't in this computer's keychain";
+
+/// The book as this run has it: read from its file when first wanted.
+#[derive(Debug, Default)]
+pub(crate) struct MemoryState {
+    book: Book,
+    /// The file as last read or written here: what a write merges against.
+    base: Book,
+    read: bool,
+    /// Sealed with a key this keychain hasn't, or a newer MailCraft's: left as it is.
+    locked: bool,
+}
+
+impl Session {
+    /// The book, read from its file the first time.
+    pub(crate) fn memory_load(&mut self) {
+        if self.ai.memory.read {
+            return;
+        }
+        self.ai.memory.read = true;
+        match self.memory_file() {
+            Ok(Some(book)) => {
+                self.ai.memory.base = book.clone();
+                self.ai.memory.book = book;
+            }
+            Ok(None) => self.ai.memory.locked = true,
+            Err(e) => log::warn!("what MailCraft's AI remembers couldn't be read: {e}"),
+        }
+    }
+
+    /// The book in its file now: none when it's locked (or a newer MailCraft's).
+    fn memory_file(&mut self) -> Result<Option<Book>, CmdError> {
+        match self.chat_file::<Book>(MEMORY_DOC)? {
+            Kept::Read(book) if !book.newer => Ok(Some(book)),
+            Kept::Read(_) | Kept::Locked => Ok(None),
+        }
+    }
+
+    /// Everything remembered, read from its file the first time; none while it's locked.
+    pub fn memory_book(&mut self) -> Option<&Book> {
+        self.memory_load();
+        let m = &self.ai.memory;
+        (!m.locked).then_some(&m.book)
+    }
+
+    /// Whether the book is sealed with a key this computer's keychain hasn't (or a newer
+    /// MailCraft's).
+    pub fn memory_locked(&mut self) -> bool {
+        self.memory_load();
+        self.ai.memory.locked
+    }
+
+    /// The book written with `write`, now, kept, and the change it journaled.
+    pub(crate) fn memory_write(&mut self, write: impl FnOnce(&Book, i64) -> Result<Wrote, MemoryError>) -> Result<Change, CmdError> {
+        self.memory_ready()?;
+        let Wrote { book, change } = write(&self.ai.memory.book, self.clock.now).map_err(memory_error)?;
+        self.memory_keep(book)?;
+        Ok(change)
+    }
+
+    /// The book made `book`, merged with its file as it is now, and written.
+    pub(crate) fn memory_keep(&mut self, book: Book) -> Result<(), CmdError> {
+        self.memory_ready()?;
+        let Some(store) = self.store.clone() else {
+            self.ai.memory.base = book.clone();
+            self.ai.memory.book = book;
+            return Ok(());
+        };
+        let Some(file) = self.memory_file()? else {
+            self.ai.memory.locked = true;
+            return Err(CmdError::Disabled(LOCKED.into()));
+        };
+        let merged = book.merge(&file, &self.ai.memory.base, self.clock.now);
+        let key = self.chat_key_to_write();
+        write_sealed(&store, MEMORY_DOC, &merged, key.as_ref())?;
+        self.ai.memory.base = merged.clone();
+        self.ai.memory.book = merged;
+        Ok(())
+    }
+
+    /// Read, and not locked.
+    fn memory_ready(&mut self) -> Result<(), CmdError> {
+        self.memory_load();
+        if self.ai.memory.locked { Err(CmdError::Disabled(LOCKED.into())) } else { Ok(()) }
+    }
+
+    /// A removed account's facts go with it, their changes and counts too.
+    pub(crate) fn memory_forget_account(&mut self, account: &str) {
+        self.memory_load();
+        if self.ai.memory.locked {
+            return;
+        }
+        let before = &self.ai.memory.book;
+        let book = before.forget_account(account, self.clock.now);
+        let sizes = |b: &Book| (b.facts.len(), b.changes.len(), b.tallies.len());
+        if sizes(&book) == sizes(before) {
+            return;
+        }
+        if let Err(e) = self.memory_keep(book) {
+            log::warn!("a removed account's memories couldn't be deleted: {e}");
+        }
+    }
+}
+
+/// A write refused, as a command says it: what was given that can't be, or why it can't be done.
+fn memory_error(e: MemoryError) -> CmdError {
+    match e {
+        MemoryError::Empty | MemoryError::TooLong | MemoryError::BadScope | MemoryError::BadLinks | MemoryError::BadDue => {
+            CmdError::Params(e.to_string())
+        }
+        _ => CmdError::Failed(e.to_string()),
+    }
+}

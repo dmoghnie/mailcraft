@@ -278,6 +278,10 @@ pub struct AiPrefs {
     /// The accounts whose mail that needs the person gets replies drafted (`drafting.rs`).
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub auto_drafts: BTreeSet<String>,
+    /// MailCraft's AI may not remember (`memory/`): on by default, what it remembers being the
+    /// person's to see, change and undo. What's remembered is kept either way.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub memory_off: bool,
 }
 
 impl AiPrefs {

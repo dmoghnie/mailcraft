@@ -158,6 +158,7 @@ pub fn registry() -> Registry {
     all.extend(crate::session::standing_commands());
     all.extend(crate::session::drafting_commands());
     all.extend(crate::session::rule_words_commands());
+    all.extend(crate::session::memory_commands());
     Registry::new(all)
 }
 
