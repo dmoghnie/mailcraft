@@ -17,9 +17,14 @@ use serde::{Deserialize, Serialize};
 
 mod gate;
 mod state;
+mod wake;
 
 pub use gate::{Context, Limits, Outgoing, Run, Used, Verdict, Why, gate, read_outside, used};
 pub use state::{PersonAct, Refused, Step, Trigger, next};
+pub use wake::{
+    Over, WAKE_MESSAGES_MOST, WAKES_A_DAY, WAKES_A_DAY_PER_LOOP, WAKES_AT_ONCE, WAKES_WAITING_MOST, WORK_LOOKED_AHEAD, WakeAsk, WakeCause, Wakes,
+    chaser_at, wake_text,
+};
 
 /// The document open loops are kept in.
 pub const LOOPS_DOC: &str = "loops.json";
@@ -321,6 +326,8 @@ pub enum EventKind {
     Delivered,
     Delayed,
     DeliveryFailed,
+    /// The outgoing server doesn't send delivery reports: none will come.
+    NoReports,
     Read,
     Disposition,
     Reply,
