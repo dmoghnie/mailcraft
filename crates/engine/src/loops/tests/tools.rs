@@ -311,3 +311,22 @@ fn what_an_mcp_server_or_a_script_gave_counts_as_outside() {
     assert!(!declined.read_outside_thread, "nothing came of it");
     assert!(!s.loop_run_of(&woken(vec![run(WAIT_IN_LOOP, crate::RunState::Ran)]), &item).read_outside_thread);
 }
+
+/// A loop's own chat reads its loop alone: another loop's notes and timeline are from other
+/// conversations, which a run woken by a reply would carry into its message unasked (owner
+/// decision 5). Its own loop it reads whole.
+#[test]
+fn a_wake_reads_its_own_loop_alone() {
+    let (mut s, account) = studio("loops-tools-status");
+    local_model(&mut s, &account);
+    let other = contract_loop(&mut s, &account, LoopState::Waiting);
+    s.loop_update(&other, |l| l.notes = "Their bank account ends 4417.".into()).unwrap();
+    s.loop_step(&other, Trigger::Person(PersonAct::Pause)).unwrap();
+    let id = contract_loop(&mut s, &account, LoopState::Waiting);
+    let (_, _, (q, _)) = woken_by_reply(&mut s, &account, &id);
+    calls(&mut s, q, &[(LOOP_STATUS, json!({"loop": other})), (LOOP_STATUS, json!({}))]);
+    let (_, asked) = question(&mut s);
+    let said = results(&asked);
+    assert!(said[0].1 && !said[0].0.contains("4417"), "another loop: {said:?}");
+    assert!(!said[1].1 && said[1].0.contains(&id), "its own: {said:?}");
+}

@@ -36,6 +36,12 @@ impl Session {
                 Ok(change) => Outcome::Proposed { what: change.what(self), messages: change.ids() },
                 Err(why) => Outcome::failed(name, why),
             },
+            // A loop's own chat reads its loop alone: another's notes and timeline are from other
+            // conversations, which a run arriving mail woke mustn't carry into its own unasked
+            // (owner decision 5).
+            LOOP_STATUS if chat.loop_id.as_ref().is_some_and(|own| given.as_ref().is_some_and(|g| g != own)) => {
+                Outcome::failed(name, format!("this chat works on open loop {} alone", chat.loop_id.as_deref().unwrap_or_default()))
+            }
             LOOP_STATUS => match given.or_else(|| chat.loop_id.clone()) {
                 Some(id) => self.loop_status_said(chat, &id),
                 None => {
