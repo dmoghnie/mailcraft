@@ -5,10 +5,11 @@
 //! a new book with a journal entry to undo them (`writing.rs`), two copies merge
 //! (`merging.rs`), a file is read as hostile input (`reading.rs`), and a model is given a fact
 //! only where it may be given those accounts' mail (`privacy.rs`). The model recalls and writes
-//! it with tools (`tools.rs`, ranked by `recall.rs`), and each chat's instructions hold a summary
-//! of what's pinned, the same at each step (`summary.rs`); a turn about someone holds what's
-//! kept about them (`people.rs`). What the person approves and declines is counted, and
-//! suggests preferences for them to keep (`learning.rs`).
+//! it with tools (`tools.rs`, ranked by `recall.rs`, by meaning too where the facts have vectors,
+//! `vectors.rs`), and each chat's instructions hold a summary of what's pinned, the same at each
+//! step (`summary.rs`); a turn about someone holds what's kept about them (`people.rs`). What the
+//! person approves and declines is counted, and suggests preferences for them to keep
+//! (`learning.rs`).
 
 mod book;
 mod commands;
@@ -22,6 +23,7 @@ mod recall;
 pub(super) mod style;
 mod summary;
 mod tools;
+mod vectors;
 mod writing;
 
 #[cfg(test)]
@@ -40,8 +42,9 @@ pub use learning::{APPROVALS_LEAST, DECLINES_LEAST, Decision, Shape};
 pub use people::{PEOPLE_CHARS_MOST, PEOPLE_FACTS_MOST, PEOPLE_MOST, people_facts, people_said};
 pub use privacy::{looks_secret, sources_for, visible};
 pub use reading::{book_from_bytes, book_from_value};
-pub use recall::{RECALL_FIRST, RECALL_MOST, Recall, recalled};
+pub use recall::{RECALL_FIRST, RECALL_MOST, Recall, recalled, recalled_by_meaning};
 pub use summary::{SUMMARY_MOST, summary_of};
 pub use tools::WRITES_MOST;
 pub(super) use tools::{MemoryOutcome, RECALL, is_tool as is_memory_tool, tools as memory_tools, writes as writes_memory};
+pub use vectors::{EMBED_BATCH_MOST, FactVector, VECTORS_VERSION, Vectors, mark_of, vectors_from_bytes, vectors_from_value};
 pub use writing::{Edit, MemoryError, NewFact, Writer, Wrote, clean_text, tidy};

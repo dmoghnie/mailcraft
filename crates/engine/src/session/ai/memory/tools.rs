@@ -13,7 +13,8 @@ use serde_json::{Value, json};
 
 use super::book::{By, Change, DAY, Fact, ID_MOST, Kind, LINKS_MOST, Link, Review, Scope};
 use super::privacy::visible;
-use super::recall::{RECALL_FIRST, RECALL_MOST, Recall, about, recalled};
+use super::recall::{RECALL_FIRST, RECALL_MOST, Recall, about, recalled_by_meaning};
+use super::vectors::ByMeaning;
 use super::writing::{Edit, NewFact, Writer, tidy};
 use crate::session::AiProfile;
 use crate::session::ai::assistant::{AutomationOrigin, Chat, Found, Linked, RunState, assistant_message_link};
@@ -49,7 +50,7 @@ pub(in crate::session::ai) fn tools(writes: bool) -> Vec<AiTool> {
     let tool = |name: &str, description: &str, schema: Value| AiTool { name: name.into(), description: description.into(), schema };
     let mut all = vec![tool(
         RECALL,
-        "Look in what MailCraft keeps for the person between chats (memory): facts about their business, the people they deal with, how they like things done and what was promised. Ranked by the words given; with none, the latest. Gives each memory's id, text, kind, what it's about and what it links. Example: {\"query\": \"invoices supplier\", \"kind\": \"business\"}.",
+        "Look in what MailCraft keeps for the person between chats (memory): facts about their business, the people they deal with, how they like things done and what was promised. Ranked by the words given and, where known, their meaning; with none, the latest. Gives each memory's id, text, kind, what it's about and what it links. Example: {\"query\": \"invoices supplier\", \"kind\": \"business\"}.",
         json!({"type": "object", "properties": {
             "query": {"type": "string", "description": "Words to look for"},
             "kind": kind,
@@ -89,8 +90,22 @@ pub(in crate::session::ai) fn tools(writes: bool) -> Vec<AiTool> {
 /// How a memory tool's call went: what its card says, what the model is told and the data for a
 /// script, and the messages and items it names (for the chat to link them); or why it couldn't.
 pub(in crate::session::ai) enum MemoryOutcome {
-    Ran { what: String, result: String, data: Value, messages: Vec<String>, found: Vec<Found> },
-    Failed { what: String, result: String },
+    Ran {
+        what: String,
+        result: String,
+        data: Value,
+        messages: Vec<String>,
+        found: Vec<Found>,
+    },
+    Failed {
+        what: String,
+        result: String,
+    },
+    /// A recall waiting for its question's vector: search by meaning's question `id` brings it.
+    Meaning {
+        what: String,
+        id: u64,
+    },
 }
 
 fn failed(what: &str, result: impl Into<String>) -> MemoryOutcome {
@@ -310,11 +325,20 @@ impl Session {
             (Err(e), _) | (_, Err(e)) => return failed(RECALL, e),
         };
         let limit = input.get("limit").and_then(Value::as_u64).map_or(RECALL_FIRST, |n| usize::try_from(n).unwrap_or(RECALL_MOST));
-        let query = input.get("query").and_then(Value::as_str).unwrap_or_default().chars().take(1_000).collect();
+        let query: String = input.get("query").and_then(Value::as_str).unwrap_or_default().chars().take(1_000).collect();
+        // By meaning too, where the facts have vectors: the call waits for its question's.
+        let (likeness, words_alone) = match self.memory_by_meaning(&query, &chat.accounts) {
+            ByMeaning::Off => (Default::default(), None),
+            ByMeaning::Asked(id) => {
+                return MemoryOutcome::Meaning { what: format!("Recall “{}”", query.chars().take(80).collect::<String>()), id };
+            }
+            ByMeaning::Likeness(l) => (l, None),
+            ByMeaning::Failed(why) => (Default::default(), Some(why)),
+        };
         let recall = Recall { query, kind, scope, limit };
         let prefs = &self.prefs.ai;
         let book = self.ai.memory.book();
-        let found: Vec<&Fact> = recalled(book, &recall, |f| visible(f, profile, prefs));
+        let (found, by_meaning) = recalled_by_meaning(book, &recall, |f| visible(f, profile, prefs), &likeness);
         let ids: Vec<String> = found.iter().map(|f| f.id.clone()).collect();
         let now = self.clock.now;
         let stale = found.iter().any(|f| f.used.is_none_or(|u| now.saturating_sub(u) >= DAY));
@@ -325,7 +349,10 @@ impl Session {
             for source in &fact.sources {
                 chat.holds(source);
             }
-            let (v, m, f) = fact_said(fact);
+            let (mut v, m, f) = fact_said(fact);
+            if by_meaning.contains(fact.id.as_str()) {
+                v["byMeaning"] = json!(true);
+            }
             said.push(v);
             messages.extend(m);
             items.extend(f);
@@ -342,7 +369,10 @@ impl Session {
             n => format!("Recalled {n} memories"),
         };
         let data = json!({"memories": said});
-        let result = if said.is_empty() { "Nothing kept matches.".to_string() } else { format!("{FRAMING}\n{data}") };
+        let mut result = if said.is_empty() { "Nothing kept matches.".to_string() } else { format!("{FRAMING}\n{data}") };
+        if let Some(why) = words_alone {
+            result.push_str(&format!("\n(Recalled by their words alone: their meaning couldn't be compared, {why}.)"));
+        }
         MemoryOutcome::Ran { what, result, data, messages, found: items }
     }
 

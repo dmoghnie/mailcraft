@@ -75,6 +75,7 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `ai_script_answer` | A language model's answer to a script's question asked with a JSON Schema, and the schema: read and checked against it without a crash |
 | `ai_chat_file` | A chat with MailCraft's AI as it's kept, sealed or plain: read with its key, another or none, without a crash; a sealed one opens only with its key, and anything sealed reads back the same |
 | `ai_memory_file` | What MailCraft's AI remembers, as it's kept: read without a crash, entry by entry within its caps, and written and read back the same |
+| `ai_memory_vectors` | The vectors MailCraft's AI recalls memory by, as they're kept: read without a crash, entry by entry within its caps, each one a model could have made, and written and read back the same |
 | `backup` | A backup file of what the browser keeps: read, written and read back |
 | `backup_locked` | A file of a backup locked with a password: read in chunks without a panic, sealed and read back the same, and refused cut short, changed, made longer or read as another file |
 | `backup_manifest` | A folder backup's `backup.json` read, written and read back, every file it lists inside the backup, and a locked one's header (its key's costs capped); dated backups' folder names read back; a restore's record beside a data folder naming only the folders a restore makes |

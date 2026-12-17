@@ -19,7 +19,7 @@ mod hits;
 mod searching;
 
 pub(crate) use hits::{Hits, MeaningHits, Nearest, NearestQuery};
-pub(crate) use searching::{MeaningSearch, NEAREST_MOST, NearestFound, QueryVector, fused};
+pub(crate) use searching::{FUSION_K, LEAST, MeaningSearch, NEAREST_MOST, NearestFound, QueryVector, fused};
 
 /// How long after a pass ends the next looks for mail that came since (the word index has its
 /// text by then).
