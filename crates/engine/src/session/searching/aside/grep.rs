@@ -42,9 +42,11 @@ pub(crate) struct Grepped {
 
 impl Session {
     /// Look for `re` in the messages of `folders` that `q` finds (as typed in the search box; all
-    /// of them when it's empty), the newest first, until `most` have a line that matches or
-    /// `budget` bytes of text are read. Nothing the window shows changes.
-    pub(crate) fn grep_aside(&mut self, re: &Regex, q: &str, folders: &[(String, String)], most: usize, budget: usize) -> Grepped {
+    /// of them when it's empty), the newest first past the newest `skip` (a grep going on from
+    /// where one before stopped: `looked` counts those looked through after them), until `most`
+    /// have a line that matches or `budget` bytes of text are read. Nothing the window shows
+    /// changes.
+    pub(crate) fn grep_aside(&mut self, re: &Regex, q: &str, folders: &[(String, String)], skip: usize, most: usize, budget: usize) -> Grepped {
         let query = self.query_of(q);
         let kept = self.search_aside_of(&query, folders, usize::MAX);
         let mut accounts: Vec<&str> = folders.iter().map(|(a, _)| a.as_str()).collect();
@@ -54,7 +56,7 @@ impl Session {
         }
         let mut out = Grepped { total: kept.found.len(), ..Grepped::default() };
         let mut read = 0usize;
-        for m in kept.found {
+        for m in kept.found.into_iter().skip(skip) {
             if out.found.len() >= most || read >= budget {
                 break;
             }

@@ -30,6 +30,8 @@ const GREP_BYTES: usize = 64 << 20;
 /// The most a grep's pattern may take, compiled; and of why it can't be read, in characters.
 const PATTERN_SIZE: usize = 1 << 20;
 const PATTERN_ERROR_CHARS: usize = 300;
+/// The furthest a search's cursor goes on to, in messages: past it, a narrower search finds more.
+const CURSOR_MOST: usize = 1_000;
 
 mod person;
 mod thread;
@@ -215,10 +217,16 @@ impl Session {
         };
         let most =
             input.get("limit").and_then(Value::as_u64).map_or(FOUND_AT_FIRST, |n| usize::try_from(n).unwrap_or(FOUND_MOST).clamp(1, FOUND_MOST));
+        let skip = match cursor_of(input) {
+            Ok(n) => n,
+            Err(why) => return Outcome::failed(&what, why),
+        };
         let folders = match self.folders_for(profile, s("account"), s("folder")) {
             Ok(f) => f,
             Err(why) => return Outcome::failed(&what, why),
         };
+        // The messages up to the end of this page, those before it left out after.
+        let upto = skip.saturating_add(most);
         let mut accounts: Vec<String> = folders.iter().map(|(a, _)| a.clone()).collect();
         accounts.dedup();
         let (vector, mut failed) = match (query.is_empty(), self.meaning_query(query, &accounts, &chat.accounts)) {
@@ -247,18 +255,19 @@ impl Session {
             }
             all.sort_by_key(|m| std::cmp::Reverse(m.date));
             let total = all.len();
-            all.truncate(most);
+            all.truncate(upto);
             crate::session::FoundAside { found: all, total, unchecked: 0, ranked: false }
         } else if let Some(meaning) = meaning {
             let words = self.rank_aside(query, &folders, NEAREST_MOST);
             let worded: HashSet<&MessageKey> = words.found.iter().map(|m| &m.key).collect();
             let mut best = fused(&words.found, &meaning);
-            best.truncate(most);
+            best.truncate(upto);
             by_meaning = best.iter().filter(|m| !worded.contains(&m.key)).map(|m| m.key.clone()).collect();
             crate::session::FoundAside { found: best, total: words.total, unchecked: words.unchecked, ranked: true }
         } else {
-            self.rank_aside(query, &folders, most)
+            self.rank_aside(query, &folders, upto)
         };
+        let found = crate::session::FoundAside { found: found.found.into_iter().skip(skip).collect(), ..found };
         for m in &found.found {
             chat.holds(&m.key.account);
         }
@@ -274,16 +283,21 @@ impl Session {
                 d
             })
             .collect();
-        let data = json!({"messages": messages, "total": found.total, "unchecked": found.unchecked});
+        let shown = found.found.len();
+        let next = next_cursor(skip, shown, found.total);
+        let data = json!({"messages": messages, "total": found.total, "unchecked": found.unchecked, "nextCursor": next});
         let mut out: Vec<String> = found
             .found
             .iter()
             .map(|m| if by_meaning.contains(&m.key) { format!("{} [by meaning]", self.message_row(m)) } else { self.message_row(m) })
             .collect();
-        let shown = found.found.len();
+        // Past a cursor, which of them these are: the 21st to the 40th.
+        let page = shown;
+        let shown = if skip > 0 { format!("{} to {}", skip.saturating_add(1), skip.saturating_add(page)) } else { page.to_string() };
         out.push(match (found.total, by_meaning.len()) {
             (0, 0) => "Nothing found.".to_string(),
-            (n, 0) if n <= shown => format!("{n} found."),
+            (n, _) if page == 0 => format!("Nothing more: the {n} found were given before."),
+            (n, 0) if skip == 0 && n <= page => format!("{n} found."),
             (n, 0) if hybrid => format!("{n} found in all; these are the {shown} best, by their words and meaning."),
             (n, 0) if found.ranked => format!("{n} found in all, with some of the words; these are the {shown} best."),
             (n, 0) => format!("{n} found in all; these are the newest {shown}."),
@@ -296,6 +310,9 @@ impl Session {
         }
         if found.unchecked > 0 {
             out.push(format!("{} more may match: their text isn't downloaded or indexed yet.", found.unchecked));
+        }
+        if let Some(next) = next {
+            out.push(format!("For the next {most}, call it again as it is with cursor \"{next}\"."));
         }
         Outcome::ran(&what, ids, out.join("\n"), data)
     }
@@ -324,11 +341,15 @@ impl Session {
         }
         let most =
             input.get("limit").and_then(Value::as_u64).map_or(FOUND_AT_FIRST, |n| usize::try_from(n).unwrap_or(FOUND_MOST).clamp(1, FOUND_MOST));
+        let skip = match grep_cursor_of(input) {
+            Ok(n) => n,
+            Err(why) => return Outcome::failed(&what, why),
+        };
         let folders = match self.folders_for(profile, s("account"), s("folder")) {
             Ok(f) => f,
             Err(why) => return Outcome::failed(&what, why),
         };
-        let g = self.grep_aside(&re, s("query").unwrap_or_default(), &folders, most, GREP_BYTES);
+        let g = self.grep_aside(&re, s("query").unwrap_or_default(), &folders, skip, most, GREP_BYTES);
         for h in &g.found {
             chat.holds(&h.m.key.account);
         }
@@ -343,24 +364,28 @@ impl Session {
                 d
             })
             .collect();
-        let data = json!({"messages": messages, "looked": g.looked, "total": g.total, "summariesOnly": g.summaries_only});
+        let looked = skip.saturating_add(g.looked);
+        let next = (looked < g.total).then(|| looked.to_string());
+        let data = json!({"messages": messages, "looked": g.looked, "total": g.total, "summariesOnly": g.summaries_only, "nextCursor": next});
         let mut out: Vec<String> = g.found.iter().map(|h| self.grep_row(h)).collect();
-        out.extend(self.grep_said(&g));
+        out.extend(self.grep_said(&g, skip));
         Outcome::ran(&what, ids, out.join("\n"), data)
     }
 
     /// What a grep says after the messages it found: how many of how many it looked through,
     /// where the next goes on from when it stopped short, and how many it could only look at
     /// the summary of.
-    fn grep_said(&self, g: &Grepped) -> Vec<String> {
-        let mut out = vec![match (g.found.len(), g.looked == g.total) {
-            (0, true) => format!("No line matches, in the {} messages looked through.", g.total),
-            (n, true) => format!("{n} messages have lines that match, of the {} looked through.", g.total),
+    fn grep_said(&self, g: &Grepped, skip: usize) -> Vec<String> {
+        let looked = skip.saturating_add(g.looked);
+        let from = if skip > 0 { format!(" after the newest {skip} (cursor \"{skip}\")") } else { String::new() };
+        let mut out = vec![match (g.found.len(), looked >= g.total) {
+            (0, true) => format!("No line matches, in the {} messages looked through{from}.", g.looked),
+            (n, true) => format!("{n} messages have lines that match, of the {} looked through{from}.", g.looked),
             (n, false) => {
                 let next =
                     g.last.as_ref().map(|m| mailcraft_model::dates::day_string(self.clock.local_day(m.when()).saturating_add(1))).unwrap_or_default();
                 format!(
-                    "{n} messages have lines that match, in the newest {} of {}: to look further back, grep again with before:{next} in the query.",
+                    "{n} messages have lines that match, in {} of {} looked through{from}: to look further back, grep again as it is with cursor \"{looked}\" (or before:{next} in the query).",
                     g.looked, g.total
                 )
             }
@@ -485,6 +510,34 @@ pub(super) fn said(e: &CmdError) -> String {
         CmdError::Params(s) | CmdError::Disabled(s) | CmdError::Failed(s) => s.clone(),
         other => other.to_string(),
     }
+}
+
+/// Where a search goes on from (`cursor`, as the last one gave it): how many of what it finds
+/// to pass over; 0 without one.
+fn cursor_of(input: &Value) -> Result<usize, String> {
+    let n = grep_cursor_of(input)?;
+    if n > CURSOR_MOST {
+        return Err(format!("a search goes on at most {CURSOR_MOST} messages in: narrow it instead"));
+    }
+    Ok(n)
+}
+
+/// A grep's cursor: how many of the messages its query keeps were looked through before.
+fn grep_cursor_of(input: &Value) -> Result<usize, String> {
+    match input.get("cursor") {
+        None | Some(Value::Null) => Ok(0),
+        Some(Value::String(c)) if c.trim().is_empty() => Ok(0),
+        Some(Value::String(c)) => c.trim().parse::<usize>().map_err(|_| "`cursor` is what the last call gave as its next cursor".to_string()),
+        Some(Value::Number(n)) => n.as_u64().and_then(|n| usize::try_from(n).ok()).ok_or_else(|| "`cursor` is what the last call gave".to_string()),
+        Some(_) => Err("`cursor` is what the last call gave as its next cursor".into()),
+    }
+}
+
+/// The cursor for the page after the `shown` messages given past `skip`, of `total`: none at
+/// the end, or past [`CURSOR_MOST`].
+fn next_cursor(skip: usize, shown: usize, total: usize) -> Option<String> {
+    let next = skip.saturating_add(shown);
+    (shown > 0 && next < total && next <= CURSOR_MOST).then(|| next.to_string())
 }
 
 /// Someone a message is from or to, as a script has them.

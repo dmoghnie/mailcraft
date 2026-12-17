@@ -74,7 +74,8 @@ pub(super) fn tools() -> Vec<AiTool> {
                 "query": {"type": "string", "description": "Words, and what narrows them, e.g. `invoice march from:anna received:this year`"},
                 "account": {"type": "string", "description": "Only this account's mail (its id)"},
                 "folder": {"type": "string", "description": "Only this folder: its path, its name, or its role (inbox, sent, drafts, archive, junk, trash)"},
-                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "How many to give at most, the best first (the newest first with no plain words; 20 when not said)"}}}),
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "How many to give at most, the best first (the newest first with no plain words; 20 when not said)"},
+                "cursor": {"type": "string", "description": "For the next page: the cursor the last call of this search gave (\"20\"), with everything else as it was"}}}),
         ),
         tool(
             "grep_messages",
@@ -85,7 +86,8 @@ pub(super) fn tools() -> Vec<AiTool> {
                 "account": {"type": "string", "description": "Only this account's mail (its id)"},
                 "folder": {"type": "string", "description": "Only this folder: its path, its name, or its role (inbox, sent, drafts, archive, junk, trash)"},
                 "case_sensitive": {"type": "boolean"},
-                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "How many messages to give at most, the newest first (20 when not said)"}}, "required": ["pattern"]}),
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "description": "How many messages to give at most, the newest first (20 when not said)"},
+                "cursor": {"type": "string", "description": "To go on where the last grep of this pattern stopped: the cursor it gave, with everything else as it was"}}, "required": ["pattern"]}),
         ),
         tool(
             "read_message",

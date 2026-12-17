@@ -31,7 +31,7 @@ fn grep_every_message() {
         let re = Regex::new(&format!("(?i){pattern}")).unwrap();
         for run in ["opened", "again"] {
             let t = Instant::now();
-            let g = s.grep_aside(&re, "", &folders, most, usize::MAX);
+            let g = s.grep_aside(&re, "", &folders, 0, most, usize::MAX);
             let took = t.elapsed().as_secs_f64() * 1000.0;
             let most = if most == usize::MAX { "all".to_string() } else { most.to_string() };
             println!("{pattern} (at most {most}, {run}): {took:.0} ms, {} of {} looked through, {} matched", g.looked, g.total, g.found.len());

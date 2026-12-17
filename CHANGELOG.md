@@ -14,6 +14,7 @@ on GitHub.
 
 ### Added
 
+- MailCraft's AI pages through what a mail search or a pattern search finds past its first 50, rather than searching again.
 - MailCraft's AI reads a whole conversation in order, the person's own replies too, and gathers everything with one person (the conversations, files, links and meetings with them, and the others on that mail), as MailCraft's MCP server does for agents, from the mail it may read.
 - Chats with MailCraft's AI are kept encrypted in the installed app, with a key in the system keychain; chats kept before are encrypted at the next start ([gap 41](docs/gaps.md#41-chats-with-mailcrafts-ai-where-theyre-kept-plain-and-locked-ones)). A chat whose key isn't in this computer's keychain, as in a data folder from another computer, is listed as **Locked chat** and can be deleted. That folder's first start also says how many chats are locked.
 - On Exchange Online (Microsoft 365), colleagues show the photos their organisation has, as on-premises Exchange's do ([gap 12](docs/gaps.md#12-peoples-photos-what-isnt-shown-yet)): asked as they're shown, with the directory's permission once it's given (**Allow searching the directory…** in the address book), else with the mail's where the organisation lets it read photos. Your own account's photo shows wherever your address has an avatar: on Exchange always, and on Exchange Online as colleagues' do, once the directory's permission is given or where the organisation lets the mail's sign-in read photos.
