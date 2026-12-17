@@ -17,9 +17,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use desktop::Desktop;
 use desktop::launch::{self, Launch};
 use desktop::start::Made;
-use desktop::{Desktop, PoolBackend};
 use mailcraft_engine::Session;
 use mailcraft_engine::model::dates::Clock;
 use mailcraft_engine::model::{Event, Job};
@@ -259,12 +259,11 @@ impl App {
         if let Some(server) = &self.instance {
             server.close();
         }
-        // Agents' connection file and token go: nothing listens any more.
-        self.agents.stop();
-        // macOS exits before dropping App. Join the worker here so its PostgreSQL child
-        // releases this profile before a replacement desktop tries to open it.
-        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-        drop(self.agent_events.take());
+        startup::assemble::let_agents_go(
+            &mut self.agents,
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            &mut self.agent_events,
+        );
         // A test build downloaded and checked: installed now that MailCraft closes (unless it was
         // kept for later); a download still going stops, to carry on next time.
         if let Some(u) = &self.updater {
@@ -274,23 +273,7 @@ impl App {
         if let Some(w) = &mut self.settings {
             w.close();
         }
-        // An import running pauses: what it read is written before the data files are sealed
-        // below (waited for 10 seconds at most; an import stuck longer is let go).
-        app.backend.shutdown();
-        // Files handed to other apps (attachments opened, messages printed, pictures made of
-        // them) go with MailCraft (issue #336); one an app still holds open stays, for later.
-        let s = &app.session;
-        mailcraft_engine::store::clear_scratch(handed_kept_on_close(s));
-        // The data files sealed, so quitting just after a write (a message marked read) or
-        // during an import doesn't cost a full check of the file at the next start. Closing them
-        // would, but the accounts' threads hold the store too and are let go, not waited for.
-        if let Some(store) = &s.store
-            && let Err(e) = store.seal_all()
-        {
-            log::warn!("closing: {e}");
-        }
-        // The lines logged are written on the log's thread: written before MailCraft ends.
-        log::logger().flush();
+        startup::assemble::seal(app);
         // Every way of quitting comes here, and nothing after it is needed: the window's state is
         // saved, the log written and the data files keep what they committed.
         if ends_before_teardown(cfg!(target_os = "macos"), self.lost.as_ref().is_some_and(graphics::LostWatch::lost)) {
@@ -309,14 +292,6 @@ impl App {
 ///   couldn't open" (as VectorCraft found, 0b3cf56b8).
 fn ends_before_teardown(mac: bool, device_lost: bool) -> bool {
     mac || device_lost
-}
-
-/// How recently handed to another app a file is kept as MailCraft closes: one handed a moment ago
-/// may not be open in its app yet ([`store::JUST_HANDED`](mailcraft_engine::store::JUST_HANDED)),
-/// unless MailCraft is to leave nothing behind (issue #4: a portable copy, or an account kept
-/// online only), when everything goes.
-fn handed_kept_on_close(s: &Session) -> std::time::Duration {
-    if s.portable || s.accounts.iter().any(|a| a.config.keeps_online()) { std::time::Duration::ZERO } else { mailcraft_engine::store::JUST_HANDED }
 }
 
 fn main() -> eframe::Result {
@@ -656,99 +631,42 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
             // MailCraft, once its data files are open.
             let start: desktop::boot::Start = Box::new(move |ctx, opened, instance| {
                 let args = cmd_args;
-                let desktop::boot::Opened { store, session: made_session, moved } = opened;
-                // The store opened with: the plain cache when folders from before couldn't come
-                // into data files, none if opening failed altogether.
-                let desktop_data = store.as_ref().and_then(Store::data_files_dir);
-                let app_portable = made.portable;
-                let mut session = made_session.unwrap_or_else(|| desktop::start::session(None, made));
-                let mut kept_elsewhere = (Vec::new(), Vec::new(), 0);
-                // The agents' store, started before the pool so search by meaning's vectors are
-                // kept there from the first pass (the pool keeps them in files where it isn't).
-                #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-                let agent_events = root.as_deref().and_then(|dir| desktop::agents::store::Events::start(dir, ctx.clone()));
-                // Where kept scripts' agent sessions are kept past a restart: the passwords' keychain.
-                let mut script_keys: Option<Arc<dyn Credentials>> = None;
-                let backend: Box<dyn Backend> = match store {
-                    Some(store) => {
-                        // Portable: passwords and sign-ins in memory, and in this computer's keychain
-                        // only for the accounts the user asked to have kept here (issue #260).
-                        let creds: Arc<dyn Credentials> = if app_portable {
-                            Arc::new(secrets::Remembering::new(Arc::new(Keychain::PORTABLE)))
-                        } else {
-                            Arc::new(Keychain::INSTALLED)
-                        };
-                        // The assistant's chats sealed with a key in the keychain (gap 41); a
-                        // portable copy keeps no keys, so its chats stay plain.
-                        if !app_portable {
-                            session.lock_chats_with(Arc::new(desktop::start::chat_keys::ChatKeys(Arc::clone(&creds))));
-                        }
-                        // A data folder from another computer: what this keychain lacks (issue 128).
-                        kept_elsewhere = desktop::start::moved_in::kept_elsewhere(&mut session, creds.as_ref(), root.as_deref());
-                        script_keys = Some(Arc::clone(&creds));
-                        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-                        let meanings = agent_events.as_ref().map(|events| {
-                            let meanings = Arc::new(events.meanings());
-                            desktop::agents::forget_removed_accounts(meanings.clone(), &store);
-                            meanings
-                        });
-                        let mut pool = Pool::new(store, creds);
-                        // The open window's connection for agents and its key: never in a backup.
-                        pool.leave_out_of_backups(&[craft_control::agents::CONNECTION_FILE, craft_control::agents::TOKEN_FILE]);
-                        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
-                        let pool = {
-                            let mut pool = pool;
-                            if let Some(meanings) = meanings {
-                                pool.set_meanings(meanings);
-                            }
-                            pool
-                        };
-                        let ctx = ctx.clone();
-                        pool.set_waker(Arc::new(move || mailcraft_ui_egui::wake(&ctx)));
-                        Box::new(PoolBackend(pool))
-                    }
-                    None => Box::new(mailcraft_ui_egui::NullBackend),
-                };
-                let mut app = MailApp::new(
-                    session,
-                    backend,
-                    Box::new(Desktop {
+                let parts = startup::assemble::Parts {
+                    made,
+                    root: root.clone(),
+                    desktop: Desktop {
                         look,
                         text,
-                        data: desktop_data,
                         base,
-                        moved,
                         restored,
-                        portable: app_portable,
                         updater: updater.clone(),
                         own_title_bar,
                         frame_guard,
                         x11,
                         clicks: desktop::notified::Clicks::waking(ctx),
-                        root: root.clone(),
                         ..Default::default()
-                    }),
-                );
-                if sample {
-                    app.ui.title_base = "MailCraft – Sample mailbox".into();
-                }
-                // PDFs (print, save as PDF) embed the same font.
-                if let Some(r) = &regular {
-                    app.session.print_fonts = Some((r.clone(), bold.clone()));
-                }
-                // And the computer's font for text in a typeface of its own (issue #323).
-                app.session.print_typeface = Some(std::sync::Arc::new(desktop::fonts::print_face));
-                app.install_fonts(ctx, ui_font);
-                // The settings the window opened with (nothing writes them until MailCraft runs).
-                if let Some(v) = &saved_ui {
-                    app.restore_state(v);
-                }
-                if theme.is_some() {
-                    app.ui.dark = theme;
-                }
-                // The organisation's profile over the settings, before any start-up command.
-                app.set_organisation(organisation.clone(), org_logo.clone());
-                app.kept_elsewhere(kept_elsewhere.0, kept_elsewhere.1, kept_elsewhere.2);
+                    },
+                    saved_ui,
+                    theme,
+                    organisation: (organisation, org_logo),
+                };
+                let startup::assemble::Assembled {
+                    mut app,
+                    agents,
+                    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+                    agent_events,
+                } = startup::assemble::assemble(ctx, opened, parts, |app| {
+                    if sample {
+                        app.ui.title_base = "MailCraft – Sample mailbox".into();
+                    }
+                    // PDFs (print, save as PDF) embed the same font.
+                    if let Some(r) = &regular {
+                        app.session.print_fonts = Some((r.clone(), bold.clone()));
+                    }
+                    // And the computer's font for text in a typeface of its own (issue #323).
+                    app.session.print_typeface = Some(std::sync::Arc::new(desktop::fonts::print_face));
+                    app.install_fonts(ctx, ui_font);
+                });
                 desktop::start::commands(&mut app, &args);
                 handed.give(&mut app);
                 // From here the open message's body is read and parsed on a thread of its own (the
@@ -770,7 +688,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                     looked: std::time::Instant::now(),
                     monitors_looked: None,
                     tray: desktop::tray::Tray::new(native_wayland),
-                    agents: desktop::agents::Channel::new(root.clone()).with_script_keys(script_keys),
+                    agents,
                     #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
                     agent_events,
                 }
@@ -842,17 +760,6 @@ mod tests {
         let wxs = include_str!("../../../packaging/windows/mailcraft.wxs");
         assert!(wxs.contains("Scope=\"perMachine\""));
         assert!(wxs.contains("<Launch Condition=\"Installed OR ALLUSERS = 1\""), "a per-user install isn't refused");
-    }
-
-    /// Issue #336: closing clears what was handed to other apps for everyone, all but what was
-    /// handed a moment ago; a portable copy leaves nothing (issue #4). Only a portable copy, or
-    /// one keeping an account online only, cleared anything.
-    #[test]
-    fn closing_clears_what_other_apps_were_handed() {
-        let mut s = Session::open(None, Clock::new(0, 0));
-        assert_eq!(handed_kept_on_close(&s), mailcraft_engine::store::JUST_HANDED);
-        s.portable = true;
-        assert_eq!(handed_kept_on_close(&s), std::time::Duration::ZERO);
     }
 
     /// A window that can't open says why, in plain sentences (no gaps left from the source).
