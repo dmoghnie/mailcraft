@@ -27,6 +27,7 @@ use super::sign_in;
 mod linux;
 #[cfg(any(target_os = "macos", test))]
 mod macos;
+pub(crate) mod opening;
 pub(crate) mod proposals;
 pub(crate) mod status;
 #[cfg(test)]

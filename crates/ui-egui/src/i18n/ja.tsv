@@ -3551,3 +3551,5 @@ count	occurrences	回
 	Given: {shape}	受け取った内容: {shape}
 	Gave back: {size}	返した量: {size}
 	Tools and your decisions: {n} s	ツールとあなたの判断: {n} 秒
+	MailCraft needs you	MailCraft の操作が必要です
+	Open MailCraft to go on.	続けるには MailCraft を開いてください。

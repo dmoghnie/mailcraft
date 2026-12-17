@@ -54,6 +54,10 @@ pub(crate) fn send(title: &str, body: &str, opens: Option<MessageKey>, clicks: &
     }
 }
 
+/// The button a click on a notification presses, when it has one (`notices::clicked_opens`).
+#[cfg(not(windows))]
+const OPEN: &str = super::notices::OPEN;
+
 /// A new-mail notification's buttons (`notices.rs`): its id, each button's id and label, what
 /// the one holding several is called on a Mac, and where a press goes.
 #[cfg(not(windows))]
@@ -94,10 +98,15 @@ fn show(title: &str, body: &str, opens: Option<MessageKey>, clicks: &Clicks, chi
     let mut n = notify_rust::Notification::new();
     n.summary(title).body(body).appname("MailCraft");
     // A click on the notification is its default action (the freedesktop spec); on a Mac it's
-    // reported by itself, and an action would be a button.
+    // reported by itself, and an action would be a button. One with an Open button of its own
+    // (what MailCraft's AI proposed) opens that with its click: on Linux the default action is
+    // that button, not a second Open.
     #[cfg(not(target_os = "macos"))]
     n.action("default", mailcraft_ui_egui::i18n::t("Open"));
     for (id, label) in buttons.iter().flat_map(|b| &b.list) {
+        if cfg!(not(target_os = "macos")) && id == OPEN {
+            continue;
+        }
         n.action(id, label);
     }
     // Several go under one button on a Mac, which says this.
@@ -122,7 +131,7 @@ fn show(title: &str, body: &str, opens: Option<MessageKey>, clicks: &Clicks, chi
         // Dropped unwaited, on a Mac it goes out by itself.
         Ok(shown) if waiting.is_some() => shown.wait_for_action(|action| {
             if let Some(b) = buttons
-                && let Some(button) = super::notices::button_of(action, &b.list)
+                && let Some(button) = super::notices::button_of(action, &b.list).or_else(|| super::notices::clicked_opens(action, &b.list))
             {
                 super::notices::press(&b.pressed, b.notice, button);
                 b.wake.request_repaint();

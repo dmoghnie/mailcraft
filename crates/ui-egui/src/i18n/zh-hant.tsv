@@ -3563,3 +3563,5 @@ count	occurrences	次
 	Given: {shape}	收到：{shape}
 	Gave back: {size}	傳回：{size}
 	Tools and your decisions: {n} s	工具與你的決定：{n} 秒
+	MailCraft needs you	MailCraft 需要你處理
+	Open MailCraft to go on.	開啟 MailCraft 繼續。

@@ -19,6 +19,7 @@ use mailcraft_ui_egui::{MailApp, Services};
 use super::waking::Waker;
 use crate::desktop::launch::Launch;
 use crate::desktop::{self, Desktop, start::Made};
+use crate::platform::background_agent::opening::Opening;
 use crate::platform::background_agent::status::{self, Mode, Status};
 use crate::startup::{self, args::Handed, single_instance};
 
@@ -130,7 +131,12 @@ pub(super) fn begin(launch: &Launch, root: &Path, lease: presence::Lease, agents
     let parts = startup::assemble::Parts {
         made,
         root: agents.then(|| root.to_path_buf()),
-        desktop: Desktop { base: launch.base.clone(), clicks: desktop::notified::Clicks::waking(&ctx), ..Default::default() },
+        desktop: Desktop {
+            base: launch.base.clone(),
+            clicks: desktop::notified::Clicks::waking(&ctx),
+            opening: Some(Opening { exe: std::env::current_exe().unwrap_or_default(), data: launch.chosen.then(|| root.to_path_buf()) }),
+            ..Default::default()
+        },
         saved_ui,
         theme: None,
         organisation: (organisation, org_logo),

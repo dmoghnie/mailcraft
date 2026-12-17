@@ -216,6 +216,17 @@ pub struct MailNotice<'a> {
     pub sound: bool,
 }
 
+/// Where MailCraft's window comes forward at, from a notification (its click, its Open).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Opens {
+    /// The window as it is.
+    Window,
+    /// This message, shown in its folder.
+    Message(mailcraft_engine::model::MessageKey),
+    /// This chat with MailCraft's AI, in its pane (what it proposed, to approve).
+    Chat(String),
+}
+
 /// Platform services the UI needs.
 pub trait Services: Sendable {
     /// Unix seconds and the local UTC offset in seconds.
@@ -494,6 +505,18 @@ pub trait Services: Sendable {
     /// What work in the background is doing, as it said last (none: nothing said).
     fn background_shown(&self) -> Option<BackgroundShown> {
         None
+    }
+    /// Whether this MailCraft has no window to show (work in the background, design H): what
+    /// needs the person is said in notifications, and [`Services::open_window`] starts the
+    /// window. The default: it has one.
+    fn windowless(&self) -> bool {
+        false
+    }
+    /// Where there's no window here ([`Services::windowless`]), MailCraft's window started, at
+    /// `opens`: whether it was (it then takes the data folder over). The default: false, and the
+    /// window here comes forward itself.
+    fn open_window(&mut self, _opens: &Opens) -> bool {
+        false
     }
     /// Whether files can be dragged out of the window to other apps (see
     /// [`MailApp::take_drag_out`](crate::MailApp::take_drag_out)).

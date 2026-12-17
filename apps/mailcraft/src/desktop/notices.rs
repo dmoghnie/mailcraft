@@ -52,6 +52,16 @@ pub(crate) fn button_of<'a>(answer: &str, buttons: &'a [(String, String)]) -> Op
     buttons.iter().find(|(id, label)| answer == id || answer == label).map(|(id, _)| id.as_str())
 }
 
+/// The id of a notification's Open button (what MailCraft's AI proposed): a click on that
+/// notification presses it.
+pub(crate) const OPEN: &str = "open";
+
+/// The button a click on the notification (the system's `default` answer) presses: its Open,
+/// when it has one. A notification without one is clicked as it always was (its message shown).
+pub(crate) fn clicked_opens<'a>(answer: &str, buttons: &'a [(String, String)]) -> Option<&'a str> {
+    (answer == "default").then(|| buttons.iter().find(|(id, _)| id == OPEN).map(|(id, _)| id.as_str())).flatten()
+}
+
 /// A button pressed, kept for the window.
 pub(crate) fn press(pressed: &Pressed, notice: u64, id: &str) {
     let mut kept = pressed.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -84,6 +94,17 @@ mod tests {
         }
         assert_eq!(take(&pressed).len(), PRESSED_MOST);
         assert!(take(&pressed).is_empty());
+    }
+
+    /// A click on a notification with an Open button (what MailCraft's AI proposed) presses it;
+    /// one without (new mail) is clicked as before.
+    #[test]
+    fn a_click_presses_open_where_there_is_one() {
+        let proposed: Vec<(String, String)> = [("approve", "Genehmigen"), ("open", "Öffnen")].map(|(i, l)| (i.to_string(), l.to_string())).into();
+        assert_eq!(clicked_opens("default", &proposed), Some("open"));
+        assert_eq!(clicked_opens("approve", &proposed), None, "a button is a button");
+        let mail: Vec<(String, String)> = [("read", "Mark as read")].map(|(i, l)| (i.to_string(), l.to_string())).into();
+        assert_eq!(clicked_opens("default", &mail), None);
     }
 
     #[test]

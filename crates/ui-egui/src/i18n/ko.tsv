@@ -3554,3 +3554,5 @@ count	occurrences	회
 	Given: {shape}	받은 내용: {shape}
 	Gave back: {size}	돌려준 양: {size}
 	Tools and your decisions: {n} s	도구와 내 결정: {n}초
+	MailCraft needs you	MailCraft에서 확인이 필요합니다
+	Open MailCraft to go on.	계속하려면 MailCraft를 여세요.

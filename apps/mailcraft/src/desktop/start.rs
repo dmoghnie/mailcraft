@@ -101,6 +101,13 @@ pub(crate) fn commands(app: &mut MailApp, args: &[String]) {
             "ui.rules" => app.ui.dialog = Some(mailcraft_ui_egui::Dialog::Rules),
             "ui.commands" => app.ui.dialog = Some(mailcraft_ui_egui::Dialog::commands("")),
             "ui.sweep" => app.ui.dialog = mailcraft_ui_egui::Dialog::sweep(&app.session),
+            // A chat with MailCraft's AI in its pane (`{"chat": …}`): what work in the background
+            // proposed, from its notification.
+            "ui.openChat" => {
+                if let Some(chat) = p.get("chat").and_then(|v| v.as_str()) {
+                    app.open_chat(chat.to_string());
+                }
+            }
             // The Activity panel open, as its button opens it.
             "ui.activity" => app.open_activity(),
             "ui.nameKeyword" => {
@@ -175,5 +182,16 @@ mod tests {
         let mut a = app();
         cmd(&mut a, "ui.rules");
         assert!(matches!(a.ui.dialog, Some(mailcraft_ui_egui::Dialog::Rules)));
+    }
+
+    /// The window work in the background starts at a chat (what it proposed, from its
+    /// notification) shows MailCraft's AI's pane; one named without a chat leaves it be.
+    #[test]
+    fn ui_open_chat_shows_the_ais_pane() {
+        let mut a = app();
+        cmd(&mut a, "ui.openChat={}");
+        assert!(!a.session.prefs.assistant_pane.shown);
+        cmd(&mut a, r#"ui.openChat={"chat":"c1"}"#);
+        assert!(a.session.prefs.assistant_pane.shown);
     }
 }

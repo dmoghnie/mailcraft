@@ -591,22 +591,16 @@ fn mailcraft_can_work_in_the_background() {
     assert!(said.contains("launchctl said no"), "{said:?}");
 }
 
-/// Design H: what automations proposed while MailCraft was closed is told once the window
-/// opens, in a line (the changes wait in MailCraft's AI); nothing proposed says nothing. Runs are
-/// kept for the background process only once it asks.
+/// Design H: nothing proposed while MailCraft was closed, or nothing of it still waiting (its
+/// chat gone), says nothing (what's told is in `tests/ai/assistant/notified.rs`). Runs are kept
+/// for the background process only once it asks.
 #[test]
 fn what_was_proposed_while_closed_is_told() {
     let mut a = MailApp::new(Session::open(None, Clock::new(NOW, 0)), Box::new(NullBackend), Box::new(NullServices(NOW)));
     let told = |a: &MailApp| a.session.notices.iter().map(|n| n.text.clone()).collect::<Vec<_>>();
     a.proposed_while_closed(&[]);
-    assert!(told(&a).is_empty());
-    a.proposed_while_closed(&[("c1".into(), 1)]);
-    assert_eq!(told(&a), ["While MailCraft was closed, an automation proposed a change for you to approve, in MailCraft's AI."]);
     a.proposed_while_closed(&[("c1".into(), 2), ("c2".into(), 3)]);
-    assert_eq!(
-        told(&a).last().map(String::as_str),
-        Some("While MailCraft was closed, automations proposed 5 changes for you to approve, in MailCraft's AI.")
-    );
+    assert!(told(&a).is_empty(), "{:?}", told(&a));
     assert!(a.ui.kept_reports.is_none(), "the window keeps none");
     a.keep_automation_reports();
     assert!(a.take_kept_automation_reports().is_empty() && a.ui.kept_reports.is_some());
