@@ -28,6 +28,8 @@ impl Session {
         open.sort_by_key(|c| super::changes::made_order(&c.name));
         // Before any is made: what folder a move names by its name is the one proposed with it.
         let planned = self.folders_proposed(&chat);
+        // What each is, for memory to learn from what the person decides: before any is made.
+        let shaped = self.shapes_of(&chat, &open);
         let mut refused = Vec::new();
         for c in &open {
             let (state, result, found) = if approve && !self.proposal_permitted(&chat, c) {
@@ -66,6 +68,7 @@ impl Session {
                 r.found = found;
             }
         }
+        self.decisions_learned(&chat, shaped);
         self.put_chat(chat);
         for (child, why) in refused {
             self.refused_mcp_approval(id, &child, why);

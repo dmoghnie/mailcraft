@@ -4,7 +4,9 @@
 
 mod chatting;
 mod kept;
+mod learning;
 mod merging;
+mod people;
 mod privacy;
 mod reading;
 mod summary;

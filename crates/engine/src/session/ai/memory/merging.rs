@@ -42,6 +42,16 @@ impl Book {
                 book.tallies.insert(shape.clone(), tally.clone());
             }
         }
+        // What either copy suggested, or the person dismissed, stays so: whichever copy's counts
+        // were kept (theirs, when counted later than this one's dismissal).
+        for (shape, kept) in &mut book.tallies {
+            for copy in [self.tallies.get(shape), theirs.tallies.get(shape)].into_iter().flatten() {
+                kept.dismissed |= copy.dismissed;
+                if kept.suggested.is_none() {
+                    kept.suggested.clone_from(&copy.suggested);
+                }
+            }
+        }
         // The style written more times (then later); ours on a tie.
         if let Some(style) = &theirs.style
             && book.style.as_ref().is_none_or(|ours| (style.rev, style.updated) > (ours.rev, ours.updated))

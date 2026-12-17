@@ -184,7 +184,14 @@ impl Book {
             due: due_of(new.due)?,
             pinned: new.pinned && !by_mail,
             by: writer.by.clone(),
-            review: if by_mail { Review::ToReview } else { Review::Kept },
+            // Learned from decisions: a suggestion, given to no model till the person keeps it.
+            review: if by_mail {
+                Review::ToReview
+            } else if writer.by == By::Learned {
+                Review::Suggested
+            } else {
+                Review::Kept
+            },
             created: at,
             updated: at,
             used: None,
@@ -250,6 +257,8 @@ impl Book {
         book.facts.remove(id);
         book.gone.insert(id.to_string(), Gone { rev: before.rev, at });
         if writer.by == By::Person {
+            // A suggestion learned from decisions, deleted by the person, isn't made again.
+            book = book.dismissing(id);
             book.epoch = book.epoch.saturating_add(1);
         }
         Ok(book.journaled(writer, at, id.to_string(), Some(before), None))
@@ -290,6 +299,7 @@ impl Book {
             None => {
                 book.facts.remove(&change.fact);
                 book.gone.insert(change.fact.clone(), Gone { rev: now_rev, at });
+                book = book.dismissing(&change.fact);
             }
         }
         book.epoch = book.epoch.saturating_add(1);

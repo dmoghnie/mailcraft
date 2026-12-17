@@ -302,6 +302,9 @@ pub struct Tally {
     /// The person dismissed what it suggested: it's never suggested again.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub dismissed: bool,
+    /// The fact it suggested (`learning.rs`): it suggests no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suggested: Option<String>,
 }
 
 /// The person's writing style (`style.rs`), kept with what's remembered: sealed as the facts

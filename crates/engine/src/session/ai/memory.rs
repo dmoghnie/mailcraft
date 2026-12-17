@@ -6,12 +6,16 @@
 //! (`merging.rs`), a file is read as hostile input (`reading.rs`), and a model is given a fact
 //! only where it may be given those accounts' mail (`privacy.rs`). The model recalls and writes
 //! it with tools (`tools.rs`, ranked by `recall.rs`), and each chat's instructions hold a summary
-//! of what's pinned, the same at each step (`summary.rs`).
+//! of what's pinned, the same at each step (`summary.rs`); a turn about someone holds what's
+//! kept about them (`people.rs`). What the person approves and declines is counted, and
+//! suggests preferences for them to keep (`learning.rs`).
 
 mod book;
 mod commands;
 mod kept;
+mod learning;
 mod merging;
+mod people;
 mod privacy;
 mod reading;
 mod recall;
@@ -32,6 +36,8 @@ pub use book::{
     Book, By, CHANGES_DAYS, CHANGES_MOST, Change, FACTS_MOST, Fact, GONE_DAYS, Gone, Kind, LINKS_MOST, Link, PROJECT_MOST, Review, SOURCES_MOST,
     STYLE_SOURCES_MOST, Scope, Style, TALLIES_MOST, TALLY_DAYS, TEXT_MOST, Tally, VERSION, is_fact_id,
 };
+pub use learning::{APPROVALS_LEAST, DECLINES_LEAST, Decision, Shape};
+pub use people::{PEOPLE_CHARS_MOST, PEOPLE_FACTS_MOST, PEOPLE_MOST, people_facts, people_said};
 pub use privacy::{looks_secret, sources_for, visible};
 pub use reading::{book_from_bytes, book_from_value};
 pub use recall::{RECALL_FIRST, RECALL_MOST, Recall, recalled};

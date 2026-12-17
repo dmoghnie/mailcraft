@@ -16,6 +16,7 @@ use crate::{CmdError, Session};
 
 mod branches;
 mod decisions;
+mod learning;
 mod limits;
 pub(super) mod mail_started;
 mod pending;
