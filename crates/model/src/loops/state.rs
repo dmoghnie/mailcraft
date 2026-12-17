@@ -334,7 +334,7 @@ fn agent(to: &mut LoopItem, trigger: Trigger, now: i64) -> Result<bool, Refused>
 }
 
 /// A wake of the agent ran, or failed: a failure asks the person, and is tried again later until
-/// [`FAILED_WAKES_MOST`] fail in a row.
+/// [`FAILED_WAKES_MOST`] fail in a row; one after a send was held or asked about leaves that be.
 fn woke(to: &mut LoopItem, trigger: Trigger, now: i64) -> Result<bool, Refused> {
     open(to)?;
     match trigger {
@@ -349,15 +349,22 @@ fn woke(to: &mut LoopItem, trigger: Trigger, now: i64) -> Result<bool, Refused> 
         Trigger::WakeFailed { why } => {
             let failed = to.failed_wakes.saturating_add(1).min(FAILED_WAKES_MOST);
             to.noted(event(EventKind::WakeFailed, &why, now));
-            if failed < FAILED_WAKES_MOST {
+            if matches!(to.state, LoopState::Sending { .. } | LoopState::AwaitingApproval { .. }) {
+                // The run failed after it held a message, or asked the person about one: that
+                // stays as it is, for the send's outcome or the person's answer to move on.
+                // Escalated, the held message's going would be refused, and a retry would draft
+                // another as if none had gone.
+                to.failed_wakes = failed;
+            } else if failed < FAILED_WAKES_MOST {
                 escalate(to, &why, now);
                 let after = RETRY_AFTER.saturating_mul(i64::from(failed));
                 to.wake = Some(Wake { at: now.saturating_add(after), why: WakeWhy::Retry });
+                to.failed_wakes = failed;
             } else {
                 escalate(to, &format!("{FAILED_WAKES_MOST} wakes failed in a row: {why}"), now);
                 to.wake = None;
+                to.failed_wakes = failed;
             }
-            to.failed_wakes = failed;
         }
         _ => return Err(Refused::NotWhile(to.state.name())),
     }

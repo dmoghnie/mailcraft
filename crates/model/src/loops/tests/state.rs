@@ -78,6 +78,7 @@ fn table(from: &str, trigger: &str) -> Option<(&'static str, bool)> {
         ("drafting" | "sent" | "delivered" | "read" | "replied" | "waiting", "fail") => ("failed", false),
         (_, "escalate") if open && from != "awaitingApproval" => ("escalated", false),
         (_, "wakeRan") if open => (state_name(from), false),
+        ("sending" | "awaitingApproval", "wakeFailed") => (state_name(from), false),
         (_, "wakeFailed") if open => ("escalated", false),
         (_, "done") if open && from != "sending" => ("done", false),
         ("done" | "failed" | "escalated", "reopen") => ("drafting", true),
@@ -303,4 +304,21 @@ fn another_escalation_stops_a_failed_wakes_retry() {
     let dated = LoopItem { state: LoopState::Waiting, wake: Some(Wake { at: NOW + DAY, why: WakeWhy::Date }), ..agent_loop() };
     let asked = next(&dated, Trigger::Stranger { message: "<x2@elsewhere.example>".into() }, NOW).unwrap().item;
     assert_eq!(asked.wake.map(|w| w.why), Some(WakeWhy::Date));
+}
+
+/// A run that held a message, then failed (its model's next answer, the budget), leaves the
+/// loop sending: the message still goes, and is recorded when it does, and no retry drafts
+/// another meanwhile. One that asked the person leaves the question with them.
+#[test]
+fn a_wake_failing_after_its_send_was_held_keeps_the_send() {
+    let held = LoopItem { state: LoopState::Sending { outbox: Some(4), until: NOW + 300 }, ..agent_loop() };
+    let failed = next(&held, Trigger::WakeFailed { why: "the model didn't answer".into() }, NOW + 10).unwrap();
+    assert_eq!((&failed.item.state, failed.item.wake, failed.wake_agent), (&held.state, None, false));
+    assert_eq!(failed.item.timeline.last().map(|e| e.kind), Some(EventKind::WakeFailed));
+    let went = next(&failed.item, Trigger::Sent, NOW + 300).unwrap().item;
+    assert_eq!(went.state, LoopState::Sent, "its going is recorded");
+    let asked = LoopItem { state: LoopState::AwaitingApproval { chat: "c1".into(), call: "t1".into() }, ..agent_loop() };
+    let failed = next(&asked, Trigger::WakeFailed { why: "budget spent".into() }, NOW).unwrap().item;
+    assert_eq!((&failed.state, failed.wake), (&asked.state, None));
+    assert!(next(&failed, Trigger::Queued { outbox: Some(5), until: NOW + 300 }, NOW + 60).is_ok(), "the person can still approve it");
 }
