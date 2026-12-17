@@ -5,10 +5,15 @@ use super::*;
 
 /// An account on `st`, started and online, with an SMTP server that takes one message.
 fn online(st: &Arc<Mutex<State>>, name: &str) -> (crate::worker::Pool, Store, std::thread::JoinHandle<String>) {
+    online_offering(st, name, "")
+}
+
+/// [`online`], the SMTP server offering `offers` too (`DSN`).
+fn online_offering(st: &Arc<Mutex<State>>, name: &str, offers: &'static str) -> (crate::worker::Pool, Store, std::thread::JoinHandle<String>) {
     let imap_port = serve_tcp(st);
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let smtp_port = listener.local_addr().unwrap().port();
-    let (_, log) = crate::smtp::tests::serve_once_on(listener);
+    let (_, log) = crate::smtp::tests::serve_once_offering(listener, offers);
     let store = store(name);
     crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
@@ -27,8 +32,39 @@ fn send(pool: &mut crate::worker::Pool) {
         from: "me@studio.example".into(),
         recipients: vec!["zoe@studio.example".into()],
         sent_folder: None,
+        dsn: None,
     });
     until(pool, "sent", |e| matches!(e, Event::Sent { id: 1, .. }));
+}
+
+/// Delivery reports asked for on a message are asked of a server that offers DSN, and of one
+/// that doesn't, not at all; either way the message goes, and what came of the ask is said after
+/// it went.
+#[test]
+fn delivery_reports_are_asked_for_where_the_server_offers_them() {
+    for (offers, offered) in [("DSN", true), ("", false)] {
+        let st = State::new();
+        let (mut pool, _store, log) = online_offering(&st, &format!("sent-dsn-{offered}"), offers);
+        let dsn = mailcraft_model::DsnAsk { envid: "mc.l0a1b2c3d4e.1".into(), success: true, ret_headers: true };
+        pool.submit(Job::Send {
+            account: "a1".into(),
+            id: 1,
+            raw: b"From: me@studio.example\r\nTo: zoe@studio.example\r\nSubject: Reports\r\nMessage-ID: <r@x>\r\n\r\nhi\r\n".to_vec(),
+            from: "me@studio.example".into(),
+            recipients: vec!["zoe@studio.example".into()],
+            sent_folder: None,
+            dsn: Some(dsn),
+        });
+        let seen = until(&pool, "the reports' answer", |e| matches!(e, Event::DeliveryReports { id: 1, .. }));
+        let sent = seen.iter().position(|e| matches!(e, Event::Sent { id: 1, .. }));
+        assert!(sent.is_some_and(|at| at + 1 < seen.len()), "said after it went: {seen:?}");
+        assert!(matches!(seen.last(), Some(Event::DeliveryReports { offered: o, .. }) if *o == offered), "{seen:?}");
+        let log = log.join().unwrap();
+        assert!(log.contains("Subject: Reports"), "{log}");
+        assert_eq!(log.contains("RCPT TO:<zoe@studio.example> NOTIFY=SUCCESS,FAILURE,DELAY ORCPT=rfc822;zoe@studio.example"), offered, "{log}");
+        assert_eq!(log.contains("MAIL FROM:<me@studio.example> RET=HDRS ENVID=mc.l0a1b2c3d4e.1"), offered, "{log}");
+        pool.submit(Job::Remove { account: "a1".into() });
+    }
 }
 
 /// The copy in `folder` on the server, marked read, waited for.

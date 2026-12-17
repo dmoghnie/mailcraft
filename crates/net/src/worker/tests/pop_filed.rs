@@ -37,6 +37,7 @@ fn a_copy_filed_in_a_folder_with_mail_shows_at_once() {
         from: "me@pop.example".into(),
         recipients,
         sent_folder: Some("Sent Items".into()),
+        dsn: None,
     });
     until(&pool, "Sent Items said to have changed", |e| changed(e, "Sent Items"));
     assert!(smtp.join().unwrap().contains("RCPT TO:<ana@pop.example>"));

@@ -187,9 +187,7 @@ impl Pool {
                     error: "this account has calendars and contacts only: it has no mail server".into(),
                 });
             }
-            Job::Send { account, id, raw, from, recipients, sent_folder } if !running => {
-                self.queue_offline_send(account, id, raw, from, recipients, sent_folder);
-            }
+            send @ Job::Send { .. } if !running => self.queue_offline_send(send),
             // Offline: changes wait in the cache for the next sync.
             Job::SyncDav { .. } | Job::ReadShared { .. } if !running => {}
             Job::SearchServer { account, query, .. } if mail_offline => {
@@ -231,8 +229,9 @@ impl Pool {
         None
     }
 
-    /// A message sent while the account isn't connected: straight into the Outbox.
-    fn queue_offline_send(&mut self, account: String, id: u64, raw: Vec<u8>, from: String, recipients: Vec<String>, sent_folder: Option<String>) {
+    /// A message sent while the account isn't connected ([`Job::Send`]): straight into the Outbox.
+    fn queue_offline_send(&mut self, send: Job) {
+        let Job::Send { account, id, raw, from, recipients, sent_folder, dsn } = send else { return };
         let _using = match self.store.use_outbox(&account, false) {
             Ok(guard) => guard,
             Err(e) => {
@@ -250,6 +249,7 @@ impl Pool {
             error: Some("offline".into()),
             not_before: 0,
             refused: false,
+            dsn,
         };
         match self.store.outbox_add(&account, &item, &raw) {
             Ok(()) => self.sink.emit(Event::Queued { account, id, error: "offline".into(), kind: Default::default() }),

@@ -8,12 +8,15 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 use std::sync::Arc;
 use std::time::Duration;
 
-use mailcraft_model::{Security, ServerConfig, SignInMethod};
+use mailcraft_model::{DsnAsk, Security, ServerConfig, SignInMethod};
 
 use crate::stream::trust::Distrusting;
 use crate::stream::{Stream, Timeouts, Trusted};
 use crate::{NetError, Result};
 
+mod dsn;
+#[cfg(test)]
+mod dsn_tests;
 #[cfg(test)]
 mod sign_in_tests;
 #[cfg(test)]
@@ -28,14 +31,24 @@ use wire::{Conn, Offers, Reply};
 /// the tests' way to put mail on a server.
 #[cfg(test)]
 pub fn send(server: &ServerConfig, user: &str, password: &str, from: &str, recipients: &[String], raw: &[u8]) -> Result<()> {
-    send_trusting(server, SignIn { user, password, oauth: false, method: SignInMethod::Automatic }, from, recipients, raw, Trusted::default())
+    let sign_in = SignIn { user, password, oauth: false, method: SignInMethod::Automatic };
+    send_trusting(server, sign_in, from, recipients, raw, Trusted::default(), None).map(|_| ())
 }
 
 /// Submit `raw` (an RFC 5322 message) from `from` to `recipients` through an account's server,
 /// signing in as `sign_in` says: `trusted` is what the account trusts besides the usual
-/// authorities, as [`crate::stream::tls_trusting`] takes it.
-pub fn send_trusting(server: &ServerConfig, sign_in: SignIn<'_>, from: &str, recipients: &[String], raw: &[u8], trusted: Trusted<'_>) -> Result<()> {
-    let envelope = Envelope::new(from, recipients)?;
+/// authorities, as [`crate::stream::tls_trusting`] takes it. With `dsn`, delivery reports are
+/// asked for where the server offers them: whether they were.
+pub fn send_trusting(
+    server: &ServerConfig,
+    sign_in: SignIn<'_>,
+    from: &str,
+    recipients: &[String],
+    raw: &[u8],
+    trusted: Trusted<'_>,
+    dsn: Option<&DsnAsk>,
+) -> Result<bool> {
+    let envelope = Envelope::new(from, recipients, dsn)?;
     let trust = Trust { verifier: crate::stream::system_verifier().map_err(NetError::Tls)?, trusted };
     submit(server, sign_in, &envelope, raw, recipients, &trust)
 }
@@ -50,16 +63,18 @@ pub struct SignIn<'a> {
     pub method: SignInMethod,
 }
 
-/// Who the message is from and to, as `MAIL FROM` and `RCPT TO` name them.
+/// Who the message is from and to, as `MAIL FROM` and `RCPT TO` name them, and the delivery
+/// reports asked for, if any.
 struct Envelope {
     from: String,
     to: Vec<String>,
+    dsn: Option<DsnAsk>,
 }
 
 impl Envelope {
     /// The addresses checked before anything is sent: each one address, `local@domain`, with
     /// nothing in it that would end a command or its brackets.
-    fn new(from: &str, recipients: &[String]) -> Result<Envelope> {
+    fn new(from: &str, recipients: &[String], dsn: Option<&DsnAsk>) -> Result<Envelope> {
         let from = address(from).ok_or_else(|| NetError::Smtp(format!("sender {from}: not an email address")))?;
         let mut to = Vec::with_capacity(recipients.len());
         for r in recipients {
@@ -68,7 +83,7 @@ impl Envelope {
         if to.is_empty() {
             return Err(NetError::Smtp("no recipients".into()));
         }
-        Ok(Envelope { from, to })
+        Ok(Envelope { from, to, dsn: dsn.cloned() })
     }
 
     /// Whether every address is ASCII: one that isn't needs the server's SMTPUTF8 (RFC 6531).
@@ -97,7 +112,7 @@ struct Trust<'a> {
 /// One message over one connection: connect (and secure it), the greeting, `EHLO`, STARTTLS,
 /// the sign-in, then `MAIL` / `RCPT` / `DATA` and `QUIT`. The server's certificates are checked
 /// in the handshake, so one the system distrusts, or the account doesn't, never hears a word.
-fn submit(server: &ServerConfig, sign_in: SignIn<'_>, envelope: &Envelope, raw: &[u8], recipients: &[String], trust: &Trust<'_>) -> Result<()> {
+fn submit(server: &ServerConfig, sign_in: SignIn<'_>, envelope: &Envelope, raw: &[u8], recipients: &[String], trust: &Trust<'_>) -> Result<bool> {
     let (mut conn, offers) = open(server, recipients, trust, None)?;
     let sent = after_greeting(&mut conn, &offers, sign_in, envelope, raw, recipients);
     conn.quit();
@@ -177,8 +192,8 @@ fn leaving<S: Read + Write + Timeouts>(conn: &mut Conn<S>, e: NetError) -> NetEr
 }
 
 /// MailCraft's side of a session over a connection already open (and secured, where it's to be):
-/// the greeting, `EHLO` naming `hello`, the sign-in, the message and `QUIT`. The fuzz target's
-/// way in, as a server's bytes reach the client.
+/// the greeting, `EHLO` naming `hello`, the sign-in, the message (delivery reports asked for
+/// as `dsn` says) and `QUIT`. The fuzz target's way in, as a server's bytes reach the client.
 pub fn session_over<S: Read + Write + Timeouts>(
     stream: S,
     hello: &str,
@@ -186,8 +201,9 @@ pub fn session_over<S: Read + Write + Timeouts>(
     from: &str,
     recipients: &[String],
     raw: &[u8],
-) -> Result<()> {
-    let envelope = Envelope::new(from, recipients)?;
+    dsn: Option<&DsnAsk>,
+) -> Result<bool> {
+    let envelope = Envelope::new(from, recipients, dsn)?;
     let mut conn = Conn::new(stream);
     let offers = greet(&mut conn, hello, recipients)?;
     let sent = after_greeting(&mut conn, &offers, sign_in, &envelope, raw, recipients);
@@ -216,7 +232,7 @@ fn after_greeting<S: Read + Write + Timeouts>(
     envelope: &Envelope,
     raw: &[u8],
     recipients: &[String],
-) -> Result<()> {
+) -> Result<bool> {
     sign_in_to(conn, offers, &sign_in, recipients)?;
     hand_over(conn, offers, envelope, raw, recipients)
 }
@@ -350,7 +366,15 @@ fn ntlm<S: Read + Write + Timeouts>(conn: &mut Conn<S>, sign_in: &SignIn<'_>, re
 /// nothing is sent, and a failure can be tried again. Once the message itself has gone, only the
 /// server's answer says what became of it: with none (it stopped answering, the connection
 /// dropped), the message may be on its way, and trying again by itself is how it arrives twice.
-fn hand_over<S: Read + Write + Timeouts>(conn: &mut Conn<S>, offers: &Offers, envelope: &Envelope, raw: &[u8], recipients: &[String]) -> Result<()> {
+/// Delivery reports the envelope asks for are asked of a server that offers DSN, and only of
+/// one: whether they were.
+fn hand_over<S: Read + Write + Timeouts>(
+    conn: &mut Conn<S>,
+    offers: &Offers,
+    envelope: &Envelope,
+    raw: &[u8],
+    recipients: &[String],
+) -> Result<bool> {
     let lacks = |what: &str| NetError::Io(std::io::Error::other(format!("the server does not support {what}")));
     let mut options = String::new();
     if !envelope.ascii() {
@@ -365,6 +389,10 @@ fn hand_over<S: Read + Write + Timeouts>(conn: &mut Conn<S>, offers: &Offers, en
         }
         options.push_str(" BODY=8BITMIME");
     }
+    let reports = envelope.dsn.as_ref().filter(|_| offers.has("DSN"));
+    if let Some(ask) = reports {
+        options.push_str(&dsn::mail_params(ask));
+    }
     // Turned away at MAIL, it's the sender the server refuses: said, with the address. "550 Invalid
     // Sender" alone hid an account's mistyped address (Outlook, with the right one, sent).
     let r = conn.command(&format!("MAIL FROM:<{}>{options}", envelope.from))?;
@@ -373,7 +401,8 @@ fn hand_over<S: Read + Write + Timeouts>(conn: &mut Conn<S>, offers: &Offers, en
         other => other,
     })?;
     for to in &envelope.to {
-        expect(conn.command(&format!("RCPT TO:<{to}>"))?, recipients)?;
+        let params = reports.map(|ask| dsn::rcpt_params(ask, to)).unwrap_or_default();
+        expect(conn.command(&format!("RCPT TO:<{to}>{params}"))?, recipients)?;
     }
     let r = conn.command("DATA")?;
     if r.code != 354 {
@@ -383,7 +412,7 @@ fn hand_over<S: Read + Write + Timeouts>(conn: &mut Conn<S>, offers: &Offers, en
     // minutes).
     conn.set_timeout(SENT_TIMEOUT)?;
     match conn.message(raw) {
-        Ok(r) if r.done() => Ok(()),
+        Ok(r) if r.done() => Ok(reports.is_some()),
         // An answer, whatever it says, is the server's word on the message.
         Ok(r) => Err(refused(&r, recipients)),
         Err(e) => Err(NetError::Unconfirmed(e.to_string())),
@@ -461,6 +490,11 @@ pub(crate) mod tests {
     /// The same, on a given listener. A client that doesn't come, or goes quiet, within
     /// [`crate::http::tests::TEST_SERVER_WAIT`] fails the thread rather than hanging its joiner.
     pub(crate) fn serve_once_on(l: TcpListener) -> (u16, std::thread::JoinHandle<String>) {
+        serve_once_offering(l, "")
+    }
+
+    /// The same, its `EHLO` naming the extension `offers` too (`DSN`) when it isn't empty.
+    pub(crate) fn serve_once_offering(l: TcpListener, offers: &'static str) -> (u16, std::thread::JoinHandle<String>) {
         let port = l.local_addr().unwrap().port();
         let h = std::thread::spawn(move || {
             let wait = crate::http::tests::TEST_SERVER_WAIT;
@@ -480,7 +514,8 @@ pub(crate) mod tests {
                         w.write_all(b"250 queued\r\n").unwrap();
                     }
                 } else if cmd.starts_with("EHLO") {
-                    w.write_all(b"250-test\r\n250 AUTH PLAIN\r\n").unwrap();
+                    let offered = if offers.is_empty() { String::new() } else { format!("250-{offers}\r\n") };
+                    w.write_all(format!("250-test\r\n{offered}250 AUTH PLAIN\r\n").as_bytes()).unwrap();
                 } else if cmd.starts_with("AUTH") {
                     w.write_all(b"235 ok\r\n").unwrap();
                 } else if cmd == "DATA" {

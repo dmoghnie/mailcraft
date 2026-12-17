@@ -324,6 +324,7 @@ fn a_sent_message_shows_in_sent_items_soon_after() {
         from: "me@contoso.example".into(),
         recipients: vec!["zoe@contoso.example".into()],
         sent_folder: Some("Sent Items".into()),
+        dsn: None,
     });
     until(&pool, "sent", |e| matches!(e, Event::Sent { .. }));
     eventually("the copy in Sent Items", || store.load_folder("a1", "Sent Items").is_ok_and(|f| f.messages.iter().any(|m| m.subject == "Poster")));

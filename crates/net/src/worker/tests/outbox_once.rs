@@ -240,3 +240,31 @@ fn real_outbox_sends_once() {
     assert_eq!(found("me@example.com", "Sent"), 1, "one copy in Sent");
     assert!(store.outbox("a1").is_empty());
 }
+
+/// A message held in the Outbox keeps its ask for delivery reports: when it goes, what came of
+/// the ask is said after it went (this server offers none); one that asked nothing says nothing.
+#[test]
+fn a_held_message_keeps_its_ask_for_delivery_reports() {
+    let st = crate::fake::State::new();
+    let imap = crate::fake::serve_tcp(&st);
+    let (smtp, took) = smtp_server();
+    let store = Store::failing();
+    let pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
+    queue(&store, 7, "ana@example.com", "Plain");
+    queue(&store, 8, "ana@example.com", "Tracked");
+    let mut item = store.outbox("a1").into_iter().find(|i| i.id == 8).unwrap();
+    item.dsn = Some(mailcraft_model::DsnAsk { envid: "mc.l1.1".into(), success: true, ret_headers: true });
+    store.outbox_update("a1", &item).unwrap();
+    worker(&pool, &store, imap, smtp).flush_outbox();
+    assert_eq!(subjects(&took), ["Plain", "Tracked"]);
+    let mut said = Vec::new();
+    while let Some(e) = pool.wait(Duration::from_millis(100)) {
+        said.push(e);
+    }
+    let reports: Vec<(u64, bool)> =
+        said.iter().filter_map(|e| if let Event::DeliveryReports { id, offered, .. } = e { Some((*id, *offered)) } else { None }).collect();
+    assert_eq!(reports, [(8, false)], "{said:?}");
+    let sent = said.iter().position(|e| matches!(e, Event::Sent { id: 8, .. }));
+    let reported = said.iter().position(|e| matches!(e, Event::DeliveryReports { .. }));
+    assert!(sent.is_some() && sent < reported, "{said:?}");
+}

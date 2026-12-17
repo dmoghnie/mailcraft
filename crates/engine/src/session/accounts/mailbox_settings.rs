@@ -194,6 +194,7 @@ fn event_account(e: &Event) -> Option<&str> {
         | Event::FolderChanged { account, .. }
         | Event::Sent { account, .. }
         | Event::SentCopyNotKept { account, .. }
+        | Event::DeliveryReports { account, .. }
         | Event::SendFailed { account, .. }
         | Event::DraftSaved { account, .. }
         | Event::DraftNotice { account, .. }

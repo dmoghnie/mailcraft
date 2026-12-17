@@ -121,6 +121,7 @@ fn an_account_offline_is_answered_by_the_pool() {
         from: "me@example.com".into(),
         recipients: vec!["ana@example.com".into()],
         sent_folder: Some("Sent".into()),
+        dsn: None,
     };
     assert_eq!(said(&mut pool, send), [Event::Queued { account: "a1".into(), id: 4, error: "offline".into(), kind: Default::default() }]);
     let queued = store.outbox("a1");

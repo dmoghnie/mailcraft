@@ -142,6 +142,10 @@ pub struct Compose {
     /// Ask the recipients for a read receipt.
     #[serde(default)]
     pub read_receipt: bool,
+    /// Ask the servers on its way for delivery reports (RFC 3461), where the outgoing server
+    /// offers them: an agent's sends ask (open loops); nothing the person writes does yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dsn: Option<mailcraft_model::DsnAsk>,
     /// Where replies go, when not to the sender (Outlook's "Have replies sent to").
     #[serde(default)]
     pub reply_to: String,
@@ -778,6 +782,7 @@ impl Session {
                 error: None,
                 not_before: at,
                 refused: false,
+                dsn: c.dsn.clone(),
             };
             let store = self.store.as_ref().ok_or_else(|| CmdError::Failed("there is nowhere to keep it".into()))?;
             store.outbox_add(&c.account, &item, &raw).map_err(|e| CmdError::Failed(format!("the Outbox couldn't keep it: {e}")))?;
@@ -800,7 +805,7 @@ impl Session {
             self.finish_sent(c, true, "Message sent".into());
             return Ok(serde_json::json!({ "sent": c.id, "local": true }));
         }
-        self.jobs.push(Job::Send { account: c.account.clone(), id: c.id, raw, from, recipients, sent_folder });
+        self.jobs.push(Job::Send { account: c.account.clone(), id: c.id, raw, from, recipients, sent_folder, dsn: c.dsn.clone() });
         self.mark_sending(c.id);
         Ok(serde_json::json!({ "sending": c.id }))
     }

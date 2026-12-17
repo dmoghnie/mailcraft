@@ -134,6 +134,9 @@ pub struct OutboxItem {
     /// waits for the user to change or delete it.
     #[serde(default, skip_serializing_if = "is_false")]
     pub refused: bool,
+    /// Delivery reports asked for as it goes ([`mailcraft_model::Job::Send`]'s `dsn`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dsn: Option<mailcraft_model::DsnAsk>,
 }
 
 /// How [`OutboxItem::error`] began for one refused for good, kept before

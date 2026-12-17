@@ -1,6 +1,7 @@
 //! An account's worker: sending (on a second connection when it's free), the copy in Sent Items, and the Outbox.
 
 use super::*;
+use mailcraft_model::DsnAsk;
 
 /// Said when a sent message's copy has nowhere to go.
 const NO_SENT: &str = "sent, but no copy was saved: the server has no Sent Items folder, and one couldn't be made";
@@ -8,6 +9,15 @@ const NO_SENT: &str = "sent, but no copy was saved: the server has no Sent Items
 const NOT_SAVED: &str = "sent, but no copy was saved in Sent Items";
 
 impl Worker {
+    /// Say message `id` went out, and, when it asked for delivery reports (`reports`), whether
+    /// the server was asked for them.
+    fn say_sent(&self, id: u64, reports: Option<bool>) {
+        self.sink.emit(Event::Sent { account: self.id(), id });
+        if let Some(offered) = reports {
+            self.sink.emit(Event::DeliveryReports { account: self.id(), id, offered });
+        }
+    }
+
     /// Say a sent message's copy couldn't be kept in Sent Items, and why.
     fn sent_copy_not_kept(&self, error: String) {
         self.sink.emit(Event::SentCopyNotKept { account: self.id(), error });
@@ -75,13 +85,13 @@ impl Worker {
     /// connection told to look there. Not sent for now (offline, asked to wait): handed to the
     /// main connection, which keeps it in the Outbox; refused: said.
     pub(crate) fn send_quick(&mut self, job: Job) {
-        let Job::Send { id, raw, from, recipients, sent_folder, .. } = &job else { return };
+        let Job::Send { id, raw, from, recipients, sent_folder, dsn, .. } = &job else { return };
         let going = self.sending_one();
-        match self.deliver(raw, from, recipients, sent_folder.as_deref()) {
-            Ok(()) => {
+        match self.deliver(raw, from, recipients, sent_folder.as_deref(), dsn.as_ref()) {
+            Ok(offered) => {
                 self.transfer_ended(Transfer { done: 1, ..going }, None);
                 log::info!("{}: message {id} sent to {} recipient(s)", self.acc.id, recipients.len());
-                self.sink.emit(Event::Sent { account: self.id(), id: *id });
+                self.say_sent(*id, dsn.as_ref().map(|_| offered));
                 self.file_sent_quick(*id, raw, from, sent_folder.clone());
             }
             Err(e) if e.is_retryable() => {
@@ -287,32 +297,34 @@ impl Worker {
     /// Hand a message to the server: SMTP, or for JMAP accounts a submission (which also files
     /// the copy in Sent).
     /// An OAuth token the server refuses (SMTP's XOAUTH2, Graph's 401) is renewed from the
-    /// refresh token and the message tried once more.
-    pub(crate) fn deliver(&mut self, raw: &[u8], from: &str, recipients: &[String], sent_folder: Option<&str>) -> Result<()> {
-        match self.deliver_once(raw, from, recipients, sent_folder) {
+    /// refresh token and the message tried once more. Delivery reports (`dsn`) are asked for
+    /// over SMTP, of a server that offers them: whether they were.
+    pub(crate) fn deliver(&mut self, raw: &[u8], from: &str, recipients: &[String], sent_folder: Option<&str>, dsn: Option<&DsnAsk>) -> Result<bool> {
+        match self.deliver_once(raw, from, recipients, sent_folder, dsn) {
             Err(NetError::Auth(m)) if self.acc.oauth.is_some() => {
                 log::info!("{}: sending: token refused ({m}); refreshing it", self.acc.id);
                 self.renew_token()?;
-                self.deliver_once(raw, from, recipients, sent_folder)
+                self.deliver_once(raw, from, recipients, sent_folder, dsn)
             }
             r => r,
         }
     }
 
-    fn deliver_once(&mut self, raw: &[u8], from: &str, recipients: &[String], sent_folder: Option<&str>) -> Result<()> {
+    /// [`Worker::deliver`], once. Graph, Exchange and JMAP ask for no delivery reports yet.
+    fn deliver_once(&mut self, raw: &[u8], from: &str, recipients: &[String], sent_folder: Option<&str>, dsn: Option<&DsnAsk>) -> Result<bool> {
         if self.acc.graph.is_some() {
             if self.conn.is_none() {
                 self.connect()?;
             }
             let Some(Conn::Graph(c)) = &self.conn else { return Err(NetError::Closed("not connected".into())) };
-            return crate::graph::send(c, raw, Some(from), recipients);
+            return crate::graph::send(c, raw, Some(from), recipients).map(|()| false);
         }
         if self.acc.ews.is_some() {
             if self.conn.is_none() {
                 self.connect()?;
             }
             let Some(Conn::Ews(c)) = &self.conn else { return Err(NetError::Closed("not connected".into())) };
-            return crate::ews::send(c, raw, recipients);
+            return crate::ews::send(c, raw, recipients).map(|()| false);
         }
         if self.acc.jmap.is_some() {
             if self.conn.is_none() {
@@ -320,7 +332,7 @@ impl Worker {
             }
             let sent = sent_folder.map(str::to_string).or_else(|| self.folders.iter().find(|f| f.role == FolderRole::Sent).map(|f| f.path.clone()));
             let Some(Conn::Jmap(c)) = &self.conn else { return Err(NetError::Closed("not connected".into())) };
-            return jmap::send(c, &self.jstate, sent.as_deref(), raw, from, recipients);
+            return jmap::send(c, &self.jstate, sent.as_deref(), raw, from, recipients).map(|()| false);
         }
         let (user, secret) = match self.acc.smtp_username.as_deref().map(str::trim).filter(|u| !u.is_empty() && self.acc.oauth.is_none()) {
             // The outgoing server's own sign-in (issue #3: its user name differs from the
@@ -336,14 +348,14 @@ impl Worker {
             None => (self.acc.login_name().to_string(), self.secret()?),
         };
         let sign_in = smtp::SignIn { user: &user, password: &secret, oauth: self.acc.oauth.is_some(), method: self.acc.smtp_sign_in };
-        let sent = smtp::send_trusting(&self.acc.smtp, sign_in, from, recipients, raw, crate::stream::Trusted::of(&self.acc));
+        let sent = smtp::send_trusting(&self.acc.smtp, sign_in, from, recipients, raw, crate::stream::Trusted::of(&self.acc), dsn);
         sent.map_err(|e| match e {
             NetError::Auth(m) if self.acc.oauth.as_deref() == Some("microsoft") => NetError::Auth(microsoft_refusal(&m, &self.granted())),
             e => e,
         })
     }
 
-    pub(crate) fn send(&mut self, id: u64, raw: &[u8], from: &str, recipients: &[String], sent_folder: Option<String>) {
+    pub(crate) fn send(&mut self, id: u64, raw: &[u8], from: &str, recipients: &[String], sent_folder: Option<String>, dsn: Option<DsnAsk>) {
         let Ok(_using) = self.store.use_outbox(&self.acc.id, false) else {
             self.sink.emit(Event::SendFailed {
                 account: self.id(),
@@ -357,11 +369,12 @@ impl Worker {
             return;
         }
         let going = self.sending_one();
-        let sent = self.deliver(raw, from, recipients, sent_folder.as_deref());
+        let sent = self.deliver(raw, from, recipients, sent_folder.as_deref(), dsn.as_ref());
         // Kept in the Outbox to go later, or refused: either way it didn't go now.
         self.transfer_ended(Transfer { done: u32::from(sent.is_ok()), ..going }, sent.as_ref().err().map(ToString::to_string));
-        if let Err(e) = sent {
-            if e.is_retryable() {
+        let offered = match sent {
+            Ok(offered) => offered,
+            Err(e) if e.is_retryable() => {
                 // Offline or asked to wait: keep it in the Outbox and send it on reconnect.
                 let item = OutboxItem {
                     id,
@@ -373,6 +386,7 @@ impl Worker {
                     error: Some(e.to_string()),
                     not_before: 0,
                     refused: false,
+                    dsn,
                 };
                 match self.store.outbox_add(&self.acc.id, &item, raw) {
                     Ok(()) => self.sink.emit(Event::Queued { account: self.id(), id, error: e.to_string(), kind: e.failure() }),
@@ -380,12 +394,14 @@ impl Worker {
                         self.sink.emit(Event::SendFailed { account: self.id(), id, error: format!("{e} (and the Outbox couldn't keep it: {se})") })
                     }
                 }
-            } else {
-                self.sink.emit(Event::SendFailed { account: self.id(), id, error: e.to_string() });
+                return;
             }
-            return;
-        }
-        self.after_sent(id, raw, from, sent_folder);
+            Err(e) => {
+                self.sink.emit(Event::SendFailed { account: self.id(), id, error: e.to_string() });
+                return;
+            }
+        };
+        self.after_sent(id, raw, from, sent_folder, dsn.as_ref().map(|_| offered));
     }
 
     /// Send what waits in the Outbox, oldest first. Stops at the first failure that may clear
@@ -418,9 +434,9 @@ impl Worker {
             }
             let Some(raw) = self.store.outbox_raw(&self.acc.id, item.id) else { continue };
             let raw = if item.not_before > 0 { mailcraft_mime::with_date(&raw, now()) } else { raw };
-            let sent = self.deliver(&raw, &item.from, &item.recipients, item.sent_folder.as_deref());
+            let sent = self.deliver(&raw, &item.from, &item.recipients, item.sent_folder.as_deref(), item.dsn.as_ref());
             match sent {
-                Ok(()) => {
+                Ok(offered) => {
                     going.done = going.done.saturating_add(1);
                     // Left in the Outbox, it would go again.
                     let kept = self.store.outbox_remove(&self.acc.id, item.id).err();
@@ -429,7 +445,7 @@ impl Worker {
                         self.store.outbox_outcome_unwritten(&self.acc.id, item.id);
                     }
                     let folder = item.sent_folder.take();
-                    self.after_sent(item.id, &raw, &item.from, folder);
+                    self.after_sent(item.id, &raw, &item.from, folder, item.dsn.as_ref().map(|_| offered));
                     if let Some(e) = kept {
                         log::error!("{}: message {} sent, but it couldn't be taken out of the Outbox: {e}", self.acc.id, item.id);
                         let message = format!(
@@ -464,9 +480,10 @@ impl Worker {
         self.transfer_ended(going, refused);
     }
 
-    /// A message went out: tell the engine and file a copy in Sent.
-    pub(crate) fn after_sent(&mut self, id: u64, raw: &[u8], from: &str, sent_folder: Option<String>) {
-        self.sink.emit(Event::Sent { account: self.id(), id });
+    /// A message went out: tell the engine (with whether delivery reports were asked for, when
+    /// it asked: `reports`) and file a copy in Sent.
+    pub(crate) fn after_sent(&mut self, id: u64, raw: &[u8], from: &str, sent_folder: Option<String>, reports: Option<bool>) {
+        self.say_sent(id, reports);
         if self.acc.is_api() {
             // Filed when it was submitted. Sent from a shared mailbox, its Sent Items is read
             // (that's where the copy is filed), the account's own otherwise.

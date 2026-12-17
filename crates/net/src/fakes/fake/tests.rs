@@ -472,6 +472,7 @@ fn working_offline_keeps_drafts_and_mail_until_back() {
         from: "me@studio.example".into(),
         recipients: vec!["a@b.example".into()],
         sent_folder: None,
+        dsn: None,
     });
     until(&pool, "queued", |e| matches!(e, Event::Queued { id: 7, .. }));
     pool.submit(Job::SyncAll { account: "a1".into() });
@@ -607,6 +608,7 @@ fn outbox_holds_mail_until_smtp_is_back() {
         from: "me@studio.example".into(),
         recipients: vec!["zoe@studio.example".into()],
         sent_folder: Some("Sent".into()),
+        dsn: None,
     };
     pool.submit(send(1));
     until(&pool, "queued offline", |e| matches!(e, Event::Queued { id: 1, .. }));
@@ -692,6 +694,7 @@ fn worker_pool_end_to_end_over_tcp() {
         from: "me@studio.example".into(),
         recipients: vec!["zoe@studio.example".into()],
         sent_folder: Some("Sent".into()),
+        dsn: None,
     });
     until(&pool, "sent", |e| matches!(e, Event::Sent { id: 7, .. }));
     until(&pool, "sent copy", |e| matches!(e, Event::FolderChanged { folder, .. } if folder == "Sent"));
@@ -724,6 +727,7 @@ fn the_outgoing_server_signs_in_with_its_own_user_name_and_password() {
         from: "me@studio.example".into(),
         recipients: vec!["zoe@studio.example".into()],
         sent_folder: None,
+        dsn: None,
     };
     pool.submit(send(1));
     until(&pool, "no password", |e| match e {
