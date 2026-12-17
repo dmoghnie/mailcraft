@@ -188,6 +188,32 @@ fn a_reports_recipients_and_fields_are_capped() {
     assert!(r.diagnostic.chars().count() <= FIELD_MAX, "{}", r.diagnostic.len());
 }
 
+/// A field's comments (RFC 3464 §2.1.1: text in parentheses) aren't part of the address or the
+/// server it names, nested or escaped; a quoted local part keeps its own.
+#[test]
+fn comments_are_not_part_of_an_address() {
+    let status = "Reporting-MTA: dns; mx.studio.example (Postfix)\r\n\r\n\
+                  Final-Recipient: rfc822; ana@example.org (Ana (sales) \\) Lima)\r\n\
+                  Original-Recipient: (as sent) rfc822;ana@example.org\r\nAction: failed\r\n\r\n\
+                  Final-Recipient: rfc822; \"lee (work)\"@example.org\r\nAction: delivered\r\n";
+    let raw = report_message("delivery-status", &[HUMAN, ("Content-Type: message/delivery-status", status)]);
+    let d = delivery(report_of(&raw));
+    assert_eq!(d.reporting_mta, "mx.studio.example");
+    assert_eq!((d.recipients[0].recipient.as_str(), d.recipients[0].original.as_str()), ("ana@example.org", "ana@example.org"));
+    assert_eq!(d.recipients[1].recipient, "\"lee (work)\"@example.org");
+    let mdn = report_message(
+        "disposition-notification",
+        &[
+            HUMAN,
+            (
+                "Content-Type: message/disposition-notification",
+                "Final-Recipient: rfc822;ana@example.org (Ana)\r\nDisposition: manual-action/MDN-sent-manually; displayed",
+            ),
+        ],
+    );
+    assert_eq!(disposition_of(report_of(&mdn)).recipient, "ana@example.org");
+}
+
 #[test]
 fn xtext_status_codes_and_escapes() {
     assert_eq!(xtext_decode("mc.l1.2"), "mc.l1.2");

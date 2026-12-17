@@ -212,7 +212,7 @@ fn delivery_report(text: &str, returned: String) -> DeliveryReport {
             for (name, value) in group {
                 match name.as_str() {
                     "original-envelope-id" if report.envelope_id.is_empty() => report.envelope_id = xtext_decode(value.trim()),
-                    "reporting-mta" if report.reporting_mta.is_empty() => report.reporting_mta = typed_value(&value),
+                    "reporting-mta" if report.reporting_mta.is_empty() => report.reporting_mta = typed_value(&without_comments(&value)),
                     _ => {}
                 }
             }
@@ -316,9 +316,45 @@ fn typed_value(value: &str) -> String {
 /// An address field's address (`rfc822; ana@example.org`): without its type and any brackets,
 /// RFC 6533's `\x{…}` escapes undone in a `utf-8` one.
 fn address(value: &str) -> String {
-    let (kind, addr) = value.split_once(';').unwrap_or(("rfc822", value));
+    let value = without_comments(value);
+    let (kind, addr) = value.split_once(';').unwrap_or(("rfc822", &value));
     let addr = addr.trim().trim_start_matches('<').trim_end_matches('>').trim();
     if kind.trim().eq_ignore_ascii_case("utf-8") { unescape_utf8(addr) } else { addr.to_string() }
+}
+
+/// `value` without its comments: text in parentheses, which a report's fields may carry
+/// (RFC 3464 §2.1.1, as RFC 5322's: nested, a backslash escaping the next character), and isn't
+/// part of what the field says (`rfc822; ana@example.org (Ana)` is `ana@example.org`). A
+/// quoted string's parentheses are its own.
+fn without_comments(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    let (mut depth, mut quoted, mut escaped) = (0usize, false, false);
+    for c in value.chars() {
+        if escaped {
+            escaped = false;
+            if depth == 0 {
+                out.push(c);
+            }
+            continue;
+        }
+        match c {
+            '\\' if depth > 0 || quoted => escaped = true,
+            '"' if depth == 0 => quoted = !quoted,
+            '(' if !quoted => {
+                depth = depth.saturating_add(1);
+                continue;
+            }
+            ')' if depth > 0 => {
+                depth -= 1;
+                continue;
+            }
+            _ => {}
+        }
+        if depth == 0 {
+            out.push(c);
+        }
+    }
+    out.trim().to_string()
 }
 
 /// RFC 6533's `utf-8-addr-xtext` read: `\x{E9}` is `é`; an escape that isn't one stays as it is.
