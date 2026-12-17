@@ -311,3 +311,38 @@ fn a_send_in_flight_as_the_data_folder_is_handed_over_isnt_sent_again() {
     assert_eq!(subjects(&took), ["Handed over"], "sent once");
     assert!(store.outbox("a1").is_empty());
 }
+
+/// A message sent straight away (not from the Outbox) goes on the account's second connection.
+/// Handed over while it's being sent, the process letting go waits for it too
+/// ([`crate::worker::wait_for_sends`]): cut off by `exec`, it would be lost or sent with no copy
+/// in Sent Items, and the session never told it went.
+#[test]
+fn a_send_on_the_second_connection_is_waited_for_at_a_hand_over() {
+    let st = crate::fake::State::new();
+    let imap = crate::fake::serve_tcp(&st);
+    let (whole_tx, whole) = mpsc::channel();
+    let (take, take_rx) = mpsc::channel();
+    let (smtp, took) = smtp_server_holding(Some((whole_tx, take_rx)));
+    let store = Store::memory();
+    let pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
+    let mut quick = worker(&pool, &store, imap, smtp);
+    let raw = b"From: me@example.com\r\nTo: ana@example.com\r\nSubject: Straight away\r\nMessage-ID: <9@example.com>\r\n\r\nhi\r\n".to_vec();
+    let send = Job::Send {
+        account: "a1".into(),
+        id: 9,
+        raw,
+        from: "me@example.com".into(),
+        recipients: vec!["ana@example.com".into()],
+        sent_folder: Some("Sent".into()),
+        dsn: None,
+    };
+    let sending = std::thread::spawn(move || quick.send_quick(send));
+    whole.recv_timeout(Duration::from_secs(10)).unwrap();
+    assert!(store.outbox_in_use(), "a message is being sent");
+    assert!(!crate::worker::wait_for_sends(&store, Duration::from_millis(100)), "not sent yet");
+    let _ = take.send(());
+    assert!(crate::worker::wait_for_sends(&store, Duration::from_secs(10)), "the send ended");
+    sending.join().unwrap();
+    assert_eq!(subjects(&took), ["Straight away"]);
+    assert_eq!(in_sent(&st), 1, "its copy filed before the hand-over");
+}
