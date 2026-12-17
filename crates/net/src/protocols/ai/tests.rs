@@ -2,6 +2,7 @@ use super::*;
 use crate::fakes::fake_ai::ModelServer;
 
 mod answer_schema;
+mod caching;
 mod embedding;
 mod limits;
 mod ollama;
@@ -79,7 +80,7 @@ fn anthropics_format_is_asked_with_its_headers_and_answered() {
     assert_eq!(r.header("x-api-key"), Some(KEY));
     assert_eq!(r.header("anthropic-version"), Some("2026-10-21"));
     assert!(r.header("Authorization").is_none());
-    assert_eq!(r.body["system"], "Answer briefly.");
+    assert_eq!(r.body["system"], json!([{"type": "text", "text": "Answer briefly.", "cache_control": {"type": "ephemeral"}}]));
     assert_eq!(r.body["max_tokens"], 256);
     assert!(r.body.get("temperature").is_none(), "no model takes it since 2026-10-21");
     let roles: Vec<&str> = r.body["messages"].as_array().unwrap().iter().map(|m| m["role"].as_str().unwrap()).collect();

@@ -36,8 +36,14 @@ pub(super) struct Building {
     pub context_rejected: bool,
     /// The model declined, or the server stopped with an error: its words, [`quoted`].
     pub refused: Option<String>,
+    /// What it read in all, as [`AiAnswer::input_tokens`] counts it.
     pub input_tokens: Option<u64>,
     pub output_tokens: Option<u64>,
+    /// Of what it read, that from the cache and into it ([`AiAnswer::cache_read_tokens`]).
+    pub cache_read_tokens: Option<u64>,
+    pub cache_write_tokens: Option<u64>,
+    /// What it read past the cache's mark, for a server that counts that alone (Anthropic's).
+    pub uncached_tokens: Option<u64>,
     /// The server said the answer is whole (`[DONE]`, a finish reason, `message_stop`).
     pub done: bool,
 }
@@ -79,6 +85,8 @@ impl Building {
             cut: self.cut,
             input_tokens: self.input_tokens,
             output_tokens: self.output_tokens,
+            cache_read_tokens: self.cache_read_tokens,
+            cache_write_tokens: self.cache_write_tokens,
             ..AiAnswer::default()
         })
     }

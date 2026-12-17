@@ -254,6 +254,12 @@ pub struct AiAnswer {
     pub input_tokens: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_tokens: Option<u64>,
+    /// Of `input_tokens`, those the server read from its cache of a question that began the
+    /// same, and those it wrote to that cache, where it said: priced apart from the rest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache_read_tokens: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache_write_tokens: Option<u64>,
 }
 
 impl fmt::Debug for AiAnswer {

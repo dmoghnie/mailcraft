@@ -111,6 +111,14 @@ and `cargo xtask sizes` enforces them.
   profile's context): through its OpenAI-compatible address Ollama keeps to the server's own
   (4096 tokens in some versions, unless set) and can drop the start of a longer question without
   a word. It's asked to refuse one still too long (`truncate` and `shift` off) rather than cut it.
+- **Prompt caching.** Each step of an assistant's reply sends the whole chat again. Anthropic's
+  format marks the instructions, and a chat that goes on at its last turn (`cache_control`, two
+  of the four marks the API takes; `ai/anthropic/caching.rs`), so a step reads the last one's
+  question from the provider's cache; OpenAI caches a question's start by itself, and its own
+  server is given a key for it. The chat's start is sent byte for byte the same from a step to
+  the next (no clock in the instructions, what compaction left out kept out), or nothing is
+  read back. What each answer read from the cache and wrote to it is counted apart
+  (`AiAnswer::cache_read_tokens`, `cache_write_tokens`), for the budgets and prices.
 - **Why not the `genai` crate.** It is async on tokio and reqwest, with TLS of its own: it would
   bring a second HTTP stack that bypasses MailCraft's certificate rules (`net/src/stream`), and a
   runtime the worker threads don't need. The three formats, tools and streaming are under a

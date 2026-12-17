@@ -22,6 +22,8 @@ mod ollama;
 mod openai;
 mod pages;
 mod streamed;
+#[cfg(test)]
+pub(crate) use anthropic::unmarked;
 #[doc(hidden)]
 pub use embed::read_embeddings;
 pub use embed::{EMBED_TEXTS_MOST, embed_stoppable};

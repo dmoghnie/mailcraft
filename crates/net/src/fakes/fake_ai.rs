@@ -40,6 +40,9 @@ struct Shared {
     seen: Vec<Seen>,
     /// The answers to give next.
     script: VecDeque<Answer>,
+    /// Anthropic's prompt caching played ([`ModelServer::caching`]): the starts of questions kept
+    /// at their marks, as [`Cache`] keeps them.
+    cache: Option<Cache>,
 }
 
 pub(crate) struct ModelServer {
@@ -64,7 +67,8 @@ impl ModelServer {
                 let answer = {
                     let mut st = state.lock().unwrap();
                     st.seen.push(seen.clone());
-                    st.script.pop_front().unwrap_or_else(|| echo(&seen))
+                    let cached = st.cache.as_mut().map(|c| c.asked(&seen.body));
+                    st.script.pop_front().unwrap_or_else(|| echo(&seen, cached))
                 };
                 match answer {
                     Answer::Whole(status, body) => {
@@ -105,14 +109,72 @@ impl ModelServer {
         self.shared.lock().unwrap().script.push_back(Answer::Lines(pieces.iter().map(|p| p.to_string()).collect()));
     }
 
+    /// Play Anthropic's prompt caching from now on: an echoed answer to its format counts the
+    /// tokens read from the cache and written to it, as [`Cache`] finds them.
+    pub fn caching(&self) {
+        self.shared.lock().unwrap().cache = Some(Cache::default());
+    }
+
     /// Every request sent so far, in order.
     pub fn seen(&self) -> Vec<Seen> {
         self.shared.lock().unwrap().seen.clone()
     }
 }
 
+/// Anthropic's prompt caching, played: each request's blocks (tools, system, then each
+/// message's, a block with its message's role), their marks taken off; the start up to each
+/// marked block is kept, and a later request whose start up to some block (at or before its last
+/// mark) is one kept reads it from the cache, writing the rest up to its last mark. A token is
+/// four bytes of the blocks' JSON.
+#[derive(Default)]
+pub(crate) struct Cache {
+    kept: std::collections::HashSet<String>,
+}
+
+/// What a request read from the cache and wrote to it, and the rest it read, in tokens.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Cached {
+    pub read: u64,
+    pub written: u64,
+    pub rest: u64,
+}
+
+impl Cache {
+    fn asked(&mut self, body: &Value) -> Cached {
+        let tokens = |s: &str| u64::try_from(s.len().div_ceil(4)).unwrap_or(u64::MAX);
+        let mut starts = Vec::new();
+        let mut start = String::new();
+        let mut last_mark = None;
+        let blocks = body["tools"].as_array().into_iter().flatten().map(|b| ("tools", b));
+        let system = body["system"].as_array().into_iter().flatten().map(|b| ("system", b));
+        let messages = body["messages"].as_array().into_iter().flatten();
+        let messages = messages.flat_map(|m| {
+            let role = m["role"].as_str().unwrap_or_default();
+            m["content"].as_array().into_iter().flatten().map(move |b| (role, b))
+        });
+        for (n, (role, block)) in blocks.chain(system).chain(messages).enumerate() {
+            if block.get("cache_control").is_some() {
+                last_mark = Some(n);
+            }
+            start.push_str(role);
+            start.push_str(&crate::protocols::ai::unmarked(block).to_string());
+            starts.push((start.clone(), block.get("cache_control").is_some()));
+        }
+        let Some(last) = last_mark else { return Cached { rest: tokens(&start), ..Cached::default() } };
+        let read = starts.iter().take(last + 1).rev().find(|(s, _)| self.kept.contains(s)).map_or(0, |(s, _)| tokens(s));
+        let written = starts.get(last).map_or(0, |(s, _)| tokens(s)).saturating_sub(read);
+        for (s, marked) in starts.iter().take(last + 1) {
+            if *marked {
+                self.kept.insert(s.clone());
+            }
+        }
+        Cached { read, written, rest: tokens(&start).saturating_sub(read).saturating_sub(written).max(1) }
+    }
+}
+
 /// "You said: " and the request's last turn, in its own format: streamed, a word an event.
-fn echo(r: &Seen) -> Answer {
+/// Asked in Anthropic's format with caching played, its usage says what was cached.
+fn echo(r: &Seen, cached: Option<Cached>) -> Answer {
     // Text embedded: each a vector of its words, as [`fake_vector`] makes it.
     if r.target.ends_with("/embeddings") || r.target.ends_with("/api/embed") {
         let texts: Vec<&str> = r.body["input"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
@@ -126,24 +188,33 @@ fn echo(r: &Seen) -> Answer {
         return Answer::Whole("200 OK".into(), body.to_string());
     }
     let last = r.body.get("messages").and_then(Value::as_array).and_then(|m| m.last());
-    let said = last.and_then(|m| m.get("content")).and_then(Value::as_str).unwrap_or_default();
+    let said = match last.and_then(|m| m.get("content")) {
+        Some(Value::String(s)) => s.clone(),
+        Some(Value::Array(blocks)) => blocks.iter().filter_map(|b| b.get("text").and_then(Value::as_str)).collect(),
+        _ => String::new(),
+    };
     let text = format!("You said: {said}");
     if r.target.ends_with("/api/chat") {
         return ollama(r.body.get("stream") != Some(&Value::Bool(false)), &text);
     }
     let anthropic = r.target.ends_with("/messages");
+    let usage = match cached.filter(|_| anthropic) {
+        Some(c) => json!({"input_tokens": c.rest, "cache_read_input_tokens": c.read, "cache_creation_input_tokens": c.written}),
+        None => json!({"input_tokens": 12}),
+    };
     if r.body.get("stream") == Some(&Value::Bool(true)) {
-        return Answer::Events(stream(anthropic, &text), Duration::ZERO);
+        return Answer::Events(stream(anthropic, &text, &usage), Duration::ZERO);
     }
-    Answer::Whole("200 OK".into(), whole(anthropic, &text))
+    Answer::Whole("200 OK".into(), whole(anthropic, &text, &usage))
 }
 
-/// `text` streamed as Anthropic's events, or OpenAI's chunks, a word each.
-fn stream(anthropic: bool, text: &str) -> Vec<String> {
+/// `text` streamed as Anthropic's events (`usage` what it read, as its `message_start` counts
+/// it), or OpenAI's chunks, a word each.
+fn stream(anthropic: bool, text: &str, usage: &Value) -> Vec<String> {
     let words = text.split_inclusive(' ');
     let event = |name: &str, v: Value| format!("event: {name}\ndata: {v}\n\n");
     if anthropic {
-        let start = event("message_start", json!({"type": "message_start", "message": {"usage": {"input_tokens": 12}}}));
+        let start = event("message_start", json!({"type": "message_start", "message": {"usage": usage}}));
         let block = event("content_block_start", json!({"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}));
         let deltas = words
             .map(|w| event("content_block_delta", json!({"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": w}})));
@@ -164,11 +235,13 @@ fn stream(anthropic: bool, text: &str) -> Vec<String> {
     deltas.chain(end).collect()
 }
 
-/// `text` as a whole answer in Anthropic's format, or OpenAI's.
-fn whole(anthropic: bool, text: &str) -> String {
+/// `text` as a whole answer in Anthropic's format (`usage` what it read), or OpenAI's.
+fn whole(anthropic: bool, text: &str, usage: &Value) -> String {
     if anthropic {
+        let mut usage = usage.clone();
+        usage["output_tokens"] = json!(5);
         json!({"type": "message", "role": "assistant", "content": [{"type": "text", "text": text}],
-               "stop_reason": "end_turn", "usage": {"input_tokens": 12, "output_tokens": 5}})
+               "stop_reason": "end_turn", "usage": usage})
     } else {
         json!({"choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}],
                "usage": {"prompt_tokens": 12, "completion_tokens": 5}})

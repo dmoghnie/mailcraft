@@ -5,6 +5,10 @@ use super::*;
 use mailcraft_model::{AiRole, AiToolCall, AiTurn};
 use serde_json::json;
 
+mod caching;
+#[cfg(test)]
+pub(crate) use caching::unmarked;
+
 /// The API version asked for. Since this one, no model takes `temperature`, which MailCraft
 /// doesn't send.
 const VERSION: &str = "2026-10-21";
@@ -18,12 +22,13 @@ pub(super) fn request(base: &str, endpoint: &AiEndpoint, key: Option<&str>, chat
         body["stream"] = Value::Bool(true);
     }
     if !chat.system.is_empty() {
-        body["system"] = Value::String(chat.system.clone());
+        body["system"] = json!([{"type": "text", "text": chat.system}]);
     }
     if !chat.tools.is_empty() {
         let tools: Vec<Value> = chat.tools.iter().map(|t| json!({"name": t.name, "description": t.description, "input_schema": t.schema})).collect();
         body["tools"] = Value::Array(tools);
     }
+    caching::mark(&mut body, chat);
     // Its current models take no temperature: one set is for an older model that does.
     if let Some(t) = temperature(chat) {
         body["temperature"] = t;
@@ -42,8 +47,9 @@ pub(super) fn request(base: &str, endpoint: &AiEndpoint, key: Option<&str>, chat
     post(format!("{base}/messages"), &headers, &body)
 }
 
-/// A turn as a message: its text alone, or blocks: a user's tool results and pictures before what
-/// they said, an assistant's words before the tools it called.
+/// A turn as a message of blocks: a user's tool results and pictures before what they said, an
+/// assistant's words before the tools it called. Always blocks, never a bare string, so a turn is
+/// sent the same whether or not it carries the cache's mark ([`caching`]).
 fn message(t: &AiTurn) -> Value {
     let role = match t.role {
         AiRole::User => "user",
@@ -53,7 +59,7 @@ fn message(t: &AiTurn) -> Value {
     // end of turn, thinking cut at the longest answer) is said to have been so.
     if t.calls.is_empty() && t.results.is_empty() && t.images.is_empty() {
         let text = if t.text.trim().is_empty() { NO_TEXT } else { t.text.as_str() };
-        return json!({"role": role, "content": text});
+        return json!({"role": role, "content": [{"type": "text", "text": text}]});
     }
     let text = (!t.text.trim().is_empty()).then(|| json!({"type": "text", "text": t.text}));
     let blocks: Vec<Value> = match t.role {
@@ -102,16 +108,31 @@ pub(super) fn answer(body: &Value) -> Result<AiAnswer> {
         name: b.get("name").and_then(Value::as_str).unwrap_or_default().to_string(),
         input: b.get("input").filter(|i| i.is_object()).cloned().unwrap_or_else(|| json!({})),
     });
+    let mut b = Building::default();
     let usage = body.get("usage").unwrap_or(&Value::Null);
+    used(&mut b, usage);
     Ok(AiAnswer {
         text: of("text", "text"),
         calls: calls.collect(),
         thinking: of("thinking", "thinking"),
         cut: stop == Some("max_tokens"),
-        input_tokens: count(usage, "input_tokens"),
+        input_tokens: b.input_tokens,
         output_tokens: count(usage, "output_tokens"),
+        cache_read_tokens: b.cache_read_tokens,
+        cache_write_tokens: b.cache_write_tokens,
         ..AiAnswer::default()
     })
+}
+
+/// The tokens `usage` counts, built into `b`: what it read in all, of which from the cache and
+/// into it. Its `input_tokens` is only what came after the last mark ([`caching`]); the whole
+/// is the three together. A stream counts them as it starts and may again as it ends, the later
+/// count kept, a part it leaves out as it was.
+fn used(b: &mut Building, usage: &Value) {
+    b.uncached_tokens = count(usage, "input_tokens").or(b.uncached_tokens);
+    b.cache_read_tokens = count(usage, "cache_read_input_tokens").or(b.cache_read_tokens);
+    b.cache_write_tokens = count(usage, "cache_creation_input_tokens").or(b.cache_write_tokens);
+    b.input_tokens = b.uncached_tokens.map(|n| n.saturating_add(b.cache_read_tokens.unwrap_or(0)).saturating_add(b.cache_write_tokens.unwrap_or(0)));
 }
 
 /// One streamed event, by its type (`message_start`, `content_block_start`, `…_delta`,
@@ -121,8 +142,7 @@ pub(super) fn event(b: &mut Building, name: &str, v: &Value, key: Option<&str>) 
     let index = v.get("index").and_then(Value::as_u64).unwrap_or(0);
     match kind {
         "message_start" => {
-            let usage = v.get("message").and_then(|m| m.get("usage")).unwrap_or(&Value::Null);
-            b.input_tokens = count(usage, "input_tokens").or(b.input_tokens);
+            used(b, v.get("message").and_then(|m| m.get("usage")).unwrap_or(&Value::Null));
         }
         "content_block_start" => {
             let block = v.get("content_block").unwrap_or(&Value::Null);
@@ -160,7 +180,9 @@ pub(super) fn event(b: &mut Building, name: &str, v: &Value, key: Option<&str>) 
                 Some("refusal") => b.refused = Some("the model declined to answer".into()),
                 _ => {}
             }
-            b.output_tokens = v.get("usage").and_then(|u| count(u, "output_tokens")).or(b.output_tokens);
+            let usage = v.get("usage").unwrap_or(&Value::Null);
+            used(b, usage);
+            b.output_tokens = count(usage, "output_tokens").or(b.output_tokens);
         }
         "message_stop" => b.done = true,
         "error" => {

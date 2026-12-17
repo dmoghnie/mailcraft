@@ -44,7 +44,8 @@ fn anthropics_format_sends_a_picture_as_a_block_before_the_text() {
         json!([{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": PNG}}, {"type": "text", "text": "What does it show?"}]),
         "{m}"
     );
-    assert_eq!(last(&sent(AiApi::Anthropic, &chat()))["content"], "hello", "text alone, as before");
+    let plain = &last(&sent(AiApi::Anthropic, &chat()))["content"];
+    assert_eq!(anthropic::unmarked(plain), json!([{"type": "text", "text": "hello"}]), "text alone, as before");
 }
 
 #[test]
