@@ -97,7 +97,7 @@ fn action_of(v: &Value) -> Result<Allowable, CmdError> {
     };
     serde_json::from_value(action).map_err(|_| {
         CmdError::Params(
-            "Always allow covers only changes Undo puts back: moveMessages, markRead, flag, categorize, followUp, draft, addTask or changeTask"
+            "Always allow covers only changes Undo puts back: moveMessages, markRead, flag, categorize, followUp, draft, addTask, changeTask, or {\"kind\": \"command\", \"id\": string}"
                 .into(),
         )
     })
@@ -110,8 +110,14 @@ fn allow(s: &mut Session, v: &Value) -> CmdResult {
     let accounts = s.always_accounts(v, on)?;
     let source = s.always_source(v, on)?;
     let rules = if on {
-        if let Allowable::Command { id } = &action {
-            return Err(CmdError::Params(format!("running a command ({id}) can't be always allowed in this version")));
+        // A command: one MailCraft's AI may run whose change Always allow may cover
+        // (`crate::allowing::reach::coverable`): never a delete, Junk Email, an event or a contact.
+        if let Allowable::Command { id } = &action
+            && !s.registry().get(id).is_some_and(|spec| allowing::reach::coverable(spec) && s.agent_command(spec.id).is_ok())
+        {
+            return Err(CmdError::Params(format!(
+                "running {id} can't be always allowed: only commands MailCraft's AI may run that Undo puts back, and that don't delete, report junk, or change an event or a contact"
+            )));
         }
         allowing::with_allowed(&s.prefs.ai.always, &action, &accounts, &source, s.clock.now).map_err(CmdError::Params)?
     } else {
@@ -124,7 +130,7 @@ fn allow(s: &mut Session, v: &Value) -> CmdResult {
 pub(crate) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("assistant.allow", "Always allow a change by MailCraft's AI", WHERE, allow).params(
-            r#"{"action": "moveMessages"|"markRead"|"flag"|"categorize"|"followUp"|"draft"|"addTask"|"changeTask", "accounts": [string] (account ids) or "all" (every account there is now; one added later isn't covered), "source"?: {"kind": "chats"} or {"kind": "automation", "name": string} (none: chats), "on"?: bool (false: no longer allowed for those accounts; none: true)} (only changes Undo puts back; sending, deleting, moving to Junk Email, rules and settings are always asked, and so is anything started by arriving mail)"#,
+            r#"{"action": "moveMessages"|"markRead"|"flag"|"categorize"|"followUp"|"draft"|"addTask"|"changeTask"|{"kind": "command", "id": string} (a command run_command proposes, Undo puts back), "accounts": [string] (account ids) or "all" (every account there is now; one added later isn't covered), "source"?: {"kind": "chats"} or {"kind": "automation", "name": string} (none: chats), "on"?: bool (false: no longer allowed for those accounts; none: true)} (only changes Undo puts back; sending, deleting, moving to Junk Email, rules and settings are always asked, and so is anything started by arriving mail)"#,
         ),
         CommandSpec::new("assistant.allowed", "Show what MailCraft's AI may do without asking", WHERE, |s, _| Ok(s.always_shown())),
         CommandSpec::new("assistant.allowPause", "Pause Always allow", WHERE, |s, v| {

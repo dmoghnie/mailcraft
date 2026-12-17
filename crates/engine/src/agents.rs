@@ -109,7 +109,7 @@ fn text<'a>(args: &'a Value, name: &str) -> Option<&'a str> {
 
 /// An account of `kept` that `v` names: its id, or a key of one of its messages, folders or
 /// items (`work:…`), anywhere in it.
-fn hidden_in(kept: &[String], v: &Value, depth: usize) -> Option<String> {
+pub(crate) fn hidden_in(kept: &[String], v: &Value, depth: usize) -> Option<String> {
     if depth > 32 {
         return kept.first().cloned();
     }

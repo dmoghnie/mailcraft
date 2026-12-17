@@ -71,7 +71,8 @@ fn what_cannot_be_a_rule_is_refused() {
     assert_eq!(refused(&mut s, json!({"action": "flag", "accounts": ["sample"], "source": source})), "no automation named Morning sort");
     assert!(refused(&mut s, json!({"action": "flag", "accounts": ["sample"], "source": "chats"})).starts_with("`source` is"));
     let command = refused(&mut s, json!({"action": {"kind": "command", "id": "mail.flag"}, "accounts": ["sample"]}));
-    assert_eq!(command, "running a command (mail.flag) can't be always allowed in this version");
+    // On the window's selection, MailCraft's AI never runs it (`allowing/tests/run_command.rs`).
+    assert!(command.starts_with("running mail.flag can't be always allowed"), "{command}");
     assert!(s.prefs.ai.always.is_empty(), "nothing was kept");
 }
 

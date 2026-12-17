@@ -50,6 +50,12 @@ impl Session {
                 }
                 _ => Err(Why::NotReversible),
             },
+            // A command Undo puts back, but for deletes, Junk Email, events and contacts (asked
+            // each time, as the owner chose): `crate::allowing::reach::coverable`.
+            Change::Command { id, accounts, .. } => match self.registry().get(id) {
+                Some(spec) if crate::allowing::reach::coverable(spec) => Ok((vec![Allowable::Command { id: id.clone() }], accounts.clone())),
+                _ => Err(Why::NotReversible),
+            },
             Change::Write { draft: false, .. }
             | Change::Delete { .. }
             | Change::Folder(_)

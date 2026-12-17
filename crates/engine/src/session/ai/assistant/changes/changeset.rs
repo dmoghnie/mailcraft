@@ -75,7 +75,8 @@ fn kept_safe(u: &Undo) -> bool {
     };
     match u {
         Undo::Ops { ops } | Undo::FollowUp { ops, .. } => marks(ops),
-        Undo::Move { .. } | Undo::DraftSaved { .. } | Undo::TaskMade { .. } | Undo::TaskWas { .. } => true,
+        // A subject put back (`mail.editSubject`, which `run_command` may run): only words change.
+        Undo::Move { .. } | Undo::DraftSaved { .. } | Undo::TaskMade { .. } | Undo::TaskWas { .. } | Undo::Subject { .. } => true,
         _ => false,
     }
 }

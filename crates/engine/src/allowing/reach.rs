@@ -42,5 +42,45 @@ pub fn coverable(spec: &CommandSpec) -> bool {
     unreachable_why(spec).is_none() && !ALWAYS_ASKED.contains(&spec.id) && !ASKED_PREFIXES.iter().any(|p| spec.id.starts_with(p))
 }
 
+/// What a command MailCraft's AI may run acts on: the params that name it, which must be given,
+/// so it never falls back on what the window has open or selected.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Target {
+    /// An account, by its id in this param.
+    Account(&'static str),
+    /// A folder: its account (`account`) and path (`folder`).
+    Folder,
+    /// A message, by its key in this param (the model names it by its id, as the tools gave it).
+    Message(&'static str),
+    /// Messages, by their keys in this param.
+    Messages(&'static str),
+    /// An event, by its uid (`uid`).
+    Event,
+    /// A contact group, by its uid (`uid`).
+    ContactGroup,
+}
+
+/// Every command MailCraft's AI may be offered, with what it acts on. A guard test holds the
+/// registry to it: a command that becomes one the assistant could reach has to be given its
+/// target here, or the test fails.
+pub const TARGETS: [(&str, Target); 11] = [
+    ("notice.act", Target::Messages("keys")),
+    ("mail.sweepPile", Target::Message("key")),
+    ("mail.archiveOld", Target::Account("account")),
+    ("mail.editSubject", Target::Message("key")),
+    ("mail.markAllRead", Target::Folder),
+    ("event.move", Target::Event),
+    ("contactGroup.create", Target::Account("account")),
+    ("contactGroup.rename", Target::ContactGroup),
+    ("contactGroup.add", Target::ContactGroup),
+    ("contactGroup.remove", Target::ContactGroup),
+    ("contactGroup.delete", Target::ContactGroup),
+];
+
+/// What command `id` acts on, if MailCraft's AI may be offered it.
+pub fn target_of(id: &str) -> Option<Target> {
+    TARGETS.iter().find(|(c, _)| *c == id).map(|(_, t)| *t)
+}
+
 #[cfg(test)]
 mod tests;

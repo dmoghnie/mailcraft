@@ -2,6 +2,7 @@
 //! proposed, stopping it, choosing its model, and deleting chats.
 
 mod plugins;
+pub(super) mod run_command;
 
 use serde_json::{Value, json};
 
