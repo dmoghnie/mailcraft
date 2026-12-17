@@ -30,8 +30,9 @@ const PEOPLE_MAX: usize = 50;
 /// everything MailCraft keeps at the next start; deleting a folder a restore set aside loses what
 /// MailCraft kept before it for good. Saying MailCraft is left alone
 /// (`dataFile.idle`) begins the schedule's backup, so only the window says it, from what the
-/// person does.
-pub const PERSON_ONLY: [&str; 11] = [
+/// person does. What MailCraft's own AI may do without asking (Always allow) is the person's
+/// to say alone, too: an agent, a script or the assistant granting it would ask no one.
+pub const PERSON_ONLY: [&str; 13] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",
@@ -43,6 +44,8 @@ pub const PERSON_ONLY: [&str; 11] = [
     "backup.cancelRestore",
     "backup.deleteSetAside",
     "dataFile.idle",
+    "assistant.allow",
+    "assistant.allowPause",
 ];
 
 /// Why an agent can't run one of [`PERSON_ONLY`]: an MCP server's, a backup's, and saying
@@ -50,6 +53,8 @@ pub const PERSON_ONLY: [&str; 11] = [
 const PERSON_ONLY_SAID: &str = "Only the person using MailCraft adds an MCP server, turns one on or signs in to one (AI settings): it starts a program on their computer, or uses their own account";
 const BACKUP_PERSON_ONLY_SAID: &str =
     "Only the person using MailCraft backs up its data folder (File › Options › Data files): a backup copies every account's mail into a folder";
+const ALWAYS_PERSON_ONLY_SAID: &str =
+    "Only the person using MailCraft says what its AI may do without asking (AI settings): nothing else may grant it";
 const IDLE_PERSON_ONLY_SAID: &str =
     "Only MailCraft's window says when the person has left it alone: the data folder's scheduled backup and data files' compacting begin then";
 
@@ -124,6 +129,7 @@ impl Session {
         if PERSON_ONLY.contains(&id) {
             let said = match id {
                 "dataFile.idle" => IDLE_PERSON_ONLY_SAID,
+                "assistant.allow" | "assistant.allowPause" => ALWAYS_PERSON_ONLY_SAID,
                 _ if id.starts_with("backup.") => BACKUP_PERSON_ONLY_SAID,
                 _ => PERSON_ONLY_SAID,
             };

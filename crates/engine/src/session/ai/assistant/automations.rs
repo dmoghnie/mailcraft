@@ -299,6 +299,10 @@ impl Session {
         let mut kept = others;
         kept.insert(at.min(kept.len()), a.clone());
         self.automations_put(kept)?;
+        // Renamed, it keeps what it's always allowed to do.
+        if let Some(was) = was {
+            self.always_rename_automation(was, &a.name);
+        }
         Ok(a)
     }
 
@@ -312,7 +316,10 @@ impl Session {
     fn automation_delete(&mut self, name: &str) -> Result<(), CmdError> {
         self.automation_named(name)?;
         let list = self.ai.assistant.automations.list().iter().filter(|a| a.name != name).cloned().collect();
-        self.automations_put(list)
+        self.automations_put(list)?;
+        // Deleted, so is what it was always allowed to do: one made later under its name starts with none.
+        self.always_forget_automation(name);
+        Ok(())
     }
 
     /// The automation named `name` turned on (for times from now on) or off.
