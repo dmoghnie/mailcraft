@@ -107,3 +107,40 @@ fn near_its_cost_the_model_is_told_and_past_it_nothing_more_is_asked() {
     assert!(questions(&mut s).is_empty(), "stopped at once");
     assert_eq!(replies(&mut s, Some(&c))[0]["limit"], "money");
 }
+
+/// Past its tokens and past what its model may cost at once, nothing more is asked: summing up
+/// would spend past the cost the person set.
+#[test]
+fn past_its_tokens_and_its_cost_at_once_it_doesnt_sum_up() {
+    let mut s = ready("assistant-limits-both");
+    let id = s.prefs.ai.profiles[0].id.clone();
+    let priced = json!({"id": id, "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1/", "model": "llama3.2",
+        "prices": {"read": 1_000_000, "written": 0}, "spendReply": 1_000});
+    s.run("ai.saveProfile", &priced).unwrap();
+    let c = send(&mut s, None, "Look around");
+    let (q, _) = question(&mut s);
+    calls_reading(&mut s, q, ("list_folders", json!({})), REPLY_TOKENS_MOST + 1);
+    assert!(questions(&mut s).is_empty(), "stopped at once, not asked to sum up");
+    let v = chat(&mut s, &c);
+    assert!(v["chat"]["error"].as_str().is_some_and(|e| e.contains("stopped after")), "{v}");
+    assert_eq!(replies(&mut s, Some(&c))[0]["end"], "limit");
+}
+
+/// Past its steps and past what its model may cost at once, nothing more is asked either.
+#[test]
+fn past_its_steps_and_its_cost_at_once_it_doesnt_sum_up() {
+    let mut s = ready("assistant-limits-steps-cost");
+    let id = s.prefs.ai.profiles[0].id.clone();
+    let priced = json!({"id": id, "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1/", "model": "llama3.2",
+        "prices": {"read": 1_000_000, "written": 0}, "spendReply": 1_000});
+    s.run("ai.saveProfile", &priced).unwrap();
+    let c = send(&mut s, None, "Look around");
+    for n in 0..crate::STEPS_MOST {
+        let (q, _) = question(&mut s);
+        calls_reading(&mut s, q, ("list_folders", json!({"account": format!("a{n}")})), 1);
+    }
+    let (q, _) = question(&mut s);
+    calls_reading(&mut s, q, ("list_folders", json!({"account": "last"})), 1_000);
+    assert!(questions(&mut s).is_empty(), "stopped at once, not asked to sum up");
+    assert_eq!(replies(&mut s, Some(&c))[0]["end"], "limit");
+}

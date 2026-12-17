@@ -70,11 +70,19 @@ impl Session {
     /// Chat `chat`'s reply reached `limit`, short of what it may cost: its calls aren't made,
     /// and its model is asked once more, to sum up. Whether it was (once a reply).
     pub(super) fn wrap_up(&mut self, chat: &Chat, limit: ReplyLimit) -> bool {
-        if limit == ReplyLimit::Money || self.ai.assistant.wrapping.contains_key(&chat.id) {
+        if limit == ReplyLimit::Money || self.ai.assistant.wrapping.contains_key(&chat.id) || self.past_cost(chat) {
             return false;
         }
         self.ai.assistant.wrapping.insert(chat.id.clone(), limit);
         true
+    }
+
+    /// Whether chat `chat`'s reply has cost what its model may cost for one: a limit reached
+    /// with it (its steps or its tokens, which are looked at first) is no reason to spend more.
+    fn past_cost(&self, chat: &Chat) -> bool {
+        let most = self.assistant_profile(chat).ok().and_then(|p| p.spend_reply);
+        let cost = self.ai.assistant.traces.used(&chat.id).and_then(|u| u.cost);
+        matches!((cost, most), (Some(cost), Some(most)) if cost >= most)
     }
 
     /// What the model is told with what its calls came to, as a limit nears or is reached.
