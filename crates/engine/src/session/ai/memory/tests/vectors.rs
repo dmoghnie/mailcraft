@@ -338,6 +338,13 @@ fn with_a_keychain_the_vectors_are_sealed_and_read_back() {
     again.prefs = prefs;
     again.memory_load();
     assert!(tick(&mut again).is_empty(), "read back: nothing embedded again");
+    // Read, not locked: a recall asks for its question's vector, which it does only where the
+    // facts have vectors of this model.
+    send(&mut again, None, "When do we deliver?", None);
+    let (q, _) = question(&mut again);
+    calls(&mut again, q, "", &[("recall", json!({"query": "delivery day"}))]);
+    let (asked, _) = queued(&mut again);
+    assert_eq!(asked.len(), 1, "the vectors are there to compare with");
 }
 
 /// The file is read as hostile input: an entry that can't be one is dropped alone, and what's
