@@ -5,8 +5,10 @@
 //! asked to let the data folder go (a window or the CLI starting), to end (turned off, or the
 //! system's signal), or its passes keep failing.
 //!
-//! The AI agents' control channel isn't opened here: what an agent asks that needs the person
-//! needs the window (`mailcraft-cli mcp` starts it, and it takes over).
+//! The AI agents' control channel is served here while agents are let in, its connection file in
+//! the data folder as the window's is: their reads are answered, and what needs the person is
+//! answered "window needed" at once (`mailcraft-cli mcp` then starts the window, which takes
+//! over and asks).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -148,6 +150,9 @@ pub(super) fn begin(launch: &Launch, root: &Path, lease: presence::Lease, agents
         agent_events,
     } = startup::assemble::assemble(&ctx, opened, parts, |_| {});
     let mut app = app;
+    // AI agents' reads are answered here, while agents are let in; what needs the person needs
+    // the window, which `mailcraft-cli mcp` starts.
+    let agents = agents.in_background();
     if let Some(s) = &server {
         s.connect(&ctx);
     }
@@ -208,7 +213,7 @@ impl Working {
     /// One pass of the window's logic, with nothing drawn; a panic in it is logged by where it
     /// happened (`logfile::log_panics`) and counted.
     pub(super) fn pass(&mut self) {
-        let Working { ctx, app, server, .. } = self;
+        let Working { ctx, app, server, agents, .. } = self;
         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
         let events = self.agent_events.as_ref();
         let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -217,6 +222,13 @@ impl Working {
                 if let Some(s) = server.as_ref() {
                     s.follow_backups(&mut app.session);
                 }
+                // AI agents' requests, then the agents' store's answers, as the window takes them.
+                agents.follow(
+                    app,
+                    ctx,
+                    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+                    events,
+                );
                 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
                 if let Some(events) = events {
                     events.follow(app);
