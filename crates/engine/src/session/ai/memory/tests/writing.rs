@@ -234,3 +234,19 @@ fn kinds_read_by_name() {
     }
     assert_eq!(Kind::named("instruction"), None);
 }
+
+/// A model's run knows only the facts its model may read: one it may not is neither changed nor
+/// deleted (by its id, said not to be there), nor taken for the same as one it remembers.
+#[test]
+fn a_models_run_changes_no_fact_its_model_may_not_read() {
+    let (book, hidden) = added(&Book::default(), "Pricing: 40 an hour", &assistant());
+    let blind = Writer { sees: Some(std::collections::BTreeSet::new()), ..assistant() };
+    let edit = Edit { text: Some("Pricing: 50 an hour".into()), ..Edit::default() };
+    assert_eq!(book.update(&hidden.id, edit, &blind, AT).unwrap_err(), MemoryError::NotFound(hidden.id.clone()));
+    assert_eq!(book.forget(&hidden.id, &blind, AT).unwrap_err(), MemoryError::NotFound(hidden.id.clone()));
+    let again = book.add(new("pricing: 40 an hour"), &blind, AT).unwrap();
+    assert_eq!(again.book.facts.len(), 2, "a fact of its own");
+    assert_eq!(again.book.facts[&hidden.id], hidden, "the one it may not read left as it was");
+    let seeing = Writer { sees: Some([hidden.id.clone()].into()), ..assistant() };
+    assert_eq!(book.add(new("pricing: 40 an hour"), &seeing, AT).unwrap().book.facts.len(), 1, "one it may read is changed");
+}

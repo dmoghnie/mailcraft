@@ -20,6 +20,7 @@ fn assistant() -> Writer {
         call: Some("call-1".into()),
         from_mail: false,
         sources: vec!["work".into()],
+        sees: None,
     }
 }
 
