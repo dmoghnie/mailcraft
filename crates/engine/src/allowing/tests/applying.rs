@@ -342,3 +342,31 @@ fn an_approved_change_undone_with_ctrl_z_is_not_undone_again() {
     assert!(s.run("assistant.undoRun", &json!({"chat": c})).is_err(), "nothing left to undo");
     assert!(message(&mut s, "INBOX", STORYBOARD).flags.flagged, "the person's own flag stays");
 }
+
+/// What the person said, changed and sent again, begins a run of its own: Undo all undoes what
+/// that run made, not what the version it replaced made, and the cap counts it afresh.
+#[test]
+fn an_edited_request_keeps_its_own_changes() {
+    let mut s = ready("allow-edited");
+    allow(&mut s, "moveMessages");
+    allow(&mut s, "markRead");
+    let story = id_of(&mut s, STORYBOARD);
+    let c = proposing(&mut s, &[("move_messages", json!({"ids": [story], "folder": "archive"}))]);
+    assert_eq!(states(&mut s, &c), ["done"]);
+    s.run("assistant.stop", &json!({"chat": c})).unwrap();
+    s.take_jobs();
+    s.clock.now += 60;
+    s.run("assistant.edit", &json!({"chat": c, "turn": 0, "text": "Just mark it read"})).unwrap();
+    let archived = message(&mut s, "Archive", STORYBOARD).key.to_id();
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("mark_messages", json!({"ids": [archived], "read": false}))]);
+    assert_eq!(states(&mut s, &c), ["done"], "{}", chat(&mut s, &c));
+    let sets = chat(&mut s, &c)["chat"]["changesets"].clone();
+    assert_eq!(sets.as_array().map(Vec::len), Some(2), "a run of its own: {sets}");
+    let undone = s.run("assistant.undoRun", &json!({"chat": c})).unwrap();
+    assert_eq!(undone["undone"].as_array().map(Vec::len), Some(1), "{undone}");
+    assert_eq!(message(&mut s, "Archive", STORYBOARD).key.folder, "Archive", "the replaced version's move stays");
+    // Its card's Undo is for its own call, which the replaced version's had the id of too.
+    assert!(s.run("assistant.undoMade", &json!({"chat": c, "call": "call_0"})).is_err(), "undone already");
+    assert_eq!(message(&mut s, "Archive", STORYBOARD).key.folder, "Archive", "the replaced version's move stays");
+}

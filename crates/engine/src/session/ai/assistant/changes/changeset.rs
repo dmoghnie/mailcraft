@@ -22,11 +22,14 @@ const MADE_MOST: usize = 200;
 /// What the model is told of a change made under Always allow, in place of "Approved."
 pub(in crate::session::ai::assistant) const MADE_BY_ALWAYS: &str = "Made under the person's Always allow (they can undo it).";
 
-/// What one run changed: begun by the person's turn `turn`, at `at` (Unix seconds).
+/// What one run changed: begun by the person's turn `turn`, said at `said`, at `at` (Unix
+/// seconds). What they said, changed and sent again, is another turn at the same place, said
+/// later: a run of its own.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Changeset {
     pub turn: usize,
+    pub said: i64,
     pub at: i64,
     pub made: Vec<Made>,
 }
@@ -77,16 +80,25 @@ fn kept_safe(u: &Undo) -> bool {
     }
 }
 
-/// The person's turn the run going on now began with: the last thing they said.
-fn run_turn(chat: &Chat) -> usize {
-    chat.turns.iter().rposition(|t| t.turn.role == AiRole::User && !t.turn.text.trim().is_empty()).unwrap_or(0)
+/// The person's turn the run going on now began with: the last thing they said, by its place
+/// and when it was said.
+fn run_turn(chat: &Chat) -> (usize, i64) {
+    let said = chat.turns.iter().rposition(|t| t.turn.role == AiRole::User && !t.turn.text.trim().is_empty());
+    said.and_then(|n| chat.turns.get(n).map(|t| (n, t.at))).unwrap_or((0, 0))
+}
+
+impl Changeset {
+    /// Whether it's what the run begun by the person's turn `run` changed.
+    fn of(&self, run: (usize, i64)) -> bool {
+        (self.turn, self.said) == run
+    }
 }
 
 impl Chat {
     /// What the run going on now made unasked so far: since the person last spoke.
     pub(in crate::session::ai::assistant) fn made_unasked(&self) -> crate::allowing::RunSoFar {
         let turn = run_turn(self);
-        let made = self.changesets.iter().filter(|c| c.turn == turn).flat_map(|c| &c.made).filter(|m| m.by == MadeBy::Always);
+        let made = self.changesets.iter().filter(|c| c.of(turn)).flat_map(|c| &c.made).filter(|m| m.by == MadeBy::Always);
         made.fold(crate::allowing::RunSoFar::default(), |so_far, m| crate::allowing::RunSoFar {
             changes: so_far.changes.saturating_add(1),
             messages: so_far.messages.saturating_add(m.messages),
@@ -96,28 +108,29 @@ impl Chat {
     /// Whether the run going on now has room to keep one more change.
     pub(in crate::session::ai::assistant) fn has_room(&self) -> bool {
         let turn = run_turn(self);
-        self.changesets.iter().find(|c| c.turn == turn).is_none_or(|c| c.made.len() < MADE_MOST)
+        self.changesets.iter().find(|c| c.of(turn)).is_none_or(|c| c.made.len() < MADE_MOST)
     }
 
     /// `made` kept with the run going on now (begun at `now` when it's the first).
     fn keep_made(&mut self, made: Made, now: i64) {
         let turn = run_turn(self);
-        if !self.changesets.iter().any(|c| c.turn == turn) {
-            self.changesets.push(Changeset { turn, at: now, made: Vec::new() });
+        if !self.changesets.iter().any(|c| c.of(turn)) {
+            self.changesets.push(Changeset { turn: turn.0, said: turn.1, at: now, made: Vec::new() });
             let over = self.changesets.len().saturating_sub(CHANGESETS_MOST);
             self.changesets.drain(..over);
         }
-        if let Some(c) = self.changesets.iter_mut().find(|c| c.turn == turn)
+        if let Some(c) = self.changesets.iter_mut().find(|c| c.of(turn))
             && c.made.len() < MADE_MOST
         {
             c.made.push(made);
         }
     }
 
-    /// The changes made of the run begun at turn `turn` (none: the last run that made any).
+    /// The changes made of the run begun at turn `turn`, the newest (an earlier version of the
+    /// chat may have one there too); none: the last run that made any.
     fn made_of(&self, turn: Option<usize>) -> Option<&Changeset> {
         match turn {
-            Some(t) => self.changesets.iter().find(|c| c.turn == t),
+            Some(t) => self.changesets.iter().rev().find(|c| c.turn == t),
             None => self.changesets.iter().rev().find(|c| c.made.iter().any(|m| !m.undone)),
         }
     }
@@ -157,11 +170,14 @@ impl Session {
     pub(in crate::session::ai::assistant) fn assistant_undo_made(&mut self, id: &str, call: Option<&str>, turn: Option<usize>) -> CmdResult {
         let mut chat = self.take_chat(id)?;
         let calls: Vec<(usize, usize)> = match call {
+            // The newest: a call's id comes again in another version of the chat.
             Some(c) => chat
                 .changesets
                 .iter()
                 .enumerate()
-                .flat_map(|(n, set)| set.made.iter().enumerate().filter(|(_, m)| m.call == c && !m.undone).map(move |(k, _)| (n, k)))
+                .flat_map(|(n, set)| set.made.iter().enumerate().filter(|(_, m)| m.call == c).map(move |(k, _)| (n, k)))
+                .last()
+                .into_iter()
                 .collect(),
             None => match chat.made_of(turn).and_then(|set| chat.changesets.iter().position(|c| std::ptr::eq(c, set))) {
                 Some(n) => chat.changesets.get(n).map(|set| (0..set.made.len()).map(|k| (n, k)).collect()).unwrap_or_default(),
