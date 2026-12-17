@@ -370,3 +370,21 @@ fn an_edited_request_keeps_its_own_changes() {
     assert!(s.run("assistant.undoMade", &json!({"chat": c, "call": "call_0"})).is_err(), "undone already");
     assert_eq!(message(&mut s, "Archive", STORYBOARD).key.folder, "Archive", "the replaced version's move stays");
 }
+
+/// Undo all puts marks back on mail where it was, whatever folder the window shows: a message
+/// not on view hasn't moved.
+#[test]
+fn undo_all_puts_marks_back_with_another_folder_on_view() {
+    let mut s = ready("allow-undo-marks");
+    allow(&mut s, "flag");
+    let story = id_of(&mut s, STORYBOARD);
+    s.run("list.select", &json!({"key": story})).unwrap();
+    s.run("mail.flag", &json!({"on": false})).unwrap();
+    let c = proposing(&mut s, &[("mark_messages", json!({"ids": [story], "flagged": true}))]);
+    assert_eq!(states(&mut s, &c), ["done"]);
+    assert!(message(&mut s, "INBOX", STORYBOARD).flags.flagged);
+    s.run("folder.open", &json!({"account": "sample", "folder": "Archive"})).unwrap();
+    let undone = s.run("assistant.undoRun", &json!({"chat": c})).unwrap();
+    assert_eq!(undone["undone"].as_array().map(Vec::len), Some(1), "{undone}");
+    assert!(!message(&mut s, "INBOX", STORYBOARD).flags.flagged, "its flag taken off again");
+}

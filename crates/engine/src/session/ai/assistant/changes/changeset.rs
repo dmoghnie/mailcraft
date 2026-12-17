@@ -252,14 +252,15 @@ impl Session {
     }
 
     /// Whether `u` puts back marks on messages none of which is where it was any more (a sync,
-    /// or the person, moved them on): put back, it would change nothing, and say it had.
-    fn marks_gone(&self, u: &Undo) -> bool {
+    /// or the person, moved them on): put back, it would change nothing, and say it had. Looked
+    /// for in their folders, not the list on view.
+    fn marks_gone(&mut self, u: &Undo) -> bool {
         let ops = match u {
             Undo::Ops { ops } | Undo::FollowUp { ops, .. } => ops,
             _ => return false,
         };
-        let mut keys = ops.iter().flat_map(|(_, ops)| ops.iter().flat_map(mailcraft_model::Op::keys)).peekable();
-        keys.peek().is_some() && keys.all(|k| self.summary(k).is_none())
+        let keys: Vec<MessageKey> = ops.iter().flat_map(|(_, ops)| ops.iter().flat_map(mailcraft_model::Op::keys)).cloned().collect();
+        !keys.is_empty() && keys.iter().all(|k| self.shared_of(k).is_none())
     }
 
     /// The Undo records `made` kept, put back newest first: one still on the window's Undo list
