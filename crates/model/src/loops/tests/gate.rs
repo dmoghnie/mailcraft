@@ -138,7 +138,7 @@ fn the_limits_count_the_agents_sends() {
             send(NOW - 2 * 3_600, SentBy::Agent, "dana@client.example"),
             send(NOW - 2 * DAY, SentBy::Agent, "dana@client.example"),
             send(NOW - 30, SentBy::Person, "dana@client.example"),
-            send(NOW + 60, SentBy::Agent, "dana@client.example"),
+            send(NOW + 2 * DAY, SentBy::Agent, "dana@client.example"),
         ],
         ..agent_loop()
     };
@@ -154,6 +154,33 @@ fn the_limits_count_the_agents_sends() {
     assert_eq!(with(Used { account_hour: 19, account_day: 99, ..Used::default() }), Verdict::Send);
     let hostile = LoopItem { sends: vec![send(i64::MIN, SentBy::Agent, "dana@client.example")], ..agent_loop() };
     assert_eq!(used([&hostile], "studio", i64::MAX).account_day, 0, "no overflow");
+    let ahead = LoopItem { sends: vec![send(i64::MAX, SentBy::Agent, "dana@client.example")], ..agent_loop() };
+    assert_eq!(used([&ahead], "studio", i64::MIN).account_day, 0, "no overflow ahead");
+}
+
+/// A send recorded for a time still to come counts now: one held in the Outbox until it goes,
+/// or one from before the clock was set back. Otherwise the agent could hold any number at once
+/// within the limits.
+#[test]
+fn held_sends_count_against_the_limits() {
+    let held = |n: usize| LoopSend {
+        at: NOW + 300,
+        recipients: vec![RcptState { addr: format!("p{n}@client.example"), ..RcptState::default() }],
+        ..LoopSend::default()
+    };
+    let item = LoopItem { sends: (0..20).map(held).collect(), ..agent_loop() };
+    let counted = used([&item], "studio", NOW);
+    assert_eq!((counted.account_hour, counted.account_day), (20, 20));
+    let out = Outgoing {
+        account: "studio".into(),
+        from: "sam@studio.example".into(),
+        to: vec!["dana@client.example".into()],
+        in_reply_to: Some("<m1@client.example>".into()),
+        ..Outgoing::default()
+    };
+    let replied = LoopItem { state: LoopState::Replied, approval: Some(approval()), ..agent_loop() };
+    let cx = Context { now: NOW, limits: Limits::default(), used: &counted, sending_paused: false, send_checks: &[], run: Run::default() };
+    assert_eq!(gate(&replied, &out, &cx), asks(Why::AccountHourly));
 }
 
 /// Every reason reads as a sentence the person and the agent can act on.

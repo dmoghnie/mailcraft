@@ -251,11 +251,14 @@ fn limits_why(out: &Outgoing, cx: &Context<'_>) -> Option<Why> {
 }
 
 /// What the agent sent from `account` across `loops`, by `now`: in the last hour and day, and
-/// to each recipient in the last day (any account). The person's own sends don't count.
+/// to each recipient in the last day (any account). The person's own sends don't count. One
+/// recorded for a time still to come (held in the Outbox until then, or the clock set back)
+/// counts as sent this hour, up to a day ahead: left out, a run could hold any number at once.
 pub fn used<'a>(loops: impl IntoIterator<Item = &'a LoopItem>, account: &str, now: i64) -> Used {
     let mut used = Used::default();
+    let recent = |at: i64| (-DAY + 1..DAY).contains(&now.saturating_sub(at));
     for item in loops {
-        for send in item.sends.iter().filter(|s| s.by == SentBy::Agent && s.at <= now && now.saturating_sub(s.at) < DAY) {
+        for send in item.sends.iter().filter(|s| s.by == SentBy::Agent && recent(s.at)) {
             if item.account == account {
                 used.account_day = used.account_day.saturating_add(1);
                 if now.saturating_sub(send.at) < HOUR {
