@@ -3,7 +3,7 @@
 //! (chats, or one named automation). Only changes Undo puts back qualify: moving mail (never into
 //! Deleted Items or Junk Email), marking read or unread, flagging, categorising, follow-up flags
 //! and reminders, drafts saved to Drafts, and adding or changing tasks. Sending, deleting,
-//! rules and settings are always asked, and so is everything a run started by arriving mail
+//! moving to Junk Email, rules and settings are always asked, and so is everything a run started by arriving mail
 //! proposes.
 //!
 //! This module holds that decision alone, with no I/O: the rules, which rule covers a change, and
@@ -25,8 +25,7 @@ pub const AUTO_MESSAGES_MOST: usize = 500;
 /// The longest command id or automation name a rule holds, in characters.
 const NAME_MOST: usize = 200;
 /// What is always asked, whatever the rules: said beside them.
-pub const ALWAYS_ASKED: &str =
-    "Sending (beyond a conversation's approval), deleting, rules, settings, and anything started by arriving mail are always asked.";
+pub const ALWAYS_ASKED: &str = "Sending (beyond a conversation's approval), deleting, moving to Junk Email, rules, settings, and anything started by arriving mail are always asked.";
 
 /// A kind of change a rule lets MailCraft's AI make unasked: each one Undo puts back.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

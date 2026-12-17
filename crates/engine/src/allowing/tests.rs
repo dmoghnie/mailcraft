@@ -266,4 +266,6 @@ fn what_is_said() {
         assert!(s.ends_with('.') && s.chars().next().unwrap().is_uppercase(), "{s}");
     }
     assert!(ALWAYS_ASKED.contains("Sending") && ALWAYS_ASKED.contains("deleting") && ALWAYS_ASKED.contains("arriving mail"));
+    // Moving into Junk Email is no delete, but stays asked all the same (owner's decision).
+    assert!(ALWAYS_ASKED.contains("moving to Junk Email"), "{ALWAYS_ASKED}");
 }
