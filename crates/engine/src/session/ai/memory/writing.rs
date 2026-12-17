@@ -3,6 +3,8 @@
 //! run an arriving message started writes is kept "To review" (owner decision 6), and such a run
 //! changes no fact but those.
 
+use std::collections::BTreeSet;
+
 use mailcraft_model::search::fold_all;
 use sha2::{Digest, Sha256};
 
@@ -50,12 +52,22 @@ pub struct Writer {
     /// The accounts whose mail the writer holds (a chat's, and a deal's it links): a fact it
     /// writes comes from them too. None for the person's own words.
     pub sources: Vec<String>,
+    /// The facts, by id, the model it writes for may be given ([`super::visible`]); none: every
+    /// one a model is given. Another is none to it: not changed, nor found the same as one it
+    /// says, so a write tells it nothing of a fact it may not read.
+    pub sees: Option<BTreeSet<String>>,
 }
 
 impl Writer {
     /// The person, on the Memory page or with a command.
     pub fn person() -> Writer {
         Writer::default()
+    }
+
+    /// Whether it knows of `fact`: the person all; a model's run those a model may be given that
+    /// its model may read.
+    fn sees(&self, fact: &Fact) -> bool {
+        self.by == By::Person || (fact.for_model() && self.sees.as_ref().is_none_or(|ids| ids.contains(&fact.id)))
     }
 
     fn by_mail(&self) -> bool {
@@ -147,8 +159,7 @@ impl Book {
         let text = clean_text(&new.text)?;
         let scope = new.scope.normalized().ok_or(MemoryError::BadScope)?;
         let folded = fold_all(&text);
-        let seen = |f: &&Fact| writer.by == By::Person || f.for_model();
-        if let Some(same) = self.facts.values().filter(seen).find(|f| f.scope == scope && fold_all(&f.text) == folded) {
+        if let Some(same) = self.facts.values().filter(|f| writer.sees(f)).find(|f| f.scope == scope && fold_all(&f.text) == folded) {
             if !writer.may_change(same) {
                 return Err(MemoryError::MailRun);
             }
@@ -329,9 +340,10 @@ impl Book {
         Book { epoch: self.epoch.saturating_add(1), ..self.clone() }
     }
 
-    /// Fact `id`, if `writer` may change it; a suggestion is none to a model's run.
+    /// Fact `id`, if `writer` may change it; a suggestion, or a fact its model may not read, is
+    /// none to a model's run.
     fn writable(&self, id: &str, writer: &Writer) -> Result<&Fact, MemoryError> {
-        let fact = self.facts.get(id).filter(|f| writer.by == By::Person || f.for_model()).ok_or_else(|| MemoryError::NotFound(id.to_string()))?;
+        let fact = self.facts.get(id).filter(|f| writer.sees(f)).ok_or_else(|| MemoryError::NotFound(id.to_string()))?;
         if writer.may_change(fact) { Ok(fact) } else { Err(MemoryError::MailRun) }
     }
 

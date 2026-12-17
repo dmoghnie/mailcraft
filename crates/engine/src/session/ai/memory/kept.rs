@@ -5,14 +5,14 @@
 //! reads the file again and merges with it (`merging.rs`), so a copy the login agent wrote
 //! meanwhile isn't lost.
 
-use super::book::{Book, Change};
+use super::book::{Book, Change, FACTS_MOST};
 use super::writing::{MemoryError, Wrote};
 pub(in crate::session::ai) use crate::session::ai::assistant::MEMORY_DOC;
 use crate::session::ai::assistant::{Kept, write_sealed};
 use crate::{CmdError, Session};
 
 /// What a write is refused with while the book is locked.
-const LOCKED: &str = "memory is locked: its key isn't in this computer's keychain";
+pub(super) const LOCKED: &str = "memory is locked: its key isn't in this computer's keychain";
 
 /// The book as this run has it: read from its file when first wanted.
 #[derive(Debug, Default)]
@@ -23,6 +23,20 @@ pub(crate) struct MemoryState {
     read: bool,
     /// Sealed with a key this keychain hasn't, or a newer MailCraft's: left as it is.
     locked: bool,
+    /// What each chat's model was told of it (`summary.rs`).
+    pub(super) tell: super::summary::TellState,
+}
+
+impl MemoryState {
+    /// The book as this run has it (empty before it's read, or while it's locked).
+    pub(super) fn book(&self) -> &Book {
+        &self.book
+    }
+
+    /// Whether it's read, and not locked: what a model may be given of it.
+    pub(super) fn readable(&self) -> bool {
+        self.read && !self.locked
+    }
 }
 
 impl Session {
@@ -93,6 +107,11 @@ impl Session {
             return Err(CmdError::Disabled(LOCKED.into()));
         };
         let merged = then(book.merge(&file, &self.ai.memory.base, self.clock.now));
+        // Two copies that each added facts near the most hold more together than a file read
+        // keeps (the first by id): this write is refused rather than some fact lost unseen.
+        if merged.facts.len() > FACTS_MOST {
+            return Err(memory_error(MemoryError::Full));
+        }
         let key = self.chat_key_to_write();
         write_sealed(&store, MEMORY_DOC, &merged, key.as_ref())?;
         self.ai.memory.base = merged.clone();

@@ -1,10 +1,14 @@
 //! The memory book's tests: its writes and undo, two copies merged, its file read as hostile
-//! input, and who may read a fact. All pure: no session, no files.
+//! input, and who may read a fact, all pure; then the book kept, the model's tools and the
+//! summary its chats are told, with a session whose model's answers the tests give.
 
+mod chatting;
 mod kept;
 mod merging;
 mod privacy;
 mod reading;
+mod summary;
+mod tools;
 mod writing;
 
 use super::{Book, By, Fact, Kind, NewFact, Scope, Writer};
@@ -20,6 +24,7 @@ fn assistant() -> Writer {
         call: Some("call-1".into()),
         from_mail: false,
         sources: vec!["work".into()],
+        sees: None,
     }
 }
 

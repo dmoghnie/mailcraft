@@ -407,6 +407,16 @@ and `cargo xtask sizes` enforces them.
   write reads the file again and merges with it by fact revision, keeping deletions, so a copy
   the login agent wrote meanwhile isn't lost (`merging.rs`). A locked or newer book is never
   written over; a damaged one is set aside (`reading.rs` reads it entry by entry).
+  The model reads it with `recall` (BM25 over folded words, `recall.rs`) and writes it with
+  `remember`, `update_memory` and `forget_memory` (`tools.rs`), at once and journaled with the
+  chat and call, so the chat's card undoes it; a write knows only the facts its model may read,
+  at most 8 a reply, and its sources are the chat's accounts and those of what it links; a fact
+  recalled adds its accounts to the chat, so a fallback is checked against them. Each chat's
+  instructions hold a summary of the pinned, kept facts its model may read (`summary.rs`), taken
+  at its first question to that model and kept byte for byte, for prompt caching, until the
+  book's epoch moves (the person's own edits, undo, review, deleting all, a removed account) or
+  what that model may read changes; the chat then holds the mail of the accounts its facts came
+  from, as one that recalled them does.
 - **Drafted replies** (`session/ai/drafting.rs`, `ai.autoDrafts`): in an account the person
   turned it on for, a message Needs me marks gets a reply written as above (the message it
   answers, the person's style, gaps in brackets for what only they know), built as Reply

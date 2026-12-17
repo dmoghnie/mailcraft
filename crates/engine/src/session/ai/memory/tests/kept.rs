@@ -8,7 +8,7 @@ use mailcraft_store::Store;
 use serde_json::{Value, json};
 
 use super::super::kept::MEMORY_DOC;
-use super::super::{Book, By, Kind, NewFact, Review, Writer, book_from_bytes};
+use super::super::{Book, By, FACTS_MOST, Fact, Kind, NewFact, Review, Writer, book_from_bytes};
 use crate::chat_seal::{self, ChatKeychain};
 use crate::tests::sample_session;
 use crate::{CmdError, Session};
@@ -294,4 +294,27 @@ fn a_removed_accounts_facts_another_copy_wrote_meanwhile_go_too() {
     assert_eq!(texts(&mut window), ["Likes short replies"]);
     let bytes = file(&flushed(&window));
     assert!(!holds(&bytes, "Ships on"), "neither the fact nor its change");
+}
+
+/// Two copies that each add a fact to a book one short of the most would together hold more
+/// than a file read keeps: the second write is refused, and no fact is lost.
+#[test]
+fn a_write_that_would_pass_the_most_with_another_copys_is_refused() {
+    let window = sample_session("memory-merge-full");
+    let store = window.store.clone().unwrap();
+    let fact = |n: usize| Fact { id: format!("k{n:010}"), text: format!("Fact number {n}"), created: 1, updated: 1, rev: 1, ..Fact::default() };
+    let book = Book { facts: (0..FACTS_MOST - 1).map(|n| (fact(n).id.clone(), fact(n))).collect(), ..Book::default() };
+    store.save_doc_bytes_later(MEMORY_DOC, serde_json::to_vec(&book).unwrap()).unwrap();
+    store.flush_docs();
+    let mut window = reopen(&store, None);
+    let mut agent = reopen(&store, None);
+    assert_eq!(window.memory_book().unwrap().facts.len(), FACTS_MOST - 1);
+    add(&mut agent, "Prefers calls");
+    store.flush_docs();
+    let e = window.run("memory.add", &json!({"text": "Closed in August"})).unwrap_err().to_string();
+    assert!(e.contains("memory is full"), "{e}");
+    let kept: Book = book_from_bytes(&file(&flushed(&window))).unwrap();
+    assert_eq!(kept.facts.len(), FACTS_MOST, "the file as the other copy left it");
+    assert!(kept.facts.values().any(|f| f.text == "Prefers calls"));
+    assert_eq!(window.memory_book().unwrap().facts.len(), FACTS_MOST - 1, "nothing half written");
 }

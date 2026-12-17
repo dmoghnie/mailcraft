@@ -251,7 +251,7 @@ impl Session {
 
     /// Ask chat `id`'s model about it as it is; why not, kept with the chat too.
     pub(super) fn assistant_ask(&mut self, id: &str) -> Result<(), CmdError> {
-        let chat = self.take_chat(id)?;
+        let mut chat = self.take_chat(id)?;
         if let Err(e) = self.plugin_servers_load() {
             self.prefs.ai.mcp.clear();
             log::warn!("MCP plugin library could not be read: {e}");
@@ -259,7 +259,13 @@ impl Session {
         self.kept_load();
         self.skills_load();
         self.standing_load();
+        self.memory_load();
         let asked = self.assistant_profile(&chat).map_err(|e| (e, TraceEnd::Failed)).and_then(|p| {
+            // What it's told of memory is taken once, and kept while it holds: the same each step.
+            // The mail its facts came from is in the chat now, as a recalled fact's is.
+            for source in self.memory_tell(&chat.id, &p) {
+                chat.holds(&source);
+            }
             let (system, tools) = self.asked_with(&chat, &p);
             self.fitted(&chat, &p, system, tools).map(|f| (p, f)).map_err(|e| (e, TraceEnd::ContextFull))
         });
@@ -267,7 +273,6 @@ impl Session {
         let chat_origin = chat.automation_origin.is_some();
         let turns = chat.turns.len();
         let shortened = asked.as_ref().map_or(0, |(_, f)| shortened_count(&chat, &f.request));
-        let mut chat = chat;
         if let Ok((p, f)) = &asked {
             // What a compaction left out stays out of the requests after it.
             compacted(&mut chat, &p.id, f.left);
@@ -314,7 +319,18 @@ impl Session {
 
     /// Replace the first model's estimate when a different fitted request is actually dispatched,
     /// and keep what its compaction left out for that model's next request.
-    pub(crate) fn assistant_fallback_sent(&mut self, q: u64, profile: &AiProfile, request: &AiChat) {
+    /// The accounts the facts it's told of memory come from: the question holds their mail too.
+    pub(crate) fn assistant_fallback_sent(&mut self, q: u64, profile: &AiProfile, request: &AiChat) -> Vec<String> {
+        let mut held = Vec::new();
+        if let Some(id) = self.ai.assistant.asking.get(&q).cloned() {
+            let scoped = self.ai.assistant.chats.get(&id).and_then(|chat| self.scoped_profile(chat, profile.clone()).ok());
+            held = scoped.map(|p| self.memory_tell(&id, &p)).unwrap_or_default();
+            if let Some(chat) = self.ai.assistant.chats.get_mut(&id) {
+                for source in &held {
+                    chat.holds(source);
+                }
+            }
+        }
         if let Some(Ok(f)) = self.assistant_refit(q, profile)
             && let Some(chat) = self.ai.assistant.asking.get(&q).cloned().and_then(|id| self.ai.assistant.chats.get_mut(&id))
         {
@@ -328,6 +344,7 @@ impl Session {
             let now = self.clock.now;
             self.ai.assistant.traces.ask(id, profile, estimated, request.max_tokens, omitted, shortened, now);
         }
+        held
     }
 
     /// Question `q`'s chat fitted again for `profile`, a fallback that may take in less than the
@@ -345,7 +362,8 @@ impl Session {
     fn asked_with(&self, chat: &Chat, profile: &AiProfile) -> (String, Vec<AiTool>) {
         let skill = chat.skill.as_deref().and_then(|name| self.skill_on(name));
         let told = skill.map(|s| skills::told(s, chat.skill_switched)).unwrap_or_default();
-        let mut system = format!("{}{told}", self.assistant_system(profile));
+        let memory = self.memory_said(&chat.id, profile);
+        let mut system = format!("{}{memory}{told}", self.assistant_system(profile));
         if let Some(mailcraft_model::job::BrowserTarget::Mcp(name)) = chat.browser_override.clone().or_else(|| self.prefs.ai.browser_for_chat(chat)) {
             if self.prefs.ai.script_browser_on && self.browser_mcp_error(&name).is_none() && self.mcp_server_names(profile).contains(&name) {
                 system.push_str(&format!("\nFor browser tasks the person selected the MCP server {name}. Discover its tools with find_tools and call them on this server with call_mcp_tool (in a script, mcp()). Its tools use their own browser session. It does not provide a private MailCraft pane or browser() actions."));
@@ -357,7 +375,7 @@ impl Session {
             system.push_str("\nThe person selected a shared Chrome tab. Only named saved scripts can use browser() on it. Actions available: read_title, read_url, read_text with selector, click with selector, and navigate on the shared origin. The person can pause or disconnect in Chrome. If a connection is missing, ask them to connect their tab in this chat.");
         }
         let reach = script::Reach { http: self.prefs.ai.script_web_enabled, browser: self.prefs.ai.script_browser_on };
-        let all = tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available(), reach);
+        let all = tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available(), reach, self.memory_offered(profile));
         let mut tools = skills::tools_of(skill, all);
         if chat.plugin_scope.is_none() {
             tools.extend(skills::use_tool(self.skills(), chat.skill.as_deref()));
@@ -482,7 +500,8 @@ impl Session {
         // person approves them together, at once. Beside one that failed or never ran, nothing
         // was found: the change stands.
         // A script's own calls are its; what it read makes it a find. The plan finds nothing.
-        let mine = |r: &ToolRun| r.part_of.is_none() && r.tool != PLAN_TOOL;
+        // Nor does a write to memory, made at once: it found nothing.
+        let mine = |r: &ToolRun| r.part_of.is_none() && r.tool != PLAN_TOOL && !crate::session::ai::memory::writes_memory(&r.tool);
         let finding = chat
             .runs
             .iter()
