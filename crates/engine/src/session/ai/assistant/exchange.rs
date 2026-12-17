@@ -91,8 +91,14 @@ impl Session {
             self.readable_accounts(profile).iter().map(|a| format!("- {}: {} <{}>", a.config.id, a.config.name, a.config.email)).collect();
         let accounts = if accounts.is_empty() { "none".to_string() } else { accounts.join("\n") };
         let many = if profile.scripts && profile.plugin_accounts.is_none() { MANY_SCRIPTED } else { MANY_UNSCRIPTED };
+        // First, and the same each time, so a server that reuses what it read before keeps them.
+        let ids: Vec<&str> = self.readable_accounts(profile).iter().map(|a| a.config.id.as_str()).collect();
+        let standing = self.standing_said(profile, &ids);
+        // A message it writes (write_message) is written as the person writes, as a draft is.
+        let style = self.style_said();
+        let style = if style.is_empty() { String::new() } else { format!("\n\nWhen you write a message for them:{style}") };
         format!(
-            "{SYSTEM}\n\n{many}\n\nWhat the person says begins with when they sent it: the latest is about now.\n\nThe accounts whose mail you may read:\n{accounts}"
+            "{standing}{SYSTEM}\n\n{many}{style}\n\nWhat the person says begins with when they sent it: the latest is about now.\n\nThe accounts whose mail you may read:\n{accounts}"
         )
     }
 
@@ -238,6 +244,7 @@ impl Session {
         }
         self.kept_load();
         self.skills_load();
+        self.standing_load();
         let asked = self.assistant_profile(&chat).map_err(|e| (e, TraceEnd::Failed)).and_then(|p| {
             let (system, tools) = self.asked_with(&chat, &p);
             self.fitted(&chat, &p, system, tools).map(|f| (p, f)).map_err(|e| (e, TraceEnd::ContextFull))

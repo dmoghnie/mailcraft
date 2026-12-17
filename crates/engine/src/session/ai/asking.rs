@@ -117,6 +117,8 @@ pub struct AiState {
     pub(super) rewrite_dropped: HashSet<u64>,
     /// What each profile used this month (`budget.rs`), and whether it changed since saved.
     pub(super) usage: super::budget::AiUsage,
+    /// The standing instructions (`settings/instructions.rs`).
+    pub(super) standing: super::settings::Standing,
     pub(super) usage_changed: bool,
     /// Which mail arriving needs the person (`needs_me.rs`).
     pub(super) needs_me: super::triage::NeedsMe,

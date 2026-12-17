@@ -5,12 +5,13 @@
 
 use super::*;
 use crate::{CmdError, Session};
-use lock::Kept;
+
 use mailcraft_store::{Store, StoreError};
 
 mod lock;
 
 pub(super) use lock::Lock;
+pub(in crate::session::ai) use lock::{INSTRUCTIONS_DOC, Kept, write as write_sealed};
 
 /// The list of chats kept.
 const HEADS_DOC: &str = "assistant.json";

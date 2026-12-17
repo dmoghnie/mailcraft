@@ -54,6 +54,7 @@ fn drafts(s: &Session) -> Vec<Summary> {
 fn a_reply_is_drafted_for_mail_that_needs_me() {
     let mut s = ready("ai-drafting");
     s.run("ai.setStyle", &json!({"text": "Brief and warm."})).unwrap();
+    s.run("ai.setInstructions", &json!({"text": "Never promise a date.", "account": "sample"})).unwrap();
     let v = s.run("ai.autoDrafts", &json!({"account": "sample", "on": true})).unwrap();
     assert_eq!((v["on"].as_bool(), v["needsMe"].as_bool()), (Some(true), Some(true)), "{v}");
     let before = drafts(&s).len();
@@ -64,6 +65,7 @@ fn a_reply_is_drafted_for_mail_that_needs_me() {
         "{}",
         chat.system
     );
+    assert!(chat.system.starts_with("The person's standing instructions") && chat.system.contains("Never promise a date."), "{}", chat.system);
     let q = &chat.turns[0].text;
     assert!(q.contains("leave a short gap in square brackets") && q.contains(ASKS) && q.contains("Subject: Contract 800"), "{q}");
     answer(&mut s, id, REPLY);

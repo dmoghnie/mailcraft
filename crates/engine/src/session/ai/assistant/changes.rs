@@ -16,10 +16,12 @@ use super::*;
 use crate::Session;
 use crate::session::MoveTarget;
 
+mod instructions;
 mod new_folder;
 mod new_rule;
 mod rule_changes;
 
+pub(super) use instructions::{CHANGE_INSTRUCTIONS, tool as instructions_tool};
 use new_folder::Checked;
 pub(super) use new_folder::{CREATE_FOLDER, NewFolder, folders_first, made_order};
 pub(super) use new_rule::{ADD_RULE, add_rule_schema};
@@ -81,6 +83,11 @@ pub(super) enum Change {
         revision: String,
         parents: Vec<String>,
     },
+    /// The standing instructions, for every account (none) or one, made `text`.
+    Instructions {
+        account: Option<String>,
+        text: String,
+    },
 }
 
 impl Change {
@@ -94,6 +101,7 @@ impl Change {
             Change::Pim { .. }
             | Change::Keep(..)
             | Change::Retire { .. }
+            | Change::Instructions { .. }
             | Change::Folder(_)
             | Change::Rule(_)
             | Change::RuleChanged { .. }
@@ -143,6 +151,7 @@ impl Change {
                 }
             }
             Change::Pim { what, .. } => what.clone(),
+            Change::Instructions { account, text } => s.instructions_line(account.as_deref(), text),
             Change::Folder(f) => f.what(s),
             Change::Rule(r) => new_rule::card_line(s, r),
             Change::RuleChanged { was, now } => rule_changes::change_line(s, was, now),
@@ -192,6 +201,7 @@ impl Session {
             ADD_RULE => self.new_rule_of(chat, input, checked),
             CHANGE_RULE => self.rule_change_of(chat, input, checked),
             DELETE_RULE => self.rule_deletion_of(chat, input),
+            CHANGE_INSTRUCTIONS => self.instructions_change_of(chat, input),
             "delete_messages" => {
                 let keys = self.keys_of(chat, input)?;
                 if let Some(k) = keys.iter().find(|k| self.in_role(k, FolderRole::Trash)) {
@@ -333,6 +343,7 @@ impl Session {
                 Ok(format!("Retired {name}. Its code and history are saved."))
             }
             Change::Pim { change, .. } => return self.apply_pim(*change),
+            Change::Instructions { account, text } => self.instructions_changed(account.as_deref(), &text),
             Change::Folder(f) => self.make_folder(f),
             Change::Rule(r) => self.add_rule_made(*r),
             Change::RuleChanged { was, now } => self.change_rule_made(*was, *now),

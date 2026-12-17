@@ -45,6 +45,7 @@ pub use context::{
     ITEMS_MOST as CONTEXT_ITEMS_MOST, LeftOut,
 };
 pub(super) use context::{MESSAGE_CHARS, cut};
+pub(super) use kept::{INSTRUCTIONS_DOC, Kept, write_sealed};
 pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as assistant_message_link};
 #[doc(hidden)]
 pub use script::run_script_against;

@@ -3,6 +3,8 @@
 
 use super::*;
 
+mod instructions;
+
 const PROOF: &str = "Your proof for the festival poster is ready";
 const STYLE: &str = "- Greets with \"Hello,\"\n- Short and direct\n- Signs off \"Best,\"";
 

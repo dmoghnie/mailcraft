@@ -59,16 +59,16 @@ pub use ai::{
     BrowserPane, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST,
     CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatTurn, ContextItem, Digest, DigestWhen, FactAmount, FactEvent, FactTask, FactTracking, Facts, Fork,
     INSTRUCTIONS_MOST, KeptScript, MONEY_MOST, McpServer, MeaningProgress, Pending, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST,
-    REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportSaid, Rewrite, RewriteHow, RuleProposal, RunState, SKILLS_MOST, SPAM_FOUND_MOST, STEPS_MOST,
-    ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, ServerTools, Skill, SkillTools, SpamCheck,
-    SpamCheckState, SpamFound, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file, ai_server,
-    ai_url_is_local, assistant_message_link, browser_internals, facts_from, money_of_text, money_said,
+    REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportSaid, Rewrite, RewriteHow, RuleProposal, RunState, SKILLS_MOST, SPAM_FOUND_MOST, STANDING_MOST,
+    STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, ServerTools, Skill, SkillTools, SpamCheck,
+    SpamCheckState, SpamFound, StandingInstructions, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file,
+    ai_server, ai_url_is_local, assistant_message_link, browser_internals, facts_from, money_of_text, money_said,
 };
 #[cfg(test)]
 pub(crate) use ai::{NearestFound, QueryVector};
 pub(crate) use ai::{
     about_commands, ai_commands, assistant_commands, digest_commands, drafting_commands, mcp_server_commands, needs_me_commands, rewriting_commands,
-    rule_words_commands, spam_check_commands, style_commands, triage_commands,
+    rule_words_commands, spam_check_commands, standing_commands, style_commands, triage_commands,
 };
 use changing::Batch;
 pub(crate) use changing::NoticeAct;
