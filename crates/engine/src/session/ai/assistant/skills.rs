@@ -11,6 +11,10 @@ use serde_json::{Value, json};
 
 use super::tools::reads;
 use crate::{CmdError, CommandSpec, Session, p};
+
+mod switch;
+
+pub(super) use switch::{USE_SKILL, use_tool};
 /// The most skills kept.
 pub const SKILLS_MOST: usize = 40;
 /// The longest name, and what it does, in characters.
@@ -101,9 +105,11 @@ pub(super) fn checked(s: Skill) -> Result<Skill, String> {
     Ok(Skill { name, about, instructions, tools: s.tools, profile, off: s.off })
 }
 
-/// What a model asked with `skill` is told besides the rest.
-pub(super) fn told(skill: &Skill) -> String {
-    format!("\n\nThe person began this chat with the skill “{}”. Do as it says:\n{}", skill.name, skill.instructions)
+/// What a model asked with `skill` is told besides the rest: the one the chat began with, or
+/// one it `switched` to.
+pub(super) fn told(skill: &Skill, switched: bool) -> String {
+    let how = if switched { "This chat follows the skill" } else { "The person began this chat with the skill" };
+    format!("\n\n{how} “{}”. Do as it says:\n{}", skill.name, skill.instructions)
 }
 
 /// `all`, as `skill` lets the model have them.

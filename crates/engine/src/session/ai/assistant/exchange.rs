@@ -309,7 +309,8 @@ impl Session {
     /// instructions with the rest, and only the skill's tools.
     fn asked_with(&self, chat: &Chat, profile: &AiProfile) -> (String, Vec<AiTool>) {
         let skill = chat.skill.as_deref().and_then(|name| self.skill_on(name));
-        let mut system = format!("{}{}", self.assistant_system(profile), skill.map(skills::told).unwrap_or_default());
+        let told = skill.map(|s| skills::told(s, chat.skill_switched)).unwrap_or_default();
+        let mut system = format!("{}{told}", self.assistant_system(profile));
         if let Some(mailcraft_model::job::BrowserTarget::Mcp(name)) = chat.browser_override.clone().or_else(|| self.prefs.ai.browser_for_chat(chat)) {
             if self.prefs.ai.script_browser_on && self.browser_mcp_error(&name).is_none() && self.mcp_names(profile).contains(&name) {
                 system.push_str(&format!("\nFor browser tasks the person selected the MCP server {name}. Discover its tools with find_tools() and call mcp with this server. Its tools use their own browser session. It does not provide a private MailCraft pane or browser() actions."));
@@ -321,6 +322,9 @@ impl Session {
             system.push_str("\nThe person selected a shared Chrome tab. Only named saved scripts can use browser() on it. Actions available: read_title, read_url, read_text with selector, click with selector, and navigate on the shared origin. The person can pause or disconnect in Chrome. If a connection is missing, ask them to connect their tab in this chat.");
         }
         let mut tools = skills::tools_of(skill, tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available()));
+        if chat.plugin_scope.is_none() {
+            tools.extend(skills::use_tool(self.skills(), chat.skill.as_deref()));
+        }
         tools.retain(|tool| self.plugin_chat_tool(chat, &tool.name));
         self.store_told(&mut tools);
         (system, tools)
@@ -610,6 +614,9 @@ impl Session {
                 (RunState::Failed, "The plugin no longer permits this action.".into(), Vec::new())
             } else if approve && c.name == script::MCP {
                 let (state, result) = self.mcp_approve(&chat, c);
+                (state, result, Vec::new())
+            } else if approve && c.name == skills::USE_SKILL {
+                let (state, result) = self.skill_switch_approved(&mut chat, c);
                 (state, result, Vec::new())
             } else if approve
                 && c.name == script::KEEP_SCRIPT

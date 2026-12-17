@@ -260,8 +260,12 @@ and `cargo xtask sizes` enforces them.
   English and shown in the window's language): a name, what it does, instructions, its tools
   (every one, or those that read) and its model. `assistant.send {"skill"}` begins a chat with
   one (`Chat::skill`); each question about that chat, its fallback's too, is told the skill's
-  instructions after the rest and given only its tools. `skill.*` lists, changes, turns off and
-  deletes them, as Options' Skills card does.
+  instructions after the rest and given only its tools. The model finds them itself too
+  (`skills/switch.rs`): `use_skill` names each skill that's on, with what it does in a line, and
+  a skill's instructions are told only once the chat switches to it (`Chat::skill_switched`),
+  keeping the chat's model. From a skill that only reads, a switch to one that may propose
+  changes is proposed, for the person to approve as a change is; a plugin's chat keeps its own.
+  `skill.*` lists, changes, turns off and deletes them, as Options' Skills card does.
 - **Chats stay on this computer**: `assistant.json` lists them, each in `assistant-<id>.json`
   (read when first wanted, its file removed when it's deleted); never in the record or the log.
   Where the app gives the session the system keychain (`Session::lock_chats_with`), each file is

@@ -324,6 +324,7 @@ impl Session {
             "find_tasks" => self.tool_find_tasks(chat, profile, &input),
             "find_notes" => self.tool_find_notes(chat, profile, &input),
             "selected_messages" => self.tool_selected(chat, profile),
+            super::skills::USE_SKILL => self.tool_use_skill(chat, &input),
             changes::LIST_RULES => self.tool_list_rules(chat, profile, &input),
             pim_changes::FIND_DEALS => self.tool_find_deals(chat, profile, &input),
             name if pim_changes::DEAL_CHANGES.contains(&name) => match self.change_of(chat, name, &input) {

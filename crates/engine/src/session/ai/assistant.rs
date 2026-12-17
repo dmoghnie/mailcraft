@@ -113,9 +113,12 @@ pub struct Chat {
     /// The profile it asks; none: the one chat work goes to (AI settings).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub profile: Option<String>,
-    /// The skill it was begun with, by name: its instructions told the model, and its tools.
+    /// The skill it follows, by name: its instructions told the model, and its tools.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub skill: Option<String>,
+    /// Its skill is one the model switched to (`use_skill`), not the one it was begun with.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub skill_switched: bool,
     pub turns: Vec<ChatTurn>,
     /// The tools it called, as each went, in the order called.
     pub runs: Vec<ToolRun>,
