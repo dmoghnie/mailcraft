@@ -272,6 +272,25 @@ pub fn window_start(root: &Path, ask: impl FnMut() -> std::io::Result<Answer>, w
     Ok(WindowStart::Ours(lease, gone))
 }
 
+/// How far apart [`take_over`] looks at a window's lock twice.
+const MOMENT: Duration = Duration::from_millis(30);
+
+/// A window (or the CLI) starting on `root`, as [`window_start`] does it with the background
+/// process asked over its socket ([`ask_to_yield`]) and waited for [`YIELD_WAIT`]; but at once
+/// [`WindowStart::Elsewhere`] when another window (or the CLI) holds the window lock: a launch
+/// handing a link to the running window doesn't wait [`TAKE_WAIT`] for it. Held only while it's
+/// looked at twice, a moment apart: a background process on standby takes it for a moment to
+/// learn it's free, and a window that took that for another would go on without the lock.
+pub fn take_over(root: &Path) -> std::io::Result<WindowStart> {
+    if foreground_held(root) && {
+        std::thread::sleep(MOMENT);
+        foreground_held(root)
+    } {
+        return Ok(WindowStart::Elsewhere);
+    }
+    window_start(root, || ask_to_yield(root), YIELD_WAIT)
+}
+
 /// Ask the background process on `root` to yield, again while it isn't reached, and wait at most
 /// `wait` for its lock to go: whether it went. Once answered (or not answered in time, which
 /// asking again would only wait out again) it isn't asked again.

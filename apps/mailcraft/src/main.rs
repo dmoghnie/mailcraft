@@ -358,9 +358,12 @@ fn main() -> eframe::Result {
     {
         self_update::renamed::carry_over_flatpak(r);
     }
+    // The data folder the window's alone (design H): work in the background on it is asked to let
+    // it go, and waited for, before anything here opens it. Held until MailCraft ends.
+    let _window_lock = launch.root.as_deref().and_then(startup::taking_over::take);
     // One MailCraft per data folder: started again, it brings the running one forward and leaves,
     // before it moves, logs or opens anything there (`single_instance.rs`).
-    let instance = match launch.root.as_deref().map(|r| single_instance::claim(r, &launch.handed, launch.starts_minimised())) {
+    let instance = match launch.root.as_deref().map(|r| startup::taking_over::claim(r, &launch.handed, launch.starts_minimised())) {
         Some(single_instance::Claim::Shown) => {
             say(if launch.starts_minimised() {
                 "MailCraft is already running: its window is left as it is"

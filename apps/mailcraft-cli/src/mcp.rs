@@ -38,6 +38,7 @@ use craft_control::client::{CallError, Connection, Request, Waits};
 use craft_mcp_server::{Info, Server, Tools, text_result};
 use mailcraft_engine::store::Store;
 use mailcraft_engine::{Prefs, Session};
+use mailcraft_net::instance::presence;
 use serde_json::{Value, json};
 
 const INFO: Info = Info { name: "mailcraft", title: "MailCraft", version: env!("CARGO_PKG_VERSION"), max_line: 4 << 20 };
@@ -347,6 +348,9 @@ impl MailTools {
     /// Read the data folder here, for this one call: MailCraft isn't open on it with agents let in.
     fn here(&self, tool: &str, args: &Value) -> Result<Value, String> {
         let prefs = agents_prefs(&self.root)?;
+        // Taken from MailCraft working in the background for this call, which works again a
+        // while after (design H). Let go last, after the store.
+        let _taken = crate::take_over(&self.root);
         let (store, mut s) = self.open_here()?;
         s.prefs = prefs;
         // AI agents turned off by the organisation stay off, whatever the person's setting. Only
@@ -429,8 +433,10 @@ impl MailTools {
             return Err(READS_ONLY.into());
         }
         // A window on this data folder that doesn't let agents in yet may be opening still: it's
-        // waited for, never started again (that would bring it to the front).
-        let open = mailcraft_net::instance::running(&self.root);
+        // waited for, never started again (that would bring it to the front). MailCraft working
+        // in the background answers on the same socket, but asks nobody: the window is started,
+        // and takes over.
+        let open = mailcraft_net::instance::running(&self.root) && !presence::background_held(&self.root);
         // The open window's data file isn't read here: only the window's own lock is looked at.
         if open && self.agents_locked_off_for(&[]) {
             return Err(NOT_LET_IN.into());
@@ -438,9 +444,14 @@ impl MailTools {
         if !open {
             // A profile of one of the accounts' domains may lock agents out, and MailCraft's
             // window would never let them in: the accounts are read here, and let go of, first.
-            let (store, s) = self.open_here()?;
-            let locked_off = self.agents_locked_off(&s);
-            drop((s, store));
+            // Let go before the window starts: one that found the folder held would take none.
+            let locked_off = {
+                let _taken = crate::take_over(&self.root);
+                let (store, s) = self.open_here()?;
+                let locked_off = self.agents_locked_off(&s);
+                drop((s, store));
+                locked_off
+            };
             if locked_off {
                 return Err(NOT_LET_IN.into());
             }
@@ -484,7 +495,19 @@ impl MailTools {
         let Some(w) = self.find_window()? else {
             return Err(format!("{name} needs MailCraft's window: MailCraft stopped letting AI agents in before this call, so nothing ran"));
         };
-        Self::ask_window(w, &cancelled, method, params)
+        match Self::ask_window(w, &cancelled, method, params.clone()) {
+            // MailCraft working in the background answers what needs the person so, at once and
+            // running nothing: the window is started, takes over, and is asked instead.
+            Err(e) if e == presence::WINDOW_NEEDED => {
+                self.window = None;
+                self.start_window(name, !reads_only(method))?;
+                let Some(w) = self.find_window()? else {
+                    return Err(format!("{name} needs MailCraft's window: MailCraft stopped letting AI agents in before this call, so nothing ran"));
+                };
+                Self::ask_window(w, &cancelled, method, params)
+            }
+            asked => asked,
+        }
     }
 }
 

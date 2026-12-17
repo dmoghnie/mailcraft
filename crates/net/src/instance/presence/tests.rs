@@ -301,3 +301,33 @@ fn a_background_process_not_listening_yet_is_asked_again() {
     assert_eq!(*asks.lock().unwrap(), 3, "asked until reached, then no more");
     let _ = std::fs::remove_dir_all(root);
 }
+
+/// Another window (or the CLI) holding the window lock is told at once, not after [`TAKE_WAIT`]:
+/// a launch handing a link to the running window isn't kept waiting. With nobody there the
+/// lock is taken; a moment's hold, as a background process on standby's, isn't another window.
+#[test]
+fn a_window_held_elsewhere_is_told_at_once() {
+    let root = root("take-over");
+    let other = take_foreground(&root).unwrap().unwrap();
+    let t = Instant::now();
+    assert!(matches!(take_over(&root).unwrap(), WindowStart::Elsewhere));
+    assert!(t.elapsed() < TAKE_WAIT, "{:?}", t.elapsed());
+    drop(other);
+    let WindowStart::Ours(lease, Background::None) = take_over(&root).unwrap() else { panic!("nobody is there") };
+    assert!(lease.holds() && foreground_held(&root));
+    drop(lease);
+    // Held for a moment only, as standby takes it to learn it's free.
+    let moment = std::thread::spawn({
+        let root = root.clone();
+        move || {
+            let held = take_foreground(&root).unwrap();
+            std::thread::sleep(Duration::from_millis(5));
+            drop(held);
+        }
+    });
+    std::thread::sleep(Duration::from_millis(1));
+    let started = take_over(&root).unwrap();
+    moment.join().unwrap();
+    assert!(matches!(started, WindowStart::Ours(_, Background::None)), "{started:?}");
+    let _ = std::fs::remove_dir_all(root);
+}

@@ -259,3 +259,41 @@ fn what_automations_proposed_is_noted_for_the_window() {
     assert!(proposals::take(&root).is_empty());
     let _ = std::fs::remove_dir_all(root);
 }
+
+/// A launch with a link reaching the background process through the socket (before it took the
+/// window's lock, as an older launch does) is told to wait: once the background has let go, it
+/// claims the socket itself and its own window opens the link. And a window taking its lock
+/// first has the background let go before anything opens.
+#[test]
+fn a_launch_reaching_the_background_gets_the_data_folder() {
+    use crate::startup::{args::Handed, single_instance::Claim, taking_over};
+    let root = folder("launch");
+    with_mail(&root);
+    let mut w = working(&root);
+    let background = std::thread::spawn(move || {
+        let ended = w.work();
+        w.shut_down(ended);
+        drop(w);
+        ended
+    });
+    let handed = Handed::opening(vec!["mailto:ana@studio.example".into()]);
+    match taking_over::claim(&root, &handed, false) {
+        Claim::Primary(server) => server.close(),
+        _ => panic!("this launch's window answers now"),
+    }
+    assert_eq!(background.join().unwrap(), Ended::Yield);
+    assert!(!presence::background_held(&root));
+
+    let mut w = working(&root);
+    let background = std::thread::spawn(move || {
+        let ended = w.work();
+        w.shut_down(ended);
+        drop(w);
+        ended
+    });
+    let lock = taking_over::take(&root).expect("the window's lock");
+    assert_eq!(background.join().unwrap(), Ended::Yield);
+    assert!(window_opens(&root, Duration::from_secs(10)));
+    drop(lock);
+    let _ = std::fs::remove_dir_all(root);
+}
