@@ -100,6 +100,12 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             let entries: Vec<_> = s.ai.log.iter().map(|(_, e)| e).collect();
             Ok(json!({"entries": entries}))
         }),
+        CommandSpec::new("ai.spending", "Show what MailCraft's AI used and cost", WHERE, |s, v| {
+            let range = p::str(v, "range").unwrap_or("month");
+            let range = super::UsageRange::from_code(range).ok_or_else(|| CmdError::Params("`range`: today, month or year".into()))?;
+            Ok(json!(s.ai_usage_report(range)))
+        })
+        .params(r#"{"range"?: "today" | "month" (by day; the default) | "year" (the months kept, by month)} (questions, tokens, cached tokens and cost, by model profile, by feature and over time)"#),
     ]
 }
 

@@ -301,7 +301,7 @@ impl Session {
         };
         let received = result.as_ref().map_or(0, |a| a.received);
         self.ai_settle(w.logged, if result.is_ok() { "answered" } else { "failed" }, received);
-        let cost = result.as_ref().ok().and_then(|a| self.ai_count(&w.profile, w.chat.size(), a));
+        let cost = result.as_ref().ok().and_then(|a| self.ai_count(&w.profile, &w.purpose, w.chat.size(), a));
         let bounds = AnswerBounds::of(self.prefs.ai.profile(&w.profile), cost);
         // A chat stopped or deleted is let go: its mail goes to no other model.
         if result.is_err()

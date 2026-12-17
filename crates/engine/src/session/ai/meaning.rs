@@ -181,7 +181,7 @@ impl Session {
                     }
                 }
             }
-            self.ai_count(&profile, usize::try_from(sent).unwrap_or(usize::MAX), &AiAnswer::default());
+            self.ai_count(&profile, PURPOSE, usize::try_from(sent).unwrap_or(usize::MAX), &AiAnswer::default());
             self.ai.meaning.hits.changed(account);
             // Its budget used: it stops.
             if self.prefs.ai.profile(&profile).is_some_and(|p| self.ai_over_budget(p)) {

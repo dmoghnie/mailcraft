@@ -2,7 +2,8 @@
 //! month and today, as its server counted (or a token for every three bytes, where it doesn't
 //! say), kept in `ai-usage.json`; and, where the person gave its prices, what that cost, against
 //! limits of its own for a month and a day ([`money`]). A profile that has used any isn't asked:
-//! the model it falls back to is, or none.
+//! the model it falls back to is, or none. What each used, day by day and by feature, is kept
+//! too ([`history`]).
 
 use std::collections::BTreeMap;
 
@@ -12,8 +13,11 @@ use serde::{Deserialize, Serialize};
 use super::{AiProfile, AiTask};
 use crate::Session;
 
+mod history;
 mod money;
 
+pub(crate) use history::AUTOMATION_PURPOSE;
+pub use history::{AiFeature, HISTORY_MONTHS, UsageDay, UsageRange, UsageReport, Used};
 pub use money::{AiPrices, MONEY_MOST, money_of_text, money_said};
 
 pub(crate) const AI_USAGE_DOC: &str = "ai-usage.json";
@@ -34,6 +38,9 @@ pub(crate) struct AiUsage {
     /// are in: only those with prices.
     cost: BTreeMap<String, u64>,
     cost_today: BTreeMap<String, u64>,
+    /// Each day's, by profile and feature ([`history`]).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    history: Vec<UsageDay>,
 }
 
 /// The profiles that have used a budget or a spending limit, by id: which one, as an error says
@@ -108,10 +115,11 @@ impl Session {
         self.prefs.ai.route(task, account, &self.ai_spent())
     }
 
-    /// An answer `profile` gave counted against its budget: its tokens as its server said, the
-    /// question's (`asked`, in bytes) and the answer's, each estimated where it didn't; and what
-    /// they cost, where its prices are known, which is given back (in millionths).
-    pub(super) fn ai_count(&mut self, profile: &str, asked: usize, a: &AiAnswer) -> Option<u64> {
+    /// An answer `profile` gave, to a question for `purpose`, counted against its budget: its
+    /// tokens as its server said, the question's (`asked`, in bytes) and the answer's, each
+    /// estimated where it didn't; and what they cost, where its prices are known, which is given
+    /// back (in millionths). Kept in the history too.
+    pub(super) fn ai_count(&mut self, profile: &str, purpose: &str, asked: usize, a: &AiAnswer) -> Option<u64> {
         let bytes = |n: usize| u64::try_from(n).unwrap_or(u64::MAX).div_ceil(BYTES_A_TOKEN);
         let answered = a.text.len().saturating_add(a.thinking.len());
         let (read, written) = (a.input_tokens.unwrap_or_else(|| bytes(asked)), a.output_tokens.unwrap_or_else(|| bytes(answered)));
@@ -132,6 +140,8 @@ impl Session {
         if let Some(c) = cost {
             add(&mut [&mut u.cost, &mut u.cost_today], profile, c);
         }
+        let used = Used { asks: 1, tokens: read.saturating_add(written), cached: a.cached_tokens.unwrap_or(0).min(read), cost: cost.unwrap_or(0) };
+        history::record(&mut u.history, day, profile, AiFeature::of_purpose(purpose), used);
         self.ai.usage_changed = true;
         cost
     }

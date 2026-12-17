@@ -4,6 +4,8 @@
 
 use super::*;
 
+mod history;
+
 /// Question `id` answered, the server counting `tokens` in all.
 fn answered(s: &mut Session, id: u64, tokens: u64) {
     let answer = AiAnswer { text: "Done.".into(), input_tokens: Some(tokens), output_tokens: Some(0), ..AiAnswer::default() };

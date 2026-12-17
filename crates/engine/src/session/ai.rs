@@ -34,7 +34,7 @@ pub use assistant::{
     ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, Skill, SkillTools, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool,
     assistant_message_link, browser_internals,
 };
-pub use budget::{AiPrices, MONEY_MOST, money_of_text, money_said};
+pub use budget::{AiFeature, AiPrices, HISTORY_MONTHS, MONEY_MOST, UsageDay, UsageRange, UsageReport, Used, money_of_text, money_said};
 pub(crate) use commands::commands as ai_commands;
 pub(crate) use digest::commands as digest_commands;
 pub use digest::{Digest, DigestWhen};

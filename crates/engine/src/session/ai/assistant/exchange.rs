@@ -250,6 +250,7 @@ impl Session {
             self.fitted(&chat, &p, system, tools).map(|f| (p, f)).map_err(|e| (e, TraceEnd::ContextFull))
         });
         let accounts = chat.accounts.clone();
+        let chat_origin = chat.automation_origin.is_some();
         let turns = chat.turns.len();
         let shortened = asked.as_ref().map_or(0, |(_, f)| shortened_count(&chat, &f.request));
         let mut chat = chat;
@@ -262,7 +263,9 @@ impl Session {
             Ok((p, Fitted { request: c, .. })) => {
                 let estimated = estimate(&c);
                 self.ai.assistant.traces.ask(id, &p, estimated, c.max_tokens, turns.saturating_sub(c.turns.len()), shortened);
-                let q = self.ai_ask_profile(&p, accounts, PURPOSE, c, true);
+                // An automation's chat is counted apart from the person's own (AI settings › Spending).
+                let purpose = if chat_origin { crate::session::ai::budget::AUTOMATION_PURPOSE } else { PURPOSE };
+                let q = self.ai_ask_profile(&p, accounts, purpose, c, true);
                 self.ai.assistant.asking.insert(q, id.to_string());
                 self.ai.assistant.estimates.insert(q, estimated);
                 Ok(())
