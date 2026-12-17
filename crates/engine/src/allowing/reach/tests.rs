@@ -188,7 +188,12 @@ fn the_assistant_reaches_only_undoable_commands_off_the_selection() {
         assert!(registry.get(id).is_some(), "{id} isn't a command");
         assert!(!coverable.contains(&id), "{id}");
     }
-    assert!(coverable.contains(&"mail.editSubject") && coverable.contains(&"event.move"), "{coverable:?}");
+    assert!(coverable.contains(&"mail.editSubject"), "{coverable:?}");
+    // Nor an event's or a contact's change (the owner's default: they stay asked), though Undo
+    // puts them back.
+    for id in ["event.move", "contactGroup.create", "contactGroup.add", "contactGroup.rename"] {
+        assert!(!coverable.contains(&id), "{id}: {coverable:?}");
+    }
 }
 
 #[test]

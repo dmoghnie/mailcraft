@@ -18,6 +18,10 @@ pub const PERSON_PREFIXES: [&str; 11] =
 /// learn from it). Each is still asked every time.
 pub const ALWAYS_ASKED: [&str; 5] = ["mail.delete", "mail.junk", "mail.sweepPile", "notice.act", "contactGroup.delete"];
 
+/// Commands on events and contacts: Undo puts them back, but Always allow never covers them
+/// (the owner's default: events and contacts stay asked), so each is asked every time.
+pub const ASKED_PREFIXES: [&str; 3] = ["event.", "contact.", "contactGroup."];
+
 /// Why the assistant may not reach `spec`, from the command alone: none, it may be offered.
 pub fn unreachable_why(spec: &CommandSpec) -> Option<&'static str> {
     if spec.reach != CommandReach::Undoable {
@@ -33,9 +37,9 @@ pub fn unreachable_why(spec: &CommandSpec) -> Option<&'static str> {
 }
 
 /// Whether an Always allow rule may name `spec` (`Allowable::Command`): one the assistant may
-/// reach that doesn't delete or move to Junk Email.
+/// reach that doesn't delete or move to Junk Email, nor change an event or a contact.
 pub fn coverable(spec: &CommandSpec) -> bool {
-    unreachable_why(spec).is_none() && !ALWAYS_ASKED.contains(&spec.id)
+    unreachable_why(spec).is_none() && !ALWAYS_ASKED.contains(&spec.id) && !ASKED_PREFIXES.iter().any(|p| spec.id.starts_with(p))
 }
 
 #[cfg(test)]
