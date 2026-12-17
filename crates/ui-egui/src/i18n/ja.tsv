@@ -3621,3 +3621,17 @@ count	occurrences	回
 	answered {when}	{when} に返信
 	read {when}	{when} に開封
 	{names} and {n} more	{names} ほか {n} 人
+	the first message of a conversation is always approved by the person	会話の最初のメッセージは常にあなたが承認します
+	the loop is paused	ループは一時停止中です
+	sending by MailCraft's AI is paused	MailCraft の AI による送信は一時停止中です
+	it's from another account than the one approved	承認されたものとは別のアカウントから送られます
+	it's from another address than the one approved	承認されたものとは別のアドレスから送られます
+	the approval for this conversation expired	この会話の承認の期限が切れました
+	the follow-ups approved for this conversation are used up	この会話で承認されたフォローアップを使い切りました
+	it isn't a reply in the approved conversation	承認された会話への返信ではありません
+	it has no recipients	宛先がありません
+	it has Bcc recipients	BCC の宛先があります
+	it has attachments	添付ファイルがあります
+	woken by mail, it read mail outside this conversation	メールで起動された AI がこの会話以外のメールを読みました
+	too many sent from this account in the last hour	このアカウントから過去 1 時間に送信した数が多すぎます
+	too many sent from this account today	このアカウントから今日送信した数が多すぎます

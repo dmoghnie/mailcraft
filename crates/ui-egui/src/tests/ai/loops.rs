@@ -145,6 +145,8 @@ fn open_loops_reads_in_dark_and_in_german() {
         assert!(has(&texts, title) && has(&texts, approve), "{dark} {lang}: {texts:?}");
         if lang == "de" {
             assert!(!has(&texts, "Approve the first message") && !has(&texts, "Follow-ups without asking"), "{texts:?}");
+            // Why it's asked, the engine's words, in German too.
+            assert!(has(&texts, "Gefragt, denn die erste Nachricht einer Unterhaltung wird immer von Ihnen genehmigt"), "{texts:?}");
         }
         let ours =
             ["Get the storyboard", "Chase the invoice", "Hear back", "Book the studio", "Then up to", "Danach gehen", "Follow-ups", "Nachfassungen"];

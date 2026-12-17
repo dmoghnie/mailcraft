@@ -3559,7 +3559,7 @@ count	occurrences	keer
 	Approve this message	Dit bericht goedkeuren
 	Ask before every message the AI sends	Vragen vóór elk bericht dat de AI verstuurt
 	Ask for read receipts	Leesbevestigingen vragen
-	Asked because {why}	Gevraagd omdat {why}
+	Asked because {why}	Gevraagd, want {why}
 	Asked for your approval	Je goedkeuring gevraagd
 	Cancel send	Verzenden annuleren
 	Couldn't be sent	Kon niet worden verzonden
@@ -3620,3 +3620,17 @@ count	occurrences	keer
 	answered {when}	beantwoord {when}
 	read {when}	gelezen {when}
 	{names} and {n} more	{names} en nog {n}
+	the first message of a conversation is always approved by the person	het eerste bericht van een gesprek keurt u altijd zelf goed
+	the loop is paused	de lus is gepauzeerd
+	sending by MailCraft's AI is paused	verzenden door de AI van MailCraft is gepauzeerd
+	it's from another account than the one approved	het komt van een ander account dan het goedgekeurde
+	it's from another address than the one approved	het komt van een ander adres dan het goedgekeurde
+	the approval for this conversation expired	de goedkeuring voor dit gesprek is verlopen
+	the follow-ups approved for this conversation are used up	de goedgekeurde opvolgingen voor dit gesprek zijn op
+	it isn't a reply in the approved conversation	het is geen antwoord in het goedgekeurde gesprek
+	it has no recipients	het heeft geen geadresseerden
+	it has Bcc recipients	het heeft Bcc-geadresseerden
+	it has attachments	het heeft bijlagen
+	woken by mail, it read mail outside this conversation	gewekt door een bericht, heeft de AI mail buiten dit gesprek gelezen
+	too many sent from this account in the last hour	er zijn het afgelopen uur te veel berichten van dit account verzonden
+	too many sent from this account today	er zijn vandaag te veel berichten van dit account verzonden

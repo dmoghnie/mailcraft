@@ -3627,3 +3627,17 @@ count	occurrences	apariții
 	answered {when}	a răspuns {when}
 	read {when}	citit {when}
 	{names} and {n} more	{names} și încă {n}
+	the first message of a conversation is always approved by the person	primul mesaj al unei conversații este aprobat întotdeauna de tine
+	the loop is paused	bucla este în pauză
+	sending by MailCraft's AI is paused	trimiterea de către AI-ul MailCraft este în pauză
+	it's from another account than the one approved	vine din alt cont decât cel aprobat
+	it's from another address than the one approved	vine de la altă adresă decât cea aprobată
+	the approval for this conversation expired	aprobarea pentru această conversație a expirat
+	the follow-ups approved for this conversation are used up	revenirile aprobate pentru această conversație s-au epuizat
+	it isn't a reply in the approved conversation	nu este un răspuns în conversația aprobată
+	it has no recipients	nu are destinatari
+	it has Bcc recipients	are destinatari Bcc
+	it has attachments	are atașamente
+	woken by mail, it read mail outside this conversation	trezit de un mesaj, AI-ul a citit e-mailuri din afara acestei conversații
+	too many sent from this account in the last hour	prea multe mesaje trimise din acest cont în ultima oră
+	too many sent from this account today	prea multe mesaje trimise din acest cont astăzi

@@ -3638,3 +3638,17 @@ count	occurrences	повторений
 	answered {when}	ответ {when}
 	read {when}	прочитано {when}
 	{names} and {n} more	{names} и ещё {n}
+	the first message of a conversation is always approved by the person	первое сообщение беседы всегда одобряете вы
+	the loop is paused	цикл приостановлен
+	sending by MailCraft's AI is paused	отправка ИИ MailCraft приостановлена
+	it's from another account than the one approved	оно из другой учётной записи, не из одобренной
+	it's from another address than the one approved	оно с другого адреса, не с одобренного
+	the approval for this conversation expired	одобрение этой беседы истекло
+	the follow-ups approved for this conversation are used up	одобренные для этой беседы напоминания закончились
+	it isn't a reply in the approved conversation	это не ответ в одобренной беседе
+	it has no recipients	у него нет получателей
+	it has Bcc recipients	у него есть получатели скрытой копии
+	it has attachments	у него есть вложения
+	woken by mail, it read mail outside this conversation	запущенный письмом ИИ читал почту вне этой беседы
+	too many sent from this account in the last hour	с этой учётной записи за последний час отправлено слишком много
+	too many sent from this account today	с этой учётной записи сегодня отправлено слишком много

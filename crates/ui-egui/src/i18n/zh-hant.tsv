@@ -3633,3 +3633,17 @@ count	occurrences	次
 	answered {when}	{when} 已回覆
 	read {when}	{when} 已讀
 	{names} and {n} more	{names} 等另外 {n} 人
+	the first message of a conversation is always approved by the person	交談的第一封郵件一律由你核准
+	the loop is paused	跟進已暫停
+	sending by MailCraft's AI is paused	MailCraft 的 AI 傳送已暫停
+	it's from another account than the one approved	它來自已核准帳戶以外的帳戶
+	it's from another address than the one approved	它來自已核准地址以外的地址
+	the approval for this conversation expired	此交談的核准已過期
+	the follow-ups approved for this conversation are used up	此交談已核准的跟進已用完
+	it isn't a reply in the approved conversation	它不是已核准交談中的回覆
+	it has no recipients	它沒有收件者
+	it has Bcc recipients	它有密件副本收件者
+	it has attachments	它有附件
+	woken by mail, it read mail outside this conversation	由郵件喚醒的 AI 讀取了此交談以外的郵件
+	too many sent from this account in the last hour	過去一小時從此帳戶傳送的郵件過多
+	too many sent from this account today	今天從此帳戶傳送的郵件過多

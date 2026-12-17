@@ -3564,7 +3564,7 @@ count	occurrences	Terminen
 	Approve this message	Diese Nachricht genehmigen
 	Ask before every message the AI sends	Vor jeder Nachricht der KI fragen
 	Ask for read receipts	Lesebestätigungen anfordern
-	Asked because {why}	Gefragt, weil {why}
+	Asked because {why}	Gefragt, denn {why}
 	Asked for your approval	Ihre Genehmigung angefragt
 	Cancel send	Senden abbrechen
 	Couldn't be sent	Konnte nicht gesendet werden
@@ -3625,3 +3625,17 @@ count	occurrences	Terminen
 	answered {when}	beantwortet {when}
 	read {when}	gelesen {when}
 	{names} and {n} more	{names} und {n} weitere
+	the first message of a conversation is always approved by the person	die erste Nachricht einer Unterhaltung wird immer von Ihnen genehmigt
+	the loop is paused	der Vorgang ist pausiert
+	sending by MailCraft's AI is paused	das Senden durch die KI von MailCraft ist pausiert
+	it's from another account than the one approved	sie kommt von einem anderen als dem genehmigten Konto
+	it's from another address than the one approved	sie kommt von einer anderen als der genehmigten Adresse
+	the approval for this conversation expired	die Genehmigung für diese Unterhaltung ist abgelaufen
+	the follow-ups approved for this conversation are used up	die für diese Unterhaltung genehmigten Nachfassungen sind aufgebraucht
+	it isn't a reply in the approved conversation	sie ist keine Antwort in der genehmigten Unterhaltung
+	it has no recipients	sie hat keine Empfänger
+	it has Bcc recipients	sie hat Bcc-Empfänger
+	it has attachments	sie hat Anlagen
+	woken by mail, it read mail outside this conversation	von einer Nachricht geweckt, hat die KI Mail außerhalb dieser Unterhaltung gelesen
+	too many sent from this account in the last hour	von diesem Konto wurden in der letzten Stunde zu viele Nachrichten gesendet
+	too many sent from this account today	von diesem Konto wurden heute zu viele Nachrichten gesendet

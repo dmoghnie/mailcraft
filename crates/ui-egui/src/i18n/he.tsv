@@ -3620,3 +3620,17 @@ count	occurrences	פעמים
 	answered {when}	השיב {when}
 	read {when}	נקרא {when}
 	{names} and {n} more	{names} ועוד {n}
+	the first message of a conversation is always approved by the person	את ההודעה הראשונה בשיחה מאשרים תמיד בעצמך
+	the loop is paused	המעקב מושהה
+	sending by MailCraft's AI is paused	השליחה על ידי ה-AI של MailCraft מושהית
+	it's from another account than the one approved	היא נשלחת מחשבון אחר מזה שאושר
+	it's from another address than the one approved	היא נשלחת מכתובת אחרת מזו שאושרה
+	the approval for this conversation expired	האישור לשיחה זו פג
+	the follow-ups approved for this conversation are used up	המעקבים שאושרו לשיחה זו נוצלו
+	it isn't a reply in the approved conversation	היא אינה תשובה בשיחה שאושרה
+	it has no recipients	אין לה נמענים
+	it has Bcc recipients	יש לה נמעני עותק מוסתר
+	it has attachments	יש לה קבצים מצורפים
+	woken by mail, it read mail outside this conversation	ה-AI, שהתעורר בעקבות הודעה, קרא דואר מחוץ לשיחה זו
+	too many sent from this account in the last hour	נשלחו יותר מדי הודעות מחשבון זה בשעה האחרונה
+	too many sent from this account today	נשלחו יותר מדי הודעות מחשבון זה היום

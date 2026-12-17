@@ -3624,3 +3624,17 @@ count	occurrences	회
 	answered {when}	{when}에 답장
 	read {when}	{when}에 읽음
 	{names} and {n} more	{names} 외 {n}명
+	the first message of a conversation is always approved by the person	대화의 첫 메시지는 항상 사용자가 승인합니다
+	the loop is paused	루프가 일시 중지되었습니다
+	sending by MailCraft's AI is paused	MailCraft AI의 보내기가 일시 중지되었습니다
+	it's from another account than the one approved	승인된 계정과 다른 계정에서 보냅니다
+	it's from another address than the one approved	승인된 주소와 다른 주소에서 보냅니다
+	the approval for this conversation expired	이 대화의 승인이 만료되었습니다
+	the follow-ups approved for this conversation are used up	이 대화에 승인된 후속 메시지를 모두 사용했습니다
+	it isn't a reply in the approved conversation	승인된 대화의 회신이 아닙니다
+	it has no recipients	받는 사람이 없습니다
+	it has Bcc recipients	숨은 참조 받는 사람이 있습니다
+	it has attachments	첨부 파일이 있습니다
+	woken by mail, it read mail outside this conversation	메일로 깨어난 AI가 이 대화 밖의 메일을 읽었습니다
+	too many sent from this account in the last hour	지난 1시간 동안 이 계정에서 너무 많이 보냈습니다
+	too many sent from this account today	오늘 이 계정에서 너무 많이 보냈습니다

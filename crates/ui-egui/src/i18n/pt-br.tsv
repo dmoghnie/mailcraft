@@ -3625,3 +3625,17 @@ count	occurrences	ocorrências
 	answered {when}	respondido {when}
 	read {when}	lida {when}
 	{names} and {n} more	{names} e mais {n}
+	the first message of a conversation is always approved by the person	a primeira mensagem de uma conversa é sempre aprovada por você
+	the loop is paused	o acompanhamento está pausado
+	sending by MailCraft's AI is paused	o envio pela IA do MailCraft está pausado
+	it's from another account than the one approved	é de uma conta diferente da aprovada
+	it's from another address than the one approved	é de um endereço diferente do aprovado
+	the approval for this conversation expired	a aprovação desta conversa expirou
+	the follow-ups approved for this conversation are used up	os acompanhamentos aprovados para esta conversa se esgotaram
+	it isn't a reply in the approved conversation	não é uma resposta na conversa aprovada
+	it has no recipients	não tem destinatários
+	it has Bcc recipients	tem destinatários em Cco
+	it has attachments	tem anexos
+	woken by mail, it read mail outside this conversation	acordada por uma mensagem, a IA leu e-mails fora desta conversa
+	too many sent from this account in the last hour	mensagens demais enviadas desta conta na última hora
+	too many sent from this account today	mensagens demais enviadas desta conta hoje

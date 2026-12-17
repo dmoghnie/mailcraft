@@ -3625,3 +3625,17 @@ count	occurrences	kez
 	answered {when}	yanıtladı: {when}
 	read {when}	okudu: {when}
 	{names} and {n} more	{names} ve {n} kişi daha
+	the first message of a conversation is always approved by the person	bir konuşmanın ilk iletisini her zaman siz onaylarsınız
+	the loop is paused	döngü duraklatıldı
+	sending by MailCraft's AI is paused	MailCraft yapay zekâsının göndermesi duraklatıldı
+	it's from another account than the one approved	onaylanandan farklı bir hesaptan gidiyor
+	it's from another address than the one approved	onaylanandan farklı bir adresten gidiyor
+	the approval for this conversation expired	bu konuşmanın onayının süresi doldu
+	the follow-ups approved for this conversation are used up	bu konuşma için onaylanan takip iletileri tükendi
+	it isn't a reply in the approved conversation	onaylanan konuşmada bir yanıt değil
+	it has no recipients	alıcısı yok
+	it has Bcc recipients	Bcc alıcıları var
+	it has attachments	ekleri var
+	woken by mail, it read mail outside this conversation	bir iletiyle uyanan yapay zekâ bu konuşmanın dışındaki postaları okudu
+	too many sent from this account in the last hour	son bir saatte bu hesaptan çok fazla ileti gönderildi
+	too many sent from this account today	bugün bu hesaptan çok fazla ileti gönderildi

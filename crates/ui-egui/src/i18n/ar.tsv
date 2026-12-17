@@ -3629,3 +3629,17 @@ count	occurrences	مرات
 	answered {when}	رد {when}
 	read {when}	قُرئت {when}
 	{names} and {n} more	{names} و{n} آخرون
+	the first message of a conversation is always approved by the person	الرسالة الأولى في المحادثة توافق عليها أنت دائمًا
+	the loop is paused	الحلقة متوقفة مؤقتًا
+	sending by MailCraft's AI is paused	الإرسال عبر الذكاء الاصطناعي في MailCraft متوقف مؤقتًا
+	it's from another account than the one approved	إنها من حساب غير الحساب الموافَق عليه
+	it's from another address than the one approved	إنها من عنوان غير العنوان الموافَق عليه
+	the approval for this conversation expired	انتهت صلاحية الموافقة على هذه المحادثة
+	the follow-ups approved for this conversation are used up	نفدت المتابعات الموافَق عليها لهذه المحادثة
+	it isn't a reply in the approved conversation	إنها ليست ردًا في المحادثة الموافَق عليها
+	it has no recipients	ليس لها مستلمون
+	it has Bcc recipients	لها مستلمون في النسخة المخفية
+	it has attachments	لها مرفقات
+	woken by mail, it read mail outside this conversation	بعد أن أيقظته رسالة، قرأ الذكاء الاصطناعي بريدًا خارج هذه المحادثة
+	too many sent from this account in the last hour	أُرسل عدد كبير جدًا من هذا الحساب في الساعة الأخيرة
+	too many sent from this account today	أُرسل عدد كبير جدًا من هذا الحساب اليوم

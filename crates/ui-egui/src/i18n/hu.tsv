@@ -3625,3 +3625,17 @@ count	occurrences	előfordulás
 	answered {when}	válaszolt: {when}
 	read {when}	olvasta: {when}
 	{names} and {n} more	{names} és még {n}
+	the first message of a conversation is always approved by the person	egy beszélgetés első üzenetét mindig Ön hagyja jóvá
+	the loop is paused	az ügy szüneteltetve van
+	sending by MailCraft's AI is paused	a MailCraft MI-jének küldése szüneteltetve van
+	it's from another account than the one approved	más fiókból megy, mint a jóváhagyott
+	it's from another address than the one approved	más címről megy, mint a jóváhagyott
+	the approval for this conversation expired	a beszélgetés jóváhagyása lejárt
+	the follow-ups approved for this conversation are used up	a beszélgetéshez jóváhagyott emlékeztetők elfogytak
+	it isn't a reply in the approved conversation	nem válasz a jóváhagyott beszélgetésben
+	it has no recipients	nincs címzettje
+	it has Bcc recipients	vannak titkos másolatot kapó címzettjei
+	it has attachments	vannak mellékletei
+	woken by mail, it read mail outside this conversation	egy üzenet ébresztette, és az MI e beszélgetésen kívüli leveleket olvasott
+	too many sent from this account in the last hour	az elmúlt órában túl sok üzenet ment el erről a fiókról
+	too many sent from this account today	ma túl sok üzenet ment el erről a fiókról

@@ -3638,3 +3638,17 @@ count	occurrences	wystąpieniach
 	answered {when}	odpowiedź {when}
 	read {when}	przeczytano {when}
 	{names} and {n} more	{names} i jeszcze {n}
+	the first message of a conversation is always approved by the person	pierwszą wiadomość w konwersacji zawsze zatwierdzasz ty
+	the loop is paused	sprawa jest wstrzymana
+	sending by MailCraft's AI is paused	wysyłanie przez AI MailCraft jest wstrzymane
+	it's from another account than the one approved	pochodzi z innego konta niż zatwierdzone
+	it's from another address than the one approved	pochodzi z innego adresu niż zatwierdzony
+	the approval for this conversation expired	zatwierdzenie tej konwersacji wygasło
+	the follow-ups approved for this conversation are used up	ponaglenia zatwierdzone dla tej konwersacji zostały wykorzystane
+	it isn't a reply in the approved conversation	nie jest odpowiedzią w zatwierdzonej konwersacji
+	it has no recipients	nie ma odbiorców
+	it has Bcc recipients	ma odbiorców w polu UDW
+	it has attachments	ma załączniki
+	woken by mail, it read mail outside this conversation	obudzona przez wiadomość, AI czytała pocztę spoza tej konwersacji
+	too many sent from this account in the last hour	z tego konta wysłano zbyt wiele wiadomości w ostatniej godzinie
+	too many sent from this account today	z tego konta wysłano dziś zbyt wiele wiadomości

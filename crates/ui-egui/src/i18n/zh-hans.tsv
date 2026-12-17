@@ -3630,3 +3630,17 @@ count	occurrences	次
 	answered {when}	{when} 已回复
 	read {when}	{when} 已读
 	{names} and {n} more	{names} 等另外 {n} 人
+	the first message of a conversation is always approved by the person	对话的第一封邮件始终由你批准
+	the loop is paused	跟进已暂停
+	sending by MailCraft's AI is paused	MailCraft 的 AI 发送已暂停
+	it's from another account than the one approved	它来自已批准账户以外的账户
+	it's from another address than the one approved	它来自已批准地址以外的地址
+	the approval for this conversation expired	此对话的批准已过期
+	the follow-ups approved for this conversation are used up	此对话已批准的跟进已用完
+	it isn't a reply in the approved conversation	它不是已批准对话中的回复
+	it has no recipients	它没有收件人
+	it has Bcc recipients	它有密送收件人
+	it has attachments	它有附件
+	woken by mail, it read mail outside this conversation	由邮件唤醒的 AI 读取了此对话之外的邮件
+	too many sent from this account in the last hour	过去一小时从此账户发送的邮件过多
+	too many sent from this account today	今天从此账户发送的邮件过多

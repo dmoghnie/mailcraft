@@ -3639,3 +3639,17 @@ count	occurrences	opakovaní
 	answered {when}	odpovedané {when}
 	read {when}	prečítané {when}
 	{names} and {n} more	{names} a ďalší {n}
+	the first message of a conversation is always approved by the person	prvú správu konverzácie vždy schvaľujete vy
+	the loop is paused	slučka je pozastavená
+	sending by MailCraft's AI is paused	odosielanie cez AI v MailCraft je pozastavené
+	it's from another account than the one approved	je z iného účtu, než bol schválený
+	it's from another address than the one approved	je z inej adresy, než bola schválená
+	the approval for this conversation expired	schválenie tejto konverzácie vypršalo
+	the follow-ups approved for this conversation are used up	pripomenutia schválené pre túto konverzáciu sú vyčerpané
+	it isn't a reply in the approved conversation	nie je odpoveďou v schválenej konverzácii
+	it has no recipients	nemá žiadnych príjemcov
+	it has Bcc recipients	má príjemcov skrytej kópie
+	it has attachments	má prílohy
+	woken by mail, it read mail outside this conversation	AI, prebudená správou, čítala poštu mimo tejto konverzácie
+	too many sent from this account in the last hour	z tohto účtu sa za poslednú hodinu odoslalo priveľa správ
+	too many sent from this account today	z tohto účtu sa dnes odoslalo priveľa správ
