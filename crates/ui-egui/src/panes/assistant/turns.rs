@@ -342,6 +342,7 @@ pub(super) fn tool_title(tool: &str) -> &str {
         "add_note" => tl!("New note"),
         "change_event" | "change_person" | "change_task" | "change_note" => tl!("Edit"),
         "delete_items" => tl!("Delete"),
+        "update_plan" => tl!("Updated the plan"),
         SCRIPT => tl!("Ran a script"),
         KEEP => tl!("Keep a script"),
         ASK => tl!("Asked the model"),

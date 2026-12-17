@@ -306,7 +306,7 @@ pub(super) fn assert_waits(a: &MailApp, chat: &str) {
 
 /// What reads badly in the assistant's part of the window (text cut mid-letter, or over other
 /// text), in this frame.
-fn layout_findings(ctx: &egui::Context, a: &mut MailApp) -> Vec<String> {
+pub(super) fn layout_findings(ctx: &egui::Context, a: &mut MailApp) -> Vec<String> {
     let size = windows::layout::SIZE.with(std::cell::Cell::get);
     let out = sized_frame(ctx, a, size, vec![]);
     // Expanded, the assistant is all the window under the ribbon: its chat and its rail.

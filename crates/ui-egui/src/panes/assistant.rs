@@ -22,6 +22,7 @@ mod draft_card;
 mod facts;
 mod markdown;
 mod pickers;
+mod plan;
 mod reasoning;
 mod switcher;
 #[cfg(test)]
