@@ -229,7 +229,9 @@ and `cargo xtask sizes` enforces them.
   reply isn't run again (`Chat::searched_before`), and the model is told to go through many
   messages with one script, or without scripts to say that one could; how each went (its questions, steps, tools by name and outcome, tokens, how it
   ended), never what was said, is kept 30 days in `ai-trace.json` (`trace.rs`,
-  `assistant.trace`). Stopped as it's written, what came of an answer is kept
+  `assistant.trace`). Each tool's contract is tight as the model is told it (`tools/contract.rs`):
+  no field past those its schema names, and a call as an example; `run_script` tells of a kept
+  script's HTTPS requests and its browser only where the person turned them on. Stopped as it's written, what came of an answer is kept
   (`ChatTurn::stopped`) until it's asked again.
 - **Scripts** (code mode, `session/ai/assistant/script/`): a model the person lets
   (`AiProfile::scripts`) gets `run_script`, a script in Rhai (MIT or Apache-2.0, through a fork
@@ -251,7 +253,7 @@ and `cargo xtask sizes` enforces them.
   answer as for a download, and a chat stopped or deleted lets the question go. The model's
   call ids never hold a `#`; the script's calls are `{script}#{n}`. Kept scripts
   (`script/kept.rs`, `ai-scripts.json`, starting with MailCraft's own) are each a function's
-  body taking the map `params`: every script gets them as functions (compiled apart, their
+  body taking the map `params` (each thing it takes with its JSON type and whether it's needed, `script/contracts.rs`: its tool's schema, checked as it's called): every script gets them as functions (compiled apart, their
   functions alone merged in, so nothing outside one runs), and a model that may run scripts as
   tools of their own, run as `run_script` is. The assistant proposes a new script with `keep_script` and a free name.
   In a new chat, `inspect-script` reads one saved definition and its revision by name. The assistant

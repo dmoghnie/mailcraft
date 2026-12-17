@@ -12,6 +12,7 @@
 
 mod agents;
 mod asking;
+mod contracts;
 mod drafts;
 mod kept;
 mod mcp;
@@ -71,11 +72,35 @@ let ids = unread.map(|m| m.id);
 if ids.len() > 0 { print(move_messages(#{ids: ids, folder: "archive"}).proposed); }
 ids.len()"#;
 
+/// What a kept script may reach besides the mail, as the person set it (AI settings): HTTPS
+/// requests, and a local browser.
+#[derive(Clone, Copy, Debug, Default)]
+pub(in crate::session::ai::assistant) struct Reach {
+    pub(in crate::session::ai::assistant) http: bool,
+    pub(in crate::session::ai::assistant) browser: bool,
+}
+
+/// What `run_script` says of a kept script's HTTPS requests, its browser, and runs mail
+/// triggers: each told only when it's on.
+const HTTP_TOLD: &str = r#" For HTTPS requests, propose a kept script: its own tool can use http(#{url, method, headers, body, timeout_ms}) when script internet access is enabled, except on blocked domains. Only url is required. HTTP evidence is redirectResponse for a redirect, emptyResponse for an empty body, or responseBody for returned bytes. A redirect stub does not establish what the destination contains."#;
+const BROWSER_TOLD: &str = r#" A successful browser navigation alone does not read the page: inspect its actual content. With local browser access enabled, a kept script can call browser(#{action, ...}). Use browser(#{action: "navigate", url: params.url}), then browser(#{action: "evaluate", expression: "document.body.innerText"}) to read text or browser(#{action: "screenshot"}) for an image. On desktop, wait_for checks whether a CSS selector exists. wait_actionable waits until its element can receive a click. click waits automatically. request_handoff pauses for the person to operate this tab and resume. check_verification checks for a verification notice after page changes. For a search form, click its visible field, type the query, then use press_key with key set to Enter to submit. On managed desktop providers snapshot returns accessible names and roles. click_role takes role and name, replace_label takes label and text (empty clears). read_title and read_url take no arguments, read_text and read_value take a CSS selector. wait_outcome takes a map of outcome names to visible CSS selectors and a timeout_ms, and returns a map with outcome. Other actions include tabs and close. Pass selector and text as named map fields when required. Desktop runs get a fresh private page by default. On the first browser call, a managed desktop driver can opt into a chat session by passing session: "chat". To select a named page, also pass page: "research" on that first call. Subsequent calls in the same script stay on that page even when the person switches tabs. Other runs with the same chat and permissions can select that name again."#;
+const MAIL_TRIGGERED_TOLD: &str = r#" Mail-triggered runs cannot use http() or browser()."#;
+
 /// The tool, as the model is told it, with the kept scripts named as functions and the MCP
 /// servers `servers` its scripts may call.
-fn description(kept: &[KeptScript], servers: &[String]) -> String {
+fn description(kept: &[KeptScript], servers: &[String], reach: Reach) -> String {
     let names: Vec<&str> = kept.iter().filter(|k| !k.off).map(|k| k.name.as_str()).collect();
     let mut said = described();
+    // Only what the person turned on is told: a model needn't read of what it can't use.
+    if reach.http {
+        said.push_str(HTTP_TOLD);
+    }
+    if reach.browser {
+        said.push_str(BROWSER_TOLD);
+    }
+    if reach.http || reach.browser {
+        said.push_str(MAIL_TRIGGERED_TOLD);
+    }
     if !names.is_empty() {
         said.push_str(&format!(" The scripts kept are functions too, each taking one map, as their tools do: {}.", names.join(", ")));
     }
@@ -86,15 +111,15 @@ fn description(kept: &[KeptScript], servers: &[String]) -> String {
 /// The tool, as the model is told it.
 fn described() -> String {
     format!(
-        "Run a script, in Rhai, that calls the tools as functions, to do in one step what would take many calls. Each tool takes ONE map, written #{{key: value}}, or nothing: find_messages(#{{query: \"is:unread\", limit: 50}}), move_messages(#{{ids: ids, folder: \"archive\"}}); read_message(id) takes an id. {RHAI} The tools give data (maps and arrays) rather than text, for example:\n{EXAMPLE}\nA message has id, account, folder, date, when, from, to, cc, subject, unread, flagged, answered, bulk, files, categories and preview: from is #{{name, email}}, to and cc are arrays of those, bulk says it came from a list or a mass sender, and files says whether it has any (read_message's lists their names, and adds its text). Messages, events, people, tasks and notes have the ids the tools take; dates are Unix seconds, with `when` as the person reads them; now() is the time now. What it prints, and the value it ends with, come back to you. ask(question) or ask(question, text) asks the language model a question, about the text when given, and gives its answer as a string: for what code can't judge (does this message ask for a quote?); at most 20, each taking the model's time. A tool that fails throws an error (try/catch). A tool that changes (move_messages, create_folder, add_task…) proposes the change and gives #{{proposed: what it does}}: nothing changes until the person approves it, after the script ended, and you're told what they decided. create_folder(#{{name: \"Receipts\", account: id}}) proposes a new folder (parent: the folder it goes in); a move_messages to it (its name) after it in the script is proposed with it, and made after it. add_rule(#{{name: \"Receipts\", account: id, where: #{{\"if\": \"from\", value: \"shop.example\", op: \"endsWith\"}}, actions: [#{{\"do\": \"moveTo\", value: \"Receipts\"}}]}}) proposes a rule, as the add_rule tool takes it (\"if\" and \"do\" in quotes: Rhai keeps those words); it acts on mail as it arrives, so propose moving the mail that's there too. list_rules() gives the rules with their ids, which change_rule and delete_rule take. At most 100 calls and 20 changes; no files or modules. For HTTPS requests, propose a kept script: its own tool can use http(#{{url, method, headers, body, timeout_ms}}) when script internet access is enabled, except on blocked domains. Only url is required. HTTP evidence is redirectResponse for a redirect, emptyResponse for an empty body, or responseBody for returned bytes. A redirect stub does not establish what the destination contains. A successful browser navigation alone does not read the page: inspect its actual content. With local browser access enabled, a kept script can call browser(#{{action, ...}}). Use browser(#{{action: \"navigate\", url: params.url}}), then browser(#{{action: \"evaluate\", expression: \"document.body.innerText\"}}) to read text or browser(#{{action: \"screenshot\"}}) for an image. On desktop, wait_for checks whether a CSS selector exists. wait_actionable waits until its element can receive a click. click waits automatically. request_handoff pauses for the person to operate this tab and resume. check_verification checks for a verification notice after page changes. For a search form, click its visible field, type the query, then use press_key with key set to Enter to submit. On managed desktop providers snapshot returns accessible names and roles. click_role takes role and name, replace_label takes label and text (empty clears). read_title and read_url take no arguments, read_text and read_value take a CSS selector. wait_outcome takes a map of outcome names to visible CSS selectors and a timeout_ms, and returns a map with outcome. Other actions include tabs and close. Pass selector and text as named map fields when required. Desktop runs get a fresh private page by default. On the first browser call, a managed desktop driver can opt into a chat session by passing session: \"chat\". To select a named page, also pass page: \"research\" on that first call. Subsequent calls in the same script stay on that page even when the person switches tabs. Other runs with the same chat and permissions can select that name again. Mail-triggered runs cannot use http() or browser()."
+        "Run a script, in Rhai, that calls the tools as functions, to do in one step what would take many calls. Each tool takes ONE map, written #{{key: value}}, or nothing: find_messages(#{{query: \"is:unread\", limit: 50}}), move_messages(#{{ids: ids, folder: \"archive\"}}); read_message(id) takes an id. {RHAI} The tools give data (maps and arrays) rather than text, for example:\n{EXAMPLE}\nA message has id, account, folder, date, when, from, to, cc, subject, unread, flagged, answered, bulk, files, categories and preview: from is #{{name, email}}, to and cc are arrays of those, bulk says it came from a list or a mass sender, and files says whether it has any (read_message's lists their names, and adds its text). Messages, events, people, tasks and notes have the ids the tools take; dates are Unix seconds, with `when` as the person reads them; now() is the time now. What it prints, and the value it ends with, come back to you. ask(question) or ask(question, text) asks the language model a question, about the text when given, and gives its answer as a string: for what code can't judge (does this message ask for a quote?); at most 20, each taking the model's time. A tool that fails throws an error (try/catch). A tool that changes (move_messages, create_folder, add_task…) proposes the change and gives #{{proposed: what it does}}: nothing changes until the person approves it, after the script ended, and you're told what they decided. create_folder(#{{name: \"Receipts\", account: id}}) proposes a new folder (parent: the folder it goes in); a move_messages to it (its name) after it in the script is proposed with it, and made after it. add_rule(#{{name: \"Receipts\", account: id, where: #{{\"if\": \"from\", value: \"shop.example\", op: \"endsWith\"}}, actions: [#{{\"do\": \"moveTo\", value: \"Receipts\"}}]}}) proposes a rule, as the add_rule tool takes it (\"if\" and \"do\" in quotes: Rhai keeps those words); it acts on mail as it arrives, so propose moving the mail that's there too. list_rules() gives the rules with their ids, which change_rule and delete_rule take. At most 100 calls and 20 changes; no files or modules."
     )
 }
 
 /// `run_script`, as the model is told it.
-pub(super) fn tool(kept: &[KeptScript], servers: &[String]) -> AiTool {
+pub(super) fn tool(kept: &[KeptScript], servers: &[String], reach: Reach) -> AiTool {
     AiTool {
         name: RUN_SCRIPT.into(),
-        description: description(kept, servers),
+        description: description(kept, servers, reach),
         schema: json!({"type": "object", "properties": {
             "script": {"type": "string", "description": "The script, in Rhai"},
             "what": {"type": "string", "description": "What it does, in a few words, for the person (\"Find who I haven't answered\")"}}, "required": ["script"]}),

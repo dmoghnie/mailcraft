@@ -8,6 +8,8 @@ use serde_json::{Value, json};
 use super::*;
 use crate::Session;
 
+mod contract;
+
 /// How a call went, as soon as it's made.
 pub(super) enum Outcome {
     /// Read: what it gave (the text, for the model; the data, for a script), and the
@@ -27,9 +29,10 @@ pub(super) enum Outcome {
 }
 
 /// The tools `profile` is told of: [`tools`]; the business hub's, where there's one (`hub`);
-/// and, when it may run scripts, `run_script` (its scripts calling the MCP servers `servers`),
-/// `keep_script` and the scripts `kept` that are on.
-pub(super) fn tools_for(profile: &AiProfile, kept: &[script::KeptScript], servers: &[String], hub: bool) -> Vec<AiTool> {
+/// and, when it may run scripts, `run_script` (its scripts calling the MCP servers `servers`,
+/// told of what else kept scripts `reach`), `keep_script` and the scripts `kept` that are on.
+/// Each with its contract tightened ([`contract`]).
+pub(super) fn tools_for(profile: &AiProfile, kept: &[script::KeptScript], servers: &[String], hub: bool, reach: script::Reach) -> Vec<AiTool> {
     let mut all = tools();
     if hub {
         if let Some(add) = all.iter_mut().find(|t| t.name == "add_task") {
@@ -38,7 +41,7 @@ pub(super) fn tools_for(profile: &AiProfile, kept: &[script::KeptScript], server
         all.extend(pim_changes::deal_tools());
     }
     if profile.scripts {
-        all.push(script::tool(kept, servers));
+        all.push(script::tool(kept, servers, reach));
         all.push(script::keep_tool());
         // Saved script names cannot contain hyphens, including scripts from older installations.
         all.push(AiTool {
@@ -53,7 +56,7 @@ pub(super) fn tools_for(profile: &AiProfile, kept: &[script::KeptScript], server
         });
         all.extend(script::kept_tools(kept));
     }
-    all
+    all.into_iter().map(contract::tightened).collect()
 }
 
 /// The tools, as the model is told them.
