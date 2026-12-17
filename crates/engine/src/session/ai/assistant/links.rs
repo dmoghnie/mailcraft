@@ -59,7 +59,7 @@ pub enum Found {
 
 impl Found {
     /// What the tools call it.
-    pub(super) fn name(&self) -> String {
+    pub(in crate::session::ai) fn name(&self) -> String {
         match self {
             Found::Event { account, calendar, uid, occurrence, .. } => name('e', &format!("event:{account}:{calendar}:{occurrence}:{uid}")),
             Found::Person { account, uid } => name('p', &format!("person:{account}:{uid}")),

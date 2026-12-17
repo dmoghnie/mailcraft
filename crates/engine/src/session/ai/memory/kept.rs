@@ -12,7 +12,7 @@ use crate::session::ai::assistant::{Kept, write_sealed};
 use crate::{CmdError, Session};
 
 /// What a write is refused with while the book is locked.
-const LOCKED: &str = "memory is locked: its key isn't in this computer's keychain";
+pub(super) const LOCKED: &str = "memory is locked: its key isn't in this computer's keychain";
 
 /// The book as this run has it: read from its file when first wanted.
 #[derive(Debug, Default)]
@@ -23,6 +23,18 @@ pub(crate) struct MemoryState {
     read: bool,
     /// Sealed with a key this keychain hasn't, or a newer MailCraft's: left as it is.
     locked: bool,
+}
+
+impl MemoryState {
+    /// The book as this run has it (empty before it's read, or while it's locked).
+    pub(super) fn book(&self) -> &Book {
+        &self.book
+    }
+
+    /// Whether it's read, and not locked: what a model may be given of it.
+    pub(super) fn readable(&self) -> bool {
+        self.read && !self.locked
+    }
 }
 
 impl Session {

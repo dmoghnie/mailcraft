@@ -120,7 +120,7 @@ fn next_key(s: &Session, account: &str, folder: &str) -> mailcraft_model::Messag
 /// top of the folder's list kept (in place of one under the same key), `raw` kept as its source
 /// (none: not downloaded yet), and the session told the folder changed. A folder with no list
 /// kept yet takes the key's validity, as its first sync would give it.
-fn file_in(s: &mut Session, summary: mailcraft_model::Summary, raw: Option<&[u8]>) -> mailcraft_model::MessageKey {
+pub(crate) fn file_in(s: &mut Session, summary: mailcraft_model::Summary, raw: Option<&[u8]>) -> mailcraft_model::MessageKey {
     let store = s.store.clone().unwrap();
     let key = summary.key.clone();
     let mut st = store.load_folder(&key.account, &key.folder).unwrap();

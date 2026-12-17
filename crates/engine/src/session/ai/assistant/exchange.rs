@@ -254,6 +254,7 @@ impl Session {
         self.kept_load();
         self.skills_load();
         self.standing_load();
+        self.memory_load();
         let asked = self.assistant_profile(&chat).map_err(|e| (e, TraceEnd::Failed)).and_then(|p| {
             let (system, tools) = self.asked_with(&chat, &p);
             self.fitted(&chat, &p, system, tools).map(|f| (p, f)).map_err(|e| (e, TraceEnd::ContextFull))
@@ -352,7 +353,7 @@ impl Session {
             system.push_str("\nThe person selected a shared Chrome tab. Only named saved scripts can use browser() on it. Actions available: read_title, read_url, read_text with selector, click with selector, and navigate on the shared origin. The person can pause or disconnect in Chrome. If a connection is missing, ask them to connect their tab in this chat.");
         }
         let reach = script::Reach { http: self.prefs.ai.script_web_enabled, browser: self.prefs.ai.script_browser_on };
-        let all = tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available(), reach);
+        let all = tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available(), reach, self.memory_offered(profile));
         let mut tools = skills::tools_of(skill, all);
         if chat.plugin_scope.is_none() {
             tools.extend(skills::use_tool(self.skills(), chat.skill.as_deref()));
@@ -477,7 +478,8 @@ impl Session {
         // person approves them together, at once. Beside one that failed or never ran, nothing
         // was found: the change stands.
         // A script's own calls are its; what it read makes it a find. The plan finds nothing.
-        let mine = |r: &ToolRun| r.part_of.is_none() && r.tool != PLAN_TOOL;
+        // Nor does a write to memory, made at once: it found nothing.
+        let mine = |r: &ToolRun| r.part_of.is_none() && r.tool != PLAN_TOOL && !crate::session::ai::memory::writes_memory(&r.tool);
         let finding = chat
             .runs
             .iter()

@@ -3,7 +3,8 @@
 //! mail it came from, and the learned writing style. The book (`book.rs`) is pure: writes return
 //! a new book with a journal entry to undo them (`writing.rs`), two copies merge
 //! (`merging.rs`), a file is read as hostile input (`reading.rs`), and a model is given a fact
-//! only where it may be given those accounts' mail (`privacy.rs`).
+//! only where it may be given those accounts' mail (`privacy.rs`). The model recalls and writes
+//! it with tools (`tools.rs`, ranked by `recall.rs`).
 
 mod book;
 mod commands;
@@ -11,7 +12,9 @@ mod kept;
 mod merging;
 mod privacy;
 mod reading;
+mod recall;
 pub(super) mod style;
+mod tools;
 mod writing;
 
 #[cfg(test)]
@@ -28,4 +31,7 @@ pub use book::{
 };
 pub use privacy::{looks_secret, sources_for, visible};
 pub use reading::{book_from_bytes, book_from_value};
+pub use recall::{RECALL_FIRST, RECALL_MOST, Recall, recalled};
+pub use tools::WRITES_MOST;
+pub(super) use tools::{MemoryOutcome, is_tool as is_memory_tool, tools as memory_tools, writes as writes_memory};
 pub use writing::{Edit, MemoryError, NewFact, Writer, Wrote, clean_text, tidy};

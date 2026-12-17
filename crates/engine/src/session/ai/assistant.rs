@@ -273,7 +273,7 @@ impl Chat {
     }
 
     /// A message read for it is of `account`: its mail is in the chat now.
-    fn holds(&mut self, account: &str) {
+    pub(in crate::session::ai) fn holds(&mut self, account: &str) {
         if !self.accounts.iter().any(|a| a == account) {
             self.accounts.push(account.to_string());
         }
