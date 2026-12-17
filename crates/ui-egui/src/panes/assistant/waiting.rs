@@ -96,8 +96,9 @@ fn waiting(s: &Session, st: &UiState, shown: Option<&str>) -> Vec<Item> {
     for i in review.items.iter().filter(|i| Some(i.chat.as_str()) != shown) {
         let what = if i.what.is_empty() { turns::tool_title(&i.tool).to_string() } else { i.what.clone() };
         // A loop's message is approved on its card, read in full with whom it goes to and what
-        // may follow it: opened there, never allowed from here. A delete goes on its own.
-        let by = if listed::sends(i) { By::Open } else { By::Call { call: i.call.clone(), bulk: i.bulk && !deletes(&i.tool) } };
+        // may follow it: opened there, never allowed from here. A delete (a command's too) goes
+        // on its own.
+        let by = if listed::sends(i) { By::Open } else { By::Call { call: i.call.clone(), bulk: i.bulk && !i.deletes } };
         let kind = if i.origin == ReviewOrigin::Chat { Segment::Chats } else { Segment::Automations };
         out.push(Item { chat: Some((i.chat.clone(), i.title.clone())), what, about: came_from(i), by, kind });
     }
@@ -117,11 +118,6 @@ fn waiting(s: &Session, st: &UiState, shown: Option<&str>) -> Vec<Item> {
         out.push(Item { chat: None, what, about: ask.about.clone(), by, kind: Segment::Agents });
     }
     out
-}
-
-/// Whether `tool` deletes: approved on its own, never ticked with others.
-fn deletes(tool: &str) -> bool {
-    matches!(tool, "delete_messages" | "delete_items" | "delete_rule")
 }
 
 /// The items of the kind shown, and the kinds there are; what's ticked and no longer shown is

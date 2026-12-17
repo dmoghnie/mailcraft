@@ -68,6 +68,11 @@ pub struct ReviewItem {
     /// (a send, a loop's message, a delete, Junk Email, rules, settings, a run mail started).
     #[serde(skip)]
     pub offer: Option<crate::allowing::Offer>,
+    /// It deletes (mail to Deleted Items, a rule, a contact group, a sender's pile swept, a
+    /// notification's messages) or moves to Junk Email: the window decides it on its own, never
+    /// ticked with others.
+    #[serde(skip)]
+    pub deletes: bool,
 }
 
 /// What a proposal's chat was started by, as the list says it.
@@ -116,7 +121,20 @@ impl Session {
     /// Proposal `call` of `chat` (the folders proposed with it `planned`), as the list has it.
     fn review_item(&mut self, chat: &Chat, call: &AiToolCall, planned: &[changes::NewFolder], at: i64) -> ReviewItem {
         let what = chat.run(&call.id).map(|r| r.what.clone()).unwrap_or_default();
-        let allowable = self.change_to_make(chat, &call.name, &call.input, planned).ok().map(|change| self.allowable(&change));
+        let change = self.change_to_make(chat, &call.name, &call.input, planned).ok();
+        let deletes = GONE_FOR_GOOD.contains(&call.name.as_str())
+            || match &change {
+                Some(changes::Change::Delete { .. } | changes::Change::RuleDeleted(_)) => true,
+                // Commands Undo puts back that delete or move to Junk Email (a notification's
+                // messages only when it's asked to delete them): never covered by Always allow,
+                // nor ticked with others.
+                Some(changes::Change::Command { id, params, .. }) => match id.as_str() {
+                    "notice.act" => params.get("action").and_then(Value::as_str) == Some("delete"),
+                    other => crate::allowing::reach::ALWAYS_ASKED.contains(&other),
+                },
+                _ => false,
+            };
+        let allowable = change.map(|change| self.allowable(&change));
         let offer = allowable.clone().and_then(|a| changes::offer_of(chat, &call.name, a).ok());
         let (reversible, accounts) = match allowable {
             Some(Ok((_, accounts))) => (true, accounts.into_iter().collect()),
@@ -142,6 +160,7 @@ impl Session {
             from_mail: arrival.map(|a| a.from.join(", ")),
             to_outsiders: arrival.map(|_| self.writes_to_outsiders(chat, call)),
             offer,
+            deletes,
         }
     }
 

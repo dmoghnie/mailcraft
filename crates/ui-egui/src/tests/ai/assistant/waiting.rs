@@ -274,3 +274,31 @@ fn what_undo_cant_put_back_isnt_offered_undo_in_the_review_inbox() {
     assert!(!has(&t, &folder), "not the folder: {t:?}");
     assert!(!has(&t, "Undo all"), "one alone to undo: {t:?}");
 }
+
+/// A command that deletes (a sender's pile swept to Deleted Items) is decided on its own, never
+/// ticked with the changes beside it.
+#[test]
+fn a_command_that_deletes_is_never_ticked_with_others() {
+    let (mut a, ctx) = ready("review-inbox-command-delete");
+    a.run("assistant.pane", json!({"on": true}));
+    let ids: Vec<String> = a.session.list.iter().take(2).map(|m| m.key.to_id()).collect();
+    a.run("assistant.send", json!({"text": "Tidy up"}));
+    let chat = a.ui.assistant.chat.clone().unwrap();
+    let sweep = json!({"command": "mail.sweepPile", "params": {"key": ids[0]}});
+    answers(
+        &mut a,
+        &chat,
+        "",
+        &[
+            ("mark_messages", json!({"ids": [ids[0]], "flagged": true})),
+            ("mark_messages", json!({"ids": [ids[1]], "read": false})),
+            ("run_command", sweep),
+        ],
+    );
+    a.run("assistant.send", json!({"text": "Read the agenda"}));
+    a.ui.assistant.expanded = true;
+    settle(&ctx, &mut a);
+    let swept = a.ui.assistant.review.item(&chat, "call_2").cloned().expect("the sweep, waiting");
+    assert!(swept.deletes, "{swept:?}");
+    assert_eq!(ticks(&ctx, &mut a).len(), 2, "the marks, not the sweep");
+}
