@@ -153,14 +153,20 @@ pub(super) fn decide_ticked(ui: &mut Ui, t: &Tokens, picked: &mut Picked, what: 
     ui.add_space(crate::sizes::GAP_S);
 }
 
-/// What was approved from here lately and is still made: each with Undo, and Undo all.
+/// Whether what `a` made Undo can still put back from its chat: made, it left records to undo
+/// it by, and isn't undone. A folder or rule made, or a compose opened, left none: undone from
+/// here, it would be said undone and stay.
+fn undoable(s: &Session, a: &Approved) -> bool {
+    let Some(chat) = s.ai.assistant.chat(&a.chat) else { return false };
+    let made = chat.changesets.iter().rev().flat_map(|set| set.made.iter().rev()).find(|m| m.call == a.call);
+    chat.run(&a.call).is_some_and(|r| r.state == RunState::Done) && made.is_some_and(|m| !m.undone && !m.undo.is_empty())
+}
+
+/// What was approved from here lately and Undo can still put back: each with Undo, and Undo
+/// all.
 pub(super) fn approved_lately(ui: &mut Ui, s: &Session, t: &Tokens, picked: &mut Picked, acts: &mut Vec<Action>) {
     picked.settle(s);
-    let done: Vec<&Approved> = picked
-        .approved
-        .iter()
-        .filter(|a| s.ai.assistant.chat(&a.chat).and_then(|c| c.run(&a.call)).is_some_and(|r| r.state == RunState::Done))
-        .collect();
+    let done: Vec<&Approved> = picked.approved.iter().filter(|a| undoable(s, a)).collect();
     if done.is_empty() {
         return;
     }

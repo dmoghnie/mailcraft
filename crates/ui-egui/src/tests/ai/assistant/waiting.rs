@@ -154,7 +154,8 @@ fn changes_are_ticked_approved_together_and_undone_from_the_review_inbox() {
     answers(&mut a, &first, "", &[("mark_messages", json!({"ids": [ids[0]], "flagged": true}))]);
     a.run("assistant.send", json!({"text": "Tidy the rest"}));
     let second = a.ui.assistant.chat.clone().unwrap();
-    answers(&mut a, &second, "", &[("mark_messages", json!({"ids": [ids[1]], "read": false})), ("delete_messages", json!({"ids": [ids[1]]}))]);
+    // Read, as it isn't yet: a mark that changes nothing leaves nothing to undo.
+    answers(&mut a, &second, "", &[("mark_messages", json!({"ids": [ids[1]], "read": true})), ("delete_messages", json!({"ids": [ids[1]]}))]);
     a.run("assistant.send", json!({"text": "Read the agenda"}));
     a.ui.assistant.expanded = true;
     settle(&ctx, &mut a);
@@ -243,4 +244,33 @@ fn the_last_change_approved_from_the_rail_is_undone_there() {
     click_top(&ctx, &mut a, &format!("Undo: {flag}"));
     settle(&ctx, &mut a);
     assert!(a.session.ai.assistant.chat(&chat).and_then(|c| c.run("call_0")).is_some_and(|r| r.undone), "undone");
+}
+
+/// A new folder approved from the review inbox beside a flag: the flag is listed as approved
+/// there, with its Undo, though nothing waits any more; the folder isn't, as Undo can't put it
+/// back (undone from there, it would be said undone and stay).
+#[test]
+fn what_undo_cant_put_back_isnt_offered_undo_in_the_review_inbox() {
+    let (mut a, ctx) = ready("review-inbox-undoable");
+    a.run("assistant.pane", json!({"on": true}));
+    let id = a.session.list.first().map(|m| m.key.to_id()).unwrap();
+    a.run("assistant.send", json!({"text": "Sort Zoe's mail"}));
+    let chat = a.ui.assistant.chat.clone().unwrap();
+    answers(&mut a, &chat, "", &[("create_folder", json!({"name": "Workflow Alerts"})), ("mark_messages", json!({"ids": [id], "flagged": true}))]);
+    a.run("assistant.send", json!({"text": "Read the agenda"}));
+    a.ui.assistant.expanded = true;
+    settle(&ctx, &mut a);
+    let what = |a: &MailApp, call: &str| a.ui.assistant.review.item(&chat, call).map(|i| i.what.clone()).unwrap_or_else(|| panic!("{call}"));
+    let (folder, flag) = (what(&a, "call_0"), what(&a, "call_1"));
+    for tick in ticks(&ctx, &mut a) {
+        click(&ctx, &mut a, tick.centre().expect("on screen"));
+    }
+    click_top(&ctx, &mut a, "Approve selected (2)");
+    settle(&ctx, &mut a);
+    let done = |call: &str| a.session.ai.assistant.chat(&chat).and_then(|c| c.run(call)).map(|r| r.state);
+    assert_eq!((done("call_0"), done("call_1")), (Some(mailcraft_engine::RunState::Done), Some(mailcraft_engine::RunState::Done)), "approved");
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Approved just now") && has(&t, &flag), "the flag, to undo, though nothing waits now: {t:?}");
+    assert!(!has(&t, &folder), "not the folder: {t:?}");
+    assert!(!has(&t, "Undo all"), "one alone to undo: {t:?}");
 }
