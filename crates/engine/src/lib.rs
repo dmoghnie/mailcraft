@@ -13,6 +13,7 @@
 
 mod agent_catalog;
 pub mod agents;
+pub mod allowing;
 pub mod backup;
 pub mod chat_seal;
 pub mod cmd;

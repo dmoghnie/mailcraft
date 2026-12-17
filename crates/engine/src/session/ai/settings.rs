@@ -8,8 +8,10 @@ use std::net::IpAddr;
 use mailcraft_model::{AiEffort, AiEndpoint};
 use serde::{Deserialize, Serialize};
 
+mod always;
 mod instructions;
 
+pub(crate) use always::commands as always_commands;
 pub use instructions::{STANDING_MOST, StandingInstructions};
 pub(crate) use instructions::{Standing, commands as standing_commands};
 
@@ -278,6 +280,13 @@ pub struct AiPrefs {
     /// The accounts whose mail that needs the person gets replies drafted (`drafting.rs`).
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub auto_drafts: BTreeSet<String>,
+    /// The changes the assistant and automations may make without asking (`crate::allowing`):
+    /// at most [`RULES_MOST`](crate::allowing::RULES_MOST), each for accounts named one by one.
+    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::allowing::rules_read")]
+    pub always: Vec<crate::allowing::AllowRule>,
+    /// Always allow paused: every change is asked, the rules kept.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub always_paused: bool,
 }
 
 impl AiPrefs {
