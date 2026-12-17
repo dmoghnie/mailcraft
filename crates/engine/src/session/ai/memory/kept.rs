@@ -74,8 +74,16 @@ impl Session {
 
     /// The book made `book`, merged with its file as it is now, and written.
     pub(crate) fn memory_keep(&mut self, book: Book) -> Result<(), CmdError> {
+        self.memory_keep_then(book, |merged| merged)
+    }
+
+    /// [`Session::memory_keep`], with `then` done to the merged book too: what must hold for all
+    /// of it (deleting everything, a removed account's facts going) holds for what another copy
+    /// wrote to the file since this one read it, which the merge brings in.
+    pub(super) fn memory_keep_then(&mut self, book: Book, then: impl FnOnce(Book) -> Book) -> Result<(), CmdError> {
         self.memory_ready()?;
         let Some(store) = self.store.clone() else {
+            let book = then(book);
             self.ai.memory.base = book.clone();
             self.ai.memory.book = book;
             return Ok(());
@@ -84,7 +92,7 @@ impl Session {
             self.ai.memory.locked = true;
             return Err(CmdError::Disabled(LOCKED.into()));
         };
-        let merged = book.merge(&file, &self.ai.memory.base, self.clock.now);
+        let merged = then(book.merge(&file, &self.ai.memory.base, self.clock.now));
         let key = self.chat_key_to_write();
         write_sealed(&store, MEMORY_DOC, &merged, key.as_ref())?;
         self.ai.memory.base = merged.clone();
@@ -98,19 +106,28 @@ impl Session {
         if self.ai.memory.locked { Err(CmdError::Disabled(LOCKED.into())) } else { Ok(()) }
     }
 
-    /// A removed account's facts go with it, their changes and counts too.
+    /// A removed account's facts go with it, their changes and counts too: this copy's, and
+    /// those another copy wrote to the file since this one read it.
     pub(crate) fn memory_forget_account(&mut self, account: &str) {
         self.memory_load();
         if self.ai.memory.locked {
             return;
         }
-        let before = &self.ai.memory.book;
-        let book = before.forget_account(account, self.clock.now);
+        let now = self.clock.now;
         let sizes = |b: &Book| (b.facts.len(), b.changes.len(), b.tallies.len());
-        if sizes(&book) == sizes(before) {
+        let holds = |b: &Book| sizes(&b.forget_account(account, now)) != sizes(b);
+        let in_file = match self.memory_file() {
+            Ok(file) => file.as_ref().is_some_and(holds),
+            Err(e) => {
+                log::warn!("what MailCraft's AI remembers couldn't be read to delete a removed account's memories: {e}");
+                return;
+            }
+        };
+        if !in_file && !holds(&self.ai.memory.book) {
             return;
         }
-        if let Err(e) = self.memory_keep(book) {
+        let book = self.ai.memory.book.forget_account(account, now);
+        if let Err(e) = self.memory_keep_then(book, |merged| merged.forget_account(account, now)) {
             log::warn!("a removed account's memories couldn't be deleted: {e}");
         }
     }

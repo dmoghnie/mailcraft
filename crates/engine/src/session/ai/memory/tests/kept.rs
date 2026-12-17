@@ -266,3 +266,32 @@ fn memory_kept_plain_is_sealed_once_there_is_a_keychain() {
     assert!(!holds(&bytes, "Ships on"));
     assert_eq!(texts(&mut again), ["Ships on Tuesdays"]);
 }
+
+#[test]
+fn deleting_all_deletes_what_another_copy_wrote_meanwhile() {
+    let mut window = sample_session("memory-clear-merge");
+    add(&mut window, "Ships on Tuesdays");
+    let store = flushed(&window);
+    let mut agent = reopen(&store, None);
+    add(&mut agent, "Prefers calls");
+    store.flush_docs();
+    window.run("memory.clear", &json!({})).unwrap();
+    assert!(texts(&mut window).is_empty());
+    let bytes = file(&flushed(&window));
+    assert!(book_from_bytes(&bytes).unwrap().facts.is_empty());
+    assert!(!holds(&bytes, "Prefers calls"));
+}
+
+#[test]
+fn a_removed_accounts_facts_another_copy_wrote_meanwhile_go_too() {
+    let mut window = sample_session("memory-account-merge");
+    add(&mut window, "Likes short replies");
+    let store = flushed(&window);
+    let mut agent = reopen(&store, None);
+    agent.run("memory.add", &json!({"text": "Ships on Tuesdays", "scope": {"on": "account", "id": "sample"}})).unwrap();
+    store.flush_docs();
+    window.run("account.remove", &json!({"account": "sample"})).unwrap();
+    assert_eq!(texts(&mut window), ["Likes short replies"]);
+    let bytes = file(&flushed(&window));
+    assert!(!holds(&bytes, "Ships on"), "neither the fact nor its change");
+}

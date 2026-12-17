@@ -134,7 +134,7 @@ impl Session {
     fn memory_clear(&mut self) -> Result<(), CmdError> {
         let now = self.clock.now;
         let cleared = self.memory_book().map(|b| b.clear(now)).unwrap_or_default();
-        self.memory_keep(cleared)
+        self.memory_keep_then(cleared, |merged| merged.clear(now))
     }
 }
 
