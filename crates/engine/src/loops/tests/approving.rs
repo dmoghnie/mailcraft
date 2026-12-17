@@ -207,3 +207,19 @@ fn a_message_approved_alone_elsewhere_doesnt_widen_the_approval() {
     let again = s.loop_send(&says(&l, "Shall I book?"), &asker()).unwrap();
     assert_eq!(again, LoopSent::Asked(Why::OtherThread));
 }
+
+/// Paused while it waits for approval, the loop's message can still be declined, here or on its
+/// card: the loop drafts again (without waking the agent until it's resumed), never left
+/// waiting on a proposal that's gone.
+#[test]
+fn a_paused_loops_message_is_declined() {
+    let (mut s, _, l) = proposed("loops-decline-paused");
+    s.run("loop.pause", &json!({"loop": l.id})).unwrap();
+    let got = s.run("loop.decline", &json!({"loop": l.id})).unwrap();
+    assert_eq!(got["loop"]["state"], "drafting", "{got}");
+    assert_eq!(card(&mut s), "declined");
+    let (mut s, _, l) = proposed("loops-decline-paused-card");
+    s.run("loop.pause", &json!({"loop": l.id})).unwrap();
+    s.run("assistant.decide", &json!({"chat": "c1", "call": "k1", "approve": false})).unwrap();
+    assert_eq!(s.loop_item(&l.id).unwrap().state, LoopState::Drafting);
+}
