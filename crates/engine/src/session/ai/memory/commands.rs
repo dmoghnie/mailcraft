@@ -103,8 +103,14 @@ impl Session {
     }
 
     /// Change `change` undone: the fact as it was before, if it's still as the change left it.
+    /// One a chat's tool call made, undone from its card or from Recent changes alike: its card
+    /// says so, and the model is told, so it doesn't go on as if it still remembered it.
     pub(crate) fn memory_undo(&mut self, change: u64) -> CmdResult {
+        let call = self.memory_book().and_then(|b| b.change(change)).and_then(|c| c.chat.clone().zip(c.call.clone()));
         let undone = self.memory_write(|book, at| book.undo(change, at))?;
+        if let Some((chat, call)) = call {
+            self.assistant_memory_undone(&chat, &call);
+        }
         Ok(json!({"undone": "memory", "id": undone.fact}))
     }
 
@@ -172,9 +178,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             let chat = p::req_str(v, "chat")?.to_string();
             let call = p::req_str(v, "call")?.to_string();
             let change = s.memory_change_for(&chat, &call).ok_or_else(|| CmdError::Disabled("that call left nothing in memory to undo".into()))?;
-            let undone = s.memory_undo(change.seq)?;
-            s.assistant_memory_undone(&chat, &call);
-            Ok(undone)
+            s.memory_undo(change.seq)
         })
         .params(r#"{"chat": string, "call": string} (what that tool call of the chat remembered, changed or forgot, put back while the memory is still as it left it; the model is told)"#),
         CommandSpec::new("memory.changes", "Show the latest changes to memory", WHERE, |s, v| s.memory_changes(v))

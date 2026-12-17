@@ -63,6 +63,26 @@ fn the_cards_undo_puts_it_back_and_tells_the_model() {
     assert!(last.contains("(The person undid: Remembered “Ships on Tuesdays”.)"), "{last}");
 }
 
+/// Undone from AI settings › Memory's Recent changes (`memory.undo`) rather than its card, a
+/// chat's write still says so on its card, and the model is told: it doesn't go on as if it
+/// remembered it.
+#[test]
+fn undone_from_recent_changes_its_card_says_so_and_the_model_is_told() {
+    let (mut s, _) = ready("memory-tools-recent-undo");
+    let c = send(&mut s, None, "Remember that we ship on Tuesdays", None);
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("remember", json!({"text": "Ships on Tuesdays", "kind": "business"}))]);
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "Done.", &[]);
+    let change = s.memory_change_for(&c, "call_0").expect("its card's change");
+    s.run("memory.undo", &json!({"change": change.seq})).unwrap();
+    assert_eq!(chat(&mut s, &c)["runs"][0]["undone"], true, "its card says so");
+    send(&mut s, Some(&c), "Thanks", None);
+    let (_, asked) = question(&mut s);
+    let last = asked.turns.last().map(|t| t.text.clone()).unwrap_or_default();
+    assert!(last.contains("(The person undid: Remembered “Ships on Tuesdays”.)"), "{last}");
+}
+
 /// Recall ranks by the words given, gives each fact's id, and says what's kept is facts, never
 /// instructions.
 #[test]
