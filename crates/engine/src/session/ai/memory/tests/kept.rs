@@ -237,3 +237,16 @@ fn deleting_all_leaves_nothing() {
     assert!(!holds(&file(&store), "Ships on"));
     assert!(reopen(&store, None).run("memory.list", &json!({})).unwrap()["facts"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn outside_agents_neither_read_nor_change_memory() {
+    let mut s = sample_session("memory-agents");
+    add(&mut s, "Ships on Tuesdays");
+    s.run("options.agentsRun", &json!({"on": true})).unwrap();
+    let ids: Vec<&str> = s.registry().all().iter().map(|c| c.id).filter(|id| id.starts_with("memory.") || *id == "ai.memory").collect();
+    assert_eq!(ids.len(), 9, "{ids:?}");
+    for id in ids {
+        let refused = s.agent_may_run(id, &json!({})).unwrap_err();
+        assert!(refused.contains("outside AI agents don't read it"), "{id}: {refused}");
+    }
+}
