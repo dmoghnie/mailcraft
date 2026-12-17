@@ -229,6 +229,11 @@ fn a_notification_approves_only_a_reply_inside_the_approval() {
     for state in super::state::states().into_iter().filter(LoopState::closed) {
         assert!(!inside(&LoopItem { state: state.clone(), ..item.clone() }, &reply()), "{}", state.name());
     }
+    // No longer waiting on the person's approval: escalated (someone else wrote in the
+    // conversation, a message wasn't delivered) it asks them, and holding one it can't send.
+    for state in super::state::states().into_iter().filter(|s| !matches!(s, LoopState::AwaitingApproval { .. })) {
+        assert!(!inside(&LoopItem { state: state.clone(), ..item.clone() }, &reply()), "{}", state.name());
+    }
     for out in [
         Outgoing { cc: vec!["boss@client.example".into()], ..reply() },
         Outgoing { in_reply_to: None, ..reply() },

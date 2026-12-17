@@ -9,7 +9,7 @@
 //! `assistant.decide` for each, which checks every one again as it's made.
 
 use mailcraft_model::AiToolCall;
-use mailcraft_model::loops::{LoopOutgoing, SEND_IN_LOOP, inside_approval};
+use mailcraft_model::loops::{LoopOutgoing, LoopState, SEND_IN_LOOP, inside_approval};
 use serde::Serialize;
 
 use super::super::Chat;
@@ -61,22 +61,24 @@ impl Session {
         }
         let planned = self.folders_proposed(chat);
         match self.change_to_make(chat, &call.name, &call.input, &planned) {
-            Ok(Change::LoopSend(out)) if call.name == SEND_IN_LOOP => self.loop_reply_noticed(chat, &out),
+            Ok(Change::LoopSend(out)) if call.name == SEND_IN_LOOP => self.loop_reply_noticed(chat, &call.id, &out),
             // A message other than a loop's reply is never approved from a notification.
             Ok(Change::LoopSend(_)) | Err(_) => (false, None),
             Ok(change) => (self.allowable(&change).is_ok(), None),
         }
     }
 
-    /// Whether `out`, proposed in `chat`, answers inside its loop's approved conversation, to
-    /// the people approved; its line, with whom it goes to.
-    fn loop_reply_noticed(&mut self, chat: &Chat, out: &LoopOutgoing) -> (bool, Option<String>) {
+    /// Whether `out`, proposed in `chat` as `call`, answers inside its loop's approved
+    /// conversation, to the people approved, its loop still waiting on that proposal; its line,
+    /// with whom it goes to.
+    fn loop_reply_noticed(&mut self, chat: &Chat, call: &str, out: &LoopOutgoing) -> (bool, Option<String>) {
         let Ok(item) = self.loop_item(&out.loop_id) else { return (false, None) };
+        let waits_on_it = matches!(&item.state, LoopState::AwaitingApproval { chat: c, call: k } if *c == chat.id && k == call);
         let receipts = item.approval.as_ref().is_some_and(|a| a.receipts);
         let Ok(prepared) = self.loop_prepare(&item, out, receipts) else { return (false, None) };
         let run = self.loop_run_of(chat, &item);
         let goes = &prepared.outgoing;
         let line = loop_card_line(&LoopOutgoing { to: goes.to.clone(), cc: goes.cc.clone(), ..out.clone() });
-        (inside_approval(&item, goes, run, &prepared.checks), Some(line))
+        (waits_on_it && inside_approval(&item, goes, run, &prepared.checks), Some(line))
     }
 }

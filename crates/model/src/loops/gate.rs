@@ -179,11 +179,15 @@ fn first_why(item: &LoopItem, out: &Outgoing, cx: &Context<'_>) -> Option<Why> {
 /// 7: low risk): [`gate`]'s checks of the sender, the conversation, the recipients and the run,
 /// but not of the approval's count and date, the switch over all sending or the limits, which
 /// the person's own approval of this one message answers. The first message of a conversation
-/// (no approval), new recipients, a paused or closed loop, and a mail-woken run that read other
-/// mail (owner decision 5) aren't: those are looked at in MailCraft.
+/// (no approval), new recipients, a paused loop, one no longer waiting on the person's approval
+/// (closed, escalated as someone else wrote or a message wasn't delivered, or holding one), and
+/// a mail-woken run that read other mail (owner decision 5) aren't: those are looked at in
+/// MailCraft.
 pub fn inside_approval(item: &LoopItem, out: &Outgoing, run: Run, send_checks: &[String]) -> bool {
     let Some(approval) = &item.approval else { return false };
-    if item.state.closed() || item.paused {
+    // Escalated, the loop asks the person (someone else writing is an injection guard): it
+    // can't send until they've looked, so Approve would only fail.
+    if !matches!(item.state, LoopState::AwaitingApproval { .. }) || item.paused {
         return false;
     }
     let answers = out.in_reply_to.as_deref().is_some_and(|id| approval.holds(id));

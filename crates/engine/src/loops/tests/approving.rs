@@ -248,4 +248,15 @@ fn a_notification_approves_only_a_reply_inside_the_approval() {
     proposed_in(&mut s, &account, json!({"loop": spent.id, "body": "Any news?", "cc": ["lee@client.example"]}));
     let new = s.notice_proposals("c1");
     assert!(matches!(&new[..], [p] if !p.here && p.what.contains("lee@client.example")), "someone new: {new:?}");
+    // Someone else wrote in the conversation meanwhile: the loop asks the person (an injection
+    // guard) and can't send this, so its notification's Approve is Open.
+    proposed_in(&mut s, &account, json!({"loop": spent.id, "body": "Any news?"}));
+    assert!(matches!(&s.notice_proposals("c1")[..], [p] if p.here), "inside it again");
+    let waiting = |chat: &str, call: &str| LoopState::AwaitingApproval { chat: chat.into(), call: call.into() };
+    s.loop_update(&spent.id, |l| l.state = waiting("c1", "k2")).unwrap();
+    assert!(matches!(&s.notice_proposals("c1")[..], [p] if !p.here), "the loop waits on another proposal");
+    s.loop_update(&spent.id, |l| l.state = waiting("c1", "k1")).unwrap();
+    s.loop_step(&spent.id, Trigger::Stranger { message: "<lee@client.example>".into() }).unwrap();
+    let escalated = s.notice_proposals("c1");
+    assert!(matches!(&escalated[..], [p] if !p.here), "escalated: {escalated:?}");
 }
