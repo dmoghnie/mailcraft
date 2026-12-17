@@ -181,7 +181,8 @@ impl Session {
         if !unknown.is_empty() {
             result.push_str(&format!(" No tool named {}.", unknown.join(", ")));
         }
-        let what = format!("Loaded tools: {}", loaded.join(", "));
+        // Nothing new loaded: its card says only its title.
+        let what = if loaded.is_empty() { String::new() } else { format!("Loaded tools: {}", loaded.join(", ")) };
         Outcome::ran(&what, Vec::new(), result.trim_start().to_string(), json!({"loaded": loaded}))
     }
 }

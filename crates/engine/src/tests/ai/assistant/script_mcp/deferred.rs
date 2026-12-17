@@ -162,3 +162,19 @@ fn each_tool_listed_is_one_whole_line() {
     assert_eq!(lines.iter().filter(|l| l.starts_with("- write_message: ")).count(), 1, "{}", load.description);
     assert!(lines.contains(&"- add_rule: Propose a rule for one account's mail, run on each message as it arrives"), "{}", load.description);
 }
+
+/// The card of a load says what it loaded; one that loaded nothing new says nothing past its
+/// title, never an empty list.
+#[test]
+fn a_load_of_nothing_new_says_nothing_past_its_title() {
+    let mut s = ready("tools-card");
+    let c = send(&mut s, None, "Find Zoe's mail");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("load_tools", json!({"names": ["find_messages"]}))]);
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("load_tools", json!({"names": ["list_folders"]}))]);
+    let runs = chat(&mut s, &c)["chat"]["runs"].clone();
+    assert_eq!(runs[0]["state"], "ran");
+    assert_eq!(runs[0]["what"], "", "{runs}");
+    assert_eq!(runs[1]["what"], "Loaded tools: list_folders", "{runs}");
+}
