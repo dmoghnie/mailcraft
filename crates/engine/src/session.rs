@@ -633,6 +633,8 @@ pub(crate) struct LoopsKept {
     pub(crate) reports_seen: HashSet<MessageKey>,
     /// This run's first look at the loops was taken: wakes MailCraft closed on are tried again.
     pub(crate) restarted: bool,
+    /// The commitments found in mail, and the questions about them (`loops/commitments.rs`).
+    pub(crate) commitments: mailcraft_model::loops::Ledger,
 }
 
 const NOTICE_MAX: usize = 50;

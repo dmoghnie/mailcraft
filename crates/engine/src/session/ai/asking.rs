@@ -334,6 +334,7 @@ impl Session {
             || self.rule_words_came(id, &w.profile, &result)
             || self.rule_question_came(id, &result)
             || self.spam_check_came(id, &result)
+            || self.commitments_came(id, &result)
         {
             return;
         }

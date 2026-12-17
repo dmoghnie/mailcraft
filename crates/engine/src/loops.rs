@@ -6,10 +6,12 @@
 //! table is `cmd/tasks/loops.rs`), what `loops.open` answers (`open.rs`), what sets them moving
 //! (`triggers.rs`), the agent woken for them (`waking.rs`), the delivery and read reports
 //! attached to them (`reports.rs`), the agent's messages sent through the gate (`sending.rs`),
-//! and the person's approving, declining and cancelling them (`approving.rs`).
+//! and the person's approving, declining and cancelling them (`approving.rs`). Beside them, the
+//! commitments the model finds in mail (`commitments.rs`).
 
 mod approving;
 mod commands;
+mod commitments;
 mod keeping;
 mod open;
 mod reports;

@@ -1,7 +1,9 @@
-//! Open loops: the record made sound, the state machine and the gate.
+//! Open loops: the record made sound, the state machine and the gate; commitments as the model
+//! gives them and as they're kept.
 
 use super::*;
 
+mod commitments;
 mod gate;
 mod record;
 mod state;

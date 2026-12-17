@@ -46,10 +46,11 @@ pub(in crate::session::ai) const INSTRUCTIONS_DOC: &str = "ai-instructions.json"
 /// What MailCraft's AI remembers (`memory/kept.rs`), sealed as the chats are.
 pub(in crate::session::ai) const MEMORY_DOC: &str = "memory.json";
 
-/// The chat files kept (their names), the list's, the standing instructions', the open loops'
-/// and memory's.
+/// The chat files kept (their names), the list's, the standing instructions', the open loops',
+/// the commitments' and memory's.
 fn chat_files(store: &Store) -> Vec<String> {
-    let others = [HEADS_DOC, INSTRUCTIONS_DOC, mailcraft_model::loops::LOOPS_DOC, MEMORY_DOC].map(String::from);
+    let others =
+        [HEADS_DOC, INSTRUCTIONS_DOC, mailcraft_model::loops::LOOPS_DOC, mailcraft_model::loops::COMMITMENTS_DOC, MEMORY_DOC].map(String::from);
     store.doc_names(CHAT_DOC).into_iter().filter(|n| n.ends_with(".json")).chain(others).collect()
 }
 

@@ -180,6 +180,7 @@ impl Session {
     /// A removed account's loops deleted: what its mail said goes with it, as its chats and
     /// standing instructions do.
     pub(crate) fn loops_forget_account(&mut self, account: &str) {
+        self.commitments_forget_account(account);
         self.loops_load();
         if !self.loops.items.iter().any(|l| l.account == account) {
             return;

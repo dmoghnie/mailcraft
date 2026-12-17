@@ -1,0 +1,4 @@
+Here they are:
+```json
+{"items": [{"who": "someone", "kind": "promise", "what": "x", "due": "2026-02-30", "person": null}, 42, {"who": "them", "kind": "request", "what": "  ", "due": null, "person": "\u0007"}]}
+```

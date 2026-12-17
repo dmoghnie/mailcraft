@@ -9,17 +9,27 @@
 //! their commands) and anything that shows them. How a loop moves from state to state is one
 //! function ([`next`], `state.rs`); whether the agent may send without asking is another
 //! ([`gate()`], `gate.rs`). A loop read back from its file is hostile: every field is cut to its
-//! cap ([`LoopItem::sound`]), and one that can't be a loop is none.
+//! cap ([`LoopItem::sound`]), and one that can't be a loop is none. The commitments the model
+//! finds in mail, and how its answer is read, are `commitments.rs`'s; which question about them
+//! goes next is `ledger.rs`'s.
 
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
+mod commitments;
 mod gate;
+mod ledger;
 mod state;
 mod wake;
 
+pub use commitments::{
+    ANSWER_BYTES_MOST, COMMITMENT_CLOSED_DAYS, COMMITMENTS_DOC, COMMITMENTS_KEPT, Commitment, CommitmentKind, CommitmentState, FOUND_A_MESSAGE,
+    Found, Owes, WHAT_MOST, among, commitment_id_from, commitment_id_ok, commitment_people, due_days, found_from, found_schema, fulfilled_from,
+    fulfilled_schema,
+};
 pub use gate::{Context, Limits, Outgoing, Run, Used, Verdict, Why, gate, read_outside, used};
+pub use ledger::{LEDGER_A_DAY, LEDGER_AT_ONCE, LEDGER_LOOKED_MOST, LEDGER_WAITING_MOST, Ledger, LedgerAsk};
 pub use state::{PersonAct, Refused, Step, Trigger, next};
 pub use wake::{
     Over, WAKE_MESSAGES_MOST, WAKES_A_DAY, WAKES_A_DAY_PER_LOOP, WAKES_AT_ONCE, WAKES_WAITING_MOST, WORK_LOOKED_AHEAD, WakeAsk, WakeCause, Wakes,

@@ -8,7 +8,7 @@
 //!   "waiting":      [loop],   sent, delivered, read, or waiting for a reply or a date
 //!   "waitingOn":    [{"kind": "noAnswer", "key", "subject", "to", "date"}
 //!                    | {"kind": "replyWatch", "account", "messageId", "subject", "to", "since", "due"?}],
-//!   "commitments":  {"mine": [], "theirs": []},
+//!   "commitments":  {"mine": [commitment], "theirs": [commitment]}, open ones, due soonest first
 //!   "recentlyDone": [loop],   done or failed in the last 7 days, newest first
 //!   "locked":       bool      their file is sealed with a key this keychain hasn't
 //! }
@@ -81,7 +81,7 @@ impl Session {
             "working": listed(items.iter().filter(|l| is(l, working))),
             "waiting": listed(items.iter().filter(|l| is(l, waiting))),
             "waitingOn": self.waiting_on(&items),
-            "commitments": {"mine": [], "theirs": []},
+            "commitments": self.commitments_opened(),
             "recentlyDone": recent,
             "locked": locked,
         })

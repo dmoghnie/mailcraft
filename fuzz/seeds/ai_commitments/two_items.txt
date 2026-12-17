@@ -1,0 +1,1 @@
+{"items": [{"who": "me", "kind": "request", "what": "Send the quarterly figures", "due": "2026-10-23", "person": "Dana"}, {"who": "them", "kind": "promise", "what": "Send the signed contract", "due": null, "person": null}]}
