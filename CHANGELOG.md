@@ -214,6 +214,7 @@ on GitHub.
 
 ### Fixed
 
+- The writing style MailCraft's AI learns from your sent mail is kept with what it remembers, encrypted as chats are, with the accounts it was learned from, and given only to a model their mail may go to: one learned from an account whose mail goes to models on this computer alone no longer reaches a cloud model. A style kept before is taken as learned from every account; removing an account deletes a style learned from it.
 - A message still being sent as MailCraft closed could be sent a second time at the next start: closing now waits for it, 25 seconds at most.
 - A Claude model whose thinking is set to **Off** (Claude Opus 5.5, Sonnet 5.5, Fable), or that has a temperature, no longer fails every question: the newest Claude models can't be told not to think, so Off asks them to think least (Sonnet 5.5 between its tools alone), and no temperature is sent in Anthropic's format, where no model takes one any more. Claude 4.6 to 4.8 think when a level is chosen, as they didn't, and a level a model doesn't have is the nearest it has; Claude Haiku 4.5 and Sonnet 4.5, which refuse any level, aren't sent one.
 - An AI agent asking MailCraft's MCP server for everything with someone is told their name from a contact in an account it may read, never from one in an account kept from agents.

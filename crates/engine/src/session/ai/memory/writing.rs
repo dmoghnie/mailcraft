@@ -310,7 +310,8 @@ impl Book {
     /// is kept a while so no copy of the book brings it back.
     pub fn clear(&self, at: i64) -> Book {
         let gone = self.facts.values().map(|f| (f.id.clone(), Gone { rev: f.rev, at })).chain(self.gone.clone()).collect();
-        Book { gone, seq: self.seq, epoch: self.epoch.saturating_add(1), ..Book::default() }.pruned(at)
+        let style = self.without_style(at).style;
+        Book { gone, seq: self.seq, epoch: self.epoch.saturating_add(1), style, ..Book::default() }.pruned(at)
     }
 
     /// The facts from account `account`, or about it, deleted at `at` with their changes and
@@ -325,6 +326,9 @@ impl Book {
         }
         book.changes.retain(|c| !c.before.as_ref().is_some_and(of) && !c.after.as_ref().is_some_and(of));
         book.tallies.retain(|_, t| !t.sources.iter().any(|s| s == account));
+        if book.style.as_ref().is_some_and(|s| s.sources.iter().any(|s| s == account)) {
+            book = book.without_style(at);
+        }
         book.epoch = book.epoch.saturating_add(1);
         book.pruned(at)
     }

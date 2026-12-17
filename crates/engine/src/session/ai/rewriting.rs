@@ -134,7 +134,11 @@ impl Session {
         let (id, account) = (c.id, c.account.clone());
         let own = own_text(&c.body, &c.styles).trim().to_string();
         let (to, subject, source, forward) = (c.to.clone(), c.subject.clone(), c.source.clone(), c.mode == Some(mailcraft_mime::ReplyMode::Forward));
-        let profile = self.ai_route(AiTask::Chat, Some(&account)).map_err(CmdError::Disabled)?.id.clone();
+        let routed = self.ai_route(AiTask::Chat, Some(&account)).map_err(CmdError::Disabled)?.clone();
+        let profile = routed.id.clone();
+        self.memory_load();
+        // The style's told what writes, with the accounts it was learned from; not what rewrites.
+        let (style, style_from) = self.style_told(&routed);
         let standing = self.standing_for(AiTask::Chat, &account);
         let follow_up = how == RewriteHow::FollowUp;
         let words = match how {
@@ -143,7 +147,7 @@ impl Session {
             RewriteHow::Reply => ANSWER_IT,
             _ => words,
         };
-        let (system, question) = if matches!(how, RewriteHow::FromWords | RewriteHow::FollowUp | RewriteHow::Reply | RewriteHow::Times) {
+        let (system, question, from) = if matches!(how, RewriteHow::FromWords | RewriteHow::FollowUp | RewriteHow::Reply | RewriteHow::Times) {
             // The message it answers, forwards or follows up, as the person has it.
             let answered = source.and_then(|k| self.message_given(&k));
             let language = match (&answered, forward) {
@@ -163,14 +167,15 @@ impl Session {
                 };
                 q.push_str(&format!("\n\n{what}:\n{a}"));
             }
-            (format!("{standing}{WRITE} Write in {language}.{}", self.style_said()), q)
+            (format!("{standing}{WRITE} Write in {language}.{style}"), q, style_from)
         } else {
             if own.is_empty() {
                 return Err(CmdError::Failed("there's no text to rewrite yet".into()));
             }
-            (format!("{standing}{REWRITE} {}", how.asked()), format!("The text:\n<draft>\n{own}\n</draft>"))
+            (format!("{standing}{REWRITE} {}", how.asked()), format!("The text:\n<draft>\n{own}\n</draft>"), Vec::new())
         };
-        let ask = self.ai_ask(AiTask::Chat, Some(&account), PURPOSE, AiChat::ask(&system, &question, ANSWER_TOKENS), true)?;
+        let accounts = super::drafting::with_accounts(vec![account], from);
+        let ask = self.ai_ask_profile(&routed, accounts, PURPOSE, AiChat::ask(&system, &question, ANSWER_TOKENS), true);
         // One asked for before, still on its way, is dropped as it comes.
         self.drop_rewrite();
         self.ai.rewrite = Some(Rewrite { compose: id, how, asking: Some(ask), text: String::new(), error: None, profile, cut: false, put: None });

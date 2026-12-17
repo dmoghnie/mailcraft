@@ -85,13 +85,18 @@ impl Session {
             return;
         }
         let Some(given) = self.message_given(&key) else { return };
+        let Ok(profile) = self.ai_route(AiTask::Chat, Some(&key.account)).cloned() else { return };
         let standing = self.standing_for(AiTask::Chat, &key.account);
-        let system = format!("{standing}{WRITE} Write in the language the message it answers is written in.{}", self.style_said());
+        self.memory_load();
+        let (style, from) = self.style_told(&profile);
+        let system = format!("{standing}{WRITE} Write in the language the message it answers is written in.{style}");
         let question = format!("What it should say: {ANSWER_IT}\nTo: {}\nSubject: {}\n\nThe message it answers:\n{given}", m.from, m.subject);
         let chat = AiChat::ask(&system, &question, ANSWER_TOKENS);
-        if let Ok(id) = self.ai_ask(AiTask::Chat, Some(&key.account), PURPOSE, chat, false) {
-            self.ai.drafting.asking.insert(id, key);
-        }
+        // The mail the style was learned from is in the question too: a model it falls back to
+        // must be allowed it as well.
+        let accounts = with_accounts(vec![key.account.clone()], from);
+        let id = self.ai_ask_profile(&profile, accounts, PURPOSE, chat, false);
+        self.ai.drafting.asking.insert(id, key);
     }
 
     /// Message `key`'s source came (or `failed` to): the reply waiting for it is asked for.
@@ -171,4 +176,15 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
         Ok(s.drafts_shown(&account))
     })
     .params(r#"{"account": string, "on"?: bool (none: switch)} (mail of the account that Needs me marks gets a reply written by the model chat work goes to, where the account's mail may go to it, kept in Drafts and never sent; Needs me must be on)"#)]
+}
+
+/// `accounts` and those of `more` not among them yet, in that order.
+pub(super) fn with_accounts(accounts: Vec<String>, more: Vec<String>) -> Vec<String> {
+    let mut all = accounts;
+    for a in more {
+        if !all.contains(&a) {
+            all.push(a);
+        }
+    }
+    all
 }

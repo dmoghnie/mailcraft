@@ -4,6 +4,7 @@
 use super::*;
 
 mod instructions;
+mod privacy;
 
 const PROOF: &str = "Your proof for the festival poster is ready";
 const STYLE: &str = "- Greets with \"Hello,\"\n- Short and direct\n- Signs off \"Best,\"";
@@ -54,7 +55,8 @@ fn a_style_is_learned_from_sent_mail_and_used_in_writing() {
 fn a_style_is_changed_or_cleared_by_hand() {
     let mut s = ready("ai-style-edit");
     s.run("ai.setStyle", &json!({"text": "  Warm, brief.  "})).unwrap();
-    assert_eq!(s.prefs.ai.style, "Warm, brief.");
+    assert_eq!(s.run("ai.style", &json!({})).unwrap()["style"], "Warm, brief.");
+    assert!(s.prefs.ai.style.is_empty(), "kept in memory, not with the settings");
     assert!(writing_system(&mut s).contains("Write as the person writes:\nWarm, brief."));
     let long = "x".repeat(2_001);
     assert!(matches!(s.run("ai.setStyle", &json!({"text": long})), Err(CmdError::Params(_))));

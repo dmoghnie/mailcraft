@@ -50,6 +50,7 @@ impl Session {
             Ok(Some(book)) => {
                 self.ai.memory.base = book.clone();
                 self.ai.memory.book = book;
+                self.style_move_in();
             }
             Ok(None) => self.ai.memory.locked = true,
             Err(e) => log::warn!("what MailCraft's AI remembers couldn't be read: {e}"),
@@ -145,7 +146,7 @@ impl Session {
             return;
         }
         let now = self.clock.now;
-        let sizes = |b: &Book| (b.facts.len(), b.changes.len(), b.tallies.len());
+        let sizes = |b: &Book| (b.facts.len(), b.changes.len(), b.tallies.len(), b.writing_style().is_some());
         let holds = |b: &Book| sizes(&b.forget_account(account, now)) != sizes(b);
         let in_file = match self.memory_file() {
             Ok(file) => file.as_ref().is_some_and(holds),

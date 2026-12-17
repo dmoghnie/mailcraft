@@ -40,6 +40,9 @@ pub(super) const DUE_MOST: i64 = 3_000_000;
 pub(super) const SEQ_MOST: u64 = 1 << 53;
 /// A day in seconds.
 pub(super) const DAY: i64 = 86_400;
+/// The most accounts the writing style comes from: every account whose sent mail it was
+/// learned from, never cut short (which would widen who may read it).
+pub const STYLE_SOURCES_MOST: usize = 64;
 
 /// What a fact is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -301,6 +304,25 @@ pub struct Tally {
     pub dismissed: bool,
 }
 
+/// The person's writing style (`style.rs`), kept with what's remembered: sealed as the facts
+/// are, and given a model only where it may be given mail of each account it was learned from.
+/// No text: there's none (deleted, and kept so, so another copy of the book doesn't bring it
+/// back).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Style {
+    /// At most [`STYLE_MOST`](super::style::STYLE_MOST) characters: lines, no other control
+    /// characters.
+    pub text: String,
+    /// The accounts whose sent mail it was learned from, sorted; none: the person's own words.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sources: Vec<String>,
+    /// When it was last changed (Unix seconds), and how many times: the higher wins when two
+    /// copies of the book meet.
+    pub updated: i64,
+    pub rev: u32,
+}
+
 /// Everything remembered, and the journal of its changes.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -316,6 +338,9 @@ pub struct Book {
     pub epoch: u64,
     /// The last change's number.
     pub seq: u64,
+    /// The person's writing style.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub style: Option<Style>,
     /// Written by a newer MailCraft: read as far as this one understands, and never written.
     #[serde(skip)]
     pub newer: bool,
@@ -331,6 +356,7 @@ impl Default for Book {
             tallies: BTreeMap::new(),
             epoch: 0,
             seq: 0,
+            style: None,
             newer: false,
         }
     }
