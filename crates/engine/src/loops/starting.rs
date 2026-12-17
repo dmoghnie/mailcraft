@@ -33,15 +33,14 @@ fn number(v: &Value, name: &str, range: std::ops::RangeInclusive<i64>) -> Result
 impl Session {
     /// `loop.approveStart`: the open loop proposed as call `call` of chat `chat` approved, with up
     /// to `followUps` after its first message for `days` where the person changed them (as the
-    /// agent proposed where not). Every param checked before anything changes.
+    /// agent proposed where not). Every param checked before anything changes, and the call one
+    /// proposing a loop: it approves nothing else.
     pub(crate) fn loop_approve_start(&mut self, v: &Value) -> CmdResult {
         let chat = p::req_str(v, "chat")?.to_string();
         let call = p::req_str(v, "call")?.to_string();
         let follow_ups = number(v, "followUps", 0..=super::FOLLOW_UPS_MOST.into())?;
         let days = number(v, "days", super::APPROVAL_DAYS)?;
-        if follow_ups.is_some() || days.is_some() {
-            self.loop_start_terms(&chat, &call, follow_ups, days)?;
-        }
+        self.loop_start_terms(&chat, &call, follow_ups, days)?;
         self.assistant_decide(&chat, Some(&call), true, false)?;
         let said = self.assistant_call_said(&chat, &call);
         let done = self.ai.assistant.chat(&chat).and_then(|c| c.run(&call)).is_some_and(|r| r.state == crate::RunState::Done);
