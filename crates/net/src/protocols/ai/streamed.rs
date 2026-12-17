@@ -36,6 +36,9 @@ pub(super) struct Building {
     pub context_rejected: bool,
     /// The model declined, or the server stopped with an error: its words, [`quoted`].
     pub refused: Option<String>,
+    /// That error was the server busy or failing on its side (Anthropic's `overloaded_error`
+    /// in the stream after its head said yes), which may pass, as a 529 does.
+    pub busy: bool,
     /// What it read in all, as [`AiAnswer::input_tokens`] counts it.
     pub input_tokens: Option<u64>,
     pub output_tokens: Option<u64>,
@@ -70,7 +73,7 @@ impl Building {
             return Err(NetError::ModelContextFull);
         }
         if let Some(no) = self.refused {
-            return Err(NetError::No(no));
+            return Err(if self.busy { NetError::Later(no) } else { NetError::No(no) });
         }
         if !self.done {
             return Err(NetError::Closed("the model's answer stopped before its end".into()));

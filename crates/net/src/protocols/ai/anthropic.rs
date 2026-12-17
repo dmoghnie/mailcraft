@@ -236,6 +236,10 @@ pub(super) fn event(b: &mut Building, name: &str, v: &Value, key: Option<&str>) 
         "error" => {
             let said = v.get("error").and_then(|e| e.get("message")).and_then(Value::as_str).unwrap_or_default();
             b.context_rejected = v.get("error").is_some_and(super::context_rejection);
+            // Busy or failing on its side: asked again, as an answer with that status would be,
+            // if none of the answer came before it.
+            let kind = v.get("error").and_then(|e| e.get("type")).and_then(Value::as_str);
+            b.busy = matches!(kind, Some("overloaded_error" | "rate_limit_error" | "api_error"));
             b.refused = Some(stopped(said, key));
         }
         _ => {}

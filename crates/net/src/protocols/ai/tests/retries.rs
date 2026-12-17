@@ -55,3 +55,21 @@ fn credit_used_up_isnt_asked_again() {
         assert_eq!(server.seen().len(), before + 1, "asked once");
     }
 }
+
+/// Anthropic may say it's overloaded in the stream itself, after its head said yes: before any
+/// of the answer came, the question is asked again, as for a 529; once some came, it isn't.
+#[test]
+fn overloaded_in_the_stream_is_asked_again_before_any_answer_came() {
+    let event = |name: &str, v: Value| format!("event: {name}\ndata: {v}\n\n");
+    let overloaded = event("error", json!({"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}));
+    let start = event("message_start", json!({"type": "message_start", "message": {"usage": {"input_tokens": 9}}}));
+    let server = ModelServer::start();
+    server.then_events(&[&start, &overloaded]);
+    let a = ask_streamed(&endpoint(&server, AiApi::Anthropic), Some(KEY), &chat(), &mut |_, _| {}).unwrap();
+    assert_eq!((a.text.as_str(), server.seen().len()), ("You said: hello", 2));
+    let text = event("content_block_delta", json!({"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "Partly"}}));
+    server.then_events(&[&start, &text, &overloaded]);
+    let e = ask_streamed(&endpoint(&server, AiApi::Anthropic), Some(KEY), &chat(), &mut |_, _| {}).unwrap_err().to_string();
+    assert!(e.contains("Overloaded"), "{e}");
+    assert_eq!(server.seen().len(), 3, "not asked again once some came");
+}

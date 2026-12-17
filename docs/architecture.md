@@ -101,7 +101,8 @@ and `cargo xtask sizes` enforces them.
   formats, with the tools a model may call, and reads an answer whole or streamed as it's
   written (`ai/streamed.rs`: the server-sent events OpenAI's and Anthropic's formats stream, or
   Ollama's JSON lines, its growth sent on as `AiDone::Part` every 80 ms at most). A question
-  whose server was busy (429, Anthropic's 529), failed on its side (5xx), or timed out or cut
+  whose server was busy (429, Anthropic's 529 or its `overloaded_error` in the stream), failed
+  on its side (5xx), or timed out or cut
   the connection is asked again, up to three times (`ai/again.rs`), unless some of its answer
   came: after as long as the server asked (`retry-after`, OpenAI's `retry-after-ms`, or when the
   rate limit it ran out of fills again: `ai/again/wait.rs`), or else 2, 4 and 8 seconds, each a
