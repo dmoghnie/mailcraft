@@ -354,7 +354,13 @@ fn run() -> Result<(), String> {
     // opens here, as the app may have them open.
     match args.positional(0).as_deref() {
         Some("backup") => return commands::folder_backup::backup(&root, &files, &args),
-        Some("restore") => return commands::folder_backup::restore(&root, &files, &args),
+        Some("restore") => {
+            // Taken from MailCraft working in the background, which would hold the folders
+            // being brought back (design H), and kept while they're set aside: Unix renames a
+            // folder with a file held open in it; Windows doesn't, and has no background work.
+            let _taken = cfg!(unix).then(|| take_over(&root)).flatten();
+            return commands::folder_backup::restore(&root, &files, &args);
+        }
         _ => {}
     }
     // The data folder taken from MailCraft working in the background for as long as the command
