@@ -3520,3 +3520,31 @@ count	occurrences	opakovaní
 	A name or an email address	Meno alebo e-mailová adresa
 	Add {name} to the group	Pridať do skupiny: {name}
 	Contacts on this computer	Kontakty v tomto počítači
+	Told first to MailCraft's AI in every chat, automation and message it writes for you. An account's own go only to models allowed its mail	Odovzdávajú sa AI MailCraftu ako prvé v každom čete, automatizácii a správe, ktorú za vás napíše. Pokyny účtu dostanú len modely, ktoré smú dostať jeho poštu
+	Standing instructions	Trvalé pokyny
+	Locked: their key isn't in this computer's keychain	Uzamknuté: ich kľúč nie je v kľúčenke tohto počítača
+	For every account	Pre všetky účty
+	Last 13 months	Posledných 13 mesiacov
+	Scripts' questions	Otázky skriptov
+	Arriving mail	Prichádzajúca pošta
+	Spam check	Kontrola spamu
+	Summaries and translations	Súhrny a preklady
+	Search by meaning	Vyhľadávanie podľa významu
+	Tokens: {n}	Tokeny: {n}
+	From the server's cache: {n}	Z vyrovnávacej pamäte servera: {n}
+	What MailCraft's AI used and cost, by model, by what it was for and over time. Costs are counted only for models whose prices you gave	Čo AI MailCraftu spotrebovala a koľko to stálo, podľa modelu, podľa účelu a v čase. Náklady sa počítajú len pri modeloch, ktorých ceny ste zadali
+	What was used	Spotreba
+	Nothing used yet.	Zatiaľ nič nespotrebované.
+	In all	Spolu
+	By model	Podľa modelu
+	A model taken off	Odstránený model
+	By what it was for	Podľa účelu
+	By month	Podľa mesiaca
+	By day	Podľa dňa
+	All replies…	Všetky odpovede…
+	Waiting for the answer	Čaká na odpoveď
+	Called tools	Volané nástroje
+	Model: {seconds} s	Model: {seconds} s
+	Given: {shape}	Dostal: {shape}
+	Gave back: {size}	Vrátil: {size}
+	Tools and your decisions: {n} s	Nástroje a vaše rozhodnutia: {n} s

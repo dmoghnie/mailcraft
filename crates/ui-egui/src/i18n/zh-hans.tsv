@@ -3511,3 +3511,31 @@ count	occurrences	次
 	A name or an email address	姓名或电子邮件地址
 	Add {name} to the group	将 {name} 添加到组
 	Contacts on this computer	此电脑上的联系人
+	Told first to MailCraft's AI in every chat, automation and message it writes for you. An account's own go only to models allowed its mail	在每次聊天、自动化以及它为你撰写的每封邮件中，首先告知 MailCraft 的 AI。某个账户的指令只会发送给允许获取该账户邮件的模型
+	Standing instructions	常驻指令
+	Locked: their key isn't in this computer's keychain	已锁定：其密钥不在这台电脑的钥匙串中
+	For every account	所有账户
+	Last 13 months	最近 13 个月
+	Scripts' questions	脚本的提问
+	Arriving mail	收到的邮件
+	Spam check	垃圾邮件检查
+	Summaries and translations	摘要和翻译
+	Search by meaning	按含义搜索
+	Tokens: {n}	令牌：{n}
+	From the server's cache: {n}	来自服务器缓存：{n}
+	What MailCraft's AI used and cost, by model, by what it was for and over time. Costs are counted only for models whose prices you gave	MailCraft 的 AI 的用量和花费，按模型、按用途和按时间显示。只有填写了价格的模型才计算花费
+	What was used	用量
+	Nothing used yet.	尚无用量。
+	In all	总计
+	By model	按模型
+	A model taken off	已移除的模型
+	By what it was for	按用途
+	By month	按月
+	By day	按日
+	All replies…	所有回复…
+	Waiting for the answer	正在等待回复
+	Called tools	调用了工具
+	Model: {seconds} s	模型：{seconds} 秒
+	Given: {shape}	收到：{shape}
+	Gave back: {size}	返回：{size}
+	Tools and your decisions: {n} s	工具和你的决定：{n} 秒

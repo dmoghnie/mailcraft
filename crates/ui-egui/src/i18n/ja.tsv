@@ -3502,3 +3502,31 @@ count	occurrences	回
 	A name or an email address	名前またはメール アドレス
 	Add {name} to the group	{name} をグループに追加
 	Contacts on this computer	このコンピューターの連絡先
+	Told first to MailCraft's AI in every chat, automation and message it writes for you. An account's own go only to models allowed its mail	MailCraft の AI に、チャット、自動化、代わりに書くメッセージのたびに最初に伝えます。アカウントごとの指示は、そのメールを受け取れるモデルにだけ送られます
+	Standing instructions	常設の指示
+	Locked: their key isn't in this computer's keychain	ロック中: キーがこのコンピュータのキーチェーンにありません
+	For every account	すべてのアカウント
+	Last 13 months	過去 13 か月
+	Scripts' questions	スクリプトの質問
+	Arriving mail	受信メール
+	Spam check	迷惑メールチェック
+	Summaries and translations	要約と翻訳
+	Search by meaning	意味で検索
+	Tokens: {n}	トークン: {n}
+	From the server's cache: {n}	サーバーのキャッシュから: {n}
+	What MailCraft's AI used and cost, by model, by what it was for and over time. Costs are counted only for models whose prices you gave	MailCraft の AI が使った量と費用を、モデル別、用途別、期間別に表示します。費用は価格を入力したモデルについてのみ数えます
+	What was used	使用量
+	Nothing used yet.	まだ使用はありません。
+	In all	合計
+	By model	モデル別
+	A model taken off	削除されたモデル
+	By what it was for	用途別
+	By month	月別
+	By day	日別
+	All replies…	すべての返信…
+	Waiting for the answer	返信を待っています
+	Called tools	ツールを呼び出しました
+	Model: {seconds} s	モデル: {seconds} 秒
+	Given: {shape}	受け取った内容: {shape}
+	Gave back: {size}	返した量: {size}
+	Tools and your decisions: {n} s	ツールとあなたの判断: {n} 秒

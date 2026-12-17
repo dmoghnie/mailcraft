@@ -3501,3 +3501,31 @@ count	occurrences	פעמים
 	A name or an email address	שם או כתובת דוא״ל
 	Add {name} to the group	הוספת {name} לקבוצה
 	Contacts on this computer	אנשי קשר במחשב זה
+	Told first to MailCraft's AI in every chat, automation and message it writes for you. An account's own go only to models allowed its mail	נמסרות ראשונות לבינה המלאכותית של MailCraft בכל צ׳אט, אוטומציה והודעה שהיא כותבת עבורך. ההוראות של חשבון נשלחות רק למודלים שמורשים לקבל את הדואר שלו
+	Standing instructions	הוראות קבועות
+	Locked: their key isn't in this computer's keychain	נעולות: המפתח שלהן אינו במחזיק המפתחות של המחשב הזה
+	For every account	לכל החשבונות
+	Last 13 months	13 החודשים האחרונים
+	Scripts' questions	שאלות של סקריפטים
+	Arriving mail	דואר נכנס
+	Spam check	בדיקת דואר זבל
+	Summaries and translations	סיכומים ותרגומים
+	Search by meaning	חיפוש לפי משמעות
+	Tokens: {n}	טוקנים: {n}
+	From the server's cache: {n}	מהמטמון של השרת: {n}
+	What MailCraft's AI used and cost, by model, by what it was for and over time. Costs are counted only for models whose prices you gave	במה השתמשה הבינה המלאכותית של MailCraft וכמה זה עלה, לפי מודל, לפי מטרה ולאורך זמן. עלויות נספרות רק למודלים שהזנת את מחיריהם
+	What was used	שימוש
+	Nothing used yet.	עדיין לא נעשה שימוש.
+	In all	בסך הכול
+	By model	לפי מודל
+	A model taken off	מודל שהוסר
+	By what it was for	לפי מטרה
+	By month	לפי חודש
+	By day	לפי יום
+	All replies…	כל התשובות…
+	Waiting for the answer	ממתין לתשובה
+	Called tools	קרא לכלים
+	Model: {seconds} s	מודל: {seconds} ש׳
+	Given: {shape}	קיבל: {shape}
+	Gave back: {size}	החזיר: {size}
+	Tools and your decisions: {n} s	כלים וההחלטות שלך: {n} ש׳

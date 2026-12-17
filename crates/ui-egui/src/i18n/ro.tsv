@@ -3508,3 +3508,31 @@ count	occurrences	apariții
 	A name or an email address	Un nume sau o adresă de e-mail
 	Add {name} to the group	Adaugă {name} în grup
 	Contacts on this computer	Contacte pe acest computer
+	Told first to MailCraft's AI in every chat, automation and message it writes for you. An account's own go only to models allowed its mail	Transmise mai întâi IA MailCraft în fiecare chat, automatizare și mesaj pe care îl scrie pentru dvs. Cele ale unui cont ajung doar la modelele care au voie să primească e-mailurile lui
+	Standing instructions	Instrucțiuni permanente
+	Locked: their key isn't in this computer's keychain	Blocate: cheia lor nu este în brelocul acestui computer
+	For every account	Pentru toate conturile
+	Last 13 months	Ultimele 13 luni
+	Scripts' questions	Întrebările scripturilor
+	Arriving mail	E-mailuri sosite
+	Spam check	Verificare spam
+	Summaries and translations	Rezumate și traduceri
+	Search by meaning	Căutare după sens
+	Tokens: {n}	Tokenuri: {n}
+	From the server's cache: {n}	Din memoria cache a serverului: {n}
+	What MailCraft's AI used and cost, by model, by what it was for and over time. Costs are counted only for models whose prices you gave	Cât a folosit și cât a costat IA MailCraft, pe model, pe scop și în timp. Costurile se numără doar pentru modelele ale căror prețuri le-ați dat
+	What was used	Utilizare
+	Nothing used yet.	Nimic folosit încă.
+	In all	În total
+	By model	Pe model
+	A model taken off	Un model eliminat
+	By what it was for	Pe scop
+	By month	Pe lună
+	By day	Pe zi
+	All replies…	Toate răspunsurile…
+	Waiting for the answer	Așteaptă răspunsul
+	Called tools	A apelat instrumente
+	Model: {seconds} s	Model: {seconds} s
+	Given: {shape}	A primit: {shape}
+	Gave back: {size}	A returnat: {size}
+	Tools and your decisions: {n} s	Instrumente și deciziile dvs.: {n} s

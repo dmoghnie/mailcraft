@@ -56,10 +56,16 @@ impl Session {
         }
     }
 
-    /// The standing instructions, as read.
-    pub fn standing(&mut self) -> &StandingInstructions {
-        self.standing_load();
-        &self.ai.standing.kept
+    /// The standing instructions, once read ([`Session::standing_load`]; `ai.instructions`
+    /// reads them); none before, or while they're locked.
+    pub fn standing_read(&self) -> Option<&StandingInstructions> {
+        let s = &self.ai.standing;
+        (s.read && !s.locked).then_some(&s.kept)
+    }
+
+    /// Whether they're sealed with a key this computer's keychain hasn't.
+    pub fn standing_locked(&self) -> bool {
+        self.ai.standing.locked
     }
 
     /// What a model is told first, before all else: the instructions for every account, and

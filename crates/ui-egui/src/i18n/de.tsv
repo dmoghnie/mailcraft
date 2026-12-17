@@ -3506,3 +3506,31 @@ count	occurrences	Terminen
 	A name or an email address	Ein Name oder eine E-Mail-Adresse
 	Add {name} to the group	{name} zur Gruppe hinzufügen
 	Contacts on this computer	Kontakte auf diesem Computer
+	Told first to MailCraft's AI in every chat, automation and message it writes for you. An account's own go only to models allowed its mail	Wird der KI von MailCraft zuerst mitgeteilt, in jedem Chat, jeder Automatisierung und jeder Nachricht, die sie für Sie schreibt. Die eines Kontos gehen nur an Modelle, die dessen E-Mails erhalten dürfen
+	Standing instructions	Dauerhafte Anweisungen
+	Locked: their key isn't in this computer's keychain	Gesperrt: Ihr Schlüssel ist nicht im Schlüsselbund dieses Computers
+	For every account	Für alle Konten
+	Last 13 months	Letzte 13 Monate
+	Scripts' questions	Fragen der Skripte
+	Arriving mail	Eingehende E-Mails
+	Spam check	Spamprüfung
+	Summaries and translations	Zusammenfassungen und Übersetzungen
+	Search by meaning	Suche nach Bedeutung
+	Tokens: {n}	Tokens: {n}
+	From the server's cache: {n}	Aus dem Cache des Servers: {n}
+	What MailCraft's AI used and cost, by model, by what it was for and over time. Costs are counted only for models whose prices you gave	Was die KI von MailCraft verbraucht und gekostet hat, nach Modell, nach Zweck und im Zeitverlauf. Kosten werden nur für Modelle gezählt, deren Preise Sie angegeben haben
+	What was used	Verbrauch
+	Nothing used yet.	Noch nichts verbraucht.
+	In all	Insgesamt
+	By model	Nach Modell
+	A model taken off	Ein entferntes Modell
+	By what it was for	Nach Zweck
+	By month	Nach Monat
+	By day	Nach Tag
+	All replies…	Alle Antworten…
+	Waiting for the answer	Wartet auf die Antwort
+	Called tools	Werkzeuge aufgerufen
+	Model: {seconds} s	Modell: {seconds} s
+	Given: {shape}	Erhalten: {shape}
+	Gave back: {size}	Zurückgegeben: {size}
+	Tools and your decisions: {n} s	Werkzeuge und Ihre Entscheidungen: {n} s

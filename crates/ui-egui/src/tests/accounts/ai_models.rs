@@ -7,6 +7,7 @@ use super::*;
 mod compaction;
 mod digest;
 mod limits;
+mod reports;
 use crate::dialogs::{ScriptForm, ServerForm, SkillForm};
 use mailcraft_engine::model::{AiAnswer, AiApi, AiDone, AiEffort, McpDone, McpOAuth, McpTarget, McpTool, Secret};
 use mailcraft_engine::{AiReach, AiTest};

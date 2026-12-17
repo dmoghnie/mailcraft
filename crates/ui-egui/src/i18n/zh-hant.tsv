@@ -3514,3 +3514,31 @@ count	occurrences	次
 	A name or an email address	姓名或電子郵件地址
 	Add {name} to the group	將 {name} 新增到群組
 	Contacts on this computer	此電腦上的連絡人
+	Told first to MailCraft's AI in every chat, automation and message it writes for you. An account's own go only to models allowed its mail	在每次聊天、自動化以及它為你撰寫的每封郵件中，首先告知 MailCraft 的 AI。某個帳號的指示只會傳送給允許取得該帳號郵件的模型
+	Standing instructions	常駐指示
+	Locked: their key isn't in this computer's keychain	已鎖定：其金鑰不在這台電腦的鑰匙圈中
+	For every account	所有帳號
+	Last 13 months	最近 13 個月
+	Scripts' questions	指令碼的提問
+	Arriving mail	收到的郵件
+	Spam check	垃圾郵件檢查
+	Summaries and translations	摘要和翻譯
+	Search by meaning	依含義搜尋
+	Tokens: {n}	權杖：{n}
+	From the server's cache: {n}	來自伺服器快取：{n}
+	What MailCraft's AI used and cost, by model, by what it was for and over time. Costs are counted only for models whose prices you gave	MailCraft 的 AI 的用量與花費，依模型、依用途與依時間顯示。只有填寫了價格的模型才計算花費
+	What was used	用量
+	Nothing used yet.	尚無用量。
+	In all	總計
+	By model	依模型
+	A model taken off	已移除的模型
+	By what it was for	依用途
+	By month	依月
+	By day	依日
+	All replies…	所有回覆…
+	Waiting for the answer	正在等待回覆
+	Called tools	呼叫了工具
+	Model: {seconds} s	模型：{seconds} 秒
+	Given: {shape}	收到：{shape}
+	Gave back: {size}	傳回：{size}
+	Tools and your decisions: {n} s	工具與你的決定：{n} 秒

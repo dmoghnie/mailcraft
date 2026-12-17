@@ -60,9 +60,10 @@ fn ai_cards(section: AiSection) -> &'static [Card] {
         AiSection::Models => &[|s, st, ui, acts| ai::models(s, &st.tokens, ui, acts)],
         AiSection::Tasks => &[|s, st, ui, acts| ai::tasks(s, &st.tokens, ui, acts)],
         AiSection::Accounts => &[|s, st, ui, acts| ai::accounts(s, &st.tokens, ui, acts)],
-        AiSection::Spending => &[|s, st, ui, acts| ai::budgets(s, &st.tokens, ui, acts)],
+        AiSection::Spending => &[|s, st, ui, acts| ai::budgets(s, &st.tokens, ui, acts), |s, st, ui, _| ai::spending_report(s, &st.tokens, ui)],
         AiSection::Assistant => &[
             |s, st, ui, acts| ai::assistant(s, &st.tokens, ui, acts),
+            |s, st, ui, acts| ai::instructions(s, &st.tokens, ui, acts),
             |s, st, ui, acts| ai::skills(s, &st.tokens, ui, acts),
             |s, st, ui, acts| ai::scripts(s, &st.tokens, ui, acts),
             |s, st, ui, acts| ai::servers(s, &st.tokens, ui, acts),
@@ -71,12 +72,12 @@ fn ai_cards(section: AiSection) -> &'static [Card] {
             &[|s, st, ui, acts| ai::arriving(s, &st.tokens, ui, acts), |s, st, ui, acts| automations::automations(s, &st.tokens, ui, acts)]
         }
         AiSection::Library => &[|s, st, ui, acts| ai::library(s, &st.tokens, ui, acts)],
-        AiSection::Record => &[|s, st, ui, _| ai::record(s, &st.tokens, ui)],
+        AiSection::Record => &[|s, st, ui, _| ai::record(s, &st.tokens, ui), |s, st, ui, acts| ai::replies(s, &st.tokens, ui, acts)],
     }
 }
 
 /// Where the MCP servers card is among the Assistant section's cards ([`ai_cards`]).
-const MCP_SERVERS_CARD: usize = 3;
+const MCP_SERVERS_CARD: usize = 4;
 
 impl Backstage {
     /// AI settings at the MCP servers card: where a chat's MCP browser that's unavailable is

@@ -3505,3 +3505,31 @@ count	occurrences	회
 	A name or an email address	이름 또는 이메일 주소
 	Add {name} to the group	그룹에 {name} 추가
 	Contacts on this computer	이 컴퓨터의 연락처
+	Told first to MailCraft's AI in every chat, automation and message it writes for you. An account's own go only to models allowed its mail	MailCraft AI가 채팅, 자동화, 대신 쓰는 메시지마다 가장 먼저 전달받습니다. 계정별 지시는 그 계정의 메일을 받을 수 있는 모델에만 전달됩니다
+	Standing instructions	상시 지시
+	Locked: their key isn't in this computer's keychain	잠김: 키가 이 컴퓨터의 키체인에 없습니다
+	For every account	모든 계정
+	Last 13 months	최근 13개월
+	Scripts' questions	스크립트의 질문
+	Arriving mail	도착하는 메일
+	Spam check	스팸 검사
+	Summaries and translations	요약과 번역
+	Search by meaning	의미로 검색
+	Tokens: {n}	토큰: {n}
+	From the server's cache: {n}	서버 캐시에서: {n}
+	What MailCraft's AI used and cost, by model, by what it was for and over time. Costs are counted only for models whose prices you gave	MailCraft AI가 사용한 양과 비용을 모델별, 용도별, 기간별로 보여 줍니다. 비용은 가격을 입력한 모델만 계산됩니다
+	What was used	사용량
+	Nothing used yet.	아직 사용하지 않았습니다.
+	In all	전체
+	By model	모델별
+	A model taken off	삭제된 모델
+	By what it was for	용도별
+	By month	월별
+	By day	일별
+	All replies…	모든 응답…
+	Waiting for the answer	응답을 기다리는 중
+	Called tools	도구를 호출함
+	Model: {seconds} s	모델: {seconds}초
+	Given: {shape}	받은 내용: {shape}
+	Gave back: {size}	돌려준 양: {size}
+	Tools and your decisions: {n} s	도구와 내 결정: {n}초
