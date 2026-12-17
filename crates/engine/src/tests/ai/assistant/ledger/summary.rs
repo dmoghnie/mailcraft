@@ -140,3 +140,36 @@ fn summing_up_that_fails_or_is_stopped_leaves_the_ledger() {
     answer(&mut s, q, SUMMED);
     assert!(questions(&mut s).is_empty());
 }
+
+/// What summing up a chat's start reads and costs is its reply's: counted with its answers, and
+/// past what its model may cost for one, the chat's own question isn't asked.
+#[test]
+fn what_summing_up_reads_and_costs_is_the_replys() {
+    let priced = |s: &mut Session| {
+        if let Some(p) = s.prefs.ai.profiles.iter_mut().find(|p| p.id == "p1") {
+            p.prices = Some(crate::AiPrices { read: 1_000_000, written: 0 });
+            p.spend_reply = Some(1_000);
+        }
+    };
+    let mut s = ready("summary-counted");
+    let (c, summing) = until_left_out(&mut s);
+    let (q, _) = summing.expect("summed up");
+    priced(&mut s);
+    let read = s.ai_traces(Some(&c))[0].read;
+    answer_counted(&mut s, q, SUMMED, 300);
+    let r = &s.ai_traces(Some(&c))[0];
+    assert_eq!((r.read, r.cost), (read + 300, Some(300)), "counted with its reply");
+    chat_question(&mut s);
+
+    let mut s = ready("summary-past-cost");
+    let (c, summing) = until_left_out(&mut s);
+    let (q, _) = summing.expect("summed up");
+    priced(&mut s);
+    answer_counted(&mut s, q, SUMMED, 1_000);
+    assert!(questions(&mut s).is_empty(), "past its cost, the chat's question isn't asked");
+    let r = &s.ai_traces(Some(&c))[0];
+    assert_eq!((r.end, r.limit, r.cost), (crate::TraceEnd::Limit, Some(crate::ReplyLimit::Money), Some(1_000)), "{r:?}");
+    let v = chat(&mut s, &c);
+    assert!(v["chat"]["error"].as_str().is_some_and(|e| e.contains("what its model may cost for one reply")), "{v}");
+    assert_eq!(v["chat"]["summary"]["text"], SUMMED, "the summary kept, for when it goes on");
+}

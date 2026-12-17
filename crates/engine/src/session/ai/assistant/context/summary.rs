@@ -192,9 +192,23 @@ impl Session {
     }
 
     /// Question `q`'s answer came, or failed (`result`), if it's a summary: kept with its chat
-    /// (failed, its ledger is told), and the chat's question asked. Whether it was one.
-    pub(crate) fn assistant_summary_came(&mut self, q: u64, result: &Result<mailcraft_model::AiAnswer, String>) -> bool {
+    /// (failed, its ledger is told), what it read (`asked` bytes, where its server didn't
+    /// count) and `cost` counted with the chat's reply, and the chat's question asked, short of
+    /// what its model may cost for one. Whether it was one.
+    pub(crate) fn assistant_summary_came(
+        &mut self,
+        q: u64,
+        result: &Result<mailcraft_model::AiAnswer, String>,
+        asked: usize,
+        cost: Option<u64>,
+    ) -> bool {
         let Some((id, dropped)) = self.ai.assistant.summarising.remove(&q) else { return false };
+        if let Ok(a) = result {
+            let count = |bytes: usize| u64::try_from(tokens(bytes)).unwrap_or(u64::MAX);
+            let read = a.input_tokens.unwrap_or_else(|| count(asked));
+            let written = a.output_tokens.unwrap_or_else(|| count(a.text.len().saturating_add(a.thinking.len())));
+            self.ai.assistant.traces.summed_up(&id, read, written, cost);
+        }
         let Some(chat) = self.ai.assistant.chats.get_mut(&id) else { return true };
         match result {
             Ok(a) if !kept_text(&a.text).is_empty() => {
@@ -205,6 +219,9 @@ impl Session {
             Err(_) => log::warn!("a chat's start couldn't be summed up: its ledger is told"),
         }
         self.assistant_changed(&id);
+        if self.stopped_at_cost(&id) {
+            return true;
+        }
         // Why not is kept with the chat.
         let _ = self.assistant_ask(&id);
         true

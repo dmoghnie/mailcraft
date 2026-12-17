@@ -222,7 +222,7 @@ and `cargo xtask sizes` enforces them.
   whose mail is in the chat lets it go to (the chat's own when no decision model is chosen), is
   asked, recorded as `assistant summary`, with what each turn said (the model's own answers,
   totals and plans the ledger can't keep), the summary before them and their ledger; the
-  chat's question waits for it (Stop lets it go). The summary is kept with the chat
+  chat's question waits for it (Stop lets it go), and what it reads and costs is the reply's. The summary is kept with the chat
   (`Chat::summary`, with a fingerprint of the turns it covers, so an edit before them leaves it
   aside) and told in the ledger's place, in the same room, the same each time. With no model
   allowed, or when the question fails, the ledger is told, and those turns aren't asked about

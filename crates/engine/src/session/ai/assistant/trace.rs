@@ -206,6 +206,18 @@ impl Traces {
         Some(Used { tokens: r.read.saturating_add(r.written), since: r.since, cost: r.cost })
     }
 
+    /// What summing up chat `chat`'s start read, wrote and cost, counted with its reply going
+    /// now: a question asked for it.
+    pub(super) fn summed_up(&mut self, chat: &str, read: u64, written: u64, cost: Option<u64>) {
+        let Some(r) = self.going(chat) else { return };
+        r.read = r.read.saturating_add(read);
+        r.written = r.written.saturating_add(written);
+        if let Some(c) = cost {
+            r.cost = Some(r.cost.unwrap_or(0).saturating_add(c));
+        }
+        self.changed = true;
+    }
+
     /// A reply of `chat` begun at `now`: one still going there is left. The oldest go.
     pub(super) fn begin(&mut self, chat: &Chat, now: i64) {
         self.end(chat, TraceEnd::Left, None, now);

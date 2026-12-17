@@ -79,10 +79,29 @@ impl Session {
 
     /// Whether chat `chat`'s reply has cost what its model may cost for one: a limit reached
     /// with it (its steps or its tokens, which are looked at first) is no reason to spend more.
-    fn past_cost(&self, chat: &Chat) -> bool {
+    pub(in crate::session::ai::assistant) fn past_cost(&self, chat: &Chat) -> bool {
         let most = self.assistant_profile(chat).ok().and_then(|p| p.spend_reply);
         let cost = self.ai.assistant.traces.used(&chat.id).and_then(|u| u.cost);
         matches!((cost, most), (Some(cost), Some(most)) if cost >= most)
+    }
+
+    /// Chat `id`'s reply, past what its model may cost for one (summing up its start took it
+    /// there), stopped there rather than asked on. Whether it was.
+    pub(in crate::session::ai::assistant) fn stopped_at_cost(&mut self, id: &str) -> bool {
+        let Some(chat) = self.ai.assistant.chats.get(id) else { return false };
+        if !self.past_cost(chat) {
+            return false;
+        }
+        let error = stopped_at(ReplyLimit::Money, self.assistant_profile(chat).ok().as_ref());
+        let now = self.clock.now;
+        let a = &mut self.ai.assistant;
+        a.wrapping.remove(id);
+        if let Some(c) = a.chats.get_mut(id) {
+            c.error = Some(error);
+            a.traces.end(c, TraceEnd::Limit, Some(ReplyLimit::Money), now);
+        }
+        self.assistant_changed(id);
+        true
     }
 
     /// What the model is told with what its calls came to, as a limit nears or is reached.
