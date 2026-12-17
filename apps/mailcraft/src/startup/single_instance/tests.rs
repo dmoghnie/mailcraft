@@ -366,6 +366,14 @@ fn a_background_process_yields_to_a_launch() {
     assert!(matches!(claim_at(&path, &link, false), Claim::Yielded));
     assert!(background.take().is_none(), "nothing handed to the background process");
     assert!(background.asked_to_yield() && !background.asked_to_quit());
+    // Without the key: refused, nothing noted.
+    let mut s = UnixStream::connect(&path).unwrap();
+    s.set_read_timeout(Some(TIMEOUT * 2)).unwrap();
+    s.write_all(b"{\"key\":\"a-guess\",\"quit\":true}\n").unwrap();
+    let mut reply = Vec::new();
+    let _ = s.read_to_end(&mut reply);
+    assert!(reply.is_empty(), "no answer without the key");
+    assert!(!background.asked_to_quit(), "a quit without the key isn't noted");
     // Asked over the socket, from another thread as a window's launch or the CLI would.
     let asker = {
         let path = path.clone();
@@ -374,13 +382,6 @@ fn a_background_process_yields_to_a_launch() {
     assert_eq!(asker.join().unwrap().unwrap(), Answer::Quitting);
     assert!(background.asked_to_quit());
     assert_eq!(ask_at(&path, Ask::Yield).unwrap(), Answer::Yielding);
-    // Without the key: refused, nothing noted.
-    let mut s = UnixStream::connect(&path).unwrap();
-    s.set_read_timeout(Some(TIMEOUT * 2)).unwrap();
-    s.write_all(b"{\"key\":\"a-guess\",\"quit\":true}\n").unwrap();
-    let mut reply = Vec::new();
-    let _ = s.read_to_end(&mut reply);
-    assert!(reply.is_empty(), "no answer without the key");
     background.close();
     let _ = std::fs::remove_dir_all(path.parent().unwrap());
 }
