@@ -208,7 +208,7 @@ impl Session {
     }
 
     /// Why an outside agent can't have `assistant.decide` approve with `params`: the call it
-    /// names sends a loop's message or starts a proposed loop ([`crate::loops::APPROVED_ALONE`]), which
+    /// names sends a loop's message or starts a proposed loop ([`mailcraft_model::loops::APPROVED_ALONE`]), which
     /// only the person approves, on its card; or the chat isn't read yet to tell. None when it
     /// declines, approves all (the loops' are left out of that), or names another proposal.
     fn agent_decides_loop_send(&self, params: &Value) -> Option<String> {
@@ -220,7 +220,7 @@ impl Session {
         let Some(c) = self.ai.assistant.chat(chat) else {
             return Some("that chat isn't read yet: assistant.chat reads it, then ask again".into());
         };
-        let alone = |tool: &str| crate::loops::APPROVED_ALONE.contains(&tool);
+        let alone = |tool: &str| mailcraft_model::loops::APPROVED_ALONE.contains(&tool);
         c.runs.iter().any(|r| r.call == call && alone(&r.tool)).then(|| LOOPS_PERSON_ONLY_SAID.to_string())
     }
 

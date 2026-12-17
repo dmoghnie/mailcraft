@@ -34,7 +34,9 @@ pub use commitments::{
 pub use gate::{Context, Limits, Outgoing, Run, Used, Verdict, Why, gate, inside_approval, read_outside, used};
 pub use ledger::{LEDGER_A_DAY, LEDGER_AT_ONCE, LEDGER_LOOKED_MOST, LEDGER_WAITING_MOST, Ledger, LedgerAsk};
 pub use state::{PersonAct, Refused, Step, Trigger, WITHDRAWN, next};
-pub use tools::{ESCALATE_LOOP, FINISH_LOOP, LOOP_NOTE, LOOP_STATUS, START_LOOP, WAIT_IN_LOOP, acts_at_once, chat_tools, is_loop_tool, wake_tools};
+pub use tools::{
+    APPROVED_ALONE, ESCALATE_LOOP, FINISH_LOOP, LOOP_NOTE, LOOP_STATUS, START_LOOP, WAIT_IN_LOOP, acts_at_once, chat_tools, is_loop_tool, wake_tools,
+};
 pub use wake::{
     Over, TOOLS_TOLD, WAKE_MESSAGES_MOST, WAKES_A_DAY, WAKES_A_DAY_PER_LOOP, WAKES_AT_ONCE, WAKES_WAITING_MOST, WORK_LOOKED_AHEAD, WakeAsk,
     WakeCause, Wakes, chaser_at, wake_text,

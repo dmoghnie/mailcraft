@@ -21,7 +21,7 @@ impl Session {
         // A loop's message, and a proposed loop's first one, is approved on its own card, with
         // whom it goes to and what more may go after it (owner decision 1): never among all
         // approved at once. Declined with them, it is.
-        let one_by_one = |c: &AiToolCall| approve && call.is_none() && crate::loops::APPROVED_ALONE.contains(&c.name.as_str());
+        let one_by_one = |c: &AiToolCall| approve && call.is_none() && mailcraft_model::loops::APPROVED_ALONE.contains(&c.name.as_str());
         let mut open: Vec<AiToolCall> = chat.proposals().into_iter().filter(|c| call.is_none_or(|x| x == c.id) && !one_by_one(c)).collect();
         // New folders first, moves and deletes last: `changes::made_order`.
         open.sort_by_key(|c| super::changes::made_order(&c.name));

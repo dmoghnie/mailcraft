@@ -32,11 +32,6 @@ pub use mailcraft_model::loops::*;
 pub use open::{LoopsView, WaitingOn};
 pub use sending::{Asker, LoopSent};
 
-/// The AI's tools whose proposal sends a loop's message, a proposed loop's first one too, and
-/// with it says what more may go without asking (owner decision 1): each is approved on its own
-/// card, never with others (Approve all, Waiting for you).
-pub const APPROVED_ALONE: [&str; 2] = [SEND_IN_LOOP, START_LOOP];
-
 /// Every reason a loop gives in MailCraft's own words that's always the same, for the window to
 /// translate: the model's ([`reasons::fixed`]) and the session's own.
 pub fn fixed_reasons() -> Vec<String> {
