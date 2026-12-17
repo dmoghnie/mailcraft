@@ -160,6 +160,7 @@ impl Session {
             update: UpdateCheck::NotAsked,
             ai: ai::AiState::default(),
             hub: crate::hub::Hub::default(),
+            loops: LoopsKept::default(),
         };
         if let Some(store) = s.store.clone() {
             s.load_ai_log();

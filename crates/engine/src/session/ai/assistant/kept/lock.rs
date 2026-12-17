@@ -43,9 +43,11 @@ pub(in crate::session::ai) enum Kept<T> {
 /// The standing instructions' file (`settings/instructions.rs`), sealed as the chats are.
 pub(in crate::session::ai) const INSTRUCTIONS_DOC: &str = "ai-instructions.json";
 
-/// The chat files kept (their names), the list's, and the standing instructions'.
+/// The chat files kept (their names), the list's, the standing instructions' and the open
+/// loops'.
 fn chat_files(store: &Store) -> Vec<String> {
-    store.doc_names(CHAT_DOC).into_iter().filter(|n| n.ends_with(".json")).chain([HEADS_DOC.to_string(), INSTRUCTIONS_DOC.to_string()]).collect()
+    let others = [HEADS_DOC, INSTRUCTIONS_DOC, mailcraft_model::loops::LOOPS_DOC].map(String::from);
+    store.doc_names(CHAT_DOC).into_iter().filter(|n| n.ends_with(".json")).chain(others).collect()
 }
 
 /// `value` kept as file `name`: sealed with `key`, or plain without one (or when it couldn't be
@@ -139,6 +141,23 @@ impl Session {
         log::warn!("{name}: unreadable, set aside: {damaged}");
         store.set_doc_aside(name)?;
         Ok(Kept::Read(T::default()))
+    }
+
+    /// Document `name`, sealed as the chats are (open loops', `crate::loops`), read: empty when
+    /// there's none or it's damaged (set aside), `None` while it's locked.
+    pub(crate) fn sealed_doc<T: DeserializeOwned + Default>(&mut self, name: &str) -> Result<Option<T>, StoreError> {
+        Ok(match self.chat_file(name)? {
+            Kept::Read(value) => Some(value),
+            Kept::Locked => None,
+        })
+    }
+
+    /// `value` kept as document `name`, sealed as the chats are where the session has the
+    /// keychain, plain where it hasn't.
+    pub(crate) fn keep_sealed_doc<T: Serialize + ?Sized>(&mut self, name: &str, value: &T) -> Result<(), StoreError> {
+        let Some(store) = self.store.clone() else { return Ok(()) };
+        let key = self.chat_key_to_write();
+        write(&store, name, value, key.as_ref())
     }
 
     /// The key to read a sealed file with, asked of the keychain the first time.

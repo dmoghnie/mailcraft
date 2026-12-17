@@ -18,6 +18,7 @@ pub mod chat_seal;
 pub mod cmd;
 mod deals;
 pub mod hub;
+pub mod loops;
 pub mod policy;
 pub mod sample;
 mod session;

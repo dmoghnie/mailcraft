@@ -5,6 +5,9 @@ use mailcraft_model::pim::{Task, TaskPriority, TaskStatus};
 use super::*;
 use crate::session::pim::{TaskHeading, TaskLine, TasksOrder, set_parent};
 
+mod loops;
+pub(super) use loops::commands as loop_commands;
+
 /// What a task's params look like (create and update; update also takes its `uid`).
 const TASK_PARAMS: &str = r#"{"title": string, "notes"?: string, "start"?: "YYYY-MM-DD" | "" (none), "due"?: "YYYY-MM-DD" | "" (none), "startTime"?: "HH:MM" | "" (the day alone), "dueTime"?: "HH:MM" | "" (a CalDAV task list's tasks: a start day without a time beside a due time starts at the start of its day), "status"?: "notStarted"|"inProgress"|"completed"|"waiting"|"deferred", "percent"?: 0-100, "priority"?: "low"|"normal"|"high", "categories"?: [string] | "Work, Clients", "reminder"?: "YYYY-MM-DDTHH:MM" | "none", "repeat"?: "daily"|"weekly"|"monthly"|"yearly"|RRULE|"none", "account"?: string, "list"?: string (a task list's id, from task.lists; else the account's default), "message"?: string (task.create: the Message-ID of the message it's made from, kept as its link but in an Exchange account), "parent"?: string (a CalDAV task's: the uid of a task in its list to go under, never one under it; task.create puts it in that task's list) | "" (none)}"#;
 

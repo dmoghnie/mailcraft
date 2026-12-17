@@ -11,6 +11,7 @@ pub mod app_link;
 pub mod dates;
 pub mod encoding;
 pub mod job;
+pub mod loops;
 pub mod mailto;
 pub mod messages;
 pub mod pim;

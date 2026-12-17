@@ -659,6 +659,20 @@ pub struct Session {
     pub ai: ai::AiState,
     /// The business hub's deals as the window has them, kept in the agents' store (`hub.rs`).
     pub hub: crate::hub::Hub,
+    /// The open loops, read from their file when first wanted (`loops.rs`).
+    pub(crate) loops: LoopsKept,
+}
+
+/// The open loops as this run has them (kept by `loops/keeping.rs`).
+#[derive(Debug, Default)]
+pub(crate) struct LoopsKept {
+    pub(crate) items: Vec<mailcraft_model::loops::LoopItem>,
+    /// Read from their file.
+    pub(crate) read: bool,
+    /// Sealed with a key this keychain hasn't: neither changed nor written over.
+    pub(crate) locked: bool,
+    /// Their file couldn't be read (the disk, its permissions): not written over this run.
+    pub(crate) unread: bool,
 }
 
 const NOTICE_MAX: usize = 50;
