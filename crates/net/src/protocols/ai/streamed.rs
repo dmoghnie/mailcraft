@@ -38,6 +38,7 @@ pub(super) struct Building {
     pub refused: Option<String>,
     pub input_tokens: Option<u64>,
     pub output_tokens: Option<u64>,
+    pub cached_tokens: Option<u64>,
     /// The server said the answer is whole (`[DONE]`, a finish reason, `message_stop`).
     pub done: bool,
 }
@@ -79,6 +80,7 @@ impl Building {
             cut: self.cut,
             input_tokens: self.input_tokens,
             output_tokens: self.output_tokens,
+            cached_tokens: self.cached_tokens,
             ..AiAnswer::default()
         })
     }

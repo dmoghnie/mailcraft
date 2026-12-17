@@ -254,6 +254,13 @@ pub struct AiAnswer {
     pub input_tokens: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_tokens: Option<u64>,
+    /// Of the tokens read, those the server took from its cache of what it read before, as it
+    /// counted them (none: it didn't say).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cached_tokens: Option<u64>,
+    /// How long the question took, from sending it to its answer's end, in milliseconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub millis: Option<u64>,
 }
 
 impl fmt::Debug for AiAnswer {

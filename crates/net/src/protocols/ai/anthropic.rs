@@ -108,10 +108,19 @@ pub(super) fn answer(body: &Value) -> Result<AiAnswer> {
         calls: calls.collect(),
         thinking: of("thinking", "thinking"),
         cut: stop == Some("max_tokens"),
-        input_tokens: count(usage, "input_tokens"),
+        input_tokens: read(usage),
         output_tokens: count(usage, "output_tokens"),
+        cached_tokens: count(usage, "cache_read_input_tokens"),
         ..AiAnswer::default()
     })
+}
+
+/// The tokens read, as Anthropic counts them: `input_tokens` leaves out what was read from its
+/// cache or written to it, which are counted apart, so they're added.
+fn read(usage: &Value) -> Option<u64> {
+    let fresh = count(usage, "input_tokens")?;
+    let cache = ["cache_read_input_tokens", "cache_creation_input_tokens"].iter().filter_map(|k| count(usage, k)).fold(0u64, u64::saturating_add);
+    Some(fresh.saturating_add(cache))
 }
 
 /// One streamed event, by its type (`message_start`, `content_block_start`, `…_delta`,
@@ -122,7 +131,8 @@ pub(super) fn event(b: &mut Building, name: &str, v: &Value, key: Option<&str>) 
     match kind {
         "message_start" => {
             let usage = v.get("message").and_then(|m| m.get("usage")).unwrap_or(&Value::Null);
-            b.input_tokens = count(usage, "input_tokens").or(b.input_tokens);
+            b.input_tokens = read(usage).or(b.input_tokens);
+            b.cached_tokens = count(usage, "cache_read_input_tokens").or(b.cached_tokens);
         }
         "content_block_start" => {
             let block = v.get("content_block").unwrap_or(&Value::Null);

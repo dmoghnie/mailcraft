@@ -165,6 +165,12 @@ fn a_streamed_answer_comes_in_parts_then_whole() {
     assert!(parts.iter().any(|(_, th)| !th.is_empty()), "thinking too");
     assert_eq!(answer_to(&seen, 7), Some(Ok("One two three four.".into())), "then the answer whole");
     assert_eq!(server.seen()[0].body["stream"], true);
+    // How long it took, from asking to its end: at least the pieces' gaps.
+    let millis = seen.iter().find_map(|e| match e {
+        Event::Ai { done: AiDone::Answered { id: 7, answer: Some(a), .. } } => a.millis,
+        _ => None,
+    });
+    assert!(millis.is_some_and(|m| m >= 4 * PART_EVERY.as_millis() as u64), "{millis:?}");
 }
 
 /// Text embedded through the pool: the vectors come back for its id, or why there are none.

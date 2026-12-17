@@ -105,8 +105,16 @@ pub(super) fn answer(body: &Value, key: Option<&str>) -> Result<AiAnswer> {
         cut: choice.get("finish_reason").and_then(Value::as_str) == Some("length"),
         input_tokens: count(usage, "prompt_tokens"),
         output_tokens: count(usage, "completion_tokens"),
+        cached_tokens: cached(usage),
         ..AiAnswer::default()
     })
+}
+
+/// Of the tokens read, those taken from the server's cache: OpenAI's
+/// `prompt_tokens_details.cached_tokens`, DeepSeek's `prompt_cache_hit_tokens`. Both are counted
+/// in `prompt_tokens` too.
+fn cached(usage: &Value) -> Option<u64> {
+    usage.get("prompt_tokens_details").and_then(|d| count(d, "cached_tokens")).or_else(|| count(usage, "prompt_cache_hit_tokens"))
 }
 
 /// What a model thought, as the servers that send it apart name it: Ollama's `reasoning`, and
@@ -126,6 +134,7 @@ pub(super) fn event(b: &mut Building, v: &Value, key: Option<&str>) {
     if let Some(usage) = v.get("usage").filter(|u| u.is_object()) {
         b.input_tokens = count(usage, "prompt_tokens").or(b.input_tokens);
         b.output_tokens = count(usage, "completion_tokens").or(b.output_tokens);
+        b.cached_tokens = cached(usage).or(b.cached_tokens);
     }
     let Some(choice) = v.get("choices").and_then(Value::as_array).and_then(|c| c.first()) else { return };
     let delta = choice.get("delta").unwrap_or(&Value::Null);
