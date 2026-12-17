@@ -548,7 +548,9 @@ agent writes and chases by mail, inside what the person approved. How people use
   and the commitments of the accounts agents read (owner decision 12); a loop or commitment of an
   account kept from them isn't listed or found, and a command naming one by id is refused as if
   there were none. Approving, declining, reopening and resuming, and the sending settings, are
-  `agents::PERSON_ONLY`.
+  `agents::PERSON_ONLY`, and `assistant.decide` approving a loop tool's call is refused to them
+  (`Session::agent_decides_loop_send`): `loops::APPROVED_ALONE`'s calls are approved on their
+  card alone, never with others nor from Waiting for you.
 - **Not yet:** delivery status over JMAP, Graph and EWS; a window switch for commitments and the
   hold time (commands only); a loop's notification on Windows opens the window, not the loop.
 
