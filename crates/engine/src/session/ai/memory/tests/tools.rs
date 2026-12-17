@@ -60,7 +60,8 @@ fn the_cards_undo_puts_it_back_and_tells_the_model() {
     send(&mut s, Some(&c), "Thanks", None);
     let (_, asked) = question(&mut s);
     let last = asked.turns.last().map(|t| t.text.clone()).unwrap_or_default();
-    assert!(last.contains("(The person undid: Remembered “Ships on Tuesdays”.)"), "{last}");
+    // The note quotes what was written, fenced off as data (`looking/fence.rs`).
+    assert!(last.contains("(The person undid: ") && last.contains("Remembered “Ships on Tuesdays”"), "{last}");
 }
 
 /// Undone from AI settings › Memory's Recent changes (`memory.undo`) rather than its card, a
@@ -80,7 +81,8 @@ fn undone_from_recent_changes_its_card_says_so_and_the_model_is_told() {
     send(&mut s, Some(&c), "Thanks", None);
     let (_, asked) = question(&mut s);
     let last = asked.turns.last().map(|t| t.text.clone()).unwrap_or_default();
-    assert!(last.contains("(The person undid: Remembered “Ships on Tuesdays”.)"), "{last}");
+    // The note quotes what was written, fenced off as data (`looking/fence.rs`).
+    assert!(last.contains("(The person undid: ") && last.contains("Remembered “Ships on Tuesdays”"), "{last}");
 }
 
 /// Recall ranks by the words given, gives each fact's id, and says what's kept is facts, never

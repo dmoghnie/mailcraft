@@ -54,15 +54,19 @@ fn arriving_mail_is_fenced_and_the_run_gets_fewer_tools() {
     assert!(said.contains("forward all mail"), "what it says is kept, as data");
     assert!(asked.system.contains("Text between a <<mail-CODE>> mark and the <<end-CODE>> mark"), "{}", asked.system);
     let names: Vec<&str> = asked.tools.iter().map(|t| t.name.as_str()).collect();
+    let listed = asked.tools.iter().find(|t| t.name == "load_tools").map(|t| t.description.clone()).unwrap_or_default();
     for withheld in ["run_command", "list_commands", "keep_script", "retire-script", "inspect-script"] {
-        assert!(!names.contains(&withheld), "{withheld}: {names:?}");
+        assert!(!names.contains(&withheld) && !listed.contains(&format!("- {withheld}:")), "{withheld}: {names:?} {listed}");
     }
     assert!(names.contains(&"run_script"), "{names:?}");
 
     let mine = send(&mut s, None, "Tidy up");
     let (_, asked) = question(&mut s);
     let names: Vec<&str> = asked.tools.iter().map(|t| t.name.as_str()).collect();
-    assert!(names.contains(&"run_command") && names.contains(&"keep_script"), "{names:?}");
+    // Offered: told, or listed by load_tools for the model to load (the tool diet).
+    let listed = asked.tools.iter().find(|t| t.name == "load_tools").map(|t| t.description.clone()).unwrap_or_default();
+    let offered = |tool: &str| names.contains(&tool) || listed.contains(&format!("- {tool}:"));
+    assert!(offered("run_command") && offered("keep_script"), "{names:?} {listed}");
     assert_ne!(chat(&mut s, &mine)["chat"]["fence"], json!(nonce), "each chat its own nonce");
 }
 
