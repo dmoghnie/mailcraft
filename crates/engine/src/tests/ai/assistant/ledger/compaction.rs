@@ -180,7 +180,13 @@ fn thinking_from_before_a_compaction_isnt_sent_after_it() {
     let thought = |n: usize| mailcraft_model::AiThought { at: 0, thinking: "Noted.".into(), signature: format!("sig-{n}"), ..Default::default() };
     let step = |s: &mut Session, c: Option<&str>, n: usize| {
         let c = send(s, c, &format!("{}{n}", "word ".repeat(600)));
-        let (q, asked) = question(s);
+        let (mut q, mut asked) = question(s);
+        // The compaction's summary is asked first (`context/summary.rs`), with no thinking.
+        if asked.system.starts_with("You sum up the start of a chat") {
+            let summary = AiAnswer { text: "They sent words.".into(), ..AiAnswer::default() };
+            s.apply(Event::Ai { done: AiDone::Answered { id: q, answer: Some(summary), error: None } });
+            (q, asked) = question(s);
+        }
         let a = AiAnswer { text: "Noted.".into(), thoughts: vec![thought(n)], ..AiAnswer::default() };
         s.apply(Event::Ai { done: AiDone::Answered { id: q, answer: Some(a), error: None } });
         (c, asked)

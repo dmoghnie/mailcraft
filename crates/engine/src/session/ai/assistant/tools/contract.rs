@@ -45,6 +45,10 @@ fn example(tool: &str) -> Option<&'static str> {
             r#"{"name": "waiting_on_me", "about": "Mail waiting on an answer", "params": [{"name": "days", "about": "How many days old at least", "kind": "integer"}], "script": "params.days"}"#
         }
         "inspect-script" => r#"{"name": "waiting_on_me"}"#,
+        "update_plan" => {
+            r#"{"items": [{"text": "Find the March invoices", "state": "done"}, {"text": "Draft the reminders", "state": "in_progress"}]}"#
+        }
+        "change_instructions" => r#"{"text": "Sign off as Sam. Quotes go out in euros.", "account": "work"}"#,
         _ => return None,
     })
 }

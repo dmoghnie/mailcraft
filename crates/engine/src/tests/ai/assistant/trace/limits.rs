@@ -47,6 +47,10 @@ fn the_model_is_told_its_limits_and_how_much_is_left_as_one_nears() {
 #[test]
 fn time_and_tokens_nearing_are_said() {
     let mut s = ready("assistant-limits-near");
+    // A model that takes in what's counted, so the count nears the reply's tokens and not the
+    // model's context (which a count that large would otherwise fill).
+    let roomy = json!({"id": "p1", "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "m", "context": REPLY_TOKENS_MOST * 2, "maxTokens": 512});
+    s.run("ai.saveProfile", &roomy).unwrap();
     send(&mut s, None, "Look around");
     let (q, _) = question(&mut s);
     calls_reading(&mut s, q, ("list_folders", json!({})), REPLY_TOKENS_MOST * 4 / 5);
