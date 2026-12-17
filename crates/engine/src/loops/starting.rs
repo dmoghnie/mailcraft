@@ -24,18 +24,26 @@ impl Session {
         self.shared_of(&key).ok_or_else(|| CmdError::Params("there's no such message (any more)".into()))
     }
 
-    /// Whom `start`'s approval lets the loop write to: its first message's To and Cc, or (none
-    /// given) whom what it answers or follows waits on.
+    /// Whom `start`'s approval lets the loop write to, as its card says: everyone its first
+    /// message goes to, written as it will be once approved (To and Cc given, or whom what it
+    /// answers needs answering where a field isn't given); with none, whom the conversation it
+    /// follows waits on. Refused past [`PEOPLE_MOST`], as the approval keeps no more.
     pub(crate) fn loop_start_recipients(&mut self, start: &LoopStart) -> Result<Vec<String>, CmdError> {
-        let given = start.first.iter().flat_map(|f| f.to.iter().chain(&f.cc)).map(String::as_str);
-        let given = addresses(given, PEOPLE_MOST);
-        if !given.is_empty() {
-            return Ok(given);
+        let Some(first) = &start.first else {
+            let Some(id) = start.follows.clone() else { return Ok(Vec::new()) };
+            let m = self.loop_start_message(&id, &start.account)?;
+            let mid = message_id(&m.message_id).unwrap_or_default();
+            return Ok(followed(self, &m, &mid).1);
+        };
+        let from = self.account(&start.account).map(|a| a.config.email.clone()).ok_or_else(|| CmdError::Params("no such account".into()))?;
+        let new = LoopItem::new(String::new(), &start.goal, &start.account, &from, CreatedBy::Chat { id: start.chat.clone() }, self.clock.now);
+        let prepared = self.loop_prepare(&new, first, false)?;
+        let to = prepared.outgoing.to.iter().chain(&prepared.outgoing.cc).map(String::as_str);
+        let all = addresses(to, usize::MAX);
+        if all.len() > PEOPLE_MOST {
+            return Err(CmdError::Params(format!("at most {PEOPLE_MOST} people")));
         }
-        let Some(id) = start.first.as_ref().and_then(|f| f.reply_to.clone()).or_else(|| start.follows.clone()) else { return Ok(Vec::new()) };
-        let m = self.loop_start_message(&id, &start.account)?;
-        let mid = message_id(&m.message_id).unwrap_or_default();
-        Ok(followed(self, &m, &mid).1)
+        Ok(all)
     }
 
     /// `start`, approved: the loop made, its first message held in the Outbox, and what the person

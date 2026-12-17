@@ -338,3 +338,27 @@ fn a_wake_reads_its_own_loop_alone() {
     assert!(said[0].1 && !said[0].0.contains("4417"), "another loop: {said:?}");
     assert!(!said[1].1 && said[1].0.contains(&id), "its own: {said:?}");
 }
+
+/// The card of a loop answering a message names everyone its first message goes to: with only a
+/// Cc given, the sender it answers too, so what the person approves is whom it's sent to and whom
+/// the follow-ups may go to (owner decision 1).
+#[test]
+fn a_loops_card_names_everyone_its_first_message_goes_to() {
+    let (mut s, account) = studio("loops-tools-card");
+    local_model(&mut s, &account);
+    let dana = file_in(&mut s, mail(&account, "INBOX", 1, "dana@client.example", "<m1@client.example>", "", TODAY - HOUR), None);
+    let c = s.run("assistant.send", &json!({"text": "Answer Dana, Lee in copy", "context": [{"kind": "message", "id": dana.to_id()}]})).unwrap();
+    let c = c["chat"].as_str().unwrap().to_string();
+    let (q, _) = question(&mut s);
+    let start = json!({"goal": "Agree the dates", "reply_to": dana.to_id(), "cc": ["lee@client.example"], "body": "Hi Dana, Friday works."});
+    calls(&mut s, q, &[(START_LOOP, start)]);
+    let shown = chat(&mut s, &c);
+    let runs = shown["chat"]["runs"].as_array().cloned().unwrap_or_default();
+    let card = runs.iter().find(|r| r["state"] == "proposed").map(|r| r["what"].as_str().unwrap_or_default().to_string()).unwrap_or_default();
+    assert!(card.contains("dana@client.example") && card.contains("lee@client.example"), "{card}");
+
+    s.run("assistant.decide", &json!({"chat": c, "call": "call_0", "approve": true})).unwrap();
+    let item = s.loop_items().first().cloned().expect("started");
+    let approved: Vec<String> = item.approval.expect("approved").recipients.into_iter().collect();
+    assert_eq!(approved, ["dana@client.example", "lee@client.example"], "as the card said");
+}
