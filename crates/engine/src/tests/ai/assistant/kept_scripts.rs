@@ -132,9 +132,9 @@ fn script_list_combines_filters_and_distinguishes_unknown_history() {
 fn a_kept_script_is_a_tool_and_a_function() {
     let mut s = ready("kept-scripts-tool");
     save(&mut s, "subject_of", SUBJECT_OF).unwrap();
-    send(&mut s, None, "Anything about the storyboard?");
-    let (q, asked) = question(&mut s);
-    assert!(!asked.tools.iter().any(|t| t.name == "subject_of"), "a model that may not run scripts isn't told of them");
+    let first = send(&mut s, None, "Anything about the storyboard?");
+    let (q, _) = question(&mut s);
+    assert!(s.assistant_tool(&first, "subject_of").is_none(), "a model that may not run scripts isn't told of them");
     calls(&mut s, q, "", &[("subject_of", json!({"about": "storyboard"}))]);
     let (q, asked) = question(&mut s);
     assert!(results(&asked)[0].error, "nor runs one");
@@ -142,7 +142,7 @@ fn a_kept_script_is_a_tool_and_a_function() {
     scripts_on(&mut s);
     let c = send(&mut s, None, "Anything about the storyboard?");
     let (q, asked) = question(&mut s);
-    let tool = asked.tools.iter().find(|t| t.name == "subject_of").expect("told of it");
+    let tool = s.assistant_tool(&c, "subject_of").expect("told of it");
     assert_eq!(tool.schema["properties"]["about"]["description"], "words it's about");
     assert!(asked.tools.iter().any(|t| t.name == "run_script" && t.description.contains("subject_of")));
     calls(&mut s, q, "", &[("subject_of", json!({"about": "storyboard"}))]);
@@ -162,7 +162,7 @@ fn a_kept_script_is_a_tool_and_a_function() {
     s.run("script.turn", &json!({"name": "subject_of", "on": false})).unwrap();
     send(&mut s, Some(&c), "Again?");
     let (q, asked) = question(&mut s);
-    assert!(!asked.tools.iter().any(|t| t.name == "subject_of"));
+    assert!(!asked.tools.iter().any(|t| t.name == "subject_of") && s.assistant_tool(&c, "subject_of").is_none());
     calls(&mut s, q, "", &[("run_script", json!({"script": script}))]);
     let (_, asked) = question(&mut s);
     assert!(results(&asked)[0].error, "off: no function of that name");
@@ -174,8 +174,8 @@ fn keeping_a_script_is_approved_by_the_person() {
     let mut s = ready("kept-scripts-keep");
     scripts_on(&mut s);
     let c = send(&mut s, None, "Keep that as a script");
-    let (q, asked) = question(&mut s);
-    assert!(asked.tools.iter().any(|t| t.name == "keep_script"));
+    let (q, _) = question(&mut s);
+    assert!(s.assistant_tool(&c, "keep_script").is_some());
     let keep = json!({"name": "subject_of", "about": "The subject of the newest message about something", "params": [{"name": "about", "about": "words"}], "script": SUBJECT_OF});
     calls(&mut s, q, "", &[("keep_script", keep.clone())]);
     assert!(questions(&mut s).is_empty(), "it waits for the person");
@@ -472,9 +472,9 @@ fn a_fresh_chat_reads_a_pinned_script_and_refuses_to_edit_an_outdated_copy() {
     let original = "if params.about == 1 { 8 } else { 19 }";
     save(&mut s, "helper", original).unwrap();
     s.run("script.pin", &json!({"name":"helper","pinned":true})).unwrap();
-    let _chat = send(&mut s, None, "Fix helper");
-    let (q, prompt) = question(&mut s);
-    assert!(prompt.tools.iter().any(|tool| tool.name == "inspect-script"));
+    let chat_id = send(&mut s, None, "Fix helper");
+    let (q, _) = question(&mut s);
+    assert!(s.assistant_tool(&chat_id, "inspect-script").is_some());
     calls(&mut s, q, "", &[("inspect-script", json!({"name":"helper"}))]);
     let (q, prompt) = question(&mut s);
     let result = &results(&prompt)[0];
@@ -683,8 +683,8 @@ fn retirement_proposal_rechecks_callers_and_waits_for_approval() {
     save(&mut s, "parent", "helper(#{})").unwrap();
     for changed in [true, false] {
         let chat_id = send(&mut s, None, "Review helper for retirement");
-        let (q, prompt) = question(&mut s);
-        assert!(prompt.tools.iter().any(|t| t.name == "retire-script"));
+        let (q, _) = question(&mut s);
+        assert!(s.assistant_tool(&chat_id, "retire-script").is_some());
         calls(&mut s, q, "", &[("inspect-script", json!({"name":"helper"}))]);
         let (q, prompt) = question(&mut s);
         let facts: Value = serde_json::from_str(&results(&prompt)[0].content).unwrap();

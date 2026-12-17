@@ -381,6 +381,7 @@ pub(super) fn tool_title(tool: &str) -> &str {
         KEEP => tl!("Keep a script"),
         ASK => tl!("Asked the model"),
         FIND_TOOLS => tl!("Looked for tools"),
+        "load_tools" => tl!("Loaded tools"),
         MCP | CALL_MCP => tl!("MCP tool"),
         other => other,
     }

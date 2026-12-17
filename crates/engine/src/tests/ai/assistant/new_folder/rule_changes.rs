@@ -56,10 +56,14 @@ fn a_rule_is_changed_only_once_approved_and_undo_puts_it_back() {
     let c = send(&mut s, None, "Receipts should go to Archive now, flagged and in a Paid category");
     let (q, asked) = question(&mut s);
     for tool in ["list_rules", "change_rule", "delete_rule"] {
-        assert!(asked.tools.iter().any(|t| t.name == tool), "{tool} offered");
+        assert!(s.assistant_tool(&c, tool).is_some(), "{tool} offered");
     }
-    let change = asked.tools.iter().find(|t| t.name == "change_rule").unwrap();
-    assert!(change.description.contains("nothing changes until they do") && change.schema["properties"]["id"].is_object(), "{}", change.description);
+    let change = s.assistant_tool(&c, "change_rule").unwrap();
+    assert!(
+        change.description.contains("Checked as add_rule checks a rule") && change.schema["properties"]["id"].is_object(),
+        "{}",
+        change.description
+    );
     assert!(change.schema["properties"].get("account").is_none(), "a rule stays its account's");
     assert!(asked.system.contains("adding, changing or deleting a rule"), "{}", asked.system);
     let (ids, text, q) = listed(&mut s, q);

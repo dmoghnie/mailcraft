@@ -12,6 +12,9 @@ use crate::session::ai::memory;
 
 mod contract;
 mod loops;
+mod deferred;
+
+pub(super) use deferred::{LOAD_TOOLS, told_tools};
 
 /// How a call went, as soon as it's made.
 pub(super) enum Outcome {
@@ -178,7 +181,7 @@ pub(super) fn tools() -> Vec<AiTool> {
         ),
         tool(
             changes::ADD_RULE,
-            "Propose a rule for one account's mail, run on each message as it arrives (or, `sent`, on each the person sends): what it looks at (`where`, as a query's where clause: tests combined with all, any and not) and what it does. The person approves it or not; nothing is added until they do. It acts only on mail that arrives from then on: to file the mail that's there already, propose move_messages too. Its folder may be one create_folder proposes beside it, in the same reply or script: approved, the folder is made first. No `asks` test: a rule that asks MailCraft's AI about each message is one the person writes in Home › Rules › Write a rule from my words.",
+            "Propose a rule for one account's mail, run on each message as it arrives (`sent`: on each the person sends): what it looks at (`where`: tests combined with all, any and not) and what it does. It acts on mail from then on: to file what's there already, propose move_messages too. Its folder may be one create_folder proposes beside it. A rule that asks MailCraft's AI about each message isn't proposed: the person writes it in Home › Rules › Write a rule from my words.",
             changes::add_rule_schema(),
         ),
         tool(
@@ -188,7 +191,7 @@ pub(super) fn tools() -> Vec<AiTool> {
         ),
         tool(
             changes::CHANGE_RULE,
-            "Propose changing a rule, by the id list_rules gives: what's given replaces what it has (`where` all of it, `actions` all of them), the rest stays; `on` turns it on or off. The person approves it or not; nothing changes until they do. A rule changed is checked as add_rule checks one: no `asks`, and its folder one there or proposed with create_folder beside it.",
+            "Propose changing a rule, by the id list_rules gives: what's given replaces what it has (`where` all of it, `actions` all of them, as add_rule takes them), the rest stays; `on` turns it on or off. Checked as add_rule checks a rule.",
             changes::change_rule_schema(),
         ),
         tool(
@@ -309,12 +312,14 @@ pub(super) fn tools() -> Vec<AiTool> {
     ]
 }
 
-/// Whether `tool` only reads (or, `update_plan`, changes nothing of the person's: it's never a
-/// proposal, and a skill or a plugin that may only read may plan).
+/// Whether `tool` only reads (or, `update_plan` and `load_tools`, changes nothing of the
+/// person's: it's never a proposal, and a skill or a plugin that may only read may plan, and
+/// load the tools it may have).
 pub(super) fn reads(tool: &str) -> bool {
     matches!(
         tool,
         exchange::PLAN_TOOL
+            | LOAD_TOOLS
             | "list_folders"
             | "find_messages"
             | "grep_messages"
@@ -374,6 +379,7 @@ impl Session {
             "find_notes" => self.tool_find_notes(chat, profile, &input),
             "selected_messages" => self.tool_selected(chat, profile),
             exchange::PLAN_TOOL => self.tool_plan(chat, &input),
+            LOAD_TOOLS => self.tool_load(chat, profile, &input),
             super::skills::USE_SKILL => self.tool_use_skill(chat, &input),
             script::FIND_TOOLS => self.script_find_tools(profile, &input),
             script::CALL_MCP_TOOL => self.tool_call_mcp(chat, profile, call),

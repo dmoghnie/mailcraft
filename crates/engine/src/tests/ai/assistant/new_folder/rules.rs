@@ -48,13 +48,9 @@ fn a_rule_is_added_only_once_approved_and_files_mail_as_it_arrives() {
     let mut s = ready("new-rule-approved");
     let c = send(&mut s, None, "From now on, file the print shop's mail in Projects");
     let (q, asked) = question(&mut s);
-    let tool = asked.tools.iter().find(|t| t.name == "add_rule").expect("offered");
-    assert!(
-        tool.description.contains("nothing is added until they do") && tool.description.contains("propose move_messages too"),
-        "{}",
-        tool.description
-    );
-    assert!(tool.schema["$defs"]["where3"].is_object() && tool.schema["properties"]["account"].is_object(), "the rule's own schema");
+    let tool = s.assistant_tool(&c, "add_rule").expect("offered");
+    assert!(tool.description.contains("propose move_messages too"), "{}", tool.description);
+    assert!(tool.schema["$defs"]["where"].is_object() && tool.schema["properties"]["account"].is_object(), "the rule's own schema");
     assert!(asked.system.contains("A rule (add_rule) acts on mail as it arrives"), "{}", asked.system);
     calls(&mut s, q, "", &[("add_rule", print_shop("Projects"))]);
     let v = chat(&mut s, &c);

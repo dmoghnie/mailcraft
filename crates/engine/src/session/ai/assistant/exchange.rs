@@ -9,7 +9,7 @@ use mailcraft_model::{AiChat, AiRole, AiTool, AiToolCall, AiToolResult, AiTurn, 
 use super::context::{Fitted, cut, estimate, forget_thoughts};
 use super::looking::said;
 use super::skills;
-use super::tools::{Outcome, tools_for};
+use super::tools::{Outcome, told_tools, tools_for};
 use super::*;
 use crate::session::ai::AiTask;
 use crate::{CmdError, Session};
@@ -43,7 +43,7 @@ const PUT_OFF: &str = "Not proposed yet: changes are proposed in a reply of thei
 /// What the model is told.
 const SYSTEM: &str = "You are MailCraft's assistant, in the person's own email program. You help with their mail, calendar, contacts, tasks and notes: finding, reading, summarising, answering and organising.
 
-Look with the tools: find_messages searches the mail, the best first (search again in other words when it finds too little), grep_messages looks for a pattern in the mail's text as grep does, read_message reads a message whole, read_thread a whole conversation in order, everything_with gathers everything with one person (their conversations, files, links and meetings), find_events looks in the calendar, find_people in the contacts, find_tasks and find_notes in the tasks and notes. The tools give each message, event, person, task and note an id (like m0123456789, e0123456789, p0123456789, t0123456789, n0123456789).
+Look with the tools: find_messages searches the mail, the best first (search again in other words when it finds too little), grep_messages looks for a pattern in the mail's text as grep does, read_message reads a message whole, read_thread a whole conversation in order, everything_with gathers everything with one person (their conversations, files, links and meetings), find_events looks in the calendar, find_people in the contacts, find_tasks and find_notes in the tasks and notes. The tools give each message, event, person, task and note an id (like m0123456789, e0123456789, p0123456789, t0123456789, n0123456789). Some tools are yours from the start; load_tools lists the others, those for changes too, and loads those you name.
 
 Changes (to messages, folders, rules, events, contacts, tasks and notes: adding, changing, moving, deleting, marking; making a folder; adding, changing or deleting a rule; writing a message) are proposals: the person approves or declines each one, and nothing changes until they do. Propose only what they asked for. Asked for a change, propose it: don't ask first whether to, since approving it is how they say yes. To change or delete something, find it first and give its id. Asked for several changes, find all you need first; then, in a reply of its own, propose every one at once, as several tool calls, so the person approves them together (a change proposed beside a find or a read is put off until then). Only one that needs another's result (the id of something added) waits for it; a move into a folder that isn't there yet doesn't: propose create_folder and the move together, and the folder is made first. A rule (add_rule) acts on mail as it arrives, from then on: to file the mail that's there already, propose moving it too; a folder it files mail in that isn't there yet is proposed with create_folder beside it, as for a move. To change or delete a rule, list_rules gives its id. A message you write opens for them to check and send: you never send it, and no one is invited or told of a change.
 
@@ -380,6 +380,13 @@ impl Session {
         if self.prefs.ai.browser_for_chat(chat) == Some(mailcraft_model::job::BrowserTarget::ChromeTab) {
             system.push_str("\nThe person selected a shared Chrome tab. Only named saved scripts can use browser() on it. Actions available: read_title, read_url, read_text with selector, click with selector, and navigate on the shared origin. The person can pause or disconnect in Chrome. If a connection is missing, ask them to connect their tab in this chat.");
         }
+        // The core, and the rest as the chat loads them (`tools/deferred.rs`).
+        (system, told_tools(self.offered_tools(chat, profile), chat))
+    }
+
+    /// Every tool `profile` may have in `chat`: only its skill's, and only what a plugin lets it.
+    pub(super) fn offered_tools(&self, chat: &Chat, profile: &AiProfile) -> Vec<AiTool> {
+        let skill = chat.skill.as_deref().and_then(|name| self.skill_on(name));
         let reach = script::Reach { http: self.prefs.ai.script_web_enabled, browser: self.prefs.ai.script_browser_on };
         let in_loop = chat.loop_id.is_some();
         let all =
@@ -392,7 +399,7 @@ impl Session {
         tools.extend(script::direct_tools(&self.mcp_server_names(profile)));
         tools.retain(|tool| self.plugin_chat_tool(chat, &tool.name) && (!chat.started_by_mail || mail_started::offered(&tool.name)));
         self.store_told(&mut tools);
-        (system, tools)
+        tools
     }
 
     /// Question `q`'s answer came, with what it cost and what its profile allows a reply
@@ -508,11 +515,13 @@ impl Session {
         // person approves them together, at once. Beside one that failed or never ran, nothing
         // was found: the change stands.
         // A script's own calls are its; what it read makes it a find. The plan finds nothing.
-        // Nor does a write to memory, made at once, nor what moves an open loop on: they found
-        // nothing (and a loop's message proposed stands: its loop waits on the person already).
+        // Nor does a write to memory, made at once, nor what moves an open loop on, nor loading
+        // tools: they found nothing (and a loop's message proposed stands: its loop waits on the
+        // person already).
         let mine = |r: &ToolRun| {
             r.part_of.is_none()
                 && r.tool != PLAN_TOOL
+                && r.tool != super::tools::LOAD_TOOLS
                 && !crate::session::ai::memory::writes_memory(&r.tool)
                 && !mailcraft_model::loops::acts_at_once(&r.tool)
         };

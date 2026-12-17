@@ -58,7 +58,8 @@ fn contacts_are_added_changed_and_deleted_once_approved() {
     let mina = |s: &Session| s.people("mina@gallery.example").first().map(|p| p.card.clone());
     let c = send(&mut s, None, "Add Mina Cho from the gallery");
     let (q, asked) = question(&mut s);
-    let names: Vec<&str> = asked.tools.iter().map(|t| t.name.as_str()).collect();
+    let names: Vec<String> = s.assistant_tools(&c).into_iter().map(|t| t.name).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
     for t in [
         "find_tasks",
         "find_notes",

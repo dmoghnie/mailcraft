@@ -164,6 +164,14 @@ and `cargo xtask sizes` enforces them.
   `find_tools` and `call_mcp_tool` are tools of the chat wherever a server may be called, under
   the same rules; a call that changes nothing waits for its server's answer (`mcp_reads`), and
   one that may change something is proposed, never under a skill that only reads.
+- **The tools told.** A question carries a small core of the assistant's tools (finding and
+  reading mail, the plan, recall, skills, the MCP servers' own search and scripts) and
+  `load_tools`, whose description lists the others by name with a line on each
+  (`assistant/tools/deferred.rs`, as harnesses with a tool search defer tools). One the model
+  loads, or calls by its name, is told from its next step on, for the rest of the chat; what's
+  loaded is read from the chat's calls. Loaded tools come after the core, in the order they
+  were loaded, so the start of each question stays what a provider cached. `change_rule` is
+  loaded with `add_rule`, whose schema says the conditions and actions both take.
 - **The record.** Each question is recorded before it goes (`ai-log.json`, saved as the jobs are
   taken): when, what for, which profile and server, whose mail, and its sizes; never what it
   said. The newest 500 are kept.

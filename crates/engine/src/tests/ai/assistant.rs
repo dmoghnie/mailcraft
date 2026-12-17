@@ -95,7 +95,7 @@ fn the_assistant_reads_at_once_and_leaves_the_window_alone() {
     let c = send(&mut s, None, "What does Zoe want for Thursday?");
     let (q, asked) = question(&mut s);
     let names: Vec<&str> = asked.tools.iter().map(|t| t.name.as_str()).collect();
-    assert!(names.contains(&"find_messages") && names.contains(&"move_messages"), "{names:?}");
+    assert!(names.contains(&"find_messages") && s.assistant_tool(&c, "move_messages").is_some(), "{names:?}");
     assert!(asked.system.contains("- sample:"), "the accounts it may read");
     let said = &asked.turns.last().unwrap().text;
     assert!(said.starts_with("(Sent ") && said.ends_with(")\n\nWhat does Zoe want for Thursday?"), "{said}");
@@ -694,8 +694,7 @@ fn the_calendar_and_contacts_are_found_and_their_links_go_to_them() {
     let mut s = ready("assistant-pim");
     let c = send(&mut s, None, "When do I see Jun, and how do I reach Zoe?");
     let (q, asked) = question(&mut s);
-    let names: Vec<&str> = asked.tools.iter().map(|t| t.name.as_str()).collect();
-    assert!(names.contains(&"find_events") && names.contains(&"find_people"), "{names:?}");
+    assert!(s.assistant_tool(&c, "find_events").is_some() && s.assistant_tool(&c, "find_people").is_some());
     assert!(asked.system.contains("[Zoe Park](mailcraft:p0123456789)"), "told to link people too");
     calls(&mut s, q, "", &[("find_events", json!({"query": "Jun"})), ("find_people", json!({"query": "zoe"}))]);
     let (q, asked) = question(&mut s);
@@ -755,8 +754,8 @@ fn an_event_is_added_to_the_calendar_only_once_approved() {
     let tomorrow = mailcraft_model::dates::today(&s.clock) + 1;
     let day = mailcraft_model::dates::day_string(tomorrow);
     let c = send(&mut s, None, "Add a calendar reminder for tomorrow to zoom the team");
-    let (q, asked) = question(&mut s);
-    assert!(asked.tools.iter().any(|t| t.name == "add_event"));
+    let (q, _) = question(&mut s);
+    assert!(s.assistant_tool(&c, "add_event").is_some());
     let input = json!({"summary": "Zoom the team", "start": format!("{day}T10:00"), "end": format!("{day}T10:30"), "location": "Zoom"});
     calls(&mut s, q, "", &[("add_event", input)]);
     let v = chat(&mut s, &c);

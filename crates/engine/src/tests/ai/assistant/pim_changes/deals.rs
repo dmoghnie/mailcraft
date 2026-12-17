@@ -18,20 +18,19 @@ fn store_answers(s: &mut Session, deals: Vec<Deal>) -> Vec<HubWrite> {
 fn a_deal_and_its_task_are_proposed_from_a_conversation_and_made_once_approved() {
     let mut s = ready("assistant-deals");
     // No store, no hub: nothing of it is offered.
-    send(&mut s, None, "Track this as a deal");
-    let (q, asked) = question(&mut s);
-    assert!(!asked.tools.iter().any(|t| t.name.contains("deal")), "no hub here");
+    let none = send(&mut s, None, "Track this as a deal");
+    let (q, _) = question(&mut s);
+    assert!(!s.assistant_tools(&none).iter().any(|t| t.name.contains("deal")), "no hub here");
     answer(&mut s, q, "There's no hub here.");
 
     store_answers(&mut s, Vec::new());
     let story = id_of(&s, STORYBOARD);
     let c = send(&mut s, None, "Make a deal of Zoe's storyboard mail, and a task to send the frames");
-    let (q, asked) = question(&mut s);
-    let names: Vec<&str> = asked.tools.iter().map(|t| t.name.as_str()).collect();
+    let (q, _) = question(&mut s);
     for t in ["find_deals", "add_deal", "change_deal", "link_deal"] {
-        assert!(names.contains(&t), "{t}: {names:?}");
+        assert!(s.assistant_tool(&c, t).is_some(), "{t}");
     }
-    let add_task = asked.tools.iter().find(|t| t.name == "add_task").unwrap();
+    let add_task = s.assistant_tool(&c, "add_task").unwrap();
     assert!(add_task.schema["properties"].get("deal").is_some(), "a task may be for a deal");
 
     let day = mailcraft_model::dates::day_string(mailcraft_model::dates::today(&s.clock) + 3);

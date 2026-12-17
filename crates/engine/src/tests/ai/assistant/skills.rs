@@ -25,18 +25,19 @@ fn a_chat_begun_with_a_skill_is_told_it_and_given_only_its_tools() {
     let (q, asked) = question(&mut s);
     assert!(asked.system.contains("began this chat with the skill “Catch up”") && asked.system.contains("Change nothing."), "{}", asked.system);
     let tools: Vec<&str> = asked.tools.iter().map(|t| t.name.as_str()).collect();
-    assert!(tools.contains(&"find_messages") && !tools.contains(&"move_messages") && !tools.contains(&"write_message"), "{tools:?}");
+    assert!(tools.contains(&"find_messages") && !tools.contains(&"move_messages"), "{tools:?}");
+    assert!(s.assistant_tool(&c, "move_messages").is_none() && s.assistant_tool(&c, "write_message").is_none(), "nor loaded");
     assert!(asked.turns[0].text.ends_with(")\n\nCatch up"), "{}", asked.turns[0].text);
     assert_eq!(chat(&mut s, &c)["chat"]["skill"], "Catch up");
     // It stays the chat's as it goes on.
     calls(&mut s, q, "", &[("list_folders", json!({}))]);
     let (_, again) = question(&mut s);
-    assert!(again.system.contains("“Catch up”") && !again.tools.iter().any(|t| t.name == "move_messages"));
+    assert!(again.system.contains("“Catch up”") && s.assistant_tool(&c, "move_messages").is_none());
 
     // One with every tool proposes changes; a chat without one is told none.
-    begin(&mut s, "Tidy my Inbox", "Mostly the newsletters").unwrap();
+    let tidy = begin(&mut s, "Tidy my Inbox", "Mostly the newsletters").unwrap();
     let (_, asked) = question(&mut s);
-    assert!(asked.tools.iter().any(|t| t.name == "move_messages"));
+    assert!(s.assistant_tool(&tidy, "move_messages").is_some());
     assert!(asked.turns[0].text.ends_with("Mostly the newsletters"));
     send(&mut s, None, "Hello");
     let (_, plain) = question(&mut s);
@@ -70,10 +71,7 @@ fn a_skill_asks_its_model_and_its_fallback_is_told_it_too() {
     fail(&mut s, q, "network: connection refused");
     let (_, _, endpoint, again) = asked(&mut s).pop().expect("its fallback asked");
     assert_eq!(endpoint.model, "small");
-    assert!(
-        again.system.contains("Sum up this week's mail by sender.") && !again.tools.iter().any(|t| t.name == "move_messages"),
-        "fitted with the skill"
-    );
+    assert!(again.system.contains("Sum up this week's mail by sender.") && s.assistant_tool(&c, "move_messages").is_none(), "fitted with the skill");
 
     // A model chosen for the chat goes before the skill's.
     let v = s.run("assistant.send", &json!({"skill": "Weekly review", "text": "", "profile": small})).unwrap();

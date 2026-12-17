@@ -45,8 +45,11 @@ pub fn rule_answer_schema(folders: &[String]) -> Value {
 /// `folder` says, since which folders it may go to is known only as the rule is read (and
 /// checked then); and without `asks`, a question to MailCraft's AI about each message as it
 /// arrives, which a rule proposed in a chat may not have. A tool's schema goes with every
-/// question, so it's made smaller: the tests, the actions and the combinations each one object
-/// whose tag names which, and objects left open, as a tool's input needn't be strict.
+/// question it's given for, so it's made smaller: the tests, the actions and the combinations
+/// each one object whose tag names which, a property the tags take as different texts one text
+/// saying which takes what, the combinations one definition that refers to itself (a tool's
+/// input isn't structured output, which takes no recursion; [`super::CONDITION_DEPTH`] still
+/// bounds what's read), and objects left open, as a tool's input needn't be strict.
 pub fn rule_schema(folder: &str) -> Value {
     let mut defs = defs(Some(json!({"type": "string", "description": folder})));
     for (name, tag) in [("test", "if"), ("action", "do")] {
@@ -55,13 +58,21 @@ pub fn rule_schema(folder: &str) -> Value {
             defs.insert(name.into(), one);
         }
     }
+    // The combinations at the first depth, referring to themselves instead of to the tests.
+    let combined = defs.get("where1").and_then(|d| d["anyOf"].as_array()).map(|variants| {
+        let combinations: Vec<Value> = variants.iter().filter(|v| v.get("$ref").is_none()).cloned().collect();
+        let mut one = merged(&combinations, "if");
+        if let Some(of) = one["properties"].get_mut("of") {
+            *of = json!({"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/where"}}, {"$ref": "#/$defs/where"}]});
+        }
+        json!({"anyOf": [{"$ref": "#/$defs/test"}, one]})
+    });
     for depth in 1..=WORDS_DEPTH {
-        let Some(variants) = defs.get(&format!("where{depth}")).and_then(|d| d["anyOf"].as_array()) else { continue };
-        let (tests, combinations): (Vec<Value>, Vec<Value>) = variants.iter().cloned().partition(|v| v.get("$ref").is_some());
-        let one: Vec<Value> = tests.into_iter().chain([merged(&combinations, "if")]).collect();
-        defs.insert(format!("where{depth}"), json!({"anyOf": one}));
+        defs.remove(&format!("where{depth}"));
     }
+    defs.insert("where".into(), combined.unwrap_or_else(|| json!({"$ref": "#/$defs/test"})));
     let mut rule = rule();
+    rule["properties"]["where"]["$ref"] = json!("#/$defs/where");
     rule["$defs"] = Value::Object(defs);
     open(&mut rule);
     rule
@@ -87,13 +98,39 @@ fn merged(variants: &[Value], tag: &str) -> Value {
             }
         }
     }
-    for p in properties.values_mut() {
+    for (k, p) in properties.iter_mut() {
         if let Some([one]) = p["anyOf"].as_array().map(Vec::as_slice) {
             *p = one.clone();
+        } else if let Some(text) = one_text(variants, tag, k) {
+            *p = text;
         }
     }
     properties.insert(tag.into(), json!({"type": "string", "enum": names}));
     json!({"type": "object", "description": said.join(" "), "properties": properties, "required": [tag]})
+}
+
+/// Property `key` of the tagged `variants` (but `asks`), when each that has it takes text: one
+/// text, its description saying what each tag takes (`from, to: A word…`, `importance: high or
+/// low`), the tags that take the same said together. None when one takes other than text.
+fn one_text(variants: &[Value], tag: &str, key: &str) -> Option<Value> {
+    let mut said: Vec<(Vec<&str>, String)> = Vec::new();
+    for v in variants {
+        let Some(name) = v["properties"][tag]["enum"][0].as_str().filter(|n| *n != "asks") else { continue };
+        let Some(p) = v["properties"].get(key) else { continue };
+        if p["type"] != "string" {
+            return None;
+        }
+        let what = match p.get("enum").and_then(Value::as_array) {
+            Some(e) => e.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(" or "),
+            None => p["description"].as_str().unwrap_or_default().trim_end_matches('.').to_string(),
+        };
+        match said.iter_mut().find(|(_, w)| *w == what) {
+            Some((names, _)) => names.push(name),
+            None => said.push((vec![name], what)),
+        }
+    }
+    let description: Vec<String> = said.iter().map(|(names, what)| format!("{}: {what}.", names.join(", "))).collect();
+    Some(json!({"type": "string", "description": description.join(" ")}))
 }
 
 /// `schema` with its objects left open (`additionalProperties` gone), all through.
@@ -377,8 +414,12 @@ mod tests {
     #[test]
     fn the_rule_alone_takes_a_folder_named_as_text() {
         let s = rule_schema("A folder's path or name.");
-        let value = &s["$defs"]["action"]["properties"]["value"]["anyOf"];
-        assert!(value.as_array().unwrap().contains(&json!({"type": "string", "description": "A folder's path or name."})), "{value}");
+        let value = &s["$defs"]["action"]["properties"]["value"];
+        assert_eq!(value["type"], "string");
+        let said = value["description"].as_str().unwrap();
+        assert!(said.contains("moveTo: A folder's path or name.") && said.contains("moveToRole: archive or junk."), "{said}");
+        let tested = s["$defs"]["test"]["properties"]["value"]["description"].as_str().unwrap();
+        assert!(tested.contains("from, to, subject") && tested.contains("importance: high or low."), "{tested}");
         assert!(s.to_string().len() < rule_answer_schema(&[]).to_string().len() / 2, "smaller: it goes with every question");
         let tests: Vec<Condition> = every_test().into_iter().filter(|t| t.question().is_none()).collect();
         let deepest = Condition::all(vec![Condition::Any { of: tests }, Condition::Not { of: Box::new(Condition::Bulk) }]);
@@ -388,6 +429,13 @@ mod tests {
         assert_eq!(serde_json::from_value::<Rule>(said).unwrap(), r);
         let asks = rule(Condition::Asks { question: "Is it a contract?".into() }, vec![RuleAction::Flag]);
         assert!(!fits(&s, &s, &answer_of(&asks)["rule"]), "no question to MailCraft's AI");
+        // One definition of the combinations, at any depth MailCraft reads.
+        assert!(s["$defs"].get("where1").is_none() && s["$defs"].get("where").is_some(), "{s}");
+        let mut deep = Condition::Bulk;
+        for _ in 0..crate::organize::CONDITION_DEPTH {
+            deep = Condition::Not { of: Box::new(deep) };
+        }
+        assert!(fits(&s, &s, &answer_of(&rule(deep, vec![RuleAction::Flag]))["rule"]));
     }
 
     /// What MailCraft can't run doesn't fit: a folder that isn't the account's, conditions

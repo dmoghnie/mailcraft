@@ -136,8 +136,8 @@ fn a_removed_accounts_instructions_go() {
 fn the_assistant_proposes_a_change_the_person_approves() {
     let mut s = ready("ai-standing-proposed");
     set(&mut s, None, EVERYWHERE);
-    let (q, chat, asked) = assistant_asked(&mut s, None);
-    assert!(asked.tools.iter().any(|t| t.name == "change_instructions"), "offered");
+    let (q, chat, _) = assistant_asked(&mut s, None);
+    assert!(s.assistant_tool(&chat, "change_instructions").is_some(), "offered");
     let now = format!("{EVERYWHERE} Answer in English.");
     let call = AiToolCall { id: "call_0".into(), name: "change_instructions".into(), input: json!({"text": now}) };
     let a = AiAnswer { calls: vec![call], ..AiAnswer::default() };
