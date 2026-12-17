@@ -107,8 +107,10 @@ impl Session {
     pub(super) fn add_new_task(&mut self, account: &str, task: Task, deal: Option<&str>) -> Result<(String, Vec<Found>), String> {
         let added = self.create_task(Some(account), task).map_err(|e| said(&e))?;
         let uid = added.get("uid").and_then(Value::as_str).ok_or("the task wasn't added")?.to_string();
-        if deal.is_none() {
-            self.remember(Undo::TaskMade { account: account.to_string(), uid: uid.clone() });
+        if deal.is_none()
+            && let Some(left) = self.find_task_in(Some(account), &uid)
+        {
+            self.remember(Undo::TaskMade { account: account.to_string(), uid: uid.clone(), left: Box::new(left.task) });
         }
         let linked = deal.map(|d| self.link_new_task(d, account, &uid)).unwrap_or_default();
         let found = Found::Task { account: account.to_string(), uid };
@@ -124,7 +126,9 @@ impl Session {
         let marked = done.map(|d| self.complete_task(Some(account), uid, d));
         // Changed, whether or not it could be marked: what was changed is put back.
         let copy = marked.as_ref().and_then(|m| m.as_ref().ok()).and_then(|m| m.get("done")).and_then(Value::as_str).map(str::to_string);
-        self.remember(Undo::TaskWas { account: account.clone(), uid: uid.clone(), was, copy });
+        if let Some(left) = self.find_task_in(Some(account), uid) {
+            self.remember(Undo::TaskWas { account: account.clone(), uid: uid.clone(), was, left: Box::new(left.task), copy });
+        }
         let marked = marked.transpose().map_err(|e| said(&e))?;
         // One that repeats is due again: said, so the answer doesn't call it gone.
         let said_done = match marked.as_ref().and_then(|m| m.get("due")).and_then(Value::as_i64) {

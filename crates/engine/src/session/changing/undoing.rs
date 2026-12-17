@@ -45,11 +45,14 @@ pub enum Undo {
     /// A contact group made, changed or deleted (gap 25): its account and UID, and its card as
     /// it was (`None`: it was made, and goes again).
     ContactGroup { account: String, uid: String, was: Option<Box<mailcraft_model::pim::StoredCard>> },
-    /// A task added (an approved proposal of MailCraft's AI): its account and UID, deleted again.
-    TaskMade { account: String, uid: String },
+    /// A task added (an approved proposal of MailCraft's AI): its account and UID, deleted again,
+    /// and the task as it was added (`left`): the person's own edits to a task aren't on Undo's
+    /// list, so one they edited since is left as it is.
+    TaskMade { account: String, uid: String, left: Box<mailcraft_model::pim::Task> },
     /// A task changed (an approved proposal of MailCraft's AI): its account and UID, the task as
-    /// it was, and the done copy marking a repeating one done made (`copy`), which goes again.
-    TaskWas { account: String, uid: String, was: Box<mailcraft_model::pim::Task>, copy: Option<String> },
+    /// it was, the done copy marking a repeating one done made (`copy`), which goes again, and
+    /// the task as the change left it (`left`): edited since, it's left as it is.
+    TaskWas { account: String, uid: String, was: Box<mailcraft_model::pim::Task>, left: Box<mailcraft_model::pim::Task>, copy: Option<String> },
     /// A draft filed in Drafts with nothing open (MailCraft's AI's): its account, Message-ID and
     /// when it was filed. Put back by deleting it, only while a draft with that Message-ID is
     /// there: saved again since, it's the person's.
@@ -152,27 +155,36 @@ impl Session {
                 self.hub.write_all(writes).map_err(|why| CmdError::Failed(format!("the deal can't be put back: {why}")))?;
                 Ok(serde_json::json!({ "undone": "deal", "deal": deal }))
             }
-            Undo::TaskMade { account, uid } => self.task_made_back(&account, &uid),
-            Undo::TaskWas { account, uid, was, copy } => self.task_was_back(&account, &uid, *was, copy.as_deref()),
+            Undo::TaskMade { account, uid, left } => self.task_made_back(&account, &uid, &left),
+            Undo::TaskWas { account, uid, was, left, copy } => self.task_was_back(&account, &uid, *was, &left, copy.as_deref()),
             Undo::DraftSaved { account, message_id, at } => self.draft_saved_back(&account, &message_id, at).map_err(|(e, _)| e),
         }
     }
 
-    /// A task added, deleted again: not once it's gone.
-    fn task_made_back(&mut self, account: &str, uid: &str) -> CmdResult {
-        if self.find_task_in(Some(account), uid).is_none() {
+    /// A task added, deleted again: not once it's gone, or changed since it was added (`left`).
+    fn task_made_back(&mut self, account: &str, uid: &str, left: &mailcraft_model::pim::Task) -> CmdResult {
+        let Some(now) = self.find_task_in(Some(account), uid) else {
             return Err(CmdError::Failed("the task isn't in the tasks any more, so it can't be taken away".into()));
-        }
+        };
+        task_left_as_it_was(&now.task, left)?;
         self.delete_task(Some(account), uid)?;
         Ok(serde_json::json!({ "undone": "task", "uid": uid }))
     }
 
     /// A task changed, given back what it had (`was`), and the done copy made of a repeating one
-    /// (`copy`) deleted: not once the task is gone.
-    fn task_was_back(&mut self, account: &str, uid: &str, was: mailcraft_model::pim::Task, copy: Option<&str>) -> CmdResult {
-        if self.find_task_in(Some(account), uid).is_none() {
+    /// (`copy`) deleted: not once the task is gone, or changed since the change left it (`left`).
+    fn task_was_back(
+        &mut self,
+        account: &str,
+        uid: &str,
+        was: mailcraft_model::pim::Task,
+        left: &mailcraft_model::pim::Task,
+        copy: Option<&str>,
+    ) -> CmdResult {
+        let Some(now) = self.find_task_in(Some(account), uid) else {
             return Err(CmdError::Failed("the task isn't in the tasks any more, so it can't be put back".into()));
-        }
+        };
+        task_left_as_it_was(&now.task, left)?;
         self.update_task(Some(account), uid, |t| *t = was)?;
         if let Some(copy) = copy.filter(|c| self.find_task_in(Some(account), c).is_some()) {
             self.delete_task(Some(account), copy)?;
@@ -262,6 +274,17 @@ impl Session {
         }
         Ok(n)
     }
+}
+
+/// Whether task `now` is still as a change left it (`left`): when it was changed, and what
+/// MailCraft keeps of the server's copy beside it (`source`), aside, as a sync writes them again
+/// without anyone editing it. Edited since, it's the person's: refused.
+fn task_left_as_it_was(now: &mailcraft_model::pim::Task, left: &mailcraft_model::pim::Task) -> Result<(), CmdError> {
+    let seen = |t: &mailcraft_model::pim::Task| mailcraft_model::pim::Task { modified: 0, source: None, ..t.clone() };
+    if seen(now) == seen(left) {
+        return Ok(());
+    }
+    Err(CmdError::Failed("the task was changed since, so it's left as it is".into()))
 }
 
 #[cfg(test)]

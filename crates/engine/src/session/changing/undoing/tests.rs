@@ -39,8 +39,14 @@ fn every_record() -> Vec<Undo> {
         },
         Undo::IgnoredWords { words: ["colour".to_string()].into_iter().collect() },
         Undo::ContactGroup { account: "work".into(), uid: "g1".into(), was: Some(Box::default()) },
-        Undo::TaskMade { account: "work".into(), uid: "t1".into() },
-        Undo::TaskWas { account: "work".into(), uid: "t1".into(), was: Box::new(task), copy: Some("t2".into()) },
+        Undo::TaskMade { account: "work".into(), uid: "t1".into(), left: Box::new(task.clone()) },
+        Undo::TaskWas {
+            account: "work".into(),
+            uid: "t1".into(),
+            was: Box::new(task.clone()),
+            left: Box::new(mailcraft_model::pim::Task { title: "Call the printers".into(), ..task }),
+            copy: Some("t2".into()),
+        },
         Undo::DraftSaved { account: "work".into(), message_id: "<d@studio.example>".into(), at: 100 },
     ]
 }
@@ -58,8 +64,10 @@ fn every_record_is_kept_as_json_and_read_back() {
     assert_eq!(kinds.len(), records.len(), "each kind its own name: {kinds:?}");
     let draft = serde_json::to_value(Undo::DraftSaved { account: "work".into(), message_id: "<d@x>".into(), at: 1 }).unwrap();
     assert_eq!(draft, json!({"undo": "draftSaved", "account": "work", "messageId": "<d@x>", "at": 1}));
-    let made = serde_json::to_value(Undo::TaskMade { account: "work".into(), uid: "t1".into() }).unwrap();
-    assert_eq!(made, json!({"undo": "taskMade", "account": "work", "uid": "t1"}));
+    let left = Box::new(mailcraft_model::pim::Task { uid: "t1".into(), title: "Call".into(), ..Default::default() });
+    let made = serde_json::to_value(Undo::TaskMade { account: "work".into(), uid: "t1".into(), left }).unwrap();
+    assert_eq!(made["undo"], json!("taskMade"));
+    assert_eq!((made["uid"].as_str(), made["left"]["title"].as_str()), (Some("t1"), Some("Call")));
     // A record another version wrote, of a kind this one hasn't, isn't read as anything.
     assert!(serde_json::from_value::<Undo>(json!({"undo": "eventMade", "uid": "e1"})).is_err());
 }
@@ -74,11 +82,12 @@ fn a_task_added_is_taken_away_again() {
     let mut s = sample_session("undo-task-made");
     let t = mailcraft_model::pim::Task { title: "Call the print shop".into(), ..Default::default() };
     let uid = s.create_task(Some("sample"), t).unwrap()["uid"].as_str().unwrap().to_string();
-    s.remember(Undo::TaskMade { account: "sample".into(), uid: uid.clone() });
+    let left = Box::new(task(&s, "print shop").unwrap());
+    s.remember(Undo::TaskMade { account: "sample".into(), uid: uid.clone(), left: left.clone() });
     assert_eq!(s.run("edit.undo", &json!({})).unwrap(), json!({"undone": "task", "uid": uid}));
     assert!(task(&s, "print shop").is_none());
     // Gone already: said, and nothing else is deleted.
-    s.remember(Undo::TaskMade { account: "sample".into(), uid });
+    s.remember(Undo::TaskMade { account: "sample".into(), uid, left });
     let why = s.run("edit.undo", &json!({})).unwrap_err();
     assert_eq!(why, CmdError::Failed("the task isn't in the tasks any more, so it can't be taken away".into()));
 }
@@ -92,11 +101,40 @@ fn a_repeating_task_marked_done_is_put_back_without_its_done_copy() {
     let marked = s.complete_task(Some("sample"), &uid, true).unwrap();
     let copy = marked["done"].as_str().expect("a done copy of this time").to_string();
     assert!(s.find_task_in(Some("sample"), &copy).is_some());
-    s.remember(Undo::TaskWas { account: "sample".into(), uid: uid.clone(), was: Box::new(was.clone()), copy: Some(copy.clone()) });
+    let left = Box::new(s.find_task_in(Some("sample"), &uid).unwrap().task);
+    s.remember(Undo::TaskWas { account: "sample".into(), uid: uid.clone(), was: Box::new(was.clone()), left, copy: Some(copy.clone()) });
     s.run("edit.undo", &json!({})).unwrap();
     let now = s.find_task_in(Some("sample"), &uid).unwrap().task;
     assert_eq!((now.title.as_str(), now.due, now.is_done(), &now.rrule), (was.title.as_str(), was.due, false, &was.rrule));
     assert!(s.find_task_in(Some("sample"), &copy).is_none(), "the done copy went");
+}
+
+/// The person's own edits to a task aren't on Undo's list: a task edited since the change was
+/// made is left as it is, but what a sync writes again of it beside (when it was changed, what
+/// the server's copy said) doesn't count as an edit.
+#[test]
+fn a_task_edited_since_is_left_as_it_is() {
+    let mut s = sample_session("undo-task-edited");
+    let was = task(&s, "edit drives").unwrap();
+    let uid = was.uid.clone();
+    s.update_task(Some("sample"), &uid, |t| t.title = "Back up the drives".into()).unwrap();
+    let left = Box::new(s.find_task_in(Some("sample"), &uid).unwrap().task);
+    let changed = Undo::TaskWas { account: "sample".into(), uid: uid.clone(), was: Box::new(was.clone()), left: left.clone(), copy: None };
+    let made = Undo::TaskMade { account: "sample".into(), uid: uid.clone(), left };
+    s.update_task(Some("sample"), &uid, |t| t.notes = "The blue drive first".into()).unwrap();
+    for u in [changed.clone(), made] {
+        let (done, again) = s.undo_apply(u);
+        assert_eq!(done.unwrap_err(), CmdError::Failed("the task was changed since, so it's left as it is".into()));
+        assert!(again.is_none());
+        assert_eq!(task(&s, "drives").unwrap().notes, "The blue drive first", "the person's edit kept");
+    }
+    // As the change left it again, but written anew by a sync: put back.
+    s.update_task(Some("sample"), &uid, |t| t.notes = was.notes.clone()).unwrap();
+    s.clock.now += 60;
+    let synced = mailcraft_model::pim::Task { source: Some(Box::default()), ..task(&s, "drives").unwrap() };
+    s.update_task(Some("sample"), &uid, |t| *t = synced).unwrap();
+    s.undo_apply(changed).0.unwrap();
+    assert_eq!(task(&s, "edit drives").unwrap().title, was.title);
 }
 
 /// A message filed in the sample's Drafts as MailCraft's AI files one, nothing left open: it,

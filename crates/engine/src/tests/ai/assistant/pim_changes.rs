@@ -398,3 +398,33 @@ fn tasks_approved_are_put_back_by_undo() {
     assert_eq!((now.title.as_str(), now.due, now.is_done()), (was.title.as_str(), was.due, false));
     assert_eq!(s.tasks("").len(), tasks_before, "the done copy went");
 }
+
+/// The person's own edits to a task (Tasks › Edit task) aren't on Undo's list: a task the AI
+/// added or changed and the person edited since is left as it is by Undo, never put back over
+/// what they wrote.
+#[test]
+fn undo_leaves_a_task_the_person_edited_since() {
+    let mut s = ready("assistant-todo-undo-edited");
+    let task = |s: &Session, title: &str| s.tasks(title).first().map(|t| t.task.clone());
+    let c = send(&mut s, None, "What's on my list?");
+    let (q, _) = question(&mut s);
+    let (q, found) = results(&mut s, q, &[("find_tasks", json!({}))]);
+    let backup = named(&found[0].0, "Back up the edit drives");
+    calls(&mut s, q, "", &[("add_task", json!({"title": "Call the print shop"}))]);
+    proposed(&mut s, &c);
+    let (q, _) = approve(&mut s, &c);
+    let added = task(&s, "print shop").unwrap().uid;
+    s.run("task.update", &json!({"uid": added, "notes": "Ask for the matte proofs"})).unwrap();
+    let why = s.run("edit.undo", &json!({})).unwrap_err();
+    assert_eq!(why, CmdError::Failed("the task was changed since, so it's left as it is".into()));
+    assert_eq!(task(&s, "print shop").unwrap().notes, "Ask for the matte proofs", "still there, as the person left it");
+    let uid = task(&s, "edit drives").unwrap().uid;
+    calls(&mut s, q, "", &[("change_task", json!({"id": backup, "title": "Back up the drives"}))]);
+    proposed(&mut s, &c);
+    approve(&mut s, &c);
+    s.run("task.update", &json!({"uid": uid, "notes": "The blue drive first"})).unwrap();
+    let why = s.run("edit.undo", &json!({})).unwrap_err();
+    assert_eq!(why, CmdError::Failed("the task was changed since, so it's left as it is".into()));
+    let now = task(&s, "Back up the drives").unwrap();
+    assert_eq!(now.notes, "The blue drive first", "the person's notes kept");
+}
