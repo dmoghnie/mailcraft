@@ -147,7 +147,7 @@ impl Session {
             Report::Delivery(d) => delivery_seen(send, d),
             Report::Disposition(r) => Some(disposition_seen(send, r, now)),
         };
-        let own_id = self.summary(key).map(|m| m.message_id.clone()).unwrap_or_default();
+        let own_id = self.report_id(key);
         item.updated = now;
         let kept = match trigger {
             // A wake for a report points at nothing: the report is filed away at once, and what
@@ -159,6 +159,11 @@ impl Session {
             Ok(()) => self.file_report(key),
             Err(e) => log::warn!("an open loop couldn't take a report: {e}"),
         }
+    }
+
+    /// Report `key`'s own Message-ID, from its folder's list (whichever folder is in view).
+    fn report_id(&mut self, key: &MessageKey) -> String {
+        self.folder_state(&key.account, &key.folder).messages.iter().find(|m| m.key == *key).map(|m| m.message_id.clone()).unwrap_or_default()
     }
 
     /// A message's source couldn't be had ([`mailcraft_model::Event::BodyFailed`]): a report

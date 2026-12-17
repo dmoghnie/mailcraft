@@ -110,6 +110,23 @@ fn a_bounce_asks_the_person_and_is_filed_in_archive() {
     assert!(s.run("loop.reportToInbox", &json!({"loop": id, "message": "<other@example.org>"})).is_err(), "only a report attached to it");
 }
 
+/// A report that comes while another folder is in view is attached all the same: Show in Inbox
+/// finds it.
+#[test]
+fn a_report_is_attached_whatever_folder_is_in_view() {
+    let (mut s, account) = studio("loops-report-elsewhere");
+    let id = contract_loop(&mut s, &account, LoopState::Sent);
+    s.run("folder.open", &json!({"account": account, "folder": "Sent"})).unwrap();
+    s.clock.now = TODAY + 120;
+    let raw = report("delivery-status", &bounce(&format!("mc.{id}.1"), "dana@client.example"), "");
+    let key = arrive(&mut s, &account, 1, &raw);
+    s.apply(Event::Body { key, raw });
+    let item = kept(&mut s, &id);
+    let failed = item.timeline.iter().find(|e| e.kind == EventKind::DeliveryFailed).unwrap();
+    let report_id = format!("report-{}@mx.studio.example", bounce(&format!("mc.{id}.1"), "dana@client.example").len());
+    assert_eq!(failed.message.as_deref(), Some(report_id.as_str()));
+}
+
 /// Delivered to both (matched by the reported Message-ID, no envelope id): delivered; a read
 /// receipt from Dana: read, and when.
 #[test]
