@@ -45,3 +45,24 @@ fn delivery_reports_asked_for_go_with_the_message() {
     s.apply(Event::DeliveryReports { account: id, id: 1, offered: false });
     assert_eq!(s.notices.len(), notices);
 }
+
+/// A held message taken back out of the Outbox to be changed keeps its ask: sent again, it
+/// asks the same (an agent's send, changed by the person in its hold, still gets its reports).
+#[test]
+fn a_message_changed_in_the_outbox_keeps_its_ask() {
+    let store = temp("delivery-reports-edited");
+    let mut s = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    let id = s.run("account.add", &json!({"email": "zoe@example.org", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+    s.take_jobs();
+    s.prefs.undo_send_secs = 0;
+    let ask = DsnAsk { envid: "mc.l0a1b2c3d4e.2".into(), success: true, ret_headers: true };
+    send_asking(&mut s, Some(ask.clone()), Some(NOW + 3600));
+    s.run("folder.outbox", &json!({})).unwrap();
+    let queued = s.list.first().map(|m| m.key.clone()).unwrap();
+    s.run("outbox.edit", &json!({"key": queued.to_id()})).unwrap();
+    assert_eq!(s.compose.as_ref().and_then(|c| c.dsn.clone()), Some(ask.clone()));
+    assert!(store.outbox(&id).is_empty());
+    s.run("compose.update", &json!({"sendAfter": 0})).unwrap();
+    s.run("compose.send", &json!({})).unwrap();
+    assert_eq!(asked(&mut s), Some(ask));
+}
