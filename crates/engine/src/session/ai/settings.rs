@@ -26,13 +26,25 @@ pub enum AiSection {
     Assistant,
     Memory,
     Automations,
+    /// What MailCraft's AI may do without asking (`crate::allowing`).
+    Allowed,
     Library,
     Record,
 }
 
 impl AiSection {
-    pub const ALL: [Self; 9] =
-        [Self::Models, Self::Tasks, Self::Accounts, Self::Spending, Self::Assistant, Self::Memory, Self::Automations, Self::Library, Self::Record];
+    pub const ALL: [Self; 10] = [
+        Self::Models,
+        Self::Tasks,
+        Self::Accounts,
+        Self::Spending,
+        Self::Assistant,
+        Self::Memory,
+        Self::Automations,
+        Self::Allowed,
+        Self::Library,
+        Self::Record,
+    ];
     pub fn label(self) -> &'static str {
         match self {
             Self::Models => "Models",
@@ -42,6 +54,7 @@ impl AiSection {
             Self::Assistant => "Assistant",
             Self::Memory => "Memory",
             Self::Automations => "Automations",
+            Self::Allowed => "Always allowed",
             Self::Library => "Library",
             Self::Record => "Record",
         }

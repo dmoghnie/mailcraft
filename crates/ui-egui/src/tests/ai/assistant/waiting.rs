@@ -105,10 +105,11 @@ fn the_rail_leaves_the_shown_chat_to_its_cards_and_denies_another_chats_change()
     assert!(a.session.tasks("Review the agenda").is_empty(), "nothing made");
 }
 
-/// A chat that waits on the person, kept from before and not read yet, is listed in the banner
-/// by its title with one control to open it, which shows its change to decide.
+/// A chat that waits on the person, kept from before, is read for the review inbox as the
+/// window opens: its change is listed in the banner under its title, which opens
+/// it, its change to decide on its card.
 #[test]
-fn a_chat_not_read_yet_that_waits_opens_from_the_banner() {
+fn a_chat_kept_from_before_that_waits_is_listed_in_the_banner() {
     let (mut a, dir) = app("assistant-141-unread-head");
     a.run("ai.allow", json!({"account": "sample", "reach": "local"}));
     a.run("ai.saveProfile", json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
@@ -128,13 +129,95 @@ fn a_chat_not_read_yet_that_waits_opens_from_the_banner() {
     a.run("ai.saveProfile", json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
     a.run("assistant.pane", json!({"on": true}));
     settle(&ctx, &mut a);
-    assert!(a.session.ai.assistant.chat(&chat).is_none(), "not read yet");
     let t = texts(&ctx, &mut a);
-    assert!(has(&t, "Waiting for you: 1") && has(&t, "Plan the review") && has(&t, "Needs your approval"), "{t:?}");
-    let all = nodes(&ctx, &mut a);
-    assert!(!all.iter().any(|n| n.role == egui::accesskit::Role::Link && n.name() == Some("Plan the review")), "its title isn't a second way in");
-    click_top(&ctx, &mut a, "Open the chat");
+    assert!(has(&t, "Waiting for you: 1") && has(&t, "Plan the review") && has(&t, "Add the task “Review the agenda”"), "{t:?}");
+    click_named(&ctx, &mut a, "Plan the review");
     settle(&ctx, &mut a);
     assert_eq!(a.ui.assistant.chat.as_deref(), Some(chat.as_str()), "opened");
     assert!(has(&texts(&ctx, &mut a), "Approve"), "its change to decide, on its card");
+}
+
+/// The ticks of the review inbox, by what each change does.
+fn ticks(ctx: &egui::Context, a: &mut MailApp) -> Vec<Named> {
+    nodes(ctx, a).into_iter().filter(|n| n.role == egui::accesskit::Role::CheckBox).collect()
+}
+
+/// Two other chats' changes Undo puts back are ticked and approved together, a delete beside them
+/// never ticked; what was approved is undone from the list. Light, dark and German.
+#[test]
+fn changes_are_ticked_approved_together_and_undone_from_the_review_inbox() {
+    let (mut a, ctx) = ready("review-inbox-ticks");
+    a.run("assistant.pane", json!({"on": true}));
+    let ids: Vec<String> = a.session.list.iter().take(2).map(|m| m.key.to_id()).collect();
+    a.run("assistant.send", json!({"text": "Flag Zoe's mail"}));
+    let first = a.ui.assistant.chat.clone().unwrap();
+    answers(&mut a, &first, "", &[("mark_messages", json!({"ids": [ids[0]], "flagged": true}))]);
+    a.run("assistant.send", json!({"text": "Tidy the rest"}));
+    let second = a.ui.assistant.chat.clone().unwrap();
+    answers(&mut a, &second, "", &[("mark_messages", json!({"ids": [ids[1]], "read": false})), ("delete_messages", json!({"ids": [ids[1]]}))]);
+    a.run("assistant.send", json!({"text": "Read the agenda"}));
+    a.ui.assistant.expanded = true;
+    settle(&ctx, &mut a);
+    for (dark, lang) in [(false, "en"), (true, "en"), (false, "de")] {
+        a.ui.dark = Some(dark);
+        crate::i18n::set_current(crate::i18n::Lang::from_code(lang).unwrap());
+        frame(&ctx, &mut a, vec![]);
+        let approve = crate::i18n::tfmt("Approve selected ({n})", &[("n", "0")]);
+        let t = texts(&ctx, &mut a);
+        let found = ticks(&ctx, &mut a).len();
+        crate::i18n::set_current(crate::i18n::Lang::EN);
+        assert!(has(&t, &approve), "{lang} dark={dark}: {t:?}");
+        assert_eq!(found, 2, "{lang} dark={dark}: the marks, not the delete");
+    }
+    a.ui.dark = Some(false);
+    frame(&ctx, &mut a, vec![]);
+    for tick in ticks(&ctx, &mut a) {
+        click(&ctx, &mut a, tick.centre().expect("on screen"));
+    }
+    click_top(&ctx, &mut a, "Approve selected (2)");
+    settle(&ctx, &mut a);
+    let state = |a: &MailApp, chat: &str, call: &str| a.session.ai.assistant.chat(chat).and_then(|c| c.run(call)).map(|r| (r.state, r.undone));
+    use mailcraft_engine::RunState::{Done, Proposed};
+    assert_eq!((state(&a, &first, "call_0"), state(&a, &second, "call_0")), (Some((Done, false)), Some((Done, false))), "approved together");
+    assert_eq!(state(&a, &second, "call_1"), Some((Proposed, false)), "the delete still waits");
+    assert!(has(&texts(&ctx, &mut a), "Approved just now"));
+    click_top(&ctx, &mut a, "Undo all");
+    settle(&ctx, &mut a);
+    assert_eq!((state(&a, &first, "call_0"), state(&a, &second, "call_0")), (Some((Done, true)), Some((Done, true))), "undone from the list");
+    assert!(!has(&texts(&ctx, &mut a), "Approved just now"));
+}
+
+/// What waits is shown by kind (an automation's, a chat's); Activity says changes wait, and its
+/// Show, as `ui.review`, brings the review inbox.
+#[test]
+fn the_review_inbox_shows_by_kind_and_opens_from_activity() {
+    let (mut a, ctx) = ready("review-inbox-kinds");
+    let id = a.session.list.first().map(|m| m.key.to_id()).unwrap();
+    a.run("assistant.send", json!({"text": "Flag Zoe's mail"}));
+    let chat = a.ui.assistant.chat.clone().unwrap();
+    answers(&mut a, &chat, "", &[("mark_messages", json!({"ids": [id], "flagged": true}))]);
+    a.session.run("automation.save", &json!({"name": "Morning sort", "job": "Sort it", "when": {"kind": "daily", "at": "08:00"}})).unwrap();
+    let auto = a.session.run("automation.run", &json!({"name": "Morning sort"})).unwrap()["chat"].as_str().unwrap().to_string();
+    answers(&mut a, &auto, "", &[("move_messages", json!({"ids": [id], "folder": "archive"}))]);
+    a.run("assistant.send", json!({"text": "Read the agenda"}));
+    a.run("assistant.pane", json!({"on": false}));
+    settle(&ctx, &mut a);
+    let needs = &a.ui.activity.current.needs;
+    let review = needs.iter().find(|p| p.key == "review").unwrap_or_else(|| panic!("{needs:?}"));
+    assert_eq!((review.title.as_str(), review.detail.as_str()), ("Changes wait for you", "2 changes proposed by MailCraft's AI"));
+    let show = review.action.as_ref().map(|(_, d)| d.action()).expect("its Show");
+    a.act(show);
+    settle(&ctx, &mut a);
+    assert!(a.session.prefs.assistant_pane.shown && a.ui.assistant.expanded, "the review inbox shown");
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Waiting for you") && has(&t, "Morning sort") && has(&t, "Automation “Morning sort”"), "{t:?}");
+    let flag = a.ui.assistant.review.item(&chat, "call_0").map(|i| i.what.clone()).unwrap();
+    assert!(has(&t, &flag), "{t:?}");
+    click_named(&ctx, &mut a, "Automations");
+    settle(&ctx, &mut a);
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Morning sort") && !has(&t, &flag), "the automation's alone: {t:?}");
+    click_named(&ctx, &mut a, "All");
+    settle(&ctx, &mut a);
+    assert!(has(&texts(&ctx, &mut a), &flag));
 }

@@ -10,7 +10,8 @@
 //! `"calendarOnly":true`), `ui.newEvent`,
 //! `ui.newContact`, `ui.newTask`, `ui.openTask` (`={"uid":…}`), `ui.commands` (Find a command),
 //! `ui.sweep` (Sweep, for the message selected) and `ui.person` (`={"email":…}`, everything with
-//! someone) open those dialogs.
+//! someone) open those dialogs; `ui.review` shows what MailCraft's AI proposed that waits for
+//! you.
 #![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 

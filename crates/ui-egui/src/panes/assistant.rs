@@ -33,6 +33,10 @@ mod waiting;
 
 pub(crate) use browser::ready as browser_ready;
 pub(crate) use pickers::where_it_is;
+#[cfg(test)]
+pub(crate) use turns::always::offer_said as allowed_offer_said;
+pub(crate) use turns::always::{accounts_said as allowed_accounts_said, action_said as allowed_action_said, source_said as allowed_source_said};
+pub(crate) use waiting::Segment;
 
 #[derive(Default)]
 struct ChatDraft {
@@ -71,6 +75,10 @@ pub(crate) struct AssistantUi {
     /// The expanded assistant has its rail of what waits for the person this frame, so the
     /// chat has no banner of it.
     rail: bool,
+    /// What waits for the person, as the engine lists it (the review inbox, the cards' "Always
+    /// allow this", Activity), and what the review inbox shows and has ticked.
+    pub(crate) review: waiting::Review,
+    pub(crate) picked: waiting::Picked,
     /// Delete all chats was pressed once: pressed again, they go.
     delete_all: bool,
     new_chat_alternate_browser: bool,

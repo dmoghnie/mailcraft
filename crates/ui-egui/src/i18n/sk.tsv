@@ -3712,3 +3712,52 @@ count	occurrences	opakovaní
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Naučené z odoslanej pošty {accounts}: oznámi sa len modelu, kam smie ísť ich pošta
 	MailCraft needs you	MailCraft potrebuje vašu pozornosť
 	Open MailCraft to go on.	Otvorte MailCraft a pokračujte.
+	Moving messages	Presúvanie správ
+	Marking read or unread	Označovanie ako prečítané alebo neprečítané
+	Flagging	Označovanie príznakom
+	Categorizing	Kategorizovanie
+	Follow-up flags and reminders	Príznaky na spracovanie a pripomenutia
+	Saving drafts	Ukladanie konceptov
+	Adding tasks	Pridávanie úloh
+	Changing tasks	Zmena úloh
+	Running “{command}”	Spúšťanie „{command}“
+	in chats	v konverzáciách
+	in automation “{name}”	v automatizácii „{name}“
+	{change} in {accounts}, {where}	{change} v {accounts}, {where}
+	Always allow this	Toto vždy povoliť
+	Started by an arriving message: each change is asked	Spustené prichádzajúcou správou: na každú zmenu sa pýta
+	To people not on the arriving message	Ľuďom, ktorí nie sú v prichádzajúcej správe
+	Undo: {change}	Zrušiť: {change}
+	1 change made	Vykonaná 1 zmena
+	{n} changes made	Vykonané zmeny: {n}
+	Undo all	Zrušiť všetko
+	Done by Always allow	Vykonané cez Povoliť vždy
+	Approve selected ({n})	Schváliť vybraté ({n})
+	Decline selected	Odmietnuť vybraté
+	Approved just now	Práve schválené
+	Automation “{name}”	Automatizácia „{name}“
+	Started by mail from {sender}	Spustené správou od {sender}
+	What you always allow is done at once, with Undo; the rest waits for your approval	Čo vždy povolíte, sa vykoná hneď, s možnosťou zrušiť; zvyšok čaká na vaše schválenie
+	Changes wait for you	Zmeny čakajú na vás
+	1 change proposed by MailCraft's AI	1 zmena navrhnutá AI MailCraft
+	{n} changes proposed by MailCraft's AI	Zmeny navrhnuté AI MailCraft: {n}
+	Always allowed from now on: AI settings › Always allowed lists it	Odteraz vždy povolené: nájdete to v Nastavenia AI › Vždy povolené
+	1 change undone	Zrušená 1 zmena
+	{n} changes undone	Zrušené zmeny: {n}
+	Couldn't undo “{change}”: {why}	„{change}“ sa nepodarilo zrušiť: {why}
+	Changes MailCraft's AI may make without asking, in chats and automations. Each can be undone from its chat	Zmeny, ktoré môže AI MailCraft robiť bez pýtania, v konverzáciách a automatizáciách. Každú možno zrušiť z jej konverzácie
+	Always allowed	Vždy povolené
+	Pause Always allow	Pozastaviť Povoliť vždy
+	Every change waits for your approval again; the rules are kept	Každá zmena opäť čaká na vaše schválenie; pravidlá sa zachovajú
+	Sending (beyond a conversation you approved), deleting, moving to Junk Email, rules, settings, and anything arriving mail started	Odosielanie (mimo schválenej konverzácie), odstraňovanie, presun do Nevyžiadanej pošty, pravidlá, nastavenia a všetko, čo spustila prichádzajúca pošta
+	Always asked	Vždy sa pýta
+	AI agents outside MailCraft have their own list, under File › Options › AI agents	Agenti AI mimo MailCraft majú vlastný zoznam v Súbor › Možnosti › Agenti AI
+	Each lets MailCraft's AI make one kind of change in the accounts named, without asking	Každé umožňuje AI MailCraft robiť jeden druh zmeny v uvedených kontách bez pýtania
+	No rules yet	Zatiaľ žiadne pravidlá
+	Choose “Always allow this” on a change MailCraft's AI proposes, or add one here	Vyberte „Toto vždy povoliť“ pri zmene, ktorú navrhne AI MailCraft, alebo ho pridajte tu
+	{accounts} · since {date}	{accounts} · od {date}
+	A kind of change, the accounts it covers, and where it's made without asking	Druh zmeny, kontá, na ktoré sa vzťahuje, a kde sa robí bez pýtania
+	Add a rule	Pridať pravidlo
+	All accounts	Všetky kontá
+	Where	Kde
+	Always allowed: {changes}	Vždy povolené: {changes}

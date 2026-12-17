@@ -3700,3 +3700,52 @@ count	occurrences	apariții
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Învățat din e-mailurile trimise din {accounts}: spus doar unui model la care poate ajunge e-mailul lor
 	MailCraft needs you	MailCraft are nevoie de tine
 	Open MailCraft to go on.	Deschide MailCraft pentru a continua.
+	Moving messages	Mutarea mesajelor
+	Marking read or unread	Marcarea ca citit sau necitit
+	Flagging	Semnalizarea
+	Categorizing	Categorizarea
+	Follow-up flags and reminders	Semnalizări de urmărire și mementouri
+	Saving drafts	Salvarea ciornelor
+	Adding tasks	Adăugarea sarcinilor
+	Changing tasks	Modificarea sarcinilor
+	Running “{command}”	Rularea „{command}”
+	in chats	în conversații
+	in automation “{name}”	în automatizarea „{name}”
+	{change} in {accounts}, {where}	{change} în {accounts}, {where}
+	Always allow this	Permite întotdeauna asta
+	Started by an arriving message: each change is asked	Pornit de un mesaj sosit: fiecare modificare este cerută
+	To people not on the arriving message	Către persoane care nu sunt în mesajul sosit
+	Undo: {change}	Anulare: {change}
+	1 change made	1 modificare făcută
+	{n} changes made	{n} modificări făcute
+	Undo all	Anulează tot
+	Done by Always allow	Făcut prin Permite întotdeauna
+	Approve selected ({n})	Aprobă selecția ({n})
+	Decline selected	Refuză selecția
+	Approved just now	Aprobat adineauri
+	Automation “{name}”	Automatizarea „{name}”
+	Started by mail from {sender}	Pornit de un mesaj de la {sender}
+	What you always allow is done at once, with Undo; the rest waits for your approval	Ce permiți întotdeauna se face imediat, cu Anulare; restul așteaptă aprobarea ta
+	Changes wait for you	Modificări te așteaptă
+	1 change proposed by MailCraft's AI	1 modificare propusă de IA MailCraft
+	{n} changes proposed by MailCraft's AI	{n} modificări propuse de IA MailCraft
+	Always allowed from now on: AI settings › Always allowed lists it	Permis întotdeauna de acum: apare în Setări IA › Permis întotdeauna
+	1 change undone	1 modificare anulată
+	{n} changes undone	{n} modificări anulate
+	Couldn't undo “{change}”: {why}	„{change}” nu a putut fi anulat: {why}
+	Changes MailCraft's AI may make without asking, in chats and automations. Each can be undone from its chat	Modificări pe care IA MailCraft le poate face fără să întrebe, în conversații și automatizări. Fiecare poate fi anulată din conversația ei
+	Always allowed	Permis întotdeauna
+	Pause Always allow	Întrerupe Permite întotdeauna
+	Every change waits for your approval again; the rules are kept	Fiecare modificare așteaptă din nou aprobarea ta; regulile sunt păstrate
+	Sending (beyond a conversation you approved), deleting, moving to Junk Email, rules, settings, and anything arriving mail started	Trimiterea (dincolo de o conversație aprobată), ștergerea, mutarea în Mailuri nedorite, regulile, setările și tot ce a pornit un mesaj sosit
+	Always asked	Întotdeauna cerut
+	AI agents outside MailCraft have their own list, under File › Options › AI agents	Agenții IA din afara MailCraft au propria listă, în Fișier › Opțiuni › Agenți IA
+	Each lets MailCraft's AI make one kind of change in the accounts named, without asking	Fiecare îi permite IA MailCraft să facă un tip de modificare în conturile numite, fără să întrebe
+	No rules yet	Încă nu există reguli
+	Choose “Always allow this” on a change MailCraft's AI proposes, or add one here	Alege „Permite întotdeauna asta” la o modificare propusă de IA MailCraft sau adaugă una aici
+	{accounts} · since {date}	{accounts} · din {date}
+	A kind of change, the accounts it covers, and where it's made without asking	Un tip de modificare, conturile pe care le acoperă și unde se face fără să întrebe
+	Add a rule	Adaugă o regulă
+	All accounts	Toate conturile
+	Where	Unde
+	Always allowed: {changes}	Permis întotdeauna: {changes}

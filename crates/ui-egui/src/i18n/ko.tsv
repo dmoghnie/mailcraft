@@ -3697,3 +3697,52 @@ count	occurrences	회
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	{accounts}의 보낸 메일에서 학습: 그 메일이 갈 수 있는 모델에만 전달됩니다
 	MailCraft needs you	MailCraft에서 확인이 필요합니다
 	Open MailCraft to go on.	계속하려면 MailCraft를 여세요.
+	Moving messages	메시지 이동
+	Marking read or unread	읽음 또는 읽지 않음으로 표시
+	Flagging	플래그 지정
+	Categorizing	분류
+	Follow-up flags and reminders	후속 조치 플래그와 미리 알림
+	Saving drafts	초안 저장
+	Adding tasks	작업 추가
+	Changing tasks	작업 변경
+	Running “{command}”	“{command}” 실행
+	in chats	채팅에서
+	in automation “{name}”	자동화 “{name}”에서
+	{change} in {accounts}, {where}	{change}: {accounts}, {where}
+	Always allow this	항상 허용
+	Started by an arriving message: each change is asked	도착한 메시지로 시작됨: 모든 변경을 묻습니다
+	To people not on the arriving message	도착한 메시지에 없는 사람에게
+	Undo: {change}	취소: {change}
+	1 change made	변경 1개 완료
+	{n} changes made	변경 {n}개 완료
+	Undo all	모두 취소
+	Done by Always allow	항상 허용으로 완료됨
+	Approve selected ({n})	선택 항목 승인({n})
+	Decline selected	선택 항목 거절
+	Approved just now	방금 승인함
+	Automation “{name}”	자동화 “{name}”
+	Started by mail from {sender}	{sender}의 메일로 시작됨
+	What you always allow is done at once, with Undo; the rest waits for your approval	항상 허용한 것은 바로 실행되고 취소할 수 있습니다. 나머지는 승인을 기다립니다
+	Changes wait for you	변경 사항이 확인을 기다립니다
+	1 change proposed by MailCraft's AI	MailCraft AI가 제안한 변경 1개
+	{n} changes proposed by MailCraft's AI	MailCraft AI가 제안한 변경 {n}개
+	Always allowed from now on: AI settings › Always allowed lists it	이제부터 항상 허용: AI 설정 › 항상 허용에 표시됩니다
+	1 change undone	변경 1개를 취소함
+	{n} changes undone	변경 {n}개를 취소함
+	Couldn't undo “{change}”: {why}	“{change}”을(를) 취소할 수 없음: {why}
+	Changes MailCraft's AI may make without asking, in chats and automations. Each can be undone from its chat	MailCraft AI가 묻지 않고 할 수 있는 변경(채팅과 자동화). 각 변경은 해당 채팅에서 취소할 수 있습니다
+	Always allowed	항상 허용
+	Pause Always allow	항상 허용 일시 중지
+	Every change waits for your approval again; the rules are kept	모든 변경이 다시 승인을 기다립니다. 규칙은 유지됩니다
+	Sending (beyond a conversation you approved), deleting, moving to Junk Email, rules, settings, and anything arriving mail started	보내기(승인한 대화 외), 삭제, 정크 메일로 이동, 규칙, 설정, 도착한 메일로 시작된 모든 것
+	Always asked	항상 물음
+	AI agents outside MailCraft have their own list, under File › Options › AI agents	MailCraft 외부의 AI 에이전트는 별도 목록이 있습니다(파일 › 옵션 › AI 에이전트)
+	Each lets MailCraft's AI make one kind of change in the accounts named, without asking	각 규칙은 MailCraft AI가 지정한 계정에서 한 종류의 변경을 묻지 않고 하도록 합니다
+	No rules yet	아직 규칙이 없습니다
+	Choose “Always allow this” on a change MailCraft's AI proposes, or add one here	MailCraft AI가 제안한 변경에서 “항상 허용”을 선택하거나 여기에서 추가하세요
+	{accounts} · since {date}	{accounts} · {date}부터
+	A kind of change, the accounts it covers, and where it's made without asking	변경 종류, 적용되는 계정, 묻지 않고 실행할 위치
+	Add a rule	규칙 추가
+	All accounts	모든 계정
+	Where	위치
+	Always allowed: {changes}	항상 허용: {changes}

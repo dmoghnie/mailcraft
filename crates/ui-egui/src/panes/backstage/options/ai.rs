@@ -2,6 +2,7 @@
 //! to them, the scripts it keeps, the MCP servers its scripts use, what it remembers, and the record of what went where. Nothing is sent until a model is added and an
 //! account's mail let go to it.
 
+mod allowed;
 mod browser;
 mod instructions;
 mod library;
@@ -9,6 +10,7 @@ mod memory;
 mod replies;
 mod spending;
 
+pub(super) use allowed::{allowed, of_automation as allowed_of_automation, rules as allowed_rules};
 pub(super) use instructions::instructions;
 pub(super) use memory::{changes as memory_changes, memory, remembered as memories, to_review as memory_to_review};
 pub(super) use replies::replies;

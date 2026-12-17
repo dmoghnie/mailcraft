@@ -55,6 +55,8 @@ fn automation(s: &Session, t: &Tokens, ui: &mut Ui, first: bool, a: &Automation,
             _ => tf!("Last ran {when}", when = when),
         });
     }
+    // What it may change without asking (AI settings › Always allowed).
+    lines.extend(ai::allowed_of_automation(s, &a.name));
     let about = lines.join("\n");
     setting(ui, t, first, &a.name, Some(&about), |ui| {
         if ai::button(ui, &a.name, tl!("Delete"), true).clicked() {

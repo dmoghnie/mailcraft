@@ -3693,3 +3693,52 @@ count	occurrences	פעמים
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	נלמד מהדואר שנשלח מ-{accounts}: נמסר רק למודל שהדואר שלהם רשאי להגיע אליו
 	MailCraft needs you	MailCraft צריך אותך
 	Open MailCraft to go on.	פתח את MailCraft כדי להמשיך.
+	Moving messages	העברת הודעות
+	Marking read or unread	סימון כנקרא או כלא נקרא
+	Flagging	סימון בדגל
+	Categorizing	סיווג
+	Follow-up flags and reminders	דגלי מעקב ותזכורות
+	Saving drafts	שמירת טיוטות
+	Adding tasks	הוספת משימות
+	Changing tasks	שינוי משימות
+	Running “{command}”	הפעלת „{command}”
+	in chats	בשיחות
+	in automation “{name}”	באוטומציה „{name}”
+	{change} in {accounts}, {where}	{change} ב־{accounts}, {where}
+	Always allow this	לאפשר זאת תמיד
+	Started by an arriving message: each change is asked	הופעל על ידי הודעה נכנסת: על כל שינוי נשאלים
+	To people not on the arriving message	לאנשים שאינם בהודעה הנכנסת
+	Undo: {change}	ביטול: {change}
+	1 change made	בוצע שינוי אחד
+	{n} changes made	בוצעו {n} שינויים
+	Undo all	ביטול הכול
+	Done by Always allow	בוצע באמצעות אפשר תמיד
+	Approve selected ({n})	אישור הנבחרים ({n})
+	Decline selected	דחיית הנבחרים
+	Approved just now	אושר זה עתה
+	Automation “{name}”	אוטומציה „{name}”
+	Started by mail from {sender}	הופעל על ידי דואר מאת {sender}
+	What you always allow is done at once, with Undo; the rest waits for your approval	מה שאתם מאפשרים תמיד נעשה מיד, עם ביטול; השאר ממתין לאישורכם
+	Changes wait for you	שינויים ממתינים לך
+	1 change proposed by MailCraft's AI	שינוי אחד שהציעה הבינה המלאכותית של MailCraft
+	{n} changes proposed by MailCraft's AI	{n} שינויים שהציעה הבינה המלאכותית של MailCraft
+	Always allowed from now on: AI settings › Always allowed lists it	מותר תמיד מעכשיו: מופיע בהגדרות בינה מלאכותית › מותר תמיד
+	1 change undone	שינוי אחד בוטל
+	{n} changes undone	{n} שינויים בוטלו
+	Couldn't undo “{change}”: {why}	לא ניתן לבטל את „{change}”: {why}
+	Changes MailCraft's AI may make without asking, in chats and automations. Each can be undone from its chat	שינויים שהבינה המלאכותית של MailCraft רשאית לבצע בלי לשאול, בשיחות ובאוטומציות. כל אחד ניתן לביטול מהשיחה שלו
+	Always allowed	מותר תמיד
+	Pause Always allow	השהיית אפשר תמיד
+	Every change waits for your approval again; the rules are kept	כל שינוי שוב ממתין לאישורכם; הכללים נשמרים
+	Sending (beyond a conversation you approved), deleting, moving to Junk Email, rules, settings, and anything arriving mail started	שליחה (מעבר לשיחה שאישרתם), מחיקה, העברה לדואר זבל, כללים, הגדרות וכל מה שדואר נכנס הפעיל
+	Always asked	תמיד נשאל
+	AI agents outside MailCraft have their own list, under File › Options › AI agents	לסוכני בינה מלאכותית מחוץ ל־MailCraft יש רשימה משלהם, תחת קובץ › אפשרויות › סוכני בינה מלאכותית
+	Each lets MailCraft's AI make one kind of change in the accounts named, without asking	כל כלל מאפשר לבינה המלאכותית של MailCraft לבצע סוג אחד של שינוי בחשבונות שצוינו, בלי לשאול
+	No rules yet	אין עדיין כללים
+	Choose “Always allow this” on a change MailCraft's AI proposes, or add one here	בחרו „לאפשר זאת תמיד” בשינוי שהבינה המלאכותית של MailCraft מציעה, או הוסיפו כלל כאן
+	{accounts} · since {date}	{accounts} · מאז {date}
+	A kind of change, the accounts it covers, and where it's made without asking	סוג של שינוי, החשבונות שהוא חל עליהם, והיכן הוא נעשה בלי לשאול
+	Add a rule	הוספת כלל
+	All accounts	כל החשבונות
+	Where	היכן
+	Always allowed: {changes}	מותר תמיד: {changes}

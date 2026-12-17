@@ -3711,3 +3711,52 @@ count	occurrences	wystąpieniach
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Wyuczone z wysłanej poczty {accounts}: przekazywane tylko modelowi, do którego może trafić ich poczta
 	MailCraft needs you	MailCraft potrzebuje Twojej uwagi
 	Open MailCraft to go on.	Otwórz MailCraft, aby kontynuować.
+	Moving messages	Przenoszenie wiadomości
+	Marking read or unread	Oznaczanie jako przeczytane lub nieprzeczytane
+	Flagging	Oflagowywanie
+	Categorizing	Kategoryzowanie
+	Follow-up flags and reminders	Flagi monitorowania i przypomnienia
+	Saving drafts	Zapisywanie wersji roboczych
+	Adding tasks	Dodawanie zadań
+	Changing tasks	Zmienianie zadań
+	Running “{command}”	Uruchamianie „{command}”
+	in chats	w czatach
+	in automation “{name}”	w automatyzacji „{name}”
+	{change} in {accounts}, {where}	{change} w {accounts}, {where}
+	Always allow this	Zawsze zezwalaj na to
+	Started by an arriving message: each change is asked	Uruchomione przez przychodzącą wiadomość: każda zmiana wymaga pytania
+	To people not on the arriving message	Do osób spoza przychodzącej wiadomości
+	Undo: {change}	Cofnij: {change}
+	1 change made	Wprowadzono 1 zmianę
+	{n} changes made	Wprowadzone zmiany: {n}
+	Undo all	Cofnij wszystko
+	Done by Always allow	Wykonano przez Zawsze zezwalaj
+	Approve selected ({n})	Zatwierdź zaznaczone ({n})
+	Decline selected	Odrzuć zaznaczone
+	Approved just now	Zatwierdzone przed chwilą
+	Automation “{name}”	Automatyzacja „{name}”
+	Started by mail from {sender}	Uruchomione przez wiadomość od {sender}
+	What you always allow is done at once, with Undo; the rest waits for your approval	To, na co zawsze zezwalasz, dzieje się od razu, z możliwością cofnięcia; reszta czeka na Twoją zgodę
+	Changes wait for you	Zmiany czekają na Ciebie
+	1 change proposed by MailCraft's AI	1 zmiana zaproponowana przez AI MailCraft
+	{n} changes proposed by MailCraft's AI	Zmiany zaproponowane przez AI MailCraft: {n}
+	Always allowed from now on: AI settings › Always allowed lists it	Od teraz zawsze dozwolone: widać to w Ustawienia AI › Zawsze dozwolone
+	1 change undone	Cofnięto 1 zmianę
+	{n} changes undone	Cofnięte zmiany: {n}
+	Couldn't undo “{change}”: {why}	Nie udało się cofnąć „{change}”: {why}
+	Changes MailCraft's AI may make without asking, in chats and automations. Each can be undone from its chat	Zmiany, które AI MailCraft może wprowadzać bez pytania, w czatach i automatyzacjach. Każdą można cofnąć z jej czatu
+	Always allowed	Zawsze dozwolone
+	Pause Always allow	Wstrzymaj Zawsze zezwalaj
+	Every change waits for your approval again; the rules are kept	Każda zmiana znów czeka na Twoją zgodę; reguły zostają zachowane
+	Sending (beyond a conversation you approved), deleting, moving to Junk Email, rules, settings, and anything arriving mail started	Wysyłanie (poza zatwierdzoną rozmową), usuwanie, przenoszenie do Wiadomości-śmieci, reguły, ustawienia i wszystko, co uruchomiła przychodząca poczta
+	Always asked	Zawsze z pytaniem
+	AI agents outside MailCraft have their own list, under File › Options › AI agents	Agenci AI spoza MailCraft mają własną listę, w Plik › Opcje › Agenci AI
+	Each lets MailCraft's AI make one kind of change in the accounts named, without asking	Każda pozwala AI MailCraft wprowadzać jeden rodzaj zmian we wskazanych kontach bez pytania
+	No rules yet	Brak reguł
+	Choose “Always allow this” on a change MailCraft's AI proposes, or add one here	Wybierz „Zawsze zezwalaj na to” przy zmianie zaproponowanej przez AI MailCraft albo dodaj regułę tutaj
+	{accounts} · since {date}	{accounts} · od {date}
+	A kind of change, the accounts it covers, and where it's made without asking	Rodzaj zmiany, konta, których dotyczy, i gdzie jest wprowadzana bez pytania
+	Add a rule	Dodaj regułę
+	All accounts	Wszystkie konta
+	Where	Gdzie
+	Always allowed: {changes}	Zawsze dozwolone: {changes}

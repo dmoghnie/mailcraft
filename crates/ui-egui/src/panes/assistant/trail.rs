@@ -24,12 +24,14 @@ pub(super) enum Stretch {
 }
 
 /// The model's turns answering what the person said, by index, and when that was said and when
-/// the person next said something (Unix seconds; 0: not known).
+/// the person next said something (Unix seconds; 0: not known); `said`, the person's turn it
+/// answers (none: the chat's start, before anything was said).
 #[derive(Default)]
 pub(super) struct Reply {
     pub(super) turns: Vec<usize>,
     asked_at: i64,
     next_at: Option<i64>,
+    said: Option<usize>,
 }
 
 /// Whether a turn of the person's shows: one that only takes back what the tools gave doesn't.
@@ -50,6 +52,7 @@ pub(super) fn stretches(chat: &Chat) -> Vec<Stretch> {
                 }
                 out.push(Stretch::Said(i));
                 reply.asked_at = turn.at;
+                reply.said = Some(i);
             }
             AiRole::User => {}
             AiRole::Assistant => reply.turns.push(i),
@@ -117,6 +120,7 @@ pub(super) fn show(
         }
     }
     decided(ui, s, t, a, chat, &runs, acts);
+    turns::always::undo_all(ui, t, chat, reply.said, acts);
 }
 
 /// The trail's line: how long it worked (works, while `live`), its `n` steps, and its model.
@@ -168,7 +172,7 @@ fn trail(
     ui.add_space(6.0);
     header.show(ui, |ui| {
         for (call, run) in steps {
-            turns::card(ui, s, t, chat, run, acts);
+            turns::card(ui, s, t, chat, (run, None), acts);
             let parts = chat.runs.iter().any(|r| r.part_of.as_deref() == Some(call.id.as_str()));
             if run.tool == turns::SCRIPT || run.tool == turns::KEEP || parts {
                 turns::script_parts(ui, s, t, chat, &call.id, call.input.get("script").and_then(|v| v.as_str()).unwrap_or_default(), acts);
@@ -200,7 +204,7 @@ fn decided(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, chat: &Cha
         if run.tool == WRITE && matches!(run.state, RunState::Proposed | RunState::Done) {
             draft_card::show(ui, s, t, a, chat, run, &call.input, acts);
         } else if run.state == RunState::Proposed {
-            turns::card(ui, s, t, chat, run, acts);
+            turns::card(ui, s, t, chat, (run, a.review.item(&chat.id, &run.call)), acts);
             if run.tool == turns::KEEP {
                 turns::script_parts(ui, s, t, chat, &call.id, call.input.get("script").and_then(|v| v.as_str()).unwrap_or_default(), acts);
             }
@@ -212,7 +216,7 @@ fn decided(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, chat: &Cha
             if part.tool == WRITE && matches!(part.state, RunState::Proposed | RunState::Done) {
                 draft_card::show(ui, s, t, a, chat, part, &part.input, acts);
             } else if part.state == RunState::Proposed {
-                turns::card(ui, s, t, chat, part, acts);
+                turns::card(ui, s, t, chat, (part, a.review.item(&chat.id, &part.call)), acts);
             }
         }
     }

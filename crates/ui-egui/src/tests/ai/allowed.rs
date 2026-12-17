@@ -1,0 +1,107 @@
+//! AI settings › Always allowed in the window: the pause switch, what's always asked said
+//! plainly, the rules grouped by chats and each automation with Forget, one added from its
+//! drop-downs, and the way to the outside agents' own list. An automation's rules are said under
+//! it in Automations too. Drawn in light, dark and German.
+
+use super::*;
+use crate::backstage::{AiSection, Page, Section};
+
+const TALL: egui::Vec2 = egui::vec2(1280.0, 4000.0);
+
+/// The app with a model on this computer, an automation, and two rules: moving messages in
+/// chats, flagging in the automation.
+fn allowing(name: &str) -> (MailApp, egui::Context) {
+    let (mut a, _) = app(name);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    ctx.global_style_mut(|style| style.animation_time = 0.0);
+    a.run("ai.allow", json!({"account": "sample", "reach": "local"}));
+    a.run("ai.saveProfile", json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
+    a.session.run("automation.save", &json!({"name": "Morning sort", "job": "Sort the Inbox", "when": {"kind": "daily", "at": "08:00"}})).unwrap();
+    a.session.run("assistant.allow", &json!({"action": "moveMessages", "accounts": "all"})).unwrap();
+    let source = json!({"kind": "automation", "name": "Morning sort"});
+    a.session.run("assistant.allow", &json!({"action": "flag", "accounts": ["sample"], "source": source})).unwrap();
+    a.run("ui.aiSettings", json!({"section": "allowed"}));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    (a, ctx)
+}
+
+#[test]
+fn the_always_allowed_page_lists_the_rules_in_light_dark_and_german() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = allowing("always-page");
+    assert_eq!(a.ui.backstage.as_ref().map(|b| b.page), Some(Page::Ai(AiSection::Allowed)));
+    for (dark, lang) in [(false, "en"), (true, "en"), (false, "de")] {
+        a.ui.dark = Some(dark);
+        a.ui.language = lang.into();
+        crate::i18n::set_current(crate::i18n::Lang::from_code(lang).unwrap());
+        frame(&ctx, &mut a, vec![]);
+        let shown = drawn_strings(&ctx, &mut a, TALL);
+        let labels = ["Always allowed", "Pause Always allow", "Always asked", "Rules", "Moving messages", "Flagging", "Add a rule"]
+            .map(|l| crate::i18n::t(l).to_string());
+        let asked = crate::i18n::t(
+            "Sending (beyond a conversation you approved), deleting, moving to Junk Email, rules, settings, and anything arriving mail started",
+        )
+        .to_string();
+        crate::i18n::set_current(crate::i18n::Lang::EN);
+        a.ui.language = "en".into();
+        for label in labels.iter().chain([&asked]) {
+            assert!(has(&shown, label), "{lang} dark={dark}: {label}: {shown:?}");
+        }
+        // Each rule's accounts under it, grouped by where it applies.
+        assert!(shown.iter().any(|s| s.contains("riley@studio.example")), "{lang}: {shown:?}");
+        if lang == "de" {
+            assert!(has(&shown, "Immer zugelassen") && !has(&shown, "Moving messages"), "translated: {shown:?}");
+        } else {
+            assert!(has(&shown, "In chats") && has(&shown, "In automation “Morning sort”"), "grouped: {shown:?}");
+        }
+    }
+    a.ui.dark = Some(false);
+}
+
+#[test]
+fn a_rule_is_forgotten_added_and_paused_from_the_page() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = allowing("always-page-acts");
+    click_named(&ctx, &mut a, "Moving messages in chats: Forget");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.session.prefs.ai.always.len(), 1, "forgotten: {:?}", a.session.prefs.ai.always);
+    // Added from the drop-downs as they start: moving messages, every account, in chats.
+    click_named(&ctx, &mut a, "Add a rule: Add");
+    frame(&ctx, &mut a, vec![]);
+    let rule = a.session.prefs.ai.always.iter().find(|r| r.source == mailcraft_engine::allowing::AllowSource::Chats).cloned();
+    assert_eq!(
+        rule.map(|r| (r.action, r.accounts.into_iter().collect::<Vec<_>>())),
+        Some((mailcraft_engine::allowing::Allowable::MoveMessages, vec!["sample".to_string()]))
+    );
+    // Paused: the rules kept.
+    click_named(&ctx, &mut a, "Pause Always allow");
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.session.prefs.ai.always_paused && a.session.prefs.ai.always.len() == 2);
+    // Every rule forgotten: said plainly.
+    click_named(&ctx, &mut a, "Moving messages in chats: Forget");
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Flagging in automation “Morning sort”: Forget");
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.session.prefs.ai.always.is_empty());
+    assert!(has(&drawn_strings(&ctx, &mut a, TALL), "No rules yet"));
+    // Outside agents' own list is elsewhere: there.
+    click_named(&ctx, &mut a, "AI agents: Open");
+    frame(&ctx, &mut a, vec![]);
+    let b = a.ui.backstage.as_ref().expect("the File page");
+    assert_eq!((b.page, b.section), (Page::Options, Section::Agents));
+}
+
+#[test]
+fn an_automations_rules_are_said_under_it() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = allowing("always-automation-line");
+    a.run("ui.aiSettings", json!({"section": "automations"}));
+    frame(&ctx, &mut a, vec![]);
+    assert!(has(&drawn_strings(&ctx, &mut a, TALL), "Always allowed: Flagging"));
+    // Deleted, its rules go with it.
+    a.session.run("automation.delete", &json!({"name": "Morning sort"})).unwrap();
+    assert!(a.session.prefs.ai.always.iter().all(|r| r.source == mailcraft_engine::allowing::AllowSource::Chats));
+}

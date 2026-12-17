@@ -3711,3 +3711,52 @@ count	occurrences	повторений
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Выучено из отправленной почты {accounts}: сообщается только модели, к которой может попасть их почта
 	MailCraft needs you	MailCraft нужно ваше участие
 	Open MailCraft to go on.	Откройте MailCraft, чтобы продолжить.
+	Moving messages	Перемещение писем
+	Marking read or unread	Отметка прочитанным или непрочитанным
+	Flagging	Пометка флажком
+	Categorizing	Распределение по категориям
+	Follow-up flags and reminders	Флажки «К исполнению» и напоминания
+	Saving drafts	Сохранение черновиков
+	Adding tasks	Добавление задач
+	Changing tasks	Изменение задач
+	Running “{command}”	Выполнение «{command}»
+	in chats	в чатах
+	in automation “{name}”	в автоматизации «{name}»
+	{change} in {accounts}, {where}	{change} в {accounts}, {where}
+	Always allow this	Всегда разрешать такое
+	Started by an arriving message: each change is asked	Запущено входящим письмом: каждое изменение спрашивается
+	To people not on the arriving message	Людям, которых нет во входящем письме
+	Undo: {change}	Отменить: {change}
+	1 change made	Внесено изменений: 1
+	{n} changes made	Внесено изменений: {n}
+	Undo all	Отменить всё
+	Done by Always allow	Сделано по правилу «Разрешать всегда»
+	Approve selected ({n})	Одобрить выбранное ({n})
+	Decline selected	Отклонить выбранное
+	Approved just now	Только что одобрено
+	Automation “{name}”	Автоматизация «{name}»
+	Started by mail from {sender}	Запущено письмом от {sender}
+	What you always allow is done at once, with Undo; the rest waits for your approval	То, что вы всегда разрешаете, делается сразу, с возможностью отмены; остальное ждёт вашего одобрения
+	Changes wait for you	Изменения ждут вас
+	1 change proposed by MailCraft's AI	Изменений, предложенных ИИ MailCraft: 1
+	{n} changes proposed by MailCraft's AI	Изменений, предложенных ИИ MailCraft: {n}
+	Always allowed from now on: AI settings › Always allowed lists it	Теперь всегда разрешено: см. Настройки ИИ › Всегда разрешено
+	1 change undone	Отменено изменений: 1
+	{n} changes undone	Отменено изменений: {n}
+	Couldn't undo “{change}”: {why}	Не удалось отменить «{change}»: {why}
+	Changes MailCraft's AI may make without asking, in chats and automations. Each can be undone from its chat	Изменения, которые ИИ MailCraft может вносить без вопроса, в чатах и автоматизациях. Каждое можно отменить в его чате
+	Always allowed	Всегда разрешено
+	Pause Always allow	Приостановить «Разрешать всегда»
+	Every change waits for your approval again; the rules are kept	Каждое изменение снова ждёт вашего одобрения; правила сохраняются
+	Sending (beyond a conversation you approved), deleting, moving to Junk Email, rules, settings, and anything arriving mail started	Отправка (за пределами одобренной переписки), удаление, перемещение в «Нежелательную почту», правила, настройки и всё, что запущено входящей почтой
+	Always asked	Всегда спрашивается
+	AI agents outside MailCraft have their own list, under File › Options › AI agents	У ИИ-агентов вне MailCraft свой список: Файл › Параметры › ИИ-агенты
+	Each lets MailCraft's AI make one kind of change in the accounts named, without asking	Каждое позволяет ИИ MailCraft вносить один вид изменений в названных учётных записях без вопроса
+	No rules yet	Правил пока нет
+	Choose “Always allow this” on a change MailCraft's AI proposes, or add one here	Выберите «Всегда разрешать такое» у изменения, которое предлагает ИИ MailCraft, или добавьте правило здесь
+	{accounts} · since {date}	{accounts} · с {date}
+	A kind of change, the accounts it covers, and where it's made without asking	Вид изменения, учётные записи, к которым оно относится, и где оно делается без вопроса
+	Add a rule	Добавить правило
+	All accounts	Все учётные записи
+	Where	Где
+	Always allowed: {changes}	Всегда разрешено: {changes}

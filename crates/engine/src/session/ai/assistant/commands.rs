@@ -65,7 +65,7 @@ fn chats() -> Vec<CommandSpec> {
             };
             s.ai.settings_requested = Some(section);
             Ok(json!({"section": section}))
-        }).params(r#"{"section"?: "models" | "tasks" | "accounts" | "spending" | "assistant" | "memory" | "automations" | "library" | "record"}"#),
+        }).params(r#"{"section"?: "models" | "tasks" | "accounts" | "spending" | "assistant" | "memory" | "automations" | "allowed" | "library" | "record"}"#),
         CommandSpec::new("assistant.pane", "Ask AI", "Home", |s, v| {
             let pane = &mut s.prefs.assistant_pane;
             pane.shown = p::bool(v, "on").unwrap_or(!pane.shown || v.get("width").is_some());

@@ -456,7 +456,9 @@ fn the_file_rail_names_each_place_apart() {
 /// can name a folder or a feature in passing.
 #[test]
 fn labels_are_in_sentence_case() {
-    const NAMES: [&str; 18] = [
+    const NAMES: [&str; 19] = [
+        // MailCraft's AI's feature (AI settings › Always allowed).
+        "Always allow",
         "Search Folder",
         "Search Folders",
         "Quick Step",
