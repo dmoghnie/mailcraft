@@ -37,10 +37,11 @@ pub fn embed_stoppable(endpoint: &AiEndpoint, key: Option<&str>, texts: &[String
         return Err(NetError::Protocol(format!("the texts are too long to send ({} bytes, at most {MAX_QUESTION})", req.body.len())));
     }
     let url = Url::parse(&req.url)?;
-    again::twice(stop, &|| false, || {
+    again::retried(stop, &|| false, super::seed(&req), |asked| {
         let mut s = stop.opened(http::open_waiting(&url, THINKING)?, THINKING)?;
         let resp = stop.said(http::exchange(&mut s, &req, &url)).map_err(|e| keyless(e, key))?;
         if !resp.ok() {
+            asked.set(again::asked(&resp));
             return Err(refused(&resp, key));
         }
         let body: Value =

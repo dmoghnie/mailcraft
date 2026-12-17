@@ -57,9 +57,12 @@ pub fn ask_stoppable(endpoint: &AiEndpoint, key: Option<&str>, chat: &AiChat, st
     let key = key.filter(|k| !k.trim().is_empty()).map(str::trim);
     let req = request(endpoint, key, chat, false)?;
     let url = Url::parse(&req.url)?;
-    again::twice(stop, &|| false, || {
+    again::retried(stop, &|| false, seed(&req), |asked| {
         let mut s = stop.opened(http::open_waiting(&url, THINKING)?, THINKING)?;
         let resp = stop.said(http::exchange(&mut s, &req, &url)).map_err(|e| keyless(e, key))?;
+        if !resp.ok() {
+            asked.set(again::asked(&resp));
+        }
         let answer = read_reply(endpoint.api, &resp, key)?;
         Ok(AiAnswer { sent: bytes(req.body.len()), received: bytes(resp.body.len()), ..answer })
     })
@@ -90,11 +93,16 @@ pub fn ask_streamed_stoppable(
         }
         on(text, thinking);
     };
-    again::twice(stop, &|| came.get(), || {
+    again::retried(stop, &|| came.get(), seed(&req), |asked| {
         let mut s = stop.opened(http::open_waiting(&url, THINKING)?, THINKING)?;
-        let answer = stop.said(read_stream(endpoint.api, &mut s, &req, &url, key, &mut heard))?;
+        let answer = stop.said(stream_asked(endpoint.api, &mut s, &req, &url, key, &mut heard, asked))?;
         Ok(AiAnswer { sent: bytes(req.body.len()), ..answer })
     })
+}
+
+/// What a question's waits are varied by: a hash of what it sends, so they vary without a clock.
+fn seed(req: &Request) -> u64 {
+    mailcraft_model::hash::fnv1a(&req.body)
 }
 
 /// Send `req` on `s` and read the streamed answer, in `api`'s format: its text and thinking to
@@ -108,9 +116,26 @@ pub fn read_stream<S: Read + Write>(
     key: Option<&str>,
     on: &mut dyn FnMut(&str, &str),
 ) -> Result<AiAnswer> {
+    stream_asked(api, s, req, url, key, on, &std::cell::Cell::default())
+}
+
+/// Read as [`read_stream`] does, what a server that said no asked of the question put in
+/// `asked` ([`again::asked`]).
+fn stream_asked<S: Read + Write>(
+    api: AiApi,
+    s: &mut S,
+    req: &Request,
+    url: &Url,
+    key: Option<&str>,
+    on: &mut dyn FnMut(&str, &str),
+    asked: &std::cell::Cell<again::Asked>,
+) -> Result<AiAnswer> {
     let mut events = streamed::Events::new(api, key, on);
     let reading = &mut events;
     let got = http::exchange_into_as(s, req, url, "model's answer", move |head| {
+        if !head.ok() {
+            asked.set(again::asked(head));
+        }
         reading.opened(head);
         Ok(Some(reading))
     });
@@ -226,15 +251,36 @@ fn refused(resp: &Response, key: Option<&str>) -> NetError {
         e.get("message").and_then(Value::as_str).or_else(|| e.as_str()).map(str::to_string)
     });
     let said = quoted(&said.unwrap_or_default(), key);
+    let used_up = resp.status == 402 || (resp.status == 429 && parsed_error(&resp.body).is_some_and(|e| credit_used_up(&e)));
     let what = match resp.status {
+        _ if used_up => "the account's credit or spending limit is used up".to_string(),
         401 | 403 => "the key was refused".to_string(),
         404 => "no such model or address".to_string(),
-        429 => "too many requests, or the account's credit or limit is used up".to_string(),
+        429 => "too many requests: the server is busy".to_string(),
         s => format!("HTTP {s}"),
     };
     let why = if said.is_empty() { format!("the model's server: {what}") } else { format!("the model's server: {what}: {said}") };
-    // Busy, or failing on its side: that may pass, and the question is asked again.
-    if resp.status == 429 || (500..600).contains(&resp.status) { NetError::Later(why) } else { NetError::No(why) }
+    // Busy, or failing on its side: that may pass, and the question is asked again. Credit used
+    // up doesn't pass by waiting.
+    if !used_up && (resp.status == 429 || (500..600).contains(&resp.status)) { NetError::Later(why) } else { NetError::No(why) }
+}
+
+fn parsed_error(body: &[u8]) -> Option<Value> {
+    serde_json::from_slice::<Value>(body).ok()?.get("error").cloned()
+}
+
+/// A 429's error that says the account's credit or spending limit is used up, not that the
+/// server is busy: Anthropic's `details.error_code`, OpenAI's `code` (or `type`).
+fn credit_used_up(error: &Value) -> bool {
+    const USED_UP: [&str; 5] = [
+        "enforced_spend_limit_reached",
+        "insufficient_quota",
+        "credit_balance_exhausted",
+        "project_spend_limit_exceeded",
+        "organization_spend_limit_exceeded",
+    ];
+    let code = |v: Option<&Value>| v.and_then(Value::as_str).is_some_and(|c| USED_UP.contains(&c));
+    code(error.get("details").and_then(|d| d.get("error_code"))) || code(error.get("code")) || code(error.get("type"))
 }
 
 /// Why a stream stopped, in the server's words when it gave them ([`quoted`]).

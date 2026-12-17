@@ -31,6 +31,8 @@ impl Seen {
 /// a while apart).
 enum Answer {
     Whole(String, String),
+    /// Whole, with headers of its own (`Retry-After`).
+    Headed(String, Vec<(String, String)>, String),
     Events(Vec<String>, Duration),
     Lines(Vec<String>),
 }
@@ -75,6 +77,11 @@ impl ModelServer {
                         let headers = [("Content-Type", "application/json".to_string()), ("Connection", "close".into())];
                         super::http::respond(&mut s, &status, &headers, body.as_bytes());
                     }
+                    Answer::Headed(status, own, body) => {
+                        let mut headers = vec![("Content-Type", "application/json".to_string()), ("Connection", "close".into())];
+                        headers.extend(own.iter().map(|(k, v)| (k.as_str(), v.clone())));
+                        super::http::respond(&mut s, &status, &headers, body.as_bytes());
+                    }
                     Answer::Events(pieces, gap) => {
                         let headers = [("Content-Type", "text/event-stream".to_string()), ("Connection", "close".into())];
                         super::http::respond_chunked(&mut s, "200 OK", &headers, &pieces, gap);
@@ -92,6 +99,12 @@ impl ModelServer {
     /// Give `body` with `status` (`429 Too Many Requests`) to the next request.
     pub fn then(&self, status: &str, body: &str) {
         self.shared.lock().unwrap().script.push_back(Answer::Whole(status.into(), body.into()));
+    }
+
+    /// Give `body` with `status` and `headers` of its own (`retry-after`) to the next request.
+    pub fn then_headed(&self, status: &str, headers: &[(&str, &str)], body: &str) {
+        let headers = headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        self.shared.lock().unwrap().script.push_back(Answer::Headed(status.into(), headers, body.into()));
     }
 
     /// Stream `pieces` to the next request, each a chunk of its own (events, split anywhere).

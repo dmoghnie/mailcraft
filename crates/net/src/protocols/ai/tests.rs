@@ -7,6 +7,7 @@ mod embedding;
 mod limits;
 mod ollama;
 mod pictures;
+mod retries;
 mod scans;
 mod streaming;
 mod thinking;
@@ -136,22 +137,22 @@ fn a_refusal_says_why_without_the_key() {
     let e = ask(&endpoint(&server, AiApi::OpenAi), None, &chat()).unwrap_err().to_string();
     assert!(e.contains("no such model or address") && e.contains("try pulling it first"), "{e}");
     // Anthropic's, and one with nothing to say.
-    // Busy or failing, it's asked once more: still so, it says why.
-    for _ in 0..2 {
+    // Busy or failing, it's asked again a few times: still so, it says why.
+    for _ in 0..4 {
         server.then("429 Too Many Requests", &json!({"type": "error", "error": {"type": "rate_limit_error", "message": "slow down"}}).to_string());
     }
     let e = ask(&endpoint(&server, AiApi::Anthropic), Some(KEY), &chat()).unwrap_err().to_string();
     assert!(e.contains("too many requests") && e.contains("slow down"), "{e}");
-    for _ in 0..2 {
+    for _ in 0..4 {
         server.then("500 Internal Server Error", "<html>oops</html>");
     }
     let e = ask(&endpoint(&server, AiApi::Anthropic), Some(KEY), &chat()).unwrap_err().to_string();
     assert!(e.contains("HTTP 500") && !e.contains("html"), "{e}");
 }
 
-/// A server busy for a moment answers when asked once more; one that refused is asked once.
+/// A server busy for a moment answers when asked again; one that refused is asked once.
 #[test]
-fn a_busy_server_is_asked_once_more_and_answers() {
+fn a_busy_server_is_asked_again_and_answers() {
     let server = ModelServer::start();
     server.then("503 Service Unavailable", r#"{"error":"overloaded"}"#);
     let a = ask(&endpoint(&server, AiApi::OpenAi), None, &chat()).unwrap();

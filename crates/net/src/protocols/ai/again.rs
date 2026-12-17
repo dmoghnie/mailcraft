@@ -1,40 +1,89 @@
-//! A question asked once more when its server was busy (429), failed on its side (5xx), or
-//! didn't answer in time or cut the connection: those often pass in a moment, and a task of
-//! many steps shouldn't end on one. Once is enough: a server still failing after that is told
-//! to the person, who can ask again.
+//! A question asked again when its server was busy (429, Anthropic's 529), failed on its side
+//! (5xx), or didn't answer in time or cut the connection: those often pass in a moment, and a
+//! task of many steps shouldn't end on one. It waits as long as the server asked (`Retry-After`,
+//! or when the limit it ran into fills again: [`wait`]), or else longer each time, a little more
+//! or less so questions that failed together don't all come back at once; a few times at most,
+//! and never more than [`WAITED_MOST`] in all, so a server that stays busy goes to the profile's
+//! fallback, then the person, soon enough. Only before any of its answer came, and stopped at
+//! once when the question is.
 
+use std::cell::Cell;
 use std::io;
 use std::time::{Duration, Instant};
 
 use super::{STOPPED, Stop};
 use crate::{NetError, Result};
 
-/// How long a question waits before it's asked once more: long enough for a moment's load to
-/// pass, short enough to wait for. The tests' is short, the waiting itself the same.
+mod wait;
+
+pub(super) use wait::{Asked, asked};
+
+/// A second, as the waits count it, in milliseconds: the tests' is short, the waiting itself
+/// the same.
 #[cfg(not(test))]
-const AGAIN_AFTER: Duration = Duration::from_secs(5);
+const SECOND_MS: u64 = 1_000;
 #[cfg(test)]
-const AGAIN_AFTER: Duration = Duration::from_millis(40);
+const SECOND_MS: u64 = 20;
+const SECOND: Duration = Duration::from_millis(SECOND_MS);
+/// The most times a question is asked.
+const TRIES: u32 = 4;
+/// The first wait when the server didn't say: then twice as long each time.
+const FIRST_WAIT: Duration = Duration::from_millis(2 * SECOND_MS);
+/// The most a question waits in all, the server's asked waits included: past it, it isn't asked
+/// again, and the fallback is (one that waits longer is better asked of another model).
+pub(super) const WAITED_MOST: Duration = Duration::from_millis(60 * SECOND_MS);
 /// How often the wait looks whether the question was stopped.
 const LOOK_EVERY: Duration = Duration::from_millis(100);
 
-/// What `ask` came to, asked once more after [`AGAIN_AFTER`] when it failed in a way that may
-/// pass ([`may_pass`]) and none of its answer came yet (`came`): an answer already shown in part
-/// isn't begun again. Stopped while it waits, it's stopped.
-pub(super) fn twice<T>(stop: &Stop, came: &dyn Fn() -> bool, mut ask: impl FnMut() -> Result<T>) -> Result<T> {
-    match ask() {
-        Err(e) if may_pass(&e) && !came() && !stop.stopped() => {
-            log::info!("a model's server was busy, failed or timed out: asked once more");
-            wait(stop, AGAIN_AFTER)?;
-            ask()
-        }
-        r => r,
+/// What `ask` came to, asked again as the module says when it failed in a way that may pass
+/// ([`may_pass`]) and none of its answer came yet (`came`): an answer already shown in part isn't
+/// begun again. `ask` is given where to say what the server asked of a failed question
+/// ([`asked`]); `seed` (the question's own, a hash of what it sends) makes each wait a little
+/// more or less, without a clock. Stopped while it waits, it's stopped.
+pub(super) fn retried<T>(stop: &Stop, came: &dyn Fn() -> bool, seed: u64, mut ask: impl FnMut(&Cell<Asked>) -> Result<T>) -> Result<T> {
+    let mut waited = Duration::ZERO;
+    let mut tried = 1;
+    loop {
+        let said = Cell::new(Asked::default());
+        let e = match ask(&said) {
+            Err(e) if may_pass(&e) && !came() && !stop.stopped() && tried < TRIES => e,
+            r => return r,
+        };
+        let said = said.get();
+        let Some(d) = next_wait(said, tried, seed).filter(|d| waited.saturating_add(*d) <= WAITED_MOST) else { return Err(e) };
+        log::info!("a model's server was busy, failed or timed out: asked again in {} ms", d.as_millis());
+        wait(stop, d)?;
+        waited = waited.saturating_add(d);
+        tried += 1;
     }
 }
 
+/// How long to wait before asking the `tried`th time again, as the server `said`: as long as it
+/// asked, or else the backoff with its jitter; none when it said not to ask again.
+fn next_wait(said: Asked, tried: u32, seed: u64) -> Option<Duration> {
+    if said.again == Some(false) {
+        return None;
+    }
+    if let Some(d) = said.wait {
+        return Some(d);
+    }
+    let base = FIRST_WAIT.saturating_mul(1 << tried.saturating_sub(1).min(8));
+    Some(jittered(base, seed, tried))
+}
+
+/// `d` made between three quarters and five quarters of itself, by `seed` and `tried`: the
+/// same question waits the same, questions that failed together don't come back together.
+fn jittered(d: Duration, seed: u64, tried: u32) -> Duration {
+    let mixed = mailcraft_model::hash::fnv1a(&[seed.to_le_bytes(), u64::from(tried).to_le_bytes()].concat());
+    // Thousandths of half the wait, 0 to 1000, added to three quarters of it.
+    let thousandths = u32::try_from(mixed % 1001).unwrap_or(0);
+    let part = (d / 2).saturating_mul(thousandths) / 1000;
+    d.saturating_sub(d / 4).saturating_add(part)
+}
+
 /// Whether `e` may pass by itself: the server busy or failing ([`NetError::Later`]), or the
-/// connection timed out or was cut. Not a refusal (a key, a model, a question it won't take),
-/// nor a server that isn't there.
+/// connection timed out or was cut. Not a refusal (a key, a model, a question it won't take, an
+/// account's credit used up), nor a server that isn't there.
 pub(super) fn may_pass(e: &NetError) -> bool {
     match e {
         NetError::Later(_) => true,
@@ -64,72 +113,4 @@ fn wait(stop: &Stop, d: Duration) -> Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::cell::Cell;
-
-    fn busy() -> NetError {
-        NetError::Later("the model's server: HTTP 503".into())
-    }
-
-    /// Asked with `came` and failing with `e` each time: how many times it was asked.
-    fn asked(stop: &Stop, came: bool, e: fn() -> NetError) -> (usize, Result<()>) {
-        let n = Cell::new(0);
-        let r = twice(stop, &|| came, || {
-            n.set(n.get() + 1);
-            Err(e())
-        });
-        (n.get(), r)
-    }
-
-    /// Busy, it's asked once more, and only once; refused, it isn't.
-    #[test]
-    fn a_busy_server_is_asked_once_more_a_refusal_never() {
-        let stop = Stop::default();
-        assert_eq!(asked(&stop, false, busy).0, 2);
-        assert_eq!(asked(&stop, false, || NetError::No("the model's server: the key was refused".into())).0, 1);
-        let n = Cell::new(0);
-        let r = twice(&stop, &|| false, || {
-            n.set(n.get() + 1);
-            if n.get() == 1 { Err(busy()) } else { Ok("answered") }
-        });
-        assert_eq!((n.get(), r.ok()), (2, Some("answered")));
-    }
-
-    /// An answer that came in part, or a question stopped, isn't asked again.
-    #[test]
-    fn an_answer_begun_or_a_question_stopped_isnt_asked_again() {
-        assert_eq!(asked(&Stop::default(), true, busy).0, 1);
-        let stop = Stop::default();
-        stop.stop();
-        assert_eq!(asked(&stop, false, busy).0, 1);
-    }
-
-    /// Stopped while it waits, the wait ends at once, and says it was stopped.
-    #[test]
-    fn stopped_while_it_waits_the_wait_ends() {
-        let stop = Stop::default();
-        let by = stop.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(20));
-            by.stop();
-        });
-        let start = Instant::now();
-        let r = wait(&stop, Duration::from_secs(60));
-        assert!(r.unwrap_err().to_string().contains(STOPPED));
-        assert!(start.elapsed() < Duration::from_secs(5), "{:?}", start.elapsed());
-    }
-
-    /// What may pass: busy, timed out, cut; not a server that isn't there, nor one that refused.
-    #[test]
-    fn what_may_pass() {
-        let io = |k: io::ErrorKind| NetError::Io(io::Error::from(k));
-        for k in [io::ErrorKind::TimedOut, io::ErrorKind::WouldBlock, io::ErrorKind::ConnectionReset, io::ErrorKind::ConnectionAborted] {
-            assert!(may_pass(&io(k)), "{k:?}");
-        }
-        assert!(may_pass(&busy()));
-        assert!(!may_pass(&io(io::ErrorKind::ConnectionRefused)));
-        assert!(!may_pass(&NetError::No("the model's server: no such model or address".into())));
-        assert!(!may_pass(&NetError::Protocol("cut short".into())));
-    }
-}
+mod tests;

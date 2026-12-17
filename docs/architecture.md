@@ -101,9 +101,14 @@ and `cargo xtask sizes` enforces them.
   formats, with the tools a model may call, and reads an answer whole or streamed as it's
   written (`ai/streamed.rs`: the server-sent events OpenAI's and Anthropic's formats stream, or
   Ollama's JSON lines, its growth sent on as `AiDone::Part` every 80 ms at most). A question
-  whose server was busy (429), failed on its side (5xx), or timed out or cut the connection is
-  asked once more after five seconds (`ai/again.rs`), unless some of its answer came; still
-  failing, it goes to the profile's fallback, then to the person (`assistant.retry`, Try again).
+  whose server was busy (429, Anthropic's 529), failed on its side (5xx), or timed out or cut
+  the connection is asked again, up to three times (`ai/again.rs`), unless some of its answer
+  came: after as long as the server asked (`retry-after`, OpenAI's `retry-after-ms`, or when the
+  rate limit it ran out of fills again: `ai/again/wait.rs`), or else 2, 4 and 8 seconds, each a
+  quarter more or less by a hash of the question (no clock), never past a minute of waiting in
+  all; a server that says not to (`x-should-retry`), or a 429 for credit or a spending limit
+  used up, isn't asked again. Still failing, it goes to the profile's fallback, then to the
+  person (`assistant.retry`, Try again).
 - **Three formats cover the servers.** OpenAI's Chat Completions is spoken by OpenAI, xAI, Mistral,
   OpenRouter, Groq, DeepSeek, Gemini's compatible address and the local servers (Ollama, LM
   Studio, llama.cpp); Anthropic's Messages is the second. Ollama's own (`/api/chat`) is the
