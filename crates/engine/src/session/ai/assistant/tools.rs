@@ -412,6 +412,7 @@ impl Session {
                 match self.memory_tool(chat, profile, call, reads_only) {
                     memory::MemoryOutcome::Ran { what, result, data, messages, found } => Outcome::Ran { what, messages, found, result, data },
                     memory::MemoryOutcome::Failed { what, result } => Outcome::Failed { what, result },
+                    memory::MemoryOutcome::Meaning { what, id } => Outcome::Meaning { what, id },
                 }
             }
             name if !reads(name) && tools().iter().any(|t| t.name == name) => match self.change_of(chat, name, &input) {

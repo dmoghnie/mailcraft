@@ -23,7 +23,7 @@ const QUERIES_KEPT: usize = 64;
 pub(crate) const NEAREST_MOST: usize = 200;
 /// Reciprocal rank fusion's constant: a message's score is the sum, over the lists it's on, of
 /// 1 / (`FUSION_K` + its place there), as its authors set it (Cormack, Clarke and Büttcher, 2009).
-const FUSION_K: f64 = 60.0;
+pub(crate) const FUSION_K: f64 = 60.0;
 /// The least alike a message is kept: a cosine of 0.2 (127² is a cosine of 1). Less is no
 /// more alike than unrelated text.
 pub(crate) const LEAST: i32 = 127 * 127 / 5;
@@ -54,11 +54,12 @@ pub(crate) enum NearestFound {
     Failed(String),
 }
 
-/// A question asked of the model.
+/// A question asked of the model, for what (`purpose`, as the record of what went where says).
 struct Asking {
     model: String,
     query: String,
     profile: String,
+    purpose: &'static str,
     line: u64,
     sent: usize,
 }
@@ -105,15 +106,26 @@ impl Session {
     /// searched may go to the model chosen for it, or where the mail held may not (the
     /// question may quote it).
     pub(crate) fn meaning_query(&mut self, query: &str, accounts: &[String], holds: &[String]) -> QueryVector {
+        match self.meaning_profile(accounts) {
+            Some(p) => self.meaning_query_of(&p, query, holds, PURPOSE),
+            None if self.ai.meaning.words_only => QueryVector::Failed(WORDS_ALONE.into()),
+            None => QueryVector::Off,
+        }
+    }
+
+    /// `query` embedded by `p`'s model, for a chat that holds mail of `holds`, recorded as for
+    /// `purpose`: its vector, asked for when it isn't kept. Off where the mail held may not go to
+    /// it (the question may quote it). What remembered facts are recalled by
+    /// (`memory/vectors.rs`), as well as a search's mail.
+    pub(crate) fn meaning_query_of(&mut self, p: &AiProfile, query: &str, holds: &[String], purpose: &'static str) -> QueryVector {
         if self.ai.meaning.words_only {
             return QueryVector::Failed(WORDS_ALONE.into());
         }
         let query: String = query.trim().chars().take(QUERY_CHARS).collect();
-        let Some(p) = self.meaning_profile(accounts) else { return QueryVector::Off };
-        if query.is_empty() || !self.prefs.ai.allows_all(&p, holds) {
+        if query.is_empty() || !self.prefs.ai.allows_all(p, holds) {
             return QueryVector::Off;
         }
-        let model = model_name(&p);
+        let model = model_name(p);
         match self.ai.meaning.search.kept(&model, &query) {
             Some(Ok(v)) => return QueryVector::Ready(v.clone()),
             Some(Err(e)) => return QueryVector::Failed(e.clone()),
@@ -126,7 +138,7 @@ impl Session {
         let text = format!("{}{query}", prefixes(&p.endpoint.model).0);
         let line = self.ai_record(AiLogEntry {
             at: self.clock.now,
-            purpose: PURPOSE.into(),
+            purpose: purpose.into(),
             profile: p.name.clone(),
             server: super::super::ai_server(&p.endpoint.url),
             model: p.endpoint.model.clone(),
@@ -135,7 +147,7 @@ impl Session {
             received: 0,
             outcome: "waiting".into(),
         });
-        let asking = Asking { model, query, profile: p.id.clone(), line, sent: text.len() };
+        let asking = Asking { model, query, profile: p.id.clone(), purpose, line, sent: text.len() };
         self.ai.meaning.search.asking.insert(id, asking);
         self.jobs.push(Job::Ai { work: AiWork::Embed { id, endpoint: p.endpoint.clone(), key: p.has_key.then(|| p.id.clone()), texts: vec![text] } });
         QueryVector::Asked(id)
@@ -152,7 +164,7 @@ impl Session {
         };
         self.ai_settle(a.line, if result.is_ok() { "answered" } else { "failed" }, 0);
         if result.is_ok() {
-            self.ai_count(&a.profile, PURPOSE, a.sent, &AiAnswer::default());
+            self.ai_count(&a.profile, a.purpose, a.sent, &AiAnswer::default());
         }
         self.ai.meaning.search.keep(a.model, a.query, result);
         self.assistant_meaning_came(id);

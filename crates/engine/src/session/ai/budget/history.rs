@@ -39,7 +39,7 @@ pub enum AiFeature {
     /// Summaries, translations, what's to act on, what's in a file.
     Reading,
     Digest,
-    /// Search by meaning: embedding the mail and the questions.
+    /// Search by meaning: embedding the mail, what memory keeps, and the questions.
     Meaning,
     /// Tests, questions asked by command, MCP tools.
     #[default]
@@ -73,7 +73,8 @@ impl AiFeature {
             "writing" | "drafting a reply" | "writing style" => AiFeature::Writing,
             "summary" | "translation" | "facts" | "attachment" => AiFeature::Reading,
             "digest" => AiFeature::Digest,
-            "search by meaning" => AiFeature::Meaning,
+            // Embedding what memory keeps, and a recall's question (`memory/vectors.rs`).
+            "search by meaning" | "memory" => AiFeature::Meaning,
             _ => AiFeature::Other,
         }
     }

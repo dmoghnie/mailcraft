@@ -187,6 +187,7 @@ impl Session {
         self.automations_due();
         self.loops_due();
         self.meaning_due();
+        self.memory_vectors_due();
         self.spam_check_due();
         // The sender check follows contacts saved, accounts and the directory (cheap when not).
         self.keep_senders_when(false);

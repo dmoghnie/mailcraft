@@ -15,7 +15,7 @@ use crate::{CmdError, Session};
 
 /// A keychain in memory, holding `key` (hex) once one is made or given.
 #[derive(Default)]
-struct Keychain {
+pub(super) struct Keychain {
     key: Mutex<Option<String>>,
 }
 
@@ -29,14 +29,14 @@ impl ChatKeychain for Keychain {
     }
 }
 
-fn flushed(s: &Session) -> Store {
+pub(super) fn flushed(s: &Session) -> Store {
     let store = s.store.clone().unwrap();
     store.flush_docs();
     store
 }
 
 /// A session on `store` as MailCraft starts again, with `keychain` if any.
-fn reopen(store: &Store, keychain: Option<&Arc<Keychain>>) -> Session {
+pub(super) fn reopen(store: &Store, keychain: Option<&Arc<Keychain>>) -> Session {
     let mut s = Session::open(Some(store.clone()), s_clock());
     if let Some(k) = keychain {
         s.lock_chats_with(k.clone());

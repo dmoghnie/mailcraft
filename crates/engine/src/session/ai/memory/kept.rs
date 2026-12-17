@@ -25,6 +25,8 @@ pub(crate) struct MemoryState {
     locked: bool,
     /// What each chat's model was told of it (`summary.rs`).
     pub(super) tell: super::summary::TellState,
+    /// The vectors its facts are recalled by (`vectors.rs`).
+    pub(super) vectors: super::vectors::VectorState,
 }
 
 impl MemoryState {
@@ -162,6 +164,7 @@ impl Session {
         if let Err(e) = self.memory_keep_then(book, |merged| merged.forget_account(account, now)) {
             log::warn!("a removed account's memories couldn't be deleted: {e}");
         }
+        self.memory_vectors_forget();
     }
 }
 
