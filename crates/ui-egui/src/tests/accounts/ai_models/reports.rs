@@ -41,6 +41,16 @@ fn spending_is_shown_by_model_and_feature() {
     for line in ["What was used", "By model", "By what it was for", "Other", "Tokens: 1203", "From the server's cache: 1000", "By day"] {
         assert!(has(&texts, line), "{line}: {texts:?}");
     }
+    // The range is one of three choices: segments, as the interface has them, and choosing one
+    // shows it.
+    let year = crate::tests::named(&ctx, &mut a, TALL)
+        .into_iter()
+        .find(|n| n.role == egui::accesskit::Role::RadioButton && n.label.as_deref() == Some("Last 13 months"))
+        .and_then(|n| n.centre())
+        .expect("the ranges as segments");
+    crate::tests::click(&ctx, &mut a, year);
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&texts, "By month") && !has(&texts, "By day"), "{texts:?}");
 }
 
 /// A reply of the assistant is shown on the Record page with its steps.

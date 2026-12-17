@@ -64,14 +64,11 @@ pub(in crate::panes::backstage::options) fn report(s: &Session, t: &Tokens, ui: 
         tl!("What MailCraft's AI used and cost, by model, by what it was for and over time. Costs are counted only for models whose prices you gave");
     card(ui, t, tl!("What was used"), Some(about), |ui| {
         let id = egui::Id::unique("ai-spending-range");
-        let at = ui.data_mut(|d| d.get_temp::<usize>(id)).unwrap_or(1).min(RANGES.len() - 1);
-        let mut chosen = at;
-        ui.horizontal(|ui| {
-            for (i, r) in RANGES.iter().enumerate() {
-                ui.selectable_value(&mut chosen, i, range_said(*r));
-            }
-        });
-        if chosen != at {
+        let mut chosen = ui.data_mut(|d| d.get_temp::<usize>(id)).unwrap_or(1).min(RANGES.len() - 1);
+        // Three choices: segments (docs/interface.md).
+        let options: Vec<&str> = RANGES.iter().map(|r| range_said(*r)).collect();
+        if let Some(i) = widgets::segmented(ui, t, "ai-spending-range", &options, chosen) {
+            chosen = i;
             ui.data_mut(|d| d.insert_temp(id, chosen));
         }
         let range = RANGES.get(chosen).copied().unwrap_or(UsageRange::Month);
