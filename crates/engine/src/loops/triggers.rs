@@ -28,7 +28,7 @@ pub(super) const LEEWAY: i64 = 600;
 /// before the loop asks the person whether it went.
 const UNKNOWN_AFTER: i64 = 3_600;
 /// What the person is told of such a message.
-const UNKNOWN: &str = "not known whether its message went: look in Sent";
+pub(super) const UNKNOWN: &str = "not known whether its message went: look in Sent";
 /// What, in a loop's timeline, asked the agent to work on it: a reply, its wake time, the
 /// person reopening or resuming it, or declining what it would send.
 const WAKE_ASKED: [EventKind; 5] = [EventKind::Reply, EventKind::Woke, EventKind::Reopened, EventKind::Resumed, EventKind::Declined];

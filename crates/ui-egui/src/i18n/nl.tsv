@@ -3693,3 +3693,22 @@ count	occurrences	keer
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Geleerd uit de verzonden e-mail van {accounts}: alleen verteld aan een model waar hun e-mail heen mag
 	MailCraft needs you	MailCraft heeft je nodig
 	Open MailCraft to go on.	Open MailCraft om verder te gaan.
+	the loop is closed	de lus is gesloten
+	the loop waits for the person, or a message of it is held	de lus wacht op u, of een bericht ervan wordt vastgehouden
+	send cancelled	verzenden geannuleerd
+	someone else wrote	iemand anders schreef
+	no reply by the deadline	geen antwoord vóór de deadline
+	its date came	de datum is gekomen
+	taken back before it went: a reply came while it was held	teruggenomen voordat het ging: er kwam een antwoord terwijl het werd vastgehouden
+	woken 12 times today already, as often as a loop may be	vandaag al 12 keer gewekt, zo vaak als een lus mag
+	loops woke the agent 100 times today already, as often as they may	lussen hebben de agent vandaag al 100 keer gewekt, zo vaak als ze mogen
+	not known whether its message went: look in Sent	onbekend of het bericht ging: kijk in Verzonden items
+	the agent stopped without saying what's next	de agent stopte zonder te zeggen wat er nu komt
+	not delivered: {why}	niet bezorgd: {why}
+	{n} wakes failed in a row: {why}	{n} keer achter elkaar wekken mislukt: {why}
+	it goes to people not approved: {people}	het gaat naar mensen die niet zijn goedgekeurd: {people}
+	the checks before sending found: {found}	de controles vóór het verzenden vonden: {found}
+	too many sent to {to} today	vandaag te veel berichten naar {to} verzonden
+	{address} looks like {like} but isn't it	{address} lijkt op {like}, maar is het niet
+	{count} people who may not know each other see each other's addresses	{count} mensen die elkaar misschien niet kennen, zien elkaars adressen
+	it says “{word}” but nothing is attached	er staat ‘{word}’, maar er is niets bijgevoegd

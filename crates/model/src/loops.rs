@@ -11,7 +11,8 @@
 //! ([`gate()`], `gate.rs`). A loop read back from its file is hostile: every field is cut to its
 //! cap ([`LoopItem::sound`]), and one that can't be a loop is none. The commitments the model
 //! finds in mail, and how its answer is read, are `commitments.rs`'s; which question about them
-//! goes next is `ledger.rs`'s.
+//! goes next is `ledger.rs`'s. What a loop says in MailCraft's own words, for the window to
+//! translate, is `reasons.rs`'s.
 
 use std::collections::BTreeSet;
 
@@ -20,6 +21,7 @@ use serde::{Deserialize, Serialize};
 mod commitments;
 mod gate;
 mod ledger;
+pub mod reasons;
 mod state;
 mod tools;
 mod wake;

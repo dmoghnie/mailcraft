@@ -3700,3 +3700,22 @@ count	occurrences	apariții
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Învățat din e-mailurile trimise din {accounts}: spus doar unui model la care poate ajunge e-mailul lor
 	MailCraft needs you	MailCraft are nevoie de tine
 	Open MailCraft to go on.	Deschide MailCraft pentru a continua.
+	the loop is closed	bucla este închisă
+	the loop waits for the person, or a message of it is held	bucla vă așteaptă sau un mesaj al ei este reținut
+	send cancelled	trimitere anulată
+	someone else wrote	a scris altcineva
+	no reply by the deadline	niciun răspuns până la termen
+	its date came	a venit data ei
+	taken back before it went: a reply came while it was held	retras înainte să plece: a venit un răspuns cât timp era reținut
+	woken 12 times today already, as often as a loop may be	trezită deja de 12 ori astăzi, de câte ori poate o buclă
+	loops woke the agent 100 times today already, as often as they may	buclele au trezit deja agentul de 100 de ori astăzi, de câte ori pot
+	not known whether its message went: look in Sent	nu se știe dacă mesajul a plecat: uitați-vă în Elemente trimise
+	the agent stopped without saying what's next	agentul s-a oprit fără să spună ce urmează
+	not delivered: {why}	nelivrat: {why}
+	{n} wakes failed in a row: {why}	{n} treziri au eșuat la rând: {why}
+	it goes to people not approved: {people}	merge la persoane neaprobate: {people}
+	the checks before sending found: {found}	verificările dinainte de trimitere au găsit: {found}
+	too many sent to {to} today	prea multe mesaje trimise astăzi către {to}
+	{address} looks like {like} but isn't it	{address} seamănă cu {like}, dar nu este
+	{count} people who may not know each other see each other's addresses	{count} persoane care poate nu se cunosc își văd adresele una alteia
+	it says “{word}” but nothing is attached	spune „{word}”, dar nu e nimic atașat

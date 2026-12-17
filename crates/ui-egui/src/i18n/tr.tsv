@@ -3698,3 +3698,22 @@ count	occurrences	kez
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	{accounts} gönderilmiş postalarından öğrenildi: yalnızca postalarının gidebileceği bir modele söylenir
 	MailCraft needs you	MailCraft sizi bekliyor
 	Open MailCraft to go on.	Devam etmek için MailCraft'ı açın.
+	the loop is closed	döngü kapandı
+	the loop waits for the person, or a message of it is held	döngü sizi bekliyor ya da bir iletisi bekletiliyor
+	send cancelled	gönderme iptal edildi
+	someone else wrote	başka biri yazdı
+	no reply by the deadline	son tarihe kadar yanıt gelmedi
+	its date came	tarihi geldi
+	taken back before it went: a reply came while it was held	gitmeden geri alındı: bekletilirken bir yanıt geldi
+	woken 12 times today already, as often as a loop may be	bugün zaten 12 kez uyandırıldı, bir döngünün sınırı bu
+	loops woke the agent 100 times today already, as often as they may	döngüler ajanı bugün zaten 100 kez uyandırdı, sınır bu
+	not known whether its message went: look in Sent	iletisinin gidip gitmediği bilinmiyor: Gönderilmiş Öğeler’e bakın
+	the agent stopped without saying what's next	ajan sırada ne olduğunu söylemeden durdu
+	not delivered: {why}	teslim edilmedi: {why}
+	{n} wakes failed in a row: {why}	{n} uyandırma üst üste başarısız oldu: {why}
+	it goes to people not approved: {people}	onaylanmamış kişilere gidiyor: {people}
+	the checks before sending found: {found}	gönderme öncesi denetimler şunu buldu: {found}
+	too many sent to {to} today	bugün {to} adresine çok fazla ileti gönderildi
+	{address} looks like {like} but isn't it	{address}, {like} gibi görünüyor ama değil
+	{count} people who may not know each other see each other's addresses	birbirini tanımayabilecek {count} kişi birbirinin adresini görüyor
+	it says “{word}” but nothing is attached	“{word}” diyor ama hiçbir şey eklenmemiş

@@ -79,7 +79,7 @@ pub(crate) fn card(t: &Tokens, ui: &mut Ui, l: &LoopItem, call: &str, asked: &As
             ui.set_width(ui.available_width());
             let heading = if l.approval.is_none() { tl!("Approve the first message") } else { tl!("Approve this message") };
             ui.label(RichText::new(heading).font(theme::semibold(BODY)).color(t.text));
-            let why = tf!("Asked because {why}", why = crate::i18n::error(&asked.why));
+            let why = tf!("Asked because {why}", why = super::words::reason(&asked.why));
             ui.add(egui::Label::new(RichText::new(why).font(theme::regular(CAPTION)).color(t.dim)).wrap());
             ui.add_space(GAP_S);
             message(t, ui, l, asked);

@@ -3711,3 +3711,22 @@ count	occurrences	повторений
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Выучено из отправленной почты {accounts}: сообщается только модели, к которой может попасть их почта
 	MailCraft needs you	MailCraft нужно ваше участие
 	Open MailCraft to go on.	Откройте MailCraft, чтобы продолжить.
+	the loop is closed	цикл закрыт
+	the loop waits for the person, or a message of it is held	цикл ждёт вас, или его сообщение задержано
+	send cancelled	отправка отменена
+	someone else wrote	написал кто-то другой
+	no reply by the deadline	нет ответа к сроку
+	its date came	наступила его дата
+	taken back before it went: a reply came while it was held	отозвано до отправки: пока оно было задержано, пришёл ответ
+	woken 12 times today already, as often as a loop may be	сегодня уже 12 пробуждений — столько, сколько можно одному циклу
+	loops woke the agent 100 times today already, as often as they may	циклы сегодня уже 100 раз будили агента — столько, сколько можно
+	not known whether its message went: look in Sent	неизвестно, ушло ли его сообщение: посмотрите в «Отправленных»
+	the agent stopped without saying what's next	агент остановился, не сказав, что дальше
+	not delivered: {why}	не доставлено: {why}
+	{n} wakes failed in a row: {why}	{n} пробуждения подряд не удались: {why}
+	it goes to people not approved: {people}	оно уходит неодобренным адресатам: {people}
+	the checks before sending found: {found}	проверки перед отправкой нашли: {found}
+	too many sent to {to} today	сегодня {to} отправлено слишком много
+	{address} looks like {like} but isn't it	{address} похож на {like}, но это не он
+	{count} people who may not know each other see each other's addresses	{count} человек, которые могут не знать друг друга, видят адреса друг друга
+	it says “{word}” but nothing is attached	в нём сказано «{word}», но ничего не вложено

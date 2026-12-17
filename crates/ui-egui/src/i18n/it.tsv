@@ -3697,3 +3697,22 @@ count	occurrences	ripetizioni
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Appreso dalla posta inviata di {accounts}: comunicato solo a un modello a cui può andare la loro posta
 	MailCraft needs you	MailCraft ha bisogno di te
 	Open MailCraft to go on.	Apri MailCraft per continuare.
+	the loop is closed	il ciclo è chiuso
+	the loop waits for the person, or a message of it is held	il ciclo aspetta te, o un suo messaggio è trattenuto
+	send cancelled	invio annullato
+	someone else wrote	ha scritto qualcun altro
+	no reply by the deadline	nessuna risposta entro la scadenza
+	its date came	è arrivata la sua data
+	taken back before it went: a reply came while it was held	ritirato prima dell’invio: è arrivata una risposta mentre era trattenuto
+	woken 12 times today already, as often as a loop may be	già risvegliato 12 volte oggi, quante ne può un ciclo
+	loops woke the agent 100 times today already, as often as they may	i cicli hanno già risvegliato l’agente 100 volte oggi, quante ne possono
+	not known whether its message went: look in Sent	non si sa se il suo messaggio è partito: guarda in Posta inviata
+	the agent stopped without saying what's next	l’agente si è fermato senza dire cosa viene dopo
+	not delivered: {why}	non consegnato: {why}
+	{n} wakes failed in a row: {why}	{n} risvegli falliti di fila: {why}
+	it goes to people not approved: {people}	va a persone non approvate: {people}
+	the checks before sending found: {found}	i controlli prima dell’invio hanno trovato: {found}
+	too many sent to {to} today	troppi messaggi inviati a {to} oggi
+	{address} looks like {like} but isn't it	{address} sembra {like}, ma non lo è
+	{count} people who may not know each other see each other's addresses	{count} persone che forse non si conoscono vedono gli indirizzi degli altri
+	it says “{word}” but nothing is attached	dice «{word}», ma non c’è nulla in allegato

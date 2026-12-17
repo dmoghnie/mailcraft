@@ -3693,3 +3693,22 @@ count	occurrences	פעמים
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	נלמד מהדואר שנשלח מ-{accounts}: נמסר רק למודל שהדואר שלהם רשאי להגיע אליו
 	MailCraft needs you	MailCraft צריך אותך
 	Open MailCraft to go on.	פתח את MailCraft כדי להמשיך.
+	the loop is closed	המעקב סגור
+	the loop waits for the person, or a message of it is held	המעקב ממתין לך, או שהודעה שלו מוחזקת
+	send cancelled	השליחה בוטלה
+	someone else wrote	מישהו אחר כתב
+	no reply by the deadline	אין תשובה עד המועד
+	its date came	המועד שלו הגיע
+	taken back before it went: a reply came while it was held	נלקחה בחזרה לפני שנשלחה: הגיעה תשובה בזמן שהוחזקה
+	woken 12 times today already, as often as a loop may be	כבר הוער 12 פעמים היום, כמה שמעקב רשאי
+	loops woke the agent 100 times today already, as often as they may	מעקבים כבר העירו את הסוכן 100 פעמים היום, כמה שהם רשאים
+	not known whether its message went: look in Sent	לא ידוע אם ההודעה שלו נשלחה: בדקו בפריטים שנשלחו
+	the agent stopped without saying what's next	הסוכן עצר בלי לומר מה הלאה
+	not delivered: {why}	לא נמסרה: {why}
+	{n} wakes failed in a row: {why}	{n} השכמות נכשלו ברצף: {why}
+	it goes to people not approved: {people}	היא נשלחת לאנשים שלא אושרו: {people}
+	the checks before sending found: {found}	הבדיקות לפני השליחה מצאו: {found}
+	too many sent to {to} today	נשלחו יותר מדי הודעות אל {to} היום
+	{address} looks like {like} but isn't it	{address} נראית כמו {like} אבל היא לא
+	{count} people who may not know each other see each other's addresses	{count} אנשים שאולי אינם מכירים זה את זה רואים זה את כתובות זה
+	it says “{word}” but nothing is attached	כתוב בה „{word}” אבל שום דבר לא מצורף

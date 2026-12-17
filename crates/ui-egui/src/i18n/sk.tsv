@@ -3712,3 +3712,22 @@ count	occurrences	opakovaní
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Naučené z odoslanej pošty {accounts}: oznámi sa len modelu, kam smie ísť ich pošta
 	MailCraft needs you	MailCraft potrebuje vašu pozornosť
 	Open MailCraft to go on.	Otvorte MailCraft a pokračujte.
+	the loop is closed	slučka je uzavretá
+	the loop waits for the person, or a message of it is held	slučka čaká na vás alebo je jej správa zadržaná
+	send cancelled	odoslanie zrušené
+	someone else wrote	napísal niekto iný
+	no reply by the deadline	žiadna odpoveď do termínu
+	its date came	nastal jej dátum
+	taken back before it went: a reply came while it was held	stiahnutá pred odoslaním: kým bola zadržaná, prišla odpoveď
+	woken 12 times today already, as often as a loop may be	dnes už 12-krát prebudená, toľkokrát, koľko môže slučka
+	loops woke the agent 100 times today already, as often as they may	slučky dnes už 100-krát prebudili agenta, toľkokrát, koľko môžu
+	not known whether its message went: look in Sent	nevie sa, či jej správa odišla: pozrite sa do Odoslanej pošty
+	the agent stopped without saying what's next	agent sa zastavil bez toho, aby povedal, čo ďalej
+	not delivered: {why}	nedoručené: {why}
+	{n} wakes failed in a row: {why}	{n} prebudenia za sebou zlyhali: {why}
+	it goes to people not approved: {people}	ide neschváleným ľuďom: {people}
+	the checks before sending found: {found}	kontroly pred odoslaním našli: {found}
+	too many sent to {to} today	dnes sa na {to} odoslalo priveľa správ
+	{address} looks like {like} but isn't it	{address} vyzerá ako {like}, ale nie je to ono
+	{count} people who may not know each other see each other's addresses	{count} ľudí, ktorí sa možno nepoznajú, vidí navzájom svoje adresy
+	it says “{word}” but nothing is attached	píše sa v nej „{word}“, ale nič nie je priložené

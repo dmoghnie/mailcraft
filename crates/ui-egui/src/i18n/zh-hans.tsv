@@ -3703,3 +3703,22 @@ count	occurrences	次
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	从 {accounts} 的已发送邮件中学到：只告知其邮件可以发送到的模型
 	MailCraft needs you	MailCraft 需要你处理
 	Open MailCraft to go on.	打开 MailCraft 继续。
+	the loop is closed	跟进已关闭
+	the loop waits for the person, or a message of it is held	跟进在等你，或它的一封邮件被暂缓
+	send cancelled	发送已取消
+	someone else wrote	其他人写了邮件
+	no reply by the deadline	截止前没有回复
+	its date came	日期已到
+	taken back before it went: a reply came while it was held	发出前已撤回：暂缓期间收到了回复
+	woken 12 times today already, as often as a loop may be	今天已唤醒 12 次，已到一个跟进的上限
+	loops woke the agent 100 times today already, as often as they may	跟进今天已唤醒智能体 100 次，已到上限
+	not known whether its message went: look in Sent	不知道它的邮件是否已发出：请查看已发送邮件
+	the agent stopped without saying what's next	智能体停了下来，没有说下一步做什么
+	not delivered: {why}	未送达：{why}
+	{n} wakes failed in a row: {why}	连续 {n} 次唤醒失败：{why}
+	it goes to people not approved: {people}	它发给了未批准的人：{people}
+	the checks before sending found: {found}	发送前检查发现：{found}
+	too many sent to {to} today	今天发给 {to} 的邮件过多
+	{address} looks like {like} but isn't it	{address} 看起来像 {like}，但并不是
+	{count} people who may not know each other see each other's addresses	{count} 个可能互不相识的人会看到彼此的地址
+	it says “{word}” but nothing is attached	其中提到“{word}”，但没有附件

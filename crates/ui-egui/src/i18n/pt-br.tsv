@@ -3698,3 +3698,22 @@ count	occurrences	ocorrências
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Aprendido com o e-mail enviado de {accounts}: só é informado a um modelo ao qual o e-mail delas pode ir
 	MailCraft needs you	O MailCraft precisa de você
 	Open MailCraft to go on.	Abra o MailCraft para continuar.
+	the loop is closed	o acompanhamento está encerrado
+	the loop waits for the person, or a message of it is held	o acompanhamento espera por você, ou uma mensagem dele está retida
+	send cancelled	envio cancelado
+	someone else wrote	outra pessoa escreveu
+	no reply by the deadline	sem resposta até o prazo
+	its date came	chegou a data
+	taken back before it went: a reply came while it was held	retirada antes de sair: chegou uma resposta enquanto estava retida
+	woken 12 times today already, as often as a loop may be	já acordado 12 vezes hoje, o máximo para um acompanhamento
+	loops woke the agent 100 times today already, as often as they may	os acompanhamentos já acordaram o agente 100 vezes hoje, o máximo permitido
+	not known whether its message went: look in Sent	não se sabe se a mensagem saiu: veja em Itens enviados
+	the agent stopped without saying what's next	o agente parou sem dizer o que vem a seguir
+	not delivered: {why}	não entregue: {why}
+	{n} wakes failed in a row: {why}	{n} despertares falharam seguidos: {why}
+	it goes to people not approved: {people}	vai para pessoas não aprovadas: {people}
+	the checks before sending found: {found}	as verificações antes do envio encontraram: {found}
+	too many sent to {to} today	mensagens demais enviadas para {to} hoje
+	{address} looks like {like} but isn't it	{address} parece {like}, mas não é
+	{count} people who may not know each other see each other's addresses	{count} pessoas que talvez não se conheçam veem os endereços umas das outras
+	it says “{word}” but nothing is attached	diz “{word}”, mas nada está anexado

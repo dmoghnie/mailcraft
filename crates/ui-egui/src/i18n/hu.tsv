@@ -3698,3 +3698,22 @@ count	occurrences	előfordulás
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	{accounts} elküldött leveleiből tanulva: csak olyan modell kapja meg, ahová a leveleik mehetnek
 	MailCraft needs you	A MailCraftnak szüksége van rád
 	Open MailCraft to go on.	A folytatáshoz nyisd meg a MailCraftot.
+	the loop is closed	az ügy le van zárva
+	the loop waits for the person, or a message of it is held	az ügy Önre vár, vagy egy üzenete vissza van tartva
+	send cancelled	küldés megszakítva
+	someone else wrote	valaki más írt
+	no reply by the deadline	nem jött válasz a határidőig
+	its date came	eljött a dátuma
+	taken back before it went: a reply came while it was held	visszavonva, mielőtt elment: válasz jött, amíg vissza volt tartva
+	woken 12 times today already, as often as a loop may be	ma már 12-szer felébresztve, ahányszor egy ügy lehet
+	loops woke the agent 100 times today already, as often as they may	az ügyek ma már 100-szor ébresztették fel az ügynököt, ahányszor lehet
+	not known whether its message went: look in Sent	nem tudni, elment-e az üzenete: nézze meg az Elküldött elemek mappában
+	the agent stopped without saying what's next	az ügynök leállt, és nem mondta meg, mi a következő lépés
+	not delivered: {why}	nem kézbesítve: {why}
+	{n} wakes failed in a row: {why}	{n} ébresztés hiúsult meg egymás után: {why}
+	it goes to people not approved: {people}	nem jóváhagyott címzetteknek megy: {people}
+	the checks before sending found: {found}	a küldés előtti ellenőrzések ezt találták: {found}
+	too many sent to {to} today	ma túl sok üzenet ment ide: {to}
+	{address} looks like {like} but isn't it	{address} úgy néz ki, mint {like}, de nem az
+	{count} people who may not know each other see each other's addresses	{count} személy, akik talán nem ismerik egymást, látják egymás címét
+	it says “{word}” but nothing is attached	azt írja, „{word}”, de nincs semmi csatolva

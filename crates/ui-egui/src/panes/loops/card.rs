@@ -151,7 +151,7 @@ fn details(s: &Session, t: &Tokens, ui: &mut Ui, l: &LoopItem) {
         for e in l.timeline.iter().rev().take(TIMELINE_SHOWN) {
             let mut line = format!("{} · {}", words::when(e.at, &s.clock), words::event(e.kind));
             if !e.text.trim().is_empty() {
-                line = format!("{line}: {}", crate::i18n::error(&e.text));
+                line = format!("{line}: {}", words::reason(&e.text));
             }
             ui.add(egui::Label::new(RichText::new(line).font(theme::regular(CAPTION)).color(t.dim)).wrap());
         }

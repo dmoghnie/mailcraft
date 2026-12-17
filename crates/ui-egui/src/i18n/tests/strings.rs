@@ -165,28 +165,11 @@ pub(crate) fn interface_strings() -> BTreeSet<String> {
     }
     out.extend(mailcraft_engine::ARRANGE_HEADINGS.map(str::to_string));
     out.insert(mailcraft_engine::PINNED_HEADING.to_string());
-    // Why a loop's message waits for the person, as its approval card and history say it
-    // (`Why::said`, shown through `i18n::error`); those naming people or checks aside.
-    {
-        use mailcraft_engine::loops::Why;
-        let asked = [
-            Why::NoApproval,
-            Why::LoopPaused,
-            Why::SendingPaused,
-            Why::OtherAccount,
-            Why::OtherFrom,
-            Why::Expired,
-            Why::CountUsed,
-            Why::OtherThread,
-            Why::NoRecipients,
-            Why::Bcc,
-            Why::Attachments,
-            Why::ReadOutsideThread,
-            Why::AccountHourly,
-            Why::AccountDaily,
-        ];
-        out.extend(asked.iter().map(Why::said));
-    }
+    // What a loop says in MailCraft's own words (why a message is asked, why it needs the
+    // person, why it failed), shown through `loops::words::reason`: those always the same, and
+    // the templates of those naming people, numbers or another reason.
+    out.extend(mailcraft_engine::loops::fixed_reasons());
+    out.extend(mailcraft_engine::loops::reasons::TEMPLATES.map(str::to_string));
     // A server's failure in MailCraft's own words, translated where an error is shown.
     out.insert(mailcraft_engine::model::SERVER_SENT_NOTHING.to_string());
     // What a printed event, contact, task or list says (issue #329).

@@ -10,6 +10,7 @@
 //! from someone the loop waits on wakes the agent, and someone else writing in the conversation
 //! never does (an injection guard).
 
+use super::reasons::{DATE_CAME, NO_REPLY_BY, NOT_DELIVERED, SEND_CANCELLED, STRANGER, WAKES_FAILED, fill};
 use super::{CreatedBy, EventKind, FAILED_WAKES_MOST, LoopEvent, LoopItem, LoopState, REASON_MOST, Wake, WakeWhy, cut};
 
 /// How long after a failed wake it's tried again, times the failures so far.
@@ -240,7 +241,7 @@ fn sending(to: &mut LoopItem, trigger: Trigger, now: i64) -> Result<bool, Refuse
         }
         (LoopState::Sending { .. }, Trigger::SendCancelled) => {
             to.noted(event(EventKind::Cancelled, "", now));
-            escalate(to, "send cancelled", now);
+            escalate(to, SEND_CANCELLED, now);
             Ok(false)
         }
         _ => Err(Refused::NotWhile(state)),
@@ -264,7 +265,7 @@ fn mail(to: &mut LoopItem, trigger: Trigger, now: i64) -> bool {
             if closed {
                 return false;
             }
-            escalate(to, &format!("not delivered: {why}"), now);
+            escalate(to, &fill(NOT_DELIVERED, &[("why", &why)]), now);
             true
         }
         Trigger::DeliveryDelayed => {
@@ -300,7 +301,7 @@ fn mail(to: &mut LoopItem, trigger: Trigger, now: i64) -> bool {
         Trigger::Stranger { message } => {
             to.noted(about(EventKind::Stranger, &message, now));
             if !closed {
-                escalate(to, "someone else wrote", now);
+                escalate(to, STRANGER, now);
             }
             false
         }
@@ -328,7 +329,7 @@ fn wake_due(to: &mut LoopItem, now: i64) -> Result<bool, Refused> {
     }
     to.wake = None;
     if !to.agent_works() {
-        let why = if wake.why == WakeWhy::NoReplyBy { "no reply by the deadline" } else { "its date came" };
+        let why = if wake.why == WakeWhy::NoReplyBy { NO_REPLY_BY } else { DATE_CAME };
         escalate(to, why, now);
         return Ok(false);
     }
@@ -415,7 +416,7 @@ fn woke(to: &mut LoopItem, trigger: Trigger, now: i64) -> Result<bool, Refused> 
                 to.wake = Some(Wake { at: now.saturating_add(after), why: WakeWhy::Retry, by_mail });
                 to.failed_wakes = failed;
             } else {
-                escalate(to, &format!("{FAILED_WAKES_MOST} wakes failed in a row: {why}"), now);
+                escalate(to, &fill(WAKES_FAILED, &[("n", &FAILED_WAKES_MOST.to_string()), ("why", &why)]), now);
                 to.wake = None;
                 to.failed_wakes = failed;
             }

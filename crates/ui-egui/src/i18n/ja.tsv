@@ -3694,3 +3694,22 @@ count	occurrences	回
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	{accounts} の送信済みメールから学習: そのメールが送られてよいモデルにだけ伝えます
 	MailCraft needs you	MailCraft の操作が必要です
 	Open MailCraft to go on.	続けるには MailCraft を開いてください。
+	the loop is closed	ループは終了しています
+	the loop waits for the person, or a message of it is held	ループはあなたを待っているか、そのメッセージが保留中です
+	send cancelled	送信は取り消されました
+	someone else wrote	別の人が書きました
+	no reply by the deadline	期限までに返信がありません
+	its date came	予定日になりました
+	taken back before it went: a reply came while it was held	送信前に取り下げました: 保留中に返信が届きました
+	woken 12 times today already, as often as a loop may be	今日はすでに 12 回起動されました。1 つのループの上限です
+	loops woke the agent 100 times today already, as often as they may	ループは今日すでにエージェントを 100 回起動しました。上限です
+	not known whether its message went: look in Sent	メッセージが送信されたかどうか不明です: 送信済みアイテムを確認してください
+	the agent stopped without saying what's next	エージェントは次に何をするか言わずに止まりました
+	not delivered: {why}	配信されませんでした: {why}
+	{n} wakes failed in a row: {why}	{n} 回続けて起動に失敗しました: {why}
+	it goes to people not approved: {people}	承認されていない宛先に送られます: {people}
+	the checks before sending found: {found}	送信前のチェックで見つかりました: {found}
+	too many sent to {to} today	今日 {to} に送信した数が多すぎます
+	{address} looks like {like} but isn't it	{address} は {like} に似ていますが別物です
+	{count} people who may not know each other see each other's addresses	互いに知らない可能性のある {count} 人が、互いのアドレスを見ることになります
+	it says “{word}” but nothing is attached	「{word}」とありますが、何も添付されていません

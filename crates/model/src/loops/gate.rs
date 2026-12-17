@@ -14,6 +14,7 @@
 
 use std::collections::BTreeMap;
 
+use super::reasons::{CHECKS, NEW_RECIPIENTS, RECIPIENT_DAILY, fill};
 use super::{LoopItem, LoopState, SentBy, ThreadApproval, address};
 
 const HOUR: i64 = 3_600;
@@ -135,14 +136,14 @@ impl Why {
             Why::CountUsed => "the follow-ups approved for this conversation are used up".into(),
             Why::OtherThread => "it isn't a reply in the approved conversation".into(),
             Why::NoRecipients => "it has no recipients".into(),
-            Why::NewRecipients(new) => format!("it goes to people not approved: {}", new.join(", ")),
+            Why::NewRecipients(new) => fill(NEW_RECIPIENTS, &[("people", &new.join(", "))]),
             Why::Bcc => "it has Bcc recipients".into(),
             Why::Attachments => "it has attachments".into(),
             Why::ReadOutsideThread => "woken by mail, it read what's outside this conversation: other mail, your calendar, people, tasks, notes or memories, or what an MCP server or a script gave".into(),
-            Why::Checks(found) => format!("the checks before sending found: {}", found.join("; ")),
+            Why::Checks(found) => fill(CHECKS, &[("found", &found.join("; "))]),
             Why::AccountHourly => "too many sent from this account in the last hour".into(),
             Why::AccountDaily => "too many sent from this account today".into(),
-            Why::RecipientDaily(to) => format!("too many sent to {to} today"),
+            Why::RecipientDaily(to) => fill(RECIPIENT_DAILY, &[("to", to)]),
         }
     }
 }
