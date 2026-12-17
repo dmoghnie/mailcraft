@@ -65,6 +65,11 @@ fn named_by(m: &Summary) -> impl Iterator<Item = &str> {
     std::iter::once(m.in_reply_to.as_str()).chain(m.references.iter().map(String::as_str)).map(str::trim).filter(|id| !id.is_empty())
 }
 
+/// Whether the agent's work on `item` isn't settled: drafting, or replied to, and not paused.
+fn unsettled(item: &LoopItem) -> bool {
+    matches!(item.state, LoopState::Drafting | LoopState::Replied) && item.agent_works() && !item.paused
+}
+
 /// The open loops of `account`, as they are now.
 fn open_of(s: &mut Session, account: &str) -> Vec<LoopItem> {
     s.loop_items().iter().filter(|l| l.account == account && !l.state.closed()).cloned().collect()
@@ -185,18 +190,14 @@ impl Session {
         let loop_id = item.id.clone();
         let step = self.loop_apply(item, trigger, WakeCause::Reply, None)?;
         // Woken, it's pointed at the reply (its wake asked for already takes it). Drafting or
-        // replied with no wake at work on it, the last run ended without settling the loop, and
-        // nothing else would work on this reply: woken for it too.
-        if step.wake_agent || (waited_on && self.loop_stale(&step.item)) {
+        // replied, the agent's work on the loop isn't settled, and nothing else would work on
+        // this reply: woken for it too. A wake waiting its turn takes it along; one running was
+        // told the loop as it stood before the reply came (and may end waiting), so another
+        // follows it.
+        if step.wake_agent || (waited_on && unsettled(&step.item)) {
             self.loop_wake_ask(&loop_id, WakeCause::Reply, vec![key.to_id()]);
         }
         Ok(())
-    }
-
-    /// Whether `item` is drafting or replied to with no wake of the agent waiting or running for
-    /// it: one the agent works on, not paused.
-    fn loop_stale(&self, item: &LoopItem) -> bool {
-        matches!(item.state, LoopState::Drafting | LoopState::Replied) && item.agent_works() && !item.paused && !self.loops.wakes.busy(&item.id)
     }
 
     /// `account`'s Sent `folder` changed: the copy of a loop's held message there says it went;

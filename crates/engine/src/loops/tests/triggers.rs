@@ -96,6 +96,43 @@ fn a_reply_wakes_the_agent_in_a_chat_of_its_own() {
     assert!(s.take_jobs().iter().all(|j| !matches!(j, Job::Ai { .. })), "one wake a loop at a time");
 }
 
+/// The question for a model queued: its id, the jobs taken.
+fn asked(s: &mut Session) -> Option<u64> {
+    s.take_jobs().into_iter().find_map(|j| match j {
+        Job::Ai { work: mailcraft_model::AiWork::Ask { id, .. } } => Some(id),
+        _ => None,
+    })
+}
+
+/// Dana's reply comes while a chaser's wake runs, told the loop as it stood before; the run ends
+/// waiting. The reply is worked on after it: another wake, started by mail and pointed at it.
+#[test]
+fn a_reply_while_the_agent_works_is_worked_on_after() {
+    let (mut s, account) = studio("loops-reply-while-working");
+    local_model(&mut s, &account);
+    let id = contract_loop(&mut s, &account, LoopState::Waiting);
+    let mut item = kept(&mut s, &id);
+    item.wake = Some(Wake { at: TODAY - 2 * DAY, why: WakeWhy::Date });
+    item.sends[0].at = TODAY - 2 * DAY;
+    s.loop_put(item).unwrap();
+    s.tick();
+    let q = asked(&mut s).expect("the chaser's wake");
+    assert_eq!(kept(&mut s, &id).state, LoopState::Drafting);
+
+    s.clock.now = TODAY + 600;
+    let reply = file_in(&mut s, mail(&account, "INBOX", 1, "dana@client.example", "<r1@client.example>", "<m2@studio.example>", TODAY + 300), None);
+    assert_eq!(kept(&mut s, &id).state, LoopState::Drafting, "noted: the run at work drafts");
+    s.loop_step(&id, Trigger::Wait { wake: None, note: "waiting for Dana".into() }).unwrap();
+    let answer = mailcraft_model::AiAnswer { text: "Waiting for Dana.".into(), ..Default::default() };
+    s.apply(Event::Ai { done: mailcraft_model::AiDone::Answered { id: q, answer: Some(answer), error: None } });
+    s.tick();
+    assert!(asked(&mut s).is_some(), "woken again for the reply");
+    let c = kept(&mut s, &id).chats.last().cloned().unwrap();
+    let shown = chat(&mut s, &c)["chat"].clone();
+    assert_eq!(shown["startedByMail"], json!(true));
+    assert!(shown["turns"][0]["context"].to_string().contains(&reply.to_id()), "pointed at the reply: {shown}");
+}
+
 /// A wake whose model may not have the account's mail (a cloud model for a local-only account)
 /// fails, and the loop asks the person, to try again later.
 #[test]
