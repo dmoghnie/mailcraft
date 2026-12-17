@@ -122,7 +122,10 @@ fn change_of(value: &Value) -> Option<Change> {
 
 fn tally_of(value: &Value) -> Option<Tally> {
     let tally = serde_json::from_value::<Tally>(value.clone()).ok()?;
-    (tally.sources.len() <= SOURCES_MOST && sorted_ids(&tally.sources).is_some_and(|s| s == tally.sources)).then_some(tally)
+    let sound = tally.sources.len() <= SOURCES_MOST
+        && sorted_ids(&tally.sources).is_some_and(|s| s == tally.sources)
+        && tally.suggested.as_deref().is_none_or(is_fact_id);
+    sound.then_some(tally)
 }
 
 /// The writing style `value` holds, if it reads as one: text as it's kept, its accounts within
