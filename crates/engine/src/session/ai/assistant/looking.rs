@@ -31,6 +31,9 @@ const GREP_BYTES: usize = 64 << 20;
 const PATTERN_SIZE: usize = 1 << 20;
 const PATTERN_ERROR_CHARS: usize = 300;
 
+mod person;
+mod thread;
+
 impl Session {
     /// A message's summary by its key: in the list shown, or in its folder's.
     pub(crate) fn shared_of(&mut self, key: &MessageKey) -> Option<SharedSummary> {

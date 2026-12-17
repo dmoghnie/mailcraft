@@ -4,6 +4,8 @@
 use super::*;
 use mailcraft_model::{FolderRole, Summary};
 
+mod conversations;
+
 /// An account online (the sample's mail is all here already), its mail allowed to the model, with
 /// a message of each of `subjects` in its Inbox, none of them downloaded.
 pub(super) fn online(s: &mut Session, subjects: &[&str]) -> Vec<MessageKey> {

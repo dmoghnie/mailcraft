@@ -93,6 +93,20 @@ pub(super) fn tools() -> Vec<AiTool> {
             json!({"type": "object", "properties": {"id": {"type": "string"}, "max_chars": {"type": "integer", "minimum": 500, "maximum": 40000}}, "required": ["id"]}),
         ),
         tool(
+            "read_thread",
+            "Read the whole conversation a message is in, oldest first: each message's sender, recipients, date and text, the person's own replies too. For a back-and-forth, rather than read_message on each. Example: {\"id\": \"m0123456789\"}.",
+            json!({"type": "object", "properties": {
+                "id": id("message"),
+                "max_chars": {"type": "integer", "minimum": 4000, "maximum": 80000, "description": "The most of its text to give (40000 when not said): the newest messages while there's room"}}, "required": ["id"]}),
+        ),
+        tool(
+            "everything_with",
+            "Everything with one person, from the mail you may read: the conversations with them (each message's id, date, sender, subject and start, the newest first), the files and links in that mail, the meetings with them, and the others on it. Example: {\"email\": \"zoe@studio.example\", \"query\": \"storyboard\"}.",
+            json!({"type": "object", "properties": {
+                "email": {"type": "string", "description": "Their address"},
+                "query": {"type": "string", "description": "Only what has these words, as in MailCraft's search box"}}, "required": ["email"]}),
+        ),
+        tool(
             "find_events",
             "Find events in the calendars shown, as the calendar's search box does: words, and location:, subject:, notes:, organizer:, attendee:, category:, is:recurring, after: and before: YYYY-MM-DD. With no query, the next events. Gives each event's id, when it is, what, where, its calendar, organizer and attendees, and the start of its notes.",
             json!({"type": "object", "properties": {
@@ -266,6 +280,8 @@ pub(super) fn reads(tool: &str) -> bool {
             | "find_messages"
             | "grep_messages"
             | "read_message"
+            | "read_thread"
+            | "everything_with"
             | "find_events"
             | "find_people"
             | "find_tasks"
@@ -299,6 +315,8 @@ impl Session {
             "find_messages" => self.tool_find_messages(chat, profile, &input),
             "grep_messages" => self.tool_grep_messages(chat, profile, &input),
             "read_message" => self.tool_read_message(chat, profile, &input),
+            "read_thread" => self.tool_read_thread(chat, profile, &input),
+            "everything_with" => self.tool_everything_with(chat, profile, &input),
             "find_events" => self.tool_find_events(chat, profile, &input),
             "find_people" => self.tool_find_people(chat, profile, &input),
             "find_tasks" => self.tool_find_tasks(chat, profile, &input),
