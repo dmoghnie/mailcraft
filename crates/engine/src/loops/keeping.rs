@@ -1,0 +1,158 @@
+//! Where open loops are kept: one document, `loops.json`, sealed with the chats' key where the
+//! session has the keychain, plain where it hasn't (the CLI, a portable copy, the browser, the
+//! phones: gap 41's rule). It's read the first time it's wanted, as hostile: a damaged file is
+//! set aside as `.bad` and never written over, one sealed with a key this keychain hasn't is
+//! left as it is (and loops can't change while it's locked), and each loop in it is made sound
+//! or left out. Writes go through the store's later writes, as the chats' do.
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use super::{LOOPS_DOC, LoopItem, Step, Trigger, next};
+use crate::{CmdError, Session};
+
+/// Open loops at most: a new one past this is refused.
+pub const OPEN_MOST: usize = 200;
+/// Loops kept at most, open and closed: the oldest closed go first.
+pub const KEPT_MOST: usize = 500;
+/// Days a done or failed loop is kept after it last changed.
+pub const CLOSED_KEPT_DAYS: i64 = 90;
+const DAY: i64 = 86_400;
+
+/// The file as read: each loop on its own, so one that isn't one leaves the rest.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Read {
+    loops: Vec<Value>,
+}
+
+/// The file as written.
+#[derive(Serialize)]
+struct Written<'a> {
+    loops: &'a [LoopItem],
+}
+
+/// The loops a file holds, each made sound; those that can't be one, and a second of one id,
+/// left out; the first [`KEPT_MOST`].
+pub(crate) fn sound_loops(values: Vec<Value>) -> Vec<LoopItem> {
+    let mut out: Vec<LoopItem> = Vec::new();
+    for value in values {
+        if out.len() >= KEPT_MOST {
+            break;
+        }
+        let Some(item) = serde_json::from_value::<LoopItem>(value).ok().and_then(LoopItem::sound) else { continue };
+        if !out.iter().any(|o| o.id == item.id) {
+            out.push(item);
+        }
+    }
+    out
+}
+
+/// `items` as kept at `now`: done or failed ones past [`CLOSED_KEPT_DAYS`] dropped, then the
+/// oldest closed ones while there are more than [`KEPT_MOST`].
+pub(crate) fn pruned(items: Vec<LoopItem>, now: i64) -> Vec<LoopItem> {
+    let cutoff = now.saturating_sub(CLOSED_KEPT_DAYS.saturating_mul(DAY));
+    let mut kept: Vec<LoopItem> = items.into_iter().filter(|l| !l.state.closed() || l.updated >= cutoff).collect();
+    while kept.len() > KEPT_MOST {
+        let oldest = kept.iter().enumerate().filter(|(_, l)| l.state.closed()).min_by_key(|(_, l)| l.updated).map(|(i, _)| i);
+        match oldest {
+            Some(i) => {
+                kept.remove(i);
+            }
+            None => kept.truncate(KEPT_MOST),
+        }
+    }
+    kept
+}
+
+impl Session {
+    /// The loops, read from their file the first time.
+    fn loops_load(&mut self) {
+        if self.loops.read {
+            return;
+        }
+        self.loops.read = true;
+        match self.sealed_doc::<Read>(LOOPS_DOC) {
+            Ok(Some(read)) => self.loops.items = sound_loops(read.loops),
+            Ok(None) => self.loops.locked = true,
+            Err(e) => log::warn!("the open loops couldn't be read: {e}"),
+        }
+    }
+
+    /// Every loop, oldest first.
+    pub fn loop_items(&mut self) -> &[LoopItem] {
+        self.loops_load();
+        &self.loops.items
+    }
+
+    /// Whether the loops are sealed with a key this computer's keychain hasn't.
+    pub fn loops_locked(&mut self) -> bool {
+        self.loops_load();
+        self.loops.locked
+    }
+
+    /// Loop `id`, as it is now.
+    pub(crate) fn loop_item(&mut self, id: &str) -> Result<LoopItem, CmdError> {
+        self.loops_load();
+        self.loops.items.iter().find(|l| l.id == id).cloned().ok_or_else(|| no_loop(id))
+    }
+
+    /// `items` made the loops (pruned), and written.
+    fn loops_keep(&mut self, items: Vec<LoopItem>) -> Result<(), CmdError> {
+        self.loops_load();
+        if self.loops.locked {
+            return Err(CmdError::Disabled("the open loops are locked: their key isn't in this computer's keychain".into()));
+        }
+        let items = pruned(items, self.clock.now);
+        self.keep_sealed_doc(LOOPS_DOC, &Written { loops: &items }).map_err(|e| CmdError::Failed(e.to_string()))?;
+        self.loops.items = items;
+        Ok(())
+    }
+
+    /// `item` added, unless there are [`OPEN_MOST`] open already.
+    pub(crate) fn loop_add(&mut self, item: LoopItem) -> Result<(), CmdError> {
+        self.loops_load();
+        if self.loops.items.iter().filter(|l| !l.state.closed()).count() >= OPEN_MOST {
+            return Err(CmdError::Failed(format!("there are {OPEN_MOST} open loops already: close some first")));
+        }
+        if self.loops.items.iter().any(|l| l.id == item.id) {
+            return Err(CmdError::Failed("a loop of that id is kept already".into()));
+        }
+        let items = self.loops.items.iter().cloned().chain([item]).collect();
+        self.loops_keep(items)
+    }
+
+    /// `trigger` happened to loop `id`: the loop after it kept, and whether the agent is woken.
+    pub(crate) fn loop_step(&mut self, id: &str, trigger: Trigger) -> Result<Step, CmdError> {
+        let item = self.loop_item(id)?;
+        let step = next(&item, trigger, self.clock.now).map_err(|e| CmdError::Disabled(e.to_string()))?;
+        let items = self.loops.items.iter().map(|l| if l.id == id { step.item.clone() } else { l.clone() }).collect();
+        self.loops_keep(items)?;
+        Ok(step)
+    }
+
+    /// Loop `id` deleted.
+    pub(crate) fn loop_remove(&mut self, id: &str) -> Result<(), CmdError> {
+        self.loop_item(id)?;
+        let items = self.loops.items.iter().filter(|l| l.id != id).cloned().collect();
+        self.loops_keep(items)
+    }
+
+    /// A fresh loop id: none kept has it (40 random bits against at most [`KEPT_MOST`] kept: a
+    /// second try is already rare).
+    pub(crate) fn loop_id(&mut self) -> Result<String, CmdError> {
+        self.loops_load();
+        for _ in 0..16 {
+            let id = super::id_from(self.random());
+            if !self.loops.items.iter().any(|l| l.id == id) {
+                return Ok(id);
+            }
+        }
+        Err(CmdError::Failed("no fresh id for a loop".into()))
+    }
+}
+
+/// The error for a loop that isn't kept.
+fn no_loop(id: &str) -> CmdError {
+    CmdError::Params(format!("no loop {}", super::cut(id, 40)))
+}

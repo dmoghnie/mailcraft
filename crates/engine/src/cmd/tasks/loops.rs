@@ -1,0 +1,23 @@
+//! The open loops' commands, by id: what each does is the session's (`loops/commands.rs`).
+
+use super::*;
+
+const WHERE: &str = "Mail › Open loops";
+
+pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
+    vec![
+        CommandSpec::new("loops.open", "Open loops", WHERE, |s, _| Ok(s.loops_opened())),
+        CommandSpec::new("loop.list", "List open loops", WHERE, |s, v| s.loops_listed(v))
+            .params(r#"{"state"?: "open" (default) | "closed" | "needsYou" | "all"}"#),
+        CommandSpec::new("loop.get", "Show a loop", WHERE, |s, v| s.loop_shown(v)).params(r#"{"loop": string}"#),
+        CommandSpec::new("loop.track", "Track as an open loop", WHERE, |s, v| s.loop_track(v))
+            .params(r#"{"key": string (a message in the list), "deadline"?: "YYYY-MM-DD" | "YYYY-MM-DDTHH:MM" (when it stops waiting for a reply and asks you), "goal"?: string (its subject unless given)}"#),
+        CommandSpec::new("loop.done", "Mark a loop done", WHERE, |s, v| s.loop_done(v)).params(r#"{"loop": string, "summary"?: string}"#),
+        CommandSpec::new("loop.reopen", "Reopen a loop", WHERE, |s, v| s.loop_reopen(v)).params(r#"{"loop": string}"#),
+        CommandSpec::new("loop.pause", "Pause a loop", WHERE, |s, v| s.loop_pause(v, true)).params(r#"{"loop": string}"#),
+        CommandSpec::new("loop.resume", "Resume a loop", WHERE, |s, v| s.loop_pause(v, false)).params(r#"{"loop": string}"#),
+        CommandSpec::new("loop.revokeApproval", "Take back a loop's approval to send", WHERE, |s, v| s.loop_revoke(v)).params(r#"{"loop": string}"#),
+        // Deleting for good: agents are asked first.
+        CommandSpec::new("loop.delete", "Delete a loop", WHERE, |s, v| s.loop_delete(v)).params(r#"{"loop": string (done or failed)}"#).asks(),
+    ]
+}
