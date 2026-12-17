@@ -336,6 +336,7 @@ pub(super) fn tool_title(tool: &str) -> &str {
         "mark_messages" => tl!("Mark"),
         "categorize_messages" => tl!("Categorize"),
         "write_message" => tl!("Write a message"),
+        "change_instructions" => tl!("Standing instructions"),
         "add_event" => tl!("New event"),
         "add_person" => tl!("New contact"),
         "add_task" => tl!("New task"),
@@ -366,6 +367,7 @@ fn tool_icon(tool: &str) -> Icon {
         "categorize_messages" => Icon::Tag,
         "add_rule" | "list_rules" | "change_rule" => Icon::Rules,
         "write_message" => Icon::NewMail,
+        "change_instructions" => Icon::Edit,
         _ => Icon::Steps,
     }
 }
