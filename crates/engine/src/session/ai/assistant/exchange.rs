@@ -214,7 +214,12 @@ impl Session {
         if let Some(p) = profile {
             chat.profile = p;
         }
-        let context_text = self.context_in(chat, context)?;
+        let mut context_text = self.context_in(chat, context)?;
+        // What they undid of its changes goes first, so it doesn't make them again.
+        if let Some(note) = chat.undone_note.take() {
+            context_text =
+                [format!("(The person undid: {note}.)"), context_text].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n\n");
+        }
         let results = self.settle_open(chat, "The person went on without deciding: nothing changed.");
         chat.error = None;
         let at = self.clock.now;
@@ -491,6 +496,8 @@ impl Session {
                 r.result = PUT_OFF.into();
             }
         }
+        // What a rule of the person's covers is made now (`changes/allowing.rs`).
+        self.allow_by_policy(chat, start);
         if wrapping {
             return None;
         }
@@ -569,6 +576,7 @@ impl Session {
                 RunState::Ran | RunState::Failed | RunState::Done | RunState::Declined | RunState::PutOff => {}
             }
             let content = match run.state {
+                RunState::Done if run.by_always => format!("{} {}", super::changes::MADE_BY_ALWAYS, run.result),
                 RunState::Done => format!("Approved. {}", run.result),
                 RunState::Declined => format!("The person declined: nothing changed. {}", run.result),
                 _ => format!("{}{proposed}", run.result),
@@ -711,6 +719,8 @@ pub(super) fn run_of(call: &AiToolCall, outcome: Outcome) -> ToolRun {
         result,
         part_of: None,
         input: serde_json::Value::Null,
+        by_always: false,
+        undone: false,
     }
 }
 

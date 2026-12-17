@@ -1,0 +1,171 @@
+//! Always allow in a chat (design C): what the session knows of a proposed change, for the
+//! verdict `crate::allowing` gives in its fixed order, and the proposals a rule covers made at
+//! once, each kept in the run's changeset with what puts it back. Runs started by arriving mail
+//! never use it, and neither does anything Undo can't put back (sending, deleting, Junk Email,
+//! rules, settings): those stay cards for the person.
+
+use std::collections::BTreeSet;
+
+use mailcraft_model::{FolderRole, MessageKey};
+
+use super::changeset::MadeBy;
+use super::*;
+use crate::allowing::{AllowSource, Allowable, Asked, Verdict, Why};
+use crate::session::MoveTarget;
+
+/// Tools whose proposals are never made unasked, whatever they'd change: they're approved on
+/// paths of their own.
+const NEVER: [&str; 4] = [script::MCP, script::CALL_MCP_TOOL, skills::USE_SKILL, script::KEEP_SCRIPT];
+
+impl Session {
+    /// `change` as Always allow knows it: its kinds of change and the accounts it touches; why
+    /// none covers it when Undo can't put it back.
+    pub(in crate::session::ai::assistant) fn allowable(&self, change: &Change) -> Result<(Vec<Allowable>, BTreeSet<String>), Why> {
+        let of_keys = |keys: &[MessageKey]| keys.iter().map(|k| k.account.clone()).collect::<BTreeSet<String>>();
+        match change {
+            Change::Move { keys, to } => {
+                let bin = |k: &MessageKey| match to {
+                    MoveTarget::Role(r) => matches!(r, FolderRole::Trash | FolderRole::Junk),
+                    MoveTarget::Folder(f) => [FolderRole::Trash, FolderRole::Junk]
+                        .iter()
+                        .any(|r| self.account(&k.account).and_then(|a| a.folder(*r)).is_some_and(|folder| folder.path == *f)),
+                };
+                if keys.iter().any(bin) {
+                    return Err(Why::NotReversible);
+                }
+                Ok((vec![Allowable::MoveMessages], of_keys(keys)))
+            }
+            Change::Mark { keys, read, flagged } => {
+                let actions = [read.map(|_| Allowable::MarkRead), flagged.map(|_| Allowable::Flag)].into_iter().flatten().collect();
+                Ok((actions, of_keys(keys)))
+            }
+            Change::Categorize { keys, .. } => Ok((vec![Allowable::Categorize], of_keys(keys))),
+            Change::FollowUp { keys, .. } => Ok((vec![Allowable::FollowUp], of_keys(keys))),
+            Change::Write { draft: true, reply_to, account, .. } => {
+                let account = self.draft_account(reply_to.as_ref(), account.as_deref()).ok_or(Why::NotReversible)?;
+                Ok((vec![Allowable::Draft], BTreeSet::from([account])))
+            }
+            Change::Pim { change, .. } => match change.as_ref() {
+                pim_changes::PimChange::AddTask { account, deal: None, .. } => Ok((vec![Allowable::AddTask], BTreeSet::from([account.clone()]))),
+                pim_changes::PimChange::ChangeTask { found: Found::Task { account, .. }, .. } => {
+                    Ok((vec![Allowable::ChangeTask], BTreeSet::from([account.clone()])))
+                }
+                _ => Err(Why::NotReversible),
+            },
+            Change::Write { draft: false, .. }
+            | Change::Delete { .. }
+            | Change::Folder(_)
+            | Change::Rule(_)
+            | Change::RuleChanged { .. }
+            | Change::RuleDeleted(_)
+            | Change::Keep(..)
+            | Change::Retire { .. }
+            | Change::Instructions { .. } => Err(Why::NotReversible),
+        }
+    }
+
+    /// Where `chat`'s changes come from, for a rule: chats, or the automation it runs; none for
+    /// an automation's chat that doesn't say which (kept before it was said), which no rule covers.
+    pub(in crate::session::ai::assistant) fn allow_source(chat: &Chat) -> Option<AllowSource> {
+        match (&chat.automation, chat.automation_origin) {
+            (Some(name), _) => Some(AllowSource::Automation { name: name.clone() }),
+            (None, Some(_)) => None,
+            (None, None) => Some(AllowSource::Chats),
+        }
+    }
+
+    /// Whether `change`, proposed by `call` in `chat`, is made unasked or asked, and why: the
+    /// checks of [`crate::allowing::verdict`], in its fixed order.
+    fn verdict_on(&self, chat: &Chat, call: &AiToolCall, change: &Change) -> Verdict {
+        let paused = self.prefs.ai.always_paused;
+        if paused || chat.started_by_mail {
+            return Verdict::Ask(if paused { Why::Paused } else { Why::StartedByMail });
+        }
+        if let Some(v) = self.thread_grant_for(chat, change) {
+            return v;
+        }
+        let (actions, accounts) = match self.allowable(change) {
+            Ok(a) => a,
+            Err(why) => return Verdict::Ask(why),
+        };
+        let Some(source) = Self::allow_source(chat) else { return Verdict::Ask(Why::NoRule) };
+        let asked = Asked {
+            paused,
+            started_by_mail: chat.started_by_mail,
+            actions: &actions,
+            accounts: &accounts,
+            source: &source,
+            plugin_permits: self.proposal_permitted(chat, call),
+            model_reads: accounts.iter().all(|a| self.readable_by(chat, a).is_ok()),
+            run: chat.made_unasked(),
+            messages: change.ids().len(),
+        };
+        crate::allowing::verdict(&self.prefs.ai.always, &asked)
+    }
+
+    /// The seam for a conversation the person approved (decision 1, the sending batch's): a
+    /// verdict for a change it covers. None yet: nothing is covered so.
+    fn thread_grant_for(&self, _chat: &Chat, _change: &Change) -> Option<Verdict> {
+        None
+    }
+
+    /// The changes `chat` proposed from run `start` on that a rule of the person's covers, made
+    /// now and kept in the run's changeset: their cards say so, and the model hears they were
+    /// made. The rest wait for the person. How many were made.
+    pub(in crate::session::ai::assistant) fn allow_by_policy(&mut self, chat: &mut Chat, start: usize) -> usize {
+        if self.prefs.ai.always.is_empty() || chat.started_by_mail {
+            return 0;
+        }
+        let ids: HashSet<String> = chat.runs.iter().skip(start).filter(|r| r.state == RunState::Proposed).map(|r| r.call.clone()).collect();
+        let mut open: Vec<AiToolCall> = chat.proposals().into_iter().filter(|c| ids.contains(&c.id) && !NEVER.contains(&c.name.as_str())).collect();
+        open.sort_by_key(|c| made_order(&c.name));
+        let planned = self.folders_proposed(chat);
+        let mut made = 0usize;
+        for c in open {
+            let Ok(change) = self.change_to_make(chat, &c.name, &c.input, &planned) else { continue };
+            let Verdict::Run { .. } = self.verdict_on(chat, &c, &change) else { continue };
+            if !chat.has_room() {
+                break;
+            }
+            let what = chat.run(&c.id).map(|r| r.what.clone()).unwrap_or_default();
+            let messages = change.ids().len();
+            let (state, result, found) = match self.make_recorded(chat, &c.id, &what, messages, MadeBy::Always, change) {
+                Ok((done, found)) => (RunState::Done, done, found),
+                Err(why) => (RunState::Failed, why, Vec::new()),
+            };
+            if let Some(r) = chat.run_mut(&c.id) {
+                r.state = state;
+                r.result = result;
+                r.found = found;
+                r.by_always = true;
+            }
+            made = made.saturating_add(1);
+        }
+        made
+    }
+
+    /// Whether `chat`'s proposal `call` could be always allowed from now on (the card's "Always
+    /// allow this"): one Undo puts back, not from a run arriving mail started; the rule it would
+    /// add, or why not.
+    pub(in crate::session::ai::assistant) fn always_offer(
+        &mut self,
+        chat: &Chat,
+        call: &AiToolCall,
+    ) -> Result<(Allowable, BTreeSet<String>, AllowSource), Why> {
+        if chat.started_by_mail {
+            return Err(Why::StartedByMail);
+        }
+        if NEVER.contains(&call.name.as_str()) {
+            return Err(Why::NotReversible);
+        }
+        let planned = self.folders_proposed(chat);
+        let change = self.change_to_make(chat, &call.name, &call.input, &planned).map_err(|_| Why::NotReversible)?;
+        let (actions, accounts) = self.allowable(&change)?;
+        let source = Self::allow_source(chat).ok_or(Why::NoRule)?;
+        // A mark of both read and flagged would need two rules: offered for one kind alone.
+        match actions.as_slice() {
+            [one] => Ok((one.clone(), accounts, source)),
+            _ => Err(Why::NotReversible),
+        }
+    }
+}

@@ -270,5 +270,6 @@ fn what_is_said() {
     assert!(ALWAYS_ASKED.contains("moving to Junk Email"), "{ALWAYS_ASKED}");
 }
 
+mod applying;
 mod chats;
 mod reversible;

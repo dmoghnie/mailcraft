@@ -240,7 +240,19 @@ and `cargo xtask sizes` enforces them.
   again then, on the messages it names (never the selection), and undone with Undo; a message it
   writes opens to be sent. One proposed beside a find or a read is put off (`RunState::PutOff`,
   no card), for the model to propose again with the rest, so a request's changes are approved
-  together. An event, a contact, a task or a note it adds or changes
+  together.
+- **Always allow.** `engine/src/allowing.rs` holds, with no I/O, which changes MailCraft's own AI
+  may make unasked: rules the person makes (`assistant.allow`, in `PERSON_ONLY`), each one kind of
+  change Undo puts back, its accounts, and chats or one automation by name, and the verdict in a
+  fixed order (paused, started by arriving mail, reversible, permitted, within the run's caps,
+  covered). `allowing/reach.rs` says which commands the assistant could ever reach
+  (`CommandSpec::reach`: reads, undoable or lasting, kept honest by guard tests over the whole
+  registry). After the put-off step, `make_calls` makes what a rule covers
+  (`assistant/changes/allowing.rs`); every change made, approved or not, is kept in the chat's
+  changesets with its serialized Undo records (`changes/changeset.rs`), sealed with the chat, so
+  `assistant.undoMade` and `assistant.undoRun` put it back after a restart too, best effort:
+  mail moved on since isn't forced back, and is said. Those made unasked stay off the window's
+  Undo list. An event, a contact, a task or a note it adds or changes
   (`session/ai/assistant/pim_changes/`) is made as the window's forms make one
   (`cmd::event_from`, `card_from`, `task_from`), in an account its model may read; what it
   changes or deletes is named as the chat found it. It invites and tells no one: a meeting with

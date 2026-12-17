@@ -104,7 +104,7 @@ impl Session {
         self.plugin_scope(Resources::Scripts, name)
     }
 
-    pub(super) fn proposal_permitted(&self, chat: &Chat, call: &AiToolCall) -> bool {
+    pub(in crate::session::ai::assistant) fn proposal_permitted(&self, chat: &Chat, call: &AiToolCall) -> bool {
         if chat.plugin_scope.is_some() && (self.assistant_profile(chat).is_err() || !self.plugin_chat_tool(chat, &call.name)) {
             return false;
         }

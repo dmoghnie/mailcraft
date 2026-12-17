@@ -157,6 +157,10 @@ impl Session {
             );
         }
         let label = self.agent_command(id)?;
+        // Approving with Always allow makes a rule: the person's alone, as `assistant.allow` is.
+        if id == "assistant.decide" && params.get("always").and_then(Value::as_bool) == Some(true) {
+            return Err(ALWAYS_PERSON_ONLY_SAID.into());
+        }
         if (id == "rules.serverSave" && self.server_save_sends_more(params)) || (id == "rules.serverSwitch" && self.server_switch_sends_more(params))
         {
             return Err(crate::session::server_rules::FORWARD_PERSON_ONLY.into());

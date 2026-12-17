@@ -13,6 +13,15 @@ use crate::session::{Compose, Undo};
 pub(in crate::session::ai::assistant) const SAVE_DRAFTS: &str = "drafts";
 
 impl Session {
+    /// The account a message written is saved in: the one it names, else the one that answers
+    /// the message it answers, else the one shown.
+    pub(in crate::session::ai::assistant) fn draft_account(&self, reply_to: Option<&MessageKey>, account: Option<&str>) -> Option<String> {
+        account
+            .map(str::to_string)
+            .or_else(|| reply_to.map(|k| self.sending_account(k.account.clone())))
+            .or_else(|| self.current_account().map(|a| self.sending_account(a.config.id.clone())))
+    }
+
     /// The message written, filed in its account's Drafts, with Undo deleting it again.
     pub(super) fn draft_named(
         &mut self,
@@ -27,10 +36,7 @@ impl Session {
             Some(k) => Some(self.shared_of(k).ok_or("the message it answers isn't there any more")?),
             None => None,
         };
-        let account = account
-            .or_else(|| reply_to.as_ref().map(|k| self.sending_account(k.account.clone())))
-            .or_else(|| self.current_account().map(|a| self.sending_account(a.config.id.clone())))
-            .ok_or("there's no account to save it in")?;
+        let account = self.draft_account(reply_to.as_ref(), account.as_deref()).ok_or("there's no account to save it in")?;
         let from = self.account(&account).map(|a| a.config.new_mail_from().to_string()).ok_or("there's no such account")?;
         let mut c = Compose {
             id: self.fresh_id(),

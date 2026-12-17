@@ -115,10 +115,25 @@ fn chats() -> Vec<CommandSpec> {
         CommandSpec::new("assistant.decide", "Approve or decline what MailCraft's AI proposed", WHERE, |s, v| {
             let chat = p::req_str(v, "chat")?.to_string();
             let approve = p::bool(v, "approve").ok_or_else(|| CmdError::Params("`approve` (bool) is required".into()))?;
-            let decided = s.assistant_decide(&chat, p::str(v, "call"), approve)?;
+            let always = p::bool(v, "always").unwrap_or(false);
+            let decided = s.assistant_decide(&chat, p::str(v, "call"), approve, always)?;
             Ok(json!({"decided": decided}))
         })
-        .params(r#"{"chat": string, "call"?: string (none: everything it proposed that waits), "approve": bool}"#),
+        .params(r#"{"chat": string, "call"?: string (none: everything it proposed that waits), "approve": bool, "always"?: bool (with approve and a call: that kind of change, in those accounts, from there, is made without asking from now on; only what Undo puts back; the person's alone)}"#),
+        CommandSpec::new("assistant.undoMade", "Undo a change MailCraft's AI made", WHERE, |s, v| {
+            let chat = p::req_str(v, "chat")?.to_string();
+            s.assistant_undo_made(&chat, Some(p::req_str(v, "call")?), None)
+        })
+        .params(r#"{"chat": string, "call": string} (what that call made, put back as far as it can be: {"undone": [what], "failed": [{"what", "why"}]})"#),
+        CommandSpec::new("assistant.undoRun", "Undo all a reply of MailCraft's AI made", WHERE, |s, v| {
+            let chat = p::req_str(v, "chat")?.to_string();
+            let turn = match v.get("turn") {
+                None | Some(Value::Null) => None,
+                Some(t) => Some(t.as_u64().and_then(|t| usize::try_from(t).ok()).ok_or_else(|| CmdError::Params("`turn` is a turn's place, from 0".into()))?),
+            };
+            s.assistant_undo_made(&chat, None, turn)
+        })
+        .params(r#"{"chat": string, "turn"?: number (the person's turn that began it; none: the last reply that changed anything)} (newest first, as far as each can be put back: a message moved since isn't forced; {"undone": [what], "failed": [{"what", "why"}]})"#),
         CommandSpec::new("assistant.stop", "Stop MailCraft's AI in a chat", WHERE, |s, v| {
             let chat = p::req_str(v, "chat")?.to_string();
             Ok(json!({"stopped": s.assistant_stop(&chat)?}))

@@ -16,6 +16,8 @@ use super::*;
 use crate::Session;
 use crate::session::MoveTarget;
 
+mod allowing;
+mod changeset;
 mod draft;
 mod follow_up;
 mod instructions;
@@ -23,6 +25,8 @@ mod new_folder;
 mod new_rule;
 mod rule_changes;
 
+pub(super) use changeset::MADE_BY_ALWAYS;
+pub use changeset::{Changeset, MadeBy};
 pub(super) use draft::SAVE_DRAFTS;
 pub(super) use follow_up::{FOLLOW_UP, FollowUpHow};
 pub(super) use instructions::{CHANGE_INSTRUCTIONS, tool as instructions_tool};

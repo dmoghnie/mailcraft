@@ -111,6 +111,17 @@ pub struct Chat {
     /// An arriving message started this chat. Its scripts cannot open web connections.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub started_by_mail: bool,
+    /// The automation it runs, by name (an automation's chat): Always allow's rules for that
+    /// automation apply here, never matched by the chat's title.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub automation: Option<String>,
+    /// What each run changed, approved or under Always allow, with what puts it back.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub changesets: Vec<changes::Changeset>,
+    /// What the person undid of its changes since they last spoke: told the model with what they
+    /// say next, so it doesn't make them again.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub undone_note: Option<String>,
     pub id: String,
     pub title: String,
     /// When it was begun, and last changed (Unix seconds).
@@ -384,6 +395,12 @@ pub struct ToolRun {
     /// (the model's own are made from its call).
     #[serde(default, skip_serializing_if = "Value::is_null")]
     pub input: Value,
+    /// A change made under the person's Always allow, unasked.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_always: bool,
+    /// A change made, undone since from its chat (its card's Undo, or Undo all).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub undone: bool,
 }
 
 /// A chat as listed: its name and dates, without what was said.

@@ -203,6 +203,8 @@ impl Session {
             result,
             part_of: Some(script.call.id.clone()),
             input: Value::Null,
+            by_always: false,
+            undone: false,
         };
         match chat.run_mut(&run.call) {
             Some(r) => *r = run,
