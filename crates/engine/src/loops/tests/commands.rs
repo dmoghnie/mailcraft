@@ -63,6 +63,19 @@ fn tracking_refuses_what_it_cant_follow() {
     assert!(s.loop_items().is_empty());
 }
 
+/// A message whose subject is longer than a goal may be is still tracked, its subject cut to
+/// one: the goal wasn't the person's to make shorter.
+#[test]
+fn a_long_subject_is_cut_to_a_goal() {
+    let mut s = sample_session("loops-track-long");
+    let k = s.list.first().map(|m| m.key.to_id()).unwrap();
+    if let Some(m) = s.list.first_mut() {
+        std::sync::Arc::make_mut(m).subject = "s".repeat(GOAL_MOST * 3);
+    }
+    let got = track(&mut s, json!({"key": k}));
+    assert_eq!(got["goal"].as_str().map(|g| g.chars().count()), Some(GOAL_MOST));
+}
+
 /// The person closes, reopens, pauses and resumes a loop; deletes it once it's closed.
 #[test]
 fn the_person_closes_reopens_pauses_and_deletes_a_loop() {

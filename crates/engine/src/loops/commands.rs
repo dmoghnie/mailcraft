@@ -59,10 +59,12 @@ fn track(s: &mut Session, v: &Value) -> CmdResult {
         return Ok(json!({"loop": brief(l), "already": true}));
     }
     let wake = p::str(v, "deadline").map(|d| deadline(s, d)).transpose()?.map(|at| Wake { at, why: WakeWhy::NoReplyBy });
-    let goal = p::str(v, "goal").map(str::trim).filter(|g| !g.is_empty()).unwrap_or(&m.subject);
-    if goal.chars().count() > GOAL_MOST {
+    let given = p::str(v, "goal").map(str::trim).filter(|g| !g.is_empty());
+    if given.is_some_and(|g| g.chars().count() > GOAL_MOST) {
         return Err(CmdError::Params(format!("`goal`: at most {GOAL_MOST} characters")));
     }
+    // A subject longer than a goal may be (it's the sender's) is cut to one.
+    let goal = given.unwrap_or(&m.subject);
     let account = key.account.clone();
     let own = |a: &str| s.is_own_address(&account, a);
     let people = if own(&m.from.email) {
