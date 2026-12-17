@@ -180,4 +180,27 @@ mod tests {
         s.portable = true;
         assert_eq!(handed_kept_on_close(&s), std::time::Duration::ZERO);
     }
+
+    /// Put together with no window and no data files (a bare context, as a process that draws
+    /// nothing has): the window's own steps run before the settings come back, `--light` or
+    /// `--dark` wins over them, and with no data folder no agents' store starts.
+    #[test]
+    fn it_is_put_together_without_a_window() {
+        let ctx = egui::Context::default();
+        let opened = desktop::boot::Opened { store: None, session: None, moved: None };
+        let parts = Parts {
+            made: Made { clock: Clock::new(0, 0), portable: false, build_sha: None },
+            root: None,
+            desktop: Desktop::default(),
+            saved_ui: Some(serde_json::json!({ "dark": false, "language": "de" })),
+            theme: Some(true),
+            organisation: (mailcraft_engine::policy::Organisation::default(), None),
+        };
+        let assembled = assemble(&ctx, opened, parts, |app| app.ui.language = "fr".into());
+        assert_eq!(assembled.app.ui.language, "de", "the settings came back before the window's own steps");
+        assert_eq!(assembled.app.ui.dark, Some(true), "--dark is over the settings");
+        assert!(assembled.app.session.store.is_none());
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+        assert!(assembled.agent_events.is_none(), "no data folder, no agents' store");
+    }
 }
