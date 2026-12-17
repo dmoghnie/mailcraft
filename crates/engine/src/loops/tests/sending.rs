@@ -218,6 +218,8 @@ fn a_mail_woken_run_that_read_other_mail_is_asked() {
         result: String::new(),
         part_of: None,
         input: serde_json::Value::Null,
+        by_always: false,
+        undone: false,
     };
     let woken = |messages| crate::Chat { id: "c1".into(), started_by_mail: true, runs: vec![run(messages)], ..crate::Chat::default() };
     let l = dana_loop(1, &account, true);

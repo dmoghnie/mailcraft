@@ -13,9 +13,9 @@ mod commands;
 mod keeping;
 mod open;
 mod reports;
+mod sending;
 mod triggers;
 mod waking;
-mod sending;
 
 pub use keeping::{CLOSED_KEPT_DAYS, KEPT_MOST, OPEN_MOST};
 pub use mailcraft_model::loops::*;

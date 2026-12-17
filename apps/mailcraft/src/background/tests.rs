@@ -235,7 +235,13 @@ fn the_next_pass_is_due_as_asked() {
 fn what_automations_proposed_is_noted_for_the_window() {
     use mailcraft_engine::{AutomationReport, ReportSaid};
     let root = folder("proposed");
-    let report = |chat: Option<&str>, said: ReportSaid| AutomationReport { name: "Chase quotes".into(), chat: chat.map(str::to_string), said };
+    let report = |chat: Option<&str>, said: ReportSaid| AutomationReport {
+        name: "Chase quotes".into(),
+        chat: chat.map(str::to_string),
+        said,
+        made: 0,
+        waiting: 0,
+    };
     proposals::note(
         &root,
         &[

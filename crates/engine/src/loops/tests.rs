@@ -11,8 +11,8 @@ mod approving;
 mod commands;
 mod keeping;
 mod reports;
-mod triggers;
 mod sending;
+mod triggers;
 
 const NOW: i64 = 1_800_000_000;
 const DAY: i64 = 86_400;
@@ -63,6 +63,8 @@ fn contract_loop(s: &mut Session, account: &str, state: LoopState) -> String {
         at: TODAY - HOUR,
         by: SentBy::Agent,
         recipients: vec![rcpt("dana@client.example"), rcpt("lee@client.example")],
+        subject: "Contract".into(),
+        counted: false,
     };
     let approval = ThreadApproval {
         account: account.into(),

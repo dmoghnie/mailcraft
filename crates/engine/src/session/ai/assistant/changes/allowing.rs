@@ -58,7 +58,10 @@ impl Session {
             | Change::RuleDeleted(_)
             | Change::Keep(..)
             | Change::Retire { .. }
-            | Change::Instructions { .. } => Err(Why::NotReversible),
+            | Change::Instructions { .. }
+            // A message in an open loop goes out through its thread approval (`loops/sending.rs`),
+            // never through Always allow: sending is always asked otherwise.
+            | Change::LoopSend(_) => Err(Why::NotReversible),
         }
     }
 
@@ -179,3 +182,6 @@ impl Session {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

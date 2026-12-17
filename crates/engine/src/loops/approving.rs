@@ -69,7 +69,7 @@ fn approve(s: &mut Session, v: &Value) -> CmdResult {
     }
     .sound();
     s.loop_update(id, |l| l.approval = Some(approval))?;
-    let decided = s.assistant_decide(&chat, Some(&call), true);
+    let decided = s.assistant_decide(&chat, Some(&call), true, false);
     let after = s.loop_item(id)?;
     if decided.is_ok() && matches!(after.state, LoopState::Sending { .. } | LoopState::Sent) {
         // The message approved begins (or goes on) the conversation approved: its follow-ups
@@ -97,7 +97,7 @@ fn decline(s: &mut Session, v: &Value) -> CmdResult {
     let item = s.loop_item(id)?;
     let (chat, call) = waiting(&item)?;
     // Declined on its card, the loop moves on with it; a chat gone, it moves on here.
-    if let Err(e) = s.assistant_decide(&chat, Some(&call), false) {
+    if let Err(e) = s.assistant_decide(&chat, Some(&call), false, false) {
         log::debug!("a loop's proposal couldn't be declined in its chat: {e}");
     }
     if waiting(&s.loop_item(id)?).is_ok_and(|w| w == (chat, call)) {
