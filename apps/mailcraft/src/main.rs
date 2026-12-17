@@ -37,6 +37,7 @@ use window::start_again;
 use window::{ClipboardKeys, app_icon, clipboard_files, clipboard_html, drag_out, read_clipboard};
 use window::{display, graphics};
 
+mod background;
 mod desktop;
 mod platform;
 mod self_update;
@@ -273,7 +274,7 @@ impl App {
         if let Some(w) = &mut self.settings {
             w.close();
         }
-        startup::assemble::seal(app);
+        startup::assemble::seal(app, true);
         // Every way of quitting comes here, and nothing after it is needed: the window's state is
         // saved, the log written and the data files keep what they committed.
         if ends_before_teardown(cfg!(target_os = "macos"), self.lost.as_ref().is_some_and(graphics::LostWatch::lost)) {
@@ -334,8 +335,11 @@ fn main() -> eframe::Result {
     mailcraft_ui_egui::set_clipboard_html(|| clipboard_html().map(desktop::office_pictures));
     let launch = Launch::resolve(args, opened);
     // `mailcraft --background on|off|status` from a terminal (design H): said there, and no window
-    // opens. The system's own start for work in the background ends here too, for now.
+    // opens. The system's own start (`--background` alone) works with no window (`background.rs`).
     if let Some(word) = platform::background_agent::asked(&launch.args) {
+        if word == platform::background_agent::Word::Run {
+            std::process::exit(background::main(&launch));
+        }
         let place = platform::background_agent::Place {
             portable: launch.portable.dir.is_some(),
             sample: launch.sample,
@@ -680,6 +684,10 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                     app.session.print_typeface = Some(std::sync::Arc::new(desktop::fonts::print_face));
                     app.install_fonts(ctx, ui_font);
                 });
+                // What automations proposed while MailCraft was closed, told once (design H).
+                if let Some(r) = &root {
+                    app.proposed_while_closed(&platform::background_agent::proposals::take(r));
+                }
                 desktop::start::commands(&mut app, &args);
                 handed.give(&mut app);
                 // From here the open message's body is read and parsed on a thread of its own (the

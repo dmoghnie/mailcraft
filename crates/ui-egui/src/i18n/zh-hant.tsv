@@ -289,6 +289,8 @@
 	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS 已在「系統設定 › 一般」中允許在背景執行的 App 裡關閉 MailCraft。請在那裡將其開啟，以便登入時啟動。
 	Open System Settings	打開系統設定
 	System Settings couldn't be opened: {error}	無法打開系統設定：{error}
+	While MailCraft was closed, an automation proposed a change for you to approve, in MailCraft's AI.	MailCraft 關閉期間，一項自動化在 MailCraft 的 AI 中提出了一項待你核准的變更。
+	While MailCraft was closed, automations proposed {n} changes for you to approve, in MailCraft's AI.	MailCraft 關閉期間，自動化在 MailCraft 的 AI 中提出了 {n} 項待你核准的變更。
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	它會像關閉視窗時一樣，在視窗收起的情況下檢查並提示新郵件。為開啟連結或檔案而啟動時，它會開啟視窗。
 	Show the unread mail on its icon	在圖示上顯示未讀郵件
 	How many unread messages the Inboxes have, in the corner of MailCraft's icon in the notification area	收件匣中未讀郵件的數量，顯示在通知區域中 MailCraft 圖示的角落

@@ -289,6 +289,8 @@
 	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS כיבתה את MailCraft בין היישומים שמורשים לפעול ברקע, בהגדרות המערכת › כללי. הפעילו אותו שם כדי שיופעל בעת הכניסה.
 	Open System Settings	פתיחת הגדרות המערכת
 	System Settings couldn't be opened: {error}	לא ניתן היה לפתוח את הגדרות המערכת: {error}
+	While MailCraft was closed, an automation proposed a change for you to approve, in MailCraft's AI.	בזמן ש-MailCraft היה סגור, אוטומציה הציעה שינוי שממתין לאישורכם בבינה המלאכותית של MailCraft.
+	While MailCraft was closed, automations proposed {n} changes for you to approve, in MailCraft's AI.	בזמן ש-MailCraft היה סגור, אוטומציות הציעו {n} שינויים שממתינים לאישורכם בבינה המלאכותית של MailCraft.
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	הוא בודק דואר ומודיע עליו כשהחלון שלו מוסתר, כמו כשהוא סגור. כשהוא מופעל כדי לפתוח קישור או קובץ, הוא פותח את החלון.
 	Show the unread mail on its icon	הצגת הדואר שלא נקרא על הסמל שלו
 	How many unread messages the Inboxes have, in the corner of MailCraft's icon in the notification area	כמה הודעות שלא נקראו יש בתיבות הדואר הנכנס, בפינת הסמל של MailCraft באזור ההודעות

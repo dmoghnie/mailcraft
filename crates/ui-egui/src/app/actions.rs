@@ -10,6 +10,7 @@ mod printing;
 mod saving;
 mod security;
 mod spelling;
+mod while_closed;
 
 use crate::*;
 
@@ -275,6 +276,9 @@ pub enum Action {
     },
 }
 
+/// The most automations' runs kept for the background process between its passes.
+const KEPT_REPORTS_MOST: usize = 64;
+
 impl MailApp {
     /// New mail: a desktop notification and the unread count in the window title.
     pub(crate) fn announce(&mut self, ctx: &egui::Context) {
@@ -348,6 +352,9 @@ impl MailApp {
         }
         // The runs of automations that ended (AI settings, Automations).
         for r in self.session.take_automation_reports() {
+            if let Some(kept) = self.ui.kept_reports.as_mut().filter(|k| k.len() < KEPT_REPORTS_MOST) {
+                kept.push(r.clone());
+            }
             let body = self.automation_said(&r);
             self.notify_mail(ctx, &tf!("{name} ran", name = r.name), &body, Vec::new(), None, false, false);
         }

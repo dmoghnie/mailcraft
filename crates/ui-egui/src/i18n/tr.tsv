@@ -289,6 +289,8 @@
 	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS, MailCraft'ı arka planda çalışmasına izin verilen uygulamalar arasında kapattı: Sistem Ayarları › Genel. Oturum açılışında başlaması için orada açın.
 	Open System Settings	Sistem Ayarları'nı aç
 	System Settings couldn't be opened: {error}	Sistem Ayarları açılamadı: {error}
+	While MailCraft was closed, an automation proposed a change for you to approve, in MailCraft's AI.	MailCraft kapalıyken bir otomasyon, MailCraft'ın yapay zekâsında onayınızı bekleyen bir değişiklik önerdi.
+	While MailCraft was closed, automations proposed {n} changes for you to approve, in MailCraft's AI.	MailCraft kapalıyken otomasyonlar, MailCraft'ın yapay zekâsında onayınızı bekleyen {n} değişiklik önerdi.
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	Penceresi kapatıldığındaki gibi kaldırılmışken postayı denetler ve duyurur. Bir bağlantıyı veya dosyayı açmak için başlatıldığında pencereyi açar.
 	Show the unread mail on its icon	Okunmamış postayı simgesinde göster
 	How many unread messages the Inboxes have, in the corner of MailCraft's icon in the notification area	Gelen Kutularındaki okunmamış ileti sayısı, bildirim alanındaki MailCraft simgesinin köşesinde

@@ -27,6 +27,8 @@ use super::sign_in;
 mod linux;
 #[cfg(any(target_os = "macos", test))]
 mod macos;
+pub(crate) mod proposals;
+pub(crate) mod status;
 #[cfg(test)]
 mod tests;
 #[cfg(any(windows, test))]
@@ -45,10 +47,10 @@ pub(crate) const ARGUMENT: &str = "--background";
 pub(crate) const LABEL: &str = "io.github.zidan44.MailCraft.background";
 /// Where it's offered yet: a Mac.
 const SYSTEM_READY: bool = cfg!(target_os = "macos");
-/// Whether this build has the background process itself (design H's next step). Until it does,
-/// turning it on would install an entry whose start ends at once, and say it works when it
-/// doesn't: it isn't offered.
-const RUNNER_BUILT: bool = false;
+/// Whether this build has the background process itself (`background.rs`). Without it, turning
+/// it on would install an entry whose start ends at once, and say it works when it doesn't: it
+/// wasn't offered.
+const RUNNER_BUILT: bool = true;
 
 /// What the system starts: this program with [`ARGUMENT`], and the data folder when it was
 /// chosen at start (`--data`, `MAILCRAFT_DATA`: the system's start has neither).
@@ -191,9 +193,8 @@ pub(crate) fn terminal(word: Word, place: &Place) -> (String, bool) {
     let not_offered = place.not_offered();
     let entry = place.entry();
     match (word, place.root, entry) {
-        // The background process comes with the next step of design H; until then the system's
-        // start ends at once (and a launch agent's exit 0 isn't started again).
-        (Word::Run, _, _) => ("work in the background isn't part of this build yet".to_string(), true),
+        // The system's start works (`background::main`), and isn't answered here.
+        (Word::Run, _, _) => ("work in the background is started by the system".to_string(), true),
         (_, None, _) => ("there's no data folder (the system names no place for it)".to_string(), false),
         (_, _, None) => ("MailCraft's own program file can't be found".to_string(), false),
         (Word::Status, Some(root), Some(entry)) => (status(&entry, root, not_offered), true),

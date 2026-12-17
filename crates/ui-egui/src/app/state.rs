@@ -108,6 +108,9 @@ pub struct UiState {
     pub(crate) sign_in_again: bool,
     /// File › Options showed at the last frame: opened, it asks the system again.
     pub(crate) sign_in_in_options: bool,
+    /// The automations' runs told of, kept for the background process to note what waits for the
+    /// person (none: not kept, as in the window).
+    pub(crate) kept_reports: Option<Vec<mailcraft_engine::AutomationReport>>,
     /// The window was closed to the notification area and is hidden.
     pub(crate) in_tray: bool,
     /// A notification's `mailcraft:` link handed over (issue #273): shown, as a click on it is,

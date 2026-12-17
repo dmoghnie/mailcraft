@@ -289,6 +289,8 @@
 	macOS has MailCraft turned off among the apps allowed in the background, in System Settings › General. Turn it on there to have it start as you sign in.	macOS tiene MailCraft desactivado entre las apps permitidas en segundo plano, en Ajustes del Sistema › General. Actívalo allí para que se inicie al iniciar sesión.
 	Open System Settings	Abrir Ajustes del Sistema
 	System Settings couldn't be opened: {error}	No se pudo abrir Ajustes del Sistema: {error}
+	While MailCraft was closed, an automation proposed a change for you to approve, in MailCraft's AI.	Mientras MailCraft estaba cerrado, una automatización propuso un cambio para que lo apruebes, en la IA de MailCraft.
+	While MailCraft was closed, automations proposed {n} changes for you to approve, in MailCraft's AI.	Mientras MailCraft estaba cerrado, las automatizaciones propusieron {n} cambios para que los apruebes, en la IA de MailCraft.
 	It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window.	Comprueba el correo y lo anuncia con la ventana guardada, como cuando se cierra. Si se inicia para abrir un enlace o un archivo, abre la ventana.
 	Show the unread mail on its icon	Mostrar el correo sin leer en su icono
 	How many unread messages the Inboxes have, in the corner of MailCraft's icon in the notification area	Cuántos mensajes sin leer tienen las bandejas de entrada, en la esquina del icono de MailCraft en el área de notificación

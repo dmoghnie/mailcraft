@@ -81,8 +81,14 @@ pub(crate) fn assemble(ctx: &egui::Context, opened: desktop::boot::Opened, parts
                 meanings
             });
             let mut pool = Pool::new(store, creds);
-            // The open window's connection for agents and its key: never in a backup.
-            pool.leave_out_of_backups(&[craft_control::agents::CONNECTION_FILE, craft_control::agents::TOKEN_FILE]);
+            // The open window's connection for agents and its key, and what work in the
+            // background is doing and noted for the window: never in a backup.
+            pool.leave_out_of_backups(&[
+                craft_control::agents::CONNECTION_FILE,
+                craft_control::agents::TOKEN_FILE,
+                crate::platform::background_agent::status::FILE,
+                crate::platform::background_agent::proposals::FILE,
+            ]);
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             let pool = {
                 let mut pool = pool;
@@ -134,16 +140,32 @@ pub(crate) fn let_agents_go(
     drop(agent_events.take());
 }
 
+/// How long MailCraft waits, as it ends, for messages being sent to be sent: less than a window
+/// starting waits for work in the background to let the data folder go
+/// (`presence::YIELD_WAIT`).
+const SENDS_WAIT: std::time::Duration = std::time::Duration::from_secs(25);
+
 /// MailCraft's data files sealed as it ends, once the agents are let go and the settings
-/// written: an import paused, what other apps were handed cleared, the log written.
-pub(crate) fn seal(app: &mut MailApp) {
+/// written: an import paused, the messages being sent waited for, what other apps were handed
+/// cleared (`handed`: work in the background hands them nothing, and leaves the window's alone),
+/// the log written.
+pub(crate) fn seal(app: &mut MailApp, handed: bool) {
     // An import running pauses: what it read is written before the data files are sealed
     // below (waited for 10 seconds at most; an import stuck longer is let go).
     app.backend.shutdown();
+    let s = &app.session;
+    // Ended mid-send, a message the server took would still be in the Outbox, and the next
+    // MailCraft on this data folder (the window, or work in the background) would send it again.
+    if let Some(store) = &s.store
+        && !mailcraft_net::worker::wait_for_sends(store, SENDS_WAIT)
+    {
+        log::warn!("closing: a message was still being sent after {} s", SENDS_WAIT.as_secs());
+    }
     // Files handed to other apps (attachments opened, messages printed, pictures made of
     // them) go with MailCraft (issue #336); one an app still holds open stays, for later.
-    let s = &app.session;
-    mailcraft_engine::store::clear_scratch(handed_kept_on_close(s));
+    if handed {
+        mailcraft_engine::store::clear_scratch(handed_kept_on_close(s));
+    }
     // The data files sealed, so quitting just after a write (a message marked read) or
     // during an import doesn't cost a full check of the file at the next start. Closing them
     // would, but the accounts' threads hold the store too and are let go, not waited for.
