@@ -125,3 +125,33 @@ fn deciding_from_the_review_inbox_is_the_persons_alone() {
     assert!(s.assistant_exposed("review.decide", &json!({})).is_err());
     assert!(s.agent_may_run("review.list", &json!({})).is_ok());
 }
+
+/// What may go only on its own is checked itself, not looked up in the list: the list stops at
+/// 500, and a delete from a run arriving mail started, past it, is still refused with others.
+#[test]
+fn one_past_the_list_is_still_never_approved_in_bulk() {
+    let mut s = ready("review-past-the-list");
+    let story = id_of(&mut s, STORYBOARD);
+    let first = proposing(&mut s, &[("mark_messages", json!({"ids": [story], "flagged": true}))]);
+    // 500 more of the person's own, waiting: the list is full before the mail's run.
+    let mut kept = s.ai.assistant.chat(&first).cloned().unwrap();
+    for n in 1..=500 {
+        let mark = AiToolCall { id: format!("call_m{n}"), name: "mark_messages".into(), input: json!({"ids": [story], "read": n % 2 == 0}) };
+        kept.turns.last_mut().unwrap().turn.calls.push(mark.clone());
+        kept.runs.push(crate::ToolRun { call: mark.id.clone(), ..kept.runs[0].clone() });
+    }
+    s.chat_put_for_tests(kept);
+    questions(&mut s);
+    s.run("automation.save", &json!({"name": "Bills", "job": "File the bills", "when": {"kind": "arrives"}})).unwrap();
+    arrives(&mut s, 9_001, "Invoice 42");
+    let (q, _) = question(&mut s);
+    let c = newest(&mut s);
+    calls(&mut s, q, "", &[("delete_messages", json!({"ids": [story]}))]);
+    assert!(!listed(&mut s).iter().any(|i| i["chat"] == c.as_str()), "past the list");
+
+    let both = json!([{"chat": first, "call": "call_0"}, {"chat": c, "call": "call_0"}]);
+    let refused = s.run("review.decide", &json!({"items": both, "approve": true})).unwrap_err();
+    assert!(refused.to_string().contains("on its own"), "{refused}");
+    assert_eq!(state(&mut s, &c, "call_0"), "proposed", "nothing decided");
+    assert_eq!(message(&mut s, "INBOX", STORYBOARD).key.folder, "INBOX", "nothing deleted");
+}

@@ -92,6 +92,16 @@ impl Session {
         v
     }
 
+    /// What proposal `call` of chat `chat` does, when it's approved on its own only (not "bulk");
+    /// none when it may go with others, or nothing waits for it (deciding it fails then).
+    fn review_alone(&mut self, chat: &str, call: &str) -> Option<String> {
+        let chat = self.assistant_chat(chat).ok()?.clone();
+        let proposed = chat.proposals().into_iter().find(|c| c.id == call)?;
+        let planned = self.folders_proposed(&chat);
+        let item = self.review_item(&chat, &proposed, &planned, chat.updated);
+        (item["bulk"] == false).then(|| item["what"].as_str().unwrap_or_default().to_string())
+    }
+
     /// `review.decide`: `items` approved (`approve`) or declined, chat by chat. Several are
     /// approved together only when each may be ("bulk"); `always` goes with one alone.
     fn review_decide(&mut self, v: &Value) -> CmdResult {
@@ -111,12 +121,13 @@ impl Session {
         if always && wanted.len() != 1 {
             return Err(CmdError::Params("`always` goes with approving one item".into()));
         }
+        // Each checked itself, not looked up in what `review.list` gives: that stops at
+        // LISTED_MOST, and one past it would go with the others unchecked.
         if approve && wanted.len() > 1 {
-            let listed = self.review_items();
-            let alone = listed.iter().find(|i| i["bulk"] == false && wanted.iter().any(|(c, k)| i["chat"] == c.as_str() && i["call"] == k.as_str()));
-            if let Some(i) = alone {
-                let what = i["what"].as_str().unwrap_or_default();
-                return Err(CmdError::Disabled(format!("“{what}” is approved on its own, not with others: nothing was decided")));
+            for (c, k) in &wanted {
+                if let Some(what) = self.review_alone(c, k) {
+                    return Err(CmdError::Disabled(format!("“{what}” is approved on its own, not with others: nothing was decided")));
+                }
             }
         }
         let mut decided = 0usize;
