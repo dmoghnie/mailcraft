@@ -3635,3 +3635,58 @@ count	occurrences	keer
 	woken by mail, it read mail outside this conversation	gewekt door een bericht, heeft de AI mail buiten dit gesprek gelezen
 	too many sent from this account in the last hour	er zijn het afgelopen uur te veel berichten van dit account verzonden
 	too many sent from this account today	er zijn vandaag te veel berichten van dit account verzonden
+	Preference	Voorkeur
+	Commitment	Toezegging
+	Change a memory	Herinnering wijzigen
+	Add a memory	Herinnering toevoegen
+	Kind	Soort
+	What it's about	Waar het over gaat
+	Everything	Alles
+	An account	Een account
+	A person	Een persoon
+	A project	Een project
+	A deal	Een deal
+	Pinned: told to every chat	Vastgezet: aan elke chat verteld
+	Your own words: from no account's mail	Uw eigen woorden: uit de e-mail van geen enkel account
+	From the mail of {accounts}: a model is told it only where that mail may go	Uit de e-mail van {accounts}: alleen verteld aan een model waar die e-mail heen mag
+	Their address	Het adres
+	The project's name	Naam van het project
+	Delete all memory?	Al het geheugen verwijderen?
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	Alles wat de AI van MailCraft onthoudt wordt verwijderd, ook uw schrijfstijl en het overzicht van de wijzigingen. Dit kan niet ongedaan worden gemaakt.
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	Wat de AI van MailCraft tussen chats bewaart: feiten over uw werk, de mensen met wie u te maken hebt en hoe u dingen graag gedaan ziet
+	Memory	Geheugen
+	Let MailCraft's AI remember	De AI van MailCraft laten onthouden
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	Ze schrijft herinneringen terwijl ze werkt, zonder te vragen. Elke herinnering staat hier, om te wijzigen, ongedaan te maken of te verwijderen. Een herinnering uit de e-mail van een account gaat alleen naar een model waar de e-mail van dat account heen mag
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	Alles wat ze onthoudt, uw schrijfstijl en het overzicht van de wijzigingen. Dit kan niet ongedaan worden gemaakt
+	Delete all memory	Al het geheugen verwijderen
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	Het geheugen is versleuteld met een sleutel die de sleutelhanger van deze computer niet heeft. Het opent alleen op de computer waarop het is bewaard.
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	Geschreven tijdens runs die binnenkomende e-mail startte, of geleerd uit uw beslissingen. Geen ervan wordt gebruikt totdat u hem bewaart
+	To review	Te beoordelen
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	Vastgezette worden aan elke chat verteld; de andere zoekt de AI van MailCraft op wanneer ze die nodig heeft
+	Memories	Herinneringen
+	No memory matches that	Geen herinnering komt overeen
+	Nothing remembered yet	Nog niets onthouden
+	{n} more: narrow what's looked for	Nog {n}: verfijn de zoekopdracht
+	Something for MailCraft's AI to keep in mind, in your own words	Iets voor de AI van MailCraft om te onthouden, in uw eigen woorden
+	Find a memory	Herinnering zoeken
+	All kinds	Alle soorten
+	From the mail of {accounts}	Uit de e-mail van {accounts}
+	Project “{name}”	Project ‘{name}’
+	Written by you	Door u geschreven
+	Written by MailCraft's AI	Door de AI van MailCraft geschreven
+	Written by the automation “{name}”	Door de automatisering ‘{name}’ geschreven
+	Learned from your decisions	Geleerd uit uw beslissingen
+	What MailCraft's AI remembered, changed or forgot lately, to undo	Wat de AI van MailCraft onlangs onthield, wijzigde of vergat, om ongedaan te maken
+	Recent changes	Recente wijzigingen
+	Changed since	Sindsdien gewijzigd
+	Remembered “{text}”	‘{text}’ onthouden
+	Changed “{text}”	‘{text}’ gewijzigd
+	Forgot “{text}”	‘{text}’ vergeten
+	Memory deleted	Herinnering verwijderd
+	All memory deleted	Al het geheugen is verwijderd
+	Undone	Ongedaan gemaakt
+	Looked in memory	In het geheugen gekeken
+	Remembered	Onthouden
+	Changed a memory	Herinnering gewijzigd
+	Forgot a memory	Herinnering vergeten
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Geleerd uit de verzonden e-mail van {accounts}: alleen verteld aan een model waar hun e-mail heen mag

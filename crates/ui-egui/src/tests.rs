@@ -534,6 +534,8 @@ pub(crate) fn tour() {
             Dialog::Replies { chat: None },
             Dialog::RevokeBrowser { chat: "chat".into(), page: 1, script: "check_proof".into() },
             Dialog::Skill(Box::default()),
+            Dialog::Memory(Box::default()),
+            Dialog::ClearMemory,
             Dialog::AiModel(Box::new(crate::dialogs::AiModelForm {
                 id: Some("p1".into()),
                 name: "Ollama".into(),

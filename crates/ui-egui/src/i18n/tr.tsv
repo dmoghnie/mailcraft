@@ -3640,3 +3640,58 @@ count	occurrences	kez
 	woken by mail, it read mail outside this conversation	bir iletiyle uyanan yapay zekâ bu konuşmanın dışındaki postaları okudu
 	too many sent from this account in the last hour	son bir saatte bu hesaptan çok fazla ileti gönderildi
 	too many sent from this account today	bugün bu hesaptan çok fazla ileti gönderildi
+	Preference	Tercih
+	Commitment	Taahhüt
+	Change a memory	Bir anıyı değiştir
+	Add a memory	Anı ekle
+	Kind	Tür
+	What it's about	Ne hakkında
+	Everything	Her şey
+	An account	Bir hesap
+	A person	Bir kişi
+	A project	Bir proje
+	A deal	Bir anlaşma
+	Pinned: told to every chat	Sabitlendi: her sohbete söylenir
+	Your own words: from no account's mail	Kendi sözleriniz: hiçbir hesabın postasından değil
+	From the mail of {accounts}: a model is told it only where that mail may go	{accounts} postasından: yalnızca o postanın gidebileceği bir modele söylenir
+	Their address	Adresi
+	The project's name	Projenin adı
+	Delete all memory?	Tüm bellek silinsin mi?
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	MailCraft'ın yapay zekâsının hatırladığı her şey silinir; yazı üslubunuz ve değişikliklerinin kaydı da. Bu geri alınamaz.
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	MailCraft'ın yapay zekâsının sohbetler arasında sakladıkları: işiniz, muhatap olduğunuz kişiler ve işlerin nasıl yapılmasını sevdiğiniz hakkında bilgiler
+	Memory	Bellek
+	Let MailCraft's AI remember	MailCraft'ın yapay zekâsının hatırlamasına izin ver
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	Çalışırken sormadan anılar yazar. Her biri burada listelenir; değiştirebilir, geri alabilir ya da silebilirsiniz. Bir hesabın postasından gelen anı yalnızca o hesabın postasının gidebileceği bir modele gider
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	Hatırladığı her şey, yazı üslubunuz ve değişikliklerinin kaydı. Bu geri alınamaz
+	Delete all memory	Tüm belleği sil
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	Bellek, bu bilgisayarın anahtar zincirinde olmayan bir anahtarla şifrelenmiş. Yalnızca saklandığı bilgisayarda açılır.
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	Gelen postanın başlattığı çalıştırmalar sırasında yazıldı ya da kararlarınızdan öğrenildi. Siz tutana kadar hiçbiri kullanılmaz
+	To review	İncelenecek
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	Sabitlenenler her sohbete söylenir; diğerlerine MailCraft'ın yapay zekâsı gerektiğinde bakar
+	Memories	Anılar
+	No memory matches that	Eşleşen anı yok
+	Nothing remembered yet	Henüz hatırlanan bir şey yok
+	{n} more: narrow what's looked for	{n} tane daha: aramayı daraltın
+	Something for MailCraft's AI to keep in mind, in your own words	MailCraft'ın yapay zekâsının aklında tutması gereken bir şey, kendi sözlerinizle
+	Find a memory	Anı bul
+	All kinds	Tüm türler
+	From the mail of {accounts}	{accounts} postasından
+	Project “{name}”	“{name}” projesi
+	Written by you	Sizin yazdığınız
+	Written by MailCraft's AI	MailCraft'ın yapay zekâsının yazdığı
+	Written by the automation “{name}”	“{name}” otomasyonunun yazdığı
+	Learned from your decisions	Kararlarınızdan öğrenildi
+	What MailCraft's AI remembered, changed or forgot lately, to undo	MailCraft'ın yapay zekâsının son zamanlarda hatırladıkları, değiştirdikleri ya da unuttukları; geri almak için
+	Recent changes	Son değişiklikler
+	Changed since	Sonradan değişti
+	Remembered “{text}”	“{text}” hatırlandı
+	Changed “{text}”	“{text}” değiştirildi
+	Forgot “{text}”	“{text}” unutuldu
+	Memory deleted	Anı silindi
+	All memory deleted	Tüm bellek silindi
+	Undone	Geri alındı
+	Looked in memory	Belleğe baktı
+	Remembered	Hatırladı
+	Changed a memory	Bir anıyı değiştirdi
+	Forgot a memory	Bir anıyı unuttu
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	{accounts} gönderilmiş postalarından öğrenildi: yalnızca postalarının gidebileceği bir modele söylenir

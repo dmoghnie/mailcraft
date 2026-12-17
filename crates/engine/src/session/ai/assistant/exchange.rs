@@ -104,7 +104,7 @@ impl Session {
         let ids: Vec<&str> = self.readable_accounts(profile).iter().map(|a| a.config.id.as_str()).collect();
         let standing = self.standing_said(profile, &ids);
         // A message it writes (write_message) is written as the person writes, as a draft is.
-        let style = self.style_said();
+        let (style, _) = self.style_told(profile);
         let style = if style.is_empty() { String::new() } else { format!("\n\nWhen you write a message for them:{style}") };
         let limits = limits::told(profile);
         format!(
@@ -266,8 +266,9 @@ impl Session {
         self.memory_load();
         let asked = self.assistant_profile(&chat).map_err(|e| (e, TraceEnd::Failed)).and_then(|p| {
             // What it's told of memory is taken once, and kept while it holds: the same each step.
-            // The mail its facts came from is in the chat now, as a recalled fact's is.
-            for source in self.memory_tell(&chat.id, &p) {
+            // The mail its facts came from is in the chat now, as a recalled fact's is; and the
+            // mail the style it's told was learned from.
+            for source in self.memory_tell(&chat.id, &p).into_iter().chain(self.style_told(&p).1) {
                 chat.holds(&source);
             }
             let (system, tools) = self.asked_with(&chat, &p);

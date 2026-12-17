@@ -1,14 +1,16 @@
 //! Options' AI cards: the models MailCraft's own AI may ask, how far each account's mail may go
-//! to them, the scripts it keeps, the MCP servers its scripts use, and the record of what went where. Nothing is sent until a model is added and an
+//! to them, the scripts it keeps, the MCP servers its scripts use, what it remembers, and the record of what went where. Nothing is sent until a model is added and an
 //! account's mail let go to it.
 
 mod browser;
 mod instructions;
 mod library;
+mod memory;
 mod replies;
 mod spending;
 
 pub(super) use instructions::instructions;
+pub(super) use memory::{changes as memory_changes, memory, remembered as memories, to_review as memory_to_review};
 pub(super) use replies::replies;
 pub(super) use spending::report as spending_report;
 
@@ -127,7 +129,7 @@ fn style(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
     setting(ui, t, false, tl!("Your writing style"), Some(about), |ui| {
         ui.vertical(|ui| {
             let id = egui::Id::unique("ai-style");
-            let saved = s.prefs.ai.style.clone();
+            let saved = s.style_shown()["style"].as_str().unwrap_or_default().to_string();
             let mut text: String = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or_else(|| saved.clone());
             let edit = crate::widgets::text_area(&mut text).hint_text(tl!("None yet")).desired_width(320.0).desired_rows(4).char_limit(STYLE_MOST);
             let r = ui.add(edit);
@@ -148,6 +150,17 @@ fn style(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
                 });
             } else if ui.button(tl!("Learn from my sent mail")).clicked() {
                 acts.push(Action::Run("ai.learnStyle", json!({})));
+            }
+            let from: Vec<String> = shown["from"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|a| a.as_str())
+                .map(|a| crate::dialogs::memory_account_said(s, a))
+                .collect();
+            if !from.is_empty() {
+                let said = tf!("Learned from the sent mail of {accounts}: told only to a model their mail may go to", accounts = from.join(", "));
+                ui.add(egui::Label::new(RichText::new(said).small().color(t.dim)).wrap());
             }
             if let Some(e) = shown["error"].as_str() {
                 ui.label(RichText::new(tf!("It couldn't be learned: {error}", error = e)).small().color(t.danger));

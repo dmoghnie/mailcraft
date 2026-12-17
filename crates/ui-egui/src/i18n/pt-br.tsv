@@ -3640,3 +3640,58 @@ count	occurrences	ocorrências
 	woken by mail, it read mail outside this conversation	acordada por uma mensagem, a IA leu e-mails fora desta conversa
 	too many sent from this account in the last hour	mensagens demais enviadas desta conta na última hora
 	too many sent from this account today	mensagens demais enviadas desta conta hoje
+	Preference	Preferência
+	Commitment	Compromisso
+	Change a memory	Alterar uma memória
+	Add a memory	Adicionar uma memória
+	Kind	Tipo
+	What it's about	Sobre o que é
+	Everything	Tudo
+	An account	Uma conta
+	A person	Uma pessoa
+	A project	Um projeto
+	A deal	Um negócio
+	Pinned: told to every chat	Fixada: informada a cada conversa
+	Your own words: from no account's mail	Suas próprias palavras: de nenhum e-mail de conta
+	From the mail of {accounts}: a model is told it only where that mail may go	Do e-mail de {accounts}: só é informada a um modelo para onde esse e-mail pode ir
+	Their address	O endereço
+	The project's name	Nome do projeto
+	Delete all memory?	Excluir toda a memória?
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	Tudo o que a IA do MailCraft lembra é excluído, inclusive seu estilo de escrita e o registro das alterações. Isso não pode ser desfeito.
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	O que a IA do MailCraft guarda entre conversas: fatos sobre seu trabalho, as pessoas com quem você lida e como você gosta que as coisas sejam feitas
+	Memory	Memória
+	Let MailCraft's AI remember	Deixar a IA do MailCraft lembrar
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	Ela grava memórias enquanto trabalha, sem perguntar. Cada uma aparece aqui para alterar, desfazer ou excluir. Uma memória do e-mail de uma conta só vai para um modelo ao qual o e-mail dessa conta pode ir
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	Tudo o que ela lembra, seu estilo de escrita e o registro das alterações. Isso não pode ser desfeito
+	Delete all memory	Excluir toda a memória
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	A memória está criptografada com uma chave que o chaveiro deste computador não tem. Ela só abre no computador em que foi guardada.
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	Gravadas durante execuções iniciadas por e-mail recebido, ou aprendidas com suas decisões. Nenhuma é usada até você mantê-la
+	To review	Para revisar
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	As fixadas são informadas a cada conversa; as outras a IA do MailCraft consulta quando precisa
+	Memories	Memórias
+	No memory matches that	Nenhuma memória corresponde
+	Nothing remembered yet	Nada lembrado ainda
+	{n} more: narrow what's looked for	Mais {n}: refine a busca
+	Something for MailCraft's AI to keep in mind, in your own words	Algo para a IA do MailCraft ter em mente, com suas palavras
+	Find a memory	Encontrar uma memória
+	All kinds	Todos os tipos
+	From the mail of {accounts}	Do e-mail de {accounts}
+	Project “{name}”	Projeto “{name}”
+	Written by you	Escrita por você
+	Written by MailCraft's AI	Escrita pela IA do MailCraft
+	Written by the automation “{name}”	Escrita pela automação “{name}”
+	Learned from your decisions	Aprendida com suas decisões
+	What MailCraft's AI remembered, changed or forgot lately, to undo	O que a IA do MailCraft lembrou, alterou ou esqueceu recentemente, para desfazer
+	Recent changes	Alterações recentes
+	Changed since	Alterada desde então
+	Remembered “{text}”	Lembrou “{text}”
+	Changed “{text}”	Alterou “{text}”
+	Forgot “{text}”	Esqueceu “{text}”
+	Memory deleted	Memória excluída
+	All memory deleted	Toda a memória foi excluída
+	Undone	Desfeito
+	Looked in memory	Consultou a memória
+	Remembered	Lembrou
+	Changed a memory	Alterou uma memória
+	Forgot a memory	Esqueceu uma memória
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Aprendido com o e-mail enviado de {accounts}: só é informado a um modelo ao qual o e-mail delas pode ir

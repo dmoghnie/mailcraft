@@ -376,6 +376,11 @@ impl MailApp {
                 let name = self.session.folder(account, at).map(crate::i18n::folder).unwrap_or_default();
                 self.said_with_undo(tf!("“{folder}” moved to Deleted Items", folder = name));
             }
+            // A memory deleted at once (AI settings › Memory): Undo puts it back.
+            Ok(_) if id == "memory.delete" || (id == "memory.review" && params.get("keep").and_then(Value::as_bool) == Some(false)) => {
+                self.said_with_undo(tl!("Memory deleted").to_string());
+            }
+            Ok(_) if id == "memory.clear" => self.session.notice(tl!("All memory deleted").to_string(), false),
             // The words ignored cleared (File › Options › Mail): Undo ignores them again.
             Ok(v) if id == "spelling.ignoreAll" && v["cleared"].as_u64().is_some_and(|n| n > 0) => {
                 self.said_with_undo(tl!("Ignored words cleared").to_string());

@@ -477,8 +477,9 @@ fn labels_are_in_sentence_case() {
         // macOS's settings app.
         "System Settings",
     ];
-    const WORDS: [&str; 17] = [
+    const WORDS: [&str; 18] = [
         "MailCraft",
+        "MailCraft's",
         "Outlook",
         "Microsoft",
         "Windows",

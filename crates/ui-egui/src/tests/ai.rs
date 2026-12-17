@@ -14,4 +14,5 @@ mod browser_readiness;
 mod channels;
 mod deals;
 mod loops;
+mod memory;
 mod moved_in;

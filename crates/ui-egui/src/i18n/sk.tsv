@@ -3654,3 +3654,58 @@ count	occurrences	opakovaní
 	woken by mail, it read mail outside this conversation	AI, prebudená správou, čítala poštu mimo tejto konverzácie
 	too many sent from this account in the last hour	z tohto účtu sa za poslednú hodinu odoslalo priveľa správ
 	too many sent from this account today	z tohto účtu sa dnes odoslalo priveľa správ
+	Preference	Preferencia
+	Commitment	Záväzok
+	Change a memory	Zmeniť spomienku
+	Add a memory	Pridať spomienku
+	Kind	Druh
+	What it's about	O čom je
+	Everything	Všetko
+	An account	Účet
+	A person	Osoba
+	A project	Projekt
+	A deal	Obchod
+	Pinned: told to every chat	Pripnuté: oznámené každému četu
+	Your own words: from no account's mail	Vaše vlastné slová: z pošty žiadneho účtu
+	From the mail of {accounts}: a model is told it only where that mail may go	Z pošty {accounts}: modelu sa oznámi len tam, kam táto pošta smie ísť
+	Their address	Adresa
+	The project's name	Názov projektu
+	Delete all memory?	Odstrániť celú pamäť?
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	Všetko, čo si AI MailCraft pamätá, sa odstráni, aj váš štýl písania a záznam jej zmien. Toto sa nedá vrátiť späť.
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	Čo si AI MailCraft uchováva medzi četmi: fakty o vašej práci, ľuďoch, s ktorými jednáte, a o tom, ako chcete, aby sa veci robili
+	Memory	Pamäť
+	Let MailCraft's AI remember	Povoliť AI MailCraft pamätať si
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	Počas práce zapisuje spomienky bez pýtania. Každá je uvedená tu, aby ste ju mohli zmeniť, vrátiť späť alebo odstrániť. Spomienka z pošty účtu ide len do modelu, kam smie ísť pošta toho účtu
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	Všetko, čo si pamätá, váš štýl písania a záznam jej zmien. Toto sa nedá vrátiť späť
+	Delete all memory	Odstrániť celú pamäť
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	Pamäť je zašifrovaná kľúčom, ktorý kľúčenka tohto počítača nemá. Otvorí sa len na počítači, na ktorom bola uložená.
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	Zapísané počas spustení, ktoré začala prichádzajúca pošta, alebo naučené z vašich rozhodnutí. Žiadna sa nepoužije, kým si ju neponecháte
+	To review	Na kontrolu
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	Pripnuté sa oznámia každému četu; ostatné si AI MailCraft vyhľadá, keď ich potrebuje
+	Memories	Spomienky
+	No memory matches that	Žiadna spomienka nezodpovedá
+	Nothing remembered yet	Zatiaľ nič zapamätané
+	{n} more: narrow what's looked for	Ďalších {n}: zúžte hľadanie
+	Something for MailCraft's AI to keep in mind, in your own words	Niečo, čo má AI MailCraft mať na pamäti, vašimi slovami
+	Find a memory	Nájsť spomienku
+	All kinds	Všetky druhy
+	From the mail of {accounts}	Z pošty {accounts}
+	Project “{name}”	Projekt „{name}“
+	Written by you	Zapísali ste vy
+	Written by MailCraft's AI	Zapísala AI MailCraft
+	Written by the automation “{name}”	Zapísala automatizácia „{name}“
+	Learned from your decisions	Naučené z vašich rozhodnutí
+	What MailCraft's AI remembered, changed or forgot lately, to undo	Čo si AI MailCraft nedávno zapamätala, zmenila alebo zabudla, na vrátenie späť
+	Recent changes	Nedávne zmeny
+	Changed since	Odvtedy zmenené
+	Remembered “{text}”	Zapamätané „{text}“
+	Changed “{text}”	Zmenené „{text}“
+	Forgot “{text}”	Zabudnuté „{text}“
+	Memory deleted	Spomienka odstránená
+	All memory deleted	Celá pamäť odstránená
+	Undone	Vrátené späť
+	Looked in memory	Pozrela sa do pamäti
+	Remembered	Zapamätané
+	Changed a memory	Zmenila spomienku
+	Forgot a memory	Zabudla spomienku
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Naučené z odoslanej pošty {accounts}: oznámi sa len modelu, kam smie ísť ich pošta

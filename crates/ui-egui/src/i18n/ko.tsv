@@ -3639,3 +3639,58 @@ count	occurrences	회
 	woken by mail, it read mail outside this conversation	메일로 깨어난 AI가 이 대화 밖의 메일을 읽었습니다
 	too many sent from this account in the last hour	지난 1시간 동안 이 계정에서 너무 많이 보냈습니다
 	too many sent from this account today	오늘 이 계정에서 너무 많이 보냈습니다
+	Preference	선호
+	Commitment	약속
+	Change a memory	기억 변경
+	Add a memory	기억 추가
+	Kind	종류
+	What it's about	대상
+	Everything	전체
+	An account	계정
+	A person	사람
+	A project	프로젝트
+	A deal	거래
+	Pinned: told to every chat	고정됨: 모든 채팅에 전달
+	Your own words: from no account's mail	직접 쓴 말: 어떤 계정의 메일에서도 오지 않음
+	From the mail of {accounts}: a model is told it only where that mail may go	{accounts}의 메일에서: 그 메일이 갈 수 있는 모델에만 전달됩니다
+	Their address	상대 주소
+	The project's name	프로젝트 이름
+	Delete all memory?	모든 기억을 삭제할까요?
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	MailCraft AI가 기억하는 모든 것이 삭제되며, 글쓰기 스타일과 변경 기록도 함께 삭제됩니다. 되돌릴 수 없습니다.
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	MailCraft AI가 채팅 사이에 간직하는 것: 업무, 함께 일하는 사람, 일 처리 방식에 대한 사실
+	Memory	기억
+	Let MailCraft's AI remember	MailCraft AI가 기억하도록 허용
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	작업하면서 묻지 않고 기억을 기록합니다. 각 기억은 여기에 표시되어 변경, 실행 취소 또는 삭제할 수 있습니다. 계정 메일에서 나온 기억은 그 계정의 메일이 갈 수 있는 모델에만 전달됩니다
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	기억하는 모든 것, 글쓰기 스타일, 변경 기록. 되돌릴 수 없습니다
+	Delete all memory	모든 기억 삭제
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	기억이 이 컴퓨터의 키체인에 없는 키로 암호화되어 있습니다. 저장된 컴퓨터에서만 열립니다.
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	도착한 메일로 시작된 실행 중에 기록되었거나 사용자의 결정에서 학습한 것입니다. 보관하기 전까지는 사용되지 않습니다
+	To review	검토 대기
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	고정된 기억은 모든 채팅에 전달되고, 나머지는 MailCraft AI가 필요할 때 찾아봅니다
+	Memories	기억 목록
+	No memory matches that	일치하는 기억이 없습니다
+	Nothing remembered yet	아직 기억한 것이 없습니다
+	{n} more: narrow what's looked for	{n}개 더 있음: 검색 범위를 좁히세요
+	Something for MailCraft's AI to keep in mind, in your own words	MailCraft AI가 기억해 둘 내용을 직접 작성
+	Find a memory	기억 찾기
+	All kinds	모든 종류
+	From the mail of {accounts}	{accounts}의 메일에서
+	Project “{name}”	프로젝트 ‘{name}’
+	Written by you	직접 작성
+	Written by MailCraft's AI	MailCraft AI가 작성
+	Written by the automation “{name}”	자동화 ‘{name}’이(가) 작성
+	Learned from your decisions	사용자의 결정에서 학습
+	What MailCraft's AI remembered, changed or forgot lately, to undo	MailCraft AI가 최근에 기억, 변경 또는 삭제한 것을 실행 취소
+	Recent changes	최근 변경
+	Changed since	이후 변경됨
+	Remembered “{text}”	‘{text}’ 기억함
+	Changed “{text}”	‘{text}’ 변경함
+	Forgot “{text}”	‘{text}’ 삭제함
+	Memory deleted	기억이 삭제됨
+	All memory deleted	모든 기억이 삭제됨
+	Undone	실행 취소됨
+	Looked in memory	기억을 찾아봄
+	Remembered	기억함
+	Changed a memory	기억을 변경함
+	Forgot a memory	기억을 삭제함
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	{accounts}의 보낸 메일에서 학습: 그 메일이 갈 수 있는 모델에만 전달됩니다

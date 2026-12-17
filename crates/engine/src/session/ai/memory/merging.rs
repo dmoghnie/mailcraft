@@ -42,6 +42,12 @@ impl Book {
                 book.tallies.insert(shape.clone(), tally.clone());
             }
         }
+        // The style written more times (then later); ours on a tie.
+        if let Some(style) = &theirs.style
+            && book.style.as_ref().is_none_or(|ours| (style.rev, style.updated) > (ours.rev, ours.updated))
+        {
+            book.style = Some(style.clone());
+        }
         book.epoch = self.epoch.max(theirs.epoch);
         book.newer = self.newer || theirs.newer;
         book.pruned(at)

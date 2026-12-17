@@ -143,7 +143,9 @@ impl Session {
         if id.starts_with("options.agents") {
             return Err("agents' own settings are the user's to change, in File › Options".into());
         }
-        if id.starts_with("memory.") || id == "ai.memory" {
+        // The writing style is kept in memory, with the accounts whose sent mail it was learned
+        // from (one may be kept from agents): reading or changing it is memory's too.
+        if id.starts_with("memory.") || matches!(id, "ai.memory" | "ai.style" | "ai.setStyle" | "ai.learnStyle") {
             return Err(MEMORY_PERSON_ONLY_SAID.into());
         }
         if PERSON_ONLY.contains(&id) {

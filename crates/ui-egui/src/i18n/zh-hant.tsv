@@ -3648,3 +3648,58 @@ count	occurrences	次
 	woken by mail, it read mail outside this conversation	由郵件喚醒的 AI 讀取了此交談以外的郵件
 	too many sent from this account in the last hour	過去一小時從此帳戶傳送的郵件過多
 	too many sent from this account today	今天從此帳戶傳送的郵件過多
+	Preference	偏好
+	Commitment	承諾
+	Change a memory	變更記憶
+	Add a memory	新增記憶
+	Kind	類型
+	What it's about	涉及對象
+	Everything	全部
+	An account	某個帳戶
+	A person	某個人
+	A project	某個專案
+	A deal	某個交易
+	Pinned: told to every chat	已釘選：告知每個聊天
+	Your own words: from no account's mail	你自己的話：不來自任何帳戶的郵件
+	From the mail of {accounts}: a model is told it only where that mail may go	來自 {accounts} 的郵件：只告知該郵件可以傳送到的模型
+	Their address	對方的地址
+	The project's name	專案名稱
+	Delete all memory?	刪除所有記憶？
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	MailCraft 的 AI 記住的一切都會刪除，包括你的寫作風格和它的變更記錄。此操作無法復原。
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	MailCraft 的 AI 在聊天之間保留的內容：關於你的工作、你往來的人以及你喜歡的做事方式的事實
+	Memory	記憶
+	Let MailCraft's AI remember	允許 MailCraft 的 AI 記憶
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	它在工作時會直接寫下記憶，不會詢問。每條都列在這裡，可以變更、復原或刪除。來自某個帳戶郵件的記憶只會傳送給該帳戶郵件可以傳送到的模型
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	它記住的一切、你的寫作風格以及它的變更記錄。此操作無法復原
+	Delete all memory	刪除所有記憶
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	記憶是用此電腦鑰匙圈中沒有的金鑰加密的。它只能在儲存它的電腦上開啟。
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	在由收到的郵件啟動的執行中寫下，或從你的決定中學到。在你保留之前都不會使用
+	To review	待審核
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	釘選的會告知每個聊天；其他的由 MailCraft 的 AI 在需要時查詢
+	Memories	記憶清單
+	No memory matches that	沒有相符的記憶
+	Nothing remembered yet	尚未記住任何內容
+	{n} more: narrow what's looked for	還有 {n} 條：請縮小搜尋範圍
+	Something for MailCraft's AI to keep in mind, in your own words	讓 MailCraft 的 AI 記住的內容，用你自己的話
+	Find a memory	尋找記憶
+	All kinds	所有類型
+	From the mail of {accounts}	來自 {accounts} 的郵件
+	Project “{name}”	專案「{name}」
+	Written by you	由你寫下
+	Written by MailCraft's AI	由 MailCraft 的 AI 寫下
+	Written by the automation “{name}”	由自動化「{name}」寫下
+	Learned from your decisions	從你的決定中學到
+	What MailCraft's AI remembered, changed or forgot lately, to undo	MailCraft 的 AI 最近記住、變更或忘記的內容，可復原
+	Recent changes	最近的變更
+	Changed since	之後已變更
+	Remembered “{text}”	記住了「{text}」
+	Changed “{text}”	變更了「{text}」
+	Forgot “{text}”	忘記了「{text}」
+	Memory deleted	記憶已刪除
+	All memory deleted	所有記憶已刪除
+	Undone	已復原
+	Looked in memory	查看了記憶
+	Remembered	已記住
+	Changed a memory	變更了一條記憶
+	Forgot a memory	忘記了一條記憶
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	從 {accounts} 的寄件備份中學到：只告知其郵件可以傳送到的模型

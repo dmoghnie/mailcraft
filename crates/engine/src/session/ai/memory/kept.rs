@@ -40,8 +40,8 @@ impl MemoryState {
 }
 
 impl Session {
-    /// The book, read from its file the first time.
-    pub(crate) fn memory_load(&mut self) {
+    /// The book, read from its file the first time (the window reads it as AI settings open).
+    pub fn memory_load(&mut self) {
         if self.ai.memory.read {
             return;
         }
@@ -50,6 +50,7 @@ impl Session {
             Ok(Some(book)) => {
                 self.ai.memory.base = book.clone();
                 self.ai.memory.book = book;
+                self.style_move_in();
             }
             Ok(None) => self.ai.memory.locked = true,
             Err(e) => log::warn!("what MailCraft's AI remembers couldn't be read: {e}"),
@@ -76,6 +77,18 @@ impl Session {
     pub fn memory_locked(&mut self) -> bool {
         self.memory_load();
         self.ai.memory.locked
+    }
+
+    /// Everything remembered, as the window shows it: none before it's read
+    /// ([`Session::memory_load`]) or while it's locked.
+    pub fn memory_shown(&self) -> Option<&Book> {
+        let m = &self.ai.memory;
+        (m.read && !m.locked).then_some(&m.book)
+    }
+
+    /// Whether the book was read and found locked, as the window shows it.
+    pub fn memory_shown_locked(&self) -> bool {
+        self.ai.memory.read && self.ai.memory.locked
     }
 
     /// The book written with `write`, now, kept, and the change it journaled.
@@ -133,7 +146,7 @@ impl Session {
             return;
         }
         let now = self.clock.now;
-        let sizes = |b: &Book| (b.facts.len(), b.changes.len(), b.tallies.len());
+        let sizes = |b: &Book| (b.facts.len(), b.changes.len(), b.tallies.len(), b.writing_style().is_some());
         let holds = |b: &Book| sizes(&b.forget_account(account, now)) != sizes(b);
         let in_file = match self.memory_file() {
             Ok(file) => file.as_ref().is_some_and(holds),

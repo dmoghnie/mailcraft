@@ -1,5 +1,6 @@
 //! AI settings's dialogs: a model added or changed, a script or a skill MailCraft's AI
-//! keeps, an MCP server, an automation, and the suggestions it made for arriving mail.
+//! keeps, an MCP server, an automation, the suggestions it made for arriving mail, and a memory
+//! it keeps.
 
 use super::*;
 
@@ -37,6 +38,11 @@ pub(super) use spam_start::draw as draw_spam_start;
 mod replies;
 pub(super) use replies::draw as draw_replies;
 pub(crate) use replies::reply as reply_shown;
+
+mod memory;
+pub use memory::MemoryForm;
+pub(crate) use memory::{account_said as memory_account_said, kind_said as memory_kind_said};
+pub(super) use memory::{draw as draw_memory, draw_clear as draw_clear_memory};
 
 mod revoke_browser;
 pub(super) use revoke_browser::draw as draw_revoke_browser;

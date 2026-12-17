@@ -3640,3 +3640,58 @@ count	occurrences	előfordulás
 	woken by mail, it read mail outside this conversation	egy üzenet ébresztette, és az MI e beszélgetésen kívüli leveleket olvasott
 	too many sent from this account in the last hour	az elmúlt órában túl sok üzenet ment el erről a fiókról
 	too many sent from this account today	ma túl sok üzenet ment el erről a fiókról
+	Preference	Preferencia
+	Commitment	Vállalás
+	Change a memory	Emlék módosítása
+	Add a memory	Emlék hozzáadása
+	Kind	Fajta
+	What it's about	Miről szól
+	Everything	Minden
+	An account	Egy fiók
+	A person	Egy személy
+	A project	Egy projekt
+	A deal	Egy üzlet
+	Pinned: told to every chat	Kitűzve: minden csevegés megkapja
+	Your own words: from no account's mail	Saját szavaid: egyik fiók leveleiből sem
+	From the mail of {accounts}: a model is told it only where that mail may go	{accounts} leveleiből: egy modell csak ott kapja meg, ahová az a levél mehet
+	Their address	A címe
+	The project's name	A projekt neve
+	Delete all memory?	Törlöd a teljes memóriát?
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	Minden törlődik, amire a MailCraft MI-je emlékszik, az írásstílusod és a változásainak nyilvántartása is. Ez nem vonható vissza.
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	Amit a MailCraft MI-je megőriz a csevegések között: tények a munkádról, a partnereidről és arról, hogyan szereted, ha a dolgok történnek
+	Memory	Memória
+	Let MailCraft's AI remember	A MailCraft MI-je emlékezhet
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	Munka közben kérdezés nélkül ír emlékeket. Mindegyik itt látható, módosításhoz, visszavonáshoz vagy törléshez. Egy fiók leveleiből származó emlék csak olyan modellhez kerül, amelyhez annak a fióknak a levelei mehetnek
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	Minden, amire emlékszik, az írásstílusod és a változásainak nyilvántartása. Ez nem vonható vissza
+	Delete all memory	A teljes memória törlése
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	A memória olyan kulccsal van titkosítva, amely nincs meg a számítógép kulcskarikájában. Csak azon a számítógépen nyílik meg, ahol tárolták.
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	Beérkező levél által indított futások közben írva, vagy a döntéseidből tanulva. Egyiket sem használja, amíg meg nem tartod
+	To review	Átnézendő
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	A kitűzötteket minden csevegés megkapja; a többit a MailCraft MI-je akkor keresi elő, amikor szüksége van rájuk
+	Memories	Emlékek
+	No memory matches that	Egyetlen emlék sem felel meg ennek
+	Nothing remembered yet	Még nincs emlék
+	{n} more: narrow what's looked for	Még {n}: szűkítsd a keresést
+	Something for MailCraft's AI to keep in mind, in your own words	Valami, amit a MailCraft MI-jének szem előtt kell tartania, saját szavaiddal
+	Find a memory	Emlék keresése
+	All kinds	Minden fajta
+	From the mail of {accounts}	{accounts} leveleiből
+	Project “{name}”	„{name}” projekt
+	Written by you	Te írtad
+	Written by MailCraft's AI	A MailCraft MI-je írta
+	Written by the automation “{name}”	A(z) „{name}” automatizálás írta
+	Learned from your decisions	A döntéseidből tanulva
+	What MailCraft's AI remembered, changed or forgot lately, to undo	Amit a MailCraft MI-je mostanában megjegyzett, módosított vagy elfelejtett, visszavonáshoz
+	Recent changes	Legutóbbi változások
+	Changed since	Azóta módosult
+	Remembered “{text}”	Megjegyezte: „{text}”
+	Changed “{text}”	Módosította: „{text}”
+	Forgot “{text}”	Elfelejtette: „{text}”
+	Memory deleted	Emlék törölve
+	All memory deleted	A teljes memória törölve
+	Undone	Visszavonva
+	Looked in memory	Megnézte a memóriában
+	Remembered	Megjegyezte
+	Changed a memory	Módosított egy emléket
+	Forgot a memory	Elfelejtett egy emléket
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	{accounts} elküldött leveleiből tanulva: csak olyan modell kapja meg, ahová a leveleik mehetnek

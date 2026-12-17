@@ -10,9 +10,10 @@ use serde::de::{Deserialize, Deserializer, Error as _};
 use serde_json::{Map, Value};
 
 use super::book::{
-    Book, By, CHANGES_MOST, Change, FACTS_MOST, Fact, Gone, ID_MOST, LINKS_MOST, Link, SEQ_MOST, SOURCES_MOST, TALLIES_MOST, TEXT_MOST, Tally,
-    VERSION, is_fact_id, plain_id, sorted_ids,
+    Book, By, CHANGES_MOST, Change, FACTS_MOST, Fact, Gone, ID_MOST, LINKS_MOST, Link, SEQ_MOST, SOURCES_MOST, STYLE_SOURCES_MOST, Style,
+    TALLIES_MOST, TEXT_MOST, Tally, VERSION, is_fact_id, plain_id, sorted_ids,
 };
+use super::style::style_text;
 use super::writing::tidy;
 
 /// The book in `bytes` (a file's, opened): none when they aren't one at all.
@@ -50,6 +51,7 @@ pub fn book_from_value(value: &Value) -> Option<Book> {
         tallies,
         epoch: number("epoch"),
         seq: number("seq").min(SEQ_MOST).max(last),
+        style: v.get("style").and_then(style_of),
         newer: version > u64::from(VERSION),
     })
 }
@@ -121,4 +123,15 @@ fn change_of(value: &Value) -> Option<Change> {
 fn tally_of(value: &Value) -> Option<Tally> {
     let tally = serde_json::from_value::<Tally>(value.clone()).ok()?;
     (tally.sources.len() <= SOURCES_MOST && sorted_ids(&tally.sources).is_some_and(|s| s == tally.sources)).then_some(tally)
+}
+
+/// The writing style `value` holds, if it reads as one: text as it's kept, its accounts within
+/// their limit.
+fn style_of(value: &Value) -> Option<Style> {
+    let style = serde_json::from_value::<Style>(value.clone()).ok()?;
+    let sound = style_text(&style.text).is_some_and(|t| t == style.text)
+        && style.sources.len() <= STYLE_SOURCES_MOST
+        && sorted_ids(&style.sources).is_some_and(|s| s == style.sources)
+        && (!style.text.is_empty() || style.sources.is_empty());
+    sound.then_some(style)
 }

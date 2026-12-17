@@ -3639,3 +3639,58 @@ count	occurrences	ripetizioni
 	woken by mail, it read mail outside this conversation	risvegliata da un messaggio, l’IA ha letto posta al di fuori di questa conversazione
 	too many sent from this account in the last hour	troppi messaggi inviati da questo account nell’ultima ora
 	too many sent from this account today	troppi messaggi inviati da questo account oggi
+	Preference	Preferenza
+	Commitment	Impegno
+	Change a memory	Modifica un ricordo
+	Add a memory	Aggiungi un ricordo
+	Kind	Tipo
+	What it's about	Di cosa parla
+	Everything	Tutto
+	An account	Un account
+	A person	Una persona
+	A project	Un progetto
+	A deal	Una trattativa
+	Pinned: told to every chat	Fissato: comunicato a ogni chat
+	Your own words: from no account's mail	Parole tue: non dalla posta di alcun account
+	From the mail of {accounts}: a model is told it only where that mail may go	Dalla posta di {accounts}: comunicato a un modello solo dove quella posta può andare
+	Their address	Il suo indirizzo
+	The project's name	Nome del progetto
+	Delete all memory?	Eliminare tutta la memoria?
+	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	Viene eliminato tutto ciò che l'IA di MailCraft ricorda, anche il tuo stile di scrittura e il registro delle sue modifiche. Non si può annullare.
+	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	Ciò che l'IA di MailCraft conserva tra una chat e l'altra: fatti sul tuo lavoro, sulle persone con cui hai a che fare e su come ti piace che si facciano le cose
+	Memory	Memoria
+	Let MailCraft's AI remember	Consenti all'IA di MailCraft di ricordare
+	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	Scrive ricordi mentre lavora, senza chiedere. Ognuno è elencato qui, da modificare, annullare o eliminare. Un ricordo dalla posta di un account va solo a un modello a cui può andare la posta di quell'account
+	Everything it remembers, your writing style and the record of its changes. This can't be undone	Tutto ciò che ricorda, il tuo stile di scrittura e il registro delle sue modifiche. Non si può annullare
+	Delete all memory	Elimina tutta la memoria
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	La memoria è cifrata con una chiave che il portachiavi di questo computer non ha. Si apre solo sul computer in cui è stata conservata.
+	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	Scritti durante esecuzioni avviate dalla posta in arrivo, o appresi dalle tue decisioni. Nessuno viene usato finché non lo conservi
+	To review	Da rivedere
+	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	Quelli fissati sono comunicati a ogni chat; gli altri l'IA di MailCraft li consulta quando servono
+	Memories	Ricordi
+	No memory matches that	Nessun ricordo corrisponde
+	Nothing remembered yet	Ancora nessun ricordo
+	{n} more: narrow what's looked for	Altri {n}: restringi la ricerca
+	Something for MailCraft's AI to keep in mind, in your own words	Qualcosa che l'IA di MailCraft deve tenere a mente, con parole tue
+	Find a memory	Cerca un ricordo
+	All kinds	Tutti i tipi
+	From the mail of {accounts}	Dalla posta di {accounts}
+	Project “{name}”	Progetto “{name}”
+	Written by you	Scritto da te
+	Written by MailCraft's AI	Scritto dall'IA di MailCraft
+	Written by the automation “{name}”	Scritto dall'automazione “{name}”
+	Learned from your decisions	Appreso dalle tue decisioni
+	What MailCraft's AI remembered, changed or forgot lately, to undo	Ciò che l'IA di MailCraft ha ricordato, modificato o dimenticato di recente, da annullare
+	Recent changes	Modifiche recenti
+	Changed since	Modificato da allora
+	Remembered “{text}”	Ha ricordato “{text}”
+	Changed “{text}”	Ha modificato “{text}”
+	Forgot “{text}”	Ha dimenticato “{text}”
+	Memory deleted	Ricordo eliminato
+	All memory deleted	Tutta la memoria è stata eliminata
+	Undone	Annullato
+	Looked in memory	Ha consultato la memoria
+	Remembered	Ha ricordato
+	Changed a memory	Ha modificato un ricordo
+	Forgot a memory	Ha dimenticato un ricordo
+	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Appreso dalla posta inviata di {accounts}: comunicato solo a un modello a cui può andare la loro posta
