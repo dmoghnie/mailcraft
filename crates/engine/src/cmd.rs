@@ -104,6 +104,7 @@ mod accounts;
 mod attached;
 mod compose;
 pub use compose::insert_picture_at;
+pub(crate) use compose::{ATTACH_MAX, mark_from_internet, refuse_runnable};
 mod data_files;
 mod files;
 pub(crate) use files::message_preview;

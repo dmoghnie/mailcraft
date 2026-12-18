@@ -246,7 +246,7 @@ pub(super) fn compose_update(s: &mut Session, v: &Value) -> CmdResult {
 }
 
 /// Largest attachment accepted (most servers refuse messages over 25–35 MB).
-pub(super) const ATTACH_MAX: usize = 25 << 20;
+pub(crate) const ATTACH_MAX: usize = 25 << 20;
 /// [`ATTACH_MAX`] in MB, as the messages say it.
 const ATTACH_MAX_MB: usize = ATTACH_MAX >> 20;
 
@@ -571,7 +571,7 @@ fn save_picture(s: &mut Session, v: &Value) -> CmdResult {
 
 /// A file saved at `path` to be opened by another app: refused when it could run a program (a
 /// program, script or shortcut opened from a message would run), never handed on.
-pub(super) fn refuse_runnable(path: &str) -> Result<(), CmdError> {
+pub(crate) fn refuse_runnable(path: &str) -> Result<(), CmdError> {
     let name = std::path::Path::new(path).file_name().unwrap_or_default().to_string_lossy().into_owned();
     if mailcraft_mime::runs_code(&name) {
         return Err(CmdError::Disabled(format!("{name} could run a program, so it isn't opened from here; save it and check it first")));
@@ -586,7 +586,7 @@ pub(super) fn refuse_runnable(path: &str) -> Result<(), CmdError> {
 /// that has it (when MailCraft hands it over). Writing a file keeps the streams it had, so on such
 /// a file a mark an earlier copy at its name left (an older MailCraft marked pictures too) is
 /// removed. Best effort; nothing elsewhere.
-pub(super) fn mark_from_internet(path: &std::path::Path, data: &[u8]) {
+pub(crate) fn mark_from_internet(path: &std::path::Path, data: &[u8]) {
     if !cfg!(windows) {
         return;
     }

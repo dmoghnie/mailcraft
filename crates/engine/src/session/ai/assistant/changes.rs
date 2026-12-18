@@ -32,6 +32,7 @@ pub(in crate::session::ai::assistant) use allowing::offer_of;
 pub(super) use changeset::MADE_BY_ALWAYS;
 pub use changeset::{Changeset, MadeBy};
 pub(super) use draft::SAVE_DRAFTS;
+use draft::Written;
 pub(super) use follow_up::{FOLLOW_UP, FollowUpHow};
 pub(super) use instructions::{CHANGE_INSTRUCTIONS, tool as instructions_tool};
 pub(super) use loop_send::card_line as loop_card_line;
@@ -80,6 +81,9 @@ pub(super) enum Change {
         account: Option<String>,
         /// Saved in Drafts, never opened, rather than opened for the person to send.
         draft: bool,
+        /// The files it carries: the chat's own, and those of messages it forwards
+        /// (`tools/made.rs`).
+        files: Vec<mailcraft_mime::OutAttachment>,
     },
     Pim {
         what: String,
@@ -190,15 +194,17 @@ impl Change {
                 let which = which(s, keys);
                 follow_up::follow_up_line(s, &which, *how)
             }
-            Change::Write { reply_to: Some(k), draft, .. } => {
+            Change::Write { reply_to: Some(k), draft, files, .. } => {
                 let which = which(s, std::slice::from_ref(k));
-                if *draft { format!("Save an answer to {which} in Drafts") } else { format!("Answer {which}") }
+                let with = draft::with_files(files);
+                if *draft { format!("Save an answer to {which}{with} in Drafts") } else { format!("Answer {which}{with}") }
             }
-            Change::Write { to, subject, draft, .. } => {
+            Change::Write { to, subject, draft, files, .. } => {
                 let to = to.trim().trim_end_matches(';');
                 let to = if to.is_empty() { String::new() } else { format!(" to {to}") };
                 let about = if subject.trim().is_empty() { String::new() } else { format!(": {}", subject.trim()) };
-                if *draft { format!("Save a message{to} in Drafts{about}") } else { format!("Write a message{to}{about}") }
+                let with = draft::with_files(files);
+                if *draft { format!("Save a message{to}{with} in Drafts{about}") } else { format!("Write a message{to}{with}{about}") }
             }
             Change::Retire { name, parents, .. } => {
                 if parents.is_empty() {
@@ -343,7 +349,8 @@ impl Session {
             Some(SAVE_DRAFTS) => true,
             Some(_) => return Err("`save` is \"open\" or \"drafts\"".into()),
         };
-        Ok(Change::Write { to: s("to"), cc: s("cc"), subject: s("subject"), body, reply_to, account, draft })
+        let files = self.files_given(chat, input)?;
+        Ok(Change::Write { to: s("to"), cc: s("cc"), subject: s("subject"), body, reply_to, account, draft, files })
     }
 
     /// The messages a change names (`ids`), each there.
@@ -407,8 +414,10 @@ impl Session {
                 Ok(format!("Done: {} {} category {name}.", sel.len(), if on { "put in" } else { "taken out of" }))
             }
             Change::FollowUp { keys, how } => self.follow_up_made(&keys, how),
-            Change::Write { to, cc, subject, body, reply_to, account, draft: true } => self.draft_named(to, cc, subject, body, reply_to, account),
-            Change::Write { to, cc, subject, body, reply_to, account, draft: false } => self.write_named(to, cc, subject, body, reply_to, account),
+            Change::Write { to, cc, subject, body, reply_to, account, draft, files } => {
+                let w = Written { to, cc, subject, body, reply_to, account, files };
+                if draft { self.draft_named(w) } else { self.write_named(w) }
+            }
             Change::Retire { name, revision, .. } => {
                 self.run("script.retire", &json!({"name":name,"revision":revision})).map_err(|e| said(&e))?;
                 Ok(format!("Retired {name}. Its code and history are saved."))
@@ -454,15 +463,7 @@ impl Session {
 
     /// A message written, opened for the person to check and send: an answer to `reply_to`
     /// when it's given.
-    fn write_named(
-        &mut self,
-        to: String,
-        cc: String,
-        subject: String,
-        body: String,
-        reply_to: Option<MessageKey>,
-        account: Option<String>,
-    ) -> Result<String, String> {
+    fn write_named(&mut self, Written { to, cc, subject, body, reply_to, account, files }: Written) -> Result<String, String> {
         let answered = match &reply_to {
             Some(k) => Some(self.shared_of(k).ok_or("the message it answers isn't there any more")?),
             None => None,
@@ -498,6 +499,7 @@ impl Session {
         let text = format!("{}\n", body.trim_end());
         let styles = mailcraft_mime::rich::Styles::plain(&text);
         mailcraft_mime::rich::splice(&mut c.body, &mut c.styles, 0..0, &text, &styles);
+        c.attachments.extend(files);
         Ok("Opened for the person to check and send.".into())
     }
 }

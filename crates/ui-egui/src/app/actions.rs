@@ -82,6 +82,13 @@ pub enum Action {
     /// A file the Files view lists, previewed beside it: its message shown in the reading pane,
     /// the file in place of its text.
     PreviewFile(MessageKey, usize),
+    /// A file MailCraft's AI made in a chat (its id there): opened in another app, or saved where
+    /// asked.
+    AssistantFile {
+        chat: String,
+        file: String,
+        open: bool,
+    },
     /// A file the Files view lists: opened in another app, or saved where asked.
     MailFile {
         key: MessageKey,
@@ -625,6 +632,7 @@ impl MailApp {
                 }
             }
             Action::MailFile { key, index, name, open } => self.mail_file(&key, index, &name, open),
+            Action::AssistantFile { chat, file, open } => self.assistant_file(&chat, &file, open),
             // Into the message being written or the signature being edited (`actions/inserting.rs`).
             Action::EditSignature { account, insert } => {
                 self.ui.dialog = Some(Dialog::Signature(Box::new(dialogs::SignatureForm::new(&self.session, &account, insert))));

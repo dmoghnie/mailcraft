@@ -3,7 +3,7 @@
 //! once the person approves it; the proposal a loop waits on, for the person to approve with what
 //! more the loop may send; and what a run read, for the gate to weigh (owner decision 5).
 
-use mailcraft_model::loops::{LOOP_BODY_MOST, LOOP_SUBJECT_MOST, LoopItem, LoopOutgoing, PEOPLE_MOST, Run, SEND_IN_LOOP, read_outside};
+use mailcraft_model::loops::{LOOP_BODY_MOST, LOOP_SUBJECT_MOST, LoopFile, LoopItem, LoopOutgoing, PEOPLE_MOST, Run, SEND_IN_LOOP, read_outside};
 
 use super::*;
 use crate::CmdError;
@@ -52,7 +52,12 @@ pub(in crate::session::ai::assistant) fn card_line(out: &LoopOutgoing) -> String
     let to = out.to.iter().chain(&out.cc).map(String::as_str).collect::<Vec<_>>().join(", ");
     let to = if to.is_empty() { String::new() } else { format!(" to {to}") };
     let about = out.subject.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(|s| format!(": {s}")).unwrap_or_default();
-    format!("Send the open loop's message{to}{about}")
+    let with = match out.files.as_slice() {
+        [] => String::new(),
+        [one] => format!(" with {}", one.name),
+        many => format!(" with {} files", many.len()),
+    };
+    format!("Send the open loop's message{to}{with}{about}")
 }
 
 /// Whether tool `tool`, having run, gave a run something from outside a loop's conversation,
@@ -64,7 +69,7 @@ pub(in crate::session::ai::assistant) fn card_line(out: &LoopOutgoing) -> String
 fn gave_outside(s: &Session, tool: &str) -> bool {
     match tool {
         "find_messages" | "grep_messages" | "read_message" | "read_thread" | "selected_messages" | "list_folders" => false,
-        super::super::exchange::PLAN_TOOL => false,
+        super::super::exchange::PLAN_TOOL | super::super::tools::MAKE_FILE => false,
         script::MCP | script::CALL_MCP_TOOL | script::RUN_SCRIPT | script::FIND_TOOLS => true,
         t if super::super::tools::reads(t) => true,
         t => s.kept_on(t).is_some(),
@@ -90,7 +95,9 @@ impl Session {
             None => None,
         };
         let (to, cc) = (addresses_in(input, "to")?, addresses_in(input, "cc")?);
-        Ok(Change::LoopSend(Box::new(LoopOutgoing { loop_id, body, to, cc, subject, reply_to })))
+        // With files, the gate always asks (owner decision 1: anything new is asked).
+        let files = self.files_given(chat, input)?.into_iter().map(|a| LoopFile { name: a.name, mime: a.mime, data: a.data }).collect();
+        Ok(Change::LoopSend(Box::new(LoopOutgoing { loop_id, body, to, cc, subject, reply_to, files })))
     }
 
     /// The loop's message proposed as call `call` of chat `chat`, still waiting for the person,
@@ -201,8 +208,11 @@ const MAIL_READS: [&str; 9] = [
 /// memory, an MCP server, a kept script's own tool, the web. What reads nothing doesn't count:
 /// writing to memory, loading tools, and what moves the loop on.
 fn read_beside_mail(chat: &Chat) -> bool {
-    let reads_nothing =
-        |t: &str| crate::session::ai::memory::writes_memory(t) || t == super::super::tools::LOAD_TOOLS || mailcraft_model::loops::acts_at_once(t);
+    let reads_nothing = |t: &str| {
+        crate::session::ai::memory::writes_memory(t)
+            || [super::super::tools::LOAD_TOOLS, super::super::tools::MAKE_FILE].contains(&t)
+            || mailcraft_model::loops::acts_at_once(t)
+    };
     chat.runs.iter().any(|r| r.state == RunState::Ran && !MAIL_READS.contains(&r.tool.as_str()) && !reads_nothing(&r.tool))
 }
 

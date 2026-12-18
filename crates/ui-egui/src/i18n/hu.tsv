@@ -3693,6 +3693,7 @@ count	occurrences	előfordulás
 	Undone	Visszavonva
 	Looked in memory	Megnézte a memóriában
 	Remembered	Megjegyezte
+	Made a file	Fájlt készített
 	Changed a memory	Módosított egy emléket
 	Forgot a memory	Elfelejtett egy emléket
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	{accounts} elküldött leveleiből tanulva: csak olyan modell kapja meg, ahová a leveleik mehetnek

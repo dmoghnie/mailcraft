@@ -53,6 +53,7 @@ pub use script::{KeptScript, ScriptAgent, ScriptAuthorship, ScriptCreator, Scrip
 #[doc(hidden)]
 pub use script::{run_script_against, script_answer_against};
 pub use skills::{INSTRUCTIONS_MOST, SKILLS_MOST, Skill, SkillTools};
+pub use tools::{CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, MadeFile};
 pub(crate) use trace::Bounds as AnswerBounds;
 #[cfg(test)]
 pub(crate) use trace::shape as shape_of;
@@ -187,6 +188,10 @@ pub struct Chat {
     /// left out for room (`context/summary.rs`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub summary: Option<ChatSummary>,
+    /// The files its model made (`make_file`), kept in it until the person saves them or they're
+    /// attached to a message: sealed with it, and deleted with it (owner decision 15).
+    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "tools::files_in")]
+    pub files: Vec<MadeFile>,
 }
 
 /// A chat's versions from turn `at` on.
@@ -229,7 +234,7 @@ pub struct Pending {
 
 impl fmt::Debug for Chat {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Chat({}, {} turns, {} runs)", self.id, self.turns.len(), self.runs.len())
+        write!(f, "Chat({}, {} turns, {} runs, {} files)", self.id, self.turns.len(), self.runs.len(), self.files.len())
     }
 }
 

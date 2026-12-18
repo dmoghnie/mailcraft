@@ -346,6 +346,23 @@ pub struct LoopOutgoing {
     pub subject: Option<String>,
     /// The message it answers, by its key's id (`account:validity:uid:folder`).
     pub reply_to: Option<String>,
+    /// The files it carries (one the agent made in its chat, or a message's it forwards): with
+    /// any, it's always the person's to approve ([`Why::Attachments`]).
+    pub files: Vec<LoopFile>,
+}
+
+/// A file a loop's message carries: its name, type and bytes.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct LoopFile {
+    pub name: String,
+    pub mime: String,
+    pub data: Vec<u8>,
+}
+
+impl std::fmt::Debug for LoopFile {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "LoopFile({}, {} bytes)", self.mime, self.data.len())
+    }
 }
 
 /// A loop the agent proposed to start (`start_loop`), as the person approves it: approving it is

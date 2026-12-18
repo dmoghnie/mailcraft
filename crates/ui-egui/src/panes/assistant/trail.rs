@@ -204,10 +204,14 @@ fn start_card(ui: &mut Ui, t: &Tokens, chat: &Chat, run: &ToolRun, input: &serde
     true
 }
 
-/// What waits for the person's decision (the model's own changes and its scripts'), and the
-/// messages it wrote: out of the fold.
+/// What waits for the person's decision (the model's own changes and its scripts'), the
+/// messages it wrote and the files it made: out of the fold.
 fn decided(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, chat: &Chat, runs: &[(&AiToolCall, &ToolRun)], acts: &mut Vec<Action>) {
     for (call, run) in runs {
+        turns::made::chips(ui, t, chat, run, acts);
+        for part in chat.runs.iter().filter(|r| r.part_of.as_deref() == Some(call.id.as_str())) {
+            turns::made::chips(ui, t, chat, part, acts);
+        }
         let input = if run.input.is_null() { &call.input } else { &run.input };
         if loop_card(ui, s, t, chat, run, acts) || start_card(ui, t, chat, run, input, acts) {
             continue;

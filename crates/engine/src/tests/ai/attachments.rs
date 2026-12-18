@@ -162,3 +162,5 @@ fn a_scanned_pdf_goes_to_the_model_for_pictures() {
     assert!(matches!(&e, CmdError::Disabled(why) if why.contains("over 20 MB")), "{e}");
     assert!(asked(&mut s).is_empty(), "nothing sent");
 }
+
+mod making;

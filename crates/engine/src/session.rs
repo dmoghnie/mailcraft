@@ -55,14 +55,15 @@ pub use ai::memory;
 pub use ai::{
     AI_LOG_KEPT, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState,
     AiTask, AiTest, AiTokens, Assistant, AssistantPane, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen, Automations,
-    BrowserPane, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST,
-    CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatSummary, ChatTurn, ContextItem, Digest, DigestWhen, FactAmount, FactEvent, FactTask, FactTracking, Facts,
-    Fork, INSTRUCTIONS_MOST, KeptScript, MONEY_MOST, McpServer, MeaningProgress, NOTICE_APPROVE_MOST, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending,
-    Plan, PlanItem, PlanState, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace,
-    ReportProposal, ReportSaid, ReviewItem, ReviewOrigin, Rewrite, RewriteHow, RuleProposal, RunState, SKILLS_MOST, SPAM_FOUND_MOST, STANDING_MOST,
-    STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, ServerTools, Skill, SkillTools, SpamCheck,
-    SpamCheckState, SpamFound, StandingInstructions, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file,
-    ai_server, ai_url_is_local, assistant_message_link, browser_internals, facts_from, money_of_text, money_said,
+    BrowserPane, CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST,
+    CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatSummary, ChatTurn, ContextItem, Digest, DigestWhen, FactAmount,
+    FactEvent, FactTask, FactTracking, Facts, Fork, INSTRUCTIONS_MOST, KeptScript, MONEY_MOST, MadeFile, McpServer, MeaningProgress,
+    NOTICE_APPROVE_MOST, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending, Plan, PlanItem, PlanState, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL,
+    REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportProposal, ReportSaid, ReviewItem, ReviewOrigin, Rewrite, RewriteHow,
+    RuleProposal, RunState, SKILLS_MOST, SPAM_FOUND_MOST, STANDING_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam,
+    ScriptReview, ScriptStoreCall, ServerTools, Skill, SkillTools, SpamCheck, SpamCheckState, SpamFound, StandingInstructions, TRACE_DAYS,
+    TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file, ai_server, ai_url_is_local, assistant_message_link,
+    browser_internals, facts_from, money_of_text, money_said,
 };
 pub use ai::{AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
 #[cfg(test)]

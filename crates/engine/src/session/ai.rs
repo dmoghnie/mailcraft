@@ -30,12 +30,12 @@ pub(crate) use assistant::assistant_commands;
 pub(crate) use assistant::shape_of;
 pub use assistant::{
     ASSISTANT_LINK, ASSISTANT_WIDTH, Assistant, AssistantPane, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen,
-    Automations, BrowserPane, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST,
-    CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatSummary, ChatTurn, ContextItem, Fork, INSTRUCTIONS_MOST, KeptScript,
-    NOTICE_APPROVE_MOST, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending, Plan, PlanItem, PlanState, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST,
-    REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportProposal, ReportSaid, ReviewItem, ReviewOrigin, RunState, SKILLS_MOST, STEPS_MOST, ScriptAgent,
-    ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, Skill, SkillTools, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd,
-    TraceTool, assistant_message_link, browser_internals,
+    Automations, BrowserPane, CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL,
+    CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatSummary, ChatTurn, ContextItem, Fork,
+    INSTRUCTIONS_MOST, KeptScript, MadeFile, NOTICE_APPROVE_MOST, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending, Plan, PlanItem, PlanState,
+    REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportProposal, ReportSaid, ReviewItem, ReviewOrigin,
+    RunState, SKILLS_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, Skill, SkillTools,
+    TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, assistant_message_link, browser_internals,
 };
 pub use assistant::{ArgShape, StepOutcome, TraceStep};
 #[doc(hidden)]

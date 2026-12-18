@@ -338,6 +338,34 @@ impl MailApp {
         }
     }
 
+    /// A file MailCraft's AI made in chat `chat`, opened in another app (saved for it first, as an
+    /// attachment is) or saved where asked; in the browser, downloaded.
+    pub(super) fn assistant_file(&mut self, chat: &str, file: &str, open: bool) {
+        let (name, bytes) = match self.session.assistant_file(chat, file) {
+            Ok(f) => f,
+            Err(e) => return self.session.notice(e.to_string(), true),
+        };
+        let name = mailcraft_engine::mime::sanitize_filename(&name);
+        if self.services.downloads() {
+            self.services.download(&name, &bytes);
+            return;
+        }
+        if open {
+            let from = Some(format!("assistant:{chat}#{file}"));
+            if let Some(path) = self.write_for_app(&name, "assistant.saveFile", json!({"chat": chat, "file": file, "open": true}), from, None)
+                && let Err(e) = self.services.open_path(&path)
+            {
+                self.session.notice(tf!("{name} could not be opened: {error}", name = name, error = e), true);
+            }
+            return;
+        }
+        let Some(path) = self.services.save_path(&name) else { return };
+        match self.session.run("assistant.saveFile", &json!({"chat": chat, "file": file, "path": path.to_string_lossy(), "open": false})) {
+            Ok(_) => self.session.notice(tf!("Saved {path}", path = path.display()), false),
+            Err(e) => self.session.notice(e.to_string(), true),
+        }
+    }
+
     /// A file the Files view lists, opened in another app or saved where asked; in the browser,
     /// downloaded.
     pub(super) fn mail_file(&mut self, key: &MessageKey, index: usize, name: &str, open: bool) {

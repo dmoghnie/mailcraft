@@ -60,7 +60,10 @@ pub fn wake_tools() -> Vec<AiTool> {
                 "to": addresses,
                 "cc": addresses,
                 "subject": {"type": "string", "description": "Only to change it; a first message needs one"},
-                "reply_to": {"type": "string", "description": "The id of the message it answers, when not the newest"}}, "required": ["body"]}),
+                "reply_to": {"type": "string", "description": "The id of the message it answers, when not the newest"},
+                "files": {"type": "array", "items": {"type": "string"}, "description": "Files make_file made in this chat, by their ids: the person approves it"},
+                "forward_files": {"type": "array", "maxItems": 20, "description": "Files of messages you read, each by the message's id and the file's name: the person approves it", "items": {"type": "object", "properties": {
+                    "id": {"type": "string"}, "name": {"type": "string"}, "index": {"type": "integer", "minimum": 0}}, "required": ["id"]}}}, "required": ["body"]}),
         ),
         tool(
             WAIT_IN_LOOP,

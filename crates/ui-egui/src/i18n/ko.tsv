@@ -3692,6 +3692,7 @@ count	occurrences	회
 	Undone	실행 취소됨
 	Looked in memory	기억을 찾아봄
 	Remembered	기억함
+	Made a file	파일을 만듦
 	Changed a memory	기억을 변경함
 	Forgot a memory	기억을 삭제함
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	{accounts}의 보낸 메일에서 학습: 그 메일이 갈 수 있는 모델에만 전달됩니다

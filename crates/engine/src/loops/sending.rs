@@ -232,6 +232,16 @@ impl Session {
             read_receipt: receipts,
             dsn: Some(DsnAsk { envid: format!("mc.{}.{:08x}", item.id, self.random() & 0xffff_ffff), success: true, ret_headers: true }),
             send_after: Some(self.loop_hold_until(item)),
+            attachments: out
+                .files
+                .iter()
+                .map(|f| mailcraft_mime::OutAttachment {
+                    name: f.name.clone(),
+                    mime: f.mime.clone(),
+                    data: f.data.clone(),
+                    content_id: String::new(),
+                })
+                .collect(),
             ..Compose::default()
         };
         let (d, found) = self.tracked_draft(&compose)?;
