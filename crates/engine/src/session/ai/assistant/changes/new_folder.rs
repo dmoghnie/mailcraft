@@ -61,7 +61,7 @@ impl NewFolder {
     pub(super) fn what(&self, s: &Session) -> Phrase {
         match &self.parent {
             Some(p) => {
-                let within = folder_shown(s, &self.account, p);
+                let within = folder_part(s, &self.account, p);
                 phrase!("New folder “{name}” in {folder}", name = self.name.as_str(), folder = within)
             }
             None => phrase!("New folder “{name}” in account {account}", name = self.name.as_str(), account = self.account.as_str()),
@@ -74,6 +74,17 @@ impl NewFolder {
 pub(super) fn folder_shown(s: &Session, account: &str, path: &str) -> String {
     s.folder(account, path)
         .map_or_else(|| Folder { path: path.to_string(), delimiter: s.delimiter(account), ..Folder::default() }.display_name(), Folder::display_name)
+}
+
+/// Folder `path` of `account` in a card's line, for the window to name it as its folders pane
+/// does: a special folder's name its server gives, as it is (data); any other by the name
+/// `folder_shown` gives, which the window says in its language where it's MailCraft's own
+/// ("Inbox", "Sent Items"). Passed as data, "New folder … in Inbox" stayed English.
+pub(super) fn folder_part(s: &Session, account: &str, path: &str) -> Part {
+    match s.folder(account, path).and_then(Folder::server_name) {
+        Some(server) => Part::Text(server.to_string()),
+        None => Part::Folder(folder_shown(s, account, path)),
+    }
 }
 
 /// How folder `path` of `account` reads on a rule's card, as Home › Rules shows it: with the

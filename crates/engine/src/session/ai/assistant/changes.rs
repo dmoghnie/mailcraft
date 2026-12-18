@@ -170,7 +170,7 @@ impl Change {
             Change::Move { keys, to } => {
                 let place = match to {
                     MoveTarget::Role(r) => r.label().map_or_else(|| Part::Phrase(phrase!("its folder")), |l| Part::Folder(l.to_string())),
-                    MoveTarget::Folder(f) => Part::Text(keys.first().map_or_else(|| f.clone(), |k| new_folder::folder_shown(s, &k.account, f))),
+                    MoveTarget::Folder(f) => keys.first().map_or_else(|| Part::Text(f.clone()), |k| new_folder::folder_part(s, &k.account, f)),
                 };
                 phrase!("Move {which} to {place}", which = which(s, keys), place = place)
             }

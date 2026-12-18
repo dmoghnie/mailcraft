@@ -74,3 +74,26 @@ fn what_a_tool_did_is_said_in_the_windows_language() {
         assert!(has(&t, line), "{lang} dark={dark}: {line}: {t:?}");
     }
 }
+
+/// A folder a line names by its path is named as the folders pane names it: "New folder … in
+/// Inbox" stayed English in German, the Inbox passed as data.
+#[test]
+fn a_folder_a_line_names_is_named_as_the_folders_pane_names_it() {
+    let (mut a, ctx) = ready("assistant-lines-folders");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "Make a folder for receipts"}));
+    let chat = a.ui.assistant.chat.clone().unwrap();
+    answers(&mut a, &chat, "", &[("create_folder", json!({"account": "sample", "name": "Receipts", "parent": "INBOX"}))]);
+    settle(&ctx, &mut a);
+    for (lang, dark, line) in [
+        ("en", false, "New folder “Receipts” in Inbox"),
+        ("en", true, "New folder “Receipts” in Inbox"),
+        ("de", false, "Neuer Ordner „Receipts“ in Posteingang"),
+    ] {
+        let t = drawn_in(&ctx, &mut a, lang, dark);
+        assert!(has(&t, line), "{lang} dark={dark}: {line}: {t:?}");
+    }
+    // The engine says it in English still.
+    let run = a.session.ai.assistant.chat(&chat).and_then(|c| c.run("call_0")).cloned().expect("its run");
+    assert_eq!(run.what, "New folder “Receipts” in Inbox");
+}
