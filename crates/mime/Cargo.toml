@@ -29,6 +29,10 @@ craft-odf = { workspace = true }
 craft-xlsx = { workspace = true }
 craft-opc = { workspace = true }
 craft-xml = { workspace = true }
+# The files MailCraft's AI makes (`outgoing/made.rs`): Word documents on the Craft apps' word
+# model, written by their DOCX writer; wasm too.
+craft-docx = { workspace = true }
+craft-wordmodel = { workspace = true }
 # Finding MIME boundaries for search without parsing (and decoding) every part: wasm too.
 memchr = "2"
 # A PDF attachment's text, for MailCraft's AI: the interpreter the reading pane's PDF pictures

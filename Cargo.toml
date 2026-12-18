@@ -47,6 +47,10 @@ craft-odf = { git = "https://github.com/dmoghnie/craft-libs.git", rev = "3a979a4
 # and craft-xml for the limits a preview reads them within.
 craft-xlsx = { git = "https://github.com/dmoghnie/craft-libs.git", rev = "3a979a4357691210673e04a54cef6ce50bf2103a" }
 craft-opc = { git = "https://github.com/dmoghnie/craft-libs.git", rev = "3a979a4357691210673e04a54cef6ce50bf2103a" }
+# Word documents MailCraft's AI makes (`mime/src/outgoing/made/docx.rs`): the word model, written
+# as a package with its styles and lists.
+craft-docx = { git = "https://github.com/dmoghnie/craft-libs.git", rev = "3a979a4357691210673e04a54cef6ce50bf2103a" }
+craft-wordmodel = { git = "https://github.com/dmoghnie/craft-libs.git", rev = "3a979a4357691210673e04a54cef6ce50bf2103a" }
 craft-xml = { git = "https://github.com/dmoghnie/craft-libs.git", rev = "3a979a4357691210673e04a54cef6ce50bf2103a" }
 craft-proof = { git = "https://github.com/dmoghnie/craft-libs.git", rev = "3a979a4357691210673e04a54cef6ce50bf2103a" }
 # macOS configuration profiles, read for an organisation's profile (issue #245).
