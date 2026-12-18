@@ -51,10 +51,11 @@ impl Helpers {
         self.queue.push_back(ask);
     }
 
-    /// Chat `id` gone: the helpers it started let go, and its own place.
+    /// Chat `id` going: the helpers it started let go. A helper going keeps its place until it's
+    /// given back (`helper_check`): its parent still waits for it.
     pub(in crate::session::ai::assistant) fn forget(&mut self, id: &str) {
         self.queue.retain(|a| a.parent != id);
-        self.running.retain(|child, (parent, _)| child != id && parent != id);
+        self.running.retain(|_, (parent, _)| parent != id);
     }
 }
 

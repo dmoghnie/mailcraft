@@ -128,6 +128,24 @@ fn a_helper_that_fails_fails_its_call() {
     assert_eq!(chat_of(&mut s, &c).runs.len(), 5);
 }
 
+/// A helper's chat deleted while it works (by a command, or with an account it holds) fails
+/// the call that started it, and that chat goes on rather than waiting for it for ever.
+#[test]
+fn a_helper_deleted_at_work_fails_its_call() {
+    let (mut s, m, _) = ready("helpers-deleted");
+    let c = send(&mut s, "Look");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[(DELEGATE, json!({"task": "Look", "profile": m.local}))]);
+    let (_, asked) = question(&mut s);
+    assert!(asked.system.starts_with("You are a helper"));
+    let helper = helpers(&s).remove(0);
+    s.run("assistant.delete", &json!({"chat": helper})).unwrap();
+    let (_, back) = question(&mut s);
+    let r = &back.turns.last().unwrap().results[0];
+    assert!(r.error && r.content.contains("the helper's chat was deleted"), "{}", r.content);
+    assert_eq!(chat_of(&mut s, &c).runs[0].state, RunState::Failed);
+}
+
 /// MailCraft closed while a helper worked: read again, the call says so, and helpers aren't
 /// begun again.
 #[test]

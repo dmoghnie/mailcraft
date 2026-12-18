@@ -363,12 +363,13 @@ impl Session {
         if !self.ai.assistant.heads.iter().any(|h| h.id == id) {
             return Err(CmdError::Params(format!("no chat {id}")));
         }
-        // Its helpers go with it: what they read is the chat's.
+        // Its helpers go with it: what they read is the chat's. Let go first, so none is given
+        // back to it as it goes.
+        self.ai.assistant.helpers.forget(id);
         for helper in self.helpers_of(id) {
             self.assistant_delete(&helper)?;
         }
         let a = &mut self.ai.assistant;
-        a.helpers.forget(id);
         a.heads.retain(|h| h.id != id);
         a.chats.remove(id);
         a.changed.remove(id);
@@ -390,6 +391,8 @@ impl Session {
             store.remove_doc_later(&chat_doc(id)).map_err(failed)?;
             store.remove_doc(&format!("{}.bad", chat_doc(id))).map_err(failed)?;
         }
+        // A helper at work deleted: the call that started it fails, and its chat goes on.
+        self.helper_check(id);
         Ok(())
     }
 
