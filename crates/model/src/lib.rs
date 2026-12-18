@@ -42,11 +42,11 @@ pub use dates::zone;
 pub use encoding::path;
 pub use encoding::{base64, utf7};
 pub use job::{
-    AI_PDF, AiAnswer, AiApi, AiChat, AiDone, AiEffort, AiEndpoint, AiImage, AiRole, AiThought, AiTool, AiToolCall, AiToolResult, AiTurn, AiWork,
-    Checked, CheckedAt, DirectoryPerson, DsnAsk, Event, FailureKind, FollowUpDay, HeldKey, Job, LOCAL_CERTIFICATE, McpAction, McpAnswer, McpAsk,
-    McpDone, McpField, McpFieldKind, McpLets, McpOAuth, McpTarget, McpTool, McpTurn, McpWork, ModelLimits, NearestIn, OTHER_NAMES_CERTIFICATE, Op,
-    PgpSignature, PgpWork, Private, REMOTE_CERTIFICATE, Revocation, ScriptHttp, ScriptHttpResponse, Secret, SignInFailure, SyncStatus,
-    UntrustedCertificate, WebFetch, WebHit, WebPage, WebPageKind, WebProvider, WebSearch,
+    AI_PDF, AiAnswer, AiApi, AiChat, AiDone, AiEffort, AiEndpoint, AiImage, AiPages, AiRole, AiThought, AiTool, AiToolCall, AiToolResult, AiTurn,
+    AiWork, Checked, CheckedAt, DirectoryPerson, DsnAsk, Event, FailureKind, FollowUpDay, HeldKey, Job, LOCAL_CERTIFICATE, McpAction, McpAnswer,
+    McpAsk, McpDone, McpField, McpFieldKind, McpLets, McpOAuth, McpTarget, McpTool, McpTurn, McpWork, ModelLimits, NearestIn,
+    OTHER_NAMES_CERTIFICATE, Op, PgpSignature, PgpWork, Private, REMOTE_CERTIFICATE, Revocation, ScriptHttp, ScriptHttpResponse, Secret,
+    SignInFailure, SyncStatus, UntrustedCertificate, WebFetch, WebHit, WebPage, WebPageKind, WebProvider, WebSearch,
 };
 pub use path::file_name;
 pub use signature::Signature;

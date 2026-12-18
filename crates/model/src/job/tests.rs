@@ -99,3 +99,21 @@ fn nearest_searches_and_their_answers_round_trip() {
     let e = Event::Ai { done };
     assert_eq!(serde_json::from_str::<Event>(&serde_json::to_string(&e).unwrap()).unwrap(), e);
 }
+
+/// A PDF's pages for a model: in order, counted from 1, cut to the most a question takes; a
+/// picture kept before pages were said reads as one with none.
+#[test]
+fn a_pdfs_pages_for_a_model() {
+    assert_eq!(AiPages::new(0, 3), None, "counted from 1");
+    assert_eq!(AiPages::new(4, 3), None, "in order");
+    let p = AiPages::new(3, 40).unwrap();
+    assert_eq!(p.count(), 38);
+    assert_eq!(p.first_of(PICTURES_MOST), AiPages::new(3, 22));
+    assert_eq!(p.first_of(0), None);
+    assert_eq!(AiPages::new(5, u32::MAX).unwrap().first_of(usize::MAX), AiPages::new(5, u32::MAX), "no overflow");
+    let old: AiImage = serde_json::from_str(r#"{"mediaType": "image/png", "base64": "iVBORw0KGgo="}"#).unwrap();
+    assert_eq!(old.pages, None);
+    let pdf = AiImage::pdf(b"%PDF-1.4", p);
+    assert_eq!(serde_json::from_value::<AiImage>(serde_json::to_value(&pdf).unwrap()).unwrap(), pdf);
+    assert!(!format!("{pdf:?}").contains("JVBER"), "its bytes never print");
+}

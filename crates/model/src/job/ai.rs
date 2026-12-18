@@ -2,11 +2,13 @@
 //! what came back. The engine words the question; `net` sends it.
 
 mod browser;
+mod pictures;
 mod web;
 /// Maximum number of concurrent private browser workers across all chats.
 pub const BROWSER_RUNS_MOST: usize = 4;
 
 pub use browser::{BrowserAction, BrowserPaneAction, BrowserResult, browser_key_code};
+pub use pictures::{AiPages, PICTURE_DECODE_MOST, PICTURE_FILE_MOST, PICTURE_SIDE_MOST, PICTURES_MOST};
 pub use web::{
     WEB_HIT_CHARS, WEB_HITS_MOST, WEB_LINK_CHARS, WEB_LINKS_MOST, WEB_PAGE_BYTES, WEB_PAGE_CHARS, WEB_QUERY_CHARS, WebFetch, WebHit, WebPage,
     WebPageKind, WebProvider, WebSearch,
@@ -103,13 +105,28 @@ pub enum AiRole {
 }
 
 /// A picture sent with a turn, to a model that sees them: its type (`image/png`) and its bytes
-/// in base64; or a PDF ([`AI_PDF`]), sent as pictures of its pages. It holds mail: its `Debug`
-/// form gives only its type and size.
+/// in base64; or a PDF ([`AI_PDF`]), sent as pictures of its pages: those `pages` says, else its
+/// first few. It holds mail: its `Debug` form gives only its type and size.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AiImage {
     pub media_type: String,
     pub base64: String,
+    /// A PDF's pages to draw ([`PICTURES_MOST`] at most in all): none, its first few.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pages: Option<AiPages>,
+}
+
+impl AiImage {
+    /// Picture `data` of type `media_type` (or a PDF, [`AI_PDF`], its first few pages).
+    pub fn new(media_type: &str, data: &[u8]) -> AiImage {
+        AiImage { media_type: media_type.into(), base64: crate::encoding::base64::encode(data), pages: None }
+    }
+
+    /// PDF `data`'s pages `pages`, as pictures.
+    pub fn pdf(data: &[u8], pages: AiPages) -> AiImage {
+        AiImage { pages: Some(pages), ..AiImage::new(AI_PDF, data) }
+    }
 }
 
 /// The type of an [`AiImage`] that's a PDF: a scan has no text to read, so `net` draws its first

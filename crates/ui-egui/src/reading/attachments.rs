@@ -106,15 +106,17 @@ pub(crate) fn decode(ctx: &egui::Context, name: &str, data: &[u8], max: u32) -> 
 
 /// A picture's pixels, at most `max` pixels on a side and never more than `limit` (the
 /// graphics card's largest), and how to draw them; pure, so it can run off the window's
-/// thread. Pictures are hostile input: size and allocation are capped before decoding.
+/// thread. Pictures are hostile input: size and allocation are capped before decoding, as for
+/// those sent to a model (`net`'s `fitting.rs`).
 pub(crate) fn decode_pixels(data: &[u8], max: u32, limit: u32) -> Option<(egui::ColorImage, egui::TextureOptions)> {
-    if data.len() > 30 << 20 {
+    use mailcraft_engine::model::job::{PICTURE_DECODE_MOST, PICTURE_FILE_MOST, PICTURE_SIDE_MOST};
+    if data.len() > PICTURE_FILE_MOST {
         return None;
     }
     let mut limits = image::Limits::default();
-    limits.max_image_width = Some(12_000);
-    limits.max_image_height = Some(12_000);
-    limits.max_alloc = Some(256 << 20);
+    limits.max_image_width = Some(PICTURE_SIDE_MOST);
+    limits.max_image_height = Some(PICTURE_SIDE_MOST);
+    limits.max_alloc = Some(PICTURE_DECODE_MOST);
     let decoded = if heif::is_heif(data) {
         // An iPhone's or a Mac's photo, which `image` doesn't read.
         heif::pixels(data, max)?

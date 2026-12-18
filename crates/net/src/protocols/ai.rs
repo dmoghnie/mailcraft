@@ -17,6 +17,7 @@ use crate::{NetError, Result};
 mod again;
 mod anthropic;
 mod embed;
+mod fitting;
 mod limits;
 mod ollama;
 mod openai;
@@ -28,11 +29,13 @@ pub(crate) use anthropic::unmarked;
 pub use embed::read_embeddings;
 pub use embed::{EMBED_TEXTS_MOST, embed_stoppable};
 #[doc(hidden)]
+pub use fitting::{Fitted, fit_picture};
+#[doc(hidden)]
 pub use limits::read_limits;
 pub use limits::{LIMIT_MOST, limits};
 pub use pages::PDF_PAGES_MOST;
 #[doc(hidden)]
-pub use pages::pdf_pages;
+pub use pages::{pdf_pages, pdf_pages_from};
 #[cfg(test)]
 mod tests;
 
@@ -174,19 +177,22 @@ fn stream_asked<S: Read + Write>(
     events.finish(got).map_err(|e| keyless(e, key))
 }
 
-/// The request asking `chat`, streamed or not, a PDF in it as pictures of its pages; one past
-/// [`MAX_QUESTION`] isn't sent.
+/// The request asking `chat`, streamed or not, its pictures as they're sent (a PDF in it as
+/// pictures of its pages); one whose text is past [`MAX_QUESTION`] isn't sent (its pictures
+/// are held to their own limits, `pages.rs`).
 fn request(endpoint: &AiEndpoint, key: Option<&str>, chat: &AiChat, stream: bool) -> Result<Request> {
     let base = address(&endpoint.url)?;
     let chat = pages::drawn(chat)?;
     let chat = chat.as_ref();
+    let pictures: usize = chat.turns.iter().flat_map(|t| &t.images).map(|i| i.base64.len()).sum();
     let req = match endpoint.api {
         AiApi::OpenAi => openai::request(&base, endpoint, key, chat, stream),
         AiApi::Anthropic => anthropic::request(&base, endpoint, key, chat, stream),
         AiApi::Ollama => ollama::request(&base, endpoint, key, chat, stream),
     };
-    if req.body.len() > MAX_QUESTION {
-        return Err(NetError::Protocol(format!("the question is too long to send ({} bytes, at most {MAX_QUESTION})", req.body.len())));
+    let text = req.body.len().saturating_sub(pictures);
+    if text > MAX_QUESTION {
+        return Err(NetError::Protocol(format!("the question is too long to send ({text} bytes, at most {MAX_QUESTION})")));
     }
     Ok(req)
 }
