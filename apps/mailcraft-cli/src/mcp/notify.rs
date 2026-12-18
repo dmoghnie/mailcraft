@@ -111,7 +111,10 @@ pub(super) fn subscribe(watch: &Shared, uri: &str, on: bool) -> Result<(), Strin
         return Err(format!("`{uri}` isn't told of: only {} and mailcraft://proposal/{{id}} are", resources::ARRIVALS));
     };
     if !on {
-        if let Some(f) = w.proposals.get_mut(&id) {
+        // One this connection didn't make is followed no more.
+        if w.proposals.get(&id).is_some_and(|f| !f.own) {
+            w.proposals.remove(&id);
+        } else if let Some(f) = w.proposals.get_mut(&id) {
             f.subscribed = false;
         }
         return Ok(());
@@ -124,7 +127,7 @@ pub(super) fn subscribe(watch: &Shared, uri: &str, on: bool) -> Result<(), Strin
 }
 
 /// Follow the proposal `made` gives (`propose_command`'s answer) while it waits for the person;
-/// the oldest let go of past the most.
+/// past the most followed, one not subscribed to is let go of for it.
 pub(super) fn proposed(watch: &Shared, made: &Value) {
     let (Some(id), Some(state)) = (made["proposal"].as_str(), made["state"].as_str()) else { return };
     if DECIDED.contains(&state) || resources::proposal_named(&format!("mailcraft://proposal/{id}")).as_deref() != Some(id) {

@@ -328,7 +328,10 @@ fn a_subscribed_proposal_is_told_of_once_decided() {
     craft_control::agents::remove_connection(&root, std::process::id());
     n.tick();
     assert_eq!(lines.lock().unwrap().last().unwrap()["params"]["uri"], "mailcraft://proposal/p9-2");
-    // At most so many followed at once.
+    // Unsubscribed, one this connection didn't make is let go of. At most so many followed at once.
+    assert_eq!(ask("resources/subscribe", json!({"uri": "mailcraft://proposal/p9-3"}))["result"], json!({}));
+    assert_eq!(ask("resources/unsubscribe", json!({"uri": "mailcraft://proposal/p9-3"}))["result"], json!({}));
+    assert!(notify::lock(&watch).proposals.is_empty());
     let refused = (0..40)
         .map(|i| ask("resources/subscribe", json!({"uri": format!("mailcraft://proposal/p{i}-1")})))
         .filter(|r| r.get("error").is_some())
