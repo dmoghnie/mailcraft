@@ -32,50 +32,84 @@ const LINE_GAP: f64 = 0.5;
 /// The text of `data`, a PDF: its pages' in order, a blank line between them; none when it
 /// isn't one, has no text (a scan), or the interpreter gives up.
 pub fn pdf_text(data: &[u8]) -> Option<String> {
+    let read = pdf_text_pages(data, 0, MAX_PAGES, MAX_CHARS)?;
+    let mut text = String::new();
+    for page in &read.pages {
+        if !text.is_empty() {
+            text.push_str("\n\n");
+        }
+        text.push_str(page);
+    }
+    // The blank lines between pages count against the cap, as the pages' own text does.
+    let text = match text.char_indices().nth(MAX_CHARS) {
+        Some((at, _)) => text.get(..at).unwrap_or_default().to_string(),
+        None => text,
+    };
+    Some(text).filter(|t| !t.trim().is_empty())
+}
+
+/// A PDF's pages read for their text: from page `first` (0: the first), at most `most_pages`
+/// (no more than [`MAX_PAGES`]) and `most_chars` characters in all (no more than [`MAX_CHARS`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PdfText {
+    /// Each page read's text, in order (empty for a page with none, as a scan's).
+    pub pages: Vec<String>,
+    /// How many pages the PDF has.
+    pub total: usize,
+    /// Pages after the last read went unread, or a page's text was cut at `most_chars`.
+    pub cut: bool,
+}
+
+/// [`PdfText`] of `data`: none when it isn't a PDF, is bigger than [`MAX_FILE`], or the
+/// interpreter gives up. A scan's pages are there, each empty.
+pub fn pdf_text_pages(data: &[u8], first: usize, most_pages: usize, most_chars: usize) -> Option<PdfText> {
     if data.len() > MAX_FILE {
         return None;
     }
-    let read = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| read(data)));
-    read.ok().flatten().filter(|t| !t.trim().is_empty())
+    let (most_pages, most_chars) = (most_pages.min(MAX_PAGES), most_chars.min(MAX_CHARS));
+    let read = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| read(data, first, most_pages, most_chars)));
+    read.ok().flatten()
 }
 
-fn read(data: &[u8]) -> Option<String> {
+fn read(data: &[u8], first: usize, most_pages: usize, most_chars: usize) -> Option<PdfText> {
     let pdf = Pdf::new(Arc::new(data.to_vec())).ok()?;
     let settings = InterpreterSettings::default();
     let cache = InterpreterCache::new();
-    let mut device = Text::default();
-    for page in pdf.pages().iter().take(MAX_PAGES) {
-        if device.chars >= MAX_CHARS {
+    let pages = pdf.pages();
+    let total = pages.len();
+    let mut device = Text { most: most_chars, ..Text::default() };
+    let mut out = PdfText { pages: Vec::new(), total, cut: false };
+    for page in pages.iter().skip(first).take(most_pages) {
+        if device.chars >= most_chars {
+            out.cut = true;
             break;
         }
-        device.page_break();
+        device.text.clear();
+        device.last = None;
         let bbox = page.intersected_crop_box();
         let bbox = Rect::new(bbox.x0, bbox.y0, bbox.x1, bbox.y1);
         let mut context = Context::new(Affine::IDENTITY, bbox, &cache, page.xref(), settings.clone());
         interpret_page(page, &mut context, &mut device);
+        out.pages.push(std::mem::take(&mut device.text));
     }
-    Some(device.text)
+    out.cut |= device.chars >= most_chars || first.saturating_add(out.pages.len()) < total;
+    Some(out)
 }
 
-/// The text so far, and where the last glyph ended: its end on the line, its baseline, its em.
+/// The page's text so far, the characters kept in all and the most kept, and where the last
+/// glyph ended: its end on the line, its baseline, its em.
 #[derive(Default)]
 struct Text {
     text: String,
     chars: usize,
+    most: usize,
     last: Option<(Point, f64, f64)>,
 }
 
 impl Text {
-    fn page_break(&mut self) {
-        if !self.text.is_empty() {
-            self.push("\n\n");
-        }
-        self.last = None;
-    }
-
     fn push(&mut self, s: &str) {
         for c in s.chars() {
-            if self.chars >= MAX_CHARS {
+            if self.chars >= self.most {
                 return;
             }
             // Control characters stand for nothing a reader sees; a line break is kept.

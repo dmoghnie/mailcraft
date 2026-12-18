@@ -189,6 +189,64 @@ fn deflated_parts_as_office_writes_them() {
     assert_eq!(b.len(), 50);
 }
 
+/// A zip of these parts, each deflated (method 8), without CRCs (this reader doesn't check them).
+fn deflated_zip(parts: &[(&str, Vec<u8>)]) -> Vec<u8> {
+    use std::io::Write;
+    let mut out = Vec::new();
+    let mut dir = Vec::new();
+    for (name, body) in parts {
+        let mut enc = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::fast());
+        enc.write_all(body).unwrap();
+        let packed = enc.finish().unwrap();
+        let local = u32::try_from(out.len()).unwrap();
+        let (packed_len, len) = (u32::try_from(packed.len()).unwrap(), u32::try_from(body.len()).unwrap());
+        out.extend_from_slice(b"PK\x03\x04\x14\0\0\0\x08\0\0\0\0\0\0\0\0\0");
+        out.extend_from_slice(&packed_len.to_le_bytes());
+        out.extend_from_slice(&len.to_le_bytes());
+        out.extend_from_slice(&u16::try_from(name.len()).unwrap().to_le_bytes());
+        out.extend_from_slice(&[0, 0]);
+        out.extend_from_slice(name.as_bytes());
+        out.extend_from_slice(&packed);
+        dir.extend_from_slice(b"PK\x01\x02\x14\0\x14\0\0\0\x08\0\0\0\0\0\0\0\0\0");
+        dir.extend_from_slice(&packed_len.to_le_bytes());
+        dir.extend_from_slice(&len.to_le_bytes());
+        dir.extend_from_slice(&u16::try_from(name.len()).unwrap().to_le_bytes());
+        dir.extend_from_slice(&[0; 12]);
+        dir.extend_from_slice(&local.to_le_bytes());
+        dir.extend_from_slice(name.as_bytes());
+    }
+    let at = u32::try_from(out.len()).unwrap();
+    let n = u16::try_from(parts.len()).unwrap();
+    out.extend_from_slice(&dir);
+    out.extend_from_slice(b"PK\x05\x06\0\0\0\0");
+    out.extend_from_slice(&n.to_le_bytes());
+    out.extend_from_slice(&n.to_le_bytes());
+    out.extend_from_slice(&u32::try_from(dir.len()).unwrap().to_le_bytes());
+    out.extend_from_slice(&at.to_le_bytes());
+    out.extend_from_slice(&[0, 0]);
+    out
+}
+
+/// A small file whose parts each inflate to almost [`MAX_PART`] (a zip bomb): one archive is
+/// unpacked to [`MAX_UNPACKED`] at most, the slides past it left unread.
+#[test]
+fn a_zip_bomb_is_unpacked_no_further() {
+    let pad = usize::try_from(MAX_PART).unwrap() - 1024;
+    let slide = |n: usize| {
+        let mut body = b"<p:sld>".to_vec();
+        body.resize(pad, b' ');
+        body.extend_from_slice(format!("<a:p><a:r><a:t>Slide {n}</a:t></a:r></a:p></p:sld>").as_bytes());
+        (format!("ppt/slides/slide{n}.xml"), body)
+    };
+    let parts: Vec<(String, Vec<u8>)> = (1..=5).map(slide).collect();
+    let parts: Vec<(&str, Vec<u8>)> = parts.iter().map(|(n, b)| (n.as_str(), b.clone())).collect();
+    let file = deflated_zip(&parts);
+    assert!(file.len() < 4 << 20, "a small file: {}", file.len());
+    let Some(Preview::Slides(slides)) = preview("deck.pptx", "", &file) else { panic!("unreadable") };
+    let read: Vec<&Vec<String>> = slides.iter().filter(|p| !p.is_empty()).collect();
+    assert_eq!(read.len(), 3, "the parts that fit in what one archive unpacks: {slides:?}");
+}
+
 #[test]
 fn kinds_by_name_or_type() {
     assert_eq!(kind("Plan.DOCM", ""), Some(Kind::Word));
