@@ -15,12 +15,14 @@ mod deferred;
 mod files;
 mod loops;
 mod made;
+mod web;
 
 pub(super) use deferred::{LOAD_TOOLS, told_tools};
 pub(super) use files::{READ_FILE, size_text};
 pub(super) use made::MAKE_FILE;
 pub(in crate::session::ai) use made::files_in;
 pub use made::{CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, MadeFile};
+pub(super) use web::{FETCH_PAGE, WEB_SEARCH, WebState, is_web_tool, web_tools};
 
 /// How a call went, as soon as it's made.
 pub(super) enum Outcome {
@@ -350,6 +352,8 @@ pub(super) fn reads(tool: &str) -> bool {
             // Starting a helper changes nothing: what it proposes is the person's to decide.
             | exchange::DELEGATE
             | MAKE_FILE
+            | WEB_SEARCH
+            | FETCH_PAGE
     )
 }
 
@@ -406,6 +410,8 @@ impl Session {
             super::skills::USE_SKILL => self.tool_use_skill(chat, &input),
             script::FIND_TOOLS => self.script_find_tools(profile, &input),
             script::CALL_MCP_TOOL => self.tool_call_mcp(chat, profile, call),
+            WEB_SEARCH => self.tool_web_search(chat, call),
+            FETCH_PAGE => self.tool_fetch_page(chat, call),
             changes::LIST_RULES => self.tool_list_rules(chat, profile, &input),
             LIST_COMMANDS => self.tool_list_commands(),
             pim_changes::FIND_DEALS => self.tool_find_deals(chat, profile, &input),

@@ -14,6 +14,8 @@ Approved scripts can call public HTTPS services when script internet access is o
 A blocked domain also blocks its subdomains. Model locality and account mail permissions remain separate settings.
 A saved script invoked by name in an assistant chat can also use a local Chromium debugging endpoint.
 The endpoint and the browser access switch are under **File › Options › AI › Assistant › Scripts**.
+The assistant can also search the web through Brave Search or Tavily and read pages by their links,
+each off until turned on under **File › Options › AI › Assistant › Web**.
 The desktop app will embed Chromium through a source build of CEF with FFmpeg disabled.
 The macOS build checks the framework’s dependencies before creating the distribution. We will use Vercel’s
 `agent-browser` to exercise the navigation, snapshot and interaction commands.

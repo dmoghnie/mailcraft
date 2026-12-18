@@ -67,6 +67,7 @@ fn ai_cards(section: AiSection) -> &'static [Card] {
             |s, st, ui, acts| ai::skills(s, &st.tokens, ui, acts),
             |s, st, ui, acts| ai::scripts(s, &st.tokens, ui, acts),
             |s, st, ui, acts| ai::servers(s, &st.tokens, ui, acts),
+            |s, st, ui, acts| ai::web(s, &st.tokens, ui, acts),
         ],
         AiSection::Memory => &[
             |s, st, ui, acts| ai::memory(s, &st.tokens, ui, acts),

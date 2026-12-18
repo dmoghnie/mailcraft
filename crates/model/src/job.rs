@@ -27,7 +27,8 @@ pub mod work;
 pub use ai::{
     AI_PDF, AiAnswer, AiApi, AiChat, AiDone, AiEffort, AiEndpoint, AiImage, AiRole, AiThought, AiTool, AiToolCall, AiToolResult, AiTurn, AiWork,
     BROWSER_CHECK_SECONDS, BROWSER_RUNS_MOST, BrowserAction, BrowserNetworkPolicy, BrowserPaneAction, BrowserReadiness, BrowserResult, BrowserTarget,
-    ModelLimits, NearestIn, ScriptHttp, ScriptHttpResponse, browser_key_code,
+    ModelLimits, NearestIn, ScriptHttp, ScriptHttpResponse, WEB_HIT_CHARS, WEB_HITS_MOST, WEB_LINK_CHARS, WEB_LINKS_MOST, WEB_PAGE_BYTES,
+    WEB_PAGE_CHARS, WEB_QUERY_CHARS, WebFetch, WebHit, WebPage, WebPageKind, WebProvider, WebSearch, browser_key_code,
 };
 pub use backup::{BackupAsk, BackupFailure, BackupKey, BackupLock, BackupNote, BackupPhase, BackupReport};
 pub use check::{Checked, CheckedAt};

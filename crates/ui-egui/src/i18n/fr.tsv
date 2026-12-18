@@ -3776,3 +3776,9 @@ count	occurrences	occurrences
 	Chased in an open loop	Relancé dans un suivi
 	sent by the person	envoyé par vous
 	the outgoing server doesn't send delivery reports	le serveur sortant n’envoie pas d’accusés de remise
+	What the assistant searches for goes to the provider you pick. Never in runs that arriving mail started, nor in a chat holding mail of an account whose mail may go only to local models	Ce que l’assistant recherche est envoyé au fournisseur que vous choisissez. Jamais dans les exécutions lancées par un courrier entrant, ni dans une conversation contenant du courrier d’un compte dont le courrier ne peut aller qu’aux modèles locaux
+	Web	Web
+	Read web pages by their links	Lire les pages web par leurs liens
+	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	Pages publiques en HTTPS, uniquement par des liens déjà présents dans la conversation. Les domaines bloqués pour les scripts sont aussi bloqués ici
+	Search the web	Rechercher sur le web
+	The key the provider gave you	La clé que le fournisseur vous a donnée

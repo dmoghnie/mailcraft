@@ -455,3 +455,35 @@ fn a_question_kept_to_a_schema_sends_it_and_gets_its_json() {
     assert_eq!(sent[0].body["response_format"]["json_schema"]["schema"], schema, "{:?}", sent[0].body);
     assert_eq!(sent[0].body["response_format"]["json_schema"]["strict"], true);
 }
+
+/// A search goes with the key kept under its provider's own name, never another's: with none
+/// kept, it says so and nothing is sent. A page off the public internet is refused, whatever
+/// its link.
+#[test]
+fn the_web_takes_its_providers_own_key_and_public_pages_alone() {
+    use mailcraft_model::{WebFetch, WebProvider, WebSearch};
+    let creds = Arc::new(MemoryCredentials::default());
+    // A model's key, kept under its profile's name, isn't one a search may send.
+    creds.set_key("p1", "sk-model").unwrap();
+    let mut p = Pool::new(crate::fake::store("ai-web"), creds);
+    let search = WebSearch { provider: WebProvider::Tavily, query: "agenda".into(), count: 3 };
+    p.submit(Job::Ai { work: AiWork::WebSearch { id: 1, search } });
+    let fetch = WebFetch { url: "https://127.0.0.1:9/".into(), blocked: Vec::new() };
+    p.submit(Job::Ai { work: AiWork::WebFetch { id: 2, fetch } });
+    let seen = events_until(&p, "both answered", |s| {
+        let came = |want: u64| {
+            s.iter().any(|e| matches!(e, Event::Ai { done: AiDone::WebSearched { id, .. } | AiDone::WebFetched { id, .. } } if *id == want))
+        };
+        came(1) && came(2)
+    });
+    let searched = seen.iter().find_map(|e| match e {
+        Event::Ai { done: AiDone::WebSearched { id: 1, result } } => Some(result.clone()),
+        _ => None,
+    });
+    assert!(searched.is_some_and(|r| r.is_err_and(|e| e.contains("no key is kept for Tavily"))), "{seen:?}");
+    let fetched = seen.iter().find_map(|e| match e {
+        Event::Ai { done: AiDone::WebFetched { id: 2, result } } => Some(result.clone()),
+        _ => None,
+    });
+    assert!(fetched.is_some_and(|r| r.is_err_and(|e| e.contains("only addresses on the internet"))), "{seen:?}");
+}

@@ -3771,3 +3771,9 @@ count	occurrences	פעמים
 	Chased in an open loop	נמצא במעקב פתוח
 	sent by the person	נשלחה על ידך
 	the outgoing server doesn't send delivery reports	השרת היוצא אינו שולח דוחות מסירה
+	What the assistant searches for goes to the provider you pick. Never in runs that arriving mail started, nor in a chat holding mail of an account whose mail may go only to local models	מה שהעוזר מחפש נשלח לספק שבחרת. לעולם לא בהרצות שהתחילו מדואר נכנס, ולא בשיחה שמכילה דואר של חשבון שהדואר שלו יכול להישלח רק למודלים מקומיים
+	Web	אינטרנט
+	Read web pages by their links	קריאת דפי אינטרנט לפי הקישורים שלהם
+	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	דפים ציבוריים דרך HTTPS, רק לפי קישורים שכבר נמצאים בשיחה. הדומיינים החסומים לסקריפטים חסומים גם כאן
+	Search the web	חיפוש באינטרנט
+	The key the provider gave you	המפתח שהספק נתן לך

@@ -24,7 +24,11 @@ impl Session {
             let proposed = script::decided(chat, &c.id);
             let scripting = self.ai.assistant.scripts.contains_key(&(chat.id.clone(), c.id.clone()));
             // It read mail, or a script it ran did (what it printed or came to may quote it).
-            let carries = chat.runs.iter().any(|r| (r.call == c.id || r.part_of.as_deref() == Some(c.id.as_str())) && !r.messages.is_empty());
+            // Or it read the web, which others wrote too.
+            let carries = chat.runs.iter().any(|r| {
+                (r.call == c.id || r.part_of.as_deref() == Some(c.id.as_str()))
+                    && (!r.messages.is_empty() || super::super::tools::is_web_tool(&r.tool))
+            });
             let Some(run) = chat.run_mut(&c.id) else {
                 results.push(AiToolResult { id: c.id.clone(), content: "not run".into(), error: true });
                 continue;
@@ -48,7 +52,7 @@ impl Session {
                 }
                 RunState::Waiting => {
                     run.state = RunState::Failed;
-                    let server = run.tool == script::CALL_MCP_TOOL;
+                    let server = run.tool == script::CALL_MCP_TOOL || super::super::tools::is_web_tool(&run.tool);
                     run.result = if server { "stopped before the server answered" } else { "stopped before the message came" }.into();
                 }
                 RunState::Ran | RunState::Failed | RunState::Done | RunState::Declined | RunState::PutOff => {}

@@ -10,10 +10,12 @@ use serde::{Deserialize, Serialize};
 
 mod always;
 mod instructions;
+mod web;
 
 pub(crate) use always::commands as always_commands;
 pub use instructions::{STANDING_MOST, StandingInstructions};
 pub(crate) use instructions::{Standing, commands as standing_commands};
+pub(crate) use web::{commands as web_commands, web_shown};
 
 /// Sections on the standalone AI settings rail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -325,6 +327,16 @@ pub struct AiPrefs {
     /// (owner decision 13), their spending counted against the chat that started them.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub helpers_off: bool,
+    /// The provider the assistant searches the web through (`settings/web.rs`): none until the
+    /// person picks one and adds its key.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub web_search: Option<mailcraft_model::WebProvider>,
+    /// The assistant may fetch web pages by their links: off until the person turns it on.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub web_fetch: bool,
+    /// The search providers whose key is kept in the keychain (never the key).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub web_keys: Vec<mailcraft_model::WebProvider>,
 }
 
 impl AiPrefs {

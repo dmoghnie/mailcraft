@@ -3780,3 +3780,9 @@ count	occurrences	مرات
 	Chased in an open loop	تُتابَع في حلقة مفتوحة
 	sent by the person	أرسلتها أنت
 	the outgoing server doesn't send delivery reports	خادم البريد الصادر لا يرسل تقارير التسليم
+	What the assistant searches for goes to the provider you pick. Never in runs that arriving mail started, nor in a chat holding mail of an account whose mail may go only to local models	ما يبحث عنه المساعد يُرسَل إلى المزوّد الذي تختاره. لا يحدث ذلك أبدًا في عمليات بدأها بريد وارد، ولا في محادثة تحتوي على بريد حساب لا يُسمح بإرسال بريده إلا إلى النماذج المحلية
+	Web	الويب
+	Read web pages by their links	قراءة صفحات الويب من روابطها
+	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	صفحات عامة عبر HTTPS، ومن روابط موجودة في المحادثة فقط. النطاقات المحظورة على البرامج النصية محظورة هنا أيضًا
+	Search the web	البحث في الويب
+	The key the provider gave you	المفتاح الذي أعطاك إياه المزوّد

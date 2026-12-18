@@ -1,6 +1,6 @@
 //! Runs started by arriving mail (design C section 10; owner decisions 2, 5 and 11): the mail
 //! that started one may have been written to steer it, so such a run gets less. Never Always
-//! allow (`changes/allowing.rs`), no web (`script/web.rs`) nor browser, no rules; and here: no
+//! allow (`changes/allowing.rs`), no web (`script/web.rs`, `tools/web.rs`) nor browser, no rules; and here: no
 //! commands, no scripts kept, retired or read for editing, no MCP tool that may change
 //! something, and at most [`MAIL_PROPOSALS_MOST`] changes proposed. Who sent the mail that
 //! started it is kept with the chat ([`Arrival`]), to say on what it proposes, with whether a
@@ -19,9 +19,10 @@ pub const MAIL_PROPOSALS_MOST: usize = 10;
 /// The most senders and people kept of the mail that started a run.
 const SENDERS_MOST: usize = 10;
 const PEOPLE_MOST: usize = 100;
-/// The tools a run started by arriving mail isn't given: no helpers either (owner decision 13),
-/// so one message can't start several runs.
-const WITHHELD: [&str; 6] = [RUN_COMMAND, LIST_COMMANDS, script::KEEP_SCRIPT, "retire-script", "inspect-script", super::DELEGATE];
+/// The tools a run started by arriving mail isn't given: no helpers (owner decision 13), so one
+/// message can't start several runs, and no web (owner decision 11).
+const WITHHELD: [&str; 8] =
+    [RUN_COMMAND, LIST_COMMANDS, script::KEEP_SCRIPT, "retire-script", "inspect-script", super::DELEGATE, tools::WEB_SEARCH, tools::FETCH_PAGE];
 
 /// The mail that started a chat: who sent it, and everyone on it (senders and recipients),
 /// lowercase addresses.

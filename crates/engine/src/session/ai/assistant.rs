@@ -506,6 +506,8 @@ pub struct Assistant {
     /// The chat's own calls to MCP servers' tools that change nothing (`call_mcp_tool`), by
     /// call: the chat and run of each.
     mcp_reads: HashMap<u64, (String, String)>,
+    /// The web's calls waiting, and the pages kept ([`tools::WebState`]).
+    web: tools::WebState,
     /// The searches waiting for search by meaning (their question's vector, or the messages
     /// likest it), by what they wait for: the chat and call of each, and how many times it
     /// waited so far ([`MEANING_WAITS_MOST`]).

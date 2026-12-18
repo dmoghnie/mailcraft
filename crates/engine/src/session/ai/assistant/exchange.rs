@@ -421,6 +421,8 @@ impl Session {
         if self.delegate_offered(chat) {
             all.extend(helpers::delegate_tool(&self.prefs.ai));
         }
+        // The web's, once the person turns them on (`tools/web.rs`).
+        all.extend(super::tools::web_tools(self.prefs.ai.web_search.is_some(), self.prefs.ai.web_fetch));
         let mut tools = skills::tools_of(skill, all);
         if chat.plugin_scope.is_none() {
             tools.extend(skills::use_tool(self.skills(), chat.skill.as_deref()));

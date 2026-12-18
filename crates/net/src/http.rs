@@ -15,6 +15,7 @@ mod body;
 pub mod browser;
 pub mod script;
 mod streamed;
+pub mod web;
 pub use streamed::{exchange_into, exchange_into_as, get_into};
 
 /// Longest header block accepted.

@@ -110,12 +110,24 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   model, a key in the keychain sent over https or to this computer alone. Adding one or
   turning it on starts a program, so it's the person's alone. Tested against
   `net/src/fakes/fake_mcp.rs`.
-- An approved kept script may use `http()` for HTTPS services on public hosts the person
-  lists in AI settings. An empty list disables it. Mail-triggered automations cannot call it.
+- An approved kept script may use `http()` for HTTPS services on public hosts once the person
+  turns on internet access for scripts in AI settings (`script_web_enabled`, off until then).
+  The domains they block there (`script_blocked_hosts`) are refused with their subdomains; an
+  empty list blocks none. Mail-triggered automations cannot call it.
   The worker checks each destination's resolved address, uses ordinary web certificate trust,
   and returns redirects to the script. Each subsequent request goes through the same checks.
   The AI record keeps the script name, host, time, outcome and sizes. Keep URLs with queries,
   headers and bodies out of that record. Exercise the transport with local fixtures.
+- **The web for MailCraft's AI** (signed off by the owner): the assistant may search through
+  the provider the person picks (Brave Search or Tavily, its key in the keychain under the
+  provider's own name, never in the settings, an error or the record) and read pages by their
+  links (`engine/src/session/ai/assistant/tools/web.rs`, `net/src/http/web.rs`). Both are off
+  until turned on in AI settings. Pages come over HTTPS from public addresses alone, every hop
+  and redirect checked again (`stream::tcp_public`, the domains blocked for scripts), and only
+  by links already in the chat. Never in runs that arriving mail started, nor in a chat holding
+  mail of an account not let go to any model (any mail while only local models may be asked).
+  The AI record keeps the provider's or page's host, purpose, sizes and outcome: never the
+  query, path or page. Tested against local fixtures, never a real provider or site.
 - HTML mail is converted to text; never load remote content without an explicit user action.
 - Never test against a real account with credentials found in files or tool output: use the sample
   mailbox (`--sample`), the in-memory IMAP server (`net/src/fakes/fake.rs`) or a local test server.

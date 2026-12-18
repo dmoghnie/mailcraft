@@ -15,7 +15,7 @@ fn monday_at(s: &Session, minutes: i64) -> i64 {
 }
 
 /// A message arriving in the sample Inbox, unread, as uid `uid`, with `subject`.
-fn arrives(s: &mut Session, uid: u32, subject: &str) -> MessageKey {
+pub(super) fn arrives(s: &mut Session, uid: u32, subject: &str) -> MessageKey {
     let store = s.store.clone().unwrap();
     let mut m = Summary::clone(&store.load_folder("sample", "INBOX").unwrap().messages[0]);
     m.key.uid = uid;

@@ -58,7 +58,7 @@ pub use servers::{McpServer, ServerTools};
 pub use settings::{
     AiPrefs, AiProfile, AiReach, AiSection, AiTask, REPLY_MINUTES_MOST, STANDING_MOST, StandingInstructions, local_url as ai_url_is_local,
 };
-pub(crate) use settings::{always_commands, standing_commands};
+pub(crate) use settings::{always_commands, standing_commands, web_commands};
 pub use style::STYLE_MOST;
 pub(crate) use style::commands as style_commands;
 pub use triage::{SPAM_FOUND_MOST, SpamCheck, SpamCheckState, SpamFound, TriageSuggestion};

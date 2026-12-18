@@ -3789,3 +3789,9 @@ count	occurrences	повторений
 	Chased in an open loop	Напоминается открытым циклом
 	sent by the person	отправлено вами
 	the outgoing server doesn't send delivery reports	сервер исходящей почты не присылает отчёты о доставке
+	What the assistant searches for goes to the provider you pick. Never in runs that arriving mail started, nor in a chat holding mail of an account whose mail may go only to local models	То, что ищет помощник, отправляется выбранному вами поставщику. Никогда — в запусках, начатых входящей почтой, и в чате с почтой учётной записи, почту которой можно отправлять только локальным моделям
+	Web	Интернет
+	Read web pages by their links	Читать веб-страницы по ссылкам
+	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	Общедоступные страницы по HTTPS, только по ссылкам, которые уже есть в чате. Домены, заблокированные для скриптов, заблокированы и здесь
+	Search the web	Искать в интернете
+	The key the provider gave you	Ключ, выданный вам поставщиком
