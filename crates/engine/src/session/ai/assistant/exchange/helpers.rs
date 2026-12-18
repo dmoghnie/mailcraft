@@ -20,6 +20,10 @@ mod running;
 mod spending;
 #[cfg(test)]
 mod tests;
+mod tool;
+
+pub(in crate::session::ai::assistant) use running::Helpers;
+pub(in crate::session::ai::assistant) use tool::delegate_tool;
 
 /// The tool that starts a helper.
 pub(in crate::session::ai::assistant) const DELEGATE: &str = "delegate";

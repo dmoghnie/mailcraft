@@ -368,6 +368,7 @@ impl Session {
             self.assistant_delete(&helper)?;
         }
         let a = &mut self.ai.assistant;
+        a.helpers.forget(id);
         a.heads.retain(|h| h.id != id);
         a.chats.remove(id);
         a.changed.remove(id);

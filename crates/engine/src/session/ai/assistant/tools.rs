@@ -387,6 +387,7 @@ impl Session {
             "selected_messages" => self.tool_selected(chat, profile),
             exchange::PLAN_TOOL => self.tool_plan(chat, &input),
             LOAD_TOOLS => self.tool_load(chat, profile, &input),
+            exchange::DELEGATE => self.tool_delegate(chat, profile, call),
             super::skills::USE_SKILL => self.tool_use_skill(chat, &input),
             script::FIND_TOOLS => self.script_find_tools(profile, &input),
             script::CALL_MCP_TOOL => self.tool_call_mcp(chat, profile, call),

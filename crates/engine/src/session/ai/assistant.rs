@@ -516,6 +516,8 @@ pub struct Assistant {
     automations: automations::Automations,
     /// How each reply went ([`trace`]).
     traces: trace::Traces,
+    /// The helpers waiting to start and at work (`exchange/helpers/running.rs`).
+    helpers: exchange::Helpers,
     /// The key the chats are sealed with, and the keychain it's kept in ([`kept::Lock`]).
     lock: kept::Lock,
 }

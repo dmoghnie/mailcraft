@@ -25,8 +25,8 @@ mod pending;
 mod plan;
 pub(super) mod review;
 mod scope;
-pub(super) use helpers::DELEGATE;
 pub use helpers::HelperOf;
+pub(super) use helpers::{DELEGATE, Helpers};
 pub(super) use limits::cut_keeping_note;
 pub use plan::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState};
 pub(super) use plan::{PLAN_TOOL, plan_tool};
@@ -415,8 +415,12 @@ impl Session {
         let skill = chat.skill.as_deref().and_then(|name| self.skill_on(name));
         let reach = script::Reach { http: self.prefs.ai.script_web_enabled, browser: self.prefs.ai.script_browser_on };
         let in_loop = chat.loop_id.is_some();
-        let all =
+        let mut all =
             tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available(), reach, self.memory_offered(profile), in_loop);
+        // Told once loaded, so the start of each question stays as it was (`helpers/tool.rs`).
+        if self.delegate_offered(chat) {
+            all.extend(helpers::delegate_tool(&self.prefs.ai));
+        }
         let mut tools = skills::tools_of(skill, all);
         if chat.plugin_scope.is_none() {
             tools.extend(skills::use_tool(self.skills(), chat.skill.as_deref()));

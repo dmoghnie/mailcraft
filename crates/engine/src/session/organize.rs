@@ -208,6 +208,8 @@ impl Session {
         self.keep_senders_when(false);
         self.held_invitations_due();
         self.assistant_expire(false);
+        // Helpers waiting for a place start (`assistant/exchange/helpers/running.rs`).
+        self.assistant_helpers_due();
         // Messages being written saved in Drafts every few minutes while they change (#327).
         self.save_drafts_due();
         // A new day moves the list's date headings (before the snoozes' early return).

@@ -8,6 +8,8 @@ use serde_json::{Value, json};
 use super::*;
 use crate::tests::sample_session;
 
+mod running;
+
 /// The models: one on this computer, the chat's; one in the cloud, for quick decisions.
 pub(super) struct Models {
     pub local: String,
@@ -69,6 +71,16 @@ pub(super) fn calls(s: &mut Session, id: u64, text: &str, tools: &[(&str, Value)
 /// The model answers question `id` with `text` alone.
 pub(super) fn answer(s: &mut Session, id: u64, text: &str) {
     calls(s, id, text, &[]);
+}
+
+/// Question `id` fails with `error`.
+pub(super) fn fail(s: &mut Session, id: u64, error: &str) {
+    s.apply(Event::Ai { done: AiDone::Answered { id, answer: None, error: Some(error.into()) } });
+}
+
+/// Chat `id`, as it is now.
+pub(super) fn chat_of(s: &mut Session, id: &str) -> Chat {
+    s.assistant_chat(id).unwrap().clone()
 }
 
 /// `text` said in a new chat; its id.
