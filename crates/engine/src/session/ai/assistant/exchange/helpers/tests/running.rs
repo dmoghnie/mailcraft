@@ -128,6 +128,25 @@ fn a_helper_that_fails_fails_its_call() {
     assert_eq!(chat_of(&mut s, &c).runs.len(), 5);
 }
 
+/// Helpers turned off while some wait to start: those never start, and their calls say why;
+/// those at work finish.
+#[test]
+fn helpers_turned_off_never_start_those_waiting() {
+    let (mut s, m, _) = ready("helpers-off-waiting");
+    let c = three_asked(&mut s, &m.local);
+    let asked = questions(&mut s);
+    assert_eq!(asked.len(), 2);
+    s.run("ai.helpers", &json!({"on": false})).unwrap();
+    answer(&mut s, asked[0].0, "Nothing in the first place.");
+    assert!(questions(&mut s).is_empty(), "the third doesn't start");
+    answer(&mut s, asked[1].0, "Nothing in the second.");
+    let (_, back) = question(&mut s);
+    let results = &back.turns.last().unwrap().results;
+    assert!(results[2].error && results[2].content.contains("turned helpers off"), "{}", results[2].content);
+    assert_eq!(helpers(&s).len(), 2);
+    assert!(chat_of(&mut s, &c).runs.iter().all(|r| r.state != RunState::Waiting));
+}
+
 /// A helper's chat deleted while it works (by a command, or with an account it holds) fails
 /// the call that started it, and that chat goes on rather than waiting for it for ever.
 #[test]

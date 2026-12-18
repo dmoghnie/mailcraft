@@ -196,6 +196,11 @@ impl Session {
         if !parent.run(&ask.call).is_some_and(|r| r.state == RunState::Waiting && r.tool == DELEGATE) {
             return;
         }
+        // Turned off since it was asked for: it never starts (`ai.helpers`).
+        if self.prefs.ai.helpers_off {
+            self.helper_give_back(&ask.parent, &ask.call, Err(HELPERS_OFF.into()));
+            return;
+        }
         let (scope, by_mail, origin, automation) =
             (parent.plugin_scope.clone(), parent.started_by_mail, parent.automation_origin, parent.automation.clone());
         let id = self.assistant_new(&ask.title, None);

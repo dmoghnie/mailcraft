@@ -34,6 +34,9 @@ pub(in crate::session::ai::assistant) const HELPER_STEPS_MOST: u32 = 12;
 const WITHHELD: [&str; 8] =
     [DELEGATE, RUN_COMMAND, LIST_COMMANDS, script::KEEP_SCRIPT, "retire-script", "inspect-script", script::RUN_SCRIPT, skills::USE_SKILL];
 
+/// Why no helper starts: the person turned them off.
+const HELPERS_OFF: &str = "the person turned helpers off (AI settings › Assistant)";
+
 /// What a helper's model is told, before its limits and the accounts it may read.
 const SYSTEM: &str = "You are a helper of MailCraft's assistant, in the person's own email program. The assistant gave you one task: do it with your tools, then answer once, for the assistant, not the person: what you found, linking each message you rely on as [its subject](mailcraft:m0123456789) with the id the tools gave, in at most about 800 words. You can't send mail, nor ask the person anything. A change you propose (moving, marking, writing a message…) goes to the person through the assistant, who approves it or not: propose only what the task asks for.
 
@@ -82,7 +85,7 @@ impl Session {
             return (!loads && !h.tools.iter().any(|t| t == name))
                 .then(|| format!("{} isn't one of this helper's tools", name.chars().take(64).collect::<String>()));
         }
-        (name == DELEGATE && self.prefs.ai.helpers_off).then(|| "the person turned helpers off (AI settings › Assistant)".to_string())
+        (name == DELEGATE && self.prefs.ai.helpers_off).then(|| HELPERS_OFF.to_string())
     }
 
     /// Whether chat `chat` is offered `delegate`: not a helper itself, helpers on, and not a run
