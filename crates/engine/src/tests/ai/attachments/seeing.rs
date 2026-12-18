@@ -181,3 +181,45 @@ fn stopped_the_question_for_pictures_is_let_go() {
     assert!(run.state == RunState::Failed && run.result.contains("stopped before the model for pictures answered"), "{}", run.result);
     assert!(asked_of(&mut s).is_empty(), "nothing more asked");
 }
+
+/// The model for pictures priced, and the chat's model allowed to cost 1,000 millionths a reply:
+/// the picture model's id.
+fn priced(s: &mut Session) -> String {
+    let seer = seer(s);
+    for p in &mut s.prefs.ai.profiles {
+        if p.id == seer {
+            p.prices = Some(crate::AiPrices { read: 1_000_000, written: 0, cache_read: None, cache_written: None });
+        } else {
+            p.spend_reply = Some(1_000);
+        }
+    }
+    seer
+}
+
+/// The model for pictures answered `q`, its server having counted `read` tokens of it.
+fn seen_counted(s: &mut Session, q: u64, text: &str, read: u64) {
+    let a = AiAnswer { text: text.into(), input_tokens: Some(read), output_tokens: Some(0), ..AiAnswer::default() };
+    s.apply(mailcraft_model::Event::Ai { done: mailcraft_model::AiDone::Answered { id: q, answer: Some(a), error: None } });
+}
+
+/// What the model for pictures costs is the reply's: once it takes the reply to what its model
+/// may cost, the chat stops there, saying so, and its model isn't asked once more.
+#[test]
+fn past_the_replys_cost_the_chat_stops_after_the_pictures() {
+    let mut s = ready("ai-look-at-files-cost");
+    priced(&mut s);
+    let story = id_of(&s, STORYBOARD);
+    let (_, picture) = file(&mut s, STORYBOARD, "colour-key.png");
+    let c = send(&mut s, None, "What's in the colour key?");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("look_at_files", json!({"id": story, "files": [picture], "question": "What colours?"}))]);
+    let (seen, _, _) = asked_of(&mut s).pop().expect("the question for pictures");
+    seen_counted(&mut s, seen, "Four swatches.", 1_000);
+    assert!(asked_of(&mut s).is_empty(), "past its cost, the chat's model isn't asked");
+    let r = &s.ai_traces(Some(&c))[0];
+    assert_eq!((r.end, r.limit, r.cost), (crate::TraceEnd::Limit, Some(crate::ReplyLimit::Money), Some(1_000)), "{r:?}");
+    let held = s.ai.assistant.chat(&c).unwrap();
+    assert!(held.error.as_deref().is_some_and(|e| e.contains("what its model may cost for one reply")), "{:?}", held.error);
+    let run = held.runs.iter().find(|r| r.tool == "look_at_files").unwrap();
+    assert_eq!(run.state, RunState::Ran, "what it saw is kept");
+}

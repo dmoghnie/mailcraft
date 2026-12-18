@@ -279,6 +279,9 @@ impl Session {
             }
         }
         self.put_chat(chat);
+        // Past what its model may cost for a reply (this question took it there): it stops, as
+        // summing up a chat's start does, rather than ask its model once more.
+        self.stopped_at_cost(&look.chat);
         self.assistant_go_on(&look.chat);
         true
     }
