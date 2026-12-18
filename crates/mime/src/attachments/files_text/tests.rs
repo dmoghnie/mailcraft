@@ -117,6 +117,17 @@ fn files_with_no_text_count_against_the_most_read() {
     ]);
     let got: Vec<(FileKind, bool)> = files_text(&raw, &caps).iter().map(|f| (f.kind, f.cut)).collect();
     assert_eq!(got, [(FileKind::Scan, false), (FileKind::Scan, false), (FileKind::Unread, true), (FileKind::Unread, true)]);
+    // Attached messages, which the index reads with the message's own text, aren't read here:
+    // they count for nothing.
+    let forwarded = b"From: ana@studio.example\r\nSubject: Fwd\r\n\r\nForwarded".to_vec();
+    let raw = with_files(&[
+        ("one.eml", "message/rfc822", forwarded.clone()),
+        ("two.eml", "message/rfc822", forwarded.clone()),
+        ("three.eml", "message/rfc822", forwarded),
+        ("notes.txt", "text/plain", b"Bring the storyboard".to_vec()),
+    ]);
+    let notes = files_text(&raw, &caps).into_iter().find(|f| f.name == "notes.txt").unwrap();
+    assert_eq!((notes.kind, notes.text.as_str()), (FileKind::Text, "Bring the storyboard"));
 }
 
 /// Junk in a file of each kind is no text, never a panic.

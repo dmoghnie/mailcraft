@@ -142,8 +142,10 @@ pub fn files_text(raw: &[u8], caps: &FileCaps) -> Vec<FileText> {
         } else {
             listed(&a.info, if kind_of(&a.info.mime, &a.info.name) == AttachmentKind::Image { FileKind::Picture } else { FileKind::Unread })
         };
-        // A picture and a file too big to read were never read.
-        if !matches!(file.kind, FileKind::Picture | FileKind::Unread) {
+        // A picture, a file too big to read and an attached message left to the message's own
+        // reading were never read.
+        let unread = matches!(file.kind, FileKind::Picture | FileKind::Unread) || (file.kind == FileKind::Message && !caps.messages);
+        if !unread {
             read += 1;
         }
         if !file.text.is_empty() {

@@ -13,8 +13,9 @@ fuzz_target!(|raw: &[u8]| {
     assert!(doc.text.chars().count() <= MAX_INDEX_CHARS && doc.files_read);
     let caps = FileCaps::INDEX;
     let files = files_text(raw, &caps);
-    // Every file read counts, with text or not (a scan, junk): pictures and files too big are never read.
-    assert!(files.iter().filter(|f| !matches!(f.kind, FileKind::Picture | FileKind::Unread)).count() <= caps.files);
+    // Every file read counts, with text or not (a scan, junk): pictures, files too big and
+    // attached messages (read with the message's own text) are never read here.
+    assert!(files.iter().filter(|f| !matches!(f.kind, FileKind::Picture | FileKind::Unread | FileKind::Message)).count() <= caps.files);
     assert!(files.iter().all(|f| f.text.chars().count() <= caps.chars_each));
     assert!(files.iter().map(|f| f.text.chars().count()).sum::<usize>() <= caps.chars_all);
     let tool = FileCaps { file_bytes: 1 << 20, pages: 3, chars_each: 10_000, chars_all: 10_000, ..FileCaps::TOOL };
