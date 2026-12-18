@@ -60,6 +60,36 @@ fn a_helpers_card_shows_in_its_chat_and_its_chat_is_read_only_in_light_dark_and_
     crate::i18n::set_current(crate::i18n::Lang::EN);
 }
 
+/// The way back over a helper's chat is one line, the long title of the chat that started it cut
+/// short (all of it to a screen reader): wrapped, its second line went under the arrow.
+#[test]
+fn the_way_back_from_a_helper_is_one_line() {
+    let (mut a, ctx) = ready("assistant-helper-back-line");
+    let _dressed = windows::layout::Dressed::new(egui::vec2(1280.0, 1000.0), "");
+    a.run("assistant.pane", json!({"on": true}));
+    let asked = "What does Zoe want for the storyboard, the colour key and the revised frames for scenes four to seven on Thursday?";
+    a.run("assistant.send", json!({"text": asked}));
+    let chat = a.ui.assistant.chat.clone().expect("a chat begun");
+    answers(&mut a, &chat, "", &[("delegate", json!({"task": "Find what Zoe wants", "title": "Zoe's storyboard"}))]);
+    let helper = a.session.ai.assistant.heads().find(|h| h.parent.as_deref() == Some(chat.as_str())).map(|h| h.id.clone()).expect("a helper");
+    answers(&mut a, &helper, "The revised frames.", &[]);
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    click_named(&ctx, &mut a, "Open helper");
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let title = a.session.ai.assistant.heads().find(|h| h.id == chat).map(|h| h.title.clone()).unwrap();
+    let back = named(&ctx, &mut a, egui::vec2(1280.0, 1000.0))
+        .into_iter()
+        .find(|n| n.label.as_deref().is_some_and(|l| l.starts_with("Back to ")))
+        .expect("the way back");
+    assert_eq!(back.label.as_deref(), Some(format!("Back to {}", crate::widgets::shorten(&title, 60)).as_str()), "named in full");
+    let rect = back.rect.expect("on screen");
+    assert!(rect.height() < 2.0 * crate::sizes::CAPTION, "one line: {rect:?}");
+}
+
 /// A helper's reply is under the one that started it in AI settings › Record; the Helpers switch
 /// in AI settings › Assistant turns them off and on.
 #[test]

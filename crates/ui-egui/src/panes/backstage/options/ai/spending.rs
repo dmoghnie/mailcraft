@@ -35,9 +35,10 @@ fn feature_said(f: AiFeature) -> &'static str {
 
 /// What was used, in a line: questions, tokens (from a cache), and cost where it's known.
 fn used_said(u: &Used) -> String {
-    let mut parts = vec![tf!("Questions: {n}", n = u.asks), tf!("Tokens: {n}", n = u.tokens)];
+    let n = crate::i18n::number;
+    let mut parts = vec![tf!("Questions: {n}", n = n(u.asks)), tf!("Tokens: {n}", n = n(u.tokens))];
     if u.cached > 0 {
-        parts.push(tf!("From the server's cache: {n}", n = u.cached));
+        parts.push(tf!("From the server's cache: {n}", n = n(u.cached)));
     }
     if u.cost > 0 {
         parts.push(tf!("Cost: {cost}", cost = mailcraft_engine::money_said(u.cost)));

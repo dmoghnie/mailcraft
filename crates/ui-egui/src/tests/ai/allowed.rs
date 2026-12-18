@@ -105,3 +105,19 @@ fn an_automations_rules_are_said_under_it() {
     a.session.run("automation.delete", &json!({"name": "Morning sort"})).unwrap();
     assert!(a.session.prefs.ai.always.iter().all(|r| r.source == mailcraft_engine::allowing::AllowSource::Chats));
 }
+
+/// A rule's drop-downs read as the rule does, from the row's start: the change, the accounts,
+/// where, then Add (they ran the other way, Add first).
+#[test]
+fn a_new_rules_drop_downs_read_in_order_then_add() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = allowing("always-page-order");
+    let shown = named(&ctx, &mut a, TALL);
+    let x = |name: &str, role: egui::accesskit::Role| {
+        shown.iter().find(|n| n.role == role && n.label.as_deref() == Some(name)).and_then(|n| n.rect).map(|r| r.center().x)
+    };
+    let drop_down = egui::accesskit::Role::ComboBox;
+    let order = [("Change", drop_down), ("Accounts", drop_down), ("Where", drop_down), ("Add a rule: Add", egui::accesskit::Role::Button)]
+        .map(|(n, role)| x(n, role).unwrap_or_else(|| panic!("{n}: {shown:?}")));
+    assert!(order.windows(2).all(|w| w[0] < w[1]), "from the start: {order:?}");
+}

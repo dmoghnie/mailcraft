@@ -288,28 +288,30 @@ pub(super) fn budgets(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Actio
         }
         for (i, p) in s.prefs.ai.profiles.iter().enumerate() {
             let mut lines = Vec::new();
-            let used = s.ai_used(&p.id);
+            // Counts as the language writes numbers ("30,720"; "30.720" in German).
+            let n = crate::i18n::number;
+            let used = n(s.ai_used(&p.id));
             match p.budget {
                 Some(b) if s.ai_over_budget(p) => {
-                    lines.push(tf!("It has used its {budget} tokens this month: questions go to the model it falls back to", budget = b))
+                    lines.push(tf!("It has used its {budget} tokens this month: questions go to the model it falls back to", budget = n(b)))
                 }
-                Some(b) => lines.push(tf!("{used} of {budget} tokens used this month", used = used, budget = b)),
+                Some(b) => lines.push(tf!("{used} of {budget} tokens used this month", used = used, budget = n(b))),
                 None => lines.push(tf!("{used} tokens used this month", used = used)),
             }
             if let Some(b) = p.daily {
                 let today = s.ai_used_today(&p.id);
                 lines.push(if today >= b {
-                    tf!("It has used its {budget} tokens for today: questions go to the model it falls back to", budget = b)
+                    tf!("It has used its {budget} tokens for today: questions go to the model it falls back to", budget = n(b))
                 } else {
-                    tf!("{used} of {budget} tokens used today", used = today, budget = b)
+                    tf!("{used} of {budget} tokens used today", used = n(today), budget = n(b))
                 });
             }
             let (cache_read, cache_written) = s.ai_cached(&p.id);
             if cache_read > 0 || cache_written > 0 {
                 lines.push(tf!(
                     "{read} tokens read from the provider's cache this month, {written} written to it",
-                    read = cache_read,
-                    written = cache_written
+                    read = n(cache_read),
+                    written = n(cache_written)
                 ));
             }
             if p.prices.is_some() {

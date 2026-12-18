@@ -137,7 +137,9 @@ pub(super) fn decide_ticked(ui: &mut Ui, t: &Tokens, picked: &mut Picked, what: 
     let n = picked.ticked.len();
     ui.horizontal_wrapped(|ui| {
         let approve = widgets::primary_button(ui, &tf!("Approve selected ({n})", n = n), t, n > 0).clicked();
-        let decline = ui.add_enabled(n > 0, egui::Button::new(tl!("Decline selected"))).clicked();
+        // Its pair's height, and quiet as it is while nothing is ticked (egui's own was shorter,
+        // and in the dark Approve's quiet look stood out beside it).
+        let decline = widgets::secondary_button(ui, tl!("Decline selected"), t, n > 0).clicked();
         if !(approve || decline) || n == 0 {
             return;
         }

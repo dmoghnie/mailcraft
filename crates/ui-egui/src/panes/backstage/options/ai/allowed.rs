@@ -94,16 +94,18 @@ fn add(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
     let mut adding: Adding = ui.data(|d| d.get_temp(id)).unwrap_or_default();
     let about = tl!("A kind of change, the accounts it covers, and where it's made without asking");
     setting(ui, t, s.prefs.ai.always.is_empty(), tl!("Add a rule"), Some(about), |ui| {
+        // A row's controls run from its end: Add, nearest it, goes first, so the row reads as
+        // the rule does (the change, its accounts, where), then Add.
         ui.horizontal_wrapped(|ui| {
-            pick_action(s, ui, &mut adding.action);
-            pick_account(s, ui, &mut adding.account);
-            pick_where(s, ui, &mut adding.automation);
             if button(ui, tl!("Add a rule"), tl!("Add"), true).clicked() {
                 let action = Allowable::LISTED.get(adding.action).cloned().unwrap_or(Allowable::MoveMessages);
                 let accounts = adding.account.as_ref().map_or_else(|| json!("all"), |a| json!([a]));
                 let source = adding.automation.as_ref().map_or_else(|| AllowSource::Chats, |name| AllowSource::Automation { name: name.clone() });
                 acts.push(Action::Run("assistant.allow", json!({"action": action, "accounts": accounts, "source": source})));
             }
+            pick_where(s, ui, &mut adding.automation);
+            pick_account(s, ui, &mut adding.account);
+            pick_action(s, ui, &mut adding.action);
         });
     });
     ui.data_mut(|d| d.insert_temp(id, adding));

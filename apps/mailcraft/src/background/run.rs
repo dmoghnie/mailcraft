@@ -159,7 +159,7 @@ pub(super) fn begin(launch: &Launch, root: &Path, lease: presence::Lease, asking
     }
     let (now, offset) = Desktop::default().clock();
     let build_sha = option_env!("MAILCRAFT_BUILD_SHA").filter(|s| !s.trim().is_empty()).map(str::to_string);
-    let made = Made { clock: mailcraft_engine::model::dates::Clock::new(now, offset), portable: false, build_sha };
+    let made = Made { clock: mailcraft_engine::model::dates::Clock::new(now, offset), portable: false, sample: launch.sample, build_sha };
     let (_progress, opened) = {
         let made = made.clone();
         desktop::boot::open(store, Some(root.to_path_buf()), moved, move |store| desktop::start::session(store, made))

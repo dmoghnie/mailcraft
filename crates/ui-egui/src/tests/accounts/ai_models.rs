@@ -142,7 +142,7 @@ fn a_models_budgets_are_set_and_their_use_shown() {
     assert_eq!((a.session.prefs.ai.profiles[0].budget, a.session.prefs.ai.profiles[0].daily), (Some(1000), Some(500)));
     a.run("ui.aiSettings", json!({"section": "spending"}));
     let texts = drawn_strings(&ctx, &mut a, TALL);
-    for line in ["0 of 1000 tokens used this month", "0 of 500 tokens used today"] {
+    for line in ["0 of 1,000 tokens used this month", "0 of 500 tokens used today"] {
         assert!(has(&texts, line), "{line}: {texts:?}");
     }
     a.run("ai.allow", json!({"account": "sample", "reach": "local"}));
@@ -152,7 +152,7 @@ fn a_models_budgets_are_set_and_their_use_shown() {
     a.session.apply(MailEvent::Ai { done: AiDone::Answered { id, answer: Some(answer), error: None } });
     let texts = drawn_strings(&ctx, &mut a, TALL);
     for line in [
-        "It has used its 1000 tokens this month: questions go to the model it falls back to",
+        "It has used its 1,000 tokens this month: questions go to the model it falls back to",
         "It has used its 500 tokens for today: questions go to the model it falls back to",
     ] {
         assert!(has(&texts, line), "{line}: {texts:?}");
@@ -234,7 +234,7 @@ fn a_months_cache_reads_are_said_beside_the_tokens_used() {
     a.run("ui.aiSettings", json!({"section": "spending"}));
     let texts = drawn_strings(&ctx, &mut a, TALL);
     // 200 read past the cache, and 800 from it at a tenth of the price read.
-    for line in ["280 of 100000 tokens used this month", "800 tokens read from the provider's cache this month, 0 written to it"] {
+    for line in ["280 of 100,000 tokens used this month", "800 tokens read from the provider's cache this month, 0 written to it"] {
         assert!(has(&texts, line), "{line}: {texts:?}");
     }
 }

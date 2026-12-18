@@ -52,6 +52,7 @@ pub(crate) fn assemble(ctx: &egui::Context, opened: desktop::boot::Opened, parts
     // into data files, none if opening failed altogether.
     let desktop_data = store.as_ref().and_then(Store::data_files_dir);
     let app_portable = made.portable;
+    let app_sample = made.sample;
     let mut session = made_session.unwrap_or_else(|| desktop::start::session(None, made));
     let mut kept_elsewhere = (Vec::new(), Vec::new(), 0);
     // The agents' store, started before the pool so search by meaning's vectors are
@@ -65,7 +66,7 @@ pub(crate) fn assemble(ctx: &egui::Context, opened: desktop::boot::Opened, parts
             // Portable: passwords and sign-ins in memory, and in this computer's keychain
             // only for the accounts the user asked to have kept here (issue #260).
             let creds: Arc<dyn Credentials> =
-                if app_portable { Arc::new(secrets::Remembering::new(Arc::new(Keychain::PORTABLE))) } else { Arc::new(Keychain::INSTALLED) };
+                if app_portable { Arc::new(secrets::Remembering::new(Arc::new(Keychain::PORTABLE))) } else { Arc::new(Keychain::of(app_sample)) };
             // The assistant's chats sealed with a key in the keychain (gap 41); a
             // portable copy keeps no keys, so its chats stay plain.
             if !app_portable {
@@ -228,7 +229,7 @@ mod tests {
         let ctx = egui::Context::default();
         let opened = desktop::boot::Opened { store: None, session: None, moved: None };
         let parts = Parts {
-            made: Made { clock: Clock::new(0, 0), portable: false, build_sha: None },
+            made: Made { clock: Clock::new(0, 0), portable: false, sample: false, build_sha: None },
             root: None,
             desktop: Desktop::default(),
             saved_ui: Some(serde_json::json!({ "dark": false, "language": "de" })),

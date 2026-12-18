@@ -142,6 +142,30 @@ fn ticks(ctx: &egui::Context, a: &mut MailApp) -> Vec<Named> {
     nodes(ctx, a).into_iter().filter(|n| n.role == egui::accesskit::Role::CheckBox).collect()
 }
 
+/// Approve selected and Decline selected are a pair: one height, and both quiet while nothing
+/// is ticked (Decline was egui's own button, shorter, and Approve's quiet look stood out beside it
+/// in the dark).
+#[test]
+fn the_review_inboxs_two_buttons_are_a_pair() {
+    let (mut a, ctx) = ready("review-inbox-pair");
+    a.run("assistant.pane", json!({"on": true}));
+    let ids: Vec<String> = a.session.list.iter().take(2).map(|m| m.key.to_id()).collect();
+    for (asked, id) in ["Flag Zoe's mail", "Flag Sam's mail"].iter().zip(&ids) {
+        a.run("assistant.send", json!({"text": asked}));
+        let chat = a.ui.assistant.chat.clone().unwrap();
+        answers(&mut a, &chat, "", &[("mark_messages", json!({"ids": [id], "flagged": true}))]);
+    }
+    a.run("assistant.send", json!({"text": "Read the agenda"}));
+    a.ui.assistant.expanded = true;
+    settle(&ctx, &mut a);
+    let shown = nodes(&ctx, &mut a);
+    let button = |name: &str| shown.iter().find(|n| n.label.as_deref() == Some(name)).cloned().unwrap_or_else(|| panic!("{name}: {shown:?}"));
+    let (approve, decline) = (button("Approve selected (0)"), button("Decline selected"));
+    assert!(approve.disabled && decline.disabled, "nothing ticked: {approve:?} {decline:?}");
+    let height = |n: &Named| n.rect.map(|r| r.height()).unwrap_or_default();
+    assert_eq!(height(&approve), height(&decline), "one height: {approve:?} {decline:?}");
+}
+
 /// Two other chats' changes Undo puts back are ticked and approved together, a delete beside them
 /// never ticked; what was approved is undone from the list. Light, dark and German.
 #[test]
