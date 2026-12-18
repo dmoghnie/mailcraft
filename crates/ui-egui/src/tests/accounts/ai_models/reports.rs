@@ -39,7 +39,7 @@ fn spending_is_shown_by_model_and_feature() {
         AiAnswer { text: "OK".into(), input_tokens: Some(1200), output_tokens: Some(3), cache_read_tokens: Some(1000), ..AiAnswer::default() };
     a.session.apply(MailEvent::Ai { done: AiDone::Answered { id, answer: Some(answer), error: None } });
     let texts = drawn_strings(&ctx, &mut a, TALL);
-    for line in ["What was used", "By model", "By what it was for", "Other", "Tokens: 1203", "From the server's cache: 1000", "By day"] {
+    for line in ["What was used", "By model", "By what it was for", "Other", "Tokens: 1,203", "From the server's cache: 1,000", "By day"] {
         assert!(has(&texts, line), "{line}: {texts:?}");
     }
     // The range is one of three choices: segments, as the interface has them, and choosing one
