@@ -185,6 +185,12 @@ impl Session {
             }
         }
         self.put_chat(p);
+        // Past what its reply may cost, all told, once no helper of its works: it stops there,
+        // rather than asking on (`spending.rs`).
+        let helping = self.ai.assistant.chats.get(parent).is_some_and(|c| c.runs.iter().any(|r| r.state == RunState::Waiting && r.tool == DELEGATE));
+        if !helping {
+            self.stopped_at_cost(parent);
+        }
         self.assistant_go_on(parent);
     }
 

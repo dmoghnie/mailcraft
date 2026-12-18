@@ -23,6 +23,7 @@ mod tests;
 mod tool;
 
 pub(in crate::session::ai::assistant) use running::Helpers;
+pub(in crate::session::ai::assistant) use spending::purpose_of;
 pub(in crate::session::ai::assistant) use tool::delegate_tool;
 
 /// The tool that starts a helper.
@@ -159,13 +160,14 @@ impl Session {
         Ok(scope)
     }
 
-    /// What a helper's model is told: who it is, its limits, and the accounts it may read
-    /// (`profile` is its own, narrowed to them). The same at each step, so a server keeps it.
-    pub(in crate::session::ai::assistant) fn helper_system(&self, profile: &AiProfile) -> String {
+    /// What helper `chat`'s model is told: who it is, its limits (its parent's reply's time), and
+    /// the accounts it may read (`profile` is its own, narrowed to them). The same at each step,
+    /// so a server keeps it.
+    pub(in crate::session::ai::assistant) fn helper_system(&self, chat: &Chat, profile: &AiProfile) -> String {
         let accounts: Vec<String> =
             self.readable_accounts(profile).iter().map(|a| format!("- {}: {} <{}>", a.config.id, a.config.name, a.config.email)).collect();
         let accounts = if accounts.is_empty() { "none".to_string() } else { accounts.join("\n") };
-        let minutes = profile.reply_seconds() / 60;
+        let minutes = self.helper_parent(chat).map_or_else(|| profile.reply_seconds(), |(_, p)| p.reply_seconds()) / 60;
         format!(
             "{SYSTEM}\n\nYou take at most {HELPER_STEPS_MOST} steps (answers that call tools), {REPLY_TOKENS_MOST} tokens read and written, and {minutes} minutes, shared with the assistant: answer well within them.\n\nThe accounts whose mail you may read:\n{accounts}"
         )

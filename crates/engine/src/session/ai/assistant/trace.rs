@@ -77,11 +77,11 @@ pub enum Limit {
 }
 
 impl Limit {
-    /// Why it stopped, said to the model and the person: "after …"; `seconds` is the time its
-    /// model's profile allows a reply.
-    pub(super) fn said(self, seconds: i64) -> String {
+    /// Why it stopped, said to the model and the person: "after …"; `steps` are the most its
+    /// chat takes, and `seconds` the time its model's profile allows a reply.
+    pub(super) fn said(self, steps: u32, seconds: i64) -> String {
         match self {
-            Limit::Steps => format!("{STEPS_MOST} steps"),
+            Limit::Steps => format!("{steps} steps"),
             Limit::Tokens => format!("using {REPLY_TOKENS_MOST} tokens"),
             Limit::Time => format!("{} minutes", seconds / 60),
             Limit::Money => "costing what its model may cost for one reply".into(),
@@ -165,6 +165,14 @@ pub struct ReplyTrace {
     pub end: TraceEnd,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<Limit>,
+    /// A helper's reply: the chat whose `delegate` call started it, and that call.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent_call: Option<String>,
+    /// The helpers this reply started, by chat: their replies count in its own.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub helpers: Vec<String>,
     /// Where the chat's tool runs stood as it began: those after it are its.
     #[serde(skip)]
     from: usize,
@@ -210,9 +218,12 @@ pub(crate) struct Traces {
     unread: bool,
 }
 
-/// What a reply going now has used: its tokens read and written, when its time goes from, and
-/// what it cost where its model's prices are known.
+/// What a reply going now has used: its tokens read and written, and both together, when its
+/// time goes from, and what it cost where its model's prices are known.
+#[derive(Clone, Copy, Debug)]
 pub(super) struct Used {
+    pub(super) read: u64,
+    pub(super) written: u64,
     pub(super) tokens: u64,
     pub(super) since: i64,
     pub(super) cost: Option<u64>,
@@ -227,12 +238,12 @@ impl Traces {
     /// What chat `chat`'s reply going now has used, if one is going.
     pub(super) fn used(&self, chat: &str) -> Option<Used> {
         let r = self.replies.iter().rev().find(|r| r.chat == chat && r.end == TraceEnd::Going)?;
-        Some(Used { tokens: r.read.saturating_add(r.written), since: r.since, cost: r.cost })
+        Some(Used { read: r.read, written: r.written, tokens: r.read.saturating_add(r.written), since: r.since, cost: r.cost })
     }
 
-    /// What summing up chat `chat`'s start read, wrote and cost, counted with its reply going
-    /// now: a question asked for it.
-    pub(super) fn summed_up(&mut self, chat: &str, read: u64, written: u64, cost: Option<u64>) {
+    /// What a question asked for chat `chat` read, wrote and cost (summing up its start, a
+    /// server's, a helper's answer) counted with its reply going now.
+    pub(super) fn add_used(&mut self, chat: &str, read: u64, written: u64, cost: Option<u64>) {
         let Some(r) = self.going(chat) else { return };
         r.read = r.read.saturating_add(read);
         r.written = r.written.saturating_add(written);
@@ -245,7 +256,23 @@ impl Traces {
     /// A reply of `chat` begun at `now`: one still going there is left. The oldest go.
     pub(super) fn begin(&mut self, chat: &Chat, now: i64) {
         self.end(chat, TraceEnd::Left, None, now);
-        self.replies.push(ReplyTrace { chat: chat.id.clone(), began: now, from: chat.runs.len(), since: now, ..ReplyTrace::default() });
+        let helper = chat.helper.as_ref();
+        // A helper's reply is listed in its parent's, which it counts in.
+        if let Some(r) = helper.and_then(|h| self.going(&h.parent))
+            && !r.helpers.contains(&chat.id)
+            && r.helpers.len() < TOOLS_KEPT
+        {
+            r.helpers.push(chat.id.clone());
+        }
+        self.replies.push(ReplyTrace {
+            chat: chat.id.clone(),
+            began: now,
+            from: chat.runs.len(),
+            since: now,
+            parent: helper.map(|h| h.parent.clone()),
+            parent_call: helper.map(|h| h.call.clone()),
+            ..ReplyTrace::default()
+        });
         let before = now.saturating_sub(TRACE_DAYS.saturating_mul(DAY));
         self.replies.retain(|r| r.began >= before);
         let skip = self.replies.len().saturating_sub(TRACES_MOST);

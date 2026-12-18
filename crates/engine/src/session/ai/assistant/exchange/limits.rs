@@ -51,9 +51,12 @@ fn percent(n: u64, most: u64) -> Option<u64> {
 
 impl Session {
     /// What's left of chat `chat`'s reply, said to its model once a limit nears (none: none
-    /// does): its steps, its tokens, its time and what it may cost, as `profile` allows.
+    /// does): its steps, its tokens, its time and what it may cost, as `profile` allows. A
+    /// helper's are its own steps, and its parent's reply's others, as its parent's profile allows.
     pub(super) fn nearing(&self, chat: &Chat, profile: &AiProfile) -> Option<String> {
         let a = &self.ai.assistant;
+        let parent = self.helper_parent(chat);
+        let (owner, profile) = parent.as_ref().map_or((chat.id.as_str(), profile), |(c, p)| (c.id.as_str(), p));
         let mut left = Vec::new();
         let steps = super::helpers::steps_most(chat).saturating_sub(a.steps.get(&chat.id).copied().unwrap_or(0));
         if steps <= STEPS_NEAR {
@@ -63,7 +66,7 @@ impl Session {
                 n => format!("{n} more steps that call tools"),
             });
         }
-        if let Some(used) = a.traces.used(&chat.id) {
+        if let Some(used) = a.traces.used(owner) {
             if percent(used.tokens, REPLY_TOKENS_MOST).is_some_and(|p| p >= NEAR_PERCENT) {
                 left.push(format!("about {} tokens", REPLY_TOKENS_MOST.saturating_sub(used.tokens)));
             }
@@ -96,9 +99,14 @@ impl Session {
 
     /// Whether chat `chat`'s reply has cost what its model may cost for one: a limit reached
     /// with it (its steps or its tokens, which are looked at first) is no reason to spend more.
+    /// A helper's is its parent's reply's (`helpers/spending.rs`).
     pub(in crate::session::ai::assistant) fn past_cost(&self, chat: &Chat) -> bool {
-        let most = self.assistant_profile(chat).ok().and_then(|p| p.spend_reply);
-        let cost = self.ai.assistant.traces.used(&chat.id).and_then(|u| u.cost);
+        let (id, most) = match self.helper_parent(chat) {
+            Some((parent, profile)) => (parent.id.as_str(), profile.spend_reply),
+            None if chat.helper.is_some() => return false,
+            None => (chat.id.as_str(), self.assistant_profile(chat).ok().and_then(|p| p.spend_reply)),
+        };
+        let cost = self.ai.assistant.traces.used(id).and_then(|u| u.cost);
         matches!((cost, most), (Some(cost), Some(most)) if cost >= most)
     }
 
@@ -109,7 +117,7 @@ impl Session {
         if !self.past_cost(chat) {
             return false;
         }
-        let error = stopped_at(ReplyLimit::Money, self.assistant_profile(chat).ok().as_ref());
+        let error = stopped_at(&self.limit_said(chat, ReplyLimit::Money));
         let now = self.clock.now;
         let a = &mut self.ai.assistant;
         a.wrapping.remove(id);
@@ -126,7 +134,7 @@ impl Session {
     pub(super) fn limits_note(&self, chat: &Chat) -> Option<String> {
         let profile = self.assistant_profile(chat).ok()?;
         if let Some(l) = self.ai.assistant.wrapping.get(&chat.id) {
-            return Some(format!("{NOTE_HEAD}stopped after {}. {WRAP_UP}]", l.said(profile.reply_seconds())));
+            return Some(format!("{NOTE_HEAD}stopped after {}. {WRAP_UP}]", self.limit_said(chat, *l)));
         }
         self.nearing(chat, &profile)
     }

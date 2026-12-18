@@ -180,7 +180,7 @@ impl Session {
                 let count = |bytes: usize| u64::try_from(tokens(bytes)).unwrap_or(u64::MAX);
                 let read = a.input_tokens.unwrap_or_else(|| count(asked));
                 let written = a.output_tokens.unwrap_or_else(|| count(a.text.len().saturating_add(a.thinking.len())));
-                self.ai.assistant.traces.summed_up(&s.chat, read, written, cost);
+                self.reply_used(&s.chat, read, written, cost);
                 let model = self.prefs.ai.profile(profile).map(|p| p.endpoint.model.clone()).unwrap_or_default();
                 McpAnswer::Sampled { text: a.text.clone(), model }
             }
