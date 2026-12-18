@@ -4,6 +4,7 @@
 
 mod allowed;
 mod browser;
+mod helpers;
 mod instructions;
 mod library;
 mod memory;
@@ -106,23 +107,9 @@ pub(super) fn assistant(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Act
     card(ui, t, tl!("Chats"), None, |ui| {
         if !ai.profiles.is_empty() {
             style(s, t, ui, acts);
-            helpers(s, t, ui, acts);
+            helpers::helpers(s, t, ui, acts);
         }
         keep_chats(t, ui, ai.chats_days, acts);
-    });
-}
-
-/// Whether the assistant may hand parts of its work to helpers (on until turned off).
-fn helpers(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
-    let label = tl!("Helpers");
-    let about = tl!(
-        "The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply"
-    );
-    setting_by(s, "ai.helpers", ui, t, false, label, Some(about), |ui| {
-        let mut on = !s.prefs.ai.helpers_off;
-        if crate::widgets::switch(ui, t, &mut on, label).changed() {
-            acts.push(Action::Run("ai.helpers", json!({"on": on})));
-        }
     });
 }
 
