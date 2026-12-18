@@ -104,6 +104,21 @@ fn files_within_their_caps() {
     assert_eq!((f.text.as_str(), f.pages, f.cut), ("P1\n\nP2", Some(4), true));
 }
 
+/// A file read that has no text (a scan) counts against the most files read: a message of many
+/// scans has only the first few read, and nothing after them, not each one read for nothing.
+#[test]
+fn files_with_no_text_count_against_the_most_read() {
+    let caps = FileCaps { files: 2, ..FileCaps::INDEX };
+    let raw = with_files(&[
+        ("one.pdf", "application/pdf", pdf_fixtures::scan(1)),
+        ("two.pdf", "application/pdf", pdf_fixtures::scan(1)),
+        ("three.pdf", "application/pdf", pdf_fixtures::scan(1)),
+        ("notes.txt", "text/plain", b"Bring the storyboard".to_vec()),
+    ]);
+    let got: Vec<(FileKind, bool)> = files_text(&raw, &caps).iter().map(|f| (f.kind, f.cut)).collect();
+    assert_eq!(got, [(FileKind::Scan, false), (FileKind::Scan, false), (FileKind::Unread, true), (FileKind::Unread, true)]);
+}
+
 /// Junk in a file of each kind is no text, never a panic.
 #[test]
 fn junk_files_are_no_text() {

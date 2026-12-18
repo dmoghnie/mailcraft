@@ -114,8 +114,10 @@ impl Pages {
 }
 
 /// The files of `raw` (those the paperclip counts: not a picture its text shows) and what each
-/// says, as `caps` allow: the first [`FileCaps::files`] files with text read, each to
-/// [`FileCaps::chars_each`], all to [`FileCaps::chars_all`]. Never panics.
+/// says, as `caps` allow: the first [`FileCaps::files`] files read, each to
+/// [`FileCaps::chars_each`], all to [`FileCaps::chars_all`]. A file read counts whether it had
+/// text or not (a scan, junk): reading is what costs, so a message of a thousand scans has ten
+/// read, not all of them. Never panics.
 pub fn files_text(raw: &[u8], caps: &FileCaps) -> Vec<FileText> {
     let raw = &*readable_headers(raw);
     let Some(m) = MessageParser::default().parse(raw) else { return Vec::new() };
@@ -140,8 +142,11 @@ pub fn files_text(raw: &[u8], caps: &FileCaps) -> Vec<FileText> {
         } else {
             listed(&a.info, if kind_of(&a.info.mime, &a.info.name) == AttachmentKind::Image { FileKind::Picture } else { FileKind::Unread })
         };
-        if !file.text.is_empty() {
+        // A picture and a file too big to read were never read.
+        if !matches!(file.kind, FileKind::Picture | FileKind::Unread) {
             read += 1;
+        }
+        if !file.text.is_empty() {
             chars = chars.saturating_add(file.text.chars().count());
         } else if file.kind == FileKind::Unread {
             file.cut = true;
