@@ -3834,3 +3834,136 @@ count	occurrences	次
 	A helper's reply	协助者的回复
 	Helpers	协助者
 	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	助手可以把部分工作交给协助者，即一个回答它的独立对话。协助者只能读取该对话可读取的内容，不能发送或批准任何内容，其用量计入该对话的回复
+# What MailCraft's AI says it did or proposes (the engine's lines), and what its questions were for.
+# "which": the messages a line names, inside it.
+	 with {file}	（附 {file}）
+	 with {n} files	（附 {n} 个文件）
+	 with {n} files: {files}	（附 {n} 个文件：{files}）
+	, due {day}	，截止 {day}
+	, reminding {when}	，提醒 {when}
+	, with no due day	，无截止日期
+	, with no reminder	，无提醒
+	Agents' store: {method}	代理存储：{method}
+	Answer {which}{with}	回复{which}{with}
+	Ask {model}: {question}	询问 {model}：{question}
+	Call {tool} on {server}	调用 {server} 上的 {tool}
+	Change rule “{name}” for account {account}. Before: {before}. After: {after}	更改账户 {account} 的规则“{name}”。之前：{before}。之后：{after}
+	Change your standing instructions for {account} to none	清除 {account} 的常驻指令
+	Change your standing instructions for {account} to “{text}”	将 {account} 的常驻指令改为“{text}”
+	Change your standing instructions to none	清除常驻指令
+	Change your standing instructions to “{text}”	将常驻指令改为“{text}”
+	Changed a memory: “{text}”	更改了一条记忆：“{text}”
+	Cleared the plan	清空了计划
+	Closed the open loop	关闭了进行中的跟进
+	Delete rule “{name}” for account {account}: {rule}. Undo puts it back	删除账户 {account} 的规则“{name}”：{rule}。撤销可恢复
+	Delete {which}	删除{which}
+	Everything with someone	与某人的全部往来
+	Everything with {email}	与 {email} 的全部往来
+	Find MCP tools	查找 MCP 工具
+	Find MCP tools: {query}	查找 MCP 工具：{query}
+	Find deals “{query}”	查找商机“{query}”
+	Find events “{query}”	查找日历事件“{query}”
+	Find notes “{query}”	查找备注“{query}”
+	Find people “{query}”	查找联系人“{query}”
+	Find tasks “{query}”	查找任务“{query}”
+	Find “{query}”	查找“{query}”
+	Flag {which} for follow-up{due}{reminder}	为{which}设置后续标志{due}{reminder}
+	Follow the skill “{skill}”	遵循技能“{skill}”
+	Handed the open loop to the person	将进行中的跟进交给了本人
+	Keep the script {name}: {about}	保留脚本 {name}：{about}
+	Kept the open loop's notes	保存了进行中的跟进的笔记
+	List folders	列出文件夹
+	List the commands	列出命令
+	List the contacts	列出联系人
+	List the deals	列出商机
+	List the newest messages	列出最新邮件
+	List the next events	列出接下来的日历事件
+	List the notes	列出备注
+	List the rules	列出规则
+	List the tasks	列出任务
+	Listed the open loops	列出了进行中的跟进
+	Loaded tools: {tools}	加载了工具：{tools}
+	Look at files	查看文件
+	Look for a pattern	查找模式
+	Look for “{pattern}”	查找“{pattern}”
+	Looked at a file with {model}	用 {model} 查看了一个文件
+	Looked at {n} files with {model}	用 {model} 查看了 {n} 个文件
+	Made {name}	已创建 {name}
+	Mark {which}	标记{which}
+	Mark {which} complete	将{which}标记为已完成
+	Mark {which} flagged	为{which}添加标志
+	Mark {which} not flagged	取消{which}的标志
+	Mark {which} read	将{which}标记为已读
+	Mark {which} read and flagged	将{which}标记为已读并添加标志
+	Mark {which} read and not flagged	将{which}标记为已读并取消标志
+	Mark {which} unread	将{which}标记为未读
+	Mark {which} unread and flagged	将{which}标记为未读并添加标志
+	Mark {which} unread and not flagged	将{which}标记为未读并取消标志
+	Move {which} to {place}	将{which}移到{place}
+	New folder “{name}” in account {account}	在账户 {account} 中新建文件夹“{name}”
+	New folder “{name}” in {folder}	在 {folder} 中新建文件夹“{name}”
+	New rule “{name}” for account {account}: {rule}	账户 {account} 的新规则“{name}”：{rule}
+	Put {which} in category {name}	将{which}归入类别 {name}
+	Read a web page: {host}	阅读网页：{host}
+	Read saved script	读取已保存的脚本
+	Read the conversation “{subject}”	阅读对话“{subject}”
+	Read the open loop	读取了进行中的跟进
+	Read “{name}”	阅读“{name}”
+	Read “{subject}”	阅读“{subject}”
+	Recall “{query}”	回忆“{query}”
+	Recalled 1 memory	回忆起 1 条记忆
+	Recalled nothing	没有回忆起任何内容
+	Recalled {n} memories	回忆起 {n} 条记忆
+	Retire the script {name} (called by {callers})	停用脚本 {name}（调用者：{callers}）
+	Retire the script {name} (no recorded callers)	停用脚本 {name}（无已记录的调用者）
+	Run a script	运行脚本
+	Run “{command}” with {params}	以 {params} 运行“{command}”
+	Save a message to {to}{with} in Drafts	将写给 {to} 的邮件{with}保存到草稿
+	Save a message to {to}{with} in Drafts: {subject}	将写给 {to} 的邮件{with}保存到草稿：{subject}
+	Save a message{with} in Drafts	将邮件{with}保存到草稿
+	Save a message{with} in Drafts: {subject}	将邮件{with}保存到草稿：{subject}
+	Save an answer to {which}{with} in Drafts	将对{which}的回复{with}保存到草稿
+	Searched the web: {query}	搜索了网络：{query}
+	See what's selected	查看所选内容
+	Send the open loop's message to {to}{with}	将进行中的跟进的邮件发送给 {to}{with}
+	Send the open loop's message to {to}{with}: {subject}	将进行中的跟进的邮件发送给 {to}{with}：{subject}
+	Send the open loop's message{with}	发送进行中的跟进的邮件{with}
+	Send the open loop's message{with}: {subject}	发送进行中的跟进的邮件{with}：{subject}
+	Sent in the open loop	已在进行中的跟进里发送
+	Start an open loop: {goal}. Follow the conversation, {then}	开始跟进：{goal}。关注此对话，{then}
+	Start an open loop: {goal}. Send {people} now, {then}	开始跟进：{goal}。现在发送给 {people}，{then}
+	Start an open loop: {goal}. Send {people} “{subject}” now, {then}	开始跟进：{goal}。现在将“{subject}”发送给 {people}，{then}
+	Take {which} out of category {name}	将{which}移出类别 {name}
+	The same search: not run again	相同的搜索：未再次运行
+	Update the script {name}: {about}	更新脚本 {name}：{about}
+	Updated the plan: {done} of {all} done	更新了计划：已完成 {done}/{all}
+	Waiting in the open loop	在进行中的跟进里等待
+	Write a message to {to}{with}	给 {to} 写一封邮件{with}
+	Write a message to {to}{with}: {subject}	给 {to} 写一封邮件{with}：{subject}
+	Write a message{with}	写一封邮件{with}
+	Write a message{with}: {subject}	写一封邮件{with}：{subject}
+	its folder	其文件夹
+	them	对方
+	then up to {n} follow-ups to {people} in this conversation for {days} days without asking again	之后在此对话中 {days} 天内无需再次询问，最多向 {people} 发送 {n} 条跟进
+	{call}: {args}	{call}：{args}
+	{line} ({why})	{line}（{why}）
+	{switch}, which may propose changes	{switch}（可提议更改）
+	“{subject}”	“{subject}”
+which	1 message	1 封邮件
+which	{n} messages	{n} 封邮件
+	A rule's question	规则的提问
+	Automation helper	自动化的协助者
+	Chat helper	聊天的协助者
+	Chat summary	聊天摘要
+	Commitments	承诺
+	Drafting a reply	起草回复
+	Facts in a message	邮件中的要点
+	MCP sampling for {server}	{server} 的 MCP 采样
+	Pictures in a chat	聊天中的图片
+	Script browser	脚本浏览器
+	Script web request	脚本网络请求
+	Spam check: likeness to Junk Email	垃圾邮件检查：与垃圾邮件的相似度
+	Web search	网络搜索
+	What's in a file	文件内容
+	Writing a rule	编写规则
+	Writing style	写作风格

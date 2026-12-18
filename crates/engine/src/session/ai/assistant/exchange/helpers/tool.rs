@@ -99,11 +99,11 @@ impl Session {
     pub(in crate::session::ai::assistant) fn tool_delegate(&mut self, chat: &Chat, profile: &AiProfile, call: &AiToolCall) -> Outcome {
         match self.delegate_checked(chat, profile, call) {
             Ok(ask) => {
-                let what = format!("Helper: {}", ask.title);
+                let what = phrase!("Helper: {title}", title = ask.title.as_str());
                 self.ai.assistant.helpers.queue(ask);
                 Outcome::Scripting { what }
             }
-            Err(why) => Outcome::failed(DELEGATE, why),
+            Err(why) => Outcome::failed(Phrase::plain(DELEGATE), why),
         }
     }
 

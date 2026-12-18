@@ -17,6 +17,44 @@ pub(crate) const AUTOMATION_PURPOSE: &str = "automation";
 pub(crate) const HELPER_PURPOSE: &str = "assistant helper";
 pub(crate) const AUTOMATION_HELPER_PURPOSE: &str = "automation helper";
 
+/// Every purpose a question MailCraft asks is recorded with, as the record keeps it: the
+/// window shows each by a label of its own, in its language. One the `ai.ask` command was given
+/// (an outside agent's), and an MCP server's sampling (`MCP sampling for` and its name), are
+/// shown as they came.
+pub const AI_PURPOSES: [&str; 31] = [
+    "assistant",
+    HELPER_PURPOSE,
+    "assistant pictures",
+    "assistant summary",
+    "assistant script",
+    AUTOMATION_PURPOSE,
+    AUTOMATION_HELPER_PURPOSE,
+    "needs me",
+    "triage",
+    "spam check",
+    "spam check: likeness to Junk",
+    "writing a rule",
+    "a rule's question",
+    "writing",
+    "drafting a reply",
+    "writing style",
+    "summary",
+    "translation",
+    "facts",
+    "attachment",
+    "digest",
+    "search by meaning",
+    "memory",
+    "commitments",
+    "MCP tool",
+    "web search",
+    "web page",
+    "script browser",
+    "script HTTP",
+    "test",
+    "question",
+];
+
 /// How many months back the history goes, this one too.
 pub const HISTORY_MONTHS: i64 = 13;
 /// The most rows kept, the newest: a day's for each profile and feature.

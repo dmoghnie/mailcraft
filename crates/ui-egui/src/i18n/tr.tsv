@@ -3829,3 +3829,136 @@ count	occurrences	kez
 	A helper's reply	Bir yardımcının yanıtı
 	Helpers	Yardımcılar
 	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	Asistan işinin bir bölümünü bir yardımcıya, ona yanıt veren ayrı bir sohbete devredebilir. Yardımcılar yalnızca sohbetin okuyabildiklerini okur, hiçbir şey gönderemez veya onaylayamaz ve sohbetin yanıtına sayılır
+# What MailCraft's AI says it did or proposes (the engine's lines), and what its questions were for.
+# "which": the messages a line names, inside it.
+	 with {file}	 ({file} ekli)
+	 with {n} files	 ({n} dosya ekli)
+	 with {n} files: {files}	 ({n} dosya ekli: {files})
+	, due {day}	, son tarih {day}
+	, reminding {when}	, anımsatıcı {when}
+	, with no due day	, son tarih olmadan
+	, with no reminder	, anımsatıcı olmadan
+	Agents' store: {method}	Ajanların deposu: {method}
+	Answer {which}{with}	{which} iletisini yanıtla{with}
+	Ask {model}: {question}	{model} modeline sor: {question}
+	Call {tool} on {server}	{server} üzerinde {tool} çağır
+	Change rule “{name}” for account {account}. Before: {before}. After: {after}	{account} hesabının “{name}” kuralını değiştir. Önce: {before}. Sonra: {after}
+	Change your standing instructions for {account} to none	{account} için kalıcı talimatlarını kaldır
+	Change your standing instructions for {account} to “{text}”	{account} için kalıcı talimatlarını “{text}” olarak değiştir
+	Change your standing instructions to none	Kalıcı talimatlarını kaldır
+	Change your standing instructions to “{text}”	Kalıcı talimatlarını “{text}” olarak değiştir
+	Changed a memory: “{text}”	Bir anıyı değiştirdi: “{text}”
+	Cleared the plan	Planı temizledi
+	Closed the open loop	Açık döngüyü kapattı
+	Delete rule “{name}” for account {account}: {rule}. Undo puts it back	{account} hesabının “{name}” kuralını sil: {rule}. Geri al onu geri getirir
+	Delete {which}	{which} sil
+	Everything with someone	Biriyle ilgili her şey
+	Everything with {email}	{email} ile ilgili her şey
+	Find MCP tools	MCP araçlarını bul
+	Find MCP tools: {query}	MCP araçlarını bul: {query}
+	Find deals “{query}”	“{query}” fırsatlarını bul
+	Find events “{query}”	“{query}” etkinliklerini bul
+	Find notes “{query}”	“{query}” notlarını bul
+	Find people “{query}”	“{query}” kişilerini bul
+	Find tasks “{query}”	“{query}” görevlerini bul
+	Find “{query}”	“{query}” bul
+	Flag {which} for follow-up{due}{reminder}	{which} takip için işaretle{due}{reminder}
+	Follow the skill “{skill}”	“{skill}” becerisini izle
+	Handed the open loop to the person	Açık döngüyü kişiye devretti
+	Keep the script {name}: {about}	{name} betiğini sakla: {about}
+	Kept the open loop's notes	Açık döngünün notlarını kaydetti
+	List folders	Klasörleri listele
+	List the commands	Komutları listele
+	List the contacts	Kişileri listele
+	List the deals	Fırsatları listele
+	List the newest messages	En yeni iletileri listele
+	List the next events	Sonraki etkinlikleri listele
+	List the notes	Notları listele
+	List the rules	Kuralları listele
+	List the tasks	Görevleri listele
+	Listed the open loops	Açık döngüleri listeledi
+	Loaded tools: {tools}	Araç yükledi: {tools}
+	Look at files	Dosyalara bak
+	Look for a pattern	Bir desen ara
+	Look for “{pattern}”	“{pattern}” ara
+	Looked at a file with {model}	{model} ile bir dosyaya baktı
+	Looked at {n} files with {model}	{model} ile {n} dosyaya baktı
+	Made {name}	{name} oluşturdu
+	Mark {which}	{which} işaretle
+	Mark {which} complete	{which} tamamlandı olarak işaretle
+	Mark {which} flagged	{which} bayrakla
+	Mark {which} not flagged	{which} bayrağını kaldır
+	Mark {which} read	{which} okundu olarak işaretle
+	Mark {which} read and flagged	{which} okundu olarak işaretle ve bayrakla
+	Mark {which} read and not flagged	{which} okundu olarak işaretle ve bayrağını kaldır
+	Mark {which} unread	{which} okunmadı olarak işaretle
+	Mark {which} unread and flagged	{which} okunmadı olarak işaretle ve bayrakla
+	Mark {which} unread and not flagged	{which} okunmadı olarak işaretle ve bayrağını kaldır
+	Move {which} to {place}	{which} {place} klasörüne taşı
+	New folder “{name}” in account {account}	{account} hesabında yeni klasör “{name}”
+	New folder “{name}” in {folder}	{folder} içinde yeni klasör “{name}”
+	New rule “{name}” for account {account}: {rule}	{account} hesabı için yeni kural “{name}”: {rule}
+	Put {which} in category {name}	{which} {name} kategorisine koy
+	Read a web page: {host}	Bir web sayfası oku: {host}
+	Read saved script	Kaydedilen betiği oku
+	Read the conversation “{subject}”	“{subject}” konuşmasını oku
+	Read the open loop	Açık döngüyü okudu
+	Read “{name}”	“{name}” oku
+	Read “{subject}”	“{subject}” oku
+	Recall “{query}”	“{query}” hatırla
+	Recalled 1 memory	1 anı hatırlandı
+	Recalled nothing	Hiçbir şey hatırlanmadı
+	Recalled {n} memories	{n} anı hatırlandı
+	Retire the script {name} (called by {callers})	{name} betiğini emekliye ayır (çağıranlar: {callers})
+	Retire the script {name} (no recorded callers)	{name} betiğini emekliye ayır (kayıtlı çağıran yok)
+	Run a script	Bir betik çalıştır
+	Run “{command}” with {params}	“{command}” komutunu {params} ile çalıştır
+	Save a message to {to}{with} in Drafts	{to} alıcısına bir iletiyi{with} Taslaklar'a kaydet
+	Save a message to {to}{with} in Drafts: {subject}	{to} alıcısına bir iletiyi{with} Taslaklar'a kaydet: {subject}
+	Save a message{with} in Drafts	Bir iletiyi{with} Taslaklar'a kaydet
+	Save a message{with} in Drafts: {subject}	Bir iletiyi{with} Taslaklar'a kaydet: {subject}
+	Save an answer to {which}{with} in Drafts	{which} iletisine yanıtı{with} Taslaklar'a kaydet
+	Searched the web: {query}	Web'de aradı: {query}
+	See what's selected	Seçili olanı gör
+	Send the open loop's message to {to}{with}	Açık döngünün iletisini {to} alıcısına gönder{with}
+	Send the open loop's message to {to}{with}: {subject}	Açık döngünün iletisini {to} alıcısına gönder{with}: {subject}
+	Send the open loop's message{with}	Açık döngünün iletisini gönder{with}
+	Send the open loop's message{with}: {subject}	Açık döngünün iletisini gönder{with}: {subject}
+	Sent in the open loop	Açık döngüde gönderildi
+	Start an open loop: {goal}. Follow the conversation, {then}	Açık döngü başlat: {goal}. Konuşmayı izle, {then}
+	Start an open loop: {goal}. Send {people} now, {then}	Açık döngü başlat: {goal}. Şimdi {people} alıcısına gönder, {then}
+	Start an open loop: {goal}. Send {people} “{subject}” now, {then}	Açık döngü başlat: {goal}. Şimdi “{subject}” iletisini {people} alıcısına gönder, {then}
+	Take {which} out of category {name}	{which} {name} kategorisinden çıkar
+	The same search: not run again	Aynı arama: yeniden çalıştırılmadı
+	Update the script {name}: {about}	{name} betiğini güncelle: {about}
+	Updated the plan: {done} of {all} done	Planı güncelledi: {all} adımdan {done} tamam
+	Waiting in the open loop	Açık döngüde bekliyor
+	Write a message to {to}{with}	{to} alıcısına ileti yaz{with}
+	Write a message to {to}{with}: {subject}	{to} alıcısına ileti yaz{with}: {subject}
+	Write a message{with}	İleti yaz{with}
+	Write a message{with}: {subject}	İleti yaz{with}: {subject}
+	its folder	kendi klasörüne
+	them	onlar
+	then up to {n} follow-ups to {people} in this conversation for {days} days without asking again	ardından bu konuşmada {days} gün boyunca {people} alıcısına yeniden sormadan en fazla {n} takip iletisi
+	{call}: {args}	{call}: {args}
+	{line} ({why})	{line} ({why})
+	{switch}, which may propose changes	{switch}; değişiklik önerebilir
+	“{subject}”	“{subject}”
+which	1 message	1 ileti
+which	{n} messages	{n} ileti
+	A rule's question	Bir kuralın sorusu
+	Automation helper	Otomasyon yardımcısı
+	Chat helper	Sohbet yardımcısı
+	Chat summary	Sohbet özeti
+	Commitments	Taahhütler
+	Drafting a reply	Yanıt taslağı
+	Facts in a message	Bir iletideki bilgiler
+	MCP sampling for {server}	{server} için MCP örneklemesi
+	Pictures in a chat	Sohbetteki resimler
+	Script browser	Betik tarayıcısı
+	Script web request	Betik web isteği
+	Spam check: likeness to Junk Email	İstenmeyen posta denetimi: Gereksiz E-posta'ya benzerlik
+	Web search	Web araması
+	What's in a file	Bir dosyanın içeriği
+	Writing a rule	Kural yazma
+	Writing style	Yazım üslubu

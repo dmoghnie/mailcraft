@@ -40,9 +40,9 @@ impl Session {
     pub(super) fn tool_find_events(&self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
         let query = text(input, "query").unwrap_or_default();
         let what = if query.is_empty() {
-            "List the next events".to_string()
+            phrase!("List the next events")
         } else {
-            format!("Find events “{}”", query.chars().take(80).collect::<String>())
+            phrase!("Find events “{query}”", query = query.chars().take(80).collect::<String>())
         };
         let when = match text(input, "when") {
             Some(w) => match EventWhen::from_code(w) {
@@ -159,9 +159,9 @@ impl Session {
     pub(super) fn tool_find_people(&self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
         let query = text(input, "query").unwrap_or_default();
         let what = if query.is_empty() {
-            "List the contacts".to_string()
+            phrase!("List the contacts")
         } else {
-            format!("Find people “{}”", query.chars().take(80).collect::<String>())
+            phrase!("Find people “{query}”", query = query.chars().take(80).collect::<String>())
         };
         let most = how_many(input);
         let people: Vec<_> = self.people(query).into_iter().filter(|p| self.prefs.ai.allows(profile, Some(p.account))).collect();
@@ -207,8 +207,11 @@ impl Session {
     /// `find_tasks`: the person's tasks, as the Tasks list finds them, in its order.
     pub(super) fn tool_find_tasks(&self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
         let query = text(input, "query").unwrap_or_default();
-        let what =
-            if query.is_empty() { "List the tasks".to_string() } else { format!("Find tasks “{}”", query.chars().take(80).collect::<String>()) };
+        let what = if query.is_empty() {
+            phrase!("List the tasks")
+        } else {
+            phrase!("Find tasks “{query}”", query = query.chars().take(80).collect::<String>())
+        };
         let most = how_many(input);
         let today = dates::today(&self.clock);
         let tasks: Vec<_> = self.tasks(query).into_iter().filter(|t| self.prefs.ai.allows(profile, Some(t.account))).collect();
@@ -269,8 +272,11 @@ impl Session {
     /// `find_notes`: the person's notes, by words in them, as the Notes list orders them.
     pub(super) fn tool_find_notes(&self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
         let query = text(input, "query").unwrap_or_default();
-        let what =
-            if query.is_empty() { "List the notes".to_string() } else { format!("Find notes “{}”", query.chars().take(80).collect::<String>()) };
+        let what = if query.is_empty() {
+            phrase!("List the notes")
+        } else {
+            phrase!("Find notes “{query}”", query = query.chars().take(80).collect::<String>())
+        };
         let most = how_many(input);
         let notes: Vec<_> = self.notes(query).into_iter().filter(|n| self.prefs.ai.allows(profile, Some(n.account))).collect();
         let found: Vec<Found> = notes.iter().take(most).map(|n| Found::Note { account: n.account.to_string(), uid: n.note.uid.clone() }).collect();

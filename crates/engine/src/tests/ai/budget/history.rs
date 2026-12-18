@@ -94,3 +94,39 @@ fn each_purpose_belongs_to_a_feature() {
         assert_eq!(AiFeature::of_purpose(purpose), feature, "{purpose}");
     }
 }
+
+/// Every purpose a question is recorded with is listed, for the window to label each in its
+/// language: a new one, not listed, would show in English as the record keeps it.
+#[test]
+fn every_purpose_a_question_is_recorded_with_is_listed() {
+    fn walk(dir: &std::path::Path, out: &mut Vec<String>) {
+        let mut paths: Vec<std::path::PathBuf> = std::fs::read_dir(dir).unwrap().filter_map(|e| e.ok().map(|e| e.path())).collect();
+        paths.sort();
+        for p in paths {
+            let name = p.file_name().and_then(|n| n.to_str()).unwrap_or_default().to_string();
+            if p.is_dir() && name != "tests" {
+                walk(&p, out);
+            } else if name.ends_with(".rs") && name != "tests.rs" {
+                out.push(std::fs::read_to_string(&p).unwrap());
+            }
+        }
+    }
+    let mut sources = Vec::new();
+    walk(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut sources);
+    let mut found = Vec::new();
+    for src in &sources {
+        for line in src.lines() {
+            let line = line.trim();
+            // `const PURPOSE: &str = "…";` (an MCP server's sampling is its prefix, with the
+            // server's name) and `purpose: "…".into()`.
+            let constant = line.contains("PURPOSE: &str = \"") && !line.contains("SAMPLING_PURPOSE");
+            let literal = (constant || line.starts_with("purpose: \"")).then(|| line.split('"').nth(1)).flatten();
+            found.extend(literal.map(str::to_string));
+        }
+    }
+    use crate::AboutKind;
+    found.extend([AboutKind::Summary, AboutKind::Translation, AboutKind::Facts].map(|k| k.purpose().to_string()));
+    assert!(found.len() > 15, "{found:?}");
+    let missing: Vec<&String> = found.iter().filter(|p| !crate::AI_PURPOSES.contains(&p.as_str())).collect();
+    assert!(missing.is_empty(), "not in AI_PURPOSES: {missing:?}");
+}

@@ -78,17 +78,17 @@ impl Session {
     /// message's head and text (one not downloaded yet: its preview, read_message waiting for
     /// it). The newest messages while there's room.
     pub(in crate::session::ai::assistant) fn tool_read_thread(&mut self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
-        const WHAT: &str = "Read a conversation";
+        let what = || phrase!("Read a conversation");
         let Some(key) = input.get("id").and_then(Value::as_str).and_then(|n| chat.message_named(n)) else {
-            return Outcome::failed(WHAT, "`id` must be a message's id, as the tools give it".into());
+            return Outcome::failed(what(), "`id` must be a message's id, as the tools give it".into());
         };
         if let Some(why) = self.unreadable(&key.account, profile) {
-            return Outcome::failed(WHAT, why);
+            return Outcome::failed(what(), why);
         }
         let Some(first) = self.shared_of(&key) else {
-            return Outcome::failed(WHAT, format!("there's no message {} (any more)", key.to_id()));
+            return Outcome::failed(what(), format!("there's no message {} (any more)", key.to_id()));
         };
-        let what = format!("Read the conversation “{}”", first.subject.chars().take(80).collect::<String>());
+        let what = phrase!("Read the conversation “{subject}”", subject = first.subject.chars().take(80).collect::<String>());
         let room = input
             .get("max_chars")
             .and_then(Value::as_u64)

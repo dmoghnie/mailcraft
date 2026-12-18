@@ -3829,3 +3829,136 @@ count	occurrences	előfordulás
 	A helper's reply	Egy segítő válasza
 	Helpers	Segítők
 	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	Az asszisztens munkája egy részét átadhatja egy segítőnek, egy saját csevegésnek, amely neki válaszol. A segítők csak azt olvassák, amit a csevegés olvashat, semmit sem küldhetnek vagy hagyhatnak jóvá, és a csevegés válaszába számítanak
+# What MailCraft's AI says it did or proposes (the engine's lines), and what its questions were for.
+# "which": the messages a line names, inside it.
+	 with {file}	 ({file} csatolva)
+	 with {n} files	 ({n} fájllal)
+	 with {n} files: {files}	 ({n} fájllal: {files})
+	, due {day}	, határidő: {day}
+	, reminding {when}	, emlékeztető: {when}
+	, with no due day	, határidő nélkül
+	, with no reminder	, emlékeztető nélkül
+	Agents' store: {method}	Ügynöktár: {method}
+	Answer {which}{with}	Válasz erre: {which}{with}
+	Ask {model}: {question}	Kérdés ennek: {model}: {question}
+	Call {tool} on {server}	{tool} hívása itt: {server}
+	Change rule “{name}” for account {account}. Before: {before}. After: {after}	A(z) „{name}” szabály módosítása a(z) {account} fiókban. Előtte: {before}. Utána: {after}
+	Change your standing instructions for {account} to none	A(z) {account} állandó utasításainak törlése
+	Change your standing instructions for {account} to “{text}”	A(z) {account} állandó utasításainak módosítása erre: „{text}”
+	Change your standing instructions to none	Az állandó utasítások törlése
+	Change your standing instructions to “{text}”	Az állandó utasítások módosítása erre: „{text}”
+	Changed a memory: “{text}”	Módosított egy emléket: „{text}”
+	Cleared the plan	Kiürítette a tervet
+	Closed the open loop	Lezárta a nyitott ügyet
+	Delete rule “{name}” for account {account}: {rule}. Undo puts it back	A(z) „{name}” szabály törlése a(z) {account} fiókból: {rule}. A visszavonás visszaállítja
+	Delete {which}	{which} törlése
+	Everything with someone	Minden valakivel
+	Everything with {email}	Minden ezzel: {email}
+	Find MCP tools	MCP-eszközök keresése
+	Find MCP tools: {query}	MCP-eszközök keresése: {query}
+	Find deals “{query}”	Üzletek keresése: „{query}”
+	Find events “{query}”	Események keresése: „{query}”
+	Find notes “{query}”	Jegyzetek keresése: „{query}”
+	Find people “{query}”	Személyek keresése: „{query}”
+	Find tasks “{query}”	Feladatok keresése: „{query}”
+	Find “{query}”	Keresés: „{query}”
+	Flag {which} for follow-up{due}{reminder}	{which} megjelölése követésre{due}{reminder}
+	Follow the skill “{skill}”	A(z) „{skill}” készség követése
+	Handed the open loop to the person	Átadta a nyitott ügyet a felhasználónak
+	Keep the script {name}: {about}	A(z) {name} szkript megtartása: {about}
+	Kept the open loop's notes	Elmentette a nyitott ügy jegyzeteit
+	List folders	Mappák listázása
+	List the commands	Parancsok listázása
+	List the contacts	Névjegyek listázása
+	List the deals	Üzletek listázása
+	List the newest messages	A legújabb üzenetek listázása
+	List the next events	A következő események listázása
+	List the notes	Jegyzetek listázása
+	List the rules	Szabályok listázása
+	List the tasks	Feladatok listázása
+	Listed the open loops	Listázta a nyitott ügyeket
+	Loaded tools: {tools}	Eszközöket töltött be: {tools}
+	Look at files	Fájlok megtekintése
+	Look for a pattern	Minta keresése
+	Look for “{pattern}”	Keresés erre: „{pattern}”
+	Looked at a file with {model}	Megnézett egy fájlt ezzel: {model}
+	Looked at {n} files with {model}	Megnézett {n} fájlt ezzel: {model}
+	Made {name}	Elkészítette: {name}
+	Mark {which}	{which} megjelölése
+	Mark {which} complete	{which} megjelölése befejezettként
+	Mark {which} flagged	{which} megjelölése zászlóval
+	Mark {which} not flagged	A zászló eltávolítása erről: {which}
+	Mark {which} read	{which} megjelölése olvasottként
+	Mark {which} read and flagged	{which} megjelölése olvasottként és zászlóval
+	Mark {which} read and not flagged	{which} megjelölése olvasottként, zászló nélkül
+	Mark {which} unread	{which} megjelölése olvasatlanként
+	Mark {which} unread and flagged	{which} megjelölése olvasatlanként és zászlóval
+	Mark {which} unread and not flagged	{which} megjelölése olvasatlanként, zászló nélkül
+	Move {which} to {place}	{which} áthelyezése ide: {place}
+	New folder “{name}” in account {account}	Új mappa: „{name}” a(z) {account} fiókban
+	New folder “{name}” in {folder}	Új mappa: „{name}” itt: {folder}
+	New rule “{name}” for account {account}: {rule}	Új szabály: „{name}” a(z) {account} fiókhoz: {rule}
+	Put {which} in category {name}	{which} besorolása ebbe a kategóriába: {name}
+	Read a web page: {host}	Weboldal olvasása: {host}
+	Read saved script	Mentett szkript olvasása
+	Read the conversation “{subject}”	A(z) „{subject}” beszélgetés olvasása
+	Read the open loop	Elolvasta a nyitott ügyet
+	Read “{name}”	„{name}” olvasása
+	Read “{subject}”	„{subject}” olvasása
+	Recall “{query}”	Felidézés: „{query}”
+	Recalled 1 memory	1 emléket idézett fel
+	Recalled nothing	Semmit sem idézett fel
+	Recalled {n} memories	{n} emléket idézett fel
+	Retire the script {name} (called by {callers})	A(z) {name} szkript kivezetése (hívja: {callers})
+	Retire the script {name} (no recorded callers)	A(z) {name} szkript kivezetése (nincs ismert hívója)
+	Run a script	Szkript futtatása
+	Run “{command}” with {params}	„{command}” futtatása ezzel: {params}
+	Save a message to {to}{with} in Drafts	Üzenet mentése a Piszkozatokba neki: {to}{with}
+	Save a message to {to}{with} in Drafts: {subject}	Üzenet mentése a Piszkozatokba neki: {to}{with}: {subject}
+	Save a message{with} in Drafts	Üzenet{with} mentése a Piszkozatokba
+	Save a message{with} in Drafts: {subject}	Üzenet{with} mentése a Piszkozatokba: {subject}
+	Save an answer to {which}{with} in Drafts	Válasz{with} mentése a Piszkozatokba erre: {which}
+	Searched the web: {query}	Keresett a weben: {query}
+	See what's selected	A kijelölés megtekintése
+	Send the open loop's message to {to}{with}	A nyitott ügy üzenetének küldése neki: {to}{with}
+	Send the open loop's message to {to}{with}: {subject}	A nyitott ügy üzenetének küldése neki: {to}{with}: {subject}
+	Send the open loop's message{with}	A nyitott ügy üzenetének küldése{with}
+	Send the open loop's message{with}: {subject}	A nyitott ügy üzenetének küldése{with}: {subject}
+	Sent in the open loop	Elküldve a nyitott ügyben
+	Start an open loop: {goal}. Follow the conversation, {then}	Nyitott ügy indítása: {goal}. A beszélgetés követése, {then}
+	Start an open loop: {goal}. Send {people} now, {then}	Nyitott ügy indítása: {goal}. Küldés most neki: {people}, {then}
+	Start an open loop: {goal}. Send {people} “{subject}” now, {then}	Nyitott ügy indítása: {goal}. A(z) „{subject}” küldése most neki: {people}, {then}
+	Take {which} out of category {name}	{which} kivétele ebből a kategóriából: {name}
+	The same search: not run again	Ugyanaz a keresés: nem futott újra
+	Update the script {name}: {about}	A(z) {name} szkript frissítése: {about}
+	Updated the plan: {done} of {all} done	Frissítette a tervet: {all} lépésből {done} kész
+	Waiting in the open loop	Várakozik a nyitott ügyben
+	Write a message to {to}{with}	Üzenet írása neki: {to}{with}
+	Write a message to {to}{with}: {subject}	Üzenet írása neki: {to}{with}: {subject}
+	Write a message{with}	Üzenet írása{with}
+	Write a message{with}: {subject}	Üzenet írása{with}: {subject}
+	its folder	a saját mappájába
+	them	nekik
+	then up to {n} follow-ups to {people} in this conversation for {days} days without asking again	majd legfeljebb {n} emlékeztető üzenet neki: {people} ebben a beszélgetésben {days} napig, újbóli kérdés nélkül
+	{call}: {args}	{call}: {args}
+	{line} ({why})	{line} ({why})
+	{switch}, which may propose changes	{switch}, amely módosításokat javasolhat
+	“{subject}”	„{subject}”
+which	1 message	1 üzenet
+which	{n} messages	{n} üzenet
+	A rule's question	Egy szabály kérdése
+	Automation helper	Automatizálás segítője
+	Chat helper	Csevegés segítője
+	Chat summary	Csevegés összefoglalója
+	Commitments	Vállalások
+	Drafting a reply	Válasz megfogalmazása
+	Facts in a message	Tények egy üzenetben
+	MCP sampling for {server}	MCP-mintavétel ehhez: {server}
+	Pictures in a chat	Képek egy csevegésben
+	Script browser	Szkript böngészője
+	Script web request	Szkript webes kérése
+	Spam check: likeness to Junk Email	Levélszemét-ellenőrzés: hasonlóság a Levélszeméthez
+	Web search	Webes keresés
+	What's in a file	Egy fájl tartalma
+	Writing a rule	Szabály megírása
+	Writing style	Írásstílus

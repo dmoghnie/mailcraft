@@ -3828,3 +3828,136 @@ count	occurrences	ripetizioni
 	A helper's reply	Risposta di un aiutante
 	Helpers	Aiutanti
 	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	L'assistente può affidare parte del suo lavoro a un aiutante, una chat a sé che gli risponde. Gli aiutanti leggono solo ciò che la chat può leggere, non possono inviare né approvare nulla e contano nella risposta della chat
+# What MailCraft's AI says it did or proposes (the engine's lines), and what its questions were for.
+# "which": the messages a line names, inside it.
+	 with {file}	 con {file}
+	 with {n} files	 con {n} file
+	 with {n} files: {files}	 con {n} file: {files}
+	, due {day}	, scadenza {day}
+	, reminding {when}	, promemoria {when}
+	, with no due day	, senza scadenza
+	, with no reminder	, senza promemoria
+	Agents' store: {method}	Archivio degli agenti: {method}
+	Answer {which}{with}	Rispondi a {which}{with}
+	Ask {model}: {question}	Chiedi a {model}: {question}
+	Call {tool} on {server}	Chiama {tool} su {server}
+	Change rule “{name}” for account {account}. Before: {before}. After: {after}	Modifica la regola «{name}» dell'account {account}. Prima: {before}. Dopo: {after}
+	Change your standing instructions for {account} to none	Rimuovi le tue istruzioni permanenti per {account}
+	Change your standing instructions for {account} to “{text}”	Cambia le tue istruzioni permanenti per {account} in «{text}»
+	Change your standing instructions to none	Rimuovi le tue istruzioni permanenti
+	Change your standing instructions to “{text}”	Cambia le tue istruzioni permanenti in «{text}»
+	Changed a memory: “{text}”	Ha modificato un ricordo: «{text}»
+	Cleared the plan	Ha svuotato il piano
+	Closed the open loop	Ha chiuso il ciclo aperto
+	Delete rule “{name}” for account {account}: {rule}. Undo puts it back	Elimina la regola «{name}» dell'account {account}: {rule}. Annulla la ripristina
+	Delete {which}	Elimina {which}
+	Everything with someone	Tutto con una persona
+	Everything with {email}	Tutto con {email}
+	Find MCP tools	Cerca strumenti MCP
+	Find MCP tools: {query}	Cerca strumenti MCP: {query}
+	Find deals “{query}”	Cerca trattative «{query}»
+	Find events “{query}”	Cerca eventi «{query}»
+	Find notes “{query}”	Cerca note «{query}»
+	Find people “{query}”	Cerca persone «{query}»
+	Find tasks “{query}”	Cerca attività «{query}»
+	Find “{query}”	Cerca «{query}»
+	Flag {which} for follow-up{due}{reminder}	Contrassegna {which} per il completamento{due}{reminder}
+	Follow the skill “{skill}”	Segui la competenza «{skill}»
+	Handed the open loop to the person	Ha passato il ciclo aperto alla persona
+	Keep the script {name}: {about}	Conserva lo script {name}: {about}
+	Kept the open loop's notes	Ha salvato le note del ciclo aperto
+	List folders	Elenca le cartelle
+	List the commands	Elenca i comandi
+	List the contacts	Elenca i contatti
+	List the deals	Elenca le trattative
+	List the newest messages	Elenca i messaggi più recenti
+	List the next events	Elenca i prossimi eventi
+	List the notes	Elenca le note
+	List the rules	Elenca le regole
+	List the tasks	Elenca le attività
+	Listed the open loops	Ha elencato i cicli aperti
+	Loaded tools: {tools}	Ha caricato strumenti: {tools}
+	Look at files	Guarda i file
+	Look for a pattern	Cerca un modello
+	Look for “{pattern}”	Cerca «{pattern}»
+	Looked at a file with {model}	Ha guardato un file con {model}
+	Looked at {n} files with {model}	Ha guardato {n} file con {model}
+	Made {name}	Ha creato {name}
+	Mark {which}	Segna {which}
+	Mark {which} complete	Segna {which} come completato
+	Mark {which} flagged	Contrassegna {which}
+	Mark {which} not flagged	Rimuovi il contrassegno da {which}
+	Mark {which} read	Segna {which} come letto
+	Mark {which} read and flagged	Segna {which} come letto e contrassegnalo
+	Mark {which} read and not flagged	Segna {which} come letto e rimuovi il contrassegno
+	Mark {which} unread	Segna {which} come da leggere
+	Mark {which} unread and flagged	Segna {which} come da leggere e contrassegnalo
+	Mark {which} unread and not flagged	Segna {which} come da leggere e rimuovi il contrassegno
+	Move {which} to {place}	Sposta {which} in {place}
+	New folder “{name}” in account {account}	Nuova cartella «{name}» nell'account {account}
+	New folder “{name}” in {folder}	Nuova cartella «{name}» in {folder}
+	New rule “{name}” for account {account}: {rule}	Nuova regola «{name}» per l'account {account}: {rule}
+	Put {which} in category {name}	Metti {which} nella categoria {name}
+	Read a web page: {host}	Leggi una pagina web: {host}
+	Read saved script	Leggi lo script salvato
+	Read the conversation “{subject}”	Leggi la conversazione «{subject}»
+	Read the open loop	Ha letto il ciclo aperto
+	Read “{name}”	Leggi «{name}»
+	Read “{subject}”	Leggi «{subject}»
+	Recall “{query}”	Richiama «{query}»
+	Recalled 1 memory	Ha richiamato 1 ricordo
+	Recalled nothing	Non ha richiamato nulla
+	Recalled {n} memories	Ha richiamato {n} ricordi
+	Retire the script {name} (called by {callers})	Ritira lo script {name} (chiamato da {callers})
+	Retire the script {name} (no recorded callers)	Ritira lo script {name} (nessun chiamante registrato)
+	Run a script	Esegui uno script
+	Run “{command}” with {params}	Esegui «{command}» con {params}
+	Save a message to {to}{with} in Drafts	Salva un messaggio a {to}{with} in Bozze
+	Save a message to {to}{with} in Drafts: {subject}	Salva un messaggio a {to}{with} in Bozze: {subject}
+	Save a message{with} in Drafts	Salva un messaggio{with} in Bozze
+	Save a message{with} in Drafts: {subject}	Salva un messaggio{with} in Bozze: {subject}
+	Save an answer to {which}{with} in Drafts	Salva una risposta a {which}{with} in Bozze
+	Searched the web: {query}	Ha cercato sul web: {query}
+	See what's selected	Vedi la selezione
+	Send the open loop's message to {to}{with}	Invia il messaggio del ciclo aperto a {to}{with}
+	Send the open loop's message to {to}{with}: {subject}	Invia il messaggio del ciclo aperto a {to}{with}: {subject}
+	Send the open loop's message{with}	Invia il messaggio del ciclo aperto{with}
+	Send the open loop's message{with}: {subject}	Invia il messaggio del ciclo aperto{with}: {subject}
+	Sent in the open loop	Inviato nel ciclo aperto
+	Start an open loop: {goal}. Follow the conversation, {then}	Avvia un ciclo aperto: {goal}. Segui la conversazione, {then}
+	Start an open loop: {goal}. Send {people} now, {then}	Avvia un ciclo aperto: {goal}. Invia ora a {people}, {then}
+	Start an open loop: {goal}. Send {people} “{subject}” now, {then}	Avvia un ciclo aperto: {goal}. Invia ora «{subject}» a {people}, {then}
+	Take {which} out of category {name}	Togli {which} dalla categoria {name}
+	The same search: not run again	La stessa ricerca: non ripetuta
+	Update the script {name}: {about}	Aggiorna lo script {name}: {about}
+	Updated the plan: {done} of {all} done	Ha aggiornato il piano: {done} di {all} fatti
+	Waiting in the open loop	In attesa nel ciclo aperto
+	Write a message to {to}{with}	Scrivi un messaggio a {to}{with}
+	Write a message to {to}{with}: {subject}	Scrivi un messaggio a {to}{with}: {subject}
+	Write a message{with}	Scrivi un messaggio{with}
+	Write a message{with}: {subject}	Scrivi un messaggio{with}: {subject}
+	its folder	la sua cartella
+	them	loro
+	then up to {n} follow-ups to {people} in this conversation for {days} days without asking again	poi fino a {n} solleciti a {people} in questa conversazione per {days} giorni senza chiedere di nuovo
+	{call}: {args}	{call}: {args}
+	{line} ({why})	{line} ({why})
+	{switch}, which may propose changes	{switch}, che può proporre modifiche
+	“{subject}”	«{subject}»
+which	1 message	1 messaggio
+which	{n} messages	{n} messaggi
+	A rule's question	Domanda di una regola
+	Automation helper	Aiutante di un'automazione
+	Chat helper	Aiutante di una chat
+	Chat summary	Riepilogo di una chat
+	Commitments	Impegni
+	Drafting a reply	Bozza di una risposta
+	Facts in a message	Fatti in un messaggio
+	MCP sampling for {server}	Campionamento MCP per {server}
+	Pictures in a chat	Immagini in una chat
+	Script browser	Browser di uno script
+	Script web request	Richiesta web di uno script
+	Spam check: likeness to Junk Email	Controllo spam: somiglianza con Posta indesiderata
+	Web search	Ricerca web
+	What's in a file	Contenuto di un file
+	Writing a rule	Scrittura di una regola
+	Writing style	Stile di scrittura

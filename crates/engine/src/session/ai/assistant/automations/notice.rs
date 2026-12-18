@@ -8,8 +8,8 @@
 //! more than [`NOTICE_APPROVE_MOST`] changes. Approving from the notification runs
 //! `assistant.decide` for each, which checks every one again as it's made.
 
-use mailcraft_model::AiToolCall;
 use mailcraft_model::loops::{LoopOutgoing, LoopState, SEND_IN_LOOP, inside_approval};
+use mailcraft_model::{AiToolCall, Phrase};
 use serde::Serialize;
 
 use super::super::Chat;
@@ -28,6 +28,9 @@ pub struct ReportProposal {
     pub call: String,
     /// What it does, in a line: a message's with every recipient in full.
     pub what: String,
+    /// The same, for the window to say in its language.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<Phrase>,
     /// Whether the notification may approve it (low risk), rather than only open MailCraft.
     pub here: bool,
 }
@@ -46,16 +49,20 @@ impl Session {
         let few = open.len() <= NOTICE_APPROVE_MOST;
         open.iter()
             .map(|call| {
-                let (here, what) = self.notice_approves(chat, call);
-                let what = what.or_else(|| chat.run(&call.id).map(|r| r.what.clone())).unwrap_or_default();
-                ReportProposal { call: call.id.clone(), what, here: few && here }
+                let (here, said) = self.notice_approves(chat, call);
+                let run = chat.run(&call.id);
+                let (what, line) = match said {
+                    Some(p) => (p.text(), p.worded()),
+                    None => (run.map(|r| r.what.clone()).unwrap_or_default(), run.and_then(|r| r.line.clone())),
+                };
+                ReportProposal { call: call.id.clone(), what, line, here: few && here }
             })
             .collect()
     }
 
     /// Whether a notification may approve `call` of `chat` alone; for a loop's message, its line
     /// with the recipients it goes to (the agent may have named none: the conversation's).
-    fn notice_approves(&mut self, chat: &Chat, call: &AiToolCall) -> (bool, Option<String>) {
+    fn notice_approves(&mut self, chat: &Chat, call: &AiToolCall) -> (bool, Option<Phrase>) {
         if NEVER_UNASKED.contains(&call.name.as_str()) {
             return (false, None);
         }
@@ -71,7 +78,7 @@ impl Session {
     /// Whether `out`, proposed in `chat` as `call`, answers inside its loop's approved
     /// conversation, to the people approved, its loop still waiting on that proposal; its line,
     /// with whom it goes to.
-    fn loop_reply_noticed(&mut self, chat: &Chat, call: &str, out: &LoopOutgoing) -> (bool, Option<String>) {
+    fn loop_reply_noticed(&mut self, chat: &Chat, call: &str, out: &LoopOutgoing) -> (bool, Option<Phrase>) {
         let Ok(item) = self.loop_item(&out.loop_id) else { return (false, None) };
         let waits_on_it = matches!(&item.state, LoopState::AwaitingApproval { chat: c, call: k } if *c == chat.id && k == call);
         let receipts = item.approval.as_ref().is_some_and(|a| a.receipts);

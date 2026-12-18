@@ -155,7 +155,7 @@ impl Session {
     pub(super) fn script_store(&mut self, chat: &mut Chat, script: &Script, made: AiToolCall) -> Result<Answer, Wait> {
         let given = made.input.get("method").and_then(Value::as_str).unwrap_or_default();
         let method = store_method(given);
-        let what = format!("Agents' store: {}", method.unwrap_or("").trim_start_matches("agents."));
+        let what = phrase!("Agents' store: {method}", method = method.unwrap_or("").trim_start_matches("agents."));
         let args = made.input.get("args").cloned().unwrap_or_else(|| json!({}));
         let called = script.log.iter().filter(|(c, _)| c.name == AGENTS).count();
         let refused = match method {
@@ -197,7 +197,8 @@ impl Session {
             call: made.id,
             tool: AGENTS.into(),
             state,
-            what,
+            what: what.text(),
+            line: what.worded(),
             messages: Vec::new(),
             found: Vec::new(),
             result,

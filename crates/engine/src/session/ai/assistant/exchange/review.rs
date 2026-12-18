@@ -45,8 +45,11 @@ pub struct ReviewItem {
     pub loop_id: Option<String>,
     pub call: String,
     pub tool: String,
-    /// Its card's line.
+    /// Its card's line, in English.
     pub what: String,
+    /// The same, for the window to say in its language.
+    #[serde(skip)]
+    pub line: Option<Phrase>,
     pub accounts: Vec<String>,
     /// When its chat last changed (Unix seconds).
     pub at: i64,
@@ -116,7 +119,8 @@ impl Session {
 
     /// Proposal `call` of `chat` (the folders proposed with it `planned`), as the list has it.
     fn review_item(&mut self, chat: &Chat, call: &AiToolCall, planned: &[changes::NewFolder], at: i64) -> ReviewItem {
-        let what = chat.run(&call.id).map(|r| r.what.clone()).unwrap_or_default();
+        let run = chat.run(&call.id);
+        let (what, line) = (run.map(|r| r.what.clone()).unwrap_or_default(), run.and_then(|r| r.line.clone()));
         let change = self.change_to_make(chat, &call.name, &call.input, planned).ok();
         let deletes = GONE_FOR_GOOD.contains(&call.name.as_str())
             || match &change {
@@ -149,6 +153,7 @@ impl Session {
             call: call.id.clone(),
             tool: call.name.clone(),
             what,
+            line,
             accounts,
             at,
             reversible,

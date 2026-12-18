@@ -48,16 +48,20 @@ pub(super) fn loop_message_of(input: &Value) -> Result<(String, Option<String>),
 }
 
 /// The line on the card of a loop's message.
-pub(in crate::session::ai::assistant) fn card_line(out: &LoopOutgoing) -> String {
+pub(in crate::session::ai::assistant) fn card_line(out: &LoopOutgoing) -> Phrase {
     let to = out.to.iter().chain(&out.cc).map(String::as_str).collect::<Vec<_>>().join(", ");
-    let to = if to.is_empty() { String::new() } else { format!(" to {to}") };
-    let about = out.subject.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(|s| format!(": {s}")).unwrap_or_default();
+    let about = out.subject.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
     let with = match out.files.as_slice() {
-        [] => String::new(),
-        [one] => format!(" with {}", one.name),
-        many => format!(" with {} files", many.len()),
+        [] => Part::Text(String::new()),
+        [one] => Part::Phrase(phrase!(" with {file}", file = one.name.as_str())),
+        many => Part::Phrase(phrase!(" with {n} files", n = many.len())),
     };
-    format!("Send the open loop's message{to}{with}{about}")
+    match (to.is_empty(), about) {
+        (true, None) => phrase!("Send the open loop's message{with}", with = with),
+        (false, None) => phrase!("Send the open loop's message to {to}{with}", to = to, with = with),
+        (true, Some(about)) => phrase!("Send the open loop's message{with}: {subject}", with = with, subject = about),
+        (false, Some(about)) => phrase!("Send the open loop's message to {to}{with}: {subject}", to = to, with = with, subject = about),
+    }
 }
 
 /// Whether tool `tool`, having run, gave a run something from outside a loop's conversation,
@@ -147,7 +151,7 @@ impl Session {
                 found |= readdress(&mut k.input);
             }
         }
-        let card = |input: &Value| -> Option<String> {
+        let card = |input: &Value| -> Option<Phrase> {
             let list = |k: &str| addresses_in(input, k).ok().unwrap_or_default();
             let subject = input.get("subject").and_then(Value::as_str).map(str::to_string);
             Some(card_line(&LoopOutgoing { to: list("to"), cc: list("cc"), subject, ..LoopOutgoing::default() }))
@@ -160,7 +164,7 @@ impl Session {
             }
             let input = if r.input.is_null() { model_input.clone() } else { Some(r.input.clone()) };
             if let Some(what) = input.as_ref().and_then(card) {
-                r.what = what;
+                r.say(what);
             }
         }
         self.put_chat(c);

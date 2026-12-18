@@ -36,6 +36,7 @@ impl Session {
                     tool: r.tool.clone(),
                     state: RunState::Proposed,
                     what: r.what.clone(),
+                    line: r.line.clone(),
                     messages: r.messages.iter().map(|m| in_full(chat, m)).collect(),
                     found: r.found.clone(),
                     result: String::new(),

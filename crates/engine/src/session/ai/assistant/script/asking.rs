@@ -55,7 +55,7 @@ impl Session {
         let asked = chat.runs.iter().filter(|r| r.part_of.as_deref() == Some(parent.as_str()) && r.tool == ASK).count();
         let question = made.input.get("question").and_then(Value::as_str).map(str::trim).unwrap_or_default();
         let text = made.input.get("text").and_then(Value::as_str).unwrap_or_default();
-        let what = format!("Ask {}: {}", profile.name, question.chars().take(80).collect::<String>());
+        let what = phrase!("Ask {model}: {question}", model = profile.name.as_str(), question = question.chars().take(80).collect::<String>());
         let schema = made.input.get("schema").map(schema::asked).transpose();
         let refused = if asked >= ASKS_MOST {
             Some(format!("a script asks at most {ASKS_MOST} questions"))
@@ -78,7 +78,8 @@ impl Session {
             call: made.id,
             tool: ASK.into(),
             state,
-            what,
+            what: what.text(),
+            line: what.worded(),
             messages: Vec::new(),
             found: Vec::new(),
             result: result.clone(),

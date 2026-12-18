@@ -84,7 +84,9 @@ impl Session {
             "link_deal" => self.deal_to_link(chat, input),
             _ => return None,
         };
-        Some(checked.map(|(what, change)| Change::Pim { what, change: Box::new(change) }))
+        // Said in English alone, for now: its details (a time, a list of fields) are made of
+        // many pieces.
+        Some(checked.map(|(what, change)| Change::Pim { what: Phrase::plain(what), change: Box::new(change) }))
     }
 
     /// Make `change`, approved: what was done, and what it made or changed, for the answer to

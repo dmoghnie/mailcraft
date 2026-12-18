@@ -3837,3 +3837,136 @@ count	occurrences	次
 	A helper's reply	協助者的回覆
 	Helpers	協助者
 	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	助理可以把部分工作交給協助者，即一個回答它的獨立對話。協助者只能讀取該對話可讀取的內容，不能傳送或核准任何內容，其用量計入該對話的回覆
+# What MailCraft's AI says it did or proposes (the engine's lines), and what its questions were for.
+# "which": the messages a line names, inside it.
+	 with {file}	（附 {file}）
+	 with {n} files	（附 {n} 個檔案）
+	 with {n} files: {files}	（附 {n} 個檔案：{files}）
+	, due {day}	，截止 {day}
+	, reminding {when}	，提醒 {when}
+	, with no due day	，無截止日期
+	, with no reminder	，無提醒
+	Agents' store: {method}	代理程式儲存區：{method}
+	Answer {which}{with}	回覆{which}{with}
+	Ask {model}: {question}	詢問 {model}：{question}
+	Call {tool} on {server}	呼叫 {server} 上的 {tool}
+	Change rule “{name}” for account {account}. Before: {before}. After: {after}	變更帳戶 {account} 的規則「{name}」。之前：{before}。之後：{after}
+	Change your standing instructions for {account} to none	清除 {account} 的常駐指示
+	Change your standing instructions for {account} to “{text}”	將 {account} 的常駐指示改為「{text}」
+	Change your standing instructions to none	清除常駐指示
+	Change your standing instructions to “{text}”	將常駐指示改為「{text}」
+	Changed a memory: “{text}”	變更了一條記憶：「{text}」
+	Cleared the plan	清空了計畫
+	Closed the open loop	關閉了進行中的跟進
+	Delete rule “{name}” for account {account}: {rule}. Undo puts it back	刪除帳戶 {account} 的規則「{name}」：{rule}。復原可還原
+	Delete {which}	刪除{which}
+	Everything with someone	與某人的全部往來
+	Everything with {email}	與 {email} 的全部往來
+	Find MCP tools	尋找 MCP 工具
+	Find MCP tools: {query}	尋找 MCP 工具：{query}
+	Find deals “{query}”	尋找商機「{query}」
+	Find events “{query}”	尋找活動「{query}」
+	Find notes “{query}”	尋找附註「{query}」
+	Find people “{query}”	尋找連絡人「{query}」
+	Find tasks “{query}”	尋找任務「{query}」
+	Find “{query}”	尋找「{query}」
+	Flag {which} for follow-up{due}{reminder}	將{which}標示為待處理{due}{reminder}
+	Follow the skill “{skill}”	遵循技能「{skill}」
+	Handed the open loop to the person	將進行中的跟進交給了本人
+	Keep the script {name}: {about}	保留指令碼 {name}：{about}
+	Kept the open loop's notes	儲存了進行中的跟進的筆記
+	List folders	列出資料夾
+	List the commands	列出命令
+	List the contacts	列出連絡人
+	List the deals	列出商機
+	List the newest messages	列出最新郵件
+	List the next events	列出接下來的活動
+	List the notes	列出附註
+	List the rules	列出規則
+	List the tasks	列出任務
+	Listed the open loops	列出了進行中的跟進
+	Loaded tools: {tools}	載入了工具：{tools}
+	Look at files	檢視檔案
+	Look for a pattern	尋找模式
+	Look for “{pattern}”	尋找「{pattern}」
+	Looked at a file with {model}	用 {model} 檢視了一個檔案
+	Looked at {n} files with {model}	用 {model} 檢視了 {n} 個檔案
+	Made {name}	已建立 {name}
+	Mark {which}	標示{which}
+	Mark {which} complete	將{which}標示為已完成
+	Mark {which} flagged	為{which}加上旗標
+	Mark {which} not flagged	取消{which}的旗標
+	Mark {which} read	將{which}標示為已讀
+	Mark {which} read and flagged	將{which}標示為已讀並加上旗標
+	Mark {which} read and not flagged	將{which}標示為已讀並取消旗標
+	Mark {which} unread	將{which}標示為未讀
+	Mark {which} unread and flagged	將{which}標示為未讀並加上旗標
+	Mark {which} unread and not flagged	將{which}標示為未讀並取消旗標
+	Move {which} to {place}	將{which}移到{place}
+	New folder “{name}” in account {account}	在帳戶 {account} 中新增資料夾「{name}」
+	New folder “{name}” in {folder}	在 {folder} 中新增資料夾「{name}」
+	New rule “{name}” for account {account}: {rule}	帳戶 {account} 的新規則「{name}」：{rule}
+	Put {which} in category {name}	將{which}歸入類別 {name}
+	Read a web page: {host}	閱讀網頁：{host}
+	Read saved script	讀取已儲存的指令碼
+	Read the conversation “{subject}”	閱讀對話「{subject}」
+	Read the open loop	讀取了進行中的跟進
+	Read “{name}”	閱讀「{name}」
+	Read “{subject}”	閱讀「{subject}」
+	Recall “{query}”	回想「{query}」
+	Recalled 1 memory	回想起 1 條記憶
+	Recalled nothing	沒有回想起任何內容
+	Recalled {n} memories	回想起 {n} 條記憶
+	Retire the script {name} (called by {callers})	停用指令碼 {name}（呼叫者：{callers}）
+	Retire the script {name} (no recorded callers)	停用指令碼 {name}（無已記錄的呼叫者）
+	Run a script	執行指令碼
+	Run “{command}” with {params}	以 {params} 執行「{command}」
+	Save a message to {to}{with} in Drafts	將寫給 {to} 的郵件{with}儲存到草稿
+	Save a message to {to}{with} in Drafts: {subject}	將寫給 {to} 的郵件{with}儲存到草稿：{subject}
+	Save a message{with} in Drafts	將郵件{with}儲存到草稿
+	Save a message{with} in Drafts: {subject}	將郵件{with}儲存到草稿：{subject}
+	Save an answer to {which}{with} in Drafts	將對{which}的回覆{with}儲存到草稿
+	Searched the web: {query}	搜尋了網路：{query}
+	See what's selected	檢視所選內容
+	Send the open loop's message to {to}{with}	將進行中的跟進的郵件傳送給 {to}{with}
+	Send the open loop's message to {to}{with}: {subject}	將進行中的跟進的郵件傳送給 {to}{with}：{subject}
+	Send the open loop's message{with}	傳送進行中的跟進的郵件{with}
+	Send the open loop's message{with}: {subject}	傳送進行中的跟進的郵件{with}：{subject}
+	Sent in the open loop	已在進行中的跟進裡傳送
+	Start an open loop: {goal}. Follow the conversation, {then}	開始跟進：{goal}。關注此對話，{then}
+	Start an open loop: {goal}. Send {people} now, {then}	開始跟進：{goal}。現在傳送給 {people}，{then}
+	Start an open loop: {goal}. Send {people} “{subject}” now, {then}	開始跟進：{goal}。現在將「{subject}」傳送給 {people}，{then}
+	Take {which} out of category {name}	將{which}移出類別 {name}
+	The same search: not run again	相同的搜尋：未再次執行
+	Update the script {name}: {about}	更新指令碼 {name}：{about}
+	Updated the plan: {done} of {all} done	更新了計畫：已完成 {done}/{all}
+	Waiting in the open loop	在進行中的跟進裡等待
+	Write a message to {to}{with}	給 {to} 撰寫郵件{with}
+	Write a message to {to}{with}: {subject}	給 {to} 撰寫郵件{with}：{subject}
+	Write a message{with}	撰寫郵件{with}
+	Write a message{with}: {subject}	撰寫郵件{with}：{subject}
+	its folder	其資料夾
+	them	對方
+	then up to {n} follow-ups to {people} in this conversation for {days} days without asking again	之後在此對話中 {days} 天內無需再次詢問，最多向 {people} 傳送 {n} 則跟進
+	{call}: {args}	{call}：{args}
+	{line} ({why})	{line}（{why}）
+	{switch}, which may propose changes	{switch}（可提議變更）
+	“{subject}”	「{subject}」
+which	1 message	1 封郵件
+which	{n} messages	{n} 封郵件
+	A rule's question	規則的提問
+	Automation helper	自動化的協助者
+	Chat helper	聊天的協助者
+	Chat summary	聊天摘要
+	Commitments	承諾
+	Drafting a reply	草擬回覆
+	Facts in a message	郵件中的要點
+	MCP sampling for {server}	{server} 的 MCP 取樣
+	Pictures in a chat	聊天中的圖片
+	Script browser	指令碼瀏覽器
+	Script web request	指令碼網路要求
+	Spam check: likeness to Junk Email	垃圾郵件檢查：與垃圾郵件的相似度
+	Web search	網路搜尋
+	What's in a file	檔案內容
+	Writing a rule	撰寫規則
+	Writing style	寫作風格

@@ -23,16 +23,27 @@ fn number(input: &Value, name: &str, default: i64, range: std::ops::RangeInclusi
 }
 
 /// `start`'s line on its card: what the person approves.
-pub(super) fn card_line(start: &LoopStart, recipients: &[String]) -> String {
-    let people = if recipients.is_empty() { "them".to_string() } else { recipients.join(", ") };
-    let then = format!("then up to {} follow-ups to {people} in this conversation for {} days without asking again", start.follow_ups, start.days);
+pub(super) fn card_line(start: &LoopStart, recipients: &[String]) -> Phrase {
+    let people = if recipients.is_empty() { Part::Phrase(phrase!("them")) } else { Part::Text(recipients.join(", ")) };
+    let then = phrase!(
+        "then up to {n} follow-ups to {people} in this conversation for {days} days without asking again",
+        n = u64::from(start.follow_ups),
+        people = people.clone(),
+        days = start.days
+    );
+    let goal = start.goal.as_str();
     match &start.first {
-        Some(first) => {
-            let about =
-                first.subject.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(|s| format!(" \u{201c}{s}\u{201d}")).unwrap_or_default();
-            format!("Start an open loop: {}. Send {people}{about} now, {then}", start.goal)
-        }
-        None => format!("Start an open loop: {}. Follow the conversation, {then}", start.goal),
+        Some(first) => match first.subject.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            Some(about) => phrase!(
+                "Start an open loop: {goal}. Send {people} “{subject}” now, {then}",
+                goal = goal,
+                people = people,
+                subject = about,
+                then = then
+            ),
+            None => phrase!("Start an open loop: {goal}. Send {people} now, {then}", goal = goal, people = people, then = then),
+        },
+        None => phrase!("Start an open loop: {goal}. Follow the conversation, {then}", goal = goal, then = then),
     }
 }
 
@@ -70,7 +81,7 @@ impl Session {
             inputs.push(if r.input.is_null() { model_input.clone() } else { Some(r.input.clone()) });
         }
         // Its card says what's approved now, as it was checked when proposed.
-        let lines: Vec<Option<String>> = inputs
+        let lines: Vec<Option<Phrase>> = inputs
             .iter()
             .map(|input| match input.as_ref().map(|i| self.loop_start_of(&c, i)) {
                 Some(Ok(Change::StartLoop(start, recipients))) => Some(card_line(&start, &recipients)),
@@ -79,7 +90,7 @@ impl Session {
             .collect();
         for (r, line) in c.runs.iter_mut().filter(|r| r.call == call && r.tool == START_LOOP && r.state == RunState::Proposed).zip(lines) {
             if let Some(line) = line {
-                r.what = line;
+                r.say(line);
             }
         }
         self.put_chat(c);

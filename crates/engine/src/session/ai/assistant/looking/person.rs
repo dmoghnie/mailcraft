@@ -27,9 +27,9 @@ impl Session {
     pub(in crate::session::ai::assistant) fn tool_everything_with(&mut self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
         let email = input.get("email").and_then(Value::as_str).map(str::trim).unwrap_or_default();
         if email.chars().count() > ADDRESS_MOST || !mailcraft_model::addr::is_valid_email(email) {
-            return Outcome::failed("Everything with someone", "`email` must be their address, as zoe@studio.example".into());
+            return Outcome::failed(phrase!("Everything with someone"), "`email` must be their address, as zoe@studio.example".into());
         }
-        let what = format!("Everything with {email}");
+        let what = phrase!("Everything with {email}", email = email.to_string());
         let query = input.get("query").and_then(Value::as_str).map(str::trim).filter(|q| !q.is_empty());
         if query.is_some_and(|q| q.chars().count() > QUERY_MOST) {
             return Outcome::failed(&what, format!("`query` is at most {QUERY_MOST} characters"));

@@ -86,7 +86,7 @@ pub(super) enum Change {
         files: Vec<mailcraft_mime::OutAttachment>,
     },
     Pim {
-        what: String,
+        what: Phrase,
         change: Box<PimChange>,
     },
     /// A mail folder made.
@@ -164,53 +164,43 @@ impl Change {
     }
 
     /// What it does, in a line for its card.
-    pub(super) fn what(&self, s: &mut Session) -> String {
-        let which = |s: &mut Session, keys: &[MessageKey]| match keys {
-            [one] => s.shared_of(one).map_or_else(|| "1 message".into(), |m| format!("“{}”", m.subject.chars().take(80).collect::<String>())),
-            many => format!("{} messages", many.len()),
-        };
+    pub(super) fn what(&self, s: &mut Session) -> Phrase {
+        let which = |s: &mut Session, keys: &[MessageKey]| messages_said(s, keys);
         match self {
             Change::Move { keys, to } => {
                 let place = match to {
-                    MoveTarget::Role(r) => r.label().unwrap_or("its folder").to_string(),
-                    MoveTarget::Folder(f) => keys.first().map_or_else(|| f.clone(), |k| new_folder::folder_shown(s, &k.account, f)),
+                    MoveTarget::Role(r) => r.label().map_or_else(|| Part::Phrase(phrase!("its folder")), |l| Part::Folder(l.to_string())),
+                    MoveTarget::Folder(f) => Part::Text(keys.first().map_or_else(|| f.clone(), |k| new_folder::folder_shown(s, &k.account, f))),
                 };
-                format!("Move {} to {place}", which(s, keys))
+                phrase!("Move {which} to {place}", which = which(s, keys), place = place)
             }
-            Change::Delete { keys } => format!("Delete {}", which(s, keys)),
-            Change::Mark { keys, read, flagged } => {
-                let mut how = Vec::new();
-                if let Some(r) = read {
-                    how.push(if *r { "read" } else { "unread" });
-                }
-                if let Some(f) = flagged {
-                    how.push(if *f { "flagged" } else { "not flagged" });
-                }
-                format!("Mark {} {}", which(s, keys), how.join(" and "))
+            Change::Delete { keys } => phrase!("Delete {which}", which = which(s, keys)),
+            Change::Mark { keys, read, flagged } => mark_line(which(s, keys), *read, *flagged),
+            Change::Categorize { keys, name, on: true, .. } => {
+                phrase!("Put {which} in category {name}", which = which(s, keys), name = Part::Category(name.clone()))
             }
-            Change::Categorize { keys, name, on: true, .. } => format!("Put {} in category {name}", which(s, keys)),
-            Change::Categorize { keys, name, on: false, .. } => format!("Take {} out of category {name}", which(s, keys)),
+            Change::Categorize { keys, name, on: false, .. } => {
+                phrase!("Take {which} out of category {name}", which = which(s, keys), name = Part::Category(name.clone()))
+            }
             Change::FollowUp { keys, how } => {
                 let which = which(s, keys);
-                follow_up::follow_up_line(s, &which, *how)
+                follow_up::follow_up_line(s, which, *how)
             }
             Change::Write { reply_to: Some(k), draft, files, .. } => {
                 let which = which(s, std::slice::from_ref(k));
                 let with = draft::with_files(files);
-                if *draft { format!("Save an answer to {which}{with} in Drafts") } else { format!("Answer {which}{with}") }
+                if *draft {
+                    phrase!("Save an answer to {which}{with} in Drafts", which = which, with = with)
+                } else {
+                    phrase!("Answer {which}{with}", which = which, with = with)
+                }
             }
-            Change::Write { to, subject, draft, files, .. } => {
-                let to = to.trim().trim_end_matches(';');
-                let to = if to.is_empty() { String::new() } else { format!(" to {to}") };
-                let about = if subject.trim().is_empty() { String::new() } else { format!(": {}", subject.trim()) };
-                let with = draft::with_files(files);
-                if *draft { format!("Save a message{to}{with} in Drafts{about}") } else { format!("Write a message{to}{with}{about}") }
-            }
+            Change::Write { to, subject, draft, files, .. } => draft::write_line(to, subject, *draft, files),
             Change::Retire { name, parents, .. } => {
                 if parents.is_empty() {
-                    format!("Retire the script {name} (no recorded callers)")
+                    phrase!("Retire the script {name} (no recorded callers)", name = name.as_str())
                 } else {
-                    format!("Retire the script {name} (called by {})", parents.join(", "))
+                    phrase!("Retire the script {name} (called by {callers})", name = name.as_str(), callers = parents.join(", "))
                 }
             }
             Change::Pim { what, .. } => what.clone(),
@@ -223,9 +213,41 @@ impl Change {
             Change::RuleChanged { was, now } => rule_changes::change_line(s, was, now),
             Change::RuleDeleted(r) => rule_changes::delete_line(s, r),
             Change::Keep(k, replace) => {
-                format!("{} the script {}: {}", if *replace { "Update" } else { "Keep" }, k.name, k.about.chars().take(80).collect::<String>())
+                let about = k.about.chars().take(80).collect::<String>();
+                if *replace {
+                    phrase!("Update the script {name}: {about}", name = k.name.as_str(), about = about)
+                } else {
+                    phrase!("Keep the script {name}: {about}", name = k.name.as_str(), about = about)
+                }
             }
         }
+    }
+}
+
+/// The messages a change names, as its line says them: one by its subject, more by how many.
+/// Inside a line ("which"): a catalog says "3 messages" there otherwise than on its own.
+fn messages_said(s: &mut Session, keys: &[MessageKey]) -> Phrase {
+    match keys {
+        [one] => s
+            .shared_of(one)
+            .map_or_else(|| phrase!(in "which", "1 message"), |m| phrase!("“{subject}”", subject = m.subject.chars().take(80).collect::<String>())),
+        many => phrase!(in "which", "{n} messages", n = many.len()),
+    }
+}
+
+/// A mark's line: what it marks `which`, read or unread, flagged or not, or both.
+fn mark_line(which: Phrase, read: Option<bool>, flagged: Option<bool>) -> Phrase {
+    match (read, flagged) {
+        (Some(true), None) => phrase!("Mark {which} read", which = which),
+        (Some(false), None) => phrase!("Mark {which} unread", which = which),
+        (None, Some(true)) => phrase!("Mark {which} flagged", which = which),
+        (None, Some(false)) => phrase!("Mark {which} not flagged", which = which),
+        (Some(true), Some(true)) => phrase!("Mark {which} read and flagged", which = which),
+        (Some(true), Some(false)) => phrase!("Mark {which} read and not flagged", which = which),
+        (Some(false), Some(true)) => phrase!("Mark {which} unread and flagged", which = which),
+        (Some(false), Some(false)) => phrase!("Mark {which} unread and not flagged", which = which),
+        // Never proposed: a mark says one or the other.
+        (None, None) => phrase!("Mark {which}", which = which),
     }
 }
 

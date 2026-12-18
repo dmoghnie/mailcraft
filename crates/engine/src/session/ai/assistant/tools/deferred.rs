@@ -155,7 +155,7 @@ impl Session {
     pub(in crate::session::ai::assistant) fn tool_load(&self, chat: &Chat, profile: &AiProfile, input: &Value) -> Outcome {
         let asked = names_in(input);
         if asked.is_empty() {
-            return Outcome::failed(LOAD_TOOLS, "give `names`: the tools' names, from load_tools' list".into());
+            return Outcome::failed(Phrase::plain(LOAD_TOOLS), "give `names`: the tools' names, from load_tools' list".into());
         }
         let all = self.offered_tools(chat, profile);
         let (mut loaded, mut had, mut unknown) = (Vec::new(), Vec::new(), Vec::new());
@@ -173,7 +173,7 @@ impl Session {
             }
         }
         if loaded.is_empty() && had.is_empty() {
-            return Outcome::failed(LOAD_TOOLS, format!("no tool named {}: the names are in load_tools' list", unknown.join(", ")));
+            return Outcome::failed(Phrase::plain(LOAD_TOOLS), format!("no tool named {}: the names are in load_tools' list", unknown.join(", ")));
         }
         let mut result = String::new();
         if !loaded.is_empty() {
@@ -186,7 +186,7 @@ impl Session {
             result.push_str(&format!(" No tool named {}.", unknown.join(", ")));
         }
         // Nothing new loaded: its card says only its title.
-        let what = if loaded.is_empty() { String::new() } else { format!("Loaded tools: {}", loaded.join(", ")) };
+        let what = if loaded.is_empty() { Phrase::default() } else { phrase!("Loaded tools: {tools}", tools = loaded.join(", ")) };
         Outcome::ran(&what, Vec::new(), result.trim_start().to_string(), json!({"loaded": loaded}))
     }
 }

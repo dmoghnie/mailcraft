@@ -58,13 +58,13 @@ pub(in crate::session::ai::assistant) struct NewFolder {
 
 impl NewFolder {
     /// What it does, in a line for its card.
-    pub(super) fn what(&self, s: &Session) -> String {
+    pub(super) fn what(&self, s: &Session) -> Phrase {
         match &self.parent {
             Some(p) => {
                 let within = folder_shown(s, &self.account, p);
-                format!("New folder “{}” in {within}", self.name)
+                phrase!("New folder “{name}” in {folder}", name = self.name.as_str(), folder = within)
             }
-            None => format!("New folder “{}” in account {}", self.name, self.account),
+            None => phrase!("New folder “{name}” in account {account}", name = self.name.as_str(), account = self.account.as_str()),
         }
     }
 }

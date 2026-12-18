@@ -3824,3 +3824,136 @@ count	occurrences	פעמים
 	A helper's reply	תגובה של עוזר
 	Helpers	עוזרים
 	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	המסייע יכול להעביר חלק מעבודתו לעוזר, שיחה נפרדת שעונה לו. עוזרים קוראים רק מה שהשיחה רשאית, אינם יכולים לשלוח או לאשר דבר, ונספרים בתשובת השיחה
+# What MailCraft's AI says it did or proposes (the engine's lines), and what its questions were for.
+# "which": the messages a line names, inside it.
+	 with {file}	 עם {file}
+	 with {n} files	 עם {n} קבצים
+	 with {n} files: {files}	 עם {n} קבצים: {files}
+	, due {day}	, לביצוע עד {day}
+	, reminding {when}	, עם תזכורת {when}
+	, with no due day	, ללא תאריך יעד
+	, with no reminder	, ללא תזכורת
+	Agents' store: {method}	מאגר הסוכנים: {method}
+	Answer {which}{with}	השב ל{which}{with}
+	Ask {model}: {question}	שאל את {model}: {question}
+	Call {tool} on {server}	הפעל את {tool} ב־{server}
+	Change rule “{name}” for account {account}. Before: {before}. After: {after}	שנה את הכלל „{name}” של החשבון {account}. לפני: {before}. אחרי: {after}
+	Change your standing instructions for {account} to none	הסר את ההוראות הקבועות שלך עבור {account}
+	Change your standing instructions for {account} to “{text}”	שנה את ההוראות הקבועות שלך עבור {account} ל„{text}”
+	Change your standing instructions to none	הסר את ההוראות הקבועות שלך
+	Change your standing instructions to “{text}”	שנה את ההוראות הקבועות שלך ל„{text}”
+	Changed a memory: “{text}”	שינתה זיכרון: „{text}”
+	Cleared the plan	ניקה את התוכנית
+	Closed the open loop	סגר את המעקב הפתוח
+	Delete rule “{name}” for account {account}: {rule}. Undo puts it back	מחק את הכלל „{name}” של החשבון {account}: {rule}. ביטול מחזיר אותו
+	Delete {which}	מחק את {which}
+	Everything with someone	הכול עם מישהו
+	Everything with {email}	הכול עם {email}
+	Find MCP tools	חפש כלי MCP
+	Find MCP tools: {query}	חפש כלי MCP: {query}
+	Find deals “{query}”	חפש עסקאות „{query}”
+	Find events “{query}”	חפש אירועים „{query}”
+	Find notes “{query}”	חפש הערות „{query}”
+	Find people “{query}”	חפש אנשים „{query}”
+	Find tasks “{query}”	חפש משימות „{query}”
+	Find “{query}”	חפש „{query}”
+	Flag {which} for follow-up{due}{reminder}	סמן את {which} למעקב{due}{reminder}
+	Follow the skill “{skill}”	לפעול לפי המיומנות „{skill}”
+	Handed the open loop to the person	העביר את המעקב הפתוח לאדם
+	Keep the script {name}: {about}	שמור את הסקריפט {name}: {about}
+	Kept the open loop's notes	שמר את הערות המעקב הפתוח
+	List folders	הצג את התיקיות
+	List the commands	הצג את הפקודות
+	List the contacts	הצג את אנשי הקשר
+	List the deals	הצג את העסקאות
+	List the newest messages	הצג את ההודעות החדשות ביותר
+	List the next events	הצג את האירועים הבאים
+	List the notes	הצג את ההערות
+	List the rules	הצג את הכללים
+	List the tasks	הצג את המשימות
+	Listed the open loops	הציג את המעקבים הפתוחים
+	Loaded tools: {tools}	טען כלים: {tools}
+	Look at files	הסתכל בקבצים
+	Look for a pattern	חפש תבנית
+	Look for “{pattern}”	חפש „{pattern}”
+	Looked at a file with {model}	הסתכל בקובץ בעזרת {model}
+	Looked at {n} files with {model}	הסתכל ב־{n} קבצים בעזרת {model}
+	Made {name}	יצרה את {name}
+	Mark {which}	סמן את {which}
+	Mark {which} complete	סמן את {which} כהושלם
+	Mark {which} flagged	סמן את {which} בדגל
+	Mark {which} not flagged	הסר את הדגל מ{which}
+	Mark {which} read	סמן את {which} כנקרא
+	Mark {which} read and flagged	סמן את {which} כנקרא ובדגל
+	Mark {which} read and not flagged	סמן את {which} כנקרא והסר את הדגל
+	Mark {which} unread	סמן את {which} כלא נקרא
+	Mark {which} unread and flagged	סמן את {which} כלא נקרא ובדגל
+	Mark {which} unread and not flagged	סמן את {which} כלא נקרא והסר את הדגל
+	Move {which} to {place}	העבר את {which} אל {place}
+	New folder “{name}” in account {account}	תיקייה חדשה „{name}” בחשבון {account}
+	New folder “{name}” in {folder}	תיקייה חדשה „{name}” בתוך {folder}
+	New rule “{name}” for account {account}: {rule}	כלל חדש „{name}” לחשבון {account}: {rule}
+	Put {which} in category {name}	שייך את {which} לקטגוריה {name}
+	Read a web page: {host}	קרא דף אינטרנט: {host}
+	Read saved script	קרא סקריפט שמור
+	Read the conversation “{subject}”	קרא את השיחה „{subject}”
+	Read the open loop	קרא את המעקב הפתוח
+	Read “{name}”	קרא את „{name}”
+	Read “{subject}”	קרא את „{subject}”
+	Recall “{query}”	שלוף את „{query}”
+	Recalled 1 memory	שלפה זיכרון אחד
+	Recalled nothing	לא נשלף דבר
+	Recalled {n} memories	שלפה {n} זיכרונות
+	Retire the script {name} (called by {callers})	הוצא משימוש את הסקריפט {name} (נקרא על ידי {callers})
+	Retire the script {name} (no recorded callers)	הוצא משימוש את הסקריפט {name} (אין קוראים רשומים)
+	Run a script	הרץ סקריפט
+	Run “{command}” with {params}	הפעל את „{command}” עם {params}
+	Save a message to {to}{with} in Drafts	שמור הודעה אל {to}{with} בטיוטות
+	Save a message to {to}{with} in Drafts: {subject}	שמור הודעה אל {to}{with} בטיוטות: {subject}
+	Save a message{with} in Drafts	שמור הודעה{with} בטיוטות
+	Save a message{with} in Drafts: {subject}	שמור הודעה{with} בטיוטות: {subject}
+	Save an answer to {which}{with} in Drafts	שמור תשובה ל{which}{with} בטיוטות
+	Searched the web: {query}	חיפש באינטרנט: {query}
+	See what's selected	ראה מה נבחר
+	Send the open loop's message to {to}{with}	שלח את הודעת המעקב הפתוח אל {to}{with}
+	Send the open loop's message to {to}{with}: {subject}	שלח את הודעת המעקב הפתוח אל {to}{with}: {subject}
+	Send the open loop's message{with}	שלח את הודעת המעקב הפתוח{with}
+	Send the open loop's message{with}: {subject}	שלח את הודעת המעקב הפתוח{with}: {subject}
+	Sent in the open loop	נשלח במעקב הפתוח
+	Start an open loop: {goal}. Follow the conversation, {then}	התחל מעקב פתוח: {goal}. עקוב אחר השיחה, {then}
+	Start an open loop: {goal}. Send {people} now, {then}	התחל מעקב פתוח: {goal}. שלח עכשיו אל {people}, {then}
+	Start an open loop: {goal}. Send {people} “{subject}” now, {then}	התחל מעקב פתוח: {goal}. שלח עכשיו את „{subject}” אל {people}, {then}
+	Take {which} out of category {name}	הוצא את {which} מהקטגוריה {name}
+	The same search: not run again	אותו חיפוש: לא הורץ שוב
+	Update the script {name}: {about}	עדכן את הסקריפט {name}: {about}
+	Updated the plan: {done} of {all} done	עדכן את התוכנית: {done} מתוך {all} בוצעו
+	Waiting in the open loop	ממתין במעקב הפתוח
+	Write a message to {to}{with}	כתוב הודעה אל {to}{with}
+	Write a message to {to}{with}: {subject}	כתוב הודעה אל {to}{with}: {subject}
+	Write a message{with}	כתוב הודעה{with}
+	Write a message{with}: {subject}	כתוב הודעה{with}: {subject}
+	its folder	התיקייה שלו
+	them	אליהם
+	then up to {n} follow-ups to {people} in this conversation for {days} days without asking again	ואז עד {n} הודעות המשך אל {people} בשיחה זו למשך {days} ימים בלי לשאול שוב
+	{call}: {args}	{call}: {args}
+	{line} ({why})	{line} ({why})
+	{switch}, which may propose changes	{switch}, שעשויה להציע שינויים
+	“{subject}”	„{subject}”
+which	1 message	הודעה אחת
+which	{n} messages	{n} הודעות
+	A rule's question	שאלה של כלל
+	Automation helper	עוזר של אוטומציה
+	Chat helper	עוזר של צ׳אט
+	Chat summary	סיכום צ׳אט
+	Commitments	התחייבויות
+	Drafting a reply	ניסוח תשובה
+	Facts in a message	עובדות בהודעה
+	MCP sampling for {server}	דגימת MCP עבור {server}
+	Pictures in a chat	תמונות בצ׳אט
+	Script browser	דפדפן של סקריפט
+	Script web request	בקשת אינטרנט של סקריפט
+	Spam check: likeness to Junk Email	בדיקת דואר זבל: דמיון לדואר זבל
+	Web search	חיפוש באינטרנט
+	What's in a file	מה יש בקובץ
+	Writing a rule	כתיבת כלל
+	Writing style	סגנון כתיבה

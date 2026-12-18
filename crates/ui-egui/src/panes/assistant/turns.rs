@@ -294,7 +294,7 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
             }
         });
         if !run.what.is_empty() {
-            ui.add(egui::Label::new(RichText::new(&run.what).small().color(t.dim)).wrap());
+            ui.add(egui::Label::new(RichText::new(run_line(run)).small().color(t.dim)).wrap());
         }
         if run.state == RunState::Failed && !run.result.is_empty() {
             ui.add(egui::Label::new(RichText::new(widgets::shorten(&run.result, 200)).small().color(t.faint)).wrap());
@@ -321,6 +321,12 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
             });
         }
     });
+}
+
+/// What a run does, in a line, in the window's language (a run kept before its line was
+/// MailCraft's words in parts, or the model's own words, as it is).
+pub(crate) fn run_line(run: &ToolRun) -> String {
+    crate::i18n::line(run.line.as_ref(), &run.what)
 }
 
 /// The tools that write memory at once, unasked: each card has its Undo.

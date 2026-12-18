@@ -109,12 +109,15 @@ impl Session {
     /// `find_deals`: the deals by words of their title or organisation, in the order made.
     pub(in crate::session::ai::assistant) fn tool_find_deals(&mut self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
         if !self.hub.available() {
-            return Outcome::failed(FIND_DEALS, "there are no deals here: the business hub is MailCraft's on a computer".into());
+            return Outcome::failed(Phrase::plain(FIND_DEALS), "there are no deals here: the business hub is MailCraft's on a computer".into());
         }
         let query = text(input, "query").unwrap_or_default().to_lowercase();
         let stage = text(input, "stage").unwrap_or("open");
-        let what =
-            if query.is_empty() { "List the deals".to_string() } else { format!("Find deals “{}”", query.chars().take(80).collect::<String>()) };
+        let what = if query.is_empty() {
+            phrase!("List the deals")
+        } else {
+            phrase!("Find deals “{query}”", query = query.chars().take(80).collect::<String>())
+        };
         let all: Vec<Deal> = self.hub.deals().to_vec();
         let wanted = |d: &Deal| match stage {
             "all" => true,

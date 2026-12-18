@@ -103,31 +103,31 @@ impl Session {
     /// may go to `profile` (in the chat then); it waits for a message still to download.
     pub(in crate::session::ai::assistant) fn tool_read_file(&mut self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
         let Some(key) = input.get("id").and_then(Value::as_str).and_then(|n| chat.message_named(n)) else {
-            return Outcome::failed("Read a file", "`id` must be a message's id, as the tools give it".into());
+            return Outcome::failed(phrase!("Read a file"), "`id` must be a message's id, as the tools give it".into());
         };
         let asked = match asked(input) {
             Ok(a) => a,
-            Err(why) => return Outcome::failed("Read a file", why),
+            Err(why) => return Outcome::failed(phrase!("Read a file"), why),
         };
         if let Some(why) = self.unreadable(&key.account, profile) {
-            return Outcome::failed("Read a file", why);
+            return Outcome::failed(phrase!("Read a file"), why);
         }
         let id = key.to_id();
         if self.shared_of(&key).is_none() {
-            return Outcome::failed("Read a file", format!("there's no message {} (any more)", message_name(&id)));
+            return Outcome::failed(phrase!("Read a file"), format!("there's no message {} (any more)", message_name(&id)));
         }
         let Some(raw) = self.body_raw(&key) else {
             if self.account(&key.account).is_some_and(AccountState::is_local) {
-                return Outcome::failed("Read a file", "its message isn't kept here".into());
+                return Outcome::failed(phrase!("Read a file"), "its message isn't kept here".into());
             }
             self.jobs.push(Job::FetchBody { key: key.clone() });
-            return Outcome::Waiting { what: "Read a file".into(), key };
+            return Outcome::Waiting { what: phrase!("Read a file"), key };
         };
         let Some(f) = mailcraft_mime::file_text(&raw, asked.file, &FileCaps::TOOL, asked.pages) else {
-            return Outcome::failed("Read a file", format!("the message has no file {}: read_message lists its files", asked.file));
+            return Outcome::failed(phrase!("Read a file"), format!("the message has no file {}: read_message lists its files", asked.file));
         };
         chat.holds(&key.account);
-        let what = format!("Read “{}”", f.name.chars().take(80).collect::<String>());
+        let what = phrase!("Read “{name}”", name = f.name.chars().take(80).collect::<String>());
         let mut head = format!("Name: {}\nType: {}\nSize: {}", f.name, f.mime, size_text(f.size));
         if let Some(n) = f.pages {
             head.push_str(&format!("\nPages: {n}"));

@@ -710,11 +710,7 @@ pub(super) fn record(s: &Session, t: &Tokens, ui: &mut Ui) {
         }
         history::show(s, ui, false, |ui, i, e| {
             let when = crate::i18n::date(&dates::list_time(e.at, &s.clock));
-            let purpose = match e.purpose.as_str() {
-                "test" => tl!("A test").to_string(),
-                "question" => tl!("A question").to_string(),
-                other => other.to_string(),
-            };
+            let purpose = history::purpose(&e.purpose);
             let mut lines = vec![format!("{} · {}", e.profile, tf!("{model} at {server}", model = e.model, server = e.server))];
             if let Some(account) = &e.account {
                 let who = s

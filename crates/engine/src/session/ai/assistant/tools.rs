@@ -30,18 +30,18 @@ pub(super) use web::{FETCH_PAGE, WEB_SEARCH, WebState, is_web_tool, web_tools};
 pub(super) enum Outcome {
     /// Read: what it gave (the text, for the model; the data, for a script), and the
     /// messages, events and people in it.
-    Ran { what: String, messages: Vec<String>, found: Vec<Found>, result: String, data: Value },
+    Ran { what: Phrase, messages: Vec<String>, found: Vec<Found>, result: String, data: Value },
     /// It couldn't be done: why.
-    Failed { what: String, result: String },
+    Failed { what: Phrase, result: String },
     /// It reads a message still to download.
-    Waiting { what: String, key: MessageKey },
+    Waiting { what: Phrase, key: MessageKey },
     /// A script, waiting for a message one of its calls reads; or a call to an MCP server's
     /// tool, waiting for its answer.
-    Scripting { what: String },
+    Scripting { what: Phrase },
     /// A search waiting for its question's vector, search by meaning's question `id`.
-    Meaning { what: String, id: u64 },
+    Meaning { what: Phrase, id: u64 },
     /// A change, for the person to approve.
-    Proposed { what: String, messages: Vec<String> },
+    Proposed { what: Phrase, messages: Vec<String> },
 }
 
 /// The tools `profile` is told of: [`tools`] and `update_plan`; the business hub's, where there's one (`hub`);
@@ -366,16 +366,16 @@ impl Session {
     /// change it proposes.
     pub(super) fn tool_call(&mut self, chat: &mut Chat, profile: &AiProfile, call: &AiToolCall) -> Outcome {
         if !self.plugin_chat_tool(chat, &call.name) {
-            return Outcome::failed(&call.name, "this tool is outside the plugin permissions".into());
+            return Outcome::failed(Phrase::plain(&call.name), "this tool is outside the plugin permissions".into());
         }
         // A helper calls only its own tools, whatever it names (`exchange/helpers.rs`): its
         // scripts' calls too.
         if let Some(why) = self.helper_refuses(chat, &call.name) {
-            return Outcome::failed(&call.name, why);
+            return Outcome::failed(Phrase::plain(&call.name), why);
         }
         // A run arriving mail started gets less (`exchange/mail_started.rs`): its scripts' calls too.
         if let Some(why) = self.mail_started_refuses(chat, &call.name) {
-            return Outcome::failed(&call.name, why);
+            return Outcome::failed(Phrase::plain(&call.name), why);
         }
         let outcome = self.tool_made(chat, profile, call);
         exchange::mail_started::mail_started_capped(chat, outcome)
@@ -385,14 +385,14 @@ impl Session {
     fn tool_made(&mut self, chat: &mut Chat, profile: &AiProfile, call: &AiToolCall) -> Outcome {
         let input = if call.input.is_object() { call.input.clone() } else { json!({}) };
         if !call.input.is_object() {
-            return Outcome::failed(&call.name, "what was given isn't a JSON object".into());
+            return Outcome::failed(Phrase::plain(&call.name), "what was given isn't a JSON object".into());
         }
         // The same search again finds the same: said so, for the model to go on, not loop.
         if let Some(first) = chat.searched_before(call) {
             let why = format!(
                 "not run again: call {first} earlier in this reply searched the same, and what it found is above (or named where earlier turns were left out). Search in other words, or go on with what was found."
             );
-            return Outcome::ran("The same search: not run again", Vec::new(), why, Value::Null);
+            return Outcome::ran(phrase!("The same search: not run again"), Vec::new(), why, Value::Null);
         }
         match call.name.as_str() {
             "list_folders" => self.tool_list_folders(chat, profile, &input),
@@ -422,21 +422,21 @@ impl Session {
             pim_changes::FIND_DEALS => self.tool_find_deals(chat, profile, &input),
             name if pim_changes::DEAL_CHANGES.contains(&name) || name == RUN_COMMAND => match self.change_of(chat, name, &input) {
                 Ok(change) => Outcome::Proposed { what: change.what(self), messages: change.ids() },
-                Err(why) => Outcome::failed(name, why),
+                Err(why) => Outcome::failed(Phrase::plain(name), why),
             },
             "inspect-script" if profile.scripts => {
                 let name = input["name"].as_str().unwrap_or_default().trim();
                 let Ok(facts) = self.review_facts(name) else {
-                    return Outcome::failed("inspect-script", "no saved script with that name".into());
+                    return Outcome::failed(Phrase::plain("inspect-script"), "no saved script with that name".into());
                 };
                 let saved = self.kept_loaded().iter().find(|k| k.name == name);
                 let data = json!({"definition":saved,"revision":facts["revision"],"observedParents":facts["observedParents"]});
-                Outcome::ran("Read saved script", Vec::new(), data.to_string(), data)
+                Outcome::ran(phrase!("Read saved script"), Vec::new(), data.to_string(), data)
             }
             script::RUN_SCRIPT => self.tool_run_script(chat, profile, call),
             name @ (script::KEEP_SCRIPT | "retire-script") if profile.scripts => match self.change_of(chat, name, &input) {
                 Ok(change) => Outcome::Proposed { what: change.what(self), messages: change.ids() },
-                Err(why) => Outcome::failed(name, why),
+                Err(why) => Outcome::failed(Phrase::plain(name), why),
             },
             name if self.kept_on(name).is_some() => self.tool_run_kept(chat, profile, call),
             name if mailcraft_model::loops::is_loop_tool(name) => self.tool_loop(chat, call),
@@ -451,9 +451,9 @@ impl Session {
             }
             name if !reads(name) && tools().iter().any(|t| t.name == name) => match self.change_of(chat, name, &input) {
                 Ok(change) => Outcome::Proposed { what: change.what(self), messages: change.ids() },
-                Err(why) => Outcome::failed(name, why),
+                Err(why) => Outcome::failed(Phrase::plain(name), why),
             },
-            name => Outcome::failed(name, format!("there's no tool `{}`", name.chars().take(64).collect::<String>())),
+            name => Outcome::failed(Phrase::plain(name), format!("there's no tool `{}`", name.chars().take(64).collect::<String>())),
         }
     }
 }

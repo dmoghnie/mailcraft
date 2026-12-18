@@ -3829,3 +3829,136 @@ count	occurrences	repeticiones
 	A helper's reply	Respuesta de un ayudante
 	Helpers	Ayudantes
 	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	El asistente puede pasar parte de su trabajo a un ayudante, un chat propio que le responde. Los ayudantes solo leen lo que el chat puede leer, no pueden enviar ni aprobar nada y cuentan en la respuesta del chat
+# What MailCraft's AI says it did or proposes (the engine's lines), and what its questions were for.
+# "which": the messages a line names, inside it.
+	 with {file}	 con {file}
+	 with {n} files	 con {n} archivos
+	 with {n} files: {files}	 con {n} archivos: {files}
+	, due {day}	, vence el {day}
+	, reminding {when}	, con aviso {when}
+	, with no due day	, sin fecha de vencimiento
+	, with no reminder	, sin aviso
+	Agents' store: {method}	Almacén de agentes: {method}
+	Answer {which}{with}	Responder a {which}{with}
+	Ask {model}: {question}	Preguntar a {model}: {question}
+	Call {tool} on {server}	Llamar a {tool} en {server}
+	Change rule “{name}” for account {account}. Before: {before}. After: {after}	Cambiar la regla «{name}» de la cuenta {account}. Antes: {before}. Después: {after}
+	Change your standing instructions for {account} to none	Quitar tus instrucciones permanentes para {account}
+	Change your standing instructions for {account} to “{text}”	Cambiar tus instrucciones permanentes para {account} a «{text}»
+	Change your standing instructions to none	Quitar tus instrucciones permanentes
+	Change your standing instructions to “{text}”	Cambiar tus instrucciones permanentes a «{text}»
+	Changed a memory: “{text}”	Cambió un recuerdo: «{text}»
+	Cleared the plan	Vació el plan
+	Closed the open loop	Cerró el seguimiento abierto
+	Delete rule “{name}” for account {account}: {rule}. Undo puts it back	Eliminar la regla «{name}» de la cuenta {account}: {rule}. Deshacer la restaura
+	Delete {which}	Eliminar {which}
+	Everything with someone	Todo con alguien
+	Everything with {email}	Todo con {email}
+	Find MCP tools	Buscar herramientas MCP
+	Find MCP tools: {query}	Buscar herramientas MCP: {query}
+	Find deals “{query}”	Buscar negocios «{query}»
+	Find events “{query}”	Buscar eventos «{query}»
+	Find notes “{query}”	Buscar notas «{query}»
+	Find people “{query}”	Buscar personas «{query}»
+	Find tasks “{query}”	Buscar tareas «{query}»
+	Find “{query}”	Buscar «{query}»
+	Flag {which} for follow-up{due}{reminder}	Marcar {which} para seguimiento{due}{reminder}
+	Follow the skill “{skill}”	Seguir la habilidad «{skill}»
+	Handed the open loop to the person	Pasó el seguimiento abierto a la persona
+	Keep the script {name}: {about}	Guardar el script {name}: {about}
+	Kept the open loop's notes	Guardó las notas del seguimiento abierto
+	List folders	Listar las carpetas
+	List the commands	Listar los comandos
+	List the contacts	Listar los contactos
+	List the deals	Listar los negocios
+	List the newest messages	Listar los mensajes más recientes
+	List the next events	Listar los próximos eventos
+	List the notes	Listar las notas
+	List the rules	Listar las reglas
+	List the tasks	Listar las tareas
+	Listed the open loops	Listó los seguimientos abiertos
+	Loaded tools: {tools}	Cargó herramientas: {tools}
+	Look at files	Mirar archivos
+	Look for a pattern	Buscar un patrón
+	Look for “{pattern}”	Buscar «{pattern}»
+	Looked at a file with {model}	Miró un archivo con {model}
+	Looked at {n} files with {model}	Miró {n} archivos con {model}
+	Made {name}	Creó {name}
+	Mark {which}	Marcar {which}
+	Mark {which} complete	Marcar {which} como completado
+	Mark {which} flagged	Marcar {which} con marca
+	Mark {which} not flagged	Quitar la marca de {which}
+	Mark {which} read	Marcar {which} como leído
+	Mark {which} read and flagged	Marcar {which} como leído y con marca
+	Mark {which} read and not flagged	Marcar {which} como leído y quitar la marca
+	Mark {which} unread	Marcar {which} como no leído
+	Mark {which} unread and flagged	Marcar {which} como no leído y con marca
+	Mark {which} unread and not flagged	Marcar {which} como no leído y quitar la marca
+	Move {which} to {place}	Mover {which} a {place}
+	New folder “{name}” in account {account}	Carpeta nueva «{name}» en la cuenta {account}
+	New folder “{name}” in {folder}	Carpeta nueva «{name}» en {folder}
+	New rule “{name}” for account {account}: {rule}	Regla nueva «{name}» para la cuenta {account}: {rule}
+	Put {which} in category {name}	Poner {which} en la categoría {name}
+	Read a web page: {host}	Leer una página web: {host}
+	Read saved script	Leer el script guardado
+	Read the conversation “{subject}”	Leer la conversación «{subject}»
+	Read the open loop	Leyó el seguimiento abierto
+	Read “{name}”	Leer «{name}»
+	Read “{subject}”	Leer «{subject}»
+	Recall “{query}”	Recordar «{query}»
+	Recalled 1 memory	Recordó 1 recuerdo
+	Recalled nothing	No recordó nada
+	Recalled {n} memories	Recordó {n} recuerdos
+	Retire the script {name} (called by {callers})	Retirar el script {name} (lo llaman {callers})
+	Retire the script {name} (no recorded callers)	Retirar el script {name} (sin llamadas registradas)
+	Run a script	Ejecutar un script
+	Run “{command}” with {params}	Ejecutar «{command}» con {params}
+	Save a message to {to}{with} in Drafts	Guardar un mensaje para {to}{with} en Borradores
+	Save a message to {to}{with} in Drafts: {subject}	Guardar un mensaje para {to}{with} en Borradores: {subject}
+	Save a message{with} in Drafts	Guardar un mensaje{with} en Borradores
+	Save a message{with} in Drafts: {subject}	Guardar un mensaje{with} en Borradores: {subject}
+	Save an answer to {which}{with} in Drafts	Guardar una respuesta a {which}{with} en Borradores
+	Searched the web: {query}	Buscó en la web: {query}
+	See what's selected	Ver lo seleccionado
+	Send the open loop's message to {to}{with}	Enviar el mensaje del seguimiento abierto a {to}{with}
+	Send the open loop's message to {to}{with}: {subject}	Enviar el mensaje del seguimiento abierto a {to}{with}: {subject}
+	Send the open loop's message{with}	Enviar el mensaje del seguimiento abierto{with}
+	Send the open loop's message{with}: {subject}	Enviar el mensaje del seguimiento abierto{with}: {subject}
+	Sent in the open loop	Enviado en el seguimiento abierto
+	Start an open loop: {goal}. Follow the conversation, {then}	Iniciar un seguimiento abierto: {goal}. Seguir la conversación, {then}
+	Start an open loop: {goal}. Send {people} now, {then}	Iniciar un seguimiento abierto: {goal}. Enviar ahora a {people}, {then}
+	Start an open loop: {goal}. Send {people} “{subject}” now, {then}	Iniciar un seguimiento abierto: {goal}. Enviar ahora «{subject}» a {people}, {then}
+	Take {which} out of category {name}	Quitar {which} de la categoría {name}
+	The same search: not run again	La misma búsqueda: no se repitió
+	Update the script {name}: {about}	Actualizar el script {name}: {about}
+	Updated the plan: {done} of {all} done	Actualizó el plan: {done} de {all} hechos
+	Waiting in the open loop	Esperando en el seguimiento abierto
+	Write a message to {to}{with}	Escribir un mensaje a {to}{with}
+	Write a message to {to}{with}: {subject}	Escribir un mensaje a {to}{with}: {subject}
+	Write a message{with}	Escribir un mensaje{with}
+	Write a message{with}: {subject}	Escribir un mensaje{with}: {subject}
+	its folder	su carpeta
+	them	ellos
+	then up to {n} follow-ups to {people} in this conversation for {days} days without asking again	y luego hasta {n} mensajes de seguimiento a {people} en esta conversación durante {days} días sin volver a preguntar
+	{call}: {args}	{call}: {args}
+	{line} ({why})	{line} ({why})
+	{switch}, which may propose changes	{switch}, que puede proponer cambios
+	“{subject}”	«{subject}»
+which	1 message	1 mensaje
+which	{n} messages	{n} mensajes
+	A rule's question	Pregunta de una regla
+	Automation helper	Ayudante de una automatización
+	Chat helper	Ayudante de un chat
+	Chat summary	Resumen de un chat
+	Commitments	Compromisos
+	Drafting a reply	Redactar una respuesta
+	Facts in a message	Datos de un mensaje
+	MCP sampling for {server}	Muestreo MCP para {server}
+	Pictures in a chat	Imágenes en un chat
+	Script browser	Navegador de un script
+	Script web request	Solicitud web de un script
+	Spam check: likeness to Junk Email	Comprobación de spam: parecido con Correo no deseado
+	Web search	Búsqueda web
+	What's in a file	Contenido de un archivo
+	Writing a rule	Redactar una regla
+	Writing style	Estilo de escritura

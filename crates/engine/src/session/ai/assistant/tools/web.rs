@@ -243,12 +243,12 @@ impl Session {
     /// `web_search` for `chat`: sent, the call waiting for what's found; or why not.
     pub(in crate::session::ai::assistant) fn tool_web_search(&mut self, chat: &Chat, call: &AiToolCall) -> Outcome {
         if let Some(why) = self.web_refused(chat, call) {
-            return Outcome::failed(WEB_SEARCH, why);
+            return Outcome::failed(Phrase::plain(WEB_SEARCH), why);
         }
-        let Some(provider) = self.prefs.ai.web_search else { return Outcome::failed(WEB_SEARCH, "web search is off".into()) };
+        let Some(provider) = self.prefs.ai.web_search else { return Outcome::failed(Phrase::plain(WEB_SEARCH), "web search is off".into()) };
         let query = call.input.get("query").and_then(Value::as_str).map(str::trim).unwrap_or_default();
         if query.is_empty() || query.chars().count() > WEB_QUERY_CHARS {
-            return Outcome::failed(WEB_SEARCH, format!("give `query`: what to look for, at most {WEB_QUERY_CHARS} characters"));
+            return Outcome::failed(Phrase::plain(WEB_SEARCH), format!("give `query`: what to look for, at most {WEB_QUERY_CHARS} characters"));
         }
         let count = call
             .input
@@ -268,21 +268,21 @@ impl Session {
         self.ai.assistant.web.waits.insert(id, Waiting { chat: chat.id.clone(), call: call.id.clone(), line, page: None });
         let search = WebSearch { provider, query: query.to_string(), count };
         self.jobs.push(Job::Ai { work: AiWork::WebSearch { id, search } });
-        Outcome::Scripting { what: format!("Searched the web: {}", cut(query, 80)) }
+        Outcome::Scripting { what: phrase!("Searched the web: {query}", query = cut(query, 80)) }
     }
 
     /// `fetch_page` for `chat`: the next part of a page fetched already, or the page fetched,
     /// the call waiting for it; or why not.
     pub(in crate::session::ai::assistant) fn tool_fetch_page(&mut self, chat: &Chat, call: &AiToolCall) -> Outcome {
         if let Some(why) = self.web_refused(chat, call) {
-            return Outcome::failed(FETCH_PAGE, why);
+            return Outcome::failed(Phrase::plain(FETCH_PAGE), why);
         }
         let asked = call.input.get("url").and_then(Value::as_str).unwrap_or_default();
         let url = bare(asked).to_string();
         let offset = call.input.get("offset").and_then(Value::as_u64).map_or(0, |n| usize::try_from(n).unwrap_or(usize::MAX));
         if !seen_in(chat, &url) {
             return Outcome::failed(
-                FETCH_PAGE,
+                Phrase::plain(FETCH_PAGE),
                 "only a link already in this chat can be read, word for word: one the person wrote, or one a tool gave".into(),
             );
         }
@@ -292,13 +292,13 @@ impl Session {
             _ => url.clone(),
         };
         let Some(host) = ScriptHttp::https_host(&https).map(str::to_ascii_lowercase) else {
-            return Outcome::failed(FETCH_PAGE, "that isn't a web address MailCraft can read".into());
+            return Outcome::failed(Phrase::plain(FETCH_PAGE), "that isn't a web address MailCraft can read".into());
         };
         let blocked = self.prefs.ai.script_blocked_hosts.clone();
         if ScriptHttp::host_blocked(&host, &blocked) {
-            return Outcome::failed(FETCH_PAGE, format!("{host} is blocked in AI settings"));
+            return Outcome::failed(Phrase::plain(FETCH_PAGE), format!("{host} is blocked in AI settings"));
         }
-        let what = format!("Read a web page: {}", cut(&host, 80));
+        let what = phrase!("Read a web page: {host}", host = cut(&host, 80));
         if let Some(kept) = self.ai.assistant.web.pages.iter().find(|k| k.chat == chat.id && k.url == url) {
             let (said, data) = part_of(&kept.page, offset);
             return Outcome::ran(&what, Vec::new(), said, data);

@@ -2,7 +2,7 @@
 //! proposal like any other change, made only once the person approves it. For one account's,
 //! the chat's model must be allowed that account's mail, as it must be to read them.
 
-use mailcraft_model::AiTool;
+use mailcraft_model::{AiTool, Phrase, phrase};
 use serde_json::{Value, json};
 
 use super::Change;
@@ -42,11 +42,14 @@ impl Session {
     /// What the card says of it: the whole text, as it'll be told first to every model from
     /// then on, so what's approved is all seen (a model led by a message it read could hide
     /// more past a line's worth).
-    pub(super) fn instructions_line(&self, account: Option<&str>, text: &str) -> String {
-        let to = if text.is_empty() { "none".to_string() } else { format!("“{text}”") };
-        match account.and_then(|a| self.account(a)) {
-            Some(a) => format!("Change your standing instructions for {} to {to}", a.config.email),
-            None => format!("Change your standing instructions to {to}"),
+    pub(super) fn instructions_line(&self, account: Option<&str>, text: &str) -> Phrase {
+        match (account.and_then(|a| self.account(a)), text.is_empty()) {
+            (Some(a), true) => phrase!("Change your standing instructions for {account} to none", account = a.config.email.as_str()),
+            (Some(a), false) => {
+                phrase!("Change your standing instructions for {account} to “{text}”", account = a.config.email.as_str(), text = text)
+            }
+            (None, true) => phrase!("Change your standing instructions to none"),
+            (None, false) => phrase!("Change your standing instructions to “{text}”", text = text),
         }
     }
 

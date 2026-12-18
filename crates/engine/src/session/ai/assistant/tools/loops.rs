@@ -13,13 +13,13 @@ use super::super::looking::said;
 use super::*;
 
 /// What a call that moved a loop on says it did, on its card.
-fn done_line(name: &str) -> &'static str {
+fn done_line(name: &str) -> Phrase {
     match name {
-        WAIT_IN_LOOP => "Waiting in the open loop",
-        FINISH_LOOP => "Closed the open loop",
-        ESCALATE_LOOP => "Handed the open loop to the person",
-        LOOP_NOTE => "Kept the open loop's notes",
-        _ => "Read the open loop",
+        WAIT_IN_LOOP => phrase!("Waiting in the open loop"),
+        FINISH_LOOP => phrase!("Closed the open loop"),
+        ESCALATE_LOOP => phrase!("Handed the open loop to the person"),
+        LOOP_NOTE => phrase!("Kept the open loop's notes"),
+        _ => phrase!("Read the open loop"),
     }
 }
 
@@ -30,17 +30,17 @@ impl Session {
         let given = call.input.get("loop").and_then(Value::as_str).map(str::trim).filter(|l| !l.is_empty()).map(str::to_string);
         match name {
             START_LOOP if chat.loop_id.is_some() => {
-                Outcome::failed(name, "a loop's own chat doesn't start another: finish or escalate this one".into())
+                Outcome::failed(Phrase::plain(name), "a loop's own chat doesn't start another: finish or escalate this one".into())
             }
             START_LOOP => match self.change_of(chat, name, &call.input) {
                 Ok(change) => Outcome::Proposed { what: change.what(self), messages: change.ids() },
-                Err(why) => Outcome::failed(name, why),
+                Err(why) => Outcome::failed(Phrase::plain(name), why),
             },
             // A loop's own chat reads its loop alone: another's notes and timeline are from other
             // conversations, which a run arriving mail woke mustn't carry into its own unasked
             // (owner decision 5).
             LOOP_STATUS if chat.loop_id.as_ref().is_some_and(|own| given.as_ref().is_some_and(|g| g != own)) => {
-                Outcome::failed(name, format!("this chat works on open loop {} alone", chat.loop_id.as_deref().unwrap_or_default()))
+                Outcome::failed(Phrase::plain(name), format!("this chat works on open loop {} alone", chat.loop_id.as_deref().unwrap_or_default()))
             }
             LOOP_STATUS => match given.or_else(|| chat.loop_id.clone()) {
                 Some(id) => self.loop_status_said(chat, &id),
@@ -48,22 +48,22 @@ impl Session {
                     let accounts: Vec<String> = self.loop_items().iter().map(|l| l.account.clone()).collect();
                     let readable: HashSet<String> = accounts.into_iter().filter(|a| self.readable_by(chat, a).is_ok()).collect();
                     let listed = self.loops_status_list(|a| readable.contains(a));
-                    Outcome::ran("Listed the open loops", Vec::new(), listed, Value::Null)
+                    Outcome::ran(phrase!("Listed the open loops"), Vec::new(), listed, Value::Null)
                 }
             },
             _ => {
                 let Some(own) = chat.loop_id.clone() else {
-                    return Outcome::failed(name, "only in an open loop's own chat, as it's woken for it".into());
+                    return Outcome::failed(Phrase::plain(name), "only in an open loop's own chat, as it's woken for it".into());
                 };
                 if given.as_ref().is_some_and(|g| *g != own) {
-                    return Outcome::failed(name, format!("this chat works on open loop {own} alone"));
+                    return Outcome::failed(Phrase::plain(name), format!("this chat works on open loop {own} alone"));
                 }
                 if name == SEND_IN_LOOP {
                     return self.tool_send_in_loop(chat, call);
                 }
                 match self.loop_tool_on(&own, name, &call.input, chat.started_by_mail) {
                     Ok(result) => Outcome::ran(done_line(name), Vec::new(), result, Value::Null),
-                    Err(e) => Outcome::failed(name, said(&e)),
+                    Err(e) => Outcome::failed(Phrase::plain(name), said(&e)),
                 }
             }
         }
@@ -73,14 +73,14 @@ impl Session {
     fn loop_status_said(&mut self, chat: &Chat, id: &str) -> Outcome {
         let account = match self.loop_item(id) {
             Ok(item) => item.account,
-            Err(e) => return Outcome::failed(LOOP_STATUS, said(&e)),
+            Err(e) => return Outcome::failed(Phrase::plain(LOOP_STATUS), said(&e)),
         };
         if let Err(why) = self.readable_by(chat, &account) {
-            return Outcome::failed(LOOP_STATUS, why);
+            return Outcome::failed(Phrase::plain(LOOP_STATUS), why);
         }
         match self.loop_tool_on(id, LOOP_STATUS, &json!({}), false) {
             Ok(result) => Outcome::ran(done_line(LOOP_STATUS), Vec::new(), result, Value::Null),
-            Err(e) => Outcome::failed(LOOP_STATUS, said(&e)),
+            Err(e) => Outcome::failed(Phrase::plain(LOOP_STATUS), said(&e)),
         }
     }
 
@@ -89,12 +89,12 @@ impl Session {
     fn tool_send_in_loop(&mut self, chat: &Chat, call: &AiToolCall) -> Outcome {
         let out = match self.change_of(chat, SEND_IN_LOOP, &call.input) {
             Ok(Change::LoopSend(out)) => out,
-            Ok(_) => return Outcome::failed(SEND_IN_LOOP, "that isn't a loop's message".into()),
-            Err(why) => return Outcome::failed(SEND_IN_LOOP, why),
+            Ok(_) => return Outcome::failed(Phrase::plain(SEND_IN_LOOP), "that isn't a loop's message".into()),
+            Err(why) => return Outcome::failed(Phrase::plain(SEND_IN_LOOP), why),
         };
         let item = match self.loop_item(&out.loop_id) {
             Ok(item) => item,
-            Err(e) => return Outcome::failed(SEND_IN_LOOP, said(&e)),
+            Err(e) => return Outcome::failed(Phrase::plain(SEND_IN_LOOP), said(&e)),
         };
         let run = self.loop_run_of(chat, &item);
         let messages: Vec<String> = out.reply_to.iter().cloned().collect();
@@ -102,10 +102,12 @@ impl Session {
             Ok(Ok(until)) => {
                 let when = mailcraft_model::dates::full_time(until, &self.clock);
                 let said = format!("Held in the Outbox until {when}: it goes then unless the person cancels it.");
-                Outcome::ran("Sent in the open loop", messages, said, Value::Null)
+                Outcome::ran(phrase!("Sent in the open loop"), messages, said, Value::Null)
             }
-            Ok(Err(why)) => Outcome::Proposed { what: format!("{} ({})", loop_card_line(&out), why.said()), messages },
-            Err(e) => Outcome::failed(SEND_IN_LOOP, said(&e)),
+            Ok(Err(why)) => {
+                Outcome::Proposed { what: phrase!("{line} ({why})", line = loop_card_line(&out), why = Part::Reason(why.said())), messages }
+            }
+            Err(e) => Outcome::failed(Phrase::plain(SEND_IN_LOOP), said(&e)),
         }
     }
 }

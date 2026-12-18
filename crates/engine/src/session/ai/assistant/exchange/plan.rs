@@ -123,18 +123,18 @@ impl Session {
     pub(in crate::session::ai::assistant) fn tool_plan(&self, chat: &mut Chat, input: &Value) -> Outcome {
         let items = match items_of(input) {
             Ok(items) => items,
-            Err(why) => return Outcome::failed(PLAN_TOOL, why),
+            Err(why) => return Outcome::failed(Phrase::plain(PLAN_TOOL), why),
         };
         let at = chat.turns.len().saturating_sub(1);
         if items.is_empty() {
             chat.plan = None;
-            return Outcome::ran("Cleared the plan", Vec::new(), "The plan is cleared.".into(), Value::Null);
+            return Outcome::ran(phrase!("Cleared the plan"), Vec::new(), "The plan is cleared.".into(), Value::Null);
         }
         let plan = Plan { items, at };
         let (done, all) = (plan.done(), plan.items.len());
         let doing = plan.items.iter().find(|i| i.state == PlanState::InProgress).map(|i| format!(" In progress: {}.", i.text)).unwrap_or_default();
         chat.plan = Some(plan);
-        let what = format!("Updated the plan: {done} of {all} done");
-        Outcome::ran(&what, Vec::new(), format!("The plan is shown to the person: {done} of {all} done.{doing}"), Value::Null)
+        let what = phrase!("Updated the plan: {done} of {all} done", done = done, all = all);
+        Outcome::ran(what, Vec::new(), format!("The plan is shown to the person: {done} of {all} done.{doing}"), Value::Null)
     }
 }

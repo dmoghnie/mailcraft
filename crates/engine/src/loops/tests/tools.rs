@@ -384,6 +384,7 @@ fn what_an_mcp_server_or_a_script_gave_counts_as_outside() {
         tool: tool.into(),
         state,
         what: String::new(),
+        line: None,
         messages: Vec::new(),
         found: Vec::new(),
         result: String::new(),

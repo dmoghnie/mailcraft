@@ -418,3 +418,59 @@ pub(crate) fn interface_strings() -> BTreeSet<String> {
     }
     out
 }
+
+/// The templates of every line the engine says in MailCraft's words (`phrase!`, `card_line`s,
+/// what a tool did), each with its context (none for most): read from the engine's sources, as
+/// the window's own strings are from its.
+pub(crate) fn engine_phrases() -> BTreeSet<(String, String)> {
+    fn walk(dir: &std::path::Path, out: &mut Vec<String>) {
+        let Ok(entries) = std::fs::read_dir(dir) else { return };
+        let mut paths: Vec<std::path::PathBuf> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
+        paths.sort();
+        for p in paths {
+            let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            if p.is_dir() && name != "tests" {
+                walk(&p, out);
+            } else if name.ends_with(".rs") && name != "tests.rs" {
+                out.push(std::fs::read_to_string(&p).unwrap_or_default());
+            }
+        }
+    }
+    // A string literal at the start of `rest`, after spaces: its text, and what follows it.
+    fn literal(rest: &str) -> Option<(String, &str)> {
+        let rest = rest.trim_start().strip_prefix('"')?;
+        let mut lit = String::new();
+        let mut chars = rest.char_indices();
+        while let Some((i, c)) = chars.next() {
+            match c {
+                '\\' => lit.push(match chars.next()?.1 {
+                    'n' => '\n',
+                    e => e,
+                }),
+                '"' => return Some((lit, &rest[i + 1..])),
+                c => lit.push(c),
+            }
+        }
+        None
+    }
+    let mut sources = Vec::new();
+    walk(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../engine/src"), &mut sources);
+    assert!(sources.len() > 100, "the engine's sources weren't found");
+    let mut out = BTreeSet::new();
+    for src in &sources {
+        let mut rest = src.as_str();
+        while let Some(i) = rest.find("phrase!(") {
+            rest = &rest[i + "phrase!(".len()..];
+            let (context, after) = match rest.trim_start().strip_prefix("in ").and_then(literal) {
+                Some((ctx, after)) => (ctx, after.trim_start().strip_prefix(',').unwrap_or(after)),
+                None => (String::new(), rest),
+            };
+            if let Some((template, _)) = literal(after)
+                && mailcraft_engine::model::Phrase::is_worded(&template)
+            {
+                out.insert((context, template));
+            }
+        }
+    }
+    out
+}

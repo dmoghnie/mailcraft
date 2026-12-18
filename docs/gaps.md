@@ -727,8 +727,10 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   changes and deletes rules, but doesn't add or change a rule that asks MailCraft's AI about
   each message as it arrives (Home › Rules writes that one from the person's words), and
   doesn't see or change a rule for every account. A meeting with guests it neither changes nor
-  cancels, and an event it adds invites no one: guests would have to be told. On its cards, what a change does and why a step failed are
-  in English whatever the interface language. It isn't in the browser or on the phones.
+  cancels, and an event it adds invites no one: guests would have to be told. On its cards, why
+  a step failed, a rule's own words, and what a change to the calendar, contacts, tasks, notes
+  or deals does are in English whatever the interface language. It isn't in the browser or on
+  the phones.
   When MailCraft wakes or reopens, a scheduled automation can start up to four hours after its
   scheduled time, including across midnight. After four hours it waits for the next scheduled
   day. An occurrence already started is skipped when MailCraft reopens.
@@ -747,7 +749,9 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   approved, and a change guests are told of needs a message the person sees first. A rule that
   asks MailCraft's AI sends each arriving message to a model, and one for every account acts on
   mail the chat's model may not read, so the person decides those themselves. A card's
-  words are written by the engine, as the CLI and agents read them. The desktop app has no
+  words are written by the engine, as the CLI and agents read them: the lines the window
+  translates come with their template and values apart (`mailcraft_model::phrase`); a rule's
+  words and the calendar's and contacts' lines are still made as one English text. The desktop app has no
   service of its own that runs while it's closed.
 
 ### 41. Chats with MailCraft's AI: where they're kept plain, and locked ones

@@ -158,7 +158,7 @@ impl Session {
     pub(super) fn tool_list_folders(&mut self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
         let only = input.get("account").and_then(Value::as_str).filter(|a| !a.is_empty());
         if let Some(why) = only.and_then(|a| self.unreadable(a, profile)) {
-            return Outcome::failed("List folders", why);
+            return Outcome::failed(phrase!("List folders"), why);
         }
         let mut out = Vec::new();
         let mut data = Vec::new();
@@ -177,7 +177,7 @@ impl Session {
         if out.is_empty() {
             out.push("No account's mail may go to this model.".into());
         }
-        Outcome::ran("List folders", Vec::new(), out.join("\n"), Value::Array(data))
+        Outcome::ran(phrase!("List folders"), Vec::new(), out.join("\n"), Value::Array(data))
     }
 
     /// The folders a search or listing looks in: an account's (one of them, by its path, role or
@@ -219,9 +219,9 @@ impl Session {
         let s = |k: &str| input.get(k).and_then(Value::as_str).map(str::trim).filter(|v| !v.is_empty());
         let query = s("query").unwrap_or_default();
         let what = if query.is_empty() {
-            "List the newest messages".to_string()
+            phrase!("List the newest messages")
         } else {
-            format!("Find “{}”", query.chars().take(80).collect::<String>())
+            phrase!("Find “{query}”", query = query.chars().take(80).collect::<String>())
         };
         let most =
             input.get("limit").and_then(Value::as_u64).map_or(FOUND_AT_FIRST, |n| usize::try_from(n).unwrap_or(FOUND_MOST).clamp(1, FOUND_MOST));
@@ -340,9 +340,9 @@ impl Session {
     pub(super) fn tool_grep_messages(&mut self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
         let s = |k: &str| input.get(k).and_then(Value::as_str).map(str::trim).filter(|v| !v.is_empty());
         let Some(pattern) = input.get("pattern").and_then(Value::as_str).filter(|p| !p.is_empty()) else {
-            return Outcome::failed("Look for a pattern", "`pattern` is needed: a regular expression".into());
+            return Outcome::failed(phrase!("Look for a pattern"), "`pattern` is needed: a regular expression".into());
         };
-        let what = format!("Look for “{}”", pattern.chars().take(80).collect::<String>());
+        let what = phrase!("Look for “{pattern}”", pattern = pattern.chars().take(80).collect::<String>());
         let case = input.get("case_sensitive").and_then(Value::as_bool).unwrap_or(false);
         let re =
             match RegexBuilder::new(pattern).case_insensitive(!case).multi_line(true).size_limit(PATTERN_SIZE).dfa_size_limit(PATTERN_SIZE).build() {
@@ -436,16 +436,16 @@ impl Session {
     /// the call waits for it.
     pub(super) fn tool_read_message(&mut self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
         let Some(key) = input.get("id").and_then(Value::as_str).and_then(|n| chat.message_named(n)) else {
-            return Outcome::failed("Read a message", "`id` must be a message's id, as the tools give it".into());
+            return Outcome::failed(phrase!("Read a message"), "`id` must be a message's id, as the tools give it".into());
         };
         let id = key.to_id();
         if let Some(why) = self.unreadable(&key.account, profile) {
-            return Outcome::failed("Read a message", why);
+            return Outcome::failed(phrase!("Read a message"), why);
         }
         let Some(m) = self.shared_of(&key) else {
-            return Outcome::failed("Read a message", format!("there's no message {id} (any more)"));
+            return Outcome::failed(phrase!("Read a message"), format!("there's no message {id} (any more)"));
         };
-        let what = format!("Read “{}”", m.subject.chars().take(80).collect::<String>());
+        let what = phrase!("Read “{subject}”", subject = m.subject.chars().take(80).collect::<String>());
         let chars = input
             .get("max_chars")
             .and_then(Value::as_u64)
@@ -511,22 +511,22 @@ impl Session {
         if out.is_empty() {
             out.push("Nothing is selected.".into());
         }
-        Outcome::ran("See what's selected", ids, out.join("\n"), json!({"messages": data}))
+        Outcome::ran(phrase!("See what's selected"), ids, out.join("\n"), json!({"messages": data}))
     }
 }
 
 impl Outcome {
-    pub(super) fn ran(what: &str, messages: Vec<String>, result: String, data: Value) -> Outcome {
-        Outcome::Ran { what: what.to_string(), messages, found: Vec::new(), result, data }
+    pub(super) fn ran(what: impl Into<Phrase>, messages: Vec<String>, result: String, data: Value) -> Outcome {
+        Outcome::Ran { what: what.into(), messages, found: Vec::new(), result, data }
     }
 
     /// Read: the events or people `found`.
-    pub(super) fn listed(what: &str, found: Vec<Found>, result: String, data: Value) -> Outcome {
-        Outcome::Ran { what: what.to_string(), messages: Vec::new(), found, result, data }
+    pub(super) fn listed(what: impl Into<Phrase>, found: Vec<Found>, result: String, data: Value) -> Outcome {
+        Outcome::Ran { what: what.into(), messages: Vec::new(), found, result, data }
     }
 
-    pub(super) fn failed(what: &str, why: String) -> Outcome {
-        Outcome::Failed { what: what.to_string(), result: why }
+    pub(super) fn failed(what: impl Into<Phrase>, why: String) -> Outcome {
+        Outcome::Failed { what: what.into(), result: why }
     }
 }
 

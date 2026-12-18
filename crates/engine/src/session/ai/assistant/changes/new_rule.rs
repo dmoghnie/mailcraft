@@ -123,8 +123,13 @@ pub(super) fn no_folder(account: &str, folder: &str, checked: &Checked, done: &s
 
 /// What rule `r` does, in a line for its card, as Home › Rules says it: "New rule “Receipts”
 /// for account work: if it is from “shop.example”: move to Receipts".
-pub(super) fn card_line(s: &Session, r: &Rule) -> String {
-    format!("New rule “{}” for account {}: {}", r.name, r.account.as_deref().unwrap_or_default(), rule_said(s, r))
+pub(super) fn card_line(s: &Session, r: &Rule) -> Phrase {
+    phrase!(
+        "New rule “{name}” for account {account}: {rule}",
+        name = r.name.as_str(),
+        account = r.account.as_deref().unwrap_or_default(),
+        rule = rule_said(s, r)
+    )
 }
 
 /// What rule `r` does, in words, as Home › Rules says it: "if it is from “shop.example”: move

@@ -94,7 +94,7 @@ fn waiting(s: &Session, st: &UiState, shown: Option<&str>) -> Vec<Item> {
     let mut out = Vec::new();
     let review = &st.assistant.review;
     for i in review.items.iter().filter(|i| Some(i.chat.as_str()) != shown) {
-        let what = if i.what.is_empty() { turns::tool_title(&i.tool).to_string() } else { i.what.clone() };
+        let what = if i.what.is_empty() { turns::tool_title(&i.tool).to_string() } else { crate::i18n::line(i.line.as_ref(), &i.what) };
         // A loop's message is approved on its card, read in full with whom it goes to and what
         // may follow it: opened there, never allowed from here. A delete (a command's too) goes
         // on its own.
@@ -146,7 +146,8 @@ fn list(ui: &mut Ui, s: &Session, t: &Tokens, st: &mut UiState, items: Vec<Item>
     selection::segments(ui, t, &mut st.assistant.picked, &kinds);
     // Ticks only where there are two or more to decide together.
     if items.iter().filter(|i| matches!(i.by, By::Call { bulk: true, .. })).count() > 1 {
-        let what = |chat: &str, call: &str| st.assistant.review.item(chat, call).map(|i| i.what.clone()).unwrap_or_default();
+        let what =
+            |chat: &str, call: &str| st.assistant.review.item(chat, call).map(|i| crate::i18n::line(i.line.as_ref(), &i.what)).unwrap_or_default();
         selection::decide_ticked(ui, t, &mut st.assistant.picked, &what, acts);
     }
     rows(ui, t, st, &items, acts);
