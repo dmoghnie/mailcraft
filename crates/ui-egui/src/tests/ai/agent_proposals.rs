@@ -299,3 +299,21 @@ fn a_proposal_of_mail_kept_online_only_names_no_message_in_its_notification() {
     assert!([subject, from, name].iter().all(|said| !bodies[0].contains(said.as_str())), "{bodies:?}");
     assert_eq!(noticed.lock().unwrap().shown[0].1, ["open"], "Open alone");
 }
+
+/// A command an agent waits on is asked before the proposals waiting: nobody waits on a
+/// proposal, while the command's ten minutes run.
+#[test]
+fn a_command_waited_on_is_asked_before_a_proposal() {
+    let (mut a, ctx) = let_in("proposal-behind");
+    propose(&mut a, "view.calendar", json!({}));
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert!(matches!(a.agent_request("engine.execute", &json!({"command": "view.mail"})), AgentAnswer::Asking(_)));
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let texts = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0));
+    assert!(texts.iter().any(|t| t == "An AI agent wants to: Mail"), "{texts:?}");
+    assert!(!texts.iter().any(|t| t == "Later"), "the command waited on has no Later: {texts:?}");
+}

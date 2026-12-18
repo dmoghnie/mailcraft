@@ -76,7 +76,9 @@ impl MailApp {
             self.agent_decide(ticket, allow, always);
         }
         self.proposals_follow(ctx);
-        let Some(ask) = self.ui.agents.asks.iter().find(|a| !a.later).cloned() else { return };
+        // A command an agent waits on first, its ten minutes running: nobody waits on a proposal.
+        let shown = self.ui.agents.asks.iter().filter(|a| !a.later);
+        let Some(ask) = shown.clone().find(|a| a.origin.proposal.is_none()).or_else(|| shown.clone().next()).cloned() else { return };
         // Easy to miss behind the agent's own window (issue #255: calls timed out waiting): each
         // ask, as it comes up, brings MailCraft forward and is said in a notification. A proposal
         // was said as it came ([`MailApp::proposals_follow`]): nobody waits on it.
