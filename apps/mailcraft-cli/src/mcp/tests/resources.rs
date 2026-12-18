@@ -21,14 +21,6 @@ fn picture_message(server: &mut Server<MailTools>) -> (String, Value) {
     (key, index)
 }
 
-/// `structuredContent` checked against the tool's `outputSchema` at the top level: every key it
-/// must have, no key it doesn't list, each of the type and among the values it says.
-fn conforms(listed: &[Value], name: &str, result: &Value) -> Result<(), String> {
-    let def = listed.iter().find(|t| t["name"] == name).ok_or("not listed")?;
-    let as_input = json!([{"name": name, "inputSchema": def["outputSchema"]}]);
-    craft_mcp_server::check_arguments(as_input.as_array().unwrap(), name, &result["structuredContent"])
-}
-
 #[test]
 fn every_reading_tool_answers_structured_content_its_output_schema_describes() {
     let (root, files) = sample("structured");
@@ -59,7 +51,7 @@ fn every_reading_tool_answers_structured_content_its_output_schema_describes() {
         let result = &reply["result"];
         assert_ne!(result["isError"], true, "{name}: {result}");
         assert!(result["structuredContent"].is_object(), "{name}: {result}");
-        conforms(&listed, name, result).unwrap_or_else(|e| panic!("{name}: {e}\n{result}"));
+        craft_mcp_server::check_output(&listed, name, result).unwrap_or_else(|e| panic!("{name}: {e}\n{result}"));
         // The text says the same as the structured content.
         let text = result["content"].as_array().unwrap().iter().find(|c| c["type"] == "text").unwrap();
         let said: Value = serde_json::from_str(text["text"].as_str().unwrap()).unwrap();
