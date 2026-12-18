@@ -141,3 +141,29 @@ fn a_helpers_questions_are_recorded_as_a_helpers() {
     let auto = Chat { helper: Some(HelperOf::default()), automation_origin: Some(AutomationOrigin::Schedule), ..Chat::default() };
     assert_eq!(purpose_of(&auto, "assistant"), "automation helper");
 }
+
+/// A helper still waiting for a place when the reply that asked for it is past what it may cost
+/// never starts: nothing more is asked of any model, its call says why, and the chat stops once
+/// the helper at work has answered.
+#[test]
+fn a_helper_waiting_to_start_never_starts_past_the_parents_cost() {
+    let (mut s, m, _) = ready("helpers-cost-queued");
+    priced(&mut s, &m.local, 1_000);
+    let c = send(&mut s, "Look three ways");
+    let (q, _) = question(&mut s);
+    let ask = |task: &str| (DELEGATE, json!({"task": task, "profile": m.local}));
+    reading(&mut s, q, "", &[ask("First look"), ask("Second look"), ask("Third look")], 10);
+    let asked = questions(&mut s);
+    assert_eq!(asked.len(), 2, "two at work at once");
+    reading(&mut s, asked[0].0, "", &[("find_messages", json!({"query": "storyboard"}))], 1_000);
+    assert!(questions(&mut s).is_empty(), "past the chat's cost: the third never asks");
+    reading(&mut s, asked[1].0, "Nothing in the second.", &[], 10);
+    assert!(questions(&mut s).is_empty(), "nothing more asked");
+    let parent = chat_of(&mut s, &c);
+    let third = parent.runs.iter().find(|r| r.call == "call_2").unwrap();
+    assert_eq!(third.state, RunState::Failed);
+    assert!(third.result.contains("not started"), "{}", third.result);
+    assert_eq!(s.ai.assistant.heads().filter(|h| h.parent.as_deref() == Some(c.as_str())).count(), 2, "no chat begun for it");
+    let r = &traces(&s, &c)[0];
+    assert_eq!((r.end, r.limit), (TraceEnd::Limit, Some(ReplyLimit::Money)));
+}

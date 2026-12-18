@@ -63,6 +63,19 @@ impl Session {
     /// something in it, or what its parent's model may cost for one.
     pub(in crate::session::ai::assistant) fn tree_over(&self, chat: &Chat) -> Option<ReplyLimit> {
         let (parent, profile) = self.helper_parent(chat)?;
+        self.reply_over(parent, &profile)
+    }
+
+    /// The limit chat `id`'s reply going now has reached, its helpers' work counted in it (none:
+    /// none, or no reply of its is going): a helper waiting to start for it never starts then.
+    pub(super) fn parent_over(&self, id: &str) -> Option<ReplyLimit> {
+        let parent = self.ai.assistant.chats.get(id)?;
+        self.reply_over(parent, &self.assistant_profile(parent).ok()?)
+    }
+
+    /// The limit chat `parent`'s reply going now has reached, asking `profile`: its tokens, its
+    /// time since the person last said or decided something in it, or what it may cost.
+    fn reply_over(&self, parent: &Chat, profile: &AiProfile) -> Option<ReplyLimit> {
         let used = self.ai.assistant.traces.used(&parent.id)?;
         if used.tokens > REPLY_TOKENS_MOST {
             Some(ReplyLimit::Tokens)

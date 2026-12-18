@@ -207,6 +207,13 @@ impl Session {
             self.helper_give_back(&ask.parent, &ask.call, Err(HELPERS_OFF.into()));
             return;
         }
+        // The reply that asked for it is past a limit already, what its helpers spent counted
+        // in it: it would only spend more (`spending.rs`).
+        if let Some(l) = self.parent_over(&ask.parent) {
+            let why = self.ai.assistant.chats.get(&ask.parent).map_or_else(String::new, |p| self.limit_said(p, l));
+            self.helper_give_back(&ask.parent, &ask.call, Err(format!("not started: the reply that asked for it stopped after {why}")));
+            return;
+        }
         let (scope, by_mail, origin, automation) =
             (parent.plugin_scope.clone(), parent.started_by_mail, parent.automation_origin, parent.automation.clone());
         let id = self.assistant_new(&ask.title, None);
