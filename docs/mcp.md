@@ -118,6 +118,10 @@ it, as the MailCraft beside it does: give its full path as the command.
 | `link_deal` | `session`, `credential`, `deal`, `kind`, `account`, `item` | Ask to link a deal to one of MailCraft's tasks (`task`: its uid) or a conversation (`message`: a message's key). The task or message stays where it is. Asked about in the window. |
 | `list_commands` | `search?` | MailCraft's commands: id, label, where they are, their params, whether they can run now (and why not), whether agents run them without asking, and whether they take `keys`. |
 | `execute_command` | `command`, `params?` | Runs one of them in the window, once you allow it (with agents let ask to run commands). A command that acts on the selected messages (`mail.delete`, `mail.move`, `mail.flag`…) takes `"keys"`, the messages' keys in the list shown: they're selected first, as clicks would. One that asks a server (`rules.server`, `account.vacation`) answers with what the server says, a minute at most. |
+| `propose_command` | `command`, `params?` | As `execute_command`, but never waits: it answers at once with the proposal's id and its state, `waiting` (or `ran` where Always allow covers it). You answer in the window whenever you choose, within a day. The client's own name goes with it, for the window to say. |
+| `get_proposal` | `proposal`, `waitMs?` | What came of a proposal: `waiting`, `running` (a server's answer awaited), `ran` (with what the command answered), `denied`, `failed`, `expired` (unanswered for a day), `withdrawn`, or `gone` (MailCraft closed since, or it was decided over a day ago). With `waitMs` (50,000 at most), the CLI reads it again every half second till you answer. |
+| `withdraw_proposal` | `proposal` | Takes back a proposal still waiting: nothing of it runs. One already answered keeps its answer. |
+| `list_proposals` | | The proposals MailCraft keeps, newest first, each with its command and state. |
 | `inspect` | | What the window shows: the module, folder, search, selection, the message open or being written, a dialog, an event, task, contact or person's card open in its window, the commands waiting for you. |
 | `screenshot` | | A picture of the window (PNG). |
 
@@ -129,7 +133,10 @@ its tool's own: one of another tool's, or one made up, is refused.
 The reading tools change nothing: a message read isn't marked read, the window's folder, search
 and reading pane stay as they are, and nothing is asked of a server (an organisation's directory
 included: `find_people` gives what it answered before). `list_commands`,
-`execute_command`, `inspect` and `screenshot` need MailCraft open with agents let in.
+`execute_command`, `propose_command`, `inspect` and `screenshot` need MailCraft open with agents
+let in. Proposals are kept only while MailCraft's window is open: with it closed, `get_proposal`
+answers `gone` and `list_proposals` none, and neither starts MailCraft; `propose_command` starts it
+as a command does.
 
 An agent's session credential is never kept in MailCraft: the agents' store keeps only its
 digest, and that travels with the store. A data folder copied or restored on another computer,
@@ -174,14 +181,37 @@ tables yet, and kept scripts can't reach them.
 Each command an agent wants to run is shown in a small window of its own in MailCraft, above the
 rest (a dialog you're filling in stays), MailCraft brought forward and a notification shown as it
 comes up: what it is and what it names in words (the event and its day, the message, whom to,
-the account), its params as sent under **Details**, then **Allow**, **Always allow** (that
-command, from then on), or **Deny**. The call waits for your answer, ten minutes at
-most (then nothing runs), and the agent's other calls wait with it; Deny is the agent's answer.
+the account), the name the agent's program gives itself (its own say, never proof), its params
+as sent under **Details**, then **Allow**, **Always allow**, or **Deny**. The call waits for your
+answer, ten minutes at most (then nothing runs), and the agent's other calls wait with it; Deny is
+the agent's answer.
+
+**Always allow** is offered only for a change Undo puts back, and makes a rule for outside AI
+agents (all of them: a program's name is its own say) covering that kind of change in the
+accounts it touches: moving mail into a folder of its own account (never Deleted Items or Junk
+Email), marking read or unread, flagging and follow-ups, categories, a draft saved, tasks added
+or changed, and the few commands MailCraft's own AI may be always allowed. The messages must be
+named in `keys`: a rule never covers what's selected in the window. Sending, deleting, Junk Email,
+rules, settings, events and contacts are always asked, and so is everything an agent asks after
+it heard of new mail (`fromMail`), and anything naming an account kept from agents. Agents make at
+most 30 changes, touching 500 messages, an hour unasked; past that, the rest are asked. **Pause
+Always allow** in AI settings pauses these rules too. They're listed in **File › Options › AI
+agents** and **AI settings › Always allowed**, for outside AI agents, each with **Forget**.
+
+A proposal (`propose_command`) is shown the same way, with **Later** besides: put off, it leaves
+the small window and waits in **File › Options › AI agents** under **Proposals waiting**, with
+**Show**, **Allow** and **Deny** (a script has no **Allow** there: it's read in full in the small
+window first). A command an agent waits on is asked before the proposals. Each proposal is said
+in a notification as it comes, with **Approve** only where Undo puts the change back, and
+**Open**; one naming mail of an account kept online only doesn't say what it names, and has
+**Open** alone. Proposals aren't in the assistant's **Waiting for you**. At most 32 wait at once
+(beside the commands waited on), each for a day.
 A command that may no longer run by the time you answer (agents not let ask any more, an account
 kept meanwhile) isn't run, nor one the agent took back, nor one whose agent has gone: when the
 program that asked closes or is killed, its question leaves the screen. **Always allow every
-command** lets agents run every command without asking, but these, still asked about unless you
-always allow one on its own:
+command** (set before Always allow covered outside agents, and kept as you set it) lets agents
+run every command without asking, but these, still asked about unless you always allow one on its
+own (the list of commands always allowed on their own, from before, is kept too):
 sending mail or invitations to other people (a message, a reaction, automatic replies, a meeting's
 invitations, changes or cancellation, an answer to one); adding or changing an account, its servers,
 password or addresses (a password could go to another server, mail be copied out); the web (a
@@ -258,6 +288,10 @@ the token from the file it names. Each gets one reply, `{"ok": true, "result": �
 | `agents.dealSave` | `{session, credential, deal}` | As `save_deal`: answered once you decide. |
 | `agents.dealLink` | `{session, credential, deal, kind, account, item}` | As `link_deal`: answered once you decide. |
 | `engine.commands` | `{search?}` | As `list_commands`. |
-| `engine.execute` | `{command, params}` | As `execute_command`: answered once you decide. |
+| `engine.execute` | `{command, params, client?, fromMail?}` | As `execute_command`: answered once you decide. `client` is the name the agent's program gives itself; `fromMail` true says the agent asks after it heard of new mail, which Always allow never covers. |
+| `engine.propose` | `{command, params, client?, fromMail?}` | As `propose_command`: answered at once, `{proposal, command, state}`, the result too where it ran. |
+| `engine.proposal` | `{proposal}` | As `get_proposal`, read once. |
+| `engine.proposals` | | As `list_proposals`. |
+| `engine.withdraw` | `{proposal}` | As `withdraw_proposal`. |
 | `ui.inspect` | | As `inspect`. |
 | `ui.screenshot` | | `{png, width, height}`, the picture base64. |

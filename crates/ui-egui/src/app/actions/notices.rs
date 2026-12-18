@@ -5,8 +5,9 @@
 //! decision 7): Approve, only when everything it tells of is low risk (`notice_proposals`, asked
 //! again as it's pressed), and Open, which a click on it does too, at its chat. On an open loop
 //! that needs the person: Open alone (a loop's message to approve is never approved from a
-//! notification), which a click does too, at the loop in Open loops. The system says which was
-//! pressed ([`crate::Services::notices_pressed`]).
+//! notification), which a click does too, at the loop in Open loops. On an outside AI agent's
+//! proposal: Approve only where Undo puts its change back, and Open, at the asking window. The
+//! system says which was pressed ([`crate::Services::notices_pressed`]).
 
 use mailcraft_engine::model::MessageKey;
 use mailcraft_engine::{AutomationReport, NOTICE_APPROVE_MOST, ReportSaid};
@@ -26,6 +27,8 @@ pub(crate) enum NoticeFor {
     Proposals { chat: String, calls: Vec<String> },
     /// An open loop that needs the person, by id.
     Loop(String),
+    /// An outside AI agent's proposal, waiting under this ticket (`app/agents/proposals.rs`).
+    AgentProposal(u64),
 }
 
 /// A notification's buttons, each an id and its label. One for mail of an account kept online
@@ -117,6 +120,13 @@ impl MailApp {
         self.notify_with(ctx, title, &body, NoticeFor::Loop(l.id.clone()), &proposal_buttons(false), None, false);
     }
 
+    /// A notification of an outside AI agent's proposal under `ticket`: Approve where it may be
+    /// approved from there (owner decision 7: Undo puts it back), and Open, which a click does too.
+    pub(crate) fn notify_agent_proposal(&mut self, ctx: &egui::Context, ticket: u64, body: &str, approve: bool) {
+        let buttons = proposal_buttons(approve);
+        self.notify_with(ctx, tl!("An AI agent proposes a change"), body, NoticeFor::AgentProposal(ticket), &buttons, None, false);
+    }
+
     /// Whether a run's chat holds mail of an account kept online only (issue #4).
     fn automation_private(&self, r: &AutomationReport) -> bool {
         let s = &self.session;
@@ -180,6 +190,12 @@ impl MailApp {
                 },
                 NoticeFor::Loop(id) if button == "open" => self.bring_forward(ctx, Opens::Loop(id)),
                 NoticeFor::Loop(_) => continue,
+                // Approve asked again as it's pressed: else the proposal is shown, to decide there.
+                NoticeFor::AgentProposal(ticket) if button == "approve" && self.proposal_approvable(ticket) => self.agent_decide(ticket, true, false),
+                NoticeFor::AgentProposal(ticket) => {
+                    self.bring_forward(ctx, Opens::Window);
+                    self.proposal_show(ticket);
+                }
             }
             ctx.request_repaint();
         }

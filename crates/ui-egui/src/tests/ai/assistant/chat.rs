@@ -256,7 +256,8 @@ fn what_waits_is_in_a_banner_and_in_the_expanded_rail() {
     frame(&ctx, &mut a, vec![]);
     assert_eq!(a.session.tasks("Review the agenda").len(), 1, "allowed: made");
     assert!(!has(&texts(&ctx, &mut a), "Waiting for you"), "nothing waits: no banner");
-    // An agent asks: in the rail of the expanded assistant, with Always allow.
+    // An agent asks: in the rail of the expanded assistant (no Always allow: Undo can't put
+    // switching to the calendar back, so no rule for outside agents can name it).
     a.run("options.agents", json!({"on": true}));
     a.run("options.agentsRun", json!({"on": true}));
     let AgentAnswer::Asking(_) = a.agent_request("engine.execute", &json!({"command": "view.calendar"})) else { panic!("asked") };
@@ -276,10 +277,11 @@ fn what_waits_is_in_a_banner_and_in_the_expanded_rail() {
         frame(&ctx, &mut a, vec![]);
     }
     assert_eq!(painted(&ctx, &mut a, "Waiting for you"), Some(a.ui.tokens.text), "dark: the heading in the text's colour");
-    click_top(&ctx, &mut a, "Always allow");
+    assert!(!nodes(&ctx, &mut a).iter().any(|n| n.name() == Some("Always allow")), "nothing to always allow");
+    click_top(&ctx, &mut a, "Allow");
     frame(&ctx, &mut a, vec![]);
     assert_eq!(a.session.module, mailcraft_engine::Module::Calendar, "allowed: run");
-    assert!(a.session.prefs.agents_always.iter().any(|c| c == "view.calendar"), "and always, from now on");
+    assert!(a.session.prefs.agents_always.is_empty() && a.session.prefs.ai.always.is_empty(), "allowed once");
     // German, wide and then narrow (a banner again).
     let _de = windows::layout::Dressed::new(egui::vec2(1280.0, 800.0), "de");
     let AgentAnswer::Asking(_) = a.agent_request("engine.execute", &json!({"command": "view.people"})) else { panic!("asked") };

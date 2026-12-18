@@ -2466,6 +2466,16 @@ count	occurrences	keer
 	Allow	Toestaan
 	Always allow	Altijd toestaan
 	An AI agent asks	Een AI-agent vraagt
+	Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them	Wijzigingen die Ongedaan maken terugzet en die AI-agents zonder te vragen maken, in de genoemde accounts. Nooit nadat nieuwe e-mail ze wekte
+	Always allowed for AI agents	Altijd toegestaan voor AI-agents
+	Changes AI agents proposed, waiting for your answer	Wijzigingen die AI-agents voorstelden, wachtend op uw antwoord
+	Proposals waiting	Wachtende voorstellen
+	An AI agent proposes a change	Een AI-agent stelt een wijziging voor
+	An AI agent proposes: {command}	Een AI-agent stelt voor: {command}
+	Asked after new mail arrived	Gevraagd nadat er nieuwe e-mail binnenkwam
+	Its app says it is {name}	Volgens de app is het {name}
+	It stays waiting in File › Options › AI agents	Het blijft wachten in Bestand › Opties › AI-agents
+	From now on, without asking: {rule}	Vanaf nu, zonder te vragen: {rule}
 	An AI agent wants to: {command}	Een AI-agent wil: {command}
 	An AI assistant on this computer (Claude Desktop, Claude Code…) reads your mail, calendar, tasks and people through MailCraft's MCP server, and asks here before each command it wants to run. Off, it reaches nothing.	Een AI-assistent op deze computer (Claude Desktop, Claude Code…) leest je e-mail, agenda, taken en contacten via de MCP-server van MailCraft, en vraagt hier vóór elke opdracht die hij wil uitvoeren. Uit bereikt hij niets.
 	Commands agents run without asking first	Opdrachten die agents uitvoeren zonder eerst te vragen
@@ -3705,6 +3715,7 @@ count	occurrences	keer
 	Changing tasks	Taken wijzigen
 	Running “{command}”	‘{command}’ uitvoeren
 	in chats	in chats
+	for outside AI agents	voor AI-agents van buiten
 	in automation “{name}”	in automatisering ‘{name}’
 	{change} in {accounts}, {where}	{change} in {accounts}, {where}
 	Always allow this	Dit altijd toestaan

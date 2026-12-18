@@ -2466,6 +2466,16 @@ count	occurrences	פעמים
 	Allow	אפשר
 	Always allow	אפשר תמיד
 	An AI agent asks	סוכן בינה מלאכותית מבקש
+	Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them	שינויים שביטול מחזיר, שסוכני בינה מלאכותית עושים בלי לשאול, בחשבונות שצוינו. אף פעם לא אחרי שדואר חדש העיר אותם
+	Always allowed for AI agents	מותר תמיד לסוכני בינה מלאכותית
+	Changes AI agents proposed, waiting for your answer	שינויים שסוכני בינה מלאכותית הציעו, ממתינים לתשובתך
+	Proposals waiting	הצעות ממתינות
+	An AI agent proposes a change	סוכן בינה מלאכותית מציע שינוי
+	An AI agent proposes: {command}	סוכן בינה מלאכותית מציע: {command}
+	Asked after new mail arrived	התבקש אחרי שהגיע דואר חדש
+	Its app says it is {name}	היישום שלו אומר שהוא {name}
+	It stays waiting in File › Options › AI agents	הוא ממתין בקובץ › אפשרויות › סוכני בינה מלאכותית
+	From now on, without asking: {rule}	מעכשיו, בלי לשאול: {rule}
 	An AI agent wants to: {command}	סוכן בינה מלאכותית רוצה: {command}
 	An AI assistant on this computer (Claude Desktop, Claude Code…) reads your mail, calendar, tasks and people through MailCraft's MCP server, and asks here before each command it wants to run. Off, it reaches nothing.	עוזר בינה מלאכותית במחשב הזה (Claude Desktop, ‏Claude Code…) קורא את הדואר, היומן, המשימות ואנשי הקשר שלך דרך שרת ה-MCP של MailCraft, ושואל כאן לפני כל פקודה שהוא רוצה להריץ. כשזה כבוי, הוא לא מגיע לשום דבר.
 	Commands agents run without asking first	פקודות שסוכנים מריצים בלי לשאול קודם
@@ -3705,6 +3715,7 @@ count	occurrences	פעמים
 	Changing tasks	שינוי משימות
 	Running “{command}”	הפעלת „{command}”
 	in chats	בשיחות
+	for outside AI agents	לסוכני בינה מלאכותית חיצוניים
 	in automation “{name}”	באוטומציה „{name}”
 	{change} in {accounts}, {where}	{change} ב־{accounts}, {where}
 	Always allow this	לאפשר זאת תמיד

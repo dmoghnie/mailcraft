@@ -27,8 +27,10 @@ use files::dropped;
 pub(crate) use files::folder_backups;
 
 pub use actions::{Action, PrintWhat};
+#[cfg(test)]
+pub(crate) use agents::proposals;
 pub use agents::{AGENTS_OFF, AgentAnswer, AgentLogLine, AgentOutcome, AgentStoreRefusal, Agents};
-pub(crate) use agents::{agent_who, verdict_words};
+pub(crate) use agents::{agent_who, asked_how, verdict_words};
 pub use alt_code::alt_codes;
 pub(crate) use bodies::Bodies;
 pub use boot::BootCard;

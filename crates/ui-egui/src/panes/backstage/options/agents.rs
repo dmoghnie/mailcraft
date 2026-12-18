@@ -1,10 +1,14 @@
 //! Options' AI agents card (issue #255): whether agents may use MailCraft through its MCP server,
-//! how they connect, and the commands they run without asking. What they asked lately is in File
-//! › Info ([`log`]).
+//! how they connect, the proposals waiting for an answer, and what they do without asking: the
+//! changes Always allow covers for them (design G), and their older list of commands. What they
+//! asked lately is in File › Info ([`log`]).
 
 use super::*;
+use crate::panes::assistant::{allowed_accounts_said, allowed_action_said};
+use mailcraft_engine::allowing::AllowSource;
 
-pub(super) fn agents(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+pub(super) fn agents(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let t = &st.tokens;
     card(ui, t, tl!("AI agents"), None, |ui| {
         let about = tl!(
             "An AI assistant on this computer (Claude Desktop, Claude Code…) reads your mail, calendar, tasks and people through MailCraft's MCP server, and asks here before each command it wants to run. Off, it reaches nothing."
@@ -82,6 +86,8 @@ pub(super) fn agents(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action
                 }
             }
         }
+        proposals(st, ui, acts);
+        always_rules(s, t, ui, acts);
         if !s.prefs.agents_always.is_empty() {
             setting(ui, t, false, tl!("Run without asking"), Some(tl!("Commands agents run without asking first")), |_| {});
             // Each one by its name, its id below it, as the commands are listed to agents.
@@ -95,6 +101,56 @@ pub(super) fn agents(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action
             }
         }
     });
+}
+
+/// The proposals agents made that wait for the person, each with Show, Allow (but a script, read
+/// in full in the asking window first) and Deny.
+fn proposals(st: &UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let t = &st.tokens;
+    let waiting: Vec<_> = st.agents.proposals.waiting().filter_map(|ticket| st.agents.asks.iter().find(|a| a.ticket == ticket)).collect();
+    if waiting.is_empty() {
+        return;
+    }
+    setting(ui, t, false, tl!("Proposals waiting"), Some(tl!("Changes AI agents proposed, waiting for your answer")), |_| {});
+    for ask in waiting {
+        let what = tf!("An AI agent proposes: {command}", command = tl!(ask.label));
+        let about = ask.about.iter().cloned().chain(crate::app::asked_how(&ask.origin)).collect::<Vec<_>>().join("\n");
+        ui.push_id(("agent-proposal", ask.ticket), |ui| {
+            setting(ui, t, false, &what, Some(&about), |ui| {
+                if super::ai::button(ui, &what, tl!("Deny"), true).clicked() {
+                    acts.push(Action::AgentProposal(ask.ticket, Some(false)));
+                }
+                // A script is read in full in the asking window before it's allowed: Show alone.
+                if !ask.read_there() && super::ai::button(ui, &what, tl!("Allow"), true).clicked() {
+                    acts.push(Action::AgentProposal(ask.ticket, Some(true)));
+                }
+                if super::ai::button(ui, &what, tl!("Show"), true).clicked() {
+                    acts.push(Action::AgentProposal(ask.ticket, None));
+                }
+            });
+        });
+    }
+}
+
+/// The Always allow rules for outside agents: each change and the accounts it covers, with Forget.
+fn always_rules(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let rules: Vec<_> = s.prefs.ai.always.iter().filter(|r| r.source == AllowSource::OutsideAgents).collect();
+    if rules.is_empty() {
+        return;
+    }
+    let about = tl!("Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them");
+    setting(ui, t, false, tl!("Always allowed for AI agents"), Some(about), |_| {});
+    for (i, r) in rules.into_iter().enumerate() {
+        let change = allowed_action_said(s, &r.action);
+        let accounts = allowed_accounts_said(s, &r.accounts);
+        ui.push_id(("agent-always", i), |ui| {
+            setting(ui, t, false, &change, Some(&accounts), |ui| {
+                if super::ai::button(ui, &change, tl!("Forget"), true).clicked() {
+                    acts.push(Action::Run("assistant.allow", json!({"action": r.action, "accounts": r.accounts, "source": r.source, "on": false})));
+                }
+            });
+        });
+    }
 }
 
 /// What agents asked lately, and what came of it (File › Info): the newest first.

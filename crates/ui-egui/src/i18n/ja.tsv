@@ -2466,6 +2466,16 @@ count	occurrences	回
 	Allow	許可
 	Always allow	常に許可
 	An AI agent asks	AI エージェントからの確認
+	Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them	元に戻すで戻せる変更で、AI エージェントが指定のアカウントで確認なしに行うもの。新着メールで起動された後は行いません
+	Always allowed for AI agents	AI エージェントに常に許可
+	Changes AI agents proposed, waiting for your answer	AI エージェントが提案し、あなたの回答を待っている変更
+	Proposals waiting	待機中の提案
+	An AI agent proposes a change	AI エージェントが変更を提案しています
+	An AI agent proposes: {command}	AI エージェントの提案: {command}
+	Asked after new mail arrived	新着メールの後に依頼されました
+	Its app says it is {name}	そのアプリの自己申告: {name}
+	It stays waiting in File › Options › AI agents	ファイル › オプション › AI エージェントで待機し続けます
+	From now on, without asking: {rule}	今後は確認なしで: {rule}
 	An AI agent wants to: {command}	AI エージェントの依頼: {command}
 	An AI assistant on this computer (Claude Desktop, Claude Code…) reads your mail, calendar, tasks and people through MailCraft's MCP server, and asks here before each command it wants to run. Off, it reaches nothing.	このコンピューターの AI アシスタント (Claude Desktop、Claude Code…) が MailCraft の MCP サーバーを通じてメール、予定表、タスク、連絡先を読み取り、実行したいコマンドごとにここで確認します。オフにすると何にもアクセスできません。
 	Commands agents run without asking first	エージェントが確認なしで実行するコマンド
@@ -3706,6 +3716,7 @@ count	occurrences	回
 	Changing tasks	タスクの変更
 	Running “{command}”	「{command}」の実行
 	in chats	チャットで
+	for outside AI agents	外部の AI エージェント向け
 	in automation “{name}”	自動化「{name}」で
 	{change} in {accounts}, {where}	{change}（{accounts}、{where}）
 	Always allow this	これを常に許可

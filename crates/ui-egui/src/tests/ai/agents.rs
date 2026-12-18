@@ -53,16 +53,29 @@ fn agents_wait_for_the_user_before_running_a_command() {
     let decided = a.agent_decisions();
     assert!(matches!(decided.as_slice(), [(_, Err(e))] if e.contains("didn't allow")), "{decided:?}");
     assert_eq!(a.session.module, mailcraft_engine::Module::Calendar);
-    // Always allowed: run at once from then on.
-    let AgentAnswer::Asking(_) = a.agent_request("engine.execute", &json!({"command": "view.mail"})) else { panic!("asked") };
+    // Always allow is offered only for a change Undo puts back, which a rule for outside agents
+    // names (design G): flagging the messages named, from then on in their account.
+    let AgentAnswer::Asking(t) = a.agent_request("engine.execute", &json!({"command": "view.mail"})) else { panic!("asked") };
+    frame(&ctx, &mut a, vec![]);
+    assert!(!drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0)).iter().any(|s| s == "Always allow"), "none for a view");
+    a.agent_decide(t, true, false);
+    a.agent_decisions();
+    a.run("folder.open", json!({"account": "sample", "folder": "INBOX"}));
+    let flag = json!({"command": "mail.flag", "params": {"keys": [a.session.list[0].key.to_id()]}});
+    let AgentAnswer::Asking(_) = a.agent_request("engine.execute", &flag) else { panic!("asked") };
     frame(&ctx, &mut a, vec![]);
     click_named(&ctx, &mut a, "Always allow");
     frame(&ctx, &mut a, vec![]);
     assert!(a.agent_decisions().first().is_some_and(|(_, r)| r.is_ok()));
-    assert_eq!(a.session.prefs.agents_always, ["view.mail"]);
+    let rule = a.session.prefs.ai.always.first().cloned().unwrap();
+    assert_eq!((rule.action, rule.source), (mailcraft_engine::allowing::Allowable::Flag, mailcraft_engine::allowing::AllowSource::OutsideAgents));
+    assert!(a.session.prefs.agents_always.is_empty(), "their older list is left as it was");
+    assert!(matches!(a.agent_request("engine.execute", &flag), AgentAnswer::Now(Ok(_))), "run at once from then on");
     a.run("view.calendar", json!({}));
-    assert!(matches!(a.agent_request("engine.execute", &json!({"command": "view.mail"})), AgentAnswer::Now(Ok(_))));
-    assert_eq!(a.session.module, mailcraft_engine::Module::Mail);
+    assert!(matches!(a.agent_request("engine.execute", &json!({"command": "view.mail"})), AgentAnswer::Asking(_)));
+    a.agents_refuse_all(crate::AGENTS_OFF);
+    a.agent_decisions();
+    a.run("view.mail", json!({}));
     // Their own settings, a command that starts a program, one there isn't, params that aren't
     // an object: refused at once.
     for (cmd, params) in [

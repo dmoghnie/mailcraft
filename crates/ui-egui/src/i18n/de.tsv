@@ -2469,6 +2469,16 @@ count	occurrences	Terminen
 	Allow	Zulassen
 	Always allow	Immer zulassen
 	An AI agent asks	Ein KI-Agent fragt
+	Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them	Änderungen, die sich rückgängig machen lassen und die KI-Agenten ohne Nachfrage in den genannten Konten vornehmen. Nie, nachdem neue E-Mails sie geweckt haben
+	Always allowed for AI agents	Für KI-Agenten immer erlaubt
+	Changes AI agents proposed, waiting for your answer	Von KI-Agenten vorgeschlagene Änderungen, die auf Ihre Antwort warten
+	Proposals waiting	Wartende Vorschläge
+	An AI agent proposes a change	Ein KI-Agent schlägt eine Änderung vor
+	An AI agent proposes: {command}	Ein KI-Agent schlägt vor: {command}
+	Asked after new mail arrived	Nach Eingang neuer E-Mails angefragt
+	Its app says it is {name}	Laut seiner App ist es {name}
+	It stays waiting in File › Options › AI agents	Es wartet weiter unter Datei › Optionen › KI-Agenten
+	From now on, without asking: {rule}	Ab jetzt ohne Nachfrage: {rule}
 	An AI agent wants to: {command}	Ein KI-Agent möchte: {command}
 	An AI assistant on this computer (Claude Desktop, Claude Code…) reads your mail, calendar, tasks and people through MailCraft's MCP server, and asks here before each command it wants to run. Off, it reaches nothing.	Ein KI-Assistent auf diesem Computer (Claude Desktop, Claude Code…) liest Ihre E-Mails, Ihren Kalender, Ihre Aufgaben und Kontakte über den MCP-Server von MailCraft und fragt hier vor jedem Befehl, den er ausführen möchte. Ausgeschaltet erreicht er nichts.
 	Commands agents run without asking first	Befehle, die Agenten ohne vorherige Nachfrage ausführen
@@ -3710,6 +3720,7 @@ count	occurrences	Terminen
 	Changing tasks	Aufgaben ändern
 	Running “{command}”	„{command}“ ausführen
 	in chats	in Chats
+	for outside AI agents	für KI-Agenten außerhalb von MailCraft
 	in automation “{name}”	in der Automatisierung „{name}“
 	{change} in {accounts}, {where}	{change} in {accounts}, {where}
 	Always allow this	Dies immer zulassen

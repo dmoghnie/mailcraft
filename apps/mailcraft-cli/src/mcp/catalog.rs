@@ -144,6 +144,7 @@ pub(super) fn list() -> Vec<Value> {
     tools.extend(deals::list());
     #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
     tools.extend(sessions::list());
+    tools.extend(super::proposals::list());
     tools.push(read("screenshot", "Picture of MailCraft", "A picture of MailCraft's window as it is now (PNG).", none));
     tools
 }

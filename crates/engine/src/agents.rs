@@ -89,6 +89,8 @@ const IDLE_PERSON_ONLY_SAID: &str =
 const MEMORY_PERSON_ONLY_SAID: &str =
     "What MailCraft's AI remembers is the person's to see and change (AI settings › Memory): outside AI agents don't read it";
 
+pub mod always;
+
 pub use crate::agent_catalog::{AGENT_TOOLS, AgentTool, DEAL_CHANGES, DEAL_READS, SCRIPT_STORE, TASK_CHANGES, TASK_HOLDS, TASK_READS};
 
 /// The tools' definitions as MCP lists them (`name`, `title`, `description`, `inputSchema`, read

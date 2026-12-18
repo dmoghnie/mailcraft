@@ -6,8 +6,9 @@ use serde_json::Value;
 use super::*;
 
 impl MailApp {
-    /// Whether agents run `command` with `params` without the window asking first: always
-    /// allowed on its own, or every command is, and it isn't one still asked about
+    /// Whether agents run `command` with `params` without the window asking first, by their older
+    /// list (kept as the person set it, owner decision 16): always allowed on its own, or every
+    /// command is, and it isn't one still asked about
     /// ([`mailcraft_engine::CommandSpec::asks`]). Without `params`, one that may be is taken as
     /// being.
     pub(super) fn agent_runs_unasked(&self, command: &str, params: Option<&Value>) -> bool {

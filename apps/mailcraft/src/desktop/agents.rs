@@ -543,7 +543,8 @@ mod tests {
             );
             answer.recv_timeout(Duration::from_millis(100)).ok()
         };
-        let mut asks: Vec<&str> = vec!["engine.execute", "agents.scriptPropose", "agents.scriptRun", "ui.inspect", "ui.screenshot"];
+        let mut asks: Vec<&str> =
+            vec!["engine.execute", "engine.propose", "engine.withdraw", "agents.scriptPropose", "agents.scriptRun", "ui.inspect", "ui.screenshot"];
         asks.extend([
             "agents.scratchWrite",
             "agents.sessionCreate",
@@ -569,6 +570,15 @@ mod tests {
         let mut window = Channel::new(None);
         assert_eq!(send(&mut window, &mut app, "engine.execute", json!({"command": "view.calendar"})), None, "waits for the person");
         assert_eq!(window.asking.len(), 1);
+        // A proposal is answered at once: what came of it is read later, its connection gone.
+        let made = send(&mut window, &mut app, "engine.propose", json!({"command": "view.people"})).expect("answered at once");
+        assert_eq!(made["result"]["state"], "waiting", "{made}");
+        assert_eq!(window.asking.len(), 1, "nothing of it waits on the channel");
+        let id = made["result"]["proposal"].clone();
+        // The person allows it (its ticket the window's next after the command's).
+        app.agent_decide(window.asking[0].0 + 1, true, false);
+        let read = send(&mut window, &mut app, "engine.proposal", json!({"proposal": id})).expect("answered");
+        assert_eq!(read["result"]["state"], "ran", "{read}");
     }
 
     #[test]

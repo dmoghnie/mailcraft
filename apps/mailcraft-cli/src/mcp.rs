@@ -16,6 +16,7 @@
 
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod deals;
+mod proposals;
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod scripts;
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
@@ -193,6 +194,8 @@ fn reads_only(method: &str) -> bool {
             | "agents.sqlQuery"
             | "agents.deals"
             | "engine.commands"
+            | "engine.proposal"
+            | "engine.proposals"
             | "ui.inspect"
             | "ui.screenshot"
     )
@@ -207,6 +210,9 @@ fn window_request(name: &str, args: &Value) -> (&'static str, Value) {
     let text = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
     if let Some(method) = channel_tool(name).or_else(|| table_tool(name)) {
         return (method, args.clone());
+    }
+    if let Some(method) = proposals::method(name) {
+        return (method, proposals::params(name, args));
     }
     match name {
         "execute_command" => {
@@ -270,6 +276,9 @@ struct MailTools {
     /// How MailCraft is started for a tool only its window has (`None`: it isn't, and the call
     /// says to open it).
     starting: Option<start::Starting>,
+    /// The name the client gave itself as it began (`initialize`), sent with each command so the
+    /// window can say it: the client's own say, never proof of who it is.
+    client: Option<String>,
 }
 
 impl MailTools {
@@ -281,6 +290,7 @@ impl MailTools {
             cancelled: Arc::default(),
             organisation: mailcraft_engine::policy::Organisation::default(),
             starting: None,
+            client: None,
         }
     }
 
@@ -418,7 +428,11 @@ impl MailTools {
 
     /// Whether the tool `name` is only the open window's.
     fn needs_window(name: &str) -> bool {
-        WINDOW_TOOLS.contains(&name) || channel_tool(name).is_some() || table_tool(name).is_some() || tasks::method(name).is_some()
+        WINDOW_TOOLS.contains(&name)
+            || channel_tool(name).is_some()
+            || table_tool(name).is_some()
+            || tasks::method(name).is_some()
+            || proposals::method(name).is_some()
     }
 
     /// MailCraft's window letting agents in, for the tool `name` that needs it (one that
@@ -486,10 +500,16 @@ impl MailTools {
     fn run(&mut self, name: &str, args: &Value) -> Result<Value, String> {
         let cancelled = self.cancelled.clone();
         let window = self.find_window()?.is_some();
+        if !window && let Some(answer) = proposals::without_window(name, args) {
+            return answer;
+        }
         if !window && !Self::needs_window(name) {
             return self.here(name, args);
         }
-        let (method, params) = window_request(name, args);
+        let (method, mut params) = window_request(name, args);
+        if let (Some(client), "engine.execute" | "engine.propose") = (&self.client, method) {
+            params["client"] = json!(client);
+        }
         if !window {
             self.start_window(name, !reads_only(method))?;
         }
@@ -507,10 +527,22 @@ impl MailTools {
                 };
                 Self::ask_window(w, &cancelled, method, params)
             }
+            asked if name == proposals::GET => self.proposal_waited(args, asked),
             asked => asked,
         }
     }
+
+    /// The name the client gives itself in `initialize`'s `clientInfo` (its title, else its
+    /// name), kept to send with commands: one line, cut short.
+    fn met(&mut self, initialize: &Value) {
+        let info = &initialize["params"]["clientInfo"];
+        let named = |k: &str| info.get(k).and_then(Value::as_str).map(str::trim).filter(|n| !n.is_empty() && !n.chars().any(char::is_control));
+        self.client = named("title").or_else(|| named("name")).map(|n| n.chars().take(CLIENT_CHARS).collect());
+    }
 }
+
+/// The most characters of the client's own name sent on.
+const CLIENT_CHARS: usize = 60;
 
 impl Tools for MailTools {
     fn instructions(&self) -> String {
@@ -521,8 +553,9 @@ impl Tools for MailTools {
          cursor). With MailCraft open and AI agents let in \
          (File › Options › AI agents), list_commands lists what it can do, and execute_command runs one where the user \
          lets agents ask to run commands: MailCraft asks the user in its window first, so a command may wait for their \
-         answer, and Deny is an answer to respect. inspect says what its window shows, screenshot shows it. Accounts the \
-         user keeps from agents are left out of everything."
+         answer, and Deny is an answer to respect. propose_command asks the same without waiting: read what came of it \
+         with get_proposal. inspect says what its window shows, screenshot shows it. Accounts the user keeps from agents \
+         are left out of everything."
             .into()
     }
 

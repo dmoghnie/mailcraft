@@ -2,8 +2,10 @@
 //! control channel the desktop app serves while the user lets agents in (File › Options › AI
 //! agents). What reads (the agents' tools, the commands there are, what the window shows) is
 //! answered at once and changes nothing. A command waits for the user, in a small window of its
-//! own above the rest (a dialog being filled in stays): Allow, Always allow (that command, from
-//! then on), or Deny. What agents asked, and what came of it, is listed in File › Info.
+//! own above the rest (a dialog being filled in stays): Allow, Always allow (that kind of change in
+//! those accounts, from then on, where Undo puts it back: `always.rs`), or Deny; a proposal, which
+//! the agent doesn't wait on, also Later (`proposals.rs`). What agents asked, and what came of it,
+//! is listed in File › Info.
 
 use std::collections::VecDeque;
 
@@ -45,6 +47,14 @@ pub struct AgentAsk {
     pub about: Vec<String>,
     /// The details are shown at once: a script the person reads before answering.
     pub open: bool,
+    /// Who asked, as the agent says, and how: after arriving mail woke it, or as a proposal.
+    pub(crate) origin: Origin,
+    /// The rule Always allow would add for agents outside MailCraft (`always.rs`): none where
+    /// Undo couldn't put it back, and the asking window offers no Always allow.
+    pub(crate) offer: Option<mailcraft_engine::allowing::Offer>,
+    /// A proposal the person put off (Later): out of the asking window, still waiting in File ›
+    /// Options › AI agents.
+    pub(crate) later: bool,
     claim: std::sync::Arc<dyn Fn() -> bool + Send + Sync>,
 }
 
@@ -140,6 +150,10 @@ pub struct Agents {
     announced: u64,
     /// Commands run whose answer is the server's, awaited ([`SETTLES`]).
     settling: Vec<Settling>,
+    /// Proposals agents made, waiting or decided ([`proposals`]).
+    pub(crate) proposals: proposals::Proposals,
+    /// What agents made unasked under Always allow this hour ([`always`]).
+    tally: mailcraft_engine::agents::always::HourTally,
     /// Agents' script drafts the person kept (`Some(true)`), rejected (`Some(false)`) or never
     /// answered (`None`), for the agents' store to record.
     #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
@@ -188,9 +202,12 @@ fn store_action(method: &str) -> Option<&'static str> {
     }
 }
 
+mod always;
 mod asking_window;
+pub(crate) use asking_window::{Origin, asked_how};
 mod deals;
 mod gate;
+pub(crate) mod proposals;
 mod script_calls;
 mod sessions;
 mod tasks;
@@ -348,7 +365,11 @@ impl MailApp {
                 self.agent_script_request(claim, method, params)
             }
             "engine.execute" if store_action(&text("command")).is_some() => AgentAnswer::Now(Err("use the dedicated agent tool".into())),
-            "engine.execute" => self.agent_execute(claim, &text("command"), params.get("params").cloned().unwrap_or_else(|| json!({}))),
+            "engine.execute" => {
+                let origin = Origin::of(params);
+                self.agent_execute_as(claim, &text("command"), params.get("params").cloned().unwrap_or_else(|| json!({})), origin)
+            }
+            m if proposals::METHODS.contains(&m) => AgentAnswer::Now(self.agent_proposal_request(m, params)),
             other => AgentAnswer::Now(Err(format!("unknown method `{other}`"))),
         }
     }
@@ -375,6 +396,19 @@ impl MailApp {
     /// A command an agent asks to run: at once when the user always allows it
     /// ([`MailApp::agent_runs_unasked`]), else asked about.
     fn agent_execute(&mut self, claim: std::sync::Arc<dyn Fn() -> bool + Send + Sync>, command: &str, params: Value) -> AgentAnswer {
+        self.agent_execute_as(claim, command, params, Origin::default())
+    }
+
+    /// [`Self::agent_execute`] of a request from `origin`: never run unasked after arriving mail
+    /// woke the agent; run unasked under the agents' own older list, or a rule of Always allow
+    /// for outside agents ([`always`]); else asked, with the rule Always allow would add.
+    fn agent_execute_as(
+        &mut self,
+        claim: std::sync::Arc<dyn Fn() -> bool + Send + Sync>,
+        command: &str,
+        params: Value,
+        origin: Origin,
+    ) -> AgentAnswer {
         if !params.is_object() {
             return AgentAnswer::Now(Err("a command's params are an object".into()));
         }
@@ -382,9 +416,14 @@ impl MailApp {
             Ok(label) => label,
             Err(e) => return AgentAnswer::Now(Err(e)),
         };
-        if store_action(command).is_none() && self.agent_runs_unasked(command, Some(&params)) {
+        let listed = !origin.from_mail && self.agent_runs_unasked(command, Some(&params));
+        let ruled = if listed || store_action(command).is_some() { None } else { self.agent_always_covers(command, &params, origin.from_mail) };
+        if store_action(command).is_none() && (listed || ruled.is_some()) {
             if !claim() {
                 return AgentAnswer::Now(Err("the request expired or was cancelled".into()));
+            }
+            if let Some(messages) = ruled {
+                self.agent_always_counted(messages);
             }
             let ran = self.agent_run(command, &params);
             if awaits_server(command, &ran) {
@@ -397,7 +436,15 @@ impl MailApp {
         }
         let shown = shown_params(&params);
         let about = self.described(&params);
-        self.agent_ask(claim, command, label, params, Shown { text: shown, about, open: false })
+        let offer = if store_action(command).is_none() { self.session.outside_offer(command, &params, origin.from_mail) } else { None };
+        let asked = self.agent_ask(claim, command, label, params, Shown { text: shown, about, open: false });
+        if let AgentAnswer::Asking(ticket) = &asked
+            && let Some(ask) = self.ui.agents.asks.iter_mut().find(|a| a.ticket == *ticket)
+        {
+            ask.origin = origin;
+            ask.offer = offer;
+        }
+        asked
     }
 
     /// Put a request to the user: it waits for their answer under the ticket returned.
@@ -409,13 +456,25 @@ impl MailApp {
         params: Value,
         shown: Shown,
     ) -> AgentAnswer {
-        if self.ui.agents.asks.len() >= ASKS_MAX {
+        if self.ui.agents.asks.iter().filter(|a| a.origin.proposal.is_none()).count() >= ASKS_MAX {
             return AgentAnswer::Now(Err("too many commands are waiting for the user's answer".into()));
         }
         self.ui.agents.next = self.ui.agents.next.wrapping_add(1);
         let ticket = self.ui.agents.next;
         let Shown { text, about, open } = shown;
-        self.ui.agents.asks.push(AgentAsk { ticket, command: command.to_string(), label, params, shown: text, about, open, claim });
+        self.ui.agents.asks.push(AgentAsk {
+            ticket,
+            command: command.to_string(),
+            label,
+            params,
+            shown: text,
+            about,
+            open,
+            origin: Origin::default(),
+            offer: None,
+            later: false,
+            claim,
+        });
         AgentAnswer::Asking(ticket)
     }
 
@@ -521,7 +580,7 @@ impl MailApp {
                 Ok(_) if store_action(&ask.command).is_some() => Ok(Value::Null),
                 Ok(_) => {
                     if always {
-                        let _ = self.session.run("options.agentsAlways", &json!({"allow": ask.command}));
+                        self.agent_always_from(&ask);
                     }
                     let ran = self.agent_run(&ask.command, &ask.params);
                     if awaits_server(&ask.command, &ran) {
@@ -536,6 +595,9 @@ impl MailApp {
                 }
             }
         } else {
+            if ask.origin.proposal.is_some() {
+                self.ui.agents.proposals.denied(ticket);
+            }
             self.agent_log(ask.command.clone(), AgentOutcome::Denied);
             Err(format!("the user didn't allow `{}`", ask.command))
         };
@@ -544,6 +606,7 @@ impl MailApp {
 
     /// The answers the user gave since the last call, each under its ticket.
     pub fn agent_decisions(&mut self) -> Vec<(u64, Result<Value, String>)> {
+        self.proposals_take_decided();
         std::mem::take(&mut self.ui.agents.decided)
     }
 

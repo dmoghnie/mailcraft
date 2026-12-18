@@ -112,7 +112,9 @@ fn waiting(s: &Session, st: &UiState, shown: Option<&str>) -> Vec<Item> {
         let chat = Some((head.id.clone(), head.title.clone()));
         out.push(Item { chat, what: tl!("Needs your approval").to_string(), about: Vec::new(), by: By::Open, kind });
     }
-    for ask in &st.agents.asks {
+    // An outside agent's proposal waits in the asking window and File › Options › AI agents
+    // alone, never here (design G's default).
+    for ask in st.agents.asks.iter().filter(|a| a.origin.proposal.is_none()) {
         let what = tf!("An AI agent wants to: {command}", command = tl!(ask.label));
         let by = By::Ticket(Ticket { ticket: ask.ticket, always: ask.offers_always(), there: ask.read_there() });
         out.push(Item { chat: None, what, about: ask.about.clone(), by, kind: Segment::Agents });

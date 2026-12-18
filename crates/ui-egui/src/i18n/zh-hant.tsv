@@ -2478,6 +2478,16 @@ count	occurrences	次
 	Allow	允許
 	Always allow	一律允許
 	An AI agent asks	AI 代理請求
+	Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them	可以復原的變更，由 AI 代理在所列帳戶中無需詢問即可進行。被新郵件喚醒後則不會
+	Always allowed for AI agents	始終允許 AI 代理
+	Changes AI agents proposed, waiting for your answer	AI 代理提議的、等待你答覆的變更
+	Proposals waiting	等待中的提議
+	An AI agent proposes a change	一個 AI 代理提議了一項變更
+	An AI agent proposes: {command}	一個 AI 代理提議：{command}
+	Asked after new mail arrived	在新郵件送達後提出
+	Its app says it is {name}	其應用程式自稱為 {name}
+	It stays waiting in File › Options › AI agents	它會在「檔案 › 選項 › AI 代理」中繼續等待
+	From now on, without asking: {rule}	從現在起無需詢問：{rule}
 	An AI agent wants to: {command}	AI 代理想要：{command}
 	An AI assistant on this computer (Claude Desktop, Claude Code…) reads your mail, calendar, tasks and people through MailCraft's MCP server, and asks here before each command it wants to run. Off, it reaches nothing.	這台電腦上的 AI 助理（Claude Desktop、Claude Code…）透過 MailCraft 的 MCP 伺服器讀取你的郵件、行事曆、工作和聯絡人，並在執行每個指令前先在這裡詢問。關閉後它無法存取任何內容。
 	Commands agents run without asking first	代理不經詢問即執行的指令
@@ -3718,6 +3728,7 @@ count	occurrences	次
 	Changing tasks	變更任務
 	Running “{command}”	執行「{command}」
 	in chats	在對話中
+	for outside AI agents	用於外部 AI 代理
 	in automation “{name}”	在自動化「{name}」中
 	{change} in {accounts}, {where}	{change}（{accounts}，{where}）
 	Always allow this	一律允許此操作
