@@ -191,6 +191,23 @@ fn an_index_pass_adds_what_may_be_missing() {
     drop(s);
 }
 
+/// A pass run as the indexer runs it reads a message's files too: a word only in one of the
+/// proof's files is in the index, and each doc with files says they were read. Read without
+/// them, every message with files was read again by each later pass over its folder.
+#[test]
+fn a_pass_reads_the_files_as_the_indexer_does() {
+    let s = sample_session("search-pass-files");
+    let a = sample::SAMPLE_ACCOUNT;
+    index_now(&s, a);
+    let store = s.store.as_ref().unwrap();
+    let mut r = mailcraft_store::search::Reader::open(store, a).unwrap().unwrap();
+    assert_eq!(r.word(store, mailcraft_store::search::Field::Body, "bleed").unwrap().count(), 1, "in proof-notes.txt alone");
+    let w = mailcraft_store::search::Writer::open(store, a).unwrap();
+    let docs = w.docs_by_folder();
+    let with_files: Vec<_> = docs.values().flat_map(|d| d.values()).filter(|i| i.source && i.files == Some(true)).collect();
+    assert!(!with_files.is_empty() && with_files.iter().all(|i| i.files_read), "{with_files:?}");
+}
+
 /// A Search Folder opened on an account with no index yet reads no message: its summaries are
 /// searched, the rest may be missing.
 #[test]

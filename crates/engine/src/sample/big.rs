@@ -257,14 +257,14 @@ pub struct IndexPass {
 
 /// Bring `account`'s search index up to its mail (any account's, not only the big mailbox's) in
 /// one pass on this thread, as the indexer does it (`mailcraft-net`'s `worker::indexing`):
-/// every message not in it read and added, the summaries found wrong about carrying files put
-/// right (their folders looked at again by the next pass), the folders marked. Its merges, which
-/// go by the clock, are left to the next pass.
+/// every message not in it read and added with its files' text, the summaries found wrong about
+/// carrying files put right (their folders looked at again by the next pass), the folders
+/// marked. Its merges, which go by the clock, are left to the next pass.
 pub fn index(store: &Store, account: &str) -> Result<IndexPass, StoreError> {
     let mut p = mailcraft_store::search::Pass::start(store, account, &[])?;
     let adds = p.adds().clone();
     for (i, m) in adds.iter().enumerate() {
-        let doc = store.read_body(&m.key).map(|raw| mailcraft_mime::index_doc(&raw));
+        let doc = store.read_body(&m.key).map(|raw| mailcraft_mime::index_doc_with_files(&raw));
         p.add(store, i, doc.as_ref())?;
     }
     let files = p.take_files();

@@ -132,7 +132,9 @@ async fn walk(sh: &Rcs, store: &Store, account: &str, p: &mut Pass) -> StoreResu
     while i < p.adds().len() && !stopped(sh) {
         let doc = p.adds().get(i).and_then(|m| store.read_body(&m.key)).map(|raw| {
             bytes = bytes.saturating_add(raw.len());
-            mime::index_doc(&raw)
+            // With its files' text, as the desktop's indexer reads it: a doc without it
+            // (`FILES_READ`) is read again by every later pass over its folder.
+            mime::index_doc_with_files(&raw)
         });
         p.add(store, i, doc.as_ref())?;
         (i, units) = (i + 1, units + 1);
