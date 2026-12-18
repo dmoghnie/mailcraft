@@ -22,7 +22,7 @@ mod sent;
 mod skills;
 mod sources;
 mod trace;
-mod waiting;
+pub(super) mod waiting;
 
 /// A tool's result as the model is given it, without the marks that fence mail off as data
 /// (`looking/fence.rs`).

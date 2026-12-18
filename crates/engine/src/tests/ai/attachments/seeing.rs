@@ -223,3 +223,38 @@ fn past_the_replys_cost_the_chat_stops_after_the_pictures() {
     let run = held.runs.iter().find(|r| r.tool == "look_at_files").unwrap();
     assert_eq!(run.state, RunState::Ran, "what it saw is kept");
 }
+
+/// A look waiting for its message to download, once the reply has stopped at what its model
+/// may cost: the message comes, and nothing more is asked of the model for pictures.
+#[test]
+fn a_look_waiting_for_its_message_asks_nothing_once_the_reply_stopped() {
+    let mut s = ready("ai-look-at-files-cost-waiting");
+    priced(&mut s);
+    let keys = super::super::assistant::waiting::online(&mut s, &["Site photos"]);
+    let photo = mailcraft_mime::OutAttachment {
+        name: "site.png".into(),
+        mime: "image/png".into(),
+        data: b"\x89PNG\r\n\x1a\n".to_vec(),
+        ..Default::default()
+    };
+    let d = mailcraft_mime::Draft { subject: "Site photos".into(), body: "Attached.".into(), attachments: vec![photo], ..Default::default() };
+    let raw = mailcraft_mime::build(&d, &mailcraft_model::EmailAddress::new("Ana", "ana@online.example"), NOW, "<photos@online.example>").unwrap();
+    let index = mailcraft_mime::parse(&raw).unwrap().attachments.iter().find(|a| a.name == "site.png").map(|a| a.index).unwrap();
+    let story = id_of(&s, STORYBOARD);
+    let (_, picture) = file(&mut s, STORYBOARD, "colour-key.png");
+    let c = send(&mut s, None, "What's in both?");
+    let (q, _) = question(&mut s);
+    let looks = [
+        ("look_at_files", json!({"id": story, "files": [picture], "question": "What colours?"})),
+        ("look_at_files", json!({"id": keys[0].to_id(), "files": [index], "question": "What's on site?"})),
+    ];
+    calls(&mut s, q, "", &looks);
+    let (seen, _, _) = asked_of(&mut s).pop().expect("the question for the picture here");
+    seen_counted(&mut s, seen, "Four swatches.", 1_000);
+    assert!(s.ai.assistant.chat(&c).unwrap().error.is_some(), "stopped at its cost");
+    s.store.as_ref().unwrap().write_body(&keys[0], &raw).unwrap();
+    s.apply(mailcraft_model::Event::Body { key: keys[0].clone(), raw });
+    assert!(asked_of(&mut s).is_empty(), "nothing more asked of any model");
+    let run = s.ai.assistant.chat(&c).unwrap().runs.iter().find(|r| r.call == "call_1").cloned().unwrap();
+    assert!(run.state == RunState::Failed && run.result.contains("has used what it may"), "{}", run.result);
+}

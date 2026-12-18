@@ -181,6 +181,12 @@ impl Session {
             Ok(a) => a,
             Err(why) => return Outcome::failed(WHAT, why),
         };
+        // Its reply stopped at what its model may cost (a look before took it there), or used
+        // its tokens: nothing more is spent on it, though this look's message came only now.
+        let used = self.ai.assistant.traces.used(&chat.id);
+        if chat.error.is_some() || used.is_some_and(|u| u.tokens >= REPLY_TOKENS_MOST) || self.past_cost(chat) {
+            return Outcome::failed(WHAT, "this reply has used what it may: nothing more is asked of a model for it".into());
+        }
         let id = key.to_id();
         if chat.started_by_mail && !started_with(chat).contains(&id.as_str()) {
             return Outcome::failed(WHAT, "a run arriving mail started looks only at the files of the mail that started it".into());
