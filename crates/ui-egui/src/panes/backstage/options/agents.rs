@@ -103,7 +103,8 @@ pub(super) fn agents(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Acti
     });
 }
 
-/// The proposals agents made that wait for the person, each with Show, Allow and Deny.
+/// The proposals agents made that wait for the person, each with Show, Allow (but a script, read
+/// in full in the asking window first) and Deny.
 fn proposals(st: &UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     let t = &st.tokens;
     let waiting: Vec<_> = st.agents.proposals.waiting().filter_map(|ticket| st.agents.asks.iter().find(|a| a.ticket == ticket)).collect();
@@ -119,7 +120,8 @@ fn proposals(st: &UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
                 if super::ai::button(ui, &what, tl!("Deny"), true).clicked() {
                     acts.push(Action::AgentProposal(ask.ticket, Some(false)));
                 }
-                if super::ai::button(ui, &what, tl!("Allow"), true).clicked() {
+                // A script is read in full in the asking window before it's allowed: Show alone.
+                if !ask.read_there() && super::ai::button(ui, &what, tl!("Allow"), true).clicked() {
                     acts.push(Action::AgentProposal(ask.ticket, Some(true)));
                 }
                 if super::ai::button(ui, &what, tl!("Show"), true).clicked() {

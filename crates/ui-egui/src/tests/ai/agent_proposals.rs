@@ -317,3 +317,26 @@ fn a_command_waited_on_is_asked_before_a_proposal() {
     assert!(texts.iter().any(|t| t == "An AI agent wants to: Mail"), "{texts:?}");
     assert!(!texts.iter().any(|t| t == "Later"), "the command waited on has no Later: {texts:?}");
 }
+
+/// A script proposed is read in full in the asking window before it's allowed: File › Options ›
+/// AI agents brings it there (Show), with no Allow of its own for it.
+#[test]
+fn a_script_proposed_is_never_allowed_from_options_unread() {
+    let (mut a, ctx) = let_in("proposal-script-options");
+    propose(&mut a, "script.run", json!({"code": "40 + 2"}));
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Later");
+    frame(&ctx, &mut a, vec![]);
+    let _tall = super::windows::layout::Dressed::new(egui::vec2(1280.0, 8000.0), "");
+    a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
+    options_part(&mut a, crate::backstage::Section::Agents);
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let what = "An AI agent proposes: Run a script MailCraft's AI keeps, or one of your own, to read";
+    let texts = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 8000.0));
+    assert!(texts.iter().any(|t| t == what), "{texts:?}");
+    let named: Vec<String> = super::named(&ctx, &mut a, egui::vec2(1280.0, 8000.0)).iter().filter_map(|n| n.label.clone()).collect();
+    assert!(named.iter().any(|n| *n == format!("{what}: Show")), "{named:?}");
+    assert!(!named.iter().any(|n| *n == format!("{what}: Allow")), "{named:?}");
+}
