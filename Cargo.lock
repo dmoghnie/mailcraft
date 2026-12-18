@@ -1447,7 +1447,7 @@ dependencies = [
 [[package]]
 name = "craft-atomic"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "rustix 1.1.6",
 ]
@@ -1455,12 +1455,12 @@ dependencies = [
 [[package]]
 name = "craft-cfb"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 
 [[package]]
 name = "craft-control"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "craft-ai-agents",
  "craft-atomic",
@@ -1475,12 +1475,12 @@ dependencies = [
 [[package]]
 name = "craft-docpath"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 
 [[package]]
 name = "craft-docx"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -1500,7 +1500,7 @@ dependencies = [
 [[package]]
 name = "craft-drawingml"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "chrono",
  "craft-xml",
@@ -1512,7 +1512,7 @@ dependencies = [
 [[package]]
 name = "craft-flags"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "craft-atomic",
  "dirs",
@@ -1522,7 +1522,7 @@ dependencies = [
 [[package]]
 name = "craft-font-catalog"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "harfrust 0.13.3",
  "kurbo",
@@ -1536,7 +1536,7 @@ dependencies = [
 [[package]]
 name = "craft-heif"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "heic-rs",
  "rayon",
@@ -1545,7 +1545,7 @@ dependencies = [
 [[package]]
 name = "craft-math"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "craft-xml",
  "roxmltree",
@@ -1555,7 +1555,7 @@ dependencies = [
 [[package]]
 name = "craft-mcp-server"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "serde_json",
 ]
@@ -1563,7 +1563,7 @@ dependencies = [
 [[package]]
 name = "craft-odf"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "aes 0.9.4",
  "base64 0.23.1",
@@ -1581,7 +1581,7 @@ dependencies = [
 [[package]]
 name = "craft-offcrypto"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "aes 0.9.4",
  "base64 0.23.1",
@@ -1598,7 +1598,7 @@ dependencies = [
 [[package]]
 name = "craft-opc"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "craft-xml",
  "craft-zip",
@@ -1609,7 +1609,7 @@ dependencies = [
 [[package]]
 name = "craft-plist"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -1617,7 +1617,7 @@ dependencies = [
 [[package]]
 name = "craft-proof"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "log",
  "miniz_oxide 0.9.1",
@@ -1628,7 +1628,7 @@ dependencies = [
 [[package]]
 name = "craft-quit"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "dispatch2",
  "egui",
@@ -1639,12 +1639,12 @@ dependencies = [
 [[package]]
 name = "craft-sheet"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 
 [[package]]
 name = "craft-wordmodel"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "base64 0.23.1",
  "craft-math",
@@ -1658,7 +1658,7 @@ dependencies = [
 [[package]]
 name = "craft-xlsx"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "craft-drawingml",
  "craft-opc",
@@ -1670,7 +1670,7 @@ dependencies = [
 [[package]]
 name = "craft-xml"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "quick-xml 0.41.0",
  "serde",
@@ -1680,7 +1680,7 @@ dependencies = [
 [[package]]
 name = "craft-zip"
 version = "0.1.0"
-source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=f064bc7f0341fc06b0493cb3eb542cb0da76270a#f064bc7f0341fc06b0493cb3eb542cb0da76270a"
 dependencies = [
  "flate2",
  "thiserror 2.0.21",

@@ -20,6 +20,12 @@ struct Message {
 
 pub(super) fn serve(mut server: Server<MailTools>) -> Result<(), String> {
     let calls: Calls = Arc::default();
+    // New mail told of between replies, a line at a time, while a client wants it.
+    let stop = Arc::new(AtomicBool::new(false));
+    let sink: super::notify::Sink = Arc::new(|line: &str| {
+        let _ = respond(line);
+    });
+    super::notify::start(server.tools().root.clone(), server.tools().watch.clone(), sink, stop.clone());
     let (send, receive) = mpsc::sync_channel(QUEUED);
     let active = calls.clone();
     let worker = std::thread::Builder::new()
@@ -32,15 +38,7 @@ pub(super) fn serve(mut server: Server<MailTools>) -> Result<(), String> {
                     server.tools().cancelled = Arc::default();
                 }
                 let reply = match incoming {
-                    Incoming::Line(line) => {
-                        // The client's own name, as it begins, for the window to say who asks.
-                        if let Ok(v) = serde_json::from_str::<Value>(&line)
-                            && v["method"] == "initialize"
-                        {
-                            server.tools().met(&v);
-                        }
-                        server.handle_line(&line)
-                    }
+                    Incoming::Line(line) => server.handle_line(&line),
                     Incoming::Refused(reply) => Some(reply),
                 };
                 if let Some((id, _)) = call {
@@ -60,6 +58,7 @@ pub(super) fn serve(mut server: Server<MailTools>) -> Result<(), String> {
         }
     }
     drop(send);
+    stop.store(true, Ordering::Release);
     worker.join().map_err(|_| "the MCP tool worker stopped".to_owned())?.map_err(|e| e.to_string())?;
     result
 }
@@ -114,6 +113,7 @@ fn read(mut input: impl BufRead, send: &mpsc::SyncSender<Message>, calls: &Calls
                             | "propose_agent_script"
                             | "run_agent_script"
                             | "get_proposal"
+                            | "wait_for_mail"
                     )
                 ) || v["params"]["name"]
                     .as_str()
