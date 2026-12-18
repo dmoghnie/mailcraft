@@ -378,6 +378,7 @@ impl Session {
                 }
             }
             AiDone::ScriptHttp { id, result } => self.script_http_came(id, result),
+            AiDone::WebSearched { .. } | AiDone::WebFetched { .. } => log::debug!("a web search or page came for a chat no longer waiting"),
             AiDone::BrowsersChecked { id, states } => self.browsers_checked(id, states),
             done @ AiDone::Meaning { .. } => self.meaning_came(done),
             AiDone::MeaningNearest { id, hits, counts, error } => self.meaning_nearest_came(id, hits, counts, error),

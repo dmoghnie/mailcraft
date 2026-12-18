@@ -15,6 +15,7 @@ mod readiness;
 pub use meaning::{FileMeanings, MeaningVectors, Nearby, NearestAsk, VectorsError, VectorsState};
 pub(super) use meaning::{FilesTaken, Passes as MeaningPasses};
 mod script_http;
+mod web;
 pub(super) use browser::BrowserWorkers;
 #[cfg(test)]
 mod tests;
@@ -118,6 +119,8 @@ impl Pool {
             AiWork::CloseBrowser { run } => self.browsers.close(run),
             AiWork::CheckBrowsers { id, targets } => self.check_browsers(id, targets),
             AiWork::ScriptHttp { id, request, hosts } => self.script_http(id, request, hosts),
+            AiWork::WebSearch { id, search } => self.web_search(id, search),
+            AiWork::WebFetch { id, fetch } => self.web_fetch(id, fetch),
             AiWork::Cancel { id } => {
                 if let Some(stop) = lock(&self.stops).remove(&id) {
                     stop.stop();

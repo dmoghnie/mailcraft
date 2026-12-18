@@ -2,10 +2,15 @@
 //! what came back. The engine words the question; `net` sends it.
 
 mod browser;
+mod web;
 /// Maximum number of concurrent private browser workers across all chats.
 pub const BROWSER_RUNS_MOST: usize = 4;
 
 pub use browser::{BrowserAction, BrowserPaneAction, BrowserResult, browser_key_code};
+pub use web::{
+    WEB_HIT_CHARS, WEB_HITS_MOST, WEB_LINK_CHARS, WEB_LINKS_MOST, WEB_PAGE_BYTES, WEB_PAGE_CHARS, WEB_QUERY_CHARS, WebFetch, WebHit, WebPage,
+    WebPageKind, WebProvider, WebSearch,
+};
 
 use std::fmt;
 
@@ -554,6 +559,18 @@ pub enum AiWork {
         request: ScriptHttp,
         hosts: Vec<String>,
     },
+    /// Search the web through `search`'s provider, with the key kept for it
+    /// ([`WebProvider::key_name`]); answered by [`AiDone::WebSearched`] with the same `id`.
+    WebSearch {
+        id: u64,
+        search: WebSearch,
+    },
+    /// Fetch a page from the public internet by its link, over HTTPS; answered by
+    /// [`AiDone::WebFetched`] with the same `id`.
+    WebFetch {
+        id: u64,
+        fetch: WebFetch,
+    },
     /// Ask a model, with the key kept in the keychain under `key` (none: a server that takes
     /// none); answered by [`AiDone::Answered`] with the same `id`. Streamed, the answer comes as
     /// it's written too, in [`AiDone::Part`]s before it.
@@ -668,6 +685,16 @@ pub enum AiDone {
     ScriptHttp {
         id: u64,
         result: Result<ScriptHttpResponse, String>,
+    },
+    /// What [`AiWork::WebSearch`] `id` found, or why nothing (never with the key).
+    WebSearched {
+        id: u64,
+        result: Result<Vec<WebHit>, String>,
+    },
+    /// The page [`AiWork::WebFetch`] `id` read, or why not.
+    WebFetched {
+        id: u64,
+        result: Result<WebPage, String>,
     },
     /// What [`AiWork::CheckBrowsers`] `id` found, a target at a time.
     BrowsersChecked {
