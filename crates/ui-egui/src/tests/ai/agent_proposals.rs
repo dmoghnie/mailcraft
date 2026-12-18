@@ -216,6 +216,7 @@ fn the_asking_window_with_later_reads_in_each_look() {
 #[derive(Default)]
 struct Noticed {
     shown: Vec<(u64, Vec<String>)>,
+    bodies: Vec<String>,
     pressed: Vec<(u64, String)>,
 }
 
@@ -225,7 +226,9 @@ impl crate::Services for Notifying {
     stub_services!();
     fn notify_mail(&mut self, _wake: &egui::Context, n: &crate::MailNotice<'_>) {
         let buttons = n.buttons.iter().map(|(id, _)| (*id).to_string()).collect();
-        self.0.lock().unwrap().shown.push((n.id, buttons));
+        let mut noticed = self.0.lock().unwrap();
+        noticed.shown.push((n.id, buttons));
+        noticed.bodies.push(n.body.to_string());
     }
     fn notices_pressed(&mut self) -> Vec<(u64, String)> {
         std::mem::take(&mut self.0.lock().unwrap().pressed)
@@ -274,4 +277,25 @@ fn the_rules_for_outside_agents_are_listed_and_forgotten_in_options() {
     frame(&ctx, &mut a, vec![]);
     let sources: Vec<AllowSource> = a.session.prefs.ai.always.iter().map(|r| r.source.clone()).collect();
     assert_eq!(sources, [AllowSource::Chats], "the chats' rule stays");
+}
+
+/// Issue #4: a proposal naming mail of an account kept online only says neither its subject nor
+/// its sender in the notification (the system keeps its notifications), whatever the command.
+#[test]
+fn a_proposal_of_mail_kept_online_only_names_no_message_in_its_notification() {
+    let (mut a, ctx) = let_in("proposal-online-only");
+    let noticed = std::sync::Arc::new(std::sync::Mutex::new(Noticed::default()));
+    a.services = Box::new(Notifying(noticed.clone()));
+    let key = first_key(&a);
+    let message = a.session.summary(&mailcraft_engine::model::MessageKey::from_id(&key).unwrap()).unwrap();
+    let (subject, from, name) = (message.subject.clone(), message.from.email.clone(), message.from.name.clone());
+    a.session.accounts[0].config.imap.host = "imap.studio.example".into();
+    a.session.accounts[0].config.online_only = true;
+    assert!(a.session.accounts[0].config.keeps_online());
+    propose(&mut a, "mail.delete", json!({"keys": [key]}));
+    frame(&ctx, &mut a, vec![]);
+    let bodies = noticed.lock().unwrap().bodies.clone();
+    assert_eq!(bodies.len(), 1, "{bodies:?}");
+    assert!([subject, from, name].iter().all(|said| !bodies[0].contains(said.as_str())), "{bodies:?}");
+    assert_eq!(noticed.lock().unwrap().shown[0].1, ["open"], "Open alone");
 }

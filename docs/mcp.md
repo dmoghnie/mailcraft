@@ -194,7 +194,8 @@ agents** and **AI settings › Always allowed**, for outside AI agents, each wit
 A proposal (`propose_command`) is shown the same way, with **Later** besides: put off, it leaves
 the small window and waits in **File › Options › AI agents** under **Proposals waiting**, with
 **Show**, **Allow** and **Deny**. Each is said in a notification as it comes, with **Approve**
-only where Undo puts the change back, and **Open**. Proposals aren't in the assistant's **Waiting
+only where Undo puts the change back, and **Open**; one naming mail of an account kept online only
+doesn't say what it names, and has **Open** alone. Proposals aren't in the assistant's **Waiting
 for you**. At most 32 wait at once (beside the commands waited on), each for a day.
 A command that may no longer run by the time you answer (agents not let ask any more, an account
 kept meanwhile) isn't run, nor one the agent took back, nor one whose agent has gone: when the

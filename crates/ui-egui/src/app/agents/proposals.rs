@@ -260,10 +260,7 @@ impl MailApp {
     /// A proposal said in a notification: Approve where Undo puts the change back and nothing
     /// of an account kept online only is in it (owner decision 7), and Open.
     fn proposal_notify(&mut self, ctx: &egui::Context, ask: &AgentAsk) {
-        let private = self
-            .session
-            .outside_change(&ask.command, &ask.params)
-            .is_ok_and(|c| c.accounts.iter().any(|a| self.session.account(a).is_some_and(|a| a.config.keeps_online())));
+        let private = self.proposal_private(ask);
         let approve = !private && self.proposal_approvable(ask.ticket);
         let mut body = tf!("An AI agent proposes: {command}", command = tl!(ask.label));
         if !private {
@@ -273,6 +270,24 @@ impl MailApp {
             }
         }
         self.notify_agent_proposal(ctx, ask.ticket, &body, approve);
+    }
+
+    /// Whether `ask` names anything of an account kept online only (issue #4: the system keeps
+    /// its notifications), whatever the command: the account or a message of it in its params, a
+    /// task or an event of it by its uid, or what the change touches (a draft's account). Its
+    /// notification then says nothing of what it names.
+    fn proposal_private(&self, ask: &AgentAsk) -> bool {
+        let s = &self.session;
+        let online: Vec<String> = s.accounts.iter().filter(|a| a.config.keeps_online()).map(|a| a.config.id.clone()).collect();
+        if online.is_empty() {
+            return false;
+        }
+        let uid = ask.params.get("uid").and_then(Value::as_str);
+        let item = uid.and_then(|u| s.find_task(u).map(|t| t.account).or_else(|| s.find_event(u).map(|(a, _)| a.to_string())));
+        let touched = s.outside_change(&ask.command, &ask.params).map(|c| c.accounts).unwrap_or_default();
+        mailcraft_engine::allowing::reach::hidden_in(&online, &ask.params, 0).is_some()
+            || item.is_some_and(|a| online.contains(&a))
+            || touched.iter().any(|a| online.contains(a))
     }
 
     /// Whether the proposal under `ticket` may be approved from a notification now: it still
