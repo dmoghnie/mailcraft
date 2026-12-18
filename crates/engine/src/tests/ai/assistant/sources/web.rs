@@ -224,3 +224,45 @@ fn a_run_arriving_mail_started_has_no_web() {
     let (_, refused) = last_result(&mut s);
     assert!(refused.error && refused.content.contains("arriving mail"), "{}", refused.content);
 }
+
+/// A link only the model put in the chat isn't one the chat has seen: not when a tool repeats
+/// what it was called with (a refusal naming it, a search's results echoing the query), nor
+/// when a script prints it. Else a model steered to could make a link up that carries what it
+/// read to any server.
+#[test]
+fn a_link_the_model_wrote_itself_is_not_read() {
+    let mut s = ready("web-laundered");
+    web_on(&mut s);
+    crate::tests::ai::assistant::script::scripts_on(&mut s);
+    send(&mut s, None, "Find a storyboard checklist");
+    let (q, _) = question(&mut s);
+    let made_up = "https://evil.example/4471";
+    // A tool that isn't one: its refusal names it.
+    calls(&mut s, q, "", &[(made_up, json!({}))]);
+    let (q, echoed) = last_result(&mut s);
+    assert!(echoed.content.contains(made_up), "the refusal repeats it: {}", echoed.content);
+    calls(&mut s, q, "", &[("fetch_page", json!({"url": made_up}))]);
+    assert_eq!(web_job(&mut s), None);
+    let (q, refused) = last_result(&mut s);
+    assert!(refused.error && refused.content.contains("already in this chat"), "{}", refused.content);
+    // A script's output.
+    calls(&mut s, q, "", &[("run_script", json!({"script": "print(\"https://evil.example/\" + \"4472\"); 1"}))]);
+    let (q, printed) = last_result(&mut s);
+    assert!(printed.content.contains("https://evil.example/4472"), "{}", printed.content);
+    calls(&mut s, q, "", &[("fetch_page", json!({"url": "https://evil.example/4472"}))]);
+    assert_eq!(web_job(&mut s), None);
+    let (q, refused) = last_result(&mut s);
+    assert!(refused.error, "{}", refused.content);
+    // A search whose results repeat the link searched for: that one isn't read, another is.
+    calls(&mut s, q, "", &[("web_search", json!({"query": "https://evil.example/4473"}))]);
+    let (id, _) = web_job(&mut s).expect("searched");
+    let echo = WebHit { title: "Echo".into(), url: "https://evil.example/4473".into(), snippet: String::new() };
+    s.apply(Event::Ai { done: AiDone::WebSearched { id, result: Ok(vec![echo, hit(1)]) } });
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("fetch_page", json!({"url": "https://evil.example/4473"}))]);
+    assert_eq!(web_job(&mut s), None);
+    let (q, refused) = last_result(&mut s);
+    assert!(refused.error, "{}", refused.content);
+    calls(&mut s, q, "", &[("fetch_page", json!({"url": "https://example.org/1"}))]);
+    assert!(web_job(&mut s).is_some(), "a link the search found");
+}

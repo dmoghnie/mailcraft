@@ -15,7 +15,7 @@
 use std::collections::{HashMap, VecDeque};
 
 use mailcraft_model::job::WEB_QUERY_CHARS;
-use mailcraft_model::{AiTool, AiToolCall, AiWork, Job, ScriptHttp, WebFetch, WebHit, WebPage, WebPageKind, WebSearch};
+use mailcraft_model::{AiTool, AiToolCall, AiToolResult, AiWork, Job, ScriptHttp, WebFetch, WebHit, WebPage, WebPageKind, WebSearch};
 use serde_json::{Value, json};
 
 use super::super::*;
@@ -98,18 +98,65 @@ fn bare(url: &str) -> &str {
     url.trim().split('#').next().unwrap_or_default()
 }
 
+/// The tools whose results may give a link to read: they read what others wrote (mail, the
+/// calendar, people, tasks, notes, the web). Never one whose result the model can make say what
+/// it likes: a script's output, a memory it wrote, a refusal naming what it was called with.
+const LINK_SOURCES: [&str; 12] = [
+    "find_messages",
+    "grep_messages",
+    "read_message",
+    "read_thread",
+    "everything_with",
+    "find_events",
+    "find_people",
+    "find_tasks",
+    "find_notes",
+    "selected_messages",
+    WEB_SEARCH,
+    FETCH_PAGE,
+];
+
+/// Whether a text in `input`, what a call was made with, holds `url` (a tool's answer that
+/// repeats what it was asked then holds it too). Model input is JSON parsed with serde_json's
+/// depth limit.
+fn input_holds(input: &Value, url: &str) -> bool {
+    match input {
+        Value::String(s) => s.contains(url),
+        Value::Array(a) => a.iter().any(|v| input_holds(v, url)),
+        Value::Object(o) => o.iter().any(|(k, v)| k.contains(url) || input_holds(v, url)),
+        _ => false,
+    }
+}
+
 /// Whether `url` is word for word in `chat`: in what the person said (or pointed at), or in
-/// what a tool gave back.
+/// what a tool that reads others' words gave back, unasked: never only where the model put it
+/// (in a call's input a tool repeated, or a script's output), so it can't make a link up and
+/// have it read back.
 fn seen_in(chat: &Chat, url: &str) -> bool {
     let url = bare(url);
     let lower = url.to_ascii_lowercase();
     if !(lower.starts_with("https://") || lower.starts_with("http://")) || url.len() <= "https://".len() {
         return false;
     }
-    chat.turns
-        .iter()
-        .filter(|t| t.turn.role == AiRole::User)
-        .any(|t| t.turn.text.contains(url) || t.context_text.contains(url) || t.turn.results.iter().any(|r| r.content.contains(url)))
+    let mut asked: &[AiToolCall] = &[];
+    for t in &chat.turns {
+        if t.turn.role == AiRole::Assistant {
+            asked = &t.turn.calls;
+            continue;
+        }
+        if t.turn.text.contains(url) || t.context_text.contains(url) {
+            return true;
+        }
+        let given = |r: &AiToolResult| {
+            !r.error
+                && r.content.contains(url)
+                && asked.iter().any(|c| c.id == r.id && LINK_SOURCES.contains(&c.name.as_str()) && !input_holds(&c.input, url))
+        };
+        if t.turn.results.iter().any(given) {
+            return true;
+        }
+    }
+    false
 }
 
 /// How many calls to `tool` this reply made, up to and with `call`: since the person (or an

@@ -322,7 +322,9 @@ and `cargo xtask sizes` enforces them.
   links, plain text in its character set, a PDF through `pdf_text`. The engine refuses a call in
   a run arriving mail started (`mail_started.rs` withholds both), in a chat holding mail of an
   account not let go to any model (any mail while only local models may be asked; none, it
-  may), for a link not word for word in the chat, and past 10 searches or 20 pages a reply.
+  may), for a link not word for word in the chat (the person's words, or what a tool reading
+  mail, the calendar, people or the web gave unasked: never a script's output or a tool
+  repeating its input), and past 10 searches or 20 pages a reply.
   What comes back is fenced off as data, a page given 20,000 characters at a time (the rest by
   `offset`, from the last 8 pages kept while MailCraft runs). The record keeps the host,
   purpose, sizes and outcome, never the query, path or page.
