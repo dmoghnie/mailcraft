@@ -192,6 +192,19 @@ fn a_file_is_read_as_text_a_picture_or_said_to_be_a_scan() {
     assert!(files["files"].as_array().unwrap().is_empty(), "{files}");
 }
 
+/// A picture goes as the type its bytes are, whatever its name or type says (a client's model
+/// refuses one told of as another type), and a file named as a picture that isn't one is refused.
+#[test]
+fn a_picture_is_given_as_the_type_it_is() {
+    let mut s = sample_session("agents-picture-type");
+    let jpeg: &[u8] = b"\xFF\xD8\xFF\xE0\0\x10JFIF\0";
+    let key = with_files(&mut s, &[("photo.png", "image/png", jpeg), ("fake.png", "image/png", b"<script>not a picture</script>")]).to_id();
+    let photo = s.agent_read("read_attachment", &json!({"key": key, "index": 0})).unwrap();
+    assert_eq!(photo["picture"]["mimeType"], "image/jpeg", "{photo}");
+    let fake = s.agent_read("read_attachment", &json!({"key": key, "index": 1}));
+    assert!(fake.as_ref().is_err_and(|e| e.contains("isn't a PNG")), "{fake:?}");
+}
+
 #[test]
 fn a_files_readability_is_said_with_it() {
     let mut s = sample_session("agents-readable");

@@ -9,6 +9,17 @@ use mailcraft_model::summary::MessageKey;
 use super::*;
 use crate::session::{AttachmentContents, PICTURE_MOST, attachment_contents, picture_type};
 
+/// The type of picture `data` is, by its first bytes: one of those `picture_type` names, else none.
+fn picture_in(data: &[u8]) -> Option<&'static str> {
+    match data {
+        [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, ..] => Some("image/png"),
+        [0xFF, 0xD8, 0xFF, ..] => Some("image/jpeg"),
+        [b'G', b'I', b'F', b'8', b'7' | b'9', b'a', ..] => Some("image/gif"),
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => Some("image/webp"),
+        _ => None,
+    }
+}
+
 impl Session {
     pub(super) fn agent_attachment(&mut self, args: &Value) -> Result<Value, String> {
         let id = text(args, "key").ok_or("say which message (its key)")?;
@@ -25,11 +36,14 @@ impl Session {
         let m = mailcraft_mime::parse(&raw).ok_or("the message couldn't be read")?;
         let a = m.attachments.iter().find(|a| a.index == index).ok_or_else(|| format!("the message has no file {index}"))?;
         let mut v = json!({"key": key.to_id(), "index": index, "name": a.name, "mime": a.mime, "size": a.size});
-        if let Some(media_type) = picture_type(&a.mime, &a.name) {
+        if picture_type(&a.mime, &a.name).is_some() {
             let data = mailcraft_mime::attachment_data(&raw, index).ok_or("the picture couldn't be read")?;
             if data.len() > PICTURE_MOST {
                 return Err("the picture is over 5 MB: too big to give".into());
             }
+            // Given as the picture it is, not as its name or type says: a client's model refuses
+            // a picture of another type than it's told, or none at all, and a sender says either.
+            let media_type = picture_in(&data).ok_or("the file is named or typed as a picture, but it isn't a PNG, JPEG, GIF or WebP picture")?;
             v["picture"] = json!({"mimeType": media_type, "data": mailcraft_model::encoding::base64::encode(&data)});
             return Ok(v);
         }
