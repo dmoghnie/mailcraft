@@ -427,6 +427,7 @@ impl Dialog {
             Dialog::Memory(f) => f.error = Some(e),
             Dialog::Automation(f) => f.error = Some(e),
             Dialog::Server(f) => f.error = Some(e),
+            Dialog::Elicit(f) => f.error = Some(e),
             Dialog::Address(f) => f.error = Some(e),
             Dialog::SelectNames(f) if f.purpose != NamesFor::Message => f.error = Some(e),
             Dialog::OpenSharedCalendar { error, .. }

@@ -6,11 +6,12 @@
 //! allow, nor does a fallback asked when the local one fails. The question and its answer
 //! count against the model's budgets and the chat's reply, and the record of what went where
 //! keeps it as `MCP sampling for <server>`, its sizes and never its words. The model's words go
-//! back to that server alone: nothing of them goes into the chat.
+//! back to that server alone: nothing of them goes into the chat. A form for the person is
+//! [`super::forms`]'.
 
 use std::collections::HashMap;
 
-use mailcraft_model::{AiChat, AiTurn, Job, McpAction, McpAnswer, McpAsk, McpTurn, McpWork};
+use mailcraft_model::{AiChat, AiTurn, Job, McpAnswer, McpAsk, McpTurn, McpWork};
 
 use super::*;
 use crate::session::ai::assistant::context::tokens;
@@ -30,6 +31,8 @@ const SAMPLES_MOST: usize = 8;
 pub(crate) struct McpAsks {
     /// The questions asked of models for servers, by question.
     samples: HashMap<u64, Sample>,
+    /// The forms waiting for the person.
+    pub(super) forms: super::forms::Forms,
 }
 
 /// A question asked of a model for a server: the server's ask it answers, the chat whose reply
@@ -46,8 +49,7 @@ impl Session {
     pub(in crate::session::ai) fn mcp_asked(&mut self, call: u64, server: &str, ask: u64, question: McpAsk) {
         let answer = match question {
             McpAsk::Sample { system, turns, max_tokens } => self.mcp_sample(call, server, ask, &system, &turns, max_tokens),
-            // No form is shown yet: put aside, as with no one there to ask.
-            McpAsk::Elicit { .. } => Some(McpAnswer::Elicited { action: McpAction::Cancel, content: Value::Null }),
+            McpAsk::Elicit { message, fields } => self.mcp_form_asked(call, server, ask, message, fields),
         };
         if let Some(answer) = answer {
             self.jobs.push(Job::Mcp { work: McpWork::Answer { ask, answer } });
@@ -55,7 +57,7 @@ impl Session {
     }
 
     /// The chat call `call` to an MCP server was made for, if one waits on it.
-    fn mcp_call_chat(&self, call: u64) -> Option<&str> {
+    pub(super) fn mcp_call_chat(&self, call: u64) -> Option<&str> {
         let a = &self.ai.assistant;
         a.script_mcps.get(&call).or_else(|| a.mcp_approved.get(&call)).or_else(|| a.mcp_reads.get(&call)).map(|(chat, _)| chat.as_str())
     }

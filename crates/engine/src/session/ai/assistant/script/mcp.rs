@@ -14,10 +14,13 @@ use crate::session::ai::McpServer;
 
 mod asks;
 mod direct;
+mod forms;
 mod found;
 
 pub(in crate::session::ai::assistant) use asks::McpAsks;
 pub(in crate::session::ai::assistant) use direct::{CALL_MCP_TOOL, direct_tools};
+pub(in crate::session::ai::assistant) use forms::commands as form_commands;
+pub use forms::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 
 /// The functions' names, as a script calls them.
 pub(in crate::session::ai::assistant) const FIND_TOOLS: &str = "find_tools";

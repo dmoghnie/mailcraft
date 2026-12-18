@@ -3784,3 +3784,18 @@ count	occurrences	次
 	Any model the chat's mail may go to	聊天中的邮件可发送到的任何模型
 	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	它会看到模型的回答，并计入模型的预算。仅限聊天中的邮件可发送到之处
 	It may ask you to fill in a form while its tools run	其工具运行时可请您填写表单
+	{server} asks you	{server} 向您询问
+	What you send goes to this MCP server. Never type a password here	您发送的内容将发往此 MCP 服务器。切勿在此输入密码
+	Fill this in	请填写此项
+	Too short	太短
+	Too long	太长
+	Not an email address	不是电子邮件地址
+	Not a web address	不是网址
+	Not a date: type it as YYYY-MM-DD	不是日期：请按 YYYY-MM-DD 格式输入
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	不是日期和时间：请按 YYYY-MM-DDTHH:MM 格式输入
+	Not a number	不是数字
+	Not a whole number	不是整数
+	Too small	太小
+	Too large	太大
+	Choose one	请选择一项
+	Not what this field takes	此字段不接受该内容

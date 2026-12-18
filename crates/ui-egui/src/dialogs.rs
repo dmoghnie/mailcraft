@@ -39,8 +39,11 @@ mod writing;
 pub use accounts::*;
 use accounts::{addresses, dav, trust};
 pub use addresses::AddressForm;
+#[cfg(test)]
+pub(crate) use ai::ElicitTyped;
 pub(crate) use ai::{A_MONDAY, reply_shown, skill_said, suggestion_said, time_shown};
-pub use ai::{AiModelForm, AutomationForm, MemoryForm, ScriptForm, ServerForm, SkillForm, SpamCheckForm, SpamFoundForm, SuggestionsForm};
+pub use ai::{AiModelForm, AutomationForm, ElicitForm, MemoryForm, ScriptForm, ServerForm, SkillForm, SpamCheckForm, SpamFoundForm, SuggestionsForm};
+pub(crate) use ai::{elicit_closed, follow_forms};
 pub(crate) use ai::{memory_account_said, memory_kind_said};
 pub(crate) use data_files::skip_line;
 pub use data_files::{ArchiveForm, AutoArchiveForm, FolderArchiveForm, FolderMode};
@@ -328,6 +331,8 @@ pub enum Dialog {
     /// AI settings: a skill MailCraft's AI keeps, added or changed.
     Skill(Box<SkillForm>),
     Server(Box<ServerForm>),
+    /// A form an MCP server asks the person to fill in while its tool runs for a chat.
+    Elicit(Box<ElicitForm>),
     /// AI settings: an automation, added or changed.
     Automation(Box<AutomationForm>),
     /// What MailCraft's AI suggests for arriving mail, to look over.
@@ -519,6 +524,7 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         Dialog::ClearMemory => ai::draw_clear_memory(ui, t, acts),
         Dialog::Cleanup(f) => organize::draw_cleanup(ui, f, s, t, acts),
         Dialog::Server(f) => ai::draw_server(ui, f, t, acts),
+        Dialog::Elicit(f) => ai::draw_elicit(ui, f, t, acts),
         Dialog::Address(f) => addresses::draw(ui, f, s, t, acts),
         Dialog::Backup(..) | Dialog::Restore(..) => backup::draw(ui, d, t, acts),
         Dialog::LockBackups(..) | Dialog::RestoreLocked(..) => locked_backups::draw(ui, d, t, acts),

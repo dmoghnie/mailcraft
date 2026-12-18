@@ -2,10 +2,10 @@
 //! let that server ask (off at first), from the model for quick decisions or the first of its
 //! fallbacks every account in the chat lets the mail go to, never a cloud model for a server
 //! let ask local models alone (nor a cloud fallback when the local one fails); counted against
-//! the chat's reply and recorded without its words; and a form, until one is shown, put aside.
+//! the chat's reply and recorded without its words.
 
 use super::*;
-use mailcraft_model::{AiEndpoint, McpAction, McpAnswer, McpAsk, McpTurn};
+use mailcraft_model::{AiEndpoint, McpAnswer, McpAsk, McpTurn};
 
 /// What the server asks: a model's answer to "Sum up the shot list".
 fn sample() -> McpAsk {
@@ -140,7 +140,7 @@ fn a_server_let_ask_local_models_never_gets_a_cloud_one() {
 }
 
 /// What can't be answered is answered at once: a server turned off, a call no chat waits on,
-/// too many questions waiting; a form, until one is shown, is put aside.
+/// too many questions waiting.
 #[test]
 fn what_cant_be_answered_is_answered_at_once() {
     let (mut s, _, call) = calling("mcp-sample-refused");
@@ -159,7 +159,4 @@ fn what_cant_be_answered_is_answered_at_once() {
     }
     assert_eq!(models_asked(&mut s).len(), 8);
     assert!(refused(&mut s, call, "m1").contains("already"), "a server asking again and again waits its turn");
-    let form = McpAsk::Elicit { message: "Which project?".into(), fields: Vec::new() };
-    s.apply(Event::Mcp { done: McpDone::Asked { id: call, server: "m1".into(), ask: 10, question: form } });
-    assert_eq!(answers(&mut s), [(10, McpAnswer::Elicited { action: McpAction::Cancel, content: Value::Null })]);
 }

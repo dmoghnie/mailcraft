@@ -19,6 +19,7 @@ pub const QUOTE_MOST: usize = 64 << 10;
 pub(crate) fn commands() -> Vec<CommandSpec> {
     let mut all = chats();
     all.extend(script::script_commands());
+    all.extend(script::form_commands());
     all.extend(plugins::commands());
     all.extend(super::skills::commands());
     all.extend(super::automations::commands());

@@ -3793,3 +3793,18 @@ count	occurrences	opakovaní
 	Any model the chat's mail may go to	Akýkoľvek model, ku ktorému môže ísť pošta z četu
 	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Vidí, čo model odpovie, a to sa započíta do rozpočtov modelu. Len tam, kam môže ísť pošta z četu
 	It may ask you to fill in a form while its tools run	Môže vás požiadať o vyplnenie formulára počas behu svojich nástrojov
+	{server} asks you	{server} sa vás pýta
+	What you send goes to this MCP server. Never type a password here	To, čo odošlete, dostane tento server MCP. Nikdy sem nezadávajte heslo
+	Fill this in	Vyplňte toto pole
+	Too short	Príliš krátke
+	Too long	Príliš dlhé
+	Not an email address	Nie je to e-mailová adresa
+	Not a web address	Nie je to webová adresa
+	Not a date: type it as YYYY-MM-DD	Nie je to dátum: zadajte ho ako RRRR-MM-DD
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	Nie je to dátum a čas: zadajte ho ako RRRR-MM-DDTHH:MM
+	Not a number	Nie je to číslo
+	Not a whole number	Nie je to celé číslo
+	Too small	Príliš malé
+	Too large	Príliš veľké
+	Choose one	Vyberte jednu možnosť
+	Not what this field takes	Toto pole to neprijíma

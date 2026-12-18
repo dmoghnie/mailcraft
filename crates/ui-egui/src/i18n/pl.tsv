@@ -3792,3 +3792,18 @@ count	occurrences	wystąpieniach
 	Any model the chat's mail may go to	Dowolny model, do którego może trafić poczta z czatu
 	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Widzi, co odpowiada model, a to wlicza się do budżetów modelu. Tylko tam, dokąd może trafić poczta z czatu
 	It may ask you to fill in a form while its tools run	Może poprosić Cię o wypełnienie formularza podczas działania swoich narzędzi
+	{server} asks you	{server} pyta Cię
+	What you send goes to this MCP server. Never type a password here	To, co wyślesz, trafi do tego serwera MCP. Nigdy nie wpisuj tu hasła
+	Fill this in	Wypełnij to pole
+	Too short	Za krótkie
+	Too long	Za długie
+	Not an email address	To nie jest adres e-mail
+	Not a web address	To nie jest adres internetowy
+	Not a date: type it as YYYY-MM-DD	To nie jest data: wpisz ją jako RRRR-MM-DD
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	To nie jest data i godzina: wpisz je jako RRRR-MM-DDTHH:MM
+	Not a number	To nie jest liczba
+	Not a whole number	To nie jest liczba całkowita
+	Too small	Za mała
+	Too large	Za duża
+	Choose one	Wybierz jedną opcję
+	Not what this field takes	To pole tego nie przyjmuje

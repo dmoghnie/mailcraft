@@ -3781,3 +3781,18 @@ count	occurrences	apariții
 	Any model the chat's mail may go to	Orice model la care pot ajunge e-mailurile din chat
 	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Vede ce răspunde modelul, iar asta se scade din bugetele modelului. Doar unde pot ajunge e-mailurile din chat
 	It may ask you to fill in a form while its tools run	Vă poate cere să completați un formular cât timp rulează instrumentele sale
+	{server} asks you	{server} vă întreabă
+	What you send goes to this MCP server. Never type a password here	Ce trimiteți ajunge la acest server MCP. Nu introduceți niciodată o parolă aici
+	Fill this in	Completați acest câmp
+	Too short	Prea scurt
+	Too long	Prea lung
+	Not an email address	Nu este o adresă de e-mail
+	Not a web address	Nu este o adresă web
+	Not a date: type it as YYYY-MM-DD	Nu este o dată: introduceți-o ca AAAA-LL-ZZ
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	Nu este o dată și oră: introduceți-o ca AAAA-LL-ZZTHH:MM
+	Not a number	Nu este un număr
+	Not a whole number	Nu este un număr întreg
+	Too small	Prea mic
+	Too large	Prea mare
+	Choose one	Alegeți una
+	Not what this field takes	Nu este ce acceptă acest câmp

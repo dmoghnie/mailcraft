@@ -3792,3 +3792,18 @@ count	occurrences	повторений
 	Any model the chat's mail may go to	Любая модель, которой можно передавать почту чата
 	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Он видит ответ модели, и это учитывается в бюджетах модели. Только там, куда можно передавать почту чата
 	It may ask you to fill in a form while its tools run	Он может попросить вас заполнить форму во время работы своих инструментов
+	{server} asks you	{server} спрашивает вас
+	What you send goes to this MCP server. Never type a password here	То, что вы отправите, получит этот MCP-сервер. Никогда не вводите здесь пароль
+	Fill this in	Заполните это поле
+	Too short	Слишком коротко
+	Too long	Слишком длинно
+	Not an email address	Это не адрес электронной почты
+	Not a web address	Это не веб-адрес
+	Not a date: type it as YYYY-MM-DD	Это не дата: введите её как ГГГГ-ММ-ДД
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	Это не дата и время: введите их как ГГГГ-ММ-ДДTЧЧ:ММ
+	Not a number	Это не число
+	Not a whole number	Это не целое число
+	Too small	Слишком мало
+	Too large	Слишком много
+	Choose one	Выберите вариант
+	Not what this field takes	Это поле такого не принимает

@@ -3783,3 +3783,18 @@ count	occurrences	مرات
 	Any model the chat's mail may go to	أي نموذج يمكن أن يصل إليه بريد المحادثة
 	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	يرى ما يجيب به النموذج، ويُحتسب ذلك من ميزانيات النموذج. فقط حيث يمكن أن يذهب بريد المحادثة
 	It may ask you to fill in a form while its tools run	يمكنه أن يطلب منك ملء نموذج أثناء عمل أدواته
+	{server} asks you	{server} يسألك
+	What you send goes to this MCP server. Never type a password here	ما ترسله يذهب إلى خادم MCP هذا. لا تكتب كلمة مرور هنا أبدًا
+	Fill this in	املأ هذا الحقل
+	Too short	قصير جدًا
+	Too long	طويل جدًا
+	Not an email address	ليس عنوان بريد إلكتروني
+	Not a web address	ليس عنوان ويب
+	Not a date: type it as YYYY-MM-DD	ليس تاريخًا: اكتبه بالشكل YYYY-MM-DD
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	ليس تاريخًا ووقتًا: اكتبه بالشكل YYYY-MM-DDTHH:MM
+	Not a number	ليس رقمًا
+	Not a whole number	ليس عددًا صحيحًا
+	Too small	صغير جدًا
+	Too large	كبير جدًا
+	Choose one	اختر واحدًا
+	Not what this field takes	ليس ما يقبله هذا الحقل

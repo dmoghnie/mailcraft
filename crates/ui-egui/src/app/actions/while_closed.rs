@@ -11,6 +11,12 @@ impl MailApp {
         self.ui.kept_reports.get_or_insert_default();
     }
 
+    /// No window, no one there to answer (the background process): a form an MCP server asks
+    /// the person to fill in is put aside at once.
+    pub fn work_unattended(&mut self) {
+        self.session.assistant_unattended();
+    }
+
     /// The automations' runs told of since the last call (none unless they're kept).
     pub fn take_kept_automation_reports(&mut self) -> Vec<mailcraft_engine::AutomationReport> {
         self.ui.kept_reports.as_mut().map(std::mem::take).unwrap_or_default()

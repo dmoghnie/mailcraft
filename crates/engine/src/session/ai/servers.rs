@@ -320,6 +320,7 @@ impl Session {
                     self.ai_settle(line, outcome, u64::try_from(received).unwrap_or(u64::MAX));
                 }
                 let came = result.ok_or_else(|| error.unwrap_or_else(|| "no answer came".into()));
+                self.mcp_forms_end(id);
                 self.script_mcp_came(id, came);
             }
             McpDone::SignedIn { server, oauth, error } => self.mcp_signed_in(&server, oauth, error),

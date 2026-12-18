@@ -3774,3 +3774,18 @@ count	occurrences	פעמים
 	Any model the chat's mail may go to	כל מודל שהדואר של הצ'אט רשאי להגיע אליו
 	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	הוא רואה מה המודל עונה, וזה נספר בתקציבים של המודל. רק לאן שהדואר של הצ'אט רשאי להגיע
 	It may ask you to fill in a form while its tools run	הוא רשאי לבקש ממך למלא טופס בזמן שהכלים שלו פועלים
+	{server} asks you	{server} שואל אותך
+	What you send goes to this MCP server. Never type a password here	מה שתשלח יגיע לשרת MCP זה. לעולם אל תקליד כאן סיסמה
+	Fill this in	מלא שדה זה
+	Too short	קצר מדי
+	Too long	ארוך מדי
+	Not an email address	זו אינה כתובת דוא"ל
+	Not a web address	זו אינה כתובת אינטרנט
+	Not a date: type it as YYYY-MM-DD	זה אינו תאריך: הקלד אותו כ-YYYY-MM-DD
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	זה אינו תאריך ושעה: הקלד אותם כ-YYYY-MM-DDTHH:MM
+	Not a number	זה אינו מספר
+	Not a whole number	זה אינו מספר שלם
+	Too small	קטן מדי
+	Too large	גדול מדי
+	Choose one	בחר אחד
+	Not what this field takes	השדה הזה לא מקבל את זה

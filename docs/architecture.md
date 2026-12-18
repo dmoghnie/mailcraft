@@ -179,6 +179,14 @@ and `cargo xtask sizes` enforces them.
   its fallbacks every account in the chat lets the mail go to, a local one alone for a server
   let ask those (its fallbacks too); counted against the model's budgets and the chat's reply,
   recorded as `MCP sampling for <server>` with its sizes, and given back to that server alone.
+  A form a server asks the person to fill in (`script/mcp/forms.rs`) waits only in a chat the
+  person began, for a server they haven't stopped asking them (`McpServer::ask_person`, on at
+  first): never in an automation's run, one arriving mail started or a loop woke, nor in the
+  background process (`Session::assistant_unattended`), where it's put aside at once. The window
+  opens it in a dialog as it waits (`dialogs/ai/elicit.rs`, through `dialogs/frame.rs`) and closes
+  it once the server stops waiting; Send, Decline and Cancel (or Escape) answer through
+  `assistant.mcpAnswer`, the person's alone (`agents::PERSON_ONLY`), which checks what was typed
+  against the form (`mcp_form_checked`) before it goes back to that server.
 - **The tools told.** A question carries a small core of the assistant's tools (finding and
   reading mail, the plan, recall, skills, the MCP servers' own search and scripts) and
   `load_tools`, whose description lists the others by name with a line on each

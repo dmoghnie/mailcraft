@@ -3779,3 +3779,18 @@ count	occurrences	Terminen
 	Any model the chat's mail may go to	Jedes Modell, an das die E-Mails des Chats gehen dürfen
 	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Es sieht, was das Modell antwortet, und das zählt gegen die Budgets des Modells. Nur wohin die E-Mails des Chats gehen dürfen
 	It may ask you to fill in a form while its tools run	Es darf Sie bitten, ein Formular auszufüllen, während seine Werkzeuge laufen
+	{server} asks you	{server} fragt Sie
+	What you send goes to this MCP server. Never type a password here	Was Sie senden, geht an diesen MCP-Server. Geben Sie hier niemals ein Kennwort ein
+	Fill this in	Bitte ausfüllen
+	Too short	Zu kurz
+	Too long	Zu lang
+	Not an email address	Keine E-Mail-Adresse
+	Not a web address	Keine Webadresse
+	Not a date: type it as YYYY-MM-DD	Kein Datum: Geben Sie es als JJJJ-MM-TT ein
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	Kein Datum mit Uhrzeit: Geben Sie es als JJJJ-MM-TTTHH:MM ein
+	Not a number	Keine Zahl
+	Not a whole number	Keine ganze Zahl
+	Too small	Zu klein
+	Too large	Zu groß
+	Choose one	Eines auswählen
+	Not what this field takes	Passt nicht in dieses Feld

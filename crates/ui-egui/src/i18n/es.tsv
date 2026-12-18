@@ -3779,3 +3779,18 @@ count	occurrences	repeticiones
 	Any model the chat's mail may go to	Cualquier modelo al que pueda ir el correo del chat
 	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Ve lo que responde el modelo, y eso cuenta para los presupuestos del modelo. Solo donde puede ir el correo del chat
 	It may ask you to fill in a form while its tools run	Puede pedirle que rellene un formulario mientras se ejecutan sus herramientas
+	{server} asks you	{server} le pregunta
+	What you send goes to this MCP server. Never type a password here	Lo que envíe va a este servidor MCP. Nunca escriba una contraseña aquí
+	Fill this in	Rellene este campo
+	Too short	Demasiado corto
+	Too long	Demasiado largo
+	Not an email address	No es una dirección de correo
+	Not a web address	No es una dirección web
+	Not a date: type it as YYYY-MM-DD	No es una fecha: escríbala como AAAA-MM-DD
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	No es una fecha y hora: escríbala como AAAA-MM-DDTHH:MM
+	Not a number	No es un número
+	Not a whole number	No es un número entero
+	Too small	Demasiado pequeño
+	Too large	Demasiado grande
+	Choose one	Elija uno
+	Not what this field takes	No es lo que admite este campo

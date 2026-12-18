@@ -125,6 +125,10 @@ impl MailApp {
             // Not the part of a compaction that has a data file to itself: it can't be put away.
             let stays = matches!(d, Dialog::Compacting { account, .. } if self.session.compaction.exclusive(account));
             if !stays && escape {
+                // A server's form put away is put aside, so the server isn't left waiting.
+                if let Some(Dialog::Elicit(f)) = self.ui.dialog.take() {
+                    self.act(crate::dialogs::elicit_closed(&f));
+                }
                 self.ui.dialog = None;
             }
             return true;
