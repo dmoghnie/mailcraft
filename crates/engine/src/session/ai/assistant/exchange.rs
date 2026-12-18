@@ -667,6 +667,10 @@ impl Session {
                 let outcome = match (&profile, failed) {
                     (_, Some(e)) => Outcome::failed(&call.name, format!("the message couldn't be downloaded: {e}")),
                     (Err(e), None) => Outcome::failed(&call.name, said(e)),
+                    (Ok(p), None) if call.name == super::tools::READ_FILE => match self.tool_read_file(&mut chat, p, &call.input) {
+                        Outcome::Waiting { what, .. } => Outcome::failed(&what, "the message came, but couldn't be read".into()),
+                        o => o,
+                    },
                     (Ok(p), None) => match self.tool_read_message(&mut chat, p, &call.input) {
                         Outcome::Waiting { what, .. } => Outcome::failed(&what, "the message came, but couldn't be read".into()),
                         o => o,

@@ -56,3 +56,30 @@ fn reads_waiting_for_their_messages_go_on_once_every_one_came() {
     assert!(!read[0].error && read[0].content.contains("Revenue is up 4%."), "{:?}", read[0].content);
     assert!(read[1].error && read[1].content.contains("couldn't be downloaded: the server closed the connection"), "{:?}", read[1].content);
 }
+
+/// A file read in a message not downloaded yet: the message is fetched, and once it came, the
+/// file is read and the model hears what it says.
+#[test]
+fn a_file_waits_for_its_message() {
+    let mut s = ready("assistant-waiting-file");
+    let keys = online(&mut s, &["Signed contract"]);
+    send(&mut s, None, "What does the contract say?");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("read_file", json!({"id": keys[0].to_id(), "file": 0}))]);
+    let jobs = s.take_jobs();
+    assert!(jobs.iter().any(|j| matches!(j, Job::FetchBody { key } if *key == keys[0])), "fetched");
+    assert!(!jobs.iter().any(|j| matches!(j, Job::Ai { .. })), "not asked while it's on its way");
+    let file = mailcraft_mime::OutAttachment {
+        name: "terms.txt".into(),
+        mime: "text/plain".into(),
+        data: b"Payment within 30 days.".to_vec(),
+        ..Default::default()
+    };
+    let d = mailcraft_mime::Draft { subject: "Signed contract".into(), body: "Attached.".into(), attachments: vec![file], ..Default::default() };
+    let raw = mailcraft_mime::build(&d, &mailcraft_model::EmailAddress::new("Ana", "ana@online.example"), NOW, "<contract@online.example>").unwrap();
+    s.store.as_ref().unwrap().write_body(&keys[0], &raw).unwrap();
+    s.apply(Event::Body { key: keys[0].clone(), raw });
+    let (_, asked) = question(&mut s);
+    let read = &asked.turns.last().unwrap().results[0];
+    assert!(!read.error && read.content.contains("Name: terms.txt") && read.content.contains("Payment within 30 days."), "{:?}", read.content);
+}

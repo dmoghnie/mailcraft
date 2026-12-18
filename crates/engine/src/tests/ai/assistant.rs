@@ -46,13 +46,13 @@ fn questions(s: &mut Session) -> Vec<(u64, AiChat)> {
 }
 
 /// The one question queued.
-fn question(s: &mut Session) -> (u64, AiChat) {
+pub(super) fn question(s: &mut Session) -> (u64, AiChat) {
     let mut q = questions(s);
     assert_eq!(q.len(), 1, "one question");
     q.remove(0)
 }
 
-fn send(s: &mut Session, chat: Option<&str>, text: &str) -> String {
+pub(super) fn send(s: &mut Session, chat: Option<&str>, text: &str) -> String {
     let mut v = json!({"text": text});
     if let Some(c) = chat {
         v["chat"] = json!(c);
@@ -61,7 +61,7 @@ fn send(s: &mut Session, chat: Option<&str>, text: &str) -> String {
 }
 
 /// The model answers question `id` with `text` and calls of `tools` (each a name and its input).
-fn calls(s: &mut Session, id: u64, text: &str, tools: &[(&str, Value)]) {
+pub(super) fn calls(s: &mut Session, id: u64, text: &str, tools: &[(&str, Value)]) {
     let calls = tools
         .iter()
         .enumerate()
@@ -75,7 +75,7 @@ fn chat(s: &mut Session, id: &str) -> Value {
     s.run("assistant.chat", &json!({"chat": id})).unwrap()
 }
 
-fn id_of(s: &Session, subject: &str) -> String {
+pub(super) fn id_of(s: &Session, subject: &str) -> String {
     key_of(s, subject)["key"].as_str().unwrap().to_string()
 }
 
