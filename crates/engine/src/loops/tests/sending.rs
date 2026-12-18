@@ -185,6 +185,9 @@ fn what_the_approval_doesnt_cover_is_proposed() {
         assert_eq!(item.state, LoopState::AwaitingApproval { chat: "c1".into(), call: "k1".into() });
         assert_eq!(item.timeline.last().map(|e| (e.kind, e.text.clone())), Some((EventKind::Asked, why.said())));
         assert!(item.sends.is_empty());
+        // The card names the files it carries.
+        let names: Vec<String> = out.files.iter().map(|f| f.name.clone()).collect();
+        assert_eq!(item.asked.map(|a| a.files), Some(names));
     }
     assert!(s.store.as_ref().unwrap().outbox(&account).is_empty(), "nothing held");
     // The person's switch: everything is asked.

@@ -315,6 +315,7 @@ impl Session {
                     subject: prepared.compose.subject.clone(),
                     body: out.body.trim().to_string(),
                     why: said.clone(),
+                    files: out.files.iter().map(|f| f.name.clone()).collect(),
                 }
                 .sound();
                 let asked = Trigger::Asked { chat: asker.chat.clone(), call: asker.call.clone() };

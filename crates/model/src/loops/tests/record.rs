@@ -136,6 +136,7 @@ fn a_message_asked_about_is_read_back_within_its_caps() {
         subject: "s".repeat(LOOP_SUBJECT_MOST + 10),
         body: "b".repeat(ASKED_BODY_MOST * 3),
         why: "w".repeat(5_000),
+        files: (0..FILES_NAMED_MOST + 5).map(|i| format!("{i}{}", "f".repeat(LOOP_SUBJECT_MOST))).collect(),
     };
     let l = LoopItem { asked: Some(asked), ..agent_loop() }.sound().expect("a loop");
     let a = l.asked.expect("kept");
@@ -144,6 +145,8 @@ fn a_message_asked_about_is_read_back_within_its_caps() {
     assert_eq!(a.subject.chars().count(), LOOP_SUBJECT_MOST);
     assert_eq!(a.body.chars().count(), ASKED_BODY_MOST);
     assert_eq!(a.why.chars().count(), 1_000);
+    assert_eq!(a.files.len(), FILES_NAMED_MOST);
+    assert!(a.files.iter().all(|f| f.chars().count() == LOOP_SUBJECT_MOST));
 }
 
 /// A message asked about is kept whole, however long a loop's message may be: the person

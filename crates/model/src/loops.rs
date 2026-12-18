@@ -164,7 +164,13 @@ pub struct Asked {
     pub body: String,
     /// Why the person is asked ([`Why::said`]).
     pub why: String,
+    /// The names of the files it carries ([`LoopOutgoing::files`]), at most [`FILES_NAMED_MOST`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<String>,
 }
+
+/// The most files an [`Asked`] names: as many as a message may forward or carry of its chat's.
+pub const FILES_NAMED_MOST: usize = 40;
 
 /// A conversation a loop follows.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -562,6 +568,7 @@ impl Asked {
             subject: cut(&self.subject, LOOP_SUBJECT_MOST),
             body: cut(&self.body, ASKED_BODY_MOST),
             why: cut(&self.why, REASON_MOST),
+            files: self.files.iter().take(FILES_NAMED_MOST).map(|f| cut(f, LOOP_SUBJECT_MOST)).collect(),
         }
     }
 }
