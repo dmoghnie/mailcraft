@@ -459,7 +459,28 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
                 other_names: true,
             }),
         }),
+        Some(Dialog::Elicit(Box::new(form_example()))),
     ]
+}
+
+/// A form an MCP server asks the person to fill in, of each kind of field.
+fn form_example() -> crate::dialogs::ElicitForm {
+    use mailcraft_engine::model::{McpField, McpFieldKind};
+    let field = |name: &str, title: &str, kind: McpFieldKind, required: bool| McpField {
+        name: name.into(),
+        title: title.into(),
+        about: String::new(),
+        kind,
+        required,
+    };
+    let choices = McpFieldKind::Choice { options: vec!["lantern".into(), "harbour".into()], names: vec!["Lantern".into(), "Harbour".into()] };
+    let fields = vec![
+        McpField { about: "Time is logged against the project you pick".into(), ..field("project", "Project", choices, true) },
+        field("hours", "Hours this week", McpFieldKind::Number { integer: true, min: Some(0.into()), max: Some(80.into()) }, false),
+        field("due", "Due", McpFieldKind::Text { min: None, max: Some(10), format: Some("date".into()) }, false),
+        field("billable", "Billable", McpFieldKind::Boolean, false),
+    ];
+    crate::dialogs::ElicitForm::new(7, "c1", "tracker", "Which project should the shot list be logged against?", fields)
 }
 
 #[cfg(test)]

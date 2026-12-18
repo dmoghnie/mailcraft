@@ -3792,3 +3792,23 @@ count	occurrences	회
 	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	HTTPS를 통한 공개 페이지만, 채팅에 이미 있는 링크로만 읽습니다. 스크립트에 차단된 도메인은 여기서도 차단됩니다
 	Search the web	웹 검색
 	The key the provider gave you	공급자에게서 받은 키
+	Models it may ask while its tools run	도구가 실행되는 동안 물어볼 수 있는 모델
+	Models on this computer or its network	이 컴퓨터 또는 그 네트워크의 모델
+	Any model the chat's mail may go to	채팅의 메일이 갈 수 있는 모든 모델
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	모델의 답변을 보게 되며, 이는 모델의 예산에 포함됩니다. 채팅의 메일이 갈 수 있는 곳에서만
+	It may ask you to fill in a form while its tools run	도구가 실행되는 동안 양식 작성을 요청할 수 있습니다
+	{server} asks you	{server}의 질문
+	What you send goes to this MCP server. Never type a password here	보내는 내용은 이 MCP 서버로 갑니다. 여기에 암호를 입력하지 마세요
+	Fill this in	입력하세요
+	Too short	너무 짧습니다
+	Too long	너무 깁니다
+	Not an email address	이메일 주소가 아닙니다
+	Not a web address	웹 주소가 아닙니다
+	Not a date: type it as YYYY-MM-DD	날짜가 아닙니다: YYYY-MM-DD 형식으로 입력하세요
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	날짜와 시간이 아닙니다: YYYY-MM-DDTHH:MM 형식으로 입력하세요
+	Not a number	숫자가 아닙니다
+	Not a whole number	정수가 아닙니다
+	Too small	너무 작습니다
+	Too large	너무 큽니다
+	Choose one	하나를 선택하세요
+	Not what this field takes	이 필드에 맞지 않는 값입니다

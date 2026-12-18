@@ -37,7 +37,7 @@ const PEOPLE_MAX: usize = 50;
 /// person does. What MailCraft's own AI may do without asking (Always allow) is the person's
 /// to say alone, too: an agent, a script or the assistant granting it would ask no one; and so is
 /// deciding from the review inbox, many proposals at once.
-pub const PERSON_ONLY: [&str; 22] = [
+pub const PERSON_ONLY: [&str; 23] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",
@@ -60,6 +60,7 @@ pub const PERSON_ONLY: [&str; 22] = [
     "options.agentSendingPaused",
     "options.commitments",
     "review.decide",
+    "assistant.mcpAnswer",
 ];
 
 /// Why an agent can't run one of [`PERSON_ONLY`]: an MCP server's, a backup's, and saying
@@ -88,6 +89,9 @@ const IDLE_PERSON_ONLY_SAID: &str =
 /// read it nor change it (the owner's choice, for now).
 const MEMORY_PERSON_ONLY_SAID: &str =
     "What MailCraft's AI remembers is the person's to see and change (AI settings › Memory): outside AI agents don't read it";
+/// Why an agent can't fill in a form an MCP server asked the person to: it asks them, for what
+/// only they know or agree to.
+const FORM_PERSON_ONLY_SAID: &str = "Only the person using MailCraft fills in a form an MCP server asks them to";
 
 pub mod always;
 
@@ -202,6 +206,7 @@ impl Session {
                 "options.commitments" => COMMITMENTS_PERSON_ONLY_SAID,
                 "assistant.allow" | "assistant.allowPause" => ALWAYS_PERSON_ONLY_SAID,
                 "review.decide" => REVIEW_PERSON_ONLY_SAID,
+                "assistant.mcpAnswer" => FORM_PERSON_ONLY_SAID,
                 "loop.approve"
                 | "loop.approveStart"
                 | "loop.decline"

@@ -35,7 +35,8 @@ pub use self::drafts::{ScriptAgent, ScriptAuthorship, ScriptReview};
 pub(crate) use self::kept::commands as script_commands;
 pub(super) use self::kept::{KEEP_SCRIPT, checked as check_import, keep_tool, kept_tools};
 pub use self::kept::{KeptScript, ScriptCreator, ScriptParam};
-pub(super) use self::mcp::{CALL_MCP_TOOL, FIND_TOOLS, MCP, direct_tools};
+pub(super) use self::mcp::{CALL_MCP_TOOL, FIND_TOOLS, MCP, McpAsks, direct_tools, form_commands};
+pub use self::mcp::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 use self::run::{Answer, CALLS_MOST, Call, OPS_ALL, RHAI, Ran, Runner, With};
 use self::store_calls::AGENTS;
 pub use self::store_calls::ScriptStoreCall;
@@ -624,7 +625,8 @@ impl Session {
     }
 
     /// Chat `id`'s scripts waiting are let go, and the questions and calls to MCP servers they
-    /// made with them, and the calls approved: their answers are dropped as they come.
+    /// made with them, and the calls approved: their answers are dropped as they come. What the
+    /// servers asked meanwhile is let go too.
     pub(super) fn scripts_let_go(&mut self, id: &str) {
         let mine = |at: &(String, String)| at.0 == id;
         let runs: Vec<_> = self
@@ -643,6 +645,8 @@ impl Session {
         self.ai.assistant.mcp_approved.retain(|_, at| !mine(at));
         self.ai.assistant.mcp_reads.retain(|_, at| !mine(at));
         self.web_let_go(id);
+        // What its calls' servers asked meanwhile, of a model or of the person.
+        self.mcp_asks_let_go(id);
         for on in waits {
             match on {
                 Wait::Answer(q) => {

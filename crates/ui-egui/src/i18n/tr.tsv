@@ -3793,3 +3793,23 @@ count	occurrences	kez
 	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	Yalnızca sohbette zaten bulunan bağlantılardan, HTTPS üzerinden herkese açık sayfalar. Betikler için engellenen alan adları burada da engellenir
 	Search the web	Web'de ara
 	The key the provider gave you	Sağlayıcının size verdiği anahtar
+	Models it may ask while its tools run	Araçları çalışırken sorabileceği modeller
+	Models on this computer or its network	Bu bilgisayardaki veya ağındaki modeller
+	Any model the chat's mail may go to	Sohbetteki postanın gidebileceği herhangi bir model
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Modelin yanıtını görür ve bu, modelin bütçelerinden düşülür. Yalnızca sohbetteki postanın gidebileceği yerde
+	It may ask you to fill in a form while its tools run	Araçları çalışırken sizden bir form doldurmanızı isteyebilir
+	{server} asks you	{server} size soruyor
+	What you send goes to this MCP server. Never type a password here	Gönderdiğiniz bu MCP sunucusuna gider. Buraya asla parola yazmayın
+	Fill this in	Bunu doldurun
+	Too short	Çok kısa
+	Too long	Çok uzun
+	Not an email address	E-posta adresi değil
+	Not a web address	Web adresi değil
+	Not a date: type it as YYYY-MM-DD	Tarih değil: YYYY-AA-GG olarak yazın
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	Tarih ve saat değil: YYYY-AA-GGTSS:DD olarak yazın
+	Not a number	Sayı değil
+	Not a whole number	Tam sayı değil
+	Too small	Çok küçük
+	Too large	Çok büyük
+	Choose one	Birini seçin
+	Not what this field takes	Bu alan bunu kabul etmiyor

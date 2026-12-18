@@ -2,7 +2,7 @@
 //! across sessions, closed and forgotten with their key; signed in to, the sign-in kept while
 //! the address stays; and never an AI agent's to add, turn on or sign in to.
 
-use mailcraft_model::{AiWork, Event, Job, McpDone, McpOAuth, McpTarget, McpTool, McpWork};
+use mailcraft_model::{AiWork, Event, Job, McpDone, McpLets, McpOAuth, McpTarget, McpTool, McpWork};
 use serde_json::{Value, json};
 
 use super::*;
@@ -36,8 +36,9 @@ fn servers_are_added_listed_and_removed() {
     let id = s.run("mcpServer.save", &notes).unwrap()["id"].as_str().unwrap().to_string();
     let jobs = s.take_jobs();
     assert!(jobs.iter().any(|j| matches!(j, Job::Ai { work: AiWork::SaveKey { name, key: Some(_) } } if name == "mcp-m1")), "{jobs:?}");
-    let list =
-        jobs.iter().find_map(|j| if let Job::Mcp { work: McpWork::List { server, target, key } } = j { Some((server, target, key)) } else { None });
+    let list = jobs
+        .iter()
+        .find_map(|j| if let Job::Mcp { work: McpWork::List { server, target, key, .. } } = j { Some((server, target, key)) } else { None });
     let (server, target, key) = list.expect("listed once on");
     assert_eq!((server.as_str(), key.as_deref()), (id.as_str(), Some("mcp-m1")));
     assert!(matches!(target, McpTarget::Program { args, key_env: Some(e), .. } if args == &["--read-only"] && e == "NOTES_KEY"));
@@ -110,7 +111,12 @@ fn a_server_on_the_web_is_signed_in_to() {
     s.apply(Event::Mcp { done: McpDone::SignedIn { server: id.clone(), oauth: Some(how.clone()), error: None } });
     assert!(!s.mcp_tools()[&id].signing && s.prefs.ai.mcp[0].has_key);
     let signed = McpTarget::Web { url: "https://mcp.example/mcp".into(), oauth: Some(how.clone()) };
-    let list = McpWork::List { server: id.clone(), target: signed.clone(), key: Some(format!("mcp-{id}")) };
+    let list = McpWork::List {
+        server: id.clone(),
+        target: signed.clone(),
+        key: Some(format!("mcp-{id}")),
+        lets: McpLets { sampling: false, ask_person: true },
+    };
     assert!(mcp_jobs(&mut s).contains(&list), "listed with the sign-in");
     s.run("mcpServer.save", &json!({"id": id, "name": "notes", "url": "https://mcp.example/mcp"})).unwrap();
     assert_eq!(s.prefs.ai.mcp[0].target, signed, "the same address keeps its sign-in");

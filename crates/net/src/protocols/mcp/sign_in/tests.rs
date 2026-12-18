@@ -3,7 +3,7 @@ use std::time::Duration;
 use super::*;
 use crate::fakes::fake_mcp::McpServer;
 use crate::mcp::McpConn;
-use mailcraft_model::McpTarget;
+use mailcraft_model::{McpLets, McpTarget};
 
 /// The "browser": what the sign-in page asks, followed to the redirect on this computer, on a
 /// thread of its own (the sign-in waits for it).
@@ -129,7 +129,7 @@ fn a_server_that_asks_is_signed_in_to_and_its_token_refreshed() {
     );
     assert!(said("/auth/token").contains("resource=http") && said("/auth/token").contains("code_verifier="), "{}", said("/auth/token"));
     let target = McpTarget::Web { url: server.url.clone(), oauth: Some(how.clone()) };
-    let mut c = McpConn::connect(&target, Some(&kept.access)).unwrap();
+    let mut c = McpConn::connect(&target, Some(&kept.access), McpLets::default()).unwrap();
     assert!(!c.tools().unwrap().is_empty());
     assert_eq!(token(&how, &kept).unwrap(), ("a-1".to_string(), None), "still good: used as it is");
     let (fresh, now) = token(&how, &Kept { expires: 0, ..kept.clone() }).unwrap();

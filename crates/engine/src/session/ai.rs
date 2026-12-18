@@ -39,6 +39,7 @@ pub use assistant::{
     TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, assistant_message_link, browser_internals,
 };
 pub use assistant::{ArgShape, StepOutcome, TraceStep};
+pub use assistant::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[doc(hidden)]
 pub use assistant::{run_script_against, script_answer_against};
 pub use budget::{AiFeature, AiPrices, AiTokens, HISTORY_MONTHS, MONEY_MOST, UsageDay, UsageRange, UsageReport, Used, money_of_text, money_said};
@@ -55,7 +56,7 @@ pub use rewriting::{Rewrite, RewriteHow};
 pub use rule_words::RuleProposal;
 pub(crate) use rule_words::commands as rule_words_commands;
 pub(crate) use servers::commands as mcp_server_commands;
-pub use servers::{McpServer, ServerTools};
+pub use servers::{McpSampling, McpServer, ServerTools};
 pub use settings::{
     AiPrefs, AiProfile, AiReach, AiSection, AiTask, REPLY_MINUTES_MOST, STANDING_MOST, StandingInstructions, local_url as ai_url_is_local,
 };

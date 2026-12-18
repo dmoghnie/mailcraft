@@ -3801,3 +3801,23 @@ count	occurrences	次
 	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	僅透過 HTTPS 讀取公開網頁，且只讀取聊天中已有的連結。為指令碼封鎖的網域在這裡同樣會被封鎖
 	Search the web	搜尋網路
 	The key the provider gave you	提供者給您的金鑰
+	Models it may ask while its tools run	其工具執行時可詢問的模型
+	Models on this computer or its network	本電腦或其網路上的模型
+	Any model the chat's mail may go to	聊天中的郵件可傳送到的任何模型
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	它會看到模型的回答，並計入模型的預算。僅限聊天中的郵件可傳送到之處
+	It may ask you to fill in a form while its tools run	其工具執行時可請您填寫表單
+	{server} asks you	{server} 向您詢問
+	What you send goes to this MCP server. Never type a password here	您傳送的內容將送往此 MCP 伺服器。切勿在此輸入密碼
+	Fill this in	請填寫此項
+	Too short	太短
+	Too long	太長
+	Not an email address	不是電子郵件地址
+	Not a web address	不是網址
+	Not a date: type it as YYYY-MM-DD	不是日期：請按 YYYY-MM-DD 格式輸入
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	不是日期和時間：請按 YYYY-MM-DDTHH:MM 格式輸入
+	Not a number	不是數字
+	Not a whole number	不是整數
+	Too small	太小
+	Too large	太大
+	Choose one	請選擇一項
+	Not what this field takes	此欄位不接受該內容

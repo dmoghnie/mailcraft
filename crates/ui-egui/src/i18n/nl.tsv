@@ -3788,3 +3788,23 @@ count	occurrences	keer
 	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	Openbare pagina's via HTTPS, alleen via links die al in de chat staan. De domeinen die voor scripts zijn geblokkeerd, zijn hier ook geblokkeerd
 	Search the web	Op het web zoeken
 	The key the provider gave you	De sleutel die u van de aanbieder hebt gekregen
+	Models it may ask while its tools run	Modellen die het mag vragen terwijl de tools draaien
+	Models on this computer or its network	Modellen op deze computer of het eigen netwerk
+	Any model the chat's mail may go to	Elk model waar de e-mail van de chat naartoe mag
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Het ziet wat het model antwoordt, en dat telt mee voor de budgetten van het model. Alleen waar de e-mail van de chat naartoe mag
+	It may ask you to fill in a form while its tools run	Het mag u vragen een formulier in te vullen terwijl de tools draaien
+	{server} asks you	{server} vraagt u
+	What you send goes to this MCP server. Never type a password here	Wat u verzendt, gaat naar deze MCP-server. Typ hier nooit een wachtwoord
+	Fill this in	Vul dit in
+	Too short	Te kort
+	Too long	Te lang
+	Not an email address	Geen e-mailadres
+	Not a web address	Geen webadres
+	Not a date: type it as YYYY-MM-DD	Geen datum: typ deze als JJJJ-MM-DD
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	Geen datum en tijd: typ deze als JJJJ-MM-DDTHH:MM
+	Not a number	Geen getal
+	Not a whole number	Geen geheel getal
+	Too small	Te klein
+	Too large	Te groot
+	Choose one	Kies er een
+	Not what this field takes	Dit veld accepteert dit niet

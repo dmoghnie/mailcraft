@@ -50,6 +50,7 @@ pub use exchange::{HelperOf, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, P
 pub(super) use kept::{INSTRUCTIONS_DOC, Kept, MEMORY_DOC, MEMORY_VECTORS_DOC, write_sealed};
 pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as assistant_message_link};
 pub use script::{KeptScript, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall};
+pub use script::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[doc(hidden)]
 pub use script::{run_script_against, script_answer_against};
 pub use skills::{INSTRUCTIONS_MOST, SKILLS_MOST, Skill, SkillTools};
@@ -508,6 +509,8 @@ pub struct Assistant {
     mcp_reads: HashMap<u64, (String, String)>,
     /// The web's calls waiting, and the pages kept ([`tools::WebState`]).
     web: tools::WebState,
+    /// What MCP servers asked while their tools ran, waiting on a model (`script/mcp/asks.rs`).
+    mcp_asks: script::McpAsks,
     /// The searches waiting for search by meaning (their question's vector, or the messages
     /// likest it), by what they wait for: the chat and call of each, and how many times it
     /// waited so far ([`MEANING_WAITS_MOST`]).

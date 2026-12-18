@@ -1,0 +1,6 @@
+event: message
+data: {"jsonrpc":"2.0","id":"a1","method":"sampling/createMessage","params":{"systemPrompt":"Be brief","messages":[{"role":"user","content":{"type":"text","text":"Sum up"}},{"role":"assistant","content":[{"type":"text","text":"Of what?"}]}],"maxTokens":200}}
+
+event: message
+data: {"jsonrpc":"2.0","id":"a2","method":"elicitation/create","params":{"message":"Which project?","requestedSchema":{"type":"object","properties":{"project":{"type":"string","enum":["a","b"],"enumNames":["Alpha","Beta"]},"size":{"type":"string","oneOf":[{"const":"s","title":"Small"}]},"hours":{"type":"integer","minimum":0,"maximum":40},"note":{"type":"string","format":"email","minLength":1,"maxLength":80},"ok":{"type":"boolean"}},"required":["project"]}}}
+

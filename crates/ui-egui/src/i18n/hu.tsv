@@ -3793,3 +3793,23 @@ count	occurrences	előfordulás
 	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	Nyilvános oldalak HTTPS-en, csak a csevegésben már szereplő hivatkozások alapján. A szkriptek számára letiltott tartományok itt is le vannak tiltva
 	Search the web	Keresés a weben
 	The key the provider gave you	A szolgáltatótól kapott kulcs
+	Models it may ask while its tools run	Modellek, amelyeket eszközei futása közben kérdezhet
+	Models on this computer or its network	Modellek ezen a számítógépen vagy a hálózatán
+	Any model the chat's mail may go to	Bármely modell, amelyhez a csevegés levelei eljuthatnak
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Látja, mit válaszol a modell, és ez beleszámít a modell keretébe. Csak oda, ahová a csevegés levelei eljuthatnak
+	It may ask you to fill in a form while its tools run	Eszközei futása közben megkérheti, hogy töltsön ki egy űrlapot
+	{server} asks you	{server} kérdez Öntől
+	What you send goes to this MCP server. Never type a password here	Amit elküld, ehhez az MCP-kiszolgálóhoz kerül. Soha ne írjon ide jelszót
+	Fill this in	Töltse ki
+	Too short	Túl rövid
+	Too long	Túl hosszú
+	Not an email address	Nem e-mail-cím
+	Not a web address	Nem webcím
+	Not a date: type it as YYYY-MM-DD	Nem dátum: ÉÉÉÉ-HH-NN formában írja be
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	Nem dátum és idő: ÉÉÉÉ-HH-NNTÓÓ:PP formában írja be
+	Not a number	Nem szám
+	Not a whole number	Nem egész szám
+	Too small	Túl kicsi
+	Too large	Túl nagy
+	Choose one	Válasszon egyet
+	Not what this field takes	Ez a mező ezt nem fogadja el

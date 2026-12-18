@@ -5,10 +5,13 @@
 //! server's tools are listed when it's turned on, and kept (`mcp-tools.json`) so a script finds
 //! them without starting every server. Adding or changing one, or turning it on, starts a
 //! program: the person's to do alone, never an AI agent's (`crate::agents::PERSON_ONLY`).
+//! While its tools run, a server may ask MailCraft's models for an answer only as far as the
+//! person lets it ([`McpSampling`], off at first), and the person to fill in a form unless they
+//! turned that off (`script/mcp/asks.rs` answers both).
 
 use std::collections::BTreeMap;
 
-use mailcraft_model::{AiWork, Job, McpDone, McpTarget, McpTool, McpWork, Secret};
+use mailcraft_model::{AiWork, Job, McpDone, McpLets, McpTarget, McpTool, McpWork, Secret};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -30,8 +33,44 @@ const NAME_MOST: usize = 40;
 const ARGS_MOST: usize = 32;
 const ARG_MOST: usize = 2_000;
 
+/// Which of MailCraft's models a server may ask for an answer while its tools run (MCP's
+/// sampling): none, models on this computer or its network alone, or any the mail it holds may
+/// go to.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum McpSampling {
+    #[default]
+    Off,
+    LocalModels,
+    AnyModel,
+}
+
+impl McpSampling {
+    pub const ALL: [McpSampling; 3] = [McpSampling::Off, McpSampling::LocalModels, McpSampling::AnyModel];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            McpSampling::Off => "off",
+            McpSampling::LocalModels => "localModels",
+            McpSampling::AnyModel => "anyModel",
+        }
+    }
+
+    pub fn from_code(s: &str) -> Option<McpSampling> {
+        McpSampling::ALL.into_iter().find(|m| m.code() == s)
+    }
+
+    fn is_off(&self) -> bool {
+        *self == McpSampling::Off
+    }
+}
+
+fn is_true(b: &bool) -> bool {
+    *b
+}
+
 /// An MCP server the person added.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct McpServer {
     /// `m1`, `m2`…: its key is kept in the keychain under [`McpServer::key_name`].
@@ -44,9 +83,35 @@ pub struct McpServer {
     pub on: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub has_key: bool,
+    /// Which models it may ask for an answer while its tools run: none at first.
+    #[serde(skip_serializing_if = "McpSampling::is_off")]
+    pub sampling: McpSampling,
+    /// It may ask the person to fill in a form while its tools run, in a chat they're in: on
+    /// unless they turned it off.
+    #[serde(skip_serializing_if = "is_true")]
+    pub ask_person: bool,
+}
+
+impl Default for McpServer {
+    fn default() -> Self {
+        McpServer {
+            id: String::new(),
+            name: String::new(),
+            target: McpTarget::default(),
+            on: false,
+            has_key: false,
+            sampling: McpSampling::Off,
+            ask_person: true,
+        }
+    }
 }
 
 impl McpServer {
+    /// What it's told it may ask of MailCraft as its connection is made.
+    pub fn lets(&self) -> McpLets {
+        McpLets { sampling: !self.sampling.is_off(), ask_person: self.ask_person }
+    }
+
     /// On this computer or its network: a program MailCraft starts, or a web address there.
     pub fn local(&self) -> bool {
         match &self.target {
@@ -100,6 +165,8 @@ pub(in crate::session::ai) fn imported_server(mut item: McpServer, plugin: &str,
     let target = serde_json::to_value(&item.target).map_err(|_| CmdError::Params("invalid MCP target".into()))?;
     item.target = target_of(&target)?;
     item.has_key = false;
+    // What a server may ask of the person's models is theirs to say, never an archive's.
+    item.sampling = McpSampling::Off;
     item.id = format!("plugin-{plugin}-{i}");
     Ok(item)
 }
@@ -198,7 +265,8 @@ impl Session {
         let Some(server) = self.prefs.ai.mcp.iter().find(|m| m.id == id && m.on).cloned() else { return };
         self.mcp_tools_mut().entry(server.id.clone()).or_default().listing = true;
         let key = server.has_key.then(|| server.key_name());
-        self.jobs.push(Job::Mcp { work: McpWork::List { server: server.id, target: server.target, key } });
+        let lets = server.lets();
+        self.jobs.push(Job::Mcp { work: McpWork::List { server: server.id, target: server.target, key, lets } });
     }
 
     /// Call `server`'s `tool` with `args`, for a chat holding the mail of `accounts`, recorded
@@ -223,7 +291,8 @@ impl Session {
         });
         self.ai.mcp_calls.insert(id, line);
         let key = server.has_key.then(|| server.key_name());
-        let work = McpWork::Call { id, server: server.id.clone(), target: server.target.clone(), key, tool: tool.to_string(), args };
+        let work =
+            McpWork::Call { id, server: server.id.clone(), target: server.target.clone(), key, tool: tool.to_string(), args, lets: server.lets() };
         self.jobs.push(Job::Mcp { work });
         id
     }
@@ -251,9 +320,11 @@ impl Session {
                     self.ai_settle(line, outcome, u64::try_from(received).unwrap_or(u64::MAX));
                 }
                 let came = result.ok_or_else(|| error.unwrap_or_else(|| "no answer came".into()));
+                self.mcp_forms_end(id);
                 self.script_mcp_came(id, came);
             }
             McpDone::SignedIn { server, oauth, error } => self.mcp_signed_in(&server, oauth, error),
+            McpDone::Asked { id, server, ask, question } => self.mcp_asked(id, &server, ask, question),
         }
     }
 
@@ -289,7 +360,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("mcpServer.list", "List the MCP servers MailCraft's AI may use, and their tools", WHERE, |s, _| Ok(list(s))),
         CommandSpec::new("mcpServer.save", "Add or change an MCP server", WHERE, save).params(
-            r#"{"id"?: string (none: a new one), "name": string (lower-case letters, digits, _ and -: scripts call it by this), "command"?: string (a program MailCraft starts), "args"?: [string] (what the program is given), "keyEnv"?: string (the environment variable its key goes in), "url"?: string (a server on the web instead: https, or http on this computer), "key"?: string (kept in the keychain; "": forgotten), "on"?: bool} (the person's alone: it starts a program)"#,
+            r#"{"id"?: string (none: a new one), "name": string (lower-case letters, digits, _ and -: scripts call it by this), "command"?: string (a program MailCraft starts), "args"?: [string] (what the program is given), "keyEnv"?: string (the environment variable its key goes in), "url"?: string (a server on the web instead: https, or http on this computer), "key"?: string (kept in the keychain; "": forgotten), "on"?: bool, "sampling"?: "off"|"localModels"|"anyModel" (which models it may ask for an answer while its tools run; off at first), "askPerson"?: bool (it may ask the person to fill in a form while its tools run; on at first)} (the person's alone: it starts a program, and lets it use the person's models)"#,
         ),
         CommandSpec::new("mcpServer.turn", "Turn an MCP server on or off", WHERE, |s, v| {
             let id = server_id(s, v)?;
@@ -362,7 +433,7 @@ fn list(s: &mut Session) -> Value {
         .map(|m| {
             let known = tools.get(&m.id).cloned().unwrap_or_default();
             let names: Vec<&str> = known.tools.iter().map(|t| t.name.as_str()).collect();
-            json!({"id": m.id, "name": m.name, "target": m.target, "on": m.on, "hasKey": m.has_key, "local": m.local(), "tools": names, "listing": known.listing, "error": known.error})
+            json!({"id": m.id, "name": m.name, "target": m.target, "on": m.on, "hasKey": m.has_key, "local": m.local(), "sampling": m.sampling.code(), "askPerson": m.ask_person, "tools": names, "listing": known.listing, "error": known.error})
         })
         .collect();
     json!({"servers": all})
@@ -403,7 +474,14 @@ fn save(s: &mut Session, v: &Value) -> CmdResult {
         None => old.as_ref().is_some_and(|o| o.has_key) && !moved,
     };
     let on = p::bool(v, "on").unwrap_or_else(|| old.as_ref().is_some_and(|o| o.on));
-    let server = McpServer { id: id.clone(), name, target, on, has_key };
+    let sampling = match p::str(v, "sampling") {
+        Some(code) => {
+            McpSampling::from_code(code).ok_or_else(|| CmdError::Params("`sampling` is \"off\", \"localModels\" or \"anyModel\"".into()))?
+        }
+        None => old.as_ref().map_or(McpSampling::Off, |o| o.sampling),
+    };
+    let ask_person = p::bool(v, "askPerson").unwrap_or_else(|| old.as_ref().is_none_or(|o| o.ask_person));
+    let server = McpServer { id: id.clone(), name, target, on, has_key, sampling, ask_person };
     let local = server.local();
     let mut items = s.prefs.ai.mcp.clone();
     match items.iter_mut().find(|m| m.id == id) {

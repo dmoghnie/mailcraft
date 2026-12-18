@@ -3793,3 +3793,23 @@ count	occurrences	repeticiones
 	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	Páginas públicas por HTTPS, solo por enlaces que ya están en el chat. Los dominios bloqueados para los scripts también se bloquean aquí
 	Search the web	Buscar en la web
 	The key the provider gave you	La clave que le dio el proveedor
+	Models it may ask while its tools run	Modelos a los que puede preguntar mientras se ejecutan sus herramientas
+	Models on this computer or its network	Modelos en este equipo o en su red
+	Any model the chat's mail may go to	Cualquier modelo al que pueda ir el correo del chat
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Ve lo que responde el modelo, y eso cuenta para los presupuestos del modelo. Solo donde puede ir el correo del chat
+	It may ask you to fill in a form while its tools run	Puede pedirle que rellene un formulario mientras se ejecutan sus herramientas
+	{server} asks you	{server} le pregunta
+	What you send goes to this MCP server. Never type a password here	Lo que envíe va a este servidor MCP. Nunca escriba una contraseña aquí
+	Fill this in	Rellene este campo
+	Too short	Demasiado corto
+	Too long	Demasiado largo
+	Not an email address	No es una dirección de correo
+	Not a web address	No es una dirección web
+	Not a date: type it as YYYY-MM-DD	No es una fecha: escríbala como AAAA-MM-DD
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	No es una fecha y hora: escríbala como AAAA-MM-DDTHH:MM
+	Not a number	No es un número
+	Not a whole number	No es un número entero
+	Too small	Demasiado pequeño
+	Too large	Demasiado grande
+	Choose one	Elija uno
+	Not what this field takes	No es lo que admite este campo

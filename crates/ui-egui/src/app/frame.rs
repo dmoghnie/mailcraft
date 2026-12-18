@@ -377,6 +377,8 @@ impl MailApp {
         if let Some(section) = self.session.ai.settings_requested.take() {
             self.ui.backstage = Some(backstage::Backstage::new(backstage::Page::Ai(section)));
         }
+        // A form an MCP server asks the person to fill in: the window asks, as commands never do.
+        dialogs::follow_forms(&self.session, &mut self.ui.dialog);
         self.take_body();
         self.settle_composes(&ctx);
         // Again after `logic`'s: the title follows what this frame opened.
@@ -814,6 +816,9 @@ impl MailApp {
                 if keep && self.ui.dialog.is_none() {
                     self.ui.dialog = Some(d);
                 } else if !keep && self.ui.dialog.is_none() {
+                    if let Dialog::Elicit(f) = &d {
+                        acts.push(dialogs::elicit_closed(f));
+                    }
                     self.ui.dialog = d.returns_to();
                 }
             }

@@ -4,11 +4,17 @@
 //! A server's key is read from the keychain on that thread (the engine never holds it); a
 //! server signed in to gets its token from what the keychain keeps, a new one once it runs out.
 //! Signing in to a server runs on a thread of its own, the page opened through the UI.
+//! What a server asks while a call runs (a model's answer, the person's) goes to the engine as
+//! [`McpDone::Asked`], the call's thread waiting for [`McpWork::Answer`] by the ask's id
+//! ([`Asks`]), never behind the server's lock, which the call holds.
+
+use std::sync::mpsc::sync_channel;
+use std::time::Duration;
 
 use super::routing::spawn;
 use super::*;
 use crate::mcp::McpConn;
-use mailcraft_model::{McpDone, McpTarget, McpWork};
+use mailcraft_model::{McpAction, McpAnswer, McpAsk, McpDone, McpLets, McpTarget, McpWork};
 
 #[cfg(test)]
 mod tests;
@@ -19,6 +25,59 @@ const MCP_MOST: usize = 4;
 
 /// How long a sign-in in the browser may take.
 const SIGN_IN_WAIT: std::time::Duration = std::time::Duration::from_secs(5 * 60);
+
+/// How long a call waits for a model's answer to what its server asked, and for the person's.
+const SAMPLE_WAIT: Duration = Duration::from_secs(120);
+const ELICIT_WAIT: Duration = Duration::from_secs(10 * 60);
+
+/// What servers asked during calls, waiting for the engine's answers, by ask.
+pub(super) struct Asks {
+    next: AtomicU64,
+    waiting: Mutex<HashMap<u64, std::sync::mpsc::SyncSender<McpAnswer>>>,
+    /// How long a model's answer is waited for, and the person's.
+    waits: (Duration, Duration),
+}
+
+impl Default for Asks {
+    fn default() -> Self {
+        Asks::waiting(SAMPLE_WAIT, ELICIT_WAIT)
+    }
+}
+
+impl Asks {
+    pub(super) fn waiting(sample: Duration, elicit: Duration) -> Asks {
+        Asks { next: AtomicU64::new(0), waiting: Mutex::default(), waits: (sample, elicit) }
+    }
+
+    /// `question`, which server `server` asked during call `call`, sent to the engine, and its
+    /// answer waited for; once waited too long, a model's refused and a form put aside.
+    fn ask(&self, sink: &Sink, call: u64, server: &str, question: McpAsk) -> McpAnswer {
+        let (wait, late) = match question {
+            McpAsk::Sample { .. } => (self.waits.0, McpAnswer::Refused { why: "MailCraft's model didn't answer in time".into() }),
+            McpAsk::Elicit { .. } => (self.waits.1, McpAnswer::Elicited { action: McpAction::Cancel, content: serde_json::Value::Null }),
+        };
+        let ask = self.next.fetch_add(1, Ordering::AcqRel).saturating_add(1);
+        let (tx, rx) = sync_channel(1);
+        lock(&self.waiting).insert(ask, tx);
+        sink.emit(Event::Mcp { done: McpDone::Asked { id: call, server: server.to_string(), ask, question } });
+        let came = rx.recv_timeout(wait);
+        lock(&self.waiting).remove(&ask);
+        came.unwrap_or(late)
+    }
+
+    /// The answer to `ask`, for the call waiting on it; let go when none waits (it waited too
+    /// long, or its connection went).
+    fn answer(&self, ask: u64, answer: McpAnswer) {
+        match lock(&self.waiting).remove(&ask) {
+            Some(tx) => {
+                if tx.try_send(answer).is_err() {
+                    log::debug!("an MCP server's call stopped waiting for its answer");
+                }
+            }
+            None => log::debug!("an answer came for an MCP server's question no call waits on"),
+        }
+    }
+}
 
 /// A server's connection, and where it was made to.
 #[derive(Default)]
@@ -57,15 +116,22 @@ impl Drop for Busy {
 impl Pool {
     pub(super) fn mcp(&self, work: McpWork) {
         match work {
-            McpWork::List { server, target, key } => {
+            McpWork::List { server, target, key, lets } => {
                 let (name, listed) = (server.clone(), server.clone());
                 let failed = move |error: String| McpDone::Listed { server: name.clone(), tools: Vec::new(), error: Some(error) };
-                self.mcp_on(server, target, key, failed, move |c| c.tools().map(|tools| McpDone::Listed { server: listed, tools, error: None }));
+                let to = Reach { server, target, key, lets };
+                self.mcp_on(to, failed, move |c| c.tools().map(|tools| McpDone::Listed { server: listed, tools, error: None }));
             }
-            McpWork::Call { id, server, target, key, tool, args } => {
+            McpWork::Call { id, server, target, key, tool, args, lets } => {
                 let failed = move |error: String| McpDone::Called { id, result: None, error: Some(error) };
-                self.mcp_on(server, target, key, failed, move |c| c.call(&tool, &args).map(|r| McpDone::Called { id, result: Some(r), error: None }));
+                let (asks, sink, name) = (self.mcp_asks.clone(), self.sink.clone(), server.clone());
+                let to = Reach { server, target, key, lets };
+                self.mcp_on(to, failed, move |c| {
+                    let mut ask = |q: McpAsk| asks.ask(&sink, id, &name, q);
+                    c.call_asking(&tool, &args, Some(&mut ask)).map(|r| McpDone::Called { id, result: Some(r), error: None })
+                });
             }
+            McpWork::Answer { ask, answer } => self.mcp_asks.answer(ask, answer),
             McpWork::SignIn { server, url, key } => self.mcp_sign_in(server, url, key),
             // Its program ends as its connection goes, now or once the work on it ends.
             McpWork::Close { server } => {
@@ -74,14 +140,12 @@ impl Pool {
         }
     }
 
-    /// Do `work` on server `server`'s connection, made first when there's none to `target`;
-    /// what it did, or `failed` with why, sent on. A connection that failed is let go, to be
-    /// made again next time.
+    /// Do `work` on the connection to server `to`, made first when there's none to its target
+    /// letting what it lets; what it did, or `failed` with why, sent on. A connection that
+    /// failed is let go, to be made again next time.
     fn mcp_on(
         &self,
-        server: String,
-        target: McpTarget,
-        key: Option<String>,
+        to: Reach,
         failed: impl Fn(String) -> McpDone + Clone + Send + 'static,
         work: impl FnOnce(&mut McpConn) -> crate::Result<McpDone> + Send + 'static,
     ) {
@@ -89,12 +153,13 @@ impl Pool {
             let why = format!("MailCraft is already waiting for {MCP_MOST} MCP servers; try again once one answers");
             return self.sink.emit(Event::Mcp { done: failed(why) });
         };
+        let Reach { server, target, key, lets } = to;
         let slot = lock(&self.mcp).entry(server).or_default().clone();
         let (sink, creds, fail) = (self.sink.clone(), self.creds.clone(), failed.clone());
         let spawned = spawn("mail-mcp", move || {
             let _busy = busy;
             let mut slot = lock(&slot);
-            let done = slot.work(&target, key.as_deref(), creds.as_ref(), work).unwrap_or_else(|e| {
+            let done = slot.work(&target, key.as_deref(), lets, creds.as_ref(), work).unwrap_or_else(|e| {
                 slot.conn = None;
                 fail(said(&e))
             });
@@ -144,17 +209,28 @@ fn said(e: &crate::NetError) -> String {
     }
 }
 
+/// A server as a piece of work reaches it: by id, where it is, the name its key is kept under,
+/// and what it's let ask.
+struct Reach {
+    server: String,
+    target: McpTarget,
+    key: Option<String>,
+    lets: McpLets,
+}
+
 impl Slot {
-    /// `work` on the connection, made first when there's none to `target`.
+    /// `work` on the connection, made first when there's none to `target` letting `lets`.
     fn work(
         &mut self,
         target: &McpTarget,
         key: Option<&str>,
+        lets: McpLets,
         creds: &dyn Credentials,
         work: impl FnOnce(&mut McpConn) -> crate::Result<McpDone>,
     ) -> crate::Result<McpDone> {
         let ran_out = self.until.is_some_and(|until| until <= crate::oauth::now_unix());
-        if self.conn.is_none() || self.target.as_ref() != Some(target) || ran_out {
+        let other = self.conn.as_ref().is_none_or(|c| c.lets() != lets);
+        if other || self.target.as_ref() != Some(target) || ran_out {
             self.conn = None;
             let kept = key.map(|name| creds.get_key(name));
             if matches!(kept, Some(None)) {
@@ -167,7 +243,7 @@ impl Slot {
                     k
                 }
             };
-            self.conn = Some(McpConn::connect(target, token.as_deref())?);
+            self.conn = Some(McpConn::connect(target, token.as_deref(), lets)?);
             self.target = Some(target.clone());
         }
         match self.conn.as_mut() {

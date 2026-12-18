@@ -3789,3 +3789,23 @@ count	occurrences	回
 	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	HTTPS 経由の公開ページのみで、チャット内にすでにあるリンクからのみ読みます。スクリプトでブロックしたドメインはここでもブロックされます
 	Search the web	Web を検索
 	The key the provider gave you	プロバイダーから発行されたキー
+	Models it may ask while its tools run	ツールの実行中に問い合わせてよいモデル
+	Models on this computer or its network	このコンピューターまたはそのネットワーク上のモデル
+	Any model the chat's mail may go to	チャットのメールを送ってよい任意のモデル
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	モデルの回答はこのサーバーに見え、モデルの予算に計上されます。チャットのメールを送ってよい場合のみ
+	It may ask you to fill in a form while its tools run	ツールの実行中にフォームへの入力を求めることがあります
+	{server} asks you	{server} からの質問
+	What you send goes to this MCP server. Never type a password here	送信した内容はこの MCP サーバーに届きます。ここにパスワードを入力しないでください
+	Fill this in	入力してください
+	Too short	短すぎます
+	Too long	長すぎます
+	Not an email address	メールアドレスではありません
+	Not a web address	Web アドレスではありません
+	Not a date: type it as YYYY-MM-DD	日付ではありません: YYYY-MM-DD の形式で入力してください
+	Not a date and time: type it as YYYY-MM-DDTHH:MM	日時ではありません: YYYY-MM-DDTHH:MM の形式で入力してください
+	Not a number	数値ではありません
+	Not a whole number	整数ではありません
+	Too small	小さすぎます
+	Too large	大きすぎます
+	Choose one	1 つ選択してください
+	Not what this field takes	このフィールドに入力できる値ではありません

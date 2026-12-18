@@ -37,7 +37,7 @@ pub use eta::Eta;
 pub use event::Event;
 pub use import::*;
 pub use keys::{HeldKey, Revocation};
-pub use mcp::{McpDone, McpOAuth, McpTarget, McpTool, McpWork};
+pub use mcp::{McpAction, McpAnswer, McpAsk, McpDone, McpField, McpFieldKind, McpLets, McpOAuth, McpTarget, McpTool, McpTurn, McpWork};
 pub use op::{FollowUpDay, Op};
 pub use progress::Work;
 pub use status::{FailureKind, LOCAL_CERTIFICATE, OTHER_NAMES_CERTIFICATE, REMOTE_CERTIFICATE, SignInFailure, SyncStatus, UntrustedCertificate};

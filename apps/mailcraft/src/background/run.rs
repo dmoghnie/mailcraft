@@ -197,6 +197,8 @@ pub(super) fn begin(launch: &Launch, root: &Path, lease: presence::Lease, asking
     }
     // What automations propose is noted for the window (`background_agent/proposals.rs`).
     app.keep_automation_reports();
+    // No one is there to fill in a form an MCP server asks for: it's put aside at once.
+    app.work_unattended();
     log::info!("background work: working on the data folder");
     Ok(Begun::Working(Box::new(Working {
         root: root.to_path_buf(),
