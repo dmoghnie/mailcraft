@@ -185,7 +185,7 @@ impl Session {
             }
             out.push(OutAttachment { name: f.name.clone(), mime: f.mime.clone(), data: f.data.clone(), content_id: String::new() });
         }
-        let forwards = input.get("forward_files").map(|v| v.as_array().ok_or("`forward_files` is a list of {id, index}")).transpose()?;
+        let forwards = input.get("forward_files").map(|v| v.as_array().ok_or("`forward_files` is a list of {id, name}")).transpose()?;
         let forwards = forwards.map(Vec::as_slice).unwrap_or_default();
         if forwards.len() > FORWARD_MOST {
             return Err(format!("`forward_files`: at most {FORWARD_MOST}"));
@@ -200,25 +200,23 @@ impl Session {
         Ok(out)
     }
 
-    /// A file of a message the chat may read, `{id, name}` or `{id, index}`, copied from its
-    /// source.
+    /// A file of a message the chat may read, `{id, name}` (with `index` too, where two have that
+    /// name), copied from its source. Always by its name, and never another file than the one
+    /// named: the card the person approves shows the names given (`draft_card.rs`).
     fn file_forwarded(&mut self, chat: &Chat, f: &Value) -> Result<OutAttachment, String> {
         let id = f.get("id").and_then(Value::as_str).ok_or("`forward_files`: each has the message's `id`")?;
         let index = f.get("index").and_then(Value::as_u64).and_then(|i| usize::try_from(i).ok());
         let name = f.get("name").and_then(Value::as_str).map(str::trim).filter(|n| !n.is_empty());
-        if index.is_none() && name.is_none() {
-            return Err("`forward_files`: each names the file (`name`, or `index`)".into());
-        }
+        let name = name.ok_or("`forward_files`: each names the file (`name`, as read_message lists it)")?;
         let key = chat.message_named(id).ok_or("`forward_files`: `id` must be a message's id, as the tools give it")?;
         self.readable_by(chat, &key.account)?;
         let raw = self.body_raw(&key).ok_or("that message isn't downloaded: read it with read_message first")?;
         let files = mailcraft_mime::parse(&raw).map(|p| p.attachments).unwrap_or_default();
-        let found = files.iter().find(|a| index.map_or_else(|| name == Some(a.name.as_str()), |i| a.index == i));
-        let a = found.ok_or_else(|| {
-            format!(
-                "that message has no file {}: read_message names its files",
-                name.map_or_else(|| index.unwrap_or_default().to_string(), str::to_string)
-            )
+        let found = files.iter().find(|a| a.name == name && index.is_none_or(|i| a.index == i));
+        let shown: String = name.chars().take(80).collect();
+        let a = found.ok_or_else(|| match index {
+            Some(i) => format!("that message's file {i} isn't {shown}: read_message names its files"),
+            None => format!("that message has no file {shown}: read_message names its files"),
         })?;
         mailcraft_mime::attachment_out(&raw, a.index).ok_or_else(|| format!("{} couldn't be read from that message", a.name))
     }

@@ -239,8 +239,8 @@ pub(super) fn tools() -> Vec<AiTool> {
                 "account": {"type": "string", "description": "The account it's sent from (its id)"},
                 "save": {"type": "string", "enum": ["open", "drafts"], "description": "open (when not said): opened for the person; drafts: saved in Drafts, not opened"},
                 "files": {"type": "array", "items": {"type": "string"}, "description": "make_file's ids"},
-                "forward_files": {"type": "array", "maxItems": 20, "description": "Files of messages you read: the message's id, the file's name (or index)", "items": {"type": "object", "properties": {
-                    "id": {"type": "string"}, "name": {"type": "string"}, "index": {"type": "integer", "minimum": 0}}, "required": ["id"]}}}, "required": ["body"]}),
+                "forward_files": {"type": "array", "maxItems": 20, "description": "Files of messages you read: the message's id, the file's name (and index, if two share it)", "items": {"type": "object", "properties": {
+                    "id": {"type": "string"}, "name": {"type": "string"}, "index": {"type": "integer", "minimum": 0}}, "required": ["id", "name"]}}}, "required": ["body"]}),
         ),
         tool(
             "add_event",

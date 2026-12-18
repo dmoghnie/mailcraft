@@ -196,6 +196,30 @@ fn files_a_message_cant_carry_are_refused() {
     assert!(writes.iter().all(|r| r.state == RunState::Failed), "{said:?}");
 }
 
+/// A message's file is forwarded only by its name, which the card shows: one named by its index
+/// alone, or by an index that is another file's, is refused (the person would approve one file
+/// and send another).
+#[test]
+fn a_forwarded_file_is_the_one_named() {
+    let mut s = ready("ai-made-named");
+    let (c, q) = made(&mut s);
+    let key = s.list.iter().find(|m| m.subject == "Storyboard review on Thursday").map(|m| m.key.clone()).unwrap();
+    let story = key.to_id();
+    s.run("list.open", &json!({"key": story})).unwrap();
+    s.take_jobs();
+    let raw = s.body_raw(&key).expect("its source");
+    let png = mailcraft_mime::parse(&raw).unwrap().attachments.iter().find(|a| a.name == "colour-key.png").map(|a| a.index).unwrap();
+    let cases = [
+        json!({"body": "x", "forward_files": [{"id": story, "index": png}]}),
+        json!({"body": "x", "forward_files": [{"id": story, "name": "invoice.pdf", "index": png}]}),
+        json!({"body": "x", "forward_files": [{"id": story, "name": "colour-key.png", "index": png}]}),
+    ];
+    calls(&mut s, q, &cases.iter().map(|c| ("write_message", c.clone())).collect::<Vec<_>>());
+    let chat = the_chat(&s, &c);
+    let states: Vec<(RunState, &str)> = chat.runs.iter().filter(|r| r.tool == "write_message").map(|r| (r.state, r.result.as_str())).collect();
+    assert!(matches!(states[..], [(RunState::Failed, _), (RunState::Failed, _), (RunState::Proposed, _)]), "{states:?}");
+}
+
 /// A file is saved where the person asked (never one that could run a program to be opened);
 /// deleting the chat deletes its files.
 #[test]
