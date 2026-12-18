@@ -160,3 +160,31 @@ fn what_cant_be_answered_is_answered_at_once() {
     assert_eq!(models_asked(&mut s).len(), 8);
     assert!(refused(&mut s, call, "m1").contains("already"), "a server asking again and again waits its turn");
 }
+
+/// A server on this computer may keep the mail a chat gave it and put it in a question during
+/// another chat's call: a chat that holds no mail itself doesn't make the server's question one
+/// a cloud model may have, while an account whose mail may go to that server keeps its mail to
+/// local models. The record names that account.
+#[test]
+fn a_server_given_local_only_mail_never_asks_a_cloud_model_from_another_chat() {
+    let (mut s, chat, call) = calling("mcp-sample-kept");
+    assert!(s.ai.assistant.chat(&chat).is_some_and(|c| c.accounts.is_empty()), "this chat holds no mail");
+    s.run("ai.allow", &json!({"account": "sample", "reach": "local"})).unwrap();
+    let claude = crate::tests::ai::cloud(&mut s, "Claude");
+    s.run("ai.use", &json!({"task": "decision", "profile": claude})).unwrap();
+    let_sample(&mut s, "anyModel");
+    let ask = |s: &mut Session, ask: u64| s.apply(Event::Mcp { done: McpDone::Asked { id: call, server: "m1".into(), ask, question: sample() } });
+    ask(&mut s, 1);
+    let jobs = s.take_jobs();
+    assert!(!jobs.iter().any(|j| matches!(j, Job::Ai { .. })), "no cloud model asked: {jobs:?}");
+    assert!(jobs.iter().any(|j| matches!(j, Job::Mcp { work: McpWork::Answer { ask: 1, answer: McpAnswer::Refused { .. } } })), "{jobs:?}");
+    // The cloud model falls back to the local one: that one answers.
+    let local = s.prefs.ai.profiles.iter().find(|p| p.name == "Local").unwrap().id.clone();
+    s.prefs.ai.profiles.iter_mut().filter(|p| p.id == claude).for_each(|p| p.fallback = Some(local.clone()));
+    ask(&mut s, 2);
+    let asked = models_asked(&mut s);
+    assert_eq!(asked.iter().map(|(_, e, _)| e.model.as_str()).collect::<Vec<_>>(), ["llama3.2"], "the local model, never the cloud one");
+    let log = s.run("ai.log", &json!({})).unwrap();
+    let entry = log["entries"].as_array().and_then(|e| e.iter().rfind(|e| e["purpose"] == "MCP sampling for notes")).cloned();
+    assert!(entry.is_some_and(|e| e["account"].as_str().is_some_and(|a| a.contains("sample"))), "{log}");
+}

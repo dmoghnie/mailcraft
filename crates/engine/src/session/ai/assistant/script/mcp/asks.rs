@@ -2,7 +2,7 @@
 //! (AI settings): a model's answer (MCP's sampling). A server may spend the person's model and
 //! see what it says, so it's answered only when the person let that server ask, by the model
 //! for quick decisions (or the first along its fallbacks) that every account whose mail is in
-//! the chat may go to; one let ask local models alone never gets another, whatever the accounts
+//! the chat, or may have been given to that server at all, may go to; one let ask local models alone never gets another, whatever the accounts
 //! allow, nor does a fallback asked when the local one fails. The question and its answer
 //! count against the model's budgets and the chat's reply, and the record of what went where
 //! keeps it as `MCP sampling for <server>`, its sizes and never its words. The model's words go
@@ -94,8 +94,24 @@ impl Session {
             return Err("the chat's reply has used what it may".into());
         }
         let local = m.sampling == McpSampling::LocalModels;
-        let profile = self.mcp_sampling_model(&chat.accounts, local)?;
-        Ok((profile, chat.id.clone(), chat.accounts.clone(), local, m.name.clone()))
+        let accounts = self.mcp_sample_accounts(m, &chat.accounts);
+        let profile = self.mcp_sampling_model(&accounts, local)?;
+        Ok((profile, chat.id.clone(), accounts, local, m.name.clone()))
+    }
+
+    /// The accounts whose mail what `server` asks may hold: those in the chat (`chat`), and every
+    /// one whose mail may go to that server at all. A server may keep what any chat gave it and
+    /// put it in a question later, so a local-only account's mail given to a server on this
+    /// computer never reaches a cloud model by way of another chat.
+    fn mcp_sample_accounts(&self, server: &McpServer, chat: &[String]) -> Vec<String> {
+        let ai = &self.prefs.ai;
+        let mut all = chat.to_vec();
+        for a in self.accounts.iter().map(|a| a.config.id.as_str()) {
+            if ai.allows_server(server, Some(a)) && !all.iter().any(|k| k == a) {
+                all.push(a.to_string());
+            }
+        }
+        all
     }
 
     /// The model for quick decisions, or the first along its fallbacks, that may have mail of
@@ -116,7 +132,7 @@ impl Session {
         Err(if local {
             "no model on this computer or its network may answer: the person lets this server ask those alone".into()
         } else {
-            "no model may have the mail in this chat".into()
+            "no model may have the mail in this chat, or the mail this server may have been given".into()
         })
     }
 

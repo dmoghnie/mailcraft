@@ -176,8 +176,9 @@ and `cargo xtask sizes` enforces them.
   refusal, or the form put aside), the call's own wait made longer by that time. The engine
   (`script/mcp/asks.rs`) answers a model's question only for a server let ask (`McpSampling`:
   off at first, local models, any model), with the model for quick decisions or the first of
-  its fallbacks every account in the chat lets the mail go to, a local one alone for a server
-  let ask those (its fallbacks too); counted against the model's budgets and the chat's reply,
+  its fallbacks every account in the chat lets the mail go to, and every account whose mail may
+  go to that server at all (it may have kept what another chat gave it), a local one alone for
+  a server let ask those (its fallbacks too); counted against the model's budgets and the chat's reply,
   recorded as `MCP sampling for <server>` with its sizes, and given back to that server alone.
   A form a server asks the person to fill in (`script/mcp/forms.rs`) waits only in a chat the
   person began, for a server they haven't stopped asking them (`McpServer::ask_person`, on at
