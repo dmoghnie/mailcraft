@@ -9,6 +9,7 @@ use mailcraft_engine::{Chat, ToolRun};
 use serde_json::{Value, json};
 
 use super::approval::{allowed_said, terms};
+use crate::panes::assistant::run_line;
 use crate::sizes::{BODY, CAPTION, GAP_S, SURFACE_RADIUS};
 use crate::theme::{self, Tokens};
 use crate::{Action, widgets};
@@ -66,14 +67,14 @@ pub(crate) fn card(ui: &mut Ui, t: &Tokens, chat: &Chat, run: &ToolRun, input: &
                 Some(body) => {
                     ui.add_space(GAP_S);
                     // An answer naming no one goes to whom its line says (the conversation's).
-                    let to = if people.is_empty() { run.what.clone() } else { tf!("To: {names}", names = people) };
+                    let to = if people.is_empty() { run_line(run) } else { tf!("To: {names}", names = people) };
                     ui.add(egui::Label::new(RichText::new(to).font(theme::regular(CAPTION)).color(t.text)).wrap());
                     let subject = input.get("subject").and_then(Value::as_str).unwrap_or_default();
                     super::approval::message(t, ui, &format!("{}-{}", chat.id, run.call), subject, body);
                 }
                 // None: it follows a conversation already there, as its line says.
                 None if !run.what.is_empty() => {
-                    ui.add(egui::Label::new(RichText::new(&run.what).font(theme::regular(CAPTION)).color(t.dim)).wrap());
+                    ui.add(egui::Label::new(RichText::new(run_line(run)).font(theme::regular(CAPTION)).color(t.dim)).wrap());
                 }
                 None => {}
             }

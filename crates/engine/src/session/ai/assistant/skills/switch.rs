@@ -6,7 +6,7 @@
 //! approves, as a change is. A skill's model is the one a chat begun with it asks; switching
 //! keeps the chat's.
 
-use mailcraft_model::{AiTool, AiToolCall};
+use mailcraft_model::{AiTool, AiToolCall, Phrase, phrase};
 use serde_json::{Value, json};
 
 use super::super::tools::Outcome;
@@ -43,8 +43,8 @@ pub(in crate::session::ai::assistant) fn use_tool(skills: &[Skill], current: Opt
 }
 
 /// What switching to `skill` says it does, on its card.
-fn what_of(skill: &str) -> String {
-    format!("Follow the skill “{}”", skill.chars().take(60).collect::<String>())
+fn what_of(skill: &str) -> Phrase {
+    phrase!("Follow the skill “{skill}”", skill = skill.chars().take(60).collect::<String>())
 }
 
 impl Session {
@@ -65,7 +65,7 @@ impl Session {
         }
         let reads_now = chat.skill.as_deref().and_then(|s| self.skill_on(s)).is_some_and(|s| s.tools == SkillTools::Reads);
         if reads_now && skill.tools == SkillTools::All {
-            return Outcome::Proposed { what: format!("{what}, which may propose changes"), messages: Vec::new() };
+            return Outcome::Proposed { what: phrase!("{switch}, which may propose changes", switch = what), messages: Vec::new() };
         }
         switched(chat, &skill);
         Outcome::ran(&what, Vec::new(), followed(&skill), json!({"skill": skill.name}))

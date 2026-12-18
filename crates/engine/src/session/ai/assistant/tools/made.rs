@@ -120,11 +120,11 @@ impl Session {
                     f.id
                 );
                 let data = json!({"id": f.id, "name": f.name, "bytes": f.data.len()});
-                let what = format!("Made {}", f.name);
+                let what = phrase!("Made {name}", name = f.name.as_str());
                 chat.files.push(f);
                 Outcome::ran(&what, Vec::new(), result, data)
             }
-            Err(why) => Outcome::failed(MAKE_FILE, why),
+            Err(why) => Outcome::failed(Phrase::plain(MAKE_FILE), why),
         }
     }
 

@@ -3843,3 +3843,136 @@ count	occurrences	opakovaní
 	A helper's reply	Odpoveď pomocníka
 	Helpers	Pomocníci
 	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	Asistent môže časť svojej práce odovzdať pomocníkovi, samostatnej konverzácii, ktorá mu odpovedá. Pomocníci čítajú len to, čo smie konverzácia, nemôžu nič odoslať ani schváliť a počítajú sa do odpovede konverzácie
+# What MailCraft's AI says it did or proposes (the engine's lines), and what its questions were for.
+# "which": the messages a line names, inside it.
+	 with {file}	 so súborom {file}
+	 with {n} files	 so súbormi ({n})
+	 with {n} files: {files}	 so súbormi ({n}): {files}
+	, due {day}	, termín: {day}
+	, reminding {when}	, pripomienka: {when}
+	, with no due day	, bez termínu
+	, with no reminder	, bez pripomienky
+	Agents' store: {method}	Úložisko agentov: {method}
+	Answer {which}{with}	Odpovedať na {which}{with}
+	Ask {model}: {question}	Opýtať sa {model}: {question}
+	Call {tool} on {server}	Zavolať {tool} na {server}
+	Change rule “{name}” for account {account}. Before: {before}. After: {after}	Zmeniť pravidlo „{name}“ pre účet {account}. Predtým: {before}. Potom: {after}
+	Change your standing instructions for {account} to none	Odstrániť trvalé pokyny pre {account}
+	Change your standing instructions for {account} to “{text}”	Zmeniť trvalé pokyny pre {account} na „{text}“
+	Change your standing instructions to none	Odstrániť trvalé pokyny
+	Change your standing instructions to “{text}”	Zmeniť trvalé pokyny na „{text}“
+	Changed a memory: “{text}”	Zmenila spomienku: „{text}“
+	Cleared the plan	Vyprázdnil plán
+	Closed the open loop	Uzavrel otvorenú slučku
+	Delete rule “{name}” for account {account}: {rule}. Undo puts it back	Odstrániť pravidlo „{name}“ pre účet {account}: {rule}. Zrušenie ho vráti späť
+	Delete {which}	Odstrániť {which}
+	Everything with someone	Všetko s osobou
+	Everything with {email}	Všetko s {email}
+	Find MCP tools	Nájsť nástroje MCP
+	Find MCP tools: {query}	Nájsť nástroje MCP: {query}
+	Find deals “{query}”	Nájsť obchody „{query}“
+	Find events “{query}”	Nájsť udalosti „{query}“
+	Find notes “{query}”	Nájsť poznámky „{query}“
+	Find people “{query}”	Nájsť osoby „{query}“
+	Find tasks “{query}”	Nájsť úlohy „{query}“
+	Find “{query}”	Nájsť „{query}“
+	Flag {which} for follow-up{due}{reminder}	Označiť {which} na neskoršie spracovanie{due}{reminder}
+	Follow the skill “{skill}”	Riadiť sa zručnosťou „{skill}“
+	Handed the open loop to the person	Odovzdal otvorenú slučku osobe
+	Keep the script {name}: {about}	Uchovať skript {name}: {about}
+	Kept the open loop's notes	Uložil poznámky otvorenej slučky
+	List folders	Zobraziť priečinky
+	List the commands	Zobraziť príkazy
+	List the contacts	Zobraziť kontakty
+	List the deals	Zobraziť obchody
+	List the newest messages	Zobraziť najnovšie správy
+	List the next events	Zobraziť nasledujúce udalosti
+	List the notes	Zobraziť poznámky
+	List the rules	Zobraziť pravidlá
+	List the tasks	Zobraziť úlohy
+	Listed the open loops	Zobrazil otvorené slučky
+	Loaded tools: {tools}	Načítal nástroje: {tools}
+	Look at files	Pozrieť súbory
+	Look for a pattern	Hľadať vzor
+	Look for “{pattern}”	Hľadať „{pattern}“
+	Looked at a file with {model}	Pozrel súbor pomocou {model}
+	Looked at {n} files with {model}	Pozrel súbory ({n}) pomocou {model}
+	Made {name}	Vytvorený {name}
+	Mark {which}	Označiť {which}
+	Mark {which} complete	Označiť {which} ako dokončené
+	Mark {which} flagged	Označiť {which} príznakom
+	Mark {which} not flagged	Odstrániť príznak z {which}
+	Mark {which} read	Označiť {which} ako prečítané
+	Mark {which} read and flagged	Označiť {which} ako prečítané a s príznakom
+	Mark {which} read and not flagged	Označiť {which} ako prečítané a bez príznaku
+	Mark {which} unread	Označiť {which} ako neprečítané
+	Mark {which} unread and flagged	Označiť {which} ako neprečítané a s príznakom
+	Mark {which} unread and not flagged	Označiť {which} ako neprečítané a bez príznaku
+	Move {which} to {place}	Presunúť {which} do {place}
+	New folder “{name}” in account {account}	Nový priečinok „{name}“ v účte {account}
+	New folder “{name}” in {folder}	Nový priečinok „{name}“ v {folder}
+	New rule “{name}” for account {account}: {rule}	Nové pravidlo „{name}“ pre účet {account}: {rule}
+	Put {which} in category {name}	Zaradiť {which} do kategórie {name}
+	Read a web page: {host}	Prečítať webovú stránku: {host}
+	Read saved script	Prečítať uložený skript
+	Read the conversation “{subject}”	Prečítať konverzáciu „{subject}“
+	Read the open loop	Prečítal otvorenú slučku
+	Read “{name}”	Prečítať „{name}“
+	Read “{subject}”	Prečítať „{subject}“
+	Recall “{query}”	Pripomenúť „{query}“
+	Recalled 1 memory	Pripomenula 1 spomienku
+	Recalled nothing	Nepripomenula nič
+	Recalled {n} memories	Pripomenula spomienky: {n}
+	Retire the script {name} (called by {callers})	Vyradiť skript {name} (volajú ho: {callers})
+	Retire the script {name} (no recorded callers)	Vyradiť skript {name} (žiadne zaznamenané volania)
+	Run a script	Spustiť skript
+	Run “{command}” with {params}	Spustiť „{command}“ s {params}
+	Save a message to {to}{with} in Drafts	Uložiť správu pre {to}{with} do Konceptov
+	Save a message to {to}{with} in Drafts: {subject}	Uložiť správu pre {to}{with} do Konceptov: {subject}
+	Save a message{with} in Drafts	Uložiť správu{with} do Konceptov
+	Save a message{with} in Drafts: {subject}	Uložiť správu{with} do Konceptov: {subject}
+	Save an answer to {which}{with} in Drafts	Uložiť odpoveď na {which}{with} do Konceptov
+	Searched the web: {query}	Hľadal na webe: {query}
+	See what's selected	Pozrieť výber
+	Send the open loop's message to {to}{with}	Odoslať správu otvorenej slučky pre {to}{with}
+	Send the open loop's message to {to}{with}: {subject}	Odoslať správu otvorenej slučky pre {to}{with}: {subject}
+	Send the open loop's message{with}	Odoslať správu otvorenej slučky{with}
+	Send the open loop's message{with}: {subject}	Odoslať správu otvorenej slučky{with}: {subject}
+	Sent in the open loop	Odoslané v otvorenej slučke
+	Start an open loop: {goal}. Follow the conversation, {then}	Spustiť otvorenú slučku: {goal}. Sledovať konverzáciu, {then}
+	Start an open loop: {goal}. Send {people} now, {then}	Spustiť otvorenú slučku: {goal}. Odoslať teraz pre {people}, {then}
+	Start an open loop: {goal}. Send {people} “{subject}” now, {then}	Spustiť otvorenú slučku: {goal}. Odoslať teraz „{subject}“ pre {people}, {then}
+	Take {which} out of category {name}	Vyradiť {which} z kategórie {name}
+	The same search: not run again	Rovnaké hľadanie: nespustené znova
+	Update the script {name}: {about}	Aktualizovať skript {name}: {about}
+	Updated the plan: {done} of {all} done	Aktualizoval plán: hotovo {done} z {all}
+	Waiting in the open loop	Čaká v otvorenej slučke
+	Write a message to {to}{with}	Napísať správu pre {to}{with}
+	Write a message to {to}{with}: {subject}	Napísať správu pre {to}{with}: {subject}
+	Write a message{with}	Napísať správu{with}
+	Write a message{with}: {subject}	Napísať správu{with}: {subject}
+	its folder	jeho priečinka
+	them	nich
+	then up to {n} follow-ups to {people} in this conversation for {days} days without asking again	potom až {n} pripomienok pre {people} v tejto konverzácii počas {days} dní bez opätovného pýtania
+	{call}: {args}	{call}: {args}
+	{line} ({why})	{line} ({why})
+	{switch}, which may propose changes	{switch}, ktorá môže navrhovať zmeny
+	“{subject}”	„{subject}“
+which	1 message	1 správu
+which	{n} messages	správy ({n})
+	A rule's question	Otázka pravidla
+	Automation helper	Pomocník automatizácie
+	Chat helper	Pomocník chatu
+	Chat summary	Zhrnutie chatu
+	Commitments	Záväzky
+	Drafting a reply	Návrh odpovede
+	Facts in a message	Fakty v správe
+	MCP sampling for {server}	Vzorkovanie MCP pre {server}
+	Pictures in a chat	Obrázky v chate
+	Script browser	Prehliadač skriptu
+	Script web request	Webová požiadavka skriptu
+	Spam check: likeness to Junk Email	Kontrola spamu: podobnosť s Nevyžiadanou poštou
+	Web search	Hľadanie na webe
+	What's in a file	Obsah súboru
+	Writing a rule	Písanie pravidla
+	Writing style	Štýl písania

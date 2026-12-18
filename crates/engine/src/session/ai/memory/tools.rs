@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 
 use mailcraft_model::dates::{civil_from_days, days_from_civil, month_len};
-use mailcraft_model::{AiTool, AiToolCall};
+use mailcraft_model::{AiTool, AiToolCall, Phrase, phrase};
 use serde_json::{Value, json};
 
 use super::book::{By, Change, DAY, Fact, ID_MOST, Kind, LINKS_MOST, Link, Review, Scope};
@@ -91,25 +91,25 @@ pub(in crate::session::ai) fn tools(writes: bool) -> Vec<AiTool> {
 /// script, and the messages and items it names (for the chat to link them); or why it couldn't.
 pub(in crate::session::ai) enum MemoryOutcome {
     Ran {
-        what: String,
+        what: Phrase,
         result: String,
         data: Value,
         messages: Vec<String>,
         found: Vec<Found>,
     },
     Failed {
-        what: String,
+        what: Phrase,
         result: String,
     },
     /// A recall waiting for its question's vector: search by meaning's question `id` brings it.
     Meaning {
-        what: String,
+        what: Phrase,
         id: u64,
     },
 }
 
 fn failed(what: &str, result: impl Into<String>) -> MemoryOutcome {
-    MemoryOutcome::Failed { what: what.to_string(), result: result.into() }
+    MemoryOutcome::Failed { what: Phrase::plain(what), result: result.into() }
 }
 
 /// Why a command couldn't go on, for the model.
@@ -330,7 +330,7 @@ impl Session {
         let (likeness, words_alone) = match self.memory_by_meaning(&query, &chat.accounts) {
             ByMeaning::Off => (Default::default(), None),
             ByMeaning::Asked(id) => {
-                return MemoryOutcome::Meaning { what: format!("Recall “{}”", query.chars().take(80).collect::<String>()), id };
+                return MemoryOutcome::Meaning { what: phrase!("Recall “{query}”", query = query.chars().take(80).collect::<String>()), id };
             }
             ByMeaning::Likeness(l) => (l, None),
             ByMeaning::Failed(why) => (Default::default(), Some(why)),
@@ -364,9 +364,9 @@ impl Session {
             }
         }
         let what = match said.len() {
-            0 => "Recalled nothing".to_string(),
-            1 => "Recalled 1 memory".to_string(),
-            n => format!("Recalled {n} memories"),
+            0 => phrase!("Recalled nothing"),
+            1 => phrase!("Recalled 1 memory"),
+            n => phrase!("Recalled {n} memories", n = n),
         };
         let data = json!({"memories": said});
         let mut result = if said.is_empty() { "Nothing kept matches.".to_string() } else { format!("{FRAMING}\n{data}") };
@@ -424,12 +424,13 @@ fn wrote(tool: &str, change: &Change) -> MemoryOutcome {
     let short = |t: String| if t.chars().count() > 80 { format!("{}…", t.chars().take(79).collect::<String>()) } else { t };
     let to_review = change.after.as_ref().is_some_and(|f| f.review == Review::ToReview);
     let (what, mut result) = match (&change.before, &change.after) {
-        (None, Some(_)) => (format!("Remembered “{}”", short(text(&change.after))), format!("Remembered as {}.", change.fact)),
-        (Some(_), Some(_)) if tool == REMEMBER => {
-            (format!("Changed a memory: “{}”", short(text(&change.after))), format!("Already kept in other words: {} changed.", change.fact))
-        }
-        (Some(_), Some(_)) => (format!("Changed a memory: “{}”", short(text(&change.after))), format!("Changed {}.", change.fact)),
-        _ => (format!("Forgot “{}”", short(text(&change.before))), format!("Deleted {}.", change.fact)),
+        (None, Some(_)) => (phrase!("Remembered “{text}”", text = short(text(&change.after))), format!("Remembered as {}.", change.fact)),
+        (Some(_), Some(_)) if tool == REMEMBER => (
+            phrase!("Changed a memory: “{text}”", text = short(text(&change.after))),
+            format!("Already kept in other words: {} changed.", change.fact),
+        ),
+        (Some(_), Some(_)) => (phrase!("Changed a memory: “{text}”", text = short(text(&change.after))), format!("Changed {}.", change.fact)),
+        _ => (phrase!("Forgot “{text}”", text = short(text(&change.before))), format!("Deleted {}.", change.fact)),
     };
     if to_review {
         result.push_str(" It waits for the person to review: it isn't used until they keep it.");

@@ -55,7 +55,7 @@ pub(super) fn next_step(l: &LoopItem, clock: &Clock) -> String {
 /// A loop's reason in the window's language: MailCraft's own words translated, those naming
 /// people, numbers or another reason by their template (another reason in it translated too,
 /// each check of the checks before sending); a server's or the model's words as they came.
-pub(super) fn reason(text: &str) -> String {
+pub(crate) fn reason(text: &str) -> String {
     let Some((template, values)) = TEMPLATES.iter().find_map(|t| filled_by(t, text).map(|v| (*t, v))) else {
         return crate::i18n::error(text);
     };

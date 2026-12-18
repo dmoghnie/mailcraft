@@ -16,8 +16,8 @@ use crate::Session;
 mod history;
 mod money;
 
+pub use history::{AI_PURPOSES, AiFeature, HISTORY_MONTHS, UsageDay, UsageRange, UsageReport, Used};
 pub(crate) use history::{AUTOMATION_HELPER_PURPOSE, AUTOMATION_PURPOSE, HELPER_PURPOSE};
-pub use history::{AiFeature, HISTORY_MONTHS, UsageDay, UsageRange, UsageReport, Used};
 pub use money::{AiPrices, AiTokens, MONEY_MOST, money_of_text, money_said};
 
 pub(crate) const AI_USAGE_DOC: &str = "ai-usage.json";

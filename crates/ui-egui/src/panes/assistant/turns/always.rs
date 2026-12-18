@@ -109,7 +109,7 @@ pub(in crate::panes::assistant) fn made_unasked(ui: &mut Ui, chat: &Chat, run: &
         return;
     }
     let r = ui.button(tl!("Undo"));
-    widgets::named(ui, &r, &tf!("Undo: {change}", change = run.what), true, None);
+    widgets::named(ui, &r, &tf!("Undo: {change}", change = super::run_line(run)), true, None);
     if r.clicked() {
         acts.push(Action::Run("assistant.undoMade", json!({"chat": chat.id, "call": run.call})));
     }

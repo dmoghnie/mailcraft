@@ -125,7 +125,7 @@ fn detail(s: &Session, head: &ChatHead, group: Group) -> Option<(String, bool)> 
         Group::NeedsYou => {
             let proposed: Vec<_> = chat.runs.iter().filter(|r| r.state == RunState::Proposed).collect();
             let first = proposed.first()?;
-            let what = if first.what.is_empty() { turns::tool_title(&first.tool).to_string() } else { first.what.clone() };
+            let what = if first.what.is_empty() { turns::tool_title(&first.tool).to_string() } else { turns::run_line(first) };
             let more = proposed.len().saturating_sub(1);
             Some((if more > 0 { format!("{what} · {}", tf!("{n} more waiting", n = more)) } else { what }, false))
         }

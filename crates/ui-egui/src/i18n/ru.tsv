@@ -3842,3 +3842,136 @@ count	occurrences	повторений
 	A helper's reply	Ответ исполнителя
 	Helpers	Исполнители
 	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	Помощник может поручить часть работы исполнителю — отдельному чату, который отвечает ему. Исполнители читают только то, что может чат, ничего не могут отправить или одобрить и учитываются в ответе чата
+# What MailCraft's AI says it did or proposes (the engine's lines), and what its questions were for.
+# "which": the messages a line names, inside it.
+	 with {file}	 с файлом {file}
+	 with {n} files	 с файлами ({n})
+	 with {n} files: {files}	 с файлами ({n}): {files}
+	, due {day}	, срок: {day}
+	, reminding {when}	, напоминание: {when}
+	, with no due day	, без срока
+	, with no reminder	, без напоминания
+	Agents' store: {method}	Хранилище агентов: {method}
+	Answer {which}{with}	Ответить на {which}{with}
+	Ask {model}: {question}	Спросить {model}: {question}
+	Call {tool} on {server}	Вызвать {tool} на {server}
+	Change rule “{name}” for account {account}. Before: {before}. After: {after}	Изменить правило «{name}» для учётной записи {account}. Было: {before}. Станет: {after}
+	Change your standing instructions for {account} to none	Убрать постоянные инструкции для {account}
+	Change your standing instructions for {account} to “{text}”	Изменить постоянные инструкции для {account} на «{text}»
+	Change your standing instructions to none	Убрать постоянные инструкции
+	Change your standing instructions to “{text}”	Изменить постоянные инструкции на «{text}»
+	Changed a memory: “{text}”	Изменена запись памяти: «{text}»
+	Cleared the plan	Очистил план
+	Closed the open loop	Закрыл открытый цикл
+	Delete rule “{name}” for account {account}: {rule}. Undo puts it back	Удалить правило «{name}» для учётной записи {account}: {rule}. «Отменить» вернёт его
+	Delete {which}	Удалить {which}
+	Everything with someone	Всё с человеком
+	Everything with {email}	Всё с {email}
+	Find MCP tools	Найти инструменты MCP
+	Find MCP tools: {query}	Найти инструменты MCP: {query}
+	Find deals “{query}”	Найти сделки «{query}»
+	Find events “{query}”	Найти события «{query}»
+	Find notes “{query}”	Найти заметки «{query}»
+	Find people “{query}”	Найти людей «{query}»
+	Find tasks “{query}”	Найти задачи «{query}»
+	Find “{query}”	Найти «{query}»
+	Flag {which} for follow-up{due}{reminder}	Пометить {which} к исполнению{due}{reminder}
+	Follow the skill “{skill}”	Следовать навыку «{skill}»
+	Handed the open loop to the person	Передал открытый цикл человеку
+	Keep the script {name}: {about}	Сохранить скрипт {name}: {about}
+	Kept the open loop's notes	Сохранил заметки открытого цикла
+	List folders	Показать папки
+	List the commands	Показать команды
+	List the contacts	Показать контакты
+	List the deals	Показать сделки
+	List the newest messages	Показать новейшие сообщения
+	List the next events	Показать ближайшие события
+	List the notes	Показать заметки
+	List the rules	Показать правила
+	List the tasks	Показать задачи
+	Listed the open loops	Показал открытые циклы
+	Loaded tools: {tools}	Загружены инструменты: {tools}
+	Look at files	Посмотреть файлы
+	Look for a pattern	Искать шаблон
+	Look for “{pattern}”	Искать «{pattern}»
+	Looked at a file with {model}	Посмотрел файл с помощью {model}
+	Looked at {n} files with {model}	Посмотрел файлы ({n}) с помощью {model}
+	Made {name}	Создан {name}
+	Mark {which}	Отметить {which}
+	Mark {which} complete	Отметить {which} как выполненное
+	Mark {which} flagged	Пометить {which} флажком
+	Mark {which} not flagged	Снять флажок с {which}
+	Mark {which} read	Отметить {which} как прочитанное
+	Mark {which} read and flagged	Отметить {which} как прочитанное и пометить флажком
+	Mark {which} read and not flagged	Отметить {which} как прочитанное и снять флажок
+	Mark {which} unread	Отметить {which} как непрочитанное
+	Mark {which} unread and flagged	Отметить {which} как непрочитанное и пометить флажком
+	Mark {which} unread and not flagged	Отметить {which} как непрочитанное и снять флажок
+	Move {which} to {place}	Переместить {which} в {place}
+	New folder “{name}” in account {account}	Новая папка «{name}» в учётной записи {account}
+	New folder “{name}” in {folder}	Новая папка «{name}» в {folder}
+	New rule “{name}” for account {account}: {rule}	Новое правило «{name}» для учётной записи {account}: {rule}
+	Put {which} in category {name}	Отнести {which} к категории {name}
+	Read a web page: {host}	Прочитать веб-страницу: {host}
+	Read saved script	Прочитать сохранённый скрипт
+	Read the conversation “{subject}”	Прочитать переписку «{subject}»
+	Read the open loop	Прочитал открытый цикл
+	Read “{name}”	Прочитать «{name}»
+	Read “{subject}”	Прочитать «{subject}»
+	Recall “{query}”	Вспомнить «{query}»
+	Recalled 1 memory	Найдена 1 запись памяти
+	Recalled nothing	Ничего не найдено в памяти
+	Recalled {n} memories	Найдено записей памяти: {n}
+	Retire the script {name} (called by {callers})	Вывести из употребления скрипт {name} (его вызывают: {callers})
+	Retire the script {name} (no recorded callers)	Вывести из употребления скрипт {name} (вызовов не записано)
+	Run a script	Запустить скрипт
+	Run “{command}” with {params}	Выполнить «{command}» с {params}
+	Save a message to {to}{with} in Drafts	Сохранить письмо для {to}{with} в черновиках
+	Save a message to {to}{with} in Drafts: {subject}	Сохранить письмо для {to}{with} в черновиках: {subject}
+	Save a message{with} in Drafts	Сохранить письмо{with} в черновиках
+	Save a message{with} in Drafts: {subject}	Сохранить письмо{with} в черновиках: {subject}
+	Save an answer to {which}{with} in Drafts	Сохранить ответ на {which}{with} в черновиках
+	Searched the web: {query}	Искал в интернете: {query}
+	See what's selected	Посмотреть выбранное
+	Send the open loop's message to {to}{with}	Отправить письмо открытого цикла для {to}{with}
+	Send the open loop's message to {to}{with}: {subject}	Отправить письмо открытого цикла для {to}{with}: {subject}
+	Send the open loop's message{with}	Отправить письмо открытого цикла{with}
+	Send the open loop's message{with}: {subject}	Отправить письмо открытого цикла{with}: {subject}
+	Sent in the open loop	Отправлено в открытом цикле
+	Start an open loop: {goal}. Follow the conversation, {then}	Начать открытый цикл: {goal}. Следить за перепиской, {then}
+	Start an open loop: {goal}. Send {people} now, {then}	Начать открытый цикл: {goal}. Отправить сейчас для {people}, {then}
+	Start an open loop: {goal}. Send {people} “{subject}” now, {then}	Начать открытый цикл: {goal}. Отправить сейчас «{subject}» для {people}, {then}
+	Take {which} out of category {name}	Убрать {which} из категории {name}
+	The same search: not run again	Тот же поиск: не выполнялся повторно
+	Update the script {name}: {about}	Обновить скрипт {name}: {about}
+	Updated the plan: {done} of {all} done	Обновил план: выполнено {done} из {all}
+	Waiting in the open loop	Ожидает в открытом цикле
+	Write a message to {to}{with}	Написать письмо для {to}{with}
+	Write a message to {to}{with}: {subject}	Написать письмо для {to}{with}: {subject}
+	Write a message{with}	Написать письмо{with}
+	Write a message{with}: {subject}	Написать письмо{with}: {subject}
+	its folder	его папку
+	them	них
+	then up to {n} follow-ups to {people} in this conversation for {days} days without asking again	затем до {n} напоминаний для {people} в этой переписке в течение {days} дн. без повторного вопроса
+	{call}: {args}	{call}: {args}
+	{line} ({why})	{line} ({why})
+	{switch}, which may propose changes	{switch}, который может предлагать изменения
+	“{subject}”	«{subject}»
+which	1 message	1 письмо
+which	{n} messages	письма ({n})
+	A rule's question	Вопрос правила
+	Automation helper	Исполнитель автоматизации
+	Chat helper	Исполнитель чата
+	Chat summary	Сводка чата
+	Commitments	Обязательства
+	Drafting a reply	Черновик ответа
+	Facts in a message	Факты в письме
+	MCP sampling for {server}	Выборка MCP для {server}
+	Pictures in a chat	Изображения в чате
+	Script browser	Браузер скрипта
+	Script web request	Веб-запрос скрипта
+	Spam check: likeness to Junk Email	Проверка на спам: сходство с нежелательной почтой
+	Web search	Поиск в интернете
+	What's in a file	Содержимое файла
+	Writing a rule	Составление правила
+	Writing style	Стиль письма

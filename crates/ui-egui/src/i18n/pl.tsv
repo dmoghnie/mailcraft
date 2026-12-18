@@ -3842,3 +3842,136 @@ count	occurrences	wystąpieniach
 	A helper's reply	Odpowiedź pomocnika
 	Helpers	Pomocnicy
 	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	Asystent może przekazać część pracy pomocnikowi, osobnemu czatowi, który mu odpowiada. Pomocnicy czytają tylko to, co może czat, nie mogą niczego wysłać ani zatwierdzić i wliczają się do odpowiedzi czatu
+# What MailCraft's AI says it did or proposes (the engine's lines), and what its questions were for.
+# "which": the messages a line names, inside it.
+	 with {file}	 z plikiem {file}
+	 with {n} files	 z plikami ({n})
+	 with {n} files: {files}	 z plikami ({n}): {files}
+	, due {day}	, termin: {day}
+	, reminding {when}	, przypomnienie: {when}
+	, with no due day	, bez terminu
+	, with no reminder	, bez przypomnienia
+	Agents' store: {method}	Magazyn agentów: {method}
+	Answer {which}{with}	Odpowiedz na {which}{with}
+	Ask {model}: {question}	Zapytaj {model}: {question}
+	Call {tool} on {server}	Wywołaj {tool} na {server}
+	Change rule “{name}” for account {account}. Before: {before}. After: {after}	Zmień regułę „{name}” konta {account}. Przed: {before}. Po: {after}
+	Change your standing instructions for {account} to none	Usuń stałe instrukcje dla {account}
+	Change your standing instructions for {account} to “{text}”	Zmień stałe instrukcje dla {account} na „{text}”
+	Change your standing instructions to none	Usuń stałe instrukcje
+	Change your standing instructions to “{text}”	Zmień stałe instrukcje na „{text}”
+	Changed a memory: “{text}”	Zmieniono wspomnienie: „{text}”
+	Cleared the plan	Wyczyścił plan
+	Closed the open loop	Zamknął otwartą sprawę
+	Delete rule “{name}” for account {account}: {rule}. Undo puts it back	Usuń regułę „{name}” konta {account}: {rule}. Cofnij ją przywraca
+	Delete {which}	Usuń {which}
+	Everything with someone	Wszystko z osobą
+	Everything with {email}	Wszystko z {email}
+	Find MCP tools	Znajdź narzędzia MCP
+	Find MCP tools: {query}	Znajdź narzędzia MCP: {query}
+	Find deals “{query}”	Znajdź transakcje „{query}”
+	Find events “{query}”	Znajdź wydarzenia „{query}”
+	Find notes “{query}”	Znajdź notatki „{query}”
+	Find people “{query}”	Znajdź osoby „{query}”
+	Find tasks “{query}”	Znajdź zadania „{query}”
+	Find “{query}”	Znajdź „{query}”
+	Flag {which} for follow-up{due}{reminder}	Oznacz {which} do monitorowania{due}{reminder}
+	Follow the skill “{skill}”	Postępuj według umiejętności „{skill}”
+	Handed the open loop to the person	Przekazał otwartą sprawę osobie
+	Keep the script {name}: {about}	Zachowaj skrypt {name}: {about}
+	Kept the open loop's notes	Zapisał notatki otwartej sprawy
+	List folders	Wyświetl foldery
+	List the commands	Wyświetl polecenia
+	List the contacts	Wyświetl kontakty
+	List the deals	Wyświetl transakcje
+	List the newest messages	Wyświetl najnowsze wiadomości
+	List the next events	Wyświetl najbliższe wydarzenia
+	List the notes	Wyświetl notatki
+	List the rules	Wyświetl reguły
+	List the tasks	Wyświetl zadania
+	Listed the open loops	Wyświetlił otwarte sprawy
+	Loaded tools: {tools}	Załadowano narzędzia: {tools}
+	Look at files	Obejrzyj pliki
+	Look for a pattern	Szukaj wzorca
+	Look for “{pattern}”	Szukaj „{pattern}”
+	Looked at a file with {model}	Obejrzał plik za pomocą {model}
+	Looked at {n} files with {model}	Obejrzał pliki ({n}) za pomocą {model}
+	Made {name}	Utworzono {name}
+	Mark {which}	Oznacz {which}
+	Mark {which} complete	Oznacz {which} jako ukończone
+	Mark {which} flagged	Oflaguj {which}
+	Mark {which} not flagged	Usuń flagę z {which}
+	Mark {which} read	Oznacz {which} jako przeczytane
+	Mark {which} read and flagged	Oznacz {which} jako przeczytane i oflaguj
+	Mark {which} read and not flagged	Oznacz {which} jako przeczytane i usuń flagę
+	Mark {which} unread	Oznacz {which} jako nieprzeczytane
+	Mark {which} unread and flagged	Oznacz {which} jako nieprzeczytane i oflaguj
+	Mark {which} unread and not flagged	Oznacz {which} jako nieprzeczytane i usuń flagę
+	Move {which} to {place}	Przenieś {which} do {place}
+	New folder “{name}” in account {account}	Nowy folder „{name}” na koncie {account}
+	New folder “{name}” in {folder}	Nowy folder „{name}” w {folder}
+	New rule “{name}” for account {account}: {rule}	Nowa reguła „{name}” dla konta {account}: {rule}
+	Put {which} in category {name}	Dodaj {which} do kategorii {name}
+	Read a web page: {host}	Przeczytaj stronę internetową: {host}
+	Read saved script	Przeczytaj zapisany skrypt
+	Read the conversation “{subject}”	Przeczytaj wątek „{subject}”
+	Read the open loop	Przeczytał otwartą sprawę
+	Read “{name}”	Przeczytaj „{name}”
+	Read “{subject}”	Przeczytaj „{subject}”
+	Recall “{query}”	Przypomnij „{query}”
+	Recalled 1 memory	Przypomniano 1 wspomnienie
+	Recalled nothing	Niczego nie przypomniano
+	Recalled {n} memories	Przypomniano wspomnienia: {n}
+	Retire the script {name} (called by {callers})	Wycofaj skrypt {name} (wywoływany przez {callers})
+	Retire the script {name} (no recorded callers)	Wycofaj skrypt {name} (brak zapisanych wywołań)
+	Run a script	Uruchom skrypt
+	Run “{command}” with {params}	Uruchom „{command}” z {params}
+	Save a message to {to}{with} in Drafts	Zapisz wiadomość do {to}{with} w Wersjach roboczych
+	Save a message to {to}{with} in Drafts: {subject}	Zapisz wiadomość do {to}{with} w Wersjach roboczych: {subject}
+	Save a message{with} in Drafts	Zapisz wiadomość{with} w Wersjach roboczych
+	Save a message{with} in Drafts: {subject}	Zapisz wiadomość{with} w Wersjach roboczych: {subject}
+	Save an answer to {which}{with} in Drafts	Zapisz odpowiedź na {which}{with} w Wersjach roboczych
+	Searched the web: {query}	Przeszukał sieć: {query}
+	See what's selected	Zobacz zaznaczenie
+	Send the open loop's message to {to}{with}	Wyślij wiadomość otwartej sprawy do {to}{with}
+	Send the open loop's message to {to}{with}: {subject}	Wyślij wiadomość otwartej sprawy do {to}{with}: {subject}
+	Send the open loop's message{with}	Wyślij wiadomość otwartej sprawy{with}
+	Send the open loop's message{with}: {subject}	Wyślij wiadomość otwartej sprawy{with}: {subject}
+	Sent in the open loop	Wysłano w otwartej sprawie
+	Start an open loop: {goal}. Follow the conversation, {then}	Rozpocznij otwartą sprawę: {goal}. Śledź wątek, {then}
+	Start an open loop: {goal}. Send {people} now, {then}	Rozpocznij otwartą sprawę: {goal}. Wyślij teraz do {people}, {then}
+	Start an open loop: {goal}. Send {people} “{subject}” now, {then}	Rozpocznij otwartą sprawę: {goal}. Wyślij teraz „{subject}” do {people}, {then}
+	Take {which} out of category {name}	Usuń {which} z kategorii {name}
+	The same search: not run again	To samo wyszukiwanie: nie uruchomiono ponownie
+	Update the script {name}: {about}	Zaktualizuj skrypt {name}: {about}
+	Updated the plan: {done} of {all} done	Zaktualizował plan: wykonano {done} z {all}
+	Waiting in the open loop	Czeka w otwartej sprawie
+	Write a message to {to}{with}	Napisz wiadomość do {to}{with}
+	Write a message to {to}{with}: {subject}	Napisz wiadomość do {to}{with}: {subject}
+	Write a message{with}	Napisz wiadomość{with}
+	Write a message{with}: {subject}	Napisz wiadomość{with}: {subject}
+	its folder	jego folderu
+	them	nich
+	then up to {n} follow-ups to {people} in this conversation for {days} days without asking again	a potem do {n} przypomnień do {people} w tym wątku przez {days} dni bez ponownego pytania
+	{call}: {args}	{call}: {args}
+	{line} ({why})	{line} ({why})
+	{switch}, which may propose changes	{switch}, która może proponować zmiany
+	“{subject}”	„{subject}”
+which	1 message	1 wiadomość
+which	{n} messages	wiadomości ({n})
+	A rule's question	Pytanie reguły
+	Automation helper	Pomocnik automatyzacji
+	Chat helper	Pomocnik czatu
+	Chat summary	Podsumowanie czatu
+	Commitments	Zobowiązania
+	Drafting a reply	Szkic odpowiedzi
+	Facts in a message	Fakty w wiadomości
+	MCP sampling for {server}	Próbkowanie MCP dla {server}
+	Pictures in a chat	Obrazy w czacie
+	Script browser	Przeglądarka skryptu
+	Script web request	Żądanie sieciowe skryptu
+	Spam check: likeness to Junk Email	Sprawdzanie spamu: podobieństwo do Wiadomości-śmieci
+	Web search	Wyszukiwanie w sieci
+	What's in a file	Zawartość pliku
+	Writing a rule	Pisanie reguły
+	Writing style	Styl pisania

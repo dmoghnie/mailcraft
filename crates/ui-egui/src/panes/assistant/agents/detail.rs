@@ -89,7 +89,9 @@ fn said(s: &Session, st: &UiState, r: &Row) -> Said {
             if let Some(c) = chat {
                 facts.push((tl!("Storage use"), widgets::human_size(c.size())));
             }
-            let runs = chat.map(|c| c.runs.iter().rev().take(ACTIVITY_SHOWN).map(|run| (run.what.clone(), None)).collect()).unwrap_or_default();
+            let runs = chat
+                .map(|c| c.runs.iter().rev().take(ACTIVITY_SHOWN).map(|run| (crate::panes::assistant::turns::run_line(run), None)).collect())
+                .unwrap_or_default();
             (facts, Part::Ready(runs))
         }
         Key::Automation(name) => {

@@ -21,6 +21,7 @@ impl Filters {
                 query.is_empty()
                     || [&e.purpose, &e.outcome, &e.profile, &e.model, &e.server].iter().any(|s| s.to_lowercase().contains(&query))
                     || outcome(&e.outcome).to_lowercase().contains(&query)
+                    || purpose(&e.purpose).to_lowercase().contains(&query)
             })
             .take(21)
             .map(|(id, e)| (*id, e))
@@ -38,6 +39,51 @@ pub(super) fn outcome(code: &str) -> &str {
         "failed" => tl!("Failed"),
         other => other,
     }
+}
+
+/// What a question was for, as the record keeps it (`AI_PURPOSES`), in the window's language;
+/// one MailCraft didn't name (an outside agent's) as it came.
+pub(super) fn purpose(p: &str) -> String {
+    let label = match p {
+        "assistant" => tl!("Chat"),
+        "assistant helper" => tl!("Chat helper"),
+        "assistant pictures" => tl!("Pictures in a chat"),
+        "assistant summary" => tl!("Chat summary"),
+        "assistant script" => tl!("Scripts' questions"),
+        "automation" => tl!("Automation"),
+        "automation helper" => tl!("Automation helper"),
+        "needs me" => tl!("Needs me"),
+        "triage" => tl!("Arriving mail"),
+        "spam check" => tl!("Spam check"),
+        "spam check: likeness to Junk" => tl!("Spam check: likeness to Junk Email"),
+        "writing a rule" => tl!("Writing a rule"),
+        "a rule's question" => tl!("A rule's question"),
+        "writing" => tl!("Writing"),
+        "drafting a reply" => tl!("Drafting a reply"),
+        "writing style" => tl!("Writing style"),
+        "summary" => tl!("Summary"),
+        "translation" => tl!("Translation"),
+        "facts" => tl!("Facts in a message"),
+        "attachment" => tl!("What's in a file"),
+        "digest" => tl!("Digest"),
+        "search by meaning" => tl!("Search by meaning"),
+        "memory" => tl!("Memory"),
+        "commitments" => tl!("Commitments"),
+        "MCP tool" => tl!("MCP tool"),
+        "web search" => tl!("Web search"),
+        "web page" => tl!("Web page"),
+        "script browser" => tl!("Script browser"),
+        "script HTTP" => tl!("Script web request"),
+        "test" => tl!("A test"),
+        "question" => tl!("A question"),
+        other => {
+            return match other.strip_prefix("MCP sampling for ") {
+                Some(server) => tf!("MCP sampling for {server}", server = server),
+                None => other.to_string(),
+            };
+        }
+    };
+    label.to_string()
 }
 
 pub(super) fn show(s: &Session, ui: &mut Ui, agents: bool, mut row: impl FnMut(&mut Ui, usize, &AiLogEntry)) {
@@ -76,6 +122,23 @@ pub(super) fn show(s: &Session, ui: &mut Ui, agents: bool, mut row: impl FnMut(&
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Every purpose the engine records a question with has a label of its own: shown as the
+    /// record keeps it ("assistant pictures"), it stayed English in every language.
+    #[test]
+    fn every_purpose_has_a_label_in_the_windows_language() {
+        // Looked up in the catalogs: in the pseudo-language, each comes back marked.
+        crate::i18n::pseudo::set(true);
+        let unlabelled: Vec<&str> = mailcraft_engine::AI_PURPOSES.into_iter().filter(|p| !purpose(p).starts_with('⟦')).collect();
+        crate::i18n::pseudo::set(false);
+        assert!(unlabelled.is_empty(), "no label: {unlabelled:?}");
+        assert_eq!(purpose("MCP sampling for Files"), "MCP sampling for Files");
+        assert_eq!(purpose("an agent's own"), "an agent's own");
+        crate::i18n::set_current(crate::i18n::Lang::from_code("de").unwrap());
+        let shown = purpose("assistant pictures");
+        crate::i18n::set_current(crate::i18n::Lang::EN);
+        assert_ne!(shown, "Pictures in a chat");
+    }
+
     #[test]
     fn retained_activity_page_buttons_open_older_and_newer_records() {
         use crate::tests::*;

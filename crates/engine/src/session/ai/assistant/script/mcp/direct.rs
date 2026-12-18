@@ -52,7 +52,11 @@ impl Session {
     pub(in crate::session::ai::assistant) fn tool_call_mcp(&mut self, chat: &Chat, profile: &AiProfile, call: &AiToolCall) -> Outcome {
         let named = |k: &str| call.input.get(k).and_then(Value::as_str).map(str::trim).unwrap_or_default().to_string();
         let (server, tool) = (named("server"), named("tool"));
-        let what = format!("Call {} on {}", tool.chars().take(64).collect::<String>(), server.chars().take(40).collect::<String>());
+        let what = phrase!(
+            "Call {tool} on {server}",
+            tool = tool.chars().take(64).collect::<String>(),
+            server = server.chars().take(40).collect::<String>()
+        );
         let args = call.input.get("args").cloned().unwrap_or_else(|| json!({}));
         let (m, read_only) = match self.mcp_refused(profile, 0, &server, &tool, &args) {
             Ok(found) => found,
@@ -69,7 +73,7 @@ impl Session {
         if chat.started_by_mail {
             return Outcome::failed(&what, format!("{tool} may change something, and a run arriving mail started only reads from MCP servers"));
         }
-        Outcome::Proposed { what: format!("{what}: {}", cut(&args.to_string(), ARGS_SHOWN)), messages: Vec::new() }
+        Outcome::Proposed { what: phrase!("{call}: {args}", call = what, args = cut(&args.to_string(), ARGS_SHOWN)), messages: Vec::new() }
     }
 
     /// What the server answered call `call` of chat `id`, a tool that changes nothing: read,

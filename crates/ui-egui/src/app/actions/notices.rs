@@ -65,7 +65,7 @@ pub(crate) fn command(button: &str, keys: &[MessageKey]) -> Option<(&'static str
 /// What a notification of what a run proposed says: each change's line (a message's names every
 /// recipient), the most a run may have approved from its notification, then how many more.
 fn proposals_said(r: &AutomationReport) -> String {
-    let mut lines: Vec<String> = r.proposals.iter().take(NOTICE_APPROVE_MOST).map(|p| p.what.clone()).collect();
+    let mut lines: Vec<String> = r.proposals.iter().take(NOTICE_APPROVE_MOST).map(|p| crate::i18n::line(p.line.as_ref(), &p.what)).collect();
     let more = r.proposals.len().saturating_sub(NOTICE_APPROVE_MOST);
     if more > 0 {
         lines.push(tf!("and {n} more", n = more));

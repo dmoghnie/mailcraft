@@ -119,6 +119,23 @@ fn every_interface_string_is_translated() {
     }
 }
 
+/// Every line the engine says in MailCraft's words has its template in every catalog: a card's
+/// line ("Mark {which} flagged"), what a tool did ("Looked at {n} files with {model}"). Without
+/// one, the line shows in English in that language.
+#[test]
+fn every_engine_line_is_translated() {
+    let phrases = strings::engine_phrases();
+    assert!(phrases.len() > 80, "{} phrases found", phrases.len());
+    for l in Lang::all().skip(1) {
+        let missing: Vec<String> = phrases
+            .iter()
+            .filter(|(ctx, s)| if ctx.is_empty() { l.0.catalog().get(s.as_str()).is_none() } else { l.0.contexted(ctx, s).is_none() })
+            .map(|(ctx, s)| if ctx.is_empty() { s.clone() } else { format!("{ctx}: {s}") })
+            .collect();
+        assert!(missing.is_empty(), "{}: {} untranslated, e.g. {:?}", l.code(), missing.len(), missing.iter().take(12).collect::<Vec<_>>());
+    }
+}
+
 #[test]
 fn tags_templates_and_dates() {
     assert_eq!(lang_from_tag("pt_BR.UTF-8").map(Lang::code), Some("pt-br"));

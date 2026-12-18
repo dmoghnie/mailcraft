@@ -3831,3 +3831,136 @@ count	occurrences	apariții
 	A helper's reply	Răspunsul unui ajutor
 	Helpers	Ajutori
 	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	Asistentul poate preda o parte din munca sa unui ajutor, o conversație separată care îi răspunde. Ajutorii citesc doar ce poate citi conversația, nu pot trimite sau aproba nimic și contează în răspunsul conversației
+# What MailCraft's AI says it did or proposes (the engine's lines), and what its questions were for.
+# "which": the messages a line names, inside it.
+	 with {file}	 cu {file}
+	 with {n} files	 cu fișiere ({n})
+	 with {n} files: {files}	 cu fișiere ({n}): {files}
+	, due {day}	, termen: {day}
+	, reminding {when}	, memento: {when}
+	, with no due day	, fără termen
+	, with no reminder	, fără memento
+	Agents' store: {method}	Depozitul agenților: {method}
+	Answer {which}{with}	Răspunde la {which}{with}
+	Ask {model}: {question}	Întreabă {model}: {question}
+	Call {tool} on {server}	Apelează {tool} pe {server}
+	Change rule “{name}” for account {account}. Before: {before}. After: {after}	Modifică regula „{name}” a contului {account}. Înainte: {before}. După: {after}
+	Change your standing instructions for {account} to none	Elimină instrucțiunile permanente pentru {account}
+	Change your standing instructions for {account} to “{text}”	Schimbă instrucțiunile permanente pentru {account} în „{text}”
+	Change your standing instructions to none	Elimină instrucțiunile permanente
+	Change your standing instructions to “{text}”	Schimbă instrucțiunile permanente în „{text}”
+	Changed a memory: “{text}”	A modificat o amintire: „{text}”
+	Cleared the plan	A golit planul
+	Closed the open loop	A închis bucla deschisă
+	Delete rule “{name}” for account {account}: {rule}. Undo puts it back	Șterge regula „{name}” a contului {account}: {rule}. Anularea o readuce înapoi
+	Delete {which}	Șterge {which}
+	Everything with someone	Tot cu o persoană
+	Everything with {email}	Tot cu {email}
+	Find MCP tools	Caută instrumente MCP
+	Find MCP tools: {query}	Caută instrumente MCP: {query}
+	Find deals “{query}”	Caută oportunități „{query}”
+	Find events “{query}”	Caută evenimente „{query}”
+	Find notes “{query}”	Caută note „{query}”
+	Find people “{query}”	Caută persoane „{query}”
+	Find tasks “{query}”	Caută sarcini „{query}”
+	Find “{query}”	Caută „{query}”
+	Flag {which} for follow-up{due}{reminder}	Marchează {which} pentru urmărire{due}{reminder}
+	Follow the skill “{skill}”	Urmează abilitatea „{skill}”
+	Handed the open loop to the person	A predat bucla deschisă persoanei
+	Keep the script {name}: {about}	Păstrează scriptul {name}: {about}
+	Kept the open loop's notes	A păstrat notițele buclei deschise
+	List folders	Listează dosarele
+	List the commands	Listează comenzile
+	List the contacts	Listează contactele
+	List the deals	Listează oportunitățile
+	List the newest messages	Listează cele mai noi mesaje
+	List the next events	Listează evenimentele următoare
+	List the notes	Listează notele
+	List the rules	Listează regulile
+	List the tasks	Listează sarcinile
+	Listed the open loops	A listat buclele deschise
+	Loaded tools: {tools}	A încărcat instrumente: {tools}
+	Look at files	Privește fișierele
+	Look for a pattern	Caută un tipar
+	Look for “{pattern}”	Caută „{pattern}”
+	Looked at a file with {model}	A privit un fișier cu {model}
+	Looked at {n} files with {model}	A privit fișiere ({n}) cu {model}
+	Made {name}	A creat {name}
+	Mark {which}	Marchează {which}
+	Mark {which} complete	Marchează {which} ca finalizat
+	Mark {which} flagged	Semnalizează {which}
+	Mark {which} not flagged	Elimină semnalizarea de la {which}
+	Mark {which} read	Marchează {which} ca citit
+	Mark {which} read and flagged	Marchează {which} ca citit și semnalizat
+	Mark {which} read and not flagged	Marchează {which} ca citit și fără semnalizare
+	Mark {which} unread	Marchează {which} ca necitit
+	Mark {which} unread and flagged	Marchează {which} ca necitit și semnalizat
+	Mark {which} unread and not flagged	Marchează {which} ca necitit și fără semnalizare
+	Move {which} to {place}	Mută {which} în {place}
+	New folder “{name}” in account {account}	Dosar nou „{name}” în contul {account}
+	New folder “{name}” in {folder}	Dosar nou „{name}” în {folder}
+	New rule “{name}” for account {account}: {rule}	Regulă nouă „{name}” pentru contul {account}: {rule}
+	Put {which} in category {name}	Pune {which} în categoria {name}
+	Read a web page: {host}	Citește o pagină web: {host}
+	Read saved script	Citește scriptul salvat
+	Read the conversation “{subject}”	Citește conversația „{subject}”
+	Read the open loop	A citit bucla deschisă
+	Read “{name}”	Citește „{name}”
+	Read “{subject}”	Citește „{subject}”
+	Recall “{query}”	Reamintește „{query}”
+	Recalled 1 memory	A reamintit 1 amintire
+	Recalled nothing	Nu a reamintit nimic
+	Recalled {n} memories	A reamintit amintiri: {n}
+	Retire the script {name} (called by {callers})	Retrage scriptul {name} (apelat de {callers})
+	Retire the script {name} (no recorded callers)	Retrage scriptul {name} (niciun apelant înregistrat)
+	Run a script	Rulează un script
+	Run “{command}” with {params}	Rulează „{command}” cu {params}
+	Save a message to {to}{with} in Drafts	Salvează un mesaj către {to}{with} în Ciorne
+	Save a message to {to}{with} in Drafts: {subject}	Salvează un mesaj către {to}{with} în Ciorne: {subject}
+	Save a message{with} in Drafts	Salvează un mesaj{with} în Ciorne
+	Save a message{with} in Drafts: {subject}	Salvează un mesaj{with} în Ciorne: {subject}
+	Save an answer to {which}{with} in Drafts	Salvează un răspuns la {which}{with} în Ciorne
+	Searched the web: {query}	A căutat pe web: {query}
+	See what's selected	Vezi ce este selectat
+	Send the open loop's message to {to}{with}	Trimite mesajul buclei deschise către {to}{with}
+	Send the open loop's message to {to}{with}: {subject}	Trimite mesajul buclei deschise către {to}{with}: {subject}
+	Send the open loop's message{with}	Trimite mesajul buclei deschise{with}
+	Send the open loop's message{with}: {subject}	Trimite mesajul buclei deschise{with}: {subject}
+	Sent in the open loop	Trimis în bucla deschisă
+	Start an open loop: {goal}. Follow the conversation, {then}	Pornește o buclă deschisă: {goal}. Urmărește conversația, {then}
+	Start an open loop: {goal}. Send {people} now, {then}	Pornește o buclă deschisă: {goal}. Trimite acum către {people}, {then}
+	Start an open loop: {goal}. Send {people} “{subject}” now, {then}	Pornește o buclă deschisă: {goal}. Trimite acum „{subject}” către {people}, {then}
+	Take {which} out of category {name}	Scoate {which} din categoria {name}
+	The same search: not run again	Aceeași căutare: nu a fost rulată din nou
+	Update the script {name}: {about}	Actualizează scriptul {name}: {about}
+	Updated the plan: {done} of {all} done	A actualizat planul: {done} din {all} făcute
+	Waiting in the open loop	Așteaptă în bucla deschisă
+	Write a message to {to}{with}	Scrie un mesaj către {to}{with}
+	Write a message to {to}{with}: {subject}	Scrie un mesaj către {to}{with}: {subject}
+	Write a message{with}	Scrie un mesaj{with}
+	Write a message{with}: {subject}	Scrie un mesaj{with}: {subject}
+	its folder	dosarul său
+	them	ei
+	then up to {n} follow-ups to {people} in this conversation for {days} days without asking again	apoi până la {n} reveniri către {people} în această conversație timp de {days} zile, fără a întreba din nou
+	{call}: {args}	{call}: {args}
+	{line} ({why})	{line} ({why})
+	{switch}, which may propose changes	{switch}, care poate propune modificări
+	“{subject}”	„{subject}”
+which	1 message	1 mesaj
+which	{n} messages	mesajele ({n})
+	A rule's question	Întrebarea unei reguli
+	Automation helper	Ajutorul unei automatizări
+	Chat helper	Ajutorul unei conversații
+	Chat summary	Rezumatul unei conversații
+	Commitments	Angajamente
+	Drafting a reply	Redactarea unui răspuns
+	Facts in a message	Fapte dintr-un mesaj
+	MCP sampling for {server}	Eșantionare MCP pentru {server}
+	Pictures in a chat	Imagini într-o conversație
+	Script browser	Browserul unui script
+	Script web request	Cererea web a unui script
+	Spam check: likeness to Junk Email	Verificare spam: asemănarea cu Mailuri nedorite
+	Web search	Căutare pe web
+	What's in a file	Conținutul unui fișier
+	Writing a rule	Scrierea unei reguli
+	Writing style	Stil de scriere

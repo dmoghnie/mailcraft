@@ -78,7 +78,7 @@ impl Session {
             })
             .collect();
         let (lines, data): (Vec<String>, Vec<Value>) = rows.into_iter().unzip();
-        Outcome::ran("List the commands", Vec::new(), lines.join("\n"), json!({"commands": data}))
+        Outcome::ran(phrase!("List the commands"), Vec::new(), lines.join("\n"), json!({"commands": data}))
     }
 
     /// `run_command`'s `input` in `chat`, checked as the change it proposes: a command the
@@ -216,9 +216,9 @@ impl Session {
 }
 
 /// What a command's card says it does.
-pub(in crate::session::ai::assistant) fn card_line(label: &str, params: &Value) -> String {
+pub(in crate::session::ai::assistant) fn card_line(label: &str, params: &Value) -> Phrase {
     let shown = params.to_string();
     let cut: String = shown.chars().take(SHOWN_CHARS).collect();
     let more = if cut.len() < shown.len() { "…" } else { "" };
-    format!("Run “{label}” with {cut}{more}")
+    phrase!("Run “{command}” with {params}", command = Part::Command(label.to_string()), params = format!("{cut}{more}"))
 }

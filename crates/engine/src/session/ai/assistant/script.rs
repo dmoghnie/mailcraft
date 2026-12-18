@@ -54,8 +54,6 @@ pub(super) const RUN_SCRIPT: &str = "run_script";
 const SOURCE_MOST: usize = 20_000;
 /// The most of what a script came to given back, in characters.
 const VALUE_MOST: usize = 8_000;
-/// What a script's card says it does when the model didn't say.
-const WHAT_AT_FIRST: &str = "Run a script";
 /// The most changes a script proposes: each is a card to decide, and approved, a write opens
 /// a message.
 const PROPOSALS_MOST: usize = 20;
@@ -144,7 +142,7 @@ struct Script {
     browser_endpoint: Option<mailcraft_model::job::BrowserTarget>,
     chat: String,
     call: AiToolCall,
-    what: String,
+    what: Phrase,
     source: String,
     params: Option<Value>,
     /// What `now()` gives: the time it began.
@@ -213,9 +211,10 @@ pub(crate) struct Paused {
 }
 
 /// What a script's card says it does.
-fn what_of(input: &Value) -> String {
+fn what_of(input: &Value) -> Phrase {
     let what = input.get("what").and_then(Value::as_str).map(str::trim).filter(|w| !w.is_empty());
-    what.map_or_else(|| WHAT_AT_FIRST.to_string(), |w| w.chars().take(80).collect())
+    // The model's own words, as it wrote them; "Run a script" where it didn't say.
+    what.map_or_else(|| phrase!("Run a script"), |w| Phrase::plain(w.chars().take(80).collect::<String>()))
 }
 
 /// What a script that ran gives back: what it printed, and what it came to.
@@ -357,13 +356,13 @@ impl Session {
         }
         let proposed = chat.runs.iter().filter(|r| r.part_of.as_deref() == Some(script.call.id.as_str()) && !r.input.is_null()).count();
         let outcome = if !reads(&call.name) && script.owner.as_ref().is_some_and(|o| !o.allows_proposal(self, chat, &made)) {
-            Outcome::failed(&call.name, "this change is outside the plugin permissions".into())
+            Outcome::failed(Phrase::plain(&call.name), "this change is outside the plugin permissions".into())
         } else if call.name == FIND_TOOLS {
             self.script_find_tools(profile, &call.input)
         } else if !script_tools().contains(&call.name) {
-            Outcome::failed(&call.name, format!("a script can't call `{}`", call.name.chars().take(64).collect::<String>()))
+            Outcome::failed(Phrase::plain(&call.name), format!("a script can't call `{}`", call.name.chars().take(64).collect::<String>()))
         } else if proposed >= PROPOSALS_MOST && !reads(&call.name) {
-            Outcome::failed(&call.name, format!("a script proposes at most {PROPOSALS_MOST} changes: propose the rest after it"))
+            Outcome::failed(Phrase::plain(&call.name), format!("a script proposes at most {PROPOSALS_MOST} changes: propose the rest after it"))
         } else {
             self.tool_call(chat, profile, &made)
         };

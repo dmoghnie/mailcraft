@@ -3824,3 +3824,136 @@ count	occurrences	keer
 	A helper's reply	Antwoord van een helper
 	Helpers	Helpers
 	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	De assistent kan een deel van zijn werk aan een helper geven, een eigen chat die hem antwoordt. Helpers lezen alleen wat de chat mag, kunnen niets verzenden of goedkeuren en tellen mee in het antwoord van de chat
+# What MailCraft's AI says it did or proposes (the engine's lines), and what its questions were for.
+# "which": the messages a line names, inside it.
+	 with {file}	 met {file}
+	 with {n} files	 met {n} bestanden
+	 with {n} files: {files}	 met {n} bestanden: {files}
+	, due {day}	, te doen op {day}
+	, reminding {when}	, herinnering {when}
+	, with no due day	, zonder datum
+	, with no reminder	, zonder herinnering
+	Agents' store: {method}	Opslag van agents: {method}
+	Answer {which}{with}	{which}{with} beantwoorden
+	Ask {model}: {question}	{model} vragen: {question}
+	Call {tool} on {server}	{tool} op {server} aanroepen
+	Change rule “{name}” for account {account}. Before: {before}. After: {after}	Regel ‘{name}’ voor account {account} wijzigen. Voor: {before}. Na: {after}
+	Change your standing instructions for {account} to none	Je vaste instructies voor {account} verwijderen
+	Change your standing instructions for {account} to “{text}”	Je vaste instructies voor {account} wijzigen in ‘{text}’
+	Change your standing instructions to none	Je vaste instructies verwijderen
+	Change your standing instructions to “{text}”	Je vaste instructies wijzigen in ‘{text}’
+	Changed a memory: “{text}”	Herinnering gewijzigd: ‘{text}’
+	Cleared the plan	Plan gewist
+	Closed the open loop	Open lus gesloten
+	Delete rule “{name}” for account {account}: {rule}. Undo puts it back	Regel ‘{name}’ voor account {account} verwijderen: {rule}. Ongedaan maken zet hem terug
+	Delete {which}	{which} verwijderen
+	Everything with someone	Alles met iemand
+	Everything with {email}	Alles met {email}
+	Find MCP tools	MCP-hulpmiddelen zoeken
+	Find MCP tools: {query}	MCP-hulpmiddelen zoeken: {query}
+	Find deals “{query}”	Deals ‘{query}’ zoeken
+	Find events “{query}”	Afspraken ‘{query}’ zoeken
+	Find notes “{query}”	Notities ‘{query}’ zoeken
+	Find people “{query}”	Personen ‘{query}’ zoeken
+	Find tasks “{query}”	Taken ‘{query}’ zoeken
+	Find “{query}”	‘{query}’ zoeken
+	Flag {which} for follow-up{due}{reminder}	{which} markeren voor opvolging{due}{reminder}
+	Follow the skill “{skill}”	De vaardigheid ‘{skill}’ volgen
+	Handed the open loop to the person	Open lus aan de persoon overgedragen
+	Keep the script {name}: {about}	Script {name} bewaren: {about}
+	Kept the open loop's notes	Notities van de open lus bewaard
+	List folders	Mappen weergeven
+	List the commands	Opdrachten weergeven
+	List the contacts	Contactpersonen weergeven
+	List the deals	Deals weergeven
+	List the newest messages	Nieuwste berichten weergeven
+	List the next events	Volgende afspraken weergeven
+	List the notes	Notities weergeven
+	List the rules	Regels weergeven
+	List the tasks	Taken weergeven
+	Listed the open loops	Open lussen weergegeven
+	Loaded tools: {tools}	Hulpmiddelen geladen: {tools}
+	Look at files	Bestanden bekijken
+	Look for a pattern	Naar een patroon zoeken
+	Look for “{pattern}”	Naar ‘{pattern}’ zoeken
+	Looked at a file with {model}	Een bestand bekeken met {model}
+	Looked at {n} files with {model}	{n} bestanden bekeken met {model}
+	Made {name}	{name} gemaakt
+	Mark {which}	{which} markeren
+	Mark {which} complete	{which} als voltooid markeren
+	Mark {which} flagged	{which} markeren met een vlag
+	Mark {which} not flagged	De vlag van {which} verwijderen
+	Mark {which} read	{which} als gelezen markeren
+	Mark {which} read and flagged	{which} als gelezen markeren, met een vlag
+	Mark {which} read and not flagged	{which} als gelezen markeren, zonder vlag
+	Mark {which} unread	{which} als ongelezen markeren
+	Mark {which} unread and flagged	{which} als ongelezen markeren, met een vlag
+	Mark {which} unread and not flagged	{which} als ongelezen markeren, zonder vlag
+	Move {which} to {place}	{which} naar {place} verplaatsen
+	New folder “{name}” in account {account}	Nieuwe map ‘{name}’ in account {account}
+	New folder “{name}” in {folder}	Nieuwe map ‘{name}’ in {folder}
+	New rule “{name}” for account {account}: {rule}	Nieuwe regel ‘{name}’ voor account {account}: {rule}
+	Put {which} in category {name}	{which} in categorie {name} plaatsen
+	Read a web page: {host}	Een webpagina lezen: {host}
+	Read saved script	Bewaard script lezen
+	Read the conversation “{subject}”	Het gesprek ‘{subject}’ lezen
+	Read the open loop	Open lus gelezen
+	Read “{name}”	‘{name}’ lezen
+	Read “{subject}”	‘{subject}’ lezen
+	Recall “{query}”	‘{query}’ ophalen
+	Recalled 1 memory	1 herinnering opgehaald
+	Recalled nothing	Niets opgehaald
+	Recalled {n} memories	{n} herinneringen opgehaald
+	Retire the script {name} (called by {callers})	Script {name} buiten gebruik stellen (aangeroepen door {callers})
+	Retire the script {name} (no recorded callers)	Script {name} buiten gebruik stellen (geen bekende aanroepers)
+	Run a script	Een script uitvoeren
+	Run “{command}” with {params}	‘{command}’ uitvoeren met {params}
+	Save a message to {to}{with} in Drafts	Een bericht aan {to}{with} in Concepten bewaren
+	Save a message to {to}{with} in Drafts: {subject}	Een bericht aan {to}{with} in Concepten bewaren: {subject}
+	Save a message{with} in Drafts	Een bericht{with} in Concepten bewaren
+	Save a message{with} in Drafts: {subject}	Een bericht{with} in Concepten bewaren: {subject}
+	Save an answer to {which}{with} in Drafts	Een antwoord op {which}{with} in Concepten bewaren
+	Searched the web: {query}	Op het web gezocht: {query}
+	See what's selected	De selectie bekijken
+	Send the open loop's message to {to}{with}	Het bericht van de open lus naar {to}{with} sturen
+	Send the open loop's message to {to}{with}: {subject}	Het bericht van de open lus naar {to}{with} sturen: {subject}
+	Send the open loop's message{with}	Het bericht van de open lus{with} sturen
+	Send the open loop's message{with}: {subject}	Het bericht van de open lus{with} sturen: {subject}
+	Sent in the open loop	Verzonden in de open lus
+	Start an open loop: {goal}. Follow the conversation, {then}	Een open lus starten: {goal}. Het gesprek volgen, {then}
+	Start an open loop: {goal}. Send {people} now, {then}	Een open lus starten: {goal}. Nu naar {people} sturen, {then}
+	Start an open loop: {goal}. Send {people} “{subject}” now, {then}	Een open lus starten: {goal}. Nu ‘{subject}’ naar {people} sturen, {then}
+	Take {which} out of category {name}	{which} uit categorie {name} halen
+	The same search: not run again	Dezelfde zoekopdracht: niet opnieuw uitgevoerd
+	Update the script {name}: {about}	Script {name} bijwerken: {about}
+	Updated the plan: {done} of {all} done	Plan bijgewerkt: {done} van {all} klaar
+	Waiting in the open loop	Wacht in de open lus
+	Write a message to {to}{with}	Een bericht aan {to}{with} schrijven
+	Write a message to {to}{with}: {subject}	Een bericht aan {to}{with} schrijven: {subject}
+	Write a message{with}	Een bericht{with} schrijven
+	Write a message{with}: {subject}	Een bericht{with} schrijven: {subject}
+	its folder	de bijbehorende map
+	them	hen
+	then up to {n} follow-ups to {people} in this conversation for {days} days without asking again	daarna tot {n} herinneringen aan {people} in dit gesprek gedurende {days} dagen zonder opnieuw te vragen
+	{call}: {args}	{call}: {args}
+	{line} ({why})	{line} ({why})
+	{switch}, which may propose changes	{switch}, die wijzigingen mag voorstellen
+	“{subject}”	‘{subject}’
+which	1 message	1 bericht
+which	{n} messages	{n} berichten
+	A rule's question	Vraag van een regel
+	Automation helper	Helper van een automatisering
+	Chat helper	Helper van een chat
+	Chat summary	Samenvatting van een chat
+	Commitments	Toezeggingen
+	Drafting a reply	Een antwoord opstellen
+	Facts in a message	Feiten in een bericht
+	MCP sampling for {server}	MCP-sampling voor {server}
+	Pictures in a chat	Afbeeldingen in een chat
+	Script browser	Browser van een script
+	Script web request	Webverzoek van een script
+	Spam check: likeness to Junk Email	Spamcontrole: gelijkenis met Ongewenste e-mail
+	Web search	Zoeken op het web
+	What's in a file	Inhoud van een bestand
+	Writing a rule	Een regel schrijven
+	Writing style	Schrijfstijl

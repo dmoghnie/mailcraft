@@ -90,8 +90,11 @@ impl Session {
     /// gets them as data; the model, called directly, as lines with each one's args.
     pub(in crate::session::ai::assistant) fn script_find_tools(&mut self, profile: &AiProfile, input: &Value) -> Outcome {
         let query = input.get("query").and_then(Value::as_str).unwrap_or_default().trim().chars().take(QUERY_MOST).collect::<String>();
-        let what =
-            if query.is_empty() { "Find MCP tools".to_string() } else { format!("Find MCP tools: {}", query.chars().take(80).collect::<String>()) };
+        let what = if query.is_empty() {
+            phrase!("Find MCP tools")
+        } else {
+            phrase!("Find MCP tools: {query}", query = query.chars().take(80).collect::<String>())
+        };
         let usable: Vec<(String, String)> = self.mcp_usable(profile).iter().map(|m| (m.id.clone(), m.name.clone())).collect();
         if usable.is_empty() {
             return Outcome::failed(
@@ -141,7 +144,11 @@ impl Session {
         let parent = script.call.id.clone();
         let server = made.input.get("server").and_then(Value::as_str).unwrap_or_default().to_string();
         let tool = made.input.get("tool").and_then(Value::as_str).unwrap_or_default().to_string();
-        let mut what = format!("Call {} on {}", tool.chars().take(64).collect::<String>(), server.chars().take(40).collect::<String>());
+        let mut what = phrase!(
+            "Call {tool} on {server}",
+            tool = tool.chars().take(64).collect::<String>(),
+            server = server.chars().take(40).collect::<String>()
+        );
         let mine = |r: &&ToolRun| r.part_of.as_deref() == Some(parent.as_str());
         let called = chat.runs.iter().filter(mine).filter(|r| r.tool == MCP).count();
         let proposed = chat.runs.iter().filter(mine).filter(|r| !r.input.is_null()).count();
@@ -158,7 +165,7 @@ impl Session {
                 (RunState::Failed, format!("a script proposes at most {PROPOSALS_MOST} changes: propose the rest after it"), Value::Null, None)
             }
             Ok((m, false)) => {
-                what = format!("{what}: {}", cut(&args.to_string(), ARGS_SHOWN));
+                what = phrase!("{call}: {args}", call = what, args = cut(&args.to_string(), ARGS_SHOWN));
                 let wait = script.params.is_some().then(|| Wait::McpApproval { call: made.id.clone(), since: self.clock.now, server: Box::new(m) });
                 (RunState::Proposed, String::new(), json!({"server": server, "tool": tool, "args": args}), wait)
             }
@@ -170,7 +177,7 @@ impl Session {
         };
         let answer = match (&state, wait) {
             (_, Some(on)) => Err(on),
-            (RunState::Proposed, None) => Ok(Answer::Gave(json!({"proposed": what}))),
+            (RunState::Proposed, None) => Ok(Answer::Gave(json!({"proposed": what.text()}))),
             _ => Ok(Answer::Failed(result.clone())),
         };
         let run = ToolRun {
@@ -179,7 +186,8 @@ impl Session {
             call: made.id,
             tool: MCP.into(),
             state,
-            what,
+            what: what.text(),
+            line: what.worded(),
             messages: Vec::new(),
             found: Vec::new(),
             result,

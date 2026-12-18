@@ -51,6 +51,7 @@ fn proposed_in(s: &mut Session, account: &str, input: Value) {
         tool: SEND_IN_LOOP.into(),
         state: RunState::Proposed,
         what: String::new(),
+        line: None,
         messages: Vec::new(),
         found: Vec::new(),
         result: String::new(),

@@ -3833,3 +3833,136 @@ count	occurrences	مرات
 	A helper's reply	رد معاون
 	Helpers	المعاونون
 	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	يمكن للمساعد أن يسلّم جزءًا من عمله إلى معاون، وهو محادثة مستقلة تجيبه. لا يقرأ المعاونون إلا ما يُسمح للمحادثة بقراءته، ولا يمكنهم إرسال أي شيء أو الموافقة عليه، ويُحتسبون ضمن رد المحادثة
+# What MailCraft's AI says it did or proposes (the engine's lines), and what its questions were for.
+# "which": the messages a line names, inside it.
+	 with {file}	 مع {file}
+	 with {n} files	 مع {n} ملفات
+	 with {n} files: {files}	 مع {n} ملفات: {files}
+	, due {day}	، يستحق {day}
+	, reminding {when}	، مع تذكير {when}
+	, with no due day	، بلا تاريخ استحقاق
+	, with no reminder	، بلا تذكير
+	Agents' store: {method}	مخزن الوكلاء: {method}
+	Answer {which}{with}	الرد على {which}{with}
+	Ask {model}: {question}	سؤال {model}: {question}
+	Call {tool} on {server}	استدعاء {tool} على {server}
+	Change rule “{name}” for account {account}. Before: {before}. After: {after}	تغيير القاعدة «{name}» للحساب {account}. قبل: {before}. بعد: {after}
+	Change your standing instructions for {account} to none	إزالة تعليماتك الدائمة لـ {account}
+	Change your standing instructions for {account} to “{text}”	تغيير تعليماتك الدائمة لـ {account} إلى «{text}»
+	Change your standing instructions to none	إزالة تعليماتك الدائمة
+	Change your standing instructions to “{text}”	تغيير تعليماتك الدائمة إلى «{text}»
+	Changed a memory: “{text}”	غيّر ذكرى: «{text}»
+	Cleared the plan	مسح الخطة
+	Closed the open loop	أغلق الحلقة المفتوحة
+	Delete rule “{name}” for account {account}: {rule}. Undo puts it back	حذف القاعدة «{name}» للحساب {account}: {rule}. التراجع يعيدها
+	Delete {which}	حذف {which}
+	Everything with someone	كل ما يخص شخصًا
+	Everything with {email}	كل ما يخص {email}
+	Find MCP tools	البحث عن أدوات MCP
+	Find MCP tools: {query}	البحث عن أدوات MCP: {query}
+	Find deals “{query}”	البحث عن صفقات «{query}»
+	Find events “{query}”	البحث عن أحداث «{query}»
+	Find notes “{query}”	البحث عن ملاحظات «{query}»
+	Find people “{query}”	البحث عن أشخاص «{query}»
+	Find tasks “{query}”	البحث عن مهام «{query}»
+	Find “{query}”	البحث عن «{query}»
+	Flag {which} for follow-up{due}{reminder}	وضع علامة متابعة على {which}{due}{reminder}
+	Follow the skill “{skill}”	اتباع المهارة «{skill}»
+	Handed the open loop to the person	سلّم الحلقة المفتوحة إلى الشخص
+	Keep the script {name}: {about}	الاحتفاظ بالنص البرمجي {name}: {about}
+	Kept the open loop's notes	احتفظ بملاحظات الحلقة المفتوحة
+	List folders	سرد المجلدات
+	List the commands	سرد الأوامر
+	List the contacts	سرد جهات الاتصال
+	List the deals	سرد الصفقات
+	List the newest messages	سرد أحدث الرسائل
+	List the next events	سرد الأحداث القادمة
+	List the notes	سرد الملاحظات
+	List the rules	سرد القواعد
+	List the tasks	سرد المهام
+	Listed the open loops	سرد الحلقات المفتوحة
+	Loaded tools: {tools}	حمّل أدوات: {tools}
+	Look at files	النظر في الملفات
+	Look for a pattern	البحث عن نمط
+	Look for “{pattern}”	البحث عن «{pattern}»
+	Looked at a file with {model}	نظر في ملف باستخدام {model}
+	Looked at {n} files with {model}	نظر في {n} ملفات باستخدام {model}
+	Made {name}	أنشأ {name}
+	Mark {which}	تعليم {which}
+	Mark {which} complete	تعليم {which} كمكتمل
+	Mark {which} flagged	وضع علامة على {which}
+	Mark {which} not flagged	إزالة العلامة عن {which}
+	Mark {which} read	تعليم {which} كمقروء
+	Mark {which} read and flagged	تعليم {which} كمقروء ووضع علامة عليه
+	Mark {which} read and not flagged	تعليم {which} كمقروء وإزالة العلامة عنه
+	Mark {which} unread	تعليم {which} كغير مقروء
+	Mark {which} unread and flagged	تعليم {which} كغير مقروء ووضع علامة عليه
+	Mark {which} unread and not flagged	تعليم {which} كغير مقروء وإزالة العلامة عنه
+	Move {which} to {place}	نقل {which} إلى {place}
+	New folder “{name}” in account {account}	مجلد جديد «{name}» في الحساب {account}
+	New folder “{name}” in {folder}	مجلد جديد «{name}» في {folder}
+	New rule “{name}” for account {account}: {rule}	قاعدة جديدة «{name}» للحساب {account}: {rule}
+	Put {which} in category {name}	وضع {which} في الفئة {name}
+	Read a web page: {host}	قراءة صفحة ويب: {host}
+	Read saved script	قراءة النص البرمجي المحفوظ
+	Read the conversation “{subject}”	قراءة المحادثة «{subject}»
+	Read the open loop	قرأ الحلقة المفتوحة
+	Read “{name}”	قراءة «{name}»
+	Read “{subject}”	قراءة «{subject}»
+	Recall “{query}”	استرجاع «{query}»
+	Recalled 1 memory	استرجع ذكرى واحدة
+	Recalled nothing	لم يسترجع شيئًا
+	Recalled {n} memories	استرجع {n} ذكريات
+	Retire the script {name} (called by {callers})	إيقاف النص البرمجي {name} (يستدعيه {callers})
+	Retire the script {name} (no recorded callers)	إيقاف النص البرمجي {name} (لا مستدعين مسجّلين)
+	Run a script	تشغيل نص برمجي
+	Run “{command}” with {params}	تشغيل «{command}» مع {params}
+	Save a message to {to}{with} in Drafts	حفظ رسالة إلى {to}{with} في المسودات
+	Save a message to {to}{with} in Drafts: {subject}	حفظ رسالة إلى {to}{with} في المسودات: {subject}
+	Save a message{with} in Drafts	حفظ رسالة{with} في المسودات
+	Save a message{with} in Drafts: {subject}	حفظ رسالة{with} في المسودات: {subject}
+	Save an answer to {which}{with} in Drafts	حفظ رد على {which}{with} في المسودات
+	Searched the web: {query}	بحث في الويب: {query}
+	See what's selected	رؤية ما هو محدد
+	Send the open loop's message to {to}{with}	إرسال رسالة الحلقة المفتوحة إلى {to}{with}
+	Send the open loop's message to {to}{with}: {subject}	إرسال رسالة الحلقة المفتوحة إلى {to}{with}: {subject}
+	Send the open loop's message{with}	إرسال رسالة الحلقة المفتوحة{with}
+	Send the open loop's message{with}: {subject}	إرسال رسالة الحلقة المفتوحة{with}: {subject}
+	Sent in the open loop	أرسل في الحلقة المفتوحة
+	Start an open loop: {goal}. Follow the conversation, {then}	بدء حلقة مفتوحة: {goal}. متابعة المحادثة، {then}
+	Start an open loop: {goal}. Send {people} now, {then}	بدء حلقة مفتوحة: {goal}. الإرسال إلى {people} الآن، {then}
+	Start an open loop: {goal}. Send {people} “{subject}” now, {then}	بدء حلقة مفتوحة: {goal}. إرسال «{subject}» إلى {people} الآن، {then}
+	Take {which} out of category {name}	إخراج {which} من الفئة {name}
+	The same search: not run again	البحث نفسه: لم يُشغَّل مرة أخرى
+	Update the script {name}: {about}	تحديث النص البرمجي {name}: {about}
+	Updated the plan: {done} of {all} done	حدّث الخطة: أُنجز {done} من {all}
+	Waiting in the open loop	ينتظر في الحلقة المفتوحة
+	Write a message to {to}{with}	كتابة رسالة إلى {to}{with}
+	Write a message to {to}{with}: {subject}	كتابة رسالة إلى {to}{with}: {subject}
+	Write a message{with}	كتابة رسالة{with}
+	Write a message{with}: {subject}	كتابة رسالة{with}: {subject}
+	its folder	مجلده
+	them	إليهم
+	then up to {n} follow-ups to {people} in this conversation for {days} days without asking again	ثم ما يصل إلى {n} رسائل متابعة إلى {people} في هذه المحادثة لمدة {days} أيام دون السؤال مجددًا
+	{call}: {args}	{call}: {args}
+	{line} ({why})	{line} ({why})
+	{switch}, which may propose changes	{switch}، والتي قد تقترح تغييرات
+	“{subject}”	«{subject}»
+which	1 message	رسالة واحدة
+which	{n} messages	{n} رسائل
+	A rule's question	سؤال قاعدة
+	Automation helper	معاون أتمتة
+	Chat helper	معاون محادثة
+	Chat summary	ملخص محادثة
+	Commitments	الالتزامات
+	Drafting a reply	صياغة رد
+	Facts in a message	الحقائق في رسالة
+	MCP sampling for {server}	أخذ عينات MCP لـ {server}
+	Pictures in a chat	صور في محادثة
+	Script browser	متصفح النص البرمجي
+	Script web request	طلب ويب من نص برمجي
+	Spam check: likeness to Junk Email	فحص البريد العشوائي: التشابه مع البريد العشوائي
+	Web search	البحث في الويب
+	What's in a file	ما في ملف
+	Writing a rule	كتابة قاعدة
+	Writing style	أسلوب الكتابة

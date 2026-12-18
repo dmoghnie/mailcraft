@@ -26,6 +26,8 @@ pub(crate) mod start;
 mod waiting_on;
 mod words;
 
+pub(crate) use words::reason;
+
 /// The pane: its heading and the switch that has every message of the AI's asked, then the
 /// loops by what they wait for, and the mail waited on. The loop `shown` names (a notification
 /// opened it) is brought into view, once.

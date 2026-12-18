@@ -25,11 +25,33 @@ pub(in crate::session::ai::assistant) struct Written {
 }
 
 /// What a card says of the files a message carries: ` with 2 files: budget.xlsx, plan.pdf`.
-pub(super) fn with_files(files: &[mailcraft_mime::OutAttachment]) -> String {
+pub(super) fn with_files(files: &[mailcraft_mime::OutAttachment]) -> Part {
     match files {
-        [] => String::new(),
-        [one] => format!(" with {}", one.name),
-        many => format!(" with {} files: {}", many.len(), many.iter().map(|f| f.name.as_str()).collect::<Vec<_>>().join(", ")),
+        [] => Part::Text(String::new()),
+        [one] => Part::Phrase(phrase!(" with {file}", file = one.name.as_str())),
+        many => Part::Phrase(phrase!(
+            " with {n} files: {files}",
+            n = many.len(),
+            files = many.iter().map(|f| f.name.as_str()).collect::<Vec<_>>().join(", ")
+        )),
+    }
+}
+
+/// A new message's line: whom it's to and what about, where it says, and the files it carries;
+/// saved in Drafts (`draft`), or opened to send.
+pub(super) fn write_line(to: &str, subject: &str, draft: bool, files: &[mailcraft_mime::OutAttachment]) -> Phrase {
+    let to = to.trim().trim_end_matches(';').to_string();
+    let subject = subject.trim().to_string();
+    let with = with_files(files);
+    match (draft, to.is_empty(), subject.is_empty()) {
+        (false, true, true) => phrase!("Write a message{with}", with = with),
+        (false, false, true) => phrase!("Write a message to {to}{with}", to = to, with = with),
+        (false, true, false) => phrase!("Write a message{with}: {subject}", with = with, subject = subject),
+        (false, false, false) => phrase!("Write a message to {to}{with}: {subject}", to = to, with = with, subject = subject),
+        (true, true, true) => phrase!("Save a message{with} in Drafts", with = with),
+        (true, false, true) => phrase!("Save a message to {to}{with} in Drafts", to = to, with = with),
+        (true, true, false) => phrase!("Save a message{with} in Drafts: {subject}", with = with, subject = subject),
+        (true, false, false) => phrase!("Save a message to {to}{with} in Drafts: {subject}", to = to, with = with, subject = subject),
     }
 }
 

@@ -3825,3 +3825,136 @@ count	occurrences	回
 	A helper's reply	ヘルパーの返答
 	Helpers	ヘルパー
 	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	アシスタントは作業の一部をヘルパーに任せられます。ヘルパーはアシスタントに回答する独自のチャットです。ヘルパーはチャットが読めるものだけを読み、送信や承認はできず、チャットの返答に含めて数えられます
+# What MailCraft's AI says it did or proposes (the engine's lines), and what its questions were for.
+# "which": the messages a line names, inside it.
+	 with {file}	（{file} 付き）
+	 with {n} files	（ファイル {n} 件付き）
+	 with {n} files: {files}	（ファイル {n} 件付き: {files}）
+	, due {day}	、期限 {day}
+	, reminding {when}	、通知 {when}
+	, with no due day	、期限なし
+	, with no reminder	、通知なし
+	Agents' store: {method}	エージェントのストア: {method}
+	Answer {which}{with}	{which}に返信{with}
+	Ask {model}: {question}	{model} に質問: {question}
+	Call {tool} on {server}	{server} の {tool} を呼び出す
+	Change rule “{name}” for account {account}. Before: {before}. After: {after}	アカウント {account} のルール「{name}」を変更。変更前: {before}。変更後: {after}
+	Change your standing instructions for {account} to none	{account} の常設の指示をなしに変更
+	Change your standing instructions for {account} to “{text}”	{account} の常設の指示を「{text}」に変更
+	Change your standing instructions to none	常設の指示をなしに変更
+	Change your standing instructions to “{text}”	常設の指示を「{text}」に変更
+	Changed a memory: “{text}”	記憶を変更しました: 「{text}」
+	Cleared the plan	計画を消去しました
+	Closed the open loop	進行中のループを閉じました
+	Delete rule “{name}” for account {account}: {rule}. Undo puts it back	アカウント {account} のルール「{name}」を削除: {rule}。元に戻すと復元されます
+	Delete {which}	{which}を削除
+	Everything with someone	ある人とのすべて
+	Everything with {email}	{email} とのすべて
+	Find MCP tools	MCP ツールを探す
+	Find MCP tools: {query}	MCP ツールを探す: {query}
+	Find deals “{query}”	商談「{query}」を検索
+	Find events “{query}”	予定「{query}」を検索
+	Find notes “{query}”	メモ「{query}」を検索
+	Find people “{query}”	連絡先「{query}」を検索
+	Find tasks “{query}”	タスク「{query}」を検索
+	Find “{query}”	「{query}」を検索
+	Flag {which} for follow-up{due}{reminder}	{which}にフラグを設定{due}{reminder}
+	Follow the skill “{skill}”	スキル「{skill}」に従う
+	Handed the open loop to the person	進行中のループを本人に引き継ぎました
+	Keep the script {name}: {about}	スクリプト {name} を保存: {about}
+	Kept the open loop's notes	進行中のループのメモを保存しました
+	List folders	フォルダーを一覧表示
+	List the commands	コマンドを一覧表示
+	List the contacts	連絡先を一覧表示
+	List the deals	商談を一覧表示
+	List the newest messages	最新のメッセージを一覧表示
+	List the next events	今後の予定を一覧表示
+	List the notes	メモを一覧表示
+	List the rules	ルールを一覧表示
+	List the tasks	タスクを一覧表示
+	Listed the open loops	進行中のループを一覧表示しました
+	Loaded tools: {tools}	ツールを読み込みました: {tools}
+	Look at files	ファイルを見る
+	Look for a pattern	パターンを探す
+	Look for “{pattern}”	「{pattern}」を探す
+	Looked at a file with {model}	{model} でファイルを見ました
+	Looked at {n} files with {model}	{model} でファイル {n} 件を見ました
+	Made {name}	{name} を作成しました
+	Mark {which}	{which}をマーク
+	Mark {which} complete	{which}を完了にする
+	Mark {which} flagged	{which}にフラグを設定
+	Mark {which} not flagged	{which}のフラグを解除
+	Mark {which} read	{which}を既読にする
+	Mark {which} read and flagged	{which}を既読にしてフラグを設定
+	Mark {which} read and not flagged	{which}を既読にしてフラグを解除
+	Mark {which} unread	{which}を未読にする
+	Mark {which} unread and flagged	{which}を未読にしてフラグを設定
+	Mark {which} unread and not flagged	{which}を未読にしてフラグを解除
+	Move {which} to {place}	{which}を{place}に移動
+	New folder “{name}” in account {account}	アカウント {account} に新しいフォルダー「{name}」
+	New folder “{name}” in {folder}	{folder} に新しいフォルダー「{name}」
+	New rule “{name}” for account {account}: {rule}	アカウント {account} の新しいルール「{name}」: {rule}
+	Put {which} in category {name}	{which}を分類項目 {name} に入れる
+	Read a web page: {host}	Web ページを読む: {host}
+	Read saved script	保存済みのスクリプトを読む
+	Read the conversation “{subject}”	スレッド「{subject}」を読む
+	Read the open loop	進行中のループを読みました
+	Read “{name}”	「{name}」を読む
+	Read “{subject}”	「{subject}」を読む
+	Recall “{query}”	「{query}」を思い出す
+	Recalled 1 memory	記憶を 1 件思い出しました
+	Recalled nothing	思い出せるものはありませんでした
+	Recalled {n} memories	記憶を {n} 件思い出しました
+	Retire the script {name} (called by {callers})	スクリプト {name} を廃止（呼び出し元: {callers}）
+	Retire the script {name} (no recorded callers)	スクリプト {name} を廃止（記録された呼び出し元なし）
+	Run a script	スクリプトを実行
+	Run “{command}” with {params}	「{command}」を {params} で実行
+	Save a message to {to}{with} in Drafts	{to} 宛てのメッセージ{with}を下書きに保存
+	Save a message to {to}{with} in Drafts: {subject}	{to} 宛てのメッセージ{with}を下書きに保存: {subject}
+	Save a message{with} in Drafts	メッセージ{with}を下書きに保存
+	Save a message{with} in Drafts: {subject}	メッセージ{with}を下書きに保存: {subject}
+	Save an answer to {which}{with} in Drafts	{which}への返信{with}を下書きに保存
+	Searched the web: {query}	Web を検索しました: {query}
+	See what's selected	選択中のものを見る
+	Send the open loop's message to {to}{with}	進行中のループのメッセージを {to} に送信{with}
+	Send the open loop's message to {to}{with}: {subject}	進行中のループのメッセージを {to} に送信{with}: {subject}
+	Send the open loop's message{with}	進行中のループのメッセージを送信{with}
+	Send the open loop's message{with}: {subject}	進行中のループのメッセージを送信{with}: {subject}
+	Sent in the open loop	進行中のループで送信しました
+	Start an open loop: {goal}. Follow the conversation, {then}	進行中のループを開始: {goal}。スレッドを追跡し、{then}
+	Start an open loop: {goal}. Send {people} now, {then}	進行中のループを開始: {goal}。今 {people} に送信し、{then}
+	Start an open loop: {goal}. Send {people} “{subject}” now, {then}	進行中のループを開始: {goal}。今「{subject}」を {people} に送信し、{then}
+	Take {which} out of category {name}	{which}を分類項目 {name} から外す
+	The same search: not run again	同じ検索: 再実行していません
+	Update the script {name}: {about}	スクリプト {name} を更新: {about}
+	Updated the plan: {done} of {all} done	計画を更新しました: {all} 件中 {done} 件完了
+	Waiting in the open loop	進行中のループで待機中
+	Write a message to {to}{with}	{to} 宛てにメッセージを作成{with}
+	Write a message to {to}{with}: {subject}	{to} 宛てにメッセージを作成{with}: {subject}
+	Write a message{with}	メッセージを作成{with}
+	Write a message{with}: {subject}	メッセージを作成{with}: {subject}
+	its folder	そのフォルダー
+	them	相手
+	then up to {n} follow-ups to {people} in this conversation for {days} days without asking again	その後、このスレッドで {people} に最大 {n} 件のフォローアップを {days} 日間、再確認なしで送信
+	{call}: {args}	{call}: {args}
+	{line} ({why})	{line}（{why}）
+	{switch}, which may propose changes	{switch}（変更を提案できます）
+	“{subject}”	「{subject}」
+which	1 message	1 件のメッセージ
+which	{n} messages	{n} 件のメッセージ
+	A rule's question	ルールの質問
+	Automation helper	自動化のヘルパー
+	Chat helper	チャットのヘルパー
+	Chat summary	チャットの要約
+	Commitments	約束
+	Drafting a reply	返信の下書き
+	Facts in a message	メッセージ内の事実
+	MCP sampling for {server}	{server} の MCP サンプリング
+	Pictures in a chat	チャット内の画像
+	Script browser	スクリプトのブラウザー
+	Script web request	スクリプトの Web リクエスト
+	Spam check: likeness to Junk Email	迷惑メールチェック: 迷惑メールとの類似度
+	Web search	Web 検索
+	What's in a file	ファイルの内容
+	Writing a rule	ルールの作成
+	Writing style	文体

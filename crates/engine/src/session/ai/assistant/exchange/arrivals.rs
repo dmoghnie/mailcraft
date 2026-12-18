@@ -105,8 +105,8 @@ impl Session {
                     continue;
                 }
                 let outcome = match (&profile, failed) {
-                    (_, Some(e)) => Outcome::failed(&call.name, format!("the message couldn't be downloaded: {e}")),
-                    (Err(e), None) => Outcome::failed(&call.name, said(e)),
+                    (_, Some(e)) => Outcome::failed(Phrase::plain(&call.name), format!("the message couldn't be downloaded: {e}")),
+                    (Err(e), None) => Outcome::failed(Phrase::plain(&call.name), said(e)),
                     (Ok(p), None) if call.name == super::super::tools::READ_FILE => match self.tool_read_file(&mut chat, p, &call.input) {
                         Outcome::Waiting { what, .. } => Outcome::failed(&what, "the message came, but couldn't be read".into()),
                         o => o,
@@ -144,7 +144,7 @@ impl Session {
                 continue;
             };
             let outcome = match self.assistant_profile(&chat) {
-                Err(e) => Outcome::failed(&call.name, said(&e)),
+                Err(e) => Outcome::failed(Phrase::plain(&call.name), said(&e)),
                 Ok(p) => match self.tool_call(&mut chat, &p, &call) {
                     // Its question's vector came, and it waits for the messages likest it: a
                     // second wait, for something else. Never a third, nor for the same again:

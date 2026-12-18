@@ -126,6 +126,7 @@ fn a_chat_cut_short_by_closing_says_so_when_read_again() {
         tool: "read_message".into(),
         state: RunState::Waiting,
         what: "Read a message".into(),
+        line: None,
         messages: Vec::new(),
         found: Vec::new(),
         result: String::new(),

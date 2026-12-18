@@ -541,9 +541,9 @@ impl Session {
         let start = chat.runs.len();
         for (n, call) in super::changes::folders_first(&calls) {
             let outcome = match &profile {
-                _ if let Some(l) = &stop => Outcome::failed(&call.name, format!("not run: this reply stopped after {l}")),
-                _ if n >= CALLS_MOST => Outcome::failed(&call.name, format!("not run: at most {CALLS_MOST} calls at once")),
-                Err(e) => Outcome::failed(&call.name, said(e)),
+                _ if let Some(l) = &stop => Outcome::failed(Phrase::plain(&call.name), format!("not run: this reply stopped after {l}")),
+                _ if n >= CALLS_MOST => Outcome::failed(Phrase::plain(&call.name), format!("not run: at most {CALLS_MOST} calls at once")),
+                Err(e) => Outcome::failed(Phrase::plain(&call.name), said(e)),
                 Ok(p) => self.tool_call(chat, p, call),
             };
             if let Outcome::Meaning { id, .. } = &outcome {
@@ -691,7 +691,8 @@ pub(super) fn run_of(call: &AiToolCall, outcome: Outcome) -> ToolRun {
         call: call.id.clone(),
         tool,
         state,
-        what,
+        what: what.text(),
+        line: what.worded(),
         messages,
         found,
         result,

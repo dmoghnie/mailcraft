@@ -68,21 +68,26 @@ fn as_it_reads(s: &Session, r: &Rule, renamed: bool) -> String {
 }
 
 /// A rule changed, in a line for its card: what it does before, and after.
-pub(super) fn change_line(s: &Session, was: &Rule, now: &Rule) -> String {
+pub(super) fn change_line(s: &Session, was: &Rule, now: &Rule) -> Phrase {
     let renamed = was.name != now.name;
-    format!(
-        "Change rule “{}” for account {}. Before: {}. After: {}",
-        was.name,
-        was.account.as_deref().unwrap_or_default(),
-        as_it_reads(s, was, renamed),
-        as_it_reads(s, now, renamed)
+    phrase!(
+        "Change rule “{name}” for account {account}. Before: {before}. After: {after}",
+        name = was.name.as_str(),
+        account = was.account.as_deref().unwrap_or_default(),
+        before = as_it_reads(s, was, renamed),
+        after = as_it_reads(s, now, renamed)
     )
 }
 
 /// A rule deleted, in a line for its card: what it did, and that Undo puts it back.
-pub(super) fn delete_line(s: &Session, r: &Rule) -> String {
+pub(super) fn delete_line(s: &Session, r: &Rule) -> Phrase {
     let account = r.account.as_deref().unwrap_or_default();
-    format!("Delete rule “{}” for account {account}: {}. Undo puts it back", r.name, as_it_reads(s, r, false))
+    phrase!(
+        "Delete rule “{name}” for account {account}: {rule}. Undo puts it back",
+        name = r.name.as_str(),
+        account = account,
+        rule = as_it_reads(s, r, false)
+    )
 }
 
 impl Session {
@@ -104,7 +109,7 @@ impl Session {
     pub(in crate::session::ai::assistant) fn tool_list_rules(&self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
         let only = input.get("account").and_then(Value::as_str).map(str::trim).filter(|a| !a.is_empty());
         if let Some(why) = only.and_then(|a| self.unreadable(a, profile)) {
-            return Outcome::failed("List the rules", why);
+            return Outcome::failed(phrase!("List the rules"), why);
         }
         let rules: Vec<&Rule> =
             self.rules_for(profile).into_iter().map(|(_, r)| r).filter(|r| only.is_none_or(|o| r.account.as_deref() == Some(o))).collect();
@@ -124,7 +129,7 @@ impl Session {
             n => format!("{n} rules, run in this order."),
         });
         let total = rules.len();
-        Outcome::ran("List the rules", Vec::new(), out.join("\n"), json!({"rules": data, "total": total}))
+        Outcome::ran(phrase!("List the rules"), Vec::new(), out.join("\n"), json!({"rules": data, "total": total}))
     }
 
     /// The rule `input` names by its id, of those the chat's model may see: its place, and it.

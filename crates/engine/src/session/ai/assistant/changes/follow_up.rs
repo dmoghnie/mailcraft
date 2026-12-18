@@ -51,20 +51,19 @@ impl Session {
 }
 
 /// What it does, in a line for its card, after "Flag … for follow-up" or "Mark … complete".
-pub(super) fn follow_up_line(s: &Session, which: &str, how: FollowUpHow) -> String {
+pub(super) fn follow_up_line(s: &Session, which: Phrase, how: FollowUpHow) -> Phrase {
     if how.done {
-        return format!("Mark {which} complete");
+        return phrase!("Mark {which} complete", which = which);
     }
-    let mut line = format!("Flag {which} for follow-up");
-    match how.due {
-        Some(Some(day)) => line.push_str(&format!(", due {}", mailcraft_model::dates::day_short(day, &s.clock))),
-        Some(None) => line.push_str(", with no due day"),
-        None => {}
-    }
-    match how.reminder {
-        Some(Some(at)) => line.push_str(&format!(", reminding {}", mailcraft_model::dates::when_text(at, &s.clock))),
-        Some(None) => line.push_str(", with no reminder"),
-        None => {}
-    }
-    line
+    let due = match how.due {
+        Some(Some(day)) => Part::Phrase(phrase!(", due {day}", day = Part::Date(mailcraft_model::dates::day_short(day, &s.clock)))),
+        Some(None) => Part::Phrase(phrase!(", with no due day")),
+        None => Part::Text(String::new()),
+    };
+    let reminder = match how.reminder {
+        Some(Some(at)) => Part::Phrase(phrase!(", reminding {when}", when = Part::Date(mailcraft_model::dates::when_text(at, &s.clock)))),
+        Some(None) => Part::Phrase(phrase!(", with no reminder")),
+        None => Part::Text(String::new()),
+    };
+    phrase!("Flag {which} for follow-up{due}{reminder}", which = which, due = due, reminder = reminder)
 }

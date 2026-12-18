@@ -635,9 +635,11 @@ fn build_day_halves() -> dates::DayHalves {
 mod app_menu;
 mod files;
 mod mail;
+mod phrases;
 pub use app_menu::app_menu_word;
 pub use files::{file_dialog_word, file_kind};
 pub use mail::mail_words;
+pub use phrases::{line, phrase};
 
 #[cfg(test)]
 pub(crate) mod pseudo {

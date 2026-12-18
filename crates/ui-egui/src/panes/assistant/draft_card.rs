@@ -43,7 +43,7 @@ pub(super) fn show(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, ch
             ui.label(RichText::new(state).small().color(color));
         });
         // To whom: as written, or (a reply) what it answers.
-        let whom = if to.is_empty() { run.what.clone() } else { format!("{} {to}", tl!("To:")) };
+        let whom = if to.is_empty() { super::turns::run_line(run) } else { format!("{} {to}", tl!("To:")) };
         ui.add(egui::Label::new(RichText::new(whom).small().color(t.dim)).wrap());
         if !cc.is_empty() {
             ui.add(egui::Label::new(RichText::new(format!("{} {cc}", tl!("Cc:"))).small().color(t.dim)).wrap());

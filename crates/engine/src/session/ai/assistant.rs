@@ -16,7 +16,7 @@ use super::AiProfile;
 use mailcraft_model::SharedSummary;
 use std::fmt;
 
-use mailcraft_model::{AiRole, AiToolCall, AiTurn};
+use mailcraft_model::{AiRole, AiToolCall, AiTurn, Part, Phrase, phrase};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -400,8 +400,13 @@ pub struct ToolRun {
     pub call: String,
     pub tool: String,
     pub state: RunState,
-    /// What it does, in a line ("Move 3 messages to Archive").
+    /// What it does, in a line ("Move 3 messages to Archive"), in English: for the model, the
+    /// CLI and outside agents.
     pub what: String,
+    /// The same, as MailCraft's words and the data in them, for the window to say in its
+    /// language: none in a run kept before, or where the words aren't MailCraft's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<Phrase>,
     /// The messages it reads or changes, by id.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub messages: Vec<String>,
@@ -425,6 +430,14 @@ pub struct ToolRun {
     /// A change made, undone since from its chat (its card's Undo, or Undo all).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub undone: bool,
+}
+
+impl ToolRun {
+    /// Its line made `what`: in English, and in words the window says in its language.
+    pub(crate) fn say(&mut self, what: Phrase) {
+        self.what = what.text();
+        self.line = what.worded();
+    }
 }
 
 /// A chat as listed: its name and dates, without what was said.

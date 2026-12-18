@@ -14,6 +14,7 @@ pub mod job;
 pub mod loops;
 pub mod mailto;
 pub mod messages;
+pub mod phrase;
 pub mod pim;
 pub mod search;
 
@@ -49,6 +50,7 @@ pub use job::{
     SignInFailure, SyncStatus, UntrustedCertificate, WebFetch, WebHit, WebPage, WebPageKind, WebProvider, WebSearch,
 };
 pub use path::file_name;
+pub use phrase::{Part, Phrase};
 pub use signature::Signature;
 pub use summary::{
     FOLLOW_UP_COMPLETE, Flag, Flags, MessageKey, NO_AUTO_ARCHIVE, PINNED, ReportKind, SharedSummary, Smime, Summary, is_keyword, keyword_for,

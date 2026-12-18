@@ -710,7 +710,7 @@ impl Session {
     /// A kept script called as a tool: run as `run_script` runs, what it was called with its
     /// `params`.
     pub(in crate::session::ai::assistant) fn tool_run_kept(&mut self, chat: &mut Chat, profile: &AiProfile, call: &AiToolCall) -> Outcome {
-        let what = self.kept_on(&call.name).map_or_else(|| call.name.clone(), |k| k.about.chars().take(80).collect());
+        let what = Phrase::plain(self.kept_on(&call.name).map_or_else(|| call.name.clone(), |k| k.about.chars().take(80).collect()));
         if !profile.scripts {
             return Outcome::failed(&what, format!("{} may not run scripts: the person decides that in AI settings", profile.name));
         }
