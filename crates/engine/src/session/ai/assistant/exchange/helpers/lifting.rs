@@ -59,6 +59,11 @@ impl Session {
             return;
         }
         let Ok(mut parent) = self.take_chat(&h.parent) else { return };
+        // What it proposes names its mail (a subject, a body quoting it): in the parent now, so
+        // the parent holds that mail, as once the helper answers.
+        for a in &chat.accounts {
+            parent.holds(a);
+        }
         let from = parent.runs.len();
         parent.runs.extend(lifted);
         self.allow_by_policy(&mut parent, from);

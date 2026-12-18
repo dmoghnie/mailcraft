@@ -103,3 +103,33 @@ fn a_message_a_helper_writes_is_proposed_in_the_parent() {
     assert_eq!((lifted.tool.as_str(), lifted.state), ("write_message", RunState::Proposed));
     assert_eq!(lifted.input["reply_to"], json!(story));
 }
+
+/// What a helper proposes names the mail it read: the chat it goes to holds that mail from then
+/// on, as it would once the helper answered. Stopped before the helper answers, that chat still
+/// says what was proposed (a subject of the local-only sample), so it's never asked of the cloud.
+#[test]
+fn a_helpers_proposal_puts_its_mail_in_the_parent() {
+    let (mut s, m, _) = ready("helpers-lift-holds");
+    let story = message(&s, STORYBOARD);
+    let c = send(&mut s, "Tidy the storyboard mail");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[(DELEGATE, json!({"task": "Find the storyboard review and flag it", "profile": m.local}))]);
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("find_messages", json!({"query": "storyboard"}))]);
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("mark_messages", json!({"ids": [story], "flagged": true}))]);
+    let parent = chat_of(&mut s, &c);
+    assert!(parent.runs.iter().any(|r| r.part_of.is_some() && r.state == RunState::Proposed), "lifted");
+    assert!(parent.accounts.contains(&"sample".to_string()), "{:?}", parent.accounts);
+    s.run("assistant.stop", &json!({"chat": c})).unwrap();
+    assert!(chat_of(&mut s, &c).accounts.contains(&"sample".to_string()));
+    // The chat moved to the cloud model: its next question, which says what the helper
+    // proposed, isn't asked there.
+    s.take_jobs();
+    s.run("assistant.model", &json!({"chat": c, "profile": m.cloud})).unwrap();
+    let _ = s.run("assistant.send", &json!({"chat": c, "text": "Go on"}));
+    for (_, q) in questions(&mut s) {
+        let said: String = q.turns.iter().flat_map(|t| t.results.iter().map(|r| r.content.as_str()).chain([t.text.as_str()])).collect();
+        assert!(!said.contains(STORYBOARD), "the sample's mail went to the cloud model: {said}");
+    }
+}
