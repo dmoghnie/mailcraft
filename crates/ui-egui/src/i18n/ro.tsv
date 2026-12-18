@@ -2769,6 +2769,7 @@ count	occurrences	apariții
 	Ran a script	A rulat un script
 	Read a message	A citit un mesaj
 	Read a file	A citit un fișier
+	Looked at files	S-a uitat la fișiere
 	Read mail older than {days} days in {account}	E-mailuri citite mai vechi de {days} zile în {account}
 	Reading the file…	Se citește fișierul…
 	Reasoning	Raționament

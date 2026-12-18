@@ -453,13 +453,23 @@ and `cargo xtask sizes` enforces them.
   found, so nothing is made until the person saves it. What's in a file
   (`about/attachment.rs`, `mail.summarizeAttachment`, kept by the file's index): a picture goes
   as one (`AiImage`, in each server's own format) to the model for pictures (`AiTask::Vision`,
-  else the one for questions), at most 5 MB; a text file's text to the chat model, as a PDF's
+  else the one for questions), at most 30 MB; a text file's text to the chat model, as a PDF's
   (`mime::pdf_text`: hayro's interpreter with a device that keeps each glyph's text, words and
   lines from where they're drawn; the standard fonts built in) and an Office file's (the
   preview's, `office::Preview::text`). A PDF with no text, as a scan is, goes whole to the model
-  for pictures, marked `AI_PDF`; `net` draws its first five pages as JPEGs as the question is
-  sent (`protocols/ai/pages.rs`: hayro's rasterizer, the longer side 1,568 pixels), so no
-  server's format ever holds a PDF; a turn says how many pages were left out.
+  for pictures, marked `AI_PDF`; `net` draws its first five pages (or those `AiImage.pages`
+  names) as JPEGs as the question is sent (`protocols/ai/pages.rs`: hayro's rasterizer, the
+  longer side 1,568 pixels), so no server's format ever holds a PDF; a turn says how many pages
+  were left out. A picture over 1,568 pixels on a side or 5 MB is drawn smaller there too
+  (`protocols/ai/fitting.rs`, read within the reading pane's limits, `model::job::PICTURE_*`),
+  and a question carries at most 20 pictures (`PICTURES_MOST`, a PDF's pages each counted) and
+  16 MB of them, whatever it's given (owner decision 10): what's left out is said in its turn.
+  The assistant has pictures and PDFs' pages looked at the same way (`look_at_files`,
+  `assistant/tools/seeing.rs`, loaded when wanted): a question of its own to the model for
+  pictures that the message's account, and every account already in the chat, may send to;
+  its answer comes back to the call as text (fenced as mail, the message counted for an open
+  loop's own-conversation check), its cost counted with the reply, so pictures stay out of the
+  chat's history. A run arriving mail started looks only at that mail's files.
 - **Rewriting** (`session/ai/rewriting.rs`, `compose.rewrite`, `compose.writeFrom`): only the
   person's own text of the message being written goes (`own_text`: above the quoted original's
   rule and the signature's `-- `), and, written from a few words, the message it answers. One

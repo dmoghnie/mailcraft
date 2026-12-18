@@ -7,7 +7,7 @@ use mailcraft_model::{AI_PDF, AiImage};
 
 fn with_pdf(data: &[u8]) -> AiChat {
     let mut turn = AiTurn::user("What's in it?");
-    turn.images = vec![AiImage { media_type: AI_PDF.into(), base64: mailcraft_model::encoding::base64::encode(data) }];
+    turn.images = vec![AiImage::new(AI_PDF, data)];
     AiChat { turns: vec![turn], ..chat() }
 }
 

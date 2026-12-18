@@ -20,7 +20,7 @@ fn read_message_lists_files_by_number() {
     calls(&mut s, q, "", &[("read_message", json!({"id": proof}))]);
     let (_, asked) = question(&mut s);
     let read = unfenced(&asked.turns.last().unwrap().results[0].content).to_string();
-    assert!(read.contains("[Files (number · name · type · size): read_file reads one]"), "{read}");
+    assert!(read.contains("[Files (number · name · type · size): read_file reads one, look_at_files looks at pictures and PDFs' pages]"), "{read}");
     assert!(read.contains("0 · proof-notes.txt · text/plain · "), "{read}");
     assert!(read.contains(" · order-4471.xlsx · "), "{read}");
 }

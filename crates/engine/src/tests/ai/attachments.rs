@@ -7,6 +7,7 @@ use super::*;
 use crate::AboutKind;
 
 mod reading;
+mod seeing;
 
 const STORYBOARD: &str = "Storyboard review on Thursday";
 const PROOF: &str = "Your proof for the festival poster is ready";

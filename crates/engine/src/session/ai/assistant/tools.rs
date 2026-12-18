@@ -15,6 +15,7 @@ mod deferred;
 mod files;
 mod loops;
 mod made;
+mod seeing;
 mod web;
 
 pub(super) use deferred::{LOAD_TOOLS, told_tools};
@@ -22,6 +23,7 @@ pub(super) use files::{READ_FILE, size_text};
 pub(super) use made::MAKE_FILE;
 pub(in crate::session::ai) use made::files_in;
 pub use made::{CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, MadeFile};
+pub(super) use seeing::{LOOK_AT_FILES, Seeing};
 pub(super) use web::{FETCH_PAGE, WEB_SEARCH, WebState, is_web_tool, web_tools};
 
 /// How a call went, as soon as it's made.
@@ -64,6 +66,7 @@ pub(super) fn tools_for(
     // The model's own checklist: not a script's (it plans the reply, not a script's run).
     all.push(exchange::plan_tool());
     all.push(files::read_file_tool());
+    all.push(seeing::look_at_files_tool());
     // The commands Undo puts back, proposed by id (`commands/run_command.rs`).
     all.extend(run_command::tools());
     if hub {
@@ -127,7 +130,7 @@ pub(super) fn tools() -> Vec<AiTool> {
         ),
         tool(
             "read_message",
-            "Read a message whole: who wrote it to whom and when, its text, and its files (by number: read_file reads one).",
+            "Read a message whole: who wrote it to whom and when, its text, and its files (by number: read_file reads one, look_at_files looks at pictures).",
             json!({"type": "object", "properties": {"id": {"type": "string"}, "max_chars": {"type": "integer", "minimum": 500, "maximum": 40000}}, "required": ["id"]}),
         ),
         tool(
@@ -339,6 +342,7 @@ pub(super) fn reads(tool: &str) -> bool {
             | "read_message"
             | "read_thread"
             | READ_FILE
+            | LOOK_AT_FILES
             | "everything_with"
             | "find_events"
             | "find_people"
@@ -397,6 +401,7 @@ impl Session {
             "read_message" => self.tool_read_message(chat, profile, &input),
             "read_thread" => self.tool_read_thread(chat, profile, &input),
             READ_FILE => self.tool_read_file(chat, profile, &input),
+            LOOK_AT_FILES => self.tool_look_at_files(chat, profile, call),
             "everything_with" => self.tool_everything_with(chat, profile, &input),
             "find_events" => self.tool_find_events(chat, profile, &input),
             "find_people" => self.tool_find_people(chat, profile, &input),

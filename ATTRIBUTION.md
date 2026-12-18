@@ -42,6 +42,9 @@ how real files behave, and its results were compared with theirs.
 | `assets/app-icon/mailcraft-1024.png` | MailCraft contributors | Rendered by `cargo xtask icons` (`xtask/src/icons.rs`) | MIT OR Apache-2.0 |
 | `fuzz/seeds/photo/geotagged.jpg` | MailCraft contributors | Written byte by byte as a fuzzing seed (a few header bytes, no picture) | MIT OR Apache-2.0 |
 | `fuzz/seeds/photo/geotagged.png` | MailCraft contributors | Written byte by byte as a fuzzing seed (a few header bytes, no picture) | MIT OR Apache-2.0 |
+| `fuzz/seeds/picture_fit/small.png` | MailCraft contributors | Written byte by byte as a fuzzing seed: a 16 × 8 gradient | MIT OR Apache-2.0 |
+| `fuzz/seeds/picture_fit/wide.png` | MailCraft contributors | Written byte by byte as a fuzzing seed: a 1700 × 4 gradient, wider than a model looks at | MIT OR Apache-2.0 |
+| `fuzz/seeds/picture_fit/tiny.gif` | MailCraft contributors | Written byte by byte as a fuzzing seed: a 2 × 1 picture | MIT OR Apache-2.0 |
 | `fuzz/seeds/reports/bounce.eml` | MailCraft contributors | Written by hand as a fuzzing seed: a delivery report (RFC 3464) between made-up studio.example and example.org addresses | MIT OR Apache-2.0 |
 | `fuzz/seeds/reports/read.eml` | MailCraft contributors | Written by hand as a fuzzing seed: a read receipt (RFC 8098) between made-up studio.example and example.org addresses | MIT OR Apache-2.0 |
 | `fuzz/seeds/ai_memory_file/book.json` | MailCraft contributors | Written by hand as a fuzzing seed: a memory book of made-up facts about studio.example | MIT OR Apache-2.0 |

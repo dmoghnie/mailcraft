@@ -12,6 +12,7 @@ use mailcraft_model::{AiAnswer, AiChat, MessageKey};
 
 pub use attachment::ai_reads_file;
 pub(crate) use attachment::{Contents as AttachmentContents, PICTURE_MOST, file_contents as attachment_contents, picture_type};
+pub(in crate::session::ai) use attachment::{SCAN_MOST, is_pdf};
 pub use facts::{FactAmount, FactEvent, FactTask, FactTracking, Facts, facts_from};
 use serde_json::{Value, json};
 

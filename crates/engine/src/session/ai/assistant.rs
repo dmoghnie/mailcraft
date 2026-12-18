@@ -509,6 +509,8 @@ pub struct Assistant {
     mcp_reads: HashMap<u64, (String, String)>,
     /// The web's calls waiting, and the pages kept ([`tools::WebState`]).
     web: tools::WebState,
+    /// The questions about pictures waiting for the model for pictures ([`tools::Seeing`]).
+    seeing: tools::Seeing,
     /// What MCP servers asked while their tools ran, waiting on a model (`script/mcp/asks.rs`).
     mcp_asks: script::McpAsks,
     /// The searches waiting for search by meaning (their question's vector, or the messages

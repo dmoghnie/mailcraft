@@ -13,6 +13,7 @@ bin = [
     { name = "file_text", bench = false, test = false, doc = false, path = "fuzz_targets/attachments/file_text.rs" }, # a PDF or an Office file read as text for MailCraft's AI
     { name = "files_index", bench = false, test = false, doc = false, path = "fuzz_targets/attachments/files_index.rs" }, # a message's files read as text for search and for MailCraft's AI
     { name = "pdf_pages", bench = false, test = false, doc = false, path = "fuzz_targets/attachments/pdf_pages.rs" }, # a scanned PDF's pages drawn for MailCraft's AI
+    { name = "picture_fit", bench = false, test = false, doc = false, path = "fuzz_targets/attachments/picture_fit.rs" }, # a picture drawn smaller to send to MailCraft's AI
     { name = "ai_script", bench = false, test = false, doc = false, path = "fuzz_targets/ai/script.rs" }, # the scripts MailCraft's AI writes, run against made-up answers
     { name = "ai_script_answer", bench = false, test = false, doc = false, path = "fuzz_targets/ai/script_answer.rs" }, # a model's answer to a script's question asked with a JSON Schema
     { name = "ai_web_answer", bench = false, test = false, doc = false, path = "fuzz_targets/ai/web_answer.rs" }, # a search provider's answer, or a page fetched, for MailCraft's AI

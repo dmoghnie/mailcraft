@@ -645,6 +645,7 @@ impl Session {
         self.ai.assistant.mcp_approved.retain(|_, at| !mine(at));
         self.ai.assistant.mcp_reads.retain(|_, at| !mine(at));
         self.web_let_go(id);
+        self.seeing_let_go(id);
         // What its calls' servers asked meanwhile, of a model or of the person.
         self.mcp_asks_let_go(id);
         for on in waits {

@@ -52,9 +52,11 @@ cfb = "0.17"
 # The room left on a drive, before and while a data file is imported (MIT / Apache-2.0).
 fs4 = "1.1"
 # A scanned PDF's pages drawn for a model that sees pictures (MIT / Apache-2.0): the rasterizer
-# the window's PDF pictures use, and the JPEG encoder the window's pictures already bring.
+# the window's PDF pictures use, and the JPEG encoder the window's pictures already bring; with
+# the readers of the pictures models take (PNG, GIF, WebP, as the window's), so a picture too big
+# for a model is drawn smaller rather than refused.
 hayro = { version = "0.9", default-features = false }
-image = { version = "0.25", default-features = false, features = ["jpeg"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
 # NTLM sign-in for on-premises Exchange (EWS): MD4, MD5 and HMAC (RustCrypto, MIT / Apache-2.0).
 md4 = "0.11"
 md-5 = "0.11"

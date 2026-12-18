@@ -1,9 +1,10 @@
 //! What's in a file attached to a message, told by MailCraft's AI: a picture described by the
-//! model that sees pictures ([`AiTask::Vision`]), and a scanned PDF too, as pictures of its
-//! first pages (drawn by `net` as it's sent); a text file, a PDF's text or a Word, Excel or
+//! model that sees pictures ([`AiTask::Vision`]; one too big for a model drawn smaller by `net`
+//! as it's sent), and a scanned PDF too, as pictures of its first pages (drawn by `net`); a text file, a PDF's text or a Word, Excel or
 //! PowerPoint file's read by the chat model, a long one summed up. Kept as the message's [`AboutKind::Attachment`] by its index, so each file has its
 //! own; a kind of file it can't read yet is refused before anything is sent.
 
+use mailcraft_model::job::PICTURE_FILE_MOST;
 use mailcraft_model::{AI_PDF, AiChat, AiImage, MessageKey};
 use serde_json::Value;
 
@@ -15,10 +16,12 @@ use crate::{CmdError, CommandSpec, Session, p};
 const ANSWER_TOKENS: u32 = 1_200;
 /// The most of a file's text sent, in characters: a long one is summed up from its start.
 const TEXT_CHARS: usize = 48_000;
-/// The biggest picture sent, in bytes: the most a picture may be for Anthropic's models.
+/// The biggest picture an outside agent is given, in bytes: the most a picture may be for
+/// Anthropic's models. MailCraft's own AI sends one up to [`PICTURE_FILE_MOST`]: `net` draws it
+/// smaller.
 pub(crate) const PICTURE_MOST: usize = 5 * 1024 * 1024;
 /// The biggest scanned PDF sent to have its pages drawn, in bytes.
-const SCAN_MOST: usize = 20 * 1024 * 1024;
+pub(in crate::session::ai) const SCAN_MOST: usize = 20 * 1024 * 1024;
 /// The pictures models take, by type and by the names' endings that say them.
 const PICTURES: [(&str, &[&str]); 4] =
     [("image/png", &["png"]), ("image/jpeg", &["jpg", "jpeg"]), ("image/gif", &["gif"]), ("image/webp", &["webp"])];
@@ -34,7 +37,7 @@ pub fn ai_reads_file(mime: &str, name: &str) -> bool {
         || mailcraft_mime::office::kind(name, mime).is_some()
 }
 
-fn is_pdf(mime: &str, name: &str) -> bool {
+pub(in crate::session::ai) fn is_pdf(mime: &str, name: &str) -> bool {
     mime.eq_ignore_ascii_case("application/pdf") || name.to_ascii_lowercase().ends_with(".pdf")
 }
 
@@ -74,8 +77,8 @@ impl Session {
         let kind = AboutKind::Attachment(index);
         if let Some(media_type) = picture_type(&a.mime, &a.name) {
             let data = mailcraft_mime::attachment_data(&raw, index).ok_or_else(|| CmdError::Failed("the picture couldn't be read".into()))?;
-            if data.len() > PICTURE_MOST {
-                return Err(CmdError::Disabled("the picture is too big to send to a model (over 5 MB)".into()));
+            if data.len() > PICTURE_FILE_MOST {
+                return Err(CmdError::Disabled(format!("the picture is too big to send to a model (over {} MB)", PICTURE_FILE_MOST >> 20)));
             }
             let text = format!("The picture {:?}, attached to the email. What does it show?", a.name);
             return self.ask_seeing(key, kind, &system, &text, media_type, &data);
@@ -112,7 +115,7 @@ impl Session {
     fn ask_seeing(&mut self, key: &MessageKey, kind: AboutKind, system: &str, text: &str, media_type: &str, data: &[u8]) -> Result<(), CmdError> {
         let mut chat = AiChat::ask(system, text, ANSWER_TOKENS);
         if let Some(turn) = chat.turns.first_mut() {
-            turn.images = vec![AiImage { media_type: media_type.into(), base64: mailcraft_model::encoding::base64::encode(data) }];
+            turn.images = vec![AiImage::new(media_type, data)];
         }
         self.about_ask_chat(key, kind, AiTask::Vision, chat, (1, 0))
     }
