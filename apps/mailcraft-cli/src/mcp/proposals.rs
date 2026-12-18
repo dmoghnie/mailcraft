@@ -103,8 +103,8 @@ pub(super) fn list() -> Vec<Value> {
 }
 
 impl MailTools {
-    /// `get_proposal`'s answer `first`, read again till the user answered, `waitMs` passed, the
-    /// client cancelled, or MailCraft's window went.
+    /// `get_proposal`'s answer `first`, read again till the user answered, `waitMs` passed, or
+    /// the client cancelled; gone once MailCraft's window went (proposals are kept only there).
     pub(super) fn proposal_waited(&mut self, args: &Value, first: Result<Value, String>) -> Result<Value, String> {
         let wait = Duration::from_millis(args.get("waitMs").and_then(Value::as_u64).unwrap_or(0).min(WAIT_MOST));
         let start = std::time::Instant::now();
@@ -116,8 +116,12 @@ impl MailTools {
             }
             std::thread::sleep(POLL);
             let cancelled = self.cancelled.clone();
-            let Ok(Some(w)) = self.find_window() else { break };
-            last = Self::ask_window(w, &cancelled, "engine.proposal", ask.clone());
+            match self.find_window() {
+                Ok(Some(w)) => last = Self::ask_window(w, &cancelled, "engine.proposal", ask.clone()),
+                // MailCraft closed meanwhile: the proposal went with its window.
+                Ok(None) => return without_window(GET, args).unwrap_or(last),
+                Err(_) => break,
+            }
         }
         last
     }

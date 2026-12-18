@@ -88,6 +88,27 @@ fn a_proposal_answers_at_once_and_get_proposal_waits_for_its_answer() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// MailCraft closed while get_proposal waits: the proposal went with its window, so it reads
+/// gone, not waiting as it last was.
+#[test]
+fn a_proposal_waited_on_reads_gone_once_mailcraft_closed() {
+    let (root, files) = sample("proposals-gone");
+    settings(&root, json!({"agents": true, "agentsRun": true}));
+    let _seen = proposals_window(&root, usize::MAX);
+    let mut tools = MailTools::new(root.clone(), files);
+    let made = tools.run("propose_command", &json!({"command": "mail.flag"})).unwrap();
+    assert_eq!(made["state"], "waiting", "{made}");
+    let closing = root.clone();
+    let closer = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(700));
+        craft_control::agents::remove_connection(&closing, std::process::id());
+    });
+    let read = tools.run("get_proposal", &json!({"proposal": "p5-1", "waitMs": 5000})).unwrap();
+    closer.join().unwrap();
+    assert_eq!(read["state"], "gone", "{read}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 #[test]
 fn with_mailcraft_closed_a_proposal_read_is_gone_and_starts_nothing() {
     let (root, files) = sample("proposals-closed");
