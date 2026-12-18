@@ -169,12 +169,19 @@ impl Session {
 
     /// The files `write_message` (or a loop's message) attaches, as `input` names them: the
     /// chat's own (`files`, by id) and those of messages the chat may read (`forward_files`), all
-    /// together within the size a message's files may be.
+    /// together within the size a message's files may be. A file of the chat's named twice goes
+    /// once: a message carries at most the chat's files and [`FORWARD_MOST`] forwarded, all of
+    /// them named on its card.
     pub(in crate::session::ai::assistant) fn files_given(&mut self, chat: &Chat, input: &Value) -> Result<Vec<OutAttachment>, String> {
         let mut out = Vec::new();
         let ids = input.get("files").map(|v| v.as_array().ok_or("`files` is a list of the files' ids")).transpose()?;
+        let mut given: Vec<&str> = Vec::new();
         for id in ids.into_iter().flatten() {
             let id = id.as_str().map(str::trim).ok_or("`files`: each is a file's id, as make_file gave it")?;
+            if given.contains(&id) {
+                continue;
+            }
+            given.push(id);
             let f = chat
                 .files
                 .iter()

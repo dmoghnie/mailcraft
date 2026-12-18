@@ -196,6 +196,22 @@ fn files_a_message_cant_carry_are_refused() {
     assert!(writes.iter().all(|r| r.state == RunState::Failed), "{said:?}");
 }
 
+/// A file named again goes once: a message carries no more files than the chat holds (a loop's
+/// card names at most that many and those forwarded).
+#[test]
+fn a_file_named_twice_goes_once() {
+    let mut s = ready("ai-made-twice");
+    let (c, q) = made(&mut s);
+    let input = json!({"to": "zoe@studio.example", "subject": "Costs", "body": "Attached.", "files": vec!["f1"; 50].into_iter().chain([" f1 "]).collect::<Vec<_>>()});
+    calls(&mut s, q, &[("write_message", input)]);
+    let run = the_chat(&s, &c).runs.into_iter().find(|r| r.tool == "write_message").unwrap();
+    assert_eq!(run.state, RunState::Proposed, "{}", run.result);
+    assert!(run.what.contains(" with Budget.xlsx"), "{}", run.what);
+    s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
+    let w = s.compose.as_ref().or(s.composes.last()).expect("opened");
+    assert_eq!(w.attachments.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["Budget.xlsx"]);
+}
+
 /// A message's file is forwarded only by its name, which the card shows: one named by its index
 /// alone, or by an index that is another file's, is refused (the person would approve one file
 /// and send another).
