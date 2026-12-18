@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use super::*;
 use crate::tests::sample_session;
 
+mod lifting;
 mod running;
 
 /// The models: one on this computer, the chat's; one in the cloud, for quick decisions.
