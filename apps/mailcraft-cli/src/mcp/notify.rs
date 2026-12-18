@@ -12,7 +12,13 @@
 //!
 //! A client given a key by any of the three is woken by mail: from then on what it asks to run
 //! says so (`fromMail`), and the window asks the person every time (owner's decision 2).
+//!
+//! The notifier also tells of what came of proposals (design G, section 4): of one this
+//! connection made, over the channel, and of one a client subscribed to
+//! (`mailcraft://proposal/{id}`), as an update; by its id and state alone. It asks the window of
+//! each only while it waits for the person.
 
+use std::collections::BTreeMap;
 use std::io::Write as _;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -33,6 +39,10 @@ const STOP_POLL: Duration = Duration::from_millis(100);
 const CHANNEL: &str = "claude/channel";
 const CHANNEL_PUSH: &str = "notifications/claude/channel";
 const UPDATED: &str = "notifications/resources/updated";
+/// The most proposals followed at once.
+const FOLLOWED_MOST: usize = 32;
+/// A proposal's states once decided, as the window says them (and `gone`: its window closed).
+const DECIDED: [&str; 6] = ["ran", "denied", "failed", "expired", "withdrawn", "gone"];
 
 /// What this connection is told of, shared by the tool worker and the notifier.
 #[derive(Debug, Default)]
@@ -45,6 +55,25 @@ pub(super) struct Watch {
     pub(super) read_to: Option<(String, i64)>,
     /// The client was given the key of mail that arrived.
     pub(super) woken: bool,
+    /// The proposals whose answer is told of, by id.
+    pub(super) proposals: BTreeMap<String, Followed>,
+}
+
+/// A proposal whose answer is told of.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub(super) struct Followed {
+    /// Made by this connection: its answer goes over the channel, with `--channel`.
+    pub(super) own: bool,
+    /// Subscribed to: its answer is told of as an update.
+    pub(super) subscribed: bool,
+}
+
+impl Watch {
+    /// The proposals asked after now: one subscribed to, or of this connection's own while the
+    /// channel is on.
+    fn followed(&self) -> Vec<String> {
+        self.proposals.iter().filter(|(_, f)| f.subscribed || (f.own && self.channel)).map(|(id, _)| id.clone()).collect()
+    }
 }
 
 pub(super) type Shared = Arc<Mutex<Watch>>;
@@ -69,14 +98,46 @@ pub(super) fn experimental(watch: &Shared) -> Value {
     if lock(watch).channel { json!({CHANNEL: {}}) } else { Value::Null }
 }
 
-/// Subscribe to `uri` (or, `on` false, stop): only new mail changes of what's served.
+/// Subscribe to `uri` (or, `on` false, stop): only new mail and proposals change of what's
+/// served.
 pub(super) fn subscribe(watch: &Shared, uri: &str, on: bool) -> Result<(), String> {
-    if uri != resources::ARRIVALS {
-        let uri: String = uri.chars().take(80).collect();
-        return Err(format!("`{uri}` isn't told of: only {} is", resources::ARRIVALS));
+    let mut w = lock(watch);
+    if uri == resources::ARRIVALS {
+        w.arrivals = on;
+        return Ok(());
     }
-    lock(watch).arrivals = on;
+    let Some(id) = resources::proposal_named(uri) else {
+        let uri: String = uri.chars().take(80).collect();
+        return Err(format!("`{uri}` isn't told of: only {} and mailcraft://proposal/{{id}} are", resources::ARRIVALS));
+    };
+    if !on {
+        if let Some(f) = w.proposals.get_mut(&id) {
+            f.subscribed = false;
+        }
+        return Ok(());
+    }
+    if !w.proposals.contains_key(&id) && w.proposals.len() >= FOLLOWED_MOST {
+        return Err(format!("at most {FOLLOWED_MOST} proposals are followed at once"));
+    }
+    w.proposals.entry(id).or_default().subscribed = true;
     Ok(())
+}
+
+/// Follow the proposal `made` gives (`propose_command`'s answer) while it waits for the person;
+/// the oldest let go of past the most.
+pub(super) fn proposed(watch: &Shared, made: &Value) {
+    let (Some(id), Some(state)) = (made["proposal"].as_str(), made["state"].as_str()) else { return };
+    if DECIDED.contains(&state) || resources::proposal_named(&format!("mailcraft://proposal/{id}")).as_deref() != Some(id) {
+        return;
+    }
+    let mut w = lock(watch);
+    if !w.proposals.contains_key(id) && w.proposals.len() >= FOLLOWED_MOST {
+        // A proposal subscribed to stays; else the first in order of ids goes.
+        let unsubscribed = w.proposals.iter().find(|(_, f)| !f.subscribed).map(|(k, _)| k.clone());
+        let Some(drop) = unsubscribed else { return };
+        w.proposals.remove(&drop);
+    }
+    w.proposals.entry(id.to_string()).or_default().own = true;
 }
 
 /// `wait_for_mail`'s definition, as MCP lists it.
@@ -152,28 +213,70 @@ impl Notifier {
     /// One look: nothing asked, and the connection let go of, while nothing is watched or no
     /// MailCraft lets agents in.
     pub(super) fn tick(&mut self) {
-        let (subscribed, channel) = {
+        let (subscribed, channel, followed) = {
             let w = lock(&self.watch);
-            (w.arrivals, w.channel)
+            (w.arrivals, w.channel, w.followed())
         };
         if !subscribed && !channel {
-            (self.link, self.seen) = (None, None);
-            return;
+            self.seen = None;
         }
-        let Ok(Some(c)) = linked(&self.root, &mut self.link) else {
+        if !subscribed && !channel && followed.is_empty() {
             self.link = None;
             return;
+        }
+        match linked(&self.root, &mut self.link) {
+            Ok(Some(_)) => {}
+            // No MailCraft lets agents in: the proposals went with its window.
+            Ok(None) => {
+                self.seen = None;
+                for id in followed {
+                    self.decided(&id, "gone");
+                }
+                return;
+            }
+            Err(_) => {
+                self.link = None;
+                return;
+            }
+        }
+        if subscribed || channel {
+            self.arrivals(subscribed, channel);
+        }
+        for id in followed {
+            match self.ask("engine.proposal", json!({"proposal": id})) {
+                Ok(v) => {
+                    if let Some(state) = v["state"].as_str().filter(|s| DECIDED.contains(s)) {
+                        self.decided(&id, state);
+                    }
+                }
+                // MailCraft working in the background keeps no proposals: the window's went with it.
+                Err(e) if e == presence::WINDOW_NEEDED => self.decided(&id, "gone"),
+                Err(_) => {}
+            }
+        }
+    }
+
+    /// Ask the window `method` with `params`: its answer, or why not (the connection let go of).
+    fn ask(&mut self, method: &str, params: Value) -> Result<Value, String> {
+        let Ok(Some(c)) = linked(&self.root, &mut self.link) else {
+            self.link = None;
+            return Err("no MailCraft lets agents in".into());
         };
+        let asked = MailTools::ask_window(c, &AtomicBool::new(false), method, params);
+        if asked.is_err() {
+            self.link = None;
+        }
+        asked
+    }
+
+    /// Look for new mail, and tell of it.
+    fn arrivals(&mut self, subscribed: bool, channel: bool) {
         let args = match &self.seen {
             Some((cursor, at)) => json!({"cursor": cursor, "since": at}),
             None => json!({}),
         };
         let now = crate::clock().now;
-        let asked = MailTools::ask_window(c, &AtomicBool::new(false), "agents.read", json!({"tool": "mail_arrivals", "args": args}));
-        let Ok(v) = asked else {
-            self.link = None;
-            return;
-        };
+        let Ok(v) = self.ask("agents.read", json!({"tool": "mail_arrivals", "args": args})) else { return };
         let before = std::mem::replace(&mut self.seen, v["cursor"].as_str().map(|c| (c.to_string(), now)));
         // The first look finds where the feed stands: what comes after it is new.
         if before.is_none() || !gives_keys(&v) {
@@ -195,6 +298,22 @@ impl Notifier {
             for key in keys {
                 (self.sink)(&notification(CHANNEL_PUSH, json!({"content": format!("New mail: {key}"), "meta": {"key": key}})));
             }
+        }
+    }
+
+    /// Tell of proposal `id`'s answer, `state`, and follow it no more.
+    fn decided(&mut self, id: &str, state: &str) {
+        let (followed, channel) = {
+            let mut w = lock(&self.watch);
+            (w.proposals.remove(id), w.channel)
+        };
+        let Some(followed) = followed else { return };
+        if followed.subscribed {
+            (self.sink)(&notification(UPDATED, json!({"uri": format!("mailcraft://proposal/{id}")})));
+        }
+        if followed.own && channel {
+            let content = format!("Proposal {id}: {state}");
+            (self.sink)(&notification(CHANNEL_PUSH, json!({"content": content, "meta": {"proposal": id, "state": state}})));
         }
     }
 }

@@ -534,7 +534,7 @@ impl MailTools {
         let Some(w) = self.find_window()? else {
             return Err(format!("{name} needs MailCraft's window: MailCraft stopped letting AI agents in before this call, so nothing ran"));
         };
-        match Self::ask_window(w, &cancelled, method, params.clone()) {
+        let asked = match Self::ask_window(w, &cancelled, method, params.clone()) {
             // MailCraft working in the background answers what needs the person so, at once and
             // running nothing: the window is started, takes over, and is asked instead.
             Err(e) if e == presence::WINDOW_NEEDED => {
@@ -547,7 +547,12 @@ impl MailTools {
             }
             asked if name == proposals::GET => self.proposal_waited(args, asked),
             asked => asked,
+        };
+        // Its answer, once the person gives it, is told of as it comes (`notify.rs`).
+        if let ("propose_command", Ok(made)) = (name, &asked) {
+            notify::proposed(&self.watch, made);
         }
+        asked
     }
 
     /// The name the client gives itself in `initialize`'s `clientInfo` (its title, else its

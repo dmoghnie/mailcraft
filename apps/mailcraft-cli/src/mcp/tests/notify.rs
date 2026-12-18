@@ -32,9 +32,11 @@ impl craft_control::server::Protocol for FakeFeed {
 }
 
 /// A window on `root` whose feed of new mail gives what came into `news` after the cursor asked
-/// after (`9.<n>`: the first n had come). Each request it took is kept, with its params.
+/// after (`9.<n>`: the first n had come), and which keeps one proposal, `p9-1`, in `state`. Each
+/// request it took is kept, with its params.
 struct FakeWindowFeed {
     news: Arc<Mutex<Vec<String>>>,
+    state: Arc<Mutex<String>>,
     seen: Arc<Mutex<Vec<(String, Value)>>>,
 }
 
@@ -42,7 +44,8 @@ impl FakeWindowFeed {
     fn open(root: &Path) -> FakeWindowFeed {
         let news: Arc<Mutex<Vec<String>>> = Arc::default();
         let seen: Arc<Mutex<Vec<(String, Value)>>> = Arc::default();
-        let (queued, kept) = (news.clone(), seen.clone());
+        let state = Arc::new(Mutex::new("waiting".to_string()));
+        let (queued, kept, now) = (news.clone(), seen.clone(), state.clone());
         let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
         let port = listener.local_addr().unwrap().port();
         let token = craft_control::server::new_token().unwrap();
@@ -63,12 +66,14 @@ impl FakeWindowFeed {
                         let keys = after.map_or(&[][..], |n: usize| news.get(n..).unwrap_or_default());
                         json!({"cursor": format!("9.{}", news.len()), "keys": keys, "reset": false, "live": true, "more": false})
                     }
+                    ("engine.propose", _) => json!({"proposal": "p9-1", "command": req.params["command"], "state": "waiting"}),
+                    ("engine.proposal", _) => json!({"proposal": req.params["proposal"], "state": *now.lock().unwrap()}),
                     _ => json!({"ran": req.params["command"]}),
                 };
                 let _ = req.reply.send(json!({"ok": true, "result": result}));
             }
         });
-        FakeWindowFeed { news, seen }
+        FakeWindowFeed { news, state, seen }
     }
 
     fn arrives(&self, key: &str) {
@@ -77,6 +82,15 @@ impl FakeWindowFeed {
 
     fn asked(&self) -> Vec<(String, Value)> {
         self.seen.lock().unwrap().clone()
+    }
+
+    fn decides(&self, state: &str) {
+        *self.state.lock().unwrap() = state.into();
+    }
+
+    /// How many times proposal `p9-1` was read.
+    fn proposal_reads(&self) -> usize {
+        self.asked().iter().filter(|(m, _)| m == "engine.proposal").count()
     }
 }
 
@@ -251,5 +265,74 @@ fn with_mailcraft_closed_wait_for_mail_answers_at_once_and_keeps_kept_accounts()
     assert!(notify::gives_keys(&found), "{found}");
     assert!(found["keys"].as_array().unwrap().iter().all(|k| k.as_str().is_some_and(|k| k.starts_with("sample:"))));
     assert!(notify::woken(&tools.watch));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Design G, slice G6b: what came of a proposal this connection made is pushed over the channel,
+/// by its id and state alone, once the person answered; then it's asked after no more.
+#[test]
+fn a_proposals_answer_is_pushed_over_the_channel() {
+    let (root, files) = sample("notify-proposal-channel");
+    settings(&root, json!({"agents": true, "agentsRun": true}));
+    let window = FakeWindowFeed::open(&root);
+    let mut tools = MailTools::new(root.clone(), files);
+    let (mut n, lines) = notifier(&root, &tools.watch);
+    // Without the channel, nor a subscription, a proposal made isn't asked after.
+    tools.run("propose_command", &json!({"command": "mail.flag"})).unwrap();
+    n.tick();
+    assert_eq!(window.proposal_reads(), 0);
+    notify::lock(&tools.watch).channel = true;
+    n.tick();
+    assert_eq!((window.proposal_reads(), lines.lock().unwrap().len()), (1, 0), "waiting: nothing told");
+    window.decides("denied");
+    n.tick();
+    let pushed = lines.lock().unwrap().clone();
+    let want = json!({"jsonrpc": "2.0", "method": "notifications/claude/channel",
+        "params": {"content": "Proposal p9-1: denied", "meta": {"proposal": "p9-1", "state": "denied"}}});
+    assert_eq!(pushed, [want]);
+    n.tick();
+    assert_eq!((window.proposal_reads(), lines.lock().unwrap().len()), (2, 1), "decided: asked after no more");
+    assert!(!notify::woken(&tools.watch), "a proposal's answer isn't new mail");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A client subscribed to a proposal is told it changed once it's decided, and reads it; one gone
+/// with its window is told of too.
+#[test]
+fn a_subscribed_proposal_is_told_of_once_decided() {
+    let (root, files) = sample("notify-proposal-subscribed");
+    settings(&root, json!({"agents": true, "agentsRun": true}));
+    let window = FakeWindowFeed::open(&root);
+    let tools = MailTools::new(root.clone(), files);
+    let watch = tools.watch.clone();
+    let mut server = Server::new(INFO, tools);
+    let mut ask = |method: &str, params: Value| -> Value {
+        let line = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).to_string();
+        serde_json::from_str(&server.handle_line(&line).unwrap_or_default()).unwrap()
+    };
+    for junk in ["mailcraft://proposal/p9;1", "mailcraft://proposal/", "mailcraft://thread/x"] {
+        assert!(ask("resources/subscribe", json!({"uri": junk})).get("error").is_some(), "{junk}");
+    }
+    assert_eq!(ask("resources/subscribe", json!({"uri": "mailcraft://proposal/p9-1"}))["result"], json!({}));
+    let (mut n, lines) = notifier(&root, &watch);
+    n.tick();
+    assert!(lines.lock().unwrap().is_empty());
+    window.decides("ran");
+    n.tick();
+    let told = lines.lock().unwrap().clone();
+    assert_eq!(told, [json!({"jsonrpc": "2.0", "method": "notifications/resources/updated", "params": {"uri": "mailcraft://proposal/p9-1"}})]);
+    let read = ask("resources/read", json!({"uri": "mailcraft://proposal/p9-1"}));
+    assert!(read["result"]["contents"][0]["text"].as_str().unwrap().contains("\"ran\""), "{read}");
+    // Subscribed again, and MailCraft closes: the proposal went with its window.
+    assert_eq!(ask("resources/subscribe", json!({"uri": "mailcraft://proposal/p9-2"}))["result"], json!({}));
+    craft_control::agents::remove_connection(&root, std::process::id());
+    n.tick();
+    assert_eq!(lines.lock().unwrap().last().unwrap()["params"]["uri"], "mailcraft://proposal/p9-2");
+    // At most so many followed at once.
+    let refused = (0..40)
+        .map(|i| ask("resources/subscribe", json!({"uri": format!("mailcraft://proposal/p{i}-1")})))
+        .filter(|r| r.get("error").is_some())
+        .count();
+    assert_eq!(refused, 40 - 32);
     let _ = std::fs::remove_dir_all(&root);
 }

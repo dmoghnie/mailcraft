@@ -209,6 +209,16 @@ from then on every command it asks for or proposes is asked about in the window,
 warning that the agent asked after new mail arrived, and never runs under Always allow, for as
 long as that `mailcraft-cli mcp` runs.
 
+### What came of a proposal
+
+Besides `get_proposal`, a client is told when the person has answered a proposal: subscribed to
+`mailcraft://proposal/{id}` (any proposal, 32 at most at once), it's sent
+`notifications/resources/updated` for it and reads it; with `--channel`, each proposal that
+`mailcraft-cli mcp` made is pushed as `Proposal <id>: <state>`, its meta the id and the state
+alone (`ran`, `denied`, `failed`, `expired`, `withdrawn`, or `gone` once MailCraft's window
+closed). A proposal is asked after every two seconds only while it waits and one of these is on,
+and no more once it's answered.
+
 ## Resources and prompts
 
 What the reading tools give can be read as MCP resources too, each read being the tool's own call
@@ -221,7 +231,7 @@ What the reading tools give can be read as MCP resources too, each read being th
 | `mailcraft://message/{key}` | `read_message`'s answer. |
 | `mailcraft://thread/{key}` | `read_thread`'s answer. |
 | `mailcraft://attachment/{key}/{index}` | `read_attachment`'s answer, or a picture as its own bytes. |
-| `mailcraft://proposal/{id}` | `get_proposal`'s answer. |
+| `mailcraft://proposal/{id}` | `get_proposal`'s answer; a client subscribed to it is told once it's answered. |
 
 A key goes in a URI percent-encoded (every character but letters, digits, `-`, `.`, `_` and `~`);
 one that doesn't decode cleanly names no resource.

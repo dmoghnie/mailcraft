@@ -86,6 +86,14 @@ fn named(uri: &str) -> Option<Named> {
     }
 }
 
+/// The id of the proposal `uri` names, when it names one.
+pub(super) fn proposal_named(uri: &str) -> Option<String> {
+    match named(uri)? {
+        Named::Proposal(id) => Some(id),
+        _ => None,
+    }
+}
+
 /// `text` percent-decoded (RFC 3986): `None` when it's empty, an escape is broken, a character
 /// that ends a path segment or a URI (`/`, `?`, `#`) or a space is in it as it is, its bytes
 /// aren't UTF-8, it holds a control character, or it's longer than [`KEY_MOST`] characters.
