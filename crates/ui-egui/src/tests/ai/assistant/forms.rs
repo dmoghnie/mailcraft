@@ -110,11 +110,18 @@ fn a_servers_form_is_asked_in_the_window_and_checked_before_it_goes() {
     assert!(a.ui.dialog.is_none() && answers_sent(&mut a, &jobs).is_empty(), "{:?}", a.ui.dialog);
 }
 
-/// Drawn in light and dark, and in German, without trouble.
+/// Drawn in light and dark, and in German, without trouble; its date boxes say how a day is
+/// written in the window's language, as every date box does (it said `YYYY-MM-DD` in German).
 #[test]
 fn a_servers_form_is_drawn_light_dark_and_in_german() {
     let (mut a, ctx, server, call) = calling("assistant-mcp-form-looks");
-    ask(&mut a, &server, call, 3);
+    let date = |format: &str| McpFieldKind::Text { min: None, max: None, format: Some(format.into()) };
+    let fields = vec![
+        McpField { name: "due".into(), title: "Due".into(), kind: date("date"), ..McpField::default() },
+        McpField { name: "starts".into(), title: "Starts".into(), kind: date("date-time"), ..McpField::default() },
+    ];
+    let question = McpAsk::Elicit { message: "When is it due?".into(), fields };
+    a.session.apply(MailEvent::Mcp { done: McpDone::Asked { id: call, server: server.clone(), ask: 3, question } });
     for dark in [Some(false), Some(true)] {
         a.ui.dark = dark;
         frame(&ctx, &mut a, vec![]);
@@ -124,5 +131,7 @@ fn a_servers_form_is_drawn_light_dark_and_in_german() {
     frame(&ctx, &mut a, vec![]);
     let t = texts(&ctx, &mut a);
     assert!(has(&t, "tracker fragt Sie") && has(&t, "Geben Sie hier niemals ein Kennwort ein"), "{t:?}");
+    assert!(t.iter().any(|w| w == "JJJJ-MM-TT") && t.iter().any(|w| w == "JJJJ-MM-TTTHH:MM"), "{t:?}");
+    assert!(!t.iter().any(|w| w.contains("YYYY")), "{t:?}");
     crate::i18n::set_current(crate::i18n::Lang::EN);
 }

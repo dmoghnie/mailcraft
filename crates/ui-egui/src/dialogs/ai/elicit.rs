@@ -200,11 +200,12 @@ fn field(ui: &mut Ui, f: &mut ElicitForm, i: usize, t: &Tokens, w: f32) {
         }
         (Typed::Text(s), kind) => {
             ui.label(RichText::new(label.as_str()).size(crate::sizes::BODY).color(t.text));
+            // How a day is written, in the window's language, as every date box says it.
             let hint = match kind {
-                McpFieldKind::Text { format: Some(f), .. } if f == "date" => "YYYY-MM-DD",
-                McpFieldKind::Text { format: Some(f), .. } if f == "date-time" => "YYYY-MM-DDTHH:MM",
-                McpFieldKind::Text { format: Some(f), .. } if f == "email" => "name@example.com",
-                _ => "",
+                McpFieldKind::Text { format: Some(f), .. } if f == "date" => tl!("YYYY-MM-DD").to_string(),
+                McpFieldKind::Text { format: Some(f), .. } if f == "date-time" => format!("{}THH:MM", tl!("YYYY-MM-DD")),
+                McpFieldKind::Text { format: Some(f), .. } if f == "email" => "name@example.com".to_string(),
+                _ => String::new(),
             };
             let r = ui.add(crate::widgets::line_edit(s).hint_text(hint).desired_width(w));
             crate::widgets::named(ui, &r, &field.title, true, None);
