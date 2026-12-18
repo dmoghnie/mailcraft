@@ -77,7 +77,7 @@ struct Args {
 
 /// The options that take no value. A switch was taken as the others, and swallowed what followed
 /// it (`source --headers KEY` lost its KEY).
-const SWITCHES: [&str; 7] = ["--headers", "--checked", "--help", "-h", "--version", "-V", "--password-stdin"];
+const SWITCHES: [&str; 8] = ["--headers", "--checked", "--help", "-h", "--version", "-V", "--password-stdin", "--channel"];
 
 /// The options that take the word after them, whatever it starts with (`--body "--Riley"`).
 const OPTIONS: [&str; 24] = [
@@ -348,7 +348,7 @@ fn run() -> Result<(), String> {
     // the data files open only when it reads them itself.
     if args.positional(0).as_deref() == Some("mcp") {
         let data = mcp::data_option(&root, args.opt("--data").is_some(), env_chosen);
-        return mcp::serve(root, files, &data);
+        return mcp::serve(root, files, &data, args.flag("--channel"));
     }
     // Everything MailCraft keeps, copied out or brought back (issue 128): before any data file
     // opens here, as the app may have them open.

@@ -165,6 +165,24 @@ fn what_agents_did_is_in_file_info_and_the_setting_in_options() {
 /// A command asked about runs only as things are when the user answers: not once agents may no
 /// longer ask, nor once the agent took it back. With an account kept from agents, none runs
 /// while the window shows its mail, and what one returns isn't given them.
+/// An agent waiting for new mail looks every second or two (design G): a look that found none
+/// isn't noted in what agents did; one that failed is.
+#[test]
+fn looking_for_new_mail_and_finding_none_isnt_noted() {
+    let (mut a, _) = app("agents-arrivals-log");
+    a.run("options.agents", json!({"on": true}));
+    let AgentAnswer::Now(Ok(first)) = a.agent_request("agents.read", &json!({"tool": "mail_arrivals", "args": {}})) else { panic!("read") };
+    for _ in 0..3 {
+        let AgentAnswer::Now(Ok(v)) = a.agent_request("agents.read", &json!({"tool": "mail_arrivals", "args": {"cursor": first["cursor"]}})) else {
+            panic!("read")
+        };
+        assert_eq!(v["keys"], json!([]), "{v}");
+    }
+    assert!(!a.agents_log().any(|line| line.what == "mail_arrivals"), "nothing found, nothing noted");
+    let _ = a.agent_request("agents.read", &json!({"tool": "mail_arrivals", "args": {"cursor": "junk"}}));
+    assert_eq!(a.agents_log().filter(|line| line.what == "mail_arrivals").count(), 1, "a look that failed is noted");
+}
+
 #[test]
 fn what_agents_asked_runs_only_as_things_are_now() {
     let (mut a, _) = app("agents-stale");

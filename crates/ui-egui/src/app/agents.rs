@@ -232,7 +232,12 @@ impl MailApp {
                 let tool = text("tool");
                 let args = params.get("args").cloned().unwrap_or_else(|| json!({}));
                 let read = self.session.agent_read(&tool, &args);
-                self.agent_log(tool, read.as_ref().map_or_else(|e| AgentOutcome::Failed(e.clone()), |_| AgentOutcome::Read));
+                // An agent waiting for new mail looks every second or two: a look that found none
+                // isn't noted, or it would crowd out what agents did.
+                let nothing_new = tool == "mail_arrivals" && read.as_ref().is_ok_and(|v| v["keys"].as_array().is_some_and(Vec::is_empty));
+                if !nothing_new {
+                    self.agent_log(tool, read.as_ref().map_or_else(|e| AgentOutcome::Failed(e.clone()), |_| AgentOutcome::Read));
+                }
                 AgentAnswer::Now(read)
             }
             "engine.commands" => AgentAnswer::Now(Ok(self.agent_commands(&text("search")))),

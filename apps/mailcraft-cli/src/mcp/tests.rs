@@ -582,5 +582,6 @@ fn an_attached_picture_is_given_as_a_picture() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+mod notify;
 mod proposals;
 mod resources;

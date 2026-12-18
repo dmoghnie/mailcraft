@@ -315,6 +315,13 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   is done stops using its session; the phones have no task board, so it holds no tasks.
 - **Cause:** The assistant's conversations aren't agent sessions in the store, so there's no
   session to follow there. The phones' agent tools have no end yet.
+- **Impact:** Agents are told of new mail (`wait_for_mail`, `mailcraft://mail/arrivals`, the
+  channel push) only while MailCraft or its background agent runs; with neither running (always
+  on Windows and Linux with the window closed), mail that came meanwhile is found only by asking
+  what came since a time (`since`), which goes by the messages' dates. Only Inboxes are told of.
+- **Workaround:** Keep MailCraft open, or (on a Mac) working in the background; an agent catches
+  up with `since` after MailCraft starts again (`reset`).
+- **Cause:** The feed of new mail is in the memory of the MailCraft that downloads the mail.
 
 ### 17. An organisation's profile: what isn't done yet
 

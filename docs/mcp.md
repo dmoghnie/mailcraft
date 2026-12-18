@@ -122,6 +122,7 @@ it, as the MailCraft beside it does: give its full path as the command.
 | `get_proposal` | `proposal`, `waitMs?` | What came of a proposal: `waiting`, `running` (a server's answer awaited), `ran` (with what the command answered), `denied`, `failed`, `expired` (unanswered for a day), `withdrawn`, or `gone` (MailCraft closed since, or it was decided over a day ago). With `waitMs` (50,000 at most), the CLI reads it again every half second till you answer. |
 | `withdraw_proposal` | `proposal` | Takes back a proposal still waiting: nothing of it runs. One already answered keeps its answer. |
 | `list_proposals` | | The proposals MailCraft keeps, newest first, each with its command and state. |
+| `wait_for_mail` | `cursor?`, `since?`, `limit?`, `waitMs?` | The keys of the messages that came into an Inbox after `cursor` (none: from now), oldest first, waiting up to `waitMs` (50,000 at most) for some; see [New mail](#new-mail). |
 | `inspect` | | What the window shows: the module, folder, search, selection, the message open or being written, a dialog, an event, task, contact or person's card open in its window, the commands waiting for you. |
 | `screenshot` | | A picture of the window (PNG). |
 
@@ -177,6 +178,36 @@ first. A session's tables are dropped 30 days after it ended, as MailCraft start
 minutes while it runs, and never while it's at work; **Keep this run's tables** there keeps an
 ended run's. Windows and the phones have no scratch
 tables yet, and kept scripts can't reach them.
+
+## New mail
+
+An agent learns of new mail by the message's key alone, and reads it with `read_message` under
+the access agents have: only mail of the accounts agents read, as they're set when it's read (an
+account kept from agents since keeps its earlier mail too), and only what was left in an Inbox
+once blocked senders, ignored conversations and rules took theirs. Three ways, from one feed:
+
+- **`wait_for_mail`**, in every client: it answers the keys that came after `cursor` (none: from
+  now) and a `cursor` to give back next time, waiting up to `waitMs` for some, `mailcraft-cli`
+  asking MailCraft every second meanwhile. `more` says there are more than `limit` (50 at most).
+- **A subscription** to `mailcraft://mail/arrivals` (`resources/subscribe`): when mail comes,
+  the client is sent `notifications/resources/updated` for it, and reads the resource for the
+  keys.
+- **Claude Code's channel** (a research preview there): `mailcraft-cli mcp --channel` declares the
+  `claude/channel` capability and pushes `notifications/claude/channel` for each message, its
+  content `New mail: <key>` and its meta the key alone. Claude Code takes it with
+  `claude --dangerously-load-development-channels server:mailcraft`.
+
+The last two are looked for every two seconds, only while one of them is on, over a connection to
+MailCraft of their own that's opened only while it lets agents in; they never start MailCraft,
+and nothing listens on the network: the notifications are lines on `mailcraft-cli`'s own output.
+New mail is told of only while MailCraft or its background agent runs (`live`); after it started
+again an old cursor answers `reset`, and `since` (Unix seconds) finds what the Inboxes hold that
+came after a time. With MailCraft closed, `wait_for_mail` answers at once, from `since` alone.
+
+A client given the key of new mail, by any of the three, is taken to act on what that mail says:
+from then on every command it asks for or proposes is asked about in the window, with the
+warning that the agent asked after new mail arrived, and never runs under Always allow, for as
+long as that `mailcraft-cli mcp` runs.
 
 ## Resources and prompts
 

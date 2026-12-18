@@ -16,6 +16,7 @@
 
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod deals;
+mod notify;
 mod prompts;
 mod proposals;
 mod resources;
@@ -268,6 +269,22 @@ struct WindowLink {
     connection: Connection,
 }
 
+/// The control channel of the MailCraft that has the data folder `root` open and lets agents in
+/// now, if one does: `link`'s, made afresh when the window changed.
+fn linked<'a>(root: &Path, link: &'a mut Option<WindowLink>) -> Result<Option<&'a mut Connection>, String> {
+    let Some(w) = find_window(root, "MailCraft")? else {
+        *link = None;
+        return Ok(None);
+    };
+    let key = (w.port, w.token.clone(), w.pid);
+    if link.as_ref().is_none_or(|l| l.key != key) {
+        let mut connection = Connection::new(app(), &w.addr(), Some(&w.token)).with_document("mailbox");
+        connection.set_waits(Waits { pending: Duration::ZERO, settle: Duration::from_millis(100), poll: Duration::from_millis(50) });
+        *link = Some(WindowLink { key, connection });
+    }
+    Ok(link.as_mut().map(|l| &mut l.connection))
+}
+
 /// MailCraft's tools: what the engine reads ([`mailcraft_engine::agents`]), and the window's.
 struct MailTools {
     root: PathBuf,
@@ -282,8 +299,8 @@ struct MailTools {
     /// The name the client gave itself as it began (`initialize`), sent with each command so the
     /// window can say it: the client's own say, never proof of who it is.
     client: Option<String>,
-    /// Where `mailcraft://mail/arrivals` was last read to: its cursor, and when (Unix seconds).
-    arrivals: Option<(String, i64)>,
+    /// What this connection is told of, shared with its notifier (`notify.rs`).
+    watch: notify::Shared,
 }
 
 impl MailTools {
@@ -296,24 +313,14 @@ impl MailTools {
             organisation: mailcraft_engine::policy::Organisation::default(),
             starting: None,
             client: None,
-            arrivals: None,
+            watch: notify::Shared::default(),
         }
     }
 
     /// The MailCraft that has this data folder open and lets agents in now, if one does: its
     /// control channel, made afresh when the window changed.
     fn find_window(&mut self) -> Result<Option<&mut Connection>, String> {
-        let Some(w) = find_window(&self.root, "MailCraft")? else {
-            self.window = None;
-            return Ok(None);
-        };
-        let key = (w.port, w.token.clone(), w.pid);
-        if self.window.as_ref().is_none_or(|l| l.key != key) {
-            let mut connection = Connection::new(app(), &w.addr(), Some(&w.token)).with_document("mailbox");
-            connection.set_waits(Waits { pending: Duration::ZERO, settle: Duration::from_millis(100), poll: Duration::from_millis(50) });
-            self.window = Some(WindowLink { key, connection });
-        }
-        Ok(self.window.as_mut().map(|l| &mut l.connection))
+        linked(&self.root, &mut self.window)
     }
 
     /// Ask the open window `method` with `params`.
@@ -516,6 +523,11 @@ impl MailTools {
         if let (Some(client), "engine.execute" | "engine.propose") = (&self.client, method) {
             params["client"] = json!(client);
         }
+        // Once the client was told of new mail, what it asks may come of that mail's say: the
+        // window asks the person each time (owner's decision 2), never Always allow.
+        if matches!(method, "engine.execute" | "engine.propose" | "agents.scriptWrite") && notify::woken(&self.watch) {
+            params["fromMail"] = json!(true);
+        }
         if !window {
             self.start_window(name, !reads_only(method))?;
         }
@@ -561,7 +573,8 @@ impl Tools for MailTools {
          answer, and Deny is an answer to respect. propose_command asks the same without waiting: read what came of it \
          with get_proposal. inspect says what its window shows, screenshot shows it. The reading tools' answers are \
          resources too (mailcraft://message/{key} and the like, the key percent-encoded), and mailcraft://mail/arrivals \
-         gives the keys of new mail. Accounts the user keeps from agents are left out of everything."
+         gives the keys of new mail; wait_for_mail waits for some. Once you were given the key of new mail, everything \
+         you ask to run is asked about. Accounts the user keeps from agents are left out of everything."
             .into()
     }
 
@@ -574,7 +587,8 @@ impl Tools for MailTools {
     }
 
     fn call(&mut self, name: &str, args: &Value) -> Value {
-        match self.run(name, args) {
+        let done = if name == notify::WAIT { self.wait_for_mail(args) } else { self.run(name, args) };
+        match done {
             Ok(v) if name == "screenshot" => match v.get("png").and_then(Value::as_str) {
                 Some(png) => json!({"content": [
                     {"type": "image", "data": png, "mimeType": "image/png"},
@@ -582,7 +596,7 @@ impl Tools for MailTools {
                 ]}),
                 None => text_result("the window sent no picture", true),
             },
-            Ok(v) if AGENT_TOOLS.iter().any(|t| t.name == name) => structured(name, v),
+            Ok(v) if AGENT_TOOLS.iter().any(|t| t.name == name) || name == notify::WAIT => structured(name, v),
             Ok(v) => text_result(serde_json::to_string_pretty(&v).unwrap_or_default(), false),
             Err(e) => text_result(e, true),
         }
@@ -607,6 +621,22 @@ impl Tools for MailTools {
     fn get_prompt(&mut self, name: &str, args: &Value) -> Result<Value, String> {
         prompts::get(name, args)
     }
+
+    fn experimental(&self) -> Value {
+        notify::experimental(&self.watch)
+    }
+
+    fn subscribes(&self) -> bool {
+        true
+    }
+
+    fn subscribe(&mut self, uri: &str) -> Result<(), String> {
+        notify::subscribe(&self.watch, uri, true)
+    }
+
+    fn unsubscribe(&mut self, uri: &str) -> Result<(), String> {
+        notify::subscribe(&self.watch, uri, false)
+    }
 }
 
 /// A reading tool's answer `v` as MCP gives it: its JSON as text, and the same as
@@ -624,10 +654,12 @@ fn structured(name: &str, mut v: Value) -> Value {
 
 /// Serve MCP on stdin and stdout until the client closes them. `data`: [`data_option`]'s, for
 /// MailCraft started on the same data folder.
-pub(crate) fn serve(root: PathBuf, files: PathBuf, data: &[std::ffi::OsString]) -> Result<(), String> {
+/// `channel`: new mail and proposals' answers pushed over Claude Code's channel (`--channel`).
+pub(crate) fn serve(root: PathBuf, files: PathBuf, data: &[std::ffi::OsString], channel: bool) -> Result<(), String> {
     let mut tools = MailTools::new(root, files);
     tools.organisation = crate::organisation();
     tools.starting = start::SystemLauncher::here(data).map(|l| start::Starting::new(Box::new(l)));
+    notify::lock(&tools.watch).channel = channel;
     stdio::serve(Server::new(INFO, tools))
 }
 

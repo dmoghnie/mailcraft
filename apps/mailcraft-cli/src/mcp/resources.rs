@@ -155,15 +155,18 @@ impl MailTools {
     /// it, from where that read left off; the first read gives where it stands. A cursor of a
     /// MailCraft since closed is caught up by what the Inboxes hold that came since that read.
     fn arrivals_read(&mut self) -> Result<Contents, String> {
-        let mut args = json!({});
-        if let Some((cursor, at)) = &self.arrivals {
-            args = json!({"cursor": cursor, "since": at});
-        }
+        let read_to = notify::lock(&self.watch).read_to.clone();
+        let args = match read_to {
+            Some((cursor, at)) => json!({"cursor": cursor, "since": at}),
+            None => json!({}),
+        };
         let now = crate::clock().now;
         let v = self.run("mail_arrivals", &args)?;
+        let mut watch = notify::lock(&self.watch);
         if let Some(cursor) = v.get("cursor").and_then(Value::as_str) {
-            self.arrivals = Some((cursor.to_string(), now));
+            watch.read_to = Some((cursor.to_string(), now));
         }
+        watch.woken |= notify::gives_keys(&v);
         Ok(Contents::json(&v))
     }
 }

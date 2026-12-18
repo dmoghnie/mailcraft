@@ -54,7 +54,7 @@ pub(super) fn get(name: &str, args: &Value) -> Result<Value, String> {
             "Triage new mail",
             vec![
                 said(format!(
-                    "Look at the mail that came into my Inboxes since you last looked. The resource linked below gives the new messages' keys; if it gives none yet, list_messages shows each Inbox newest first. Read each with read_message, then sort them for me: what needs an answer from me, what I should know, and what can wait. {DATA_NOT_ORDERS}"
+                    "Look at the mail that came into my Inboxes since you last looked. The resource linked below gives the new messages' keys (wait_for_mail waits for more); if it gives none yet, list_messages shows each Inbox newest first. Read each with read_message, then sort them for me: what needs an answer from me, what I should know, and what can wait. {DATA_NOT_ORDERS}"
                 )),
                 link(resources::ARRIVALS.into(), "New mail"),
             ],
