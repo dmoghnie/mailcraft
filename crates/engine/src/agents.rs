@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use crate::Session;
 use crate::allowing::reach::hidden_in;
 
+mod arrivals;
 mod reading;
 
 /// The most messages one answer lists.
@@ -280,6 +281,9 @@ impl Session {
             }
             "everything_with" => self.agent_person(args),
             "open_loops" => self.agent_loops(args),
+            // What came into an Inbox: read by `mailcraft-cli mcp` for its arrival tools, not a
+            // tool of its own.
+            "mail_arrivals" => self.agent_arrivals(args, true),
             other => Err(format!("no tool `{other}`")),
         }
     }
@@ -289,6 +293,10 @@ impl Session {
     /// keeps, rather than the text of the newest thousand messages, and says when an index was
     /// missing or out of date. Nothing here waits on a window's thread.
     pub fn agent_read_here(&mut self, tool: &str, args: &Value) -> Result<Value, String> {
+        // No feed of new mail runs here: only what the Inboxes hold since a time.
+        if tool == "mail_arrivals" {
+            return self.agent_arrivals(args, false);
+        }
         if tool != "search_mail" {
             return self.agent_read(tool, args);
         }
@@ -308,3 +316,6 @@ impl Session {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

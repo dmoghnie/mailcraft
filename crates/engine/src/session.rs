@@ -499,6 +499,8 @@ pub struct Session {
     pub(crate) tidy_waiting: Vec<invite::WaitingTidy>,
     /// New mail to announce (desktop notifications), oldest first.
     pub new_mail: Vec<Summary>,
+    /// New mail in the Inboxes, by key, for outside agents (`mail_arrivals`).
+    pub(crate) arrivals: mailboxes::ArrivalFeed,
     /// Inbox rules, run on mail as it arrives (`rules.json`).
     pub rules: Vec<mailcraft_model::organize::Rule>,
     /// Snoozed messages and when they come back (`snoozes.json`).

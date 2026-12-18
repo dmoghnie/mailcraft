@@ -104,6 +104,7 @@ impl Session {
             replaced: Vec::new(),
             tidy_waiting: Vec::new(),
             new_mail: Vec::new(),
+            arrivals: mailboxes::ArrivalFeed::new(clock.now, process_random()),
             rules: Vec::new(),
             snoozes: Vec::new(),
             snoozes_looked: organize::SnoozesLooked::default(),

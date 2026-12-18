@@ -4,6 +4,7 @@ use super::opening::FRESH_SECS;
 use super::*;
 
 mod across;
+mod arrivals;
 mod echo;
 mod folder_order;
 mod folding;
@@ -14,6 +15,7 @@ mod rows;
 mod send_receive;
 mod sent_aside;
 pub(crate) use across::Transfer;
+pub(crate) use arrivals::ArrivalFeed;
 pub(crate) use echo::{Echo, Echoes};
 pub(crate) use folding::FolderFolds;
 pub(crate) use nav::{ListNav, NO_ROW, folder_hash, key_hash, key_hash_in};
@@ -363,6 +365,8 @@ impl Session {
         // What's left in the Inbox is read for whether it needs the person, when they asked.
         if role == Some(FolderRole::Inbox) {
             let left: Vec<Summary> = arrived.iter().filter(|m| m.when() >= cutoff && !quiet.contains(&m.key)).cloned().collect();
+            // Outside agents are told of it by key alone (`mail_arrivals`).
+            self.arrivals.arrived(left.iter().map(|m| &m.key));
             // The automations it sets off run, each in a chat of its own.
             self.automations_arrived(&left);
             // What MailCraft's AI suggests for it, kept for the person to apply.
