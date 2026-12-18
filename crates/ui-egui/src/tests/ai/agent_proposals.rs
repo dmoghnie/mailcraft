@@ -211,3 +211,67 @@ fn the_asking_window_with_later_reads_in_each_look() {
     }
     assert_eq!(a.session.prefs.ai.always.iter().filter(|r| r.source == AllowSource::OutsideAgents).count(), 0, "nothing allowed by looking");
 }
+
+/// The notifications shown (each id and its buttons' ids), and the buttons the test presses.
+#[derive(Default)]
+struct Noticed {
+    shown: Vec<(u64, Vec<String>)>,
+    pressed: Vec<(u64, String)>,
+}
+
+struct Notifying(std::sync::Arc<std::sync::Mutex<Noticed>>);
+
+impl crate::Services for Notifying {
+    stub_services!();
+    fn notify_mail(&mut self, _wake: &egui::Context, n: &crate::MailNotice<'_>) {
+        let buttons = n.buttons.iter().map(|(id, _)| (*id).to_string()).collect();
+        self.0.lock().unwrap().shown.push((n.id, buttons));
+    }
+    fn notices_pressed(&mut self) -> Vec<(u64, String)> {
+        std::mem::take(&mut self.0.lock().unwrap().pressed)
+    }
+}
+
+/// Owner decision 7: a proposal is said in a notification as it comes, with Approve only where
+/// Undo puts its change back; Approve runs it, as Allow would.
+#[test]
+fn a_proposal_is_notified_with_approve_only_where_undo_puts_it_back() {
+    let (mut a, ctx) = let_in("proposal-noticed");
+    let noticed = std::sync::Arc::new(std::sync::Mutex::new(Noticed::default()));
+    a.services = Box::new(Notifying(noticed.clone()));
+    let key = first_key(&a);
+    let flag = propose(&mut a, "mail.flag", json!({"keys": [key]}));
+    let view = propose(&mut a, "view.calendar", json!({}));
+    frame(&ctx, &mut a, vec![]);
+    let shown = noticed.lock().unwrap().shown.clone();
+    assert_eq!(shown.iter().map(|(_, b)| b.clone()).collect::<Vec<_>>(), [vec!["approve", "open"], vec!["open"]], "{shown:?}");
+    noticed.lock().unwrap().pressed.push((shown[0].0, "approve".into()));
+    noticed.lock().unwrap().pressed.push((shown[1].0, "approve".into()));
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(state(&mut a, &flag)["state"], "ran");
+    assert!(flagged(&a, &key));
+    assert_eq!(state(&mut a, &view)["state"], "waiting", "no Approve for it: shown instead");
+    assert_eq!(a.session.module, mailcraft_engine::Module::Mail);
+}
+
+/// File › Options › AI agents lists the rules for outside agents, each forgotten there.
+#[test]
+fn the_rules_for_outside_agents_are_listed_and_forgotten_in_options() {
+    let (mut a, ctx) = let_in("proposal-rules-listed");
+    a.run("assistant.allow", json!({"action": "flag", "accounts": ["sample"], "source": {"kind": "outsideAgents"}}));
+    a.run("assistant.allow", json!({"action": "flag", "accounts": ["sample"]}));
+    let _tall = super::windows::layout::Dressed::new(egui::vec2(1280.0, 8000.0), "");
+    a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
+    options_part(&mut a, crate::backstage::Section::Agents);
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let texts = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 8000.0));
+    for want in ["Always allowed for AI agents", "Flagging"] {
+        assert!(texts.iter().any(|t| t == want), "{want}: {texts:?}");
+    }
+    click_named(&ctx, &mut a, "Flagging: Forget");
+    frame(&ctx, &mut a, vec![]);
+    let sources: Vec<AllowSource> = a.session.prefs.ai.always.iter().map(|r| r.source.clone()).collect();
+    assert_eq!(sources, [AllowSource::Chats], "the chats' rule stays");
+}
