@@ -171,8 +171,12 @@ impl MailTools {
         let now = crate::clock().now;
         let v = self.run("mail_arrivals", &args)?;
         let mut watch = notify::lock(&self.watch);
-        if let Some(cursor) = v.get("cursor").and_then(Value::as_str) {
-            watch.read_to = Some((cursor.to_string(), now));
+        match (v.get("cursor").and_then(Value::as_str), &mut watch.read_to) {
+            (Some(cursor), read_to) => *read_to = Some((cursor.to_string(), now)),
+            // MailCraft closed gives no cursor: the next read finds what came after this one,
+            // not what this one gave again.
+            (None, Some((_, at))) => *at = now,
+            (None, None) => {}
         }
         watch.woken |= notify::gives_keys(&v);
         Ok(Contents::json(&v))

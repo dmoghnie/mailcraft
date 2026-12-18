@@ -364,3 +364,25 @@ fn without_the_channel_proposals_made_dont_fill_what_is_followed() {
     notify::proposed(&watch, &json!({"proposal": "p9-41", "state": "waiting"}));
     assert_eq!(notify::lock(&watch).proposals.len(), 2);
 }
+
+/// MailCraft closed since this connection last read `mailcraft://mail/arrivals`: a read finds
+/// what came since then, and the next what came since that read, not the same keys again.
+#[test]
+fn with_mailcraft_closed_new_mail_read_twice_isnt_given_twice() {
+    let (root, files) = sample("notify-closed-twice");
+    settings(&root, json!({"agents": true}));
+    let tools = MailTools::new(root.clone(), files);
+    // Last read while a MailCraft, since closed, ran: before any of the sample's mail came.
+    notify::lock(&tools.watch).read_to = Some(("9.0".into(), 0));
+    let mut server = Server::new(INFO, tools);
+    let mut read = || -> Value {
+        let line = json!({"jsonrpc": "2.0", "id": 1, "method": "resources/read", "params": {"uri": "mailcraft://mail/arrivals"}}).to_string();
+        let reply: Value = serde_json::from_str(&server.handle_line(&line).unwrap_or_default()).unwrap();
+        serde_json::from_str(reply["result"]["contents"][0]["text"].as_str().unwrap_or_else(|| panic!("{reply}"))).unwrap()
+    };
+    let first = read();
+    assert!(notify::gives_keys(&first) && first["live"] == false, "{first}");
+    let again = read();
+    assert_eq!(again["keys"], json!([]), "{again}");
+    let _ = std::fs::remove_dir_all(&root);
+}
